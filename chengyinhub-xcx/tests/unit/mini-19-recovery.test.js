@@ -107,7 +107,8 @@ test('R04 付A留本页再付B；A完成不能锁B，同笔done仍不可再次�
 });
 test('R05 已加载订单遇403清主体，普通断网保留但标注旧数据', () => {
   let request; const app = { getUserID: () => 9, sendRequest: value => { request = value; }, getRequestErrorMessage: (r, fallback) => r.msg || fallback };
-  const get = method(detail, 'getData', { app, ...login, ...readers, emptyCompletion: () => ({}) });
+  require('../../subpackageMember/i18n/memberCmpOrderDetail');
+  const get = method(detail, 'getData', { app, ...login, ...readers, emptyCompletion: () => ({}), tt: (k, v) => require('../../utils/i18n').t('memberCmpOrderDetail', k, v) });
   const p = host({ loadState: 'ready', info: { id: 11 }, invoiceRow: { show: true } }, { _orderId: 11 });
   get.call(p, 11); request.fail({ msg: '网络断开' }); assert.equal(p.data.info.id, 11); assert.match(p.data.loadErrorText, /之前/);
   get.call(p, 11); request.fail({ msg: '无权查看' }, 403); assert.equal(Object.keys(p.data.info).length, 0); assert.equal(p.data.invoiceRow.show, false);

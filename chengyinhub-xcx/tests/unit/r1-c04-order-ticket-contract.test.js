@@ -122,11 +122,11 @@ test('C04 complaint: 使用统一导航并区分 loading、error、empty 三态'
   assert.match(json, /"navigationStyle":\s*"custom"/)
   for (const component of ['cy-empty', 'cy-error', 'cy-icon', 'cy-inline-error', 'cy-nav-bar', 'cy-page-title', 'cy-skeleton']) assert.match(json, new RegExp('"' + component + '"'))
   assert.match(wxml, /<cy-nav-bar\s+custom-back\s+bind:back="onBack"\s*\/>/)
-  assert.match(wxml, /<cy-page-title\s+title="投诉与建议"/)
+  assert.match(wxml, /<cy-page-title\s+title="\{\{L\.navTitle\|\|'投诉与建议'\}\}"/)
   // aaa 三件套(整屏空态补 fill+size=lg)后属性顺序变了，正则放宽到"包含"而非"紧邻"，断言意图不变
-  assert.match(wxml, /<cy-skeleton\b[^>]*wx:if="\{\{loading\}\}"[^>]*type="form-section"[^>]*loading-label="正在加载可投诉的活动"[^>]*\/>/)
-  assert.match(wxml, /<cy-error\b[^>]*\btitle="可投诉活动加载失败"[^>]*\bsub="\{\{errorMsg\}\}"[^>]*\bbind:retry="onRetry"[^>]*\/>/)
-  assert.match(wxml, /<cy-empty\b[^>]*\bkind="empty"[^>]*\btitle="暂无可投诉的活动"/)
+  assert.match(wxml, /<cy-skeleton\b[^>]*wx:if="\{\{loading\}\}"[^>]*type="form-section"[^>]*loading-label="\{\{L\.loadingLbl\|\|'正在加载可投诉的活动'\}\}"[^>]*\/>/)
+  assert.match(wxml, /<cy-error\b[^>]*\btitle="\{\{L\.loadFailTitle\|\|'可投诉活动加载失败'\}\}"[^>]*\bsub="\{\{errorMsg\}\}"[^>]*\bbind:retry="onRetry"[^>]*\/>/)
+  assert.match(wxml, /<cy-empty\b[^>]*\bkind="empty"[^>]*\btitle="\{\{L\.none\|\|'暂无可投诉的活动'\}\}"/)
   assert.doesNotMatch(wxml, /class="cp-title"/, '页面标题不能与表单内同名标题重复')
   assert.doesNotMatch(wxml, /class="cp-copy"/, '标题副文案存在时，卡内不得保留同义说明')
   assert.doesNotMatch(wxss, /\.cp-copy\s*\{/, '删除卡内同义说明后不得保留无用样式')
@@ -165,7 +165,7 @@ test('C04 orderinfo: loading 组件化、危险动作描边且不与快捷主动
   const wxml = read('subpackageMember/components/cy/scene-member-order-detail/index.wxml')
   const wxss = read('subpackageMember/components/cy/scene-member-order-detail/index.wxss')
   assert.match(json, /"cy-empty":\s*"\/components\/cy\/empty\/index"/)
-  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{loadState==='loading'\}\}"[^>]*kind="loading"[^>]*title="订单详情加载中"[^>]*\/>/)
+  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{loadState==='loading'\}\}"[^>]*kind="loading"[^>]*title="\{\{L\.loadingOrderDetails\|\|'订单详情加载中'\}\}"[^>]*\/>/)
   // 2026-10-29 走查 V-20:业主要求订单详情不再放「查看票夹」
   assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /查看票夹/)
   assert.match(rule(wxss, '.body'), /padding:\s*0\s+var\(--cy-page-x\)/, '订单主体必须与页面统一左右边距对齐')
@@ -198,7 +198,7 @@ test('C04 mycanyuinfo: 详情标题、三态和真实底部动作一致', () => 
   assert.match(json, /"navigationBarTitleText":\s*"参与详情"/)
   // 标题的承载随层级改造分成两处:深链壳里仍是 cy-page-title;
   // 站内是三级弹窗,标题由 scene-sheet 头部渲染、取自注册表。两边都必须是「参与详情」。
-  assert.match(read('subpackageMember/mycanyuinfo/mycanyuinfo.wxml'), /<cy-page-title\s+title="参与详情"\s+safe-top="\{\{false\}\}"\s*\/>/)
+  assert.match(read('subpackageMember/mycanyuinfo/mycanyuinfo.wxml'), /<cy-page-title\s+title="\{\{L\.partDetail\|\|'参与详情'\}\}"\s+safe-top="\{\{false\}\}"\s*\/>/)
   assert.match(
     read('utils/scene-registry.js'),
     /'member-participation-detail':\s*\{[^}]*title:\s*'参与详情'/,

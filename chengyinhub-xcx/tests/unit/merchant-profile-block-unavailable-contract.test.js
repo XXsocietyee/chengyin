@@ -42,15 +42,15 @@ test('公开视角更多菜单不再提供「屏蔽」,也不留假成功处理�
 
 test('负控:把「屏蔽」入口塞回去时必须判红', () => {
   const regressed = wxml.replace(
-    '<cy-cell wx:if="{{isSelf}}" title="设置"',
-    '<cy-cell title="屏蔽" danger arrow="{{false}}" bind:tap="onBlock" />\n  <cy-cell wx:if="{{isSelf}}" title="设置"'
+    '<cy-cell wx:if="{{isSelf}}" title="{{L.settings||\'设置\'}}"',
+    '<cy-cell title="屏蔽" danger arrow="{{false}}" bind:tap="onBlock" />\n  <cy-cell wx:if="{{isSelf}}" title="{{L.settings||\'设置\'}}"'
   );
   assert.notEqual(regressed, wxml, '负控锚点失效:注释头已改名，扫描口径需同步');
   assert.throws(() => checkNoBlockEntry(regressed, js), assert.AssertionError);
 });
 
 test('更多菜单本身仍在:分享主页是公开视角的合法操作', () => {
-  assert.match(wxml, /<cy-cell title="分享主页" arrow="\{\{false\}\}" bind:tap="onShareProfile" \/>/);
+  assert.match(wxml, /<cy-cell title="\{\{L\.shareProfile\|\|'分享主页'\}\}" arrow="\{\{false\}\}" bind:tap="onShareProfile" \/>/);
   const menu = wxml.slice(wxml.indexOf('member-more-menu'));
   assert.match(menu, /onShareProfile/);
 });

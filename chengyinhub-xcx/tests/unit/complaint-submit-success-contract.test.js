@@ -15,7 +15,8 @@ test('投诉提交成功后必须离开本页,且不能是裸 navigateBack(栈�
 
   // ① 成功分支存在,并且成功之后调的是页面自己的 onBack(带栈长兜底),不是裸 navigateBack。
   // 2026-09-06 轻提示收口:成功提示从 wx.showToast({ title }) 改为 toast.success('…')
-  assert.match(js, /toast\.success\('投诉已提交'\)/, '成功提示文案不在了，先确认成功分支还在')
+  assert.match(js, /toast\.success\(tt\('submitted'\)\)/, '成功提示文案不在了，先确认成功分支还在')
+  assert.match(read('subpackageMember/i18n/memberComplaint.js'), /submitted: '投诉已提交'/)
   assert.match(js, /setTimeout\(function \(\) \{ that\.onBack\(\); \}/,
     '成功后必须复用 onBack()(它带栈长保底);裸 wx.navigateBack 在直达进来时什么都不会发生')
 

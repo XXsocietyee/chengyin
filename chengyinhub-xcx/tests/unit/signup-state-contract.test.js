@@ -123,7 +123,7 @@ test('票夹首载两路保持 loading，当前 tab 不闪真实空态', () => {
   assert.equal(components['cy-state-shell'], '/components/cy/state-shell/index')
   assert.equal(components['cy-skeleton'], '/components/cy/skeleton/index')
   // 2026-09-09 合并两个 tab 之后:一套骨架、一套空态,不再分「路线票 / 场次票」两句文案。
-  assert.match(template, /walletState === 'loading'[\s\S]{0,240}<cy-skeleton\b[^>]*type="ticket"[^>]*loading-label="正在加载我的票"/)
+  assert.match(template, /walletState === 'loading'[\s\S]{0,240}<cy-skeleton\b[^>]*type="ticket"[^>]*loading-label="\{\{L\.loading\|\|'正在加载我的票'\}\}"/)
   assert.doesNotMatch(template, /kind="loading"/, '票券结构已知，首载应使用同构票券骨架而不是通用转圈')
   assert.match(template, /walletState === 'empty'[\s\S]{0,240}还没有票/)
   // 空态文案要把两条来路都说清 —— 合并之后用户不知道票该从哪来
@@ -359,7 +359,7 @@ test('P-27 / F13:城市定向通关后卡上标签写「已通关」(标签不�
   })
   assert.equal(page.data.ticketList[0].wTag, '已通关')
   assert.equal(page.data.ticketList[0].wSub, '11月2日 13:35')
-  assert.match(wxml(), /topicCompleted \? '查看记录' : '开始游戏'/)
+  assert.match(wxml(), /topicCompleted \? \(L\.viewRecord\|\|'查看记录'\) : \(L\.start\|\|'开始游戏'\)/)
 })
 
 test('L09-040:setData 的票只留模板和票动作要读的字段,空列表保持空', () => {
@@ -438,6 +438,7 @@ function loadDeckPage() {
     },
     wx: { showToast() {}, navigateTo() {}, getStorageSync() { return false } },
     console,
+    require: (r) => { if (/(^|\/)i18n(\/member\w+)?$/.test(r)) return require(path.join(__dirname, '../..', /\/i18n\//.test(r) ? 'subpackageMember/i18n/' + r.split('/').pop() : 'utils/i18n')); throw new Error('unexpected require: ' + r) }, // mp-i18n:字典与运行时用真模块
   }
   vm.createContext(context)
   vm.runInContext(source(), context, { filename: 'subpackageMember/signup/index.js' })

@@ -65,5 +65,5 @@ test('L09-105 complaint history failure shows an inline failure line, success cl
     h.page.loadHistory();assert.equal(h.page.data.historyError,'');h.requests[1].success({code:200,data:[{id:9}]});assert.equal(h.page.data.history[0].id,9);
   }
   const wxml=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../subpackageMember/complaint/index.wxml'),'utf8');
-  assert.match(wxml,/<cy-inline-error wx:elif="\{\{historyError\}\}" kind="data" title="处理进展没有加载出来" sub="\{\{historyError\}\}" \/>/);
+  assert.match(wxml,/<cy-inline-error wx:elif="\{\{historyError\}\}" kind="data" title="\{\{L\.historyFail\|\|'处理进展没有加载出来'\}\}" sub="\{\{historyError\}\}" \/>/);
 });

@@ -42,7 +42,7 @@ function assertAnnotationDContract(files) {
 
   // PG-042:独立提现页 subpackageMember/tixian 下线,其展示契约随页移除。
 
-  assert.match(files.tixianjiluWxml, /<cy-page-title title="提现记录"/)
+  assert.match(files.tixianjiluWxml, /<cy-page-title title="\{\{L\.withdrawals\|\|'提现记录'\}\}"/)
   assert.doesNotMatch(files.tixianjiluWxml, /<cy-sheet/, '提现记录深链壳不再套常驻半屏')
   assert.doesNotMatch(files.tixianjiluJson, /cy-sheet/)
   assert.match(files.tixianjiluWxml, /<cy-scene-member-withdraw-history id="withdrawHistory"/)
@@ -56,7 +56,7 @@ function assertAnnotationDContract(files) {
 
   assert.doesNotMatch(files.myinviteWxml, /<cy-sheet/, '邀请记录深链壳不再套常驻半屏')
   assert.doesNotMatch(files.myinviteJson, /cy-sheet/)
-  assert.match(files.myinviteWxml, /<cy-page-title title="邀请记录"/)
+  assert.match(files.myinviteWxml, /<cy-page-title title="\{\{L\.invites\|\|'邀请记录'\}\}"/)
   assert.match(files.myinviteWxml, /<cy-scene-member-invite-history id="inviteHistory"/)
   assert.match(files.myinviteSceneWxml, /class="ir-row"[\s\S]*class="ir-time"[\s\S]*class="ir-status"[\s\S]*class="ir-reward"/)
   assert.match(files.myinviteSceneJs, /url:\s*'\/api\/user\/invite_list'[\s\S]*url:\s*'\/api\/user\/points\/list'/)
@@ -67,7 +67,7 @@ function assertAnnotationDContract(files) {
   assert.doesNotMatch(rule(files.myinviteSceneWxss, '.ir-row + .ir-row'), /border-top:/)
 
   assert.doesNotMatch(files.complaintWxml, /<cy-card class="cp-card">/)
-  assert.match(files.complaintWxml, /class="cp-field \{\{topicIndex >= 0 \? 'cp-field--filled' : ''\}\}"[\s\S]*?<text class="cp-label">投诉活动/)
+  assert.match(files.complaintWxml, /class="cp-field \{\{topicIndex >= 0 \? 'cp-field--filled' : ''\}\}"[\s\S]*?<text class="cp-label">\{\{L\.eventLbl\|\|'投诉活动'\}\}/)
   assert.match(rule(files.complaintWxss, '.cp-field'), /background:\s*var\(--cy-color-input-bg-empty\)/)
   assert.match(rule(files.complaintWxss, '.cp-field--filled'), /background:\s*var\(--cy-color-input-bg-filled\)/)
 
@@ -276,8 +276,8 @@ test('负控：订单卡退回实心灰、投诉标题移出灰色容器时必�
       '--cy-comp-card-bg: var(--cy-color-bg-elevated);',
     ),
     complaintWxml: original.complaintWxml.replace(
-      '<view class="cp-field {{topicIndex >= 0 ? \'cp-field--filled\' : \'\'}}">\n        <text class="cp-label">投诉活动',
-      '<text class="cp-label">投诉活动',
+      '<view class="cp-field {{topicIndex >= 0 ? \'cp-field--filled\' : \'\'}}">\n        <text class="cp-label">{{L.eventLbl||\'投诉活动\'}}',
+      '<text class="cp-label">{{L.eventLbl||\'投诉活动\'}}',
     ),
   }
   assert.notEqual(broken.orderWxss, original.orderWxss, '负控锚点失效：订单卡共享底色不存在')

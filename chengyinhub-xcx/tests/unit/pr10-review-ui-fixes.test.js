@@ -122,7 +122,7 @@ test('F-W1-12 isLoginRequired:401 / 业务 401 / 历史 code=2 / 无会话 = 未
 // 每页:登录引导 = cy-empty / cy-state-shell kind="no-permission" + 「登录」,且绑定的处理器走 retryLogin。
 const GUIDES = [
   ['pages/club/detail/index', /<cy-empty wx:elif="\{\{loginRequired\}\}" kind="no-permission"[^>]*cta="\{\{L\.login\|\|'登录'\}\}" bind:cta="onLoginRetry"/, 'onLoginRetry'],
-  ['subpackageMember/signup/index', /wx:elif="\{\{walletState === 'login'\}\}">\s*<cy-state-shell[^>]*kind="no-permission"[^>]*primary="登录"[^>]*bind:primary="loginWallet"/, 'loginWallet'],
+  ['subpackageMember/signup/index', /wx:elif="\{\{walletState === 'login'\}\}">\s*<cy-state-shell[^>]*kind="no-permission"[^>]*primary="\{\{L\.loginBtn\|\|'登录'\}\}"[^>]*bind:primary="loginWallet"/, 'loginWallet'],
   ['subpackageB/pages/im/list/index', /wx:elif="\{\{error && loginRequired\}\}" kind="no-permission"[\s\S]*?cta="\{\{L\.login\|\|'登录'\}\}" bind:cta="loginConversations"/, 'loginConversations'],
   ['pages/mylike/mylike', /wx:if="\{\{errorMsg && loginRequired && ztList1\.length === 0\}\}" kind="no-permission"[^>]*cta="登录" bind:cta="loginFavorites"/, 'loginFavorites'],
   ['pages/team/detail/index', /<cy-state-shell wx:elif="\{\{error && !team\}\}" kind="\{\{errorKind\}\}"[\s\S]*?primary="\{\{errorAction\}\}"[\s\S]*?bind:primary="onErrorAction"/, 'onErrorAction'],

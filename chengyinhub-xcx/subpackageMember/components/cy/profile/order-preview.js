@@ -2,6 +2,8 @@
 // 状态真源 = utils/order-status.js(与订单页同一读模型),这里不另算一套。
 const { summarizeOrderState, orderClockNow, isSelfPlayPass, endOf } = require('../../../../utils/order-status.js');
 const { toTimestamp, chinaParts } = require('../../../../utils/datetime.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpProfile'); const tt = (k, p) => i18n.t('memberCmpProfile', k, p);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const OPEN_KEYS = ['not_started', 'in_progress', 'non_refundable'];
 
@@ -11,7 +13,7 @@ function dateText(value) {
   const ts = toTimestamp(value);
   const p = Number.isFinite(ts) && ts ? chinaParts(ts) : null;
   if (!p) return '';
-  const day = p.month + '月' + p.day + '日';
+  const day = tt('md', { m: p.month, mon: MON[p.month - 1], d: p.day });
   return typeof value === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(value.trim()) ? day : day + ' ' + pad(p.hours) + ':' + pad(p.minutes);
 }
 
@@ -32,7 +34,7 @@ function isOpenOrder(row, phoneNow) {
 // 认不出的段落不显示,不编;两段都没有时交空串,由模板退回档期。
 function kindTextOf(row, source) {
   const productType = Number(source.productType != null ? source.productType : source.mode);
-  const type = row.cmsActivity ? '活动' : (productType === 1 ? '城市定向' : (productType === 2 ? '自由探索' : ''));
+  const type = row.cmsActivity ? tt('kActivity') : (productType === 1 ? tt('kOrient') : (productType === 2 ? tt('kFree') : ''));
   const cats = Array.isArray(source.sysCategoryList) ? source.sysCategoryList : [];
   const hit = cats.filter(function (c) { return c && typeof c.categoryName === 'string' && c.categoryName.trim(); })[0];
   const category = hit ? hit.categoryName.trim() : (typeof source.categoryName === 'string' ? source.categoryName.trim() : '');
@@ -52,9 +54,9 @@ function shapeOrderPreview(row, resolveImg, phoneNow) {
   const end = dateText(source.endDate || source.endTime);
   return {
     id: row.id,
-    title: source.name || row.topicName || '探索订单',
+    title: source.name || row.topicName || tt('orderFallback'),
     cover: resolveImg ? resolveImg(rawCover) : rawCover,
-    statusText: toVerify ? (pass ? '进行中' : '待核销') : '待开始',
+    statusText: toVerify ? (pass ? tt('inProgress') : tt('toRedeem')) : tt('notStarted'),
     statusTone: toVerify ? 'verify' : 'wait',
     timeText: start && end && start !== end ? start + ' – ' + end : (start || end),
     kindText: kindTextOf(row, source),

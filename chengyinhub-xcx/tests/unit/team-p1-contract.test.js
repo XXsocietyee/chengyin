@@ -429,7 +429,7 @@ test('订单详情建队入口覆盖 A/B 模式,场次开始后强制仅邀请',
   assert.match(orderJs, /teamModeValue === 1 \|\| teamModeValue === 2/)
   assert.match(orderJs, /info\.teamStarted = info\.teamOpen && !\(startMs > Date\.now\(\)\)/)
   assert.match(orderJs, /that\.data\.teamInviteOnly \|\| info\.teamStarted \? 1 : null/)
-  assert.match(orderWxml, /<view class="link-row" wx:if="\{\{!info\.teamStarted\}\}">\s*<text class="link-label">仅邀请可加入/)
+  assert.match(orderWxml, /<view class="link-row" wx:if="\{\{!info\.teamStarted\}\}">\s*<text class="link-label">\{\{L\.inviteOnly\|\|'仅邀请可加入'/)
 })
 
 test('F-W1-12: surviving 401/403 shows a visible login/permission state; other read failures stay blank kinds', () => {

@@ -40,7 +40,8 @@ test('报名状态 3=已取消、4=已过期(后端 CmsRegistration 口径),不�
   const s4 = summarizeOrderState({ registrationStatus: 4 });
   assert.equal(s4.key, 'expired');
   assert.equal(s4.text, '已过期', '状态 4 以前落到「订单状态更新中」');
-  assert.match(read('subpackageMember/signup/index.js'), /status === 4 \? '票已过期' : '票已取消'/);
+  assert.match(read('subpackageMember/signup/index.js'), /status === 4 \? tt\('expired'\) : tt\('cancelled'\)/);
+  assert.match(read('subpackageMember/i18n/memberSignup.js'), /expired: '票已过期'[\s\S]*cancelled: '票已取消'/);
   const refunded = summarizeOrderState({ refundApplication: { payoutStatus: 1 } });
   assert.equal(refunded.text, '退款成功');
   const detail = read('subpackageMember/components/cy/scene-member-order-detail/index.js');

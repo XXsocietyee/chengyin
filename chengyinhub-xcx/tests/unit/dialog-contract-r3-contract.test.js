@@ -59,9 +59,9 @@ const SHELL_PAGES = [
   // 第十轮 f3 j6 F3(owner):票夹读失败改为可见「票夹没能打开 · 重试」,不再 auto-back 留白
   // 2026-12-04 #18(46f5dd36)票夹错态统一换成 cy-state-shell kind="error":该 kind 走 loadFailure 分支,
   // cy-error 仍画出标题与可点「重试」、不自动返回,F3 语义不变;这里同时钉住不许接 auto-back。
-  ['subpackageMember/signup/index.wxml', /<cy-state-shell class="fill-slot" kind="error" title="票夹没能打开"(?:(?!auto-back)[^>])*primary="重试"(?:(?!auto-back)[^>])*bind:primary="retryWallet"/],
+  ['subpackageMember/signup/index.wxml', /<cy-state-shell class="fill-slot" kind="error" title="\{\{L\.openFail\|\|'票夹没能打开'\}\}"(?:(?!auto-back)[^>])*primary="\{\{L\.retry\|\|'重试'\}\}"(?:(?!auto-back)[^>])*bind:primary="retryWallet"/],
   // R11 p1 F-6(业主改口):缺参/失效链接是确定事实,画常驻「链接已失效 · 返回」,不再自动返回 —— 深链直进时无处可回,只剩空白
-  ['subpackageMember/coupon-qr/index.wxml', /kind="missing-param"[\s\S]*?primary="返回"[\s\S]*?bind:primary="onClose"/],
+  ['subpackageMember/coupon-qr/index.wxml', /kind="missing-param"[\s\S]*?primary="\{\{L\.back\|\|'返回'\}\}"[\s\S]*?bind:primary="onClose"/],
   ['pages/club/apply/index.wxml', /title="\{\{bootstrapErrorKind === 'no-permission' \? '登录后申请成为主理人' : '主理人资格未确认'\}\}"[^>]*auto-back custom-back bind:back="onExit"/],
   ['pages/club/create/index.wxml', /title="创建资格未确认"[\s\S]*?auto-back custom-back bind:back="onClose"/],
   ['pages/activity/official-detail/index.wxml', /kind="\{\{loadErrKind\}\}"[\s\S]*?auto-back="\{\{loadErrKind !== 'missing-param'\}\}" custom-back bind:back="onLoadErrorBack"/],

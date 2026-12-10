@@ -16,7 +16,7 @@ test('V3-02 信息卡 .ocard 下接 cy-card 时有标准卡距(不再连成一�
   assert.match(wxss, /\.ocard \{[^}]*margin-bottom: var\(--cy-scene-card-gap, var\(--cy-space-3\)\);/)
   // 「凭证与有效期」卡后面紧跟的是 cy-card,正是原来零间距的那一处
   const wxml = strip(read(ORDER + 'index.wxml'))
-  assert.match(wxml, /<view class="sec-title">凭证与有效期<\/view>\s*<view class="ocard">[\s\S]*?<\/view>\s*<\/view>\s*<\/block>\s*<cy-card class="order-card"/)
+  assert.match(wxml, /<view class="sec-title">\{\{L\.passValidity\|\|'凭证与有效期'\}\}<\/view>\s*<view class="ocard">[\s\S]*?<\/view>\s*<\/view>\s*<\/block>\s*<cy-card class="order-card"/)
 })
 
 test('V3-03 订单详情不出「开始游戏」,只保留已完成的「查看记录」', () => {

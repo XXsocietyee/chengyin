@@ -37,6 +37,7 @@ const { buildOrderPreviewList } = require('./order-preview.js');
 const { shapeMerchantSafety } = require('./merchant-safety-summary.js');
 const { shapeMerchantNode, readFavoriteToggle } = require('./merchant-node-favorite.js');
 const identitySync = require('../../../../utils/identity-sync.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpProfile'); const tt = (k, p) => i18n.t('memberCmpProfile', k, p);
 const { avatarSrc } = identitySync;
 const tagLibrary = require('../../../../utils/tag-library.js');
 const MEDAL_EMOJI = {
@@ -58,7 +59,8 @@ function communityReadable() {
 }
 function profileTabs(isSelf, merchant) {
   return (isSelf ? MEMBER_TABS : PUBLIC_TABS).filter(tab =>
-    (tab.key !== 'posts' || communityReadable()) && (tab.key !== 'achievements' || !merchant));
+    (tab.key !== 'posts' || communityReadable()) && (tab.key !== 'achievements' || !merchant))
+    .map(tab => ({ key: tab.key, label: tt('tab' + tab.key.charAt(0).toUpperCase() + tab.key.slice(1)) }));
 }
 const PROFILE_METRIC_SOURCES = ['user', 'growth', 'history', 'points'];
 
@@ -67,14 +69,14 @@ function buildBenefits(p) {
   var max = p.maxThemes;
   return [
     // 2026-10-30 V-19 业主定 B:每行换成对应的线条图标(不再是勾 / 锁占位),没解锁的行尾一把锁
-    { text: '发布路线 · 上限 ' + (max == null ? '不限' : (max || 0)), unlocked: (max == null || max > 0), icon: 'route' },
-    { text: '到店核销', unlocked: p.canRedeemCoupon === true, icon: 'scan' },
-    { text: '分支 / 条件玩法', unlocked: p.canBranch === true, icon: 'switch-chapter' },
-    { text: '博弈机制（竞速/对抗/协作）', unlocked: p.canGameMechanic === true, icon: 'flag' },
-    { text: '开放门店为城市节点', unlocked: p.canOpenAsNode === true, icon: 'poi-shop' },
-    { text: '勋章设计', unlocked: p.canDesignMedal === true, icon: 'star' },
-    { text: '建群', unlocked: p.canCreateGroup === true, icon: 'tab-club' },
-    { text: '我的收益', unlocked: p.withdrawable === true, route: '/subpackageA/pages/assetcenter/earnings/index', icon: 'finance' }
+    { text: tt('bfPublish', { n: max == null ? tt('bfUnlimited') : (max || 0) }), unlocked: (max == null || max > 0), icon: 'route' },
+    { text: tt('bfRedeem'), unlocked: p.canRedeemCoupon === true, icon: 'scan' },
+    { text: tt('bfBranch'), unlocked: p.canBranch === true, icon: 'switch-chapter' },
+    { text: tt('bfGame'), unlocked: p.canGameMechanic === true, icon: 'flag' },
+    { text: tt('bfNode'), unlocked: p.canOpenAsNode === true, icon: 'poi-shop' },
+    { text: tt('bfMedal'), unlocked: p.canDesignMedal === true, icon: 'star' },
+    { text: tt('bfGroup'), unlocked: p.canCreateGroup === true, icon: 'tab-club' },
+    { text: tt('bfEarnings'), unlocked: p.withdrawable === true, route: '/subpackageA/pages/assetcenter/earnings/index', icon: 'finance' }
   ];
 }
 
@@ -178,7 +180,7 @@ function shapeFeaturedCard(raw) {
   return {
     featuredType: type,
     featuredId: featuredId,
-    titleText: displayText(raw.name) || displayText(raw.title) || '主推内容',
+    titleText: displayText(raw.name) || displayText(raw.title) || tt('featured'),
     imageUrl: displayText(raw.imgUrl) || displayText(raw.coverImg) || displayText(raw.img) || '',
     actionable: (type === 1 && featuredId !== null) || type === 2
   };
@@ -547,6 +549,7 @@ Component({
 
   lifetimes: {
     attached: function () {
+      i18n.attach(this, 'memberCmpProfile');
       this._verificationGeneration = (this._verificationGeneration || 0) + 1;
       this._profileAttached = true;
       this._profileHidden = false;
@@ -873,7 +876,7 @@ Component({
       activeTab: initialTab || (isSelf ? 'projects' : (communityReadable() ? 'posts' : 'about')),
       memberTabs: memberTabs,
       isMerchantView: false,
-      primaryCta: isSelf ? '开始探索' : '关注',
+      primaryCta: isSelf ? tt('startExplore') : tt('follow'),
       followSubmitting: false,
       followReceipt: false,
       list: [], clubPostList: [],
@@ -963,7 +966,7 @@ Component({
 
   applySubjectMerchant: function (raw) {
     var m = Object.assign({}, raw);
-    m.businessStatusText = m.businessStatus == null ? '—' : (m.businessStatus == 0 ? '已打烊' : '营业中');
+    m.businessStatusText = m.businessStatus == null ? '—' : (m.businessStatus == 0 ? tt('closed') : tt('open'));
     // capacity 是 Integer;拼单位在 JS 里做,模板不做「插值紧贴单位」的写法
     m.capacityText = (m.capacity == null || m.capacity === '') ? '' : (m.capacity + ' 人');
     var hasGeo = merchantCoordinate(m) !== null;
@@ -1051,7 +1054,7 @@ Component({
         return;
       }
       that.setData({ merchantNodeBusy: false, 'merchantNode.favorited': favorited });
-      cyToast(favorited ? '已收藏节点' : '已取消收藏');
+      cyToast(favorited ? tt('spotSaved') : tt('unsaved'));
     };
     this.setData({ merchantNodeBusy: true });
     app.sendRequest({
@@ -1061,10 +1064,10 @@ Component({
       silentError: true,
       success: function (res) {
         var favorited = readFavoriteToggle(res);
-        settle(favorited, (res && res.msg) || '收藏状态没有更新，请重试');
+        settle(favorited, (res && res.msg) || tt('favFail'));
       },
-      fail: function () { settle(null, '网络异常，收藏状态没有更新'); },
-      successStatusAbnormal: function () { settle(null, '收藏状态没有更新，请重试'); }
+      fail: function () { settle(null, tt('favNet')); },
+      successStatusAbnormal: function () { settle(null, tt('favFail')); }
     });
   },
 
@@ -1467,7 +1470,7 @@ Component({
       if (!that.data.isSelf && !followStateChanged) {
         // ums_member.level_id 不是成长等级(成长等级只有本人能读),别人主页不再写一个假的 Lv.1
         profilePatch.growthLevel = 0;
-        profilePatch.primaryCta = res.data.isFollow == 1 ? '已关注' : '关注';
+        profilePatch.primaryCta = res.data.isFollow == 1 ? tt('following') : tt('follow');
       }
       that.setData(profilePatch);
       if (that.data.isSelf) {
@@ -1581,7 +1584,7 @@ Component({
         var code = (m.badgeCode || m.medalCode || '').toLowerCase();
         return {
           templateId: m.templateId || m.medalId || m.badgeCode,
-          medalName: m.medalName || m.badgeName || '城市勋章',
+          medalName: m.medalName || m.badgeName || tt('cityBadge'),
           medalImg: m.medalImg || m.iconUrl,
           emoji: MEDAL_EMOJI[code] || '🏅'
         };
@@ -1619,7 +1622,7 @@ Component({
           pointsStat: { weekPoints: weekPoints, rankPercentage: rankPercentage },
           rankDisplay: {
             no: hasRank ? rankPercentage : '0',
-            delta: hasRank && res.data.rankDelta ? ('上升 ' + res.data.rankDelta) : ''
+            delta: hasRank && res.data.rankDelta ? tt('rankUp', { n: res.data.rankDelta }) : ''
           }
         });
       }
@@ -1744,7 +1747,7 @@ Component({
 
   buildDerivedState: function () {
     this.setData({
-      primaryCta: this.data.isMerchantView ? '核销' : '开始探索'
+      primaryCta: this.data.isMerchantView ? '核销' : tt('startExplore')
     });
   },
 
@@ -1830,11 +1833,11 @@ Component({
     // 不再挡 subjectIsMerchant;本人视角不渲染这颗钮,进不到这里。
     if (that._following) return;
     if (that.data.previewSelf && String(app.getUserID() || '') === String(that.data.userId || '')) {
-      cyToast('预览中，不能关注自己');
+      cyToast(tt('previewNoFollow'));
       return;
     }
     if (!that.data.userId) {
-      if (app.tips) app.tips('用户不存在');
+      if (app.tips) app.tips(tt('noUser'));
       return;
     }
     that._following = true;
@@ -1848,7 +1851,7 @@ Component({
       that._following = false;
       if (res.code != '200') {
         that.setData({ followSubmitting: false, followReceipt: false });
-        cyToast(res.msg || '操作失败');
+        cyToast(res.msg || tt('opFail'));
         return;
       }
       var nextFollow = intendedFollow;
@@ -1858,11 +1861,11 @@ Component({
         'userInfo.isFollow': nextFollow,
         'userInfo.fansNum': fans,
         fansNum: fans,
-        primaryCta: nextFollow ? '已关注' : '关注',
+        primaryCta: nextFollow ? tt('following') : tt('follow'),
         followSubmitting: false,
         followReceipt: nextFollow === 1
       });
-      cyToast(nextFollow ? '关注成功' : '已取消关注');
+      cyToast(nextFollow ? tt('followOk') : tt('unfollowed'));
     });
   },
 
@@ -2021,14 +2024,14 @@ Component({
 
   onReportMember: function () {
     this.closeMoreMenu();
-    this.setData({ reportShow: true, reportTargetType: 'MEMBER', reportTargetId: String(this.data.userId || ''), reportTitle: '举报这位用户' });
+    this.setData({ reportShow: true, reportTargetType: 'MEMBER', reportTargetId: String(this.data.userId || ''), reportTitle: tt('reportUser') });
   },
 
   onReportMerchant: function () {
     var merchantId = this.data.subjectMerchant && this.data.subjectMerchant.id;
     this.closeMoreMenu();
     if (merchantId == null || merchantId === '') return;
-    this.setData({ reportShow: true, reportTargetType: 'MERCHANT', reportTargetId: String(merchantId), reportTitle: '举报这家商家' });
+    this.setData({ reportShow: true, reportTargetType: 'MERCHANT', reportTargetId: String(merchantId), reportTitle: tt('reportShop') });
   },
 
   onReportClose: function () {
@@ -2049,7 +2052,7 @@ Component({
 
   onShareProfile: function () {
     this.closeMoreMenu(); if (this.data.subjectIsMerchant && this.data.subjectMerchant) { this.openShopShare(); return; }
-    cyToast('点击右上角分享主页');
+    cyToast(tt('shareTip'));
   },
 
 
@@ -2072,7 +2075,7 @@ Component({
       if (!localPreview || that.data.heroImg !== localPreview) {
         that.setData({ heroImg: identitySync.bustMediaUrl(url, identitySync.mediaVersion('heroBg')) });
       }
-      cyToast.success('背景已更新');
+      cyToast.success(tt('bgUpdated'));
     }, 1, {
       crop: true, cropScale: '16:9',
       onUploadStart: function (filePaths) {
@@ -2320,7 +2323,7 @@ Component({
     req('/api/creativesquare/like', { id: item.id, type: type }).then(function (res) {
       release();
       if (res.code != '200') {
-        cyToast(app.getRequestErrorMessage(res, '操作失败'));
+        cyToast(app.getRequestErrorMessage(res, tt('opFail')));
         return;
       }
       var pos = that.data.list.findIndex(function (row) { return row && String(row.id) === String(item.id); });
@@ -2347,7 +2350,7 @@ Component({
     }).then(function (res) {
       delete that._favoriteRequests[requestKey];
       if (res.code != '200') {
-        cyToast(app.getRequestErrorMessage(res, '操作失败'));
+        cyToast(app.getRequestErrorMessage(res, tt('opFail')));
         return;
       }
       var pos = that.data.list.findIndex(function (row) { return row && String(row.id) === String(item.id); });
@@ -2421,7 +2424,7 @@ Component({
   // 「发给微信好友」走宿主页 onShareAppMessage → getSharePayload(inviteShow 时带 inviter 落首页)
   goInvite: function () {
     var nick = (this.data.userInfo && this.data.userInfo.nickname) || '';
-    this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: '一起探索城市里的新玩法', meta: '邀请 · 城瘾', inviter: nick, qr: this._playerCode || '' } });
+    this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: tt('inviteTitle'), meta: tt('inviteMeta'), inviter: nick, qr: this._playerCode || '' } });
     if (this._playerCode || this._playerCodeLoading) return;
     var that = this;
     this._playerCodeLoading = true;
@@ -2472,7 +2475,7 @@ Component({
     wx.openLocation({
       latitude: geo.latitude,
       longitude: geo.longitude,
-      name: m.name || '商家',
+      name: m.name || tt('merchant'),
       address: m.address || '',
       scale: 18
     });
@@ -2493,7 +2496,7 @@ Component({
   goMerchantReviews: function () {
     var merchantRowId = Number(this.data.subjectMerchant && this.data.subjectMerchant.id);
     if (!Number.isFinite(merchantRowId) || merchantRowId <= 0) {
-      cyToast('该商家评价暂不可查看');
+      cyToast(tt('reviewsHidden'));
       return;
     }
     if (this._navigating) return; this._navigating = true; wx.navigateTo({
@@ -2512,22 +2515,22 @@ Component({
     var days = Math.floor(diff / 86400000);
     var hours = Math.floor((diff % 86400000) / 3600000);
     var minutes = Math.floor((diff % 3600000) / 60000);
-    if (days > 0) return days + '天前';
-    if (hours > 0) return hours + '时' + minutes + '分前';
-    if (minutes > 0) return minutes + '分前';
-    return '刚刚';
+    if (days > 0) return tt('daysAgo', { n: days });
+    if (hours > 0) return tt('hmAgo', { h: hours, m: minutes });
+    if (minutes > 0) return tt('mAgo', { n: minutes });
+    return tt('justNow');
   },
 
   getSharePayload: function (res) {
     var ds = (res.from === 'button' && res.target && res.target.dataset) || {};
     if (ds.shareKind === 'invite' || (ds.shareKind === 'card' && this.data.inviteShow)) {
       return {
-        title: '一起探索城市里的新玩法',
+        title: tt('inviteTitle'),
         path: '/pages/index/index?inviter=' + app.getUserID()
       };
     }
     if (res.from === 'button' && !(res.target && res.target.dataset && res.target.dataset.shareKind === 'card')) {
-      return { title: '城瘾 · 城市探索', path: '/pages/square/detail/index?id=' + res.target.dataset.id };
+      return { title: tt('shareSquare'), path: '/pages/square/detail/index?id=' + res.target.dataset.id };
     }
     // 第七轮 C 第 3 项:看的是可公开商家 ⇒ 店名 + 店铺封面 + canonical 商家主页(tab=about)。
     var merchantShare = this.getTimelinePayload();
@@ -2538,12 +2541,12 @@ Component({
     }
     if (!this.data.isSelf) {
       return {
-        title: (this.data.userInfo.nickname || '探索者') + ' 的城市主页',
+        title: tt('cityHome', { name: this.data.userInfo.nickname || tt('explorer') }),
         path: '/pages/userinfo/userinfo?userId=' + this.data.userId
       };
     }
     return {
-      title: (this.data.userInfo.nickname || '我') + ' 的城市身份卡',
+      title: tt('cityCard', { name: this.data.userInfo.nickname || tt('me') }),
       path: '/pages/member/index/index'
     };
   },
@@ -2555,7 +2558,7 @@ Component({
     var d = this.data;
     if (!d.subjectIsMerchant || !d.subjectMerchant || !d.userId) return null;
     var m = d.subjectMerchant;
-    var payload = { title: m.name || '城瘾 · 商家主页', query: 'userId=' + d.userId + '&tab=about' };
+    var payload = { title: m.name || tt('shopHome'), query: 'userId=' + d.userId + '&tab=about' };
     var cover = m.coverImage || m.logo || '';
     if (cover) payload.imageUrl = typeof app.getImgUrl === 'function' ? app.getImgUrl(cover) : cover;
     return payload;

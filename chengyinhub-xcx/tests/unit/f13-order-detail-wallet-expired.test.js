@@ -13,7 +13,7 @@ test('订单详情:过期票写「已过期，票夹不再显示」,口径取服
   const js = read(DIR + 'index.js')
   const wxml = read(DIR + 'index.wxml')
   assert.match(js, /walletExpired: info\.usableState === 'EXPIRED'/)
-  assert.match(wxml, /<view class="orow" wx:if="\{\{walletExpired\}\}">\s*<text class="orow-k">票夹<\/text>\s*<text class="orow-v">已过期，票夹不再显示<\/text>/)
+  assert.match(wxml, /<view class="orow" wx:if="\{\{walletExpired\}\}">\s*<text class="orow-k">\{\{L\.wallet\|\|'票夹'\}\}<\/text>\s*<text class="orow-v">\{\{L\.expiredNoLonger\|\|'已过期，票夹不再显示'\}\}<\/text>/)
   assert.match(wxml, /<block wx:if="\{\{verificationTimeText \|\| expiresAtText \|\| walletExpired \|\| partyText\}\}">/,
     '只有过期这一行时「凭证与有效期」区也要出')
   // 票夹那边同一字段
@@ -28,9 +28,11 @@ test('订单详情:已完成的单不再显示「可免费取消至…」', () =
 test('订单详情:亲子票写「1 大 1 小（儿童 N 岁）」,非亲子票不出这一行', () => {
   const js = read(DIR + 'index.js')
   const src = js.slice(js.indexOf('function partyText'))
-  const partyText = new Function(src + '\nreturn partyText;')()
+  require('../../subpackageMember/i18n/memberCmpOrderDetail')
+  const tt = (k, p) => require('../../utils/i18n').t('memberCmpOrderDetail', k, p)
+  const partyText = new Function('tt', src + '\nreturn partyText;')(tt)
   assert.equal(partyText({ adultCount: 1, childCount: 1, childAge: 7 }), '1 大 1 小（儿童 7 岁）')
   assert.equal(partyText({ adultCount: 1, childCount: 0 }), '')
   assert.equal(partyText(null), '')
-  assert.match(read(DIR + 'index.wxml'), /<text class="orow-k">亲子票<\/text>\s*<text class="orow-v">\{\{partyText\}\}<\/text>/)
+  assert.match(read(DIR + 'index.wxml'), /<text class="orow-k">\{\{L\.familyTicket\|\|'亲子票'\}\}<\/text>\s*<text class="orow-v">\{\{partyText\}\}<\/text>/)
 })

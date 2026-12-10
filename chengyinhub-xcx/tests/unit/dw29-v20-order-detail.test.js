@@ -52,7 +52,7 @@ test('V-20 票价显示真实单价，免费单没有快照时是 ¥0 而不是�
   assert.equal(vm.data.ticketPriceShown, 39.9)
   assert.equal(vm.data.ticketPriceIsTotal, false)
   const wxml = read(DIR + 'index.wxml')
-  assert.match(wxml, /<text class="orow-k">票价<\/text>\s*<text class="orow-v">\{\{money\.amount2?\(ticketPriceShown\)\}\}\{\{ticketPriceIsTotal \? '' : ' × ' \+ orderQty\}\}<\/text>/)
+  assert.match(wxml, /<text class="orow-k">\{\{L\.price\|\|'票价'\}\}<\/text>\s*<text class="orow-v">\{\{money\.amount2?\(ticketPriceShown\)\}\}\{\{ticketPriceIsTotal \? '' : ' × ' \+ orderQty\}\}<\/text>/)
 })
 
 // L09-084
@@ -88,7 +88,7 @@ test('V-20 page 档订单详情的宿主不吃 touchmove，正文能滑到底', 
 test('V-20 R2 时间线和退款与客服卡不再是更浅的色块：同 .ocard 的底色与圆角，时间线有自己的段标题', () => {
   const wxss = read(DIR + 'index.wxss')
   const wxml = read(DIR + 'index.wxml')
-  assert.match(wxml, /<view class="sec-title">订单进度<\/view>\s*<view class="order-timeline"/)
+  assert.match(wxml, /<view class="sec-title">\{\{L\.orderProgress\|\|'订单进度'\}\}<\/view>\s*<view class="order-timeline"/)
   assert.match(wxss, /\.body \{[^}]*--cy-scene-card-bg: var\(--cy-color-bg-surface\);[^}]*--cy-scene-card-radius: var\(--cy-radius-xl\);/)
   assert.match(wxss, /\.order-timeline \{[^}]*border-radius: var\(--cy-scene-card-radius, var\(--cy-radius-lg\)\); background: var\(--cy-scene-card-bg,/)
 })
@@ -97,8 +97,8 @@ test('V-20 R2 时间线和退款与客服卡不再是更浅的色块：同 .ocar
 // 业主默认 A:微信实付 / 积分只在「支付明细」出现一次,「支付信息」不再重复
 test('L09-085 微信实付与积分只在支付明细里出现,支付信息卡不重复', () => {
   const wxml = read(DIR + 'index.wxml')
-  const detailFrom = wxml.indexOf("{{info.isFreeOrder ? '费用明细' : '支付明细'}}")
-  const infoFrom = wxml.indexOf("{{info.isFreeOrder ? '报名信息' : '支付信息'}}")
+  const detailFrom = wxml.indexOf("{{info.isFreeOrder ? (L.charges||'费用明细') : (L.payment||'支付明细')}}")
+  const infoFrom = wxml.indexOf("{{info.isFreeOrder ? (L.signUpInfo||'报名信息') : (L.paymentInfo||'支付信息')}}")
   assert.ok(detailFrom > 0 && infoFrom > detailFrom)
   const detail = wxml.slice(detailFrom, infoFrom)
   const info = wxml.slice(infoFrom, wxml.indexOf('</block>', infoFrom))

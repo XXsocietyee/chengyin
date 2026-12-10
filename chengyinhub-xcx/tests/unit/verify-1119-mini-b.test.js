@@ -221,7 +221,8 @@ test('OR-001:通行证/商品详情/通行证列表三页不再整页登录闸,�
 test('OR-006 / OR-007 / OR-008 / OR-010 / OR-017 / OR-048:通行证订单详情', () => {
   const js = read('subpackageMember/market/pass-order/index.js')
   const wxml = read('subpackageMember/market/pass-order/index.wxml')
-  assert.match(js, /if \(!st \|\| st === 'PENDING'\) cyToast\('已提交退款申请'\)/)
+  assert.match(js, /if \(!st \|\| st === 'PENDING'\) cyToast\(tt\('refundSubmitted'\)\)/)
+  assert.match(read('subpackageMember/i18n/memberMarketUi.js'), /refundSubmitted: '已提交退款申请'/)
   assert.match(js, /subscribe\.request\(\['refund'\]\)/)
   assert.match(js, /dangerKey: 'pass\.order\.cancel'/)
   assert.match(js, /'\/cancel', method: 'POST'/)
@@ -255,14 +256,14 @@ test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', (
   assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39')
   assert.equal(pp.passView(ov, '', 'ios', true).plans[0].price, '首发价 ¥39')
   const wxml = read('subpackageMember/market/membership/index.wxml')
-  assert.match(wxml, /title="城瘾30天通行证"/)
+  assert.match(wxml, /title="\{\{L\.membershipNav\|\|'城瘾30天通行证'\}\}"/)
   assert.doesNotMatch(wxml, /持证 ¥0/)
 })
 
 test('OR-019 / OR-024:续买放底栏,开通按钮上方固定同意须知', () => {
   const wxml = read('subpackageMember/market/membership/index.wxml')
   const foot = wxml.slice(wxml.indexOf('<view class="pp__foot"'))
-  assert.match(foot, /<cy-consent-check[^>]*text="已阅读并同意购买须知：不自动续费、退款为整单"/)
+  assert.match(foot, /<cy-consent-check[^>]*text="\{\{L\.agree\|\|'已阅读并同意购买须知：不自动续费、退款为整单'\}\}"/)
   assert.ok(foot.indexOf('cy-consent-check') < foot.indexOf('bindtap="onBuy"'))
   assert.doesNotMatch(wxml, /pp__renew/)
   assert.match(read('subpackageMember/market/membership/index.js'), /if \(!this\.data\.agreed\) \{ this\.setData\(\{ agreeAlert: true \}\); return \}/)
@@ -301,7 +302,7 @@ test('OR-021 / OR-029~035 / OR-044 / OR-045:我的订单列表', () => {
 
 test('OR-036:订单详情未登录时结果面板给「登录」并重读同一单', () => {
   const dir = 'subpackageMember/components/cy/scene-member-order-detail/'
-  assert.match(read(dir + 'index.wxml'), /primary-text="\{\{loginRequired \? '登录' : ''\}\}" bind:primary="onLoginRetry"/)
+  assert.match(read(dir + 'index.wxml'), /primary-text="\{\{loginRequired \? \(L\.login\|\|'登录'\) : ''\}\}" bind:primary="onLoginRetry"/)
   assert.match(read(dir + 'index.js'), /retryLogin\(this, app, function \(\) \{ this\.setData\(\{ loginRequired: false \}\); this\.getData\(orderId\); \}\);/)
 })
 

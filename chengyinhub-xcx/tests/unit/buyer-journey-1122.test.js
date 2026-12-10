@@ -118,7 +118,7 @@ test('场次结算支付结果待确认:有单号时唯一按钮「查看订单�
 // ---------- 3. 票夹空态 ----------
 test('票夹空态给一个「去探索」,不是一句话的死胡同', () => {
   const wxml = read('subpackageMember/signup/index.wxml')
-  assert.match(wxml, /walletState === 'empty'[\s\S]{0,200}title="还没有票" primary="去探索"[^>]*bind:primary="goExplore"/)
+  assert.match(wxml, /walletState === 'empty'[\s\S]{0,200}title="\{\{L\.empty\|\|'还没有票'\}\}" primary="\{\{L\.explore\|\|'去探索'\}\}"[^>]*bind:primary="goExplore"/)
 })
 
 // ---------- 4. 好友领取礼品 ----------
@@ -139,7 +139,7 @@ test('礼品领取页:游客能看到礼品,点「领取」才弹登录且不发
 
 test('礼品领取失败(已被领取/过期)给一个「返回」,不再只剩一句原因', () => {
   const wxml = strip(read('subpackageMember/market/gift/index.wxml'))
-  assert.match(wxml, /gf__bar" wx:if="\{\{state === 'failed'\}\}">\s*<cy-btn[^>]*bindtap="goBack">返回<\/cy-btn>/)
+  assert.match(wxml, /gf__bar" wx:if="\{\{state === 'failed'\}\}">\s*<cy-btn[^>]*bindtap="goBack">\{\{L\.back\|\|'返回'\}\}<\/cy-btn>/)
 })
 
 // ---------- 5. 通行证详情 / 礼品链接 ----------
@@ -176,9 +176,10 @@ test('通行证:报价没取到给「重试」按钮,不让底栏只剩一句话
   // 只验报价失败分支落 requote 态:直接驱动 setData 路径
   page.setData({ buy: { state: 'requote', reason: '报价暂不可用', payModes: [] } })
   const wxml = read('subpackageMember/market/pass/index.wxml')
-  assert.match(wxml, /wx:if="\{\{buy\.state === 'requote'\}\}" variant="primary" bindtap="retryQuote">重试<\/cy-btn>/)
+  assert.match(wxml, /wx:if="\{\{buy\.state === 'requote'\}\}" variant="primary" bindtap="retryQuote">\{\{L\.retry\|\|'重试'\}\}<\/cy-btn>/)
   const js = read('subpackageMember/market/pass/index.js')
-  assert.match(js, /fail: \(\) => \{[\s\S]{0,260}buy: \{ state: 'requote', reason: '报价暂不可用', payModes: \[\] \}/)
+  assert.match(js, /fail: \(\) => \{[\s\S]{0,260}buy: \{ state: 'requote', reason: tt\('quoteUnavailable'\), payModes: \[\] \}/)
+  assert.match(read('subpackageMember/i18n/memberMarketUi.js'), /quoteUnavailable: '报价暂不可用'/)
   assert.doesNotMatch(js, /报价暂不可用，请稍后重试/)
   let quoted = 0
   page.quote = () => { quoted++ }
@@ -232,7 +233,7 @@ test('通行证列表:加座不进「可购买」;礼品行写出送的是哪张
 // ---------- 6. 订单列表 / 详情 ----------
 test('订单详情读失败(断网/后端拒绝)不再留白:原因原样 + 一个「重试」;参数/权限仍走结果半屏', () => {
   const wxml = strip(read('subpackageMember/components/cy/scene-member-order-detail/index.wxml'))
-  assert.match(wxml, /<cy-empty class="order-load-failed" wx:if="\{\{\(loadState==='failed_network' \|\| loadState==='failed_business'\) && !loadFailureVisible\}\}"[^>]*title="\{\{loadErrorText\}\}" cta="重试" bind:cta="reloadOrder" \/>/)
+  assert.match(wxml, /<cy-empty class="order-load-failed" wx:if="\{\{\(loadState==='failed_network' \|\| loadState==='failed_business'\) && !loadFailureVisible\}\}"[^>]*title="\{\{loadErrorText\}\}" cta="\{\{L\.retry\|\|'重试'\}\}" bind:cta="reloadOrder" \/>/)
   assert.match(wxml, /<cy-result-sheet show="\{\{loadFailureVisible\}\}"/)
   assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.wxss'), /\.order-load-failed\s*\{/)
 })

@@ -41,7 +41,7 @@ test('non-hero secondary pages use one shared plain-arrow navigation shape', () 
   assertPlainNav(read('subpackageMember/order/order.wxml'), 'order list')
   assertPlainNav(read('pages/merchant/decor/index.wxml'), 'merchant decor')
 
-  assertTitleBelowBack(read('subpackageMember/mycanyu/mycanyu.wxml'), '我的参与', 'canyu-nav-spacer', 'my join')
+  assertTitleBelowBack(read('subpackageMember/mycanyu/mycanyu.wxml'), "\\{\\{L\\.navTitle\\|\\|'我的参与'\\}\\}", 'canyu-nav-spacer', 'my join')
   assert.match(read('subpackageMember/mycanyu/mycanyu.wxml'), /<cy-nav-bar[^>]*custom-back[^>]*bind:back="onBack"/)
   assert.match(read('subpackageMember/mycanyu/mycanyu.json'), /"navigationStyle"\s*:\s*"custom"/)
   assert.match(read('subpackageMember/mycanyu/mycanyu.js'), /switchTab\(\{ url: '\/pages\/member\/index\/index' \}\)/)
@@ -126,14 +126,14 @@ test('negative control: 把标题挂回导航条(双标题)必须判红', () => 
   const source = read('subpackageMember/mycanyu/mycanyu.wxml')
   const mutated = source.replace('<cy-nav-bar custom-back', '<cy-nav-bar title="我的参与" custom-back')
   assert.notEqual(mutated, source, '变异锚点失效(源码已改动?)')
-  assert.throws(() => assertTitleBelowBack(mutated, '我的参与', 'canyu-nav-spacer', 'my join'), assert.AssertionError)
+  assert.throws(() => assertTitleBelowBack(mutated, "\\{\\{L\\.navTitle\\|\\|'我的参与'\\}\\}", 'canyu-nav-spacer', 'my join'), assert.AssertionError)
 })
 
 test('negative control: 删掉导航让位块(大标题压在固定导航下)必须判红', () => {
   const source = read('subpackageMember/mycanyu/mycanyu.wxml')
   const mutated = source.replace(/<view class="canyu-nav-spacer"[^>]*><\/view>\n/, '')
   assert.notEqual(mutated, source, '变异锚点失效(源码已改动?)')
-  assert.throws(() => assertTitleBelowBack(mutated, '我的参与', 'canyu-nav-spacer', 'my join'), assert.AssertionError)
+  assert.throws(() => assertTitleBelowBack(mutated, "\\{\\{L\\.navTitle\\|\\|'我的参与'\\}\\}", 'canyu-nav-spacer', 'my join'), assert.AssertionError)
 })
 
 test('negative control: group-code 返回钮塞回 selecting 条件容器必须判红', () => {

@@ -242,5 +242,5 @@ test('PG-041 通行证订单缺单号:落缺参态只给返回,load 不再以空
   assert.match(js, /if \(!this\._orderNo\) \{ this\.setData\(\{ state: 'missing' \}\); return \}/)
   const load = js.slice(js.indexOf('  load() {'), js.indexOf('app.sendRequest', js.indexOf('  load() {')))
   assert.match(load, /if \(!this\._orderNo\) \{ this\.setData\(\{ state: 'missing' \}\); return \}/)
-  assert.match(read('subpackageMember/market/pass-order/index.wxml'), /wx:elif="\{\{state === 'missing'\}\}"[^>]*kind="missing-param" cta="返回" bind:cta="goBack"/)
+  assert.match(read('subpackageMember/market/pass-order/index.wxml'), /wx:elif="\{\{state === 'missing'\}\}"[^>]*kind="missing-param" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="goBack"/)
 })

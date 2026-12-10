@@ -52,7 +52,7 @@ test('F-W5-07 订单列表/详情/参与详情:免费单一律走 order.cancel-f
   assert.match(historyJs, /isFreeOrder\(that\.data\.list\[index\]\) \? 'order\.cancel-free' : 'order\.cancel-refund'/)
 
   const detailWxml = read('subpackageMember/components/cy/scene-member-order-detail/index.wxml')
-  assert.match(detailWxml, /info\.isFreeOrder \? '取消报名' : \(info\.registrationStatus==2 \? '取消并退款' : '取消订单'\)/)
+  assert.match(detailWxml, /info\.isFreeOrder \? \(L\.cancelSignUp\|\|'取消报名'\) : \(info\.registrationStatus==2 \? \(L\.cancelRefund\|\|'取消并退款'\) : \(L\.cancelOrder\|\|'取消订单'\)\)/)
   assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.js'),
     /info\.isFreeOrder \? 'order\.cancel-free' : 'order\.cancel-refund'/)
 

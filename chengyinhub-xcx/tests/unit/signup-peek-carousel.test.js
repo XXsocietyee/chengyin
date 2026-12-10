@@ -373,7 +373,7 @@ test('页面:拖动路径没有 setData;onDeckIndex 做原 onDeckEnd 换票那�
   assert.match(wxml, /<wxs module="dk" src="\.\/deck\.wxs" \/>/)
   assert.match(wxml, /bindtouchstart="\{\{dk\.start\}\}" bindtouchmove="\{\{dk\.move\}\}" bindtouchend="\{\{dk\.end\}\}" bindtouchcancel="\{\{dk\.end\}\}"/)
   assert.doesNotMatch(wxml, /wc__curl/)
-  assert.match(wxml, /'下一张票：' : '上一张票：'\) \+ item\.wTitle/)
+  assert.match(wxml, /\(L\.next\|\|'下一张票：'\) : \(L\.prev\|\|'上一张票：'\)\) \+ item\.wTitle/)
   assert.match(wxml, /<text class="deck__count" wx:if="\{\{ticketList\.length > 1\}\}">\{\{currentSwiperTicket \+ 1\}\} \/ \{\{ticketList\.length\}\}<\/text>/)
   const wxs = fs.readFileSync(WXS, 'utf8')
   assert.doesNotMatch(wxs.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), /\b(let|const)\s|=>|`/, 'WXS 是 ES5 子集')

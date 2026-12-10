@@ -98,7 +98,7 @@ test('礼品领取页用礼物图标,不再用通用空态插画/警告三角', 
   // 领取态不用通用空态;只有缺参(没有/认不出领取码)才用共享的「链接已失效 · 返回」
   const empties = wxml.match(/<cy-empty\b[^>]*>/g) || []
   assert.equal(empties.length, 1)
-  assert.match(empties[0], /wx:if="\{\{state === 'missing'\}\}"[^>]*kind="missing-param"[^>]*cta="返回"[^>]*bind:cta="goBack"/)
+  assert.match(empties[0], /wx:if="\{\{state === 'missing'\}\}"[^>]*kind="missing-param"[^>]*cta="\{\{L\.back\|\|'返回'\}\}"[^>]*bind:cta="goBack"/)
   assert.doesNotMatch(empties[0], /\btitle=|\bsub=/)
   assert.match(wxml, /<view wx:else class="gf-hero/)
   assert.match(wxml, /name="\{\{state === 'claimed' \? 'check' : 'gift'\}\}"/)

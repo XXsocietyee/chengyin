@@ -68,7 +68,7 @@ test('p1 N-7:新玩家足迹四行全 0 时不画「我的足迹」', () => {
 
 test('p1 N-8:角色卡没有可见属性 → 「链接已失效 · 返回」,四行解释不再叠', () => {
   const wxml = read('subpackageMember/character/index.wxml');
-  assert.match(wxml, /<cy-empty wx:if="\{\{\(state === 'ready' \|\| state === 'template'\) && !card\.attributes\.length && !card\.rpg\}\}"[^>]*title="链接已失效" cta="返回" bind:cta="backToParticipation" \/>/);
+  assert.match(wxml, /<cy-empty wx:if="\{\{\(state === 'ready' \|\| state === 'template'\) && !card\.attributes\.length && !card\.rpg\}\}"[^>]*title="\{\{L\.stmissingparam\|\|'链接已失效'\}\}" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="backToParticipation" \/>/);
   assert.doesNotMatch(wxml, /该主题尚未配置可见属性/);
 });
 
@@ -191,7 +191,7 @@ test('j5 N6 / N7:编辑在售活动被拒不说「活动尚未发布」;「保�
 });
 
 test('j6 F9:没付的单不写「微信实付」;取消待支付订单用中文标点', () => {
-  assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.wxml'), /\? '微信实付' : '微信待付'\}\}<\/text>/);
+  assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.wxml'), /\? \(L\.paidViaWechat\|\|'微信实付'\) : \(L\.dueViaWechat\|\|'微信待付'\)\}\}<\/text>/);
   const da = read('utils/danger-actions.js');
   assert.match(da, /'订单关闭，不再保留名额'/);
   assert.match(da, /'此操作不可撤销，需要时请重新下单'/);
