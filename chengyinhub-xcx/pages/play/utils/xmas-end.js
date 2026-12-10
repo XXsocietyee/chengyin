@@ -7,8 +7,15 @@ const OSS_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-
 const FONT_FAMILY = 'CyCormorant';
 const FONT_FILE = 'cormorant-garamond-300-digits.woff2';
 const MAX_PHOTOS = 25;
-const CARD_RPX = 634;   // 白卡内宽 = 750 - 弹窗左右 35×2 - 卡片左右 23×2(原型 18px / 12px × 750/390)
+// 弹窗是 app 标准底部卡(components/proto-pop/sheet:左右下各离边 15rpx、内边距 42rpx、最高到顶下 192rpx)。
+const CARD_RPX = 590;   // 方阵最大边长 = 750 - 卡离边 15×2 - 卡内边距 42×2 - 白卡内边距 23×2
+const MIN_RPX = 420;    // 再矮的屏也不小于这个(照片还认得出)
 const GAP_RPX = 8;      // 原型 .xp-grid gap 4px
+/* 弹窗里除方阵以外的高度(rpx,与 index.wxss 的 .xp-* 与 proto-sheet .sh__g / .sh__in / .sh__top 同步):
+ * 抓手 25 + 卡顶内边距 31 + 关闭行 73 + 白卡上下内边距 46 + 标题行 62 + 方阵上距 23 + 读数行 23+30
+ * + 三步 31+34 + 按钮 31+92 + 卡底内边距 58 + 余量 16 */
+const CHROME_RPX = 25 + 31 + 73 + 46 + 62 + 23 + 53 + 65 + 123 + 58 + 16;
+const SHEET_TOP_RPX = 192;   // proto-sheet .sh max-height: calc(100% - 192rpx)
 
 /** OSS 基址;harness(XMAS_END_BASE)可经 globalData.xmasEndBase 改成本机素材服务 */
 function base(app) {
@@ -35,15 +42,25 @@ function ownPhotos(nodes) {
   return out;
 }
 
-/** 固定大小的正方形网格:列数 3 / 4 / 5,超过 25 张取最近 25 张;cell 为每格边长(rpx) */
-function grid(photos) {
+/** 一屏放得下的方阵边长(rpx):屏高 - 卡离顶 - 安全区 - 其余部件,夹在 [MIN_RPX, CARD_RPX];不随照片张数变 */
+function fitSize(screen) {
+  const s = screen || {};
+  if (!(s.width > 0 && s.height > 0)) return CARD_RPX;
+  const k = 750 / s.width;
+  const avail = s.height * k - SHEET_TOP_RPX - (Number(s.safeBottom) || 0) * k - CHROME_RPX;
+  return Math.max(MIN_RPX, Math.min(CARD_RPX, Math.floor(avail)));
+}
+
+/** 固定大小的正方形网格:列数 3 / 4 / 5,超过 25 张取最近 25 张;size 为方阵边长、cell 为每格边长(rpx) */
+function grid(photos, size) {
+  const side = size > 0 ? size : CARD_RPX;
   const all = (photos || []).filter(Boolean);
   const list = all.length > MAX_PHOTOS ? all.slice(all.length - MAX_PHOTOS) : all;
   const n = list.length, cols = n <= 9 ? 3 : n <= 16 ? 4 : 5;
-  const cell = Math.floor(((CARD_RPX - GAP_RPX * (cols - 1)) / cols) * 100) / 100;
+  const cell = Math.floor(((side - GAP_RPX * (cols - 1)) / cols) * 100) / 100;
   const cells = [];
   for (let i = 0; i < cols * cols; i++) cells.push({ k: i, src: list[i] || '' });
-  return { cols, cell, size: CARD_RPX, cells, count: all.length };
+  return { cols, cell, size: side, cells, count: all.length };
 }
 
 let fontState = 'idle';   // idle | loading | loaded | failed
@@ -81,4 +98,4 @@ function view(info, now) {
   };
 }
 
-module.exports = { OSS_BASE, FONT_FAMILY, FONT_FILE, MAX_PHOTOS, CARD_RPX, GAP_RPX, base, asset, yearFor, ownPhotos, grid, view, ensureFont, _fontReset, _fontState };
+module.exports = { OSS_BASE, FONT_FAMILY, FONT_FILE, MAX_PHOTOS, CARD_RPX, MIN_RPX, GAP_RPX, CHROME_RPX, fitSize, base, asset, yearFor, ownPhotos, grid, view, ensureFont, _fontReset, _fontState };
