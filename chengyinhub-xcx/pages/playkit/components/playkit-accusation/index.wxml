@@ -75,8 +75,10 @@
     <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
   </view>
 
-  <!-- 确认:居中弹窗(原型 pop-accuse),「确认指认」才交原 SUBMIT_QA 的 optionId;「再想想」关掉 -->
-  <view class="ac-cf {{cfOn ? 'is-on' : ''}}" wx:if="{{confirmOpen}}" catchtouchmove="noop">
+  <!-- 内嵌:挂到页面根居中整屏(段落 transform、滚动层遮罩困不住);外观值由 .ac-probe 读出带过去,读不到留在卡里 -->
+  <view class="ac-probe" wx:if="{{inline}}" aria-hidden="true"></view>
+  <root-portal enable="{{!!cfVars}}" wx:if="{{confirmOpen}}">
+  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
     <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想"></view>
     <view class="ac-cf__panel" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
@@ -89,9 +91,11 @@
       <view class="ac-cf__text" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
     </view>
   </view>
+  </root-portal>
 
   <!-- 线索详情:居中弹窗(原型 pop-clue):图 + 名字 + 一句描述;「收起」(线索已在背包里,这里只是看一眼) -->
-  <view class="ac-cf ac-cl {{cfOn ? 'is-on' : ''}}" wx:if="{{clueOpen >= 0}}" catchtouchmove="noop">
+  <root-portal enable="{{!!cfVars}}" wx:if="{{clueOpen >= 0}}">
+  <view class="ac-cf ac-cl {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
     <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索"></view>
     <view class="ac-cf__panel ac-cl__panel" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
       <view class="ac-cl__h">线索</view>
@@ -101,4 +105,5 @@
       <view class="ac-cf__ghost" bindtap="onCloseClue" aria-role="button" aria-label="收起" hover-class="ac__liq--press" hover-stay-time="80">收起</view>
     </view>
   </view>
+  </root-portal>
 </cy-play-stage>
