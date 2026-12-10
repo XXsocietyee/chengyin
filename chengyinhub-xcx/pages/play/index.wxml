@@ -168,7 +168,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      卡头那个展开钮打开。上面是章节标题,中间那块(稿上 390×473 实线框)只放正文:
      书页式阅读栏(左对齐、段距一档 token,2026-11-21 业主),向上滑时字从小变大 + 渐显,滑走的渐隐 —— 与旅程手记(Tesseract)同一套观感。
      下面三格读数与三键栏沿用运行栈,不另做一套。 -->
-<view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{(navMap && !playKit.kit && !journeyCheck.show) ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chEnter ? 'ch-cin ch-cin--' + chEnter : ''}} {{chRide ? 'ch-ride' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld && !lookSheet ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !advancedPlay.inline && !(journeyCheck.show && journeyCheck.present === 'inline'))}}">
+<view class="chfull {{lookOn ? 'is-proto' : ''}} {{lookWorld ? 'is-world' : ''}} {{readSkip ? 'is-read-skip' : ''}} {{storyChat ? 'is-chat' : ''}} {{(navMap && !playKit.kit && !journeyCheck.show) ? 'is-navmap' : ''}} {{lookLit ? 'is-lit' : ''}} {{chEnter ? 'ch-cin ch-cin--' + chEnter : ''}} {{chRide ? 'ch-ride' : ''}} {{chapter.atmosphereClass}}" style="{{worldBg && lookWorld && !lookSheet ? 'background:url(' + worldBg + ') center / 100% 100% no-repeat' : ''}}" wx:if="{{chapterFull}}" hidden="{{screen === 'gamePlay' || album.show || (playKit.show && !playKit.pop) || (advancedPlay.show && !playKit.kit && !(journeyCheck.show && journeyCheck.present === 'inline') && !advancedPlay.inline)}}">
   <!-- P-09 第四轮(业主):猜数字的题目和返回、微信胶囊在同一行(返回右边、胶囊左边,最多两行),不再单独一行压在圆钮下面 -->
   <view class="fx-story__hd {{advancedPlay.show && playKit.kit && playKit.show && !playKit.card ? 'is-kit' : ''}} {{advancedPlay.show && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}" style="{{advancedPlay.show && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop + 'px;padding-right:' + chrome.actionRight + 'px' : 'padding-top:' + chrome.contentTop + 'px'}}">
     <!-- P-09(2026-11-02 业主):整屏玩法在场时不显示左上地图与主题标题,换成返回;题目由玩法自己写在屏上 -->
@@ -291,7 +291,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              kit 直接绑页面上的 playKit.kit:作答/提交后 setData 更新它,这一块就地跟着变,
              不必重铺整章。流里这份在没另开整屏时露着;页级那份(playKit.show 且不是岔路弹窗)开着时这里关掉,同一站不能两套一起动。 -->
         <!-- 终章反转:对面回的话,左侧气泡;读到这一块整章翻成对话框(.chfull.is-chat) -->
-        <view wx:elif="{{item.kind === 'divider'}}" class="chfull__divider" aria-hidden="true"></view>
+        <view wx:elif="{{item.kind === 'stopdone'}}" class="nxd" data-nodeid="{{item.nodeId}}" catchtap="onDoneStopTap" aria-role="button" aria-label="{{item.k}}，{{item.name}}，{{item.result}}" hover-class="nxd--press" hover-stay-time="80"><text class="nxd__k">{{item.k}}</text><view class="nxd__r"><view class="nxd__ok" aria-hidden="true"><cy-icon name="check" size="24" /></view><text class="nxd__t">{{item.result}}</text></view></view><view wx:elif="{{item.kind === 'divider'}}" class="chfull__divider" aria-hidden="true"></view>
         <!-- 延伸阅读(作者标 optional 的文字块):折叠卡,默认收起,点一下展开 / 收起;who 作副标题。整卡仍是一个 .chfull__para -->
         <view wx:elif="{{item.kind === 'optional'}}" class="chfull__opt {{item.open ? 'is-open' : ''}}" data-i="{{item.i}}" catchtap="toggleOptionalRead"
               aria-role="button" aria-expanded="{{item.open}}" aria-label="延伸阅读{{item.peek ? '，' + item.peek : ''}}，{{item.open ? '点一下收起' : '点一下展开'}}" hover-class="cy-pressed" hover-stay-time="80">

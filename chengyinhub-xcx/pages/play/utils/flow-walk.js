@@ -168,6 +168,23 @@ function seenParas(prev) {
   return (item) => !!item && keys[paraKey(item)] === true
 }
 
+/** proto/flow-1210 原型 stop.js paintCard(st.done):完成的站在正文里留一张卡 ——「第 N 站 · 已完成」+ ✓ + 这一站的结果。
+ *  结果只用服务端在完成之后才下发的那句(node.reveal,_answerTextForSetData 把关);没有就写「已完成」,跳过的站写「已跳过」。
+ *  编号按整条路线(与章首路线清单同一口径)。 */
+function doneStopCard(n, nodes, mood) {
+  const list = (nodes || []).filter((x) => x && x.nodeId != null)
+  const located = list.some(hasXY) ? list.filter(hasXY) : list
+  const at = located.findIndex((x) => sameId(x.nodeId, n.nodeId))
+  const skipped = !!n.skipped || String(n.completionMode || '').toUpperCase() === 'SKIPPED'
+  const answer = String(n.reveal || '').replace(/\s+/g, ' ').trim()
+  return {
+    kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
+    k: (at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',
+    name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
+    result: skipped ? '已跳过' : (answer.length > 60 ? answer.slice(0, 60) + '…' : answer) || '已完成',
+  }
+}
+
 /** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
 function placeRoute(paras, route) {
   const k = paras.findIndex((p) => p.routeAfter)
@@ -308,6 +325,12 @@ function methods() {
       this.closeWalk()
       if (id != null) this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-game-' + id }))
     },
+    /** proto/flow-1210 原型 stop.js:30:点完成的站卡 = 轻提示「站名 · 结果」 */
+    onDoneStopTap(e) {
+      const id = e && e.currentTarget && e.currentTarget.dataset.nodeid
+      const card = (this.data.chapterParas || []).find((p) => p.kind === 'stopdone' && sameId(p.nodeId, id))
+      if (card && typeof this.diegetic === 'function') this.diegetic(card.name + ' · ' + card.result)
+    },
     onWalkVoice() { if (typeof this.toggleStoryAudio === 'function') this.toggleStoryAudio(); this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { if (this.data.walk && this.data.walk.show) this._walkPaint() }, 300)) },
     _flowScroll(e) {
       const d = this.data
@@ -366,5 +389,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeRoute, placeChapterCover, doneStopCard, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }

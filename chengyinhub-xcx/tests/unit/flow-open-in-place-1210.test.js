@@ -42,7 +42,7 @@ test('开玩的一串:内嵌的站不走外观转场、不置 sheet.show、advan
 
 test('等会话回来时正文不藏、加载面板不盖上来;出错 / 结果未知时面板仍会出来', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /\(advancedPlay\.show && !playKit\.kit && !advancedPlay\.inline && !\(journeyCheck\.show/);
+  assert.match(wxml, /\(advancedPlay\.show && !playKit\.kit && !\(journeyCheck\.show && journeyCheck\.present === 'inline'\) && !advancedPlay\.inline\)/);
   assert.match(wxml, /hide-panel="\{\{\(!!playKit\.kit && \(chapterFull \|\| playKit\.show\)\) \|\| \(advancedPlay\.inline && !playKit\.kit\) \|\|/);
   assert.match(read('pages/play/components/advanced-game/index.wxml'), /wx:if="\{\{show && \(!hidePanel \|\| error \|\| unknown\)\}\}"/);
 });
