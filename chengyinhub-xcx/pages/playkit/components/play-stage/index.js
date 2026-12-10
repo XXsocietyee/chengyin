@@ -99,6 +99,24 @@ function cardOfHost(comp) {
   return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
+/** 设备像素比:画布按它出像素,点不糊(原型 dither.js 用 1,网页里 CSS 像素就是画布像素) */
+function pixelRatio() {
+  try {
+    const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const r = Number(info && info.pixelRatio);
+    return r > 0 ? Math.min(r, 3) : 1;
+  } catch (e) { return 1; }
+}
+
+/** 卡底要往上推多少(px):卡底 + 16px 留白超出滚动区底边的那一截;在可见范围里 = 0。纯函数,供单测 */
+const REVEAL_GAP = 16;
+function revealDelta(card, view) {
+  if (!card || !view) return 0;
+  const bottom = Number(card.bottom), viewBottom = Number(view.bottom);
+  if (!(bottom > 0) || !(viewBottom > 0)) return 0;
+  return Math.max(0, Math.round(bottom + REVEAL_GAP - viewBottom));
+}
+
 const RCPT_CHECK_MS = 160;
 const RCPT_FADE_MS = 2200;
 const RCPT_DROP_MS = 2700;
@@ -183,6 +201,9 @@ Component({
     // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
     ringOn: false,
     ringBad: false,
+    /* 判定圈也画在不带卡框的内嵌玩法外面(VERDICT 1210-7);判定那一下的色差抖字 'ok' / 'bad' / '' */
+    ringHost: false,
+    chroma: '',
     /* 整屏(原型 fullShell 的 .gfull):外观世界垫在后面(worldBg = 玩家页烘好的静帧),上面压一层本外观的色(gameskin.css 216–220);
        入场 = 淡入 .45s + 1.04 → 1 缩回 .55s(games.css .gfull / .gfull.on)。内嵌(故事流里)两样都没有。 */
     worldBg: '',
@@ -255,7 +276,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -417,11 +438,19 @@ Component({
     /** 判定圈(原型 dither.js .dring):卡框外一圈发丝边亮起再淡。对 = 彩虹 1.9s,错 = 红 0.7s。
         只在卡框里;减弱动态不画(WXSS 里 .pk--reduced 直接藏)。玩法判对时调 stage.ring(false)。 */
     ring(bad) {
+      // 同一下判定经好几层进来(玩法自己 / 回执兜底 / 分发器):400ms 内同极性只画一次
+      const now = Date.now();
+      if (this._ringAt && this._ringBad === !!bad && now - this._ringAt < 400) return;
+      this._ringAt = now; this._ringBad = !!bad;
       this.wave(bad);
-      if (!this.data.card || this.data.reducedMotion) return;
+      // 原型 .dring 只在内嵌卡外(.gk--full>.dring{display:none});自画卡的内嵌玩法也圈(VERDICT 1210-7)
+      const inl = this.data.card || this.data.cardInline || cardOfHost(this).inline;
+      if (inl) this._revealSoon();
+      if (!inl || this.data.reducedMotion) return;
+      if (!this.data.card && !this.data.ringHost) this.setData({ ringHost: true });
       if (this._ringT) clearTimeout(this._ringT);
       this.setData({ ringOn: true, ringBad: !!bad });
-      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, bad ? 350 : 900);
+      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, ms(bad ? 350 : 900));
     },
 
     /** 刚按下的位置(屏上坐标):点阵波从这儿扫出去(原型 spring.js 的 LAST_PRESS)。只记数,不 setData。 */
@@ -429,12 +458,14 @@ Component({
       const t = e && e.touches && e.touches[0];
       if (t && typeof t.clientX === 'number') this._press = { x: t.clientX, y: t.clientY };
     },
-    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } },
+    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } clearTimeout(this._waveSafeT); this._waveSafeT = null; },
     /** 点阵波 + 内容弹一下(原型 dither.js ditherWave):对 = 彩色波 1050ms,错 = 红波 520ms。整屏 / 内嵌都画;减弱动态不画。
         玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
     wave(bad) {
       if (this.data.reducedMotion || !this.data.show) return;
+      if (this._waveSeq && this._waveBad === !!bad && Date.now() - (this._waveAt || 0) < 400) return;   // 同一下判定只扫一遍
       this._waveAt = Date.now(); this._waveBad = !!bad;
+      this._chroma(bad);
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
       const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
       this._stopWave();
@@ -442,20 +473,30 @@ Component({
         const w = ditherWave.wobble(!!bad);
         try { this.animate('.st__body', w.frames, w.duration, () => { if (typeof this.clearAnimation === 'function') this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
       }
-      const start = () => {
+      /* VERDICT 1210-9(lead b14:画布只露出「Canvas」占位、从没出过点):
+         在组件自己的作用域里查(this.createSelectorQuery),节点 / 尺寸与屏上位置分两条取;节点还没好(刚挂上、尺寸 0)隔一拍再查一次;
+         画布按 dpr 出像素、下一帧才开画(dither-wave.run);任何一步不成就把画布摘掉,不留占位;兜底定时器到点也摘。 */
+      const off = () => { if (seq !== this._waveSeq) return; clearTimeout(this._waveSafeT); this._waveSafeT = null; this._waveStop = null; if (this.data.waveOn) this.setData({ waveOn: false }); };
+      clearTimeout(this._waveSafeT);
+      this._waveSafeT = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
+      const start = (tries) => {
         if (seq !== this._waveSeq) return;
-        wx.createSelectorQuery().in(this).select('#st-wave').fields({ node: true, size: true, rect: true }).exec((res) => {
-          const r = res && res[0];
+        const q = typeof this.createSelectorQuery === 'function' ? this.createSelectorQuery() : wx.createSelectorQuery().in(this);
+        q.select('#st-wave').fields({ node: true, size: true });
+        q.select('#st-wave').boundingClientRect();
+        q.exec((res) => {
           if (seq !== this._waveSeq) return;
-          if (!r || !r.node) { this.setData({ waveOn: false }); return; }
-          this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: r.left, top: r.top }, this._press, !!bad, () => {
-            if (seq !== this._waveSeq) return;
-            this._waveStop = null;
-            this.setData({ waveOn: false });
-          });
+          const r = (res && res[0]) || null, box = (res && res[1]) || {};
+          if (!r || !r.node || !(r.width > 0) || !(r.height > 0)) {
+            if (tries > 0) { setTimeout(() => start(tries - 1), 50); return; }
+            off(); return;
+          }
+          try {
+            this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box.left, top: box.top, dpr: pixelRatio() }, this._press, !!bad, off);
+          } catch (e) { off(); }
         });
       };
-      if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
+      if (this.data.waveOn) start(1); else this.setData({ waveOn: true }, () => start(1));
     },
 
     /* 回执兜底(VERDICT.md S2):等一拍,卡里没有同极性的记号 / gres / 判定屏才补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 */
@@ -495,6 +536,45 @@ Component({
         this._rcptFade = setTimeout(() => { this._rcptFade = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ 'rcpt.fade': true }); }, ms(RCPT_FADE_MS));
         this._rcptDrop = setTimeout(() => { this._rcptDrop = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ rcpt: null }); }, ms(RCPT_DROP_MS));
       }, RCPT_CHECK_MS);
+    },
+
+    /** 原型 gameApi.ok / bad 追加结果行后 60ms:r.scrollIntoView({ block: 'nearest' })(games.js:75)。
+        内嵌卡判定之后,卡底(判定那一行在卡的最后)落在故事滚动区可见范围下面,就把故事往上推到正好露出卡底;
+        在可见范围里不动。卡比一屏还高时同样对齐卡底(那一行就在那儿)。不在故事流里(编辑预览等)查不到滚动区,不动。 */
+    _revealSoon() {
+      clearTimeout(this._revealT);
+      this._revealT = setTimeout(() => { this._revealT = null; this._reveal(); }, 80);
+    },
+    _reveal() {
+      if (!this.data.show || typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
+      const q = wx.createSelectorQuery();
+      q.in(this).select('.st').boundingClientRect();
+      wx.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).exec((res) => {
+        const view = res && res[0];
+        if (!view || !view.node || typeof view.node.scrollTo !== 'function') return;
+        q.exec((r) => {
+          const card = r && r[0];
+          const delta = revealDelta(card, view);
+          if (delta > 0) view.node.scrollTo({ top: (Number(view.scrollTop) || 0) + delta, animated: !this.data.reducedMotion });
+        });
+      });
+    },
+
+    /** 原型 .dchroma / .dchroma-bad:判定那一下字边出彩色(错 = 红)错位再收回(对 .6s,错 .45s)。
+        没有逐帧动画:挂类 → 换成弱一档 → 摘掉,text-shadow 过渡接着走(WXSS .st--chroma*)。 */
+    _chroma(bad) {
+      clearTimeout(this._chromaT);
+            this.setData({ chroma: bad ? 'bad' : 'ok' });
+      this._chromaT = setTimeout(() => {
+        if (!bad) this.setData({ chroma: 'ok2' });
+        this._chromaT = setTimeout(() => { this._chromaT = null; this.setData({ chroma: '' }); }, ms(bad ? 0 : 210));
+      }, ms(bad ? 135 : 150));
+    },
+    /** 分发器看见服务端刚判对 / 判错(任何玩法,内嵌和整屏都算):补那一下波 + 圈 + 色差(VERDICT 1210-7)。
+        玩法自己已经扫过的,ring / wave 的去重会挡掉。 */
+    judged(ok) {
+      if (!this.data.show) return;
+      if (ok) this.ring(false); else this.nudge();
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */

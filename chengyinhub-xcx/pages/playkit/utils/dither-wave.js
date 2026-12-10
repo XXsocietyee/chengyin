@@ -65,17 +65,22 @@ function paint(ctx, W, H, t, o, g, bad) {
 function run(canvas, box, press, bad, done) {
   const W = Math.round(box.width), H = Math.round(box.height);
   if (!canvas || !(W > 0) || !(H > 0) || typeof canvas.getContext !== 'function') { if (done) done(); return function () {}; }
-  canvas.width = W; canvas.height = H;      // 与原型同:按 CSS 像素出点,一格 5px
+  // 一格 5 个 CSS 像素(原型);画布按 dpr 出物理像素、坐标系缩回 CSS 像素,真机上点不糊
+  const dpr = box.dpr > 0 ? box.dpr : 1;
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
   const ctx = canvas.getContext('2d');
+  if (!ctx) { if (done) done(); return function () {}; }
+  if (dpr !== 1) { if (typeof ctx.setTransform === 'function') ctx.setTransform(dpr, 0, 0, dpr, 0, 0); else if (typeof ctx.scale === 'function') ctx.scale(dpr, dpr); }
   const o = origin({ width: W, height: H, left: box.left, top: box.top }, press);
   const g = band(W, H, o, bad);
   const dur = (bad ? DUR_BAD : DUR_OK) * motionScale();
   const raf = typeof canvas.requestAnimationFrame === 'function' ? (fn) => canvas.requestAnimationFrame(fn) : (fn) => setTimeout(fn, 16);
   const caf = typeof canvas.cancelAnimationFrame === 'function' ? (id) => canvas.cancelAnimationFrame(id) : (id) => clearTimeout(id);
-  const t0 = Date.now();
+  let t0 = 0;                               // 从第一帧起算(挂上那一拍布局还没好,不算进 1050 / 520ms)
   let id = 0, stopped = false;
   const step = () => {
     if (stopped) return;
+    if (!t0) t0 = Date.now();
     const t = clamp((Date.now() - t0) / dur, 0, 1);
     paint(ctx, W, H, t, o, g, bad);
     if (t < 1) { id = raf(step); return; }

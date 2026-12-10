@@ -58,7 +58,7 @@ test('台面:波画在只在那一下存在的 2D 画布上,经 ring() 触发;�
   const js = stage('index.js'), wxml = stage('index.wxml'), wxss = stage('index.wxss');
   assert.match(wxml, /<canvas wx:if="\{\{waveOn\}\}" type="2d" id="st-wave" class="st__wave" aria-hidden="true">/);
   assert.match(wxml, /bindtouchstart="onPress"/);
-  assert.match(js, /ring\(bad\) \{\s*this\.wave\(bad\);/);
+  assert.match(js, /ring\(bad\) \{[\s\S]{0,400}?this\.wave\(bad\);/);   // VERDICT 1210-7:前面多了一段同一下去重
   assert.match(js, /wave\(bad\) \{\s*if \(this\.data\.reducedMotion \|\| !this\.data\.show\) return;/);
   assert.match(wxss, /\.st__wave \{[^}]*pointer-events: none/);
   assert.ok(!/@keyframes/.test(wxss));

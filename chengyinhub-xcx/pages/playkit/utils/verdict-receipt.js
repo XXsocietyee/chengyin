@@ -37,6 +37,14 @@ function snap(show, kit) {
   };
 }
 
+/** 任何玩法「刚判」的那一下(不看兜底名单):给台面补波 + 圈 + 色差用(VERDICT 1210-7)。第一次见到、换了一局不算 */
+function judged(prev, cur) {
+  if (!prev || !cur || prev.key !== cur.key) return null;
+  if (cur.ok && !prev.ok) return { ok: true };
+  if (!cur.ok && (cur.seq > prev.seq || cur.att > prev.att)) return { ok: false };
+  return null;
+}
+
 /** 前后快照 → { ok } / null;第一次见到、换了一局不算 */
 function signal(prev, cur) {
   if (!prev || !cur || prev.key !== cur.key) return null;
@@ -59,12 +67,15 @@ function watch(host, show, kit) {
   const prev = host._rcptSnap || null;
   const cur = snap(show, kit);
   host._rcptSnap = cur;
+  const stage = host._pkStage;
+  // 原型 gameApi.ok / bad 每一下都过 ditherWave:玩法只在自己交的那一下扫,回执别处来的(重进 / 预览 / 别的路径)这里补
+  const j = judged(prev, cur);
+  if (j && stage && typeof stage.judged === 'function') stage.judged(j.ok);
   const sig = signal(prev, cur);
   if (!sig) return null;
-  const stage = host._pkStage;
   const out = { ok: sig.ok, text: lineOf(kit, sig.ok) };
   if (stage && typeof stage.receipt === 'function') stage.receipt(out.ok, out.text);
   return out;
 }
 
-module.exports = { watch, snap, signal, lineOf, FALLBACK };
+module.exports = { watch, snap, signal, judged, lineOf, FALLBACK };
