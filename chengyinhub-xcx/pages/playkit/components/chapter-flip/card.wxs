@@ -1,19 +1,38 @@
 /* 通关纪念卡(原型 web/src/world/finale.js 的 physics 段,逐值移植):
  * 进场 ry 从 -540 起,弹簧 a = -90·(ry - target) - 13·vy、dt 上限 32ms(过冲 ≈ +19° 在 0.53s,约 1.3s 停稳);
  * 手指左右拖 dx·0.6°、松手按 ry + vy·0.35 落到最近的正 / 反面、轻点翻 180°;rx 朝 (hy - .5)·-14 每帧走 10%;高光跟手指 / 倾斜。
- * 减动效(data-rm):不转,停在正面。拖动只是看卡,不是玩法操作。 */
+ * 减动效(data-rm):不转,停在正面。拖动只是看卡,不是玩法操作。
+ * motion-finale-1210:① 弹簧按慢放倍数(data-ms = utils/motion-scale.js)走物理时间,慢放逐帧里看得到 -540° 转进来;
+ * ② 落定后不停帧:原型的卡一直跟鼠标 / 陀螺仪(GR)微微倾,开发者工具没有陀螺仪 → 用一条很慢的漂浮代替
+ *    (上下浮 ±6px、绕 Y 摆 ±6°、虚拟倾斜喂给 rx 与光箔),拖动时收掉、松手 1s 后再渐起;有真倾斜时让给真倾斜。 */
 
 var K = 90, C = 13, MAX_DT = 0.032, TAP = 6;
 /* finale-r7b:原型卡在静止时也斜着立(业主对照图),正反面都带这一点倾角;拖动 / 翻面在它上面转 */
 var REST_X = 4, REST_Y = -16;
+/* 漂浮:幅度(°/px)、周期(s)、落定后多久起、渐起时长 */
+var IDLE_RY = 6, IDLE_FY = 6, IDLE_GX = 0.35, IDLE_GY = 0.3, IDLE_AT = 2.0, IDLE_RAMP = 1.2, TAU = 6.2832;
 
 function now() { return getDate().getTime(); }
 function flag(v) { return v === true || v === 'true' || v === 1 || v === '1'; }
+function scale(v) { var k = +v; return k > 0 && k <= 50 ? k : 1; }
+
+/* 漂浮幅度 0..1:落定后 IDLE_AT 秒起、IDLE_RAMP 秒渐满;拖动中为 0 */
+function amp(st) {
+  if (st.rm || st.drag) return 0;
+  var a = ((st.tau || 0) - st.i0) / IDLE_RAMP;
+  return a < 0 ? 0 : (a > 1 ? 1 : a);
+}
+function idle(st) {
+  var a = amp(st), t = st.tau || 0, real = Math.abs(st.gx || 0) > 0.02 || Math.abs(st.gy || 0) > 0.02;
+  return { a: a, ry: a * IDLE_RY * Math.sin(TAU * t / 6.5), fy: a * IDLE_FY * Math.sin(TAU * t / 4.2),
+    gx: real ? 0 : a * IDLE_GX * Math.sin(TAU * t / 6.5 + 0.8), gy: real ? 0 : a * IDLE_GY * Math.sin(TAU * t / 4.7) };
+}
 
 /* 拖的时候跟手指;松手后跟设备倾斜(逻辑层把 gamma/beta 写成 "x,y")。都归一到 0..1 */
 function hands(st) {
-  var hx = st.drag ? st.mx : 0.5 + (st.gx || 0) * 0.5;
-  var hy = st.drag ? st.my : 0.5 + (st.gy || 0) * 0.5;
+  var w = idle(st);
+  var hx = st.drag ? st.mx : 0.5 + ((st.gx || 0) + w.gx) * 0.5;
+  var hy = st.drag ? st.my : 0.5 + ((st.gy || 0) + w.gy) * 0.5;
   if (hx < 0) hx = 0;
   if (hx > 1) hx = 1;
   if (hy < 0) hy = 0;
@@ -22,9 +41,10 @@ function hands(st) {
 }
 
 function paint(ins, st) {
-  var h = hands(st);
+  var h = hands(st), w = idle(st);
   var card = ins.selectComponent('.cfs__card');
-  if (card) card.setStyle({ transform: 'rotateX(' + (st.rx + REST_X).toFixed(2) + 'deg) rotateY(' + (st.ry + REST_Y).toFixed(2) + 'deg)' });
+  if (!card) return false;
+  card.setStyle({ transform: 'translateY(' + w.fy.toFixed(2) + 'px) rotateX(' + (st.rx + REST_X).toFixed(2) + 'deg) rotateY(' + (st.ry + REST_Y).toFixed(2) + 'deg) rotateY(' + w.ry.toFixed(2) + 'deg)' });
   var turn = ((st.ry % 360) + 360) % 360;
   var fx = (h.hx * 100 + turn / 3.6).toFixed(1) + '% ' + (h.hy * 100).toFixed(1) + '%';
   var foils = ins.selectAllComponents('.cfs__foil');
@@ -33,24 +53,25 @@ function paint(ins, st) {
   var gx = ((h.hx * 100 + turn / 3.6) - 50) / 2, gy = (h.hy * 100 - 50) / 2;
   var glares = ins.selectAllComponents('.cfs__glare');
   for (var j = 0; j < glares.length; j++) glares[j].setStyle({ transform: 'translate(' + gx.toFixed(1) + '%,' + gy.toFixed(1) + '%)' });
+  return true;
 }
 
 function tick(ins) {
   var st = ins.getState();
   if (!st.run) return;
-  var t = now(), dt = (t - st.t) / 1000;
+  var t = now(), dt = (t - st.t) / 1000 / scale(st.ms);
   if (dt > MAX_DT) dt = MAX_DT;
-  st.t = t;
+  st.t = t; st.tau = (st.tau || 0) + dt;
   if (!st.drag) {
     var a = -K * (st.ry - st.target) - C * st.vy;
     st.vy += a * dt; st.ry += st.vy * dt;
+    if (Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5) { st.ry = st.target; st.vy = 0; }
   }
   var h = hands(st);
   st.rx += ((h.hy - 0.5) * -14 - st.rx) * 0.1;
-  paint(ins, st);
-  if (!st.drag && Math.abs(st.gx || 0) < 0.02 && Math.abs(st.gy || 0) < 0.02 && Math.abs(st.ry - st.target) < 0.05 && Math.abs(st.vy) < 0.5 && Math.abs((h.hy - 0.5) * -14 - st.rx) < 0.05) {
-    st.ry = st.target; st.run = false; paint(ins, st); return;
-  }
+  if (!paint(ins, st)) { st.run = false; return; }
+  /* 减动效不漂浮:弹簧与倾斜都落定就停帧;否则一直跑(漂浮) */
+  if (st.rm && !st.drag && st.ry === st.target && Math.abs((h.hy - 0.5) * -14 - st.rx) < 0.05) { st.run = false; return; }
   ins.requestAnimationFrame(function () { tick(ins); });
 }
 
@@ -68,6 +89,7 @@ function arm(nv, ov, ins, owner) {
   var ds = owner && owner.getDataset ? owner.getDataset() : {};
   var rm = flag(ds && ds.rm);
   st.target = 0; st.vy = 0; st.rx = 0; st.ry = rm ? 0 : -540; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; st.drag = false; st.run = false; st.rm = rm;
+  st.ms = scale(ds && ds.ms); st.tau = 0; st.i0 = IDLE_AT;
   paint(ins, st);
   if (!rm) kick(ins);
 }
@@ -83,10 +105,12 @@ function tilt(nv, ov, ins) {
 function start(e, ins) {
   var st = ins.getState(), t = e.touches && e.touches[0];
   if (!t) return;
-  if (typeof st.ry !== 'number') { st.ry = 0; st.target = 0; st.vy = 0; st.rx = 0; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; }
+  if (typeof st.ry !== 'number') { st.ry = 0; st.target = 0; st.vy = 0; st.rx = 0; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; st.tau = 0; st.i0 = IDLE_AT; }
+  var ds = e.currentTarget.dataset || {};
+  st.ry += idle(st).ry;   /* 漂浮的摆角并进卡角,收掉漂浮时不跳 */
   st.drag = true; st.moved = 0; st.lx = t.clientX; st.lt = now(); st.vy = 0;
-  st.rm = flag((e.currentTarget.dataset || {}).rm);
-  kick(ins);
+  st.rm = flag(ds.rm); st.ms = scale(ds.ms);
+  if (!st.rm) kick(ins);
 }
 
 function move(e, ins) {
@@ -107,9 +131,9 @@ function end(e, ins) {
   st.drag = false;
   if (st.moved < TAP) { st.target += 180; ins.callMethod('onCardFlip'); }
   else { var proj = st.ry + st.vy * 0.35; st.target = Math.round(proj / 180) * 180; }
-  st.mx = 0.5; st.my = 0.5;
+  st.mx = 0.5; st.my = 0.5; st.i0 = (st.tau || 0) + 1;
   if (st.rm) { st.ry = st.target; st.vy = 0; st.rx = 0; paint(ins, st); st.run = false; return; }
   kick(ins);
 }
 
-module.exports = { arm: arm, start: start, move: move, end: end, tilt: tilt, K: K, C: C };
+module.exports = { arm: arm, start: start, move: move, end: end, tilt: tilt, K: K, C: C, IDLE_RY: IDLE_RY, IDLE_FY: IDLE_FY };
