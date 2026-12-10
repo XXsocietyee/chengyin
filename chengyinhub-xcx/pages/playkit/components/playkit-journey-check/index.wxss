@@ -198,7 +198,7 @@
 .gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; }   /* ds-ok 原型 16px */
 .gk-res--quiet { margin-top: 35rpx; }   /* ds-ok 原型 18px */
 .gk-res__t { max-width: 577rpx; margin: 4rpx 15rpx 12rpx; font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6; color: var(--gk-ink, var(--ink)); }   /* ds-ok 原型 2px 8px 6px / 300px,14.5px/500 */
-.gk-res--quiet .gk-res__t { font-size: var(--gk-fs-res-q, var(--cy-type-body)); line-height: 1.7; }   /* ds-ok 原型 .gres--quiet .gres__t 15.5px / 1.7(D20 失败那句) */
+.gk-res--quiet .gk-res__t { line-height: 1.7; }
 /* 卡里按钮跟在内容后面:原型 .d3-roll / .d3 .acts margin-top 14px,结果行里的「继续」12px(故事流那层给的 --pk-btn-mt 是 48rpx) */
 .g-btn.jc__btn--card, .jc__acts.jc__btn--card { margin-top: 27rpx; }   /* ds-ok 原型 14px */
 .g-btn.jc__btn--res { margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px */

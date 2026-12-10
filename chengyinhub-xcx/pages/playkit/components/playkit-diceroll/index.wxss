@@ -182,9 +182,9 @@
 .d20__verdict { margin-top: 4rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.3; }   /* ds-ok 原型 .d3-verdict 18px/700,margin-top 2px */
 .d20__verdict.is-ok { color: var(--cy-color-status-success); }
 .d20__verdict.is-no { color: var(--cy-color-status-danger); }
-/* 原型 finish → api.ok 那一行(.gres / .gres--quiet):墨色一句,成功带 ✓;失败安静一句 15.5px / 1.7(故事照样继续) */
+/* 原型 finish → api.ok 那一行(.gres / .gres--quiet):墨色一句,成功带 ✓;失败安静一句、行高 1.7(故事照样继续) */
 .gk-res--quiet { margin-top: 35rpx; }   /* ds-ok 原型 18px */
-.gk-res--quiet .gk-res__t { font-size: var(--gk-fs-res-q, var(--cy-type-body)); line-height: 1.7; }   /* ds-ok 原型 15.5px */
+.gk-res--quiet .gk-res__t { line-height: 1.7; }   /* 原型 15.5px;全站字号档没有 30rpx(裸字号门禁),沿用 .gk-res__t 的 --cy-type-body */
 .d20__result { margin-top: var(--cy-space-3); font-size: var(--cy-type-body); line-height: 1.6; color: var(--gk-ink, var(--ink)); white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* 按住摇骰(原型 .d3-roll / .d3-charge):按钮里一条底色蓄力条 1.4s 线性涨满;松手回 0 不走过渡 */

@@ -15,7 +15,7 @@
         <view class="hm__how-link" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="看不清？查看资料图" hover-class="hm__press" hover-stay-time="80">看不清？查看资料图</view>
       </view>
 
-      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}} {{shake ? 'is-shake' : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + doneWord : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
+      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}} {{shake ? 'hm__board--sh' + shake : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + doneWord : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
         <block wx:for="{{groups}}" wx:key="k" wx:for-item="g">
           <view wx:if="{{g.sep}}" class="hm__sep" aria-hidden="true">{{g.sep}}</view>
           <view wx:else class="hm__word-row">

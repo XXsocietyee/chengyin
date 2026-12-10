@@ -144,39 +144,48 @@ test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原�
 
 /* ---------- 逐字猜词 ---------- */
 
-test('逐字猜词:判错那一块自己活满 2.7s(改字不再立刻收),每判错一次换键重建;填进去的字抖 .4s', () => {
+test('逐字猜词:判错那一块自己活满 2.7s(改字不再立刻收),每判错一次换键重建;填进去的字按原型 shake2 五段抖(每段 80ms)', () => {
   const def = load(KIT + 'playkit-hangman/index.js');
   const t = timers();
   try {
     const c = inst(def, { reducedMotion: false });
+    const seen = [];
+    const set = c.setData;
+    c.setData = function (p, cb) { if ('shake' in p) seen.push(p.shake); return set.call(this, p, cb); };
     def.observers.verdict.call(c, 'no');
-    assert.equal(c.data.errOn, true); assert.equal(c.data.errSeq, 1); assert.equal(c.data.shake, false);
-    t.run(30); assert.equal(c.data.shake, true, '摘一拍再挂上');
-    t.run(400); assert.equal(c.data.shake, false);
+    assert.equal(c.data.errOn, true); assert.equal(c.data.errSeq, 1); assert.equal(c.data.shake, 0);
+    t.run(30); assert.equal(c.data.shake, 1, '30ms 后第一段');
+    t.run(80); assert.equal(c.data.shake, 0, '五段走完回 0');
+    assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 0]);
+    assert.equal(t.q.filter((x) => x.ms === 80).length, 5, '后五段各 80ms(.4s ÷ 5)');
     // 玩家接着改字:verdict 回到 '',那一块不跟着没
     def.observers.verdict.call(c, '');
     assert.equal(c.data.errOn, true);
     t.run(2200); assert.equal(c.data.errFade, true);
     t.run(2700); assert.equal(c.data.errOn, false); assert.equal(c.data.errFade, false);
-    // 又判错:新的一块(errSeq 换值 → 节点重建,✗ 与入场重播)
+    // 又判错:新的一块(errSeq 换值 → 节点重建,✗ 与入场重播),又抖一遍
+    seen.length = 0;
     def.observers.verdict.call(c, 'no');
     assert.equal(c.data.errSeq, 2); assert.equal(c.data.errOn, true);
     t.run(5000);
+    assert.deepEqual(seen, [0, 1, 2, 3, 4, 5, 0]);
     const r = inst(def, { reducedMotion: true });
     def.observers.verdict.call(r, 'no'); t.run(5000);
-    assert.equal(r.data.shake, false, '减弱动态不抖');
+    assert.equal(r.data.shake, 0, '减弱动态不抖');
   } finally { t.restore(); }
   const wxml = read(KIT + 'playkit-hangman/index.wxml');
   assert.match(wxml, /<block wx:for="\{\{\[errSeq\]\}\}" wx:for-item="errKey" wx:key="\*this">\n\s*<view class="hm__res hm__res--bad pk-in \{\{errFade \? 'hm__res--fade' : ''\}\}" wx:if="\{\{!solved && errOn\}\}">/);
-  assert.match(wxml, /\{\{verdict === 'no' \? 'is-no' : ''\}\} \{\{shake \? 'is-shake' : ''\}\}/);
+  assert.match(wxml, /\{\{shake \? 'hm__board--sh' \+ shake : ''\}\}/);
 });
 
-test('逐字猜词 WXSS:结果块 .pk-in 只留起帧(backwards,不压淡出)+ 原型 gkIn 值;抖动 = 原型 shake2 逐值 ×750/390', () => {
+test('逐字猜词 WXSS:结果块 .pk-in 只留起帧(backwards,不压淡出)+ 原型 gkIn 值;抖动 = 原型 shake2 逐值 ×750/390,不加关键帧', () => {
   const css = read(KIT + 'playkit-hangman/index.wxss');
   assert.match(css, /\.hm__res\.pk-in \{ animation-duration: \.4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur\(6px\); \}/);
-  assert.match(css, /\.hm__board\.is-shake \.hm__cell\.is-typed \{ animation: hm-shake \.4s; \}/);
-  assert.match(css, /@keyframes hm-shake \{ 0%, 100% \{ transform: none; \} 20% \{ transform: translateX\(-13rpx\); \} 40% \{ transform: translateX\(12rpx\); \} 60% \{ transform: translateX\(-8rpx\); \} 80% \{ transform: translateX\(4rpx\); \} \}/);
-  assert.match(css, /\.hm--reduced \.hm__board\.is-shake \.hm__cell\.is-typed \{ animation: none; \}/);
+  assert.match(css, /\.hm__board--sh5 \.hm__cell\.is-typed \{ transition: transform 80ms ease; \}/);
+  const xs = [1, 2, 3, 4].map((k) => css.match(new RegExp('\\.hm__board--sh' + k + ' \\.hm__cell\\.is-typed \\{ transform: translateX\\((-?\\d+)rpx\\); \\}'))[1]);
+  assert.deepEqual(xs, ['-13', '12', '-8', '4']);
+  assert.match(css, /\.hm__board--sh5 \.hm__cell\.is-typed \{ transform: none; \}/);
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes/);
   assert.match(css, /\.hm__res--fade \{ opacity: 0; \}/);
 });
 
@@ -187,7 +196,7 @@ test('逐字猜词:收起(show=false)把还挂着的判错块与抖动一起收�
     const c = inst(def, { reducedMotion: false });
     def.observers.verdict.call(c, 'no'); t.run(30);
     def.observers['show, slots, solved, inputMode, pool'].call(c, false, [], false, '', []);
-    assert.equal(c.data.errOn, false); assert.equal(c.data.shake, false);
+    assert.equal(c.data.errOn, false); assert.equal(c.data.shake, 0);
     assert.equal(t.live().filter((x) => x.ms === 2700).length, 0);
   } finally { t.restore(); }
 });
@@ -196,7 +205,8 @@ test('逐字猜词:收起(show=false)把还挂着的判错块与抖动一起收�
 
 test('盲品:结果行带 .pk-in(走公用 gkIn + backwards),按「第几次判 / 判对」换键重建', () => {
   const wxml = read(KIT + 'playkit-blindtaste/index.wxml');
-  assert.match(wxml, /<block wx:for="\{\{\[selectedKey \? 'ok' : attempts\]\}\}" wx:for-item="resKey" wx:key="\*this">\n\s*<view class="gres gres--quiet pk-in /);
+  assert.match(wxml, /<block wx:for="\{\{\[selectedKey \? 'ok' : attempts\]\}\}" wx:for-item="resKey" wx:key="\*this">\n\s*<view class="gres gres--quiet \{\{gres\.ok \? 'gres--ok' : 'gres--bad'\}\} \{\{gres\.fade \? 'gres--fade' : ''\}\} pk-in"/);
+  assert.match(wxml, /\{\{reducedMotion \? 'pk--reduced' : ''\}\}/, '用了 pk-in 就要挂组件自己的减弱开关');
   const kit = read('pages/playkit/style/gk-kit.wxss');
   assert.match(kit, /\.gres\.pk-in[^{]*\{[^}]*animation-fill-mode: backwards;/);
 });
