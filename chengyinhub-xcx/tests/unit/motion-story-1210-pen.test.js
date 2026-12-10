@@ -62,11 +62,19 @@ test('页根写 --mk = motionScale();每字写 --i / --w,段写 --mist', () => {
 const CSS = read('pages/play/index.wxss');
 const rule = (sel) => { const i = CSS.indexOf('\n' + sel + '{'); assert.ok(i >= 0, sel); return CSS.slice(i, CSS.indexOf('}', i) + 1); };
 
+test('曲线读 tokens.wxss:对焦 .2,.8,.2,1 / 墨 .3,.6,.3,1 / 笔 .35,.05,.45,1', () => {
+  const tk = read('style/tokens.wxss');
+  assert.match(tk, /--cy-ease-story-focus: cubic-bezier\(\.2, \.8, \.2, 1\);/);
+  assert.match(tk, /--cy-ease-story-ink: cubic-bezier\(\.3, \.6, \.3, 1\);/);
+  assert.match(tk, /--cy-ease-story-pen: cubic-bezier\(\.35, \.05, \.45, 1\);/);
+  assert.match(rule('.play .tfx--gather .tfx__c'), /var\(--cy-ease-story-focus\)/);
+});
+
 test('纸本笔:clip 从 100% 走到 0,时长 --w × --mk,字内先快后落;湿墨 700ms 干', () => {
   const a = rule('.play.look--paper .tfx--type .tfx__c');
   assert.match(a, /opacity:1; clip-path:inset\(-30% 100% -30% -4rpx\); color:var\(--lk-wet\);/);
-  assert.match(a, /clip-path calc\(var\(--w, 30\) \* 1ms \* var\(--mk, 1\)\) cubic-bezier\(\.35,\.05,\.45,1\) calc\(var\(--i\) \* 46ms \* var\(--mk, 1\)\)/);
-  assert.match(a, /color calc\(700ms \* var\(--mk, 1\)\) cubic-bezier\(\.3,\.6,\.3,1\)/);
+  assert.match(a, /clip-path calc\(var\(--w, 30\) \* 1ms \* var\(--mk, 1\)\) var\(--cy-ease-story-pen\) calc\(var\(--i\) \* 46ms \* var\(--mk, 1\)\)/);
+  assert.match(a, /color calc\(700ms \* var\(--mk, 1\)\) var\(--cy-ease-story-ink\)/);
   const b = rule('.play.look--paper .tfx--type.is-in .tfx__c');
   assert.match(b, /clip-path:inset\(-30% 0 -30% -4rpx\); color:inherit;/);
 });

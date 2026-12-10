@@ -2063,7 +2063,7 @@ page { background: var(--cy-color-bg-page); }
    星尘一行一行对焦;末世字在玻璃上凝出(chBead .7s),整段从模糊里清出 --mist;城市打字。只用过渡,点一下(.is-read-skip)落定,减弱动态直接全文。 */
 .play .tfx--type .tfx__c{ transition:opacity calc(80ms * var(--mk, 1)) linear calc(var(--i) * 46ms * var(--mk, 1)); }
 .play.look--cyber .tfx--type .tfx__c{ transition:opacity 1ms steps(1, end) calc(var(--i) * 46ms * var(--mk, 1)); }
-.play .tfx--gather .tfx__c{ transition:opacity calc(900ms * var(--mk, 1)) cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms * var(--mk, 1)), filter calc(900ms * var(--mk, 1)) cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms * var(--mk, 1)), transform calc(900ms * var(--mk, 1)) cubic-bezier(.2,.8,.2,1) calc(var(--i) * 14ms * var(--mk, 1)); }
+.play .tfx--gather .tfx__c{ transition:opacity calc(900ms * var(--mk, 1)) var(--cy-ease-story-focus) calc(var(--i) * 14ms * var(--mk, 1)), filter calc(900ms * var(--mk, 1)) var(--cy-ease-story-focus) calc(var(--i) * 14ms * var(--mk, 1)), transform calc(900ms * var(--mk, 1)) var(--cy-ease-story-focus) calc(var(--i) * 14ms * var(--mk, 1)); }
 .play .chfull__para.tfx--mist{ transition:filter calc(var(--mist, 1500ms) * var(--mk, 1)) ease-out; }
 .play .tfx--mist .tfx__c{ transition:opacity calc(700ms * var(--mk, 1)) ease-out calc(var(--i) * 1ms * var(--mk, 1)); }
 .play.look--paper { --lk-wet:#FCECB4; } /* ds-ok 原型 paperInkColours:浅墨(乌金笺)湿时 R+14 G+6 B-30 */
@@ -2071,7 +2071,7 @@ page { background: var(--cy-color-bg-page); }
 .play.look--paper.look-palette--red { --lk-wet:#171311; } /* ds-ok 深墨湿时 ×0.55 */
 .play.look--paper.look-palette--yellow { --lk-wet:#19130C; } /* ds-ok 深墨湿时 ×0.55 */
 .play.look--paper.look-palette--white { --lk-wet:#110F0D; } /* ds-ok 深墨湿时 ×0.55 */
-.play.look--paper .tfx--type .tfx__c{ opacity:1; clip-path:inset(-30% 100% -30% -4rpx); color:var(--lk-wet); text-shadow:0 0 1rpx rgba(var(--lk-ink-rgb, 42,33,24), .9), 0 0 5rpx rgba(var(--lk-ink-rgb, 42,33,24), .3); transition:clip-path calc(var(--w, 30) * 1ms * var(--mk, 1)) cubic-bezier(.35,.05,.45,1) calc(var(--i) * 46ms * var(--mk, 1)), color calc(700ms * var(--mk, 1)) cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms * var(--mk, 1)), text-shadow calc(700ms * var(--mk, 1)) cubic-bezier(.3,.6,.3,1) calc(var(--i) * 46ms * var(--mk, 1)); } /* ds-ok 回落纸本墨色 */
+.play.look--paper .tfx--type .tfx__c{ opacity:1; clip-path:inset(-30% 100% -30% -4rpx); color:var(--lk-wet); text-shadow:0 0 1rpx rgba(var(--lk-ink-rgb, 42,33,24), .9), 0 0 5rpx rgba(var(--lk-ink-rgb, 42,33,24), .3); transition:clip-path calc(var(--w, 30) * 1ms * var(--mk, 1)) var(--cy-ease-story-pen) calc(var(--i) * 46ms * var(--mk, 1)), color calc(700ms * var(--mk, 1)) var(--cy-ease-story-ink) calc(var(--i) * 46ms * var(--mk, 1)), text-shadow calc(700ms * var(--mk, 1)) var(--cy-ease-story-ink) calc(var(--i) * 46ms * var(--mk, 1)); } /* ds-ok 回落纸本墨色 */
 .play.look--paper .tfx--type.is-in .tfx__c{ clip-path:inset(-30% 0 -30% -4rpx); color:inherit; text-shadow:0 0 0 rgba(var(--lk-ink-rgb, 42,33,24), 0), 0 0 0 rgba(var(--lk-ink-rgb, 42,33,24), 0); } /* ds-ok 回落纸本墨色 */
 .play .chfull.is-read-skip .chfull__para.tfx .tfx__c, .play.play--reduced-motion .chfull__para.tfx .tfx__c{ transition:none; }
 .play.play--reduced-motion .chfull__para.tfx .tfx__c{ opacity:1; clip-path:none; color:inherit; text-shadow:none; }
