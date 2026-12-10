@@ -76,3 +76,18 @@ test('问答组(选项问答 / 逐字猜词 / 分支剧情):播放钮、字池�
   assert.doesNotMatch(tagOf(br, 'br__opt'), /press\.down/);
   for (const w of [qa, hm, br]) for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/);
 });
+
+test('互动组(猜数字 / 猜图 / 找东西 / 预测 / 翻卡 / 建档 / 留言 / 调音台 / 拍物成卡 / 九宫格 / 相册):按钮挂弹簧,带状态 transform 的不挂', () => {
+  const read = (n) => fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${n}/index.wxml`), 'utf8');
+  for (const n of ['estimate', 'pricepair', 'hidden', 'predict', 'random', 'profile', 'note', 'mixer', 'objectcard', 'bingo', 'album']) {
+    const w = read(n);
+    assert.match(w, /<wxs module="press" src="..\/..\/utils\/wxs\/press.wxs" \/>/, n);
+    for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/, n);
+  }
+  // 翻卡扇面 / 猜图格用独立 scale 属性且有翻开 / 揭晓位移,预测选项有判后弹回,九宫格点亮会放大,快门有忙态:这些不挂
+  const tagOf = (w, cls) => { const i = w.indexOf('class="' + cls); return w.slice(i, w.indexOf('>', w.indexOf('hover-class', i))); };
+  assert.doesNotMatch(tagOf(read('random'), 'dk__card'), /press\.down/);
+  assert.doesNotMatch(tagOf(read('pricepair'), 'pp__i'), /press\.down/);
+  assert.doesNotMatch(tagOf(read('bingo'), 'bg__c'), /press\.down/);
+  assert.doesNotMatch(tagOf(read('objectcard'), 'oc__shutter'), /press\.down/);
+});
