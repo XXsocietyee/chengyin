@@ -10776,6 +10776,7 @@ Page({
     const look = this._look ? { style: this._look.style, palette: this._look.palette || '', legacy: !!this._look.legacy } : null;
     // finale-r7b 原型 fin2 的 World:纪念卡垫在阅读面同一张世界底图上(城市 = 街景静帧)
     const d = this.data; Object.assign(flip.card, { bg: d.worldBg, city: d.lookCity, credit: d.lookCityCredit });
+    if (!flip.card.cover && d.worldBg) flip.card.cover = d.worldBg;   // 原型 World 也用封面垫底:一张图都没有时正面用同一张底图,不出纯色块
     this.setData({ finale: Object.assign({ show: true, look }, flip) });
     return true;
   },

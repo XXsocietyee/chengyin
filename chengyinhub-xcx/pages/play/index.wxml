@@ -520,12 +520,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 动态效果是本机偏好,就地能翻 —— 真开关,不带箭头、不跳页。
              ⚠️ 这一行此前被写在「设置」那一行的内部(标签没闭合就插了新行),
              于是屏上出现两行「设置」,里外两层还都可点。 -->
-        <view class="tsh-shelf"><view class="drow {{musicAvailable ? '' : 'is-off'}}">
+        <!-- 两个声音开关是全局偏好(业主 11-25:旁白 / 背景音乐各一个),本局没配乐 / 没人声也不压暗、不藏;设置卡里同名同状态 -->
+        <view class="tsh-shelf"><view class="drow">
           <view class="dic pic pic--play"></view>
           <view class="dcopy"><text class="dt">背景音乐</text><text class="ds">这条线自己的音乐和环境声</text></view>
           <view class="dsw {{themeBgmOn ? 'is-on' : ''}}" catchtap="toggleThemeBgm" aria-role="switch" aria-checked="{{themeBgmOn}}" aria-label="背景音乐" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
         </view>
-        <view class="drow" wx:if="{{narrationAvailable}}">
+        <view class="drow">
           <view class="dic pic pic--play"></view>
           <view class="dcopy"><text class="dt">旁白</text><text class="ds">把故事读给你听</text></view>
           <view class="dsw {{narrationOn ? 'is-on' : ''}}" catchtap="toggleNarration" aria-role="switch" aria-checked="{{narrationOn}}" aria-label="旁白" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>

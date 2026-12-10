@@ -344,3 +344,59 @@ test('LEAD-1 岔路弹窗开着时系统返回 = 先不选回到故事,不离开
   const body = /onGameStageBack\(\) \{([\s\S]*?)\n {2}\},/.exec(js)[1]
   assert.match(body, /if \(this\.data\.playKit\.show\) this\.closePlayKit\(\);/)
 })
+
+/* ---------- lead 12-10 sweep 2 ---------- */
+
+test('LEAD-3 工具卡「背景音乐」行不因本局没配乐而压暗;旁白行也恒在(两个都是全局偏好)', () => {
+  const w = read('pages/play/index.wxml')
+  const shelf = w.slice(w.indexOf('<view class="tsh-shelf">'), w.indexOf('</tools-sheet>'))
+  assert.doesNotMatch(shelf, /musicAvailable \? '' : 'is-off'/)
+  assert.doesNotMatch(shelf, /wx:if="\{\{narrationAvailable\}\}"/)
+  assert.match(shelf, /<view class="tsh-shelf"><view class="drow">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐<\/text>/)
+})
+
+test('LEAD-4 设置卡与工具卡是同两个声音开关:同名、同小字、读写同一份状态(业主 11-25 旁白 / 背景音乐)', () => {
+  const B = require('../../pages/playkit/components/proto-sheets/build.js')
+  const v = B.settingsView({ who: '慢邮差老周', narrationOn: true, themeBgmOn: false })
+  const sound = v.toggles.filter((t) => t.key === 'voice' || t.key === 'music').map((t) => [t.t, t.d, t.on])
+  assert.deepEqual(sound, [['旁白', '把故事读给你听', true], ['背景音乐', '这条线自己的音乐和环境声', false]])
+  assert.ok(!v.toggles.some((t) => /角色语音|主题配乐/.test(t.t + t.d)))
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<text class="dt">背景音乐<\/text><text class="ds">这条线自己的音乐和环境声<\/text>[\s\S]{0,200}catchtap="toggleThemeBgm"/)
+  assert.match(w, /<text class="dt">旁白<\/text><text class="ds">把故事读给你听<\/text>[\s\S]{0,200}catchtap="toggleNarration"/)
+  // 设置卡的开关走页面同一组处理函数,翻完按页面数据重画
+  const js = read('pages/playkit/components/proto-sheets/index.js')
+  assert.match(js, /voice: 'toggleNarration', music: 'toggleThemeBgm'/)
+  assert.match(js, /this\.setData\(\{ 'v\.toggles': B\.settingsView\(snapshot\(page\)\)\.toggles \}\)/)
+})
+
+test('LEAD-5 通关纪念卡正面永远有图(原型 S.g.card || S.g.cover):主题封面 → 章封面 → 站图 → 世界底图', () => {
+  for (const flip of [require('../../pages/play/utils/chapter-flip-data.js'), require('../../pages/playkit/utils/chapter-flip-data.js')]) {
+    const nodes = [{ name: 'A', done: true, imgUrl: 'https://x/n1.jpg,https://x/n1b.jpg' }]
+    assert.equal(flip.buildFinale({ cards: [{ title: '一', cover: '' }], nodes, topicCover: '' }).card.cover, 'https://x/n1.jpg')
+    assert.equal(flip.buildFinale({ cards: [{ title: '一', cover: 'https://x/c1.jpg' }, { title: '二', cover: '' }], nodes, topicCover: '' }).card.cover, 'https://x/c1.jpg')
+    assert.equal(flip.buildFinale({ cards: [], nodes, topicCover: 'https://x/t.jpg' }).card.cover, 'https://x/t.jpg')
+    assert.equal(flip.buildFinale({ cards: [], nodes: [], topicCover: '' }).card.cover, '')
+  }
+  assert.match(read('pages/play/index.js'), /if \(!flip\.card\.cover && d\.worldBg\) flip\.card\.cover = d\.worldBg;/)
+  // 图加载失败:换成世界底图,再失败才退成色块
+  const w = read('pages/playkit/components/chapter-flip/index.wxml')
+  assert.equal((w.match(/class="cfs__mapi" src="\{\{souvenir\.cover\}\}" mode="aspectFill" binderror="onSouvenirCoverErr"/g) || []).length, 2)
+  let def = null
+  const saved = global.Component
+  global.Component = (d) => { def = d }
+  try { delete require.cache[require.resolve('../../pages/playkit/components/chapter-flip/index.js')]; require('../../pages/playkit/components/chapter-flip/index.js') } finally { global.Component = saved }
+  const inst = { data: { souvenir: { cover: 'https://x/broken.jpg', bg: 'https://x/world.jpg' } }, setData(p) { Object.keys(p).forEach((k) => { if (k === 'souvenir.cover') this.data.souvenir.cover = p[k] }) } }
+  def.methods.onSouvenirCoverErr.call(inst)
+  assert.equal(inst.data.souvenir.cover, 'https://x/world.jpg')
+  def.methods.onSouvenirCoverErr.call(inst)
+  assert.equal(inst.data.souvenir.cover, '')
+})
+
+test('LEAD-5 城市纪念卡不透底:--acc2 两成叠在不透明 --bg 上(原型 color-mix(--bg 80%, --acc2) → --bg)', () => {
+  const css = read('pages/playkit/components/chapter-flip/index.wxss')
+  const board = css.split('\n').find((l) => l.startsWith('.cf--v-board .cfs__face {'))
+  assert.match(board, /background: linear-gradient\(160deg, rgba\(var\(--lk-b-rgb, 25,240,255\), \.2\), rgba\(var\(--lk-b-rgb, 25,240,255\), 0\)\), var\(--lk-bg, #05050A\);/)
+  // 纸本卡面是不透明的 --lk-card
+  assert.match(css, /\.cf--v-brush \.cfs__face \{ background: var\(--lk-card, #F4EEE0\);/)
+})
