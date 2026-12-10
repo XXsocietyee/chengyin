@@ -70,7 +70,7 @@ test('弹球 / 掷骰子 / 安静 / 喊一嗓子 / 罗盘:主按钮都是统一 
   const cases = {
     ballshake: /免费重试/, quiethold: /开始/,
   };
-  assert.match(kit('compass', 'wxml'), /class="[^"]*cp__btns[^"]*"[\s\S]*?cp__tri--l[\s\S]*?左转[\s\S]*?右转<view class="cp__tri cp__tri--r"/, 'compass 的转向钮应在 .cp__btns 那一行');
+  assert.doesNotMatch(kit('compass', 'wxml').replace(/<!--[\s\S]*?-->/g, ''), /cp__btns|左转|右转/, '2026-12-10 业主:罗盘没有转向钮,只跟手机罗盘走');
   assert.doesNotMatch(kit('compass', 'wxml'), /bindtap="onStart"/);
   assert.match(kit('ballshake', 'js'), /if \(!\(this\.data\.gres && this\.data\.gres\.ok\)\) this\.onStart\(\);/, '弹球按方向键开局');
   const hold = kit('shout', 'wxml').match(/<view\b[^>]*class="sh__hold"[^>]*>([\s\S]*?)<text class="sh__label">([^<]*)<\/text>/);
