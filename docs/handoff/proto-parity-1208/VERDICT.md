@@ -111,8 +111,11 @@ fixture lacks the game's own field (branch, predict, random, bingo, album, music
 2. **Harness fixtures** (`verdictPatch`, `scripts/_shot_states.js:277`): to show each game's own verdict it needs the
    field that game reads — `selectedKey` (blindTaste), `lastPickId` (pricePair), `tier` + `answer` (estimate),
    `wrongFeedback` (hangman), `photoFailSeq` (photoCheck), `settled: true` (check). compass, shake and shout belong in
-   `NO_VERDICT` for the wrong phase.
+   `NO_VERDICT` for the wrong phase. → **#254** (`proto/verdict-1210-4`): pricePair, estimate, blindTaste, check, predict
+   fixed; compass / shake / shout in the new `NO_WRONG`. hangman / estimate wrong draw only on the game's own submit, so
+   the #247 fallback covers them; photoCheck's `photoFailSeq` is an upload failure, not a wrong answer.
 3. **Full-screen stages** still show `cy-play-verdict` after `stage.win()` / `stage.fail()` (walk, barter and qaText when opened full-screen; every terminal fail). The prototype's full-screen shell appends the same row instead (`games.js:86-93`).
+   → **#255** (`proto/verdict-1210-5`, stacked on #247): `win()` appends ✓ row + 继续 (bubbles to `onStageTap`). `fail()` still shows the fail screen.
 4. **Station-pass pop.** `kits.js:63-68` shows `pop({ emb: emblem('ok'), …, go: '下滑 · 继续上路' })` with a per-look
    emblem (star / seal / bloom / `ACCESS ✓`) and per-look title (`一颗星亮了` / `盖章 · 通过` / `花开了一朵` /
    `NODE ONLINE`); `kits.js:97-108` is the per-look answer object (meteor / stamp / raindrop / wire) with its wrong pop
@@ -120,4 +123,6 @@ fixture lacks the game's own field (branch, predict, random, bingo, album, music
    the prototype they are reached only through the arrival layer (`kits.js:26` → `runKit`); story stops go through
    `games.js:287` → `playStop`, which uses the card verdict above. The lead should say whether the mini-program needs
    this pop, and whether it is VERDICT's or FLOW's.
-5. barter's ✗ row does not fade (`KIT/playkit-barter/index.wxml:58`).
+5. barter's ✗ row does not fade (`KIT/playkit-barter/index.wxml:58`). → **#253** (`proto/verdict-1210-3`).
+6. blindTaste's `gres` sits inside `wx:if stage === 2`. In real play a wrong answer only arrives after answering on that
+   step, so this only affects a receipt arriving on re-entry / in the harness. Left as is.
