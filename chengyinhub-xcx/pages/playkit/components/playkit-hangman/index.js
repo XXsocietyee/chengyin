@@ -43,6 +43,10 @@ function paintCells(slots, typed) {
 }
 
 /** 按分隔符把格子分成词组:一个词不被折断,词与词之间才换行(长短语也能一屏看全)。 */
+/** 字格拼回整词:分隔符照写,空格子不占位 */
+function doneWord(groups) {
+  return (groups || []).map((g) => (g.sep ? g.sep : (g.cells || []).map((c) => c.ch || '').join(''))).join('');
+}
 function groupCells(cells) {
   const groups = [];
   let cur = [];
@@ -91,7 +95,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
     mistakeCooldownSec: { type: Number, value: 0 },
   },
-  data: { won: false, groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
+  data: { won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
@@ -131,10 +135,15 @@ Component({
       clearTimeout(this._wonT);
       if (!solved || !show) { if (show && !solved) this._hmSawOpen = true; if (this.data.won) this.setData({ won: false }); return; }
       if (this.data.won) return;
-      if (!this._hmSawOpen || this.data.reducedMotion) { this.setData({ won: true }); return; }
+      if (!this._hmSawOpen || this.data.reducedMotion) return;
       // 原型 gameApi.ok:判对那一下彩色点阵波从卡里扫出去(台面 stage.ring(false) 画);只在这一局亲眼答对时出,重进旧视图不出
+      // VERDICT 1210-6(lead b12):不再收卡 —— 字格(已补全)、✓ 与「补全了：…」都留着
       gkResult.judge(this, false);
-      this._wonT = setTimeout(() => this.setData({ won: true }), 750);
+    },
+    /* VERDICT 1210-6(lead b12):「补全了：」后面要有词。服务端回执带 display 就用它;没带(旧回执 / 预览)就按字格拼出来 */
+    'solved, display, groups': function (solved, display, groups) {
+      const word = solved ? (display || doneWord(groups)) : '';
+      if (word !== this.data.doneWord) this.setData({ doneWord: word });
     },
     'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
       // L02-037

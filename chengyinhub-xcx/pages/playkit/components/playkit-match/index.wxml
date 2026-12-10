@@ -53,7 +53,7 @@
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮。
        原型的「确认连线」一直是亮的:没连满点它 → 红叉「还有没连上的」(这一句不经服务端,只是没做完);
        内嵌档判对后按钮还留 750ms,等卡收起才一起收掉;结果块排在按钮下面(原型 box.append(wrap, acts) 之后才是 .gres) -->
-  <view wx:if="{{verdict !== 'ok' || (inline && !won)}}" class="g-btn gk-btn {{inline ? 'ma__cta--in' : ''}} {{total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <view wx:if="{{verdict !== 'ok'}}" class="g-btn gk-btn {{inline ? 'ma__cta--in' : ''}} {{total > 0 && verdict !== 'ok' && !submitting && !(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitting ? '提交中' : '提交连好的线')}}" aria-disabled="{{!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok'}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!(total > 0) || submitting || cooldownLeft > 0 || verdict === 'ok') ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : (submitting ? '提交中…' : '确认连线')}}
   </view>
