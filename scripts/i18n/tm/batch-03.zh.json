@@ -1,0 +1,5850 @@
+[
+ {
+  "k": 0,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 延安东路 34 号 · 留声机里的老上海"
+ },
+ {
+  "k": 1,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在上海电信博物馆外停一停，戴上耳机或轻放音频，听一曲 1937 年红遍上海滩的经典旋律。"
+ },
+ {
+  "k": 2,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "延安东路 34 号这栋厚重的新古典主义老楼，曾是上海最早的电报大楼之一。拆开旧信筒里的第一张明信片，背面记着一句话：「那年外滩电报局下班晚，弄堂口的留声机总放着这支曲子，听见前奏就不觉得累了。」\n\n点击播放下面这段珍贵的老上海旋律，听听看，这首由“金嗓子”周璇在 1937 年经典电影《马路天使》里唱红的曲子，叫什么名字？"
+ },
+ {
+  "k": 3,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "【听歌猜名】这段出自 1937 年老上海电影《马路天使》、由周璇演唱的经典旋律是哪一首？"
+ },
+ {
+  "k": 4,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "点开音频听几秒，凭熟悉的小调轻松选出来"
+ },
+ {
+  "k": 5,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《四季歌》"
+ },
+ {
+  "k": 6,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "耳朵很灵！“春季到来绿满窗，大姑娘窗下绣鸳鸯……”田汉作词、贺绿汀改编自苏州民歌，正是《马路天使》里传唱近九十年的《四季歌》。"
+ },
+ {
+  "k": 7,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《夜上海》"
+ },
+ {
+  "k": 8,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《夜上海》节奏更轻快带点爵士摇摆，是 1947 年电影《长相思》的插曲。这首江南小调更清甜，再听两秒试试。"
+ },
+ {
+  "k": 9,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《天涯歌女》"
+ },
+ {
+  "k": 10,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "好接近！《天涯歌女》也是周璇在《马路天使》里唱的，不过这首旋律按春夏秋冬四季唱下来，歌名更直白。"
+ },
+ {
+  "k": 11,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《玫瑰玫瑰我爱你》"
+ },
+ {
+  "k": 12,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是姚莉的招牌热曲，带着浓浓的摇摆舞曲味。这段清亮的江南小调是周璇的经典，再猜一次。"
+ },
+ {
+  "k": 13,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这首歌由周璇演唱，是 1937 年《马路天使》里最家喻户晓的两首插曲之一。"
+ },
+ {
+  "k": 14,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "歌词从“春季到来绿满窗”一路唱到夏、秋、冬。"
+ },
+ {
+  "k": 15,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案是「《四季歌》」。"
+ },
+ {
+  "k": 16,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "一曲《四季歌》把老上海的弄堂烟火全唱活了。顺着延安东路往江边走几步，咱们去看看外滩七号的老电报故事。"
+ },
+ {
+  "k": 17,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再听一眼旋律里的江南小调韵味，它唱的是春夏秋冬四个季节的风景，再选一次吧。"
+ },
+ {
+  "k": 18,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "小徒弟舍不得多花电报费，把三层意思缩成六个字：平平安安、抵达上海、勿需挂念。"
+ },
+ {
+  "k": 19,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "上海简称「沪」；「勿需挂念」缩成两个字就是「勿念」。按顺序点出六个字即可。"
+ },
+ {
+  "k": 20,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「平安抵沪勿念」。"
+ },
+ {
+  "k": 21,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 外滩七号 · 把世界拉近一条线"
+ },
+ {
+  "k": 22,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走上中山东一路，在原大北电报公司旧址前，聊聊上海当年怎么告别“帆船送信”。"
+ },
+ {
+  "k": 23,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐上中山东一路，江风一下子扑面而来。外滩 7 号这栋带着精致巴洛克穹顶的小楼，就是百年前丹麦“大北电报公司”的旧址。\n\n第二张明信片是一位老报务员写的。在没有微信也没有长途电话的年代，这座小楼牵起了上海连接世界的第一批越洋海底电缆，让一封从上海发往欧洲的消息，告别了动辄几个月的漫长等待。"
+ },
+ {
+  "k": 24,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "电报按字算钱：替学徒拍那封六个字的平安电报"
+ },
+ {
+  "k": 25,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.answer",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "平安抵沪勿念"
+ },
+ {
+  "k": 26,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "需"
+ },
+ {
+  "k": 27,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "沪"
+ },
+ {
+  "k": 28,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "念"
+ },
+ {
+  "k": 29,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "挂"
+ },
+ {
+  "k": 30,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "平"
+ },
+ {
+  "k": 31,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "家"
+ },
+ {
+  "k": 32,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "达"
+ },
+ {
+  "k": 33,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "勿"
+ },
+ {
+  "k": 34,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "安"
+ },
+ {
+  "k": 35,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "抵"
+ },
+ {
+  "k": 36,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍电报按字计费，六个字要说清：人平安、到了上海、别担心。"
+ },
+ {
+  "k": 37,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "开头两个字是“平安”，最后两个字是“勿念”。"
+ },
+ {
+  "k": 38,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "难怪老报务员写明信片都惜字如金——当年拍一封电报按字算钱，“平安抵沪勿念”六个字就够表达满满牵挂了。"
+ },
+ {
+  "k": 39,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还没拼对。六个字依次是：报平安、说到了哪儿（上海简称）、叫家里别挂念。"
+ },
+ {
+  "k": 40,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 海关大楼 · 整点响起的江畔大钟"
+ },
+ {
+  "k": 41,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到中山东一路 13 号，在海关大钟底下，替老分拣师傅把近代邮政的四件大事排出先后。"
+ },
+ {
+  "k": 42,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "顺着外滩万国建筑群再往北溜达一小段，远远就能看见海关大楼高耸的钟楼。1928 年元旦零点，这座大钟第一次在上海滩敲响，自此成了几代上海人抬头看时间的坐标。\n\n第三张明信片里，老分拣师傅只写了一句：「中国的邮政，是从这座海关里长出来的。」便笺上抄着四件旧事，却一个年份也没写——先后得你来排。"
+ },
+ {
+  "k": 43,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "替老分拣师傅排一排：近代邮政怎么从海关里长出来"
+ },
+ {
+  "k": 44,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "替老分拣师傅排一排：近代邮政怎么从海关里长出来（从早到晚，最早放最上）"
+ },
+ {
+  "k": 45,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "光绪帝批准开办大清邮政"
+ },
+ {
+  "k": 46,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "赫德出任中国海关总税务司"
+ },
+ {
+  "k": 47,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "在华“客邮”撤销"
+ },
+ {
+  "k": 48,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "海关试办邮政，印行“大龙”邮票"
+ },
+ {
+  "k": 49,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "邮政是从海关里“长”出来的，所以管海关的人先上任。"
+ },
+ {
+  "k": 50,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "海关试办邮政、印出“大龙”邮票，比光绪帝正式批准开办大清邮政还要早十八年；“客邮”撤销是最后一件。"
+ },
+ {
+  "k": 51,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "顺序：赫德出任海关总税务司 → 海关试办邮政、印行“大龙”邮票 → 光绪帝批准开办大清邮政 → 在华“客邮”撤销。"
+ },
+ {
+  "k": 52,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "如果恰好赶上整点路过，记得停下来听几秒钟声。沿着外滩继续往北走，很快就能转进更安静的苏州河畔。"
+ },
+ {
+  "k": 53,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "顺序还有不对的地方。先想谁最早到海关上任，再想“试办”和“正式开办”哪个在前。"
+ },
+ {
+  "k": 54,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 河南路桥 · 吹一段苏州河的风"
+ },
+ {
+  "k": 55,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "告别喧闹的外滩主干道，站上河南路桥头，轻松挑一句最像你的河畔开场白。"
+ },
+ {
+  "k": 56,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "从外滩转进外滩源一带，喧嚣一下降了半格，眼前就是横跨苏州河的河南路桥。桥栏杆外水波轻轻晃着，东北方已经能望见上海邮政大楼那座漂亮的巴洛克钟楼。\n\n第四张明信片来自一位天天骑车过桥的弄堂邮差。站在桥头吹吹风，如果此刻你手里也有一张空白明信片，打算寄给远方的朋友或未来的自己，你最想写下哪句开头？"
+ },
+ {
+  "k": 57,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在苏州河桥头，如果顺手寄一张明信片，你最想挑哪一句当开头？"
+ },
+ {
+  "k": 58,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "苏州河桥头的明信片开头"
+ },
+ {
+  "k": 59,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "风从黄浦江吹进苏州河，选一句最贴合你今天散步心情的开场白吧。"
+ },
+ {
+  "k": 60,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "“今天没赶时间，顺着苏州河慢慢走了一段。”"
+ },
+ {
+  "k": 61,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "“抬头看见邮政大楼钟楼了，突然很想给你寄点什么。”"
+ },
+ {
+  "k": 62,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "“替你吹了十分钟上海的江风，下次换我们一起走。”"
+ },
+ {
+  "k": 63,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "把松弛感寄出去"
+ },
+ {
+  "k": 64,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "这大概是都市人收到最舒服的一句近况——不用汇报进度，只是告诉你，今天的风很温柔。"
+ },
+ {
+  "k": 65,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "慢走河畔"
+ },
+ {
+  "k": 66,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "被风景触发的想念"
+ },
+ {
+  "k": 67,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "好看的建筑和河景总让人忍不住想分享，写下这句话时，嘴角多半已经在往上翘了。"
+ },
+ {
+  "k": 68,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "钟楼念想"
+ },
+ {
+  "k": 69,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "预约下一次散步"
+ },
+ {
+  "k": 70,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "一张明信片变成一份轻松的邀约，苏州河的桥那么多，留几座下次一起走刚刚好。"
+ },
+ {
+  "k": 71,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "约好同行"
+ },
+ {
+  "k": 72,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这是个放松心情的互动，选哪一句都可以。"
+ },
+ {
+  "k": 73,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "挑一句你现在真的想发给朋友的话就行。"
+ },
+ {
+  "k": 74,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "点选任意一项即可继续过桥前行。"
+ },
+ {
+  "k": 75,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "写完开头心情也跟着松快起来。过桥顺着北苏州路往东走几分钟，邮政大楼钟楼就在眼前。"
+ },
+ {
+  "k": 76,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先用眼睛找目标：面朝苏州河下游的东北偏东方向，北岸最高的巴洛克钟楼就是邮政大楼。"
+ },
+ {
+  "k": 77,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "把手机竖直拿稳、远离铁护栏，上端对准钟楼保持三秒；若罗盘读数晃动，也可直接跳过。"
+ },
+ {
+  "k": 78,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "目标方位为东北偏东约 71°（上海邮政大楼钟楼），或点击跳过继续下一封信。"
+ },
+ {
+  "k": 79,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 邮政大楼 · 钟楼顶上的希腊信使"
+ },
+ {
+  "k": 80,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到北苏州路与四川北路交口，仰望 1924 年建成的上海邮政大楼钟楼雕塑。"
+ },
+ {
+  "k": 81,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "一过河南路桥往东走，上海邮政大楼整排宏伟的科林斯式大石柱就铺展在眼前。1924 年落成时，它二楼的营业大厅宽敞华丽，曾被称为“远东第一大厅”。\n\n别急着走，抬头看看转角钟楼两侧的白色群像雕塑——建筑师当年特地请来了一位希腊神话里的“首席快递员”坐镇楼顶，祈愿每一封信都能平安送达。"
+ },
+ {
+  "k": 82,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "抬头看钟楼群像：把神和他的身份连起来"
+ },
+ {
+  "k": 83,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "赫耳墨斯"
+ },
+ {
+  "k": 84,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "厄洛斯"
+ },
+ {
+  "k": 85,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "阿佛洛狄忒"
+ },
+ {
+  "k": 86,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "波塞冬"
+ },
+ {
+  "k": 87,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "爱神"
+ },
+ {
+  "k": 88,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "扛着三叉戟管大海"
+ },
+ {
+  "k": 89,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "手持双蛇翼杖的信使"
+ },
+ {
+  "k": 90,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "美神"
+ },
+ {
+  "k": 91,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "钟楼顶上那位“首席快递员”，手里握着双蛇翼杖。"
+ },
+ {
+  "k": 92,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "厄洛斯（丘比特）是背小弓的爱神；阿佛洛狄忒（维纳斯）是美神；扛三叉戟的是海神波塞冬。"
+ },
+ {
+  "k": 93,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "赫耳墨斯↔双蛇翼杖信使；厄洛斯↔爱神；阿佛洛狄忒↔美神；波塞冬↔三叉戟管大海。"
+ },
+ {
+  "k": 94,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "抬头再看一眼钟楼顶上的赫耳墨斯，旁边还有蒸汽火车与轮船浮雕，把百年前的水陆邮路都刻进了石头里。"
+ },
+ {
+  "k": 95,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有连错的。先连最好认的：手里拿三叉戟的那位管的是大海。"
+ },
+ {
+  "k": 96,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 天潼路 395 号 · 邮政门廊打卡"
+ },
+ {
+  "k": 97,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "绕到天潼路 395 号邮政博物馆门外，给这座百年邮局拍张复古门廊纪念卡。"
+ },
+ {
+  "k": 98,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "顺着大楼转角走几步，就到了天潼路 395 号上海邮政博物馆门外。厚重的石拱门与高大石柱透着百年前老邮局的仪式感。\n\n第六张明信片是守楼师傅随手夹进来的，只写着“大门平安”。不需要进馆，在门外宽阔人行道上拍一张邮政大楼外立面或门廊，收进今天的手账吧。"
+ },
+ {
+  "k": 99,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在门外公共人行道拍下上海邮政大楼外立面、古典石柱或门廊轮廓。"
+ },
+ {
+  "k": 100,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "天潼路 395 号 · 百年邮局留影"
+ },
+ {
+  "k": 101,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "苏州河漫步 · 上海邮政大楼"
+ },
+ {
+  "k": 102,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在门外公共人行道拍下石柱门廊或建筑外立面即可，无须入馆、不拍路人"
+ },
+ {
+  "k": 103,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面包含上海邮政大楼外立面、石柱门廊或钟楼轮廓"
+ },
+ {
+  "k": 104,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "在天潼路 395 号门外公共人行道站定，把石柱或建筑墙面拍进去即可。"
+ },
+ {
+  "k": 105,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "即使遇到闭馆日，门外立面也完全不影响拍照通关。"
+ },
+ {
+  "k": 106,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍下建筑外观或点击跳过即可过桥前往下一站。"
+ },
+ {
+  "k": 107,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "门廊的线条太出片了。接下来咱们从四川路桥过河回到南苏州路，去拍一张公认的“苏州河最佳机位”。"
+ },
+ {
+  "k": 108,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "角度稍微偏一点也没关系，退后两步收入石柱轮廓，或者点跳过直接过桥。"
+ },
+ {
+  "k": 109,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "退到天潼路门外人行道稍宽处，把邮政大楼的古典石柱或立面窗拱框进镜头即可。"
+ },
+ {
+  "k": 110,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "避开陌生人正脸，也不必进馆；如遇雨天或逆光不便拍摄，可直接跳过继续读第七张。"
+ },
+ {
+  "k": 111,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "拍下邮政大楼外立面或石柱门廊即可铸成纪念卡，亦可直接跳过。"
+ },
+ {
+  "k": 112,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 南苏州路 · 隔河拍一张明信片"
+ },
+ {
+  "k": 113,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "跨过四川路桥来到南苏州路沿河步道，隔水望向邮政大楼钟楼，定格整趟最美视角。"
+ },
+ {
+  "k": 114,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走过四川路桥回到南苏州路，沿着滨河步道慢慢往西走几步，一抬头就能把整座上海邮政大楼和苏州河倒影一起装进眼里。\n\n压在信筒最底下的第七张明信片，是周时安写给阿宛的，背面画着个小小的钟楼轮廓。趁着河面微风正好，隔河拍下这幅经典的苏州河钟楼全景吧。"
+ },
+ {
+  "k": 115,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在南苏州路沿河观景步道，隔河拍下上海邮政大楼钟楼与苏州河景。"
+ },
+ {
+  "k": 116,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "南苏州路 · 隔河望钟楼明信片"
+ },
+ {
+  "k": 117,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "苏州河漫步 · 邮政大楼全景"
+ },
+ {
+  "k": 118,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "在沿河观景步道以苏州河为前景，收入对岸上海邮政大楼与钟楼轮廓"
+ },
+ {
+  "k": 119,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见苏州河水面及对岸上海邮政大楼建筑或钟楼轮廓"
+ },
+ {
+  "k": 120,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "沿着南苏州路滨河护栏朝北望，对岸最醒目的钟楼就是上海邮政大楼。"
+ },
+ {
+  "k": 121,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "把一点河面和栏杆带进前景，明信片氛围直接拉满。"
+ },
+ {
+  "k": 122,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍下隔河钟楼风景或点击跳过即可进入终点站。"
+ },
+ {
+  "k": 123,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "这张完全可以直接印成实体明信片了。河畔长椅就在旁边，咱们就在这儿替七张旧明信片定下今天的归处。"
+ },
+ {
+  "k": 124,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "如果逆光或河面起雾，换个角度轻拍一张，或者直接跳过进入最后的结局选择。"
+ },
+ {
+  "k": 125,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "没有标准答案——可以是替他说一声平安，也可以像小学徒那样只留最重的一句。"
+ },
+ {
+  "k": 126,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "既可以直接点选下方一句短句，也可以亲手写下想对阿宛说的话，提交后能看到前三位同行者的留笔。"
+ },
+ {
+  "k": 127,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "点选任一预设短句或亲手写一句 40 字以内的话提交即可继续。"
+ },
+ {
+  "k": 128,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 河畔信箱 · 七张明信片的归处"
+ },
+ {
+  "k": 129,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在邮政大楼正对岸的河畔步道上，替这七张迟到多年的明信片选个今日结局。"
+ },
+ {
+  "k": 130,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "从延安东路的老留声机一路走到南苏州路的河畔晚风，七张没贴邮票的旧明信片，总算把它们牵挂过的外滩与苏州河都看了一遍。\n\n站在邮政大楼正对岸，轮到你这位临时邮差盖上今天的最后一枚邮戳了——你希望这七张明信片去往哪里？"
+ },
+ {
+  "k": 131,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "为这七张走完外滩与苏州河的旧明信片，选定最终归处。"
+ },
+ {
+  "k": 132,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "七张明信片的今日归处"
+ },
+ {
+  "k": 133,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "三种安排各自温柔，选一个你最想看到的画面吧。"
+ },
+ {
+  "k": 134,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "交回邮政大楼展柜，让来往的人都能读见那一夜"
+ },
+ {
+  "k": 135,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "六张归档，把第七张抄成新明信片盖戳寄往南方"
+ },
+ {
+  "k": 136,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "七张真迹入馆，在河畔留一叠空白回信卡给路人"
+ },
+ {
+  "k": 137,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 交回钟楼里的展柜"
+ },
+ {
+  "k": 138,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "七张明信片签上今天的日期，安放进对岸钟楼里的玻璃展柜。从此走过苏州河的人，都会在灯影里读到这七句平安。"
+ },
+ {
+  "k": 139,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "交回钟楼里的展柜"
+ },
+ {
+  "k": 140,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 借江风寄往南方"
+ },
+ {
+  "k": 141,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "清脆的今日邮戳落下，周时安欠阿宛的那句尾声终于乘着江风出发，补上了迟到七十七年的投递。"
+ },
+ {
+  "k": 142,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "借江风寄往南方"
+ },
+ {
+  "k": 143,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 留一格空白给路人"
+ },
+ {
+  "k": 144,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "真迹妥善收藏，河畔多了一叠空白明信片。往后每个在苏州河边散步的人，都能顺手写下一句自己的平安。"
+ },
+ {
+  "k": 145,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "留一格空白给路人"
+ },
+ {
+  "k": 146,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三种结局都能圆满通关并记录你的专属选择。"
+ },
+ {
+  "k": 147,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "没有标准答案，挑最打动你的那一种收尾就好。"
+ },
+ {
+  "k": 148,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "点击任意一个选项即可完成本趟漫步。"
+ },
+ {
+  "k": 149,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "外滩到苏州河的慢走圆满完成。河畔不远处就是咖啡馆林立的虎丘路与外滩源，很适合坐下来歇歇脚。"
+ },
+ {
+  "k": 150,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三种归处都尊重史实、也守住了七位写信人的体面，按你此刻最打动你的心意挑选即可。"
+ },
+ {
+  "k": 151,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "交回展柜重历史留存、补寄南方重未竟投递、河畔留白重与陌生同行者共鸣。"
+ },
+ {
+  "k": 152,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "点击任一种归处方案，即可落款盖戳并进入对应结局。"
+ },
+ {
+  "k": 153,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "从外滩慢走到苏州河畔，听一曲老上海金曲，替七张旧明信片找归处"
+ },
+ {
+  "k": 154,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【★ 轻松城市漫游 · 外滩至苏州河经典散步线 · 单人/双人皆宜】\n退役绿漆信筒里滑出七张没盖邮戳的旧明信片，正好成了今天沿外滩北行的绝佳借口。从延安东路电报老楼出发，听一段 1937 年老上海电影里的熟悉旋律，路过外滩七号与海关大钟，穿过河南路桥吹吹苏州河的风，一直走到巴洛克钟楼下的上海邮政大楼。\n\n全程零烧脑、不赶时间，只有好听的老歌猜名、外滩与邮政大楼的有趣冷知识、河畔明信片打卡，以及一个由你亲手拍板的温暖收尾。\n\n人物与七张明信片为虚构；《四季歌》、大北电报公司、海关大钟、大龙邮票与上海邮政大楼建筑史实为真。\n\n【漫步贴士】\n• 路线：延安东路 34 号 → 中山东一路 7 号 → 13 号海关大楼 → 河南路桥 → 北苏州路邮政大楼钟楼 → 天潼路 395 号 → 南苏州路隔河观景步道，全程约 2.5 公里，轻松走完约 70–90 分钟。\n• 推荐时段：09:00–18:30，傍晚蓝调时刻隔河看邮政大楼钟楼亮灯尤为好看。\n• 无须入馆：全程在公共人行道与沿河步道即可完整体验。"
+ },
+ {
+  "k": 155,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "七封信"
+ },
+ {
+  "k": 156,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市黄浦区、虹口区·延安东路—中山东一路—河南路桥—北苏州路—天潼路—南苏州路"
+ },
+ {
+  "k": 157,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "七张明信片安放进邮政大楼展柜，让每一个走过苏州河的人都能读见那一夜的温柔。"
+ },
+ {
+  "k": 158,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "六张归档，第七张抄成新明信片盖上今日邮戳寄往南方，替周时安补上未竟的投递。"
+ },
+ {
+  "k": 159,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "七张真迹入馆，河畔留下一叠空白回信卡，让后来走过苏州河的人接着写下平安。"
+ },
+ {
+  "k": 160,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "外滩老电波与旧钟声"
+ },
+ {
+  "k": 161,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "从延安东路电报楼出发，听一曲老上海旋律，沿着万国建筑群一路往北看江风与大钟。"
+ },
+ {
+  "k": 162,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「嗒」的一声，螺丝刀撬开第三道锈扣，那只退役绿漆信筒的内胆终于松动了。\n我伸手进去，指尖先碰见一层微凉泛黄的棉纸——七张没贴邮票、没盖邮戳的旧明信片，顺着内壁一道比别处宽出半指的铜缝，一张接一张滑进我的掌心。"
+ },
+ {
+  "k": 163,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "七种笔迹。我没敢细读，只先看了收信人那一栏：娘、太太、小孙子、媳妇、囡囡，还有一张只写着「家里」。六张，都写给家里。\n压在最底下的第七张，收信人只有两个字——「阿宛」。这两个字被铅笔描了一遍又一遍，描到纸面都起了毛，像写信的人怕它半路认不出自己。"
+ },
+ {
+  "k": 164,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我在一间修复间做旧铁器翻新。这批退役信筒是上个月拉来的：能留的刷漆进展厅，留不住的，下周一起回炉。这一只漆皮剥得最狠，排在回炉单的第一行。\n师傅隔着工作台瞄了一眼那叠明信片，只丢下一句：「人家的信，不归我们管。」可信筒回了炉，它们就什么都不归了。"
+ },
+ {
+  "k": 165,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "捆明信片的麻绳打着老邮局扎邮袋的那种死结，结上系着一张折成小方块的纸条，落款：周时安。\n「楼里七个人，一人一张。等太平了，我一起寄。」\n他的字瘦而直，一笔不苟，唯独每个「安」字，最后一横都拖得老长——像是怕有谁跟不上，走散了。"
+ },
+ {
+  "k": 166,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "楼里七个人——哪一栋楼？等太平，等的又是哪一夜？\n纸条背面，他用铅笔画了一张小小的路线：从江边一座电报楼起笔，沿着黄浦江一路往北，跨过苏州河，再折回南岸的河边。线上点着七个小圆圈，一张明信片一个。最后一个圆圈旁边，只画了一座小小的钟楼。"
+ },
+ {
+  "k": 167,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "天气预报说，明天起要连下一个礼拜的雨。棉纸上的铅笔字已经被几十年的潮气洇过一回，经不起第二回；信筒下周就要回炉，回炉单上可没有「明信片」这一栏。\n要送，就只能是今天。我把七张按路线顺序收进外套内袋，贴着胸口。"
+ },
+ {
+  "k": 168,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "出门时手机震了一下。是妈妈，只发来一个「？」——跟在她三天前那句「到了吗」后面。\n那天我拖着箱子回到上海，想着晚点再回，晚点再回，一晃就是三天。我把手机按灭，塞回口袋。\n比起我，这七个人等一句回音，等得久多了。"
+ },
+ {
+  "k": 169,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我一路走到延安东路靠外滩的这一头。头顶高架的车流轰轰压过去，江那边一声汽笛拖得老长，空气里是黄浦江微腥的水汽。\n脚下这条大马路，一百多年前还是一条叫洋泾浜的河，后来填平了，才有了今天的柏油路面。周时安的第一个圆圈，就画在这里——延安东路 34 号门前。"
+ },
+ {
+  "k": 170,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "眼前是 1921 年丹麦大北电报公司搬来的新楼，如今的上海电信博物馆。我抽出最上面一张，字歪歪斜斜，出自楼里年纪最小、刚满十七岁的小学徒，写给乡下的娘：\n「娘，楼里的大人都说河那边快要不安生了，催我先回家。我没回。我是学徒，可我也是邮局的人。今晚，我留下了。」"
+ },
+ {
+  "k": 171,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「刚来上海那年我给你拍过一封电报。电报按字算钱，我只舍得发六个字：报一声平平安安抵达上海，叫家里勿需挂念。今晚再给你拍一遍。」\n我想起口袋里那条没回的「到了吗」，展开这张歪斜的草稿卡，替这个十七岁的孩子把那封六字平安电报逐字排好。"
+ },
+ {
+  "k": 172,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 01：小学徒的六字平安电报草稿"
+ },
+ {
+  "k": 173,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "旧事 · 按字算钱的电报"
+ },
+ {
+  "k": 174,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "延安东路 34 号建于 1921 年，原为大北电报公司新楼，2010 年辟为上海电信博物馆。\n旧时拍发中文电报按字计费，家书往往惜字如金。短短六个字，却足够一家人换来一夜安睡。"
+ },
+ {
+  "k": 175,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿着中山东一路往北走两百多米，眼前是外滩 7 号——大北电报公司 1908 年启用的老楼，1921 年才搬去方才那栋新楼。\n我抽出第二张明信片。笔迹骤然换了，小而密，一个挨着一个像排紧的电报码，是电报房老报务员写给太太的：「我年轻时就在外滩七号学的发报。师傅讲过一件旧事：1900 年 1 月 24 日，清廷立『大阿哥』的电谕传到上海，人人都怕光绪帝被废。」"
+ },
+ {
+  "k": 176,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「26 日，上海电报局总办经元善领头拍电力阻，后面跟着一长串旅沪绅商学界的签名。签名是要担干系的。一共多少人，我写在下面——」\n下面那个数早被梅雨泡花了，只剩「一千」二字依稀可辨。我对照这片江岸 1905 年的电报楼旧影，和页边的戏院满座参照，试着把当年那个沉甸甸的数字拨回原位。"
+ },
+ {
+  "k": 177,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "历史档案：1905 年上海电报公司老明信片"
+ },
+ {
+  "k": 178,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 02：1900 年联署电报人数参照"
+ },
+ {
+  "k": 179,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "继续沿中山东一路向北两百米，站定在 13 号上海海关大楼钟楼下。第三张明信片正面用极细的钢笔描着这座钟楼，连钟面罗马数字都一笔不苟。\n翻到背面，是分拣房一位老师傅写给小孙子的字，端端正正带着灶台边的暖意：「爷爷今晚不回家吃饭了。楼里年轻人多，爷爷年纪最大，得留下压阵。」"
+ },
+ {
+  "k": 180,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「你上回考爷爷，中国的近代邮政是怎么从海关里长出来的。这四件事的先后爷爷总爱记混，把线索抄在纸上了，你替爷爷排一排。排对了，回去给你买糖。」\n我抬头望了一眼大钟，对照老师傅便笺上的相对年序线索，小心替他排起这四件大事。"
+ },
+ {
+  "k": 181,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "历史档案：中国海关总税务司赫德肖像"
+ },
+ {
+  "k": 182,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 03：分拣房老师傅的四件旧事便笺"
+ },
+ {
+  "k": 183,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "旧事 · 海关里长出来的邮政"
+ },
+ {
+  "k": 184,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "1863 年，28 岁的英国人赫德出任中国海关总税务司；1878 年 7 月，海关在京、津、烟台、牛庄、上海试办邮政，并由上海海关造册处印制发行中国第一套邮票「大龙」。\n整整十八年后的 1896 年 3 月 20 日，光绪帝才正式批准开办大清邮政，由赫德兼任总邮政司。而眼前这座上海海关新楼落成于 1927 年底，1928 年元旦楼顶大钟第一次向黄浦江报时。"
+ },
+ {
+  "k": 185,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "前三张读完了：一个十七岁的学徒，一位电报房老报务员，一位分拣房老师傅。三种截然不同的笔迹，却在同一个夜晚写下同一句话——今晚，我留下了。\n他们究竟在守着哪一栋楼、哪一个夜晚？我抽出第四张明信片，正面画着一枚指南针，指针坚定地指向苏州河。\n我收起信笺，沿四川中路向北穿过老银行街区与北京东路外滩源，一路走向一公里多外的河南路桥南端。"
+ },
+ {
+  "k": 186,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "苏州河与巴洛克钟楼"
+ },
+ {
+  "k": 187,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "踏上河南路桥吹吹河风，抬头认识那座被称为“远东第一大厅”的上海邮政大楼。"
+ },
+ {
+  "k": 188,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "穿过老银行街区，从外滩源边上拐向苏州河，河风带着水汽扑面而来。我站在河南路桥南端的人行道上，翻开第四张明信片。\n正面那枚指南针的针尾底下，还压着两行小字：1923 年 1 月 1 日，在华「客邮」撤销；1924 年 11 月，上海邮政总局大楼落成。"
+ },
+ {
+  "k": 189,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "写这张的是位天天骑车钻弄堂的邮差，字迹大大咧咧，写给他媳妇：\n「顺着河往下游望，北岸那座带钟楼的大楼就是我上班的地方。客邮一家家关了门，上海的信终于都归咱们自己送了。今晚不送信，守楼。你把我那双布鞋晾好，等我回去，还要接着跑。」\n我顺着河水往下游望去，先在北岸认出那座巴洛克钟楼，再轻轻举起手机，让罗盘替我向那座楼稳稳致意三秒。"
+ },
+ {
+  "k": 190,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 04：弄堂邮差的苏州河方位草图"
+ },
+ {
+  "k": 191,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "走到四川北路口，邮政大楼的转角钟楼就在头顶。第五张字迹最秀气，是营业大厅柜台一位大姐写给女儿囡囡的。\n「囡囡，妈妈每天走进『远东第一大厅』前，都会抬头看钟楼两侧那两组青铜群像一眼。」大姐写道，「每组正中举着双蛇翼杖的是希腊信使赫耳墨斯，他送的信比妈妈卖出去的邮票还多；两侧陪着他的，是爱神厄洛斯和美神阿佛洛狄忒。还有妈妈在旧画册里给你画过的雅典娜。」"
+ },
+ {
+  "k": 192,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「可今晚这句平安话他们送不了，妈妈自己写：别怕，楼在，妈妈就在。」\n明信片背面的对照小表被水渍晕散了连线。我仰起头望一眼屋顶群像剪影，替大姐把四位神明和各自标志一一连回原处。"
+ },
+ {
+  "k": 193,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 05：柜台大姐的群像对照小表"
+ },
+ {
+  "k": 194,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "旧事 · 钟楼上的群像"
+ },
+ {
+  "k": 195,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "上海邮政总局大楼由思九生洋行设计、余洪记营造厂承建，1922 年 12 月动工，1924 年 11 月竣工。\n钟楼两侧各立着一组青铜群像：居中是信使赫耳墨斯，左右陪着爱神厄洛斯与美神阿佛洛狄忒。原作在 1960 年代被拆毁，据报道曾有人悄悄留下了雕像的模型；20 世纪 90 年代，群像依模型重铸，重新回到了钟楼两侧。"
+ },
+ {
+  "k": 196,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿四川北路往北，拐进天潼路，我在 395 号上海邮政博物馆门外的人行道上，抽出了第六张明信片。正面印着 1878 年「大龙」与 1897 年「红印花加盖」邮票的旧事，原本贴票的地方却只剩两枚浅浅的方印。"
+ },
+ {
+  "k": 197,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "背面的字写得又急又重，没有署名：「邮票揭下来了，留给楼里最小的学徒当念想。河那边要是打起来，头一个要守住的就是钟楼脚下那座四川路桥。我不敢拍楼里，怕给家里添麻烦——等太平了，谁走过这里，替我给这座楼和石柱门廊留一张平安照吧。」"
+ },
+ {
+  "k": 198,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周时安在页边用极轻的笔触注了一句：「他没留名字。他说，家里人认得他的字。」我退后两步避开来往行人，举起镜头，替这位无名守楼人拍下今天完好无恙的大楼。"
+ },
+ {
+  "k": 199,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "历史档案：1897 年大清邮政红印花加盖壹圆邮票"
+ },
+ {
+  "k": 200,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 06：无名守楼人的便笺"
+ },
+ {
+  "k": 201,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我放下镜头。六张明信片，六个留下来的人，终于拼出了同一个坐标——眼前这座上海邮政大楼，和它钟楼脚下正扼着的四川路桥。\n压在最底下的第七张没有画图案，正面只端正写着一个沉甸甸的日期。\n我收好手机，踏上四川路桥跨回苏州河南岸，准备在正对钟楼的河岸边，翻开周时安写给阿宛的最后一封信。"
+ },
+ {
+  "k": 202,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "隔河寄出今日邮戳"
+ },
+ {
+  "k": 203,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "过四川路桥回到南苏州路，拍一张隔河明信片，替七张旧信选好今天的去处。"
+ },
+ {
+  "k": 204,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "下了四川路桥，我站在南苏州路的河岸边，隔着一泓缓流的河水望着上海邮政大楼。我展开第七张明信片——正面没有图案，只写着「1949 年 5 月 25 日」。背面的铅笔字比前六张都小，笔尖断过两回："
+ },
+ {
+  "k": 205,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「昨夜苏州河北边打起来了，这座楼正扼着四川路桥。地下党早把我们编成护局纠察队，我们隔着门、隔着楼梯朝守军喊话，劝他们放下枪。三楼一扇窗玻璃上刚多了一个弹孔，可邮件和机器一件没丢。大家都写了一张明信片，我收齐了，等太平了一起投进楼外的绿漆信筒。」"
+ },
+ {
+  "k": 206,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「阿宛，你家搬走那天我在柜台当班，没能去送。后来只听说你们往南去了，没留地址。这一张，我不知道该寄往哪里，只想告诉你——」\n他的字停在破折号后面。我想起第一张里小学徒那封六个字的电报，提起笔，替周时安把这句迟到七十七年的话写完。"
+ },
+ {
+  "k": 207,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "明信片档案 07：1949 年 5 月 25 日周时安的半截铅笔字"
+ },
+ {
+  "k": 208,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "河对岸，巴洛克钟楼还稳稳立在楼角上。\n第七张停在 1949 年 5 月 25 日，后面的事，是这座楼替他记下的：第二天夜里，守军放下了枪。楼里的邮件、机器和档案，一件没少。"
+ },
+ {
+  "k": 209,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那六个人，都自己走回了家。老师傅给孙子买了糖，小学徒给娘拍了一封新电报，邮差穿上了晾好的布鞋，大姐抱起了囡囡。信没到，人先到了。\n周时安照纸条上写的，等太平了，把七张一起投进了楼外的绿漆信筒。六张已经用不着了；第七张，没有地址。信筒的内胆有一道铜缝，它们悄悄卡进夹层，一等就是七十七年。"
+ },
+ {
+  "k": 210,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿着南苏州路向东走几十步，来到正对邮政大楼的河畔长椅旁。阿宛后来去了哪里，周时安到最后也不知道，我也无从查证；也许她后来回过上海，也许也曾从这座钟楼下慢慢走过。\n我把七张明信片重新按序理齐，系回周时安的麻绳，在第七张边角写下今天的日期。下周，那只退役信筒就要回炉——这七张没有邮戳的明信片不跟它走，此刻，该由我决定它们的最终归处。"
+ },
+ {
+  "k": 211,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "封缄抉择：七张明信片的三种归处"
+ },
+ {
+  "k": 212,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "从延安东路到外滩海关的整点钟声，再一路北行跨过苏州河、望见巴洛克钟楼——七张没有邮戳的明信片，今天终于全部走完了它们该走的路。\n我在第七张边角写下的这个日期，就是它迟到七十七年的邮戳。\n河风轻拂，铃声渐远。迟到七十七年，已送达。"
+ },
+ {
+  "k": 213,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "旧事 · 1949 年 5 月护局史实与真假说明"
+ },
+ {
+  "k": 214,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周时安、阿宛、写明信片的七个人、退役信筒和七张明信片均为虚构；楼宇、邮票、电报与 1949 年护局事件为真实历史。\n1949 年 5 月 25 日，苏州河南岸已经解放，国民党军一支通信部队仍驻守北岸的上海邮政大楼。中共上海邮局地下党组织职工与纠察队在楼内坚持护局，劝守军放下武器，至 26 日晚守军投降。大楼的邮件、设备与档案完好无损，三楼一扇窗玻璃上留下了一枚弹孔（文献对具体室号有 322/332 两种说法，本线仅作「三楼一扇窗」）。\n资料参考：上海市历史博物馆、上海邮政博物馆公开陈列说明，澎湃新闻关于海关钟声、邮政大楼群雕与护局史料报道，及清史研究网关于经元善联署电报史料。"
+ },
+ {
+  "k": 215,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "写信的人是那座楼里的人，信该回到那里去。\n我穿过四川路桥，把七张扎着麻绳的明信片交给了上海邮政博物馆的藏品登记台。工作人员戴上白手套，轻轻拂过第七张角上我刚写下的今天日期，又在旁边登记了一行附注：七十七年前卡进信筒夹层、今日由一位苏州河行人亲手送达。"
+ },
+ {
+  "k": 216,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "午后的阳光斜斜穿过老邮政大楼高大的拱窗，照在深胡桃木案台与七张淡黄棉纸上。从今往后，凡是走过这座钟楼下的人，只要停步望一眼展柜，就能听见 1949 年 5 月 25 日那一夜七个普通人留给家人的声音。\n走出石柱门廊时，钟楼正好响起整点报时。我想，周时安听见了。"
+ },
+ {
+  "k": 217,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我把前六张原件交回河对岸的邮政博物馆档案馆，又在邮局柜台买了一张崭新的苏州河风光明信片。\n借着傍晚的金色河光，我把周时安写给阿宛的半截铅笔字、以及我替他续上的那一句平安，一笔一画工整地誊抄在背面。贴上邮票，请柜台老师傅亲手盖上一枚清晰饱满的今日上海日戳——然后轻轻投进了河岸边那只深绿色邮筒里。"
+ },
+ {
+  "k": 218,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "它没有具体的门牌，也许会被当作一封寄往南方的无着信静静留存在局里，也许会乘着江风一路往南走得很远。可至少这一次，它贴上了邮票、盖上了真正的邮戳，再也没有卡在冰冷的铜缝里。\n暮色漫过苏州河面，对岸钟楼亮起暖黄的灯，像替七十七年前那个没能去送行的人，亮了一盏迟到的归灯。"
+ },
+ {
+  "k": 219,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "七张真迹安然交进了河对岸的博物馆；临走前，我也在河畔邮局的明信片角留下了一叠空白棉纸卡，和一支黑色的钢笔。\n第一张空白卡的扉页上，我只抄下「1949 年 5 月 25 日」和那句未完的破折号——写明若后来有人沿着外滩与苏州河走到这里，也可以在下面接着写一句想寄却一直没寄出的「平安」。"
+ },
+ {
+  "k": 220,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "夜色一点点沉成温柔的蓝调，对岸巴洛克钟楼的暖光落在平静的水面上。我坐在南苏州路的木长椅上歇了片刻，心想：一封迟到了七十七年的信，原来不必只属于某一个人。\n只要河水还在流、钟楼还亮着灯，明天走过这里的人，就会接着替它写下新的一行。"
+ },
+ {
+  "k": 221,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区延安东路34号（上海电信博物馆外公共人行道）"
+ },
+ {
+  "k": 222,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区中山东一路7号（原大北电报公司旧址外公共人行道）"
+ },
+ {
+  "k": 223,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区中山东一路13号（上海海关大楼门外公共人行道）"
+ },
+ {
+  "k": 224,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区河南路桥南端（南苏州路一侧公共人行道）"
+ },
+ {
+  "k": 225,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市虹口区北苏州路与四川北路交叉口（上海邮政大楼转角钟楼下公共人行道）"
+ },
+ {
+  "k": 226,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市虹口区天潼路395号（上海邮政博物馆门外公共人行道）"
+ },
+ {
+  "k": 227,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区南苏州路沿河观景步道（四川路桥南堍西侧，隔河望邮政大楼钟楼）"
+ },
+ {
+  "k": 228,
+  "topic": 9913601,
+  "topicName": "七封信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区南苏州路沿河步道（四川路桥南口以东，邮政大楼正对岸公共人行道）"
+ },
+ {
+  "k": 229,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 1 站 · 北安桥北岸：桥墩盘龙定向"
+ },
+ {
+  "k": 230,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在北安桥北岸步道认清桥墩铜铸盘龙，再用罗盘对准第一枚红箭头方向启程。"
+ },
+ {
+  "k": 231,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "现在请你站在海河北岸、北安桥北侧的公共步道上，晚风吹过水面，带起一阵湿凉的水汽。\n翻开外公沈既白的《津门怪影》第一页，街坊证词写得神乎其神：“天擦黑路过北安桥，桥墩底下探出一条长身兽，在路灯底下泛着金光。”可你往桥墩外侧探头一看，谜底瞬间落了地——那是 2004 年北安桥改建时，效仿巴黎亚历山大三世桥风格铸在桥墩两侧的金色青铜盘龙，威严得很，也从没离开过桥墩半步。\n外公在速写旁画了第一枚红箭头，指向东偏北的意风区腹地。端平手机，把罗盘对准自由道方向，正式开启今天的破局走查。"
+ },
+ {
+  "k": 232,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "认清北安桥墩外侧金色铜盘龙后，端平手机将罗盘对准东偏北约 81°（自由道方向）稳住 2 秒。"
+ },
+ {
+  "k": 233,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "校准自由道红箭头方向"
+ },
+ {
+  "k": 234,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "确认桥墩盘龙后，面向东偏北约 81°（自由道方向）稳住 2 秒"
+ },
+ {
+  "k": 235,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "指南针受桥栏金属干扰时，可跳过继续故事。"
+ },
+ {
+  "k": 236,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：先看清北安桥墩两侧的金色青铜盘龙，然后转身面向意风区自由道入口方向。"
+ },
+ {
+  "k": 237,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：端平手机对准东偏北约 81°（51°–111° 均可）稳住 2 秒即可触发。"
+ },
+ {
+  "k": 238,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：面朝东偏北约 81° 稳住 2 秒，若桥栏金属干扰罗盘可直接点击跳过。"
+ },
+ {
+  "k": 239,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "第一枚红箭头校准成功，北安桥下的“长身兽”正式归档为青铜盘龙。离开桥头，沿步道东行拐进自由道与民生路口的小广场。"
+ },
+ {
+  "k": 240,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "方向还偏了一点，慢慢转向东偏北（约 81°）稳住两秒，若受桥栏磁干扰也可以直接跳过。"
+ },
+ {
+  "k": 241,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先确认北安桥墩外侧那条长身铜雕是固定盘龙，再平端手机面朝意风区自由道方向（东偏北）。"
+ },
+ {
+  "k": 242,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "顺着海河北岸向东偏北微调至约 81°（51° 至 111° 区间内）保持静止 2 秒即可通过。"
+ },
+ {
+  "k": 243,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "面向东偏北约 81°（下一站自由道与民生路口小广场方向）稳住 2 秒；如现场受护栏磁场干扰可直接跳过。"
+ },
+ {
+  "k": 244,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 2 站 · 自由道路口：夜里不走的石头人"
+ },
+ {
+  "k": 245,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在自由道与民生路口小广场核对雕像铭牌，认出街坊口中“沉默石头人”的真名。"
+ },
+ {
+  "k": 246,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐进自由道与民生路口的小广场，意式洋楼的红瓦与拱廊把街角围成了一座露天舞台。\n翻开外公采访本第二页，旧书摊阿姨的证词写得绘声绘色：“一到傍晚，路口就站着个披长袍的石头人，一整夜不挪窝，也不说话，看着渗人。”外公在纸页底下用习惯的暗号记了一句问话：“TA DE MINGZI?（他的名字？）”\n其实走近几步看清雕像底座的铭牌，这个都市传说就彻底破功了——这位头戴桂冠、手持书卷的意大利文艺复兴先驱，写出了名震世界的《神曲》。站在雕像前核对铭牌，把他的两字中文真名写进档案。"
+ },
+ {
+  "k": 247,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "自由道与民生路口小广场上，这座被街坊误传为“沉默石头人”的意大利诗人雕像是谁？"
+ },
+ {
+  "k": 248,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "站在自由道与民生路口小广场核对像座铭牌，这座写出《神曲》的意大利诗人雕像是谁？"
+ },
+ {
+  "k": 249,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "替外公补全第二页“看见的”一栏，拆穿石头人传闻"
+ },
+ {
+  "k": 250,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "但丁"
+ },
+ {
+  "k": 251,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。佛罗伦萨诗人但丁·阿利吉耶里（Dante Alighieri），《神曲》作者，这片小广场也正叫作但丁广场。"
+ },
+ {
+  "k": 252,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "马可·波罗"
+ },
+ {
+  "k": 253,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "马可·波罗广场在后面的民族路与自由道交汇处，眼前这座手捧书卷的诗人雕像不是他。"
+ },
+ {
+  "k": 254,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "达·芬奇"
+ },
+ {
+  "k": 255,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "达·芬奇以绘画与工程闻名，不是写出长诗《神曲》的佛罗伦萨诗人。"
+ },
+ {
+  "k": 256,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "伽利略"
+ },
+ {
+  "k": 257,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "伽利略是天文学家，走近眼前雕像看一眼底座铭牌，认出那位大诗人。"
+ },
+ {
+  "k": 258,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：走近小广场雕像底座，直接看铭牌上的两字中文名。"
+ },
+ {
+  "k": 259,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：他是中世纪末期意大利最伟大的诗人，代表作是《神曲》，这片广场也以他命名。"
+ },
+ {
+  "k": 260,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：但丁。"
+ },
+ {
+  "k": 261,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“但丁”入档，第二桩怪谈不攻自破。外公的红箭头接着往北一拐，指向民主道那排红砖洋楼——第三页记录着一桩“晴天一声雷”的怪事。"
+ },
+ {
+  "k": 262,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "名字还没对上。看一眼广场雕像铭牌，或者想想《神曲》的作者是谁。"
+ },
+ {
+  "k": 263,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "每个小写 x 遮住了一个元音字母（a/e/i/o/u），第一组 Tx 补成 TA，三个拼音词连读就是外公要问的中文问句。"
+ },
+ {
+  "k": 264,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "走到自由道与民生路口小广场中央的人物立像前，他是写出长诗《神曲》的佛罗伦萨诗人，像座刻有他的两字中文译名。"
+ },
+ {
+  "k": 265,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "问句为 TA DE MINGZI?（他的名字？），像座上的两字真名是「但丁」。"
+ },
+ {
+  "k": 266,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 3 站 · 民主道红砖旧居：晴天一声雷"
+ },
+ {
+  "k": 267,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在民主道曹禺故居外公共人行道，拍下门外铭牌与红砖外墙留作第三份实证。"
+ },
+ {
+  "k": 268,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "顺着安静的民主道走几分钟，一栋清水红砖意式小洋楼出现在街边——这就是中国现代话剧奠基人曹禺先生的故居（民主道 23-25 号）。\n外公手记第三页夹着一张街坊随口传的奇闻：“大晴天路过这栋红砖老楼，耳边总像要打雷下雨。”其实哪里是什么怪声，不过是当年戏迷路过曹禺老宅，总忍不住背起他在天津写就的代表作《雷雨》的台词，传着传着就成了“晴天一声雷”。\n按外公的规矩，破除谣言得留现场照。站在民主道公共人行道上，不进院、不拍路人正脸，把门外铭牌和红砖外立面一起收入镜头。"
+ },
+ {
+  "k": 269,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在民主道公共人行道，拍下红砖旧居门外铭牌与红砖外立面作为第三份现场记录。"
+ },
+ {
+  "k": 270,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "第三份现场记录 · 民主道红砖旧居"
+ },
+ {
+  "k": 271,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在民主道公共人行道拍红砖旧居外墙与铭牌，不进院、不拍路人正脸"
+ },
+ {
+  "k": 272,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "晴天雷声 · 民主道曹禺故居"
+ },
+ {
+  "k": 273,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "拍下民主道红砖旧居门外的铭牌与红砖外立面（不拍路人正脸）"
+ },
+ {
+  "k": 274,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在民主道公共人行道上即可，把红砖小洋楼外墙和门侧铭牌框进同一画面。"
+ },
+ {
+  "k": 275,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：无需进馆，避开路人正脸；如遇逆光或围挡，可直接点击跳过。"
+ },
+ {
+  "k": 276,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下民主道红砖旧居外立面与铭牌（或点击跳过）即可归档。"
+ },
+ {
+  "k": 277,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "红砖外墙入档，“晴天雷声”原来是《雷雨》的回响。现在转往民族路，去梁启超旧宅与饮冰室外，拆解外公贴满红箭头的第四页剪报。"
+ },
+ {
+  "k": 278,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "红砖外墙或铭牌轮廓略暗，调整角度再拍一次，或者直接点击跳过继续前行。"
+ },
+ {
+  "k": 279,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "把档案卡中间那行镜像倒字想象成照镜子，从右往左逐字左右翻转即可读出完整口令。"
+ },
+ {
+  "k": 280,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "口令指向门外那块铭牌。无需进院购票，站在民主道公共人行道上，把铭牌和红砖外墙一起拍进画面。"
+ },
+ {
+  "k": 281,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "反扫纸条翻正为「他的名字在门外的铭牌上」——铭牌写的是《雷雨》作者曹禺的旧居；拍下铭牌与红砖外墙即可铸成采风记录卡。"
+ },
+ {
+  "k": 282,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 4 站 · 民族路饮冰室：四张剪报的年尺"
+ },
+ {
+  "k": 283,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在民族路梁启超旧宅外，将四条津门意风区历史剪报按时间从早到晚排顺。"
+ },
+ {
+  "k": 284,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐上民族路，一栋灰砖拱廊洋楼与旁边浅灰色两层书斋映入眼帘——这里正是梁启超先生的旧宅与“饮冰室”书斋。\n外公第四页贴着四张泛黄剪报，却故意遮住了年份，只留了彼此间隔：1914 年梁启超在民族路起造旧宅；九年后，不远处的马可波罗广场立起了和平女神纪念柱；紧接着隔了一年，1924 年旧宅旁另起书斋“饮冰室”；而北安桥墩铸上那批金色青铜盘龙，已经是整整八十年后的 2004 年。\n为什么老辈人总把不同年代的雕塑和洋楼混成同一个“夜里会醒的怪谈”？因为时间线乱了。把这四条剪报从最早到最晚排齐，先把历史刻度扶正。"
+ },
+ {
+  "k": 285,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在民族路梁启超旧宅外，将四条津门意风区建筑与地标史料按时间从早到晚排顺。"
+ },
+ {
+  "k": 286,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "按真实建成年份，将四条津门意风区史料从早到晚排顺（最早放最上）："
+ },
+ {
+  "k": 287,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "北安桥改建，桥墩铸上金色青铜盘龙"
+ },
+ {
+  "k": 288,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "梁启超旧宅旁另起书斋「饮冰室」"
+ },
+ {
+  "k": 289,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "梁启超在民族路起造意式旧宅"
+ },
+ {
+  "k": 290,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "马可波罗广场中央立起纪念柱"
+ },
+ {
+  "k": 291,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：梁启超先建住宅（1914），十年后才在旁边加建书斋饮冰室（1924）；北安桥铜盘龙最晚（2004）。"
+ },
+ {
+  "k": 292,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：马可波罗广场纪念柱立于 1923 年，刚好卡在旧宅落成与饮冰室建成的中间。"
+ },
+ {
+  "k": 293,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：梁启超旧宅(1914) → 马可波罗广场纪念柱(1923) → 饮冰室书斋(1924) → 北安桥铜盘龙(2004)。"
+ },
+ {
+  "k": 294,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "四条历史刻度全部对齐。你忽然明白外公为什么把红箭头画在饮冰室外——他想借梁任公“十年饮冰，难凉热血”的冷静，提醒自己别被传闻吓住。继续走向意风区中心马可波罗广场。"
+ },
+ {
+  "k": 295,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "时间顺序还有一格放反了。对照 1914 旧宅、1923 广场纪念柱、1924 饮冰室、2004 桥墩盘龙再排一次。"
+ },
+ {
+  "k": 296,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "以梁启超起造旧宅那一年为第 0 年，把另外三条剪报的间隔都换算成“第几年”。"
+ },
+ {
+  "k": 297,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "纪念柱比旧宅晚九年，书斋比纪念柱再晚一年，铜龙又在书斋之后八十年。别让走路的先后骗了你。"
+ },
+ {
+  "k": 298,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "从早到晚：梁启超起造旧宅（1914）→ 马可波罗广场立起纪念柱（1923）→ 旧宅旁另起书斋饮冰室（1924）→ 北安桥墩铸上金色铜盘龙（2004）。"
+ },
+ {
+  "k": 299,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 5 站 · 马可波罗广场：女神手里的东西"
+ },
+ {
+  "k": 300,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "抬头看清中心广场高柱顶端的和平女神像，按外公铁律分拣“看见的”与“以为的”。"
+ },
+ {
+  "k": 301,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "步入意风区中心马可波罗广场，高耸的科林斯式纪念柱直指天空。请停下脚步，抬头细看柱顶那尊背生双翼的青铜和平女神像。\n外公手记第五页记着一条流传最广的怪谈：“夜里路过中心广场，高柱顶上有个人影高举着一把寒光闪闪的长剑。”可你眯起眼睛看清剪影——女神高举的根本不是什么利器，而是一圈象征和平的橄榄枝叶。\n黑夜、逆光和先入为主的恐惧，最容易把枝叶看成长剑。现在严格执行外公的新闻铁律：“先记看见的，再记以为的。”把前五站这六条记录彻底分清。"
+ },
+ {
+  "k": 302,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "抬头核对马可波罗广场柱顶和平女神手中之物，将六条记录分入“看见的”与“以为的”。"
+ },
+ {
+  "k": 303,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.prompt",
+  "flag": null,
+  "zh": "依外公“先记看见的，再记以为的”铁律，将六条线索分入对应栏目："
+ },
+ {
+  "k": 304,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "看见的（现场实据）"
+ },
+ {
+  "k": 305,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "以为的（传闻错认）"
+ },
+ {
+  "k": 306,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "北安桥墩：墩侧铸着金色青铜盘龙"
+ },
+ {
+  "k": 307,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "北安桥下：一条长身怪兽爬上了岸"
+ },
+ {
+  "k": 308,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "广场柱顶：和平女神手里举着一圈枝叶"
+ },
+ {
+  "k": 309,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "广场柱顶：高处人影举着一把寒光长剑"
+ },
+ {
+  "k": 310,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "自由道路口：像座上刻着诗人但丁的名字"
+ },
+ {
+  "k": 311,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "自由道路口：一个哑口石头人整夜不走"
+ },
+ {
+  "k": 312,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：六条记录是三组对照——亲眼核实过的真实雕塑放左边，夜里脑补出来的怪谈放右边。"
+ },
+ {
+  "k": 313,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：盘龙、枝叶、诗人但丁是“看见的”；长身怪兽、长剑、整夜不走的石头人是“以为的”。"
+ },
+ {
+  "k": 314,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：看见的=铜盘龙/一圈枝叶/诗人铭牌；以为的=长身兽上岸/举长剑/整夜不走的人。"
+ },
+ {
+  "k": 315,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "六条线索泾渭分明。五桩洋楼怪谈已经被你拆了四个，只剩最后一页那句“圆水夜半不动，它还在等她”。沿着步道折回海河北岸，去听老街坊周伯的点拨。"
+ },
+ {
+  "k": 316,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一条放混了。记住：实景是铜盘龙、枝叶和但丁铭牌；怪兽、长剑和石头人都是传闻错认。"
+ },
+ {
+  "k": 317,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "数字替换规则：4=A、3=E、5=S、0=O、1=I，V 代表 ü。连读出来是一句中文提示，提醒你抬头仔细看柱顶雕像举着的东西是什么形状。"
+ },
+ {
+  "k": 318,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "走到柱旁抬头看清手中物的轮廓。桥、路口、柱顶各有两条说法：亲眼核实过的那条归「看见的」，街坊传来的那条归「以为的」。"
+ },
+ {
+  "k": 319,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "暗码读作「看女神手中物的形状」（一圈橄榄枝）。看见的：墩侧铜龙、柱顶的一圈枝叶、像座上的诗人名字；以为的：爬上岸的长身兽、柱顶长剑、整夜不走的人。"
+ },
+ {
+  "k": 320,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 6 站 · 海河北岸步道：流动的河与不动的圆水"
+ },
+ {
+  "k": 321,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在海河北岸步道听周伯点破“圆水”线索，结合意风区历史锁定最终水池方位。"
+ },
+ {
+  "k": 322,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿着步道回到海河北岸，波光粼粼的河水正从上游三岔河口一路奔涌，穿城流向大沽口入渤海。\n手记第六页记着老街坊周伯的一句话。当时外公举着速写问他：“河边是不是有片夜半不动的圆水？”周伯听完摆手大笑：“老沈你糊涂啦！眼前这条海河干流七十多公里长，日夜奔流入海，哪有不动的水？你画的那圈圆水，不在大河里，在咱们街区里头那座意式广场的喷水池！”\n说到这里，档案里的历史背景瞬间串了起来——当年九国租界沿河排开，正是因为眼前这片河北区街区在 1902 年后属于特定一国租界，才修起了带威尼斯风格圆池与飞狮柱的广场。先核准这段津门史料，再去圆池揭开第七页。"
+ },
+ {
+  "k": 323,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "外公手记走遍的这片天津意风区（含自由道、民主道、光复道圆池），在 1902 年后原属哪一国租界？"
+ },
+ {
+  "k": 324,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "周伯点破“圆水”就在意风区广场里。1902 年后在此规划修建意式洋楼与圆水池的，是近代天津九国租界中的哪一国租界？"
+ },
+ {
+  "k": 325,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "结合天津近代租界史料，锁定光复道圆水池的建筑渊源"
+ },
+ {
+  "k": 326,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "意大利租界"
+ },
+ {
+  "k": 327,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。1902 年开辟的天津意租界，是意大利在海外唯一一片成片保存至今的近代历史风貌街区，广场圆池与圣马可飞狮柱正源自意大利威尼斯传统。"
+ },
+ {
+  "k": 328,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "法国租界"
+ },
+ {
+  "k": 329,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "天津法租界位于海河西南岸的滨江道、劝业场一带，不在河北区这边。"
+ },
+ {
+  "k": 330,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "英国租界"
+ },
+ {
+  "k": 331,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "天津英租界核心在五大道与小白楼一带，与海河北岸的意风区隔河相望。"
+ },
+ {
+  "k": 332,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "奥匈租界"
+ },
+ {
+  "k": 333,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "奥匈租界紧邻意租界西侧、靠近北安桥头，但自由道、民主道、马可波罗广场与光复道圆池属于意大利租界。"
+ },
+ {
+  "k": 334,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：这条路线的名字“意风区”，以及一路上看到的但丁广场、马可波罗广场，都指向同一个欧洲国家。"
+ },
+ {
+  "k": 335,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：1902 年后在海河东岸（今河北区）开辟，留下了亚洲唯一成片意式洋楼群。"
+ },
+ {
+  "k": 336,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：意大利租界。"
+ },
+ {
+  "k": 337,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "谜底彻底呼之欲出。意租界广场里的那圈圆水，就在不远处的海河边光复道旁。加快脚步走向最后一站——去见见外公笔下那位“不肯离开的守夜人”。"
+ },
+ {
+  "k": 338,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "租界归属还没对上。想想“意风区”、但丁与马可波罗来自哪个国家。"
+ },
+ {
+  "k": 339,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "海河干流是天津五河汇流后流向渤海的入海干道，不像长江黄河上千公里，也不止市区十几公里。"
+ },
+ {
+  "k": 340,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "对照档案卡里的参照：京津城际铁路全长约 120 公里，海河干流比它的一半再长十几公里。"
+ },
+ {
+  "k": 341,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "海河干流全长约 73 公里（滑块拨在 55 至 91 公里区间内皆可通过）。"
+ },
+ {
+  "k": 342,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 7 站 · 光复道圆形水池：不肯离开的守夜人"
+ },
+ {
+  "k": 343,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在光复道圆形水池认出柱顶真正的守夜人，翻看旧照片，为《津门怪影》亲手落笔结局。"
+ },
+ {
+  "k": 344,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "站定在光复道圆形水池旁，天色渐渐沉下来，一圈安静的水面映着周边洋楼的暖灯。\n外公手记第七页写着表姐林澄的名字，底下那行发抖的钢笔字是：“圆水夜半不动，它还在等她。”现在请顺着池水中央高耸的石柱慢慢抬头——柱顶立着一尊雕塑，正不眨眼地望向池边。\n耳机里这时接通了表姐林澄的越洋语音，她的声音有点哽咽。先抬头认清池中央这位守夜人的真实模样，再决定要不要抽出采访本扉页后藏着的那张旧照片，替外公沈既白写下《津门怪影》的最后一行结论。"
+ },
+ {
+  "k": 345,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "抬头认清圆形水池中央石柱顶端的雕塑真容，并为《津门怪影》第七份证词落笔结案。"
+ },
+ {
+  "k": 346,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "第七页 · 水池中央"
+ },
+ {
+  "k": 347,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "站在圆形水池边抬头望向中央石柱顶端，有一张脸正对着你，眼睛不眨。看清它的真实轮廓——它到底是什么？"
+ },
+ {
+  "k": 348,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一条有角有爪的长身龙"
+ },
+ {
+  "k": 349,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一头生着翅膀的狮子"
+ },
+ {
+  "k": 350,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一位举着枝叶的女神"
+ },
+ {
+  "k": 351,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一位披着长袍的诗人"
+ },
+ {
+  "k": 352,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "不是它"
+ },
+ {
+  "k": 353,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "长身铜龙盘在北安桥墩上，第一站就已经认清了。眼前这一位立在一圈水中央的高柱上。"
+ },
+ {
+  "k": 354,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "再抬头看一次"
+ },
+ {
+  "k": 355,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "不是她"
+ },
+ {
+  "k": 356,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "举着橄榄枝叶的和平女神站在马可波罗广场高柱上，第五站已经看清。这里是另一根柱子。"
+ },
+ {
+  "k": 357,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "不是他"
+ },
+ {
+  "k": 358,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "诗人但丁站在自由道路口小广场，脚踩地面。眼前这一位立在圆池中央的石柱顶上。"
+ },
+ {
+  "k": 359,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "第七份证词 · 结论栏落笔"
+ },
+ {
+  "k": 360,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "是一头生着翅膀的狮子——威尼斯的圣马可飞狮。守门守水的兽，不睡，也不走。外公那句“它还在等她”，从来不是怪谈。电话那头，林澄突然想起来了：中学那晚她在池边苦等，外公赶到时摸着她的头说“看来它替我陪了你一会儿”。如今采访本翻到最后一页，你在结论栏落下哪一句？"
+ },
+ {
+  "k": 361,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "先抽出扉页后的那张旧照片"
+ },
+ {
+  "k": 362,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "替林澄写下约定：下次她回天津，来池边等一会儿"
+ },
+ {
+  "k": 363,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "依外公铁律，把七个怪影的真名工整誊进结论栏"
+ },
+ {
+  "k": 364,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "夹进手绘路线图，把沈既白的名字留给海河"
+ },
+ {
+  "k": 365,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "扉页后的旧照片"
+ },
+ {
+  "k": 366,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "扉页后夹着一张褪色照片：圆池边，穿校服的女孩抱着书包坐在池沿，身后石柱顶上那头飞狮正好入镜。背面是外公的钢笔字：“澄澄十四岁，手机没电，在这儿等了我一个多钟头，说看见了怪物。我没告诉她，太姥姥说洋楼里夜里会醒的东西，大概就是这样一头兽——它醒着，是在替人守着。”现在，你在结论栏落下哪一句？"
+ },
+ {
+  "k": 367,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局一 · 池边赴约"
+ },
+ {
+  "k": 368,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你在第七份证词最底下写上：“看见的：一尊威尼斯飞狮。以为的：一个怪物。记得的：外公，沈既白。”电话那头安静了很久，林澄轻声说：“下次回天津，我自己坐到池边再等一会儿。这回换我等他。”"
+ },
+ {
+  "k": 369,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "池边赴约 · 这回换我等他"
+ },
+ {
+  "k": 370,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局二 · 万物有名"
+ },
+ {
+  "k": 371,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "北安桥盘龙、自由道但丁、曹禺《雷雨》、饮冰室红箭头、和平女神橄榄枝、海河长水、圣马可飞狮——七个名字工整排成一列，再没有一个是怪物。外公晚年最怕名字从世上散掉，今天你替他郑重喊了出来。"
+ },
+ {
+  "k": 372,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "万物有名 · 七影归真"
+ },
+ {
+  "k": 373,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局三 · 津门采风录"
+ },
+ {
+  "k": 374,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你把七站走过的红箭头草图折进牛皮纸采访本，末页记下一行采风眉批：“北安桥与意风区没有怪影，只有一位怕被外孙女忘记的老人。”海河晚风吹过树梢，这本手记成了天津卫最温柔的一篇城记。"
+ },
+ {
+  "k": 375,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "津门采风 · 留给海河的城记"
+ },
+ {
+  "k": 376,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：水池中央石柱顶上立着威尼斯标志性的雕塑——一头生着翅膀的狮子（圣马可飞狮）。"
+ },
+ {
+  "k": 377,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：认出飞狮后，强烈建议先点“抽出扉页后的旧照片”，再选择你的终局落笔。"
+ },
+ {
+  "k": 378,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：先选“一头生着翅膀的狮子”，再按心意选择任一结论栏结局即可结案。"
+ },
+ {
+  "k": 379,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "七个洋楼怪影全部归真。本期《津门异闻录》至此收尾，原来所有吓人的传说，拆到最后都是念念不忘。"
+ },
+ {
+  "k": 380,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再抬头看一眼圆池中央的石柱顶端，做出你的判断。"
+ },
+ {
+  "k": 381,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.advanced_config_json.backgroundMusic.title",
+  "flag": null,
+  "zh": "洋楼怪谈 · 圆池终章配乐"
+ },
+ {
+  "k": 382,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "把密语三个词各自的首字母与尾字母对调：例如第一个词 NAK 首尾互换后读作 KAN（看）。"
+ },
+ {
+  "k": 383,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "三个词还原后是 KAN SHUICHI ZHONGYANG（看水池中央）——抬头看清柱顶不眨眼的守夜人；三种落笔皆通往完整结局，也可先抽出扉页后的旧照片。"
+ },
+ {
+  "k": 384,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "密语还原为「看水池中央」：柱顶是一头生着翅膀的狮子（威尼斯圣马可飞狮）。之后三种落笔分别触发不同结局与专属徽章，随心选择即可。"
+ },
+ {
+  "k": 385,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "天津意风区都市传说播客：拆穿七个洋楼怪影，读懂外公未写完的手记"
+ },
+ {
+  "k": 386,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【硬核推理 · 真实悬案播客流 · 天津意风区】\n欢迎收听本期《津门异闻录》。老记者外公沈既白去世三个月后，表姐林澄在他的牛皮纸采访本第七页看见了自己的名字，底下只有一行发抖的钢笔字：“它还在等她。”这本名为《津门怪影》的手记记满了天津意风区的老街坊传闻——北安桥下探出头的长身兽、自由道夜里不走的石头人、民主道晴天响雷、广场柱顶举利器的黑影、圆池夜半不眨眼的守夜人。\n外公做了一辈子记者，手记扉页写着铁律：“先记看见的，再记以为的。”现在你沿着北安桥、自由道、民主道曹禺故居、民族路梁启超饮冰室、马可波罗广场、海河北岸步道一路走到光复道圆形水池，用真实建筑与百年史料逐一破除怪谈，替外公补全空着的结论栏。\n全程公共步道约 1.6 公里（75–90 分钟），不进私宅与展馆，适合喜欢都市传说破局、民国洋楼史料与温情反转的玩家。"
+ },
+ {
+  "k": 387,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "洋楼怪谈"
+ },
+ {
+  "k": 388,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "天津市河北区意风区·北安桥—自由道—民主道—民族路—光复道"
+ },
+ {
+  "k": 389,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.01 北安桥下长影：前三页异闻实勘"
+ },
+ {
+  "k": 390,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "海河晚风掠过北安桥头，你翻开外公留下的牛皮纸采访本。前三页记着街坊口耳相传的三桩怪事：桥墩长身兽、路口石头人、红砖老楼晴天雷声。这一集我们顺着红箭头走进意风区，先拿眼睛把传闻拆穿。"
+ },
+ {
+  "k": 391,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "海河晚风掠过北安桥头，我站在桥北岸的步道上，摊开怀里那本泛黄的牛皮纸采访本——像旧报馆见习记者随身揣着的采风簿，夹页里正压着外公沈既白留下的《津门怪影》手记。\n\n三个月前外公走了，表姐林澄在牛皮纸第七页看见自己的名字，底下只有一行发抖的字：“它还在等她。”她人在外地，把这本手记和一份街区草图托付给了我。\n\n第一页是外公工整的钢笔字：“我小时候，太姥姥不许我天黑后去意国地，说洋楼里的东西夜里会醒。”往后贴着六位街坊的口述证词，地图上画满了红箭头，结论栏却一直空着。\n\n“我只模糊记得中学那年，在一个水池边等过外公。”林澄在扉页便签里写道，“外公的规矩是，听来的事必须亲自走到现场看一遍。从北安桥北岸开始，替我一页一页看清，最后告诉我——它究竟是什么。”"
+ },
+ {
+  "k": 392,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我翻开采访本第一页，里头夹着一张铅笔速写：一条长身子从桥下探出来，头上有角，爪子死死扣着石头。写生的人在角落写着：“那天我在海河边支画架，一抬头它就在那儿，回家越看越像刚从河里爬上来。”\n\n外公在页边批了一行红字：“画得像，不等于它动过。”\n\n河风从北安桥洞底下钻出来，带着海河的水腥气。我站定在北安桥北岸的公共步道上，先亲眼认清桥墩外侧那条金色铜铸盘龙，再对照草图上从桥头出发的第一枚红箭头，用罗盘校准去往下一站自由道的方向。"
+ },
+ {
+  "k": 393,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第一页证词档案：桥下铅笔速写与第一枚红箭头"
+ },
+ {
+  "k": 394,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "北安桥"
+ },
+ {
+  "k": 395,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "北安桥横跨海河，一头连着河北区的意式风情区，一头连着对岸和平区与解放北路老银行群（《津门未寄》里那封迟到几十年的旧信就在河对岸展开）。2004年改造时，桥头立起青龙、白虎、朱雀、玄武四方神兽，桥墩外侧盘上了金色铜龙。桥下这片街区1902年起辟为意租界，如今是意大利本土外保存完好的意式风貌建筑群。\n资料：北方网2004年12月21日报道；澎湃新闻对意风区的介绍（2022）。"
+ },
+ {
+  "k": 396,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "林澄回了一条语音，带着笑：“是桥墩上的盘龙啊。我小时候坐车过桥，也总觉得它在动。”\n停了几秒，她又说：“可外公为什么要把一条铜龙记成怪影？他不是会被吓到的人。”\n她翻到下一页。“第二份证词是个摆旧书摊的阿姨说的。她说路口夜里总站着一个人，不走，也不说话，跟太姥姥讲的‘洋楼里的石头人’一模一样。外公标的是自由道与民生路口。去看看吧。”"
+ },
+ {
+  "k": 397,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第二页的字迹很乱：“那人天天站在那儿，夜里也不走。路灯一暗，就只剩个黑影。我收摊都绕着他走。”\n外公在旁边写：“别光绕着走，先读懂底下的问句。”\n自由道与民生路交口的小广场中央立着一尊人物像。站定后先解开这页底下被涂抹的密语（元音全被 x 遮住了，不同位置未必是同一个字母）：\nTx Dx MxNGZx?\n把它补成一句话，读懂外公要我查什么，再到雕像跟前找答案。"
+ },
+ {
+  "k": 398,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第二页证词档案：旧书摊阿姨口述与缺字密语"
+ },
+ {
+  "k": 399,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "但丁像"
+ },
+ {
+  "k": 400,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "像座上的这位是但丁，佛罗伦萨人，《神曲》的作者。他被逐出故乡后再没能回去，却用家乡的方言写完了那部长诗，后来的意大利人把他尊为民族语言的奠基者。《神曲》里，是古罗马诗人维吉尔一路领着他往前走。\n这尊像和以他命名的小广场，是今天意风区里最显眼的意大利记号之一。\n资料：维基百科“但丁·阿利吉耶里”“神曲”。"
+ },
+ {
+  "k": 401,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "采访本第三页记着一位剧场老音效师的证词：“那晚晴空无云，我在民主道上录到一声闷雷，老楼窗户跟着嗡嗡响。沈先生听了没问雷，只问我那天在排什么戏。”\n\n外公把这一页划成两栏：左边“听见的”已写满，右边“看见的”却空着，旁边夹着下面这张左右颠倒的反扫纸条。我站在民主道红砖旧居门外公共人行道上，先在心里把倒字翻正读懂外公的口令，核对门外风貌铭牌，再替外公拍下一张红砖旧居外墙照，补齐“看见的”那一栏。"
+ },
+ {
+  "k": 402,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第三页证词档案：剧场音效师口述与左右镜像反扫纸条"
+ },
+ {
+  "k": 403,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "曹禺故居"
+ },
+ {
+  "k": 404,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "曹禺本名万家宝，1910年生在天津，不久随家搬进当年的意租界，童年和少年都在这条街上度过，直到1929年去北平读清华。在南开中学念书时，他是南开新剧团的台柱；那时男女不同台，他常演女角，1928年还演过易卜生《娜拉》的女主角。《雷雨》的种子，也是在天津埋下的。\n资料：澎湃新闻·天津河北区《走进曹禺故居》；IbsenStage 演出数据库“娜拉（南开中学，1928）”；维基百科“曹禺”。音效师与那一晚的试音是虚构情节。"
+ },
+ {
+  "k": 405,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“箭头记的未必是它的脚步……”林澄把这句念了两遍，“那会是谁的？”\n她翻到第四页，声音忽然紧了：“这页夹着四条剪报，年份全被涂掉了，背面还有外公的铅笔字。外公常说，正文一直留在街上。往民族路走，到梁启超旧宅门外看看。”"
+ },
+ {
+  "k": 406,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "桥下的兽是铜铸的，路口的人影是位诗人，晴天的雷是一出戏。三个怪影都落了地。\n可地图上的箭头还在。它们一格一格，从桥边指向街区深处，像真有什么东西在夜里走过。\n我低头对了一下：箭头的起点，正是我刚才站过的那几个地方。"
+ },
+ {
+  "k": 407,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.02 饮冰室红箭头：意式洋楼的时间尺"
+ },
+ {
+  "k": 408,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "旧地图上密密麻麻的红箭头全部绕着民族路饮冰室与马可波罗广场打转。这一集我们把剪报年代排顺，再抬头核对高柱顶端的雕塑真容——看清“看见的”与“以为的”之间，究竟差了多少年误会。"
+ },
+ {
+  "k": 409,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我沿着民主道拐上民族路，重读林澄夹在采访本第四页的便签：“我刚想起来，外公每走到一个路口总爱停下来看墙上的黑牌。他退休后在意风区当过好几年义务讲解员，最爱讲梁启超在饮冰室给海外儿女写了四百多封家书——他说，人走远了，字还能替他走回来。”\n\n“可最后那两年，外公开始忘事，叫我都叫成我妈的名字。那时候我嫌他啰嗦，回去得太少。”\n\n第四页页眉工整写着外公的采访铁律：“先记看见的，再记以为的。”"
+ },
+ {
+  "k": 410,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我站在民族路44至46号梁启超旧宅（饮冰室）外的人行道上，不进院子。第四页没有怪谈，是一位抄录人替外公记下的讲解词，记的就是这扇门里那四百多封家书。\n\n页脚贴着四条旧剪报，公元年份全被外公用红笔涂掉了，只在边上记下它们彼此隔了几年。页边还有一行红字：“走在前面的，未必发生在前面。”对照档案卡，把这四件事从早到晚排顺。"
+ },
+ {
+  "k": 411,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第四页证词档案：饮冰室外四条剪报与彼此的间隔"
+ },
+ {
+  "k": 412,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "饮冰室"
+ },
+ {
+  "k": 413,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "铭牌后面是梁启超的旧宅和书斋“饮冰室”。他1914年在当时的意租界建起住宅，1924年又在旁边盖了书斋，晚年常在这里读书著述，1929年去世。“饮冰”出自《庄子》：早上接了差事，晚上就焦灼得要饮冰。\n他的儿女大多出国留学，二十年间，他给孩子们写了四百多封家书，谈读书，谈做人，也谈家常。后人把这些信整理出版，就是今天常见的《梁启超家书》。\n资料：天津市河北区人民政府·梁启超旧居介绍；人民网2016年关于饮冰室的报道；中国作家网关于《梁启超家书》的介绍。外公当讲解员的经历是虚构情节。"
+ },
+ {
+  "k": 414,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "电话那头很久没出声。然后林澄说：“我把两件事看成了一件。箭头不是它的路，是外公的路。”\n“他问一个人，就画一个箭头。一个开始忘事的老头，在洋楼中间一条街一条街地走，生怕哪天连路都不认得了。”\n她吸了口气：“先去马可波罗广场。第五份证词说，广场高处站着一个人影，手里举着利器。外公在这页写了‘再看一次’。”"
+ },
+ {
+  "k": 415,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿着民族路走到马可波罗广场，第五页夹着一张旧明信片：高柱顶端站着个举臂人影，手里画着一把寒光闪闪的利剑。画的人写：“天一擦黑，柱影横过半个广场，我路过都不敢抬头。”\n\n外公在背面只批了四个字：“再看一次。”页脚留着一行数字暗码（把数字换回形似字母，V 代表 ü）：\nK4N NV5H3N 5H0U ZH0NG WU D3 X1NGZHU4NG\n\n我先破译这行暗码、抬头看清广场柱顶女神手中高举的究竟是什么，再摊开采访本的“看见 vs 以为”对照栏，把一路听来的六条线索依外公铁律分拣清楚。"
+ },
+ {
+  "k": 416,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第五页证词档案：旧明信片批注与数字暗码"
+ },
+ {
+  "k": 417,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "和平女神"
+ },
+ {
+  "k": 418,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "广场上的纪念柱是1923年意大利人为纪念第一次世界大战立的，柱顶女神原本是胜利的姿态。据天津意风区的公开介绍，后来重建时，她手里的宝剑换成了橄榄枝，寓意和平。所以那张明信片上的剑，也不全是凭空看错。"
+ },
+ {
+  "k": 419,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“剑也没有。”林澄说，“六页里落了五页，只剩周伯。”\n她顿了顿：“外公最后一次出门，就是去河边找他。那天他在河边坐到天黑，是周伯把他送回家的。周伯见过外公的一张画，画上是那个东西真正待的地方。”"
+ },
+ {
+  "k": 420,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "箭头是外公的脚步，那把剑是一圈枝叶。怪影一个个散了。\n可第七页那句话还没有解释：“它还在等她。”\n林澄忽然说：“我数了一下，街坊的证词只有六份，封面上却写着‘七份’。第七页上只有我的名字——外公把我也算成了一份证词？”\n答案在河边，也在一圈水旁。"
+ },
+ {
+  "k": 421,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.03 圆水守夜人：第七份证词的真相"
+ },
+ {
+  "k": 422,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "采访本只剩最后两页，一页压在奔流入海的海河岸边，一页直指光复道那圈不动的圆水池。夜色渐深，柱顶那张不眨眼的脸就立在水中央。这一集，我们替外公和表姐林澄，亲手把所有怪影叫出真名。"
+ },
+ {
+  "k": 423,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后两页，一页是周伯的话，一页写的是林澄自己。\n“我又想起来一点。”林澄说，“那天傍晚，我坐在水池边，水一直在响，天一点点黑下来。对面有个东西一直盯着我，眼睛都不眨。我不敢动，就那么等着。后来我跟外公说，我看见怪物了。”\n她顿了一下：“‘怪物’这两个字，是我说的。”"
+ },
+ {
+  "k": 424,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我顺着地图从广场往南，回到海河北岸，停在北安桥下游一百来米的栏杆边。第六页记着在河边守了几十年的周伯的话：“沈先生拿着画来问我，是不是海河里长出来的东西？我说，你先把长河和圆池分清！海河是五河汇流奔向渤海的一条长水，压根不是你画上那一圈圆水。”\n\n外公在页边批注：“周伯不信鬼，只认桥和河。”我停在北岸步道栏杆旁望向宽阔的河面，对照档案卡上的路程参照，先估算这条天津母亲河干流的全长，再听周伯指明那圈圆水的去处。"
+ },
+ {
+  "k": 425,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第六页证词档案：海河周伯口述与长河尺度参照"
+ },
+ {
+  "k": 426,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "海河"
+ },
+ {
+  "k": 427,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "海河是天津的母亲河。北运河、南运河、子牙河、大清河、永定河在三岔河口汇流，海河干流七十多公里，在大沽口入渤海。漕运的码头、租界的洋楼、一座接一座的桥，都是沿着它长起来的。"
+ },
+ {
+  "k": 428,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“一圈圆水中间的石柱上。”林澄把周伯的话一个字一个字地念，“对，就是那儿。我记得的不是河，是一个圆池子。”\n她又把外公那行歪字念了一遍，声音哑了：“他怎么会觉得我不记得他。”\n手记最后一页有一句话，每个词的首尾字母都被调换过。离开河边，按地图回到街区里，去找那一圈水。\n这一路，我替外公把六个人问完了。剩下的，是他没来得及亲口说的那一句。"
+ },
+ {
+  "k": 429,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "走到光复道旁的威尼斯圆形水池边（如这一侧有外摆，便绕到开阔一侧），我翻到采访本最后一页。外公记着林澄中学那年的傍晚：“那天她手机没电，在池边等了我一个多钟头，天全黑了。我赶到时，她盯着水池中央说，有个东西一直看着她，眼睛都不眨。”\n\n页底最后一行密语每个词首尾字母互换了位置：\nNAK IHUICHS GHONGYANZ\n\n把每个词的首尾字母换回原位读懂这句提示，抬头看清那一圈圆水中央立着的究竟是什么——七个怪影终于迎来最后一页，轮到我在结论栏替林澄和外公亲手落笔。"
+ },
+ {
+  "k": 430,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第七页证词档案：末页首尾互换密语与结论栏"
+ },
+ {
+  "k": 431,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "守夜的兽"
+ },
+ {
+  "k": 432,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这处小广场借了威尼斯的名字，池中的狮子也来自那里：长着翅膀的狮子是圣马可的象征，威尼斯人把它刻在旗帜、钱币和圣马可广场的石柱顶上。狮子在欧洲常被当作看门的兽，守在门口、桥头和水池边，不睡，也不走。\n资料：维基百科“圣马可狮”；澎湃新闻·天津意风区飞狮许愿池图文（2021-10-03）。"
+ },
+ {
+  "k": 433,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "合上采访本前，林澄终于明白外公为什么把她算成一份证词：前六份是街坊看见的怪影，第七份，是她在池边等他的那个傍晚。\n\n封底还夹着外公最后那年写的一页纸，字迹已经歪斜：“太姥姥那辈人怕洋楼，是因为叫不出里面东西的名字。我现在也怕，怕我先把名字忘了，更怕澄澄把我忘了。人没了名字，就成了怪影。所以我把路记在街上，她哪天回来走一遍，就还认得我。”\n\n电话那头，林澄哭了一会儿，又笑了：“他就是这样。怕人忘了他，也不直说，非要绕七个路口。”\n\n晚风掠过圆形水池，灯光在涟漪里轻轻晃动。桥墩盘龙、但丁、《雷雨》、外公的红箭头、橄榄枝、海河长水与圣马可石狮——七个怪影都有了名字，等的人也终于被稳稳记起。"
+ },
+ {
+  "k": 434,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区海河北岸，北安桥北岸公共步道"
+ },
+ {
+  "k": 435,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区自由道与民生路交口"
+ },
+ {
+  "k": 436,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区民主道红砖旧居"
+ },
+ {
+  "k": 437,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区民族路44至46号一带"
+ },
+ {
+  "k": 438,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区意式风情区，广场中央雕像周围公共停留位"
+ },
+ {
+  "k": 439,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区海河北岸，北安桥下游一侧的公共步道"
+ },
+ {
+  "k": 440,
+  "topic": 9913701,
+  "topicName": "洋楼怪谈",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "天津市河北区意式风情区，圆形水池旁公共通行侧"
+ },
+ {
+  "k": 441,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第一页 · 邮政大楼：江河汇流的航向"
+ },
+ {
+  "k": 442,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在上海邮政大楼大门右侧，用罗盘面向东偏南江河汇流口校准航向。"
+ },
+ {
+  "k": 443,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "请站在北苏州路上海邮政大楼大门右侧。这座 1924 年落成的远东第一邮政大楼，钟楼至今还守着苏州河畔。\n展开父亲航海日志里滑出的第一页无戳信，纸页带着淡淡的樟脑与海风味：“先站到邮政大楼门右边。1980 年代每次出海前我带你来寄包裹，总让你朝东偏南的江河汇流口望一眼——顺着钟声传过去的方向，就是我的远洋货轮驶出吴淞口的方向。”\n你刚读完，手机屏幕就跳出一条陌生号码发来的消息，落款秦墨：“门右边我十分钟前就踩过点了。罗盘定向是船员的活儿，你自己慢慢调。”别理他的挑衅，端平手机对准外白渡桥与黄浦江汇流口方向，稳住三秒。"
+ },
+ {
+  "k": 444,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在上海邮政大楼门前右侧，将罗盘面向东偏南（约 97°）江河汇流口方向稳住 3 秒。"
+ },
+ {
+  "k": 445,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "校准江河汇流航向"
+ },
+ {
+  "k": 446,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "顺北苏州路望向东偏南（外白渡桥与黄浦江汇流口方向，约 97°），稳住 3 秒"
+ },
+ {
+  "k": 447,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "若周边铁栏或车流干扰罗盘，可直接跳过进入下一页信。"
+ },
+ {
+  "k": 448,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：背靠邮政大楼西侧，沿着北苏州路望向东偏南的外白渡桥方向。"
+ },
+ {
+  "k": 449,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：端平手机对准约 97°（62°–132° 均可）稳住 3 秒即可触发。"
+ },
+ {
+  "k": 450,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：面向东偏南约 97° 稳住 3 秒，若受磁干扰可直接点击跳过。"
+ },
+ {
+  "k": 451,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "航向校准完成。顺着北苏州路往东走几分钟，铁灰色的全钢桁架就在河口前方——外白渡桥到了。"
+ },
+ {
+  "k": 452,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "方位还有一点偏差，慢慢转向东偏南（约 97°）稳住三秒，或直接点击跳过。"
+ },
+ {
+  "k": 453,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "顺着北苏州路往下游（东偏南，朝外白渡桥与黄浦江口方向）转身。"
+ },
+ {
+  "k": 454,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "平端手机，对准东偏南约 97° 稳住三秒；若磁干扰严重，也可跳过继续。"
+ },
+ {
+  "k": 455,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "朝东偏南（约 97°）江河汇流方向稳住三秒即可。"
+ },
+ {
+  "k": 456,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第二页 · 外白渡桥：两段钢跨的归途"
+ },
+ {
+  "k": 457,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在外白渡桥北岸侧面人行道取景，拍下两段全钢桁架主跨作为第二页回信。"
+ },
+ {
+  "k": 458,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "铁灰色的钢梁把苏州河口的天空切成一格一格。外白渡桥建于 1907 年，是中国第一座全钢结构铆接桥梁，河中桥墩把整座桥稳稳分成两段主跨。父亲每次远航前都牵着你慢慢走过桥面，说一段是出发，一段是归来。\n手机又震了，秦墨抢先发来一张拍歪了的桥照：“我拍完了，手稍微抖了点。”你低头看第二页原信，父亲写着：“这座老钢桥 2008 年也出过一次远门，整体拆下拖去船厂大修一年，又原样装了回来。替我拍一张稳稳当当的桥影吧。”在北岸人行道靠边站稳，避开路人正脸，框住这两段钢桁架主跨。"
+ },
+ {
+  "k": 459,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在外白渡桥北岸人行道侧面取景，拍下全钢桁架主跨与河口桥梁外观。"
+ },
+ {
+  "k": 460,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "框住外白渡桥的两段归途"
+ },
+ {
+  "k": 461,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "在桥北岸人行道靠边处拍摄钢桁架桥身与河面，避开路人正脸"
+ },
+ {
+  "k": 462,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "外白渡桥 · 出发与归来"
+ },
+ {
+  "k": 463,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见钢结构桥梁桁架或河口桥梁外观，无陌生人正脸特写"
+ },
+ {
+  "k": 464,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在外白渡桥北岸人行道安全位置，把灰色钢桁架桥身拍进画面即可。"
+ },
+ {
+  "k": 465,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：注意避开路人正脸特写；如遇逆光或人流密集，可直接点击跳过。"
+ },
+ {
+  "k": 466,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下外白渡桥钢桁架外观（或点击跳过）即可归档。"
+ },
+ {
+  "k": 467,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "桥影稳稳归档。你收起手机，顺着北岸拐向一旁的浦江饭店（原礼查饭店）——第三页夹着四张让秦墨彻底摸不着头脑的海港剪签。"
+ },
+ {
+  "k": 468,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "钢桥桁架轮廓不够清晰，稍微调整角度重拍，或者直接点击跳过进入第三页。"
+ },
+ {
+  "k": 469,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "在桥北岸靠边的人行道站稳，横向取景更容易把两段钢桁架一起框进画面。"
+ },
+ {
+  "k": 470,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "避开桥头拥挤人群和路人正脸；若光线不佳可直接跳过继续故事。"
+ },
+ {
+  "k": 471,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "拍下外白渡桥钢桁架外观即可，也可直接跳过。"
+ },
+ {
+  "k": 472,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第三页 · 礼查饭店转角：四张海港剪签"
+ },
+ {
+  "k": 473,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在浦江饭店圆转角前，将父亲的四张海港年份剪签与四件家中旧事一一连线。"
+ },
+ {
+  "k": 474,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "站在黄浦路 15 号浦江饭店标志性的圆转角前，这栋始建于 1846 年的礼查饭店，曾是近代上海最早亮起电灯、放映电影的传奇地标。\n1984 年，父亲第一次跑远洋货轮靠岸就住在这里——那一年你刚刚出生。船半夜进港，他怕深夜敲门吵醒还没满月的你，就在礼查饭店大堂干坐了一整夜，手里一直攥着一只布老虎。\n第三页信里夹着四张褪色港口剪签，只剩地名与年份；另一边记着四件家事，只写你当时的岁数。秦墨发来一条透着烦躁的消息：“这几桩家事我抄本里一团浆糊，完全对不上年份。”——因为他不知道你是 1984 年出生的。用你的出生年份当钥匙，把这四组港口记忆一一对上。"
+ },
+ {
+  "k": 475,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "以 1984 年为出生基准，将四张海港年份剪签与对应的四件家事一一配对。"
+ },
+ {
+  "k": 476,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.prompt",
+  "flag": null,
+  "zh": "剪签只剩港口和年份，家事只剩你的岁数（1984 年出生）——把它们一一连线："
+ },
+ {
+  "k": 477,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "鹿特丹港剪签 · 1994"
+ },
+ {
+  "k": 478,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "礼查饭店便笺 · 1984"
+ },
+ {
+  "k": 479,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "釜山港剪签 · 1990"
+ },
+ {
+  "k": 480,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "科伦坡港剪签 · 1985"
+ },
+ {
+  "k": 481,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "你十岁 · 生日过了半个月，明信片才寄到家"
+ },
+ {
+  "k": 482,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "你刚出生 · 一只布老虎在手里攥了一夜"
+ },
+ {
+  "k": 483,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "你六岁 · 挂历上的红圈挪过了除夕"
+ },
+ {
+  "k": 484,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "你一岁 · 长途电话接通了，那头只有你的哭声"
+ },
+ {
+  "k": 485,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：基准年份就在档案里——1984 年你刚出生，父亲在礼查饭店攥着布老虎等天亮。"
+ },
+ {
+  "k": 486,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：用 1984 加上你的岁数：1985 对应一岁，1990 对应六岁，1994 对应十岁。"
+ },
+ {
+  "k": 487,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：1984礼查↔刚出生；1985科伦坡↔一岁；1990釜山↔六岁；1994鹿特丹↔十岁。"
+ },
+ {
+  "k": 488,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "四段航程与家事严丝合缝。这是秦墨那份抄本第一次卡壳——有些密码根本不在纸上，而在一家人的年岁里。走回外白渡桥面，望向上游的乍浦路桥。"
+ },
+ {
+  "k": 489,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一组年份和岁数没对上。记住 1984 年是你出生那年，依次推算一岁、六岁、十岁对应的年份。"
+ },
+ {
+  "k": 490,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先定下你哪年出生：礼查饭店那一夜，你刚出生——那张便笺上的年份就是起点。"
+ },
+ {
+  "k": 491,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "每张剪签的年份减去 1984，就是你那年的岁数：1985 是一岁，1990 是六岁，1994 是十岁。"
+ },
+ {
+  "k": 492,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "礼查饭店 1984↔刚出生；科伦坡 1985↔一岁；釜山 1990↔六岁；鹿特丹 1994↔十岁。"
+ },
+ {
+  "k": 493,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第四页 · 远眺乍浦路桥：错写的“岸桥下的钟”"
+ },
+ {
+  "k": 494,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在外白渡桥上望向上游 1927 年建成的乍浦路桥，拆解父亲故意写歪的谐音暗语。"
+ },
+ {
+  "k": 495,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "折返外白渡桥面，靠着西侧护栏往上游望去——下一座横跨苏州河的老桥，就是 1927 年建成的乍浦路桥。\n手机叮咚一响，秦墨气急败坏地发来语音转文字：“第四页写着‘岸桥下的钟，一共有几个？’我在乍浦路桥上上下下转了二十分钟，连块表都没见着，哪来的钟！”\n你听完忍不住笑出声——小时候父亲总爱故意写歪谐音字考你改错字，什么“岸桥下的钟”，念快了明明就是“看桥下的孔”！站在外白渡桥上望向乍浦路桥清晰的河面倒影，把父亲这句谐音暗语真正指向的建筑特征选出来，再甩开秦墨半个身位。"
+ },
+ {
+  "k": 496,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "父亲在第四页故意写歪的“岸桥下的钟”，结合上游 1927 年建成的乍浦路桥实景，真正在考你什么？"
+ },
+ {
+  "k": 497,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "秦墨照字面在乍浦路桥找“钟”扑了空。父亲故意写歪的“岸桥下的钟”，真正指向乍浦路桥哪一处真实特征？"
+ },
+ {
+  "k": 498,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "读懂父子间的谐音暗号，望向上游核对乍浦路桥实景"
+ },
+ {
+  "k": 499,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "谐音“看桥下的孔”——1927 年建成的三孔钢筋混凝土桥洞"
+ },
+ {
+  "k": 500,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "一语道破。乍浦路桥建于 1927 年，是苏州河上经典的三孔钢筋混凝土梁桥，“岸桥下的钟”正是“看桥下的孔”，一共三孔。"
+ },
+ {
+  "k": 501,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "提醒你回头去听上海邮政大楼塔楼的整点报时钟"
+ },
+ {
+  "k": 502,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "邮政大楼在第一站已经走过了，第四页视线正对的是上游的乍浦路桥。"
+ },
+ {
+  "k": 503,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "桥墩水线底下埋着一块清代铸造的青铜报时钟"
+ },
+ {
+  "k": 504,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这是被“钟”字带偏了，再把“岸桥下的钟”换两个谐音字念一遍。"
+ },
+ {
+  "k": 505,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "数清外白渡桥两段钢桁架顶部一共有几座信号钟"
+ },
+ {
+  "k": 506,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "外白渡桥是脚下这一座，第四页写的是上游那座钢筋混凝土老桥。"
+ },
+ {
+  "k": 507,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：把“岸桥下的钟”里的“岸”和“钟”换成读音相近的字，变成一句看桥的动词短语。"
+ },
+ {
+  "k": 508,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：“岸”谐音“看”，“钟”谐音“孔”——抬头望向上游乍浦路桥，数一数它底下有几个桥孔。"
+ },
+ {
+  "k": 509,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：谐音“看桥下的孔”——1927 年建成的三孔钢筋混凝土桥洞。"
+ },
+ {
+  "k": 510,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“看桥下的孔”，三孔映在水面上清清楚楚。秦墨拿着死板的抄本满桥找钟，而你已经读懂了父亲藏在错别字里的笑意。下桥步入苏州河南岸，走向原划船俱乐部红砖船库。"
+ },
+ {
+  "k": 511,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "谐音还没转过弯来。把“岸桥下的钟”轻声读两遍，想想看桥时最显眼的桥洞结构。"
+ },
+ {
+  "k": 512,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先量脚下：外白渡桥全长一百多米。再看上游那座三孔桥，它比脚下这座短了一截。"
+ },
+ {
+  "k": 513,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "三孔桥每孔跨度二十多米；整座桥大约是脚下外白渡桥的三分之二，约两个半篮球场（一个篮球场长 28 米）。"
+ },
+ {
+  "k": 514,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "全长约 72 米（50 到 94 米内皆通过）。"
+ },
+ {
+  "k": 515,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第五页 · 红砖船库外：散落的五段航程"
+ },
+ {
+  "k": 516,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在南苏州路原划船俱乐部红砖老楼外，按时间先后排顺父亲五段父子航海记忆。"
+ },
+ {
+  "k": 517,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "跨过外白渡桥沿南苏州路西行，一栋维多利亚红砖老楼映入眼帘——这是始建于 1905 年的上海划船俱乐部旧址，老一辈习惯叫它“红砖船库”。\n你七岁那年，挂历上的船期红圈难得没有往后挪。父亲带你坐在这栋红砖船库外，捡根树枝当桨，一下一下陪你划着看不见的船。你嫌太慢，他说：“船往前走，不是靠人一直催着。”\n第五页信纸散了顺序，记着他横跨四十年最放不下的五件事。站在红砖船库外，把这五段记忆从早到晚理顺，就像替他把散落的航海日志重新装订起来。"
+ },
+ {
+  "k": 518,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在原划船俱乐部红砖船库外，将父亲横跨四十年的五段记忆按时间从早到晚排序。"
+ },
+ {
+  "k": 519,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "按时间从早到晚，替父亲理顺这五段父子记忆（最早放最上）："
+ },
+ {
+  "k": 520,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "红砖船库外：你七岁，他捡根树枝当桨陪你划船"
+ },
+ {
+  "k": 521,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "鹿特丹港：你十岁，一张晚了半个月的生日明信片"
+ },
+ {
+  "k": 522,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "交给老搭档沈舟：三颗星光蓝宝石和最后一页信"
+ },
+ {
+  "k": 523,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "外白渡桥：你三岁，第一次牵着你走过两段钢梁"
+ },
+ {
+  "k": 524,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "礼查饭店：你刚出生，攥着布老虎一夜没合眼"
+ },
+ {
+  "k": 525,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：前四段都有明确的年龄线索——刚出生、三岁、七岁、十岁。"
+ },
+ {
+  "k": 526,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：最后一段是他晚年临终前，才把三颗蓝宝石和无戳信托付给老搭档沈舟。"
+ },
+ {
+  "k": 527,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：礼查饭店(出生) → 外白渡桥(3岁) → 红砖船库(7岁) → 鹿特丹(10岁) → 托付沈舟。"
+ },
+ {
+  "k": 528,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "五段记忆装订成册。四十年的海风与缺席，在这一刻连成了一条清晰的航线。别急着离开红砖船库，翻开几乎空白的第六页。"
+ },
+ {
+  "k": 529,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "时间线还有一格没对齐。按你的年龄（刚出生→3岁→7岁→10岁→晚年托付沈舟）再排一次。"
+ },
+ {
+  "k": 530,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "第三页说过礼查饭店那一夜你几岁；把蓝星和最后一页信交给沈舟，是他最后的日子。"
+ },
+ {
+  "k": 531,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "中间三件翻回第二页、第三页和这一页：你几岁第一次走上外白渡桥，几岁在船库外“划船”，几岁收到那张晚到的生日明信片。"
+ },
+ {
+  "k": 532,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "礼查饭店（刚出生）→ 外白渡桥（三岁）→ 红砖船库（七岁）→ 鹿特丹明信片（十岁）→ 交给沈舟。"
+ },
+ {
+  "k": 533,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第六页 · 苏州河畔：替他留一张照片"
+ },
+ {
+  "k": 534,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在红砖船库外替一辈子都在掌镜的父亲拍一张苏州河畔或老建筑外观。"
+ },
+ {
+  "k": 535,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "翻开第六页，整张信纸几乎是空白的，只在正中写着六个字：“替我留一张。”\n你突然想起家里的旧相册：关于苏州河的照片全是父亲的视角——码头、缆绳、别人匆匆的背影；而家里的全家福总缺他一个，因为他不是在远洋货轮上，就是站在取景器后面。\n今天换你替他按一次快门。耳机那头，一路嘴硬的秦墨罕见地沉默了半分钟，然后发来一张拍得端端正正的河面照片：“别误会，我只是刚好手稳了。”站在船库外人行道，避开路人正脸，替父亲留下一张此刻的苏州河与老建筑。"
+ },
+ {
+  "k": 536,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在红砖船库外公共步道，拍一张苏州河临水景物或老建筑外观。"
+ },
+ {
+  "k": 537,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "替他留一张照片"
+ },
+ {
+  "k": 538,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "拍摄眼前的红砖建筑外观或苏州河临水景物，避开路人正脸"
+ },
+ {
+  "k": 539,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "苏州河畔 · 替你掌镜"
+ },
+ {
+  "k": 540,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "户外建筑外观或临水景物，画面中没有陌生人的面部特写"
+ },
+ {
+  "k": 541,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在公共步道上拍下眼前的红砖船库外观或苏州河水面即可。"
+ },
+ {
+  "k": 542,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：避开陌生人面部特写；若光线不佳可直接点击跳过。"
+ },
+ {
+  "k": 543,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下建筑或苏州河景物（或点击跳过）即可归档。"
+ },
+ {
+  "k": 544,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "快门落下，画面稳稳存进档案。沿着南苏州路往前走几步，来到虎丘路口那栋经典的弧形转角老楼——第七页，是你彻底反超秦墨的一站。"
+ },
+ {
+  "k": 545,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "画面不够清晰或出现了近景人脸，换个角度重拍一次，也可以直接跳过继续。"
+ },
+ {
+  "k": 546,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.photo_require_desc",
+  "flag": null,
+  "zh": "拍下你眼前的老房子或河边的景物，作为这一页信的落款。不用自拍，也别把陌生人拍成特写。拍不到或不想拍，可以直接跳过，故事照样往下走。"
+ },
+ {
+  "k": 547,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在人行道边，把红砖外墙或河面放进画面就行。"
+ },
+ {
+  "k": 548,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "画面里不要有陌生人的脸；横着拍更容易把楼和河一起装下。"
+ },
+ {
+  "k": 549,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "这一页没有标准答案。拍一张，或者点“暂不拍摄，继续故事”。"
+ },
+ {
+  "k": 550,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第七页 · 光陆大楼转角：老上海影史绝唱"
+ },
+ {
+  "k": 551,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在虎丘路与南苏州路交口的光陆大楼弧形转角下听一段老上海主题曲，猜出致敬 1930 年代影星的经典电影。"
+ },
+ {
+  "k": 552,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "停在虎丘路与南苏州路交口的弧形转角前，抬头看眼前这栋 1928 年落成的装饰艺术派地标——光陆大楼。楼下正是当年上海赫赫有名的光陆大戏院，1930 年代沪上首轮电影的黄金银幕。\n这一次秦墨没能抢先。他发来自己那份干巴巴的抄本：“第七页压根没写地址啊，你父亲是不是漏抄了？”可你展开原信夹层，里面夹着一张泛黄的光陆大戏院旧票根，旁边连着一段播客复原的老唱片旋律——黄莺莺演唱的《葬心》。\n父亲年轻时在船上总放这首歌，说它唱尽了 1930 年代上海联华影业那位绝代默片影星的一生。戴上耳机点击播放，听出这首《葬心》是哪部上海影史经典传记电影的主题曲。"
+ },
+ {
+  "k": 553,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "点击播放音频，黄莺莺演唱的《葬心》是致敬 1930 年代上海联华影业传奇女影星的哪部经典电影主题曲？"
+ },
+ {
+  "k": 554,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "站在昔日光陆大戏院转角下听这段《葬心》：它出自致敬 1930 年代上海联华影业传奇影星的哪部经典电影？"
+ },
+ {
+  "k": 555,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "戴上耳机点击播放键，猜出这首经典主题曲对应的上海影史名片"
+ },
+ {
+  "k": 556,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《阮玲玉》"
+ },
+ {
+  "k": 557,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。1991 年关锦鹏执导、张曼玉主演的《阮玲玉》，由小虫作曲、黄莺莺演唱主题曲《葬心》，致敬 1930 年代上海联华影业传奇默片影星阮玲玉。"
+ },
+ {
+  "k": 558,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《马路天使》"
+ },
+ {
+  "k": 559,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《马路天使》是 1937 年周璇主演的经典，代表歌曲是《天涯歌女》与《四季歌》。"
+ },
+ {
+  "k": 560,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《渔光曲》"
+ },
+ {
+  "k": 561,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《渔光曲》是 1934 年蔡楚生执导、王人美主演的名片，主题曲同名《渔光曲》。"
+ },
+ {
+  "k": 562,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《十字街头》"
+ },
+ {
+  "k": 563,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《十字街头》由赵丹、白杨主演，并非讲述 1930 年代联华影业女影星生平的传记片。"
+ },
+ {
+  "k": 564,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：这部电影 1991 年上映，由张曼玉主演并凭此片摘得柏林电影节最佳女演员银熊奖。"
+ },
+ {
+  "k": 565,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：片名就是 1930 年代上海联华影业最负盛名的默片女影星本人的名字，三个字。"
+ },
+ {
+  "k": 566,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：《阮玲玉》。"
+ },
+ {
+  "k": 567,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "《阮玲玉》解码成功！光陆大楼弧形外墙在暮色里格外沉静。你给秦墨回了一句：“这次，你在我后面。”对话框跳出一串一闪而灭的“对方正在输入”，随后彻底安静。拐进圆明园路，去安培洋行见老搭档沈舟的回信。"
+ },
+ {
+  "k": 568,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "片名还没对上。再听两秒黄莺莺的歌声——“蝴蝶儿飞去，心亦不在”，想想那位 1930 年代上海联华影业的传奇默片影星。"
+ },
+ {
+  "k": 569,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "抬头看南苏州路与虎丘路口这栋弧形转角大楼的外墙中部。"
+ },
+ {
+  "k": 570,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "前两个字是英文 Capitol 的音译，头一个字是“光明”的“光”；后两个字是常见老建筑的两字统称。"
+ },
+ {
+  "k": 571,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是“光陆大楼”。"
+ },
+ {
+  "k": 572,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第八页 · 安培洋行外：验明真正的收信人"
+ },
+ {
+  "k": 573,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在圆明园路安培洋行红砖老楼外，向沈舟分清“父亲原信暗号”与“秦墨抄本破绽”。"
+ },
+ {
+  "k": 574,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐进圆明园路步行街，停在门牌 97 号安培洋行旧址的红砖老楼外。老搭档沈舟终于发来一条长消息：\n“上个月，秦墨来过这扇门口一次，只问蓝盒还在不在。我开盒让他看了一眼，他伸了手又收回去，转身就走了。”\n“他到底是什么人，等你走到钟塔下再说。我从来没见过你，你父亲交代过：只有真正走完苏州河、读懂原信的人，才分得清哪些是他亲笔留给孩子的暗法，哪些是秦墨抄本里露出的外人破绽。替我把这六条读法分清楚，蓝盒才认主。”"
+ },
+ {
+  "k": 575,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在安培洋行旧址外，向沈舟将六条读法准确分入“父亲原信”与“秦墨抄本”。"
+ },
+ {
+  "k": 576,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.prompt",
+  "flag": null,
+  "zh": "替沈舟验明正身：同一封信，两种读法——分回「父亲原信」与「秦墨抄本」："
+ },
+ {
+  "k": 577,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "父亲原信 · 写给你的读法"
+ },
+ {
+  "k": 578,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "秦墨抄本 · 外人的读法"
+ },
+ {
+  "k": 579,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "第四页：把“岸桥下的钟”读成“看桥下的孔”"
+ },
+ {
+  "k": 580,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "第四页：照字面在乍浦路桥上上下下找一口钟"
+ },
+ {
+  "k": 581,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "第七页：不写死地址，留旧票根与老歌等你认出光陆转角"
+ },
+ {
+  "k": 582,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "第七页：干巴巴抄了几行字，以为父亲漏抄了地址"
+ },
+ {
+  "k": 583,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "第三页：用 1984 出生年份对上四张海港剪签与家事"
+ },
+ {
+  "k": 584,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "第三页：家事和港口一团浆糊，一件也对不上"
+ },
+ {
+  "k": 585,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：六条线索对应第三页、第四页、第七页三组对比——能解开暗号的归父亲原信，卡壳扑空的归秦墨抄本。"
+ },
+ {
+  "k": 586,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：“看桥下的孔”、旧票根老歌认出光陆、1984 对上家事放左边；找钟、以为漏抄、对不上放右边。"
+ },
+ {
+  "k": 587,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：父亲原信=看桥下的孔/旧票根与老歌/1984对上剪签；秦墨抄本=找钟/漏抄地址/一团浆糊。"
+ },
+ {
+  "k": 588,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "身份核验通过。沈舟回了一句：“没错了，你就是老陆等的人。”原地抬头看一眼安培洋行门头的石质横额，准备翻开第九页。"
+ },
+ {
+  "k": 589,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "有几条读法分岔了。对照第三、四、七页你刚刚解开的暗号与秦墨碰壁的地方，重新分一下。"
+ },
+ {
+  "k": 590,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "回想一路上同一页信谁读懂了、谁卡住了：第三页的家事、第四页的错字、第七页的转角。"
+ },
+ {
+  "k": 591,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "父亲的读法要靠一起走过的日子才读得通；只照字面读、读到一半卡住的，是抄本。"
+ },
+ {
+  "k": 592,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "原信：看桥下的孔、站到转角抬头认楼名、家事配上年份对得上；抄本：去桥下找钟、以为漏抄了地址、家事只剩地名对不上。"
+ },
+ {
+  "k": 593,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第九页 · 安培洋行门头：石质横额存照"
+ },
+ {
+  "k": 594,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在安培洋行门外公共步行街，拍下石质门头横额留作第九页纪念。"
+ },
+ {
+  "k": 595,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "第九页依旧很短，只有一句话：“把你亲眼看过的这扇门头留下来。”\n沈舟紧跟着补发了一条语音：“你父亲有一年跑船回来，离下一次开航只剩一天，也特意绕到圆明园路这扇门头底下拍过一张照片。那天风大，他拍糊了，可一直舍不得删，夹在驾驶台抽屉最里面。”\n站在圆明园路步行街上，抬头看清这栋百年红砖老商行的石质门头横额。避开路人正脸，替他拍一张清晰的。"
+ },
+ {
+  "k": 596,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在安培洋行门外步行街，拍下红砖老商行的石质门头横额外观。"
+ },
+ {
+  "k": 597,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "留下老商行门头"
+ },
+ {
+  "k": 598,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在步行街拍摄安培洋行石质门头横额，避开路人正脸"
+ },
+ {
+  "k": 599,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "圆明园路 · 老商行门头"
+ },
+ {
+  "k": 600,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "建筑门头上的石质横额或红砖入口外观，画面中没有陌生人的面部特写"
+ },
+ {
+  "k": 601,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在圆明园路步行街上仰拍安培洋行门头的石质横额即可。"
+ },
+ {
+  "k": 602,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：避开陌生人正脸；若逆光或人多可直接点击跳过。"
+ },
+ {
+  "k": 603,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下老商行石质门头（或点击跳过）即可继续。"
+ },
+ {
+  "k": 604,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片清晰入档。顺着圆明园路再往北走几步，来到门牌 209 号的真光大楼前——第十页的藏字谜签，将指出蓝盒最终交接的钟塔。"
+ },
+ {
+  "k": 605,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "门头轮廓略暗，调整站位再拍一次，也可以直接跳过进入第十页。"
+ },
+ {
+  "k": 606,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.photo_require_desc",
+  "flag": null,
+  "zh": "拍下安培洋行红砖门头的石质横额，留住这栋 1907 年老商行的模样。不用拍整座楼，也别把路人拍进来。拍不到或不想拍，可以直接跳过。"
+ },
+ {
+  "k": 607,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在人行道上，把门头的石横额放进画面就行。"
+ },
+ {
+  "k": 608,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "横着拍、稍微抬高手机，横额更容易装下；避开招牌的反光。"
+ },
+ {
+  "k": 609,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第十页 · 真光大楼前：四句藏字谜签"
+ },
+ {
+  "k": 610,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在邬达克设计的真光大楼前，解开父亲留下的四句谜签，锁定最后一站红砖钟塔。"
+ },
+ {
+  "k": 611,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "停在圆明园路 209 号真光大楼前，抬头看建筑大师邬达克留下的笔直褐砖竖线条——整栋楼像一本立在街角的精装硬壳书。\n第十页折角上，父亲用四句短语藏下了最后一站的地址：\n① 辞旧迎【？】　② 海阔【？】空　③ 岁岁平【？】　④ 济济一【？】\n四个字连起来，正是圆明园路北端、南苏州路旁那座建于 1886 年的红砖哥特式钟塔。秦墨的对话框还停在第七页没再响起——一路嫌他吵，此刻你反倒有点好奇他到底藏着什么秘密。先解出四句谜签，锁定最后一站的名称。"
+ },
+ {
+  "k": 612,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "依第十页四句谜签（辞旧迎□、海阔□空、岁岁平□、济济一□），选出最后一站红砖钟塔的名字。"
+ },
+ {
+  "k": 613,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "按“辞旧迎□、海阔□空、岁岁平□、济济一□”拼出四字，圆明园路北端这座红砖哥特钟塔叫什么？"
+ },
+ {
+  "k": 614,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "解开第十页藏字谜签，锁定沈舟手捧蓝盒等候的终点"
+ },
+ {
+  "k": 615,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "新天安堂"
+ },
+ {
+  "k": 616,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。辞旧迎“新”、海阔“天”空、岁岁平“安”、济济一“堂”——正是南苏州路 107 号的百年红砖哥特教堂新天安堂。"
+ },
+ {
+  "k": 617,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "圣三一堂"
+ },
+ {
+  "k": 618,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "圣三一堂在九江路一带，且四句成语里拼出的四个字并非“圣三一堂”。"
+ },
+ {
+  "k": 619,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "沐恩堂"
+ },
+ {
+  "k": 620,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "沐恩堂在西藏中路人民广场旁，而且只有三个字。"
+ },
+ {
+  "k": 621,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "真光大楼"
+ },
+ {
+  "k": 622,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "真光大楼是你现在脚下站着的这栋楼，顺着四句成语填出的四字往前走。"
+ },
+ {
+  "k": 623,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：把四句常见成语补全：辞旧迎(新)、海阔(天)空、岁岁平(安)、济济一(堂)。"
+ },
+ {
+  "k": 624,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：四个字连起来就是南苏州路 107 号那座著名的红砖哥特式教堂钟塔。"
+ },
+ {
+  "k": 625,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：新天安堂。"
+ },
+ {
+  "k": 626,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“新天安堂”锁定。抬头往前望，红砖尖拱钟塔已经出现在圆明园路北端——沈舟和深蓝绒盒就在塔下，而沉默了三页的秦墨，也在街对面看着你。"
+ },
+ {
+  "k": 627,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "四字还没对上。依次填出“辞旧迎□、海阔□空、岁岁平□、济济一□”括号里的字连起来读。"
+ },
+ {
+  "k": 628,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "四个空缺字都是常见短语填空：辞旧迎（？）、海阔（？）空、岁岁平（？）、济济一（？）。"
+ },
+ {
+  "k": 629,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "四句都是常用语：辞旧迎_、海阔_空、岁岁平_、济济一_，四个空连起来就是南苏州路旁那座红砖礼拜堂的名字。"
+ },
+ {
+  "k": 630,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是“新天安堂”。"
+ },
+ {
+  "k": 631,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第十一页 · 新天安堂钟塔下：最后的报价"
+ },
+ {
+  "k": 632,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在新天安堂钟塔下接过深蓝绒盒，面对秦墨最后一次开价，揭开真相并做出终局抉择。"
+ },
+ {
+  "k": 633,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "新天安堂的红砖尖拱在苏州河晚风里格外醒目。老搭档沈舟已经站在钟塔下，手里捧着那只深蓝色的绒盒。\n几乎在同一秒，沉默了三页的秦墨发来最后一条消息：“我就在街对面。三颗星光蓝宝石，我按市价翻倍，现在就能成交。你父亲一辈子漂在海上，石头锁在抽屉里，也不会替他回家。卖不卖，你现在定。”\n沈舟把绒盒递进你掌心，没有催你：“老陆交代过，蓝星归你，留也好、卖也好，都由你自己拿主意。”走过十一个上海路口，听完一期关于缺席与牵挂的河岸档案——你可以先追问秦墨一路抢跑却分文未取的真正动机，也可以直接给他最终答复。"
+ },
+ {
+  "k": 634,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在新天安堂钟塔下接过深蓝绒盒，面对秦墨的最终报价做出你的决定。"
+ },
+ {
+  "k": 635,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.confirmLabel",
+  "flag": null,
+  "zh": "就这样回他"
+ },
+ {
+  "k": 636,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "钟塔下的最终报价"
+ },
+ {
+  "k": 637,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "新天安堂红砖尖拱下，沈舟把深蓝绒盒递进你掌心。手机屏幕停在秦墨最后一条消息：“三颗星光蓝宝石按市价翻倍收。他一辈子在海上，石头留着也不会替他回家。卖不卖，你定。”此刻，你决定："
+ },
+ {
+  "k": 638,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "原谅他的缺席：拒绝报价，留下蓝星与家书"
+ },
+ {
+  "k": 639,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "先追问秦墨：你一路抢先却分文未取，到底为何？"
+ },
+ {
+  "k": 640,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "收好家书：把三颗蓝星折现，助学远洋船员子弟"
+ },
+ {
+  "k": 641,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "街对面的回音"
+ },
+ {
+  "k": 642,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "秦墨回得极快，少了平日的油滑：“问得好。我真要抢，哪轮得到你慢慢走？为什么跑在你前头，等会儿让沈舟告诉你——那是老陆临走前花钱请我演的局，怕你一个人走完这十一路太孤单。我手里还有一张他卖给我的旧海图，上面画着他的航线。现在你走完了，怎么处置？”"
+ },
+ {
+  "k": 643,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "“不卖。替我谢谢他，也谢谢你跑断腿。”"
+ },
+ {
+  "k": 644,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "“信归我留着，蓝星托你按市价捐给海员子弟助学。”"
+ },
+ {
+  "k": 645,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "“海图寄给我——今年换我去看看他走过的海。”"
+ },
+ {
+  "k": 646,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "和解 · 收信人亲启"
+ },
+ {
+  "k": 647,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你回秦墨：“不卖。他欠我的路，今天我替他走完了；蓝星和信我都带回家。”街对面的回信隔了十秒才亮起：“好。老陆没看错你。”你把深蓝绒盒捧在掌心，第一次觉得它沉。"
+ },
+ {
+  "k": 648,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "和解珍藏 · 留下蓝星与家书"
+ },
+ {
+  "k": 649,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "传承 · 信留掌心，星光归海"
+ },
+ {
+  "k": 650,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你回秦墨：“信我亲手收着；三颗蓝星你按市价收走，以陆衡船长的名义捐给远洋海员子弟助学。”秦墨难得郑重：“痛快，捐赠凭证回头寄给你。”那些年海员孩子共同等过的日历红圈，此刻都亮了起来。"
+ },
+ {
+  "k": 651,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "星光归海 · 珍藏家书助学海员子弟"
+ },
+ {
+  "k": 652,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "远航 · 换我去看你的海"
+ },
+ {
+  "k": 653,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你回秦墨：“蓝星我留一颗，另外两颗托你捐了；海图贴上邮票寄给我，今年休假，换我去科伦坡和鹿特丹看看他写信的码头。”秦墨回了一个大笑：“行！这趟跑得值。”苏州河晚风拂过新天安堂钟塔，父亲从未真正远去。"
+ },
+ {
+  "k": 654,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "接过海图 · 替父亲重走远洋码头"
+ },
+ {
+  "k": 655,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：强烈建议先点“追问秦墨”，听完他一路抢先却分文未取的真正原因，还能解锁第三条远航结局。"
+ },
+ {
+  "k": 656,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：三种处置方式都会圆满结案，分别解锁和解珍藏、助学传承或远航接棒结局。"
+ },
+ {
+  "k": 657,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：按你的心意做出回复即可结案。"
+ },
+ {
+  "k": 658,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "深蓝绒盒合上，十一页无戳信全部归档。本期《苏州河档案》播报完毕，愿每一段漫长的远航，都有人替你记住归途。"
+ },
+ {
+  "k": 659,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请从选项中选定你的最终回复。"
+ },
+ {
+  "k": 660,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.advanced_config_json.backgroundMusic.title",
+  "flag": null,
+  "zh": "蓝宝石 · 钟塔终章配乐"
+ },
+ {
+  "k": 661,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "这里没有标准答案的对错，选出你真正想对秦墨说的话。"
+ },
+ {
+  "k": 662,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "无论直接拒绝还是先追问秦墨的来意，都能走到父亲最后那页信。"
+ },
+ {
+  "k": 663,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "自由抉择：可拒绝报价留下蓝星与信，也可追问秦墨后再作决定。"
+ },
+ {
+  "k": 664,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "上海苏州河悬案播客：十一页无戳航海信，步步抢先的蓝宝石买家是谁"
+ },
+ {
+  "k": 665,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【硬核推理 · 真实悬案播客流 · 上海苏州河—外滩源】\n戴上耳机，欢迎收听本期《苏州河档案》。远洋船长父亲陆衡去世一年后，你在他沾着机油与海盐味的旧航海日志里，翻出一封十一页未盖邮戳的信——信里记着三颗托老搭档沈舟保管的星光蓝宝石。\n蹊跷的是，你刚展平第一页，自称收藏家的秦墨便手握抄本步步紧逼：他总比你早十分钟抵达现场，一路报高价，却从未强行拿走任何一样东西。从上海邮政大楼、外白渡桥、礼查饭店、划船俱乐部红砖船库、光陆大楼听曲破译上海影史，一路走到安培洋行、真光大楼与新天安堂钟塔，揭开这桩海派蓝宝石悬案背后跨越四十年的真相。\n全程公共街道约 2.2 公里（90–110 分钟），不进楼宇商铺，适合喜爱海派历史建筑、悬案播客与细腻人物反转的玩家。"
+ },
+ {
+  "k": 666,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "蓝宝石"
+ },
+ {
+  "k": 667,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市黄浦区、虹口区·北苏州路—外白渡桥—乍浦路桥—圆明园路—南苏州路"
+ },
+ {
+  "k": 668,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.01 无戳航海信：外白渡桥的抢跑者"
+ },
+ {
+  "k": 669,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "旧航海日志滑出一封十一页无戳信，指向三颗下落不明的星光蓝宝石。你刚走到上海邮政大楼门前，手握抄本的秦墨就已经发来挑衅。从江河汇流口到外白渡桥与礼查饭店，先查清他到底掌握了多少底牌。"
+ },
+ {
+  "k": 670,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "一年前的今天，父亲陆衡走了。\n今天早上，你踮脚去够书架顶层的相册，他那本发黄的航海日志先滑了下来，摔开在最后一页。\n里面夹着一只牛皮纸信封，没贴邮票，没盖邮戳。信封正面只有一行字，是他那种被海风吹斜的笔迹：\n“一页一页读。到了地方，再翻下一页。”"
+ },
+ {
+  "k": 671,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "开场信件卡：父亲那封没有邮戳的信。"
+ },
+ {
+  "k": 672,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "信封里是十一页信纸，叠得方方正正，右上角都编了页码。你没往下翻——他定的规矩，你从小就照着做。\n书架上和日志并排放着他那只黄铜罗盘，玻璃盖上有一道细裂纹。你一并揣进了包里。\n1980 年代的远洋货轮一走就是十个月。他回家总带着一身机油和海盐味，行李往玄关一放，不知道先抱你，还是先擦掉鞋底的雨。"
+ },
+ {
+  "k": 673,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "他进门第一件事，是蹲下来，跟你平视着说话。后来你长得比他蹲下来还高，他还是蹲。\n家里挂历上画着红圈，红圈常被一封电报往后挪——有一年挪过了你的生日，又挪过了除夕。你渐渐学会不再站在窗边数日子。\n有一年在电话里，你先说了一句话，他在那头沉默了很久。那句话是什么，你后来自己都忘了。"
+ },
+ {
+  "k": 674,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "上午十点十七分，手机响了。陌生号码，声音很客气：\n“是陆衡的孩子吧？我姓秦，秦墨，做收藏的。你父亲那封没寄出的信，我手里有一份抄本。”\n你看了一眼桌上刚拆开的信封。它在日志里夹了一年，今天早上才第一次见光。\n“信里提到三颗星光蓝宝石，”他说，“我出高价。路就不用走了，省得脚疼。”"
+ },
+ {
+  "k": 675,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你没答应，也没挂。他发来一张照片当凭据：抄本的一角，淡蓝色横格纸，页眉印着一只小小的船锚。\n你盯着那只船锚看了很久，总觉得在哪儿见过。\n“今天天黑以前，我的价都算数。”秦墨说，“过了今天，我就直接去找替你父亲保管东西的那个人谈。”\n一封从没寄出的信，怎么会先流到一个陌生人手里？"
+ },
+ {
+  "k": 676,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "秦墨发来的照片：抄本的一角，淡蓝横格纸，页眉一只小船锚。"
+ },
+ {
+  "k": 677,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "替他保管东西的人，你大概猜得到。日志里出现最多的名字是沈舟，他跑船时的老搭档。你没见过她，只读过他随手记下的一句：“雾大，沈舟值班。她说，再等等。”\n可你没有她的电话，也不知道她住哪儿。你手里只有十一页信，和信封背面一行更小的字：“从邮政大楼开始，沿苏州河走。”"
+ },
+ {
+  "k": 678,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "出门前，你在抽屉里翻钥匙，手背碰到一只褪了色的布老虎，额头绣着一个“王”字。你从小就有它，从没问过是哪儿来的。你把它塞进了口袋。\n下午，你在地铁天潼路站出站，顺着四川北路往南走到河边。四川路桥上车流不断，桥下的苏州河泛着灰绿，风里有一点河水的腥气，黄浦江那边的汽笛一声接一声。"
+ },
+ {
+  "k": 679,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "小时候他休假那几天，你们就沿着这段河岸散步。他总走在靠水的那一边，说这样风先吹到他。\n今天靠水的那一边空着。你往那边挪了半步，让风先吹到自己。\n路口那座大楼的钟楼，已经在你头顶上了。"
+ },
+ {
+  "k": 680,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第一站是一座邮局。父亲寄回家的明信片，盖过科伦坡、鹿特丹、釜山的邮戳，可他从没在这里给你寄过一封信。信的第一页，却放在了这里。\n到上海邮政大楼入口前的人行道，站到能看见整座楼和转角钟楼的位置。"
+ },
+ {
+  "k": 681,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "邮政大楼"
+ },
+ {
+  "k": 682,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这座带钟楼的大楼1924年落成，原是上海邮政总局，由英商思九生洋行设计。直到今天它仍是一座邮局，楼里还有上海邮政博物馆。\n资料：维基百科“上海邮政总局大楼”。"
+ },
+ {
+  "k": 683,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿北苏州路向河口方向走到外白渡桥北岸。河口的风比街上大，钢梁上的铆钉一排排亮着。桥头总挤满拍照的人，往旁边让一让，找个能完整看见桥侧面的位置，再打开这一页。"
+ },
+ {
+  "k": 684,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "外白渡桥"
+ },
+ {
+  "k": 685,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "外白渡桥1907年建成，横跨苏州河汇入黄浦江的河口，是中国第一座全钢结构的铆接桥。2008年4月，整座桥被分段拆下运往船厂大修，2009年2月原样回到河口。\n资料：维基百科“外白渡桥”；中国日报2008年4月7日、2009年2月27日报道。"
+ },
+ {
+  "k": 686,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿大名路、黄浦路走到浦江饭店旧址的转角前。父亲速写里的圆转角，就在眼前。"
+ },
+ {
+  "k": 687,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第三页剪签：四个只剩年份的地名，四件只写了岁数的家事。"
+ },
+ {
+  "k": 688,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "礼查饭店"
+ },
+ {
+  "k": 689,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这家饭店1846年开业时叫礼查饭店，是上海最早的西商饭店之一；1959年改名浦江饭店，旧楼如今是中国证券博物馆。\n资料：维基百科“Astor House Hotel (Shanghai)”。"
+ },
+ {
+  "k": 690,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三页读完。江风吹着信纸发响，你把朝过的河口、望过的两段钢梁、对上的四张剪签拼回脑海：\n“你又站在了门的右边，朝江河汇流处望过一眼。外白渡桥分成两段主跨，出发与归来缺一不可。1984 年我第一次远航回来，揣着一只额头绣‘王’字的布老虎，在礼查饭店彻夜未眠。”\n秦墨每站都比你早到，却每站都空着手离开。你发消息问他到底图什么，他只回：“蓝星。还有，乍浦路桥我也先到了。”"
+ },
+ {
+  "k": 691,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.02 河岸歪韵诗：光陆转角的老唱片"
+ },
+ {
+  "k": 692,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "一行故意写歪的谐音字、一段散落的父子航程、光陆大戏院弧形转角下响起的一曲老上海影史绝唱——这一集沿着苏州河南岸西行，你会第一次跑在秦墨前面，也第一次看清他抄本里致命的空白。"
+ },
+ {
+  "k": 693,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "信纸翻到中段，父亲的字迹忽然松了下来，像换回了休假在家那几天的语气：句子短了，错字也多了——有几个，像是故意的。\n沈舟隔着时差似的慢慢回你消息：“走到第七页，你就懂了。只提醒你一件——秦墨手里的抄本用的是远洋船上的日志纸，可他一辈子没上过船。”"
+ },
+ {
+  "k": 694,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "从浦江饭店的圆转角走回外白渡桥，走上桥面。过了河中那座桥墩，在靠上游的人行道停下，往西看苏州河，再读这一页。"
+ },
+ {
+  "k": 695,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "乍浦路桥"
+ },
+ {
+  "k": 696,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "乍浦路桥是一座三孔钢筋混凝土桥，1927年建成。上世纪末苏州河水一度黑臭，1998年起分期综合整治，如今两岸是可以慢慢散步的步道。\n资料：维基百科“乍浦路桥”；上海市水务局苏州河环境综合整治公开资料。"
+ },
+ {
+  "k": 697,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "下桥到南岸，沿南苏州路向西，走到河畔那栋红砖老房子外。这一页父亲写的，是在这里发生过的事。"
+ },
+ {
+  "k": 698,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "划船总会"
+ },
+ {
+  "k": 699,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这栋红砖小楼是上海划船总会的旧址。划船总会1863年由侨民创立，南苏州路的会所有船库和码头，划船赛常在门前这段苏州河上举行。\n资料：维基百科“上海划船总会”；新民周刊2023年8月7日。"
+ },
+ {
+  "k": 700,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿南苏州路向西到虎丘路口，面对转角是弧形的大楼，抬头看转角中部的外墙。"
+ },
+ {
+  "k": 701,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "光陆大楼"
+ },
+ {
+  "k": 702,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "光陆大楼1928年建成，楼下曾是光陆大戏院，楼上是办公室和公寓，弧形转角正对苏州河与虎丘路的交汇处。\n资料：维基百科“光陆大楼”。"
+ },
+ {
+  "k": 703,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "河岸这一段也填回去了：“我故意写歪一句押韵，问你乍浦路桥下有几个孔；那天我们在红砖老房子外划船，最慢的比赛，你嫌我慢；这一次，换你替我看看这条河。”\n光陆大楼的弧形转角前，你已经替他把那句话说了出去。\n信已经能从第一页读到第七页。你把秦墨的短信也从头翻了一遍：报价，抄本，“我会比你早到”。他几乎每一站都先到，可每一页都留在原处，他什么也没拿。一个真想抢蓝星的人，不会这样跑。\n沈舟接了电话，蓝盒还在她手里。可秦墨一路抢先、一路嘴硬，为什么偏偏在你说出那句话之后，一个字都不再发？"
+ },
+ {
+  "k": 704,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.03 晚风与蓝盒：钟塔下的最终报价"
+ },
+ {
+  "k": 705,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "圆明园路的红砖洋行渐渐安静下来，一路抢先的秦墨突然没了动静。老搭档沈舟已经在安培洋行与新天安堂钟塔之间等你验明正身。三颗星光蓝宝石与一封跨越半生的信，今夜由你亲手定夺。"
+ },
+ {
+  "k": 706,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "信只剩最后四页。秦墨那边，一个字也没有再来。\n拐进外滩源这几条老街，车声一下子远了，屏幕也安静极了。你想起 1980 年代父亲每次靠岸的头两天：你躲在门后叫不出那声“爸”，他局促地搓着粗糙的掌心。等你们刚熟络起来，下一次出航的电报又到了。\n你摸了摸口袋里的布老虎。还剩四页，你忽然有点舍不得走完。"
+ },
+ {
+  "k": 707,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿虎丘路向南，经香港路转到圆明园路，走到旧商行门外，抬头读门头。"
+ },
+ {
+  "k": 708,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "安培洋行"
+ },
+ {
+  "k": 709,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这栋红砖楼建于1907年，因安培洋行在此办公而得名，由通和洋行设计。圆明园路一带近年整片修缮，称作“外滩源”。\n资料：维基百科“安培洋行大楼”；上海市黄浦区人民政府“外滩源”介绍。"
+ },
+ {
+  "k": 710,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿圆明园路向北，走到接近南苏州路的一端，找门牌 209 号：一栋竖线条很重的高楼。"
+ },
+ {
+  "k": 711,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "邬达克的竖线条"
+ },
+ {
+  "k": 712,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "真光大楼由匈牙利建筑师邬达克设计，1932年建成；竖直的线条和层层收进的顶部，是典型的装饰艺术风格。\n资料：维基百科“真光大楼”“邬达克”。"
+ },
+ {
+  "k": 713,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "从圆明园路北端转到南苏州路，走到尖拱入口外，抬头看入口上方。"
+ },
+ {
+  "k": 714,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "晚风掠过新天安堂红砖尖拱，沈舟站在你身旁，轻轻把压在绒盒底下的那一页信纸展开递进你手里。父亲的字写得很慢："
+ },
+ {
+  "k": 715,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“这三颗是星光蓝宝石，对着光慢慢转，石头里会浮出一颗六角的星。是我在科伦坡买的。一颗，给你一岁那年：我在海上打卫星电话，听你哭了一分钟，线就断了。一颗，给你十岁那年：生日明信片比我还晚到家。还有一颗，给你第一次对我说‘不用等我回来’的那年。”"
+ },
+ {
+  "k": 716,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“家里日历上的红圈，我在船上也画了一份。每画一个，就数一遍你几岁了。我以前总以为，把好东西带回家，就不算缺席。后来才知道，你等的不是石头，是我推开门。\n这三颗蓝星归你，可以留下，可以送人，也可以卖掉。只希望这段路，是你自己走完的。\n有句话我在电话里说不出口，当面更说不出口，只好写在最后：爸爸很想你，每一天。”"
+ },
+ {
+  "k": 717,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这就是那一页他没敢寄出的信。沈舟说，父亲把信交给她时，反复确认的不是宝石锁好没有，而是最后这一页放进去没有。\n“还有一件事。”她说，“秦墨的抄本，是你父亲亲手抄给他的。卖海图那天他交代：等我走满一年那天，给孩子打个电话。孩子要是来卖，按市价收，别压价；孩子要是去走路，你就走在前头，跟他抢，催他，催到他说‘我已经走到这里了’，就别再出声。到了钟塔下，再出最后一次价——孩子不卖，你就认输。”\n“他说你小时候玩寻宝，只有他在后面追，你才跑得快。可他一年只在家几天。这一回，他只好请个人替他追。”\n你想起秦墨每一条刚好赶到的短信，每一站都空着手走，还有第七页之后的沉默。连钟塔下那最后一次开价，也是替父亲问的：这条路，是不是你自己想走完的。"
+ },
+ {
+  "k": 718,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "秦墨的消息最后亮了一次：“你父亲托我的事，办完了。声明一下，我没输，是让着你。那张海图上，他还画了一条线，从邮政大楼到这座钟塔。海图会寄到你家。”\n你回他：“写上邮编，贴上邮票。谢谢你一路跑在前面。”他回：“不客气。脚是真疼。”\n你把手机放回口袋，从包里取出那只牛皮纸信封。邮戳该盖的地方一直空着。你借着钟塔下的暖灯，在那里写下今天的日期和“新天安堂”——信封上最后一个记号，由收信人自己补上。\n沈舟安静陪你站在苏州河风里。你把信从第一页起，又读了一遍。"
+ },
+ {
+  "k": 719,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "新天安堂建于1886年，是当年上海各国侨民共用的联合礼拜堂，红砖哥特式，钟塔正对苏州河。\n资料：维基百科“新天安堂”“Union Church (Shanghai)”。"
+ },
+ {
+  "k": 720,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "（人物、信件与蓝宝石为虚构；沿线建筑与桥梁为真实景观。）"
+ },
+ {
+  "k": 721,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十一页读完了。你一路认出的：邮政大楼的转角钟楼，外白渡桥的两段主跨，礼查饭店怀里的布老虎，乍浦路桥下的三孔，一场叫“划船”的生日，光陆大楼的弧形转角，安培洋行的红砖门头，新天安堂的尖拱钟塔。\n最后关头，面对秦墨的开价，你亲手做出了自己的决定，也读完了父亲一辈子没寄出的那一页信。\n每一页，都是他没能陪你走的一段路，也是他在海上数着日子写下的一段话。\n回家以后，你会在日历上画一个圈：不是等谁回来，是记住今天，你走到了门口。\n三十年的明信片都寄到了家。最后这一封，收信人亲自来取。"
+ },
+ {
+  "k": 722,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市虹口区北苏州路·上海邮政大楼入口前人行道"
+ },
+ {
+  "k": 723,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市·苏州河口·外白渡桥北岸人行道"
+ },
+ {
+  "k": 724,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市·苏州河口·浦江饭店旧址转角（黄浦路）"
+ },
+ {
+  "k": 725,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市·苏州河口·外白渡桥桥面上游侧人行道"
+ },
+ {
+  "k": 726,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区·苏州河南岸·南苏州路·原划船俱乐部外"
+ },
+ {
+  "k": 727,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区·虎丘路与南苏州路口·弧形转角大楼外"
+ },
+ {
+  "k": 728,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区·圆明园路·旧商行门外人行道"
+ },
+ {
+  "k": 729,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区·圆明园路北端·真光大楼外人行道"
+ },
+ {
+  "k": 730,
+  "topic": 9913801,
+  "topicName": "蓝宝石",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区·南苏州路·钟塔尖拱入口外"
+ }
+]

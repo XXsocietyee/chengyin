@@ -1,0 +1,6746 @@
+[
+ {
+  "k": 0,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 沪上饭局黑话破译"
+ },
+ {
+  "k": 1,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在武定路与延平路口，先吐槽顾舟替你「撑场面」的离谱操作。"
+ },
+ {
+  "k": 2,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "刚站到武定路与延平路口，手机就震个不停。顾舟顶着你的名头在群里豪气干云：「包间定好了，咖啡也点上了，今晚不醉不归！」\n你对着屏幕直翻白眼：上海打工人的社交底线明明是「下次一定」，他倒好，替你把场子铺得比黄河路还大。先来破译一句地道沪语，精准形容顾舟这种爱充场面、撑门面的做派。"
+ },
+ {
+  "k": 3,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在上海话里，形容一个人特别讲究排场、爱充面子或替朋友撑场面，最地道的词是？"
+ },
+ {
+  "k": 4,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "扎台型"
+ },
+ {
+  "k": 5,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。「扎台型」就是撑场面、摆排场、出风头的意思。顾舟替你一口气应下三场局，简直把「扎台型」三个字刻在脑门上了。"
+ },
+ {
+  "k": 6,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "门槛精"
+ },
+ {
+  "k": 7,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "「门槛精」形容人精明算计、不吃亏，顾舟这回倒贴替你撑场面，可不算精明。"
+ },
+ {
+  "k": 8,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "老克勒"
+ },
+ {
+  "k": 9,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "「老克勒」指讲究生活品位的海派老绅士，顾舟目前还离这境界差着十条武定路。"
+ },
+ {
+  "k": 10,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "吃生活"
+ },
+ {
+  "k": 11,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "「吃生活」是挨揍、受教训的意思——再不收手，顾舟待会儿确实要吃生活了。"
+ },
+ {
+  "k": 12,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三个字，源自戏台文化，字面意思是把戏台撑得漂漂亮亮有气势。"
+ },
+ {
+  "k": 13,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：扎台型。"
+ },
+ {
+  "k": 14,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "顾舟回了个滑跪表情：「别生气嘛，我这不是替你扎台型嘛。你在武定路口拍张照发我，确认你真来了！」"
+ },
+ {
+  "k": 15,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "在上海话里，「扎台型」专门用来形容撑场面、讲排场，再选一次看看。"
+ },
+ {
+  "k": 16,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "递伞的路人从武定路面包房外拐进了延平路，往新闸路方向（东南方）走去。"
+ },
+ {
+  "k": 17,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "面朝延平路往南偏东方向，罗盘角度大约在 148° 左右。"
+ },
+ {
+  "k": 18,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "将手机指向东南方（123°–173°均可）稳住 2 秒即可锁定方向。"
+ },
+ {
+  "k": 19,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 武定延平路口打卡报到"
+ },
+ {
+  "k": 20,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "拍一张武定路与延平路口的街景或路牌，给顾舟发去「人已到场」通牒。"
+ },
+ {
+  "k": 21,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "武定路与延平路口向来热闹，一边是烟火气十足的老式住宅与街角小铺，另一边是霓虹暖黄的精酿酒吧和精品咖啡馆，隔着一条斑马线就像切换了两个频道。\n既然顾舟不信你已经杀到静安，就站在公共人行道拍张路牌或街角建筑外立面发过去，让他乖乖交出今晚的完整饭局清单。"
+ },
+ {
+  "k": 22,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在武定路与延平路口公共人行道，拍下路牌或街角建筑外立面（不拍路人正脸、不进店）。"
+ },
+ {
+  "k": 23,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "人已到场 · 武定延平路口存照"
+ },
+ {
+  "k": 24,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道拍下蓝白路牌或街角建筑外立面轮廓，避开路人正脸"
+ },
+ {
+  "k": 25,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "延武胶街区 · 抓包现场"
+ },
+ {
+  "k": 26,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见路牌或街角建筑外立面，不拍路人正脸"
+ },
+ {
+  "k": 27,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在路口人行道宽处，把路牌或标志性的街角洋房/小店外立面拍清即可。"
+ },
+ {
+  "k": 28,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍一张武定路与延平路口街景（或点击跳过）即可把通牒发给顾舟。"
+ },
+ {
+  "k": 29,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片刚发出去，顾舟立刻认怂，把小群里的聊天记录打包转了过来——沿着延平路往新闸路走，边走边看他加了多少戏。"
+ },
+ {
+  "k": 30,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "画面稍微有点虚，站稳对准路牌或街角建筑再拍一次，也可以直接跳过。"
+ },
+ {
+  "k": 31,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在延平路靠武定路这一头的人行道上，对准沿街底层店面与人行道街景拍一张即可。"
+ },
+ {
+  "k": 32,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不用进店，也无需拍店名特写或行人正脸，展现小马路风貌就能通过。"
+ },
+ {
+  "k": 33,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "清晰拍下延平路沿街立面或街角树影即可铸成目击实景卡。"
+ },
+ {
+  "k": 34,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 静安「延武胶」的混搭哲学"
+ },
+ {
+  "k": 35,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到延平路与新闸路口，吐槽老弄堂与摩登咖啡馆的奇妙反差。"
+ },
+ {
+  "k": 36,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿延平路往新闸路走，刚路过一家挂着法文菜单的法式小馆，隔壁就是修鞋配钥匙的老铺子和晾着床单的旧弄堂口。顾舟在语音里振振有词：「你看这片‘延武胶’多妙，一边是接地气的老上海日常，一边是时髦打工人的下班据点，在这儿约饭最不端着！」\n你一边翻他替你应下的局，一边忍不住琢磨：静安这片小马路是怎么悄悄火成上海年轻人最爱逛的街区之一的？"
+ },
+ {
+  "k": 37,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "上海静安年轻人口中的「延武胶」街区，是由哪三条彼此交错的小马路合称而来？"
+ },
+ {
+  "k": 38,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "延平路、武定路、胶州路"
+ },
+ {
+  "k": 39,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。延平路、武定路、胶州路三条宝藏小马路相互交错，既有百年石库门弄堂与老菜场，又长满了高密度的精品咖啡馆、面包房与小酒馆，被称为静安最有松弛感的「延武胶」。"
+ },
+ {
+  "k": 40,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "延安西路、武康路、胶南路"
+ },
+ {
+  "k": 41,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "武康路在徐汇，延安西路是主干道，咱们脚下逛的是静安的延平、武定、胶州三条小路。"
+ },
+ {
+  "k": 42,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "延吉路、武宁路、胶东路"
+ },
+ {
+  "k": 43,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那可横跨杨浦、普陀和浦东啦，散步得走上一整天。"
+ },
+ {
+  "k": 44,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "延庆路、武胜路、胶州湾路"
+ },
+ {
+  "k": 45,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "延庆路在徐汇、武胜路在人民广场，不是静安这片「延武胶」哦。"
+ },
+ {
+  "k": 46,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "看看咱们今天这条漫游路线的路名：武定路、延平路，还有前面要去的胶州路。"
+ },
+ {
+  "k": 47,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：延平路、武定路、胶州路。"
+ },
+ {
+  "k": 48,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "顾舟得意地发来一条语音：「既然到了延武胶，我给你放一段今天攒局的专属BGM，听完你就知道我这排场学的是哪位上海大佬！」"
+ },
+ {
+  "k": 49,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "对照一下本条路线的三个核心路名，答案就在你脚下。"
+ },
+ {
+  "k": 50,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先翻回昨晚的委托原文：哪两件是托他交的东西，哪件写着要等你本人确认，哪件一个字都没提？"
+ },
+ {
+  "k": 51,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "伞和书，各看对方回执里多出来的那样小东西；朗读写在委托里，橙子没有。"
+ },
+ {
+  "k": 52,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "还伞→陈谨回“伞套也在”；还书→阿棠回“书签也在”；周五朗读→越界；每周橙子→委托之外。"
+ },
+ {
+  "k": 53,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 听配乐猜沪上饭局江湖"
+ },
+ {
+  "k": 54,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "点开顾舟发来的神秘BGM，在海派旋律里拆穿他的「宝总梦」。"
+ },
+ {
+  "k": 55,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "顾舟在小群里不仅替你应了饭局，还自封「延武胶小宝总」，发来一段极有气势的配乐，配文写着：「上海人谈事情，讲究的是响响亮亮、不响也能懂。今晚这顿局，派头必须拉满！」\n点击播放按钮听听这段熟悉的旋律——只要在上海吃过饭、追过剧，前奏一响你就知道他在模仿哪部把老上海饭局与海派江湖拍得热气腾腾的现象级剧集。"
+ },
+ {
+  "k": 56,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "点击播放上方音频，这段充满海派江湖气势的片头配乐，出自哪部讲述上海90年代商战与黄河路饭局的经典剧集？"
+ },
+ {
+  "k": 57,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。这段旋律正是王家卫执导、胡歌主演的《繁花》片头配乐。从黄河路至真园的推杯换盏到排骨年糕的烟火气，把上海人的江湖体面与人情味拍得淋漓尽致。"
+ },
+ {
+  "k": 58,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《爱情神话》也是极有味道的沪语电影，聚焦安福路、五原路的当代中年浪漫，但这首气势磅礴的片头曲来自《繁花》。"
+ },
+ {
+  "k": 59,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《上海滩》主题曲是「浪奔、浪流」，年代与曲风完全不同哦。"
+ },
+ {
+  "k": 60,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《股疯》"
+ },
+ {
+  "k": 61,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《股疯》是1994年潘虹、刘青云主演的经典上海喜剧电影，并非这段片头配乐出处。"
+ },
+ {
+  "k": 62,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "2023年底热播、全程提供沪语版，主角叫「阿宝」，饭局全在「黄河路」上摆开。"
+ },
+ {
+  "k": 63,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：《繁花》。"
+ },
+ {
+  "k": 64,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "你在群里回了一句：「少拿宝总给自己贴金了，人家至真园请客自己买单，你替我应局倒挺顺手。」顾舟秒回：「前头新闸路胶州路口见，我真有正经理由！」"
+ },
+ {
+  "k": 65,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再听两秒这段气势十足的旋律——黄河路、至真园、排骨年糕、宝总，答案呼之欲出。"
+ },
+ {
+  "k": 66,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先统一换算成标准时间：阿棠手机快 4 分钟要减去 4 分钟，手表慢 3 分钟要加上 3 分钟，你的手机本身准确。"
+ },
+ {
+  "k": 67,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "小群只说挂横幅和那句“好”都在 18:24 之前，没说先后。把阿棠手机与手表都换算回标准时间，再对照你 18:21 的草稿和水果摊小票。"
+ },
+ {
+  "k": 68,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "顺序：挂横幅(18:22−4=18:18) → 顾舟说好(18:17+3=18:20) → 你的草稿(18:21) → 水果摊(18:25)。"
+ },
+ {
+  "k": 69,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 新闸路的「闸」不是地铁闸机"
+ },
+ {
+  "k": 70,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到新闸路与胶州路口，顺便纠正顾舟闹出的上海地名笑话。"
+ },
+ {
+  "k": 71,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到新闸路与胶州路口，顾舟发来一条导航语音，张口就把「新闸路」的来历瞎编了一通：「这儿离地铁站近，肯定是因为当年修了个大闸机才叫新闸路。」\n路过买菜的静安阿姨听了估计都要笑出声。作为老上海城厢外的重要历史路名，「新闸」二字背后藏着几百年前苏州河上的水利往事。"
+ },
+ {
+  "k": 72,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "上海「新闸路」与「老闸桥」中的「闸」字，历史上原本指的是什么设施？"
+ },
+ {
+  "k": 73,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "清代修建在吴淞江（苏州河）上用来挡潮蓄水的石闸（水闸）"
+ },
+ {
+  "k": 74,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。清康熙、雍正年间，官府先后在苏州河上修建水闸调节潮汐，早建的称「老闸」，后来在西边新建的称「新闸」，周边市镇与马路便由此得名。"
+ },
+ {
+  "k": 75,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "近代上海第一座有轨电车的收费检票闸机"
+ },
+ {
+  "k": 76,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "有轨电车是20世纪初才有的，而「新闸」早在清代就已经见于史册啦。"
+ },
+ {
+  "k": 77,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "旧时石库门弄堂口用来防盗的铁栅栏门"
+ },
+ {
+  "k": 78,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "弄堂铁门叫弄堂口大门，新闸路的「闸」指的是苏州河上的水利石闸。"
+ },
+ {
+  "k": 79,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "民国时期上海交易所开盘前拉下的铁卷门"
+ },
+ {
+  "k": 80,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "交易所多在九江路、汉口路一带，新闸得名于清代吴淞江水闸。"
+ },
+ {
+  "k": 81,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "想想「老闸桥」的「桥」字——有桥有水，水上的「闸」自然是水利设施。"
+ },
+ {
+  "k": 82,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：清代修建在吴淞江（苏州河）上用来挡潮蓄水的石闸（水闸）。"
+ },
+ {
+  "k": 83,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "顾舟在群里连发三个抱拳：「长见识了！别骂了别骂了，我现在就把五年前那张字条发你，你看了就知道我为什么敢替你答应陈谨。」"
+ },
+ {
+  "k": 84,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "结合苏州河和「老闸桥」想想，古代修在河道上用来挡潮排涝的设施是什么？"
+ },
+ {
+  "k": 85,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "回想第一章开篇的操场往事：跑道四百米一圈，顾舟的手表最后停在多少公里？"
+ },
+ {
+  "k": 86,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "5.20 公里就是 5200 米；一圈 400 米，除一除。"
+ },
+ {
+  "k": 87,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "拖动滑块到 13 圈（12 到 14 圈均可）。"
+ },
+ {
+  "k": 88,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 五年前的玩笑字条"
+ },
+ {
+  "k": 89,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "拆穿顾舟的「永久授权书」，原来他是在替你和陈谨搭台阶。"
+ },
+ {
+  "k": 90,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "顾舟发来一张保存得平平整整的旧照片——那是五年前你们在操场跑完步，你喘着气随手在便利贴上写的一句玩笑：「以后凡是陈谨约饭，我不好意思回的时候，准你替我回个好。」\n你看着照片愣了一秒，气居然消了一大半。原来这两年你和陈谨因为一点小误会谁都不肯先低头，顾舟才演了今晚这出「冒牌货」大戏，硬把你们俩约在了胶州路口的咖啡角。"
+ },
+ {
+  "k": 91,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "按照海派人情世故里的「搭台子」，顾舟今晚冒名应局、攒起这场咖啡之约，真正的用意是什么？"
+ },
+ {
+  "k": 92,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "替两个爱面子、谁也不肯先开口的老友递个台阶，把两年前的误会当面说开"
+ },
+ {
+  "k": 93,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。嘴上说着替你扎台型，其实顾舟是看穿了你和陈谨都在等一个体面的开场白，宁可自己背个「越界冒牌货」的锅，也要把局攒起来。"
+ },
+ {
+  "k": 94,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "想蹭陈谨一顿免费的静安下午茶，顺便拍照发朋友圈"
+ },
+ {
+  "k": 95,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "顾舟自己已经站在前面街角买了两杯热美式等你了，可不是来蹭吃蹭喝的。"
+ },
+ {
+  "k": 96,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "打算转行开一家专门帮人代跑饭局的上海中介公司"
+ },
+ {
+  "k": 97,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "代跑饭局这业务怕是第一天就会被朋友拉黑，他只是为了帮你们俩破冰。"
+ },
+ {
+  "k": 98,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "单纯发错群了，死要面子不肯承认自己手滑"
+ },
+ {
+  "k": 99,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "连五年前的便利贴都翻出来当道具了，这分明是蓄谋已久的暖心助攻。"
+ },
+ {
+  "k": 100,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "看看他翻出五年前那张关于「陈谨约饭」的旧便利贴，就知道他想帮谁牵线了。"
+ },
+ {
+  "k": 101,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：替两个爱面子、谁也不肯先开口的老友递个台阶，把两年前的误会当面说开。"
+ },
+ {
+  "k": 102,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "你叹了口气，嘴角却忍不住往上扬：「行吧，死罪可免，活罪难逃。前面胶州路与武定路口，我倒要看看他怎么收场。」"
+ },
+ {
+  "k": 103,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "结合五年前那张写着「陈谨约饭」的字条想想，顾舟是在帮谁递台阶？"
+ },
+ {
+  "k": 104,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "材料 B 写给了谁？交代谁去办、哪天办了吗？再和材料 A 比一比：哪一份才是托人照办的？"
+ },
+ {
+  "k": 105,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "愿望和委托差在哪：有没有日期，有没有交给谁去办，有没有说“替我答应”。"
+ },
+ {
+  "k": 106,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "选“那只是写给自己的愿望，没托谁替你答应”。"
+ },
+ {
+  "k": 107,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 咖啡角外收回代理权"
+ },
+ {
+  "k": 108,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到胶州路与武定路咖啡角外，拍一张街角风景作为「亲自赴约」的仪式感。"
+ },
+ {
+  "k": 109,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐到胶州路与武定路交叉口，街角咖啡店的暖光透过玻璃窗洒在梧桐树影下。远远就能看见顾舟捧着两杯热美式在路边来回踱步，一脸心虚又藏不住得意。\n走过去之前，先站在公共人行道拍一张胶州路与武定路街角的梧桐树影或建筑外立面——从这一刻起，「冒牌货」正式下线，接下来的话由你自己说。"
+ },
+ {
+  "k": 110,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在胶州路与武定路口公共人行道，拍下街角梧桐树影或咖啡角建筑外立面（不拍路人正脸、不进店）。"
+ },
+ {
+  "k": 111,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "亲自赴约 · 延武胶街角存照"
+ },
+ {
+  "k": 112,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道拍下街角建筑外立面、路牌或梧桐树影，避开路人正脸"
+ },
+ {
+  "k": 113,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "胶州路与武定路 · 代理权收回"
+ },
+ {
+  "k": 114,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见街角建筑外立面、路牌或树影街景，不拍路人正脸"
+ },
+ {
+  "k": 115,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在路口安全的人行道边，拍一张胶州路与武定路口的街角风景或暖光橱窗外景即可。"
+ },
+ {
+  "k": 116,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍一张延武胶街角风景（或点击跳过）即可走向顾舟完成最终收场。"
+ },
+ {
+  "k": 117,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "收起手机，深吸一口静安傍晚带着咖啡香的空气。好了，该去验收顾舟这场「冒牌货」大戏的尾声了。"
+ },
+ {
+  "k": 118,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "稍微避开反光或行人，对准街角建筑与树影再拍一次，也可以直接跳过。"
+ },
+ {
+  "k": 119,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "不必写得多华丽，诚实的一句告别或邀请就够了，也可点选下方预设短句。"
+ },
+ {
+  "k": 120,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "想想两年前她冲进雨里喊的那句“下次还我”——这一次，你想还她一句什么？"
+ },
+ {
+  "k": 121,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任选一句预设或写下你自己的话并提交即可进入最终抉择。"
+ },
+ {
+  "k": 122,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 最后一段谁来走"
+ },
+ {
+  "k": 123,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "面对心虚又好笑的顾舟，决定走向陈谨的最后五十米怎么走。"
+ },
+ {
+  "k": 124,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "顾舟端着两杯热美式小跑过来，笑得像五年前跑完操场那样：「别骂别骂，咖啡买了你最爱的冰美式……不对，天凉了换成了热美式。陈谨就在前面窗边坐着呢，这一局怎么收尾，全听你指挥。」"
+ },
+ {
+  "k": 125,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "面对替你「演戏」的顾舟与前面窗边的陈谨，最后一段路你打算怎么走？"
+ },
+ {
+  "k": 126,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "第一步：先怎么面对替你「演戏」的顾舟？"
+ },
+ {
+  "k": 127,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "顾舟端着两杯热美式站在街角，一脸心虚又藏不住笑意。走过去之前，你打算怎么先处理他越界替你答应的事？"
+ },
+ {
+  "k": 128,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "先笑着听完他解释，再一起把话摊开说清楚"
+ },
+ {
+  "k": 129,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "当场把代理权收回：以后我的约，只准我自己点头"
+ },
+ {
+  "k": 130,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "第二步：走向陈谨的最后五十米"
+ },
+ {
+  "k": 131,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "顾舟老老实实认了错，把手里那杯热美式塞进你手心：「前面就是陈谨了，最后这一段，要我陪你一起过去，还是你自己走？」"
+ },
+ {
+  "k": 132,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一起过去，各说各的部分，把话各自领回自己名下"
+ },
+ {
+  "k": 133,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "你去跟阿棠澄清读书会，我去亲口约陈谨散步"
+ },
+ {
+  "k": 134,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "顾舟举起双手投降，笑得像五年前跑完操场那样：「遵命，以后再不替你按发送。那前面这最后五十米——你打算怎么走？」"
+ },
+ {
+  "k": 135,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "这一次我一个人走过去，亲口把两年前的话说完"
+ },
+ {
+  "k": 136,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "我们分头收尾，各自把误会讲清就好"
+ },
+ {
+  "k": 137,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 一起去，各说各的"
+ },
+ {
+  "k": 138,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你和顾舟并肩往咖啡角走。他把热美式递给你，识趣地往旁边让了半步：「这回，你先开口。」"
+ },
+ {
+  "k": 139,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "一起去，各说各的"
+ },
+ {
+  "k": 140,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 这次，我自己回答"
+ },
+ {
+  "k": 141,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你接过热美式，一个人朝窗边那盏暖灯走过去。身后，顾舟冲你比了个加油的手势，没有跟上来。"
+ },
+ {
+  "k": 142,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "这次，我自己回答"
+ },
+ {
+  "k": 143,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 一人说一句就够了"
+ },
+ {
+  "k": 144,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "顾舟掏出手机往回走，去帮阿棠把读书会的事解释清楚。你站在树影下，给窗边的陈谨发了一条落落大方的消息。"
+ },
+ {
+  "k": 145,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "一人说一句就够了"
+ },
+ {
+  "k": 146,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "「行，你的约你去，我的锅我背。」顾舟转身去给阿棠善后。你笑着按亮屏幕，亲手给窗边的陈谨发出了这句迟到两年的开场白。"
+ },
+ {
+  "k": 147,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "按你最舒服的社交节奏做选择就好，每条路都能漂亮收尾。"
+ },
+ {
+  "k": 148,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "完成两步轻松选择即可解锁对应的静安漫游结局。"
+ },
+ {
+  "k": 149,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "延武胶的晚风吹过梧桐叶，冒牌货正式打烊，真正属于你自己的对话才刚刚开始。"
+ },
+ {
+  "k": 150,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请完成两步选择以揭晓结局。"
+ },
+ {
+  "k": 151,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "两步互动选择没有对错，会组合解锁三条截然不同的静安轻喜剧结局。"
+ },
+ {
+  "k": 152,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "两步都选同行解锁“一起去”；两步都选独立解锁“我自己回答”；一松一紧解锁“一人说一句”。"
+ },
+ {
+  "k": 153,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "按你的直觉完成两步选择即可进入对应结局。"
+ },
+ {
+  "k": 154,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "损友替你把静安饭局全应了，边逛延武胶街区边听《繁花》拆台"
+ },
+ {
+  "k": 155,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【沪上职场轻喜剧 · 静安老弄堂与摩登咖啡街漫游】\n下班前五分钟，你惊恐地发现聊天框里凭空多出一条「没问题，今晚准时到」——撤回已超时！罪魁祸首正是你的损友顾舟，他顶着你的名头，把静安「延武胶」的咖啡局、饭局和读书会一口气全应了下来。\n你气呼呼从武定路追到延平路、新闸路、胶州路，一边吐槽上海职场「下次一定」的饭局潜规则、感受静安老弄堂与摩登小酒馆混搭的奇妙反差，一边在《繁花》式的海派江湖配乐里，拆穿顾舟替你攒局见老友陈谨的小心思。\n\n【户外步行与街区贴士】\n• 路线：武定路与延平路口 → 延平路与新闸路口 → 新闸路与胶州路口 → 胶州路与武定路口，全程公共人行道约 0.9 公里、约 45–60 分钟。\n• 街区礼仪：全部点位位于开放公共人行道，不进店消费，拍照留念时只拍路牌与街角建筑，避开路人正脸。"
+ },
+ {
+  "k": 156,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "冒牌货"
+ },
+ {
+  "k": 157,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市静安区·武定路—延平路—新闸路—胶州路"
+ },
+ {
+  "k": 158,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "「答应」"
+ },
+ {
+  "k": 159,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "聊天框凭空多出一条你没发过的「答应」，撤回已超时。赶到武定路口，先复盘顾舟今晚干了什么好事。"
+ },
+ {
+  "k": 160,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "18:32，手机在玄关鞋柜上震了一下。屏幕上那一行字，你从头看了三遍。\n陈谨：“伞我收到了，伞套也在，谢谢。”\n隔了几秒，又一条：“也谢谢你今天终于答应。”\n你盯着“答应”两个字，手指停在屏幕上，身后的热水壶咔哒一声跳了闸。你今天什么都没答应过——你连门都还没出。\n玄关角落空出一块印子，地板比别处浅一圈。那把伞在那儿靠了两年，昨晚才被顾舟拎走。"
+ },
+ {
+  "k": 161,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那把伞是陈谨的。\n两年前七月一场暴雨，公交站的雨棚漏得像筛子。她把伞塞进你手里，自己把帆布包顶在头上冲进雨里，回头只喊了一句：“下次还我！”帆布包上的水一路往下滴，她转过街角就不见了。\n后来你们见过好几回。每次她提起，你都说：“行吧，下回带。”下回一直没来。\n她明天一早的火车，搬去另一座城市。"
+ },
+ {
+  "k": 162,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "昨晚，是你托顾舟去还的。\n你给他打了一长段话，改了四遍，删掉了所有的“其实”和“顺便”，最后只剩三句：只交东西，别的都等你本人确认。为什么不自己去，你没说，他也没问，只回了两个字：“收到。”\n你现在拨过去，电话响到自动挂断，只跳出一条自动回复：“在路上，晚点说。”\n顾舟这个人，从来不会只回两个字。"
+ },
+ {
+  "k": 163,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你太知道他有多较真了。\n五年前毕业前夜，学校操场，四百米一圈，跑道边的路灯一盏亮一盏灭。你一边喘一边嘴硬：“再跑一圈，跑完我就敢把小说开头念给人听。”说完一圈，又说一圈。顾舟一圈不落地陪着，直到他手表上的里程正好跳到 5.20 公里，才放你瘫倒在草坪上。\n你在一张便利店小票背面写了个愿望。他看完，仔细折好，塞进了钱包。"
+ },
+ {
+  "k": 164,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "手机又亮了，是阿棠。大学同班，什么事都要先拍张照发过来。上个月她塞给你一张空白邀请卡：想上台，就在卡上写个篇名还她。你没写，原样夹进了要还的书里。\n她十来分钟前那条还挂在对话框最上面：周五的朗读会，给你留好了时段。你当时回了半句，存进草稿箱，没发出去。\n现在她又追来一条：“你今天怎么这么痛快？”\n你没答应过上台，也没答应过陈谨什么。可两边都在谢你。"
+ },
+ {
+  "k": 165,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你点开和顾舟的共享位置，地图慢慢转出静安那一片小马路。那是当年一起夜跑时开的，谁也没关。\n他的小圆点停在静安，武定路和延平路的路口，二十分钟没挪过。\n说自己“在路上”的人，不会二十分钟不动。\n你抓起外套出了门。楼下晾衣竿上还挂着谁家没收的被单，下班的电瓶车一辆接一辆擦过身边。今晚不把这件事弄清楚，明早陈谨的火车一开，你连一句“那不是我说的”都没处说。"
+ },
+ {
+  "k": 166,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "武定路和延平路的路口，梧桐叶把路灯切成一块一块，面包房橱窗还亮着，黄油和焦糖的香气一直漫到人行道上。你刚站定，一位抱着帆布书袋的路人就停在你面前。\n不等你开口，对方把一把叠得齐齐整整的干雨伞塞进你怀里：“你比约定早了七分钟。阿棠让我转告，周五的时段留好了——顺便，水果摊老板说，每周三那箱橙子也替你留着！”"
+ },
+ {
+  "k": 167,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "说完挥挥手，转身拐进了延平路。\n你抱着伞愣在原地。这不是陈谨那把，那把昨晚就跟着顾舟走了。顾舟也不在这儿，面包房门口只有一张空长椅，椅子上留着一只还温着的空纸杯。\n前两件，听上去确实像你会心软答应的事。可你根本不吃橙子。\n你低头看手机：那个停了二十分钟的小圆点，正跟着那人，一格一格往延平路里挪。"
+ },
+ {
+  "k": 168,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "同行的话"
+ },
+ {
+  "k": 169,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "有人陪你走的话，一个人记谁说过什么、哪些事做完了、哪些只是对未来的承诺；另一个人盯着路牌，核对每一句“他从哪儿走到哪儿”。一个人走也行，两件事轮着做。"
+ },
+ {
+  "k": 170,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "证据卡"
+ },
+ {
+  "k": 171,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "昨晚的委托原文\n你：明天如果顺路，帮我把伞还给陈谨，把书和空白邀请卡交给阿棠。只交东西就行。参加活动、上台朗读、约时间见面，都请她们等我本人确认。\n顾舟：收到。"
+ },
+ {
+  "k": 172,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：昨晚的委托原文"
+ },
+ {
+  "k": 173,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天的三条消息\nA 陈谨：伞我收到了，伞套也在，谢谢。\nB 阿棠：你今天答应了周五上台读那段小说开头，我给你留了时段。\nC 阿棠：书收到了，夹着的书签也在。"
+ },
+ {
+  "k": 174,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：今天的三条消息"
+ },
+ {
+  "k": 175,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那位递伞的路人刚沿着延平路往东南拐过去。昨晚托顾舟顺路还伞给陈谨、还书给阿棠的人确实是你，可你只让他交东西，没让他替你答应朗读会，更没让他订橙子！\n先站在武定路与延平路交口，举起罗盘朝东南方（约 148°）对准延平路——锁定这位“替身”拐进去的街口方向，追上去把账算清。"
+ },
+ {
+  "k": 176,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街区小传"
+ },
+ {
+  "k": 177,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "延平路、武定路、胶州路、新闸路围出的这一小块，街道里的人叫它“延武胶”。它不是景点，是上海西区最寻常的那种小马路街区：底层是小店，楼上住着人，马路由居民和商户一起照看。\n几条路都不长，路口到路口走几分钟就到。所以顾舟替你跑的几件事，今晚都落在了同一个街区里。"
+ },
+ {
+  "k": 178,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "顺着延平路迈出没几步，阿棠不太高兴地甩来一张街景，坚称顾舟就是在沿街小店门口亲口替你答应的。\n“照片在这儿，你还想赖？”你忍不住乐了：一张不会出声的街景照片，哪能拍出谁答应了什么？亲自在延平路人行道举起手机拍一张沿街店面与树影证物照，现场检验照片到底能证明多少事。"
+ },
+ {
+  "k": 179,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿棠的街景\n她说是在延平路上拍的：沿街的底层店面、门窗、店前的人行道、前面的车道，还有楼的立面。画面里有行人，看不清是谁；照片也没有声音。"
+ },
+ {
+  "k": 180,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：阿棠的街景"
+ },
+ {
+  "k": 181,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "东西一样没丢：陈谨收到了伞，阿棠收到了书和邀请卡。出问题的只有那句“答应”。\n阿棠说，顾舟是在延平路和新闸路的街角把书交给她的，她的手机上留着时间。沿延平路走过去。"
+ },
+ {
+  "k": 182,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "东西都还了，照片也说不了话。可阿棠那边还留着时间。\n顾舟替你答应的时候，你正在哪儿，在干什么？沿延平路往前走，答案在下一个街角。"
+ },
+ {
+  "k": 183,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "小群里的分身"
+ },
+ {
+  "k": 184,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "陌生小群四条消息全顶着你的名头热心应局，顾舟甚至还配上沪上饭局神曲给自己加戏。"
+ },
+ {
+  "k": 185,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿延平路走到新闸路口。顾舟就是在这里把书交给阿棠的。\n阿棠把朗读会小群的记录转给了你，又先给自己打了个预防针：“我记不住钟点，可我什么事都往群里发。”"
+ },
+ {
+  "k": 186,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你把昨晚发给顾舟的委托又翻出来，和阿棠转来的记录摆在一起。\n一桩桩全搅在一起：哪些是你白纸黑字托顾舟代交的物件，哪些又是他自作主张替你加的戏？先用连线把四件事分个明明白白。"
+ },
+ {
+  "k": 187,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "朗读会小群的记录\n18:12 阿棠：〔照片〕书还回来了，书签也在。\n18:24 阿棠：横幅挂好了，顾舟帮的忙。朗读的事也问到了：他替朋友答应了，原话是“好，一定去”。\n18:26 搭档：收到，时段表改好了。\n群里每条消息的时间由群统一记下，不跟着谁的手机走。"
+ },
+ {
+  "k": 188,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你的手机\n18:21，草稿箱存下一句：“我还没决定要不要读，等我确认。”这条草稿没有发出去。你手机上的时间和群里的对得上。"
+ },
+ {
+  "k": 189,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "新闸路的名字来自苏州河上的一座闸。苏州河上先后筑过老闸、新闸两座水闸，用来挡潮、蓄水。\n如今闸早已不在，“新闸”留作了地名，这条穿过静安的马路便由此得名。你今晚沿着它走的，只是很短的一段。"
+ },
+ {
+  "k": 190,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "账目分清，可最离奇的是时间——阿棠手机快4分钟、手表慢3分钟，而你在 18:21 才在草稿箱写下“我还没决定”。\n校准三块不同步的钟表，把今天傍晚这四件事按真实标准时间从早到晚排成一条线，看看顾舟说那句“好”究竟抢在了哪一分钟。"
+ },
+ {
+  "k": 191,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：三块钟的误差"
+ },
+ {
+  "k": 192,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "陈谨又发来一条，没头没尾：“天好像要下雨了。你那边，带伞了吗？”\n你看了看怀里那把来路不明的干伞，打了“带了”两个字，又删掉。这把伞是谁的，你自己都说不清。"
+ },
+ {
+  "k": 193,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回应留下了，证据一条没丢。顾舟的头像亮了一下，又灰了。\n他到底在忙什么，忙得连一句解释都顾不上？沿新闸路往前走，去胶州路口。"
+ },
+ {
+  "k": 194,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "五年前的字条"
+ },
+ {
+  "k": 195,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "走到新闸路与胶州路口，顾舟居然掏出一张五年前的玩笑字条当「永久授权书」，听听他还能怎么狡辩。"
+ },
+ {
+  "k": 196,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿棠又发来一条：“顾舟帮我挂完横幅就走了，一路没拐弯。他应该早回你家那边了。”\n你没接话，把手机揣回兜里。到新闸路和胶州路的路口，先看看这条路到底通向哪里。"
+ },
+ {
+  "k": 197,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿新闸路走到胶州路口，你越想越不对劲：阿棠说顾舟顺着新闸路一路没拐弯，可你家在反方向——他根本不是回你家。那他到底去了哪儿？\n偏偏这时顾舟才回了一句没头没尾的话：“你忘了五年前咱们在大学操场跑完步写的那张纸？”\n你站在树影下回想：那天晚上，你们到底绕着操场跑了多少圈，你才写下那张纸？"
+ },
+ {
+  "k": 198,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "胶州路从新闸路到武定路这一段，列在街道2026年的工作计划里，要做改造。你今晚看到的围挡、新铺的路面，或者还没动工的旧样子，都只是这条街某一天的样子。\n这几年，“延武胶”又因为街边的咖啡小店被写进各种指南。小店换得快，路名不换。"
+ },
+ {
+  "k": 199,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "顾舟的消息接二连三地跳出来，一条比一条长。\n顾舟：刚才一直在替你跑下一件事，没顾上看手机。\n顾舟：十三圈，你还记得吗？你说再跑一圈就敢把开头念给人听，结果我们跑了十三圈。\n顾舟：朗读是我替你答应的。陪陈谨走一段，也是。我以为我是在替你完成你自己的愿望。\n顾舟：我是照着一张纸做的。字是你亲手写的，我一直替你收着。今天这两件事，上面都有。我想，替你都答应下来，你就不用再拖了。\n可五年前的一张纸，凭什么就成了今天的许可？"
+ },
+ {
+  "k": 200,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "顾舟又补了两条，像是怕你挂电话：\n“橙子那个是我顺嘴。老板说一箱打九折，我替你算了算，挺划算的。”\n“说正经的。那把伞在你门口靠了两年，你每次出门都绕着它走。我替你还，是想替你把这件事做完。可我好像连你没说出口的那句，也一起替你说了。”"
+ },
+ {
+  "k": 201,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "材料A 昨晚的委托\n日期：昨晚。内容：帮我还伞、还书，转交空白邀请卡。参加活动、上台朗读、约时间见面，都请她们等我本人确认。标记：已发给顾舟。"
+ },
+ {
+  "k": 202,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：材料A 昨晚的委托"
+ },
+ {
+  "k": 203,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "材料B 五年前的愿望草稿\n来历：五年前毕业前夜，写在一张便利店小票背面。标题：十三圈之后。正文：总有一天，我想把自己写的那个很糟糕的开头念给朋友听；也想在朋友离开一座城市的时候，别只发一句一路顺风，能陪他好好走一段。标记：没写日期，也没写给谁。顾舟说，它在他钱包里夹了五年。"
+ },
+ {
+  "k": 204,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：材料B 五年前的愿望草稿"
+ },
+ {
+  "k": 205,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "材料C 今天没发出去的回复\n日期：今天18:21。正文：我还没决定要不要读，等我确认。标记：你的草稿，没有发出，也没提到散步。"
+ },
+ {
+  "k": 206,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：材料C 今天没发出去的回复"
+ },
+ {
+  "k": 207,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "路线的破绽和那张旧纸，都有了着落。\n还剩最后一个街角。顾舟在那儿，陈谨也在。今晚第一次，你不用再追着谁的消息跑了。"
+ },
+ {
+  "k": 208,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "这回我自己说"
+ },
+ {
+  "k": 209,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "走到延武胶最后一个街角，替身代跑业务正式打烊。那些被顾舟自作主张应下的局，现在轮到你亲自收场。"
+ },
+ {
+  "k": 210,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿胶州路走到武定路口。顾舟就在前面，陈谨也在。\n你走得比刚才慢。做完的交接不用重做；剩下的，是哪些事必须由你自己点头，还有最后这一段路，谁来走。"
+ },
+ {
+  "k": 211,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "路口一家小店的橱窗外，木凳上趴着一只打盹的胖三花猫，脖圈纸牌上写着“团长的饭搭子·饭点串门（团长常驻永嘉路309号）”。\n你一抬头，路口那头的咖啡角亮着暖灯，顾舟正举着两杯热美式冲你挥手，旁边坐着的正是明天一早就要离开上海的陈谨。顾舟没走过来，先低头在手机上打字。你的手机震了一下——他人就在五十米外，还是选了打字。有些话，当面大概说不出口。"
+ },
+ {
+  "k": 212,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "顾舟"
+ },
+ {
+  "k": 213,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "坦白吧——武定路面包房门口那个塞给你干雨伞、说你早到七分钟的路人，是我花一杯拿铁请街角跑腿演的。\n\n这城市里哪有什么替你赴约的替身？不过是怕你又缩在家里错过陈谨明早的火车，才硬把你骗出家门的老朋友。\n\n那把干伞是我的。天气预报说今晚有雨，你撑回去——这一把，不用谁替你还。\n\n共享位置也是我动的手脚。手机我押在跑腿那儿，让他在面包房门口等你；“在路上，晚点说”是自动回复。不这样，你不会出门。等跑腿把手机送回我手上，你已经站到胶州路口了。"
+ },
+ {
+  "k": 214,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "陈谨的消息\n我明天就搬去另一座城市了，不需要你安排什么盛大的告别。你愿意的话，今天聊几句、走一小段就够了；不方便，也请直接告诉我。"
+ },
+ {
+  "k": 215,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：陈谨的消息"
+ },
+ {
+  "k": 216,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "替身的戏法拆穿了，剩下的只有你自己的事。两年前那场大雨里陈谨把伞借给你，伞你留了两年，没敢说出口的话也留了两年。\n走完最后这几步之前，先把那句你真正想亲口告诉陈谨的话写下来——这一次，别再让顾舟或任何“替身”替你按发送。"
+ },
+ {
+  "k": 217,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "陈谨又补了一条，没等你回：\n“对了，顾舟替你答应的时候，我就知道不是你。你答应事情从来不说‘一定’，你只会说‘行吧’。”\n“我那句谢谢是故意的。我想看看，你会不会自己来。”\n“伞你留了两年。我也等了两年。”\n你站在路口，忽然有点想笑，又有点想哭。原来今晚最先识破这件事的，不是你。原来在等的，也不只是你。"
+ },
+ {
+  "k": 218,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "武定、延平、胶州，这几条路的名字，都不是从上海本地长出来的。上海不少马路借用外地的地名，这个习惯从租界时期一直延续下来，胶州就是山东的地名。只有新闸路的“新闸”，说的是苏州河上那座闸。\n你今晚在好几个外地的地名之间绕了一圈，走的其实只有几百米。"
+ },
+ {
+  "k": 219,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "纸条写好了，握在掌心带着一点体温。咖啡角暖黄的灯光就落在前方五十米处——顾舟端着两杯热美式一脸心虚地冲你笑，陈谨安静坐在窗边望着街口。\n先怎么跟爱加戏的老友算清边界，再怎么走向等了你两年的陈谨？这一次，不再由任何人替你赴约——轮到你亲自做出最后两步决定。"
+ },
+ {
+  "k": 220,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这一晚，终于没有人再替所有人写结局。\n最后几步路，你自己走。"
+ },
+ {
+  "k": 221,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局一·一起去，各说各的"
+ },
+ {
+  "k": 222,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "他陪着，话由你自己说。"
+ },
+ {
+  "k": 223,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你和顾舟一起走到陈谨面前。顾舟先说自己的部分：“替他答应，是我越界了。”\n你接着说：“我来晚了。但今天想不想走这一段，我现在可以自己回答。”\n陈谨笑了：“你们俩总算不像同一个人的两个客服了。”没有什么完美的和解，只是各自把话说回了自己名下。周五读不读，你会亲自回复阿棠。"
+ },
+ {
+  "k": 224,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在咖啡角外先听了顾舟的解释，最后又让他站在你身边。他陪着，可没有再替你说一个字。\n送陈谨回去的路上真下起了雨。顾舟撑开那把干伞，伞面一路偏向你这边，他半边肩膀湿透了。你没说谢谢，只说：“下回我自己撑。”\n走到路口，顾舟忽然说：“橙子那事，我明天去跟老板退。”陈谨笑出了声。你也跟着笑，笑着笑着，眼眶有点热。\n她明天还是要走。可这一段路，是你自己走过来的。你第一次觉得，那个写了五年的开头，也许可以念给她听了。"
+ },
+ {
+  "k": 225,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "——没有人能替你点头。今晚，你亲自点了。"
+ },
+ {
+  "k": 226,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局二·这次，我自己回答"
+ },
+ {
+  "k": 227,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "发送键，是你自己按的。"
+ },
+ {
+  "k": 228,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "顾舟停在街角，没再替你安排最后一步。你走向陈谨，说了两句不太漂亮的话：“那句答应不是我说的。伞也不该让别人替我还。”\n“我今天想和你走一小段。还有一句话，两年前就该说。”\n她说：“那你边走边说。”\n手机上，阿棠的对话框还在等回复。你没有回那句用了两年的“行吧，下回”，也没让任何人替你按发送。原来赴约，不需要先变成另一个人。"
+ },
+ {
+  "k": 229,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在咖啡角外先把代理权收了回来，最后一段路也是一个人走的。顾舟在街角等你，没有追上来，这是他今晚做得最对的一件事。\n你送陈谨到路口，雨才落下来。你撑开那把干伞，举到她头顶。两年前是她把伞塞给你，自己跑进雨里；这一次，谁也没有跑。\n你给阿棠回：“周五读不读，让我想到明天中午，我自己告诉你。”这一次，发送键是你自己按的。\n第二天早上，陈谨发来一张车窗外的照片，没有配字。你看了很久，回了一句：“到了说一声。”"
+ },
+ {
+  "k": 230,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "结局三·一人说一句就够了"
+ },
+ {
+  "k": 231,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "一人一句，各归各名。"
+ },
+ {
+  "k": 232,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你们决定轮流把误会讲清，不把所有解释挤成一场演讲。顾舟去跟阿棠说明，那句承诺是谁说的；你亲自给陈谨发了一个可以拒绝的散步邀请。\n临走前，顾舟问：“要不要我陪你练练那个开头？”\n你说：“可以练。读不读，我再决定。”\n那天晚上，最像你的那个人不再替你赴约，而是等你把一句话说完。"
+ },
+ {
+  "k": 233,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "一松一紧，你和顾舟把今晚分成了两半：该他认的，他去认；该你说的，你自己说。\n回家的路上，你把草稿箱里那句存了一晚的“我还没决定”，原样发给了阿棠。犹豫也是一种回答，只要是你自己说的。\n陈谨走之前问你：“那个开头，到底写的什么？”你说：“我还没决定读不读。决定了，第一个告诉你。”\n第二天一早，她发来一张车窗外的照片：“走了。伞我带着。”你回了三个字。是哪三个字，只有你们俩知道。"
+ },
+ {
+  "k": 234,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市静安区武定路与延平路交叉口"
+ },
+ {
+  "k": 235,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市静安区延平路与新闸路交叉口"
+ },
+ {
+  "k": 236,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市静安区新闸路与胶州路交叉口"
+ },
+ {
+  "k": 237,
+  "topic": 9914501,
+  "topicName": "冒牌货",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市静安区胶州路与武定路交叉口（延武胶咖啡角外公共人行道）"
+ },
+ {
+  "k": 238,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 永嘉路红砖街角打卡"
+ },
+ {
+  "k": 239,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在永嘉路与陕西南路交叉口，拍下路牌、红砖老院墙或洋房门头外立面（只拍固定建筑，不拍活猫）。"
+ },
+ {
+  "k": 240,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.photo_require_desc",
+  "flag": null,
+  "zh": "拍下永嘉路/陕西南路路牌、沿街红砖老院墙或老洋房门头等固定建筑景物（无需拍猫，不拍路人正脸）"
+ },
+ {
+  "k": 241,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "永嘉路街角 · 红砖与路牌留影"
+ },
+ {
+  "k": 242,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "徐汇漫步 · 永嘉路街角"
+ },
+ {
+  "k": 243,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在交叉口公共人行道，拍下永嘉路路牌、红砖老院墙或洋房门头等固定建筑，不拍路人、不拍活猫"
+ },
+ {
+  "k": 244,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面包含永嘉路路牌、红砖老院墙或老洋房固定外立面"
+ },
+ {
+  "k": 245,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "只需要拍永嘉路路牌、红砖院墙或老洋房外立面等固定景物。"
+ },
+ {
+  "k": 246,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "不需要寻找也不需要拍摄活猫，避开行人和车流即可。"
+ },
+ {
+  "k": 247,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍下固定街角建筑或路牌，或点击跳过继续。"
+ },
+ {
+  "k": 248,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "红砖配梧桐，徐汇慢生活的开场仪式感有了。别急着走，咱们就站在街口聊聊永嘉路的老名字。"
+ },
+ {
+  "k": 249,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "如果人流较多，抬头拍永嘉路路牌或红砖墙头也很出片，也可以点跳过继续漫步。"
+ },
+ {
+  "k": 250,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "午后阳光落在永嘉路与陕西南路交叉口，红砖老院墙配着斑驳梧桐影，随手一帧都像杂志封面。墙根下三张手绘寻猫启事让人忍俊不禁——同一只右爪踩白袜的胖猫，居然在三条街身兼“团长”“模特”“领导”三职。\n\n出发前，先站在交叉口公共人行道上，给永嘉路的蓝白路牌或红砖老院墙拍一张固定建筑打卡照吧（注意：只拍建筑或路牌，不需要找猫，也不要拍路人）。"
+ },
+ {
+  "k": 251,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在永嘉路与陕西南路交叉口公共人行道，拍下永嘉路路牌、红砖老院墙或老洋房外立面。"
+ },
+ {
+  "k": 252,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在永嘉路与陕西南路交口外侧，拍一段向阳的红砖院墙、窗台或梧桐树影即可。"
+ },
+ {
+  "k": 253,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不需要真的拍到猫，也不必进弄堂，拍出老街区温柔的采光角落就能通过。"
+ },
+ {
+  "k": 254,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "清晰拍下永嘉路沿街红砖墙、窗台或弄口外景即可铸成手账卡。"
+ },
+ {
+  "k": 255,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 永嘉路的老名字"
+ },
+ {
+  "k": 256,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "顺着永嘉路往西走，听听这条经典法租界梧桐马路在 1943 年前的旧称。"
+ },
+ {
+  "k": 257,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "永嘉路是衡复历史文化风貌区里最耐逛的几条马路之一，一路上老洋房、新式里弄和安静的小院子错落排开。它的现名取自浙江温州古称“永嘉”，不过在 1943 年之前，老上海人管它叫一个很洋气的法租界路名。"
+ },
+ {
+  "k": 258,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "补出永嘉路 1943 年以前的老名字"
+ },
+ {
+  "k": 259,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.answer",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "西爱咸斯路"
+ },
+ {
+  "k": 260,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.format",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "路"
+ },
+ {
+  "k": 261,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "霞"
+ },
+ {
+  "k": 262,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "斯"
+ },
+ {
+  "k": 263,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "飞"
+ },
+ {
+  "k": 264,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "西"
+ },
+ {
+  "k": 265,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "当"
+ },
+ {
+  "k": 266,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "森"
+ },
+ {
+  "k": 267,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "爱"
+ },
+ {
+  "k": 268,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "福"
+ },
+ {
+  "k": 269,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "咸"
+ },
+ {
+  "k": 270,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "贝"
+ },
+ {
+  "k": 271,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hangman.pool",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "开"
+ },
+ {
+  "k": 272,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "霞飞路是淮海中路，福开森路是武康路，贝当路是衡山路——这三条都不是。"
+ },
+ {
+  "k": 273,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "是一串法语人名音译，开头两个字是“西爱”。"
+ },
+ {
+  "k": 274,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案是「西爱咸斯路」。"
+ },
+ {
+  "k": 275,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "记下这个冷知识，下次和朋友走过永嘉路，顺口提一句“西爱咸斯路”，瞬间化身老上海通。前面几分钟就到慎成里弄口了。"
+ },
+ {
+  "k": 276,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还差几格。法租界老路名多是法国人名的音译，把霞飞、福开森、贝当这几条先排除掉再拼。"
+ },
+ {
+  "k": 277,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 慎成里与“石库门”的由来"
+ },
+ {
+  "k": 278,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "路过永嘉路 291 弄慎成里弄口，聊聊上海人天天挂在嘴边的“石库门”为什么叫石库。"
+ },
+ {
+  "k": 279,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿着树荫走到永嘉路 291 弄慎成里弄口外侧。这片建于上世纪二三十年代的红砖新式里弄，至今保留着浓浓的上海烟火气——听说爱给胖猫起名“领导”的周伯就住在弄堂里头。\n\n我们不打扰居民，站在弄口公共人行道瞄一眼古朴的门头就好。聊到上海里弄，大家常说“石库门”，但你知道最初的“石库”二字其实是从上海话演变来的吗？"
+ },
+ {
+  "k": 280,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "上海最具代表性的传统民居“石库门”，它的名字最初来源于哪种建筑特征？"
+ },
+ {
+  "k": 281,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "念一下上海话里“石箍门”的发音"
+ },
+ {
+  "k": 282,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "用花岗岩条石做成门框，把木门“箍”在里面（石箍门）"
+ },
+ {
+  "k": 283,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了！最初用整块条石“箍”住乌漆厚木门，上海话叫“石箍门”，后来雅化写成“石库门”，一下子传遍全国。"
+ },
+ {
+  "k": 284,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "每家门口都建了一座装粮食的石头仓库"
+ },
+ {
+  "k": 285,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "听着很富足，其实“库”字是上海话“箍”字的谐音，指的是石头门框把大门牢牢箍住。"
+ },
+ {
+  "k": 286,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为弄堂里的石板路是从水库边运来的"
+ },
+ {
+  "k": 287,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "不是水库哦，秘密就在每家每户那扇厚重的条石门框上。"
+ },
+ {
+  "k": 288,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "当年住户喜欢在门洞里收藏奇石"
+ },
+ {
+  "k": 289,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "老上海里弄讲究实用气派，“石库”原指用花岗岩条石做门框“箍”住双扇木门。"
+ },
+ {
+  "k": 290,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "传统上海民居大门多是双扇黑漆木门，外圈用坚固的条石围框。"
+ },
+ {
+  "k": 291,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "上海话管这种用石头箍住木门的结构叫“石箍门”，后来写成了“石库门”。"
+ },
+ {
+  "k": 292,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案是「用花岗岩条石做成门框，把木门“箍”在里面（石箍门）」。"
+ },
+ {
+  "k": 293,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "原来“石库门”原本叫“石箍门”，读一遍沪语发音立马恍然大悟。往前走几十步，就是漂亮的口袋广场嘉澜庭了。"
+ },
+ {
+  "k": 294,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "提示一下：“库”原本是“箍”（紧紧套住、围住）的谐音，说的就是大门外圈的那副石框。"
+ },
+ {
+  "k": 295,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在永嘉路人行道上，顺着梧桐长廊面朝慎成里弄口和更远处的嘉澜庭——也就是永嘉路往西偏南的方向。"
+ },
+ {
+  "k": 296,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "永嘉路大致呈东西微偏南走向，往291弄和309号方向约 256°。"
+ },
+ {
+  "k": 297,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "将手机指向西偏南（231°–281°均可）稳住 2 秒即可锁定猫步方向。"
+ },
+ {
+  "k": 298,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 嘉澜庭红砖拱廊打卡"
+ },
+ {
+  "k": 299,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "来到永嘉路 309 号嘉澜庭口袋广场外，拍一张红砖拱廊或复古院墙打卡照。"
+ },
+ {
+  "k": 300,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在永嘉路 309 号嘉澜庭临街外侧，拍下红砖拱廊、口袋广场铭牌或红砖院墙。"
+ },
+ {
+  "k": 301,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "永嘉路 309 号 · 嘉澜庭红砖拱廊"
+ },
+ {
+  "k": 302,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "徐汇漫步 · 嘉澜庭口袋广场"
+ },
+ {
+  "k": 303,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在临街外侧公共人行道收入红砖拱廊、院墙或街角绿植，不拍路人正脸、不拍活猫"
+ },
+ {
+  "k": 304,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面包含永嘉路 309 号嘉澜庭红砖拱廊、院墙或固定入口景观"
+ },
+ {
+  "k": 305,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在 309 号临街公共区域，拍红砖拱廊、院墙或招牌都可以。"
+ },
+ {
+  "k": 306,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "只拍固定建筑与景观，不打扰路人，也无需拍摄动物。"
+ },
+ {
+  "k": 307,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍下嘉澜庭红砖建筑或点击跳过即可继续。"
+ },
+ {
+  "k": 308,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "红砖拱廊在阳光下特别出片。广场边上有树荫长椅，咱们顺势聊个轻松话题歇歇腿。"
+ },
+ {
+  "k": 309,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "光线偏亮或有遮挡时，换个角度拍红砖墙面特写，或者点跳过继续。"
+ },
+ {
+  "k": 310,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "永嘉路 309 号的嘉澜庭，是徐汇街区更新里特别讨喜的一处小巧口袋广场。保留下来的红砖墙、圆弧拱廊与几株绿树配在一起，成了街坊们歇脚晒太阳的秘密客厅。\n\n故事里，水彩画手林眠常在廊下画红砖光影。站在临街公共人行道上，给这座精致的红砖拱廊或院墙拍一张固定建筑纪念照吧（不拍路人、不拍活猫）。"
+ },
+ {
+  "k": 311,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "翻回第一章“原片信息”卡逐张核对拍摄日期，别被“群聊记录”上的发送时间带偏；再对照陆眉的回执，点点今天下午在哪儿。"
+ },
+ {
+  "k": 312,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "今天是6月18日：往回数，6月11日是一周前，6月12日是六天前。说法里的日子只要和原片对不上，哪怕只差几天，也算对不上。"
+ },
+ {
+  "k": 313,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "对不上的说法：照片B昨天拍、今天走丢、身兼三职；核实过的事实：照片A一周前、照片C三年前、沙发上睡觉。"
+ },
+ {
+  "k": 314,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 梧桐区的理想周末下午"
+ },
+ {
+  "k": 315,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在嘉澜庭外吹吹风，轻松选一种你最向往的徐汇梧桐区周末打开方式。"
+ },
+ {
+  "k": 316,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "聊到这儿，三张寻猫启事背后的小秘密也渐渐明朗了——胖猫根本没丢，只是原本在永嘉路住得最久的街坊陆眉要搬家了，大家不好意思直说舍不得，才借着“找猫”在墙上隔空喊话。\n\n站在满眼红砖与树影的嘉澜庭外，如果给你一整个没有日程表的晴朗周末下午，留在徐汇梧桐区，你最想怎么虚度这三小时？"
+ },
+ {
+  "k": 317,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "如果拥有一个完全自由的晴朗下午，在徐汇梧桐区你最想怎么度过？"
+ },
+ {
+  "k": 318,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "梧桐区的三小时偷闲"
+ },
+ {
+  "k": 319,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "没有对错，选一个最让你心动的慢生活画面吧。"
+ },
+ {
+  "k": 320,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "买杯冰美式坐在口袋广场长椅上，看树影慢慢移动"
+ },
+ {
+  "k": 321,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "不设导航，顺着红砖小马路一路拍门牌和洋房窗台"
+ },
+ {
+  "k": 322,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "和朋友找家沿街小店靠窗坐下，从两点聊到天边变粉"
+ },
+ {
+  "k": 323,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "咖啡与树影的下午"
+ },
+ {
+  "k": 324,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "冰块在杯子里轻轻碰响，梧桐叶影从鞋尖挪到长椅扶手，什么都不干也觉得赚到了。"
+ },
+ {
+  "k": 325,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "长椅冰美式"
+ },
+ {
+  "k": 326,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "无目的扫街漫游"
+ },
+ {
+  "k": 327,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "每拐过一个路口都有新发现，相册里塞满阳光、老门牌和漂亮窗框，步数不知不觉就达标了。"
+ },
+ {
+  "k": 328,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "无导航扫街"
+ },
+ {
+  "k": 329,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "窗边闲话时光"
+ },
+ {
+  "k": 330,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "窗外是骑单车掠过的行人，窗内是漫无边际的闲聊，徐汇的温柔一半都藏在这种下午里。"
+ },
+ {
+  "k": 331,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "靠窗聊闲天"
+ },
+ {
+  "k": 332,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这是个轻松的生活方式选择，选哪个都很棒。"
+ },
+ {
+  "k": 333,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "凭此刻的心情挑一个最想做的事就行。"
+ },
+ {
+  "k": 334,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "光想想就觉得周末变长了。继续沿着永嘉路转襄阳南路去建国西路，路上再顺带解开一个“法国梧桐”的小误会。"
+ },
+ {
+  "k": 335,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "太阳从东边升起，正午爬到头顶，下午往西斜；晒了一整天的石头，要到傍晚才最暖。"
+ },
+ {
+  "k": 336,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "朝东的最早；要等太阳爬到头顶的第二；朝西的山墙第三；晒了一整天的石门槛最后。"
+ },
+ {
+  "k": 337,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "顺序：陆眉家朝东窗台 → 嘉澜庭院心 → 慎成里朝西山墙 → 步高里石门槛。"
+ },
+ {
+  "k": 338,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · “法国梧桐”其实不姓梧桐？"
+ },
+ {
+  "k": 339,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走在浓密的梧桐树冠下，顺便聊聊上海人最爱的行道树身上的有趣小误会。"
+ },
+ {
+  "k": 340,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "抬头看行道树：把树名和它的样子连起来"
+ },
+ {
+  "k": 341,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "悬铃木"
+ },
+ {
+  "k": 342,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "银杏"
+ },
+ {
+  "k": 343,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "香樟"
+ },
+ {
+  "k": 344,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "白玉兰"
+ },
+ {
+  "k": 345,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "常绿，叶子小而有清香"
+ },
+ {
+  "k": 346,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "枝头垂着小铃铛似的球果"
+ },
+ {
+  "k": 347,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "上海市花，春天开大朵白花"
+ },
+ {
+  "k": 348,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "叶像小扇子，秋天满树金黄"
+ },
+ {
+  "k": 349,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "“法国梧桐”的植物学大名叫悬铃木，名字就藏着它的样子。"
+ },
+ {
+  "k": 350,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "银杏叶像小扇子；上海市花是白玉兰；一年四季都绿、叶子揉一揉有香味的是香樟。"
+ },
+ {
+  "k": 351,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "悬铃木↔小铃铛球果；银杏↔小扇子叶；香樟↔常绿有清香；白玉兰↔上海市花。"
+ },
+ {
+  "k": 352,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "抬头看看树枝，说不定还能发现几颗晃晃悠悠的小“铃铛”。转到建国西路 170 弄，著名的步高里牌楼就在前面。"
+ },
+ {
+  "k": 353,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有连得不对的。先从最有把握的一条连起：枝头挂着小铃铛的，就是“法国梧桐”。"
+ },
+ {
+  "k": 354,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "从嘉澜庭往襄阳南路、建国西路方向走，头顶高大的行道树一路搭起天然绿伞。上海人嘴里天天念叨“梧桐区”“法国梧桐”，不过植物学家每次听见都会笑着摆摆手——它既不是原产法国，严格来说也不属于中国本土的梧桐树。"
+ },
+ {
+  "k": 355,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 步高里牌楼与 1930 年"
+ },
+ {
+  "k": 356,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到建国西路 170 弄步高里牌楼外，抬头看看这座刻着中法双语的老牌楼。"
+ },
+ {
+  "k": 357,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "转到建国西路与陕西南路附近，一座气派又雅致的中国式红瓦门楼立刻抓住视线——这就是大名鼎鼎的步高里！它是上海保存最完整的典型石库门里弄之一，著名作家巴金当年就曾住在这里，写下了《海的梦》等作品。\n\n站在牌楼外侧人行道抬头看一眼，中式牌楼正上方既写着中文“步高里”，还刻着法文名字 Cité Bourgogne 和它的建成公元年份。"
+ },
+ {
+  "k": 358,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "抬头看牌楼：“步高里”旁刻着的建成年份是？"
+ },
+ {
+  "k": 359,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.qa.answerText",
+  "flag": "REVIEW_ONLY(server-judged)",
+  "zh": "1930、1930年"
+ },
+ {
+  "k": 360,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在牌楼外侧人行道抬头，牌楼正中上方刻着四位阿拉伯数字年份。"
+ },
+ {
+  "k": 361,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "它是 20 世纪 30 年代的第一年，正好是整十年份。"
+ },
+ {
+  "k": 362,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案是「1930」。"
+ },
+ {
+  "k": 363,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "1930 年的红瓦牌楼至今稳稳立在梧桐树影里，见证了一代又一代街坊的搬来与告别。"
+ },
+ {
+  "k": 364,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "抬头看步高里牌楼最上方中间位置，那四个数字就在“步高里”三个字旁边。"
+ },
+ {
+  "k": 365,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 门楼下的温柔告别"
+ },
+ {
+  "k": 366,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在步高里牌楼外，替要搬走的街坊陆眉和三位爱猫邻居，选一种最舒服的告别方式。"
+ },
+ {
+  "k": 367,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "三张寻猫启事的谜底彻底暖洋洋地解开了：谁都知道胖猫只是在三条街轮流干饭，大家真正舍不得的，是一起在永嘉路晒过三年太阳的老邻居要搬去新街区了。\n\n站在 1930 年的步高里红瓦牌楼下，把最后的告别节奏交给你——你觉得哪种方式最温柔、最没有负担？"
+ },
+ {
+  "k": 368,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "替即将搬家的陆眉和三位永嘉路街坊，选定一种最舒服的告别安排。"
+ },
+ {
+  "k": 369,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "步高里门楼下的十分钟之约"
+ },
+ {
+  "k": 370,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "三种告别都轻柔体面，选一个最符合你心意的收尾吧。"
+ },
+ {
+  "k": 371,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "私下轻声问她一句，让她自己把大家请来门楼下喝杯茶"
+ },
+ {
+  "k": 372,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "在街坊群里大大方方问一句，由她自己定下四点二十见一面"
+ },
+ {
+  "k": 373,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "不办聚会，把三句真挚的祝福分别发给她，不用回复"
+ },
+ {
+  "k": 374,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 今天不用猫主持"
+ },
+ {
+  "k": 375,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "四点二十，门楼底下不用胖猫当借口，她笑盈盈地把三位街坊请来碰了杯热茶，约好搬家后还要常回来逛梧桐街。"
+ },
+ {
+  "k": 376,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "今天不用猫主持"
+ },
+ {
+  "k": 377,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 她自己定了时间"
+ },
+ {
+  "k": 378,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "群里瞬间冒出一排“早就等着你开口啦”。四点二十阳光刚好斜进牌楼，短短十分钟的告别轻松又热闹。"
+ },
+ {
+  "k": 379,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "她自己定了时间"
+ },
+ {
+  "k": 380,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 三条不用回的消息"
+ },
+ {
+  "k": 381,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "没有忙乱的散伙饭，她坐在搬家纸箱旁，把三条“随时欢迎回永嘉路喝咖啡”的消息一条一条看完，心里满是暖意。"
+ },
+ {
+  "k": 382,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "三条不用回的消息"
+ },
+ {
+  "k": 383,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三种结局都会完整通关并记录你的专属选择。"
+ },
+ {
+  "k": 384,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "没有标准答案，选最让你觉得舒服自在的那一种就好。"
+ },
+ {
+  "k": 385,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "徐汇梧桐区的治愈散步圆满结束。顺着建国西路或陕西南路走几步，满街都是惬意的小咖啡馆和面包房，祝你逛得开心。"
+ },
+ {
+  "k": 386,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三个选项没有对错，会分别解锁三种不同温度的永嘉路告别结局。"
+ },
+ {
+  "k": 387,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "私下轻问会促成门楼下的十分钟小聚；群里直球会让她自己定时间和地方；选不办聚会，则由街坊各自送上一条不用回的消息。"
+ },
+ {
+  "k": 388,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "按你的心意选出一种温柔的告别安排，即可解锁对应的永嘉路结局章。"
+ },
+ {
+  "k": 389,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "借一只在三条街干饭的胖猫，慢逛徐汇梧桐区的红砖洋房与老弄堂"
+ },
+ {
+  "k": 390,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【★ 轻松城市漫游 · 徐汇梧桐区治愈散步 · 单人/情侣/朋友皆宜】\n午后两点的阳光斜切过徐汇永嘉路的梧桐叶，红砖墙外并排贴着三张画风迥异的寻猫启事——炭笔喊它“团长”，水彩叫它“模特”，毛笔字称它“领导”，仔细一看全是同一只圆滚滚的大胖猫。\n\n别担心，我们不用满街抓猫，也绝不打扰真实街猫！今天只是借着这位“时间管理大师”的巡游路线，从永嘉路×陕西南路慢悠悠逛过慎成里、嘉澜庭，一直走到建国西路 170 弄步高里的红瓦牌楼，边走边聊衡复风貌区的红砖洋房、石库门典故与梧桐树冷知识，拍几张高颜值固定建筑打卡照。\n\n猫咪与街坊故事为虚构；永嘉路、慎成里、嘉澜庭与步高里建筑史实为真。\n\n【漫步贴士】\n• 路线：永嘉路×陕西南路 → 慎成里弄口（永嘉路 291 弄外）→ 永嘉路 309 号嘉澜庭外 → 襄阳南路 → 建国西路 170 弄步高里牌楼外，单向约 1.4 公里，轻松走拍约 60–75 分钟。\n• 推荐时段：09:30–17:30 日间光影最佳。\n• 文明漫步：全程在公共人行道完成，不进居民弄堂、不拍路人正脸、不拍也不惊扰真实街猫，所有拍照打卡均针对固定建筑与路牌。"
+ },
+ {
+  "k": 391,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "一猫三主"
+ },
+ {
+  "k": 392,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市徐汇区·永嘉路—襄阳南路—建国西路—陕西南路一带"
+ },
+ {
+  "k": 393,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "你先私下轻声问了一句。四点二十，门楼底下，她自己把大家请来了。"
+ },
+ {
+  "k": 394,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "你在群里温和地问了一句。她先把话接住，再自己定下了四点二十的茶约。"
+ },
+ {
+  "k": 395,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "没有大张旗鼓的告别局，三个人的祝福分别送到要搬走的人手里，她一条一条慢慢看完。"
+ },
+ {
+  "k": 396,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "永嘉路红砖街角"
+ },
+ {
+  "k": 397,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "从永嘉路与陕西南路交口出发，看看三张好笑的寻猫启事，聊聊这条梧桐马路的前世今生。"
+ },
+ {
+  "k": 398,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "两点差三分，你在永嘉路和陕西南路的路口，被一面墙拦住了。\n红砖院墙上并排贴着三张手绘寻猫启事，浆糊还没干透，边角被风掀起来又落下去。身后陕西南路的车流一阵一阵，没有人停下来看它们。\n你本来也只是路过。可今天你不能只是路过——你手里攥着的，是永嘉路邻里群这个星期四下午的值班登记表。"
+ },
+ {
+  "k": 399,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天是六月十八日，梅雨季里难得放晴的一个下午。梧桐枝在头顶几乎搭成一条廊，叶子一抖，就落下几滴昨夜的雨；人行道的水洼里晃着碎太阳。\n你搬来衡复这一片才半年，邻居的名字还叫不全。群主出差前把值班塞给你：“看看快递，看看猫狗，不累。”\n置顶群规只有一条要紧：走失登记，当天五点前要么填“已找到”，要么转交街道。"
+ },
+ {
+  "k": 400,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你凑近那面墙。\n左边一张是炭笔，线条又急又抖：“急寻团长”。中间一张是水彩，胡子根根分明：“寻找模特”。右边一张是毛笔字，龙飞凤舞：“领导失联”。\n三张纸底端，都认认真真按了一枚红印：今天走丢。\n你差点笑出声——三张画笔风南辕北辙，画的却分明是同一只左耳缺个小口、右前爪踩着白袜子的黑白胖猫。"
+ },
+ {
+  "k": 401,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“看什么，它又不会丢。”身后有人慢悠悠开口。\n是周伯。鬓角花白，短袖衬衫熨得笔挺，手里一把扇骨磨得发亮的折扇，扇面上的毛笔字，和墙上其中一张启事是一个笔路。\n他说自己在前面慎成里住了四十年，今天下午出来，是“顺路”。\n你问他顺的是哪条路。他把扇子“啪”地一合：“顺路就是顺路。”"
+ },
+ {
+  "k": 402,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "林眠是一路小跑过来的，画夹在背后一颠一颠，袖口蹭着一道钴蓝的水彩。\n她把画册翻给你看：四十七页，页页都是这只猫——趴着的、打哈欠的、只肯给一个后脑勺的。“第四十八页还空着，”她说，“它答应过要来的。”\n说完她瞥了周伯一眼。两个人谁也没打招呼，又像早就打过了。"
+ },
+ {
+  "k": 403,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后到的是小苏。她租住在附近一间亭子间，说话很轻，指腹上沾着黑黑的炭灰，手腕上还套着一卷撕了一半的封箱胶带。\n“今天一定得找到它。”她看着墙上的画，“过了今天，就……”\n后半句她没说完，低头去抚平启事翘起的那一角，抚了一遍，又抚了一遍。\n周伯的扇子停了一下。林眠把画册合上了。"
+ },
+ {
+  "k": 404,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三个人在墙根下站成一排，谁也不让谁。一个说它天天从自己弄口出发巡街，一个说它在老地方等着入画，一个只是反复问：今天还找得到吗？\n你翻开登记表，“失主”一栏只够写一个名字。可三张启事、三个称呼，说的明明是同一只猫。\n要是真丢了三只猫，永嘉路今天就热闹了；要是只丢了一只——那他们藏在启事后面的，又是什么话？"
+ },
+ {
+  "k": 405,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你先把能写的写上。毛色：黑白。特征：左耳缺个小口，右前爪白。体型：胖，很胖。\n写到“走失时间”，笔尖停住了。三张启事都写着“今天”，可没有一张写几点、在哪儿最后一次见到它。\n你在那一栏轻轻画了个问号。登记员的第一条规矩，你现在才算懂：先别信“今天”两个字。"
+ },
+ {
+  "k": 406,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三个人各自散开，说要“再去找找”：周伯回弄口，林眠去廊子，小苏说得先回家一趟。群里三个头像，却一直亮着。\n周伯走在最后，又回过身，扇子朝墙头一点：“这种天气它走不远。猫嘛，哪里晒得到太阳，就往哪里钻。”\n你看了一眼时间：两点零五分。离五点，还有不到三个钟头。"
+ },
+ {
+  "k": 407,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你站定在永嘉路与陕西南路交口外侧的梧桐树荫下，翻开街区寻猫手账。\n在核对三位街坊的证词前，先学着猫咪的眼睛看一眼这条街——在附近人行道找一处猫咪最爱打盹的向阳窗台、红砖墙角或老弄堂口，拍下你的第一张寻猫侦探手账照（别惊扰真实小动物，也别拍居民正脸）。"
+ },
+ {
+  "k": 408,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：墙上的三张启事"
+ },
+ {
+  "k": 409,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：墙根下的三个人"
+ },
+ {
+  "k": 410,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "这条街的两个名字"
+ },
+ {
+  "k": 411,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "永嘉路是法租界时期修起来的东西向马路，那时叫西爱咸斯路，1943年才改用浙江永嘉县的名字。如今它是上海六十四条“永不拓宽”的马路之一。\n路口另一条陕西南路，改名改得更勤：1911年初筑时叫宝隆路；1915年改叫亚尔培路；1943年改叫咸阳路；1946年才定名陕西南路。一条路，一百年里换了四个名字。一只猫有三个名字，也就不算稀奇了。\n来源：上海日报（shine.cn）永嘉路专文；上海市人民政府英文网“City Tour”栏目；澎湃新闻陕西南路路名专文。"
+ },
+ {
+  "k": 412,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "照片贴进手账，你把墙上三张手绘启事，连同巷尾陆眉——点点真正的主人——发来的猫牌照片，一起抄进了本子。\n同一只猫在这条街上居然兼任了四个名字：团长、模特、领导，还有它真正的本名“点点”。先看清每张启事是用什么笔画的，再看看谁身上沾着同一种墨色，把四个称呼和四位街坊一一连上。"
+ },
+ {
+  "k": 413,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：原片信息"
+ },
+ {
+  "k": 414,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：群聊记录"
+ },
+ {
+  "k": 415,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三个名字合成了一只猫。可群里那三张“今天的照片”，你越看越不对劲——它现在到底在哪儿，还是没人说得清。\n更怪的是：三个人好像都不太着急找猫，倒是很着急证明猫是自己的，也很着急让别人看见自己在找。沿永嘉路往西走，先去周伯的弄堂口。"
+ },
+ {
+  "k": 416,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "慎成里与嘉澜庭"
+ },
+ {
+  "k": 417,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "路过烟火温柔的慎成里弄口与红砖拱廊嘉澜庭，聊聊石库门和“法国梧桐”的趣味冷知识。"
+ },
+ {
+  "k": 418,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "点点的主人只回了一句“我问问家里人”，就再没动静。三个报失的人倒都在线，只是说法越来越怪。\n问他们是在哪儿认识的，各说各的；有人提了一句“最后一次”，马上又撤回了。\n周伯的弄堂口就在前面。登记表上“常出没地点”那一栏，先从这里填起。"
+ },
+ {
+  "k": 419,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周伯说，猫每天下午都从他住的慎成里（永嘉路291弄）弄口出发巡街。\n站在永嘉路人行道上，先打开罗盘，朝西偏南方向（约 256°）对准永嘉路往慎成里与嘉澜庭延伸的梧桐长廊——顺着这道猫步方向，就能走到老弄口。"
+ },
+ {
+  "k": 420,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：周伯的补充"
+ },
+ {
+  "k": 421,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "慎成里"
+ },
+ {
+  "k": 422,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "慎成里就是永嘉路291弄，是这一带常见的里弄住宅，至今住着人家。据新民晚报的专版文章，社会学家、法学家李剑华三四十年代曾住在这里，编过进步刊物。\n来源：新民晚报2024年9月24日专版《李剑华在永嘉路的奋斗岁月》。"
+ },
+ {
+  "k": 423,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "走过永嘉路291弄慎成里，往前几十米就是309号嘉澜庭——一面临街、三面围合低矮木廊的温暖口袋广场。\n陆眉终于发来完整回执：“点点中午吃撑了，一下午都窝在我家沙发上打呼，压根没丢！”那群里三张“今天的照片”，又各是哪天拍的？群里的发送时间和原片上的拍摄日期，可不是一回事。站定在嘉澜庭外侧，把六条说法分清楚：哪些对不上，哪些才经得起核实？"
+ },
+ {
+  "k": 424,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：周伯的话"
+ },
+ {
+  "k": 425,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "口袋广场"
+ },
+ {
+  "k": 426,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "永嘉路309号叫嘉澜庭，是一座“口袋广场”。原址拆掉了两排老房子，留出一块一面临街、三面挨着住宅的空地给街坊。\n它由阿科米星建筑设计事务所设计，2019年的项目。廊下压得很低，为的是不挡住两边老房子的山墙；东西两面山墙留了下来，西墙还留着一段老墙的肌理。2021年，它拿到亚洲建筑师协会“社会与文化”建筑类金奖。\n来源：archello“Pocket Plaza on Yongjia Road”项目页；澎湃新闻嘉澜庭专文。"
+ },
+ {
+  "k": 427,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "谣言澄清了，点点正式辞去“团长、模特、领导”三份兼职。可你把几位街坊提过的地点摊在阳光下，却发现了一条藏在梧桐影里的每日日光路线——\n顺着太阳从早到晚挪动的位置，把点点这一天在衡复街区的四个晒暖站点排成顺畅的路线，你就会明白大家每天究竟是在等猫，还是在等彼此。"
+ },
+ {
+  "k": 428,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：廊子底下的长椅"
+ },
+ {
+  "k": 429,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：物品记录"
+ },
+ {
+  "k": 430,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：撤回的消息"
+ },
+ {
+  "k": 431,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "廊檐下那只封好胶带的搬家纸箱终于藏不住了。小苏把你拉到廊柱后面，声音轻得只有你听得见：亭子间租约到期，她周六就要搬去松江，不好意思惊动大家，才借着找猫试探今天还有谁会来嘉澜庭坐十分钟。“先别告诉他们，我还没想好怎么开口。”\n告别前，林眠指着眼前这座拿过亚洲建筑师协会金奖的嘉澜庭口袋广场问你：“你猜，这块刚好够我们四个人和一只猫晒太阳的院子，大概有多少平方米？”"
+ },
+ {
+  "k": 432,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：嘉澜庭院落小记"
+ },
+ {
+  "k": 433,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "猫的事到这儿算是了了：点点没丢，在家睡觉。三份启事是周伯先发的，林眠和小苏跟着发。三个人谁也没说破，都只是想找个理由见一面。\n小苏周六就要搬去松江。那间亭子间会换一扇新窗，租给一个还不认识这条街的人。她想在第一次见到大家的地方，说几句话。\n林眠说，别走回头路：沿永嘉路再往西一小段，在襄阳南路口往南拐，走到建国西路再往东——那是点点傍晚溜去步高里的路。照片C里那座门楼，就在这条路的尽头。"
+ },
+ {
+  "k": 434,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "步高里牌楼下的重逢"
+ },
+ {
+  "k": 435,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "走到建国西路 170 弄步高里红瓦牌楼外，揭开 1930 年老弄堂的秘密，给这场温柔告别选个结局。"
+ },
+ {
+  "k": 436,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "照片C里的门楼在建国西路上。三年前拍照那天，猫尾巴正好扫过门楼上的年份。\n小苏想把那个年份写进今天要发的消息里。她在家封最后几只箱子，走不开，托你替她看一眼。你是今天唯一一个，会替她站到门楼底下的人。"
+ },
+ {
+  "k": 437,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿建国西路一路往东，快到陕西南路时，红瓦顶的中式牌楼“步高里”（建国西路170弄）稳稳立在眼前。\n照片C就是在这儿拍的：那天的雨，那条扫过年份的猫尾巴。抬头看一眼牌楼上“步高里”下方与“CITE BOURGOGNE”并排写着的那个四位数建造年份，替她写进今天发给大家的十分钟之约。"
+ },
+ {
+  "k": 438,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：照片C的说明"
+ },
+ {
+  "k": 439,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：三句实话"
+ },
+ {
+  "k": 440,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "步高里"
+ },
+ {
+  "k": 441,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这条弄堂叫步高里，建于1930年，由一家法商地产公司投资建造。它的法文名是 Cité Bourgogne，中文名照着读音取了“步高”两个字，又讨了个吉利。\n它有两个门牌：陕西南路287弄和建国西路170弄。1989年，步高里被列为上海市文物保护单位，至今还住着人家。\n来源：搜狐建筑专文《步高里》（2018）；上海市文物保护单位名录。"
+ },
+ {
+  "k": 442,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "年份写进了记录，三张寻猫启事也一张张从红砖墙上轻轻揭了下来。照看人一栏现在并排写着周伯、林眠和小苏三个名字，主人一栏还是陆眉。\n离开步高里牌楼前，还剩最后一个问题：今天这场差一点错过彼此的告别，该怎么替他们轻轻落笔？"
+ },
+ {
+  "k": 443,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：三种安排"
+ },
+ {
+  "k": 444,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：门楼下的最后三条"
+ },
+ {
+  "k": 445,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "先别急着选。你在门楼底下站了一会儿，翻回今天下午最早的那几条消息。小苏发照片C时写的是：“今天还找得到它吗？”现在你知道，她问的从来不是猫。\n小苏在群里补了一句自己的意思：“怎么安排都行。只是别让谁为我站成一排，也别让谁不好意思不来。”"
+ },
+ {
+  "k": 446,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你的值班到这里结束。剩下的下午，是他们自己的。\n你合上登记表，在门楼底下多站了一会儿。一片梧桐叶落在表格上，正好盖住“走失”两个字。"
+ },
+ {
+  "k": 447,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "小苏自己在群里发出邀请：“我周六要搬去松江了。四点二十，1930那座门楼底下，想和你们坐十分钟。”\n周伯回：“这回我不说顺路。”林眠回：“我带画册。”点点的主人发来一张猫睡觉的照片：“它批准了，本猫不出席。”\n四点半，群里多了一张照片：门楼底下站着三个人，谁也没看镜头。墙头上趴着一只黑白胖猫——没人请，它自己来的。你把这条记录的标题改成：“已找到。找到的不是猫。”"
+ },
+ {
+  "k": 448,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你先私下问了小苏，又让她自己发出了邀请。今天下午，没有人被推到台前。\n那十分钟里，谁也没提搬家。他们只聊三年前那场雨：伞是周伯的，画夹顶在头上的是林眠，缩在最里面发抖的，是小苏和一只猫。林眠把第四十八页画完了：一座门楼，三个人，墙头一只猫。\n团长、模特、领导，三个人吵了一下午，谁也没赢。赢的是墙头上那只——没人请它，它却占了最好的位置。"
+ },
+ {
+  "k": 449,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周六上午，搬家车开走的时候，弄口那张板凳上坐着周伯，旁边蹲着一只黑白猫。周伯没挥手，猫也没有。\n一个月后，群里跳出一张照片，是小苏发的：松江的新家楼下也有一只黑白猫，正趴在别人家的空调外机上。配的字是：“团长的松江分部，今天开张。”周伯回：“分部也得报到。”"
+ },
+ {
+  "k": 450,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "——这条街没有丢过猫。今天，它找回了三个人。"
+ },
+ {
+  "k": 451,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "小苏先在群里补了一句：“搬家是真的。谢谢你问出来，不然我今天又要说不出口了。”\n周伯给你这个直球颁了个奖，叫“不会铺垫奖”。小苏自己定了时间和地方：四点二十，嘉澜庭廊子底下，“我们是在那儿熟起来的”。\n这回陆眉把点点也抱来了。它往石板上一摊，四仰八叉。林眠翻开画册第四十八页，这回不用凭记忆画了。登记表上，“领导”“模特”“团长”三个职位，统一改回了“猫”。"
+ },
+ {
+  "k": 452,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你那句直球有点冲。群里安静了快一分钟，小苏的“正在输入”亮了又灭，灭了又亮。\n最后是周伯先开的口：“问得好。我也想问，没好意思。”\n原来一下午，三个人都在等别人先说破。你只是替他们说了第一句——剩下的，他们自己说完了。"
+ },
+ {
+  "k": 453,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周六上午，搬家车开走的时候，弄口那张板凳上坐着周伯，旁边蹲着一只黑白猫。周伯没挥手，猫也没有。\n一个月后的一个周末，“不会铺垫奖”的得主收到小苏一条消息：“我坐9号线回来了，就今天下午。这回我直接说：我想见你们。”"
+ },
+ {
+  "k": 454,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你们没有把告别挤成一场非到不可的聚会。\n小苏收到了三条分别发来的消息。林眠的画册多了一页，画的是一座门楼和一只猫；周伯说，以后每天下午他还在弄口，她哪个周末从松江回来，板凳都在；点点的主人只写了一句：“点点没有丢。下次想见谁，就直接找谁吧。”\n小苏回了一个字：“好。”然后，她去封最后一只纸箱。"
+ },
+ {
+  "k": 455,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你刚才在步高里牌楼下选了最轻的那种收尾，没有把任何人推到聚光灯前。林眠在回给你的消息末尾补了一句：“谢谢你替大家留了体面，不然今天谁都不知道怎么开口说再见。”"
+ },
+ {
+  "k": 456,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你把告别交还给要搬走的人，让每个人按自己的节奏说完。没有合影，也没有人觉得缺了什么。\n三条消息，一条比一条短：一页画，一张板凳，一句“直接找谁”。小苏把它们截了图，存进一个叫“永嘉路”的相册。\n有些再见不用当面说。说出口，就够了。"
+ },
+ {
+  "k": 457,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "周六上午，搬家车开走的时候，弄口那张板凳上坐着周伯，旁边蹲着一只黑白猫。周伯没挥手，猫也没有。\n后来，林眠的画册又往后画了一页，第四十九张：一扇空着的窗台，窗台上写着一行小字：“照看人：三位。中午请自便。”"
+ },
+ {
+  "k": 458,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "——这条街没有丢过猫。今天，三句话都送到了。"
+ },
+ {
+  "k": 459,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市永嘉路与陕西南路交叉口外侧公共人行道"
+ },
+ {
+  "k": 460,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市永嘉路慎成里弄口外侧公共人行道（永嘉路291弄外）"
+ },
+ {
+  "k": 461,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市永嘉路309号嘉澜庭临街入口外"
+ },
+ {
+  "k": 462,
+  "topic": 9914601,
+  "topicName": "一猫三主",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市建国西路170弄步高里牌楼外侧人行道（近陕西南路）"
+ },
+ {
+  "k": 463,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 西影路上的金熊记忆（466 号北入口）"
+ },
+ {
+  "k": 464,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在西影路 466 号量子晨北入口东侧，顺着脚下的“西影路”，聊起隔壁西影厂的高光时刻。"
+ },
+ {
+  "k": 465,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "1988 年斩获柏林国际电影节金熊奖、由西安电影制片厂出品的华语影史经典是哪一部？"
+ },
+ {
+  "k": 466,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "站在西影路 466 号入口，聊起隔壁西影厂的传奇：1988 年拿下柏林金熊奖的西影厂经典作品是？"
+ },
+ {
+  "k": 467,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《红高粱》"
+ },
+ {
+  "k": 468,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "没错。1988 年张艺谋执导、西安电影制片厂出品的《红高粱》勇夺第 38 届柏林电影节金熊奖，那首“妹妹你大胆地往前走”至今像西安摇滚一样带劲。"
+ },
+ {
+  "k": 469,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《霸王别姬》获 1993 年戛纳金棕榈奖，并非西影厂 1988 年柏林金熊奖作品。"
+ },
+ {
+  "k": 470,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《卧虎藏龙》"
+ },
+ {
+  "k": 471,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《卧虎藏龙》是 2000 年李安执导的奥斯卡最佳外语片。"
+ },
+ {
+  "k": 472,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《重庆森林》是 1994 年王家卫在香港拍摄的都市文艺片。"
+ },
+ {
+  "k": 473,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "导演是西安人张艺谋，莫言原著改编，片名里有一种高大的红色农作物。"
+ },
+ {
+  "k": 474,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "片尾那句“妹妹你大胆地往前走”几乎人人会唱。"
+ },
+ {
+  "k": 475,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：《红高粱》。"
+ },
+ {
+  "k": 476,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "阿柴在语音里笑了一声：“对喽，咱那会儿排练总喊着要像《红高粱》一样生猛。”迈步走进北入口内侧的红砖前院。"
+ },
+ {
+  "k": 477,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "想想张艺谋导演处女作、1988 年柏林金熊奖那部黄土地大片。"
+ },
+ {
+  "k": 478,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 01 轨】\n晚风吹过西影路 466 号。鼓手阿柴发来语音，背景里还能听见调音器的滴答声：“咱当年把排练房租在这儿，不就是图隔壁西影厂沾点艺术气嘛。别急着吵歌单，先考考你，还记得西影厂当年拿柏林金熊奖那部片子不？”\n是啊，从吴天明掌舵西影厂起，张艺谋、陈凯歌、田壮壮这批第五代导演从这条街走了出去，把陕西黄土地上的粗粝与热烈拍给了全世界。"
+ },
+ {
+  "k": 479,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "别被“最终版”“真正最终版”这些文件名带偏，先看《四份文件》里各自的上传分钟戳。"
+ },
+ {
+  "k": 480,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "《四份文件》每份都标着上传时间，最早 18:10、最晚 18:18——只按分钟从早到晚排，名字一律不看。"
+ },
+ {
+  "k": 481,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "正确顺序：《最终版》→《最终不许再改》→《新建文档7》→《真正最终版》。"
+ },
+ {
+  "k": 482,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 贴在排练墙上的张楚（红砖前院）"
+ },
+ {
+  "k": 483,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在量子晨北入口内侧红砖前院，聊起 1994 年“魔岩三杰”与西安摇滚诗人张楚。"
+ },
+ {
+  "k": 484,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 02 轨】\n红砖前院的台阶很像三年前你们每次排练中场休息坐的那排砖垛。那时候排练房墙上贴着泛黄的 1994 年香港红磡演唱会海报，贝斯手总爱哼一句“孤独的人是可耻的”。\n西安这座十三朝古都，城墙根下藏着中国摇滚最厚实的一块土壤。九十年代从西安走出去的音乐人里，有一位嗓音带着书卷气与锋利感，和窦唯、何勇并称“魔岩三杰”。"
+ },
+ {
+  "k": 485,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "1994 年作为“魔岩三杰”之一、唱出《姐姐》与《孤独的人是可耻的》的西安籍摇滚音乐人是谁？"
+ },
+ {
+  "k": 486,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "坐在红砖前院回忆排练墙上的旧海报：写出《姐姐》《孤独的人是可耻的》的西安摇滚代表人物是谁？"
+ },
+ {
+  "k": 487,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "张楚"
+ },
+ {
+  "k": 488,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。生于湖南、长于西安的张楚，在西安交通大学周边和城墙根下写出了中国摇滚最具诗意的一批作品。"
+ },
+ {
+  "k": 489,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "崔健"
+ },
+ {
+  "k": 490,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "崔健是中国摇滚教父，出生并成长于北京，并非西安籍“魔岩三杰”。"
+ },
+ {
+  "k": 491,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "汪峰"
+ },
+ {
+  "k": 492,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "汪峰早年毕业于中央音乐学院并组建鲍家街 43 号，成长于北京。"
+ },
+ {
+  "k": 493,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "伍佰"
+ },
+ {
+  "k": 494,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "伍佰来自中国台湾，与西安摇滚脉络不同。"
+ },
+ {
+  "k": 495,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "他与窦唯、何勇合称 1994 年“魔岩三杰”。"
+ },
+ {
+  "k": 496,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "两字姓名，一首《姐姐》唱哭了整整一代年轻人。"
+ },
+ {
+  "k": 497,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：张楚。"
+ },
+ {
+  "k": 498,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "贝斯手发来一条消息：“当年翻唱《姐姐》的时候，你副歌每次都抢半拍。”往旧水塔北侧走，看看那句卡了三年的“那算了”。"
+ },
+ {
+  "k": 499,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "“魔岩三杰”是窦唯、何勇和哪位西安走出的摇滚诗人？"
+ },
+ {
+  "k": 500,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先读红笔和铅笔两张批注卡：它们各自点名钉死了哪几拍？把这几拍先填上。"
+ },
+ {
+  "k": 501,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "剩下那一拍看乔屿的蓝笔：它必须和哪一拍完全一样？整组四拍又只许有几个空拍？"
+ },
+ {
+  "k": 502,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "连线：第一拍鼓棒→重击咚；第二拍麦架→留空吸气；第三拍贝斯→同首拍再落咚；第四拍节拍器→轻击嗒。"
+ },
+ {
+  "k": 503,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 水塔下的《赤裸裸》（旧水塔北侧）"
+ },
+ {
+  "k": 504,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在量子晨旧水塔北侧广场步道，一边解开三年前“那算了”的心结，一边聊起西安摇滚老炮郑钧。"
+ },
+ {
+  "k": 505,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "凭借《赤裸裸》《回到拉萨》《灰姑娘》红遍九十年代的西安籍摇滚歌手是谁？"
+ },
+ {
+  "k": 506,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "站在旧水塔北侧聊起九十年代西安摇滚热潮：创作并演唱《赤裸裸》《回到拉萨》《灰姑娘》的西安音乐人是？"
+ },
+ {
+  "k": 507,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "郑钧"
+ },
+ {
+  "k": 508,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。土生土长的西安人郑钧，1994 年推出首张专辑《赤裸裸》，把西安摇滚的洒脱与浪漫唱进了无数人的青春卡带。"
+ },
+ {
+  "k": 509,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "窦唯"
+ },
+ {
+  "k": 510,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "窦唯是北京摇滚代表，曾任黑豹乐队主唱，并非《回到拉萨》的创作者。"
+ },
+ {
+  "k": 511,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "谢天笑"
+ },
+ {
+  "k": 512,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "谢天笑来自山东淄博，以 Grunge 摇滚与古筝融合著称。"
+ },
+ {
+  "k": 513,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "痛仰高虎"
+ },
+ {
+  "k": 514,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "高虎出生于新疆，后在北京组建痛仰乐队。"
+ },
+ {
+  "k": 515,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "他的代表作包括《灰姑娘》《私奔》和《回到拉萨》。"
+ },
+ {
+  "k": 516,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "两个字的名字，生于西安，1994 年以《赤裸裸》一鸣惊人。"
+ },
+ {
+  "k": 517,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：郑钧。"
+ },
+ {
+  "k": 518,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "水塔下的风吹散了三年前的火气。绕到旧水塔南侧观景步道，给这支重聚的老乐队拍一张新封面。"
+ },
+ {
+  "k": 519,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "《灰姑娘》《回到拉萨》《私奔》的原唱，也是土生土长的西安人。"
+ },
+ {
+  "k": 520,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 03 轨】\n抬头就是量子晨标志性的红砖旧水塔。三年前散伙那晚，三个人站在水塔底下争执新歌要不要留空拍，最后谁也不让步，甩下一句“那算了”各自回家。\n吉他手在群里打字：“现在想想真好笑，咱连郑钧当年那种《赤裸裸》的坦诚都没有，明明舍不得散，嘴上却硬得像块砖。”提到西安摇滚，绕不开 1994 年那张横空出世的《赤裸裸》。"
+ },
+ {
+  "k": 521,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "每张残片里都写着“……后”或“正是……触发了……”，先把能直接两两相连的卡片连起来。"
+ },
+ {
+  "k": 522,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "记录 D 和记录 B 各自钉住了链条的一头；中间两步谁先谁后，去读记录 A 底部那行备份软件提示。"
+ },
+ {
+  "k": 523,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "正确选项：D（姜栀留空拍）→ A（备份R0）→ C（阿柴撤档）→ B（乔屿回信）。"
+ },
+ {
+  "k": 524,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 替水塔留一张专辑封面（旧水塔南侧）"
+ },
+ {
+  "k": 525,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在曲江量子晨旧水塔南侧观景步道，拍下红砖工业水塔完整轮廓，替重聚乐队定格封面。"
+ },
+ {
+  "k": 526,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 04 轨】\n走到旧水塔南侧，这栋保留着上世纪老工业肌理的红砖水塔完整立在夜空下。你们当年一直开玩笑说，等录完第一张 EP，封面就站在水塔底下拍——不修图、不加滤镜，就要这股老厂区的红砖味。\n今天人还没齐，先把水塔拍下来发进群里，告诉那三个嘴硬的家伙：老地方还在。"
+ },
+ {
+  "k": 527,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在曲江量子晨旧水塔南侧观景步道，拍下红砖旧水塔的固定工业建筑轮廓（不拍路人正脸）。"
+ },
+ {
+  "k": 528,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "量子晨旧水塔 · 专辑封面存照"
+ },
+ {
+  "k": 529,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在旧水塔南侧公共观景步道，收入红砖水塔完整塔身轮廓，避开路人正脸"
+ },
+ {
+  "k": 530,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "西影路记忆 · 红砖水塔"
+ },
+ {
+  "k": 531,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见量子晨红砖旧水塔建筑轮廓，不拍路人正脸"
+ },
+ {
+  "k": 532,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在水塔南侧观景步道略微后退，竖屏即可完整收入红砖塔身。"
+ },
+ {
+  "k": 533,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "避开地面往来行人正脸，聚焦工业水塔与夜空线条。"
+ },
+ {
+  "k": 534,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "若光线较暗不便拍摄，可点击跳过继续前往大烟囱。"
+ },
+ {
+  "k": 535,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片甩进乐队群，三秒后同时冒出三个点赞。看来今晚谁也没打算爽约。顺着步道走向旧锅炉房大烟囱北侧。"
+ },
+ {
+  "k": 536,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "塔身没拍全，退半步对准红砖水塔再试一次，或跳过继续。"
+ },
+ {
+  "k": 537,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "走到旧水塔南侧较开阔的公共地面，略微仰拍即可把红砖塔身和地面步道一起收入画面。"
+ },
+ {
+  "k": 538,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "天色偏暗时双手握稳手机两秒，避开车辆与路人正脸，拍清红砖建筑轮廓即可通过。"
+ },
+ {
+  "k": 539,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "在公共步道拍下清晰的红砖水塔或街区红砖工业轮廓即可通过并铸成定格卡。"
+ },
+ {
+  "k": 540,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 大烟囱下的《蓝莲花》（旧烟囱北侧）"
+ },
+ {
+  "k": 541,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在旧锅炉房烟囱北侧通道，聊起西安“飞乐队”与唱出《蓝莲花》《曾经的你》的许巍。"
+ },
+ {
+  "k": 542,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "早年在西安组建“飞乐队”、后来写出《蓝莲花》《曾经的你》《故乡》的西安籍音乐人是谁？"
+ },
+ {
+  "k": 543,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "站在红砖大烟囱北侧，回味磁带里的熟悉和弦：写出《蓝莲花》《曾经的你》的西安音乐人是？"
+ },
+ {
+  "k": 544,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "许巍"
+ },
+ {
+  "k": 545,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。土生土长的西安人许巍，早年在西安组建“飞乐队”，他的《故乡》《曾经的你》《蓝莲花》早已成为几代人的公路与青春BGM。"
+ },
+ {
+  "k": 546,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "朴树"
+ },
+ {
+  "k": 547,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "朴树成长于北京，代表作是《那些花儿》《平凡之路》《生如夏花》。"
+ },
+ {
+  "k": 548,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "李志"
+ },
+ {
+  "k": 549,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "李志是南京音乐场景代表，并非西安“飞乐队”主唱。"
+ },
+ {
+  "k": 550,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "赵雷"
+ },
+ {
+  "k": 551,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "赵雷出生于北京，代表作有《成都》《画》等。"
+ },
+ {
+  "k": 552,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "“没有什么能够阻挡，你对自由的向往”——这句歌词出自他的《蓝莲花》。"
+ },
+ {
+  "k": 553,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "两个字，西安人，代表作还有《故乡》《旅行》《完美生活》。"
+ },
+ {
+  "k": 554,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：许巍。"
+ },
+ {
+  "k": 555,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "耳机里仿佛又响起了那段清亮的木吉他扫弦。穿过烟囱通道，去南侧中庭聊聊隔壁西影厂另一部封神之作。"
+ },
+ {
+  "k": 556,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "唱出《蓝莲花》和《曾经的你》的西安音乐人，两个字。"
+ },
+ {
+  "k": 557,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 05 轨】\n从水塔走到旧锅炉房大烟囱底下，红砖烟囱笔直插向夜空。阿柴从包里摸出一盒贴着白色胶布的四轨磁带——三年前你们在这里录过一版排练小样，A 面第一首翻唱的，正是那首陪无数西安少年熬过迷茫的《曾经的你》。\n1993 年，这位西安音乐人在家乡组建“飞乐队”，后来凭《在别处》《那一年》《时光·漫步》成为华语摇滚最温暖的声音之一。"
+ },
+ {
+  "k": 558,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "用你刚才从水塔南侧走到烟囱下默数的步数，乘卡上“成人一步约 0.7 米”；忘了数，就回头再走一趟。"
+ },
+ {
+  "k": 559,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "拿 28 米的标准篮球场比一比：这段路比一个球场长，还是比两个球场还多出一截？"
+ },
+ {
+  "k": 560,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "输入或滑动至 65 米左右（30–100 米范围内均可精确通过）。"
+ },
+ {
+  "k": 561,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 烟囱中庭的西影胶片（旧烟囱南侧中庭）"
+ },
+ {
+  "k": 562,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在旧锅炉房烟囱南侧中庭，聊起西影厂参与合拍、在高校与乐迷圈封神的经典电影《大话西游》。"
+ },
+ {
+  "k": 563,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 06 轨】\n大烟囱南侧中庭安静开阔，红砖墙面映着暖黄地灯。你们乐队当年给这首歌写过一句副歌歌词：“城墙上的风吹过西影路，谁也没能把一万年说出口。”\n除了早年陈凯歌执导、张艺谋掌镜的《黄土地》和《红高粱》之外，1995 年西影厂还与香港彩星公司合拍了一部当年票房遇冷、后来却在内地高校与影迷圈彻底封神的奇幻喜剧——连片尾曲《一生所爱》都成了吉他手必练曲目。"
+ },
+ {
+  "k": 564,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "1995 年由西安电影制片厂参与合拍、周星驰主演、片尾曲为《一生所爱》的经典电影是哪一部？"
+ },
+ {
+  "k": 565,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在旧烟囱南侧中庭聊聊西影路隔壁的银幕传奇：1995 年西影厂参与合拍、周星驰主演的经典影片是？"
+ },
+ {
+  "k": 566,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《大话西游》"
+ },
+ {
+  "k": 567,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。1995 年西影厂参与合拍的《大话西游》（月光宝盒/大圣娶亲）当年排片冷清，却在几年后席卷全国高校，成为华语影史绕不开的文化符号。"
+ },
+ {
+  "k": 568,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《功夫》"
+ },
+ {
+  "k": 569,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《功夫》上映于 2004 年，并非 1995 年西影厂合拍作品。"
+ },
+ {
+  "k": 570,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《喜剧之王》"
+ },
+ {
+  "k": 571,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《喜剧之王》上映于 1999 年香港，片尾曲并非《一生所爱》。"
+ },
+ {
+  "k": 572,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《让子弹飞》"
+ },
+ {
+  "k": 573,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《让子弹飞》是 2010 年姜文执导的作品。"
+ },
+ {
+  "k": 574,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "片尾曲是卢冠廷演唱的《一生所爱》，还有那句著名的“如果非要在这份爱上加上一个期限”。"
+ },
+ {
+  "k": 575,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "上下两部：《月光宝盒》与《大圣娶亲》。"
+ },
+ {
+  "k": 576,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：《大话西游》。"
+ },
+ {
+  "k": 577,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "原来三年前那盒四轨磁带里，空出来的第二拍不是被人删掉了，是吉他手故意留给呼吸的停顿。走向双塔广场西侧，离十点开场只剩最后一站热身。"
+ },
+ {
+  "k": 578,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "想想周星驰演至尊宝、片尾曲唱《一生所爱》的那部经典。"
+ },
+ {
+  "k": 579,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "对照 M1 与 M2 的操作记录：原始档 R0 从未删除任何文件，只是某一条音轨在试听副本里被临时静音了。"
+ },
+ {
+  "k": 580,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "戴上耳机先听 M2：伴奏一样不少，开头缺的那一下本该从谁嘴边出来？再对照 M1 那条没跟着走的备注。"
+ },
+ {
+  "k": 581,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "在四轨调音台上只取消「V 人声」这一轨的静音，其余三轨保持不动即可。"
+ },
+ {
+  "k": 582,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 双塔广场的陕西方言暗号（双塔广场西侧）"
+ },
+ {
+  "k": 583,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在量子晨双塔同框广场西侧步道，聊起唱响陕西方言摇滚的本土乐队黑撒，对上演出前最后一次暗号。"
+ },
+ {
+  "k": 584,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "用陕西方言创作并演唱《陕西美食》《流川枫与苍井空》的西安本土知名摇滚乐队是哪一支？"
+ },
+ {
+  "k": 585,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "在双塔广场西侧对上西安乐迷的本土暗号：以陕西方言摇滚闻名的《陕西美食》出自哪支西安乐队？"
+ },
+ {
+  "k": 586,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "黑撒乐队（Black Head）"
+ },
+ {
+  "k": 587,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。2007 年成立于西安的黑撒乐队（“黑撒”在陕西话里意为“黑头”，引申为“坏小子”），把陕西方言与摇滚、民谣、说唱自然融合，是西安本土乐迷的共同记忆。"
+ },
+ {
+  "k": 588,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "万能青年旅店"
+ },
+ {
+  "k": 589,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "万能青年旅店来自河北石家庄，以《杀死那个石家庄人》闻名。"
+ },
+ {
+  "k": 590,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "二手玫瑰"
+ },
+ {
+  "k": 591,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "二手玫瑰成立于东北，主打东北二人转与摇滚融合。"
+ },
+ {
+  "k": 592,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "五条人"
+ },
+ {
+  "k": 593,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "五条人来自广东海丰，以海丰方言与普通话创作为主。"
+ },
+ {
+  "k": 594,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "乐队名字两个字，取自陕西话里“黑头”的方言读音。"
+ },
+ {
+  "k": 595,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "代表作有《陕西美食》《校花和流川枫》《西安女娃》。"
+ },
+ {
+  "k": 596,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：黑撒乐队（Black Head）。"
+ },
+ {
+  "k": 597,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "暗号对上，灯廊暖光亮起。走去西北角排练灯廊，三个嘴硬的老队友已经调好音在等你了。"
+ },
+ {
+  "k": 598,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "一支把“陕西美食”唱进歌里的西安本土方言摇滚乐队，两个字。"
+ },
+ {
+  "k": 599,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 07 轨】\n走到双塔广场西侧，红砖水塔与大烟囱一前一后收进同一片夜空。阿柴把四份歌单摊在吉他箱上：“前面聊的都是老前辈，咱自己土生土长在西安，还得提一支把陕西方言唱进摇滚里的本土乐队——每次演完出汗去吃烤肉油泼面，店里十有八九放着他们的歌。”\n对上这支西安本土乐队的名字，就算正式推开今晚的排练灯廊。"
+ },
+ {
+  "k": 600,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "拿三条底线逐一核对四份方案：一次演示的时长、要不要承诺以后返场、署名有没有顶替谁。"
+ },
+ {
+  "k": 601,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "三条都不违背的方案只有一份。它页脚那行署名，开场时群里就这样备注过你。"
+ },
+ {
+  "k": 602,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "从候选字池依次点选拼出五个字：临时协调员。"
+ },
+ {
+  "k": 603,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 最后一曲由在场的人决定（双塔灯廊）"
+ },
+ {
+  "k": 604,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在曲江量子晨双塔广场西北角排练灯廊，选定今晚十点的混音版本与重聚尾声。"
+ },
+ {
+  "k": 605,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【西影路排练笔记 · 终轨】\n双塔广场西北角排练灯廊，红砖水塔与大烟囱静静站在夜色里。离十点开场只剩最后一分钟。\n三年前那场没说完的争执、四份互不相让的“最终版”歌单，今晚在西影路的晚风里终于松了绑。阿柴攥着记号笔，把决定权交到你手里：今晚放哪一版混音，演完这一分钟后，这支乐队又该怎么收尾？"
+ },
+ {
+  "k": 606,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在排练灯廊完成双层抉择，选定今晚的混音版本与乐队重聚结局。"
+ },
+ {
+  "k": 607,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "十点整 · 选定今晚尾声的混音版本"
+ },
+ {
+  "k": 608,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "广场边两座红砖塔在夜色里一前一后立着。距离十点还剩最后一分钟，阿柴压低声音问你：“原始档 R0 都会稳稳留着，今晚十点放给大家听的这一版，你选哪一个？”"
+ },
+ {
+  "k": 609,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "原始停顿版：留住第二拍吸气空白，只注「此处为有意停顿」"
+ },
+ {
+  "k": 610,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "整理展示版：四拍清晰标注，把每条备注与音频文件绑在一起"
+ },
+ {
+  "k": 611,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "这一分钟演完以后，你想为这次重聚留下什么？"
+ },
+ {
+  "k": 612,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "离十点只剩最后几十秒。阿柴用记号笔在吉他箱上轻轻敲了两下：“这一分钟演完以后怎么收，也先定下来——这回不让我一个人定。”三个人都安静下来，等着你开口。"
+ },
+ {
+  "k": 613,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "留下一次可以拒绝的排练邀请（不定日期，来不来都算数）"
+ },
+ {
+  "k": 614,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "在这里认真谢幕（把灯一盏盏关好，谁也没落下）"
+ },
+ {
+  "k": 615,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "先把三年前没说完的半句话和备注全部说清"
+ },
+ {
+  "k": 616,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "尾声 · 下一次仍可缺席"
+ },
+ {
+  "k": 617,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "阿柴发了一张日期空着的表格，没有解散群，只把群名改回“下班以后”。门不再由一个人关上，也不催任何人立刻答应。"
+ },
+ {
+  "k": 618,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "留下一次可以拒绝的排练邀请"
+ },
+ {
+  "k": 619,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "尾声 · 认真谢幕也算演出"
+ },
+ {
+  "k": 620,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "谢幕不是认输，是把三年前没点亮的舞台灯一盏盏关好，再回头看一眼，台上没落下任何一个人。"
+ },
+ {
+  "k": 621,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "在这里认真谢幕"
+ },
+ {
+  "k": 622,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "尾声 · 把没说完的话连同备注一起交出"
+ },
+ {
+  "k": 623,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "耳机里安静了两秒。停在半空三年的那半句话，今晚终于在西影路的晚风里有了回音。"
+ },
+ {
+  "k": 624,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "先把三年前没说完的话说完"
+ },
+ {
+  "k": 625,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "先选定混音版本，再决定演完后的收尾方式。"
+ },
+ {
+  "k": 626,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "所有选项都是真诚的告别或重逢，没有对错之分。"
+ },
+ {
+  "k": 627,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "完成两步选择即可收官《乐队重聚》。"
+ },
+ {
+  "k": 628,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "十点整，第一声鼓点落下。西影路曲江量子晨的夜风里，这支老乐队终于完成了属于他们的重聚。"
+ },
+ {
+  "k": 629,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "灯廊的倒计时还在走，先选定今晚的混音版本吧。"
+ },
+ {
+  "k": 630,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "两步选择没有对错之分：第一步决定保留原样停顿还是附上完整说明，第二步决定这次重聚的收尾方式。"
+ },
+ {
+  "k": 631,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "共有 5 版独立结局章节：选择「原始停顿版 + 认真谢幕」可触及姜栀的隐藏心声，「整理展示版 + 先把话说完」可触及乔屿的隐藏心声。"
+ },
+ {
+  "k": 632,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "按你的本心依次完成两步选择，即可在十点整敲响今晚的最后一拍并进入对应结局。"
+ },
+ {
+  "k": 633,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "西影路老厂区青春漫步：锅炉烟囱下聊西安摇滚、西影厂与未完的歌单"
+ },
+ {
+  "k": 634,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【音乐迷回忆录 · 西安西影路曲江量子晨】\n排练前夜，群里冒出四份“最终版”歌单，三个嘴硬的老队友谁也不肯先低头。你拎着吉他走在西安雁塔区西影路 466 号曲江量子晨——红砖旧水塔、老锅炉房大烟囱，一墙之外就是承载了半部中国电影史的西安电影制片厂（西影厂）。\n\n与其说这是一场解谜，不如说是一次和老乐队队友并肩散步的青春回忆录。沿北入口红砖前院、旧水塔广场、锅炉烟囱中庭走到双塔灯廊，一边聊起张楚、许巍、郑钧、黑撒撑起的西安摇滚黄金年代，一边回味《红高粱》《黄土地》《大话西游》留在西影路的银幕余温，最后在十点整的排练灯廊，替三年前那句“那算了”补完尾声。\n\n全程约 0.9 公里，均为曲江量子晨户外公共步道与广场，不进店消费、不拍路人正脸。"
+ },
+ {
+  "k": 635,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "乐队重聚"
+ },
+ {
+  "k": 636,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "西安市雁塔区·西影路466号曲江量子晨（水塔广场—锅炉烟囱院）"
+ },
+ {
+  "k": 637,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "四份“最终版”"
+ },
+ {
+  "k": 638,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "从西影路 466 号红砖入口集合。四份歌单吵成一团，不如先顺着西影厂与西安摇滚的老故事慢慢热身。"
+ },
+ {
+  "k": 639,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "哒、哒——哒、哒。四声鼓棒敲击落进耳机的时候，我正站在西影路边等红灯，车流裹着暮色一点点往前挪。四下敲得不算齐，第二下和第三下之间空了好一会儿，像有人在等谁先开口。\n那是一条九秒的语音，发在一个沉了整整三年的群里。群名还是老样子：「下班以后·今晚试一次」。往上翻，上一条消息停在三年前的今天。\n语音最后，有人压低嗓子说了一句：“人齐了。今晚十点，谁也别再先走。”"
+ },
+ {
+  "k": 640,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "说话的是阿柴，乐队的鼓手。以前排练室、演出档期都归他管，每回排练，他都提前二十分钟站在门口，挨个数谁还没来。现在他白天在物流仓库开叉车，夜里接着值班。今晚十点是他歇班的那一刻钟，满打满算十五分钟。\n三年前那场没上成的演出，账一直记在他心里。"
+ },
+ {
+  "k": 641,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，是我拉的你，群里给你的备注是“临时协调员”。你是{身份}，不是我们乐队的人。你说的话，她们俩会听。"
+ },
+ {
+  "k": 642,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "姜栀是主唱，也弹吉他，现在在老家一家琴行教小孩弹《小星星》。她唱歌有个改不掉的习惯：开口之前，总要先空出一拍，稳稳吸一口气。\n三年前演出那天下午，她在群里发了一句“今晚先不唱”，之后再没说过话。今晚她肯来，是想弄明白，当年到底是谁先不要她了。"
+ },
+ {
+  "k": 643,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我先说好，我不是来复合的。我就想听一句实话。"
+ },
+ {
+  "k": 644,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "乔屿是贝斯手，乐队的混音也是她做的。她去了成都，给婚庆公司剪视频。她说话总爱补一句说明，可三年前她最出名的一句话，只有三个字：“那算了。”今晚，她想把这句话说完整。"
+ },
+ {
+  "k": 645,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你好，{玩家}。他俩说的未必是全部。你先听，再自己判断。"
+ },
+ {
+  "k": 646,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天，是那场演出没演成的第三年整。三年前最后一次排练、也本该登台的地方，就在这条街上：西影路466号，一片旧锅巴厂改成的红砖街区，没有围墙，站在路口抬头，就能看见那座圆筒水塔，和它身后更高的老烟囱。\n姜栀和乔屿都在外地，阿柴困在城东的仓库里。今晚能真身走进去的，只有我。"
+ },
+ {
+  "k": 647,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今晚十点，我们想在群语音里把最后那首歌合一遍，就一分钟。三年前没上成的那场，今晚补上。"
+ },
+ {
+  "k": 648,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那得先说好，用哪份歌单。"
+ },
+ {
+  "k": 649,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "话音刚落，四份文件接连弹进群里：《最终版》《最终不许再改》《新建文档7》《真正最终版》。都是三年前存在阿柴硬盘里的，每个人都说，以自己记得的那份为准。\n四份的最后一曲都叫“今晚在场的人”。每一份，最后一曲下面都空着一行。"
+ },
+ {
+  "k": 650,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后那一行，是留给我们三个签名的。那场没演成，就一直空着。"
+ },
+ {
+  "k": 651,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "……你记得的，也不全对。"
+ },
+ {
+  "k": 652,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "先对歌单。对不出来，我就解散这个群，档案各拿各的。"
+ },
+ {
+  "k": 653,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你又替大家决定了。"
+ },
+ {
+  "k": 654,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿柴没接这句话。过了一会儿，他发来一条语音。"
+ },
+ {
+  "k": 655,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，先去466号门口吧。三年前，我们每次都在那儿碰头。"
+ },
+ {
+  "k": 656,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "绿灯亮了。我跟着人流过街，红砖外墙一段一段从路边露出来，没有大门，只有几处敞开的入口。\n离十点还有好一阵，听着宽裕。可要在这之前对清四份歌单、劝动三个三年没说过话的人，再让他们在阿柴那十五分钟里合上一遍，每一分钟都得掰开了用。"
+ },
+ {
+  "k": 657,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【我在这里】导航至西影路466号「曲江量子晨」，在北入口东侧公共步道站定。"
+ },
+ {
+  "k": 658,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "到了吗？你现在站的那块地方，以前就是我数人的位置。"
+ },
+ {
+  "k": 659,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "演出那天，我也到了这个门口。站了十几分钟，没进去。"
+ },
+ {
+  "k": 660,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "……你来过？那你为什么不进来？"
+ },
+ {
+  "k": 661,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "先对歌单吧。在门口说这个，不合适。"
+ },
+ {
+  "k": 662,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我把四份文件和当年群里的确认日志在手机上并排点开——文件名一个比一个狠，可光看标题，谁也说服不了谁。\n翻开下面三张档案卡，对照每份文件的上传时间戳、全员确认和撤回记录，先按真实先后把这四份歌单理顺，找出今晚唯一算数的一版。"
+ },
+ {
+  "k": 663,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：哪一份才算数"
+ },
+ {
+  "k": 664,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：四份最终版文件记录"
+ },
+ {
+  "k": 665,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：撤回与生效记录"
+ },
+ {
+  "k": 666,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三个人都点了确认，之后也没人撤销。就是这份。"
+ },
+ {
+  "k": 667,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "名字最随便的那份，反而是真的。我那份《真正最终版》，原来只有我自己点过。"
+ },
+ {
+  "k": 668,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我剪了三年婚礼视频，就学会一件事：片子从来不是一个人说了算的。新郎点头，新娘点头，丈母娘也得点头。"
+ },
+ {
+  "k": 669,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【466号以前是什么】我站着的这片红砖街区，前身是西安太阳锅巴厂。它最早是一家做圆珠笔和宝石轴承的国营厂，1986年才转产食品。\n四年后，“太阳”牌锅巴红遍全国，一年卖出1.8亿元，还当了1990年北京亚运会的赞助商。后来厂子停了，2020年7月10日这里以“量子晨”的名字拆墙开放，老厂的水塔和烟囱都留了下来。"
+ },
+ {
+  "k": 670,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这片以前是锅巴厂吧？难怪排练室墙缝里老有股焦香。我一直以为是功放烧了。"
+ },
+ {
+  "k": 671,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你那时候还真趴下去闻过功放。"
+ },
+ {
+  "k": 672,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "歌单定了。我顺着红砖步道走进前院台阶旁，阿柴说下一步得先把开场四拍定下来——三年前，他们就是在这四拍上吵翻的。"
+ },
+ {
+  "k": 673,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "开场我想要一声够稳的重击，像老厂的机器重新通电。要整齐，要响。"
+ },
+ {
+  "k": 674,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我只要一拍留白，让我稳稳吸一口气。三年前，你们总嫌这口气多余。"
+ },
+ {
+  "k": 675,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "没人嫌过。……算了，当年各自写下的条件还在，照纸面一条条对，就没法各说各的。"
+ },
+ {
+  "k": 676,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿柴发来一张三年前的旧照片，拍的就是我脚边这几级砖阶：敞口的旧帆布设备袋里插着他的鼓棒，旁边靠着姜栀的麦架、乔屿的四弦贝斯，还有一台老木头节拍器。\n翻开下面四张记谱与批注卡，别凭直觉乱猜——把三人的硬条件拼在一起推理，将四件拍位物件和对应的开场动作一一连上。"
+ },
+ {
+  "k": 677,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：符号与基本规则"
+ },
+ {
+  "k": 678,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：阿柴的红笔批注"
+ },
+ {
+  "k": 679,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：姜栀的铅笔批注"
+ },
+ {
+  "k": 680,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：乔屿的蓝笔批注"
+ },
+ {
+  "k": 681,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第二拍空着。这回，没人抢我那一拍。"
+ },
+ {
+  "k": 682,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我本来想在空的地方补一记军鼓。……行，不补。"
+ },
+ {
+  "k": 683,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，你听见了吗？他说“行”。三年前，他可不会这么说。"
+ },
+ {
+  "k": 684,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "歌单和开场都对上了。乔屿在群里发来一张三年前的截图，上面只有三个字：“那算了。”\n阿柴跟着发来一个定位，是街区里那座红砖水塔。“那天下午，设备全堆在它底下。”"
+ },
+ {
+  "k": 685,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "“那算了”"
+ },
+ {
+  "k": 686,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "旧水塔还是三年前的红砖色。站在塔下翻开那句嘴硬的“那算了”，也替老乐队拍一张像样的封面。"
+ },
+ {
+  "k": 687,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年前，这张截图在朋友之间传了很久。所有人都把它当成了乔屿的退队通知。\n那场演出，原定就在水塔下的空地上。演出那天下午，乐队的设备已经堆在了塔底下。"
+ },
+ {
+  "k": 688,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我回的“那算了”，根本不是那个意思。截图的人把我的后半句裁掉了。"
+ },
+ {
+  "k": 689,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那你三年都没解释。"
+ },
+ {
+  "k": 690,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我解释了，当晚就发在群里。可那时候，群里已经没人说话了。"
+ },
+ {
+  "k": 691,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【我在这里】顺着红砖前院步道往里走，抬头认准那座圆筒形红砖水塔，在北侧广场步道站定。"
+ },
+ {
+  "k": 692,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "就是那儿。那天下午，我把鼓箱靠着塔根放。水塔挡风，镲片不会被吹得乱响。"
+ },
+ {
+  "k": 693,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我的贝斯箱子就在你鼓箱左边。第二天我来搬，箱子还在，一个人都没来。"
+ },
+ {
+  "k": 694,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，你抬头看看它。早就不供水了，还立在那儿。那天我本想走到它底下，最后连那个入口都没进。"
+ },
+ {
+  "k": 695,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你是{身份}，那就替我们记清楚：谁先说了什么，谁又是看到什么才回的。"
+ },
+ {
+  "k": 696,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我停在红砖水塔北侧的石板步道上。阿柴从旧手机备份里翻出四条三年前的聊天与软件残片，可惜导出时时间戳全丢了，只剩下 A、B、C、D 四张零散卡片。\n我把四张残片摊开逐字细看——究竟哪一条最先触发了连锁反应，乔屿发出那句「那算了」时，又到底发生了什么？"
+ },
+ {
+  "k": 697,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：记录 A 原始备份完成"
+ },
+ {
+  "k": 698,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：记录 B 乔屿发出那算了"
+ },
+ {
+  "k": 699,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：记录 C 阿柴取消档期"
+ },
+ {
+  "k": 700,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：记录 D 姜栀提出临时调整"
+ },
+ {
+  "k": 701,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "所以我回“那算了”的时候，档期已经没了。我说的，只是那晚不搬设备。"
+ },
+ {
+  "k": 702,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "是我先取消的。场地押金八百，是我垫的，那个月我刚被调去上夜班。姜栀说不唱，我以为大家都不想来了，就替所有人省了一件事。"
+ },
+ {
+  "k": 703,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你省掉的，是我们最后一场演出。"
+ },
+ {
+  "k": 704,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "群语音里安静了很久。我只听见水塔边的风，从手机听筒里传过去。"
+ },
+ {
+  "k": 705,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "后来，乔屿去了成都，姜栀回了老家。阿柴把鼓拆开装箱，塞在出租屋的床底下，三年没打开过。\n乐队没有正式说过散。只是每个人都去上班了。"
+ },
+ {
+  "k": 706,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我剪婚礼视频，每回剪到新人入场那段鼓点，都会把声音关掉。剪完了，再一个人补回来。"
+ },
+ {
+  "k": 707,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【留下来的水塔】太阳锅巴厂改成开放式街区的时候，老厂的水塔和烟囱都没拆。它们早就不供水，也不冒烟了，就那么笔直立在灯火与夜风里，成了这片街区最好认的两样老物件。"
+ },
+ {
+  "k": 708,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "原始档 R0 也一样。我存了三年，一次都没敢点开过。"
+ },
+ {
+  "k": 709,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "绕到水塔南侧更开阔的观景步道，阿柴说起今晚十点那一分钟，最后一曲的尾声可以留原样，也可以逐条写清说明——等把后面的旧档全对完，再由大家在广场边一起拍板。"
+ },
+ {
+  "k": 710,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "等会儿要是轮到我选，我想要原样的。那口气，那段空白，都是我。"
+ },
+ {
+  "k": 711,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我倒想把说明写清楚。三年前就是少写了一句，一句话被传成了三个意思。"
+ },
+ {
+  "k": 712,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "别急，今晚我不先动手。等把所有旧账对完，{玩家}替我们一起定。"
+ },
+ {
+  "k": 713,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "暮色把红砖塔身染成暖橘。我站在旧水塔南侧的平坦步道上举起手机——三年前他们三个没能一起站在这座塔下，今天由我先替他们把这座老水塔和脚下步道完整框进镜头，留一张不会再被裁掉半边的定格卡。"
+ },
+ {
+  "k": 714,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：红砖水塔黄昏取景便笺"
+ },
+ {
+  "k": 715,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "水塔的定格卡存进相册。乔屿又翻出三年前的两个排练录音文件夹：一个叫“水塔”，一个叫“隔壁”。\n看到第二个文件夹的名字，阿柴突然不说话了。"
+ },
+ {
+  "k": 716,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "四轨磁带"
+ },
+ {
+  "k": 717,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "大烟囱下翻出旧排练磁带。耳机里响起吉他失真与鼓点，顺着许巍的旋律和西影厂的胶片，往事一点点倒带。"
+ },
+ {
+  "k": 718,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“隔壁”这两个字，阿柴记了三年。\n他一直以为，那年六月，姜栀和乔屿背着他，去隔壁另一个园区录了一版。两拨人各录各的，乐队早就散了，只是没人说破。那两个文件夹，他只看过名字，从没点开登记对过编号。"
+ },
+ {
+  "k": 719,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我没问过。我怕一问，就是真的。"
+ },
+ {
+  "k": 720,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“隔壁”是我写的。可我写的，不是你想的那个隔壁。"
+ },
+ {
+  "k": 721,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那段录音我只听过一遍。开头那口气没了，我就关了。"
+ },
+ {
+  "k": 722,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "乔屿把三条录音登记翻了出来，请我继续往前走到老锅炉房烟囱旁亲眼对一对。"
+ },
+ {
+  "k": 723,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【我在这里】离开水塔南侧，沿着中庭石板步道走向高耸的红砖锅炉烟囱，一边走一边默数步数，在烟囱北侧通道站定，转身望一眼刚才经过的水塔。"
+ },
+ {
+  "k": 724,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "交登记那天，我就站在烟囱底下。“隔壁”是我顺手写的，意思是水塔隔壁。"
+ },
+ {
+  "k": 725,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，你回头看看。水塔离你有多远？"
+ },
+ {
+  "k": 726,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿柴，你以为的“隔壁”，得坐车才到。"
+ },
+ {
+  "k": 727,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "先别说了，对母带号，再把两座塔之间的真实米数报给我听。文件夹名会骗人，录音机自己生成的号和脚下走出来的路不会。"
+ },
+ {
+  "k": 728,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我停在旧锅炉房红砖烟囱北侧，点开乔屿发来的排练录音登记表——登记 A 写着“水塔底下”，登记 B 写着“隔壁”，两份登记的母带编号竟然一模一样！\n我回过头望向视野里那座刚刚离开的红砖水塔：两座老地标根本就在同一片中庭里。照着卡片上的步幅与球场参照，算一算刚才一路默数的步数，我准备把这段真实距离报给耳机里的阿柴。"
+ },
+ {
+  "k": 729,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：三条录音登记与步行参照"
+ },
+ {
+  "k": 730,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "同一个编号，同一个晚上。那天根本没有两拨人。是我们三个，在两座塔之间来回跑。"
+ },
+ {
+  "k": 731,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我说了三年“她们背着我去隔壁录了一版”。这句话，我收回。"
+ },
+ {
+  "k": 732,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那晚我去烟囱那边，是因为塔底下鼓声太大，录音机收不清姜栀的声音。六月五号那次，也是这样。"
+ },
+ {
+  "k": 733,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "对，我想起来了。我是跟着乔屿过去的。"
+ },
+ {
+  "k": 734,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【锅巴的发明】“太阳”牌锅巴的点子，据说来自一盘“鱿鱼锅巴”。1984年，有人在一家川菜馆吃到这道菜，想到可以把锅巴做成随手就能吃的零食。\n几年后，这个念头变成了这片厂区里的生产线。烟囱早就不冒烟了，“太阳锅巴”这个名字还在货架上。"
+ },
+ {
+  "k": 735,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "听说当年有人在饭馆吃了口锅巴，就想出了这一整条生产线。我们三个闷了三年，一句话都没对上。"
+ },
+ {
+  "k": 736,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那为什么我收到的试听里，开头没有我？我一直以为，是你们嫌我那口气多余。"
+ },
+ {
+  "k": 737,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我没删过你。"
+ },
+ {
+  "k": 738,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那份是我转给你的。我拿到就转了，没点开听，也没问一句里面有什么。"
+ },
+ {
+  "k": 739,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，你是{身份}，这几张操作记录你来看。我说什么，他们都会觉得我在替自己开脱。"
+ },
+ {
+  "k": 740,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我绕到烟囱南侧静一点的中庭长椅边戴好耳机。阿柴把当年原始档 R0、试听副本 M1 和转发副本 M2 的全部操作记录翻了出来——原始录音一个字节都没丢，问题全出在调音台的一项设置上。\n读完下面四张记录卡，亲自上手拨动调音台：只动一轨，不动其余三个声部，把三年前消失在开头的那一口气找回来。"
+ },
+ {
+  "k": 741,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：四轨调音台规则"
+ },
+ {
+  "k": 742,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：原始档 R0 校验记录"
+ },
+ {
+  "k": 743,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：试听副本 M1 操作记录"
+ },
+ {
+  "k": 744,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：转发副本 M2 操作记录"
+ },
+ {
+  "k": 745,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "开头那口气……还在。"
+ },
+ {
+  "k": 746,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "一直都在。我只是没告诉你，它为什么暂时不响。"
+ },
+ {
+  "k": 747,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年了。我就转了一个文件，连备注都没带上。"
+ },
+ {
+  "k": 748,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "录音找回来了，误会也解开了一半。离十点还有一会儿。\n阿柴请我走到能同时看见两座塔的广场边。正要迈步，姜栀在群里打了一行字：“歌单最后那一行空白，是我留的。”"
+ },
+ {
+  "k": 749,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "留白那一行"
+ },
+ {
+  "k": 750,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "双塔灯廊夜色正好，距离十点开场只剩最后一分钟。歌单最末那行空白，今晚由在场的人决定。"
+ },
+ {
+  "k": 751,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "乐队第一次正式演出，是在一家小酒馆的地下室。台下一共七个人：两个是阿柴仓库的同事，一个是送外卖的小哥，被姜栀硬留下来听完了；还有一位大姐，说是走错了门，结果站到了最后。\n散场后，姜栀在歌单最后一曲下面空出一行，请七个人挨个签了名。她说，来了的人都该被记下来。从那以后，每份歌单最后一曲都叫“今晚在场的人”，下面空一行，演完再签。"
+ },
+ {
+  "k": 752,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那个外卖小哥签的是“好评”两个字。我到现在都没想明白，他是夸我们，还是夸他自己。"
+ },
+ {
+  "k": 753,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我一直以为，那一行是留给我们三个签的。"
+ },
+ {
+  "k": 754,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "不是给乐队的，是给在场的人。台下站着的，门口站着的，都算。"
+ },
+ {
+  "k": 755,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这么说，三年前那晚你在门口站了十几分钟——按你自己定的规矩，你也算在场。"
+ },
+ {
+  "k": 756,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "群里静了一下。没人再问“谁先放弃”了。剩下的问题是：今晚十点，这一分钟到底怎么上。\n这一次，阿柴没有替大家决定。三个人各写了一条自己的条件。"
+ },
+ {
+  "k": 757,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我不替谁说了。你们各写一条，{玩家}帮我们对。"
+ },
+ {
+  "k": 758,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【我在这里】沿排练楼外廊走进西侧开阔广场，找一块抬头能同时看见水塔与烟囱的步道边站定。"
+ },
+ {
+  "k": 759,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你那边抬个头，两座塔是不是都能看见？三年前我要是站在你那儿，大概就不会乱想了。"
+ },
+ {
+  "k": 760,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我那条写了三遍。前两遍写的都是“随便”，删了。"
+ },
+ {
+  "k": 761,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，你也算一个。今晚整片街区，真正在场的只有你。"
+ },
+ {
+  "k": 762,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我站在能同时望见红砖水塔和老烟囱的广场西侧。这一次，没有人替谁拍板，三个人各自的底线和四份备选演示方案都摊在了下面。\n先把碰了谁底线的方案一份份划掉，剩下那份能让三个人同时点头。它页脚那一行留给我的五个字，由我自己一个一个点出来。"
+ },
+ {
+  "k": 763,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：三个人的参与条件"
+ },
+ {
+  "k": 764,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：四份演示方案对照"
+ },
+ {
+  "k": 765,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三条都对上了，没有谁要让一步。原来不用谁替谁答应，也能定下来。"
+ },
+ {
+  "k": 766,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你看，问一句就行了。三年前你要是也问一句，就好了。"
+ },
+ {
+  "k": 767,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "嗯。我知道。"
+ },
+ {
+  "k": 768,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【2020年7月10日】这片街区是2020年7月10日重新开门的。老厂房没有拆了盖高楼，还是矮矮的一片红砖。\n3.5万平方米里，现在有吃饭的、滑板的、打电竞的，也有深夜还在排练室里玩音乐的人。"
+ },
+ {
+  "k": 769,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "一个厂停了，换个样子又开了门。我们也可以吧？"
+ },
+ {
+  "k": 770,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我沿着广场灯廊走到西北角，离十点只剩最后几分钟。最后一曲下面那行空白，现在稳稳写上了“临时协调员”。\n还要定的，是今晚十点用哪一版尾声，以及这一分钟落幕之后怎么收尾：给下次留一个能拒绝的邀请；今晚就好好谢幕；或者先把三年前没说完的话说完。怎么收都行，这首歌，我们已经一起对完了。"
+ },
+ {
+  "k": 771,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我想留个邀请。不写日期，谁都能拒绝。三年前是我一个人把门关上的，这回我不想再关。"
+ },
+ {
+  "k": 772,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我倒想好好谢一次幕。要散，就散得清清楚楚，别再不明不白。"
+ },
+ {
+  "k": 773,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我那天还打了一句话，没发出去。姜栀，你的“先不唱”后面，是不是也有半句？"
+ },
+ {
+  "k": 774,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "……有。尾声用哪一版、要不要先听这两句，{玩家}来定。"
+ },
+ {
+  "k": 775,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "署名：姜栀、阿柴、乔屿。临时协调员：我。\n翻看下面三张终曲方案卡——两种尾声版本与三种收尾方式都在眼前，由我按下今晚十点整的最后两步选择。"
+ },
+ {
+  "k": 776,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：最后一曲·原始停顿版"
+ },
+ {
+  "k": 777,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：最后一曲·整理展示版"
+ },
+ {
+  "k": 778,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：十点整三种收尾方案"
+ },
+ {
+  "k": 779,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "谢谢你，{玩家}。这回的邀请是大家的，不是我一个人的。"
+ },
+ {
+  "k": 780,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "谢谢你，{玩家}。散得清清楚楚，比什么都强。"
+ },
+ {
+  "k": 781,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "等这一分钟演完，没说完的话，我们一句一句说完。谁都别插话。"
+ },
+ {
+  "k": 782,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十点整。乔屿按下播放，伴奏同时在几个人的耳机里响起来。阿柴在仓库里压低声音数拍：“一、二、三——”\n第一声“咚”，是他拿两支记号笔敲在纸箱上的。第二拍，所有声音一起停下。我在耳机里听见姜栀吸了一口气。不是录音，是此刻的她。\n第三拍，咚。第四拍，嗒。乔屿的贝斯没插电，从成都传过来，闷闷的，慢了半拍。没有一个人停下来。\n四十五秒。我站在两座红砖塔之间，听完了一场迟到三年的演出。"
+ },
+ {
+  "k": 783,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "下一次仍可缺席"
+ },
+ {
+  "k": 784,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "“下次想试的时候，再一起定吗？”不催任何人立刻答应。"
+ },
+ {
+  "k": 785,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十点整，四十五秒的演示在群语音里放完了。新歌单的最后一行写着：“临时协调员：我。”下面加了一行小字：“不是替补。”\n尾声用的是我们刚刚定下的那一版。原始录音 R0 放在旁边，一个字都没改。"
+ },
+ {
+  "k": 786,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "群公告里，阿柴把我今晚做的事一条条记了下来：从四份“最终版”里认出《新建文档7》；把开场排成咚、空、咚、嗒；替“那算了”找回后半句；在两座塔之间认出同一条母带；取消一轨静音，让那口气回来。"
+ },
+ {
+  "k": 787,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "演示放完，谁也没急着说话。过了一会儿，阿柴在群里发了一张表。表有三列，每列只有一个问题：下次来不来？想不想唱？能待多久？日期那一栏，空着。"
+ },
+ {
+  "k": 788,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这次我知道，自己可以在哪儿停了。"
+ },
+ {
+  "k": 789,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "下次想试的时候，再一起定，好吗？"
+ },
+ {
+  "k": 790,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，表格第一行你也可以填。填“不来”，也算数。"
+ },
+ {
+  "k": 791,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "散场前，阿柴没有解散群，只把群名从“下班以后·今晚试一次”改成了“下班以后”。表格还没人填，也没人删。\n十点一刻，他的歇班时间到了。他说了句“叉车在叫我”，先下了线。\n我走出街区时，耳机里另外两个人还没挂断。歌单最后那一行，第一个名字是我。后面还空着好几格，留给下一次在场的人。"
+ },
+ {
+  "k": 792,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "留一个空拍"
+ },
+ {
+  "k": 793,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "第二拍，空，留给呼吸。"
+ },
+ {
+  "k": 794,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后一曲按原始停顿版放完：咚，空，咚，嗒。第二拍空着，那口气就在空的地方。\n阿柴这次没去填那一拍。乔屿在档案旁边写清了每一次静音是为了什么。阿柴把“取消一场演出”和“解散乐队”分成两行，写进了群公告。"
+ },
+ {
+  "k": 795,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年前那句“今晚先不唱”，后面还有半句：“但我想听你们弹完。”"
+ },
+ {
+  "k": 796,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我那天没发出去的那句是：“你们谁来问我一句，我就去。”"
+ },
+ {
+  "k": 797,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "以后怎么样，他们没急着定。可这一次，谁也没有被剪掉。\n散场前，姜栀在群里发了一条三秒的语音。只有一次吸气，没有唱。另外两个人没回文字，只各点了一下播放。"
+ },
+ {
+  "k": 798,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，最后那一行，你的名字写在最前面。今晚从头到尾，只有你在场。"
+ },
+ {
+  "k": 799,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年前，我总觉得空拍是事故，得赶紧拿鼓补上。今晚才听明白，那一拍空着，大家才知道在哪儿一起停。"
+ },
+ {
+  "k": 800,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，你听见了吧？那一拍里有我。"
+ },
+ {
+  "k": 801,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我走出街区时，耳机里还有人在笑。水塔和烟囱一前一后立在夜里，都不再干活了，却都被留了下来。\n就像那第二拍：空着，可谁都知道，那里有人。"
+ },
+ {
+  "k": 802,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "谢幕也算演出"
+ },
+ {
+  "k": 803,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "三个人在同一页签了名。把舞台灯一盏盏关好，谁也没落下。"
+ },
+ {
+  "k": 804,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我们整理出一份清楚好读的展示版，原始录音并排放在旁边。三个人在同一页上确认：这次只是一次重聚，不提下一张专辑，以后的事以后再说。\n姜栀在主唱那一栏签了名。乔屿的条件栏里，一个“随便”都没有。阿柴把正确的版本发给每个人，这一次，他等最后一个人点了确认，才按下“结束”。"
+ },
+ {
+  "k": 805,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "散场前，乔屿把展示版做成一页共享文档。三个人轮流在页脚签名，签完各存一份。原始文件夹被阿柴改名为“R0·勿删”，后面没再加“最终版”三个字。"
+ },
+ {
+  "k": 806,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "原来谢幕不是认输。是把灯一盏一盏关好，再看一眼，台上没落下谁。"
+ },
+ {
+  "k": 807,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，这一页你也签一下。临时协调员，也是今晚在场的人。"
+ },
+ {
+  "k": 808,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我走出街区时，水塔顶上的灯还亮着。这一次，没有人需要在群里解释三年前的话。\n地下室那位走错门的大姐，名字还签在第一张歌单上。今晚，我的名字写在了这一张的最后一行。"
+ },
+ {
+  "k": 809,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "后面还有半句"
+ },
+ {
+  "k": 810,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "“先不唱”的后面，还有半句没说完的话。"
+ },
+ {
+  "k": 811,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后一曲放完：咚，空，咚，嗒。第二拍旁边那行小字，这次是姜栀自己写的：“此处为有意停顿。”"
+ },
+ {
+  "k": 812,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，三年前那句“今晚先不唱”，后面还有半句。我一直没发出去。"
+ },
+ {
+  "k": 813,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“但我想听你们弹完。”就这么一句。我在466号门口站了很久，最后把它删了。"
+ },
+ {
+  "k": 814,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那天晚上我回来锁门，门口已经没人了。我一直不知道你来过。"
+ },
+ {
+  "k": 815,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "要是这半句当时发出来，那晚就不会有人取消档期，我也不会回那句“那算了”。"
+ },
+ {
+  "k": 816,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "也不会有人替大家说散。……是我。"
+ },
+ {
+  "k": 817,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "没有人再追问是谁先放弃的。三个人决定就在今晚谢幕：档案各留一份，原始文件夹不改名，最后一曲的第二拍永远空着。"
+ },
+ {
+  "k": 818,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "散场前，姜栀在群里发了一段十秒的语音。前三秒是一次吸气，后面是她压得很低的一句：“弹完了。我听见了。”这一次，没有人把它静音。"
+ },
+ {
+  "k": 819,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，那口气是你帮我留下的。可这半句，得我自己说出来。"
+ },
+ {
+  "k": 820,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后那一行，我也签了。三年前我就站在门口，今晚才敢写上。"
+ },
+ {
+  "k": 821,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我走出街区时，水塔顶上的灯还亮着，烟囱的影子斜斜地落在地上。\n第二拍是空的，可这一次，每个人都知道那里站着一个人。三年前在门口，今晚在纸上。"
+ },
+ {
+  "k": 822,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "备注一起转发"
+ },
+ {
+  "k": 823,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "这一次，把三年前漏掉的备注连同文件一起交出。"
+ },
+ {
+  "k": 824,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "整理展示版的最后一页，乔屿多加了一栏。栏名只有两个字：备注。"
+ },
+ {
+  "k": 825,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年前我把人声静音，是想让大家先听伴奏，再一起听姜栀。备注我写了，可文件转出去的时候，备注没跟着走。"
+ },
+ {
+  "k": 826,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那天我还打了一句话，没发出去：“你们谁来问我一句，我就去。”我等了一晚上，没人问。"
+ },
+ {
+  "k": 827,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "转文件的是我，取消档期的也是我。我以为文件在就行，没想过说明也是文件的一部分。"
+ },
+ {
+  "k": 828,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我三年都以为，是你嫌我。"
+ },
+ {
+  "k": 829,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我不嫌你。我只是不会说。"
+ },
+ {
+  "k": 830,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那我也说完。三年前那句“今晚先不唱”，后面还有半句：“但我想听你们弹完。”我在466号门口打完，又删了。"
+ },
+ {
+  "k": 831,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "乔屿把四张操作记录、那句完整的“那算了”、姜栀补上的半句和今晚的展示版放进同一个文件夹，取名“R0·附说明”。这一次，说明和文件绑在一起，谁转发都拆不开。"
+ },
+ {
+  "k": 832,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "{玩家}，这个文件夹你来转。今晚只有你从头听到了尾。你是{身份}，你转的，他们会点开看。"
+ },
+ {
+  "k": 833,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "以后的事，先不定。等大家都看完这份说明，再说。"
+ },
+ {
+  "k": 834,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我走出街区时，水塔和烟囱一前一后立在夜里。乔屿在群里发了最后一条消息，后面跟着一个括号，括号里写着这句话是什么意思。\n这是她第一次这么做。文件夹最后一页，转发人那一栏，签的是我。"
+ },
+ {
+  "k": 835,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨街区北入口东侧（公共步道）"
+ },
+ {
+  "k": 836,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨北入口内侧红砖前院（公共步道）"
+ },
+ {
+  "k": 837,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨旧水塔北侧广场步道（公共区域）"
+ },
+ {
+  "k": 838,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨旧水塔南侧观景步道（公共区域）"
+ },
+ {
+  "k": 839,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨旧锅炉房烟囱北侧通道（公共区域）"
+ },
+ {
+  "k": 840,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨旧锅炉房烟囱南侧中庭（公共区域）"
+ },
+ {
+  "k": 841,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨双塔同框广场西侧步道（公共区域）"
+ },
+ {
+  "k": 842,
+  "topic": 9914701,
+  "topicName": "乐队重聚",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "西安市雁塔区西影路466号量子晨双塔广场西北角排练灯廊（公共区域）"
+ }
+]

@@ -119,6 +119,13 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/xmas-seed-parts-20261210/part-33.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-09 分享海报:迟到情书封面换成解放北路老银行楼(业主备份后手工执行)。
     "sql/draft_20261209_chidao_cover_bank.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-09 content-en:官方内容英文译文(只写 i18n 列),依赖 migration_content_i18n_20261209;业主手工执行。
+    "sql/draft_20261209_content_en_badges.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261209_content_en_official_1.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261209_content_en_official_2.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261209_content_en_official_3.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261209_content_en_official_4.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261209_content_en_xmas.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
     # review proposals; canonical executable migrations remain fully checked.
     "chengyinhub-admin/src/test/resources/architecture-day-a-fixture.sql": "TEST_FIXTURE",

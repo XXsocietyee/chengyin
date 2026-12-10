@@ -1,0 +1,62 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index bc24490e..a05631c7 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -1965,6 +1965,18 @@
+         "members": ["com.chengyinhub.web.controller.api.ApiXmasCardController"],
+         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiVerifyController"]
+       },
++      {
++        "id": "CI_CONTENT_I18N",
++        "module": "chengyinhub-system",
++        "members": ["com.chengyinhub.business.service.IContentI18nService", "com.chengyinhub.business.service.impl.ContentI18nServiceImpl"],
++        "forbidden_backrefs": ["com.chengyinhub.web.core.config.ContentLangResponseAdvice", "com.chengyinhub.web.service.play.PlayNodeQueryApplication"]
++      },
++      {
++        "id": "CI_CONTENT_I18N_STORAGE",
++        "module": "chengyinhub-system",
++        "members": ["com.chengyinhub.business.mapper.ContentI18nMapper"],
++        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ContentI18nServiceImpl"]
++      },
+       {
+         "id": "Q_VIDEO_BOUNTY",
+         "module": "chengyinhub-system",
+@@ -2742,6 +2754,8 @@
+       ["Q_TOPIC_REVISION", "D_CONTENT_RULES"],
+       ["Q_TOPIC_REVISION", "Q_TOPIC_REVISION_STORAGE"],
+       ["Q_VIDEO_BOUNTY", "Q_ATTRIBUTION"],
++      ["C_PLAY_NODE_QUERY", "CI_CONTENT_I18N"],
++      ["CI_CONTENT_I18N", "CI_CONTENT_I18N_STORAGE"],
+       ["Q_VIDEO_BOUNTY", "Q_VIDEO_BOUNTY_STORAGE"],
+       ["Q_VIDEO_BOUNTY", "SHARED_BUSINESS_AUDIT_PORT"],
+       ["Q_VIDEO_BOUNTY_API", "Q_VIDEO_BOUNTY"],
+diff --git a/ci/architecture/test_gate.py b/ci/architecture/test_gate.py
+index 10c3cb2a..9da8e40a 100644
+--- a/ci/architecture/test_gate.py
++++ b/ci/architecture/test_gate.py
+@@ -2056,15 +2056,23 @@ class MergedMasterBoundaryPolicyTest(unittest.TestCase):
+         self.assertTrue(all(o["forbidden_backrefs"] and "allowed_consumers" not in o for o in xmas))
+         self.assertEqual({("XC_XMAS_CARD", "SHARED_BUSINESS_AUDIT_PORT"), ("XC_XMAS_CARD_API", "XC_XMAS_CARD")},
+                          {tuple(e) for e in now["allowed_directions"] if any(n.startswith("XC_XMAS_CARD") for n in e)})
++        # 2026-12-10 cloud-1209-content-en(#250):官方内容英文新增 3 个边界类型,登记 2 个职责;
++        # 前向边取自源码 import:玩法节点查询 → 内容译文服务,服务 → 译文存储。
++        i18n = [o for o in now["owners"] if o["id"].startswith("CI_")]
++        self.assertEqual(["CI_CONTENT_I18N", "CI_CONTENT_I18N_STORAGE"], [o["id"] for o in i18n])
++        self.assertEqual({"chengyinhub-system"}, {o["module"] for o in i18n})
++        self.assertTrue(all(o["forbidden_backrefs"] and "allowed_consumers" not in o for o in i18n))
++        self.assertEqual({("C_PLAY_NODE_QUERY", "CI_CONTENT_I18N"), ("CI_CONTENT_I18N", "CI_CONTENT_I18N_STORAGE")},
++                         {tuple(e) for e in now["allowed_directions"] if any(n.startswith("CI_") for n in e)})
+         # 12-01: the fa8a9d00 anchor already contains every later group, so apply the
+         # same "pre-dbd12 owners/directions" filter to both sides instead of only `now`.
+         def pre_owners(owners):
+-            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_"))
++            return [o for o in owners if not o["id"].startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_"))
+                     and o["id"] not in l8_owners and o["id"] not in r9_owners
+                     and o["id"] not in r28_owners and o["id"] not in entitlement_owners]
+         def pre_directions(directions):
+             return [e for e in directions
+-                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_")) for n in e) and tuple(e) not in self.original_intent_edges
++                    if not any(n.startswith(("M_", "Q_", "P_", "FE_", "PC_", "SUP_", "PROMO_", "XC_", "CI_")) for n in e) and tuple(e) not in self.original_intent_edges
+                     and tuple(e) not in l8_edges and not any(n in r28_owners or n in entitlement_owners for n in e)]
+         self.assertTrue(pre_owners(old["owners"]) and pre_directions(old["allowed_directions"]))
+         self.assertEqual(pre_owners(old["owners"]), pre_owners(now["owners"]))

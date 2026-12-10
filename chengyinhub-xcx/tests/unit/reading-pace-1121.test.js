@@ -122,7 +122,7 @@ test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ �
   assert.ok(Number(flip.match(/const DUST_MS = (\d+);/)[1]) <= RM.CAPS.waitMs)
   assert.match(flip, /this\._at\(\(\) => this\.setData\(\{ cta: true \}\), fromEnd \? RM\.READ_TRANSITION_MS : RM\.READ_RISE_MS\);/)
   // xfer-gates 2026-12-07 业主「和 HTML 一模一样」:外观门照原型 .gate.out 淡出 .8s、900ms 撤下;老主题圆点门仍按阅读档
-  assert.match(flip, /this\._at\(\(\) => this\.triggerEvent\('continue'\), this\._v && this\._v !== 'dots' \? 900 : RM\.READ_TRANSITION_MS\);/)
+  assert.match(flip, /this\._at\(\(\) => this\.triggerEvent\('continue'\), this\._v && this\._v !== 'dots' \? msScaled\(900\) : RM\.READ_TRANSITION_MS\);/)
   assert.match(flip, /this\._at\(go, RM\.READ_TRANSITION_MS\);/)
   const fin = flip.match(/_finale\(\) \{[\s\S]*?\n    \},/)[0]
   const spin = [...fin.matchAll(/_turnTo\([^,]+, (\d+),|_explode\(\), (\d+)\)|\}\), (\d+)\);/g)].map((m) => Number(m[1] || m[2] || m[3]))

@@ -1,0 +1,5466 @@
+[
+ {
+  "k": 0,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 幸福里开镜与片场替身"
+ },
+ {
+  "k": 1,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在番禺路 381 号幸福里入口北侧，聊起老厂房改造的影迷街区与片场“光替/替身”冷知识。"
+ },
+ {
+  "k": 2,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在电影片场专业分工里，开机前代替主演站在机位前协助摄影师调试灯光与焦点的替身，通常被称作什么？"
+ },
+ {
+  "k": 3,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "从幸福里开镜，先聊一个影迷都爱的片场冷知识：开拍前代替主角站位测光、对焦的替身叫什么？"
+ },
+ {
+  "k": 4,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "光替（Stand-in）"
+ },
+ {
+  "k": 5,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "内行。光替负责在漫长的布光调焦阶段替主演站位，镜头真正按下录制键时，他们便悄然退到画框之外——就像这部片子里的许禾。"
+ },
+ {
+  "k": 6,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "拟音师（Foley Artist）"
+ },
+ {
+  "k": 7,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "拟音师负责后期在录音棚里模拟脚步声、关门声等环境音效，不负责现场站位测光。"
+ },
+ {
+  "k": 8,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "调色师（Colorist）"
+ },
+ {
+  "k": 9,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "调色师在后期机房里调整影片影调与色彩，不在拍摄现场替主演站位。"
+ },
+ {
+  "k": 10,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "场务（Grip）"
+ },
+ {
+  "k": 11,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "场务负责铺设轨道、搬运器材与现场秩序，并非代替主演站位的光替。"
+ },
+ {
+  "k": 12,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "关键词就在“调试灯光”这四个字里。"
+ },
+ {
+  "k": 13,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "简称两个字，与“文替”“武替”并列，专指负责布光对焦的替身。"
+ },
+ {
+  "k": 14,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：光替（Stand-in）。"
+ },
+ {
+  "k": 15,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "对，光替。打完光就退到镜头外面的人，却在这卷母带里留下了最难忘的 0.9 秒。往前走几步，站在幸福里正门外取一个开场空镜。"
+ },
+ {
+  "k": 16,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "想想“文替、武替、___替”，哪个专门配合灯光师工作。"
+ },
+ {
+  "k": 17,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 01 场】\n番禺路 381 号幸福里，前身是始建于上世纪六十年代的上海橡胶研究所老厂房，如今红砖与白墙之间满是咖啡香与梧桐影。剪辑师陶然把三张泛黄的通告单递给你，上面“替身”“试光”“场记”三栏，居然全签着同一个名字——许禾。\n豆瓣影评里常聊一句片场行话：观众永远只记得大银幕中央的主角，却很少留意开拍前站在聚光灯下帮剧组调焦测光的那个人。"
+ },
+ {
+  "k": 18,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "别看你摸到通告的先后，看每张通告里写的是许禾的哪一天。"
+ },
+ {
+  "k": 19,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "三张卡的「场景」一栏，各写着她人生里的一个节点：当上主管、做满一年、离职之后。先找出哪一张是起点。"
+ },
+ {
+  "k": 20,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "正确顺序：先通告丙，再通告乙，最后通告甲。"
+ },
+ {
+  "k": 21,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 画框里的幸福里"
+ },
+ {
+  "k": 22,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在番禺路 381 号幸福里入口正门外人行道，用镜头把红砖门头收入你的 16:9 开场画面。"
+ },
+ {
+  "k": 23,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 02 场】\n高分电影的开场总要有一个交代空间的定场镜头（Establishing Shot）。此刻你正站在幸福里正门外的公共人行道上，红砖拱墙、工业风钢架与番禺路的梧桐枝叶天然构成了极佳的纵深构图。\n举起手机，替许禾补拍一张不带旁白的开场空镜——记住，只拍建筑与光影，不拍路人正脸。"
+ },
+ {
+  "k": 24,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在番禺路 381 号幸福里正门外公共人行道，拍下幸福里入口红砖建筑或门头轮廓（不拍路人正脸）。"
+ },
+ {
+  "k": 25,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "番禺路幸福里 · 开场空镜存照"
+ },
+ {
+  "k": 26,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道取景，把幸福里红砖入口建筑与门头收入画框，避开路人正脸"
+ },
+ {
+  "k": 27,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "长宁影志 · 幸福里定场镜"
+ },
+ {
+  "k": 28,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见幸福里入口建筑、红砖外立面或标志性门头轮廓，不拍路人正脸"
+ },
+ {
+  "k": 29,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在番禺路 381 号入口正门外的公共人行道即可完成取景，无需进店。"
+ },
+ {
+  "k": 30,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "把镜头略微抬高收入建筑门头与树影，能轻松避开过往行人。"
+ },
+ {
+  "k": 31,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如遇人流密集不便取景，可点击跳过继续漫步。"
+ },
+ {
+  "k": 32,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "很克制的构图。豆瓣短评如果给这个定场镜头打分，大概会写一句：“光影替台词说完了前半场。”向南走几步，去幸福里入口南侧。"
+ },
+ {
+  "k": 33,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "构图略偏，对准幸福里红砖入口建筑再试一次，或跳过继续。"
+ },
+ {
+  "k": 34,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在番禺路381号幸福里入口外的人行道上，对准门廊轮廓或梧桐树影即可。"
+ },
+ {
+  "k": 35,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不用进园区，也不要拍店招特写和行人正脸，留出建筑边框感就行。"
+ },
+ {
+  "k": 36,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任意清晰的幸福里入口外立面或番禺路梧桐街景皆可通过并铸成剧照卡。"
+ },
+ {
+  "k": 37,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 上海影城与国际电影节"
+ },
+ {
+  "k": 38,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在幸福里入口南侧人行道，边走边聊上海长宁电影街区与上海国际电影节（SIFF）的起点。"
+ },
+ {
+  "k": 39,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 03 场】\n穿过番禺路，再拐一个弯就能望见新华路 160 号的上海影城。对无数上海影迷来说，每年六月抢票、捧着咖啡排长队进一号厅看大师展映，是这座城市最固定的夏日仪式。\n上海影城落成于 1991 年，也是中国唯一国际 A 类电影节——上海国际电影节（SIFF）的长期主会场。陶然问你：还记得上海国际电影节是哪一年在这里拉开首届帷幕的吗？"
+ },
+ {
+  "k": 40,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "中国唯一的国际 A 类电影节——上海国际电影节（SIFF），最早创办于哪一年？"
+ },
+ {
+  "k": 41,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "沿着番禺路走向新华路上海影城，考考影迷的共同记忆：首届上海国际电影节举办于哪一年？"
+ },
+ {
+  "k": 42,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1993 年"
+ },
+ {
+  "k": 43,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。1993 年 10 月，首届上海国际电影节正式创办，主会场正是 1991 年刚落成不久的上海影城，金爵奖从此成为华语影坛的重要坐标。"
+ },
+ {
+  "k": 44,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1978 年"
+ },
+ {
+  "k": 45,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "1978 年上海影城尚未兴建，首届上海国际电影节还要晚十五年。"
+ },
+ {
+  "k": 46,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "2008 年"
+ },
+ {
+  "k": 47,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "2008 年时上海国际电影节已经办到第十一届了。"
+ },
+ {
+  "k": 48,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1937 年"
+ },
+ {
+  "k": 49,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "1937 年是老上海电影黄金期（《马路天使》《十字街头》问世之年），但国际电影节创办于改革开放后的 1993 年。"
+ },
+ {
+  "k": 50,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "上海影城 1991 年落成，两年后就迎来了首届上海国际电影节。"
+ },
+ {
+  "k": 51,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "九十年代初的一个单数年，1991 加 2。"
+ },
+ {
+  "k": 52,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：1993 年。"
+ },
+ {
+  "k": 53,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "1993 年，金爵奖的灯光第一次照亮新华路。继续往前，走到新华路 160 号上海影城东侧广场边缘。"
+ },
+ {
+  "k": 54,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "记住上海影城 1991 年落成，首届电影节紧随其后两年创办。"
+ },
+ {
+  "k": 55,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先回看「原始宽景文字记录」：那只纸箱，最后被放到了哪里？"
+ },
+ {
+  "k": 56,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "两张请求卡里，许禾在乎的是「先后」，陶然在乎的是「别被误会、别被代写」；剩下那条，看通告丙里删掉的那一行。"
+ },
+ {
+  "k": 57,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "配对：通告丙→「她有一句话，没敢发出去」；成片近景→「她只是在还道具，不是在告别」；许禾的请求→「她想先说完，再听别人的」；陶然的请求→「她犹豫，但并不站在对面」。"
+ },
+ {
+  "k": 58,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 打卡上海影城"
+ },
+ {
+  "k": 59,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在新华路 160 号上海影城东侧广场边缘，拍下这座 1991 年落成的影迷圣地外立面轮廓。"
+ },
+ {
+  "k": 60,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 04 场】\n新华路 160 号，上海影城就在眼前。2023 年焕新归来后，它依然保留着老上海影迷心底那份仪式感——外立面线条利落，台阶宽阔，每逢电影节期间，这里就是全上海银幕浓度最高的坐标。\n陶然指了指主台阶：“许禾曾经在这儿看了一整周老片修复展，她说银幕黑场那 0.9 秒，最能听见观众自己的呼吸声。”在公共街面拍下上海影城外立面，留一张影迷票根照。"
+ },
+ {
+  "k": 61,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请在新华路 160 号上海影城东侧广场外围公共街面，拍下上海影城建筑外立面或标识轮廓（不拍路人正脸）。"
+ },
+ {
+  "k": 62,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "上海影城 · 影迷圣地存照"
+ },
+ {
+  "k": 63,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在新华路 160 号外围公共街面，收入上海影城建筑立面或招牌轮廓，避开路人正脸"
+ },
+ {
+  "k": 64,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "长宁影志 · 上海影城"
+ },
+ {
+  "k": 65,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见上海影城建筑外立面、台阶构筑或“上海影城”标识，不拍路人正脸"
+ },
+ {
+  "k": 66,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在上海影城东侧广场外围公共人行道即可完整拍到建筑立面。"
+ },
+ {
+  "k": 67,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "无需进入影院大堂，镜头略微上扬避开行人正脸即可。"
+ },
+ {
+  "k": 68,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如遇夜间反光或人群遮挡，可点击跳过继续下一场。"
+ },
+ {
+  "k": 69,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "快门按下，像盖了一枚上海国际电影节的纪念章。走上主阶广场外侧，戴上耳机——接下来是全片第一段老上海银幕金曲。"
+ },
+ {
+  "k": 70,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请对准上海影城固定建筑立面重拍一次，或跳过继续。"
+ },
+ {
+  "k": 71,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "翻看上方「原始录音与画面边缘记录」卡片，重点读 00.4s 到 01.3s 这一行。"
+ },
+ {
+  "k": 72,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "画外传来钢笔落地的轻响，陶然在画面下缘做了一个弯下身去捡东西的四字动作。"
+ },
+ {
+  "k": 73,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「俯身捡笔」。"
+ },
+ {
+  "k": 74,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 听周璇《天涯歌女》猜老上海影史"
+ },
+ {
+  "k": 75,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在上海影城主阶广场外侧，戴上耳机听这段 1937 年在上海诞生的经典唱段，猜猜它出自哪部老上海电影。"
+ },
+ {
+  "k": 76,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "点击播放音频，这首周璇演唱的《天涯歌女》最早出自 1937 年上海出品的哪部经典电影？"
+ },
+ {
+  "k": 77,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "点击上方播放键听这段老上海唱段，这首《天涯歌女》最早出自周璇主演的哪部 1937 年上海经典电影？"
+ },
+ {
+  "k": 78,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。1937 年袁牧之执导、明星影片公司在上海出品的《马路天使》，赵丹与周璇搭档主演，周璇凭《天涯歌女》和《四季歌》成为“金嗓子”。"
+ },
+ {
+  "k": 79,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《神女》"
+ },
+ {
+  "k": 80,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《神女》是 1934 年阮玲玉主演的无声默片，没有同期声插曲。"
+ },
+ {
+  "k": 81,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《渔光曲》由王人美主演，主题曲是任光作曲的《渔光曲》。"
+ },
+ {
+  "k": 82,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《十字街头》由赵丹、白杨主演，同样是 1937 年上海名片，但不是周璇唱《天涯歌女》那部。"
+ },
+ {
+  "k": 83,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "1937 年由赵丹与周璇搭档主演，讲上海底层吹鼓手与茶楼歌女的故事。"
+ },
+ {
+  "k": 84,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "袁牧之执导，片名四个字，前两个字是“马路”。"
+ },
+ {
+  "k": 85,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：《马路天使》。"
+ },
+ {
+  "k": 86,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "唱针落下去的那一刻，新华路和半个世纪前的霞飞路重了影。银幕外的人总记着她的笑，却很少有人听出尾音里那半拍停顿。转向影城西侧的新华路人行道。"
+ },
+ {
+  "k": 87,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再听两秒旋律——“天涯呀海角，觅呀觅知音”，是赵丹与周璇 1937 年在上海合演的那部经典。"
+ },
+ {
+  "k": 88,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 05 场】\n站在上海影城门前，最适合把时间轴往回拨八十多年——拨到 1937 年的上海滩。那一年，明星影片公司拍出了一部后来被无数影评人列进“华语影史前十”的市井神作：没有宏大口号，只有阁楼吹小号的年轻人、茶楼里眼波流转的歌女，和一段传唱至今的吴语小调。\n戴上耳机点击播放，听一听“金嗓子”周璇的声音怎样穿透半个多世纪的胶片噪点。"
+ },
+ {
+  "k": 89,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "分辨标准只有一条：是现场真实发生的互动，还是后期靠剪辑和字幕硬加的戏剧冲突？"
+ },
+ {
+  "k": 90,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "对照拾音场记条与宽景记录：现场真有过的停顿和笑声，留在原始素材里；字幕和被接起来的音轨，是剪辑台上做出来的。"
+ },
+ {
+  "k": 91,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "剧本戏：字幕「离开所有人」、字幕「想通了，也放下了」、连成一口气的「别等我」；真实瞬间：归还道具的宽景、俯身捡笔、场记板笑场。"
+ },
+ {
+  "k": 92,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 梧桐深处的取景视线"
+ },
+ {
+  "k": 93,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在上海影城西侧新华路人行道，顺着“上海第一花园马路”的梧桐树影，用罗盘对准新华路 365 弄。"
+ },
+ {
+  "k": 94,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 06 场】\n离开上海影城西侧，脚下便是素有“上海第一花园马路”之称的新华路（旧名安和寺路）。两侧法式梧桐枝叶交错，阳光漏下来，像极了老电影里 35 毫米胶片自带的柔和颗粒感。\n陶然合上场记本：“那 0.9 秒被剪掉的黑场之后，镜头其实一路摇向了西偏南的新华路深处——365 弄口。”端平手机，顺着导演的取景视线对准方向。"
+ },
+ {
+  "k": 95,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "请站在上海影城西侧新华路人行道，端平手机朝西偏南（约 245°）新华路 365 弄方向稳住 2 秒。"
+ },
+ {
+  "k": 96,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "端平手机转向西偏南（约 245°），顺着新华路树影对准 365 弄方向保持 2 秒"
+ },
+ {
+  "k": 97,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "新华路梧桐道 · 校准 365 弄视线"
+ },
+ {
+  "k": 98,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "若梧桐街区信号漂移，可直接跳过沿新华路步行前往 365 弄口。"
+ },
+ {
+  "k": 99,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "顺着新华路往西走的方向略偏南，即西偏南约 245°。"
+ },
+ {
+  "k": 100,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "水平端平手机，缓慢微调角度稳住 2 秒即可。"
+ },
+ {
+  "k": 101,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "如罗盘干扰明显，点击跳过直接漫步至 365 弄口。"
+ },
+ {
+  "k": 102,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "视线对齐。顺着新华路梧桐树影慢慢往前走，365 弄东侧人行道上，还有第二段老上海影史旋律在等你。"
+ },
+ {
+  "k": 103,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "取景视线稍有偏差，朝西偏南（约 245°）再微调一点。"
+ },
+ {
+  "k": 104,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在上海影城外侧的新华路人行道，把手机平端，朝门牌号变大（往365弄、定西路）的西偏北方向缓慢转动。"
+ },
+ {
+  "k": 105,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "新华路此处呈东西略偏北走向，283° 即正西偏北约 13°。"
+ },
+ {
+  "k": 106,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "面朝正西偏北（258°–308°范围内均可）保持静止 2 秒即可锁定。"
+ },
+ {
+  "k": 107,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 听黄莺莺《葬心》猜联华影史"
+ },
+ {
+  "k": 108,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在新华路 365 弄入口东侧梧桐人行道，聆听黄莺莺《葬心》，猜出这部致敬 1930 年代上海联华影星的传记片。"
+ },
+ {
+  "k": 109,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 07 场】\n走到新华路 365 弄东侧，街面彻底静了下来，只剩梧桐叶被微风翻动的轻响。如果说《马路天使》定格了 1937 年上海的市井烟火，那么另一部豆瓣高分传记片，则用黑白与彩色交错的戏中戏结构，回望了 1930 年代上海联华影业最耀眼也最令人唏嘘的默片传奇。\n戴上耳机听这段黄莺莺演唱的《葬心》——“蝴蝶儿飞去，心亦不在”，当年多少影迷在银幕暗下去的那一刻红了眼眶。"
+ },
+ {
+  "k": 110,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "点击播放音频，黄莺莺演唱的《葬心》是哪部致敬 1930 年代上海联华影业传奇影星的经典传记片主题曲？"
+ },
+ {
+  "k": 111,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "点击上方播放键聆听黄莺莺《葬心》，它出自关锦鹏执导、张曼玉主演的哪部上海影史传记片？"
+ },
+ {
+  "k": 112,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。1991 年关锦鹏执导、张曼玉主演的《阮玲玉》致敬 1930 年代上海联华影业传奇影星，张曼玉凭此片斩获柏林电影节最佳女演员银熊奖，小虫作曲、黄莺莺演唱的《葬心》更是华语影史不朽金曲。"
+ },
+ {
+  "k": 113,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《花样年华》由王家卫执导、张曼玉与梁朝伟主演，背景是 1960 年代香港，配乐以梅林茂圆舞曲为主。"
+ },
+ {
+  "k": 114,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《霸王别姬》"
+ },
+ {
+  "k": 115,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《霸王别姬》由陈凯歌执导，背景在北京梨园，主题曲是《当爱已成往事》。"
+ },
+ {
+  "k": 116,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《色·戒》"
+ },
+ {
+  "k": 117,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《色·戒》由李安执导，虽有上海戏份，但主题曲并非黄莺莺的《葬心》。"
+ },
+ {
+  "k": 118,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "影片由关锦鹏执导、张曼玉主演，片名就是这位 1930 年代上海联华影业传奇女演员的本名。"
+ },
+ {
+  "k": 119,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "她主演过《神女》《新女性》，三个字的名字至今仍是华语默片代名词。"
+ },
+ {
+  "k": 120,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "参考答案：《阮玲玉》。"
+ },
+ {
+  "k": 121,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“蝴蝶儿飞去，心亦不在。”戏里戏外，有些停顿和沉默比台词更重。往前走几步，来到 365 弄入口正前方，替许禾按下母版的最后一个输出键。"
+ },
+ {
+  "k": 122,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再听两秒副歌，这位 1930 年代上海联华影星由张曼玉饰演，影片还拿了柏林银熊奖。"
+ },
+ {
+  "k": 123,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "回看 5 月 3 日加密留言那句「就像我当上主管那天，删掉那句『我有点怕』一样」。"
+ },
+ {
+  "k": 124,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "第一章通告丙里，刚被任命为主管、打完一行字又删掉的人，正是本片真正的主角。"
+ },
+ {
+  "k": 125,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「许禾」。"
+ },
+ {
+  "k": 126,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 交片前最后一帧"
+ },
+ {
+  "k": 127,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在新华路 365 弄入口正前方人行道，陪许禾决定这卷母带的最终去向，写下你的散场影评。"
+ },
+ {
+  "k": 128,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "【长宁拉片笔记 · 终场】\n新华路 365 弄口，车灯一盏接一盏驶过梧桐影。兜兜转转走完幸福里、上海影城与新华路，那 0.9 秒被剪掉的黑场其实不是失误——是许禾面对镜头时，第一次没有替任何人站位，诚实地停顿了一瞬。\n陶然把母带输出的三个按钮推到她面前。作为今晚陪她走完整条长宁影史街区的同行者，你陪她按下哪一个？"
+ },
+ {
+  "k": 129,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在新华路 365 弄口做出最终剪辑抉择，决定影片的三版结局之一。"
+ },
+ {
+  "k": 130,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "把最后一个按钮还给她"
+ },
+ {
+  "k": 131,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "新华路 365 弄口外，车灯掠过梧桐影。许禾轻声问你：“我可以还没想好，就先选一个自己能接受的结果吗？”母版的三个输出键亮在眼前，你陪她按下哪一个？"
+ },
+ {
+  "k": 132,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "私人放映：只寄给未来的许禾与亲近老友，守住脆弱的体面"
+ },
+ {
+  "k": 133,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "带着停顿公开上映：只放她自述与弄口空景，留住真实沉默"
+ },
+ {
+  "k": 134,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "母版暂存不锁结局：先去过日子，影片等她愿意时再定"
+ },
+ {
+  "k": 135,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 只放给未来的自己"
+ },
+ {
+  "k": 136,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "收件人栏只填了一个名字：未来的许禾。拍下来，也可以只是为了记得，不必向全世界证明。"
+ },
+ {
+  "k": 137,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "私人放映：只放给未来的自己"
+ },
+ {
+  "k": 138,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 留住那三秒沉默"
+ },
+ {
+  "k": 139,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "公开版很短，只有许禾本人复核的自述和一段新华路 365 弄口空景。她说完“不知道”之后留了整整三秒沉默——这一次，没人再替她剪掉。"
+ },
+ {
+  "k": 140,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "公开上映：留住真实沉默"
+ },
+ {
+  "k": 141,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 先去过日子"
+ },
+ {
+  "k": 142,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "母带被安稳存进片盒，没有锁死最终版。走出弄口，长宁的晚风很轻——电影可以等等，日子先往前走。"
+ },
+ {
+  "k": 143,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "母版暂存：先去过日子"
+ },
+ {
+  "k": 144,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三种输出方案代表三种面对镜头与生活的态度，没有对错之分。"
+ },
+ {
+  "k": 145,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "点击任意一个按钮，即可替这部影片写下你的散场结局。"
+ },
+ {
+  "k": 146,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "选择任意一项即可完成《替身》长宁影史漫步。"
+ },
+ {
+  "k": 147,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "片尾字幕缓缓升起。感谢你在番禺路与新华路的梧桐影里，陪我们拉完这场老上海光影长片。"
+ },
+ {
+  "k": 148,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "按钮还在亮着，替许禾选一个她能接受的散场方式吧。"
+ },
+ {
+  "k": 149,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三个选择没有对错，都守住了素材许可与许禾自己的边界。"
+ },
+ {
+  "k": 150,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "想私密留念选「私人放映」，想坦诚公开选「带着停顿上映」，想留白选「母版暂存」。"
+ },
+ {
+  "k": 151,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "按你的心意点击任一选项，即可解锁对应电影片尾与专属独白。"
+ },
+ {
+  "k": 152,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "长宁老影史街区拉片漫步：从幸福里到上海影城，找回被剪掉的 0.9 秒"
+ },
+ {
+  "k": 153,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【电影迷漫步 · 影评导游流 · 上海长宁】\n如果把上海长宁的番禺路与新华路剪成一部 90 分钟的文艺片，开场一定从番禺路 381 号幸福里的红砖墙切入，中段停在 1991 年落成的上海影城台阶前，尾声则拐进梧桐掩映的新华路 365 弄。\n\n这不是一场枯燥的做题测验，而是一次带着耳机边走边拉片的影迷漫步。剧组剪辑师陶然递来三张写着同一名字的旧通告单：一段被剪掉的 0.9 秒黑场，两段跨越半个世纪的老上海银幕金曲（周璇《天涯歌女》与黄莺莺《葬心》），带你串起 1930 年代明星/联华影业至今的海派光影记忆，最终替主角许禾按下母版输出的最后一个按钮。\n\n全程约 1.4 公里，均为番禺路、新华路公共人行道与广场外侧，不进店消费、不拍路人正脸。"
+ },
+ {
+  "k": 154,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "替身"
+ },
+ {
+  "k": 155,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市长宁区·番禺路381号幸福里—新华路160号上海影城—新华路365弄"
+ },
+ {
+  "k": 156,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "三张通告单"
+ },
+ {
+  "k": 157,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "从番禺路幸福里红砖口开镜。三张旧通告单落着同一个名字，陶然合上场记板：主角最真实的那一帧，被剪掉了。"
+ },
+ {
+  "k": 158,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天一早，你家门把手上挂着一只牛皮纸信封，封口是陶然的字：“傍晚到番禺路再拆。”\n现在是傍晚。你站在番禺路的梧桐底下撕开封口，掉出来三张发黄的片场通告，用回形针别在一起。每一张最底下，都用红笔圈着同一行字：\n“你是本片唯一的主角。”\n可你只是个替身。"
+ },
+ {
+  "k": 159,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你是许禾的替身。三场再现戏，镜头只拍到你的后脑勺和一双手。\n开机那天你只见过她本人一面。她把一页写着走位的纸递给你，开口前先停了半拍：“你走得比我稳，就按你的来。”\n后来你发现，她每句话前都会停这么半拍。成片里，这半拍一次也没出现过。"
+ },
+ {
+  "k": 160,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "导演叫贺闻。导演、摄影、剪辑都是他一个人，圈里叫他“一人剧组”。他跟着许禾拍了整整一年，剪成二十分钟的短片，片名叫《我过得很好》。\n昨晚内部看片，你坐在最后一排。成片很顺，配乐很满，字幕一句接一句，替许禾说她想通了、放下了、过得很好。\n灯亮的时候你才反应过来：二十分钟里，她自己一句话也没说。"
+ },
+ {
+  "k": 161,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "许禾当场什么也没说。散场以后，她在群里打了三个字：“挺好的。”\n过了一分钟，撤回了。\n贺闻回了一个问号，没人接。你盯着那行灰色的“对方撤回了一条消息”看了很久，想不出她原本还想说什么。\n回家的地铁上，你把三场戏在脑子里又过了一遍：你替她抬过手、低过头、转过身，可那些时候她心里在想什么，你一次也没问过。"
+ },
+ {
+  "k": 162,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "把信封挂在你门上的陶然，是这部片子的场记，也是许禾认识最久的朋友。可这一年，两个人像隔着一层没擦干净的玻璃，谁都没先开口。\n通告背面夹着她的纸条，字是连夜写的。第三行中间断开了一截，墨迹拖出去老远，像笔从她手里滑掉过一次。\n陶然的笔总是掉。这一年，也没改。"
+ },
+ {
+  "k": 163,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "纸条上写：\n“贺闻说片子不能再动了。可我对着时间线看了一整夜，许禾不是一下子不见的，是一场一场被剪没的。\n片子在三个地方拍：番禺路381号幸福里，新华路160号上海影城，新华路365弄。你替她站过镜头，她的走位你最熟。按这个顺序走一遍，帮我找出她是从哪一场开始不见的。”"
+ },
+ {
+  "k": 164,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "纸条最后一行，字压得很重：“天亮以前。”\n明早九点交片。拍室内戏借来的那只老挂钟，杀青后被贺闻挂在了剪辑间墙上。它总比标准时间快十七分钟，贺闻从来不调，说这样才会一直觉得来不及。\n今晚，他是真的来不及了。离天亮，不到十二个小时。母版天亮锁定，锁了，就谁也改不了。"
+ },
+ {
+  "k": 165,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "手机一震，你被拉进一个群，群名还是“《我过得很好》交片组”。\n贺闻只发了一句：“随你们查。天亮锁母版。”\n许禾也在群里，头像一直没亮。\n你把纸条折好放进口袋。番禺路窄，一来一去两条车道，外卖电瓶车贴着梧桐树干擦过去，共享单车在路边歪成一排，街角咖啡馆的磨豆声一阵一阵飘出来。"
+ },
+ {
+  "k": 166,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "幸福里的入口就在前面。没有铁门，也没有院墙，两排楼让出一条步行道，从番禺路一直通到幸福路。天色暗下来，楼里的灯一格一格亮了，从街上看进去，人来来去去，像一场没人喊开机的戏。\n三张通告的拍摄地址栏，写的都是这里。\n你捏着三张通告，朝入口走过去。"
+ },
+ {
+  "k": 167,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "几个人一起来的话"
+ },
+ {
+  "k": 168,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "一个人就能读完三张通告。几个朋友一起来的话，可以一人领一张：拿甲的人，用自己的话把那一天讲给大家听；拿乙的人，专门追问“这个结论有证据吗”；拿丙的人，记下每一段的先后。人不够，就一人兼两张。"
+ },
+ {
+  "k": 169,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你站在幸福里门口的人行道上。入口像一个画框：框里是弄堂，框外是番禺路。\n陶然：“先别急着要单人海报。拍戏从来不按顺序拍，你拿到通告的先后，不是她过日子的先后。把三张排回她真正经历的顺序。”\n你想起拍丙那场：贺闻让你对着手机打一行字，删掉，再打，再删。一共拍了十一条。你到现在也不知道，她当年删掉的究竟是哪几个字。\n\n通告甲\n角色：许禾。场景：递交辞呈后的第一天。她起床后仍然打开工作群，又把手机扣回桌上。导演要求：不用演得特别开心。你是本片唯一的主角。\n通告乙\n角色：许禾。场景：做主管满一年，今天递交辞呈。她把辞呈放在桌上，过了三次呼吸才松开手。你是本片唯一的主角。\n通告丙\n角色：许禾。场景：入职三年，今天刚被任命为主管。她第一反应是给朋友发消息，打完一行字又删掉了（导演批注：所删台词暂留白）。你是本片唯一的主角。"
+ },
+ {
+  "k": 170,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "通告甲"
+ },
+ {
+  "k": 171,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "通告乙"
+ },
+ {
+  "k": 172,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "通告丙"
+ },
+ {
+  "k": 173,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "番禺路街景（法华镇路口）"
+ },
+ {
+  "k": 174,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读·幸福里与番禺路"
+ },
+ {
+  "k": 175,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "据长宁区政府网站和澎湃新闻的介绍，番禺路381号的幸福里原是上海橡胶制品研究所的院子。2016年起改建，拆掉院墙和铁门，打通了番禺路和幸福路，留下几栋老厂房。\n番禺路1925年筑路时叫哥伦比亚路。路北头的番禺路60号，人们习惯叫它孙科住宅；可设计它的建筑师邬达克，起初是给自己盖的家，1932年才转给孙科。房子记住了住进去的人，画图的人反倒常被略过。\n以上是史实。下面是故事：贺闻挑这儿开工，只为一件事——从街上看，入口正好是个画框。陶然要是知道邬达克这段，大概会说：名字留给了谁，不等于故事是谁的。\n\n【街区彩蛋】陶然在道具单页脚顺手记了一笔：拍室内戏那只总抢戏的老挂钟，是她专门绕去武夷路，找那位永远说“在接急单”的维修师罗准借来的——那只钟走得总比标准时间快17分钟。"
+ },
+ {
+  "k": 176,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "成片第一幕，字幕打着：“她终于离开了所有人。”近景里，许禾抱着一只纸箱，转身就走。\n陶然在纸条另一面写：“一只纸箱，被贺闻剪出了一整段决裂。现在请你真正举起手机，把镜头对准眼前幸福里的入口画框——只把门廊或弯道框进来，亲自拍一张像电影定格一样的画面。”\n当你把街面和行人全都裁到画框外面，你就会亲眼看见：电影镜头究竟是怎么把一整条番禺路偷偷剪掉的。"
+ },
+ {
+  "k": 177,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "成片近景"
+ },
+ {
+  "k": 178,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "原始宽景文字记录"
+ },
+ {
+  "k": 179,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "拍完那张定格照，你把道具箱背后夹着的两页场记副页摊开在掌心。\n陶然在页眉画了四道箭头。左边四条，是你刚在幸福里读过的东西；右边四句，只写处境，不写人名，也不写是哪一场。\n“先别急着判谁错。把每一条，连到它背后那个人真正的处境上。”"
+ },
+ {
+  "k": 180,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "许禾的请求"
+ },
+ {
+  "k": 181,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "陶然的请求"
+ },
+ {
+  "k": 182,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三张通告排好了，幸福里门前的四条副页也一一对上了位。\n可陶然紧接着发来一句：“那天还有一半，你们谁都没看见。就在影城门口。”\n贺闻没回。他的输入状态亮了又灭，灭了又亮。一个一人剧组，这会儿连个能替他说话的人都没有。\n下一站：上海影城外。沿番禺路向南走到和新华路交叉的路口，路牌上两条路名都在；影城就在路口旁，新华路160号，约180到250米。"
+ },
+ {
+  "k": 183,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "0.9秒黑场"
+ },
+ {
+  "k": 184,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "走近新华路 160 号上海影城。老唱针落进 1937 年的上海旋律，顺着梧桐树影，取景视线飘向新华路深处。"
+ },
+ {
+  "k": 185,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你把在幸福里核对好的场记副页叠进衣兜，在上海影城外的广场边站定。三十多年前，第一届上海国际电影节就在这里开幕。\n贺闻在群里发来一段语音，说他第一次来这儿是排队看电影节的片子；第二次是给别人的片子当群演，在这片广场边演“路过的影迷”，镜头扫过去不到一秒。“那一秒，后来也剪掉了。我当时还挺难过。”\n陶然：“所以你现在专门剪别人？”\n贺闻没接这句，又发来一条：“这儿本来是说好的试映室。现在片子得先拆开看。我给你两样压箱底的东西：一条被切短的音轨，和一盒还没分拣的样片。”"
+ },
+ {
+  "k": 186,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读·上海影城与电影节"
+ },
+ {
+  "k": 187,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "据长宁区政府网站介绍，新华路160号的上海影城1991年落成，是上海国际电影节的主会场，改造后于2023年焕新回归。\n1993年10月7日晚，首届上海国际电影节就在这里开幕。据上海国际电影节官网介绍，办节的设想早在上世纪80年代就由吴贻弓、谢晋、张骏祥、白杨、秦怡等电影人提出，1992年才获批准。\n以上是史实。一件大事最早是谁开口提的，往往要隔很多年才有人回头去查。今晚你要查的，也是同一个问题。"
+ },
+ {
+  "k": 188,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在上海影城外的广场边摊开第二叠场记纸。成片里，贺闻把陶然的一句告别剪成了冷冰冰的三个字字幕：“别等我。”\n可对照原始拾音场记条，那三个字中间其实隔着整整 0.9 秒的声波静默。贺闻为了“冲突更利落”，把那一段空白连同画面边缘的动作一刀切掉了。\n翻开下面两张场记卡，看清 00.4 秒到 01.3 秒之间陶然在画外究竟做了什么，再从胶片字池里把这四个字拼出来，把被切掉的那一口呼吸还给原声。"
+ },
+ {
+  "k": 189,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "原始录音与画面边缘记录"
+ },
+ {
+  "k": 190,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "剪辑后字幕与删改记录"
+ },
+ {
+  "k": 191,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "音轨接回原样后，场记板上的六条样片散落在桌面上。\n有些画面，是贺闻为了把短片剪成“励志逆袭”而人为编造的内心戏；另一些，则是许禾和陶然真实发生、却被一刀剪进废片筐的瞬间。\n陶然说：“别按镜头好不好看分。对照两张清单，把这六条样片分进两只片盒——哪些是替她硬编的剧本戏，哪些是被剪掉的真实瞬间。”"
+ },
+ {
+  "k": 192,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "六条待分拣素材"
+ },
+ {
+  "k": 193,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "两只片盒的分拣边界"
+ },
+ {
+  "k": 194,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "群里安静了一会儿，许禾的头像又亮了。\n许禾：“场记板那一格，我记得。那天我们俩笑完，谁都没接下一句。”\n陶然的输入框亮了很久，打了几个字，又删掉。最后她只回了四个字：“我也记得。”"
+ },
+ {
+  "k": 195,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "分好片盒，你抬头望向新华路。贺闻说，那条被拆散的长镜头原本顺着影城门前的梧桐大道一直往西偏北拍过去，镜头尽头正是新华路365弄方向。\n先站在上海影城西侧的新华路人行道，打开罗盘，沿着西偏北约 283 度对准导演当年架起机位的取景视线——等罗盘稳住，就能顺着这道视线，走去365弄口揭开文件夹最深处那条旧消息。"
+ },
+ {
+  "k": 196,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "罗盘稳稳定格在西偏北 283 度的新华路梧桐深处。\n贺闻沉默了半分钟，终于在群里传出一个带锁的母版目录：“其实我不是凭空动刀的。5月3日晚上，有人给我发过一条最早的修改要求。我一直没跟任何人提过——去 365 弄口吧，到了那儿，一起看清第一刀究竟是谁下的。”\n下一站：新华路365弄入口外，约360到450米。沿新华路一直往西走，门牌号从160往上涨，涨到365弄就到了。"
+ },
+ {
+  "k": 197,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "五月三日杀青"
+ },
+ {
+  "k": 198,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "新华路 365 弄口，另一段致敬 1930 年代上海联华影星的旋律响起。什么值得被银幕看见，最后由你替她按键。"
+ },
+ {
+  "k": 199,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在新华路365弄口外的梧桐树下站定。身后的车一辆接一辆驶过，暖黄色的尾灯擦过路缘，没有一辆催你。\n群里正好弹出母版的解封通知。\n贺闻：“那条 5 月 3 日的原始留言就在最上面。署名栏被我临时遮掉了，因为我想让你们凭自己一路走来的记录，认出发信的人。”\n陶然发来一句：“别怕。先把第一刀看明白，再去决定片子怎么收尾。”"
+ },
+ {
+  "k": 200,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读·用过四个名字的路"
+ },
+ {
+  "k": 201,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "据长宁区政府网站和中国新闻网的报道，新华路1925年筑成时叫安和寺路，英文名Amherst Avenue；1943年改叫察哈尔路，1947年改叫法华路，1965年才定名新华路。前后用了四个名字，还是同一条路。2007年，它被列入上海64条“永不拓宽”的风貌保护道路。\n路边的211弄和329弄首尾相连，人称“外国弄堂”，二十多栋花园洋房大多出自邬达克之手。365弄也换过好几次身份：老洋房、上海搪瓷研究所、大学宿舍，2023年改成了今天的园区。\n以上是史实。贺闻把交片点放在弄口外：从街上看入口，前景是街，后景是弄堂，能看见多少，全看你站在哪儿。"
+ },
+ {
+  "k": 202,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "点开那条 5 月 3 日深夜 23 点 14 分的加密留言，署名栏是一道黑条。屏幕上跳出一行字：\n“我想让自己看起来有把握一点。犹豫、失败和说‘不知道’的地方先剪掉，就像我当上主管那天，删掉那句‘我有点怕’一样。只留下肯定和成功吧。”\n你盯着“删掉”两个字，手指像是自己先记起了什么。\n陶然轻声问：“这是全片最早的一条修改要求。发它的人，是谁？”"
+ },
+ {
+  "k": 203,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "5月3日加密原始留言"
+ },
+ {
+  "k": 204,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "许禾在群里沉默了一会儿，慢慢回了一句：“那条留言是我发的。现在我把它收回来。可我能说真话，不等于能替陶然和你决定什么可以公开。”\n贺闻回了个“好”，先发来一张经所有人逐段核对后的可公开素材许可清单，接着回到母版第一幕：“纸箱那段，我照你在幸福里拿掉的那行字幕，重剪一遍。你看着。”\n他先把裁掉的宽景整段放回来：借还台，空箱，手推车，画外那句“谢谢，剩下的我来”。"
+ },
+ {
+  "k": 205,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "母版可公开素材许可清单"
+ },
+ {
+  "k": 206,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "宽景放完，才接近景。字幕换成了只写镜头里看得见的事。\n许禾看完说：“这才是我那天在干的事。”\n陶然：“这一段进母版，公开版里不放。画外那句是我的声音，这回得先问我。”\n贺闻在备注里写：纸箱段，母版可看，不进公开版；若选择公开短片，只用许可清单里那两段。"
+ },
+ {
+  "k": 207,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "重剪成片"
+ },
+ {
+  "k": 208,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.textEquivalent",
+  "flag": null,
+  "zh": "同一条镜头，先放宽景：许禾从「拍摄道具借还台」标牌旁抱起空箱，放上标有「归还区」的手推车；陶然在画外说「谢谢，剩下的我来」。\n再接近景：许禾双手抱着纸箱，向画面右侧走。\n字幕：「她把拍摄道具箱送到归还区。」"
+ },
+ {
+  "k": 209,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "许禾发来最后一条消息。她没问片子够不够励志，只问：“我可以还没想好吗？”\n贺闻把三个输出按钮截图发进群里：\n私人放映——只寄给未来的许禾和素材许可允许的亲近老友。\n公开短片——仅使用许可清单里留下的那两段，由许禾本人确认发布。\n母版暂存——先留着，不定日子。\n许禾：“我以前以为，事情得有个漂亮的结果才值得拍。现在我想先选一个自己能接受的结果。你陪我一起按吧。先放下手机，看一眼这条街，再告诉我。”"
+ },
+ {
+  "k": 210,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "三个交片按钮"
+ },
+ {
+  "k": 211,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "片尾 · 只放给未来的自己\n播放窗口只有一个收件人：未来的许禾。她没有突然变得很勇敢，只是允许一个不那么确定的自己，留在片尾。\n陶然终于在片子里听见自己那句完整的“别，等我”。许可清单里的那两段，许禾一段也没发出去，只是安安静静留着。\n贺闻在群里说：“下一部拍什么，你来定。”你收起手机，新华路照旧往前走，没有人对你喊停。\n字幕最后一行：拍下来，也可以只是为了记得，不必证明给所有人看。"
+ },
+ {
+  "k": 212,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "片尾 · 带着停顿上映\n公开版很短，只有许可清单里留下的那两段：许禾本人复核的自述，和一段没有旁白的 365 弄口空景。\n她说完“不知道”之后，停了好一会儿，画面也没急着替她回答。片尾按每个人的真实贡献署名，不再把替身藏在片尾之外。\n这一次，发布键不是别人替她下的漂亮结论，是她自己愿意担下的选择。\n字幕最后一行：表达可以诚实，也可以守住每个人的边界。"
+ },
+ {
+  "k": 213,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "片尾 · 尚未完成也算成片\n你们没有按播放。文件夹里多了一行备注：主角仍在生活，结局暂不锁定。许可清单里的那两段也安静留在里面，不急。\n许禾在群里提议：明天大家一起去做一件和电影无关的小事。\n今天留下的不是一份没交的作业，是一段没被急着盖章的人生。\n字幕最后一行：暂不决定，本身也是一个清楚的决定。"
+ },
+ {
+  "k": 214,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "片尾字幕滚完了，画面却没有黑。\n贺闻把一格画面留在了最后：许禾的手刚从镜头前拿开，她和陶然都在笑，场记板斜斜伸进来。按规矩，这一格本该第一个剪掉。\n字幕最后多了三行：\n本片主演：许禾（本人）。\n场记：陶然。替身：你。\n特别鸣谢：那个在幸福里门口把她的日子排回去、拿掉一句替她编的内心戏、在影城外找回 0.9 秒停顿与两盒真相、在 5 月 3 日留言里认出第一刀，又在 365 弄口把最后一个按钮还给她的你。\n第一刀是她自己剪的。最后一帧，她自己回来了。\n交片前，贺闻把那张许可表拆成三份：许禾的、陶然的、替身的。每个人拿回的，都是自己那一栏。\n群里最后一条，是贺闻发的：“杀青。这回是真的。”\n被剪掉的人，在最后一帧回来了。"
+ },
+ {
+  "k": 215,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区番禺路381号幸福里入口北侧（公共人行道）"
+ },
+ {
+  "k": 216,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区番禺路381号幸福里入口正门外（公共人行道）"
+ },
+ {
+  "k": 217,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区番禺路381号幸福里入口南侧（公共人行道）"
+ },
+ {
+  "k": 218,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区新华路160号上海影城东侧广场边缘（公共街面）"
+ },
+ {
+  "k": 219,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区新华路160号上海影城主阶广场外侧（公共街面）"
+ },
+ {
+  "k": 220,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区新华路160号上海影城西侧新华路人行道（公共街面）"
+ },
+ {
+  "k": 221,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区新华路365弄入口东侧梧桐人行道（公共街面）"
+ },
+ {
+  "k": 222,
+  "topic": 9914201,
+  "topicName": "替身",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区新华路365弄入口正前方人行道（公共街面）"
+ },
+ {
+  "k": 223,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 155 号窗台的老电表吐槽"
+ },
+ {
+  "k": 224,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在武夷路 155 号新象限外侧，听第一份辞呈，顺便认识上海“永不拓宽马路”的小秘密。"
+ },
+ {
+  "k": 225,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "傍晚的武夷路很安静，梧桐叶把路灯筛得暖融融的。你刚走到 155 号新象限外侧，一只挂在旧墙角的退休老电表就隔着玻璃清了清嗓子：「我干了一辈子，只会往前转不会往回退，能不能放我一天假，别老盯着我算度？」\n\n这儿原本是上海仪电的老厂区，如今摇身一变成了时髦的科创与咖啡街区。别看武夷路不宽，它在上海城市规划里可是有“免拓宽金牌”的。"
+ },
+ {
+  "k": 226,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "武夷路被列入上海 64 条“永不拓宽的街道”保护名单，设定这份名单最核心的目的是什么？"
+ },
+ {
+  "k": 227,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "走在梧桐树荫下，答案几乎写在眼前"
+ },
+ {
+  "k": 228,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "保留老马路原有尺度、梧桐树荫与历史建筑风貌"
+ },
+ {
+  "k": 229,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了！正是因为不盲目拆宽修大马路，武夷路才能留住两车道宽的亲切尺度、高大梧桐和一排排老洋房。"
+ },
+ {
+  "k": 230,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为这条路底下埋着古代宝藏不能动土"
+ },
+ {
+  "k": 231,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "哈哈，地下没有宝藏，地上的老洋房、老厂房和整排梧桐树才是上海真正的宝贝。"
+ },
+ {
+  "k": 232,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "专门留着给周末滑板比赛当赛道"
+ },
+ {
+  "k": 233,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "梧桐树下散步喝咖啡更合适，不拓宽是为了守住老上海街区独有的生活尺度。"
+ },
+ {
+  "k": 234,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为路边咖啡馆太多，施工队进不来"
+ },
+ {
+  "k": 235,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "顺序反啦——正是因为先保护住了老马路的清幽和尺度，后来才长出这么多迷人的小店。"
+ },
+ {
+  "k": 236,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这 64 条街道大多集中在历史风貌区，以步行舒适和建筑精致闻名。"
+ },
+ {
+  "k": 237,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "不拓宽路面，就能守住老马路的宽度、行道树和沿街老建筑。"
+ },
+ {
+  "k": 238,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案是「保留老马路原有尺度、梧桐树荫与历史建筑风貌」。"
+ },
+ {
+  "k": 239,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "老电表点点头：「算你懂行，路不拓宽，节奏也慢下来了。」先别急着走，旁边还有几件老物件等着跟你倒苦水。"
+ },
+ {
+  "k": 240,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "抬头看看头顶合拢的梧桐树冠和路边老院墙，如果把马路拓宽成六车道，最可惜会失去什么？"
+ },
+ {
+  "k": 241,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在武夷路155号新象限临街外侧，手平端手机，慢慢朝东北方向（约 35°）转动。"
+ },
+ {
+  "k": 242,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "东北偏北即 35° 左右，老电表厂旧址的窗台微光正从这个方向闪动。"
+ },
+ {
+  "k": 243,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "将罗盘对准 10°–60°（东北偏北）并稳住 2 秒即可接收第一份辞呈。"
+ },
+ {
+  "k": 244,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 如果你家的旧物也罢工"
+ },
+ {
+  "k": 245,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "听完老电表、老挂钟和小台灯的联名牢骚，聊聊你觉得家里哪样东西最想先递辞呈。"
+ },
+ {
+  "k": 246,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "老电表刚说完，老挂钟立刻接茬：「你们人类总嫌我走慢了，其实是我替你们多留了五分钟懒觉！」小台灯更直接：「我到晚上十一点自动熄灯，明明是在劝人早点睡，怎么就被当成故障送修啦？」\n\n听着听着忍不住笑出声——换位思考一下，要是你家里那些天天任劳任怨的日用品也能写辞呈，你觉得谁会第一个举手罢工？"
+ },
+ {
+  "k": 247,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "如果家里的一件日常用品今晚也能提交“罢工申请”，你觉得谁最委屈？"
+ },
+ {
+  "k": 248,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "居家旧物吐槽大会"
+ },
+ {
+  "k": 249,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "选一个最让你会心一笑的“罢工发起人”吧。"
+ },
+ {
+  "k": 250,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "每天早上被按掉五次“稍后提醒”的闹钟"
+ },
+ {
+  "k": 251,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "全年 365 天 24 小时不敢眨眼的路由器"
+ },
+ {
+  "k": 252,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一到换季就被塞进角落的电风扇"
+ },
+ {
+  "k": 253,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "闹钟申请工伤补助"
+ },
+ {
+  "k": 254,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "闹钟委屈巴巴：「我尽职尽责叫你起床，结果每天挨一巴掌，下回我改成放轻音乐总行了吧。」"
+ },
+ {
+  "k": 255,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "委屈闹钟"
+ },
+ {
+  "k": 256,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "路由器要求带薪重启"
+ },
+ {
+  "k": 257,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "路由器闪了闪绿灯：「我全年无休连轴转，稍微打个盹儿就被拔电源，今晚申请多歇三分钟。」"
+ },
+ {
+  "k": 258,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "过劳路由器"
+ },
+ {
+  "k": 259,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "电风扇呼唤秋天体面"
+ },
+ {
+  "k": 260,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "电风扇叹口气：「三伏天叫人家小甜甜，一立秋套个塑料袋就打入冷宫，好歹给我擦擦灰呀。」"
+ },
+ {
+  "k": 261,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "怀旧电风扇"
+ },
+ {
+  "k": 262,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这是个轻松搞笑的共鸣选择，选谁都能接着逛。"
+ },
+ {
+  "k": 263,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "挑一个最戳中你日常生活的选项就行。"
+ },
+ {
+  "k": 264,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "点选任意一项即可继续往前漫步。"
+ },
+ {
+  "k": 265,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "这么一聊，好像还真有点理解这群武夷路老物件的小脾气了。咱们溜达到前面 168 号翡悦里，看看老厂房里的“阿响”。"
+ },
+ {
+  "k": 266,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "每句话都是本职工作说漏了嘴：谁记数字，谁管时间，谁出声音，谁负责亮？"
+ },
+ {
+  "k": 267,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "回看匿名申请卡和那张退货单：哪一句在替“读数”说话，哪一句在反驳“间歇故障”？"
+ },
+ {
+  "k": 268,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "老电表→只会往前数；老挂钟→总替人早到；阿响→敲三下等一等；小台灯→到点就歇。"
+ },
+ {
+  "k": 269,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 168 号的红砖老厂房大片"
+ },
+ {
+  "k": 270,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到武夷路 168 号翡悦里外侧，拍一张自带复古工业风的红砖老建筑打卡照。"
+ },
+ {
+  "k": 271,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "往前走不到两分钟，武夷路 168 号翡悦里就到了。红砖外墙、复古砖拱与现代玻璃窗混搭在一起，既有老上海工业厂房的筋骨，又透着周末逛街的松弛感。\n\n退役音响“阿响”就靠在老厂房外墙晒余晖，念叨着只要有人认真拍下它年轻时干活的老砖墙，它就愿意坐下来好好谈调解。在公共人行道随手拍一张吧。"
+ },
+ {
+  "k": 272,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在公共人行道拍下武夷路 168 号红砖老厂房立面、砖拱或复古窗格。"
+ },
+ {
+  "k": 273,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "武夷路 168 号 · 老厂房砖拱留影"
+ },
+ {
+  "k": 274,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "武夷路漫步 · 翡悦里红砖厂房"
+ },
+ {
+  "k": 275,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道收入红砖厂房外立面、砖拱或街角灯影，不拍路人正脸"
+ },
+ {
+  "k": 276,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面包含武夷路 168 号老厂房红砖外立面、砖拱或建筑轮廓"
+ },
+ {
+  "k": 277,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在武夷路 168 号街边人行道，收入红砖外墙或复古拱窗即可。"
+ },
+ {
+  "k": 278,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "黄昏时建筑暖光刚刚亮起，拍出来特别有电影感。"
+ },
+ {
+  "k": 279,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍下 168 号红砖厂房外景或点击跳过即可继续。"
+ },
+ {
+  "k": 280,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "红砖配暖黄灯光，质感拉满。阿响满意地“滋啦”响了一声，顺便甩给你一个 1984 年的上海大新闻。"
+ },
+ {
+  "k": 281,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "如果傍晚光线偏暗，稍微靠近亮灯的砖墙立面拍一张，或者点跳过继续逛。"
+ },
+ {
+  "k": 282,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在武夷路168号翡悦里外侧人行道，把镜头对准改造后的老厂房立面、砖拱或临街阳台即可。"
+ },
+ {
+  "k": 283,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不必走进室内，也不拍店招和路人正脸，拍出老街建筑肌理就能通过。"
+ },
+ {
+  "k": 284,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "清晰拍下武夷路沿街老厂房立面、阳台或砖拱即可铸成调解证物卡。"
+ },
+ {
+  "k": 285,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 1984 年的“小飞乐”传奇"
+ },
+ {
+  "k": 286,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在这座原上海飞乐音响厂旧址前，听听新中国第一张公开发行股票的趣闻。"
+ },
+ {
+  "k": 287,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "别看现在 168 号满是餐厅、书店和时髦买手店，几十年前这里可是大名鼎鼎的上海飞乐音响厂！\n\n退役音响阿响挺起胸脯炫耀：「我们厂当年红遍全国，不光因为音响做得好，更因为 1984 年干了一件载入史册的大事——连后来纽交所主席来上海访问，邓小平同志送给他的纪念礼物，就是我们厂印的一张纸。」"
+ },
+ {
+  "k": 288,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "把武夷路这四十年的更新年表理顺"
+ },
+ {
+  "k": 289,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "把武夷路这四十年的更新年表理顺（从早到晚，最早放最上）"
+ },
+ {
+  "k": 290,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "155 号老厂房向街角敞开"
+ },
+ {
+  "k": 291,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "纽交所董事长范尔霖来沪，获赠一张“小飞乐”"
+ },
+ {
+  "k": 292,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "155 号老电表厂房开始城市更新"
+ },
+ {
+  "k": 293,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "飞乐音响向社会公开发行股票“小飞乐”"
+ },
+ {
+  "k": 294,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "股票得先发行，才谈得上拿来送人；厂房得先开始改造，才轮得到敞开。"
+ },
+ {
+  "k": 295,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "老厂红火时的两件事在前（1984、1986），城市更新的两件事在后（2021、2024）。"
+ },
+ {
+  "k": 296,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "顺序：1984 发行“小飞乐” → 1986 赠范尔霖 → 2021 老厂房开始更新 → 2024 向街角敞开。"
+ },
+ {
+  "k": 297,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "逛着时髦的红砖园区，脚下竟然站着中国资本市场起步的地方，这种古今反差感正是上海 Citywalk 最迷人的地方。"
+ },
+ {
+  "k": 298,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "年表还有一格没理顺。每一对里，总是先有“第一次”和“开工”，再有后来。"
+ },
+ {
+  "k": 299,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 196 号的梧桐与洋房皮肤"
+ },
+ {
+  "k": 300,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "漫步到武夷路 196 号的梧桐树下，照着小台灯的三个条件，替它挑一挑新工作。"
+ },
+ {
+  "k": 301,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "离开热闹的 168 号，往 196 号方向走，街道又悄悄安静下来。小台灯跟着你的影子晃悠，一路指着路边的老洋房院墙唠嗑。\n\n走到 196 号梧桐树下，它忽然不晃了，把四张招工卡片摊在你面前：「罢工归罢工，活儿我还是想干的——只是这回得按我的条件来。你替我看看，哪几份能接，哪几份得退回去。」"
+ },
+ {
+  "k": 302,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "对着小灯的条件，哪份新工作能接？"
+ },
+ {
+  "k": 303,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.prompt",
+  "flag": null,
+  "zh": "对着小灯的条件，哪份新工作能接？小灯的条件：每次连续工作不超过两小时；开工前写明结束时间；到点自己决定关灯。三条都满足才接。"
+ },
+ {
+  "k": 304,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "能接"
+ },
+ {
+  "k": 305,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "退回"
+ },
+ {
+  "k": 306,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "甲 · 应援背景灯 18:00–23:00，到点自己关"
+ },
+ {
+  "k": 307,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "乙 · 阅读桌照明 19:00–20:30，到点自己关"
+ },
+ {
+  "k": 308,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "丙 · 画画直播灯 20:00 开始，主播说收工才关"
+ },
+ {
+  "k": 309,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "丁 · 夜市修补摊照明 21:00–22:45，到点自己关"
+ },
+ {
+  "k": 310,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "逐条核三项：有没有超过两小时？有没有写明结束时间？关灯是不是小灯自己说了算？"
+ },
+ {
+  "k": 311,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "甲一干就是五个小时；丙没写结束时间，还要等主播说收工。"
+ },
+ {
+  "k": 312,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "能接：乙（90 分钟）、丁（105 分钟）；退回：甲（超过两小时）、丙（没有结束时间）。"
+ },
+ {
+  "k": 313,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "两份能接、两份退回，小灯终于有了自己说了算的下班时间。继续往前走，武夷路还有别的旧物在等你。"
+ },
+ {
+  "k": 314,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一份放错了。把每份工作对着三条条件逐条核一遍，少一条都得退回。"
+ },
+ {
+  "k": 315,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 给梧桐马路留一张街角光影"
+ },
+ {
+  "k": 316,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在 196 号附近的人行道，拍一张武夷路路牌、老院墙或梧桐树影纪念卡。"
+ },
+ {
+  "k": 317,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走过 196 号附近，这一段武夷路安静得像按了慢放键。老录音机哼唧了一句：「其实我们不是真想辞职，只是怕大家走得太快，忘了这条街慢慢逛有多舒服。」\n\n正好停下脚步，在人行道上拍一张武夷路的梧桐树影、老洋房院墙或蓝白路牌，把这份周末松弛感存进相册。"
+ },
+ {
+  "k": 318,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在武夷路 196 号附近公共人行道，拍下梧桐树影、老院墙或路牌街景。"
+ },
+ {
+  "k": 319,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "武夷路 196 号 · 梧桐光影留存"
+ },
+ {
+  "k": 320,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "武夷路漫步 · 梧桐老街"
+ },
+ {
+  "k": 321,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "在公共人行道拍下梧桐树影、老洋房院墙或武夷路路牌，不拍路人正脸"
+ },
+ {
+  "k": 322,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面包含武夷路街景、老洋房院墙、梧桐树影或路牌"
+ },
+ {
+  "k": 323,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍路边梧桐树荫、老院墙或武夷路路牌都可以。"
+ },
+ {
+  "k": 324,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "不需要进院子，在公共人行道随手构图就很好看。"
+ },
+ {
+  "k": 325,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍下武夷路街景或点击跳过即可前往下一站。"
+ },
+ {
+  "k": 326,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "这张街景松弛感满分。前面几步就是武夷路 320 弄 MIX320，那儿有一段让无数上海人瞬间“爷青回”的旋律在等你。"
+ },
+ {
+  "k": 327,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "稍微调整一下光线角度再拍，或者直接跳过走向 320 弄。"
+ },
+ {
+  "k": 328,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先记住已走的那段：155号到196号约120米。"
+ },
+ {
+  "k": 329,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "前方那段，比已走的两倍还多一点。两段加起来，就是全长。"
+ },
+ {
+  "k": 330,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "滑块拖到 380 米左右（260 到 500 米之间均可松动老录音机打印头）。"
+ },
+ {
+  "k": 331,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 320 弄口的 90 年代上海旋律"
+ },
+ {
+  "k": 332,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到武夷路 320 弄 MIX320 入口外，听一段极具 90 年代上海霓虹气息的经典片头曲猜剧名。"
+ },
+ {
+  "k": 333,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到武夷路 320 弄入口外，这里早年曾是菜场和老里弄，如今更新成了漂亮的红砖街区 MIX320。压在最底下的第七份辞呈正从老录音机里滑出来，磁带一转，空气里忽然飘出一段张力十足、带着 90 年代上海夜色与风云气息的片头配乐。\n\n老录音机得意地晃了晃按钮：「听听这段前奏！要是连这部拍尽了九十年代上海黄河路与外滩风云的热播剧都猜得出来，我就把最后一份辞呈的秘密告诉你。」"
+ },
+ {
+  "k": 334,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "【听配乐猜剧名】这段充满 90 年代上海城市记忆与霓虹张力的经典片头曲，出自哪部上海题材热播剧？"
+ },
+ {
+  "k": 335,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "点开音频听几秒，一秒梦回 90 年代黄河路"
+ },
+ {
+  "k": 336,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《繁花》"
+ },
+ {
+  "k": 337,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "一听就中！王家卫执导、胡歌主演的《繁花》，把 90 年代初上海股市风起云涌、黄河路霓虹璀璨和市井烟火拍得淋漓尽致。"
+ },
+ {
+  "k": 338,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《爱情神话》"
+ },
+ {
+  "k": 339,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《爱情神话》走的是当代徐汇梧桐区轻喜剧路线，配乐更俏皮随性；这段华丽又带点时代风云感的旋律，出自另一部 90 年代商战神剧。"
+ },
+ {
+  "k": 340,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《情深深雨濛濛》"
+ },
+ {
+  "k": 341,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是民国大上海的苦情画风，一开口就是“情深深雨濛濛”。这段配乐讲的是 90 年代改革开放浪潮里的上海。"
+ },
+ {
+  "k": 342,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《上海滩》"
+ },
+ {
+  "k": 343,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "“浪奔浪流”是许文强那个年代的经典粤语主题曲，这段配乐来自近年爆火的 90 年代上海剧集。"
+ },
+ {
+  "k": 344,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这部热播剧改编自上海作家金宇澄的同名小说，讲的是 90 年代初阿宝在黄河路与股市打拼的故事。"
+ },
+ {
+  "k": 345,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "剧名只有两个字，寓意满城锦绣与时代盛放。"
+ },
+ {
+  "k": 346,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案是「《繁花》」。"
+ },
+ {
+  "k": 347,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "前奏一响，90 年代上海的腔调与烟火全涌上来了。老录音机终于坦白：原来第七份涂白落款的辞呈，是劳累半辈子的维修师罗准自己偷偷写的。"
+ },
+ {
+  "k": 348,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "再细听一下配乐里那种华丽又带着 90 年代上海霓虹质感的氛围，它改编自金宇澄的同名茅盾文学奖小说。"
+ },
+ {
+  "k": 349,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "把三样东西摆在一起：老电表说夜里两点还在走字的那一路；草稿里那句“轮到我自己，手机又响了”；纸角那行替挂钟操心的小字。"
+ },
+ {
+  "k": 350,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "旧东西都没有手机。这份辞呈的主人，每次都说“等我忙完急单”。"
+ },
+ {
+  "k": 351,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是“罗准”。"
+ },
+ {
+  "k": 352,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 临时调解员的盖章时刻"
+ },
+ {
+  "k": 353,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在武夷路 320 弄口，替今晚这场可爱的旧物罢工和疲惫的维修师选一个轻松收尾。"
+ },
+ {
+  "k": 354,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "真相大白：整条街的老物件集体递辞呈，原来是为了逼着连轴转的维修师罗准停下来歇一歇。小台灯晃了晃暖光，阿响也收起了脾气，大家齐刷刷看着你这位临时调解员。\n\n武夷路的夜色刚好落下来，你打算怎么给今晚这场轻喜剧盖章收尾？"
+ },
+ {
+  "k": 355,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "作为武夷路今晚的临时调解员，你决定批准哪一种收尾方案？"
+ },
+ {
+  "k": 356,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "武夷路旧物调解终局"
+ },
+ {
+  "k": 357,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "三种方案都带着善意和松弛感，选一个你最想看到的明天吧。"
+ },
+ {
+  "k": 358,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "全街批准带薪休假：维修室挂上“先歇一周”"
+ },
+ {
+  "k": 359,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "给旧物减负：声音和光留下，全天候值班取消"
+ },
+ {
+  "k": 360,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "给纪念页盖上“不急”印章，明早轻装开机"
+ },
+ {
+  "k": 361,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 先歇一周"
+ },
+ {
+  "k": 362,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "罗准笑着在门上挂起“暂停营业一周”的小木牌。老电表、小台灯和修了一辈子旧物的人，今晚都能踏踏实实睡个好觉。"
+ },
+ {
+  "k": 363,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "准假休整：全街先歇一周"
+ },
+ {
+  "k": 364,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 声音留下，班不留"
+ },
+ {
+  "k": 365,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "阿响只负责傍晚放两首老歌，小台灯十一点准时熄灯催睡。卸下紧绷的岗位，整条武夷路反而更迷人了。"
+ },
+ {
+  "k": 366,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "留光不守岗：声音留下，班不留"
+ },
+ {
+  "k": 367,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 轻装开机"
+ },
+ {
+  "k": 368,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你只在调解书末尾写了两个字——“不急”。梧桐树影轻轻摇晃，从明早开始，人也好、旧物也好，都按舒服的节奏慢慢来。"
+ },
+ {
+  "k": 369,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "明晰边界：轻装开机"
+ },
+ {
+  "k": 370,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "三种结局都会完整收官并记录你的专属调解结果。"
+ },
+ {
+  "k": 371,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "挑一个你此刻最想送给自己的生活态度就好。"
+ },
+ {
+  "k": 372,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "武夷路轻喜剧漫步圆满收官。旁边的 MIX320 院子里藏着不少好喝的小店，正好进去坐一会儿。"
+ },
+ {
+  "k": 373,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三种安排都守住了罗准的 24 小时休息和小灯的自主关灯权，没有标准答案。"
+ },
+ {
+  "k": 374,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "想让全街彻底歇一周选第一项；想留住微光与录音但不强迫上岗选第二项；想轻装轮休选第三项。"
+ },
+ {
+  "k": 375,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "点击你最认同的调解终局，即可盖章解锁对应的武夷路尾声独白。"
+ },
+ {
+  "k": 376,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "在长宁武夷路听老物件花式吐槽，顺带听一曲上海 90 年代经典配乐"
+ },
+ {
+  "k": 377,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【★ 轻松城市漫游 · 周末 Citywalk 轻喜剧 · 单人/朋友皆宜】\n傍晚六点半，一条古怪的取件通知把你叫到了长宁武夷路 155 号的梧桐树下——整条街的老物件今晚宣布集体“罢工”：老电表嫌自己天天被人盯着算度，退役音响阿响要求听歌前先给它热热身，小台灯则理直气壮申请准点下班。\n\n这是一趟不到半公里的超轻松周末 Citywalk 轻喜剧：边逛新象限、翡悦里、老飞乐音响厂旧址和 MIX320，边聊上海“永不拓宽马路”与 1984 年新中国第一股的趣闻，听一段 90 年代上海神剧片头曲猜剧名，顺手拍两张红砖老厂房大片。\n\n会吐槽的旧物与维修师罗准为虚构；武夷路门牌、上海飞乐音响厂旧址与城市更新史实为真。\n\n【漫步贴士】\n• 路线：武夷路 155 号新象限外侧 → 168 号翡悦里外侧 → 196 号附近 → 320 弄 MIX320 入口外，全程仅约 0.45 公里，喝咖啡带闲逛约 45–65 分钟。\n• 推荐时段：15:30–20:30，黄昏到初夜路灯亮起时氛围最佳。\n• 歇脚补给：沿途新象限、翡悦里及 MIX320 均有开放洗手间与咖啡馆。"
+ },
+ {
+  "k": 378,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "旧物罢工"
+ },
+ {
+  "k": 379,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市长宁区·武夷路（155号—168号—196号—安西路—320弄段）"
+ },
+ {
+  "k": 380,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "维修室门口挂上“全员公休一周”的小木牌，老物件和人一起喘口气。"
+ },
+ {
+  "k": 381,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "退役音响和老台灯卸下全天值班，只在大家想听歌、看书时亮一盏温柔的灯。"
+ },
+ {
+  "k": 382,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic.journey_story_json.ending.endings.summary",
+  "flag": null,
+  "zh": "纪念页上只写了两个字“不急”，从明早起，整条武夷路按舒服的节奏慢慢运转。"
+ },
+ {
+  "k": 383,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "武夷路 155 号的罢工声明"
+ },
+ {
+  "k": 384,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "傍晚六点半走到武夷路 155 号，先听听老电表和旧物件们一肚子好笑的委屈。"
+ },
+ {
+  "k": 385,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "傍晚六点半，手机在口袋里震了一下。\n是「罗准旧物维修室」的客户群：“您送修的怀表已修好，请今晚到武夷路155号外侧取件。”\n外公的怀表，我送去整整三个周末。这三个周末，罗准在群里只回过一句话：“在接急单，晚点看。”\n这条通知却客客气气，像换了个人。末尾还缀着一串谁也不会顺手打出来的符号：\n· · —"
+ },
+ {
+  "k": 386,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三个周末前，我第一次走进罗准的维修室。没有门牌，只有一张堆满机芯和螺丝刀的工作台，和一部屏幕朝上、插着充电线的手机。\n我刚把怀表放下，手机就响了。他抬手示意：“等我忙完急单。”\n那一个钟头，这句话他说了四次，每次都很抱歉。\n临走我只留了一句：“不急，您先忙。”"
+ },
+ {
+  "k": 387,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我是踩着梧桐叶走进武夷路的。\n这条路说好了永不拓宽，两排法国梧桐在头顶几乎合拢，落叶在人行道上积了薄薄一层，踩上去沙沙作响。蓝底白字的门牌一块块数过去，单号都在我这一侧——155号到了。\n老电表厂改造过的楼立在暮色里，旧砖墙接着新玻璃。没有店员，没有取件柜，也没有罗准。"
+ },
+ {
+  "k": 388,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "头顶的路灯暗了一下，又亮了——短、短、长。\n紧接着，155号沿街的窗台一格接一格亮起暖光，像有人在楼里挨个按下开关。\n“别找了，他不会来。”\n声音贴着墙根传过来。一只饭盒大小的旧音箱靠在那儿，木壳磨得发亮，网罩褪成了茶色，一粒红指示灯随着说话一明一灭。"
+ },
+ {
+  "k": 389,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“我叫阿响，原单位是马路对面168号的老音响厂。”它清了清嗓子，声音里带着一点电流的毛边。\n“通知是谁发的，你先别问。你的怀表压在一摞辞呈最底下——今晚整条武夷路的旧东西，集体递了辞呈。”\n老电表不想再当谁的考勤表，老挂钟嚷着不背黑锅。小台灯那一页不是辞呈，是一张退货单，病因一栏写着：间歇故障。"
+ },
+ {
+  "k": 390,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“辞呈在罗准桌上压了三个周末，他一份也没批。”阿响说，“明早上班前，小灯就要被拆开‘修好’了。”\n“为什么找我？”\n“群里三百多个客人，人人都在催他。”指示灯慢慢眨了一下，“只有一个人留言说：不急，您先忙。”\n“我们要的就是一个不急的人。天亮之前，得有人替我们把调解书写出来。”"
+ },
+ {
+  "k": 391,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "“为什么非得是这条街？”\n“因为这是我们上了半辈子班的街。155号的电表厂，168号的音响厂，罗准那间没门牌的维修室也在这一片。门牌还是老门牌，我们认得回去的路。”\n它让我把一只巴掌大的小台灯揣进外套口袋，又推过来一个牛皮纸档案袋，封口盖着维修室的红章。\n“从最上面那份开始。一份一份来。”"
+ },
+ {
+  "k": 392,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "结伴来的话，可以分个工：一人给申请人配音，一人核对时间和条件，一人盖章。一个人走也正好——三份活儿全归我，倒挺像罗准的日常。"
+ },
+ {
+  "k": 393,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我拆开档案袋。最上面那份辞呈没有署名，只在“原单位”一栏留了个谜。\n阿响把它的名单也翻了出来，并排贴在旁边。"
+ },
+ {
+  "k": 394,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "匿名申请\n我记的是用电的累计量，数字只往前走，不会替你回想那一天。有人盯着我的读数说“今天又没干多少事”，这份加班我不接。\n申请：旧记录留着，别再拿我给人打分。\n原单位：门牌上那个数字，就是我的工号。"
+ },
+ {
+  "k": 395,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：匿名申请"
+ },
+ {
+  "k": 396,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿响的名单\n阿响：退役音响，负责放声音。原单位：武夷路168号，老音响厂。\n老电表：老电表厂留下的一块表。原单位：武夷路155号。\n小灯：台灯，负责照亮一小块地方。原单位：罗准的维修室，没有门牌。\n旧录音机：带标签打印头，负责录声音。原单位：罗准的维修室。"
+ },
+ {
+  "k": 397,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：阿响的名单"
+ },
+ {
+  "k": 398,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "两张纸并在一起，我读懂了那句“门牌上那个数字，就是我的工号”。\n我抬起头。155号楼上，有一扇窗的暖光比别处亮一点，在东北方向，一下一下地闪，像在等人认出它。\n阿响压低声音：“别敲门，也别碰墙上的电箱。举起罗盘就好。”"
+ },
+ {
+  "k": 399,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "归档之前，阿响替老电表做了一场离职面谈，记录就夹在档案袋里。\n“为什么想走？”\n“我记了一辈子数，从没记错过。可每次有人看我，都是想知道这个月是不是白忙了。”\n“那你最喜欢记什么？”\n“过年那几天。一屋子灯全开着，数字跑得飞快，没人嫌我。”\n面谈快结束，它又补了一句，像是顺嘴：“这一片，夜里两点还在走字的，只剩一路。罗准维修室那一路。”\n阿响没接话。"
+ },
+ {
+  "k": 400,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "刚接住老电表的辞呈，档案袋里又挤出三份申诉单：走快17分钟的老挂钟、阿响自己、到点自熄的小台灯。\n连同老电表那份，四张单子上各抄着一句申请人的原话，都没写名字。阿响的指示灯眨了眨：“一个一个认。认对了人，调解书才写得下去。”"
+ },
+ {
+  "k": 401,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我翻开前两页申诉单：老挂钟常年走快十七分钟，明明带小灯早到了，却背了“害人迟到”的黑锅；小台灯按点熄灯，却被写成间歇故障，明早就要拆开“修好”。"
+ },
+ {
+  "k": 402,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "两份辞呈归档，小灯的罪名少了一条。可退货单还在，明早的“修好”也还在。\n群里，罗准的头像亮了一下，显示“正在输入……”，又灭了。\n阿响忽然安静下来：“下一份是我自己的。我不想隔着马路说，我想站在原单位门口说。”\n它的原单位在168号，就在马路对面。\n临走，我把墙根那台砖头大的旧录音机也拎上了。名单最后一行就是它，打印头咬着半截纸，一路咔咔轻响。"
+ },
+ {
+  "k": 403,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "老厂房与梧桐慢街"
+ },
+ {
+  "k": 404,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "逛过 168 号老飞乐音响厂与 196 号梧桐院墙，聊聊武夷路四十年越变越松弛的故事。"
+ },
+ {
+  "k": 405,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "辞呈越递越小：一段想留下的声音，一个准时的结束，一句没说完的话。我不用替谁决定怎么过日子，只要把它们读准。\n群里，罗准还是那句：“在接急单，晚点看。”\n挂钟提醒大家：“他上一次说‘晚点看’，是三个周末以前。这个我记得清，我走得快。”"
+ },
+ {
+  "k": 406,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我把阿响抱进臂弯，沿着 155 号这一侧往西走了三四十米，在斑马线前停下。168 号就在马路斜对面。\n阿响的指示灯亮了亮：“那是我娘家。你陪我走一趟。”"
+ },
+ {
+  "k": 407,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我从斑马线过到马路对面，站在武夷路 168 号翡悦里外侧——这里曾是上海飞乐音响厂。阿响清了清嗓子，带出一阵电流声。\n“替我们写调解档，光听我唠叨不够，得留一张老厂房的现场证物照。拍砖拱、阳台或改造后的立面就行，别拍门牌和路人正脸。”\n它顿了顿：“新华路幸福里那个一人剧组的场记，也专门来这条街找罗准借过挂钟。她说，老房子自己会讲故事。”"
+ },
+ {
+  "k": 408,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "取证照收进档案袋后，阿响又翻出四张沾着灰尘的武夷路老剪报。\n“大家都觉得旧东西跟不上新街区，其实武夷路这四十年，从来是一步接一步长成今天的样子的。”\n我把四段跨越1984年到2024年的武夷路史实排开在掌心：先把这条街四十年的更新年表理顺，再决定哪些记忆该留下。"
+ },
+ {
+  "k": 409,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "【武夷路街区老档案注】\n武夷路 155 号如今叫「新象限·武夷」，前身是上海第四电表厂，老厂房自 2021 年起城市更新，2024 年初向街角敞开。\n马路对面的武夷路 168 号如今叫「翡悦里」，曾是上海飞乐音响厂旧址。1984 年 11 月飞乐音响向社会公开发行股票（人称「小飞乐」）；1986 年 11 月纽交所董事长范尔霖来沪获赠一张「小飞乐」股票，他坚持不能挂在别人名下，专程赴静安证券业务部办理了过户。\n——老厂房与街区记忆是真的，会开口写辞呈的阿响、小灯和罗准，属于今晚的故事。"
+ },
+ {
+  "k": 410,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读·两座老厂与“小飞乐”"
+ },
+ {
+  "k": 411,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我继续沿武夷路往 196 号方向走，大约四十来米，还在这一侧，不用过马路。外套口袋里，小灯隔一会儿暗一下，像在省着电。"
+ },
+ {
+  "k": 412,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "到了196号附近，小灯的退货单还压在档案袋最上面。“我还能亮，”小灯轻轻说，“只是不想被要求永远亮到大家满意为止。”\n退货单底下夹着四份新工作，都在等它点头。我先把小灯自己写的条件抄出来，再一份一份对：能接的留下，不能接的退回。"
+ },
+ {
+  "k": 413,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "小灯的条件\n每次连续工作不超过两小时。开工前写明结束时间。到点关不关灯，由小灯自己决定，不用等谁批准。三条都满足才接。"
+ },
+ {
+  "k": 414,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：小灯的条件"
+ },
+ {
+  "k": 415,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "工作甲\n应援背景灯：18:00开始，23:00结束。结束时可以自己关。"
+ },
+ {
+  "k": 416,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：工作甲"
+ },
+ {
+  "k": 417,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "工作乙\n阅读桌照明：19:00开始，20:30结束。到点可以自己关；下次借用，另外再问。"
+ },
+ {
+  "k": 418,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：工作乙"
+ },
+ {
+  "k": 419,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "工作丙\n画画直播灯：20:00开始，画完才结束。主播说收工，才能关灯。"
+ },
+ {
+  "k": 420,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：工作丙"
+ },
+ {
+  "k": 421,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "工作丁\n夜市修补摊照明：21:00开始，22:45结束。到点可以自己关；下次再约。"
+ },
+ {
+  "k": 422,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：工作丁"
+ },
+ {
+  "k": 423,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "小灯的退货单终于撕掉了。我站在 196 号梧桐树影下回望刚走过的 155 号老电表厂，再望向前方 320 弄的方向——手里那台旧录音机还在咔咔轻响，卡住的打印头死活不肯吐出最后一行字。\n阿响小声提醒我：“先替我估一估，从 155 号走到 320 弄这段我们守了半辈子的武夷路老街，大约有多长？把这条街的尺度量准，老录音机那颗卡住的打印头一松动，压在最里头的那七个字就会自己吐出来。”"
+ },
+ {
+  "k": 424,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "打印头卡住之前，出纸口还挂着半截先吐出来的热敏纸。我轻轻抽出来，上面不是辞呈，是一条有人对着录音机念完、却一直没按“发送”的草稿。"
+ },
+ {
+  "k": 425,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "一条没发出去的草稿备注\n这三个周末，整条街老物件的申请，我都对着录音机录好了。挂钟不想再背黑锅，小灯想按点下班，它们说得出口，我就替它们记下来。轮到我自己，手机又响了。先把这句存在草稿里，等有人有空听见。"
+ },
+ {
+  "k": 426,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "卡片：一条没发出去的草稿备注"
+ },
+ {
+  "k": 427,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "翻到档案袋最底下，还有第七份辞呈。落款栏被涂改液盖得严严实实，只在纸角留了一行小字：“挂钟快十七分钟，不是它的错，记得替它说一声。”\n这行字的口气，阿响认得，却没说是谁。\n手机屏幕亮起，群里又弹出一句：“明早十点有个老客户，挂钟停了，我得去。”\n天亮之前，得把所有人的条件写成一份能照着做的协议，包括落款栏里空着的那一条。\n交接定在320弄入口外。沿武夷路往门牌变大的方向走，还在这一侧。"
+ },
+ {
+  "k": 428,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "320 弄的霓虹旋律与终局"
+ },
+ {
+  "k": 429,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "在 MIX320 入口听一段 90 年代上海经典配乐，笑着替今晚的旧物罢工盖章收尾。"
+ },
+ {
+  "k": 430,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "辞呈收齐了。群里有客人催单，罗准回：“您先把要求写好，我再看。”\n阿响小声说：“他每次说‘再看’，就是又要去接急单了。”\n挂钟：“我提议，先把他的手机辞退。”"
+ },
+ {
+  "k": 431,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我沿武夷路往门牌变大的方向，走到 320 弄入口外，大约两三百米，一路都在这一侧。"
+ },
+ {
+  "k": 432,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "在320弄口的人行道上站定，我把档案袋里剩下的两份抽了出来。\n第六份是头顶这盏老路灯的，只有一行：“今晚这班我站完，明晚请个假。”\n第七份的落款栏，还是一片白。\n老录音机吐出的那句“请让我休息一天”夹在旁边。挂钟没抢话，小灯把光调暗了半格，谁也没替它报名字。\n我把老电表的面谈、那条没发出去的草稿、纸角那行替挂钟操心的小字摆在一起，提起了笔。"
+ },
+ {
+  "k": 433,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "落款写下「罗准」那一刻，我的手机震了一下，弹进来一份迟到的辞呈。\n申请人：罗准的手机。\n“我也想辞职。可我是这里唯一一个没资格关机的。”\n“他从来不让我没电。床头一根充电线，车上一根，工具箱里还有一根。十二年，我的电量没低过两成。”\n“我不怪他。急单打进来，他就怕自己是那个没接到的人。”\n“我只求一件事：给他一整天，二十四小时。明天十点我响的时候，让他别接。”\n阿响替它盖了章。这一份，不用调解。"
+ },
+ {
+  "k": 434,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后一份辞呈落了款，整条武夷路只剩下班的节奏。\n我可以替这群忙了太久的朋友准假一周、留光留声不守岗，或约定好各自清醒的轮休边界。无论怎么收尾，都保住了罗准的 24 小时，也保住了每个老物件的条件。\n阿响轻声说：“以前我以为，只有彻底关机才算受够了。现在才知道，能自己决定什么时候开机，也挺像自由。”"
+ },
+ {
+  "k": 435,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "签完协议，我把第七份辞呈从档案袋里抽出来。底下还贴着一只小纸袋。\n是外公的怀表。维修单上是罗准的字，日期写的是三个周末以前：\n“没坏。只是很久没人给它上弦。歇够了，自己会走。”\n他早就修好了，只是一直没空发通知。\n“那今晚那条通知……”\n阿响没回答。红指示灯短、短、长，眨了三下。"
+ },
+ {
+  "k": 436,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "维修单归档了。我在调解簿末页落了款，翻了一遍今晚经手的记录：\n在 155 号门前循着东北窗台的微光接住老电表的辞呈；替四件罢工老物件理清各自的心结；在 168 号老厂房外拍下证物照、顺好武夷路四十年的更新年表；在 196 号替小灯挑出两份能按点下班的新工作，又在老录音机松动的打印头里听见那句没人署名的“请让我休息一天”；最后在 320 弄口，亲手写下了第七份辞呈的落款——罗准。\n阿响这才说了实话：录音机卡住那天，它就听见了那七个字。今晚这支辞职的队，是它排的，特意把罗准排在最后一个。“排在最后，急单就插不了队。”\n我归档了一摞辞呈，却没把谁归档成过去。\n旧东西只是用了很久，不是没用了。人也是。"
+ },
+ {
+  "k": 437,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这一周，手机里的维修室挂上了“暂停营业”。罗准的第一个24小时没有急单，小灯照自己的意思暗下去，挂钟说它终于可以慢一点了，结果还是快了17分钟。阿响没有主持闭幕式：休息不是又一场要表演好的活动。"
+ },
+ {
+  "k": 438,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回家的路上，外公的怀表在我口袋里走起来了，声音很轻。\n我没去对时间。这一周，它慢一点也不要紧。"
+ },
+ {
+  "k": 439,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿响把那段“短·短·长”的旧录音安安静静放进纪念页，没有设成自动播放。这一周里，只有一次半夜被人点开听了一遍，又轻轻关掉了。"
+ },
+ {
+  "k": 440,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "调解簿的最后一页只留了最轻的两个字：“不急。”罗准把它设成了锁屏。"
+ },
+ {
+  "k": 441,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "老电表在档案最后一页记了一笔：休息可以先发生，不用先证明所有事都做完了。\n第二天上午十点，罗准的手机响了一次。他看了一眼，没有接。\n屏幕亮了一会儿，又暗下去。像小灯那样，到点，自己关。"
+ },
+ {
+  "k": 442,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "罗准歇足了一整天。第二天，小灯接了一次九十分钟的预约，老电表只管保管记录。阿响那段录音没有自动播放键，只有一个开关，想听的人自己打开，随时能关。它们没回原来的岗位，也不用再证明辞职的决心，只是开始照自己同意的条件过日子。"
+ },
+ {
+  "k": 443,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回家的路上，我给外公的怀表上了弦。\n滴答声很轻，像阿响那段录音：不往外放，想听的时候，贴近一点就有。"
+ },
+ {
+  "k": 444,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿响最后一次开口：“留下一段声音，和一直守在岗位上，是两件可以分开决定的事。”\n第二天上午十点，罗准的手机响了一次。他看了一眼，回了一句“后天再约”，然后翻了个身。\n枕头边，阿响的纪念页亮着，静音。"
+ },
+ {
+  "k": 445,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "纪念页很轻，只有一句“不急”。罗准歇完24小时再看预约，没人替他攒下一堆要补的义务。小灯在约好的时间亮起，挂钟把那17分钟的误差写得明明白白。每件旧东西都可以说“今天不行”，也可以在愿意的时候说“这次可以”。"
+ },
+ {
+  "k": 446,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回家的路上，我给外公的怀表上了弦，对准了时间。\n表盖里夹着罗准的维修单，背面多了一行我自己的字：上一次弦，走一天，到点就歇。"
+ },
+ {
+  "k": 447,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "小灯说：“一条说清楚的边界，比一句‘永远有用’走得更远。”\n第二天上午十点，罗准的手机响了一次。他没接。\n下午醒来，他才回了一条：“今天不行，周四下午可以。”然后把手机扣回枕边。\n床头，小灯到了点，自己关了。这一回，没人把它写成故障。"
+ },
+ {
+  "k": 448,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区武夷路155号"
+ },
+ {
+  "k": 449,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区武夷路168号"
+ },
+ {
+  "k": 450,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区武夷路196号附近公共人行道"
+ },
+ {
+  "k": 451,
+  "topic": 9914301,
+  "topicName": "旧物罢工",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市长宁区武夷路320弄入口外"
+ },
+ {
+  "k": 452,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "1 · 大学路为什么叫大学路"
+ },
+ {
+  "k": 453,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在大学路与智星路口，先帮失忆的沈川补一节杨浦街区冷知识。"
+ },
+ {
+  "k": 454,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "刚站到大学路与智星路口，手机群里已经刷了九十九条未读。沈川发语音理直气壮：「十年前咱们在大学路吃散伙饭，哪有叫程予的？这条街我都快不认得了，该不会是我记串了区吧。」\n唐麦当场甩来一句吐槽：「你连杨浦大学路怎么来的都忘了，还好意思管十年花名册。」趁着绿灯，先帮这位健忘班长复习一下咱们混了四年的地盘。"
+ },
+ {
+  "k": 455,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "上海杨浦这条全长不到一公里的「大学路」，当年规划命名最直接的原因是什么？"
+ },
+ {
+  "k": 456,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "连接复旦、财大等高校与创智天地，主打大学校区与公共社区融合"
+ },
+ {
+  "k": 457,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。大学路依托创智天地规划，把复旦大学、上海财经大学等周边高校与开放式街区连成一片，成了杨浦最有名的青春聚会街。"
+ },
+ {
+  "k": 458,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "因为整条街上只允许凭学生证刷卡进入，毕业后自动拉黑"
+ },
+ {
+  "k": 459,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那咱们十年后再来岂不是得翻墙了。大学路是全天开放的公共街区。"
+ },
+ {
+  "k": 460,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "早年这里开过全上海第一家专门卖大学教材的旧书批发市场"
+ },
+ {
+  "k": 461,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "卖书一条街在黄浦福州路，大学路主打的是高校生活圈与科创街区。"
+ },
+ {
+  "k": 462,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "清朝末年这里曾是江南科举考场的正门通道"
+ },
+ {
+  "k": 463,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "科举考场太远古了，大学路是 2000 年代伴随创智天地一起建起来的现代街区。"
+ },
+ {
+  "k": 464,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "想想大学路旁边步行就能到的复旦大学和上海财经大学，以及背后的创智天地。"
+ },
+ {
+  "k": 465,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：连接复旦、财大等高校与创智天地，主打大学校区与公共社区融合。"
+ },
+ {
+  "k": 466,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "沈川在语音里咳了两声：「行行行，算你地理没还给老师。那咱们往西挪两步，看看唐麦翻出来的旧网名。」"
+ },
+ {
+  "k": 467,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "别被沈川带偏了，大学路最大的底气就是旁边扎堆的名校和创智天地社区。"
+ },
+ {
+  "k": 468,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先读沈川的便笺：他说的“才敢”“马上就去”，就是前三件事的先后。"
+ },
+ {
+  "k": 469,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "唐麦的便笺管最后一件：她拍合照时手里还举着吃空的面盒。"
+ },
+ {
+  "k": 470,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "顺序：借雨衣 → 改简历 → 一起吃面 → 拍毕业合照。"
+ },
+ {
+  "k": 471,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "2 · 五角场群聊外号考古"
+ },
+ {
+  "k": 472,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "群里翻出四个离谱旧网名，顺便聊聊杨浦人见面最爱约的地标。"
+ },
+ {
+  "k": 473,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "唐麦甩出四张十年前的群聊截图，满屏都是中二网名：「智星路炒饭王」「创智蹭网小能手」「五角场大蛋守门员」。最后一个头像是一张模糊的雨夜路灯，备注写着「帮拍合影的」。\n唐麦笑得直拍栏杆：「你们还记不记得，大三那年咱们在五角场约饭，全班就他一个人准时站在大彩蛋底下举着伞等大家，结果咱们全跑去对面商场吹空调了。」"
+ },
+ {
+  "k": 474,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "杨浦大学生口中常说的「五角场大彩蛋」，实际是指哪一处城市地标？"
+ },
+ {
+  "k": 475,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "五角场环岛中央包裹中环高架的巨型彩灯蛋形结构"
+ },
+ {
+  "k": 476,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "没错。五角场环岛中央那颗色彩变幻的巨型蛋形灯光结构，几乎是所有杨浦学子周末进城、约饭碰头的共同记忆。"
+ },
+ {
+  "k": 477,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "大学路尽头一家专卖巨型煎蛋饼的网红早餐摊"
+ },
+ {
+  "k": 478,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "蛋饼摊倒是很诱人，但「大彩蛋」说的是五角场环岛上那座标志性景观。"
+ },
+ {
+  "k": 479,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "复旦光华楼顶楼的球形天文观测台"
+ },
+ {
+  "k": 480,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "光华楼是双子塔造型，杨浦人口中的大彩蛋在五角场环岛正中间。"
+ },
+ {
+  "k": 481,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "黄兴公园湖心岛上的游船售票亭"
+ },
+ {
+  "k": 482,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "黄兴公园确实离得不远，但大彩蛋指的是五角场环岛的标志构筑物。"
+ },
+ {
+  "k": 483,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "就在五角场五条主干道交汇的环岛中心，晚上会亮起各种颜色的灯光。"
+ },
+ {
+  "k": 484,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：五角场环岛中央包裹中环高架的巨型彩灯蛋形结构。"
+ },
+ {
+  "k": 485,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "唐麦发来一条十秒笑声：「沈川，你当年不就站在大彩蛋底下把人放鸽子了吗，这回可算想起来一点了？」"
+ },
+ {
+  "k": 486,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "回想一下五角场环岛正中间那座晚上发光的椭圆形地标，杨浦人几乎无人不知。"
+ },
+ {
+  "k": 487,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先看旧物：改简历留下的是文档批注，欠饭便笺背面有一句“面钱付过了”。"
+ },
+ {
+  "k": 488,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "相册夹条夹在一叠找不到拍摄者的合照里；今晚名单的最后一行，你在开头就见过。"
+ },
+ {
+  "k": 489,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "空行→改简历；多拿双筷子→面钱；别拍我→按快门的人；余白→名单最后一行。"
+ },
+ {
+  "k": 490,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "3 · 大学路的露台社交学"
+ },
+ {
+  "k": 491,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到锦创路口，吐槽当年毕业季抢外摆位的名场面。"
+ },
+ {
+  "k": 492,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "大学路被称作上海「慢行街区」样板，它最具辨识度的空间设计特点是哪一项？"
+ },
+ {
+  "k": 493,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "以低层沿街商铺、二楼复式露台和宽敞外摆步行空间营造欧洲小镇式街景"
+ },
+ {
+  "k": 494,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。建筑尺度亲人、允许沿街外摆和二楼露台互动，让大学路既能散步又能随时坐下聊一晚，也是它长红十多年的秘诀。"
+ },
+ {
+  "k": 495,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "整条街全部建在地下二层，主打全天候恒温防晒"
+ },
+ {
+  "k": 496,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "大学路最有名的就是抬头见树影、露天吹晚风的地面步行氛围。"
+ },
+ {
+  "k": 497,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "两侧全是五十层以上超高层玻璃写字楼，中间用天桥相连"
+ },
+ {
+  "k": 498,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "那是陆家嘴画风，大学路刻意保持了轻松舒适的低密度街区尺度。"
+ },
+ {
+  "k": 499,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "马路中间专门修了一段复古老式有轨电车轨道"
+ },
+ {
+  "k": 500,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "大学路没有有轨电车，周末还会限时变身纯粹的步行街呢。"
+ },
+ {
+  "k": 501,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "抬头看看身边两侧的建筑层高，再看看一楼外摆和二楼的阳台设计。"
+ },
+ {
+  "k": 502,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：以低层沿街商铺、二楼复式露台和宽敞外摆步行空间营造欧洲小镇式街景。"
+ },
+ {
+  "k": 503,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "沈川回了个捂脸表情：「难怪那晚下小雨，程予还能在二楼露台檐下帮咱们把毕业照拍清楚。」"
+ },
+ {
+  "k": 504,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "站在大学路人行道上环顾一下就能发现，它主打的是亲近行人的低层商铺与露台外摆。"
+ },
+ {
+  "k": 505,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "往锦创路口慢慢晃过去，两边二楼的小露台和一楼外摆桌椅连成一条热闹的弧线。沈川发消息感叹：「毕业散伙饭那晚，咱们七八个人挤在一张四人外摆桌边，连书包都只能叠罗汉。程予个子高，坐最外头替咱们挡了一晚上的风。」\n唐麦顺嘴考起我们：「你们天天在这儿喝咖啡吃夜宵，知道大学路为什么整条街楼都不高、家家都爱做外摆和二楼露台吗？」"
+ },
+ {
+  "k": 506,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "你刚从智星路走到锦创路口，大约 260 米，约占整条大学路的三分之一到五分之二。"
+ },
+ {
+  "k": 507,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "对照参照卡：400 米跑道一圈半是 600 米，整条大学路还要再长出一小截。"
+ },
+ {
+  "k": 508,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "把滑块拖到 700 米左右（520 到 880 米均算通过）。"
+ },
+ {
+  "k": 509,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "4 · 替他留一张大学路街景"
+ },
+ {
+  "k": 510,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "十年前全是他替大家按快门，今天换我们替他拍一格大学路风景。"
+ },
+ {
+  "k": 511,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "唐麦翻完相册突然安静了半拍：「你们发现没有，毕业那晚四十多张照片，居然一张程予正脸都没有。每次喊三二一，他都在镜头后面举着相机。」\n站在大学路与锦创路口西侧的人行道上，风里飘着烘焙香和咖啡味。唐麦提议：「既然他还没进群，咱们先站在路边，替他拍一张今晚的大学路街景和露台建筑，等会儿连邀请函一起发过去。」"
+ },
+ {
+  "k": 512,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在公共人行道拍下大学路标志性的沿街建筑露台或街景轮廓（不拍路人正脸、不进店）。"
+ },
+ {
+  "k": 513,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "打卡大学路 · 替老同学留一格风景"
+ },
+ {
+  "k": 514,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道，收入大学路沿街建筑立面、露台或绿树街景，避开路人正脸"
+ },
+ {
+  "k": 515,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "大学路街景 · 十年重逢明信片"
+ },
+ {
+  "k": 516,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见大学路沿街建筑外立面、露台或街区风景，不拍路人正脸"
+ },
+ {
+  "k": 517,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "退到人行道宽处，把对街带有露台或拱窗的建筑立面与路树收进取景框即可。"
+ },
+ {
+  "k": 518,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍一张大学路建筑外立面与街景（或点击跳过）即可把明信片夹进聚会邀请。"
+ },
+ {
+  "k": 519,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片刚发到群里，唐麦立刻点了个赞：「构图比沈川强多了，就用这张当十年聚会的封面。」"
+ },
+ {
+  "k": 520,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "画面稍微有点虚，退半步对准沿街建筑与路树再拍一张，也可以直接跳过继续往前逛。"
+ },
+ {
+  "k": 521,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "站在大学路与锦创路交口附近人行道，拍一段有暖灯、露天桌椅或梧桐树的街景即可。"
+ },
+ {
+  "k": 522,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不需要进店消费，也不要拍近距离行人正脸，构图自然舒服就行。"
+ },
+ {
+  "k": 523,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "拍下任意清晰的大学路露天座位、橱窗或梧桐街景即可铸成纪念卡。"
+ },
+ {
+  "k": 524,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "5 · 沈川的甩锅大戏"
+ },
+ {
+  "k": 525,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "走到大学路与伟德路口，沈川的陈年表格终于藏不住了。"
+ },
+ {
+  "k": 526,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "杨浦区常被老上海与高校师生称作拥有「三个百年」底蕴的城区，这「三个百年」是指？"
+ },
+ {
+  "k": 527,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "百年大学、百年工业、百年市政"
+ },
+ {
+  "k": 528,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。以复旦/同济为代表的百年大学、杨树浦滨江的百年工业，以及旧上海市政府大楼代表的百年市政，合称杨浦「三个百年」。"
+ },
+ {
+  "k": 529,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "百年茶馆、百年戏院、百年当铺"
+ },
+ {
+  "k": 530,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这更像老城厢和旧法租界的烟火故事，杨浦最有特色的是大学、工业与市政。"
+ },
+ {
+  "k": 531,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "百年码头、百年盐场、百年渔村"
+ },
+ {
+  "k": 532,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "杨浦滨江确实有老码头，但「三个百年」的经典提法不是这三个。"
+ },
+ {
+  "k": 533,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "百年书店、百年报馆、百年印厂"
+ },
+ {
+  "k": 534,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "出版与报馆的百年主场在黄浦福州路和望平街一带。"
+ },
+ {
+  "k": 535,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "想想杨浦既有复旦、同济，又有杨树浦工业滨江，还有江湾历史上的旧市政规划。"
+ },
+ {
+  "k": 536,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：百年大学、百年工业、百年市政。"
+ },
+ {
+  "k": 537,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "沈川在群里老实认罚：「好吧，今晚散伙饭续集的第一轮饮料算我的。不过你们知道程予当年最爱钻哪条小街吗？就在前头伟德路。」"
+ },
+ {
+  "k": 538,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "杨浦的三大城市名片分别是高校群、杨树浦老厂房和近代市政建筑群，再选一次看看。"
+ },
+ {
+  "k": 539,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到大学路与伟德路口，沈川终于老实发来当年的通讯录截图：原来十年前他用表格导名单时，最后一行因为没敲回车漏选了，顺手把程予关在了毕业群门外。沈川嘴硬辩解：「我当时忙着写杨浦历史调研报告呢，满脑子都是‘三个百年’，手滑了一下。」\n唐麦毫不留情拆台：「行啊，你要是答得出杨浦哪‘三个百年’，咱们就原谅你当年手滑。」"
+ },
+ {
+  "k": 540,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "导入日志第二步只认一个条件：「班级学号不为空」。交换生编号不算班级学号。"
+ },
+ {
+  "k": 541,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "转过专业的人换了新学号，照样被保留；名单外的人不止一个。"
+ },
+ {
+  "k": 542,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "保留：沈川、唐麦；漏掉：陆一、U17 余白。"
+ },
+ {
+  "k": 543,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "6 · 伟德路上的书店暗号"
+ },
+ {
+  "k": 544,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "拐进安静的伟德路，把老同学的名字一笔一画对准。"
+ },
+ {
+  "k": 545,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "一拐进伟德路，喧闹声像被按了静音键。路面窄了一圈，两边是独立书店、文创小铺和茂密的梧桐枝叶。唐麦发来一张旧借书卡照片：「程予当年逃掉 KTV 局，十有八九就躲在伟德路翻旧书。沈川之前把人名记成‘陈宇’，人家借书卡上写得明明白白是‘程予’，给予的予。」\n沈川嘀咕：「怪不得我搜通讯录搜不到，少了个禾木旁还换了姓，我这记性真是没救了。」"
+ },
+ {
+  "k": 546,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "与热闹的大学路主街相邻，伟德路一带在杨浦年轻人心中最出名的街区气质是什么？"
+ },
+ {
+  "k": 547,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "闹中取静的独立书店、设计小店与文艺漫步街角"
+ },
+ {
+  "k": 548,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。伟德路被称为「大隐于市」的文艺小街，与热闹的大学路一街之隔，聚集了不少独立书店与安静的创意空间。"
+ },
+ {
+  "k": 549,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "通宵营业的大型海鲜批发与夜宵排档一条街"
+ },
+ {
+  "k": 550,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "伟德路主打安静文艺，可不是吆喝不断的海鲜排档街。"
+ },
+ {
+  "k": 551,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "专卖二手电脑配件的数码城一条街"
+ },
+ {
+  "k": 552,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "早年五角场倒是有颐高数码，但伟德路是书香和设计感满满的小街。"
+ },
+ {
+  "k": 553,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "专供旅游大巴停靠的大型集散广场"
+ },
+ {
+  "k": 554,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "伟德路尺度精致安静，最适合两三个朋友慢悠悠散步聊天。"
+ },
+ {
+  "k": 555,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "感受一下从大学路拐到伟德路后的氛围变化，看看路边小店的招牌风格。"
+ },
+ {
+  "k": 556,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：闹中取静的独立书店、设计小店与文艺漫步街角。"
+ },
+ {
+  "k": 557,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "唐麦发来一条语音：「名字对上了，旧账也翻完了。沈川，这回可别再把‘程予’打成‘陈宇’了。」"
+ },
+ {
+  "k": 558,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "伟德路就在大学路旁边，却以书店、文创和安静的文艺氛围闻名，再选一次。"
+ },
+ {
+  "k": 559,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "别信无来源纸片和同音转述，只认账号 U17 自己发的说明和校验回复。"
+ },
+ {
+  "k": 560,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "姓在证据 A 和 C 里一致；名要用 A 里说的那个词去字池里找，同音的三个都不是。"
+ },
+ {
+  "k": 561,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「程予」。"
+ },
+ {
+  "k": 562,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "7 · 街角留一张签到明信片"
+ },
+ {
+  "k": 563,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在伟德路与锦建路街角，替这场十年重逢留一张现场打卡照。"
+ },
+ {
+  "k": 564,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到伟德路与锦建路口，晚上十一点的钟声快到了。沈川难得正经了一次：「光发文字邀请显得太干巴，咱们在当年大家挥手说再见的路口，拍一张路牌或者梧桐街景附在邀请函后面吧。程予一眼就能认出这是哪儿。」\n微风吹过街角路牌，十年前背着帆布包往不同方向走散的背影，好像一下子又凑回了同一个画面里。"
+ },
+ {
+  "k": 565,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在伟德路与锦建路公共人行道拍下街角路牌或梧桐街景建筑一角，作为十年聚会的邀请附照。"
+ },
+ {
+  "k": 566,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "十年重逢 · 伟德路街角签到照"
+ },
+ {
+  "k": 567,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共人行道拍下街角蓝白路牌或梧桐树影下的建筑外立面，避开路人正脸"
+ },
+ {
+  "k": 568,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "伟德路与锦建路 · 十年之约"
+ },
+ {
+  "k": 569,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见街角路牌、梧桐树影或街区建筑轮廓，不拍路人正脸"
+ },
+ {
+  "k": 570,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "站在路口安全的人行道边，抬头收入路牌或街角书店街的建筑外墙即可。"
+ },
+ {
+  "k": 571,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "拍一张伟德路与锦建路街角风景（或点击跳过）即可完成附照准备。"
+ },
+ {
+  "k": 572,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "照片存好，三个人在群里同时敲下一句「欢迎归队」。就差最后决定这份十年同学录怎么落笔了。"
+ },
+ {
+  "k": 573,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "稍微调整一下角度把路牌或街角建筑拍清楚，也可以直接跳过进入最终发稿。"
+ },
+ {
+  "k": 574,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "可以直接点选下方预设短句，也可以亲手写一句 40 字以内的祝福。"
+ },
+ {
+  "k": 575,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "写完提交后，还能看到之前走过伟德路的其他玩家留下的 3 条留言。"
+ },
+ {
+  "k": 576,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任选一句预设短句或输入自己的话并提交即可继续。"
+ },
+ {
+  "k": 577,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "8 · 十一点前寄出的册子"
+ },
+ {
+  "k": 578,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "最后一页怎么留给这位「陌生又熟悉」的老同学，由你决定。"
+ },
+ {
+  "k": 579,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "离十一点整只剩最后两分钟。沈川已经把「程予」两个字检查了三遍，唐麦把刚拍的大学路街景和伟德路路牌都排进了电子册子。全班都在群里刷屏等你拍板——这份迟到十年的同学录，最后一页打算怎么留给他？"
+ },
+ {
+  "k": 580,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "这份十年同学录的最后一页，你打算怎么留给程予？"
+ },
+ {
+  "k": 581,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "这份十年同学录，最后一页怎么落笔？"
+ },
+ {
+  "k": 582,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "离十一点整只剩最后两分钟。程予的名字已经写对，街角明信片也已夹好。寄出之前，最后一页的介绍栏你打算怎么留给他？"
+ },
+ {
+  "k": 583,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "所有人的合订本：保留大家的吐槽与回忆，页边留红笔批注栏给他"
+ },
+ {
+  "k": 584,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "下一页由你来写：只发写对名字的干净邀请，正文整页留白给他"
+ },
+ {
+  "k": 585,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "一半旧事一半新页：留下一半旧账，也留一半空白等他慢慢续写"
+ },
+ {
+  "k": 586,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 所有人的合订本"
+ },
+ {
+  "k": 587,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你把大家的回忆和沈川的检讨书一条不删地排进册子，页边专门空出一栏，留给程予拿红笔打分。"
+ },
+ {
+  "k": 588,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "所有人的合订本"
+ },
+ {
+  "k": 589,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 下一页由你来写"
+ },
+ {
+  "k": 590,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你把大家七嘴八舌替他写的介绍全收了回来。最后一页只剩写对的名字、两张街景照，和一整页干净的留白。"
+ },
+ {
+  "k": 591,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "下一页由你来写"
+ },
+ {
+  "k": 592,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 一半旧事，一半新页"
+ },
+ {
+  "k": 593,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "左页写满大学路的旧段子，右页光标停在第一行，等那位老摄影师坐回餐桌，亲手续写下半场。"
+ },
+ {
+  "k": 594,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "一半旧事，一半新页"
+ },
+ {
+  "k": 595,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "这是一次没有对错的聚会态度选择，按你最想送给老同学的方式选就好。"
+ },
+ {
+  "k": 596,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "任意选择一个选项即可解锁对应的十年聚会结局。"
+ },
+ {
+  "k": 597,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "十一点整，发送成功。三分钟后，手机屏幕亮起一条简短回复：「收到，这回我带三脚架，一起入镜。」"
+ },
+ {
+  "k": 598,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请从三个选项中任选一种方式寄出这份十年同学录。"
+ },
+ {
+  "k": 599,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三种编册方式都尊重了程予的名字与选择权，按你的心意挑选即可。"
+ },
+ {
+  "k": 600,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "合订本偏热闹重逢、整页留白偏克制体面、一半一半兼顾来路与新页。"
+ },
+ {
+  "k": 601,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "点击任一选项，定下最后一页，进入对应结局。"
+ },
+ {
+  "k": 602,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "十年聚会名单末行多出个老同学，边逛大学路边吐槽青春旧账"
+ },
+ {
+  "k": 603,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【轻喜剧漫游 · 朋友聚会与毕业怀旧】\n大学毕业十周年聚会群里，名单最后一行突然多出一个「程予」。嘴硬的沈川坚称表格串行了，热心的唐麦翻出十年前泛黄的散伙饭合照——原来他就是那个总站在后排、永远替全班按快门的老同学。\n离晚上十一点群发正式邀请还剩不到一小时，我们从杨浦大学路出发，沿着外摆露台、创智天地街角一路慢逛到伟德路书店街，一边吐槽当年在五角场蹭空调、抢外摆位、写错外号的青春糗事，一边把这位「熟悉又陌生」的老同学请回聚会。\n\n【户外步行与街区贴士】\n• 路线：大学路与智星路口 → 大学路与锦创路口 → 大学路与伟德路口 → 伟德路与锦建路口，全程公共人行道约 0.8 公里、约 45–60 分钟。\n• 街区礼仪：全部点位位于开放公共人行道，不进店消费，拍照留念时只拍建筑与街景，避开路人正脸。"
+ },
+ {
+  "k": 604,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "陌生同学"
+ },
+ {
+  "k": 605,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市杨浦区·大学路—锦创路—伟德路—锦建路"
+ },
+ {
+  "k": 606,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "名单末行"
+ },
+ {
+  "k": 607,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "十年聚会名单末行突然多出个眼熟的名字，群里瞬间吵成一锅粥。沈川要删、唐麦要留，干脆上大学路边逛边回忆。"
+ },
+ {
+  "k": 608,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "晚上九点零六分，木长椅上的手机震了一下。沈川把同学会名单发进群里：“十一点整正式群发。有问题，现在说。”\n我坐在大学路与智星路口的书店外，一个名字一个名字往下认。三十一个，全认得。\n第三十二行，我不认识：余白。\n备注栏里只有一句：“你们都欠我一次好好介绍。”"
+ },
+ {
+  "k": 609,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我从包里抽出那张毕业花名册的影印件。下午翻抽屉找出来的，纸边黄得发脆，折痕上的字快磨没了。\n我把两张纸并排压在长椅上，一行一行对。十年前的名单排到页底，三十一个人，一个不多。页底下面，空着一截白。\n新名单比旧的长出一行。这一行，十年前没有，今晚却有了。"
+ },
+ {
+  "k": 610,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沈川在北京。十年没改的习惯：每条消息都带句号，什么事都编号。\n“1. 这一行没人认领。2. 下周六的饭店按名单摆座位牌，多一张牌，就多一个陌生人。3. 不认识，就删。”\n隔了半分钟，他又补一句：“我不是针对谁。”当年的同学录是他做的。名单上混进一个谁也说不清的名字，他比谁都难受。"
+ },
+ {
+  "k": 611,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "唐麦在深圳，回的是一条五十九秒的语音。嗓门还是那么大，背景里有地铁报站。\n“先别删！这句话我见过——就写在我们毕业合照的背面，右下角，铅笔字。我一直以为是谁随手写着玩的。”\n四年的照片都在她那儿，存在一块贴着“大学路”标签的硬盘里。论记性，全班没人敢跟她赌。"
+ },
+ {
+  "k": 612,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "唐麦又发来一条：“我相册里还夹着一张便笺，是我自己的字：欠饭一顿，必还。十年了没还上——欠谁的，我想不起名字。”\n有人顺口问：那天的雨衣，最后是谁借到的？\n沈川隔了好一会儿才回：“说正事。”"
+ },
+ {
+  "k": 613,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "毕业那天，我中午就上了火车。车开出去的时候，群里还在刷“雨好大”。那场雨、那碗面、那张合照，我一件也没赶上。\n兜兜转转十年，全班只剩我在上海。我在杨浦上班，几乎天天路过大学路，却再没从头到尾走过一遍。\n那天傍晚发生了什么，我的记忆里本来就空着一块。"
+ },
+ {
+  "k": 614,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "同行提示"
+ },
+ {
+  "k": 615,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "几个人一起走时，一人读唐麦的消息，一人读沈川的，其余人看证据卡；一个人走，就全由自己慢慢读。"
+ },
+ {
+  "k": 616,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "只有一件小事我一直记得。那天中午我拖着箱子走出校门，路边有人举起相机，冲我按了一下快门。我回头，只看见一个背影，和一只挥了挥的手。\n那张照片我从没见过。十年里偶尔想起，我总会猜：被拍下的那一刻，我是不是正好在回头。"
+ },
+ {
+  "k": 617,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "唐麦：“你人就在大学路吧？替我们从头走一趟。那天就是从智星路口开始乱套的。”\n沈川：“我不拦着。十一点以前拿出证据，证明他是我们认识的人，这一行就留着。不然，删。”\n我看了眼时间，九点二十。从智星路走到伟德路尽头，不过几百米。要找的，却是十年前的事。"
+ },
+ {
+  "k": 618,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "九点多，大学路正是最热闹的时候。头顶是蓝底白字的路牌，咖啡馆的外摆桌坐满背双肩包的学生，外卖电动车在路口一辆接一辆地拐，书店门口飘出纸张和咖啡混在一起的味道。\n十年前，我们也这样坐在这条街上，以为日子长得用不完。"
+ },
+ {
+  "k": 619,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我把沈川和唐麦先后拍来的旧便笺，连同那行照片背注，一张张摊在花名册上。\n他俩为了那天“先吃面还是先借雨衣”，到今天还各执一词：沈川说他的便笺看了十年挑不出毛病，唐麦说她那张一个字都不会错。\n要弄清余白是谁，得先知道那天傍晚发生了什么——就从这个路口开始，对照便笺，把毕业雨夜的四件事排回原来的顺序。"
+ },
+ {
+  "k": 620,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：毕业雨夜的四件事"
+ },
+ {
+  "k": 621,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：沈川便笺"
+ },
+ {
+  "k": 622,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：唐麦便笺"
+ },
+ {
+  "k": 623,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：照片背注"
+ },
+ {
+  "k": 624,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "时间顺序理清了。唐麦又从硬盘和相册里翻出四件旧物：一份带修订批注的简历、那张欠饭便笺的背面、一张相册夹条，再加上今晚这份名单。\n每件上都署着一个昵称——空行、多拿双筷子、别拍我、余白。账号字段全是同一个 U17。它们各自属于十年前哪一段往事？我得自己连起来。"
+ },
+ {
+  "k": 625,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：同一个账号用过的四个昵称"
+ },
+ {
+  "k": 626,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "四件旧物，四个昵称，全指向同一个账号 U17。改简历的、多拿一双筷子的、按快门的、在今晚名单上留下最后一行的，都是同一个人。\n沈川：“我那份简历真是他改的？我怎么一点印象都没有。”\n唐麦：“因为他从来不在画面里。我刚把四年的照片从头翻了一遍，四千一百张，一大半是他拍的。他自己只出现过三次：一只手肘，一道影子，一块玻璃上的反光。”\n那件雨衣呢？群里没人接话。我收起便笺，沿大学路向西慢步约两百六十米，往锦创路口走去。"
+ },
+ {
+  "k": 627,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：四千一百张照片里的三次现身"
+ },
+ {
+  "k": 628,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿大学路往前走到锦创路口，夜里的露天座位还坐满年轻人。从智星路一路走到这儿，沿街书店与咖啡灯火像校园悄悄延伸出来的走廊——我停步望向前方通往锦建路的尽头，心想：这条装下过我们整个毕业季的大学路，从头到尾全长到底有多少米？"
+ },
+ {
+  "k": 629,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：大学路步行尺度参考"
+ },
+ {
+  "k": 630,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读·大学路"
+ },
+ {
+  "k": 631,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "据杨浦区政府网站介绍，大学路全长约700米，从智星路通到锦建路，路名就取自“大学”。（来源：shyp.gov.cn）\n2023年5月20日，大学路锦创路到智星路这一段第一次试行限时步行街，开街仪式就在你出发的智星路口。（来源：paper.xinmin.cn；shyp.gov.cn）现在是否还按当年的时段实行，以现场为准。\n2026年5月底，大学路办过一场毕业季活动，主题叫“同学，请回答”。（来源：shyp.gov.cn）\n以上是史实。故事里那场毕业日的雨、借来的雨衣和那碗面，都是虚构的。"
+ },
+ {
+  "k": 632,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "锦创路口西侧，露台上的暖灯都亮着。唐麦发来一句：“要是他今晚也在，肯定又抢着拍。”\n我举起手机——这一次，换我替总站在镜头后面的他，拍一张属于今天的大学路露台或街角光影。"
+ },
+ {
+  "k": 633,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：替按快门的人留一格风景"
+ },
+ {
+  "k": 634,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿大学路再走几十米，留意下一条岔出去的安静小路，路牌上有“德”字的那条。转过去，就是大学路和伟德路的街角。"
+ },
+ {
+  "k": 635,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "同一个账号，同一个毕业日，同一条七百米的大学路。余白不是陌生人。他一直都在，只是从来不在画面里。\n可他为什么不在当年的同学录上？\n沈川很久没说话。再冒出来时，只有一句：“那份同学录，是我导出来的。”"
+ },
+ {
+  "k": 636,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "导入记录"
+ },
+ {
+  "k": 637,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "拐进伟德路前，沈川被迫交出陈年通讯录截图。当年到底是谁把人漏在门外，嘴硬老同学今天跑不掉了。"
+ },
+ {
+  "k": 638,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "大学路和伟德路的路口。唐麦在群里发了一串很长的省略号，然后说：“就是这儿。合照就是在这儿拍的。他退到人行道边上喊‘三、二、一’，喊到‘二’自己先笑了，糊了一张。”\n“我们说换他进来拍一张。他摆摆手：‘别拍我，下次。’”\n沈川把一份文件拖进群里：“导出记录找到了。要是有人删了他，我得知道是谁。哪怕是我自己。”"
+ },
+ {
+  "k": 639,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我退到人行道边上，学他当年那样把手机横过来，框住这个街角。取景框里有路口，有路牌，没有我。\n按快门的人站在这儿，本来就进不了画面。照片里少了一个人，证明的不是他没来，是他在镜头这一边。"
+ },
+ {
+  "k": 640,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沈川发来的是两份旧文件：当年的原始记录表，和一份导出日志。我一行行往下看，没看见红叉，也没看见手动删除的痕迹。\n沈川只截出跟这件事有关的四行。谁被留进了同学录，谁被漏在门外，得对着记录一栏一栏看。"
+ },
+ {
+  "k": 641,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：原始记录"
+ },
+ {
+  "k": 642,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：导入与筛选记录"
+ },
+ {
+  "k": 643,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：沈川的说明"
+ },
+ {
+  "k": 644,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "不是谁删了他，是一条只认学号的规则漏了他。\n那年夏天，大家凭学号领证、退宿舍、转档案，一个个盖完章被送走。没有学号的那个人，连被送走的手续都没有。\n这一次，沈川没再提删除。他给U17发了一条消息：“你好。我们在整理同学会名单，想请问你怎么称呼。”\n回复还没来，群里先热闹起来。有人翻出一张旧纸片，有人说“好像听过他的名字”。"
+ },
+ {
+  "k": 645,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "唐麦没跟着猜名字。她把那张欠饭便笺从相册里抽出来，拍给群里：“名字让他自己说。我先交代这顿饭。”\n“那天的面馆小得只放得下四张凳子，来了六个人。沈川端着碗蹲在门口，我坐在一个倒扣的塑料筐上。”\n“我的筷子掉了一根，伸手去捡，另一根也掉了。拿相机的那个没说话，从柜台那边多拿了一双递过来，顺手把我那碗也付了。”\n“我当场在便笺上写：欠饭一顿，必还。”\n“后来我请过很多顿饭，请同事，请客户，请相亲对象。这张便笺一直夹在相册里，十年，没撕。”\n便笺底下还压着一张明信片，是他后来寄来的，落款没写名字，只画了一台小相机。上面说，他有次专程坐地铁穿过半个上海，去徐汇永嘉路309号嘉澜庭，给那条街一只身兼三个职位的黑白胖猫拍了一整卷胶片。"
+ },
+ {
+  "k": 646,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "U17 的回复到了，是一段自述。群里却又有人翻出同音的“程宇”“程雨”。\n不能靠猜——对照账号本人的自述与回复校验，把他的真名一笔一画拼对。"
+ },
+ {
+  "k": 647,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：证据A 账号自述"
+ },
+ {
+  "k": 648,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：证据B 相似署名"
+ },
+ {
+  "k": 649,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：证据C 回复校验"
+ },
+ {
+  "k": 650,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：证据D 同音转述"
+ },
+ {
+  "k": 651,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "名字对上了：程予。\n唐麦：“那天拍完照，我们就在这儿挥的手。他一个人沿伟德路往前走，走到头，在锦建路拐了弯。我们谁也没跟上去，都忙着赶车、退宿舍、抱头哭。”\n我沿伟德路往锦建路方向走，一百多米就到头。"
+ },
+ {
+  "k": 652,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "名单上少了他，不是谁使了坏，是一条筛选规则。\n还有一个问题悬着：名单最后一行，到底是谁加上去的？\n我替大家问了一句。程予只回：“到锦建路口再说。”"
+ },
+ {
+  "k": 653,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "十一点群发前"
+ },
+ {
+  "k": 654,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "走到伟德路与锦建路街角，程予的来历彻底水落石出。离十一点群发只剩几分钟，这封十年邀请由你落笔。"
+ },
+ {
+  "k": 655,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "伟德路和锦建路的路口。伟德路到这里就到头了，前面是锦建路。\n我站在程予当年拐弯的地方。他的消息先到了：“最后一行是我自己加的。报名链接是唐麦转在朋友圈里的，账号是我的，你们查得到。我只是想看看，这一次是先有人问我，还是先有人删我。”\n隔了一会儿，又是一条：“你们那天是毕业。我那天，只是又送走了一拨人。”\n沈川回了一个字：“问。”\n离十一点不远了，花名册最底行的备注还一个字没写。"
+ },
+ {
+  "k": 656,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我把那张泛黄的花名册摊在路口的护栏上。三十一个名字底下，还空着那一截白，十年前没人在那儿写过一个字。\n不用替他写什么伟大的赞词。我拧开笔帽，只想先留一句话，给这位十年没进过画面的老朋友。"
+ },
+ {
+  "k": 657,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：留给最后一行的一句话"
+ },
+ {
+  "k": 658,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "笔刚放下，沈川忽然冒出一句：“坦白一件事。那天那件雨衣，我一直没还。”\n“深蓝色的，袖口裂了一道口子。搬了四次家，它跟着搬了四次。”\n唐麦：“十年，你就没想过还？”\n沈川：“想过。不知道该还给谁。”"
+ },
+ {
+  "k": 659,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "我把花名册上那一行拍下来，发给了程予。\n隔了一会儿，他回了一张照片：一页发黄的纸，是他毕业那天傍晚写的，在相机包里夹了十年。"
+ },
+ {
+  "k": 660,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "程予的手记 · 十年前那个傍晚"
+ },
+ {
+  "k": 661,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "雨停了。我在锦建路口站了一会儿，把相机里的照片往回翻。\n沈川头发贴在脑门上，举着电脑像举奖杯。唐麦拿空面盒当毕业证。还有一张糊了，因为喊到“二”，我自己先笑了。\n他们说换我进去拍一张。我说别拍我，下次。\n其实是怕。站进照片里，就得跟他们一样，被送走。\n雨衣忘了要回来。也好，总有一样东西替我跟着他们走了。"
+ },
+ {
+  "k": 662,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "唐麦看完，隔了很久才打字：“我一直以为‘别拍我’，是他不喜欢镜头。四年，我一次都没再问过。”\n“原来他不是不想进来。他是怕站进来，就得跟我们一样被送走。”"
+ },
+ {
+  "k": 663,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沈川把三份草稿贴进群里，是大家刚才各自替程予写的介绍。\n沈川写：“无私帮助所有人。”唐麦写：“我们班的御用摄影师。”还有人写：“他救了我们的毕业季。”\n三句都是真心话，也都写得太满。我盯着屏幕想：这些话，他自己愿意署名吗？"
+ },
+ {
+  "k": 664,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "程予又发来一段话：“那天借雨衣、改简历、吃面，我都记得。可我不是来拯救你们的。那几年我在这一带打零工，没学可上，也不知道往哪儿去。有人愿意坐下来陪我吃一碗面，对我也很重要。”\n“每年六月，我都看一拨人穿着学士服拍照，然后拖着箱子走。我帮他们拍了好多张。我自己一张也没有。”"
+ },
+ {
+  "k": 665,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "又一张照片跳进对话框。这次不在群里，是私信，只发给我。\n正午的校门口，一个拖着箱子的人刚好回过头，眯着眼，像被太阳晃了一下。\n是我。\n他只配了一句：“那天你走得最早。这张，欠你十年了。”\n原来那一刻，我真的在回头。"
+ },
+ {
+  "k": 666,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "唐麦：“册子你来定吧。是把大家的回忆并排成册、只发邀请整页留白，还是留一半旧事再留一半新页？”"
+ },
+ {
+  "k": 667,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：三种最终编册方案"
+ },
+ {
+  "k": 668,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十一点到了。沈川把光标停在“群发”上，又退回名单最后一行。\n“备注栏里那句‘你们都欠我一次好好介绍’，换掉吧。这次的介绍，你来写。别写‘本班毕业生’，他自己说过不是。”\n我写：程予。那天按快门的人，所以不在合照里；不在同学录上，是因为那份表只认学号。不是谁忘了他，是没人问过他。\n沈川：“名单最后一行，你来按。”\n我按了下去。群里一下子亮起一排排回复，隔着时差，隔着城市。\n这一次，拍照的人也在名单里。"
+ },
+ {
+  "k": 669,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "大家的吐槽与回忆并排成册，页边专门留出红笔批注栏，最后一页等程予亲手签名。"
+ },
+ {
+  "k": 670,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十一点整，邀请发出去了。名单最后一行写着余白，旁边一个括号：程予。\n我选了把大家的话并排留着。于是册子里谁的回忆都没被删：沈川那句“无私帮助所有人”，唐麦那句“御用摄影师”，都写回去了，旁边是程予用红笔加的批注：“夸张了。”\n署名一栏，沈川、唐麦、我、程予。程予又在后面添了一个：拍照的人。“他也辛苦了十年，给他留一格。”\n程予很快回复：“原来我当年不是没来过，是你们的作者栏做得太窄了。有空我就去。不过这次，相机轮流拿。”\n沈川：“雨衣我带着。”\n唐麦把那张合照翻过来，在那行铅笔字底下补了一行：拍照的人，程予。正面，她设成了群头像。"
+ },
+ {
+  "k": 671,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "只发出一封写对名字的干净邀请，其余空白全留给程予自己落笔。"
+ },
+ {
+  "k": 672,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十一点整，发出去的只有一封邀请：朋友程予，时间方便的话，愿意来聊聊近况吗？不方便也没关系。\n我选了留白。其余的页面，我们一个字都没替他写。\n程予看完，停了很久：“那我能不能带一个你们从没听过的故事来？关于这条街，关于每年六月。”这一次，没有人抢着替他猜。\n沈川问：“那件雨衣……”程予：“你留着。下次下雨，换你借给别人。”\n那张没有他正脸的合照还在。只是从今以后，拍照之前，总会有人先转过身问一句：“要一起吗？”"
+ },
+ {
+  "k": 673,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "留下老友笨拙却真诚的青春旧账，也留出一半新页等程予慢慢续写。"
+ },
+ {
+  "k": 674,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十一点整。册子里一半是我们笨手笨脚记下的来路，一半是空白，留给他自己往下写。\n程予只改了一处：把“他救了我们的毕业季”改成“那天我也正好很需要朋友”。\n唐麦把那张欠饭的便笺拍了发过去：“利息算到今天，够请全班了。”程予：“那就请全班。我来拍——开玩笑的，这次我站中间。”\n我们约好，下次见面不用先汇报自己混得有多好。新名单上没有“编外”，也没有“特邀救场”。只有一个人，愿意重新认识另一个人。"
+ },
+ {
+  "k": 675,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区大学路与智星路交叉口东侧（公共人行道）"
+ },
+ {
+  "k": 676,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区大学路与智星路交叉口西侧（公共人行道）"
+ },
+ {
+  "k": 677,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区大学路与锦创路交叉口东侧（公共人行道）"
+ },
+ {
+  "k": 678,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区大学路与锦创路交叉口西侧（公共人行道）"
+ },
+ {
+  "k": 679,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区大学路与伟德路交叉口（公共人行道）"
+ },
+ {
+  "k": 680,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区伟德路南口书店街入口（公共人行道）"
+ },
+ {
+  "k": 681,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区伟德路与锦建路交叉口东侧（公共人行道）"
+ },
+ {
+  "k": 682,
+  "topic": 9914401,
+  "topicName": "陌生同学",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市杨浦区伟德路与锦建路交叉口（公共人行道）"
+ }
+]

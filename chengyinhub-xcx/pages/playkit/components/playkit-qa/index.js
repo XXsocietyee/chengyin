@@ -77,7 +77,13 @@ function cappedTries(maxTries, optionCount) {
   return Math.min(n, optionCount - 1);
 }
 
-const buildOptions = (list) => (list || []).map((o, i) => ({
+/** 选项列表规整:数组原样;{0: …, 1: …} 这种类数组对象按下标排回数组;别的一律空 */
+function optionRows(list) {
+  if (Array.isArray(list)) return list;
+  if (!list || typeof list !== 'object') return [];
+  return Object.keys(list).filter((k) => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b)).map((k) => list[k]);
+}
+const buildOptions = (list) => optionRows(list).map((o, i) => ({
   k: i, key: KEYS[i] || String(i + 1),
   // 服务端给的那一份 id 要带着走:判定按 id 认,下标在它那边没有意义
   id: o.id || '',
@@ -130,7 +136,9 @@ Component({
     audioPosition: { type: Number, value: 0 },
     audioDuration: { type: Number, value: 0 },
     lead: { type: String, value: '' },
-    options: { type: Array, value: [] },
+    /* 故事流里的选项题在真机上整列不出(lead 2026-12-10 P0):页面 kit.options 是 4 条,组件里却是空的。
+       类型放宽到任意:真机按 Array 校验不过(类数组对象 / 代理)时会把值重置成默认 [],一条都不剩;进来后统一用 optionRows() 规整。 */
+    options: { type: null, value: [] },
     letterPool: { type: Object, value: null },    // F03:{ chars, answerLength };只在打字题且服务端给了时才有
     shotLead: { type: String, value: '' },
     shotNote: { type: String, value: '' },
@@ -324,6 +332,24 @@ Component({
       this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
+      this._syncProps(show, options, mode, multi, passed, finished);
+    },
+  },
+  lifetimes: {
+    /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
+    ready() {
+      const rows = optionRows(this.data.options);
+      if (this.data.show && this.data.mode === 'pick' && rows.length && !(this.data.optionList || []).length) this._syncProps(true, rows, this.data.mode, this.data.multi, this.data.passed, this.data.finished);
+    },
+    detached() {
+      clearCooldown(this);
+      clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
+      this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
+    },
+  },
+  methods: {
+    /** 属性 → 选项列表 / 按钮 / 反馈(原来写在上面那条观察器里;挂上后的自检也走这里,不写回 options 属性) */
+    _syncProps(show, options, mode, multi, passed, finished) {
       // 2026-12-07 won 收起要不要等 750ms:这一局里亲眼看着还没答对过 = 等;一打开就是答对的旧视图 = 直接收起
       if (show && !passed) this._qaSawUnpassed = true; else if (!show) this._qaSawUnpassed = false;
       if (this._qaDisposed) return;
@@ -396,15 +422,6 @@ Component({
       /* 2026-11-21 主人「游戏要顺」:题、选项、按钮首帧一起出 —— 原来先藏 1 秒选项再淡入,
          叠上入场错峰,选项问答(路线里用得最多的玩法)实测近 3 秒才能点。 */
     },
-  },
-  lifetimes: {
-    detached() {
-      clearCooldown(this);
-      clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
-      this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
-    },
-  },
-  methods: {
     /** 原型 gameApi.ok 收起时的 gk-won__a:文字题 = 玩家答对的那个答案(服务端认可的写法优先);选项题那一行自己就是答案,不另写 */
     _wonAnswer() {
       if (this.data.mode !== 'type') return '';
@@ -428,7 +445,7 @@ Component({
     },
     /** 证据表派生:行 = 表行 + 对应选项的状态 + 划没划;规则 = 题面 + 判错标红 + 展开。 */
     _paintTable() {
-      const spec = this.data.mode === 'pick' && !this.data.multi ? tableSpec(this.data.table, this.data.options) : null;
+      const spec = this.data.mode === 'pick' && !this.data.multi ? tableSpec(this.data.table, optionRows(this.data.options)) : null;
       if (!spec) {
         if (this.data.tableOn) this.setData({ tableOn: false, tableCols: [], tableRows: [], ruleList: [], anyStruck: false });
         return;

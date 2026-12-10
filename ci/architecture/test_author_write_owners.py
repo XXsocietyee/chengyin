@@ -21,9 +21,13 @@ class AuthorWriteOwnerTest(unittest.TestCase):
         callers = ["com.chengyinhub.web.controller.api." + name for name in
                    ("ApiActivityController", "ApiTemplateController", "ApiAiNpcController", "ApiAuthorWriteReceiptController",
                     "ApiPresetController", "ApiTopicTemplateController")]
+        # 2026-12-10 cloud-1209-backend-routes(#249):俱乐部入会回执、外部小游戏投稿两个服务写作者回执。
+        callers += ["com.chengyinhub.business.service.support.ClubAdmissionReceiptService",
+                    "com.chengyinhub.business.service.support.externalgame.ExternalGameService"]
         self.assertEqual(callers, owners[service]["allowed_consumers"])
         edges = {e for e in policy["allowed_directions"] if any(n in (api, service, storage) for n in e)}
-        self.assertEqual({(api, service), (service, storage)}, edges)
+        self.assertEqual({(api, service), (service, storage), ("CR_EXTERNAL_GAME", service),
+                          ("CR_CLUB_ADMISSION_RECEIPT", service)}, edges)
 
     def test_storage_peer_consumer_reverse_edge_and_cycle_remain_blocked(self):
         policy = gate.technical_dependency_policy()
