@@ -15,6 +15,7 @@ const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const kitKind = require('../../utils/kit-kind.js');
 const ditherWave = require('../../utils/dither-wave.js');
+const { ms } = require('../../utils/motion-scale.js');
 
 /** 剩余 / 总时长 → 条还剩多长。总时长缺失时画满,不能读成「已超时」。 */
 function limitPercent(leftSeconds, totalSeconds) {
@@ -98,6 +99,20 @@ function cardOfHost(comp) {
   return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
+const RCPT_CHECK_MS = 160;
+const RCPT_FADE_MS = 2200;
+const RCPT_DROP_MS = 2700;
+/** 所在的分发器 cy-playkit */
+function dispatcherOf(comp) {
+  let owner = comp;
+  for (let i = 0; i < 3; i++) {
+    owner = owner && typeof owner.selectOwnerComponent === 'function' ? owner.selectOwnerComponent() : null;
+    if (!owner) return null;
+    if (typeof owner._emit === 'function' && typeof owner._kitTypes === 'function') return owner;
+  }
+  return null;
+}
+
 /* 烧穿那一下的时长,与 WXSS 里 burnaway 同值;两边错开会出现「烧完了还停在黑屏上」 */
 const BURN_MS = 1500;
 
@@ -176,9 +191,14 @@ Component({
     fullKind: '',
     // 判定那一下的点阵波(utils/dither-wave.js):画布只在这一下存在
     waveOn: false,
+    /* 回执兜底那一行 { ok, t, fade, inl } */
+    rcpt: null,
+    rowWin: false,
   },
   observers: {
     show: function (show) {
+      /* 回执兜底:向分发器报到 */
+      if (show) { const host = dispatcherOf(this); if (host) { host._pkStage = this; this._pkHost = host; } } else this._clearReceipt();
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const head = show ? shellHeadOf(this) : null;
       if (head !== this.data.head) this.setData({ head });
@@ -234,7 +254,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -290,13 +310,14 @@ Component({
     _stopAll() {
       this._stopTick(); this._stopDeadline(); this._stopBurn();
       this._done = false;
-      this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '' });
+      this.setData({ countingIn: false, calibrating: false, verdict: '', verdictText: '', rowWin: false });
     },
 
     /** 开一局。校准 → 3-2-1 → 真正开跑,缺哪步跳哪步。 */
     begin(options) {
       this._done = false;
-      this.setData({ verdict: '', verdictText: '', timedOut: false });
+      this._clearReceipt();
+      this.setData({ verdict: '', verdictText: '', timedOut: false, rowWin: false });
       if (options && options.immediate === true) { this._run(); return; }
       if (this.data.calibrateLabel) { this.setData({ calibrating: true }); return; }
       this._afterCalibrate();
@@ -353,7 +374,10 @@ Component({
       this._stopTick(); this._stopDeadline();
       // 判对的触感只此一处图案(原型 games.js:74 vibrate([15, 40, 25]) 一次):玩法自己的结果行随后还会震时传 noHaptic
       if (!(opts && opts.noHaptic)) judgeHaptic.ok(this);
-      this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false });
+      /* 内嵌卡判对不盖判定屏(原型只在卡里追加一行);neutral 与整屏照旧 */
+      const rowWin = !this.data.selfResult && !(opts && opts.neutral) && !!(this.data.cardInline || cardOfHost(this).inline);
+      this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false, rowWin });
+      if (rowWin) this.receipt(true, text || '');
       this.triggerEvent('verdict', { kind: 'win' });
     },
     /** 判负。timedOut 决定屏上那两个字是「时间到」还是「失败」。 */
@@ -406,6 +430,7 @@ Component({
         玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
     wave(bad) {
       if (this.data.reducedMotion || !this.data.show) return;
+      this._waveAt = Date.now(); this._waveBad = !!bad;
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
       const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
       this._stopWave();
@@ -427,6 +452,45 @@ Component({
         });
       };
       if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
+    },
+
+    /* 回执兜底(VERDICT.md S2):等一拍,卡里没有同极性的记号 / gres / 判定屏才补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 */
+    markSeen(pol, delta) {
+      const m = this._marks || (this._marks = { ok: 0, no: 0 });
+      if (pol !== 'ok' && pol !== 'no') return;
+      m[pol] = Math.max(0, m[pol] + (delta || 0));
+      const r = this.data.rcpt;
+      if (delta >= 0 && r && r.ok === (pol === 'ok')) this._clearReceipt();   // 玩法后来自己画了:让位
+    },
+    _ownVerdict(ok) {
+      if (this.data.verdict && !this.data.selfResult && !this.data.rowWin) return true;
+      const m = this._marks;
+      if (m && (ok ? m.ok : m.no) > 0) return true;
+      const owner = typeof this.selectOwnerComponent === 'function' ? this.selectOwnerComponent() : null;
+      const g = owner && owner.data ? owner.data.gres : null;
+      return !!(g && !!g.ok === !!ok);
+    },
+    _clearReceipt(silent) {
+      clearTimeout(this._rcptT); clearTimeout(this._rcptFade); clearTimeout(this._rcptDrop);
+      this._rcptT = this._rcptFade = this._rcptDrop = null;
+      if (!silent && this.data.rcpt) this.setData({ rcpt: null });
+    },
+    receipt(ok, text) {
+      ok = !!ok;
+      if (!this.data.show) return;
+      clearTimeout(this._rcptT);
+      this._rcptT = setTimeout(() => {
+        this._rcptT = null;
+        if (!this.data.show || this._ownVerdict(ok)) return;
+        clearTimeout(this._rcptFade); clearTimeout(this._rcptDrop);
+        const c = cardOfHost(this);
+        this.setData({ rcpt: { ok, t: String(text || ''), fade: false, inl: !!(c.inline || this.data.cardInline) } });
+        const waved = this._waveBad === !ok && Date.now() - (this._waveAt || 0) < 800;   // 玩法刚扫过同一种波就不重来
+        if (ok) { judgeHaptic.ok(this); if (!waved) this.ring(false); } else { judgeHaptic.bad(this); if (!waved) this.nudge(); }
+        if (ok) return;
+        this._rcptFade = setTimeout(() => { this._rcptFade = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ 'rcpt.fade': true }); }, ms(RCPT_FADE_MS));
+        this._rcptDrop = setTimeout(() => { this._rcptDrop = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ rcpt: null }); }, ms(RCPT_DROP_MS));
+      }, RCPT_CHECK_MS);
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */
