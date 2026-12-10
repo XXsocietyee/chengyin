@@ -412,6 +412,20 @@
       "reason": "撤销注销申请:账号回到正常状态,之后仍可重新申请注销。2026-11-23 AUDIT-1122 L10-008 注销流程从 utils/ 下沉到 pages/deregister 后进入扫描范围,补登记(已走 account.deregister.cancel 危险确认)"
     },
     {
+      "endpoint": "/api/topic/chapter/self-supply/withdraw",
+      "file": "pages/publish/shared/utils/fe-author-sale.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回自己承接的章节供给:位置重新空出,作者或商家可再次承接(selfSupply)回到原状态;调用方 merchantinfo 已有「撤回自己承接」确认弹窗。主包瘦身(658a50ab)把 fe-author-sale 下沉到 pages/publish、pages/topic 的 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/topic/chapter/self-supply/withdraw",
+      "file": "pages/topic/shared/utils/fe-author-sale.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "撤回自己承接的章节供给:位置重新空出,作者或商家可再次承接(selfSupply)回到原状态;调用方 merchantinfo 已有「撤回自己承接」确认弹窗。主包瘦身(658a50ab)把 fe-author-sale 下沉到 pages/publish、pages/topic 的 shared/ 后进入门禁扫描范围"
+    },
+    {
       "endpoint": "/api/team/command/cancel",
       "file": "pages/activity/shared/utils/team-event-command.js",
       "irreversible": false,
@@ -473,6 +487,20 @@
       "irreversible": false,
       "confirmKey": null,
       "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/topic/chapter/self-supply/withdraw",
+      "file": "pages/publish/shared/utils/fe-author-sale.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "作者撤回自己承接的节点供给:位置重新空出,商家或作者可再次承接,可回到原状态;调用方 pages/topic/merchantinfo withdrawSelfSupply 已先弹 cyModal「撤回自己承接」确认。主包瘦身(658a50ab)把 utils/fe-author-sale.js 下沉到分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/topic/chapter/self-supply/withdraw",
+      "file": "pages/topic/shared/utils/fe-author-sale.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "作者撤回自己承接的节点供给:位置重新空出,商家或作者可再次承接,可回到原状态;调用方 pages/topic/merchantinfo withdrawSelfSupply 已先弹 cyModal「撤回自己承接」确认。主包瘦身(658a50ab)把 utils/fe-author-sale.js 下沉到分包 shared/ 后进入门禁扫描范围"
     }
   ]
 }

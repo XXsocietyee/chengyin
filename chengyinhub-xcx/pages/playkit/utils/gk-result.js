@@ -38,7 +38,8 @@ function collapseIfInline(comp, won) {
   q.select('.gk').fields({ computedStyle: ['position'] }, (res) => {
     if (!res || res.position !== 'relative' || !comp.data.gres || !comp.data.gres.ok) return;
     const reduced = !!(comp.data && comp.data.reducedMotion);
-    comp.setData({ gkWon: won, gkFlash: !reduced });
+    // VERDICT 1210-6(lead b12):判对后卡不收(题、选项、✓ 一行都留着,玩完能回看);只留那一下绿闪
+    comp.setData({ gkFlash: !reduced });
     if (!reduced) comp._gresFlash = setTimeout(() => { comp._gresFlash = null; comp.setData({ gkFlash: false }); }, ms(FLASH_MS));
   }).exec();
 }
