@@ -151,6 +151,23 @@ function readingRoute(nodes, chapterId) {
   }
 }
 
+/** proto/flow-1210 原型 games.js playStop:内嵌(present=inline)的站从正文里点开时,玩法就长在卡下面,正文不换屏。
+ *  只认「正文开着 + 这一站有会话玩法 + 作者配的是内嵌」;其余(整屏 / 老任务页 / 到达类)照旧。 */
+function opensInPlace(node, present, chapterFull) {
+  return !!node && !!chapterFull && !!node.hasAdvanced && present === 'inline'
+}
+
+/** proto/flow-1210:同一章重铺(开玩 / 玩完 / 会话回包)时认出「上一份里已经显形过」的段落,不让整篇字重新淡入一遍。
+ *  键 = 种类 + 站 + 正文开头;新露出来的段落不在上一份里,照常显形(原型 S.resolve:只有下一组是新出现的)。 */
+function paraKey(p) {
+  return [p.kind || 'text', p.nodeId == null ? '' : p.nodeId, String(p.text || p.url || '').slice(0, 40)].join('|')
+}
+function seenParas(prev) {
+  const keys = {}
+  ;(Array.isArray(prev) ? prev : []).forEach((p) => { if (p && p.in) keys[paraKey(p)] = true })
+  return (item) => !!item && keys[paraKey(item)] === true
+}
+
 /** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
 function placeRoute(paras, route) {
   const k = paras.findIndex((p) => p.routeAfter)
@@ -349,5 +366,5 @@ function methods() {
 
 module.exports = {
   data, methods, walkView, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, attachRide, WALK_M_PER_MIN, NEAR_METERS,
+  readingRoute, placeRoute, placeChapterCover, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN, NEAR_METERS,
 }
