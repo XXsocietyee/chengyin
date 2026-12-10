@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "dependencies": {
+    "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "20261118_family_ticket": ["perk_ledger_20260716"],
     "20261114_missing_topic_pricing_rule": ["20261103_settlement_rule_three_percent"],

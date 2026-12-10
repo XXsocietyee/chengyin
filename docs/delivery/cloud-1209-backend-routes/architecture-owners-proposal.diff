@@ -1,0 +1,101 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index bc24490e..ec5c15aa 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -140,7 +140,9 @@
+           "com.chengyinhub.web.controller.api.ApiAiNpcController",
+           "com.chengyinhub.web.controller.api.ApiAuthorWriteReceiptController",
+           "com.chengyinhub.web.controller.api.ApiPresetController",
+-          "com.chengyinhub.web.controller.api.ApiTopicTemplateController"
++          "com.chengyinhub.web.controller.api.ApiTopicTemplateController",
++          "com.chengyinhub.business.service.support.ClubAdmissionReceiptService",
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
+         ]
+       },
+       {
+@@ -156,6 +158,72 @@
+           "com.chengyinhub.business.service.support.AuthorWriteReceiptService"
+         ]
+       },
++      {
++        "id": "CR_EXTERNAL_GAME_API",
++        "module": "chengyinhub-admin",
++        "members": [
++          "com.chengyinhub.web.controller.api.ApiExternalGameController",
++          "com.chengyinhub.web.controller.business.ExternalGameReviewController"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiTemplateController"
++        ]
++      },
++      {
++        "id": "CR_EXTERNAL_GAME",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiExternalGameController",
++          "com.chengyinhub.web.controller.business.ExternalGameReviewController"
++        ]
++      },
++      {
++        "id": "CR_EXTERNAL_GAME_PACKAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGamePackageValidator",
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameSigner"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
++        ]
++      },
++      {
++        "id": "CR_EXTERNAL_GAME_STORAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.mapper.ExternalGameSubmissionMapper"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
++        ],
++        "allowed_consumers": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
++        ]
++      },
++      {
++        "id": "CR_CLUB_ADMISSION_RECEIPT",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.support.ClubAdmissionReceiptService"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubController"
++        ]
++      },
++      {
++        "id": "CR_CLUB_ROLE_RECEIPT",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.support.ClubRoleReceiptService"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubRoleController"
++        ]
++      },
+       {
+         "id": "M_API_MEMBER_ACCOUNT",
+         "module": "chengyinhub-admin",
+@@ -2232,6 +2300,12 @@
+     "allowed_directions": [
+       ["M_AUTHOR_WRITE_RECEIPT_API", "M_AUTHOR_WRITE_RECEIPT"],
+       ["M_AUTHOR_WRITE_RECEIPT", "M_AUTHOR_WRITE_RECEIPT_STORAGE"],
++      ["CR_EXTERNAL_GAME_API", "CR_EXTERNAL_GAME"],
++      ["CR_EXTERNAL_GAME", "CR_EXTERNAL_GAME_STORAGE"],
++      ["CR_EXTERNAL_GAME", "CR_EXTERNAL_GAME_PACKAGE"],
++      ["CR_EXTERNAL_GAME", "M_AUTHOR_WRITE_RECEIPT"],
++      ["CR_CLUB_ADMISSION_RECEIPT", "M_AUTHOR_WRITE_RECEIPT"],
++      ["CR_CLUB_ROLE_RECEIPT", "SHARED_BUSINESS_AUDIT_PORT"],
+       ["C_PLAY_PHOTO_COMMAND", "C_PLAY_BASIC_INTENT"],
+       ["C_PLAY_PREFERENCE", "C_PLAY_BASIC_INTENT"],
+       ["C_PLAY_PUZZLE_COMMAND", "C_PLAY_BASIC_INTENT"],

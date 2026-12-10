@@ -1,0 +1,39 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["9VHY8N755R.com.chengyinhub.chengyinApp"],
+        "components": [
+          { "/": "/prod-api/*", "exclude": true, "comment": "API reverse proxy, never opens the app" },
+          { "/": "/door", "comment": "invite / referral door (scene, inviter, id)" },
+          { "/": "/badge" },
+          { "/": "/team/join" },
+          { "/": "/pages/team/join/index" },
+          { "/": "/pages/index/index" },
+          { "/": "/merchant/team", "?": { "invite": "?*" } },
+          { "/": "/merchant/public-home/*" },
+          { "/": "/pages/activity/detail/index" },
+          { "/": "/pages/club/detail/index" },
+          { "/": "/pages/topic/index/index" },
+          { "/": "/pages/templatedetail/templatedetail" },
+          { "/": "/pages/square/detail/index" },
+          { "/": "/subpackageRoam/poi-detail/index" },
+          { "/": "/subpackageRoam/session/index" },
+          { "/": "/catalog" },
+          { "/": "/catalog/list" },
+          { "/": "/catalog/filters" },
+          { "/": "/catalog/info" }
+        ],
+        "paths": [
+          "NOT /prod-api/*",
+          "/door", "/badge", "/team/join", "/pages/team/join/index", "/pages/index/index",
+          "/merchant/team", "/merchant/public-home/*",
+          "/pages/activity/detail/index", "/pages/club/detail/index", "/pages/topic/index/index",
+          "/pages/templatedetail/templatedetail", "/pages/square/detail/index",
+          "/subpackageRoam/poi-detail/index", "/subpackageRoam/session/index",
+          "/catalog", "/catalog/list", "/catalog/filters", "/catalog/info"
+        ]
+      }
+    ]
+  }
+}

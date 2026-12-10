@@ -12,6 +12,12 @@ public interface BusinessAuditEventMapper {
                                                             @Param("action") String action,
                                                             @Param("requestId") String requestId);
 
+    /** 原请求回执只读回查,不加锁。 */
+    BusinessAuditEvent selectByDomainActionRequest(@Param("domainType") String domainType,
+                                                   @Param("domainId") Long domainId,
+                                                   @Param("action") String action,
+                                                   @Param("requestId") String requestId);
+
     int insertBusinessAuditEvent(BusinessAuditEvent event);
 
     /** Append the complaint notice rejection through this sole table owner; immutable replay is checked by the producer. */
