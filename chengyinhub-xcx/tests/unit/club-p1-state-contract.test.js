@@ -48,6 +48,7 @@ function loadPage(relativePath, app, requireMap = {}) {
       if (request === '../../../utils/club-post-repost.js') return require('../../utils/club-post-repost.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      if (request === '../../../utils/i18n' || /^\.\.\/i18n\/club\w+$/.test(request)) return require(request === '../../../utils/i18n' ? '../../utils/i18n.js' : '../../pages/club/i18n/' + request.slice(8) + '.js')
       throw new Error(`unexpected require: ${request}`)
     },
     Set,

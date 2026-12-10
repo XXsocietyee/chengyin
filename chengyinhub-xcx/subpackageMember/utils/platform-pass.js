@@ -5,6 +5,9 @@ const moneyFormat = require('../../utils/money-format.js')
 'use strict'
 
 const { PASS_REFUND_TEXT, PASS_RENEWAL_TEXT } = require('./refund-tiers.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberMarket')
+const tt = (k, p) => i18n.t('memberMarket', k, p)
 
 function isNum(v) {
   return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))
@@ -17,26 +20,17 @@ function yuanFen(fen) {
 }
 
 // OR-026:通行证付款/退款状态统一词表,页面与订单行都从这里取字,不各写各的。
-const WORDS = Object.freeze({
-  PENDING: '待付款',
-  RESUME: '继续付款',
-  CONFIRMING: '付款结果确认中',
-  PAY_CANCELLED: '已取消本次付款',
-  REFUND_REVIEW: '退款审核中',
-  REFUNDING: '退款处理中',
-  REFUNDED: '已退款',
-  REFUND_REJECTED: '退款申请未通过',
-  STATE_UNKNOWN: '状态确认中',
-  CLOSED: '订单已不可支付',
-})
+// 取值时按当前语言给字(getter;中文原文在 i18n/memberMarket 的 w* 键)
+const WORDS = Object.freeze(['PENDING', 'RESUME', 'CONFIRMING', 'PAY_CANCELLED', 'REFUND_REVIEW', 'REFUNDING', 'REFUNDED',
+  'REFUND_REJECTED', 'STATE_UNKNOWN', 'CLOSED'].reduce((o, k) => Object.defineProperty(o, k, { enumerable: true, get: () => tt('w' + k) }), {}))
 
 // OR-018:商品名统一;订单名按 planCode 取套餐名。
-const PLAN_NAME = Object.freeze({ MONTH: '城瘾30天通行证' })
+const PLAN_NAME = Object.freeze({ MONTH: 'passName' })
 const PASS_NAME = '城瘾30天通行证'
 
 function planName(code, validDays) {
-  if (PLAN_NAME[code]) return PLAN_NAME[code]
-  return '城瘾通行证' + (isNum(validDays) ? ' · ' + Number(validDays) + ' 天' : '')
+  if (PLAN_NAME[code]) return tt(PLAN_NAME[code])
+  return tt('planName') + (isNum(validDays) ? tt('days', { n: Number(validDays) }) : '')
 }
 
 function pad(n) { return n < 10 ? '0' + n : String(n) }
@@ -68,10 +62,10 @@ function pickChannel(platform, channels, canVirtual) {
 
 /** { channel: 'XPAY'|null, reason: 不能开通时给用户看的一句话 } */
 function channelState(platform, channels, canVirtual) {
-  if (platform !== 'ios' && platform !== 'android') return { channel: null, reason: '当前设备暂不支持开通' }
-  if (canVirtual !== true) return { channel: null, reason: '当前微信版本暂不支持开通，请升级后再试' }
+  if (platform !== 'ios' && platform !== 'android') return { channel: null, reason: tt('noDevice') }
+  if (canVirtual !== true) return { channel: null, reason: tt('upgradeWx') }
   const x = (channels || {}).xpay
-  if (!x || x.supported === false || x.available !== true) return { channel: null, reason: '暂未开放开通' }
+  if (!x || x.supported === false || x.available !== true) return { channel: null, reason: tt('notOpen') }
   return { channel: 'XPAY', reason: '' }
 }
 
@@ -80,13 +74,13 @@ function planCard(p, selected) {
   const code = String(p.planCode)
   let line = ''
   if (code === 'MONTH') {
-    line = '30天·不自动续费'
+    line = tt('monthLine')
   } else {
-    line = (p.title || '') + (isNum(p.validDays) ? ' · ' + Number(p.validDays) + ' 天' : '')
+    line = (p.title || '') + (isNum(p.validDays) ? tt('days', { n: Number(p.validDays) }) : '')
   }
   // OR-047 按定稿:月卡价标「首发价 ¥39」
   const price = yuanFen(p.priceFen)
-  return { code, price: code === 'MONTH' ? '首发价 ' + price : price, line, on: code === selected }
+  return { code, price: code === 'MONTH' ? tt('launchPrice', { p: price }) : price, line, on: code === selected }
 }
 
 /** 年卡按天比月卡便宜才挂「最划算」。 */
@@ -124,9 +118,9 @@ function passView(o, selected, platform, canVirtual) {
   const left = total && isNum(holding.daysRemaining) ? Math.min(total, Math.max(0, Number(holding.daysRemaining))) : null
   const card = active ? {
     planLabel: holding.planLabel === '年卡' || holding.planLabel === '月卡' ? holding.planLabel : '',
-    progress: left === null ? null : { left, total, pct: Math.round(left / total * 100), text: '剩余 ' + left + ' 天 / 共 ' + total + ' 天' },
-    badge: holding.badge === 'EXPIRING' ? '即将到期' : '',
-    teammate: holding.teammateBenefit === true ? '同行可用' : ''
+    progress: left === null ? null : { left, total, pct: Math.round(left / total * 100), text: tt('leftOf', { l: left, t: total }) },
+    badge: holding.badge === 'EXPIRING' ? tt('expiring') : '',
+    teammate: holding.teammateBenefit === true ? tt('teammate') : ''
   } : { planLabel: '', progress: null, badge: '', teammate: '' }
   return {
     enabled: true,
@@ -138,7 +132,7 @@ function passView(o, selected, platform, canVirtual) {
     // OR-047:有效期优先用服务端 holding.validToText,缺省回落本地格式化
     untilText: active ? (typeof holding.validToText === 'string' && holding.validToText.trim() ? holding.validToText.trim() : dateText(holding.coverageEnd || holding.validTo)) : '',
     channel,
-    buyLabel: !cards.length ? '暂未开售' : (!channel ? ch.reason : (active ? '续买30天 ' : '开通通行证 ') + priceText),
+    buyLabel: !cards.length ? tt('notOnSale') : (!channel ? ch.reason : (active ? tt('renew') : tt('activate')) + priceText),
     buyOff: !cards.length || !channel,
     facts: factRows(ov, count, monthly)
   }
@@ -171,7 +165,8 @@ function passTerms(ov) {
 function termRows(ov) {
   const t = passTerms(ov)
   const txt = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '')
-  return [{ k: '续费', v: txt(t.renewal) || PASS_RENEWAL_TEXT }, { k: '退款规则', v: txt(t.refund) || PASS_REFUND_TEXT }]
+  const en = i18n.lang() === 'en'
+  return [{ k: tt('renewal'), v: txt(t.renewal) || (en ? tt('renewalDefault') : PASS_RENEWAL_TEXT) }, { k: tt('refundRule'), v: txt(t.refund) || (en ? tt('refundDefault') : PASS_REFUND_TEXT) }]
 }
 
 /** 购买前须知:全部来自服务端(overview.terms + 套餐天数 + 可玩主题数),缺哪项就不出哪项。 */
@@ -179,29 +174,29 @@ function factRows(ov, count, plan) {
   const t = passTerms(ov)
   const txt = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '')
   const rows = []
-  const cover = count !== null ? count + ' 个主题' : txt(t.coverage)
-  if (cover) rows.push({ k: '可玩主题', v: cover })
-  if (txt(t.seat)) rows.push({ k: '适用范围', v: txt(t.seat) })
-  const period = txt(t.period) || (plan && isNum(plan.validDays) ? Number(plan.validDays) + ' 天' : '')
-  if (period) rows.push({ k: '有效期', v: period })
+  const cover = count !== null ? tt('topicsN', { n: count }) : txt(t.coverage)
+  if (cover) rows.push({ k: tt('playable'), v: cover })
+  if (txt(t.seat)) rows.push({ k: tt('scope'), v: txt(t.seat) })
+  const period = txt(t.period) || (plan && isNum(plan.validDays) ? tt('nDays', { n: Number(plan.validDays) }) : '')
+  if (period) rows.push({ k: tt('validity'), v: period })
   // OR-024:须知固定出「不自动续费、退款为整单」;服务端 terms 下发后以服务端文本为准
   return rows.concat(termRows(ov))
 }
 
-const ORDER_STATE = { PENDING: WORDS.PENDING, PAID: '已开通', CANCELLED: '已取消', REFUNDING: WORDS.REFUNDING, REFUNDED: WORDS.REFUNDED }
-const REFUND_STATE = { PENDING: WORDS.REFUND_REVIEW, APPROVED: WORDS.REFUNDING, REJECTED: WORDS.REFUND_REJECTED }
+const ORDER_STATE = { PENDING: 'wPENDING', PAID: 'paidOpen', CANCELLED: 'cancelled', REFUNDING: 'wREFUNDING', REFUNDED: 'wREFUNDED' }
+const REFUND_STATE = { PENDING: 'wREFUND_REVIEW', APPROVED: 'wREFUNDING', REJECTED: 'wREFUND_REJECTED' } // 值是字典 key
 
 /** 订单状态只来自服务端;读不到的状态不编,写「状态确认中」。 */
 function orderStateText(order) {
   const st = order && order.status
-  return ORDER_STATE[st] || WORDS.STATE_UNKNOWN
+  return ORDER_STATE[st] ? tt(ORDER_STATE[st]) : WORDS.STATE_UNKNOWN
 }
 
 /** 退款进度:服务端 order.refund.reviewStatus(NONE = 没有申请);没有记录返回空。 */
 function refundText(order) {
   const r = order && order.refund
   if (!r || !r.reviewStatus || r.reviewStatus === 'NONE' || order.status === 'REFUNDED') return ''
-  return REFUND_STATE[r.reviewStatus] || WORDS.STATE_UNKNOWN
+  return REFUND_STATE[r.reviewStatus] ? tt(REFUND_STATE[r.reviewStatus]) : WORDS.STATE_UNKNOWN
 }
 
 /** OR-048:已退款给金额与时间;未通过给原因与复核路径。字段来自服务端 order.refund。 */
@@ -224,7 +219,7 @@ function orderRow(o) {
     key: String(o.orderNo),
     name: planName(o.planCode, o.validDays),
     // OR-017:副标题写套餐与日期,订单号只在详情页「复制订单号」
-    sub: [isNum(o.validDays) ? Number(o.validDays) + '天' : '', dateText(o.paidTime || o.createdTime)].filter(Boolean).join(' · '),
+    sub: [isNum(o.validDays) ? tt('dShort', { n: Number(o.validDays) }) : '', dateText(o.paidTime || o.createdTime)].filter(Boolean).join(' · '),
     refundDetail: refundDetail(o),
     state: orderStateText(o),
     refund: refundText(o),
@@ -240,10 +235,10 @@ function orderRow(o) {
 
 function libraryRow(r) {
   if (!r || !isNum(r.topicId) || !r.name) return null
-  const type = Number(r.productType) === 2 ? '自由探索' : (Number(r.productType) === 1 ? '城市定向' : '')
+  const type = Number(r.productType) === 2 ? tt('freeExplore') : (Number(r.productType) === 1 ? tt('orient') : '')
   const data = []
   if (type) data.push(type)
-  if (isNum(r.totalTime) && Number(r.totalTime) > 0) data.push('约 ' + Math.max(1, Math.round(Number(r.totalTime) / 60)) + ' 分钟')
+  if (isNum(r.totalTime) && Number(r.totalTime) > 0) data.push(tt('aboutMin', { n: Math.max(1, Math.round(Number(r.totalTime) / 60)) }))
   const tags = []
   if (type) tags.push(type)
   if (r.addressName) tags.push(String(r.addressName))

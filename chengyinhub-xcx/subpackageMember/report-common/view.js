@@ -4,6 +4,9 @@
 //   stage ∈ SUBMITTED → TRIAGED → INVESTIGATING → RESOLVED → CLOSED;RESOLVED/CLOSED 可申诉 → APPEALED → INVESTIGATING
 //   publicStage 是后端给的粗粒度投影(RECEIVED / IN_REVIEW / DECIDED),这里以 stage 细分为准。
 // /reports/mine 不分页、一次返回本人全部举报(create_time 倒序),分页在端上做。
+const i18n = require('../../utils/i18n')
+require('../i18n/memberReport')
+const tt = (k, p) => i18n.t('memberReport', k, p)
 const PAGE_SIZE = 20
 const APPEAL_MAX = 1000 // community_report_appeal.reason VARCHAR(1000),服务端 requireText(…, 1000)
 
@@ -40,7 +43,9 @@ function positiveId(value) {
 }
 
 function stageInfo(stage) {
-  return STAGES[text(stage).toUpperCase()] || null
+  const key = text(stage).toUpperCase()
+  const info = STAGES[key]
+  return info ? Object.assign({}, info, { label: tt('stg' + key), hint: tt('hint' + key) }) : null
 }
 
 function stageLabel(stage) {
@@ -107,12 +112,12 @@ function normalizeReport(raw, reasonLabels, offsetMinutes) {
     id: String(id),
     stage,
     stageText: info ? info.label : '—',
-    stageHint: info ? info.hint : '状态暂时无法识别，请稍后刷新',
+    stageHint: info ? info.hint : tt('stageUnknown'),
     stageTone: info ? info.tone : 'mono',
-    targetText: (TARGETS[targetType] || '对象') + '举报',
-    reasonText: labels[reasonCode] || '举报原因',
+    targetText: tt('reportOf', { x: TARGETS[targetType] ? tt('tgt' + targetType) : tt('tgtOther') }),
+    reasonText: labels[reasonCode] || tt('reasonDefault'),
     createText: timeText(raw.createTime, offsetMinutes),
-    etaText: eta && !TERMINAL[stage] ? '预计 ' + eta + ' 前给出结论' : '',
+    etaText: eta && !TERMINAL[stage] ? tt('eta', { t: eta }) : '',
     decisionSummary: text(raw.decisionSummary),
     appealable: canAppeal(stage),
     appealing: stage === 'APPEALED',
@@ -120,7 +125,7 @@ function normalizeReport(raw, reasonLabels, offsetMinutes) {
   }
   row.description = text(raw.description)
   row.privacyText = text(raw.anonymityPolicy) === 'SUBJECT_HIDDEN'
-    ? '被举报方看不到你的身份和举报内容' : ''
+    ? tt('privacy') : ''
   return row
 }
 
@@ -136,6 +141,12 @@ function normalizeList(list, reasonLabels, offsetMinutes) {
   return rows
 }
 
+// 展示用 tab 标签(当前语言);TABS 保留中文原文
+function localTabs(tabs) {
+  const keys = { all: 'tabAll', active: 'tabActive', decided: 'tabDecided' }
+  return (tabs || TABS).map(function (row) { return { key: row.key, label: tt(keys[row.key]) } })
+}
+
 function filterRows(rows, tabKey) {
   const all = Array.isArray(rows) ? rows : []
   if (tabKey === 'active') return all.filter(function (r) { return !r.decided })
@@ -145,10 +156,10 @@ function filterRows(rows, tabKey) {
 
 function eventTitle(item) {
   const type = text(item && item.eventType).toUpperCase()
-  if (type === 'SUBMITTED') return '举报已提交'
-  if (type === 'APPEALED') return '已提交申诉'
+  if (type === 'SUBMITTED') return tt('evSubmitted')
+  if (type === 'APPEALED') return tt('evAppealed')
   const to = text(item && item.toStage)
-  return to ? '进入「' + stageLabel(to) + '」' : '进度更新'
+  return to ? tt('evTo', { s: stageLabel(to) }) : tt('evUpdate')
 }
 
 // cy-timeline nodes:[{title,time,desc,status}];已终结时最后一步为 done,否则为 doing
@@ -184,8 +195,8 @@ function appealConfirmed(beforeCount, after) {
 
 function validateAppealReason(value) {
   const reason = text(value)
-  if (!reason) return { ok: false, reason, error: '请写下申诉理由' }
-  if (reason.length > APPEAL_MAX) return { ok: false, reason, error: '申诉说明最多 ' + APPEAL_MAX + ' 字' }
+  if (!reason) return { ok: false, reason, error: tt('eReason') }
+  if (reason.length > APPEAL_MAX) return { ok: false, reason, error: tt('eMax', { n: APPEAL_MAX }) }
   return { ok: true, reason, error: '' }
 }
 
@@ -196,7 +207,7 @@ function appealReceiptText(receipt, reportId) {
   const id = positiveId(receipt.reportId)
   if (!id || id !== positiveId(reportId)) return ''
   const info = stageInfo(receipt.stage)
-  return info ? '举报编号 ' + id + ' · 当前阶段：' + info.label : ''
+  return info ? tt('receipt', { id, s: info.label }) : ''
 }
 
 // 幂等键:服务端要求 8–96 字符;同一份说明重试时复用,改了说明再换新键
@@ -208,7 +219,7 @@ function makeRequestId(reportId, nowMs, randomPart) {
 }
 
 module.exports = {
-  PAGE_SIZE, APPEAL_MAX, STAGES, TARGETS, TABS,
+  PAGE_SIZE, APPEAL_MAX, STAGES, TARGETS, TABS, localTabs,
   stageLabel, canAppeal, timeText, reasonLabelMap, normalizeReport, normalizeList,
   filterRows, timelineNodes, appealEventCount, appealConfirmed, validateAppealReason, makeRequestId,
   appealReceiptText,

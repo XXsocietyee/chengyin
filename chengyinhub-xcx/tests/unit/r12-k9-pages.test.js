@@ -63,7 +63,7 @@ test('p1 N-5 剩余:排行榜游客只说一遍「登录后查看排行榜」;�
 test('p1 N-7:新玩家足迹四行全 0 时不画「我的足迹」', () => {
   const js = read('subpackageP3/pages/growthcenter/index/index.js');
   assert.match(js, /footprintEmpty: allSuccess && \(overview\.stats \|\| \[\]\)\.every\(\(item\) => !Number\(item && item\.value\)\)/);
-  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<view class="gc-section" wx:if="\{\{!footprintEmpty\}\}">\s*<view class="gc-section-head"><text class="gc-section-title">我的足迹/);
+  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<view class="gc-section" wx:if="\{\{!footprintEmpty\}\}">\s*<view class="gc-section-head"><text class="gc-section-title">\{\{L\.gcFootprints\|\|'我的足迹'\}\}/);
 });
 
 test('p1 N-8:角色卡没有可见属性 → 「链接已失效 · 返回」,四行解释不再叠', () => {
@@ -87,7 +87,7 @@ test('p1 N-10:会话链接没带名字时从会话列表取对方昵称;徽章�
   assert.match(js, /this\._needPeerName = !name && Number\(type\) === 1;/);
   assert.match(js, /if \(that\._needPeerName && !that\.data\.name\) that\._fillPeerName\(\);/);
   assert.match(js, /_fillPeerName\(\) \{[\s\S]*?url: '\/api\/im\/conversations'[\s\S]*?this\.setData\(\{ name: nickname, heroName: nickname \}\)/);
-  assert.match(read('subpackageP3/pages/badge-3d/index.wxml'), /<view class="b3__name" wx:if="\{\{name !== '徽章'\}\}">\{\{name\}\}<\/view>/);
+  assert.match(read('subpackageP3/pages/badge-3d/index.wxml'), /<view class="b3__name" wx:if="\{\{name !== \(L\.badge \|\| '徽章'\)\}\}">\{\{name\}\}<\/view>/);
 });
 
 test('p1 N-11:结算的「订单金额」只在有减项时出现', () => {
@@ -98,7 +98,7 @@ test('p1 N-11:结算的「订单金额」只在有减项时出现', () => {
 test('p1 N-13:别人的券 → 「这张券不在你的券包里 · 返回」,不是「稍后重试」', () => {
   const js = read('subpackageMember/components/cy/scene-qr-coupon/index.js');
   assert.match(js, /\/无权查看该券\/\.test\(String\(res\.msg \|\| ''\)\)\) \{ this\._qrOwner = undefined; this\.clearTimers\(\); this\.setData\(\{ state: 'notmine'/);
-  assert.match(read('subpackageMember/components/cy/scene-qr-coupon/index.wxml'), /wx:elif="\{\{state === 'notmine'\}\}" fill size="lg" title="这张券不在你的券包里" cta="返回" bind:cta="close"/);
+  assert.match(read('subpackageMember/components/cy/scene-qr-coupon/index.wxml'), /wx:elif="\{\{state === 'notmine'\}\}" fill size="lg" title="\{\{L\.notMine\|\|'这张券不在你的券包里'\}\}" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="close"/);
 });
 
 test('p1 N-14:没有这一场的票被拒 → 按钮变「去买这一场的票」,去结算', () => {

@@ -1,4 +1,7 @@
 'use strict';
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 const STATUS = { SUBMITTED: '待开具', ISSUED: '已开具', REJECTED: '已驳回', CANCELLED: '已撤回', CLAIMED: '已认领', PROCESSING: '开票处理中', ISSUE_UNKNOWN: '开票结果待确认', PAUSED: '退款核对中' };
 const RECONCILIATION = { REQUIRED: '退款情况正在人工核对，原申请和订单占用保留', NO_ISSUE_CONFIRMED: '已确认未开具，申请已关闭；可申请订单以最新查询为准', TAX_REVIEW_REQUIRED: '已转税务人工核对，请勿重复申请或开具' };
@@ -24,8 +27,8 @@ function title(value) {
 }
 function order(value) {
   if (!value || !exactId(value.orderId) || !/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/.test(String(value.amount))) throw Error('订单数据无法确认');
-  return { orderId: exactId(value.orderId), amount: String(value.amount), orderTitle: String(value.orderTitle || '报名订单'),
-    issuerId: value.issuerId == null ? '' : exactId(value.issuerId), issuerName: String(value.issuerName || '待配置开票主体'),
+  return { orderId: exactId(value.orderId), amount: String(value.amount), orderTitle: String(value.orderTitle || tt('orderDefault')),
+    issuerId: value.issuerId == null ? '' : exactId(value.issuerId), issuerName: String(value.issuerName || tt('issuerDefault')),
     ticketName: String(value.ticketName || ''), paymentTime: String(value.paymentTime || ''), selected: false };
 }
 function application(value, summary = false) {
@@ -49,10 +52,10 @@ function application(value, summary = false) {
 }
 function titlePayload(draft) {
   const titleName = String(draft.titleName || '').trim(), titleType = draft.titleType;
-  if (!['PERSONAL', 'COMPANY'].includes(titleType) || !titleName || titleName.length > 100) throw Error('请填写有效的抬头名称（最多100字）');
+  if (!['PERSONAL', 'COMPANY'].includes(titleType) || !titleName || titleName.length > 100) throw Error(tt('eName'));
   const taxNo = titleType === 'COMPANY' ? String(draft.taxNo || '').trim().toUpperCase() : '';
-  if (titleType === 'COMPANY' && !/^[0-9A-Z]{15,20}$/.test(taxNo)) throw Error('请重新填写完整税号，不能使用掩码');
-  if (draft.id && !exactId(draft.id)) throw Error('抬头编号无法确认，请刷新');
+  if (titleType === 'COMPANY' && !/^[0-9A-Z]{15,20}$/.test(taxNo)) throw Error(tt('eTax'));
+  if (draft.id && !exactId(draft.id)) throw Error(tt('eTitleId'));
   return Object.assign({ titleType, titleName, isDefault: draft.isDefault === true },
     draft.id ? { id: exactId(draft.id) } : {}, taxNo ? { taxNo } : {});
 }

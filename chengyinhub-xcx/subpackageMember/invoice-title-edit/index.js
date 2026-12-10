@@ -5,6 +5,9 @@ const app = getApp();
 const cyToast = require('../../utils/toast.js');
 const { createWriteActionWorkflow } = require('../../utils/write-action-workflow.js');
 const { INVOICE_METHODS, baseData, invoice } = require('../invoice/base.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 const draft = () => ({ id: '', titleType: 'COMPANY', titleName: '', taxNo: '', isDefault: false });
 const TAX_NO = /^[0-9A-Z]{15,20}$/;
@@ -108,7 +111,7 @@ Page({
     this.read('titles/request', { requestId }, value => invoice.titleSaveReceipt(value, requestId, titleId), row => this.confirmTitleSave(row), '', res => {
       if (!(res && res.errorCode === 'INVOICE_NOT_FOUND')) return false;
       if (this._titleIntent && this._titleIntent.requestId === requestId) this.retryTitleSave();
-      else cyToast('暂未查到这次保存');
+      else cyToast(tt('notFoundSave'));
       return true;
     });
   },

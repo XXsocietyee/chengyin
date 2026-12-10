@@ -42,6 +42,8 @@ function mountPoiScene(node, overrides) {
       if (request === '../../../../utils/response-shape.js') return require('../../utils/response-shape.js');
       if (request === '../../../../utils/validation-method-labels.js') return require('../../utils/validation-method-labels.js');
       if (request === '../../../../utils/media-preview.js') return loadMediaPreview(wx);
+      if (request === '../../../../utils/i18n') return require('../../utils/i18n');
+      if (request === '../../../i18n/memberCmpPoi') return require('../../subpackageMember/i18n/memberCmpPoi');
       throw new Error(`unexpected require: ${request}`);
     },
     wx,
@@ -71,7 +73,7 @@ function mountPoiScene(node, overrides) {
 }
 
 test('官方据点先到达拍照再答题，照片只随完成请求提交', () => {
-  assert.match(read('subpackageMember/components/cy/scene-roam-poi-detail/index.wxml'), /title="\{\{node.questionName \|\| '选择答案'\}\}"/);
+  assert.match(read('subpackageMember/components/cy/scene-roam-poi-detail/index.wxml'), /title="\{\{node.questionName \|\| L\.chooseAnAnswer \|\| '选择答案'\}\}"/);
   let pick, options;
   const h = mountPoiScene({ validationMethod: 3, photoRequired: true, templateId: 99,
     lat: 31.2, lng: 121.5, questionA: '第一项', questionB: '第二项' },

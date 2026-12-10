@@ -45,7 +45,7 @@ function assertContract(overrides = {}) {
   assert.equal((wxml.match(/class="profile-meta-chip"/g) || []).length, 2, '元信息两行两枚 chip')
   assert.equal((wxml.match(/class="profile-meta-ico"/g) || []).length, 2, '每枚 chip 必须带图标')
   assert.match(rule(wxss, '.profile-meta'), /flex-direction:\s*column/, '两行固定换行,不随宽度乱折')
-  assert.match(wxml, /class="profile-quit"[^>]*bindtap="onQuit"[^>]*>退出</, '「退出」在元信息行内')
+  assert.match(wxml, /class="profile-quit"[^>]*bindtap="onQuit"[^>]*>\{\{L\.quit\|\|'退出'\}\}</, '「退出」在元信息行内')
   assert.match(rule(wxss, '.profile-quit'), /margin-left:\s*auto/, '「退出」靠最右')
 
   // —— 概览:简介直接铺开,标题下不要小标题 ——
@@ -63,7 +63,7 @@ function assertContract(overrides = {}) {
   assert.match(rule(wxss, '.ov-fact'), /background:\s*var\(--cy-color-bg-surface-strong\)/, '三格保留灰底')
   assert.match(rule(wxss, '.ov-badge-entry'), /border-radius:\s*var\(--cy-radius-lg\)/, '俱乐部勋章保留圆角灰条')
   assert.match(rule(wxss, '.ov-badge-entry'), /background:\s*var\(--cy-color-bg-surface-strong\)/, '俱乐部勋章保留灰底')
-  assert.match(wxml, /<text class="ov-fact-value">\{\{club\.clubTypeText \|\| '—'\}\}<\/text>\s*<text class="ov-fact-label">俱乐部类型<\/text>/, '中间一格是俱乐部类型')
+  assert.match(wxml, /<text class="ov-fact-value">\{\{club\.clubTypeText \|\| '—'\}\}<\/text>\s*<text class="ov-fact-label">\{\{L\.clubType\|\|'俱乐部类型'\}\}<\/text>/, '中间一格是俱乐部类型')
   assert.doesNotMatch(wxml, /class="ov-fact-label">等级</, '三格里不再有「等级」')
   assert.match(js, /club\.metaLine = club\.clubTypeText \+/, '头部元信息行与第二格同用 clubTypeText')
   // 2026-10-27 P-19 owner:治理与安全 / 封禁申诉只给主理人和管理员
@@ -110,8 +110,9 @@ function assertContract(overrides = {}) {
   // P-14:标签只写时间 +「已开始 / 未开始」(tagText)
   assert.match(wxml, /class="ev-coverslot"[\s\S]{0,300}class="ev-status ev-status--\{\{item\.statusTone\}\}">\{\{item\.tagText\}\}/,
     '状态胶囊叠在封面上，不再是右列第一行')
-  assert.match(js, /statusText: '已开始'/)
-  assert.match(js, /statusText: '未开始'/)
+  assert.match(js, /statusText: tt\('stStarted'\)/)
+  assert.match(js, /statusText: tt\('stNotStarted'\)/)
+  assert.match(read('pages/club/i18n/clubDetail.js'), /stStarted: '已开始', stNotStarted: '未开始'/)
   assert.match(wxml, /class="ev-name"[\s\S]{0,200}class="ev-time"[\s\S]{0,400}class="ev-stats"/)
   // 三列数字块:算不出来的那一格整格不出,不用 0 冒充(「0 站」会被读成「这条路线没有节点」)
   for (const key of ['signupText', 'stationText', 'mileageText']) {
@@ -133,7 +134,7 @@ function assertContract(overrides = {}) {
   assert.doesNotMatch(rule(wxss, '.ev-empty'), /background|border-radius/, '活动空态不得再套卡片')
   assert.match(rule(wxss, '.ev-empty'), /margin-top:\s*calc\(var\(--cy-space-8\) \* 2 \+ var\(--cy-space-5\)\)/)
   // P-14:空态文案「暂时俱乐部还没有活动」
-  assert.match(wxml, /<cy-empty wx:else class="ev-empty" title="暂时俱乐部还没有活动"[^>]*cta="\{\{club\.isOwner \|\| canManageActivities \? '发布主题' : ''\}\}" bind:cta="onCreateTeam"/)
+  assert.match(wxml, /<cy-empty wx:else class="ev-empty" title="\{\{L\.noEvents\|\|'暂时俱乐部还没有活动'\}\}"[^>]*cta="\{\{club\.isOwner \|\| canManageActivities \? '发布主题' : ''\}\}" bind:cta="onCreateTeam"/)
 
   // —— 发帖入口 285:395:头像 + 昵称 / 提示语 / 工具栏三图标 ——
   assert.match(wxml, /class="post-composer-who"[\s\S]{0,200}class="post-composer-ph"[\s\S]{0,200}class="post-composer-tools"/)

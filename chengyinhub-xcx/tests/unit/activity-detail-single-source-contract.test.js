@@ -95,8 +95,8 @@ test('场景真源保留票务、地图、阵容、节点、评价、取消与�
     assert.match(wxml, new RegExp(binding.replace('.', '\\.')))
   }
   assert.match(wxml, /open-type="share"/)
-  assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>确认取消并退款<\/cy-btn>/)
-  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| '立即报名'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>\{\{L\.cancelAndRefund\|\|'确认取消并退款'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| L\.signUpNow \|\| '立即报名'\}\}<\/cy-btn>/)
   assert.match(wxml, /disabled="\{\{!canSubmitComment\}\}"[^>]*>发布评价<\/cy-btn>/)
 })
 
@@ -339,8 +339,8 @@ test('CU-M-106 行为:详情的状态徽章读后端那一处生命周期判定,
 test('negative control CU-M-106: 把徽章改回按 status 查生命周期表 ⇒ 同一行又变成「即将开始」', () => {
   const revert = (src) => src
     .replace("const { chinaDayStart", "const { activityStatusMeta } = require('../../../../utils/activity-status.js')\nconst { chinaDayStart")
-    .replace("statusText: nonEmptyString(info.stateText) || '状态待确认',",
-      "statusText: activityStatusMeta(info.status).text || '状态待确认',")
+    .replace("statusText: nonEmptyString(info.stateText) || tt('statusPending'),",
+      "statusText: activityStatusMeta(info.status).text || tt('statusPending'),")
 
   const data = openActivityDetail(mountActivityScene(revert))
   // 病灶形态必须真的给出与列表矛盾的那句话,否则上面那条断言是恒真的。

@@ -10,6 +10,9 @@ const cyToast = require('../../utils/toast.js')
 const { isBizOk, bizFailureMessage } = require('../../utils/response-shape.js')
 const view = require('../report-common/view.js')
 const taxonomy = require('../report-common/taxonomy.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberReport')
+const tt = (k, p) => i18n.t('memberReport', k, p)
 
 Page({
   data: {
@@ -27,6 +30,7 @@ Page({
     maxLength: view.APPEAL_MAX,
   },
   onLoad(options) {
+    i18n.attach(this, 'memberReport')
     const reportId = view.positiveId(options && options.reportId)
     this._reportId = reportId
     if (!reportId) { this.setData({ state: 'missing-param' }); return }
@@ -63,7 +67,7 @@ Page({
     if (st.seq !== this._seq) return
     const report = st.body ? view.normalizeReport(st.body, st.labels || {}) : null
     if (!report) {
-      if (st.keep) { if (!st.quiet) cyToast('刷新失败，稍后再试'); return }
+      if (st.keep) { if (!st.quiet) cyToast(tt('refreshFail')); return }
       if (st.code === 403) { this.setData({ state: 'no-permission' }); return }
       this.setData({ state: 'error', errorSub: st.code && st.code !== 200 ? st.msg : '' })
       return
@@ -109,7 +113,7 @@ Page({
       success(res) {
         if (isBizOk(res)) { that.confirmByReadBack(true, res.data); return }
         that._appealing = false
-        that.setData({ sheet: 'fail', failText: bizFailureMessage(res, '申诉没有提交成功，请稍后再试') })
+        that.setData({ sheet: 'fail', failText: bizFailureMessage(res, tt('appealFail')) })
       },
       fail() { that.confirmByReadBack(false) },
       successStatusAbnormal(res, status) {
@@ -117,7 +121,7 @@ Page({
         const code = Number(status) || 0
         if (code >= 400 && code < 500 && code !== 408) {
           that._appealing = false
-          that.setData({ sheet: 'fail', failText: bizFailureMessage(res, '申诉没有提交成功，请稍后再试') })
+          that.setData({ sheet: 'fail', failText: bizFailureMessage(res, tt('appealFail')) })
           return
         }
         that.confirmByReadBack(false)

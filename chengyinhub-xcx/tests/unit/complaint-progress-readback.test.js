@@ -40,7 +40,7 @@ test('complaint older request, changed account and unloaded callbacks cannot rep
 });
 test('club join reason is bound only for own rejected join status and not other applicants',()=>{
   const fs=require('node:fs');const wxml=fs.readFileSync(path.resolve(__dirname,'../../pages/club/detail/index.wxml'),'utf8');
-  assert.match(wxml,/wx:if="\{\{!club\.isJoined && !club\.isOwner && club\.myJoinStatus === 2 && club\.myJoinReviewReason\}\}"[^>]*>申请未通过：\{\{club\.myJoinReviewReason\}\}/);
+  assert.match(wxml,/wx:if="\{\{!club\.isJoined && !club\.isOwner && club\.myJoinStatus === 2 && club\.myJoinReviewReason\}\}"[^>]*>\{\{L\.rejectedPrefix\|\|'申请未通过：'\}\}\{\{club\.myJoinReviewReason\}\}/);
   assert.doesNotMatch(wxml,/item\.myJoinReviewReason/);
 });
 test('L09-035 complaint topics reload keeps the selected activity by id, not by stale index',()=>{

@@ -5,6 +5,9 @@ const cyToast = require('../../utils/toast.js')
 const { isBizOk } = require('../../utils/response-shape.js')
 const view = require('../report-common/view.js')
 const taxonomy = require('../report-common/taxonomy.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberReport')
+const tt = (k, p) => i18n.t('memberReport', k, p)
 
 Page({
   data: {
@@ -16,7 +19,11 @@ Page({
     rows: [],
     hasMore: false,
   },
-  onLoad() { this.load() },
+  onLoad() {
+    i18n.attach(this, 'memberReport')
+    this.setData({ tabs: view.localTabs() })
+    this.load()
+  },
   onShow() {
     this._navigating = false // 从详情/申诉返回时回读一次,阶段以服务端为准;兜底清跳转中标记
     if (this._loadedOnce) this.load(false, true)
@@ -46,7 +53,7 @@ Page({
     const all = st.list ? view.normalizeList(st.list, st.labels || {}) : null
     if (!all) {
       if (!st.keep) this.setData({ state: 'error' })
-      else if (!st.quiet) cyToast('刷新失败，稍后再试')
+      else if (!st.quiet) cyToast(tt('refreshFail'))
       return
     }
     this._loadedOnce = true

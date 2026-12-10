@@ -4,6 +4,7 @@ const app = getApp()
 const credential = require('../../../utils/coupon-credential.js')
 const { isRecordList } = require('../../../../utils/response-shape.js'); const pageMotion = require('../../../../utils/page-motion.js')
 const datetime = require('../../../../utils/datetime.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpCoupon'); const tt = (k, p) => i18n.t('memberCmpCoupon', k, p)
 function openAddress() { return require('../../../../utils/open-address.js') }
 const { isLoginRequired, failureStatus, retryLogin, waitForInitialSession, recoverReadSession } = require('../../../../utils/session/login-reload.js')
 
@@ -45,16 +46,16 @@ function decorate(item) {
   const status = source.useStatus
   const known = status === 0 || status === 1 || status === 2 || status === 3
   const started = startedAt(source.startTime)
-  const startText = source.startTime ? `${dateText(source.startTime)} 起可用` : ''
-  const endText = source.endTime ? `有效期至 ${dateText(source.endTime)}` : '—'
-  const dateLine = status === 3 ? '该券已被平台手动失效' : (started ? endText : `${startText} · ${endText}`)
+  const startText = source.startTime ? tt('startFrom', { d: dateText(source.startTime) }) : ''
+  const endText = source.endTime ? tt('validUntil', { d: dateText(source.endTime) }) : '—'
+  const dateLine = status === 3 ? tt('manualInvalid') : (started ? endText : `${startText} · ${endText}`)
   return {
     ...source,
     _id: String(source.id != null ? source.id : ''),
-    _name: source.couponName || '优惠券',
+    _name: source.couponName || tt('coupon'),
     _description: source.couponDescription || source.note || '',
     _statusCode: known ? status : null,
-    _statusText: status === 0 ? '待使用' : (status === 1 ? '已使用' : (status === 2 ? '已过期' : (status === 3 ? '已失效' : '状态待确认'))),
+    _statusText: status === 0 ? tt('stUnused') : (status === 1 ? tt('stUsed') : (status === 2 ? tt('stExpired') : (status === 3 ? tt('stInvalid') : tt('stUnknown')))),
     // 2026-09-01:改用 cy-badge 的 variant 名;done 与 neutral 本来就同色,合并。
     // 2026-09-17:手动失效(3)用 danger 与「已失效」文案一起强调不可用。
     _statusVariant: status === 0 ? 'info' : (status === 3 ? 'danger' : 'neutral'),
@@ -74,7 +75,7 @@ function decorate(item) {
 Component({
   data: { state: 'loading', tab: 0, tabs: ['全部', '待使用', '已使用', '已过期'], all: [], items: [], errorMsg: '' },
   lifetimes: {
-    attached() { this._detached = false; this._hidden = false; this.load() },
+    attached() { i18n.attach(this, 'memberCmpCoupon'); this.setData({ tabs: [tt('tabAll'), tt('stUnused'), tt('stUsed'), tt('stExpired')] }); this._detached = false; this._hidden = false; this.load() },
     detached() { this._detached = true; this._loadSeq = (this._loadSeq || 0) + 1 },
   },
   pageLifetimes: {
@@ -144,16 +145,16 @@ Component({
         url: '/api/coupon/myrecvlist', method: 'POST', data: { keyword: '' }, hideLoading: true, silentError: true,
         success: (res) => {
           settle()
-          if (!ok(res) || !isRecordList(res.data)) { failure(res, undefined, '优惠券暂时没能打开，请稍后重试。'); return }
+          if (!ok(res) || !isRecordList(res.data)) { failure(res, undefined, tt('walletFail')); return }
           if (this._detached || this._hidden || token !== authorization()) return
           if (!owner || seq !== this._loadSeq || owner !== currentOwnerId()) return
           const all = res.data.map(decorate)
           this._listOwner = owner
           this.setData({ all, state: all.length ? 'ready' : 'empty' }, () => this.filter())
         },
-        successStatusAbnormal: (res, statusCode) => failure(res, statusCode, '服务暂时不可用，请稍后重试。'),
+        successStatusAbnormal: (res, statusCode) => failure(res, statusCode, tt('svcDown')),
         complete: settle,
-        fail: (res, statusCode) => failure(res, statusCode, '网络异常，请重试。'),
+        fail: (res, statusCode) => failure(res, statusCode, tt('netRetry')),
       })
     },
     filter() {

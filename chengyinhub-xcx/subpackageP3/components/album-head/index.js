@@ -3,6 +3,7 @@
 // r3-visual:切段时新的一段从切换方向滑进来(via=l / r,页面自己的 animate,只动 transform / opacity;减少动态效果不滑)
 const { ALBUM_ROUTES, ALBUM_SEGS } = require('./routes.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
+const i18n = require('../../../utils/i18n'); require('../../i18n/p3Album')
 // 三段页面各自的内容根节点
 const ROOTS = { medal: '.bw', stamp: '.al-root', object: '.oc-root' }
 
@@ -15,6 +16,8 @@ Component({
   },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'p3Album')
+      this.setData({ segs: ALBUM_SEGS.map(s => Object.assign({}, s, { label: i18n.t('p3Album', 'seg_' + s.key) })) })
       const pages = getCurrentPages()
       const page = pages[pages.length - 1]
       const via = page && page.options ? page.options.via : ''

@@ -1,6 +1,9 @@
 const toast = require('../../utils/toast.js');
 const { memberId, failureStatus, waitForInitialSession, recoverReadSession } = require('../../utils/session/login-reload.js');
 const app = getApp();
+const i18n = require('../../utils/i18n');
+require('../i18n/memberComplaint');
+const tt = (k, p) => i18n.t('memberComplaint', k, p);
 function readAuthorization() {
   const value = typeof app.getAuthorization === 'function' ? app.getAuthorization() : app.globalData && app.globalData.authorization;
   return typeof value === 'string' ? value.trim() : '';
@@ -35,6 +38,9 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'memberComplaint');
+    // 展示用类型名;提交进 reason 的类型仍用中文 COMPLAINT_TYPES(后台客服读)
+    this.setData({ types: COMPLAINT_TYPES.map((_, i) => tt('type' + i)) });
     this._hidden = false;
     this.reloadReads();
   },
@@ -77,9 +83,9 @@ Page({
 
   _showReadLogin(message) {
     this._invalidateReads();
-    this.setData({ readAccess: 'login', readAccessMessage: message || '登录后可选择活动并查看自己的处理进展',
+    this.setData({ readAccess: 'login', readAccessMessage: message || tt('loginHint'),
       loading: false, errorMsg: '', topics: [], topicIndex: -1, canSubmit: false,
-      history: [], historyLoading: false, historyAccessError: message || '请登录后查看处理进展' });
+      history: [], historyLoading: false, historyAccessError: message || tt('loginHistory') });
   },
 
   _ensureReadSession() {
@@ -111,7 +117,7 @@ Page({
     try { pending = owner && typeof app.reLogin === 'function' ? app.reLogin() : app.firstLogin(); }
     catch (error) {
       this._loginPending = false;
-      this.setData({ readLoginPending: false, readAccess: 'login', readAccessMessage: '登录没有完成，可以再次尝试' });
+      this.setData({ readLoginPending: false, readAccess: 'login', readAccessMessage: tt('loginRetry') });
       return;
     }
     const finish = result => {
@@ -122,7 +128,7 @@ Page({
       if (!result || result.ok !== true || !memberId(app) || !readAuthorization()
           || owner && owner !== memberId(app)
           || typeof result.isCurrentSession === 'function' && !result.isCurrentSession()) {
-        this.setData({ readAccess: 'login', readAccessMessage: '登录没有完成，可以再次尝试' });
+        this.setData({ readAccess: 'login', readAccessMessage: tt('loginRetry') });
         return;
       }
       this.reloadReads();
@@ -134,7 +140,7 @@ Page({
     if (this._hidden || this._unloaded || epoch !== this[kind]) return false;
     if (recoverReadSession(this, app, res, function (anonymous) {
       this._syncReadOwner();
-      if (anonymous || !readAuthorization()) this._showReadLogin(app.getRequestErrorMessage(res, '请登录后查看处理进展'));
+      if (anonymous || !readAuthorization()) this._showReadLogin(app.getRequestErrorMessage(res, tt('loginHistory')));
       else this._invalidateReads();
     }, this.reloadReads, statusCode)) return false;
     if (owner !== memberId(app) || authorization !== readAuthorization()) return false;
@@ -173,9 +179,9 @@ Page({
     const finishLoadError = (res, fallback, statusCode) => {
       if (!current(res, statusCode)) return;
       const code = failureStatus(res, statusCode);
-      if (code === 401 || code === 2) { this._showReadLogin(app.getRequestErrorMessage(res, '请重新登录')); return; }
+      if (code === 401 || code === 2) { this._showReadLogin(app.getRequestErrorMessage(res, tt('relogin'))); return; }
       if (code === 403) {
-        this.setData({ loading: false, readAccess: 'denied', readAccessMessage: app.getRequestErrorMessage(res, '当前身份不能发起投诉'),
+        this.setData({ loading: false, readAccess: 'denied', readAccessMessage: app.getRequestErrorMessage(res, tt('denied')),
           topics: [], topicIndex: -1, canSubmit: false });
         return;
       }
@@ -195,21 +201,21 @@ Page({
           const topics = rows
             .filter(function (item) { return item && item.topicId != null; })
             .map(function (item) {
-              return { id: item.topicId, name: item.topicName || '未命名活动' }; // PG-090:不露活动编号
+              return { id: item.topicId, name: item.topicName || tt('unnamed') }; // PG-090:不露活动编号
             });
           // L09-035:重读后按「选中的活动 id」重新定位,不能沿用旧下标(会把投诉投到别的活动上)
           const prev = (that.data.topics || [])[that.data.topicIndex];
           const topicIndex = prev ? topics.findIndex(function (t) { return String(t.id) === String(prev.id); }) : -1;
           that.setData({ topics: topics, topicIndex: topicIndex, loading: false, errorMsg: '' }, () => that.refreshSubmitState());
         } else {
-          finishLoadError(res, '可投诉活动加载失败，请重试');
+          finishLoadError(res, tt('loadFail'));
         }
       },
       successStatusAbnormal(res, statusCode) {
-        finishLoadError(res, '登录状态已失效，请重新进入', statusCode);
+        finishLoadError(res, tt('expired'), statusCode);
       },
       fail(res, statusCode) {
-        finishLoadError(res, '网络异常，请重试', statusCode);
+        finishLoadError(res, tt('network'), statusCode);
       },
     });
   },
@@ -236,12 +242,12 @@ Page({
         this.setData({ history });
         return;
       }
-      if (code === 401 || code === 2) { this._showReadLogin(app.getRequestErrorMessage(res, '请重新登录')); return; }
+      if (code === 401 || code === 2) { this._showReadLogin(app.getRequestErrorMessage(res, tt('relogin'))); return; }
       if ([400, 403, 422].indexOf(code) >= 0) {
-        this.setData({ history: [], historyAccessError: (res && res.msg) || '当前身份不能查看处理进展' });
+        this.setData({ history: [], historyAccessError: (res && res.msg) || tt('historyDenied') });
         return;
       }
-      this.setData({ historyError: '请稍后点「刷新进展」再试' });
+      this.setData({ historyError: tt('historyRetry') });
     };
     this._historyTask = app.sendRequest({
       hideLoading: true,
@@ -299,17 +305,17 @@ Page({
     if (this.data.submitting) return;
     const d = this.data;
     if (d.topicIndex < 0 || !d.topics[d.topicIndex]) {
-      toast('请选择投诉的活动');
+      toast(tt('pickEvent'));
       return;
     }
     const content = (d.reason || '').trim();
     if (content.length < 5) {
-      toast('请填写至少 5 字的投诉内容');
+      toast(tt('min5'));
       return;
     }
     // 组装 reason:后端仅存 reason 单字段,把类型/联系方式并入,防信息丢失
     let reason = content;
-    if (d.typeIndex >= 0) reason = '【' + d.types[d.typeIndex] + '】' + reason;
+    if (d.typeIndex >= 0) reason = '【' + COMPLAINT_TYPES[d.typeIndex] + '】' + reason;
     const contact = (d.contact || '').trim();
     if (contact) reason = reason + '\n联系方式：' + contact;
 
@@ -325,25 +331,25 @@ Page({
       header: { 'Content-Type': 'application/json' },
       success(res) {
         if (res.code == 200 || res.code == '200') {
-          toast.success('投诉已提交');
+          toast.success(tt('submitted'));
           // R4-C04:原为裸 wx.navigateBack() —— 直达/reLaunch 进来时栈长为 1,提交成功后
           // 那一跳什么都不会发生,用户被留在已提交的表单上。复用 onBack() 的栈长兜底,
           // 让栈首也有出口(与导航条返回同一条路径,不再有两套返回语义)。
           // L09-036:计时器留住,卸载时清掉,避免离页后再触发返回
           that._backTimer = setTimeout(function () { that.onBack(); }, 1200);
         } else {
-          that.setData({ submitting: false, submitError: res.msg || '提交失败，请重试', submitErrorKind: 'data' });
+          that.setData({ submitting: false, submitError: res.msg || tt('submitFail'), submitErrorKind: 'data' });
         }
       },
       successStatusAbnormal(res) {
         that.setData({
           submitting: false,
-          submitError: app.getRequestErrorMessage(res, '登录状态已失效，请重新进入'),
+          submitError: app.getRequestErrorMessage(res, tt('expired')),
           submitErrorKind: 'data',
         });
       },
       fail() {
-        that.setData({ submitting: false, submitError: '网络异常，请重试', submitErrorKind: 'network' });
+        that.setData({ submitting: false, submitError: tt('network'), submitErrorKind: 'network' });
       },
     });
   },

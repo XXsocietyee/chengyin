@@ -154,7 +154,8 @@ test('④ 三个可撤销动作都走 toast.undo,请求只在 onCommit 里', () 
   assert.doesNotMatch(read('pages/talent/list/index.js'), /removeClubMember|remove-member/)
 
   const pin = detail.slice(detail.indexOf('  onTogglePin(e, forcePinned) {'), detail.indexOf('  onViewPostHistory('))
-  assert.match(pin, /cyToast\.undo\('已取消置顶'/)
+  assert.match(pin, /cyToast\.undo\(tt\('unpinned'\)/)
+  assert.match(read('pages/club/i18n/clubDetail.js'), /unpinned: '已取消置顶'/)
   assert.match(pin, /that\.onTogglePin\(\{ currentTarget: \{ dataset: \{ id: post\.id \} \} \}, true\)/, '撤销 = 按原样置顶回去')
 
   const compose = read('pages/square/components/cy/post-compose/index.js')

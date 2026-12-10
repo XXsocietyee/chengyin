@@ -4,6 +4,9 @@ const app = getApp()
 const { isBizOk } = require('../../utils/response-shape.js')
 const { retryLogin, isLoginRequired } = require('../../utils/session/login-reload.js')
 const view = require('./view.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberReport')
+const { localTabs } = require('../report-common/view.js')
 
 Page({
   data: {
@@ -16,7 +19,11 @@ Page({
     reputation: null,
     repSheet: false,
   },
-  onLoad() { this.load() },
+  onLoad() {
+    i18n.attach(this, 'memberReport')
+    this.setData({ tabs: localTabs(view.TABS) })
+    this.load()
+  },
   // L09-110
   // 回到本页:换号或距上次读取超过 30 秒才静默回读申诉与信誉,不再每次 onShow 都两路重读
   onShow() {

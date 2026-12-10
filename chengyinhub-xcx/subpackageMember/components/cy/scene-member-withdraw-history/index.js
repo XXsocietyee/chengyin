@@ -6,6 +6,7 @@
 const app = getApp()
 const moneyFormat = require('../../../../utils/money-format.js')
 const { memberId, failureStatus, retryLogin, recoverReadSession } = require('../../../../utils/session/login-reload.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpOrders'); const tt = (k, p) => i18n.t('memberCmpOrders', k, p)
 
 // L09-023:只认有限非负 JSON number(后端 BigDecimal 按数字下发);显示走全站金额口径(一位小数、「−¥」),
 // 不再一列里混「-12.00」和兜底的「¥0.0」两种格式。
@@ -15,10 +16,10 @@ function moneyText(value) {
 }
 
 function statusView(status) {
-  if (status === 0) return { statusText: '提现中', statusVariant: 'warn' }
-  if (status === 1) return { statusText: '提现成功', statusVariant: 'success' }
-  if (status === 2) return { statusText: '提现失败，提现金额已全部退回', statusVariant: 'danger' }
-  return { statusText: '状态待确认', statusVariant: 'neutral' }
+  if (status === 0) return { statusText: tt('wdPending'), statusVariant: 'warn' }
+  if (status === 1) return { statusText: tt('wdOk'), statusVariant: 'success' }
+  if (status === 2) return { statusText: tt('wdFail'), statusVariant: 'danger' }
+  return { statusText: tt('wdUnknown'), statusVariant: 'neutral' }
 }
 
 Component({
@@ -36,7 +37,7 @@ Component({
     loading: true,
   },
   lifetimes: {
-    attached() { this.getList() },
+    attached() { i18n.attach(this, 'memberCmpOrders'); this.getList() },
     detached() { this._detached = true; this._loadToken = (this._loadToken || 0) + 1 },
   },
   pageLifetimes: {

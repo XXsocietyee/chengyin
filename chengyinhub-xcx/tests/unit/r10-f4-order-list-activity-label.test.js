@@ -18,12 +18,12 @@ function activityBlock() {
 
 test('普通活动(productType 为空)不再标成城市定向', () => {
   const block = activityBlock()
-  assert.match(block, /wx:elif="\{\{item\.cmsActivity\.productType == 1\}\}">\s*<text class="order-mode-tag">城市定向<\/text>/)
+  assert.match(block, /wx:elif="\{\{item\.cmsActivity\.productType == 1\}\}">\s*<text class="order-mode-tag">\{\{L\.orient\|\|'城市定向'\}\}<\/text>/)
   // OR-045:主题与活动无类别时统一都不标(活动不再兜底标「活动」)
   assert.doesNotMatch(block, /<text class="order-mode-tag">活动<\/text>/)
-  assert.doesNotMatch(block, /wx:else>\s*<text class="order-mode-tag">城市定向<\/text>/)
+  assert.doesNotMatch(block, /wx:else>\s*<text class="order-mode-tag">(?:\{\{L\.orient\|\|')?城市定向/)
 })
 
 test('自由探索场次仍标自由探索', () => {
-  assert.match(activityBlock(), /wx:if="\{\{item\.cmsActivity\.productType == 2\}\}">\s*<text class="order-mode-tag green">自由探索<\/text>/)
+  assert.match(activityBlock(), /wx:if="\{\{item\.cmsActivity\.productType == 2\}\}">\s*<text class="order-mode-tag green">\{\{L\.free\|\|'自由探索'\}\}<\/text>/)
 })

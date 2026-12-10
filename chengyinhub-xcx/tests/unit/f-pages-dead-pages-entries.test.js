@@ -26,18 +26,18 @@ test('官方路线入口:护照大卡只认服务端路线数,点卡进 official
 test('据点页:评价区保留,表单在半屏弹层里,入口只对已完成挑战出', () => {
   const D = 'subpackageMember/components/cy/scene-roam-poi-detail/';
   const wxml = read(D + 'index.wxml');
-  assert.match(wxml, /<text class="poi-section__title">玩家评价<\/text>/);
-  assert.match(wxml, /<cy-btn wx:if="\{\{node\.completed\}\}" class="poi-review-open" variant="secondary" bind:tap="openReviewSheet">写评价<\/cy-btn>/);
-  assert.match(wxml, /<cy-sheet show="\{\{reviewSheetShow\}\}" no-depth title="评价据点" fixed="half" footer bind:close="closeReviewSheet">/);
+  assert.match(wxml, /<text class="poi-section__title">\{\{L\.playerReviews\|\|'玩家评价'\}\}<\/text>/);
+  assert.match(wxml, /<cy-btn wx:if="\{\{node\.completed\}\}" class="poi-review-open" variant="secondary" bind:tap="openReviewSheet">\{\{L\.writeAReview\|\|'写评价'\}\}<\/cy-btn>/);
+  assert.match(wxml, /<cy-sheet show="\{\{reviewSheetShow\}\}" no-depth title="\{\{L\.reviewThisSpot\|\|'评价据点'\}\}" fixed="half" footer bind:close="closeReviewSheet">/);
   const sheet = wxml.slice(wxml.indexOf('<cy-sheet show="{{reviewSheetShow}}"'), wxml.indexOf('</cy-sheet>'));
   assert.match(sheet, /class="poi-rating-pick"/);
   assert.match(sheet, /<textarea class="poi-review-input"/);
-  assert.match(sheet, /<view slot="footer">\s*<cy-btn loading="\{\{reviewSubmitting\}\}" disabled="\{\{reviewSubmitting\}\}" bind:tap="submitReview">提交评价<\/cy-btn>/);
+  assert.match(sheet, /<view slot="footer">\s*<cy-btn loading="\{\{reviewSubmitting\}\}" disabled="\{\{reviewSubmitting\}\}" bind:tap="submitReview">\{\{L\.submitReview\|\|'提交评价'\}\}<\/cy-btn>/);
   // 无说明文案
   assert.doesNotMatch(wxml, /评价可跳过/);
   const js = read(D + 'index.js');
   assert.match(js, /openReviewSheet\(\) \{ if \(this\.data\.node && this\.data\.node\.completed && !this\.data\.reviewSubmitting\) this\.setData\(\{ reviewSheetShow: true \}\) \}/);
-  assert.match(js, /toast\('评价已提交'\); this\.setData\(\{ reviewSheetShow: false, reviewText: '', reviewRating: 0 \}\); this\._afterReviewWrite\(\)/); // L09-026
+  assert.match(js, /toast\(tt\('reviewOk'\)\); this\.setData\(\{ reviewSheetShow: false, reviewText: '', reviewRating: 0 \}\); this\._afterReviewWrite\(\)/); // L09-026
   assert.equal(JSON.parse(read(D + 'index.json')).usingComponents['cy-sheet'], '/components/cy/sheet/index');
 });
 

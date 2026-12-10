@@ -249,7 +249,7 @@ test('订单列表首屏读失败给「订单加载失败 · 重试」;登录/�
 test('退款相关用语一致:列表与详情同叫「取消并退款」;已退款标题与药丸同为「退款成功」', () => {
   const list = read('subpackageMember/components/cy/scene-member-order-history/index.wxml')
   assert.doesNotMatch(list, /'申请退款'/)
-  assert.match(list, /item\.isFreeOrder \? '取消报名' : '取消并退款'/)
+  assert.match(list, /item\.isFreeOrder \? \(L\.cancelSignup\|\|'取消报名'\) : \(L\.cancelRefund\|\|'取消并退款'\)/)
   const detail = read('subpackageMember/components/cy/scene-member-order-detail/index.js')
   assert.match(detail, /refunded: '退款成功'/)
   assert.match(read('utils/order-status.js'), /退款成功/)

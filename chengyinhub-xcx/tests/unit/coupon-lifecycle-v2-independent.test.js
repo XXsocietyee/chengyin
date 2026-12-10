@@ -158,7 +158,7 @@ test('钱包 NoGo-1:未来券仍可打开等待详情(可查看),但不得被当
 
   const wxml = read('subpackageMember/components/cy/scene-game-coupon-wallet/index.wxml')
   assert.match(wxml, /item\._canView/, '卡片入口由可查看驱动')
-  assert.match(wxml, /item\._isUsable \? '出示核销码'/, '只有可核销才显示出示核销码')
+  assert.match(wxml, /item\._isUsable \? \(L\.showCode\|\|'出示核销码'\)/, '只有可核销才显示出示核销码')
   assert.match(wxml, /查看可用时间/, '未来券入口文案需说明是查看而非亮码')
 })
 

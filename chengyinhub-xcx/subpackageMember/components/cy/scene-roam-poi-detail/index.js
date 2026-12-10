@@ -10,6 +10,7 @@ const { exactSessionId } = require('../../../../utils/roam-recovery.js')
 
 const { validationMethodLabel } = require('../../../../utils/validation-method-labels.js')
 const mediaPreview = require('../../../../utils/media-preview.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpPoi'); const tt = (k, p) => i18n.t('memberCmpPoi', k, p)
 const VALIDATION_METHODS = [1, 2, 3, 4, 5]
 
 function nonEmptyString(value) {
@@ -89,7 +90,7 @@ Component({
   // 首读归 attached,不重复 GET
   observers: { 'poiId, merchantId'() { if (this._attached) this._load() } },
   lifetimes: {
-    attached() { this._attached = true; this._load() },
+    attached() { i18n.attach(this, 'memberCmpPoi'); this.setData({ errorText: tt('loadFailT') }); this._attached = true; this._load() },
     detached() {
       this._attached = false
       this._closed = true
@@ -131,8 +132,8 @@ Component({
         } catch (_) { storageError = true }
       }
       this.setData({ completing: false, checkinPending: true, reverifyChecking: false, reverifyReady: false, reverifyStarted: false, challengePhoto: '', choiceSheetShow: false })
-      this._setInteractionRecovery('unknown', '打卡结果待确认', '可查询当前结果，或重新到现场按当前任务核验；旧记录保留到确认完成。', 'query', '查询当前状态')
-      if (storageError) this.setData({ interactionTitle: '打卡记录暂时无法读取或保存', interactionText: '本地存储异常，暂不提交打卡。请恢复存储后查询当前状态。' })
+      this._setInteractionRecovery('unknown', tt('unknownT'), tt('unknownX'), 'query', tt('queryStatus'))
+      if (storageError) this.setData({ interactionTitle: tt('storeT'), interactionText: tt('storeX') })
     },
     reverifyOnSite() {
       if (this._closed || this.data.reverifyChecking || this.data.reverifyReady || this.data.completing) return
@@ -244,13 +245,13 @@ Component({
                 this.setData({ checkinPending: false })
                 this._clearInteractionRecovery()
                 this.triggerEvent('completed', { poiId, needRedeem: node.needRedeem, recovered: true })
-                toast(node.needRedeem ? '已确认当前待核销' : '已确认当前已完成')
+                toast(node.needRedeem ? tt('okRedeem') : tt('okDone'))
               }
             } catch (_) { this._pendingNotice(true) }
           } else if (pending) {
             this.setData({ pendingStatusText: node.completed === false && node.needRedeem === false
-              ? '当前尚未显示完成或待核销，不能据此判断上次请求未执行。'
-              : '当前结果还无法确认，请继续查询。' })
+              ? tt('notShown')
+              : tt('cantConfirm') })
             if (reverify && node.completed === false && node.needRedeem === false && node.canInteract) {
               try {
                 const stored = readPending(context)
@@ -277,7 +278,7 @@ Component({
           this.loadReviews()
           this.loadPhotoCredit(node)
         },
-        fail: () => { if (!this._closed && token === this._loadToken && loadedOwner === ownerId()) this.setData({ state: 'error', reverifyChecking: false, errorText: '网络异常，请重试' }) },
+        fail: () => { if (!this._closed && token === this._loadToken && loadedOwner === ownerId()) this.setData({ state: 'error', reverifyChecking: false, errorText: tt('netRetry') }) },
         successStatusAbnormal: (res) => { if (!this._closed && token === this._loadToken && loadedOwner === ownerId()) !pending && !storageError && Number(res && res.code) === 410 ? this._loadCatalog(poiId, token, loadedOwner) : this._nodeLoadFailed(res) },
       })
     },
@@ -302,7 +303,7 @@ Component({
     },
     _nodeLoadFailed(res) {
       // 200 但数据形状不对时 msg 是「操作成功」,不能当失败原因(2026-09-17 拍板)。
-      this.setData({ state: res && (res.code === 410 || res.code === '410') ? 'unavailable' : 'error', reverifyChecking: false, errorText: bizFailureMessage(res, '这次没有读到节点信息，请稍后重试。') })
+      this.setData({ state: res && (res.code === 410 || res.code === '410') ? 'unavailable' : 'error', reverifyChecking: false, errorText: bizFailureMessage(res, tt('nodeReadFail')) })
     },
     _loadMerchant(id, loadToken) {
       const token = loadToken == null ? (this._loadToken || 0) + 1 : loadToken
@@ -321,19 +322,19 @@ Component({
           if (!isCurrent()) return
           const validMerchant = res && res.code == '200' && isRecord(res.data) && positiveId(res.data.id) && positiveId(res.data.id) === positiveId(id)
           if (!validMerchant) {
-            this._merchantLoadFailed(bizFailureMessage(res, '这次没有读到商家信息，请稍后重试。'))
+            this._merchantLoadFailed(bizFailureMessage(res, tt('merchantReadFail')))
             return
           }
           const rawMerchant = res.data
           if (rawMerchant.sysCategoryList != null && !isRecordList(rawMerchant.sysCategoryList)) {
-            this._merchantLoadFailed('这次没有读到商家信息，请稍后重试。')
+            this._merchantLoadFailed(tt('merchantReadFail'))
             return
           }
           const merchant = {
             ...rawMerchant,
             displayName: nonEmptyString(rawMerchant.name) || '—',
-            chargeText: rawMerchant.chargeType === 1 ? '收费承接' : (rawMerchant.chargeType === 0 ? '免费承接' : '—'),
-            businessStatusText: rawMerchant.businessStatus === 1 ? '营业中' : (rawMerchant.businessStatus === 0 ? '已打烊' : '—'),
+            chargeText: rawMerchant.chargeType === 1 ? tt('paid') : (rawMerchant.chargeType === 0 ? tt('free') : '—'),
+            businessStatusText: rawMerchant.businessStatus === 1 ? tt('open') : (rawMerchant.businessStatus === 0 ? tt('closed') : '—'),
             catNames: (rawMerchant.sysCategoryList || []).map((item) => nonEmptyString(item.categoryName)).filter(Boolean).join(' · '),
           }
           let gallery = []; let tags = []
@@ -346,14 +347,14 @@ Component({
           const featuredType = rawFeatured && typeof rawFeatured.featuredType === 'number' ? rawFeatured.featuredType : null
           const featured = rawFeatured ? {
             ...rawFeatured,
-            titleText: nonEmptyString(rawFeatured.name) || nonEmptyString(rawFeatured.title) || '主推内容',
+            titleText: nonEmptyString(rawFeatured.name) || nonEmptyString(rawFeatured.title) || tt('featured'),
             imageUrl: nonEmptyString(rawFeatured.imgUrl) || nonEmptyString(rawFeatured.coverImg) || nonEmptyString(rawFeatured.img),
             actionable: (featuredType === 1 && !!rawFeatured.featuredId) || featuredType === 2,
           } : null
           if (this.data.state !== 'ready') pageMotion.enter(this, 'pmPage'); this.setData({ merchant, merchantError: '', gallery, tags, featured, hasLocation: !!this._coordinates(this.data.node, merchant), state: 'ready' }); this._emitPlaceTitle(this.data.node && this.data.node.name || merchant.displayName)
         },
-        fail: () => { if (isCurrent()) this._merchantLoadFailed('网络异常，这次没有读到商家信息。') },
-        successStatusAbnormal: () => { if (isCurrent()) this._merchantLoadFailed('这次没有读到商家信息，请稍后重试。') },
+        fail: () => { if (isCurrent()) this._merchantLoadFailed(tt('merchantNet')) },
+        successStatusAbnormal: () => { if (isCurrent()) this._merchantLoadFailed(tt('merchantReadFail')) },
       })
     },
     _merchantLoadFailed(message) {
@@ -385,10 +386,10 @@ Component({
             this.setData({ 'node.favorited': res.data.favorited, favoriteBusy: false, favoriteError: '' })
             return
           }
-          this.setData({ favoriteBusy: false, favoriteError: bizFailureMessage(res, '收藏状态没有更新，请重试。') })
+          this.setData({ favoriteBusy: false, favoriteError: bizFailureMessage(res, tt('favFail')) })
         },
-        fail: () => { if (token === this._favoriteToken) this.setData({ favoriteBusy: false, favoriteError: '网络异常，收藏状态没有更新' }) },
-        successStatusAbnormal: () => { if (token === this._favoriteToken) this.setData({ favoriteBusy: false, favoriteError: '收藏状态没有更新，请重试' }) },
+        fail: () => { if (token === this._favoriteToken) this.setData({ favoriteBusy: false, favoriteError: tt('favNet') }) },
+        successStatusAbnormal: () => { if (token === this._favoriteToken) this.setData({ favoriteBusy: false, favoriteError: tt('favFail2') }) },
       })
     },
     _coordinates(nodeValue, merchantValue) {
@@ -405,7 +406,7 @@ Component({
       const node = this.data.node || {}; const merchant = this.data.merchant || {}
       const location = this._coordinates(node, merchant)
       if (!location) return
-      wx.openLocation({ ...location, name: nonEmptyString(node.name) || nonEmptyString(merchant.name) || '节点', address: nonEmptyString(node.merchantAddress) || nonEmptyString(merchant.address), scale: 18 })
+      wx.openLocation({ ...location, name: nonEmptyString(node.name) || nonEmptyString(merchant.name) || tt('node'), address: nonEmptyString(node.merchantAddress) || nonEmptyString(merchant.address), scale: 18 })
     },
     _isInteractionCancel(error) {
       return /\bcancel(?:led)?\b/i.test(String(error && error.errMsg || ''))
@@ -429,7 +430,7 @@ Component({
         interactionText: text,
         interactionActionText: actionText != null
           ? actionText
-          : (state === 'retry' ? '重试' : (/permission$/.test(state) ? '去设置' : '')),
+          : (state === 'retry' ? tt('retry') : (/permission$/.test(state) ? tt('toSettings') : '')),
       })
     },
     _handleInteractionFailure(kind, error, retry) {
@@ -439,11 +440,11 @@ Component({
         return
       }
       if (kind === 'scan' && this._isPermissionDenied(error)) {
-        this._setInteractionRecovery('camera-permission', '需要相机权限', '在设置里允许使用相机，返回后会继续扫码。', retry)
+        this._setInteractionRecovery('camera-permission', tt('camT'), tt('camX'), retry)
         return
       }
-      const title = kind === 'choice' ? '选项没有打开' : '扫码没有完成'
-      const text = kind === 'choice' ? '操作面板暂时无法显示，请重试。' : '相机暂时无法打开，请稍后重试。'
+      const title = kind === 'choice' ? tt('choiceT') : tt('scanT')
+      const text = kind === 'choice' ? tt('choiceX') : tt('scanX')
       this._setInteractionRecovery('retry', title, text, retry)
     },
     _retryInteraction(retry) {
@@ -489,15 +490,15 @@ Component({
       if (reverify) this.setData({ reverifyStarted: true })
       this._clearInteractionRecovery()
       if (node.needRedeem === true) {
-        this.triggerEvent('open', { id: 'qr-citynode', params: { poiId: this.data.poiId, name: node.name || '节点' } })
+        this.triggerEvent('open', { id: 'qr-citynode', params: { poiId: this.data.poiId, name: node.name || tt('node') } })
         return
       }
       if (node.status !== 1) {
-        this._setInteractionRecovery('unavailable', '节点已下线', '这里保留你的历史记录，暂不接受新的打卡。', '')
+        this._setInteractionRecovery('unavailable', tt('offT'), tt('offX'), '')
         return
       }
       if (node.canInteract === false || !VALIDATION_METHODS.includes(node.validationMethod)) {
-        this._setInteractionRecovery('unavailable', '—', '该节点尚未配置可用的核验方式，暂时不能打卡。', '')
+        this._setInteractionRecovery('unavailable', '—', tt('noMethod'), '')
         return
       }
       if (node.photoRequired === true && !this.data.challengePhoto) {
@@ -505,7 +506,7 @@ Component({
         return
       }
       if (node.validationMethod === 1) {
-        modal.show({ title: '完成互动', editable: true, placeholderText: '输入答案 / 暗号', success: (result) => {
+        modal.show({ title: tt('interact'), editable: true, placeholderText: tt('answerPh'), success: (result) => {
           if (token !== this._interactionToken || this._closed) return
           if (result.confirm) this.completeNode(result.content || '', this.data.challengePhoto || '')
           else if (reverify) this._pendingNotice(false)
@@ -520,7 +521,7 @@ Component({
         for (let i = 0; i < texts.length; i++) {
           if (texts[i]) { items.push(letters[i] + '. ' + texts[i]); picked.push(letters[i]) }
         }
-        if (!items.length) { toast('这道题还没配好选项'); return }
+        if (!items.length) { toast(tt('noOptions')); return }
         /* 2026-09-02:原来弹 wx.showActionSheet(系统弹层,设计体系外)。
            这是一道选择题 —— 属于「一次选择」,所以走 cy-option-sheet 的默认形态
            (单选圆点 + 确认 CTA),答案要点两下才提交,防误触交卷。 */
@@ -546,7 +547,7 @@ Component({
           scanType: ['qrCode'],
           success: (result) => {
             if (token !== this._interactionToken || this._closed) return
-            if (!result.result) { if (reverify) this._pendingNotice(false); toast('没识别到码'); return }
+            if (!result.result) { if (reverify) this._pendingNotice(false); toast(tt('noCode')); return }
             this.completeNode('', this.data.challengePhoto || '', result.result)
           },
           fail: (error) => { if (token === this._interactionToken && !this._closed) this._handleInteractionFailure('scan', error, 'start') },
@@ -562,7 +563,7 @@ Component({
         if (!current()) return
         const distance = require('../../../../utils/geo.js').haversine(loc.latitude, loc.longitude, Number(node.lat), Number(node.lng))
         if (!Number.isFinite(distance) || distance > Number(node.radiusM || 80) + 30) {
-          this._setInteractionRecovery('retry', '还没到达地点', '先导航到地点附近，再拍摄任务照片。', 'start', '重新检查位置')
+          this._setInteractionRecovery('retry', tt('notThereT'), tt('notThereX'), 'start', tt('recheckLoc'))
           return
         }
         const photo = { ownerId: actor, poiId: positiveId(this.data.poiId), loadToken: this._loadToken, delivered: false }
@@ -574,7 +575,7 @@ Component({
           const context = pendingContext(this.data.poiId)
           if (!context) return
           try { if (!this.data.checkinPending) wx.setStorageSync(context.key + ':photo', { templateId: node.templateId, url: urls[0] }) }
-          catch (_) { toast('照片进度保存失败，请重试'); return }
+          catch (_) { toast(tt('photoSaveFail')); return }
           this.setData({ challengePhoto: urls[0] })
           this.startInteract(true)
         }, 1, { cameraOnly: true, skipCrop: true })
@@ -646,9 +647,9 @@ Component({
           success: res => {
             if (!current()) return
             if (res && res.code == 200) this._afterReviewWrite()
-            else toast(bizFailureMessage(res, '评价未删除，请重试'))
+            else toast(bizFailureMessage(res, tt('delFail')))
           },
-          fail: () => { if (current()) toast('评价未删除，请重试') },
+          fail: () => { if (current()) toast(tt('delFail')) },
         })
       } })
     },
@@ -656,8 +657,8 @@ Component({
       if (this._loadedOwner !== ownerId()) { this._load(); return }
       if (!this.data.node || !this.data.node.completed || this.data.reviewSubmitting) return
       const contents = this.data.reviewText.trim(), poiId = this.data.poiId, actor = ownerId(), token = this._loadToken
-      if (!contents) { toast('写下你的游玩感受'); return }
-      if (!(this.data.reviewRating >= 1 && this.data.reviewRating <= 5)) { toast('请选择评分'); return }
+      if (!contents) { toast(tt('writeFeel')); return }
+      if (!(this.data.reviewRating >= 1 && this.data.reviewRating <= 5)) { toast(tt('pickRating')); return }
       this.setData({ reviewSubmitting: true })
       const current = () => !this._closed && token === this._loadToken && actor === ownerId() && poiId === this.data.poiId
       app.sendRequest({ url: '/api/comment/add', method: 'POST', hideLoading: true, silentError: true,
@@ -665,11 +666,11 @@ Component({
         success: res => {
           if (!current()) return
           this.setData({ reviewSubmitting: false })
-          if (res && res.code == 200) { toast('评价已提交'); this.setData({ reviewSheetShow: false, reviewText: '', reviewRating: 0 }); this._afterReviewWrite() }
-          else toast(bizFailureMessage(res, '评价未提交，请重试'))
+          if (res && res.code == 200) { toast(tt('reviewOk')); this.setData({ reviewSheetShow: false, reviewText: '', reviewRating: 0 }); this._afterReviewWrite() }
+          else toast(bizFailureMessage(res, tt('reviewFail')))
         },
-        fail: () => { if (current()) { this.setData({ reviewSubmitting: false }); toast('评价未提交，请重试') } },
-        successStatusAbnormal: () => { if (current()) { this.setData({ reviewSubmitting: false }); toast('评价未提交，请重试') } },
+        fail: () => { if (current()) { this.setData({ reviewSubmitting: false }); toast(tt('reviewFail')) } },
+        successStatusAbnormal: () => { if (current()) { this.setData({ reviewSubmitting: false }); toast(tt('reviewFail')) } },
       })
     },
     completeNode(answer, photoUrl, code) {
@@ -727,7 +728,7 @@ Component({
               if (rejected && unknownBefore) {
                 if (isCurrent()) {
                   this._pendingNotice(false)
-                  this.setData({ pendingStatusText: '本次核验未通过：' + res.msg + '。上次结果仍待确认。' })
+                  this.setData({ pendingStatusText: tt('verifyFailed', { msg: res.msg }) })
                 }
                 return
               }
@@ -742,16 +743,16 @@ Component({
               this._reverification = null
               this._interactionToken = (this._interactionToken || 0) + 1
               this.setData({ completing: false, checkinPending: false })
-              if (rejected) { this._setInteractionRecovery('retry', '打卡没有完成', res.msg, 'start', '重新作答'); return }
+              if (rejected) { this._setInteractionRecovery('retry', tt('checkinFailT'), res.msg, 'start', tt('reanswer')); return }
               const result = res.data
               this.setData({ challengePhoto: '', choiceSheetShow: false, reverifyReady: false, reverifyStarted: false, pendingStatusText: '' })
               this._clearInteractionRecovery()
               this.setData({ 'node.completed': !result.needRedeem, 'node.needRedeem': result.needRedeem })
               const recovered = !!reverify || unknownBefore
               this.triggerEvent('completed', { poiId, alreadyClaimed: result.alreadyClaimed === true, needRedeem: result.needRedeem, ...(recovered ? { recovered: true } : {}) })
-              if (recovered) toast(result.needRedeem ? '已确认当前待核销' : '已确认当前已完成')
-              else if (result.needRedeem) this.triggerEvent('open', { id: 'qr-citynode', params: { poiId, name: this.data.node.name || '节点' } })
-              else toast(result.alreadyClaimed ? '你已完成过' : '打卡成功', { icon: result.alreadyClaimed ? 'none' : 'success' })
+              if (recovered) toast(result.needRedeem ? tt('okRedeem') : tt('okDone'))
+              else if (result.needRedeem) this.triggerEvent('open', { id: 'qr-citynode', params: { poiId, name: this.data.node.name || tt('node') } })
+              else toast(result.alreadyClaimed ? tt('doneBefore') : tt('checkinOk'), { icon: result.alreadyClaimed ? 'none' : 'success' })
             },
             fail: () => { if (isCurrent()) this._pendingNotice(false) },
             successStatusAbnormal: unknown,
@@ -761,8 +762,8 @@ Component({
           if (!isCurrent() || locationSettled) return
           locationSettled = true
           this.setData({ completing: false })
-          if (this._isPermissionDenied(error)) { this._setInteractionRecovery('location-permission', '需要定位权限', '在设置里允许定位，返回后会继续本次打卡。', 'complete'); return }
-          this._setInteractionRecovery('retry', '定位没有完成', '暂时无法获取位置，请稍后重试。', 'complete')
+          if (this._isPermissionDenied(error)) { this._setInteractionRecovery('location-permission', tt('locT'), tt('locX'), 'complete'); return }
+          this._setInteractionRecovery('retry', tt('locFailT'), tt('locFailX'), 'complete')
         },
       })
     },
@@ -774,7 +775,7 @@ Component({
     /* 投一张换一张:交给宿主页去 navigateTo —— 场景组件不自己跳原生页,
      * 跳了返回栈会落回场景里,人就卡在一个已经关掉的半屏上。 */
     openCityStamp() {
-      this.triggerEvent('citystamp', { place: (this.data.node && this.data.node.name) || '这一站' })
+      this.triggerEvent('citystamp', { place: (this.data.node && this.data.node.name) || tt('thisStop') })
     },
     close() {
       this._closed = true

@@ -5,6 +5,9 @@ const credential = require('../utils/coupon-credential.js');
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const datetime = require('../../utils/datetime.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberCouponQr');
+const tt = (k, p) => i18n.t('memberCouponQr', k, p);
 
 // 换码失败后的受控自动重试间隔:等待壳/错误态不再永久冻结,到点后自动重取真实 token。
 const RETRY_DELAY_MS = 5000;
@@ -33,6 +36,7 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'memberCouponQr');
     const params = options || {};
     const id = params.couponHistoryId || params.historyId || params.id || null;
     // 生命周期代际 + 请求序号:onHide/onUnload 后的旧回包一律作废,onShow 能立即发当前请求。
@@ -205,9 +209,9 @@ Page({
 
   friendlyQrError(message, fallback) {
     const text = String(message || '');
-    if (/登录|认证|401|token/i.test(text)) return '登录已过期，请重新进入';
-    if (/网络|timeout|fail|502|503/i.test(text)) return '网络异常，请稍后重试';
-    return fallback || '二维码暂时没能生成，请稍后重试';
+    if (/登录|认证|401|token|log ?in/i.test(text)) return tt('loginExpired');
+    if (/网络|network|timeout|fail|502|503/i.test(text)) return tt('networkLater');
+    return fallback || tt('qrLater');
   },
 
   // 中止在途 token 请求:onHide/onUnload/onShow 换代时调用,物理断掉旧回包(无 abort 通道时由代际兜底)。
@@ -255,9 +259,9 @@ Page({
         if (res && (res.code == 200 || res.code == '200') && res.data) {
           const d = res.data;
           const parsed = credential.parseQrReply(d);
-          if (!parsed) { that.onRefreshFail('券码状态暂时无法确认，请稍后重试'); return; }
+          if (!parsed) { that.onRefreshFail(tt('stateUnknown')); return; }
           if (d.useStatus == 0 && Date.now() - requestedAt >= CREDENTIAL_TTL_MS - 1000) {
-            that.onRefreshFail('二维码生成超时，请重新获取');
+            that.onRefreshFail(tt('qrTimeout'));
             return;
           }
           const patch = {
@@ -298,7 +302,7 @@ Page({
           }
           else if (patch.useStatus == 0) { that.startCountdown(); that.startPolling(); }
         } else {
-          that.onRefreshFail((res && res.msg) || '出码失败');
+          that.onRefreshFail((res && res.msg) || tt('qrFail'));
         }
       },
       // HTTP 非 200(如部署窗口 502):request-client 既不走 success 也不走 fail,必须接这里
@@ -307,14 +311,14 @@ Page({
         if (res && /无权查看该券/.test(String(res.msg || ''))) { that.onNotMine(); return; }
         if (res && res.code == 503) { that.onQrServiceDisabled(res.msg); return; }
         if (res && res.code == 410) { that.onCredentialUnavailable(res.msg); return; }
-        that.onRefreshFail((res && res.msg) || '出码失败');
+        that.onRefreshFail((res && res.msg) || tt('qrFail'));
       },
       fail(err) {
         if (stale()) return;
         if (err && /无权查看该券/.test(String(err.msg || ''))) { that.onNotMine(); return; }
         // 提供 fail 会替掉 request-client 401 重登失败的默认"登录已过期"toast,此处补回区分
         const expired = err && (err.code == 401 || err.code == 2);
-        that.onRefreshFail(expired ? '登录已过期，请重新进入' : '网络异常，请重试');
+        that.onRefreshFail(expired ? tt('loginExpired') : tt('network'));
       },
       complete() {
         // 数据写入按 stale 拦;在途锁只允许「最新一发」释放,旧 complete 不得清新请求的锁。
@@ -336,7 +340,7 @@ Page({
     if (currentOwnerId()) return true;
     this._endSession();
     this._clearRenderedCredential();
-    this.setData({ entryState: 'ready', coupon: {}, useTimeText: '', useStatus: null, notStarted: false, countdown: 0, qrState: 'error', errMsg: '登录状态待确认，请登录后重试' });
+    this.setData({ entryState: 'ready', coupon: {}, useTimeText: '', useStatus: null, notStarted: false, countdown: 0, qrState: 'error', errMsg: tt('loginPending') });
     return false;
   },
 
@@ -347,7 +351,7 @@ Page({
     this._abortTokenRequest();
     this.clearTimers();
     this._clearRenderedCredential();
-    this.setData({ useStatus: null, notStarted: false, qrState: 'error', errMsg: message || '优惠券已撤销或不存在' });
+    this.setData({ useStatus: null, notStarted: false, qrState: 'error', errMsg: message || tt('revoked') });
   },
 
   // 刷新失败分级:同 owner 且屏上的码仍在后端 TTL 内(expiresIn 60s 留 30s 余量)就保持 ready 只提示;
@@ -356,7 +360,7 @@ Page({
     this.clearTimers();
     this._clearRenderedCredential();
     this._retryAt = 0;
-    this.setData({ countdown: 0, qrState: 'error', errMsg: msg || '优惠券出示码暂不可用，请联系管理员', pollError: '' });
+    this.setData({ countdown: 0, qrState: 'error', errMsg: msg || tt('unavailable'), pollError: '' });
   },
 
   onRefreshFail(msg) {
@@ -366,14 +370,14 @@ Page({
     } else {
       this._clearRenderedCredential();
       this._retryAt = Date.now() + RETRY_DELAY_MS;
-      this.setData({ qrState: 'error', errMsg: this.friendlyQrError(msg, '二维码暂时没能生成，请稍后重试') });
+      this.setData({ qrState: 'error', errMsg: this.friendlyQrError(msg, tt('qrLater')) });
     }
   },
 
   // 核销状态轮询与二维码可用性是两条独立链路。同 owner 有 TTL 内的码就保留凭证，只提示状态暂未同步；
   // 归属可疑或真正无码时才让凭证进入阻断错误态。
   onPollFail(message) {
-    const text = message || '核销状态暂不可用，请稍后重试';
+    const text = message || tt('pollUnavailable');
     if (this._codeBelongsToCurrentOwner() && !this.data.notStarted
         && this.data.qrcodeUrl && this.data.qrState === 'ready' && this.data.countdown > 0) {
       this.setData({ pollError: text });
@@ -451,7 +455,7 @@ Page({
         if (res && res.code == 410) { that.onCredentialUnavailable(res.msg); return; }
           if (res && (res.code == 200 || res.code == '200') && res.data) {
             const st = credential.couponStatus(res.data.useStatus);
-            if (st === null) { that.onPollFail('核销状态暂不可用，请稍后重试'); return; }
+            if (st === null) { that.onPollFail(tt('pollUnavailable')); return; }
             // 已核销/已过期/已失效属于本会话的终态，旧轮询快照不能将它退回未使用。
             if ((that.data.useStatus == 1 || that.data.useStatus == 2 || that.data.useStatus == 3) && st == 0) return;
             that.setData({ pollError: '' });
@@ -471,13 +475,13 @@ Page({
         if (res && res.code == 503) { that.onQrServiceDisabled(res.msg); return; }
         if (res && res.code == 410) { that.onCredentialUnavailable(res.msg); return; }
           if (that.data.useStatus == 0 && that.data.qrState !== 'error') {
-            that.onPollFail(that.friendlyQrError(res && res.msg, '核销状态暂不可用，请稍后重试'));
+            that.onPollFail(that.friendlyQrError(res && res.msg, tt('pollUnavailable')));
           }
         },
         fail(err) {
           if (!stillCurrent()) return;
           if (that.data.useStatus == 0 && that.data.qrState !== 'error') {
-            that.onPollFail(that.friendlyQrError(err && err.msg, '网络异常，请稍后重试'));
+            that.onPollFail(that.friendlyQrError(err && err.msg, tt('networkLater')));
           }
         }
       });

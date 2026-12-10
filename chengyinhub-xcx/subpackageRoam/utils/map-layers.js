@@ -16,6 +16,7 @@ const POI_TAG = { 1: 6, 2: 7 };          // marker id = poiId*10+6(地标)/ +7(�
 const SELF_MARKER_ID = 9;
 
 const { num, text } = require('./roam-format.js'); // L05-139:与 map-pins / map-team 同一份
+const i18n = require('../../utils/i18n'); require('../i18n/roamMap'); const tt = (k, p) => i18n.t('roamMap', k, p);
 
 // A4.1:tags 可能是 JSON 数组串(目录导入写的)或老的逗号分隔串;roam:* 保留标签不给玩家看
 function splitTags(v) {
@@ -110,8 +111,8 @@ function poiCard(p) {
   return {
     kind,
     id: num(p.id),
-    tag: kind === 'shop' ? '商家' : presentationForPoi(p).catLabel,
-    title: text(p.name) || (kind === 'shop' ? text(p.merchantName) : '') || '未命名地点',
+    tag: kind === 'shop' ? tt('shop') : presentationForPoi(p).catLabel,
+    title: text(p.name) || (kind === 'shop' ? text(p.merchantName) : '') || tt('unnamed'),
     img: PM.coverKey(p),
     desc: kind === 'shop' ? text(p.description) : reason,
     sourceList: [...new Set(PM.quoteSources(p).concat(note ? note.sources : []))],

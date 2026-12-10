@@ -16,7 +16,7 @@ function assertCoverBlock(source, cls, label) {
 }
 
 function assertErrorContract(wxml, pageJson) {
-  assert.match(wxml, /<cy-error load-failure="\{\{loadFail && !wallAuthRequired && !wallAccessDenied\}\}" class="bw-error-state" wx:if="\{\{loadFail \|\| partialFail\}\}"[\s\S]*retry="\{\{wallAuthRequired \? \'登录\' : \'重试\'\}\}"[\s\S]*bind:retry="retryWall"/)
+  assert.match(wxml, /<cy-error load-failure="\{\{loadFail && !wallAuthRequired && !wallAccessDenied\}\}" class="bw-error-state" wx:if="\{\{loadFail \|\| partialFail\}\}"[\s\S]*retry="\{\{wallAuthRequired \? \(L\.login\|\|\'登录\'\) : \(L\.retry\|\|\'重试\'\)\}\}"[\s\S]*bind:retry="retryWall"/)
   assert.match(wxml, /<scroll-view class="bw-list" scroll-y scroll-into-view="\{\{focusCell\}\}" wx:if="\{\{badges\.length && !loadFail && !partialFail\}\}"/)
   assert.doesNotMatch(wxml, /bw-err-btn|class="bw-err"/, '自绘错误按钮必须收编 cy-error')
   assert.equal(pageJson.usingComponents && pageJson.usingComponents['cy-error'], '/components/cy/error/index')
@@ -34,7 +34,7 @@ test('badge-wall 只剩列表:无 WebGL 墙与顶部覆盖层,详情层仍在 co
   assert.match(wxml, /<cy-nav-bar overlay \/>/)
   assertCoverBlock(wxml, 'bw-veil', '详情遮罩层')
   assertCoverBlock(wxml, 'bw-sheet', '详情 sheet')
-  assert.match(wxml, /<cover-view class="bw-sh-x"[^>]*bindtap="closeSheet"[^>]*aria-role="button"[^>]*aria-label="关闭勋章详情"/)
+  assert.match(wxml, /<cover-view class="bw-sh-x"[^>]*bindtap="closeSheet"[^>]*aria-role="button"[^>]*aria-label="\{\{L\.closeDetail\|\|'关闭勋章详情'\}\}"/)
   assert.match(js, /navBarHeight:\s*\(app\.globalData\s*&&\s*app\.globalData\.navBarHeight\)\s*\|\|\s*44/)
   assertErrorContract(wxml, pageJson)
 })

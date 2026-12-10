@@ -48,7 +48,7 @@ function mount(rel, options) {
   global.wx = wx
   global.getCurrentPages = () => []
   for (const key of Object.keys(require.cache)) {
-    if (key.startsWith(path.join(ROOT, 'utils')) || key.startsWith(path.join(ROOT, 'pages'))) delete require.cache[key]
+    if (key.startsWith(path.join(ROOT, 'utils')) || key.startsWith(path.join(ROOT, 'pages')) || key.startsWith(path.join(ROOT, 'subpackageMember/i18n'))) delete require.cache[key]
   }
   vm.runInNewContext(opts.source || fs.readFileSync(file, 'utf8'), {
     Page: (value) => { definition = value }, Component: (value) => { definition = value },
@@ -102,7 +102,7 @@ test('#1 club/apply 游客:登录引导(no-permission + 登录),登录后重查�
   } finally { member.restore() }
 
   const wxml = read('pages/club/apply/index.wxml')
-  assert.match(wxml, /kind="\{\{bootstrapErrorKind \|\| 'data'\}\}"[\s\S]*?primary="\{\{bootstrapErrorKind === 'no-permission' \? '登录' : '重新检查'\}\}" bind:primary="retryBootstrap"/)
+  assert.match(wxml, /kind="\{\{bootstrapErrorKind \|\| 'data'\}\}"[\s\S]*?primary="\{\{bootstrapErrorKind === 'no-permission' \? \(L\.login\|\|'登录'\) : \(L\.recheck\|\|'重新检查'\)\}\}" bind:primary="retryBootstrap"/)
   // 负控:去掉游客判定 → 游客回到不可能成功的「重新检查」
   const js = read('pages/club/apply/index.js')
   assert.ok(mutated(js, "bootstrapErrorKind: guest ? 'no-permission' : '',", "bootstrapErrorKind: '',"))
@@ -287,7 +287,7 @@ test('#5 没有可报名的票:按钮直接说明,不滚动不标红', () => {
     } finally { m.restore() }
   }
   const wxml = read('subpackageMember/components/cy/scene-play-activity-detail/index.wxml')
-  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}" bindtap="openSignup" bind:disabledtap="onSignupDisabledTap">\{\{noTicketText \|\| '立即报名'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}" bindtap="openSignup" bind:disabledtap="onSignupDisabledTap">\{\{noTicketText \|\| L\.signUpNow \|\| '立即报名'\}\}<\/cy-btn>/)
   assert.match(wxml, /class="ticket-list \{\{ticketsAttention \? 'ticket-list--attention' : ''\}\}"/)
   assert.match(read('subpackageMember/components/cy/scene-play-activity-detail/index.wxss'), /\.ticket-list--attention \.ticket:not\(\.ticket--disabled\) \{ border-color: var\(--cy-color-status-danger\); \}/)
 })

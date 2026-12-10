@@ -2,6 +2,9 @@ const app = getApp();
 const { summarizeOrderState } = require('../../utils/order-status.js');
 const { getScene } = require('../../utils/scene-registry.js');
 const { isRecordList } = require('../../utils/response-shape.js'); const pageMotion = require('../../utils/page-motion.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberMycanyu');
+const tt = (k, p) => i18n.t('memberMycanyu', k, p);
 
 function registrationId(value) {
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? String(value) : '';
@@ -47,6 +50,9 @@ Page({
 
 
   onLoad() {
+    i18n.attach(this, 'memberMycanyu');
+    const TAB_KEYS = { all: 'tabAll', not_started: 'tabNot', in_progress: 'tabIn', completed: 'tabDone' };
+    this.setData({ tabs: TABS.map(row => ({ key: row.key, label: tt(TAB_KEYS[row.key]) })) });
     this._participationHidden = false;
     this._participationDisposed = false;
     this.getList();
@@ -91,7 +97,7 @@ Page({
   formatDateRange(startDate, endDate) {
     const start = this.formatDate(startDate);
     const end = this.formatDate(endDate);
-    return start && end ? start + ' - ' + end : (start || end || '时间待定');
+    return start && end ? start + ' - ' + end : (start || end || tt('tbd'));
   },
 
   normalize(item) {
@@ -106,20 +112,20 @@ Page({
     // 1126 B7:已完成的报名不再并排出「时间待定」「未核销」,只留真实日期与「已核销」
     const finished = orderState.key === 'completed';
     const dateText = this.formatDateRange(source.startDate, source.endDate);
-    const verificationText = item.verificationStatus === 1 || item.verificationStatus === '1' ? '已核销'
-      : item.verificationStatus === 0 || item.verificationStatus === '0' ? '未核销' : '—';
+    const verificationText = item.verificationStatus === 1 || item.verificationStatus === '1' ? tt('verified')
+      : item.verificationStatus === 0 || item.verificationStatus === '0' ? tt('unverified') : '—';
     return Object.assign({}, item, {
-      sourceName: source.name || '活动信息待补充',
+      sourceName: source.name || tt('noName'),
       sourceCover: source.imgUrl || source.imgArr || '',
-      sourceAddress: source.address || source.addressName || '地点待定',
-      dateText: finished && dateText === '时间待定' ? '' : dateText,
+      sourceAddress: source.address || source.addressName || tt('noPlace'),
+      dateText: finished && dateText === tt('tbd') ? '' : dateText,
       stateKey: orderState.key,
       stateText: orderState.text,
-      verificationText: finished && verificationText !== '已核销' ? '' : verificationText,
+      verificationText: finished && verificationText !== tt('verified') ? '' : verificationText,
       voucherAvailable: !!registrationId(item.id),
       stateVariant: orderState.key === 'not_started' ? 'info'
         : orderState.key === 'in_progress' ? 'success' : 'neutral',
-      typeLabel: isTopic ? (isFreeExplore ? '自由探索' : '城市定向') : '线下活动'
+      typeLabel: isTopic ? (isFreeExplore ? tt('freeExplore') : tt('orient')) : tt('offline')
     });
   },
 
@@ -185,13 +191,13 @@ Page({
           that.setData({ firstLoading: false, refreshing: false, errorMsg: '' });
           return;
         }
-        finishLoadError(res, '参与记录加载失败，请重试');
+        finishLoadError(res, tt('loadFail'));
       },
       successStatusAbnormal(res) {
-        finishLoadError(res, '服务暂不可用，请稍后重试');
+        finishLoadError(res, tt('svcDown'));
       },
       fail(res) {
-        finishLoadError(res, '网络异常，请重试');
+        finishLoadError(res, tt('network'));
       },
       complete() {
         if (!current()) return;

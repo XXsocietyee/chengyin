@@ -126,7 +126,8 @@ test('③ 纯告知单钮:可自动消失的改 toast,必须读到的保留', ()
     ['pages/activity/baoming/baoming.js', /title: '支付结果待确认'/],
     ['pages/topic/index/index.js', /title: '支付结果待确认'/],
     ['pages/merchant/decor/index.js', /title: '支付结果待确认'/],
-    ['subpackageMember/components/cy/scene-member-order-history/index.js', /title: '支付结果待确认'/],
+    ['subpackageMember/components/cy/scene-member-order-history/index.js', /title: tt\('payPending'\)/],
+    ['subpackageMember/i18n/memberCmpOrders.js', /payPending: '支付结果待确认'/],
     ['pages/publish/fabu/index.js', /title: '这些改动存不下来'/],
     // 2026-09-17 定向广播接线:原「通知还发不出去」的纯告知弹窗已删除 ——
     // 真实流程改为 服务端预览→确认弹窗→真实发送→结果块,假告知不保留。
@@ -142,7 +143,8 @@ test('③ 纯告知单钮:可自动消失的改 toast,必须读到的保留', ()
     // 它属于「必须读到」那一档,退回单钮告知弹窗。判据见
     // tests/unit/activity-cancel-result-readable-contract.test.js。
     ['subpackageMember/components/cy/scene-play-activity-detail/index.js', /noticeCancelled\(res\.msg\)/],
-    ['subpackageMember/components/cy/scene-play-activity-detail/index.js', /title: '活动已取消', content: message \|\|/],
+    ['subpackageMember/components/cy/scene-play-activity-detail/index.js', /title: tt\('cancelled'\), content: message \|\|/],
+    ['subpackageMember/i18n/memberCmpActivity.js', /cancelled: '活动已取消'/],
   ]
   for (const [file, re] of kept) assert.match(read(file), re, file)
 })

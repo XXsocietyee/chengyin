@@ -2,6 +2,9 @@
 // 结果未知的申请只按原请求号回读（/api/invoice/request），不显示请求号；查到后核对原订单再结算本机待办。
 const cyToast = require('../../utils/toast.js');
 const { INVOICE_METHODS, baseData, invoice, view, go } = require('./base.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 const TABS = [
   { key: 'all', label: '全部' },
@@ -10,6 +13,7 @@ const TABS = [
   { key: 'rejected', label: '已驳回' },
   { key: 'cancelled', label: '已撤回' },
 ];
+const TAB_KEYS = { all: 'tabAll', ing: 'tabIng', issued: 'stIssued', rejected: 'stRejected', cancelled: 'stCancelled' };
 const IN_TAB = { all: () => true, ing: key => key === 'ing' || key === 'paused', issued: key => key === 'issued',
   rejected: key => key === 'rejected', cancelled: key => key === 'cancelled' };
 
@@ -20,6 +24,7 @@ Page({
     return { records: [], rows: [], pending: false, requestId: '', recovery: '', recovering: false, loaded: false };
   },
   invoiceOnLoad(options) {
+    this.setData({ tabs: TABS.map(row => ({ key: row.key, label: tt(TAB_KEYS[row.key]) })) });
     // W8 深链 ?id= 仍可用：直接落到发票详情。
     const id = invoice.exactId(options.id);
     if (id) go('detail', 'id=' + id);
@@ -92,8 +97,8 @@ Page({
     if (!this.ready() || this.data.writing || !row || row.status !== 'SUBMITTED') return;
     this.cancelApplication(id, result => {
       if (result.status === 'success') { this.loadRecords(); return; }
-      if (result.status === 'unknown') cyToast('撤回结果未确认，请刷新查看');
-      else cyToast(result.response && result.response.msg, { fallback: '撤回未完成' });
+      if (result.status === 'unknown') cyToast(tt('cancelUnknown'));
+      else cyToast(result.response && result.response.msg, { fallback: tt('cancelFail') });
     });
   },
 });

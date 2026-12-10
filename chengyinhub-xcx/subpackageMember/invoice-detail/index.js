@@ -1,6 +1,9 @@
 // 发票详情（X5 拆页之一，照抄「订单详情」正文）：状态卡 + 发票信息 + 包含订单；只给发票号（C3），不显示申请号。
 const cyToast = require('../../utils/toast.js');
 const { INVOICE_METHODS, baseData, invoice, view, go } = require('../invoice/base.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 Page({
   ...INVOICE_METHODS,
@@ -26,7 +29,7 @@ Page({
     this.cancelApplication(detail.id, result => {
       if (result.status === 'success') { this.setData({ detail: view(result.value), cancelPending: false }); return; }
       this.setData({ cancelPending: result.status === 'unknown' });
-      if (result.status !== 'unknown') cyToast(result.response && result.response.msg, { fallback: '撤回未完成' });
+      if (result.status !== 'unknown') cyToast(result.response && result.response.msg, { fallback: tt('cancelFail') });
     });
   },
   reapply() { if (this.data.detail && this.data.detail.status === 'REJECTED') go('apply'); },

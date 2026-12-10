@@ -198,7 +198,7 @@ test('MC-057:客户列表按页请求,触底续读,服务端不分页时去重�
 
 test('MC-063:客户累计金额与成员价优先展示服务端格式化文本', () => {
   assert.match(read('pages/club/customers/view-model.js'), /text\(raw\.summary\.paidAmountText\) \|\| `¥\$\{trimMoney\(amount\)\}`/)
-  assert.match(read('pages/club/detail/index.js'), /'成员价 ' \+ c\.memberDiscountPriceText\.trim\(\)/)
+  assert.match(read('pages/club/detail/index.js'), /tt\('wMemberPrice'\) \+ ' ' \+ c\.memberDiscountPriceText\.trim\(\)/)
 })
 
 test('OR-020:自玩结算未勾选同意时同意行高亮,不再单独出提示文字行', () => {
@@ -292,7 +292,7 @@ test('OR-021 / OR-029~035 / OR-044 / OR-045:我的订单列表', () => {
   assert.match(paid, /this\.getList\(false, true\)/)
   assert.match(js, /toast\(payFailText\(res\), \{ duration: 2000 \}\)/)
   assert.match(wxml, /wx:elif="\{\{item\.cmsTopic!=null\}\}"/)
-  assert.match(wxml, />已下架</)
+  assert.match(wxml, />\{\{L\.delisted\|\|'已下架'\}\}</)
   assert.doesNotMatch(wxml, /已支付订单不受影响/)
   assert.doesNotMatch(js, /\.\.\.'\)/)
   assert.equal((wxss.match(/\.orderbox_li_bot_left \.moh-amount\{/g) || []).length, 1)

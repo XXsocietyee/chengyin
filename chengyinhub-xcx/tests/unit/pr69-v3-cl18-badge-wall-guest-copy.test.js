@@ -36,7 +36,7 @@ function renderErrorState(data) {
   const attrs = {}
   for (const [, name, expr] of tag[0].matchAll(/([\w:-]+)="\{\{([\s\S]*?)\}\}"/g)) {
     // eslint-disable-next-line no-new-func
-    attrs[name] = new Function('d', 'with (d) { return (' + expr + ') }')(data)
+    attrs[name] = new Function('d', 'with (d) { return (' + expr + ') }')(Object.assign({ L: {} }, data)) // 中文:L 为空字典,走 || 中文回落
   }
   return attrs
 }

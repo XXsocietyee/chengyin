@@ -40,7 +40,7 @@ function load(file) {
 
 function composerName(data) {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/club/detail/index.wxml'), 'utf8')
-  const binding = wxml.match(/<text class="post-composer-who">\{\{(\w+) \|\| '([^']+)'\}\}<\/text>/)
+  const binding = wxml.match(/<text class="post-composer-who">\{\{(\w+) \|\| (?:L\.\w+ \|\| )?'([^']+)'\}\}<\/text>/)
   assert.ok(binding, '发帖入口第一行必须绑定会话昵称')
   return data[binding[1]] || binding[2]
 }

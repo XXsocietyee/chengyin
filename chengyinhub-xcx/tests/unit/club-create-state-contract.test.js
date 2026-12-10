@@ -221,20 +221,20 @@ test('创建 API 与字段合同不变，业务 body 不误报为设备断网', 
 })
 
 test('向导选项、图片动作和主操作具备语义与 88rpx 点击下限', () => {
-  assert.match(WXML, /class="cc-progress[^"]*"[^>]*aria-role="status"[^>]*aria-label="第\{\{step\}\}步，共4步"/s)
+  assert.match(WXML, /class="cc-progress[^"]*"[^>]*aria-role="status"[^>]*aria-label="\{\{L\.isEn \? 'Step ' \+ step \+ ' of 4' : '第' \+ step \+ '步，共4步'\}\}"/s)
   assert.match(WXML, /class="cc-opt[^>]*aria-role="radio"[^>]*aria-checked=/s)
   assert.match(WXML, /class="cc-chip[\s\S]{0,320}aria-role="checkbox"[\s\S]{0,120}aria-checked=/)
   // 2026-09-06 裁决:向导忠于现码四步,封面/Logo 上传**留在第 3 步**。
   // master #1001 曾按 G4 稿注释把它移出向导并在此钉「不许加回来」——本轮以现码为准,
   // 该断言反向:它必须在,且带程序化名称。
-  assert.match(WXML, /class="cc-cover"[^>]*aria-label="选择俱乐部封面"/s, '封面上传必须留在向导内')
-  assert.match(WXML, /class="cc-logo"[^>]*aria-label="选择俱乐部Logo"/s, 'Logo 上传必须留在向导内')
+  assert.match(WXML, /class="cc-cover"[^>]*aria-label="\{\{L\.coverAria\|\|'选择俱乐部封面'\}\}"/s, '封面上传必须留在向导内')
+  assert.match(WXML, /class="cc-logo"[^>]*aria-label="\{\{L\.logoAria\|\|'选择俱乐部Logo'\}\}"/s, 'Logo 上传必须留在向导内')
   assert.match(WXML, /loading="\{\{submitting\}\}"[^>]*disabled="\{\{!canNext \|\| submitting\}\}"/s)
   for (const label of [
     '俱乐部名称，必填', '一句话介绍，选填', '所在城市，必填',
     '核心关键词，选填', '风格或调性，选填',
   ]) {
-    assert.match(WXML, new RegExp(`aria-label="${label}"`), `${label} 缺少程序化名称`)
+    assert.match(WXML, new RegExp(`aria-label="\\{\\{L\\.\\w+\\|\\|'${label}'\\}\\}"`), `${label} 缺少程序化名称`)
   }
   assert.equal((WXML.match(/disabled="\{\{submitting\}\}"/g) || []).length, 5,
     '五个文字输入在创建在途时都必须禁用')
@@ -305,7 +305,7 @@ test('V5a SC-CL-APPROVE：被驳回的俱乐部不占两家名额，重新提交
   h.requests.at(-1).success({ code: 200, msg: '已重新提交，等待审核', data: { clubId: 12, status: 0 } })
   assert.equal(h.page.data.submitState, 'success')
   assert.equal(h.page.data.submissionPending, true)
-  assert.match(WXML, /submissionPending \? '已重新提交，等待审核' : '俱乐部已创建'/)
+  assert.match(WXML, /submissionPending \? \(L\.resubmitted\|\|'已重新提交，等待审核'\) : \(L\.created\|\|'俱乐部已创建'\)/)
 
   const fresh = loadPage()
   fresh.page.onLoad()
@@ -326,7 +326,7 @@ test('名称已被使用：入口回到名称步，改名后清掉旧错误', ()
   h.page.submit()
   h.requests[0].success({ code: 500, msg: '俱乐部名称已被使用，请换一个' })
   assert.equal(h.page.data.submitNameTaken, true)
-  assert.match(WXML, /action="\{\{submitNameTaken \? '去改名称' : '重试'\}\}"/)
+  assert.match(WXML, /action="\{\{submitNameTaken \? \(L\.renameIt\|\|'去改名称'\) : \(L\.retry\|\|'重试'\)\}\}"/)
   h.page.retrySubmit()
   assert.equal(h.requests.length, 1, '名称冲突不得原样重发')
   assert.equal(h.page.data.step, 3)
@@ -341,7 +341,7 @@ test('第十轮 f3 p3 F2：游客打开创建俱乐部给登录入口，不落�
   h.page.onLoad()
   h.roleCallbacks[0](null)
   assert.equal(h.page.data.bootstrapState, 'guest')
-  assert.match(WXML, /bootstrapState === 'guest'[\s\S]*?title="登录后创建俱乐部" primary="登录" bind:primary="loginBootstrap"/)
+  assert.match(WXML, /bootstrapState === 'guest'[\s\S]*?title="\{\{L\.loginToCreate\|\|'登录后创建俱乐部'\}\}" primary="\{\{L\.login\|\|'登录'\}\}" bind:primary="loginBootstrap"/)
   h.page.loginBootstrap()
   await new Promise((r) => setImmediate(r))
   assert.equal(h.page.data.bootstrapState, 'checking', '登录成功后重新预检')

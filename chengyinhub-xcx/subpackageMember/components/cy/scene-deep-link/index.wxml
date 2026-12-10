@@ -72,8 +72,8 @@
       <cy-scene-route-content id="deepSceneRouteContent" scene-id="{{sceneCurrent.id}}" params="{{sceneCurrent.params}}" theme="{{sceneCurrent.theme}}" bind:open="openChildScene" bind:back="backScene" bind:close="closeChildScene" bind:dirtychange="onSceneDirtyChange" />
     </block>
     <view wx:if="{{sceneCurrent.footer}}" slot="footer" class="sdl__footer">
-      <cy-btn variant="primary" bindtap="submitSceneForm">{{sceneCurrent.id === 'member-withdraw' ? '确认提现' : sceneCurrent.id === 'settings-profile' ? '保存资料' : sceneCurrent.id === 'settings-feedback' ? '提交建议' : sceneCurrent.id === 'merchant-apply' ? '提交入驻申请' : sceneCurrent.id === 'club-apply' ? '提交申请' : sceneCurrent.id === 'merchant-citynode' ? '提交互动模板' : '保存'}}</cy-btn>
+      <cy-btn variant="primary" bindtap="submitSceneForm">{{sceneCurrent.id === 'member-withdraw' ? (L.confirmWd||'确认提现') : sceneCurrent.id === 'settings-profile' ? (L.saveProfile||'保存资料') : sceneCurrent.id === 'settings-feedback' ? (L.sendIdea||'提交建议') : sceneCurrent.id === 'merchant-apply' ? (L.submitMerchant||'提交入驻申请') : sceneCurrent.id === 'club-apply' ? (L.submitApply||'提交申请') : sceneCurrent.id === 'merchant-citynode' ? (L.submitTpl||'提交互动模板') : (L.save||'保存')}}</cy-btn>
     </view>
   </cy-scene-sheet>
-  <cy-modal show="{{sceneConfirm.show}}" title="放弃当前修改？" content="当前内容还没有保存，关闭后会丢失。" confirm-text="放弃并关闭" cancel-text="继续编辑" danger bind:confirm="confirmSceneDiscard" bind:cancel="cancelSceneDiscard" />
+  <cy-modal show="{{sceneConfirm.show}}" title="{{L.discardTitle||'放弃当前修改？'}}" content="{{L.discardBody||'当前内容还没有保存，关闭后会丢失。'}}" confirm-text="{{L.discard||'放弃并关闭'}}" cancel-text="{{L.keepEditing||'继续编辑'}}" danger bind:confirm="confirmSceneDiscard" bind:cancel="cancelSceneDiscard" />
 </view>

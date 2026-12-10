@@ -4,6 +4,7 @@ const app = getApp();
 const session = require('../../../../utils/session/login-reload.js'); const pageMotion = require('../../../../utils/page-motion.js');
 const LAYOUT = require('./layout.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/p3Album');
 
 const COLS = 4;
 
@@ -26,6 +27,7 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'p3Album');
     this._destroyed = false;
     const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
     const usable = win.windowWidth - 24;          // 减去 padding

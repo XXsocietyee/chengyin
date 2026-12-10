@@ -121,9 +121,9 @@ test('F-W1-12 isLoginRequired:401 / 业务 401 / 历史 code=2 / 无会话 = 未
 
 // 每页:登录引导 = cy-empty / cy-state-shell kind="no-permission" + 「登录」,且绑定的处理器走 retryLogin。
 const GUIDES = [
-  ['pages/club/detail/index', /<cy-empty wx:elif="\{\{loginRequired\}\}" kind="no-permission"[^>]*cta="登录" bind:cta="onLoginRetry"/, 'onLoginRetry'],
+  ['pages/club/detail/index', /<cy-empty wx:elif="\{\{loginRequired\}\}" kind="no-permission"[^>]*cta="\{\{L\.login\|\|'登录'\}\}" bind:cta="onLoginRetry"/, 'onLoginRetry'],
   ['subpackageMember/signup/index', /wx:elif="\{\{walletState === 'login'\}\}">\s*<cy-state-shell[^>]*kind="no-permission"[^>]*primary="登录"[^>]*bind:primary="loginWallet"/, 'loginWallet'],
-  ['subpackageB/pages/im/list/index', /wx:elif="\{\{error && loginRequired\}\}" kind="no-permission"[\s\S]*?cta="登录" bind:cta="loginConversations"/, 'loginConversations'],
+  ['subpackageB/pages/im/list/index', /wx:elif="\{\{error && loginRequired\}\}" kind="no-permission"[\s\S]*?cta="\{\{L\.login\|\|'登录'\}\}" bind:cta="loginConversations"/, 'loginConversations'],
   ['pages/mylike/mylike', /wx:if="\{\{errorMsg && loginRequired && ztList1\.length === 0\}\}" kind="no-permission"[^>]*cta="登录" bind:cta="loginFavorites"/, 'loginFavorites'],
   ['pages/team/detail/index', /<cy-state-shell wx:elif="\{\{error && !team\}\}" kind="\{\{errorKind\}\}"[\s\S]*?primary="\{\{errorAction\}\}"[\s\S]*?bind:primary="onErrorAction"/, 'onErrorAction'],
   ['pages/merchant/apply/index', /primary="\{\{bootstrapErrorKind === 'no-permission' \? '登录' : '重新检查'\}\}"[^>]*bind:primary="retryBootstrap"/, 'retryBootstrap'],
@@ -145,7 +145,7 @@ test('F-W1-12 私人页面保留登录引导(no-permission + 登录),处理器�
   // 仍是 load-failure、不给登录引导(公开详情读失败不要求登录)。
   const clubNotFound = read('pages/club/detail/index.wxml').match(/<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"[^>]*\/>/)
   assert.ok(clubNotFound, '俱乐部详情读失败仍走 load-failure')
-  assert.match(clubNotFound[0], /retry="返回" bind:retry="goBack"/)
+  assert.match(clubNotFound[0], /retry="\{\{L\.back\|\|'返回'\}\}" bind:retry="goBack"/)
   assert.doesNotMatch(clubNotFound[0], /登录|no-permission|onLoginRetry/, '公开详情读失败不得变成登录引导')
   assert.match(read('subpackageB/pages/im/list/index.wxml'), /<cy-error load-failure class="cy-fade-in" wx:elif="\{\{error\}\}"/)
 })

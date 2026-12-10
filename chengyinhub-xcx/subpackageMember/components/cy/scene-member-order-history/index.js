@@ -29,6 +29,7 @@ const { createRegistrationPaymentVerifier } = require('../../../../utils/checkou
 // 会让还能退的单被劝退。后端没给字段时只给中性话术,绝不替后端断言不可退。
 // OR-033:支付失败提示的统一人话映射 —— SDK 原始英文(requestPayment:fail …)不直接上屏。
 const { payFailText } = require('../../../utils/pay-fail-text.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpOrders'); const tt = (k, p) => i18n.t('memberCmpOrders', k, p)
 
 function filterOrderTab(rows, tab) {
   return tab === '0' ? rows : rows.filter((item) => item.orderStateKey === tab)
@@ -111,6 +112,8 @@ Component({
   },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpOrders')
+      this.setData({ orderTabs: [['0', 'tabAll'], ['pending_payment', 'tabPending'], ['not_started', 'tabNotStarted'], ['in_progress', 'tabInProgress'], ['completed', 'tabCompleted'], ['refunding', 'tabRefunding'], ['refunded', 'tabRefunded'], ['non_refundable', 'tabNonRefundable'], ['manual_refund', 'tabManual']].map(([key, k]) => ({ key, label: tt(k) })) })
       this._cancelDisposed = false
       this._cancelGeneration = (this._cancelGeneration || 0) + 1
       this._syncCancellationAccount()
@@ -364,7 +367,7 @@ Component({
       const paid = tapStatus === 2 || Number(row.paymentStatus) === 2
       const status = paid ? 2 : tapStatus
       if (paid && tapStatus !== 2 && !row.canRequestRefund) {
-        toast(row.refundStateText || '当前订单不可自助退款')
+        toast(row.refundStateText || tt('noSelfRefund'))
         return
       }
       // OR-030:支付中/确认支付结果中不允许同时取消
@@ -373,7 +376,7 @@ Component({
       // L09-019:已提交(或结果未知)的那单,等刷新后的列表回来前不再受理第二次取消
       if (that._cancelSubmittedIds && that._cancelSubmittedIds[String(id)]) return
       if (!id) {
-        toast('获取订单信息失败')
+        toast(tt('infoFail'))
         return
       }
       that._cancelPromptOpen = true
@@ -412,7 +415,7 @@ Component({
       if (!id || that._cancelRequestInFlight || that.data.cancellingId) return
       if (that._cancelSubmittedIds && that._cancelSubmittedIds[String(id)]) return
       that._cancelRequestInFlight = true
-      cyLoading.show('处理中…')
+      cyLoading.show(tt('processing'))
       that.setData({ cancellingId: Number(id) })
       const finishCancellation = () => {
         if (that._finishCancellation !== finishCancellation) return
@@ -431,24 +434,24 @@ Component({
           if (!isCurrent()) return
           if (res.code == '200') {
             that._cancelSubmittedIds = Object.assign({}, that._cancelSubmittedIds, { [String(id)]: true })
-            toast.success(Number(status) === 2 ? cancellationFeedback(res) : '已取消', { duration: 5000 })
+            toast.success(Number(status) === 2 ? cancellationFeedback(res) : tt('cancelled'), { duration: 5000 })
             // 退款的实际打款状态由 refund_application 回传,刷新而不是前端猜成“已退款”。
             that.setData({ page_no: 1 })
             that.getList(false, true)
           } else {
-            toast(app.getRequestErrorMessage(res, '处理失败，请联系客服'), { duration: 2000 })
+            toast(app.getRequestErrorMessage(res, tt('handleFail')), { duration: 2000 })
           }
         },
         fail(resp, statusCode) {
           if (!isCurrent()) return
           if (isUnknownHttpStatus(statusCode)) {
             that._cancelSubmittedIds = Object.assign({}, that._cancelSubmittedIds, { [String(id)]: true })
-            toast('取消结果暂未确认，正在刷新订单')
+            toast(tt('cancelUnconfirmed'))
             that.setData({ page_no: 1 })
             that.getList(false, true)
             return
           }
-          toast('网络错误，请重试', { duration: 2000 })
+          toast(tt('netRetry'), { duration: 2000 })
         },
         complete: finishCancellation,
       })
@@ -481,14 +484,14 @@ Component({
                 that.setData({ isPaying: false })
                 cb({
                   ok: false,
-                  msg: res && res.code == '200' ? '支付参数不完整，请重试' : ((res && res.msg) || '支付失败'),
+                  msg: res && res.code == '200' ? tt('payParamsBad') : ((res && res.msg) || tt('payFail')),
                 })
               }
             },
             fail() {
               cyLoading.hide()
               that.setData({ isPaying: false })
-              cb({ ok: false, msg: '网络错误，请重试' })
+              cb({ ok: false, msg: tt('netRetry') })
             },
           })
         },
@@ -523,11 +526,11 @@ Component({
       const index = e.currentTarget.dataset.index
       const id = e.currentTarget.dataset.id
       if (!id) {
-        toast('获取订单信息失败')
+        toast(tt('infoFail'))
         return
       }
       that.setData({ isPaying: true })
-      cyLoading.show('支付中…')
+      cyLoading.show(tt('paying'))
       that.payOrderRequest(id, index)
     },
 
@@ -545,7 +548,7 @@ Component({
         onOrderFail(res) {
           if (!current()) return
           that.setData({ isPaying: false })
-          toast((res && res.msg) || '支付失败', { duration: 2000 })
+          toast((res && res.msg) || tt('payFail'), { duration: 2000 })
         },
         onFreeSuccess() {
           if (!current()) return
@@ -555,7 +558,7 @@ Component({
         onPayVerifying() {
           if (!current()) return
           that._verifyingPayment = true
-          cyLoading.show('确认支付结果…')
+          cyLoading.show(tt('verifying'))
         },
         onPaySuccess() {
           if (!current()) return
@@ -567,7 +570,7 @@ Component({
         onPayCancel() {
           if (!current()) return
           that.setData({ isPaying: false })
-          toast('您已取消支付', { duration: 2000 })
+          toast(tt('payCancelled'), { duration: 2000 })
         },
         onPayFail(res) {
           if (!current()) return
@@ -582,8 +585,8 @@ Component({
           that._verifyingPayment = false
           that.setData({ isPaying: false })
           modal.show({
-            title: '支付结果待确认',
-            content: '暂不要重复支付，请稍后刷新订单查看最终状态。',
+            title: tt('payPending'),
+            content: tt('payPendingBody'),
             showCancel: false,
           })
         },
@@ -595,8 +598,8 @@ Component({
         // 关掉「支付结果待确认」弹层后再点「继续支付」,原来什么都不说。
         if (that._workflow.getState() === 'unknown') {
           modal.show({
-            title: '支付结果待确认',
-            content: '这笔付款还在确认中，请勿重复支付。稍后回到本页即可看到最终状态。',
+            title: tt('payPending'),
+            content: tt('payPendingBody2'),
             showCancel: false,
           })
         }
@@ -608,10 +611,10 @@ Component({
       this.setData({ page_no: 1 })
       this.getList(false, true)
       modal.show({
-        title: '支付成功',
-        content: '票已放入票夹，可随时出示入场码',
-        confirmText: '去票夹',
-        cancelText: '留在本页',
+        title: tt('paySuccess'),
+        content: tt('paySuccessBody'),
+        confirmText: tt('toWallet'),
+        cancelText: tt('stay'),
         success(r) {
           if (r.confirm) wx.navigateTo({ url: '/subpackageMember/signup/index?focusId=' + (id || '') })
         },

@@ -71,7 +71,7 @@ test('U2 缺参态只用「链接已失效」一种说法 + 「返回」一个�
     const tags = wxml.match(/<cy-empty\b[^>]*kind="missing-param"[^>]*>/g) || [];
     assert.ok(tags.length, rel + ' 必须有 missing-param 缺参态');
     for (const tag of tags) {
-      assert.match(tag, /cta="返回"/, rel);
+      assert.match(tag, /cta="(返回|\{\{L\.\w+\|\|'返回'\}\})"/, rel);
       assert.doesNotMatch(tag, OLD_COPY, rel);
       assert.doesNotMatch(tag, /\btitle="/, rel + ' 缺参态用组件默认文案');
       assert.doesNotMatch(tag, /\bsub="/, rel + ' 缺参态不加副文案');
@@ -80,7 +80,7 @@ test('U2 缺参态只用「链接已失效」一种说法 + 「返回」一个�
   assert.doesNotMatch(read('subpackageMember/coupon-qr/index.wxml'), /缺少券信息/);
   assert.doesNotMatch(read('subpackageMember/components/cy/order-center-entry/index.js'), /订单链接无效/);
   // 缺参不再自动退页:原地给出「返回」
-  assert.match(read('pages/club/badges/index.wxml'), /kind="missing-param"[^>]*primary="返回"[^>]*bind:primary="goBack"/);
+  assert.match(read('pages/club/badges/index.wxml'), /kind="missing-param"[^>]*primary="\{\{L\.back\|\|'返回'\}\}"[^>]*bind:primary="goBack"/);
   assert.doesNotMatch(read('pages/club/badges/index.wxml'), /kind="missing-param"[^>]*auto-back/);
 });
 

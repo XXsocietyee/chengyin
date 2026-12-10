@@ -4,6 +4,7 @@
 // 交互:点一下转两圈停回正面;按住左右拖动跟手,松手带惯性、慢慢吸回最近的正面。
 // 减弱动态效果:点一下直接翻到背面,一秒后翻回;拖动照常(由手指驱动,不算自动动画)。
 const ENAMEL = require('../../pages/badge-wall/index/enamel-pin.js');
+const i18n = require('../../../utils/i18n'); require('../../i18n/p3Badges');
 
 const MAX_FACE_PX = 900;
 
@@ -14,6 +15,7 @@ Component({
     reduced: { type: Boolean, value: false },
   },
   lifetimes: {
+    attached() { i18n.attach(this, 'p3Badges'); },
     ready() { this._dead = false; this._theta = 0; this._vel = 0; this._init(); },
     detached() { this._dead = true; this.pause(); },
   },

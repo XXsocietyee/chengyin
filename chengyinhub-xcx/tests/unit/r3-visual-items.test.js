@@ -104,7 +104,7 @@ test('r3 收集册切段:新的一段从切换方向滑进来(via=l/r),减少动
     const calls = []
     global.getCurrentPages = () => [{ options: { via }, animate: (sel, frames, ms) => calls.push({ sel, frames, ms }) }]
     require(P)
-    const self = { data: Object.assign({}, cfg.data, { active: 'stamp' }) }
+    const self = { data: Object.assign({}, cfg.data, { active: 'stamp' }), setData(patch) { Object.assign(this.data, patch) } }
     cfg.lifetimes.attached.call(self)
     cfg.methods.go.call(self, { currentTarget: { dataset: { key: 'object' } } })
     return calls

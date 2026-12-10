@@ -10,6 +10,6 @@ const wxml = fs.readFileSync(path.resolve(__dirname, '../../subpackageMember/com
 test('待支付订单金额行写「待付款」,已付订单仍写「实付款」', () => {
   const line = wxml.split('\n').find(l => l.includes('orderbox_li_bot_left'))
   assert.ok(line)
-  assert.match(line, /\{\{item\.registrationStatus==1 \? '待付款' : '实付款'\}\}：/)
+  assert.match(line, /\{\{item\.registrationStatus==1 \? \(L\.due\|\|'待付款'\) : \(L\.paid\|\|'实付款'\)\}\}\{\{L\.colon\|\|'：'\}\}/)
   assert.doesNotMatch(line, />实付款：</)
 })

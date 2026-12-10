@@ -146,6 +146,7 @@ function loadDetail() {
       if (request.endsWith('/utils/session/login-reload.js')) return require('../../utils/session/login-reload.js')
       // 2026-11-22 一位小数:金额显示统一走 utils/money-format.js(纯模块,给真实现)
       if (/(^|\/)utils\/money-format\.js$/.test(request)) return module.require('../../utils/money-format.js')
+      if (request === '../../../utils/i18n' || /^\.\.\/i18n\/club\w+$/.test(request)) return require(request === '../../../utils/i18n' ? '../../utils/i18n.js' : '../../pages/club/i18n/' + request.slice(8) + '.js')
       throw new Error('unexpected require: ' + request)
     },
     Set, Date, JSON,
@@ -181,5 +182,5 @@ test('俱乐部详情首载网络失败进 notFound 失败分支(不是空态、
   // 2026-12-04:#18(46f5dd36)给失败页补了标题与「返回」出口(原为无操作空白错误页),
   // 断言放开额外属性,但仍要求 notFound 分支紧挨在登录引导之前,且带可点的返回出口。
   assert.match(wxml, /<cy-error wx:if="\{\{notFound\}\}" load-failure="\{\{true\}\}"[^>]*\/>\s*<!--[^>]*-->\s*<cy-empty wx:elif="\{\{loginRequired\}\}"/)
-  assert.match(wxml, /<cy-error wx:if="\{\{notFound\}\}"[^>]*retry="返回" bind:retry="goBack"/, '失败页必须有返回出口')
+  assert.match(wxml, /<cy-error wx:if="\{\{notFound\}\}"[^>]*retry="\{\{L\.back\|\|'返回'\}\}" bind:retry="goBack"/, '失败页必须有返回出口')
 })

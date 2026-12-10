@@ -2,7 +2,10 @@
 const app = getApp()
 const cyToast = require('../../utils/toast.js'); const pageMotion = require('../../utils/page-motion.js')
 const { isBizOk } = require('../../utils/response-shape.js')
-const { PAGE_SIZE, FILTERS, normalizeRows, filterRows, groupByMonth, visibleRows } = require('./rows.js')
+const { PAGE_SIZE, FILTERS, localFilters, normalizeRows, filterRows, groupByMonth, visibleRows } = require('./rows.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/memberPoints')
+const tt = (k, p) => i18n.t('memberPoints', k, p)
 
 Page({
   data: {
@@ -18,7 +21,11 @@ Page({
     paged: false,
     refreshing: false,
   },
-  onLoad() { this.load() },
+  onLoad() {
+    i18n.attach(this, 'memberPoints')
+    this.setData({ filters: localFilters() })
+    this.load()
+  },
   onPullDownRefresh() { this.load(true) },
   load(fromPull) {
     const that = this
@@ -33,7 +40,7 @@ Page({
         const all = isBizOk(res) ? normalizeRows(res.data) : null
         if (!all) {
           // 已经有数据时下拉刷新失败:保留旧列表,只提示
-          if (keep) cyToast('刷新失败，稍后再试')
+          if (keep) cyToast(tt('refreshFail'))
           else that.setData({ state: 'error' })
           return
         }
@@ -44,7 +51,7 @@ Page({
       fail() {
         if (seq !== that._seq) return
         if (fromPull) wx.stopPullDownRefresh()
-        if (keep) cyToast('刷新失败，稍后再试')
+        if (keep) cyToast(tt('refreshFail'))
         else that.setData({ state: 'error' })
       },
     })

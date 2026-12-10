@@ -239,7 +239,7 @@ test('提交 API/payload 字段保持既有合同，卸载后迟到回调不可�
 // 标题下的副标题按裁决删除 —— 所以不再断言「问句与说明成对进 data」。
 // 断言只换选择器,保护点(读屏语义 + 触控下限)照旧,且下限比 88rpx 更高。
 test('步骤、选项与主操作具备读屏语义和 88rpx 触控下限', () => {
-  assert.match(WXML, /class="prog[^"]*"[^>]*aria-role="status"[^>]*aria-label="第\{\{step\}\}步，共4步，\{\{stepTitle\}\}"/s)
+  assert.match(WXML, /class="prog[^"]*"[^>]*aria-role="status"[^>]*aria-label="\{\{L\.isEn \? 'Step ' \+ step \+ ' of 4, ' \+ stepTitle : '第' \+ step \+ '步，共4步，' \+ stepTitle\}\}"/s)
   assert.match(WXML, /class="opt [^>]*aria-role="radio"[^>]*aria-checked=/s)
   assert.match(WXML, /class="cap [^>]*aria-role="checkbox"[^>]*aria-checked=/s)
   // 单选项与能力行都是整行可点,触控高度必须都过 88rpx 下限
@@ -373,7 +373,7 @@ test('P-23 本地身份已是商家:直接跳转浅色商家端，不停留在�
   assert.equal(h.page.data.merchantActive, true)
   assert.equal(h.roleCallbacks.length, 0)
   assert.deepEqual(h.navigations, ['reLaunch:/pages/merchant/index/index'])
-  assert.match(WXML, /bootstrapState === 'merchant'[\s\S]*primary="\{\{merchantActive \? '切换到商家端' : '查看商家入驻'\}\}"[\s\S]*bind:primary="goMerchantSide"/)
+  assert.match(WXML, /bootstrapState === 'merchant'[\s\S]*primary="\{\{merchantActive \? \(L\.toMerchant\|\|'切换到商家端'\) : \(L\.viewMerchantApp\|\|'查看商家入驻'\)\}\}"[\s\S]*bind:primary="goMerchantSide"/)
 })
 
 test('P-23 商家身份问不到时不拦人(后端提交仍兜底)', () => {
@@ -542,7 +542,7 @@ test('资质图片上传失败或仍在上传时不得提交本机临时路径',
 // 「即时生效不得暗示等待审核」这条负向约束原样保留。
 function assertDirectLeaderActivationCopy(wxml) {
   assert.doesNotMatch(wxml, /有证的话审核会快一些|等待审核|待审核|审核通过后/, '即时生效的身份申请不得暗示等待审核')
-  assert.match(wxml, /class="st-badge ok">已生效</, '完成态必须用一枚状态说清已生效')
+  assert.match(wxml, /class="st-badge ok">\{\{L\.active\|\|'已生效'\}\}</, '完成态必须用一枚状态说清已生效')
   assert.doesNotMatch(wxml, /用于后续等级评定|填完身份立即生效，不用等审核|最多可以建 2 个俱乐部|标 <text class="req"/, '说明小字不得回来')
 }
 
@@ -551,13 +551,13 @@ test('主理人身份立即生效，完成态只留一枚已生效状态', () =>
 })
 
 test('负控：资质文案恢复审核提速暗示必须判红', () => {
-  const mutated = WXML.replace('<text class="cap__t">持导游 / 旅游资质</text>', '<text class="cap__t">持导游 / 旅游资质</text><text class="cap__d">有证的话审核会快一些</text>')
+  const mutated = WXML.replace(`<text class="cap__t">{{L.cert||'持导游 / 旅游资质'}}</text>`, `<text class="cap__t">{{L.cert||'持导游 / 旅游资质'}}</text><text class="cap__d">有证的话审核会快一些</text>`)
   assert.notEqual(mutated, WXML, '文案负控锚点必须存在')
   assert.throws(() => assertDirectLeaderActivationCopy(mutated), /即时生效的身份申请不得暗示等待审核/)
 })
 
 test('负控：完成态失去已生效状态必须判红', () => {
-  const mutated = WXML.replace('<view class="st-badge ok">已生效</view>', '<view class="st-badge ok">已提交</view>')
+  const mutated = WXML.replace(`<view class="st-badge ok">{{L.active||'已生效'}}</view>`, '<view class="st-badge ok">已提交</view>')
   assert.notEqual(mutated, WXML, '完成态负控锚点必须存在')
   assert.throws(() => assertDirectLeaderActivationCopy(mutated))
 })

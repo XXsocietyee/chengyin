@@ -2,6 +2,9 @@
 // 「已开通」只认服务端订单状态 PAID;requestVirtualPayment 的成功回调不算已付。
 // 2026-11-13:通行证只走虚拟支付(wx.requestVirtualPayment),不再有普通 JSAPI 支付。
 'use strict'
+const i18n = require('../../utils/i18n')
+require('../i18n/memberMarket')
+const tt = (k, p) => i18n.t('memberMarket', k, p)
 
 function orderPaid(order) { return !!(order && order.status === 'PAID') }
 
@@ -55,7 +58,7 @@ function purchase(deps, planCode, channel, opts) {
   const request = deps.request
   const requestId = (opts && opts.requestId) || newRequestId()
   const gate = pollGate()
-  if (channel !== 'XPAY') return attachCancel(Promise.resolve({ state: 'failed', message: '当前设备暂不支持开通' }), gate.stop)
+  if (channel !== 'XPAY') return attachCancel(Promise.resolve({ state: 'failed', message: tt('noDevice') }), gate.stop)
   const task = request({ url: '/api/platform-pass/orders', method: 'POST', write: true, data: { planCode, channel, requestId } })
     .then((res) => {
       if (gate.stopped()) return { state: 'pending' }

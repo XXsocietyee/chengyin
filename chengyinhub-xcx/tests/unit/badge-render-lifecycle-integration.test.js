@@ -50,7 +50,7 @@ function platform() {
 }
 function realComponent(io, emit, delayed = false) {
   let definition; const queries = [];
-  vm.runInNewContext(fs.readFileSync(XR, 'utf8'), { Component: d => { definition = d; }, wx: io.wx });
+  vm.runInNewContext(fs.readFileSync(XR, 'utf8'), { Component: d => { definition = d; }, wx: io.wx, require: name => require(path.resolve(path.dirname(XR), name)) });
   const instance = { ...definition.methods, data: { src: ACTUAL, reduced: false },
     triggerEvent: emit,
     createSelectorQuery() { const q = { select: () => q, fields: () => q, exec(fn) {
@@ -65,7 +65,7 @@ function linkedPage(coalesced = false) {
   let definition, child;
   vm.runInNewContext(fs.readFileSync(PAGE, 'utf8'), {
     Page: d => { definition = d; }, wx: io.wx,
-    require: name => name.includes('engine.js') ? require(ENGINE) : { readReducedMotion: () => false },
+    require: name => name.includes('engine.js') ? require(ENGINE) : name.includes('i18n') ? require(path.resolve(path.dirname(PAGE), name)) : { readReducedMotion: () => false },
     setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; }, clearTimeout() {},
   });
   const page = { ...definition, data: JSON.parse(JSON.stringify(definition.data)),

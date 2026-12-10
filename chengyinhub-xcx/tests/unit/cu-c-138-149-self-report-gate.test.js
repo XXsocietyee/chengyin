@@ -25,7 +25,7 @@ const DETAIL_WXML = 'pages/club/detail/index.wxml';
 // ---------------------------------------------------------------- 静态判据
 // 评论举报:必须看作者;删除:必须还留着(否则改过头,把正当的内容管理一起砍了)。
 function assertCommentReportGate(wxml) {
-  const report = wxml.match(/<text([^>]*)catchtap="onReportComment"[^>]*>举报<\/text>/);
+  const report = wxml.match(/<text([^>]*)catchtap="onReportComment"[^>]*>\{\{L\.report\|\|'举报'\}\}<\/text>/);
   assert.ok(report, '评论举报入口必须存在(别人发的评论要能报)');
   assert.match(report[1], /wx:if="\{\{[^}]*memberId != myMemberId/,
     'CU-C-138:自己的评论不给举报入口');

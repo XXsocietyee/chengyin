@@ -3,6 +3,9 @@
 // create/grant 仅主理人(/api/club/detail 的 isOwner);其他人只读列表,不渲染任何管理控件。
 const toast = require('../../../utils/toast.js')
 const clubBadge = require('../utils/club-badge.js')
+const i18n = require('../../../utils/i18n')
+require('../i18n/clubBadges')
+const tt = (k, p) => i18n.t('clubBadges', k, p)
 const app = getApp()
 
 function jsonBody(data) { return JSON.stringify(data || {}) }
@@ -45,6 +48,7 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'clubBadges')
     const clubId = clubBadge.positiveId(options && (options.clubId || options.id))
     this._unloaded = false
     this._account = accountKey()
@@ -195,7 +199,7 @@ Page({
       success(res) {
         if (stale()) return
         if (!isSuccess(res) || !Array.isArray(res.data)) {
-          onFailure('data', (res && res.msg) || '勋章列表暂时没读到')
+          onFailure('data', (res && res.msg) || tt('listFail'))
           return
         }
         const badges = clubBadge.normalizeBadges(res.data)
@@ -208,8 +212,8 @@ Page({
         if (that._expectBadgeCode) that.confirmCreatedVisible(badges)
         if (that._createUnknown) that.reconcileUnknownCreate(badges)
       },
-      fail() { onFailure('network', '检查网络连接后重试') },
-      successStatusAbnormal() { onFailure('data', '勋章列表暂时没读到') },
+      fail() { onFailure('network', tt('netRetry')) },
+      successStatusAbnormal() { onFailure('data', tt('listFail')) },
       complete() { done() },
     })
   },

@@ -2,6 +2,10 @@
 // 积分明细(POST /api/points/list)行整形与客户端分页。
 // 后端该接口不分页、一次返回全部未删除明细(id 倒序),所以分页在端上做。
 const PAGE_SIZE = 20
+const i18n = require('../../utils/i18n')
+require('../i18n/memberPoints')
+const tt = (k, p) => i18n.t('memberPoints', k, p)
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 function toInt(value) {
   if (value === null || value === undefined || value === '') return null
@@ -19,7 +23,7 @@ function timeText(value) {
 function shortTimeText(value) {
   const text = timeText(value)
   const m = text.match(/^\d{4}-(\d{2})-(\d{2}) (\d{2}:\d{2})$/)
-  return m ? `${Number(m[1])}月${Number(m[2])}日 ${m[3]}` : text
+  return m ? tt('md', { m: Number(m[1]), d: Number(m[2]), t: m[3], mon: MON[Number(m[1]) - 1] }) : text
 }
 
 // BL-04 月份分组键:取 createTime 的 YYYY-MM;读不出时间的行归入「时间未知」组,不丢行。
@@ -43,11 +47,11 @@ function normalizeRow(raw) {
   const after = toInt(raw.afterPoints)
   return {
     id: raw.id == null ? '' : String(raw.id),
-    reason: (raw.changeReason == null ? '' : String(raw.changeReason).trim()) || '积分变动',
+    reason: (raw.changeReason == null ? '' : String(raw.changeReason).trim()) || tt('change'),
     delta,
     deltaText: delta > 0 ? `+${delta}` : String(delta),
     income: delta >= 0,
-    afterText: after === null ? '' : `余额 ${after}`,
+    afterText: after === null ? '' : tt('balance', { n: after }),
     timeText: shortTimeText(raw.createTime),
     month: monthKey(raw.createTime),
     at: sortKey(raw.createTime),
@@ -105,7 +109,7 @@ function visibleRows(rows) {
 
 function monthLabel(key) {
   const m = String(key || '').match(/^(\d{4})-(\d{2})$/)
-  return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? `${m[1]}年${Number(m[2])}月` : '时间未知'
+  return m && Number(m[2]) >= 1 && Number(m[2]) <= 12 ? tt('ym', { y: m[1], m: Number(m[2]), mon: MON[Number(m[2]) - 1] }) : tt('unknownTime')
 }
 
 // 按行的时间分组:先按时间新→旧排,同一个月只出现一次,组内新的在前。
@@ -120,4 +124,7 @@ function groupByMonth(rows) {
   return groups
 }
 
-module.exports = { PAGE_SIZE, FILTERS, normalizeRows, timeText, monthKey, filterRows, monthLabel, groupByMonth, sortByTime, visibleRows }
+// 展示用筛选标签(当前语言);FILTERS 保留中文原文
+const localFilters = () => FILTERS.map((row) => ({ key: row.key, label: tt({ all: 'fAll', income: 'fIncome', expense: 'fExpense' }[row.key]) }))
+
+module.exports = { PAGE_SIZE, FILTERS, localFilters, normalizeRows, timeText, monthKey, filterRows, monthLabel, groupByMonth, sortByTime, visibleRows }

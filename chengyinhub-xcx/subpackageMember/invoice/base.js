@@ -6,6 +6,9 @@ const invoice = require('../utils/user-invoice.js');
 const { createVerificationWorkflow } = require('../../utils/verification-readback.js');
 const { retryLogin, waitForInitialSession } = require('../../utils/session/login-reload.js');
 const modal = require('../../utils/modal.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberInvoice');
+const tt = (k, p) => i18n.t('memberInvoice', k, p);
 
 const PAGES = {
   list: '/subpackageMember/invoice/index',
@@ -17,24 +20,26 @@ const PAGES = {
 // C2：后台的待开具 / 已认领 / 处理中 / 结果待确认，对玩家统一叫「开具中」。
 const PLAYER_STATUS = { SUBMITTED: 'ing', CLAIMED: 'ing', PROCESSING: 'ing', ISSUE_UNKNOWN: 'ing', PAUSED: 'paused',
   ISSUED: 'issued', REJECTED: 'rejected', CANCELLED: 'cancelled' };
-const STATUS_TEXT = { ing: '开具中', paused: '退款核对中', issued: '已开具', rejected: '已驳回', cancelled: '已撤回' };
+const STATUS_TEXT = { ing: 'stIng', paused: 'stPaused', issued: 'stIssued', rejected: 'stRejected', cancelled: 'stCancelled' };
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const md = (m, d) => tt('md', { m, d, mon: MON[m - 1] });
 
 function pad(n) { return n < 10 ? '0' + n : String(n); }
 // 10月27日 10:30（术语表日期写法）；读不出就不显示。
 function timeText(value) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(value || ''));
-  if (m) return Number(m[2]) + '月' + Number(m[3]) + '日 ' + m[4] + ':' + m[5];
+  if (m) return md(Number(m[2]), Number(m[3])) + m[4] + ':' + m[5];
   const date = typeof value === 'number' ? new Date(value) : null;
   if (!date || isNaN(date.getTime())) return '';
-  return (date.getMonth() + 1) + '月' + date.getDate() + '日 ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+  return md(date.getMonth() + 1, date.getDate()) + pad(date.getHours()) + ':' + pad(date.getMinutes());
 }
 function view(row) {
   const key = PLAYER_STATUS[row.status];
-  return Object.assign({}, row, { statusKey: key, playerStatus: STATUS_TEXT[key], createText: timeText(row.createTime),
+  return Object.assign({}, row, { statusKey: key, playerStatus: STATUS_TEXT[key] ? tt(STATUS_TEXT[key]) : undefined, createText: timeText(row.createTime),
     issuedText: timeText(row.issuedAt) });
 }
 function titleLine(row) {
-  return [row.titleType === 'COMPANY' ? '单位' : '个人', row.taxNoMasked, row.isDefault ? '默认' : ''].filter(Boolean).join(' · ');
+  return [row.titleType === 'COMPANY' ? tt('company') : tt('personal'), row.taxNoMasked, row.isDefault ? tt('isDefault') : ''].filter(Boolean).join(' · ');
 }
 // 跳到另一张发票页：已在栈里就退回去，免得同一页叠两层。
 function go(page, query) {
@@ -50,6 +55,7 @@ function go(page, query) {
 const baseData = () => ({ writing: false, loading: false, error: '', unavailable: false, login: false });
 const INVOICE_METHODS = {
   onLoad(options) {
+    i18n.attach(this, 'memberInvoice');
     this._hidden = true; this._options = options || {};
     if (this.invoiceOnLoad) this.invoiceOnLoad(this._options);
   },
@@ -159,7 +165,7 @@ const INVOICE_METHODS = {
   // 撤回只对开具中（SUBMITTED）的申请；列表与详情同一份确认框。
   cancelApplication(id, received) {
     const epoch = this._epoch;
-    modal.show({ title: '撤回发票申请', content: '撤回后，订单可重新申请开票。', confirmText: '撤回申请', danger: true,
+    modal.show({ title: tt('cancelTitle'), content: tt('cancelContent'), confirmText: tt('cancelOk'), danger: true,
       success: result => {
         if (!result.confirm || !this.current(epoch)) return;
         this.mutate('cancel', { id }, 'cancel:' + id, value => {

@@ -124,7 +124,7 @@ function assertAlbumStates(js, wxml) {
   assert.match(js, /retryLoad\s*\(/, 'js 必须实现 retryLoad')
 
   // ③ 空态与失败态互斥(空态挂 wx:elif 接在失败/加载链上,不能各自独立 wx:if)
-  const empty = wxml.match(/<cy-empty [^>]*title="还没有邮票"[^>]*>/)
+  const empty = wxml.match(/<cy-empty [^>]*title="\{\{L\.saEmpty\|\|'还没有邮票'\}\}"[^>]*>/)
   assert.ok(empty, '空态必须是 cy-empty(2026-09-06 裸文字空态收编)')
   assert.match(empty[0], /wx:elif="\{\{loaded && total === 0\}\}"/,
     '空态必须挂在失败/加载链的 wx:elif 上，否则失败时空态照样渲染:' + empty[0])

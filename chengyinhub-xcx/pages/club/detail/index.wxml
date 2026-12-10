@@ -286,7 +286,7 @@
 
       <!-- 成员管理列表:Figma 没画,但逐人举报 / 角色 / 团码入口都挂在这里,保留。 -->
       <view class="overview-section" id="club-member-list" wx:if="{{membersExpanded || club.isOwner || canManageActivities || canOperateEvents || canCheckInEvents || canManageRoles || hasEventScope}}">
-        <view wx:if="{{club.viewerIdentityUnavailable}}" class="admin-tools-notice">成员身份暂时无法确认，管理员工具暂不可用。</view>
+        <view wx:if="{{club.viewerIdentityUnavailable}}" class="admin-tools-notice">{{L.identityUnknown||'成员身份暂时无法确认，管理员工具暂不可用。'}}</view>
         <block wx:if="{{canSeeRoster}}">
           <cy-skeleton wx:if="{{membersState === 'loading'}}" type="list" count="2" />
           <cy-error load-failure class="cy-fade-in" wx:elif="{{membersState === 'business-error'}}" title="{{L.membersFail||'成员列表加载失败'}}" retry="{{L.reload||'重新加载'}}" bind:retry="loadMembers" />

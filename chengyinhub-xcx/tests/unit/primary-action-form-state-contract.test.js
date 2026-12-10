@@ -272,8 +272,8 @@ test('商家权益与个人资料：必填名称只读 JS canSave，资料保存
 test('活动详情：取消、选票报名、评价分别读取独立 JS 派生态', () => {
   const js = read('subpackageMember/components/cy/scene-play-activity-detail/index.js')
   const wxml = read('subpackageMember/components/cy/scene-play-activity-detail/index.wxml')
-  assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>确认取消并退款<\/cy-btn>/)
-  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| '立即报名'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>\{\{L\.cancelAndRefund\|\|'确认取消并退款'\}\}<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| L\.signUpNow \|\| '立即报名'\}\}<\/cy-btn>/)
   assert.match(wxml, /disabled="\{\{!canSubmitComment\}\}"[^>]*>发布评价<\/cy-btn>/)
   assert.match(js, /canCancel:\s*false/)
   assert.match(js, /canConfirmSignup:\s*false/)

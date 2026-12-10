@@ -24,6 +24,10 @@ const { chinaDateKey } = require('../../../../utils/datetime');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
 const { isRecord, isRecordList } = require('../../../../utils/response-shape.js');
 const { sendUiStateRequest } = require('../../../../utils/ui-state-request.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/p3Badges');
+const tt = (k, p) => i18n.t('p3Badges', k, p);
+// 类别/分段名:中文仍以下面两张表为准,英文从字典取
+const zhOr = (key, zh) => (i18n.lang() === 'en' ? tt(key) : zh);
 // 2026-10-27 owner P-30:不再按来源分组,一页两段 —— 上面已点亮,下面未解锁(段内保持接口顺序)
 const BADGE_SECTIONS = [
   { key: 'lit', title: '已点亮', locked: false },
@@ -131,7 +135,7 @@ function itemToBadge(item) {
   // category 撞上 Object.prototype 键名(如 'toString' 会查出个函数)四种情况。
   const t = CATEGORY_TO_TRACK[item.category];
   const track = CAT_META[t] ? t : 0;
-  const name = item.badgeName || '勋章';
+  const name = item.badgeName || tt('medal');
   const glyph = glyphFor(item.badgeCode);
   return {
     code: item.badgeCode || '',        // 稳定 ID:玩法侧带着它跳进来做回读,不能在映射里丢掉
@@ -141,7 +145,7 @@ function itemToBadge(item) {
     monogram: glyph ? '' : badgeInitial(name),
     monoTone: glyph ? 0 : monogramTone(item.badgeCode || name),
     rarity: track,                     // 类别占用配色轨道,不是稀有度(PRD §7.6)
-    tierKey: CAT_META[track].key, tierZh: CAT_META[track].zh,
+    tierKey: CAT_META[track].key, tierZh: zhOr('tier_' + CAT_META[track].key, CAT_META[track].zh),
     locked: !item.unlocked,
     time: displayDate(item.unlockTime),
     family: 'identity',
@@ -159,7 +163,7 @@ function medalToBadge(item) {
   const achievement = item.kind === 'achievement';
   const time = displayDate(item.getTime);
   if (achievement) {
-    const name = item.medalName || '成就徽章';
+    const name = item.medalName || tt('achievement');
     const iconUrl = item.medalImg || '';
     const glyph = glyphFor(item.badgeCode);
     return {
@@ -170,7 +174,7 @@ function medalToBadge(item) {
       glyph,
       monogram: (!iconUrl && !glyph) ? badgeInitial(name) : '',
       monoTone: (!iconUrl && !glyph) ? monogramTone(item.badgeCode || name) : 0,
-      rarity: 1, tierKey: 'ACHIEVEMENT', tierZh: '成就徽章',
+      rarity: 1, tierKey: 'ACHIEVEMENT', tierZh: tt('achievement'),
       locked: false,
       time,
       family: 'achievement',
@@ -179,7 +183,7 @@ function medalToBadge(item) {
       cond: ''
     };
   }
-  const name = item.medalName || '城市纪念章';
+  const name = item.medalName || tt('cityMedal');
   const iconUrl = item.medalImg || '';
   return {
     name,
@@ -187,12 +191,12 @@ function medalToBadge(item) {
     iconUrl,
     monogram: iconUrl ? '' : badgeInitial(name),
     monoTone: iconUrl ? 0 : monogramTone(name),
-    rarity: 1, tierKey: 'CITY', tierZh: '城市纪念章',
+    rarity: 1, tierKey: 'CITY', tierZh: tt('cityMedal'),
     locked: false,
     time,
     family: 'medal',
     source: '城市纪念章 · 节点通关',
-    desc: '城市节点点亮奖励',
+    desc: tt('cityMedalDesc'),
     cond: item.condition || ''
   };
 }
@@ -229,6 +233,7 @@ Page({
   },
 
   onLoad(query) {
+    i18n.attach(this, 'p3Badges');
     // 玩法完成后「查看收藏」会带上服务端给的 badgeCode —— 这里要真的去墙上找它，
     // 找不到就说找不到。否则这个入口只是把人送到一面墙前面，等于没有回读。
     this._focusCode = String((query && query.badgeCode) || '');
@@ -340,7 +345,7 @@ Page({
     const badgeGroups = BADGE_SECTIONS.map(function (sec) {
       return {
         key: sec.key,
-        title: sec.title,
+        title: zhOr('sec_' + sec.key, sec.title),
         items: numbered.filter(function (badge) { return !!badge.locked === sec.locked; }),
       };
     }).filter(function (group) { return group.items.length; });
@@ -374,10 +379,10 @@ Page({
   goBadge3d() {
     const sh = this.data.sheet || {};
     if (!sh.iconUrl && sh.pinId && !sh.locked) { // 2026-10-28 业主:珐琅勋章点开能转(badge-3d 的 pin 样式)
-      wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?style=pin&glyph=' + encodeURIComponent(sh.glyph) + '&name=' + encodeURIComponent(sh.name || '徽章') + '&rarity=' + (sh.rarity || 0) });
+      wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?style=pin&glyph=' + encodeURIComponent(sh.glyph) + '&name=' + encodeURIComponent(sh.name || tt('badge')) + '&rarity=' + (sh.rarity || 0) });
       return;
     }
-    wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?name=' + encodeURIComponent(sh.name || '徽章')
+    wx.navigateTo({ url: '/subpackageP3/pages/badge-3d/index?name=' + encodeURIComponent(sh.name || tt('badge'))
       + '&style=' + (sh.style || 'glow') + '&rarity=' + (sh.rarity || 0)
       + (sh.iconUrl ? '&img=' + encodeURIComponent(sh.iconUrl) : '') });
   },
@@ -393,10 +398,10 @@ Page({
       sheet: {
         style: b.style || 'glow', iconUrl: b.iconUrl || '', rarity: b.rarity || 0, pinId: pinIdOf(b), glyph: b.glyph || '', monogram: b.monogram || '', monoTone: b.monoTone || 0, locked: !!b.locked,
         name: b.name,
-        rarZh: b.tierZh || meta.zh,
+        rarZh: b.tierZh || zhOr('tier_' + meta.key, meta.zh),
         rarColor: b.rarity === 4 ? 'var(--cy-color-status-danger)' : meta.css,
         desc: b.desc || '',
-        time: b.locked ? '未点亮' : (b.time || '—'),
+        time: b.locked ? tt('unlit') : (b.time || '—'),
         source: b.source || '',
         cond: b.cond || ''
       }
@@ -436,7 +441,7 @@ Page({
       const from = 'transform:translate(' + Math.round(r.left + r.width / 2 - (left + size / 2)) + 'px,' + Math.round(r.top + r.height / 2 - (top + size / 2)) + 'px) scale(' + (r.width / size).toFixed(3) + ');';
       that._flyFrom = base + from + 'transition:none;';
       that._flyBadge = b;
-      const meta = b.locked ? (b.cond || '还没点亮') : (b.time || '已点亮');
+      const meta = b.locked ? (b.cond || tt('notLitYet')) : (b.time || tt('lit'));
       that.setData({ flyIdx: idx, fly: { show: true, on: false, src: src, style: that._flyFrom, name: b.name, meta: meta, locked: !!b.locked } });
       const reduced = readReducedMotion();
       clearTimeout(that._flyTimer);

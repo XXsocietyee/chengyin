@@ -14,8 +14,8 @@ test('活动详情:有店铺名就以店铺作主办方,标题「主办方」、
   assert.match(js, /hostName: nonEmptyString\(info\.organizerShopName\) \|\| nonEmptyString\(host\.memberRealName\)/);
   assert.match(js, /hostAvatar: nonEmptyString\(info\.organizerShopName\) \? nonEmptyString\(info\.organizerShopLogo\) : nonEmptyString\(host\.memberAvatar\)/);
   assert.match(js, /hostIsShop: !!nonEmptyString\(info\.organizerShopName\)/);
-  assert.match(wxml, /\{\{hostIsShop \? '主办方' : '主理人'\}\}/);
-  assert.match(wxml, /\{\{hostIsShop \? '商家' : '发起人 · 主理人'\}\}/);
+  assert.match(wxml, /\{\{hostIsShop \? \(L\.organiser\|\|'主办方'\) : \(L\.host\|\|'主理人'\)\}\}/);
+  assert.match(wxml, /\{\{hostIsShop \? \(L\.merchant\|\|'商家'\) : \(L\.organiserHost\|\|'发起人 · 主理人'\)\}\}/);
 });
 
 test('发布活动(商家主办):合作者首行署店铺名与店铺头像,标签「商家」', () => {

@@ -185,7 +185,7 @@ test('F-W5-05 资料保存:改了昵称写回会话;没改昵称不得把会话�
 // ---------- F-W5-06 换行:俱乐部简介块级 + 模板规则按行成步骤 ----------
 
 test('F-W5-06 俱乐部简介:<text> 保留换行且为块级,多段每行都对齐页边', () => {
-  assert.match(read('pages/club/detail/index.wxml'), /<text class="ov-intro">\{\{club\.description \|\| '暂无简介'\}\}<\/text>/)
+  assert.match(read('pages/club/detail/index.wxml'), /<text class="ov-intro">\{\{club\.description \|\| L\.noIntro \|\| '暂无简介'\}\}<\/text>/)
   assert.match(rule(read('pages/club/detail/index.wxss'), '.ov-intro'), /display:\s*block/)
 })
 

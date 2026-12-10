@@ -15,5 +15,6 @@ test('俱乐部详情用户可见字符串里没有「帖子」', () => {
   assert.doesNotMatch(strings, /帖子/)
   assert.doesNotMatch(wxml, /帖子/)
   assert.match(js, /\{ key: 'posts', label: '帖文' \}/)
-  assert.match(js, /title: '发帖文和大家聊'/)
+  assert.match(js, /title: tt\('wPost'\)/)
+  assert.match(read('pages/club/i18n/clubDetail.js'), /wPost: '发帖文和大家聊'/)
 })

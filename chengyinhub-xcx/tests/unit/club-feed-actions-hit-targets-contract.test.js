@@ -41,7 +41,8 @@ function assertContract(overrides = {}) {
     '删除动态', '举报动态', '删除评论', '举报评论', '发送评论',
     '出示 {{item.name}} 团码',
   ]) {
-    assert.match(wxml, new RegExp(`aria-label="${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `缺少可读名称：${label}`)
+    const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    assert.match(wxml, new RegExp(`aria-label="(?:${esc}|\\{\\{L\\.\\w+\\|\\|'${esc}'\\}\\})"`), `缺少可读名称：${label}`)
   }
   assert.match(postCardWxml, /aria-label="\{\{post\.isLiked == 1 \? '取消点赞' : '点赞'\}\}，当前 \{\{post\.likeCount \|\| 0\}\}"[^>]*aria-pressed="\{\{post\.isLiked == 1\}\}"/)
   assert.match(postCardWxml, /aria-label="查看评论，当前 \{\{post\.commentCount \|\| 0\}\}"/)
@@ -62,6 +63,6 @@ test('负控：评论发送钮高度退回 36rpx 会判红', () => {
 })
 
 test('负控：删除动态丢失动作名称会判红', () => {
-  const wxml = fs.readFileSync(WXML, 'utf8').replace(' aria-label="删除动态"', '')
+  const wxml = fs.readFileSync(WXML, 'utf8').replace(` aria-label="{{L.deletePostAria||'删除动态'}}"`, '')
   assert.throws(() => assertContract({ wxml }), /删除动态/)
 })

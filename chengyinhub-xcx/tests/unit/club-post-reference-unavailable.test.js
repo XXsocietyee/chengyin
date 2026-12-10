@@ -74,7 +74,7 @@ test('club/detail 用中性文案渲染引用不可用标签,不出现下架/私
   const tag = wxml.match(/<view slot="special" class="post-ref-unavailable"[^>]*>([^<]*)<\/view>/)
   assert.ok(tag, '应在帖卡 special slot 渲染引用不可用标签')
   assert.match(tag[0], /wx:if="\{\{item\.refUnavailable\}\}"/)
-  assert.equal(tag[1], '引用不可用')
+  assert.equal(tag[1], "{{L.refUnavailable||'引用不可用'}}")
 })
 
 test('发帖引用被拒的机器错误码都有映射文案,且不说成下架/私密', () => {

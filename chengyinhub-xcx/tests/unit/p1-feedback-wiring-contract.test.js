@@ -163,7 +163,7 @@ test('六个代表性状态页的 error/empty/ready 主分支都挂内容淡入'
     assert.ok(activity.includes('<cy-empty class="cy-fade-in" wx:elif="{{state === \'' + state + '\'}}"'), state)
   }
   assert.equal((activity.match(/cy-empty class="cy-fade-in"/g) || []).length, 4)
-  assert.match(activity, /state === 'cancelled'[^>]*title="活动已取消"[^>]*cancelledHasOwnOrder[^>]*bind:cta="onCancelledAction"/)
+  assert.match(activity, /state === 'cancelled'[^>]*title="\{\{L\.eventCancelled\|\|'活动已取消'\}\}"[^>]*cancelledHasOwnOrder[^>]*bind:cta="onCancelledAction"/)
   const customer = read('pages/merchant/customer/index.wxml')
   // 与上面 4 个页面同用 [^>]* 形:CU-M-148 给这三条状态分支另挂了 cu-state-clear
   // (让出底栏 + 安全区),钉死 class="cy-fade-in" 会把「还挂着淡入」这条真判据漏判。

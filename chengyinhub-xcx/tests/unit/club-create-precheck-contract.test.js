@@ -22,7 +22,8 @@ test('创建俱乐部在 onLoad 就预检主理人身份，不让人填完四步
   assert.match(onLoad, /redirectTo[\s\S]{0,80}club\/apply/, '非主理人要送去申请页，不是留在表单里');
   assert.match(onLoad, /!snapshot\s*\|\|\s*!roleGuard\.hasSnapshot\(\)/,
     '拿不到权限快照时必须 fail-closed 并给恢复动作，不能先露表单让用户白填');
-  assert.match(onLoad, /failBootstrap\(epoch,[\s\S]{0,120}主理人资格/,
+  assert.match(read('pages/club/i18n/clubCreate.js'), /eligibilityRetry: '暂时无法确认主理人资格/);
+  assert.match(onLoad, /failBootstrap\(epoch,[\s\S]{0,120}tt\('eligibilityRetry'\)/,
     '资格未知必须进入可重试页面态');
 });
 

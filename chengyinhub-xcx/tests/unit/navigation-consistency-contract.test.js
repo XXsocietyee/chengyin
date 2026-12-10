@@ -14,7 +14,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), 'utf8')
 // 不再自绘 .ca-q。收口保护的三件事没变 —— 返回出口走共享 nav、nav 不重复标题、
 // 顶部安全区有占位 —— 只有"标题由哪个节点承担"这一条随裁决更新。
 const pages = [
-  ['pages/club/apply/index', /<cy-page-title title="\{\{mode==='done' \? '成为主理人' : stepTitle\}\}"/, 'back-pill'],
+  ['pages/club/apply/index', /<cy-page-title title="\{\{mode==='done' \? \(L\.becomeOwner\|\|'成为主理人'\) : stepTitle\}\}"/, 'back-pill'],
 ]
 
 function assertUnifiedNav(page, titlePattern, legacyClass) {

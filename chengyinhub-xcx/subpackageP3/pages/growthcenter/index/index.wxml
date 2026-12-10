@@ -26,7 +26,7 @@
       </view>
     </view>
     <view class="gc-score-rank" bindtap="goLeaderboard" aria-role="button" aria-label="{{L.gcFullBoard||'查看完整排行榜'}}" hover-class="gc-row--press" hover-stay-time="80">
-      <text wx:if="{{me && me.rank}}" class="gc-rank-label">{{L.gcTotalBoard||'总积分榜'}} · {{L.isEn ? '#' + (me.rank || 0) : '第 ' + (me.rank || 0) + ' 名'}}</text>
+      <text wx:if="{{me && me.rank}}" class="gc-rank-label">{{L.gcTotalBoard||'总积分榜'}} · {{L.gcRankNo||'第'}} {{me.rank || 0}} {{L.isEn ? '' : '名'}}</text>
       <text wx:elif="{{rankLoaded}}" class="gc-rank-label">{{L.gcTotalBoard||'总积分榜'}}</text>
       <text wx:else class="gc-rank-label gc-muted">{{L.gcTotalBoard||'总积分榜'}}</text>
       <view class="gc-score-link"><text>{{L.gcViewBoard||'查看榜单'}}</text><cy-icon class="gc-arrow-icon" name="chevron-right" size="32" /></view>

@@ -256,7 +256,7 @@ test('PG-046/047/050/051/052/053/054/057/058:样式与主题收口', () => {
   assert.match(read('pages/club/notify/index.wxss'), /var\(--cy-safe-bottom\)/);
   const gc = read('subpackageP3/pages/growthcenter/index/index.wxss');
   assert.doesNotMatch(gc.slice(gc.indexOf('.gc-page {'), gc.indexOf('}', gc.indexOf('.gc-page {'))), /--cy-(space|font|type|radius|page)-[\w-]+:/);
-  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<cy-page-title class="gc-title" title="成长中心" \/>/);
+  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<cy-page-title class="gc-title" title="\{\{L\.gcTitle\|\|'成长中心'\}\}" \/>/);
   assert.doesNotMatch(read('pages/topic/merchantinfo/merchantinfo.wxss'), /#D4CFC4/);
 });
 

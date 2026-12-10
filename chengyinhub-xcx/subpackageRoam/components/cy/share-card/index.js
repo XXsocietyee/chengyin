@@ -13,6 +13,11 @@ const { ALBUM_SAVE, classifyAlbumSaveError } = require('../../../../utils/album-
 const { tintFromPixels } = require('../../../utils/share-tint.js');
 const { fitRows } = require('../../../../utils/share-lines.js');
 const { enter } = require('../../../../utils/page-motion.js');
+const i18n = require('../../../../utils/i18n');
+require('../../../i18n/roamShare');
+const tt = (k, p) => i18n.t('roamShare', k, p);
+const kindLabel = (kind) => tt('k_' + kind);
+const chans = (list) => list.map((c) => Object.assign({}, c, { label: tt('ch_' + c.key) }));
 
 const KINDS = {
   activity: { label: '活动', colors: ['#5A3426', '#8E6430', '#1E2A24', '#121317'] }, /* ds-ok P-8 分享卡底色色块(业主批准稿) */
@@ -41,17 +46,17 @@ const ART = '/subpackageRoam/components/cy/share-card/route-art.png'; // 没有�
 function inviterLine(inviter, seatsLeft) {
   const who = String(inviter || '').trim();
   const n = Number(seatsLeft);
-  const seats = seatsLeft !== null && seatsLeft !== undefined && seatsLeft !== '' && Number.isFinite(n) && n >= 0 ? ' · 还有 ' + n + ' 个席位' : '';
-  return who ? who + ' 邀请你' + seats : (seats ? seats.slice(3) : '');
+  const seats = seatsLeft !== null && seatsLeft !== undefined && seatsLeft !== '' && Number.isFinite(n) && n >= 0 ? tt('seatsLeft', { count: n }) : '';
+  return who ? tt('invitesYou', { who }) + seats : (seats ? seats.slice(3) : '');
 }
 
 function cardText(kind, meta, date, when, stops) {
   const join = (parts) => parts.filter(Boolean).join(' · ');
-  if (kind === 'shop') return { eyebrow: '店铺', sub: when };
-  if (kind === 'activity') return { eyebrow: '活动', sub: join([date, when]) };
-  if (kind === 'medal') return { eyebrow: '勋章', sub: meta };
-  if (kind === 'invite') return { eyebrow: meta || '邀请 · 和我一起走这条路', sub: '' };
-  return { eyebrow: meta ? '主题 · ' + meta : '主题', sub: join(stops) };
+  if (kind === 'shop') return { eyebrow: kindLabel('shop'), sub: when };
+  if (kind === 'activity') return { eyebrow: kindLabel('activity'), sub: join([date, when]) };
+  if (kind === 'medal') return { eyebrow: kindLabel('medal'), sub: meta };
+  if (kind === 'invite') return { eyebrow: meta || tt('inviteEyebrow'), sub: '' };
+  return { eyebrow: meta ? kindLabel('theme') + ' · ' + meta : kindLabel('theme'), sub: join(stops) };
 }
 
 // L05-105:圆角矩形路径与单行截断,预览卡与导出图原来各写一份
@@ -78,7 +83,7 @@ Component({
   observers: {
     gift(id) {
       const ok = /^[1-9]\d{0,18}$/.test(String(id || ''));
-      this.setData({ channels: ok ? CHANNELS.slice(0, -1).concat([{ key: 'gift', label: '送礼', icon: 'gift' }], CHANNELS.slice(-1)) : CHANNELS });
+      this.setData({ channels: chans(ok ? CHANNELS.slice(0, -1).concat([{ key: 'gift', label: '送礼', icon: 'gift' }], CHANNELS.slice(-1)) : CHANNELS) });
     },
     'show, card': function (show, card) {
       if (!show) return;
@@ -95,7 +100,7 @@ Component({
       enter(this, 'scIn');
       this.setData({
         statusBarHeight: (app.globalData && app.globalData.statusBarHeight) || 20,
-        kind, heading: kind === 'invite' ? '邀请好友' : '分享' + KINDS[kind].label, title: c.title || KINDS[kind].label,
+        kind, heading: kind === 'invite' ? tt('inviteFriends') : tt('shareKind', { kind: kindLabel(kind) }), title: c.title || kindLabel(kind),
         cover: c.cover && app.getImgUrl ? app.getImgUrl(c.cover) : (c.cover || ''),
         eyebrow: text.eyebrow, sub: text.sub,
         steps: kind === 'invite' ? stops.slice(0, 3) : [],
@@ -109,6 +114,7 @@ Component({
     },
   },
   lifetimes: {
+    attached() { i18n.attach(this, 'roamShare'); this.setData({ channels: chans(this.data.channels || CHANNELS) }); },
     detached() { this._detached = true; },
   },
   methods: {
@@ -177,8 +183,8 @@ Component({
   },
 
   _shareText() {
-    if (this.data.kind === 'invite') return (this.data.inviterText ? this.data.inviterText + ' · ' : '') + this.data.title + '\n微信搜索「城瘾」小程序';
-    return this.data.title + (this._meta ? ' · ' + this._meta : '') + '\n微信搜索「城瘾」小程序';
+    if (this.data.kind === 'invite') return (this.data.inviterText ? this.data.inviterText + ' · ' : '') + this.data.title + tt('searchHint');
+    return this.data.title + (this._meta ? ' · ' + this._meta : '') + tt('searchHint');
   },
 
   onChannel(e) {
@@ -190,7 +196,7 @@ Component({
       return;
     }
     if (key === 'copy') {
-      wx.setClipboardData({ data: this._shareText(), success: () => cyToast('文案已复制') });
+      wx.setClipboardData({ data: this._shareText(), success: () => cyToast(tt('copied')) });
       return;
     }
     this._exportImage().then((path) => {
@@ -200,22 +206,22 @@ Component({
       }
       this._saveToAlbum(path).then((saved) => {
         if (!saved || key === 'save') return;
-        wx.setClipboardData({ data: this._shareText(), success: () => cyToast(key === 'xhs' ? '图片已保存、文案已复制，去小红书发布' : '图片已保存、文案已复制，去朋友圈发布') });
+        wx.setClipboardData({ data: this._shareText(), success: () => cyToast(key === 'xhs' ? tt('savedXhs') : tt('savedMoments')) });
       });
-    }, () => cyToast('卡片图没生成，请重试'));
+    }, () => cyToast(tt('imgFail')));
   },
 
   _saveToAlbum(path) {
     return new Promise((resolve) => {
       wx.saveImageToPhotosAlbum({
         filePath: path,
-        success: () => { cyToast('已保存到相册'); resolve(true); },
+        success: () => { cyToast(tt('saved')); resolve(true); },
         fail: (err) => {
           const outcome = classifyAlbumSaveError(err);
           if (outcome === ALBUM_SAVE.DENIED) {
-            cyModal.show({ title: '需要相册权限', content: '在设置里允许保存到相册后重试。', confirmText: '去设置', cancelText: '取消',
+            cyModal.show({ title: tt('albumTitle'), content: tt('albumContent'), confirmText: tt('goSettings'), cancelText: tt('cancel'),
               success: (m) => { if (m.confirm) wx.openSetting({}); } });
-          } else if (outcome === ALBUM_SAVE.FAILED) cyToast('保存失败');
+          } else if (outcome === ALBUM_SAVE.FAILED) cyToast(tt('saveFail'));
           resolve(false);
         },
       });
@@ -302,7 +308,7 @@ Component({
       if (d.sub) { g.fillStyle = 'rgba(255,255,255,.78)'; g.font = '32px sans-serif'; g.fillText(line(d.sub, W - 108), mx, ty); } /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
       // 底部:左边字标,右边码
       g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-      g.fillStyle = '#FFFFFF'; g.font = '800 40px sans-serif'; g.fillText('城瘾', 54, H - 54); /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
+      g.fillStyle = '#FFFFFF'; g.font = '800 40px sans-serif'; g.fillText(tt('brand'), 54, H - 54); /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
       const qs = d.kind === 'shop' ? 172 : 134;
       if (qr) { g.fillStyle = '#FFFFFF'; round(W - 43 - qs, H - 43 - qs, qs, qs, 16); g.fill(); g.drawImage(qr, W - 35 - qs, H - 35 - qs, qs - 16, qs - 16); } /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
       return new Promise((resolve, reject) => wx.canvasToTempFilePath({
@@ -341,7 +347,7 @@ Component({
         y += 90;
       });
       if (d.inviterText) { g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '34px sans-serif'; g.fillText(line(d.inviterText, W - 108), 54, H - 200); } /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
-      g.fillStyle = '#FFFFFF'; g.font = '800 40px sans-serif'; g.fillText('城瘾', 54, H - 54); /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
+      g.fillStyle = '#FFFFFF'; g.font = '800 40px sans-serif'; g.fillText(tt('brand'), 54, H - 54); /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
       const qs = 150;
       if (qr) { g.fillStyle = '#FFFFFF'; round(W - 43 - qs, H - 43 - qs, qs, qs, 16); g.fill(); g.drawImage(qr, W - 35 - qs, H - 35 - qs, qs - 16, qs - 16); } /* ds-ok canvas 导出图(画布读不到 CSS token,与预览同色) */
       return new Promise((resolve, reject) => wx.canvasToTempFilePath({
