@@ -12,6 +12,9 @@ const stationImage = require('./utils/station-image.js');
 const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
+const { ms: msScaled } = require('../../utils/motion-scale.js');
+/* motion-pop:从游玩工具里打开的下一张卡(见 _wrapToolsSwitch) */
+const TOOLS_SWITCH = ['openCastBill', 'openEvidenceCards', 'openJourneyRewards', 'openCharOverlay', 'openThemeGameplay', 'openHelpFromTools', 'openStackOrChaptersFromTools', 'openThemeHistory', 'openClueDrawer', 'openPSheet'];
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
 const app = getApp();
@@ -679,6 +682,7 @@ Page({
     this._playOwner = this._playMember();
     this._playLoginContext = this._capturePlayLoginContext();
     this._playDisposed = false;
+    this._wrapToolsSwitch();
     options = options || {};
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
     this._routeState = normalizeRouteState(null);
@@ -8434,7 +8438,7 @@ Page({
     });
   },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
-  toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },   /* xfer-20261207 POP:工具卡自己从 ⋯ 里长出来(tools-sheet),不再缩放角菜单 */
+  toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this._toolsOrigin = this._pressOrigin || null; this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },
   onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
   closeSessionTools() { this._toolsClose(); },
   /* 定位驱动的两行(自动记录足迹 / 到点提醒)在这一页翻不动:它们跟着系统定位权限走。
@@ -10693,6 +10697,31 @@ Page({
 
   // 2026-10-23 弹层动效:右上角工具菜单原来一帧收起;点遮罩 / 再点按钮先淡出(--cy-motion-fast 140ms)再卸载。
   // 菜单里点某一项去别处(扫码、打开章节…)仍是直接收起,马上接下一层,不会两层同时动。
+  /* motion-pop:原型 openTools 的行 = v.close(); setTimeout(fn, 220) —— 工具卡先收回 ⋯,220ms 后下一张从 ⋯ 长出(原型 .row 不记 LAST_PRESS)。
+   * 行的 bindtap 不动:onLoad 把这几个开卡方法包一层,只在工具卡开着时延后。 */
+  _wrapToolsSwitch() {
+    TOOLS_SWITCH.forEach((k) => {
+      const f = this[k];
+      if (typeof f !== 'function' || f._toolsSwitch) return;
+      const page = this;
+      const w = function () {
+        const a = arguments;
+        if (!page.data.sessionToolsOpen || page.data.toolsOut || page.data.reducedMotion) return f.apply(page, a);
+        const o = page._toolsOrigin;
+        page._toolsClose();
+        clearTimeout(page._toolsSwitchT);
+        page._toolsSwitchT = setTimeout(() => {
+          page._toolsSwitchT = null;
+          if (page._playDisposed) return;
+          page._pressOrigin = o ? Object.assign({}, o, { at: Date.now() }) : null;
+          f.apply(page, a);
+        }, msScaled(220));
+        return undefined;
+      };
+      w._toolsSwitch = true;
+      this[k] = w;
+    });
+  },
   _toolsClose() {
     if (!this.data.sessionToolsOpen) return;
     if (this.data.reducedMotion) { this.setData({ sessionToolsOpen: false, toolsOut: false }); return; }
@@ -10703,7 +10732,7 @@ Page({
       this._toolsOutTimer = null;
       if (this._playDisposed || !this.data.toolsOut) return;
       this.setData({ sessionToolsOpen: false, toolsOut: false });
-    }, 380);   /* xfer-20261207 POP:等工具卡收回 ⋯(原型 sheet close 380ms 后移除) */
+    }, msScaled(380));   /* xfer-20261207 POP:等工具卡收回 ⋯(原型 sheet close 380ms 后移除) */
   },
 
   /** 2026-10-28 通关过场:整个主题走完时先放「三棱锥炸开 → 银色城瘾标志」,播完再露出通关勋章页。探店日与试玩不放。 */

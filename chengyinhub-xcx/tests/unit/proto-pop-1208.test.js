@@ -196,7 +196,7 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
 
 test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那一行长出来;外观变量经页面一层带 lookClass 的包裹传进组件', () => {
   const wxml = read('pages/play/components/story-sheet/index.wxml')
-  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
+  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-ms="\{\{ms\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
   assert.match(wxml, /wx:if="\{\{on\}\}"/, '收回动画跑完才卸')
   const css = read('pages/play/components/story-sheet/index.wxss')
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)
