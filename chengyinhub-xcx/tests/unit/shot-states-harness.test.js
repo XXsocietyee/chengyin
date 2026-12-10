@@ -94,12 +94,14 @@ test('演示内容跟原型 DEMO:九宫格是九个地名 + 已点亮 0/1/4,建�
   assert.deepEqual(b.cellSpecs.map((c) => c.t), ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路']);
   assert.deepEqual(b.filledPositions, [0, 1, 4]);
   assert.deepEqual(h.kitFor('profile').questions.map((q) => q.label), ['你的代号', '你最想找回的东西', '你走路快还是慢']);
+  // harness-fixtures2-1210:相册按服务端形状 —— 开局 config.album.images = [{url, line}](ARS 2907),albumKit 放进 authorImages、
+  // 玩家页不渲染,线上开局是「补照片」上传态(images 空、completionEnabled);完成回执才是玩家照片(猜图 items[i].imageUrl 不变)
   const al = h.kitFor('album', { img: (n) => 'http://x/' + n });
-  assert.equal(al.images.length, 4);
-  assert.equal(al.completionEnabled, false);
-  // games-r4:相册 / 找东西 / 猜图没图 —— 夹具要的文件名(a.jpg、hidden.jpg、p0.jpg)不在 HARNESS.md 让拷的那批里;
-  // 现在用原型 assets 的原名,且形状是组件真读的那个(相册 images[i].url、猜图 items[i].imageUrl)
-  assert.deepEqual(al.images.map((x) => x.url), ['http://x/9914611.jpg', 'http://x/9914612.jpg', 'http://x/9914613.jpg', 'http://x/9914611.jpg']);
+  assert.equal(al.images.length, 0);
+  assert.equal(al.completionEnabled, true);
+  assert.equal(al.title, '相册');
+  assert.equal(al.authorImages.length, 4);
+  assert.equal(h.verdictPatch('album', 'correct', al).images.length, 2);
   assert.equal(h.kitFor('hidden', { img: (n) => 'http://x/' + n }).imageUrl, 'http://x/9914611.jpg');
   assert.deepEqual(h.kitFor('pricePair', { img: (n) => 'http://x/' + n }).items.map((x) => x.imageUrl),
     ['http://x/9914611.jpg', 'http://x/9914612.jpg', 'http://x/9914613.jpg', 'http://x/9914601.jpg']);
