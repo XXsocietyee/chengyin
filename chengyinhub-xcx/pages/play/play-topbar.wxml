@@ -25,9 +25,9 @@
 <proto-sheets kind="{{pSheet || (journeyRewards.show ? 'rewards' : '')}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" reward="{{pReward}}" bind:close="closePSheet" />
 <!-- V3-15 → l-play(业主「改成弹窗」「翻页卡」,proto pop-ext):本章延伸任务是居中弹窗里的翻页卡,一次一张(配图或序号 · 名字 · 说明 · 地点),
      点卡或右下箭头翻到下一张(绕竖轴),「去做」打开那一站的地点卡(utils/story-kit-card.js + play-stage-pops.js) -->
-<view class="lk-popwrap" wx:if="{{storyTasks.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="延伸任务">
+<view class="lk-popwrap lk-popwrap--mo {{lkMo.on ? 'is-on' : ''}} {{lkMo.out ? 'is-out' : ''}} {{reducedMotion ? 'is-rm' : ''}}" style="--ms:{{lkMo.ms || 1}}" wx:if="{{storyTasks.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="延伸任务">
   <view class="lk-pop-mask" bindtap="closeStoryTasks" hover-class="none" aria-role="button" aria-label="关闭延伸任务"></view>
-  <view class="lk-pop ks">
+  <view class="lk-pop ks" change:cmd="{{lkmo.popCmd}}" cmd="{{lkMo.cmd}}" data-ms="{{lkMo.ms || 1}}" data-rm="{{reducedMotion}}">
     <view class="ks__h"><text class="ks__t lk-title">延伸任务</text><view class="ks__x" bindtap="closeStoryTasks" aria-role="button" aria-label="关闭延伸任务" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="31" /></view></view>
     <view class="ks__b">
       <view class="xd" aria-live="polite">

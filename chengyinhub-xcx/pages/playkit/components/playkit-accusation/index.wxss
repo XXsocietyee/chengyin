@@ -101,6 +101,7 @@
 }
 .ac-cf.is-on .ac-cf__mask { opacity: 1; }
 .ac-cf.is-on .ac-cf__panel { opacity: 1; transform: none; }
+.ac-cf.is-out { pointer-events: none; }   /* 原型 .mg-popw.out:收回途中点击穿过 */
 .ac-cf__ava { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; }   /* ds-ok 原型 64px 圆 */
 .ac-cf__ava-img { width: 100%; height: 100%; }
 .ac-cf__title { line-height: 1.3; }   /* ds-ok 原型 .kend .kt 24px */

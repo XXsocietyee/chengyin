@@ -11,7 +11,7 @@
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
 <wxs src="../../utils/wxs/img.wxs" module="img" />
-<wxs src="../../utils/wxs/press.wxs" module="press" /><!-- xfer-20261207 POP:按下的液体弹簧(原型 spring.js),根节点整页委托 -->
+<wxs src="../../utils/wxs/press.wxs" module="press" /><wxs src="../../components/proto-pop/morph.wxs" module="lkmo" /><!-- lk-popwrap 弹窗长出 / 收回(原型 spring.js liquidOpen / liquidClose) --><!-- xfer-20261207 POP:按下的液体弹簧(原型 spring.js),根节点整页委托 -->
 <!-- HUD 槽位契约:同槽同一时刻只允许一个浮层,优先级写在 hud-slots.wxs,别再手工调 top 避让 -->
 <wxs src="../../utils/wxs/hud-slots.wxs" module="hud" />
 <wxs src="./utils/wxs/ring.wxs" module="ring" />

@@ -9,6 +9,7 @@
 const gameShell = require('./game-shell.js');
 const kitAim = require('./kit-aim.js');
 const companion = require('./play-companion.js');   // 2026-12-07 陪伴角色(原型 pet3d / character):顶栏角色钮 + 浮卡
+const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');   // 延伸任务弹窗的开关动效(原型 pop())
 
 const KIT_FULLSCREEN_FROM_CARD = ['album', 'ballshake', 'reaction', 'countdown', 'predict', 'random', 'stopwatch', 'hidden'];
 /* l-play(proto pop-branch):分支剧情在流里也是一张入口卡,点开不是整屏而是居中弹窗(index.wxml 的 playKit.pop) */
@@ -105,9 +106,9 @@ function methods() {
       kitAim.reaimWhenSettled(this, anchor);
     },
     openStoryTasks() {
-      if ((this.data.storyTasks.rows || []).length) this.setData({ 'storyTasks.show': true, extDeck: { idx: 0, flipping: false } });   // l-play:翻页卡从第一张开始
+      if ((this.data.storyTasks.rows || []).length) this.setData({ 'storyTasks.show': true, extDeck: { idx: 0, flipping: false } }, () => lkPopIn(this));   // l-play:翻页卡从第一张开始;原型 pop() 从按下的控件长出
     },
-    closeStoryTasks() { this.setData({ 'storyTasks.show': false }); },
+    closeStoryTasks() { lkPopOut(this, () => this.setData({ 'storyTasks.show': false })); },
     /** 顶栏角色钮 → 陪伴角色浮卡(utils/play-companion.js;戳、换图、震动都在 components/play-companion 里) */
     openCompanion() {
       if (this.data.companionInfo && !this.data.companionOpen) this.setData({ companionOpen: true });
@@ -131,7 +132,8 @@ function methods() {
     openStoryTask(e) {
       const id = e && e.currentTarget && e.currentTarget.dataset.nodeid;
       const node = (this.data.nodes || []).find((n) => String(n.nodeId) === String(id));
-      this.setData({ 'storyTasks.show': false });
+      if (this.data.lkMo && this.data.lkMo.out) return;
+      lkPopOut(this, () => this.setData({ 'storyTasks.show': false }));
       if (node && !node.done) this.openSheet(node);
     },
   };
