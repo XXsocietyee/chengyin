@@ -43,12 +43,7 @@
 .cstart__go{ display:flex; align-items:center; justify-content:center; min-height:var(--cy-btn-h); border-radius:var(--cy-radius-pill); background:var(--cy-color-text-primary); color:var(--cy-color-text-inverse); font-size:var(--cy-type-button); font-weight:600; }
 .cstart__go.is-busy{ opacity:.5; }
 
-/* —— E4 角色卡:深色半屏 —— */
-.ccard-mask{ position:fixed; inset:0; z-index:var(--cy-z-sheet); background:rgba(0,0,0,.5); opacity:0; transition:opacity var(--cy-motion-read-rise, 180ms) var(--cy-ease-out, ease-out); } /* ds-ok 遮罩 */
-.ccard{ position:fixed; left:0; right:0; bottom:0; z-index:var(--cy-z-sheet); box-sizing:border-box; max-height:80vh; overflow-y:auto; padding:var(--cy-space-6) var(--cy-space-5) calc(env(safe-area-inset-bottom) + var(--cy-space-6)); border-radius:var(--cy-radius-xl) var(--cy-radius-xl) 0 0; background:var(--cy-color-bg-elevated); color:var(--cy-color-text-primary); transform:translateY(100%); transition:transform var(--cy-motion-read-transition, 320ms) var(--cy-ease-out, ease-out); }
-.ccard-mask.is-in{ opacity:1; }
-.ccard.is-in{ transform:none; }
-.play--reduced-motion .ccard, .play--reduced-motion .ccard-mask{ transition:none; }
+/* —— E4 角色卡(壳 = proto-sheet) —— */
 .ccard__head{ display:flex; align-items:center; gap:var(--cy-space-3); }
 .ccard__face{ flex:none; width:112rpx; height:112rpx; border-radius:50%; overflow:hidden; }
 .ccard__face--i{ display:flex; align-items:center; justify-content:center; font-size:44rpx; font-weight:600; color:#FFFFFF; } /* ds-ok 角色色底上的白字首字 */

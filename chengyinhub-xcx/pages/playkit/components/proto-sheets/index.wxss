@@ -35,7 +35,7 @@
 .rc__n { font-weight: 800; font-size: 108rpx; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } /* ds-ok 原型 56px */
 .rc__u { font-weight: 600; font-size: 29rpx; line-height: 1; color: var(--tsh-mute); } /* ds-ok 原型 15px */
 .rc__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 12rpx; border-radius: 6rpx; overflow: hidden; background: rgba(127,127,127,.22); } /* ds-ok 原型 6px */
-.rc__fill { height: 100%; border-radius: 6rpx; background: linear-gradient(90deg, #34C759, #32ADE6, #AF52DE, #FF7A18); } /* ds-ok 原型分数条渐变 */
+.rc__fill { height: 100%; border-radius: 6rpx; background: var(--lk-a, currentColor); } /* ds-ok 原型分数条;12-10 业主:不用彩色渐变,随外观主色 */
 .rc__facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15rpx; margin-bottom: 12rpx; } /* ds-ok 原型 gap 8 / 下 6 */
 .rc__f { padding: 19rpx 8rpx; border-radius: 27rpx; background: rgba(127,127,127,.12); text-align: center; font-weight: 500; font-size: 23rpx; line-height: 1.3; color: var(--tsh-mute); } /* ds-ok 原型 10px 4px / 14 / 12px */
 .rc__fv { display: block; font-weight: 700; font-size: 35rpx; line-height: 1.2; color: var(--lkp-ink, currentColor); font-variant-numeric: tabular-nums; } /* ds-ok 原型 18px */

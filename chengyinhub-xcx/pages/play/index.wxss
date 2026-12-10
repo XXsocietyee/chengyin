@@ -175,10 +175,9 @@ page { background: var(--cy-color-bg-page); }
 .jkv__go{ flex:none; margin-left:15rpx; width:19rpx; height:29rpx; } /* ds-ok 原型 .darr 的位置;字形取共用的 .darr(style/proto-sheet.wxss),L01-152 */
 .jkv.is-locked{ opacity:.42; } /* ds-ok 原型 .drow.is-off —— 未点亮的站不剧透 */
 .mini{ margin-top:15rpx; font-size:21rpx; color:#5B6472; } /* ds-ok 原型 .mini 11px --t3 / 上 8px */
-/* 右上角那枚圆 ✕,与漫游那层壳同一件(原型 .sheet .sx)
-   2026-09-18 用户裁决:✕ 一律纯字形无圆底,与 cy-scene-sheet 同口径。 */
+/* 12-10 业主:关闭钮同 proto-sheet .sh__x(58rpx 圆 + cy-icon close 27) */
 .sheet__x{ position:absolute; right:31rpx; top:31rpx; width:58rpx; height:58rpx; border-radius:50%;
-  background:transparent; display:flex; align-items:center; justify-content:center; z-index:3; } /* ds-ok 原型 .sheet .sx 30px 热区,底色已按裁决去掉 */
+  background:rgba(var(--lk-ink-rgb, 255,255,255), .1); color:var(--lk-ink, #FFFFFF); display:flex; align-items:center; justify-content:center; z-index:3; } /* ds-ok 同 proto-sheet .sh__x 圆 */
 .sheet__x::after{ content:''; position:absolute; left:50%; top:50%; width:88rpx; height:88rpx; transform:translate(-50%,-50%); }
 
 .place-hook { margin:var(--cy-space-2-5) 0; padding:var(--cy-space-2-5) 24rpx; background: var(--cy-color-play-accent-soft); /* ds-ok Figma 实测(用户裁决字面值) */

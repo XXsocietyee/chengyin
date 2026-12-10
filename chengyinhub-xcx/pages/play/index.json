@@ -60,6 +60,7 @@
     "proto-bag": "/pages/playkit/components/proto-bag/index",
     "proto-sheets": "/pages/playkit/components/proto-sheets/index",
     "proto-pop": "/components/proto-pop/index",
+    "proto-sheet": "/components/proto-pop/sheet/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
     "cy-map-popup": "/pages/play/components/map-popup/index"

@@ -147,7 +147,7 @@
       <view class="cfs__sheet" aria-role="dialog" aria-label="这一趟">
         <view class="cfs__grab"></view>
         <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="cfs__shb">
-          <view class="cfs__shtop"><text class="cfs__shk">这一趟</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="关闭" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"></view></view></view>
+          <view class="cfs__shtop"><text class="cfs__shk">这一趟</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="关闭" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"><cy-icon name="close" size="27" /></view></view></view>
           <view class="cfs__shh">{{souvenir.title}}</view>
           <view class="rc__score" wx:if="{{sheet.score}}">
             <text class="rc__score-n">{{sheet.score.total}}</text>

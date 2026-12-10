@@ -2,7 +2,7 @@
 <view class="ag-mask" catchtouchmove="noop" bindtap="close" aria-role="button" aria-label="关闭高级玩法" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="ag ag--{{_kind}}">
   <view class="ag__grab"></view>
-  <view class="ag__head"><view><text class="ag__title">{{_title}}</text></view><view class="ag__close" bindtap="close" aria-role="button" aria-label="关闭高级玩法" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="44" /></view></view>
+  <view class="ag__head"><view><text class="ag__title">{{_title}}</text></view><view class="ag__close" bindtap="close" aria-role="button" aria-label="关闭高级玩法" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="27" /></view></view>
   <scroll-view scroll-y class="ag__scroll">
     <view class="ag__loading" wx:if="{{loading}}">正在准备玩法…</view>
     <!-- 只重放持久化原意图，版本和幂等键不变。 -->
