@@ -293,11 +293,13 @@ function gameMount(kit) {
 
 // 没有对 / 错之分的玩法(抛硬币、音乐角、签到…):只拍 start 与「完成」,wrong 记 n/a
 const NO_VERDICT = ['coin', 'dice', 'musiccorner', 'silentorder', 'slowtask', 'steps', 'countdown', 'random', 'album', 'note', 'profile', 'dailySign', 'diyname', 'scan', 'bingo', 'predict', 'branch'];
+// 原型里没有判错这一态的玩法(games.js:181 / :193 / :199 只有 api.ok):wrong 记 n/a,不拍(VERDICT 1210-4)
+const NO_WRONG = ['compass', 'shake', 'shout'];
 /** 判完的样子 = 服务端回包把这些字段写回 kit(与 playkit-view 产出的字段同名);组件内部状态不在这里伪造 */
 function verdictPatch(key, phase, kit) {
   if (phase === 'start') return {};
   const k = kit || {};
-  if (phase === 'wrong' && NO_VERDICT.indexOf(key) >= 0) return null;
+  if (phase === 'wrong' && (NO_VERDICT.indexOf(key) >= 0 || NO_WRONG.indexOf(key) >= 0)) return null;
   const ok = phase === 'correct';
   const p = ok
     ? { attempts: 1, finished: true, passed: true, lastCorrect: true, solved: true, done: true }
@@ -307,11 +309,17 @@ function verdictPatch(key, phase, kit) {
   if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
-  if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
+  // VERDICT 1210-4:补上各玩法自己画判定要读的那个回执字段,harness 拍到的是玩法自己的 ✓ / ✗,不是开局
+  if (k.type === 'estimate') Object.assign(p, ok ? { submitted: true, locked: true, tier: 'HIT', guess: 84, answer: 84 } : { submitted: false, locked: false, tier: 'FAR' });
+  if (k.type === 'hangman' && ok) p.display = '霞飞路';   // 原型 DEMO.hangman 的答案:「补全了：霞飞路」
+  if (k.type === 'pricepair' && (k.items || []).length > 1) p.lastPickId = k.items[ok ? 0 : 1].id;
+  if (k.type === 'blindtaste' && ok && (k.options || []).length) Object.assign(p, { selectedKey: k.options[0].key, locked: true });
+  if (k.type === 'journeycheck' && p.receipt) Object.assign(p.receipt, { settled: true, text: ok ? k.successText || '' : k.failText || '' });
   if (k.type === 'compass' || k.type === 'quiethold' || k.type === 'shout') p.success = ok;
   if (key === 'coin') return { done: true, finished: true, face: 'HEADS' };       // 「完成」那张:服务端回的那一面
   if (key === 'dice') return { done: true, finished: true, values: [5] };
   if (key === 'scan') return { done: true, finished: true, reply: k.scanReply || k.reply || '' };   // 「完成」那张:服务端比对通过后回的那句
+  if (key === 'predict' && (k.options || []).length) return { done: true, finished: true, myOptionKey: k.options[0].key };   // 「完成」= 服务端记下了本人选的那一项
   if (NO_VERDICT.indexOf(key) >= 0) return { done: true, finished: true, claimed: true, revealed: true, named: true };
   return p;
 }
@@ -472,7 +480,7 @@ function plan(env) {
 }
 
 module.exports = {
-  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
+  STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, NO_WRONG, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
   motionScale, frameOpts, frameSteps, frameName, FLOW_SEQ, flowShotName,
