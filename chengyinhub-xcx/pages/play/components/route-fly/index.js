@@ -53,10 +53,9 @@ Component({
     // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
     cardOn(on) {
       if (on) this._celebrate(); // 卡浮上时还没放过就补放(开场视频播完定格后直接出卡;动画路线在拉回结束时已放过)
-      if (!on || this.data.look !== 'paper' || this._tearAsked) return;
-      this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
-      wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
+      if (on) this._tear();
     },
+    legOn(on) { if (on) this._tear(); },   // owner 12-10:章间路线卡也是标准弹层材质,纸本同样要毛边与印字边
     layout() { this._try(); },
   },
   lifetimes: {
@@ -77,6 +76,12 @@ Component({
     detached() { this._stop(); clearInterval(this._wd); this._fxOff = true; },
   },
   methods: {
+    /** 纸本路线卡(开场 / 章间同一套)的毛边遮罩与按钮印字边:卡一出现按实际尺寸生成一次 */
+    _tear() {
+      if (this.data.look !== 'paper' || this._tearAsked) return;
+      this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
+      wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
+    },
     /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
     _try() {
       const L = this.data.layout;
