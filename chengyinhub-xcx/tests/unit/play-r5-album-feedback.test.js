@@ -388,7 +388,8 @@ for (const present of ['fullscreen', 'inline']) {
 test('反馈：重入/章内自动继续均不能跳过待选反馈，终点才继续', () => {
   const saved = global.setTimeout;
   const timers = [];
-  global.setTimeout = callback => { timers.push(callback); return 1; };
+  // FEEDBACK 1210:就地开的内嵌玩法会排两次「把主按钮抬出渐隐」(kit-aim liftSoon,fn.kitLift),只滚不推进,不算自动继续
+  global.setTimeout = callback => { if (!callback.kitLift) timers.push(callback); return 1; };
   try {
     const { page, game } = setup(feedbackView());
     page.data.chapterFull = true; page._storyOpenNode = true; page._freshStoryGame = '29';

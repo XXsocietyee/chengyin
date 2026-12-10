@@ -60,4 +60,16 @@ function liftAction(page, anchor, t0) {
     });
 }
 
-module.exports = { reaimWhenSettled, liftBy, liftAction, FADE_RPX };
+/** 就地开的内嵌玩法:等卡排好(选项 / 音频条异步到)再看两次;已经露着就什么都不做 */
+const LIFT_SOON_MS = [700, 1600];
+function liftSoon(page, anchor) {
+  const t0 = Date.now();
+  (page._kitLiftSoon || []).forEach(clearTimeout);
+  page._kitLiftSoon = LIFT_SOON_MS.map((ms) => {
+    const fn = () => liftAction(page, anchor, t0);
+    fn.kitLift = true;   // 只量、只滚故事流,不推进剧情(单测据此把它和「自动继续」分开)
+    return setTimeout(fn, ms);
+  });
+}
+
+module.exports = { reaimWhenSettled, liftBy, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS };

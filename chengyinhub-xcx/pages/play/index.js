@@ -8704,6 +8704,11 @@ Page({
       // 第一次是带动画的长距离滚动,途中上方段落还在重排(入场标记),实测会偏 95px 停在顶栏底下;
       // 动画结束后再对准一次(短距离,不会再偏)。ponytail: 固定 1200ms(实测 600ms 仍在重排),改动画要跟着改。
       kitAim.reaimWhenSettled(this, anchor, current);   // 等章首入场走完再对准(固定 1200ms 不够,入场最长约 3 秒)
+      this._kitLiftedFor = String(this._playKitNodeId);   // reaim 之后自己会抬一次主按钮
+    } else if (inline && this.data.chapterFull && this._kitLiftedFor !== String(this._playKitNodeId)) {
+      // 就地开的内嵌玩法(块早已在流里,不对准):也要把主按钮抬出底部渐隐(lead 12-10 纸本 听歌识曲「确认」被压),每站一次
+      this._kitLiftedFor = String(this._playKitNodeId);
+      kitAim.liftSoon(this, 'chapter-kit-' + this._playKitNodeId);
     }
   },
 

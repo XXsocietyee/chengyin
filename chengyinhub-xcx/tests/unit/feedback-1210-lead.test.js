@@ -73,3 +73,24 @@ test('主按钮露出来:对准之后真的去量、去滚;玩家碰过故事流
   assert.match(wxml, /<view id="kitblk-\{\{item\.nodeId\}\}" wx:elif="\{\{item\.kind === 'journeyCheck'\}\}" class="chfull__kit /);
   assert.match(read('pages/play/utils/kit-aim.js'), /setTimeout\(\(\) => liftAction\(page, anchor, t0\), LIFT_AFTER_MS\)/);
 });
+
+test('就地开的内嵌玩法(块早在流里、不对准)也抬主按钮:每站一次,700 / 1600ms 各量一次(lead 12-10 纸本 听歌识曲「确认」)', () => {
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const js = read('pages/play/index.js');
+  assert.match(js, /\} else if \(inline && this\.data\.chapterFull && this\._kitLiftedFor !== String\(this\._playKitNodeId\)\) \{/);
+  assert.match(js, /kitAim\.liftSoon\(this, 'chapter-kit-' \+ this\._playKitNodeId\);/);
+  assert.match(js, /this\._kitLiftedFor = String\(this\._playKitNodeId\);   \/\/ reaim 之后自己会抬一次主按钮/);
+  assert.deepEqual(A.LIFT_SOON_MS, [700, 1600]);
+  const real = global.setTimeout, realC = global.clearTimeout; const q = [];
+  global.setTimeout = (fn, ms) => { q.push([fn, ms]); return q.length; }; global.clearTimeout = () => {};
+  const scrolled = [];
+  const realWx = global.wx; global.wx = { getWindowInfo: () => ({ windowWidth: 390 }) };
+  try {
+    const page = { data: { chapterFull: true, reducedMotion: false }, createSelectorQuery: () => ({ select() { return this; }, fields() { return this; },
+      exec(cb) { cb([{ node: { scrollTo: (o) => scrolled.push(o.top) }, height: 676, top: 0, scrollTop: 0 }, { top: 120, bottom: 760, paddingBottom: '60px' }]); } }) };
+    A.liftSoon(page, 'chapter-kit-5');
+    assert.deepEqual(q.map((x) => x[1]), [700, 1600]);
+    q[0][0]();
+    assert.equal(scrolled.length, 1); assert.ok(scrolled[0] > 0);
+  } finally { global.setTimeout = real; global.clearTimeout = realC; global.wx = realWx; }
+});
