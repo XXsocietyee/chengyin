@@ -4,7 +4,7 @@
      见证码是服务端发的真码,由店员用微信扫 —— 原型里那颗「演示 · 店员扫到了」是演示按钮,不上正式。 -->
   <view class="so">
     <!-- 内嵌卡(gkLook):眉标 / 题目用卡上的 .gk__k / .gk__t(原型 .gk--inline 眉标 + 题目) -->
-    <view class="{{gkLook ? 'gk__k' : 'so__k'}}">{{eyebrow}}</view>
+    <view class="{{gkLook ? 'gk__k' : 'so__k'}}">{{eyebrow || '沉默点单'}}</view>
     <view class="{{gkLook ? 'gk__t' : 'so__t'}}">{{title}}</view>
     <view class="so__desc" wx:if="{{rule}}">{{rule}}</view>
 

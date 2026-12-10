@@ -6,7 +6,7 @@
       <cy-icon name="close-sm" size="44" />
     </view>
     <!-- 内嵌卡(gkLook):眉标 / 题目用卡上的 .gk__k / .gk__t(原型 .gk--inline),故事流里不出 ✕ -->
-    <view class="{{gkLook ? 'gk__k' : 'pk-eyebrow'}}">{{eyebrow}}</view>
+    <view class="{{gkLook ? 'gk__k' : 'pk-eyebrow'}}">{{eyebrow || '跨日慢任务'}}</view>
     <view class="{{gkLook ? 'gk__t' : 'pk-title'}}">{{title}}</view>
 
     <!-- 未开始:一句话 + 一个按钮,不要求任何前置动作(稿:低摩擦开始) -->

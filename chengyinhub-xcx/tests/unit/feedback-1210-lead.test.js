@@ -94,3 +94,18 @@ test('就地开的内嵌玩法(块早在流里、不对准)也抬主按钮:每�
     assert.equal(scrolled.length, 1); assert.ok(scrolled[0] > 0);
   } finally { global.setTimeout = real; global.clearTimeout = realC; global.wx = realWx; }
 });
+
+test('眉题空串也不只剩城市那颗方点:治愈音乐角 / 沉默点单 / 跨日慢任务 / 盲品 空了就用原型 KIT_LABEL(lead 12-10 cyber-empty-kicker-dot)', () => {
+  const K = 'pages/playkit/components/playkit-';
+  for (const [f, label] of [['musiccorner/body.wxml', '治愈音乐角'], ['silentorder/body.wxml', '沉默点单'], ['slowtask/body.wxml', '跨日慢任务'], ['blindtaste/index.wxml', '盲品']]) {
+    assert.ok(read(K + f).includes("{{eyebrow || '" + label + "'}}"), f);
+  }
+  // 再没有别的眉题直接渲染一个可能为空的变量
+  const dir = path.join(ROOT, 'pages/playkit/components');
+  const bare = [];
+  for (const k of fs.readdirSync(dir)) for (const f of ['index.wxml', 'body.wxml']) {
+    const p = path.join(dir, k, f); if (!fs.existsSync(p)) continue;
+    for (const m of fs.readFileSync(p, 'utf8').matchAll(/<view class="[^"]*\bgk__k\b[^"]*"[^>]*>\{\{\s*[\w.]+\s*\}\}<\/view>/g)) if (!/wx:if/.test(m[0])) bare.push(k + '/' + f);
+  }
+  assert.deepEqual(bare, []);
+});

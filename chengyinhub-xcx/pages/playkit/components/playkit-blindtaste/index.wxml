@@ -6,7 +6,7 @@
        眉标是卡眉(.gk__k)、右上角问答类角标、三颗主钮排在卡里。台面的卡框名单(play-stage CARD_TYPES)里没有盲品,所以卡由玩法自己画。整屏照旧无框。 -->
   <view class="bt g-col {{gkInl ? 'bt--card gk--inl' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'bt--reduced' : ''}} {{eyes === 'closed' ? 'bt--closed' : ''}} {{eyes === 'peek' ? 'bt--peek' : ''}}">
     <view wx:if="{{gkInl}}" class="gk__ic gk-badge gk-badge--qa {{selectedKey ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="{{gkInl ? 'gk__k' : 'g-kicker'}} pe pe--blur">{{eyebrow}}</view>
+    <view class="{{gkInl ? 'gk__k' : 'g-kicker'}} pe pe--blur">{{eyebrow || '盲品'}}</view>
     <view class="bt__title pe pe--blur">{{title || '闭上眼，尝一口，猜猜是哪一种'}}</view>
 
     <!-- 三步:走到哪一步就亮到哪一步。整句步骤只给读屏 -->
