@@ -5,7 +5,6 @@
  *   hints    提示 · 站名   —— 这一站已看过的提示,一次一条
  *   recap    这一趟       —— 分数条 · 四格读数 · 本局结局 · 他们怎么看你 · 成就 · 本外观的收藏
  *   settings 游玩设置     —— 动态效果 / 大字号 / 角色语音 / 背景音乐 四个开关(接页面原有开关)
- *   share    分享卡       —— 封面 · 主题名 · 我点亮了 N 处 · 城市 · 小程序码
  * 只用页面上已有的数;没有的槽不编。 */
 
 /* 原型 stamps.js STAMP_KIND:每个外观收的东西叫法不同 */
@@ -110,12 +109,6 @@ function recapView(src) {
   };
 }
 
-function shareView(src) {
-  const s = src || {};
-  const lit = doneOf(s.nodes);
-  return { cover: text(s.cover), title: text(s.topicName), line: '我点亮了 ' + lit + ' 处' + (text(s.city) ? ' · ' + text(s.city) : ''), qr: text(s.qr) };
-}
-
 /* 原型 stop.js settings():四个开关,每个一行小字;开关状态读页面原有数据 */
 function settingsView(src) {
   const s = src || {};
@@ -131,4 +124,4 @@ function settingsView(src) {
   };
 }
 
-module.exports = { settingsView, STAMP_NOUN, recordView, rewardsView, hintsView, recapView, shareView, currentNode, verdict, minutesOf };
+module.exports = { settingsView, STAMP_NOUN, recordView, rewardsView, hintsView, recapView, currentNode, verdict, minutesOf };

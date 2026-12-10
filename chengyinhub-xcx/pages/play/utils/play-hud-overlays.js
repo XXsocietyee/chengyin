@@ -244,7 +244,7 @@ function methods(req, keyFactory) {
     },
     _charProg() {
       const d = this.data, nodes = Array.isArray(d.nodes) ? d.nodes : [];
-      return { done: d.doneCount || 0, total: d.total || 0, act: Number((d.themeBag || {}).actions) || 0,
+      return { done: d.doneCount || 0, total: d.total || nodes.length, act: Number((d.themeBag || {}).actions) || 0,
         right: nodes.filter(n => n && n.done && (n.vm === 1 || n.vm === 3) && !(n.usedHints || []).length).length };
     },
     _charYou() { return (this._castProfile && this._castProfile.name) || ''; },

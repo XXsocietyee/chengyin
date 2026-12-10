@@ -317,15 +317,17 @@ function methods() {
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
       if (!node) { this.openStoryMap(); return; }
-      if (!L || !L.img) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // proto/pop-1208 r2:没有烘好的平面图也出导航弹层(不画图,只写拿得到的距离)
-      const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
+      const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
+      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
+      const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       this._flatImage(() => {
-        this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: this._flyFlat, kind: this._flyKind(), si, p: this._flatProgress(L, si),
+        this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, p: this._flatProgress(L, si), full,
           stop: { num: si + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
       });
     },
     closeMapPopup() { this.setData({ 'mapPopup.show': false }); },
+    openMapFull() { this.setData({ 'mapPopup.show': false }); this.openStoryMap(); },
     /** 「先听 X 说两句」(原型 greet):角色开场白 */
     openBriefGreet() {
       const story = (this._look && this._look.story) || {};

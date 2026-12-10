@@ -18,6 +18,8 @@
 //   MODE=games LOOK=PAPER/YELLOW GAMES=qaPick,sort node scripts/_shot_states.js # 44 玩法 × start/correct/wrong → OUT/games/<look>-<key>-<phase>.png
 //   MODE=looks STATES=read,tools node scripts/_shot_states.js                   # 合成玩家主题 × 4 外观 × 5 配色 → OUT/looks/<style>-<palette>-<state>.png
 //   node scripts/_shot_states.js --plan                                         # 不连 DevTools,只打印将要拍的文件清单(自检用)
+//   MOTION_SCALE=10 MODE=frames STATES=tools,charCard FRAMES=40 FRAME_MS=150 node scripts/_shot_states.js
+//                                                                               # 慢放逐帧:触发状态后每 FRAME_MS 拍一帧 → OUT/frames/<theme>-<state>/f000.png …
 //   python3 scripts/_pixdiff_batch.py --proto ../docs/handoff/proto-parity-1208/shots/proto --mp /tmp/mp --out /tmp/mp/diff
 //
 // ── 环境变量 ─────────────────────────────────────────────────────────────────────
@@ -25,6 +27,9 @@
 //   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT)
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
+//   MOTION_SCALE 慢放倍数(默认 1;0.1–50):写 getApp().globalData.motionScale,所有接了 utils/motion-scale.js 的时长 × 它。
+//                frames 模式只在「触发步」之前才设(前面的开场 / 章门照原速走完),拍完还原为 1
+//   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
 //
 // ── 安全 ─────────────────────────────────────────────────────────────────────────
 //   绝不打生产:连上后读 getApp().globalData.siteBaseUrl。不是 127.0.0.1 / localhost 时,把 wx.request / uploadFile /
@@ -279,7 +284,7 @@ function verdictPatch(key, phase, kit) {
     : { attempts: 1, finished: false, passed: false, lastCorrect: false, failureSeq: 1, feedback: '不对，再想想。', lastFeedback: '不对，再想想。' };
   if (k.type === 'qa' && k.mode === 'pick' && (k.options || []).length) p.lastOptionId = k.options[ok ? 0 : 1].id;
   if (k.type === 'qa' && k.mode === 'pick' && ok) p.answerId = k.options[0].id;
-  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'CORRECT', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
+  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
   if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
   if (k.type === 'estimate') Object.assign(p, { submitted: true, locked: ok });
@@ -364,9 +369,43 @@ const PROTO_STATE_NAMES = ['showHome', 'showBrief', 'greet', 'leaveConfirm', 'li
 Object.assign(STATE_STEPS, PROTO_STEPS);
 const PROTO_STATES = PROTO_STATE_NAMES.filter((n) => !MISSING[n]);
 
+/* ---------- 慢放 / 逐帧(proto/motion-pop-1208)---------- */
+/** MOTION_SCALE → 倍数;空 = 1;不是 0.1–50 的数就报错(不静默按原速拍) */
+function motionScale(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return 1;
+  const s = Number(v);
+  if (!(s >= 0.1 && s <= 50)) throw new Error('MOTION_SCALE must be a number in 0.1–50, got ' + v);
+  return s;
+}
+function intIn(v, def, lo, hi, what) {
+  if (v === undefined || v === null || String(v).trim() === '') return def;
+  const n = Number(v);
+  if (!(Number.isInteger(n) && n >= lo && n <= hi)) throw new Error(what + ' must be an integer in ' + lo + '–' + hi + ', got ' + v);
+  return n;
+}
+/** FRAMES / FRAME_MS */
+function frameOpts(env) { return { n: intIn(env.FRAMES, 24, 1, 400, 'FRAMES'), gap: intIn(env.FRAME_MS, 100, 16, 5000, 'FRAME_MS') }; }
+const isWaitStep = (s) => Array.isArray(s) && (s[0] === 'wait' || s[0] === 'await');
+/** 逐帧:去掉末尾的等待(那段时间正是要拍的),返回 { steps, trigger } —— trigger = 最后一个真正做事的步骤下标(在它之前设慢放) */
+function frameSteps(steps) {
+  const out = (steps || []).slice();
+  while (out.length && Array.isArray(out[out.length - 1]) && out[out.length - 1][0] === 'wait') out.pop();
+  let trigger = -1;
+  for (let i = out.length - 1; i >= 0; i--) if (!isWaitStep(out[i])) { trigger = i; break; }
+  return { steps: out, trigger };
+}
+function frameName(theme, state, i) { return 'frames/' + theme + '-' + state + '/f' + String(i).padStart(3, '0'); }
+
 /** --plan:列出将要写的文件(不连 DevTools) */
 function plan(env) {
   const mode = env.MODE || 'states';
+  motionScale(env.MOTION_SCALE);
+  if (mode === 'frames') {
+    const { n } = frameOpts(env);
+    const out = [];
+    themeKeys(env.THEMES).forEach((t) => stateList(env.STATES).forEach((s) => { for (let i = 0; i < n; i++) out.push(frameName(t, s, i)); }));
+    return out;
+  }
   if (mode === 'states') {
     const out = [];
     themeKeys(env.THEMES).forEach((t) => stateList(env.STATES).forEach((s) => out.push(shotName(t, s))));
@@ -386,13 +425,14 @@ function plan(env) {
     lookMatrix().forEach((l) => states.forEach((s) => out.push(lookShotName(l, s))));
     return out;
   }
-  throw new Error('unknown MODE ' + mode + ' (states|games|looks)');
+  throw new Error('unknown MODE ' + mode + ' (states|games|looks|frames)');
 }
 
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
+  motionScale, frameOpts, frameSteps, frameName,
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -541,7 +581,7 @@ async function runStep(mp, step) {
       await call(() => { const p = getCurrentPages().slice(-1)[0]; if (!p.data.navMap) p.onNavTap(); if (typeof p._radarPaint === 'function') p._radarPaint(true); });
       let radar = false;   // 雷达底图是离屏画布异步烘的:等它到了再点,否则 onNavTap 会走大地图分支
       for (let i = 0; i < 15 && !radar; i++) { await sleep(200); radar = await call(() => !!getCurrentPages().slice(-1)[0].data.radarImg); }
-      await mp.evaluate((r) => { const p = getCurrentPages().slice(-1)[0]; if (r) p.onNavTap(); else if (p.openMapPopup) p.openMapPopup(); }, radar);
+      await mp.evaluate((r) => { const p = getCurrentPages().slice(-1)[0]; if (r) p.onNavTap(); else if (p.openMapPopup && !(p.data.mapPopup && p.data.mapPopup.show)) p.openMapPopup(); }, radar);
       await sleep(600);   // openMapPopup 在 _flatImage 回调里才 setData
       const how = await call(() => { const p = getCurrentPages().slice(-1)[0]; return p.data.mapPopup && p.data.mapPopup.show ? '' : 'mapPopup not shown (no flat layout → story map)'; });
       return radar ? how : ['radar image never baked; called openMapPopup directly', how].filter(Boolean).join('; ');
@@ -603,16 +643,22 @@ async function runStep(mp, step) {
     case 'castFixture': {   // 预览里 _applyCast 直接返回:用主题自己的向导角色喂一份规范化 cast(cast-config.js normalizeCast 的输入形状)
       const { normalizeCast } = require('../utils/cast-config.js');
       const guide = await call(() => { const p = getCurrentPages().slice(-1)[0]; return ((p._look && p._look.story) || {}).guide || ''; });
-      const cfg = normalizeCast({ enabled: true, cast: [{ id: 'guide', name: guide || '向导', identity: '这条线上的向导', color: '#8E8E93', clues: [] }] });   // ds-ok 白名单色
+      // 头像字与一句话取原型 data.js 的 ex.char(av / d),与原型 cast() = lrow(char.av, char.n, char.d) 同源
+      const CHAR = { 白袜团长: ['猫', '在三条街各有一个主人的胖猫'], 慢邮差老周: ['邮', '送一封迟到了很多年的信'], 海关大钟: ['钟', '外滩江边报时近百年'], 爷爷: ['爷', '画了半幅江南长卷的人'], 老电表: ['电', '155 号窗台罢工带头人'] };
+      const ch = CHAR[guide] || ['', ''];
+      // 原型 cast() 还列 S.pov.povs(多视角主题,data.js POV;官方五条里只有一猫三主有):头像字 av · 名字 · role
+      const POV = { 白袜团长: [['周', '周伯', '永嘉路 · 一楼窗台'], ['林', '林眠', '嘉澜庭 · 拱廊下的画室'], ['苏', '小苏', '步高里 · 牌楼边的小店']] };
+      const cast = [{ id: 'guide', name: guide || '向导', glyph: ch[0], identity: ch[1], color: '#8E8E93', clues: [] }]   // ds-ok 白名单色
+        .concat((POV[guide] || []).map(([g, n, r], i) => ({ id: 'pov' + i, name: n, glyph: g, identity: r, color: '#8E8E93', clues: [] })));   // ds-ok 白名单色
+      const cfg = normalizeCast({ enabled: true, cast });
       return mp.evaluate((c) => { const p = getCurrentPages().slice(-1)[0]; p._castSet(JSON.parse(JSON.stringify(c))); return ''; }, cfg);
     }
     case 'rewardFixture':   // 原型 _proto_states 的 rewardCard 用 ITEMS.cake;小卡由 theme-backpack gainCard 在背包新进物品时给出,这里直接喂同样的一张
       return call(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ pReward: { g: '糕', t: '获得 桂花糕', s: '体力 +2 · 已装进背包', k: Date.now() } }); return ''; });
-    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5)经真实 charView 出视图
-      const { charView } = require('../pages/play/utils/play-hud-overlays.js');
+    case 'charFixture': {   // 我的角色:预览里 _overlayLive 为假;用原型 ST() 的初值(生命 5/5 · 体力 10/10 · 幸运 3/5),经页面自己的 _charView 出视图(站数 / 一次答对取页面真值)
       const attrs = [{ label: '生命值', value: 5, max: 5, percent: 100 }, { label: '体力', value: 10, max: 10, percent: 100 }, { label: '幸运值', value: 3, max: 5, percent: 60 }];
-      const name = await call(() => getCurrentPages().slice(-1)[0].data.topicName || '');
-      return mp.evaluate((v) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: JSON.parse(JSON.stringify(v)) } }); return ''; }, (() => { const v = charView({ attributes: attrs }, name); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }]; return v; })());   // 原型 charCard acts
+      return mp.evaluate((a) => { const p = getCurrentPages().slice(-1)[0]; const v = p._charView({ attributes: a }); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }];   // 原型 charCard acts
+        p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: v } }); return ''; }, attrs);
     }
     case 'toast':   // 页面自己的轻提示(cy-toast,diegetic)
       return call(() => { getCurrentPages().slice(-1)[0].diegetic('完成：选项问答'); return ''; });
@@ -644,6 +690,49 @@ async function shootStates(mp, OUT, env, manifest) {
     }
     // STATES=proto / all:原型有、小程序没有的状态也进 manifest(不拍,记原型画的是什么),_pixdiff_batch 那边是「缺图」
     if (/^(proto|all)$/.test(String(env.STATES || '').trim())) Object.keys(MISSING).forEach((st) => manifest.push({ name: shotName(theme, st), theme, state: st, missing: true, notes: ['MISSING in mini-program: ' + MISSING[st]] }));
+  }
+}
+
+/** 写 getApp().globalData.motionScale(utils/motion-scale.js 读它) */
+async function setMotionScale(mp, s) {
+  return mp.evaluate((v) => { const a = getApp(); if (!a.globalData) a.globalData = {}; a.globalData.motionScale = v; return a.globalData.motionScale; }, s);
+}
+
+/** MODE=frames:每个状态从全新预览走到触发步之前 → 设慢放 → 触发 → 每 FRAME_MS 拍一帧(不等动画落定) */
+async function shootFrames(mp, OUT, env, manifest) {
+  const { convert } = require('./_shot_parity.js');
+  const scale = motionScale(env.MOTION_SCALE);
+  const { n, gap } = frameOpts(env);
+  for (const theme of themeKeys(env.THEMES)) {
+    const data = convert(THEME_KEYS[theme]);
+    if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
+    for (const state of stateList(env.STATES)) {
+      await setMotionScale(mp, 1);
+      await freshPreview(mp, data);
+      const notes = [];
+      const { steps, trigger } = frameSteps(STATE_STEPS[state]);
+      if (trigger < 0) notes.push('no trigger step: frames start from the fresh preview');
+      else await sleep(Number(env.SETTLE_MS || 0));
+      let t0 = Date.now();
+      for (let i = 0; i < steps.length; i++) {
+        if (i === trigger) { await setMotionScale(mp, scale); t0 = Date.now(); }
+        const r = await runStep(mp, steps[i]); if (r) notes.push(r);
+      }
+      if (trigger < 0) { await setMotionScale(mp, scale); t0 = Date.now(); }
+      fs.mkdirSync(path.join(OUT, 'frames', theme + '-' + state), { recursive: true });
+      const at = [];
+      for (let i = 0; i < n; i++) {
+        const wait = t0 + i * gap - Date.now();
+        if (wait > 0) await sleep(wait);
+        at.push(Date.now() - t0);
+        await mp.screenshot({ path: path.join(OUT, frameName(theme, state, i) + '.png') });
+      }
+      await setMotionScale(mp, 1);
+      await assertPreview(mp);
+      manifest.push({ name: theme + '-' + state, theme, state, scale, frames: n, gapMs: gap, atMs: at, notes });
+      console.log('frames', theme + '-' + state, n + ' × ' + gap + 'ms @ ×' + scale, notes.length ? '(' + notes.join('; ') + ')' : '');
+    }
   }
 }
 
@@ -682,7 +771,7 @@ async function shootGames(mp, OUT, env, manifest) {
       }, mount.playKit, mount.inline);
       await sleep(900);
       // 与线上一致(index.js 铺内嵌玩法块那段):第一次对准时上方段落还在入场重排,落定后再对准一次(先清空再设,同值不会再滚)
-      if (mount.inline) { await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: 'chapter-kit-harness' })); }); await sleep(700); }
+      if (mount.inline) { await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; if (typeof p._aimKitBlock === 'function') p._aimKitBlock('harness'); else p.setData({ chapterGameAnchor: '' }, () => p.setData({ chapterGameAnchor: 'chapter-kit-harness' })); }); await sleep(Number(process.env.KIT_SETTLE_MS || 3200)); }   // 走游戏自己的对准(含入场走完再对准),等入场结束再拍
       if (phase !== 'start') { await mp.evaluate((pt) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ 'playKit.kit': JSON.parse(JSON.stringify(Object.assign({}, p.data.playKit.kit, pt))) }); }, patch); await sleep(1400); }
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
@@ -721,16 +810,20 @@ async function main(env) {
   let guard = null;
   try {
     const { convert } = require('./_shot_parity.js');
-    const ids = mode === 'states' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
+    const ids = mode === 'states' || mode === 'frames' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
     const maps = await mapsTable(env.MAP_BASE, ids, (u) => fetch(u).then((r) => (r.ok ? r.json() : null)));
     console.log('map manifests served to wx.request:', Object.keys(maps).length + '/' + ids.length, env.MAP_BASE || '(no MAP_BASE)');
     const g = guard = await guardNetwork(mp, maps);
     console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ requests mocked (non-loopback blocked unless loopback base; map manifests served)' : '(loopback)');
+    const scale = motionScale(env.MOTION_SCALE);
+    if (mode !== 'frames' && scale !== 1) { await setMotionScale(mp, scale); console.log('motionScale', scale); }
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);
+    else if (mode === 'frames') await shootFrames(mp, OUT, env, manifest);
     else if (mode === 'games') await shootGames(mp, OUT, env, manifest);
     else await shootLooks(mp, OUT, env, manifest);
   } finally {
     fs.writeFileSync(path.join(OUT, 'manifest-' + mode + '.json'), JSON.stringify(manifest, null, 1));
+    try { await setMotionScale(mp, 1); } catch (e) { /* 断开时不要紧:globalData 随 DevTools 重编译回到 1 */ }
     if (guard && guard.mocked) { try { await Promise.all(['request', 'uploadFile', 'downloadFile', 'connectSocket'].map((m) => mp.restoreWxMethod(m))); } catch (e) { /* 断开时 DevTools 自会丢弃 mock */ } }
     await mp.disconnect();
   }

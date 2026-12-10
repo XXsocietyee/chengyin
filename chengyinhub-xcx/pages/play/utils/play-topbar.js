@@ -26,9 +26,6 @@ function rimPointer(player, target, heading) {
   if (meters(player, target) <= RIM_METERS) return null;
   return Math.round(((bearing(player, target) - (heading || 0)) % 360 + 360) % 360);
 }
-function readMode() {
-  try { return wx.getStorageSync(NAV_KEY) === 'map' ? 'map' : 'compass'; } catch (e) { return 'compass'; }
-}
 const REL = { ally: '信任', neutral: '中立', guarded: '戒备' };
 function hhmm(at) { const t = Number(at) > 0 ? chinaParts(Number(at)) : null; if (!t) return ''; const p = (n) => (n < 10 ? '0' : '') + n; return p(t.hours) + ':' + p(t.minutes); }  // L02-077
 // 日志里的数值变化用主题自己的叫法(生命值 / 保温储备 …),不写死「HP」
@@ -51,13 +48,11 @@ const data = {
 function methods(req) {
   // 写成 const 对象再返回:台账 / 处理器门禁(xcx-scan)只扫模块里 `const X = {` 的键
   const api = {
-    _initTopbar() {
-      if (readMode() === 'map') this._setNav(true);
-    },
+    _initTopbar() { /* 每局从罗盘开始(原型 core.js:123),不读上一局的选择 */ },
     _stopTopbar() { this._stopHeading(); },
     /** 罗盘点一下 → 地图;地图点一下 → 大地图。 */
     onNavTap() {
-      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openStoryMap(); return; }   // proto-1208:雷达底图没烘出来时不开灰盘,罗盘点一下直接进大地图
+      if (!this.data.navMap) { this._setNav(true); if (!this.data.navMap) this.openMapPopup(); return; }   // 雷达开不出:出导航卡
       if (this.data.radarImg && this.openMapPopup) { this.openMapPopup(); return; }   // parity2:原型点雷达 → 导航弹层(mapPopup)
       this.openStoryMap();
     },
@@ -65,7 +60,7 @@ function methods(req) {
     _setNav(on) {
       // proto-1208(lead r2:左上角出现一个大灰盘):有外观的主题,雷达只画原型那张烘好的平面图;图还没有就留在罗盘,不退到原生地图的灰底
       if (on && this.data.lookOn && !(this._flyLayout && this._flyLayout.img)) on = false;
-      try { wx.setStorageSync(NAV_KEY, on ? 'map' : 'compass'); } catch (e) {}
+      // AUDIT-SYSTEM(业主 12-09「照原型」):原型 core.js:123 每局 S.nav='compass' 重来,不记在本机
       this.setData({ navMap: on, navRim: on ? rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) : null });
       if (on) this._startHeading(); else this._stopHeading();
       if (this._radarPaint) this._radarPaint(true);

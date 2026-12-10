@@ -1,6 +1,7 @@
 <!-- cy-playkit-pricepair · 猜图(2026-12-07 原型 web/src/world/games.js KIT.pricePair 一比一:
      眉题 + 题目 + 2×2 方图;点一张就交 —— 对了绿圈放大 + 「就是这里」+ 继续,错了那张变淡缩小 + 红叉一句)。
      正确项不下发,判定在服务端。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}" tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose" bind:verdict="onVerdict">
@@ -23,7 +24,7 @@
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gmark-d" ok="{{gres.ok}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

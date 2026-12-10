@@ -47,9 +47,47 @@ test('禁用 / 减少动态不挤;data-tr 保留的过渡照写', () => {
 });
 
 test('弹球方向键 / 变色就点 / 倒计时 / 停表的按钮都挂上 press.wxs(hover-class 留作兜底)', () => {
-  for (const name of ['ballshake', 'reaction', 'countdown', 'stopwatch']) {
+  for (const name of ['ballshake', 'reaction', 'countdown', 'stopwatch', 'sort', 'match', 'classify', 'barter']) {
     const wxml = fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${name}/index.wxml`), 'utf8');
     assert.match(wxml, /<wxs module="press" src="..\/..\/utils\/wxs\/press.wxs" \/>/, name);
     assert.match(wxml, /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}"/, name);
   }
+});
+
+test('推理组(排序 / 连线 / 分类 / 以物换物):新加的按压属性里不写 .length(本项目视图层渲染成空)', () => {
+  for (const name of ['sort', 'match', 'classify', 'barter']) {
+    const wxml = fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${name}/index.wxml`), 'utf8');
+    for (const m of wxml.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/, name);
+  }
+  // 连线卡选中时自带 scale(1.03),内联 transform 会盖掉它,所以连线卡不挂弹簧,只挂提交钮
+  const ma = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-match/index.wxml'), 'utf8');
+  assert.equal((ma.match(/press\.down/g) || []).length, 1);
+});
+
+test('问答组(选项问答 / 逐字猜词 / 分支剧情):播放钮、字池、提交钮挂弹簧;带状态 transform 的不挂', () => {
+  const read = (n) => fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${n}/index.wxml`), 'utf8');
+  const tagOf = (wxml, cls) => { const i = wxml.indexOf('class="' + cls); return wxml.slice(i, wxml.indexOf('>', wxml.indexOf('hover-class', i))); };
+  const qa = read('qa'), hm = read('hangman'), br = read('branch');
+  assert.match(tagOf(qa, 'qa__play'), /press\.down/);
+  assert.match(tagOf(qa, 'lp__key'), /press\.down/);
+  // 选项判完要从 .95 弹回(is-pop / is-back),逐字格点中放大到 1.18(is-pop),分支选项有入场位移(pe):内联 transform 会盖掉,这三种不挂
+  assert.doesNotMatch(tagOf(qa, 'qa__opt'), /press\.down/);
+  assert.doesNotMatch(tagOf(hm, 'hm__cell'), /press\.down/);
+  assert.doesNotMatch(tagOf(br, 'br__opt'), /press\.down/);
+  for (const w of [qa, hm, br]) for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/);
+});
+
+test('互动组(猜数字 / 猜图 / 找东西 / 预测 / 翻卡 / 建档 / 留言 / 调音台 / 拍物成卡 / 九宫格 / 相册):按钮挂弹簧,带状态 transform 的不挂', () => {
+  const read = (n) => fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${n}/index.wxml`), 'utf8');
+  for (const n of ['estimate', 'pricepair', 'hidden', 'predict', 'random', 'profile', 'note', 'mixer', 'objectcard', 'bingo', 'album']) {
+    const w = read(n);
+    assert.match(w, /<wxs module="press" src="..\/..\/utils\/wxs\/press.wxs" \/>/, n);
+    for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/, n);
+  }
+  // 翻卡扇面 / 猜图格用独立 scale 属性且有翻开 / 揭晓位移,预测选项有判后弹回,九宫格点亮会放大,快门有忙态:这些不挂
+  const tagOf = (w, cls) => { const i = w.indexOf('class="' + cls); return w.slice(i, w.indexOf('>', w.indexOf('hover-class', i))); };
+  assert.doesNotMatch(tagOf(read('random'), 'dk__card'), /press\.down/);
+  assert.doesNotMatch(tagOf(read('pricepair'), 'pp__i'), /press\.down/);
+  assert.doesNotMatch(tagOf(read('bingo'), 'bg__c'), /press\.down/);
+  assert.doesNotMatch(tagOf(read('objectcard'), 'oc__shutter'), /press\.down/);
 });

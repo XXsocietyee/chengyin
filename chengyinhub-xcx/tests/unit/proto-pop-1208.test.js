@@ -196,7 +196,7 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
 
 test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那一行长出来;外观变量经页面一层带 lookClass 的包裹传进组件', () => {
   const wxml = read('pages/play/components/story-sheet/index.wxml')
-  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
+  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-ms="\{\{ms\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
   assert.match(wxml, /wx:if="\{\{on\}\}"/, '收回动画跑完才卸')
   const css = read('pages/play/components/story-sheet/index.wxss')
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)
@@ -271,7 +271,9 @@ test('r2 背包:顶上恒有三格(生命值 / 体力 / 幸运值);这条线没�
 
 test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得出的距离,不画图、不估);AU-B7 弹层开着时返回键先关这一层', () => {
   const fly = read('pages/play/utils/play-fly.js')
-  assert.match(fly, /if \(!L \|\| !L\.img\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, si,/)
+  // mapsheet-r7(REVIEW-r7 #2/#9):原型 mapPopup 总画嵌入地图,所以只有连路线都没有时才退成无图卡;烘图没到也画(底色 + 这一段 + 站针 + 我)
+  assert.match(fly, /if \(!L \|\| !L\.path\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, si,/)
+  assert.match(fly, /imgSrc: L\.img \? this\._flyFlat : ''/)
   let def = null
   const saved = { Component: global.Component, getCurrentPages: global.getCurrentPages }
   global.Component = (d) => { def = d }; global.getCurrentPages = () => []
