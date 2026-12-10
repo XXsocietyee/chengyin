@@ -106,6 +106,8 @@ function methods() {
       }
       // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
       if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
+      const tg = this._tiltCb && this._tiltRaw ? this._tiltRaw : null;   // motion-depth 1/4:星场跟手机倾(tilt.js 的目标,画布自己插)
+      protoWorld.tilt(pw, tg ? tg.x : 0, tg ? tg.y : 0);
       protoWorld.draw(pw, ctx, Date.now(), !!this.data.reducedMotion);
       if (pw.litAt) this._lookLightUp(pw.litAt);
       this._syncChapterWx(Date.now());   // 章节天气换了就换一批漂浮物;位置由 wxs/story-lines.wxs 每帧写
@@ -117,7 +119,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
       this._syncCityFrame();
