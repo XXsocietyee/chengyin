@@ -87,11 +87,8 @@ Component({
       }, 2200);
     },
     /** 内嵌才收:量根节点的 position(内嵌 relative / 整屏 absolute,见 wxss)。量不到就不收。 */
-    _collapse(won) {
-      wx.createSelectorQuery().in(this).select('.sh').fields({ computedStyle: ['position'] }, (box) => {
-        if (box && box.position === 'relative' && this.data.res && this.data.res.ok && !this._detached) this.setData({ won });
-      }).exec();
-    },
+    // VERDICT 1210-6(lead b12):判对后卡不收(量表 / 输入和结果一句都留着,玩完能回看)
+    _collapse() {},
 
     _stopMic(attempt) {
       const a = attempt || this._attempt;

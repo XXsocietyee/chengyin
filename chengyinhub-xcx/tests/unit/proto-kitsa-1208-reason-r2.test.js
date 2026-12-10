@@ -33,21 +33,15 @@ function mount(name, data) {
 }
 const run = (timers, ms) => timers.filter((t) => !t.off && t.ms === ms).forEach((t) => { t.off = true; t.fn() })
 
-test('排序 / 连线 / 分类 / 时间轴对照:刚判对等 750ms 才收起,重进旧视图 / 减少动态直接收起', () => {
+// VERDICT 1210-6(lead b12):判对后卡不收 —— 题和作答都留着,玩完能回看
+test('排序 / 连线 / 分类 / 时间轴对照:判对后不收起(不等 750ms 也不直接收),不挂定时器', () => {
   for (const name of ['sort', 'match', 'classify', 'compare']) {
     const m = mount(name, { verdict: 'ok', reducedMotion: false })
     try {
       m.inst._armWon(true)
-      assert.equal(m.inst.data.won, false, name + ' 750ms 之内还没收')
-      assert.equal(m.timers.filter((t) => !t.off).map((t) => t.ms).join(), '750', name)
-      m.inst._armWon(false)   // 回执同值回流再进来一次:不许把等待顶掉
-      assert.equal(m.inst.data.won, false, name + ' 回流不提前收')
-      run(m.timers, 750)
-      assert.equal(m.inst.data.won, true, name)
-      const again = mount(name, { verdict: 'ok' })
-      again.inst._armWon(false)
-      assert.equal(again.inst.data.won, true, name + ' 旧视图直接收起')
-      again.restore()
+      m.inst._armWon(false)
+      assert.equal(m.inst.data.won, false, name)
+      assert.equal(m.timers.filter((t) => !t.off).length, 0, name)
     } finally { m.restore() }
   }
 })
