@@ -48,7 +48,7 @@
       <view class="lg__st" wx:if="{{legAddr}}"><view class="lg__pin"></view><text>{{legAddr}}</text></view>
       <view class="lg__acts">
         <view class="op2__go lg__go" style="{{rough ? 'clip-path:' + rough : ''}}" bindtap="onGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="{{legGo}}" hover-class="op2__go--on" hover-stay-time="80">{{legGo}}</view>
-        <view class="op2__go lg__go2" wx:if="{{legNav}}" bindtap="onNav" aria-role="button" aria-label="腾讯地图" hover-class="op2__go--on" hover-stay-time="80">腾讯地图</view>
+        <view class="op2__go lg__go2" wx:if="{{legNav}}" bindtap="onNav" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" aria-role="button" aria-label="腾讯地图" hover-class="op2__go--on" hover-stay-time="80">腾讯地图</view>
       </view>
     </view>
   </view>
