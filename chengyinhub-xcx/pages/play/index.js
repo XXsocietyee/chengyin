@@ -8855,6 +8855,7 @@ Page({
     }
     switch (evt.action) {
       case 'reference': this._stageEvent('material_view', this._kit().nodeId); return;   // CG-10-D-3:看资料图(#866 material_view)
+      case 'hint': this.openHelpPanel(); return;   // 原型 hints.js:选项题卡里那行「要个提示」,开同一个提示弹层
       case 'retry': {
         const game = this.selectComponent('#advancedGame');
         const state = game && game.data && game.data.state;
@@ -9110,6 +9111,7 @@ Page({
       || (action === 'SUBMIT_PRICE_PAIR' && kit.type === 'pricepair' && !kit.finished && !kit.passed)
       || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
       || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
+      || (action === 'DRAW' && kit.type === 'random')
       || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed);
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');
