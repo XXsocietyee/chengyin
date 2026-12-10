@@ -61,8 +61,8 @@
   position: var(--pk-btn-pos, absolute);
   left: var(--pk-btn-x, var(--cy-page-x)); right: var(--pk-btn-x, var(--cy-page-x));
   bottom: var(--pk-btn-bottom, calc(env(safe-area-inset-bottom) + 60rpx)); z-index: 5;
-  display: flex; }
-.ac__bar .ac__go { position: static; flex: 1.4; }
+  display: flex; align-items: center; }
+.ac__bar .ac__go { position: static; flex: 1.4; margin-top: 0; }   /* 业主 12-10「两个按钮高度不一样」:.g-btn 的 --pk-btn-mt 在内嵌卡里又加一遍,指认按钮比「再想想」低一截;外边距只给底栏 */
 .ac__ghost { flex: 1; display: flex; align-items: center; justify-content: center; height: 112rpx; border-radius: 56rpx; box-sizing: border-box; border: 2rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2); font-size: var(--cy-type-button); }   /* ds-ok 与玩法屏主按钮同一胶囊 */
 .ac--full { overflow-y: auto; padding-bottom: calc(env(safe-area-inset-bottom) + 200rpx); }
 .ac__q, .ac__board, .ac__intro, .ac__deck, .ac__err { flex-shrink: 0; }
