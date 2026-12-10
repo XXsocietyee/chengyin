@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = relativePath => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = relativePath => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 const ORDER_PATH = path.join(ROOT, 'subpackageMember/components/cy/scene-member-order-history/index.js')
 const policy = require(path.join(ROOT, 'utils/identity/identity-policy.js'))
 

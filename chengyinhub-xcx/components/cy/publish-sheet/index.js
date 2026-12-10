@@ -9,9 +9,10 @@ function onNativeBack(vm) {
   vm.onClose();
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component(withNativeBackGuard({
   // 与 --cy-motion-standard 的退场时长保持一致。
-  behaviors: [reducedMotionBehavior, exitMotion(220)],
+  behaviors: [reducedMotionBehavior, exitMotion(220), cyI18n.behavior],
   options: { styleIsolation: 'apply-shared' },
   properties: {
     // G-2:页面已有自己的 page-container 覆盖这个弹层时传 false 让位(一页只能有一个容器)
@@ -50,7 +51,7 @@ Component(withNativeBackGuard({
     onMask() { this.triggerEvent('close'); },
     noop() {},
     chooseTopicMode(e) {
-      if (!this.data.pub) return toast('发布信息尚未就绪，请稍后重试');
+      if (!this.data.pub) return toast(cyI18n.t('ps.notReady'));
       const mode = Number(e.currentTarget.dataset.mode) === 2 ? 2 : 1;
       // V3-44:不再有「快速配置 / 专业手动」二级,选完类型直接进专业编辑。
       this.choosePro(mode);
@@ -59,11 +60,11 @@ Component(withNativeBackGuard({
       const pub = this.data.pub || {};
       const perm = pub.permission || {};
       if (perm.canProPublish === false) {
-        return toast('当前身份不可发布主题');
+        return toast(cyI18n.t('ps.noRole'));
       }
       const q = pub.quota || {};
       if (q.maxThemes != null && q.themesRemaining === 0) {
-        toast('在架已满，可先存草稿或下架旧项目');
+        toast(cyI18n.t('ps.full'));
       }
       this._closeAndGo('/pages/publish/fabu/index?mode=' + (mode === 2 ? 2 : 1) + this._scopeSuffix());
     },
@@ -71,7 +72,7 @@ Component(withNativeBackGuard({
     // ===== 卡2 模板:先进第0页(价值主张),再逐步进入命名与编辑器 =====
     // 三步均保留页面栈,编辑器返回时能按原路逐级退出;商家作用域随 query 透传。
     goTemplate() {
-      if (!this.data.pub) return toast('发布信息尚未就绪，请稍后重试');
+      if (!this.data.pub) return toast(cyI18n.t('ps.notReady'));
       this._closeAndGo('/pages/publish/template-intro/index'
         + (this.properties.scope === 'MERCHANT' ? '?scope=MERCHANT' : ''));
     },
@@ -89,7 +90,7 @@ Component(withNativeBackGuard({
       wx.navigateTo({
         url,
         success: () => this.triggerEvent('close'),
-        fail: () => toast('跳转失败，请重试'),
+        fail: () => toast(cyI18n.t('ps.navFail')),
         complete: () => { this._navigating = false; }
       });
     }

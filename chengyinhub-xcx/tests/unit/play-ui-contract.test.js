@@ -218,7 +218,7 @@ test('三模式核心地图操作达到 44pt 点击区且有可读标签', () =>
   assert.match(roamWxss, /\.pact__ic--main\{ width:123rpx; height:123rpx;/)
   assert.match(playWxml, /bindtap="onRunToggleFromTools"[\s\S]{0,200}?aria-label=/)
   assert.match(playWxml, /bindtap="onScanArriveFromTools"[^>]*aria-role="button"[^>]*aria-label="扫码到达"/)
-  assert.match(roamWxml, /bindtap="onRoamRightAction"[^>]*aria-role="button"[^>]*aria-label="\{\{visit\.checkinOk \? '完成探店打卡' : '拍摄探索照片'\}\}"/)
+  assert.match(roamWxml, /bindtap="onRoamRightAction"[^>]*aria-role="button"[^>]*aria-label="\{\{visit\.checkinOk \? \(L\.finishCheckin \|\| '完成探店打卡'\) : \(L\.takePhoto \|\| '拍摄探索照片'\)\}\}"/)
   assert.match(roamJs, /onRoamRightAction\(\)\s*\{[\s\S]*?onCenterTap\(\)[\s\S]*?onTakePhoto\(\)/)
 })
 
@@ -524,7 +524,7 @@ test('自由漫游只在玩家点击出发后请求定位，玩法说明不自�
   assert.doesNotMatch(onLoad, /openScene\('roam-rules'\)/)
   // 首页直接出发，原地图内仍可主动打开玩法说明。
   assert.match(roamWxml, /class="intro-card" bindtap="goStart"/)
-  assert.match(roamWxml, /class="pcard__rules" catchtap="openRoamRules"[^>]*aria-label="查看玩法说明"/)
+  assert.match(roamWxml, /class="pcard__rules" catchtap="openRoamRules"[^>]*aria-label="\{\{L\.howToA \|\| '查看玩法说明'\}\}"/)
   assert.match(roamWxml, /bindtap="onPassportTileTap"/)
   assert.match(roamJs, /key: 'history'/)  // L05-084:漫游记录走护照方卡,页内 roam-history 宿主(page 档,不可达)已删
   assert.match(roamWxml, /<cy-state-shell[^>]*wx:if="\{\{introError\}\}"[^>]*bind:primary="openRoamLocationSetting"/s)
@@ -568,7 +568,7 @@ test('自由漫游会话内可重看规则，演示点只由开发环境闸门�
   // PG-061:演示种子点挪到 subpackageRoam/data/roam-demo-pois.js,开发开关打开时异步载入
   assert.match(initWorld, /selectDemoRoamPois\(getApp\(\), this\._demoPoisFactory \? this\._demoPoisFactory\(P, MOCK_IMG\) : \[\]\)/)
   assert.match(initWorld, /\.map\(\(p\) => \(\{ \.\.\.p, demo: true/)
-  assert.match(syncMarkers, /content: p\.demo \? '演示点 · 非真实\\n' \+ p\.name : p\.name/)
+  assert.match(syncMarkers, /content: p\.demo \? T\('demoMarker', '演示点 · 非真实'\) \+ '\\n' \+ p\.name : p\.name/)
   assert.match(startVisit, /poi\.demo[\s\S]*?演示点仅供浏览/)
 })
 

@@ -9,9 +9,10 @@ function onNativeBack(vm) {
   if (vm.data.showCancel || vm.data.maskClosable) vm.onCancel();
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component(withNativeBackGuard({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior, exitMotion(150), contentFit],
+  behaviors: [reducedMotionBehavior, exitMotion(150), contentFit, cyI18n.behavior],
   /* 高度跟内容走(behaviors/content-fit.js):卡片从中心上下对称张合,按钮跟着下沿走 */
   relations: popupRelations(),
   properties: {

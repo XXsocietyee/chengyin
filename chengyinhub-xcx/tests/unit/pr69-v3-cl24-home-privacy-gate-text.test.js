@@ -11,7 +11,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = rel => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel))
 const SENTENCE = '我们只在你使用相关功能时处理必要信息。'
 
 function loadIndexPage() {

@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 const OSS_HTTP = 'http://chengyin-oss.oss-cn-shanghai.aliyuncs.com/u/a.jpg?Signature=x'
 const OSS_HTTPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/u/a.jpg?Signature=x'
 

@@ -1,3 +1,4 @@
+<wxs module="i" src="/utils/i18n.wxs" />
 <page-meta page-style="{{ fontScaleStyle }}"></page-meta>
 <wxs src="../../utils/wxs/money.wxs" module="money" />
 <wxs src="../../utils/wxs/img.wxs" module="img" />
@@ -24,39 +25,39 @@
                enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindtimeupdate="onHeroTime" bindended="onHeroEnded" binderror="onHeroVideoError"></video>
         <view class="hx-shade"></view>
         <text class="hx-brand" style="top:{{heroActionsTop}}px;">CHEIN</text>
-        <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="打开我的主页" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="v3-avatar hx-avatar" style="top:{{heroActionsTop}}px; right:{{heroActionsRight}}px;" bindtap="goUser" aria-role="button" aria-label="{{L.openMe}}" hover-class="cy-pressed" hover-stay-time="80">
           <image src="{{userInfo.avatar || '/images/d_profile.png'}}" mode="aspectFill" />
         </view>
         <view class="hx-menu" style="top:{{heroActionsTop + 60}}px;">
-          <view wx:for="{{homeMenu}}" wx:key="to" class="hx-mi" data-to="{{item.to}}" bindtap="onHomeMenuTap" aria-role="button" aria-label="{{item.zh}}" hover-class="cy-pressed" hover-stay-time="80">
-            <text class="hx-mi-zh">{{item.zh}}</text><text class="hx-mi-en" wx:if="{{item.en}}">{{item.en}}</text>
+          <view wx:for="{{homeMenu}}" wx:key="to" class="hx-mi" data-to="{{item.to}}" bindtap="onHomeMenuTap" aria-role="button" aria-label="{{item.k ? L[item.k] : item.zh}}" hover-class="cy-pressed" hover-stay-time="80">
+            <text class="hx-mi-zh">{{item.k ? L[item.k] : item.zh}}</text><text class="hx-mi-en" wx:if="{{item.en && lang !== 'en'}}">{{item.en}}</text>
           </view>
         </view>
         <view class="hx-ctas">
-          <view class="hx-cta" bindtap="goRoam" aria-role="button" aria-label="开始探索" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">开始探索</text><text class="hx-cta-en">START EXPLORING</text></view>
-          <view class="hx-cta" bindtap="goTickets" aria-role="button" aria-label="我的票夹" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">我的票夹</text><text class="hx-cta-en">MY TICKETS</text></view>
+          <view class="hx-cta" bindtap="goRoam" aria-role="button" aria-label="{{L.explore}}" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">{{L.explore}}</text><text class="hx-cta-en" wx:if="{{lang !== 'en'}}">START EXPLORING</text></view>
+          <view class="hx-cta" bindtap="goTickets" aria-role="button" aria-label="{{L.tickets}}" hover-class="cy-pressed" hover-stay-time="80"><text class="hx-cta-zh">{{L.tickets}}</text><text class="hx-cta-en" wx:if="{{lang !== 'en'}}">MY TICKETS</text></view>
         </view>
         <view class="hx-city">
           <view wx:if="{{userInfo.nickname}}" class="v3-hero-mem flex-ac">
             <block wx:if="{{city}}">
-              <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="重新定位城市：{{city}}" hover-class="cy-pressed" hover-stay-time="80">· {{city}}</view>
-              <cy-dropdown wx:else mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+              <view wx:if="{{!cityPicker}}" class="v3-hero-mem-loc" catchtap="onTapHomeCity" aria-role="button" aria-label="{{i.f(L.relocate, 'city', city)}}" hover-class="cy-pressed" hover-stay-time="80">· {{city}}</view>
+              <cy-dropdown wx:else mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="{{L.pickCity}}">
                 <text class="v3-hero-mem-loc">· {{city}}</text>
               </cy-dropdown>
             </block>
-            <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
-              <text class="v3-hero-mem-loc">· 选择城市</text>
+            <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="{{L.pickCity}}">
+              <text class="v3-hero-mem-loc">· {{L.pickCity}}</text>
             </cy-dropdown>
           </view>
           <!-- Round5 #8:游客(没有昵称,上面这行不出)也能看到并切换城市:同一行样式,只放现有选城下拉 -->
           <view wx:elif="{{city && cityPicker}}" class="v3-hero-guest-city flex-ac">
-            <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
+            <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{cityPickerIndex}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="{{L.pickCity}}">
               <text class="v3-hero-guest-city__txt">{{city}}</text>
             </cy-dropdown>
           </view>
           <view wx:elif="{{cityManual}}" class="v3-hero-guest-city flex-ac">
-            <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{-1}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
-              <text class="v3-hero-guest-city__txt">选择城市</text>
+            <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{-1}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="{{L.pickCity}}">
+              <text class="v3-hero-guest-city__txt">{{L.pickCity}}</text>
             </cy-dropdown>
           </view>
         </view>
@@ -74,17 +75,17 @@
       </view>
 
       <view id="sec-reco" class="hx-page" wx:if="{{recoHero || recoCards.length || listErr.recommendedTopicList || listLoading.recommendedTopicList}}" style="height:{{scrollH}}px;">
-        <view class="hx-head"><text class="hx-zh">推荐主题</text><text class="hx-en">EDITOR'S PICKS</text></view>
-        <view class="hx-label"><text>主题 THEMES</text></view>
+        <view class="hx-head"><text class="hx-zh">{{L.picks}}</text><text class="hx-en" wx:if="{{lang !== 'en'}}">EDITOR'S PICKS</text></view>
+        <view class="hx-label"><text>{{L.themesLabel}}</text></view>
         <view class="hx-body">
           <view class="v3-sec-state" wx:if="{{listLoading.recommendedTopicList && !recoHero && !listLoaded.recommendedTopicList}}">
             <cy-skeleton type="feed-card" count="1" />
           </view>
           <view class="v3-sec-state" wx:elif="{{listErr.recommendedTopicList && !recoHero}}">
-            <cy-error load-failure title="推荐主题加载失败" retry="重试" data-list="recommendedTopicList" bind:retry="retryList" />
+            <cy-error load-failure title="{{L.picksFail}}" retry="{{L.retry}}" data-list="recommendedTopicList" bind:retry="retryList" />
           </view>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.recommendedTopicList && recoHero}}"
-                aria-role="status" aria-live="polite">正在更新推荐主题…</text>
+                aria-role="status" aria-live="polite">{{L.picksSync}}</text>
           <scroll-view wx:if="{{recoCards.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" paging-enabled="{{false}}">
             <view class="hx-row">
               <view wx:for="{{recoCards}}" wx:key="id" class="v3-reco-card hx-reco-card" data-id="{{item.id}}" bindtap="goTopic" hover-class="cy-pressed" hover-stay-time="80">
@@ -92,7 +93,7 @@
                 <view class="v3-reco-hero-mask"></view>
                 <view class="v3-reco-body">
                   <view class="v3-reco-tags flex-ac" wx:if="{{item.tags.length || item.betaFlag==1}}">
-                    <text class="v3-reco-tag v3-reco-tag--beta" wx:if="{{item.betaFlag==1}}">Beta 试玩</text>
+                    <text class="v3-reco-tag v3-reco-tag--beta" wx:if="{{item.betaFlag==1}}">{{L.beta}}</text>
                     <text class="v3-reco-tag v3-reco-tag--accent" wx:if="{{item.tags[0]}}">{{item.tags[0]}}</text>
                   </view>
                   <view class="v3-reco-title">{{item.name}}</view>
@@ -107,8 +108,8 @@
       </view>
 
       <view id="sec-nearby" class="hx-page" style="height:{{scrollH}}px;">
-        <view class="hx-head"><text class="hx-zh">附近活动</text><text class="hx-en">NEARBY EVENTS</text></view>
-        <view class="hx-label"><text>主题 THEMES</text></view>
+        <view class="hx-head"><text class="hx-zh">{{L.nearby}}</text><text class="hx-en" wx:if="{{lang !== 'en'}}">NEARBY EVENTS</text></view>
+        <view class="hx-label"><text>{{L.themesLabel}}</text></view>
         <view class="hx-body">
           <view class="v3-sec-state" wx:if="{{listLoading.nearbyActivityList && !nearbyActivityList.length && !listLoaded.nearbyActivityList}}">
             <cy-skeleton type="feed-card" count="2" />
@@ -117,24 +118,24 @@
             <cy-skeleton type="feed-card" count="2" />
           </view>
           <view class="v3-sec-state" wx:elif="{{listErr.nearbyActivityList && !nearbyActivityList.length}}">
-            <cy-error load-failure title="附近活动加载失败" retry="重试" data-list="nearbyActivityList" bind:retry="retryList" />
+            <cy-error load-failure title="{{L.nearbyFail}}" retry="{{L.retry}}" data-list="nearbyActivityList" bind:retry="retryList" />
           </view>
           <view class="v3-sec-state" wx:elif="{{listErr.upcomingActivityList && !upcomingActivityList.length && !nearbyActivityList.length}}">
-            <cy-error load-failure title="即将上线加载失败" retry="重试" data-list="upcomingActivityList" bind:retry="retryList" />
+            <cy-error load-failure title="{{L.soonFail}}" retry="{{L.retry}}" data-list="upcomingActivityList" bind:retry="retryList" />
           </view>
           <view class="v3-sec-state" wx:elif="{{listLoaded.nearbyActivityList && !nearbyActivityList.length && !upcomingActivityList.length}}">
-            <cy-empty title="附近暂时没有主题" />
+            <cy-empty title="{{L.nearbyEmpty}}" />
           </view>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.nearbyActivityList && nearbyActivityList.length}}"
-                aria-role="status" aria-live="polite">正在更新附近活动…</text>
+                aria-role="status" aria-live="polite">{{L.nearbySync}}</text>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.upcomingActivityList && upcomingActivityList.length}}"
-                aria-role="status" aria-live="polite">正在更新即将上线…</text>
+                aria-role="status" aria-live="polite">{{L.soonSync}}</text>
           <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}">
             <view class="hx-row hx-row--ev">
               <view class="hx-ev" wx:for="{{nearbyActivityList}}" wx:key="id" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" aria-role="button" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="hx-ev-img">
                   <image class="v3-nearby-bg cy-img-fade {{imgOn['n' + item.id] ? 'cy-img-fade--on' : ''}}" webp="{{true}}" src="{{img.fit(item.cover || item.imgUrl, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover || item.imgUrl}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" data-fade-key="n{{item.id}}" bindload="onImgFadeLoad" />
-                  <text class="hx-ev-date">{{item.productType == 2 ? '自由探索' : '城市定向'}}</text>
+                  <text class="hx-ev-date">{{item.productType == 2 ? L.freeExplore : L.orienteering}}</text>
                   <view class="v3-nearby-viewers hx-ev-dist" wx:if="{{item.distance}}"><text>{{item.distance}}</text></view>
                 </view>
                 <view class="hx-ev-t ep1">{{item.name}}</view>
@@ -142,7 +143,7 @@
               <view class="hx-ev" wx:for="{{upcomingActivityList}}" wx:key="id" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="hx-ev-img">
                   <image class="v3-upreview-bg" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'half', true) || '/images/route_city_cover.png'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" lazy-load="true" />
-                  <text class="hx-ev-date">{{item.remainingTime || '即将开始'}}</text>
+                  <text class="hx-ev-date">{{item.remainingTime || L.startingSoon}}</text>
                 </view>
                 <view class="hx-ev-t ep1">{{item.name}}</view>
               </view>
@@ -155,32 +156,32 @@
       <view id="sec-club" class="hx-page hx-photo" style="height:{{scrollH}}px;">
         <image class="hx-fill" src="/images/home-hero-club.jpg" mode="aspectFill" />
         <view class="hx-shade hx-shade--photo"></view>
-        <view class="hx-head"><text class="hx-zh">成为俱乐部</text><text class="hx-en">CLUBS</text></view>
+        <view class="hx-head"><text class="hx-zh">{{L.clubHead}}</text><text class="hx-en" wx:if="{{lang !== 'en'}}">CLUBS</text></view>
         <view class="hx-copy">
-          <text class="hx-copy-lead">把同好聚在一起。</text>
-          <text class="hx-copy-body">建一个俱乐部，带成员去走城市主题、办线下活动。成员报名、签到和结算都在城瘾里完成。</text>
-          <view class="hx-btn" bindtap="goClubs" aria-role="button" aria-label="创建俱乐部" hover-class="cy-pressed" hover-stay-time="80">创建俱乐部</view>
+          <text class="hx-copy-lead">{{L.clubLead}}</text>
+          <text class="hx-copy-body">{{L.clubBody}}</text>
+          <view class="hx-btn" bindtap="goClubs" aria-role="button" aria-label="{{L.createClub}}" hover-class="cy-pressed" hover-stay-time="80">{{L.createClub}}</view>
         </view>
       </view>
       <view id="sec-shop" class="hx-page hx-photo" style="height:{{scrollH}}px;">
         <image class="hx-fill" src="/images/home-hero-shop.jpg" mode="aspectFill" />
         <view class="hx-shade hx-shade--photo"></view>
-        <view class="hx-head"><text class="hx-zh">成为商家</text><text class="hx-en">MERCHANTS</text></view>
+        <view class="hx-head"><text class="hx-zh">{{L.merchHead}}</text><text class="hx-en" wx:if="{{lang !== 'en'}}">MERCHANTS</text></view>
         <view class="hx-copy">
-          <text class="hx-copy-lead">让你的店成为城市据点。</text>
-          <text class="hx-copy-body">玩家沿着路线走到你店门口，打卡、停留、消费。入驻后你的店会出现在附近玩家的地图和主题里。</text>
-          <view class="hx-btn" bindtap="goMerchantApply" aria-role="button" aria-label="申请入驻" hover-class="cy-pressed" hover-stay-time="80">申请入驻</view>
+          <text class="hx-copy-lead">{{L.merchLead}}</text>
+          <text class="hx-copy-body">{{L.merchBody}}</text>
+          <view class="hx-btn" bindtap="goMerchantApply" aria-role="button" aria-label="{{L.apply}}" hover-class="cy-pressed" hover-stay-time="80">{{L.apply}}</view>
         </view>
       </view>
 
       <view id="sec-pub" class="hx-page" style="height:{{scrollH}}px;">
-        <view class="hx-head"><text class="hx-zh">发布你的城市主题</text><text class="hx-en">PUBLISH YOUR CITY THEME</text></view>
+        <view class="hx-head"><text class="hx-zh">{{L.pubHead}}</text><text class="hx-en" wx:if="{{lang !== 'en'}}">PUBLISH YOUR CITY THEME</text></view>
         <!-- 原生 canvas 滚动会错位:只在屏外画一次 -->
         <canvas wx:if="{{!homeArtDone}}" type="2d" id="hxOff" class="hx-off"></canvas>
         <view class="hx-kt {{confOn ? 'on' : ''}}"><view wx:for="{{confDots}}" wx:key="*this" class="hx-cd" style="{{item}}"></view></view>
         <view class="hx-copy hx-copy--pub">
-          <text class="hx-copy-body">在一座城里挑几个地点，给每个地点配一个玩法——解谜、拍照打卡、问答、寻物，多个玩法串成一条路线，再写一段只属于那里的故事，就是你的城市主题。</text>
-          <view class="hx-btn" bindtap="goPublish" aria-role="button" aria-label="去发布" hover-class="cy-pressed" hover-stay-time="80">去发布</view>
+          <text class="hx-copy-body">{{L.pubBody}}</text>
+          <view class="hx-btn" bindtap="goPublish" aria-role="button" aria-label="{{L.goPublish}}" hover-class="cy-pressed" hover-stay-time="80">{{L.goPublish}}</view>
         </view>
         <view class="hx-chev"></view>
       </view>
@@ -189,10 +190,10 @@
         <image wx:if="{{knitSrc}}" class="hx-fill" src="{{knitSrc}}" mode="aspectFill" />
         <view class="hx-fade hx-fade--top"></view>
         <view class="hx-fade hx-fade--bot"></view>
-        <view class="hx-head"><text class="hx-zh">圣诞颂歌</text><text class="hx-en">CHRISTMAS CAROL</text></view>
+        <view class="hx-head"><text class="hx-zh">{{L.carol}}</text><text class="hx-en" wx:if="{{lang !== 'en'}}">CHRISTMAS CAROL</text></view>
         <scroll-view scroll-x="{{true}}" class="hx-xrail" show-scrollbar="{{false}}" bindscroll="onXmasRail">
           <view class="hx-row hx-row--x">
-            <view class="hx-xc hx-xc--pac" bindtap="openXmasHub" aria-role="button" aria-label="圣诞寻树，选一座城" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="hx-xc hx-xc--pac" bindtap="openXmasHub" aria-role="button" aria-label="{{L.xmasAria}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="hx-pac">
                 <image wx:if="{{pacBase}}" class="hx-fill" src="{{pacBase}}" />
                 <view wx:for="{{pacDots}}" wx:key="s" class="hx-pd {{item.big ? 'big' : ''}} {{index <= pacStep ? 'gone' : ''}}" style="{{item.s}}"></view>
@@ -201,9 +202,9 @@
                 </view>
               </view>
               <view class="hx-xc-foot">
-                <text class="hx-xc-t">选一座城，去找圣诞树</text>
-                <text class="hx-xc-b">{{xmasCities.length || 0}} 座城、{{xmasTreeTotal}} 棵树，一路走一路收集。往左滑选城。</text>
-                <text class="hx-xc-c">改编自狄更斯《圣诞颂歌》（1843）</text>
+                <text class="hx-xc-t">{{L.xmasT}}</text>
+                <text class="hx-xc-b">{{i.f2(L.xmasB, 'n', xmasCities.length || 0, 't', xmasTreeTotal)}}</text>
+                <text class="hx-xc-c">{{L.xmasC}}</text>
               </view>
             </view>
             <view class="hx-xc" wx:for="{{xmasCities}}" wx:key="id">
@@ -212,8 +213,8 @@
               <view class="hx-xc-foot">
                 <text class="hx-xc-t">{{item.name}}</text>
                 <text class="hx-xc-b">{{item.blurb}}</text>
-                <view class="hx-xc-m"><text>{{item.trees}} 棵树</text><text>{{item.best}}</text></view>
-                <view class="hx-xc-btn" data-id="{{item.id}}" catchtap="openXmasCity" aria-role="button" aria-label="进入{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">进入</view>
+                <view class="hx-xc-m"><text>{{i.p(L, 'trees', item.trees, lang)}}</text><text>{{item.best}}</text></view>
+                <view class="hx-xc-btn" data-id="{{item.id}}" catchtap="openXmasCity" aria-role="button" aria-label="{{i.f(L.enterCity, 'name', item.name)}}" hover-class="cy-pressed" hover-stay-time="80">{{L.enter}}</view>
               </view>
             </view>
           </view>
@@ -223,7 +224,7 @@
 
       <view id="sec-feed" class="v3-feed">
         <view class="page-tab">
-          <cy-tabs variant="wide" tabs="{{[{key:'0',label:'主题'},{key:'1',label:'活动'}]}}"
+          <cy-tabs variant="wide" tabs="{{[{key:'0',label:L.tabTopics},{key:'1',label:L.tabEvents}]}}"
                    active="{{activeTab}}" style="--cy-tabs-accent: var(--cy-text-title)" bind:change="switchTab" />
         </view>
 
@@ -242,27 +243,27 @@
             </view>
             <view class="v2-status" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="v2-status-row flex-b">
-                <text class="v2-status-k">价格</text>
-                <text class="v2-status-v price">{{money.amount(item.minAmout)}} 起</text>
+                <text class="v2-status-k">{{L.price}}</text>
+                <text class="v2-status-v price">{{i.f(L.from, 'p', money.amount(item.minAmout))}}</text>
               </view>
               <view class="v2-status-row flex-b">
-                <text class="v2-status-k">时间</text>
-                <text class="v2-status-v">{{item.formattedDateTime || '长期开放'}}</text>
+                <text class="v2-status-k">{{L.time}}</text>
+                <text class="v2-status-v">{{item.formattedDateTime || L.open}}</text>
               </view>
-              <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="topic" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? '在地图中打开 ' + (item.addressName || item.address) : '查看详情'}}">
-                <text class="v2-status-k">地点</text>
+              <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="topic" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? i.f(L.openMap, 'name', item.addressName || item.address) : L.details}}">
+                <text class="v2-status-k">{{L.place}}</text>
                 <text class="v2-status-v ep1">{{place.short(item.addressName || item.address)}}</text>
               </view>
             </view>
           </view>
           <cy-inline-error load-failure wx:if="{{bottomTopicFailedPage}}" class="feed-load-more-error" kind="network"
-            title="{{bottomTopicFailedPage > 1 ? '更多主题加载失败' : '主题列表加载失败'}}"
+            title="{{bottomTopicFailedPage > 1 ? L.moreTopicsFail : L.topicsFail}}"
             
-            action="重试" bind:action="retryBottomTopic" />
-          <view class="loading-more" wx:if="{{isBottomLoading && hasMoreBottomTopic}}"><text>正在加载更多</text></view>
+            action="{{L.retry}}" bind:action="retryBottomTopic" />
+          <view class="loading-more" wx:if="{{isBottomLoading && hasMoreBottomTopic}}"><text>{{L.loadingMore}}</text></view>
           <cy-skeleton class="v2-feed-sk" wx:if="{{!listLoaded.bottomTopicList && !bottomTopicList.length && !bottomTopicFailedPage}}" type="feed-card" count="2" />
-          <cy-empty wx:if="{{listLoaded.bottomTopicList && !bottomTopicList.length && !bottomTopicFailedPage}}" title="暂时没有主题" />
-          <view class="no-more" wx:if="{{!hasMoreBottomTopic && bottomTopicList.length > 0}}"><text>· 没有更多了 ·</text></view>
+          <cy-empty wx:if="{{listLoaded.bottomTopicList && !bottomTopicList.length && !bottomTopicFailedPage}}" title="{{L.noTopics}}" />
+          <view class="no-more" wx:if="{{!hasMoreBottomTopic && bottomTopicList.length > 0}}"><text>{{L.noMore}}</text></view>
         </view>
 
         <view class="v2-feed" wx:if="{{activeTab === '1'}}" style="{{pmFeed === 1 ? '--pm-f:1;' : (pmFeed === 2 ? '--pm-f-d:.32s;--pm-f-s:1;' : '')}}">
@@ -279,27 +280,27 @@
             </view>
             <view class="v2-status" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="v2-status-row flex-b">
-                <text class="v2-status-k">价格</text>
-                <text class="v2-status-v price">{{money.amount(item.minAmout)}} 起</text>
+                <text class="v2-status-k">{{L.price}}</text>
+                <text class="v2-status-v price">{{i.f(L.from, 'p', money.amount(item.minAmout))}}</text>
               </view>
               <view class="v2-status-row flex-b">
-                <text class="v2-status-k">时间</text>
-                <text class="v2-status-v">{{item.formattedDateTime || '长期开放'}}</text>
+                <text class="v2-status-k">{{L.time}}</text>
+                <text class="v2-status-v">{{item.formattedDateTime || L.open}}</text>
               </view>
-              <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="activity" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? '在地图中打开 ' + (item.addressName || item.address) : '查看详情'}}">
-                <text class="v2-status-k">地点</text>
+              <view class="v2-status-row flex-b last cy-addr-tap" catchtap="onAddressTap" data-kind="activity" data-index="{{index}}" data-id="{{item.id}}" data-lat="{{item.latitude}}" data-lng="{{item.longitude}}" data-name="{{item.addressName || item.name}}" data-address="{{item.address || item.addressName}}" data-geo="1" hover-class="{{item.address || item.addressName ? 'cy-pressed' : 'none'}}" hover-stay-time="80" hover-stop-propagation aria-role="button" aria-label="{{item.address || item.addressName ? i.f(L.openMap, 'name', item.addressName || item.address) : L.details}}">
+                <text class="v2-status-k">{{L.place}}</text>
                 <text class="v2-status-v ep1">{{place.short(item.addressName || item.address)}}</text>
               </view>
             </view>
           </view>
           <cy-inline-error load-failure wx:if="{{bottomActivityFailedPage}}" class="feed-load-more-error" kind="network"
-            title="{{bottomActivityFailedPage > 1 ? '更多活动加载失败' : '活动列表加载失败'}}"
+            title="{{bottomActivityFailedPage > 1 ? L.moreEventsFail : L.eventsFail}}"
             
-            action="重试" bind:action="retryBottomActivity" />
-          <view class="loading-more" wx:if="{{isBottomLoading && hasMoreBottomActivity}}"><text>正在加载更多</text></view>
+            action="{{L.retry}}" bind:action="retryBottomActivity" />
+          <view class="loading-more" wx:if="{{isBottomLoading && hasMoreBottomActivity}}"><text>{{L.loadingMore}}</text></view>
           <cy-skeleton class="v2-feed-sk" wx:if="{{!listLoaded.bottomActivityList && !bottomActivityList.length && !bottomActivityFailedPage}}" type="feed-card" count="2" />
-          <cy-empty wx:if="{{listLoaded.bottomActivityList && !bottomActivityList.length && !bottomActivityFailedPage}}" title="暂时没有活动" />
-          <view class="no-more" wx:if="{{!hasMoreBottomActivity && bottomActivityList.length > 0}}"><text>· 没有更多了 ·</text></view>
+          <cy-empty wx:if="{{listLoaded.bottomActivityList && !bottomActivityList.length && !bottomActivityFailedPage}}" title="{{L.noEvents}}" />
+          <view class="no-more" wx:if="{{!hasMoreBottomActivity && bottomActivityList.length > 0}}"><text>{{L.noMore}}</text></view>
         </view>
       </view>
 
@@ -310,21 +311,21 @@
   <view class="hx-snow" wx:if="{{xmasOn && !reducedMotion && !splashOn}}" aria-hidden="true">
     <view wx:for="{{snow}}" wx:key="index" class="hx-flake" style="left:{{item.x || 0}}%;width:{{item.s}}rpx;height:{{item.s}}rpx;opacity:{{item.o}};animation-duration:{{item.d}}s;animation-delay:{{item.dl}}s;"></view>
   </view>
-  <image class="hx-logo cy-fade-in" wx:if="{{!splashOn}}" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit" aria-role="img" aria-label="城瘾" />
+  <image class="hx-logo cy-fade-in" wx:if="{{!splashOn}}" style="top:{{capsuleTop}}px;" src="/images/cy_logo_mark.png" mode="aspectFit" aria-role="img" aria-label="{{L.brand}}" />
 
   <tabBar raised="{{_navUp}}" dark="{{true}}" monochrome="{{true}}" />
 
-  <view id="hxPop" class="hx-pop cy-fade-in {{popOut ? 'is-out' : ''}}" wx:if="{{popOn}}" catchtouchmove="noop" bindtransitionend="onPopFaded" aria-role="dialog" aria-label="圣诞活动">
+  <view id="hxPop" class="hx-pop cy-fade-in {{popOut ? 'is-out' : ''}}" wx:if="{{popOn}}" catchtouchmove="noop" bindtransitionend="onPopFaded" aria-role="dialog" aria-label="{{L.xmasEvent}}">
     <view class="hx-pop-card cy-fly-in">
       <view class="hx-pop-dots"></view>
       <view class="hx-pop-big"><text>MERRY</text><text>CHRISTMAS</text></view>
       <view class="hx-pop-b">
         <text class="hx-pop-k">12.20 — 12.26</text>
-        <text class="hx-pop-t">圣诞颂歌 · 城市夜游</text>
-        <view class="hx-pop-btn" catchtap="openXmasFromPop" aria-role="button" aria-label="去看看圣诞颂歌" hover-class="cy-pressed" hover-stay-time="80">去看看</view>
+        <text class="hx-pop-t">{{L.popT}}</text>
+        <view class="hx-pop-btn" catchtap="openXmasFromPop" aria-role="button" aria-label="{{L.popGoAria}}" hover-class="cy-pressed" hover-stay-time="80">{{L.popGo}}</view>
       </view>
     </view>
-    <view class="hx-pop-x" catchtap="closeXmasPop" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80">×</view>
+    <view class="hx-pop-x" catchtap="closeXmasPop" aria-role="button" aria-label="{{L.close}}" hover-class="cy-pressed" hover-stay-time="80">×</view>
   </view>
 
   <view id="hxSplash" class="hx-splash {{splashOut ? 'is-out' : ''}}" wx:if="{{splashOn}}" catchtouchmove="noop" bindtransitionend="onSplashFaded">
@@ -335,7 +336,7 @@
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
       <view class="on"></view>
     </view>
-    <view class="hx-skip" catchtap="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
+    <view class="hx-skip" catchtap="endSplash" aria-role="button" aria-label="{{L.skipAria}}" hover-class="cy-pressed" hover-stay-time="80">{{L.skip}}</view>
   </view>
 </view>
 

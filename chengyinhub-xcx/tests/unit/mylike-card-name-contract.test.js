@@ -10,7 +10,7 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const PAGE_PATH = path.join(ROOT, 'pages/mylike/mylike.js')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = rel => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 function loadPage() {
   delete require.cache[require.resolve(PAGE_PATH)]
@@ -31,7 +31,8 @@ test('★卡面把主题名称与基本类型压在封面下沿，整张封面�
   assert.match(wxss, /\.favorite-card__scrim\s*\{[^}]*pointer-events:\s*none/)
   assert.match(wxss, /\.favorite-card__body\s*\{[^}]*pointer-events:\s*none/)
   // 无障碍：读屏也要在打开前报出是哪条主题，不能只说「收藏内容」。
-  assert.match(wxml, /aria-label="打开\{\{item\.name/)
+  // 2026-12-09 中英双语:「打开{name}」走词典模板,名字仍先于兜底词
+  assert.match(wxml, /aria-label="\{\{i\.f\('打开\{name\}', 'name', item\.name \|\| /)
   assert.doesNotMatch(wxml, /aria-label="打开收藏内容"/)
 })
 

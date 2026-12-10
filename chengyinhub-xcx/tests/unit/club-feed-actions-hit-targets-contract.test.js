@@ -28,7 +28,7 @@ function assertContract(overrides = {}) {
   const wxss = overrides.wxss === undefined ? fs.readFileSync(WXSS, 'utf8') : overrides.wxss
   const postCardWxml = fs.readFileSync(POST_CARD_WXML, 'utf8')
   const postCardWxss = fs.readFileSync(POST_CARD_WXSS, 'utf8')
-  const composeWxml = fs.readFileSync(COMPOSE_WXML, 'utf8')
+  const composeWxml = require('../helpers/i18n-zh-view.js')('pages/square/components/cy/post-compose/index.wxml') // 2026-12-09 中英双语:按中文词典还原
   for (const label of ['删除这张图片', '添加图片', '{{editMode ? \'保存\' : \'发布\'}}']) {
     assert.ok(composeWxml.includes(`aria-label="${label}"`), `发帖组件缺少可读名称：${label}`)
   }

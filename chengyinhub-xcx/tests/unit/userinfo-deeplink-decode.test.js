@@ -10,6 +10,7 @@ function mount() {
   let def;
   const file = path.resolve(__dirname, '../../pages/userinfo/userinfo.js');
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
+    require: (id) => require('../helpers/i18n-require.js')(id, file),
     Page: (v) => { def = v; },
     wx: { hideShareMenu() {} },
   }, { filename: file });

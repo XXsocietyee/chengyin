@@ -7,7 +7,7 @@ const vm = require('node:vm')
 const { createRequire } = require('node:module')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel))
 
 function mutated(source, from, to) {
   assert.ok(source.includes(from), '负控锚点失效: ' + from)

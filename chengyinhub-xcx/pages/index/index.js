@@ -4,6 +4,9 @@ const cyToast = require('../../utils/toast.js'); function openAddress() { return
 const { readPageStyle } = require('../../utils/font-scale.js');
 const { toTimestamp } = require('../../utils/datetime');
 const app = getApp();
+const i18n = require('../../utils/i18n.js');
+i18n.register('home', require('../../i18n/home.js'));
+const tr = (key, params) => i18n.t('home', key, params);
 const { applyTheme } = require('../../utils/theme.js');
 const policy = require('../../utils/identity/identity-policy.js');
 const roleGuard = require('../../utils/roleGuard.js');
@@ -38,11 +41,11 @@ function onceToday(key) {
 }
 const XMAS_ON = homeXmas.isXmasOn(new Date(), envVersion());
 const HOME_MENU = [
-  { zh: '推荐主题', en: "EDITOR'S PICKS", to: 'sec-reco' },
-  { zh: '附近活动', en: 'NEARBY', to: 'sec-nearby' },
-  { zh: '成为俱乐部', en: 'CLUBS', to: 'sec-club' },
-  { zh: '成为商家', en: 'MERCHANTS', to: 'sec-shop' },
-  XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: 'Mistwalk', en: '', to: 'roam' },
+  { k: 'picks', zh: '推荐主题', en: "EDITOR'S PICKS", to: 'sec-reco' },
+  { k: 'nearby', zh: '附近活动', en: 'NEARBY', to: 'sec-nearby' },
+  { k: 'clubHead', zh: '成为俱乐部', en: 'CLUBS', to: 'sec-club' },
+  { k: 'merchHead', zh: '成为商家', en: 'MERCHANTS', to: 'sec-shop' },
+  XMAS_ON ? { k: 'carol', zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: 'Mistwalk', en: '', to: 'roam' },
 ];
 // 首屏短片轮播,段间淡出到下一段海报
 const HERO_CLIPS = XMAS_ON ? homeXmas.CLIPS : buildHomeActionBanners().map((b) => ({ src: b.videoSrc, poster: b.poster }));
@@ -294,11 +297,11 @@ function distanceTextFromMeters(distance) {
 function fmtRemain(startDateStr) {
   if (!startDateStr) return { remainingTime: '', started: false };
   const diff = toTimestamp(String(startDateStr)) - Date.now();
-  if (diff <= 0) return { remainingTime: '已开始', started: true };
+  if (diff <= 0) return { remainingTime: tr('started'), started: true };
   const days = Math.floor(diff / 86400000);
-  if (days >= 1) return { remainingTime: `还剩${days}天`, started: false };
+  if (days >= 1) return { remainingTime: tr('daysLeft', { n: days, count: days }), started: false };
   const hours = Math.max(1, Math.floor(diff / 3600000));
-  return { remainingTime: `还剩${hours}小时`, started: false };
+  return { remainingTime: tr('hoursLeft', { n: hours, count: hours }), started: false };
 }
 
 function claimColdStartPrivate(page, showEpoch) {
@@ -447,6 +450,7 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad(options) {
+    i18n.attach(this, 'home');
     this.setData({ imgCtx: imageUrl.wxsContext() });
     const that = this;
     this._unloaded = false;
@@ -575,18 +579,18 @@ Page({
             });
             return;
           }
-          cyToast((res && res.msg) || '这张码无法打开');
+          cyToast((res && res.msg) || tr('badCode'));
           that.finishDoorSceneFallback();
         },
         fail(res, status) {
           // 游客在登录弹窗里点了「暂不登录」:不报「码无法打开」,直接回到可浏览的首页
-          if (!(Number(status) === 401 && !app.getUserID())) cyToast('这张码无法打开');
+          if (!(Number(status) === 401 && !app.getUserID())) cyToast(tr('badCode'));
           that.finishDoorSceneFallback();
         },
       });
     }).catch(() => {
       if (that._unloaded) return;
-      cyToast('这张码无法打开');
+      cyToast(tr('badCode'));
       that.finishDoorSceneFallback();
     });
     return true;
@@ -1010,14 +1014,14 @@ Page({
     }
     const cards = items.map(function (item) {
       const productType = Number(item.productType);
-      const typeTag = productType === 1 ? '城市定向' : (productType === 2 ? '自由探索' : '');
+      const typeTag = productType === 1 ? tr('orienteering') : (productType === 2 ? tr('freeExplore') : '');
       const rawTags = (item.sysCategoryList || [])
         .map(function (t) { return t && t.categoryName ? String(t.categoryName).trim() : ''; })
         .filter(function (name) { return name && name !== '城市漫步'; });
       const tags = typeTag ? [typeTag] : rawTags;
       const enroll = item.signupCount || item.enrollCount || item.joinCount || item.signUpCount;
       const metaParts = [];
-      if (enroll) metaParts.push('🔥 ' + enroll + ' 人已报名');
+      if (enroll) metaParts.push(tr('signedUp', { n: enroll }));
       if (item.formattedDateTime) metaParts.push(item.formattedDateTime);
       return {
         id: item.id,
@@ -1341,20 +1345,20 @@ Page({
         path: path,
         imageUrl: imageUrl,
         success: function (res) {
-          cyToast.success('分享成功');
+          cyToast.success(tr('shared'));
         },
         fail: function (res) {
           // 原文案「分享取消」把失败说成用户主动取消 —— 这是 fail 分支
-          cyToast('没能分享出去，请重试');
+          cyToast(tr('shareFail'));
         }
       };
     }
     
     return { // 第七轮 C 第 3 项:固定卡片图,不让微信截首页(按本人定位排的附近活动与地图)
-      title: '城瘾Hub',
+      title: tr('shareTitle'),
       path: '/pages/index/index', imageUrl: ROAM_SHARE_COVER,
       success: function (res) {
-        cyToast.success('分享成功');
+        cyToast.success(tr('shared'));
       }
     };
   },
@@ -1420,7 +1424,7 @@ Page({
           if (that._getUserDataRetryCount < 1) { that._getUserDataRetryCount += 1; that.firstLogin(); }
         } else {
           // L10-022:不再 setOpenID(null),免得推高会话 revision 误判登录变更。
-          app.tips((res && res.msg) || '用户信息加载失败');
+          app.tips((res && res.msg) || tr('userFail'));
         }
       },
       fail: function (res) {
@@ -1530,7 +1534,7 @@ Page({
           }
         } else {
           // 非 200 也是失败:原码直接落地不管
-          markErr(res && res.msg ? res.msg : '列表加载失败，请下拉刷新');
+          markErr(res && res.msg ? res.msg : tr('listFail'));
         }
       },
       // 原为空 fail:{} —— 列表停在 [] 且无任何标记,wxml 于是渲染
@@ -1701,7 +1705,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
       } else {
         // 只在确实没有更多数据时显示提示
         if (!that.data.hasMoreBottomTopic && that.data.bottomTopicList.length > 0) {
-          cyToast('没有更多了', { duration: 1500 });
+          cyToast(tr('noMoreToast'), { duration: 1500 });
         }
       }
     } else if (that.data.activeTab === '1') {
@@ -1712,7 +1716,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
       } else {
         // 只在确实没有更多数据时显示提示
         if (!that.data.hasMoreBottomActivity && that.data.bottomActivityList.length > 0) {
-          cyToast('没有更多了', { duration: 1500 });
+          cyToast(tr('noMoreToast'), { duration: 1500 });
         }
       }
     }
@@ -1781,10 +1785,10 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     // x-fix6 L2-1:不再用居中弹窗盖住 feed
     this._locationPromptScope = scope;
     this.setData({ locationPrompt: {
-      title: '首页城市定位',
-      content: '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。',
-      confirmText: '同意定位',
-      cancelText: '暂不定位'
+      title: tr('locTitle'),
+      content: tr('locBody'),
+      confirmText: tr('locOk'),
+      cancelText: tr('locNo')
     } });
   },
 
@@ -1817,7 +1821,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     }).catch(() => {
       if (!isCurrentLocationRequest(that, scope)) return;
       endHomeLocationRequest(that, scope);
-      cyToast('定位同意记录未保存，请重试');
+      cyToast(tr('consentFail'));
     });
   },
 
@@ -1826,7 +1830,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
     if (!scope.consentRequestId) { endHomeLocationRequest(this, scope); return; }
     if (typeof wx.getLocation !== 'function') { showHomeCityLocationError(this, scope, 'device'); return; }
     const that = this;
-    cyLoading.show('确定城市中...');
+    cyLoading.show(tr('locating'));
     this._locationLoadingEpoch = scope.epoch;
     wx.getLocation({
       type: 'gcj02',
@@ -1910,7 +1914,7 @@ function offerManualCity(page, scope, reason) {
   if (!isCurrentLocationRequest(page, scope)) return;
   endHomeLocationRequest(page, scope);
   if (!page.data.city) applyCityFallback(page);
-  if (scope.userInitiated) cyToast(reason === 'MAP_RATE_LIMITED' ? '定位请求较频繁，请手动选择城市' : '暂时无法自动识别城市，请手动选择');
+  if (scope.userInitiated) cyToast(reason === 'MAP_RATE_LIMITED' ? tr('rateLimited') : tr('noCity'));
 }
 
 // 权限被拒/系统定位关闭:只引导打开设置一次(本页面实例内)。
@@ -1922,10 +1926,10 @@ function offerLocationSettings(page, scope) {
   if (page._locationSettingsOffered) { cyToast(homeCity.message('device')); return; }
   page._locationSettingsOffered = true;
   modal.show({
-    title: '需要定位权限',
-    content: '无法获取位置。请确认已开启手机定位，并在设置中允许小程序使用位置信息。',
-    confirmText: '去设置',
-    cancelText: '暂不',
+    title: tr('permTitle'),
+    content: tr('permBody'),
+    confirmText: tr('toSettings'),
+    cancelText: tr('notNow'),
     success(result) {
       if (!result.confirm || !isCurrentLocationRequest(page, scope) || typeof wx.openSetting !== 'function') return;
       wx.openSetting({

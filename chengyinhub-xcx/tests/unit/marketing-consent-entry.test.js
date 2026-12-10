@@ -285,7 +285,9 @@ test('两端对齐:三个入口都把同意行接到 cy-consent-check,POST 字�
   assert.match(sheetWxml, /cy-consent-check[^>]*checked="\{\{consentChecked\}\}"/);
   assert.match(sheetWxml, /bind:change="onConsentChange"/);
   assert.match(sheetWxml, /bindtap="onConsentRetry"/);
-  assert.match(sheetWxml, /可随时在设置里退订/);
+  // 2026-12-09 中英双语:同意行文案走 cy 词典 rs.consent
+  assert.match(sheetWxml, /text="\{\{tx\.f\(L\['rs\.consent'\], 'name', consentName\)\}\}"/);
+  assert.match(require('../../i18n/cy.js').zh['rs.consent'], /可随时在设置里退订/);
   assert.match(topicWxml, /consent-name="\{\{resultSheet\.consentName\}\}"/);
   assert.match(topicWxml, /bind:consentchange="onResultConsentChange"/);
   assert.match(baomingWxml, /consent-name="\{\{resultSheet\.consentName\}\}"/);

@@ -83,9 +83,12 @@ test('发帖引用被拒的机器错误码都有映射文案,且不说成下架/
   const block = src.slice(src.indexOf('const CLUB_POST_REF_ERROR_TEXT'), src.indexOf('};', src.indexOf('const CLUB_POST_REF_ERROR_TEXT')) + 2)
   const sandbox = { module: {} }
   vm.runInNewContext(block + '\nmodule.exports = CLUB_POST_REF_ERROR_TEXT;', sandbox)
-  const map = sandbox.module.exports
+  // 2026-12-09 中英双语:映射值是 pages/square/i18n/square.js 的词条键,中英两份都要有且不说成下架/私密
+  const keys = sandbox.module.exports
+  const dict = require('../../pages/square/i18n/square.js')
   for (const code of ['CLUB_POST_REF_UNAVAILABLE', 'CLUB_POST_REF_NOT_JOINED', 'CLUB_POST_REF_INVALID']) {
-    assert.ok(map[code], code + ' 需要映射')
-    assert.doesNotMatch(map[code], /下架|私密|不公开/)
+    assert.ok(dict.zh[keys[code]] && dict.en[keys[code]], code + ' 需要映射')
+    assert.doesNotMatch(dict.zh[keys[code]], /下架|私密|不公开/)
+    assert.doesNotMatch(dict.en[keys[code]], /taken down|private|hidden/i)
   }
 })

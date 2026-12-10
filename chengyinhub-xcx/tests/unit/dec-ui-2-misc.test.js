@@ -18,7 +18,7 @@ test('D-87 添加栏分割线用自绘 divider 图标(与其余图标同 SVG 描
 
 test('D-76 官方路线两页有入口:漫游护照「官方路线」大卡 → official-routes → official-route', () => {
   const js = read('pages/roam/index.js')
-  assert.match(js, /key: 'routes', icon: 'map', title: '官方路线'/)
+  assert.match(js, /key: 'routes', icon: 'map', title: T\('officialRoutes', '官方路线'\)/)
   assert.match(js, /url: '\/subpackageRoam\/official-routes\/index'/)
   assert.match(read('subpackageRoam/official-routes/index.js'), /\/subpackageRoam\/official-route\/index\?id=/)
 })

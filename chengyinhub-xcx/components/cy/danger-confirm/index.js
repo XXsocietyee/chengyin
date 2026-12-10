@@ -37,7 +37,9 @@ function shownFailure(text) {
   return safeUserMessage(text, '请稍后重试');
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     cancelText: { type: String, value: '取消' },
   },

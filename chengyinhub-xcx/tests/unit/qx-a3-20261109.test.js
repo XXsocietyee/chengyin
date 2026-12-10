@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = rel => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 const strip = s => s.replace(/<!--[\s\S]*?-->/g, '')
 const ORDER = 'subpackageMember/components/cy/scene-member-order-detail/'
 const HISTORY = 'subpackageMember/components/cy/scene-member-order-history/'

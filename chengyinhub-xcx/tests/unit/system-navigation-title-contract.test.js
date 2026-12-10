@@ -67,6 +67,21 @@ const FULLSCREEN_MAP_NAV_PAGES = {
   'pages/searchmap/index': '地图搜索',
 }
 
+function zhOf(file, key) {
+  const fsx = require('node:fs')
+  const px = require('node:path')
+  let dir = px.join(__dirname, '../..', px.dirname(file))
+  for (let i = 0; i < 4; i += 1, dir = px.dirname(dir)) {
+    const d = px.join(dir, 'i18n')
+    if (!fsx.existsSync(d)) continue
+    for (const f of fsx.readdirSync(d).filter((n) => n.endsWith('.js'))) {
+      const zh = (require(px.join(d, f)).zh) || {}
+      if (key in zh) return zh[key]
+    }
+  }
+  return undefined
+}
+
 function assertCustomNavPage({ json, wxml }, expected, file) {
   const config = JSON.parse(json)
   assert.equal(config.navigationStyle, 'custom', `${file} 必须转成 custom 导航`)
@@ -94,7 +109,10 @@ function assertCustomNavPage({ json, wxml }, expected, file) {
   const titlePattern = file === 'pages/publish/activity/index'
     ? /title="\{\{pageTitle\}\}"/
     : new RegExp(`title="${expected}"`)
-  assert.match(titleTag[0], titlePattern, `${file} 大标题文案必须与原生标题一致`)
+  // 2026-12-09 中英双语:标题走词典 {{L.key}} 时,页面所在包 i18n/ 里该键的中文必须与原生标题一致
+  const dictKey = (titleTag[0].match(/title="\{\{L\.(\w+)\}\}"/) || [])[1]
+  if (dictKey) assert.equal(zhOf(file, dictKey), expected, `${file} 大标题文案必须与原生标题一致`)
+  else assert.match(titleTag[0], titlePattern, `${file} 大标题文案必须与原生标题一致`)
   const navTag = wxml.match(/<cy-nav-bar[\s\S]*?(?:\/>|>)/)
   assert.doesNotMatch(navTag[0], /\stitle="[^"]+"/,
     `${file} 已有返回钮下大标题，导航条上不能再挂 title(双标题)`)
@@ -250,7 +268,7 @@ test('negative control: custom 页丢掉 cy-nav-bar(退不出去)必须判红', 
 
 test('negative control: custom 页丢掉让位(正文压在胶囊下)必须判红', () => {
   const src = sourcesOf(SAMPLE)
-  const mutated = { ...src, wxml: src.wxml.replace('<cy-page-title title="搜索" />', '<cy-page-title title="搜索" safe-top="{{false}}" />') }
+  const mutated = { ...src, wxml: src.wxml.replace('<cy-page-title title="{{L.title}}" />', '<cy-page-title title="{{L.title}}" safe-top="{{false}}" />') }
   assert.notEqual(mutated.wxml, src.wxml, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertCustomNavPage(mutated, CUSTOM_NAV_PAGES[SAMPLE], SAMPLE), assert.AssertionError)
 })

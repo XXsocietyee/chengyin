@@ -102,7 +102,8 @@ test('玩家与商家一级导航未选统一黑白、选中统一品牌紫(UI-0
     /mode !== 'merchant'/,
     '不得再出现 mode !== \'merchant\' 例外闸:那是把商家保护成紫色，方向反了',
   )
-  assert.match(tabWxml, /aria-label="\{\{index === active \? '当前' \+ item\.text : '前往' \+ item\.text\}\}"/)
+  // 2026-12-09 中英双语:当前 / 前往 + tab 名走 common 词典(商家 tab 无 tk,沿用 item.text)
+  assert.match(tabWxml, /aria-label="\{\{i\.f\(index === active \? L\['tab\.current'\] : L\['tab\.goto'\], 'name', item\.tk \? L\[item\.tk\] : item\.text\)\}\}"/)
   assert.match(tabWxss, /\.tabbar\.monochrome/)
   // 2026-09-18 用户走查 UI-03:未选仍是黑白明度,选中统一品牌紫 —— 玩家/商家同一条滤镜链,
   // 不再出现「商家选中黑、玩家选中紫」的分叉。滤镜链输出色逐通道实算 = #7A5CFF。

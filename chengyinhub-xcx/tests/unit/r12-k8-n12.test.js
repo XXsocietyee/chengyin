@@ -31,6 +31,7 @@ function loadPage() {
     getApp: () => app,
     Page(value) { definition = value; },
     require(request) {
+      const real = require('../helpers/i18n-require.js')(request, 'pages/addressinfo/addressinfo.js'); if (real) return real
       if (request === '../../utils/form-state.js') return require('../../utils/form-state.js');
       throw new Error('unexpected require: ' + request);
     },
@@ -78,5 +79,6 @@ test('N12:没绑过手机号仍可手填(报名页还读参与人手机号)', ()
 test('N12:WXML 绑定号只读(新增/原无号);手填框在没绑或编辑自有号参与人时出现(L10-188)', () => {
   const wxml = read('pages/addressinfo/addressinfo.wxml');
   assert.match(wxml, /<input wx:if="\{\{boundPhone && !ownPhone\}\}" type="number" disabled value="\{\{boundPhone\}\}" \/>/);
-  assert.match(wxml, /<input wx:else type="number" placeholder="输入手机号"/);
+  assert.match(wxml, /<input wx:else type="number" placeholder="\{\{L\.phonePh\}\}"/);
+  assert.equal(require('../../pages/addressinfo/i18n/addressinfo.js').zh.phonePh, '输入手机号');
 });

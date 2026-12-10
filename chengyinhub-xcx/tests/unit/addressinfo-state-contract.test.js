@@ -31,6 +31,7 @@ function loadPage() {
     getApp: () => app,
     Page(value) { definition = value },
     require(request) {
+      const real = require('../helpers/i18n-require.js')(request, 'pages/addressinfo/addressinfo.js'); if (real) return real
       if (request === '../../utils/form-state.js') return require('../../utils/form-state.js')
       throw new Error(`unexpected require: ${request}`)
     },

@@ -83,7 +83,7 @@ test('play publish and IM read entries enforce distinct server gates before navi
 
 test('roam cannot begin an upload or publish flow while server write is closed', async () => {
   const app = { canUseCommunity: () => false };
-  const publish = method('pages/roam/index.js', '_shareToSquare', { getApp: () => app, cyToast() {} });
+  const publish = method('pages/roam/index.js', '_shareToSquare', { getApp: () => app, cyToast() {}, T: (key, zh) => zh });
   const result = await publish.call({ _shareScope() { throw new Error('must not start export or upload'); } });
   assert.equal(result.blocked, true);
   assert.equal(result.posted, false);

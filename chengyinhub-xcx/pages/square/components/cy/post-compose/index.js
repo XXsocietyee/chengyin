@@ -15,6 +15,9 @@ const publishIntent = require('../../../../../utils/publish/publish-intent.js');
 const { chinaParts } = require('../../../../../utils/datetime.js');
 const { resolveMenuChrome } = require('../../../../../utils/nav-safe-area.js');
 const { pickLocation } = require('../../../../../utils/location/location-manager.js');
+const i18n = require('../../../../../utils/i18n.js');
+i18n.register('square', require('../../../i18n/square.js'));
+const tr = (key, params) => i18n.t('square', key, params);
 
 const MAX_LEN = 8000;
 const MAX_PICS = 6;
@@ -22,10 +25,11 @@ const MAX_PICS = 6;
 // 俱乐部帖沿用原俱乐部页的上限与接口:最多 9 张图、可以只发图、可带一条游玩记录、管理员可发公告。
 const CLUB_MAX_PICS = 9;
 // 发帖引用被服务端拒绝时的机器错误码 → 用户文案;未知码回落到服务端 msg(原在 club/detail)。
+// 值是 i18n/square.js 的词条键,提示时按当前语言取词
 const CLUB_POST_REF_ERROR_TEXT = {
-  CLUB_POST_REF_UNAVAILABLE: '引用的记录暂不可用，已取消引用',
-  CLUB_POST_REF_NOT_JOINED: '只能带上你自己参加过的记录，已取消引用',
-  CLUB_POST_REF_INVALID: '引用信息有误，已取消引用',
+  CLUB_POST_REF_UNAVAILABLE: 'refUnavailable',
+  CLUB_POST_REF_NOT_JOINED: 'refNotJoined',
+  CLUB_POST_REF_INVALID: 'refInvalid',
 };
 
 function activityIdOf(row) {
@@ -59,7 +63,7 @@ function activitiesFromJoined(data) {
     const activityId = activityIdOf(act.id != null ? act : row);
     const name = String(act.name || row.activityTitle || row.name || '').trim();
     if (!activityId || !name) return;
-    out.push({ activityId: activityId, name: name, dataType: 1, sourceLabel: '我参加的' });
+    out.push({ activityId: activityId, name: name, dataType: 1, sourceLabel: tr('joined') });
   });
   return out;
 }
@@ -72,7 +76,7 @@ function activitiesFromHosted(data) {
     const activityId = activityIdOf(row);
     const name = String(row.name || row.title || '').trim();
     if (!activityId || !name) return;
-    out.push({ activityId: activityId, name: name, dataType: 1, sourceLabel: '我主办的' });
+    out.push({ activityId: activityId, name: name, dataType: 1, sourceLabel: tr('hosted') });
   });
   return out;
 }
@@ -132,6 +136,7 @@ function sheetTopStyle(extraPt) {
 }
 
 Component({
+  behaviors: [i18n.behavior('square')],
   options: { styleIsolation: 'isolated' },
 
   properties: {
@@ -237,7 +242,7 @@ Component({
         this.applyContent('');
         this.clearAttachments();
         this.triggerEvent('close');
-        cyToast('登录身份已变化，请重新打开编辑器');
+        cyToast(tr('identityChanged'));
         return;
       }
       this._published = false;
@@ -407,7 +412,7 @@ Component({
         key: identity.topicId,
         avatar: this.data.avatar,
         nickname: this.data.nickname,
-        date: t ? `${t.month}月${t.day}日` : '',
+        date: t ? tr('draftDate', { m: t.month, d: t.day }) : '',
         summary: contents.slice(0, 140), // L06-176:两行截断的摘要,不把 8000 字正文整段过桥(恢复正文走 storage,不用 summary)
       }];
     },
@@ -421,7 +426,7 @@ Component({
     onOpenDrafts() {
       const drafts = this.readDrafts();
       if (drafts == null) {
-        cyToast('草稿读取失败，请重试');
+        cyToast(tr('draftReadFail'));
         return;
       }
       this.setData({ drafts: drafts, draftsShow: true });
@@ -439,16 +444,16 @@ Component({
     onPickDraft(e) {
       const key = ((e || {}).detail || {}).key;
       const fail = (msg) => cyToast(msg);
-      if (!key || !this._memberId) return fail('草稿已不在了');
+      if (!key || !this._memberId) return fail(tr('draftGone'));
       let res;
       try {
         res = proEditorDraft.loadDraft(wx, { topicId: key }, { memberId: this._memberId });
       } catch (e) {
-        return fail('这条草稿无法打开了');
+        return fail(tr('draftCantOpen'));
       }
       if (!res || res.status !== 'ready' || !res.envelope || !res.envelope.formData) {
         // status 可能是 member_mismatch / revision_conflict / 空 —— 对用户是同一件事:这条恢复不了。
-        return fail('这条草稿无法打开了');
+        return fail(tr('draftCantOpen'));
       }
       this.applyContent(res.envelope.formData.contents);
       this.setData({ draftsShow: false });
@@ -457,13 +462,13 @@ Component({
     // 2026-10-23 业主定:删草稿 = 先从列表拿掉,提示条留「撤销」4 秒,到期 / 被顶掉 / 页面卸载才真正删 storage。
     onDeleteDraft(e) {
       const key = ((e || {}).detail || {}).key;
-      if (!key || !this._memberId) { cyToast('草稿已不在了'); return; }
+      if (!key || !this._memberId) { cyToast(tr('draftGone')); return; }
       const memberId = this._memberId;
       this.setData({ drafts: (this.data.drafts || []).filter((d) => d.key !== key) });
-      cyToast.undo('草稿已删除', {
+      cyToast.undo(tr('draftDeleted'), {
         onUndo: () => {
           const drafts = this.readDrafts();
-          if (drafts == null) { cyToast('草稿读取失败，请重试'); return; }
+          if (drafts == null) { cyToast(tr('draftReadFail')); return; }
           this.setData({ drafts: drafts });
         },
         onCommit: () => {
@@ -473,14 +478,14 @@ Component({
           } catch (err) {
             const drafts = this.readDrafts();
             if (drafts) this.setData({ drafts: drafts });
-            cyToast('删除失败，请重试');
+            cyToast(tr('deleteRetry'));
             return;
           }
           const left = this.readDrafts();
-          if (left == null) { cyToast('删除结果未确认，请重试'); return; }
+          if (left == null) { cyToast(tr('deleteUnconfirmed')); return; }
           if (left.some((d) => d.key === key)) {
             this.setData({ drafts: left });
-            cyToast('删除失败，请重试');   // 删了还在 = 没删掉,别报「已删除」
+            cyToast(tr('deleteRetry'));   // 删了还在 = 没删掉,别报「已删除」
           }
         },
       });
@@ -492,7 +497,7 @@ Component({
       const max = club ? CLUB_MAX_PICS : MAX_PICS;
       const left = max - (that.data.picList || []).length;
       if (left <= 0) {
-        cyToast('最多 ' + max + ' 张图片');
+        cyToast(tr('maxPics', { n: max }));
         return;
       }
       const pick = function (res) {
@@ -652,19 +657,19 @@ Component({
       if (that._disposed || !that._composeVisible) return;
       if (String(app.getUserID() || '') !== String(that._memberId || '')) {
         that.onCancel();
-        cyToast('登录身份已变化，请重新打开编辑器');
+        cyToast(tr('identityChanged'));
         return;
       }
       // Club creation keeps its separate authorization; community writes keep the original square gate.
       if ((!that.data.clubId || that.data.editMode)
           && (typeof app.canUseCommunity !== 'function' || !app.canUseCommunity(true))) {
-        cyToast('当前身份不能发布到广场');
+        cyToast(tr('cantPost'));
         return;
       }
       const content = String(that.commitComposerText() || '').trim();
       // 与 canSubmit 同一口径。视觉禁用只是 opacity,真正的闸在这里。
       if (!that.submittable(content, that.data.picList)) {
-        cyToast(that.data.clubId ? '说点什么，或加张图' : '请输入内容');
+        cyToast(that.data.clubId ? tr('sayOrPic') : tr('needContent'));
         return;
       }
       if (that._submitting) return;
@@ -700,7 +705,7 @@ Component({
           payload: [payload.contents, payload.pics, payload.address, payload.longitude, payload.latitude, payload.data_id, payload.data_type],
         });
         payload.request_id = intent.key;
-        if (intent.previousUnknown) cyToast('上次结果未确认，重试不重复发');
+        if (intent.previousUnknown) cyToast(tr('lastUnknown'));
       }
 
       const pending = { memberId: that._memberId, editing: editing, editId: that._editId,
@@ -726,7 +731,7 @@ Component({
               pending.settled = true;
             }
             if (!res || Number(res.code) !== 499) {
-              cyToast(app.getRequestErrorMessage ? app.getRequestErrorMessage(res, '社区操作失败，请重试') : '社区操作失败，请重试');
+              cyToast(app.getRequestErrorMessage ? app.getRequestErrorMessage(res, tr('communityFail')) : tr('communityFail'));
             }
             return;
           }
@@ -738,7 +743,7 @@ Component({
               proEditorDraft.removeDraft(wx, draftIdentity(pending.memberId, that.data.clubId), { memberId: pending.memberId });
             }
           }
-          if (res.data && res.data.lifecycle !== 'PUBLISHED') cyToast('已提交审核，审核通过后公开显示');
+          if (res.data && res.data.lifecycle !== 'PUBLISHED') cyToast(tr('underReview'));
           that._publishContext = null;
           that._submitting = false;
           that.setData({ submitting: false });
@@ -761,7 +766,7 @@ Component({
             publishIntent.settle(wx, pending.scope || 'square:compose', pending.memberId, intent.key, 'unknown');
             pending.settled = true;
           }
-          cyToast(app.getRequestErrorMessage ? app.getRequestErrorMessage(err, '网络异常，请检查后重试') : '网络异常，请检查后重试');
+          cyToast(app.getRequestErrorMessage ? app.getRequestErrorMessage(err, tr('netCheck2')) : tr('netCheck2'));
         },
         complete: function () {
           if (!that.isCurrentPublish(pending)) return;
@@ -793,7 +798,7 @@ Component({
         memberId: that._memberId,
         payload: [String(clubId), post.content, post.images, post.type, post.refType, post.refId],
       });
-      if (intent.previousUnknown) cyToast('上次结果未确认，重试不重复发');
+      if (intent.previousUnknown) cyToast(tr('lastUnknown'));
       const pending = { memberId: that._memberId, editing: false, editId: that._editId,
         intent: intent, scope: scope, snapshot: that.composeSnapshot(), settled: false, task: null, club: true };
       that._publishContext = pending;
@@ -822,7 +827,7 @@ Component({
           pending.settled = true;
           publishIntent.settle(wx, scope, pending.memberId, intent.key, 'unknown');
           finish();
-          cyToast('网络异常，请重试');
+          cyToast(tr('netError'));
         },
       });
       if (that._publishContext === pending) pending.task = task;
@@ -843,10 +848,10 @@ Component({
       if (res && CLUB_POST_REF_ERROR_TEXT[res.errorCode]) {
         // 正文与图片保留,只撤掉这条引用,用户可以直接再发
         this.triggerEvent('refclear');
-        cyToast(CLUB_POST_REF_ERROR_TEXT[res.errorCode]);
+        cyToast(tr(CLUB_POST_REF_ERROR_TEXT[res.errorCode]));
         return;
       }
-      cyToast((res && res.msg) || '发布失败');
+      cyToast((res && res.msg) || tr('publishFail'));
     },
   },
 });

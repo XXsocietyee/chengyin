@@ -4,7 +4,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '..', '..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, p))
 const noComments = (s) => s.replace(/<!--[\s\S]*?-->/g, '')
 
 test('N-1 故事流「继续探索」避开 Home 条:收尾区与底垫都含安全区', () => {
@@ -106,7 +106,9 @@ test('L2-2 通行证页:平台通行证在售时不再写「暂无在售通行�
 
 test('P-11/L2-1 首页定位确认:文案更短(保留精确位置/发送给城瘾/不用于附近排序),点空白处=暂不定位', () => {
   const js = read('pages/index/index.js')
-  assert.match(js, /content: '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。'/)
+  // 2026-12-09 中英双语:文案进 i18n/home.js
+  assert.match(js, /content: tr\('locBody'\)/)
+  assert.equal(require(path.join(ROOT, 'i18n/home.js')).zh.locBody, '精确位置会发送给城瘾以确定首页城市，之后自动定位，不用于附近排序。')
   assert.match(js, /this\.setData\(\{ locationPrompt: \{/) // x-fix6 L2-1:居中弹窗改为 feed 顶部非阻塞卡片
   assert.match(read('components/cy/modal-host/index.js'), /maskClosable: opts\.maskClosable === true/)
 })

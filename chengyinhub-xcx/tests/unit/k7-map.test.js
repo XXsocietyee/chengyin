@@ -1,4 +1,5 @@
 'use strict';
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 
 // 第十二轮 k7-map:j4 第二轮的地图与队伍发现(N1 N2 N3 N4 N5 N6 N8 N9 F14 F15 F16)。
 const test = require('node:test');
@@ -194,10 +195,12 @@ test('F16:没头像的队伍图钉与侧栏写队名首字;落在站点旁时让
 });
 
 test('F15:队伍详情的标题与列表同一口径(没起名按队长昵称)', () => {
-  const js = read('pages/team/detail/index.js');
+  const js = __zhView.zhJs('pages/team/detail/index.js');
   assert.match(js, /teamTitle: teamTitleOf\(team, res\.data\.members \|\| \[\]\)/);
-  assert.match(js, /return name \? name \+ '的队伍' : '一起出发的玩家队伍';/);
-  assert.match(read('pages/team/detail/index.wxml'), /<view class="team-title">\{\{teamTitle \|\| team\.title \|\| '一起出发的玩家队伍'\}\}<\/view>/);
+  // 2026-12-09 中英双语:「{name}的队伍」进 pages/team/i18n/team.js
+  assert.match(js, /return name \? tr\('teamOf', \{ name \}\) : '一起出发的玩家队伍';/);
+  assert.equal(require('../../pages/team/i18n/team.js').zh.teamOf, '{name}的队伍');
+  assert.match(__zhView('pages/team/detail/index.wxml'), /<view class="team-title">\{\{teamTitle \|\| team\.title \|\| '一起出发的玩家队伍'\}\}<\/view>/);
 });
 
 test('游客俱乐部页:作者 id 与自己的 id 都是空时不算本人,不出编辑 / 删除', () => {

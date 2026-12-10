@@ -2,6 +2,7 @@
 <!-- 城瘾 · 自由漫游 — 雾散、足迹与真实城市响应 -->
 <!-- 顶部提示位优先级(原 §11.1 互斥栈)收口到 wxs,不再在每张卡的 wx:if 里手抄否定链 -->
 <wxs src="../../utils/wxs/hud-slots.wxs" module="hud" />
+<wxs src="../../utils/i18n.wxs" module="i" />
 
 <view class="roam {{reducedMotion ? 'roam--reduced-motion' : ''}}" style="--cy-psheet-max-h: calc(100vh - {{chrome.sheetTop}}px)">
   <cy-toast id="cy-toast" />
@@ -12,37 +13,37 @@
 <!-- G-2:手写 psheet 浮层开着时,物理返回 / 侧滑先关最上层,不退出本页 -->
 <cy-back-guard show="{{!!sceneCurrent}}" bind:back="onProtoSheetClose" />
 <view class="roam-scene-host" wx:if="{{screen=='entry-map' && entrySheet}}" catchtouchmove="blockSceneTouch">
-  <view class="pdim {{entrySheetIn?'is-in':''}} entry-sheet__mask" catchtouchmove="noop" bindtap="closeEntrySheet" aria-role="button" aria-label="关闭弹窗" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="pdim {{entrySheetIn?'is-in':''}} entry-sheet__mask" catchtouchmove="noop" bindtap="closeEntrySheet" aria-role="button" aria-label="{{L.closeSheet || '关闭弹窗'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
   <view class="psheet {{entrySheetIn?'is-in':''}} entry-sheet">
     <view class="psheet__grab"></view>
     <view class="entry-sheet__head">
-      <view wx:if="{{entrySheetView!='main'}}" class="entry-sheet__back" catchtap="backEntrySheetView" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
+      <view wx:if="{{entrySheetView!='main'}}" class="entry-sheet__back" catchtap="backEntrySheetView" aria-role="button" aria-label="{{L.back || '返回'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
       <view class="entry-sheet__head-copy" wx:if="{{entrySheet=='activity' && entryActivity}}">
         <text class="entry-sheet__title">{{entrySheetView=='team' ? entryTeam.title : entryActivity.title}}</text>
       </view>
       <view class="entry-sheet__head-copy" wx:elif="{{entrySheet=='place' && entryPlace}}"><text class="entry-sheet__title">{{entryPlace.name}}</text></view>
-      <view class="psheet__x entry-sheet__close" catchtap="closeEntrySheet" aria-role="button" aria-label="关闭弹窗" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+      <view class="psheet__x entry-sheet__close" catchtap="closeEntrySheet" aria-role="button" aria-label="{{L.closeSheet || '关闭弹窗'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
     </view>
     <block wx:if="{{entrySheet=='activity' && entryActivity && entrySheetView=='main'}}">
       <view class="entry-activity__summary">
         <!-- 2026-10-30 没有封面的活动用首页同一张路线插画(与首页 v2-fcover 兜底同一张 route_city_cover.png),不再是灰底 + 图片图标 -->
         <image class="entry-activity__cover" src="{{entryActivity.cover || '/images/route_city_cover.png'}}" mode="aspectFill" />
-        <view class="entry-activity__copy"><text class="entry-activity__title">{{entryActivity.title}}</text><text class="entry-activity__meta">{{entryActivity.meta || entryActivity.address || '查看活动详情'}}</text></view>
+        <view class="entry-activity__copy"><text class="entry-activity__title">{{entryActivity.title}}</text><text class="entry-activity__meta">{{entryActivity.meta || entryActivity.address || (L.viewEvent || '查看活动详情')}}</text></view>
       </view>
-      <view wx:if="{{!entryActivity.registered || entryActivity.ended}}" class="entry-sheet__primary" bindtap="openEntryActivityDetail" aria-role="button" aria-label="{{entryActivity.ended ? '查看详情' : '去报名'}}" hover-class="cy-pressed" hover-stay-time="80">{{entryActivity.ended ? '查看详情' : '去报名'}}</view>
-      <view class="entry-attendees" wx:if="{{entryActivity.participantCount}}"><view class="entry-team__avatars" wx:if="{{entryActivity.participantFaces.length}}"><image wx:for="{{entryActivity.participantFaces}}" wx:key="index" src="{{item}}" mode="aspectFill" /></view><text>{{entryActivity.participantCount}} 人参加</text></view>
+      <view wx:if="{{!entryActivity.registered || entryActivity.ended}}" class="entry-sheet__primary" bindtap="openEntryActivityDetail" aria-role="button" aria-label="{{entryActivity.ended ? (L.details || '查看详情') : (L.signUp || '去报名')}}" hover-class="cy-pressed" hover-stay-time="80">{{entryActivity.ended ? (L.details || '查看详情') : (L.signUp || '去报名')}}</view>
+      <view class="entry-attendees" wx:if="{{entryActivity.participantCount}}"><view class="entry-team__avatars" wx:if="{{entryActivity.participantFaces.length}}"><image wx:for="{{entryActivity.participantFaces}}" wx:key="index" src="{{item}}" mode="aspectFill" /></view><text>{{i.f((L.joined || '{n} 人参加'), 'n', entryActivity.participantCount)}}</text></view>
       <view class="entry-sheet__section" wx:if="{{entryActivity.teams.length}}">
-        <view class="entry-sheet__section-head"><text class="entry-sheet__section-title">一起参加 · {{entryActivity.teams.length}} 队正在招募</text></view>
-        <view class="entry-team" wx:for="{{entryActivity.teams}}" wx:key="teamId" data-id="{{item.teamId}}" bindtap="openEntryTeam" aria-role="button" aria-label="查看队伍 {{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="entry-sheet__section-head"><text class="entry-sheet__section-title">{{i.f((L.teamsRecruit || '一起参加 · {n} 队正在招募'), 'n', entryActivity.teams.length)}}</text></view>
+        <view class="entry-team" wx:for="{{entryActivity.teams}}" wx:key="teamId" data-id="{{item.teamId}}" bindtap="openEntryTeam" aria-role="button" aria-label="{{i.f((L.viewTeam || '查看队伍 {name}'), 'name', item.title)}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="entry-team__avatars" wx:if="{{item.faces.length}}"><image wx:for="{{item.faces}}" wx:for-item="face" wx:key="index" src="{{face}}" mode="aspectFill" /></view>
-          <view class="entry-team__copy"><text>{{item.title}}</text><text>{{item.members}} · 队长审核</text></view><view class="entry-team__action {{entryActivity.registered?'':'is-disabled'}}">{{entryActivity.registered?'申请加入':'报名后申请'}}</view>
+          <view class="entry-team__copy"><text>{{item.title}}</text><text>{{i.f((L.leaderReview || '{n} · 队长审核'), 'n', item.members)}}</text></view><view class="entry-team__action {{entryActivity.registered?'':'is-disabled'}}">{{entryActivity.registered ? (L.applyJoin || '申请加入') : (L.signUpFirst || '报名后申请')}}</view>
         </view>
       </view>
-      <view wx:if="{{entryActivity.registered && !entryActivity.ended}}" class="entry-sheet__create-team" bindtap="openEntryActivityDetail" aria-role="button" aria-label="发起组队" hover-class="cy-pressed" hover-stay-time="80">发起组队</view>
+      <view wx:if="{{entryActivity.registered && !entryActivity.ended}}" class="entry-sheet__create-team" bindtap="openEntryActivityDetail" aria-role="button" aria-label="{{L.startTeam || '发起组队'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.startTeam || '发起组队'}}</view>
       <view class="entry-sheet__section">
-        <view class="entry-sheet__section-head"><text class="entry-sheet__section-title">现场动态{{entryActivity.dynamicImages.length ? ' · ' + entryActivity.dynamicImages.length : ''}}</text></view>
+        <view class="entry-sheet__section-head"><text class="entry-sheet__section-title">{{L.liveFeed || '现场动态'}}{{entryActivity.dynamicImages.length ? ' · ' + entryActivity.dynamicImages.length : ''}}</text></view>
         <view class="entry-posts" wx:if="{{entryActivity.dynamicImages.length}}"><image wx:for="{{entryActivity.dynamicImages}}" wx:key="index" src="{{item}}" mode="aspectFill" /></view>
-        <view class="entry-sheet__empty entry-sheet__empty--compact" wx:else>还没有现场动态</view>
+        <view class="entry-sheet__empty entry-sheet__empty--compact" wx:else>{{L.noLiveFeed || '还没有现场动态'}}</view>
       </view>
     </block>
 
@@ -56,18 +57,18 @@
       </view>
       <text class="entry-place__quote" wx:if="{{entryPlace.reason}}" user-select>{{entryPlace.reason}}</text>
       <view class="entry-place__tags" wx:if="{{entryPlace.tagList.length}}"><text class="entry-place__tag" wx:for="{{entryPlace.tagList}}" wx:key="*this">{{item}}</text></view>
-      <view class="entry-place__src" wx:if="{{entryPlace.sourceList.length || entryPlace.credit}}" bindtap="toggleEntrySources" aria-role="button" aria-label="资料来源" hover-class="cy-pressed" hover-stay-time="80"><text>资料来源</text><text>{{entryPlace.sourcesOpen ? '收起' : '展开'}}</text></view>
+      <view class="entry-place__src" wx:if="{{entryPlace.sourceList.length || entryPlace.credit}}" bindtap="toggleEntrySources" aria-role="button" aria-label="{{L.sources || '资料来源'}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{L.sources || '资料来源'}}</text><text>{{entryPlace.sourcesOpen ? (L.collapse || '收起') : (L.expand || '展开')}}</text></view>
       <block wx:if="{{entryPlace.sourcesOpen}}">
-        <text class="entry-place__link" wx:for="{{entryPlace.sourceList}}" wx:key="*this" data-url="{{item}}" bindtap="copyEntrySource" aria-role="button" aria-label="复制资料链接" hover-class="cy-pressed" hover-stay-time="80">来源 {{index + 1}}</text>
+        <text class="entry-place__link" wx:for="{{entryPlace.sourceList}}" wx:key="*this" data-url="{{item}}" bindtap="copyEntrySource" aria-role="button" aria-label="{{L.copySource || '复制资料链接'}}" hover-class="cy-pressed" hover-stay-time="80">{{i.f((L.sourceN || '来源 {n}'), 'n', index + 1)}}</text>
       <text class="entry-place__credit" wx:if="{{entryPlace.credit}}">{{entryPlace.credit}}</text>
     </block>
 
-      <view class="entry-sheet__primary" wx:if="{{entryPlace.navigable}}" bindtap="navEntryPlace" aria-role="button" aria-label="导航到{{entryPlace.name}}" hover-class="cy-pressed" hover-stay-time="80">导航</view>
+      <view class="entry-sheet__primary" wx:if="{{entryPlace.navigable}}" bindtap="navEntryPlace" aria-role="button" aria-label="{{i.f((L.navTo || '导航到{name}'), 'name', entryPlace.name)}}" hover-class="cy-pressed" hover-stay-time="80">{{L.nav || '导航'}}</view>
     </block>
 
     <block wx:elif="{{entrySheet=='activity' && entryActivity && entrySheetView=='team' && entryTeam}}">
       <view class="entry-team-detail"><view class="entry-team__avatars" wx:if="{{entryTeam.faces.length}}"><image wx:for="{{entryTeam.faces}}" wx:key="index" src="{{item}}" mode="aspectFill" /></view><text>{{entryTeam.members}}</text></view>
-      <view class="entry-sheet__primary" bindtap="openEntryTeamAction" aria-role="button" aria-label="{{entryTeam.canApply?'申请加入':'去报名'}}" hover-class="cy-pressed" hover-stay-time="80">{{entryTeam.canApply?'申请加入':'去报名'}}</view>
+      <view class="entry-sheet__primary" bindtap="openEntryTeamAction" aria-role="button" aria-label="{{entryTeam.canApply ? (L.applyJoin || '申请加入') : (L.signUp || '去报名')}}" hover-class="cy-pressed" hover-stay-time="80">{{entryTeam.canApply ? (L.applyJoin || '申请加入') : (L.signUp || '去报名')}}</view>
     </block>
 
   </view>
@@ -79,40 +80,40 @@
     <free-map id="entryMap" class="intro-map__el" wx:if="{{fmStyleReady}}" tone="{{fmTone}}" scene="explore" center="{{center}}" scale="{{entryScale}}"
               show-controls="{{false}}" interactive="{{false}}" map-markers="{{entryMarkers}}"
               subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}"
-              bind:markertap="onEntryMarkerTap" accessibility-label="漫游出发地图预览" reduced-motion="{{reducedMotion}}" />
+              bind:markertap="onEntryMarkerTap" accessibility-label="{{L.mapPreview || '漫游出发地图预览'}}" reduced-motion="{{reducedMotion}}" />
     <view class="intro-stage__shade"></view>
   </view>
   <view class="intro-chrome">
     <view class="intro-head" style="padding-top:{{chrome.actionTop}}px;">
-      <view class="intro-ava-hit" bindtap="goProfile" aria-role="button" aria-label="打开我的" hover-class="cy-pressed" hover-stay-time="80"><image class="intro-ava" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" /></view>
+      <view class="intro-ava-hit" bindtap="goProfile" aria-role="button" aria-label="{{L.openMe || '打开我的'}}" hover-class="cy-pressed" hover-stay-time="80"><image class="intro-ava" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" /></view>
     </view>
     <!-- 2026-10-27 owner P-25:头部结构与间距还原到 7f4bcee9(票根卡)之前,只保留票根卡本身 -->
-    <view class="intro-top"><view class="intro-title">漫游</view></view>
+    <view class="intro-top"><view class="intro-title">{{L.roam || '漫游'}}</view></view>
     <view class="intro-nav"><cy-tabs plain tabs="{{introTabs}}" active="{{introTab}}" bind:change="switchIntroTab" /></view>
   </view>
   <cy-state-shell class="intro-permission" wx:if="{{introError}}" kind="no-permission"
-                  title="需要定位才能开始漫游" sub="{{introError}}"
-                  primary="去设置" bind:primary="openRoamLocationSetting" />
+                  title="{{L.needLoc || '需要定位才能开始漫游'}}" sub="{{introError}}"
+                  primary="{{L.goSettings || '去设置'}}" bind:primary="openRoamLocationSetting" />
   <!-- 2026-10-27 owner P-27:删掉「已恢复上次漫游」这一行;找回失败的确认卡保留 -->
-  <cy-error wx:if="{{recoveryError}}" title="上次漫游需要确认" sub="{{recoveryError}}"
-            retry="确认漫游记录" bind:retry="recoverRoam" />
+  <cy-error wx:if="{{recoveryError}}" title="{{L.lastRoamCheck || '上次漫游需要确认'}}" sub="{{recoveryError}}"
+            retry="{{L.confirmRoam || '确认漫游记录'}}" bind:retry="recoverRoam" />
   <view wx:if="{{introTab=='start'}}" class="intro-start">
     <swiper class="intro-cards" previous-margin="46rpx" next-margin="85rpx" current="{{introCardIdx}}" bindchange="onIntroCardSwipe">
       <swiper-item>
-        <view class="intro-card" bindtap="goStart" aria-role="button" aria-label="开始漫游" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="intro-card" bindtap="goStart" aria-role="button" aria-label="{{L.startRoam || '开始漫游'}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="intro-card__stub is-roam">
             <image class="intro-card__img" src="/images/roam/intro-ticket-route.svg" mode="aspectFit" />
             <text class="intro-card__code">NO.01</text>
           </view>
           <view class="intro-card__tear"></view>
           <view class="intro-card__body">
-            <view class="intro-card__row"><text class="intro-card__title">{{unfinishedRoam ? '继续漫游' : introCards[0].title}}</text></view>
+            <view class="intro-card__row"><text class="intro-card__title">{{unfinishedRoam ? (L.continueRoam || '继续漫游') : introCards[0].title}}</text></view>
             <text class="intro-card__sub" wx:if="{{introCards[0].sub}}">{{introCards[0].sub}}</text>
           </view>
         </view>
       </swiper-item>
       <swiper-item>
-        <view class="intro-card" bindtap="openNearbyMap" aria-role="button" aria-label="打开地图，寻找组队" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="intro-card" bindtap="openNearbyMap" aria-role="button" aria-label="{{L.openMapTeam || '打开地图，寻找组队'}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="intro-card__stub is-map">
             <image class="intro-card__img" src="/images/roam/intro-ticket-map.svg" mode="aspectFit" />
             <text class="intro-card__code">NO.02</text>
@@ -126,7 +127,7 @@
         </view>
       </swiper-item>
       <swiper-item>
-        <view class="intro-card" bindtap="openMyTeams" aria-role="button" aria-label="我的队伍" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="intro-card" bindtap="openMyTeams" aria-role="button" aria-label="{{L.myTeams || '我的队伍'}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="intro-card__stub is-team">
             <image class="intro-card__img" src="/images/roam/intro-ticket-team.svg" mode="aspectFit" />
             <text class="intro-card__code">NO.03</text>
@@ -146,11 +147,11 @@
     <cy-roam-city-strip lat="{{center.lat}}" lng="{{center.lng}}" bind:strip="onEntryCityStrip" />
     <view class="entry-peek__head">
       <view class="entry-peek__tabs">
-        <text class="entry-peek__tab {{entryStripTab=='near' ? 'is-on' : ''}}" data-tab="near" bindtap="switchEntryStrip" aria-role="button" aria-label="附近活动" hover-class="cy-pressed" hover-stay-time="80">附近活动</text>
+        <text class="entry-peek__tab {{entryStripTab=='near' ? 'is-on' : ''}}" data-tab="near" bindtap="switchEntryStrip" aria-role="button" aria-label="{{L.nearbyEvents || '附近活动'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.nearbyEvents || '附近活动'}}</text>
         <text wx:if="{{entryCityStrip}}" class="entry-peek__tab {{entryStripTab=='city' ? 'is-on' : ''}}" data-tab="city" bindtap="switchEntryStrip" aria-role="button" aria-label="{{entryCityLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{entryCityLabel}}</text>
       </view>
-      <view wx:if="{{!entryLocated && !entryReadAccess}}" class="entry-peek__locate" bindtap="enableEntryLocation" aria-role="button" aria-label="开启定位" hover-class="cy-pressed" hover-stay-time="80">开启定位</view>
-      <view class="entry-peek__fold" bindtap="foldEntryPeek" aria-role="button" aria-label="{{entryPeekFold ? '展开卡片带' : '收起卡片带'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="entry-peek__chev {{entryPeekFold ? 'is-up' : ''}}"></view></view>
+      <view wx:if="{{!entryLocated && !entryReadAccess}}" class="entry-peek__locate" bindtap="enableEntryLocation" aria-role="button" aria-label="{{L.enableLoc || '开启定位'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.enableLoc || '开启定位'}}</view>
+      <view class="entry-peek__fold" bindtap="foldEntryPeek" aria-role="button" aria-label="{{entryPeekFold ? (L.expandCards || '展开卡片带') : (L.collapseCards || '收起卡片带')}}" hover-class="cy-pressed" hover-stay-time="80"><view class="entry-peek__chev {{entryPeekFold ? 'is-up' : ''}}"></view></view>
     </view>
     <block wx:if="{{!entryPeekFold}}">
     <scroll-view wx:if="{{entryStripTab=='city' && entryCityStrip}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
@@ -162,18 +163,18 @@
     </view></scroll-view>
     <block wx:else>
     <!-- 2026-11-14:公开附近内容游客直接读,失败只重试,不以登录替代读取。 -->
-    <cy-state-shell wx:if="{{entryReadAccess === 'denied'}}" kind="no-permission" title="当前内容无法查看" />
+    <cy-state-shell wx:if="{{entryReadAccess === 'denied'}}" kind="no-permission" title="{{L.cantView || '当前内容无法查看'}}" />
     <cy-error wx:elif="{{entryLoadError}}" load-failure="{{true}}" bind:retry="retryEntryRead" />
     <scroll-view wx:elif="{{entryStrip.length}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
       <view class="entry-card" wx:for="{{entryStrip}}" wx:key="key" data-kind="{{item.kind}}" data-id="{{item.id}}"
-            bindtap="onEntryCardTap" aria-role="button" aria-label="打开 {{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
+            bindtap="onEntryCardTap" aria-role="button" aria-label="{{i.f((L.openX || '打开 {name}'), 'name', item.title)}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
         <view class="entry-card__shade"></view>
-        <view class="entry-card__copy"><text class="entry-card__tag entry-card__tag--{{item.kind === 'place' ? 'place' : (item.tag === '自由探索' ? 'free' : 'city')}}">{{item.tag}}</text><text class="entry-card__title">{{item.title}}</text><text class="entry-card__meta">{{item.meta || item.address || '查看活动详情'}}</text></view>
+        <view class="entry-card__copy"><text class="entry-card__tag entry-card__tag--{{item.kind === 'place' ? 'place' : (item.tag === '自由探索' ? 'free' : 'city')}}">{{item.tagText || item.tag}}</text><text class="entry-card__title">{{item.title}}</text><text class="entry-card__meta">{{item.meta || item.address || (L.viewEvent || '查看活动详情')}}</text></view>
       </view>
     </view></scroll-view>
-    <scroll-view wx:elif="{{entryLoading}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}" aria-role="status" aria-label="正在读取附近活动"><view class="entry-peek__track"><view class="entry-card" aria-hidden="true"></view><view class="entry-card" aria-hidden="true"></view></view></scroll-view>
-    <view wx:else class="entry-peek__state" bindtap="openNearbyMap" aria-role="button" aria-label="附近暂无活动，打开地图寻找附近活动" hover-class="cy-pressed" hover-stay-time="80"><text>附近暂无活动</text><text>打开地图寻找附近活动</text></view>
+    <scroll-view wx:elif="{{entryLoading}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}" aria-role="status" aria-label="{{L.loadingEvents || '正在读取附近活动'}}"><view class="entry-peek__track"><view class="entry-card" aria-hidden="true"></view><view class="entry-card" aria-hidden="true"></view></view></scroll-view>
+    <view wx:else class="entry-peek__state" bindtap="openNearbyMap" aria-role="button" aria-label="{{L.noEventsOpen || '附近暂无活动，打开地图寻找附近活动'}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{L.noEvents || '附近暂无活动'}}</text><text>{{L.openMapFind || '打开地图寻找附近活动'}}</text></view>
     </block>
     </block>
   </view>
@@ -191,7 +192,7 @@
       <view class="mist-letter">
         <view class="mist-letter__head">
           <image class="mist-letter__cat" src="{{mistCatIcon}}" aria-hidden="true" />
-          <view class="mist-letter__copy"><text class="mist-letter__t">今天的信</text><text class="mist-letter__s">三个谜，解哪个都行</text></view>
+          <view class="mist-letter__copy"><text class="mist-letter__t">{{L.letter || '今天的信'}}</text><text class="mist-letter__s">{{L.threeRiddles || '三个谜，解哪个都行'}}</text></view>
         </view>
         <view class="mist-letter__row {{item.done ? 'is-done' : ''}}" wx:for="{{mistHome.riddles}}" wx:key="tag">
           <view class="mist-letter__tag"><cy-icon wx:if="{{item.done}}" name="check" size="24" /><text wx:else>{{item.tag}}</text></view>
@@ -201,12 +202,12 @@
     </view>
     <!-- R-02 首读占位:与读完后同一套 .pp-stats / .pp-row 几何,读数位显示「—」,方卡只留底板 -->
     <block wx:if="{{passportLoading}}">
-    <view class="pp-stats" aria-role="status" aria-label="正在读取漫游护照">
-      <view class="pp-stat" wx:for="{{['漫游', '探店', '活跃日', '公里']}}" wx:key="*this"><text class="pp-stat__v">—</text><text class="pp-stat__k">{{item}}</text></view>
+    <view class="pp-stats" aria-role="status" aria-label="{{L.loadingPassport || '正在读取漫游护照'}}">
+      <view class="pp-stat" wx:for="{{[(L.ppRoam || '漫游'), (L.ppShop || '探店'), (L.ppDays || '活跃日'), (L.ppKm || '公里')]}}" wx:key="*this"><text class="pp-stat__v">—</text><text class="pp-stat__k">{{item}}</text></view>
     </view>
     <view class="pp-row" aria-hidden="true"><view class="pp-tile" wx:for="{{[1, 2, 3, 4, 5]}}" wx:key="*this"><view class="pp-tile__box"></view></view></view>
     </block>
-    <cy-error load-failure wx:elif="{{passportError}}" title="漫游护照读取失败" retry="重试" bind:retry="retryPassport" />
+    <cy-error load-failure wx:elif="{{passportError}}" title="{{L.passportFail || '漫游护照读取失败'}}" retry="{{L.retry || '重试'}}" bind:retry="retryPassport" />
     <block wx:else>
     <view class="pp-stats">
       <view class="pp-stat" wx:for="{{passport.stats}}" wx:key="k">
@@ -289,7 +290,7 @@
 <!-- 顶部输入地址(§6.1):白框是唯一入口,铺在每一张地图上,四个模式共用同一件。
      只在地图屏出现;开场/结算那两屏没有地图,搜地址无处可去。 -->
 <cy-map-address-search wx:if="{{screen=='map'}}" top="{{searchTop}}" places="{{searchPlaces}}" lat="{{center.lat}}" lng="{{center.lng}}"
-                       placeholder="输入地址" bind:pick="onSearchPick" />
+                       placeholder="{{L.enterAddr || '输入地址'}}" bind:pick="onSearchPick" />
 
 <view class="roam-topstack" style="top:{{promptTop}}px">
 
@@ -306,10 +307,10 @@
 <view class="prompt-slot topcard" wx:if="{{hud.promptSlot(visit, eventOverlay, nearbyBanner, paceCard, footprintHint, roamPrompt, medal, discoverReward, multiView) === 'multiView'}}">
   <view class="pc-head">
     <view class="pc-copy">
-      <text class="tk">附近正在走的人</text>
-      <text class="tt">这片街区有 {{multiView.count}} 个人在点亮</text>
+      <text class="tk">{{L.walkersNearby || '附近正在走的人'}}</text>
+      <text class="tt">{{i.f((L.lightingN || '这片街区有 {n} 个人在点亮'), 'n', multiView.count)}}</text>
     </view>
-    <view class="pc-close" bindtap="closeMultiView" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="pc-close__glyph"><cy-icon name="close-sm" size="32" /></view></view>
+    <view class="pc-close" bindtap="closeMultiView" aria-role="button" aria-label="{{L.close || '关闭'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="pc-close__glyph"><cy-icon name="close-sm" size="32" /></view></view>
   </view>
   <view class="terrlist">
     <view class="tr" wx:for="{{multiView.rows}}" wx:key="key">
@@ -328,17 +329,17 @@
      服务端绑定目标；玩家只能主动点“验证到达”，不能以漫游结束/页面回调换取完成。 -->
 <view class="event-overlay topcard" wx:if="{{hud.promptSlot(visit, eventOverlay, nearbyBanner, paceCard, footprintHint, roamPrompt, medal, discoverReward, multiView) === 'eventOverlay'}}">
   <view class="event-overlay__head">
-    <view><text class="event-overlay__k">官方活动 · 到达验证</text><text class="event-overlay__title">{{eventOverlay.title}}</text></view>
-    <view class="event-overlay__close" bindtap="closeEventOverlay" aria-role="button" aria-label="关闭官方活动提示" hover-class="cy-pressed" hover-stay-time="80"><view class="event-overlay__close-glyph"><cy-icon name="close-sm" size="32" /></view></view>
+    <view><text class="event-overlay__k">{{L.eventArrival || '官方活动 · 到达验证'}}</text><text class="event-overlay__title">{{eventOverlay.title}}</text></view>
+    <view class="event-overlay__close" bindtap="closeEventOverlay" aria-role="button" aria-label="{{L.closeEventTip || '关闭官方活动提示'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="event-overlay__close-glyph"><cy-icon name="close-sm" size="32" /></view></view>
   </view>
-  <text wx:if="{{eventOverlay.paused}}" class="event-overlay__risk">活动暂停：{{eventOverlay.pausedReason||'等待运营处理'}}</text>
-  <text wx:elif="{{!eventOverlay.signed}}" class="event-overlay__hint">报名后的到达才计入活动</text>
+  <text wx:if="{{eventOverlay.paused}}" class="event-overlay__risk">{{i.f((L.eventPaused || '活动暂停：{r}'), 'r', eventOverlay.pausedReason || (L.awaitOps || '等待运营处理'))}}</text>
+  <text wx:elif="{{!eventOverlay.signed}}" class="event-overlay__hint">{{L.arrivalCounts || '报名后的到达才计入活动'}}</text>
   <view wx:for="{{eventOverlay.missions}}" wx:key="missionCode" class="event-task {{item.complete?'event-task--done':''}}">
     <cy-icon wx:if="{{item.complete}}" class="event-task__check" name="check" size="26" />
     <view class="event-task__copy"><text class="event-task__title">{{item.title}}</text><text class="event-task__sub">{{item.description}}</text></view>
-    <view wx:if="{{!item.complete && item.canVerifyArrival}}" class="event-task__btn" bindtap="verifyEventArrival" data-mission="{{item.missionCode}}" aria-role="button" aria-label="验证活动任务到达" hover-class="cy-pressed" hover-stay-time="80">{{roamSessionReady ? '验证到达' : '先移动建立会话'}}</view>
-    <text wx:elif="{{item.complete}}" class="event-task__done">已验证</text>
-    <text wx:else class="event-task__auto">自动同步</text>
+    <view wx:if="{{!item.complete && item.canVerifyArrival}}" class="event-task__btn" bindtap="verifyEventArrival" data-mission="{{item.missionCode}}" aria-role="button" aria-label="{{L.verifyArrivalA || '验证活动任务到达'}}" hover-class="cy-pressed" hover-stay-time="80">{{roamSessionReady ? (L.verifyArrival || '验证到达') : (L.moveFirst || '先移动建立会话')}}</view>
+    <text wx:elif="{{item.complete}}" class="event-task__done">{{L.verified || '已验证'}}</text>
+    <text wx:else class="event-task__auto">{{L.autoSync || '自动同步'}}</text>
   </view>
   <view wx:if="{{eventOverlay.feedback && eventOverlay.feedback.text}}" class="event-overlay__feedback {{eventOverlay.feedback.tone}}">{{eventOverlay.feedback.text}}</view>
 </view>
@@ -351,18 +352,18 @@
       <view class="zc-card">
         <view class="zc-top">
           <text class="zc-title">{{item.name}}</text>
-          <view class="zc-go {{item.canCheckin === false ? 'is-off' : ''}}" wx:if="{{!item.demo}}" bindtap="startVisit" data-id="{{item.id}}" aria-role="button" aria-label="{{item.canCheckin === false ? '还差 ' + (item.gapM || 0) + ' 米才能打卡，走近后再试' : '在' + item.name + '打卡'}}" hover-class="{{item.canCheckin === false ? 'none' : 'cy-pressed'}}" hover-stay-time="80"><view class="zc-go__glyph"><cy-icon name="arrow-right" size="32" /></view></view>
-          <text class="zc-demo-state" wx:else>仅浏览</text>
+          <view class="zc-go {{item.canCheckin === false ? 'is-off' : ''}}" wx:if="{{!item.demo}}" bindtap="startVisit" data-id="{{item.id}}" aria-role="button" aria-label="{{item.canCheckin === false ? i.f((L.gapCheckin || '还差 {n} 米才能打卡，走近后再试'), 'n', item.gapM || 0) : i.f((L.checkinAt || '在{name}打卡'), 'name', item.name)}}" hover-class="{{item.canCheckin === false ? 'none' : 'cy-pressed'}}" hover-stay-time="80"><view class="zc-go__glyph"><cy-icon name="arrow-right" size="32" /></view></view>
+          <text class="zc-demo-state" wx:else>{{L.browseOnly || '仅浏览'}}</text>
         </view>
         <view class="zc-tagrow">
           <!-- demo=演示种子点(_initWorld 造的,不是后端真商家)。必须说出来:
                否则用户会走过去打卡一家根本不存在的店。 -->
-          <text class="zc-tag">{{item.demo ? '演示点 · 非真实商家' : (item.catLabel || '附近商家')}}{{item.distM ? ' · ' + item.distM + ' 米' : ''}}</text>
+          <text class="zc-tag">{{item.demo ? (L.demoShop || '演示点 · 非真实商家') : (item.catLabel || (L.nearbyShop || '附近商家'))}}{{item.distM ? i.f((L.mUnit || ' · {n} 米'), 'n', item.distM) : ''}}</text>
           <!-- 拍板 9-16:距离不够就是不能打卡,按钮不可用并只提示还差多远(不产生失败态) -->
-          <text class="zc-far" wx:if="{{item.canCheckin === false}}">还差 {{item.gapM || 0}} 米才能打卡</text>
+          <text class="zc-far" wx:if="{{item.canCheckin === false}}">{{i.f((L.gapM || '还差 {n} 米才能打卡'), 'n', item.gapM || 0)}}</text>
           <!-- #22 逐卡集章进度:本店状态 + 附近集章数 -->
-          <view class="zc-count" wx:if="{{item.stampTotal}}"><cy-icon wx:if="{{item.collected}}" name="check" size="22" /><text>{{item.collected ? '已集' : '未集'}} · 附近已集 {{item.stampDone}}/{{item.stampTotal}}</text></view>
-          <view class="zc-close" bindtap="closeNearbyBanner" aria-role="button" aria-label="关闭附近商家提示" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
+          <view class="zc-count" wx:if="{{item.stampTotal}}"><cy-icon wx:if="{{item.collected}}" name="check" size="22" /><text>{{item.collected ? (L.stamped || '已集') : (L.notStamped || '未集')}}{{i.f2((L.nearbyStamps || ' · 附近已集 {a}/{b}'), 'a', item.stampDone, 'b', item.stampTotal)}}</text></view>
+          <view class="zc-close" bindtap="closeNearbyBanner" aria-role="button" aria-label="{{L.closeShopTip || '关闭附近商家提示'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="32" /></view>
         </view>
         <view class="zc-row">
           <image class="zc-thumb" src="{{item.imgUrl}}" mode="aspectFill"></image>
@@ -383,36 +384,36 @@
   <view class="pace-sheet">
     <view class="pc-head">
       <text class="pc-title">{{paceCard.title}}</text>
-      <view class="pc-close" bindtap="closePaceCard" aria-role="button" aria-label="关闭地点提示" hover-class="cy-pressed" hover-stay-time="80"><view class="pc-close__glyph"><cy-icon name="close-sm" size="32" /></view></view>
+      <view class="pc-close" bindtap="closePaceCard" aria-role="button" aria-label="{{L.closePlaceTip || '关闭地点提示'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="pc-close__glyph"><cy-icon name="close-sm" size="32" /></view></view>
     </view>
     <swiper wx:if="{{paceCard.gallery.length}}" class="pc-cover" indicator-dots><swiper-item wx:for="{{paceCard.gallery}}" wx:key="*this"><image class="pc-cover" src="{{item}}" mode="aspectFill" /></swiper-item></swiper>
     <image wx:elif="{{paceCard.cover}}" class="pc-cover" src="{{paceCard.cover}}" mode="aspectFill" />
-    <text class="pc-demo" wx:if="{{paceCard.demo}}">演示点 · 仅浏览（非真实地点）</text>
+    <text class="pc-demo" wx:if="{{paceCard.demo}}">{{L.demoPlace || '演示点 · 仅浏览（非真实地点）'}}</text>
     <text class="pc-body" wx:if="{{paceCard.catLabel || paceCard.distText}}">{{paceCard.catLabel}}{{paceCard.catLabel && paceCard.distText ? ' · ' : ''}}{{paceCard.distText}}</text>
-    <text class="pc-body cy-addr-tap" wx:if="{{paceCard.address}}" catchtap="onAddrTap" data-lat="{{paceCard.lat}}" data-lng="{{paceCard.lng}}" data-name="{{paceCard.title}}" data-address="{{paceCard.address}}" aria-role="link" aria-label="{{paceCard.address}}，在地图中打开" hover-class="cy-pressed" hover-stay-time="80">{{paceCard.address}}</text>
+    <text class="pc-body cy-addr-tap" wx:if="{{paceCard.address}}" catchtap="onAddrTap" data-lat="{{paceCard.lat}}" data-lng="{{paceCard.lng}}" data-name="{{paceCard.title}}" data-address="{{paceCard.address}}" aria-role="link" aria-label="{{i.f((L.openInMap || '{name}，在地图中打开'), 'name', paceCard.address)}}" hover-class="cy-pressed" hover-stay-time="80">{{paceCard.address}}</text>
     <text class="pc-body" wx:if="{{paceCard.body}}">{{paceCard.body}}</text>
     <text class="pc-quote" wx:if="{{paceCard.reason}}" user-select>{{paceCard.reason}}</text>
-    <view class="pc-src" wx:if="{{paceCard.sourceList.length || paceCard.credit}}" bindtap="togglePaceSources" aria-role="button" aria-label="资料来源" hover-class="cy-pressed" hover-stay-time="80"><text>资料来源</text><text>{{paceCard.sourcesOpen ? '收起' : '展开'}}</text></view>
+    <view class="pc-src" wx:if="{{paceCard.sourceList.length || paceCard.credit}}" bindtap="togglePaceSources" aria-role="button" aria-label="{{L.sources || '资料来源'}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{L.sources || '资料来源'}}</text><text>{{paceCard.sourcesOpen ? (L.collapse || '收起') : (L.expand || '展开')}}</text></view>
     <block wx:if="{{paceCard.sourcesOpen}}">
-      <text class="pc-body pc-link" wx:for="{{paceCard.sourceList}}" wx:key="*this" data-url="{{item}}" bindtap="copyPaceSource" aria-role="button" aria-label="复制资料链接" hover-class="cy-pressed" hover-stay-time="80">来源 {{index + 1}}</text>
+      <text class="pc-body pc-link" wx:for="{{paceCard.sourceList}}" wx:key="*this" data-url="{{item}}" bindtap="copyPaceSource" aria-role="button" aria-label="{{L.copySource || '复制资料链接'}}" hover-class="cy-pressed" hover-stay-time="80">{{i.f((L.sourceN || '来源 {n}'), 'n', index + 1)}}</text>
     <text class="pc-body" wx:if="{{paceCard.credit}}">{{paceCard.credit}}</text>
     </block>
 
     <cy-roam-place-note wx:if="{{paceCard.tags}}" tags="{{paceCard.tags}}" bind:note="onPlaceNote" />
-    <text class="pc-hint" wx:if="{{paceCard.canDiscover && !paceCard.inReach && !paceCard.confirmed && !paceCard.meaning && !paceCard.checkinErr}}">靠近后可确认地点</text>
-    <view class="pc-action" wx:if="{{paceCard.canDiscover && !paceCard.confirmed && !paceCard.meaning && !paceCard.checkinErr}}" bindtap="discoverRoamPoi" data-id="{{paceCard.poiId}}" aria-role="button" aria-label="确认到达漫游点" hover-class="cy-pressed" hover-stay-time="80">确认到点</view>
+    <text class="pc-hint" wx:if="{{paceCard.canDiscover && !paceCard.inReach && !paceCard.confirmed && !paceCard.meaning && !paceCard.checkinErr}}">{{L.nearToConfirm || '靠近后可确认地点'}}</text>
+    <view class="pc-action" wx:if="{{paceCard.canDiscover && !paceCard.confirmed && !paceCard.meaning && !paceCard.checkinErr}}" bindtap="discoverRoamPoi" data-id="{{paceCard.poiId}}" aria-role="button" aria-label="{{L.confirmArriveA || '确认到达漫游点'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.confirmArrive || '确认到点'}}</view>
     <!-- R11 g1(j4 F11):服务端确认到点后,按钮原地换成完成态 -->
-    <view class="pc-action pc-action--done" wx:if="{{paceCard.canDiscover && paceCard.confirmed}}" aria-role="text" aria-label="已到达">已到达</view>
-    <view class="pc-action" wx:if="{{paceCard.challengeId}}" bindtap="startPaceChallenge" aria-role="button" aria-label="开始地点挑战" hover-class="cy-pressed" hover-stay-time="80">开始挑战</view>
-    <view class="pc-action pc-action--nav" wx:if="{{paceCard.lat && paceCard.lng && !paceCard.demo}}" bindtap="navPaceCard" aria-role="button" aria-label="导航到{{paceCard.title}}" hover-class="cy-pressed" hover-stay-time="80">导航</view>
+    <view class="pc-action pc-action--done" wx:if="{{paceCard.canDiscover && paceCard.confirmed}}" aria-role="text" aria-label="{{L.arrived || '已到达'}}">{{L.arrived || '已到达'}}</view>
+    <view class="pc-action" wx:if="{{paceCard.challengeId}}" bindtap="startPaceChallenge" aria-role="button" aria-label="{{L.startChallengeA || '开始地点挑战'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.startChallenge || '开始挑战'}}</view>
+    <view class="pc-action pc-action--nav" wx:if="{{paceCard.lat && paceCard.lng && !paceCard.demo}}" bindtap="navPaceCard" aria-role="button" aria-label="{{i.f((L.navTo || '导航到{name}'), 'name', paceCard.title)}}" hover-class="cy-pressed" hover-stay-time="80">{{L.nav || '导航'}}</view>
     <!-- 只在服务器确认到点且后端返回独立审核内容时出现；无来源不留空壳。 -->
     <view class="pc-meaning" wx:if="{{paceCard.meaning}}">
-      <text class="pc-meaning-label">地点记忆</text>
+      <text class="pc-meaning-label">{{L.placeMemory || '地点记忆'}}</text>
       <text class="pc-meaning-text">{{paceCard.meaning}}</text>
     </view>
     <view class="pc-error" wx:if="{{paceCard.checkinErr}}">
       <text>{{paceCard.checkinErr}}</text>
-      <view class="pc-error-retry" wx:if="{{paceCard.checkinRetryable}}" bindtap="retryRoamPoiDiscover" aria-role="button" aria-label="重试确认漫游点" hover-class="cy-pressed" hover-stay-time="80">重试</view>
+      <view class="pc-error-retry" wx:if="{{paceCard.checkinRetryable}}" bindtap="retryRoamPoiDiscover" aria-role="button" aria-label="{{L.retryConfirmSpot || '重试确认漫游点'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.retry || '重试'}}</view>
     </view>
   </view>
 </view>
@@ -422,8 +423,8 @@
       wx:if="{{hud.promptSlot(visit, eventOverlay, nearbyBanner, paceCard, footprintHint, roamPrompt, medal, discoverReward, multiView) === 'footprintHint'}}">
   <view class="roam-prompt footprint-hint">
     <view class="roam-prompt-head">
-      <text class="roam-prompt-label">足迹边缘</text>
-      <view class="roam-prompt-close" bindtap="closeFootprintHint" aria-role="button" aria-label="关闭足迹提示" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
+      <text class="roam-prompt-label">{{L.trailEdge || '足迹边缘'}}</text>
+      <view class="roam-prompt-close" bindtap="closeFootprintHint" aria-role="button" aria-label="{{L.closeTrailTip || '关闭足迹提示'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="28" /></view>
     </view>
     <text class="roam-prompt-line">{{footprintHint.text}}</text>
   </view>
@@ -441,7 +442,7 @@
     </view>
   </view>
   <view class="roam-prompt" wx:else>
-    <text class="roam-prompt-label">漫游提示</text>
+    <text class="roam-prompt-label">{{L.roamTip || '漫游提示'}}</text>
     <text class="roam-prompt-line">{{roamPrompt.line}}</text>
   </view>
 </view>
@@ -452,34 +453,34 @@
     <image class="roam-visit-card__image" src="{{visit.poi.imgUrl}}" mode="aspectFill"></image>
     <view class="roam-visit-card__shade"></view>
     <view class="roam-visit-card__top">
-      <text class="roam-visit-card__tag">{{visit.poi.catLabel || '附近商家'}}</text>
+      <text class="roam-visit-card__tag">{{visit.poi.catLabel || (L.nearbyShop || '附近商家')}}</text>
       <text class="roam-visit-card__distance" wx:if="{{visit.poi.distM}}">{{visit.poi.distM}}M</text>
     </view>
     <view class="roam-visit-card__content">
       <text class="roam-visit-card__name">{{visit.poi.name}}</text>
       <text class="roam-visit-card__desc">{{visit.poi.desc}}</text>
-      <view class="roam-visit-card__status"><cy-icon name="{{visit.checkinOk ? 'check' : 'gps'}}" size="24" />{{visit.checkinOk ? '打卡成功 · 可拍照留邮票' : '正在确认打卡'}}</view>
+      <view class="roam-visit-card__status"><cy-icon name="{{visit.checkinOk ? 'check' : 'gps'}}" size="24" />{{visit.checkinOk ? (L.checkinOk || '打卡成功 · 可拍照留邮票') : (L.checkingIn || '正在确认打卡')}}</view>
     </view>
   </view>
 </view>
 
 <!-- 底图首帧看门狗兜底:黑屏不再无解释 -->
 <view class="maptip" wx:if="{{mapLoad=='slow'}}" bindtap="onMapRetry" hover-class="cy-pressed" hover-stay-time="80">
-  <text>地图没加载出来 · 重试</text>
+  <text>{{L.mapRetry || '地图没加载出来 · 重试'}}</text>
 </view>
 
 <!-- BL-02 静止提示:只说明状态,不改计时;无操作,不可点 -->
 <view class="maptip maptip--offline" wx:if="{{roamIdle && !paused && screen=='map' && mapLoad!='slow'}}" aria-role="status" aria-live="polite">
   <cy-icon name="pin" size="24" />
-  <text>原地停留中</text>
+  <text>{{L.idle || '原地停留中'}}</text>
 </view>
 
 <!-- §7.4 据点加载失败可见:据点没拉到时说清「地图上的点未经核实」,并说明本地进度没丢。
      原来这里是静默的 —— 拉取失败照旧显示演示据点,用户分不出真假。 -->
 <view class="maptip maptip--offline maptip--recovery" wx:if="{{(revealWriteUnknown || recoveryError) && mapLoad!='slow'}}" aria-role="alert" aria-live="polite">
-  <view class="maptip__act" bindtap="recoverRoam" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="确认漫游记录">
+  <view class="maptip__act" bindtap="recoverRoam" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{L.confirmRoam || '确认漫游记录'}}">
     <cy-icon name="warning" size="24" />
-    <text>{{recoveryError ? recoveryError + ' · 确认' : '点亮的格子还没确认 · 确认'}}</text>
+    <text>{{recoveryError ? recoveryError + (L.confirmSuffix || ' · 确认') : (L.cellsUnconfirmed || '点亮的格子还没确认 · 确认')}}</text>
   </view>
 </view>
 <!-- BL-03 位置上报连续网络失败 / 系统断网:只提示,格子仍先记在本机;上报成功或网络恢复即消失。 -->
@@ -515,10 +516,10 @@
           <view class="poi__title">
             <text class="poi__name">{{item.name}}</text>
           </view>
-          <text class="poi__addr poi__dist cy-addr-tap" wx:if="{{item.dist}}" catchtap="onAddrTap" data-lat="{{item.lat}}" data-lng="{{item.lng}}" data-name="{{item.name}}" data-address="{{item.address}}" aria-role="link" aria-label="{{item.name}} {{item.dist}}，在地图中打开" hover-class="cy-pressed" hover-stay-time="80">{{item.dist}}</text>
+          <text class="poi__addr poi__dist cy-addr-tap" wx:if="{{item.dist}}" catchtap="onAddrTap" data-lat="{{item.lat}}" data-lng="{{item.lng}}" data-name="{{item.name}}" data-address="{{item.address}}" aria-role="link" aria-label="{{i.f2((L.distOpen || '{name} {d}，在地图中打开'), 'name', item.name, 'd', item.dist)}}" hover-class="cy-pressed" hover-stay-time="80">{{item.dist}}</text>
           <view class="poi__last">
             <view class="poi__go" catchtap="onShopStripGo" data-id="{{item.id}}"
-                  aria-role="button" aria-label="去{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">去这儿</view>
+                  aria-role="button" aria-label="{{i.f((L.goTo || '去{name}'), 'name', item.name)}}" hover-class="cy-pressed" hover-stay-time="80">{{L.goHere || '去这儿'}}</view>
             <!-- BL-70:谁在这儿打过卡(/api/roam/shop/visitors),沿用原型 .poicard__been 的 poi__who 头像堆;total=0 不渲染 -->
             <view class="poi__who" wx:if="{{item.visitors}}" aria-label="{{item.visitors.label}}">
               <image class="poi__face" wx:for="{{item.visitors.faces}}" wx:for-item="face" wx:for-index="fi" wx:key="fi" src="{{face}}" mode="aspectFill" aria-hidden="true" />
@@ -531,16 +532,16 @@
     </swiper-item>
   </swiper>
   </block>
-  <view class="pmask" catchtap="closeShopStrip" aria-role="button" aria-label="收起附近商家" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="pmask" catchtap="closeShopStrip" aria-role="button" aria-label="{{L.collapseShops || '收起附近商家'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 </block>
 
 <!-- f-pages P-32:主地图底部横滑卡 —— 附近活动与队伍,与入口页「附近活动」同一张 entry-card、同一份读数;读数为空就不出。 -->
 <scroll-view wx:if="{{screen=='map' && !shopStrip.rows.length && liveCards.length}}" class="live-peek" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
   <view class="entry-card live-card" wx:for="{{liveCards}}" wx:key="key" data-kind="{{item.kind}}" data-id="{{item.id}}"
-        bindtap="onLiveCardTap" aria-role="button" aria-label="打开{{item.tag}} {{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
+        bindtap="onLiveCardTap" aria-role="button" aria-label="{{i.f2((L.openTagged || '打开{tag} {name}'), 'tag', item.tag, 'name', item.title)}}" hover-class="cy-pressed" hover-stay-time="80">
     <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
     <view class="entry-card__shade"></view>
-    <view class="entry-card__copy"><text class="entry-card__tag entry-card__tag--{{item.kind === 'team' ? 'team' : (item.tag === '自由探索' ? 'free' : 'city')}}">{{item.tag}}</text><text class="entry-card__title">{{item.title}}</text><text class="entry-card__meta" wx:if="{{item.meta || item.address}}">{{item.meta || item.address}}</text></view>
+    <view class="entry-card__copy"><text class="entry-card__tag entry-card__tag--{{item.kind === 'team' ? 'team' : (item.tag === '自由探索' ? 'free' : 'city')}}">{{item.tagText || item.tag}}</text><text class="entry-card__title">{{item.title}}</text><text class="entry-card__meta" wx:if="{{item.meta || item.address}}">{{item.meta || item.address}}</text></view>
   </view>
 </view></scroll-view>
 <view class="pcard" wx:if="{{screen=='map' && !shopStrip.rows.length}}">
@@ -550,42 +551,42 @@
       <view class="mist-street__bar {{mist.street ? (mist.street.done ? 'is-done' : '') : 'is-off'}}"><view class="mist-street__fill" style="{{mist.street ? mist.street.bar : 'transform:scaleX(0)'}}"></view></view>
       <text class="mist-street__pct">{{mist.street ? mist.street.label : ''}}</text>
     </view>
-    <view class="mist-riddle" bindtap="openMistRiddles" aria-role="button" aria-label="今天的谜，解开了 {{mist.riddles}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="mist-riddle" bindtap="openMistRiddles" aria-role="button" aria-label="{{i.f((L.riddlesSolved || '今天的谜，解开了 {n}'), 'n', mist.riddles)}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="mist-riddle__pill"><image class="mist-riddle__ic" src="{{mistHelpIconInk}}" aria-hidden="true" /><text class="mist-riddle__n">{{mist.riddles}}</text></view>
     </view>
   </view>
   <block wx:else>
   <view wx:if="{{goal.act}}" class="pcard__head pcard__head--goal" bindtap="onGoalTap" aria-role="button" aria-label="{{goal.readerLabel}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="pcard__goal-copy">
-      <text class="pcard__title">{{goal.text || '继续行走，点亮这片街区'}}</text>
+      <text class="pcard__title">{{goal.text || (L.keepWalking || '继续行走，点亮这片街区')}}</text>
     </view>
-    <view class="pcard__rules" catchtap="openRoamRules" aria-role="button" aria-label="查看玩法说明" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true">
+    <view class="pcard__rules" catchtap="openRoamRules" aria-role="button" aria-label="{{L.howToA || '查看玩法说明'}}" hover-class="cy-pressed" hover-stay-time="80" hover-stop-propagation="true">
       <cy-icon class="pcard__expand" name="info" size="38" />
     </view>
   </view>
   <view wx:else class="pcard__head pcard__head--goal" aria-role="text" aria-label="{{goal.readerLabel}}">
     <view class="pcard__goal-copy">
-      <text class="pcard__title">{{goal.text || '继续行走，点亮这片街区'}}</text>
+      <text class="pcard__title">{{goal.text || (L.keepWalking || '继续行走，点亮这片街区')}}</text>
     </view>
-    <view class="pcard__rules" catchtap="openRoamRules" aria-role="button" aria-label="查看玩法说明" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="pcard__rules" catchtap="openRoamRules" aria-role="button" aria-label="{{L.howToA || '查看玩法说明'}}" hover-class="cy-pressed" hover-stay-time="80">
       <cy-icon class="pcard__expand" name="info" size="38" />
     </view>
   </view>
   </block>
   <view wx:if="{{mistOn}}" class="pcard__row">
-    <view class="pstat"><text class="pstat__v mist-v {{mistBump === 'city' ? 'is-bump' : ''}}">{{mist.city}}%</text><text class="pstat__l">全城的街</text></view>
-    <view id="mistPocket" class="pstat pstat--mid" bindtap="openMistPocket" aria-role="button" aria-label="口袋，{{mist.pocket}} 样" hover-class="cy-pressed" hover-stay-time="80"><text class="pstat__v mist-v {{mistBump === 'pocket' ? 'is-bump' : ''}}">{{mist.pocket}}</text><text class="pstat__l">口袋 · 点开看</text></view>
-    <view class="pstat pstat--end"><text class="pstat__v mist-v {{mistBump === 'loops' ? 'is-bump' : ''}}">{{mist.loops}}</text><text class="pstat__l">圈住的街块</text></view>
+    <view class="pstat"><text class="pstat__v mist-v {{mistBump === 'city' ? 'is-bump' : ''}}">{{mist.city}}%</text><text class="pstat__l">{{L.cityStreets || '全城的街'}}</text></view>
+    <view id="mistPocket" class="pstat pstat--mid" bindtap="openMistPocket" aria-role="button" aria-label="{{i.f((L.pocketA || '口袋，{n} 样'), 'n', mist.pocket)}}" hover-class="cy-pressed" hover-stay-time="80"><text class="pstat__v mist-v {{mistBump === 'pocket' ? 'is-bump' : ''}}">{{mist.pocket}}</text><text class="pstat__l">{{L.pocketTap || '口袋 · 点开看'}}</text></view>
+    <view class="pstat pstat--end"><text class="pstat__v mist-v {{mistBump === 'loops' ? 'is-bump' : ''}}">{{mist.loops}}</text><text class="pstat__l">{{L.blocksCircled || '圈住的街块'}}</text></view>
   </view>
   <block wx:else>
   <view class="pcard__row">
     <!-- 渲染的是 statsShown:数字滚上去,不是「啪」地出现(原型 countUp)。
          真值在 this._stats(实例字段,不进 data),别的逻辑读它,不受动画影响。 -->
-    <view class="pstat"><text class="pstat__v">{{statsShown.time}}</text><text class="pstat__l">用时</text></view>
+    <view class="pstat"><text class="pstat__v">{{statsShown.time}}</text><text class="pstat__l">{{L.time || '用时'}}</text></view>
     <!-- 中间这格照原型是「地盘」(探索度 %),不是「探店」。2026-09-10 实拍原型 fogBase 的
          dcard 三格逐字是 用时 / 地盘 / 距离 (公里),现码原来把中间写成了探店数。 -->
-    <view class="pstat pstat--mid"><text class="pstat__v">{{statsShown.explorePct}}%</text><text class="pstat__l">地盘</text></view>
-    <view class="pstat pstat--end"><text class="pstat__v">{{statsShown.distance}}</text><text class="pstat__l">距离（公里）</text></view>
+    <view class="pstat pstat--mid"><text class="pstat__v">{{statsShown.explorePct}}%</text><text class="pstat__l">{{L.turf || '地盘'}}</text></view>
+    <view class="pstat pstat--end"><text class="pstat__v">{{statsShown.distance}}</text><text class="pstat__l">{{L.distKm || '距离（公里）'}}</text></view>
   </view>
   </block>
 </view>
@@ -596,13 +597,13 @@
   <view class="pbar__trio">
     <!-- 左键照原型是「更多」—— 它拉的就是工具抽屉(原型 f-more)。
          原来这里放的是「拍照」,和原型对不上,而且漫游压根没有抽屉入口。 -->
-    <view class="pact" bindtap="openRoamMore" aria-role="button" aria-label="更多，打开工具抽屉" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="pact" bindtap="openRoamMore" aria-role="button" aria-label="{{L.moreA || '更多，打开工具抽屉'}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="pact__ic"><view class="pic pic--more pact__glyph"></view></view>
-      <text class="pact__l">更多</text>
+      <text class="pact__l">{{L.more || '更多'}}</text>
     </view>
     <view class="pact pact--main" bindtap="togglePause"
           bindtouchstart="onCenterHoldStart" bindtouchend="onCenterHoldEnd" bindtouchcancel="onCenterHoldEnd"
-          aria-role="button" aria-label="{{paused ? '继续漫游' : '暂停漫游'}}，长按 3 秒结束本次漫游" hover-class="cy-pressed" hover-stay-time="80">
+          aria-role="button" aria-label="{{i.f((L.holdEnd || '{a}，长按 3 秒结束本次漫游'), 'a', paused ? (L.continueRoam || '继续漫游') : (L.pauseRoam || '暂停漫游'))}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="pact__ic pact__ic--main {{paused ? 'is-go' : 'is-pause'}} {{endHoldPct >= 100 ? 'is-holdfull' : ''}}">
         <!-- 长按进度环:两个半圆各扫 180°,合起来一圈;满了整枚转红 -->
         <view class="hold" wx:if="{{endHoldPct > 0}}">
@@ -612,14 +613,14 @@
         <view wx:if="{{paused}}" class="pic pic--play pact__glyph pact__glyph--main"></view>
         <view wx:else class="pic pic--pause pact__glyph pact__glyph--main"></view>
       </view>
-      <text class="pact__l {{paused ? 'is-go-t' : 'is-pause-t'}}">{{endHoldPct > 0 ? '松开取消' : (paused ? '继续' : '暂停')}}</text>
+      <text class="pact__l {{paused ? 'is-go-t' : 'is-pause-t'}}">{{endHoldPct > 0 ? (L.releaseCancel || '松开取消') : (paused ? (L.resume || '继续') : (L.pause || '暂停'))}}</text>
     </view>
     <!-- 右键照原型是「拍照」。原型里它通向 f-visit(探店那一步),所以这里同一枚键
          承担两件事:打卡待确认时先完成打卡,否则开相机 —— 见 onRoamRightAction。
          ⚠️ 不能只留拍照:_finishVisit 在现码里**只有**这一个入口,删了打卡就没法完成。 -->
-    <view class="pact" bindtap="onRoamRightAction" aria-role="button" aria-label="{{visit.checkinOk ? '完成探店打卡' : '拍摄探索照片'}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="pact" bindtap="onRoamRightAction" aria-role="button" aria-label="{{visit.checkinOk ? (L.finishCheckin || '完成探店打卡') : (L.takePhoto || '拍摄探索照片')}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="pact__ic"><view class="pic pic--cam pact__glyph"></view></view>
-      <text class="pact__l">{{visit.checkinOk ? '打卡' : '拍照'}}</text>
+      <text class="pact__l">{{visit.checkinOk ? (L.checkin || '打卡') : (L.photo || '拍照')}}</text>
     </view>
   </view>
 </view>
@@ -634,15 +635,15 @@
 </block>
 
 <view class="roam-scene-host" wx:if="{{mistReveal}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistReveal" aria-role="button" aria-label="关闭口袋" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistReveal" aria-role="button" aria-label="{{L.closePocket || '关闭口袋'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="mist-rev-wrap {{mistRevealIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}">
-  <view class="mist-rev {{mistReveal.flip ? 'is-flip' : ''}}" bindtap="flipMistReveal" aria-role="button" aria-label="口袋里的东西 {{mistReveal.label}}，轻点翻面" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="mist-rev {{mistReveal.flip ? 'is-flip' : ''}}" bindtap="flipMistReveal" aria-role="button" aria-label="{{i.f((L.pocketItem || '口袋里的东西 {name}，轻点翻面'), 'name', mistReveal.label)}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="mist-rev__in">
       <view class="mist-rev__face mist-rev__front">
         <text class="mist-rev__n">{{mistReveal.count}}</text>
         <image class="mist-rev__art" src="{{mistReveal.uri}}" aria-hidden="true" />
         <text class="mist-rev__label">{{mistReveal.label}}</text>
-        <text class="mist-rev__tip">轻点翻面</text>
+        <text class="mist-rev__tip">{{L.tapFlip || '轻点翻面'}}</text>
       </view>
       <view class="mist-rev__face mist-rev__back">
         <image class="mist-rev__art mist-rev__art--sm" src="{{mistReveal.uri}}" aria-hidden="true" />
@@ -657,13 +658,13 @@
 </view>
 
 <view class="roam-scene-host" wx:if="{{mistSheet}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistRiddles" aria-role="button" aria-label="关闭今天的信" hover-class="cy-pressed" hover-stay-time="80"></view>
-<view class="mist-sheet {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="dialog" aria-label="今天的信">
+<view class="pdim {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeMistRiddles" aria-role="button" aria-label="{{L.closeLetter || '关闭今天的信'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="mist-sheet {{mistSheetIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" aria-role="dialog" aria-label="{{L.letter || '今天的信'}}">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="closeMistRiddles" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="closeMistRiddles" aria-role="button" aria-label="{{L.close || '关闭'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <view class="pbody">
-    <text class="ph1">今天的信</text>
-    <text class="psub">三个谜，先解哪个都行。想不出来，可以要一个提示。</text>
+    <text class="ph1">{{L.letter || '今天的信'}}</text>
+    <text class="psub">{{L.letterBody || '三个谜，先解哪个都行。想不出来，可以要一个提示。'}}</text>
     <view class="mist-rd {{item.done ? 'is-done' : ''}}" wx:for="{{mistSheet.rows}}" wx:key="i">
       <view class="mist-rd__tag"><cy-icon wx:if="{{item.done}}" name="check" size="28" /><text wx:else>{{item.tag}}</text></view>
       <view class="mist-rd__copy">
@@ -671,7 +672,7 @@
         <text class="mist-rd__s" wx:if="{{item.done}}">{{item.solvedLine}}</text>
         <view class="mist-rd__hint" wx:elif="{{item.hinted}}"><image class="mist-rd__bulb" src="{{mistBulbIcon}}" aria-hidden="true" /><text>{{item.hint}}</text></view>
       </view>
-      <view class="mist-rd__btn" wx:if="{{!item.done && !item.hinted}}" data-i="{{item.i}}" bindtap="onMistHint" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80">提示</view>
+      <view class="mist-rd__btn" wx:if="{{!item.done && !item.hinted}}" data-i="{{item.i}}" bindtap="onMistHint" aria-role="button" aria-label="{{L.hint || '提示'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.hint || '提示'}}</view>
     </view>
   </view>
 </view>
@@ -690,13 +691,13 @@
 <!-- ══ 点主题针 · 主题半屏(原型 f-topic 自由探索 / f-city 城市定向)══
      与组局的 h-topic 同构,共用 style/proto-sheet.wxss 里那一套。 -->
 <view class="roam-scene-host" wx:if="{{topicView}}">
-<view class="pdim {{topicIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeTopicView" aria-role="button" aria-label="关闭主题" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{topicIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeTopicView" aria-role="button" aria-label="{{L.closeTopic || '关闭主题'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <scroll-view class="tstrip {{topicIn ? 'is-in' : ''}}" style="{{tstripStyle}}" scroll-x enhanced show-scrollbar="{{false}}" wx:if="{{topicView.pics.length}}">
   <image class="tstrip__i" wx:for="{{topicView.pics}}" wx:key="index" src="{{item}}" mode="aspectFill" lazy-load="true" />
 </scroll-view>
 <view id="roam-topic-sheet" class="psheet psheet--half {{topicIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="closeTopicView" aria-role="button" aria-label="关闭主题" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="closeTopicView" aria-role="button" aria-label="{{L.closeTopic || '关闭主题'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <view class="pbody">
     <view class="trow">
       <text class="ptag ptag--{{topicView.tone}}">{{topicView.tag}}</text>
@@ -708,7 +709,7 @@
       <view class="tstats__c" wx:for="{{topicView.stats}}" wx:key="l"><text class="tstats__v">{{item.v}}</text><text class="tstats__l">{{item.l}}</text></view>
     </view>
     <view class="btnrow">
-      <view class="btn2 btn2--w" bindtap="openTopicPageFromView" aria-role="button" aria-label="查看详情" hover-class="cy-pressed" hover-stay-time="80">查看详情</view>
+      <view class="btn2 btn2--w" bindtap="openTopicPageFromView" aria-role="button" aria-label="{{L.details || '查看详情'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.details || '查看详情'}}</view>
     </view>
   </view>
 </view>
@@ -722,21 +723,21 @@
      两种玩法二选一:城市贴纸(拍一张换一张)与今日城市签(写一句换一句)。
      两条都是现成的入口,这一屏只是把「打完卡接下来干嘛」说出来。 -->
 <view class="roam-scene-host" wx:if="{{checkinView}}">
-<view class="pdim is-in {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeCheckinView" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim is-in {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeCheckinView" aria-role="button" aria-label="{{L.close || '关闭'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--half is-in {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="closeCheckinView" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="closeCheckinView" aria-role="button" aria-label="{{L.close || '关闭'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <view class="pbody">
     <text class="ph1">{{checkinView.name}}</text>
     <text class="psub">{{checkinView.sub}}</text>
-    <view class="drow" bindtap="onCheckinStamp" aria-role="button" aria-label="城市贴纸" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="drow" bindtap="onCheckinStamp" aria-role="button" aria-label="{{L.stickers || '城市贴纸'}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="dic pic pic--stamp"></view>
-      <view class="dcopy"><text class="dt">城市贴纸</text></view>
+      <view class="dcopy"><text class="dt">{{L.stickers || '城市贴纸'}}</text></view>
       <view class="darr"></view>
     </view>
-    <view class="drow" bindtap="onCheckinSign" aria-role="button" aria-label="今日城市签" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="drow" bindtap="onCheckinSign" aria-role="button" aria-label="{{L.cityCard || '今日城市签'}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="dic pic pic--journal"></view>
-      <view class="dcopy"><text class="dt">今日城市签</text></view>
+      <view class="dcopy"><text class="dt">{{L.cityCard || '今日城市签'}}</text></view>
       <view class="darr"></view>
     </view>
   </view>
@@ -747,22 +748,22 @@
      2026-10-27 owner P-31:只留「附近正在走的人 / 玩法说明 / 设置」—— 筛选已在顶部,护照里有的(勋章/奖励/记录/集邮册)不再重复;
      结束漫游仍是中键长按 3 秒。面板贴内容高,最高 80%,超出可滚动。 -->
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-more'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="收起更多" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{L.collapseMore || '收起更多'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--drw roam-menu-sheet {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
-  <view class="psheet__grab" catchtap="onProtoSheetClose" aria-role="button" aria-label="收起更多" hover-class="cy-pressed" hover-stay-time="80"></view>
-  <view class="drow" bindtap="openNearestRunner" aria-role="button" aria-label="附近正在走的人" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="psheet__grab" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{L.collapseMore || '收起更多'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="drow" bindtap="openNearestRunner" aria-role="button" aria-label="{{L.walkersNearby || '附近正在走的人'}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic pic pic--people2"></view>
-    <view class="dcopy"><text class="dt">附近正在走的人</text></view>
+    <view class="dcopy"><text class="dt">{{L.walkersNearby || '附近正在走的人'}}</text></view>
     <view class="darr"></view>
   </view>
-  <view class="drow" bindtap="openRoamRules" aria-role="button" aria-label="玩法说明" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="drow" bindtap="openRoamRules" aria-role="button" aria-label="{{L.howTo || '玩法说明'}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic pic pic--info"></view>
-    <view class="dcopy"><text class="dt">玩法说明</text></view>
+    <view class="dcopy"><text class="dt">{{L.howTo || '玩法说明'}}</text></view>
     <view class="darr"></view>
   </view>
-  <view class="drow" bindtap="openRoamSettings" aria-role="button" aria-label="设置" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="drow" bindtap="openRoamSettings" aria-role="button" aria-label="{{L.settings || '设置'}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic"><cy-icon name="settings" size="40" /></view>
-    <view class="dcopy"><text class="dt">设置</text></view>
+    <view class="dcopy"><text class="dt">{{L.settings || '设置'}}</text></view>
     <view class="darr"></view>
   </view>
 </view>
@@ -770,74 +771,74 @@
 
 <!-- 清空本机缓存的确认。不可逆,必须问一次;用原型自己那层半屏问,不弹系统框。 -->
 <view class="roam-scene-host" wx:if="{{clearAsk}}">
-<view class="pdim is-in {{reducedMotion ? 'is-reduced' : ''}}" bindtap="cancelClearRoamLocal" aria-role="button" aria-label="取消清空" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim is-in {{reducedMotion ? 'is-reduced' : ''}}" bindtap="cancelClearRoamLocal" aria-role="button" aria-label="{{L.cancelClear || '取消清空'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--half is-in {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <text class="ph1">清空本机缓存</text>
+  <text class="ph1">{{L.clearCache || '清空本机缓存'}}</text>
   <!-- PC-392:与 roam-player-memory.clearLocal 实际清除的四样逐条对齐(迷雾/足迹/漫游记录/找回记录),服务端记录不动 -->
-  <text class="roam-rules__lede">会清掉这台手机上的迷雾、足迹、漫游记录，以及还没结束那次漫游的找回记录；分享出去的足迹链接也会失效。已上传到城瘾的记录不受影响。</text>
+  <text class="roam-rules__lede">{{L.clearBody || '会清掉这台手机上的迷雾、足迹、漫游记录，以及还没结束那次漫游的找回记录；分享出去的足迹链接也会失效。已上传到城瘾的记录不受影响。'}}</text>
   <view class="btnrow">
-    <view class="btn2 btn2--w" bindtap="cancelClearRoamLocal" aria-role="button" aria-label="不清空" hover-class="cy-pressed" hover-stay-time="80">先不清</view>
-    <view class="btn2 btn2--d" bindtap="confirmClearRoamLocal" aria-role="button" aria-label="确认清空本机缓存" hover-class="cy-pressed" hover-stay-time="80">清空</view>
+    <view class="btn2 btn2--w" bindtap="cancelClearRoamLocal" aria-role="button" aria-label="{{L.dontClear || '不清空'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.notNow || '先不清'}}</view>
+    <view class="btn2 btn2--d" bindtap="confirmClearRoamLocal" aria-role="button" aria-label="{{L.confirmClearA || '确认清空本机缓存'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.clear || '清空'}}</view>
   </view>
 </view>
 </view>
 
 <!-- ══ 设置(原型 setScreen)══ 四个模式共用这一页;五行逐条照原型。 -->
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-settings'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="返回更多" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{L.backMore || '返回更多'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--half roam-menu-sheet {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
-  <view class="psheet__grab" catchtap="onProtoSheetClose" aria-role="button" aria-label="返回更多" hover-class="cy-pressed" hover-stay-time="80"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="返回更多" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
-  <text class="ph1">设置</text>
+  <view class="psheet__grab" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{L.backMore || '返回更多'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{L.backMore || '返回更多'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <text class="ph1">{{L.settings || '设置'}}</text>
   <!-- 真开关:就地翻,不跳页(原型 drawer 的第五格是「开/关」时就当开关渲染) -->
   <!-- 2026-10-27 owner P-32:迷雾可以关;关掉只是不画雾,足迹与点亮照常记录 -->
   <view class="drow">
     <view class="dic pic pic--route"></view>
-    <view class="dcopy"><text class="dt">迷雾</text></view>
-    <view class="dsw {{fogOff ? '' : 'is-on'}}" catchtap="toggleFogOff" aria-role="switch" aria-checked="{{!fogOff}}" aria-label="迷雾，{{fogOff ? '已关闭' : '已开启'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
+    <view class="dcopy"><text class="dt">{{L.fog || '迷雾'}}</text></view>
+    <view class="dsw {{fogOff ? '' : 'is-on'}}" catchtap="toggleFogOff" aria-role="switch" aria-checked="{{!fogOff}}" aria-label="{{i.f((L.fogA || '迷雾，{s}'), 's', fogOff ? (L.off || '已关闭') : (L.on || '已开启'))}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
   </view>
   <view class="drow drow--kind">
     <view class="dic"><cy-icon name="map" size="40" /></view>
-    <view class="dcopy"><text class="dt">地图样式</text></view>
+    <view class="dcopy"><text class="dt">{{L.mapStyle || '地图样式'}}</text></view>
     <view class="dkinds">
-      <view wx:for="{{mapKindItems}}" wx:key="kind" class="dkind {{fmKind === item.kind ? 'is-on' : ''}}" data-kind="{{item.kind}}" catchtap="onMapKindTap" aria-role="button" aria-pressed="{{fmKind === item.kind}}" aria-label="地图样式，{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
+      <view wx:for="{{mapKindItems}}" wx:key="kind" class="dkind {{fmKind === item.kind ? 'is-on' : ''}}" data-kind="{{item.kind}}" catchtap="onMapKindTap" aria-role="button" aria-pressed="{{fmKind === item.kind}}" aria-label="{{i.f((L.mapStyleA || '地图样式，{s}'), 's', item.label)}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
     </view>
   </view>
   <view class="drow">
     <view class="dic pic pic--gear"></view>
-    <view class="dcopy"><text class="dt">减少动态效果</text></view>
-    <view class="dsw {{reducedMotion ? 'is-on' : ''}}" catchtap="toggleReducedMotion" aria-role="switch" aria-checked="{{reducedMotion}}" aria-label="减少动态效果" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
+    <view class="dcopy"><text class="dt">{{L.reduceMotion || '减少动态效果'}}</text></view>
+    <view class="dsw {{reducedMotion ? 'is-on' : ''}}" catchtap="toggleReducedMotion" aria-role="switch" aria-checked="{{reducedMotion}}" aria-label="{{L.reduceMotion || '减少动态效果'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
   </view>
   <view class="drow">
     <view class="dic"><cy-icon name="tab-club" size="40" /></view>
-    <view class="dcopy"><text class="dt">{{presenceSubmitting ? '正在更新位置分享' : '附近的人位置分享'}}</text></view>
+    <view class="dcopy"><text class="dt">{{presenceSubmitting ? (L.presenceUpdating || '正在更新位置分享') : (L.presence || '附近的人位置分享')}}</text></view>
     <view class="dsw {{presenceVisible ? 'is-on' : ''}}" catchtap="togglePresenceSharing"
       aria-role="switch" aria-checked="{{presenceVisible}}" aria-disabled="{{presenceSubmitting}}"
-      aria-label="附近的人位置分享，{{presenceVisible ? '已开启' : '已关闭'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
+      aria-label="{{i.f((L.presenceA || '附近的人位置分享，{s}'), 's', presenceVisible ? (L.on || '已开启') : (L.off || '已关闭'))}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>
   </view>
   <!-- 下面三行都跟着系统定位权限走:它们不是本机偏好,给个能勾却不影响任何事的假开关是骗人 -->
-  <view class="drow" bindtap="openRoamLocationSetting" aria-role="button" aria-label="位置权限，{{gpsOk ? '已允许' : '未允许'}}" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="drow" bindtap="openRoamLocationSetting" aria-role="button" aria-label="{{i.f((L.locPermA || '位置权限，{s}'), 's', gpsOk ? (L.allowed || '已允许') : (L.notAllowed || '未允许'))}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic"><cy-icon name="pin" size="40" /></view>
-    <view class="dcopy"><text class="dt">位置权限</text></view>
-    <text class="dv">{{gpsOk ? '开' : '关'}}</text>
+    <view class="dcopy"><text class="dt">{{L.locPerm || '位置权限'}}</text></view>
+    <text class="dv">{{gpsOk ? (L.swOn || '开') : (L.swOff || '关')}}</text>
     <view class="darr"></view>
   </view>
-  <view class="drow {{bgGpsOk ? '' : 'is-off'}}" bindtap="openRoamLocationSetting" aria-role="button" aria-label="后台持续定位，{{bgGpsOk ? '已开启' : '未开启'}}" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="drow {{bgGpsOk ? '' : 'is-off'}}" bindtap="openRoamLocationSetting" aria-role="button" aria-label="{{i.f((L.bgLocA || '后台持续定位，{s}'), 's', bgGpsOk ? (L.on || '已开启') : (L.notOn || '未开启'))}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic"><cy-icon name="gps" size="40" /></view>
-    <view class="dcopy"><text class="dt">后台持续定位</text></view>
-    <text class="dv">{{bgGpsOk ? '开' : '关'}}</text>
+    <view class="dcopy"><text class="dt">{{L.bgLoc || '后台持续定位'}}</text></view>
+    <text class="dv">{{bgGpsOk ? (L.swOn || '开') : (L.swOff || '关')}}</text>
     <view class="darr"></view>
   </view>
-  <view class="drow {{gpsOk ? '' : 'is-off'}}" bindtap="openRoamLocationSetting" aria-role="button" aria-label="到点提醒，{{gpsOk ? '已开启' : '定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="drow {{gpsOk ? '' : 'is-off'}}" bindtap="openRoamLocationSetting" aria-role="button" aria-label="{{i.f((L.arriveAlertA || '到点提醒，{s}'), 's', gpsOk ? (L.on || '已开启') : (L.locOff || '定位未开启'))}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic pic pic--bell"></view>
-    <view class="dcopy"><text class="dt">到点提醒</text></view>
-    <text class="dv">{{gpsOk ? '开' : '关'}}</text>
+    <view class="dcopy"><text class="dt">{{L.arriveAlert || '到点提醒'}}</text></view>
+    <text class="dv">{{gpsOk ? (L.swOn || '开') : (L.swOff || '关')}}</text>
     <view class="darr"></view>
   </view>
-  <view class="drow" bindtap="clearRoamLocal" aria-role="button" aria-label="清空本机缓存" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="drow" bindtap="clearRoamLocal" aria-role="button" aria-label="{{L.clearCache || '清空本机缓存'}}" hover-class="cy-pressed" hover-stay-time="80">
     <view class="dic pic pic--stamp"></view>
-    <view class="dcopy"><text class="dt">清空本机缓存</text></view>
+    <view class="dcopy"><text class="dt">{{L.clearCache || '清空本机缓存'}}</text></view>
     <view class="darr"></view>
   </view>
 </view>
@@ -845,29 +846,29 @@
 
 <!-- 壳子照原型 sheet():黑面 + 抓杆 + 右上角那枚圆 ✕。这四个模式不套 cy-scene-sheet。 -->
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-rules'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭玩法说明" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{L.closeHowTo || '关闭玩法说明'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭玩法说明" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
-  <text class="ph1">怎么玩</text>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{L.closeHowTo || '关闭玩法说明'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <text class="ph1">{{L.howToTitle || '怎么玩'}}</text>
   <!-- 原型 howtoScreen 逐条搬：一句 lede + 三行 .kv + 一句脚注。
        ⚠️ 原型写的是「走近店铺 30 米」，现码的点亮半径是 REVEAL_M = 55（pages/roam/index.js:68）。
           这一个数没照抄 —— 抄了就是把一句假话印在说明页上。其余文案照原型。 -->
   <view class="roam-rules">
-    <text class="roam-rules__lede">走近就点亮，别的都不用管</text>
+    <text class="roam-rules__lede">{{L.howTo1 || '走近就点亮，别的都不用管'}}</text>
     <view class="kv">
       <view class="kv__ic pic pic--track"></view>
-      <view class="kv__copy"><text class="kv__t">走近店铺 {{revealM}} 米</text><text class="kv__s">这家店自动点亮，周围的雾跟着开一圈</text></view>
+      <view class="kv__copy"><text class="kv__t">{{i.f((L.howTo2 || '走近店铺 {n} 米'), 'n', revealM)}}</text><text class="kv__s">{{L.howTo2b || '这家店自动点亮，周围的雾跟着开一圈'}}</text></view>
     </view>
     <view class="kv">
       <view class="kv__ic pic pic--stamp"></view>
-      <view class="kv__copy"><text class="kv__t">点亮过的地方能拍照</text><text class="kv__s">照片和一句话投进信箱，换一张别人留的</text></view>
+      <view class="kv__copy"><text class="kv__t">{{L.howTo3 || '点亮过的地方能拍照'}}</text><text class="kv__s">{{L.howTo3b || '照片和一句话投进信箱，换一张别人留的'}}</text></view>
     </view>
     <view class="kv">
       <view class="kv__ic pic pic--people2"></view>
-      <view class="kv__copy"><text class="kv__t">别人点亮的地盘贴他自己的颜色</text><text class="kv__s">你的是绿的，同一片区能看见谁在走</text></view>
+      <view class="kv__copy"><text class="kv__t">{{L.howTo4 || '别人点亮的地盘贴他自己的颜色'}}</text><text class="kv__s">{{L.howTo4b || '你的是绿的，同一片区能看见谁在走'}}</text></view>
     </view>
-    <text class="roam-rules__mini">关掉定位就不记录，已经记下的不会丢。</text>
+    <text class="roam-rules__mini">{{L.howTo5 || '关掉定位就不记录，已经记下的不会丢。'}}</text>
   </view>
 </view>
 </view>
@@ -875,32 +876,32 @@
 <!-- 点地图上别人的头像(原型 otherSheet)。露出来的就是拍板过的那几样:
      昵称、头像、地盘 %、探店数、在走时长、TA 这一趟点亮的店。没有第七样。 -->
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-runner' && runnerView}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭 TA 的漫游" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{L.closeRunner || '关闭 TA 的漫游'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭 TA 的漫游" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{L.closeRunner || '关闭 TA 的漫游'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <view class="runner">
     <view class="runner__head">
       <image wx:if="{{runnerView.avatar}}" class="runner__face runner__ring" style="border-color:{{runnerView.color}}" src="{{runnerView.avatar}}" mode="aspectFill" />
       <view wx:else class="runner__face runner__ring runner__ph" style="border-color:{{runnerView.color}};color:{{runnerView.color}}"><text>{{runnerView.initial}}</text></view>
       <view>
         <text class="runner__nm">{{runnerView.nickname}}</text>
-        <text class="runner__sub">正在附近漫游{{runnerView.since ? ' · ' + runnerView.since : ''}}</text>
+        <text class="runner__sub">{{L.roamingNearby || '正在附近漫游'}}{{runnerView.since ? ' · ' + runnerView.since : ''}}</text>
       </view>
     </view>
     <view class="g3" wx:if="{{(!mistOn && runnerView.explorePct != null && runnerView.explorePct !== '') || (runnerView.shops != null && runnerView.shops !== '') || runnerView.elapsed}}">
-      <view class="g3__c" wx:if="{{!mistOn && runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">地盘</text></view>
-      <view class="g3__c" wx:if="{{runnerView.shops != null && runnerView.shops !== ''}}"><text class="g3__v">{{runnerView.shops}}</text><text class="g3__l">探店</text></view>
-      <view class="g3__c" wx:if="{{runnerView.elapsed}}"><text class="g3__v">{{runnerView.elapsed}}</text><text class="g3__l">在走</text></view>
+      <view class="g3__c" wx:if="{{!mistOn && runnerView.explorePct != null && runnerView.explorePct !== ''}}"><text class="g3__v">{{runnerView.explorePct}}%</text><text class="g3__l">{{L.turf || '地盘'}}</text></view>
+      <view class="g3__c" wx:if="{{runnerView.shops != null && runnerView.shops !== ''}}"><text class="g3__v">{{runnerView.shops}}</text><text class="g3__l">{{L.ppShop || '探店'}}</text></view>
+      <view class="g3__c" wx:if="{{runnerView.elapsed}}"><text class="g3__v">{{runnerView.elapsed}}</text><text class="g3__l">{{L.walking || '在走'}}</text></view>
     </view>
     <block wx:if="{{runnerView.shopPhotos.length}}">
-      <text class="runner__k">TA 点亮的店</text>
+      <text class="runner__k">{{L.runnerShops || 'TA 点亮的店'}}</text>
       <scroll-view class="runner__shots" scroll-x enhanced show-scrollbar="{{false}}">
         <image wx:for="{{runnerView.shopPhotos}}" wx:key="image" class="runner__shot" src="{{item.image}}" mode="aspectFill" />
       </scroll-view>
     </block>
     <view class="btnrow">
-      <view class="btn2 btn2--w" bindtap="runnerOpenProfile" aria-role="button" aria-label="看{{runnerView.nickname}}的主页" hover-class="cy-pressed" hover-stay-time="80">看 TA 的漫游</view>
+      <view class="btn2 btn2--w" bindtap="runnerOpenProfile" aria-role="button" aria-label="{{i.f((L.viewProfile || '看{name}的主页'), 'name', runnerView.nickname)}}" hover-class="cy-pressed" hover-stay-time="80">{{L.viewRunnerRoam || '看 TA 的漫游'}}</view>
     </view>
   </view>
 </view>
@@ -910,10 +911,10 @@
 
 
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'play-activity-detail'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <text class="ph1">{{sceneCurrent.title}}</text>
   <cy-scene-play-activity-detail activity-id="{{sceneCurrent.params.id}}" bind:open="openChildScene" bind:close="closeScene" />
 </view>
@@ -923,10 +924,10 @@
 
 
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'qr-citynode'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <text class="ph1">{{sceneCurrent.title}}</text>
   <cy-scene-qr-citynode poi-id="{{sceneCurrent.params.poiId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
 </view>
@@ -934,10 +935,10 @@
 
 
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-task-list'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <text class="ph1">{{sceneCurrent.title}}</text>
   <cy-scene-roam-task-list bind:open="openChildScene" bind:close="closeScene" bind:official="openOfficialEvent" />
 </view>
@@ -947,10 +948,10 @@
      所以这里不再挂 roam-discover 那件半屏。组件本身还活着:游玩页与深链仍在用。 -->
 
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-poi-detail'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <text class="ph1">{{sceneCurrent.title}}</text>
   <cy-scene-roam-poi-detail poi-id="{{sceneCurrent.params.poiId}}" bind:open="openChildScene" bind:close="closeScene" bind:completed="onScenePoiCompleted" bind:citystamp="openCityStamp" bind:titlechange="onPoiTitle" />
 </view>
@@ -964,16 +965,16 @@
   <scroll-view scroll-y class="settle__scroll">
     <view class="settle__meta">{{finish.dateLine}}</view>
     <view class="settle__headrow">
-      <text class="settle__title">{{finish.zone}} · 自由漫游</text>
-      <view class="settle__x" bindtap="closeSettle" aria-role="button" aria-label="关闭本次结果" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="44" /></view>
+      <text class="settle__title">{{i.f((L.freeRoam || '{zone} · 自由漫游'), 'zone', finish.zone)}}</text>
+      <view class="settle__x" bindtap="closeSettle" aria-role="button" aria-label="{{L.closeResult || '关闭本次结果'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="44" /></view>
     </view>
     <view class="settle__hr"></view>
     <!-- 到达数与分享、记录共用本次足迹，距离与用时保留可核对的行程事实。 -->
     <view class="mist-settle" wx:if="{{finish.mist}}">
       <view class="mist-settle__nums">
-        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.streets}}</text><text class="mist-settle__l">走完的街</text></view>
-        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.city}}</text><text class="mist-settle__l">全城的街</text></view>
-        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.loops}}</text><text class="mist-settle__l">圈住的街块</text></view>
+        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.streets}}</text><text class="mist-settle__l">{{L.streetsWalked || '走完的街'}}</text></view>
+        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.city}}</text><text class="mist-settle__l">{{L.cityStreets || '全城的街'}}</text></view>
+        <view class="mist-settle__c"><text class="mist-settle__v">{{finish.mist.loops}}</text><text class="mist-settle__l">{{L.blocksCircled || '圈住的街块'}}</text></view>
       </view>
       <view class="mist-settle__lead {{finish.mist.solved ? 'is-ok' : ''}}">
         <cy-icon wx:if="{{finish.mist.solved}}" name="check" size="28" /><image wx:else class="mist-settle__ic" src="{{mistHelpIcon}}" aria-hidden="true" />
@@ -982,50 +983,50 @@
       <scroll-view class="mist-settle__finds" wx:if="{{finish.mist.finds.length}}" scroll-x enhanced show-scrollbar="{{false}}">
         <image class="mist-settle__find" wx:for="{{finish.mist.finds}}" wx:key="key" src="{{item.uri}}" aria-label="{{item.name}}" />
       </scroll-view>
-      <text class="mist-settle__none" wx:else>这次没捡到东西。雾散了也算数。</text>
+      <text class="mist-settle__none" wx:else>{{L.nothingFound || '这次没捡到东西。雾散了也算数。'}}</text>
       <view class="roam-prompt-finish">
-        <text class="roam-prompt-label">这段足迹</text>
+        <text class="roam-prompt-label">{{L.trailSeg || '这段足迹'}}</text>
         <text class="roam-prompt-line">{{finish.mist.story}}</text>
       </view>
     </view>
     <block wx:else>
     <text class="settle__big">{{finish.footprints || 0}}</text>
-    <text class="settle__unit">处到达</text>
+    <text class="settle__unit">{{L.placesReached || '处到达'}}</text>
     <view class="settle__grid">
-      <view class="sgc"><text class="sgc__v">{{finish.distance}}</text><text class="sgc__l">公里</text></view>
-      <view class="sgc"><text class="sgc__v">{{finish.time}}</text><text class="sgc__l">用时</text></view>
-      <view class="sgc"><text class="sgc__v">{{finish.explorePct}}%</text><text class="sgc__l">探索度</text></view>
-      <view class="sgc"><text class="sgc__v">{{finish.photos.length}}</text><text class="sgc__l">邮票</text></view>
-      <view class="sgc"><text class="sgc__v">{{finish.xpAwarded > 0 ? '+' + finish.xpAwarded : 0}}</text><text class="sgc__l">探索值</text></view>
-      <view class="sgc"><text class="sgc__v">{{(finish.medal ? 1 : 0) + (finish.shopMedal ? 1 : 0) || 0}}</text><text class="sgc__l">勋章（枚）</text></view>
+      <view class="sgc"><text class="sgc__v">{{finish.distance}}</text><text class="sgc__l">{{L.km || '公里'}}</text></view>
+      <view class="sgc"><text class="sgc__v">{{finish.time}}</text><text class="sgc__l">{{L.time || '用时'}}</text></view>
+      <view class="sgc"><text class="sgc__v">{{finish.explorePct}}%</text><text class="sgc__l">{{L.exploration || '探索度'}}</text></view>
+      <view class="sgc"><text class="sgc__v">{{finish.photos.length}}</text><text class="sgc__l">{{L.stamps || '邮票'}}</text></view>
+      <view class="sgc"><text class="sgc__v">{{finish.xpAwarded > 0 ? '+' + finish.xpAwarded : 0}}</text><text class="sgc__l">{{L.xp || '探索值'}}</text></view>
+      <view class="sgc"><text class="sgc__v">{{(finish.medal ? 1 : 0) + (finish.shopMedal ? 1 : 0) || 0}}</text><text class="sgc__l">{{L.medals || '勋章（枚）'}}</text></view>
     </view>
     </block>
     <!-- 结算提示:key 是 finish,不依赖角色名或头像(roam-ai 基座渲染位)。 -->
     <view class="roam-prompt-finish" wx:if="{{finish.routeStory}}">
-      <text class="roam-prompt-label">这段足迹</text>
+      <text class="roam-prompt-label">{{L.trailSeg || '这段足迹'}}</text>
       <text class="roam-prompt-line">{{finish.routeStory}}</text>
     </view>
     <view class="roam-prompt-finish" wx:if="{{finish.roamPrompt && !finish.routeStory}}">
-      <text class="roam-prompt-label">漫游提示</text>
+      <text class="roam-prompt-label">{{L.roamTip || '漫游提示'}}</text>
       <text class="roam-prompt-line">{{finish.roamPrompt}}</text>
     </view>
     <scroll-view class="finish-stamps" wx:if="{{finish.photos.length}}" scroll-x enhanced show-scrollbar="{{false}}">
       <view class="finish-stamp" wx:for="{{finish.photos}}" wx:key="path">
         <image src="{{item.path}}" mode="aspectFill"></image>
-        <view class="finish-stamp__caption">{{item.name || '漫游打卡'}}</view>
+        <view class="finish-stamp__caption">{{item.name || (L.roamCheckin || '漫游打卡')}}</view>
       </view>
     </scroll-view>
     <view class="settle__err" wx:if="{{finish.settleErr}}">
-      <cy-error title="{{finish.settleErr === 'reveal' ? '探索记录尚未确认，暂未结束' : '漫游结果需要确认'}}"
-                sub="{{recoveryError || '结果未保存，请重试'}}"
-                retry="{{finish.settleErr === 'unknown' || finish.settleErr === 'bootstrap' || finish.settleErr === 'recovery' ? '确认漫游结果' : '重新提交'}}" bind:retry="retrySettle" />
+      <cy-error title="{{finish.settleErr === 'reveal' ? (L.revealUnconfirmed || '探索记录尚未确认，暂未结束') : (L.resultConfirm || '漫游结果需要确认')}}"
+                sub="{{recoveryError || (L.resultUnsaved || '结果未保存，请重试')}}"
+                retry="{{finish.settleErr === 'unknown' || finish.settleErr === 'bootstrap' || finish.settleErr === 'recovery' ? (L.confirmResult || '确认漫游结果') : (L.resubmit || '重新提交')}}" bind:retry="retrySettle" />
     </view>
-    <view wx:if="{{recoveryCanContinue}}" class="settle__minor-act" bindtap="continueUnstartedRoam" aria-role="button" aria-label="继续本次探索" hover-class="cy-pressed" hover-stay-time="80">继续本次探索</view>
-    <view class="settle__err" wx:if="{{finish.resultIncomplete}}">已确认本次探索值；历史记录不完整，无法显示当次勋章与回顾</view>
+    <view wx:if="{{recoveryCanContinue}}" class="settle__minor-act" bindtap="continueUnstartedRoam" aria-role="button" aria-label="{{L.continueExplore || '继续本次探索'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.continueExplore || '继续本次探索'}}</view>
+    <view class="settle__err" wx:if="{{finish.resultIncomplete}}">{{L.historyPartial || '已确认本次探索值；历史记录不完整，无法显示当次勋章与回顾'}}</view>
     <view class="settle__err" wx:if="{{finish.eventErr}}">
-      <cy-error title="{{finish.eventErr === 'unknown' ? '活动进度还没确认' : '这次没能计入活动进度'}}"
-                sub="{{finish.eventErr === 'unknown' ? '漫游已保存，稍后在活动里看进度' : '漫游已保存，活动进度未上报'}}"
-                retry="{{finish.eventErr === 'unknown' ? '' : '重新上报'}}" bind:retry="retryEventReport" />
+      <cy-error title="{{finish.eventErr === 'unknown' ? (L.eventUnknown || '活动进度还没确认') : (L.eventNotCounted || '这次没能计入活动进度')}}"
+                sub="{{finish.eventErr === 'unknown' ? (L.savedCheckLater || '漫游已保存，稍后在活动里看进度') : (L.savedNotReported || '漫游已保存，活动进度未上报')}}"
+                retry="{{finish.eventErr === 'unknown' ? '' : (L.reReport || '重新上报')}}" bind:retry="retryEventReport" />
     </view>
     <view class="settle__places" wx:if="{{finish.places.length}}"><view wx:for="{{finish.places}}" wx:key="id" class="pc-body">{{item.name}}</view></view>
     <view class="settle__map">
@@ -1034,21 +1035,21 @@
                 subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}"
                 show-controls="{{false}}" interactive="{{false}}" />
       <view class="settle__legend" wx:if="{{settleGeo}}">
-        <view class="settle__leg-i"><view class="settle__leg-dot settle__leg-dot--lit"></view><text>已点亮</text></view>
-        <view class="settle__leg-i"><view class="settle__leg-dot settle__leg-dot--fog"></view><text>仍有迷雾</text></view>
+        <view class="settle__leg-i"><view class="settle__leg-dot settle__leg-dot--lit"></view><text>{{L.lit || '已点亮'}}</text></view>
+        <view class="settle__leg-i"><view class="settle__leg-dot settle__leg-dot--fog"></view><text>{{L.stillFog || '仍有迷雾'}}</text></view>
       </view>
       <view class="settle__track-empty" wx:if="{{!settleGeo && !polyline.length}}" aria-role="status" aria-label="{{trackTip}}">
         <cy-icon name="route" size="32" />
         <text>{{trackTip}}</text>
       </view>
       <!-- 2026-10-27 owner P-34:「查看漫游数据」改成浮在地图上的按钮 -->
-      <view class="settle__mapbtn" bindtap="openPassport" aria-role="button" aria-label="查看漫游数据" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="route" size="28" /><text>查看漫游数据</text></view>
+      <view class="settle__mapbtn" bindtap="openPassport" aria-role="button" aria-label="{{L.viewStats || '查看漫游数据'}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="route" size="28" /><text>{{L.viewStats || '查看漫游数据'}}</text></view>
     </view>
   </scroll-view>
     <view class="settle__ctaw" style="padding-bottom:calc({{settleSafeBottom}}px + var(--cy-space-6));">
-      <view class="settle__cta" bindtap="openShare" aria-role="button" aria-label="分享足迹卡" hover-class="cy-pressed" hover-stay-time="80">分享</view>
+      <view class="settle__cta" bindtap="openShare" aria-role="button" aria-label="{{L.shareCardA || '分享足迹卡'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.share || '分享'}}</view>
       <view class="settle__minor">
-        <text class="settle__minor-act" bindtap="openSettleHistory" aria-role="button" aria-label="漫游记录" hover-class="cy-pressed" hover-stay-time="80">漫游记录</text>
+        <text class="settle__minor-act" bindtap="openSettleHistory" aria-role="button" aria-label="{{L.roamRecords || '漫游记录'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.roamRecords || '漫游记录'}}</text>
       </view>
     </view>
 </view>
@@ -1056,33 +1057,33 @@
 <!-- ===================== 首次发现商家 · 券/任务二选一仪式卡 ===================== -->
 <!-- 仪式卡也换成原型的 sheet():这四个模式不套 cy-sheet。 -->
 <view class="roam-scene-host" wx:if="{{discoverReward.show}}">
-<view class="pdim is-in {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeDiscoverReward" aria-role="button" aria-label="关闭首次发现" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim is-in {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeDiscoverReward" aria-role="button" aria-label="{{L.closeFirst || '关闭首次发现'}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet is-in {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="closeDiscoverReward" aria-role="button" aria-label="关闭首次发现" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
-  <text class="ph1">首次发现</text>
+  <view class="psheet__x" catchtap="closeDiscoverReward" aria-role="button" aria-label="{{L.closeFirst || '关闭首次发现'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <text class="ph1">{{L.firstFind || '首次发现'}}</text>
   <view class="dr-content">
     <image class="dr-cover" src="{{discoverReward.poi.imgUrl}}" mode="aspectFill"></image>
     <view class="dr-name serif">{{discoverReward.poi.name}}</view>
-    <view class="dr-sub">选一份见面礼</view>
+    <view class="dr-sub">{{L.pickGift || '选一份见面礼'}}</view>
     <view class="dr-row">
       <view class="dr-opt" bindtap="onDiscoverCoupon" hover-class="cy-pressed" hover-stay-time="80">
         <view class="dr-oi"><cy-icon name="coupon" size="40" /></view>
-        <view class="dr-ot">领优惠券</view>
-        <view class="dr-od">到店有礼</view>
+        <view class="dr-ot">{{L.getCoupon || '领优惠券'}}</view>
+        <view class="dr-od">{{L.shopGift || '到店有礼'}}</view>
       </view>
       <view class="dr-opt" bindtap="onDiscoverTask" hover-class="cy-pressed" hover-stay-time="80">
         <view class="dr-oi"><cy-icon name="flag" size="40" /></view>
-        <view class="dr-ot">做微任务</view>
-        <view class="dr-od">赚探索值</view>
+        <view class="dr-ot">{{L.microTask || '做微任务'}}</view>
+        <view class="dr-od">{{L.earnXp || '赚探索值'}}</view>
       </view>
       <view class="dr-opt" wx:if="{{discoverReward.exploreDay}}" bindtap="onDiscoverExploreDay" hover-class="cy-pressed" hover-stay-time="80">
         <view class="dr-oi"><cy-icon name="route" size="40" /></view>
-        <view class="dr-ot">{{discoverReward.exploreDay.title || '看看自由探索'}}</view>
-        <view class="dr-od">{{discoverReward.exploreDay.distanceM}}m · 自由探索</view>
+        <view class="dr-ot">{{discoverReward.exploreDay.title || (L.seeFree || '看看自由探索')}}</view>
+        <view class="dr-od">{{discoverReward.exploreDay.distanceM}}m · {{L.freeExplore || '自由探索'}}</view>
       </view>
     </view>
-    <view class="dr-skip" bindtap="closeDiscoverReward" aria-role="button" aria-label="跳过首次发现奖励" hover-class="cy-pressed" hover-stay-time="80"><text>先继续走</text><cy-icon name="arrow-right" size="24" /></view>
+    <view class="dr-skip" bindtap="closeDiscoverReward" aria-role="button" aria-label="{{L.skipReward || '跳过首次发现奖励'}}" hover-class="cy-pressed" hover-stay-time="80"><text>{{L.keepGoing || '先继续走'}}</text><cy-icon name="arrow-right" size="24" /></view>
   </view>
 </view>
 </view>
@@ -1091,10 +1092,10 @@
 
 <!-- ===================== C2 分享 sheet ===================== -->
 <view class="roam-scene-host" wx:if="{{sceneCurrent && sceneCurrent.id === 'roam-share'}}" catchtouchmove="blockSceneTouch">
-<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
+<view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" style="{{share.bg ? 'background:' + share.bg + ';' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
-  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
+  <view class="psheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="{{i.f((L.closeX || '关闭{name}'), 'name', sceneCurrent.title)}}" hover-class="cy-pressed" hover-stay-time="80"><view class="psheet__x-i"></view></view>
   <text class="ph1">{{sceneCurrent.title}}</text>
   <!-- 2026-10-31 业主批准 P-8(通用分享页 · 漫游):只有一张卡,在页面中间偏下 —— 就是「保存」导出的那张(预览 = 导出图);
        四个色块换底色(导出跟着换);「谁能看到」照旧是真闸;渠道圆钮放大、横向滑动。 -->
@@ -1107,41 +1108,41 @@
              enable-scroll="{{false}}" enable-zoom="{{false}}" enable-rotate="{{false}}" enable-overlooking="{{false}}"
              show-location="{{false}}" enable-poi="{{false}}" show-compass="{{false}}" show-scale="{{false}}"
              subkey="{{fmSubkey}}" layer-style="{{fmLayerStyle}}" bindupdated="onShareMapUpdated" aria-hidden="true"></map>
-        <text class="rsh-empty" wx:else>今日足迹</text>
+        <text class="rsh-empty" wx:else>{{L.todayTrail || '今日足迹'}}</text>
       </view>
       <view class="rsh-stats">
-        <view class="rsh-st"><text class="rsh-v">{{shareFinish.footprints || 0}}</text><text class="rsh-l">处到达</text></view>
+        <view class="rsh-st"><text class="rsh-v">{{shareFinish.footprints || 0}}</text><text class="rsh-l">{{L.placesReached || '处到达'}}</text></view>
         <view class="rsh-st"><text class="rsh-v">{{shareFinish.distance == null ? 0 : shareFinish.distance}}</text><text class="rsh-l">km</text></view>
-        <view class="rsh-st"><text class="rsh-v">{{shareFinish.explorePct == null ? 0 : shareFinish.explorePct}}%</text><text class="rsh-l">探索度</text></view>
+        <view class="rsh-st"><text class="rsh-v">{{shareFinish.explorePct == null ? 0 : shareFinish.explorePct}}%</text><text class="rsh-l">{{L.exploration || '探索度'}}</text></view>
       </view>
     </view>
-    <text class="rsh-wm">城瘾 · {{shareFinish.date || 'CityFog'}}</text>
+    <text class="rsh-wm">{{L.brand || '城瘾'}} · {{shareFinish.date || 'CityFog'}}</text>
   </view>
   <view class="rsh-sw">
     <view class="rsh-swatch {{share.bg === item || (!share.bg && index === 0) ? 'is-on' : ''}}" wx:for="{{shareColors}}" wx:key="*this"
-          data-c="{{item}}" bindtap="onShareColor" aria-role="button" aria-label="换第 {{index + 1}} 种底色" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-dot" style="background:{{item}}"></view></view>
+          data-c="{{item}}" bindtap="onShareColor" aria-role="button" aria-label="{{i.f((L.swapColor || '换第 {n} 种底色'), 'n', index + 1)}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-dot" style="background:{{item}}"></view></view>
   </view>
   <!-- 发布可见性(Strava「Visibility / Who can view」同构):三档都是**真闸**,
        不放后端不认识的选项 —— 选中即决定下面哪几条渠道还能点。 -->
   <view class="sh-vis">
-    <text class="sh-vis__label">谁能看到</text>
+    <text class="sh-vis__label">{{L.whoSees || '谁能看到'}}</text>
     <view class="sh-vis__segs">
       <view class="sh-vis__seg {{share.visibility === 'public' ? 'is-on' : ''}}" bindtap="onShareVisibility" data-v="public"
-            aria-role="radio" aria-checked="{{share.visibility === 'public'}}" hover-class="cy-pressed" hover-stay-time="80">公开</view>
+            aria-role="radio" aria-checked="{{share.visibility === 'public'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.public || '公开'}}</view>
       <view class="sh-vis__seg {{share.visibility === 'friends' ? 'is-on' : ''}}" bindtap="onShareVisibility" data-v="friends"
-            aria-role="radio" aria-checked="{{share.visibility === 'friends'}}" hover-class="cy-pressed" hover-stay-time="80">仅好友</view>
+            aria-role="radio" aria-checked="{{share.visibility === 'friends'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.friends || '仅好友'}}</view>
       <view class="sh-vis__seg {{share.visibility === 'private' ? 'is-on' : ''}}" bindtap="onShareVisibility" data-v="private"
-            aria-role="radio" aria-checked="{{share.visibility === 'private'}}" hover-class="cy-pressed" hover-stay-time="80">仅自己</view>
+            aria-role="radio" aria-checked="{{share.visibility === 'private'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.onlyMe || '仅自己'}}</view>
     </view>
 
   </view>
   <scroll-view class="rsh-ch" scroll-x enhanced show-scrollbar="{{false}}">
-    <button class="rsh-ch-i rsh-ch-btn {{share.visibility === 'private' ? 'is-off' : ''}}" open-type="share" disabled="{{share.visibility === 'private'}}" aria-label="发给微信好友"><view class="rsh-ci"><cy-icon name="share" size="44" /></view><text>微信好友</text></button>
-    <view class="rsh-ch-i {{share.can.moments ? '' : 'is-off'}}" bindtap="shareTo" data-ch="朋友圈" aria-role="button" aria-label="朋友圈" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="image" size="44" /></view><text>朋友圈</text></view>
-    <view class="rsh-ch-i {{share.can.xhs ? '' : 'is-off'}}" bindtap="shareTo" data-ch="小红书" aria-role="button" aria-label="小红书" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="copy" size="44" /></view><text>小红书</text></view>
-    <view class="rsh-ch-i {{share.can.save ? '' : 'is-off'}}" bindtap="shareTo" data-ch="保存" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="download" size="44" /></view><text>保存图片</text></view>
-    <view wx:if="{{share.communityWrite}}" class="rsh-ch-i {{share.can.square ? '' : 'is-off'}}" bindtap="shareTo" data-ch="广场" aria-role="button" aria-label="发到广场" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="tab-feed" size="44" /></view><text>{{share.squarePostUnknown?'广场 · 待确认':'发到广场'}}</text></view>
-    <view class="rsh-ch-i {{share.can.save ? '' : 'is-off'}}" bindtap="shareMore" aria-role="button" aria-label="更多" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="more" size="44" /></view><text>更多</text></view>
+    <button class="rsh-ch-i rsh-ch-btn {{share.visibility === 'private' ? 'is-off' : ''}}" open-type="share" disabled="{{share.visibility === 'private'}}" aria-label="{{L.sendFriend || '发给微信好友'}}"><view class="rsh-ci"><cy-icon name="share" size="44" /></view><text>{{L.wxFriend || '微信好友'}}</text></button>
+    <view class="rsh-ch-i {{share.can.moments ? '' : 'is-off'}}" bindtap="shareTo" data-ch="朋友圈" aria-role="button" aria-label="{{L.moments || '朋友圈'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="image" size="44" /></view><text>{{L.moments || '朋友圈'}}</text></view>
+    <view class="rsh-ch-i {{share.can.xhs ? '' : 'is-off'}}" bindtap="shareTo" data-ch="小红书" aria-role="button" aria-label="{{L.xhs || '小红书'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="copy" size="44" /></view><text>{{L.xhs || '小红书'}}</text></view>
+    <view class="rsh-ch-i {{share.can.save ? '' : 'is-off'}}" bindtap="shareTo" data-ch="保存" aria-role="button" aria-label="{{L.saveImage || '保存图片'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="download" size="44" /></view><text>{{L.saveImage || '保存图片'}}</text></view>
+    <view wx:if="{{share.communityWrite}}" class="rsh-ch-i {{share.can.square ? '' : 'is-off'}}" bindtap="shareTo" data-ch="广场" aria-role="button" aria-label="{{L.postSquareA || '发到广场'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="tab-feed" size="44" /></view><text>{{share.squarePostUnknown ? (L.squarePending || '广场 · 待确认') : (L.postSquareA || '发到广场')}}</text></view>
+    <view class="rsh-ch-i {{share.can.save ? '' : 'is-off'}}" bindtap="shareMore" aria-role="button" aria-label="{{L.more || '更多'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="rsh-ci"><cy-icon name="more" size="44" /></view><text>{{L.more || '更多'}}</text></view>
   </scroll-view>
   </view>
 </view>

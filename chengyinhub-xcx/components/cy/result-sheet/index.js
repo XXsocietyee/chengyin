@@ -14,8 +14,9 @@
  */
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   properties: {
     // G-2:透传给内层弹层的返回守卫开关;宿主页已有自己的 page-container 覆盖它时传 false
     backGuard: { type: Boolean, value: true },

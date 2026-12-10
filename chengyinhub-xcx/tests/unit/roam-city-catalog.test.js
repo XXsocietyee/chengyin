@@ -148,7 +148,7 @@ test('目录、目录组件和地点卡理由组件都不进主包，漫游页�
   // 第九轮 m1 第 9 项:地址行仍是同一行 .pc-body,只加了点开地图
   assert.match(wxml, /<text class="pc-body cy-addr-tap" wx:if="\{\{paceCard\.address\}\}" catchtap="onAddrTap"[^>]*>\{\{paceCard\.address\}\}<\/text>/)
   assert.match(wxml, /<text class="pc-quote" wx:if="\{\{paceCard\.reason\}\}" user-select>\{\{paceCard\.reason\}\}<\/text>/)
-  assert.match(wxml, /bindtap="togglePaceSources"[^>]*aria-label="资料来源"/)
+  assert.match(wxml, /bindtap="togglePaceSources"[^>]*aria-label="\{\{L\.sources \|\| '资料来源'\}\}"/)
   assert.match(page.componentPlaceholder['cy-roam-city-strip'], /view/)
   assert.match(wxml, /<cy-roam-place-note wx:if="\{\{paceCard\.tags\}\}" tags="\{\{paceCard\.tags\}\}" bind:note="onPlaceNote" \/>/)
 })

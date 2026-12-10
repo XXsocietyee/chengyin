@@ -1,3 +1,4 @@
+<wxs module="i" src="/utils/i18n.wxs" />
 <page-meta page-style="{{ fontScaleStyle }}"></page-meta>
 <view class="talent-v2 {{isMerchantViewer ? 'theme-merchant' : 'theme-dark'}}">
   <cy-toast id="cy-toast" />
@@ -10,13 +11,13 @@
     <view class="nav-bar" style="height: {{navBarHeight}}px;">
       <!-- 2026-10-27 P-13:消息入口挪到左上角,图标改铃铛;未读角标贴铃铛左上角、白字 -->
       <view class="nav-left">
-        <view class="nav-icon nav-msg" bindtap="onMsgTap" aria-role="button" aria-label="站内消息" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="nav-icon nav-msg" bindtap="onMsgTap" aria-role="button" aria-label="{{L.inbox}}" hover-class="cy-pressed" hover-stay-time="80">
           <image lazy-load="true" src="/images/icon_bell.svg" mode="aspectFit" />
           <view class="im-dot" wx:if="{{imUnread > 0}}">{{imUnread > 99 ? '99+' : imUnread}}</view>
         </view>
       </view>
       <!-- 2026-09-18 UI-19:一级 tab 页也要有页标题(与商家「模板」tab 同一形态:导航栏居中一行) -->
-      <text class="nav-title">发现</text>
+      <text class="nav-title">{{L.title}}</text>
     </view>
   </view>
 
@@ -35,20 +36,20 @@
         <text class="store-card__m">{{storeCard.meta}}</text>
         <view class="store-card__tags" wx:if="{{storeCard.covers.length}}"><text class="store-card__tag" wx:for="{{storeCard.covers}}" wx:key="*this">{{item}}</text></view>
       </view>
-      <view class="store-card__side"><text class="store-card__p">{{storeCard.price}}</text><text class="store-card__go">获取通票</text></view>
+      <view class="store-card__side"><text class="store-card__p">{{storeCard.price}}</text><text class="store-card__go">{{L.getPass}}</text></view>
     </view>
     <cy-skeleton class="feed-state" wx:if="{{feedState === 'loading'}}" type="card" count="{{3}}" />
-    <cy-error load-failure="{{!feedLoginRequired}}" class="feed-state cy-fade-in" wx:elif="{{feedState === 'error'}}" title="{{feedLoginRequired ? '登录后查看帖文' : '动态加载失败'}}" sub="{{feedError}}" retry="{{feedLoginRequired ? '登录' : '重试'}}" bind:retry="retryFeed" />
+    <cy-error load-failure="{{!feedLoginRequired}}" class="feed-state cy-fade-in" wx:elif="{{feedState === 'error'}}" title="{{feedLoginRequired ? L.loginPosts : L.feedFail}}" sub="{{feedError}}" retry="{{feedLoginRequired ? L.login : L.retry}}" bind:retry="retryFeed" />
     <block wx:else>
-      <cy-progress-status class="talent-state cy-refresh-float" wx:if="{{feedState === 'refreshing'}}" title="正在更新帖文" />
+      <cy-progress-status class="talent-state cy-refresh-float" wx:if="{{feedState === 'refreshing'}}" title="{{L.updatingPosts}}" />
       <block wx:if="{{feed.length}}">
         <!-- 帖文第三轮:发现 / 俱乐部详情 / 我的 同一张卡同一套动作(点赞、评论、转发、分享、头像「+」关注、点图全屏) -->
         <cy-post-card wx:for="{{feed}}" wx:key="feedKey" post="{{item}}" index="{{index}}" light="{{isMerchantViewer}}" user-id="{{viewerId}}" interactive-actions interactive-user interactive-club show-follow show-share show-repost
-          accessibility-label="查看{{item.memberNickname || '城瘾玩家'}}的动态"
+          accessibility-label="{{i.f(L.viewPost, 'name', item.memberNickname || L.player)}}"
           bind:detail="onPostTap" bind:comment="onPostTap" bind:like="onLikePost" bind:follow="onFollowPost" bind:user="onPostUser" bind:club="onPostClub" bind:repost="onRepostPost"
           bind:playdetail="onPostReference" bind:play="onPostReferencePlay" class="cy-fade-in" />
       </block>
-      <cy-empty class="feed-state cy-fade-in" wx:else title="还没有帖文" />
+      <cy-empty class="feed-state cy-fade-in" wx:else title="{{L.noPosts}}" />
     </block>
     <view class="safe-bottom"></view>
   </view>
@@ -57,17 +58,17 @@
   <view class="tab-body" wx:elif="{{activeTopTab === 'club'}}">
       <!-- 创建俱乐部：有俱乐部时常驻顶部；列表为空时收拢到空态主按钮，避免空态与横幅上下重复 -->
       <view class="club-create" wx:if="{{!isMerchantViewer && (!clubsLoaded || myClubs.length || joinedClubs.length || nearbyClubs.length)}}">
-        <view class="club-create-txt">创建你自己的俱乐部</view>
-        <view class="club-create-btn" bindtap="onClubApply" aria-role="button" aria-label="创建俱乐部" hover-class="cy-pressed" hover-stay-time="80">创建俱乐部</view>
+        <view class="club-create-txt">{{L.createOwn}}</view>
+        <view class="club-create-btn" bindtap="onClubApply" aria-role="button" aria-label="{{L.createClub}}" hover-class="cy-pressed" hover-stay-time="80">{{L.createClub}}</view>
       </view>
 
       <!-- 2026-09-18 UI-19:商家那条合作邀约入口行已删 —— 用户:邀约情况不在这里看
            (在合作中心 / 消息与动态里处理),这里就是完整的俱乐部列表。 -->
 
       <cy-skeleton wx:if="{{!clubsLoaded && !clubsError}}" type="card" count="{{3}}" />
-      <cy-error load-failure="{{!clubsLoginRequired && !clubsPermissionDenied}}" wx:elif="{{clubsError && clubsState !== 'stale-error'}}" fill title="{{clubsLoginRequired ? '登录后查看我的俱乐部' : clubsPermissionDenied ? '当前身份不能查看俱乐部' : '俱乐部列表加载失败'}}" sub="{{clubsErrorText}}" retry="{{clubsLoginRequired ? (clubsLoginPending ? '正在登录…' : '登录') : '重试'}}" bind:retry="retryClubs" class="cy-fade-in" />
+      <cy-error load-failure="{{!clubsLoginRequired && !clubsPermissionDenied}}" wx:elif="{{clubsError && clubsState !== 'stale-error'}}" fill title="{{clubsLoginRequired ? L.loginClubs : clubsPermissionDenied ? L.clubDenied : L.clubsFail}}" sub="{{clubsErrorText}}" retry="{{clubsLoginRequired ? (clubsLoginPending ? L.loggingIn : L.login) : L.retry}}" bind:retry="retryClubs" class="cy-fade-in" />
       <block wx:else>
-        <cy-progress-status class="talent-state cy-refresh-float" wx:if="{{clubsState === 'refreshing'}}" title="正在更新俱乐部" />
+        <cy-progress-status class="talent-state cy-refresh-float" wx:if="{{clubsState === 'refreshing'}}" title="{{L.updatingClubs}}" />
         <cy-progress-status class="talent-state cy-fade-in" wx:if="{{isMerchantViewer && merchantCityState === 'loading' && clubsLoaded && clubsState !== 'refreshing'}}" title="正在确认同城范围" />
         <cy-inline-error load-failure class="talent-state cy-fade-in" wx:elif="{{isMerchantViewer && merchantCityState === 'error'}}" kind="{{merchantCityErrorKind}}" title="同城范围暂未确认" sub="{{merchantCityError}}" action="重试" bind:action="detectMerchant" />
 
@@ -78,14 +79,14 @@
         <view class="club-grid" wx:if="{{myClubs.length || joinedClubs.length || nearbyClubs.length}}" style="{{pmClubs === 1 ? '--pm-c:1;' : (pmClubs === 2 ? '--pm-c-d:.32s;--pm-c-s:1;' : '')}}">
           <block wx:if="{{!isMerchantViewer}}">
             <cy-club-card class="club-card" wx:for="{{myClubs}}" wx:key="id" club="{{item}}" interactive="{{true}}"
-              data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="打开俱乐部主页"  hover-class="cy-pressed" hover-stay-time="80"/>
+              data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="{{L.openClub}}"  hover-class="cy-pressed" hover-stay-time="80"/>
             <cy-club-card class="club-card" wx:for="{{joinedClubs}}" wx:key="id" club="{{item}}" interactive="{{true}}"
-              data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="打开俱乐部主页"  hover-class="cy-pressed" hover-stay-time="80"/>
+              data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="{{L.openClub}}"  hover-class="cy-pressed" hover-stay-time="80"/>
           </block>
           <cy-club-card class="club-card" wx:for="{{nearbyClubs}}" wx:key="id" club="{{item}}" audience="{{isMerchantViewer ? 'merchant' : 'player'}}" interactive="{{true}}"
-            data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="打开俱乐部主页"  hover-class="cy-pressed" hover-stay-time="80"/>
+            data-id="{{item.id}}" bind:tap="goClubDetail" aria-role="button" aria-label="{{L.openClub}}"  hover-class="cy-pressed" hover-stay-time="80"/>
         </view>
-        <cy-empty wx:elif="{{!isMerchantViewer}}" title="还没有俱乐部" cta="创建俱乐部" bind:cta="onClubApply" />
+        <cy-empty wx:elif="{{!isMerchantViewer}}" title="{{L.zeroClubs}}" cta="{{L.createClub}}" bind:cta="onClubApply" />
         <cy-empty wx:else title="本城还没有俱乐部" />
       </view>
       </block>

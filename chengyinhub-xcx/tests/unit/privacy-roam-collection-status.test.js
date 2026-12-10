@@ -56,7 +56,7 @@ test('隐私页按用途显示漫游采集状态,撤回后立即更新;独立用
 });
 
 test('隐私页漫游行渲染采集状态', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/privacy/index.wxml'), 'utf8');
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, 'pages/privacy/index.wxml')); // 2026-12-09:{{L.key}} 换回中文
   const row = wxml.slice(wxml.indexOf('<text class="privacy-row__title">漫游定位</text>') - 200, wxml.indexOf('bindtap="withdrawRoamLocationConsent"'));
   assert.match(row, /<text class="privacy-row__sub" aria-role="status">\{\{roamCollectionText\}\}<\/text>/);
   assert.doesNotMatch(fs.readFileSync(PRIVACY, 'utf8'), /stopAllHolders/);

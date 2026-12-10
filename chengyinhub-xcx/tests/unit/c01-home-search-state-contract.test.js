@@ -103,6 +103,8 @@ const loadPage = (rel, options = {}) => {
     reLaunch: () => {},
   }, options.wx || {})
   const requireStub = (request) => {
+    const real = require('../helpers/i18n-require.js')(request, rel)
+    if (real) return real
     if (request.endsWith('community-post-api.js')) return require('../helpers/community-page-seam.js')
     if (request === '../../../utils/datetime') return { toTimestamp: (value) => value }
     if (request === '../../../utils/analytics.js') return { track: () => {} }
@@ -347,7 +349,10 @@ test('P0: crop without a real cropInit source renders a returnable missing-sourc
   assert.match(wxml, /<cy-empty[^>]*kind="missing-param"/)
   assert.doesNotMatch(wxml, /<cy-empty[^>]*kind="missing-param"[^>]*icon=/,
     '缺参必须露出 KIND_DEFAULTS 的 info glyph，不能再盖空态位图')
-  assert.match(wxml, /\{\{sourceState === 'missing' \? '返回上一页' : '取消'\}\}/)
+  // 2026-12-09 中英双语:可见名称走 crop 词典(中文仍是「返回上一页」/「取消」)
+  assert.match(wxml, /\{\{sourceState === 'missing' \? L\.back : L\.cancel\}\}/)
+  assert.equal(require(path.join(ROOT, 'pages/crop/i18n/crop.js')).zh.back, '返回上一页')
+  assert.equal(require(path.join(ROOT, 'pages/crop/i18n/crop.js')).zh.cancel, '取消')
 
   let navigatedBack = 0
   const { page } = loadPage('pages/crop/index.js', {
@@ -385,11 +390,15 @@ test('C01-R4 crop: the pre-cropInit first frame is a neutral waiting state, not 
   assert.match(wxml, /wx:elif="\{\{sourceState === 'waiting'\}\}"/, 'waiting 必须有自己的可见分支')
   const waiting = wxml.match(/<view class="crop__waiting"[\s\S]*?<\/view>/)
   assert.ok(waiting, 'waiting 分支必须真实渲染内容')
-  assert.equal(/没有可裁剪的图片/.test(waiting[0]), false, 'waiting 不得复用无源态文案')
-  assert.match(waiting[0], /正在准备/, 'waiting 必须说明"在等图"')
+  // 2026-12-09 中英双语:文案走 crop 词典,断言落在键上并核中文
+  assert.equal(/L\.noImage/.test(waiting[0]), false, 'waiting 不得复用无源态文案')
+  assert.match(waiting[0], /title="\{\{L\.preparing\}\}"/, 'waiting 必须说明"在等图"')
+  assert.match(require(path.join(ROOT, 'pages/crop/i18n/crop.js')).zh.preparing, /正在准备/, 'waiting 必须说明"在等图"')
+  assert.equal(require(path.join(ROOT, 'pages/crop/i18n/crop.js')).zh.noImage, '没有可裁剪的图片')
   // 新增的可见状态必须能被读屏播报,不能只是一段裸 text
   assert.match(waiting[0], /aria-live="polite"/, 'waiting 必须可被读屏播报')
-  assert.match(waiting[0], /aria-label="正在准备要裁剪的图片"/, 'waiting 必须有无障碍名称')
+  assert.match(waiting[0], /aria-label="\{\{L\.preparingLabel\}\}"/, 'waiting 必须有无障碍名称')
+  assert.equal(require(path.join(ROOT, 'pages/crop/i18n/crop.js')).zh.preparingLabel, '正在准备要裁剪的图片')
   // 浅色面只给需要解释/恢复的 missing 与 error；waiting 仍留在取景台底色上。
   assert.match(wxml, /class="crop__stage \{\{sourceState === 'missing' \|\| sourceState === 'error' \? 'crop__stage--empty' : ''\}\}"/,
     'waiting 必须留在取景台底色上')
@@ -506,12 +515,12 @@ test('C01-R4 crop negative control: arming the wait gate after ch.on leaks a dan
 test('C01-R4 crop negative control: reusing the missing-source copy for waiting turns its exact guard red', () => {
   const source = read('pages/crop/index.wxml')
   // 只动可见标题,不动 aria-label —— 变异必须落在被断言的那一段上,而不是顺手全替
-  const mutated = source.replace('title="正在准备图片"', 'title="没有可裁剪的图片"')
+  const mutated = source.replace('title="{{L.preparing}}"', 'title="{{L.noImage}}"')
   assert.notEqual(mutated, source, '负控必须真实把等图文案改成无源文案')
   const waiting = mutated.match(/<view class="crop__waiting"[\s\S]*?<\/view>/)
   assert.ok(waiting)
   assert.throws(
-    () => assert.equal(/没有可裁剪的图片/.test(waiting[0]), false, 'waiting 不得复用无源态文案'),
+    () => assert.equal(/L\.noImage/.test(waiting[0]), false, 'waiting 不得复用无源态文案'),
     /waiting 不得复用无源态文案/,
   )
 })
@@ -798,7 +807,8 @@ test('C01-R3 B: searchmap keeps its 64rpx visible back control at the original p
   const wxml = read('pages/searchmap/index.wxml')
   const wxss = read('pages/searchmap/index.wxss')
 
-  assert.match(wxml, /<view class="smap-back"[^>]*bindtap="goBack"[^>]*aria-role="button"[^>]*aria-label="返回"/)
+  assert.match(wxml, /<view class="smap-back"[^>]*bindtap="goBack"[^>]*aria-role="button"[^>]*aria-label="\{\{L\.back\}\}"/)
+  assert.equal(require('../../pages/searchmap/i18n/searchmap.js').zh.back, '返回')
   assert.match(wxml, /<view class="smap-back-visual">\s*<cy-icon name="back" size="32"/)
   const hitRule = wxss.match(/\.smap-back\s*\{[^}]*\}/)
   assert.ok(hitRule)
@@ -815,8 +825,8 @@ test('C01-R3 B: searchmap keeps its 64rpx visible back control at the original p
   assert.ok(visualRule)
   assert.match(visualRule[0], /width: var\(--cy-space-6\)/)
   assert.match(visualRule[0], /height: var\(--cy-space-6\)/)
-  assert.match(wxml, /<cy-search[^>]*placeholder="搜索路线、地点等"/,
-    '占位须使用完整短文案，不能显示被裁掉的「商」')
+  assert.match(wxml, /<cy-search[^>]*placeholder="\{\{L\.placeholder\}\}"/)
+  assert.equal(require('../../pages/searchmap/i18n/searchmap.js').zh.placeholder, '搜索路线、地点等', '占位须使用完整短文案，不能显示被裁掉的「商」')
 })
 
 test('C01-R3 B negative control: shrinking the searchmap back hot zone turns its exact guard red', () => {
@@ -829,10 +839,11 @@ test('C01-R3 B negative control: shrinking the searchmap back hot zone turns its
 })
 
 test('C01-R3 B negative control: a visibly truncated search placeholder turns its exact guard red', () => {
-  const source = read('pages/searchmap/index.wxml')
-  const mutated = source.replace('placeholder="搜索路线、地点等"', 'placeholder="搜索路线、地点、商"')
+  // 2026-12-09 中英双语:占位文案在 pages/searchmap/i18n/searchmap.js
+  const source = read('pages/searchmap/i18n/searchmap.js')
+  const mutated = source.replace("placeholder: '搜索路线、地点等'", "placeholder: '搜索路线、地点、商'")
   assert.notEqual(mutated, source, '负控必须实际把完整占位改回被裁掉的文本')
-  assert.throws(() => assert.match(mutated, /placeholder="搜索路线、地点等"/), /placeholder/)
+  assert.throws(() => assert.match(mutated, /placeholder: '搜索路线、地点等'/), /placeholder/)
 })
 
 test('C01-R3 B negative control: removing the 12rpx row compensation turns the visual-anchor guard red', () => {
@@ -864,7 +875,7 @@ test('C01-R3 C: crop action aria follows its visible state, ready-state cancel s
   const wxss = read('pages/crop/index.wxss')
 
   assert.match(wxml, /class="crop__bar \{\{sourceState === 'missing' \? 'crop__bar--missing' : ''\}\}"/)
-  assert.match(wxml, /class="crop__action \{\{sourceState === 'missing' \? 'crop__action--return' : ''\}\}"[^>]*bindtap="onCancel"[^>]*aria-role="button"[^>]*aria-label="\{\{sourceState === 'missing' \? '返回上一页' : '取消'\}\}"/)
+  assert.match(wxml, /class="crop__action \{\{sourceState === 'missing' \? 'crop__action--return' : ''\}\}"[^>]*bindtap="onCancel"[^>]*aria-role="button"[^>]*aria-label="\{\{sourceState === 'missing' \? L\.back : L\.cancel\}\}"/)
   // 「选取」只在真有图时出现:waiting 也不许给,否则点下去会对着空队列导出
   assert.match(wxml, /wx:if="\{\{sourceState === 'ready'\}\}" class="crop__action crop__action--confirm/)
 
@@ -921,12 +932,12 @@ test('C01-R3 C: missing-source return action is the sole exit and must use solid
 test('C01-R3 C negative control: a static return aria label violates the visible-state name guard', () => {
   const source = read('pages/crop/index.wxml')
   const mutated = source.replace(
-    'aria-label="{{sourceState === \'missing\' ? \'返回上一页\' : \'取消\'}}"',
-    'aria-label="返回上一页"',
+    'aria-label="{{sourceState === \'missing\' ? L.back : L.cancel}}"',
+    'aria-label="{{L.back}}"',
   )
   assert.notEqual(mutated, source, '负控必须实际把动态可见名称退化为静态返回名称')
   assert.throws(
-    () => assert.match(mutated, /aria-label="\{\{sourceState === 'missing' \? '返回上一页' : '取消'\}\}"/),
+    () => assert.match(mutated, /aria-label="\{\{sourceState === 'missing' \? L\.back : L\.cancel\}\}"/),
     /aria-label/,
   )
 })
@@ -1004,7 +1015,9 @@ test('C01-R5: the square feed overflow control is a visible DS icon with a real 
   assert.match(tag, /catchtap="emitMore"/, '溢出入口必须从共享卡派发 more 事件')
   assert.match(read('components/cy/post-card/index.js'), /eventDetail\(\)[\s\S]*index: this\.data\.index/, '共享卡必须仍把 index 交给 showAction')
   assert.match(tag, /aria-role="button"/, '图标钮必须声明 button 角色')
-  assert.match(tag, /aria-label="更多操作"/, '图标钮必须有可读名称')
+  // 2026-12-09 中英双语:名称走 cy 词典 post.more(中文「更多操作」)
+  assert.match(tag, /aria-label="\{\{L\['post\.more'\]\}\}"/, '图标钮必须有可读名称')
+  assert.equal(require('../../i18n/cy.js').zh['post.more'], '更多操作')
 
   // ② 用既有 cy-icon more 替掉旧的低对比位图入口
   assert.match(tag, /<cy-icon[^>]*name="more"/, '必须使用既有 cy-icon 的 more 图标')

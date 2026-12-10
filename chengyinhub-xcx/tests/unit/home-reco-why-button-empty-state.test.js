@@ -8,7 +8,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.join(__dirname, '../..')
-const wxml = fs.readFileSync(path.join(ROOT, 'pages/index/index.wxml'), 'utf8')
+const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, 'pages/index/index.wxml'))
 const section = wxml.slice(wxml.indexOf('id="sec-reco"'), wxml.indexOf('id="sec-nearby"'))
 
 test('P-02:编辑精选区块不再有「为什么看到」按钮', () => {

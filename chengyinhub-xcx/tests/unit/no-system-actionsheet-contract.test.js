@@ -56,7 +56,7 @@ test('★负控:检查器能判红(不是恒绿),也不会被注释骗到', () =
 test('替代物存在且回调形状与 showActionSheet 对齐(index === tapIndex)', () => {
   const js = fs.readFileSync(path.join(ROOT, 'components/cy/option-sheet/index.js'), 'utf8')
   let definition
-  require('node:vm').runInNewContext(js, { Component(value) { definition = value } })
+  require('node:vm').runInNewContext(js, { Component(value) { definition = value }, require: (id) => require('../helpers/i18n-require.js')(id) })
   const events = []
   const component = {
     data: { rows: [{ label: '查看', disabled: false }], immediate: true },

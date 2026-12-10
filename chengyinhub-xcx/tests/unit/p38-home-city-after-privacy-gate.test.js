@@ -78,9 +78,9 @@ test('之前撤回过定位同意时,隐私闸同意也不定位', () => {
 })
 test('首页的隐私闸声明 location,弹窗文字写明定位用途,同意事件带回 location', () => {
   const fs = require('fs'); const path = require('path')
-  const home = fs.readFileSync(path.join(__dirname, '../../pages/index/index.wxml'), 'utf8')
+  const home = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../pages/index/index.wxml'))
   assert.match(home, /<cy-privacy-gate show="\{\{privacyGateShow\}\}" location bind:settled="onPrivacyGateSettled" \/>/)
-  const gate = fs.readFileSync(path.join(__dirname, '../../components/cy/privacy-gate/index.wxml'), 'utf8')
+  const gate = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../components/cy/privacy-gate/index.wxml'))
   // 2026-12-04 CI 修复:PR #38(459bad0e)「紧凑隐私弹窗」把单段 pg__lead 改成要点卡 pg__item;
   // 意图不变 —— 定位用途只在宿主声明 location 时多出一条,且写明用于确定首页城市;其余要点不提定位。
   const items = Array.from(gate.matchAll(/<view class="pg__item"([^>]*)>[\s\S]*?<text class="pg__item-tx">([^<]*)<\/text><\/view>/g))
@@ -112,7 +112,7 @@ test('x-fix6 L2-1:卡片「同意定位」收起并记录同意', async () => {
   assert.equal(consents[0].scene, 'home_city_location')
 })
 test('x-fix6 L2-1:feed 顶部卡片两颗按钮在 wxml 里', () => {
-  const wxml = require('fs').readFileSync(require('path').join(__dirname, '../../pages/index/index.wxml'), 'utf8')
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(require('path').join(__dirname, '../../pages/index/index.wxml'))
   assert.match(wxml, /class="v3-locprompt" wx:if="\{\{locationPrompt\}\}"/)
   assert.match(wxml, /bindtap="onLocationPromptDecline"/)
   assert.match(wxml, /bindtap="onLocationPromptAgree"/)

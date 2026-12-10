@@ -6,7 +6,7 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+const read = (file) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, file))
 
 function assertContract(overrides = {}) {
   const source = (file) => overrides[file] === undefined ? read(file) : overrides[file]

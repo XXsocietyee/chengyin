@@ -31,7 +31,9 @@ function assertAgreementContract(docs, source, wxml) {
   // ③ 页面行为:原生标题跟着 doc 走,正文按 sections 渲染,生效日期在文末
   assert.match(source, /wx\.setNavigationBarTitle\(\{\s*title:\s*doc\.title\s*\}\)/);
   assert.match(wxml, /wx:for="\{\{doc\.sections\}\}"/);
-  assert.match(wxml, /生效日期/);
+  // 2026-12-09 中英双语:文末元信息走页面词典 meta(版本 + 生效日期)
+  assert.match(wxml, /i\.f2\(L\.meta, 'version', doc\.version, 'date', doc\.updatedAt\)/);
+  assert.match(require('../../pages/agreement/i18n/agreement.js').zh.meta, /生效日期/);
 }
 
 function assertRouteUsesCanonicalTypeResolver(source) {
@@ -156,7 +158,7 @@ test('协议路由页将 deregister 同时解析为注销正文和注销页 Back
 test('全屏协议弹窗与路由页共用同一份文本真源', () => {
   assertSheetSharesSource(
     fs.readFileSync(SHEET_JS_PATH, 'utf8'),
-    fs.readFileSync(SHEET_WXML_PATH, 'utf8'),
+    require('../helpers/i18n-zh-wxml.js').read(SHEET_WXML_PATH),
     fs.readFileSync(DOCS_PATH, 'utf8'),
   );
 });

@@ -33,6 +33,8 @@ function attach(relativePath, windowInfo, capsule, legacyApi = false) {
       if (/components\/proto-pop\/(deckle|origin)\.js$/.test(request)) return require('../../components/proto-pop/' + request.split('/').pop())
       // motion-pop-1208:慢放开关(globalData.motionScale,默认 1),沙箱里用真模块
       if (request.endsWith('utils/motion-scale.js')) return require('../../utils/motion-scale.js')
+      // 2026-12-09 中英双语:共享弹层取词走 components/cy/cy-i18n.js(纯模块,沙箱里用真模块)
+      if (request.endsWith('cy-i18n.js')) return require('../helpers/i18n-require.js')(request)
       throw new Error('Unexpected dependency: ' + request)
     },
   }

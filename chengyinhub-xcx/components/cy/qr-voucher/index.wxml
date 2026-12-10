@@ -13,7 +13,7 @@
         <view class="qr__code">
           <image wx:if="{{state === 'ready' && qr}}" class="qr__img" src="{{qr}}" mode="widthFix" show-menu-by-longpress="{{true}}" />
           <view wx:elif="{{state === 'ready' && code}}" class="qr__code-text">{{code}}</view>
-          <view wx:else class="qr__ph" aria-role="status" aria-live="polite" aria-label="二维码加载中" aria-busy="true"><view class="qr__spin" aria-hidden="true"></view></view>
+          <view wx:else class="qr__ph" aria-role="status" aria-live="polite" aria-label="{{L['qr.loading']}}" aria-busy="true"><view class="qr__spin" aria-hidden="true"></view></view>
           <view class="qr__corner qr__corner--tl"></view>
           <view class="qr__corner qr__corner--tr"></view>
           <view class="qr__corner qr__corner--bl"></view>
@@ -49,6 +49,6 @@
 <block wx:if="{{embedded}}">
   <template is="qr-voucher-body" data="{{show, reducedMotion, surface, state, qr, code, errorText, retryText, showLogo, countdown, desc, secondaryText}}" />
 </block>
-<cy-scene-sheet wx:else show="{{show}}" variant="full" theme="player" title="{{title || '出示核销码'}}" mask-closable="{{maskClosable}}" reduced-motion="{{reducedMotion}}" z-index="{{zIndex}}" bind:requestclose="onClose">
+<cy-scene-sheet wx:else show="{{show}}" variant="full" theme="player" title="{{title || L['z.出示核销码']}}" mask-closable="{{maskClosable}}" reduced-motion="{{reducedMotion}}" z-index="{{zIndex}}" bind:requestclose="onClose">
   <template is="qr-voucher-body" data="{{show, reducedMotion, surface, state, qr, code, errorText, retryText, showLogo, countdown, desc, secondaryText}}" />
 </cy-scene-sheet>

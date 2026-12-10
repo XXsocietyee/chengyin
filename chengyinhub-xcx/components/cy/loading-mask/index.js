@@ -5,6 +5,7 @@
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const roleGuard = require('../../../utils/roleGuard.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -20,7 +21,7 @@ Component({
       const opts = options || {};
       this._depth = (this._depth || 0) + 1;
       if (this._exitTimer) { clearTimeout(this._exitTimer); this._exitTimer = null; }
-      const title = String(opts.title || '加载中');
+      const title = cyI18n.z(String(opts.title || '加载中'));
       if (this.data.visible) {
         // 嵌套 show:只换文案,是否已显出由第一次 show 的延时决定
         // 退场淡出期间又 show:撤掉退场,直接回到已显出

@@ -28,6 +28,18 @@ const TITLELESS_MIGRATED = {
   'pages/gerenziliao/gerenziliao': '个人资料',
 }
 
+// 2026-12-09 中英双语:标题写成页面词典 {{L.key}} 时,以该页 i18n/ 词典里的中文为准
+function dictTitle(route, wxml) {
+  const m = /<cy-page-title[^>]*title="\{\{L\.(\w+)\}\}"/.exec(wxml)
+  const dir = path.join(ROOT, path.dirname(route), 'i18n')
+  if (!m || !fs.existsSync(dir)) return null
+  for (const f of fs.readdirSync(dir)) {
+    const zh = require(path.join(dir, f)).zh || {}
+    if (zh[m[1]] !== undefined) return zh[m[1]]
+  }
+  return null
+}
+
 function assertSharedNav(route, title, sources) {
   const cfg = JSON.parse(sources.json)
   assert.equal(cfg.navigationStyle, 'custom', `${route} 必须走自定义导航`)
@@ -44,7 +56,8 @@ function assertSharedNav(route, title, sources) {
   // 只认「{{}} 里出现带引号的该文案」这一种写法,不放宽成子串匹配——否则 title="不是协作邀请" 也能蒙混过关。
   const pageTitleHasTitle =
     new RegExp(`<cy-page-title[^>]*title="${title}"`).test(sources.wxml) ||
-    new RegExp(`<cy-page-title[^>]*title="\\{\\{[^"]*'${title}'[^"]*\\}\\}"`).test(sources.wxml)
+    new RegExp(`<cy-page-title[^>]*title="\\{\\{[^"]*'${title}'[^"]*\\}\\}"`).test(sources.wxml) ||
+    dictTitle(route, sources.wxml) === title
   assert.ok(navHasTitle || pageTitleHasTitle, `${route} 顶栏或 cy-page-title 必须有一处显式标题「${title}」`)
 
   assert.match(sources.js, /^\s*statusBarHeight:/m, `${route} data 必须落状态栏高度`)

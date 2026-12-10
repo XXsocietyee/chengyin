@@ -1,5 +1,7 @@
 // cy-field · 表单字段(DS §3.3)。Label→Control→Helper/Error;placeholder≠label;错误紧邻字段。
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     variant: { type: String, value: 'text' },   // text | textarea | select
     label: { type: String, value: '' },

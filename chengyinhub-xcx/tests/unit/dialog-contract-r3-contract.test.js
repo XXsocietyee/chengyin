@@ -108,7 +108,8 @@ test('② 失败半屏出现时首载请求不叠自动 toast', () => {
 test('② search2:每路请求静音,只在「有结果但部分失败」(不出面板)时报一次', () => {
   const src = read('pages/search2/result/index.js')
   assert.match(src, /app\.sendRequest\(\{\s*hideLoading: true,\s*autoErrorToast: false,/)
-  assert.match(src, /if \(failed > 0 && hasResults\) toast\('部分搜索没有完成，结果可能不全'\);/)
+  assert.match(src, /if \(failed > 0 && hasResults\) toast\(tr\('partialToast'\)\);/)
+  assert.equal(require('../../pages/search2/i18n/search.js').zh.partialToast, '部分搜索没有完成，结果可能不全')
 })
 
 test('③ 纯告知单钮:可自动消失的改 toast,必须读到的保留', () => {

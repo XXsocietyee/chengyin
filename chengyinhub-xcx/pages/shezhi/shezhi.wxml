@@ -87,6 +87,7 @@
     </view>
   </cy-scene-sheet>
 </view>
+<cy-option-sheet show="{{langSheetShow}}" title="{{L.language}}" items="{{langItems}}" immediate bind:select="onLanguageSelect" bind:cancel="closeLanguage" />
 <cy-modal class="{{isMerchantView ? 'theme-merchant' : 'theme-dark'}}" show="{{sceneConfirm.show}}" title="{{L.discardTitle}}" confirm-text="{{L.discardConfirm}}" cancel-text="{{L.keepEditing}}" danger bind:confirm="confirmSceneDiscard" bind:cancel="cancelSceneDiscard" />
 
 <!-- 隐私授权闸(真弹窗):页内组件,不压页面栈。app.js 在需要授权时调本页 showPrivacyGate()。 -->

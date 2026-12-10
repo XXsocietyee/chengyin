@@ -188,6 +188,7 @@ function loadComponent(jsFile) {
     wx: {},
     console,
     module: { exports: {} },
+    require: (id) => require('../helpers/i18n-require.js')(id) || require(path.resolve(path.dirname(jsFile), id)),
   }
   vm.runInNewContext(fs.readFileSync(jsFile, 'utf8'), sandbox, { filename: jsFile })
   return captured

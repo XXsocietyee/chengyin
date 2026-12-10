@@ -23,13 +23,13 @@ function assertContract(overrides = {}) {
   assert.equal(hotkeyBindings.length, 2, '历史词和运营热词都必须保留点击入口')
   hotkeyBindings.forEach((binding) => {
     assert.match(binding, /aria-role="button"/)
-    assert.match(binding, /aria-label="搜索\{\{item\}\}"/)
+    assert.match(binding, /aria-label="\{\{i\.f\(L\.searchFor, 'q', item\)\}\}"/)
   })
 
   const categoryBinding = /<view[\s\S]*?bindtap="onCategoryClick"[\s\S]*?>/.exec(wxml)
   assert.ok(categoryBinding, '类别点击入口必须存在')
   assert.match(categoryBinding[0], /aria-role="button"/)
-  assert.match(categoryBinding[0], /aria-label="搜索类别\{\{item\.categoryName\}\}"/)
+  assert.match(categoryBinding[0], /aria-label="\{\{i\.f\(L\.searchCategory, 'q', item\.categoryName\)\}\}"/)
 }
 
 test('搜索热词与类别入口具有 44px 热区和可访问按钮语义', () => {
@@ -44,6 +44,6 @@ test('负控：搜索热词退回 23px 高度会判红', () => {
 
 test('负控：搜索热词删除按钮语义会判红', () => {
   const file = 'pages/search2/index.wxml'
-  const broken = read(file).replace('aria-role="button" aria-label="搜索{{item}}"', '')
+  const broken = read(file).replace('aria-role="button" aria-label="{{i.f(L.searchFor, \'q\', item)}}"', '')
   assert.throws(() => assertContract({ [file]: broken }), /aria-role="button"/)
 })

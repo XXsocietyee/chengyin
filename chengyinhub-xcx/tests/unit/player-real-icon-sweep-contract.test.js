@@ -19,7 +19,8 @@ const TARGETS = [
 ]
 
 const PSEUDO_ICON = /[›‹×✕✓＋↗◷✦⋯→←⏳◈✎🏅▶⏸]/
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 
 function visibleSource(source) {
   return source

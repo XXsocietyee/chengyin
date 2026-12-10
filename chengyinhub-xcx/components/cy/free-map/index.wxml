@@ -33,11 +33,11 @@
     </cover-view>
     <!-- 外层 = 真实命中区(横纵均 ≥88rpx = 44pt),内层 = 64rpx 高的「退出」文字胶囊。
          tap 挂在外层,不是视觉层。⚠️「退出」二字是显式特殊控制的判据,不得收成裸箭头。 -->
-    <cover-view wx:if="{{showExit}}" class="fmap-exit-hit" style="top:{{exitTop}}px;" bindtap="onExitTap" aria-role="button" aria-label="退出游玩" hover-class="cy-pressed" hover-stay-time="80">
-      <cover-view class="fmap-exit">退出</cover-view>
+    <cover-view wx:if="{{showExit}}" class="fmap-exit-hit" style="top:{{exitTop}}px;" bindtap="onExitTap" aria-role="button" aria-label="{{L['fm.exitPlay']}}" hover-class="cy-pressed" hover-stay-time="80">
+      <cover-view class="fmap-exit">{{L['fm.exit']}}</cover-view>
     </cover-view>
   </map>
-  <cover-view wx:if="{{tone === '2077' && !mapLoaded}}" class="fmap-skeleton" aria-role="status" aria-label="地图加载中">
+  <cover-view wx:if="{{tone === '2077' && !mapLoaded}}" class="fmap-skeleton" aria-role="status" aria-label="{{L['fm.loading']}}">
     <cover-view class="fmap-skeleton__bar fmap-skeleton__bar--one"></cover-view>
     <cover-view class="fmap-skeleton__bar fmap-skeleton__bar--two"></cover-view>
     <cover-view class="fmap-skeleton__bar fmap-skeleton__bar--three"></cover-view>
@@ -47,11 +47,11 @@
        收成一条深色轨:定位单独一枚,缩放两枚并成一条(它们是同一件事的两个方向)。
        可见中文标签去掉,读屏语义由 aria-label 承担(见 free-map-tools-label.test.js 的新契约)。 -->
   <view class="fmap-ctrl" wx:if="{{showControls}}">
-    <view class="fmap-btn" bindtap="recenter" aria-role="button" aria-label="回到当前位置" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="gps" size="40" /></view>
+    <view class="fmap-btn" bindtap="recenter" aria-role="button" aria-label="{{L['fm.recenter']}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="gps" size="40" /></view>
     <view class="fmap-zoom">
-      <view class="fmap-btn fmap-btn--flush" bindtap="zoomIn" aria-role="button" aria-label="放大地图" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="40" /></view>
+      <view class="fmap-btn fmap-btn--flush" bindtap="zoomIn" aria-role="button" aria-label="{{L['fm.zoomIn']}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="40" /></view>
       <view class="fmap-zoom__sep"></view>
-      <view class="fmap-btn fmap-btn--flush" bindtap="zoomOut" aria-role="button" aria-label="缩小地图" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="zoom-out" size="40" /></view>
+      <view class="fmap-btn fmap-btn--flush" bindtap="zoomOut" aria-role="button" aria-label="{{L['fm.zoomOut']}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="zoom-out" size="40" /></view>
     </view>
   </view>
 </view>

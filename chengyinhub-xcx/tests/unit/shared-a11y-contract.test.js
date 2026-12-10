@@ -16,7 +16,7 @@ for (const [component, before, after] of [
   ['search', 'aria-label=', 'data-label='],
   ['btn', 'aria-busy=', 'data-busy='],
   ['btn', 'loadingLabel', 'missingText'],
-  ['cell', "{{value ? '，' + value : ''}}", ''],
+  ['cell', "{{value ? L['a11y.sep'] + value : ''}}", ''],
   ['tabs', 'aria-selected=', 'data-selected='],
 ]) {
   test(`负控 ${component} 删除 ${before} 必须判红`, () => {
@@ -42,7 +42,7 @@ for (const [component, before, after] of [
 }
 
 for (const [key, before, after] of [
-  ['components/cy/btn/index.js', 'behaviors: [reducedMotionBehavior]', 'behaviors: []'],
+  ['components/cy/btn/index.js', 'behaviors: [reducedMotionBehavior, cyI18n.behavior]', 'behaviors: [cyI18n.behavior]'],
   ['components/cy/empty/index.wxml', 'reducedMotion', 'missingPreference'],
   ['components/cy/search/index.wxss', 'animation: none;', 'animation: spin 1s infinite;'],
   ['components/cy/skeleton/index.wxss', '../../../style/reduced-motion.wxss', '../../../style/missing.wxss'],
@@ -71,7 +71,7 @@ for (const component of ['btn', 'search', 'empty', 'upload']) {
     const behavior = context.module.exports;
     let definition;
     vm.runInNewContext(read(componentFile(component, 'js')), {
-      require(name) { assert.match(name, /(behaviors\/reduced-motion|utils\/entry-rhythm)\.js$/); return /reduced-motion/.test(name) ? behavior : {}; },
+      require(name) { if (/cy-i18n\.js$/.test(name)) return require('../helpers/i18n-require.js')(name); assert.match(name, /(behaviors\/reduced-motion|utils\/entry-rhythm)\.js$/); return /reduced-motion/.test(name) ? behavior : {}; },
       Component(value) { definition = value; },
     });
     assert.equal(definition.behaviors[0], behavior);

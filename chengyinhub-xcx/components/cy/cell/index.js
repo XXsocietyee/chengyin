@@ -3,7 +3,9 @@
  * 结构:Leading icon(可选)→ Title + Description(可选,第二行)→ Trailing(value 文案 / chevron)。
  * openType:微信开放能力(contact 等)只能挂在 <button> 上,组件内部渲染透明 button 覆盖整行承接。
  * 根节点 catchtap 拦掉原生 tap 冒泡,只发自定义 tap——否则使用方 bind:tap 会被(原生冒泡+自定义)触发两次。 */
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     arrowIcon: {type:String, value:'arrow-right'},
     reserveArrow: {type:Boolean, value:false},

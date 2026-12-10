@@ -9,7 +9,7 @@ const test = require('node:test')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel))
 const repost = require('../../utils/club-post-repost.js')
 
 function normalize(p) {
@@ -23,6 +23,7 @@ function loadPostCard() {
   let def = null
   vm.runInNewContext(read('components/cy/post-card/index.js'), {
     Component: (d) => { def = d },
+    require: (id) => require('../helpers/i18n-require.js')(id),
     wx: { getStorageSync: () => '' },
     setTimeout, clearTimeout,
   })
@@ -55,7 +56,10 @@ test('卡片:转发条目在头像上方一行「某某 转发了」,同一张�
   const wxml = read('components/cy/post-card/index.wxml')
   const line = wxml.indexOf('post-card__repost-by')
   assert.ok(line > 0 && line < wxml.indexOf('<view class="post-card__avatar">'))
-  assert.match(wxml, /wx:if="\{\{post\.repostBy\}\}">\{\{post\.repostBy\.nick \|\| '城瘾玩家'\}\} 转发了<\/view>/)
+  // 2026-12-09 中英双语:「某某 转发了」走 cy 词典 post.reposted(中文「{name} 转发了」)
+  assert.match(fs.readFileSync(path.join(ROOT, 'components/cy/post-card/index.wxml'), 'utf8'),
+    /wx:if="\{\{post\.repostBy\}\}">\{\{tx\.f\(L\['post\.reposted'\], 'name', post\.repostBy\.nick \|\| L\['z\.城瘾玩家'\]\)\}\}<\/view>/)
+  assert.equal(require('../../i18n/cy.js').zh['post.reposted'], '{name} 转发了')
   assert.match(wxml, /\{\{post\.repostBy \? 'post-card--repost' : ''\}\}/)
   const wxss = read('components/cy/post-card/index.wxss')
   assert.match(wxss, /\.post-card--repost \.post-card__avatar \{ top: calc\(var\(--cy-space-3\) \+ var\(--cy-space-4\) \+ var\(--cy-space-2\)\); \}/)

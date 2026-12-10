@@ -4,7 +4,7 @@ const path = require('node:path')
 const test = require('node:test')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel)) // 2026-12-09:WXML 的 {{L.key}} 换回中文
 const count = (source, token) => source.split(token).length - 1
 
 function assertDisabledReadsField(wxml, buttonText, field) {

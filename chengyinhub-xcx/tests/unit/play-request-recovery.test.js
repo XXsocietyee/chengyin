@@ -694,8 +694,8 @@ test('漫游模板只在结果确定可重试时显示写请求重试入口', ()
   assert.doesNotMatch(ROAM_WXML, /retryCheckin/)
   // 结果未知/首写未知/恢复确认态:按钮文案与路由都必须是「确认漫游结果」(retrySettle 只走权威刷新);
   // 只有结果已确定(server/reveal 等)才允许露出写请求重发「重新提交」。
-  assert.match(ROAM_WXML, /retry="\{\{finish\.settleErr === 'unknown' \|\| finish\.settleErr === 'bootstrap' \|\| finish\.settleErr === 'recovery' \? '确认漫游结果' : '重新提交'\}\}"/)
-  assert.match(ROAM_WXML, /retry="\{\{finish\.eventErr === 'unknown' \? '' : '重新上报'\}\}"/)
+  assert.match(ROAM_WXML, /retry="\{\{finish\.settleErr === 'unknown' \|\| finish\.settleErr === 'bootstrap' \|\| finish\.settleErr === 'recovery' \? \(L\.confirmResult \|\| '确认漫游结果'\) : \(L\.resubmit \|\| '重新提交'\)\}\}"/)
+  assert.match(ROAM_WXML, /retry="\{\{finish\.eventErr === 'unknown' \? '' : \(L\.reReport \|\| '重新上报'\)\}\}"/)
   assert.match(ROAM_WXML, /share\.squarePostUnknown/)
   assert.match(ROAM_WXML, /revealWriteUnknown/)
 })

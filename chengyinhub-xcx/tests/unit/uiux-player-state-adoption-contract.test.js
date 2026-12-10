@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 function source(relativePath) {
-  return fs.readFileSync(path.resolve(__dirname, '../..', relativePath), 'utf8');
+  return require('../helpers/i18n-zh-wxml.js').read(path.resolve(__dirname, '../..', relativePath));
 }
 
 function setPath(target, dotted, value) {
@@ -514,7 +514,7 @@ test('漫游拒权使用显著权限状态，且不虚构手动选城次动作',
   const permissionState = wxml.match(/<cy-state-shell[^>]*wx:if="\{\{introError\}\}"[^>]*>/);
   assert.ok(permissionState, '拒绝定位后需要显著语义状态');
   assert.match(permissionState[0], /kind="no-permission"/);
-  assert.match(permissionState[0], /primary="去设置"/);
+  assert.match(permissionState[0], /primary="\{\{L\.goSettings \|\| '去设置'\}\}"/);
   assert.match(permissionState[0], /bind:primary="openRoamLocationSetting"/);
   assert.doesNotMatch(permissionState[0], /secondary=/);
 });

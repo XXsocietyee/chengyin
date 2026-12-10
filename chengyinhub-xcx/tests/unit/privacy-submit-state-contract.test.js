@@ -83,7 +83,7 @@ test('撤回记录失败保持页面与错误，重试成功后清除错误', as
 })
 
 test('WXML 提供持久 inline error 与真实重试，按钮暴露 busy/disabled', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/privacy/index.wxml'), 'utf8')
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, 'pages/privacy/index.wxml')) // 2026-12-09:{{L.key}} 换回中文
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages/privacy/index.json'), 'utf8'))
   assert.match(wxml, /<cy-inline-error[^>]*wx:if="\{\{submitError\}\}"[^>]*action="重试"[^>]*bind:action="retrySubmit"/)
   assert.match(wxml, /aria-disabled="\{\{submitting\}\}"/)
@@ -93,7 +93,7 @@ test('WXML 提供持久 inline error 与真实重试，按钮暴露 busy/disable
 // 2026-10-20 用户定稿(#293):进入弹窗 = 一句话 + 一行勾选(两份文件入口在勾选行内);设置态 = 一张分组列表,
 // 每项一行标题 + 动作。首页城市定位的用途说明在开启时的单独同意弹窗里(见下方 enableHomeCityLocation 用例)。
 test('首次隐私闸保留一句话与一行勾选，设置页每项保留独立选择', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/privacy/index.wxml'), 'utf8')
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, 'pages/privacy/index.wxml')) // 2026-12-09:{{L.key}} 换回中文
   const initial = wxml.match(/<block wx:if="{{pendingAuthorization}}">([\s\S]*?)<\/block>/)[1]
   assert.ok(initial.includes('class="privacy-lead"'))
   assert.ok(initial.includes('catchtap="openService"'))

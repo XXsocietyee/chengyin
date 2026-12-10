@@ -46,7 +46,7 @@ test('P-31 更多菜单只留三行;结束漫游的中键读屏名说明长按�
   assert.ok(drawerStart > 0, 'roam-more 抽屉块必须存在');
   assert.deepEqual((drawer.match(/class="drow" bindtap="(\w+)"/g) || []).map((m) => m.replace(/.*bindtap="(\w+)"/, '$1')),
     ['openNearestRunner', 'openRoamRules', 'openRoamSettings']);
-  assert.match(wxml, /aria-label="\{\{paused \? '继续漫游' : '暂停漫游'\}\}，长按 3 秒结束本次漫游"/, '中键读屏名要念出长按结束');
+  assert.match(wxml, /aria-label="\{\{i\.f\(\(L\.holdEnd \|\| '\{a\}，长按 3 秒结束本次漫游'\), 'a', paused \? \(L\.continueRoam \|\| '继续漫游'\) : \(L\.pauseRoam \|\| '暂停漫游'\)\)\}\}"/, '中键读屏名要念出长按结束');
   // 从抽屉进来先收起抽屉,否则确认框背后压着一层九行抽屉;长按进来时是空操作
   // L05-063(业主默认项 B):没入口的 endRoamSession 已删,结束只剩长按 3 秒
   assert.doesNotMatch(js, /endRoamSession\(\)/);
@@ -84,8 +84,8 @@ test('C-05 设置页权限态从 wx.getSetting 读真值,不再是恒「关」�
   assert.equal(page2.data.bgGpsOk, false);
 
   const wxml = WXML();
-  assert.match(wxml, /aria-label="位置权限，\{\{gpsOk \? '已允许' : '未允许'\}\}"/);
-  assert.match(wxml, /aria-label="后台持续定位，\{\{bgGpsOk \? '已开启' : '未开启'\}\}"/);
+  assert.match(wxml, /aria-label="\{\{i\.f\(\(L\.locPermA \|\| '位置权限，\{s\}'\), 's', gpsOk \? \(L\.allowed \|\| '已允许'\) : \(L\.notAllowed \|\| '未允许'\)\)\}\}"/);
+  assert.match(wxml, /aria-label="\{\{i\.f\(\(L\.bgLocA \|\| '后台持续定位，\{s\}'\), 's', bgGpsOk \? \(L\.on \|\| '已开启'\) : \(L\.notOn \|\| '未开启'\)\)\}\}"/);
   assert.match(JS(), /onShow\(\) \{[\s\S]{0,220}?this\._syncRoamPermission\(\);/,
     '回到本页(含从系统设置页返回)要刷新权限态');
   assert.match(JS(), /openRoamSettings\(\) \{ this\._syncRoamPermission\(\);/);
@@ -174,7 +174,7 @@ test('C-11 刚进图没会话时给「先走一小段」,不再误报「不是�
 
 test('C-14 两处静默失败补内联态:原生 POI 点击有回应、商家图层失败进离线横幅', () => {
   const js = JS();
-  assert.match(js, /cyToast\('这个地点暂时没有可记录的信息'\)/,
+  assert.match(js, /cyToast\(T\('nothingToRecord', '这个地点暂时没有可记录的信息'\)\)/,
     '点地图原生 POI 不再完全静默');
   // L05-020:成功判定统一走 apiOk
   assert.match(js, /if \(!apiOk\(res\) \|\| !isRecordList\(res\.data\)\) \{[\s\S]{0,160}?merchantOffline: true/,

@@ -4,6 +4,9 @@ const toast = require('../../../utils/toast.js');
 const { enter } = require('../../../utils/page-motion.js');
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
 const { createRecovery } = require('../shared/utils/team-event-command.js');
+const i18n = require('../../../utils/i18n.js');
+i18n.register('team', require('../i18n/team.js'));
+const tr = (key, params) => i18n.t('team', key, params);
 const app = getApp();
 
 Page({
@@ -23,7 +26,7 @@ Page({
     error: '',
     errorKind: 'network',
     errorSub: '',
-    errorAction: '重新加载',
+    errorAction: tr('reload'),
     // l-misc:从「我的队伍 · 加入码」进来(?entry=code)时先手输加入码
     codeEntry: false, codeInput: '', codeError: ''
   },
@@ -60,7 +63,7 @@ Page({
       // 第十一轮 g2(j4 F1,接 j2 F-11):终态回执由共享层静默归档;恢复卡只留给结果未知(card)。
       // 本页刚发出的请求在途时不弹卡(按钮自带忙态)。被拒时后端理由贴在加入按钮上方。
       changed: value => { const fresh = this._freshCommand; if (!value.busy) this._freshCommand = false;
-        const rejected = value.outcome && value.outcome.state === 'REJECTED' ? value.outcome.message || '暂时无法加入该队伍' : '';
+        const rejected = value.outcome && value.outcome.state === 'REJECTED' ? value.outcome.message || tr('cantJoin') : '';
         this.setData({ commandRecovery: value, recoveryShown: !!(value.card || value.busy) && !(fresh && value.busy), joining: value.busy,
           joinError: value.busy ? '' : rejected,
           // 第十二轮 k9(p1 N-14):没有这一场的票被拒时,按钮换成去买票,不留一个灰掉的「接受邀请并加入」
@@ -105,10 +108,10 @@ Page({
       this.setData({
         loading: false,
         refreshing: false,
-        error: this.legacyTeamId ? '邀请链接已升级' : '邀请链接不完整',
+        error: this.legacyTeamId ? tr('linkUpgraded') : tr('inviteIncomplete'),
         errorKind: 'missing-param',
-        errorSub: this.legacyTeamId ? '请让队长重新分享新的邀请链接' : '请从队长分享的邀请重新进入',
-        errorAction: '返回上一页'
+        errorSub: this.legacyTeamId ? tr('askReshareNew') : tr('reenterFromInvite'),
+        errorAction: tr('backPrev')
       });
       return;
     }
@@ -123,7 +126,7 @@ Page({
       refreshing: hasTeam,
       error: '',
       errorSub: '',
-      errorAction: '重新加载'
+      errorAction: tr('reload')
     });
     app.sendRequest({
       url: '/api/team/info', method: 'POST', hideLoading: true, autoErrorToast: false,
@@ -158,28 +161,28 @@ Page({
           // j4 F2:服务端明确拒绝(邀请已失效等)是业务结论,不是加载失败:写出理由并给返回出路,不留白。
           const refused = !authDenied && !!res && res.errorCode === 'TEAM_INFO_REFUSED';
           // PG-014:手输加入码查不到时回到输入框,保留原输入并在字段下写理由,可直接换码重试。
-          if (that._byCode && !hasTeam) { that._backToCodeEntry(refused ? app.getRequestErrorMessage(res, '邀请已失效') : authDenied ? '当前邀请无法查看' : '邀请暂时不可用'); return; }
+          if (that._byCode && !hasTeam) { that._backToCodeEntry(refused ? app.getRequestErrorMessage(res, tr('inviteExpired')) : authDenied ? tr('inviteDenied') : tr('inviteUnavailable')); return; }
           that.setData({
             loading: false,
             refreshing: false,
-            error: authDenied ? '当前邀请无法查看' : refused ? app.getRequestErrorMessage(res, '邀请已失效') : hasTeam ? '邀请状态暂未更新' : '邀请暂时不可用',
+            error: authDenied ? tr('inviteDenied') : refused ? app.getRequestErrorMessage(res, tr('inviteExpired')) : hasTeam ? tr('inviteNotUpdated') : tr('inviteUnavailable'),
             errorKind: authDenied ? 'no-permission' : refused ? 'missing-param' : 'data',
-            errorSub: authDenied ? '' : refused ? '请让队长重新分享' : app.getRequestErrorMessage(res, hasTeam ? '已保留上次确认的邀请信息' : '请让队长重新分享后再试'),
-            errorAction: refused ? '返回上一页' : '重新加载'
+            errorSub: authDenied ? '' : refused ? tr('askReshare') : app.getRequestErrorMessage(res, hasTeam ? tr('keptLastInvite') : tr('askReshareRetry')),
+            errorAction: refused ? tr('backPrev') : tr('reload')
           });
         }
       },
       fail() {
         if (!current()) return;
         that._inviteLoading = false;
-        if (that._byCode && !hasTeam) { that._backToCodeEntry('网络没连上，检查网络后重试'); return; }
+        if (that._byCode && !hasTeam) { that._backToCodeEntry(tr('offlineRetry')); return; }
         that.setData({
           loading: false,
           refreshing: false,
-          error: hasTeam ? '邀请状态暂未更新' : '网络没连上',
+          error: hasTeam ? tr('inviteNotUpdated') : tr('offline'),
           errorKind: 'network',
-          errorSub: hasTeam ? '已保留上次确认的邀请信息' : '检查网络连接后重试',
-          errorAction: '重新加载'
+          errorSub: hasTeam ? tr('keptLastInvite') : tr('checkNetwork'),
+          errorAction: tr('reload')
         });
       }
     });
@@ -207,7 +210,7 @@ Page({
   onCodeInput(e) { this.setData({ codeInput: (e.detail && e.detail.value) || '', codeError: '' }); },
   submitCode() {
     const code = normalizeJoinCode(this.data.codeInput);
-    if (!code) { this.setData({ codeError: '加入码不对，检查一下再输' }); return; }
+    if (!code) { this.setData({ codeError: tr('wrongCode') }); return; }
     this.inviteCode = code;
     this._byCode = true;
     this.codeEntry = false;

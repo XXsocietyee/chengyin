@@ -1,3 +1,4 @@
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // 第十一轮 g2(j4 F4):队长打开招募中的队伍会读入队申请;本文件不测这条读取,夹具直接答空列表,不占请求序号。
 'use strict';
 
@@ -126,7 +127,7 @@ test('C-02b:业务拒绝终态和网络UNKNOWN都不乐观修改；UNKNOWN不放
 });
 
 test('C-02b:入口仍只给招募中的队长，负控乐观改值必须被原位断言捕获', async () => {
-  const wxml = read('pages/team/detail/index.wxml');
+  const wxml = __zhView('pages/team/detail/index.wxml');
   assert.match(wxml, /wx:if="\{\{leader && team\.status == 0\}\}"/);
   assert.match(wxml, /disabled="\{\{joinModeSaving\}\}"/);
   const source = read(PAGE_REL);
@@ -154,7 +155,7 @@ test('L08-127 status 以字符串 "0" 下发:开关能切,切换请求照发;缺
 });
 
 test('页头当前成员只回放 info 的有限人数,缺字段不写成 0', () => {
-  const wxml = read('pages/team/detail/index.wxml');
+  const wxml = __zhView('pages/team/detail/index.wxml');
   assert.doesNotMatch(wxml, /joinedCount\s*\|\|\s*0/);
   assert.doesNotMatch(wxml, /maxMembers\s*\|\|\s*0/);
   assert.doesNotMatch(wxml, /activeCount/);

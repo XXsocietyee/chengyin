@@ -14,7 +14,7 @@ const { createSessionManager } = require('../../utils/session/session-manager.js
 const guard = require('../../utils/auth/require-login.js');
 
 const root = path.resolve(__dirname, '../..');
-const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = rel => require('../helpers/i18n-zh-wxml.js').read(path.join(root, rel));
 const settle = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 
 function mountApp({ consent = true, cached = false } = {}) {
@@ -298,7 +298,7 @@ test('C 扫门口码开始游玩:scan-entry 声明为写请求,游客 401 由请
   const src = read('pages/index/index.js');
   const call = src.slice(src.indexOf("url: '/api/play/scan-entry'"), src.indexOf('finishDoorSceneFallback() {'));
   assert.match(call, /write: true, loginReason: 'play',/);
-  assert.match(call, /if \(!\(Number\(status\) === 401 && !app\.getUserID\(\)\)\) cyToast\('这张码无法打开'\);/);
+  assert.match(call, /if \(!\(Number\(status\) === 401 && !app\.getUserID\(\)\)\) cyToast\(tr\('badCode'\)\);/);
 });
 
 // H: exercise the real login helper, app facade and original team Page with a controlled login response.
@@ -309,6 +309,7 @@ function continuationFixture() {
     Page: page => { definition = page; }, getApp: () => h.app,
     require: id => {
       if (id === '../../../utils/toast.js') return () => {};
+      const real = require('../helpers/i18n-require.js')(id, 'pages/team/join/index.js'); if (real) return real;
       assert.ok(['../../../utils/user-character.js', '../shared/utils/team-event-command.js', '../utils/team-seats.js', '../utils/team-invite-qr.js', '../../../utils/page-motion.js'].includes(id), id); // qx-b4:席位纯函数;l-misc:队伍码回包投影 / 加入码规整;qx-green:席位弹入(只 setData 动效标记)
       return require(path.resolve(root, 'pages/team/join', id));
     },

@@ -1,4 +1,5 @@
 'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -204,7 +205,7 @@ test('评论和回复提交单飞，失败保留输入并展示持久恢复入�
 })
 
 test('广场详情页把恢复状态和按钮忙碌语义呈现在界面上', () => {
-  const detailWxml = read('pages/square/detail/index.wxml')
+  const detailWxml = __zhView('pages/square/detail/index.wxml')
   const detailJson = JSON.parse(read('pages/square/detail/index.json'))
 
   assert.equal(detailJson.usingComponents['cy-inline-error'], '/components/cy/inline-error/index')
@@ -246,9 +247,9 @@ test('发布附件、帖子操作和评论操作均保留至少 88rpx 触达区'
 
 test('广场评论与举报入口有准确可读名称，举报不再错用默认头像', () => {
   const postCardWxml = read('components/cy/post-card/index.wxml')
-  const postActionsWxml = read('pages/square/components/cy/post-actions/index.wxml')
+  const postActionsWxml = __zhView('pages/square/components/cy/post-actions/index.wxml')
   // 正文输入在 cy-post-compose 里(带「帖文内容」可读名称)
-  assert.match(read('pages/square/components/cy/post-compose/index.wxml'), /<textarea[^>]*aria-label="帖文内容"/s)
+  assert.match(__zhView('pages/square/components/cy/post-compose/index.wxml'), /<textarea[^>]*aria-label="帖文内容"/s)
   assert.match(postCardWxml, /catchtap="emitComment"[^>]*aria-role="button"[^>]*aria-label="查看评论，当前 \{\{post\.commentCount \|\| 0\}\}"/s)
   // 2026-09-16(H050/H051 收口):举报行从列表页自绘弹层退役,搬进三合一 cy-post-actions
   // (编辑/删除/举报)。守的判据不变:举报必须有可读名称,且不许顶一张默认头像冒充。
@@ -256,12 +257,12 @@ test('广场评论与举报入口有准确可读名称，举报不再错用默�
 })
 
 test('负控：移除原位错误或单飞状态时契约会判红', () => {
-  const source = read('pages/square/detail/index.wxml')
+  const source = __zhView('pages/square/detail/index.wxml')
   const mutated = source.replace(/<cy-inline-error[^>]*wx:if="\{\{commentLoadMoreError\}\}"[^>]*\/>/, '')
   assert.notEqual(mutated, source, '负控锚点失效：评论加载更多错误组件不存在')
   assert.throws(() => assert.match(mutated, /<cy-inline-error[^>]*wx:if="\{\{commentLoadMoreError\}\}"[^>]*bind:action="retryCommentLoadMore"/s), assert.AssertionError)
 
-  const detailSource = read('pages/square/detail/index.js')
+  const detailSource = __zhView.zhJs('pages/square/detail/index.js')
   const dataSource = detailSource.slice(detailSource.indexOf('data:'), detailSource.indexOf('_captureCommunityContext()')) // L06-171:onImageLoad 已删,锚点改为 data 之后的首个方法
   const withoutBusy = dataSource.replace(/\n\s*commentSubmitting:\s*false,/, '')
   assert.notEqual(withoutBusy, dataSource, '负控锚点失效：评论忙碌状态不存在')

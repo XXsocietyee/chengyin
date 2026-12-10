@@ -36,7 +36,7 @@ function assertContract(overrides = {}) {
   for (const selector of ['.event-task__btn', '.pc-action', '.pc-error-retry', '.settle__minor-act', '.dr-skip'] /* L05-026/038:徽章弹窗 .woo__coupon 已删 */) {
     assert.match(rule(wxss, selector), /min-height:\s*var\(--cy-btn-h\)/, `${selector} 高度不足 44px`)
   }
-  assert.match(wxml, /<cy-state-shell[^>]*class="intro-permission"[^>]*primary="去设置"[^>]*bind:primary="openRoamLocationSetting"/s,
+  assert.match(wxml, /<cy-state-shell[^>]*class="intro-permission"[^>]*primary="\{\{L\.goSettings \|\| '去设置'\}\}"[^>]*bind:primary="openRoamLocationSetting"/s,
     '定位拒权态必须保留可达的去设置主动作')
   assert.match(stateShellWxml, /<cy-empty[^>]*cta="\{\{_primary\}\}"[^>]*bind:cta="onPrimary"/s,
     'state-shell 必须把主动作转交 cy-empty')

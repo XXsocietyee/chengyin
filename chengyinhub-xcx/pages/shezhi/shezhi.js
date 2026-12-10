@@ -35,6 +35,9 @@ Page({
     showAgreementSheet: false,
     showPrivacySheet: false,
     showPostGovernance: false,
+    langSheetShow: false,
+    langItems: [],
+    langLabel: '',
     sceneStack: [],
     sceneCurrent: null,
     sceneConfirm: { show: false, action: null, pending: null }
@@ -151,15 +154,15 @@ Page({
     this.setData({ langLabel: tr(c === 'zh' ? 'langZh' : c === 'en' ? 'langEn' : 'langSystem') });
   },
   pickLanguage() {
-    const values = ['', 'zh', 'en'];
-    wx.showActionSheet({
-      itemList: [tr('langSystem'), tr('langZh'), tr('langEn')],
-      success: (res) => {
-        if (this._unloaded || !res || values[res.tapIndex] === undefined) return;
-        i18n.setLang(values[res.tapIndex]);
-        this.syncLangLabel();
-      }
-    });
+    this.setData({ langSheetShow: true, langItems: [tr('langSystem'), tr('langZh'), tr('langEn')] });
+  },
+  closeLanguage() { this.setData({ langSheetShow: false }); },
+  onLanguageSelect(e) {
+    const value = ['', 'zh', 'en'][e.detail.index];
+    this.setData({ langSheetShow: false });
+    if (this._unloaded || value === undefined) return;
+    i18n.setLang(value);
+    this.syncLangLabel();
   },
 
   // 注册商户/俱乐部 → 选择身份

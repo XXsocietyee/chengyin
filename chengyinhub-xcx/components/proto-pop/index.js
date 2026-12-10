@@ -14,8 +14,9 @@ const { pressOrigin, openCmd, closeCmd, pressOriginBehavior } = require('./origi
 
 const OUT_MS = 250;   /* 原型 pop() close:250ms 后移除 */
 
+const cyI18n = require('../cy/cy-i18n.js');
 Component({
-  behaviors: [reducedMotionBehavior, pressOriginBehavior],
+  behaviors: [reducedMotionBehavior, pressOriginBehavior, cyI18n.behavior],
   options: { multipleSlots: false },
   properties: {
     show: { type: Boolean, value: false },

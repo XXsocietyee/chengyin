@@ -45,8 +45,9 @@ const KIND_DEFAULTS = {
 // 未传 kind(以及传了未知 kind)时的兜底:与本次改造前的渲染结果逐字相同
 const LEGACY_DEFAULT = { icon: '', glyph: '', title: '暂无内容', sub: '' };
 
+const cyI18n = require('../cy-i18n.js');
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   properties: {
     icon: { type: String, value: '' },
     // title 默认由 '暂无内容' 改为 ''(空 = 未指定),真正的默认值下沉到 KIND_DEFAULTS.empty.title,
@@ -75,8 +76,8 @@ Component({
       // hasOwn 避免 constructor / toString 等原型键绕过未知 kind 的中性兜底。
       const knownKind = Boolean(kind && Object.prototype.hasOwnProperty.call(KIND_DEFAULTS, kind));
       const d = knownKind ? KIND_DEFAULTS[kind] : LEGACY_DEFAULT;
-      const resolvedTitle = title || d.title;
-      const resolvedSub = sub || d.sub;
+      const resolvedTitle = cyI18n.z(title || d.title);
+      const resolvedSub = cyI18n.z(sub || d.sub);
       const resolvedIcon = icon || d.icon;
       this.setData({
         _icon: resolvedIcon,

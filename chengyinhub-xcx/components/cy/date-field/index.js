@@ -13,7 +13,9 @@ const toast = require('../../../utils/toast.js');
 const df = require('../../../utils/date-field.js');
 const {pad2} = require('../../../utils/time-picker-options.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     presentation:{type:String,value:'sheet'},
     // L10-149:下拉日历底部清空行的文案;日期区间筛选等调用方传「清除日期」,默认沿用有效期语义
@@ -93,7 +95,7 @@ Component({
         const index = df.timeToIndex(this.data.value);
         this.setData({
           show: true,
-          sheetTitle: this.data.title || '选择时间',
+          sheetTitle: cyI18n.z(this.data.title || '选择时间'),
           columns: [hourColumn(), minuteColumn()],
           index,
         });
@@ -102,7 +104,7 @@ Component({
       const parsed = df.dateToIndex(this.data.value, baseYear, todayParts(baseYear));
       this.setData({
         show: true,
-        sheetTitle: this.data.title || '选择日期',
+        sheetTitle: cyI18n.z(this.data.title || '选择日期'),
         columns: df.dateColumns(baseYear, parsed.year, parsed.month),
         index: parsed.index,
       });
@@ -127,7 +129,7 @@ Component({
         // 原生 picker 的 start 是「早于它的日期根本滚不到」;这里是滚得到、确认时才夹回来。
         // 夹了不说 = 用户明明选了 1 月 1 日,回来看到今天,以为自己点错了。必须出声。
         if (clamped !== value) {
-          toast(`最早只能选 ${this.data.start}`);
+          toast(cyI18n.t('df.earliest', { date: this.data.start }));
         }
         value = clamped;
       }

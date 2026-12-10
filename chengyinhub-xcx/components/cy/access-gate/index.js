@@ -6,7 +6,9 @@ const { denyCtaText, followDenyCta } = require('../../../utils/merchant-no-permi
 // 页面级守卫:读 access/me,没权限就盖住页面内容;state 事件报给页面。
 // merchant:原地无权限态(锁 + 一行「当前身份不能…」+ 一个动作:非成员「申请入驻」/ 在营成员「返回」),不自动退出。
 // club:保持 fail 半屏讲原因,2s 自动出去。
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     kind: { type: String, value: 'merchant' },   // merchant | club | login
     need: { type: String, value: '' },           // merchant: canXxx 字段名;club: club:xxx 权限串

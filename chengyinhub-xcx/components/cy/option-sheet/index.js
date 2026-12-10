@@ -19,7 +19,9 @@
  * 对象项可显式传 { label, danger: true|false } 覆盖自动判断。 */
 const DANGER_LABEL = /^(删除|移出|移除|解散|退出|注销|撤回|拉黑|踢出|举报)/;
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   options: { multipleSlots: true },
   properties: {
     // G-2:透传给内层弹层的返回守卫开关;宿主页已有自己的 page-container 覆盖它时传 false

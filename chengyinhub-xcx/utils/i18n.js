@@ -48,7 +48,7 @@ function choice() {
 
 function emit(detail) {
   listeners.slice().forEach((fn) => {
-    try { fn(detail) } catch (e) { console.error('[i18n] listener', e) }
+    try { fn(detail) } catch (e) { console.error('[i18n] listener failed') }
   })
 }
 
@@ -96,7 +96,7 @@ function loadEn(ns, loader) {
   return Promise.resolve()
     .then(loader)
     .then((mod) => { if (mod) register(ns, { en: mod.en || mod }) })
-    .catch((e) => { console.error('[i18n] load', ns, e) })
+    .catch((e) => { console.error('[i18n] dictionary load failed') })
 }
 
 // 主包页面与主包组件的英文词典全在设置分包的一份文件里({ ns: {...} }),英文用户首次进来拉一次
@@ -106,7 +106,7 @@ function loadMainEn(loader) {
   if (!pull) return Promise.resolve()
   mainEnState = Promise.resolve().then(pull)
     .then((mod) => { Object.keys(mod || {}).forEach((ns) => register(ns, { en: mod[ns] })) })
-    .catch((e) => { mainEnState = null; console.error('[i18n] main-en', e) })
+    .catch((e) => { mainEnState = null; console.error('[i18n] main-en load failed') })
   return mainEnState
 }
 

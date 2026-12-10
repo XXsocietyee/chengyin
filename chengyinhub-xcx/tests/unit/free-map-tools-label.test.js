@@ -4,7 +4,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')
+// 2026-12-09 中英双语:WXML 里的 {{L[…]}} 换回中文词典原文再断言
+const read = (file) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, file))
 
 // 2026-08-04 用户裁决(做减法):撤掉「可见中文标签」——原来每个工具是「白文字胶囊 + 黑圆钮」
 // 两件套并排飘在地图上,三组共 6 个元素,是地图最脏的一处。现在只留圆钮。

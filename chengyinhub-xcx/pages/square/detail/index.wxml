@@ -10,27 +10,27 @@
     <cy-skeleton type="detail" count="1" />
   </view>
   <view class="detail-state" wx:elif="{{detailState === 'error'}}">
-    <cy-error load-failure class="fill-slot" fill="{{true}}" size="lg" title="动态加载失败" sub="{{detailError}}" bind:retry="onRetryDetail" auto-back />
-    <cy-btn variant="ghost" bindtap="goBack">返回上一页</cy-btn>
+    <cy-error load-failure class="fill-slot" fill="{{true}}" size="lg" title="{{L.detailFail}}" sub="{{detailError}}" bind:retry="onRetryDetail" auto-back />
+    <cy-btn variant="ghost" bindtap="goBack">{{L.backPrev}}</cy-btn>
   </view>
   <view class="detail-state" wx:elif="{{detailState === 'gone'}}">
-    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="链接已失效" cta="返回" bind:cta="goBack" />
+    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="{{L.linkExpired}}" cta="{{L.back}}" bind:cta="goBack" />
   </view>
   <view class="detail-state" wx:elif="{{detailState === 'missing-param'}}">
-    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="没有找到这条帖文" cta="返回上一页" bind:cta="goBack" />
+    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="{{L.postNotFound}}" cta="{{L.backPrev}}" bind:cta="goBack" />
   </view>
   <view class="detail-state" wx:elif="{{detailState === 'closed'}}">
-    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="empty" title="社区暂未开放" sub="" cta="返回上一页" bind:cta="goBack" />
+    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="empty" title="{{L.communityClosed}}" sub="" cta="{{L.backPrev}}" bind:cta="goBack" />
   </view>
   <view class="detail-state" wx:elif="{{detailState === 'empty'}}">
-    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="empty" title="这条帖文暂不可用" cta="返回上一页" bind:cta="goBack" />
+    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="empty" title="{{L.postUnavailable}}" cta="{{L.backPrev}}" bind:cta="goBack" />
   </view>
   <block wx:else>
   <view class="gbox1">
     <view class="wp">
       <!-- 关联卡头部按参考图收成头像 + @昵称 + 溢出入口；纯文本帖保留原名/时间。 -->
       <view class="post-head flex-ac {{info.hasPlayCover ? 'post-head--immersive' : ''}}">
-        <view class="ph-avatar" bindtap="goUserInfoClcik" aria-role="button" aria-label="打开用户主页" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="ph-avatar" bindtap="goUserInfoClcik" aria-role="button" aria-label="{{L.openProfile}}" hover-class="cy-pressed" hover-stay-time="80">
           <image lazy-load="true" src="{{info.memberAvatar || '/images/d_profile.png'}}" mode="aspectFill" />
         </view>
         <view class="ph-mid">
@@ -41,10 +41,10 @@
                活动完赛帖(hasPlayCover=true)于是两边都没有时间 —— 把它提出来兜住。 -->
           <view class="ph-time">{{info.formattedCreateTime}}</view>
         </view>
-        <button class="gz" hover-class="cy-pressed" hover-stay-time="80" catchtap="followClick" aria-label="关注{{info.memberNickname ? '：' + info.memberNickname : ''}}" wx:if="{{!info.hasPlayCover && info.isFollowTheUser==0 && info.memberId!=userId}}">关注</button>
+        <button class="gz" hover-class="cy-pressed" hover-stay-time="80" catchtap="followClick" aria-label="{{info.memberNickname ? i.f(L.followName, 'name', info.memberNickname) : L.follow}}" wx:if="{{!info.hasPlayCover && info.isFollowTheUser==0 && info.memberId!=userId}}">{{L.follow}}</button>
         <!-- 溢出入口:所有人都给(A-09)。非本人纯文本帖原先没有入口,详情页想举报只能回列表找;
              组件在 owner=false 时只渲染「举报」一行,不会露出编辑/删除。 -->
-        <view class="ph-more" catchtap="openPostActions" aria-role="button" aria-label="更多操作" hover-class="cy-pressed" hover-stay-time="80">
+        <view class="ph-more" catchtap="openPostActions" aria-role="button" aria-label="{{L.more}}" hover-class="cy-pressed" hover-stay-time="80">
           <cy-icon name="more" size="40" />
         </view>
       </view>
@@ -92,7 +92,7 @@
         <scroll-view class="media" scroll-x="true" enhanced="true" show-scrollbar="{{false}}" wx:if="{{!info.isCompletionShare && picList.length!=0}}">
           <view class="media-row">
             <block wx:for="{{ picList }}" wx:for-item="pic" wx:for-index="picIndex" wx:key="picIndex">
-              <image lazy-load="true" class="media-pic" src="{{ pic }}" mode="aspectFill" data-index="{{ picIndex }}" catchtap="previewImage"  aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80"/>
+              <image lazy-load="true" class="media-pic" src="{{ pic }}" mode="aspectFill" data-index="{{ picIndex }}" catchtap="previewImage"  aria-role="button" aria-label="{{L.viewImage}}" hover-class="cy-pressed" hover-stay-time="80"/>
             </block>
           </view>
         </scroll-view>
@@ -100,17 +100,17 @@
         <!-- 操作:桃心+数、评论+数、收藏、转发同一排靠左；举报收进头部溢出入口。 -->
         <view class="actions flex-cb">
           <view class="act-left flex-ac">
-            <view class="act act--like flex-ac {{info.isLiked==1 ? 'is-on' : ''}} {{likeBurst ? 'is-bursting' : ''}}" catchtap="lickClick" data-type="1" aria-role="button" aria-label="点赞，当前 {{info.likeCount || 0}}" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="act act--like flex-ac {{info.isLiked==1 ? 'is-on' : ''}} {{likeBurst ? 'is-bursting' : ''}}" catchtap="lickClick" data-type="1" aria-role="button" aria-label="{{i.f(L.likeCount, 'n', info.likeCount || 0)}}" hover-class="cy-pressed" hover-stay-time="80">
               <cy-icon class="act-ico" name="{{info.isLiked==1 ? 'heart-filled' : 'heart'}}" size="40" /><text>{{info.likeCount || ''}}</text>
             </view>
-            <view class="act act--comment flex-ac" catchtap="focusCommentInput" aria-role="button" aria-label="评论，当前 {{info.commentCount || 0}}" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="act act--comment flex-ac" catchtap="focusCommentInput" aria-role="button" aria-label="{{i.f(L.commentCount, 'n', info.commentCount || 0)}}" hover-class="cy-pressed" hover-stay-time="80">
               <cy-icon class="act-ico" name="comment" size="40" /><text>{{info.commentCount || ''}}</text>
             </view>
-            <view class="act act--favorite flex-ac {{info.isBookmarked==1 ? 'is-on' : ''}} {{favoriteBurst ? 'is-bursting' : ''}}" catchtap="favoriteClick" aria-role="button" aria-label="{{info.isBookmarked==1 ? '取消收藏' : '收藏帖文'}}" aria-pressed="{{info.isBookmarked==1}}" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="act act--favorite flex-ac {{info.isBookmarked==1 ? 'is-on' : ''}} {{favoriteBurst ? 'is-bursting' : ''}}" catchtap="favoriteClick" aria-role="button" aria-label="{{info.isBookmarked==1 ? L.unbookmark : L.bookmarkPost}}" aria-pressed="{{info.isBookmarked==1}}" hover-class="cy-pressed" hover-stay-time="80">
               <cy-icon class="act-ico" name="{{info.isBookmarked==1 ? 'star-filled' : 'star'}}" size="40" />
             </view>
             <!-- 2026-11-09 V3-23/24/32 业主「转发按钮的位置不对」:转发(分享)跟在前几个动作后面靠左,同 Threads,不再甩到最右 -->
-            <button class="act-share" hover-class="cy-pressed" hover-stay-time="80" open-type="share" aria-label="转发帖文">
+            <button class="act-share" hover-class="cy-pressed" hover-stay-time="80" open-type="share" aria-label="{{L.sharePost}}">
               <image class="act-share-ico" src="/images/icon_share.png" mode="aspectFit" />
             </button>
           </view>
@@ -121,17 +121,17 @@
   <view class="list">
 
     <cy-skeleton wx:if="{{commentsState === 'loading' && !list.length}}" type="list" count="3" />
-    <cy-error load-failure wx:elif="{{commentsState === 'error' && commentLoadError && !list.length}}" title="评论加载失败" retry="重试" bind:retry="retryComments" class="cy-fade-in" />
-    <cy-empty wx:if="{{commentsState === 'ready' && nodata}}" kind="empty" title="还没有评论" />
+    <cy-error load-failure wx:elif="{{commentsState === 'error' && commentLoadError && !list.length}}" title="{{L.commentsFail}}" retry="{{L.retry}}" bind:retry="retryComments" class="cy-fade-in" />
+    <cy-empty wx:if="{{commentsState === 'ready' && nodata}}" kind="empty" title="{{L.noComments}}" />
 
     <view class="dl" wx:for="{{ list }}" wx:key="id">
       <view class="li">
-        <view wx:if="{{item.deletedPlaceholder === true || item.lifecycle === 'DELETED'}}" class="item-desc">该评论已删除</view>
+        <view wx:if="{{item.deletedPlaceholder === true || item.lifecycle === 'DELETED'}}" class="item-desc">{{L.commentDeleted}}</view>
         <view wx:else class="item flex-b">
           <view class="col1">
             <view class="user">
               <image lazy-load="true" src="{{item.memberAvatar || '/images/d_profile.png'}}" mode="aspectFill" />
-              <button class="jia" wx:if="{{item.isFollowTheUser==0 && item.memberId != userId}}" bindtap="commentFollowClick" data-index="{{index}}" aria-label="关注{{item.memberNickname ? '：' + item.memberNickname : ''}}">
+              <button class="jia" wx:if="{{item.isFollowTheUser==0 && item.memberId != userId}}" bindtap="commentFollowClick" data-index="{{index}}" aria-label="{{item.memberNickname ? i.f(L.followName, 'name', item.memberNickname) : L.follow}}">
                 <image lazy-load="true" src="/pages/square/images/icon_jia.png" mode="widthFix" />
               </button>
             </view>
@@ -149,33 +149,33 @@
               {{item.contents}}
             </view>
             <view class="item-link flex-ac">
-              <button class="comment-like {{item.isLiked==1 ? 'is-on' : ''}}" hover-class="cy-pressed" hover-stay-time="80" bindtap="commentLikeClick" data-index="{{index}}" aria-label="点赞评论，当前 {{item.likeCount || 0}}">
+              <button class="comment-like {{item.isLiked==1 ? 'is-on' : ''}}" hover-class="cy-pressed" hover-stay-time="80" bindtap="commentLikeClick" data-index="{{index}}" aria-label="{{i.f(L.likeComment, 'n', item.likeCount || 0)}}">
                 <cy-icon name="heart" size="32" />
                 <text>{{item.likeCount || ''}}</text>
               </button>
-              <button class="cy-spr" hover-class="cy-pressed" hover-stay-time="80" bindtap="msgClick" aria-role="button" aria-label="回复评论" data-index="{{index}}">
+              <button class="cy-spr" hover-class="cy-pressed" hover-stay-time="80" bindtap="msgClick" aria-role="button" aria-label="{{L.replyComment}}" data-index="{{index}}">
                 <cy-icon name="comment" size="32" />
               </button>
-              <button class="comment-report" wx:if="{{item.memberId != userId}}" hover-class="cy-pressed" hover-stay-time="80" bindtap="reportComment" data-index="{{index}}" aria-label="举报评论">
-                举报
+              <button class="comment-report" wx:if="{{item.memberId != userId}}" hover-class="cy-pressed" hover-stay-time="80" bindtap="reportComment" data-index="{{index}}" aria-label="{{L.reportComment}}">
+                {{L.report}}
               </button>
               <!-- A-04:自己的评论给删除入口(非本人只留举报;后端 /api/comment/delete 也校验归属) -->
-              <button class="comment-report comment-delete" hover-class="cy-pressed" hover-stay-time="80" wx:if="{{item.memberId == userId}}" bindtap="deleteComment" data-index="{{index}}" aria-label="删除评论">
-                删除
+              <button class="comment-report comment-delete" hover-class="cy-pressed" hover-stay-time="80" wx:if="{{item.memberId == userId}}" bindtap="deleteComment" data-index="{{index}}" aria-label="{{L.deleteComment}}">
+                {{L.delete}}
               </button>
             </view>
           </view>
         </view>
       </view>
     </view>
-    <view class="comment-load-more-status" wx:if="{{commentLoadingMore}}" aria-live="polite">正在加载更多评论…</view>
-    <cy-inline-error load-failure wx:if="{{commentLoadMoreError}}" kind="network" title="更多评论加载失败" sub="{{commentLoadMoreError}}" action="重试" bind:action="retryCommentLoadMore" />
-    <cy-inline-error load-failure wx:if="{{commentRefreshError}}" kind="network" title="评论没有刷新" sub="{{commentRefreshError}}" action="重试" bind:action="refreshComments" />
+    <view class="comment-load-more-status" wx:if="{{commentLoadingMore}}" aria-live="polite">{{L.loadingMoreComments}}</view>
+    <cy-inline-error load-failure wx:if="{{commentLoadMoreError}}" kind="network" title="{{L.moreCommentsFail}}" sub="{{commentLoadMoreError}}" action="{{L.retry}}" bind:action="retryCommentLoadMore" />
+    <cy-inline-error load-failure wx:if="{{commentRefreshError}}" kind="network" title="{{L.commentsNotRefreshed}}" sub="{{commentRefreshError}}" action="{{L.retry}}" bind:action="refreshComments" />
   </view>
 
   <!--新加评论-->
   <view class="comment-submit-feedback" wx:if="{{commentSubmitError}}">
-    <cy-inline-error kind="{{commentSubmitErrorKind}}" title="{{commentSubmitError}}" action="重试" bind:action="retryCommentSubmit" />
+    <cy-inline-error kind="{{commentSubmitErrorKind}}" title="{{commentSubmitError}}" action="{{L.retry}}" bind:action="retryCommentSubmit" />
   </view>
   <view class="david_kong"></view>
   <view class="david_npl" wx:if="{{popShow==false}}">
@@ -185,7 +185,7 @@
            所以反馈接到输入框自己身上,而不是把按钮加回来(那违稿)。 -->
       <view class="david_npl_right {{commentSubmitting ? 'is-sending' : ''}} {{canComment ? '' : 'is-idle'}}">
         <input 
-          placeholder="{{commentSubmitting ? '正在发送…' : '留下你的评论'}}" 
+          placeholder="{{commentSubmitting ? L.sending : L.leaveComment}}" 
           placeholder-class="comment-ph"
           value="{{commentContent}}"
           focus="{{commentFocus}}"
@@ -194,35 +194,35 @@
           bindinput="onCommentInput"
           bindconfirm="addComment"
           confirm-type="send"
-          aria-label="评论内容，输入后按键盘发送键提交"
+          aria-label="{{L.commentInputLabel}}"
         />
         <!-- 提交态既要能看见也要能被念出来。照 components/cy/qr-voucher 的既有写法:
              aria 挂在真实可见元素上,内部纯装饰件 aria-hidden。 -->
         <view class="comment-sending" wx:if="{{commentSubmitting}}"
-              aria-role="status" aria-live="polite" aria-label="正在发送评论" aria-busy="true">发送中</view>
+              aria-role="status" aria-live="polite" aria-label="{{L.sendingComment}}" aria-busy="true">{{L.sendingShort}}</view>
       </view>
   </view>
 
   <!-- 评论弹窗 -->
-  <cy-sheet inset show="{{popShow}}" title="回复评论" bind:close="popClose">
-    <cy-inline-error wx:if="{{replySubmitError}}" kind="{{replySubmitErrorKind}}" title="{{replySubmitError}}" action="重试" bind:action="retryReplySubmit" />
+  <cy-sheet inset show="{{popShow}}" title="{{L.replyComment}}" bind:close="popClose">
+    <cy-inline-error wx:if="{{replySubmitError}}" kind="{{replySubmitErrorKind}}" title="{{replySubmitError}}" action="{{L.retry}}" bind:action="retryReplySubmit" />
     <view class="reply-sheet__info flex-cb">
       <view class="user flex-ac">
         <image lazy-load="true" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" />
       </view>
       <view class="david_nplinu">
         <input 
-          placeholder="回复评论" 
+          placeholder="{{L.replyComment}}" 
           placeholder-class="comment-ph"
           value="{{replyContent}}"
           disabled="{{replySubmitting || commentRecoveryPending}}"
           bindinput="onReplyInput"
           bindconfirm="addReplyComment"
           confirm-type="send"
-          aria-label="回复内容"
+          aria-label="{{L.replyContent}}"
         />
       </view>
-      <cy-btn class="david_nplok" size="sm" loading="{{replySubmitting}}" disabled="{{!canReply || replySubmitting}}" accessibility-label="{{replySubmitting ? '正在发送回复' : '发送回复'}}" bind:tap="addReplyComment">完成</cy-btn>
+      <cy-btn class="david_nplok" size="sm" loading="{{replySubmitting}}" disabled="{{!canReply || replySubmitting}}" accessibility-label="{{replySubmitting ? L.sendingReply : L.sendReply}}" bind:tap="addReplyComment">{{L.done}}</cy-btn>
     </view>
   </cy-sheet>
   </block>
@@ -244,5 +244,6 @@
 <cy-popover show="{{avatarPopShow}}" anchor="{{avatarPopAnchor}}" items="{{avatarPopItems}}"
             bind:pick="onAvatarPopPick" bind:close="onAvatarPopClose" />
 
-<cy-option-sheet class="{{merchantView ? 'theme-merchant' : 'theme-dark'}}" show="{{reportReasonShow}}" title="选择举报原因" items="{{reportReasonItems}}"
-  confirm-text="提交举报" bind:select="onReportReasonSelect" bind:cancel="onReportReasonCancel" />
+<cy-option-sheet class="{{merchantView ? 'theme-merchant' : 'theme-dark'}}" show="{{reportReasonShow}}" title="{{L.pickReason}}" items="{{reportReasonItems}}"
+  confirm-text="{{L.submitReport}}" bind:select="onReportReasonSelect" bind:cancel="onReportReasonCancel" />
+<wxs module="i" src="/utils/i18n.wxs" />

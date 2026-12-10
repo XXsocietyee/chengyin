@@ -10,7 +10,7 @@ const PAGE_JS = 'pages/talent/list/index.js'
 const PAGE_WXML = 'pages/talent/list/index.wxml'
 const PAGE_JSON = 'pages/talent/list/index.json'
 const POST_CARD_WXML = 'components/cy/post-card/index.wxml'
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8')
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath))
 
 function setPath(target, dotted, value) {
   const parts = dotted.split('.')

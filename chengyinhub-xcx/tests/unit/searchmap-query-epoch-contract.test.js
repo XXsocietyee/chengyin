@@ -267,7 +267,8 @@ test('定位与拒权恢复动作具备按钮语义和不小于 88rpx 的命中�
   const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/searchmap/index.wxml'), 'utf8');
   const wxss = fs.readFileSync(path.resolve(__dirname, '../../pages/searchmap/index.wxss'), 'utf8');
 
-  assert.match(wxml, /class="location-btn"[^>]*aria-role="button"[^>]*aria-label="定位到当前位置"/);
+  assert.match(wxml, /class="location-btn"[^>]*aria-role="button"[^>]*aria-label="\{\{L\.locateMe\}\}"/);
+  assert.equal(require('../../pages/searchmap/i18n/searchmap.js').zh.locateMe, '定位到当前位置');
   assert.match(wxml, /class="smap-location-error__action"[^>]*aria-role="button"[^>]*aria-label="\{\{locationAction/);
   assert.match(wxss, /\.location-btn\s*\{[\s\S]*?width:\s*88rpx;[\s\S]*?height:\s*88rpx;/);
   assert.match(wxss, /\.smap-location-error__action\s*\{[^}]*min-height:\s*88rpx;/);

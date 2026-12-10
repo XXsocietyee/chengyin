@@ -21,10 +21,11 @@ function onNativeBack(vm) {
   if (vm.data.variant === 'page' || vm.data.closable) vm._requestClose('back');
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component(withNativeBackGuard({
   options: { multipleSlots: true },
   // L10-178:与 cy-sheet 等弹层同用 reduced-motion behavior(系统/本机偏好 + 页面显式传值),不再只认页面传值。
-  behaviors: [exitMotion(250), sheetDepth, reducedMotionBehavior],
+  behaviors: [exitMotion(250), sheetDepth, reducedMotionBehavior, cyI18n.behavior],
   properties: {
     // G-2:页面已有自己的 page-container 覆盖这个弹层时传 false 让位(一页只能有一个容器)
     backGuard: { type: Boolean, value: true },
@@ -43,7 +44,7 @@ Component(withNativeBackGuard({
     zIndex: { type: Number, value: 0 }, // 未指定时使用共用 sheet 层级，让确认弹窗显示在其上
   },
   data: {
-    closeLabel: '关闭当前场景',
+    closeLabel: cyI18n.t('scene.closeCurrent'),
     panelTopPx: 0,
     _in: false,
     _gestureCmd: 0, // 变一次 = 让视图层撤掉面板的行内位移
@@ -56,7 +57,7 @@ Component(withNativeBackGuard({
       this.setData({ _gestureCmd: this.data._render ? this.data._gestureCmd + 1 : 0 });
     },
     title(value) {
-      this.setData({ closeLabel: value ? '关闭' + value : '关闭当前场景' });
+      this.setData({ closeLabel: value ? cyI18n.t('modal.closeX', { name: value }) : cyI18n.t('scene.closeCurrent') });
     },
   },
   lifetimes: {

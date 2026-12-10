@@ -27,10 +27,11 @@ const MAX_ROWS = 5.5;
 // 单列菜单贴着字段弹出;字段太窄时至少给这么宽,免得名称被挤成两行。
 const MIN_PANEL_W_PX = 200;
 
+const cyI18n = require('../cy-i18n.js');
 Component({
   // L10-157:index.json 已 styleIsolation:isolated,addGlobalClass 不生效
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior, exitMotion(140)],
+  behaviors: [reducedMotionBehavior, exitMotion(140), cyI18n.behavior],
   properties: {
     uncheckedValue: { type: Number, value: -1 },
     merchant: {type:Boolean, value:false},

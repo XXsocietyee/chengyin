@@ -165,7 +165,7 @@ test('V-08 头像关注角标用两级选择器,不被内置 button 184px 宽顶
 test('V-08 结算页次级动作去漫游记录,不再跳到动态二级页', () => {
   const wxml = read(ROAM_WXML);
   const js = read(ROAM_JS);
-  assert.match(wxml, /class="settle__minor-act" bindtap="openSettleHistory" aria-role="button" aria-label="漫游记录"[^>]*>漫游记录<\/text>/);
+  assert.match(wxml, /class="settle__minor-act" bindtap="openSettleHistory" aria-role="button" aria-label="\{\{L\.roamRecords \|\| '漫游记录'\}\}"[^>]*>\{\{L\.roamRecords \|\| '漫游记录'\}\}<\/text>/);
   assert.doesNotMatch(wxml, /返回广场/);
   assert.doesNotMatch(js, /url: '\/pages\/square\/list/);
   const page = loadRoamPage();

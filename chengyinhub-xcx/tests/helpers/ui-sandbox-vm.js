@@ -23,6 +23,9 @@ const ROOT = path.resolve(__dirname, '../..');
 const UI_MODULE = /utils\/(toast|loading|modal|datetime|coop-publisher-access|coop-invite-return|roleGuard|session\/login-reload|display-text|page-motion|ticket-expiry|img-fade|motion-preference|order-status|ticket-game|motion)\.js$/;
 const LATE_MODULE = /utils\/(motion-preference|order-status|ticket-game)\.js$/;
 const INSTALLED = Symbol('ui-sandbox-vm');
+// 2026-12-09 中英双语:utils/i18n.js 与共享组件的 components/cy/cy-i18n.js 是纯模块(读不到 wx 时按中文),
+// 沙箱桩不认识时装真模块,组件 / 页面里的中文文案断言照旧成立。
+const i18nRequire = require('./i18n-require.js');
 
 function isUiModule(request) {
   return UI_MODULE.test(String(request));
@@ -45,6 +48,7 @@ function install(sandbox) {
   sandbox[INSTALLED] = true;
   const inner = sandbox.require;
   const shim = function (request) {
+    if (/(^|\/)(utils\/i18n|cy-i18n)(\.js)?$/.test(String(request))) return i18nRequire(String(request));
     // 2026-11-24 L09-114 补加的三个共享模块:测试自己的 require 桩优先,桩不认识(抛错)时才装真模块
     if (LATE_MODULE.test(String(request)) && typeof inner === 'function') {
       try { return inner.apply(this, arguments); } catch (error) { return loadUiModule(request, sandbox); }

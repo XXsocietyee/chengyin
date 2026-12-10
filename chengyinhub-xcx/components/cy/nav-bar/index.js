@@ -1,6 +1,8 @@
 const app = getApp();
 const { cachedWindowInfo } = require('../../../utils/nav-safe-area.js');
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   options: { multipleSlots: true },
   properties: {
     title:    { type: String, value: '' },

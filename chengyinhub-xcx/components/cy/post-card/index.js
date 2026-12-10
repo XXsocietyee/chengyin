@@ -25,15 +25,22 @@ function postTimeLabel(createTime, now) {
   if (!m) return '';
   const t = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0)).getTime();
   const diff = Math.max(0, (now || Date.now()) - t);
-  if (diff < 60000) return '刚刚';
-  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
-  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小时前';
-  if (diff < 7 * 86400000) return Math.floor(diff / 86400000) + ' 天前';
+  if (diff < 60000) return tr('post.justNow', null, '刚刚');
+  if (diff < 3600000) return tr('post.minAgo', { n: Math.floor(diff / 60000) }, Math.floor(diff / 60000) + ' 分钟前');
+  if (diff < 86400000) return tr('post.hourAgo', { n: Math.floor(diff / 3600000) }, Math.floor(diff / 3600000) + ' 小时前');
+  if (diff < 7 * 86400000) return tr('post.dayAgo', { n: Math.floor(diff / 86400000) }, Math.floor(diff / 86400000) + ' 天前');
   const year = new Date(now || Date.now()).getFullYear();
+  if (cyI18n && cyI18n.i18n.lang() === 'en') return cyI18n.i18n.fmtDate(new Date(+m[1], +m[2] - 1, +m[3]));
   return (+m[1] === year ? '' : m[1] + '年') + (+m[2]) + '月' + (+m[3]) + '日';
 }
 
+// 中英双语(cy 词典);无 require 的单测沙箱里退回中文原文
+let cyI18n = null;
+try { cyI18n = require('../cy-i18n.js'); } catch (e) { cyI18n = null; }
+function tr(key, params, zh) { return cyI18n ? cyI18n.t(key, params) : zh; }
+
 Component({
+  behaviors: cyI18n ? [cyI18n.behavior] : [],
   options: { multipleSlots: true },
   properties: {
     post: { type: Object, value: {} },
@@ -81,7 +88,7 @@ Component({
     },
     // 分享卡卡顶那一行类型:完赛按漫游 / 通关分,主题卡按模板 / 主题分;页面给了 typeLabel 就用页面的
     'post.isCompletionShare, post.isRoamResultShare, post.hasPlayCover, post.isTopicTemplate, post.typeLabel': function (done, roam, play, tpl, label) {
-      const refLabel = label || (done ? (roam ? '漫游' : '通关') : (play ? (tpl ? '主题模板' : '主题') : ''));
+      const refLabel = (cyI18n ? cyI18n.z : String)(label || (done ? (roam ? '漫游' : '通关') : (play ? (tpl ? '主题模板' : '主题') : '')));
       const refIcon = done ? (roam ? 'route' : 'flag') : 'map';
       if (refLabel !== this.data.refLabel || refIcon !== this.data.refIcon) this.setData({ refLabel, refIcon });
     },

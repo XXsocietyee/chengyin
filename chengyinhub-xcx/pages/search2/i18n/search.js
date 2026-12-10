@@ -1,0 +1,45 @@
+// 搜索(search2 分包)词典;k.<中文> 是共享 discover-search 产出的类型名 / 兜底副标题,按原文映射
+module.exports = {
+  zh: {
+    title: '搜索', placeholder: '搜索主题、活动、俱乐部、商家', placeholderAll: '搜索主题、活动、帖文、俱乐部、商家',
+    filter: '筛选', history: '搜索历史', clearHistoryLabel: '清空搜索历史', clear: '清空', searchFor: '搜索{q}',
+    recommended: '推荐搜索', category: '类别', categoryFail: '类别加载失败', searchCategory: '搜索类别{q}',
+    findOnMap: '在地图上找', date: '日期', today: '今天', tomorrow: '明天', pickDate: '选择日期',
+    startDate: '开始日期', endDate: '结束日期', pickStart: '选择开始日期', pickEnd: '选择结束日期',
+    price: '价格', minPrice: '最低区间', maxPrice: '最高区间', priceRange: '价格区间：{a} - {b}',
+    sort: '排序', recent: '最近', reset: '重置', search: '搜索', year: '{n}年', month: '{n}月', day: '{n}日',
+    needKeyword: '请输入关键词或选择类别', minTooHigh: '最低价格不能大于等于最高价格', maxTooLow: '最高价格不能小于等于最低价格',
+    startAfterEnd: '开始日期不能晚于结束日期', endBeforeStart: '结束日期不能早于开始日期', categoryRetry: '类别加载失败，请重试',
+    all: '全部', searchFail: '没能完成搜索', notFound: '没有找到', retryPage: '重试本页', viewTopic: '查看主题：{q}',
+    topic: '主题', viewMerchant: '查看商家：{q}', view: '查看', viewClub: '查看俱乐部：{q}', viewKind: '查看{k}：{q}',
+    loading: '加载中', loadMore: '加载更多', noMore: '没有更多了', searchAgain: '重新搜索',
+    serviceDown: '搜索服务暂不可用，请重试', partialRetry: '部分搜索没有完成，请重试后再确认结果',
+    partialToast: '部分搜索没有完成，结果可能不全', clubDenied: '当前身份不能搜索俱乐部',
+    contentClosed: '内容搜索暂未开放，可稍后重试', contentDenied: '当前身份不能查看这些内容', contentFail: '内容搜索未完成，重试本页',
+    cantOpen: '这条结果暂不可打开',
+    'k.帖文': '帖文', 'k.主题': '主题', 'k.活动': '活动', 'k.俱乐部': '俱乐部', 'k.商家': '商家', 'k.主题模板': '主题模板',
+    'k.玩法模板': '玩法模板', 'k.玩法': '玩法', 'k.公开帖文': '公开帖文', 'k.城市主题': '城市主题', 'k.关联主题节点': '关联主题节点',
+    'k.活动地点待公布': '活动地点待公布', 'k.城市俱乐部': '城市俱乐部', 'k.合作商家': '合作商家'
+  },
+  en: {
+    title: 'Search', placeholder: 'Search topics, events, clubs, merchants', placeholderAll: 'Search topics, events, posts, clubs, merchants',
+    filter: 'Filter', history: 'Recent searches', clearHistoryLabel: 'Clear search history', clear: 'Clear', searchFor: 'Search {q}',
+    recommended: 'Suggested', category: 'Categories', categoryFail: 'Couldn’t load categories', searchCategory: 'Search category {q}',
+    findOnMap: 'Find on map', date: 'Date', today: 'Today', tomorrow: 'Tomorrow', pickDate: 'Pick dates',
+    startDate: 'Start date', endDate: 'End date', pickStart: 'Pick start date', pickEnd: 'Pick end date',
+    price: 'Price', minPrice: 'Min', maxPrice: 'Max', priceRange: 'Price range: {a} - {b}',
+    sort: 'Sort', recent: 'Recent', reset: 'Reset', search: 'Search', year: '{n}', month: '{n}', day: '{n}',
+    needKeyword: 'Enter a keyword or pick a category', minTooHigh: 'Min price must be lower than max price', maxTooLow: 'Max price must be higher than min price',
+    startAfterEnd: 'Start date can’t be after end date', endBeforeStart: 'End date can’t be before start date', categoryRetry: 'Couldn’t load categories. Try again',
+    all: 'All', searchFail: 'Search didn’t finish', notFound: 'Nothing found', retryPage: 'Retry', viewTopic: 'View topic: {q}',
+    topic: 'Topic', viewMerchant: 'View merchant: {q}', view: 'View', viewClub: 'View club: {q}', viewKind: 'View {k}: {q}',
+    loading: 'Loading', loadMore: 'Load more', noMore: 'No more results', searchAgain: 'Search again',
+    serviceDown: 'Search is unavailable. Try again', partialRetry: 'Some searches didn’t finish. Try again to see all results',
+    partialToast: 'Some searches didn’t finish. Results may be incomplete', clubDenied: 'This role can’t search clubs',
+    contentClosed: 'Content search isn’t open yet. Try later', contentDenied: 'This role can’t view this content', contentFail: 'Content search didn’t finish. Retry',
+    cantOpen: 'This result can’t be opened right now',
+    'k.帖文': 'Post', 'k.主题': 'Topic', 'k.活动': 'Event', 'k.俱乐部': 'Club', 'k.商家': 'Merchant', 'k.主题模板': 'Topic template',
+    'k.玩法模板': 'Game template', 'k.玩法': 'Game', 'k.公开帖文': 'Public post', 'k.城市主题': 'City topic', 'k.关联主题节点': 'Part of a topic',
+    'k.活动地点待公布': 'Venue to be announced', 'k.城市俱乐部': 'City club', 'k.合作商家': 'Partner merchant'
+  }
+}

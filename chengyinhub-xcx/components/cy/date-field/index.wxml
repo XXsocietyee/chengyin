@@ -1,7 +1,8 @@
+<wxs module="tx" src="/utils/i18n.wxs" />
 <view class="cdf" wx:if="{{presentation !== 'dropdown'}}">
   <view wx:if="{{presentation !== 'overlay'}}" class="cdf__trigger {{disabled ? 'cdf__trigger--disabled' : ''}}"
         bindtap="open" hover-class="cdf__trigger--press" hover-stay-time="80" aria-role="button"
-        aria-label="{{value ? '当前 ' + value + '，点击更换' : sheetTitle}}">
+        aria-label="{{value ? tx.f(L['df.current'], 'value', value) : sheetTitle}}">
     <slot />
   </view>
 
@@ -22,15 +23,15 @@
   <slot/>
   <view slot="panel" class="cdf-calendar">
     <view class="cdf-month">
-      <view class="cdf-month-button" data-step="-1" bindtap="changeMonth" aria-role="button" aria-label="上个月" hover-class="cdf__trigger--press"><cy-icon name="back" size="32" /></view>
-      <text>{{calendarYear || ''}} 年 {{calendarMonth || 1}} 月</text>
-      <view class="cdf-month-button" data-step="1" bindtap="changeMonth" aria-role="button" aria-label="下个月" hover-class="cdf__trigger--press"><cy-icon name="chevron-right" size="32" /></view>
+      <view class="cdf-month-button" data-step="-1" bindtap="changeMonth" aria-role="button" aria-label="{{L['df.prevMonth']}}" hover-class="cdf__trigger--press"><cy-icon name="back" size="32" /></view>
+      <text>{{tx.f2(L['df.yearMonth'], 'y', calendarYear || '', 'm', calendarMonth || 1)}}</text>
+      <view class="cdf-month-button" data-step="1" bindtap="changeMonth" aria-role="button" aria-label="{{L['df.nextMonth']}}" hover-class="cdf__trigger--press"><cy-icon name="chevron-right" size="32" /></view>
     </view>
     <view class="cdf-grid">
       <text wx:for="{{weekdays}}" wx:key="*this" class="cdf-weekday">{{item}}</text>
       <view wx:for="{{calendarDays}}" wx:key="key" class="cdf-day {{item.selected ? 'cdf-day--selected' : ''}} {{item.disabled ? 'cdf-day--disabled' : ''}}"
             data-value="{{item.value}}" bindtap="pickDate" aria-role="button" aria-label="{{item.value}}" aria-disabled="{{item.disabled}}" hover-class="cdf__trigger--press">{{item.label}}</view>
     </view>
-    <view bindtap="clearDate" class="cdf-clear" aria-role="button" hover-class="cdf__trigger--press">{{clearText || '不设有效期'}}</view>
+    <view bindtap="clearDate" class="cdf-clear" aria-role="button" hover-class="cdf__trigger--press">{{L['z.' + (clearText || '不设有效期')] || clearText}}</view>
   </view>
 </cy-dropdown>

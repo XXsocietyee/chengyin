@@ -145,10 +145,10 @@ test('logout failure clears private state while same-owner server failure keeps 
   assert.equal(normal.component.data.userInfo.nickname, 'Keep'); assert.notEqual(normal.component.data.selfReadAccess, 'login')
 })
 test('guest entry markup does not depend on lazy subtree and public-other host stays ungated', () => {
-  const host = fs.readFileSync(HOST.replace('.js','.wxml'),'utf8')
+  const host = require('../helpers/i18n-zh-wxml.js').read(HOST.replace('.js','.wxml'))
   assert.match(host,/cy-empty[^>]*wx:if="\{\{!profileMounts.length\}\}"[^>]*cta="登录"[^>]*bind:cta="loginToRead"/s)
   assert.match(host,/cy-profile[^>]*wx:for="\{\{profileMounts\}\}"[^>]*wx:key="id"/s)
-  const other = fs.readFileSync(path.join(ROOT,'pages/userinfo/userinfo.wxml'),'utf8')
+  const other = require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT,'pages/userinfo/userinfo.wxml'))
   assert.match(other,/viewer="other"/); assert.doesNotMatch(other,/profileMounts|loginToRead/)
 })
 

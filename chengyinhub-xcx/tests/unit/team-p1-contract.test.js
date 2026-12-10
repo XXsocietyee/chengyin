@@ -1,4 +1,5 @@
 'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
@@ -82,13 +83,15 @@ function teamPageRequire(relative) {
   return (request) => {
     const resolved = path.resolve(ROOT, path.dirname(relative), request)
     if (PURE_MODULES.has(resolved)) return require(resolved)
+    const real = require('../helpers/i18n-require.js')(request, relative) // 2026-12-09 中英双语:词典与 utils/i18n.js 放行
+    if (real) return real
     throw new Error('unexpected require: ' + request)
   }
 }
 
 function loadDetailPage(source) {
   let definition
-  vm.runInNewContext(source || read('pages/team/detail/index.js'), {
+  vm.runInNewContext(source || __zhView.zhJs('pages/team/detail/index.js'), {
     require: createRequire(path.join(ROOT, 'pages/team/detail/index.js')),
     getApp: () => ({
       globalData: { statusBarHeight: 20, navBarHeight: 44 },
@@ -223,7 +226,7 @@ test('商家团队页只用 Page.onShareAppMessage 开启分享，不写无效 p
 })
 
 test('邀请预览与入队只提交不可枚举邀请码', () => {
-  const join = read('pages/team/join/index.js')
+  const join = __zhView.zhJs('pages/team/join/index.js')
   assert.match(join, /options\.code/)
   assert.match(join, /JSON\.stringify\(\{ inviteCode: this\.inviteCode \}\)/)
   assert.doesNotMatch(join, /JSON\.stringify\(\{ teamId:/)
@@ -335,11 +338,11 @@ test('负控:分享门槛、分享奖励与匹配承诺任一回潮都必须判�
 })
 
 test('详情页满员态隐藏邀请入口，但仍保留成员退出与解散操作', () => {
-  assertFullTeamInvitationHidden(read('pages/team/detail/index.wxml'))
+  assertFullTeamInvitationHidden(__zhView('pages/team/detail/index.wxml'))
 })
 
 test('负控:邀请条件退回 status < 2 时，满员死链契约必须判红', () => {
-  const original = read('pages/team/detail/index.wxml')
+  const original = __zhView('pages/team/detail/index.wxml')
   const mutated = original.replace('wx:if="{{team.status == 0}}"', 'wx:if="{{team.status < 2}}"')
   assert.notEqual(mutated, original, '负控锚点失效')
   assert.throws(() => assertFullTeamInvitationHidden(mutated), assert.AssertionError)
@@ -347,8 +350,8 @@ test('负控:邀请条件退回 status < 2 时，满员死链契约必须判红'
 
 test('队伍详情与加入邀请采用首载、stale 内容和局部恢复三段式状态', () => {
   assertTeamStateUx(
-    read('pages/team/detail/index.wxml'),
-    read('pages/team/join/index.wxml'),
+    __zhView('pages/team/detail/index.wxml'),
+    __zhView('pages/team/join/index.wxml'),
     read('pages/team/detail/index.json'),
     read('pages/team/join/index.json'),
     read('pages/team/team.wxss'),
@@ -404,8 +407,8 @@ test('邀请缺参只返回来源页；加入失败保留原请求恢复状态',
 })
 
 test('负控:退回纯文字 loading 或移除加入局部错误时，状态契约必须判红', () => {
-  const detail = read('pages/team/detail/index.wxml')
-  const join = read('pages/team/join/index.wxml')
+  const detail = __zhView('pages/team/detail/index.wxml')
+  const join = __zhView('pages/team/join/index.wxml')
   const args = [
     detail,
     join,
@@ -485,7 +488,7 @@ test('j4 F4/F3: leader sees applications on team detail; quitting leaves the pag
   command.success({ code: 200, data: { requestId: body.requestId, state: 'REJECTED', message: '申请状态已变化，请刷新后重试' } })
   assert.equal(h.page.data.recoveryShown, false, '被拒不挂恢复卡')
   assert.equal(JSON.stringify(h.page.data.commandReject), JSON.stringify({ action: 'handle', message: '申请状态已变化，请刷新后重试' }))
-  const wxml = read('pages/team/detail/index.wxml')
+  const wxml = __zhView('pages/team/detail/index.wxml')
   assert.match(wxml, /commandReject\.action === 'handle'/)
 
   const q = loadTeamPage('pages/team/detail/index.js')

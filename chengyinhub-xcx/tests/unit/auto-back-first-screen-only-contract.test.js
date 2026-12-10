@@ -44,7 +44,7 @@ const FIRST_SCREEN_ONLY = [
   {
     wxml: 'pages/search2/result/index.wxml',
     js: 'pages/search2/result/index.js',
-    rows: [/没能完成搜索[\s\S]{0,200}?\/>/],
+    rows: [/title="\{\{L\.searchFail\}\}"[\s\S]{0,200}?\/>/], // 2026-12-09 中英双语:「没能完成搜索」进 i18n/search.js
     reloads: ['onSearchConfirm'],
   },
   {

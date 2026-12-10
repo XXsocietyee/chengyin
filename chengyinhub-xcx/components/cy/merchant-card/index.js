@@ -1,7 +1,9 @@
 // 第九轮 m1-9:地址开地图走 utils/open-address.js,点了才载入;是否给点只看坐标是否成立(与它同一判据)
 function openAddress() { return require('../../../utils/open-address.js') }
 function hasGeo(lat, lng) { const a = Number(lat), b = Number(lng); return lat !== '' && lng !== '' && lat != null && lng != null && isFinite(a) && isFinite(b) && !(a === 0 && b === 0) && Math.abs(a) <= 90 && Math.abs(b) <= 180; }
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     // 第九轮 m1-9:有坐标时地址一点开地图;nav 为真时再给一个「导航」胶囊
     latitude: { type: null, value: null },
@@ -40,9 +42,9 @@ Component({
     'tags, variant, chargeType, capacity': function (tags, variant, chargeType, capacity) {
       let values = [];
       if (variant === 'venue') {
-        if (chargeType === 0 || chargeType === '0') values.push('场地免费');
-        if (chargeType === 1 || chargeType === '1') values.push('场地收费');
-        if (Number(capacity) > 0) values.push('可承接 ' + capacity + ' 人');
+        if (chargeType === 0 || chargeType === '0') values.push(cyI18n.t('mc.free'));
+        if (chargeType === 1 || chargeType === '1') values.push(cyI18n.t('mc.paid'));
+        if (Number(capacity) > 0) values.push(cyI18n.t('mc.capacity', { n: capacity }));
       } else {
         if (typeof tags === 'string') {
           try { tags = JSON.parse(tags); } catch (_) { tags = tags.split(/[,;、，；]+/); }

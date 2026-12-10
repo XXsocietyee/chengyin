@@ -14,6 +14,7 @@ function load(file, app = {}, wx = {}, pages = []) {
       if (name.includes('exit-motion') || name.includes('morph-entrance')) return () => ({});
       // 2026-10-27 L02:共享弹层套了返回守卫(G-2),沙箱里原样返回组件定义
       if (name.includes('native-back-guard')) return { withNativeBackGuard: (definition) => definition };
+      const real = require('../helpers/i18n-require.js')(name, file); if (real) return real;
       return {};
     },
     getApp: () => app, wx, console, getCurrentPages: () => pages
@@ -78,7 +79,7 @@ for (const mode of [1, 2]) {
 }
 
 test('V3-44 发布菜单不再出现快速配置入口', () => {
-  const wxml = fs.readFileSync(path.join(__dirname, '../../components/cy/publish-sheet/index.wxml'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const wxml = require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../../components/cy/publish-sheet/index.wxml')).replace(/<!--[\s\S]*?-->/g, '');
   assert.doesNotMatch(wxml, /快速配置|chooseSimple|publish\/simple/);
   const js = fs.readFileSync(path.join(__dirname, '../../components/cy/publish-sheet/index.js'), 'utf8').replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, '');
   assert.doesNotMatch(js, /publish\/simple/);

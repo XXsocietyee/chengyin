@@ -1,4 +1,5 @@
 'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // F-L5C-06:分享卡/深链直达的帖文详情与收藏页「帖文」页签同样受当前账号社区读闸约束,闸关时不请求社区数据。
 // F-L5C-10:隐私闸在本机已记下明确同意、仅服务端留痕失败时关闭弹窗,留痕待登录后补传。
 const { test } = require('node:test')
@@ -66,7 +67,7 @@ test('帖文详情:社区读闸关(拉取开关后仍关)时展示未开放空�
   await settle()
   assert.equal(p.data.detailState, 'closed')
   assert.equal(app.requests.length, 0)
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/square/detail/index.wxml'), 'utf8')
+  const wxml = __zhView('pages/square/detail/index.wxml')
   assert.match(wxml, /detailState === 'closed'[\s\S]*?社区暂未开放/)
 })
 

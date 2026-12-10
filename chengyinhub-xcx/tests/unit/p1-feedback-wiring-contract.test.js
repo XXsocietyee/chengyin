@@ -1,3 +1,4 @@
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 /* P1 反馈接线契约(2026-08-21)
  *
  * ① 触感:成功时刻必须走 motion.haptic —— 它对减动效用户不震(触感也是动效)、机型 reject 不抛。
@@ -179,9 +180,9 @@ test('无动作状态不得显示按压反馈', () => {
 
 // 2026-11-24 业主决策 L06-058(A):关注成功后本地标记该用户全部评论,不再回读评论分页。
 test('动态评论列表的关注图标必须真正绑定动作并按写回执标记该用户全部评论', () => {
-  const wxml = read('pages/square/detail/index.wxml')
-  const js = read('pages/square/detail/index.js')
-  assert.match(wxml, /class="jia"[^>]*bindtap="commentFollowClick"[^>]*data-index="\{\{index\}\}"[^>]*aria-label="关注\{\{item\.memberNickname \? '：' \+ item\.memberNickname : ''\}\}"/,
+  const wxml = __zhView('pages/square/detail/index.wxml')
+  const js = __zhView.zhJs('pages/square/detail/index.js')
+  assert.match(wxml, /class="jia"[^>]*bindtap="commentFollowClick"[^>]*data-index="\{\{index\}\}"[^>]*aria-label="\{\{item\.memberNickname \? i\.f\('关注：\{name\}', 'name', item\.memberNickname\) : '关注'\}\}"/,
     '评论头像上的 + 按钮不能只有图标，必须绑定当前行并有可读名称')
   assert.match(js, /commentFollowClick\(e\)[\s\S]*e\.currentTarget\.dataset\.index[\s\S]*follow_member_id:\s*item\.memberId/,
     '关注请求必须使用当前评论行的 memberId')

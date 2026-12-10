@@ -1,10 +1,11 @@
 'use strict';
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // 第十二轮 k9-pages:p1 / p2 / p3 / j5 / j6 第二轮复查里剩下的页面问题。每条都在旧代码上判红。
 const assert = require('assert');
 const test = require('node:test');
 const fs = require('fs');
 const path = require('path');
-const read = p => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+const read = p => require('../helpers/i18n-zh-wxml.js').read(path.join(__dirname, '../..', p)); // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 const PRODUCT_DIRS = ['pages', 'components', 'subpackageMember', 'subpackageB', 'subpackageP3', 'subpackageRoam', 'subpackageTools', 'subpackageA'];
 function productFiles(dir, out) {
@@ -55,7 +56,7 @@ test('p1 N-4:别人的参与记录 / 已不存在的记录 → 「链接已失�
 test('p1 N-5 剩余:排行榜游客只说一遍「登录后查看排行榜」;队伍详情游客不写「请重新登录后再打开这支队伍」', () => {
   const lb = read('subpackageP3/pages/growthcenter/leaderboard/index.wxml');
   assert.match(lb, /sub="\{\{boardAuthRequired \|\| boardAccessDenied \? '' : errorMsg\}\}"/);
-  const team = read('pages/team/detail/index.js');
+  const team = __zhView.zhJs('pages/team/detail/index.js');
   assert.doesNotMatch(team, /请重新登录后再打开这支队伍/);
   assert.match(team, /errorSub: authDenied \? '' : refused/);
 });
@@ -102,10 +103,10 @@ test('p1 N-13:别人的券 → 「这张券不在你的券包里 · 返回」,�
 });
 
 test('p1 N-14:没有这一场的票被拒 → 按钮变「去买这一场的票」,去结算', () => {
-  const js = read('pages/team/join/index.js');
+  const js = __zhView.zhJs('pages/team/join/index.js');
   assert.match(js, /ticketRequired: !value\.busy && !!rejected && value\.outcome\.errorCode === 'TICKET_REQUIRED'/);
   assert.match(js, /wx\.navigateTo\(\{ url: '\/pages\/activity\/baoming\/baoming\?activityId=' \+ activityId \}\)/);
-  assert.match(read('pages/team/join/index.wxml'), /wx:elif="\{\{team\.status == 0 && ticketRequired && team\.ownerType == 2\}\}" class="team-action primary" bindtap="goBuyTicket"[\s\S]*?>去买这一场的票<\/view>/);
+  assert.match(__zhView('pages/team/join/index.wxml'), /wx:elif="\{\{team\.status == 0 && ticketRequired && team\.ownerType == 2\}\}" class="team-action primary" bindtap="goBuyTicket"[\s\S]*?>去买这一场的票<\/view>/);
 });
 
 test('p1 N-16:参与详情与订单详情、票夹同叫「开始游戏」', () => {
@@ -155,6 +156,10 @@ test('j5 N8:帖文时间不再读成「刚刚前」', () => {
   const js = read('pages/square/detail/index.js');
   const start = js.indexOf('formatTimeDifference: function');
   const body = js.slice(start, js.indexOf('\n  },', start) + 4);
+  // 2026-12-09 中英双语:时间文案走 pages/square/i18n/square.js(默认中文)
+  const i18n = require('../../utils/i18n.js');
+  i18n.register('square', require('../../pages/square/i18n/square.js'));
+  const tr = (key, params) => i18n.t('square', key, params); // eslint-disable-line no-unused-vars
   const fn = eval('({' + body + '})').formatTimeDifference;
   const now = Date.now();
   global.toTimestamp = (v) => v;

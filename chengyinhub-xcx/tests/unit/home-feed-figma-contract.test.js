@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
+const read = (relativePath) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, relativePath));
 const { decorateFeedCards } = require('../../utils/index/feed-card.js');
 
 test('feed 图片只按真实数量渲染：单图铺满，四张及以上取四张', () => {

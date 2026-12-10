@@ -1,3 +1,4 @@
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // qx-b4 U06-01:席位/邀请/阻塞码只翻译 B6 投影;已撤回字段不读;未知不写 0。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -30,7 +31,7 @@ test('阻塞码按服务端码分支,不解析中文', () => {
 });
 
 test('加入按钮仍由 /join 回包裁决:阻塞提示不禁用按钮', () => {
-  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/team/join/index.wxml'), 'utf8');
+  const wxml = __zhView('pages/team/join/index.wxml');
   assert.match(wxml, /joinHint && !joined/);
   assert.doesNotMatch(wxml, /joinHint[^}]*disabled/);
 });
@@ -72,8 +73,8 @@ test('页头当前成员只显示有限数字:真实 0 保留,缺一侧不编 0/
 });
 
 test('详情和加入页头不把缺人数编成 0,席位空位仍只认服务端', () => {
-  const detail = fs.readFileSync(path.join(__dirname, '../../pages/team/detail/index.wxml'), 'utf8');
-  const join = fs.readFileSync(path.join(__dirname, '../../pages/team/join/index.wxml'), 'utf8');
+  const detail = __zhView('pages/team/detail/index.wxml');
+  const join = __zhView('pages/team/join/index.wxml');
   assertMemberHeader(detail);
   assertMemberHeader(join);
   assert.deepEqual(s.openSeats({ maxMembers: null, joinedCount: 2 }, {}), []);

@@ -8,7 +8,9 @@ function retryLabel(title, retry) {
   return action;
 }
 
+const cyI18n = require('../cy-i18n.js');
 Component({
+  behaviors: [cyI18n.behavior],
   properties: {
     icon: { type: String, value: '' },
     title: { type: String, value: '出错了' },
@@ -49,7 +51,7 @@ Component({
     // 父组件(如 cy-state-shell)可能在挂上之后才把 autoBack 翻成 true:只在 attached 读一次会只剩空白占位
     autoBack() { if (this._attached) this._openAutoBack(); },
     'title, retry': function (title, retry) {
-      this.setData({ retryLabel: retryLabel(title, retry) });
+      this.setData({ retryLabel: cyI18n.z(retryLabel(title, retry)) });
     },
   },
   methods: {

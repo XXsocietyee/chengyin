@@ -546,7 +546,7 @@ function assertActionTokenContract(dateSheet, dateSheetWxml, fabu, tokens) {
   // 「完成」不再是标题行右端的一颗文字,而是 cy-sheet footer 同档的整宽主按钮。
   assert.match(
     dateSheetWxml,
-    /<cy-btn variant="primary"[^>]*bindtap="onConfirm">\{\{confirmText\}\}<\/cy-btn>/,
+    /<cy-btn variant="primary"[^>]*bindtap="onConfirm">\{\{(?:L\['z\.' \+ confirmText\] \|\| )?confirmText\}\}<\/cy-btn>/,
     '完成必须是主按钮，且仍然只发 confirm 这一条事件',
   )
   assert.match(dateSheetWxml, /class="ds-close"[^>]*bindtap="onCancel"/, '✕ 走 cancel，与点遮罩同一条出口')
@@ -698,7 +698,7 @@ test('negative control: P06 把 ✕ 染成主动作色(和完成塌成一个语�
 test('negative control: P06 「完成」退回标题行的一颗文字时合同必须判红', () => {
   const wxml = read(FILES.dateSheetWxml)
   const mutated = wxml.replace(
-    /<cy-btn variant="primary"[^>]*bindtap="onConfirm">\{\{confirmText\}\}<\/cy-btn>/,
+    /<cy-btn variant="primary"[^>]*bindtap="onConfirm">\{\{(?:L\['z\.' \+ confirmText\] \|\| )?confirmText\}\}<\/cy-btn>/,
     '<view class="ds-btn-confirm" bindtap="onConfirm">{{confirmText}}</view>',
   )
   assert.notEqual(mutated, wxml, '负控未命中完成主按钮')

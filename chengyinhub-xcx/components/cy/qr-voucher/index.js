@@ -3,9 +3,10 @@
  * 码卡永远浅色(扫码对比度物理要求),暗底页上即浅色浮层。 */
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 
+const cyI18n = require('../cy-i18n.js');
 Component({
   options: { multipleSlots: true },
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, cyI18n.behavior],
   properties: {
     show:          { type: Boolean, value: false },
     embedded:      { type: Boolean, value: false }, // 已在宿主 scene-sheet 内时只渲染码卡正文

@@ -1,4 +1,5 @@
 'use strict'
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 // 队伍邀请码胶囊(pages/team/detail):节拍是不碰 wx 的纯逻辑(pages/team/utils/invite-pill.js),
 // 页面只按节拍换类名。这里用假时钟把三拍、收起、复制、离页、退队各走一遍,再静态钉住出现条件与动效写法。
 const test = require('node:test')
@@ -185,7 +186,7 @@ test('离页落到终态、卸载清掉定时器、退队 / 换人清码时胶�
 })
 
 test('结构:出现条件跟着可邀请判定走;三处可点都有按压态与读屏语义;邀请队友与分享卡原样', () => {
-  const wxml = read('pages/team/detail/index.wxml')
+  const wxml = __zhView('pages/team/detail/index.wxml')
   const start = wxml.indexOf('<view wx:if="{{joined && team.status == 0 && team.inviteCode}}" class="ivp ')
   assert.ok(start > 0, '胶囊必须只在 在队 + 招募中 + 有码 时渲染')
   const block = wxml.slice(start, wxml.indexOf('<view class="team-actions cy-fade-in" wx:if="{{team.status == 0}}">'))

@@ -4,7 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const root = path.resolve(__dirname, '../..');
-const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+const read = relative => require('../helpers/i18n-zh-wxml.js').read(path.join(root, relative)); // 2026-12-09:WXML 的 {{L.key}} 换回中文
 
 test('玩家设置页按商家和渠道显式 opt-in，默认关闭且 opt-out 走同一追加接口', () => {
   const component = read('pages/shezhi/components/marketing-consent/index.js');

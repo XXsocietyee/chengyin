@@ -474,7 +474,7 @@ test('恢复记录:暂停中(无会话时钟)切后台,排队中的保存立刻�
 
 test('恢复记录:结算清记录时撤掉排队的保存', () => {
   const src = require('node:fs').readFileSync(require.resolve('../../pages/roam/index.js'), 'utf8')
-  const at = src.indexOf("if (!memory.writeRecovery(null)) return this._recoveryFailure('结果已确认")
+  const at = src.indexOf("if (!memory.writeRecovery(null)) return this._recoveryFailure(T('rcRecoveryUpd', '结果已确认")
   assert.ok(at > 0)
   const before = src.slice(at - 260, at)
   assert.match(before, /clearTimeout\(this\._recoverySaveTimer\); this\._recoverySaveTimer = null;/)

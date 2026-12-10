@@ -14,7 +14,7 @@
   <!-- contact:正文下就地放一颗微信客服会话按钮(open-type="contact"),如提现需在客服会话确认 -->
   <view wx:elif="{{contact}}" class="mh__editable">
     <text wx:if="{{content}}" class="mh__content">{{content}}</text>
-    <button class="mh__contact" open-type="contact" hover-class="cy-pressed" aria-label="联系客服">联系客服</button>
+    <button class="mh__contact" open-type="contact" hover-class="cy-pressed" aria-label="{{L['mh.contact']}}">{{L['mh.contact']}}</button>
   </view>
 </cy-modal>
 <!-- 已登记危险写(utils/danger-actions.js)走三段式确认;modal.show({ dangerKey, dangerParams, success }) 路由到这里 -->

@@ -7,7 +7,7 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.join(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => require('../helpers/i18n-zh-wxml.js').read(path.join(ROOT, rel))
 
 function applyPatch(target, patch) {
   Object.entries(patch).forEach(([key, value]) => {
@@ -62,7 +62,7 @@ test('资料页:头像两处都是 open-type="chooseAvatar",昵称输入框是 t
 
 test('cy-field:type=nickname 时失焦带回的微信昵称也算一次输入', () => {
   let def
-  vm.runInNewContext(read('components/cy/field/index.js'), { Component: (d) => { def = d } })
+  vm.runInNewContext(read('components/cy/field/index.js'), { Component: (d) => { def = d }, require: (id) => require('../helpers/i18n-require.js')(id) })
   const events = []
   const comp = Object.assign({}, def.methods, {
     data: Object.assign({}, { inputType: 'nickname', value: '', showCount: false, disabled: false, readonly: false }),

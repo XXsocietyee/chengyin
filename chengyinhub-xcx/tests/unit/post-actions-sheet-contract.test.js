@@ -1,3 +1,4 @@
+const __zhView = require('../helpers/i18n-zh-view.js') // 2026-12-09 中英双语:按中文词典还原模板再断言
 /**
  * cy-post-actions 契约(Figma 347:737)。
  * 钉三件容易被后来的人「顺手改回去」的事:
@@ -15,9 +16,9 @@ const { createRequire } = require('node:module')
 const ROOT = path.resolve(__dirname, '../..')
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 
-const WXML = read('pages/square/components/cy/post-actions/index.wxml')
+const WXML = __zhView('pages/square/components/cy/post-actions/index.wxml')
 const WXSS = read('pages/square/components/cy/post-actions/index.wxss')
-const JS = read('pages/square/components/cy/post-actions/index.js')
+const JS = __zhView.zhJs('pages/square/components/cy/post-actions/index.js')
 const JSON_SRC = read('pages/square/components/cy/post-actions/index.json')
 
 test('帖文菜单使用真实依赖可注册，删除仍先打开确认闸', () => {
