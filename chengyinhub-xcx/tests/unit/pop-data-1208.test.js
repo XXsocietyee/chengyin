@@ -51,3 +51,7 @@ test('预览夹具喂原型开局状态,经 present() → 背包读数卡 = 5 / 
   assert.deepEqual(bagMod.statModel(b.valueRows, b.names || null).map((r) => r.name + '=' + r.value), ['生命值=5', '体力=10', '幸运值=3'])
   assert.match(read('pages/play/index.js'), /if \(that\.data\.isPreview && d\.themeView && typeof that\._applyThemeView === 'function'\) that\._applyThemeView\(d\.themeView\);/)
 })
+
+test('背包物品页不再另列「生命值 5 / 5」一行(原型只有顶上的读数卡)', () => {
+  assert.doesNotMatch(read('pages/play/theme-backpack.wxml').replace(/<!--[\s\S]*?-->/g, ''), /wx:if="\{\{lookOn && themeBag\.hpEnabled\}\}"/)
+})
