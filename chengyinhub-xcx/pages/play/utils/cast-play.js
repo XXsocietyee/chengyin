@@ -15,6 +15,7 @@ const cyToast = require('../../../utils/toast.js');
 const audioSession = require('./audio-session.js');
 const { handPara } = require('./story-font.js');   // 台词段首「[手写]」同正文:这一段用手写体
 const { CAST_COLORS, normalizeCast, face, routeCastRow, remember, cached } = require('../../../utils/cast-config.js');   // 两个分包共用的配置规范化与缓存
+const { motionScale } = require('../../../utils/motion-scale.js');
 
 const VOICE_HIDDEN_CODES = ['CAST_TTS_NOT_CONFIGURED', 'CAST_VOICE_NONE', 'CAST_DISABLED'];
 const TICKS = 5;
@@ -455,7 +456,8 @@ function methods(req) {
       const voiceKey = item.voice && !this._castVoiceOff ? item.lineKey : '';
       const card = cardView(this._cast, item.whoId, { trust: this._castMine().trust, reached, voiceKey });
       if (!card) return;
-      this.setData({ 'cast.card': Object.assign(card, { in: !!this.data.reducedMotion }) },
+      clearTimeout(this._castCardT);
+      this.setData({ 'cast.card': Object.assign(card, { in: !!this.data.reducedMotion, out: false }) },
         () => { if (!this.data.reducedMotion) setTimeout(() => { if (!this._playDisposed) this.setData({ 'cast.card.in': true }); }, 20); });
       // 服务端按本局进度裁线索:缓存的配置可能是开局前读的,还有锁住的就补读一次,读到后原卡就地刷新线索
       const topicId = str(this.data.topicId);
@@ -469,7 +471,16 @@ function methods(req) {
         if (fresh) this.setData({ 'cast.card.clues': fresh.clues });
       });
     },
-    closeCastCard() { this.setData({ 'cast.card.show': false }); },
+    /** 关:先收回到起点(原型 sheet close:sheetUnmorph + 380ms 后移除),再卸载;减少动态直接卸 */
+    closeCastCard() {
+      const c = this.data.cast && this.data.cast.card;
+      if (!c || !c.show || c.out) return;
+      if (this.data.reducedMotion) { this.setData({ 'cast.card.show': false }); return; }
+      const id = c.id;
+      this.setData({ 'cast.card.out': true });
+      clearTimeout(this._castCardT);
+      this._castCardT = setTimeout(() => { const cur = this.data.cast && this.data.cast.card; if (!this._playDisposed && cur && cur.out && cur.id === id) this.setData({ 'cast.card.show': false, 'cast.card.out': false }); }, 380 * motionScale());
+    },
     /** 角色卡上的播放:放刚点的那一句 */
     playCastCardVoice() { const key = this.data.cast.card.voiceKey; if (key) this._castPlay(key); },
     /** 正文里「▶︎ 0:08」 */

@@ -17,6 +17,7 @@ const KIT_LABELS = {
   scan: '扫码参与', bingo: '九宫格', blindTaste: '闭眼盲品', dailySign: '今日城市签', objectCard: '拍物成卡', check: 'D20', musicCorner: '音乐角',
 };
 const { TYPE_OF } = require('./playkit-view.js');
+const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');   // 玩法开始卡的开关动效(原型 pop())
 const SEG_OF_TYPE = {};
 Object.keys(TYPE_OF).forEach((seg) => { if (!SEG_OF_TYPE[TYPE_OF[seg]]) SEG_OF_TYPE[TYPE_OF[seg]] = seg; });
 function kitLabel(key) { return KIT_LABELS[key] || KIT_LABELS[SEG_OF_TYPE[key]] || ''; }
@@ -146,19 +147,19 @@ function methods() {
         place: placeName && !shell.sameStation(placeName, title) ? placeName : '', arrived: !!(place ? place.arrived || place.done : node.arrived),
         lede: shell.storyLead(node, pk.kit), station: head.station, chapter: head.chapter,
         mode: 'embed', modes: true,
-      } });
+      } }, () => lkPopIn(this));   // 原型 pop():从按下的故事流站卡长出
     },
     /** 封面图加载完再淡入(占位底色先在;减弱动态在 wxss 里不走过渡) */
     onKitCoverLoad() { if (this.data.kitStart && this.data.kitStart.show) this.setData({ 'kitStart.coverIn': true }); },
     /** 封面图挂了:不留破图,回插图 */
     onKitCoverError() { if (this.data.kitStart && this.data.kitStart.show) this.setData({ 'kitStart.cover': '' }); },
-    closeKitStart() { this.setData({ 'kitStart.show': false }); },
+    closeKitStart() { lkPopOut(this, () => this.setData({ 'kitStart.show': false })); },
     pickKitMode(e) { this.setData({ 'kitStart.mode': (e.currentTarget.dataset.mode === 'full') ? 'full' : 'embed' }); },
     /** 「开始」:故事流入口按所选方式开(全屏 = 同一个 kit 盖整屏,退出回到流里) */
     confirmKitStart() {
       const ks = this.data.kitStart || {};
-      if (!ks.show) return;
-      this.setData({ 'kitStart.show': false });
+      if (!ks.show || (this.data.lkMo && this.data.lkMo.out)) return;
+      lkPopOut(this, () => this.setData({ 'kitStart.show': false }));   // 原型 pop 按钮:close() 与动作同时起
       this._kitStartFull = ks.mode === 'full' ? ks.nodeId : '';
       this.startStoryGame({ currentTarget: { dataset: { nodeid: ks.nodeId } } });
     },

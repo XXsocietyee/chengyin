@@ -9,8 +9,8 @@
   <view class="wk__mid" wx:if="{{view.next}}" aria-live="polite">
     <view class="wk__arrow" style="transform:rotate({{view.next.arrived || view.next.needle === null ? 0 : view.next.needle}}deg)" aria-hidden="true"><view class="wk__tip"></view></view>
     <view class="wk__d" aria-label="{{view.next.distText || ''}}">
-      <text class="wk__m">{{view.next.arrived ? '0' : (view.next.meters !== null && view.next.meters < 1000 ? view.next.meters : (view.next.distText || '—'))}}</text>
-      <text class="wk__u" wx:if="{{view.next.arrived || (view.next.meters !== null && view.next.meters < 1000)}}">米</text>
+      <text class="wk__m">{{view.next.arrived ? '0' : (view.next.meters !== null ? view.next.meters : '—')}}</text>
+      <text class="wk__u" wx:if="{{view.next.arrived || view.next.meters !== null}}">米</text>
     </view>
     <text class="wk__nt">{{view.next.arrived ? '' : '下一站 · '}}{{view.next.name}}</text>
     <text class="wk__turn">{{view.next.arrived ? '你到了' : view.next.minText}}</text>
@@ -23,12 +23,12 @@
     <view class="wk__btn wk__btn--s" bindtap="onNav" aria-role="button" aria-label="导航到{{view.next.name}}" hover-class="cy-pressed" hover-stay-time="80"><text>导航</text></view>
     <view class="wk__btn wk__btn--s" bindtap="onStart" aria-role="button" aria-label="我已到达，回到这一站" hover-class="cy-pressed" hover-stay-time="80"><text>我已到达</text></view>
   </view>
-  <view class="wk__arr" wx:elif="{{view.next}}">
-    <text class="wk__arr-k">到了{{view.progress.text ? ' · ' + view.progress.text : ''}}</text>
+  <view class="wk__arr {{up ? 'is-up' : ''}}" wx:elif="{{view.next}}">
+    <text class="wk__arr-k">到了{{view.next.num ? ' · 第 ' + view.next.num + ' 站' : ''}}</text>
     <text class="wk__arr-t">{{view.next.name}}</text>
     <view class="wk__btn wk__btn--pri" bindtap="onStart" aria-role="button" aria-label="开始这一站" hover-class="cy-pressed" hover-stay-time="80"><text>开始这一站</text></view>
   </view>
-  <view class="wk__arr" wx:else>
+  <view class="wk__arr {{up ? 'is-up' : ''}}" wx:else>
     <text class="wk__arr-t">这一章走完了</text>
     <view class="wk__btn wk__btn--pri" bindtap="onClose" aria-role="button" aria-label="回到故事" hover-class="cy-pressed" hover-stay-time="80"><text>回到故事</text></view>
   </view>

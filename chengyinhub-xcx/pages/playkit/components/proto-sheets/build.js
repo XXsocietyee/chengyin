@@ -98,7 +98,7 @@ function recapView(src) {
     score: { total: String(Math.round(total)), of: '分 / ' + max, w: (pct * 100).toFixed(1) + '%' },
     facts: [
       { v: done + '/' + nodes.length, k: '走过的站' },
-      text(s.km) ? { v: text(s.km), k: '公里' } : null,
+      { v: text(s.km) || '—', k: '公里' },   /* 原型 recapSheet 总是四格;没有里程写「—」,不让四列网格空一列 */
       { v: String(minutesOf(s.sec)), k: '分钟' },
       { v: String(right), k: '一次答对' },
     ].filter(Boolean),
@@ -112,14 +112,14 @@ function recapView(src) {
 /* 原型 stop.js settings():四个开关,每个一行小字;开关状态读页面原有数据 */
 function settingsView(src) {
   const s = src || {};
-  const who = text(s.who);
   return {
     kicker: '设置', title: '游玩设置', empty: '',
     toggles: [
       { key: 'motion', t: '动态效果', d: '章节开场与背景动画', on: !s.reducedMotion },
       { key: 'type', t: '大字号', d: '阅读文字放大一档', on: !!s.readingBig },
-      { key: 'voice', t: '角色语音', d: who ? who + ' 开口说话' : '开口说话', on: !!s.narrationOn },
-      { key: 'music', t: '背景音乐', d: '主题配乐', on: s.themeBgmOn !== false },
+      /* 业主 11-25:声音只有两个独立开关「旁白」「背景音乐」;名字、小字与工具卡那两行一字不差,读写同一份状态 */
+      { key: 'voice', t: '旁白', d: '把故事读给你听', on: !!s.narrationOn },
+      { key: 'music', t: '背景音乐', d: '这条线自己的音乐和环境声', on: s.themeBgmOn !== false },
     ],
   };
 }

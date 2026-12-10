@@ -118,7 +118,7 @@
           aria-role="button" aria-label="通关纪念卡,轻点翻面" hover-class="none">
       <view class="cfs__card">
         <view class="cfs__face cfs__front">
-          <view class="cfs__img {{souvenir.cover ? '' : 'cfs__img--none'}}" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /></view>
+          <view class="cfs__img {{souvenir.cover ? '' : 'cfs__img--none'}}" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" binderror="onSouvenirCoverErr" /></view>
           <view class="cfs__body">
             <view class="cfs__k">{{souvenir.kicker}}</view>
             <view class="cfs__t">{{souvenir.title}}</view>
@@ -129,7 +129,7 @@
           <view class="cfs__foil"></view><view class="cfs__glare"></view>
         </view>
         <view class="cfs__face cfs__back">
-          <view class="cfs__map" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /><view class="cfs__lit"><view class="cfs__lit-line"></view><view class="cfs__lit-dot" wx:for="{{souvenir.chapters}}" wx:key="index" style="left:{{item.x}}%;"></view></view></view>
+          <view class="cfs__map" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" binderror="onSouvenirCoverErr" /><view class="cfs__lit"><view class="cfs__lit-line"></view><view class="cfs__lit-dot" wx:for="{{souvenir.chapters}}" wx:key="index" style="left:{{item.x}}%;"></view></view></view>
           <view class="cfs__chs"><view class="cfs__ch" wx:for="{{souvenir.chapters}}" wx:key="index"><text class="cfs__chn">{{item.n}}</text><text class="cfs__cht">{{item.t}}</text></view></view>
           <view class="cfs__ph" wx:if="{{souvenir.photos.length}}"><image class="cfs__phi" wx:for="{{souvenir.photos}}" wx:key="index" src="{{item}}" mode="aspectFill" aria-hidden="true" /></view>
           <view class="cfs__foil"></view><view class="cfs__glare"></view>

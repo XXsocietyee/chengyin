@@ -17,7 +17,7 @@ test('游玩页只有一颗背包入口,在原型 .hud2__r 的位置(进度药�
   const acts = wxml.slice(wxml.indexOf('<view class="fx-story__acts">'))
   assert.match(acts, /^<view class="fx-story__acts">\s*<!--[^>]*-->\s*<view class="fx-story__act" wx:if="[^"]*" bindtap="openThemeBackpack"/)
   assert.ok(wxml.indexOf('theme-gpill') < wxml.indexOf('bindtap="openThemeBackpack"'), '进度药丸在背包之前')
-  assert.match(acts, /<text class="pbag-n" wx:if="\{\{themeBag\.items\.length \+ themeBag\.clues\.length\}\}"/)
+  assert.match(acts, /<text class="pbag-n" wx:if="\{\{themeBag\.counts\.items \+ themeBag\.counts\.clues\}\}"/)
   assert.match(read('pages/play/index.json'), /"proto-bag": "\/pages\/playkit\/components\/proto-bag\/index"/)
 })
 

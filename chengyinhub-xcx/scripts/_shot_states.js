@@ -238,7 +238,7 @@ const SAMPLE = {
   music: ['qa', { mode: 'PICK', title: '这段出自 1937 年《马路天使》的旋律是？', audioUrl: '', options: [{ id: 'o1', label: '《四季歌》' }, { id: 'o2', label: '《夜上海》' }, { id: 'o3', label: '《天涯歌女》' }] }],
   qaShot: ['qa', { mode: 'SHOT', title: '拍一张“梧桐”', shotNote: '拍到梧桐树或梧桐叶' }],
   hangman: ['hangman', { title: '补出这条老马路的名字', format: '___' }],
-  branch: ['branch', { startStepId: 'a', steps: [{ id: 'a', title: '门楼下的选择', body: '团长在牌楼下停住，回头看你。', options: [{ label: '跟它进弄堂', next: 'b' }, { label: '目送它离开', next: 'c' }] }] }],
+  branch: ['branch', { startStepId: 'a', steps: [{ id: 'a', title: '门楼下的选择', body: '团长在牌楼下停住，回头看你。', options: [{ id: 'o1', label: '跟它进弄堂', next: 'b' }, { id: 'o2', label: '目送它离开', next: 'c' }] }] }],
   blindTaste: ['blindTaste', { title: '闭上眼，尝一口', hint: '先闻，再尝', options: [{ key: 'a', label: '桂花' }, { key: 'b', label: '茉莉' }, { key: 'c', label: '玫瑰' }] }],
   sort: ['sort', { prompt: '按年代从早到晚排好', items: [{ label: '外滩开埠 1843' }, { label: '大世界开业 1917' }, { label: '国际饭店落成 1934' }, { label: '东方明珠落成 1994' }] }],
   match: ['match', { prompt: '把老路名和今天的路名连起来', left: [{ label: '霞飞路' }, { label: '静安寺路' }, { label: '福煦路' }, { label: '贝当路' }], right: [{ label: '淮海中路' }, { label: '南京西路' }, { label: '延安中路' }, { label: '衡山路' }] }],
@@ -246,22 +246,22 @@ const SAMPLE = {
   barter: ['barter', { title: '用手上的东西换到一张老唱片', items: [{ id: 'cake', name: '一包桂花糕' }, { id: 'key', name: '一把旧钥匙' }, { id: 'stamp', name: '一枚邮票' }, { id: 'disc', name: '老唱片' }, { id: 'map', name: '一张地图' }], start: ['cake'], goals: [{ label: '老唱片', need: 'disc' }], offers: [{ key: '弄堂口的阿婆', give: 'cake', get: 'key' }, { key: '邮政大楼门卫', give: 'key', get: 'stamp' }, { key: '唱片店老板', give: 'stamp', get: 'disc' }, { key: '路过的学生', give: 'cake', get: 'map' }] }],
   accusation: ['qa', { mode: 'PICK', title: '是谁把信藏进了邮筒？', options: [{ id: 's1', label: '邮差老周' }, { id: 's2', label: '弄堂口的阿婆' }, { id: 's3', label: '唱片店老板' }] }],
   estimate: ['estimate', { title: '国际饭店落成时，它有多少米高？', min: 20, max: 150, unit: '米' }],
-  pricePair: ['pricePair', { title: '哪一张是这一章写到的地方？', items: [{ label: 'A' }, { label: 'B' }, { label: 'C' }, { label: 'D' }] }],
+  pricePair: ['pricePair', { title: '哪一张是这一章写到的地方？', items: [{ name: 'A' }, { name: 'B' }, { name: 'C' }, { name: 'D' }] }],   // 服务端 items[{id, name, imageUrl}](ARS 3125-3146)
   hidden: ['hiddenObject', { title: '在图里找到藏起来的猫', imageUrl: '', hotspots: [{ label: '猫' }] }],
   predict: ['predict', { question: '明天下午三点，团长会出现在哪条街？', options: [{ key: 'a', label: '永嘉路' }, { key: 'b', label: '襄阳南路' }, { key: 'c', label: '建国西路' }] }],
   random: ['random', { deckName: '翻一张，完成卡上的任务', cards: [{ text: '找一扇蓝色的门，拍下来' }, { text: '问一位路人：这条路以前叫什么？' }, { text: '在梧桐下站一分钟，听听风' }, { text: '找到一块写着年份的门牌' }] }],
-  profile: ['profile', { title: '给自己建一份档案', questions: [{ key: 'code', kind: 'text', label: '你的代号', placeholder: '比如：夜行者', maxLength: 12 }, { key: 'want', kind: 'text', label: '你最想找回的东西', placeholder: '比如：一封信', maxLength: 12 }, { key: 'pace', kind: 'text', label: '你走路快还是慢', placeholder: '快 / 慢', maxLength: 12 }] }],
+  profile: ['profile', { title: '给自己建一份档案', questions: [{ key: 'code', kind: 'text', label: '你的代号', maxLength: 12 }, { key: 'want', kind: 'text', label: '你最想找回的东西', maxLength: 12 }, { key: 'pace', kind: 'text', label: '你走路快还是慢', maxLength: 12 }] }],   // 服务端题目 {key, label, kind, required:true, maxLength, options?},不下发 placeholder(ARS 3480-3500)
   note: ['note', { title: '给下一个走到这里的人留一句话', presets: ['抬头看屋檐', '慢一点走', '右手边有惊喜', '这里的风很好'] }],
   mixer: ['mixer', { title: '这首老歌里，哪一轨被静音了？', tracks: [{ label: '钢琴' }, { label: '小号' }, { label: '鼓' }, { label: '人声' }] }],
   bingo: ['bingo', {}],
   steps: ['steps', { goal: 600 }],
-  react: ['reaction', { rounds: 3, kicker: '屏幕一变色就点' }],
+  react: ['reaction', { rounds: 3, kicker: '屏幕一变色就点', goalMs: 320 }],   // 校验器要求 goalMs(Validator 2972)
   shake: ['ballShake', { goal: 6, kicker: '倾斜手机，让球撞到边缘 6 次' }],
   quiet: ['quietHold', { seconds: 8, kicker: '在弄堂里保持安静 8 秒' }],
   compass: ['compass', { bearing: 90, kicker: '把手机转向黄浦江的方向（东），对准保持 3 秒', holdSeconds: 3 }],
   shout: ['shout', { seconds: 3, kicker: '对着空旷的江面喊一嗓子，连续喊满 3 秒' }],
   countdown: ['countdown', { seconds: 45, kicker: '一盏灯油烧完之前，找到街角的红色邮筒' }],
-  stopwatch: ['stopwatch', { targetSeconds: 10, kicker: '心里默数，在第 10 秒停下' }],
+  stopwatch: ['stopwatch', { targetSeconds: 10, kicker: '心里默数，在第 10 秒停下', toleranceMs: 300 }],   // 校验器要求 toleranceMs(Validator 3071)
   photoCheck: ['photoCheck', { title: '拍下一块写着路名的蓝色路牌', shotNote: '画面里要能看清路名' }],
   check: ['check', { skill: '敏捷', tier: 'medium', successText: '你稳稳翻了过去。', failText: '脚下一滑，再试一次。' }],
   typeIn: ['typeIn', { title: '30 秒内照着打出这一行', target: '梧桐深处有人家', seconds: 30 }],
@@ -273,15 +273,17 @@ const SAMPLE = {
 };
 // 编辑器试玩构造器没有的段:走玩家页 pickPlayKit(服务端会话视图 → kit),与真实下发同一条路
 const VIEW_SEG = {
-  compare: ['compare', { prompt: '两条时间线，哪几处对不上？', left: { title: '报纸上', events: [{ id: 'l1', label: '1934 落成' }, { id: 'l2', label: '1937 停业' }] }, right: { title: '门卫的回忆', events: [{ id: 'r1', label: '1934 落成' }, { id: 'r2', label: '1938 停业' }] } }],
+  compare: ['compare', { prompt: '两条时间线，哪几处对不上？', left: { label: '报纸上', items: [{ id: 'l1', time: '1934', text: '大楼落成' }, { id: 'l2', time: '1937', text: '舞厅停业' }] }, right: { label: '门卫的回忆', items: [{ id: 'r1', time: '1934', text: '大楼落成' }, { id: 'r2', time: '1938', text: '舞厅停业' }] } }],
   musiccorner: ['musicCorner', { title: '治愈音乐角', trackName: '店主的歌单', durationSeconds: 180 }],
   diyname: ['diyName', { title: '给你的作品起个名字', suggestions: ['梧桐信', '慢邮差'], maxLength: 16 }],
-  slowtask: ['slowTask', { title: '跨日慢任务' }],
+  slowtask: ['slowTask', { title: '跨日慢任务', waitDays: 1, started: false, claimed: false, daysLeft: 1 }],   // 服务端恒给 waitDays / started / claimed / daysLeft(ARS 2990-3009)
   silentorder: ['silentOrder', { title: '沉默点单', rule: '不说话，只用手势点一杯咖啡', limitSeconds: 60 }],
   objectCard: ['photoCheck', { title: '拍下一件老物件，做成能转着看的藏品卡', mode: 'CARD', cardTitle: '老物件' }],
   album: ['album', { images: [] }],
 };
 
+/* 服务端九格的达成条件,位序即格序(chengyinhub-system BingoCells.CELLS) */
+const BINGO_HOW = ['完成第 1 个点', '完成 3 个点', '完成 5 个点', '一天内完成 3 个点', '两天各来一次', '连续两天来', '周末来一次', '完成 8 个点', '中午前完成一次'];
 const BINGO_DEMO = { title: '走到一处点亮一格，连成一线就换奖', cells: ['永嘉路', '慎成里', '嘉澜庭', '襄阳南路', '步高里', '建国西路', '陕西南路', '衡山路', '复兴中路'], lit: [0, 1, 4] };
 
 // 原型试玩用的图:文件名就是原型 web/assets/chapters|covers 下的原名(HARNESS.md 让拷进 _fixtures/parity 的那一批),
@@ -302,7 +304,8 @@ function kitFor(key, opts) {
     const { pickPlayKit } = require('../pages/play/utils/playkit-view.js');
     const segVal = Object.assign({}, cfg);
     // 原型 DEMO.album 是 4 张(imgs: [0, 1, 2, 3] → PIC(i) = 这条路线第 i % 3 站的配图);_fixtures/parity 下有几张用几张
-    if (key === 'album') segVal.images = DEMO_PICS.album.map(img).filter(Boolean);
+    // 服务端开局给作者配图 config.album.images = [{url, line}](ARS 2907);albumKit 把它放进 authorImages,玩家页不渲染 —— 线上开局就是上传态,harness 照实拍
+    if (key === 'album') segVal.images = DEMO_PICS.album.map(img).filter(Boolean).map((url) => ({ url, line: '' }));
     const view = { sessionId: 'harness', version: 1, status: 'RUNNING', config: key === 'album' ? { outcomeRulesVersion: 1 } : {}, playKit: { [seg]: segVal } };
     kit = pickPlayKit(view, new Date());
   } else {
@@ -318,18 +321,26 @@ function kitFor(key, opts) {
       // 原型 DEMO.check 的 attr: ['敏捷', 2]:掷之前就列着这一条加值(编辑器试玩构造器不带 mods,这里按会话视图的形状补上)
       // 起始态是「还没抛 / 还没掷」:编辑器试玩构造器自带一个演示结果(face / values),留着的话 start 那张拍到的是结果行
       if (key === 'coin') delete kit.face;
+      // 服务端 d20 视图没有 successText / failText / 试玩标记,kicker 只在配置里给了才有(ARS 3055-3066;PKV preview:false)
+      if (key === 'd20') { kit.preview = false; kit.kicker = ''; delete kit.successText; delete kit.failText; }
       if (key === 'dice') delete kit.values;
       // 原型 KIT.steps 是演示自动走:400ms 后拍到的已经是「600 步 ✓ 走够了 + 继续」;这边把已走步数摆到目标,拍同一态
       if (key === 'steps') kit.steps = kit.goal;
+      // 服务端签到在领取前只给 {signer, sealText, claimedDate, lines: []},不下发签号(ARS 3011-3020)
+      if (key === 'dailySign') Object.assign(kit, { lines: [], serialLabel: '', claimed: false, revealed: false });
+      // 服务端分支 currentStep.options[{id, label}] → kit {id, t} + stepId + writable(ARS 4183-4200 / PKV)
+      if (key === 'branch') Object.assign(kit, { stepId: 'a', writable: true, options: (kit.options || []).map((op, i) => ({ id: 'o' + (i + 1), t: op.t })) });
+      // 服务端题目恒 required:true(ARS 3480-3500)
+      if (key === 'profile') kit.questions = (kit.questions || []).map((q) => Object.assign({}, q, { required: true }));
       // 原型 KIT.scan 开局是二维码框 +「扫一扫」,回执(商家那句)扫完才有;题目 = 原型 DEMO.scan.title
-      if (key === 'scan') { kit.scanReply = kit.reply; kit.reply = ''; kit.title = '扫一扫店门口的码，老板会回你一句话'; }
-      if (key === 'check') { kit.mods = [{ label: '敏捷', value: 2, held: true }]; kit.title = '翻过这道矮墙？'; }   // 题目 = 原型 DEMO.check.title(线上是这一站的名字)
+      if (key === 'scan') { kit.scanReply = kit.reply; kit.reply = ''; delete kit.title; }   // 服务端 scan 段不带题目(ARS 3241-3266),组件退回「扫描这一站的二维码」
+      // 服务端 check 视图 {exhausted, checkId, present, skill, tier, mods[{when, value, label, held}], advantage, disadvantage}:没有题目、没有成败文案(落定文案在回执里)
+      if (key === 'check') { kit.mods = [{ when: '', label: '敏捷', value: 2, held: true }]; delete kit.title; delete kit.successText; delete kit.failText; }
     }
   }
   if (!kit) throw new Error('no kit for ' + key);
   // 相册:会话视图给出的是「玩家补照片」的相册(images 空、要上传);原型 DEMO.album 是翻看作者放的 4 张 —— 把作者图当作要翻的那几张,不出上传入口
   // 组件读 images[i].url(同完成回执的形状),作者图是一串地址,这里包成 { url }
-  if (key === 'album') Object.assign(kit, { title: '翻一翻这一路的旧照片', images: (kit.images && kit.images.length) ? kit.images : (kit.authorImages || []).map((url) => ({ url })), completionEnabled: false });
   // 九宫格:编辑器试玩的构造器自带一副「老张咖啡…」示例盘;对比原型要用原型 DEMO.bingo 的题面、地名和已点亮的三格(lit: [0, 1, 4])
   // 逐字猜词:构造器只在给了答案时才排格子(这里按约定不带答案),所以直接摆出原型 DEMO.hangman 的样子 —— 「霞 _ 路」+ 七个候选字;空格里不放字,判定字段一个不带
   if (key === 'hangman') Object.assign(kit, { title: '补出这条老马路的名字', inputMode: 'pool', slots: [{ i: 0, kind: 'PREFILLED', ch: '霞' }, { i: 1, kind: 'BLANK', ch: '' }, { i: 2, kind: 'PREFILLED', ch: '路' }], pool: Array.from('霞飞路淮海南京') });
@@ -337,7 +348,8 @@ function kitFor(key, opts) {
   if (key === 'music' && !kit.audioUrl) kit.audioUrl = (o.audioBase || 'http://127.0.0.1:8765/') + 'quiz-sijige.mp3';
   // 翻卡:原型开局是四张盖着的牌(DEMO.random.cards 四条任务此刻还没翻出来);线上盖牌数由 drawCount 给,牌面文字服务端翻开才下发
   if (key === 'random') Object.assign(kit, { cards: [], drawCount: 4 });
-  if (key === 'bingo') Object.assign(kit, { title: BINGO_DEMO.title, cellSpecs: BINGO_DEMO.cells.map((t) => ({ t, how: '' })), filledPositions: BINGO_DEMO.lit.slice() });
+  // 服务端九宫格恒给 labels 与内置达成条件 how(PlayBingoServiceImpl 133-139 / BingoCells 66-74);奖励只在配置给了才有
+  if (key === 'bingo') Object.assign(kit, { title: BINGO_DEMO.title, labels: BINGO_DEMO.cells.slice(), cellSpecs: BINGO_DEMO.cells.map((t, i) => ({ t, how: BINGO_HOW[i] })), filledPositions: BINGO_DEMO.lit.slice(), lineReward: '', fullReward: '' });
   return Object.assign(kit, { sessionId: kit.sessionId || 'harness', version: kit.version || 1, present: kit.present || 'full', harnessKey: key });
 }
 
@@ -367,23 +379,43 @@ function verdictPatch(key, phase, kit) {
   const p = ok
     ? { attempts: 1, finished: true, passed: true, lastCorrect: true, solved: true, done: true }
     : { attempts: 1, finished: false, passed: false, lastCorrect: false, failureSeq: 1, feedback: '不对，再想想。', lastFeedback: '不对，再想想。' };
+  // 逐字猜词 / 限时打字:判错那句在 kit.wrongFeedback(PKV 由 lastFeedback 映射;派发器只绑 wrong-feedback)
+  if (!ok && (k.type === 'hangman' || k.type === 'typein')) p.wrongFeedback = '不对，再想想。';
   if (k.type === 'qa' && k.mode === 'pick' && (k.options || []).length) p.lastOptionId = k.options[ok ? 0 : 1].id;
   if (k.type === 'qa' && k.mode === 'pick' && ok) p.answerId = k.options[0].id;
-  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '指认成立' } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
+  // 线上 OUTCOME_LABEL.SOLVED = 正常结案,terminal / screen 由 accusation.result 推出(playkit-questo 168-232)
+  if (k.type === 'accusation') Object.assign(p, ok ? { outcome: 'SOLVED', outcomeLabel: '正常结案', terminal: true, screen: [] } : { wrongAttempt: true, retryNote: '证词对不上，再看看' });
   if (k.type === 'journeycheck') p.receipt = { rolled: true, tier: k.tier || 'medium', dc: 13, dice: [ok ? 17 : 4], kept: ok ? 17 : 4, total: ok ? 17 : 4, success: ok, nat: '', rerolled: false, settled: false, text: '', failCostLabel: '', hp: null, luck: null, exhausted: false, mods: [] };
-  if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: ok ? k.successText : k.failText, sandbox: true, modifierSource: 'TEMPLATE_FIXED' };
+  if (k.type === 'diceroll' && k.mode === 'd20') p.result = { values: [ok ? 15 : 3], kept: ok ? 15 : 3, total: (ok ? 15 : 3) + (k.modifier || 0), success: ok, text: '', sandbox: true, modifierSource: 'TEMPLATE_FIXED' };   // 服务端 d20 回执不带成败文案
   // VERDICT 1210-4:补上各玩法自己画判定要读的那个回执字段,harness 拍到的是玩法自己的 ✓ / ✗,不是开局
-  if (k.type === 'estimate') Object.assign(p, ok ? { submitted: true, locked: true, tier: 'HIT', guess: 84, answer: 84 } : { submitted: false, locked: false, tier: 'FAR' });
-  if (k.type === 'hangman' && ok) p.display = '霞飞路';   // 原型 DEMO.hangman 的答案:「补全了：霞飞路」
+  // 服务端档位只有 HIT / CLOSE / MISS(AdvancedActionJudgement 599);交过就带 guess;locked 不是 kit 字段
+  if (k.type === 'estimate') Object.assign(p, ok ? { submitted: true, tier: 'HIT', guess: 84, answer: 84 } : { submitted: false, tier: 'MISS', guess: 60 });
+  // 原型 DEMO.hangman 的答案「补全了：霞飞路」;服务端判对后空格改成 FILLED(HangmanGameplay.projection 640-672)
+  if (k.type === 'hangman' && ok) Object.assign(p, { display: '霞飞路', slots: (k.slots || []).map((sl) => (sl.kind === 'BLANK' ? { i: sl.i, kind: 'FILLED', ch: '飞' } : sl)) });
   if (k.type === 'pricepair' && (k.items || []).length > 1) p.lastPickId = k.items[ok ? 0 : 1].id;
   if (k.type === 'blindtaste' && ok && (k.options || []).length) Object.assign(p, { selectedKey: k.options[0].key, locked: true });
-  if (k.type === 'journeycheck' && p.receipt) Object.assign(p.receipt, { settled: true, text: ok ? k.successText || '' : k.failText || '' });
-  if (k.type === 'compass' || k.type === 'quiethold' || k.type === 'shout') p.success = ok;
+  // 落定文案来自掷骰 / 结算回执(服务端),不在 kit 上
+  if (k.type === 'journeycheck' && p.receipt) Object.assign(p.receipt, { settled: true, text: ok ? '你稳稳翻了过去。' : '脚下一滑，再试一次。' });
+  // 找东西:服务端给 foundIds / missCount,PKV 映射成 targets[].found / used(ARS 3099-3121;没有 passed)
+  if (k.type === 'hidden') { if (ok) { delete p.passed; delete p.solved; } Object.assign(p, ok ? { targets: (k.targets || []).map((t) => Object.assign({}, t, { found: true })) } : { used: 1 }); }
+  // 混音:服务端恒给 lastTrackId(ARS 3415),组件靠它标行、写「听出 …」
+  if (k.type === 'mixer' && (k.tracks || []).length > 1) p.lastTrackId = k.tracks[ok ? 0 : 1].id;
+  // 时间轴对照 / 排序:服务端带回上一次交的标法 / 顺序,组件按它重摆
+  if (k.type === 'compare') p.lastMarked = [((k.right || {}).items || []).slice(-1)[0] ? k.right.items.slice(-1)[0].id : ''].filter(Boolean);
+  if (k.type === 'sort') p.lastOrder = ok ? (k.items || []).map((it) => it.id).sort() : (k.items || []).map((it) => it.id);   // 判对 = 按题面顺序 i0…(构造器按配置顺序编号);判错 = 开局打乱的那一排原样交
   if (key === 'coin') return { done: true, finished: true, face: 'HEADS' };       // 「完成」那张:服务端回的那一面
   if (key === 'dice') return { done: true, finished: true, values: [5] };
   if (key === 'scan') return { done: true, finished: true, reply: k.scanReply || k.reply || '' };   // 「完成」那张:服务端比对通过后回的那句
   if (key === 'predict' && (k.options || []).length) return { done: true, finished: true, myOptionKey: k.options[0].key };   // 「完成」= 服务端记下了本人选的那一项
-  if (NO_VERDICT.indexOf(key) >= 0) return { done: true, finished: true, claimed: true, revealed: true, named: true };
+  const done = { done: true, finished: true, claimed: true, revealed: true, named: true };
+  // 完成态的内容按服务端回包补齐(ARS 3436-3451 / PKV),不让完成帧空着
+  if (key === 'random') return Object.assign(done, { drawn: [{ id: 'c1', label: '找一扇蓝色的门，拍下来', content: '' }], remaining: Math.max(0, (k.drawCount || 4) - 1) });
+  if (key === 'diyname') return Object.assign(done, { value: (k.suggestions || [])[0] || '梧桐信' });
+  if (key === 'slowtask') return Object.assign(done, { started: true, daysLeft: 0, unlockText: '昨天种下的那句话，今天长出了回音。' });
+  if (key === 'note') return Object.assign(done, { mine: (k.presets || [])[0] || '慢一点走' });
+  if (key === 'dailySign') return Object.assign(done, { lines: ['今日宜慢行'] });
+  if (key === 'album') return Object.assign(done, { images: DEMO_PICS.album.slice(0, 2).map((n) => ({ url: (process.env.PARITY_IMG_BASE || 'http://127.0.0.1:8765/') + n })) });
+  if (NO_VERDICT.indexOf(key) >= 0) return done;
   return p;
 }
 
@@ -969,7 +1001,9 @@ async function shootGamesLook(mp, OUT, env, manifest, look) {
       if (patch === null) { manifest.push({ name: gameShotName(look, key, phase), key, phase, notes: ['n/a: no right/wrong in this game'] }); continue; }
       await freshPreview(mp, topic);
       // 先到阅读页(外观 / 章节配色已落),再把 kit 交给整屏玩法外壳 #playKit(index.wxml cy-playkit)
-      for (const st of ['startIntro', 'skipFly', 'awaitGate', 'continueGate', ['wait', 1000]]) await runStep(mp, st);
+      // settleRead:等章首入场(chEnter)走完再挂玩法 —— 玩家只能在正文铺好后点入口卡打开岔路弹窗;入场中途挂上去,
+      // 拍到的是黑底 + 屏中章标题从弹窗后透出来、顶栏还没出(lead 12-10 branch-overlap-1210.png 就是这个挂载时序)
+      for (const st of ['startIntro', 'skipFly', 'awaitGate', 'continueGate', 'settleRead', ['wait', 1000]]) await runStep(mp, st);
       const mount = gameMount(kit);
       await mp.evaluate((pk, inline) => {
         const p = getCurrentPages().slice(-1)[0];

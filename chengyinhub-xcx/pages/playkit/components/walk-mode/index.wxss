@@ -31,7 +31,11 @@
 .wk__turn { min-height: 42rpx; margin-top: 12rpx; font-size: 29rpx; font-weight: 500; line-height: 1.4; color: rgba(244,243,238,.72); } /* ds-ok 原型 .walk__turn 15px */
 
 .wk__ctl { display: flex; align-items: center; justify-content: center; gap: 42rpx; }
-/* 到站卡:原型 .walk__arr 从底下带一点回弹升起(walkArr .6s);这里用进屏时的 transition,不加关键帧 */
+/* 到站卡:原型 .walk__arr 从底下带一点回弹升起(walkArr translateY(110%) → none .6s cubic-bezier(.2,.9,.25,1.1));
+   挂上时先在屏下,下一拍加 is-up 用 transition 升起,不加关键帧;减少动态效果直接在位 */
 .wk__arr { padding: 38rpx 35rpx 35rpx; margin: 0 -19rpx; border-radius: 54rpx; background: #1C1D21; text-align: center; display: flex; flex-direction: column; align-items: center; } /* ds-ok 原型定值 */
 .wk__arr-k { margin-bottom: 15rpx; font-size: 25rpx; font-weight: 600; line-height: 1; letter-spacing: .08em; color: #34C759; } /* ds-ok 原型定值 */
 .wk__arr-t { margin-bottom: 27rpx; font-size: 40rpx; font-weight: 700; line-height: 1.35; } /* ds-ok 原型 21px */
+.wk__arr { transform: translateY(110%); transition: transform .6s var(--cy-ease-walk); } /* ds-ok 原型 walkArr .6s cubic-bezier(.2,.9,.25,1.1) */
+.wk__arr.is-up, .wk--still .wk__arr { transform: none; }
+.wk--still .wk__arr { transition: none; }

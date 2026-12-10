@@ -54,6 +54,7 @@ test('指认:有结果(不是 WRONG)就淡入结局整屏,不再只认已知结�
     def.observers[key].call(inst, 'WRONG', false, true);
     assert.equal(inst.data.endOn, false);
   } finally { global.setTimeout = realSet; }
-  assert.match(read('scripts/_shot_states.js'), /ok \? \{ outcome: 'SOLVED', outcomeLabel: '指认成立' \}/);
+  // harness-fixtures2-1210:线上 OUTCOME_LABEL.SOLVED = 正常结案(playkit-questo),terminal / screen 一起给
+  assert.match(read('scripts/_shot_states.js'), /ok \? \{ outcome: 'SOLVED', outcomeLabel: '正常结案', terminal: true, screen: \[\] \}/);
 });
 // 玩法卡落位归主控 #234(pages/play/utils/kit-aim.js),这里只管判定

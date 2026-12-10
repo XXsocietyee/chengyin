@@ -25,6 +25,7 @@ function illusFor(name) {
 const themeCommand = require('./theme-command.js');
 const { itemArtFor } = require('./item-art.js');
 const toast = require('../../../utils/toast.js');
+const { haptic } = require('../../../utils/motion.js');
 const gameplay = require('./theme-gameplay.js');
 const rewards = require('./theme-rewards.js');
 const trade = require('./theme-trade.js');
@@ -38,6 +39,16 @@ function countsOf(bag) {
   const out = {};
   COUNT_KEYS.forEach((k) => { const v = bag && bag[k]; out[k] = Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : 0); });
   return out;
+}
+/* 原型 stats.js:丢弃 → toast「丢掉了 X」;使用 → vibrate(12)(声音按业主 12-05 只留触感) */
+function bagFeedback(operation, view, contentId, reducedMotion) {
+  if (operation === 'USE') { haptic({ type: 'light', reducedMotion }); return 'use'; }
+  if (operation !== 'DISCARD') return '';
+  const items = Array.isArray(view && view.items) ? view.items : Object.values((view && view.items) || {});
+  const it = items.find((x) => x && String(x.id) === String(contentId));
+  const msg = '丢掉了' + (it && it.name ? ' ' + it.name : '');
+  toast(msg);
+  return msg;
 }
 function viewBag(source) {
   const bag = {};
@@ -348,6 +359,7 @@ function methods(req) {
         if (res.code == 200 && res.data) {
           this._themePending = null; this.setData({ themeBagUnknown: false }); this._applyThemeView(res.data);
           if (operation === 'RECEIVE') { toast('待领奖励已领取'); this.setData({ themePendingClaim: null }); }
+          bagFeedback(operation, view, contentId, this.data.reducedMotion);
           // L02-015
           const fresh = String(res.data.sessionId) === String(command.sessionId) && Number(res.data.version) > Number(command.expectedVersion);
           return (fresh ? Promise.resolve(true) : this.refreshThemeBackpack()).then(() => this.refreshRouteState()).then(() => true);
@@ -684,4 +696,4 @@ function gainCard(prev, next) {
   return { g: String(name).slice(0, 1), t: '获得 ' + name, s: it ? (it.effectText || '随身物资') + ' · 已装进背包' : '背包满了，先放在待领取', k: Date.now() };
 }
 
-module.exports = { gainCard, present, methods, countsOf, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };
+module.exports = { gainCard, present, methods, countsOf, bagFeedback, data: Object.assign({}, trade.data, plans.data, { zeroHpView: null, zeroHpCountdown: '', zeroHpBusy: false, zeroHpError: '', zeroHpPermissionDenied: false, themeBag: { contents: [], items: [], clues: [], slots: [], pendingRows: [], actionRows: [], challengeNodes: [], planRows: [], tradeTargets: [], tradeRows: [], used: 0, capacity: 6, hpEnabled: false, counts: countsOf({}) }, themeBackpackOpen: false, themeBackpackTab: 'items', themeBagTabs: [{ key: 'items', label: '物品' }, { key: 'clues', label: '线索' }, { key: 'game', label: '任务' }], themeCostChoice: null, themeRewardPreview: null, themePendingClaim: null, themeItemDetail: null, themeQuestChoice: null, themeBagBusy: false, themeBagUnknown: false, themeBagError: '', themeQuestReceiptText: '', readingBig: false }) };

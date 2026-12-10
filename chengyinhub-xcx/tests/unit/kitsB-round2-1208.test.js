@@ -113,7 +113,8 @@ test('AU-B9:提示充能放手后,还握着传感器的摇球照常收读数', (
 
 test('AU-B7:整屏玩法 / 整屏检定开着时挂返回守卫,返回 = 玩法的退出', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<cy-back-guard show="\{\{\(playKit\.show && !playKit\.pop\) \|\| \(journeyCheck\.show && journeyCheck\.present !== 'inline'\)\}\}" bind:back="onGameStageBack" \/>/);
+  // settings-etc 1210:岔路弹窗也挂这枚(返回 = 先不选,回到故事),此前弹窗开着时系统返回直接离开游玩页
+  assert.match(wxml, /<cy-back-guard show="\{\{playKit\.show \|\| \(journeyCheck\.show && journeyCheck\.present !== 'inline'\)\}\}" bind:back="onGameStageBack" \/>/);
   const js = read('pages/play/index.js');
   const body = /onGameStageBack\(\) \{([\s\S]*?)\n  \},/.exec(js)[1];
   assert.match(body, /closeJourneyCheck\(\)/);

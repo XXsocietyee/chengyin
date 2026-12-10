@@ -18,7 +18,7 @@
 <!-- E1 人物表:原型 stop.js cast() = 底部卡(眉标 人物表 · 这条线上的人 · 首字头像行 · 好的),壳与材质同工具卡(list-sheet → proto-sheet) -->
 <list-sheet wx:if="{{cast.bill.show}}" look="{{lookClass}}" kicker="人物表" title="这条线上的人" rows="{{cast.bill.rows}}" reduced-motion="{{reducedMotion}}" bind:close="closeCastBill" />
 <!-- E4 角色卡:点页边名字打开;12-10 壳换成标准 proto-sheet(材质 / 圆角 / 关闭钮随外观) -->
-<proto-sheet wx:if="{{cast.card.show}}" show look="{{lookClass}}" kicker="人物" mask-id="ccMask" reduced-motion="{{reducedMotion}}" bind:close="closeCastCard">
+<proto-sheet wx:if="{{cast.card.show}}" show out="{{cast.card.out}}" look="{{lookClass}}" kicker="人物" mask-id="ccMask" reduced-motion="{{reducedMotion}}" bind:close="closeCastCard">
     <view class="ccard__head">
       <image wx:if="{{cast.card.face.url}}" class="ccard__face" src="{{img.first(cast.card.face.url)}}" mode="aspectFill" aria-hidden="true" />
       <view wx:else class="ccard__face ccard__face--i" style="background:{{cast.card.face.color}}" aria-hidden="true">{{cast.card.face.initial}}</view>
