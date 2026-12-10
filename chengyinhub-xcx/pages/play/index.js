@@ -48,7 +48,7 @@ const playHistory = require('./utils/play-history.js');
 const { reportBlocksParseFailure } = require('./utils/chapter-blocks-health.js');   // P1-021 块流回落埋点
 const bgmFade = require('./utils/bgm-fade.js');
 const audioSession = require('./utils/audio-session.js');       // 音频打断/恢复 + 长音频不熄屏
-const storyNarration = require('./utils/story-narration.js');   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
+const storyNarration = require('./utils/story-narration.js'); const tiltKit = require('./utils/tilt.js');   // AUDIT-PLAY 2.3/5.2 陀螺仪   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
@@ -481,11 +481,11 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: null,
     guardAppealView: null,
     communityPostWrite: false,
@@ -862,6 +862,7 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
+    if (this.data.chapterFull) this._tiltStart();   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
     if (this.data.navMap) this._startHeading(); /* 地图档回到前台继续跟朝向 */
     // L01-014:访客在本页(或从本页去的登录页)第一次登录,先认作首次绑定,下面整页重读。
@@ -1304,6 +1305,7 @@ Page({
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
     if (this._narrT) clearTimeout(this._narrT);
+    this._tiltStop();
     this._stopStationBgm();
     if (this._bgmSoonT) clearTimeout(this._bgmSoonT);
     this._stopThemeBgm();
@@ -1339,6 +1341,7 @@ Page({
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
+    this._tiltStop();
     this._cancelRunHold();
     if (this._themeBgm && this._themeBgm._cyRetryTimer) { clearTimeout(this._themeBgm._cyRetryTimer); this._themeBgm._cyRetryTimer = null; }
     if (this._stationBgm && this._stationBgm._cyRetryTimer) { clearTimeout(this._stationBgm._cyRetryTimer); this._stationBgm._cyRetryTimer = null; }
@@ -4531,7 +4534,7 @@ Page({
       chapterFull: true,
       chRide: !!legHold,
       routeInFlow,
-      chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
+      chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
       chapterParas: flowWalk.placeRoute(this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
@@ -4549,6 +4552,7 @@ Page({
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
       if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
+      if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -5102,6 +5106,7 @@ Page({
       this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
       if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
+      this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
       if (this._walkPillPending) this._walkPillArm(true);   // AUDIT-PLAY 3.1:章节门收起才开始数 3.2 秒
     }));
   },
@@ -5340,7 +5345,7 @@ Page({
     this._previewStartRows = d.startState || [];
     if (this.data.isPreview) { this._previewChapters = d.chapters || []; this._previewChapterIndex = 0; this._previewThoughts = d.thoughts || []; this._previewEndings = d.endings || []; }
     const mode = Number(d.mode) || 1, skipPack = d.productType !== undefined && d.productType !== 2;
-    that._noteStationImageContext(d); that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }; that.setData({ topicCity: d.city || '' }); that._flyBase = d.mapBase || ''; that._flyVideoBase = d.flyBase || ''; if (d.cityBase) require('./utils/city-bg.js').setBase(d.cityBase);   // parity-20261207 开场「出发前」读数;parity2 预览可指定烘图清单目录
+    that._noteStationImageContext(d); that._topicMeta = { totalTime: Number(d.totalTime) || 0, totalMileage: d.totalMileage || '', city: d.city || '' }; that.setData({ topicCity: d.city || '' }); that._flyBase = d.mapBase || ''; that._flyManifest = d.mapManifest || null; that._flyVideoBase = d.flyBase || ''; if (d.cityBase) require('./utils/city-bg.js').setBase(d.cityBase);   // parity-20261207 开场「出发前」读数;parity2 预览可指定烘图清单目录
     const catalog = raw.map((n, i) => that.normNode(n, i, mode));
     const routeState = normalizeRouteState(d.routeState || { routeMode: d.routeMode });
     const nodes = applyRouteStateToNodes(catalog, routeState).map((node) => that._nodeForSetData(node));
@@ -8850,6 +8855,7 @@ Page({
     }
     switch (evt.action) {
       case 'reference': this._stageEvent('material_view', this._kit().nodeId); return;   // CG-10-D-3:看资料图(#866 material_view)
+      case 'hint': this.openHelpPanel(); return;   // 原型 hints.js:选项题卡里那行「要个提示」,开同一个提示弹层
       case 'retry': {
         const game = this.selectComponent('#advancedGame');
         const state = game && game.data && game.data.state;
@@ -9105,6 +9111,7 @@ Page({
       || (action === 'SUBMIT_PRICE_PAIR' && kit.type === 'pricepair' && !kit.finished && !kit.passed)
       || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
       || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
+      || (action === 'DRAW' && kit.type === 'random')
       || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed);
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');

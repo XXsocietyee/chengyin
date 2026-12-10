@@ -95,7 +95,6 @@ Component({
     submitting: false,
     locked: false,
     hasAudio: false,
-    playing: false,
     cooldownLeft: 0,
     cooldownPct: 0,
     gres: null,
@@ -175,9 +174,9 @@ Component({
       this.setData({ selectedId: id, submitting: true });
       this.triggerEvent('submit', { trackId: id, unmuted: [id] });
     },
-    /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。再点停。 */
+    /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。
+       再点一下是从头再放(原型 play():先停掉在响的再重放),不是停 —— 离开 / 收起时才停。 */
     onPlay() {
-      if (this.data.playing) { this._stopAudio(); return; }
       const src = this.data.passed ? (this.data.audioAfter || this.data.audioBefore) : (this.data.audioBefore || this.data.audioAfter);
       if (!src) return;
       this._play(src);
@@ -189,11 +188,11 @@ Component({
       if (typeof wx === 'undefined' || typeof wx.createInnerAudioContext !== 'function') return null;
       const ctx = wx.createInnerAudioContext();
       ctx.obeyMuteSwitch = false;
-      ctx.onEnded(() => { if (this._ctx === ctx) this.setData({ playing: false }); });
-      ctx.onStop(() => { if (this._ctx === ctx && this.data.playing) this.setData({ playing: false }); });
+      ctx.onEnded(() => { if (this._ctx === ctx) this._playing = false; });
+      ctx.onStop(() => { if (this._ctx === ctx) this._playing = false; });
       ctx.onError(() => {
         if (this._ctx !== ctx) return;
-        this.setData({ playing: false });
+        this._playing = false;
         cyToast('这段音频放不出来');
       });
       this._ctx = ctx;
@@ -205,11 +204,11 @@ Component({
       if (ctx.src !== src) ctx.src = src;
       try { ctx.seek && ctx.seek(0); } catch (err) { /* 未加载时 seek 会抛,从头放即可 */ }
       ctx.play();
-      this.setData({ playing: true });
+      this._playing = true;   // 只是内部状态:按钮不随播放换字(原型 play() 再点重放)
     },
     _stopAudio() {
       if (this._ctx) { try { this._ctx.stop(); } catch (err) { /* 已停 */ } }
-      if (this.data.playing) this.setData({ playing: false });
+      this._playing = false;
     },
     _destroyAudio() {
       const ctx = this._ctx;

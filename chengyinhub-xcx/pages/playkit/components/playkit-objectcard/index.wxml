@@ -34,7 +34,7 @@
     </view>
 
     <!-- 卡下一句:取景时是要求(原型 d.req 缺省句),没过 / 收尾时是那一句理由 -->
-    <view class="oc__req oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">拍一件东西，比如一把钥匙、一张旧票</view>
+    <view class="oc__req oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">{{shotNote || '拍一件东西，比如一把钥匙、一张旧票'}}</view>
     <view class="oc__req oc__req--why" wx:elif="{{(phase === 'retry' || phase === 'note') && sub}}">{{sub}}</view>
 
     <!-- 底栏(原型 .pv__bar 三栏):取景 = 从相册选 · 72px 快门 · 跳过拍照;拍下 = 重拍 · 提交 · 跳过拍照 -->

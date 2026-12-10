@@ -46,8 +46,8 @@ function methods() {
       const nodes = this.data.nodes || [];
       const stats = (base.stats || []).filter((s) => s.k !== '章');
       if (story.year) stats.push({ v: String(story.year), k: '年' });
-      const L = this._flyLayout;
-      if (L && L.km) stats.forEach((s) => { if (s.k === '公里') s.v = String(L.km); });
+      const km = this._routeKm();
+      if (km) stats.forEach((s) => { if (s.k === '公里') s.v = String(km); });
       const povs = story.povs || [];
       return {
         stats,
@@ -59,6 +59,15 @@ function methods() {
         nodesN: nodes.length,
       };
     },
+    /** 路线公里数,出发前 / 飞越路线卡 / 章首分钟同一个数(r9 lead:原型三处都读 MAPS[id].km = 沿路走的长度,不是站间直线):
+     *  烘好的清单 km(原型同一份路线)→ 服务端 totalMileage(沿路)→ 站点现算(直线,最后才用) */
+    _routeKm() {
+      const L = this._flyLayout; const meta = this._topicMeta || {};
+      if (L && L.baked && L.km) return L.km;
+      const m = parseFloat(meta.totalMileage);
+      if (m > 0) return m;
+      return (L && L.km) || 0;
+    },
     /** 进页拿到主题后调一次:取烘好的路线清单(失败 → 站点现算),顺手把出发前背景画出来 */
     _flyPrep() {
       flowWalk.attachRide(this);
@@ -67,6 +76,9 @@ function methods() {
       this._flyFor = id; this._flyLayout = null; this._flyImg = '';
       const base = this._flyBase || OSS_MAPS;
       const ready = () => { if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
+      // 预览(截图脚本)直接递来本地的同一份清单:开发者工具校验域名时 wx.request 到不了 127.0.0.1,不再退到现算布局
+      const pm = this.data.isPreview && this._flyManifest ? RF.layoutFromManifest(JSON.parse(JSON.stringify(this._flyManifest))) : null;
+      if (pm) { this._flyLayout = pm; this._flyImg = pm.img ? base + pm.img[this._flyKind()] : ''; this._flyFlat = pm.img && pm.img.flat ? base + pm.img.flat[this._flyKind()] : this._flyImg; this._flyWhy = 'preview manifest'; this._flyPatchKm(); ready(); this._briefBg(); return; }
       const fallback = () => { if (this._flyFor !== id) return; this._flyLayout = RF.layoutFromCoords((this.data.nodes || []).map((n) => [Number(n.lng || n.longitude), Number(n.lat || n.latitude)]).filter((c) => c[0] && c[1])); this._flyPatchKm(); ready(); };
       try {
         wx.request({
@@ -86,10 +98,10 @@ function methods() {
       this._briefBg();
     },
     _flyPatchKm() {
-      const L = this._flyLayout; const si = this.data.storyIntro;
-      if (!L || !L.km || !si || !si.brief || !Array.isArray(si.stats)) return;
+      const km = this._routeKm(); const si = this.data.storyIntro;
+      if (!km || !si || !si.brief || !Array.isArray(si.stats)) return;
       const i = si.stats.findIndex((s) => s.k === '公里');
-      if (i >= 0 && si.stats[i].v !== String(L.km)) this.setData({ ['storyIntro.stats[' + i + '].v']: String(L.km) });
+      if (i >= 0 && si.stats[i].v !== String(km)) this.setData({ ['storyIntro.stats[' + i + '].v']: String(km) });
     },
     /** 原型 kindForLook:浅色外观用浅底图 */
     _flyKind() { const c = LC.colorsFor(this._look); return LC.luminance(c.bg) > LC.luminance(c.ink) ? 'light' : 'dark'; },
@@ -130,7 +142,7 @@ function methods() {
       const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.title || c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
       const games = new Set(nodes.map(kitOf).filter(Boolean)).size;   // 原型 kitKey:每站玩法种类去重
       const meta = this._topicMeta || {};
-      const stats = [{ v: String(L.km || meta.totalMileage || ''), k: '公里' }, meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null, { v: String(nodes.length), k: '站' }, games ? { v: String(games), k: '个玩法' } : null].filter(Boolean);
+      const stats = [{ v: String(this._routeKm() || ''), k: '公里' }, meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null, { v: String(nodes.length), k: '站' }, games ? { v: String(games), k: '个玩法' } : null].filter(Boolean);
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;

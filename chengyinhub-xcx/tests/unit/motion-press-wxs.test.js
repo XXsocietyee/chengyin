@@ -91,3 +91,18 @@ test('互动组(猜数字 / 猜图 / 找东西 / 预测 / 翻卡 / 建档 / 留�
   assert.doesNotMatch(tagOf(read('bingo'), 'bg__c'), /press\.down/);
   assert.doesNotMatch(tagOf(read('objectcard'), 'oc__shutter'), /press\.down/);
 });
+
+test('挑战 / 决定组:按钮挂弹簧;已有按住手势(罗盘转向、掷骰按住蓄力)的不重复绑 touch', () => {
+  const read = (n) => fs.readFileSync(path.join(ROOT, `pages/playkit/components/playkit-${n}/index.wxml`), 'utf8');
+  for (const n of ['steps', 'quiethold', 'compass', 'shout', 'typein', 'journey-check', 'coinflip', 'diceroll', 'scan', 'walk']) {
+    const w = read(n);
+    assert.match(w, /press\.down/, n);
+    for (const m of w.matchAll(/<view\b(?:[^>"]|"[^"]*")*>/g)) {
+      assert.ok((m[0].match(/\sbindtouchstart=/g) || []).length <= 1, n + ' 同一节点绑了两个 touchstart');
+    }
+    for (const m of w.matchAll(/data-off="([^"]*)"/g)) assert.doesNotMatch(m[1], /\.length/, n);
+  }
+  // 喊一嗓子大圆钮已改成按住喊(组件自己绑 touchstart / touchend),同节点不能再挂弹簧
+  const sh = read('shout'); const hold = sh.slice(sh.indexOf('class="sh__hold"'), sh.indexOf('>', sh.indexOf('class="sh__hold"')));
+  assert.match(hold, /bindtouchstart="onHoldDown"/); assert.doesNotMatch(hold, /press\.down/);
+});
