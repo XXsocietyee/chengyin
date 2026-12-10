@@ -1,5 +1,7 @@
 const app = getApp();
 const { readReducedMotion } = require('../utils/motion-preference.js');
+const i18n = require('../utils/i18n');
+require('./i18n/tools');
 const storage = { get: key => wx.getStorageSync(key) || null, set: (key, value) => wx.setStorageSync(key, value) };
 function sessionToken() { return String((typeof app.getAuthorization === 'function' ? app.getAuthorization() : '') || (app.globalData && app.globalData.authorization) || ''); }
 function identity() {
@@ -34,7 +36,8 @@ function page(config) {
   const initial = () => JSON.parse(JSON.stringify(seed));
   return Object.assign({
     data: initial(),
-    onLoad(query) { this._query = query || {}; this._queryIdentity = identity(); this._sequence = 0; },
+    onLoad(query) { i18n.attach(this, 'tools'); this._query = query || {};
+ this._queryIdentity = identity(); this._sequence = 0; },
     onShow() {
       this._active = true;
       const current = identity();
@@ -42,12 +45,12 @@ function page(config) {
         this._heldView = null;
         if (this.client && this.client.dispose) this.client.dispose();
         this._command = null; this._identity = current; this.clearPrivate();
-        if (!current) { this.setData({ status: 'no-permission', message: '请先登录后使用' }); return; }
+        if (!current) { this.setData({ status: 'no-permission', message: i18n.t('tools', 'loginToUse') }); return; }
         try { this.client = config.client(options(this)); } catch (error) { this.setData({ status: 'error', message: error.message }); return; }
       } else if (this._heldView && this._heldView.identity === current && config.resume && config.resume.call(this)) return;
       if (config.show) { try { config.show.call(this, this._queryIdentity === current ? this._query : {}); } catch (error) { this.clearPrivate(); this.setData({ status: error.code === 'OUTCOME_UNKNOWN' ? 'unknown' : 'error', message: error.message }); } }
     },
-    invalidateSession(owner, client) { if (this._identity !== owner || this.client !== client) return; if (client && client.dispose) client.dispose(); if (config.hide) config.hide.call(this); this.client = null; this._command = null; this._identity = ''; this._query = {}; this._queryIdentity = ''; this.clearPrivate(); this.setData({ status: 'no-permission', message: '登录会话已变化，请重新进入' }); },
+    invalidateSession(owner, client) { if (this._identity !== owner || this.client !== client) return; if (client && client.dispose) client.dispose(); if (config.hide) config.hide.call(this); this.client = null; this._command = null; this._identity = ''; this._query = {}; this._queryIdentity = ''; this.clearPrivate(); this.setData({ status: 'no-permission', message: i18n.t('tools', 'sessionReenter') }); },
     clearPrivate() { this._sequence++; this._cursor = null; this.setData(initial()); },
     onHide() { this._active = false; if (config.hold) config.hold.call(this); this.clearPrivate(); if (this.client && this.client.invalidate) this.client.invalidate(); if (config.hide) config.hide.call(this); if (config.disposeOnHide && this.client) { if (this.client.dispose) this.client.dispose(); this.client = null; this._command = null; } },
     onUnload() { this.onHide(); if (this.client && this.client.dispose) this.client.dispose(); this.client = null; this._command = null; this._identity = ''; this._query = {}; this._queryIdentity = ''; },
@@ -78,7 +81,8 @@ function page(config) {
         const code = this._responseCode;
         const unknown = write && (error.unknown || error.code === 'OUTCOME_UNKNOWN' || !code || code >= 500);
         this.setData({ busy: false, result: null, items: [], hasMore: false, counts: null, coverage: '', candidates: [], inviteToken: '', completions: [], completionLoaded: false, completionMore: false,
-          status: code === 401 || code === 403 ? 'no-permission' : code === 409 ? 'conflict' : unknown ? 'unknown' : 'error', message: error.message || '请求失败，请重新读取' });
+          status: code === 401 || code === 403 ? 'no-permission' : code === 409 ? 'conflict' : unknown ? 'unknown' : 'error', message: error.message || i18n.t('tools', 'requestFailed') }
+);
       }
     },
     onRetry() { if (this.data.status === 'unknown' && this.recover) this.recover(); else if (this.refresh) this.refresh(); },

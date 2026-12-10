@@ -107,7 +107,9 @@ test('PG-013/PG-030:参与人编辑与四个商家页挂登录守卫', () => {
 test('PG-015/PG-045:工具页游客文案「请先登录」且不给重试;探索目标只挂一个 modal-host', () => {
   const rt = read('subpackageTools/lib/runtime.js');
   assert.doesNotMatch(rt, /请通过现有登录流程/);
-  assert.match(rt, /this\.setData\(\{ error: '请先登录', guest: true \}\)/);
+  assert.match(rt, /this\.setData\(\{ error: i18n\.t\('tools', 'loginFirst'\), guest: true \}\)/);
+  assert.match(read('subpackageTools/i18n/tools.js'), /loginFirst: '请先登录'/);
+
   assert.match(read('subpackageTools/exploration-goals/index.wxml'), /class="tu-retry" wx:if="\{\{!guest\}\}" bindtap="loadList"/);
   assert.match(read('subpackageTools/anniversary/index.wxml'), /class="tu-retry" wx:if="\{\{!guest\}\}" bindtap="loadMemories"/);
   const exp = read('subpackageTools/exploration-export/index.wxml');

@@ -103,7 +103,8 @@ test('V3-38/39 我的项目:卡片照「我的订单」—— 顶行状态靠右
 
 test('V3-28 探索目标空态用标准两层插画 cy-empty kind="empty"', () => {
   const wxml = strip(read('subpackageTools/exploration-goals/index.wxml'))
-  assert.match(wxml, /<cy-empty kind="empty" size="lg" title="还没有探索目标" \/>/)
+  assert.match(wxml, /<cy-empty kind="empty" size="lg" title="\{\{L\.glEmpty\|\|'还没有探索目标'\}\}" \/>/
+)
   assert.doesNotMatch(wxml, /tu-empty__t/)
   assert.equal(JSON.parse(read('subpackageTools/exploration-goals/index.json')).usingComponents['cy-empty'], '/components/cy/empty/index')
 })
