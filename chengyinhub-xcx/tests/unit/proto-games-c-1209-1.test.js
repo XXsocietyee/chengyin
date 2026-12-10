@@ -27,7 +27,7 @@ test('steps: 一句照原型,且与 walk 外壳同一句', () => {
   assert.doesNotMatch(steps, /以微信运动的步数为准/);
 });
 
-test('steps: 环里与收起那条都打原数,不加千分位', () => {
+test('steps: 环里打原数,不加千分位(VERDICT 1210-6 起内嵌不收成一条)', () => {
   const spec = loadSpec('playkit-steps', id => (/group-thousands/.test(id)
     ? { groupThousands: n => String(n).replace(/\B(?=(\d{3})+$)/g, ',') }
     : new Proxy({}, { get: () => () => {} })));
@@ -39,7 +39,6 @@ test('steps: 环里与收起那条都打原数,不加千分位', () => {
   const src = read('playkit-steps', 'js');
   assert.match(src, /stepsLabel: rawCount\(steps\)/);
   assert.match(src, /goalLabel: rawCount\(goal\)/);
-  assert.match(src, /rawCount\(goal\) \+ ' 步'/);
 });
 
 test('stopwatch: 没停准那一句不跟容差,也不再算 tolText', () => {

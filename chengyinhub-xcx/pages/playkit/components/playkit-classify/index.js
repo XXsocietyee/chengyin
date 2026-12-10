@@ -10,8 +10,6 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkInline = require('../../utils/gk-inline.js');   // 这一局是不是嵌在故事流里(gkInl):本组件没有 inline 属性,读分发器的
 const gkResult = require('../../utils/gk-result.js');
 const { toList } = require('../../utils/kit-list.js');
-/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
-const WON_MS = 750;
 
 /** items → 本地行。bin 是玩家选的分类箱 id,空串 = 还没分。 */
 function paint(items) {
@@ -123,11 +121,8 @@ Component({
   methods: {
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
-    _armWon(wait) {
-      if (this.data.won || this._wonT) return;
-      if (!wait) { this.setData({ won: true }); return; }
-      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
-    },
+    // VERDICT 1210-6(lead b12):判对后卡不收,题和作答都留着(玩完能回看);won 不再置真
+    _armWon() {},
     _paint: paint,              // 纯算法出口,供单测
     _canSubmit: canSubmit,
 

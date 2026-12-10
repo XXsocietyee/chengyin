@@ -30,8 +30,6 @@ function markedIds(sides) {
 }
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
-/** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
-const WON_MS = 750;
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -65,7 +63,7 @@ Component({
       const verdict = this.data.attempts > 0 ? (this.data.passed ? 'ok' : (this.data.finished ? 'no' : '')) : '';
       this._clearWon();
       // 一打开就是标对过的旧视图:直接是收起的样子,不等 750ms
-      this.setData({ sides, markedCount: markedIds(sides).length, verdict, won: verdict === 'ok' });
+      this.setData({ sides, markedCount: markedIds(sides).length, verdict, won: false });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -88,11 +86,8 @@ Component({
   methods: {
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
-    _armWon(wait) {
-      if (this.data.won || this._wonT) return;
-      if (!wait) { this.setData({ won: true }); return; }
-      this._wonT = setTimeout(() => { this._wonT = null; if (this.data.verdict === 'ok') this.setData({ won: true }); }, WON_MS);
-    },
+    // VERDICT 1210-6(lead b12):判对后卡不收,题和作答都留着(玩完能回看);won 不再置真
+    _armWon() {},
     _paint: paint,          // 纯算法出口,供单测
     _markedIds: markedIds,
 

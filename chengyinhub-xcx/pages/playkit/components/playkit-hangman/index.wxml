@@ -15,7 +15,7 @@
         <view class="hm__how-link" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="看不清？查看资料图" hover-class="hm__press" hover-stay-time="80">看不清？查看资料图</view>
       </view>
 
-      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + display : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
+      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + doneWord : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
         <block wx:for="{{groups}}" wx:key="k" wx:for-item="g">
           <view wx:if="{{g.sep}}" class="hm__sep" aria-hidden="true">{{g.sep}}</view>
           <view wx:else class="hm__word-row">
@@ -66,11 +66,10 @@
         <view class="hm__err is-show" aria-live="polite">{{wrongShown || '还不对，再看看题面'}}</view>
       </view>
 
-      <!-- 2026-12-07 原型 hangman 判对 + gk-won:收起后只留答案一行,下面 56px 点阵 ✓ 与「补全了：…」 -->
-      <view class="hm__won-a" wx:if="{{won}}">{{display}}</view>
+      <!-- 判对(原型 hangman api.ok):56px 点阵 ✓ 与「补全了：…」;VERDICT 1210-6 起卡不收,字格留着 -->
       <view class="hm__res pk-in" wx:if="{{solved}}">
         <cy-gk-mark class="hm__res-m" ok="{{true}}" size="big" />
-        <view class="hm__fb" aria-live="polite">补全了：{{display}}</view>
+        <view class="hm__fb" aria-live="polite">补全了：{{doneWord}}</view>
       </view>
       <view class="hm__pass" wx:if="{{solved && passShown}}">{{passShown}}</view>
     </view>
