@@ -18,17 +18,26 @@
 /* 淡出 */
 .lt--fade .lt__panel { opacity: 0; } .lt--fade.is-in .lt__panel { opacity: 1; } .lt--fade.is-out .lt__panel { opacity: 0; }
 /* proto-gates-1208 原型换屏只有这一种:.chveil 用底色盖上(cubic-bezier(.4,0,.2,1),games.css:392),下一屏 fadeIn .6s ease(world.css:55) */
-.lt--fade.is-in .lt__panel { transition-duration: 560ms; transition-timing-function: cubic-bezier(.4,0,.2,1); }
-.lt--fade.is-out .lt__panel { transition-duration: 600ms; transition-timing-function: ease; }
+/* 2026-12-10 业主「天气和星空渐隐渐现」:星尘 / 末世默认走这一档 —— 世界层(星点、雨雪雾闪)和内容一起 0.45s 隐去,换屏后 0.6s 回来,粒子随整屏一起变淡变浓,不弹出 */
+.lt--fade.is-in .lt__panel { transition-duration: calc(450ms * var(--ms, 1)); transition-timing-function: cubic-bezier(.4,0,.2,1); }
+.lt--fade.is-out .lt__panel { transition-duration: calc(600ms * var(--ms, 1)); transition-timing-function: ease; }
+/* 减弱动态:一次短的淡入淡出,不翻、不飞 */
+.lt--rm .lt__panel { opacity: 0; } .lt--rm.is-in .lt__panel { opacity: 1; transition: opacity calc(200ms * var(--ms, 1)) ease; } .lt--rm.is-out .lt__panel { opacity: 0; transition: opacity calc(240ms * var(--ms, 1)) ease; }
 /* 光圈：圆从中心铺满，再从四周收回中心 */
 .lt--iris.is-in .lt__circle { transform: scale(1); }
 /* s0-fixture-play-entry(2026-11-10 业主「这个看起来bug了」):揭开时圆往回缩成中心一块黑斑,深色故事页上像卡住的污点。
    改成圆继续略放大并整体淡出 —— 画面从整屏均匀亮起,中间不留实心圆。盖上那一段不变。 */
 .lt--iris.is-out .lt__circle { transform: scale(1.15); opacity: 0; }
-/* 翻页 */
-.lt--page .lt__panel { transform-origin: 100% 50%; transform: rotateY(90deg); }
-.lt--page.is-in .lt__panel { transform: none; }
-.lt--page.is-out .lt__panel { transform-origin: 0 50%; transform: rotateY(-90deg); }
+/* 翻页(2026-12-10 业主「纸本要有翻页的感觉」):纸页先 0.3s 落下盖住(绕左侧书脊从 -40° 放平),换内容;
+   再从右缘掀起、绕书脊翻到 -180° 离开(0.7s 缓入缓出),背面同样是纸纹;翻过去时一道阴影从右往左扫过底下的新页
+   (阴影色沿用原型 paperlook.css .pcurl 的纸面卷边色)。只动 transform / opacity。 */
+.lt--page .lt__panel { background-color: var(--g); background-size: cover; background-position: center; transform-origin: 0 50%; transform: rotateY(-40deg); opacity: 0; backface-visibility: visible; -webkit-backface-visibility: visible; }
+.lt--page .lt__panel::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(60,40,18,0) 55%, rgba(60,40,18,.16) 86%, rgba(255,236,200,.08) 94%, rgba(60,40,18,.38) 100%); opacity: 0; } /* ds-ok 原型 .pcurl 卷边色 */
+.lt--page.is-in .lt__panel { transform: none; opacity: 1; transition: transform calc(300ms * var(--ms, 1)) var(--cy-ease-out), opacity calc(200ms * var(--ms, 1)) ease-out; }
+.lt--page.is-out .lt__panel { transform: rotateY(-180deg); opacity: 1; transition: transform calc(700ms * var(--ms, 1)) var(--cy-ease-standard); }
+.lt--page.is-out .lt__panel::after { opacity: 1; transition: opacity calc(350ms * var(--ms, 1)) ease-in; }
+.lt__shade { position: absolute; left: 0; top: 0; bottom: 0; width: 60%; background: linear-gradient(90deg, rgba(60,40,18,0), rgba(60,40,18,.28) 70%, rgba(60,40,18,0)); transform: translateX(170%); opacity: 0; } /* ds-ok 原型 .pcurl 卷边色 */
+.lt--page.is-out .lt__shade { transform: translateX(-100%); opacity: 1; transition: transform calc(700ms * var(--ms, 1)) var(--cy-ease-standard), opacity calc(120ms * var(--ms, 1)); }
 /* 擦除 */
 .lt--wipe .lt__panel { transform: translateX(-100%); } .lt--wipe.is-in .lt__panel { transform: none; } .lt--wipe.is-out .lt__panel { transform: translateX(100%); }
 /* 百叶 */

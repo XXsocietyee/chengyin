@@ -372,7 +372,7 @@ function methods() {
     },
     /** 用风格的转场盖住画面,在完全盖住时执行 swap(换内容),再揭开;转场层不在 / 减动效时直接执行。 */
     _withLookTransition(swap) {
-      const tx = this.data.reducedMotion || typeof this.selectComponent !== 'function' ? null : this.selectComponent('#lookTx');
+      const tx = typeof this.selectComponent !== 'function' ? null : this.selectComponent('#lookTx');   // 减弱动态也交给转场层:它只做一次短淡入淡出(2026-12-10 业主)
       if (!tx) { swap(); return; }
       tx.run(swap);
     },

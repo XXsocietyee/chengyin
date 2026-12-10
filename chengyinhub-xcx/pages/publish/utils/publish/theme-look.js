@@ -9,7 +9,7 @@
 // tests/unit/theme-look.test.js 钉住一致。
 
 var STYLES = [
-  { value: 'STARDUST', label: '星尘', transition: 'IRIS',
+  { value: 'STARDUST', label: '星尘', transition: 'FADE',   // 2026-12-10 业主「星空渐隐渐现」:原 IRIS
     params: [
       { key: 'density', label: '浮尘', options: [['SPARSE', '稀'], ['NORMAL', '中'], ['DENSE', '密']], def: 'NORMAL' },
       { key: 'drift', label: '飘动', options: [['SLOW', '慢'], ['NORMAL', '中'], ['FAST', '快']], def: 'SLOW' },
@@ -21,7 +21,7 @@ var STYLES = [
       { key: 'grain', label: '纸纹', options: [['LIGHT', '轻'], ['MEDIUM', '中'], ['HEAVY', '重']], def: 'MEDIUM' },
       { key: 'stamp', label: '印章', options: [['VERIFIED', '已核实'], ['VISITED', '到此一游'], ['SEAL', '朱文方印']], def: 'VERIFIED' },
     ] },
-  { value: 'SURVIVAL', label: '末世', transition: 'GUST',
+  { value: 'SURVIVAL', label: '末世', transition: 'FADE',   // 2026-12-10 业主「天气渐隐渐现」:原 GUST
     params: [
       { key: 'climate', label: '天气', options: [['CLEAR', '晴'], ['RAIN', '雨'], ['STORM', '雷暴'], ['SAND', '沙尘暴'], ['SNOW', '雪'], ['FOG', '雾']], def: 'RAIN' },
       { key: 'volatility', label: '变化', options: [['CALM', '平稳'], ['SHIFTING', '多变'], ['VIOLENT', '剧烈']], def: 'SHIFTING' },
