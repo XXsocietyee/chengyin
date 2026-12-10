@@ -212,6 +212,11 @@ function methods() {
     },
     /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
     _revealChapterAfterLeg() {
+      // 2026-12-10 业主:路线卡 → 章门也是一次换屏,走外观转场(盖住路段骑行 → 起章门 → 揭开)
+      if (typeof this._withLookTransition === 'function' && !this._legInTx) {
+        this._withLookTransition(() => { this._legInTx = true; try { this._revealChapterAfterLeg(); } finally { this._legInTx = false; } });
+        return;
+      }
       this._legHold = false;
       const wasOpen = !!this._legWasOpen;
       this._legWasOpen = false;

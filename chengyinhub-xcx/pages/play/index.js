@@ -4829,7 +4829,7 @@ Page({
       this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
       storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
       this._lastActiveChapterId = next.id;
-      this.setData({ chapter: next }, () => this.openChapterFull());
+      this._withLookTransition(() => this.setData({ chapter: next }, () => this.openChapterFull()));   // 2026-12-10 业主:换章走外观转场(盖住旧屏 → 换章 → 揭开路段 / 章门)
       return Promise.resolve();
     }
     // 结局章读完:收起故事流,出结局卡(真实游玩与试玩同一条)
@@ -5761,12 +5761,14 @@ Page({
     }
     const heroNode = this.data.hero.show && this.data.hero.node
       && nodes.find((node) => String(node.nodeId) === String(this.data.hero.node.nodeId));
-    this.setData({ fmNodes, fmPolyline, fmPlayer, fmCenter, nextNode, storyDistText, storyThoughts, chapter: activeChapter, allDone, doneCount,
+    // 2026-12-10 业主:真的换到下一章时,本章先留在屏上,由外观转场盖住旧屏后再换章、起路段 / 章门(原型 leaveChapter → showRoute 之间的换屏)
+    const swapTo = chapterChanged && !this._chapterReadCursor && String(activeChapter.id) !== String(this.data.chapter.id) ? activeChapter : null;
+    this.setData({ fmNodes, fmPolyline, fmPlayer, fmCenter, nextNode, storyDistText, storyThoughts, chapter: swapTo ? this.data.chapter : activeChapter, allDone, doneCount,
       'hero.node': heroNode ? Object.assign({}, seatTiles.find((tile) => String(tile.nodeId) === String(heroNode.nodeId)), this._heroView(heroNode)) : this.data.hero.node,
       remainingGameCount: nodes.filter((node) => node.hasTemplate && (mode === 2 && Number(node.merchantId) > 0
         ? node.hasGame && !node.gameDone : !node.done)).length, canContinueGames,
       total: visibleNodes.length, merchantCount, merchantDoneCount, perkOnlyTopic, evidenceCount: evidenceKit.evidenceCards(nodes).length, seatTiles, ringSegs, searchPlaces }, () => { wx.nextTick(() => packDetail.ensure(this)); /* 细节打磨 S4:卡包流光 / 悬浮 */
-      if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
+      if (swapTo) this._withLookTransition(() => this.setData({ chapter: swapTo }, () => this.openChapterFull())); else if (chapterChanged) this.openChapterFull(); this._refreshNavRim(); if (this._flowSync) this._flowSync(); if (this._finishTrailWait) this.openFinish();
       wx.nextTick(() => this._measureDeal());   // 布局落定后才量得到瓦片/卡包的真实矩形
       // 探店日:核销完最后一家回到本页(onShow 重拉)时自动弹结算 —— 只认 allDone 上升沿,
       // 重进一个早已完成的主题不重放仪式。经典定向有自己的 completed→openFinish 链,不走这里。
@@ -6870,9 +6872,9 @@ Page({
     }
     this._previewChapterIndex = index;
     this.stopAudio();
-    this.setData({ chapter: this.buildChapter({ chapters: [chapter] }, this.data.nodes), chapterGameAnchor: '' }, () => {
+    this._withLookTransition(() => this.setData({ chapter: this.buildChapter({ chapters: [chapter] }, this.data.nodes), chapterGameAnchor: '' }, () => {   // 试玩换章同样走外观转场
       this.openChapterFull();
-    });
+    }));
   },
   // 预览态:从节点详情卡跳回 fabu 创作器并定位该节点编辑
   previewEditNode() {

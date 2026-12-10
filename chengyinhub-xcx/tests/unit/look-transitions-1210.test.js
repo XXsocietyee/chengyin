@@ -111,3 +111,38 @@ test('样式:翻页绕左书脊 -180°、背面可见、纸纹、阴影扫过;�
   assert.match(wxml, /<view class="lt__shade" wx:if="\{\{k=='page'\}\}"><\/view>/)
   assert.match(read('pages/play/index.wxml'), /<cy-look-transition id="lookTx" kind="\{\{lookTransition\}\}" reduced-motion="\{\{reducedMotion\}\}" tex="\{\{lookSheet \? worldBg : ''\}\}" \/>/)
 })
+
+/* 2026-12-10 lead DevTools 复核「看不到」:转场只挂在章门收起 / 开玩法上,换章那一下(章末 → 路段 → 章门 → 正文)没走。
+ * 这里钉住每个玩家看得见的换屏都先盖住旧屏、再换内容、再揭开(原型 leaveChapter → showRoute 的顺序);
+ * 与章末溶解(#272)的约定:溶解放完后进来的那个 swap 就是这里的 _withLookTransition(溶解 → 外观转场 → 路段)。 */
+test('换章:本章先留在屏上,外观转场盖住后再换章、起路段 / 章门(三个入口)', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /const swapTo = chapterChanged && !this\._chapterReadCursor && String\(activeChapter\.id\) !== String\(this\.data\.chapter\.id\) \? activeChapter : null;/)
+  assert.match(js, /chapter: swapTo \? this\.data\.chapter : activeChapter,/)
+  assert.match(js, /if \(swapTo\) this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: swapTo \}, \(\) => this\.openChapterFull\(\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/)
+  assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: next \}, \(\) => this\.openChapterFull\(\)\)\);/)
+  assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: this\.buildChapter\(\{ chapters: \[chapter\] \}, this\.data\.nodes\), chapterGameAnchor: '' \}, \(\) => \{/)
+  assert.match(js, /this\._withLookTransition\(\(\) => this\.startGame\(node\)\);/, '正文 → 玩法(原有)')
+  assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ 'chapterGate\.show': false \}/, '章门 → 正文(原有)')
+})
+
+test('路线卡 → 章门:走一次外观转场,转场里只起一次章门(不递归)', () => {
+  const fly = require('../../pages/play/utils/play-fly.js')
+  const m = typeof fly.methods === 'function' ? fly.methods() : fly.methods
+  const page = Object.assign({ data: { chRide: false, chapterGate: { show: false }, chapter: { id: 'c2' } }, gates: 0, tx: 0 }, m)
+  page.setData = function (p, cb) { Object.assign(this.data, p); if (cb) cb() }
+  page.showChapterGate = function () { this.gates++; this.data.chapterGate = { show: true } }
+  page._noteChapterShown = () => {}
+  page._withLookTransition = function (swap) { this.tx++; swap() }
+  page._revealChapterAfterLeg()
+  assert.equal(page.tx, 1)
+  assert.equal(page.gates, 1)
+})
+
+test('拍帧:chEnd = 读到 → 换章;frames 模式找不到 STATE_STEPS 时退到 PROTO_STEPS;点名就认', () => {
+  const h = require('../../scripts/_shot_states.js')
+  assert.deepEqual(h.PROTO_STEPS.chEnd.slice(-1), ['toNextChapter'])
+  const src = read('scripts/_shot_states.js')
+  assert.match(src, /frameSteps\(STATE_STEPS\[state\] \|\| PROTO_STEPS\[state\]\)/)
+  assert.ok(h.plan({ MODE: 'frames', STATES: 'chEnd,gate' }).some((f) => /-chEnd\/f000$/.test(f)))
+})

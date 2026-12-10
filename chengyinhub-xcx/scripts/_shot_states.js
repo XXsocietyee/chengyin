@@ -90,11 +90,13 @@ function stateList(env) {
   if (!want.length) return STATES.slice();
   if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
   if (want.length === 1 && want[0] === 'all') return all;
+  // 只在点名时拍的额外状态(有步骤、不在默认 / 原型名单里,如 chEnd 换章转场):不进 proto / all,点名就认
+  const extra = Object.keys(STATE_STEPS).filter((n) => all.indexOf(n) < 0 && !MISSING[n]);
   want.forEach((w) => {
     if (MISSING[w]) throw new Error('state ' + w + ' is MISSING in the mini-program: ' + MISSING[w]);
-    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all)');
+    if (all.indexOf(w) < 0 && extra.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.concat(extra).join(',') + ',proto,all)');
   });
-  return all.filter((x) => want.indexOf(x) >= 0);
+  return all.concat(extra).filter((x) => want.indexOf(x) >= 0);
 }
 const gameList = (env) => pickFrom(GAME_KEYS, env, 'game');
 const phaseList = (env) => pickFrom(PHASES, env, 'phase');
@@ -350,6 +352,7 @@ const PROTO_STEPS = {
   lightbox: R.concat(['openHero', ['await', 'heroBox.on', 4000], ['wait', 900]]),           // play-look.js openHeroPic:等图载入后 spring 落定
   endCard: R.concat(['toNextChapter', ['await', 'chapterGate.show', 6000], ['wait', 3000]]),  // 部分:小程序是下一章章门里的「第 N 章完成」,不是正文里的卡
   leaveChapter: R.concat(['toNextChapter', 'awaitLeg', ['wait', 1600]]),                     // 第二章起的路段骑行(_beginChapterLeg → route-fly 路线卡)
+  chEnd: R.concat(['toNextChapter']),   // 换章那一下(look-transition 盖住旧屏 → 换章 → 揭开路段);MODE=frames 从 toNextChapter 起逐帧拍
   introCard: ['startIntro', 'awaitFly', ['await', 'routeFly.show'], ['wait', 10000]],       // = fly-end(路线卡在飞完后居中出现)
   themeOpening: ['startIntro', 'awaitFly', ['wait', 3000]],                                 // = fly-mid
   nextCard: R.concat(['scrollGame', ['wait', 1200]]),                                       // 部分:正文里的玩法入口(chfull__game-cue),没有地图条 / 到了，开始 / 怎么走
@@ -774,7 +777,7 @@ async function shootFrames(mp, OUT, env, manifest) {
       await setMotionScale(mp, 1);
       await freshPreview(mp, data);
       const notes = [];
-      const { steps, trigger } = frameSteps(STATE_STEPS[state]);
+      const { steps, trigger } = frameSteps(STATE_STEPS[state] || PROTO_STEPS[state]);
       if (trigger < 0) notes.push('no trigger step: frames start from the fresh preview');
       else await sleep(Number(env.SETTLE_MS || 0));
       let t0 = Date.now();
