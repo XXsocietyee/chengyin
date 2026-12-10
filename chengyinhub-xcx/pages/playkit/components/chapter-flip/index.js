@@ -130,6 +130,9 @@ Component({
 
     /** 面图:章节封面 → 灰度 → 印刷处理 → 外框/内框/标签。封面缺失或加载失败时用渐变灰度,面仍是设计过的样子。 */
     _loadFaces() {
+      // motion-depth 4/4:有外观的通关直接是纪念卡,三棱锥的面用不上;逐像素印刷处理(三张 getImageData + 抖动)
+      // 会把逻辑层占住,拖晚卡的落下 / 起转。纪念卡只读 card.cover,这里不做
+      if (this.data.mode === 'finale' && this._souvenirOn()) return;
       // L02-018
       if (this.data.mode !== 'finale' && this._v !== 'pyramid') {
         const f = (this.data.faces || [])[0];

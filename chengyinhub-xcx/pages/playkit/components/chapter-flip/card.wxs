@@ -40,6 +40,7 @@ function tick(ins) {
   if (!st.run) return;
   var t = now(), dt = (t - st.t) / 1000;
   if (dt > MAX_DT) dt = MAX_DT;
+  dt = dt / (st.sc || 1);   // 慢放钩子(utils/motion-scale.js):弹簧按倍数放慢
   st.t = t;
   if (!st.drag) {
     var a = -K * (st.ry - st.target) - C * st.vy;
@@ -61,12 +62,14 @@ function kick(ins) {
   ins.requestAnimationFrame(function () { tick(ins); });
 }
 
-/* 宿主把卡落下的类挂上(souvenirIn):从 -540° 起跑原型那条弹簧。减动效直接停在正面。 */
+/* 纪念卡一挂上(souvenirOn,原型 finale() 当场起 loop)就从 -540° 起跑原型那条弹簧;落下的类 is-in 晚 60ms(原型 setTimeout 60)。
+ * 减动效直接停在正面。data-ms = 慢放倍数。 */
 function arm(nv, ov, ins, owner) {
   if (!flag(nv)) return;
   var st = ins.getState();
   var ds = owner && owner.getDataset ? owner.getDataset() : {};
   var rm = flag(ds && ds.rm);
+  st.sc = ds && ds.ms > 0 ? ds.ms * 1 : 1;
   st.target = 0; st.vy = 0; st.rx = 0; st.ry = rm ? 0 : -540; st.mx = 0.5; st.my = 0.5; st.gx = st.gx || 0; st.gy = st.gy || 0; st.drag = false; st.run = false; st.rm = rm;
   paint(ins, st);
   if (!rm) kick(ins);

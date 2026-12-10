@@ -114,7 +114,7 @@
     <view class="cfs__bg" wx:if="{{souvenir.bg}}" style="background-image:url({{souvenir.bg}})" aria-hidden="true"></view>
     <block wx:if="{{souvenir.city}}"><image class="cfs__bg cfs__cy" src="{{souvenir.city}}" mode="aspectFill" aria-hidden="true" /><text class="cfs__cr" aria-hidden="true">{{souvenir.credit}}</text></block>
     <view class="cfs__top"><view class="cfs__tk">通关</view><view class="cfs__tt">{{souvenir.take}}</view></view>
-    <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" prop="{{souvenirIn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
+    <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" data-ms="{{ms || 1}}" prop="{{souvenirOn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
           aria-role="button" aria-label="通关纪念卡,轻点翻面" hover-class="none">
       <view class="cfs__card">
         <view class="cfs__face cfs__front">
