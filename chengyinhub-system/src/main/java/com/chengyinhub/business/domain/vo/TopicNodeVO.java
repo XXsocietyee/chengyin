@@ -77,4 +77,12 @@ public class TopicNodeVO {
     public void setCmsMemberTemplate(CmsMemberTemplate cmsMemberTemplate) { this.cmsMemberTemplate = cmsMemberTemplate; }
     public List<PublicMerchantRegistrationVO> getRegistrationMerchantList() { return registrationMerchantList; }
     public void setRegistrationMerchantList(List<PublicMerchantRegistrationVO> registrationMerchantList) { this.registrationMerchantList = registrationMerchantList; }
+
+    /** 内容语言(仅请求明确要求语言时下发):en=已译 / zh=仅中文 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String contentLang;
+
+    public String getContentLang() { return contentLang; }
+
+    public void setContentLang(String contentLang) { this.contentLang = contentLang; }
 }

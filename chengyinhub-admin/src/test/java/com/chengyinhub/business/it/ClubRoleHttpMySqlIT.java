@@ -153,7 +153,7 @@ class ClubRoleHttpMySqlIT {
         org.springframework.boot.quartz.autoconfigure.QuartzAutoConfiguration.class})
     @Import({SecurityConfig.class,PermitAllUrlProperties.class,JwtAuthenticationTokenFilter.class,
         AuthenticationEntryPointImpl.class,AppTokenService.class,ApiClubRoleController.class,
-        ClubAccessServiceImpl.class,ClubRoleAssignmentServiceImpl.class,GlobalExceptionHandler.class,PermissionProbe.class})
+        ClubAccessServiceImpl.class,ClubRoleAssignmentServiceImpl.class,com.chengyinhub.business.service.support.ClubRoleReceiptService.class,GlobalExceptionHandler.class,PermissionProbe.class})
     static class App {
         @Bean DataSource dataSource() throws Exception {
             assertTrue(Set.of("127.0.0.1","localhost").contains(MybatisItDatabase.host()),"Only local disposable MySQL");

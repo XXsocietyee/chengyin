@@ -81,7 +81,7 @@ test('玩家页:根节点挂风格类、转场层已注册、两张远景画布�
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view class="play \{\{lookClass\}\}/)
   assert.match(wxml, /<cy-look-transition id="lookTx" kind="\{\{lookTransition\}\}"/)
-  assert.equal((wxml.match(/id="stBack" class="fx-story__dust"><\/canvas><view class="look-tex"><\/view>/g) || []).length, 2)
+  assert.equal((wxml.match(/id="stBack" class="fx-story__dust"><\/canvas><view class="look-tex(?: \{\{wfxKind === 'xmas' \? 'pw-tilt' : ''\}\}" data-tx="-3)?"><\/view>/g) || []).length, 2)
   assert.ok(JSON.parse(read('pages/play/index.json')).usingComponents['cy-look-transition'])
   const js = read('pages/play/index.js')
   assert.match(js, /that\._applyLook\(d\.look\)/)

@@ -117,9 +117,9 @@ test('样式:翻页绕左书脊 -180°、背面可见、纸纹、阴影扫过;�
  * 与章末溶解(#272)的约定:溶解放完后进来的那个 swap 就是这里的 _withLookTransition(溶解 → 外观转场 → 路段)。 */
 test('换章:本章先留在屏上,外观转场盖住后再换章、起路段 / 章门(三个入口)', () => {
   const js = read('pages/play/index.js')
-  assert.match(js, /const swapTo = chapterChanged && !this\._chapterReadCursor && String\(activeChapter\.id\) !== String\(this\.data\.chapter\.id\) \? activeChapter : null;/)
-  assert.match(js, /chapter: swapTo \? this\.data\.chapter : activeChapter,/)
-  assert.match(js, /if \(swapTo\) this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: swapTo \}, \(\) => this\.openChapterFull\(\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/)
+  // 与 #272 合并后的顺序:章末溶解 → 外观转场 → 换章 / 路段(三个入口都一样)
+  assert.match(js, /chapter: dissolveTo \? this\.data\.chapter : activeChapter,/)
+  assert.match(js, /if \(dissolveTo\) chapterDissolve\.run\(this, \(\) => this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: dissolveTo \}, \(\) => this\.openChapterFull\(\)\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/)
   assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: next \}, \(\) => this\.openChapterFull\(\)\)\);/)
   assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: this\.buildChapter\(\{ chapters: \[chapter\] \}, this\.data\.nodes\), chapterGameAnchor: '' \}, \(\) => \{/)
   assert.match(js, /this\._withLookTransition\(\(\) => this\.startGame\(node\)\);/, '正文 → 玩法(原有)')

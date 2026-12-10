@@ -81,6 +81,9 @@ public class PlayNodeQueryApplication {
         cache.put(merchantMemberId, closed);
         return closed;
     }
+    /** 内容多语言:请求明确要求语言时覆盖译文;测试直接 new 时为 null(= 中文原样)。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IContentI18nService contentI18n;
     @Autowired
     private com.chengyinhub.business.service.IXpBudgetService xpBudgetService;
     @Autowired
@@ -272,6 +275,11 @@ public class PlayNodeQueryApplication {
         return null;
     }
 
+    /** 本次请求明确要求的内容语言;未要求(小程序现状)或未注入服务时为 null,一切按原样。 */
+    private String contentLang() {
+        return contentI18n == null ? null : com.chengyinhub.common.i18n.ContentLang.current();
+    }
+
     NodeTask projectNodeBeforeRuntime(NodeProjection read, CmsTopicNode n) {
         return projectNodeBeforeRuntime(read, n, null);
     }
@@ -282,8 +290,11 @@ public class PlayNodeQueryApplication {
         CmsTopicNode n = frozenContent ? playNodeContext.frozenNodeView(source, content) : source;
         if (frozenContent) read.presentedContents.put(n.getId(),content.deepCopy());
         read.playableNodeIds.add(n.getId());
+        String lang = contentLang();
+        if (lang != null) contentI18n.localize(lang, n);
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("nodeId", n.getId());
+        if (n.getContentLang() != null) m.put("contentLang", n.getContentLang());
         m.put("name", n.getName());
         m.put("address", n.getAddress());
         m.put("sortId", n.getSortId());
@@ -382,6 +393,11 @@ public class PlayNodeQueryApplication {
         if (n.getTemplateId() != null) {
             tpl = frozenContent ? playNodeContext.frozenTemplateView(n, content)
                     : cmsMemberTemplateService.selectCmsMemberTemplateById(n.getTemplateId());
+            if (tpl != null && lang != null) {
+                contentI18n.localize(lang, tpl);
+                // 站点或玩法任一已译即标 en;两边都只有中文才标 zh
+                if ("en".equals(tpl.getContentLang())) m.put("contentLang", "en");
+            }
             if (tpl != null) {
                 validationMethod = tpl.getValidationMethod();
                 // 答题型节点下发题面（不下发答案/正确项，防作弊）
@@ -489,6 +505,10 @@ public class PlayNodeQueryApplication {
         Map<String, Object> m = task.view();
         Integer validationMethod = task.validationMethod();
         CmsMemberTemplate tpl = task.template();
+        String lang = contentLang();
+        // 主题运行配置覆盖的玩法同样按模板 id 叠译文(只换展示文字,判题键不动;返回副本,不改快照)
+        if (lang != null && themeNodeConfig != null)
+            themeNodeConfig = contentI18n.localizeJson(lang, "cms_member_template", tpl.getId(), "advanced_config_json", themeNodeConfig);
         m.put("advancedConfigJson", com.chengyinhub.business.util.AdvancedGamePublicProjection
                 .safeConfigJson(themeNodeConfig==null?tpl.getAdvancedConfigJson():themeNodeConfig.toString(),
                         read.bargainOffered));
@@ -706,6 +726,8 @@ public class PlayNodeQueryApplication {
         }
 
         com.chengyinhub.business.domain.CmsTopic topicForFlow = cmsTopicService.selectCmsTopicById(read.tId);
+        String lang = contentLang();
+        if (lang != null && topicForFlow != null) contentI18n.localize(lang, topicForFlow);
         // 条件正文 / 条件内心声音按本局标签下发(2026-09-24「选择有回响」)
         java.util.Set<String> storyTags;
         if (read.contentSnapshot != null) {
@@ -743,12 +765,14 @@ public class PlayNodeQueryApplication {
             CmsTopicChapter chapterProbe = new CmsTopicChapter();
             chapterProbe.setTopicId(read.tId);
             List<CmsTopicChapter> chapterList = cmsTopicChapterService.selectCmsTopicChapterList(chapterProbe);
+            if (lang != null) contentI18n.localize(lang, chapterList);
             for (CmsTopicChapter c : chapterList) {
                 if (endingChapterIds.contains(c.getId())) continue;
                 if (opening != null && String.valueOf(c.getId()).equals(String.valueOf(opening.get("chapterId")))) continue;
                 if (opening != null && !Boolean.TRUE.equals(opening.get("complete"))) continue;
                 Map<String, Object> cm = new LinkedHashMap<>();
                 cm.put("chapterId", c.getId());
+                if (c.getContentLang() != null) cm.put("contentLang", c.getContentLang());
                 cm.put("name", c.getName());
                 cm.put("description", c.getDescription());
                 cm.put("imgArr", read.playMode == PlayMode.FREE_COLLECT
@@ -774,7 +798,8 @@ public class PlayNodeQueryApplication {
                         blocks = java.util.Collections.emptyList();
                         for (com.fasterxml.jackson.databind.JsonNode chapter : read.contentSnapshot.path("thoughtChapters"))
                             if (chapter.path("chapterId").asLong() == c.getId() && chapter.path("blocks").isArray()) {
-                                blocks = JSON.convertValue(chapter.path("blocks"),
+                                blocks = JSON.convertValue(lang == null ? chapter.path("blocks")
+                                        : contentI18n.localizeJson(lang, "cms_topic_chapter", c.getId(), "blocks", chapter.path("blocks")),
                                         new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() { });
                                 break;
                             }
@@ -1002,10 +1027,19 @@ public class PlayNodeQueryApplication {
             if (presentedChapterAudio.containsKey(chapterId)
                     && !java.util.Objects.equals(presentedChapterAudio.get(chapterId), audio))
                 throw new IllegalStateException("章节音频快照不一致");
+            // 冻结快照里的章节文字按章节 id 叠译文;快照中文与翻译时不同(指纹不符)则保持中文
+            CmsTopicChapter frozenCopy = new CmsTopicChapter();
+            frozenCopy.setId(chapterId);
+            frozenCopy.setName(frozenText(row, "name"));
+            frozenCopy.setDescription(frozenText(row, "description"));
+            frozenCopy.setRewardText(frozenText(row, "rewardText"));
+            String lang = contentLang();
+            if (lang != null) contentI18n.localize(lang, frozenCopy);
             Map<String, Object> cm = new LinkedHashMap<>();
             cm.put("chapterId", chapterId);
-            cm.put("name", frozenText(row, "name"));
-            cm.put("description", frozenText(row, "description"));
+            if (frozenCopy.getContentLang() != null) cm.put("contentLang", frozenCopy.getContentLang());
+            cm.put("name", frozenCopy.getName());
+            cm.put("description", frozenCopy.getDescription());
             cm.put("imgArr", read.playMode == PlayMode.FREE_COLLECT
                     ? PerkDisplayTerms.chapterImg(read.perkTermsByChapterMerchant, chapterId, frozenText(row, "imgArr"))
                     : frozenText(row, "imgArr"));
@@ -1017,9 +1051,10 @@ public class PlayNodeQueryApplication {
                     ? ChapterAtmospherePreset.normalizeForRead(frozenText(row, "atmospherePreset"))
                     : ChapterAtmospherePreset.DEFAULT);
             cm.put("audioUrl", audio);
-            cm.put("rewardText", frozenText(row, "rewardText"));   // D-82;冻结前发布的局没有这键 ⇒ null
+            cm.put("rewardText", frozenCopy.getRewardText());   // D-82;冻结前发布的局没有这键 ⇒ null
             if (resolveBlocks && row.path("required").asBoolean(false)) {
-                List<Object> blocks = JSON.convertValue(row.path("blocks"),
+                List<Object> blocks = JSON.convertValue(lang == null ? row.path("blocks")
+                        : contentI18n.localizeJson(lang, "cms_topic_chapter", chapterId, "blocks", row.path("blocks")),
                         new com.fasterxml.jackson.core.type.TypeReference<List<Object>>() { });
                 cm.put("blocks", ChapterBlockReadSupport.projectForPlayer(blocks, read.completedNodeIds, storyTags));
             }
