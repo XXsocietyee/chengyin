@@ -165,7 +165,7 @@ test('活动 Page adapter 关闭 Scene 时 navigateBack 回来源页，不得切
 })
 
 test('动态发现搜索把活动结果标成 Scene，结果页委托入口 adapter', () => {
-  const searchData = read('utils/discover-search.js')
+  const searchData = read('pages/publish/shared/utils/discover-search.js')
   const resultPage = read('pages/search2/result/index.js')
 
   assert.match(searchData, /activity:\s*\{[^}]*sceneId:\s*['"]play-activity-detail['"]/)

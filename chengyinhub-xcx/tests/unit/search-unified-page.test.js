@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const search = require('../../utils/discover-search');
+const search = require('../../pages/publish/shared/utils/discover-search');
 const session = require('../../utils/session/login-reload');
 const source = fs.readFileSync(path.join(__dirname, '../../pages/search2/result/index.js'), 'utf8');
 function harness(owner = '7', community = true, unifiedOn = true) {
