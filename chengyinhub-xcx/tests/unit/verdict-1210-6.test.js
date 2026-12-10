@@ -2,13 +2,14 @@
 // 车道 VERDICT 1210 · 6(lead 第 12 批):判对后玩法卡不再收成一条 —— 题、选项 / 作答、✓ 与结果一句都留着(玩完能回看);
 // 逐字猜词「补全了：」后面一定有词;内嵌卡的内容列不再是滚动框(判错的 ✗ 一行不被卡底裁掉)。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const KIT = 'pages/playkit/components/';
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 function load(rel) {
   let def = null;

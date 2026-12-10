@@ -1,6 +1,7 @@
 'use strict';
 // proto/sheetsB-r7-1208:原型 stop.js record / rewards / hintsList、stamps.js recapSheet、platform.js shareCard 的内容,逐条对原型文案。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -62,19 +63,19 @@ test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到
   const root = path.join(__dirname, '../..');
   const json = JSON.parse(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.json'), 'utf8'));
   assert.equal(json.usingComponents['proto-sheet'], '/components/proto-pop/sheet/index');
-  const wxml = fs.readFileSync(path.join(root, 'pages/play/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(root, 'pages/play/index.wxml'));
   assert.match(wxml, /bindtap="openPSheet" data-k="record"/);
   assert.match(wxml, /bindtap="openPSheet" data-k="hints"/);
-  const tools = fs.readFileSync(path.join(root, 'pages/play/components/tools-sheet/index.wxml'), 'utf8');
+  const tools = zhSource(path.join(root, 'pages/play/components/tools-sheet/index.wxml'));
   assert.match(tools, /catchtap="openSettings"/);
-  assert.match(fs.readFileSync(path.join(root, 'pages/play/components/tools-sheet/index.js'), 'utf8'), /page\.openPSheet\('settings'\)/);   // 原型:点「设置」工具卡先收,设置卡单独长出
-  const sheets = fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'), 'utf8');
+  assert.match(zhSource(path.join(root, 'pages/play/components/tools-sheet/index.js')), /page\.openPSheet\('settings'\)/);   // 原型:点「设置」工具卡先收,设置卡单独长出
+  const sheets = zhSource(path.join(root, 'pages/playkit/components/proto-sheets/index.wxml'));
   assert.match(sheets, /aria-label="好的"/);
   assert.match(sheets, /catchtap="onPref"/);
   // 通关卡的两个按钮(原型 finale「生成分享卡」/「看这一趟的记录」)开这里的分享卡 / 这一趟,而且层级压在通关卡上
   assert.match(wxml, /recap-host bind:continue="closeFinale" bind:save="openPSheet" bind:recap="openPSheet" data-k="share"/);
-  assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/chapter-flip/index.js'), 'utf8'), /if \(this\.data\.recapHost\) \{ this\.triggerEvent\('recap', \{ k: 'recap' \}\)/);
-  assert.match(fs.readFileSync(path.join(root, 'pages/playkit/components/proto-sheets/index.wxss'), 'utf8'), /\.ps-layer \{[^}]*z-index: 330/);
+  assert.match(zhSource(path.join(root, 'pages/playkit/components/chapter-flip/index.js')), /if \(this\.data\.recapHost\) \{ this\.triggerEvent\('recap', \{ k: 'recap' \}\)/);
+  assert.match(zhSource(path.join(root, 'pages/playkit/components/proto-sheets/index.wxss')), /\.ps-layer \{[^}]*z-index: 330/);
   assert.ok(!/\.length/.test(sheets), 'WXML 不读 .length:视图层渲染为空(lead DevTools 实测),计数和布尔先在 JS 算好');
 });
 
@@ -86,6 +87,6 @@ test('rewardCard:新进背包的物品出「获得 X」小卡;背包满了说先
   const full = gainCard(prev, { items: prev.items, pendingRows: [{ id: 'p1', name: '创可贴' }] });
   assert.equal(full.s, '背包满了，先放在待领取');
   assert.equal(gainCard(prev, { items: prev.items, pendingRows: [] }), null);
-  const css = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/proto-sheets/index.wxss'), 'utf8');
+  const css = zhSource(path.join(__dirname, '../../pages/playkit/components/proto-sheets/index.wxss'));
   assert.ok(!/@keyframes/.test(css) && !/transition:\s*all/.test(css));
 });

@@ -10,6 +10,8 @@
 // ⚠️ 这一屏没有限时也没有次数:计步本来就是一段长时间的事,套一个 15 分钟的上限
 // 没有意义;而且它一天只结算一次,「能错几次」也无从谈起。
 
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const STEP_UNIT = 500;         // 每格 500 步,与原型同值
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -67,7 +69,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; } },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; } },
   },
   methods: {
     _group: group,            // 纯算法出口,供单测

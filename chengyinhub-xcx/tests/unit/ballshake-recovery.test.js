@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -32,7 +33,7 @@ function host(options = {}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT, file + '.js'), 'utf8'), {
-      Component: x => { def = x; }, require: name => name.endsWith('/motion-scale.js') ? require('../../pages/playkit/utils/motion-scale.js') /* MOTION-GAMES 慢放钩子 */ : name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {}, ok() {}, bad() {} }), wx,
+      Component: x => { def = x; }, require: name => i18nRequire(name) ? i18nRequire(name) : name.endsWith('/motion-scale.js') ? require('../../pages/playkit/utils/motion-scale.js') /* MOTION-GAMES 慢放钩子 */ : name.endsWith('/sensor-contract.js') ? require('../../pages/play/utils/sensor-contract.js') : name.endsWith('/play-shake.js') ? require('../../pages/playkit/utils/play-shake.js') /* L02-031:共用传感器 */ : name.endsWith('/toast.js') ? title => toasts.push({title}) : name.endsWith('/gk-result.js') ? GK_RESULT /* 2026-12-08 kitsB: 原型 KIT.shake 撞够了走结果行(utils/gk-result.js);替身不带定时器,只记 gres */ : ({ haptic() {}, ok() {}, bad() {} }), wx,
       Date: { now: () => now }, Math, Number,
       setTimeout: (fn, ms) => timer(fn, ms, false), clearTimeout: id => tasks.delete(id),
       setInterval: (fn, ms) => timer(fn, ms, true), clearInterval: id => tasks.delete(id),
@@ -40,7 +41,7 @@ function host(options = {}) {
     return def;
   }
   const ballDef = load(BALL), stageDef = load(STAGE);
-  const keyed = /wx:for="{{stageKeys}}"[\s\S]*?wx:key="\*this"/.test(fs.readFileSync(path.join(ROOT, BALL + '.wxml'), 'utf8'));
+  const keyed = /wx:for="{{stageKeys}}"[\s\S]*?wx:key="\*this"/.test(zhSource(path.join(ROOT, BALL + '.wxml')));
   function instance(def, props) {
     const data = {};
     for (const [k, v] of Object.entries(def.properties)) data[k] = v.value;
@@ -102,7 +103,7 @@ function host(options = {}) {
 const writes = h => h.events.filter(e => e.name === 'submit' || e.name === 'verdict');
 
 test('local notice is visible after an interruption, not while awaiting or after authoritative completion', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, BALL + '.wxml'), 'utf8');
+  const wxml = zhSource(path.join(ROOT, BALL + '.wxml'));
   assert.doesNotMatch(wxml, /撞击根据本机动作测量/);   // 2026-11-21 业主:不留系统说明行
   assert.match(wxml, /calibrate-label="拿成你打算玩的姿势"/);
   const condition = wxml.match(/wx:if="{{([^}]+)}}"[^>]*>{{localNotice}}/)[1];
@@ -323,7 +324,7 @@ test('ballshake submits the attemptId issued after this run started, never the s
 
 // 2026-12-08 kitsB: 原型 KIT.shake —— 本机撞够了是 api.ok('撞够了 N 次') 的结果行(绿勾 + 一句 + 继续),不弹整屏判定,限时也一并收掉
 test('local goal reached shows the prototype result row, stops the stage deadline, and 继续 closes', () => {
-  const wxml0 = fs.readFileSync(path.join(ROOT, BALL + '.wxml'), 'utf8');
+  const wxml0 = zhSource(path.join(ROOT, BALL + '.wxml'));
   const h = host({ props: { goal: 1 } }); h.run(); h.sample({ x: 0, y: 0 });
   h.ball._x = 0; h.ball._vx = -5; h.ball._step();
   assert.equal(h.stage.data.verdict, 'win', '台面照常记判定(self-result 只是不盖判定屏)');

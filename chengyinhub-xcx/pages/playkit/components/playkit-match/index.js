@@ -10,6 +10,8 @@
 // 判定回来只有整体对错(服务端没开逐条字段):判错不逐条标红,只出整体提示条,改了就能再交;
 // 整体通过才全部变绿(那意味着每条连线都在答案里)。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
@@ -69,6 +71,14 @@ function canSubmit(pairedCount, total) {
 }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」

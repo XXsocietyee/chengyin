@@ -3,6 +3,8 @@
 // 写一句留给后来的人。审核本轮只做长度 + 预设短句两道(机审不接),
 // 组件这边只保证:不超过 maxLength、空句不发、留过之后不再发第二遍。
 // ★ 存哪儿是服务端的事(优先复用 dailySign 那套跨玩家存储),客户端不挑存储。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
@@ -10,6 +12,14 @@ const gkResult = require('../../utils/gk-result.js');
 const { toList } = require('../../utils/kit-list.js');
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },

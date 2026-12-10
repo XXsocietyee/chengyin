@@ -8,6 +8,8 @@
 //   通关的银色城瘾标志仍是方块。减少动态效果:圆点直接落位、章节印不转、没有亮波。
 //   三棱锥不再用于章节门(业主「没有再画立方体」),只留给通关。
 // finale:文字全部隐去 → 三棱锥越转越快、停在金色面 → 炸成碎片 + 银色方块波 → 方块拼成银色城瘾标志 → 才出主题名、合计与按钮。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const E = require('./engine');
 const ambient = require('./ambient.js');
 const LC = require('../../utils/look-colors.js');
@@ -75,6 +77,7 @@ Component({
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       const v = G.variantFor(this.data.look);
       if (this.data.mode === 'gate' && v !== 'dots' && !this.data.reducedMotion) this.setData({ variant: v, pre: true });
     },
@@ -101,7 +104,7 @@ Component({
         else this._paint(Date.now());
       });
     },
-    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
   },
   methods: {
     noop() {},

@@ -19,15 +19,16 @@
  */
 
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const DIR = path.join(ROOT, 'pages/playkit/components/playkit-dailysign')
-const JS = fs.readFileSync(path.join(DIR, 'index.js'), 'utf8')
-const WXML = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8')
-const WXSS = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8')
+const JS = zhSource(path.join(DIR, 'index.js'))
+const WXML = zhSource(path.join(DIR, 'index.wxml'))
+const WXSS = zhSource(path.join(DIR, 'index.wxss'))
 
 /** 载入组件定义拿 methods(不把实现复制一份到测试里) */
 function load() {
@@ -131,7 +132,7 @@ test('★色表就是 wxss 里那批标注过的 ds-ok 值 —— 画布读不�
   assert.equal(c.deskTop, '#050505')
   assert.match(WXSS, /\.ds__bg\s*\{[^}]*background:\s*var\(--cy-color-play-page\)/,
     '屏上的外层台面遵循玩家深色')
-  const tokens = fs.readFileSync(path.join(ROOT, 'style/tokens.wxss'), 'utf8')
+  const tokens = zhSource(path.join(ROOT, 'style/tokens.wxss'))
   assert.match(tokens, new RegExp('--cy-color-play-page:\\s*' + c.deskTop), '导出票的台面色仍与默认玩家台面一致')
   assert.equal(c.deskMid, c.deskTop)
   assert.equal(c.deskBottom, c.deskTop)

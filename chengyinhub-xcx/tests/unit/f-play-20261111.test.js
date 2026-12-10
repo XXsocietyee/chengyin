@@ -1,5 +1,6 @@
 // f-play(2026-11-11):游戏能玩 —— 三条进入路径走查里修掉的缺陷,每条一组断言。
 const test = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -7,7 +8,7 @@ const vm = require('node:vm');
 const shake = require('../../pages/playkit/utils/play-shake.js');
 
 const ROOT = path.join(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 const STRONG = { x: 1.6, y: -1.1, z: .9 };
 
 function fakeWx() {
@@ -26,6 +27,7 @@ function mountKit(kind, wx, props) {
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
     Component(value) { config = value; }, wx, Date, Math, setTimeout, clearTimeout,
     require(name) {
+      const i18nMod = i18nRequire(name); if (i18nMod) return i18nMod;
       if (name.endsWith('/play-shake.js')) return shake;
       if (name.endsWith('/reduced-motion.js')) return {};
       if (name.endsWith('/motion.js')) return { haptic() {} };
@@ -205,7 +207,7 @@ test('V3-05 进度游标看得见:用药丸自己的字色(--lk-bg)而不是与�
 test('V3-11 相册试玩不再死循环:advanced-game 对同一个打开着的节点只开局一次,关掉再开 / 换节点照旧重开', () => {
   let config;
   const file = path.join(ROOT, 'pages/play/components/advanced-game/index.js');
-  const src = fs.readFileSync(file, 'utf8');
+  const src = zhSource(file);
   const fn = src.slice(src.indexOf("'show,node.nodeId': function"), src.indexOf('\n  },\n  lifetimes:'));
   const observer = new Function('return {' + fn + '}')()['show,node.nodeId'];
   const inst = { starts: 0, start() { this.starts++; }, stopTimer() {}, stopDrawAudio() {}, stopBackgroundMusic() {} };

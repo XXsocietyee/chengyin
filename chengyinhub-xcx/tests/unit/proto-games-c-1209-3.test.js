@@ -1,13 +1,14 @@
 // AUDIT-GAMES lane C(2026-12-09 games-c-3):喊一嗓子照原型 G:197-199 —— 「按住喊」真的是按住:
 // 按下开局 / 接着攒,松手只停攒(按 2 倍速回退,不清零,不断这一局);标签按着时「喊！」,松开「按住喊」。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const DIR = path.join(__dirname, '../../pages/playkit/components/playkit-shout');
-const WXML = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
-const JS = fs.readFileSync(path.join(DIR, 'index.js'), 'utf8');
+const WXML = zhSource(path.join(DIR, 'index.wxml'));
+const JS = zhSource(path.join(DIR, 'index.js'));
 
 test('圆钮是按住控件:touchstart 开局,touchend / touchcancel 松手,不再是点一下', () => {
   const hold = WXML.match(/<view\b[^>]*class="sh__hold"[^>]*>/)[0];

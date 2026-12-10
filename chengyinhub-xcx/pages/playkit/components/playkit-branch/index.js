@@ -9,6 +9,8 @@
 // 走向用「第几步」不用步骤 ID:ID 要人自己保证不重不漏,序号是现成的,
 // 而且填错了也只会跳到不存在的那一步、被当成结局收掉,不会白屏。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkAnswer = require('../../utils/gk-answer.js');
 const { toList } = require('../../utils/kit-list.js');
@@ -19,6 +21,14 @@ const { toList } = require('../../utils/kit-list.js');
    现在壳只报选了哪一条,下一步由服务端给,是不是终点也由它说。 */
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
     show: { type: Boolean, value: false },

@@ -6,6 +6,8 @@
 // 两颗那一档**只报点数和**,不对应任务:一颗才是「掷到几就做第几件事」,
 // 两颗是用来分胜负的。把两颗的和拿去索引六个面会越界,那是另一个玩法。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const ROLL_MS = 900;
 /* 2026-12-07 kitsC(业主:与 HTML 原型一模一样,原型 dice3d.js KIT.dice / KIT.d20 / dice3d.css .d3-*):
    六面骰 = 台面 + 「点一下骰子或按钮，把它扔出去」+「掷骰子」(→「掷出去了…」→ 大号点数,按钮收起);
@@ -194,9 +196,9 @@ Component({
   lifetimes: {
     /* 摇一摇就扔。与抛硬币共用同一个识别器 —— 各写一份的话阈值迟早不一样,
        而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
-    attached() { this._shake = createShakeDetector(() => this.onRoll()); },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._shake = createShakeDetector(() => this.onRoll()); },
     ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
-    detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._offShake(); this._stopHold(); this._destroyD20(); this._destroyD6(); },

@@ -1,13 +1,14 @@
 // 2026-12-08 kitsB:罗盘指向 / 扫码参与 / 抛硬币 与 HTML 原型(games.js KIT.compass / KIT.scan、dice3d.js KIT.coin)对齐后的几条钉子。
 // 只钉「结果从哪儿来、什么时候摆出来」和卡内版式的硬约束;逐像素的对照在车道的几何核对里做。
 const test = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 const kit = (name, ext) => read('pages/playkit/components/playkit-' + name + '/index.' + ext);
 const same = (actual, expected, msg) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected, msg);   // 组件跑在 vm 里,数组不是同一个 realm
 
@@ -22,6 +23,7 @@ function mountCoin(props) {
     setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; },
     clearTimeout(id) { if (timers[id - 1]) timers[id - 1].dead = true; },
     require(name) {
+      const i18nMod = i18nRequire(name); if (i18nMod) return i18nMod;
       if (name.endsWith('/play-shake.js')) return { createShakeDetector: () => () => {}, holdAccelerometer: () => () => {} };
       if (name.endsWith('/reduced-motion.js')) return {};
       if (name.endsWith('/motion.js')) return { haptic(o) { calls.haptic.push(o.type); } };

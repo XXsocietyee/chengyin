@@ -9,6 +9,8 @@
 //   点候选字填进第一个空格,点已填的格子退回,可清空。状态逻辑在 utils/letter-pool.js(与打字题字符池共用);
 //   提交仍是 SUBMIT_HANGMAN {slots};错答后已填的字保留(F02),不清空。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { codePoints, hangmanPayload } = require('../../utils/playkit-questo.js');
@@ -77,6 +79,14 @@ function initialText(slots) {
 }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },

@@ -5,13 +5,13 @@
     <view class="mc__ic gk-badge gk-badge--qa" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="mc__head">
       <view class="mc__k">{{eyebrow}}</view>
-      <view wx:if="{{arrived}}" class="pk-pill pk-pill--ok"><cy-icon name="pin" size="24" /><text>到点</text></view>
+      <view wx:if="{{arrived}}" class="pk-pill pk-pill--ok"><cy-icon name="pin" size="24" /><text>{{L.starts}}</text></view>
     </view>
     <view class="mc__title">{{title}}</view>
 
     <view class="mc__player">
       <view class="mc__play" bindtap="onToggle"
-            aria-role="button" aria-label="{{playing ? '暂停店主的歌单' : '播放店主的歌单'}}"
+            aria-role="button" aria-label="{{playing ? L.pauseShopS : L.playShopS}}"
             hover-class="mc__play--press" hover-stay-time="80">
         <view wx:if="{{!playing}}" class="mc__tri" aria-hidden="true"></view>
         <!-- 两根竖杠是几何图元不是图标,不伪造一个矢量塞进 cy-icon -->
@@ -23,7 +23,7 @@
       <view class="mc__b">
         <view class="mc__t">
           <text class="mc__name">{{trackName}}</text>
-          <text class="mc__sub">治愈音乐角</text>
+          <text class="mc__sub">{{L.healingMusicCorner}}</text>
         </view>
         <view class="mc__wave">
           <view class="mc__bar {{playing && index === litBars ? 'mc__bar--at' : (index < litBars ? 'mc__bar--on' : '')}}"
@@ -38,6 +38,6 @@
     <view class="mc__hint">{{defaultHint}}</view>
     <!-- 音乐角不判定通关:原型「继续」按过一次播放就亮(没有这颗按钮时玩家只能下拉关面板才走得了,实走 A25) -->
     <view class="mc__go {{canGo ? '' : 'mc__go--off'}}" bindtap="onGo"
-          aria-role="button" aria-label="继续" aria-disabled="{{!canGo}}"
-          hover-class="{{canGo ? 'mc__go--press' : 'none'}}" hover-stay-time="80">继续</view>
+          aria-role="button" aria-label="{{L.continue}}" aria-disabled="{{!canGo}}"
+          hover-class="{{canGo ? 'mc__go--press' : 'none'}}" hover-stay-time="80">{{L.continue}}</view>
   </view>

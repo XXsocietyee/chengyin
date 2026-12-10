@@ -3,6 +3,8 @@
 // 一张照片 + 「n / N」+ 「上一张 / 下一张」;翻到最后一张 0.6s 后「看完了」+ 继续(原型 setTimeout 600 → api.ok)。
 // 原来的玻璃筒相册(cy-album-glass,左右滑翻页)换成按钮翻页:业主规则「按钮,不要滑动」,原型就是两颗按钮。
 // 「看完了」只是这一屏的读数:旧相册只展示和关闭,不结算、不发奖励(R5 只发证据事件 shoot / submit)。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const modal = require('../../../../utils/modal.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
@@ -15,6 +17,14 @@ const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了�
 const SEEN_TEXT = '看完了';
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   // qx-u1:侧滑返回读减动效(直接关、不播滑出)
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
@@ -69,7 +79,7 @@ Component({
     onCta() {
       if (!this.data.completionEnabled || this.data.done) { this.close(); return; }
       if (this.data.uploadFailure === 'review_pending') {
-        modal.show({ title: '查看/重试审核', content: '照片尚未提交相册。将查看原照片的审核结果；若已被拒绝或暂不可用，可能重新提交审核。审核批准后才会提交相册。', confirmText: '查看重试',
+        modal.show({ title: t(I18N_NS, 'checkRetryReview2'), content: t(I18N_NS, 'photosArenT'), confirmText: t(I18N_NS, 'checkRetry'),
           success: res => {
             if (res.confirm && this.data.completionEnabled && !this.data.done
                 && this.data.uploadFailure === 'review_pending') this.triggerEvent('submit');

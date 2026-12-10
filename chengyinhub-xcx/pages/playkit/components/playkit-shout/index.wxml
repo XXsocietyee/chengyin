@@ -20,19 +20,19 @@ module.exports = {
 };
 </wxs>
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
-<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
-               calibrate-label="先听一下这儿有多吵" calibrate-ms="2000" self-result
+<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="{{L.exit}}"
+               calibrate-label="{{L.firstLetS}}" calibrate-ms="2000" self-result
                bind:back="onClose" bind:calibratetick="onSample" bind:calibrated="onCalibrated"
                bind:run="onRun" bind:verdict="onVerdict">
   <view class="sh {{running && loud ? 'sh--on' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
-    <view class="sh__k pe pe--blur">喊一嗓子</view>
+    <view class="sh__k pe pe--blur">{{L.shoutOut}}</view>
     <view wx:if="{{won}}" class="sh__won">{{won}}</view>
     <block wx:else>
     <view class="sh__t pe pe--blur">{{kicker}}</view>
     <view class="sh__lvl" aria-hidden="true"><view class="sh__lvl-i" style="transform:scaleX({{q.v(level)}})"></view></view>
 
     <view wx:if="{{!skipped}}" class="sh__hold" bindtouchstart="onHoldDown" bindtouchend="onHoldUp" bindtouchcancel="onHoldUp"
-          aria-role="button" aria-label="{{running ? '还差 ' + left + ' 秒，按住喊' : '按住喊一嗓子'}}"
+          aria-role="button" aria-label="{{running ? L.s11 + left + L.sGoHold : L.holdShout}}"
           hover-class="sh__hold--press" hover-stay-time="80">
       <!-- 没喊时不画两半扇面:两块半盘的接缝在空盘上会露成一道竖线(r7 评审),原型是一整颗实心圆钮 -->
       <block wx:if="{{running && q.p(left, seconds) > 0}}">
@@ -40,17 +40,17 @@ module.exports = {
       <view class="sh__half sh__half--l" aria-hidden="true"><view class="sh__fill" style="transform:rotate({{q.l(q.p(left, seconds))}}deg)"></view></view>
       </block>
       <view class="sh__rim" aria-hidden="true"></view>
-      <text class="sh__label">{{preparing ? '准备中' : (running && pressing ? '喊！' : '按住喊')}}</text>
+      <text class="sh__label">{{preparing ? L.gettingReady : (running && pressing ? L.shout : L.holdShout2)}}</text>
     </view>
     <!-- 安全提示只留一句短话(业主:不要说明文字,安全例外),与原型「需要麦克风」并成一行 -->
-    <view wx:if="{{!skipped && !running}}" class="sh__s">需要麦克风；别对着人喊，嗓子不舒服就停</view>
-    <view wx:if="{{running}}" class="sh__s" aria-live="polite">{{loud ? '就是这样，别停' : '再大声一点'}}</view>
+    <view wx:if="{{!skipped && !running}}" class="sh__s">{{L.microphoneNeededDon}}</view>
+    <view wx:if="{{running}}" class="sh__s" aria-live="polite">{{loud ? L.thatSKeep : L.louder}}</view>
     <view class="sh__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
 
-    <view wx:if="{{micDenied && !skipped && !running}}" class="sh__s" aria-live="polite">需要授权麦克风才能开始</view>
-    <view wx:if="{{skipped}}" class="sh__s">这一站已跳过</view>
+    <view wx:if="{{micDenied && !skipped && !running}}" class="sh__s" aria-live="polite">{{L.allowMicrophoneStart}}</view>
+    <view wx:if="{{skipped}}" class="sh__s">{{L.stopWasSkipped}}</view>
     <view wx:elif="{{canSkip && !running && !preparing}}" class="sh__skip" bindtap="onSkip"
-          aria-role="button" aria-label="跳过这一站" hover-class="sh__skip--press" hover-stay-time="80">跳过这一站</view>
+          aria-role="button" aria-label="{{L.skipStop}}" hover-class="sh__skip--press" hover-stay-time="80">{{L.skipStop}}</view>
     </block>
 
     <!-- 外层只管淡出(入场的 pk-in 停在 opacity:1,淡出要落在另一层上) -->
@@ -58,7 +58,7 @@ module.exports = {
       <view class="sh__res pk-in {{won ? 'sh__res--won' : ''}}" aria-live="polite">
         <cy-gk-mark class="sh__res-m" ok="{{res.ok}}" size="big" />
         <view class="sh__res-t">{{res.t}}</view>
-        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">{{L.continue}}</view>
       </view>
     </view>
   </view>

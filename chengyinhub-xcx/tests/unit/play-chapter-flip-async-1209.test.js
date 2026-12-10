@@ -2,12 +2,13 @@
 /* pages/play 体积闸(play-package-split-guard ≤ 1950KB):章节门 / 通关卡 chapter-flip 异步分包到 pages/playkit。
  * 钉住新布局:游玩页按 componentPlaceholder 引用、组件只 require playkit 内的副本、play 包留足余量。 */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => zhSource(path.join(ROOT, rel))
 
 test('chapter-flip 在 pages/playkit,游玩页按 componentPlaceholder 异步引用', () => {
   const page = JSON.parse(read('pages/play/index.json'))
@@ -27,7 +28,8 @@ test('chapter-flip 只 require 自己目录与 playkit/utils 的副本(分包间
     const src = read(dir + '/' + f)
     for (const m of src.matchAll(/(?:require\(|src=)['"](\.{1,2}\/[^'"]+)['"]/g)) {
       const target = path.posix.normalize(path.posix.join(dir, m[1]))
-      assert.ok(target.startsWith('pages/playkit/'), f + ' → ' + target)
+      // 主包的 i18n 运行时(utils/i18n.js)任何分包都可同步 require;禁止的是分包之间互相 require
+      assert.ok(target.startsWith('pages/playkit/') || target === 'utils/i18n.js', f + ' → ' + target)
       assert.ok(fs.existsSync(path.join(ROOT, target)) || fs.existsSync(path.join(ROOT, target + '.js')), target)
     }
   }

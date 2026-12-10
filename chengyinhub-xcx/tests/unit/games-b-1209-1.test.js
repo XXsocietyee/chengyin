@@ -1,13 +1,14 @@
 'use strict';
 // GAMES-B 1209 · 第 1 组:翻卡 / 建档 / 拍物成卡 / 每日一签。docs/handoff/proto-parity-1208/AUDIT-GAMES.md lane B。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const KIT = 'pages/playkit/components/';
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 function load(kit) {
   let def = null;

@@ -1,4 +1,4 @@
-<view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
+<view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + L.tapContinue : info.title}}">
   <slot></slot><!-- r7:页面垫进来的世界底图(城市街景 + 压暗 + 署名),绝对定位铺满,画在门内容之下 -->
   <view wx:if="{{!souvenir}}" class="cf__hold" catchtouchmove="noop">
   <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
@@ -16,7 +16,7 @@
   <canvas type="2d" id="cf" class="cf__fx" aria-hidden="true"></canvas>
   <block wx:if="{{variant === 'knit' && knit}}">
     <view class="xflip__t {{knit.t ? 'on' : ''}}"><text class="xflip__tb">{{knit.title}}</text><text class="xflip__ts" wx:if="{{knit.sub}}">{{knit.sub}}</text></view>
-    <view class="xflip__go {{knit.go ? 'on' : ''}}" catchtap="onKnitGo" aria-role="button" aria-label="出发" hover-class="cf-pressed" hover-stay-time="80">出发</view>
+    <view class="xflip__go {{knit.go ? 'on' : ''}}" catchtap="onKnitGo" aria-role="button" aria-label="{{L.go}}" hover-class="cf-pressed" hover-stay-time="80">{{L.go}}</view>
   </block>
   <!-- proto-gates-1208 四道门的视图层照原型 gates.js / paper.js 逐值移植(开发者工具截不到 canvas,所以形状都在视图上):
        末世 = 天色 .9 盖在 gate__under 上,章号对角擦出,写完整层淡到 .5;纸本 = 毛笔竖写「第N章」+ 白文石印按下;城市 = 5×7 站牌点阵,亮点从下方散点飞入 -->
@@ -71,10 +71,10 @@
       <view class="cf__stats2" wx:if="{{endStats.length}}">
         <view class="cf__st" wx:for="{{endStats}}" wx:key="k"><text class="cf__sv">{{item.v}}</text><text class="cf__sl">{{item.k}}</text></view>
       </view>
-      <view class="cf__stats2 cf__d" wx:if="{{endCard.reward}}">奖励 · {{endCard.reward}}</view>
+      <view class="cf__stats2 cf__d" wx:if="{{endCard.reward}}">{{L.reward}} {{endCard.reward}}</view>
     </view>
     <!-- 2026-11-24 业主:不留按钮,整屏点一下继续(根节点 onTap);下一站名留成一行字 -->
-    <view class="cf__next cf__d" wx:if="{{endCard.next}}">下一站 · {{endCard.next}}</view>
+    <view class="cf__next cf__d" wx:if="{{endCard.next}}">{{L.nextStop}} {{endCard.next}}</view>
   </view>
   <!-- 章节开始 / 通关的文字:方块章节号(开场)或三棱锥 → 城瘾标志(通关)在画布上,这里只有逐字解码的章眉 / 章名 / 说明 / 数据 -->
   <!-- 角色 Cast v1 · E2 书页式章首(只在开了角色的主题,info.book = 「第N章」):小字疏排章序 + 大标题 + 28px 发丝线,取代逐字解码那组字 -->
@@ -88,7 +88,7 @@
     <view class="cf__ck">{{cap.k}}</view>
     <view class="cf__ct">{{cap.t}}</view>
     <view class="cf__cd" wx:if="{{cap.d}}">{{cap.d}}</view>
-    <view class="cf__go" catchtap="onTap" aria-role="button" aria-label="开始阅读" hover-class="cf-pressed" hover-stay-time="80">开始阅读</view>
+    <view class="cf__go" catchtap="onTap" aria-role="button" aria-label="{{L.startReading}}" hover-class="cf-pressed" hover-stay-time="80">{{L.startReading}}</view>
   </view>
   <view class="cf__copy {{startIn ? 'is-in' : ''}} {{quiet ? 'is-quiet' : ''}}" wx:if="{{copy && !info.book && !cap}}" aria-hidden="true">
     <view class="cf__k"><text wx:for="{{copy.k}}" wx:key="index" class="cf__c {{item.n ? 'is-n' : ''}}">{{item.c}}</text></view>
@@ -103,8 +103,8 @@
   </view>
   <!-- 章节开场:整屏点一下读下去(根节点 onTap),不再画「读下去」钮(2026-11-24 业主) -->
   <view class="cf__btns {{cta ? 'is-on' : ''}}" wx:if="{{mode === 'finale' && !souvenir}}">
-    <view class="cf__pill cf__pill--s" catchtap="onClose" aria-role="button" aria-label="继续" hover-class="cf-pressed" hover-stay-time="80">继续</view>
-    <view class="cf__pill cf__pill--p" catchtap="onSave" aria-role="button" aria-label="保存通关卡" hover-class="cf-pressed" hover-stay-time="80">保存通关卡</view>
+    <view class="cf__pill cf__pill--s" catchtap="onClose" aria-role="button" aria-label="{{L.continue}}" hover-class="cf-pressed" hover-stay-time="80">{{L.continue}}</view>
+    <view class="cf__pill cf__pill--p" catchtap="onSave" aria-role="button" aria-label="{{L.saveCompletionCard}}" hover-class="cf-pressed" hover-stay-time="80">{{L.saveCompletionCard}}</view>
   </view>
   </view>
   <!-- proto-gates-1208 通关纪念卡(原型 finale.js + v4.css .fin2/.sc*,固定版式不滚动):通关 / 收下《》的纪念 104px → 卡 190px(300×420,从上方落下,
@@ -113,9 +113,9 @@
   <view class="cfs {{souvenirOn ? 'is-on' : ''}}" wx:if="{{souvenir}}" catchtouchmove="noop" style="{{ms > 1 ? '--ms:' + ms : ''}}">
     <view class="cfs__bg" wx:if="{{souvenir.bg}}" style="background-image:url({{souvenir.bg}})" aria-hidden="true"></view>
     <block wx:if="{{souvenir.city}}"><image class="cfs__bg cfs__cy" src="{{souvenir.city}}" mode="aspectFill" aria-hidden="true" /><text class="cfs__cr" aria-hidden="true">{{souvenir.credit}}</text></block>
-    <view class="cfs__top"><view class="cfs__tk">通关</view><view class="cfs__tt">{{souvenir.take}}</view></view>
+    <view class="cfs__top"><view class="cfs__tk">{{L.cleared}}</view><view class="cfs__tt">{{souvenir.take}}</view></view>
     <view class="cfs__wrap {{souvenirIn ? 'is-in' : ''}}" data-rm="{{reducedMotion}}" data-ms="{{ms}}" prop="{{souvenirIn}}" change:prop="{{cardx.arm}}" tilt="{{tilt}}" change:tilt="{{cardx.tilt}}" bindtouchstart="{{cardx.start}}" catchtouchmove="{{cardx.move}}" bindtouchend="{{cardx.end}}" bindtouchcancel="{{cardx.end}}"
-          aria-role="button" aria-label="通关纪念卡,轻点翻面" hover-class="none">
+          aria-role="button" aria-label="{{L.completionKeepsakeCard}}" hover-class="none">
       <view class="cfs__card">
         <view class="cfs__face cfs__front">
           <view class="cfs__img {{souvenir.cover ? '' : 'cfs__img--none'}}" aria-hidden="true"><image wx:if="{{souvenir.cover}}" class="cfs__mapi" src="{{souvenir.cover}}" mode="aspectFill" /></view>
@@ -136,18 +136,18 @@
         </view>
       </view>
     </view>
-    <view class="cfs__hint">左右拖动转一转 · 轻点翻面</view>
+    <view class="cfs__hint">{{L.dragSpinTap}}</view>
     <view class="cfs__acts {{cta ? 'is-on' : ''}}">
-      <view class="cfs__btn" catchtap="onSave" aria-role="button" aria-label="生成分享卡 · 发朋友圈" hover-class="cf-pressed" hover-stay-time="80">生成分享卡 · 发朋友圈</view>
-      <view class="cfs__btn cfs__btn--s" catchtap="onClose" aria-role="button" aria-label="再走一条线" hover-class="cf-pressed" hover-stay-time="80">再走一条线</view>
-      <view class="cfs__btn cfs__btn--s" catchtap="onRecap" aria-role="button" aria-label="看这一趟的记录" hover-class="cf-pressed" hover-stay-time="80">看这一趟的记录</view>
+      <view class="cfs__btn" catchtap="onSave" aria-role="button" aria-label="{{L.makeShareCard}}" hover-class="cf-pressed" hover-stay-time="80">{{L.makeShareCard}}</view>
+      <view class="cfs__btn cfs__btn--s" catchtap="onClose" aria-role="button" aria-label="{{L.walkAnotherRoute}}" hover-class="cf-pressed" hover-stay-time="80">{{L.walkAnotherRoute}}</view>
+      <view class="cfs__btn cfs__btn--s" catchtap="onRecap" aria-role="button" aria-label="{{L.seeTripS}}" hover-class="cf-pressed" hover-stay-time="80">{{L.seeTripS}}</view>
     </view>
     <view class="cfs__shw {{recapOn ? 'is-on' : ''}}" wx:if="{{sheet.show && recap}}">
-      <view class="cfs__dim cfs-scrim" catchtap="onRecapClose" aria-role="button" aria-label="关闭这一趟的记录" hover-class="none"></view>
-      <view class="cfs__sheet" aria-role="dialog" aria-label="这一趟">
+      <view class="cfs__dim cfs-scrim" catchtap="onRecapClose" aria-role="button" aria-label="{{L.closeTripS}}" hover-class="none"></view>
+      <view class="cfs__sheet" aria-role="dialog" aria-label="{{L.trip}}">
         <view class="cfs__grab"></view>
         <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="cfs__shb">
-          <view class="cfs__shtop"><text class="cfs__shk">这一趟</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="关闭" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"></view></view></view>
+          <view class="cfs__shtop"><text class="cfs__shk">{{L.trip}}</text><view class="cfs__shx" catchtap="onRecapClose" aria-role="button" aria-label="{{L.close}}" hover-class="cf-pressed" hover-stay-time="80"><view class="cfs__shxi"></view></view></view>
           <view class="cfs__shh">{{souvenir.title}}</view>
           <view class="rc__score" wx:if="{{sheet.score}}">
             <text class="rc__score-n">{{sheet.score.total}}</text>
@@ -155,11 +155,11 @@
             <view class="rc__score-i"><view class="rc__score-f" style="width:{{sheet.score.w}};"></view></view>
           </view>
           <block wx:if="{{sheet.line}}">
-            <view class="cfs__shl">他们怎么看你</view>
+            <view class="cfs__shl">{{L.howTheySee}}</view>
             <view class="rc__say"><text class="rc__who" wx:if="{{sheet.who}}">{{sheet.who}}</text><text class="rc__verdict">{{sheet.line}}</text></view>
           </block>
           <block wx:if="{{sheet.achievements.length}}">
-            <view class="cfs__shl">成就</view>
+            <view class="cfs__shl">{{L.achievements}}</view>
             <view class="rc__chips"><text class="rc__chip" wx:for="{{sheet.achievements}}" wx:key="index">{{item}}</text></view>
           </block>
           <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="stamprow" wx:if="{{sheet.keeps.length}}">
@@ -167,7 +167,7 @@
               <view class="keep keep--{{sheet.kind}}" wx:for="{{sheet.keeps}}" wx:key="index"><view class="keep__mark"></view><text class="keep__n">{{item}}</text></view>
             </view>
           </scroll-view>
-          <view class="cfs__btn cfs__shok" catchtap="onRecapClose" aria-role="button" aria-label="好的" hover-class="cf-pressed" hover-stay-time="80">好的</view>
+          <view class="cfs__btn cfs__shok" catchtap="onRecapClose" aria-role="button" aria-label="{{L.ok}}" hover-class="cf-pressed" hover-stay-time="80">{{L.ok}}</view>
         </scroll-view>
       </view>
     </view>

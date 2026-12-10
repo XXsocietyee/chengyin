@@ -2,13 +2,14 @@
 // AUDIT-GAMES 1208 · 第 7 组(业主 2026-12-09 截图「弹窗位置不对,没有成功 / 失败反馈」):
 //   ① 选项问答回执一到整列重建,交上去的那条要按回执标 ✓ / ✗,本地选中重建后还在;
 const { test } = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 function loadQa() {
   let def = null;
@@ -19,6 +20,7 @@ function loadQa() {
     getApp: () => ({ globalData: {} }), getCurrentPages: () => [],
     wx: { getStorageSync: () => '', setStorageSync() {}, removeStorageSync() {} },
     require(id) {
+      const i18nMod = i18nRequire(id); if (i18nMod) return i18nMod;
       if (id.includes('reduced-motion') || id.endsWith('/gk-answer.js')) return {};
       if (id.includes('/motion.js')) return { haptic() {} };
       if (id.includes('media-denied')) return { guideIfDenied() { return false; } };

@@ -11,6 +11,7 @@
  */
 
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -18,8 +19,8 @@ const Module = require('node:module');
 
 const ROOT = path.resolve(__dirname, '../..');
 const COMPONENT_PATH = path.join(ROOT, 'pages/playkit/components/cy/spin-card/index.js');
-const WXSS = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/cy/spin-card/index.wxss'), 'utf8');
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/cy/spin-card/index.wxml'), 'utf8');
+const WXSS = zhSource(path.join(ROOT, 'pages/playkit/components/cy/spin-card/index.wxss'));
+const WXML = zhSource(path.join(ROOT, 'pages/playkit/components/cy/spin-card/index.wxml'));
 
 /** 载入组件源码(可传变异后的源码),返回一个能直接驱动的方法包。
  *  ★ 扫描逻辑喂内存,测试绝不写仓库文件。 */
@@ -70,7 +71,7 @@ function load(source) {
   return vm;
 }
 
-const sourceOf = () => fs.readFileSync(COMPONENT_PATH, 'utf8');
+const sourceOf = () => zhSource(COMPONENT_PATH);
 
 /** 注释里的 @keyframes / transition 是说明不是声明 —— 抹掉但保留换行,行号不受影响。
  *  和 motion-property-ratchet.test.js 里那份 stripComments 同一个口径。 */
@@ -100,7 +101,7 @@ test('负控:摘掉放手那一行,上一条必须真红', () => {
 });
 
 test('两份藏品卡都走 holdAccelerometer,自己不开关传感器', () => {
-  const sub = fs.readFileSync(path.join(ROOT, 'subpackageP3/components/cy/spin-card/index.js'), 'utf8');
+  const sub = zhSource(path.join(ROOT, 'subpackageP3/components/cy/spin-card/index.js'));
   for (const src of [sourceOf(), sub]) {
     assert.match(src, /holdAccelerometer\(wx,/);
     assert.doesNotMatch(src, /wx\.(start|stop|on|off)Accelerometer/);

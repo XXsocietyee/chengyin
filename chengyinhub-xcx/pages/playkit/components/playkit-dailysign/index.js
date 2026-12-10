@@ -1,5 +1,7 @@
 // cy-playkit-dailysign · 每日签：出票、撕下、刮开、收下，可保存签图。
 // launch 只保留领取签文；不采集留言或照片。
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
@@ -76,10 +78,11 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
       if (gkLook !== this.data.gkLook) this.setData({ gkLook });
     },
-    detached() { this._clearTimers(); releaseSubmit(this); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._clearTimers(); releaseSubmit(this); },
   },
   methods: {
     // 第九轮 m1-9:这一站的地址一点开地图(签上只有文字,走缓存的地址解析)
@@ -225,7 +228,7 @@ Component({
           }
           return that._saveSignCard(path).then((r) => {
             that.setData({ saving: false });
-            if (r === 'saved') { toast.success('已保存到相册'); return; }
+            if (r === 'saved') { toast.success(t(I18N_NS, 'savedAlbum')); return; }
             // 拒过一次授权的人,自己再 authorize 不会再弹,只能把他带去设置页
             if (r === 'denied') { mediaDenied.guideIfDenied({ errMsg: 'saveImageToPhotosAlbum:fail auth deny' }); return; }
             if (r === 'fail') toast('没存进相册，检查存储空间后再试');

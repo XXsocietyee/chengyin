@@ -1,1 +1,1 @@
-<view class="theme-dark playkit-holder"><cy-error fill size="lg" title="页面不存在" retry="返回" bind:retry="onBack" /></view>
+<view class="theme-dark playkit-holder"><cy-error fill size="lg" title="{{L.pageNotFound}}" retry="{{L.back2}}" bind:retry="onBack" /></view>

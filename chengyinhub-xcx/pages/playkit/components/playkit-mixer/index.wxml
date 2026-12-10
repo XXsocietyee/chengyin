@@ -2,24 +2,24 @@
      眉题 + 题目 +「▶ 播放这一段」+ 一排四列推子;点哪一轨就是说「被静音的是它」——
      对了绿圈 +「对，X被静音了」+ 继续;错了那一轨变淡 + 红叉「X一直在响」)。判定在服务端。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="{{L.exit}}"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">调音台</view>
+    <view class="gk__k">{{L.mixer}}</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t">{{title}}</view>
 
     <view class="acts mx__acts">
       <view class="sbtn2 {{hasAudio ? '' : 'sbtn2--off'}}" bindtap="onPlay"
-            aria-role="button" aria-label="播放这一段" aria-disabled="{{!hasAudio}}"
-            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!hasAudio) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark" aria-hidden="true"></view>播放这一段</view>
+            aria-role="button" aria-label="{{L.playPart}}" aria-disabled="{{!hasAudio}}"
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!hasAudio) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80"><view class="mx__mark" aria-hidden="true"></view>{{L.playPart}}</view>
     </view>
 
     <view class="mx">
       <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id"
             data-id="{{item.id}}" bindtap="onPick"
-            aria-role="button" aria-label="被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
+            aria-role="button" aria-label="{{L.muted}}{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(locked || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">
         <view class="mx__f" aria-hidden="true"><view class="mx__k" style="bottom:{{item.h}}%"></view></view>
         <text class="mx__l">{{item.label}}</text>
@@ -27,7 +27,7 @@
     </view>
 
     <view class="pk-cd" wx:if="{{cooldownLeft && !passed}}" aria-live="polite">
-      <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+      <text class="pk-cd__t">{{L.clueCheckCooling}}{{cooldownLeft}} {{L.sUntilCan}}</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
 
@@ -35,7 +35,7 @@
       <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" seq="{{attempts}}" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

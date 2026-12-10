@@ -6,6 +6,8 @@
 // ★ readyForBase 不是成功:有限次数答错耗尽时它也为 true —— 这里根本不读它。
 // ★ 便签只画服务端回读的已获得线索(view.clues);没有就没有便签,不编占位。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -44,6 +46,14 @@ const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },

@@ -11,6 +11,8 @@
 //
 // 底色不给商家配,按卡池顺序轮转:颜色一放开,一副卡池里会出现十种不搭的组合。
 
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const { ms } = require('../../utils/motion-scale.js');   // 慢放钩子
 const FLIP_MS = 900;           // 与 wxss 里 .dk__card / .dk__face 的 .8s 过渡对齐,多 100ms 收尾
 const FAN = 3;                 // 扇面上最多摊几张(原型 d.cards.slice(0, 3))
@@ -47,6 +49,14 @@ function fanOf(deck, preview, active) {
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff()
+    },
+  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },

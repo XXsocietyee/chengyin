@@ -10,6 +10,8 @@
 // 三种回复形态都遵守同一条:商家没填就不出。玩家看到的应该只有商家写的东西,
 // 商家没写就是没有,不需要一句话替他解释为什么没有。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -151,7 +153,11 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._scanEpoch = (this._scanEpoch || 0) + 1;
       clearTimeout(this._overTimer); clearTimeout(this._arTimer); clearTimeout(this._codeTimer); clearTimeout(this._sweepTimer);
       this._overTimer = this._arTimer = this._codeTimer = this._sweepTimer = null;
@@ -181,7 +187,7 @@ Component({
           if (!current()) return;
           this._scanning = false;
           const code = String((res && res.result) || '').trim();
-          if (!code) { cyToast('没读到码'); return; }
+          if (!code) { cyToast(t(I18N_NS, 'didnTDetect')); return; }
           motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
           this._scannedEpoch = epoch;   // 这一局里扫过:回执到了算「刚做成」
           this.triggerEvent('scanned', { code: code });

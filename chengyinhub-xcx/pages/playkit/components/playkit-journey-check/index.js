@@ -6,6 +6,8 @@
 //   · roll 回执有骰子 / 达成值 / DC / success —— 先出结果;
 //   · settle 回执才有 text / failCostLabel —— 结算后才出文案。
 // ★ 失败也推进:结算后照常可以退出,这一屏不拦节点完成(产品口径)。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -184,8 +186,12 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
     ready() { this._dieMounted = true; this._mountDie(); },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._dieMounted = false;
       clearTimeout(this._rollReset); this._rollReset = null;
       clearTimeout(this._landTimer); this._landTimer = null;

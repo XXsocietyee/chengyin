@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -51,6 +52,7 @@ function mount(kind, props = {}) {
   vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
     Component(value) { config = value; }, wx, Date, Math, setTimeout, clearTimeout,
     require(name) {
+      const i18nMod = i18nRequire(name); if (i18nMod) return i18nMod;
       if (name.endsWith('/play-shake.js')) return shake;
       if (name.endsWith('/reduced-motion.js')) return {};
       if (name.endsWith('/motion.js')) return { haptic() {} };

@@ -2,6 +2,7 @@
 // L09-064:同一局这次停留里,关掉榜单再打开用已经读到的名次,不再请求。
 // 换一张榜、换一局、换一页,或者读失败,仍要重新请求。
 const test = require('node:test')
+const { i18nRequire } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -44,7 +45,7 @@ function harness() {
     getApp: () => ({}), setTimeout, clearTimeout, console, Promise, Date,
     getCurrentPages: () => [page],
     Component: (d) => { def = d },
-    require: (n) => /\/i18n(\.js|\/)/.test(n) ? require(path.resolve(path.dirname(FILE), n)) : n.endsWith('journey-api.js') ? api
+    require: (n) => i18nRequire(n) ? i18nRequire(n) : n.endsWith('journey-api.js') ? api
       : n.endsWith('journey-view.js') ? view
         : n.endsWith('reduced-motion.js') ? {}
           : { haptic() {} },

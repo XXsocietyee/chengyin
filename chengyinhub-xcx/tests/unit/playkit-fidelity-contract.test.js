@@ -10,14 +10,14 @@
  * 这条契约防的是**单方面漂移** —— 小程序悄悄改一个值,两边就再也对不上了。
  */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 const DIR = path.join(ROOT, 'pages/playkit/components')
-const readC = (name, ext) => fs.readFileSync(
-  path.join(ROOT, 'pages/playkit/components', name, 'index.' + ext), 'utf8')
+const readC = (name, ext) => zhSource(path.join(ROOT, 'pages/playkit/components', name, 'index.' + ext))
 const wxss = (n) => readC(n, 'wxss')
 /* hex 的大小写没有含义,只对**颜色**做不区分大小写的比对。
    ⚠️ 别图省事把整份文件 toLowerCase 再比:translateY / rotateX / scaleY 这些
@@ -30,7 +30,7 @@ test('共享玩法组件的 WXSS import 必须指向真实文件，否则整个�
   for (const name of fs.readdirSync(DIR)) {
     const file = path.join(DIR, name, 'index.wxss')
     if (!fs.existsSync(file)) continue
-    for (const match of fs.readFileSync(file, 'utf8').matchAll(/@import\s+["']([^"']+)["']/g)) {
+    for (const match of zhSource(file).matchAll(/@import\s+["']([^"']+)["']/g)) {
       const target = match[1].startsWith('/')
         ? path.join(ROOT, match[1]) : path.resolve(path.dirname(file), match[1])
       assert.ok(fs.existsSync(target), name + ': ' + match[1])
@@ -39,7 +39,7 @@ test('共享玩法组件的 WXSS import 必须指向真实文件，否则整个�
 })
 
 test('皮肤表逐字对应原型 .phone[data-skin=…]', () => {
-  const s = fs.readFileSync(path.join(ROOT, 'pages/playkit/style/play-skins.wxss'), 'utf8')
+  const s = zhSource(path.join(ROOT, 'pages/playkit/style/play-skins.wxss'))
   const WANT = {
     'skin-estimate': ['#fcfcfc', '#111114', '#6c6c6c', '#e7e7e7', '#fc3f3f', '#12a06f'],
     'skin-guess':    ['#0e0e0e', '#f0ece5', '#8a857d', '#1b1b1a', '#e4ddd2', '#3ecf8e'],
@@ -69,7 +69,7 @@ test('★变色就点的信号色照原型 .rx:等待红 #8E2B26、变色绿 #34
 // 2026-12-07 kitsB:原型 games.css .bg / .bg__c + gameskin.css 编号角标(业主「与 HTML 完全一致」),不再是黑白棋子
 test('九宫格照原型:三列编号格,点亮 = 卡面高亮色并微微放大', () => {
   const s = wxss('playkit-bingo')
-  const w = fs.readFileSync(path.join(DIR, 'playkit-bingo/index.wxml'), 'utf8')
+  const w = zhSource(path.join(DIR, 'playkit-bingo/index.wxml'))
   assert.ok(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(s), '三列')
   assert.ok(/\.bg__c\.on \{[^}]*background: var\(--gk-hi\);[^}]*transform: scale\(1\.03\)/.test(s), '点亮是高亮色 + 放大')
   assert.match(w, /class="bg__n"[^>]*>\{\{item\.n\}\}</, '每格左上角有编号')
@@ -84,14 +84,14 @@ test('抽卡是一副牌摊成扇形,点哪张翻哪张(2026-12-07 原型 .rd2,�
     assert.ok(s.includes(t), '扇形的倾角丢了:' + t)
   }
   assert.ok(!s.includes('dk-fold'), '甩出去的手势动画已随滑动一起去掉')
-  const w = fs.readFileSync(path.join(DIR, 'playkit-random/index.wxml'), 'utf8')
+  const w = zhSource(path.join(DIR, 'playkit-random/index.wxml'))
   assert.ok(!/bindtouchmove|catchtouchmove/.test(w), '牌堆不再接滑动')
   assert.match(w, /bindtap="onPick"/)
 })
 
 test('★硬币是银的、绕横轴翻、边上有滚花(2026-12-07 起画在画布上)', () => {
   const s = wxss('playkit-coinflip')
-  const w = fs.readFileSync(path.join(DIR, 'playkit-coinflip/index.wxml'), 'utf8')
+  const w = zhSource(path.join(DIR, 'playkit-coinflip/index.wxml'))
   const j = js('playkit-coinflip')
   /* 2026-12-07 原型 dice3d.js → 正式:CSS 3D 硬币(两张 SVG 面 + 2.2s transition + 两组关键帧)退场,
      改由 utils/d20-renderer.js 的 createCoinRenderer 画:48 边圆盘、明暗相间的滚花侧壁、绕横轴翻。
@@ -109,7 +109,7 @@ test('★硬币是银的、绕横轴翻、边上有滚花(2026-12-07 起画在�
   assert.equal(rims.length, 48, '侧壁 48 片')
   assert.ok(rims.some((f) => f.tone < 1) && rims.some((f) => f.tone === 1), '滚花:明暗相间')
   assert.deepEqual(coin.faces.filter((f) => f.value).map((f) => f.value), [1, 2], '两面:正 / 反')
-  const src = fs.readFileSync(path.join(__dirname, '../../pages/playkit/utils/d20-renderer.js'), 'utf8')
+  const src = zhSource(path.join(__dirname, '../../pages/playkit/utils/d20-renderer.js'))
   assert.match(src, /axisAngle\(\[1, 0, 0\], ang\)/, '绕横轴翻 —— 绕竖轴那是转陀螺')
   assert.match(src, /COIN_FLIP_MS = 2200/)
 })
@@ -117,7 +117,7 @@ test('★硬币是银的、绕横轴翻、边上有滚花(2026-12-07 起画在�
 // 2026-12-07 业主「与 HTML 一模一样」(kitsA):原型 qaPick 的选项是控件底圆角行 + 左边圆圈(gameskin .opt),取代 10-23 的细线文字行
 test('★问答的选项照原型 .opt:控件底圆角行、左边圆圈、对错铺卡面绿 / 红底,判过的那一行圈原位换点阵记号', () => {
   const s = wxss('playkit-qa')
-  const kit = fs.readFileSync(path.join(__dirname, '../../pages/playkit/style/gk-kit.wxss'), 'utf8')
+  const kit = zhSource(path.join(__dirname, '../../pages/playkit/style/gk-kit.wxss'))
   assert.match(s, /@import "\/pages\/playkit\/style\/gk-kit\.wxss";/)
   assert.match(kit, /\.gk-opt \{[^}]*min-height: 108rpx;[^}]*border-radius: var\(--gk-tr\); background: var\(--gk-tile\)/)
   assert.match(kit, /\.gk-opt__i \{[^}]*border-radius: var\(--gk-i-r, 50%\)/)
@@ -153,7 +153,7 @@ test('★题干使用统一 sheet-title token /800/1.35', () => {
   const SPEC = /font-size: var\(--cy-type-sheet-title\);[\s\S]{0,120}?font-weight: 800;[\s\S]{0,120}?line-height: 1\.35;/
   // 2026-12-07 kitsB:猜数字 / 九宫格都改照原型 .gk__t(整屏 22px / 内嵌 18px,700),共用 style/gk-kit.wxss
   for (const n of ['playkit-bingo', 'playkit-estimate']) {
-    assert.match(fs.readFileSync(path.join(DIR, n, 'index.wxml'), 'utf8'), /<view class="gk__t"[^>]*>\{\{title\}\}<\/view>/, n)
+    assert.match(zhSource(path.join(DIR, n, 'index.wxml')), /<view class="gk__t"[^>]*>\{\{title\}\}<\/view>/, n)
     assert.match(wxss(n), /@import "\/pages\/playkit\/style\/gk-kit\.wxss";/, n)
   }
 })
@@ -166,7 +166,7 @@ test('★副标题一律不显示 —— 原型 .hdr .s{display:none},那是「�
   for (const n of fs.readdirSync(DIR).filter((x) => /^playkit-/.test(x))) {
     const f = path.join(DIR, n, 'index.wxml')
     if (!fs.existsSync(f)) continue
-    const src = fs.readFileSync(f, 'utf8')
+    const src = zhSource(f)
     for (const b of BANNED) {
       // aria-label 里留着是对的:副标题只留给读屏器
       const visible = src.split('\n').filter((l) => l.includes(b) && !/aria-label/.test(l))

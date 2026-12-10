@@ -2,7 +2,7 @@
      ⚠️ 选项用的是**同一套发丝行**(与问答共用一套读法),不是圆角框 ——
      框会把每个选项做成一个「东西」,而选项不是东西,是一行字。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="branch" show="{{show}}" back-label="退出" self-result="{{isEnd}}"
+<cy-play-stage id="cy-play-stage" skin="branch" show="{{show}}" back-label="{{L.exit}}" self-result="{{isEnd}}"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="g-col br {{reducedMotion ? 'pk--reduced br--reduced' : ''}}">
@@ -25,7 +25,7 @@
 
   <!-- F04:先选、可以换,按这里才算 -->
   <view class="g-btn gk-btn {{chosen < 0 || picked >= 0 || !writable ? 'g-btn--disabled' : ''}}" wx:if="{{!isEnd && optCount > 1}}" bindtap="onConfirm"
-        aria-role="button" aria-label="确认" aria-disabled="{{chosen < 0 || picked >= 0 || !writable}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(chosen < 0 || picked >= 0 || !writable) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">确认</view>
+        aria-role="button" aria-label="{{L.confirm}}" aria-disabled="{{chosen < 0 || picked >= 0 || !writable}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(chosen < 0 || picked >= 0 || !writable) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{L.confirm}}</view>
   <view class="g-btn gk-btn" wx:if="{{isEnd}}" bindtap="onEndTap"
-        aria-role="button" aria-label="就这样" hover-class="g-btn--press" hover-stay-time="80">就这样</view>
+        aria-role="button" aria-label="{{L.thatS}}" hover-class="g-btn--press" hover-stay-time="80">{{L.thatS}}</view>
 </cy-play-stage>

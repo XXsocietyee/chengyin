@@ -1,13 +1,14 @@
 'use strict';
 // 车道 VERDICT 1210 · 5:整屏玩法判对也不盖判定屏(原型 fullShell 走同一个 gameApi.ok:卡里追加 ✓ + 一句 + 「继续」)。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const STAGE = 'pages/playkit/components/play-stage/';
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 function load(rel) {
   let def = null;

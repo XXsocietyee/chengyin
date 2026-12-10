@@ -1,13 +1,14 @@
 // proto/pop-1208(POP 车道):弹层 / 底部卡 / 按下反馈对齐 HTML 原型(origin/design/prototype-web prototype/web/src/world)。
 // WXS 在 vm 里跑(只给 WXS 运行时有的全局 + getDate),行为用假视图层驱动;结构断言只看本车道的文件和页面上的单行挂钩。
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 function loadWxs(rel, clock) {
   const module = { exports: {} }

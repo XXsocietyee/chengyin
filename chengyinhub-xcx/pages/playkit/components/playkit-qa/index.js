@@ -18,6 +18,8 @@
 // 点字填进第一个空格,点已填的格退回,可清空;交卷仍是 SUBMIT_QA {input: 按格序拼起来的字}。
 // 与逐字猜词字母池同一份状态逻辑(utils/letter-pool.js);错答后已放的字保留(F03 §3.3 / F02),描红提示再改。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkAnswer = require('../../utils/gk-answer.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -398,7 +400,11 @@ Component({
     },
   },
   lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
     detached() {
+      if (this._i18nOff) this._i18nOff();
       clearCooldown(this);
       clearTimeout(this._fbT1); clearTimeout(this._fbT2); clearTimeout(this._wonT); clearTimeout(this._popT);
       this._qaDisposed = true; this._qaVisible = false; this._qaEpoch = (this._qaEpoch || 0) + 1;
@@ -730,7 +736,7 @@ Component({
           if (!this._isQaContextCurrent(context)) return;
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           const path = file.tempFilePath || '';
-          if (!path) { cyToast('没拿到照片'); return; }
+          if (!path) { cyToast(t(I18N_NS, 'didnTGet')); return; }
           this.setData({ submitted: true, ctaLabel: '上传中…', shotPath: path });
           // 带上真实 size:页面交给共享上传入口按生产 10MB 预检(超限不发网络、给可操作提示)。
           // 拿不到 size 时按未知处理(size undefined),仍由服务端拦截,不伪造。

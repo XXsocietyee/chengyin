@@ -2,6 +2,7 @@
 // 以物换物(barter):本地预演 / 撤回 / 不可点卡 / 「留着的东西」提示 / 判错标红只认服务端回执,
 // 以及 TYPE_OF、动作表、能力声明、分发器与编辑器透传。样例内容全部虚构。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -90,7 +91,7 @@ test('图标:只认契约里的十二个名字,其余落回名字首字', () => 
   assert.equal(plan.ICONS.length, 12);
   const row = plan.bagRow({ pin: 1, clip: 2 }, CFG.items);
   assert.deepEqual(row.map((r) => [r.id, r.icon, r.glyph]), [['clip', 'clip', '回'], ['clip', 'clip', '回'], ['pin', '', '徽']]);
-  const wxss = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-barter/index.wxss'), 'utf8');
+  const wxss = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-barter/index.wxss'));
   plan.ICONS.forEach((name) => assert.ok(wxss.includes('.bt-ic--' + name + ' {'), name));
 });
 
@@ -188,21 +189,21 @@ test('接线:TYPE_OF / 动作 / payload / 完成判据 / 能力声明 / 分发�
   assert.ok(caps.keys().includes('game.barter'));
   const dispatcherJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.json'), 'utf8'));
   assert.equal(dispatcherJson.usingComponents['cy-playkit-barter'], '/pages/playkit/components/playkit-barter/index');
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'));
   assert.ok(wxml.includes("kit.type === 'barter'"));
-  const app = fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8');
+  const app = zhSource(path.join(ROOT, 'app.json'));
   assert.ok(!app.includes('barter'), '不新增页面');
 });
 
 test('组件规矩:每个可点处都有 aria-label 与 hover-class;不新增 @keyframes;文案中文', () => {
   const dir = path.join(ROOT, 'pages/playkit/components/playkit-barter');
-  const wxml = fs.readFileSync(path.join(dir, 'index.wxml'), 'utf8');
+  const wxml = zhSource(path.join(dir, 'index.wxml'));
   const taps = wxml.match(/<view[^>]*bindtap[^>]*>/g) || [];
   assert.equal(taps.length, 3);
   taps.forEach((tag) => { assert.ok(/aria-label="/.test(tag), tag); assert.ok(/hover-class="/.test(tag), tag); });
   // 2026-12-08 第二轮:原型 KIT.barter 的次钮是「重来」(背包回到开局),不是「撤回上一步」
   assert.ok(wxml.includes('>重来<') && !wxml.includes('撤回上一步') && wxml.includes('就这样换') && wxml.includes('就不在背包里了'));
-  assert.ok(!/@keyframes/.test(fs.readFileSync(path.join(dir, 'index.wxss'), 'utf8')));
+  assert.ok(!/@keyframes/.test(zhSource(path.join(dir, 'index.wxss'))));
 });
 
 /* 2026-11-25:作者端目录与表单补齐后,barter 是选得到、配得出的玩法段(原先只是未知段透传)。 */

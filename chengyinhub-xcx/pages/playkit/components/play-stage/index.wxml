@@ -7,7 +7,7 @@
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
 <view class="st st-tapsurface gk-skin {{gkLook}} {{gkLook ? 'st--look' : ''}} {{card ? 'gk-card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict && !selfResult && !rowWin ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPress" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
   <view class="st__back cyb cyb--full cyb--at" style="top:{{backMid}}px" catchtap="onBack"
-        aria-role="button" aria-label="退出这个玩法"
+        aria-role="button" aria-label="{{L.exitGame}}"
         hover-class="cyb--on" hover-stay-time="80"></view>
   <!-- 玩法外壳(2026-11-21):整屏玩法的纸纹 / 暗角跟主题外观走(--lk-tex,look-tokens.wxss);
        返回钮右侧同一行写「第N站」(路线全程站序,与地点卡角标同号)+ 章名小字,站名由玩法标题写一次;下一行是这一站的一句引子(故事字体)。
@@ -26,14 +26,14 @@
 
   <!-- 限时条:开了限时才有。走完直接判负,不是把数字停住 -->
   <view class="st__limit" style="top:{{topPad + 62}}px" wx:if="{{(limitSeconds > 0 || deadlineAt > 0) && !selfResult}}">
-    <text class="st__limit-t">限时</text>
+    <text class="st__limit-t">{{L.timeLimit}}</text>
     <view class="st__limit-bar"><view class="st__limit-fill" style="transform:scaleX({{limitScale}})"></view></view>
     <text class="st__limit-n">{{limitLeft}}s</text>
   </view>
 
   <!-- 还能错几次:用完才判失败。选择题按「选项数 - 1」封顶,封顶在调用方算 -->
   <view class="st__tries" style="top:{{triesTop}}px" wx:if="{{triesTotal > 0}}">
-    <text class="st__tries-t">还能错</text>
+    <text class="st__tries-t">{{L.mistakesLeft}}</text>
     <view class="st__tries-dot {{index < triesLeft ? '' : 'st__tries-dot--used'}}"
           wx:for="{{triesDots}}" wx:key="*this"></view>
   </view>
@@ -48,8 +48,8 @@
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <view class="st__body"><slot></slot></view>
   <!-- 回执兜底(VERDICT.md S2) -->
-  <view wx:if="{{rcpt}}" class="st__rcpt {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
-  <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="继续" hover-class="st__go--press" hover-stay-time="80">继续</view>
+  <view wx:if="{{rcpt}}" class="st__rcpt {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? L.correct : L.notQuite) + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
+  <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="{{L.continue}}" hover-class="st__go--press" hover-stay-time="80">{{L.continue}}</view>
   <canvas wx:if="{{waveOn}}" type="2d" id="st-wave" class="st__wave" aria-hidden="true"></canvas>
   <view wx:if="{{card}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>
 
@@ -58,7 +58,7 @@
                      bind:tick="onCalibrateTick" bind:done="onCalibrated" />
   <!-- 答错一下淡红闪(nudge);2026-11-24 业主:不要整屏抖动,轻轻闪一下红可以 -->
   <view class="st__flash" aria-hidden="true"></view>
-  <view class="st__cue" wx:if="{{doneTap && !verdict && !selfResult}}" aria-hidden="true">轻点任意处继续</view>
+  <view class="st__cue" wx:if="{{doneTap && !verdict && !selfResult}}" aria-hidden="true">{{L.tapAnywhereContinue}}</view>
   <cy-play-verdict show="{{verdict !== '' && !selfResult && !rowWin}}" kind="{{verdict}}" neutral="{{verdictNeutral}}"
                    timed-out="{{timedOut}}" text="{{verdictText}}" />
 </view>

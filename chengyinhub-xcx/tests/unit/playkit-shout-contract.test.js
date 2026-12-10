@@ -13,6 +13,7 @@
  */
 
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,9 +21,9 @@ const Module = require('node:module');
 
 const ROOT = path.resolve(__dirname, '../..');
 const COMPONENT_PATH = path.join(ROOT, 'pages/playkit/components/playkit-shout/index.js');
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-shout/index.wxml'), 'utf8');
-const WXSS = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-shout/index.wxss'), 'utf8');
-const SOURCE = fs.readFileSync(COMPONENT_PATH, 'utf8');
+const WXML = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-shout/index.wxml'));
+const WXSS = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-shout/index.wxss'));
+const SOURCE = zhSource(COMPONENT_PATH);
 
 // 组件里的 setInterval 由测试手动喂拍,别让 node 事件循环真挂着表
 global.setInterval = () => ({ fake: true });

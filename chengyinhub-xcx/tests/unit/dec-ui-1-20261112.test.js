@@ -2,12 +2,13 @@
 // DEC-UI-1(业主 2026-11-11 决定页):D-63 失败图落地不抖 · D-56 翻页卡可左右滑。
 // D-38 / D-46 / D-78 / D-119 的合同分别在 f-compliance-launch、l-play-20261110 / chapter-flip-round3、fabu-server-draft、blank-value-display-contract 等文件里。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 test('D-63:失败插图落地后不再抖(e1–e3 抖动规则与时间表都去掉),落地与裂开保持', () => {
   for (const dir of ['pages/play', 'subpackageJourney', 'subpackageMember', 'subpackageP3']) {

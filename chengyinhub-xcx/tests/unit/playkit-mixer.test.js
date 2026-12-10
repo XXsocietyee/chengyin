@@ -1,6 +1,7 @@
 'use strict';
 // 调音台(mixer):玩家端分发、提交形状与组件状态机。示例内容与音频地址均为虚构占位。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
@@ -195,8 +196,8 @@ test('收尾:页面隐藏停播,收起停播,卸载停播并销毁', () => {
 
 /* ---------- 文案、无障碍与动效守则 ---------- */
 test('每个可点的都有 aria-label 与 hover-class;不新增 @keyframes;对错不只靠颜色', () => {
-  const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
-  const wxss = fs.readFileSync(path.join(DIR, 'index.wxss'), 'utf8');
+  const wxml = zhSource(path.join(DIR, 'index.wxml'));
+  const wxss = zhSource(path.join(DIR, 'index.wxss'));
   const taps = wxml.match(/<view[^>]*(bindtap|catchtap)=[^>]*>/g) || [];
   assert.ok(taps.length >= 3);
   taps.forEach((tag) => {
@@ -215,14 +216,14 @@ test('每个可点的都有 aria-label 与 hover-class;不新增 @keyframes;对�
 });
 
 test('分发器登记了 mixer 并把属性全部喂到', () => {
-  const shell = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8');
+  const shell = zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'));
   const tag = shell.slice(shell.indexOf('<cy-playkit-mixer'), shell.indexOf('/>', shell.indexOf('<cy-playkit-mixer')));
   const def = loadDef();
   Object.keys(def.properties).forEach((prop) => {
     const attr = prop.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
     assert.match(tag, new RegExp('\\s' + attr + '="'), prop);
   });
-  assert.match(fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.json'), 'utf8'), /playkit-mixer\/index/);
+  assert.match(zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.json')), /playkit-mixer\/index/);
   const app = JSON.parse(fs.readFileSync(path.join(ROOT, 'app.json'), 'utf8'));
   assert.doesNotMatch(JSON.stringify(app), /mixer/, '不新增 app.json 页面');
 });

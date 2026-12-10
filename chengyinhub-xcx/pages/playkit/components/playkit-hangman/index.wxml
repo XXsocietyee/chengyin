@@ -4,18 +4,18 @@
      判定只在服务端:组件只收集玩家补的字,交 SUBMIT_HANGMAN {slots}。
      F03 字母池(poolOn):不出输入框,格子下面是候选字(每行 7 个,用掉的置灰);点字填进第一个空格,点已填的格退回;填满自动交服务端判(原型 hm__k 点满即判),没有「提交」钮,「清空」是小字链接。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{solved && !inline}}" back-label="退出" bind:back="onClose">
+<cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{solved && !inline}}" back-label="{{L.exit}}" bind:back="onClose">
   <view class="g-col hm {{won ? 'hm--won' : ''}} {{inline ? 'hm--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'hm--reduced' : ''}}">
     <view class="hm__stage">
       <view class="hm__q pk-in" wx:if="{{title}}">{{title}}</view>
       <!-- CG-01-P2-5:键盘模式常驻「怎么填」入口;字母池对齐原型 r7(只有格子和候选字),不出「怎么填」,作者给了资料图才留那一行 -->
       <view class="hm__how pk-in" wx:if="{{!solved && (!poolOn || referenceUrl)}}">
-        <view class="hm__how-link" wx:if="{{!poolOn}}" bindtap="onToggleHowto" aria-role="button" aria-expanded="{{howtoOpen}}" aria-label="怎么填" hover-class="hm__press" hover-stay-time="80">怎么填</view>
+        <view class="hm__how-link" wx:if="{{!poolOn}}" bindtap="onToggleHowto" aria-role="button" aria-expanded="{{howtoOpen}}" aria-label="{{L.howFill}}" hover-class="hm__press" hover-stay-time="80">{{L.howFill}}</view>
         <view class="hm__how-body" wx:if="{{howtoOpen}}" aria-live="polite">{{howto || DEFAULT_HOWTO}}</view>
-        <view class="hm__how-link" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="看不清？查看资料图" hover-class="hm__press" hover-stay-time="80">看不清？查看资料图</view>
+        <view class="hm__how-link" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="{{L.canTSee}}" hover-class="hm__press" hover-stay-time="80">{{L.canTSee}}</view>
       </view>
 
-      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + doneWord : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
+      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}}" aria-role="group" aria-label="{{solved ? L.answer + doneWord : (poolOn ? L.answerSlotsTap : L.answerSlots)}}">
         <block wx:for="{{groups}}" wx:key="k" wx:for-item="g">
           <view wx:if="{{g.sep}}" class="hm__sep" aria-hidden="true">{{g.sep}}</view>
           <view wx:else class="hm__word-row">
@@ -24,7 +24,7 @@
                   style="--i:{{item.n < 8 ? item.n : 7}}"
                   data-i="{{item.i}}" data-kind="{{item.kind}}" data-n="{{item.n}}" bindtap="onPickCell"
                   aria-role="{{item.kind === 'PREFILLED' || solved || (poolOn && !item.tap) ? 'text' : 'button'}}"
-                  aria-label="第 {{item.i + 1}} 格{{item.ch ? '：' + item.ch : '：空'}}{{poolOn && item.tap && !solved ? '，点一下退回' : ''}}"
+                  aria-label="{{L.s2}} {{item.i + 1}} {{L.slot}}{{item.ch ? '：' + item.ch : L.empty}}{{poolOn && item.tap && !solved ? L.tapReturn : ''}}"
                   hover-class="{{item.kind === 'PREFILLED' || solved || (poolOn && !item.tap) ? '' : 'hm__press'}}" hover-stay-time="80">{{item.ch || ''}}</view>
           </view>
         </block>
@@ -32,49 +32,49 @@
 
       <block wx:if="{{!solved && poolOn}}">
         <!-- 字母池:候选字网格,每行 7 个;用掉的置灰、不可再点 -->
-        <view class="lp__grid" aria-role="group" aria-label="候选字">
+        <view class="lp__grid" aria-role="group" aria-label="{{L.candidates}}">
           <view wx:for="{{poolRows}}" wx:for-item="row" wx:key="r" class="lp__row">
             <view wx:for="{{row.keys}}" wx:key="k" class="lp__key {{item.used ? 'is-used' : ''}}"
                   data-k="{{item.k}}" bindtap="onPickPool"
-                  aria-role="button" aria-label="候选字 {{item.ch}}{{item.used ? '，已用' : ''}}" aria-disabled="{{item.used}}"
+                  aria-role="button" aria-label="{{L.candidates}} {{item.ch}}{{item.used ? L.used : ''}}" aria-disabled="{{item.used}}"
                   bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{item.used ? 1 : 0}}" hover-class="{{item.used ? '' : 'lp__press'}}" hover-stay-time="80">{{item.ch}}</view>
           </view>
         </view>
         <!-- 原型只有格子 + 候选字;填满自动判。放过字才出一个小字链接「清空」(点已填的格也能单个退回) -->
         <view class="lp__clear hm__clear" wx:if="{{canClear && !submitting}}" bindtap="onClearPool"
-              aria-role="button" aria-label="清空" hover-class="hm__clear--press" hover-stay-time="80">清空</view>
+              aria-role="button" aria-label="{{L.clear}}" hover-class="hm__clear--press" hover-stay-time="80">{{L.clear}}</view>
       </block>
       <block wx:elif="{{!solved}}">
         <!-- 系统键盘的接收框就在格子下面:不设 maxlength 免截断中文拼音组合态,最终字数由 JS 校验 -->
         <input class="hm__in {{verdict === 'no' || overLimit ? 'is-wrong' : ''}}" value="{{typedText}}" focus="{{focused}}" cursor="{{cursor}}"
                bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" confirm-type="done" bindconfirm="onSubmit"
-               aria-label="逐字猜词输入框" />
-        <view class="hm__err hm__err--limit is-show" wx:if="{{overLimit}}" aria-live="polite">最多填 {{blankCount}} 个字</view>
+               aria-label="{{L.characterCharacterAnsw}}" />
+        <view class="hm__err hm__err--limit is-show" wx:if="{{overLimit}}" aria-live="polite">{{L.up}} {{blankCount}} {{L.characters}}</view>
       </block>
 
       <view class="pk-cd" wx:if="{{!solved && cooldownLeft > 0}}" aria-live="polite">
-        <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
+        <text class="pk-cd__t">{{L.clueCheckCooling}}{{cooldownLeft}} {{L.sUntilCan}}</text>
         <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
       </view>
 
       <!-- 内嵌(原型 inlineShell):「提交」排在卡里、判定那一块(.gres)在它下面 —— 原型 api.bad 把 .gres 追加在卡的最后,出现 / 淡出都不顶动上面的东西 -->
       <view wx:if="{{inline && !solved && !poolOn}}" class="g-btn gk-btn hm__cta--in {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
-            aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
+            aria-role="button" aria-label="{{submitting ? L.submitting : (cooldownLeft ? cooldownLeft + L.sUntilCan2 : L.submit)}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? L.submitting2 : (cooldownLeft ? cooldownLeft + L.sUntilRetry : L.submit)}}</view>
       <!-- 判错(原型 api.bad 的 .gres.bad):56px 点阵 ✗ + 一句,2.2s 开始淡、2.7s 收掉;键盘与字母池两种输入共用这一处 -->
       <view class="hm__res hm__res--bad pk-in {{errFade ? 'hm__res--fade' : ''}}" wx:if="{{!solved && verdict === 'no' && !errGone}}">
         <cy-gk-mark class="hm__res-m" ok="{{false}}" size="big" />
-        <view class="hm__err is-show" aria-live="polite">{{wrongShown || '还不对，再看看题面'}}</view>
+        <view class="hm__err is-show" aria-live="polite">{{wrongShown || L.notRightLook}}</view>
       </view>
 
       <!-- 判对(原型 hangman api.ok):56px 点阵 ✓ 与「补全了：…」;VERDICT 1210-6 起卡不收,字格留着 -->
       <view class="hm__res pk-in" wx:if="{{solved}}">
         <cy-gk-mark class="hm__res-m" ok="{{true}}" size="big" />
-        <view class="hm__fb" aria-live="polite">补全了：{{doneWord}}</view>
+        <view class="hm__fb" aria-live="polite">{{L.completed}}{{doneWord}}</view>
       </view>
       <view class="hm__pass" wx:if="{{solved && passShown}}">{{passShown}}</view>
     </view>
   </view>
   <!-- 2026-11-24 业主:除了答题确认不留按钮 —— 过了之后整屏点一下继续(台面 done-tap),不再出「继续」钮 -->
   <view wx:if="{{!solved && !inline && !poolOn}}" class="g-btn gk-btn {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
-        aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
+        aria-role="button" aria-label="{{submitting ? L.submitting : (cooldownLeft ? cooldownLeft + L.sUntilCan2 : L.submit)}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? L.submitting2 : (cooldownLeft ? cooldownLeft + L.sUntilRetry : L.submit)}}</view>
 </cy-play-stage>

@@ -5,6 +5,8 @@
 // ★ 限时交给 cy-play-stage:它那条截止时刻是单独 setTimeout 钉死的,切后台也会到点判负;
 //   组件自己再数一遍秒只负责显示,不参与判定。
 // ★ 判定在服务端:内容相等 + 用时 <= seconds 都在后端算,组件只报原始输入。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
@@ -141,7 +143,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; (this._offTimers || []).forEach(clearTimeout); clearTimeout(this._submitGuard); this._stopBar(); this._clearRes(); },
   },
   methods: {
     /* ---- 结果行(2026-12-08 kitsB,原型 games.js gameApi ok / bad)----

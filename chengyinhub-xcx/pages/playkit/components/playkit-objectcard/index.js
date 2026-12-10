@@ -7,6 +7,8 @@
 // ⚠️ 不用 Behavior(node 单测环境没有全局 Behavior,会拖垮加载本组件的旧测试);
 //    减弱动态效果直接读 motion-preference。不新增 @keyframes:点阵与上移全由 canvas 逐帧画。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const motionPreference = require('../../../../utils/motion-preference.js');
 const motion = require('../../../../utils/motion.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -99,6 +101,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      this._i18nOff = attach(this, I18N_NS);
       // 面板顶边避开微信胶囊:与 cy-proto-cam 同一条算式
       let topSafe = 96;
       try {
@@ -112,7 +115,7 @@ Component({
       this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion() });
       if (this.data.show) this._enter();
     },
-    detached() { this._stopAll(); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._stopAll(); },
   },
   observers: {
     show(v) { if (v) this._enter(); else this._stopAll(); },
@@ -182,7 +185,7 @@ Component({
 
     // ---------------- 拍 ----------------
     onShutter() {
-      if (this.data.preview) { cyToast('试玩只看样子，不拍照也不判定'); return; }
+      if (this.data.preview) { cyToast(t(I18N_NS, 'trialRunsOnly')); return; }
       if (this.data.busy) return;
       if (this.data.phase === 'retry') { this._openCam(); return; }
       if (this.data.phase !== 'cam') return;
@@ -196,12 +199,12 @@ Component({
           // 连着两次拍不上:相机被占或机型不兼容,这两种都不触发 binderror —— 改走相册,别把玩家卡在取景器里
           this._shutterFails = (this._shutterFails || 0) + 1;
           if (this._shutterFails >= 2) { this.onCamError(); return; }
-          cyToast('这张没拍上，再按一次');
+          cyToast(t(I18N_NS, 'thatShotDidn'));
         },
       });
     },
     onAlbum() {
-      if (this.data.preview) { cyToast('试玩只看样子，不拍照也不判定'); return; }
+      if (this.data.preview) { cyToast(t(I18N_NS, 'trialRunsOnly')); return; }
       if (this.data.busy || (this.data.phase !== 'cam' && this.data.phase !== 'retry')) return;
       this.setData({ busy: true });
       wx.chooseMedia({
@@ -216,11 +219,11 @@ Component({
     onCamError() {
       this._camErr = true;
       this.setData({ camOn: false });
-      cyToast('相机无法打开，可以从相册选一张');
+      cyToast(t(I18N_NS, 'cameraWonT'));
     },
     /** 拍下 / 选好一张:先定格在卡里(原型 .pv.taken:「已拍下」+ 重拍 · 提交),点「提交」才交出去。 */
     _shoot(path, size) {
-      if (!path) { this.setData({ busy: false }); cyToast('没拿到照片'); return; }
+      if (!path) { this.setData({ busy: false }); cyToast(t(I18N_NS, 'didnTGet')); return; }
       this._pending = { path, size };
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });   // 原型 games.js:220 vibrate(12):拍下那一下,不是提交时
       const snap = !this.data.reducedMotion;
@@ -239,12 +242,12 @@ Component({
       this._before = this._snapshot();
       this.setData({
         phase: 'proc', busy: false, camOn: false, shot: path, shotHidden: false,
-        head: '处理中…', sub: '背景越干净，效果越好', headOn: true,
+        head: '处理中…', sub: t(I18N_NS, 'cleanerBackgroundBette'), headOn: true,
       });
       this._startSpin();
       this._later(WAIT_MS, () => {
         if (this.data.phase !== 'proc') return;
-        cyToast('这次没等到结果，再拍一次');
+        cyToast(t(I18N_NS, 'noResultTime'));
         this._openCam();
       });
       this.triggerEvent('shoot', { tempFilePath: path, size: size });

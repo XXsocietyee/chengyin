@@ -5,6 +5,8 @@
 // 答对:那一列绿圈 + 「对，X被静音了」+ 继续(作者的复原后说明跟在下面);答错:那一列变淡 + 红叉一句(2.2s 淡出)。
 // 音频:只在本组件里开一个播放器,隐藏 / 收起 / 卸载都停掉并销毁。
 
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const cyToast = require('../../../../utils/toast.js');
@@ -151,7 +153,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { clearCooldown(this); gkResult.clearTimers(this); this._destroyAudio(); },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); gkResult.clearTimers(this); this._destroyAudio(); },
   },
   pageLifetimes: {
     hide() { this._stopAudio(); },
@@ -193,7 +198,7 @@ Component({
       ctx.onError(() => {
         if (this._ctx !== ctx) return;
         this._playing = false;
-        cyToast('这段音频放不出来');
+        cyToast(t(I18N_NS, 'audioCanT'));
       });
       this._ctx = ctx;
       return ctx;

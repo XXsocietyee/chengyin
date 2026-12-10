@@ -5,6 +5,8 @@
 //   2. 屏幕左右边缘套一层固定的弯玻璃:底下画面经过时横向拉成拖影、竖向张开,
 //      红绿蓝三层张开量不同 → 边上裂出五彩色散。
 // 翻下一张 = 整圈转一格,全程连着。当前第几张由页面管:手滑 / 点两侧停稳后只抛 change。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const { offsetOf, cardColumns, lensColumns, HIDE_AT } = require('../../utils/album-lens.js');
 const { EDGE } = require('../../utils/gesture-physics.js');
 
@@ -26,7 +28,7 @@ Component({
     cur: { type: Number, value: 0, observer(v) { this._goTo(v); } },
   },
   lifetimes: {
-    attached() { this._pos = this.data.cur; this._imgs = {}; },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._pos = this.data.cur; this._imgs = {}; },
     ready() {
       this.createSelectorQuery().select('#ag').fields({ node: true, size: true }).exec((res) => {
         const node = res && res[0] && res[0].node;
@@ -48,6 +50,7 @@ Component({
     },
     // L02-140: 关掉相册就停掉回弹链和排队的那一帧,放开离屏画布与已载的照片
     detached() {
+      if (this._i18nOff) this._i18nOff();
       this._gone = true;
       clearTimeout(this._timer);
       const c = this._canvas;

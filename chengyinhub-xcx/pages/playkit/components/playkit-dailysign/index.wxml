@@ -3,7 +3,7 @@
 <view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook : ''}}">
   <block wx:if="{{inline && gkLook}}">
     <view class="gk__ic gk-badge gk-badge--challenge" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">每日签到</view>
+    <view class="gk__k">{{L.dailyCheck}}</view>
     <view class="gk__t ds-card__t" wx:if="{{title}}">{{title}}</view>
   </block>
 <view class="ds {{inline ? 'ds--embed' : ''}}">
@@ -12,11 +12,11 @@
   <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
     <view class="ds__nav">
       <view wx:if="{{!inline}}" class="ds__navbtn" bindtap="onClose"
-            aria-role="button" aria-label="关闭今日城市签" hover-class="cy-pressed" hover-stay-time="80">
+            aria-role="button" aria-label="{{L.closeTodayS}}" hover-class="cy-pressed" hover-stay-time="80">
         <cy-icon name="back" size="32" />
       </view>
       <view class="ds__navt">
-        <text class="ds__navb">今日城市签</text>
+        <text class="ds__navb">{{L.todaySCity}}</text>
         <text class="ds__navs">{{dateLabel}}</text>
       </view>
       <view class="ds__navbtn ds__navbtn--ghost" aria-hidden="true"></view>
@@ -41,29 +41,29 @@
             bindtouchstart="onPaperStart" bindtouchmove="onPaperMove"
             bindtouchend="onPaperEnd" bindtouchcancel="onPaperEnd">
         <view class="ds__slip">
-          <view class="ds__row"><text class="ds__t">今日城市签</text><text class="ds__d">{{dateLabel}}</text></view>
+          <view class="ds__row"><text class="ds__t">{{L.todaySCity}}</text><text class="ds__d">{{dateLabel}}</text></view>
           <view class="ds__hr"></view>
           <view class="ds__od">
-            <view class="ds__od-c"><text class="ds__k">出发</text><text wx:if="{{address}}" class="ds__addr cy-addr-tap" catchtap="onAddressTap" aria-role="button" aria-label="在地图中打开 {{address}}" hover-class="cy-pressed" hover-stay-time="80">{{address}}</text><text class="ds__sm">{{timeLabel}}</text></view>
-            <view class="ds__od-c ds__od-c--r" wx:if="{{serialLabel}}"><text class="ds__k">签号</text><text class="ds__big">{{serialLabel}}</text><text class="ds__sm">你是第几位</text></view>
+            <view class="ds__od-c"><text class="ds__k">{{L.go}}</text><text wx:if="{{address}}" class="ds__addr cy-addr-tap" catchtap="onAddressTap" aria-role="button" aria-label="{{L.openMap}} {{address}}" hover-class="cy-pressed" hover-stay-time="80">{{address}}</text><text class="ds__sm">{{timeLabel}}</text></view>
+            <view class="ds__od-c ds__od-c--r" wx:if="{{serialLabel}}"><text class="ds__k">{{L.slipNo}}</text><text class="ds__big">{{serialLabel}}</text><text class="ds__sm">{{L.reVisitorNumber}}</text></view>
           </view>
           <view class="ds__hr"></view>
           <view class="ds__grid">
-            <view class="ds__cell"><text class="ds__k">留签人</text><text class="ds__v">{{signer || '这一站的发起人'}}</text></view>
-            <view class="ds__cell"><text class="ds__k">留于</text><text class="ds__v">{{leftAt || '这一站开场'}}</text></view>
+            <view class="ds__cell"><text class="ds__k">{{L.left2}}</text><text class="ds__v">{{signer || L.hostStop}}</text></view>
+            <view class="ds__cell"><text class="ds__k">{{L.left3}}</text><text class="ds__v">{{leftAt || L.stopSOpening}}</text></view>
           </view>
           <!-- 上一个人拍的那张:服务端给了才印,没给就没有这一段,不放占位图 -->
           <block wx:if="{{photoUrl}}">
             <view class="ds__hr"></view>
-            <image class="ds__photo" src="{{photoUrl}}" mode="aspectFill" aria-label="上一个人拍的照片" />
-            <view class="ds__photo-k"><text>{{signer || 'TA'}} 拍的</text><text>{{leftAt}}</text></view>
+            <image class="ds__photo" src="{{photoUrl}}" mode="aspectFill" aria-label="{{L.photoPreviousVisitor}}" />
+            <view class="ds__photo-k"><text>{{signer || 'TA'}} {{L.sPhoto}}</text><text>{{leftAt}}</text></view>
           </block>
           <view class="ds__hr"></view>
-          <text class="ds__k">留给你的一句</text>
+          <text class="ds__k">{{L.note}}</text>
           <view class="ds__poemwrap">
             <!-- 签文盖在刮层下(Figma UX 借鉴板 · ADA C「过程即满足」)。
                  ⚠️ 内容始终在 DOM 里只是被盖住;开了「减少动态效果」整层不挂(见 cy-scratch 文件头)。 -->
-            <cy-scratch class="ds__scratch" cover-color="#C9CDD3" label="留给你的一句" revealed="{{revealed}}" bind:reveal="onReveal">
+            <cy-scratch class="ds__scratch" cover-color="#C9CDD3" label="{{L.note}}" revealed="{{revealed}}" bind:reveal="onReveal">
               <view class="ds__poem">
                 <view class="ds__poem-line" wx:for="{{lk.rows(lines)}}" wx:key="key">{{item.text}}</view>
               </view>
@@ -72,7 +72,7 @@
             <view class="ds__lock" wx:if="{{!torn && !revealed}}" aria-hidden="true"
                   catchtouchstart="onPaperStart" catchtouchmove="onPaperMove"
                   catchtouchend="onPaperEnd" catchtouchcancel="onPaperEnd">
-              <text>先撕下来</text>
+              <text>{{L.tearOffFirst}}</text>
             </view>
           </view>
           <view class="ds__hr"></view>
@@ -87,12 +87,12 @@
     <view class="ds__hint">
       <text>{{hint}}</text>
       <view class="ds__alt" wx:if="{{printed && !printing && !torn}}" bindtap="onTearTap"
-            aria-role="button" aria-label="直接撕下小票" hover-class="cy-pressed" hover-stay-time="80">撕不下来？点这里</view>
+            aria-role="button" aria-label="{{L.tearOffSlip}}" hover-class="cy-pressed" hover-stay-time="80">{{L.canTTear}}</view>
     </view>
 
     <view class="ds__cta" wx:if="{{torn && (writing || claimed)}}">
-      <cy-btn wx:if="{{!claimed || !inline}}" variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">{{claimed ? '继续' : '收下这张签'}}</cy-btn>
-      <cy-btn wx:if="{{claimed}}" variant="secondary" disabled="{{saving}}" bindtap="onSave">{{saving ? '生成中…' : '保存到相册'}}</cy-btn>
+      <cy-btn wx:if="{{!claimed || !inline}}" variant="primary" disabled="{{ctaDisabled}}" bindtap="onAccept">{{claimed ? L.continue : L.keepSlip}}</cy-btn>
+      <cy-btn wx:if="{{claimed}}" variant="secondary" disabled="{{saving}}" bindtap="onSave">{{saving ? L.generating : L.saveAlbum}}</cy-btn>
     </view>
   </view>
 

@@ -1,4 +1,5 @@
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -6,7 +7,7 @@ const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
 const v = require('../../subpackageJourney/utils/journey-view.js')
 const card = require('../../subpackageJourney/utils/share-card.js')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 
 test('r2-finish 榜单口径:本关先给 队内/全体/队伍,城市国家世界俱乐部收进「更多」;没有队伍不出队内', () => {
   const t = v.boardTabs({ topicId: 3, teamId: 9, teamBoard: true, cityCode: '310100', countryCode: 'cn', clubId: 7 })

@@ -9,6 +9,8 @@
 // 商家配置时不填坐标、不填判定半径 —— 点哪儿就是哪儿,半径由系统定。
 // 让商家调半径等于让他调难度,而他没有手感依据。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -52,6 +54,14 @@ const HINT_AT = 3;
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },

@@ -3,6 +3,8 @@
 // 为什么要这一层:节点玩法有九种壳,页面不该写九个 wx:if 和九组 bind。页面只给一个
 // kit 对象({ type, ...玩法数据 }),事件统一收成 kitaction —— 页面按 action 分派。
 // 分发器自己不持任何状态:玩法数据的所有权在页面(它才知道要不要回服务端)。
+const { attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const KIT_TYPES = [
   'album',
   'timewindow', 'blindtaste', 'silentorder', 'diyname',
@@ -66,7 +68,10 @@ Component({
     },
   },
   lifetimes: {
-    detached() { if (this._lightBar) { this._lightBar = false; this._statusBar(false); } },
+    attached() {
+      this._i18nOff = attach(this, I18N_NS)
+    },
+    detached() { if (this._i18nOff) this._i18nOff(); if (this._lightBar) { this._lightBar = false; this._statusBar(false); } },
   },
   methods: {
     _statusBar(light) {

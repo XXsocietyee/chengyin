@@ -73,3 +73,28 @@ function zhSource(file) {
 }
 
 module.exports = { zhSource, zhText, loadDict };
+
+// For vm sandboxes that stub require(): hand back the real i18n runtime / package dictionaries.
+// Returns undefined for every other request so the sandbox's own stubs keep working.
+const dictIndex = new Map();
+function i18nRequire(request) {
+  const id = String(request);
+  if (/(^|\/)utils\/i18n(\.js)?$/.test(id)) return require(path.join(XCX, 'utils/i18n.js'));
+  const m = /\/i18n\/([\w-]+)\.js$/.exec(id);
+  if (!m) return undefined;
+  if (!dictIndex.size) {
+    const walk = (dir) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (path.basename(dir) === 'i18n' && entry.name.endsWith('.js') && !dictIndex.has(entry.name)) dictIndex.set(entry.name, full);
+      }
+    };
+    walk(XCX);
+  }
+  const file = dictIndex.get(m[1] + '.js');
+  return file ? require(file) : undefined;
+}
+
+module.exports.i18nRequire = i18nRequire;

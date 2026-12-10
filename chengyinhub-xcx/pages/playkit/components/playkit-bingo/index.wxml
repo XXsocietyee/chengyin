@@ -2,18 +2,18 @@
      眉题 + 题目 + 3×3 编号格(点亮 = 高亮色);点一格在下面一行说它怎么亮;
      连成一线 / 九格全亮(服务端记账)出绿勾一句 + 继续)。点亮发生在别的节点,这一屏只呈现。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
-<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="{{L.exit}}"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced bg--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">九宫格</view>
+    <view class="gk__k">{{L.bingoGrid}}</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t" aria-label="{{title}}">{{title}}</view>
 
     <view class="bg">
       <view class="bg__c {{item.filled ? 'on' : ''}}" wx:for="{{cells}}" wx:key="i" data-i="{{index}}" bindtap="onCell"
-            aria-role="button" aria-label="{{item.t}}，{{item.how}}{{item.filled ? '，已点亮' : ''}}"
+            aria-role="button" aria-label="{{item.t}}，{{item.how}}{{item.filled ? L.lit : ''}}"
             hover-class="bg__press" hover-stay-time="80">
         <text class="bg__n" aria-hidden="true">{{item.n}}</text>
         <text class="bg__t">{{item.t}}</text>
@@ -24,7 +24,7 @@
     <view class="gres pk-in gres--ok" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="{{L.continue}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

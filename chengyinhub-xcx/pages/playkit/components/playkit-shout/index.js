@@ -1,4 +1,6 @@
 // 本机相对 PCM 峰值持续过线。录音帧仅在内存读取，不上传、不保存文件。
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
@@ -39,8 +41,8 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ reducedMotion: true }); },
-    detached() { this._detached = true; this._abort(); },
+    attached() { this._i18nOff = attach(this, I18N_NS); this._rm = readReducedMotion(); if (this._rm) this.setData({ reducedMotion: true }); },
+    detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._abort(); },
   },
   pageLifetimes: {
     hide() { this._hidden = true; this._abort(); },

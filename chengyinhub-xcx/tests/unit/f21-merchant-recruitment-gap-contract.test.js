@@ -10,7 +10,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { zhSource } = require('../helpers/i18n-zh-source.js');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')
 const vm = require('node:vm')
 
@@ -33,6 +33,7 @@ function mountListPage() {
     getApp: () => ({ globalData: {}, sendRequest() {} }),
     Page(config) { definition = config },
     require(request) {
+      const i18nMod = i18nRequire(request); if (i18nMod) return i18nMod;
       if (/\/i18n(\.js|\/)/.test(request)) return require(path.resolve(path.dirname(LIST_JS), request))
       if (request.indexOf('../../../utils/') === 0) {
         return require(path.join(ROOT, 'utils', request.slice('../../../utils/'.length)))

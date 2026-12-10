@@ -1,4 +1,5 @@
 const test = require('node:test');
+const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,7 +24,7 @@ function host(options={}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{
-      Component:d=>{def=d;}, require:name=>name.includes('play-audio-level')?require('../../pages/playkit/utils/play-audio-level.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?s=>messages.push(s):{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */},
+      Component:d=>{def=d;}, require:name=>i18nRequire(name) ? i18nRequire(name) : name.includes('play-audio-level')?require('../../pages/playkit/utils/play-audio-level.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?s=>messages.push(s):{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */},
       wx,Date:{now:()=>now},Math,Number,ArrayBuffer,Int16Array,
       setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:id=>tasks.delete(id),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:id=>tasks.delete(id),
     },{filename:file});return def;
@@ -31,7 +32,7 @@ function host(options={}) {
   const def=load(FILE), sd=load('pages/playkit/components/play-stage/index');
   function make(d,props={}) {const data={};for(const [k,v]of Object.entries(d.properties))data[k]=v.value;Object.assign(data,JSON.parse(JSON.stringify(d.data)),props);return Object.assign({data,setData(p,cb){Object.assign(data,p);if(cb)cb();}},d.methods);}
   const c=make(def,{show:true,seconds:1,...options.props});
-  const keyed=/wx:for="{{stageKeys}}"[\s\S]*?wx:key="\*this"/.test(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'));
+  const keyed=/wx:for="{{stageKeys}}"[\s\S]*?wx:key="\*this"/.test(zhSource(path.join(ROOT,FILE+'.wxml')));
   function mount(){const key=c.data.stageKeys?c.data.stageKeys[0]:0;const child=make(sd,{show:true,calibrateLabel:'听一下',countIn:!!options.countIn});const begin=child.begin;child.begin=function(){beginCount++;return begin.apply(this,arguments);};child.triggerEvent=(name,detail)=>{const e={detail,currentTarget:{dataset:{stageKey:key}}};if(name==='calibratetick')c.onSample(e);if(name==='calibrated')c.onCalibrated(e);if(name==='run')c.onRun(e);if(name==='verdict')c.onVerdict(e);if(name==='back')c.onClose(e);};stage=child;}
   mount();c.selectComponent=()=>stage;c.triggerEvent=(name,detail)=>events.push({name,detail});c.setData=(patch,cb)=>{const key=c.data.stageKeys&&c.data.stageKeys[0];Object.assign(c.data,patch);if(keyed&&c.data.stageKeys&&c.data.stageKeys[0]!==key)mount();if(cb)cb();};
   def.observers['show, seconds'].call(c,true,c.data.seconds);
@@ -80,7 +81,7 @@ test('quiet real hot PCM fails existing rule only with a valid measured frame',(
 for(const [error,permission,denied] of [[{errMsg:'operateRecorder:fail auth deny'},undefined,true],[{errMsg:'busy'},false,true],[{errMsg:'device busy'},true,false],[{errMsg:'not support'},undefined,false],[{},undefined,false]])test('quiet permission evidence '+JSON.stringify([error,permission]),()=>{
   const h=host({permission});h.c.onStart();h.emit('Error',error);assert.equal(count(h,'micdenied'),denied?1:0);assert.equal(h.c.data.running,false);assert.equal(h.tasks.size,0);if(!denied)assert.ok(h.messages.some(m=>/重试|退出/.test(m)));
 });
-test('quiet view describes relative local PCM without dB or reward guarantees',()=>{const s=fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8');assert.doesNotMatch(s,/PCM|阈值/);assert.doesNotMatch(s,/相对音量|分贝|校准/);assert.doesNotMatch(s,/\bdB\b|保障奖励|保证奖励/);});
+test('quiet view describes relative local PCM without dB or reward guarantees',()=>{const s=zhSource(path.join(ROOT,FILE+'.wxml'));assert.doesNotMatch(s,/PCM|阈值/);assert.doesNotMatch(s,/相对音量|分贝|校准/);assert.doesNotMatch(s,/\bdB\b|保障奖励|保证奖励/);});
 test('quiet delayed permission readback cannot deny a new healthy recording',()=>{const h=host({delayedSetting:true});h.c.onStart();h.emit('Error',{errMsg:'device busy'});h.run();h.settings[0].success({authSetting:{'scope.record':false}});assert.equal(count(h,'micdenied'),0);assert.equal(h.c.data.running,true);});
 test('quiet original entry can retry a measured failure, while old error and verdict stay inert',()=>{const h=host();h.run();const error=[...h.callbacks.Error][0], stage=h.stage;h.frame(.9);assert.equal(count(h,'submit'),1);h.run();error({errMsg:'auth deny'});stage.fail(false);assert.equal(h.c.data.running,true);assert.equal(count(h,'start'),2);assert.equal(count(h,'submit'),1);});
 test('quiet queued native stop broadcast cannot stop a newly owned recording',()=>{const h=host();h.run();h.interrupt('hide');h.resume('hide');h.run();h.emit('Stop');h.frame(0);for(let i=0;i<12&&h.c.data.running;i++){h.tick(100);h.frame(0);}assert.equal(count(h,'submit'),1);});

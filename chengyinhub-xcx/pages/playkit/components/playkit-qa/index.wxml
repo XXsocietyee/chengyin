@@ -3,34 +3,34 @@
 <!-- 三种问答共用这一屏,模式由玩法本身决定(type / pick / shot),不从 chip 读。
      铺成三个组件的话,同一处改动要改三遍,而它们的差别只在中间那一块。
      ⚠️ 逐值照原型 playkit.html 的 .hdr / .qabody / .qaopt / .qaentry / .qafb。 -->
-<cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
+<cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="{{L.exit}}" self-result="{{inline && mode === 'pick'}}"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
   <view class="g-col qa {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
-    <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
+    <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">{{L.multipleChoice}}</text></view>
 
     <!-- 原型 gk-won__a:文字题答对收起后,眉标下面只留答对的那个答案(18px / 700) -->
     <view class="qa__won-a" wx:if="{{won && inline && mode === 'type' && wonAnswer}}">{{wonAnswer}}</view>
     <view class="qa__body">
       <!-- 题干附件:商家没配就整块不出。没内容就不要显示提示语 -->
       <view class="qa__media" wx:if="{{imageUrl}}">
-        <image wx:if="{{!imgFailed}}" class="qa__img" src="{{imageUrl}}" mode="widthFix" bindtap="onPreviewQuestion" binderror="onQuestionImgError" aria-role="button" aria-label="{{imageAlt || '查看题目大图'}}" hover-class="qa__press" hover-stay-time="80" />
+        <image wx:if="{{!imgFailed}}" class="qa__img" src="{{imageUrl}}" mode="widthFix" bindtap="onPreviewQuestion" binderror="onQuestionImgError" aria-role="button" aria-label="{{imageAlt || L.viewFullPuzzle}}" hover-class="qa__press" hover-stay-time="80" />
         <view wx:else class="qa__img-fail" aria-role="alert">
-          <text class="qa__img-alt">{{imageAlt || '图片没加载出来'}}</text>
-          <view class="qa__img-retry" bindtap="onRetryQuestionImg" aria-role="button" aria-label="重新加载图片" hover-class="qa__press" hover-stay-time="80">重试</view>
+          <text class="qa__img-alt">{{imageAlt || L.imageDidnT}}</text>
+          <view class="qa__img-retry" bindtap="onRetryQuestionImg" aria-role="button" aria-label="{{L.reloadImage}}" hover-class="qa__press" hover-stay-time="80">{{L.retry2}}</view>
         </view>
       </view>
-      <view class="qa__ref" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="看不清？查看资料图" hover-class="qa__press" hover-stay-time="80">看不清？查看资料图</view>
-      <view class="qa__ref" wx:elif="{{imageUrl}}" bindtap="onPreviewQuestion" aria-role="button" aria-label="现场被围挡或找不到，查看实景参考图继续" hover-class="qa__press" hover-stay-time="80">现场被围挡/找不到？查看实景参考图继续</view>
+      <view class="qa__ref" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="{{L.canTSee}}" hover-class="qa__press" hover-stay-time="80">{{L.canTSee}}</view>
+      <view class="qa__ref" wx:elif="{{imageUrl}}" bindtap="onPreviewQuestion" aria-role="button" aria-label="{{L.siteBlockedCan}}" hover-class="qa__press" hover-stay-time="80">{{L.blockedCanT}}</view>
       <!-- 听歌识曲(2026-12-07 原型 music.js musicPlayer):圆形播放钮 + 波形(已播段点亮)+ 时长;音频归页面,进度由页面 playKit.kit.position / duration 写回 -->
       <view class="qa__player" wx:if="{{audioUrl}}">
-        <view class="qa__play" bindtap="onToggleAudio" aria-role="button" aria-label="{{playing ? '暂停题目音频' : '播放题目音频'}}"
+        <view class="qa__play" bindtap="onToggleAudio" aria-role="button" aria-label="{{playing ? L.pausePuzzleAudio : L.playPuzzleAudio}}"
               bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="qa__press" hover-stay-time="80"><view class="{{playing ? 'qa__pause' : 'qa__tri'}}"></view></view>
         <view class="qa__pl-b">
-          <view class="qa__pl-t"><text class="qa__pl-n">听这一段</text><text class="qa__pl-s">可以反复听，听完再选</text></view>
-          <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? '点波形跳到这一段，已播 ' + audioPos + ' / 共 ' + audioTotal : '题目音频波形'}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx;{{playing && index === litBars ? (reducedMotion ? 'background:var(--gk-ink)' : 'transform:scaleY(1.25);background:var(--gk-ink)') : ''}}"></view></view>
+          <view class="qa__pl-t"><text class="qa__pl-n">{{L.listen}}</text><text class="qa__pl-s">{{L.listenOftenLike}}</text></view>
+          <view class="qa__wave {{audioDuration > 0 ? 'qa__wave--seek' : ''}}" bindtap="onSeekWave" hover-class="qa__press" hover-stay-time="80" aria-role="slider" aria-label="{{audioDuration > 0 ? L.tapWaveformJump + audioPos + L.s9 + audioTotal : L.puzzleAudioWaveform}}"><view wx:for="{{waveBars}}" wx:key="*this" class="qa__bar {{index < litBars ? 'qa__bar--on' : ''}}" style="height:{{item}}rpx;{{playing && index === litBars ? (reducedMotion ? 'background:var(--gk-ink)' : 'transform:scaleY(1.25);background:var(--gk-ink)') : ''}}"></view></view>
           <view class="qa__pl-time"><text>{{audioPos || '0:00'}}</text><text>{{audioTotal || ''}}</text></view>
         </view>
       </view>
@@ -42,30 +42,30 @@
       <!-- ① 打字作答 -->
       <!-- ①′ 字符池(F03,服务端给了 letterPool):空格在上、候选字在下(每行 7 个,用掉的置灰);点字填进第一个空格,点已填的格退回 -->
       <block wx:if="{{mode === 'type' && poolOn}}">
-        <view class="lp__slots" aria-role="group" aria-label="答案格，点已填的格子把字退回">
+        <view class="lp__slots" aria-role="group" aria-label="{{L.answerSlotsTap}}">
           <view wx:for="{{poolCells}}" wx:key="i"
                 class="lp__slot {{item.next ? 'is-next' : ''}} {{typeWrong ? 'is-wrong' : ''}} {{passed ? 'is-ok' : ''}}"
                 data-i="{{item.i}}" bindtap="onPoolSlot"
                 aria-role="{{item.tap && !passed && !finished ? 'button' : 'text'}}"
-                aria-label="第 {{item.i + 1}} 格{{item.ch ? '：' + item.ch : '：空'}}{{item.tap && !passed && !finished ? '，点一下退回' : ''}}"
+                aria-label="{{L.s2}} {{item.i + 1}} {{L.slot}}{{item.ch ? '：' + item.ch : L.empty}}{{item.tap && !passed && !finished ? L.tapReturn : ''}}"
                 bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{item.tap && !passed && !finished ? 0 : 1}}" hover-class="{{item.tap && !passed && !finished ? 'lp__press' : ''}}" hover-stay-time="80">{{item.ch}}</view>
         </view>
-        <view class="lp__grid" wx:if="{{!passed && !finished}}" aria-role="group" aria-label="候选字">
+        <view class="lp__grid" wx:if="{{!passed && !finished}}" aria-role="group" aria-label="{{L.candidates}}">
           <view wx:for="{{poolRows}}" wx:for-item="row" wx:key="r" class="lp__row">
             <view wx:for="{{row.keys}}" wx:key="k" class="lp__key {{item.used ? 'is-used' : ''}}"
                   data-k="{{item.k}}" bindtap="onPickPool"
-                  aria-role="button" aria-label="候选字 {{item.ch}}{{item.used ? '，已用' : ''}}" aria-disabled="{{item.used}}"
+                  aria-role="button" aria-label="{{L.candidates}} {{item.ch}}{{item.used ? L.used : ''}}" aria-disabled="{{item.used}}"
                   bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{item.used ? 1 : 0}}" hover-class="{{item.used ? '' : 'lp__press'}}" hover-stay-time="80">{{item.ch}}</view>
           </view>
         </view>
         <view class="lp__clear {{poolCanClear ? '' : 'is-off'}}" wx:if="{{!passed && !finished}}" bindtap="onClearPool"
-              aria-role="button" aria-label="清空" aria-disabled="{{!poolCanClear}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{poolCanClear ? 0 : 1}}" hover-class="{{poolCanClear ? 'lp__press' : ''}}" hover-stay-time="80">清空</view>
+              aria-role="button" aria-label="{{L.clear}}" aria-disabled="{{!poolCanClear}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{poolCanClear ? 0 : 1}}" hover-class="{{poolCanClear ? 'lp__press' : ''}}" hover-stay-time="80">{{L.clear}}</view>
       </block>
       <block wx:elif="{{mode === 'type'}}">
         <input class="qa__input gk-gin {{typeWrong ? 'qa__input--wrong' : ''}}" value="{{typed}}" bindinput="onInput" confirm-type="done"
                disabled="{{passed || finished}}" focus="{{typeWrong && selectAll > 0}}"
                selection-start="{{typeWrong && selectAll > 0 ? 0 : -1}}" selection-end="{{typeWrong && selectAll > 0 ? selectAll : -1}}"
-               placeholder="输入答案" placeholder-class="qa__ph gk-gin-ph" bindconfirm="onSubmitText" />
+               placeholder="{{L.enterAnswer}}" placeholder-class="qa__ph gk-gin-ph" bindconfirm="onSubmitText" />
       </block>
 
       <!-- ② 选项作答。每一条的文案、对错、反馈都在它自己里面 -->
@@ -74,10 +74,10 @@
       <!-- ②0 证据表(qa.table,2026-11-24 主人批准的原型):规则 + 记录表在上;点行划掉 / 再点恢复,
            右侧圆点选一行,底部「确认选择」提交。判错:那一行与它违反的规则标红,作者的话落在表下。 -->
       <view class="qa__tb {{inline ? 'qa__tb--inline' : ''}}" wx:elif="{{mode === 'pick' && tableOn}}">
-        <view class="qa__rules" wx:if="{{ruleList.length}}" aria-role="group" aria-label="规则">
+        <view class="qa__rules" wx:if="{{ruleList.length}}" aria-role="group" aria-label="{{L.rules}}">
           <view wx:for="{{ruleList}}" wx:key="i" class="qa__rule {{item.hot ? 'is-hot' : ''}} {{item.open ? 'is-open' : ''}}"
                 data-i="{{item.i}}" bindtap="onRule"
-                aria-role="button" aria-expanded="{{item.open}}" aria-label="规则 {{item.k}}：{{item.t}}{{item.hot ? '，没对上' : ''}}"
+                aria-role="button" aria-expanded="{{item.open}}" aria-label="{{L.rules}} {{item.k}}：{{item.t}}{{item.hot ? L.didnTMatch : ''}}"
                 hover-class="qa__press" hover-stay-time="80">
             <text class="qa__rule-k">{{item.k}}</text>
             <text class="qa__rule-t">{{item.t}}</text>
@@ -87,16 +87,16 @@
           <view class="qa__grid-in" style="--qa-cols:{{tableCols.length}}">
             <view class="qa__tr qa__tr--h" aria-hidden="true">
               <view class="qa__td" wx:for="{{tableCols}}" wx:key="*this">{{item}}</view>
-              <view class="qa__pick-h">选</view>
+              <view class="qa__pick-h">{{L.option}}</view>
             </view>
             <view wx:for="{{tableRows}}" wx:key="id" class="qa__tr {{item.struck ? 'is-struck' : ''}} {{item.state}}">
               <view class="qa__cells" data-i="{{index}}" bindtap="onStrike"
-                    aria-role="button" aria-label="{{item.line}}{{item.struck ? '，已划掉，点一下恢复' : '，点一下划掉'}}"
+                    aria-role="button" aria-label="{{item.line}}{{item.struck ? L.crossedOutTap : L.tapCrossOut}}"
                     hover-class="qa__press" hover-stay-time="80">
                 <view class="qa__td" wx:for="{{item.cells}}" wx:for-item="cell" wx:for-index="c" wx:key="c">{{cell}}</view>
               </view>
               <view class="qa__radio" data-i="{{index}}" bindtap="onPick"
-                    aria-role="button" aria-label="选这一行：{{item.label}}" aria-selected="{{item.state === 'is-on'}}"
+                    aria-role="button" aria-label="{{L.chooseRow}}{{item.label}}" aria-selected="{{item.state === 'is-on'}}"
                     aria-disabled="{{finished || passed || submitted}}"
                     hover-class="qa__press" hover-stay-time="80">
                 <view class="qa__dot" aria-hidden="true"></view>
@@ -105,9 +105,9 @@
           </view>
         </scroll-view>
         <view class="qa__tb-bar" wx:if="{{!passed && !finished}}">
-          <text class="qa__tb-cue" aria-hidden="true">点行划掉 · 点右侧圆圈选中</text>
+          <text class="qa__tb-cue" aria-hidden="true">{{L.tapRowCross}}</text>
           <view wx:if="{{anyStruck}}" class="qa__restore" bindtap="onRestoreAll"
-                aria-role="button" aria-label="全部恢复" hover-class="qa__press" hover-stay-time="80">全部恢复</view>
+                aria-role="button" aria-label="{{L.restoreAll}}" hover-class="qa__press" hover-stay-time="80">{{L.restoreAll}}</view>
         </view>
       </view>
 
@@ -115,14 +115,14 @@
         <view class="qa__pic {{item.state}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
-              aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
+              aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="{{L.options}} {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
               hover-class="qa__press" hover-stay-time="80">
           <image wx:if="{{item.img}}" class="qa__pic-img" src="{{item.img}}" mode="aspectFill" aria-hidden="true" binderror="onOptionImgError" data-i="{{index}}" />
           <view wx:else class="qa__pic-img qa__pic-img--none" aria-hidden="true">{{item.key}}</view>
           <view class="qa__pic-ring" aria-hidden="true"></view>
           <view class="qa__pic-lb"><view class="qa__pic-k">{{item.key}}</view><view class="qa__pic-t">{{item.t}}</view></view>
-          <view class="qa__pic-tag" wx:if="{{item.chosen}}">你的选择</view>
-          <view class="qa__pic-tag" wx:if="{{item.answer}}">正确答案</view>
+          <view class="qa__pic-tag" wx:if="{{item.chosen}}">{{L.choice}}</view>
+          <view class="qa__pic-tag" wx:if="{{item.answer}}">{{L.correctAnswer}}</view>
         </view>
       </view>
 
@@ -131,14 +131,14 @@
         <view class="qa__opt gk-opt {{item.state}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
-              aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
+              aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="{{L.options}} {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"
               hover-class="{{finished || passed || submitted ? 'none' : 'qa__opt--press'}}" hover-stay-time="80">
           <cy-gk-mark wx:if="{{item.state === 'is-right' || item.state === 'is-wrong'}}" class="gk-opt__m" ok="{{item.state === 'is-right'}}" size="in" />
           <view wx:else class="gk-opt__i" aria-hidden="true"></view>
           <view class="qa__opt-k">{{item.key}}</view>
           <view class="qa__opt-t gk-opt__t">{{item.t}}</view>
-          <view class="qa__opt-tag" wx:if="{{item.chosen}}">你的选择</view>
-          <view class="qa__opt-tag" wx:if="{{item.answer}}">正确答案</view>
+          <view class="qa__opt-tag" wx:if="{{item.chosen}}">{{L.choice}}</view>
+          <view class="qa__opt-tag" wx:if="{{item.answer}}">{{L.correctAnswer}}</view>
         </view>
       </view>
 
@@ -147,10 +147,10 @@
         <!-- 2026-12-07 原型 qaShot → photoCheck 的弹出取景:一张大圆角取景卡(取景角 + 取景中 / 审核中 / 已通过 标签),
              交上去的那张照片就留在卡里。判定照旧在服务端;内嵌(kitsB r4,2026-12-08)也是同一幅构图:高取景卡、题目压在卡左上、下面一条 从相册选 | 快门 的栏,不再是卡里一块虚线框。 -->
         <view class="qs__frame {{inline ? 'qs__frame--inline' : ''}} pe pe--zoom">
-          <image wx:if="{{shotPath}}" class="qs__shot" src="{{shotPath}}" mode="aspectFill" aria-role="img" aria-label="刚交上去的照片" />
+          <image wx:if="{{shotPath}}" class="qs__shot" src="{{shotPath}}" mode="aspectFill" aria-role="img" aria-label="{{L.photoJustSubmitted}}" />
           <view wx:else class="qs__corners" aria-hidden="true"><view class="qs__cn qs__cn--tl"></view><view class="qs__cn qs__cn--tr"></view><view class="qs__cn qs__cn--bl"></view><view class="qs__cn qs__cn--br"></view></view>
           <view class="qs__ttl" wx:if="{{inline}}">{{shotLead}}</view>
-          <view class="qs__tag" aria-hidden="true">{{shotPath ? (passed ? '已通过' : (submitted ? '审核中' : '已拍下')) : '取景中'}}</view>
+          <view class="qs__tag" aria-hidden="true">{{shotPath ? (passed ? L.approved : (submitted ? L.reviewing3 : L.captured)) : L.framing}}</view>
         </view>
         <view wx:if="{{!inline}}" class="{{shotLead === title ? 'qa__shot-lead' : 'qa__lead'}} pe pe--blur">{{shotLead}}</view>
         <view class="qa__shot-note" wx:if="{{shotNote}}">{{shotNote}}</view>
@@ -159,10 +159,10 @@
       <!-- 内嵌(原型 inlineShell):按钮排在作答区后面、判定那句(.gres)在按钮下面 —— 原型 api.bad 把 .gres 追加在 .acts 之后 -->
       <view wx:if="{{inline && mode !== 'shot' && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn qa__cta--in {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
             bindtap="onCta"
-            aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
-        {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
+            aria-role="button" aria-label="{{cooldownLeft > 0 ? L.coolingDown + cooldownLeft + L.s5 : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
+        {{cooldownLeft > 0 ? cooldownLeft + L.sUntilRetry2 : ctaLabel}}
       </view>
-      <view class="qa__shot-note" wx:if="{{submitted && !finished && !passed && !feedback}}" aria-live="polite">正在确认答案</view>
+      <view class="qa__shot-note" wx:if="{{submitted && !finished && !passed && !feedback}}" aria-live="polite">{{L.checkingAnswer}}</view>
       <view class="qa__fb qa__fb-enter {{mode === 'pick' ? 'qa__fb--pick' : ''}} {{fbFade ? 'qa__fb--fade' : ''}} {{passed ? 'qa__fb--ok' : (attempts > 0 || typeWrong ? 'qa__fb--no' : '')}}"
             wx:if="{{!fbGone && (feedback || shownFeedbackImages.length || (judge !== false && (passed || attempts > 0)))}}">
         <!-- 过了就一直写着结果:拍照题过了以后 finished 也为真,原来整块被藏掉,屏上只剩题面,看不出照片过没过(实走复核) -->
@@ -170,19 +170,19 @@
         <cy-gk-mark wx:if="{{mode === 'type' && judge !== false && (passed || typeWrong)}}" class="qa__fb-m" ok="{{passed}}" size="big" seq="{{attempts}}" />
         <view wx:if="{{passed && mode !== 'pick'}}" class="qa__ans" aria-hidden="true"></view>
         <view class="qa__fb-h" wx:if="{{mode !== 'pick' && mode !== 'type' && judge !== false && (passed || !finished)}}">{{fbHead}}</view>
-        <view class="qa__fb-t" wx:if="{{passed && mode === 'type' && okAnswer}}">答对了：{{okAnswer}}</view>
-        <view class="qa__fb-t" wx:if="{{feedback || (judge !== false && multi && attempts > 0 && !finished && !passed)}}">{{feedback || '还不对，可以再选一次。'}}</view>
+        <view class="qa__fb-t" wx:if="{{passed && mode === 'type' && okAnswer}}">{{L.correct2}}{{okAnswer}}</view>
+        <view class="qa__fb-t" wx:if="{{feedback || (judge !== false && multi && attempts > 0 && !finished && !passed)}}">{{feedback || L.notRightCan}}</view>
         <view class="qa__media" wx:for="{{shownFeedbackImages}}" wx:key="*this"
-              data-i="{{index}}" bindtap="onPreviewFeedback" aria-role="button" aria-label="查看反馈图片"
+              data-i="{{index}}" bindtap="onPreviewFeedback" aria-role="button" aria-label="{{L.viewFeedbackImage}}"
               hover-class="qa__press" hover-stay-time="80">
           <image class="qa__img" src="{{item}}" mode="aspectFill" />
         </view>
       </view>
       <view class="qa__hint" wx:if="{{hintOn && mode === 'pick' && !passed && !finished}}" bindtap="onHint"
-            aria-role="button" aria-label="要个提示" hover-class="qa__hint--press" hover-stay-time="80">要个提示</view>
+            aria-role="button" aria-label="{{L.getHint}}" hover-class="qa__hint--press" hover-stay-time="80">{{L.getHint}}</view>
       <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
         <!-- 原型 hints.js coolnote:只一句「先别急，N 秒后再选」,没有进度条 -->
-        <text class="pk-cd__t">先别急，{{cooldownLeft}} 秒后再{{mode === 'pick' ? '选' : '答'}}</text>
+        <text class="pk-cd__t">{{L.easyNow}}{{cooldownLeft}} {{L.sUntilCan5}}{{mode === 'pick' ? L.option : L.answer2}}</text>
       </view>
       <view wx:if="{{finished && answerShown}}" class="qa__fb" aria-live="polite">{{answerShown}}</view>
       <view wx:if="{{remember && (finished || passed)}}" class="qa__remember" aria-live="polite">{{remember}}</view>
@@ -193,18 +193,18 @@
   <view wx:if="{{mode === 'shot' && !passed && !finished}}" class="qs__bar {{inline ? 'qs__bar--in' : ''}}">
     <view class="qs__side">
       <view class="qs__lnk" wx:if="{{!submitted && cooldownLeft <= 0}}" bindtap="onShotAlbum"
-            aria-role="button" aria-label="从相册选一张" hover-class="qa__press" hover-stay-time="80">从相册选</view>
+            aria-role="button" aria-label="{{L.pickOneFrom}}" hover-class="qa__press" hover-stay-time="80">{{L.chooseFromAlbum}}</view>
     </view>
     <view class="g-btn {{ctaDisabled || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{!submitted && cooldownLeft <= 0 && !ctaDisabled ? 'qs__shutter' : ''}}"
-          bindtap="onCta" aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : (submitted ? '正在上传' : '拍一张')}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}"
-          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}</view>
+          bindtap="onCta" aria-role="button" aria-label="{{cooldownLeft > 0 ? L.coolingDown + cooldownLeft + L.s5 : (submitted ? L.uploading : L.takePhoto)}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}"
+          bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{cooldownLeft > 0 ? cooldownLeft + L.sUntilRetry2 : ctaLabel}}</view>
     <view class="qs__side"></view>
   </view>
   <!-- 故事流内嵌且已答对:下面就是「继续故事」,这里不再叠一枚同义的「继续」(实走复核:两枚白按钮上下摞着) -->
   <view wx:elif="{{!(inline && mode !== 'shot') && !(inline && (passed || finished || ctaLabel === '继续'))}}" class="g-btn gk-btn {{(ctaDisabled && !(mode === 'type' && !poolOn && !typed && !passed && !finished)) || submitted || cooldownLeft > 0 ? 'g-btn--disabled' : ''}} {{burning ? 'qa__cta--burn' : ''}}"
         bindtap="onCta"
-        aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
-    {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : ctaLabel}}
+        aria-role="button" aria-label="{{cooldownLeft > 0 ? L.coolingDown + cooldownLeft + L.s5 : ctaLabel}}" aria-disabled="{{ctaDisabled || submitted || cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(ctaDisabled || submitted || cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
+    {{cooldownLeft > 0 ? cooldownLeft + L.sUntilRetry2 : ctaLabel}}
   </view>
 </cy-play-stage>
 
@@ -213,6 +213,6 @@
 <view wx:if="{{show && !inline && mode === 'shot'}}" class="pcw" change:on="{{wash.run}}" on="{{submitted && !passed && !finished && !feedback ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" data-mode="circle" aria-hidden="true">
   <view class="pcw__fill"></view>
   <view class="pcw__dots"></view>
-  <view class="pcw__c"><view class="pcw__spin"></view><text class="pcw__t">审核中</text></view>
+  <view class="pcw__c"><view class="pcw__spin"></view><text class="pcw__t">{{L.reviewing3}}</text></view>
   <view class="pcw__ring"></view>
 </view>

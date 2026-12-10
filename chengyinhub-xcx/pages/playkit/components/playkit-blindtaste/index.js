@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/playkit.js')
 const { stepIcons, stepsA11yLabel } = require('../../utils/playkit-steps.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -18,6 +20,14 @@ const TASTE_SECONDS = 3;
 function startStage(selectedKey, locked) { return selectedKey || locked ? 2 : 0; }
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior, gkInline],
   data: {
     gres: null,   // 就地结果行(utils/gk-result.js):错「不是这一种」2.2s 淡;对 = 「继续」
@@ -120,7 +130,7 @@ Component({
         // L02-159
         clearTimeout(this._peekT);
         this._peekT = setTimeout(() => { if (this.data.eyes === 'peek') this.setData({ eyes: 'open' }); }, 380);
-        cyToast('偷看了？再闭一次眼');
+        cyToast(t(I18N_NS, 'peekedCloseEyes'));
         return;
       }
       this.setData({ eyes: 'open', stage: 2, opened: false });

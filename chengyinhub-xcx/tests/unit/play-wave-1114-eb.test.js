@@ -1,10 +1,11 @@
 'use strict'
 // E-B4/B5/B6/B11/B12:拍照提交失败保留地址、审核中忙态、相机相册被拒引导、通行证点按跳过、票夹双击锁。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
-const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8')
+const read = (p) => zhSource(path.join(__dirname, '../..', p))
 
 function loadComponent(file, mocks) {
   let def

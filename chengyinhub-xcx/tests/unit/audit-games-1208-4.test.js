@@ -1,13 +1,14 @@
 'use strict';
 // AUDIT-GAMES 1208 · 第 4 组(问答 / 推理,业主 2026-12-09「全部照原型」):docs/handoff/proto-parity-1208/AUDIT-GAMES.md 第 A 部分。
 const { test } = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const KIT = 'pages/playkit/components/';
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const read = (p) => zhSource(path.join(ROOT, p));
 
 test('触感只此一处:gk-result 的判对 / 判错转给 judge-haptic.js,不再自己串 vibrateShort', () => {
   const src = read('pages/playkit/utils/gk-result.js').replace(/\/\*[\s\S]*?\*\//g, '');

@@ -3,11 +3,12 @@
 // 钉住:游玩页只有一颗背包入口且在原型位置(右上那排,进度药丸之后);弹窗内容由 proto-bag 组件排;
 // 收藏随外观换(星尘星图徽章 / 纸本邮票 / 末世天气徽章 / 城市车票),全部由配置(look)决定,不认主题 id。
 const test = require('node:test')
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict')
 const fs = require('fs')
 const path = require('path')
 const ROOT = path.join(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => zhSource(path.join(ROOT, p))
 const pb = require('../../pages/playkit/components/proto-bag/index.js')
 
 test('游玩页只有一颗背包入口,在原型 .hud2__r 的位置(进度药丸之后),带件数角标', () => {

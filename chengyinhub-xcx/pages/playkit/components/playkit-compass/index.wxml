@@ -7,18 +7,18 @@
      服务端记下对准后出原型 api.ok 那一行:点阵勾 +「对准了，就是这个方向」+「继续」。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <block wx:for="{{stageKeys}}" wx:key="*this" wx:for-item="stageKey">
-<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="退出"
+<cy-play-stage id="cy-play-stage" data-stage-key="{{stageKey}}" show="{{show}}" back-label="{{L.exit}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
   <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}} gk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
-    <view class="gk__k cp__k pe pe--blur">罗盘指向</view>
+    <view class="gk__k cp__k pe pe--blur">{{L.compass}}</view>
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
-    <view class="gk__t cp__t pe pe--blur">{{kicker || '把手机转向目标方向'}}</view>
+    <view class="gk__t cp__t pe pe--blur">{{kicker || L.turnPhoneToward}}</view>
 
     <!-- 盘面 = 手机当前朝向:方位字跟着朝向反转(roseDeg),红针永远朝上,目标圆点转到针下就是对准。
          两个转角都由 JS 走连续轨道,过正北不会倒着绕圈。 -->
     <!-- 原型 .cp:可拖的表盘。手机报得出方向时盘面跟罗盘走;报不出(没有罗盘 / 读取失败)时按钮和拖动转的是这块盘,
          只用来看方位,不交方位 —— 服务端只认罗盘读数。读取失败后点表盘再读一次。 -->
-    <view class="cp__dial pe pe--up" aria-role="img" aria-label="{{hasHeading || manual ? '朝向 ' + heading + ' 度' : '罗盘'}}"
+    <view class="cp__dial pe pe--up" aria-role="img" aria-label="{{hasHeading || manual ? L.facing + heading + L.s6 : L.compass2}}"
           bindtouchstart="onDialDown" bindtouchmove="onDialMove" bindtouchend="onDialUp" bindtouchcancel="onDialUp">
       <view class="cp__rose" style="transform: rotate({{roseDeg}}deg)">
         <text class="cp__rl cp__rl--n">N</text>
@@ -33,37 +33,37 @@
       <view class="cp__ring"></view>
     </view>
 
-    <view wx:if="{{reported && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
-    <view wx:elif="{{done && skipped}}" class="g-sub cp__s">这一站已跳过</view>
-    <view wx:elif="{{(hasHeading || manual) && !done}}" class="cp__s">朝向 {{heading}}° · {{aligned ? (manual ? '对准了' : '对准了，保持住') : (manual ? '按住左转 / 右转，或拖动表盘' : '慢慢转身，对准目标')}}</view>
-    <view wx:elif="{{!done}}" class="cp__s">正在读方向…</view>
+    <view wx:if="{{reported && !done}}" class="g-sub cp__s">{{L.directionSubmitted}}</view>
+    <view wx:elif="{{done && skipped}}" class="g-sub cp__s">{{L.stopWasSkipped}}</view>
+    <view wx:elif="{{(hasHeading || manual) && !done}}" class="cp__s">{{L.facing2}} {{heading}}° · {{aligned ? (manual ? L.aligned : L.alignedHold) : (manual ? L.holdTurnLeft : L.turnSlowlyFace)}}</view>
+    <view wx:elif="{{!done}}" class="cp__s">{{L.readingDirection}}</view>
 
-    <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
+    <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">{{L.directionDriftingMove}}</view>
     <view wx:if="{{phase === 'run' && driftHint && !noData}}" class="cp__drift">
-      <text class="cp__drift-t">磁场不稳定？{{canSkip ? '可跳过此站' : '可稍后重试或退出'}}</text>
+      <text class="cp__drift-t">{{L.unstableMagneticField}}{{canSkip ? L.canSkipStop : L.retryLaterExit}}</text>
     </view>
 
     <!-- 原型 .cp__btns:◀ 左转 / 右转 ▶(三角用边框画,字符箭头过不了全站图标门禁;按住连转,点一下 15°)。罗盘在读时转身就行,这两颗压暗 -->
     <view wx:if="{{!done}}" class="cp__btns pe pe--up">
       <view class="cp__btn {{manual ? '' : 'cp__btn--off'}}" data-dir="-1" bindtouchstart="onTurnDown" bindtouchend="onTurnUp" bindtouchcancel="onTurnUp" bindtap="onTurnTap"
-            aria-role="button" aria-label="向左转" aria-disabled="{{!manual}}"
-            hover-class="cp__btn--press" hover-stay-time="80"><view class="cp__tri cp__tri--l" aria-hidden="true"></view>左转</view>
+            aria-role="button" aria-label="{{L.turnLeft}}" aria-disabled="{{!manual}}"
+            hover-class="cp__btn--press" hover-stay-time="80"><view class="cp__tri cp__tri--l" aria-hidden="true"></view>{{L.left}}</view>
       <view class="cp__btn {{manual ? '' : 'cp__btn--off'}}" data-dir="1" bindtouchstart="onTurnDown" bindtouchend="onTurnUp" bindtouchcancel="onTurnUp" bindtap="onTurnTap"
-            aria-role="button" aria-label="向右转" aria-disabled="{{!manual}}"
-            hover-class="cp__btn--press" hover-stay-time="80">右转<view class="cp__tri cp__tri--r" aria-hidden="true"></view></view>
+            aria-role="button" aria-label="{{L.turnRight}}" aria-disabled="{{!manual}}"
+            hover-class="cp__btn--press" hover-stay-time="80">{{L.right}}<view class="cp__tri cp__tri--r" aria-hidden="true"></view></view>
     </view>
     <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行) -->
     <view wx:if="{{!done}}" class="cp__skip" bindtap="onSkip"
-          aria-role="button" aria-label="跳过这一站"
-          hover-class="cp__skip--press" hover-stay-time="80">已经看到它了</view>
+          aria-role="button" aria-label="{{L.skipStop}}"
+          hover-class="cp__skip--press" hover-stay-time="80">{{L.iCanSee}}</view>
     <view wx:if="{{rewardNote}}" class="cp__s cp__s--foot">{{rewardNote}}</view>
 
     <!-- 原型 api.ok('对准了，就是这个方向'):服务端记下这一站对准(done)才出;点阵勾 + 一句 + 「继续」 -->
-    <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status" aria-label="已经对准过">
+    <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status" aria-label="{{L.alreadyAligned}}">
       <cy-gk-mark class="cp__mark" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="继续"
-            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" catchtap="onClose" data-stage-key="{{stageKey}}" aria-role="button" aria-label="{{L.continue}}"
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">{{L.continue}}</view>
     </view>
   </view>
 </cy-play-stage>

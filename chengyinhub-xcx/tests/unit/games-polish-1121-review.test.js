@@ -4,12 +4,13 @@
 // 3) 找东西试玩只有标题、三枚清单和 0/3,一张图都没有,也点不了;
 // 4) 每个试玩都在屏幕下方挂一颗灰色禁用的「继续故事」。
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '../..');
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const read = (rel) => zhSource(path.join(ROOT, rel));
 const rule = (css, sel) => {
   const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&') + ' \\{([^}]*)\\}'));
   assert.ok(m, sel + ' 规则不存在');

@@ -6,6 +6,8 @@
 // 判定回来只有整体对错,所以判错不逐行标红,只出整体提示条、允许改了再交;
 // 通过才把标出的那几行变绿。次数用尽(finished 且没过)同排序:收摊,大按钮变「继续」。
 
+const { attach } = require('../../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/playkit.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
@@ -32,6 +34,14 @@ function markedIds(sides) {
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 
 Component({
+  lifetimes: {
+    attached() {
+      this._i18nOff = attach(this, I18N_NS);
+    },
+    detached() {
+      if (this._i18nOff) this._i18nOff();
+    },
+  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },   // 故事流里就地玩:标对 / 次数用完后卡里一颗「继续」(原型 api.ok / api.done)

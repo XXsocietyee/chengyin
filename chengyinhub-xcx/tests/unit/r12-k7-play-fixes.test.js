@@ -5,6 +5,7 @@
    N2 猜数字带结果反馈,「重新开始本次玩法」后「就这个数」不发请求:locked 只增不减。
    N3 状态主题背包:PROOF_PENDING 不是「待审核」。 */
 const assert = require('node:assert/strict')
+const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
 const fs = require('node:fs')
 const path = require('node:path')
@@ -36,7 +37,7 @@ function observe(config, ctx, needle, ...args) {
 }
 
 test('N4:r5 检定开着时故事流层不被 hidden 藏掉', () => {
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/play/index.wxml'))
   const line = wxml.split('\n').find((l) => l.includes('<view class="chfull ') && l.includes('hidden='))
   assert.ok(line, '找得到故事流外层')
   assert.match(line, /advancedPlay\.show && !playKit\.kit && !\(journeyCheck\.show && journeyCheck\.present === 'inline'\)/)
@@ -97,7 +98,7 @@ test('N1:点中一项就高亮那一项;押定时发出去的就是它', () => {
   ctx.onCommit()
   assert.equal(ctx.data.committed, true)
   assert.deepEqual(events.pop(), { name: 'submit', detail: { key: 'B', index: 1 } })
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-predict/index.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-predict/index.wxml'))
   assert.doesNotMatch(wxml, /pd__seal|pd__ring/)
   assert.match(wxml, /: \(waitLabel \? '已记下你的预测 · ' \+ waitLabel : '已记下你的预测'\)\}\}/)   // 2026-12-08 proto/kitsA:没有可信时间时不留一个悬着的「 · 」   // 2026-12-07 kitsB:原型 api.ok('已记下你的预测 · ' + due)
 })
@@ -135,7 +136,7 @@ test('N3:当前任务还没过(PROOF_PENDING)读作「打开任务」,不写待�
   assert.equal(row.actionText, '打开任务')
   assert.equal(row.disabledText, '')
   assert.equal(row.openable, true)
-  const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/theme-backpack.wxml'), 'utf8')
+  const wxml = zhSource(path.join(ROOT, 'pages/play/theme-backpack.wxml'))
   assert.ok(!wxml.includes('打开原任务'), '不再并排一颗「打开原任务」')
   assert.match(wxml, /data-open="\{\{!item\.enabled && item\.openable\}\}"/)
 })
@@ -152,7 +153,7 @@ test('N6:自玩通行证开了局(首次到站)没通关、没到期 ⇒ 进行�
   assert.equal(os.passUntilText('2026-12-06 18:30:00'), '可玩至 12 月 6 日')
   // 活动单首扫仍是已完成(原口径不变)
   assert.equal(os.summarizeOrderState({ registrationStatus: 2, paymentStatus: 2, ownerType: 2, firstSuccessfulScanAt: '2026-11-05 12:40:00', cmsActivity: {} }).key, 'completed')
-  const src = fs.readFileSync(path.join(ROOT, 'subpackageMember/components/cy/scene-member-order-detail/index.js'), 'utf8')
+  const src = zhSource(path.join(ROOT, 'subpackageMember/components/cy/scene-member-order-detail/index.js'))
   assert.match(src, /isSelfPlayPass\(value\) \? '开始游玩' : '首次扫码成功'/)
 })
 
@@ -188,7 +189,7 @@ test('N5:任务站(状态 / 检定主题)编辑器:连结果规则都结算不�
   const v = view(cfg.defaultConfig(), 0, null, { settled: true })
   assert.match(v.participationOptions.find(r => r.key === 'direct').reason, /定位到达或扫码/)
   assert.equal(view(cfg.defaultConfig(), 0, null, {}).participationOptions.find(r => r.key === 'direct').reason, '')
-  const src = fs.readFileSync(path.join(ROOT, 'pages/publish/temp/index.js'), 'utf8')
+  const src = zhSource(path.join(ROOT, 'pages/publish/temp/index.js'))
   assert.match(src, /supportMatrix\.settleOutcome\(this\._supportMatrix, this\._supportContext, advanced, game\.section\)/)
   // 41f622c2 把选中时的默认值并进同一次 patch(patch['formData.validationMethod'] = 5),仍要求任务站默认定位到达
   assert.match(src, /this\._supportContext\.settled && !\[4, 5\]\.includes\(Number\(this\.data\.formData\.validationMethod\)\) && !this\._r5ParticipationChanged\) patch\['formData\.validationMethod'\] = 5/)

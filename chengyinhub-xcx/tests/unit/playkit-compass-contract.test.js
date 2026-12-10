@@ -13,6 +13,7 @@
  */
 
 const test = require('node:test');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -20,8 +21,8 @@ const Module = require('node:module');
 
 const ROOT = path.resolve(__dirname, '../..');
 const COMPONENT_PATH = path.join(ROOT, 'pages/playkit/components/playkit-compass/index.js');
-const WXML = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-compass/index.wxml'), 'utf8');
-const WXSS = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-compass/index.wxss'), 'utf8');
+const WXML = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-compass/index.wxml'));
+const WXSS = zhSource(path.join(ROOT, 'pages/playkit/components/playkit-compass/index.wxss'));
 const VIEW_SRC = path.join(ROOT, 'pages/play/utils/playkit-view.js');
 const { pickPlayKit, serverAction, serverPayload } = require('../../pages/play/utils/playkit-view.js');
 
@@ -62,7 +63,7 @@ function load(arg, options) {
   const m = new Module(COMPONENT_PATH, null);
   m.filename = COMPONENT_PATH;
   m.paths = Module._nodeModulePaths(path.dirname(COMPONENT_PATH));
-  m._compile(source || fs.readFileSync(COMPONENT_PATH, 'utf8'), COMPONENT_PATH);
+  m._compile(source || zhSource(COMPONENT_PATH), COMPONENT_PATH);
   assert.ok(definition, 'playkit-compass 必须注册 Component');
 
   const props = Object.assign(
@@ -105,7 +106,7 @@ function advance(vm, frames, ms, step, feed) {
   }
 }
 
-const sourceOf = () => fs.readFileSync(COMPONENT_PATH, 'utf8');
+const sourceOf = () => zhSource(COMPONENT_PATH);
 
 // ==================== 纯算法 ====================
 
@@ -324,7 +325,7 @@ function viewWith(patch) {
 }
 
 test('负控:KIT_PRIORITY 删掉 compass 行,入口必须消失', () => {
-  const src = fs.readFileSync(VIEW_SRC, 'utf8');
+  const src = zhSource(VIEW_SRC);
   const mutated = src.replace("'quietHold', 'compass', 'shout', 'countdown'", "'quietHold', 'shout', 'countdown'");
   assert.notEqual(mutated, src, '变异没打上 = 这把尺子是橡皮图章');
   const kit = viewWith(mutated).pickPlayKit(
@@ -333,7 +334,7 @@ test('负控:KIT_PRIORITY 删掉 compass 行,入口必须消失', () => {
 });
 
 test('负控:TYPE_OF 删掉 compass,认型必须落空', () => {
-  const src = fs.readFileSync(VIEW_SRC, 'utf8');
+  const src = zhSource(VIEW_SRC);
   const mutated = src.replace("  compass: 'compass',\n", '');
   assert.notEqual(mutated, src);
   const kit = viewWith(mutated).pickPlayKit(
@@ -342,7 +343,7 @@ test('负控:TYPE_OF 删掉 compass,认型必须落空', () => {
 });
 
 test('负控:ACTION_OF 删掉 compass:submit 行,动作线必须断', () => {
-  const src = fs.readFileSync(VIEW_SRC, 'utf8');
+  const src = zhSource(VIEW_SRC);
   const mutated = src.replace("  'compass:submit': 'SUBMIT_COMPASS',\n", '');
   assert.notEqual(mutated, src);
   assert.ok(!viewWith(mutated).serverAction('compass', 'submit'),
@@ -350,8 +351,8 @@ test('负控:ACTION_OF 删掉 compass:submit 行,动作线必须断', () => {
 });
 
 test('分发器两块登记都在:json 注册 + wxml 分支按 kit.type 接上', () => {
-  const dispatcherJson = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.json'), 'utf8');
-  const dispatcherWxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8');
+  const dispatcherJson = zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.json'));
+  const dispatcherWxml = zhSource(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'));
   assert.match(dispatcherJson, /"cy-playkit-compass":\s*"\/pages\/playkit\/components\/playkit-compass\/index"/);
   assert.match(dispatcherWxml, /<cy-playkit-compass wx:elif="\{\{kit\.type === 'compass'\}\}"/);
   assert.match(dispatcherWxml, /target="\{\{kit\.bearing\}\}"/, '服务端叫 bearing、组件叫 target,接线处必须对上');
