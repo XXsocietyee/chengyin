@@ -287,4 +287,12 @@ public class PublicTopicListVO {
     public Boolean getSoloPlayable() { return soloPlayable; }
     public String getContentPublisherType() { return contentPublisherType; }
     public String getContentPublisherName() { return contentPublisherName; }
+
+    /** 内容语言(仅请求明确要求语言时下发):en=已译 / zh=仅中文 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String contentLang;
+
+    public String getContentLang() { return contentLang; }
+
+    public void setContentLang(String contentLang) { this.contentLang = contentLang; }
 }
