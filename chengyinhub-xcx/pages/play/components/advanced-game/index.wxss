@@ -9,8 +9,8 @@
 .ag__grab { width: 72rpx; height: 8rpx; border-radius: var(--cy-radius-pill); background: var(--cy-border-line); margin: 16rpx auto; }
 .ag__head { display: flex; justify-content: space-between; align-items: center; padding: 12rpx 32rpx 24rpx; }
 .ag__title { display:block; }.ag__title {font-size:var(--cy-font-title);font-weight:800;margin-top:6rpx;}
-.ag__close { position:relative;width:64rpx;height:64rpx;display:flex;align-items:center;justify-content:center; } /* ✕纯字形无圆底(2026-09-18 终裁) */
-/* 触控热区:可见圆 64rpx 不变,透明 ::after 撑到 88rpx(DS §3.2 compact-floating)。
+.ag__close { position:relative;width:58rpx;height:58rpx;border-radius:50%;background:rgba(var(--lk-ink-rgb, 255,255,255), .1);color:var(--lk-ink, inherit);display:flex;align-items:center;justify-content:center; } /* ds-ok 12-10 同 proto-sheet .sh__x */
+/* 触控热区:可见圆 58rpx 不变,透明 ::after 撑到 88rpx(DS §3.2 compact-floating)。
    .ag__head 里同层只有 .ag__eyebrow / .ag__title 两段文字,没有 tap。 */
 .ag__close::after {
   content: '';

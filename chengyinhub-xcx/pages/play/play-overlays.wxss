@@ -27,7 +27,7 @@
 
 
 /* 本局成绩 */
-.sc-hero{position:relative;padding:226rpx 40rpx 50rpx;text-align:center;overflow:hidden;background:radial-gradient(80% 60% at 50% 30%,rgba(245,159,0,.18),rgba(245,159,0,0) 70%),linear-gradient(180deg,#151b22,var(--cy-color-play-page))} /* ds-ok 结算头图装饰渐变 */
+.sc-hero{position:relative;padding:226rpx 40rpx 50rpx;text-align:center;overflow:hidden;background:var(--cy-color-play-page)}
 .sc-kicker{position:relative;display:block;font-size:var(--cy-type-caption);letter-spacing:.14em;color:var(--cy-color-text-tertiary)}
 .sc-pre{position:relative;display:block;margin-top:34rpx;font-size:var(--cy-type-body);color:var(--cy-color-text-secondary)}
 .sc-rank{position:relative;display:flex;align-items:baseline;justify-content:center;gap:12rpx;margin-top:4rpx;animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.3,1.4,.5,1) var(--cy-motion-read-stagger) both}
@@ -47,7 +47,7 @@
 .sc-p.is-me{background:var(--cy-color-play-accent-soft);box-shadow:inset 0 0 0 2rpx var(--cy-color-play-line)}
 .sc-p__r{flex:none;width:42rpx;text-align:center;font-weight:800;color:var(--cy-color-text-tertiary)}
 .sc-p__r.m1{color:var(--cy-color-rare)}
-.sc-p__ava{flex:none;width:54rpx;height:54rpx;border-radius:50%;background:linear-gradient(160deg,var(--cy-color-play-elevated),var(--cy-color-play-page));display:flex;align-items:center;justify-content:center;font-size:var(--cy-type-caption);font-weight:700}
+.sc-p__ava{flex:none;width:54rpx;height:54rpx;border-radius:50%;background:var(--cy-color-play-elevated);display:flex;align-items:center;justify-content:center;font-size:var(--cy-type-caption);font-weight:700}
 .sc-p__n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc-p__t{flex:none;font-size:var(--cy-type-caption);color:var(--cy-color-text-tertiary)}
 .sc-p__s{flex:none;width:84rpx;text-align:right;font-weight:800}
