@@ -2,7 +2,7 @@
 /* proto-pop —— 原型 world.css .popw/.pop(基础)+ popskin.css 每外观一种弹层材质。1px = 1.923rpx(390 宽稿)。
  * 没有描边:边是玻璃的色散(星尘 / 末世)、纸的毛边(纸本)、或一道线路色条(城市)。
  * 只做 background-color / opacity 的过渡;形状的长出 / 收回由 morph.wxs 在视图层写 translate / scale。 */
-.ppw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 130; display: flex; align-items: center; justify-content: center; padding: 46rpx; box-sizing: border-box; /* ds-ok */
+.ppw { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 130; display: flex; align-items: flex-start; padding: 46rpx; box-sizing: border-box; /* ds-ok */
   background-color: rgba(0,0,0,0); opacity: 0; transition: background-color calc(.3s*var(--ms,1)), opacity calc(.25s*var(--ms,1)); -webkit-backdrop-filter: blur(12rpx); backdrop-filter: blur(12rpx); } /* ds-ok */
 .ppw.is-on { background-color: rgba(0,0,0,.5); opacity: 1; } /* ds-ok */
 .ppw.is-out { opacity: 0; } /* 原型 .popw.out */
@@ -12,7 +12,7 @@
 .ppw--paper.is-on { background-color: rgba(30,20,8,.38); } /* ds-ok */
 .ppw--survival.is-on { background-color: rgba(0,0,0,.18); } /* ds-ok */
 
-.pp { position: relative; width: 100%; max-width: 635rpx; box-sizing: border-box; padding: 50rpx 46rpx 38rpx; text-align: center; opacity: 0; transition: opacity .18s; border: none; outline: none; /* ds-ok */
+.pp { position: relative; width: 100%; max-width: 635rpx; margin: auto; box-sizing: border-box; padding: 50rpx 46rpx 38rpx; text-align: center; opacity: 0; transition: opacity .18s; border: none; outline: none; /* ds-ok */
   background: var(--lk-pop, #2A2A2A); color: var(--lk-ink, #F2F2F0); border-radius: 54rpx; box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); /* ds-ok */
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Noto Sans SC", sans-serif; } /* ds-ok */
 .ppw.is-on .pp { opacity: 1; } /* ds-ok */
