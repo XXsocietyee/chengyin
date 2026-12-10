@@ -21,11 +21,10 @@ function el(rect) {
   return e
 }
 
-test('换算与原型同式:gamma/25、(beta-50)/25,夹在 -1..1;读数低通 .3', () => {
-  const g = kit.smooth({ x: 0, y: 0 }, { gamma: 25, beta: 75 })
-  assert.equal(kit.fmt(g), '0.30,0.30')
-  const big = kit.smooth({ x: 1, y: -1 }, { gamma: 400, beta: -400 })
-  assert.equal(kit.fmt(big), '1.00,-1.00')
+test('换算与原型同式:gamma/25、(beta-50)/25,夹在 -1..1;平滑交给每帧消费方(原型 tickGrav)', () => {
+  assert.equal(kit.fmt(kit.target({ gamma: 25, beta: 75 })), '1.00,1.00')
+  assert.equal(kit.fmt(kit.target({ gamma: 5, beta: 45 })), '0.20,-0.20')
+  assert.equal(kit.fmt(kit.target({ gamma: 400, beta: -400 })), '1.00,-1.00')
 })
 
 function fakePage(data) {
@@ -46,12 +45,13 @@ test('开始听:节流 100ms 才 setData 一次;停:注销回调、关传感器�
   const { p, calls } = fakePage()
   p._tiltStart()
   assert.equal(calls.start, 1)
-  calls.on({ gamma: 25, beta: 50 }); assert.equal(p.data.tilt, '0.30,0.00')
-  calls.on({ gamma: 25, beta: 50 }); assert.equal(p.data.tilt, '0.30,0.00', '100ms 内不再写')
+  calls.on({ gamma: 5, beta: 50 }); assert.equal(p.data.tilt, '0.20,0.00')
+  calls.on({ gamma: 10, beta: 50 }); assert.equal(p.data.tilt, '0.20,0.00', '100ms 内不再写')
+  assert.deepEqual(p._tiltRaw, { x: 0.4, y: 0 }, '节流期间的读数照样给画布')
   t.mock.timers.tick(100)
-  calls.on({ gamma: 25, beta: 50 }); assert.equal(p.data.tilt, '0.66,0.00', '节流期间的读数也进了低通')
+  calls.on({ gamma: 10, beta: 50 }); assert.equal(p.data.tilt, '0.40,0.00')
   p._tiltStop()
-  assert.equal(calls.off, 1); assert.equal(calls.stop, 1); assert.equal(p.data.tilt, '')
+  assert.equal(calls.off, 1); assert.equal(calls.stop, 1); assert.equal(p.data.tilt, ''); assert.equal(p._tiltRaw, null)
   delete global.wx
 })
 
@@ -77,17 +77,63 @@ test('已在听时再开(章节门关过传感器):只重开传感器,不重复�
   delete global.wx
 })
 
-test('视图层:倾角让章节图 rotateY ±6°、rotateX 多 -5°,图反向挪;减弱动态清零', () => {
+function rafOwner(map) {
+  const q = []
+  return { q, selectAllComponents: (sel) => map[sel] || [], requestAnimationFrame: (f) => q.push(f),
+    run(n) { for (let i = 0; i < n && q.length; i++) q.shift()() } }
+}
+
+test('视图层:倾角是目标,每帧插 0.06(原型 tickGrav);插到头章节图 rotateY ±6°、rotateX 多 -5°,图反向挪;减弱动态当场清零', () => {
   const w = loadWxs()
   const hero = el({ top: 322, height: 200 }), img = el({ top: 322, height: 200 })
-  const owner = { selectAllComponents: (sel) => (sel === '.hero' ? [hero] : sel === '.hero__img' ? [img] : []) }
+  const owner = rafOwner({ '.hero': [hero], '.hero__img': [img] })
   const host = el({ top: 0, height: 844 })
   w.tilt('1,-1', '', owner, host)
+  owner.run(1)
+  assert.equal(hero.style.transform, 'perspective(900px) rotateX(0.30deg) rotateY(0.36deg)', '第一帧只走 6%')
+  owner.run(400)
+  assert.equal(owner.q.length, 0, '插到头就停,不空转')
   assert.equal(hero.style.transform, 'perspective(900px) rotateX(5.00deg) rotateY(6.00deg)')
   assert.equal(img.style.transform, 'scale(1.08) translate3d(-10.0px,8.0px,0)')
   host.ds.rm = 1
   w.tilt('1,-1', '', owner, host)
   assert.equal(hero.style.transform, 'perspective(900px) rotateX(0.00deg) rotateY(0.00deg)')
+})
+
+test('视图层:背景各层按外观系数随倾角挪(星尘 -7.5/-5、末世 -28/-22、纸 -4/-4、城市 -22/-18、圣诞 -3/0),跟字滚的位移照留', () => {
+  const w = loadWxs()
+  const mk = (tx, ty) => { const e = el({ top: 0, height: 2532 }); e.ds = { tx: String(tx), ty: String(ty) }; e.st = {}; e.getState = () => e.st; return e }
+  const bg = mk(-28, -22), city = mk(-22, -18), knit = mk(-3, '')
+  city.ds.k = '0.08'; city.st.span = 1000
+  const owner = rafOwner({ '.pw-tilt': [bg, city, knit], '.pw-move': [city] })
+  const host = el({ top: 0, height: 844 })
+  w.tilt('1,1', '', owner, host); owner.run(400)
+  assert.equal(bg.style.transform, 'translate3d(-28.0px,-22.0px,0)')
+  assert.equal(knit.style.transform, 'translate3d(-3.0px,0.0px,0)')
+  const scrollHost = Object.assign(el({ top: 0, height: 844 }), { getDataset: () => ({}) })
+  w.scroll({ instance: scrollHost, detail: { scrollTop: 500, scrollHeight: 3000 } }, Object.assign(owner, { callMethod() {} }))
+  assert.equal(city.style.transform, 'translate3d(-22.0px,-58.0px,0)', '滚 500 × 0.08 = 40,再加倾角 -18')
+  const proto = require('../../pages/play/utils/proto-world.js')
+  assert.deepEqual(proto.DEPTH, { stardust: [-7.5, -5], survival: [-28, -22], paper: [-4, -4], xmas: [-3, 0] })
+  assert.deepEqual(proto.depthOf({ style: 'SURVIVAL' }), [-28, -22])
+  assert.deepEqual(proto.depthOf({ style: 'CITY' }), [0, 0])
+  const wxml = read('pages/play/index.wxml')
+  assert.match(wxml, /class="look-city pw-move pw-tilt" data-k="0\.08" data-tx="-22" data-ty="-18"/)
+  assert.match(wxml, /class="pw-sheet pw-move pw-tilt"[^>]*data-tx="-4" data-ty="-4"/)
+  assert.match(wxml, /class="pw-bg pw-tilt"[^>]*data-tx="\{\{lookDepth\[0\]\}\}" data-ty="\{\{lookDepth\[1\]\}\}"/)
+})
+
+test('画布星场:倾角是相机目标,每帧插 0.06,camX = gx·150(原型 world.js:105);减弱动态归零', () => {
+  const proto = require('../../pages/play/utils/proto-world.js')
+  const w = { fam: 'survival', tx: 0, ty: 0, gx: 0, gy: 0, v: 0 }
+  const c = { save() {}, restore() {}, fillRect() {}, set fillStyle(v) {}, set globalAlpha(v) {} }
+  proto.tilt(w, 1, -1)
+  proto.draw(w, c, 1000, false)
+  assert.equal(w.gx.toFixed(2), '0.06'); assert.equal(w.gy.toFixed(2), '-0.06')
+  proto.draw(w, c, 1016, true)
+  assert.equal(w.gx, 0); assert.equal(w.gy, 0)
+  assert.match(read('pages/play/utils/proto-world.js'), /const camX = \(w\.gx \|\| 0\) \* 150, camY = \(w\.gy \|\| 0\) \* 100 - w\.p \* 120/)
+  assert.match(read('pages/play/utils/play-look.js'), /protoWorld\.tilt\(pw, tg \? tg\.x : 0, tg \? tg\.y : 0\);\n\s+protoWorld\.draw\(pw/)
 })
 
 test('视图层:漂浮物侧向重力 GR.x * 14(原型 fx.js:44);模板把节流后的倾角交给观察器', () => {
