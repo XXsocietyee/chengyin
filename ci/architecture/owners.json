@@ -140,7 +140,9 @@
           "com.chengyinhub.web.controller.api.ApiAiNpcController",
           "com.chengyinhub.web.controller.api.ApiAuthorWriteReceiptController",
           "com.chengyinhub.web.controller.api.ApiPresetController",
-          "com.chengyinhub.web.controller.api.ApiTopicTemplateController"
+          "com.chengyinhub.web.controller.api.ApiTopicTemplateController",
+          "com.chengyinhub.business.service.support.ClubAdmissionReceiptService",
+          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
         ]
       },
       {
@@ -154,6 +156,72 @@
         ],
         "allowed_consumers": [
           "com.chengyinhub.business.service.support.AuthorWriteReceiptService"
+        ]
+      },
+      {
+        "id": "CR_EXTERNAL_GAME_API",
+        "module": "chengyinhub-admin",
+        "members": [
+          "com.chengyinhub.web.controller.api.ApiExternalGameController",
+          "com.chengyinhub.web.controller.business.ExternalGameReviewController"
+        ],
+        "forbidden_backrefs": [
+          "com.chengyinhub.web.controller.api.ApiTemplateController"
+        ]
+      },
+      {
+        "id": "CR_EXTERNAL_GAME",
+        "module": "chengyinhub-system",
+        "members": [
+          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
+        ],
+        "forbidden_backrefs": [
+          "com.chengyinhub.web.controller.api.ApiExternalGameController",
+          "com.chengyinhub.web.controller.business.ExternalGameReviewController"
+        ]
+      },
+      {
+        "id": "CR_EXTERNAL_GAME_PACKAGE",
+        "module": "chengyinhub-system",
+        "members": [
+          "com.chengyinhub.business.service.support.externalgame.ExternalGamePackageValidator",
+          "com.chengyinhub.business.service.support.externalgame.ExternalGameSigner"
+        ],
+        "forbidden_backrefs": [
+          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
+        ]
+      },
+      {
+        "id": "CR_EXTERNAL_GAME_STORAGE",
+        "module": "chengyinhub-system",
+        "members": [
+          "com.chengyinhub.business.mapper.ExternalGameSubmissionMapper"
+        ],
+        "forbidden_backrefs": [
+          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
+        ],
+        "allowed_consumers": [
+          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
+        ]
+      },
+      {
+        "id": "CR_CLUB_ADMISSION_RECEIPT",
+        "module": "chengyinhub-system",
+        "members": [
+          "com.chengyinhub.business.service.support.ClubAdmissionReceiptService"
+        ],
+        "forbidden_backrefs": [
+          "com.chengyinhub.web.controller.api.ApiClubController"
+        ]
+      },
+      {
+        "id": "CR_CLUB_ROLE_RECEIPT",
+        "module": "chengyinhub-system",
+        "members": [
+          "com.chengyinhub.business.service.support.ClubRoleReceiptService"
+        ],
+        "forbidden_backrefs": [
+          "com.chengyinhub.web.controller.api.ApiClubRoleController"
         ]
       },
       {
@@ -1966,6 +2034,18 @@
         "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiVerifyController"]
       },
       {
+        "id": "CI_CONTENT_I18N",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.IContentI18nService", "com.chengyinhub.business.service.impl.ContentI18nServiceImpl"],
+        "forbidden_backrefs": ["com.chengyinhub.web.core.config.ContentLangResponseAdvice", "com.chengyinhub.web.service.play.PlayNodeQueryApplication"]
+      },
+      {
+        "id": "CI_CONTENT_I18N_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.ContentI18nMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.impl.ContentI18nServiceImpl"]
+      },
+      {
         "id": "Q_VIDEO_BOUNTY",
         "module": "chengyinhub-system",
         "members": ["com.chengyinhub.business.service.IVideoBountyService", "com.chengyinhub.business.service.impl.VideoBountyServiceImpl"],
@@ -2232,6 +2312,12 @@
     "allowed_directions": [
       ["M_AUTHOR_WRITE_RECEIPT_API", "M_AUTHOR_WRITE_RECEIPT"],
       ["M_AUTHOR_WRITE_RECEIPT", "M_AUTHOR_WRITE_RECEIPT_STORAGE"],
+      ["CR_EXTERNAL_GAME_API", "CR_EXTERNAL_GAME"],
+      ["CR_EXTERNAL_GAME", "CR_EXTERNAL_GAME_STORAGE"],
+      ["CR_EXTERNAL_GAME", "CR_EXTERNAL_GAME_PACKAGE"],
+      ["CR_EXTERNAL_GAME", "M_AUTHOR_WRITE_RECEIPT"],
+      ["CR_CLUB_ADMISSION_RECEIPT", "M_AUTHOR_WRITE_RECEIPT"],
+      ["CR_CLUB_ROLE_RECEIPT", "SHARED_BUSINESS_AUDIT_PORT"],
       ["C_PLAY_PHOTO_COMMAND", "C_PLAY_BASIC_INTENT"],
       ["C_PLAY_PREFERENCE", "C_PLAY_BASIC_INTENT"],
       ["C_PLAY_PUZZLE_COMMAND", "C_PLAY_BASIC_INTENT"],
@@ -2742,6 +2828,8 @@
       ["Q_TOPIC_REVISION", "D_CONTENT_RULES"],
       ["Q_TOPIC_REVISION", "Q_TOPIC_REVISION_STORAGE"],
       ["Q_VIDEO_BOUNTY", "Q_ATTRIBUTION"],
+      ["C_PLAY_NODE_QUERY", "CI_CONTENT_I18N"],
+      ["CI_CONTENT_I18N", "CI_CONTENT_I18N_STORAGE"],
       ["Q_VIDEO_BOUNTY", "Q_VIDEO_BOUNTY_STORAGE"],
       ["Q_VIDEO_BOUNTY", "SHARED_BUSINESS_AUDIT_PORT"],
       ["Q_VIDEO_BOUNTY_API", "Q_VIDEO_BOUNTY"],
