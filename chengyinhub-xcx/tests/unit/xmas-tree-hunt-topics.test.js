@@ -240,3 +240,8 @@ test('图片:每张引用的图都在 assets/xfer-20261207/xmas/img,并在 CREDI
   }
   for (const row of credits.split('\n').filter((l) => /^\| img\//.test(l))) assert.doesNotMatch(row, /（未记录） \| （未记录）/, row)
 })
+
+test('生产分片:sql/xmas-seed-parts-20261210 与种子一致(scripts/xmas/split-xmas-seed.py --check)', () => {
+  const out = require('node:child_process').execFileSync('python3', [path.join(REPO, 'scripts/xmas/split-xmas-seed.py'), '--check'], { encoding: 'utf8' })
+  assert.match(out, /parts up to date \(\d+\)/)
+})
