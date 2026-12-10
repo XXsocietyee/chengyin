@@ -27,7 +27,7 @@ OUT = ROOT / 'sql' / 'xmas-seed-parts-20261210'
 GUARD_MARK = '-- ---------- 0)'
 TAIL_MARK = '-- ---------- 8)'
 BUDGET = 60000          # compressed+base64 bytes of one part's SQL; runner bundle ~37 KB, helper cap 120 KB
-DROP = 'DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard;'
+DROP = 'DROP TEMPORARY TABLE IF EXISTS seed_xmas_guard, seed_xmas_one;'
 
 
 def packed(text):

@@ -37,9 +37,9 @@ function sqlStrings(sql) {
   return out
 }
 
-/* 一条 INSERT … SELECT … FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM <table> WHERE id=…) 语句(正文里可以有换行) */
+/* 一条 INSERT … SELECT … FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM <table> WHERE id=…) 语句(正文里可以有换行) */
 function statements(sql, table) {
-  const re = new RegExp('^INSERT INTO ' + table + ' \\([\\s\\S]*?FROM DUAL WHERE NOT EXISTS \\(SELECT 1 FROM ' + table + ' WHERE id=\\d+\\);$', 'gm')
+  const re = new RegExp('^INSERT INTO ' + table + ' \\([\\s\\S]*?FROM seed_xmas_one WHERE NOT EXISTS \\(SELECT 1 FROM ' + table + ' WHERE id=\\d+\\);$', 'gm')
   return sql.match(re) || []
 }
 
