@@ -147,7 +147,7 @@ Component({
       this.setData({ vshow: true });
       this._vCard(true);
     },
-    /** 播完(或点一下跳过):停在最后一帧,路线卡按原型动作浮上 */
+    /** 播完:停在最后一帧,路线卡按原型动作浮上 */
     _vEnd() {
       if (!this._vid || this.data.vmode === 'end') return;
       this._vClear();
@@ -156,7 +156,6 @@ Component({
       this._vCard(false);
     },
     onVEnd() { this._vEnd(); },
-    onVSkip() { if (this._vid && this._vPlaying) this._vEnd(); },
     /** 卡片入场:RF.cardFrame 与开场时间线同一条曲线;读数四格依次浮上(gkIn .6s,间隔 80ms) */
     _vCard(settled) {
       const ms = motionScale(); const t0 = Date.now();
