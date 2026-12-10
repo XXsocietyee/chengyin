@@ -40,6 +40,16 @@ function pinsOf(clues) {
   });
 }
 
+/* .ac-probe 读出的外观 → 挂到页面根的弹窗变量;缺一项返回 ''(留在卡里) */
+const PROBE_FIELDS = ['backgroundColor', 'color', 'borderTopColor', 'borderBottomColor', 'borderTopLeftRadius', 'fontFamily'];
+function portalVars(box) {
+  const v = (k) => String((box && box[k]) || '').replace(/[;"{}]/g, (c) => (c === '"' ? "'" : '')).trim();
+  const bg = v('backgroundColor'), ink = v('color'), mute = v('borderTopColor'), base = v('borderBottomColor'), r = v('borderTopLeftRadius'), font = v('fontFamily');
+  if (!bg || !ink || !mute || !base || !r || /^(transparent|rgba\(0, 0, 0, 0\))$/.test(bg)) return '';
+  return '--lk-pop:' + bg + ';--lk-ink:' + ink + ';--gk-ink:' + ink + ';--ink:' + ink + ';--lk-mute:' + mute + ';--gk-mute:' + mute + ';--sub:' + mute
+    + ';--lk-bg:' + base + ';--gk-btn-r:' + r + (font ? ';font-family:' + font : '');
+}
+
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 
@@ -61,7 +71,7 @@ Component({
     retryNote: { type: String, value: '' },
     screen: { type: Array, value: [] },
   },
-  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, clueOpen: -1, illus: '', endOn: false, retryShown: '' },
+  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '' },
   observers: {
     // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
     wrongAttempt(value) {
@@ -104,6 +114,7 @@ Component({
   lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); releaseSubmit(this); } },
   methods: {
     _animKind: animKind,
+    _portalVars: portalVars,
     _pinsOf: pinsOf,
     _clearFlip() { if (this._flipT) { clearTimeout(this._flipT); this._flipT = null; } },
     _clearEnd() { if (this._endT) { clearTimeout(this._endT); this._endT = null; } },
@@ -132,12 +143,21 @@ Component({
       this.setData({ cfOn: false });
       this._popT = setTimeout(() => { this._popT = null; this.setData({ cfOn: true }); }, 34);
     },
+    _withVars(open) {
+      if (!this.data.inline) { open(''); return; }
+      const q = this.createSelectorQuery && this.createSelectorQuery();
+      if (!q) { open(''); return; }
+      q.select('.ac-probe').fields({ computedStyle: PROBE_FIELDS }, (box) => open(portalVars(box))).exec();
+    },
     onOpenClue(e) {
       const i = Number(e.currentTarget.dataset.i);
       if (!this.data.pins[i] || this.data.confirmOpen) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ clueOpen: i });
-      this._popIn();
+      this._withVars((cfVars) => {
+        if (this.data.confirmOpen) return;
+        this.setData({ cfVars, clueOpen: i });
+        this._popIn();
+      });
     },
     onCloseClue() { this._clearPop(); this.setData({ clueOpen: -1, cfOn: false }); },
     /** 线索图读不出来:只撤这一张图,文字照旧 —— 不显示破图(与 UG-02 选项图同一规则)。 */
@@ -151,8 +171,11 @@ Component({
       const pick = this.data.suspects[this.data.cur];
       if (!pick || this.data.confirmOpen || this._flipT) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
-      this.setData({ confirmOpen: true, clueOpen: -1, confirmText: confirmContent(pick.name) });
-      this._popIn();
+      this._withVars((cfVars) => {
+        if (this.data.confirmOpen) return;
+        this.setData({ cfVars, confirmOpen: true, clueOpen: -1, confirmText: confirmContent(pick.name) });
+        this._popIn();
+      });
     },
     onConfirmCancel() { this._clearPop(); this.setData({ confirmOpen: false, cfOn: false }); },
     onConfirmGo() {

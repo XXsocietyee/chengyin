@@ -88,7 +88,10 @@
 
 /* 确认 / 线索:居中弹窗(原型 .gm-pop .card--center),底、圆角、切角读外观 */
 .ac-cf { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: flex-start; padding: 38rpx; }   /* ds-ok 原型 .mg-popw 四边 20px;面板 margin:auto 居中,放不下贴上沿 */
-.ac--inline ~ .ac-cf { position: absolute; }
+.ac-cf--card { position: absolute; }
+.ac-probe { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none;
+  background-color: var(--lk-pop, var(--cy-comp-sheet-player-bg)); color: var(--lk-ink, var(--gk-ink, var(--cy-comp-sheet-player-text)));
+  border-top-color: var(--lk-mute, var(--gk-mute, var(--cy-comp-sheet-player-text-secondary))); border-bottom-color: var(--lk-bg, #0A0A0A); border-top-left-radius: var(--gk-btn-r, 48rpx); }   /* ds-ok */
 .ac-cf__mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; }
 .ac-cf__panel {
   position: relative; width: 100%; max-height: 80%; margin: auto; box-sizing: border-box;   /* ds-ok 原型 18px */
@@ -117,7 +120,7 @@
 .ac--reduced .ac__fcard.is-out, .ac--reduced .ac__fcard.is-in { transform: none; }
 .ac--reduced .ac__glow { transform: none; }
 .ac--reduced .ac__vt, .ac--reduced .ac__vs, .ac--reduced .ac__end-img, .ac--reduced .ac__end-btn { opacity: 1; transform: none; }
-.ac--reduced ~ .ac-cf .ac-cf__mask, .ac--reduced ~ .ac-cf .ac-cf__panel { transition: none; opacity: 1; transform: none; }
+.ac-cf--reduced .ac-cf__mask, .ac-cf--reduced .ac-cf__panel { transition: none; opacity: 1; transform: none; }
 
 /* ===== 2026-12-08 原型 moregames.css .mg-ac* / .mg-pop / .mg-cf* / .mg-cl* 逐值对齐(px → rpx ×750/390),kitsA 车道 =====
  * 原型这一套没有任何描边:板、便签、嫌疑人卡、弹窗都只靠底色和投影分层(业主规则:弹窗不要边框)。

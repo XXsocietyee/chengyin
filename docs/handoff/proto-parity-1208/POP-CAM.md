@@ -45,7 +45,7 @@ The verdict (`.gres`, `games.css:38-41`) is not a pop in the prototype: it is ap
 | Branch pop (game pop) | `play-stage.wxss` `.lk-popwrap--branch`, `.bp` | separate `padding:0 46rpx`, `max-height:80vh` | Same cap difference; a second padding rule for the same wrapper. |
 | Co-op hint | `pages/play/play-help.wxss:8` `.phl-pop`, `:10` `.phl-pop__card` | no padding, card `width:calc(100% - 2*page-x)`, `max-height:80vh` | Margins came from a width calc, not from the wrapper. |
 | Accusation confirm / clue (full screen) | `pages/playkit/components/playkit-accusation/index.wxss:90` `.ac-cf`, `:93` panel | `padding:0 40rpx`, centred | No top/bottom padding. |
-| Accusation confirm / clue (**inline in the story**) | `…/playkit-accusation/index.wxss:91` `.ac--inline ~ .ac-cf { position:absolute }` | Centred **in the game card**, dimming only the card | Prototype centres it on the phone and dims the whole phone. The card is taller than the screen, so the pop lands wherever the card happens to be scrolled: this is one real "sometimes too high / not centred" case. **Still open, see 1.5.** |
+| Accusation confirm / clue (**inline in the story**) | `…/playkit-accusation/index.wxss:91` `.ac--inline ~ .ac-cf { position:absolute }` | Centred **in the game card**, dimming only the card | Prototype centres it on the phone and dims the whole phone. The card is taller than the screen, so the pop lands wherever the card happens to be scrolled: this is one real "sometimes too high / not centred" case. **Fixed in 1.6.** |
 | `cy-modal` (dialogs with an input or customer-service button, danger confirms) | `components/cy/modal/index.wxss:8, 22` | `fixed; inset:0`, flex centre, capped at the "half sheet" height | Centred. App-wide component, not restyled here. |
 | Route card | `pages/play/components/route-fly/index.wxss:78-79` | `absolute` 0/0/0/0 in a full-screen fixed layer, `padding:22px` | Matches. |
 | Verdict (stand-alone) | `pages/play/components/play-verdict/index.wxss:7, 29, 102` | full-screen fill, body flex-centred | Centred. (In the prototype the verdict is in the game box; contents belong to lane VERDICT.) |
@@ -94,8 +94,22 @@ Not touched: story-flow card placement (`pages/play/utils/kit-aim.js`, #234), bo
 
 | Item | Why |
 |---|---|
-| Inline accusation confirm / clue pop is centred in the card, not on the screen | It is `absolute` because the story paragraphs carry transforms, which trap `fixed` children. Moving it to the page with `<root-portal>` would centre it, but the panel reads the look variables (`--lk-pop`, `--gk-*`) from the play-stage it sits in, and a portal loses them. Proposed: render this pop from the page (same pattern as the branch pop in `play-stage.wxml`), or pass the resolved look classes into a portal wrapper. Needs a device to check. |
+| ~~Inline accusation confirm / clue pop is centred in the card~~ | **Fixed in `proto/pop-cam-1210-3`, see 1.6.** Needs one look on a device. |
 | `cy-modal` dialogs (input, customer service, danger confirm) | Centred, but old skin and an app-wide component. Recorded in POP.md already. |
+
+### 1.6 Inline accusation pop (`proto/pop-cam-1210-3`)
+
+Why it could not just be `fixed`: the kit sits inside `.chfull__para.st-line`, and `.st-line.is-in` keeps `transform:translateY(0) scale(1); filter:blur(0)` (`pages/play/index.wxss:1531`), which makes the paragraph the containing block for `fixed`; `.chfull.is-proto .chfull__scroll` also has a fade mask (`index.wxss:2321`) that would eat the top and bottom of anything drawn inside it.
+
+| File | Change |
+|---|---|
+| `playkit-accusation/index.wxml` | Confirm and clue pops are each wrapped in `<root-portal enable="{{!!cfVars}}">`. A hidden `.ac-probe` (inline only) sits in the same slot as the pops. |
+| `playkit-accusation/index.js` | `_withVars`: when inline, before opening, `SelectorQuery.fields({computedStyle})` on `.ac-probe` reads the final panel colour, ink, mute, base, button radius and font; `portalVars()` turns them into `--lk-pop / --lk-ink / --gk-ink / --ink / --lk-mute / --gk-mute / --sub / --lk-bg / --gk-btn-r / font-family` on the pop layer (`style="{{cfVars}}"`). Empty / transparent / missing value → `cfVars:''`, portal off, pop stays in the card exactly as before. Full-screen kit: no query, unchanged. |
+| `playkit-accusation/index.wxss` | `.ac--inline ~ .ac-cf {absolute}` → `.ac-cf--card {absolute}` (fallback only); reduced-motion rule keyed on `.ac-cf--reduced` (the portal wrapper breaks the `~` sibling selector). `.ac-probe` uses the same `var()` chains as `.ac-cf__panel` / `.ac-cf__btn`. |
+
+With the portal the pop uses the existing `.ac-cf` rule: full-screen `fixed`, 20px padding, panel `margin:auto`, `max-height:80%`, so the offset from screen centre is 0 at 320×568 … 430×932 (`tests/unit/pop-cam-1210-accusation-portal.test.js`, 5 tests: WXML wiring, CSS geometry, probe → vars, fallbacks, placement).
+
+Device check wanted: open an inline accusation in each of the 4 looks, tap 指认 and a clue note: the pop must be in the middle of the screen, over the top bar, with the look's panel colour and font. If the pop still sits on the card, `computedStyle` returned nothing on that platform and the fallback kicked in.
 
 ---
 
