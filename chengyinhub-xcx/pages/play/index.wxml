@@ -2,7 +2,7 @@
   <cy-toast id="cy-toast" lift ms="{{2200}}" plain stacked />
   <cy-look-transition id="lookTx" kind="{{lookTransition}}" reduced-motion="{{reducedMotion}}" />
   <include src="theme-backpack.wxml" />
-  <include src="theme-player-ops.wxml" />
+  <include src="theme-player-ops.wxml" /><wxs src="./utils/wxs/chapter-dissolve.wxs" module="cdis" /><cy-chapter-dissolve id="chDissolve" /><view hidden change:cd="{{cdis.lift}}" cd="{{chDissolve}}"></view><!-- 章末溶解(utils/chapter-dissolve.js):幕与粒子在组件里,行的上提失焦在 wxs -->
   <include src="play-overlays.wxml" />
   <include src="play-topbar.wxml" />
   <include src="play-help.wxml" />
