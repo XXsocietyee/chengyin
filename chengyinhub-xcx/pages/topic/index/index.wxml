@@ -54,12 +54,12 @@
          不随主题变,压深渐变在它上面算不出可靠对比。 -->
     <view class="slide-txt {{coverLeaving ? 'slide-txt--leave' : ''}}">
       <view class="cover-brief" wx:if="{{ !info.imgUrl }}">
-        <text class="cover-brief-type">{{ info.productType == 2 ? '自由探索' : '城市定向' }}</text>
+        <text class="cover-brief-type">{{ info.place || (info.productType == 2 ? '自由探索' : '城市定向') }}</text>
         <view class="cover-brief-title">{{ info.name || '主题详情' }}</view>
         <text class="cover-brief-value" wx:if="{{ info.subtitle || info.storyText }}">{{ info.subtitle || info.storyText }}</text>
       </view>
       <block wx:else>
-        <text class="cv-type">{{ info.productType == 2 ? '自由探索' : '城市定向' }}</text>
+        <text class="cv-type">{{ info.place || (info.productType == 2 ? '自由探索' : '城市定向') }}</text>
         <view class="cover-title">{{info.name}}</view>
         <view class="cover-subtitle" wx:if="{{info.subtitle}}">{{info.subtitle}}</view>
       </block>
@@ -90,6 +90,7 @@
           <cy-avatar size="xs" src="{{publisher.avatar}}" name="{{publisher.name}}" />
           <text class="hero-by__n">{{publisher.name}}</text><text class="hero-by__k">发布</text>
         </view>
+        <text class="hero-place" wx:if="{{info.place}}">{{info.place}}</text>
         <view class="hero-title">{{info.name}}</view>
         <view class="hero-desc" wx:if="{{info.heroIntro}}">{{info.heroIntro}}</view>
         <view class="hero-acts" id="heroActs">
