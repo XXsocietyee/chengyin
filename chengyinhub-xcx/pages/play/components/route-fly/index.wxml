@@ -24,7 +24,7 @@
   </view>
   <!-- 三团云:黑幕下面。放大和淡出由时间线每帧写 --clo / --cls,不用新的 @keyframes。 -->
   <!-- 开场视频(原型预渲染的开场飞越):首帧图垫底,真开播才显出视频(安卓原生视频首帧前是黑的);播完停在最后一帧,卡片浮上(视频不接点按:原生视频没有按压反馈,按压覆盖棘轮不许新增裸可点) -->
-  <block wx:if="{{vmode}}">
+  <block wx:if="{{vmode === 'video'}}">
     <image class="fv__poster" wx:if="{{vposter}}" src="{{vposter}}" mode="aspectFill" aria-hidden="true" />
     <video id="flyVideo" class="fv {{vshow ? 'on' : ''}}" src="{{vsrc}}" poster="{{vposter}}" autoplay="{{!reducedMotion}}" muted="{{true}}" controls="{{false}}" show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" bindplay="onVPlay" bindtimeupdate="onVPlay" bindended="onVEnd" binderror="onVErr" bindloadedmetadata="onVMeta" aria-label="路线总览"></video>
   </block>

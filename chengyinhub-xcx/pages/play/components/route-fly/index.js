@@ -154,17 +154,16 @@ Component({
     onVMeta(e) {
       if (!this._vid || !this.data.reducedMotion || this._vPlaying) return;
       this._vPlaying = true; this._vClear();
-      const d = Number(e && e.detail && e.detail.duration) || 0;
-      try { wx.createVideoContext('flyVideo', this).seek(Math.max(0, d - 0.05)); } catch (err) { /* 定不了帧就停在首帧图 */ }
-      this.setData({ vshow: true });
+      this.setData({ vmode: 'end' });   // 不靠原生视频定在最后一帧(会退回首帧图):直接落到实时平面的终帧,卡在位
       this._vCard(true);
     },
-    /** 播完:停在最后一帧,路线卡按原型动作浮上 */
+    /** 播完:收起视频,露出底下实时平面的终帧(全线俯视、各站点亮、关数 N / N 已淡出),路线卡按原型动作浮上。
+     *  lead 12-10 DevTools:原生视频停住 / 播完会退回 poster(片子首帧:起点、灰站钉、「0 / 7 关」),所以不再停在视频上 */
     _vEnd() {
       if (!this._vid || this.data.vmode === 'end') return;
       this._vClear();
       try { wx.createVideoContext('flyVideo', this).pause(); } catch (e) { /* 已停 */ }
-      this.setData({ vmode: 'end', vshow: true });
+      this.setData({ vmode: 'end', vshow: false });
       this._vCard(false);
     },
     onVEnd() { this._vEnd(); },

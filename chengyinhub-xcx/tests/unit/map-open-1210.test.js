@@ -280,7 +280,15 @@ test('O4c 飞完关数停在 N / N,到终点 900ms 后淡出;卡一出来关数�
   assert.notEqual(v.data.cam, '', '卡浮上时平面有相机(终帧全线俯视)');
   assert.equal(v.data.lvN, pins);
   assert.ok(v.data.pinState.every((x) => /on/.test(x)), '各站点亮');
+  assert.equal(v.data.vmode, 'end'); assert.match(WXML, /<block wx:if="\{\{vmode === 'video'\}\}">/, '播完不再停在原生视频 / 首帧图上(片子首帧里烘着「0 / N 关」),露出终帧平面');
   const vv = varsOf(v.data.vars); assert.ok(Number(vv['--co']) < 0.1, '卡片入场变量(刚开始浮上)覆盖在终帧变量(--co:1)之后'); assert.ok(vv['--x0'], '标记有位置');
+  // 跳过(点地图):原型 skipped → 骑行立即走完,关数写成 N / N,900ms 后淡出
+  const sk = mountFly(); sk._begun = true; sk._ms = 1; sk._t0 = Date.now() - 1500; sk.onSkip();
+  assert.ok(sk._now() >= sk._tl.rideEnd - 5);
+  sk._safeRender(sk._now()); assert.equal(sk.data.lvN, pins, '跳过后关数 = N / N');
+  sk._safeRender(sk._tl.rideEnd + 1200); assert.equal(varsOf(sk.data.vars)['--lvo'], '0.000', '然后淡出');
+  // 减弱动效:直接终帧
+  const rm = mountFly({ reducedMotion: true }); rm.play(); assert.equal(rm.data.lvN, pins); assert.equal(varsOf(rm.data.vars)['--lvo'], '0.000');
   // 15s 兜底:不再是 vars:''(没有相机的平面 + 「0 / N」),而是终帧
   const realSI = global.setInterval; let tick = null;
   global.setInterval = (fn) => { tick = fn; return 1; };
