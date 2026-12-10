@@ -5,7 +5,7 @@
 <!-- ⚠️ --pk-top 必须把顶上这两行(限时条 / 还能错)算进去。原型里它们是 `flex:none`
      排在流里、天然把内容顶下去(见 .tlimit);我们为了让各屏自己刷底色做成了绝对定位,
      那就得手动让位 —— 2026-09-16 实证:限时条接通那天起,它正好压在题干上。 -->
-<view class="st st-tapsurface gk-skin {{gkLook}} {{gkLook ? 'st--look' : ''}} {{card ? 'gk-card' : ''}} {{chroma ? 'st--chroma-' + chroma : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict && !selfResult && !rowWin ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPress" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
+<view class="st st-tapsurface gk-skin {{gkLook}} {{gkLook ? 'st--look' : ''}} {{fullLook ? 'st--fulllook' : ''}} {{card ? 'gk-card' : ''}} {{chroma ? 'st--chroma-' + chroma : ''}} {{reducedMotion ? 'pk--reduced' : ''}} skin-{{skin || 'none'}} {{verdict && !selfResult && !rowWin ? 'st--verdict' : ''}} {{flash ? 'st--flash' : ''}} {{fullIn ? 'st--fullin' : ''}}" wx:if="{{show}}" bindtap="onStageTap" bindtouchstart="onPress" hover-class="none" style="--pk-top:{{contentTop}}px;--pe-go:{{peGo}};--pe-on:{{peOn}}">
   <view class="st__back cyb cyb--full cyb--at" style="top:{{backMid}}px" catchtap="onBack"
         aria-role="button" aria-label="退出这个玩法"
         hover-class="cyb--on" hover-stay-time="80"></view>
@@ -48,7 +48,7 @@
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <view class="st__body"><slot></slot></view>
   <!-- 回执兜底(VERDICT.md S2) -->
-  <view wx:if="{{rcpt}}" class="st__rcpt {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
+  <view wx:if="{{rcpt}}" class="st__rcpt pk-in {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
   <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="继续" hover-class="st__go--press" hover-stay-time="80">继续</view>
   <canvas wx:if="{{waveOn}}" type="2d" id="st-wave" class="st__wave" aria-hidden="true"></canvas>
   <view wx:if="{{card || ringHost}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>

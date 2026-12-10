@@ -143,6 +143,10 @@
   transition: opacity .45s ease;
 }
 .gres--fade { opacity: 0; }
+/* 结果行入场 = 原型 .gres{animation:gkIn .4s both}:.4s ease,上移 12px + 6px 糊 + 淡入(复用 pk-in,变量换值,不加关键帧)。
+   填充只要 backwards:pk-in 默认 both,末帧 opacity:1 会一直压着同一节点上的 .gres--fade,判错那行就不会在 2.2s 淡掉,
+   2.7s 直接消失(FEEDBACK 1210,Chromium 实测)。末帧值与静态值相同,换成 backwards 落定时没有跳变。 */
+.gres.pk-in, .gk-res.pk-in { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; } /* ds-ok 原型 gkIn 12px / 6px */
 .gres__t {
   max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
   margin: 4rpx 16rpx 12rpx;

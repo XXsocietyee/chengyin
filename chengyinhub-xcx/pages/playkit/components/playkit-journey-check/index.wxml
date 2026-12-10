@@ -13,6 +13,7 @@
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
     <view class="jc__t" wx:if="{{inline && title && !won}}">{{title}}</view>
     <view class="jc__won" wx:if="{{inline && won}}">{{won}}</view>
+    <view class="jc__fit kit-fit-body">
     <block wx:if="{{!(inline && won)}}">
     <view class="jc__kick pe pe--blur">{{skill ? '检定 · ' + skill : '检定'}}</view>
     <!-- 难度三档:这一站的档位由作者定(服务端判),亮着的就是;DC 数字只在回执给出后写上 -->
@@ -96,6 +97,7 @@
         </view>
         <view class="jc__exhaust" wx:if="{{receipt.exhausted}}">力竭了，先找地方休整</view>
       </block>
+    </view>
     </view>
   </view>
 

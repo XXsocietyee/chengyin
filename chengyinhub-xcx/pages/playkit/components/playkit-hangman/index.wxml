@@ -15,7 +15,7 @@
         <view class="hm__how-link" wx:if="{{referenceUrl}}" bindtap="onOpenReference" aria-role="button" aria-label="看不清？查看资料图" hover-class="hm__press" hover-stay-time="80">看不清？查看资料图</view>
       </view>
 
-      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + doneWord : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
+      <view class="hm__board pk-in {{solved ? 'is-ok' : ''}} {{verdict === 'no' ? 'is-no' : ''}} {{shake ? 'hm__board--sh' + shake : ''}}" aria-role="group" aria-label="{{solved ? '答案：' + doneWord : (poolOn ? '答案格，点已填的格子把字退回' : '答案格')}}">
         <block wx:for="{{groups}}" wx:key="k" wx:for-item="g">
           <view wx:if="{{g.sep}}" class="hm__sep" aria-hidden="true">{{g.sep}}</view>
           <view wx:else class="hm__word-row">
@@ -61,10 +61,12 @@
       <view wx:if="{{inline && !solved && !poolOn}}" class="g-btn gk-btn hm__cta--in {{canSubmit && !submitting && !cooldownLeft ? '' : 'g-btn--disabled'}}" bindtap="onSubmit"
             aria-role="button" aria-label="{{submitting ? '提交中' : (cooldownLeft ? cooldownLeft + ' 秒后可提交' : '提交')}}" aria-disabled="{{!canSubmit || submitting || !!cooldownLeft}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(!canSubmit || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{submitting ? '提交中…' : (cooldownLeft ? cooldownLeft + 's 后可重试' : '提交')}}</view>
       <!-- 判错(原型 api.bad 的 .gres.bad):56px 点阵 ✗ + 一句,2.2s 开始淡、2.7s 收掉;键盘与字母池两种输入共用这一处 -->
-      <view class="hm__res hm__res--bad pk-in {{errFade ? 'hm__res--fade' : ''}}" wx:if="{{!solved && verdict === 'no' && !errGone}}">
+      <block wx:for="{{[errSeq]}}" wx:for-item="errKey" wx:key="*this">
+      <view class="hm__res hm__res--bad pk-in {{errFade ? 'hm__res--fade' : ''}}" wx:if="{{!solved && errOn}}">
         <cy-gk-mark class="hm__res-m" ok="{{false}}" size="big" />
         <view class="hm__err is-show" aria-live="polite">{{wrongShown || '还不对，再看看题面'}}</view>
       </view>
+      </block>
 
       <!-- 判对(原型 hangman api.ok):56px 点阵 ✓ 与「补全了：…」;VERDICT 1210-6 起卡不收,字格留着 -->
       <view class="hm__res pk-in" wx:if="{{solved}}">

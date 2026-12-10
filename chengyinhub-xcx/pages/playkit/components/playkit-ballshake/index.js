@@ -94,11 +94,15 @@ Component({
   observers: {
     challenge: function (challenge) {
       if (!challenge) return;
+      // 刚交上去、等着的这一局被判成 = 原型 api.ok(触感 + 彩波 + 圈);重进时早就成了的只安静摆着(FEEDBACK 1210-d)
+      const fresh = !!this.data.awaitingResult;
       this.setData({ awaitingResult: false });
       if (challenge.success === true || challenge.disabledReason) {
         this._interrupt(() => {
           const stage = this.selectComponent('#cy-play-stage');
-          if (challenge.success === true && stage && !this._hidden && !this._detached) stage.win('挑战已完成');
+          if (!(challenge.success === true && stage && !this._hidden && !this._detached)) return;
+          stage.win('挑战已完成', fresh ? undefined : { noHaptic: true });
+          if (fresh && typeof stage.ring === 'function') stage.ring(false);
         }, '');
       }
     },

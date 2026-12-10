@@ -39,7 +39,7 @@
   -webkit-mask-position: center; mask-position: center;
   transition: background .35s ease;
 }
-.gk-badge--done { background: var(--gk-hi); }
+.gk-badge--done { background: var(--gk-hi); transform: rotate(var(--gk-done-rot, 0deg)); }   /* 纸本判对盖章那一下歪 -4°(原型 gameskin.css:151,不过渡) */
 .gk-badge--done .gk-badge__i { background: var(--gk-on); }
 .gk-badge.pk--reduced, .gk-badge.pk--reduced .gk-badge__i { transition: none; }
 .gk-badge--qa .gk-badge__i { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'/%3E%3C/svg%3E"); }

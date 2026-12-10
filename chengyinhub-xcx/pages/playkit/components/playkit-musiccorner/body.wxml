@@ -4,7 +4,7 @@
   <view class="mc gk-skin {{gkLook ? 'mc--look ' + gkLook : ''}} {{reducedMotion ? 'mc--reduced' : ''}}">
     <view class="mc__ic gk-badge gk-badge--qa" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="mc__head">
-      <view class="mc__k">{{eyebrow}}</view>
+      <view class="mc__k">{{eyebrow || '治愈音乐角'}}</view>
       <view wx:if="{{arrived}}" class="pk-pill pk-pill--ok"><cy-icon name="pin" size="24" /><text>到点</text></view>
     </view>
     <view class="mc__title">{{title}}</view>

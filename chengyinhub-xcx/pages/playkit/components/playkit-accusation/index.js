@@ -15,6 +15,7 @@ const { FRESH_MS, openCmd, closeCmd } = require('../../../../components/proto-po
 
 const CF_OUT_MS = 360;   // 原型 moregames.js popup() close:liquidClose + 360ms 后移除
 const FLIP_MS = 480;    // = --cy-motion-flip(MOTION.md §2.1);减少动态效果时 10ms
+const OK_AFTER_MS = 1100;   // 原型 end(true):setTimeout(() => api.ok(…), rm() ? 0 : 1100)
 /* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张) */
 const PIN_SLOTS = [[40, 36, -4], [260, 120, 3], [460, 32, -2], [110, 136, 4], [340, 48, -3], [520, 130, 2]];
 const MAX_PINS = 6;
@@ -74,14 +75,18 @@ Component({
     retryNote: { type: String, value: '' },
     screen: { type: Array, value: [] },
   },
-  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '' },
+  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
   observers: {
     // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
+    // FEEDBACK 1210-B:每一次指错那一行都重新升上来(原型 judge():摘 is-show → 回流 → 再挂),不是第一次升、之后就停着
     wrongAttempt(value) {
       if (!value || !this._submitted) return;
       this._submitted = false;
-      const stage = this.selectComponent('#cy-play-stage');
       gkResult.judge(this, true);
+      this._clearErr();
+      if (this.data.reducedMotion) { if (!this.data.errOn) this.setData({ errOn: true }); return; }
+      this.setData({ errOn: false });
+      this._errT = setTimeout(() => { this._errT = null; this.setData({ errOn: true }); }, 34);
     },
     retryNote(value) {
       const retryShown = stripLeadingHandMark(value);
@@ -95,10 +100,14 @@ Component({
       this.setData({ illus });
       this._clearEnd();
       // 刚交完的这一次才画判定波(原型 end():对 → api.ok 的彩色点阵波,错 → 红);重进旧结局不画
+      // FEEDBACK 1210-B:结案 → 原型 end(true) 1100ms 后才 api.ok(…, true)([15,40,25] + 彩色点阵波,减少动态 0ms);
+      // 指认失败 → 原型 end(false) 只 vibrate(60),不扫红波、不闪红圈
       if (this._submitted && show && (illus === 'success' || illus === 'fail')) {
         this._submitted = false;
-        const stage = this.selectComponent('#cy-play-stage');
-        if (stage) { if (illus === 'success') { gkResult.judge(this, false); } else gkResult.judge(this, true); }
+        if (illus === 'success') {
+          this._clearOk();
+          this._okT = setTimeout(() => { this._okT = null; if (this.data.show) gkResult.judge(this, false); }, this.data.reducedMotion ? 0 : OK_AFTER_MS);
+        } else gkResult.hapticBad(this);
       }
       if (!ending) { this.setData({ endOn: false }); return; }
       // 结果整屏:先落起点样式,两帧后再加 is-on 让标题 / 结局段 / 按钮依次升上来(减少动态效果直接终态)
@@ -114,7 +123,7 @@ Component({
       this.setData({ suspects, cur, susCount: suspects.length });
     },
   },
-  lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); releaseSubmit(this); } },
+  lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); this._clearOk(); this._clearErr(); releaseSubmit(this); } },
   methods: {
     _animKind: animKind,
     _portalVars: portalVars,
@@ -122,6 +131,8 @@ Component({
     _clearFlip() { if (this._flipT) { clearTimeout(this._flipT); this._flipT = null; } },
     _clearEnd() { if (this._endT) { clearTimeout(this._endT); this._endT = null; } },
     _clearPop() { if (this._popT) { clearTimeout(this._popT); this._popT = null; } if (this._outT) { clearTimeout(this._outT); this._outT = null; } },
+    _clearOk() { if (this._okT) { clearTimeout(this._okT); this._okT = null; } },
+    _clearErr() { if (this._errT) { clearTimeout(this._errT); this._errT = null; } },
     /** 确认 / 线索弹窗开着(收回途中不算:原型 close 时 cfOpen 当场置假) */
     _cfLive() { return !!(this.data.confirmOpen || this.data.clueOpen >= 0) && !this.data.cfOut; },
     /** press.wxs data-origin:按下的控件矩形 = 弹窗长出的起点(原型 LAST_PRESS) */

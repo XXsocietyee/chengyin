@@ -13,6 +13,7 @@ const cyToast = require('../../../../utils/toast.js');
 const reveal = require('../../../../utils/object-card-reveal.js');
 const liveCam = require('../../utils/live-cam.js');
 const mediaDenied = require('../../utils/media-denied.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');   // 原型 photoCheck verify → api.ok:✓ 那一行出来时判对触感(轻 + 55ms 后中)
 
 /** 等结果的上限:视觉审核 + 铸卡最坏十来秒,过了这个数还没回来就放玩家回取景,别让他对着转圈干等。 */
 const WAIT_MS = 45000;
@@ -270,7 +271,7 @@ Component({
         this._later(T.success, () => this._showInfo(true));
         return;
       }
-      if (out === 'passedNoCard') { this._note('这张过了'); return; }
+      if (out === 'passedNoCard') { judgeHaptic.ok(this); this._note('这张过了'); return; }
       if (out === 'retry') {
         this.setData({ phase: 'retry', head: '还差一点，再拍一张', sub: String(this.data.lastReason || '').trim() });
         return;
@@ -290,6 +291,7 @@ Component({
       const card = this.data.card || this.data.cardView || {};
       const src = card.cutoutUrl || card.sourceUrl || (card.frames && card.frames[0]) || '';
       this.setData({ phase: 'info', headOn: false, objSrc: src, formOn: true, cardView: card, pillReady: !fresh });
+      if (fresh) judgeHaptic.ok(this);   // 回看(fresh=false)不震
       if (fresh) this._later(500, () => this.setData({ pillReady: true }));
     },
 

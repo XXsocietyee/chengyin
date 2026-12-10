@@ -156,3 +156,7 @@
 .bt--in { gap: 0; }
 .bt--in .bt__title { margin-bottom: 27rpx; }                         /* ds-ok 原型 .gk__t 14px */
 .g-btn.gk-btn.bt__cta--in { margin-top: 19rpx; }                     /* ds-ok 原型 .acts 两颗钮之间 10px */
+/* FEEDBACK 1210-B:判定那一行入场 = 原型 .gres{animation:gkIn .4s both}:.4s ease,上移 12px + 6px 糊 + 淡入(复用 play-surface 的 pk-in,变量换值,不加关键帧)。
+   填充只要 backwards:同一节点上还挂着 .gres--fade(2.2s 淡),pk-in 末帧 opacity:1 会压住它 */
+.bt .gres { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation: pk-in .4s ease backwards; } /* ds-ok 原型 gkIn 12px / 6px */
+.bt--reduced .gres { animation: none; }

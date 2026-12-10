@@ -3101,6 +3101,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             JsonNode st = state.path("hiddenObject");
             Map<String, Object> value = new LinkedHashMap<>();
             putText(value, "title", cfg);
+            // 作者提示:客户端第三次没点中时才露出(原型 KIT.hidden tries === 3)。模板投影 copyHiddenObject 早就发,运行期漏了,线上永远出不来
+            putText(value, "hint", cfg);
             putText(value, "imageUrl", cfg);
             value.put("total", cfg.path("hotspots").size());
             List<String> found = new ArrayList<>();

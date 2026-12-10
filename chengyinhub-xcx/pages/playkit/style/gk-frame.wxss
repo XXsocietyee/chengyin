@@ -52,9 +52,11 @@
 .gk-look--cyber .gk-badge--card { border-radius: 17rpx; }
 
 /* ---------- 判定圈(原型 dither.js 的 .dring):彩虹发丝边亮一下再淡;错 = 红边,更快 ---------- */
-.gk-ring { position: absolute; left: -12rpx; top: -12rpx; right: -12rpx; bottom: -12rpx; border-radius: 42rpx; padding: 3rpx; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 1s ease-out; /* ds-ok 原型 inset -6px / 22px / 1.5px */
+.gk-ring { position: absolute; left: -12rpx; top: -12rpx; right: -12rpx; bottom: -12rpx; border-radius: 42rpx; padding: 3rpx; pointer-events: none; z-index: 6; opacity: 0; transition: opacity 1.33s ease-out; /* ds-ok 原型 inset -6px / 22px / 1.5px */
   background: conic-gradient(from 210deg, #ff7a18, #ff2d55, #af52de, #5e5ce6, #32ade6, #34c759, #ffd60a, #ff7a18); /* ds-ok 原型 dring 彩虹 */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; } /* ds-ok 遮罩色 */
-.gk-ring--bad { background: #FF3B30; transition-duration: .35s; }   /* ds-ok 原型 .dring--bad */
-.gk-ring--on { opacity: 1; transition-duration: .25s; }
+/* 原型 @keyframes dring{0%{0} 30%{.95} 100%{0}},ease-out 每段:对 1.9s = 570ms 升 + 1330ms 退;错 .7s = 210ms 升 + 490ms 退(FEEDBACK 1210) */
+.gk-ring--bad { background: #FF3B30; transition-duration: .49s; }   /* ds-ok 原型 .dring--bad */
+.gk-ring--on { opacity: .95; transition-duration: .57s; }
+.gk-ring--bad.gk-ring--on { transition-duration: .21s; }
 .pk--reduced .gk-ring { display: none; }

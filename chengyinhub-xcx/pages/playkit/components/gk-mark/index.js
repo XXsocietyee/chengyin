@@ -5,10 +5,17 @@
 // 只画记号,不碰判定 —— 对错永远来自服务端回执。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { ms } = require('../../utils/motion-scale.js');   // 慢放钩子(与波 / 结果行同一把尺)
 
-/** 原型时序:ok → [延时, 每步间隔];四步(三张遮罩 + 实图) */
+/** 原型时序(FEEDBACK 1210):四步(25% / 50% / 75% 格亮 + 实图)各在原型点阵亮到那一档的那一刻切。
+ *  勾:t = (now - 180) / 520,格亮条件 1.25t > .9·bayer + .25·(1 - 行/行数) —— 平均一行到 25 / 50 / 75 / 全亮
+ *      在 t ≈ .28 / .46 / .64 / .897 → 326 / 419 / 513 / 647ms;
+ *  叉:t = (now - 60) / 240,格亮条件 1.2t > bayer → t ≈ .18 / .39 / .60 / .807 → 104 / 154 / 204 / 254ms。
+ *  原来是 180 起每 130ms 一步(第一步一亮就有四分之一、570ms 就全亮),叉 60 起每 60ms(240ms 全亮)。 */
+const STEPS_OK = [326, 419, 513, 647];
+const STEPS_NO = [104, 154, 204, 254];
 function timeline(ok) {
-  return ok ? { delay: 180, step: 130 } : { delay: 60, step: 60 };
+  return ok ? STEPS_OK : STEPS_NO;
 }
 
 Component({
@@ -48,7 +55,7 @@ Component({
       if (this.data.reducedMotion) { if (this.data.step !== 4) this.setData({ step: 4 }); return; }
       if (this.data.step !== 0) this.setData({ step: 0 });
       const t = timeline(this.data.ok);
-      for (let s = 1; s <= 4; s++) this._timers.push(setTimeout(() => this.setData({ step: s }), t.delay + t.step * (s - 1)));
+      for (let s = 1; s <= 4; s++) this._timers.push(setTimeout(() => this.setData({ step: s }), ms(t[s - 1])));
     },
   },
 });

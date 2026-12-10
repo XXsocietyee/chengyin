@@ -69,6 +69,7 @@ Component({
     binCount: 0,        // WXML 不读 .length:分类箱几列看它
     cardPre: false,       // 下一张落进来之前的起点(原型 dropIn);下一拍放开
     fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
+    fbSeq: 0,             // 每一次新的判定 +1:结果块按它换键重建,✗ 与那一行重播(原型 api.bad 先删旧行再追加)
     won: false,           // 内嵌判对后收起(原型 gk-won):只留眉标、「分类全对」和结果块
     cooldownLeft: 0,
     cooldownPct: 0,
@@ -80,6 +81,7 @@ Component({
       const signature = JSON.stringify([items, bins]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
+      this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       this._clearWon();
       if (this.data.won) this.setData({ won: false });
       const rows = paint(items);
@@ -91,29 +93,35 @@ Component({
     },
     'attempts, passed, lastCorrect': function (attempts, passed) {
       releaseSubmit(this);
+      // FEEDBACK 1210-B:只在次数真涨了(或本实例刚交、之前没见过次数)时出判定 —— 同值回流不再把玩家正在重分的牌收回、
+      // 不再震 / 扫波;重进旧视图不重播(原型重开是新的一局)
+      const now = Number(attempts) || 0, seen = this._seenAttempts;
+      this._seenAttempts = now;
       if (!(attempts > 0)) return;
-      const verdict = passed ? 'ok' : 'no';
-      const fresh = verdict !== this.data.verdict;
-      if (fresh || this.data.fbFade) this.setData({ verdict, fbFade: false });
-      clearTimeout(this._fadeT);
-      if (!passed) gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
-      // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
-      if (!passed) {
-        gkResult.judge(this, true);
-        startCooldown(this, this.data.mistakeCooldownSec);
-        // 原型 classify:分错了整副牌收回、从第一张重新分(cur = 0,put 清空);箱子上的数不清(原型 em 计数不归零,这里随小标签一起清)
-        if (this._submitted && !this.data.finished) {
-          const rows = (this._rows || []).map((r) => Object.assign({}, r, { bin: '' }));
-          this._rows = rows;
-          this.setData({ placed: 0, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
-        }
-      } else {
-        clearCooldown(this);
-        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
-        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
-        if (fresh && this._submitted) { gkResult.judge(this, false); }
-        this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
+      const isNew = seen == null ? !!this._submitted : now > seen;
+      if (passed) {
+        clearCooldown(this); clearTimeout(this._fadeT);
+        const fresh = isNew && this.data.verdict !== 'ok';
+        if (this.data.verdict !== 'ok' || this.data.fbFade || this.data.cooldownLeft) this.setData({ verdict: 'ok', fbFade: false, cooldownLeft: 0, cooldownPct: 0, fbSeq: this.data.fbSeq + (fresh ? 1 : 0) });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈 + [15,40,25](原型 api.ok);只在刚交完这一次画
+        if (fresh && this._submitted) gkResult.judge(this, false);
+        return;
       }
+      if (!isNew) { if (seen == null) startCooldown(this, this.data.mistakeCooldownSec); return; }
+      clearTimeout(this._fadeT);
+      this.setData({ verdict: 'no', fbFade: false, fbSeq: this.data.fbSeq + 1 });
+      gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
+      // 判错:重震一下 + 红波(原型 vibrate(60) + ditherWave 红);不逐条标红 —— 服务端只给整体对错
+      gkResult.judge(this, true);
+      startCooldown(this, this.data.mistakeCooldownSec);
+      // 原型 classify:分错了整副牌收回、从第一张重新分(cur = 0,put 清空);箱子上的数不清(原型 em 计数不归零,这里随小标签一起清)。
+      // 第一张照原型 next() 的 .cls__item.in 从上面落进来(dropIn)
+      const rows = (this._rows || []).map((r) => Object.assign({}, r, { bin: '' }));
+      this._rows = rows;
+      const pre = !this.data.reducedMotion;
+      if (pre) this.setData({ cardPre: true });   // 先落起点(看不见),再换牌,下一拍放开
+      this.setData({ placed: 0, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      if (pre) { clearTimeout(this._dropT); this._dropT = setTimeout(() => this.setData({ cardPre: false }), 30); }
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
@@ -149,8 +157,7 @@ Component({
       if (!(i >= 0) || i >= (this._rows || []).length) return;
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: '' }) : r));
       this._rows = rows;
-      clearTimeout(this._fadeT);
-      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
+      this.setData({ placed: placedCount(rows), stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
     },
 
     onPickBin(e) {
@@ -159,10 +166,9 @@ Component({
       const bin = e.currentTarget.dataset.b || '';
       if (i < 0 || i >= (this._rows || []).length || !bin) return;
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: bin }) : r));
-      // 改过了就是新的一版:上一次的判定标记撤掉
+      // 原型 classify 放一张只换下一张:判错那一行照旧 2.2s 淡、2.7s 收(api.bad 的定时器),不被下一张提前撤掉
       this._rows = rows;
-      clearTimeout(this._fadeT);
-      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
+      this.setData({ placed: placedCount(rows), stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
     },
 
     onSubmit() {

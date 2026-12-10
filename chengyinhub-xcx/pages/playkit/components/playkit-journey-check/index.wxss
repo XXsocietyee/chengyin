@@ -234,3 +234,11 @@
 /* 按下:原型 spring.js 的按压(宽按钮压到 x .975 / y .96);这里是 transform 过渡,松手弹回 */
 .g-btn.gk-btn.jc__roll.g-btn--press, .g-btn.gk-btn.jc__go.g-btn--press { transform: scale(.975, .96); }
 .jc__t { align-self: stretch; padding: 0 58rpx 35rpx 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; } /* ds-ok 原型 .gk__t 18px/700,右留 30px、下 18px */
+
+/* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);本组件不引 gk-kit.wxss,自己挂(FEEDBACK 1210-d) */
+.gk-res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+
+/* 卡中段(检定行 → 结果):平时就是一列;卡高过「顶栏下沿 → 底部渐隐」时玩家页给 --kit-fit-max(utils/kit-aim.js),
+   这一段压矮、在里面滚,眉题 / 题目与「按住摇骰」不动 */
+.jc__fit { display: flex; flex-direction: column; align-items: center; align-self: stretch; width: 100%; }
+.jc__fit.kit-fit-body { max-height: var(--kit-fit-max, none); overflow-y: var(--kit-fit-ov, visible); }

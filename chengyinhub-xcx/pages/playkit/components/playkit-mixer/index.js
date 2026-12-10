@@ -140,6 +140,8 @@ Component({
         state: passed && r.id === id ? 'yes' : (this._wrong && this._wrong[r.id] ? 'no' : ''),
       }));
       this.setData({ rows, submitting: false, locked: !!(passed || this.data.finished) });
+      // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场才会再演一遍(✓ / ✗ 另由 seq 重显)
+      if (this.data.gres) this.setData({ gres: null });
       if (passed) {
         clearCooldown(this);
         this.setData({ cooldownLeft: 0, cooldownPct: 0 });

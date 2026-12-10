@@ -56,7 +56,10 @@ test('★每个用 pk-in 的屏,自己的外层 view 必须真的挂 .pk--reduce
 })
 
 test('negative control:摘掉任一屏的 pk--reduced 绑定,判据必须真的抛', () => {
-  const kit = kitsUsingPkIn()[0]
+  // 只挂一处绑定的屏才能用来做负控(台面 play-stage 在根和三枚角标上各挂一处,摘一处还剩别的;FEEDBACK 1210 起它也用 pk-in)
+  const binding = /\{\{reducedMotion \? 'pk--reduced' : ''\}\}/g
+  const kit = kitsUsingPkIn().find((k) => (fs.readFileSync(path.join(COMPONENTS, k, 'index.wxml'), 'utf8').match(binding) || []).length === 1)
+  assert.ok(kit, '没有只挂一处绑定的屏可做负控')
   const wxml = fs.readFileSync(path.join(COMPONENTS, kit, 'index.wxml'), 'utf8')
   const mutated = wxml.replace(/\s*\{\{reducedMotion \? 'pk--reduced' : ''\}\}/, '')
   assert.notEqual(mutated, wxml, '负控锚点失效:绑定没被摘掉，说明写法变了，判据要跟着改')

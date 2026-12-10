@@ -230,15 +230,20 @@ Component({
   },
   observers: {
     /* 2026-12-07 原型 markIn:某一行刚被判成对 / 错 → 那一行从 .95 弹回;判对再让卡框亮一圈彩虹(错的那圈红由 nudge 出) */
+    /* FEEDBACK 1210-A:这里原来有两个同名的 optionList 键,后一个(hasRight)把这一个整条盖掉 —— 弹回与故事流里判对那一下
+       (触感 + 彩色波)从来没跑过。合成一个。挂上 / 换站后的第一张列表只记底(重进一个早就判过的站不重放,原型重进是结果视图)。 */
     optionList: function (list) {
+      const hasRight = (list || []).some((o) => o && o.state === 'is-right');
+      if (hasRight !== this.data.hasRight) this.setData({ hasRight });
       const sig = (list || []).map((o) => (o.state === 'is-right' ? 'r' : (o.state === 'is-wrong' ? 'w' : '-'))).join('');
-      const prev = this._markSig || '';
+      const prev = this._markSig;
       this._markSig = sig;
+      if (prev == null) return;
       let at = -1;
       for (let i = 0; i < sig.length; i++) if (sig[i] !== '-' && prev[i] !== sig[i]) at = i;
-      if (at < 0 || this.data.reducedMotion) return;
-      this._popRow(at);
+      if (at < 0) return;
       if (sig[at] === 'r' && typeof this.selectComponent === 'function') { gkResult.judge(this, false); }
+      if (!this.data.reducedMotion) this._popRow(at);
     },
     /* 原型 gameApi.bad:判错那句 2.2s 后淡出、2.7s 后撤掉;判对那句一直留着 */
     'feedback, attempts, passed': function (feedback, attempts, passed) {
@@ -296,11 +301,7 @@ Component({
     },
     /* 证据表:选项状态 / 题面 / 判错规则一变就重画表(派生到 tableRows / ruleList,不写回被监听的键) */
     'optionList, table, rules, lastRule, passed, finished': function () { this._paintTable(); },
-    /* 选项题收起只留「对的那一行」:一行都没标对时不收(收了就只剩一条空卡,2026-12-09 业主截图)。回执重建 / settle 都经这里 */
-    optionList: function (list) {
-      const hasRight = (list || []).some((o) => o && o.state === 'is-right');
-      if (hasRight !== this.data.hasRight) this.setData({ hasRight });
-    },
+    /* 选项题收起只留「对的那一行」(hasRight):并进上面那一个 optionList 观察器(同名键只会留一个) */
     /* F03:服务端重读后候选字变了(提示去掉了干扰字)→ 对一遍已放的字 */
     letterPool: function () { if (this._qaVisible) this._syncQaPool(); },
     /* P-10 第四轮 rig 实测:作者的结果反馈(authoredOutcome)可能比 attempts 晚一拍落到组件上 ——
@@ -362,6 +363,7 @@ Component({
       this._qaIdentity = identity;
       if (fresh) this._submittedText = '';
       if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
+      if (fresh) this._markSig = null;   // 换站 / 重进:下一张列表只记底,不弹回、不震
       if (fresh) { this._strikeKey = strikeKey(this.data.sessionId, this.data.nodeId); this._strikes = loadStrikes(this._strikeKey); this._ruleOpen = -1; this._ruleClosed = -1; this._ruleHot = 0; this._lastHotRule = 0; }
       this._qaVisible = !!show;
       if (!show) return;

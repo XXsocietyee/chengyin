@@ -19,13 +19,24 @@ function canContinue(view) {
     && (!branch || branch.writable !== false));
 }
 
+/** 一张相册图 → { url, line? }:玩家证据是 URL 字符串;作者配图后端已经是 { url, line }(ARS playKitRuntime album),
+ *  不能再包一层成 { url: { url, line } }。认不出的丢掉。 */
+function albumImage(x) {
+  if (typeof x === 'string') return x ? { url: x } : null;
+  if (x && typeof x === 'object' && typeof x.url === 'string' && x.url) return x;   // 原样(line / caption 等都留着)
+  return null;
+}
+function albumImages(list) { return (Array.isArray(list) ? list : []).map(albumImage).filter(Boolean); }
+
 function albumKit(seg) {
   const done = seg.done === true;
+  const shown = albumImages(seg.images);
   return {
     title: '相册', completionEnabled: true, done, uploaded: false, uploadFailure: '',
-    // 完成前的 images 是作者配图；完成回执才是服务器验证过的玩家证据。
-    authorImages: done ? [] : (seg.images || []),
-    images: done ? (seg.images || []).map(url => ({ url })) : [],
+    // 完成前的 images 是作者配图(带每张一句 line,原型 KIT.album);完成回执才是服务器验证过的玩家证据。
+    // 两种都放进组件真绑定的 images(FEEDBACK 1210:原来作者图只进了没人绑的 authorImages,线上只见空的上传态)。
+    authorImages: done ? [] : shown,
+    images: shown,
   };
 }
 
@@ -81,4 +92,4 @@ function submitAlbum(page, action, detail, toast) {
   game.action('SUBMIT_ALBUM', { imageUrls: evidence.imageUrls });
 }
 
-module.exports = { isR5, feedbackBranch, pendingFeedback, canContinue, albumKit, feedbackWritable, submitAlbum };
+module.exports = { isR5, feedbackBranch, pendingFeedback, canContinue, albumKit, albumImages, feedbackWritable, submitAlbum };

@@ -14,7 +14,7 @@
 
 const { stepsA11yLabel } = require('./playkit-steps.js');
 const { toCard } = require('../../../utils/object-card.js');
-const { isR5, feedbackBranch, albumKit } = require('./playkit-r5-segments.js');
+const { isR5, feedbackBranch, albumKit, albumImages } = require('./playkit-r5-segments.js');
 const sensorContract = require('./sensor-contract.js');
 const questo = require('./playkit-questo.js');
 const { chinaParts } = require('../../../utils/datetime.js');
@@ -705,7 +705,7 @@ function pickPlayKit(view, now) {
       });
     }
     if (name === 'album') return Object.assign(base, albumBeforeCard
-      ? { title: '相册', images: seg.images || [], completionEnabled: false, beforeCard: true, done: !!seg.done }
+      ? { title: '相册', images: albumImages(seg.images), completionEnabled: false, beforeCard: true, done: !!seg.done }
       : albumKit(seg));
     if (name === 'branch') {
       const step = (feedback || seg).currentStep || {};

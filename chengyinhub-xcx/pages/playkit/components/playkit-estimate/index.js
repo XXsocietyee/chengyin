@@ -161,6 +161,8 @@ Component({
       const reset = !result && !!this.data.result;
       this._retry = retry;
       this.setData({ used: usedTries(attempts, tier), submitting: false, result, locked: !!result || (!reset && this.data.locked) });
+      // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场与 ✓ / ✗ 的点阵才会再演一遍(连错 / 错后对)
+      if (fresh && this.data.gres) this.setData({ gres: null });
       if (result) { gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') }); if (fresh) stageWave(this, false); }   // 原型 result '猜 ' + r.value + d.unit
       else if (fresh && retry) { gkResult.bad(this, retry.head); stageWave(this, true); }
       else if (reset) gkResult.reset(this);
