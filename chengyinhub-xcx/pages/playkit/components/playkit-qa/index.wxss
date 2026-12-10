@@ -408,3 +408,7 @@
 .qa__opts--cool { opacity: .5; transition: opacity .3s; pointer-events: none; }
 .qa .pk-cd { margin-top: 20rpx; padding: 0; border: 0; background: transparent; text-align: center; }
 .qa .pk-cd__t { color: var(--cy-danger); font-size: var(--cy-type-label); line-height: 1.4; }
+
+/* 原型 hints.js .hintlnk(games.css:632):选项下面一行下划线小字,44px 高的点击区,灰字 */
+.qa__hint { display: flex; align-items: center; justify-content: center; align-self: center; min-height: 88rpx; margin: 27rpx auto 0; padding: 0 19rpx; color: var(--gk-mute); font-size: var(--cy-type-body); font-weight: 600; line-height: 1; text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 原型 14.5px / 44px / 14px / 4px */
+.qa__hint--press { opacity: .6; }

@@ -45,6 +45,9 @@ function sceneBox(img) {
   return 'width:' + pct(FRAME_MAX_RATIO / ratio * 100) + '%;padding-bottom:' + pct(FRAME_MAX_RATIO * 100) + '%;';
 }
 
+/** 原型 tries === 3:第三次没点中给提示 */
+const HINT_AT = 3;
+
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
@@ -59,6 +62,7 @@ Component({
     limitSeconds: { type: Number, value: 0 },
     maxTries: { type: Number, value: 0 },
     used: { type: Number, value: 0 },  // L02-005
+    hint: { type: String, value: '' },  // 作者写的提示(服务端 hiddenObject.hint);第三次没点中才给
     failureSeq: { type: Number, value: 0 },
   },
   data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
@@ -110,9 +114,11 @@ Component({
         if (this.data.submitting && this.data.show) this.setData({ submitting: false });
         return;
       }
-      // 没点中(服务端记了一次失手):那一圈散掉。原型第三次没中才给提示 —— 提示是演示内容,正式玩法不编位置提示,只轻震一下
+      // 没点中(服务端记了一次失手):那一圈散掉。原型第三次没中给一句红字提示(api.bad('提示：…'))——
+      // 位置是保密的,这里不编,用作者写的提示;作者没写就不出这一句
       this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
+      if (seen < HINT_AT && now >= HINT_AT && this.data.hint) gkResult.bad(this, '提示：' + this.data.hint);
     },
     imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },

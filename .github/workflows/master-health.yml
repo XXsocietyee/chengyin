@@ -1,0 +1,57 @@
+name: Master health
+# 2026-12-09:Isolated authenticated Redis recovery 在 master 上连红 100 次没人发现。
+# master 上任一受监视的检查失败 → 开(或追加到)唯一一个「master 红了」issue,GitHub 会通知仓库关注者;
+# 之后这些检查在 master 最新提交上全部通过 → 自动关闭。只用自带 GITHUB_TOKEN,不需要任何外部密钥。
+on:
+  workflow_run:
+    workflows:
+      - GitHub CI
+      - Funds MySQL IT
+      - Isolated authenticated Redis recovery
+      - Mini followup focused regression
+      - Nightly full CI dispatch
+      - Remote asset links
+    types: [completed]
+    branches: [master]
+permissions:
+  contents: read
+  actions: read
+  issues: write
+concurrency:
+  group: master-health
+  cancel-in-progress: false
+jobs:
+  report:
+    name: Open or close the master-red issue
+    if: github.repository == 'XXsocietyee/chengyin' && github.event.workflow_run.head_branch == 'master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: XXsocietyee/chengyin
+      RUN_NAME: ${{ github.event.workflow_run.name }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+    steps:
+      - run: |
+          set -euo pipefail
+          TITLE='master 红了(自动)'
+          gh label create master-red --color B60205 --description '自动:master 上有检查失败' --force >/dev/null
+          ISSUE=$(gh issue list --label master-red --state open --json number --jq '.[0].number // empty')
+          if [ "$CONCLUSION" = failure ] || [ "$CONCLUSION" = timed_out ]; then
+            BODY="**$RUN_NAME** 在 master \`${RUN_SHA:0:8}\` 上失败:$RUN_URL"
+            if [ -n "$ISSUE" ]; then gh issue comment "$ISSUE" --body "$BODY"
+            else gh issue create --title "$TITLE" --label master-red --body "$BODY
+
+          修好后,受监视的检查在 master 最新提交上全部通过时这个 issue 会自动关闭。"; fi
+            exit 0
+          fi
+          [ "$CONCLUSION" = success ] && [ -n "$ISSUE" ] || exit 0
+          # 只有 master 最新提交上,每个受监视工作流最近一次都不是失败,才关
+          HEAD=$(gh api repos/$GH_REPO/commits/master --jq .sha)
+          for W in 'GitHub CI' 'Funds MySQL IT' 'Isolated authenticated Redis recovery' 'Mini followup focused regression' 'Remote asset links'; do
+            C=$(gh run list --workflow "$W" --branch master --limit 1 --json conclusion,headSha --jq '.[0] | select(.headSha == "'"$HEAD"'") | .conclusion' || true)
+            case "$C" in failure|timed_out) exit 0 ;; esac
+          done
+          gh issue close "$ISSUE" --comment "master \`${HEAD:0:8}\` 上受监视的检查都已通过,自动关闭。"

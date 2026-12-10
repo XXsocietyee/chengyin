@@ -37,7 +37,8 @@ test('纸本字体栈:CyWenKai 在 "Kaiti SC" 前;外观一换上就调用', () 
   const stacks = [
     ['pages/play/flow.wxss', '.look--paper { --gk-t-font:'],
     ['pages/play/index.wxss', '.play.look--paper .chfull.is-proto .chh__t,'],
-    ['pages/play/index.wxss', '.play.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide) {'],
+    // theme-settings-1208:正文楷体只在字体「跟随风格」(story-font--hand)时强制,作者选的宋 / 黑 / 粗斜才能生效
+    ['pages/play/index.wxss', '.play.look--paper.story-font--hand .chfull.is-proto .chfull__para:not(.chfull__para--wide) {'],
     ['pages/play/index.wxss', '.play.look--paper .chfull.is-proto .chfull__opt-p {'],
     ['pages/playkit/style/gk-looks.wxss', '.gk-look--paper { --gk-t-font:'],
   ]

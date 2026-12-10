@@ -1,4 +1,4 @@
-<!-- 画面风格(theme-look-editor.js;proto-1208 theme 车道):预览常驻在上方;下方依次:一键预设 → 风格 → 主题配色 → 高级
+<!-- 画面风格(theme-look-editor.js;proto-1208 theme 车道):预览常驻在上方;下方依次:一键预设 → 风格 → 子类(配色 / 纸 / 天气 / 时段)→ 高级
      (画面 / 文字 / 弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴)。点选即生效,不另设保存键。圣诞不在可选里。 -->
 <cy-sheet show="{{lookSheetShow}}" back-guard="{{false}}" bind:close="closeLookEditor">
   <block wx:if="{{mounted.look}}"><!-- L03-228:第一次打开才建 -->
@@ -15,7 +15,7 @@
       <view class="look-presets__track">
         <view wx:for="{{lookView.presets}}" wx:key="key" class="look-preset look-pal--{{item.styleKey}} {{item.on ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="onLookPreset"
               aria-role="button" aria-label="套用预设{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="look-preset__sw atmosphere-swatch--{{item.pal}} look-font--{{item.font}}">文</view>
+          <view class="look-preset__sw atmosphere-swatch--{{item.pal}} {{item.font}}">文</view>
           <text class="look-preset__name">{{item.label}}</text>
         </view>
       </view>
@@ -29,12 +29,12 @@
       </view>
     </view>
 
-    <view class="chapter-atmosphere look-palettes" wx:if="{{lookView.palettes.length}}">
-      <view class="chapter-atmosphere__head"><text>主题配色</text></view>
+    <view class="chapter-atmosphere look-palettes" wx:if="{{lookView.hasPalettes}}"><!-- 子类行(配色 / 纸 / 天气 / 时段):有无在 JS 里算好,不读数组长度 -->
+      <view class="chapter-atmosphere__head"><text>{{lookView.palHead}}</text></view>
       <scroll-view class="chapter-atmosphere__list" scroll-x enhanced show-scrollbar="{{false}}">
         <view class="chapter-atmosphere__track look-pal--{{lookView.styleKey}}">
           <view class="chapter-atmosphere__item {{item.className}} {{item.on ? 'is-on' : ''}}" wx:for="{{lookView.palettes}}" wx:key="value" data-value="{{item.value}}"
-                bindtap="onLookPalette" aria-role="button" aria-label="主题配色：{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
+                bindtap="onLookPalette" aria-role="button" aria-label="{{lookView.palHead}}：{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">
             <text class="chapter-atmosphere__name">{{item.label}}</text>
             <text class="chapter-atmosphere__note">{{item.note}}</text><cy-icon wx:if="{{item.on}}" class="chapter-atmosphere__check" name="check" size="24" />
           </view>
@@ -53,7 +53,7 @@
           <view wx:for="{{g.rows}}" wx:for-item="x" wx:key="key" class="look-row">
             <text class="look-row__k">{{x.label}}</text>
             <view class="look-chips">
-              <view wx:for="{{x.options}}" wx:key="value" class="look-chip {{x.kind === 'font' ? 'look-font--' + item.value : ''}} {{item.on ? 'is-on' : ''}}" data-kind="{{x.kind}}" data-key="{{x.key}}" data-value="{{item.value}}" bindtap="onLookPick"
+              <view wx:for="{{x.options}}" wx:key="value" class="look-chip {{x.kind === 'font' ? item.cls : ''}} {{item.on ? 'is-on' : ''}}" data-kind="{{x.kind}}" data-key="{{x.key}}" data-value="{{item.value}}" bindtap="onLookPick"
                     aria-role="button" aria-label="{{x.label}}:{{item.label}}" aria-selected="{{item.on}}" hover-class="cy-pressed" hover-stay-time="80">{{item.label}}</view>
             </view>
           </view>
