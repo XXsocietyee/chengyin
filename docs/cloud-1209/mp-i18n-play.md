@@ -1,0 +1,3 @@
+# Lane mp-i18n-play — read docs/cloud-1209/mp-i18n-contract.md first
+Code against the contract API (mp-i18n-core implements it in parallel; if `utils/i18n.js` is not on master yet, add a minimal shim with the same API in your branch under `utils/i18n.js` and say so in the PR — the lead keeps core's version).
+Translate (dictionaries + wiring) the play side: pages/play/*, pages/playkit, pages/publishkit, pages/topic/*, pages/templatedetail/*, pages/activity/*, pages/publish/*, subpackageJourney/*, subpackagePass/*. Story/kit content from the server stays as the server sends it (English arrives via #250 when lang=en).
