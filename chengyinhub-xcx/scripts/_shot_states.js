@@ -261,7 +261,7 @@ const SAMPLE = {
 };
 // 编辑器试玩构造器没有的段:走玩家页 pickPlayKit(服务端会话视图 → kit),与真实下发同一条路
 const VIEW_SEG = {
-  compare: ['compare', { prompt: '两条时间线，哪几处对不上？', left: { title: '报纸上', events: [{ id: 'l1', label: '1934 落成' }, { id: 'l2', label: '1937 停业' }] }, right: { title: '门卫的回忆', events: [{ id: 'r1', label: '1934 落成' }, { id: 'r2', label: '1938 停业' }] } }],
+  compare: ['compare', { prompt: '两条时间线，哪几处对不上？', left: { label: '报纸上', items: [{ id: 'l1', time: '1934', text: '大楼落成' }, { id: 'l2', time: '1937', text: '舞厅停业' }] }, right: { label: '门卫的回忆', items: [{ id: 'r1', time: '1934', text: '大楼落成' }, { id: 'r2', time: '1938', text: '舞厅停业' }] } }],
   musiccorner: ['musicCorner', { title: '治愈音乐角', trackName: '店主的歌单', durationSeconds: 180 }],
   diyname: ['diyName', { title: '给你的作品起个名字', suggestions: ['梧桐信', '慢邮差'], maxLength: 16 }],
   slowtask: ['slowTask', { title: '跨日慢任务' }],
