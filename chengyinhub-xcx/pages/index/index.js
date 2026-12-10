@@ -17,8 +17,7 @@ function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
 }
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-// 2026-12-10 业主:开屏四条广告每天首开连着放,一页一条;每条最长 10 秒,「跳过」到下一条,长按「跳过」全部跳过。
-// 圣诞弹窗从第二次打开起才出(2026-12-09)
+// 开屏四条连放,每条≤10秒
 const SPLASH_CAP_MS = 10000;
 function countLaunch() {
   let n = 0;
@@ -1174,7 +1173,6 @@ Page({
     if (page !== this.data.xmasPage) this.setData({ xmasPage: page });
   },
 
-  // 本条放完 / 到 10 秒 / 点「跳过」/ 本条加载失败:换下一条,最后一条之后收尾
   nextSplash() {
     if (!this.data.splashOn || this.data.splashOut) return;
     const next = this.data.splashIdx + 1;

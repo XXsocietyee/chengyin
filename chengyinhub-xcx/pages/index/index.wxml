@@ -335,7 +335,7 @@
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
       <view wx:for="{{ads}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>
     </view>
-    <view class="hx-skip" catchtap="nextSplash" catchlongpress="endSplash" aria-role="button" aria-label="跳过这条广告，长按全部跳过" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
+    <view class="hx-skip" catchtap="nextSplash" catchlongpress="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
   </view>
 </view>
 
