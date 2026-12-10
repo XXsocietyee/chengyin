@@ -183,6 +183,9 @@ Component({
     // 判定圈(原型 dither.js .dring):对 = 彩虹边亮一下,错 = 红边;只在卡框里
     ringOn: false,
     ringBad: false,
+    /* 判定圈也画在不带卡框的内嵌玩法外面(VERDICT 1210-7);判定那一下的色差抖字 'ok' / 'bad' / '' */
+    ringHost: false,
+    chroma: '',
     /* 整屏(原型 fullShell 的 .gfull):外观世界垫在后面(worldBg = 玩家页烘好的静帧),上面压一层本外观的色(gameskin.css 216–220);
        入场 = 淡入 .45s + 1.04 → 1 缩回 .55s(games.css .gfull / .gfull.on)。内嵌(故事流里)两样都没有。 */
     worldBg: '',
@@ -254,7 +257,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { clearTimeout(this._chromaT); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -413,11 +416,18 @@ Component({
     /** 判定圈(原型 dither.js .dring):卡框外一圈发丝边亮起再淡。对 = 彩虹 1.9s,错 = 红 0.7s。
         只在卡框里;减弱动态不画(WXSS 里 .pk--reduced 直接藏)。玩法判对时调 stage.ring(false)。 */
     ring(bad) {
+      // 同一下判定经好几层进来(玩法自己 / 回执兜底 / 分发器):400ms 内同极性只画一次
+      const now = Date.now();
+      if (this._ringAt && this._ringBad === !!bad && now - this._ringAt < 400) return;
+      this._ringAt = now; this._ringBad = !!bad;
       this.wave(bad);
-      if (!this.data.card || this.data.reducedMotion) return;
+      // 原型 .dring 只在内嵌卡外(.gk--full>.dring{display:none});自画卡的内嵌玩法也圈(VERDICT 1210-7)
+      const inl = this.data.card || this.data.cardInline || cardOfHost(this).inline;
+      if (!inl || this.data.reducedMotion) return;
+      if (!this.data.card && !this.data.ringHost) this.setData({ ringHost: true });
       if (this._ringT) clearTimeout(this._ringT);
       this.setData({ ringOn: true, ringBad: !!bad });
-      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, bad ? 350 : 900);
+      this._ringT = setTimeout(() => { this._ringT = null; this.setData({ ringOn: false }); }, ms(bad ? 350 : 900));
     },
 
     /** 刚按下的位置(屏上坐标):点阵波从这儿扫出去(原型 spring.js 的 LAST_PRESS)。只记数,不 setData。 */
@@ -430,7 +440,9 @@ Component({
         玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
     wave(bad) {
       if (this.data.reducedMotion || !this.data.show) return;
+      if (this._waveSeq && this._waveBad === !!bad && Date.now() - (this._waveAt || 0) < 400) return;   // 同一下判定只扫一遍
       this._waveAt = Date.now(); this._waveBad = !!bad;
+      this._chroma(bad);
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
       const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
       this._stopWave();
@@ -491,6 +503,23 @@ Component({
         this._rcptFade = setTimeout(() => { this._rcptFade = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ 'rcpt.fade': true }); }, ms(RCPT_FADE_MS));
         this._rcptDrop = setTimeout(() => { this._rcptDrop = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ rcpt: null }); }, ms(RCPT_DROP_MS));
       }, RCPT_CHECK_MS);
+    },
+
+    /** 原型 .dchroma / .dchroma-bad:判定那一下字边出彩色(错 = 红)错位再收回(对 .6s,错 .45s)。
+        没有逐帧动画:挂类 → 换成弱一档 → 摘掉,text-shadow 过渡接着走(WXSS .st--chroma*)。 */
+    _chroma(bad) {
+      clearTimeout(this._chromaT);
+            this.setData({ chroma: bad ? 'bad' : 'ok' });
+      this._chromaT = setTimeout(() => {
+        if (!bad) this.setData({ chroma: 'ok2' });
+        this._chromaT = setTimeout(() => { this._chromaT = null; this.setData({ chroma: '' }); }, ms(bad ? 0 : 210));
+      }, ms(bad ? 135 : 150));
+    },
+    /** 分发器看见服务端刚判对 / 判错(任何玩法,内嵌和整屏都算):补那一下波 + 圈 + 色差(VERDICT 1210-7)。
+        玩法自己已经扫过的,ring / wave 的去重会挡掉。 */
+    judged(ok) {
+      if (!this.data.show) return;
+      if (ok) this.ring(false); else this.nudge();
     },
 
     /** 判定结束(通过 / 失败 / 超时)或玩法自判完成(doneTap)后整屏点一下继续 / 退出。向外冒泡跨组件,宿主 cy-playkit 接住收起。 */

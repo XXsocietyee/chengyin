@@ -23,7 +23,7 @@ function host(options={}) {
   function load(file) {
     let def;
     vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{
-      Component:d=>{def=d;}, require:name=>name.includes('play-audio-level')?require('../../pages/playkit/utils/play-audio-level.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?s=>messages.push(s):{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */},
+      Component:d=>{def=d;}, require:name=>name.includes('play-audio-level')?require('../../pages/playkit/utils/play-audio-level.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?s=>messages.push(s):name.endsWith('/motion-scale.js')?require('../../pages/playkit/utils/motion-scale.js'):{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */},
       wx,Date:{now:()=>now},Math,Number,ArrayBuffer,Int16Array,
       setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:id=>tasks.delete(id),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:id=>tasks.delete(id),
     },{filename:file});return def;
