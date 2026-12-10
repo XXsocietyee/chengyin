@@ -209,7 +209,7 @@ test('C-B2 / W3: 看全文淡出 450ms(原型 .45s);淡出途中切后台不留�
 })
 
 test('C-B3: 边走边听大数字永远是米(原型 <b>N</b><span>米</span>),不把「12.3 公里」塞进 84px 数字', () => {
-  const w = read('pages/play/components/walk-mode/index.wxml')
+  const w = read('pages/playkit/components/walk-mode/index.wxml')
   assert.match(w, /<text class="wk__m">\{\{view\.next\.arrived \? '0' : \(view\.next\.meters !== null \? view\.next\.meters : '—'\)\}\}<\/text>/)
   assert.doesNotMatch(w.split('\n').find((l) => l.includes('class="wk__m"')), /distText/)
   const v = flow.walkView({ chapter: { id: 1 }, nodes: [{ nodeId: 9, chapterId: 1, lat: 31.3, lng: 121.5 }], nextNode: { nodeId: 9, lat: 31.3, lng: 121.5, name: '远处' }, loc: { latitude: 31.2, longitude: 121.5 } })
@@ -221,17 +221,17 @@ test('C-B5: 到站卡写「到了 · 第 N 站」(全线第几站)', () => {
   const v = flow.walkView({ chapter: { id: 2 }, nodes, nextNode: nodes[2], loc: { latitude: 31.22, longitude: 121.42 } })
   assert.equal(v.next.num, 3)
   assert.equal(v.next.arrived, true)
-  assert.match(read('pages/play/components/walk-mode/index.wxml'), /<text class="wk__arr-k">到了\{\{view\.next\.num \? ' · 第 ' \+ view\.next\.num \+ ' 站' : ''\}\}<\/text>/)
+  assert.match(read('pages/playkit/components/walk-mode/index.wxml'), /<text class="wk__arr-k">到了\{\{view\.next\.num \? ' · 第 ' \+ view\.next\.num \+ ' 站' : ''\}\}<\/text>/)
 })
 
 test('C-B6: 到站卡从屏下升起(原型 walkArr translateY(110%) → none .6s cubic-bezier(.2,.9,.25,1.1))', (t) => {
-  const css = read('pages/play/components/walk-mode/index.wxss')
+  const css = read('pages/playkit/components/walk-mode/index.wxss')
   assert.match(css, /\.wk__arr \{ transform: translateY\(110%\); transition: transform \.6s var\(--cy-ease-walk\); \}/)
   assert.match(css, /\.wk__arr\.is-up, \.wk--still \.wk__arr \{ transform: none; \}/)
   assert.match(read('style/tokens.wxss'), /--cy-ease-walk: {3}cubic-bezier\(\.2,\.9,\.25,1\.1\);/)
   assert.match(read('pages/play/flow.wxss'), /var\(--cy-ease-walk\), opacity/, '胶囊同一条曲线')
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const { def, inst } = loadComponent('pages/play/components/walk-mode/index.js')
+  const { def, inst } = loadComponent('pages/playkit/components/walk-mode/index.js')
   const obs = def.observers['view.next.arrived, view.next']
   obs.call(inst, false, { name: 'A' })
   assert.equal(inst.data.up, false)
