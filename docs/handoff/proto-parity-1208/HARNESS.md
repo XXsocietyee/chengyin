@@ -34,6 +34,10 @@ MODE=games GAMES=qaPick,sort PHASES=start,wrong node scripts/_shot_states.js
 # 4) 外观模式：合成玩家主题 × 4 外观 × 5 配色（默认状态 intro,gate,read）→ $OUT/looks/<style>-<palette>-<state>.png
 MODE=looks STATES=read,tools node scripts/_shot_states.js
 
+# 5) 流程模式：读 → 解锁 → 玩 → 判定 → 继续 → 往回滚，一个主题只开一次预览、一步一帧 → $OUT/flow/<theme>-<nn>-<step>.png
+#    每帧在 manifest-flow.json 里记着正文的 scrollTop、段落种类、正文是否被藏起来（hidden）；对照 flow/proto-*.jpg 和 FLOW.md
+MODE=flow THEMES=yimao node scripts/_shot_states.js
+
 node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的文件名（检查参数用）
 ```
 
@@ -45,7 +49,7 @@ node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的�
 | `OUT` | 默认 `<repo>/.lane-logs/mp-states` |
 | `THEMES` | 键（`yimao chidao qifeng yeye jiuwu`）或中文名 |
 | `STATES` | 下面 9 个状态名的子集 |
-| `MODE` | `states`、`games` 或 `looks` |
+| `MODE` | `states`、`games`、`looks`、`frames` 或 `flow` |
 | `LOOK` | `STYLE/PALETTE` |
 | `GAMES` | 原型 `KIT_GROUPS` 键 |
 | `PHASES` | `start`、`correct`、`wrong` 的子集 |

@@ -114,11 +114,11 @@
 .cfs__bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-size: 100% 100%; }
 .cfs__cy { opacity: .66; } /* 压在深色底上 = 阅读面 .look-city__veil 中段那层暗 */
 .cfs__cr { position: absolute; right: 24rpx; bottom: 6rpx; font-size: 18rpx; color: rgba(255,255,255,.5); } /* ds-ok CC BY 署名,压在三颗钮下面的底边 */
-.cfs__top { position: absolute; left: 0; right: 0; top: 200rpx; text-align: center; color: var(--lk-ink, #F3EFE6); opacity: 0; transform: translateY(19rpx); transition: opacity .9s .4s, transform .9s .4s; } /* ds-ok 原型定值 */
+.cfs__top { position: absolute; left: 0; right: 0; top: 200rpx; text-align: center; color: var(--lk-ink, #F3EFE6); opacity: 0; transform: translateY(19rpx); transition: opacity calc(.9s*var(--ms,1)) calc(.4s*var(--ms,1)), transform calc(.9s*var(--ms,1)) calc(.4s*var(--ms,1)); } /* ds-ok 原型定值 */
 .cfs.is-on .cfs__top { opacity: 1; transform: none; }
 .cfs__tk { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .3em; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
 .cfs__tt { margin-top: 15rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; } /* ds-ok 原型定值 */
-.cfs__wrap { position: absolute; left: 50%; top: 365rpx; width: 577rpx; height: 808rpx; margin-left: -288.5rpx; perspective: 2115rpx; opacity: 0; transform: translateY(-231rpx) scale(.8); transition: opacity .6s ease, transform 1.2s cubic-bezier(.22,1.25,.36,1); }
+.cfs__wrap { position: absolute; left: 50%; top: 365rpx; width: 577rpx; height: 808rpx; margin-left: -288.5rpx; perspective: 2115rpx; opacity: 0; transform: translateY(-231rpx) scale(.8); transition: opacity calc(.6s*var(--ms,1)) ease, transform calc(1.2s*var(--ms,1)) cubic-bezier(.22,1.25,.36,1); }
 .cfs__wrap.is-in { opacity: 1; transform: none; }
 /* proto-gates-1208 进场的 rotateY(-540deg) → 0 由 card.wxs 跑原型那条弹簧(k90 / c13,过冲 ≈ +19° 在 0.53s),不再用一条贝塞尔近似 */
 .cfs__card { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform-style: preserve-3d; }
@@ -151,7 +151,14 @@
 .cfs__acts { position: absolute; left: 46rpx; right: 46rpx; bottom: max(65rpx, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 19rpx; }   /* finale-r7b 原型 bottom 34px 已含底部安全区;再叠一份会把三颗钮推上来盖住「左右拖动」提示 */
 .cfs__btn { box-sizing: border-box; height: 96rpx; border-radius: 48rpx; display: flex; align-items: center; justify-content: center; font-size: 29rpx; line-height: 1; font-weight: 800; background: var(--lk-ink, #F3EFE6); color: var(--lk-bg, #05060F); } /* ds-ok 原型 .fin__acts button */
 .cfs__btn--s { background: var(--lk-ctl, rgba(255,255,255,.08)); color: var(--lk-ink, #F3EFE6); border: 1rpx solid rgba(var(--lk-ink-rgb, 243,239,230), .16); } /* ds-ok 原型 .fin__acts button.s */
-.cf--reduced .cfs__top, .cf--reduced .cfs__wrap { transition: none; opacity: 1; transform: none; }
+.cfs__acts .cfs__btn { opacity: 0; transform: translateY(19rpx); transition: opacity calc(.5s*var(--ms,1)) ease, transform calc(.5s*var(--ms,1)) ease; } /* ds-ok motion-finale-1210 三颗钮依次浮上(原型 shv 10px) */
+.cfs__acts { pointer-events: none; }
+.cfs__acts.is-on { pointer-events: auto; }
+.cfs__acts.is-on .cfs__btn { opacity: 1; transform: none; }
+.cfs__acts.is-on .cfs__btn:nth-child(2) { transition-delay: calc(80ms*var(--ms,1)); }
+.cfs__acts.is-on .cfs__btn:nth-child(3) { transition-delay: calc(160ms*var(--ms,1)); }
+/* 减动效:只淡入,不落、不转、不错开 */
+.cf--reduced .cfs__top, .cf--reduced .cfs__wrap, .cf--reduced .cfs__acts .cfs__btn:nth-child(n) { transform: none; transition: opacity calc(.3s*var(--ms,1)); transition-delay: 0s; }
 /* 每种外观一种卡面(原型 [data-look=*] .sc__face / .sc__foil;组件样式隔离,按根节点 cf--v-* 分。星尘 = 星尘与圣诞;纸本 = brush;末世 = fog;城市 = board) */
 .cf--v-pyramid .cfs__face, .cf--v-knit .cfs__face { background: radial-gradient(120% 80% at 50% 0%, #1D1F26, #08080A); } /* ds-ok 原型定值 */
 .cf--v-brush .cfs__face { background: var(--lk-card, #F4EEE0); border-radius: 12rpx; } /* ds-ok 原型定值 */

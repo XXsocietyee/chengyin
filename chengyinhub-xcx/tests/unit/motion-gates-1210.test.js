@@ -129,7 +129,7 @@ test('组件慢放 ×3:计时、毛笔字延迟、站牌点延迟、三棱锥转
   try {
     const st = inst(def, { look: { style: 'STARDUST' } })
     def.lifetimes.attached.call(st)
-    assert.equal(st.data.msc, 3); assert.equal(st.data.pre, true)
+    assert.equal(st.data.ms, 3); assert.equal(st.data.pre, true)
     st._v = 'pyramid'
     const t = timers(() => st._gateIntro(st.data.info))
     assert.deepEqual([st.data.prism.delay, st.data.prism.ms, st.data.prism.sc], [1140, 1950, 3])
@@ -186,7 +186,73 @@ test('WXSS:章节门的过渡时长都乘 --ms;时值与曲线照原型', () => 
   ]
   want.forEach((w) => assert.ok(css.includes(w), w))
   const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
-  assert.match(wxml, /style="--ms:\{\{msc\}\};"/)
+  assert.match(wxml, /style="--ms:\{\{ms\}\};"/)
   assert.match(wxml, /transition-delay:\{\{item\.d\}\}ms,\{\{item\.d\}\}ms,\{\{item\.e\}\}ms;/)
-  assert.match(read('pages/playkit/components/chapter-flip/index.js'), /\], MS\.ms\(420\), \(\) =>/, '石印按下 .42s cubic-bezier(.3,1.5,.5,1) × 慢放')
+  assert.match(read('pages/playkit/components/chapter-flip/index.js'), /\], msScaled\(420\), \(\) =>/, '石印按下 .42s cubic-bezier(.3,1.5,.5,1) × 慢放')
+})
+
+/* ---- lead DevTools 复核(#267):星尘面上的章节照片没了;末世门只有大号「1」在淡,没有天气 ---- */
+test('三棱锥:逐帧只写 .cfp__rot 与 .cfp__sh,绝不 setStyle 面(setStyle 整组覆盖会抹掉面的宽高 / 3D 变换 = 照片窗消失)', () => {
+  const clock = { t: 0 }, P = loadPrism(clock)
+  const touched = []
+  const face = () => ({ setStyle(s) { touched.push(s) } })
+  const v = view(() => true)
+  const sel = v.ins.selectAllComponents
+  v.ins.selectAllComponents = (q) => (q === '.cfp__f' ? [face(), face(), face()] : sel(q))
+  P.arm(G.prismMotion(2, 1, false), null, v.ins); runner(clock, v.frames)(2000)
+  assert.deepEqual(touched, [])
+  const src = read('pages/playkit/utils/wxs/gate-prism.wxs').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')
+  assert.doesNotMatch(src, /\.cfp__f/)
+  // 面的几何仍在 WXML 行内,照片窗在面里
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
+  assert.match(wxml, /class="cfp__f" style="\{\{item\.style\}\}"/)
+  assert.match(wxml, /<image wx:if="\{\{item\.img\}\}" class="cfp__img" src="\{\{item\.img\}\}"/)
+  const lay = G.prismLayout([{ cover: 'prev' }, { cover: 'cat' }, { cover: 'topic' }], 0, 1)
+  assert.equal(lay.faces[0].img, 'cat', '第一章正对的面 = 这一章的照片')
+})
+
+function ctx2d() {
+  const log = { fills: [], strokes: 0 }
+  const c = { save() {}, restore() {}, beginPath() {}, moveTo() {}, lineTo() {}, arc() {}, fill() {}, fillRect(x, y, w, h) { log.fills.push(c.fillStyle) }, stroke() { log.strokes++ },
+    createRadialGradient: () => ({ addColorStop() {} }), drawImage() {}, log }
+  return c
+}
+test('末世门的天气(原型 weather.js d_survival):默认 = 雷暴,门一出来先劈一道(整屏亮 .62 + 闪电),雨丝 170 条斜着落', () => {
+  assert.deepEqual(['DEFAULT', 'BLUE', 'RED', 'YELLOW', 'WHITE', ''].map((p) => G.weatherOf({ palette: p })), ['storm', 'snow', 'rain', 'clear', 'fog', 'storm'])
+  const f = G.weatherField('storm', 390, 844, 1, 0), c = ctx2d()
+  assert.equal(f.drops.length, 170)
+  const y0 = f.drops[0].y, x0 = f.drops[0].x
+  G.drawWeather(c, f, 16)
+  assert.ok(f.lit > 0.9 && f.bolt.length > 10, '第一帧就闪')
+  assert.ok(c.log.fills.some((s) => /^rgba\(205,214,255,0\.6/.test(s)), '整屏一亮')
+  assert.ok(c.log.strokes >= 170, '雨丝 + 闪电都画了')
+  assert.ok(f.drops[0].y > y0 && f.drops[0].x < x0, '雨往下、往左斜')
+  for (let t = 32; t < 1000; t += 16) G.drawWeather(c, f, t)
+  assert.equal(f.lit, 0, '频闪最多 .26+.1+.2s 后熄掉')
+  assert.ok(f.flashAt >= 1.6 && f.flashAt <= 4.8 + 0.1, '下一道 1.6–4.8s 后')
+  assert.equal(G.weatherField('rain', 390, 844, 1, 0).drops.length, 54, '红 = 轻雨 170×.32')
+  assert.equal(G.weatherField('snow', 390, 844, 1, 0).flakes.length, 230, '蓝 = 雪 230 片')
+  for (const w of ['clear', 'fog']) { const q = G.weatherField(w, 390, 844, 1, 0); assert.equal(q.drops.length + q.flakes.length, 0, w + ':静的天') }
+})
+
+test('末世门的天气慢放:×3 走三倍时间 = 原速一倍', () => {
+  const a = G.weatherField('snow', 390, 844, 1, 0), b = G.weatherField('snow', 390, 844, 3, 0), c = ctx2d()
+  for (let i = 1; i <= 40; i++) { G.drawWeather(c, a, i * 16, () => 0.5); G.drawWeather(c, b, i * 48, () => 0.5) }
+  a.flakes.forEach((p, i) => { assert.ok(Math.abs(p.x - b.flakes[i].x) < 1e-6 && Math.abs(p.y - b.flakes[i].y) < 1e-6) })
+})
+
+test('组件:末世门挂上活的天(画在画布上、压在雾层下面),减动效只留静的天', () => {
+  const { def, restore } = load(1)
+  try {
+    const fog = inst(def, { look: { style: 'SURVIVAL', palette: 'BLUE' } }); fog._v = 'fog'
+    timers(() => fog._gateIntro(fog.data.info))
+    assert.equal(fog._wx.wx, 'snow'); assert.ok(fog._wxSky, '静的天烘好了')
+    fog._brush = null; fog._board = null; fog._scene = { show: false }; fog._turn = null; fog._flash = 0; fog._shards = []; fog._waves = []; fog._confetti = []; fog._confettiUntil = 0; fog._tiles = []; fog._sparks = []
+    assert.equal(fog._idle(Date.now()), false, '天气在动,画布逐帧')
+    const rm = inst(def, { look: { style: 'SURVIVAL' }, reducedMotion: true }); rm._v = 'fog'
+    timers(() => rm._gateIntro(rm.data.info))
+    assert.equal(rm._wx, null); assert.ok(rm._wxSky)
+  } finally { restore() }
+  const wxml = read('pages/playkit/components/chapter-flip/index.wxml')
+  assert.ok(wxml.indexOf('id="cf"') < wxml.indexOf('class="fog__under"'), '画布(天)在 gate__under / 天色层下面,跟原型 gateFog 同序')
 })

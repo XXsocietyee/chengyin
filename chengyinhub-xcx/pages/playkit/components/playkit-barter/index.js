@@ -58,6 +58,7 @@ Component({
     submitting: false,
     cooldownLeft: 0,
     cooldownPct: 0,
+    gres: null,
   },
   observers: {
     failureSeq(value) {
@@ -81,6 +82,7 @@ Component({
       if (this.data.submitting) this.setData({ submitting: false });
       // 重进页面:服务端记着上一份交过的计划,按它摆回去(通过了就是那份赢的计划,错了就接着改)
       const kept = (this.data.lastOrder || []).length && this.data.attempts > 0 ? this.data.lastOrder.slice() : [];
+      gkResult.reset(this);
       this._render(kept);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
@@ -101,12 +103,14 @@ Component({
         const goal = ((this.data.v && this.data.v.goals) || []).map((g) => g.label).filter(Boolean).join('、');
         if (stage) { gkResult.judge(this, false); stage.win(goal ? '换到了' + goal : ''); }   // 原型 api.ok:[15,40,25] 一次 + 彩色抖点波
       } else {
-        if (stage) gkResult.judge(this, true);
+        // 原型 api.bad:✗ + 一句,2.2s 淡、2.7s 收(以前这一行一直挂着)。自己交的才震 + 波;重进 / 别处来的回执只摆字
+        const line = (this.data.v && this.data.v.wrongLine) || this.data.lastFeedback || '';
+        if (line) gkResult.bad(this, line, { silent: !stage }); else if (stage) gkResult.judge(this, true);
         if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); } },
+  lifetimes: { detached() { clearCooldown(this); gkResult.clearTimers(this); } },
   methods: {
     _render(order) {
       const v = plan.view(config(this.data), order, receipt(this.data));

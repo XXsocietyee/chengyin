@@ -25,11 +25,12 @@ function paint(ins, st, t) {
   if (!rotor) { st.miss = (st.miss || 0) + 1; if (st.seen || st.miss > LOST) st.run = false; return -1; }   // 还没挂上:下一帧再找;挂上过又没了 = 门已卸下
   st.seen = true; st.miss = 0;
   rotor.setStyle({ transform: 'translateY(' + st.h + 'px) rotateX(' + st.x + 'deg) rotateY(' + (-rot).toFixed(3) + 'deg)' });
-  var sh = ins.selectAllComponents('.cfp__sh'), fs = ins.selectAllComponents('.cfp__f');
+  // 只压暗 .cfp__sh。不对 .cfp__f 写 z-index:setStyle 整组覆盖元素的内联 style,会抹掉 WXML 里面的宽高 / 位置 / rotateY·translateZ·rotateX,
+  // 面就塌了、照片窗没了(motion-gates-1210 lead 开发者工具复核:灰三角、没有章节照片)。preserve-3d 下前后本来就按深度排,不需要 z-index。
+  var sh = ins.selectAllComponents('.cfp__sh');
   for (var i = 0; i < 3; i++) {
     var rel = ((i * 120 - rot) % 360 + 540) % 360 - 180, a = Math.abs(rel);
     if (sh[i]) sh[i].setStyle({ opacity: clamp(a / 80, 0, 0.85).toFixed(3) });
-    if (fs[i]) fs[i].setStyle({ 'z-index': 10 - Math.round(a / 30) });
   }
   return k;
 }

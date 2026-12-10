@@ -181,4 +181,67 @@ function drawDust(ctx, f, now) {
   return t < f.ms + 6000;
 }
 
-module.exports = { KNIT, knitTitle, brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust };
+/* ---------- 末世门的天气(motion-gates-1210,原型 gates.js gateShell → World(fam survival) → weather.js d_survival)----------
+ * 原型的门底下是一整块活的天:雷暴 = 雨丝 + 远处云里的闷闪 + 整屏一亮(频闪)+ 一道带分叉的闪电;雨 = 轻雨丝;雪 = 三层雪;晴 / 雾只有静的天。
+ * 天色渐变由组件用 fogSkyFor 同一组色铺底(上面的天色层也是它);这里只放每帧动的那几样。
+ * 原型 World 的 t 是页面时钟,flashAt = 1.2 + r·2 早已过去 → 门一出来第一帧就劈一道,之后每 1.6–4.8s 一道。 */
+function weatherOf(look) { return WEATHER_OF[String((look && look.palette) || '').toUpperCase()] || 'storm'; }
+const WX_FX = { clear: {}, snow: { snow: 1 }, storm: { rain: 1, bolt: true }, rain: { rain: 0.32, light: true }, fog: {} };
+/** W×H(CSS px)、sc 慢放倍数、t0 起始时刻(ms)。粒子用原型 rng(31) 固定种子 */
+function weatherField(weather, W, H, sc, t0) {
+  const P = WX_FX[weather] || WX_FX.storm, r = rng(31);
+  return { wx: weather in WX_FX ? weather : 'storm', P, W, H, k: sc > 0 ? sc : 1, t0, last: t0,
+    drops: Array.from({ length: P.rain ? Math.round(170 * P.rain) : 0 }, () => ({ x: r() * W * 1.5, y: r() * H, z: Math.pow(r(), 2.2) })),
+    flakes: Array.from({ length: P.snow ? 230 : 0 }, () => ({ x: r() * W, y: r() * H, z: Math.pow(r(), 1.8), ph: r() * 6.28 })),
+    flashAt: 0, flashT: -9, glowAt: 0, glowT: -9, glowX: 0, strobe: null, bolt: null, forks: [] };
+}
+/** 画一帧(透明底上叠);rnd 给测试换随机源 */
+function drawWeather(ctx, f, now, rnd) {
+  const R = rnd || Math.random, W = f.W, H = f.H, P = f.P, t = (now - f.t0) / 1000 / f.k, dt = Math.min(0.05, Math.max(0, (now - f.last) / 1000 / f.k)) || 0.016;
+  f.last = now;
+  if (P.bolt) {
+    if (t >= f.flashAt) {
+      f.flashT = t; f.flashAt = t + 1.6 + R() * 3.2;
+      f.strobe = R() < 0.6 ? [0, 0.09 + R() * 0.06, 0.26 + R() * 0.1] : [0, 0.12];
+      let x = W * (0.2 + R() * 0.65), y = 0; f.bolt = [[x, y]]; f.forks = [];
+      while (y < H * 0.92) {
+        y += 14 + R() * 24; x += (R() - 0.5) * 34; f.bolt.push([x, y]);
+        if (R() < 0.3) { const fk = [[x, y]]; let fx = x, fy = y; for (let j = 0; j < 4; j++) { fx += (R() < 0.5 ? -1 : 1) * (10 + R() * 22); fy += 16 + R() * 22; fk.push([fx, fy]); } f.forks.push(fk); }
+      }
+    }
+    if (t > f.glowAt) { f.glowAt = t + 0.5 + R() * 1.5; f.glowT = t; f.glowX = W * R(); }
+    const gl = t - f.glowT;
+    if (gl < 0.22) { const a = 0.28 * (1 - gl / 0.22), g = ctx.createRadialGradient(f.glowX, H * 0.12, 0, f.glowX, H * 0.12, W * 0.7); g.addColorStop(0, 'rgba(170,185,255,' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(170,185,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+    const fl = t - f.flashT; let k = 0;
+    (f.strobe || []).forEach((s0) => { const d = fl - s0; if (d >= 0 && d < 0.2) k = Math.max(k, d < 0.03 ? 1 : 1 - (d - 0.03) / 0.17); });
+    f.lit = k;
+    if (k > 0) {
+      ctx.fillStyle = 'rgba(205,214,255,' + (0.62 * k).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+      if (f.bolt) {
+        ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.shadowColor = 'rgba(190,205,255,1)'; ctx.shadowBlur = 34; ctx.strokeStyle = 'rgba(255,255,255,' + k.toFixed(3) + ')';
+        const line = (pts, w) => { ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke(); };
+        line(f.bolt, 4.2); ctx.shadowBlur = 0; line(f.bolt, 1.8); ctx.shadowBlur = 18; f.forks.forEach((fk) => line(fk, 1.4)); ctx.restore();
+      }
+    }
+  }
+  if (f.drops.length) {
+    const slant = f.wx === 'rain' ? 0.16 : 0.5;
+    f.drops.forEach((d) => {
+      const sp = (P.light ? 380 + d.z * 520 : 620 + d.z * 1000) * dt; d.y += sp; d.x -= sp * slant;
+      if (d.y > H + 40) { d.y = -60; d.x = R() * W * 1.5; }
+      const L = P.light ? 9 + d.z * 22 : 18 + d.z * 60;
+      ctx.strokeStyle = 'rgba(225,233,242,' + (0.12 + d.z * 0.22).toFixed(3) + ')'; ctx.lineWidth = P.light ? 0.5 + d.z * 0.6 : 0.7 + d.z * 1.3;
+      ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + L * slant, d.y - L); ctx.stroke();
+    });
+  }
+  f.flakes.forEach((fk) => {
+    fk.y += (18 + fk.z * 60) * dt; fk.x += Math.sin(t * 0.7 + fk.ph) * (6 + fk.z * 18) * dt;
+    if (fk.y > H + 12) { fk.y = -12; fk.x = R() * W; }
+    const rad = fk.z < 0.55 ? 1 + fk.z * 2.4 : fk.z < 0.9 ? 2.6 + (fk.z - 0.55) * 9 : 6 + (fk.z - 0.9) * 70;
+    if (fk.z > 0.55) { const g = ctx.createRadialGradient(fk.x, fk.y, 0, fk.x, fk.y, rad); g.addColorStop(0, 'rgba(255,255,255,' + (fk.z > 0.9 ? 0.55 : 0.8) + ')'); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; }
+    else ctx.fillStyle = 'rgba(255,255,255,' + (0.55 + fk.z * 0.4).toFixed(3) + ')';
+    ctx.beginPath(); ctx.arc(fk.x, fk.y, rad, 0, 6.29); ctx.fill();
+  });
+}
+
+module.exports = { KNIT, knitTitle, brushChars, brushTimes, sealLayout, boardScatter, FOG, captionAt, variantFor, chineseNo, boardPoints, drawSeal, fogSky, fogSkyFor, brushProgress, FONT, prismGeom, prismLayout, prismMotion, dustField, drawDust, weatherOf, weatherField, drawWeather };

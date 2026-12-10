@@ -91,7 +91,7 @@ test('P-09 第三轮:交过之后滚筒收矮,只留中间那个数', () => {
   const page = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
   const pageCss = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxss'), 'utf8')
   // AUDIT-1122 L01-131:内嵌玩法块的静态变量收成类(取值不变)
-  assert.match(page, /item\.kind === 'kit'\}\}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none">/)
+  assert.match(page, /item\.kind === 'kit'\}\}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none"/)   // proto/flow-1210:同一个标签末尾多一个 style(继续后撑住高度),其余不变
   assert.match(pageCss, /\.chfull__kit\{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; \}/)
 })
 

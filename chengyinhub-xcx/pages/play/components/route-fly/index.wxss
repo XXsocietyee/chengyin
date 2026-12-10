@@ -40,6 +40,7 @@
 .vm__attr { position:absolute; right:12px; bottom:8px; z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
 .m3--light .vm__attr { color:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:var(--black, 1); pointer-events:none; } /* ds-ok 原型 .op2__black */
+.op2__fx { position:absolute; left:0; top:0; width:100%; height:100%; z-index:3; pointer-events:none; } /* 开场彩纸(原型 .op2__fx):黑幕(4)、路线卡(5)之下 */
 .op2__black.off { opacity:0; } /* 黑幕退完由类收尾,不只靠每帧的 --black(r7 开发者工具飞越整屏黑) */
 /* 穿过云层:三团盖住画面,从 scale(1) opacity 0.9 放到 scale(2.6) opacity 0。样式每帧由 --clo / --cls 写入。 */
 .m3cloud { position:absolute; left:0; top:0; right:0; bottom:0; z-index:3; pointer-events:none; opacity:var(--clo, 0); transform:scale(var(--cls, 1)); transform-origin:50% 50%; }

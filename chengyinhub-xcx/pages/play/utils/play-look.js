@@ -10,7 +10,9 @@ const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
 const flipGates = require('./flip-gates.js');
 const paperFont = require('./paper-font.js');
+const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
 const TYPED_MAX = 400;
+const FLY_HOLD_MS = 700;
 /** 同一批显形逐条错开(秒,写进 --d):阅读面 read-stagger 档。 */
 const READ_STAGGER_S = readingMotion.READ_STAGGER_MS / 1000;
 /** 抬手前这么久内还在滚 = 这是一次拖动 / 惯性,不是点。 */
@@ -115,9 +117,35 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
+      this._syncCityFrame();
+    },
+    /** 城市静帧按章轮换(第 i 章取 i % 3 帧) */
+    _syncCityFrame() {
+      const look = this._look, d = this.data || {};
+      if (!look || look.legacy || look.style !== 'CYBER') return;
+      const url = cityBg.cityBgFor(look, cityBg.frameForChapter(d.chapterCards, (d.chapter || {}).id));
+      if (url !== d.lookCity) this.setData({ lookCity: url });
+    },
+    /** 故事地图飞入:铺好(全景)后停一拍,平移到下一站再拉近一级;平面 */
+    _mapFlyIn() {
+      const d = this.data || {}, n = d.nextNode, lat = n && Number(n.lat), lng = n && Number(n.lng);
+      this._flyPlan = d.reducedMotion || d.teamFollowKey || !lat || !lng ? null : { lat, lng };
+    },
+    onStoryMapUpdated() {
+      const plan = this._flyPlan;
+      if (!plan) return;
+      this._flyPlan = null;
+      clearTimeout(this._flyTimer);
+      this._flyTimer = setTimeout(() => {
+        const on = () => !pageGone(this) && this.data.storyMap, map = on() && this.selectComponent('#storyMap'), ctx = map && map.getMapContext();
+        if (!ctx || !ctx.moveToLocation) return;
+        try {
+          ctx.moveToLocation({ latitude: plan.lat, longitude: plan.lng, complete: () => { if (on() && ctx.getScale) ctx.getScale({ success: (r) => { if (on()) map.zoomTo(Math.round(r.scale) + 1); } }); } });
+        } catch (e) { /* 老基础库 */ }
+      }, FLY_HOLD_MS);
     },
     /** 第九轮 m4 第 2 项:底图按外观选(纸本 paper、夜城 2077、其余 black)。layer-style 不能运行时改:
      *  第一次外观落定才放地图出来;同一页里外观真变了,先撤地图、下一拍按新样式重建,不在旧图上改属性。 */
@@ -192,16 +220,18 @@ function methods() {
       const chars = parts.map((ch, k) => {
         const a = Math.random() * 6.283, dist = 30 + Math.random() * 50;
         const stop = /[。！？…]/.test(ch), pause = /[，、；：,.]/.test(ch);
-        let i = pen ? acc : k;
-        if (follow && st === 'PAPER') { i = ms / 46; ms += 32.3 * (stop || pause ? 0.45 : 0.78 + Math.random() * 0.5) + (stop ? 148 : pause ? 77 : 0); }
+        let i = pen ? acc : k, w = 0;
+        // motion-story 1/4:笔在这个字里走多久(--w,ms)—— 原型 paperWrite 每行一条 clip,关键帧逐字推进、字内先快后落;这里每字一条 clip 走 w
+        if (follow && st === 'PAPER') { i = ms / 46; w = 32.3 * (stop || pause ? 0.45 : 0.78 + Math.random() * 0.5); ms += w + (stop ? 148 : pause ? 77 : 0); }
         else if (follow && st === 'CYBER') { i = ms / 46; ms += (stop || pause ? 120 : 18 + Math.random() * 34) / 1.8; }
         else if (follow && st === 'STARDUST') i = Math.floor(k / LINE_CHARS) * lineGap / 14;
         else if (fx === 'mist') i = (k / n) * span * 0.45 + Math.random() * span * 0.55;
-        const rec = { i: typeof i === 'number' && i % 1 ? +i.toFixed(2) : i, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * dist).toFixed(1), dy: (Math.sin(a) * dist).toFixed(1) };
+        const rec = { i: typeof i === 'number' && i % 1 ? +i.toFixed(2) : i, ch, r: Math.random().toFixed(3), dx: (Math.cos(a) * dist).toFixed(1), dy: (Math.sin(a) * dist).toFixed(1), w: +w.toFixed(1) };
         acc += pen ? (stop ? 6 : pause ? 4 : 1) : 1;
         return rec;
       });
-      return { fx, typedKey: tk, chars };
+      // 末世:整段从模糊里清出来的时长 = span + 500(原型 revealText survival 的 --mist)
+      return fx === 'mist' ? { fx, typedKey: tk, chars, mist: Math.round(span + 500) } : { fx, typedKey: tk, chars };
     },
     /** 本局读过(打完)的段:内存一份 + 续玩存储一份(按账号 + 局号隔离,预览不存)。 */
     _typedSet() {
@@ -396,4 +426,4 @@ function cinHoldMs(fam, n) {
   const k = n > 90 ? 1.8 : 1;
   return 300 + Math.min(900, fam === 'paper' ? n * 46 / k : fam === 'cyber' ? n * 35 / k + 200 : 900);
 }
-module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs };
+module.exports = { methods, typedKey, READ_STAGGER_S, readLiteDevice, CHAR_FX_HEAD, CHAR_FX_MAX_LEN, LOOK_FX, springSamples, cinHoldMs, FLY_HOLD_MS };
