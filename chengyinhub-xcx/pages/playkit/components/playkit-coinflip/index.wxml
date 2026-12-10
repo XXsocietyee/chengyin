@@ -3,6 +3,7 @@
      点按钮或点硬币都抛,摇一摇照旧;结果永远是服务端 FLIP_COIN 给的那一面,画布只是把它翻出来。
      2026-12-08 kitsB:外框换成原型的 .gk(内嵌 = 台面那张卡里的内容,整屏 = .gk--full:题目把台面顶到下面,按钮顺排在最后,不再贴屏底);
      眉题「抛硬币」+ 题目(商家那句);落定后按钮行撤掉,520ms 后出结果行:点阵勾 +「正面：…」+「继续」。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="gk cf {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced cf--reduced' : ''}} {{land ? 'cf--land' : ''}} {{thud ? 'cf--thud' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__k pe pe--blur">抛硬币</view>
@@ -26,7 +27,7 @@
       <view class="acts cf__acts pe pe--up" wx:if="{{!shown}}">
         <view class="sbtn2 pri {{flipping ? 'sbtn2--off' : ''}}" bindtap="onFlip"
               aria-role="button" aria-label="{{flipping ? '硬币翻转中' : '抛硬币'}}" aria-disabled="{{flipping}}"
-              hover-class="sbtn2--press" hover-stay-time="60">{{flipping ? '翻着…' : '抛硬币'}}</view>
+              bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(flipping) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="60">{{flipping ? '翻着…' : '抛硬币'}}</view>
       </view>
     </view>
 
@@ -35,7 +36,7 @@
       <cy-gk-mark class="cf__mark" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sbtn2 pri" catchtap="onClose" aria-role="button" aria-label="继续"
-            hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>
