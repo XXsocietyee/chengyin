@@ -6,6 +6,7 @@
 // 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
+const FV = require('../../utils/fly-video.js');   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 const CF = require('../../utils/confetti.js');   // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次
 const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
@@ -44,9 +45,11 @@ Component({
     pal: { type: String, value: 'default' },
     reducedMotion: { type: Boolean, value: false },
     noClouds: { type: Boolean, value: false },   // 外观「开场云层 · 关」(theme-look INTRO):不穿云
+    video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
   data: {
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
+    vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0,
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
@@ -61,6 +64,9 @@ Component({
   },
   lifetimes: {
     attached() {
+      // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
+      const v = arrify(this.data.video);
+      if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { this._vid = v; this._vStart(0); }
       // wx:if 创建时 layout 已经在 properties 上,observer 不会为这个初值再跑,平面就不画,读数停在 0/0
       this._try();
       // 看门狗(r7 开发者工具实测:组件挂上了,ready 一直 false、vars 空 → 整屏黑):初始化不靠图、不靠 observer,没好就每 300ms 再试;
@@ -71,10 +77,10 @@ Component({
         if (n === 15) this.setData({ blackOff: true });
         if (n < 50) return;
         clearInterval(this._wd);
-        if (!this._leg && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
+        if (!this._leg && !this._vid && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._fxOff = true; },
+    detached() { this._stop(); clearInterval(this._wd); this._vClear(); this._fxOff = true; },
   },
   methods: {
     /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
@@ -98,15 +104,73 @@ Component({
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1, x: +p.x.toFixed(1), y: +p.y.toFixed(1) }));
       const S0 = pts[0]; const SN = pts[pts.length - 1];
       this.setData({
-        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;', segs, pins, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;', segs, pins, pinsN: pins.length, pinState: pins.map(() => ''), start: { x: S0.x, y: S0.y }, flag: { x: SN.x, y: SN.y }, plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
+        if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
         if (this._autoplay !== false) this.play();
       });
       // 底图:烘好的图优先;没有就按原型 VMPAL 现画街区。建好之后再取,取不到也不影响开飞
       if (!this.data.img) this._street();
+    },
+    /* ---------- 开场视频 ---------- */
+    _vClear() { if (this._vt) clearTimeout(this._vt); this._vt = null; if (this._vmax) clearTimeout(this._vmax); this._vmax = null; if (this._ct) clearTimeout(this._ct); this._ct = null; },
+    /** 播第 i 个候选(本外观 → default);2.5s 还没开播就退回动画 */
+    _vStart(i) {
+      const v = this._vid; if (!v) return;
+      if (i >= v.srcs.length) { this._vFail(); return; }
+      this._vi = i; this._vPlaying = false; this._vClear();
+      this.setData({ vmode: 'video', vsrc: v.srcs[i], vposter: (v.posters || [])[i] || '', vshow: false, blackOff: true });
+      // 2.5s 还没开播(减弱动效时:还没拿到时长、跳不到最后一帧)→ 退回动画
+      this._vt = setTimeout(() => { if (!this._vPlaying) this._vFail(); }, FV.WAIT_MS * motionScale());
+    },
+    /** 片子不行:收起视频,交给原来的动画(布局还没到就等 _build 自己起跑) */
+    _vFail() {
+      if (!this._vid) return;
+      this._vid = null; this._vClear();
+      this.setData({ vmode: '', vsrc: '', vposter: '', vshow: false, blackOff: false });
+      if (this._tl && !this._begun) this.play();
+    },
+    onVErr() { if (this._vid && this.data.vmode === 'video' && !this._vPlaying) this._vStart((this._vi || 0) + 1); },
+    /** 真开播了(play / timeupdate):视频才显出来(之前垫首帧图,安卓上原生视频首帧前是黑的) */
+    onVPlay() {
+      if (!this._vid || this._vPlaying) return;
+      this._vPlaying = true; this._vClear();
+      this.setData({ vshow: true });
+      this._vmax = setTimeout(() => this._vEnd(), FV.MAX_MS * motionScale());
+    },
+    /** 减弱动效:跳到最后一帧,卡直接在位 */
+    onVMeta(e) {
+      if (!this._vid || !this.data.reducedMotion || this._vPlaying) return;
+      this._vPlaying = true; this._vClear();
+      const d = Number(e && e.detail && e.detail.duration) || 0;
+      try { wx.createVideoContext('flyVideo', this).seek(Math.max(0, d - 0.05)); } catch (err) { /* 定不了帧就停在首帧图 */ }
+      this.setData({ vshow: true });
+      this._vCard(true);
+    },
+    /** 播完:停在最后一帧,路线卡按原型动作浮上 */
+    _vEnd() {
+      if (!this._vid || this.data.vmode === 'end') return;
+      this._vClear();
+      try { wx.createVideoContext('flyVideo', this).pause(); } catch (e) { /* 已停 */ }
+      this.setData({ vmode: 'end', vshow: true });
+      this._vCard(false);
+    },
+    onVEnd() { this._vEnd(); },
+    /** 卡片入场:RF.cardFrame 与开场时间线同一条曲线;读数四格依次浮上(gkIn .6s,间隔 80ms) */
+    _vCard(settled) {
+      const ms = motionScale(); const t0 = Date.now();
+      const step = () => {
+        const dt = settled ? 99999 : (Date.now() - t0) / ms;
+        const c = RF.cardFrame(dt);
+        const vars = ['--co:' + c.o, '--cy:' + c.y + 'px', '--cs:' + c.sc, '--cb:' + c.blur + 'px', '--cscrim:' + c.scrim];
+        for (let i = 0; i < 4; i++) { const e = EASE(Math.max(0, Math.min(1, (dt - i * 80) / 600))); vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px'); }
+        this.setData({ vars: vars.join(';'), cardOn: true, blackOff: true });
+        if (dt < 900 + 3 * 80) this._ct = setTimeout(step, TICK);
+      };
+      step();
     },
     play() {
       this._stop();

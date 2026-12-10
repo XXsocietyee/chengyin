@@ -224,12 +224,17 @@ function timeline(L, opt) {
     const sk = t >= tweenEnd ? clamp((t - tweenEnd) / SWEEP, 0, 1) : -1;
     st.sweep = sk < 0 || sk >= 1 ? null : { k: lerp(-0.02, 1.08, io3(sk)) * total, band: 0.07 * total };
     // 路线卡
-    const ck = t < cardAt ? -1 : clamp((t - cardAt) / 900, 0, 1);
-    st.card = ck < 0 ? null : { o: +clamp((t - cardAt) / 700, 0, 1).toFixed(3), y: +(30 * (1 - EASE_POP(ck))).toFixed(2), sc: +(0.96 + 0.04 * EASE_POP(ck)).toFixed(4), blur: +(8 * (1 - clamp((t - cardAt) / 700, 0, 1))).toFixed(2), scrim: +(0.28 * EASE_STD(clamp((t - cardAt) / 800, 0, 1))).toFixed(3) };
+    st.card = t < cardAt ? null : cardFrame(t - cardAt);
     st.done = t >= cardAt + 900;
     return st;
   }
   return { frameAt, ov, T_END: cardAt + 900, cardAt, rideEnd, tweenEnd, f };
+}
+/** 路线卡入场(原型 .op2__popw.on .op2__pop:opacity .7s、transform .9s cubic-bezier(.2,.9,.25,1)、blur 8→0;遮罩 .28 ease .8s),dt = 卡出现后多少 ms。
+ *  开场时间线和开场视频(播完定格后卡浮上)共用这一条。 */
+function cardFrame(dt) {
+  const ck = clamp(dt / 900, 0, 1); const ok = clamp(dt / 700, 0, 1);
+  return { o: +ok.toFixed(3), y: +(30 * (1 - EASE_POP(ck))).toFixed(2), sc: +(0.96 + 0.04 * EASE_POP(ck)).toFixed(4), blur: +(8 * (1 - ok)).toFixed(2), scrim: +(0.28 * EASE_STD(clamp(dt / 800, 0, 1))).toFixed(3) };
 }
 function popScale(k) { // .4 → 1.2(60%)→ 1,曲线 cubic-bezier(.3,1.7,.45,1) 逐段
   if (k <= 0) return 0.4; if (k >= 1) return 1;
@@ -371,4 +376,4 @@ function camCss(c) {
   return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
 }
 
-module.exports = { T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };
+module.exports = { cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };
