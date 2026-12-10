@@ -49,6 +49,8 @@ Component({
       const page = pageOf(this);
       if (!page || typeof page.goBackDetail !== 'function') return;
       this.triggerEvent('close', {});
+      /* 与故事页返回键同一个确认框(proto-pop leavePop):确认时同一拍标 leaving,返回守卫不吃 navigateBack */
+      if (typeof page.openLeaveConfirm === 'function') { page.openLeaveConfirm(); return; }
       modal.show({ kicker: '暂停', title: '回到主题列表？', content: '进度会保存在这一站，回来时从这里继续。', cancelText: '留在故事里', confirmText: '回到主题',
         success: (res) => { if (res && res.confirm) page.goBackDetail(); } });
     },

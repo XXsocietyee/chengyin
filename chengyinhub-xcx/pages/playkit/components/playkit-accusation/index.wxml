@@ -2,6 +2,8 @@
      线索板上的便签都能点开(图 + 一句描述);嫌疑人是翻页卡,一次一张(照片 + 头像字 + 名字 + 身份 + 证词),
      点右下箭头或「再想想」绕竖轴翻到下一张,底部「指认 X」跟着当前这张变;确认是居中弹窗;
      结果整屏:正常结案 / 指认失败 = 点阵 ✓ / ✗;结算确认中 = 只有一行字,结论只读服务端 accusation.result。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
+<wxs module="mo" src="../../../../components/proto-pop/morph.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
   <!-- 内嵌(原型 inlineShell .gk--inline):这一块自己就是那张卡 —— 卡面按外观(gk-kit.wxss .gk--inl 读台面给的 --gki-*)、眉标「指认」、右上角种类角标(结案后填满高亮色);
        台面的卡框名单里没有指认(play-stage 归别的车道),所以卡画在玩法自己身上,底栏也排进卡里 -->
@@ -25,7 +27,7 @@
         <view wx:else class="ac__vs">{{item.text}}</view>
       </block>
       <!-- 原型 .mg-ac__vb 包着「继续」:升起的过渡在外层,按压弹簧在按钮自己身上,互不抢 transform -->
-      <view wx:if="{{!pending && !inline}}" class="ac__vb"><view class="ac__end-btn" bindtap="onClose"
+      <view wx:if="{{!pending && !inline}}" class="ac__vb"><view class="ac__end-btn" bindtap="onClose" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}"
             aria-role="button" aria-label="继续" hover-class="ac__liq--press" hover-stay-time="80">继续</view></view>
     </view>
     <block wx:else>
@@ -33,7 +35,7 @@
       <view class="ac__board pk-in" wx:if="{{boardImg || pinCount}}" aria-role="group" aria-label="{{boardAlt || '线索板'}}">
         <image wx:if="{{boardImg}}" class="ac__board-img" src="{{boardImg}}" mode="aspectFill" aria-hidden="true" />
         <view class="ac__pin" wx:for="{{pins}}" wx:key="id" style="left:{{item.x}}rpx;top:{{item.y}}rpx;--rot:{{item.rot}}deg"
-              data-i="{{index}}" bindtap="onOpenClue" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80"><view class="ac__pin-t">{{item.name}}</view></view>
+              data-i="{{index}}" bindtap="onOpenClue" bindtouchstart="{{press.down}}" data-off="1" data-origin="1" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80"><view class="ac__pin-t">{{item.name}}</view></view>
       </view>
       <view class="ac__intro" wx:for="{{intro}}" wx:key="index" wx:if="{{item.kind === 'text'}}">{{item.text}}</view>
 
@@ -64,30 +66,30 @@
       </view>
       <!-- 内嵌:底栏在卡里(原型 .acts.mg-ac__bar 是 .mg-ac 的最后一个孩子) -->
       <view wx:if="{{inline && !pending && susCount}}" class="ac__bar ac__bar--in">
-        <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
-        <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
+        <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+        <view class="g-btn ac__go" bindtap="onConfirm" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-origin="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
       </view>
     </block>
   </view>
 
   <view wx:if="{{!inline && (!outcome || outcome === 'WRONG') && !pending && susCount}}" class="ac__bar ac__bar--full">
-    <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
-    <view class="g-btn ac__go" bindtap="onConfirm" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
+    <view wx:if="{{susCount > 1}}" class="ac__ghost" bindtap="onFlipNext" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="再想想，看下一位" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
+    <view class="g-btn ac__go" bindtap="onConfirm" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-origin="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="指认{{suspects[cur].name}}" hover-class="ac__liq--press" hover-stay-time="80">指认 {{suspects[cur].name}}</view>
   </view>
 
   <!-- 内嵌:挂到页面根居中整屏(段落 transform、滚动层遮罩困不住);外观值由 .ac-probe 读出带过去,读不到留在卡里 -->
   <view class="ac-probe" wx:if="{{inline}}" aria-hidden="true"></view>
   <root-portal enable="{{!!cfVars}}" wx:if="{{confirmOpen}}">
-  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
-    <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想"></view>
-    <view class="ac-cf__panel" aria-role="dialog" aria-label="{{confirmText}}">
+  <view class="ac-cf {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
+    <view class="ac-cf__mask ac-scrim" bindtap="onConfirmCancel" hover-class="none" aria-role="button" aria-label="再想想" style="--ms:{{cfMs}}"></view>
+    <view class="ac-cf__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="{{confirmText}}">
       <view class="ac-cf__ava" aria-hidden="true">
         <image wx:if="{{suspects[cur].avatar}}" class="ac-cf__ava-img" src="{{suspects[cur].avatar}}" mode="aspectFill" />
         <block wx:else>{{suspects[cur].initial}}</block>
       </view>
       <view class="ac-cf__title">{{confirmText}}</view>
       <view class="ac-cf__sub">{{suspects[cur].identity ? suspects[cur].identity + ' · ' : ''}}指认后不能更改</view>
-      <view class="ac-cf__btn" bindtap="onConfirmGo" aria-role="button" aria-label="确认指认" hover-class="ac__liq--press" hover-stay-time="80">确认指认</view>
+      <view class="ac-cf__btn" bindtap="onConfirmGo" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="确认指认" hover-class="ac__liq--press" hover-stay-time="80">确认指认</view>
       <view class="ac-cf__text" bindtap="onConfirmCancel" aria-role="button" aria-label="再想想" hover-class="ac__liq--press" hover-stay-time="80">再想想</view>
     </view>
   </view>
@@ -95,14 +97,14 @@
 
   <!-- 线索详情:居中弹窗(原型 pop-clue):图 + 名字 + 一句描述;「收起」(线索已在背包里,这里只是看一眼) -->
   <root-portal enable="{{!!cfVars}}" wx:if="{{clueOpen >= 0}}">
-  <view class="ac-cf ac-cl {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
-    <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索"></view>
-    <view class="ac-cf__panel ac-cl__panel" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
+  <view class="ac-cf ac-cl {{cfVars ? 'ac-cf--portal' : (inline ? 'ac-cf--card' : '')}} {{reducedMotion ? 'ac-cf--reduced' : ''}} {{cfOn ? 'is-on' : ''}} {{cfOut ? 'is-out' : ''}}" style="{{cfVars}}" catchtouchmove="noop">
+    <view class="ac-cf__mask ac-scrim" bindtap="onCloseClue" hover-class="none" aria-role="button" aria-label="收起线索" style="--ms:{{cfMs}}"></view>
+    <view class="ac-cf__panel ac-cl__panel" change:cmd="{{mo.popCmd}}" cmd="{{cfCmd}}" data-ms="{{cfMs}}" data-rm="{{reducedMotion}}" aria-role="dialog" aria-label="线索：{{pins[clueOpen].name}}">
       <view class="ac-cl__h">线索</view>
       <image wx:if="{{pins[clueOpen].img}}" class="ac-cl__img" src="{{pins[clueOpen].img}}" mode="aspectFill" aria-hidden="true" binderror="onClueImgError" data-i="{{clueOpen}}" />
       <view class="ac-cl__t">{{pins[clueOpen].name}}</view>
       <view class="ac-cl__p" wx:if="{{pins[clueOpen].text}}">{{pins[clueOpen].text}}</view>
-      <view class="ac-cf__ghost" bindtap="onCloseClue" aria-role="button" aria-label="收起" hover-class="ac__liq--press" hover-stay-time="80">收起</view>
+      <view class="ac-cf__ghost" bindtap="onCloseClue" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="收起" hover-class="ac__liq--press" hover-stay-time="80">收起</view>
     </view>
   </view>
   </root-portal>

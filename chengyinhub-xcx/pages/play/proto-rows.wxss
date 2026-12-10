@@ -27,6 +27,7 @@
 .tsh-host .drow[data-t="c6"] { order: -4; }
 .tsh-host .drow[data-t="c7"] { order: -3; }
 .tsh-host .drow[data-t="c8"] { order: -2; }
+.tsh-host .drow[data-t="c9"] { order: 2; } /* 原型 openTools:我的游玩记录紧挨在设置(.tsh-row order 3)之前 */
 /* 大字号:原型 v4.css `.phone.big .ln{font-size:19.5px!important}` —— 正文 19.5px(×750/390 = 37.5rpx),各外观一律压过。
    原型靠 !important 压过纸本楷体等外观字号;这里把选择器写到比各外观正文规则更具体(.play.look--x .chfull.is-proto …),不加 !important。
    页面根挂 play--read-big(onLoad 就从本机偏好读,设置卡里开关当场生效)。 */

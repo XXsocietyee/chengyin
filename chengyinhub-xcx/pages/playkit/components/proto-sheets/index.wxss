@@ -17,7 +17,7 @@
 /* 设置开关:原型 v4.css .tg 46×28,钮 24,开时右移 18px、底 #34C759 */
 .ps__tg { flex: none; position: relative; width: 88rpx; height: 54rpx; border-radius: 27rpx; background: rgba(127,127,127,.3); transition: background-color .2s; } /* ds-ok 原型 .tg */
 .ps__tg::after { content: ""; position: absolute; left: 4rpx; top: 4rpx; width: 46rpx; height: 46rpx; border-radius: 50%; background: #FFFFFF; box-shadow: 0 4rpx 12rpx rgba(0,0,0,.25); transition: transform .25s var(--cy-ease-spring); } /* ds-ok 原型 .tg::after;曲线读 token(原型 .3,1.4,.5,1) */
-.ps__tg.is-on { background: var(--cy-comp-switch-on); }
+.ps__tg.is-on { background: #34C759; } /* ds-ok 原型 .tg.on;与工具卡音频开关 .dsw.is-on 同一绿 */
 .ps__tg.is-on::after { transform: translateX(35rpx); } /* ds-ok 原型 18px */
 
 /* 好的:原型 .acts(上 18)+ .sbtn2.pri.w,材质随外观(popskin.css) */

@@ -12,6 +12,8 @@ const OUT_MS = 380;   /* 原型 sheet.close:.out 后 380ms 移除 */
 
 const MW = 342; const MH = 440;
 const IMGS = {};
+/** 图上屏幕点 → 百分比(图片按卡宽缩放,342×440 只是画布尺寸) */
+const pct = (p) => (p ? { x: +(p.x / MW * 100).toFixed(2), y: +(p.y / MH * 100).toFixed(2) } : null);
 /** 底图要离屏画布自己 createImage 出来的对象(setData 传不了 Image) */
 function loadImg(src, cb) {
   if (!src || !wx.createOffscreenCanvas) { cb(null); return; }
@@ -31,7 +33,7 @@ Component({
     info: { type: Object, value: null },   // { layout, imgSrc, kind, si, p, stop:{ num, name, m, min, lat, lng, address, gcj } }
     look: { type: String, value: '' },     // 页面 lookClass:卡面是中性的,卡里的按钮 / 关闭钮按本外观(原型 popskin 也作用在 neutral 卡的按钮上)
   },
-  data: { on: false, out: false, follow: true, map: '', turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1 },
+  data: { on: false, out: false, follow: true, map: '', pulse: null, turn: '', sub: '', left: '', eta: '', arr: 's', title: '', kind: 'base', light: false, rough: [], ms: 1 },
   observers: {
     info(v) {
       if (!v || (!v.layout && !v.plain)) return;
@@ -69,7 +71,7 @@ Component({
       const g = r.g; const k = Math.max(0, Math.min(1, v.p || 0)); const m = Math.max(0, Math.round((st.m || 0) * (1 - k)));
       const url = FM.render(MW, MH, 2, (ctx) => FM.draw(ctx, MW, MH, L, img, v.kind, r.view, r.o));
       this.setData({
-        map: url, title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
+        map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
         arr: g.turn === '左转' ? 'l' : g.turn === '右转' ? 'r' : g.turn === '到达' ? 'end' : 's',
         turn: g.turn === '到达' ? m + ' 米后到达' : Math.round(g.toTurn * (st.m || 0) / Math.max(1, g.b - g.a)) + ' 米后' + g.turn,
         sub: g.turn === '到达' ? (st.name || '') : '前往 ' + (st.name || ''),

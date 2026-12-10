@@ -2345,7 +2345,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .ch-route__i { display: flex; align-items: center; gap: 19rpx; margin-top: 12rpx; font-size: 26rpx; line-height: 1.4; font-weight: 600; color: var(--lk-mute, rgba(242,242,240,.6)); } /* ds-ok 原型 .cr__i 13.5px */
 .chfull.is-proto .ch-route__n { flex: none; width: 42rpx; height: 42rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(var(--lk-ink-rgb, 242,242,240), .1); color: var(--lk-ink, #F2F2F0); font-size: 23rpx; font-weight: 800; line-height: 1; } /* ds-ok 原型圆点 22px */
 .chfull.is-proto .ch-route__i.is-now { color: var(--lk-ink, #F2F2F0); } /* ds-ok 回落外观 token */
-.chfull.is-proto .ch-route__i.is-now .ch-route__n, .chfull.is-proto .ch-route__i.is-done .ch-route__n { background: var(--lk-a, #E9E2D0); color: var(--lk-bg, #0A0A0A); } /* ds-ok 回落外观 token */
+.chfull.is-proto .ch-route__i.is-now .ch-route__n { background: var(--lk-a, #E9E2D0); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .cr__i.now i --acc */
+.chfull.is-proto .ch-route__i.is-done .ch-route__n { background: var(--lk-b, #9AA0AA); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .cr__i.done i --acc2 */
 .chfull.is-proto .chh__k { font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .24em; color: var(--lk-a, #E9E2D0); } /* ds-ok 原型定值 */
 .chfull.is-proto .chh__t { margin-top: 19rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型定值 */
 .chfull.is-proto .chh__t { text-wrap: balance; } /* AUDIT-SYSTEM:原型 world.css:193 .chh__t */
@@ -2472,6 +2473,7 @@ page { background: var(--cy-color-bg-page); }
 .look--survival .st-greet__bub::after{ border-top-color:#F1EBDE; } /* ds-ok */
 .st-greet__img{ width:440rpx; height:380rpx; }
 .route-fly{ position:fixed; left:0; top:0; right:0; bottom:0; z-index:130; display:block; background:#0b1220; } /* ds-ok 原型 VMPAL.dark.bg,图未到时的底 */
+.play-back.leg-back, .st-intro__top.leg-top{ z-index:134; } /* 章间路线的返回与标题压在路线飞越(133)上(原型 vmLeg .tophd) */
 /* parity2 出发前:原型是 390 屏的 px 定值,rpx 在开发者工具里会向下取整,这里直接给 px */
 .st-intro--brief .st-intro__body{ padding-top:140px; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__kick{ font-size:12px; line-height:12px; letter-spacing:.22em; } /* ds-ok 原型定值 */

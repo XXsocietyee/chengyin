@@ -7,7 +7,7 @@
   box-sizing: border-box;
   padding: 38rpx 35rpx;                                              /* ds-ok 原型 .gk--inline 20px 18px */
   border-radius: var(--gk-r);
-  background-color: var(--gk-card);
+  background-color: var(--gk-pop-card, var(--gk-card));            /* 岔路居中弹窗里:宿主给原型 .gk--pop 底(星尘 --gk-pop 近不透明),故事不透过选项 */
   box-shadow: 0 35rpx 77rpx rgba(0, 0, 0, .28);                      /* ds-ok 原型 0 18px 40px */
   color: var(--gk-ink);
   text-shadow: none;   /* 正文段落给字加的压暗投影(play/index.wxss .chfull__para)会继承进卡里,把字糊成一圈黑边(games-r4 实拍);卡有自己的底,不需要 */

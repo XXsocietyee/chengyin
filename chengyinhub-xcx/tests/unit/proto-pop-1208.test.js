@@ -124,7 +124,8 @@ test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / �
   assert.match(css, /\.pp--list \.pp__acts \{ flex-direction: column;[^}]*gap: 15rpx/)
   assert.match(css, /\.pp--list \.pp__go \{[^}]*height: 92rpx; padding: 0 35rpx;[^}]*font-size: 29rpx/)
   for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/sheet/index.wxss', 'pages/play/components/map-popup/index.wxss']) {
-    const c = read(f)
+    // map-open 1210:导航弹层唯一的一组关键帧是下一站的脉冲圈(原型 drawMarks 的 pulse,与按压无关,只动 background-size / opacity)
+    const c = read(f).replace(/^@keyframes mpPulse \{[^\n]*$/m, '')
     assert.doesNotMatch(c, /--on \{[^}]*transform: scale/, `${f}:按下不再用 CSS scale 近似(会和弹簧写的 scale 叠乘)`)
     assert.doesNotMatch(c, /@keyframes|transition:\s*all/, f)
   }
@@ -237,7 +238,7 @@ test('r7 游玩工具:只有一列原型圆角卡(没有带主题名的第二段
   assert.match(blk, /bind:close="toggleSessionTools" top-gap="\{\{chrome\.sheetTop \+ 10\}\}">/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /'--sh-max:calc\(100vh - ' \+ topGap \+ 'px - 15rpx\);'/)
   // 原型九行恒在,不随试玩 / 单章 / 没配乐 / 没报名而消失(处理函数各有兜底)
-  assert.match(blk, /<view class="tsh-shelf"><view class="drow \{\{musicAvailable \? '' : 'is-off'\}\}">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐/)
+  assert.match(blk, /<view class="tsh-shelf"><view class="drow">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐/)
   assert.match(blk, /<view class="drow" bindtap="openStackOrChaptersFromTools"/)
   assert.match(blk, /<view class="drow" wx:if="\{\{mode!=2\}\}" bindtap="openBoardFromTools"/)
   assert.match(wxml, /<view class="drow" bindtap="openTicketFromTools"/)

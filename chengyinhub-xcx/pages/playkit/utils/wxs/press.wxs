@@ -3,7 +3,7 @@
 //   松开 springTo(1, 1, k 300, c 11)。y 那根刚度 ×.82、阻尼 ×.9,所以松手时横竖不同步、晃成水滴形 ——
 //   单条 cubic-bezier 的 hover-class 做不到这一点,hover-class 仍留着当兜底(没有 WXS 时)。
 // 1/240s 子步、按真实时间走;只写 transform,不走 setData、不加 @keyframes。WXS 只认 ES5。
-// data-off = 1 禁用不挤;data-rm = 1 减少动态不挤;data-big = 1 通栏钮;data-tr 要保留的其它过渡(如 background .05s)。
+// data-origin = 1 按下时报矩形给宿主 onPressOrigin(先于 off / rm);data-off = 1 禁用不挤;data-rm = 1 减少动态不挤;data-big = 1 通栏钮;data-tr 要保留的其它过渡(如 background .05s)。
 var DT = 1 / 240;
 
 function now() { return getDate().getTime(); }
@@ -43,6 +43,10 @@ function down(e, owner) {
   var ins = e.instance;
   if (!ins) return;
   var ds = ins.getDataset();
+  if (ds.origin == 1 && typeof owner.callMethod === 'function' && typeof ins.getBoundingClientRect === 'function') {
+    var r = ins.getBoundingClientRect();   // data-origin = 1:把按下控件的矩形交给宿主 onPressOrigin(弹窗从这里长出,原型 LAST_PRESS)
+    if (r && r.width > 0) owner.callMethod('onPressOrigin', { left: r.left, top: r.top, width: r.width, height: r.height });
+  }
   if (ds.off == 1 || ds.rm == 1) return;
   var big = ds.big == 1;
   var dx = ds.sx * 1, dy = ds.sy * 1;

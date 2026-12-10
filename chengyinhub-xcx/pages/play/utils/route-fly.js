@@ -127,6 +127,9 @@ const EASE_STD = bezier(0.25, 0.1, 0.25, 1);          // CSS ease(.m3__haze 1.2s
 const EASE_LV = bezier(0.2, 0.9, 0.3, 1);             // .m3lv transform .4s
 const EASE_POP = bezier(0.2, 0.9, 0.25, 1);           // .op2__pop transform .9s
 const POP = bezier(0.3, 1.7, 0.45, 1);                // m3pop .6s
+const LVB = bezier(0.3, 1.6, 0.4, 1);                 // lvBump .45s
+const EASE_OUT = bezier(0, 0, 0.58, 1);               // CSS ease-out(passRing .3s)
+const EASE_IO = bezier(0.42, 0, 0.58, 1);             // CSS ease-in-out(终点旗 m3wave 1s alternate)
 
 /** 一次时间线:camera / 亮到哪 / 关卡数 / 各层透明度 —— 全是 t 的函数(镜头转向按 60fps 积分,积分结果缓存) */
 function timeline(L, opt) {
@@ -205,7 +208,9 @@ function timeline(L, opt) {
       const on = w != null && t >= w; const pass = on && t - w < 300;
       let sc = 1; if (on && t - w < 600) sc = popScale((t - w) / 600);
       if (t >= tweenEnd) { const w2 = tweenEnd + i * 70; if (t < w2) sc = 0.4; else if (t - w2 < 600) sc = popScale((t - w2) / 600); }
-      return { on, pass, sc: +sc.toFixed(3) };
+      // 经过光圈(原型 .m3pass .m3pin::after passRing .3s ease-out:inset -6px、2px 环,scale .6→2.4、opacity 1→0)
+      const rk = pass ? EASE_OUT((t - w) / 300) : 1;
+      return { on, pass, sc: +sc.toFixed(3), rs: +(0.6 + 1.8 * rk).toFixed(3), ro: pass ? +(1 - rk).toFixed(3) : 0 };
     });
     // 读数「n / 7 关」:黑幕退时出现,到终点 900ms 后收起
     const lvOnAt = T_BLACK; const lvOffAt = rideEnd + 900;
@@ -240,10 +245,12 @@ function popScale(k) { // .4 → 1.2(60%)→ 1,曲线 cubic-bezier(.3,1.7,.45,1)
   if (k <= 0) return 0.4; if (k >= 1) return 1;
   return k < 0.6 ? lerp(0.4, 1.2, POP(k / 0.6)) : lerp(1.2, 1, POP((k - 0.6) / 0.4));
 }
-function bumpScale(k) { return k >= 1 ? 1 : k < 0.4 ? lerp(1, 1.35, POP(k / 0.4)) : lerp(1.35, 1, POP((k - 0.4) / 0.6)); }
+/** 原型 .m3lv.bump b:lvBump .45s cubic-bezier(.3,1.6,.4,1),scale 1.5 → 1(一下顶到 1.5,带回弹落回) */
+function bumpScale(k) { return k >= 1 ? 1 : 1.5 - 0.5 * LVB(Math.max(0, k)); }
 
 const EASE_ETA = bezier(0.2, 0.9, 0.3, 1);            // 原型 .m3eta transform .5s cubic-bezier(.2,.9,.3,1)
 const EASE_CARD = bezier(0.2, 0.95, 0.25, 1.04);      // 原型 v4.css .rcard 1.1s
+const HAZE_MS = 3600; const HAZE_HOLD = HAZE_MS * 0.7;   // 原型 m3haze 3.6s,0–70% 不动
 
 /**
  * 第二章起的章间骑行(原型 vmap.js vmLeg):镜头从当前站贴着路开到下一站(低、55°、朝行进方向),
@@ -274,7 +281,7 @@ function legTimeline(L, opt) {
     const out = [];
     for (let i = 0; i < pins; i++) {
       const k = i + 1;
-      out.push({ on: k <= a, pass: false, sc: 1, next: k === b });
+      out.push({ on: k <= a, pass: false, sc: 1, rs: 0.6, ro: 0, next: k === b });
     }
     return out;
   };
@@ -353,9 +360,9 @@ function legTimeline(L, opt) {
     }
     const ck = t < tweenEnd ? 0 : clamp((t - tweenEnd) / CARD, 0, 1);
     const ce = EASE_CARD(ck);
-    // 地平线雾:章间从建屏就是低机位 .m3--leg(vmap.js:217),opacity 收到 1(games.css:352)。
-    // 不抄 m3haze 关键帧(games.css:353-354)。开场仍由 timeline() 在 m3-low 前后做 1.2s ease。
-    const hz = 1;
+    // 地平线雾:章间建屏就是 .m3--leg,雾 = 1;原型 .m3--leg .m3__haze{animation:m3haze 3.6s both}(0–70% 为 1,
+    // 70%→100% ease 到 0),所以 2.52s 起雾散开、3.6s 散尽(实测四外观一致)。按时间线写,不新增关键帧。
+    const hz = 1 - EASE_STD(clamp((t - HAZE_HOLD) / (HAZE_MS - HAZE_HOLD), 0, 1));
     return {
       t, leg: true, cam, d, me: { x: me.x, y: me.y }, pin: pinOf(),
       lvN: 0, lv: { o: 0, y: -10 }, lvBump: 1, black: 0, haze: +hz.toFixed(3), flag: b === n - 1,
@@ -371,9 +378,27 @@ function legTimeline(L, opt) {
   return { frameAt, T_END, rideEnd, cardAt: tweenEnd, a, b };
 }
 
+/** 终点旗布(原型 .m3__mk--flag.on .m3flag__cloth:m3wave 1s ease-in-out infinite alternate,skewY -5°→4°、scaleX .96→1)。
+ *  ms = 旗子亮起后过了多久;只摆旗布,旗杆不动。 */
+function flagWave(ms) {
+  const ph = ((ms % 2000) + 2000) % 2000 / 1000; const e = EASE_IO(ph < 1 ? ph : 2 - ph);
+  return { sk: +(-5 + 9 * e).toFixed(2), sx: +(0.96 + 0.04 * e).toFixed(3) };
+}
+
 /** 相机 → CSS(原型 Map3D.apply:相机点在屏 50% / 60%) */
 function camCss(c) {
   return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
 }
 
-module.exports = { cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };
+/** 平面上一点 → 屏幕(与 camCss 同一相机:透视 1.5×屏高、消失点 = 跟随点 50% / top)。原型 vmap.js 的站钉 / 起点 / 终点 / 我
+ *  是 MapLibre Marker:屏幕上的 DOM,按投影点定位、远近同大、不会被地面挡。到了视点背后返回 null。 */
+function project(c, q, W, H, top) {
+  const D = 1.5 * H; const x = (q.x - c.x) * c.s; const y = (q.y - c.y) * c.s;
+  const cr = Math.cos(c.rot); const sr = Math.sin(c.rot); const t = c.tilt * Math.PI / 180;
+  const yr = x * sr + y * cr; const z = yr * Math.sin(t);
+  if (D - z < 1) return null;
+  const k = D / (D - z);
+  return { x: W / 2 + (x * cr - y * sr) * k, y: top * H + yr * Math.cos(t) * k };
+}
+
+module.exports = { project, flagWave, bumpScale, cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };

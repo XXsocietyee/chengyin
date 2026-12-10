@@ -10,7 +10,10 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { toList } = require('../../utils/kit-list.js');
+const { motionScale } = require('../../../../utils/motion-scale.js');
+const { FRESH_MS, openCmd, closeCmd } = require('../../../../components/proto-pop/origin.js');
 
+const CF_OUT_MS = 360;   // 原型 moregames.js popup() close:liquidClose + 360ms 后移除
 const FLIP_MS = 480;    // = --cy-motion-flip(MOTION.md §2.1);减少动态效果时 10ms
 const OK_AFTER_MS = 1100;   // 原型 end(true):setTimeout(() => api.ok(…), rm() ? 0 : 1100)
 /* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张) */
@@ -72,7 +75,7 @@ Component({
     retryNote: { type: String, value: '' },
     screen: { type: Array, value: [] },
   },
-  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
+  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
   observers: {
     // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
     // FEEDBACK 1210-B:每一次指错那一行都重新升上来(原型 judge():摘 is-show → 回流 → 再挂),不是第一次升、之后就停着
@@ -113,7 +116,7 @@ Component({
     },
     clues: function (clues) { const pins = pinsOf(clues); this.setData({ pins, pinCount: pins.length }); },
     'show, suspectList': function (show, list) {
-      if (!show) { this._clearFlip(); this.setData({ confirmOpen: false, cfOn: false, clueOpen: -1, outIdx: -1, inIdx: -1 }); return; }
+      if (!show) { this._clearFlip(); this._clearPop(); this.setData({ confirmOpen: false, cfOn: false, cfOut: false, cfCmd: '', clueOpen: -1, outIdx: -1, inIdx: -1 }); return; }
       const suspects = withInitials(list);
       const cur = Math.min(this.data.cur, Math.max(0, suspects.length - 1));
       // WXML 不读 .length:几位嫌疑人在这里算好(属性数组也可能以 {0:…} 进来,先拉平)
@@ -127,16 +130,21 @@ Component({
     _pinsOf: pinsOf,
     _clearFlip() { if (this._flipT) { clearTimeout(this._flipT); this._flipT = null; } },
     _clearEnd() { if (this._endT) { clearTimeout(this._endT); this._endT = null; } },
-    _clearPop() { if (this._popT) { clearTimeout(this._popT); this._popT = null; } },
+    _clearPop() { if (this._popT) { clearTimeout(this._popT); this._popT = null; } if (this._outT) { clearTimeout(this._outT); this._outT = null; } },
     _clearOk() { if (this._okT) { clearTimeout(this._okT); this._okT = null; } },
     _clearErr() { if (this._errT) { clearTimeout(this._errT); this._errT = null; } },
+    /** 确认 / 线索弹窗开着(收回途中不算:原型 close 时 cfOpen 当场置假) */
+    _cfLive() { return !!(this.data.confirmOpen || this.data.clueOpen >= 0) && !this.data.cfOut; },
+    /** press.wxs data-origin:按下的控件矩形 = 弹窗长出的起点(原型 LAST_PRESS) */
+    onPressOrigin(r) { if (r && r.width > 0) this._pressAt = { left: r.left, top: r.top, width: r.width, height: r.height, at: Date.now() }; },
+    _origin() { const o = this._pressAt; return o && Date.now() - o.at < FRESH_MS ? { left: o.left, top: o.top, width: o.width, height: o.height } : null; },
     /** 翻到下一位:当前这张绕竖轴翻出去、下一张翻进来;翻完才换「指认 X」。 */
     onFlipNext() { this._flipBy(1); },
     /** 2026-12-07 业主规则「按钮,不要滑动」:D-56 的左右滑翻页去掉,换成卡组底部的 上一位 / 下一位 两颗箭头。 */
     onFlipPrev() { this._flipBy(-1); },
     _flipBy(step) {
       const n = this.data.suspects.length;
-      if (n < 2 || this._flipT || this.data.confirmOpen) return;
+      if (n < 2 || this._flipT || this._cfLive()) return;
       const cur = this.data.cur;
       const next = (cur + step + n) % n;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
@@ -150,9 +158,19 @@ Component({
         字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段。 */
     _popIn() {
       this._clearPop();
-      if (this.data.reducedMotion) { this.setData({ cfOn: true }); return; }
-      this.setData({ cfOn: false });
-      this._popT = setTimeout(() => { this._popT = null; this.setData({ cfOn: true }); }, 34);
+      if (this.data.reducedMotion) { this.setData({ cfOn: true, cfOut: false, cfCmd: '' }); return; }
+      const from = this._origin();
+      const seq = (this._cfSeq = (this._cfSeq || 0) + 1);
+      this.setData({ cfOn: false, cfOut: false, cfMs: motionScale() });
+      // 原型 popup():面板从刚按下的控件长出来(liquidOpen,spring2 k260 c19),遮罩 .3s 变暗 —— 同一个 morph.wxs popCmd
+      this._popT = setTimeout(() => { this._popT = null; this.setData({ cfOn: true, cfCmd: openCmd(seq, from) }); }, 34);
+    },
+    /** 收:遮罩 .3s 淡、面板缩回起点(liquidClose k700 c52,opacity .16s 延 .06s),360ms 后卸载;减少动态直接卸 */
+    _popOut() {
+      this._clearPop();
+      if (this.data.reducedMotion) { this.setData({ confirmOpen: false, clueOpen: -1, cfOn: false, cfOut: false, cfCmd: '' }); return; }
+      this.setData({ cfOn: false, cfOut: true, cfCmd: closeCmd(this._cfSeq || 0) });
+      this._outT = setTimeout(() => { this._outT = null; this.setData({ confirmOpen: false, clueOpen: -1, cfOut: false, cfCmd: '' }); }, CF_OUT_MS * (this.data.cfMs || 1));
     },
     _withVars(open) {
       if (!this.data.inline) { open(''); return; }
@@ -162,15 +180,16 @@ Component({
     },
     onOpenClue(e) {
       const i = Number(e.currentTarget.dataset.i);
-      if (!this.data.pins[i] || this.data.confirmOpen) return;
+      if (!this.data.pins[i] || this._cfLive()) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._withVars((cfVars) => {
-        if (this.data.confirmOpen) return;
-        this.setData({ cfVars, clueOpen: i });
+        if (this._cfLive()) return;
+        this._clearPop();
+        this.setData({ cfVars, confirmOpen: false, cfOut: false, clueOpen: i });
         this._popIn();
       });
     },
-    onCloseClue() { this._clearPop(); this.setData({ clueOpen: -1, cfOn: false }); },
+    onCloseClue() { if (this.data.clueOpen >= 0 && !this.data.cfOut) this._popOut(); },
     /** 线索图读不出来:只撤这一张图,文字照旧 —— 不显示破图(与 UG-02 选项图同一规则)。 */
     onClueImgError(e) {
       const i = Number(e.currentTarget.dataset.i);
@@ -180,20 +199,20 @@ Component({
     /** 「指认 X」:先开居中确认弹窗;弹窗里再确认才交原 SUBMIT_QA。 */
     onConfirm() {
       const pick = this.data.suspects[this.data.cur];
-      if (!pick || this.data.confirmOpen || this._flipT) return;
+      if (!pick || this._cfLive() || this._flipT) return;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'light' });
       this._withVars((cfVars) => {
-        if (this.data.confirmOpen) return;
-        this.setData({ cfVars, confirmOpen: true, clueOpen: -1, confirmText: confirmContent(pick.name) });
+        if (this._cfLive()) return;
+        this._clearPop();
+        this.setData({ cfVars, confirmOpen: true, cfOut: false, clueOpen: -1, confirmText: confirmContent(pick.name) });
         this._popIn();
       });
     },
-    onConfirmCancel() { this._clearPop(); this.setData({ confirmOpen: false, cfOn: false }); },
+    onConfirmCancel() { if (this.data.confirmOpen && !this.data.cfOut) this._popOut(); },
     onConfirmGo() {
       const pick = this.data.suspects[this.data.cur];
-      if (!pick || !this.data.confirmOpen || !holdSubmit(this)) return;
-      this._clearPop();
-      this.setData({ confirmOpen: false, cfOn: false });
+      if (!pick || !this.data.confirmOpen || this.data.cfOut || !holdSubmit(this)) return;
+      this._popOut();   // 原型 确认指认:close(); vibrate(20); judge(p) —— 收回与提交同时起
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
       this._submitted = true;
       this.triggerEvent('submit', { optionId: pick.id });

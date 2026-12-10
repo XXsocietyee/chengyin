@@ -55,7 +55,7 @@ test('recap:分数 / 站×100,四格读数,评语按比例,收藏按外观叫法
 test('settings:四个开关接页面原有数据', () => {
   const v = B.settingsView({ who: '慢邮差老周', reducedMotion: false, readingBig: true, narrationOn: false });
   assert.equal(v.title, '游玩设置');
-  assert.deepEqual(v.toggles.map((t) => [t.t, t.d, t.on]), [['动态效果', '章节开场与背景动画', true], ['大字号', '阅读文字放大一档', true], ['角色语音', '慢邮差老周 开口说话', false], ['背景音乐', '主题配乐', true]]);
+  assert.deepEqual(v.toggles.map((t) => [t.t, t.d, t.on]), [['动态效果', '章节开场与背景动画', true], ['大字号', '阅读文字放大一档', true], ['旁白', '把故事读给你听', false], ['背景音乐', '这条线自己的音乐和环境声', true]]);
 });
 
 test('卡壳与工具卡、背包同一个 proto-pop/sheet;页面工具行接到这几张卡', () => {

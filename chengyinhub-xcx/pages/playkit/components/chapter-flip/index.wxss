@@ -168,7 +168,7 @@
 .cf--v-fog .cfs__face { background: rgba(220,228,230,.2); backdrop-filter: blur(46rpx) saturate(1.3); -webkit-backdrop-filter: blur(46rpx) saturate(1.3); color: #F2F5F4; } /* ds-ok 原型定值 */
 .cf--v-fog .cfs__k, .cf--v-fog .cfs__stats, .cf--v-fog .cfs__no { color: rgba(242,245,244,.7); } /* ds-ok 原型定值 */
 .cf--v-fog .cfs__sv { color: #F2F5F4; } /* ds-ok 原型定值 */
-.cf--v-board .cfs__face { border-radius: 27rpx; background: linear-gradient(160deg, rgba(var(--lk-b-rgb, 25,240,255), .2), var(--lk-bg, #05050A)); } /* ds-ok 原型定值 */
+.cf--v-board .cfs__face { border-radius: 27rpx; background: linear-gradient(160deg, rgba(var(--lk-b-rgb, 25,240,255), .2), rgba(var(--lk-b-rgb, 25,240,255), 0)), var(--lk-bg, #05050A); } /* ds-ok 原型 linear-gradient(160deg,color-mix(--bg 80%,--acc2),--bg):--acc2 两成叠在不透明 --bg 上,卡不透底(lead 12-10) */
 /* parity-20261207 原型 gateCaption(world.css .gate__c / .gate__k / .gate__t / .gate__d / .gate__go,390 宽稿 ×1.923rpx):
    底部居中,四行依次浮上 .9s;按钮跟外观(纸本方角 + 主色、城市 8px 角 + 主色、末世白底深字) */
 .cf__cap { position: absolute; left: 58rpx; right: 58rpx; bottom: calc(100rpx + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
