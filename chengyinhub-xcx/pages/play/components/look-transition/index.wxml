@@ -1,5 +1,7 @@
-<view class="lt lt--{{k}} {{phase}}" wx:if="{{phase}}" catchtouchmove="noop" aria-hidden="true">
-  <view class="lt__panel" wx:if="{{k=='fade'||k=='page'||k=='wipe'||k=='gust'||k=='static'||k=='surge'||k=='zoom'}}"></view>
+<view class="lt lt--{{k}} {{phase}}" style="{{ms}}" wx:if="{{phase}}" catchtouchmove="noop" aria-hidden="true">
+  <view class="lt__book" wx:if="{{k=='page'}}"><view class="lt__sheet" style="{{tex ? 'background-image:url(' + tex + ')' : ''}}"></view></view>
+  <view class="lt__panel" wx:if="{{k=='fade'||k=='rm'||k=='wipe'||k=='gust'||k=='static'||k=='surge'||k=='zoom'}}"></view>
+  <view class="lt__shade" wx:if="{{k=='page'}}"></view>
   <view class="lt__circle" wx:if="{{k=='iris'||k=='warp'||k=='ink'}}"></view>
   <view class="lt__lines" wx:if="{{k=='warp'}}"></view>
   <view class="lt__bolt" wx:if="{{k=='surge'}}"></view>
