@@ -23,7 +23,7 @@ Component({
     kicker: { type: String, value: '' },
     title: { type: String, value: '' },
     body: { type: String, value: '' },
-    acts: { type: Array, value: [] },
+    acts: { type: null, value: [] },   /* type:null:Array 型属性经父页面路径 setData(chapterPick.acts)进来被置成 [],选章弹窗不出章节行(业主 12-10 截图;DevTools 回读 _acts 0→3) */
     closable: { type: Boolean, value: true },
     list: { type: Boolean, value: false },   /* 原型 pop--list */
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
