@@ -125,8 +125,9 @@ function legView(input) {
 }
 
 /** 阅读面章首(原型 openChapter chapterRoute):本章带坐标的站,编号按整条路线,当前站高亮。
- *  分钟 = 站与站之间的步行时间(80 米/分钟);没有距离时按每站至少 2 分钟,句子形状与原型一致。 */
-function readingRoute(nodes, chapterId) {
+ *  分钟:有路线公里数 km 时按原型 core.js:117-118 —— 每站 st.min = max(2, round(km·1000 / 站数 / 70)) + (i·7 % 3)(i = 整条路线里的序号),
+ *  本章 = 本章各站 st.min 之和(每站的 min 就是从上一站走过来,含上一章末站 → 本章第一站);没有 km 时退回站间直线 80 米/分钟。 */
+function readingRoute(nodes, chapterId, km) {
   // proto-1208(lead r2:「本章要走 N 站」没出来):原型 chapterRoute 列的是本章所有站;站点没带坐标时不再整块不出,编号按整条路线的顺序
   const located = (nodes || []).some(hasXY)
   const all = located ? (nodes || []).filter(hasXY) : (nodes || []).filter((n) => n && n.nodeId != null)
@@ -138,7 +139,10 @@ function readingRoute(nodes, chapterId) {
   const at = located ? all.findIndex((x) => sameId(x.nodeId, stops[0].nodeId)) : -1
   if (at > 0) walked += meters(all[at - 1], stops[0])
   for (let i = 1; i < stops.length; i++) walked += meters(stops[i - 1], stops[i])
-  const minutes = walked > 0 ? walkMinutes(walked) : Math.max(2, stops.length * 2)
+  const N = (nodes || []).filter((n) => n && n.nodeId != null).length
+  const leg = km > 0 && N ? Math.max(2, Math.round(km * 1000 / N / 70)) : 0
+  const ord = (n) => (nodes || []).filter((x) => x && x.nodeId != null).findIndex((x) => sameId(x.nodeId, n.nodeId))
+  const minutes = leg ? stops.reduce((a, n) => a + leg + ((Math.max(0, ord(n)) * 7) % 3), 0) : walked > 0 ? walkMinutes(walked) : Math.max(2, stops.length * 2)
   const next = stops.find((n) => !n.done)
   notifyRide()
   return {
@@ -240,7 +244,7 @@ function methods() {
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
       if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
-        patch.chapterRoute = readingRoute(d.nodes, d.chapter.id)
+        patch.chapterRoute = readingRoute(d.nodes, d.chapter.id, this._routeKm && this._routeKm())
         const k = (d.chapterParas || []).findIndex((p) => p && p.routeBefore)   // proto/read-r7b:第一段那一项上的 route 一起刷新
         if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute
       }
