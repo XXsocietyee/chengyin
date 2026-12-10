@@ -473,6 +473,20 @@
       "irreversible": false,
       "confirmKey": null,
       "reason": "撤回一条尚未落定的组队 / 报名指令(待处理请求);指令落定前撤回,原样再提交一次即可回到原状态。主包瘦身(034c492e)把传输层下沉到各分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/topic/chapter/self-supply/withdraw",
+      "file": "pages/publish/shared/utils/fe-author-sale.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "作者撤回自己承接的待售位:位置重新空出,商家或作者可再次承接开售;调用方 pages/topic/merchantinfo withdrawSelfSupply 先弹 cyModal 确认。主包瘦身(658a50ab)把 fe-author-sale 下沉到分包 shared/ 后进入门禁扫描范围"
+    },
+    {
+      "endpoint": "/api/topic/chapter/self-supply/withdraw",
+      "file": "pages/topic/shared/utils/fe-author-sale.js",
+      "irreversible": false,
+      "confirmKey": null,
+      "reason": "作者撤回自己承接的待售位:位置重新空出,商家或作者可再次承接开售;调用方 pages/topic/merchantinfo withdrawSelfSupply 先弹 cyModal 确认。主包瘦身(658a50ab)把 fe-author-sale 下沉到分包 shared/ 后进入门禁扫描范围"
     }
   ]
 }
