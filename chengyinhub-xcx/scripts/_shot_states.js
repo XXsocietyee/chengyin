@@ -18,6 +18,8 @@
 //   MODE=games LOOK=PAPER/YELLOW GAMES=qaPick,sort node scripts/_shot_states.js # 44 玩法 × start/correct/wrong → OUT/games/<look>-<key>-<phase>.png
 //   MODE=looks STATES=read,tools node scripts/_shot_states.js                   # 合成玩家主题 × 4 外观 × 5 配色 → OUT/looks/<style>-<palette>-<state>.png
 //   node scripts/_shot_states.js --plan                                         # 不连 DevTools,只打印将要拍的文件清单(自检用)
+//   MOTION_SCALE=10 MODE=frames STATES=tools,charCard FRAMES=40 FRAME_MS=150 node scripts/_shot_states.js
+//                                                                               # 慢放逐帧:触发状态后每 FRAME_MS 拍一帧 → OUT/frames/<theme>-<state>/f000.png …
 //   python3 scripts/_pixdiff_batch.py --proto ../docs/handoff/proto-parity-1208/shots/proto --mp /tmp/mp --out /tmp/mp/diff
 //
 // ── 环境变量 ─────────────────────────────────────────────────────────────────────
@@ -25,6 +27,9 @@
 //   STATES 状态名,逗号分隔(默认 9 个核心状态;proto / all 见上) · MODE states|games|looks · LOOK 玩法模式的外观 STYLE/PALETTE(默认 STARDUST/DEFAULT)
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
+//   MOTION_SCALE 慢放倍数(默认 1;0.1–50):写 getApp().globalData.motionScale,所有接了 utils/motion-scale.js 的时长 × 它。
+//                frames 模式只在「触发步」之前才设(前面的开场 / 章门照原速走完),拍完还原为 1
+//   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
 //
 // ── 安全 ─────────────────────────────────────────────────────────────────────────
 //   绝不打生产:连上后读 getApp().globalData.siteBaseUrl。不是 127.0.0.1 / localhost 时,把 wx.request / uploadFile /
@@ -364,9 +369,43 @@ const PROTO_STATE_NAMES = ['showHome', 'showBrief', 'greet', 'leaveConfirm', 'li
 Object.assign(STATE_STEPS, PROTO_STEPS);
 const PROTO_STATES = PROTO_STATE_NAMES.filter((n) => !MISSING[n]);
 
+/* ---------- 慢放 / 逐帧(proto/motion-pop-1208)---------- */
+/** MOTION_SCALE → 倍数;空 = 1;不是 0.1–50 的数就报错(不静默按原速拍) */
+function motionScale(v) {
+  if (v === undefined || v === null || String(v).trim() === '') return 1;
+  const s = Number(v);
+  if (!(s >= 0.1 && s <= 50)) throw new Error('MOTION_SCALE must be a number in 0.1–50, got ' + v);
+  return s;
+}
+function intIn(v, def, lo, hi, what) {
+  if (v === undefined || v === null || String(v).trim() === '') return def;
+  const n = Number(v);
+  if (!(Number.isInteger(n) && n >= lo && n <= hi)) throw new Error(what + ' must be an integer in ' + lo + '–' + hi + ', got ' + v);
+  return n;
+}
+/** FRAMES / FRAME_MS */
+function frameOpts(env) { return { n: intIn(env.FRAMES, 24, 1, 400, 'FRAMES'), gap: intIn(env.FRAME_MS, 100, 16, 5000, 'FRAME_MS') }; }
+const isWaitStep = (s) => Array.isArray(s) && (s[0] === 'wait' || s[0] === 'await');
+/** 逐帧:去掉末尾的等待(那段时间正是要拍的),返回 { steps, trigger } —— trigger = 最后一个真正做事的步骤下标(在它之前设慢放) */
+function frameSteps(steps) {
+  const out = (steps || []).slice();
+  while (out.length && Array.isArray(out[out.length - 1]) && out[out.length - 1][0] === 'wait') out.pop();
+  let trigger = -1;
+  for (let i = out.length - 1; i >= 0; i--) if (!isWaitStep(out[i])) { trigger = i; break; }
+  return { steps: out, trigger };
+}
+function frameName(theme, state, i) { return 'frames/' + theme + '-' + state + '/f' + String(i).padStart(3, '0'); }
+
 /** --plan:列出将要写的文件(不连 DevTools) */
 function plan(env) {
   const mode = env.MODE || 'states';
+  motionScale(env.MOTION_SCALE);
+  if (mode === 'frames') {
+    const { n } = frameOpts(env);
+    const out = [];
+    themeKeys(env.THEMES).forEach((t) => stateList(env.STATES).forEach((s) => { for (let i = 0; i < n; i++) out.push(frameName(t, s, i)); }));
+    return out;
+  }
   if (mode === 'states') {
     const out = [];
     themeKeys(env.THEMES).forEach((t) => stateList(env.STATES).forEach((s) => out.push(shotName(t, s))));
@@ -386,13 +425,14 @@ function plan(env) {
     lookMatrix().forEach((l) => states.forEach((s) => out.push(lookShotName(l, s))));
     return out;
   }
-  throw new Error('unknown MODE ' + mode + ' (states|games|looks)');
+  throw new Error('unknown MODE ' + mode + ' (states|games|looks|frames)');
 }
 
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
+  motionScale, frameOpts, frameSteps, frameName,
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -650,6 +690,49 @@ async function shootStates(mp, OUT, env, manifest) {
   }
 }
 
+/** 写 getApp().globalData.motionScale(utils/motion-scale.js 读它) */
+async function setMotionScale(mp, s) {
+  return mp.evaluate((v) => { const a = getApp(); if (!a.globalData) a.globalData = {}; a.globalData.motionScale = v; return a.globalData.motionScale; }, s);
+}
+
+/** MODE=frames:每个状态从全新预览走到触发步之前 → 设慢放 → 触发 → 每 FRAME_MS 拍一帧(不等动画落定) */
+async function shootFrames(mp, OUT, env, manifest) {
+  const { convert } = require('./_shot_parity.js');
+  const scale = motionScale(env.MOTION_SCALE);
+  const { n, gap } = frameOpts(env);
+  for (const theme of themeKeys(env.THEMES)) {
+    const data = convert(THEME_KEYS[theme]);
+    if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
+    for (const state of stateList(env.STATES)) {
+      await setMotionScale(mp, 1);
+      await freshPreview(mp, data);
+      const notes = [];
+      const { steps, trigger } = frameSteps(STATE_STEPS[state]);
+      if (trigger < 0) notes.push('no trigger step: frames start from the fresh preview');
+      else await sleep(Number(env.SETTLE_MS || 0));
+      let t0 = Date.now();
+      for (let i = 0; i < steps.length; i++) {
+        if (i === trigger) { await setMotionScale(mp, scale); t0 = Date.now(); }
+        const r = await runStep(mp, steps[i]); if (r) notes.push(r);
+      }
+      if (trigger < 0) { await setMotionScale(mp, scale); t0 = Date.now(); }
+      fs.mkdirSync(path.join(OUT, 'frames', theme + '-' + state), { recursive: true });
+      const at = [];
+      for (let i = 0; i < n; i++) {
+        const wait = t0 + i * gap - Date.now();
+        if (wait > 0) await sleep(wait);
+        at.push(Date.now() - t0);
+        await mp.screenshot({ path: path.join(OUT, frameName(theme, state, i) + '.png') });
+      }
+      await setMotionScale(mp, 1);
+      await assertPreview(mp);
+      manifest.push({ name: theme + '-' + state, theme, state, scale, frames: n, gapMs: gap, atMs: at, notes });
+      console.log('frames', theme + '-' + state, n + ' × ' + gap + 'ms @ ×' + scale, notes.length ? '(' + notes.join('; ') + ')' : '');
+    }
+  }
+}
+
 async function shootGames(mp, OUT, env, manifest) {
   const look = parseLook(env.LOOK);
   const topic = syntheticTopic(look);
@@ -724,16 +807,20 @@ async function main(env) {
   let guard = null;
   try {
     const { convert } = require('./_shot_parity.js');
-    const ids = mode === 'states' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
+    const ids = mode === 'states' || mode === 'frames' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
     const maps = await mapsTable(env.MAP_BASE, ids, (u) => fetch(u).then((r) => (r.ok ? r.json() : null)));
     console.log('map manifests served to wx.request:', Object.keys(maps).length + '/' + ids.length, env.MAP_BASE || '(no MAP_BASE)');
     const g = guard = await guardNetwork(mp, maps);
     console.log('siteBaseUrl', g.base || '(empty)', g.mocked ? '→ requests mocked (non-loopback blocked unless loopback base; map manifests served)' : '(loopback)');
+    const scale = motionScale(env.MOTION_SCALE);
+    if (mode !== 'frames' && scale !== 1) { await setMotionScale(mp, scale); console.log('motionScale', scale); }
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);
+    else if (mode === 'frames') await shootFrames(mp, OUT, env, manifest);
     else if (mode === 'games') await shootGames(mp, OUT, env, manifest);
     else await shootLooks(mp, OUT, env, manifest);
   } finally {
     fs.writeFileSync(path.join(OUT, 'manifest-' + mode + '.json'), JSON.stringify(manifest, null, 1));
+    try { await setMotionScale(mp, 1); } catch (e) { /* 断开时不要紧:globalData 随 DevTools 重编译回到 1 */ }
     if (guard && guard.mocked) { try { await Promise.all(['request', 'uploadFile', 'downloadFile', 'connectSocket'].map((m) => mp.restoreWxMethod(m))); } catch (e) { /* 断开时 DevTools 自会丢弃 mock */ } }
     await mp.disconnect();
   }

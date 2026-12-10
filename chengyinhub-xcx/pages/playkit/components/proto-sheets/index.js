@@ -5,6 +5,7 @@
  * kind:record | rewards | hints | settings | recap | share;置空即收回。内容读宿主页面上已有的数(build.js),不另发请求;
  * 只有分享卡去取主题的小程序码(与通关路线卡同一个接口)。 */
 const B = require('./build.js');
+const Poster = require('./poster.js');
 const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js');
 
 const OUT_MS = 380;
@@ -36,7 +37,8 @@ function snapshot(page) {
     who: (d.companionInfo && d.companionInfo.name) || '',
     achievements: d.finishAchievements || [],
     hpFull: !(bag.hpEnabled && bag.hp != null && bag.hpMax != null && Number(bag.hp) < Number(bag.hpMax)),   /* 原型 ST() 初值满血:没掉过血(或这局不计生命)就算全满 */
-    cover: d.topicCover || '', city: meta.city || '',
+    cover: d.topicCover || '', city: meta.city || '', minutes: meta.totalTime ? meta.totalTime / 60 : 0,
+    resolve: Poster.resolveWith(typeof getApp === 'function' ? getApp() : null),
     reducedMotion: !!d.reducedMotion, readingBig: !!d.readingBig, narrationOn: !!d.narrationOn, themeBgmOn: d.themeBgmOn,
   };
 }
@@ -72,7 +74,7 @@ Component({
       const src = snapshot(page);
       const lk = lookKind(this.data.look);
       src.kind = lk;
-      const make = { record: B.recordView, rewards: B.rewardsView, hints: B.hintsView, recap: B.recapView, share: B.shareView, settings: B.settingsView }[kind];
+      const make = { record: B.recordView, rewards: B.rewardsView, hints: B.hintsView, recap: B.recapView, share: Poster.posterModel, settings: B.settingsView }[kind];
       const v = make ? make(src) : null;
       if (!v) {
         if (kind === 'hints' && page && typeof page.diegetic === 'function') page.diegetic('没有进行中的站');
@@ -81,7 +83,10 @@ Component({
       }
       v.hasRows = !!(v.rows && v.rows.length);   /* WXML 里不读 .length(视图层渲染为空、判为假,lead DevTools 实测),先在逻辑层算好 */
       this.setData({ on: kind, out: false, v, lk, rough: lk === 'paper' ? rough(1 + Math.floor(Math.random() * 1e9)) : '' });
-      if (kind === 'share') this._qr(page, seq);
+      if (kind === 'share') {
+        this._qr(page, seq);
+        Poster.monoPhoto(v.photo).then((bw) => { if (bw && seq === this._seq && this.data.on === 'share') this.setData({ 'v.photoBw': bw }); });
+      }
     },
     _close() {
       if (!this.data.on) return;
@@ -113,12 +118,20 @@ Component({
       this.setData({ 'v.toggles': B.settingsView(snapshot(page)).toggles });
     },
     /* 保存图片:走页面原有的存相册(有路线卡时存的就是路线卡) */
+    /* 保存图片:存的就是这张海报(poster.js 在离屏画布上按同一版式画 3 倍图),走页面原有的存相册(含相册权限引导) */
     onSave() {
+      if (this._saving) return;
       const page = hostOf(this);
-      this.triggerEvent('close', {});
-      if (!page) return;
-      if (page.data && page.data.finale && page.data.finale.show && typeof page.saveFinale === 'function') page.saveFinale();
-      else if (typeof page.saveFinishCard === 'function') page.saveFinishCard();
+      const say = (t) => { if (page && typeof page.diegetic === 'function') page.diegetic(t); };
+      this._saving = true;
+      say('生成海报…');
+      Poster.paint(this.data.v || {}).then((path) => {
+        this._saving = false;
+        if (!path) { say('海报生成失败，再试一次'); return; }
+        this.triggerEvent('close', {});
+        if (page && typeof page._saveToAlbum === 'function') page._saveToAlbum(path, () => true);
+        else wx.saveImageToPhotosAlbum({ filePath: path, success: () => say('已保存到相册'), fail: () => {} });
+      });
     },
   },
 });

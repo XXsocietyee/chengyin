@@ -73,7 +73,7 @@
 
 /* 分段页签:选中块在三格之间滑 */
 .pb-tabs { position: relative; display: flex; gap: 12rpx; padding: 8rpx; margin-bottom: 27rpx; border-radius: 31rpx; background: rgba(var(--pb-grey), .14); } /* ds-ok 原型 .bag2__tabs 16px */
-.pb-ind { position: absolute; left: 8rpx; top: 8rpx; bottom: 8rpx; width: calc((100% - 40rpx) / 3); border-radius: 23rpx; background: var(--pb-ink); transition: transform .5s cubic-bezier(.45, 0, .2, 1); } /* ds-ok 原型 12px */
+.pb-ind { position: absolute; left: 8rpx; top: 8rpx; bottom: 8rpx; width: calc((100% - 40rpx) / 3); border-radius: 23rpx; background: var(--pb-ink); transition: transform calc(.5s * var(--ms, 1)) cubic-bezier(.45, 0, .2, 1); } /* ds-ok 原型 12px */
 .pb-tab { position: relative; z-index: 1; flex: 1; display: flex; align-items: center; justify-content: center; height: 77rpx; border-radius: 23rpx; font-size: 28rpx; font-weight: 600; line-height: 1; color: var(--pb-mute); transition: color .25s; } /* ds-ok 原型 14.5px */
 .pb-tab.on { color: var(--pb-bg); }
 
@@ -83,7 +83,7 @@
 .pb-pane { position: absolute; left: 0; right: 0; top: 0; opacity: 0; pointer-events: none; }
 .pb-pane.on { position: relative; z-index: 1; opacity: 1; pointer-events: auto; }
 /* 进出物品详情:整块从方向一侧 26px 淡入(原型 bagInR / bagInL) */
-.pb-body { transition: transform .42s cubic-bezier(.3, 0, .2, 1), opacity .42s cubic-bezier(.3, 0, .2, 1); }
+.pb-body { transition: transform calc(.42s * var(--ms, 1)) cubic-bezier(.3, 0, .2, 1), opacity calc(.42s * var(--ms, 1)) cubic-bezier(.3, 0, .2, 1); }
 .pb-body.is-in-r { transform: translateX(50rpx); opacity: 0; transition: none; }
 .pb-body.is-in-l { transform: translateX(-50rpx); opacity: 0; transition: none; }
 
