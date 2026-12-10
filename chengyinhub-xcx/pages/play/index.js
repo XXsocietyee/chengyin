@@ -4415,7 +4415,7 @@ Page({
             }
             break;
           }
-          const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);
+          if (this.data.lookOn && !readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood)); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
           }
