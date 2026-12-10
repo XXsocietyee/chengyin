@@ -87,11 +87,11 @@
 .ac__end.is-on .ac__vt, .ac__end.is-on .ac__vs, .ac__end.is-on .ac__end-img, .ac__end.is-on .ac__end-btn { opacity: 1; transform: none; }
 
 /* 确认 / 线索:居中弹窗(原型 .gm-pop .card--center),底、圆角、切角读外观 */
-.ac-cf { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: center; justify-content: center; padding: 0 40rpx; }   /* ds-ok 原型 20px */
+.ac-cf { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: flex-start; padding: 38rpx; }   /* ds-ok 原型 .mg-popw 四边 20px;面板 margin:auto 居中,放不下贴上沿 */
 .ac--inline ~ .ac-cf { position: absolute; }
 .ac-cf__mask { position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: 0; }
 .ac-cf__panel {
-  position: relative; width: 100%; max-height: 80%; box-sizing: border-box;   /* ds-ok 原型 18px */
+  position: relative; width: 100%; max-height: 80%; margin: auto; box-sizing: border-box;   /* ds-ok 原型 18px */
   display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden;
   background: var(--lk-pop, var(--cy-comp-sheet-player-bg));   /* ds-ok 原型 0 24px 48px */
   opacity: 0;

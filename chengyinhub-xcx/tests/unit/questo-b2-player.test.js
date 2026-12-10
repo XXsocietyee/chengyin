@@ -146,7 +146,8 @@ test('UG-03 l-kits 2026-11-10:确认是居中弹窗(原型 pop-accuse),文案写
   assert.ok(!/ac-cf__close/.test(wxml), '居中弹窗不再有右上角关闭')
   const wxss = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-accusation/index.wxss'), 'utf8')
   assert.match(wxss, /\.ac-cf__panel \{[^}]*background: var\(--lk-pop, var\(--cy-comp-sheet-player-bg\)\)/, '弹窗底色读主题外观 --lk-pop,没有外观时落回玩家弹层 token')
-  assert.match(wxss, /\.ac-cf \{ position: fixed;[^}]*align-items: center; justify-content: center;/, '居中')
+  assert.match(wxss, /\.ac-cf \{ position: fixed;[^}]*align-items: flex-start; padding: 38rpx;/, '居中壳')
+  assert.match(wxss, /\.ac-cf__panel \{\s*position: relative; width: 100%; max-height: 80%; margin: auto;/, '居中(pop-cam-1210:面板 margin:auto,放不下贴上沿)')
   // 组件实例:指认走当前这张翻页卡;确认前不发事件,取消不发事件
   const Comp = loadComponent('pages/playkit/components/playkit-accusation/index.js')
   const events = []
