@@ -93,6 +93,8 @@ chengyinhub-xcx/scripts/_*
 !chengyinhub-xcx/scripts/_mp2.js
 # proto-parity-1208 harness:原型每个状态一条命令拍 DevTools 图 + 批量像素差(dev-only)
 !chengyinhub-xcx/scripts/_shot_states.js
+# guard lane 2026-12-10:harness 每张图之后的布局 / 动效守卫(dev-only)
+!chengyinhub-xcx/scripts/_shot_guard.js
 !chengyinhub-xcx/scripts/_pixdiff_batch.py
 !chengyinhub-xcx/scripts/_proto_states.js
 # 写回执合同的运行时自证:unknown 期间界面不卡死、状态条与主 CTA 同视野、

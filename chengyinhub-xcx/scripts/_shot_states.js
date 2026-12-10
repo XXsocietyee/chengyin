@@ -41,6 +41,18 @@
 //                frames 模式只在「触发步」之前才设(前面的开场 / 章门照原速走完),拍完还原为 1
 //   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
 //
+// ── 守卫(scripts/_shot_guard.js,默认开)─────────────────────────────────────────────
+//   每拍一张,在逻辑层量一遍当前页面 + 全部组件(静态读 WXML 得出选择器,跨组件走 `顶层祖先 >>> 类`),结束写 OUT/guard.json 并打印
+//   `GUARD <n> issues (...)`。每条 issue 带 rule / kind / state / look / selector 和数字(盒子、差值、阈值)。查的是:
+//     1 row-mismatch 同行相邻按钮高度 / 中线差 > GUARD_TOL(默认 2px)  2 off-viewport / nav-overlap(状态栏、胶囊)/ home-band / marker-sunk(0×0 锚点上的标记下沉)
+//     3 text-clipped / title-truncated(scrollWidth > 宽度)  4 open-empty-list(弹窗开着、页面数组非空、组件属性空或 0 行)
+//     5 array-prop-dotted-path(静态全仓,已知条目在 scripts/baselines/shot-guard-array-props.json)
+//     6 verdict-same(MODE=games 同一玩法 correct / wrong 终帧反馈区像素差 ≤ GUARD_DIFF,默认 0.01)  7 pop-no-motion(MOTION_SCALE>1 的 frames 模式第 0、1 帧弹窗一样)
+//   GUARD=0 关 · GUARD_IGNORE=子串或 /正则/,逗号分隔 · 只跑静态:node scripts/_shot_guard.js --static · 调阈值:node scripts/_shot_guard.js --diff a.png b.png
+//   例:MODE=games GAMES=accusation,qaPick PHASES=correct,wrong node scripts/_shot_states.js && jq '.issues[]|{rule,kind,state,selector}' $OUT/guard.json
+//       MOTION_SCALE=10 MODE=frames STATES=charCard FRAMES=4 node scripts/_shot_states.js   # 规则 7
+//   单测:node --test tests/unit/shot-guard.test.js(纯规则 + 规则 5 全仓扫描 + 不进包)
+//
 // ── 安全 ─────────────────────────────────────────────────────────────────────────
 //   绝不打生产:连上后读 getApp().globalData.siteBaseUrl。不是 127.0.0.1 / localhost 时,把 wx.request / uploadFile /
 //   downloadFile / connectSocket 全部 mock 成只放行回环地址;并且每个状态拍前断言游玩页 isPreview === true,否则中止。
@@ -887,6 +899,7 @@ async function shootStates(mp, OUT, env, manifest) {
       const name = shotName(theme, state);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
       manifest.push({ name, theme, state, notes, geom: await probeGeom(mp) });
+      await guardShot(mp, { name, state, theme });
       console.log('shot', name, notes.length ? '(' + notes.join('; ') + ')' : '');
     }
     // STATES=proto / all:原型有、小程序没有的状态也进 manifest(不拍,记原型画的是什么),_pixdiff_batch 那边是「缺图」
@@ -929,10 +942,12 @@ async function shootFrames(mp, OUT, env, manifest) {
         if (wait > 0) await sleep(wait);
         at.push(Date.now() - t0);
         await mp.screenshot({ path: path.join(OUT, frameName(theme, state, i) + '.png') });
+        if (GUARD && i < 2) await GUARD.afterFrame(mp, { name: theme + '-' + state, scale }, i);   // 规则 7:第 0、1 帧的弹窗是否已在终态
       }
       await setMotionScale(mp, 1);
       await assertPreview(mp);
       manifest.push({ name: theme + '-' + state, theme, state, scale, frames: n, gapMs: gap, atMs: at, notes });
+      await guardShot(mp, { name: frameName(theme, state, n - 1), state, theme });   // 规则 1–4 看落定后的最后一帧
       console.log('frames', theme + '-' + state, n + ' × ' + gap + 'ms @ ×' + scale, notes.length ? '(' + notes.join('; ') + ')' : '');
     }
   }
@@ -980,7 +995,9 @@ async function shootGamesLook(mp, OUT, env, manifest, look) {
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, key, phase, type: kit.type, mount: mount.inline ? 'inline' : 'full', notes: [], geom: await probeGeom(mp) });
+      const geom = await probeGeom(mp);
+      manifest.push({ name, key, phase, type: kit.type, mount: mount.inline ? 'inline' : 'full', notes: [], geom });
+      await guardShot(mp, { name, state: key + '-' + phase, key, phase, look: lookSlug(look), png: path.join(OUT, name + '.png'), geom });   // 规则 6:correct / wrong 都拍完就比反馈区
       console.log('shot', name);
     }
   }
@@ -999,6 +1016,7 @@ async function shootLooks(mp, OUT, env, manifest) {
       const name = lookShotName(look, state);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
       manifest.push({ name, look, state, lookClass, notes, geom: await probeGeom(mp) });
+      await guardShot(mp, { name, state, look: lookSlug(look) });
       console.log('shot', name, lookClass);
     }
   }
@@ -1021,6 +1039,7 @@ async function shootFlow(mp, OUT, env, manifest) {
       await assertPreview(mp);
       const name = flowShotName(theme, i, FLOW_SEQ[i][0]);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
+      await guardShot(mp, { name, state: FLOW_SEQ[i][0], theme });
       const reader = await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0], d = p.data, k = d.playKit || {}, a = d.advancedPlay || {};
         return { scrollTop: Math.round(p._storyTop || 0), paras: (d.chapterParas || []).map((x) => x.kind).join(','),
           hidden: !!(d.screen === 'gamePlay' || (k.show && !k.pop) || (a.show && !k.kit)), chapterFull: !!d.chapterFull }; });
@@ -1050,6 +1069,7 @@ async function shootSheet(mp, OUT, env, manifest) {
     const name = sheetShotName(look);
     await mp.screenshot({ path: path.join(OUT, name + '.png') });
     manifest.push({ name, look, view, notes });
+    await guardShot(mp, { name, state: 'sheet', look: lookSlug(look) });
     console.log('shot', name, JSON.stringify(view));
   }
 }
@@ -1091,10 +1111,15 @@ async function shootXmas(mp, OUT, env, manifest) {
       await assertPreview(mp);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
       manifest.push({ name, state, photos: n, view: r, notes: [] });
+      await guardShot(mp, { name, state });
       console.log('shot', name, JSON.stringify(r));
     }
   }
 }
+
+/* 守卫(scripts/_shot_guard.js):main 里建,每个 shoot* 拍完一张调 guardShot;没建(单测直接调 shoot*)就什么也不做 */
+let GUARD = null;
+async function guardShot(mp, ctx) { if (GUARD) await GUARD.afterShot(mp, ctx); }
 
 async function main(env) {
   const mode = env.MODE || 'states';
@@ -1104,6 +1129,7 @@ async function main(env) {
   const mp = await connect(Number(env.WX_AUTO_PORT || 9451));
   const manifest = [];
   let guard = null;
+  GUARD = require('./_shot_guard.js').createGuard(env, OUT, mode);   // 布局 / 动效守卫:每张图之后查一遍,结束写 OUT/guard.json(GUARD=0 关)
   try {
     const { convert } = require('./_shot_parity.js');
     const ids = mode === 'states' || mode === 'frames' || mode === 'flow' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
@@ -1122,6 +1148,7 @@ async function main(env) {
     else await shootLooks(mp, OUT, env, manifest);
   } finally {
     fs.writeFileSync(path.join(OUT, 'manifest-' + mode + '.json'), JSON.stringify(manifest, null, 1));
+    if (GUARD) GUARD.finish();
     try { await setMotionScale(mp, 1); } catch (e) { /* 断开时不要紧:globalData 随 DevTools 重编译回到 1 */ }
     if (guard && guard.mocked) { try { await Promise.all(['request', 'uploadFile', 'downloadFile', 'connectSocket'].map((m) => mp.restoreWxMethod(m))); } catch (e) { /* 断开时 DevTools 自会丢弃 mock */ } }
     await mp.disconnect();
