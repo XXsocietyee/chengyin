@@ -80,6 +80,8 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261207_stopgames_content.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_theme_fixes.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_xmas_tree_hunt_31_topics.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-09 分享海报:迟到情书封面换成解放北路老银行楼(业主备份后手工执行)。
+    "sql/draft_20261209_chidao_cover_bank.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
     # review proposals; canonical executable migrations remain fully checked.
     "chengyinhub-admin/src/test/resources/architecture-day-a-fixture.sql": "TEST_FIXTURE",

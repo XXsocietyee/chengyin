@@ -11,6 +11,7 @@
 //
 // 底色不给商家配,按卡池顺序轮转:颜色一放开,一副卡池里会出现十种不搭的组合。
 
+const { ms } = require('../../utils/motion-scale.js');   // 慢放钩子
 const FLIP_MS = 900;           // 与 wxss 里 .dk__card / .dk__face 的 .8s 过渡对齐,多 100ms 收尾
 const FAN = 3;                 // 扇面上最多摊几张(原型 d.cards.slice(0, 3))
 
@@ -42,13 +43,6 @@ function fanOf(deck, preview, active) {
   return out;
 }
 
-/** 点下去之后还要等多久才给结果:原型 900ms 从点的那一下起算(慢放钩子同样作用) */
-function flipLeft(tapAt, now) {
-  const total = typeof gkResult.slowMs === 'function' ? gkResult.slowMs(FLIP_MS) : FLIP_MS;
-  if (!tapAt) return total;
-  return Math.max(0, total - ((now == null ? Date.now() : now) - tapAt));
-}
-
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
@@ -64,8 +58,13 @@ Component({
        「已经抽到的是什么」。给了 items 这个玩法就没了 —— 抽之前就看得见。 */
     drawn: { type: Array, value: [] },
     drawCount: { type: Number, value: 0 },
-    /* 抽卡请求确定失败(网络 / 服务端拒绝)时页面 +1:点中的那张收回扇面,可以再点(像 pricepair) */
-    failureSeq: { type: Number, value: 0 },
+    // 抽牌请求确定失败(页面 +1):点中的那张放回去,能再点(原来卡在翻着的样子)
+    failureSeq: { type: Number, value: 0, observer(v) {
+      if (!v || !this._waiting) return;
+      this._waiting = false; this._tapped = null; this._pinFan = null;
+      this.setData({ picked: -1 });
+      this._layout();
+    } },
   },
   data: {
     /* ⚠️ 渲染用的列表必须换个键名。observer 监听 cards 又在里面写 cards
@@ -121,22 +120,13 @@ Component({
       // 回执里有翻开的牌:点中的那张翻过来;刚点的那一下等它翻完(0.9s)再给结果,重进页面直接给(不震)
       this._clear();
       const done = () => { this._flipTimer = null; this._settle(!waited); };
-      // 原型 setTimeout 900 从点下去那一刻算;回执来回的时间已经算在里面,不再整段重等
-      const wait = waited ? flipLeft(this._tapAt) : 0;
-      if (waited && !this.data.reducedMotion && wait > 0) this._flipTimer = setTimeout(done, wait);
+      // 原型 setTimeout(…, 900) 从点下去那一刻算:回执路上用掉的时间扣掉
+      if (waited && !this.data.reducedMotion) this._flipTimer = setTimeout(done, Math.max(0, ms(FLIP_MS) - (Date.now() - (this._tapAt || 0))));
       else done();
-    },
-    failureSeq: function (value) {
-      if (!value || !this._waiting) return;
-      this._waiting = false; this._tapped = null; this._pinFan = null; this._fixedFan = null;
-      this.setData({ picked: -1, more: false });
-      this._layout();
     },
   },
   lifetimes: { detached() { this._clear(); gkResult.clearTimers(this); } },
   methods: {
-
-    _flipLeft: flipLeft,   // 纯算法出口,供单测
 
     _clear() {
       if (this._flipTimer) { clearTimeout(this._flipTimer); this._flipTimer = null; }
@@ -196,7 +186,7 @@ Component({
         this.triggerEvent('drawn', { index: di, title: card.title });
       };
       if (this.data.reducedMotion) open();
-      else this._flipTimer = setTimeout(open, FLIP_MS);
+      else this._flipTimer = setTimeout(open, ms(FLIP_MS));
     },
 
     /** 「再翻一张」:收起翻开的那张,回到扇面 */

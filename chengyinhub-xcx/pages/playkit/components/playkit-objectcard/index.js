@@ -210,8 +210,7 @@ Component({
           const file = (res && res.tempFiles && res.tempFiles[0]) || {};
           this._shoot(file.tempFilePath, file.size);
         },
-        // 相册被系统拒绝:给「去设置」引导(同拍照玩法 photocheck);取消选图不提示
-        fail: (err) => { this.setData({ busy: false }); mediaDenied.guideIfDenied(err); },
+        fail: (err) => { this.setData({ busy: false }); mediaDenied.guideIfDenied(err); },   // 相册权限被拒:去设置的引导(同拍照站)
       });
     },
     onCamError() {

@@ -143,8 +143,7 @@ Component({
           if (!file.tempFilePath) return;
           this.triggerEvent('avatar', { tempFilePath: file.tempFilePath, size: file.size });
         },
-        // 相册 / 相机被系统拒绝:给「去设置」引导(同拍照玩法);取消选图不提示
-        fail: (err) => { mediaDenied.guideIfDenied(err); },
+        fail: (err) => { mediaDenied.guideIfDenied(err); },   // 相册 / 相机权限被拒:去设置的引导(同拍照站)
       });
     },
 

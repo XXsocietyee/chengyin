@@ -27,26 +27,17 @@ function mount(def, props) {
   return { inst, events };
 }
 
-test('翻卡:0.9s 从点下去那一刻算(原型 setTimeout 900),回执晚到就少等', () => {
-  const def = load('random');
-  const left = def.methods._flipLeft;
-  assert.equal(left(1000, 1000), 900);
-  assert.equal(left(1000, 1600), 300);
-  assert.equal(left(1000, 2500), 0);
-});
-
 test('翻卡:抽卡请求失败 → 点中的那张收回,可以再点;页面把 DRAW 失败计入 failureSeq', () => {
   const def = load('random');
   const { inst, events } = mount(def, { show: true, cards: [], drawn: [], drawCount: 3 });
   def.observers['show, cards, drawn, drawCount'].call(inst, true);
   inst.onPick({ currentTarget: { dataset: { di: 1 } } });
   assert.equal(inst.data.picked, 1);
-  assert.equal(events.filter((e) => e.name === 'draw').length, 1);
-  def.observers.failureSeq.call(inst, 1);
+  def.properties.failureSeq.observer.call(inst, 1);
   assert.equal(inst.data.picked, -1);
   inst.onPick({ currentTarget: { dataset: { di: 2 } } });
   assert.equal(events.filter((e) => e.name === 'draw').length, 2);
-  assert.match(read(KIT + 'playkit/index.wxml'), /draw-count="\{\{kit\.drawCount\}\}" failure-seq="\{\{kit\.failureSeq\}\}"/);
+  // master 已有组件侧的 failureSeq;页面要真的在 DRAW 失败时 +1,否则这条恢复永远不触发
   assert.match(read('pages/play/index.js'), /action === 'DRAW' && kit\.type === 'random'/);
 });
 

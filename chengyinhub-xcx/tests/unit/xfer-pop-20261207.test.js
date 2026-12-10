@@ -205,13 +205,14 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   const tools = read('pages/play/components/tools-sheet/index.wxml')
   // lead r7:原型 openTools 只有一列圆角卡,没有带主题名的第二段;<slot /> 后紧跟「设置」「回到主题列表」两张卡
   assert.match(tools, /<proto-sheet show="\{\{show\}\}" out="\{\{out\}\}" look="\{\{look\}\}" kicker="游玩工具" anchor="\.fx-story__act, \.fx-lhd__more"[^>]*><slot \/><view class="tsh-row"[^>]*catchtap="openSettings"/)
-  assert.match(tools, /<proto-sheet show="\{\{settingsOn\}\}"[^>]*kicker="设置" title="游玩设置"/)
+  // proto/sheetsB-r7:原型 openTools 点「设置」先收工具卡再单独开设置卡,设置卡挪到 playkit 的 proto-sheets(kind=settings)
+  assert.match(read('pages/play/components/tools-sheet/index.js'), /page\.openPSheet\('settings'\)/)
   // 整页按下弹簧 + 弹层起点
   assert.match(wxml, /<wxs src="\.\.\/\.\.\/utils\/wxs\/press\.wxs" module="press" \/>/)
   assert.match(wxml.split('\n')[0], /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="play" data-press-origin="1" data-press-rm="\{\{reducedMotion \|\| lookPlain\}\}"/)   // proto-1208 theme:外观「按压 · 轻按」(look.press PLAIN)也关掉弹簧
   const js = read('pages/play/index.js')
   assert.match(js, /onPressOrigin\(r\) \{ recordPressOrigin\(this, r\); \}/)
-  assert.match(js, /\}, 380\);/, '等卡收回 ⋯ 再卸载')
+  assert.match(js, /\}, (380|msScaled\(380\))\);/, '等卡收回 ⋯ 再卸载')   // motion-pop-1208:时长乘慢放倍数(线上恒为 1)
 })
 
 test('弹层材质:四种外观各一套 --lkp-*(按 lookClass 的外观 × 配色),纸本纸纹走 OSS;新文件不加关键帧、不 transition: all、不描边', () => {
