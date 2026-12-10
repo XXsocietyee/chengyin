@@ -103,6 +103,12 @@ Component({
       if (!passed) {
         gkResult.judge(this, true);
         startCooldown(this, this.data.mistakeCooldownSec);
+        // 原型 classify:分错了整副牌收回、从第一张重新分(cur = 0,put 清空);箱子上的数不清(原型 em 计数不归零,这里随小标签一起清)
+        if (this._submitted && !this.data.finished) {
+          const rows = (this._rows || []).map((r) => Object.assign({}, r, { bin: '' }));
+          this._rows = rows;
+          this.setData({ placed: 0, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+        }
       } else {
         clearCooldown(this);
         if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
@@ -131,6 +137,8 @@ Component({
       if (!top) return;
       const b = e.currentTarget.dataset.b;
       this.onPickBin({ currentTarget: { dataset: { i: top.i, b } } });
+      // 原型 classify next():最后一张放下就判,不另按「分好了」(冷却中交不出去时按钮还在,兜底)
+      if (canSubmit(this.data.placed, this.data.total)) { this.onSubmit(); return; }
       // 下一张从上面落进来(原型 .cls__item.in dropIn):先摆在起点,下一拍放开让过渡走完
       if (!this.data.reducedMotion && this.data.stack[0]) {
         this.setData({ cardPre: true });

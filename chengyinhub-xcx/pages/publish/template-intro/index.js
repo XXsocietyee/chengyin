@@ -18,18 +18,9 @@ const { readReducedMotion } = require('../../../utils/motion-preference.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const orbit = require('./orbit.js');
 
-const LOCAL_TEMPLATE_COVERS = [
-  '/pages/publish/template-intro/covers/t01.jpg',
-  '/pages/publish/template-intro/covers/t02.jpg',
-  '/pages/publish/template-intro/covers/t03.jpg',
-  '/pages/publish/template-intro/covers/t04.jpg',
-  '/pages/publish/template-intro/covers/t05.jpg',
-  '/pages/publish/template-intro/covers/t06.jpg',
-  '/pages/publish/template-intro/covers/t07.jpg',
-  '/pages/publish/template-intro/covers/t08.jpg',
-  '/pages/publish/template-intro/covers/t09.jpg',
-  '/pages/publish/template-intro/covers/t10.jpg',
-];
+// 2026-12-09 封面兜底图移到服务器(玩法编辑分包体积 1927KB 贴着上限),和真封面一样走网络图
+const PUBLISH_STATIC = require('../../../utils/config.js').baseImgUrl + 'publish-static/';
+const LOCAL_TEMPLATE_COVERS = ['t01', 't02', 't03', 't04', 't05', 't06', 't07', 't08', 't09', 't10'].map((n) => PUBLISH_STATIC + n + '.jpg');
 const POOL_MAX = 14;
 const DESIGN_W = 390;
 const FALLBACK_FILL = '#1C1C1E'; // ds-ok: 无封面时的深底占位圆,canvas 读不到 token

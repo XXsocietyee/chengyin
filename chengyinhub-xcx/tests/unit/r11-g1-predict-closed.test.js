@@ -78,5 +78,5 @@ test('有承接商家:原文案不变', () => {
   const config = loadPredict()
   const { ctx } = ctxOf(config, { closeAtHour: 20, revealDays: 1, revealHour: 20 })
   observe(config, ctx, 'closeAtHour')
-  assert.equal(ctx.data.waitLabel, '今天 20:00 截止，明天 20:00 由商家给出答案')
+  assert.equal(ctx.data.waitLabel, '明天 20:00 公布')   // GAMES-B 1209:业主批照原型 due「明天 15:00 公布」
 })
