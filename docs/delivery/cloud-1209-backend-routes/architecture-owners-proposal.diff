@@ -1,5 +1,5 @@
 diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
-index bc24490e..6328307d 100644
+index bc24490e..ec5c15aa 100644
 --- a/ci/architecture/owners.json
 +++ b/ci/architecture/owners.json
 @@ -140,7 +140,9 @@
@@ -13,7 +13,7 @@ index bc24490e..6328307d 100644
          ]
        },
        {
-@@ -156,6 +158,63 @@
+@@ -156,6 +158,72 @@
            "com.chengyinhub.business.service.support.AuthorWriteReceiptService"
          ]
        },
@@ -32,13 +32,22 @@ index bc24490e..6328307d 100644
 +        "id": "CR_EXTERNAL_GAME",
 +        "module": "chengyinhub-system",
 +        "members": [
-+          "com.chengyinhub.business.service.support.externalgame.ExternalGamePackageValidator",
-+          "com.chengyinhub.business.service.support.externalgame.ExternalGameService",
-+          "com.chengyinhub.business.service.support.externalgame.ExternalGameSigner"
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
 +        ],
 +        "forbidden_backrefs": [
 +          "com.chengyinhub.web.controller.api.ApiExternalGameController",
 +          "com.chengyinhub.web.controller.business.ExternalGameReviewController"
++        ]
++      },
++      {
++        "id": "CR_EXTERNAL_GAME_PACKAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGamePackageValidator",
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameSigner"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.support.externalgame.ExternalGameService"
 +        ]
 +      },
 +      {
@@ -77,12 +86,13 @@ index bc24490e..6328307d 100644
        {
          "id": "M_API_MEMBER_ACCOUNT",
          "module": "chengyinhub-admin",
-@@ -2232,6 +2291,11 @@
+@@ -2232,6 +2300,12 @@
      "allowed_directions": [
        ["M_AUTHOR_WRITE_RECEIPT_API", "M_AUTHOR_WRITE_RECEIPT"],
        ["M_AUTHOR_WRITE_RECEIPT", "M_AUTHOR_WRITE_RECEIPT_STORAGE"],
 +      ["CR_EXTERNAL_GAME_API", "CR_EXTERNAL_GAME"],
 +      ["CR_EXTERNAL_GAME", "CR_EXTERNAL_GAME_STORAGE"],
++      ["CR_EXTERNAL_GAME", "CR_EXTERNAL_GAME_PACKAGE"],
 +      ["CR_EXTERNAL_GAME", "M_AUTHOR_WRITE_RECEIPT"],
 +      ["CR_CLUB_ADMISSION_RECEIPT", "M_AUTHOR_WRITE_RECEIPT"],
 +      ["CR_CLUB_ROLE_RECEIPT", "SHARED_BUSINESS_AUDIT_PORT"],
