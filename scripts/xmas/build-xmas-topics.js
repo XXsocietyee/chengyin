@@ -282,10 +282,22 @@ function routeFacts(city, r, fr) {
   const cold = city.id === 'hrb' ? '哈尔滨户外很冷，多在室内歇脚，注意保暖' : city.id === 'qd' ? '海边风大，记得围巾帽子' : '';
   return { paid, old, fit, cold, rest: fr.filter((t) => rest(t)).length };
 }
-function topicName(city, r) { return '圣诞寻树 · ' + city.name + ' · ' + r.name; }
+// 业主 2026-12-10:购买页大标题只放主题名,标题上方一行「城市 · 区」(客户端从 address_name 的「…市…区·」前缀读),路线写进介绍开头。
+function topicName() { return '圣诞颂歌'; }
+const CITY_FULL = { hk: '香港特别行政区', mo: '澳门特别行政区' };
+// 港澳地址不带区名:按起点所在区写死;内地从起点那棵树的地址取「…区」
+const ROUTE_DISTRICT = { 'hk-a': '中西区', 'hk-b': '湾仔区', 'hk-c': '油尖旺区', 'hk-d': '油尖旺区', 'mo-c': '路氹城', 'mo-d': '路氹城', 'mo-e': '大堂区' };
+function routeDistrict(r, trees) {
+  if (ROUTE_DISTRICT[r.id]) return ROUTE_DISTRICT[r.id];
+  const m = /^(\S{1,5}?区)/.exec(String((trees[0] && trees[0].addr) || ''));
+  if (!m) throw new Error('route ' + r.id + ': no district in start address, add it to ROUTE_DISTRICT');
+  return m[1];
+}
+function addressName(city, r, trees) { return (CITY_FULL[city.id] || city.name + '市') + routeDistrict(r, trees) + '·' + startName(r, trees) + '出发'; }
 function topicDescription(story, city, r, b) {
   const f = routeFacts(city, r, b.trees);
   const parts = [];
+  parts.push('路线：' + r.name + '\n' + b.trees.map(short).join(' → '));
   parts.push('准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。');
   parts.push('从' + startName(r, b.trees) + '出发' + (r.start.how ? '（' + r.start.how + '）' : '') + '，走路约 ' + r.km + ' 公里、' + hm(r.mins) + '，沿途 ' + b.trees.length + ' 棵树，其中 ' + b.photoCount + ' 处拍照得徽章。');
   parts.push('故事约 ' + hm(b.storyMin) + '，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。');
@@ -393,7 +405,7 @@ function buildSql(data, routes) {
     const fr = b.trees;
     const cover = (fr.find((t) => t.img && t.img.file) || {}).img;
     const coverUrl = cover ? ossUrl(imgRel(cover.file)) : ossUrl(imgRel(((city.bgs || [])[0] || {}).file || 'img/' + PLATES.cover + '.jpg'));
-    const subtitle = clip(city.name + ' · 走路 ' + route.km + ' 公里 · ' + fr.length + ' 棵树 · 一个狄更斯的圣诞故事', 100);
+    const subtitle = clip(city.name + ' · 走路 ' + route.km + ' 公里 · ' + fr.length + ' 棵树', 100);
     const journey = { schemaVersion: 1, ending: {
       endings: [
         { code: 'xmas_future', title: b.endings[0].name, summary: b.endings[0].description, chapterId: b.endings[0].id, when: [{ op: 'HAS_TAG', value: TAG_FUTURE }] },
@@ -409,13 +421,13 @@ function buildSql(data, routes) {
         { id: 'xmas_past', title: b.endings[1].name, summary: st.reward2.name + ' · ' + st.reward2.line, fallback: true, success: true },
       ],
       card: { cover: plateUrl(PLATES.card), fields: ['ending', 'story'] } };
-    L.push('-- ===== ' + topicName(city, route) + '（' + route.id + '，topic ' + T + '）=====');
+    L.push('-- ===== ' + city.name + ' · ' + route.name + '（' + route.id + '，topic ' + T + '）=====');
     L.push('INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,');
     L.push('       total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,');
     L.push('       merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,');
     L.push('       look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, create_by, create_time)');
-    L.push('SELECT ' + [T, MEMBER_ID, 1, 1, sqlStr(ADCODE[city.id]), sqlStr(topicName(city, route)), sqlStr(subtitle),
-      sqlStr(topicDescription(st, city, route, b)), sqlStr(clip(city.name + ' · ' + startName(route, fr) + '出发', 200)),
+    L.push('SELECT ' + [T, MEMBER_ID, 1, 1, sqlStr(ADCODE[city.id]), sqlStr(topicName()), sqlStr(subtitle),
+      sqlStr(topicDescription(st, city, route, b)), sqlStr(clip(addressName(city, route, fr), 200)),
       Math.max(route.mins, b.storyMin) * 60, Number(route.km).toFixed(2), b.nodes.length, b.nodes.length, sqlStr(coverUrl), "'0'", 0, 0, 0,
       0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 0, 0,
       sqlJson(LOOK), sqlJson(journey), sqlJson(runtime), sqlJson(runtime), sqlStr(SEED_TAG), now].join(', '));
