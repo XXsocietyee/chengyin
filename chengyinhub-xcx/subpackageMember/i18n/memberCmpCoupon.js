@@ -15,7 +15,7 @@ module.exports = i18n.register('memberCmpCoupon', {
     startFrom: 'Usable from {d}', validUntil: 'Valid until {d}', manualInvalid: 'This coupon was invalidated by the platform', stUnused: 'Unused', stUsed: 'Used', stExpired: 'Expired', stInvalid: 'Invalid', stUnknown: 'Status pending',
     tabAll: 'All', walletFail: 'Couldn\'t open coupons — please try again later.', svcDown: 'Service unavailable — please try again later.', netRetry: 'Network error — please retry.',
     sceneFail: 'Couldn\'t open this', noWithdraw: 'No permission to withdraw', useForward: 'Use the share button at the top right',
-    cantOpen: 'Can\'t open this code', back: 'Back', notMine: 'This coupon isn\'t in your wallet', notYet: 'Not usable yet', fromSuffix: ' onward', refetch: 'Get again', showMerchant: 'Show this to the merchant to scan',
+    cantOpen: 'Can\'t open this code', back: 'Back', notMine: 'This coupon isn\'t in your wallet', notYet: 'Not usable yet', refetch: 'Get again', showMerchant: 'Show this to the merchant to scan',
     qrPrefix: 'QR refreshes in ', qrSuffix: 's', qrNotLoaded: 'QR code not loaded', refreshQr: 'Refresh QR code', syncPending: 'Redemption status not synced yet', validUntilPrefix: 'Valid until ', checking: 'Checking coupon status', statusUnknown: 'Can\'t confirm coupon status — please try again later',
     loginCoupons: 'Log in to view your coupons', login: 'Log in', noAccess: 'This account can\'t view these coupons', retry: 'Retry', walletErr: 'Couldn\'t open coupons', noneYet: 'No coupons yet', noneFiltered: 'No coupons match this filter',
     show: 'Show ', view: 'View ', sep: ', ', openMap: 'Open on map ', navTo: 'Navigate to ', nav: 'Navigate', showCode: 'Show code', viewTime: 'See when it\'s usable',

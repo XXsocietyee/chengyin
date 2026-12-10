@@ -99,7 +99,7 @@ test('场景真源保留票务、地图、阵容、节点、评价、取消与�
   assert.match(wxml, /open-type="share"/)
   assert.match(wxml, /disabled="\{\{!canCancel\}\}"[^>]*>\{\{L\.cancelAndRefund\|\|'确认取消并退款'\}\}<\/cy-btn>/)
   assert.match(wxml, /disabled="\{\{!canConfirmSignup\}\}"[^>]*>\{\{noTicketText \|\| L\.signUpNow \|\| '立即报名'\}\}<\/cy-btn>/)
-  assert.match(wxml, /disabled="\{\{!canSubmitComment\}\}"[^>]*>发布评价<\/cy-btn>/)
+  assert.match(wxml, /disabled="\{\{!canSubmitComment\}\}"[^>]*>\{\{L\.postReview\|\|'发布评价'\}\}<\/cy-btn>/)
 })
 
 // 2026-08-11:旧「承接商家」页下线,招牌主推(→ 活动详情)按设计文档 §7 明确砍掉,

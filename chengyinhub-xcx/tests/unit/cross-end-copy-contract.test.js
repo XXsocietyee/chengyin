@@ -46,7 +46,8 @@ test('报名状态 3=已取消、4=已过期(后端 CmsRegistration 口径),不�
   assert.equal(refunded.text, '退款成功');
   const detail = read('subpackageMember/components/cy/scene-member-order-detail/index.js');
   assert.doesNotMatch(detail, /退款已完成/);
-  assert.match(detail, /stateKey === 'refunded' \? '退款成功'/);
+  assert.match(detail, /stateKey === 'refunded' \? tt\('tlRefunded'\)/);
+  assert.match(read('subpackageMember/i18n/memberCmpOrderDetail.js'), /tlRefunded: '退款成功'/);
 });
 
 test('活动时间文案的非时间态回落到 activity-status 真源，列表页与漫游任务列表不再各说各话', () => {
