@@ -21,11 +21,12 @@
 //   node scripts/_shot_guard.js --diff a.png b.png [l,t,w,h]   规则 6 的像素差(调阈值用)
 //
 // ── 怎么够到组件里面 ──────────────────────────────────────────────────────────────
-//   与 _shot_states.js 的 probeGeom 一样走逻辑层 SelectorQuery(glass-easel 下 automator 按标签名选不到自定义组件):
-//   规则 1–3 用「页面顶层节点类 >>> 组件里的类」跨组件选;规则 4 用 selectAllComponents 拿组件实例读 data,
-//   再 .in(实例) 数渲染行。选哪些类由本文件静态读 WXML 得出(页面 json 的 usingComponents 递归),不用手写清单。
-//   宿主节点没有可解析的 class / id 的组件,规则 4 够不到,记进 coverage(不假装查过)。
-//   文字裁切读 fields({ scrollOffset }) 的 scrollWidth;基础库不给就记 unmeasured,不估。
+//   选择器由本文件静态读 WXML 得出(页面 json 的 usingComponents 递归),不用手写清单。量的时候一律走 automator:
+//   page.$$(选择器) → element.size() / offset() / style() / text();组件:宿主的 #id / 类(含 class="{{lookClass}}" 这种按页面 data 解析)
+//   → 组件元素的 $$ 往里一层层走,组件 data 用 element.data() 读(规则 4)。宿主没有 class / id 的(玩法分发器里的 cy-playkit-*)
+//   先试标签名,再退到逻辑层「顶层祖先 >>> 类」小批量 SelectorQuery(每批 ≤ 80 条)。所有 mp.evaluate 只回 JSON 字符串。
+//   一张图一个盒子都没量到 = GUARD FAIL(harness 退出码 1),不算「0 issues」。每张图量了多少、走哪条路记在 guard.json 的 shots。
+//   复现旧提交:GUARD_ROOT=<旧检出>/chengyinhub-xcx node scripts/_shot_guard.js --live <名字>(DevTools 打开那份检出,停在要查的那一屏)
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -53,6 +54,7 @@ function blank(src, re) { return src.replace(re, (x) => x.replace(/[^\n]/g, ' ')
 /** WXML → 扁平节点表 [{ tag, attrs, parent, line, text }];include 展开,template 定义 / wxs 跳过,block 透明(wx:for 记到子节点) */
 function parseWxml(src, file, depth) {
   src = blank(src, /<!--[\s\S]*?-->/g);
+  src = blank(src, /<wxs\b(?:[^>"']|"[^"]*"|'[^']*')*?\/>/g);   // 自闭合 <wxs src module /> 先抹掉,否则下一条会从它一直吞到后面某个 </wxs>(把中间的 include 全吃了)
   src = blank(src, /<wxs\b[\s\S]*?<\/wxs>/g);
   src = blank(src, /<template\s+name\s*=[\s\S]*?<\/template>/g);
   const nodes = [];
@@ -85,7 +87,7 @@ function parseWxml(src, file, depth) {
         const sub = parseWxml(fs.readFileSync(target, 'utf8'), target, (depth || 0) + 1);
         const base = nodes.length;
         const par = realParent();
-        sub.forEach((n) => nodes.push(Object.assign({}, n, { parent: n.parent < 0 ? par : n.parent + base, fors: fors.concat(n.fors), file: n.file || path.relative(XCX, target) })));
+        sub.forEach((n) => nodes.push(Object.assign({}, n, { parent: n.parent < 0 ? par : n.parent + base, fors: fors.concat(n.fors), file: n.file || target })));   // 绝对路径;调用方按自己的根取相对
       } catch (e) { /* 缺失的 include 由别的门禁管 */ }
       continue;
     }
@@ -201,6 +203,25 @@ function dottedSetKeys(jsSrc, root) {
   return out;
 }
 
+/** 页面 / 组件 js 加上它相对 require 到的本地模块(页面方法拆在 play-help.js 这类混入文件里,点路径 setData 也在那里) */
+function jsClosure(file, root, seen) {
+  seen = seen || new Set();
+  if (seen.has(file) || seen.size > 200) return '';
+  seen.add(file);
+  let src;
+  try { src = fs.readFileSync(file, 'utf8'); } catch (e) { return ''; }
+  let all = src;
+  const re = /require\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
+  let m;
+  while ((m = re.exec(src))) {
+    let t = path.resolve(path.dirname(file), m[1]);
+    if (!/\.js$/.test(t)) t += '.js';
+    if (!t.startsWith(root + path.sep) || /[\\/](utils|behaviors|api|config)[\\/]/.test(path.relative(root, t)) && !t.startsWith(path.dirname(file))) continue;   // 只跟页面 / 组件自己目录下的混入,不扫全局工具库
+    all += '\n' + jsClosure(t, root, seen);
+  }
+  return all;
+}
+
 function walk(dir, ext, acc) {
   acc = acc || [];
   let list;
@@ -228,7 +249,7 @@ function staticArrayPropScan(root) {
     const src = fs.readFileSync(wxml, 'utf8');
     const using = usingComponents(root, ownerBase);
     if (!Object.keys(using).length) return;
-    const js = fs.readFileSync(ownerBase + '.js', 'utf8');
+    const js = jsClosure(ownerBase + '.js', path.resolve(root));
     parseWxml(src, wxml).forEach((n) => {
       const base = using[n.tag];
       if (!base) return;
@@ -240,7 +261,7 @@ function staticArrayPropScan(root) {
         if (!dm) return;
         const keys = dottedSetKeys(js, dm[1]);
         if (!keys.length) return;
-        findings.push({ rule: 5, kind: 'array-prop-dotted-path', file: path.relative(root, n.file ? path.join(root, n.file) : wxml), line: n.line, tag: n.tag,
+        findings.push({ rule: 5, kind: 'array-prop-dotted-path', file: path.relative(root, n.file || wxml), line: n.line, tag: n.tag,
           component: path.relative(root, base), prop, type: 'Array', expr: String(n.attrs[a]), setKeys: keys.slice(0, 6) });
       });
     });
@@ -248,11 +269,7 @@ function staticArrayPropScan(root) {
   return findings;
 }
 
-/** 规则 5 的已知清单(scripts/baselines/shot-guard-array-props.json):master 上已有、待各 owner 改 type:null 的条目。
- *  键不带行号,改无关行不漂;单测要求清单与扫描结果完全一致(新增要红,修好要删)。 */
-const BASELINE_FILE = path.join(__dirname, 'baselines/shot-guard-array-props.json');
 function staticKey(f) { return f.file + '|' + f.tag + '|' + f.prop + '|' + f.expr; }
-function staticBaseline() { const j = readJson(BASELINE_FILE); return (j && j.known) || []; }
 
 /* ===================== 静态:给运行时用的页面模型 ===================== */
 
@@ -346,10 +363,10 @@ function rowMismatches(rects, tol) {
     for (let j = i + 1; j < vis.length; j++) {
       const a = vis[i];
       const b = vis[j];
-      const overlapV = Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top);
-      if (overlapV < Math.min(a.height, b.height) * 0.5) continue;   // 不在同一行
+      // 同一行 = 横向并排(x 区间不相交、缝 ≤ 48px)且竖直中线差不到 1.5 个按钮高 —— #308 两颗按钮错开 30px 也算同一行(只要求竖直有重叠会漏掉它)
       const gap = b.left - (a.left + a.width);
       if (gap < -1 || gap > 48) continue;                             // 重叠(翻页卡叠放)或离得远
+      if (Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) > 1.5 * Math.max(a.height, b.height)) continue;   // 上下两行
       const between = vis.some((c, k) => k !== i && k !== j && c.left >= a.left + a.width - 1 && c.left + c.width <= b.left + 1 && Math.abs((c.top + c.height / 2) - (a.top + a.height / 2)) < a.height);
       if (between) continue;
       const dh = Math.abs(a.height - b.height);
@@ -394,6 +411,18 @@ function markerSunk(anchor, child) {
   return sunk > lim ? { sunk: r1(sunk), limit: r1(lim), anchor: { left: r1(anchor.left), top: r1(anchor.top) }, box: box(child) } : null;
 }
 
+/** 规则 3 的兜底估宽:automator 拿不到 scrollWidth 时按字形估(CJK / 全角 1em,大写与数字 .62em,小写 .52em,空格 .3em)+ 字距 */
+function textWidth(text, fontSize, letterSpacing) {
+  const fs0 = parseFloat(fontSize) || 14;
+  const ls = parseFloat(letterSpacing) || 0;
+  let w = 0;
+  for (const ch of String(text || '')) {
+    const c = ch.codePointAt(0);
+    w += (c > 0x2e80 ? 1 : /[A-Z0-9]/.test(ch) ? 0.62 : ch === ' ' ? 0.3 : 0.52) * fs0 + ls;
+  }
+  return w;
+}
+
 /** 规则 3 */
 function textClip(r) {
   if (!visible(r) || !r.style) return null;
@@ -401,10 +430,17 @@ function textClip(r) {
   const hidden = /hidden|clip/.test(String(st.overflow || '') + ' ' + String(st['overflow-x'] || '') + ' ' + String(st['overflow-y'] || ''));
   if (!hidden) return null;
   const clamp = parseInt(st['-webkit-line-clamp'], 10);
-  if (typeof r.scrollWidth !== 'number' || !(r.scrollWidth > 0)) return { unmeasured: true };
   const w = r.width;
-  if (r.scrollWidth > w + 1.5) return { scrollWidth: r1(r.scrollWidth), clientWidth: r1(w), ellipsis: st['text-overflow'] === 'ellipsis', axis: 'x' };
-  if (clamp > 0 && typeof r.scrollHeight === 'number' && r.scrollHeight > r.height + 1.5) return { scrollHeight: r1(r.scrollHeight), clientHeight: r1(r.height), lineClamp: clamp, axis: 'y' };
+  if (typeof r.scrollWidth === 'number' && r.scrollWidth > 0) {
+    if (r.scrollWidth > w + 1.5) return { scrollWidth: r1(r.scrollWidth), clientWidth: r1(w), ellipsis: st['text-overflow'] === 'ellipsis', axis: 'x', method: 'scrollWidth' };
+    if (clamp > 0 && typeof r.scrollHeight === 'number' && r.scrollHeight > r.height + 1.5) return { scrollHeight: r1(r.scrollHeight), clientHeight: r1(r.height), lineClamp: clamp, axis: 'y', method: 'scrollWidth' };
+    return null;
+  }
+  if (typeof r.text !== 'string' || !r.text.trim()) return { unmeasured: true };
+  const est = textWidth(r.text.trim(), st['font-size'], st['letter-spacing']);
+  const oneLine = /nowrap|pre/.test(String(st['white-space'] || '')) || st['text-overflow'] === 'ellipsis';
+  if (oneLine && !(clamp > 1) && est > w * 1.06 + 2) return { estWidth: r1(est), clientWidth: r1(w), ellipsis: st['text-overflow'] === 'ellipsis', axis: 'x', method: 'estimate', text: r.text.trim().slice(0, 40) };
+  if (clamp > 0 && Math.ceil(est / Math.max(1, w) - 0.06) > clamp) return { estLines: Math.ceil(est / Math.max(1, w)), lineClamp: clamp, axis: 'y', method: 'estimate', text: r.text.trim().slice(0, 40) };
   return null;
 }
 
@@ -467,120 +503,228 @@ function ignored(issue, list) {
   return list.some((x) => (x instanceof RegExp ? x.test(hay) : hay.indexOf(x) >= 0));
 }
 
-/* ===================== 运行时(automator) ===================== */
+
+/* ===================== 运行时(automator) =====================
+ * DevTools 实测(#310 第一版):逻辑层一次塞 3000 条 SelectorQuery 不回;evaluate 返回值里只要有一个结构化克隆不了的东西,
+ * automator 的 Connection.onMessage 直接抛「An object could not be cloned」把整轮拍摄带崩。所以:
+ *   · 元素一律走 automator:scope.$$(选择器) → element.size() / offset() / style() / text();组件内部走组件元素自己的 $$,组件 data 走 element.data()
+ *   · 每个 mp.evaluate 都在小程序里先 JSON.stringify,只回字符串(evalJSON)
+ *   · 宿主没有 class / id 的组件(玩法分发器里的 <cy-playkit-accusation> 等)$$ 够不到:先试标签名,再退到逻辑层「顶层祖先 >>> 类」
+ *     小批量查询(每批 ≤ 80 条、各自超时),仍只回字符串
+ *   · 一张图一个元素都没量到 = 守卫失败(GUARD FAIL,harness 退出码 1),不当成「0 issues」通过 */
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const STYLE_KEYS = ['overflow', 'overflow-x', 'overflow-y', 'text-overflow', 'white-space', '-webkit-line-clamp', 'display', 'visibility', 'opacity', 'transform'];
+const BOX_KEYS = ['display', 'visibility', 'opacity'];
+const TEXT_KEYS = BOX_KEYS.concat(['overflow', 'overflow-x', 'overflow-y', 'text-overflow', 'white-space', '-webkit-line-clamp', 'font-size', 'letter-spacing']);
+const MAX_PER_SEL = 40;
 
-/** 逻辑层采集:一次 SelectorQuery 量完本页 + 全部组件里的按钮 / 文字 / 锚点;再走组件实例查规则 4。结果放 getApp().__guard */
-function collectInPage(model, keys) {
-  const app = getApp();
-  app.__guard = null;
-  const p = getCurrentPages().slice(-1)[0];
+/** 有并发上限地跑一批异步任务;单个任务出错记 { error } 不中断 */
+async function pool(items, n, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const k = next++; try { out[k] = await fn(items[k], k); } catch (e) { out[k] = { error: String((e && e.message) || e) }; } } };
+  await Promise.all(Array.from({ length: Math.max(1, Math.min(n, items.length)) }, worker));
+  return out;
+}
+function withTimeout(p, ms, what) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error((what || 'call') + ' timed out after ' + ms + 'ms')), ms))]); }
+
+/** evaluate 的函数必须返回 JSON 字符串;这里解析回来(不是字符串 = 写错了,直接报) */
+async function evalJSON(mp, fn, ...args) {
+  const s = await withTimeout(mp.evaluate(fn, ...args), 8000, 'evaluate');
+  if (typeof s !== 'string') throw new Error('guard evaluate returned ' + typeof s + ' (must be a JSON string)');
+  return JSON.parse(s);
+}
+
+/** 屏幕与系统栏(逻辑层,回 JSON 字符串) */
+function chromeInPage() {
   const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
   let cap = null;
   try { cap = wx.getMenuButtonBoundingClientRect(); } catch (e) { cap = null; }
+  const sh = w.screenHeight || w.windowHeight;
   const safe = w.safeArea || null;
-  const chrome = { width: w.windowWidth, height: w.windowHeight, statusBar: w.statusBarHeight || 0, capsule: cap && { left: cap.left, top: cap.top, width: cap.width, height: cap.height },
-    homeTop: safe && safe.bottom && safe.bottom < (w.screenHeight || w.windowHeight) ? safe.bottom - ((w.screenHeight || w.windowHeight) - w.windowHeight) : 0 };
-  const jobs = [];
-  const add = (kind, file, item, sel, extra) => jobs.push(Object.assign({ kind, file, sel, item }, extra || {}));
-  const scoped = (file, s) => (file === model.page.file ? [s] : (model.comps[file].via || []).map((t) => t + ' >>> ' + s));
-  const files = [model.page].concat(Object.keys(model.comps).map((k) => model.comps[k]));
-  files.forEach((m) => {
-    m.btns.forEach((b, i) => scoped(m.file, b.s).forEach((s) => add('btn', m.file, i, s)));
-    m.texts.forEach((t, i) => scoped(m.file, t.s).forEach((s) => add('text', m.file, i, s)));
-    m.marks.forEach((k, i) => { scoped(m.file, k.a).forEach((s) => add('anchor', m.file, i, s)); scoped(m.file, k.a + ' > ' + k.c).forEach((s) => add('mark', m.file, i, s)); });
-  });
-  const q = wx.createSelectorQuery();
-  jobs.forEach((j) => q.selectAll(j.sel).fields({ rect: true, size: true, scrollOffset: j.kind === 'text', computedStyle: keys }));
-  q.exec((res) => {
-    const found = [];
-    const seen = {};
-    (res || []).forEach((list, i) => (list || []).forEach((r, n) => {
-      if (!r) return;
-      const j = jobs[i];
-      const k = j.kind + '|' + j.file + '|' + j.item + '|' + r.left + '|' + r.top + '|' + r.width + '|' + r.height;
-      if (seen[k]) return; seen[k] = 1;
-      const style = {};
-      keys.forEach((x) => { if (r[x] !== undefined) style[x] = r[x]; });
-      found.push({ kind: j.kind, file: j.file, item: j.item, sel: j.sel, n, left: r.left, top: r.top, width: r.width, height: r.height, scrollWidth: r.scrollWidth, scrollHeight: r.scrollHeight, style });
-    }));
-    // 规则 4:从页面起按宿主找组件实例,读两边的数组
-    const opens = [];
-    const unreached = {};
-    const get = (data, expr) => { const m = /^\{\{\s*([A-Za-z_$][\w$]*(?:\.[\w$]+|\[\d+\])*)\s*\}\}$/.exec(String(expr)); if (!m) return undefined; return m[1].replace(/\[(\d+)\]/g, '.$1').split('.').reduce((o, k) => (o == null ? undefined : o[k]), data); };
-    const len = (v) => (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).length : -1));
-    const pending = [];
-    const visit = (owner, m, depth) => {
-      if (!m || depth > 6) return;
-      m.hosts.forEach((h) => {
-        const cm = model.comps[h.comp];
-        let sel = h.id ? '#' + h.id : '';
-        if (!sel && h.idDyn) { const v = get(owner.data, '{{' + h.idDyn + '}}'); if (typeof v === 'string' && v) sel = '#' + v; }
-        if (!sel) { const c = h.cls.concat(h.clsDyn.map((d) => get(owner.data, '{{' + d + '}}')).filter((v) => typeof v === 'string' && v).map((v) => v.split(/\s+/)[0])); if (c.length) sel = '.' + c.join('.'); }
-        if (!sel) { unreached[h.comp] = (unreached[h.comp] || 0) + 1; return; }
-        let inst = [];
-        try { inst = owner.selectAllComponents(sel) || []; } catch (e) { inst = []; }
-        // 同一选择器选到多个实例(class="{{lookClass}}" 的几个弹窗):按宿主上能解析的标量属性挑对应的那个
-        const score = (c) => Object.keys(h.binds).reduce((s, k) => { const v = typeof h.binds[k] === 'string' && /\{\{/.test(h.binds[k]) ? get(owner.data, h.binds[k]) : h.binds[k]; if (v === undefined || (v && typeof v === 'object')) return s; return s + (String(c.data[k]) === String(v === true ? true : v) ? 1 : 0); }, 0);
-        if (inst.length > 1 && !h.fors) { const best = Math.max.apply(null, inst.map(score)); inst = inst.filter((c) => score(c) === best).slice(0, 1); }
-        inst.forEach((c) => {
-          const flag = ['show', 'visible', 'open'].find((k) => h.binds[k] !== undefined);
-          const open = flag ? !!c.data[flag] : false;
-          if (open && cm) {
-            Object.keys(h.binds).forEach((k) => {
-              const src = get(owner.data, h.binds[k]);
-              const sl = len(src);
-              if (!(sl > 0) || h.fors) return;
-              const pl = len(c.data[k]);
-              const rowSels = cm.rows.filter((r) => { const ids = String(r.list).match(/[A-Za-z_$][\w$]*/g) || []; return ids.indexOf(k) >= 0 || ids.indexOf('_' + k) >= 0; }).map((r) => r.s);
-              opens.push({ comp: h.comp, host: sel, prop: k, src: String(h.binds[k]), srcLen: sl, propLen: pl, rowSels, ctx: c });
-            });
-          }
-          if (cm && cm.hosts.length) visit(c, cm, depth + 1);
-        });
-      });
-    };
-    try { visit(p, model.page, 0); } catch (e) { unreached.__error = String(e && e.message || e); }
-    // 每个开着的组件实例数一次渲染行
-    const qs = opens.map((o) => new Promise((done) => {
-      if (!o.rowSels.length) { o.rows = null; done(); return; }
-      const qq = wx.createSelectorQuery().in(o.ctx);
-      o.rowSels.forEach((s) => qq.selectAll(s).boundingClientRect());
-      qq.exec((rr) => { o.rows = (rr || []).reduce((s, l) => s + ((l || []).filter((x) => x && x.width > 0 && x.height > 0).length), 0); done(); });
-    }));
-    pending.push.apply(pending, qs);
-    Promise.all(pending).then(() => {
-      app.__guard = { chrome, found, opens: opens.map((o) => ({ comp: o.comp, host: o.host, prop: o.prop, src: o.src, srcLen: o.srcLen, propLen: o.propLen, rows: o.rows })), unreached, look: String(p.data.lookClass || ''), route: p.route };
-    });
-  });
+  return JSON.stringify({ width: w.windowWidth, height: w.windowHeight, statusBar: w.statusBarHeight || 0,
+    capsule: cap ? { left: cap.left, top: cap.top, width: cap.width, height: cap.height } : null,
+    homeTop: safe && safe.bottom && safe.bottom < sh ? safe.bottom - (sh - w.windowHeight) : 0 });
 }
 
-function collectPops(sels, keys) {
+/** 逻辑层兜底:一批「顶层祖先 >>> 类」查询,结果写成 JSON 字符串挂在 getApp().__guardQ[key] */
+function selectorQueryInPage(key, jobs, keys) {
   const app = getApp();
-  app.__guardPop = null;
+  app.__guardQ = app.__guardQ || {};
+  app.__guardQ[key] = '';
+  const q = wx.createSelectorQuery();
+  jobs.forEach((j) => q.selectAll(j.sel).fields({ rect: true, size: true, computedStyle: keys }));
+  q.exec((res) => {
+    const out = [];
+    (res || []).forEach((list, i) => (list || []).slice(0, 40).forEach((r, n) => {
+      if (!r) return;
+      const style = {};
+      keys.forEach((x) => { if (typeof r[x] === 'string' || typeof r[x] === 'number') style[x] = r[x]; });
+      out.push({ i, n, left: +r.left || 0, top: +r.top || 0, width: +r.width || 0, height: +r.height || 0, style });
+    }));
+    app.__guardQ[key] = JSON.stringify(out);
+  });
+  return JSON.stringify({ started: jobs.length });
+}
+function takeQueryInPage(key) { const q = getApp().__guardQ || {}; const v = q[key] || ''; if (v) delete q[key]; return JSON.stringify(v); }
+
+/** 规则 7 用:弹窗盒子 + transform / opacity(逻辑层 SelectorQuery,与 probeGeom 同法,回 JSON 字符串) */
+function popsInPage(key, sels) {
+  const app = getApp();
+  app.__guardQ = app.__guardQ || {};
+  app.__guardQ[key] = '';
   const p = getCurrentPages().slice(-1)[0];
   const look = String(p.data.lookClass || '').split(/\s+/).filter(Boolean)[0];
   const list = [];
   sels.forEach((s) => { if (s.indexOf('{look}') >= 0 && !look) return; list.push(s.replace('{look}', '.' + look)); });
   const q = wx.createSelectorQuery();
-  list.forEach((s) => q.selectAll(s).fields({ rect: true, size: true, computedStyle: keys }));
+  list.forEach((s) => q.selectAll(s).fields({ rect: true, size: true, computedStyle: ['transform', 'opacity', 'visibility', 'display'] }));
   q.exec((res) => {
     const out = [];
-    (res || []).forEach((l, i) => (l || []).forEach((r, n) => { if (r) out.push({ sel: list[i], i: n, left: r.left, top: r.top, width: r.width, height: r.height, transform: r.transform, opacity: r.opacity, style: { opacity: r.opacity, visibility: r.visibility, display: r.display } }); }));
-    app.__guardPop = out;
+    (res || []).forEach((l, i) => (l || []).forEach((r, n) => { if (r) out.push({ sel: list[i], i: n, left: +r.left || 0, top: +r.top || 0, width: +r.width || 0, height: +r.height || 0, transform: String(r.transform || ''), opacity: String(r.opacity || ''), style: { opacity: String(r.opacity || ''), visibility: String(r.visibility || ''), display: String(r.display || '') } }); }));
+    app.__guardQ[key] = JSON.stringify(out);
   });
+  return JSON.stringify({ started: list.length });
 }
 
-async function poll(mp, key, ms) {
+async function takeQuery(mp, key, ms) {
   const t0 = Date.now();
-  while (Date.now() - t0 < (ms || 4000)) {
-    const v = await mp.evaluate((k) => getApp()[k] || null, key);
-    if (v) return v;
-    await sleep(120);
+  while (Date.now() - t0 < (ms || 3000)) {
+    const v = await evalJSON(mp, takeQueryInPage, key);
+    if (v) return JSON.parse(v);
+    await sleep(100);
   }
   return null;
+}
+
+/** 数据路径 {{a.b[0].c}} → 值;不是纯路径返回 undefined */
+function getPath(data, expr) {
+  const m = PLAIN_PATH.exec(String(expr));
+  if (!m) return undefined;
+  return m[1].replace(/\[(\d+)\]/g, '.$1').split('.').reduce((o, k) => (o == null ? undefined : o[k]), data);
+}
+const lenOf = (v) => (Array.isArray(v) ? v.length : (v && typeof v === 'object' ? Object.keys(v).filter((k) => /^\d+$/.test(k)).length : -1));
+
+/** 一个元素 → 盒子 + 样式(+ 文字);offset 是文档坐标,减页面 scrollTop 成视口坐标 */
+async function measure(el, kind, scrollTop) {
+  const keys = kind === 'text' ? TEXT_KEYS : BOX_KEYS;
+  const [size, off, ...vals] = await Promise.all([el.size(), el.offset()].concat(keys.map((k) => el.style(k))));
+  const style = {};
+  keys.forEach((k, i) => { style[k] = vals[i]; });
+  const r = { left: Number(off.left), top: Number(off.top) - (Number(scrollTop) || 0), width: Number(size.width), height: Number(size.height), style };
+  if (kind === 'text' && visible(r) && /hidden|clip/.test([style.overflow, style['overflow-x'], style['overflow-y']].join(' '))) {
+    const [sw, txt] = await Promise.all([
+      typeof el.property === 'function' ? Promise.resolve().then(() => el.property('scrollWidth')).catch(() => undefined) : undefined,
+      typeof el.text === 'function' ? Promise.resolve().then(() => el.text()).catch(() => '') : '',
+    ]);
+    if (typeof sw === 'number') r.scrollWidth = sw;
+    r.text = String(txt || '');
+  }
+  return r;
+}
+
+/** 宿主节点的选择器:#id / 解析得到的 #id / 静态类 / 解析得到的类;都没有 = 标签名(glass-easel 下多半选不到,另记) */
+function hostSelector(h, ownerData) {
+  if (h.id) return { sel: '#' + h.id, how: 'id' };
+  if (h.idDyn) { const v = getPath(ownerData, '{{' + h.idDyn + '}}'); if (typeof v === 'string' && /^[A-Za-z_][\w-]*$/.test(v)) return { sel: '#' + v, how: 'id' }; }
+  const dyn = h.clsDyn.map((d) => getPath(ownerData, '{{' + d + '}}')).filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim().split(/\s+/)[0]).filter((c) => /^-?[A-Za-z_][\w-]*$/.test(c));
+  const cls = h.cls.concat(dyn);
+  if (cls.length) return { sel: '.' + cls.join('.'), how: 'class' };
+  return { sel: h.tag, how: 'tag' };
+}
+
+/**
+ * 一张图的采集(automator):页面 → 宿主 → 组件 → 宿主 … 逐层 $$,量按钮 / 文字 / 锚点标记,读组件 data 查规则 4。
+ * 返回 { found:[{kind,file,item,sel,via,...rect}], opens:[...], unreached:{comp:n}, reached:[file], errors:[...] }
+ */
+async function collect(mp, model, opts) {
+  opts = opts || {};
+  const conc = opts.concurrency || 12;
+  const page = await mp.currentPage();
+  const pageData = await page.data();
+  let scrollTop = 0;
+  try { scrollTop = Number(await page.scrollTop()) || 0; } catch (e) { scrollTop = 0; }
+  const out = { found: [], opens: [], unreached: {}, reached: [model.page.file], errors: [], scrollTop, look: String((pageData && pageData.lookClass) || '') };
+  const reached = new Set(out.reached);
+
+  async function scan(scope, m, data, depth) {
+    // 本作用域里要量的选择器
+    const jobs = [];
+    m.btns.forEach((b, i) => jobs.push({ kind: 'btn', item: i, sel: b.s }));
+    m.texts.forEach((t, i) => jobs.push({ kind: 'text', item: i, sel: t.s }));
+    m.marks.forEach((k, i) => { jobs.push({ kind: 'anchor', item: i, sel: k.a }); jobs.push({ kind: 'mark', item: i, sel: k.a + ' > ' + k.c }); });
+    const lists = await pool(jobs, conc, (j) => withTimeout(scope.$$(j.sel), 5000, '$$ ' + j.sel));
+    const els = [];
+    lists.forEach((l, k) => { if (Array.isArray(l)) l.slice(0, MAX_PER_SEL).forEach((el, n) => els.push({ j: jobs[k], el, n })); else if (l && l.error) out.errors.push(jobs[k].sel + ': ' + l.error); });
+    const rects = await pool(els, conc, (x) => measure(x.el, x.j.kind === 'text' ? 'text' : 'box', scrollTop));
+    rects.forEach((r, k) => { if (r && !r.error) out.found.push(Object.assign({ kind: els[k].j.kind, file: m.file, item: els[k].j.item, sel: els[k].j.sel, n: els[k].n, via: 'automator' }, r)); });
+    if (depth > 6) return;
+    // 组件:宿主 → 组件元素 → data() / 行数 → 递归
+    for (const h of m.hosts) {
+      const cm = model.comps[h.comp];
+      const hs = hostSelector(h, data);
+      let insts = [];
+      try { insts = (await withTimeout(scope.$$(hs.sel), 5000, '$$ ' + hs.sel)) || []; } catch (e) { insts = []; }
+      if (!insts.length) { if (hs.how === 'tag') out.unreached[h.comp] = (out.unreached[h.comp] || 0) + 1; continue; }
+      const datas = await pool(insts.slice(0, 12), 4, (el) => el.data());
+      let pick = insts.slice(0, 12).map((el, i) => ({ el, d: datas[i] && !datas[i].error ? datas[i] : {} }));
+      // 同一选择器选到多个实例(class="{{lookClass}}" 的几个弹窗):按宿主上能解析的标量属性挑对应的那个
+      if (pick.length > 1 && !h.fors) {
+        const score = (d) => Object.keys(h.binds).reduce((sc, k) => { const raw = h.binds[k]; const v = typeof raw === 'string' && /\{\{/.test(raw) ? getPath(data, raw) : raw; if (v === undefined || (v && typeof v === 'object')) return sc; return sc + (String(d[k]) === String(v) ? 1 : 0); }, 0);
+        const best = Math.max.apply(null, pick.map((x) => score(x.d)));
+        pick = pick.filter((x) => score(x.d) === best).slice(0, 1);
+      }
+      for (const { el, d } of pick) {
+        reached.add(h.comp);
+        const flag = ['show', 'visible', 'open'].find((k) => h.binds[k] !== undefined);
+        if (flag && d[flag] === true && cm && !h.fors) {
+          for (const k of Object.keys(h.binds)) {
+            const sl = lenOf(getPath(data, h.binds[k]));
+            if (!(sl > 0)) continue;
+            const rowSels = cm.rows.filter((r) => { const ids = String(r.list).match(/[A-Za-z_$][\w$]*/g) || []; return ids.indexOf(k) >= 0 || ids.indexOf('_' + k) >= 0; }).map((r) => r.s);
+            let rows = null;
+            if (rowSels.length) {
+              const found = await pool(rowSels, 4, (s) => el.$$(s));
+              const rowEls = [].concat.apply([], found.filter(Array.isArray));
+              const sizes = await pool(rowEls.slice(0, 60), conc, (re) => re.size());
+              rows = sizes.filter((z) => z && z.width > 0 && z.height > 0).length;
+            }
+            out.opens.push({ comp: h.comp, host: hs.sel, prop: k, src: String(h.binds[k]), srcLen: sl, propLen: lenOf(d[k]), rows });
+          }
+        }
+        if (cm) await scan(el, cm, d, depth + 1);
+      }
+    }
+  }
+
+  await scan(page, model.page, pageData || {}, 0);
+  out.reached = Array.from(reached);
+
+  // 兜底:automator 够不到的组件(宿主没有 class / id),走逻辑层「顶层祖先 >>> 类」小批量查询
+  if (opts.deep !== false) {
+    const jobs = [];
+    Object.keys(model.comps).forEach((c) => {
+      if (reached.has(c)) return;
+      const m = model.comps[c];
+      (m.via || []).forEach((v) => {
+        m.btns.forEach((b, i) => jobs.push({ kind: 'btn', file: c, item: i, sel: v + ' >>> ' + b.s }));
+        m.texts.forEach((t, i) => jobs.push({ kind: 'text', file: c, item: i, sel: v + ' >>> ' + t.s }));
+        m.marks.forEach((k, i) => { jobs.push({ kind: 'anchor', file: c, item: i, sel: v + ' >>> ' + k.a }); jobs.push({ kind: 'mark', file: c, item: i, sel: v + ' >>> ' + k.a + ' > ' + k.c }); });
+      });
+    });
+    const B = 80;
+    for (let k = 0; k < jobs.length; k += B) {
+      const batch = jobs.slice(k, k + B);
+      const key = 'q' + k;
+      try {
+        await evalJSON(mp, selectorQueryInPage, key, batch.map((j) => ({ sel: j.sel })), TEXT_KEYS);
+        const res = await takeQuery(mp, key, 2500);
+        if (!res) { out.errors.push('selector query batch ' + k + '–' + (k + batch.length) + ' did not answer'); continue; }
+        res.forEach((r) => { const j = batch[r.i]; out.found.push(Object.assign({ kind: j.kind, file: j.file, item: j.item, sel: j.sel, n: r.n, via: 'selectorquery' }, r)); });
+      } catch (e) { out.errors.push('selector query batch ' + k + ': ' + String((e && e.message) || e)); }
+    }
+  }
+  return out;
 }
 
 /** 弹窗选择器:_shot_states.js 的 GEOM_TARGETS(kind pop)+ proto-pop 本体 */
@@ -607,106 +751,122 @@ function feedbackRegion(geomA, geomB, chrome) {
   return chrome ? { left: 0, top, width: chrome.width, height: chrome.height - top, from: 'screen' } : null;
 }
 
+/** 采集结果 → issues(纯函数,单测直接喂) */
+function evaluateShot(model, g, chrome, base, tol) {
+  const issues = [];
+  const byFile = (f) => (f === model.page.file ? model.page : model.comps[f]);
+  // 1
+  const groups = {};
+  g.found.filter((x) => x.kind === 'btn').forEach((x) => {
+    const m = byFile(x.file);
+    const gi = m.groups.findIndex((grp) => grp.indexOf(x.item) >= 0);
+    if (gi < 0) return;
+    const k = x.file + '#' + gi;
+    (groups[k] = groups[k] || []).push(Object.assign({}, x, { sel: m.btns[x.item].s }));
+  });
+  Object.keys(groups).forEach((k) => {
+    const seen = {};
+    const uniq = groups[k].filter((r) => { const key = r.left + '|' + r.top + '|' + r.width + '|' + r.height; if (seen[key]) return false; seen[key] = 1; return true; });
+    rowMismatches(uniq, tol).forEach((r) => issues.push(Object.assign({ rule: 1, kind: 'row-mismatch', selector: r.a + ' | ' + r.b, file: k.split('#')[0] }, base, r)));
+  });
+  // 2
+  g.found.filter((x) => x.kind === 'btn' || x.kind === 'text').forEach((x) => {
+    const m = byFile(x.file);
+    const item = x.kind === 'btn' ? m.btns[x.item] : m.texts[x.item];
+    if (!item || item.scroll) return;
+    chromeHits(x, chrome).forEach((h) => issues.push(Object.assign({ rule: 2, selector: item.s, file: x.file, line: item.line, box: box(x) }, base, h)));
+  });
+  const anchors = {};
+  const marks = {};
+  g.found.filter((x) => x.kind === 'anchor').forEach((x) => { const k = x.file + '#' + x.item; (anchors[k] = anchors[k] || []).push(x); });
+  g.found.filter((x) => x.kind === 'mark').forEach((x) => { const k = x.file + '#' + x.item; (marks[k] = marks[k] || []).push(x); });
+  Object.keys(marks).forEach((k) => {
+    const as = (anchors[k] || []).slice().sort((a, b) => a.n - b.n);
+    const cs = marks[k].slice().sort((a, b) => a.n - b.n);
+    const mk = byFile(k.split('#')[0]).marks[Number(k.split('#')[1])];
+    const dist = (p, c) => Math.abs(p.left - (c.left + c.width / 2)) + Math.abs(p.top - (c.top + c.height));
+    cs.forEach((c, i) => {
+      const a = as.length === cs.length ? as[i] : as.slice().sort((p, q) => dist(p, c) - dist(q, c))[0];
+      const s = markerSunk(a, c);
+      if (s) issues.push(Object.assign({ rule: 2, kind: 'marker-sunk', selector: mk.a + ' > ' + mk.c, file: k.split('#')[0], line: mk.line, index: i }, base, s));
+    });
+  });
+  // 3
+  let unmeasured = 0;
+  g.found.filter((x) => x.kind === 'text').forEach((x) => {
+    const t = byFile(x.file).texts[x.item];
+    const c = textClip(x);
+    if (!c) return;
+    if (c.unmeasured) { unmeasured++; return; }
+    issues.push(Object.assign({ rule: 3, kind: t.title ? 'title-truncated' : 'text-clipped', selector: t.s, file: x.file, line: t.line, box: box(x) }, base, c));
+  });
+  // 4
+  (g.opens || []).forEach((o) => {
+    const e = emptyOpen({ open: true, srcLen: o.srcLen, propLen: o.propLen, rows: o.rows });
+    if (e) issues.push(Object.assign({ rule: 4, kind: 'open-empty-list', selector: o.host + '[' + o.prop + ']', component: o.comp, source: o.src }, base, e));
+  });
+  return { issues, unmeasured };
+}
+
 /** 一次运行的守卫。harness 用法:const g = createGuard(env, OUT, mode);每拍一张 await g.afterShot(mp, ctx);结束 g.finish() */
 function createGuard(env, OUT, mode) {
   const on = String(env.GUARD || '1') !== '0';
   const tol = Number(env.GUARD_TOL || 2);
   const diffMin = Number(env.GUARD_DIFF || 0.01);
   const ign = ignoreList(env.GUARD_IGNORE);
+  const root = env.GUARD_ROOT ? path.resolve(env.GUARD_ROOT) : XCX;   // 守卫读哪一份源码建模型(对旧提交复现时指向那份检出)
   const issues = [];
   const coverage = [];
+  const shots = [];
   const models = {};
-  const statics = on ? staticArrayPropScan(XCX) : [];
-  const known = new Set(staticBaseline());
-  const staticKnown = statics.filter((f) => known.has(staticKey(f)));
+  const statics = on ? staticArrayPropScan(root) : [];
   const games = {};
   const framePops = {};
   let lastChrome = null;
   let nIgnored = 0;
   const push = (iss) => { if (ignored(iss, ign)) { nIgnored++; return; } issues.push(iss); };
-  statics.filter((f) => !known.has(staticKey(f))).forEach((f) => push(Object.assign({ state: 'static', look: '', selector: f.tag + '[' + f.prop + ']' }, f)));
+  statics.forEach((f) => push(Object.assign({ state: 'static', look: '', selector: f.tag + '[' + f.prop + ']' }, f)));
 
   async function afterShot(mp, ctx) {
     if (!on) return;
+    const shot = { name: ctx.name, measured: 0, automator: 0, selectorquery: 0, issues: 0 };
+    shots.push(shot);
     try {
       const page = await mp.currentPage();
       const route = page && page.path;
-      if (!route) return;
-      if (!models[route]) models[route] = pageModel(route, XCX);
+      shot.route = route || '';
+      if (!route) { shot.error = 'no current page'; return; }
+      if (!models[route]) models[route] = pageModel(route, root);
       const model = models[route];
-      if (!model) { coverage.push({ state: ctx.name, note: 'no wxml for ' + route }); return; }
-      await mp.evaluate(collectInPage, model, STYLE_KEYS);
-      const g = await poll(mp, '__guard', 6000);
-      if (!g) { coverage.push({ state: ctx.name, note: 'selector query did not answer' }); return; }
-      lastChrome = g.chrome;
+      if (!model) { shot.error = 'no wxml for ' + route; return; }
+      const chrome = lastChrome = await evalJSON(mp, chromeInPage);
+      const g = await collect(mp, model, { deep: String(env.GUARD_DEEP || '1') !== '0' });
+      shot.measured = g.found.length;
+      shot.automator = g.found.filter((x) => x.via === 'automator').length;
+      shot.selectorquery = shot.measured - shot.automator;
+      shot.reached = g.reached.length;
+      if (g.errors.length) shot.errors = g.errors.slice(0, 20);
+      if (Object.keys(g.unreached).length) shot.unreachedHosts = g.unreached;
       const base = { state: ctx.name, look: ctx.look || g.look, route };
-      const byFile = (f) => (f === model.page.file ? model.page : model.comps[f]);
-      // 1
-      const groups = {};
-      g.found.filter((x) => x.kind === 'btn').forEach((x) => {
-        const m = byFile(x.file);
-        const gi = m.groups.findIndex((grp) => grp.indexOf(x.item) >= 0);
-        if (gi < 0) return;
-        const k = x.file + '#' + gi;
-        (groups[k] = groups[k] || []).push(Object.assign({}, x, { sel: m.btns[x.item].s }));
-      });
-      Object.keys(groups).forEach((k) => rowMismatches(groups[k], tol).forEach((r) => push(Object.assign({ rule: 1, kind: 'row-mismatch', selector: r.a + ' | ' + r.b, file: k.split('#')[0] }, base, r))));
-      // 2
-      g.found.filter((x) => x.kind === 'btn' || x.kind === 'text').forEach((x) => {
-        const m = byFile(x.file);
-        const item = x.kind === 'btn' ? m.btns[x.item] : m.texts[x.item];
-        if (item.scroll) return;
-        chromeHits(x, g.chrome).forEach((h) => push(Object.assign({ rule: 2, selector: item.s, file: x.file, line: item.line, box: box(x) }, base, h)));
-      });
-      const anchors = {};
-      g.found.filter((x) => x.kind === 'anchor').forEach((x) => { const k = x.file + '#' + x.item; (anchors[k] = anchors[k] || []).push(x); });
-      const marksBy = {};
-      g.found.filter((x) => x.kind === 'mark').forEach((x) => { const k = x.file + '#' + x.item; (marksBy[k] = marksBy[k] || []).push(x); });
-      Object.keys(marksBy).forEach((k) => {
-        const as = (anchors[k] || []).slice().sort((a, b) => a.n - b.n);
-        const cs = marksBy[k].slice().sort((a, b) => a.n - b.n);
-        const mk = byFile(k.split('#')[0]).marks[Number(k.split('#')[1])];
-        cs.forEach((c, i) => {
-          const a = as.length === cs.length ? as[i] : as.slice().sort((p, q) => Math.abs(p.left - (c.left + c.width / 2)) + Math.abs(p.top - (c.top + c.height)) - Math.abs(q.left - (c.left + c.width / 2)) - Math.abs(q.top - (c.top + c.height)))[0];
-          const s = markerSunk(a, c);
-          if (s) push(Object.assign({ rule: 2, kind: 'marker-sunk', selector: mk.a + ' > ' + mk.c, file: k.split('#')[0], line: mk.line, index: i }, base, s));
-        });
-      });
-      // 3
-      let unmeasured = 0;
-      g.found.filter((x) => x.kind === 'text').forEach((x) => {
-        const m = byFile(x.file);
-        const t = m.texts[x.item];
-        const c = textClip(x);
-        if (!c) return;
-        if (c.unmeasured) { unmeasured++; return; }
-        push(Object.assign({ rule: 3, kind: t.title ? 'title-truncated' : 'text-clipped', selector: t.s, file: x.file, line: t.line, box: box(x) }, base, c));
-      });
-      if (unmeasured) coverage.push({ state: ctx.name, rule: 3, unmeasured, note: 'scrollOffset gave no scrollWidth for these clipping text boxes' });
-      // 4
-      g.opens.forEach((o) => {
-        const e = emptyOpen({ open: true, srcLen: o.srcLen, propLen: o.propLen, rows: o.rows });
-        if (!e) return;
-        const st = statics.find((f) => f.component === o.comp && f.prop === o.prop);
-        push(Object.assign({ rule: 4, kind: 'open-empty-list', selector: o.host + '[' + o.prop + ']', component: o.comp, source: o.src, staticRule5: !!st }, base, e));
-      });
-      const un = Object.keys(g.unreached);
-      if (un.length) coverage.push({ state: ctx.name, rule: 4, unreachedHosts: g.unreached, note: 'component hosts without a resolvable class / id' });
-      // 6:记下 games 的终帧,correct / wrong 都有了就比
+      const r = evaluateShot(model, g, chrome, base, tol);
+      r.issues.forEach(push);
+      shot.issues = r.issues.length;
+      if (r.unmeasured) shot.textUnmeasured = r.unmeasured;
+      // 6:games 的 correct / wrong 都拍完就比反馈区
       if (mode === 'games' && ctx.key && (ctx.phase === 'correct' || ctx.phase === 'wrong') && ctx.png) {
         const k = (ctx.look || '') + '|' + ctx.key;
         const rec = games[k] = games[k] || {};
         rec[ctx.phase] = { png: ctx.png, geom: ctx.geom, name: ctx.name };
         if (rec.correct && rec.wrong) {
-          const region = feedbackRegion(rec.correct.geom, rec.wrong.geom, g.chrome);
+          const region = feedbackRegion(rec.correct.geom, rec.wrong.geom, chrome);
           let scale = 1;
-          try { scale = require('./lib/png.js').readPng(rec.correct.png).width / g.chrome.width; } catch (e) { scale = 1; }
+          try { scale = require('./lib/png.js').readPng(rec.correct.png).width / chrome.width; } catch (e) { scale = 1; }
           const d = pngDiff(rec.correct.png, rec.wrong.png, region, { scale });
           if (!(d.ratio > diffMin)) push({ rule: 6, kind: 'verdict-same', state: ctx.key, look: ctx.look || g.look, selector: region.from === 'geom' ? FEEDBACK_KEYS.join('|') : 'screen', correct: rec.correct.name, wrong: rec.wrong.name, ratio: Math.round(d.ratio * 10000) / 10000, threshold: diffMin, region: d.region });
         }
       }
     } catch (e) {
-      coverage.push({ state: ctx && ctx.name, error: String((e && e.message) || e) });
+      shot.error = String((e && e.message) || e);
     }
   }
 
@@ -714,8 +874,9 @@ function createGuard(env, OUT, mode) {
   async function afterFrame(mp, ctx, i) {
     if (!on || i > 1 || !(ctx.scale > 1)) return;
     try {
-      await mp.evaluate(collectPops, popSelectors(), ['transform', 'opacity', 'visibility', 'display']);
-      const s = await poll(mp, '__guardPop', 3000);
+      const key = 'pop' + i;
+      await evalJSON(mp, popsInPage, key, popSelectors());
+      const s = await takeQuery(mp, key, 3000);
       const rec = framePops[ctx.name] = framePops[ctx.name] || {};
       rec[i] = s || [];
       if (i === 1) {
@@ -727,40 +888,55 @@ function createGuard(env, OUT, mode) {
 
   function finish() {
     if (!on) return null;
-    const out = { at: new Date().toISOString(), mode, count: issues.length, ignored: nIgnored, chrome: lastChrome, issues, coverage,
-      staticKnown: staticKnown.map((f) => f.file + ':' + f.line + ' ' + f.tag + '[' + f.prop + '] ' + f.expr) };
+    const blind = shots.filter((s) => !(s.measured > 0));
+    const failed = shots.length > 0 && blind.length > 0;
+    const out = { at: new Date().toISOString(), mode, root: path.relative(process.cwd(), root) || '.', ok: !failed, count: issues.length, ignored: nIgnored, chrome: lastChrome,
+      shots, blind: blind.map((s) => ({ name: s.name, route: s.route, error: s.error, errors: s.errors })), issues, coverage };
     try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'guard.json'), JSON.stringify(out, null, 1)); } catch (e) { console.error('guard.json not written:', e.message); }
     const by = {};
     issues.forEach((x) => { by[x.kind] = (by[x.kind] || 0) + 1; });
-    console.log('GUARD ' + issues.length + ' issues' + (issues.length ? ' (' + Object.keys(by).map((k) => k + ' ' + by[k]).join(', ') + ')' : '') + ' → ' + path.join(OUT, 'guard.json'));
+    const measured = shots.reduce((a, s) => a + s.measured, 0);
+    if (failed) console.log('GUARD FAIL: ' + blind.length + ' of ' + shots.length + ' shots measured nothing (' + (blind[0].error || (blind[0].errors || [])[0] || 'no elements matched') + ') → ' + path.join(OUT, 'guard.json'));
+    console.log('GUARD ' + issues.length + ' issues' + (issues.length ? ' (' + Object.keys(by).map((k) => k + ' ' + by[k]).join(', ') + ')' : '') + ' · ' + measured + ' boxes measured over ' + shots.length + ' shots → ' + path.join(OUT, 'guard.json'));
     return out;
   }
 
-  return { afterShot, afterFrame, finish, issues, coverage };
+  return { afterShot, afterFrame, finish, issues, coverage, shots };
 }
 
 module.exports = {
-  parseWxml, classParts, isButton, componentProps, anchorClasses, dottedSetKeys, staticArrayPropScan, staticKey, staticBaseline, BASELINE_FILE, fileModel, pageModel,
-  rowMismatches, chromeHits, markerSunk, textClip, emptyOpen, pngDiff, popNoMotion, feedbackRegion, ignoreList, ignored, createGuard,
+  parseWxml, classParts, isButton, componentProps, anchorClasses, dottedSetKeys, staticArrayPropScan, staticKey, fileModel, pageModel,
+  rowMismatches, chromeHits, markerSunk, textClip, textWidth, emptyOpen, pngDiff, popNoMotion, feedbackRegion, ignoreList, ignored,
+  evalJSON, collect, evaluateShot, hostSelector, createGuard, chromeInPage, selectorQueryInPage, takeQueryInPage, popsInPage,
 };
 
 if (require.main === module) {
   const argv = process.argv.slice(2);
   if (argv[0] === '--static') {
-    const all = staticArrayPropScan(XCX);
-    if (argv.includes('--write-baseline')) {
-      fs.writeFileSync(BASELINE_FILE, JSON.stringify({ note: 'rule 5 of scripts/_shot_guard.js: Array-typed component properties bound through a dotted path whose parent is also set by a dotted setData key (#298). Known on master 2026-12-10; fix by declaring the property type: null (see components/proto-pop/index.js acts) and delete the line here.', known: all.map(staticKey).sort() }, null, 1) + '\n');
-    }
-    const known = new Set(staticBaseline());
-    const f = all.filter((x) => !known.has(staticKey(x)));
-    all.forEach((x) => console.log(known.has(staticKey(x)) ? 'known' : 'NEW  ', x.file + ':' + x.line, x.tag + '[' + x.prop + '] = ' + x.expr, '← setData', x.setKeys.join(', ')));
-    console.log('GUARD ' + f.length + ' issues (static rule 5; ' + (all.length - f.length) + ' known in ' + path.relative(XCX, BASELINE_FILE) + ')');
+    const root = process.env.GUARD_ROOT ? path.resolve(process.env.GUARD_ROOT) : XCX;
+    const f = staticArrayPropScan(root);
+    f.forEach((x) => console.log(x.file + ':' + x.line, x.tag + '[' + x.prop + '] = ' + x.expr, '← setData', x.setKeys.join(', ')));
+    console.log('GUARD ' + f.length + ' issues (static rule 5)');
     process.exit(f.length ? 1 : 0);
+  } else if (argv[0] === '--live') {
+    // 不拍图,只量 DevTools 里当前这一屏(复现旧提交:在那份检出上手动 / 用它自己的 harness 走到状态,再跑这条,GUARD_ROOT 指向那份检出)
+    (async () => {
+      const automator = require('miniprogram-automator');
+      try { require('miniprogram-automator/out/MiniProgram').default.prototype.checkVersion = async () => {}; } catch (e) { /* 老版本没有 */ }
+      const mp = await automator.connect({ wsEndpoint: 'ws://127.0.0.1:' + Number(process.env.WX_AUTO_PORT || 9451) });
+      const OUT = path.resolve(process.env.OUT || path.join(XCX, '..', '.lane-logs/guard-live'));
+      const g = createGuard(process.env, OUT, 'live');
+      await g.afterShot(mp, { name: argv[1] || 'live', look: '' });
+      const out = g.finish();
+      out.issues.filter((x) => x.state !== 'static').forEach((x) => console.log(JSON.stringify(x)));
+      await mp.disconnect();
+      process.exit(out.ok ? 0 : 1);
+    })().catch((e) => { console.error('FAIL', (e && e.stack) || e); process.exit(1); });
   } else if (argv[0] === '--diff') {
     const reg = argv[3] ? argv[3].split(',').map(Number) : null;
     const d = pngDiff(argv[1], argv[2], reg && { left: reg[0], top: reg[1], width: reg[2], height: reg[3] });
     console.log(JSON.stringify(d));
   } else {
-    console.log('run through scripts/_shot_states.js (see the header of this file), or --static / --diff a.png b.png [l,t,w,h]');
+    console.log('run through scripts/_shot_states.js (see the header of this file), or --static / --live [name] / --diff a.png b.png [l,t,w,h]');
   }
 }

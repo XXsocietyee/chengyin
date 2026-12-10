@@ -46,9 +46,10 @@
 //   `GUARD <n> issues (...)`。每条 issue 带 rule / kind / state / look / selector 和数字(盒子、差值、阈值)。查的是:
 //     1 row-mismatch 同行相邻按钮高度 / 中线差 > GUARD_TOL(默认 2px)  2 off-viewport / nav-overlap(状态栏、胶囊)/ home-band / marker-sunk(0×0 锚点上的标记下沉)
 //     3 text-clipped / title-truncated(scrollWidth > 宽度)  4 open-empty-list(弹窗开着、页面数组非空、组件属性空或 0 行)
-//     5 array-prop-dotted-path(静态全仓,已知条目在 scripts/baselines/shot-guard-array-props.json)
+//     5 array-prop-dotted-path(静态全仓,出现即报;单测同一套,零例外)
 //     6 verdict-same(MODE=games 同一玩法 correct / wrong 终帧反馈区像素差 ≤ GUARD_DIFF,默认 0.01)  7 pop-no-motion(MOTION_SCALE>1 的 frames 模式第 0、1 帧弹窗一样)
-//   GUARD=0 关 · GUARD_IGNORE=子串或 /正则/,逗号分隔 · 只跑静态:node scripts/_shot_guard.js --static · 调阈值:node scripts/_shot_guard.js --diff a.png b.png
+//   一张图一个盒子都没量到 = GUARD FAIL,整轮退出码 1。GUARD=0 关 · GUARD_IGNORE=子串或 /正则/,逗号分隔 · GUARD_DEEP=0 不走 >>> 兜底
+//   只跑静态:node scripts/_shot_guard.js --static · 只量当前屏:node scripts/_shot_guard.js --live <名字> · 调阈值:--diff a.png b.png
 //   例:MODE=games GAMES=accusation,qaPick PHASES=correct,wrong node scripts/_shot_states.js && jq '.issues[]|{rule,kind,state,selector}' $OUT/guard.json
 //       MOTION_SCALE=10 MODE=frames STATES=charCard FRAMES=4 node scripts/_shot_states.js   # 规则 7
 //   单测:node --test tests/unit/shot-guard.test.js(纯规则 + 规则 5 全仓扫描 + 不进包)
@@ -1163,6 +1164,7 @@ async function main(env) {
   const mp = await connect(Number(env.WX_AUTO_PORT || 9451));
   const manifest = [];
   let guard = null;
+  let guardResult = null;
   GUARD = require('./_shot_guard.js').createGuard(env, OUT, mode);   // 布局 / 动效守卫:每张图之后查一遍,结束写 OUT/guard.json(GUARD=0 关)
   try {
     const { convert } = require('./_shot_parity.js');
@@ -1182,11 +1184,12 @@ async function main(env) {
     else await shootLooks(mp, OUT, env, manifest);
   } finally {
     fs.writeFileSync(path.join(OUT, 'manifest-' + mode + '.json'), JSON.stringify(manifest, null, 1));
-    if (GUARD) GUARD.finish();
+    if (GUARD) guardResult = GUARD.finish();
     try { await setMotionScale(mp, 1); } catch (e) { /* 断开时不要紧:globalData 随 DevTools 重编译回到 1 */ }
     if (guard && guard.mocked) { try { await Promise.all(['request', 'uploadFile', 'downloadFile', 'connectSocket'].map((m) => mp.restoreWxMethod(m))); } catch (e) { /* 断开时 DevTools 自会丢弃 mock */ } }
     await mp.disconnect();
   }
+  if (guardResult && !guardResult.ok) throw new Error('GUARD FAIL: ' + guardResult.blind.length + ' shot(s) measured nothing, see guard.json');   // 守卫量不到东西 = 失败,不当成 0 issues
 }
 
 if (require.main === module) {

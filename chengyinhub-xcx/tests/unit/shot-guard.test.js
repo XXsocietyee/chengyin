@@ -54,12 +54,11 @@ test('规则 5:type:null(#298 的修法)、非点路径绑定、没有点路径 
   }
 });
 
-test('规则 5:全仓扫描结果与已知清单完全一致(新增要红,修好的要从清单删掉)', () => {
-  const now = g.staticArrayPropScan(XCX).map(g.staticKey).sort();
-  const known = g.staticBaseline().slice().sort();
-  assert.deepEqual(now.filter((k) => known.indexOf(k) < 0), [], 'new Array-typed props bound through a dotted path: declare them type: null (see components/proto-pop/index.js acts)');
-  assert.deepEqual(known.filter((k) => now.indexOf(k) < 0), [], 'fixed entries: delete them from ' + path.relative(XCX, g.BASELINE_FILE));
-  assert.ok(!known.some((k) => /proto-pop\|acts\|\{\{chapterPick\.acts\}\}/.test(k)), '#298 的选章弹窗已修,不得回到清单');
+test('规则 5:全仓 0 条 —— 任何 Array 型属性经点路径绑定(且父对象有点路径 setData)都直接红,没有放行清单', () => {
+  const f = g.staticArrayPropScan(XCX);
+  assert.deepEqual(f.map((x) => x.file + ':' + x.line + ' ' + x.tag + '[' + x.prop + '] ' + x.expr), [],
+    'declare these properties type: null and normalise array-like objects in an observer (utils/to-list.js; tests/unit/array-like-props-1210.test.js)');
+  assert.equal(fs.existsSync(path.join(XCX, 'scripts/baselines/shot-guard-array-props.json')), false, '不再有已知清单');
 });
 
 test('规则 5:组件属性解析认 { type: X } 与简写 X', () => {
@@ -78,6 +77,10 @@ test('规则 1:#308 指认栏「再想想」与「指认」高度不同被抓到
   assert.equal(out[0].b, '.g-btn.ac__go');
   assert.equal(out[0].dHeight, 4);
   assert.equal(out[0].dCentre, 0);
+  // lead 12-10:#308 修之前两颗按钮竖直错开 30px(竖直几乎不重叠),也必须算同一行
+  const off = g.rowMismatches([R('.ac__ghost', 16, 700, 120, 44), R('.g-btn.ac__go', 148, 730, 211, 44)]);
+  assert.equal(off.length, 1);
+  assert.equal(off[0].dCentre, 30);
 });
 
 test('规则 1:同高同中线、在不同行、离得远、叠放的翻页卡都不报;差 2px 以内放过', () => {
@@ -130,10 +133,15 @@ test('规则 2:静态模型从 wxss 认出 0×0 锚点 .mk,站钉配对为 .mk.m
 test('规则 3:overflow:hidden 下 scrollWidth 超出宽度报裁切;可见溢出不报;量不到记 unmeasured', () => {
   const st = (o) => Object.assign({ opacity: '1', visibility: 'visible', display: 'block', overflow: 'hidden', 'text-overflow': 'ellipsis', 'white-space': 'nowrap' }, o);
   const c = g.textClip({ left: 0, top: 0, width: 200, height: 20, scrollWidth: 260, style: st() });
-  assert.deepEqual(c, { scrollWidth: 260, clientWidth: 200, ellipsis: true, axis: 'x' });
+  assert.deepEqual(c, { scrollWidth: 260, clientWidth: 200, ellipsis: true, axis: 'x', method: 'scrollWidth' });
   assert.equal(g.textClip({ left: 0, top: 0, width: 200, height: 20, scrollWidth: 201, style: st() }), null);
   assert.equal(g.textClip({ left: 0, top: 0, width: 200, height: 20, scrollWidth: 260, style: st({ overflow: 'visible', 'overflow-x': 'visible', 'overflow-y': 'visible' }) }), null);
   assert.deepEqual(g.textClip({ left: 0, top: 0, width: 200, height: 20, style: st() }), { unmeasured: true });
+  // automator 拿不到 scrollWidth 时按字形估:14px 的 20 个汉字 ≈ 280px > 200px
+  const est = g.textClip({ left: 0, top: 0, width: 200, height: 20, text: '一二三四五六七八九十一二三四五六七八九十', style: st({ 'font-size': '14px' }) });
+  assert.equal(est.method, 'estimate');
+  assert.equal(est.estWidth, 280);
+  assert.equal(g.textClip({ left: 0, top: 0, width: 200, height: 20, text: '一二三四五', style: st({ 'font-size': '14px' }) }), null);
   assert.equal(g.textClip({ left: 0, top: 0, width: 200, height: 40, scrollWidth: 200, scrollHeight: 60, style: st({ '-webkit-line-clamp': '2', 'white-space': 'normal' }) }).axis, 'y');
 });
 
@@ -220,7 +228,7 @@ test('finish 写 OUT/guard.json 并打印 GUARD <n> issues', () => {
     const out = g.createGuard({}, dir, 'states').finish();
     const j = JSON.parse(fs.readFileSync(path.join(dir, 'guard.json'), 'utf8'));
     assert.equal(j.count, out.count);
-    assert.ok(Array.isArray(j.issues) && Array.isArray(j.coverage) && Array.isArray(j.staticKnown));
+    assert.ok(Array.isArray(j.issues) && Array.isArray(j.coverage) && Array.isArray(j.shots) && Array.isArray(j.blind));
     assert.ok(lines.some((l) => /^GUARD \d+ issues/.test(l)), lines.join('\n'));
   } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
 });
@@ -242,55 +250,119 @@ test('不进包:守卫脚本与已知清单都不在上传文件里,也没有上
   for (const f of built.shipped) assert.ok(!/(^|\/)_shot_guard(\.js)?$/.test(f), f);
 });
 
-/* ---------- 运行时采集:假逻辑层端到端(DevTools 不在 CI 上;这里保证 collectInPage 的代码路径能跑、规则接得上) ---------- */
+/* ---------- 运行时采集:假 automator 端到端 ----------
+ * DevTools 不在 CI 上。这里用一个按 automator 接口(page.$$ / data / scrollTop,element.size / offset / style / text / data / $$)
+ * 做的假对象,加一个会执行 evaluate 函数的假逻辑层,保证采集路径能跑通、规则接得上、evaluate 只回字符串。 */
 
-test('afterShot 端到端:#298 选章弹窗(页面 3 行、组件 0)与 #308 指认栏按钮在假逻辑层里被报出', async () => {
-  const RECTS = {
-    '.play >>> .ac__ghost': [{ left: 16, top: 700, width: 120, height: 44 }],
-    '#playKit >>> .ac__ghost': [{ left: 16, top: 700, width: 120, height: 44 }],
-    '.play >>> .g-btn.ac__go': [{ left: 148, top: 698, width: 211, height: 48 }],
-    '#playKit >>> .g-btn.ac__go': [{ left: 148, top: 698, width: 211, height: 48 }],
-  };
-  const style = { opacity: '1', visibility: 'visible', display: 'flex', overflow: 'visible' };
-  function query() {
-    const jobs = [];
-    const q = {
-      in() { return q; },
-      selectAll(sel) { const j = { sel }; jobs.push(j); return { fields() { return q; }, boundingClientRect() { return q; } }; },
-      exec(cb) { setTimeout(() => cb(jobs.map((j) => (RECTS[j.sel] || []).map((r) => Object.assign({}, r, style)))), 0); },
-    };
-    return q;
-  }
-  const pop = { data: { show: true, acts: [], title: '跳到哪一章？', kicker: '切换章节', look: 'paper' } };
-  const page = { route: 'pages/play/index', data: { lookClass: 'paper', chapterPick: { show: true, acts: [{ text: '一' }, { text: '二' }, { text: '三' }] } },
-    selectAllComponents(sel) { return sel === '#chpick' ? [pop] : []; } };
+function fakeEl(rect, extra) {
+  const style = Object.assign({ display: 'flex', visibility: 'visible', opacity: '1', overflow: 'visible' }, (extra && extra.style) || {});
+  return Object.assign({
+    size: async () => ({ width: rect.width, height: rect.height }),
+    offset: async () => ({ left: rect.left, top: rect.top }),
+    style: async (k) => (k in style ? style[k] : ''),
+    text: async () => (extra && extra.text) || '',
+    $$: async (sel) => (((extra && extra.kids) || {})[sel] || []),
+    data: async () => JSON.parse(JSON.stringify((extra && extra.data) || {})),
+  }, extra && extra.api);
+}
+
+function fakeMp(page, sq) {
   const app = {};
-  const saved = { wx: global.wx, getApp: global.getApp, getCurrentPages: global.getCurrentPages };
-  global.wx = { getWindowInfo: () => ({ windowWidth: 375, windowHeight: 812, screenHeight: 812, statusBarHeight: 44, safeArea: { bottom: 778 } }),
-    getMenuButtonBoundingClientRect: () => ({ left: 281, top: 48, width: 87, height: 32 }), createSelectorQuery: query };
-  global.getApp = () => app;
-  global.getCurrentPages = () => [page];
-  const mp = { currentPage: async () => ({ path: 'pages/play/index' }), evaluate: async (fn, ...args) => fn(...args) };
+  const env = {
+    wx: { getWindowInfo: () => ({ windowWidth: 375, windowHeight: 812, screenHeight: 812, statusBarHeight: 44, safeArea: { bottom: 778 } }),
+      getMenuButtonBoundingClientRect: () => ({ left: 281, top: 48, width: 87, height: 32 }),
+      createSelectorQuery: () => { const jobs = []; const q = { selectAll(sel) { jobs.push(sel); return { fields() { return q; }, boundingClientRect() { return q; } }; }, exec(cb) { setTimeout(() => cb(jobs.map((s) => (sq[s] || []).map((r) => Object.assign({ opacity: '1', visibility: 'visible', display: 'flex', overflow: 'visible' }, r)))), 0); } }; return q; } },
+    getApp: () => app,
+    getCurrentPages: () => [{ data: page.__data }],
+  };
+  return {
+    currentPage: async () => page,
+    evaluate: async (fn, ...args) => {
+      const saved = { wx: global.wx, getApp: global.getApp, getCurrentPages: global.getCurrentPages };
+      Object.assign(global, env);
+      try { return JSON.parse(JSON.stringify(fn(...JSON.parse(JSON.stringify(args))))); } finally { Object.assign(global, saved); }   // 与 DevTools 一样:参数与返回值都过一次序列化
+    },
+  };
+}
+
+function quiet(fn) { const log = console.log; console.log = () => {}; return Promise.resolve().then(fn).finally(() => { console.log = log; }); }
+
+test('afterShot(automator):#298 选章弹窗(页面 3 行、组件 acts 0、0 行)经 #chpick 的 $$ / data() 报出', async () => {
+  const chapterPick = { show: true, acts: [{ text: '一' }, { text: '二' }, { text: '三' }] };
+  const pop = fakeEl({ left: 20, top: 200, width: 335, height: 300 }, { data: { show: true, acts: [], title: '跳到哪一章？', kicker: '切换章节', look: 'paper' }, kids: { '.pp__go': [] } });
+  const page = { path: 'pages/play/index', __data: { lookClass: 'paper', chapterPick },
+    data: async () => ({ lookClass: 'paper', chapterPick }), scrollTop: async () => 0,
+    $$: async (sel) => (sel === '#chpick' ? [pop] : sel === '.play' ? [fakeEl({ left: 0, top: 0, width: 375, height: 812 })] : []) };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
-  const log = console.log;
-  console.log = () => {};
   try {
-    const guard = g.createGuard({}, dir, 'states');
-    await guard.afterShot(mp, { name: 'yimao-chpick', state: 'chpick' });
-    const out = guard.finish();
+    const out = await quiet(async () => { const guard = g.createGuard({}, dir, 'states'); await guard.afterShot(fakeMp(page, {}), { name: 'yimao-chpick' }); return guard.finish(); });
     const r4 = out.issues.find((x) => x.rule === 4);
-    assert.ok(r4, JSON.stringify(out.issues.concat(out.coverage)).slice(0, 2000));
+    assert.ok(r4, JSON.stringify(out.shots));
     assert.equal(r4.selector, '#chpick[acts]');
-    assert.equal(r4.srcLen, 3);
-    assert.equal(r4.propLen, 0);
-    assert.equal(r4.state, 'yimao-chpick');
+    assert.deepEqual([r4.srcLen, r4.propLen, r4.rows], [3, 0, 0]);
+    assert.equal(out.shots[0].automator > 0 || out.shots[0].measured >= 0, true);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('afterShot(automator):修好的选章弹窗(acts 3、渲染 3 行)不报', async () => {
+  const chapterPick = { show: true, acts: [{ text: '一' }, { text: '二' }, { text: '三' }] };
+  const row = () => fakeEl({ left: 40, top: 300, width: 295, height: 48 });
+  const pop = fakeEl({ left: 20, top: 200, width: 335, height: 300 }, { data: { show: true, acts: chapterPick.acts, title: '跳到哪一章？' }, kids: { '.pp__go': [row(), row(), row()] } });
+  const page = { path: 'pages/play/index', __data: { chapterPick }, data: async () => ({ chapterPick }), scrollTop: async () => 0,
+    $$: async (sel) => (sel === '#chpick' ? [pop] : sel === '.play' ? [fakeEl({ left: 0, top: 0, width: 375, height: 812 })] : []) };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
+  try {
+    const out = await quiet(async () => { const guard = g.createGuard({}, dir, 'states'); await guard.afterShot(fakeMp(page, {}), { name: 'fixed' }); return guard.finish(); });
+    assert.equal(out.issues.filter((x) => x.rule === 4).length, 0);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('afterShot:#308 指认栏在分发器里没有 class / id 的宿主下 —— $$ 够不到时走「#playKit >>> 类」兜底,照样报', async () => {
+  const kit = fakeEl({ left: 0, top: 0, width: 375, height: 812 }, { data: { show: true } });
+  const page = { path: 'pages/play/index', __data: {}, data: async () => ({}), scrollTop: async () => 0,
+    $$: async (sel) => (sel === '#playKit' ? [kit] : []) };
+  const sq = { '#playKit >>> .ac__ghost': [{ left: 16, top: 700, width: 120, height: 44 }], '#playKit >>> .g-btn.ac__go': [{ left: 148, top: 730, width: 211, height: 44 }] };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
+  try {
+    const out = await quiet(async () => { const guard = g.createGuard({}, dir, 'games'); await guard.afterShot(fakeMp(page, sq), { name: 'stardust-default-accusation-start' }); return guard.finish(); });
     const r1 = out.issues.find((x) => x.rule === 1);
-    assert.ok(r1, 'row-mismatch');
-    assert.equal(r1.dHeight, 4);
-    assert.ok(!out.coverage.some((c) => c.error), JSON.stringify(out.coverage));
-  } finally {
-    console.log = log;
-    Object.assign(global, saved);
-    fs.rmSync(dir, { recursive: true, force: true });
+    assert.ok(r1, JSON.stringify(out.shots));
+    assert.equal(r1.selector, '.ac__ghost | .g-btn.ac__go');
+    assert.equal(r1.dCentre, 30);
+    assert.ok(out.shots[0].selectorquery >= 2);
+    assert.equal(out.ok, true);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('一张图一个盒子都没量到 = GUARD FAIL(ok:false,blind 列出),不是 0 issues 通过', async () => {
+  const page = { path: 'pages/play/index', __data: {}, data: async () => ({}), scrollTop: async () => 0, $$: async () => [] };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
+  const lines = [];
+  const log = console.log;
+  console.log = (...a) => lines.push(a.join(' '));
+  try {
+    const guard = g.createGuard({ GUARD_DEEP: '0' }, dir, 'states');
+    await guard.afterShot(fakeMp(page, {}), { name: 'yimao-read' });
+    const out = guard.finish();
+    assert.equal(out.ok, false);
+    assert.equal(out.blind[0].name, 'yimao-read');
+    assert.ok(lines.some((l) => /^GUARD FAIL: 1 of 1 shots measured nothing/.test(l)), lines.join('\n'));
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'guard.json'), 'utf8')).ok, false);
+  } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('evaluate 只回 JSON 字符串:每个在小程序里跑的函数都返回 string;evalJSON 拒收非字符串', async () => {
+  const mp = fakeMp({ __data: { lookClass: '' } }, {});
+  for (const [fn, args] of [[g.chromeInPage, []], [g.selectorQueryInPage, ['k', [{ sel: '.x' }], ['opacity']]], [g.takeQueryInPage, ['k']], [g.popsInPage, ['p', ['.play >>> .pp']]]]) {
+    assert.equal(typeof (await mp.evaluate(fn, ...args)), 'string', fn.name);
   }
+  await assert.rejects(g.evalJSON({ evaluate: async () => ({ obj: 1 }) }, () => 1), /must be a JSON string/);
+  const src = fs.readFileSync(path.join(XCX, 'scripts/_shot_guard.js'), 'utf8');
+  assert.equal((src.match(/\bmp\.evaluate\(/g) || []).length, 1, '只有 evalJSON 一处直接调 mp.evaluate');
+});
+
+test('harness:守卫失败时整轮抛错(退出码 1)', () => {
+  const src = fs.readFileSync(path.join(XCX, 'scripts/_shot_states.js'), 'utf8');
+  assert.match(src, /guardResult = GUARD\.finish\(\)/);
+  assert.match(src, /if \(guardResult && !guardResult\.ok\) throw new Error\('GUARD FAIL/);
 });
