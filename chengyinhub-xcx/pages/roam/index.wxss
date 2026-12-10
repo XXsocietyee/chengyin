@@ -86,7 +86,6 @@ page{ background:var(--cy-color-bg-page); }
 @keyframes r-fade{0%{opacity:0}100%{opacity:1}}
 @keyframes r-sheetUp{0%{transform:translateY(105%)}100%{transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
 @keyframes r-floatUp{0%{opacity:0;transform:translateY(36rpx)}100%{opacity:1;transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
-@keyframes r-go{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.5}50%{transform:translate(-50%,-50%) scale(1.35);opacity:0}}
 /* 2026-12-02 业主:已移除漫游入场动画及其 keyframes */
 @keyframes r-stamp{0%{transform:scale(2.3) rotate(-14deg);opacity:0}55%{transform:scale(.88) rotate(4deg);opacity:1}100%{transform:scale(1) rotate(0)}} /* ds-ok Figma 实测(用户裁决字面值) */
 @keyframes r-cardIn{0%{opacity:0;transform:translateY(20rpx)}100%{opacity:1;transform:translateY(0)}} /* ds-ok Figma 实测(用户裁决字面值) */

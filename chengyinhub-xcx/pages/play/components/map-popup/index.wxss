@@ -13,6 +13,12 @@
 .mapv { position: relative; border-radius: 38rpx; overflow: hidden; margin: 8rpx 0 23rpx; height: 846rpx; background: #1C1F24; } /* ds-ok 原型 .mapv 圆角 20 / 高 440;底色 = 深色底图的底(MAPKIND.dark.bg),图没到时不闪白 */
 .is-light .mapv { background: #F3F1EC; } /* ds-ok 原型 .mapv 实测底色 */
 .mapv__img { display: block; width: 100%; height: 846rpx; } /* ds-ok 原型 342×440 画布 */
+/* 下一站的脉冲圈(原型 flatmap.js drawMarks big:pulse = (now/1300)%1,描边中线半径 10→32、线宽 2、透明度 1→0,线性):
+   环用径向渐变画,动的是 background-size(描边始终 2px = 4rpx),不动布局。1px = 1.923rpx */
+.mapv__pulse { position: absolute; width: 127rpx; height: 127rpx; margin: -63.5rpx 0 0 -63.5rpx; pointer-events: none; background: radial-gradient(circle closest-side, rgba(255,69,58,0) calc(100% - 4rpx), #FF453A calc(100% - 4rpx), #FF453A 100%, rgba(255,69,58,0) 100%) center / 42rpx 42rpx no-repeat; animation: mpPulse calc(1.3s * var(--ms, 1)) linear infinite; } /* ds-ok 原型 MAPKIND.dark.pin;外沿半径 11→33 */
+.mapv__pulse--light { background-image: radial-gradient(circle closest-side, rgba(255,59,48,0) calc(100% - 4rpx), #FF3B30 calc(100% - 4rpx), #FF3B30 100%, rgba(255,59,48,0) 100%); } /* ds-ok 原型 MAPKIND.light.pin */
+.is-rm .mapv__pulse { animation: none; } /* 减弱动效:停在起点那一圈(半径 10) */
+@keyframes mpPulse { from { background-size: 42rpx 42rpx; opacity: 1; } to { background-size: 127rpx 127rpx; opacity: 0; } }
 .mapv__lab { position: absolute; right: 19rpx; top: 19rpx; height: 54rpx; padding: 0 21rpx; border-radius: 27rpx; background: rgba(255,255,255,.92); color: #111111; font-weight: 600; font-size: 23rpx; line-height: 54rpx; box-shadow: 0 4rpx 15rpx rgba(0,0,0,.15); } /* ds-ok 原型 .mapv__lab 28px 高 / 12px */
 .mapv__all { right: auto; left: 2rpx; top: 2rpx; border: 17rpx solid transparent; background-clip: padding-box; } /* ds-ok 热区 88rpx */
 .mapv--on { opacity: .92; }

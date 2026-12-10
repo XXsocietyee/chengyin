@@ -13,14 +13,16 @@ const rule = (sel) => (CSS.split('\n').find((l) => l.startsWith(sel + ' {')) || 
 test('站号永远在头像上面:「我」先画,起点 / 站点 / 终点后画;头像抬到 40px,不压 30px 的下一站红点', () => {
   const me = WXML.indexOf('<view class="mk mk--me"');
   assert.ok(me > 0);
-  assert.ok(me < WXML.indexOf('style="left:{{start.x}}px'), '「我」在起点之前');
+  assert.ok(me < WXML.indexOf('class="mk__c m3start"'), '「我」在起点之前');
   assert.ok(me < WXML.indexOf('class="mk mk--stop'), '「我」在站点之前');
   assert.ok(me < WXML.indexOf('class="mk mk--flag'), '「我」在终点之前');
   assert.doesNotMatch(rule('.mk--me'), /z-index/, '不再用 z-index 把「我」顶到站点上面');
   assert.match(rule('.m3me'), /--mb:40px;/);
   assert.match(rule('.m3me__stem'), /bottom:-40px;[^}]*height:38px;/);
-  // 头像底边 40px > 下一站红点半径 15 + 白圈 3 + 外晕 9 = 27px
-  assert.match(rule('.mk--stop.next .m3pin'), /width:30px; height:30px;/);
+  // map-open 1210:站钉照原型 2277 一律 30px、底边在点下 4px(顶到点上 26px),下一站没有外晕;头像底边 40px > 26 + 白圈 3 = 29px
+  assert.match(rule('.m3pin'), /width:30px; height:30px;/);
+  assert.match(rule('.mk--stop .mk__c'), /--mb:-4px;/);
+  assert.doesNotMatch(rule('.mk--stop.next .m3pin'), /box-shadow/);
 });
 
 test('章间路线卡 = 标准弹层材质(.op2__pop 外观皮),贴底升起;一主一次按钮;没有自制关闭钮', () => {
