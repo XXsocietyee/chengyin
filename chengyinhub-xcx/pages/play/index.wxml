@@ -1633,7 +1633,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-medal-screen show="{{showFinish && medalScreen.show}}" items="{{medalScreen.items}}" title="{{medalScreen.title}}" sub="{{medalScreen.sub}}"
   stats="{{medalScreen.stats}}" record="{{medalScreen.record}}" back-top="{{chrome.backMid}}" reduced-motion="{{reducedMotion}}"
   bind:close="closeFinish" bind:primary="saveFinishCard" bind:secondary="onMedalRecords" />
-<cy-chapter-flip wx:if="{{showFinish && finale.show}}" mode="finale" faces="{{finale.faces}}" info="{{finale.info}}" look="{{finale.look}}" card="{{finale.card}}" reduced-motion="{{reducedMotion}}" recap-host bind:continue="closeFinale" bind:save="openPSheet" bind:recap="openPSheet" data-k="share" /><xmas-finale wx:if="{{showFinish && xmasFinale.show}}" info="{{xmasFinale}}" reduced-motion="{{reducedMotion}}" bind:close="closeXmasFinale" />
+<cy-chapter-flip wx:if="{{showFinish && finale.show}}" mode="finale" faces="{{finale.faces}}" info="{{finale.info}}" look="{{finale.look}}" card="{{finale.card}}" reduced-motion="{{reducedMotion}}" recap-host bind:continue="closeFinale" bind:save="openPSheet" bind:recap="openPSheet" data-k="share" /><xmas-finale wx:if="{{showFinish && xmasFinale.show}}" info="{{xmasFinale}}" reduced-motion="{{reducedMotion}}" bind:close="closeXmasFinale" id="xmasFinale" />
 
 <!-- 终章结局信(mode2,弧形叙事布局) -->
 <view class="ending" wx:if="{{ending.show}}">
