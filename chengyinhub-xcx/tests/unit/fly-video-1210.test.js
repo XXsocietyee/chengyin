@@ -106,6 +106,8 @@ test('章间骑行不走视频;页面只给开场传片子;截图脚本 FLY_BASE
   const leg = mount({ card: { leg: true, a: 1, b: 2 } });
   assert.equal(leg.inst.data.vmode, '');
   assert.match(read('pages/play/utils/play-fly.js'), /video: FV\.clip\(this\._flyVideoBase, this\.data\.topicId, look\)/);
+  // 2026-12-10 lead DevTools:页面数据里有 routeFly.video,但 <cy-route-fly> 没绑 video 属性 → 组件拿到 null,一帧片子 / 首帧图都没出
+  assert.match(read('pages/play/index.wxml'), /<cy-route-fly id="routeFly"[^>]* video="\{\{routeFly\.video\}\}"/);
   assert.match(read('pages/play/index.js'), /that\._flyVideoBase = d\.flyBase \|\| '';/);
   assert.match(read('scripts/_shot_states.js'), /if \(env\.FLY_BASE\) data\.flyBase = env\.FLY_BASE;/);
   const wxml = read('pages/play/components/route-fly/index.wxml');
