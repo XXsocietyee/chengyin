@@ -50,7 +50,7 @@
 .xe-sig { margin-top: 18px; font-size: 15px; font-weight: 600; letter-spacing: 1px; }
 .xe-acts { width: 100%; margin-top: 6px; display: flex; flex-direction: column; gap: 10px; }
 .xe-btn { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; cursor: pointer; }
-.xe-btn--gold { color: #2a1a00; background: linear-gradient(170deg, #fff1b8, #e3b04b 45%, #b88324); } /* ds-ok 金按钮 */
+.xe-btn--gold { color: #262626; background: #d9b76a; } /* ds-ok 金按钮 */
 .xe-btn--blk { width: 100%; margin-top: 14px; color: #fff; background: #000; border-radius: 6px; } /* ds-ok Figma Button-XL */
 .xe-btn2 { height: 48px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: rgba(255,255,255,.8); cursor: pointer; } /* ds-ok */
 .xe-row { height: 52px; padding: 0 16px; border-radius: 14px; display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,.07); font-size: 15px; cursor: pointer; } /* ds-ok */
