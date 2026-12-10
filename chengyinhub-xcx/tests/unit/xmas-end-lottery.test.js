@@ -110,6 +110,9 @@ test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡
   assert.match(wxml, /scroll-y="\{\{!lotShow\}\}"/)
   assert.match(css, /\.xp-card \{[^}]*box-shadow: 0 2rpx 6rpx var\(--xp-sh1\), 0 24rpx 56rpx var\(--xp-sh2\);/, '白卡一层轻影')
   assert.match(wxml, /<view class="xp" style="width: \{\{lot\.size \+ 46\}\}rpx;">/, '白卡、三步、按钮同宽对齐')
+  // lead 12-10:深色字标在标题行最左,64×32px 写死(行内也写),载不出来重试一次
+  assert.match(wxml, /<view class="xp-hd"><image class="xp-logo" src="\{\{xe\.logoDark\}\}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError"/)
+  assert.match(css, /\.xp-logo \{ flex: none; flex-shrink: 0; width: 123rpx; min-width: 123rpx; height: 62rpx; display: block; \}/)
   assert.match(wxml, /grid-template-columns: repeat\(\{\{lot\.cols\}\}, 1fr\)/)
   // 只在圣诞收尾组件里;游玩页的挂钩不变
   const play = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
@@ -156,10 +159,14 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     assert.equal(c.data.stage, 'done'); assert.equal(c.data.navTop, 48); assert.equal(c.data.ev.year, '2027'); assert.equal(c.data.lot.cols, 4)
     assert.equal(c.data.cards.length, 1)
     assert.match(c.data.xe.logoLight, /xmas-end\/logo-light\.png$/)
+    const dark = c.data.xe.logoDark
+    c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1'); assert.equal(c.data.logoOk, false)
+    c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1', '只重试一次')
+    c.onLogoLoad(); assert.equal(c.data.logoOk, true)
     c.openLottery(); assert.equal(c.data.lotShow, true); assert.equal(c.data.lotOut, false)
     // 画布:记下画了什么(白底 + 字标 + 标题 + 码 + 方阵 + 读数),不画卡外的三步和按钮
-    const texts = [], fills = []
-    const ctx = new Proxy({}, { get(t, k) { if (k === 'fillText') return (s) => texts.push(s); if (k === 'fillRect') return (...a) => fills.push(a); if (k === 'measureText') return () => ({ width: 10 }); return t[k] || (() => {}) }, set(t, k, v) { t[k] = v; return true } })
+    const texts = [], fills = [], draws = []
+    const ctx = new Proxy({}, { get(t, k) { if (k === 'fillText') return (s) => texts.push(s); if (k === 'fillRect') return (...a) => fills.push(a); if (k === 'measureText') return () => ({ width: 10 }); if (k === 'drawImage') return (...a) => draws.push(a); return t[k] || (() => {}) }, set(t, k, v) { t[k] = v; return true } })
     const canvas = { getContext: () => ctx, createImage() { const im = { width: 100, height: 100 }; Object.defineProperty(im, 'src', { set() { setTimeout(() => im.onload(), 0) } }); return im } }
     c.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }) })
     c.saveLottery()
@@ -170,6 +177,7 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     assert.ok(texts.join('').includes('圣诞抽奖')); assert.ok(texts.join('').includes('XM27-8K4Q'.split('').join('')))
     assert.ok(texts.includes('上海 · 圣诞颂歌 · 2026.12.24')); assert.ok(texts.includes('7 棵树 · 12 张'))
     assert.ok(!texts.some((t) => /小红书|私信|保存/.test(t)), '卡外的三步不进图')
+    assert.ok(draws.some((d) => Math.round(d[3]) === Math.round(64 * 1080 / 354)), '保存的白卡画上了 64px 宽的深色字标')
     c.closeLottery(); assert.equal(c.data.lotShow, false, '减少动态效果:直接卸载')
     c.data.reducedMotion = false; c.openLottery(); c.closeLottery(); assert.equal(c.data.lotOut, true, '先让标准底部卡收回'); c._clear()
   } finally { delete global.Component; delete global.wx; delete global.getApp }

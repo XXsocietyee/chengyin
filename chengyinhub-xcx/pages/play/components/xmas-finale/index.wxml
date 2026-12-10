@@ -77,7 +77,7 @@
     <proto-sheet wx:if="{{lotShow}}" show="{{lotShow}}" out="{{lotOut}}" neutral light kicker="圣诞抽奖" mask-id="xpMask" reduced-motion="{{reducedMotion}}" bind:close="closeLottery">
       <view class="xp" style="width: {{lot.size + 46}}rpx;">
         <view class="xp-card">
-          <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="xp-t">圣诞抽奖</text><text class="xp-codev" user-select aria-label="抽奖码 {{info.code}}">{{info.code}}</text></view>
+          <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError" aria-label="Merry Christmas" /><text class="xp-t">圣诞抽奖</text><text class="xp-codev" user-select aria-label="抽奖码 {{info.code}}">{{info.code}}</text></view>
           <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx; grid-template-columns: repeat({{lot.cols}}, 1fr);" role="list" aria-label="这一晚拍的 {{lot.count}} 张照片">
             <view wx:for="{{lot.cells}}" wx:key="k" class="xp-ph" style="width: {{lot.cell}}rpx; height: {{lot.cell}}rpx;" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view>
           </view>

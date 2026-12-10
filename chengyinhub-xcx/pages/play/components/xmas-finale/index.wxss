@@ -98,8 +98,8 @@
 .xf { --xp-ink: #111111; --xp-sub: #6B6B70; --xp-faint: #A1A1A6; --xp-empty: #ECEAE6; --xp-sh1: rgba(17, 17, 17, .08); --xp-sh2: rgba(17, 17, 17, .06); --xp-go: #0E0D0C; --xp-go-ink: #F4EFE4; --xp-f11: 21rpx; --xp-f12: 23rpx; --xp-f15: 29rpx; --xp-f18: 35rpx; --xp-r10: 19rpx; --xp-r14: 27rpx; --xp-r3: 6rpx; } /* ds-ok 标准浅卡上的字色(同 proto-sheets 分享卡 #6B6B70 / 墨黑保存钮) */
 .xp { margin: 0 auto; display: flex; flex-direction: column; color: var(--xp-ink); font-family: -apple-system, "PingFang SC", sans-serif; }
 .xp-card { padding: 23rpx 23rpx 23rpx; border-radius: var(--xp-r10); background: var(--xe-white); box-shadow: 0 2rpx 6rpx var(--xp-sh1), 0 24rpx 56rpx var(--xp-sh2); }
-.xp-hd { height: 62rpx; display: flex; align-items: center; gap: 15rpx; }
-.xp-logo { flex: none; width: 123rpx; height: 62rpx; display: block; }
+.xp-hd { height: 62rpx; display: flex; align-items: center; justify-content: flex-start; gap: 15rpx; text-align: left; }
+.xp-logo { flex: none; flex-shrink: 0; width: 123rpx; min-width: 123rpx; height: 62rpx; display: block; } /* 64×32px 鹿角字标,宽高写死(行内也写),白卡标题行最左 */
 .xp-t { flex: 1; text-align: left; font-size: var(--xp-f18); font-weight: 700; letter-spacing: 6rpx; }
 .xp-codev { flex: none; font-size: var(--xp-f15); font-weight: 700; letter-spacing: 2rpx; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .xp-grid { margin-top: 23rpx; display: grid; gap: 8rpx; overflow: hidden; }
