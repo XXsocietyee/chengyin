@@ -8,6 +8,9 @@ const merchantTheme = require('../../utils/merchant-theme.js');
 const { getScene } = require('../../utils/scene-registry.js');
 const { pushScene, popScene, currentScene, exitDecision } = require('../../utils/scene-stack.js');
 const { clearStorageForLogout } = require('../../utils/roam-player-memory.js');
+const i18n = require('../../utils/i18n.js');
+i18n.register('shezhi', require('./i18n/shezhi.js'));
+const tr = (key) => i18n.t('shezhi', key);
 function identitySync() { return require('../../utils/identity-sync.js'); }
 function settingsIdentity() {
   const gd = app.globalData || {};
@@ -46,6 +49,8 @@ Page({
   },
 
   onLoad(options) {
+    i18n.attach(this, 'shezhi', { onLang: () => this.syncLangLabel() });
+    this.syncLangLabel();
     this._skipInitialShow = true;
     this.setData({ hasAccount: Number(app.getUserID && app.getUserID()) > 0 });
     this.syncCommunityEntry();
@@ -140,6 +145,23 @@ Page({
     wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/member/index/index' }); } });
   },
 
+  // 设置 → 语言:跟随微信 / 中文 / English(存 cy.lang,所有挂了词典的页面随之切换)
+  syncLangLabel() {
+    const c = i18n.choice();
+    this.setData({ langLabel: tr(c === 'zh' ? 'langZh' : c === 'en' ? 'langEn' : 'langSystem') });
+  },
+  pickLanguage() {
+    const values = ['', 'zh', 'en'];
+    wx.showActionSheet({
+      itemList: [tr('langSystem'), tr('langZh'), tr('langEn')],
+      success: (res) => {
+        if (this._unloaded || !res || values[res.tapIndex] === undefined) return;
+        i18n.setLang(values[res.tapIndex]);
+        this.syncLangLabel();
+      }
+    });
+  },
+
   // 注册商户/俱乐部 → 选择身份
   // 身份选择器走场景栈,不再用独立 show 位(否则能和 sceneCurrent 同屏渲两个面板)。
   closeRegPicker() { this.closeScene(); },
@@ -150,7 +172,7 @@ Page({
     this.closeScene();
     // 按状态分流:不是主理人→申请;已是主理人无俱乐部→创建;已有俱乐部(含满2个)→管理台。
     // 锁留到跳转结束。请求一完成就放开的话,转场前再点会再打一次 /api/club/my 并再开一页。
-    loading.show('加载中');
+    loading.show(tr('loading'));
     let navigating = false;
     const release = () => { that._clubTargetLoading = false; };
     const stillHere = () => !that._unloaded && !that._hidden;
@@ -161,7 +183,7 @@ Page({
         if (!stillHere()) { release(); return; }
         if (!res || res.code != '200' || !res.data || res.data.owned == null) {
           release();
-          toast(app.getRequestErrorMessage(res, '俱乐部信息加载失败'));
+          toast(app.getRequestErrorMessage(res, tr('clubLoadFail')));
           return;
         }
         let owned = res.data.owned;
@@ -176,7 +198,7 @@ Page({
         loading.hide();
         release();
         if (!stillHere()) return;
-        toast(app.getRequestErrorMessage(res, '网络异常，俱乐部信息加载失败'));
+        toast(app.getRequestErrorMessage(res, tr('clubNetFail')));
       },
       complete() { if (!navigating) release(); }
     });
@@ -280,7 +302,7 @@ Page({
     } catch (e) {
       // A-10:深链 ?scene=不存在 时 getScene 会 throw,onLoad 里没有 try 会让页面卡在半初始化态。
       // 与 scene-deep-link 同一口径:toast + 留在原页(兜底返回)。
-      toast('场景无法打开');
+      toast(tr('sceneFail'));
       return false;
     }
     if (String(id).indexOf('settings-') === 0) next.theme = this.data.settingsTheme;
@@ -380,18 +402,18 @@ Page({
       method: 'POST',
       success(res) {
         if (res && (res.code == 200 || loginExpired(res))) {
-          if (!clearLocalLogin() && dc) dc.failed('本机登录信息清理失败，请重试');
+          if (!clearLocalLogin() && dc) dc.failed(tr('clearFail'));
           return;
         }
-        const message = (res && res.msg) || '退出没有完成，请重试';
+        const message = (res && res.msg) || tr('logoutFail');
         if (dc) dc.failed(message);
       },
       fail(res, status) {
         if (loginExpired(res, status)) {
-          if (!clearLocalLogin() && dc) dc.failed('本机登录信息清理失败，请重试');
+          if (!clearLocalLogin() && dc) dc.failed(tr('clearFail'));
           return;
         }
-        if (dc) dc.failed('退出没有完成，请重试');
+        if (dc) dc.failed(tr('logoutFail'));
       }
     });
   },

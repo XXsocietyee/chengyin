@@ -1,0 +1,24 @@
+// WXML 里的取词助手(配 utils/i18n.js;词典在 data.L,当前语言在 data.lang)。
+//   <wxs module="i" src="/utils/i18n.wxs" />
+//   {{i.f(L.hello, 'name', user.name)}}            填一个占位符 {name}
+//   {{i.f2(L.range, 'a', x, 'b', y)}}              填两个
+//   {{i.p(L, 'stops', n, lang)}}                   英文按 n 取 stops.one / stops.other,并填 {count}
+function sub(text, key, value) {
+  if (text === undefined || text === null) return '';
+  return ('' + text).split('{' + key + '}').join(value === undefined || value === null ? '' : '' + value);
+}
+function f(text, key, value) {
+  return sub(text, key, value);
+}
+function f2(text, k1, v1, k2, v2) {
+  return sub(sub(text, k1, v1), k2, v2);
+}
+function p(L, key, count, lang) {
+  if (!L) return '';
+  var text;
+  if (lang === 'en') text = L[key + (count === 1 ? '.one' : '.other')];
+  if (text === undefined) text = L[key];
+  if (text === undefined) text = L[key + '.other'];
+  return sub(text, 'count', count);
+}
+module.exports = { f: f, f2: f2, p: p };

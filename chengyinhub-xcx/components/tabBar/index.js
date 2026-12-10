@@ -2,6 +2,7 @@
 const toast = require('../../utils/toast.js');
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { haptic } = require('../../utils/motion.js');
+const i18n = require('../../utils/i18n.js');
 
 // 2026-12-05 弹簧原型 §3:每个 tab 页各挂一个底栏实例
 // 离开前把「从哪个 tab 来」记在 app.globalData
@@ -32,18 +33,18 @@ const MERCHANT_LIST = [
 
 // C 端(玩家)一级导航
 const CONSUMER_LIST = [
-  { pagePath: "/pages/index/index",        text: "首页",   iconPath: "/images/icon_tab_home.svg", selectedIconPath: "/images/icon_tab_home_on.svg" },
-  { pagePath: "/pages/roam/index",         text: "漫游",   iconPath: "/images/icon_tab_roam.svg", selectedIconPath: "/images/icon_tab_roam_on.svg" },
-  { pagePath: "/pages/template/index",     text: "发布",   iconPath: "/images/icon_tab_template.svg", selectedIconPath: "/images/icon_tab_template_on.svg" },
-  { pagePath: "/pages/talent/list/index",  text: "俱乐部", iconPath: "/images/icon_tab_club.svg", selectedIconPath: "/images/icon_tab_club_on.svg" },
-  { pagePath: "/pages/member/index/index", text: "我的",   iconPath: "/images/icon_tab_mine.svg", selectedIconPath: "/images/icon_tab_mine_on.svg" }
+  { pagePath: "/pages/index/index",        text: "首页", tk: "tab.home",   iconPath: "/images/icon_tab_home.svg", selectedIconPath: "/images/icon_tab_home_on.svg" },
+  { pagePath: "/pages/roam/index",         text: "漫游", tk: "tab.roam",   iconPath: "/images/icon_tab_roam.svg", selectedIconPath: "/images/icon_tab_roam_on.svg" },
+  { pagePath: "/pages/template/index",     text: "发布", tk: "tab.create",   iconPath: "/images/icon_tab_template.svg", selectedIconPath: "/images/icon_tab_template_on.svg" },
+  { pagePath: "/pages/talent/list/index",  text: "俱乐部", tk: "tab.clubs", iconPath: "/images/icon_tab_club.svg", selectedIconPath: "/images/icon_tab_club_on.svg" },
+  { pagePath: "/pages/member/index/index", text: "我的", tk: "tab.me",   iconPath: "/images/icon_tab_mine.svg", selectedIconPath: "/images/icon_tab_mine_on.svg" }
 ];
 
 // 悬浮发布钮唯一落位页(2026-09-19 口径:只在模板页出,不再 C 端全局挂)
 const PUBLISH_PAGE = '/pages/template/index';
 
 Component({
-  behaviors: [reducedMotionBehavior],
+  behaviors: [reducedMotionBehavior, i18n.behavior('common')],
   // raised: 是否升起显示(默认 true 不影响其它页;首页传 false→首屏隐藏,滚动再升起)
   properties: {
     raised: { type: Boolean, value: true },
@@ -86,6 +87,7 @@ Component({
   pageLifetimes: {
     hide() { this.closePublishSheet(); },
     show() {
+      i18n.syncTabBar();
       this.updateActive();
     }
   },
@@ -124,11 +126,11 @@ Component({
           if (res.code == '200' && res.data) {
             this.setData({ publishSnapshot: res.data });
           } else {
-            toast('发布信息加载失败，请关闭后重试');
+            toast(i18n.t('common', 'tab.publishFail'));
           }
         },
         fail: () => {
-          if (request === this._publishRequest) toast('发布信息加载失败，请关闭后重试');
+          if (request === this._publishRequest) toast(i18n.t('common', 'tab.publishFail'));
         }
       });
     },
