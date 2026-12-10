@@ -145,4 +145,12 @@ function durationText(seconds) {
   return minutes === 0 ? hours + '小时' : hours + '小时' + minutes + '分钟'
 }
 
-module.exports = { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText }
+// 业主 2026-12-10:每个主题的标题上方一行「城市 · 区」。读 address_name 在「·」前的行政区前缀
+// (「上海市静安区·…」「浙江省杭州市上城区·…」「香港特别行政区中西区·…」);认不出返回空串,页面照旧显示类型。
+function placeLine(addressName) {
+  const head = String(addressName || '').split(/[·・]/)[0].replace(/\s+/g, '')
+  const m = /^(?:[^省]{2,8}省|[^区]{2,8}自治区)?([^市]{2,8}?)(?:特别行政区|市)(.{1,8}?(?:区|县|旗)|.{1,8}?(?:市|城))?/.exec(head)
+  return m ? m[1] + (m[2] ? ' · ' + m[2] : '') : ''
+}
+
+module.exports = { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText, placeLine }

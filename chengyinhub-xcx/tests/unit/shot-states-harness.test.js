@@ -47,7 +47,7 @@ test('判定补丁:start 不改 kit;没有对错的玩法 wrong 为 n/a;plan 跳
     const kit = h.kitFor(key);
     assert.deepEqual(h.verdictPatch(key, 'start', kit), {});
     assert.ok(h.verdictPatch(key, 'correct', kit), key);
-    if (h.NO_VERDICT.includes(key)) assert.equal(h.verdictPatch(key, 'wrong', kit), null, key);
+    if (h.NO_VERDICT.includes(key) || h.NO_WRONG.includes(key)) assert.equal(h.verdictPatch(key, 'wrong', kit), null, key);
     else assert.equal(h.verdictPatch(key, 'wrong', kit).passed, false, key);
   }
   const names = h.plan({ MODE: 'games', GAMES: 'qaPick,coin', LOOK: 'paper/yellow' });
@@ -239,4 +239,19 @@ test('慢放开关:utils/motion-scale.js 读 globalData.motionScale,未设时为
     global.getApp = () => ({ globalData: { motionScale: 'x' } });
     assert.equal(ms.ms(300), 300);
   } finally { global.getApp = g; }
+});
+
+test('MODE=flow:一个主题一条路 9 帧,名字带序号;每一步都是 runStep 认识的', () => {
+  const names = h.plan({ MODE: 'flow', THEMES: 'yimao' });
+  assert.deepEqual(names.slice(0, 2), ['flow/yimao-01-read', 'flow/yimao-02-unlock']);
+  assert.equal(names.length, h.FLOW_SEQ.length);
+  assert.deepEqual(h.FLOW_SEQ.map((f) => f[0]), ['read', 'unlock', 'play-open', 'play', 'verdict', 'continue-open', 'continue', 'back', 'tap-done']);
+  assert.equal(h.plan({ MODE: 'flow' }).length, 5 * h.FLOW_SEQ.length);
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  const known = new Set([...src.matchAll(/case '([a-zA-Z]+)':/g)].map((m) => m[1]));
+  h.FLOW_SEQ.forEach(([name, steps]) => steps.forEach((st) => {
+    if (typeof st === 'string') assert.ok(known.has(st), name + ': unknown step ' + st);
+    else assert.ok(['wait', 'call', 'await'].includes(st[0]), name + ': ' + st[0]);
+  }));
+  assert.throws(() => h.plan({ MODE: 'flows' }), /unknown MODE flows/);
 });

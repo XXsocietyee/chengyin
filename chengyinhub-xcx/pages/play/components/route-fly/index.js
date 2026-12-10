@@ -7,6 +7,8 @@
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
 const FV = require('../../utils/fly-video.js');   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
+const CF = require('../../utils/confetti.js');   // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次
+const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
 const TICK = 16;
@@ -46,13 +48,14 @@ Component({
     video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '',
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], start: null, flag: null, plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
     vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0,
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
     // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
     cardOn(on) {
+      if (on) this._celebrate(); // 卡浮上时还没放过就补放(开场视频播完定格后直接出卡;动画路线在拉回结束时已放过)
       if (!on || this.data.look !== 'paper' || this._tearAsked) return;
       this._tearAsked = true; // 每帧 setData 都会进这里,只量一次;卡片节点下一拍才在
       wx.nextTick(() => this.createSelectorQuery().select('.op2__pop').boundingClientRect((r) => { if (r && r.width) this.setData({ tear: deckle.tearUrl(r.width, r.height, 11), rough: deckle.rough(12) }); }).exec());
@@ -77,7 +80,7 @@ Component({
         if (!this._leg && !this._vid && !this.data.cardOn) this.setData({ blackOff: true, cardOn: true, vars: '' });
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._vClear(); },
+    detached() { this._stop(); clearInterval(this._wd); this._vClear(); this._fxOff = true; },
   },
   methods: {
     /** 没建好就建;布局先过一遍 JSON(别的运行环境递来的数组也变成本地数组),出错记在 _err 留给探针(开发者工具里 selectComponent('#routeFly')._err),下一拍再试 */
@@ -202,7 +205,7 @@ Component({
     },
     onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
-    seek(t) { if (!this._tl) return; this._stop(); this._safeRender(t); },
+    seek(t) { if (!this._tl) return; this._stop(); this._fxDone = true; /* 对照截图不放彩纸 */ this._safeRender(t); },
     _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
     /** 时间线上的 t(ms):真实流逝 ÷ 慢放倍数 */
     _now() { return (Date.now() - this._t0) / (this._ms || 1); },
@@ -224,6 +227,25 @@ Component({
     onNav() {
       const n = (this.data.card || {}).nav;
       if (n && n.lng && n.lat) wx.openLocation({ longitude: Number(n.lng), latitude: Number(n.lat), name: n.name || '', address: n.address || '', scale: 17 });
+    },
+    /** 开场彩纸(原型 celebrate):只放一次;章间、减弱动效、对照截图不放。画布按需挂上,放完卸掉 */
+    _celebrate() {
+      if (this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion) return;
+      this._fxDone = true;
+      this.setData({ fx: true }, () => this.createSelectorQuery().select('#flyFx').fields({ node: true, size: true }).exec((res) => {
+        const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width || this._fxOff) { this.setData({ fx: false }); return; }
+        const dpr = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).pixelRatio || 2;
+        cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+        const ctx = cv.getContext('2d'); const sc = CF.scene({ w: r.width, h: r.height, glow: this.data.glow, scale: MS.motionScale() });
+        const raf = (fn) => (cv.requestAnimationFrame ? cv.requestAnimationFrame(fn) : setTimeout(fn, TICK));
+        const t0 = Date.now();
+        const frame = () => {
+          if (this._fxOff) return;
+          const more = sc.advance(Date.now() - t0); sc.render(ctx, dpr);
+          if (more) raf(frame); else this.setData({ fx: false });
+        };
+        frame();
+      }));
     },
     _render(f) {
       const c = f.cam;
@@ -256,6 +278,7 @@ Component({
         const k = Math.max(0, Math.min(1, (f.t - this._tl.cardAt - i * 80) / 600)); const e = EASE(k);
         vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
       }
+      if (this._timer && !this._leg && f.t >= this._tl.tweenEnd) this._celebrate(); // 拉回全线结束 = 原型 celebrate 的时刻
       if (f.lvN > (this._lastBuzz || 0)) { this._lastBuzz = f.lvN; if (this._timer) { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ } } }
       // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff。
       // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。

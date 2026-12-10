@@ -55,20 +55,17 @@ Component({
       const crossed = this._reachedGoal === false && percent >= 100;
       this._reachedGoal = percent >= 100;
       const reached = percent >= 100;
-      const won = reached ? rawCount(goal) + ' 步' : '';
       if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
       this.setData({
         percent: percent,
         stepsLabel: rawCount(steps),
         goalLabel: rawCount(goal),
         reached: reached,
-        // 内嵌才收成一条(原型整屏不收);打开时已经走够的直接是收好的样子,刚走够的先让人看见环满(原型 750ms)
-        won: reached && this.data.inline && !crossed ? won : '',
+        won: '',   // VERDICT 1210-6(lead b12):走够后卡不收
       });
       if (!crossed) return;
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && typeof stage.ring === 'function') stage.ring(false);   // 原型判对的那一圈
-      if (this.data.inline) this._wonT = setTimeout(() => { this._wonT = null; if (this.data.reached) this.setData({ won: won }); }, 750);
     },
   },
   lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },

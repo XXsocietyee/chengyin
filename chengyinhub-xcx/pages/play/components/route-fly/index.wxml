@@ -29,6 +29,7 @@
     <view class="m3cloud__i m3cloud__i--2"></view>
     <view class="m3cloud__i m3cloud__i--3"></view>
   </view>
+  <canvas type="2d" id="flyFx" class="op2__fx" wx:if="{{fx}}" aria-hidden="true"></canvas>
   <view class="op2__black {{blackOff ? 'off' : ''}}"></view>
   <view class="m3lv" wx:if="{{!leg && !vmode}}" aria-live="polite"><text class="m3lv__b">{{lvN}}</text><text> / {{pinsN}} 关</text></view>
   <view class="m3eta" wx:if="{{leg}}" aria-live="polite"><text class="m3eta__b">{{etaM}} 米</text><text class="m3eta__s">约 {{etaMin}} 分钟 · {{etaName}}</text><view class="m3eta__bar"></view></view>

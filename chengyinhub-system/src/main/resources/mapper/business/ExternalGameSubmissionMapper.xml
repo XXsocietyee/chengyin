@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.ExternalGameSubmissionMapper">
+  <resultMap id="row" type="com.chengyinhub.business.domain.ExternalGameSubmission">
+    <id property="id" column="id"/>
+    <result property="authorMemberId" column="author_member_id"/>
+    <result property="gameId" column="game_id"/>
+    <result property="version" column="version"/>
+    <result property="name" column="name"/>
+    <result property="authorName" column="author_name"/>
+    <result property="summary" column="summary"/>
+    <result property="contentRating" column="content_rating"/>
+    <result property="entry" column="entry"/>
+    <result property="permissionsJson" column="permissions_json"/>
+    <result property="allowedDomainsJson" column="allowed_domains_json"/>
+    <result property="packageSha256" column="package_sha256"/>
+    <result property="archiveSha256" column="archive_sha256"/>
+    <result property="packageBytes" column="package_bytes"/>
+    <result property="fileCount" column="file_count"/>
+    <result property="status" column="status"/>
+    <result property="rejectReason" column="reject_reason"/>
+    <result property="reviewer" column="reviewer"/>
+    <result property="reviewedAt" column="reviewed_at"/>
+    <result property="published" column="published"/>
+    <result property="publishedAt" column="published_at"/>
+    <result property="templateId" column="template_id"/>
+    <result property="reviewDueAt" column="review_due_at"/>
+    <result property="createTime" column="create_time"/>
+    <result property="updateTime" column="update_time"/>
+  </resultMap>
+
+  <sql id="cols">
+    id, author_member_id, game_id, version, name, author_name, summary, content_rating, entry,
+    permissions_json, allowed_domains_json, package_sha256, archive_sha256, package_bytes, file_count,
+    status, reject_reason, reviewer, reviewed_at, published, published_at, template_id, review_due_at,
+    create_time, update_time
+  </sql>
+
+  <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO app_external_game_submission (author_member_id, game_id, version, name, author_name, summary,
+      content_rating, entry, permissions_json, allowed_domains_json, package_sha256, archive_sha256, package_bytes,
+      file_count, status, published, template_id, review_due_at, create_time, update_time)
+    VALUES (#{authorMemberId}, #{gameId}, #{version}, #{name}, #{authorName}, #{summary}, #{contentRating}, #{entry},
+      #{permissionsJson}, #{allowedDomainsJson}, #{packageSha256}, #{archiveSha256}, #{packageBytes}, #{fileCount},
+      #{status}, 0, #{templateId}, #{reviewDueAt}, NOW(), NOW())
+  </insert>
+
+  <insert id="insertArchive">
+    INSERT INTO app_external_game_package (submission_id, archive) VALUES (#{submissionId}, #{archive})
+  </insert>
+
+  <update id="replaceArchive">
+    UPDATE app_external_game_package SET archive = #{archive} WHERE submission_id = #{submissionId}
+  </update>
+
+  <select id="selectById" resultMap="row">
+    SELECT <include refid="cols"/> FROM app_external_game_submission WHERE id = #{id}
+  </select>
+
+  <select id="selectByIdForUpdate" resultMap="row" useCache="false" flushCache="true">
+    SELECT <include refid="cols"/> FROM app_external_game_submission WHERE id = #{id} FOR UPDATE
+  </select>
+
+  <select id="selectArchive" resultType="java.lang.String">
+    SELECT archive FROM app_external_game_package WHERE submission_id = #{submissionId}
+  </select>
+
+  <select id="countOtherAuthors" resultType="int">
+    SELECT COUNT(*) FROM app_external_game_submission
+    WHERE game_id = #{gameId} AND author_member_id &lt;&gt; #{authorMemberId}
+  </select>
+
+  <select id="selectByAuthor" resultMap="row">
+    SELECT <include refid="cols"/> FROM app_external_game_submission
+    WHERE author_member_id = #{authorMemberId}
+    <if test="beforeId != null"> AND id &lt; #{beforeId}</if>
+    ORDER BY id DESC LIMIT #{limit}
+  </select>
+
+  <select id="selectPublished" resultMap="row">
+    SELECT <include refid="cols"/> FROM app_external_game_submission
+    WHERE published = 1 AND status = 'APPROVED'
+    <if test="beforeId != null"> AND id &lt; #{beforeId}</if>
+    ORDER BY id DESC LIMIT #{limit}
+  </select>
+
+  <select id="selectPublishedByGameId" resultMap="row">
+    SELECT <include refid="cols"/> FROM app_external_game_submission
+    WHERE game_id = #{gameId} AND published = 1 AND status = 'APPROVED'
+    ORDER BY id DESC LIMIT 1
+  </select>
+
+  <select id="selectForReview" resultMap="row">
+    SELECT <include refid="cols"/> FROM app_external_game_submission
+    <where>
+      <if test="status != null and status != ''"> status = #{status}</if>
+      <if test="beforeId != null"> AND id &lt; #{beforeId}</if>
+    </where>
+    ORDER BY id DESC LIMIT #{limit}
+  </select>
+
+  <update id="updateResubmitted">
+    UPDATE app_external_game_submission
+    SET version = #{version}, name = #{name}, author_name = #{authorName}, summary = #{summary},
+        content_rating = #{contentRating}, entry = #{entry}, permissions_json = #{permissionsJson},
+        allowed_domains_json = #{allowedDomainsJson}, package_sha256 = #{packageSha256},
+        archive_sha256 = #{archiveSha256}, package_bytes = #{packageBytes}, file_count = #{fileCount},
+        status = 'PENDING', reject_reason = NULL, reviewer = NULL, reviewed_at = NULL,
+        published = 0, published_at = NULL, review_due_at = #{reviewDueAt}, update_time = NOW()
+    WHERE id = #{id} AND author_member_id = #{authorMemberId} AND status IN ('REJECTED', 'CANCELLED')
+  </update>
+
+  <update id="updateStatus">
+    UPDATE app_external_game_submission
+    SET status = #{status}, reject_reason = #{rejectReason}, update_time = NOW()
+    <if test="reviewer != null">, reviewer = #{reviewer}, reviewed_at = NOW()</if>
+    <if test="status != 'APPROVED'">, published = 0</if>
+    WHERE id = #{id} AND status = #{expected}
+  </update>
+
+  <update id="unpublishGame">
+    UPDATE app_external_game_submission SET published = 0, update_time = NOW()
+    WHERE game_id = #{gameId} AND published = 1
+  </update>
+
+  <update id="updatePublished">
+    UPDATE app_external_game_submission
+    SET published = #{published}, update_time = NOW()
+    <if test="published == 1">, published_at = NOW()</if>
+    WHERE id = #{id} AND status = 'APPROVED'
+  </update>
+
+  <update id="updateTemplate">
+    UPDATE app_external_game_submission SET template_id = #{templateId}, update_time = NOW() WHERE id = #{id}
+  </update>
+
+  <insert id="insertReport">
+    INSERT INTO app_external_game_report (reporter_member_id, request_id, game_id, version, sha256, reason_code,
+      detail, blocked, status, create_time)
+    VALUES (#{reporterMemberId}, #{requestId}, #{gameId}, #{version}, #{sha256}, #{reasonCode}, #{detail},
+      #{blocked}, 'OPEN', NOW())
+  </insert>
+
+  <select id="selectReportId" resultType="java.lang.Long">
+    SELECT id FROM app_external_game_report
+    WHERE reporter_member_id = #{reporterMemberId} AND request_id = #{requestId}
+  </select>
+</mapper>

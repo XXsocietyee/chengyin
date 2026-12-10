@@ -76,7 +76,9 @@ import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.constant.PlayMode;
 import com.chengyinhub.common.core.domain.AjaxResult;
+import com.chengyinhub.business.service.support.ClubAdmissionReceiptService;
 import com.chengyinhub.business.service.support.ClubPostReferenceGuard;
+import com.chengyinhub.common.constant.HttpStatus;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.StringUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -87,6 +89,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
@@ -138,6 +141,9 @@ public class ApiClubController extends BaseController {
 
     @Autowired
     private IClubMemberService clubMemberService;
+
+    @Autowired
+    private ClubAdmissionReceiptService clubAdmissionReceiptService;
 
     @Autowired
     private IClubLifecycleCommandService clubLifecycleCommandService;
@@ -952,15 +958,48 @@ public class ApiClubController extends BaseController {
 
     @Operation(summary = "申请加入俱乐部(公开直进/主理人审批)")
     @PostMapping("/join")
-    public AjaxResult join(@RequestBody Club body) {
+    public AjaxResult join(@RequestBody Club body,
+                           @RequestHeader(value = ClubAdmissionReceiptService.HEADER_REQUEST_ID, required = false) String admissionRequestId,
+                           @RequestHeader(value = ClubAdmissionReceiptService.HEADER_ACTION, required = false) String admissionAction,
+                           @RequestHeader(value = ClubAdmissionReceiptService.HEADER_PAYLOAD_SHA256, required = false) String admissionPayload) {
         Long memberId;
         try { memberId = currentMemberId(); } catch (Exception e) { return error("请先登录"); }
         if (body.getId() == null) return error("缺少俱乐部ID");
+        // App 原生端带齐三个原请求头时走同事务回执;小程序不带头,行为不变。
+        ClubAdmissionReceiptService.Original original;
+        try {
+            original = ClubAdmissionReceiptService.parse(admissionRequestId, admissionAction, admissionPayload);
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+        if (original == null) return joinCore(memberId, body, null);
+        try {
+            if (ClubAdmissionReceiptService.LEAVE.equals(original.action())) {
+                return new AjaxResult(HttpStatus.BAD_REQUEST, "入会原请求参数无效");
+            }
+            final Long actor = memberId;
+            final String expected = original.action();
+            return clubAdmissionReceiptService.execute(memberId, body.getId(), original, body.getJoinMessage(),
+                    () -> joinCore(actor, body, expected));
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+    }
+
+    /** 旧签名(无原请求头),供进程内调用与既有测试使用。 */
+    public AjaxResult join(Club body) { return join(body, null, null, null); }
+
+    /** expectedAction 非空 = App 原请求:入会方式与 App 预期不一致时拒绝(整笔回滚),不把「申请」悄悄变成「直进」。 */
+    private AjaxResult joinCore(Long memberId, Club body, String expectedAction) {
         // 拍板 2026-10-22:商家可以加入俱乐部(不能报名俱乐部活动,闸在报名/候补侧),这里不再拦商家。
 
         Club club = clubService.selectClubById(body.getId());
         if (club == null || club.getStatus() == null || club.getStatus() != 1L) {
             return error("俱乐部不存在或未开放");
+        }
+        if (expectedAction != null
+                && isPublicJoinClub(club) != ClubAdmissionReceiptService.JOIN.equals(expectedAction)) {
+            return new AjaxResult(HttpStatus.CONFLICT, "俱乐部入会方式已变化，请刷新后重试");
         }
         // 拍板 2026-10-22:需审核的团,申请留言必填、最多 60 字(前端同限);公开团不读留言。
         if (!isPublicJoinClub(club)) {
@@ -976,6 +1015,10 @@ public class ApiClubController extends BaseController {
         try {
             // 稿 P3 30:2:申请人写的那句话。前端限 60 字,服务端仍按列宽 200 截断兜底。
             String state = clubMemberService.requestJoin(club.getId(), memberId, body.getJoinMessage());
+            if (expectedAction != null
+                    && !ClubAdmissionReceiptService.membershipState(expectedAction).equals(state)) {
+                return new AjaxResult(HttpStatus.CONFLICT, "俱乐部入会状态已变化，请刷新后重试");
+            }
             Map<String, Object> result = new HashMap<>();
             result.put("state", state);
             return AjaxResult.success(IClubMemberService.JOIN_STATE_PENDING.equals(state)
@@ -1275,12 +1318,56 @@ public class ApiClubController extends BaseController {
         return "状态待确认";
     }
 
+    public record AdmissionReceiptRequest(Long clubId, String requestId, String action,
+                                          @com.fasterxml.jackson.annotation.JsonProperty("payloadSHA256") String payloadSHA256) { }
+
+    @Operation(summary = "入会/申请/退出原请求回读(App;只读,不重放写入)")
+    @PostMapping("/admission/receipt")
+    public AjaxResult admissionReceipt(@RequestBody(required = false) AdmissionReceiptRequest request) {
+        Long memberId;
+        try { memberId = currentMemberId(); } catch (Exception e) { return new AjaxResult(HttpStatus.UNAUTHORIZED, "请先登录"); }
+        if (memberId == null || memberId <= 0) return new AjaxResult(HttpStatus.UNAUTHORIZED, "请先登录");
+        if (request == null) return new AjaxResult(HttpStatus.BAD_REQUEST, "入会回读参数无效");
+        try {
+            return AjaxResult.success(clubAdmissionReceiptService.receipt(memberId, request.clubId(),
+                    request.requestId(), request.action(), request.payloadSHA256()));
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+    }
+
     @Operation(summary = "退出俱乐部")
     @PostMapping("/quit")
-    public AjaxResult quit(@RequestBody Club body) {
+    public AjaxResult quit(@RequestBody Club body,
+                           @RequestHeader(value = ClubAdmissionReceiptService.HEADER_REQUEST_ID, required = false) String admissionRequestId,
+                           @RequestHeader(value = ClubAdmissionReceiptService.HEADER_ACTION, required = false) String admissionAction,
+                           @RequestHeader(value = ClubAdmissionReceiptService.HEADER_PAYLOAD_SHA256, required = false) String admissionPayload) {
         Long memberId;
         try { memberId = currentMemberId(); } catch (Exception e) { return error("请先登录"); }
         if (body.getId() == null) return error("缺少俱乐部ID");
+        ClubAdmissionReceiptService.Original original;
+        try {
+            original = ClubAdmissionReceiptService.parse(admissionRequestId, admissionAction, admissionPayload);
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+        if (original == null) return quitCore(memberId, body);
+        try {
+            if (!ClubAdmissionReceiptService.LEAVE.equals(original.action())) {
+                return new AjaxResult(HttpStatus.BAD_REQUEST, "入会原请求参数无效");
+            }
+            final Long actor = memberId;
+            return clubAdmissionReceiptService.execute(memberId, body.getId(), original, null,
+                    () -> quitCore(actor, body));
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+    }
+
+    /** 旧签名(无原请求头),供进程内调用与既有测试使用。 */
+    public AjaxResult quit(Club body) { return quit(body, null, null, null); }
+
+    private AjaxResult quitCore(Long memberId, Club body) {
         Club club = clubService.selectClubById(body.getId());
         if (club != null && OwnershipUtils.isOwner(club.getMemberId(), memberId)) {
             return error("主理人不能直接退出；请先在成员治理中转让主理人，或解散俱乐部");

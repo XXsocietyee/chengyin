@@ -1,0 +1,6802 @@
+[
+ {
+  "k": 0,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第一令 · 南门外：被砍短的城史"
+ },
+ {
+  "k": 1,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在南门青砖城楼外，用大鹏所城真实筑城史料戳穿抄本第一处造假。"
+ },
+ {
+  "k": 2,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "现在请站在大鹏所城南门外广场，抬头看眼前这座青砖拱券城楼。海风从大亚湾吹进来，带着一点潮湿的咸味。\n在我们的案件档案里，你刚收到梅姑托更夫转交的夜巡册。翻开第一页，里面夹着一份墨迹崭新的《守城旧录》，居然写着“大鹏所城始筑于乾隆年间，专为洋船泊港收税，至今不过百余年”。\n熟悉岭南海防史的人一眼就会皱眉。梅姑在页眉只留了一行批注：“连城墙为何而筑、何时立城都敢胡写的人，绝不是城里旧人。”先别急着进城，站在南门外，把这份假录最致命的历史漏洞指出来。"
+ },
+ {
+  "k": 3,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "大鹏守御千户所城真实始建于何时、最初修建的用途是什么？"
+ },
+ {
+  "k": 4,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "假录谎称所城“乾隆年间为收税而筑”。按岭南海防正史，大鹏所城最初建于何时、为何而筑？"
+ },
+ {
+  "k": 5,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对明清海防史料，戳穿假录第一处破绽"
+ },
+ {
+  "k": 6,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "明洪武二十七年（1394 年），为抗击倭寇、拱卫南海海防而筑"
+ },
+ {
+  "k": 7,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。大鹏守御千户所城始建于明洪武二十七年（1394 年），由广州左卫千户张斌开筑防倭，到光绪初年已守海近五百年。"
+ },
+ {
+  "k": 8,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "清乾隆年间，为广州十三行外贸商船停泊收税而建"
+ },
+ {
+  "k": 9,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这正是假录编造的说辞。大鹏所城比乾隆朝早了三百多年，性质是军事卫所而非商税码头。"
+ },
+ {
+  "k": 10,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "清道光年间，九龙海战结束后为安置水师家眷而建"
+ },
+ {
+  "k": 11,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "九龙海战爆发于 1839 年，赖恩爵等将领正是出身于早已存在数百年的大鹏所城。"
+ },
+ {
+  "k": 12,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "南宋末年，为护送朝廷舟师南撤临时垒砌的土围"
+ },
+ {
+  "k": 13,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "大鹏所城是明初朱元璋海防卫所体系的正规石砖千户所城，并非南宋临时土围。"
+ },
+ {
+  "k": 14,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：大鹏所城的全称是“大鹏守御千户所城”，“卫所制”是明朝开国确立的海防体系。"
+ },
+ {
+  "k": 15,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：它建于明太祖洪武二十七年（1394 年），最初面对的海上威胁是倭寇。"
+ },
+ {
+  "k": 16,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：明洪武二十七年（1394 年），为抗击倭寇、拱卫南海海防而筑。"
+ },
+ {
+  "k": 17,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "假录第一条就露了馅。你在“乾隆收税”四个字上划了一道红线——造假者连这座城守了近五百年海风都不知道。穿过南门城洞，我们拐进赖府巷，核对第二份档案。"
+ },
+ {
+  "k": 18,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "历史年代还没对上。想想明代“卫所制”与“守御千户所”的由来，再选一次。"
+ },
+ {
+  "k": 19,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "别信抄本上的「百余年」。证据卡里老辈口述的那句话，给了你一把以「辈」为单位的尺子。"
+ },
+ {
+  "k": 20,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "一辈按三十年算，数清证据卡里老辈说送走了几辈人，乘起来就是答案（上下差六十年内都算对）。"
+ },
+ {
+  "k": 21,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "参考答案约 480 年（十六辈 × 三十年；滑块落在 420–540 年之间即可通过）。"
+ },
+ {
+  "k": 22,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第二令 · 赖府门前：三张无名夹页"
+ },
+ {
+  "k": 23,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "核对赖府外门前真实守兽，并将三张无名夹页上的物证痕迹与三名嫌疑人配对。"
+ },
+ {
+  "k": 24,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "穿过南门拐进赖府巷，脚步声在青石板间回荡，赖府厚重的木门紧闭着。\n翻开夜巡册第二页，你差点在耳机这头笑出声——抄本写得一本正经：“赖府门前两侧，蹲着一对石鹿。”只要站在这扇门前抬头扫一眼，就能拆穿这个低级错误：写下“石鹿”的人，根本没在这条巷子里站过。\n真正麻烦的是夹在册页里的三张无名纸条。这个月碰过册子的只有三个人：常年守南门灯台的梅姑、上个月刚来正街开酒铺的潘掌柜，以及拒绝留名的西门哨兵阿廉。先看清门前守兽，再根据水印、朱印和划痕，把三张夹页物归原主。"
+ },
+ {
+  "k": 25,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "核对赖府门前真实守兽，并把三张夹页痕迹与梅姑、潘掌柜、阿廉一一配对。"
+ },
+ {
+  "k": 26,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.prompt",
+  "flag": null,
+  "zh": "根据现场观察与物证特征，将左侧对象与右侧档案一一连线。"
+ },
+ {
+  "k": 27,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "赖府外门前实景守兽"
+ },
+ {
+  "k": 28,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "南门总灯台梅姑"
+ },
+ {
+  "k": 29,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "正街酒铺潘掌柜"
+ },
+ {
+  "k": 30,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "西门哨兵阿廉"
+ },
+ {
+  "k": 31,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "夹页甲 · 纸角留有一圈酒坛口水印"
+ },
+ {
+  "k": 32,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "一对石狮（抄本却误写成「石鹿」）"
+ },
+ {
+  "k": 33,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "夹页乙 · 无落款，盖西门哨房朱印"
+ },
+ {
+  "k": 34,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "夹页丙 · 墨痕上一道铜簪尖划痕"
+ },
+ {
+  "k": 35,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：门前守兽直接看眼前实景；三张夹页分别对应三人的职业习惯——卖酒、守西门、拨灯芯。"
+ },
+ {
+  "k": 36,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：酒坛水印对应潘掌柜，西门哨房朱印对应阿廉，铜簪划痕对应习惯拿铜簪拨灯的梅姑。"
+ },
+ {
+  "k": 37,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：门前守兽↔一对石狮；梅姑↔夹页丙；潘掌柜↔夹页甲；阿廉↔夹页乙。"
+ },
+ {
+  "k": 38,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "石狮不是石鹿，三张夹页也全部归档。写下“石鹿”的人绝对是个没在赖府门前站过的生面孔。别急着离开，原地退后半步，抬头看门正上方那块被海风磨暗的木匾。"
+ },
+ {
+  "k": 39,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一条物证连岔了。先确认门前真实守兽，再把酒坛水印、哨房朱印和铜簪划痕分别对上人。"
+ },
+ {
+  "k": 40,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "门前守兽，抬头看。三张夹页，回想开场里三个人各自的样子：谁卖酒，谁守西门又不肯留名，谁说话前总要拿什么拨一下灯芯。"
+ },
+ {
+  "k": 41,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "坛口大的水印是酒坛压出来的；西门哨房的朱印，只有西门哨兵拿得到；梅姑拨灯芯用的是一根铜簪。"
+ },
+ {
+  "k": 42,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "赖府门前守兽↔一对石狮；梅姑↔夹页丙（簪子划痕）；潘掌柜↔夹页甲（坛口水印）；阿廉↔夹页乙（西门哨房朱印）。"
+ },
+ {
+  "k": 43,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第三令 · 旧匾残名：被刮去的府号"
+ },
+ {
+  "k": 44,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "抬头从右向左读赖府门上方老木匾，补全册页上被小刀刮去的府号。"
+ },
+ {
+  "k": 45,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "你原地退后半步，视线顺着大门往上移。门楣正上方悬着一块深色老木匾，经年海风把漆面吹得发暗，但五个阴刻大字依然筋骨分明。\n对照手里这页夜巡册，有人曾用小刀把这一行前两个字仔细刮掉了，只留下“□□将军第”三个字。为什么篡改者偏偏不敢写全这座府第的名号？因为这座府第的主人赖恩爵，正是当年九龙海战大败英军、获道光皇帝御赐封号的水师名将——而今夜企图偷运私货进城的暗船，最怕听见的就是这道海防旧名。注意传统横匾从右向左读，把被刮掉的两个字补回档案。"
+ },
+ {
+  "k": 46,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "从右向左细读赖府门上方木质横匾，补全“□□将军第”缺失的前两字。"
+ },
+ {
+  "k": 47,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "站在赖府外门抬头从右向左读木质横匾，道光帝御赐赖恩爵的府号是哪一座？"
+ },
+ {
+  "k": 48,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对眼前木质横匾，补全被刮掉的两个字"
+ },
+ {
+  "k": 49,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "振威将军第"
+ },
+ {
+  "k": 50,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "没错，正是“振威将军第”。清代武官从一品封号“振威将军”，匾额自右向左书，见证了大鹏水师九龙海战的战功。"
+ },
+ {
+  "k": 51,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "镇海将军第"
+ },
+ {
+  "k": 52,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "读音相近但字不对，再抬头核对横匾最右侧起头的两个字，第一个字是提手旁。"
+ },
+ {
+  "k": 53,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "平南将军第"
+ },
+ {
+  "k": 54,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "不是“平南”。看门正上方那块深色木匾，而非旁边的现代介绍牌。"
+ },
+ {
+  "k": 55,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "定海将军第"
+ },
+ {
+  "k": 56,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "与实景木匾不符。注意从右向左细看最先出现的两字。"
+ },
+ {
+  "k": 57,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：请看大门正上方那块深色木质横匾，共五个字，传统牌匾从右往左读。"
+ },
+ {
+  "k": 58,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：前两字是清代武官从一品封号，第一个字读 zhèn，提手旁。"
+ },
+ {
+  "k": 59,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：振威将军第。"
+ },
+ {
+  "k": 60,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“振威将军第”归档完毕。刮去府号的小动作，说明篡改者心里对水师旧事有鬼。现在沿赖府巷经十字街走向东门，那里夹着两张完全矛盾的东门抄图。"
+ },
+ {
+  "k": 61,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "匾额两字还没核准。退后一步看清门正上方木匾最右侧起头的两个字，再选一次。"
+ },
+ {
+  "k": 62,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "要看的是门正上方那块深色木质横匾，不是墙侧现代介绍牌；共五个汉字，从最右边开始往左读。"
+ },
+ {
+  "k": 63,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "后三个字是「将军第」；前两个字是朝廷赏给武将的名号，第一个字与「镇」同音，却是提手旁。"
+ },
+ {
+  "k": 64,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「振威」（完整匾额为「振威将军第」）。"
+ },
+ {
+  "k": 65,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第四令 · 东门外：凭空多出的 1642"
+ },
+ {
+  "k": 66,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在东门外正对门洞核查左侧石墙，把六条夜巡记录分清真伪。"
+ },
+ {
+  "k": 67,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走出东门外，迎着海风正对主门洞站定，请把目光移到门洞左侧那片斑驳石墙上——墙面空空荡荡，除了风化砖石，什么号牌也没有。\n可你手里的夜巡册夹着两张东门抄图：旧底稿“抄本甲”画的是一片空墙，与眼前分毫不差；另一张墨迹崭新、纸角还隐约透出一股米酒甜味的“抄本乙”，却在左侧墙面凭空添了一块“1642”浅色号牌。\n破案时有一个经验法则：漏写可能是疏忽，凭空多出来的记号，一定是设局人留下的接头暗桩。先把一路核查过的六条记录分出真伪，死死记住这块不存在的 1642 号牌。"
+ },
+ {
+  "k": 68,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "对照东门左侧空墙与前三站现场证据，将六条记录分入真墙凭证与篡改破绽。"
+ },
+ {
+  "k": 69,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.prompt",
+  "flag": null,
+  "zh": "对照眼前东门真墙与前三令实勘结果，将六条档案分入「墙上实有」与「纸上杜撰」。"
+ },
+ {
+  "k": 70,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "墙上实有 · 真令凭证"
+ },
+ {
+  "k": 71,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "纸上杜撰 · 篡改破绽"
+ },
+ {
+  "k": 72,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "东门左侧石墙：一片空墙，没有号牌"
+ },
+ {
+  "k": 73,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "东门左侧石墙：挂着「1642」浅色号牌"
+ },
+ {
+  "k": 74,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "赖府外门两侧：蹲着一对石狮"
+ },
+ {
+  "k": 75,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "赖府外门两侧：蹲着一对石鹿"
+ },
+ {
+  "k": 76,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "所城始筑：明洪武二十七年防倭海防"
+ },
+ {
+  "k": 77,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "所城始筑：乾隆年间为洋船收税而筑"
+ },
+ {
+  "k": 78,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：判断标准只有一条——你在现场亲眼看到的建筑与正史放左边，抄本里编造的放右边。"
+ },
+ {
+  "k": 79,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：真墙凭证包括“东门空墙”“赖府石狮”“明洪武防倭筑城”；其余三条都是纸上杜撰。"
+ },
+ {
+  "k": 80,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：墙上实有=空墙/石狮/明洪武防倭；纸上杜撰=1642号牌/石鹿/乾隆收税。"
+ },
+ {
+  "k": 81,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "六条记录黑白分明。注意抄本乙纸角那股淡淡的米酒甜味——是谁的铺子天天飘着米酒香？先别急着下结论，折回东门沿正街西行，去接第五道口令。"
+ },
+ {
+  "k": 82,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "有几条真伪放混了。记住：眼前的东门左侧没有 1642 牌，赖府门口是石狮，所城筑于明初防倭。"
+ },
+ {
+  "k": 83,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "每一处都有两种说法，一真一假。凡是你亲眼看过的，以眼睛为准。"
+ },
+ {
+  "k": 84,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "东门这一条，抬头看主门洞左边那片石墙上到底有没有牌子；城龄那一条，回想第一令你拨回的年岁。"
+ },
+ {
+  "k": 85,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "实有：东门左墙空墙无牌、赖府一对石狮、明初防倭四百八十余年；杜撰：「1642」号牌、石鹿、乾隆收税百余年。"
+ },
+ {
+  "k": 86,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第五令 · 正街口令：百家祠的转向"
+ },
+ {
+  "k": 87,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在正街 2-4 号核对“百家祠”红底横匾后，用罗盘瞄准正南略偏西的旧粮仓暗线。"
+ },
+ {
+  "k": 88,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿着东门内的青石板正街往西走，停在正街 2-4 号门前。抬头看门上方那块红底横匾——写着“百家祠”。大鹏所城当年调来各地官兵屯田守海，军户携家带口在此繁衍，巴掌大的古城至今聚居着七十余姓，百家同守一城，这正是城中老人口耳相传的底气。\n耳机里这时响起一阵由远及近的更夫木梆声。是钟伯。他压低声音说，刚才有个不肯露脸的人托他带话：“叫你翻到夜巡册末页，联络点就在前头三十来步外的旧粮仓红门。”现在端平手机，用罗盘对准正南略偏西的方位，接上这条匿名暗线。"
+ },
+ {
+  "k": 89,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "核对正街 2-4 号“百家祠”横匾后，将罗盘对准正南略偏西（184°）旧粮仓方位。"
+ },
+ {
+  "k": 90,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "正街口令 · 校准旧粮仓暗线方位"
+ },
+ {
+  "k": 91,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "端平手机面朝正南略偏西（约 184°）旧粮仓方向稳住 2 秒"
+ },
+ {
+  "k": 92,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "若古巷建筑遮挡或罗盘磁干扰严重，可跳过直接前往旧粮仓红门。"
+ },
+ {
+  "k": 93,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：先确认正街 2-4 号门上的红底横匾“百家祠”，下一站旧粮仓就在正南略偏西方向。"
+ },
+ {
+  "k": 94,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：端平手机慢慢转向约 184°（154°–214° 均可触发）并稳住 2 秒。"
+ },
+ {
+  "k": 95,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：面朝正南略偏西约 184° 稳住 2 秒，如遇磁干扰可直接点击跳过。"
+ },
+ {
+  "k": 96,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "方位锁定。百家同守的口令已经回册，顺着罗盘指向往南走三十来步，厚重的旧粮仓红门就在街边等着你。"
+ },
+ {
+  "k": 97,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "方位还偏了一点，慢慢转到正南略偏西（约 184°）稳住两秒，若巷内磁干扰严重也可以直接跳过。"
+ },
+ {
+  "k": 98,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "正街 2-4 号门上方红底横匾写着「百家祠」；下一站旧粮仓红门在你的正南略偏西方向（约 184°）。"
+ },
+ {
+  "k": 99,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "面对正南略偏西（154°–214° 范围）端平手机稳住 2 秒即可；若古巷磁干扰严重可直接点击跳过。"
+ },
+ {
+  "k": 100,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "认准「百家祠」口令后，面朝正南略偏西约 184° 稳住 2 秒即可继续。"
+ },
+ {
+  "k": 101,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第六令 · 旧仓红门：匿名者的接头凭证"
+ },
+ {
+  "k": 102,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在旧粮仓改设馆舍的红门外，将红门与黑底金字门匾收入镜头存照。"
+ },
+ {
+  "k": 103,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "停在旧粮仓厚重的红门外，你翻到夜巡册最后一页，才发现角落里多了一行写得又急又硬的字，依旧没有署名：\n“别喊我的名字。站在旧粮仓红门外，看门上方那块黑底金字横匾——里面藏着咱们守城人立身的两个字，不是收藏，也不是纪念。站在公共街面留一张红门和门匾的存照当凭证，确认是你本人走到了这里，我就现身。”\n大鹏所城旧粮仓当年专储军粮，是全城命脉所在。退后半步，避开路人，把这扇红门与上方的黑底金字门匾收入档案。"
+ },
+ {
+  "k": 104,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在公共街面拍下旧粮仓红门与上方黑底金字门匾外观，接通匿名暗线。"
+ },
+ {
+  "k": 105,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "接通暗线 · 旧粮仓红门存照"
+ },
+ {
+  "k": 106,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在公共街面收入红门与黑底金字门匾，避开路人正脸"
+ },
+ {
+  "k": 107,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "海防旧仓 · 匿名暗记"
+ },
+ {
+  "k": 108,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见古建红门与上方门匾轮廓，不拍路人正脸"
+ },
+ {
+  "k": 109,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在公共街面即可，无需进馆，把红门和上方黑底金字横匾一起收入画面。"
+ },
+ {
+  "k": 110,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：门匾里代表守城人立身的两个字是“海防”。若光线暗或人多，可直接点击跳过。"
+ },
+ {
+  "k": 111,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下旧粮仓红门与上方门匾外观（或点击跳过）即可通过。"
+ },
+ {
+  "k": 112,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“海防”二字入档。存照刚一保存，你翻过纸页背面，角落里终于露出一个熟悉的小名——阿廉。他只留了一句：“别问我为什么调班，往西走三十步到庙门台阶下，当面说。”"
+ },
+ {
+  "k": 113,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "画面里红门或门匾轮廓不够清晰，退后半步重拍，或者直接点击跳过继续前行。"
+ },
+ {
+  "k": 114,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.photo_require_desc",
+  "flag": null,
+  "zh": "从公共街面将红门与黑底金字门匾拍进同一画面，不拍路人面部与室内。"
+ },
+ {
+  "k": 115,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "找到旧粮仓红色门扇上方那块黑底金字横匾，站在公共街面把红门与门匾收进同一画面即可。"
+ },
+ {
+  "k": 116,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "无需进馆，避开路人正脸；门匾里代表守城立身的两个字是「海防」。若光线不足或人多可直接跳过。"
+ },
+ {
+  "k": 117,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "在街面拍下旧粮仓红门与门匾外观（或点击跳过）即可接通暗线。"
+ },
+ {
+  "k": 118,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第七令 · 庙门台阶下：出海人的地标"
+ },
+ {
+  "k": 119,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在庙门台阶下仰望红色横匾，确认大鹏出海人世代祭拜的庙名。"
+ },
+ {
+  "k": 120,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "从旧粮仓向西走出三十来步，一段规整的石阶在眼前铺开，石阶尽头是一扇朱漆庙门，门楣上悬着一块红色横匾。走近这里，连海风似乎都慢了半拍。\n阿廉在夹页里写道：“城里人碰头，不报村名也不报门牌，只认这座庙的名字。大鹏出海的船，离港前要来拜一柱香，平安回来第一件事也是先到台阶下还愿。站在台阶下就能看清横匾，不必登阶惊扰。”\n可是你在台阶下等了一分钟，阿廉却没有出现——只留下一句新传来的口信：西门提前出事了。先核准眼前这座守护南海航船的古庙名号，再追去西北村巷。"
+ },
+ {
+  "k": 121,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在庙门台阶下读红色横匾，大鹏所城出海人世代祈福的这座古庙叫什么名字？"
+ },
+ {
+  "k": 122,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "仰望台阶尽头的朱漆庙门红色横匾，大鹏所城出海人世代祈求平安的这座古庙是哪一座？"
+ },
+ {
+  "k": 123,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "站在台阶下核对红色横匾，确认阿廉约定的暗语地标"
+ },
+ {
+  "k": 124,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "天后宫"
+ },
+ {
+  "k": 125,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。岭南沿海将海上保护神妈祖尊为“天后”，大鹏所城天后宫正是水师官兵与出海渔民的共同精神地标。"
+ },
+ {
+  "k": 126,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "海神庙"
+ },
+ {
+  "k": 127,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "供奉的确实是海上保护神，但大鹏所城门楣红匾上写的不是这三个字，再抬头看一眼。"
+ },
+ {
+  "k": 128,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "龙王祠"
+ },
+ {
+  "k": 129,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "不是龙王祠。广东沿海护航最核心的民间信仰是妈祖天后，核对一下红匾上的三个字。"
+ },
+ {
+  "k": 130,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "水师堂"
+ },
+ {
+  "k": 131,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这是庙宇而非衙署堂号，抬头看朱漆门上方的红色横匾。"
+ },
+ {
+  "k": 132,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在台阶下抬头看朱漆庙门上方的红色横匾，一共三个字。"
+ },
+ {
+  "k": 133,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：岭南沿海将护佑出海航船的妈祖尊称为“天后”，供奉她的庙宇称“宫”。"
+ },
+ {
+  "k": 134,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：天后宫。"
+ },
+ {
+  "k": 135,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“天后宫”确认无误。阿廉失约不是逃跑，而是提前赶去西门拦截。我们先转进西北村巷，把梅姑夹在册里的那封家书拆开。"
+ },
+ {
+  "k": 136,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "庙名还没对上。站在台阶下再看一眼朱漆门正上方的红色横匾。"
+ },
+ {
+  "k": 137,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "目标在石阶正上方的红色横匾，不在街边白底村名牌上；站在台阶下方正中就能看清。"
+ },
+ {
+  "k": 138,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "匾上共三个汉字，首字是「天」；供奉的是沿海渔民与水师共拜的海上保护神。"
+ },
+ {
+  "k": 139,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「天后宫」（台阶上方红色横匾所书庙名）。"
+ },
+ {
+  "k": 140,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第八令 · 西北村巷：灯下涂墨的真相"
+ },
+ {
+  "k": 141,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在西北村巷读完第四路名单与梅姑家书，将四件旧事按时间先后理顺。"
+ },
+ {
+  "k": 142,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐进西北村巷，灰墙上并排钉着两块旧门牌。梅姑在页边写过：大鹏夜巡分四路，过了这两块门牌往西，就归第四路。\n你翻到第四路名单最后一行，呼吸突然停了一下——昨晚被更夫撞见“灯下涂墨”的那一笔，涂的根本不是城防机密，而是你出海未归的父亲的名字，而且墨迹浅得透出笔画，像是提笔的人终究没舍得划净。\n夹页里的家书终于解开了梅姑的嫌疑：“你爷爷和你爹出海都没回来，我守灯台十年，不是催你回城，是怕你认不出路。”现在按家书和开场档案里的时间线索，把这四件横跨几十年的旧事从早到晚排顺，彻底洗清梅姑的嫌疑。"
+ },
+ {
+  "k": 143,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "按梅姑家书与案件开场的时间线，将四件旧事从最早到最晚排序。"
+ },
+ {
+  "k": 144,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "将这四件大鹏旧事按发生时间从早到晚排列（最早放最上）："
+ },
+ {
+  "k": 145,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "梅姑登上南门总灯台，从此十年未下"
+ },
+ {
+  "k": 146,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "赖府巷，振威将军第落成并立起石狮"
+ },
+ {
+  "k": 147,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "你跟着货船出城，远赴广州码头谋生"
+ },
+ {
+  "k": 148,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "你父亲接下大鹏所城第四路夜巡哨位"
+ },
+ {
+  "k": 149,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：先比前两件——你小时候骑在赖府石狮上看父亲接哨，所以将军第落成一定在前。"
+ },
+ {
+  "k": 150,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：再比后两件——十年前父亲的船没回来，梅姑登上灯台；你是八年前离开大鹏去广州的。"
+ },
+ {
+  "k": 151,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：振威将军第落成 → 父亲接下第四路哨位 → 梅姑登上总灯台 → 你出城去广州码头。"
+ },
+ {
+  "k": 152,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "四件旧事一线贯通，梅姑的动机彻底查清——她涂墨只是不忍你触景伤情。就在你收好家书的瞬间，西门方向传来一阵急促的木梆声，真正的对质开始了。"
+ },
+ {
+  "k": 153,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "时间顺序还有一格没对齐。对照“十年前梅姑上灯台、八年前你出城”以及赖府落成的先后，再理一次。"
+ },
+ {
+  "k": 154,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "一对一对比先后：你爹接第四路那年，赖府门前已经有能骑的石狮了吗？梅姑上灯台和你出城，开场里各说了多少年？"
+ },
+ {
+  "k": 155,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "石狮蹲在振威将军第门前，所以将军第在前、你爹接哨在后；梅姑是爹的船没回来那个月上的灯台（十年前），你是八年前走的。"
+ },
+ {
+  "k": 156,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "正序：振威将军第落成 → 你爹接下第四路 → 梅姑登上总灯台 → 你出城去广州码头。"
+ },
+ {
+  "k": 157,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第九令 · 西门对质：三面真墙定真凶"
+ },
+ {
+  "k": 158,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在西门拱券门洞外，综合三处“纸上有、墙上无”的假记号，当面指认篡改者。"
+ },
+ {
+  "k": 159,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "出到西门外，风灯在青石地上拉出长影。两只沉得不像装米酒的大木桶停在门洞外侧，桶身贴着红纸“送西门哨房·廉收”，桶盖上压着一道新令：“奉令今夜从西门方顶主门洞放行，凭东门一六四二号牌验讫。”\n酒铺潘掌柜揣着手笑眯眯地说：“酒是哨房订的，令是上头发的，我只管送到。”阿廉站在门洞阴影里一言不发——班表是他私调的，桶上也写着他的名字。\n可只要你抬头看清眼前这座拱券门洞，再闻一闻新令纸角那股熟悉的甜味，整起悬案的拼图就彻底闭合了。“石鹿”“1642 号牌”“方顶门洞”，三处全是纸上有、墙上没有。摊开线索板——这只篡改夜巡册的手，究竟是谁的？"
+ },
+ {
+  "k": 160,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "综合“石鹿”“1642 号牌”“方顶门洞”三处铁证，指认篡改夜巡册、偷运私货的真凶。"
+ },
+ {
+  "k": 161,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "西门外终局指认：“石鹿”“1642 号牌”“方顶门洞”出自同一只手。这只手是谁的？"
+ },
+ {
+  "k": 162,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对三处真墙铁证与三人档案，按下最终指认"
+ },
+ {
+  "k": 163,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "潘掌柜（上月刚来正街开酒铺的东家）"
+ },
+ {
+  "k": 164,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "指认成立。三处假记号都出自一个从未认真抬头看墙的外来人，纸角那股甜味正是铺子里的米酒。他企图用假令借阿廉名义把两桶烟土混进城。"
+ },
+ {
+  "k": 165,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "阿廉（西门值夜哨兵）"
+ },
+ {
+  "k": 166,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "桶上写着他的名字，班表也是他调的，但他从小骑赖府石狮长大、夜夜站在西门拱券下，绝不可能写出“石鹿”和“方顶门洞”。"
+ },
+ {
+  "k": 167,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "梅姑（南门总灯台守灯人）"
+ },
+ {
+  "k": 168,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "第八令已经查清，梅姑只涂了父亲的名字；而且她在大鹏所城守了一辈子，不可能认错城墙和石狮。"
+ },
+ {
+  "k": 169,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：三处假记号都是“纸上有、墙上没有”，说明写字的人在大鹏所城待的时间极短、从没细看过这些老墙。"
+ },
+ {
+  "k": 170,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：阿廉每夜站在西门拱券下，梅姑守城数十年；再回想东门抄本乙和西门新令纸角那股淡淡的米酒甜味。"
+ },
+ {
+  "k": 171,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：指认「潘掌柜（上月刚来正街开酒铺的东家）」。"
+ },
+ {
+  "k": 172,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "三处假记号全部锁死潘掌柜。他的笑容僵在脸上，阿廉一步跨出门洞，一掌按在木桶盖上——撬开一看，底层根本不是米酒，而是用酒气遮味的烟土。"
+ },
+ {
+  "k": 173,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "指认偏了。想想谁才来正街一个月、从未细看过赖府石狮和西门拱券，而且碰过的纸总带着米酒甜味。"
+ },
+ {
+  "k": 174,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.backgroundMusic.title",
+  "flag": null,
+  "zh": "夜巡 · 西门对质高潮配乐"
+ },
+ {
+  "k": 175,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.earlyAccuse.recordAs",
+  "flag": null,
+  "zh": "当面对质结案"
+ },
+ {
+  "k": 176,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.introScreens",
+  "flag": null,
+  "zh": "“石鹿”“1642 号牌”“方顶门洞”，三处都是纸上有、墙上没有，出自同一只手。三个人都碰过这本册子——谁从没在这三面墙前抬过头？"
+ },
+ {
+  "k": 177,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.winScreen",
+  "flag": null,
+  "zh": "指认成立！潘掌柜的笑僵在脸上，揣着的手慢慢垂了下来。\n阿廉从门洞里走出来，一掌按在桶盖上。"
+ },
+ {
+  "k": 178,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.loseScreen",
+  "flag": null,
+  "zh": "指认偏了！想想三处假记号：谁从没在赖府门前、东门墙下、这道西门门洞前站过？再闻闻新令纸角的墨。"
+ },
+ {
+  "k": 179,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.suspects.identity",
+  "flag": null,
+  "zh": "上月刚在正街盘下酒铺；本月借走夜巡册，说要抄录城内送酒路。今夜押两只木桶到西门，说酒是阿廉哨房订的、令是上头发的。"
+ },
+ {
+  "k": 180,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.suspects.identity",
+  "flag": null,
+  "zh": "西门值夜哨兵，你儿时一起骑赖府石狮的发小；借过册子却拒留姓名，昨夜私调西门值班表，约你庙门相见却先回了西门。"
+ },
+ {
+  "k": 181,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.accusation.suspects.identity",
+  "flag": null,
+  "zh": "守南门总灯台十年的长辈，掌管夜巡册正本；昨夜灯下涂改第四路名单，今夜托更夫送册，嘱你逐墙核验。"
+ },
+ {
+  "k": 182,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三处假记号都是「纸上有、墙上没有」。想想：写下它们的人，在赖府门前、东门墙下、西门门洞前站过没有？"
+ },
+ {
+  "k": 183,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "阿廉小时候天天骑赖府的石狮，夜夜站在这道拱券下当值；梅姑涂的只有你爹的名字。再闻一闻新令纸角的墨。"
+ },
+ {
+  "k": 184,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "指认「潘掌柜（正街新来酒铺东家）」。"
+ },
+ {
+  "k": 185,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第十令 · 城墙灯影下：最后的落笔"
+ },
+ {
+  "k": 186,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "西门落锁后，听完海面暗船的来龙去脉，在夜巡册末页亲手写下第十道令。"
+ },
+ {
+  "k": 187,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "西门厚重的门栓落下，潘掌柜和两桶烟土已被哨兵押走。阿廉这才走到你身旁，嗓子发哑：“不留名、私调班表，都是防他借送酒套出排班表。庙门没等你，是木桶比预计早到了半个时辰。”他望向黑漆漆的大亚湾海面，声音压得很低：“海上还有船在等城楼灯号。”\n你翻到夜巡册最后一页，梅姑早已在角落留了一行小字：“差事办完了，回家吧。”回头望向南门，城楼上那盏总灯依然亮着。\n播客录到这里，档案的最后一页留给了你。你可以先向阿廉追问海面暗船的旧账，也可以直接为今夜落笔结案。"
+ },
+ {
+  "k": 188,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在西门城墙灯影下，亲手决定第十道夜巡令的最终落笔。"
+ },
+ {
+  "k": 189,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "第十道夜巡令，由你落笔"
+ },
+ {
+  "k": 190,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "烟土木桶已截获，西门按时落锁。海面仍有暗船徘徊，残册墨迹未干，而南门城楼上那盏总灯还亮着。你打算如何写下这最后一道令？"
+ },
+ {
+  "k": 191,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "先追问阿廉：海面上那艘暗船，到底是谁引来的？"
+ },
+ {
+  "k": 192,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "封海 · 烟墩再明：连夜呈报协署并巡防烟墩，逼退暗船"
+ },
+ {
+  "k": 193,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "新册 · 字字核墙：通宵重缮夜巡册，补正第四路旧名"
+ },
+ {
+  "k": 194,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "归灯 · 亮到天亮：先去南门见梅姑，替父亲守第四路到天明"
+ },
+ {
+  "k": 195,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "阿廉的低语 · 海上的旧账"
+ },
+ {
+  "k": 196,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "阿廉抹了把额头上的海雾：“老辈人说，当年九龙海面，洋船也是先托词买粮，遭拒后便动了炮。潘掌柜上月进城开酒铺，天天打听潮汐和西门排班，想用假令骗开城门、拿酒桶掩烟土。傍晚在南门垛口晃三下灯的，是他那个送酒伙计，刚才已经一并押下。梅姑早看出不对，才把册子交给你——只有在这座城里长大、肯一道道抬头看墙的人，才不会被纸上的假字骗过。”说完，他把笔递回你手里。"
+ },
+ {
+  "k": 197,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "归灯 · 亮到天亮：合册奔赴南门灯影，替父亲守完第四路"
+ },
+ {
+  "k": 198,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 封海 · 烟墩再明"
+ },
+ {
+  "k": 199,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你与阿廉连夜把假令与烟土铁证呈报大鹏协署，五座海防烟墩依次传讯。天光破晓前，海面暗船悄然灭灯退向远海。"
+ },
+ {
+  "k": 200,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "封海 · 烟墩再明"
+ },
+ {
+  "k": 201,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 新册 · 字字核墙"
+ },
+ {
+  "k": 202,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你在城楼油灯下通宵重缮夜巡册，把石狮、振威旧匾、东门空墙与西门拱券逐一立卷，并在第四路郑重写回父亲与阿廉的名字。"
+ },
+ {
+  "k": 203,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "新册 · 字字核墙"
+ },
+ {
+  "k": 204,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 归灯 · 亮到天亮"
+ },
+ {
+  "k": 205,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你合上册子走向南门城门洞。十年未下灯台的梅姑正提着那盏旧灯等你，笑着拎起你的耳朵。后半夜，你替父亲守住第四路，直到天亮。"
+ },
+ {
+  "k": 206,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "归灯 · 亮到天亮"
+ },
+ {
+  "k": 207,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：可以先点“追问阿廉”听完暗船与烟土案的完整复盘，再做三选一决定。"
+ },
+ {
+  "k": 208,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：三种落笔均可完结本案，分别解锁“封海”“新册”“归灯”三段不同归档结局。"
+ },
+ {
+  "k": 209,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：按你的判断选择任一终局落笔即可结案。"
+ },
+ {
+  "k": 210,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "第十道夜巡令落笔归档。本期《南海海防档案》至此收尾，感谢你替大鹏所城守完这一夜。"
+ },
+ {
+  "k": 211,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请从选项中做出你的终局抉择。"
+ },
+ {
+  "k": 212,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "可以先点「追问阿廉」听完海面暗船与九龙海战的历史回响，再做三选一终局抉择。"
+ },
+ {
+  "k": 213,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "三种落笔都会守住古城并解锁不同结局章与专属徽章：封海烟墩、重缮新册，或提灯归门守第四路。"
+ },
+ {
+  "k": 214,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "按你的心意挑选任一落笔方案，即可进入对应结局章并获得专属通关徽章。"
+ },
+ {
+  "k": 215,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "大鹏所城海防悬案播客：三更验墙，揪出篡改夜巡册的局外人"
+ },
+ {
+  "k": 216,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【硬核推理 · 真实悬案播客流 · 深圳大鹏所城】\n戴上耳机，欢迎收听本期《南海海防档案》。光绪初年的一个傍晚，离家八年的你重返深圳大鹏所城，南门总灯台守灯人梅姑托更夫递来一本磨白封皮的夜巡册，夹页里只有一句低声提醒：“有人改过它。”\n今夜十道令，只要放错一道假令，西门就会为不该进城的暗船敞开。梅姑、酒铺潘掌柜、西门哨兵阿廉三人皆碰过这本册子，谁在纸上写了假字？规则很简单：拿档案去对真墙——纸上有、墙上没有的，就是破绽。\n路线沿大鹏所城南门—赖府巷—东门—正街—旧粮仓—天后宫台阶—西北村巷—西门单向逆时针推进，全程公共街巷约 0.95 公里（75–90 分钟），无需进馆或消费，适合喜欢明清海防史料、实地勘察与本格推理的玩家单人或结伴体验。"
+ },
+ {
+  "k": 217,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "夜巡"
+ },
+ {
+  "k": 218,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区·大鹏所城（南门—赖府巷—东门—正街—旧粮仓—庙门台阶—西北村巷—西门）"
+ },
+ {
+  "k": 219,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.01 三更验册：纸上的假城"
+ },
+ {
+  "k": 220,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "欢迎回到大鹏所城。光绪初年的海风还带着咸味，你手里这本夜巡册墨迹却新得反常。从南门青砖城楼到赖府巷，再到东门石墙，这一集我们不听证词，只拿抄本逐一核对眼前真墙，先找出篡改者留下的第一批破绽。"
+ },
+ {
+  "k": 221,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "天快黑的时候，南门城楼东头的一个垛口上，有一点灯光晃了三下，灭了。\n你站在城门外的石板地上，肩上还是八年前出城时那只旧包袱，鞋底沾着一路的码头泥。守门的兵丁举着火折子凑近你的脸，看了半天，才犹犹豫豫喊出一声：“……阿潮？”\n八年了，没人这么叫过你。你张了张嘴，喉咙发紧，只点了点头。"
+ },
+ {
+  "k": 222,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你叫阿潮，生在大潮那一夜，爹说是海替你起的名。十七岁那年，你跟着货船出了城，在广州码头扛了八年货包，一次也没回来过。娘走得早，城里还会叫你回来的，只剩梅姑一个。\n这回回来，是因为半个月前，一封托渔船捎到码头的信。信封上没落款，信里只有梅姑的一句话：“月底那一夜，城里换夜巡令。你回来。”\n今天，就是月底。"
+ },
+ {
+  "k": 223,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "梅姑没来接你。\n她守着南门城楼上那盏总灯，已经十年没下过灯台。灯台的窗正对着海，一日三餐都是钟伯送上去的。你记得她说话前总要先用一根铜簪拨一下灯芯，好像不把灯拨亮，话就说不出口。\n十年前你爹的船没回来，从那天起，那盏灯她就再没让它灭过。城里人都说，梅姑是在给海上的人点灯；她自己从来不解释。"
+ },
+ {
+  "k": 224,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "来接你的是打更的钟伯。他那只木梆用了三十年，敲的地方磨出一道发亮的凹槽，你小时候总想摸，他总不让。\n钟伯没顾上寒暄，从怀里掏出一本封皮磨白的夜巡册，塞进你手里，压低声音：“梅姑让我交给你，别经第三个人的手。”\n册子一翻开，纸页间飘出一股淡淡的甜味，像谁家灶上刚蒸过糯米。梅姑屋里，从来只有灯油味。"
+ },
+ {
+  "k": 225,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "册里夹着一张字条，只有五个字：“有人改过它。”\n第一页是梅姑的笔迹，一笔一画压得很重：“今晚十道令，要一道道核。这个月借过册子的有两人：正街新开酒铺的潘掌柜，说要抄送酒路；西门哨兵阿廉，他从不在纸上留名，昨夜还私调了西门班表。你替我去看墙：纸上有、墙上没有的，就是假的。”"
+ },
+ {
+  "k": 226,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "钟伯转身要走，又折了回来，木梆在手里攥得咯吱响。\n“还有一句，我本不该说。”他朝城楼上望了一眼，声音更低了，“昨夜三更，我撞见梅姑一个人在灯下涂册子，涂的是第四路那一页。她看见我，把册子合上了，一句话没说。你去问她，她也不会说。”\n第四路。你小时候跟在爹身后巡过的，就是第四路。"
+ },
+ {
+  "k": 227,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "钟伯把时辰交代清楚：今夜大潮，三更潮满；西门照规矩三更落锁，十道令得赶在落锁前一道道核完。核错一道，城门就会替不该进城的人开着。\n天边只剩一线红，离三更，只剩两个多时辰。\n“城里的事，城外的人比谁都急。”他说完这句，就提着木梆进了门洞。\n夜巡从来从南门起头。南门是所城的正门，爹当年每晚接班，也是从你脚下这片石板地出发。"
+ },
+ {
+  "k": 228,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你退后几步，抬头看南门。城墙是一层压一层的老砖石，砖面被海风蚀出一个个小坑；门洞是一道圆拱，穿堂风从城里往外灌，带着柴烟味和咸湿的海气。脚下的石板被几百年的鞋底磨得发亮。城楼的飞檐压在暮色里，垛口一个挨一个，像一排闭着的牙。\n总灯在城楼正中，还亮着。刚才晃了三下又熄掉的，是东头另一盏。是谁，在给谁打信号？"
+ },
+ {
+  "k": 229,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你站定在南门青砖城楼外。翻开第一令，册里夹着一页墨迹簇新的守城旧录，竟谎称这座海防古城不过百余年历史——先对照老辈口述的代际尺度，把城墙守海的年岁拨回原位。"
+ },
+ {
+  "k": 230,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：守城旧录残页与老辈口述"
+ },
+ {
+  "k": 231,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "大鹏所城全称「大鹏守御千户所城」，始建于明洪武二十七年（1394年），是明清两代广东海防重镇。官方介绍记它东西约 345 米、南北约 285 米，现存东、南、西三座城门，你眼前的南门是其中之一。\n深圳别称「鹏城」，通常认为便源自这座千户所城。故事里那个光绪初年的傍晚，它已守海四百八十余年；到今天，已过六百三十年。"
+ },
+ {
+  "k": 232,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "穿过南门城洞拐进赖府巷，停在那扇儿时常来玩耍的老府第外门前。先亲眼核实门前蹲着的真实守兽，再把开卷牵出的四条人物与疑点一一连清。"
+ },
+ {
+  "k": 233,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：册里三张没写名字的夹页与门前抄本"
+ },
+ {
+  "k": 234,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第三令仍在同一扇府门，不必走远。就站在刚才核对石狮的地方，抬头望清门上方那块被海风磨暗的木质横匾——册页上被人刮去了前两个字，你替梅姑补回来。"
+ },
+ {
+  "k": 235,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：被刮去两字的册页残行"
+ },
+ {
+  "k": 236,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "门额上的「振威将军」，是清代对一品武官的封赠名号，而非官职名。府第主人赖恩爵是大鹏本地人，祖孙三代出了五位将领，当地人称「三代五将」。\n今天这座府第是大鹏新区博物馆的重要场馆之一，门额旧名留存至今。"
+ },
+ {
+  "k": 237,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿赖府巷经十字街出到东门外，正对主门洞望清左侧空荡的石墙。对照夹在册里的抄本甲与透着一股甜味的抄本乙，把这一路查过的六条记录分出真墙与假纸。"
+ },
+ {
+  "k": 238,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：东门外石墙抄本甲乙对照图"
+ },
+ {
+  "k": 239,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "据康熙《新安县志》，大鹏所当年统管五座沿海烟墩，白天放烟、夜里举火，把大亚湾海面上的军情一站站传进城里。眼前的东门，正是当年直通海防前哨的城门之一。"
+ },
+ {
+  "k": 240,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "前四道令核完：城龄被改短了，门前是石狮不是石鹿，振威府号被刮掉了，东门抄图里更凭空多出一块「1642」假牌，墨里透着一股似曾相识的甜味。\n潘掌柜卖酒，阿廉拒留姓名又私调班表，梅姑昨夜独自灯下涂墨——三个人各有隐情。改册的人，究竟想在今晚让哪一道假令变成真的？"
+ },
+ {
+  "k": 241,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.02 错口令与旧仓：匿名者的暗线"
+ },
+ {
+  "k": 242,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "东门墙上的空位证明有人在暗中做局，而真正让案情转向的，是正街百家祠的一道死口令。顺着罗盘指向旧粮仓红门与天后宫石阶，一名拒绝署名的哨兵悄悄接通了暗线，也掀开了十年前一封未曾寄出的家书。"
+ },
+ {
+  "k": 243,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "折回城内踏上正街石板，夹条比刚才更密了：“接下来几道，是一句城中口令、一处匿名暗线、一座出海人都认得的庙门，还有一封不是军令的信。”\n梅姑顿了一笔，又在页脚添了一行：“那封信，到了西北村巷再拆。”"
+ },
+ {
+  "k": 244,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿正街石板西行到正街 2-4 号门前，抬头认准门上方红底横匾上的三字口令后，端平手机用罗盘校准正南略偏西的旧粮仓联络点方位。"
+ },
+ {
+  "k": 245,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：正街口令与海防罗盘注记"
+ },
+ {
+  "k": 246,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "正街 2-4 号门上方悬「百家祠」红底横匾，右墙另挂「赵公祠」地点牌。明清卫所实行军士屯田，兵丁从各地调防并携家带口落户，城内至今留有七十多个姓氏，赖、刘、李、郑等大姓皆被视为当年守城官兵后裔。"
+ },
+ {
+  "k": 247,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "顺着罗盘所指往南走出三十来步，来到旧粮仓改设馆舍的红门外。册末匿名急条要你认出黑底金字门匾里守城立身的两个字，并在公共街面留下一张门匾存照作联络凭证。"
+ },
+ {
+  "k": 248,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：册末匿名急条与旧仓暗记"
+ },
+ {
+  "k": 249,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「海防」二字正是这座古城的立身之本。明初沿海设卫所筑城防倭，道光二十年（1840年）经林则徐奏请，大鹏营正式升格为大鹏协。旧粮仓连排拱顶仓房今日已改设海防展览馆。"
+ },
+ {
+  "k": 250,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿廉终于在暗线里现身，约你向西走到三十来步外的庙门台阶下会合。不必登阶，站在台阶下方平地抬头读清红色横匾的三字庙名，从字池依次拼出。"
+ },
+ {
+  "k": 251,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：阿廉夹页与认匾提醒"
+ },
+ {
+  "k": 252,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "天后即妈祖，是沿海渔民与水师共同供奉的海上保护神。大鹏所城天后宫门前立有一段石阶与红色横匾，当年水师出海巡洋前常在此祈愿平安归港。"
+ },
+ {
+  "k": 253,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "转过天后宫步入西北村巷，在同一面灰墙上并排的两块门牌前停下。拆开梅姑说要到这里才拆的那封家书，照着信里的话，把四件旧事从早到晚理顺。"
+ },
+ {
+  "k": 254,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：第四路名单、梅姑家书与海防旧注"
+ },
+ {
+  "k": 255,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "大鹏所城始建于明洪武二十七年（1394年）；1839年9月4日赖恩爵指挥大鹏水师打响九龙海战，此后道光帝赐号并于道光二十四年（1844年）建成振威将军第；2001年6月25日，大鹏所城列入第五批全国重点文物保护单位。\n同城清代名将刘起龙旧宅也在南门街畔；相传每五年一届的「大鹏追念英烈习俗（清醮）」即由刘起龙与赖恩爵倡办，今为广东省级非物质文化遗产。"
+ },
+ {
+  "k": 256,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第四路认清了，梅姑的家书贴在心口。她灯下涂墨，是不忍把你爹的名字划透——这一桩，落了地。\n可阿廉约你在庙门相见，自己却先回了西门；西门外的木桶上，又偏偏写着他的哨房。你攥紧夜巡册往西走，心里只剩一句话：别信人，信墙。"
+ },
+ {
+  "k": 257,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.03 西门重桶：终局对质与落笔"
+ },
+ {
+  "k": 258,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "寒雾锁住西门拱券，两只沉得反常的木桶准时停在门洞外，桶盖上压着一份破绽百出的新令。三名嫌疑人齐聚一堂，三处真墙铁证已经归档。这一集，轮到你摊开线索板当面对质，并写下第十道夜巡令。"
+ },
+ {
+  "k": 259,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "最后一程，直奔西门。\n梅姑在页脚留下一句沉甸甸的嘱托：“老辈人讲过，九龙海面上那一回，洋船也是先说来买粮的。今晚的人，也会先说来送酒。仍旧只信你亲眼看见的墙。”"
+ },
+ {
+  "k": 260,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿西门内街步出西门外，退离通行线回身看清高大的拱券主门洞。门外停着两只沉重木桶，新令却公然写着「方顶主门洞、见 1642 号牌放行」——摊开终局线索板，对照九道令铁证当场指认幕后黑手！"
+ },
+ {
+  "k": 261,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：西门外终局对质线索板"
+ },
+ {
+  "k": 262,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你把两张纸并排举到灯下：东门抄图多出一块墙上没有的 1642 号牌，西门新令写着一个墙上没有的方顶门洞，两处假墨全透着淡淡米酒味——出自同一只手。\n潘掌柜脸上的笑慢慢没了。他抄了一个月的城，抄得很细，却从没抬头看过一眼墙。\n阿廉的回令只有三个字：“不放行。”哨兵围上去撬开木桶，里面没有酒，全是一包包用油纸裹紧的烟土。漆黑海面上，正有暗船在等城门开。"
+ },
+ {
+  "k": 263,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "西门是所城现存三座城门之一，主门洞为拱券结构，门洞上方另设一扇矩形小窗。\n1839年夏，英国水手在尖沙咀打死村民林维喜，英方拒交凶手，林则徐下令断绝英船食物供应。9月4日英国商务监督义律带船驶至九龙海面索粮遭拒后开炮，赖恩爵指挥大鹏水师与岸炮迎击。数月后，鸦片战争爆发。"
+ },
+ {
+  "k": 264,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "城门按时落锁，你移步到西门城墙南侧的灯影下。夜巡册最后一页，梅姑早早写好了一行小字：“差事办完了，回家吧。”下面还空着，等你写下第十道夜巡令，替今夜定下终章。"
+ },
+ {
+  "k": 265,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：空白的第十道夜巡令"
+ },
+ {
+  "k": 266,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你合上夜巡册，一路核过的真墙在脑海里一字排开：四百八十余年的南门青砖、赖府一对石狮与振威旧匾、东门空石墙、百家祠口令、海防旧仓红门、天后宫红匾、西北村巷四路哨位与家书、西门拱券门洞。\n十道夜巡令，没有一道是你照单执行的。每一道，你都先看了墙。"
+ },
+ {
+  "k": 267,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 封海：烟墩再明"
+ },
+ {
+  "k": 268,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "案件收网，假令与烟土木桶连夜呈报大鹏协署。沿岸五座海防烟墩依次亮起信号，天光破晓之前，停泊在大亚湾外海等待灯号的暗船悄然灭灯退去。这座守了数百年的古城，今夜依旧滴水不漏。"
+ },
+ {
+  "k": 269,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你提笔在第十道令上签下「封海巡墩」，和阿廉连夜把两桶油纸烟土与带酒味的假令呈报大鹏协署。\n后半夜，大鹏所统管的五座海防烟墩依次点起巡查微火。大亚湾黑沉沉的海面上，那艘迟迟等不到西门开门信号的暗船终于熄掉船灯，调头退进了茫茫夜雾。\n天色泛青时，你回到南门外。城楼正中那盏总灯还亮着。灯台的窗里有个人影俯下身，灯焰跳高了一截——是她又用铜簪拨了一下灯芯。你听不见她说话，可你知道她在说什么：外头的海守住了，屋里的灯也还热着。"
+ },
+ {
+  "k": 270,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 新册：字字核墙"
+ },
+ {
+  "k": 271,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "西门落锁后，你没有急着离开，而是在城楼油灯下通宵重缮夜巡册。赖府石狮、振威旧匾、东门空墙与西门拱券一一归档，第四路被涂黑的旧名也重新落墨。从此守城只认亲眼核过的真墙。"
+ },
+ {
+  "k": 272,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在西门城楼的油灯下铺开空白宣纸，用整整半夜重缮了一本崭新的夜巡册。\n石狮、振威木匾、东门空石墙、百家祠、海防旧仓、天后宫红匾与西门拱券，每一处都按你今夜亲眼所见一笔一画记实；扉页只立了一条新规——“凡传令者，必先核墙。”\n写到第四路哨位时，你没有涂抹，工工整整并排写下父亲与阿廉的名字。天亮前，你抱着新册登上南门总灯台。梅姑摸着未干的墨迹笑出泪来：“这回，再也没人改得动它了。”"
+ },
+ {
+  "k": 273,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 归灯：亮到天亮"
+ },
+ {
+  "k": 274,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "结案后的后半夜，你合上夜巡册走回南门门洞。十年未曾走下总灯台的梅姑正提着那盏旧风灯等你。海风穿过青砖城洞，你接过她手里的灯，替出海未归的父亲守完第四路，直到第一缕天光落在大鹏湾。"
+ },
+ {
+  "k": 275,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你合上夜巡册，踩着三更后的潮声一路走回南门。青砖城门洞下，有一点暖黄的光。\n梅姑提着灯站在门洞里。十年了，她第一次走下总灯台。头发白了一半，手里的灯笼还是你八年前出城那天的那一盏。\n她没哭，先伸手拎了拎你的耳朵：“还骑石狮不？”你笑着笑着，眼泪就落了下来。你爷爷、你爹，城里一代又一代出海的人没等到这盏灯，今晚你等到了。\n后半夜，你从钟伯手里接过木梆，提着梅姑那盏灯，替阿廉巡完第四路——你爹守过的那一路。天亮时，灯还亮着。灯是给回家的人留的。"
+ },
+ {
+  "k": 276,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·南门外广场"
+ },
+ {
+  "k": 277,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·赖府巷外门前"
+ },
+ {
+  "k": 278,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·赖府巷将军第门廊"
+ },
+ {
+  "k": 279,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·东门外"
+ },
+ {
+  "k": 280,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·正街2-4号门前"
+ },
+ {
+  "k": 281,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·正街旧粮仓红门外"
+ },
+ {
+  "k": 282,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·西北村巷口庙门台阶下"
+ },
+ {
+  "k": 283,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·西北村巷"
+ },
+ {
+  "k": 284,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·西门外"
+ },
+ {
+  "k": 285,
+  "topic": 9913001,
+  "topicName": "夜巡",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "广东省深圳市大鹏新区大鹏所城·西门城墙南侧灯影处"
+ },
+ {
+  "k": 286,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 1 站 · 四角的一对：镜像双楼定向"
+ },
+ {
+  "k": 287,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在福州路与江西中路口西侧，认清东侧对称双楼后用罗盘锁定北偏西暗线。"
+ },
+ {
+  "k": 288,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "现在请你停在福州路与江西中路口的西侧人行道。1949 年 5 月的上海街头风声很紧，晚报中缝那则“上天台看江”的假启事，摆明了要把你诱到开阔的外滩江堤。\n看看东侧隔街矗立的两栋经典弧角大楼——建设大楼与都城饭店，像一对互为镜像的守门人，把繁华的江面挡在了身后。抄写员的双层信封第一行只写了四个字：“弃江走巷。”别往东走去江边，顺着江西中路面向北偏西的老石楼方向，举起罗盘校准你的第一段撤离航向。"
+ },
+ {
+  "k": 289,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "认清福州路×江西中路东侧镜像双楼后，用罗盘对准北偏西（约 347°）老石楼方向稳住 2 秒。"
+ },
+ {
+  "k": 290,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "锁定北偏西第二排街暗线"
+ },
+ {
+  "k": 291,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "认清东侧隔街镜像双楼后，沿江西中路对准北偏西（约 347°）老石楼方向稳住 2 秒"
+ },
+ {
+  "k": 292,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "街头铁栏或车流干扰罗盘时，可跳过继续故事。"
+ },
+ {
+  "k": 293,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：背离黄浦江方向，沿着江西中路往北偏西（老市府大楼方向）看。"
+ },
+ {
+  "k": 294,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：将手机端平对准约 347°（322°–12° 范围）稳住 2 秒即可通过。"
+ },
+ {
+  "k": 295,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：面向北偏西约 347° 稳住 2 秒，若受磁干扰可直接点击跳过。"
+ },
+ {
+  "k": 296,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "航向锁定。你拉低帽檐贴着石楼阴影往北拐进江西中路，把江边盯梢的视线甩在身后。前方整整占满一个街区的灰色花岗岩大楼，就是第二站。"
+ },
+ {
+  "k": 297,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "方向还偏了一点，顺着江西中路转向北偏西（约 347°）稳住两秒，或直接点击跳过。"
+ },
+ {
+  "k": 298,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "隔福州路南北相对的东侧双楼转角与顶部收分互为镜像，说明第一行落在福州路口。"
+ },
+ {
+  "k": 299,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "面向江西中路北偏西方向（罗盘读数 347°，约 322°–12° 范围皆可）对准前方整座石楼稳住 2 秒即可锁定。"
+ },
+ {
+  "k": 300,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "平端手机面向北偏西、罗盘读数约 347° 稳住 2 秒锁定「福州路口」；受磁场干扰时可直接跳过继续。"
+ },
+ {
+  "k": 301,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 2 站 · 被涂掉的一边：工部局街区"
+ },
+ {
+  "k": 302,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在江西中路老市府大楼转角，辨认密笺上被抄写员涂黑的北侧横路。"
+ },
+ {
+  "k": 303,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿江西中路走不多远，一栋气势恢宏的灰色石楼稳稳占满了整整一个街区——它就是 1922 年落成的原上海公共租界工部局大楼，1949 年后成为上海市人民政府旧址。\n掏出档案袋里第二张密笺，上面画着这座围合街区的四条边：东侧河南中路、西侧江西中路、南侧福州路，唯独北侧那条马路被抄写员用黑墨重重涂掉，旁边只留了一句提示：“老上海喊它三马路，报馆林立，转角抬头就能看见路牌。”\n灰鹭想截断你的路线，却改不动钉在墙角的蓝白路牌。看清眼前转角另一块路牌，把被涂黑的这条路填回回执第二行。"
+ },
+ {
+  "k": 304,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "老工部局大楼（老市府大楼）北侧、老上海俗称“三马路”的是哪一条路？"
+ },
+ {
+  "k": 305,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "原工部局大楼占满整个街区，它北侧那条被抄写员涂黑、旧称“三马路”的是哪条路？"
+ },
+ {
+  "k": 306,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对老市府大楼转角路牌，补全回执第二行"
+ },
+ {
+  "k": 307,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "汉口路"
+ },
+ {
+  "k": 308,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。汉口路旧称“三马路”，当年《申报》《新闻报》等大报馆云集于此，正好夹在福州路（四马路）与九江路（二马路）之间。"
+ },
+ {
+  "k": 309,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "九江路"
+ },
+ {
+  "k": 310,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "九江路是更往北一条的“二马路”，并非紧贴老市府大楼北缘的马路。"
+ },
+ {
+  "k": 311,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "广东路"
+ },
+ {
+  "k": 312,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "广东路是“五马路”，在福州路以南，方向反了。"
+ },
+ {
+  "k": 313,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "天津路"
+ },
+ {
+  "k": 314,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "天津路在南京东路以北，离老市府大楼还有几个街区。"
+ },
+ {
+  "k": 315,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在江西中路老市府大楼西北转角，抬头就能看见东西向那条路的蓝白路牌。"
+ },
+ {
+  "k": 316,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：老上海从北往南数：南京路是大马路，九江路是二马路，紧贴老市府北侧的“三马路”以湖北名城命名。"
+ },
+ {
+  "k": 317,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：汉口路。"
+ },
+ {
+  "k": 318,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“汉口路”入卷。三马路当年满街都是报馆排字房，难怪抄写员把暗记藏在这里。跨过汉口路继续往北，红砖尖拱的轮廓马上就要撞进视野。"
+ },
+ {
+  "k": 319,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "路名还没对上。抬头核对老市府大楼北侧转角路牌，或按“大马路—二马路—三马路—四马路”顺序推一下。"
+ },
+ {
+  "k": 320,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "密笺上留着福州路、河南中路、江西中路，被涂黑的是占满整座街区的老市府大楼北侧临街横路。"
+ },
+ {
+  "k": 321,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "抬头看转角与江西中路相交的那块路牌：路名取自湖北一座长江边的重镇，两个字，拼音共 6 个字母（首字母为 H）。"
+ },
+ {
+  "k": 322,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是 HANKOU（汉口路）。"
+ },
+ {
+  "k": 323,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 3 站 · 红礼拜堂的窗：拆穿假号外"
+ },
+ {
+  "k": 324,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在九江路院墙外人行道，拍下圣三一堂红砖大窗的尖拱顶端轮廓。"
+ },
+ {
+  "k": 325,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "跨过汉口路来到九江路，一栋醒目的清水红砖哥特式教堂突然打破了灰色石楼的节奏——这就是始建于 1866 年的上海圣三一堂，老上海人习惯叫它“红礼拜堂”。\n刚走到院墙外，档案里夹着的一份灰鹭伪造的“号外”就露了破绽：号外里把红礼拜堂的大窗写成“平滑的半圆拱顶”，可你隔着院墙抬头一望，两条红砖弧线明明在顶端利落地收成一个尖。\n不必进院，也不惊动任何人，就站在公共人行道上把这道红砖大窗轮廓拍进底片，留作回执第三行的现场铁证。"
+ },
+ {
+  "k": 326,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在九江路院墙外人行道，拍下红砖礼拜堂大窗顶端轮廓或红砖外立面。"
+ },
+ {
+  "k": 327,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "回执第三行 · 红礼拜堂窗顶取证"
+ },
+ {
+  "k": 328,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在院墙外人行道拍摄红砖大窗轮廓，不进院、不拍路人正脸"
+ },
+ {
+  "k": 329,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "1949 暗线底片 · 红礼拜堂尖窗"
+ },
+ {
+  "k": 330,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "拍下红砖礼拜堂大窗顶端轮廓或红砖外立面（不拍路人正脸）"
+ },
+ {
+  "k": 331,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在九江路或江西中路院墙外人行道即可，把红砖外墙和尖拱大窗框进画面。"
+ },
+ {
+  "k": 332,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：避开路人正脸；若光线不佳或遇围挡，可以直接点击跳过继续。"
+ },
+ {
+  "k": 333,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下红砖礼拜堂外立面或尖拱大窗（或点击跳过）即可完成取证。"
+ },
+ {
+  "k": 334,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "底片入档，哥特式尖窗铁证如山，灰鹭号外里的“半圆拱”不攻自破。记住这个细节，后面核对假讯还会用到。现在往东拐向四川中路与九江路口。"
+ },
+ {
+  "k": 335,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "红砖大窗轮廓略暗或偏斜，微调角度重拍一次，也可以直接跳过进入下一站。"
+ },
+ {
+  "k": 336,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "把眼前红砖大窗最顶端的线条，和灰鹭号外里写的「一排圆顶的窗」对照一下：它是平滑半圆，还是两条弧线收成一个尖？"
+ },
+ {
+  "k": 337,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "不必进院，在公共人行道隔着铁栏拍下红砖礼拜堂大窗轮廓或红砖外墙即可铸成证物底片。"
+ },
+ {
+  "k": 338,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "在院墙外人行道清晰拍下红砖礼拜堂大窗或外立面即可通过，回执第三行落定「尖拱」。"
+ },
+ {
+  "k": 339,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 4 站 · 三条马路的序数：由南向北排密电"
+ },
+ {
+  "k": 340,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在四川中路与九江路口，把老上海东西向四条马路按今天行进先后排顺。"
+ },
+ {
+  "k": 341,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐到四川中路与九江路口，你离繁华的南京东路只剩一步之遥。\n在老上海的街巷口语里，外滩背后这几条平行向西的马路都有自己的数字外号：南京路叫大马路，九江路叫二马路，汉口路叫三马路，福州路叫四马路。当年地下交通员碰头，常不说全称，只报“从四到一”的步数。\n抄写员在回执第四行没留字，只画了一个向北的箭头：把你今天从起点出发、一路向北走过以及马上就要跨过的这四条马路，按你脚下的先后顺序从早到晚排齐，就能拼出进入外滩源的下一段密码。"
+ },
+ {
+  "k": 342,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "按你今天自南向北走过（及即将跨过）的先后顺序，将四条马路从早到晚排序。"
+ },
+ {
+  "k": 343,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "按你今天自南向北走过和即将跨过的先后排顺（最早经过的放最上）："
+ },
+ {
+  "k": 344,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "九江路（二马路）"
+ },
+ {
+  "k": 345,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "福州路（四马路）"
+ },
+ {
+  "k": 346,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "南京东路（大马路）"
+ },
+ {
+  "k": 347,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "汉口路（三马路）"
+ },
+ {
+  "k": 348,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：我们是从最南边的福州路（四马路）出发，一路往北走。"
+ },
+ {
+  "k": 349,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：由南向北的序数正好是倒着数：四马路→三马路→二马路→大马路。"
+ },
+ {
+  "k": 350,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：福州路 → 汉口路（三马路） → 九江路 → 南京东路（大马路）。"
+ },
+ {
+  "k": 351,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "四条马路一线排齐。你借着人行横道绿灯稳步跨过喧闹的大马路，继续向北切进北京东路与虎丘路口——那里的老街大多换过名字，但格局百年未变。"
+ },
+ {
+  "k": 352,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "顺序还有一格放反了。想想我们是从南边的福州路往北走，依次经过三马路、二马路，再跨过大马路。"
+ },
+ {
+  "k": 353,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "附页能把「三马路」「大马路」换回今天的路名。换完，再按你脚下走过的先后排。"
+ },
+ {
+  "k": 354,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "你从福州路出发，往北先过汉口路，再到九江路；南京路就在前面。"
+ },
+ {
+  "k": 355,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "从上到下：福州路 → 三马路（汉口路）→ 九江路 → 大马路（南京路）。前三条是四、三、二马路，暗数 432。"
+ },
+ {
+  "k": 356,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 5 站 · 换了名字的路：旧称新名对照表"
+ },
+ {
+  "k": 357,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在北京东路与虎丘路口，将四条外滩背街的旧称与现今路名一一连线。"
+ },
+ {
+  "k": 358,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "跨过南京东路，沿着四川中路往北来到北京东路与虎丘路口，周遭的喧嚣明显降了半度，石库门与近代洋行砖墙重新合拢过来。\n档案第五页夹着一张 1943 年前后印的租界旧地图残片。那几年上海不少马路刚改了新名，老市民嘴里却还挂着旧称：比如书店报馆扎堆的四马路、东通苏州河口的领事馆路，还有眼前这条因为近代博物院而得名“博物院路”的窄街。\n抄写员在页边留下一句：“名字会换，路不会断。”把这四条老街的旧称和今天的路名一一对上，你才能顺理成章拐进下一条真正的暗巷。"
+ },
+ {
+  "k": 359,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "将四条外滩背街的历史旧称与现今路名一一配对。"
+ },
+ {
+  "k": 360,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.prompt",
+  "flag": null,
+  "zh": "把四条上海外滩背街的历史旧称与今天的路名一一连线："
+ },
+ {
+  "k": 361,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "四马路（昔日报馆书肆街）"
+ },
+ {
+  "k": 362,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "三马路（老市府北侧横路）"
+ },
+ {
+  "k": 363,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "领事馆路（东通苏州河口）"
+ },
+ {
+  "k": 364,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "博物院路（老博物院所在街）"
+ },
+ {
+  "k": 365,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "北京东路"
+ },
+ {
+  "k": 366,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "福州路"
+ },
+ {
+  "k": 367,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "虎丘路"
+ },
+ {
+  "k": 368,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：前两站已经核对过，四马路是福州路，三马路是汉口路。"
+ },
+ {
+  "k": 369,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：北京东路当年直通英国领事馆，旧称“领事馆路”；虎丘路因 20 号老博物院，旧称“博物院路”。"
+ },
+ {
+  "k": 370,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：四马路↔福州路；三马路↔汉口路；领事馆路↔北京东路；博物院路↔虎丘路。"
+ },
+ {
+  "k": 371,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "四组旧称新名全部对准。你转身拐进昔日的“博物院路”——今天的虎丘路，20 号那栋带着装饰艺术线条的老楼就在前方几十步外。"
+ },
+ {
+  "k": 372,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一组旧称和新名连岔了。先锁死福州路和汉口路，再对照你此刻脚下的北京东路与虎丘路。"
+ },
+ {
+  "k": 373,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "前面已经走过四马路与三马路；而你此刻身处的那条东西向马路东端直通旧英国领事馆，所以旧称「领事馆路」。"
+ },
+ {
+  "k": 374,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "北京东路往东一个路口、朝北拐进去的那条小街，旧称「博物院路」。读它的路牌，今名是一处苏州名胜。"
+ },
+ {
+  "k": 375,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "配对：四马路→福州路；三马路→汉口路；领事馆路→北京东路；博物院路→虎丘路。"
+ },
+ {
+  "k": 376,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 6 站 · 虎丘路 20 号：博物院的旧根名"
+ },
+ {
+  "k": 377,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在虎丘路 20 号老博物院旧址外，认出当年创办这座博物院的近代学术机构名。"
+ },
+ {
+  "k": 378,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "停在虎丘路 20 号门外，眼前这栋 1933 年落成的装饰艺术派老楼，曾是近代中国最早的公共博物馆之一。\n档案第六页里，抄写员夹了半张撕剩一角的旧剪报，写着：“楼里的招牌以后还会换，可当年筹建这座博物院的学术机构，根名刻在档案里改不了。”\n灰鹭手下的人以为这里只是普通洋行仓库，压根没查过这栋楼的学术渊源。站在街面抬头看清建筑外立面的细节，选出当年创办这座老博物院的四字机构名，打开回执第六行的暗锁。"
+ },
+ {
+  "k": 379,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "当年在虎丘路 20 号创办这座上海老博物院的四字近代学术机构叫什么？"
+ },
+ {
+  "k": 380,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "虎丘路 20 号曾是近代上海著名博物院旧址，当年创办它的四字学术机构是哪一家？"
+ },
+ {
+  "k": 381,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对沪上近代文博史料，解开第六行暗锁"
+ },
+ {
+  "k": 382,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "亚洲文会"
+ },
+ {
+  "k": 383,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "正确。皇家亚洲文会北中国支会（简称“亚洲文会”）于 1874 年在此创办上海博物院，1933 年改建为眼前这座装饰艺术派大楼。"
+ },
+ {
+  "k": 384,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "格致书院"
+ },
+ {
+  "k": 385,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "格致书院位于广西北路一带，是近代科学教育机构，并非虎丘路 20 号博物院的创办方。"
+ },
+ {
+  "k": 386,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "震旦学会"
+ },
+ {
+  "k": 387,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "震旦博物院位于吕班路（今重庆南路），不是虎丘路 20 号这一座。"
+ },
+ {
+  "k": 388,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "商务印书馆"
+ },
+ {
+  "k": 389,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "商务印书馆以出版和东方图书馆闻名，总部旧址在闸北宝山路，不在虎丘路。"
+ },
+ {
+  "k": 390,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：这家机构全称是“皇家□□□□北中国支会”，中文惯称四个字。"
+ },
+ {
+  "k": 391,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：前两字是一个大洲的名字，后两字是“文会”。"
+ },
+ {
+  "k": 392,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：亚洲文会。"
+ },
+ {
+  "k": 393,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“亚洲文会”暗锁弹开。这栋楼后来成为上海外滩美术馆，百年文脉从未断过。别急着走远，原地退后两步，数一数入口两扇石框大窗最外层的直边。"
+ },
+ {
+  "k": 394,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "机构名还没对上。想想外滩源虎丘路 20 号大楼的历史全称“皇家____北中国支会”。"
+ },
+ {
+  "k": 395,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "剪报上的英文名还在：Royal Asiatic Society。Asiatic 说的是哪个大洲？"
+ },
+ {
+  "k": 396,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "前两个字是「亚洲」，后两个字就在剪报角上那半枚馆印里。"
+ },
+ {
+  "k": 397,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「亚洲文会」。"
+ },
+ {
+  "k": 398,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 7 站 · 两扇窗的边界：街头实勘对账"
+ },
+ {
+  "k": 399,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "数清虎丘路 20 号入口两扇石框大窗最外层直边数，并将六条街景说法分清真伪。"
+ },
+ {
+  "k": 400,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "原地退后两步，把视线落在虎丘路 20 号入口处那两扇对称的几何石框大窗上。装饰艺术派最迷人的地方，就是不搞花哨曲线，全靠利落的折角收边——沿着最外层石框数一圈，每扇窗刚好是 8 条直边，两扇加起来正是“16”。\n抄写员在第七页留了一道复核题：“灰鹭一路都在往你的情报里掺沙子。在翻开第 16 号密页之前，先把你亲眼看过的三处街景——老市府大楼、红礼拜堂窗顶，还有眼前这两扇石框窗——彻底对一遍账，把掺进来的假话全部划掉。”"
+ },
+ {
+  "k": 401,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "核对老市府街区、红礼拜堂尖窗与眼前石框大窗直边数，将六条记录分清真伪。"
+ },
+ {
+  "k": 402,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.prompt",
+  "flag": null,
+  "zh": "结合一路亲眼核实的建筑实景，将六条说法分入「亲眼核实」与「与街景不符」："
+ },
+ {
+  "k": 403,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "亲眼核实 · 写进回执"
+ },
+ {
+  "k": 404,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "与街景不符 · 划掉"
+ },
+ {
+  "k": 405,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "江西中路老市府大楼：一栋占满整个街区"
+ },
+ {
+  "k": 406,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "江西中路老市府大楼：和邻楼合占一个街区"
+ },
+ {
+  "k": 407,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "九江路红礼拜堂大窗：两条弧线收成一个尖"
+ },
+ {
+  "k": 408,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "九江路红礼拜堂大窗：一道平滑的半圆拱顶"
+ },
+ {
+  "k": 409,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "虎丘路 20 号两扇石框大窗：外框各 6 条直边"
+ },
+ {
+  "k": 410,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "虎丘路 20 号两扇石框大窗：外框各 8 条直边"
+ },
+ {
+  "k": 411,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：六条说法其实是三组两两相反的陈述，每组只有一条是真的。"
+ },
+ {
+  "k": 412,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：老市府大楼独占地块；红礼拜堂是哥特尖窗；虎丘路 20 号每扇石框大窗外框有 8 条直边。"
+ },
+ {
+  "k": 413,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：亲眼核实=独占地块/尖顶大窗/各8条直边；划掉=合占街区/平滑半圆/各6条直边。"
+ },
+ {
+  "k": 414,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "三组对账全部通过，8 加 8 等于 16——指向第 16 号密页的门打开了。现在穿向一街之隔的圆明园路步行街，在红砖墙根下拆解真正的接头坐标。"
+ },
+ {
+  "k": 415,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一条真假放岔了。逐组对照：独占地块、尖拱窗顶、外框 8 条直边，其余三条都是灰鹭掺的假话。"
+ },
+ {
+  "k": 416,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "六条说法两两成对，每一对里只有一条是你亲眼见过的：转角那栋楼、礼拜堂的窗顶，还有眼前这两扇窗。"
+ },
+ {
+  "k": 417,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "沿外框最外圈绕一圈，每过一个转角记一条边；斜切的角也算一条。"
+ },
+ {
+  "k": 418,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "写进回执：一栋占满街区、尖拱、每扇 8 条直边；划掉：合占街区、半圆、每扇 6 条直边。两扇共 16 条边，翻到第 16 号密页。"
+ },
+ {
+  "k": 419,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 8 站 · 圆明园路：第十六号密页"
+ },
+ {
+  "k": 420,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在圆明园路红砖洋行墙根下摊开第 16 号密页，用四条安全铁律筛出唯一真接头点。"
+ },
+ {
+  "k": 421,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "拐进圆明园路步行街，百年红砖洋行安静地列在两侧，把外滩的喧闹彻底隔绝在了一墙之外。找一处安静的树荫墙根停下脚步，摊开第 16 号密页。\n密页上列着六个备选接头点，像极了情报战里经典的排除法测验——灰鹭已经布下了五个诱饵，只要你走错一个，就会撞进埋伏圈。\n记住抄写员三年来定下的四条死规矩：① 编号必须是奇数；② 必须在地面层，不去高层也不去地下；③ 全程室外，绝不进室内；④ 必须背江，从那里看不见黄浦江面。逐行核对表格，把唯一同时满足四条铁律的真接头点圈出来。"
+ },
+ {
+  "k": 422,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "依据第 16 号密页的四条安全铁律，从六个候选点中筛出唯一真接头点。"
+ },
+ {
+  "k": 423,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "第 16 号密页：同时满足四条铁律的真接头点是哪一处？"
+ },
+ {
+  "k": 424,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "逐条核对四项规则，筛掉五处陷阱"
+ },
+ {
+  "k": 425,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.rules.t",
+  "flag": null,
+  "zh": "编号是奇数"
+ },
+ {
+  "k": 426,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.rules.t",
+  "flag": null,
+  "zh": "在地面层，不去高层，也不去地下"
+ },
+ {
+  "k": 427,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.rules.t",
+  "flag": null,
+  "zh": "全程室外，不进入室内"
+ },
+ {
+  "k": 428,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.rules.t",
+  "flag": null,
+  "zh": "背江：从那里看不见江面"
+ },
+ {
+  "k": 429,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.columns",
+  "flag": null,
+  "zh": "编号"
+ },
+ {
+  "k": 430,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.columns",
+  "flag": null,
+  "zh": "代号"
+ },
+ {
+  "k": 431,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.columns",
+  "flag": null,
+  "zh": "位置"
+ },
+ {
+  "k": 432,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.columns",
+  "flag": null,
+  "zh": "江面"
+ },
+ {
+  "k": 433,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "江景天台"
+ },
+ {
+  "k": 434,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "高层 · 室外"
+ },
+ {
+  "k": 435,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "看得见"
+ },
+ {
+  "k": 436,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "拱廊下的长椅"
+ },
+ {
+  "k": 437,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "地面 · 室外"
+ },
+ {
+  "k": 438,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "看不见"
+ },
+ {
+  "k": 439,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "屋顶花园"
+ },
+ {
+  "k": 440,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "旧书库门厅"
+ },
+ {
+  "k": 441,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "地面 · 室内"
+ },
+ {
+  "k": 442,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "湖名小街口"
+ },
+ {
+  "k": 443,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.table.rows.cells",
+  "flag": null,
+  "zh": "江堤栏杆"
+ },
+ {
+  "k": 444,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "01 江景天台"
+ },
+ {
+  "k": 445,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "01 在高层且看得见江，同时违反②和④。"
+ },
+ {
+  "k": 446,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "02 拱廊下的长椅"
+ },
+ {
+  "k": 447,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "地面、室外、背江都对，但 02 是偶数，违反①。"
+ },
+ {
+  "k": 448,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "03 屋顶花园"
+ },
+ {
+  "k": 449,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "03 在高层，违反②“不去高层”。"
+ },
+ {
+  "k": 450,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "05 旧书库门厅"
+ },
+ {
+  "k": 451,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "05 在室内，违反③“全程室外”。"
+ },
+ {
+  "k": 452,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "07 湖名小街口"
+ },
+ {
+  "k": 453,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "锁定 07 湖名小街口：奇数、地面、室外、背江，四条全中——正是前面拐角以云南名湖命名的滇池路。"
+ },
+ {
+  "k": 454,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "09 江堤栏杆"
+ },
+ {
+  "k": 455,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "09 能看见江面，违反④“背江”。"
+ },
+ {
+  "k": 456,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：先用“奇数”划掉 02，再用“地面层”划掉 01 和 03。"
+ },
+ {
+  "k": 457,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：剩下的 05、07、09 中，05 在室内、09 看得见江面，唯一全中的只剩一个。"
+ },
+ {
+  "k": 458,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：07 湖名小街口。"
+ },
+ {
+  "k": 459,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "07 湖名小街口——云南滇池，正是圆明园路南折出去那条静悄悄的滇池路。收好密页，迎着晚风拐进窄街，完成最后一次交接。"
+ },
+ {
+  "k": 460,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "这处候选点踩了陷阱。对照四条铁律（奇数、地面、室外、看不见江面）再筛一遍。"
+ },
+ {
+  "k": 461,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.backgroundMusic.title",
+  "flag": null,
+  "zh": "密信 · 第十六号密页"
+ },
+ {
+  "k": 462,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先用①划掉偶数行，再看「位置」一栏：高层、室内都不行。"
+ },
+ {
+  "k": 463,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "剩下的两行里，只有一处从那里看不见江。"
+ },
+ {
+  "k": 464,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "唯一同时满足四条铁律的是：07 湖名小街口（奇数、地面、室外、背江）。"
+ },
+ {
+  "k": 465,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 9 站 · 滇池路窄街：回头三秒"
+ },
+ {
+  "k": 466,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "沿圆明园路南折进入滇池路窄街，确认甩开跟踪并完成九行真回执的终局交接。"
+ },
+ {
+  "k": 467,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "抬头确认街角路牌：滇池路。这条夹在百年银行大楼之间的窄街安静得能听见自己的心跳。\n你口袋里的九行真回执一字未错，名单最后一行正是你的代号。刚才你摸到抄写员留下的最后一张字条，发现左下角少了他平时总画的红铅笔短杠——说明他这一次是真的要撤了。\n前方窄街阴影里，一个戴草帽的交通员正不紧不慢朝你走来；斜后方街口，报童正高声吆喝着今天最后一份晚报号外。十步之内，是瞥一眼灰鹭最后的底牌，还是直接依规静交？这一期密档的句点，由你来画。"
+ },
+ {
+  "k": 468,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在滇池路窄街面对迎面而来的草帽交通员，决定九行真回执的最终交接方式。"
+ },
+ {
+  "k": 469,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "回头三秒 · 滇池路窄街暗影"
+ },
+ {
+  "k": 470,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "抬头认清路牌：滇池路。九行真回执一字不错，前方窄街阴影里走来一个戴草帽的人；斜后方街口，报童正高喊晚报最后一份号外。"
+ },
+ {
+  "k": 471,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "停半步瞥一眼晚报中缝，看破灰鹭最后的底牌"
+ },
+ {
+  "k": 472,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "不看报童不看脸，直接折好回执迎向草帽人"
+ },
+ {
+  "k": 473,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "十步之内 · 无声交接"
+ },
+ {
+  "k": 474,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "草帽交通员与你只剩十步。老规矩是手背轻碰、绝不回头。指尖攥着对折两次的九行回执，在交出前的最后一秒，你决定："
+ },
+ {
+  "k": 475,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "依约静交：一字不添递出回执，留好他的无杠字条"
+ },
+ {
+  "k": 476,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "末行补注：添一句「九行无误，不必罚抄」再交出"
+ },
+ {
+  "k": 477,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "看破空局 · 灰鹭最后的叫喊"
+ },
+ {
+  "k": 478,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你远远瞥清了晚报中缝——只有孤零零三个字：“你在哪。”连小三角图章都没印。灰鹭彻底慌了，仍在江边守着空气。口袋里还剩那只外层空信封，此刻草帽人已走到十步内："
+ },
+ {
+  "k": 479,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "反放空饵：留空信封把灰鹭困死江边，真回执静交"
+ },
+ {
+  "k": 480,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "不节外生枝：依约一字不添静交九行真回执"
+ },
+ {
+  "k": 481,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "交接完成 · 依约静交"
+ },
+ {
+  "k": 482,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "手背相擦，九行回执无声落入对方掌心。你目视前方走出窄街，没有回头。袖口里那张左下角没有红铅笔短杠的字条，你一路按着，没舍得扔。"
+ },
+ {
+  "k": 483,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "中缝里的一个安字"
+ },
+ {
+  "k": 484,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "交接完成 · 末行补注"
+ },
+ {
+  "k": 485,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你在第九行底下用铅笔细细写下“九行无误，不必罚抄”，对折两次。手背擦过，回执离手。你没有看他的脸。"
+ },
+ {
+  "k": 486,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "红铅笔的回音"
+ },
+ {
+  "k": 487,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "交接完成 · 江边空饵"
+ },
+ {
+  "k": 488,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "草帽人无声接走真回执的同一刻，你抽出外层信封里的纸撕碎，在空信封背面写下四个字：“天台风大。”你把它留在街角报箱旁，替撤离的同志再拖住灰鹭整整一夜。"
+ },
+ {
+  "k": 489,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "江边空饵"
+ },
+ {
+  "k": 490,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：停半步看一眼报童手里的晚报中缝，会解锁第三条反制灰鹭的战术结局。"
+ },
+ {
+  "k": 491,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：无论选择静交、末行补注还是反放空饵，都会顺利结案并解锁对应归档结局。"
+ },
+ {
+  "k": 492,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：按你的判断完成交接选择即可结案。"
+ },
+ {
+  "k": 493,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "九行真回执安全送达。本期《沪上密档 1949》播报完毕，外滩背街的风声，替我们记住了这一天。"
+ },
+ {
+  "k": 494,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请选择你的终局交接方式。"
+ },
+ {
+  "k": 495,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "三种终局方式都能安全送出九行真回执，按你此刻最想守住的地下规矩或心意抉择即可。"
+ },
+ {
+  "k": 496,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "在第一步先停半步审视晚报中缝，会看穿灰鹭最后的破绽并多出一条反制策略选项。"
+ },
+ {
+  "k": 497,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "在分支界面顺着两步抉择完成无声交接，即可进入对应的 1949 拂晓终章。"
+ },
+ {
+  "k": 498,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "1949 外滩背街谍战播客：弃江走巷，用九处石墙铁证甩开灰鹭"
+ },
+ {
+  "k": 499,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【硬核推理 · 真实悬案播客流 · 上海外滩背街】\n欢迎收听本期《沪上密档 1949》。那年五月，东北方向的炮声一天近过一天。三年来每个星期六，晚报中缝都会登出一个铅字“安”，那是上线“抄写员”的平安暗号。可这个星期六，“安”断了，取而代之的是一则模仿他口气的假启事：“别管信封，上天台看江。”\n启事能伪造，图章会落网，唯独外滩背后第二排老石街的建筑、门牌与路名改不了。你揣着双层信封与九行空白回执，避开江边开阔地带，沿福州路—江西中路—九江路—四川中路—虎丘路—圆明园路—滇池路逐一核验街头暗码，在对手“灰鹭”合围前完成零差错交接。\n全程公共人行道约 1.45 公里（75–90 分钟），无需进楼或消费，适合热爱民国谍战史料、城市建筑观察与逻辑推理的玩家。"
+ },
+ {
+  "k": 500,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "密信"
+ },
+ {
+  "k": 501,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "上海市黄浦区·福州路—江西中路—九江路—四川中路—虎丘路—圆明园路—外滩背街"
+ },
+ {
+  "k": 502,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.01 弃江走巷：外滩第二立面"
+ },
+ {
+  "k": 503,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "晚报中缝的“安”字断了，江边天台明显是灰鹭布下的死局。你立刻折进外滩背后第二排石街——从福州路镜像双楼、老工部局街区到九江路红砖礼拜堂，这一集我们跟着双层信封，边甩尾行边核对前三行铁证。"
+ },
+ {
+  "k": 504,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "1949 年 5 月，一个星期六的下午。空气潮得能拧出水，东北方向的炮声闷闷地滚过来，一阵紧，一阵松。\n\n福州路上，报童把晚报举过头顶，嗓子早就喊哑了。你付了钱，比上个星期又贵了一截。\n\n你把晚报翻到中缝，从上往下找了两遍。\n\n没有「安」。"
+ },
+ {
+  "k": 505,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年了，每个星期六，抄写员都在中缝最底下登一个字：安。\n\n他是你的上线。你不知道他叫什么，只认得他的字：横平竖直，一笔不苟。你在回执上写错一个字，他会用红铅笔圈出来，批四个字：「罚抄十遍。」有一回你把「撤」写成「撒」，他批完罚抄，又补了一行：「撒出去的，收不回来。」\n\n他核过的每一张纸，左下角都有一道红铅笔短杠。那一道杠的意思是：我看过了，放心走。"
+ },
+ {
+  "k": 506,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三年前你接下这条线，接的是一个空位。前一个人有一天没再来，抄写员只说了两个字：「换人。」你没有问。规矩是不问。\n\n那以后，你们一直走江边。江风大，人多，号外声能盖住一切。海关大楼的钟每一刻敲一回，你们就靠那钟声对时间。\n\n直到上个月，抄写员忽然把路线换了，没说为什么。"
+ },
+ {
+  "k": 507,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天的中缝里只有一则启事，是他的口气：「别管信封。上来，天台，能看见整条江。」\n\n你又读了一遍。口气是他的，可铅字看不出是谁的手。末尾印着你们的小三角。\n\n那是他自己刻的一枚木头图章，指甲盖大。三年里，它只盖在你的回执背面，从没上过报。\n\n他从不在报上说正事。你后背一点点发凉。"
+ },
+ {
+  "k": 508,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "上个星期六，戴草帽的交通员和你擦肩而过，手背一碰，塞给你的不是平常的字条，是一只牛皮纸双层信封。信封上是抄写员的字：「哪个星期六中缝里没有『安』，就带上它出门。」\n\n那时你还笑他多心。\n\n外层第一行：「别走江边，他们在江边等你。走第二排的街。」内层封着一份名单，封口四个字：走完再拆。"
+ },
+ {
+  "k": 509,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "信封里还夹着一张空白回执，一共九行。每核对一处，写一行。九行写满，送到真正的接头点，名单上的人才知道你还干净，才敢动身。\n\n戒严以后，天一擦黑，街口就拉起铁丝网、站上岗哨。\n\n你抬头看了一眼钟表行橱窗里的钟：三点过一刻。九行，得赶在天黑以前写满。"
+ },
+ {
+  "k": 510,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "冒他口气的人，你们叫他灰鹭。没人见过他，只知道他学谁的口气都像。听说他学过一个跑单帮的口音，连那人的老婆都认错了。\n\n可他知道天台，知道江边，知道小三角——这些，原本只有自己人知道。\n\n你把晚报叠成一小块，揣进贴胸的口袋，和那只信封放在一起。"
+ },
+ {
+  "k": 511,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你顺着福州路往东走。\n\n雨刚停，路面泛着一层水光。书局的橱窗里摆着字帖和新到的课本，笔墨庄门口飘出一股墨汁混着潮气的味道。一辆黄包车从你身边擦过去，车夫回头吆喝了一声。江那边，一声汽笛拖得很长。\n\n前面就是江西中路口。抄写员教过你：别人说的先放一边，先看。\n\n第一行，从你亲眼看见的东西开始。"
+ },
+ {
+  "k": 512,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "福州路和江西中路的路口。三轮车、黄包车从四个方向挤过来，又散开。四个街角都立着楼。\n\n外层第一张卡片左下角划着抄写员惯常的红铅笔短杠，纸面只有一句：「四个角里，有一对是照着镜子造的。它们夹着的那条路，就是回执的第一行。」\n\n报童从你身边跑过，又在喊号外。你没有买。\n\n你退到西侧墙根，先把东面隔街相对的镜像双楼看清，再隔着福州路望向北面那座占满一整个街区的石楼，平端起罗盘锁定第一段暗线。"
+ },
+ {
+  "k": 513,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "外层第一张密笺：四角的一对"
+ },
+ {
+  "k": 514,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第一行：福州路口。\n\n卡片背面是抄写员的字：「下一行在北边那栋石楼身上。沿江西中路往北走一个路口，到它的转角停下，回头看它有多大。」\n\n起步的时候，你想起他说过的一句话：镜子最会骗人，左右明明是反的，看着却一模一样。\n\n报上的启事，也一样。"
+ },
+ {
+  "k": 515,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 四马路口"
+ },
+ {
+  "k": 516,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "隔福州路相望的这一对大楼，是公和洋行在 1930 年代初设计的对称双子：汉弥登大楼和都城饭店。它们的转角、层数和顶部收分互为镜像，是老上海「四马路口」的地标组合。\n\n福州路旧称四马路。老上海以南京路为大马路，往南依次称二马路、三马路、四马路、五马路——这套老称呼，后面抄写员留下的附页里还会用到。\n\n【1949 沪上暗线彩蛋】同一个路口，江西中路 200 号的原金城银行旧址，正是《给后来的人》里商务印书馆老排字工「老铅」念了一辈子的善本保险库——在同一片老街区里，有人护书，有人护信。"
+ },
+ {
+  "k": 517,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "往北一个路口。你停在转角，回头看：这栋楼一直延伸到你刚才站过的福州路口，一栋就是一整个街区。\n\n第二张卡片是手画的长方形，四条边写着四条路名：福州路、河南中路、江西中路，第四条被涂黑了。是抄写员自己涂的——卡片落进别人手里，也只是半张地图。旁边一行小字：「我能涂掉我的字，涂不掉路牌。」卡片左下角，照例有一道红铅笔短杠。他核过的东西都要划这一道，跟在你的回执上圈错字是同一支笔。\n\n转角有两块路牌。一块是你一路走来的江西中路，另一块，就是被涂黑的那一边。"
+ },
+ {
+  "k": 518,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "外层第二张密笺：被涂掉的一边"
+ },
+ {
+  "k": 519,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第二行：汉口路。\n\n卡片背面：「这栋楼从前是租界的衙门，如今挂着市政府的牌子。四面临街，每一面都体面。外滩那排楼不一样，只把正面朝着江。记住：所有人都盯着正面的时候，背面最安全。」\n\n下面还有一行：「路名我从不替你写进回执。九行里，每一行都得是你自己抬头读到的。接头的人一对就知道，这张回执是走出来的，不是抄出来的。」\n\n你还是买了一份号外。中缝里，灰鹭换了个说法：「老地方见。江边，跟从前一样。还记得那座红砖礼拜堂吗？一排圆顶的窗。」\n\n跟从前一样。你在这四个字上停了很久。\n\n下一行在北边一个路口：九江路上，有一座红砖礼拜堂。沿江西中路继续往北，到它的院墙外停下。"
+ },
+ {
+  "k": 520,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 老市府大楼"
+ },
+ {
+  "k": 521,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这栋占满整个街区的大楼，是原公共租界工部局大楼，1914 年动工、1922 年建成，四面分别临汉口路、江西中路、福州路、河南中路。工部局是当年公共租界的行政机构，这栋楼就是它的总部。\n\n1949 年 5 月 28 日，上海市人民政府在这栋楼里挂牌成立，首任市长陈毅在这里完成了对旧市政府的接管。此后多年，上海人管它叫「老市府大楼」。"
+ },
+ {
+  "k": 522,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "红砖墙，一圈铁栏。老上海管它叫红礼拜堂。\n\n第三张卡片上画着你们的小三角，旁边是抄写员的字：「三角是在这儿定下的。先别猜这座堂叫什么，替我看一样东西：它的窗。另外，别进去跟着唱诗，你跑调。」\n\n你差点笑出声。这种时候，他还惦记着你跑调。\n\n隔着院墙，找一扇大窗，只看它最顶端的轮廓——顺手把这扇窗拍进底片，看它究竟是不是灰鹭口中那排「圆顶的窗」。"
+ },
+ {
+  "k": 523,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第三张密笺与灰鹭号外对照"
+ },
+ {
+  "k": 524,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第三行：尖拱。\n\n卡片翻面：「两条弧线往上收，收成一个尖。这座堂叫三一堂，三个位格，一个身份。我把三角刻成一枚小图章，是给自己立的规矩：一条消息，要有三样东西互相对得上，才算是我。」\n\n「哪天连图章也落到别人手里，就别认图章了。从这里起，只有街上的字算数。」\n\n你摸出那份号外。「一排圆顶的窗」，可你刚刚亲眼看过，窗顶是尖的。灰鹭记得这座堂，却没站在这里好好看过一眼。\n\n启事末尾的小三角，和他的图章一模一样。\n\n那枚图章，他从不离身。\n\n下一行在东边：沿九江路往东，走到四川中路口。他在信封里留了一页话，要你到那儿再看。"
+ },
+ {
+  "k": 525,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 圣三一堂"
+ },
+ {
+  "k": 526,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这座红砖礼拜堂是圣三一堂，1866 年动工、1869 年落成，设计出自英国建筑师乔治·吉尔伯特·斯科特，是上海现存最早的基督教堂之一。因为通体红砖，老上海叫它「红礼拜堂」。\n\n哥特复兴式的尖拱窗和 1893 年加建的钟楼是它的标志。教堂近年经整体修缮，2017 年获联合国教科文组织亚太地区文化遗产保护奖。「三一」指基督教的三位一体：三个位格，一个神。"
+ },
+ {
+  "k": 527,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执写了三行：一对镜像的楼，一条被涂黑的路，一扇尖拱窗。\n\n三角不算数了。可灰鹭手里，为什么会有他的图章？他为什么说「老地方」？他怎么知道你们从前走江边？\n\n往东去四川中路。抄写员留下的那页话在等你，也许答案也在。"
+ },
+ {
+  "k": 528,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.02 马路序数：藏在路牌里的密电"
+ },
+ {
+  "k": 529,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "抄写员留下的这一页没有明码，只有老上海东西向马路的序数与几条改过名的旧街。穿行四川中路、北京东路与虎丘路，这一集我们要在暴露之前，把历史路名还原成可以落纸的交通密码。"
+ },
+ {
+  "k": 530,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "又一份号外。中缝里，灰鹭第三次催你往江边去：「你应该已经看得见江了。」\n\n你站在四川中路上。两边是高高的石楼，把天夹成窄窄一条，一眼望不到江。\n\n他说的不是你眼前这条街。他说的，是一条他以为你会走的路。"
+ },
+ {
+  "k": 531,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "九江路口。信封里这一页不是卡片，是抄写员的字，比平常写得慢：\n\n「老上海管南京路叫大马路，往南一条一条数下去。你今天从哪条横路出发、跨过了哪条、现在站在哪条——把这三条的序数按行进先后连起来，就是这一页的数字。数字我不写。写下来的东西，都能被改。」\n\n这一页后面，附着一张旧称对照表。先抬头确认脚下这条横路的路牌，再把走过的三条，连同前面马上要跨过的那一条，按先后排顺。"
+ },
+ {
+  "k": 532,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "附页对照表：老上海东西向马路旧称表"
+ },
+ {
+  "k": 533,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第四行：432。\n\n这一页最底下，还有一行写得很急的小字：「……他们以为我还走江边。我没走，你也别走。从这儿沿四川中路往北，过南京东路，再过一条用湖命名的小街，都别停，到北京东路口再停。」\n\n「他们以为我还走江边。」你把这句又读了一遍。知道他从前走江边的人，不会太多。\n\n身后，报童追着人喊：「号外！号外！」你没回头。"
+ },
+ {
+  "k": 534,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 省名与城名"
+ },
+ {
+  "k": 535,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「大马路、二马路、三马路……」是老上海对租界里几条东西向马路的俗称：大马路南京路，二马路九江路，三马路汉口路，四马路福州路，五马路广东路。\n\n四川中路旧名 Szechuen Road。和江西路、河南路一样，南北向马路用中国省名，东西向用城市名，这是 1860 年代公共租界定下的路名规则，一直沿用到今天。你一路跨过的三条横路，正是那张规则表上的三座城市。"
+ },
+ {
+  "k": 536,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "北京东路口。一路上你过了南京东路，过了那条湖名小街，没有停。\n\n第五张卡片：「沿北京东路往东，下一个路口有条小街朝北拐进去。它换过名字。名字会换，路不会断。站在路口抬头，把它的新名字记下来。走进去，第一段路上，我给你留了两样东西。」\n\n报童追了你半条街，你接过一份号外，脚下没停。中缝里又是一则新启事：「江边风大，上来喝口热的。」\n\n他从不请人喝东西。金圆券一天一个价，他连自己的茶钱都要算。\n\n你沿北京东路往东走了一个路口。马路对面，一条小街朝北拐进去，路牌上是另一个名字。"
+ },
+ {
+  "k": 537,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第五张密笺：换了名字的路"
+ },
+ {
+  "k": 538,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第五行：虎丘路。\n\n卡片背面：「这条路从前叫博物院路，因为路上有一座博物院。门口挂着它的名字，谁也改不了。过了北京东路，沿虎丘路往北走，它就在路边，不远。」\n\n你等一辆军车开过去。一个报童把号外塞到你手里，中缝里一行：「我看见你了。」\n\n你抬头。街上只有三轮车，一个挎菜篮的老太太，和一个卖香烟的孩子。没有人在看你。"
+ },
+ {
+  "k": 539,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 博物院路"
+ },
+ {
+  "k": 540,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "虎丘路是四川中路东侧的一条小街，南起北京东路，北到苏州河边。它旧名博物院路，得名于 1874 年创馆、1932 年迁入此街新楼的老博物院，楼内曾设博物馆、图书馆和演讲厅。\n\n1952 年博物院关闭后，藏品移交上海文化部门：自然标本大多成了上海自然博物馆的家底，历史文物进了上海博物馆。楼换了主人，东西没有散。北京东路旧名领事馆路，因东端苏州河口曾是英国领事馆。"
+ },
+ {
+  "k": 541,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "「我看见你了。」你把这句话又读了一遍。\n\n真看见了，就不会一直叫你去江边。他是在猜，照着一条旧路线猜。\n\n可那条旧路线，是谁告诉他的？\n\n回执写到第五行。过北京东路，沿虎丘路走，博物院就在前面。"
+ },
+ {
+  "k": 542,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.03 灰鹭假讯：虎丘路的真伪对账"
+ },
+ {
+  "k": 543,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "对手灰鹭不断放出真假难辨的号外和口信，却改不动钉在虎丘路 20 号旧楼与石框大窗上的历史印记。这一集我们停在老博物院外，先查清旧根名，再把一路听来的传言与亲眼所见彻底对账。"
+ },
+ {
+  "k": 544,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "虎丘路比江边安静得多。没有号外，没有喇叭，你能听见自己的脚步声。\n\n抄写员说过：钉在墙上与史志里的字，是唯一可信的母本。"
+ },
+ {
+  "k": 545,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "信封里夹着一本薄薄的密码簿，锁扣上刻着四个空位。第六张卡片上，抄写员用红铅笔写着一行字：「楼以后也许会换招牌，可它的根名不会变。把创立这座博物院的四字机构名写上，密码簿就能翻开。」\n\n号外没再追来。这条小街太窄，报童不往里钻，他的猜测也跟不进来。"
+ },
+ {
+  "k": 546,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第六张剪报密笺：博物院旧志摘录"
+ },
+ {
+  "k": 547,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第六行：亚洲文会。密码簿翻开了。\n\n这一页没有地址，只画着同一面墙上一左一右两扇窗。两扇窗都被抹成了问号，中间一个加号。页边是抄写员的字：「往北退几步。我要你数的是边界，不是花纹。」"
+ },
+ {
+  "k": 548,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 原亚洲文会大楼"
+ },
+ {
+  "k": 549,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "虎丘路 20 号是原亚洲文会大楼，1932 年建成，当年属于皇家亚洲文会北中国支会，今天是上海外滩美术馆的馆舍。大楼是上海少见的「中式装饰艺术派」：西式的竖向线条上，嵌进了八卦纹样等中国元素。"
+ },
+ {
+  "k": 550,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你退到人行道外侧，入口左右两扇石框大窗同时进了视野。抄写员要你数的，是最外层石框的直边——两扇加起来的总数，就是密码簿里那一页的页码。\n\n可在真正翻开那一页之前，页边压着抄写员的最后一道防线：\n\n「翻开投递表之前，先把你亲眼核过的，和别人塞给你的话彻底分清。只要混进一条假话，那一页就成了催命符。」"
+ },
+ {
+  "k": 551,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "密码簿内页手绘：两扇窗的边界"
+ },
+ {
+  "k": 552,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第七行：16。\n\n第 16 号密页上，是六条投递记录和四个条件。这才是抄写员真正的投递表，信封外层那条路线只是给人看的。页眉一行字：「只去四条全满足的那一处。其余五处里，有一处是他们等你的地方。」\n\n页脚还有一行，字小得几乎看不清：「这张表是新的。旧的那张，从前只有两个人见过。」\n\n接下来不用再看楼了。顺着前方小口向东拐进安静的圆明园路步行街，找一处红砖墙根站定，把密页摊开。"
+ },
+ {
+  "k": 553,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 八角八卦窗"
+ },
+ {
+  "k": 554,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "这两扇窗的石框是八角形，窗内的格心用的是八卦纹样——「八卦窗」是这栋楼最常被拍的细节。1930 年代的装饰艺术派喜欢几何、直线与对称，设计师把中国纹样嵌入西式几何框里，成就了独一无二的「中式装饰艺术派」。"
+ },
+ {
+  "k": 555,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "第 16 号密页：六条记录，四个条件，只有一处是真的。\n\n旧的那张表，另一个见过它的人是谁？还有那枚小图章，它是怎么从抄写员身上，到了别人手里的？\n\n你心里已经有了答案，却不愿意先写下来。"
+ },
+ {
+  "k": 556,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.04 第十六号密页：窄街无声交接"
+ },
+ {
+  "k": 557,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "红砖墙根下摊开第十六号密页，六个候选接头点里藏着五处死局。用四条铁律筛出唯一安全的背江街口，再拐进滇池路窄街回头三秒——九行真回执究竟如何交出，由你按下最后决定。"
+ },
+ {
+  "k": 558,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "拐进圆明园路红砖步行街，老洋行外墙隔开了大马路的车声。回执还差两行——一行在纸上，一行在街上。"
+ },
+ {
+  "k": 559,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在圆明园路红砖墙根停下，把第 16 号密页摊开。\n\n街口又有人在卖号外。你买了一份，中缝里依旧催着：「上来。天台能看见整条江。」\n\n你把它和密页并排放着。灰鹭一路说的全是江：江边、看得见江、天台。\n\n密页上六行记录，四个条件。真的只有一处。"
+ },
+ {
+  "k": 560,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "第 16 号密页：六条投递记录与四个条件"
+ },
+ {
+  "k": 561,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执第八行：07，湖名小街口。\n\n你把今天买的号外一张张摊开，中缝的启事连起来读：「上来，天台。」「老地方，跟从前一样。」「你应该看得见江了。」「江边风大。」「我看见你了。」\n\n每一句，都在把你往江边推。天台，江边，看得见江——全是表上被划掉的那几种地方。\n\n灰鹭不是外人。旧的投递表，从前只有两个人见过：抄写员，和当年替他跑江边那条线的人。那个人后来不见了，你才接了他的位置。\n\n所以他学得像口气，记得老地方。可那枚小图章，抄写员从不离身。图章到了灰鹭手里，只能说明一件事：抄写员落到了他们手里。中缝里的「安」，就是这样断的。\n\n你攥着号外，手心全是汗。然后，你看懂了这些启事真正在说什么。\n\n灰鹭手里有图章，有口气，有人。可他还在报上一遍一遍地喊「江边」。他不知道新路线，不知道名单，不知道你是谁。\n\n这些，抄写员全都知道。\n\n他一个字也没说。\n\n湖名小街，就是你沿四川中路北行时走过却没停的那一条。顺着安静的圆明园路往南跨过北京东路，再向西折进那条窄街——绕个半圈走回头路，正好看看身后有没有人跟着。"
+ },
+ {
+  "k": 562,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 绕圈回头路"
+ },
+ {
+  "k": 563,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "在并行窄街绕半圈折回，是最经典也最可靠的反跟踪方法之一：跟着你的人要么在空街上骤停暴露，要么彻底跟丢。这份第 16 号密页的六条投递记录为剧情虚构，不对应任何真实场所的开放或经营状况。"
+ },
+ {
+  "k": 564,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你沿着圆明园路往南，过北京东路，向西拐进那条被外滩第一排大楼背影遮住的窄街。走到街口前，你忽然停住，回头。\n\n身后只有不紧不慢的行人，没有人跟着刹住脚步。路牌就在头顶，名字是一个云南大湖——滇池路。\n\n你在墙根拆开内层信封：名单上是一列代号，没有一个真名。每个代号后面空着一格，等九行回执送到，才有人去画勾。最后一行，是你的代号——他把你也写进了要撤走的人里。底下压着一张小字条，左下角破例没有红铅笔短杠：「你拆开这一封，说明中缝里已经没有『安』了。别来找我。他们问不出什么。」\n\n你在第九行工整落笔：滇池路。窄街那头，一名戴草帽的交通员正朝你缓步走来。"
+ },
+ {
+  "k": 565,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "内层信封字条：走完再拆（左下角无红铅笔短杠）"
+ },
+ {
+  "k": 566,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "回执离手了。九行字，你闭着眼也背得出：福州路口，汉口路，尖拱，432，虎丘路，亚洲文会，16，07，滇池路。每一行，都是你自己抬头读到的，一个错字也没有。他要是看见，红铅笔大概找不到地方落。\n\n走出窄街，报童还在喊最后一份号外。中缝里，是灰鹭的最后一则启事：「你在哪。」\n\n再没有下文。"
+ },
+ {
+  "k": 567,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "街史手记 · 滇池路与1949"
+ },
+ {
+  "k": 568,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "滇池路夹在外滩第一排大楼的背后，旧名仁记路，得名于路上的英商仁记洋行；后来改用云南滇池命名。外滩最亮的立面背后，是一条很少有人抬头的窄街。\n\n1949 年 5 月 27 日，上海市区解放，许多市民清晨推窗看见解放军战士和衣露宿街头、不入民宅；5 月 28 日，上海市人民政府在原工部局大楼（老市府大楼）挂牌成立。更早的 1931 年 4 月，顾顺章在汉口被捕叛变，钱壮飞截获密电火速报警，周恩来等人紧急转移机关、切断全部旧联络——地下工作最老的规矩：单线联系、不问名字、不看脸；能救所有人的，有时只是一个人的沉默。"
+ },
+ {
+  "k": 569,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "十来天后的一个清早，枪声停了。\n\n你推开窗。马路两边的屋檐下，睡满了当兵的，抱着枪，和衣躺在湿漉漉的人行道上。谁家的门都没敲。\n\n又过了一天，回执第二行那个路口上、占满一整个街区的那栋楼，换了新的主人。再一个星期六，你走向街角报摊，准备翻开晚报中缝。"
+ },
+ {
+  "k": 570,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 中缝里的一个安字"
+ },
+ {
+  "k": 571,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "手背相擦，九行回执无声落入对方掌心。你目视前方走出滇池路窄街，没有回头看草帽人的脸。下一个星期六清晨，油墨未干的晚报中缝里，那个熟悉的小号铅字“安”准时回来了。"
+ },
+ {
+  "k": 572,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你买了那份星期六晚报，翻到中缝。\n\n最底下，从前那个位置，登着一则只有一个字的启事：\n\n安。\n\n铅字不会歪，看不出写字的人瘦了多少，手上有没有伤。可只有他，会登这一个字。\n\n你在报摊前站了很久，把那张报纸折成很小的一块，和那张左下角没有红铅笔短杠的字条叠放在一起。你一直不知道他叫什么，他也从没问过你住在哪儿。往后很多年，你会在街上遇见很多写字好看的人。每一个，你都会多看一眼。\n\n这一路，你没回过一则启事，没往江边走一步，依约不看脸、一字不添交出九行真回执。\n\n他一个字也没说，你一个字也没读错。"
+ },
+ {
+  "k": 573,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 红铅笔的回音"
+ },
+ {
+  "k": 574,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "你在第九行底下用铅笔添了一句“九行无误，不必罚抄”。那是你和抄写员之间才懂的旧玩笑。再一个星期六，中缝的“安”字右下角多了一粒几乎看不见的油墨小红点——他读懂了。"
+ },
+ {
+  "k": 575,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你买下那份星期六晚报，翻到中缝最底格——那个横平竖直的铅字又回来了：\n\n安。\n\n你忽然想起滇池路交接前，自己在第九行底下偷偷补上的那句小字：「九行无误，不必罚抄。」\n\n又过了半个月，楼下门缝里塞进一只干净的牛皮纸信封，里面没有署名，只有你那张回执最底下的一截，被裁成窄窄一条：第九行「滇池路」，和你补写的那一句。那一句旁边，多了一道熟悉的红铅笔短杠，还工工整整批着四个字：「下不为例。」\n\n你把那一截纸条压在窗台的铜镇纸底下，在窗前笑了很久。枪声远去，上海天亮了。\n\n他一个字也没说，你一个字也没读错。"
+ },
+ {
+  "k": 576,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 江边空饵"
+ },
+ {
+  "k": 577,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "真回执在窄街无声离手的同时，写着“天台风大”的外层空信封被留在了街角报箱旁。灰鹭拣走空饵在江边又空守了整整一夜，而撤离名单上的人早已平安渡过苏州河。"
+ },
+ {
+  "k": 578,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那天傍晚留在报箱旁的外层空信封，替整条暗线多赢了一整夜。灰鹭派人死守江边天台直到天亮，等来的只有黄浦江上的雾气和一座空楼。\n\n那个星期六，街角报摊的晚报中缝，最底格干干净净印着那个久违的铅字：\n\n安。\n\n你在报摊边把那枚「安」字剪下来夹进旧书里。后来听说，旧档案清理时，有人在旧警察局一张办公桌的抽屉里，翻出一只被攥皱的空信封，上面只有江风吹湿的四个字：「天台风大。」\n\n而真正重要的人，全都安全等到了天亮。他一个字也没说，你一个字也没读错。"
+ },
+ {
+  "k": 579,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区福州路与江西中路交叉口西侧（公共人行道）"
+ },
+ {
+  "k": 580,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区江西中路北行第一个路口转角（老市府大楼东北角，公共人行道）"
+ },
+ {
+  "k": 581,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区九江路与江西中路交叉口红砖礼拜堂院墙外（公共人行道）"
+ },
+ {
+  "k": 582,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区九江路与四川中路交叉口（公共人行道）"
+ },
+ {
+  "k": 583,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区北京东路与虎丘路口南侧（公共人行道）"
+ },
+ {
+  "k": 584,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区虎丘路20号南段街边（公共人行道）"
+ },
+ {
+  "k": 585,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区虎丘路20号北侧（公共人行道）"
+ },
+ {
+  "k": 586,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区圆明园路步行街近北京东路北侧（公共人行道）"
+ },
+ {
+  "k": 587,
+  "topic": 9913101,
+  "topicName": "密信",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "上海市黄浦区滇池路与四川中路交叉口（公共人行道）"
+ },
+ {
+  "k": 588,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 1 站 · 中环 7 号码头：港片旋律暗号"
+ },
+ {
+  "k": 589,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在中环 7 号天星码头戴上耳机听这段弦乐，猜出阿岚留下的经典香港电影暗号。"
+ },
+ {
+  "k": 590,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "上午十点零七分，你站在中环 7 号天星码头外，绿白相间的渡轮刚靠岸，汽笛声沉沉压过维多利亚港。\n阿岚失约了。你低头划开通讯录，她的名字像受了潮的钢笔墨水，正肉眼可见地变浅。紧接着，手机自动弹出一条她在十点整预留的加密语音，里面没有人声，只有一段缠绵又克制的提琴华尔兹——这是香港影史最让人念念不忘的旋律之一。\n戴宁在耳机里轻声说：“这是阿岚设下的第一道锁。如果连香港电影里最经典的名字你都答不出来，奥津就会把她的记忆先抹掉一半。”点击播放键，听出这段旋律出自哪部香港经典电影。"
+ },
+ {
+  "k": 591,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "点击播放音频，这段由梅林茂作曲的《Yumeji's Theme》出自哪部经典香港电影？"
+ },
+ {
+  "k": 592,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "听阿岚留在天星码头的加密录音：这段梅林茂《Yumeji's Theme》出自王家卫执导的哪部香港经典电影？"
+ },
+ {
+  "k": 593,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "戴上耳机点击播放键，猜出阿岚设下的港片片名暗号"
+ },
+ {
+  "k": 594,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《花样年华》"
+ },
+ {
+  "k": 595,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "答对了。2000 年王家卫执导、梁朝伟与张曼玉主演的《花样年华》，梅林茂这首《Yumeji's Theme》每一次响起，都是 1960 年代香港街头最克制的擦肩与失约。"
+ },
+ {
+  "k": 596,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《重庆森林》"
+ },
+ {
+  "k": 597,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《重庆森林》的代表配乐是《California Dreamin'》和王菲的《梦中人》，不是这段华尔兹弦乐。"
+ },
+ {
+  "k": 598,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《阿飞正传》"
+ },
+ {
+  "k": 599,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《阿飞正传》让人记住的是“一分钟朋友”和拉丁风吉他配乐，再细听这段慢板提琴旋律。"
+ },
+ {
+  "k": 600,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "《甜蜜蜜》"
+ },
+ {
+  "k": 601,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "《甜蜜蜜》贯穿着邓丽君的歌声，而这段大提琴与小提琴交织的旋律来自王家卫的另一部经典。"
+ },
+ {
+  "k": 602,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：这是王家卫 2000 年执导的经典港片，由梁朝伟饰演周慕云、张曼玉饰演苏丽珍。"
+ },
+ {
+  "k": 603,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：电影讲 1960 年代香港公寓里一对邻居在雨夜面摊和窄梯间反复擦肩的克制情愫，片名四个字。"
+ },
+ {
+  "k": 604,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：《花样年华》。"
+ },
+ {
+  "k": 605,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "《花样年华》解码成功！阿岚留下的第一张船期暗签随之展开，上面只写着两个字：“天星。”——像电影里无数次在楼梯口错过的瞬间，今天你不能再错过她。转身面向码头钟楼南侧，进入第二站。"
+ },
+ {
+  "k": 606,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "片名还没对上。再听两秒这段标志性的慢板华尔兹弦乐——想想穿旗袍走在雨夜香港街头的苏丽珍与周慕云。"
+ },
+ {
+  "k": 607,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "暗签说一个字在夜空发亮、一个字落进海里。抬头看闸口招牌和渡轮船身上的中文名号，开头两个字就是。"
+ },
+ {
+  "k": 608,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "往返尖沙咀的绿白渡轮全称「天星小轮」：只点「天」「星」两个字，不带「码头」或「小轮」。"
+ },
+ {
+  "k": 609,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「天星」。"
+ },
+ {
+  "k": 610,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 2 站 · 码头钟楼：十点航向"
+ },
+ {
+  "k": 611,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在码头钟楼南侧记牢永不改期的十点刻度，举起罗盘对准走进中环市区的航向。"
+ },
+ {
+  "k": 612,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到中环 7 号码头钟楼南侧，抬头看一眼钟面。这座钟楼并不是老天星码头的原件，而是 2006 年随新码头重建的复刻，却依然保留着维港最熟悉的报时声。\n戴宁在耳机里提醒你：“阿岚离港前，特意把每一场重要见面都定在上午十点。现在她的信号正从海边往中环腹地移动——背对维多利亚港，面向中环高楼与行人天桥的方向，端平手机，把罗盘对准走进市区的航向。”"
+ },
+ {
+  "k": 613,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "背对维港、面向中环市区与行人天桥（南偏西约 190°），端平手机稳住 2 秒锁定追踪方向。"
+ },
+ {
+  "k": 614,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.compass.kicker",
+  "flag": null,
+  "zh": "码头钟楼 · 对准走进中环的航向"
+ },
+ {
+  "k": 615,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.compass.hint",
+  "flag": null,
+  "zh": "背对维港、面向中环市区与行人天桥（南偏西约 190°）端平手机稳住 2 秒"
+ },
+ {
+  "k": 616,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.compass.skipText",
+  "flag": null,
+  "zh": "若码头金属结构干扰罗盘，可跳过并沿天桥走向德辅道中。"
+ },
+ {
+  "k": 617,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：把海面留在身后，正面朝向中环写字楼群和行人天桥入口。"
+ },
+ {
+  "k": 618,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：端平手机对准南偏西约 190°（160°–220° 均可）稳住 2 秒。"
+ },
+ {
+  "k": 619,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：面向南偏西约 190° 稳住 2 秒，若码头金属干扰罗盘可直接跳过。"
+ },
+ {
+  "k": 620,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "追踪航向校准完成。沿着冷气连廊与天桥步入中环腹地，下一站我们在皇后像广场北侧停步，核对中环百年填海改写的海岸线。"
+ },
+ {
+  "k": 621,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "方向还偏了一点，背对维港慢慢转向南偏西（约 190°）稳住两秒，或直接点击跳过。"
+ },
+ {
+  "k": 622,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "背对码头海面，面向高楼林立的中环市区与行人天桥方向，大致为南偏西 190°。"
+ },
+ {
+  "k": 623,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "方位角落在 160°–220° 区间稳住 2 秒即通过；若码头铁架干扰磁力，可直接点跳过。"
+ },
+ {
+  "k": 624,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "面向中环市区（约 190°）稳住 2 秒，或点击跳过继续前行。"
+ },
+ {
+  "k": 625,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 3 站 · 皇后像广场：消失的海岸线"
+ },
+ {
+  "k": 626,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在皇后像广场北侧，把四处中环地标与它们真实的海岸填海身世一一配对。"
+ },
+ {
+  "k": 627,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走下天桥来到皇后像广场北侧，车流在德辅道中与干诺道中之间川流不息，很难想象一百多年前，你脚下站的位置原本是拍打着浪花的维港海岸。\n阿岚在修书工坊翻过一份 1890 年代的中环填海档案。她曾感叹：“香港连海岸线都在不停往北推，路名也跟着一层一层盖上去，如果没人记得旧名字，旧海岸就真的消失了。”\n奥津正是利用了这种遗忘。现在对照档案，把眼前四处中环地标与它们真实的旧日海岸身世一一连线，先替维港守住这一页地名史。"
+ },
+ {
+  "k": 628,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "将四处香港中环现今地标与对应的历史海岸身世一一连线。"
+ },
+ {
+  "k": 629,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.prompt",
+  "flag": null,
+  "zh": "站在皇后像广场北侧，把四处香港中环地标与旧日海岸身世一一连线："
+ },
+ {
+  "k": 630,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "德辅道中（Des Voeux Rd C）"
+ },
+ {
+  "k": 631,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "干诺道中（Connaught Rd C）"
+ },
+ {
+  "k": 632,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "中环 7 号码头钟楼"
+ },
+ {
+  "k": 633,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.left.label",
+  "flag": null,
+  "zh": "皇后像广场（Statue Square）"
+ },
+ {
+  "k": 634,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "2006 年随新码头新建 · 非旧楼原件"
+ },
+ {
+  "k": 635,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "旧称宝灵海旁中 · 1904 年前老海旁"
+ },
+ {
+  "k": 636,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "1890 年代填海辟建的临海广场"
+ },
+ {
+  "k": 637,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.match.right.label",
+  "flag": null,
+  "zh": "1890 年代填海北推的新海旁干道"
+ },
+ {
+  "k": 638,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：上一站刚提过中环 7 号码头钟楼是 2006 年新建；皇后像广场对应“临海广场”。"
+ },
+ {
+  "k": 639,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：德辅道中在 1904 年定名前叫“宝灵海旁中”；更靠海的干诺道中则是填海北推后修起的新海旁路。"
+ },
+ {
+  "k": 640,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：德辅道中↔宝灵海旁中；干诺道中↔填海北推新海旁路；7号码头钟楼↔2006年新建；皇后像广场↔1890年代临海广场。"
+ },
+ {
+  "k": 641,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "四条海岸档案全部归位。就在最后一根连线接通的瞬间，耳机里传来一声极轻的电流杂音——是阿岚的声音。顺着广场南侧走向终审法院。"
+ },
+ {
+  "k": 642,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "还有一条地标身世连岔了。先锁死 2006 年新建的码头钟楼和皇后像广场，再区分德辅道中与干诺道中。"
+ },
+ {
+  "k": 643,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "街牌英文就是线索：Des Voeux 是港督，Connaught 是公爵。在档案时间轴里找到他们各自留下名字的那一步。"
+ },
+ {
+  "k": 644,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "德辅道中就是 1904 年改了名的旧海旁「宝灵海旁中」；干诺道中是 1890 年代填海北推后的新海旁路；钟楼 2006 年随新码头新建；皇后像广场是同一轮填海辟出的临海广场。"
+ },
+ {
+  "k": 645,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "德辅道中↔宝灵海旁中；干诺道中↔填海新海旁；7号码头钟楼↔2006 年随新码头新建；皇后像广场↔填海临海广场。"
+ },
+ {
+  "k": 646,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 4 站 · 终审法院：蒙眼女神的天平"
+ },
+ {
+  "k": 647,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "远观终审法院楼顶蒙眼正义女神像，把阿岚留守与远行的六件心事分归天平两盘。"
+ },
+ {
+  "k": 648,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "走到皇后像广场东侧，花岗岩筑成的香港终审法院大楼静静矗立在眼前。抬头望向三角形山墙顶端——蒙眼的正义女神一手持剑、一手高举天平。\n耳机里断断续续传来阿岚昨夜录下的自白：“我不是不想告别，我是怕站在你面前，天平往哪边沉我都受不了。一边是修书工坊的旧木章和中环中文街牌，一边是门口立了一个礼拜的单程登机箱……”\n原来奥津能趁虚而入，是因为阿岚自己也在拉扯。替她在正义女神的天平上把这六条记号分清轻重，听懂她没有说出口的犹豫。"
+ },
+ {
+  "k": 649,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "对照阿岚的语音档案，将六条记号分入“留下守望”与“远行启程”两盘天平。"
+ },
+ {
+  "k": 650,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.prompt",
+  "flag": null,
+  "zh": "替阿岚把这六条牵挂分别放进终审法院天平的左右两盘："
+ },
+ {
+  "k": 651,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "天平左盘 · 留下守望的砝码"
+ },
+ {
+  "k": 652,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.bins.label",
+  "flag": null,
+  "zh": "天平右盘 · 远行启程的砝码"
+ },
+ {
+  "k": 653,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "中环街牌上熟悉的中文那一行"
+ },
+ {
+  "k": 654,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "中环街牌上指向远方的英文那一行"
+ },
+ {
+  "k": 655,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "工坊抽屉里刻着「安渡」的旧木章"
+ },
+ {
+  "k": 656,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "玄关立了一礼拜的登机箱与单程机票"
+ },
+ {
+  "k": 657,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "每逢要紧事都约在上午十点的码头钟楼"
+ },
+ {
+  "k": 658,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.classify.items.label",
+  "flag": null,
+  "zh": "异乡陌生街口等着重新拼读的外文路牌"
+ },
+ {
+  "k": 659,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：属于香港中环、修书工坊和十点约定的放左盘；属于离港、机票和外文街口的放右盘。"
+ },
+ {
+  "k": 660,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：中文街牌、安渡木章、十点钟楼在左盘；英文街牌、单程机票、陌生外文路牌在右盘。"
+ },
+ {
+  "k": 661,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：左盘=中文街牌/安渡旧木章/十点钟楼；右盘=英文街牌/登机箱机票/外文路牌。"
+ },
+ {
+  "k": 662,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "天平左右各落三枚砝码，恰好持平。阿岚在录音结尾轻声说：“有些东西就算被运到很远的地方，最后还是能回家的。”她指的是下一站——汇丰总行门前那对铜狮。"
+ },
+ {
+  "k": 663,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "有几枚砝码放偏了。按“留在香港的旧物与约定”和“远行离港的意象”重新分一下。"
+ },
+ {
+  "k": 664,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "街牌上的中文、工坊抽屉里刻着「安渡」的旧木章、上午十点码头看钟之约，都属于留在香港的牵挂。"
+ },
+ {
+  "k": 665,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "街牌英文、门口立了一礼拜的登机箱与机票、远方陌生外文路牌，都属于远行启程的砝码。"
+ },
+ {
+  "k": 666,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "留下守望：中文街牌、「安渡」旧木章、十点看钟；远行启程：英文街牌、登机箱机票、陌生外文路牌。"
+ },
+ {
+  "k": 667,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 5 站 · 汇丰门前：跨海归来的铜狮"
+ },
+ {
+  "k": 668,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在汇丰总行德辅道中门前公共人行区，拍下铜狮或建筑门廊轮廓留作档案。"
+ },
+ {
+  "k": 669,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿着德辅道中走几步，就到了香港汇丰总行大厦的宽阔门廊前。一对铸于 1935 年的青铜狮子——张口吼叫的“史提芬”与闭口沉静的“施迪”——正守在入口两侧。\n戴宁在耳机里翻开了一段真实的香港战史：1942 年日占时期，这对铜狮曾被强行拆下运往日本大阪船坞，险些被回炉熔成军火原料；战后美军在大阪仓库认出它们，漂洋过海送回中环原位，狮身上至今留着当年留下的弹痕。\n阿岚最喜欢站在这里看它们，说“连漂洋过海的铜狮都能找回自己的位置”。站在人行区避开路人正脸，拍下铜狮或门廊轮廓，存进今天的寻人档案。"
+ },
+ {
+  "k": 670,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "站在德辅道中公共人行区，拍下汇丰总行门前铜狮或入口门廊轮廓。"
+ },
+ {
+  "k": 671,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.photoCheck.title",
+  "flag": null,
+  "zh": "德辅道中 · 汇丰铜狮留影"
+ },
+ {
+  "k": 672,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.photoCheck.shotNote",
+  "flag": null,
+  "zh": "站在人行区拍摄汇丰门前铜狮或建筑门廊，避开路人正脸"
+ },
+ {
+  "k": 673,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.photoCheck.cardTitle",
+  "flag": null,
+  "zh": "中环铜狮 · 失而复得"
+ },
+ {
+  "k": 674,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.photoCheck.requirement",
+  "flag": null,
+  "zh": "画面可见汇丰门前铜狮或总行大楼入口门廊轮廓，不拍陌生人正脸"
+ },
+ {
+  "k": 675,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：站在公共人行区把汇丰门前铜狮或钢铁门廊收入画面即可，不必触碰铜狮。"
+ },
+ {
+  "k": 676,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：注意避开路人正脸；若围观游客较多，可直接点击跳过继续。"
+ },
+ {
+  "k": 677,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：拍下铜狮或门廊外观（或点击跳过）即可归档。"
+ },
+ {
+  "k": 678,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "影像归档完毕。你注意到照片角落里，阿岚的备忘录刷新出一张泛黄的大阪船坞移交单复印件——带着这份线索，往西走几步到毕打街口。"
+ },
+ {
+  "k": 679,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "画面里铜狮或门廊轮廓不够清晰，稍微调整站位重拍，或者直接跳过继续前行。"
+ },
+ {
+  "k": 680,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "在汇丰总行德辅道中一侧入口外即可看到一对铜狮，退后两步连同建筑门廊拍下即可。"
+ },
+ {
+  "k": 681,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "切勿触摸狮爪，避开路人正脸；若现场人潮密集或光线太暗，可直接点击跳过。"
+ },
+ {
+  "k": 682,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "拍下汇丰门前铜狮或总行入口门廊轮廓（或跳过）即可继续前往毕打街。"
+ },
+ {
+  "k": 683,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 6 站 · 毕打街口：大阪移交单的年份"
+ },
+ {
+  "k": 684,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在毕打街口核对大阪船坞移交单上的“昭和二十一年”，换算出铜狮归港的公元年份。"
+ },
+ {
+  "k": 685,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "转到毕打街口，眼前是百年红砖毕打行与川流不息的叮叮车。你点开阿岚刚传来的那张旧单据扫描件——那是 1940 年代大阪船坞的物资移交清单，落款写着“昭和二十一年”。\n戴宁在耳机里补了一句提示：“别凭直觉乱猜，昭和元年就是公元 1926 年。算错一年，阿岚通讯录里的名字就会再淡一格。”站在毕打街口，把“昭和二十一年”精准换算成公元年份，记住一对铜狮真正回到中环原位的那一年。"
+ },
+ {
+  "k": 686,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "汇丰铜狮战后由大阪运回中环，移交单落款“昭和二十一年”是公元哪一年？"
+ },
+ {
+  "k": 687,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "按“昭和元年 = 公元 1926 年”换算，大阪移交单上的“昭和二十一年”是公元哪一年？"
+ },
+ {
+  "k": 688,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对真实战后归还史料，锁住阿岚的记忆锚点"
+ },
+ {
+  "k": 689,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1946 年"
+ },
+ {
+  "k": 690,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "分毫不差。1926 + 20 = 1946 年，汇丰铜狮“史提芬”与“施迪”于 1946 年 10 月正式重返香港中环原位。"
+ },
+ {
+  "k": 691,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1947 年"
+ },
+ {
+  "k": 692,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "多加了一年——昭和元年本身就是 1926 年，二十一年是在 1926 上加 20，不是加 21。"
+ },
+ {
+  "k": 693,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1945 年"
+ },
+ {
+  "k": 694,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "1945 年是二战结束的昭和二十年，铜狮办完手续海运回港是在次年。"
+ },
+ {
+  "k": 695,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "1942 年"
+ },
+ {
+  "k": 696,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "1942 年是铜狮被日军拆走运往日本的年份，不是它们归家的年份。"
+ },
+ {
+  "k": 697,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：日本年号换算公式是：元年年份 + (年数 - 1)。"
+ },
+ {
+  "k": 698,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：昭和元年是 1926 年，所以昭和二十一年 = 1926 + 20。"
+ },
+ {
+  "k": 699,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：1946 年。"
+ },
+ {
+  "k": 700,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "1946 年确认归档。通讯录里阿岚的名字止住了变浅的趋势。现在顺着坡道往上走，穿过毕打街拐向德己立街——记得 10 点后可以借半山扶梯省力上山。"
+ },
+ {
+  "k": 701,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "年份算偏了一点。记住昭和元年就是 1926 年，昭和二十一年等于 1926 加 20。"
+ },
+ {
+  "k": 702,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "年号从「元年」数起：昭和元年 = 1926 年，昭和二年 = 1927 年……往后每过一年加 1。"
+ },
+ {
+  "k": 703,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "昭和二十一年 = 1926 + 20。别把 21 整个加上去——那样会多算一年。"
+ },
+ {
+  "k": 704,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是 1946 年（昭和二十一年）。"
+ },
+ {
+  "k": 705,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 7 站 · 德己立街：逆序的中环年轮"
+ },
+ {
+  "k": 706,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "抬头认准 D'AGUILAR 街牌，打破步行先后，按真实历史年份由早到晚排齐四处地标。"
+ },
+ {
+  "k": 707,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "沿着坡道走上德己立街，抬头看墙角那块黑字白底的“D'AGUILAR STREET”双语路牌。中环最奇妙的地方就在这里：你今天是从海边往山上走，但在香港城市史里，越往山坡高处走，街道和建筑往往越古老。\n戴宁在耳机里说：“奥津最擅长打乱时间线。你先走了 7 号码头、德辅道中，最后才爬到德己立街和大馆，可它们建成的年代几乎完全是反过来的。别被脚下的步行顺序骗了，按真实历史年份，把这四处中环地标从最早排到最晚。”"
+ },
+ {
+  "k": 708,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "打破步行顺序，将四处香港中环地标按真实历史年份由最早排到最晚。"
+ },
+ {
+  "k": 709,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.sort.prompt",
+  "flag": null,
+  "zh": "按真实成街或落成年份，将四处中环地标从最早排到最晚（最早放最上）："
+ },
+ {
+  "k": 710,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "现今中环 7 号码头钟楼（2006 年随新码头启用）"
+ },
+ {
+  "k": 711,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "德辅道中（1904 年告别宝灵海旁中正式定名）"
+ },
+ {
+  "k": 712,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "德己立街 D'AGUILAR（1840 年代旧城成街）"
+ },
+ {
+  "k": 713,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.sort.items.label",
+  "flag": null,
+  "zh": "荷李活道大馆（1864 年老警署营房落成）"
+ },
+ {
+  "k": 714,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：香港开埠初期先在半山坡道开街设署，后来才一步步向维港填海修路。"
+ },
+ {
+  "k": 715,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：年份线索非常明确：1840 年代德己立街 → 1864 年大馆营房 → 1904 年德辅道中 → 2006 年新码头钟楼。"
+ },
+ {
+  "k": 716,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：德己立街 → 荷李活道大馆 → 德辅道中 → 现今中环 7 号码头钟楼。"
+ },
+ {
+  "k": 717,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "逆序年轮全部归位。你沿着荷李活道继续前行几分钟，红砖与花岗岩围合而成的百年建筑群——大馆，已经出现在眼前。"
+ },
+ {
+  "k": 718,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "年轮顺序还有一格放反了。记住越靠山坡越老，越靠维港海边越新。"
+ },
+ {
+  "k": 719,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "注意反转：最靠海的 7 号码头钟楼 2006 年才随新码头启用，排在最后（最晚）；德辅道中 1904 年定名，排第三。"
+ },
+ {
+  "k": 720,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "最早的两处都在老城一侧：德己立街 1840 年代成街，比大馆里 1864 年落成的最老警署营房还要更早。"
+ },
+ {
+  "k": 721,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "从最早到最晚：德己立街（1840年代）→ 大馆最老的警署营房（1864年落成）→ 德辅道中定名（1904年）→ 现今 7 号码头钟楼（2006年）。"
+ },
+ {
+  "k": 722,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 8 站 · 大馆入口：倒置语音里的域多利"
+ },
+ {
+  "k": 723,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "站在荷李活道大馆门前，借大馆真实建筑群史料破译阿岚发来的倒置语音线索。"
+ },
+ {
+  "k": 724,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "踏入荷李活道大馆，高耸的红砖营房与百年老树瞬间把喧嚣的商业中环关在了墙外。\n刚站定，手机震了一下，阿岚发来一条杂音很重的倒置语音，你反复回放才听清里面唯一清晰的三个字：“域多利……我在广场北边等……”\n戴宁压低声音提醒你：“大馆不是一栋楼，而是香港开埠以来司法与警政合一的历史建筑群，由前中区警署、中央裁判司署和另一座以‘域多利’命名的古迹共同构成。先认清阿岚口中的‘域多利’究竟是这座大馆里的哪一处建筑，别在回声里走错方向。”"
+ },
+ {
+  "k": 725,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "荷李活道大馆由前中区警署、中央裁判司署以及哪一座以“域多利”命名的历史建筑群组成？"
+ },
+ {
+  "k": 726,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "荷李活道大馆由三大法定古迹群组成：前中区警署、中央裁判司署，以及阿岚语音里提到的哪一处？"
+ },
+ {
+  "k": 727,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "核对香港大馆真实古迹史料，锁定阿岚所在方位"
+ },
+ {
+  "k": 728,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "域多利监狱"
+ },
+ {
+  "k": 729,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "准确。域多利监狱始建于 1841 年，是香港历史最悠久的监狱建筑群，与前中区警署、中央裁判司署合称“大馆”。"
+ },
+ {
+  "k": 730,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "域多利戏院"
+ },
+ {
+  "k": 731,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "大馆园区内历史上是警政与司法建筑群，并不包含戏院。"
+ },
+ {
+  "k": 732,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "域多利码头"
+ },
+ {
+  "k": 733,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这里已是荷李活道半山坡地，并非海滨码头。"
+ },
+ {
+  "k": 734,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "域多利书院"
+ },
+ {
+  "k": 735,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "与大馆三大法定古迹不符，想想与警署、裁判司署配套的第三座司法建筑是什么。"
+ },
+ {
+  "k": 736,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：大馆当年被称为香港“一条龙”的警政司法综合体：抓人（警署）、审案（裁判司署）、关押（？）。"
+ },
+ {
+  "k": 737,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：这座始建于 1841 年的建筑，是香港第一座也是历史最悠久的监狱。"
+ },
+ {
+  "k": 738,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：域多利监狱。"
+ },
+ {
+  "k": 739,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“域多利监狱”确认。大馆的红砖走廊瞬间安静下来，你顺着指引步入开阔的检阅广场——奥津已经等在那里，拿出了他定下规矩的《失名母本》。"
+ },
+ {
+  "k": 740,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "建筑名还没对上。想想与中区警署、中央裁判司署构成完整司法链条的第三处建筑是什么。"
+ },
+ {
+  "k": 741,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "内盘整体倒了整整半圈（180°）：原本落在南侧的 13 转正后会归到北红箭头下，原本在西侧的 5 会归到东红箭头下。"
+ },
+ {
+  "k": 742,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "校正后北红箭头指向 13，东红箭头指向 5，两数相加 13 + 5 = 18。"
+ },
+ {
+  "k": 743,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是 18（13 + 5）。"
+ },
+ {
+  "k": 744,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 9 站 · 检阅广场：奥津的《失名母本》"
+ },
+ {
+  "k": 745,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "在大馆检阅广场，按四行四列《失名母本》坐标逐格查准破咒真言，逼退奥津。"
+ },
+ {
+  "k": 746,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "大馆检阅广场在眼前铺开，红砖拱廊像剧场幕布一样把四周合围起来。戴宁的声音退到远处：“我只能送你到这里了。奥津定下的规矩，他自己也必须遵守。”\n手机屏幕上展开一张四行四列的《失名母本》：\n第 1 行：归 · 散 · 空 · 原\n第 2 行：主 · 去 · 物 · 失\n第 3 行：无 · 名 · 渡 · 印\n第 4 行：归 · 岚 · 钟 · 宁\n奥津抛来四组坐标：①(2,3) ②(4,1) ③(1,4) ④(3,2)，规矩是“先行后列”。别被嘴边的熟语带偏——按坐标逐格读准那四个字，把阿岚的名字从他手里夺回来。"
+ },
+ {
+  "k": 747,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "严格按“先行后列”核对四行四列《失名母本》，查出坐标 ①(2,3) ②(4,1) ③(1,4) ④(3,2) 对应的四字真言。"
+ },
+ {
+  "k": 748,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.title",
+  "flag": null,
+  "zh": "按《失名母本》先行后列查字：①(2,3) ②(4,1) ③(1,4) ④(3,2) 依次拼出的破咒真言是哪一句？"
+ },
+ {
+  "k": 749,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.lead",
+  "flag": null,
+  "zh": "严格按坐标先行后列核对，莫落入顺口溜陷阱"
+ },
+ {
+  "k": 750,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "物归原名"
+ },
+ {
+  "k": 751,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "四格坐标分毫不差：(2,3)物、(4,1)归、(1,4)原、(3,2)名——奥津按自己立下的规矩退散，通讯录上的墨色瞬间深了回来。"
+ },
+ {
+  "k": 752,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "名归原主"
+ },
+ {
+  "k": 753,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这是按常见成语蒙的，正好踩进奥津设的顺口溜陷阱。回头核对第 2 行第 3 列和第 3 行第 2 列。"
+ },
+ {
+  "k": 754,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "物散名空"
+ },
+ {
+  "k": 755,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "这是奥津最想听见的咒语。重新按先行后列查一遍四组坐标。"
+ },
+ {
+  "k": 756,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.label",
+  "flag": null,
+  "zh": "归去无名"
+ },
+ {
+  "k": 757,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.qa.options.fb",
+  "flag": null,
+  "zh": "行列数反了。记住先行后列，从左上角第 1 行第 1 列开始数。"
+ },
+ {
+  "k": 758,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：规矩是“先行后列”，比如 (2,3) 就是第 2 行的第 3 个字。"
+ },
+ {
+  "k": 759,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：逐格核对：第 2 行第 3 列是“物”，第 4 行第 1 列是“归”，第 1 行第 4 列是“原”，第 3 行第 2 列是“名”。"
+ },
+ {
+  "k": 760,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：物归原名。"
+ },
+ {
+  "k": 761,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "“物归原名”四字出口，检阅广场上那阵怪异的回声骤然平息。手机震动起来，阿岚的名字重新变得乌黑清晰，对话框里跳出一句：“我在大树这边，你真的找过来了。”"
+ },
+ {
+  "k": 762,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "坐标读岔了。别顺嘴念成语，严格按“先行后列”重新核对 (2,3)、(4,1)、(1,4)、(3,2)。"
+ },
+ {
+  "k": 763,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.backgroundMusic.title",
+  "flag": null,
+  "zh": "消失的她 · 大馆对决配乐"
+ },
+ {
+  "k": 764,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "先查横向的「行」，再查纵向的「列」：第 2 行第 3 列是「物」，第 4 行第 1 列是「归」。"
+ },
+ {
+  "k": 765,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "后两格：第 1 行第 4 列是「原」，第 3 行第 2 列是「名」，合起来是「物归原名」（不是「名归原主」）。"
+ },
+ {
+  "k": 766,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "答案是「物归原名」。"
+ },
+ {
+  "k": 767,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.title",
+  "flag": null,
+  "zh": "第 10 站 · 大馆大树下：账本末行"
+ },
+ {
+  "k": 768,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.description",
+  "flag": null,
+  "zh": "奥津已散，墨色重深。在大馆广场大树旁摊开修书账本，亲手写下终章句点。"
+ },
+ {
+  "k": 769,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.story_text",
+  "flag": null,
+  "zh": "风停了，检阅广场那棵老树的枝叶轻轻晃动。你摊开随身带着的修书工坊旧账本，忽然想起抽屉里那枚刻着“安渡”的旧木章——阿岚来工坊做学徒的第一天，你就是用它在她的第一页账上盖下的印。\n耳机里，守时人戴宁的声音最后一次响起，轻得像远处的钟声：“上午十点那个钟点，你还记得吗？”\n本期《港岛失踪档案》的最后一行空白留在了你面前。关于离别、关于留守、也关于这位替你们看着钟的守时人，你打算怎样落笔封页？"
+ },
+ {
+  "k": 770,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.question_name",
+  "flag": null,
+  "zh": "在大馆广场老树下，为修书账本最后一行选定写给阿岚与戴宁的终章落款。"
+ },
+ {
+  "k": 771,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.confirmLabel",
+  "flag": null,
+  "zh": "落笔封页"
+ },
+ {
+  "k": 772,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "大馆回声散去 · 账本最后一行"
+ },
+ {
+  "k": 773,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "风停了，账本摊在大树下。耳机那头，守时人戴宁轻声问：“十点那个钟点，你还记得吗？”账本最后一行，你决定："
+ },
+ {
+  "k": 774,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "添记戴宁，约好下月十点码头相送"
+ },
+ {
+  "k": 775,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "赠她工坊旧木章，各自守好双语牌"
+ },
+ {
+  "k": 776,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.options.label",
+  "flag": null,
+  "zh": "先回工坊请菠萝包，三人同录一页"
+ },
+ {
+  "k": 777,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 十点码头之约"
+ },
+ {
+  "k": 778,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你在账本添上一行：“戴宁，守时人。今天上午十点，她在码头替我们看着钟。”墨色再没变淡，手机里戴宁只回了两字：“收到。”下个月十点，天星码头再送阿岚一程。"
+ },
+ {
+  "k": 779,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "十点码头之约"
+ },
+ {
+  "k": 780,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 双语守名，旧印随行"
+ },
+ {
+  "k": 781,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你给阿岚回了一句：“今晚来工坊，有样东西给你。”抽屉里那枚刻着“安渡”的旧木章，你决定送她带去远方——中环的中文路牌留给你守，远方的英文街名由她去认。"
+ },
+ {
+  "k": 782,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "双语守名，旧印随行"
+ },
+ {
+  "k": 783,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.title",
+  "flag": null,
+  "zh": "结局 · 工坊安渡与菠萝包"
+ },
+ {
+  "k": 784,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.body",
+  "flag": null,
+  "zh": "你沿着荷李活道下山，顺路买回两只刚出炉的菠萝包。旧账本摊在灯光下，你的名字、阿岚的名字，还有“守时人戴宁”，三行墨迹一样沉稳。"
+ },
+ {
+  "k": 785,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.branch.steps.outcomeLabel",
+  "flag": null,
+  "zh": "工坊安渡与菠萝包"
+ },
+ {
+  "k": 786,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示一：三个选项没有对错之分，分别对应三种不同的告别与守望方式。"
+ },
+ {
+  "k": 787,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "提示二：任选其一点击落笔封页，即可解锁对应结局归档。"
+ },
+ {
+  "k": 788,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.hintLadder.payload",
+  "flag": null,
+  "zh": "答案：按你的心意挑选任一终章落款即可通关。"
+ },
+ {
+  "k": 789,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.pass.reply",
+  "flag": null,
+  "zh": "账本封页，墨色沉实。本期《港岛失踪档案》播报完毕——愿你在每一座城市里，都能叫准重要之人的名字。"
+ },
+ {
+  "k": 790,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.advanced_config_json.outcomeRules.fail.reply",
+  "flag": null,
+  "zh": "请选择你想要写下的终章落款。"
+ },
+ {
+  "k": 791,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint1",
+  "flag": null,
+  "zh": "破咒已经完成，三种落款均为完整真结局，各自对应一段专属终章尾声、电影剧照与徽章。"
+ },
+ {
+  "k": 792,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.hint2",
+  "flag": null,
+  "zh": "点选你最想送给阿岚与守时人戴宁的那一种告别方式，即可进入对应结局章。"
+ },
+ {
+  "k": 793,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "member_template.answer_reveal",
+  "flag": null,
+  "zh": "任选一种落款方式并确认，即可解锁对应的终章尾声。"
+ },
+ {
+  "k": 794,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic.subtitle",
+  "flag": null,
+  "zh": "香港中环悬案播客：十点零七分她失约，从天星码头一路追到大馆"
+ },
+ {
+  "k": 795,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic.description",
+  "flag": null,
+  "zh": "【硬核推理 · 真实悬案播客流 · 香港中环—大馆】\n戴上耳机，欢迎收听本期《港岛失踪档案》。上午十点零七分，即将离港的修书学徒阿岚没有出现在中环 7 号天星码头钟楼下。更离奇的是，你手机通讯录里她的名字正一笔一笔变浅，连工坊旧账本上的签名也淡了一截。\n自称“守时人”的戴宁只在中环的钟声里开口：阿岚追着一页被“奥津”拆走的名字，一路上山进了荷李活道大馆的回声里——一座城市如果把一个名字读错太多次，就会把那个人抹掉。从天星码头听曲解密出发，经皇后像广场、终审法院、汇丰铜狮、毕打街、德己立街一路上行至大馆，把港岛的街名、年轮与旧事逐一读准，把她带回现实。\n全程单向不折返约 2.1 公里（95–115 分钟），建议 10:00 后出发可借半山扶梯上行，全程公共区域完成，适合喜欢港片氛围、城市史料与都市悬案播客的玩家。"
+ },
+ {
+  "k": 796,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic.name",
+  "flag": null,
+  "zh": "消失的她"
+ },
+ {
+  "k": 797,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic.address_name",
+  "flag": null,
+  "zh": "香港中西区·中环 7 号码头—德辅道中—终审法院—汇丰总行—毕打街—德己立街—荷李活道大馆"
+ },
+ {
+  "k": 798,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.01 十点零七分：维港的失约录音"
+ },
+ {
+  "k": 799,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "上午十点，维港海风吹过中环 7 号码头钟楼，阿岚没有来，只在语音备忘录里留下一段港片弦乐。这一集我们从天星码头听曲破译起手，穿过皇后像广场，先理清中环海岸百年填海的真实身世。"
+ },
+ {
+  "k": 800,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天是你们约好的日子。阿岚下个月就要搬去很远的地方，机票订好了，登机箱在她家门边立了一个礼拜。走之前，她说要再陪你走一次中环：“从码头走到大馆，像我第一天来那样。”\n上午不到十点，你在中环 7 号码头的钟楼下等她。那年她第一天来工坊，也是十点在这座钟楼下等你领路；后来但凡要紧的事，你们都约十点、约这里，从没改过期。今天她没有来，电话也没人接。翻开通讯录，她的名字淡得像铅笔写的，正一笔一笔变浅。\n你随身带着修书工坊的账本，扉页上压着工坊那枚「安渡」旧木章的朱印。清早记账时，你自己的签名也淡了一截。你以为是钢笔快没墨了，甩了两下，没往心里去。\n手机突然震响，来电没有号码。一个女人的声音干脆利落：“我叫戴宁，守时的，中环的钟归我看。别问我几点，我不是报时台。”\n她顿了顿：“好吧，我是。现在九点五十二。阿岚追着一页被奥津拆走的名字，闯进了荷李活道大馆的回声里。拆的是谁的名字，她不让我说。”\n“奥津是什么？”\n“一个专教人把字读错的东西。一个名字被读错得够多，这座城就会把那个人忘掉。我不能替你读——你读准一个字，她就深回一笔；她沿路给你留了签，先从脚下的码头读起。”"
+ },
+ {
+  "k": 801,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "钟楼下人来人往。柴油和海水的气息混在维港的风里，一艘绿白渡轮缓缓靠岸，引擎声低闷地响。一只麻雀落在你鞋尖前，像一滴还没干的墨。\n手机亮起，是阿岚预先设好的定时消息。她本来打算站在你旁边，看着你把这一路的签逐张拆完。\n“师父，今天不许你一路走一路讲古。我出题，你答。答不出来，回头请我吃两只热菠萝包。”\n“第一张船期暗签就在眼前——别让奥津先把我们脚下这座码头从城里抹掉。”"
+ },
+ {
+  "k": 802,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：阿岚留下的船期暗签"
+ },
+ {
+  "k": 803,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "钟楼的指针又跳了一格。有人拖着登机箱从你身边小跑赶船，轮子压过地面咯咯作响。你下意识多看了那只箱子一眼。\n戴宁的声音从听筒传来：“奥津最爱挪钟面上的指针，可他挪不动刻度。从最上方 12 点逆时针退两格，就是你们约好永不改期的十点。站在钟楼南侧看清钟面，再转身面向中环市区把航向校稳。”"
+ },
+ {
+  "k": 804,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：钟面十点刻度卡"
+ },
+ {
+  "k": 805,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "顺着行人天桥步入中环，海风一点点被摩天楼挡住。你给阿岚发去一句“你在哪”，发出去的字在屏幕上一个接一个变灰。\n穿过干诺道中走进皇后像广场，南边德辅道中的叮叮车叮当声远远传来。阿岚的下一条消息连同一张《填海街名档案》一起跳了出来：“我小时候以为街牌上英文那行是给游客看的，后来才知道是给要走的人认路，中文是给留下的人记着。先把这四处中环地标与旧日海岸连对，别让奥津把海的记忆抹掉。”"
+ },
+ {
+  "k": 806,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：中环填海街名档案"
+ },
+ {
+  "k": 807,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.who",
+  "flag": null,
+  "zh": "延伸阅读 · 拆了没再挂回去的钟楼"
+ },
+ {
+  "k": 808,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "今天的中环 7 号码头于 2006 年 11 月 12 日启用，钟楼随新码头一同落成，外观仿的是爱德华时代老码头的样子。此前天星小轮停靠的，是 1957 年落成的爱丁堡广场码头与旧钟楼；同年 12 月，旧钟楼因中环填海工程拆卸，大批市民到场送别，工人先取下机件与钟面，再将塔身吊离。政府当年说钟面、铜钟与机件都已收存、日后择地重立，可直到 2021 年区议会再提起时，它仍没有回来。新钟楼装的是五口电子控制的新钟，敲出来的声音与旧钟相近——钟声被人记住了，原物却没能物归原处。"
+ },
+ {
+  "k": 809,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "三道签都读准了。通讯录里阿岚的名字稳了许多，却仍带着一层薄雾。你低头翻开账本，自己的签名好像比清早更浅了一点——你安慰自己，大概是海边日头太亮。\n戴宁的声音低了一度：“往前穿过皇后像广场，先见一位蒙眼的人，再去汇丰门前看那对回来过的铜狮。走吧，钟我替你看着。”"
+ },
+ {
+  "k": 810,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.02 中环坡道：铜狮与逆序年尺"
+ },
+ {
+  "k": 811,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "断续的讯号里终于传出阿岚的声音。你沿着终审法院、汇丰总行铜狮、毕打街与德己立街一步步走上中环坡道，在殖民建筑、战后移交单与双语路牌之间，拼出她临行前最舍不得说出口的秘密。"
+ },
+ {
+  "k": 812,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "阿岚的消息一条比一条清楚，她渐渐成了在手机那头与你并肩读城的人。\n“师父，你那边几点？”\n“你问戴宁。”\n“戴宁说她不是报时台。”\n听筒里，你第一次听见戴宁极短地笑了一声。紧接着阿岚换了语气，说了一句让你心里一沉的话：“他开始注意到你了。你读得越准，他越急。”\n“注意我做什么？被困住的是你。”那头安静了几秒，只回来三个字：“先读路。”"
+ },
+ {
+  "k": 813,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "皇后像广场东缘，终审法院灰白花岗岩楼顶立着蒙眼的泰美斯女神，一手持剑，一手举天平。\n阿岚轻声发来语音：“她一手判，一手称。这一个月，我天天也在心里称走和不走。帮我把账本里这六句心事放进天平两盘吧——分清哪些是留下的砝码，哪些是远行的砝码。”"
+ },
+ {
+  "k": 814,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：终审法院泰美斯天平签"
+ },
+ {
+  "k": 815,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "离开皇后像广场南下几步，就是德辅道中一侧的汇丰总行门前。两座巨大的铜狮静静伏在门廊两侧——张口的叫史提芬，闭口的叫施迪。\n阿岚的定时消息准点弹出来：“1935 年安放、1942 年被拆走运去日本，战后却在大阪船坞被人一眼认出来送回香港。师父，站在人行区替我拍一张门廊与铜狮的同框底片吧，别摸狮爪，也别拍路人正脸。”"
+ },
+ {
+  "k": 816,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：汇丰铜狮留影取景签"
+ },
+ {
+  "k": 817,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "沿皇后大道中往毕打街走去，中环站 D1 地面入口外人潮川流不息，再往西几个路口，便是每日十点后上行的半山自动扶梯。\n戴宁的声音忽然切进来，带着一丝考校的意味：“上山前先对一对时间尺——那对铜狮战后是在大阪船坞被人一眼认出来的。船坞那张移交单只用当地年号记日子，阿岚抄了回来。替我把它换算成公元年份，一个字都别读错。”"
+ },
+ {
+  "k": 818,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：大阪船坞铜狮移交单"
+ },
+ {
+  "k": 819,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "再往前百余米便是德己立街口，抬头就能看见高处白色立杆街牌上的英文名 D’AGUILAR。\n阿岚提醒你：“师父当心，奥津在这里设了倒序陷阱——他以为你会顺手按今天走路的先后去排中环四处地标。对照《逆序年尺考》，把它们按真正的历史年份由最早排到最晚。”"
+ },
+ {
+  "k": 820,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：德己立街口逆序年尺考"
+ },
+ {
+  "k": 821,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "戴宁的声音在石板坡道前响起：“顺着半山扶梯或砵典乍街石阶上去，就是荷李活道大馆。到了检阅广场，在边上等我的消息。”\n你在街口没急着走，忽然问她：“你以前是做什么的？”“守时。”“守时以前呢？”听筒沉默了片刻。\n再接通时，她换了个极轻的语调：“我跟你换一样东西。我告诉你门后的规矩，你替我记住一个名字。不是我原来那个，那个早就没了——是戴宁。”\n“成交。”\n“奥津定下的规矩，他自己也得守：谁照着他的失名母本一字不差读出那句真言，他就得退散。记住了？”“戴宁。”\n抬脚上坡前，你又翻开账本看了一眼。你自己的签名，只剩开头一笔了。"
+ },
+ {
+  "k": 822,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "EP.03 大馆回声：检阅广场的最后一道门"
+ },
+ {
+  "k": 823,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "荷李活道大馆的红砖墙合拢在四周，守时人戴宁只能送你到检阅广场。阿岚的讯息开始倒着发来，奥津的《失名母本》就在眼前。这一集，我们要把每一个字读准，把她的名字重新写深。"
+ },
+ {
+  "k": 824,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "大馆检阅广场上没有看不见的门，只有一方红白老砖围起的开阔空地，几株大树投下深绿树影。\n戴宁的消息先一步抵达：“我只能送你到这儿。门里头，我进不去。”\n“为什么？”\n“门只认还有人叫得出名字的人。”她的语气平静得像在报一个平常的钟点，“戴宁是我后来自己起的。我原来叫什么，这座城早就忘了，我自己也忘了。”\n你站在红砖廊前，一时竟说不出安慰的话。就在这时，阿岚的新消息跳了出来——整行字全是倒着排的。奥津已经知道你找上门了。"
+ },
+ {
+  "k": 825,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "麻雀落在广场砖缝上，歪头朝相反方向跳了两步。阿岚倒着发来的字迹在屏幕里发抖：“奥津把大馆里的回声翻过来了，术盘内盘也被转倒了整整半圈！外框北、东红箭头不动，只在心里把内盘转正 180 度，把北、东两数相加！”"
+ },
+ {
+  "k": 826,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：大馆倒置的术盘"
+ },
+ {
+  "k": 827,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "广场上的风骤然一滞。你把账本在掌心摊开：天星、十点、宝灵海旁中、天平、铜狮、1946、D’AGUILAR、十八，一路读准的字墨色深沉。只剩奥津亲手藏起的失名母本横在最后。\n阿岚的声音清晰而笃定：“戴宁说过，奥津的规矩他自己也得守！别顺着熟语顺口溜去蒙——翻开这张四行四列母本，严格按『先找行、再找列』查清底栏四组坐标，把真言一字不差地念出来。师父，你的名字也在这一页上！”"
+ },
+ {
+  "k": 828,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：奥津四行四列失名母本"
+ },
+ {
+  "k": 829,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "真言「物归原名」一落，广场高处掠过一阵轻风，那只一直跟着你的麻雀振翅飞向维港方向。你低头看手机，通讯录里阿岚的名字恢复了漆黑；再翻开工坊账本，你的签名也一笔不缺地回到了纸上。\n你终于明白：奥津最先拆的从来不是即将远行的阿岚，而是长年独守工坊、少有人直呼名字的你。阿岚明知有险仍闯进大馆回声，只是怕她走了以后，你变成第二个戴宁。\n广场大树下，阿岚发来最后一条消息：“师父，无论留下还是远行，我都愿我们『安渡』这一程。账本摊在你手里——最后一行怎么落款，由你来定。”"
+ },
+ {
+  "k": 830,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.altText",
+  "flag": null,
+  "zh": "证据卡：账本最后一行三种落款方案"
+ },
+ {
+  "k": 831,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 十点码头之约"
+ },
+ {
+  "k": 832,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "奥津退散，账本上的墨色重新沉实。你在末页添记了守时人戴宁的名字。一个月后的上午十点，中环天星码头钟声响起，你准时站在老地方送别阿岚——约定到了远方，也报个钟点。"
+ },
+ {
+  "k": 833,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "你在工坊旧账本最底行，一笔一画添上一句：“戴宁，守时人。今天上午十点，她在码头替我们看着钟。”\n墨迹干透，再没有淡去分毫。手机静了一会儿，屏幕亮起两个字，没有来电号码，只有戴宁的回信：“收到。”她回不来了。可从今天起，中环这座城里至少有两个人，牢牢记得她托付的那个钟点。\n一个月后，阿岚去机场前特意绕回中环 7 号码头。还是上午十点，海风带着微雨的凉意。你们并排靠在深绿色的码头栏杆边，看一艘绿白渡轮缓缓驶向对岸。\n她指着头顶牌面上中英两行字——中环码头，CENTRAL PIER——笑着说：“你记中文那行，我认英文那行。”\n你没有说再见，只把温热的奶茶递进她手里：“到了，报个钟点。”\n有人走，有人留。只要还有人一个字一个字地读，谁都不会被这座城忘记。"
+ },
+ {
+  "k": 834,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 双语守名，旧印随行"
+ },
+ {
+  "k": 835,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "你把工坊抽屉里那枚刻着“安渡”的旧木章赠予阿岚渡海。从此以后，中环街头的中文路牌由你继续照看，大洋彼岸的英文街名由她去认，两个人的名字都不会再变浅。"
+ },
+ {
+  "k": 836,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "那天傍晚，阿岚带着一身雨气推开了修书工坊的门。雨点轻叩着窗外中环半山的霓虹灯影。你从抽屉深处取出那枚跟了工坊十几年的旧木印章，印面刻着两个朴素的楷字——「安渡」，连同朱红印泥盒一起放进阿岚掌心。\n“中文那行留在我工坊里守，英文路牌你带去远方认。”你翻开账本，在今天这一页郑重盖下一枚朱印，又在角落补写一行：“守时人戴宁，今晨十点替我们看钟。”\n手机安静震了一下，没有来电号码的窗口只跳出两个字：“收到。”\n阿岚把旧木章攥紧在手里，笑出了眼泪：“那我到那边落了脚，第一件事就用这枚章给你盖张明信片寄回中环。你可别再让自己的签名变淡了。”\n隔着再宽的海，只要彼此都还认真读准每一个字，谁都不会在城里走散。"
+ },
+ {
+  "k": 837,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.name",
+  "flag": null,
+  "zh": "番外归档 · 工坊安渡与菠萝包"
+ },
+ {
+  "k": 838,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.description",
+  "flag": null,
+  "zh": "你沿着荷李活道慢慢下山，顺路买回两只刚出炉还冒热气的菠萝包。回到修书工坊的台灯下，你的名字、阿岚的名字，还有“守时人戴宁”，三行墨迹并排落在今日账页上，一样深沉。"
+ },
+ {
+  "k": 839,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_chapter.blocks.content",
+  "flag": null,
+  "zh": "出了大馆沿荷李活道往山下走，一阵过云雨说来就来，中环的玻璃窗上很快挂满了水珠。你绕路拐进老饼店，买了两只还烫手的刚出炉菠萝包，补上欠了阿岚整路的赌约。\n推开工坊木门时，暖黄灯下，阿岚已经替你洗好了两只白瓷茶杯，水汽正慢慢往上飘。你把随身的旧账本摊在桌心，上面你的名字和阿岚的名字并排写着，墨色一样深沉。\n你放下纸袋，提笔在下面郑重添了第三行：“戴宁，守时人。今天上午十点，她在码头替我们看着钟。”三行墨迹一样稳，一笔也没变浅。片刻后，手机轻轻亮起她的回复：“收到。”\n阿岚咬了一口酥脆的菠萝包，含糊笑着说：“下个月走之前，我还要拉你再走一遍码头到大馆——不过下回不许再走神了。”\n窗外，半山扶梯又载上一轮行人。有人走，有人留；只要还有人认真读准彼此的名字，这座城就永远替我们留着一盏灯。"
+ },
+ {
+  "k": 840,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环民光街 中环 7 号码头陆侧前场（闸外公共区域）"
+ },
+ {
+  "k": 841,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 中环 7 号码头钟楼南侧地面（行人天桥入口前停步位）"
+ },
+ {
+  "k": 842,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 皇后像广场北侧公共步道（广场内停步，远离车道）"
+ },
+ {
+  "k": 843,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 皇后像广场东缘（远观终审法院大楼雕像，不进入法院台阶）"
+ },
+ {
+  "k": 844,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 德辅道中 汇丰总行大厦北侧入口外人行区（不触摸铜狮）"
+ },
+ {
+  "k": 845,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 毕打街与皇后大道中交界 中环站 D1 地面入口外人行道"
+ },
+ {
+  "k": 846,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 皇后大道中与德己立街交界人行道（靠边停稳再抬头）"
+ },
+ {
+  "k": 847,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 荷李活道 10 号 大馆检阅广场北缘（公共平地；深夜可在荷李活道外墙街面完成）"
+ },
+ {
+  "k": 848,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 荷李活道 10 号 大馆检阅广场西缘红砖廊前（与第 8 站同层平地）"
+ },
+ {
+  "k": 849,
+  "topic": 9913201,
+  "topicName": "消失的她",
+  "ctx": "topic_node.address",
+  "flag": null,
+  "zh": "香港中环 荷李活道 10 号 大馆检阅广场南缘大树旁（同层平地，不挡通道）"
+ }
+]

@@ -81,7 +81,7 @@ test('玩家页:根节点挂风格类、转场层已注册、两张远景画布�
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view class="play \{\{lookClass\}\}/)
   assert.match(wxml, /<cy-look-transition id="lookTx" kind="\{\{lookTransition\}\}"/)
-  assert.equal((wxml.match(/id="stBack" class="fx-story__dust"><\/canvas><view class="look-tex"><\/view>/g) || []).length, 2)
+  assert.equal((wxml.match(/id="stBack" class="fx-story__dust"><\/canvas><view class="look-tex(?: \{\{wfxKind === 'xmas' \? 'pw-tilt' : ''\}\}" data-tx="-3)?"><\/view>/g) || []).length, 2)
   assert.ok(JSON.parse(read('pages/play/index.json')).usingComponents['cy-look-transition'])
   const js = read('pages/play/index.js')
   assert.match(js, /that\._applyLook\(d\.look\)/)
@@ -272,7 +272,7 @@ test('故事文字动效(2026-10-30 业主定稿原型 v3):每段滑进来播一
   assert.match(js, /\}, item, (?:item\.url \? \{ url: secureOwnMedia\(item\.url\) \} : \{\}, )?this\._textFx\(item, i\)\)\),/)  // 并 #690:配图 / 语音先升 https,再叠文字动效
   assert.match(js, /if \(chapterFull && ln\.fx === 'decode'\) that\._decodeLine\(i\);/)
   assert.match(wxml, /\{\{item\.fx \? 'tfx tfx--' \+ item\.fx : ''\}\}/)
-  assert.match(wxml, /class="tfx__c \{\{c\.raw \? 'is-raw' : ''\}\}" style="--i:\{\{c\.i\}\};--r:\{\{c\.r\}\};--dx:\{\{c\.dx\}\}px;--dy:\{\{c\.dy\}\}px" aria-hidden="true"/)
+  assert.match(wxml, /class="tfx__c \{\{c\.raw \? 'is-raw' : ''\}\}" style="--i:\{\{c\.i\}\};--r:\{\{c\.r\}\};--dx:\{\{c\.dx\}\}px;--dy:\{\{c\.dy\}\}px;--w:\{\{c\.w\}\}" aria-hidden="true"/)   // motion-story 1/4:--w = 纸本笔在这个字里走多久
   assert.match(wxml, /<text wx:if="\{\{item\.chars\}\}" class="tfx__sr">\{\{item\.text\}\}<\/text>/, '拆成单字后整句仍给读屏')
   for (const fx of ['type', 'ink', 'gather', 'drop', 'wind', 'signal']) assert.match(wxss, new RegExp('\\.tfx--' + fx + '\\.is-in \\.tfx__c\\{'), fx + ' 在 is-in 时显形')
   for (const fx of ['glow', 'wipe', 'fog', 'neon', 'scan']) assert.match(wxss, new RegExp('\\.chfull__para\\.tfx--' + fx + '\\.is-in\\{'), fx)

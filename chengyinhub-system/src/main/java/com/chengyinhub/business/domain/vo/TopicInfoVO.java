@@ -293,4 +293,12 @@ public class TopicInfoVO {
     private java.util.List<java.util.Map<String, Object>> exploreMerchantCards;
     public java.util.List<java.util.Map<String, Object>> getExploreMerchantCards() { return exploreMerchantCards; }
     public void setExploreMerchantCards(java.util.List<java.util.Map<String, Object>> v) { this.exploreMerchantCards = v; }
+
+    /** 内容语言(仅请求明确要求语言时下发):en=已译 / zh=仅中文 */
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private String contentLang;
+
+    public String getContentLang() { return contentLang; }
+
+    public void setContentLang(String contentLang) { this.contentLang = contentLang; }
 }
