@@ -26,7 +26,7 @@
     <text class="jn-pill jl-pill" wx:if="{{title}}">{{title}}</text>
 
     <view class="jl-play" wx:if="{{tiles.length}}">
-      <text class="jl-play__h">怎么玩</text>
+      <text class="jl-play__h">{{L.howPlay}}</text>
       <view class="jl-tiles">
         <view wx:for="{{tiles}}" wx:key="key" class="jl-tile {{item.key === activeMode ? 'is-active' : ''}} {{item.available ? '' : 'is-off'}} {{tiles.length > 1 ? '' : 'is-solo'}}"
               style="--jl-d: {{index * 90 + 120}}ms" data-key="{{item.key}}" bindtap="onMode" hover-class="cy-pressed" hover-stay-time="80"
@@ -57,7 +57,7 @@
     <view class="jn-footer jn-footer--stack ob-footer" wx:if="{{primary || actionError}}">
       <cy-btn class="jn-grow" wx:if="{{primary}}" variant="primary" morph loading="{{busy}}" done="{{claimDone}}" disabled="{{busy}}" bindtap="onPrimary">{{primary}}</cy-btn>
       <cy-inline-error class="jn-err" wx:if="{{actionError}}" kind="field" title="{{actionError}}" />
-      <view class="ob-secondary" bindtap="onBrowse" aria-role="button" aria-label="先逛逛" hover-class="cy-pressed" hover-stay-time="80">先逛逛</view>
+      <view class="ob-secondary" bindtap="onBrowse" aria-role="button" aria-label="{{L.lookAroundFirst}}" hover-class="cy-pressed" hover-stay-time="80">{{L.lookAroundFirst}}</view>
     </view>
   </block>
 </view>

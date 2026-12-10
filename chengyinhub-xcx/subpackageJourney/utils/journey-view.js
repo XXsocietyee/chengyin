@@ -1,4 +1,6 @@
 'use strict';
+const { t } = require('../../utils/i18n.js')
+const I18N_NS = require('../i18n/journey.js')
 const moneyFormat = require('../../utils/money-format.js')
 const { isValidMobile } = require('../../utils/form-state.js')
 
@@ -123,7 +125,7 @@ function rankScopes(ctx) {
   if (c.countryCode && /^[A-Za-z]{2}$/.test(String(c.countryCode))) tabs.push({ key: 'country', label: SCOPE_LABEL.country, scopeId: String(c.countryCode).toUpperCase() });
   tabs.push({ key: 'world', label: SCOPE_LABEL.world, scopeId: '' });
   if (isId(c.clubId)) tabs.push({ key: 'club', label: SCOPE_LABEL.club, scopeId: String(c.clubId) });
-  if (isId(c.teamId)) tabs.push({ key: 'team', label: '队内', scopeId: String(c.teamId) });
+  if (isId(c.teamId)) tabs.push({ key: 'team', label: t(I18N_NS, 'team'), scopeId: String(c.teamId) });
   return tabs;
 }
 
@@ -363,10 +365,10 @@ function giftView(data) {
 
 /* ——— P2 推广中心 ——— */
 const BUCKETS = [
-  { key: 'pending', label: '待确认' },
-  { key: 'confirmed', label: '已确认' },
-  { key: 'paid', label: '已标记付款' },
-  { key: 'reversed', label: '已冲销' }
+  { key: 'pending', label: t(I18N_NS, 'pending2') },
+  { key: 'confirmed', label: t(I18N_NS, 'confirmed') },
+  { key: 'paid', label: t(I18N_NS, 'markedPaid') },
+  { key: 'reversed', label: t(I18N_NS, 'reversed') }
 ];
 
 function money(bucket) {
@@ -422,8 +424,8 @@ function boardTabs(ctx) {
   const primary = [];
   const team = all.find(t => t.key === 'team');
   const quest = all.find(t => t.key === 'quest');
-  if (team) primary.push({ key: 'team', label: '队内', scopeId: team.scopeId });
-  if (quest) primary.push({ key: 'quest', label: '全体', scopeId: quest.scopeId });
+  if (team) primary.push({ key: 'team', label: t(I18N_NS, 'team'), scopeId: team.scopeId });
+  if (quest) primary.push({ key: 'quest', label: t(I18N_NS, 'everyone'), scopeId: quest.scopeId });
   if (c.teamBoard === true) primary.push({ key: 'teams', label: '队伍', scopeId: '' });
   const more = all.filter(t => t.key !== 'team' && t.key !== 'quest').map(t => ({ key: t.key, label: t.label + '榜', scopeId: t.scopeId }));
   return { primary, more };
@@ -464,8 +466,8 @@ function teamBoardView(rows) {
     basis: '全队完成任务',
     hero: mine ? rankHero(mine.rank, truncated ? null : entries.length) : null,
     stats: mine ? [
-      { key: 'done', label: '全队完成', value: mine.scoreText },
-      { key: 'active', label: '在岗队员', value: mine.active == null ? UNKNOWN : String(mine.active) }
+      { key: 'done', label: t(I18N_NS, 'wholeTeamFinished'), value: mine.scoreText },
+      { key: 'active', label: t(I18N_NS, 'activeMembers'), value: mine.active == null ? UNKNOWN : String(mine.active) }
     ] : []
   };
 }

@@ -1,8 +1,8 @@
 <view class="theme-dark jn">
   <cy-nav-bar plain />
-  <cy-page-title align="center" title="{{report && report.legacy ? '主题记录' : '本局战报'}}" />
+  <cy-page-title align="center" title="{{report && report.legacy ? L.themeRecord : L.gameReport}}" />
   <!-- r2-finish b3-p7-1-2/3(业主「居中 icon可以换一下」「居中 感觉…有点高」):状态屏在剩余高度里居中,图标按状态换 -->
-  <cy-empty wx:if="{{state === 'loading'}}" kind="loading" title="加载中" fill size="lg" />
+  <cy-empty wx:if="{{state === 'loading'}}" kind="loading" title="{{L.loading}}" fill size="lg" />
   <view class="jn-state" wx:elif="{{state !== 'ready'}}" aria-role="status" aria-live="polite" aria-label="{{stateTitle}}">
     <view class="jn-state__ic" aria-hidden="true"><cy-icon name="{{stateIcon || 'info'}}" size="56" /></view>
     <text class="jn-state__t">{{stateTitle}}</text>
@@ -15,43 +15,43 @@
       <text class="jn-pill {{report.win ? 'is-win' : ''}}">{{report.result}}</text>
     </view>
     <view class="jn-grid jn-grid--card">
-      <view class="jn-stat"><text class="jn-stat__v">{{report.nodesText}}</text><text class="jn-stat__l">完成节点</text></view>
-      <view class="jn-stat"><text class="jn-stat__v {{report.elapsedText === '—' ? 'is-muted' : ''}}">{{report.elapsedText}}</text><text class="jn-stat__l">用时</text></view>
-      <view class="jn-stat"><text class="jn-stat__v {{report.scored ? '' : 'is-muted'}}">{{report.scoreText}}</text><text class="jn-stat__l">解谜分</text></view>
+      <view class="jn-stat"><text class="jn-stat__v">{{report.nodesText}}</text><text class="jn-stat__l">{{L.nodesDone}}</text></view>
+      <view class="jn-stat"><text class="jn-stat__v {{report.elapsedText === '—' ? 'is-muted' : ''}}">{{report.elapsedText}}</text><text class="jn-stat__l">{{L.time}}</text></view>
+      <view class="jn-stat"><text class="jn-stat__v {{report.scored ? '' : 'is-muted'}}">{{report.scoreText}}</text><text class="jn-stat__l">{{L.puzzleScore}}</text></view>
     </view>
 
     <view class="jn-sec">
       <view class="jn-group">
-        <view class="jn-row" bindtap="openRank" aria-role="button" aria-label="查看榜单" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="jn-row__t"><text class="jn-row__b">名次</text><text class="jn-row__s" wx:if="{{report.rankSub}}">{{report.rankSub}}</text></view>
+        <view class="jn-row" bindtap="openRank" aria-role="button" aria-label="{{L.viewRankings}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="jn-row__t"><text class="jn-row__b">{{L.rank}}</text><text class="jn-row__s" wx:if="{{report.rankSub}}">{{report.rankSub}}</text></view>
           <text class="jn-row__v {{report.rankSub ? 'is-strong' : ''}}">{{report.rankText}}</text>
           <cy-icon class="jn-row__arr" name="arrow-right" size="28" />
         </view>
         <view class="jn-row" wx:if="{{report.penaltyText}}">
-          <view class="jn-row__t"><text class="jn-row__b">提示扣减</text></view>
+          <view class="jn-row__t"><text class="jn-row__b">{{L.hintPenalty}}</text></view>
           <text class="jn-row__v">{{report.penaltyText}}</text>
         </view>
         <view class="jn-row" wx:if="{{report.rewardsText}}">
-          <view class="jn-row__t"><text class="jn-row__b">主题背包</text></view>
+          <view class="jn-row__t"><text class="jn-row__b">{{L.themeBackpack}}</text></view>
           <text class="jn-row__v">{{report.rewardsText}}</text>
         </view>
-        <view class="jn-row" wx:if="{{!report.legacy && report.runId}}" bindtap="openMemory" aria-role="button" aria-label="本局回忆" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="jn-row__t"><text class="jn-row__b">本局回忆</text></view>
+        <view class="jn-row" wx:if="{{!report.legacy && report.runId}}" bindtap="openMemory" aria-role="button" aria-label="{{L.memories}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="jn-row__t"><text class="jn-row__b">{{L.memories}}</text></view>
           <cy-icon class="jn-row__arr" name="arrow-right" size="28" />
         </view>
-        <view class="jn-row" wx:if="{{registrationId}}" bindtap="openSeats" aria-role="button" aria-label="同行席位" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="jn-row__t"><text class="jn-row__b">同行席位</text></view>
+        <view class="jn-row" wx:if="{{registrationId}}" bindtap="openSeats" aria-role="button" aria-label="{{L.partySeats}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="jn-row__t"><text class="jn-row__b">{{L.partySeats}}</text></view>
           <cy-icon class="jn-row__arr" name="arrow-right" size="28" />
         </view>
       </view>
     </view>
 
     <view class="jn-sec" wx:if="{{report.nodes.length}}">
-      <text class="jn-sec__h">节点</text>
+      <text class="jn-sec__h">{{L.node}}</text>
       <view class="jn-group">
         <view class="jn-row" wx:for="{{report.nodes}}" wx:key="key">
           <view wx:if="{{item.photoUrl}}" class="jn-row__pic" bindtap="previewNodePhoto" data-url="{{item.photoUrl}}"
-            aria-role="button" aria-label="查看{{item.name}}的照片" hover-class="cy-pressed" hover-stay-time="80"><image class="jn-row__img" src="{{item.photoUrl}}" mode="aspectFill" lazy-load /></view>
+            aria-role="button" aria-label="{{L.viewPhoto}}{{item.name}}{{L.s3}}" hover-class="cy-pressed" hover-stay-time="80"><image class="jn-row__img" src="{{item.photoUrl}}" mode="aspectFill" lazy-load /></view>
           <view class="jn-row__t"><text class="jn-row__b">{{item.name}}</text><text class="jn-row__s" wx:if="{{item.mode}}">{{item.mode}}</text></view>
           <text class="jn-row__v">{{item.scoreText}}</text>
         </view>
@@ -59,26 +59,26 @@
     </view>
 
     <view class="jn-footer ob-footer" wx:if="{{report.finished}}">
-      <cy-btn class="jn-grow" variant="secondary" bindtap="openSettle">结算</cy-btn>
-      <button class="jn-share" open-type="share" aria-label="分享本局"><cy-btn variant="primary">分享</cy-btn></button>
+      <cy-btn class="jn-grow" variant="secondary" bindtap="openSettle">{{L.settleUp}}</cy-btn>
+      <button class="jn-share" open-type="share" aria-label="{{L.shareGame}}"><cy-btn variant="primary">{{L.share}}</cy-btn></button>
     </view>
     <view class="jn-footer" wx:elif="{{report.inProgress}}">
-      <cy-btn class="jn-grow" variant="secondary" bindtap="reload">刷新结果</cy-btn>
+      <cy-btn class="jn-grow" variant="secondary" bindtap="reload">{{L.refreshResult}}</cy-btn>
     </view>
   </block>
 
-  <cy-sheet show="{{rankOpen}}" title="榜单" fixed="half" handle bind:close="closeRank">
+  <cy-sheet show="{{rankOpen}}" title="{{L.rankings}}" fixed="half" handle bind:close="closeRank">
     <view class="jn-sheet">
       <rank-board wx:if="{{rankOpen}}" topic-id="{{report.topicId}}" activity-id="{{report.activityId}}" team-id="{{teamId}}"
         city-code="{{cityCode}}" country-code="{{countryCode}}" club-id="{{clubId}}" active="{{rankOpen}}" />
     </view>
   </cy-sheet>
 
-  <cy-sheet show="{{memoryOpen}}" title="本局回忆" fixed="half" handle bind:close="closeMemory">
+  <cy-sheet show="{{memoryOpen}}" title="{{L.memories}}" fixed="half" handle bind:close="closeMemory">
     <view class="jn-sheet">
       <cy-skeleton wx:if="{{memoryState === 'loading'}}" type="list" count="3" />
-      <cy-empty wx:elif="{{memoryState === 'error'}}" kind="data" title="{{memoryError}}" cta="重试" bind:cta="loadMemory" size="sm" class="cy-fade-in" />
-      <cy-empty wx:elif="{{memoryState === 'empty'}}" kind="empty" title="这一局还没有回忆" size="sm" class="cy-fade-in" />
+      <cy-empty wx:elif="{{memoryState === 'error'}}" kind="data" title="{{memoryError}}" cta="{{L.retry}}" bind:cta="loadMemory" size="sm" class="cy-fade-in" />
+      <cy-empty wx:elif="{{memoryState === 'empty'}}" kind="empty" title="{{L.noMemoriesFrom}}" size="sm" class="cy-fade-in" />
       <!-- r2-finish b3-p8(业主「UI需要优化一下」):本局回忆改成一条时间线 —— 换天写日期,每站一个点,照片跟在那一站下面 -->
       <block wx:elif="{{memoryState === 'ready'}}">
         <text class="jn-mem-who" wx:if="{{memory.participants}}">{{memory.participants}}</text>

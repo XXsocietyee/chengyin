@@ -1,3 +1,5 @@
+const { attach } = require('../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/journey.js');
 const api = require('../../utils/journey-api.js');
 const view = require('../../utils/journey-view.js');
 const morph = require('../../../utils/morph-success.js');
@@ -26,6 +28,7 @@ Page({
   },
 
   onLoad(options) {
+    attach(this, I18N_NS);
     const parsed = view.landingKind(options);
     if (!parsed) { this.setData({ state: 'missing', stateKind: 'missing-param', stateTitle: '链接已失效', stateCta: '返回' }); return; }
     this._kind = parsed.kind;

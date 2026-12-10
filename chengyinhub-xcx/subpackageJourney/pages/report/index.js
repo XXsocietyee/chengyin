@@ -1,3 +1,5 @@
+const { attach } = require('../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/journey.js');
 const api = require('../../utils/journey-api.js');
 const view = require('../../utils/journey-view.js');
 const app = getApp();
@@ -24,6 +26,7 @@ Page({
   },
 
   onLoad(options) {
+    attach(this, I18N_NS);
     const o = options || {};
     this._query = {
       activityId: view.isId(o.activityId) ? o.activityId : '',

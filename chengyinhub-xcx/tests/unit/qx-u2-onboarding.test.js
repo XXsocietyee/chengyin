@@ -4,9 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { zhSource } = require('../helpers/i18n-zh-source.js');
 
 const root = path.resolve(__dirname, '../..');
-const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const read = (p) => zhSource(path.join(root, p));
 const v = require('../../subpackageJourney/utils/journey-view.js');
 
 function loadPage(rel, extraWx) {

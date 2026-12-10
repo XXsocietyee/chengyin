@@ -24,7 +24,7 @@ function mount(props) {
   const sandbox = {
     getApp: () => ({}), setTimeout, clearTimeout, console, Promise, Date,
     Component: (d) => { def = d },
-    require: (n) => n.endsWith('journey-api.js') ? new Proxy(api, { get: (t, k) => (k in t ? t[k] : () => { calls.push(String(k)); return new Promise(() => {}) }) })
+    require: (n) => /\/i18n(\.js|\/)/.test(n) ? require(path.resolve(path.dirname(FILE), n)) : n.endsWith('journey-api.js') ? new Proxy(api, { get: (t, k) => (k in t ? t[k] : () => { calls.push(String(k)); return new Promise(() => {}) }) })
       : n.endsWith('journey-view.js') ? view : n.endsWith('reduced-motion.js') ? {} : { haptic() {} },
   }
   vm.runInNewContext(fs.readFileSync(FILE, 'utf8'), sandbox, { filename: FILE })

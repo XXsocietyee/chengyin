@@ -44,7 +44,7 @@ function harness() {
     getApp: () => ({}), setTimeout, clearTimeout, console, Promise, Date,
     getCurrentPages: () => [page],
     Component: (d) => { def = d },
-    require: (n) => n.endsWith('journey-api.js') ? api
+    require: (n) => /\/i18n(\.js|\/)/.test(n) ? require(path.resolve(path.dirname(FILE), n)) : n.endsWith('journey-api.js') ? api
       : n.endsWith('journey-view.js') ? view
         : n.endsWith('reduced-motion.js') ? {}
           : { haptic() {} },

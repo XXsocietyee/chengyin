@@ -1,5 +1,7 @@
 'use strict';
 
+const { attach } = require('../../../utils/i18n.js');
+const I18N_NS = require('../../i18n/journey.js');
 const api = require('../../utils/journey-api.js');
 const view = require('../../utils/journey-view.js');
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
@@ -44,8 +46,8 @@ Component({
     active(on) { if (on && !this._loadedOnce) this.load({ reuse: true }); }
   },
   lifetimes: {
-    attached() { this._attached = true; this._rebuild(); this._probeTeams(); },
-    detached() { if (this._rollTimer) clearTimeout(this._rollTimer); if (this._landTimer) clearTimeout(this._landTimer); if (this._heroTimer) clearTimeout(this._heroTimer); this._epoch = (this._epoch || 0) + 1; }
+    attached() { this._i18nOff = attach(this, I18N_NS); this._attached = true; this._rebuild(); this._probeTeams(); },
+    detached() { if (this._i18nOff) this._i18nOff(); if (this._rollTimer) clearTimeout(this._rollTimer); if (this._landTimer) clearTimeout(this._landTimer); if (this._heroTimer) clearTimeout(this._heroTimer); this._epoch = (this._epoch || 0) + 1; }
   },
   methods: {
     _ctx() {

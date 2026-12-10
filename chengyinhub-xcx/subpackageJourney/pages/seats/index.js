@@ -1,3 +1,5 @@
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/journey.js')
 const api = require('../../utils/journey-api.js');
 const view = require('../../utils/journey-view.js');
 const modal = require('../../../utils/modal.js');
@@ -25,6 +27,7 @@ Page({
   onPrivacyGateSettled() { this.setData({ privacyGateShow: false }); },
 
   onLoad(options) {
+    attach(this, I18N_NS);
     this._registrationId = view.isId(options && options.registrationId) ? String(options.registrationId) : '';
     if (!this._registrationId) { this.setData({ state: 'missing', stateKind: 'missing-param', stateTitle: '链接已失效', stateCta: '返回' }); return; }
     // 首次 onShow 紧跟 onLoad,不连打两次席位接口
@@ -237,13 +240,13 @@ Page({
   },
   _topicShare() {
     const s = this._summary || {};
-    return { title: '一起来玩', path: s.topicId ? '/pages/topic/index/index?id=' + s.topicId : '/pages/index/index' };
+    return { title: t(I18N_NS, 'comePlayTogether'), path: s.topicId ? '/pages/topic/index/index?id=' + s.topicId : '/pages/index/index' };
   },
   _inviteShare(token) {
     const s = this._summary || {};
     const target = Number(s.ownerType) === 2 ? 'aid=' + s.ownerId + '&tid=' + (s.topicId || '') : 'tid=' + (s.topicId || '');
     return {
-      title: '一起来玩',
+      title: t(I18N_NS, 'comePlayTogether'),
       path: '/subpackageJourney/pages/landing/index?k=s&t=' + encodeURIComponent(token) + '&' + target
     };
   },

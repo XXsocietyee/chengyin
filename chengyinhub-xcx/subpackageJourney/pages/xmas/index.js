@@ -1,6 +1,8 @@
 // 圣诞寻树 · 选一座城(原型 xmasCities)。数据全在分包里(../data/xmas-tree-hunt.js),不发请求。
 // 原型这一屏没有开场:进来下一帧卡片就按序号错开 40ms 浮上来。续玩条在城市面板里(原型 .xcity__resume,见 city/index);
 // 毛衣翻板在选定路线之后(原型 xmFlipUp,见 city/index)。减少动态效果:卡片直接是终态。
+const { t, attach } = require('../../../utils/i18n.js')
+const I18N_NS = require('../../i18n/journey.js')
 const app = getApp()
 const picker = require('./xmas-picker.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
@@ -17,6 +19,7 @@ Page({
     coverBad: false,   // 插画没传到 OSS / 加载失败:只剩夜色渐变
   },
   onLoad() {
+    attach(this, I18N_NS);
     if (readReducedMotion()) this.setData({ rm: true, ready: true })
   },
   onReady() {
@@ -39,7 +42,7 @@ Page({
     wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id), complete: () => { this._navigating = false } })
   },
   onShareAppMessage() {
-    return { title: '圣诞寻树 · 在城里走一个狄更斯的圣诞故事', path: '/subpackageJourney/pages/xmas/index', imageUrl: picker.cover }
+    return { title: t(I18N_NS, 'christmasTreeHunt2'), path: '/subpackageJourney/pages/xmas/index', imageUrl: picker.cover }
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()
