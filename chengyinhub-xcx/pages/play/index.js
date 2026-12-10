@@ -4820,12 +4820,11 @@ Page({
   },
 
   continueChapterStory() {
-    if (chapterDissolve.busy(this)) return Promise.resolve();   // 溶解中的第二下不落到别的分支
     if (this._chapterReadCursor) { this.closeChapterFull(); return Promise.resolve(); }
     const opening = this._routeState && this._routeState.opening;
     // P-29:本章收尾读完了,这才换到下一章(章节卡随 openChapterFull 出现)
     if (this._chapterTrailNext && !this.data.isPreview) {
-      chapterDissolve.run(this, () => {
+      chapterDissolve.run(this, () => {   // 章末溶解后再换章;溶解中再点一下仍落在这里,run 挡掉
         const next = this._chapterTrailNext;
         if (!next) return;
         this._chapterTrailNext = null;

@@ -1,5 +1,5 @@
 // 章末溶解的行动作(原型 mp.html dissolveText):屏上看得见的章名 / 路线 / 段落从上到下,每行晚 step 毫秒,
-// 淡出(cubic-bezier(0.4,0,0.6,1))、上提 18px(cubic-bezier(0.5,0,0.75,0))、失焦 5px。先挂过渡,下一帧再给终值。
+// 淡出(--cy-ease-dissolve-fade)、上提 18px(--cy-ease-dissolve-lift)、失焦 5px,两条原型曲线在 style/tokens.wxss。先挂过渡,下一帧再给终值。
 // 减弱动态(rm = 1)只淡出,不错开、不上提、不失焦。值变回空时把这几类行的样式全部还原(新一章已铺好)。
 // 时长由逻辑层 utils/chapter-dissolve.js 按慢放算好传进来。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
 var SEL = ['.chh', '.ch-route', '.chfull__para'];
@@ -35,7 +35,7 @@ function lift(nv, ov, owner, ins) {
   for (var k = 0; k < vis.length; k++) {
     var d = rm ? 0 : k * nv.step;
     tr.push(rm ? 'opacity ' + nv.op + 'ms ease'
-      : 'opacity ' + nv.op + 'ms ' + d + 'ms cubic-bezier(0.4,0,0.6,1), transform ' + nv.tr + 'ms ' + d + 'ms cubic-bezier(0.5,0,0.75,0), filter ' + nv.op + 'ms ' + d + 'ms');
+      : 'opacity ' + nv.op + 'ms ' + d + 'ms var(--cy-ease-dissolve-fade), transform ' + nv.tr + 'ms ' + d + 'ms var(--cy-ease-dissolve-lift), filter ' + nv.op + 'ms ' + d + 'ms');
     vis[k].el.setStyle({ transition: tr[k] });
   }
   owner.requestAnimationFrame(function () {
