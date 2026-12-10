@@ -7,6 +7,7 @@
 //   · npm i -D miniprogram-automator 不在依赖里:`npm i --no-save miniprogram-automator` 或 NODE_PATH 指向已装的那份。
 //   · 可选:章节配图 / 封面(同 _shot_parity.js:原型 web/assets/covers|chapters/*.jpg → scripts/_fixtures/parity/,
 //     在那里 `python3 -m http.server 8765 --bind 127.0.0.1`);开场飞行底图同 _mp2.js 的 MAP_BASE / CITY_BASE。
+//   · 开场飞越视频:FLY_BASE=http://127.0.0.1:8765/oss/fly/(<topicId>-<外观>.mp4 / .jpg,缺了用 -default);片子 8–14s,fly-end 要等片子播完。
 //     DevTools「详情 → 本地设置」勾「不校验合法域名」。
 //
 // ── 用法(都在 chengyinhub-xcx/ 下跑)──────────────────────────────────────────────
@@ -100,11 +101,12 @@ function stateList(env) {
   }
   if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
   if (want.length === 1 && want[0] === 'all') return core;
+  const extra = Object.keys(STATE_STEPS).filter((n) => all.indexOf(n) < 0 && !MISSING[n]);   // 只点名时拍的额外状态(look-transitions)
   want.forEach((w) => {
     if (MISSING[w]) throw new Error('state ' + w + ' is MISSING in the mini-program: ' + MISSING[w]);
-    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all,pops)');
+    if (all.indexOf(w) < 0 && extra.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.concat(extra).join(',') + ',proto,all,pops)');
   });
-  return all.filter((x) => want.indexOf(x) >= 0);
+  return all.concat(extra).filter((x) => want.indexOf(x) >= 0);
 }
 /* pop-cam-1210:GAMES=photo = 三个拍照玩法(取景层);GAMES=pops = 玩法里的居中弹窗(岔路弹窗 / 指认确认) */
 const GAME_ALIAS = { photo: ['photoCheck', 'qaShot', 'objectCard'], pops: ['branch', 'accusation'] };
@@ -874,6 +876,7 @@ async function shootStates(mp, OUT, env, manifest) {
     // 页面会退到站点现算布局(公里数 / 关卡数都和原型对不上)。仓库根 assets/xfer-20261207/maps/<topicId>.json 就是 OSS 上那一份。
     try { data.mapManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/xfer-20261207/maps', String(data.topicId) + '.json'), 'utf8')); } catch (e) { /* 没有烘图清单的主题照旧走请求 / 现算 */ }
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.FLY_BASE) data.flyBase = env.FLY_BASE;   // 开场飞越视频目录(本地 http://127.0.0.1:8765/oss/fly/),同 MAP_BASE
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
       await freshPreview(mp, data);
@@ -904,6 +907,7 @@ async function shootFrames(mp, OUT, env, manifest) {
   for (const theme of themeKeys(env.THEMES)) {
     const data = convert(THEME_KEYS[theme]);
     if (env.MAP_BASE) data.mapBase = env.MAP_BASE;
+    if (env.FLY_BASE) data.flyBase = env.FLY_BASE;   // 开场飞越视频目录(本地 http://127.0.0.1:8765/oss/fly/),同 MAP_BASE
     if (env.CITY_BASE) data.cityBase = env.CITY_BASE;
     for (const state of stateList(env.STATES)) {
       await setMotionScale(mp, 1);
