@@ -1,0 +1,28 @@
+name: Remote asset links
+# 2026-12-09:小程序引用的 OSS / 静态资源地址逐个 HEAD,404 即红(圣诞寻树 27 张图与章节门 2 张底图从没上传过,靠人工才发现)。
+# 只读外网,不需要任何密钥;红了由 master-health.yml 开 / 更新同一个 issue。
+on:
+  schedule:
+    - cron: '41 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'chengyinhub-xcx/**/*.js'
+      - 'chengyinhub-xcx/**/*.wxml'
+      - 'chengyinhub-xcx/**/*.wxss'
+      - 'chengyinhub-xcx/scripts/check-remote-assets.js'
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Every referenced remote image / video answers 200
+    if: github.repository == 'XXsocietyee/chengyin'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node chengyinhub-xcx/scripts/check-remote-assets.js
