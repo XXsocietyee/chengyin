@@ -11,5 +11,5 @@ test('会话行带「打开…会话」读屏标签', () => {
   assert.ok(row, '找不到会话行');
   assert.match(row[0], /bindtap="openChat"/);
   assert.match(row[0], /aria-role="button"/);
-  assert.match(row[0], /aria-label="打开\{\{item\.counterparty\.nickname\}\}的会话"/);
+  assert.match(row[0], /aria-label="\{\{L\.openChat\|\|'打开'\}\}\{\{item\.counterparty\.nickname\}\}\{\{L\.isEn \? '' : '的会话'\}\}"/);
 });

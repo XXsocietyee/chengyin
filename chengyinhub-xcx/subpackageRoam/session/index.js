@@ -12,7 +12,10 @@ const mapSnap = require('../../utils/map-snapshot.js');
 const { freeMapKind, mapStyleFor } = require('../../utils/map-style.js');
 const { publishShareSnapshot, readShareSnapshot } = require('../../utils/roam-share-snapshot.js');
 const app = typeof getApp === 'function' ? getApp() : { globalData: {} };
-const { WEEK } = require('../utils/roam-format.js'); // L05-105
+const { dateFull, dateParams } = require('../utils/roam-format.js'); // L05-105
+const i18n = require('../../utils/i18n');
+require('../i18n/roamSession');
+const tt = (k, p) => i18n.t('roamSession', k, p);
 // Canvas 读不到 WXSS token；这里逐字同步 Figma 浅色叙事 token(220:1415)，
 // 不再让分享卡回退到旧的黑色路线舞台。
 const SHARE_CARD = Object.freeze({
@@ -69,6 +72,7 @@ Page({
 
 
   onLoad(options) {
+    i18n.attach(this, 'roamSession');
     this._ts = Number(options && options.ts);
     this.setData({
       ts: (options && options.ts) || '',
@@ -95,10 +99,10 @@ Page({
         snapshot: result.session,
         s: {
           pois: [],
-          routeName: result.session.routeName || '城市漫游足迹',
-          completeFact: '已完成本次漫游',
+          routeName: result.session.routeName || tt('defaultName'),
+          completeFact: tt('completeFact'),
           time: result.session.time || '—',
-          dateFull: d ? `${d.month}月${d.day}日 周${WEEK[d.weekday]}` : '日期不可用',
+          dateFull: dateFull(d),
         },
       });
       return true;
@@ -168,7 +172,7 @@ Page({
 
     const d = sessionDateParts(s);
     const validDate = !!d;
-    s.dateFull = validDate ? `${d.month}月${d.day}日 周${WEEK[d.weekday]}` : '日期不可用';
+    s.dateFull = dateFull(d);
     s.time = formatDuration(s.durSec, s.time) || '—';
     s.startTime = formatStartTime(s.startedAt);
     const zone = String(s.zone || '').trim();
@@ -178,13 +182,13 @@ Page({
     s.routeName = zone && zone !== '这片街区'
       ? zone
       : (poiNames.length > 1
-        ? `${poiNames[0]}等${poiNames.length}处足迹回看`
+        ? tt('nameMany', { first: poiNames[0], n: poiNames.length, more: poiNames.length - 1 })
         : (poiNames.length === 1
-          ? `${poiNames[0]}周边足迹回看`
-          : (validDate ? `${d.month}月${d.day}日城市漫游足迹` : '城市漫游足迹')));
+          ? tt('nameOne', { first: poiNames[0] })
+          : (validDate ? tt('nameDate', dateParams(d)) : tt('defaultName'))));
     s.distance = readNonNegative(s.distance);
     s.distanceText = formatDistance(s.distance);
-    s.completeFact = '已完成本次漫游';
+    s.completeFact = tt('completeFact');
     s.footprints = footprintCount(raw);
 
     this.setData({ err: '', s });   // L05-143:分享地图数据只在 share() 里按当时的隐私裁剪设置算
@@ -258,7 +262,7 @@ Page({
           show: true,
           drawing: false,
           imagePath: '',
-          error: '这次漫游记录无法生成足迹卡',
+          error: tt('cannotCard'),
           retrySave: false,
           saving: false,
         },
@@ -340,7 +344,7 @@ Page({
     this._saveInFlight = null;
     const token = (this._shareEpoch || 0) + 1;
     this._shareEpoch = token;
-    loading.show('生成足迹卡');
+    loading.show(tt('loadingCard'));
     this._mapUpdated = false;
     this.setData({ 'share.drawing': true, 'share.error': '', 'share.retrySave': false, 'share.saving': false, 'share.mapImage': '' });
     return Promise.resolve().then(() => this._drawShareCard()).then((imagePath) => {
@@ -356,7 +360,7 @@ Page({
       this.setData({
         'share.drawing': false,
         'share.imagePath': '',
-        'share.error': error && error.mapSnapshot ? '地图未生成，请重试' : '足迹卡生成失败，请重试',
+        'share.error': error && error.mapSnapshot ? tt('mapFail') : tt('cardFail'),
       });
       return { ok: false, imagePath: '' };
     });
@@ -378,14 +382,14 @@ Page({
     const imagePath = this.data.share.imagePath;
     if (!imagePath) {
       if (!this._shareDestroyed) {
-        this.setData({ 'share.error': '足迹卡还没生成，请重试', 'share.retrySave': false });
+        this.setData({ 'share.error': tt('cardNotReady'), 'share.retrySave': false });
       }
       return Promise.resolve({ ok: false, saved: false });
     }
     if (this._shareDestroyed) return Promise.resolve({ ok: false, saved: false });
     const token = this._shareEpoch || 0;
     this.setData({ 'share.saving': true });
-    loading.show('保存中');
+    loading.show(tt('saving'));
     let request;
     try {
       request = Promise.resolve(this._saveToAlbum(imagePath, token));
@@ -413,7 +417,7 @@ Page({
       console.warn('session share card save fail');
       this.setData({
         'share.saving': false,
-        'share.error': '保存失败，请重试',
+        'share.error': tt('saveFail'),
         'share.retrySave': true,
       });
       return { ok: false, saved: false };
@@ -429,7 +433,7 @@ Page({
       wx.saveImageToPhotosAlbum({
         filePath: imagePath,
         success: () => {
-          if (this._isShareCurrent(activeToken)) toast('已保存到相册');
+          if (this._isShareCurrent(activeToken)) toast(tt('saved'));
           resolve(ALBUM_SAVE.SAVED);
         },
         fail: (error) => {
@@ -440,17 +444,17 @@ Page({
           if (this._isShareCurrent(activeToken)) {
             this.setData({
               'share.error': denied
-                ? '没有相册权限，允许后再重试保存'
-                : '保存失败，请重试',
+                ? tt('albumDenied')
+                : tt('saveFail'),
               'share.retrySave': true,
             });
           }
           if (denied && this._isShareCurrent(activeToken)) {
             modal.show({
-              title: '需要相册权限',
-              content: '在设置里允许保存到相册，返回后点“重试保存”。',
-              confirmText: '去设置',
-              cancelText: '返回',
+              title: tt('albumTitle'),
+              content: tt('albumContent'),
+              confirmText: tt('goSettings'),
+              cancelText: tt('back'),
               success: (result) => {
                 if (result.confirm && this._isShareCurrent(activeToken)) wx.openSetting({});
               },
@@ -520,7 +524,7 @@ Page({
         g.fillStyle = SHARE_CARD.tertiary;
         g.font = '26px sans-serif';
         g.textAlign = 'center';
-        g.fillText('这次没有记录到轨迹', width / 2, map.y + map.h / 2);
+        g.fillText(tt('noTrack'), width / 2, map.y + map.h / 2);
       }
       g.restore();
 
@@ -528,18 +532,18 @@ Page({
       g.textAlign = 'center';
       g.fillStyle = SHARE_CARD.primary;
       g.font = 'bold 48px sans-serif';
-      g.fillText(s.routeName || '城市漫游足迹', width / 2, 610);
+      g.fillText(s.routeName || tt('defaultName'), width / 2, 610);
       g.fillStyle = SHARE_CARD.secondary;
       g.font = '28px sans-serif';
-      g.fillText(s.completeFact || '已完成本次漫游', width / 2, 662);
+      g.fillText(s.completeFact || tt('completeFact'), width / 2, 662);
       g.fillStyle = SHARE_CARD.tertiary;
       g.font = '24px sans-serif';
       g.fillText(s.dateFull || '', width / 2, 706);
 
       const stats = [
         { value: s.distanceText, label: 'km' },
-        { value: String(s.explorePct === 0 ? 0 : (s.explorePct || '--')) + '%', label: '探索度' },   // L05-143:与预览卡同一写法
-        { value: String(s.footprints), label: '处到达' },
+        { value: String(s.explorePct === 0 ? 0 : (s.explorePct || '--')) + '%', label: tt('explore') },   // L05-143:与预览卡同一写法
+        { value: String(s.footprints), label: tt('reached') },
       ];
       stats.forEach((stat, index) => {
         const x = 170 + index * 205;
@@ -552,7 +556,7 @@ Page({
       });
       g.fillStyle = SHARE_CARD.muted;
       g.font = '22px sans-serif';
-      g.fillText('城瘾 · CityFog', width / 2, 930);
+      g.fillText(tt('brand'), width / 2, 930);
 
       return new Promise((resolve, reject) => {
         wx.canvasToTempFilePath({
@@ -577,7 +581,7 @@ Page({
   onShareAppMessage() {
     const s = this.data.s || {};
     const result = {
-      title: (s.routeName || '城市漫游足迹') + ' · ' + (s.completeFact || '已完成本次漫游'),
+      title: (s.routeName || tt('defaultName')) + ' · ' + (s.completeFact || tt('completeFact')),
       path: '/pages/roam/index',
     };
     if (this.data.share.imagePath) result.imageUrl = this.data.share.imagePath;

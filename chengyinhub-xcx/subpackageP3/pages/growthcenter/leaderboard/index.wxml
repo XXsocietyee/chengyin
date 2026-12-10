@@ -4,7 +4,7 @@
   <cy-modal-host id="cy-modal-host" />
 <view class="gc-page {{reducedMotion ? 'gc--reduced' : ''}}">
   <cy-nav-bar plain />
-  <cy-page-title title="完整排行榜" />
+  <cy-page-title title="{{L.lbTitle||'完整排行榜'}}" />
 
   <!-- period tabs:走 cy-tabs chip 变体(ccc 标准,与 roam/history、income-detail 同一套视觉语言)。
        default 变体的选中下划线默认色是 --cy-tabs-accent 兜底 --cy-brand(紫),chip 变体选中态
@@ -12,7 +12,7 @@
   <cy-tabs
     class="gc-tabs"
     variant="chip"
-    tabs="{{[{key:'week',label:'周榜'},{key:'total',label:'总榜'}]}}"
+    tabs="{{[{key:'week',label:L.lbWeek||'周榜'},{key:'total',label:L.lbTotal||'总榜'}]}}"
     active="{{period}}"
     bind:change="onPeriodChange"
   />
@@ -21,7 +21,7 @@
   <view class="gc-metric-row" wx:if="{{!top3[0]}}">
     <cy-tabs
       variant="chip"
-      tabs="{{[{key:'point',label:'积分榜'},{key:'exp',label:'成长榜'}]}}"
+      tabs="{{[{key:'point',label:L.lbPoints||'积分榜'},{key:'exp',label:L.lbExp||'成长榜'}]}}"
       active="{{metric}}"
       bind:change="onMetricChange"
     />
@@ -35,9 +35,9 @@
     class="gc-error-board"
     fill
     size="lg"
-    title="{{boardAccessDenied ? '当前内容无法查看' : '排行榜加载失败'}}"
+    title="{{boardAccessDenied ? (L.lbDenied||'当前内容无法查看') : (L.lbLoadFail||'排行榜加载失败')}}"
     sub="{{boardAuthRequired || boardAccessDenied ? '' : errorMsg}}"
-    retry="重新加载"
+    retry="{{L.reload||'重新加载'}}"
     bind:retry="onRetry"
   />
   <!-- ⚠️ 门从 top3.length===0 改成 !top3[0]:首次进来 top3 是 [],但 buildBoard 拿到空榜后
@@ -54,9 +54,9 @@
     fill
     size="lg"
     kind="empty"
-    title="这张榜还没有人上榜"
-    sub="完成一次城市探索即可累计{{unit}}"
-    cta="去探索"
+    title="{{L.lbEmpty||'这张榜还没有人上榜'}}"
+    sub="{{L.lbEmptySub||'完成一次城市探索即可累计'}}{{unit}}"
+    cta="{{L.explore||'去探索'}}"
     bind:cta="goExplore"
   />
 
@@ -119,7 +119,7 @@
       <view class="gc-metric-row gc-metric-row--board">
         <cy-tabs
           variant="chip"
-          tabs="{{[{key:'point',label:'积分榜'},{key:'exp',label:'成长榜'}]}}"
+          tabs="{{[{key:'point',label:L.lbPoints||'积分榜'},{key:'exp',label:L.lbExp||'成长榜'}]}}"
           active="{{metric}}"
           bind:change="onMetricChange"
         />
@@ -136,7 +136,7 @@
           </view>
           <view wx:if="{{item.isMe}}" class="gc-row-name-me">
             <text class="gc-me-name">{{item.name}}</text>
-            <text class="gc-me-tag">我</text>
+            <text class="gc-me-tag">{{L.me||'我'}}</text>
           </view>
           <view wx:else class="gc-row-name">{{item.name}}</view>
           <view class="gc-row-score"><text class="gc-num {{item.isMe ? 'gc-num-g' : ''}}">{{item.scoreText}}</text><text class="gc-unit {{item.isMe ? 'gc-unit-g' : ''}}">{{unit}}</text></view>
@@ -152,7 +152,7 @@
           </view>
           <view class="gc-row-name-me">
             <text class="gc-me-name">{{me.name}}</text>
-            <text class="gc-me-tag">我</text>
+            <text class="gc-me-tag">{{L.me||'我'}}</text>
           </view>
           <view class="gc-row-score"><text class="gc-num gc-num-g">{{me.scoreText}}</text><text class="gc-unit gc-unit-g">{{unit}}</text></view>
         </view>

@@ -10,6 +10,7 @@
 const analytics = require('../../../../utils/analytics.js');
 const chatExport = require('./chat-export.js');
 const authorWrites = require('../../../../utils/author-write-recovery.js');
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpChat'); const tt = (k, p) => i18n.t('memberCmpChat', k, p);
 
 const MAX_MESSAGE_CODE_POINTS = 300;
 const MAX_VISIBLE_MESSAGES = 20;
@@ -41,7 +42,7 @@ Component({
           this._recoverPending();
           try {
             if (authorWrites.pending(wx, authorWrites.ownerOf(getApp()), 'npc-delete'))
-              this.setData({ clearError: '上次清除还没确认完成，再点一次「清除」即可' });
+              this.setData({ clearError: tt('pendingClear') });
           } catch (error) { this.setData({ clearError: error.message }); }
         }
       },
@@ -74,6 +75,7 @@ Component({
   },
 
   lifetimes: {
+    attached: function () { i18n.attach(this, 'memberCmpChat'); },
     detached: function () { this.cancelPending(); },
   },
 
@@ -91,8 +93,8 @@ Component({
       if (!this.properties.sessionId) {
         this._appendAssistant(
           this.properties.scope === 'merchant'
-            ? '这家店暂时不能对话。'
-            : '先走几步开始这段漫游，再来问我吧。',
+            ? tt('shopNoChat')
+            : tt('roamFirst'),
           'FAILED'
         );
         return;
@@ -170,7 +172,7 @@ Component({
       this._exportSeq = seq;
       this._exportReadable = '';
       this.setData({ exportState: 'loading', exportError: '', exportCopied: '', exportPreview: [], exportCount: 0, exportPolicy: '' });
-      const failMsg = '对话记录没导出来，请重试';
+      const failMsg = tt('exportFail');
       const current = () => this.properties.show && seq === this._exportSeq;
       getApp().sendRequest({
         url: '/api/ai/npc/chat/data/export',
@@ -196,7 +198,7 @@ Component({
         },
         fail: () => {
           if (!current()) return;
-          this.setData({ exportState: 'error', exportError: '网络没连上，对话记录没导出来，请重试' });
+          this.setData({ exportState: 'error', exportError: tt('exportNet') });
         },
       });
     },
@@ -206,8 +208,8 @@ Component({
       if (!data || this.data.exportState !== 'ready') return;
       wx.setClipboardData({
         data: data,
-        success: () => this.setData({ exportCopied: '已复制全部对话文本，可以粘贴到备忘录或发给自己' }),
-        fail: () => this.setData({ exportCopied: '', exportState: 'error', exportError: '复制没有成功，可以再试一次' }),
+        success: () => this.setData({ exportCopied: tt('copied') }),
+        fail: () => this.setData({ exportCopied: '', exportState: 'error', exportError: tt('copyFail') }),
       });
     },
 
@@ -244,9 +246,9 @@ Component({
           this.setData({ messages: [], state: 'IDLE', isThinking: false, scrollIntoView: '' });
           this.onCloseExport();
           const deleted = res.data.deleted;
-          dc.done(deleted > 0 ? '已清除 ' + deleted + ' 条对话' : '没有需要清除的对话');
+          dc.done(deleted > 0 ? tt('cleared', { count: deleted }) : tt('noneToClear'));
         },
-        onRejected: res => fail(res.msg || '没清除成功，请重试'),
+        onRejected: res => fail(res.msg || tt('clearFail')),
         onUnknown: fail,
       });
     },
@@ -273,7 +275,7 @@ Component({
       if (res.code != 200 && res.code != '200') {
         this._trackComplete(payload);
         this._pendingRecovery = null;
-        this._appendAssistant(payload.safeText || '这次没有收到有效回答，请稍后再试。', 'FAILED');
+        this._appendAssistant(payload.safeText || tt('noAnswer'), 'FAILED');
         return;
       }
       this._trackComplete(payload);
@@ -287,7 +289,7 @@ Component({
       const state = this._stateOf(payload);
       if (state === 'CHECKING' && payload.asrReason) this._retryMode = 'readback';
       if (state !== 'CHECKING') this._pendingRecovery = null;
-      this._appendAssistant(payload.safeText || '这次暂时无法回答，请稍后再试。', state);
+      this._appendAssistant(payload.safeText || tt('cantAnswer'), state);
       if (state === 'CHECKING' && (this._retryCount || 0) < 3) {
         this._retryCount = (this._retryCount || 0) + 1;
         this._retryTimer = setTimeout(() => { if (this._isCurrent(generation)) this.onRetrySend(); }, this._retryCount * 2000);
@@ -343,7 +345,7 @@ Component({
         // 服务端没收到这条:此时重新发送才是安全的(同一 requestId,服务端仍幂等)。
         this._pendingRecovery = null;
         this._retryMode = 'send';
-        this._appendAssistant(payload.safeText || '上一条问题没有送达，可以再发一次。', 'FAILED');
+        this._appendAssistant(payload.safeText || tt('notDelivered'), 'FAILED');
         return;
       }
       const state = this._stateOf(payload);
@@ -351,20 +353,20 @@ Component({
         this._pendingRecovery = null;
         this._retryMessage = null;
       }
-      this._appendAssistant(payload.safeText || '上一条问题的结果还没确认，稍后再查看。', state);
+      this._appendAssistant(payload.safeText || tt('unconfirmed'), state);
     },
 
     _onReadbackUnavailable: function (generation) {
       if (!this._isCurrent(generation)) return;
       this._requestControl = null;
       // 读不到 ≠ 没送达:保留待确认状态,只提供「查询处理结果」,不提供重发。
-      this._appendAssistant('暂时查不到上一条问题的结果，稍后再查看。', 'CHECKING');
+      this._appendAssistant(tt('cantCheck'), 'CHECKING');
     },
 
     _onNetworkFailure: function (generation) {
       if (!this._isCurrent(generation)) return;
       this._requestControl = null;
-      this._appendAssistant('网络异常，这条问题还没有送达，可以再试一次。', 'FAILED');
+      this._appendAssistant(tt('netNotSent'), 'FAILED');
     },
 
     _startTypewriter: function (generation, text, audioUrl) {

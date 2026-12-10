@@ -4,6 +4,7 @@
    steps 只来自 /utils/commerce/pass-unlock-view.js(服务端已付订单 + 商品详情);没有的事实没有那一步。
    只用 transition;减少动态效果时每一步直接给终态、不震动。 */
 const { haptic } = require('../../../../utils/motion.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpKit');
 
 const ROW_GAP = 320
 const LINK_GAP = 140
@@ -21,7 +22,7 @@ Component({
   observers: {
     show(v) { if (v) this._begin(); else this._clear() }
   },
-  lifetimes: { detached() { this._clear() } },
+  lifetimes: { attached() { i18n.attach(this, 'memberCmpKit') }, detached() { this._clear() } },
   methods: {
     noop() {},
     _at(ms, fn) {

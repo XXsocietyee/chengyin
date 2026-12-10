@@ -1,6 +1,9 @@
 const app = getApp();
 const character = require('../../utils/user-character.js');
 const { requireLogin } = require('../../utils/auth/require-login.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberCharacter');
+const tt = (k, p) => i18n.t('memberCharacter', k, p);
 
 const STATES = {
   loading: { kind: 'loading', title: '正在读取角色卡', sub: '', action: '' },
@@ -12,6 +15,12 @@ const STATES = {
   upgrade: { kind: 'not-started', title: '请更新小程序', sub: '', action: '' },
   error: { kind: 'data', title: '角色卡暂时无法读取', sub: '', action: '重新加载' },
 };
+const ACTIONS = { '微信登录': 'wxLogin', '重新加载': 'reload', '返回': 'back' };
+// 展示用:标题/按钮按当前语言取;STATES 里的中文仍是 zh 原文
+function localStatus(state) {
+  const s = STATES[state] || STATES.error;
+  return Object.assign({}, s, { title: tt('st' + (STATES[state] ? state : 'error').replace(/-/g, '')), action: s.action ? tt(ACTIONS[s.action]) : '' });
+}
 
 Page({
   data: {
@@ -20,6 +29,8 @@ Page({
     state: 'loading', status: STATES.loading, card: null, privacyGateShow: false,
   },
   onLoad(options) {
+    i18n.attach(this, 'memberCharacter');
+    this.setData({ status: localStatus(this.data.state) });
     this._disposed = false;
     this._visible = false;
     this._invalidate();
@@ -33,7 +44,7 @@ Page({
   onHide() {
     this._visible = false;
     this._invalidate();
-    this.setData({ card: null, state: 'loading', status: STATES.loading });
+    this.setData({ card: null, state: 'loading', status: localStatus('loading') });
   },
   onUnload() { this._disposed = true; this._visible = false; this._invalidate(); },
   _invalidate() {
@@ -42,7 +53,7 @@ Page({
     this._request = null;
   },
   _status(state) {
-    this.setData({ state: STATES[state] ? state : 'error', status: STATES[state] || STATES.error, card: null });
+    this.setData({ state: STATES[state] ? state : 'error', status: localStatus(state), card: null });
   },
   loadCharacter() {
     if (this._disposed || !this._visible) return;
@@ -85,7 +96,7 @@ Page({
     if (this.data.state === 'missing-param') { this.backToParticipation(); return; }
     if (this.data.state !== 'login') { this.loadCharacter(); return; }
     const epoch = this._epoch;
-    requireLogin({ reason: '登录后查看本人角色卡' }).then(ok => {
+    requireLogin({ reason: tt('stlogin') }).then(ok => {
       if (ok && !this._disposed && this._visible && epoch === this._epoch) this.loadCharacter();
     });
   },

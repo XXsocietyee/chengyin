@@ -7,7 +7,9 @@ const { buildReplaySchedule, buildRouteGeometry, replayFrame } = require('./rout
 const { createReader } = require('../../../../utils/roam-passport-read.js')
 const { routeGeo } = require('../../../../utils/roam-route-geo.js')
 const { freeMapKind, mapStyleFor, mapToneFor } = require('../../../../utils/map-style.js')
-const { WEEK, nonNegativeNumber } = require('../../../utils/roam-format.js') // L05-105
+const { dateFull, nonNegativeNumber } = require('../../../utils/roam-format.js') // L05-105
+const i18n = require('../../../../utils/i18n')
+require('../../../i18n/roamSession')
 
 
 function nonNegativeInteger(value) {
@@ -76,7 +78,7 @@ Component({
     'ts, sessionId, snapshot'() { this._loadIfChanged() },
   },
   lifetimes: {
-    attached() { this._loadIfChanged() },
+    attached() { i18n.attach(this, 'roamSession'); this._loadIfChanged() },
     detached() { this._clearReplayTimer(); if (this._recordReader) this._recordReader.dispose() },
   },
   pageLifetimes: {
@@ -171,7 +173,7 @@ Component({
       const unknownCount = '0'
       return {
         ...raw,
-        dateFull: validDate ? `${date.month}月${date.day}日 周${WEEK[date.weekday]}` : '日期不可用',
+        dateFull: dateFull(validDate ? date : null),
         time: formattedDuration || '—',
         distance,
         distanceText: distance === null ? unknownCount : formatDistance(distance),

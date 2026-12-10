@@ -1,6 +1,9 @@
 'use strict'
 const { createRecovery } = require('../shared/utils/team-event-command.js')
 const { exactId, reader, sameReader } = require('../../utils/user-character.js')
+const i18n = require('../../utils/i18n')
+require('../i18n/roamTeamCmd')
+const tt = (k, p) => i18n.t('roamTeamCmd', k, p)
 const FINAL = ['APPLIED', 'REJECTED', 'CANCELLED']
 function dispose(host) {
   if (host._teamRecoveries) host._teamRecoveries.dispose()
@@ -31,7 +34,7 @@ function mount(host, app, platform) {
             label: value.label, message: value.message, busy: value.busy,
             terminal: FINAL.includes(value.state),
             detail: input.action === 'apply' ? String(input.message || '')
-              : input.action === 'handle' ? (input.approved ? '同意入队申请' : '拒绝入队申请') : '' })
+              : input.action === 'handle' ? (input.approved ? tt('approve') : tt('reject')) : '' })
           render()
         },
         terminal(receipt, command) { if (current()) host.afterTeamCommandTerminal(receipt, command) },
@@ -45,7 +48,7 @@ function mount(host, app, platform) {
     start(target, action, input) {
       const instance = ensure(target)
       if (!instance) {
-        if (current() && !scanError) host.setData({ teamCommandError: '当前账号或队伍信息不可用，请重新进入后重试' })
+        if (current() && !scanError) host.setData({ teamCommandError: tt('unavailable') })
         return Promise.resolve()
       }
       return instance.start(action, input)
@@ -70,7 +73,7 @@ function mount(host, app, platform) {
     })
   } catch (_) {
     scanError = true
-    if (current()) host.setData({ teamCommandError: '未能读取待确认的队伍操作，请重试；暂不提交新操作' })
+    if (current()) host.setData({ teamCommandError: tt('scanFail') })
   }
   return manager
 }

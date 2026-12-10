@@ -138,7 +138,8 @@ test('R10 纠错重开保留原键与原正文；500和空成功不能释放，�
   const durable = storage(), requests = [], app = { getUserID: () => 9, sendRequest: value => requests.push(value) };
   const file = 'subpackageMember/components/cy/merchant-correction-sheet/index.js';
   const p = host({ description: '门店地址已经变更' }, { properties: { merchantId: '12' }, _key: 'original-key', _issueType: 'ADDRESS', _receiptEpoch: 1, loadTaxonomy() {} });
-  const locals = { app, wx: durable, model, isBizOk: r => Number(r.code) === 200, NET_FAIL: '结果未知' };
+  require('../../subpackageMember/i18n/memberCmpReport');
+  const locals = { app, wx: durable, model, isBizOk: r => Number(r.code) === 200, NET_FAIL: '结果未知', tt: (k, v) => require('../../utils/i18n').t('memberCmpReport', k, v) };
   const submit = method(file, 'submit', locals); submit.call(p); const first = requests.shift(); first.success({ code: 500 });
   method(file, 'reset', locals).call(p); assert.equal(p._key, 'original-key'); assert.equal(p.data.stage, 'unknown');
   submit.call(p); const retry = requests.shift(); assert.equal(retry.data, first.data); retry.success({ code: 200, data: {} }); assert.equal(p.data.stage, 'unknown');
@@ -146,7 +147,8 @@ test('R10 纠错重开保留原键与原正文；500和空成功不能释放，�
 });
 test('R11 静默403清消息与邀请，断网保留并可见标记', () => {
   const app = { getUserID: () => 9, getRequestErrorMessage: () => '拒绝' }, p = host({ list: [1], viewList: [1], invitesIn: [1], loaded: true });
-  const error = method('subpackageB/pages/im/list/index.js', '_setConversationError', { app, ...login });
+  require('../../subpackageB/i18n/imList.js'); const tt = (k, v) => require('../../utils/i18n').t('imList', k, v);
+  const error = method('subpackageB/pages/im/list/index.js', '_setConversationError', { app, tt, ...login });
   error.call(p, {}, true); assert.equal(p.data.list.length, 1); assert.match(p.data.refreshError, /之前/);
   error.call(p, { code: 403 }, true, 403); assert.equal(p.data.list.length, 0); assert.equal(p.data.invitesIn.length, 0); assert.equal(p.data.loaded, false);
 });

@@ -5,6 +5,7 @@
 //   description 必填 1–2000 字;requestId 8–96 字符,同键同内容重放返回同一条举报;
 //   本批只做纯文字(evidenceAssetIds 不传)。成功体为 CommunityReportVO(含 id)。
 'use strict'
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpReport'); const tt = (k, p) => i18n.t('memberCmpReport', k, p)
 
 const DESCRIPTION_MAX = 2000
 const TARGET_TYPES = ['MEMBER', 'MERCHANT', 'CLUB', 'ACTIVITY']
@@ -30,9 +31,9 @@ function normalizeTaxonomy(raw) {
 function minutesText(minutes) {
   const n = Number(minutes)
   if (!Number.isSafeInteger(n) || n <= 0) return ''
-  if (n < 60) return n + ' 分钟'
-  if (n % 60 === 0) return (n / 60) + ' 小时'
-  return Math.floor(n / 60) + ' 小时 ' + (n % 60) + ' 分钟'
+  if (n < 60) return tt('min', { n })
+  if (n % 60 === 0) return tt('hr', { n: n / 60 })
+  return tt('hrMin', { h: Math.floor(n / 60), m: n % 60 })
 }
 
 // 后端 CommunityReportPolicy:URGENT 15 分钟、STANDARD 24 小时首响目标(publicReasons 原样下发)。
@@ -40,8 +41,8 @@ function reasonResponseText(r) {
   const span = minutesText(r && r.firstResponseMinutes)
   if (!span) return ''
   return r.emergency === true
-    ? '此类举报会优先处理，平台目标在约 ' + span + '内首次响应。'
-    : '平台目标在约 ' + span + '内首次响应。'
+    ? tt('respUrgent', { span })
+    : tt('resp', { span })
 }
 
 function validTarget(targetType, targetId) {
@@ -51,8 +52,8 @@ function validTarget(targetType, targetId) {
 
 function checkDescription(text) {
   const value = String(text == null ? '' : text).trim()
-  if (!value) return { ok: false, error: '请写一下具体发生了什么' }
-  if (value.length > DESCRIPTION_MAX) return { ok: false, error: '说明最多 ' + DESCRIPTION_MAX + ' 字' }
+  if (!value) return { ok: false, error: tt('descEmpty') }
+  if (value.length > DESCRIPTION_MAX) return { ok: false, error: tt('descMax', { n: DESCRIPTION_MAX }) }
   return { ok: true, value }
 }
 

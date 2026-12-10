@@ -212,7 +212,7 @@ function assertChatStates(js, wxml) {
   assert.match(wxml, /<cy-skeleton[^>]*wx:if="\{\{loadState === 'loading'\}\}"/, '加载态必须是骨架，不是「还没有消息」')
   assert.match(wxml, /<cy-empty[^>]*wx:elif="\{\{loadState === 'missing'\}\}"[^>]*kind="missing-param"/, '缺参必须走 missing-param 态')
   assert.match(wxml, /<cy-error[^>]*wx:elif="\{\{loadState === 'error'\}\}"[^>]*bind:retry="retryLoad"/, '失败必须走 cy-error 并给重试')
-  assert.match(wxml, /<cy-empty[^>]*wx:elif="\{\{!msgs\.length\}\}"[^>]*kind="empty"[^>]*title="还没有消息"/, '真空态保留原文案并显式声明 kind')
+  assert.match(wxml, /<cy-empty[^>]*wx:elif="\{\{!msgs\.length\}\}"[^>]*kind="empty"[^>]*title="\{\{L\.noMessages\|\|'还没有消息'\}\}"/, '真空态保留原文案并显式声明 kind')
 
   // 非 ready 时输入栏必须禁用:不能邀请用户做一件一定会失败的事
   const input = wxml.match(/<input class="inp"[\s\S]*?\/>/)

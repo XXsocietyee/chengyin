@@ -2,6 +2,7 @@
 
 const mediaPreview = require('../../../../utils/media-preview.js')
 const { readPlayerCode } = require('../../../utils/player-code.js'); const { readReducedMotion } = require('../../../../utils/motion-preference.js')
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpKit'); const tt = k => i18n.t('memberCmpKit', k);
 
 // G-6(2026-10-27 业主 p102「二维码没有」):码图迟迟不回 / 回来是空白图时,不再留一块空灰框,改出「重新生成」。
 const QR_LOAD_TIMEOUT_MS = 10000
@@ -32,6 +33,7 @@ Component({
 
   lifetimes: {
     attached() {
+      i18n.attach(this, 'memberCmpKit')
       this.setData({ reducedMotion: readReducedMotion() })
       this.syncQr()
     },
@@ -95,10 +97,10 @@ Component({
         silentError: true,
         success: function (res) {
           const src = readPlayerCode(res)
-          settle(src, (res && res.msg) || '个人码暂时没有生成，请重试')
+          settle(src, (res && res.msg) || tt('codeNotReady'))
         },
-        fail: function () { settle('', '网络异常，个人码加载失败') },
-        successStatusAbnormal: function () { settle('', '个人码暂时没有生成，请重试') },
+        fail: function () { settle('', tt('codeNetFail')) },
+        successStatusAbnormal: function () { settle('', tt('codeNotReady')) },
       })
     },
 

@@ -11,6 +11,8 @@ const merchantTheme = require('../../../../utils/merchant-theme.js');
 const subscribe = require('../../../../utils/subscribe.js');
 const discoverNav = require('../../../../utils/discover-nav.js');
 const { reader, sameReader } = require('../../../../utils/user-character.js'); const identitySync = require('../../../../utils/identity-sync.js'); // G-5:头像/名称改完,会话快照随之重拉
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/imList');
+const tt = (k, p) => i18n.t('imList', k, p);
 const app = getApp();
 
 Page({
@@ -41,6 +43,7 @@ Page({
   },
 
   onLoad() {
+    i18n.attach(this, 'imList');
     const sys = wx.getSystemInfoSync ? wx.getSystemInfoSync() : {};
     const statusBarHeight = (app.globalData && app.globalData.statusBarHeight) || sys.statusBarHeight || 20;
     const navBarHeight = (app.globalData && app.globalData.navBarHeight) || 44;
@@ -138,7 +141,7 @@ Page({
             const cp = c.counterparty || {};
             return Object.assign({}, c, {
               counterparty: Object.assign({}, cp, {
-                nickname: c.type == 2 ? '城瘾小助手' : (cp.nickname || '城瘾消息'),
+                nickname: c.type == 2 ? tt('assistant') : (cp.nickname || tt('defaultName')),
                 avatar: cp.avatar || '',
               }),
               offset: 0,
@@ -171,8 +174,8 @@ Page({
 
   _setConversationError(response, preserveConfirmed, statusCode) {
     const msg = app.getRequestErrorMessage
-      ? app.getRequestErrorMessage(response, '消息加载失败，请重试')
-      : ((response && (response.msg || response.errMsg)) || '消息加载失败，请重试');
+      ? app.getRequestErrorMessage(response, tt('loadFail'))
+      : ((response && (response.msg || response.errMsg)) || tt('loadFail'));
     const denied = failureStatus(response, statusCode) === 403 || isLoginRequired(app, response, statusCode)
       || response && response.reason === 'sessionChanged';
     if (denied) {
@@ -183,7 +186,7 @@ Page({
       return;
     }
     if (preserveConfirmed) {
-      this.setData({ loading: false, refreshing: false, error: false, refreshError: '没刷新成功，显示的是之前的消息', loginRequired: false });
+      this.setData({ loading: false, refreshing: false, error: false, refreshError: tt('refreshFail'), loginRequired: false });
       return;
     }
     // PR10 F-W1-12:未登录(无会话 / 401)给登录引导;其余失败仍按 load-failure 留白
@@ -258,7 +261,7 @@ Page({
         }
         const d = res && res.code == 200 ? res.data : null;
         if (!d || !isRecordList(d.received) || !isRecordList(d.sent)) {
-          that.setData({ invitesIn: [], invitesOut: [], inviteError: (res && res.msg) || '邀请暂时没读到' });
+          that.setData({ invitesIn: [], invitesOut: [], inviteError: (res && res.msg) || tt('inviteFail') });
           that.refreshView();
           return;
         }
@@ -277,7 +280,7 @@ Page({
       fail(res) {
         if (!finish()) return;
         if (roleViewFilter.isSuppressed(res)) { that.setData({ invitesIn: [], invitesOut: [], inviteError: '' }); return; }
-        that.setData({ inviteError: '邀请暂时没读到' });
+        that.setData({ inviteError: tt('inviteFail') });
       },
     });
   },
@@ -316,8 +319,8 @@ Page({
     const pendingIn = this.data.invitesIn.filter(function (it) { return it.status === 0; }).length;
     this.setData({
       tabs: [
-        { key: 'in', label: '收件箱', badge: unread + pendingIn },
-        { key: 'out', label: '发件箱', badge: 0 },
+        { key: 'in', label: tt('inbox'), badge: unread + pendingIn },
+        { key: 'out', label: tt('outbox'), badge: 0 },
       ],
       viewList: this.data.activeTab !== 'in' ? []
         : visible.map(function (c) { if (c._open || c.offset) { c.offset = 0; c._open = false; } return c; }),
@@ -378,9 +381,9 @@ Page({
 
   fmtPreview(c) {
     const t = c.lastMsgType;
-    if (t == 2) return '[图片]';
+    if (t == 2) return tt('previewImage');
     // 预览是纯文本:服务端过滤存下的 &lt; 等在这里解码一次
-    if (t == 3) return decodeDisplayText(String(c.lastMsgText || '[系统卡片]').replace(/[\r\n]+/g, ' '));
+    if (t == 3) return decodeDisplayText(String(c.lastMsgText || tt('previewCard')).replace(/[\r\n]+/g, ' '));
     return decodeDisplayText(String(c.lastMsgText || '').replace(/[\r\n]+/g, ' '));
   },
 
@@ -392,14 +395,14 @@ Page({
     if (isNaN(ts)) return '';
     const nowTs = Date.now();
     const diff = (nowTs - ts) / 1000;
-    if (diff < 60) return '刚刚';
-    if (diff < 3600) return Math.floor(diff / 60) + '分钟前';
+    if (diff < 60) return tt('justNow');
+    if (diff < 3600) return tt('minAgo', { n: Math.floor(diff / 60) });
     const parts = chinaParts(ts);
     const pad = function (n) { return n < 10 ? '0' + n : '' + n; };
     if (chinaDateKey(ts) === chinaDateKey(nowTs)) return pad(parts.hours) + ':' + pad(parts.minutes);
-    if (chinaDateKey(ts) === chinaDateKey(nowTs - 86400000)) return '昨天';
-    if (diff < 7 * 86400) return ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][parts.weekday];
-    return parts.month + '月' + parts.day + '日';
+    if (chinaDateKey(ts) === chinaDateKey(nowTs - 86400000)) return tt('yesterday');
+    if (diff < 7 * 86400) return tt('weekdays').split(',')[parts.weekday];
+    return tt('monthDay', { m: parts.month, d: parts.day, mon: tt('months').split(',')[parts.month - 1] });
   },
 
   // ===== 左滑 =====
@@ -459,13 +462,13 @@ Page({
       // 不判 code 就直接把未读清零,是给用户一个假回执。
       success(res) {
         if (!current()) return;
-        if (!isBizOk(res)) { app.tips && app.tips((res && res.msg) || '标记已读失败'); return; }
+        if (!isBizOk(res)) { app.tips && app.tips((res && res.msg) || tt('markReadFail')); return; }
         const li = that.data.list.findIndex(function (c) { return c.conversationId === id; });
         if (li >= 0) that.setData({ ['list[' + li + '].unread']: 0 });
         that.closeRow(id);
         that.refreshView();
       },
-      fail() { if (current()) app.tips && app.tips('操作失败'); },
+      fail() { if (current()) app.tips && app.tips(tt('opFail')); },
     });
   },
 
@@ -495,7 +498,7 @@ Page({
       success(res) {
         pending.submitting = false;
         if (!current()) return;
-        if (!isBizOk(res)) { if (dc) dc.failed((res && res.msg) || '删除失败'); return; }
+        if (!isBizOk(res)) { if (dc) dc.failed((res && res.msg) || tt('deleteFail')); return; }
         // 删除确认后，早于该确认发出的列表不能把旧会话及摘要带回来。
         that._conversationRequestEpoch = (that._conversationRequestEpoch || 0) + 1;
         const list = that.data.list.filter(function (c) { return c.conversationId !== id; });
@@ -504,7 +507,7 @@ Page({
         that._pendingDelete = null;
         if (dc) dc.done();
       },
-      fail() { pending.submitting = false; if (current() && dc) dc.failed('删除失败'); },
+      fail() { pending.submitting = false; if (current() && dc) dc.failed(tt('deleteFail')); },
     });
   },
 
@@ -564,7 +567,7 @@ Page({
         if (!(res && res.code == 200)) {
           // 回滚,不留假状态
           rollback();
-          app.tips && app.tips((res && res.msg) || '操作失败');
+          app.tips && app.tips((res && res.msg) || tt('opFail'));
           return;
         }
         // 确认后丢弃更早发出的列表回包;按会话 ID 重新定位,新对象替换该行,不就地改 viewList 共享引用。
@@ -574,12 +577,12 @@ Page({
         });
         that.setData({ loading: false, refreshing: false, list: list });
         that.refreshView();
-        toast(next ? '已开启免打扰' : '已关闭免打扰');
+        toast(next ? tt('muteOn') : tt('muteOff'));
       },
       fail() {
         if (!finish()) return;
         rollback();
-        app.tips && app.tips('操作失败');
+        app.tips && app.tips(tt('opFail'));
       },
     });
   },

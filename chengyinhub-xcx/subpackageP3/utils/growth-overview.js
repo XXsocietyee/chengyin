@@ -1,3 +1,6 @@
+const i18n = require('../../utils/i18n'); require('../i18n/p3Growth');
+const tt = (k) => i18n.t('p3Growth', k);
+
 function isSuccess(response) {
   return response && (response.code === 200 || response.code === '200');
 }
@@ -45,12 +48,12 @@ function buildGrowthOverview(sources) {
   const badgeCount = center && Array.isArray(center.badges) ? center.badges.length : null;
 
   return {
-    levelText: level == null ? '成长概览' : 'Lv.' + Math.max(1, Math.round(level)),
+    levelText: level == null ? tt('ovTitle') : 'Lv.' + Math.max(1, Math.round(level)),
     stats: [
-      stat('exp', '探索值', exp == null ? null : formatInteger(exp), 'EXP'),
-      stat('badge', '徽章', badgeCount, '枚'),
-      stat('topic', '完成主题', completed == null ? null : completedTopicCount(completed), '个'),
-      stat('distance', '累计距离', mileage == null ? null : formatMileage(mileage), 'km')
+      stat('exp', tt('ovExp'), exp == null ? null : formatInteger(exp), tt('ovExpUnit')),
+      stat('badge', tt('ovBadge'), badgeCount, tt('ovBadgeUnit')),
+      stat('topic', tt('ovTopic'), completed == null ? null : completedTopicCount(completed), tt('ovTopicUnit')),
+      stat('distance', tt('ovDistance'), mileage == null ? null : formatMileage(mileage), tt('ovDistanceUnit'))
     ]
   };
 }

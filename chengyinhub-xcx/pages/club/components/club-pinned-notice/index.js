@@ -1,4 +1,10 @@
+const i18n = require('../../../../utils/i18n')
+require('../../i18n/clubDetail')
+
 Component({
+  lifetimes: {
+    attached() { i18n.attach(this, 'clubDetail') },
+  },
   properties: {
     notices: { type: Array, value: [] },
   },

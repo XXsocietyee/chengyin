@@ -4,6 +4,9 @@ const app = getApp()
 const { isRecord, isRecordList } = require('../../../../utils/response-shape.js')
 const mediaPreview = require('../../../../utils/media-preview.js')
 const { formatMinuteDots } = require('../../../../utils/datetime.js')
+const i18n = require('../../../../utils/i18n')
+require('../../../i18n/roamStamp')
+const tt = (k, p) => i18n.t('roamStamp', k, p)
 
 const TABS = ['mine', 'received']
 
@@ -34,6 +37,8 @@ Component({
   },
   lifetimes: {
     attached() {
+      i18n.attach(this, 'roamStamp')
+      this.setData({ tabs: [{ key: 'mine', label: tt('alMine') }, { key: 'received', label: tt('alReceivedTab') }] })
       /* 原型是 grid-template-columns:repeat(3,1fr) + aspect-ratio:1,格子尺寸交给 CSS,
          不再在 JS 里量窗宽算散落坐标(那套是「收藏夹」皮肤的东西,已随它退场)。 */
       this.load()
@@ -105,7 +110,7 @@ Component({
         detail: {
           picUrl: item.picUrl,
           caption: item.caption,
-          kindLabel: item.kind === 1 ? '盖销票' : item.kind === 0 ? '自由拍' : '',
+          kindLabel: item.kind === 1 ? tt('alKindCancel') : item.kind === 0 ? tt('alKindFree') : '',
           timeText: formatMinuteDots(item.createTime),
         },
       })

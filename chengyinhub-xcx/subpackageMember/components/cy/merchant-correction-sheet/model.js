@@ -7,6 +7,7 @@
 //   idempotencyKey 8–96 字符;本批后端拒绝附件,evidenceAssetIds 不传。
 //   成功体为 MerchantContributionVO(含 id / reviewStatus)。
 'use strict'
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpReport'); const tt = (k, p) => i18n.t('memberCmpReport', k, p)
 
 const DESCRIPTION_MAX = 2000
 // 中文名只给后端 ISSUE_TYPES 里真有的码;taxonomy 里出现未知码时不展示,不臆造含义。
@@ -31,7 +32,7 @@ function normalizeTaxonomy(raw) {
   if (types.indexOf('ISSUE_REPORT') < 0 || !Array.isArray(raw.issueTypes)) return null
   const issues = raw.issueTypes
     .filter((code) => typeof code === 'string' && Object.prototype.hasOwnProperty.call(ISSUE_LABELS, code))
-    .map((code) => ({ code, label: ISSUE_LABELS[code] }))
+    .map((code) => ({ code, label: tt('issue' + code) }))
   return issues.length ? { issues } : null
 }
 
@@ -44,8 +45,8 @@ function validMerchantId(merchantId) {
 
 function checkDescription(text) {
   const value = String(text == null ? '' : text).trim()
-  if (!value) return { ok: false, error: '请写一下哪里不对、正确的信息是什么' }
-  if (value.length > DESCRIPTION_MAX) return { ok: false, error: '说明最多 ' + DESCRIPTION_MAX + ' 字' }
+  if (!value) return { ok: false, error: tt('cDescEmpty') }
+  if (value.length > DESCRIPTION_MAX) return { ok: false, error: tt('descMax', { n: DESCRIPTION_MAX }) }
   return { ok: true, value }
 }
 
@@ -70,7 +71,7 @@ function receiptOf(data) {
   const id = data.id == null || data.id === '' ? '' : String(data.id)
   if (!/^[1-9]\d{0,18}$/.test(id) || typeof data.id === 'number' && !Number.isSafeInteger(data.id)
       || !REVIEW_STATUS_TEXT[data.reviewStatus]) return { id: '', statusText: '' }
-  return { id, statusText: REVIEW_STATUS_TEXT[data.reviewStatus] || '' }
+  return { id, statusText: tt('rev' + data.reviewStatus) }
 }
 
 function pendingKey(owner, merchantId) { return 'merchant_correction_pending_v1:' + owner + ':' + merchantId }
@@ -88,7 +89,7 @@ function loadPending(storage, owner, merchantId) {
 }
 function savePending(storage, owner, payload) {
   storage.setStorageSync(pendingKey(owner, payload.merchantId), JSON.parse(JSON.stringify(payload)))
-  if (JSON.stringify(loadPending(storage, owner, payload.merchantId)) !== JSON.stringify(payload)) throw Error('纠错没能存到本机，请再试一次')
+  if (JSON.stringify(loadPending(storage, owner, payload.merchantId)) !== JSON.stringify(payload)) throw Error(tt('cSaveFail'))
 }
 function clearPending(storage, owner, payload) {
   const saved = loadPending(storage, owner, payload.merchantId)

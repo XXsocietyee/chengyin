@@ -1,11 +1,14 @@
 'use strict'
 
 const app = getApp()
-const ISSUE_ERROR_MESSAGE = '暂时无法生成核销码，请稍后重试'
+const i18n = require('../../../../utils/i18n')
+require('../../../i18n/roamCitynode')
+const tt = (k, p) => i18n.t('roamCitynode', k, p)
+const ISSUE_ERROR_MESSAGE = 'issueErr'
 /* CU-M-53:据点码是长签名令牌,只能靠二维码扫。图缺时 qr-voucher 会把 code 当文字铺满码区,
    看着像扫码成功态其实扫不出 ⇒ 商家扫不了、券发不出。没图 = 没出成码,按失败给重试
    (与 subpackageRoam/components/cy/scene-qr-group-code 同一条判据)。 */
-const QR_MISSING_MESSAGE = '核销码二维码没能生成，请重试'
+const QR_MISSING_MESSAGE = 'qrMissing'
 
 const { isBizOk: ok } = require('../../../../utils/response-shape.js')
 const { ttlSeconds } = require('../../../utils/roam-format.js') // L05-105
@@ -26,7 +29,7 @@ Component({
       if (left > 0) this.setData({ countdown: left }, () => this.startTimer()); else this.issue(this.data.poiId)
     },
   },
-  lifetimes: { attached() { const v = this.data.poiId; if (v && v !== this._startedPoi) { this._startedPoi = v; this.issue(v) } }, detached() { this._issueToken = (this._issueToken || 0) + 1; this.clearTimer() } },
+  lifetimes: { attached() { i18n.attach(this, 'roamCitynode'); const v = this.data.poiId; if (v && v !== this._startedPoi) { this._startedPoi = v; this.issue(v) } }, detached() { this._issueToken = (this._issueToken || 0) + 1; this.clearTimer() } },
   methods: {
     issue(poiId) {
       const token = (this._issueToken || 0) + 1
@@ -38,14 +41,14 @@ Component({
         success: (res) => {
           if (token !== this._issueToken) return
           const data = res && res.data
-          if (!ok(res) || !data || !data.code) { this.setData({ state: 'error', errorText: ISSUE_ERROR_MESSAGE }); return }
-          if (!data.qrcodeUrl) { this.setData({ state: 'error', errorText: QR_MISSING_MESSAGE }); return }
+          if (!ok(res) || !data || !data.code) { this.setData({ state: 'error', errorText: tt(ISSUE_ERROR_MESSAGE) }); return }
+          if (!data.qrcodeUrl) { this.setData({ state: 'error', errorText: tt(QR_MISSING_MESSAGE) }); return }
           const countdown = ttlSeconds(data.ttlMs)
-          if (!countdown) { this.setData({ state: 'error', errorText: '核销码有效期未确认，请重新生成' }); return }
+          if (!countdown) { this.setData({ state: 'error', errorText: tt('ttlUnknown') }); return }
           this.setData({ state: 'ready', qr: data.qrcodeUrl, code: data.code, countdown }, () => this.startTimer())
         },
-        successStatusAbnormal: () => { if (token === this._issueToken) this.setData({ state: 'error', errorText: ISSUE_ERROR_MESSAGE }) },
-        fail: () => { if (token === this._issueToken) this.setData({ state: 'error', errorText: '网络异常，请稍后重试' }) },
+        successStatusAbnormal: () => { if (token === this._issueToken) this.setData({ state: 'error', errorText: tt(ISSUE_ERROR_MESSAGE) }) },
+        fail: () => { if (token === this._issueToken) this.setData({ state: 'error', errorText: tt('netErr') }) },
       })
     },
     startTimer() { this.clearTimer(); this._timer = setInterval(() => { const next = this.data.countdown - 1; if (next <= 0) this.issue(this.data.poiId); else this.setData({ countdown: next }) }, 1000) },

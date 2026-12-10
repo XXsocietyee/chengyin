@@ -6,7 +6,7 @@
 <view class="mycanyuinfo-page">
   <cy-nav-bar custom-back bind:back="backToList" />
   <view style="height: {{statusBarHeight + navBarHeight}}px;"></view>
-  <cy-page-title title="参与详情" safe-top="{{false}}" />
+  <cy-page-title title="{{L.partDetail||'参与详情'}}" safe-top="{{false}}" />
   <cy-scene-member-participation-detail id="participationDetail" record-id="{{id}}" bind:back="backToList" />
 </view>
 </view>

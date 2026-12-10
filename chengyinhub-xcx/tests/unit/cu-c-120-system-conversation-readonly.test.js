@@ -84,8 +84,8 @@ const openChat = (type, transform) => {
 function assertMoreEntryNamed(wxml) {
   const pill = wxml.match(/class="hd-details">([^<]*)<\/view>/)
   assert.ok(pill, '顶栏必须保留那枚入口药丸')
-  assert.equal(pill[1].trim(), '更多', '入口名必须与它打开的面板标题一致(原来写「详情」,面板里根本没有详情)')
-  assert.match(wxml, /cy-option-sheet show="\{\{moreSheetShow\}\}" title="更多"/, '面板标题必须仍是「更多」')
+  assert.equal(pill[1].trim(), "{{L.more||'更多'}}", '入口名必须与它打开的面板标题一致(原来写「详情」,面板里根本没有详情)')
+  assert.match(wxml, /cy-option-sheet show="\{\{moreSheetShow\}\}" title="\{\{L\.more\|\|'更多'\}\}"/, '面板标题必须仍是「更多」')
   // 名字改了,绑的事件不能被顺手改错
   assert.match(wxml, /class="hd-info-hit"[\s\S]{0,120}?bindtap="onMore"/, '入口仍必须绑 onMore')
 }
@@ -96,7 +96,7 @@ test('CU-C-142 静态:顶栏入口写「更多」,与面板标题同名', () => 
 
 test('negative control CU-C-142: 入口名改回「详情」⇒ 判红', () => {
   const wxml = read(CHAT_WXML)
-  const renamed = wxml.replace('class="hd-details">更多<', 'class="hd-details">详情<')
+  const renamed = wxml.replace("class=\"hd-details\">{{L.more||'更多'}}<", 'class="hd-details">详情<')
   assert.notEqual(renamed, wxml, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertMoreEntryNamed(renamed), assert.AssertionError)
 })
@@ -114,7 +114,7 @@ function assertSystemReadOnlyMarkup(wxml) {
 
   // ② 只读时同一位置给一句说明,不留一条空栏。
   // AUDIT-1122 L08-137:常量说明直接写在模板里,不再经 data 的 readOnlyTip
-  assert.match(wxml, /<text wx:else class="input-notice">城瘾小助手不接收回复<\/text>/,
+  assert.match(wxml, /<text wx:else class="input-notice">\{\{L\.noReply\|\|'城瘾小助手不接收回复'\}\}<\/text>/,
     '只读会话必须在输入栏原位说明为什么不能回复')
 
   // ③ 重试不能留在只读会话里(发送失败的气泡根本不该出现)。
@@ -163,8 +163,8 @@ test('negative control CU-C-120: 撤掉只读闸 ⇒ 系统通知又能发消息
   // 行为侧:onLoad 不再按 type 收 moreSheetItems ⇒ 举报/拉黑复活
   const items = openChat(2, (src) => src.replace(
     // AUDIT-1122(F08 包体):菜单项收进 moreItems(block) 一处,负控锚点随之改写
-    "moreSheetItems: readOnly ? ['隐藏会话'] : moreItems('拉黑'),",
-    "moreSheetItems: moreItems('拉黑'),",
+    "moreSheetItems: readOnly ? [tt('hideChat')] : moreItems(tt('block')),",
+    "moreSheetItems: moreItems(tt('block')),",
   ))
   assert.throws(
     () => assert.deepEqual(items.page.data.moreSheetItems, ['隐藏会话']),
@@ -178,7 +178,7 @@ test('negative control CU-C-120: 撤掉只读闸 ⇒ 系统通知又能发消息
   assert.throws(() => assertSystemReadOnlyMarkup(ungated), assert.AssertionError)
 
   // 静态侧:只留一句说明、把说明摘掉 ⇒ 判红
-  const noNotice = wxml.replace('<text wx:else class="input-notice">城瘾小助手不接收回复</text>', '<view wx:else></view>')
+  const noNotice = wxml.replace("<text wx:else class=\"input-notice\">{{L.noReply||'城瘾小助手不接收回复'}}</text>", '<view wx:else></view>')
   assert.notEqual(noNotice, wxml, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertSystemReadOnlyMarkup(noNotice), assert.AssertionError)
 })

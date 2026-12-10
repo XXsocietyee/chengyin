@@ -1,5 +1,8 @@
 'use strict';
 const { formatDateTimeForDisplay } = require('../../utils/index/index-format.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/memberOrient');
+const tt = (k, p) => i18n.t('memberOrient', k, p);
 
 const DIMENSIONS = { TASK: '任务', PUZZLE: '解谜', BONUS: '奖励', PENALTY: '处罚', ADJUSTMENT: '调整' };
 const KINDS = ['SYNC', 'SETTLE', 'APPEAL', 'DISPUTE'];
@@ -18,7 +21,7 @@ function centi(value, signed) {
   if (!text) return '—';
   const digits = text.replace(/^-/, '').padStart(3, '0');
   return (text[0] === '-' ? '-' : signed && text !== '0' ? '+' : '')
-    + digits.slice(0, -2) + '.' + digits.slice(-2) + ' 分';
+    + digits.slice(0, -2) + '.' + digits.slice(-2) + tt('pts');
 }
 function precise(value) {
   if (typeof value === 'number') return Number.isSafeInteger(value);
@@ -47,12 +50,11 @@ function sessions(data, target) {
   if (!data || !precise(data) || !Array.isArray(data.sessions)) return null;
   if (!data.sessions.every(row => sameScope(row, target) && ['PREPARED', 'RUNNING', 'FINISHED', 'ABANDONED', 'DISQUALIFIED'].includes(row.phase)
       && [0, 1, 2, 3].includes(row.status))) return null;
-  const phases = { PREPARED: '待开始', RUNNING: '进行中', FINISHED: '已完成', ABANDONED: '已放弃', DISQUALIFIED: '已取消资格' };
   const rows = data.sessions.map(row => ({ sessionId: id(row.sessionId), activityId: integer(row.activityId),
-    topicId: id(row.topicId), phase: phases[row.phase], startedAt: time(row.startedAt) }));
+    topicId: id(row.topicId), phase: tt('ph' + row.phase), startedAt: time(row.startedAt) }));
   return new Set(rows.map(row => row.sessionId)).size === rows.length ? rows : null;
 }
-function statusText(value) { return ({ 0: '待处理', 1: '已采纳', 2: '已驳回' })[value] || '状态待确认'; }
+function statusText(value) { return [0, 1, 2].includes(value) ? tt('st' + value) : tt('stUnknown'); }
 function time(value) {
   if (value == null) return '';
   if (typeof value !== 'number') return String(value);
@@ -81,15 +83,15 @@ function normalize(data, target) {
     reason: row.reason || '', note: row.resolutionNote || '', entryId: id(row.entryId), nodeId: id(row.nodeId) }));
   if (![...data.appeals, ...data.disputes].every(row => row && id(row.id) && id(row.sessionId) === sessionId
       && [0, 1, 2].includes(row.status))) return null;
-  const dimensions = Object.keys(data.byDimension).map(key => ({ key, label: DIMENSIONS[key] || key, value: centi(data.byDimension[key], true) }));
+  const dimensions = Object.keys(data.byDimension).map(key => ({ key, label: DIMENSIONS[key] ? tt('dim' + key) : key, value: centi(data.byDimension[key], true) }));
   if (dimensions.some(row => row.value === '—')) return null;
-  return { sessionId, total: centi(data.totalCenti), phase: data.status === 3 ? '已取消资格' : ended ? '对局已结束' : '对局进行中',
+  return { sessionId, total: centi(data.totalCenti), phase: data.status === 3 ? tt('phDISQUALIFIED') : ended ? tt('gameEnded') : tt('gameRunning'),
     dimensions, timeline: data.timeline.map(row => ({ entryId: id(row.entryId), nodeId: id(row.nodeId),
-      dimension: DIMENSIONS[row.dimension] || row.dimension, delta: centi(row.deltaCenti, true),
+      dimension: DIMENSIONS[row.dimension] ? tt('dim' + row.dimension) : row.dimension, delta: centi(row.deltaCenti, true),
       running: centi(row.runningCenti), reason: row.reasonCode || '', at: time(row.at), reversesEntryId: id(row.reversesEntryId),
       appealPending: data.appeals.some(a => Number(a.status) === 0 && id(a.entryId) === id(row.entryId)) })),
     recoveries: recoveries.map(row => ({ id: id(row.id), kind: row.kind, status: row.status,
-      statusText: row.status === 0 ? '人工核对中' : '已记录核对意见', note: row.resolutionNote || '', referenceId: id(row.referenceId) })),
+      statusText: row.status === 0 ? tt('recPending') : tt('recDone'), note: row.resolutionNote || '', referenceId: id(row.referenceId) })),
     appeals: reviews(data.appeals), disputes: reviews(data.disputes),
     settlement: data.settlement ? { id: id(data.settlement.settlementId), total: centi(data.settlement.totalCenti),
       points: integer(data.settlement.pointsAwarded), xp: integer(data.settlement.xpAwarded), at: time(data.settlement.settledAt) } : null,
@@ -123,17 +125,17 @@ function leaderboard(data, sessionId) {
       || new Set(data.list.map(row => row.rowKey)).size !== data.list.length) return null;
   const project = row => ({ rowKey: row.rowKey, rank: integer(row.rank), mine: row.mine,
     score: centi(row.scoreCenti), reachedEnding: row.reachedEnding,
-    elapsed: row.elapsedMs === null ? '用时待确认' : integer(row.elapsedMs) + ' 毫秒' });
+    elapsed: row.elapsedMs === null ? tt('elapsedUnknown') : integer(row.elapsedMs) + tt('ms') });
   return { mode: data.mode, list: data.list.map(project), me: data.me ? project(data.me) : null };
 }
 function failure(body, status) {
   const code = body && (body.errorCode || body.err);
-  if (['ORIENT_SCORING_DISABLED', 'ORIENT_SESSION_DISABLED', 'ORIENT_SCORING_NOT_APPLICABLE', 'ORIENT_PRODUCT_TYPE_UNSUPPORTED'].includes(code)) return { kind: 'not-started', title: '城市定向计分尚未启用' };
+  if (['ORIENT_SCORING_DISABLED', 'ORIENT_SESSION_DISABLED', 'ORIENT_SCORING_NOT_APPLICABLE', 'ORIENT_PRODUCT_TYPE_UNSUPPORTED'].includes(code)) return { kind: 'not-started', title: tt('fOff') };
   if (Number(status) === 401 || Number(status) === 403 || body && [401, 403, 2].includes(Number(body.code))
-      || code === 'ORIENT_LOGIN_REQUIRED' || body && body.msg === '请先登录') return { kind: 'no-permission', title: '请使用本人账号查看对局' };
-  if (code === 'ORIENT_BAD_REQUEST') return { kind: 'missing-param', title: '请从合法的对局记录进入' };
-  if (['ORIENT_SESSION_NOT_FOUND', 'ORIENT_NOT_FOUND'].includes(code)) return { kind: 'empty', title: '没有可查看的本人对局' };
-  return { kind: 'offline', title: '计分暂时无法读取' };
+      || code === 'ORIENT_LOGIN_REQUIRED' || body && body.msg === '请先登录') return { kind: 'no-permission', title: tt('fOwn') };
+  if (code === 'ORIENT_BAD_REQUEST') return { kind: 'missing-param', title: tt('fBad') };
+  if (['ORIENT_SESSION_NOT_FOUND', 'ORIENT_NOT_FOUND'].includes(code)) return { kind: 'empty', title: tt('noSessions') };
+  return { kind: 'offline', title: tt('fRead') };
 }
 function rejected(body, status) {
   return [400, 401, 403, 404, 405, 413, 415, 426, 429].includes(Number(status))

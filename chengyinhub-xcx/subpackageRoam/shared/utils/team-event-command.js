@@ -2,6 +2,9 @@
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
 const { newSessionKey } = require('../../../utils/roam-recovery.js');
 const TERMINAL = ['APPLIED', 'REJECTED', 'CANCELLED'];
+const i18n = require('../../../utils/i18n');
+require('../../i18n/roamTeamCmd');
+const tt = (k, p) => i18n.t('roamTeamCmd', k, p);
 
 // One frozen intention per actor/domain/target. Absence from the server never clears it.
 // settle(第十一轮 g2,j4 F1):终态回执是确定结果 —— APPLIED / CANCELLED 静默归档,REJECTED 归档后把后端理由
@@ -19,10 +22,10 @@ function createRecovery({ app, platform, domain, targetId, scopeKey, changed, te
       requestId: record ? record.command.requestId : '', action: record ? record.command.action : '',
       input: record ? JSON.parse(JSON.stringify(record.command)) : null,
       receipt: record && record.result ? JSON.parse(JSON.stringify(record.result)) : null,
-      label: record ? ({ 'attendance-config': '保存联络与签到配置', 'attendance-verify': '核验到场', 'attendance-claim': '领取签到码', 'attendance-rotate': '更换签到码', join: '接受邀请入队', apply: '申请入队', signup: '报名活动', quit: '退出队伍', kick: '移出队员', disband: '解散队伍', 'join-mode': '修改招募方式', withdraw: '撤回申请', handle: '处理入队申请', schedule: '发布活动', pause: '暂停活动', resume: '恢复活动' }[record.command.action] || '原操作') : '正在保存原请求',
+      label: record ? ({ 'attendance-config': tt('aAttCfg'), 'attendance-verify': tt('aAttVerify'), 'attendance-claim': tt('aAttClaim'), 'attendance-rotate': tt('aAttRotate'), join: tt('aJoin'), apply: tt('aApply'), signup: tt('aSignup'), quit: tt('aQuit'), kick: tt('aKick'), disband: tt('aDisband'), 'join-mode': tt('aJoinMode'), withdraw: tt('aWithdraw'), handle: tt('aHandle'), schedule: tt('aSchedule'), pause: tt('aPause'), resume: tt('aResume') }[record.command.action] || tt('aOrig')) : tt('saving'),
       outcome: outcome ? { ...outcome } : null,
       card: !!storageError || !!record && !(settle && record.result),
-      busy, message: storageError || (record && record.result && record.result.message) || '原请求结果待确认；输入已保留，请查询或按原请求重试' });
+      busy, message: storageError || (record && record.result && record.result.message) || tt('pendingMsg') });
   };
   // Another page can settle or replace this slot while this instance is alive.
   // Never overwrite its durable intention or resurrect an acknowledged receipt.
@@ -30,8 +33,8 @@ function createRecovery({ app, platform, domain, targetId, scopeKey, changed, te
     try {
       const saved = platform.getStorageSync(key);
       if (JSON.stringify(saved || null) === JSON.stringify(record)) return true;
-      storageError = '原请求已在其他页面更新，请重新进入后读取';
-    } catch (_) { storageError = '原请求记录不可读，请重新进入后查询'; }
+      storageError = tt('eOtherPage');
+    } catch (_) { storageError = tt('eUnreadable'); }
     emit();
     return false;
   }
@@ -51,7 +54,7 @@ function createRecovery({ app, platform, domain, targetId, scopeKey, changed, te
       if (saved.result && (saved.result.requestId !== saved.command.requestId || !TERMINAL.includes(saved.result.state))) throw new Error('结果记录无法识别');
       record = saved;
     }
-  } catch (error) { storageError = '原请求记录不可读，不能安全提交新操作'; }
+  } catch (error) { storageError = tt('eUnsafe'); }
   // Settled receipts leave only a plain outcome; the durable slot is archived so no card stays behind.
   function settleRecord() {
     if (!settle || !record || !record.result || busy) return;
@@ -73,7 +76,7 @@ function createRecovery({ app, platform, domain, targetId, scopeKey, changed, te
       if (!current() || !ownsSnapshot()) return;
       if (result && result.requestId === command.requestId && TERMINAL.includes(result.state)) {
         try { save({ ...record, result }); }
-        catch (error) { storageError = '结果保存失败，原请求仍保留；请重进后查询'; emit(); return; }
+        catch (error) { storageError = tt('eResultSave'); emit(); return; }
         emit(); terminal(result, command); settleRecord(); return;
       }
       // Includes 4xx/5xx, malformed JSON and UNKNOWN. They do not prove rollback or non-arrival.
@@ -116,7 +119,7 @@ function createRecovery({ app, platform, domain, targetId, scopeKey, changed, te
         const command = { ...JSON.parse(JSON.stringify(payload || {})), targetId: target, action, requestId };
         save({ version: 1, actor: actor.id, domain, targetId: target, command });
       } catch (error) {
-        storageError = '无法保存原请求，尚未发送操作'; busy = false; emit(); return;
+        storageError = tt('eSave'); busy = false; emit(); return;
       }
       busy = false; send('submit');
     },
@@ -128,7 +131,7 @@ function createRecovery({ app, platform, domain, targetId, scopeKey, changed, te
         platform.removeStorageSync(key);
         if (platform.getStorageSync(key)) throw new Error('clear failed');
         record = null; emit();
-      } catch (error) { storageError = '结果未能归档，请稍后重试'; emit(); }
+      } catch (error) { storageError = tt('eArchive'); emit(); }
     },
     pending: () => !!record || !!storageError || busy,
     dispose() { disposed = true; },

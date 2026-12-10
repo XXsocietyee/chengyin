@@ -84,7 +84,7 @@ test('显式 qrUrl 优先，不请求；未开 playerCode 时行为不变', () =
 })
 
 test('模板:沿用现有二维码位与 cy-error,个人主页本人视角开启 playerCode', () => {
-  assert.match(COMP_WXML, /wx:elif="\{\{qrState === 'code-error'\}\}"[\s\S]*?<cy-error title="个人码加载失败" sub="\{\{qrErrorText\}\}"/)
+  assert.match(COMP_WXML, /wx:elif="\{\{qrState === 'code-error'\}\}"[\s\S]*?<cy-error title="\{\{L\.sivCodeFail\|\|'个人码加载失败'\}\}" sub="\{\{qrErrorText\}\}"/)
   assert.match(COMP_WXML, /show-menu-by-longpress="\{\{playerCode\}\}"/)
   assert.match(PROFILE_WXML, /<cy-scene-share-invite theme="\{\{sceneCurrent\.theme\}\}" player-code="\{\{isSelf\}\}" \/>/)
 })

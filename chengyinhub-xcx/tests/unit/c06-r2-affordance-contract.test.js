@@ -251,7 +251,7 @@ function assertChatNoSendableIllusion(wxml, wxss) {
   assert.ok(off && /opacity/.test(off), '.input-bar--off 必须真有视觉降级(不能只是个空 class)')
 
   // ② placeholder 不许在不可用时还写「发消息...」
-  assert.match(wxml, /placeholder="\{\{disabled \? '不可回复' : loadState === 'ready' \? '发消息…' : '会话不可用'\}\}"/,
+  assert.match(wxml, /placeholder="\{\{disabled \? \(L\.noReplyPh\|\|'不可回复'\) : loadState === 'ready' \? \(L\.messagePh\|\|'发消息…'\) : \(L\.unavailablePh\|\|'会话不可用'\)\}\}"/,
     '不可用时 placeholder 必须换掉，否则文案本身就在邀请发送')
 
   // ③ 发送钮高亮必须同时要求 ready(否则打了字就亮起来,像能发)
@@ -287,7 +287,7 @@ test('R2-5 数据:每个非 ready 态都有一句真实原因,不留空白解释
   // 解释行在文案为空时整行不出(不渲染空条)。
   assert.equal(map.missing, '')
   const wxml = read(CHAT_WXML)
-  assert.match(wxml, /<cy-empty wx:elif="\{\{loadState === 'missing'\}\}"[^>]*kind="missing-param" cta="返回" bind:cta="returnToMessageList" \/>/)
+  assert.match(wxml, /<cy-empty wx:elif="\{\{loadState === 'missing'\}\}"[^>]*kind="missing-param" cta="\{\{L\.back\|\|'返回'\}\}" bind:cta="returnToMessageList" \/>/)
   assert.match(wxml, /<view wx:if="\{\{disabled \|\| \(loadState !== 'ready' && sendBlockedMap\[loadState\]\)\}\}" class="disabled-tip"/)
 })
 
@@ -303,8 +303,8 @@ test('negative control R2-5: 解禁视觉 / placeholder 不变 / 解释行只看
   assert.throws(() => assertChatNoSendableIllusion(noOff, wxss), assert.AssertionError)
 
   const oldPlaceholder = wxml.replace(
-    `placeholder="{{disabled ? '不可回复' : loadState === 'ready' ? '发消息…' : '会话不可用'}}"`,
-    `placeholder="{{loadState === 'ready' ? '发消息…' : '会话不可用'}}"`,
+    `placeholder="{{disabled ? (L.noReplyPh||'不可回复') : loadState === 'ready' ? (L.messagePh||'发消息…') : (L.unavailablePh||'会话不可用')}}"`,
+    `placeholder="{{loadState === 'ready' ? (L.messagePh||'发消息…') : (L.unavailablePh||'会话不可用')}}"`,
   )
   assert.notEqual(oldPlaceholder, wxml, '变异锚点失效(源码已改动?)')
   assert.throws(() => assertChatNoSendableIllusion(oldPlaceholder, wxss), assert.AssertionError)

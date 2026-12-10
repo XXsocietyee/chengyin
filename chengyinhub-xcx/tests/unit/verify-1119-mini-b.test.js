@@ -366,10 +366,11 @@ test('OR-015:注销进入冷静期后清本机会话(服务端已 revokeAll)', (
 })
 
 test('OR-023:系统会话统一称「城瘾小助手」,只读提示「城瘾小助手不接收回复」', () => {
-  const chat = read('subpackageB/pages/im/chat/index.js') + read('subpackageB/pages/im/chat/index.wxml')
+  const chat = read('subpackageB/pages/im/chat/index.js') + read('subpackageB/pages/im/chat/index.wxml') + read('subpackageB/i18n/imChat.js')
   assert.doesNotMatch(chat, /'系统通知|>系统通知<|"系统通知"/)
   assert.match(chat, /城瘾小助手不接收回复/)
-  assert.match(read('subpackageB/pages/im/list/index.js'), /c\.type == 2 \? '城瘾小助手'/)
+  assert.match(read('subpackageB/pages/im/list/index.js'), /c\.type == 2 \? tt\('assistant'\)/)
+  assert.match(read('subpackageB/i18n/imList.js'), /assistant: '城瘾小助手'/)
   assert.match(read('pages/merchant/utils/inbox-preview.js'), /type == 2 \? '城瘾小助手'/)
 })
 

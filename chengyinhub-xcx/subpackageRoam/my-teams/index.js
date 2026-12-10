@@ -10,6 +10,10 @@ const { readReducedMotion } = require('../../utils/motion-preference.js');
 const app = getApp();
 const teamOperation = require('../utils/roam-team-operation.js');
 const teamRecovery = require('../utils/roam-team-recovery.js');
+const i18n = require('../../utils/i18n');
+require('../i18n/roamTeams');
+const tt = (k, p) => i18n.t('roamTeams', k, p);
+const statsOf = (v) => [{ k: tt('stOk'), v: v[0] }, { k: tt('stWait'), v: v[1] }, { k: tt('stLead'), v: v[2] }, { k: tt('stBad'), v: v[3] }];
 const JSON_HEADER = { 'Content-Type': 'application/json' };
 const TEAM_PAGE = '/pages/team/detail/index';
 const RADIUS = 3000;
@@ -19,7 +23,7 @@ const nameOf = (t) => T.teamName(t);
 // 队伍头像叠层:有真头像用真头像,不够的用默认 Memoji 补到成员数(最多 3 个),不再用首字
 const FACE = '/images/d_profile.png';
 function avatarsOf(list, count) { const real = (list || []).filter(Boolean).slice(0, 3); const n = Math.max(1, Math.min(3, Math.max(real.length, Number(count) || 1))); const out = real.slice(); while (out.length < n) out.push(FACE); return out.map((src, k) => ({ k, src })); }
-function members(t) { const j = Number(t && t.joinedCount) || 0; const m = Number(t && t.maxMembers) || 0; return m ? '已组 ' + j + '/' + m : '已组 ' + j + ' 人'; }
+function members(t) { const j = Number(t && t.joinedCount) || 0; const m = Number(t && t.maxMembers) || 0; return m ? tt('formed', { j, m }) : tt('formedN', { count: j }); }
 function dateText(v) { if (!v) return ''; const s = String(v).replace('T', ' '); return s.slice(5, 16).replace('-', '/'); }
 
 const SHOW_REFRESH_MS = 60000;
@@ -29,7 +33,7 @@ Page({
     // 被拒:后端理由贴在发起这次操作的那张卡下面(j4 F1)
     const rejected = receipt && receipt.state === 'REJECTED' && command;
     this.setData({ openLoading: false, openLoaded: false,
-      commandReject: rejected ? { teamId: String(command.targetId), message: String(receipt.message || '') || '操作没有完成，请刷新后重试' } : null });
+      commandReject: rejected ? { teamId: String(command.targetId), message: String(receipt.message || '') || tt('opFailed') } : null });
     this.reload();
   },
   reloadTeamCommands() { teamRecovery.mount(this, app, wx); },
@@ -41,7 +45,8 @@ Page({
   data: { guest: false, lobby: null, commandReject: null, pending: {}, teamCommandRows: [], teamCommandError: '', reducedMotion: false, privacyGateShow: false, tab: 'mine', loading: true, mineError: false, groups: [], stats: [{ k: '已通过', v: null }, { k: '审核中', v: null }, { k: '带队', v: null }, { k: '未通过', v: null }], openRows: [], openLoading: false, openLoaded: false, openError: '' }, // MT-01:四格读数先占位(「—」),到数不再把下面整页往下推
 
   onLoad(options) {
-    this._seq = 0; this.setData({ reducedMotion: readReducedMotion() });
+    i18n.attach(this, 'roamTeams');
+    this._seq = 0; this.setData({ reducedMotion: readReducedMotion(), stats: statsOf([null, null, null, null]) });
     const o = options || {};
     const ownerId = teamOperation.teamId(o.ownerId);
     if (ownerId && ['1', '2'].includes(String(o.ownerType))) {
@@ -57,7 +62,7 @@ Page({
     if (this._owner !== owner) {
       this._teamScopeEpoch = (this._teamScopeEpoch || 0) + 1;
       this._rows = {};
-      this.setData({ groups: [], stats: [{ k: '已通过', v: null }, { k: '审核中', v: null }, { k: '带队', v: null }, { k: '未通过', v: null }], openRows: [], openLoading: false, openLoaded: false });
+      this.setData({ groups: [], stats: statsOf([null, null, null, null]), openRows: [], openLoading: false, openLoaded: false });
     }
     const ownerChanged = this._owner !== owner;
     this._owner = owner; this._navigating = false;
@@ -117,21 +122,21 @@ Page({
       seen[t.id] = true;
       const isLead = me && String(t.leaderMemberId) === me;
       const row = { key: 'j' + t.id, teamId: t.id, status: Number(t.status), name: nameOf(t), avatars: avatarsOf([], t.joinedCount), members: members(t),
-        sub: (t.expireTime ? dateText(t.expireTime) + ' 开始' : '') || (isLead ? '你是队长' : '已在队伍里'),
-        badge: isLead ? '队长' : '已通过', tone: isLead ? 'lead' : 'ok', action: { text: '进入队伍', kind: 'primary', act: 'enter' } };
+        sub: (t.expireTime ? dateText(t.expireTime) + tt('starts') : '') || (isLead ? tt('youLead') : tt('inTeam')),
+        badge: isLead ? tt('leader') : tt('stOk'), tone: isLead ? 'lead' : 'ok', action: { text: tt('enter'), kind: 'primary', act: 'enter' } };
       (isLead ? lead : ok).push(row);
     });
     apps.forEach((a) => {
       if (!a || !a.teamId || seen[a.teamId]) return;
       seen[a.teamId] = true;
       const base = { teamId: a.teamId, name: nameOf(a), avatars: avatarsOf([a.leaderAvatar], a.joinedCount), members: members(a) };
-      if (a.applyStatus === 'PENDING') wait.push(Object.assign(base, { key: 'p' + a.teamId, sub: a.activityName || ('队长 ' + (a.leaderName || '玩家')), badge: '审核中', tone: 'wait', action: { text: '撤回申请', kind: 'secondary', act: 'withdraw' } }));
-      else if (a.applyStatus === 'REJECTED') bad.push(Object.assign(base, { key: 'r' + a.teamId, sub: '不能再申请这支队伍', badge: '未通过', tone: 'bad', action: { text: '看附近队伍', kind: 'secondary', act: 'nearby' } }));
+      if (a.applyStatus === 'PENDING') wait.push(Object.assign(base, { key: 'p' + a.teamId, sub: a.activityName || (tt('leaderPrefix') + (a.leaderName || tt('player'))), badge: tt('stWait'), tone: 'wait', action: { text: tt('withdraw'), kind: 'secondary', act: 'withdraw' } }));
+      else if (a.applyStatus === 'REJECTED') bad.push(Object.assign(base, { key: 'r' + a.teamId, sub: tt('cantReapply'), badge: tt('stBad'), tone: 'bad', action: { text: tt('seeNearby'), kind: 'secondary', act: 'nearby' } }));
     });
-    const groups = [['lead', '我带的队', lead], ['ok', '已通过', ok], ['wait', '审核中', wait], ['bad', '未通过', bad]]
+    const groups = [['lead', tt('myLed'), lead], ['ok', tt('stOk'), ok], ['wait', tt('stWait'), wait], ['bad', tt('stBad'), bad]]
       .filter((g) => g[2].length).map((g) => ({ key: g[0], title: g[1], rows: g[2] }));
     this._rows = { lead, ok, wait, bad };
-    this.setData({ loading: false, groups, stats: [{ k: '已通过', v: got && !got.joined ? null : ok.length }, { k: '审核中', v: got && !got.apps ? null : wait.length }, { k: '带队', v: got && !got.joined ? null : lead.length }, { k: '未通过', v: got && !got.apps ? null : bad.length }] });
+    this.setData({ loading: false, groups, stats: statsOf([got && !got.joined ? null : ok.length, got && !got.apps ? null : wait.length, got && !got.joined ? null : lead.length, got && !got.apps ? null : bad.length]) });
     // 没有任何队伍时,「我的」下面直接接附近招募,不让页面停在空态
     if (!groups.length || this.data.tab === 'open') this.loadOpen();
     this._loadPending(lead);
@@ -151,7 +156,7 @@ Page({
         success: (res) => {
           if (!(res && res.code == 200 && Array.isArray(res.data))) { put({ error: true, text: '' }); return; }
           const n = res.data.filter((a) => a && a.memberId).length;
-          put({ error: false, text: n ? n + ' 条入队申请' : '' });
+          put({ error: false, text: n ? tt('applications', { count: n }) : '' });
         },
         fail: () => put({ error: true, text: '' }) });
     });
@@ -172,24 +177,24 @@ Page({
         app.sendRequest({ url: '/api/team/nearby', method: 'GET', hideLoading: true, silentError: true, data: { lat: loc.latitude, lng: loc.longitude, radius: RADIUS },
           success(res) {
             if (!current()) return;
-            if (!(res && res.code == 200 && Array.isArray(res.data))) { that.setData({ openLoading: false, openError: '附近的队伍获取失败' }); return; }
+            if (!(res && res.code == 200 && Array.isArray(res.data))) { that.setData({ openLoading: false, openError: tt('nearbyErr') }); return; }
             const rows = res.data.filter((t) => t && (t.viewerStatus || 'NONE') === 'NONE').map((t) => {
               const d = T.decorateTeam(t, undefined, (u) => app.getImgUrl(u)); // L05-146
-              return { key: 'n' + d.teamId, teamId: d.teamId, name: nameOf(t), avatars: avatarsOf(d.faces, t.joinedCount), members: members(t), sub: d.sub || '', badge: d.card && d.card.mode === 'buy' ? '需购票' : '可申请' };
+              return { key: 'n' + d.teamId, teamId: d.teamId, name: nameOf(t), avatars: avatarsOf(d.faces, t.joinedCount), members: members(t), sub: d.sub || '', badge: d.card && d.card.mode === 'buy' ? tt('needTicket') : tt('canApply') };
             });
             that.setData({ openLoading: false, openLoaded: true, openRows: rows });
           },
-          fail() { if (!current()) return; that.setData({ openLoading: false, openError: '附近的队伍获取失败' }); },
-          successStatusAbnormal() { if (!current()) return; that.setData({ openLoading: false, openError: '附近的队伍获取失败' }); } });
+          fail() { if (!current()) return; that.setData({ openLoading: false, openError: tt('nearbyErr') }); },
+          successStatusAbnormal() { if (!current()) return; that.setData({ openLoading: false, openError: tt('nearbyErr') }); } });
       },
-      fail() { if (!current()) return; that.setData({ openLoading: false, openError: '需要定位才能看附近的队伍' }); } });
+      fail() { if (!current()) return; that.setData({ openLoading: false, openError: tt('needLocation') }); } });
   },
 
   loadLobby() {
     const that = this; const lobby = this.data.lobby;
     const current = teamOperation.capture(this, app);
     this.setData({ openLoading: true, openError: '' });
-    const failed = () => { if (current()) that.setData({ openLoading: false, openError: '加载失败' }); };
+    const failed = () => { if (current()) that.setData({ openLoading: false, openError: tt('loadFailed') }); };
     app.sendRequest({ url: '/api/orient/team/lobby', method: 'GET', hideLoading: true, autoErrorToast: false, data: { ownerType: lobby.ownerType, ownerId: lobby.ownerId },
       success(res) {
         if (!current()) return;
@@ -200,7 +205,7 @@ Page({
           .map((t) => {
             const joined = !!mine[String(t.teamId)];
             return { key: 'l' + t.teamId, teamId: String(t.teamId), name: nameOf(t), avatars: avatarsOf([t.leaderAvatar], t.joinedCount), members: members(t),
-              sub: '队长 ' + (t.leaderName || '玩家'), badge: joined ? '已加入' : '可申请', tone: joined ? 'ok' : 'plain', joined, go: joined ? '进入队伍' : '申请加入' };
+              sub: tt('leaderPrefix') + (t.leaderName || tt('player')), badge: joined ? tt('joined') : tt('canApply'), tone: joined ? 'ok' : 'plain', joined, go: joined ? tt('enter') : tt('applyJoin') };
           });
         that.setData({ openLoading: false, openLoaded: true, openRows: rows });
       }, fail: failed, successStatusAbnormal: failed });
@@ -212,9 +217,9 @@ Page({
     if (!app.ensureLoginFor('team', () => { if (!this._unloaded) this.onShow(); })) return;
     const that = this;
     const teamId = teamOperation.teamId(row.teamId);
-    if (!teamId) { cyToast('队伍标识无效，请刷新'); return; }
+    if (!teamId) { cyToast(tt('badTeamId')); return; }
     const current = teamOperation.capture(this, app);
-    modal.show({ title: '申请加入这支队伍？', content: '队长同意后会通知你。', confirmText: '申请', cancelText: '取消', success(r) {
+    modal.show({ title: tt('applyTitle'), content: tt('applyContent'), confirmText: tt('apply'), cancelText: tt('cancel'), success(r) {
       if (!r.confirm || !current() || that.data.busy || that._hidden) return;
       return teamRecovery.manager(that, app, wx).start(teamId, 'apply', { message: null });
     } });
@@ -227,9 +232,9 @@ Page({
     if (row.action.act === 'nearby') { this.openMap(); return; }
     const that = this;
     const teamId = teamOperation.teamId(row.teamId);
-    if (!teamId) { cyToast('队伍标识无效，请刷新'); return; }
+    if (!teamId) { cyToast(tt('badTeamId')); return; }
     const current = teamOperation.capture(this, app);
-    modal.show({ title: '撤回申请？', content: '撤回后可以重新申请。', confirmText: '撤回', cancelText: '不撤回', danger: true, success(r) {
+    modal.show({ title: tt('withdrawTitle'), content: tt('withdrawContent'), confirmText: tt('withdrawOk'), cancelText: tt('withdrawNo'), danger: true, success(r) {
       if (!r.confirm || !current() || that.data.busy) return;
       if (that._hidden) return;
       return teamRecovery.manager(that, app, wx).start(teamId, 'withdraw', {});

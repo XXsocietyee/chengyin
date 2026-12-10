@@ -4,8 +4,7 @@
 const app = getApp()
 const { isBizOk } = require('../../../../utils/response-shape.js')
 const model = require('./model.js')
-
-const NET_FAIL = '网络异常，暂时不知道纠错是否已提交。再试一次不会重复提交。'
+const i18n = require('../../../../utils/i18n'); require('../../../i18n/memberCmpReport'); const tt = (k, p) => i18n.t('memberCmpReport', k, p)
 
 Component({
   properties: {
@@ -25,7 +24,7 @@ Component({
   observers: {
     show(visible) { this._receiptEpoch = (this._receiptEpoch || 0) + 1; if (visible) this.reset() },
   },
-  lifetimes: { detached() { this._receiptEpoch = (this._receiptEpoch || 0) + 1 } },
+  lifetimes: { attached() { i18n.attach(this, 'memberCmpReport') }, detached() { this._receiptEpoch = (this._receiptEpoch || 0) + 1 } },
   methods: {
     reset() {
       this._receiptEpoch = (this._receiptEpoch || 0) + 1
@@ -39,7 +38,7 @@ Component({
         const saved = owner && model.loadPending(wx, owner, this.properties.merchantId)
         if (saved) {
           this._key = saved.idempotencyKey; this._issueType = saved.issueType
-          this.setData({ stage: 'unknown', issueLabel: model.ISSUE_LABELS[saved.issueType], description: saved.description, failText: NET_FAIL })
+          this.setData({ stage: 'unknown', issueLabel: model.ISSUE_LABELS[saved.issueType] && tt('issue' + saved.issueType), description: saved.description, failText: tt('cNet') })
           return
         }
       } catch (error) { this.setData({ stage: 'unknown', failText: error.message }); return }
@@ -49,7 +48,7 @@ Component({
       // 关掉重开或重试后,先发后到的旧回包一律丢弃,不冲掉正在填的表单(BL-219)。
       const seq = this._taxSeq = (this._taxSeq || 0) + 1
       if (!model.validMerchantId(this.properties.merchantId)) {
-        this.setData({ stage: 'loadfail', failText: '商家信息不完整，暂时无法纠错' })
+        this.setData({ stage: 'loadfail', failText: tt('cBadMerchant') })
         return
       }
       this.setData({ stage: 'loading' })
@@ -59,14 +58,14 @@ Component({
           if (seq !== this._taxSeq) return
           const taxonomy = isBizOk(res) ? model.normalizeTaxonomy(res.data) : null
           if (!taxonomy) {
-            this.setData({ stage: 'loadfail', failText: '纠错类型没有读取成功，请稍后再试' })
+            this.setData({ stage: 'loadfail', failText: tt('cTaxFail') })
             return
           }
           this._issues = taxonomy.issues
           this.setData({ stage: 'pick', issueLabels: taxonomy.issues.map((item) => item.label) })
         },
-        fail: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: '网络异常，纠错类型没有读取成功' }) },
-        successStatusAbnormal: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: '网络异常，纠错类型没有读取成功' }) },
+        fail: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: tt('cTaxNet') }) },
+        successStatusAbnormal: () => { if (seq === this._taxSeq) this.setData({ stage: 'loadfail', failText: tt('cTaxNet') }) },
       })
     },
     onIssueSelect(e) {
@@ -86,7 +85,7 @@ Component({
     submit() {
       if (this._busy) return
       const owner = String(app.getUserID && app.getUserID() || '')
-      if (!owner) { this.setData({ stage: 'fail', failText: '登录后才能提交纠错' }); return }
+      if (!owner) { this.setData({ stage: 'fail', failText: tt('cLogin') }); return }
       const checked = model.checkDescription(this.data.description)
       if (!checked.ok) { this.setData({ descriptionError: checked.error }); return }
       const merchantId = this.properties.merchantId
@@ -101,7 +100,7 @@ Component({
       const epoch = this._receiptEpoch
       const current = () => epoch === this._receiptEpoch && owner === String(app.getUserID && app.getUserID() || '')
         && String(merchantId) === String(this.properties.merchantId)
-      const unknown = () => { if (current()) { this._busy = false; this.setData({ stage: 'unknown', failText: NET_FAIL }) } }
+      const unknown = () => { if (current()) { this._busy = false; this.setData({ stage: 'unknown', failText: tt('cNet') }) } }
       this._busy = true
       this.setData({ stage: 'busy' })
       app.sendRequest({
@@ -115,7 +114,7 @@ Component({
             if (![400, 401, 403, 422].includes(Number(res && res.code))) { unknown(); return }
             try { if (!model.clearPending(wx, owner, payload)) { unknown(); return } } catch (error) { unknown(); return }
             this._key = ''
-            this.setData({ stage: 'fail', failText: (res && res.msg) || '纠错没有提交成功，请稍后再试' })
+            this.setData({ stage: 'fail', failText: (res && res.msg) || tt('cSubmitFail') })
             return
           }
           const receipt = model.receiptOf(res.data)
@@ -123,9 +122,9 @@ Component({
           try { if (!model.clearPending(wx, owner, payload)) { unknown(); return } } catch (error) { unknown(); return }
           this._key = ''
           const parts = []
-          if (receipt.id) parts.push('受理编号 ' + receipt.id)
-          if (receipt.statusText) parts.push('当前状态：' + receipt.statusText)
-          this.setData({ stage: 'ok', receiptText: parts.length ? parts.join('，') + '。' : '' })
+          if (receipt.id) parts.push(tt('cReceipt', { id: receipt.id }))
+          if (receipt.statusText) parts.push(tt('cStatus', { s: receipt.statusText }))
+          this.setData({ stage: 'ok', receiptText: parts.length ? parts.join(tt('cJoin')) + tt('cEnd') : '' })
         },
         fail: unknown,
         successStatusAbnormal: unknown,
