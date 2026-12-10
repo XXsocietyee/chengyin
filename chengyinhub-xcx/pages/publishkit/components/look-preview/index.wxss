@@ -44,8 +44,6 @@
 .lpv.look--cyber.look-palette--yellow { --lp-bg: #2A1712; --lp-ink: #FFEBDD; --lp-mute: #E9C8B6; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 黄昏 */
 .lpv.look--cyber.look-palette--white { --lp-bg: #1A2230; --lp-ink: #FFFFFF; --lp-mute: #E1E6EC; --lp-soft: rgba(255,255,255,.06); } /* ds-ok 白天 */
 /* gen:look-palettes END preview */
-.lpv.look--paper.look-paper--card .lp__tex { background-color: rgba(0,0,0,.25); } /* ds-ok */
-.lpv.look--paper.look-paper--kraft .lp__tex { background-color: rgba(176,140,90,.14); } /* ds-ok */
 .lpv.look--cyber.look-neon--yellow_cyan { --lp-title: #F3E600; --lp-acc: #F3E600; --lp-acc2: #24E0E8; } /* ds-ok */
 .lpv.look--cyber.look-neon--cyan_pink { --lp-title: #2DE2E6; --lp-acc: #2DE2E6; --lp-acc2: #FF3B6B; } /* ds-ok */
 .lpv.look--cyber.look-neon--red_cyan { --lp-title: #FF2E4C; --lp-acc: #FF2E4C; --lp-acc2: #2DE2E6; } /* ds-ok */

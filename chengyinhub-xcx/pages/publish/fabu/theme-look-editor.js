@@ -18,27 +18,39 @@ function effectivePalette(n, chapters) {
   return normalizeAtmosphere(first && first.atmospherePreset);
 }
 
+// theme-settings-1208:子类行按原型顺序(theme-look PALETTE_LABELS 键序 = 原型 PAL_ORDER,圣诞除外);行名照原型 panel.js .cp__palh。
+// 城市照 palettes.js(小程序城市底图是 city-bg.js 的五个时段,不是原型 city.js 后来覆盖的三处街景)。
+const PALETTE_HEADS = { STARDUST: '配色', PAPER: '纸', SURVIVAL: '天气', CYBER: '时段' };
+function paletteRow(style) {
+  const t = themeLook.PALETTE_LABELS[style] || themeLook.PALETTE_LABELS.STARDUST;
+  return Object.keys(t).filter((v) => v !== themeLook.XMAS).map((v) => ({ value: v, label: t[v] }));
+}
+// 字体格的样字:HAND =「跟随风格」,显示该外观在阅读页实际用的正文字(纸本楷体,其余系统黑体;play/index.wxss .story-font--hand)
+function fontCls(style, v) { return 'look-font--' + (v === 'HAND' ? (style === 'PAPER' ? 'KAI' : 'HEI') : v); }
 const FOLLOW = { value: '', label: '跟随风格' };
 const FOLLOW_THEME = { value: '', label: '跟随主题' };
 /** 一行可选项:first = 「跟随」格(值为空);没有 first 时默认值是 list 第一项。kind = 点选时走哪个处理(见 onLookPick)。 */
 function row(n, kind, key, label, list, first, current) {
   const cur = current !== undefined ? current : n[key];
   return { kind, key, label, options: (first ? [first] : []).map((o) => ({ value: o.value, label: o.label, on: !cur }))
-    .concat(list.map((o) => ({ value: o[0], label: o[1], on: (cur || (first ? '' : list[0][0])) === o[0] }))) };
+    .concat(list.map((o) => ({ value: o[0], label: o[1], cls: kind === 'font' ? fontCls(n.style, o[0]) : '', on: (cur || (first ? '' : list[0][0])) === o[0] }))) };
 }
+// theme-settings-1208:原型的外观模型 = 4 种外观 × 各自 5 个子类(配色 / 纸 / 天气 / 时段)+ 字体。
+// 旧的每风格参数(浮尘 / 飘动 / 光色、纸张 / 纸纹 / 印章、天气 / 变化 / 屏幕边缘、霓虹 / 电流 / 故障)早于子类模型:
+// 纸张与子类「纸」重复、末世天气与子类「天气」重复,其余在游玩页已不读(proto-world 接管星尘 / 纸本 / 末世的背景)或原型里没有。
+// 编辑器不再给作者这些控件;老主题存的 params 照旧读(normalizeLook),游玩页渲染不变。末世的 climate 仍跟着子类同步(index.wxss 的暗角读它)。
+// 城市的子类就是时段,所以城市不再显示主题级「时段」行(同末世不显示主题级「天气」行)。
 // 「高级」分组(proto-1208 theme 车道):画面 / 文字 / 弹窗与组件 / 天气与时段 / 开场与动效 / 陪伴。每一项与玩家页同一份取值,点选即生效。
 function groups(n, chapters) {
-  const style = themeLook.styleOf(n.style);
   const skin = (k) => { const sk = themeLook.SKINS.find((x) => x.key === k); return row(n, 'extra', k, sk.label, sk.options, FOLLOW); };
   const story = n.story || {};
   return [
-    { key: 'scene', label: '画面', rows: style.params.map((p) => row(n, 'param', p.key, p.label, p.options, null, n.params[p.key]))
-      .concat([row(n, 'extra', 'map', '底图', themeLook.MAPS, FOLLOW)]) },
+    { key: 'scene', label: '画面', rows: [row(n, 'extra', 'map', '底图', themeLook.MAPS, FOLLOW)] },
     { key: 'text', label: '文字', rows: [row(n, 'font', 'storyFont', '字体', themeLook.STORY_FONTS),
       row(n, 'fx', 'textFx', '文字动效', themeLook.TEXT_FX, FOLLOW)] },
     { key: 'parts', label: '弹窗与组件', rows: ['gate', 'pop', 'bag', 'answer'].map(skin).concat([row(n, 'extra', 'press', '按压', themeLook.PRESS)]) },
     { key: 'sky', label: '天气与时段', rows: (n.style === 'SURVIVAL' ? [] : [row(n, 'extra', 'weather', '天气', themeLook.WEATHERS, FOLLOW)])
-      .concat([row(n, 'extra', 'tod', '时段', themeLook.TIMES, FOLLOW)]),
+      .concat(n.style === 'CYBER' ? [] : [row(n, 'extra', 'tod', '时段', themeLook.TIMES, FOLLOW)]),
       // 每章天气 / 时段:任何风格都有;空 = 跟随上面的主题天气 / 时段,再点一次取消
       chapters: (chapters || []).map((c, i) => ({ index: i, name: c.name || ('第 ' + (i + 1) + ' 章'),
         weathers: row(n, 'cw', 'weathers', '天气', themeLook.WEATHERS, FOLLOW_THEME, (n.weathers || [])[i] || '').options,
@@ -65,13 +77,15 @@ function view(raw, chapters, adv) {
     adv: !!adv,
     styleKey: n.style.toLowerCase(),
     // 一键预设:五个官方主题的外观 + 每种风格一套;色卡 = 该套的风格 × 配色底色,字 = 该套的字体
-    presets: presets.PRESETS.map((p) => { const l = presets.presetLook(p); return { key: p.key, label: p.label, styleKey: l.style.toLowerCase(), pal: l.palette.toLowerCase(), font: l.storyFont, on: p.key === preset }; }),
+    presets: presets.PRESETS.map((p) => { const l = presets.presetLook(p); return { key: p.key, label: p.label, styleKey: l.style.toLowerCase(), pal: l.palette.toLowerCase(), font: fontCls(l.style, l.storyFont), on: p.key === preset }; }),
     styles: themeLook.STYLES.map((s) => ({ value: s.value, label: s.label, sw: SWATCH[s.value], on: s.value === n.style && !xmas }))
       // parity-20261207 业主:圣诞只属于圣诞寻树(官方 31 条路线,SQL 写入 look),不给作者选;已经是圣诞的主题才显示这一块(只读当前状态)
       .concat(xmas ? [{ value: XMAS_TILE.value, label: XMAS_TILE.label, sw: SWATCH.XMAS, on: true }] : []),
-    params: style.params.map((p) => ({ key: p.key, label: p.label, options: p.options.map((o) => ({ value: o[0], label: o[1], on: n.params[p.key] === o[0] })) })),
-    // 五档在每种风格里叫法不同(纸本 = 纸名,末世 = 天气,夜城 = 时段);圣诞没有配色行
-    palettes: xmas ? [] : ATMOSPHERES.map((a) => ({ value: a.value, label: themeLook.paletteLabel(n.style, a.value), note: n.style === 'STARDUST' ? a.note : '', className: a.className, on: a.value === palette })),
+    // 子类行:每种外观自己的行名与顺序(原型 PAL_ORDER / .cp__palh);圣诞没有子类行。
+    // hasPalettes 在 JS 里算好:本项目 WXML 里 {{arr.length}} 在视图层取不到(DevTools 实测渲染为空、判为假)
+    palHead: PALETTE_HEADS[n.style],
+    palettes: xmas ? [] : paletteRow(n.style).map((p) => ({ value: p.value, label: p.label, note: n.style === 'STARDUST' ? ATMOSPHERES.find((x) => x.value === p.value).note : '', className: 'atmosphere-swatch--' + p.value.toLowerCase(), on: p.value === palette })),
+    hasPalettes: !xmas,
     fonts: themeLook.STORY_FONTS.map((f) => ({ value: f[0], label: f[1], on: f[0] === n.storyFont })),
     groups: groups(n, chapters),
     // 预览:第一章实际的时段 / 天气(章节设了用章节的)
@@ -115,10 +129,16 @@ const methods = {
       return;
     }
     // 从圣诞换回别的风格:配色回黑(XMAS 只属于星尘,同原型 restyle)
-    this._patchLook((n) => { if (n.palette === themeLook.XMAS) n.palette = 'DEFAULT'; if (n.style !== v) { n.style = v; n.params = {}; } if (v === 'SURVIVAL') delete n.weather; n.transition = 'AUTO'; });
+    this._patchLook((n) => {
+      if (n.palette === themeLook.XMAS) n.palette = 'DEFAULT';
+      if (n.style !== v) { n.style = v; n.params = {}; }
+      if (v === 'SURVIVAL') { delete n.weather; n.params.climate = themeLook.SURVIVAL_PALETTE_CLIMATE[n.palette]; }   // 末世的天气 = 子类
+      if (v === 'CYBER') delete n.tod;          // 城市的时段 = 子类
+      n.transition = 'AUTO';
+    });
   },
   onLookParam(e) { const d = e.currentTarget.dataset; this._patchLook((n) => { n.params[d.key] = d.value; }); },
-  // 末世的配色就是天气色:选配色时天气参数跟着换成对应天气(作者之后仍可单独改天气)
+  // 末世的子类就是天气:选子类时 climate 跟着换成对应天气(编辑器不再单独给 climate 控件,两者不会打架)
   onLookPalette(e) {
     const v = e.currentTarget.dataset.value;
     this._patchLook((n) => { n.palette = v; if (n.style === 'SURVIVAL' && themeLook.SURVIVAL_PALETTE_CLIMATE[v]) n.params.climate = themeLook.SURVIVAL_PALETTE_CLIMATE[v]; });
@@ -156,4 +176,4 @@ const methods = {
   _lookPayload() { return themeLook.serializeLook(this.data.formData.look); },
 };
 
-module.exports = { data, methods, view, groups };
+module.exports = { data, methods, view, groups, fontCls, paletteRow, PALETTE_HEADS };
