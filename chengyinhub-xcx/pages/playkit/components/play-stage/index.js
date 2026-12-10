@@ -99,6 +99,15 @@ function cardOfHost(comp) {
   return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
+/** 设备像素比:画布按它出像素,点不糊(原型 dither.js 用 1,网页里 CSS 像素就是画布像素) */
+function pixelRatio() {
+  try {
+    const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+    const r = Number(info && info.pixelRatio);
+    return r > 0 ? Math.min(r, 3) : 1;
+  } catch (e) { return 1; }
+}
+
 /** 卡底要往上推多少(px):卡底 + 16px 留白超出滚动区底边的那一截;在可见范围里 = 0。纯函数,供单测 */
 const REVEAL_GAP = 16;
 function revealDelta(card, view) {
@@ -445,7 +454,7 @@ Component({
       const t = e && e.touches && e.touches[0];
       if (t && typeof t.clientX === 'number') this._press = { x: t.clientX, y: t.clientY };
     },
-    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } },
+    _stopWave() { if (this._waveStop) { this._waveStop(); this._waveStop = null; } clearTimeout(this._waveSafeT); this._waveSafeT = null; },
     /** 点阵波 + 内容弹一下(原型 dither.js ditherWave):对 = 彩色波 1050ms,错 = 红波 520ms。整屏 / 内嵌都画;减弱动态不画。
         玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
     wave(bad) {
@@ -460,20 +469,30 @@ Component({
         const w = ditherWave.wobble(!!bad);
         try { this.animate('.st__body', w.frames, w.duration, () => { if (typeof this.clearAnimation === 'function') this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
       }
-      const start = () => {
+      /* VERDICT 1210-9(lead b14:画布只露出「Canvas」占位、从没出过点):
+         在组件自己的作用域里查(this.createSelectorQuery),节点 / 尺寸与屏上位置分两条取;节点还没好(刚挂上、尺寸 0)隔一拍再查一次;
+         画布按 dpr 出像素、下一帧才开画(dither-wave.run);任何一步不成就把画布摘掉,不留占位;兜底定时器到点也摘。 */
+      const off = () => { if (seq !== this._waveSeq) return; clearTimeout(this._waveSafeT); this._waveSafeT = null; this._waveStop = null; if (this.data.waveOn) this.setData({ waveOn: false }); };
+      clearTimeout(this._waveSafeT);
+      this._waveSafeT = setTimeout(off, ms((bad ? ditherWave.DUR_BAD : ditherWave.DUR_OK) + 600));
+      const start = (tries) => {
         if (seq !== this._waveSeq) return;
-        wx.createSelectorQuery().in(this).select('#st-wave').fields({ node: true, size: true, rect: true }).exec((res) => {
-          const r = res && res[0];
+        const q = typeof this.createSelectorQuery === 'function' ? this.createSelectorQuery() : wx.createSelectorQuery().in(this);
+        q.select('#st-wave').fields({ node: true, size: true });
+        q.select('#st-wave').boundingClientRect();
+        q.exec((res) => {
           if (seq !== this._waveSeq) return;
-          if (!r || !r.node) { this.setData({ waveOn: false }); return; }
-          this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: r.left, top: r.top }, this._press, !!bad, () => {
-            if (seq !== this._waveSeq) return;
-            this._waveStop = null;
-            this.setData({ waveOn: false });
-          });
+          const r = (res && res[0]) || null, box = (res && res[1]) || {};
+          if (!r || !r.node || !(r.width > 0) || !(r.height > 0)) {
+            if (tries > 0) { setTimeout(() => start(tries - 1), 50); return; }
+            off(); return;
+          }
+          try {
+            this._waveStop = ditherWave.run(r.node, { width: r.width, height: r.height, left: box.left, top: box.top, dpr: pixelRatio() }, this._press, !!bad, off);
+          } catch (e) { off(); }
         });
       };
-      if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
+      if (this.data.waveOn) start(1); else this.setData({ waveOn: true }, () => start(1));
     },
 
     /* 回执兜底(VERDICT.md S2):等一拍,卡里没有同极性的记号 / gres / 判定屏才补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 */
