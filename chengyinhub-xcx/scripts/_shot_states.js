@@ -86,17 +86,28 @@ function pickFrom(all, env, what) {
 /** STATES:默认 9 个核心状态;`proto` = 原型全部有对应的状态,`all` = 两者;也可逐个点名(MISSING 的名字会被拒,并说明原型画的是什么) */
 function stateList(env) {
   const want = parseList(env);
-  const all = STATES.concat(PROTO_STATES.filter((n) => STATES.indexOf(n) < 0));
+  const core = STATES.concat(PROTO_STATES.filter((n) => STATES.indexOf(n) < 0));
+  const all = core.concat(POP_ONLY);   // 点名时也认 pop-cam-1210 那 4 个;STATES=all 的张数不变
   if (!want.length) return STATES.slice();
+  if (want.length === 1 && want[0] === 'pops') return POP_STATES.slice();   // pop-cam-1210:每一个居中弹窗
   if (want.length === 1 && want[0] === 'proto') return PROTO_STATES.slice();
-  if (want.length === 1 && want[0] === 'all') return all;
+  if (want.length === 1 && want[0] === 'all') return core;
   want.forEach((w) => {
     if (MISSING[w]) throw new Error('state ' + w + ' is MISSING in the mini-program: ' + MISSING[w]);
-    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all)');
+    if (all.indexOf(w) < 0) throw new Error('unknown state ' + w + ' (known: ' + all.join(',') + ',proto,all,pops)');
   });
   return all.filter((x) => want.indexOf(x) >= 0);
 }
-const gameList = (env) => pickFrom(GAME_KEYS, env, 'game');
+/* pop-cam-1210:GAMES=photo = 三个拍照玩法(取景层);GAMES=pops = 玩法里的居中弹窗(岔路弹窗 / 指认确认) */
+const GAME_ALIAS = { photo: ['photoCheck', 'qaShot', 'objectCard'], pops: ['branch', 'accusation'] };
+const gameList = (env) => { const w = parseList(env); return pickFrom(GAME_KEYS, w.length === 1 && GAME_ALIAS[w[0]] ? GAME_ALIAS[w[0]].join(',') : env, 'game'); };
+/** LOOK 可以写多个(逗号隔开),或 LOOK=4 = 四个外观各拍一遍(默认配色) */
+function lookList(s) {
+  const v = String(s || '').trim();
+  if (v === '4') return require('../pages/play/utils/theme-look.js').STYLES.map((x) => parseLook(x.value + '/DEFAULT'));
+  const parts = parseList(v);
+  return (parts.length ? parts : ['']).map(parseLook);
+}
 const phaseList = (env) => pickFrom(PHASES, env, 'phase');
 
 /** 截图名:与原型参考图同名(扩展名不同,_pixdiff_batch 按去扩展名的名字配对) */
@@ -125,6 +136,11 @@ function lookMatrix() {
 }
 
 /** looks / sheet 模式的外观子集(theme-settings-1208):LOOK=PAPER 或 PAPER/RED,PAL=RED,FONT=KAI;按 theme-look.js 真枚举校验 */
+/** LOOK=4 或逗号列表走 lookList(本 lane 的四外观/多选);其余走 lookSelection(STYLE[/PAL]、PAL、FONT) */
+function looksFor(env) {
+  const v = String((env || {}).LOOK || '').trim();
+  return (v === '4' || v.indexOf(',') >= 0) ? lookList(v) : lookSelection(env);
+}
 function lookSelection(env) {
   const TL = require('../pages/play/utils/theme-look.js');
   const e = env || {};
@@ -373,6 +389,16 @@ const PROTO_STEPS = {
   openWalk: R.concat([['call', 'openWalk'], ['await', 'walk.show'], ['wait', 1200]]),
   toast: R.concat(['toast', ['wait', 500]]),
 };
+const POP_STEPS = {
+  /* pop-cam-1210:原型没有同名状态函数的居中弹窗(都落在 .popw / .gpopw 那一条居中规矩上),只在 STATES=pops 或点名时拍 */
+  chapters: R.concat(['chapterPick', ['await', 'chapterPick.show'], ['wait', 900]]),        // 切换章节(proto-pop list)
+  kitStart: R.concat(['kitStartFixture', ['await', 'kitStart.show'], ['wait', 900]]),       // 玩法开始弹窗(.lk-popwrap)
+  storyTasks: R.concat([['call', 'openStoryTasks'], ['await', 'storyTasks.show'], ['wait', 900]]),   // 延伸任务(.lk-popwrap)
+  confirm: R.concat(['confirmFixture', ['wait', 900]]),                                      // 普通确认框(modal-host → proto-pop)
+};
+/** 每一个居中弹窗(STATES=pops):原型有同名函数的 5 个 + 上面 4 个 */
+const POP_STATES = ['greet', 'leaveConfirm', 'hintPop', 'charCard', 'introCard', 'chapters', 'kitStart', 'storyTasks', 'confirm'];
+const POP_ONLY = ['chapters', 'kitStart', 'storyTasks', 'confirm'];
 /* ---------- MODE=flow(proto/flow-1210):读 → 解锁 → 玩 → 判定 → 继续 → 往回滚,一条路走到底 ----------
  * 与上面各状态不同:整条只开一次预览,中间不重来,每一步拍一帧 → OUT/flow/<theme>-<nn>-<step>.png。
  * 看的是衔接(有没有换屏 / 闪 / 丢滚动位置),所以每帧还把正文的 scrollTop、段数、是否被藏起来记进 manifest。
@@ -411,8 +437,32 @@ const PROTO_STATE_NAMES = ['showHome', 'showBrief', 'greet', 'leaveConfirm', 'li
   'nextCard', 'openStop', 'arrive', 'challenge', 'hintLink', 'doneView', 'cast', 'hintsList', 'cluesList', 'evidence', 'rewards', 'record', 'settings', 'playersSheet',
   'chatWith', 'race', 'notify', 'watchSay', 'arTurn', 'rewardCard', 'charCard', 'hintPop', 'eggCard', 'recapSheet', 'islandNotify', 'shareCard', 'widgetPreview',
   'openWalk', 'statsStrip', 'toast'];
-Object.assign(STATE_STEPS, PROTO_STEPS);
+Object.assign(STATE_STEPS, PROTO_STEPS, POP_STEPS);
 const PROTO_STATES = PROTO_STATE_NAMES.filter((n) => !MISSING[n]);
+
+/* ---------- 几何探针(pop-cam-1210)----------
+ * 截图之后量一遍屏上每个居中弹窗 / 取景层零件的盒子,连同它离屏幕正中的偏移写进 manifest 的 geom。
+ * 「弹窗有时偏高」这类问题看截图只能目测,这里给数:dy < 0 = 偏高。跨组件用 SelectorQuery 的 >>>。 */
+const GEOM_TARGETS = [
+  { key: 'proto-pop', kind: 'pop', sel: ['.play >>> .pp', '{look} >>> .pp'] },
+  { key: 'kit-start', kind: 'pop', sel: ['.lk-popwrap .lk-pop'] },
+  { key: 'branch-pop', kind: 'pop', sel: ['.lk-popwrap .bp'] },
+  { key: 'coop-hint', kind: 'pop', sel: ['.phl-pop__card'] },
+  { key: 'accusation-confirm', kind: 'pop', sel: ['.play >>> .ac-cf__panel', '{look} >>> .ac-cf__panel'] },
+  { key: 'route-card', kind: 'pop', sel: ['.play >>> .op2__pop'] },
+  { key: 'verdict', kind: 'pop', sel: ['{look} >>> .pv__body', '.play >>> .pv__body'] },
+  { key: 'cam-viewfinder', kind: 'cam', sel: ['{look} >>> .pc__pop', '{look} >>> .oc__vf'] },
+  { key: 'cam-live', kind: 'cam', sel: ['{look} >>> .pc__cam', '{look} >>> .oc__live'] },
+  { key: 'cam-bar', kind: 'cam', sel: ['{look} >>> .pc__bar', '{look} >>> .oc__bar'] },
+  { key: 'cam-shutter', kind: 'cam', sel: ['{look} >>> .pc__shutter', '{look} >>> .oc__shutter'] },
+];
+/** 盒子 → 离屏幕正中的偏移与四边留白(px,保留 1 位) */
+function geomOffsets(rect, win) {
+  const r1 = (n) => Math.round(n * 10) / 10;
+  return { left: r1(rect.left), top: r1(rect.top), width: r1(rect.width), height: r1(rect.height),
+    right: r1(win.width - rect.left - rect.width), bottom: r1(win.height - rect.top - rect.height),
+    dx: r1(rect.left + rect.width / 2 - win.width / 2), dy: r1(rect.top + rect.height / 2 - win.height / 2) };
+}
 
 /* ---------- 慢放 / 逐帧(proto/motion-pop-1208)---------- */
 /** MOTION_SCALE → 倍数;空 = 1;不是 0.1–50 的数就报错(不静默按原速拍) */
@@ -457,17 +507,16 @@ function plan(env) {
     return out;
   }
   if (mode === 'games') {
-    const look = parseLook(env.LOOK);
     const out = [];
-    gameList(env.GAMES).forEach((k) => phaseList(env.PHASES).forEach((ph) => {
+    lookList(env.LOOK).forEach((look) => gameList(env.GAMES).forEach((k) => phaseList(env.PHASES).forEach((ph) => {
       if (verdictPatch(k, ph, kitFor(k)) !== null) out.push(gameShotName(look, k, ph));
-    }));
+    })));
     return out;
   }
   if (mode === 'looks') {
     const states = parseList(env.STATES).length ? stateList(env.STATES) : ['intro', 'gate', 'read'];
     const out = [];
-    lookSelection(env).forEach((l) => states.forEach((s) => out.push(lookShotName(l, s))));
+    looksFor(env).forEach((l) => states.forEach((s) => out.push(lookShotName(l, s))));
     return out;
   }
   if (mode === 'sheet') return lookSelection(env).map(sheetShotName);
@@ -481,6 +530,7 @@ function plan(env) {
 
 module.exports = {
   STATES, THEME_KEYS, KIT_GROUPS, GAME_KEYS, PHASES, STATE_STEPS, NO_VERDICT, NO_WRONG, PROTO_STATE_NAMES, PROTO_STATES, PROTO_STEPS, MISSING,
+  POP_STATES, GAME_ALIAS, GEOM_TARGETS, geomOffsets, lookList,
   parseList, themeKeys, stateList, gameList, phaseList, shotName, gameShotName, lookShotName, lookSlug,
   parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
   motionScale, frameOpts, frameSteps, frameName, FLOW_SEQ, flowShotName,
@@ -711,6 +761,16 @@ async function runStep(mp, step) {
       return mp.evaluate((a) => { const p = getCurrentPages().slice(-1)[0]; const v = p._charView({ attributes: a }); v.pop.acts = [{ text: '打开背包', value: 'bag', ghost: true }, { text: '好的', value: 'ok' }];   // 原型 charCard acts
         p.setData({ sessionToolsOpen: false, charOv: { show: true, state: 'ok', view: v } }); return ''; }, attrs);
     }
+    case 'chapterPick':   // 切换章节:照 openStackOrChapters 的那一句开(不收起阅读页);单章主题没有这张弹窗
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const cards = p.data.chapterCards || []; if (cards.length < 2) return 'single chapter: no chapter list';
+        const idx = Math.max(0, cards.findIndex((c) => String(c.id) === String((p.data.chapter || {}).id))); const states = p._chapterPickStates();
+        p.setData({ 'chapterPick.show': true, 'chapterPick.cur': idx, 'chapterPick.states': states, 'chapterPick.acts': p._chapterPickActs(states, idx) }); return ''; });
+    case 'kitStartFixture':   // 玩法开始弹窗:正文里第一处故事玩法入口走真 openKitStart(拍照站 / 已完成的站不弹,记进 notes)
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const g = (p.data.chapterParas || []).find((x) => x.kind === 'game'); if (!g) return 'no story game entry in this chapter';
+        p.openKitStart({ currentTarget: { dataset: { nodeid: g.nodeId, origin: 'story' } } }); return (p.data.kitStart || {}).show ? '' : 'openKitStart did not open the start dialog (photo stop / done / not a story game)'; });
+    case 'confirmFixture':   // 普通确认框:页面的命令式弹窗宿主(带外观的页面上渲染成 proto-pop)
+      return call(() => { const p = getCurrentPages().slice(-1)[0]; const h = p.selectComponent('#cy-modal-host'); if (!h || typeof h.open !== 'function') return 'no #cy-modal-host';
+        h.open({ title: '回到主题列表？', content: '进度会保存在这一站，回来接着走。', confirmText: '回到列表', cancelText: '继续走' }); return ''; });
     case 'flowVerdict': {   // 判定通过:与 games 模式同一份 verdictPatch(服务端回包写回 kit 的那几个字段),写在正开着的那份 kit 上
       const kit = await call(() => { const k = getCurrentPages().slice(-1)[0].data.playKit.kit; return k ? { type: k.type, mode: k.mode, options: (k.options || []).map((o) => ({ id: o.id })) } : null; });
       if (!kit) return 'no playKit.kit — the game never mounted';
@@ -728,6 +788,33 @@ async function runStep(mp, step) {
     default:
       throw new Error('unknown step ' + step);
   }
+}
+
+/** 量屏上的居中弹窗 / 取景层零件(见 GEOM_TARGETS)。量不到的不记;探针本身出错只记一条 error,不影响截图 */
+async function probeGeom(mp) {
+  try {
+    await mp.evaluate((targets) => {
+      const p = getCurrentPages().slice(-1)[0];
+      const look = String(p.data.lookClass || '').split(/\s+/).filter(Boolean)[0];
+      const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+      const jobs = [];
+      targets.forEach((t) => t.sel.forEach((sel) => { if (sel.indexOf('{look}') >= 0 && !look) return; jobs.push({ key: t.key, kind: t.kind, sel: sel.replace('{look}', '.' + look) }); }));
+      p.__geom = null;
+      const q = wx.createSelectorQuery();
+      jobs.forEach((j) => q.selectAll(j.sel).boundingClientRect());
+      q.exec((res) => {
+        const out = [];
+        (res || []).forEach((list, i) => (list || []).forEach((r) => { if (r && r.width > 0 && r.height > 0) out.push({ key: jobs[i].key, kind: jobs[i].kind, sel: jobs[i].sel, left: r.left, top: r.top, width: r.width, height: r.height }); }));
+        p.__geom = { win: { width: w.windowWidth, height: w.windowHeight }, rects: out };
+      });
+    }, GEOM_TARGETS);
+    await sleep(300);
+    const g = await mp.evaluate(() => getCurrentPages().slice(-1)[0].__geom || null);
+    if (!g) return [{ error: 'selector query did not answer' }];
+    const seen = {};
+    return g.rects.filter((r) => { const k = r.key + '|' + r.left + '|' + r.top; if (seen[k]) return false; seen[k] = 1; return true; })
+      .map((r) => Object.assign({ key: r.key, kind: r.kind, sel: r.sel, screen: g.win.width + 'x' + g.win.height }, geomOffsets(r, g.win)));
+  } catch (e) { return [{ error: String((e && e.message) || e) }]; }
 }
 
 async function shootStates(mp, OUT, env, manifest) {
@@ -748,7 +835,7 @@ async function shootStates(mp, OUT, env, manifest) {
       await assertPreview(mp);
       const name = shotName(theme, state);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, theme, state, notes });
+      manifest.push({ name, theme, state, notes, geom: await probeGeom(mp) });
       console.log('shot', name, notes.length ? '(' + notes.join('; ') + ')' : '');
     }
     // STATES=proto / all:原型有、小程序没有的状态也进 manifest(不拍,记原型画的是什么),_pixdiff_batch 那边是「缺图」
@@ -800,7 +887,9 @@ async function shootFrames(mp, OUT, env, manifest) {
 }
 
 async function shootGames(mp, OUT, env, manifest) {
-  const look = parseLook(env.LOOK);
+  for (const look of lookList(env.LOOK)) await shootGamesLook(mp, OUT, env, manifest, look);   // pop-cam-1210:LOOK 可以是多个 / LOOK=4
+}
+async function shootGamesLook(mp, OUT, env, manifest, look) {
   const topic = syntheticTopic(look);
   fs.mkdirSync(path.join(OUT, 'games'), { recursive: true });
   const IMG = env.PARITY_IMG_BASE || 'http://127.0.0.1:8765/';
@@ -839,7 +928,7 @@ async function shootGames(mp, OUT, env, manifest) {
       await assertPreview(mp);
       const name = gameShotName(look, key, phase);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, key, phase, type: kit.type, mount: mount.inline ? 'inline' : 'full', notes: [] });
+      manifest.push({ name, key, phase, type: kit.type, mount: mount.inline ? 'inline' : 'full', notes: [], geom: await probeGeom(mp) });
       console.log('shot', name);
     }
   }
@@ -848,7 +937,7 @@ async function shootGames(mp, OUT, env, manifest) {
 async function shootLooks(mp, OUT, env, manifest) {
   fs.mkdirSync(path.join(OUT, 'looks'), { recursive: true });
   const states = parseList(env.STATES).length ? stateList(env.STATES) : ['intro', 'gate', 'read'];
-  for (const look of lookSelection(env)) {
+  for (const look of looksFor(env)) {
     for (const state of states) {
       await freshPreview(mp, syntheticTopic(look));
       const notes = [];
@@ -857,7 +946,7 @@ async function shootLooks(mp, OUT, env, manifest) {
       const lookClass = await mp.evaluate(() => getCurrentPages().slice(-1)[0].data.lookClass || '');
       const name = lookShotName(look, state);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, look, state, lookClass, notes });
+      manifest.push({ name, look, state, lookClass, notes, geom: await probeGeom(mp) });
       console.log('shot', name, lookClass);
     }
   }
