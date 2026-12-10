@@ -1,4 +1,4 @@
-<view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
+<view class="cf cf--{{mode}} cf--v-{{variant}} {{out ? 'is-out' : ''}} {{pre ? 'is-pre' : ''}} {{reducedMotion ? 'cf--reduced' : ''}}" style="--ms:{{ms}};" bindtap="onTap" hover-class="cf-tap" hover-stay-time="80" aria-role="{{mode === 'gate' ? 'button' : 'dialog'}}" aria-label="{{mode === 'gate' ? (endCard ? endCard.kicker : info.title) + '，轻点继续' : info.title}}">
   <slot></slot><!-- r7:页面垫进来的世界底图(城市街景 + 压暗 + 署名),绝对定位铺满,画在门内容之下 -->
   <view wx:if="{{!souvenir}}" class="cf__hold" catchtouchmove="noop">
   <view class="cf__amb" wx:if="{{ambient.on}}" aria-hidden="true">
@@ -40,7 +40,7 @@
   <view class="bd {{boardView.lit ? 'is-in' : ''}}" wx:if="{{boardView}}" aria-hidden="true">
     <view class="bd__scrim"></view>
     <view wx:for="{{boardView.ghost}}" wx:key="i" class="bd__d bd__g" style="left:{{item.x}}px;top:{{item.y}}px;width:{{boardView.g}}px;height:{{boardView.g}}px;"></view>
-    <view wx:for="{{boardView.on}}" wx:key="i" class="bd__d bd__on" style="left:{{item.x}}px;top:{{item.y}}px;width:{{boardView.d}}px;height:{{boardView.d}}px;--bx:{{item.dx}}px;--by:{{item.dy}}px;transition-delay:{{item.d}}ms,{{item.d}}ms,{{item.d + 1000}}ms;"></view>
+    <view wx:for="{{boardView.on}}" wx:key="i" class="bd__d bd__on" style="left:{{item.x}}px;top:{{item.y}}px;width:{{boardView.d}}px;height:{{boardView.d}}px;--bx:{{item.dx}}px;--by:{{item.dy}}px;transition-delay:{{item.d}}ms,{{item.d}}ms,{{item.e}}ms;"></view>
   </view>
   <!-- xfer-gates 星尘门:真 CSS 3D 三棱锥(原型 prism.js pyramid / gates.js gatePyramid),面 = 章节照片;转动与压暗在 gate-prism.wxs 逐帧 setStyle -->
   <view class="cfp__stage" wx:if="{{pyr}}" aria-hidden="true">
