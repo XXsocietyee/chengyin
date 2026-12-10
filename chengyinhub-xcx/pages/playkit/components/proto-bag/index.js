@@ -194,9 +194,10 @@ if (typeof Component === 'function') Component({
       if (dir) this._slide(dir > 0 ? 'r' : 'l');
       return ok;
     },
+    onStats() { this.triggerEvent('stats'); },   /* 原型 statsStrip onclick → charCard「我的状态」 */
     _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
     openItem(e) {
-      const items = (this.data.bag && this.data.bag.items) || [];
+      const items = toList(this.data.bag && this.data.bag.items);   /* 嵌套数组可能以 {0:…} 进来,没有 .find */
       const item = items.find((it) => it.id === e.currentTarget.dataset.id);
       if (!item) return;
       this._morph(1);
@@ -244,7 +245,9 @@ if (typeof Component === 'function') Component({
         skipped: false,
         photo: node.photo || node.imgUrl || node.image || node.cover || '',
       });
-      const list = Array.isArray(this.data.nodes) ? this.data.nodes.slice() : [];
+      /* 背包关着时宿主只递 nodes=[](theme-backpack.wxml),号码 / 线路要按整条路线算:回落到页面上的 nodes */
+      let list = toList(this.data.nodes).slice();
+      if (!list.length) { const page = hostPage(this); list = toList(page && page.data && page.data.nodes).slice(); }
       const idx = list.findIndex((n) => n && (n.id === copy.id || n.nodeId === copy.id));
       if (idx >= 0) list[idx] = Object.assign({}, list[idx], copy);
       else list.push(copy);

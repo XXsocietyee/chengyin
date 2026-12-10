@@ -12,13 +12,28 @@ Component({
     top: { type: Number, value: 0 },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { entered: false },
+  data: { entered: false, up: false },
+  observers: {
+    /* 到站卡(或「这一章走完了」卡)刚挂上:先停在屏下,30ms 后加 is-up 升起(原型 walkArr .6s) */
+    'view.next.arrived, view.next'(arrived, next) {
+      const card = !next || !!arrived;
+      if (card === this._card) return;
+      this._card = card;
+      clearTimeout(this._u);
+      if (!card) { if (this.data.up) this.setData({ up: false }); return; }
+      if (this.data.reducedMotion) { this.setData({ up: true }); return; }
+      this.setData({ up: false });
+      this._u = setTimeout(() => this.setData({ up: true }), 30);
+    },
+  },
   lifetimes: {
     attached() {
+      const v = this.data.view;
+      if (v && (!v.next || v.next.arrived)) { this._card = true; this.setData({ up: true }); }   // 一打开就已到站:卡和整屏一起淡入,不再单独升
       if (this.data.reducedMotion) { this.setData({ entered: true }); return; }
       this._t = setTimeout(() => this.setData({ entered: true }), 30);
     },
-    detached() { clearTimeout(this._t); },
+    detached() { clearTimeout(this._t); clearTimeout(this._u); },
   },
   methods: {
     onClose() { this.triggerEvent('close'); },

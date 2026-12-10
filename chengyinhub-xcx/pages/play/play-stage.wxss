@@ -65,6 +65,9 @@
 .sheet-row > .lk-btn, .sheet-row > .cy-btn, .sheet-row > cy-btn { flex: 1; min-width: 0; }
 .sheet-row .lk-btn--ghost { flex: 0 0 200rpx; }
 .sheet--game .sheet-row cy-btn { margin-top: 0 !important; }
+/* 导航(lk-btn 100rpx)旁边是 cy-btn(内层 .btn 88rpx、host 被拉高但按钮本身贴顶):两颗底边差 12rpx、「我已到达」光圈也偏。同排一律 88rpx、居中(同 #308 指认栏) */
+.sheet-row--cy { align-items: center; }
+.sheet-row--cy .lk-btn--ghost { min-height: 88rpx; }
 
 /* ===== 延伸任务翻页卡(proto pop-ext / .flipdeck):一次一张,绕竖轴翻到下一张;圆点 + 右下箭头;「去做」 ===== */
 .xd { height: 820rpx; position: relative; } /* 透视写在每张卡自己的 transform 里:父级一开 3D 渲染上下文,外层玻璃的 backdrop-filter 会把卡上的白按钮糊成一道光(Chrome) */

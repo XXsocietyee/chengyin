@@ -98,7 +98,7 @@ function recapView(src) {
     score: { total: String(Math.round(total)), of: '分 / ' + max, w: (pct * 100).toFixed(1) + '%' },
     facts: [
       { v: done + '/' + nodes.length, k: '走过的站' },
-      text(s.km) ? { v: text(s.km), k: '公里' } : null,
+      { v: text(s.km) || '—', k: '公里' },   /* 原型 recapSheet 总是四格;没有里程写「—」,不让四列网格空一列 */
       { v: String(minutesOf(s.sec)), k: '分钟' },
       { v: String(right), k: '一次答对' },
     ].filter(Boolean),

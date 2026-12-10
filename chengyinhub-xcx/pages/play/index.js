@@ -892,7 +892,7 @@ Page({
     if (this._teamPatchPending) { this._teamPatchPending = false; this._applyTeams(this._teams); }
     this._flushTrail(true);
     this._startZeroHpTimer(); if (this._resumeFaceDownRitual) this._resumeFaceDownRitual();   // AU-B2
-    if (this.data.chapterFull && !this.data.chapterGate.show) this.measureChapter();
+    if (this.data.chapterFull && !this.data.chapterGate.show) { this.measureChapter(); if (this._resumeFlow) this._resumeFlow(); }
     else if (this.data.chapStory.show) this._startStoryDust();
     if (this.data.chapterFull) audioSession.keepAwake('chapterFull', true);
     if (this.data.chapStory.show) audioSession.keepAwake('chapStory', true);
@@ -1626,7 +1626,7 @@ Page({
   openStackOrChapters() {
     if (this.data.chapterCards.length > 1) {
       const idx = this.data.chapterCards.findIndex(c => String(c.id) === String(this.data.chapter.id));
-      this.closeChapterFull();
+      /* 原型切换章节:弹窗(z130)盖在故事上(.chfull z106),取消 / ✕ 回到原章;真选了章由 onPickChapter 自己关了再开 */
       const states = this._chapterPickStates(); this.setData({ 'chapterPick.show': true, 'chapterPick.cur': Math.max(0, idx), 'chapterPick.states': states, 'chapterPick.acts': this._chapterPickActs(states, Math.max(0, idx)) }); return;
     }
     // 地点卡层已删:唯一的选点面就是卡包(用户裁决「完整地点列表=卡包」),别让入口点了没反应。
