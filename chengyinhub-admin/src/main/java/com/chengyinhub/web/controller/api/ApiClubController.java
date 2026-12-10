@@ -969,7 +969,11 @@ public class ApiClubController extends BaseController {
         ClubAdmissionReceiptService.Original original;
         try {
             original = ClubAdmissionReceiptService.parse(admissionRequestId, admissionAction, admissionPayload);
-            if (original == null) return joinCore(memberId, body, null);
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+        if (original == null) return joinCore(memberId, body, null);
+        try {
             if (ClubAdmissionReceiptService.LEAVE.equals(original.action())) {
                 return new AjaxResult(HttpStatus.BAD_REQUEST, "入会原请求参数无效");
             }
@@ -1344,7 +1348,11 @@ public class ApiClubController extends BaseController {
         ClubAdmissionReceiptService.Original original;
         try {
             original = ClubAdmissionReceiptService.parse(admissionRequestId, admissionAction, admissionPayload);
-            if (original == null) return quitCore(memberId, body);
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+        if (original == null) return quitCore(memberId, body);
+        try {
             if (!ClubAdmissionReceiptService.LEAVE.equals(original.action())) {
                 return new AjaxResult(HttpStatus.BAD_REQUEST, "入会原请求参数无效");
             }
