@@ -2549,3 +2549,5 @@ page { background: var(--cy-color-bg-page); }
 .kc-flip { opacity: 0; transform: perspective(900px) translateY(88rpx) rotateX(-18deg) scale(.96); } /* ds-ok 原型 46px */
 .chfull__para.is-in .kc-flip { opacity: 1; transform: none; transition: transform .9s cubic-bezier(.22, 1.2, .36, 1), opacity .6s ease; }
 .play--reduced-motion .kc-flip { opacity: 1; transform: none; transition: none; }
+/* AUDIT-PLAY 3.9 正在念的那一段(原型 games.css:546 .rd .ln.reading):强调色 55% 的下划线,1.5px 粗、离字 6px */
+.chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */

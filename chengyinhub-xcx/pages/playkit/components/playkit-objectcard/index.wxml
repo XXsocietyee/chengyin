@@ -4,6 +4,7 @@
      点「提交」之后绿色液体涨满整屏「生成藏品卡」等服务端(wash.wxs,同拍照审核)。
      出卡之后照旧是点阵散掉、物品上移 + 信息卡(施工文档第四版 §3.1 §3.2),末尾一块原型的结果:绿勾「藏品卡已收进背包」+ AI 生成 + 继续。
      判定全在服务端:这里只拍、只报临时路径(bind:shoot),回来的结果由页面经 kit 属性送回。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
 <view class="oc {{reducedMotion ? 'oc--reduced' : ''}}" wx:if="{{show}}">
   <view class="oc__dim {{phase === 'cam' || phase === 'taken' || phase === 'proc' ? 'is-on' : ''}}" aria-hidden="true"></view>
@@ -39,16 +40,16 @@
     <!-- 底栏(原型 .pv__bar 三栏):取景 = 从相册选 · 72px 快门 · 跳过拍照;拍下 = 重拍 · 提交 · 跳过拍照 -->
     <view class="oc__bar oc__box {{vfIn ? 'is-in' : ''}} gk-skin {{phase === 'retry' ? '' : 'oc__bar--cam'}} {{reducedMotion ? 'pk--reduced' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}">
       <view class="oc__bar-cell">
-        <view wx:if="{{phase === 'taken'}}" class="sbtn2 oc__again" bindtap="onRetake" aria-role="button" aria-label="重拍" hover-class="oc__btn--press" hover-stay-time="80">重拍</view>
-        <view wx:else class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" hover-class="oc__btn--press" hover-stay-time="80">从相册选</view>
+        <view wx:if="{{phase === 'taken'}}" class="sbtn2 oc__again" bindtap="onRetake" aria-role="button" aria-label="重拍" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">重拍</view>
+        <view wx:else class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">从相册选</view>
       </view>
-      <view wx:if="{{phase === 'taken'}}" class="sbtn2 pri oc__go" bindtap="onSubmit" aria-role="button" aria-label="提交这张" hover-class="oc__btn--press" hover-stay-time="80">提交</view>
+      <view wx:if="{{phase === 'taken'}}" class="sbtn2 pri oc__go" bindtap="onSubmit" aria-role="button" aria-label="提交这张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">提交</view>
       <view wx:else class="oc__shutter {{busy ? 'is-busy' : ''}}" bindtap="onShutter" aria-role="button"
             aria-label="{{phase === 'retry' ? '再拍一张' : '拍下'}}" hover-class="oc__shutter--press" hover-stay-time="80">
         <view class="oc__shutter-in"></view>
       </view>
       <view class="oc__bar-cell oc__bar-cell--r">
-        <view class="oc__lnk oc__lnk--skip" bindtap="onClose" aria-role="button" aria-label="跳过拍照，回到故事" hover-class="oc__btn--press" hover-stay-time="80">跳过拍照</view>
+        <view class="oc__lnk oc__lnk--skip" bindtap="onClose" aria-role="button" aria-label="跳过拍照，回到故事" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">跳过拍照</view>
       </view>
     </view>
 
@@ -81,13 +82,13 @@
         <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
         <view class="gres__t">藏品卡已收进背包</view>
         <view class="oc__ai"><text class="oc__ai-b">AI 生成</text><text>藏品卡由 AI 根据你的照片生成</text></view>
-        <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+        <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(pillReady) ? 0 : 1}}" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
       </view>
     </view>
 
     <!-- 收尾一句(这张过了 / 机会用完了 / 没能审):卡下面一颗「继续」 -->
     <view class="oc__bar oc__bar--one gk-skin" wx:if="{{phase === 'note'}}">
-      <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri {{pillReady ? '' : 'sbtn2--off'}}" bindtap="onPill" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(pillReady) ? 0 : 1}}" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </view>

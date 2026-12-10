@@ -12,6 +12,9 @@ const stationImage = require('./utils/station-image.js');
 const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
 const cyToast = require('../../utils/toast.js');
 const motion = require('../../utils/motion.js');
+const { ms: msScaled } = require('../../utils/motion-scale.js');
+/* motion-pop:从游玩工具里打开的下一张卡(见 _wrapToolsSwitch) */
+const TOOLS_SWITCH = ['openCastBill', 'openEvidenceCards', 'openJourneyRewards', 'openCharOverlay', 'openThemeGameplay', 'openHelpFromTools', 'openStackOrChaptersFromTools', 'openThemeHistory', 'openClueDrawer', 'openPSheet'];
 const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const playShake = require('../../utils/play-shake.js');
 const app = getApp();
@@ -519,7 +522,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    chapterFull: false, chapterParas: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -679,6 +682,7 @@ Page({
     this._playOwner = this._playMember();
     this._playLoginContext = this._capturePlayLoginContext();
     this._playDisposed = false;
+    this._wrapToolsSwitch();
     options = options || {};
     this._entryTopicName = options.topicName ? safeDecode(options.topicName) : '';
     this._routeState = normalizeRouteState(null);
@@ -1299,6 +1303,7 @@ Page({
     this.finishChapterVideo(null, false);
     if (this._answerRightTimer) { clearTimeout(this._answerRightTimer); this._answerRightTimer = null; }
     this._answerRightPending = null;
+    if (this._narrT) clearTimeout(this._narrT);
     this._stopStationBgm();
     if (this._bgmSoonT) clearTimeout(this._bgmSoonT);
     this._stopThemeBgm();
@@ -2090,7 +2095,9 @@ Page({
             break;
           }
           // 章节配音:带 narrationVoice 的段进了视口 = 读到这一段(章节卡还盖着 / 别的整屏层盖着时不算;与台词播音按钮 item.voice 分离)
-          if (!that.data.chapterGate.show && !that._chfullCovered()) {
+          const narrWait = (that._narrAt || 0) - Date.now();   // AUDIT-PLAY 3.9:开章 4.2 秒后才开始念(原型 walk.js:113)
+          if (narrWait > 0) { if (!that._narrT) that._narrT = setTimeout(() => { that._narrT = 0; that.measureChapter(); }, narrWait); }
+          else if (!that.data.chapterGate.show && !that._chfullCovered()) {
             that._narration().reveal(lines.filter((ln, i) => ln.narrationVoice && list[i]
               && list[i].bottom > box.top + 80 && list[i].top < box.bottom - 40).map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })));
           }
@@ -4541,6 +4548,7 @@ Page({
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
+      if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -4729,6 +4737,7 @@ Page({
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
       on: this.data.narrationOn !== false,
+      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;
         this._duckBgm('storyVoice', on);
@@ -5365,6 +5374,8 @@ Page({
       that._ensureSessionClock();
       that._syncIdleStats(d.chapters);
       that._syncRunState();
+      /* 预览 / 截图夹具:背包读数等主题状态从 d.themeView 进来(预览不拉 /api/play/theme/state),走与回包同一条 _applyThemeView */
+      if (that.data.isPreview && d.themeView && typeof that._applyThemeView === 'function') that._applyThemeView(d.themeView);
       if (that.data.isPreview && d.startStory) that._openStory();
       // 城市定向打开即故事流(2026-09-22 裁决)。loadData 那条路径已经这么做了,预览/mock
       // 走的是本方法并直接 return,不补这一句的话作者试玩看到的仍是地图 —— 与玩家不是同一个首屏。
@@ -8434,7 +8445,7 @@ Page({
     });
   },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
-  toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },   /* xfer-20261207 POP:工具卡自己从 ⋯ 里长出来(tools-sheet),不再缩放角菜单 */
+  toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this._toolsOrigin = this._pressOrigin || null; this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },
   onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
   closeSessionTools() { this._toolsClose(); },
   /* 定位驱动的两行(自动记录足迹 / 到点提醒)在这一页翻不动:它们跟着系统定位权限走。
@@ -10693,6 +10704,31 @@ Page({
 
   // 2026-10-23 弹层动效:右上角工具菜单原来一帧收起;点遮罩 / 再点按钮先淡出(--cy-motion-fast 140ms)再卸载。
   // 菜单里点某一项去别处(扫码、打开章节…)仍是直接收起,马上接下一层,不会两层同时动。
+  /* motion-pop:原型 openTools 的行 = v.close(); setTimeout(fn, 220) —— 工具卡先收回 ⋯,220ms 后下一张从 ⋯ 长出(原型 .row 不记 LAST_PRESS)。
+   * 行的 bindtap 不动:onLoad 把这几个开卡方法包一层,只在工具卡开着时延后。 */
+  _wrapToolsSwitch() {
+    TOOLS_SWITCH.forEach((k) => {
+      const f = this[k];
+      if (typeof f !== 'function' || f._toolsSwitch) return;
+      const page = this;
+      const w = function () {
+        const a = arguments;
+        if (!page.data.sessionToolsOpen || page.data.toolsOut || page.data.reducedMotion) return f.apply(page, a);
+        const o = page._toolsOrigin;
+        page._toolsClose();
+        clearTimeout(page._toolsSwitchT);
+        page._toolsSwitchT = setTimeout(() => {
+          page._toolsSwitchT = null;
+          if (page._playDisposed) return;
+          page._pressOrigin = o ? Object.assign({}, o, { at: Date.now() }) : null;
+          f.apply(page, a);
+        }, msScaled(220));
+        return undefined;
+      };
+      w._toolsSwitch = true;
+      this[k] = w;
+    });
+  },
   _toolsClose() {
     if (!this.data.sessionToolsOpen) return;
     if (this.data.reducedMotion) { this.setData({ sessionToolsOpen: false, toolsOut: false }); return; }
@@ -10703,7 +10739,7 @@ Page({
       this._toolsOutTimer = null;
       if (this._playDisposed || !this.data.toolsOut) return;
       this.setData({ sessionToolsOpen: false, toolsOut: false });
-    }, 380);   /* xfer-20261207 POP:等工具卡收回 ⋯(原型 sheet close 380ms 后移除) */
+    }, msScaled(380));   /* xfer-20261207 POP:等工具卡收回 ⋯(原型 sheet close 380ms 后移除) */
   },
 
   /** 2026-10-28 通关过场:整个主题走完时先放「三棱锥炸开 → 银色城瘾标志」,播完再露出通关勋章页。探店日与试玩不放。 */

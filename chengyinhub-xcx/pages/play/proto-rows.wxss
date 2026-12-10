@@ -38,3 +38,4 @@
 /* 轻提示(proto/pop-1208,原型 world.css .toast):深色小胶囊、白字、没有描边和投影。cy-toast 是全站组件,这里只在带外观的游玩页里改它读的几个变量。
    放这份(游玩页 @import 的弹层样式)而不放 look-tokens.wxss:那份与 pages/publish/fabu 的副本必须逐字一致。 */
 [class*="look--"] #cy-toast { --cy-comp-modal-panel: rgba(20,20,22,.9); --cy-border-card: transparent; --cy-text-title: #FFFFFF; --cy-radius-pill: 35rpx; --cy-font-body: 25rpx; --cy-space-2-5: 17rpx; --cy-space-4: 29rpx; --cy-depth-float: none; --cy-toast-weight: 600; --cy-toast-lh: 1.5; --cy-toast-rise: 0rpx; } /* ds-ok 原型 .toast:rgba(20,20,22,.9) / 圆角 18 / 13px / padding 10 16(含 2rpx 透明边) */
+[class*="look--"] #cy-toast { --cy-motion-standard: 250ms; --cy-ease-out: ease; --cy-motion-toast-out: 0ms; } /* motion-pop:原型 .toast animation fadeIn .25s(ease),到时直接移除、没有淡出 */

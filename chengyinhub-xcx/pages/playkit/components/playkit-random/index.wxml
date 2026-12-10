@@ -1,6 +1,7 @@
 <!-- cy-playkit-random · 翻卡(2026-12-07 原型 web/src/world/games.js KIT.random 一比一:
      眉题 + 题目 + 三张盖着的牌摊成扇子(背面「城印」),点哪张翻哪张;其余退下,点中的居中放大翻到正面「任务」;
      0.9s 后「完成卡上的任务后继续」+ 继续)。抽到什么由服务端定:盖着的牌点一下只是请求(draw)。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
@@ -24,9 +25,9 @@
     <view class="gres pk-in gres--ok" wx:if="{{gres && gres.ok}}" aria-role="status">
       <cy-gk-mark class="gmark-d" ok="{{true}}" size="big" />
       <view class="gres__t">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
       <!-- 一次能翻不止一张(drawCount > 1)且还有盖着的:回到牌堆再翻一张(原型只翻一张,多张是线上规则) -->
-      <view class="sbtn2 rd__again" wx:if="{{more}}" bindtap="onCloseDetail" aria-role="button" aria-label="再翻一张" hover-class="sbtn2--press" hover-stay-time="80">再翻一张</view>
+      <view class="sbtn2 rd__again" wx:if="{{more}}" bindtap="onCloseDetail" aria-role="button" aria-label="再翻一张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">再翻一张</view>
     </view>
   </view>
 </cy-play-stage>

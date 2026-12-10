@@ -7,6 +7,7 @@
  *    和还在排队的,同一屏一次露出多段就按顺序接着念。关着时照样记「已读到」,所以打开后从下一段开始。
  *  - pause():页面切后台。停下且不排队,回前台不自动续。stop():前进 / 离开故事流。destroy():页面卸载。
  *  - duck(on):有配音在念时 on=true,停了 on=false;页面拿它压低音乐音量(不暂停),念完抬回。只在状态翻转时调。
+ *  - onChange(key):正在念的段变了(没在念 = '');页面拿它给那一段加下划线(原型 walk.js readAloud 的 .ln.reading)。
  *  - 开关是「旁白」:on 由页面传入(偏好见 sound-prefs.js),这里不读写存储。
  *  - 放不出来就当没有,不提示。
  */
@@ -15,6 +16,9 @@ function createStoryNarration(opts) {
   const api = o.wx || (typeof wx !== 'undefined' ? wx : {});
   const createAudio = o.createAudio || (() => api.createInnerAudioContext());
   const duck = typeof o.duck === 'function' ? o.duck : () => {};
+  const onChange = typeof o.onChange === 'function' ? o.onChange : () => {};
+  let shown = '';
+  const tell = () => { const k = current ? current.key : ''; if (k !== shown) { shown = k; try { onChange(k); } catch (e) {} } };
   let on = o.on !== false;
   let ctx = null;
   let current = null;
@@ -41,6 +45,7 @@ function createStoryNarration(opts) {
       current = null;
       if (typeof done === 'function') { try { done(); } catch (e) {} }
       playNext();
+      tell();
     };
     try { ctx.obeyMuteSwitch = false; } catch (e) {}
     if (typeof ctx.onEnded === 'function') ctx.onEnded(next);
@@ -53,6 +58,7 @@ function createStoryNarration(opts) {
     current = item;
     setDuck(true);
     try { audio.src = item.url; audio.play(); } catch (e) { current = null; playNext(); }
+    tell();
   }
   function playNext() {
     if (on && queue.length) { start(queue.shift()); return; }
@@ -71,6 +77,7 @@ function createStoryNarration(opts) {
     if (current && ctx) { try { ctx[how](); } catch (e) {} }
     current = null;
     setDuck(false);
+    tell();
   }
 
   function reveal(list) {
@@ -96,6 +103,7 @@ function createStoryNarration(opts) {
     if (ctx) {
       current = item;
       setDuck(true);
+      tell();
       try {
         if (ctx.src !== item.url) ctx.src = item.url;
         ctx.play();

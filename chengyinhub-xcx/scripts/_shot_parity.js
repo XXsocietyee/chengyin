@@ -65,6 +65,8 @@ function convert(name) {
   return {
     topicId: t.id, topicName: t.name, topicDesc: t.subtitle, topicCover: cover, mode: 1, productType: 1, totalTime: t.totalTime, totalMileage: t.totalMileage, city: meta.cityName,
     look: meta.look, chapters: chapters.filter((c) => !c.ending), endings: chapters.filter((c) => c.ending), nodes,
+    // 背包读数 = 原型 stats.js ST() 的开局状态(生命 5/5、体力 10/10、幸运 3/5、6 格);只在预览里经 applyPreviewData → _applyThemeView
+    themeView: { sessionId: 'preview-' + t.id, scope: 'PERSONAL', inventoryEnabled: true, capacity: 6, used: 0, contents: [], hpEnabled: true, hp: 5, hpMax: 5, luckEnabled: true, luck: 3, luckMax: 5, stamina: 10, staminaMax: 10 },
   };
 }
 
