@@ -67,17 +67,52 @@
 .xcard__row .xcard__go { height: 96rpx; min-height: 96rpx; line-height: 96rpx; } /* 原型 xmasgame.css:259:并排的两颗 50px(单颗仍 52px) */
 .xcard__lnk { min-height: 88rpx; line-height: 88rpx; padding: 0 31rpx; text-align: center; font-size: var(--xm-f14); font-weight: 600; color: var(--xm-ink70); }
 
-/* 完成面板 / 我的圣诞卡(原型 .xdone、listSheet) */
-.xdone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; background: var(--xm-done-bg); }
-.xdone__c { width: 100%; display: flex; flex-direction: column; gap: 23rpx; padding: 46rpx 42rpx calc(54rpx + env(safe-area-inset-bottom)); box-sizing: border-box; border-radius: var(--xm-r28) var(--xm-r28) 0 0; background: var(--xm-sheet); transform: translateY(100%); transition: transform .45s cubic-bezier(.2, .9, .3, 1); }
-.xdone.in .xdone__c { transform: none; }
-.xdone__b { font-size: var(--xm-f20); font-weight: 700; line-height: 1.35; color: var(--xm-cream); }
-.xdone__s { font-size: var(--xm-f14); font-weight: 500; line-height: 1.5; color: var(--xm-cream70); }
-.xdone__row { display: flex; justify-content: space-between; align-items: center; min-height: 100rpx; padding: 0 31rpx; border-radius: var(--xm-r16); background: var(--xm-w07); color: var(--xm-cream); font-size: var(--xm-f15); font-weight: 600; }
-.xdone__v { display: flex; align-items: center; gap: 4rpx; font-weight: 700; color: var(--xm-gold); }
-.xdone__end { padding: 19rpx 27rpx; border-radius: var(--xm-r14); background: var(--xm-gold12); color: var(--xm-gold); font-size: var(--xm-f13); font-weight: 500; line-height: 1.5; }
-.xdone .xcard__lnk { align-self: center; }
-/* 我的圣诞卡(原型 xmCards → listSheet:压在完成面板上的玻璃底板;弹层不描边) */
+/* 圣诞颂歌收尾页(业主 12-10 定稿 xm-finale,原型 page.css .xe / .xy--a;px × 750/390)。整页淡入,不加关键帧。 */
+.xf { --xe-bg: #262626; --xe-gold: #D9B76A; --xe-gold80: rgba(217, 183, 106, .8); --xe-w86: rgba(255, 255, 255, .86); --xe-w80: rgba(255, 255, 255, .8); --xe-w60: rgba(255, 255, 255, .6); --xe-w12: rgba(255, 255, 255, .12); --xe-w07: rgba(255, 255, 255, .07); --xe-btn-ink: #2A1A00; --xe-gold-hi: #FFF1B8; --xe-gold-mid: #E3B04B; --xe-gold-lo: #B88324; --xe-black: #000000; --xe-white: #FFFFFF; } /* ds-ok 原型 .xe--dark Figma Zeus-Gray / 香槟金 / 金按钮 */
+.xf { --xe-f10: 19rpx; --xe-f14: 27rpx; --xe-f15: 29rpx; --xe-f16: 31rpx; --xe-f22: 42rpx; --xe-f88: 169rpx; --xe-r14: 27rpx; --xe-r26: 50rpx; --xe-serif: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", "STSong", serif; } /* ds-ok 原型字号 / 圆角 px×750/390;2027 用 Cormorant Garamond 300(wx.loadFontFace),回落系统衬线 */
+.xdone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xe-bg); color: var(--xe-white); opacity: 0; transition: opacity .45s; }
+.xdone.in { opacity: 1; }
+.xe-sc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.xe-in { display: flex; flex-direction: column; align-items: center; padding: 185rpx 54rpx calc(77rpx + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; font-family: -apple-system, "PingFang SC", sans-serif; }
+.xe-back { position: absolute; left: 12rpx; width: 88rpx; height: 88rpx; margin-top: -12rpx; display: flex; align-items: center; justify-content: center; }
+.xe-backc { width: 62rpx; height: 62rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 50rpx; line-height: 1; color: var(--xe-white); background: var(--xe-w12); }
+.xe-logo { width: 269rpx; height: 135rpx; display: block; }
+.xy { margin: 42rpx 0 8rpx; display: flex; flex-direction: column; align-items: center; }
+.xy-k { margin-bottom: 19rpx; font-size: var(--xe-f10); font-weight: 500; line-height: 1; letter-spacing: 6rpx; color: var(--xe-gold80); }
+.xy-n { font-family: var(--xe-serif); font-size: var(--xe-f88); font-weight: 300; line-height: 1; letter-spacing: 27rpx; margin-right: -27rpx; color: var(--xe-gold); }
+.xe-div { width: 462rpx; height: 77rpx; display: block; margin: 35rpx 0; }
+.xe-h { display: block; font-size: var(--xe-f22); line-height: 62rpx; font-weight: 600; }
+.xe-p { display: block; margin-top: 27rpx; font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
+.xe-sig { display: block; margin-top: 35rpx; font-size: var(--xe-f15); font-weight: 600; letter-spacing: 2rpx; }
+.xe-acts { width: 100%; margin-top: 12rpx; display: flex; flex-direction: column; gap: 19rpx; }
+.xe-btn { height: 100rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f16); font-weight: 600; }
+.xe-btn--gold { color: var(--xe-btn-ink); background: linear-gradient(170deg, var(--xe-gold-hi), var(--xe-gold-mid) 45%, var(--xe-gold-lo)); }
+.xe-btn--blk { width: 100%; margin-top: 27rpx; color: var(--xe-white); background: var(--xe-black); border-radius: 12rpx; }
+.xe-btn2 { height: 92rpx; display: flex; align-items: center; justify-content: center; font-size: var(--xe-f15); color: var(--xe-w80); }
+.xe-row { height: 100rpx; padding: 0 31rpx; border-radius: var(--xe-r14); display: flex; align-items: center; justify-content: space-between; background: var(--xe-w07); font-size: var(--xe-f15); }
+.xe-v { color: var(--xe-w60); }
+
+/* 圣诞抽奖照片卡弹窗(xm-pop,原型 .xp-*):底部弹起、压暗收尾页、不滚动;弹层不描边 */
+.xf { --xp-mask: rgba(0, 0, 0, .55); --xp-bg: #F4F1EA; --xp-x: rgba(0, 0, 0, .07); --xp-shadow: rgba(0, 0, 0, .12); --xp-meta: #616161; --xp-steps: #3A3A3A; --xp-arrow: #9A9A9A; --xp-empty: #EFEBE3; --xp-f11: 21rpx; --xp-f12: 23rpx; --xp-f13: 25rpx; --xp-f15: 29rpx; --xp-f18: 35rpx; --xp-r22: 42rpx; --xp-r10: 19rpx; } /* ds-ok 原型 .xp 取值 */
+.xp-w { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 6; }
+.xp-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xp-mask); opacity: 0; transition: opacity .3s; }
+.xp-w.on .xp-mask { opacity: 1; }
+.xp { position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; padding: 35rpx 35rpx calc(54rpx + env(safe-area-inset-bottom)); box-sizing: border-box; border-radius: var(--xp-r22) var(--xp-r22) 0 0; background: var(--xp-bg); text-align: center; color: var(--xe-black); font-family: -apple-system, "PingFang SC", sans-serif; transform: translateY(100%); transition: transform .32s cubic-bezier(.2, .9, .3, 1); }
+.xp-w.on .xp { transform: none; }
+.xp-x { position: absolute; right: 10rpx; top: 6rpx; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
+.xp-xc { width: 54rpx; height: 54rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: var(--xp-f13); background: var(--xp-x); }
+.xp-card { margin-top: 50rpx; padding: 23rpx 23rpx 19rpx; border-radius: var(--xp-r10); background: var(--xe-white); box-shadow: 0 12rpx 46rpx var(--xp-shadow); }
+.xp-hd { display: flex; align-items: center; gap: 15rpx; }
+.xp-logo { flex: none; width: 123rpx; height: 62rpx; display: block; }
+.xp-t { flex: 1; text-align: left; font-size: var(--xp-f18); font-weight: 700; letter-spacing: 6rpx; }
+.xp-codev { flex: none; font-size: var(--xp-f15); font-weight: 700; letter-spacing: 2rpx; white-space: nowrap; }
+.xp-grid { margin-top: 19rpx; display: grid; gap: 8rpx; overflow: hidden; }
+.xp-ph { overflow: hidden; border-radius: 4rpx; background: var(--xp-empty); }
+.xp-img { width: 100%; height: 100%; display: block; }
+.xp-meta { margin-top: 19rpx; display: flex; justify-content: space-between; font-size: var(--xp-f11); color: var(--xp-meta); }
+.xp-steps { margin-top: 27rpx; display: flex; align-items: center; justify-content: center; gap: 8rpx; font-size: var(--xp-f12); color: var(--xp-steps); white-space: nowrap; }
+.xp-i { color: var(--xp-arrow); }
+/* 我的圣诞卡(原型 xmCards → listSheet:压在收尾页上的玻璃底板;弹层不描边) */
 .xf { --xm-shw: rgba(0, 0, 0, .45); --xm-sh: rgba(12, 13, 20, .46); --xm-sh-sh: rgba(0, 0, 0, .4); --xm-sh-k: rgba(235, 236, 245, .76); --xm-sh-x: rgba(255, 255, 255, .1); --xm-sh-i: rgba(127, 127, 127, .14); --xm-sh-ink: #0B0B10; --xm-sh-btn: rgba(0, 0, 0, .28); --xm-r34: 65rpx; --xm-r11: 21rpx; --xm-r3: 6rpx; --xm-r999: 999rpx; --xm-f12: 23rpx; --xm-f15h: 30rpx; } /* ds-ok 原型 .shw / .sh 星尘玻璃底板取值 */
 .xshw { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; background: var(--xm-shw); opacity: 0; transition: opacity .35s; }
 .xshw.on { opacity: 1; }
@@ -103,5 +138,5 @@
 .xsh__go { margin-top: 35rpx; height: 96rpx; line-height: 96rpx; text-align: center; border-radius: var(--xm-r999); background: var(--xm-white); color: var(--xm-sh-ink); font-size: var(--xm-f15h); font-weight: 600; box-shadow: 0 15rpx 42rpx var(--xm-sh-btn); }
 
 .xf-canvas { position: fixed; left: -4000px; top: 0; width: 1080px; height: 1440px; }
-.xf--rm, .xf--rm .xbau, .xf--rm .xbau__pg--1, .xf--rm .xbau__t, .xf--rm .xbau__o, .xf--rm .xbau__go, .xf--rm .xcard, .xf--rm .xcard__c, .xf--rm .xcard__t, .xf--rm .xdone__c, .xf--rm .xshw, .xf--rm .xsh { transition: none; }
+.xf--rm, .xf--rm .xbau, .xf--rm .xbau__pg--1, .xf--rm .xbau__t, .xf--rm .xbau__o, .xf--rm .xbau__go, .xf--rm .xcard, .xf--rm .xcard__c, .xf--rm .xcard__t, .xf--rm .xdone, .xf--rm .xshw, .xf--rm .xsh, .xf--rm .xp, .xf--rm .xp-mask { transition: none; }
 .xf--rm .xcard { opacity: 1; }

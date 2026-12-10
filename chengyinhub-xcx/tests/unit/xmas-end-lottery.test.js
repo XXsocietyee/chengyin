@@ -1,0 +1,158 @@
+// 圣诞颂歌收尾页 + 圣诞抽奖照片卡(业主 12-10 定稿,原型 origin/proto/brief-1208:docs/handoff/proto-parity-1208/xmas-end/)
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('fs')
+const path = require('path')
+
+const XCX = path.resolve(__dirname, '../..')
+const ROOT = path.resolve(XCX, '..')
+const read = (f) => fs.readFileSync(path.join(XCX, f), 'utf8')
+const XE = require('../../pages/play/utils/xmas-end.js')
+const DIR = 'pages/play/components/xmas-finale/'
+
+test('年份按日期:走的那个 12 月的下一年,不写死', () => {
+  assert.equal(XE.yearFor('2026.12.24'), 2027)
+  assert.equal(XE.yearFor('2027.12.01'), 2028)
+  assert.equal(XE.yearFor('2027.01.02'), 2027, '元旦后走完:还是刚过去那个 12 月的下一年')
+  assert.equal(XE.yearFor('', new Date(2030, 11, 3)), 2031)
+  assert.equal(XE.view({ date: '2026.12.24' }).year, '2027')
+  assert.doesNotMatch(read(DIR + 'index.wxml'), />2027</)
+})
+
+test('照片方阵:9 张以内 3 列、16 张以内 4 列、25 张以内 5 列,再多取最近 25 张;格子固定', () => {
+  const ph = (n) => Array.from({ length: n }, (_, i) => 'p' + i)
+  for (const [n, cols] of [[0, 3], [1, 3], [9, 3], [10, 4], [16, 4], [17, 5], [25, 5], [40, 5]]) {
+    const g = XE.grid(ph(n))
+    assert.equal(g.cols, cols, n + ' 张')
+    assert.equal(g.cells.length, cols * cols)
+    assert.equal(g.size, XE.CARD_RPX)
+    assert.ok(Math.abs(g.cell * cols + XE.GAP_RPX * (cols - 1) - XE.CARD_RPX) < 0.1, '方阵大小不随张数变')
+    assert.equal(g.count, n)
+  }
+  const g = XE.grid(ph(30))
+  assert.equal(g.cells[0].src, 'p5'); assert.equal(g.cells[24].src, 'p29')
+  assert.equal(XE.grid(ph(4)).cells[4].src, '')
+})
+
+test('照片只取玩家本人这一局拍的(节点 picUrl),计数写进收尾句和卡片', () => {
+  const nodes = [{ nodeId: 1, picUrl: 'a' }, { nodeId: 2, imgUrl: 'tree' }, { nodeId: 3, picUrl: 'b, c' }, null]
+  assert.deepEqual(XE.ownPhotos(nodes), ['a', 'b', 'c'])
+  const v = XE.view({ walked: 7, photos: ['a', 'b'], city: '上海', date: '2026.12.24' })
+  assert.equal(v.line, '这一晚，你们走过 7 棵圣诞树，拍下 2 张。')
+  assert.equal(v.meta, '上海 · 圣诞颂歌 · 2026.12.24')
+  assert.equal(v.count, '7 棵树 · 2 张')
+  assert.equal(XE.view({ walked: 3 }).line, '这一晚，你们走过 3 棵圣诞树。')
+  global.wx = { getStorageSync() { return null }, setStorageSync() {} }
+  try {
+    const XP = require('../../pages/play/utils/xmas-play.js')
+    const m = XP.finaleModel({ data: { topicId: '1', topicName: '圣诞寻树 · 上海 · x', nodes } })
+    assert.deepEqual(m.photos, ['a', 'b', 'c'])
+    assert.match(m.code, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/, '抽奖码就是原领取码')
+  } finally { delete global.wx }
+})
+
+test('素材走 OSS xfer-20261207/xmas-end,harness 可经 globalData.xmasEndBase 换基址;字体 loadFontFace 一次、失败回落', () => {
+  assert.equal(XE.asset('logo-light.png', {}), 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-end/logo-light.png')
+  assert.equal(XE.asset('logo-dark.png', { globalData: { xmasEndBase: 'http://127.0.0.1:8765/xe' } }), 'http://127.0.0.1:8765/xe/logo-dark.png')
+  const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/handoff/xfer-20261207-oss-manifest-xmas-end.json'), 'utf8'))
+  for (const f of ['logo-light.png', 'logo-dark.png', 'divider-1.png', 'divider-2.png', XE.FONT_FILE]) {
+    assert.equal(man.files['assets/xfer-20261207/xmas-end/' + f], 'upload/xfer-20261207/xmas-end/' + f)
+    assert.ok(fs.existsSync(path.join(ROOT, 'assets/xfer-20261207/xmas-end', f)), f)
+    assert.ok(!fs.existsSync(path.join(XCX, DIR, f)), '素材不进包')
+  }
+  XE._fontReset()
+  const calls = []
+  assert.equal(XE.ensureFont({ loadFontFace(o) { calls.push(o); o.fail() } }, {}), true)
+  assert.equal(XE._fontState(), 'failed')
+  assert.equal(XE.ensureFont({ loadFontFace(o) { calls.push(o) } }, {}), false, '整个小程序只载一次')
+  assert.equal(calls.length, 1); assert.equal(calls[0].family, XE.FONT_FAMILY); assert.equal(calls[0].global, true)
+  assert.match(calls[0].source, /xmas-end\/cormorant-garamond-300-digits\.woff2/)
+  XE._fontReset()
+  assert.equal(XE.ensureFont({}, {}), false); assert.equal(XE._fontState(), 'failed')
+  XE._fontReset()
+})
+
+test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡 / 图鉴成为页上的两行;入口只在圣诞收尾组件里', () => {
+  const wxml = read(DIR + 'index.wxml'), css = read(DIR + 'index.wxss'), js = read(DIR + 'index.js')
+  assert.match(wxml, /wx:if="\{\{stage === 'garland'\}\}"/); assert.match(wxml, /wx:elif="\{\{stage === 'card'\}\}"/)
+  for (const t of ['MERRY CHRISTMAS · HAPPY NEW YEAR', '圣诞快乐，新年快乐！', '城瘾 · 圣诞颂歌', '参加圣诞抽奖', '我的圣诞卡', '图鉴', '再走一条', '圣诞抽奖', '保存图片', '发小红书 #城瘾圣诞颂歌', '私信客服抽奖码']) assert.ok(wxml.includes(t), t)
+  assert.ok(wxml.indexOf('参加圣诞抽奖') < wxml.indexOf('>我的圣诞卡<') && wxml.indexOf('>我的圣诞卡<') < wxml.indexOf('图鉴</text>') && wxml.indexOf('图鉴</text>') < wxml.indexOf('>再走一条<'))
+  assert.match(wxml, /\{\{info\.code\}\}<\/text><\/view>/, '抽奖码 = 领取码,在卡片标题行右边')
+  const done = wxml.slice(wxml.indexOf('class="xdone xe'), wxml.indexOf('<!-- 我的圣诞卡(原型 xmCards'))
+  assert.ok(done.length > 1000)
+  assert.doesNotMatch(done, /https?:\/\/|navigator|奖品|prize/, '收尾页和抽奖卡:无外链、不写奖品')
+  assert.doesNotMatch(wxml, /今晚的圣诞树都收好了|回到首页/)
+  assert.match(css, /--xe-bg: #262626/); assert.match(css, /--xe-gold: #D9B76A/)
+  assert.match(css, /\.xy-n \{[^}]*font-weight: 300; line-height: 1; letter-spacing: 27rpx; margin-right: -27rpx;/, '写法 A:字距 14px')
+  assert.match(css, /--xe-serif: "CyCormorant", "Cormorant Garamond"[^;]*serif;/)
+  assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
+  assert.match(css, /\.xf--rm[^{]*\.xp, \.xf--rm \.xp-mask \{ transition: none; \}/, '减少动态效果:弹窗不过渡')
+  // 弹窗不滚动:整层 catchtouchmove,底板 overflow hidden,收尾页在弹窗开着时停止滚动;点空白 / ✕ 收起
+  assert.match(wxml, /class="xp-w \{\{lotOn \? 'on' : ''\}\}" catchtouchmove="noop"/)
+  assert.match(css, /\.xp \{[^}]*overflow: hidden;/)
+  assert.match(wxml, /scroll-y="\{\{!lotOn\}\}"/)
+  assert.match(wxml, /class="xp-mask" bindtap="closeLottery"/); assert.match(wxml, /class="xp-x" bindtap="closeLottery"/)
+  assert.match(wxml, /grid-template-columns: repeat\(\{\{lot\.cols\}\}, 1fr\)/)
+  // 只在圣诞收尾组件里;游玩页的挂钩不变
+  const play = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
+  assert.doesNotMatch(play, /参加圣诞抽奖|openLottery/)
+  assert.match(js, /saveCard\(\) \{ this\._toAlbum\(this\._image\(\)\); \}/)
+  assert.match(js, /saveLottery\(\) \{ this\._toAlbum\(this\._lotImage\(\)\); \}/)
+})
+
+function fakeComponent(def, data) {
+  const c = Object.assign({ data: Object.assign({}, def.data, data), setData(p) { Object.assign(this.data, p) }, triggerEvent() {} }, def.methods)
+  return c
+}
+
+test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / closeLottery 开合,减少动态效果直接到终态;保存只画白卡', async () => {
+  let def
+  global.Component = (d) => { def = d }
+  const saved = []
+  global.wx = {
+    getStorageSync() { return [{ no: 'No.1' }] }, setStorageSync() {},
+    getMenuButtonBoundingClientRect() { return { top: 48 } }, loadFontFace() {},
+    canvasToTempFilePath(o) { o.success({ tempFilePath: '/tmp/lot.jpg' }) },
+    saveImageToPhotosAlbum(o) { saved.push(o.filePath); o.success() },
+    vibrateShort() {}, showToast() {},
+  }
+  global.getApp = () => ({ globalData: {} })
+  try {
+    const p = require.resolve('../../' + DIR + 'index.js'); delete require.cache[p]; require(p)
+    const info = { show: true, code: 'XM27-8K4Q', date: '2026.12.24', city: '上海', walked: 7, photos: Array.from({ length: 12 }, (_, i) => 'p' + i), tiles: [] }
+    const c = fakeComponent(def, { info, reducedMotion: true })
+    c.keepCard()
+    assert.equal(c.data.stage, 'done'); assert.equal(c.data.navTop, 48); assert.equal(c.data.ev.year, '2027'); assert.equal(c.data.lot.cols, 4)
+    assert.equal(c.data.cards.length, 1)
+    assert.match(c.data.xe.logoLight, /xmas-end\/logo-light\.png$/)
+    c.openLottery(); assert.equal(c.data.lotShow, true); assert.equal(c.data.lotOn, true)
+    // 画布:记下画了什么(白底 + 字标 + 标题 + 码 + 方阵 + 读数),不画卡外的三步和按钮
+    const texts = [], fills = []
+    const ctx = new Proxy({}, { get(t, k) { if (k === 'fillText') return (s) => texts.push(s); if (k === 'fillRect') return (...a) => fills.push(a); if (k === 'measureText') return () => ({ width: 10 }); return t[k] || (() => {}) }, set(t, k, v) { t[k] = v; return true } })
+    const canvas = { getContext: () => ctx, createImage() { const im = { width: 100, height: 100 }; Object.defineProperty(im, 'src', { set() { setTimeout(() => im.onload(), 0) } }); return im } }
+    c.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }) })
+    c.saveLottery()
+    await new Promise((r) => setTimeout(r, 20))
+    assert.deepEqual(saved, ['/tmp/lot.jpg'])
+    assert.equal(canvas.width, 1080)
+    assert.ok(canvas.height > 1080 && canvas.height < 1440, '白卡比例(原型 354 × ~419)')
+    assert.ok(texts.join('').includes('圣诞抽奖')); assert.ok(texts.join('').includes('XM27-8K4Q'.split('').join('')))
+    assert.ok(texts.includes('上海 · 圣诞颂歌 · 2026.12.24')); assert.ok(texts.includes('7 棵树 · 12 张'))
+    assert.ok(!texts.some((t) => /小红书|私信|保存/.test(t)), '卡外的三步不进图')
+    c.closeLottery(); assert.equal(c.data.lotShow, false)
+  } finally { delete global.Component; delete global.wx; delete global.getApp }
+})
+
+test('harness:MODE=xmas 拍 xm-finale / xm-pop(与原型屏 id 同名),照片张数可换', () => {
+  const H = require('../../scripts/_shot_states.js')
+  assert.deepEqual(H.plan({ MODE: 'xmas' }), ['xm-finale', 'xm-pop'])
+  assert.deepEqual(H.plan({ MODE: 'xmas', STATES: 'xm-pop', XMAS_PHOTOS: '9,16,30' }), ['xm-pop', 'xm-pop-16', 'xm-pop-30'])
+  assert.throws(() => H.plan({ MODE: 'xmas', STATES: 'xm-done' }), /unknown xmas state/)
+  assert.throws(() => H.plan({ MODE: 'xmas', XMAS_PHOTOS: 'x' }), /XMAS_PHOTOS/)
+  const fx = H.xmasFixture(9)
+  assert.equal(fx.photos.length, 9); assert.equal(fx.code, 'XM27-8K4Q'); assert.equal(fx.walked, 7)
+  assert.ok(fx.photos.every((u) => /^http:\/\/127\.0\.0\.1:8765\//.test(u)), '照片走回环,不打生产')
+  const src = read('scripts/_shot_states.js')
+  assert.match(src, /globalData\.xmasEndBase = b/)
+  assert.match(src, /el\.callMethod\('keepCard'\)/); assert.match(src, /el\.callMethod\('openLottery'\)/)
+})

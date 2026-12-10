@@ -38,6 +38,13 @@ MODE=looks STATES=read,tools node scripts/_shot_states.js
 #    每帧在 manifest-flow.json 里记着正文的 scrollTop、段落种类、正文是否被藏起来（hidden）；对照 flow/proto-*.jpg 和 FLOW.md
 MODE=flow THEMES=yimao node scripts/_shot_states.js
 
+# 6) 圣诞颂歌收尾（xmas-end，业主 12-10 定稿）：收尾页 + 圣诞抽奖照片卡 → $OUT/xm-finale.png、$OUT/xm-pop.png
+#    对照 origin/proto/brief-1208:docs/handoff/proto-parity-1208/xmas-end/xm-finale.png / xm-pop.png。
+#    素材上 OSS 之前：把 assets/xfer-20261207/xmas-end/ 用 http.server 起在本机，XMAS_END_BASE 指过去（写进 getApp().globalData.xmasEndBase）。
+#    XMAS_PHOTOS 换照片张数看 3 / 4 / 5 列与「超过 25 取最近 25」（9 张时文件名不带张数）；照片取 PHOTO_BASE（默认 _fixtures/parity 的 127.0.0.1:8765）。
+MODE=xmas XMAS_END_BASE=http://127.0.0.1:8765/xmas-end/ node scripts/_shot_states.js
+MODE=xmas STATES=xm-pop XMAS_PHOTOS=16,25,30 node scripts/_shot_states.js
+
 node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的文件名（检查参数用）
 ```
 
