@@ -11,6 +11,7 @@ const handlerLint = require('./lib/xcx-scan')
 const inventory = require('./mini-program-source-inventory')
 const silentErrorAllowlist = require('./ui-silent-error-allowlist')
 const stateVisibilityGate = require('./state-visibility-gate')
+const { zhSource } = require('./lib/i18n-zh-view.js')
 const { collectApiLiterals } = require('../tests/lint/ui-integrity')
 
 const REPO_ROOT = path.resolve(inventory.XCX_ROOT, '..')
@@ -416,7 +417,7 @@ function findU6Issues(wxmlFiles, base, options) {
     const relativeXcx = path.relative(inventory.XCX_ROOT, absolute).split(path.sep).join('/')
     if (!changed.has(relativeXcx)) continue
     const relativeRepo = `chengyinhub-xcx/${relativeXcx}`
-    const currentSource = fs.readFileSync(absolute, 'utf8')
+    const currentSource = zhSource(absolute)   // i18n:按中文渲染判定(L.key → 词典中文),与基线同口径
     const baseSource = gitShow(base, relativeRepo, options.execFileSync, options) || ''
     const current = stateVisibilityGate.analyzeWxml(currentSource, relativeXcx)
     const previous = stateVisibilityGate.analyzeWxml(baseSource, relativeXcx)

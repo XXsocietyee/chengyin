@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { zhSource } = require('./lib/i18n-zh-view.js')
 
 // `uploading` 是可见进度态,不是空白 loading 分支 —— 但**不能靠词边界**把它排掉:
 // 本仓状态名以驼峰为主(isLoading / loadError / hasFailed / loadFailed),加了 \b 之后
@@ -238,7 +239,7 @@ function walkWxml(root, files = []) {
 
 function scanRoot(root) {
   return walkWxml(root).flatMap((file) => analyzeWxml(
-    fs.readFileSync(file, 'utf8'),
+    zhSource(file),   // i18n:按中文渲染判定(L.key → 词典中文)
     path.relative(root, file).split(path.sep).join('/'),
   ))
 }
