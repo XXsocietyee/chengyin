@@ -10,6 +10,7 @@ const gkInline = require('../../utils/gk-inline.js');
 const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
 const mediaDenied = require('../../utils/media-denied.js');
+const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 
 /** 一题算不算答了:空格不算;点选必须是配置里的一项;文字不超长 */
 function answered(q, form) {
@@ -40,7 +41,7 @@ Component({
     draftKey: { type: String, value: '' },
   },
   lifetimes: {
-    detached() { kitDraft.flush(this); gkResult.clearTimers(this); },
+    detached() { kitDraft.flush(this); gkResult.clearTimers(this); releaseSubmit(this); },
   },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   data: {
@@ -74,6 +75,7 @@ Component({
         rows.push({ key: q.key, label: q.label || q.key, kind: q.kind === 'pick' ? 'pick' : 'text',
           maxLength: q.maxLength || 12, placeholder: q.placeholder || q.hint || '', options: q.options || [] });
       });
+      releaseSubmit(this);   // 回执到了(落档或被退回):放开「建档」
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       else {
         const draft = kitDraft.read(this.data.draftKey);
@@ -153,6 +155,8 @@ Component({
         if (this.data.gres) this.setData({ gres: null });
         gkResult.bad(this, '每一项都填一下'); stageWave(this, true); return;
       }
+      // 连点两下只交一次:回执到之前(或 8 秒没回)不再交
+      if (!holdSubmit(this)) return;
       // 档案提交不可撤销 —— 与作答同一档触感
       this._submitted = true;
       this.triggerEvent('submit', {

@@ -15,7 +15,7 @@ Component({
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     prompt: { type: String, value: '' },
-    maxLength: { type: Number, value: 40 },
+    maxLength: { type: Number, value: 60 },   // 原型 KIT.note textarea maxlength 60
     // 两份列表都可能以 {0:…} 进来:条数在 JS 里算好,WXML 不读 .length
     presets: { type: Array, value: [], observer(v) { this.setData({ presetCount: toList(v).length }); } },
     previous: { type: Array, value: [], observer(v) { this.setData({ prevCount: toList(v).length }); } },     // 前几条:{ text, at }

@@ -10,7 +10,8 @@ const draftStub = { read: k => drafts[k] || {}, write: (k, v) => { if (k) drafts
 function profile(questions, avatar = {}, draftKey = '') {
   let spec;
   vm.runInNewContext(fs.readFileSync(require.resolve('../../pages/playkit/components/playkit-profile/index.js'), 'utf8'), {
-    Component: value => { spec = value; }, require: p => (/kit-draft/.test(p) ? draftStub : /gk-result/.test(p) ? require('../../pages/playkit/utils/gk-result.js') : { haptic() {} }), wx: {},
+    Component: value => { spec = value; }, // GAMES-B 1209:建档加了防连点(submit-hold)与相册被拒引导(media-denied),桩里给真模块 / 空引导
+    require: p => (/kit-draft/.test(p) ? draftStub : /submit-hold/.test(p) ? require('../../pages/playkit/utils/submit-hold.js') : /media-denied/.test(p) ? { guideIfDenied() { return false; } } : /gk-result/.test(p) ? require('../../pages/playkit/utils/gk-result.js') : { haptic() {} }), wx: {},
     setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: id => clearTimeout(id),
   });
   const c = { data: JSON.parse(JSON.stringify(spec.data)), ...spec.methods, events: [],
