@@ -41,7 +41,8 @@ for (const [file, pass, fail] of RULES) {
     const css = fs.readFileSync(path.join(ROOT, file), 'utf8');
     for (const sel of pass) {
       const body = bodyOf(css, sel);
-      assert.match(body, /var\(--cy-color-status-success\)/, sel);
+      // 2026-12-10 FEEDBACK-C:猜图 / 调音台 / 找东西的绿圈改读 --gk-mark-ok(gk-kit .gk 写死原型 #34C759,不随外观变;status-success 是 #22C55E)
+      assert.match(body, /var\(--(cy-color-status-success|gk-mark-ok)\)/, sel);
       assert.doesNotMatch(body, /var\(--(ok|accent|lk-a|pk-embed-[\w-]+)\b/, sel);
     }
     for (const sel of fail) {

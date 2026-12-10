@@ -1,34 +1,31 @@
 <!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
      2026-12-08 原型 web/src/world/moregames.js KIT.diyname 一比一:眉题 + 右上角种类角标(内嵌) + 照片 96px 与题目并排 +
-     输入框(高亮色描边) + 「猫向导递来几个备选：」+ 备选胶囊 + 「提交作品」;服务端存下名字后收成「作品命名 · 名字」+ 一句 + 继续。 -->
-  <view class="dn gk-skin {{gkLook || 'dn--nolook'}} {{inline ? 'dn--card gk--inl' : ''}} {{reducedMotion ? 'dn--reduced' : ''}}">
+     输入框(高亮色描边) + 「猫向导递来几个备选：」+ 备选胶囊 + 「提交作品」;服务端存下名字后卡不收(VERDICT 1210-6),锁住输入,下面一句 + 继续;内嵌卡 750ms 后闪一圈绿。 -->
+  <view class="dn gk-skin {{gkLook || 'dn--nolook'}} {{inline ? 'dn--card gk--inl' : ''}} {{reducedMotion ? 'dn--reduced' : ''}} {{flash ? 'dn--flash' : ''}}">
     <view wx:if="{{inline}}" class="dn__ic gk-badge gk-badge--play {{named ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="dn__k">{{eyebrow}}</view>
-    <block wx:if="{{!won}}">
-      <view class="dn__top">
-        <view class="dn__shot">
-          <image wx:if="{{photoUrl}}" class="dn__shot-img" src="{{photoUrl}}" mode="aspectFill"
-                 aria-role="img" aria-label="你刚拍下的作品" />
-          <cy-icon wx:else class="dn__shot-ph" name="camera" size="56" />
-        </view>
-        <view class="dn__title">{{title}}</view>
+    <view class="dn__top">
+      <view class="dn__shot">
+        <image wx:if="{{photoUrl}}" class="dn__shot-img" src="{{photoUrl}}" mode="aspectFill"
+               aria-role="img" aria-label="你刚拍下的作品" />
+        <cy-icon wx:else class="dn__shot-ph" name="camera" size="56" />
       </view>
+      <view class="dn__title">{{title}}</view>
+    </view>
 
-      <input class="dn__input {{named ? 'is-lock' : ''}}" value="{{value}}" placeholder="给它起个名字" disabled="{{named}}"
-             placeholder-class="dn__input-ph" maxlength="{{maxLength}}" aria-label="作品名字"
-             confirm-type="done" bindinput="onInput" bindconfirm="onSubmit" />
+    <input class="dn__input {{named ? 'is-lock' : ''}}" value="{{value}}" placeholder="给它起个名字" disabled="{{named}}"
+           placeholder-class="dn__input-ph" maxlength="{{maxLength}}" aria-label="作品名字"
+           confirm-type="done" bindinput="onInput" bindconfirm="onSubmit" />
 
-      <view class="dn__sub" wx:if="{{sugCount}}">猫向导递来几个备选：</view>
-      <view class="dn__chips {{named ? 'is-lock' : ''}}" wx:if="{{sugCount}}">
-        <view class="dn__chip" wx:for="{{suggestions}}" wx:key="*this"
-              data-name="{{item}}" bindtap="onPickSuggestion"
-              aria-role="button" aria-label="用备选名 {{item}}" aria-disabled="{{named}}"
-              hover-class="{{named ? 'none' : 'dn__chip--press'}}" hover-stay-time="80">「{{item}}」</view>
-      </view>
-    </block>
-    <view class="dn__won" wx:else>作品命名{{value ? ' · ' + value : ''}}</view>
-    <!-- 原型 api.ok(…, true):就地一句,不摆勾 -->
-    <view class="dn__res {{won ? 'dn__res--won' : ''}}" wx:if="{{named}}" aria-role="status">这件作品有名字了{{value ? '：「' + value + '」' : ''}}</view>
+    <view class="dn__sub" wx:if="{{sugCount}}">猫向导递来几个备选：</view>
+    <view class="dn__chips {{named ? 'is-lock' : ''}}" wx:if="{{sugCount}}">
+      <view class="dn__chip" wx:for="{{suggestions}}" wx:key="*this"
+            data-name="{{item}}" bindtap="onPickSuggestion"
+            aria-role="button" aria-label="用备选名 {{item}}" aria-disabled="{{named}}"
+            hover-class="{{named ? 'none' : 'dn__chip--press'}}" hover-stay-time="80">「{{item}}」</view>
+    </view>
+    <!-- 原型 api.ok(…, true):就地一句,不摆勾;存下之后照片 / 输入 / 备选都留着(锁住),卡不收(VERDICT 1210-6) -->
+    <view class="dn__res" wx:if="{{named}}" aria-role="status">这件作品有名字了{{value ? '：「' + value + '」' : ''}}</view>
     <!-- 内嵌:主钮在卡里(原型 box.append(.mg-dn, .acts),同一张 .gk--inline);卡面 / 圆角 / 边饰按外观 × 配色走 gk-kit.wxss 的 .gk--inl -->
     <view wx:if="{{inline}}" class="dn__cta {{named ? 'dn__cta--res' : ''}}">
       <view class="dn__go {{named ? 'dn__go--next' : ''}} {{named || (hasName && !submitting) ? '' : 'dn__go--off'}}" bindtap="onSubmit"

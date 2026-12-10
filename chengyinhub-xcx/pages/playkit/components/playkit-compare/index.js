@@ -58,6 +58,7 @@ Component({
       const signature = JSON.stringify([left, right]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
+      this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       // 交过就按服务端记的上一次标法摆(重进页面也在);没交过从空白开始
       const sides = paint(left, right, this.data.attempts > 0 ? this.data.lastMarked : []);
       const verdict = this.data.attempts > 0 ? (this.data.passed ? 'ok' : (this.data.finished ? 'no' : '')) : '';
@@ -67,18 +68,19 @@ Component({
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
-    // 回执来了才画对错。attempts 为 0 说明这是刚打开的旧视图,不是刚判完
+    // 回执来了才画对错。FEEDBACK 1210-B:只在次数真涨了(或本实例刚交、之前没见过次数)时震 + 扫波;
+    // 同值回流 / 重进旧视图不重播(旧视图的对错由上面按 lastMarked 摆好)
     'attempts, passed, lastCorrect': function (attempts, passed) {
       releaseSubmit(this);
+      const now = Number(attempts) || 0, seen = this._seenAttempts;
+      this._seenAttempts = now;
       if (!(attempts > 0)) return;
+      const isNew = seen == null ? !!this._submitted : now > seen;
+      if (!isNew) return;
       const verdict = passed ? 'ok' : 'no';
-      const fresh = verdict !== this.data.verdict;
-      if (fresh) this.setData({ verdict });
-      const stage = this.selectComponent('#cy-play-stage');
-      if (!passed) { gkResult.judge(this, true); }
-      // 判对:台面画一次彩色点阵波(原型 api.ok → ditherWave);只在刚交完这一次画,重进旧视图不画
-      else if (fresh && this._submitted && stage && stage.ring) stage.ring(false);
-      if (passed) this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
+      if (verdict !== this.data.verdict) this.setData({ verdict });
+      // 原型 compare:对 → api.ok(…, true) = [15,40,25] + 彩色点阵波;错 → badQuiet = vibrate(60) + 红波,不出 ✗ 行
+      gkResult.judge(this, !passed);
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器

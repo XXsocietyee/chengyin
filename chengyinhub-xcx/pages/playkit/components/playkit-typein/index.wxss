@@ -177,3 +177,6 @@
 .ti--gone { transform: scaleX(0) scaleY(.004); opacity: 0; transition: transform .3s ease, opacity .3s ease; }
 .pk--reduced.ti--off, .pk--reduced.ti--gone { transition: none; }
 
+
+/* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
+.ti__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

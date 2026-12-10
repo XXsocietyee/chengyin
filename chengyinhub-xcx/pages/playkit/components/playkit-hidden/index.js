@@ -93,6 +93,8 @@ Component({
         const stage = this.selectComponent('#cy-play-stage');
         if (stage) stage.begin();
         this._fitFrame();
+        // 重进 / 重载时已经全找到:✓「找到了」+ 继续照样摆着(静默,不震不扫),和猜数字 / 猜图的回看一致
+        if (this.data.total > 0 && served >= this.data.total) this._win();
         return;
       }
       if (served === this.data.foundCount) {
@@ -118,7 +120,8 @@ Component({
       // 位置是保密的,这里不编,用作者写的提示;作者没写就不出这一句
       this._dropPending();
       if (this.data.submitting) this.setData({ submitting: false });
-      if (seen < HINT_AT && now >= HINT_AT && this.data.hint) gkResult.bad(this, '提示：' + this.data.hint);
+      // 作者没写提示也照原型 api.bad 那一下:✗ + 重震 + 红波(只是不出那一句)
+      if (seen < HINT_AT && now >= HINT_AT) gkResult.bad(this, this.data.hint ? '提示：' + this.data.hint : '');
     },
     imageUrl() { this._imgSize = null; this.setData({ scene: '' }); },
   },

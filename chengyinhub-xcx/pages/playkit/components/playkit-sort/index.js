@@ -65,6 +65,7 @@ Component({
     cooldownLeft: 0,
     cooldownPct: 0,
     fbFade: false,      // 判错那句 2.2s 后淡掉(原型 api.bad)
+    fbSeq: 0,           // 每一次新的判定 +1:结果块按它换键重建(原型 api.bad 先删旧行再追加新行,入场与记号都重播)
     won: false,         // 内嵌判对后收起(原型 gk-won):只留眉标、「排序全对」和结果块
   },
   observers: {
@@ -78,6 +79,7 @@ Component({
       const signature = JSON.stringify(items);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
+      this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       // 排对过就按服务端的上一次提交顺序摆(重进页面也在);本机缓存只兜底同一会话里服务端还没回来的那一下
       const serverOrder = (this.data.lastOrder || []).length ? this.data.lastOrder : null;
       const kept = this.data.passed && (serverOrder || passedOrders[signature]);
@@ -88,27 +90,36 @@ Component({
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
-    // 回执来了才画对错。attempts 为 0 说明这一次是刚打开的旧视图,不是刚判完
+    // 回执来了才画对错。FEEDBACK 1210-B:只在次数真涨了(或本实例刚交、之前没见过次数)时出判定 ——
+    // 同值回流 / 重进旧视图不再震、不再扫波、不再摆 ✗(原型重开就是新的一局);每一次新的判错都重播 ✗ 与那一行(fbSeq 换键重建)
     'attempts, passed, lastCorrect': function (attempts, passed) {
+      const now = Number(attempts) || 0, seen = this._seenAttempts;
+      this._seenAttempts = now;
       if (!(attempts > 0)) return;
-      const verdict = passed ? 'ok' : 'no';
-      if (passed && this._configSignature && this._submittedOrder) passedOrders[this._configSignature] = this._submittedOrder;
-      const fresh = verdict !== this.data.verdict || this.data.submitting;
-      if (fresh || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
-      clearTimeout(this._fadeT);
-      // 原型 api.bad:那句话 2.2s 后淡掉;次数用完那句要留着
-      if (!passed && !this.data.finished) gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
-      // 判错整列抖一下(原型 .phone.shake);不逐行标红 —— 服务端只给整体对错
-      if (!passed) {
-        gkResult.judge(this, true);
-        if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
-      } else {
-        clearCooldown(this);
-        if (this.data.cooldownLeft) this.setData({ cooldownLeft: 0, cooldownPct: 0 });
-        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);重进已通过的旧视图不再画
-        if (fresh && this._submittedOrder) { gkResult.judge(this, false); }
-        this._armWon(fresh && !!this._submittedOrder && !this.data.reducedMotion);
+      const isNew = seen == null ? !!this._submittedOrder : now > seen;
+      if (passed) {
+        if (this._configSignature && this._submittedOrder) passedOrders[this._configSignature] = this._submittedOrder;
+        clearCooldown(this); clearTimeout(this._fadeT);
+        const fresh = isNew && this.data.verdict !== 'ok';
+        if (this.data.verdict !== 'ok' || this.data.submitting || this.data.fbFade || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, fbFade: false, cooldownLeft: 0, cooldownPct: 0, fbSeq: this.data.fbSeq + (fresh ? 1 : 0) });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈 + [15,40,25](原型 api.ok);重进已通过的旧视图不再画
+        if (fresh && this._submittedOrder) gkResult.judge(this, false);
+        return;
       }
+      if (!isNew) {
+        // 次数用完那句是状态,不是这一下的反馈:静态留着,不震不扫
+        if (this.data.finished && this.data.verdict !== 'no') this.setData({ verdict: 'no', submitting: false, fbFade: false });
+        else if (this.data.submitting) this.setData({ submitting: false });
+        if (seen == null && !this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
+        return;
+      }
+      clearTimeout(this._fadeT);
+      this.setData({ verdict: 'no', submitting: false, fbFade: false, fbSeq: this.data.fbSeq + 1 });
+      // 原型 api.bad:2.2s 淡、2.7s 收;次数用完那句要留着
+      if (!this.data.finished) gkResult.fadeBad(this, 'no');
+      // 判错:重震一下 + 红波(原型 vibrate(60) + ditherWave 红);不逐行标红 —— 服务端只给整体对错
+      gkResult.judge(this, true);
+      if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
   lifetimes: { detached() { clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
@@ -128,8 +139,8 @@ Component({
       const to = i + (ds.d === 'up' ? -1 : 1);
       const rows = moveRow(this.data.rows, i, to);
       if (rows === this.data.rows) return;
-      clearTimeout(this._fadeT);
-      this.setData({ rows, verdict: '', fbFade: false });
+      // 原型 sort paint() 只重画列表:判错那一行照旧 2.2s 淡、2.7s 收(api.bad 的定时器),挪一行不把它提前撤掉
+      this.setData({ rows });
     },
 
     onSubmit() {

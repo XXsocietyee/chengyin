@@ -207,6 +207,7 @@
 .ds__alt { transition: var(--cy-tr-press); }
 
 /* r7 内嵌卡(gk-selfcard.wxss):卡在故事流里左右留页边,深色打印台面收进卡里(原型 .gk--inline > .mg-ds,题目下 14px) */
-.ds-card { margin: 0 var(--cy-page-x); }
+.ds-card { margin: 0 var(--cy-page-x); transition: box-shadow .68s ease-out; }
+.ds-card.ds-card--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out; }   /* ds-ok 原型 gkFlash 峰值,同 gk-kit .gk--flash */
 .ds-card__t { margin-bottom: 27rpx; }   /* ds-ok 原型 .gk__t 下距 14px */
 .ds-card .ds--embed { margin: 0; }

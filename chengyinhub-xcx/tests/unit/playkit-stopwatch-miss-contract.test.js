@@ -111,7 +111,8 @@ test('over 屏:结果行一句(不跟容差) + 圆钮变「再来一次」,按�
   assert.equal(vm.data.phase, 'over');
   vm.onBtn();
   assert.equal(vm.data.phase, 'run', '再点一下开下一局');
-  assert.equal(vm.data.gres, null, '上一局那句不带进下一局');
+  // FEEDBACK 1210-d:原型 KIT.stopwatch 再来一次只把表走起来,api.bad 那行照自己的 2.2s / 2.7s 定时器淡掉、收掉,不当场撤
+  assert.equal(vm.data.gres && vm.data.gres.ok, false, '上一句「差了 X 秒」照原型留到自己淡掉');
 });
 
 

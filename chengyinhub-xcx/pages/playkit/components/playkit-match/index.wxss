@@ -103,7 +103,7 @@
 .ma__card--r.is-paired { box-shadow: var(--gk-row-sh, none); }
 .ma__res { margin-top: 31rpx; transition: opacity .45s; }            /* ds-ok 原型 .gres 16px;.gres.fade opacity .45s */
 .ma__res.is-fade { opacity: 0; }
-.ma__res-b { display: flex; flex-direction: column; align-items: center; text-align: center; animation-duration: .4s; } /* 原型 gkIn .4s;复用 play-surface 的 pk-in,不加关键帧 */
+.ma__res-b { display: flex; flex-direction: column; align-items: center; text-align: center; --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; } /* ds-ok 原型 .gres gkIn .4s ease:上移 12px + 6px 糊 + 淡入(复用 pk-in,变量换值,不加关键帧);淡出在外层 */
 .ma__res .ma__fb-m { margin: 8rpx 0 19rpx; }                         /* ds-ok 原型 .gmark--d 4px 0 10px */
 .ma__res .ma__fb { margin: 4rpx 15rpx 12rpx; padding: 0; max-width: 577rpx; } /* ds-ok 原型 .gres__t 2px 8px 6px / 300px / 14.5px */
 .ma--reduced .ma__res, .ma__res--reduced { transition: none; }

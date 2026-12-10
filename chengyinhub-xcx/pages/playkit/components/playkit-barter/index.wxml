@@ -46,6 +46,8 @@
     </view>
 
     <!-- 原型 barter api.ok('换到了' + 目标) / api.bad:点阵 ✓ / ✗ + 一句,在卡里;✗ 一行 2.2s 淡、2.7s 收(gk-result.bad,VERDICT 1210-3) -->
+    <!-- FEEDBACK 1210-B:行入场 = 原型 .gres gkIn .4s(index.wxss .bt .gres);按 attempts 换键重建 —— 再错一次也是先删旧行再追加新行,入场与 ✗ 都重播 -->
+    <block wx:for="{{[attempts]}}" wx:for-item="gk" wx:key="*this">
     <view class="gres gres--ok" wx:if="{{passed}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" seq="{{attempts}}" />
       <view class="gres__t">换到了{{goalText}}</view>
@@ -54,6 +56,7 @@
       <cy-gk-mark class="gres__m" ok="{{false}}" size="big" seq="{{attempts}}" />
       <view class="gres__t">{{gres.t}}</view>
     </view>
+    </block>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>

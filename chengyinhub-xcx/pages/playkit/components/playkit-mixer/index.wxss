@@ -43,7 +43,7 @@
 }
 .mx__l { font-size: var(--cy-type-label); font-weight: 500; line-height: 1; }
 /* 对:内圈 2px 绿;错:变淡(原型 .mx__t.yes / .no) */
-.mx__t.yes { box-shadow: inset 0 0 0 4rpx var(--cy-color-status-success); }
+.mx__t.yes { box-shadow: inset 0 0 0 4rpx var(--gk-mark-ok); }   /* 原型 #34C759(--gk-mark-ok) */
 .mx__t.no { opacity: .35; }
 .mx__t--busy { opacity: .7; }
 /* 按下:像一滴水被挤扁,松手回弹过冲(原型 spring.js,时长曲线由台面给 --liq-in / --liq-out) */

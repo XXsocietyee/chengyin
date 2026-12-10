@@ -68,6 +68,7 @@ Component({
     big: '—',
     unit: '',
     gres: null,           // 结果行 { ok, t, fade }(utils/gk-result.js)
+    badN: 0,              // 第几次抢跑:记号换号重显(原型 api.bad 先删旧行再追加,✗ 每次都重新显出)
   },
   observers: {
     'show, rounds': function (show, rounds) {
@@ -126,6 +127,7 @@ Component({
     _early() {
       this._stop(); this._goAt = null;
       judgeHaptic.bad(this);   // 原型 api.bad 的 vibrate(60)
+      this.setData({ badN: this.data.badN + 1 });
       gkResult.bad(this, '太早了', { silent: true });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage && typeof stage.nudge === 'function') stage.nudge();

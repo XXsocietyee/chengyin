@@ -9,10 +9,12 @@ const h = require('../../scripts/_shot_states.js')
 const kit = (k) => h.kitFor(k, { img: (n) => 'http://x/' + n })
 const patch = (k, ph) => h.verdictPatch(k, ph, kit(k))
 
-test('#1 album: author images arrive as [{url,line}] and production opens in the upload state', () => {
+// FEEDBACK 1210 P1 (#313): production used to open in the empty upload state because the author photos only reached the
+// unbound authorImages; now they reach the bound images unchanged, so the frame shows the author's photos.
+test('#1 album: author images arrive as [{url,line}] and production shows them (bound images)', () => {
   const a = kit('album')
-  assert.deepEqual(a.images, [])
-  assert.deepEqual(a.authorImages[0], { url: 'http://x/9914611.jpg', line: '' })
+  assert.deepEqual(a.images[0], { url: 'http://x/9914611.jpg', line: '' })
+  assert.deepEqual(a.images, a.authorImages)
   assert.equal(a.title, '相册')
   assert.ok(patch('album', 'correct').images.every((x) => typeof x.url === 'string'))
 })

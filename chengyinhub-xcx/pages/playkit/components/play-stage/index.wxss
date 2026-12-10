@@ -150,6 +150,9 @@
 .st__world { display: var(--pk-world-display, block); position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .st__world-img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
 .st__world-tint { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: rgba(6, 7, 12, .38); }   /* ds-ok 原型 [data-look=stardust] .gfull */
+/* 整屏 + 纸本:台面底 = 纸色(原型 #ph .gfull{background-color:var(--gk-card)});有外观世界时世界图 + 88% 纸色照旧盖在上面 */
+.st--fulllook { background: var(--lk-bg, var(--bg)); }   /* 原型 .gfull 底下就是本外观的屏底 */
+.gk-look--paper.st--fulllook { background: var(--gk-card); }
 .gk-look--paper .st__world-tint { background: var(--gk-card); opacity: .88; }                                      /* 原型 color-mix(--gk-card 88%, transparent) */
 .gk-look--survival .st__world-tint { background: linear-gradient(rgba(4, 8, 16, 0) 0%, rgba(4, 8, 16, .28) 60%, rgba(4, 8, 16, .4)); }   /* ds-ok 原型 [data-look=survival] .gfull */
 .gk-look--survival.gk-pal--white .st__world-tint { background: linear-gradient(rgba(244, 242, 236, 0), rgba(244, 242, 236, .35)); }      /* ds-ok 原型 survival·white */
@@ -216,6 +219,8 @@
 .st__go--press { transform: scale(.975, .96); }
 .st__rcpt--in { position: relative; bottom: auto; margin-top: 32rpx; padding-bottom: 8rpx; }
 .st__rcpt--fade { opacity: 0; }
+/* 入场 = 原型 .gres gkIn(.4s ease,12px + 6px 糊);只填 backwards,否则末帧 opacity:1 压住 --fade(FEEDBACK 1210) */
+.st__rcpt.pk-in { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; } /* ds-ok 原型 gkIn */
 .st__rcpt-t {
   max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
   margin: 8rpx 16rpx 12rpx;
@@ -229,3 +234,6 @@
 .st--chroma-ok .st__body { text-shadow: -6rpx 0 rgba(255, 45, 85, .85), 6rpx 0 rgba(50, 173, 230, .85), 0 4rpx rgba(255, 214, 10, .55); transition: text-shadow .15s ease-out; }   /* ds-ok 原型 dchroma 25% 处 3px / 2px */
 .st--chroma-ok2 .st__body { text-shadow: -3rpx 0 rgba(175, 82, 222, .6), 3rpx 0 rgba(52, 199, 89, .6); transition: text-shadow .21s ease-out; }   /* ds-ok 原型 dchroma 60% 处 1.5px */
 .st--chroma-bad .st__body { text-shadow: -6rpx 0 rgba(255, 59, 48, .9), 6rpx 0 rgba(255, 59, 48, .55); transition: text-shadow .135s ease-out; }   /* ds-ok 原型 dchromaBad 30% 处 3px */
+/* 最后一段收回(原型 dchroma 60% → 100% = 240ms,dchromaBad 30% → 100% = 315ms),摘类前先退干净 */
+.st--chroma-ok-end .st__body { text-shadow: none; transition: text-shadow .24s ease-out; }
+.st--chroma-bad-end .st__body { text-shadow: none; transition: text-shadow .315s ease-out; }

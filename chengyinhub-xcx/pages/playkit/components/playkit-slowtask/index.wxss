@@ -85,3 +85,6 @@
 .gks--card .sl__moon { border-color: var(--gk-hi); color: var(--gk-hi); }
 .gks--card .sl__unlock { border-color: var(--gk-hi); }
 .sl__cta--card { margin-top: 31rpx; }   /* ds-ok 原型 .btnrow 16px */
+/* 内嵌卡揭开之后那一圈绿闪(原型 gkFlash 峰值,同 gk-kit .gk--flash):亮起 .22s,摘掉后 .68s 退 */
+.sl-card { transition: box-shadow .68s ease-out; }
+.sl-card.sl-card--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out; }   /* ds-ok 原型 gkFlash 峰值 */

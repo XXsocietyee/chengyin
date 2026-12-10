@@ -96,6 +96,7 @@ Component({
     cooldownLeft: 0,
     cooldownPct: 0,
     fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
+    fbSeq: 0,             // 每一次新的判定(含「还有没连上的」)+1:结果块按它换键重建,✗ 与那一行重播(原型 api.bad 先删旧行再追加)
   },
   observers: {
     failureSeq: function (value) {
@@ -108,38 +109,42 @@ Component({
       const signature = JSON.stringify([left, right]);
       if (signature === this._configSignature) return;
       this._configSignature = signature;
+      this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       this._clearWon();
-      if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false });
+      clearTimeout(this._fadeT);
+      if (this.data.submitting || this.data.won || this.data.verdict || this.data.fbFade) this.setData({ submitting: false, won: false, verdict: '', fbFade: false });
       this._paintPairs([], '', left, right);
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
     'attempts, passed, lastCorrect': function (attempts, passed) {
-      // L02-173: 只在次数真的涨了(刚判过)时画判定、抖台面;同值回流不把已清掉的红标再放回来
+      // L02-173 / FEEDBACK 1210-B:只在次数真的涨了(刚判过)时画判定、震、扫波;同值回流、重进旧视图都不重播(原型重开是新的一局)。
+      // 第一次见到次数时看本实例是不是刚交过:交了就是这一下的回执,没交就是重进
       const now = Number(attempts) || 0;
       const seen = this._seenAttempts;
       this._seenAttempts = now;
       if (!(attempts > 0)) return;
+      const isNew = seen == null ? !!this._submitted : now > seen;
       if (passed) {
         clearCooldown(this);
-        const fresh = this.data.verdict !== 'ok';
+        const fresh = isNew && this.data.verdict !== 'ok';
         clearTimeout(this._fadeT);
-        if (fresh || this.data.submitting || this.data.cooldownLeft) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0, fbFade: false });
-        // 判对:台面画一次彩色点阵波 + 彩虹圈(原型 api.ok → ditherWave);只在刚交完这一次画
-        if (fresh && this._submitted) { gkResult.judge(this, false); }
-        this._armWon(fresh && !!this._submitted && !this.data.reducedMotion);
+        if (this.data.verdict !== 'ok' || this.data.submitting || this.data.cooldownLeft || this.data.fbFade) this.setData({ verdict: 'ok', submitting: false, cooldownLeft: 0, cooldownPct: 0, fbFade: false, fbSeq: this.data.fbSeq + (fresh ? 1 : 0) });
+        // 判对:台面画一次彩色点阵波 + 彩虹圈 + [15,40,25](原型 api.ok);只在刚交完这一次画
+        if (fresh && this._submitted) gkResult.judge(this, false);
         return;
       }
-      if (seen != null && now <= seen) return;
-      const verdict = passed ? 'ok' : 'no';
-      if (verdict !== this.data.verdict || this.data.submitting || this.data.fbFade) this.setData({ verdict, submitting: false, fbFade: false });
-      clearTimeout(this._fadeT);
-      gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
-      // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
-      if (!passed) {
-        gkResult.judge(this, true);
-        startCooldown(this, this.data.mistakeCooldownSec);
+      if (!isNew) {
+        if (this.data.submitting) this.setData({ submitting: false });
+        if (seen == null) startCooldown(this, this.data.mistakeCooldownSec);
+        return;
       }
+      clearTimeout(this._fadeT);
+      this.setData({ verdict: 'no', submitting: false, fbFade: false, fbSeq: this.data.fbSeq + 1 });
+      gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
+      // 判错:重震一下 + 红波(原型 vibrate(60) + ditherWave 红);不逐条标红 —— 服务端只给整体对错
+      gkResult.judge(this, true);
+      startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
   lifetimes: { detached() { clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); this._clearWon(); } },
@@ -154,7 +159,7 @@ Component({
     _curveFor: curveFor,
     _canSubmit: canSubmit,
 
-    /** 重画两列与角标。任何改动都要把上一次的判定撤掉 —— 红角标跟着新连线走是误导。 */
+    /** 重画两列与角标。判错那一行不在这里撤:原型 match 改线只重画线(draw),api.bad 那一行照旧 2.2s 淡、2.7s 收(FEEDBACK 1210-B)。 */
     _paintPairs(pairs, selected, left, right, freshKey, selectedSide) {
       const l = left || this.data.left || [];
       const r = right || this.data.right || [];
@@ -170,8 +175,6 @@ Component({
         selectedSide: side,
         leftRows, rightRows,
         total: l.length,
-        verdict: '',
-        fbFade: false,
       }, () => this._measureLines(fresh));
     },
 
@@ -256,8 +259,9 @@ Component({
       if (!canSubmit(this._pairedCount || 0, this.data.total)) {
         if (!(this.data.total > 0)) return;
         clearTimeout(this._fadeT);
-        this.setData({ verdict: 'inc', fbFade: false });
+        this.setData({ verdict: 'inc', fbFade: false, fbSeq: this.data.fbSeq + 1 });
         gkResult.fadeBad(this, 'inc');
+        gkResult.judge(this, true);   // 原型 api.bad('还有没连上的'):一样 vibrate(60) + 红波,每点一次都重来
         return;
       }
       this.setData({ submitting: true });

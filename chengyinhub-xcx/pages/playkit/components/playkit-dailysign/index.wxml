@@ -1,6 +1,6 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
 <!-- r7:内嵌 = 原型 KIT.dailySign 那张玩法卡(.gk--inline × 外观:眉标「每日签到」+ 题目 + 右上角角标),深色打印台面在卡里;整屏 / 认不出外观照旧 -->
-<view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook : ''}}">
+<view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook + (flash ? ' ds-card--flash' : '') : ''}}">
   <block wx:if="{{inline && gkLook}}">
     <view class="gk__ic gk-badge gk-badge--challenge" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">每日签到</view>
@@ -69,10 +69,10 @@
               </view>
             </cy-scratch>
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->
-            <view class="ds__lock" wx:if="{{!torn && !revealed}}" aria-hidden="true"
+            <view class="ds__lock" wx:if="{{(!torn || noLine) && !revealed}}" aria-hidden="true"
                   catchtouchstart="onPaperStart" catchtouchmove="onPaperMove"
                   catchtouchend="onPaperEnd" catchtouchcancel="onPaperEnd">
-              <text>先撕下来</text>
+              <text>{{torn ? '收下后刮开' : '先撕下来'}}</text>
             </view>
           </view>
           <view class="ds__hr"></view>
