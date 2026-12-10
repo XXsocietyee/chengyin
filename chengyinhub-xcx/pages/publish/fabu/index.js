@@ -8784,6 +8784,7 @@ Page({
   // 选择模板事件
   // L03-188:点选与「完成」共用同一道闸:我的模板须已发布且审核通过,再看玩法支持矩阵
   _templateStatusIssue(item, source) {
+    if (source !== 'public' && Number(item.draftStatus) === 0 && Number(item.status) === 0) return '';
     if (source !== 'public' && Number(item.draftStatus) === 1 && Number(item.status) === 0) return '审核通过后才能选用';
     if (source !== 'public' && (item.draftStatus != null && Number(item.draftStatus) !== 1
         || item.status != null && Number(item.status) !== 1)) return '请先选择一个模板';
@@ -9564,18 +9565,19 @@ Page({
       hideLoading: true,
       url: '/api/template/my-list',
       method: "POST",
+      // 2026-12-09 业主:玩法广场「应用」存下的私有草稿也能直接用在主题里(随主题一起审核,后端 bundledDraft),
+      // 所以不再带 is_quote(它让后端只回已发布且已通过),在这里按状态挑
       data: {
-        is_quote: 1,
-        draft_status: 1,
         scope: that.data.operationScope,
       },
       success: function (res) {
         if (!isCurrent()) return;
         if (res && res.code == "200" && res.data && isRecordList(res.data.rows)) { // L03-191
+          const draft = item => Number(item.draftStatus) === 0 && Number(item.status) === 0;
           that.setData({
-            // 2026-11-22 业主拍板 C:审核中的模板也列出来(标「审核中」),通过后才能选用
-            tempList: res.data.rows.filter(item => Number(item.draftStatus) === 1 && (Number(item.status) === 1 || Number(item.status) === 0))
-              .map(item => Object.assign({}, templateCardImage(item), { _reviewing: Number(item.status) === 0 })),
+            // 2026-11-22 业主拍板 C:审核中的模板也列出来(标「审核中」),通过后才能选用;私有草稿排最前,标「草稿」
+            tempList: res.data.rows.filter(draft).concat(res.data.rows.filter(item => Number(item.draftStatus) === 1 && (Number(item.status) === 1 || Number(item.status) === 0)))
+              .map(item => Object.assign({}, templateCardImage(item), draft(item) ? { _draft: true } : { _reviewing: Number(item.status) === 0 })),
             tempListState: 'ready',
           });
           that._refreshSupportMatrix();

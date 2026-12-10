@@ -104,7 +104,7 @@ test('字体:HAND 叫「跟随风格」(原型每种外观自己的正文字);�
   assert.equal(editor.fontCls('CYBER', 'HAND'), 'look-font--HEI');
   assert.equal(editor.fontCls('PAPER', 'SONG'), 'look-font--SONG');
   const css = read('pages/play/index.wxss');
-  assert.match(css, /\.play\.look--paper\.story-font--hand \.chfull\.is-proto \.chfull__para:not\(\.chfull__para--wide\) \{ font-family: "Kaiti SC"/);
+  assert.match(css, /\.play\.look--paper\.story-font--hand \.chfull\.is-proto \.chfull__para:not\(\.chfull__para--wide\) \{ font-family: ("CyWenKai", )?"Kaiti SC"/);
   assert.doesNotMatch(css, /\.play\.look--paper \.chfull\.is-proto \.chfull__para:not\(\.chfull__para--wide\) \{[^}]*font-family/, '纸本不再无条件压掉作者的字体');
   for (const f of ['song', 'kai', 'hei', 'bold']) assert.match(css, new RegExp('\\.story-font--' + f + ' \\.cy-story-hand \\{[^}]*font-family'));
   const sheet = read('pages/publish/fabu/look-sheet.wxml');

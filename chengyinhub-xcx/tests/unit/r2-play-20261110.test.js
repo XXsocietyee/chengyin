@@ -30,8 +30,10 @@ test('a1-v3-10-53 入口卡:封面 + 类型 + 名字,不写「打开」;类型�
 
 test('a1-v3-10-53 同一时刻只有一个返回:入口卡在流里时不出玩法返回,玩法自己的返回在屏上时预览返回让开', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="fx-story__kitback cyb[^"]*" wx:if="\{\{advancedPlay\.show && playKit\.kit && !playKit\.card\}\}"/ /* proto/nav-r7:共用 .cyb 返回钮(原型 .gfull .tophd .cb) */)
-  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{chapterFull && chapterGate\.show \? 'cyb--gate' : ''\}\}" wx:if="\{\{isPreview && !playKit\.show && !album\.show && !\(chapterFull && advancedPlay\.show && playKit\.kit && !playKit\.card\)\}\}"/)
+  // proto/sheetsA-r8:玩法返回只给整屏玩法(playKit.show);故事流里内嵌的玩法照常用预览返回 —— 仍是同一时刻只有一个返回
+  assert.match(wxml, /class="fx-story__kitback cyb[^"]*" wx:if="\{\{advancedPlay\.show && playKit\.kit && playKit\.show && !playKit\.card\}\}"/ /* proto/nav-r7:共用 .cyb 返回钮(原型 .gfull .tophd .cb) */)
+  // r9 gates:原型开场飞越 / 章间骑行也没有返回钮(只有胶囊),预览返回钮在飞越期间同样淡出(routeFly.show)
+  assert.match(wxml, /class="preview-back cyb cyb--at \{\{lookClass\}\} \{\{\(chapterFull && chapterGate\.show\) \|\| routeFly\.show \? 'cyb--gate' : ''\}\}" wx:if="\{\{isPreview && !playKit\.show && !album\.show && !\(chapterFull && advancedPlay\.show && playKit\.kit && playKit\.show && !playKit\.card\)\}\}"/)
 })
 
 function ballHost() {

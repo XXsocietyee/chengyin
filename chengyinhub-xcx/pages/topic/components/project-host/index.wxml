@@ -438,7 +438,7 @@
           <view class="dpick-text">
             <text class="dpick-name {{ row.danger ? 'dpick-name--danger' : '' }}">{{ row.label }}</text>
           </view>
-          <view wx:if="{{ row.key === 'chapterOpen' && row.switchKnown }}" catchtap="noop" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="cy-spr" wx:if="{{ row.key === 'chapterOpen' && row.switchKnown }}" catchtap="noop" hover-class="cy-pressed" hover-stay-time="80">
             <cy-switch checked="{{ row.checked }}" disabled="{{ row.disabled || row.busy }}"
               accessibility-label="{{ row.label }}" bind:change="emit" data-act="onMorePick" data-key="{{ row.key }}" />
           </view>

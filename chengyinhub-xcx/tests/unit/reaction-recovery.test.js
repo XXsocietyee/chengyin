@@ -52,7 +52,8 @@ function host(props = {}) {
   }
   return {component, stage, def, tasks, history, events, tick,
     tap() {component.onTap();},
-    measure(ms=250) {component.onTap();tick(900);tick(ms);component.onTap();},
+    // 2026-12-09 AUDIT-GAMES:原型等 900–2700ms 变色(random=0 → 900);一轮读数停着的 900ms 不接点,到点自己回到等待
+    measure(ms=250) {if(component.data.phase==='idle'&&component._timer)tick(900);else component.onTap();tick(900);tick(ms);component.onTap();},
     interrupt(kind) {
       if(kind==='hide')def.pageLifetimes.hide.call(component);
       if(kind==='close')component.onClose();
@@ -69,7 +70,8 @@ const count = (h,name) => h.events.filter(e=>e.name===name).length;
 function phaseHost(phase) {
   const h=host();
   if(phase==='idle'||phase==='early')h.measure();
-  if(phase==='wait'||phase==='go'||phase==='early')h.tap();
+  // 2026-12-09 AUDIT-GAMES:读数停着的 900ms 不接点,到点自己回到等待(原型 setTimeout(arm, 900))
+  if(phase==='early')h.tick(900); else if(phase==='wait'||phase==='go')h.tap();
   if(phase==='go')h.tick(900);
   if(phase==='early')h.tap();
   // 2026-12-08 kitsB: 原型 api.bad('太早了'); arm() —— 抢跑后色块立刻回到等待,「太早了」写在结果行,不再有停留的 early 态
@@ -102,7 +104,8 @@ for(const kind of ['hide','close','false']) test(`${kind}: original entry restar
 for(const rounds of [1,2,3,5]) test(`normal ${rounds} round session: units, exact local result, threshold and unchanged parent mapping`,()=>{
   const h=host({rounds,goalMs:250}); const values=Array.from({length:rounds},(_,i)=>260+i*10); if(rounds>1)values[rounds-1]=240;
   for(let i=0;i<rounds;i++) {
-    h.tap();assert.equal(h.component.data.unit,'');assert.equal(h.component.data.phase,'wait');
+    if(i===0)h.tap(); else h.tick(900);   // 第二轮起不用点:读数停 900ms 后自己回到等待
+    assert.equal(h.component.data.unit,'');assert.equal(h.component.data.phase,'wait');
     h.tick(900);assert.equal(h.component.data.unit,'');h.tick(values[i]);h.tap();
     assert.equal(h.component.data.unit,'毫秒');
     if(i<rounds-1)assert.match(h.component._sub,new RegExp(`${i+1}/${rounds}`));

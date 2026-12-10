@@ -9,12 +9,13 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');   // 这一局是不是嵌在故事流里(gkInl):本组件没有 inline 属性,读分发器的
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 /** 原型 gameApi.ok:判对 750ms 后内嵌卡收起(games.js setTimeout(…, 750)) */
 const WON_MS = 750;
 
 /** items → 本地行。bin 是玩家选的分类箱 id,空串 = 还没分。 */
 function paint(items) {
-  return (items || []).map((it, i) => ({
+  return toList(items).map((it, i) => ({
     id: it.id || ('i' + i),
     label: it.label || '',
     bin: '',
@@ -34,7 +35,7 @@ function stackOf(rows) {
 }
 /** 分类箱:每箱放进了哪几条 */
 function binView(bins, rows) {
-  return (bins || []).map((b, bi) => {
+  return toList(bins).map((b, bi) => {
     const id = b.id || ('b' + bi);
     const chips = (rows || []).map((r, i) => ({ i, label: r.label, bin: r.bin })).filter((r) => r.bin === id);
     return { id, label: b.label || '', count: chips.length, chips };
@@ -67,6 +68,7 @@ Component({
     verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
     stack: [],
     binRows: [],
+    binCount: 0,        // WXML 不读 .length:分类箱几列看它
     cardPre: false,       // 下一张落进来之前的起点(原型 dropIn);下一拍放开
     fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
     won: false,           // 内嵌判对后收起(原型 gk-won):只留眉标、「分类全对」和结果块
@@ -85,7 +87,7 @@ Component({
       const rows = paint(items);
       // 逐条归属只喂逻辑(牌堆 / 分类箱由它派生),不直接渲染:放实例字段,不进 data
       this._rows = rows;
-      this.setData({ total: rows.length, placed: 0, verdict: '', fbFade: false, cardPre: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      this.setData({ total: rows.length, placed: 0, verdict: '', fbFade: false, cardPre: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -96,7 +98,7 @@ Component({
       const fresh = verdict !== this.data.verdict;
       if (fresh || this.data.fbFade) this.setData({ verdict, fbFade: false });
       clearTimeout(this._fadeT);
-      if (!passed) this._fadeT = setTimeout(() => { if (this.data.verdict === 'no') this.setData({ fbFade: true }); }, 2200);   // 原型 api.bad:2.2s 后淡掉
+      if (!passed) gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
       // 判错整块抖一下(原型 .phone.shake);不逐条标红 —— 服务端只给整体对错
       if (!passed) {
         gkResult.judge(this, true);
@@ -145,7 +147,7 @@ Component({
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: '' }) : r));
       this._rows = rows;
       clearTimeout(this._fadeT);
-      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
     },
 
     onPickBin(e) {
@@ -157,7 +159,7 @@ Component({
       // 改过了就是新的一版:上一次的判定标记撤掉
       this._rows = rows;
       clearTimeout(this._fadeT);
-      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
+      this.setData({ placed: placedCount(rows), verdict: '', fbFade: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
     },
 
     onSubmit() {

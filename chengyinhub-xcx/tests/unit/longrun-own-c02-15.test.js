@@ -81,8 +81,9 @@ test('own published-template responses are account and unload fenced through get
   const old = sent[0];
   assert.equal(old.url, '/api/template/my-list');
   assert.equal(old.method, 'POST');
-  assert.equal(old.data.is_quote, 1);
-  assert.equal(old.data.draft_status, 1);
+  // 2026-12-09 业主:私有草稿也能选,不再带 is_quote / draft_status(在前端按状态挑)
+  assert.equal(old.data.is_quote, undefined);
+  assert.equal(old.data.draft_status, undefined);
   assert.deepEqual(page.data.tempList, []);
   memberId = 43;
   old.success({ code:200, data:{ rows:[{ id:42, title:'A own template', draftStatus:1, status:1 }] } });

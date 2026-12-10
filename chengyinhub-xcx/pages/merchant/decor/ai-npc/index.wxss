@@ -293,3 +293,4 @@
 .ni-btn { transition: var(--cy-tr-press); }
 .npc-option { transition: var(--cy-tr-press); }
 .npc-voice-hold { transition: var(--cy-tr-press); }
+.cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release), transform var(--cy-motion-standard) var(--cy-ease-standard); }
