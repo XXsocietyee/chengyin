@@ -41,9 +41,11 @@ MODE=flow THEMES=yimao node scripts/_shot_states.js
 # 6) 圣诞颂歌收尾（xmas-end，业主 12-10 定稿）：收尾页 + 圣诞抽奖照片卡 → $OUT/xm-finale.png、$OUT/xm-pop.png
 #    对照 origin/proto/brief-1208:docs/handoff/proto-parity-1208/xmas-end/xm-finale.png / xm-pop.png。
 #    素材上 OSS 之前：把 assets/xfer-20261207/xmas-end/ 用 http.server 起在本机，XMAS_END_BASE 指过去（写进 getApp().globalData.xmasEndBase）。
-#    XMAS_PHOTOS 换照片张数看 3 / 4 / 5 列与「超过 25 取最近 25」（9 张时文件名不带张数）；照片取 PHOTO_BASE（默认 _fixtures/parity 的 127.0.0.1:8765）。
-MODE=xmas XMAS_END_BASE=http://127.0.0.1:8765/xmas-end/ node scripts/_shot_states.js
-MODE=xmas STATES=xm-pop XMAS_PHOTOS=16,25,30 node scripts/_shot_states.js
+#    默认 XMAS_PHOTOS=9,16,30（3 / 4 / 5 列与「超过 25 取最近 25」；9 张时文件名不带张数）→ xm-finale、xm-pop、xm-*-16、xm-*-30。
+#    照片默认取 OSS 上的 30 张圣诞树照片（PHOTO_BASE 可换成本机）。组件经游玩页 selectComponent('#xmasFinale') 驱动（glass-easel 下按标签名选不到），
+#    挂不上时 manifest-xmas.json 里记诊断（showFinish / xmasFinale.show / route / isPreview）。
+MODE=xmas node scripts/_shot_states.js
+MODE=xmas XMAS_END_BASE=http://127.0.0.1:8765/oss/xmas-end/ STATES=xm-pop XMAS_PHOTOS=25 node scripts/_shot_states.js
 
 node scripts/_shot_states.js --plan     # 不连 DevTools，只列出要写的文件名（检查参数用）
 ```

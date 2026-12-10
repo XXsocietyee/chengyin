@@ -156,16 +156,20 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
   } finally { delete global.Component; delete global.wx; delete global.getApp }
 })
 
-test('harness:MODE=xmas 拍 xm-finale / xm-pop(与原型屏 id 同名),照片张数可换', () => {
+test('harness:MODE=xmas 拍 xm-finale / xm-pop(与原型屏 id 同名),默认 9 / 16 / 30 张;组件经 selectComponent(#xmasFinale) 驱动', () => {
   const H = require('../../scripts/_shot_states.js')
-  assert.deepEqual(H.plan({ MODE: 'xmas' }), ['xm-finale', 'xm-pop'])
-  assert.deepEqual(H.plan({ MODE: 'xmas', STATES: 'xm-pop', XMAS_PHOTOS: '9,16,30' }), ['xm-pop', 'xm-pop-16', 'xm-pop-30'])
+  assert.deepEqual(H.plan({ MODE: 'xmas' }), ['xm-finale', 'xm-pop', 'xm-finale-16', 'xm-pop-16', 'xm-finale-30', 'xm-pop-30'])
+  assert.deepEqual(H.plan({ MODE: 'xmas', STATES: 'xm-pop', XMAS_PHOTOS: '9' }), ['xm-pop'])
   assert.throws(() => H.plan({ MODE: 'xmas', STATES: 'xm-done' }), /unknown xmas state/)
   assert.throws(() => H.plan({ MODE: 'xmas', XMAS_PHOTOS: 'x' }), /XMAS_PHOTOS/)
-  const fx = H.xmasFixture(9)
-  assert.equal(fx.photos.length, 9); assert.equal(fx.code, 'XM27-8K4Q'); assert.equal(fx.walked, 7)
-  assert.ok(fx.photos.every((u) => /^http:\/\/127\.0\.0\.1:8765\//.test(u)), '照片走回环,不打生产')
+  const fx = H.xmasFixture(30)
+  assert.equal(fx.photos.length, 30); assert.equal(new Set(fx.photos).size, 30); assert.equal(fx.code, 'XM27-8K4Q'); assert.equal(fx.walked, 7)
+  assert.ok(fx.photos.every((u) => /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/xmas\/img\//.test(u)), '照片是 OSS 上的公开图片,不打业务接口')
+  assert.ok(H.xmasFixture(2, 'http://127.0.0.1:8765/').photos.every((u) => u.startsWith('http://127.0.0.1:8765/')))
+  assert.equal(XE.grid(fx.photos).cols, 5)
   const src = read('scripts/_shot_states.js')
   assert.match(src, /globalData\.xmasEndBase = b/)
-  assert.match(src, /el\.callMethod\('keepCard'\)/); assert.match(src, /el\.callMethod\('openLottery'\)/)
+  assert.match(src, /p\.selectComponent\('#xmasFinale'\)/); assert.match(src, /c\.keepCard\(\)/); assert.match(src, /c\.openLottery\(\)/)
+  assert.doesNotMatch(src, /page\.\$\('xmas-finale'\)/, 'glass-easel 下标签选择器找不到自定义组件')
+  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8'), /<xmas-finale wx:if="\{\{showFinish && xmasFinale\.show\}\}"[^>]* id="xmasFinale" \/>/)
 })

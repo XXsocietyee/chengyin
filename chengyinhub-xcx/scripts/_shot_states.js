@@ -20,7 +20,7 @@
 //   MODE=flow THEMES=yimao node scripts/_shot_states.js                         # 读 → 解锁 → 玩 → 判定 → 继续 → 往回滚,一条路 9 帧 → OUT/flow/<theme>-<nn>-<step>.png(FLOW.md)
 //   MODE=looks LOOK=PAPER PAL=RED STATES=read node scripts/_shot_states.js       # 只拍一种外观 × 子类(LOOK=PAPER/RED 同义;FONT=KAI 加字体 → looks/paper-red-kai-read.png)
 //   MODE=sheet LOOK=CYBER ADV=1 node scripts/_shot_states.js                    # 发布页「画面风格」面板本身(按 look 预置后打开,ADV=1 展开高级)→ OUT/sheet/<style>-<palette>.png
-//   MODE=xmas node scripts/_shot_states.js                                     # 圣诞颂歌收尾页 + 圣诞抽奖照片卡 → OUT/xm-finale.png、OUT/xm-pop.png(对 xmas-end/xm-finale.png / xm-pop.png)
+//   MODE=xmas node scripts/_shot_states.js                                     # 圣诞颂歌收尾页 + 圣诞抽奖照片卡 × 9 / 16 / 30 张 → OUT/xm-finale.png、xm-pop.png(对 xmas-end/xm-finale.png / xm-pop.png)、xm-*-16、xm-*-30
 //   MODE=xmas XMAS_PHOTOS=16,25,30 STATES=xm-pop XMAS_END_BASE=http://127.0.0.1:8765/xmas-end/ node scripts/_shot_states.js
 //                                                                               # 换照片张数看 4 / 5 列和「超过 25 取最近 25」→ OUT/xm-pop-16.png …;素材走本机
 //   node scripts/_shot_states.js --plan                                         # 不连 DevTools,只打印将要拍的文件清单(自检用)
@@ -35,7 +35,7 @@
 //   GAMES 玩法键子集(原型 KIT_GROUPS 键) · PHASES start,correct,wrong 子集 · WX_CLI DevTools cli 路径
 //   SETTLE_MS 每个状态拍前额外等待(默认 0)
 //   XMAS_END_BASE 圣诞颂歌收尾素材基址(默认 OSS upload/xfer-20261207/xmas-end/;写进 getApp().globalData.xmasEndBase,同 MAP_BASE 的用法)
-//   XMAS_PHOTOS  xmas 模式抽奖卡的照片张数,逗号分隔(默认 9;9 张时文件名不带张数) · PHOTO_BASE 照片基址(默认 http://127.0.0.1:8765/,_fixtures/parity)
+//   XMAS_PHOTOS  xmas 模式抽奖卡的照片张数,逗号分隔(默认 9,16,30;9 张时文件名不带张数) · PHOTO_BASE 照片基址(默认 OSS 上的圣诞树照片 upload/xfer-20261207/xmas/img/)
 //   MOTION_SCALE 慢放倍数(默认 1;0.1–50):写 getApp().globalData.motionScale,所有接了 utils/motion-scale.js 的时长 × 它。
 //                frames 模式只在「触发步」之前才设(前面的开场 / 章门照原速走完),拍完还原为 1
 //   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
@@ -115,18 +115,22 @@ function sheetShotName(look) { return 'sheet/' + lookSlug(look); }
  * xm-finale = 收尾页(xmas-finale 组件 stage done);xm-pop = 其上弹起的圣诞抽奖照片卡。名字与原型 screens.js 的屏 id 同名。
  * 游玩页的 _xmasFinale 在预览里不接管(真实通关才接管),这里直接把同形状的 xmasFinale 模型喂给组件,再调组件自己的 keepCard / openLottery。 */
 const XMAS_STATES = ['xm-finale', 'xm-pop'];
-const XMAS_PICS = ['9914611.jpg', '9914612.jpg', '9914613.jpg', '9914601.jpg'];
+// 默认照片 = OSS 上已有的 30 张圣诞树照片(cloud-xmas 清单,公开图片,不是业务接口);PHOTO_BASE 可换成本机 _fixtures/parity
+const XMAS_PHOTO_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
+const XMAS_PICS = ['sh-yuyuan.jpg', 'sh-moneyshops.jpg', 'sh-lapie.jpg', 'sh-paulaner.jpg', 'sh-bfc.jpg', 'sh-ifc.jpg', 'sh-pdkerry.jpg', 'sh-grandgateway.jpg', 'hk-starstreet.jpg', 'mo-taipa-houses.jpg',
+  'hrb-xicheng.jpg', 'hrb-icesnow.jpg', 'bj-xishiku.jpg', 'bj-skp.jpg', 'bj-universal.jpg', 'bj-rosewood.jpg', 'sz-upperhills.jpg', 'sz-starbucks-uh.jpg', 'sz-mixc-luohu.jpg', 'sz-mixcworld.jpg',
+  'sz-k11ecoast.jpg', 'gz-lourdes.jpg', 'gz-whiteswan.jpg', 'cd-ifs.jpg', 'cd-taikooli.jpg', 'cd-pinganqiao.jpg', 'cd-raffles.jpg', 'cd-skp.jpg', 'tj-wanghailou.jpg', 'xa-wuxingjie.jpg'];
 function xmasStateList(env) { return pickFrom(XMAS_STATES, env, 'xmas state'); }
 function xmasPhotoCounts(env) {
   const l = parseList(env).map(Number);
   if (l.some((n) => !(n >= 0 && n <= 60 && Math.floor(n) === n))) throw new Error('XMAS_PHOTOS must be integers 0–60');
-  return l.length ? l : [9];
+  return l.length ? l : [9, 16, 30];   // lead 12-10:默认就拍 3 / 4 / 5 列(30 张 = 超过 25 取最近 25)
 }
 function xmasShotName(state, photos) { return state + (photos === 9 ? '' : '-' + photos); }
 /** 与 xmas-play.js finaleModel 同形状的收尾模型(原型 xm-finale 的读数:上海 · 7 棵树 · 9 张 · 我的圣诞卡 / 图鉴 7 / 12) */
 function xmasFixture(photos, photoBase) {
-  const b = photoBase || 'http://127.0.0.1:8765/';
-  const pics = []; for (let i = 0; i < photos; i++) pics.push(b + XMAS_PICS[i % XMAS_PICS.length] + '?n=' + i);
+  const b = photoBase || XMAS_PHOTO_BASE;
+  const pics = []; for (let i = 0; i < photos; i++) pics.push(b + XMAS_PICS[i % XMAS_PICS.length] + (i >= XMAS_PICS.length ? '?n=' + i : ''));
   const tiles = ['外滩源', '半岛酒店', '宝格丽酒店', '静安嘉里中心', '浦东嘉里城', '上海万象城', '蟠龙天地'].map((name, i) => ({ key: 'h' + i, name, src: b + XMAS_PICS[i % XMAS_PICS.length], own: i < photos, story: false, badge: '', earned: false, l: 20, span: 0 }));
   return { show: true, runKey: 'harness:xmas-end', no: 'No.27024', code: 'XM27-8K4Q', date: '2026.12.24', city: '上海', cityId: 'sh', route: '北外滩到外滩源 · 江边市集',
     ending: '', endingShort: '', plate: '', prize: null, tiles, cols: 3, rows: 3, got: 7, total: 12, walked: 7, shot: Math.min(photos, 7), earned: [], photos: pics };
@@ -945,7 +949,28 @@ async function shootSheet(mp, OUT, env, manifest) {
   }
 }
 
-/** MODE=xmas:全新预览(护栏同上)→ 喂收尾模型 → 组件 keepCard(收尾页)→ openLottery(照片卡) */
+/** MODE=xmas:全新预览(护栏同上)→ 喂收尾模型 → 组件 keepCard(收尾页)→ openLottery(照片卡)。
+ *  组件句柄走游玩页自己的 selectComponent('#xmasFinale')(在逻辑层 evaluate 里),不靠 automator 的标签选择器 ——
+ *  glass-easel 下按标签名选不到自定义组件(lead 12-10 实测 $$ 为 0)。挂不上时把诊断写进 manifest。 */
+async function xmasDrive(mp, fx, state) {
+  await mp.evaluate((d) => { const p = getCurrentPages().slice(-1)[0]; p.setData({ showFinish: true, xmasFinale: JSON.parse(JSON.stringify(d)) }); return ''; }, fx);
+  let r = null;
+  for (let i = 0; i < 20; i++) {
+    await sleep(200);
+    r = await mp.evaluate((st) => {
+      const p = getCurrentPages().slice(-1)[0];
+      const c = typeof p.selectComponent === 'function' ? p.selectComponent('#xmasFinale') : null;
+      if (!c) return { found: false, showFinish: !!p.data.showFinish, show: !!(p.data.xmasFinale && p.data.xmasFinale.show), route: p.route, isPreview: p.data.isPreview };
+      if (typeof c._clear === 'function') c._clear();
+      if (c.data.stage !== 'done') c.keepCard();
+      if (st === 'xm-pop' && !c.data.lotShow) c.openLottery();
+      return { found: true, stage: c.data.stage, lot: !!c.data.lotShow, cols: c.data.lot && c.data.lot.cols, year: c.data.ev && c.data.ev.year };
+    }, state);
+    if (r && r.found) return r;
+  }
+  return r;
+}
+
 async function shootXmas(mp, OUT, env, manifest) {
   const { convert } = require('./_shot_parity.js');
   const data = convert(THEME_KEYS[themeKeys(env.THEMES)[0]]);
@@ -953,22 +978,14 @@ async function shootXmas(mp, OUT, env, manifest) {
   for (const n of xmasPhotoCounts(env.XMAS_PHOTOS)) {
     for (const state of xmasStateList(env.STATES)) {
       await freshPreview(mp, data);
-      const notes = [];
-      await mp.evaluate((fx) => { getCurrentPages().slice(-1)[0].setData({ showFinish: true, xmasFinale: JSON.parse(JSON.stringify(fx)) }); return ''; }, xmasFixture(n, env.PHOTO_BASE));
-      await sleep(300);
-      const page = await mp.currentPage();
-      const el = await page.$('xmas-finale');
-      if (!el) { notes.push('xmas-finale did not mount'); manifest.push({ name: xmasShotName(state, n), state, photos: n, notes }); console.log('skip', state, notes[0]); continue; }
-      await el.callMethod('_clear');
-      await el.callMethod('keepCard');
-      await sleep(900);
-      if (state === 'xm-pop') { await el.callMethod('openLottery'); await sleep(900); }
-      if (env.SETTLE_MS) await sleep(Number(env.SETTLE_MS));
-      await assertPreview(mp);
       const name = xmasShotName(state, n);
+      const r = await xmasDrive(mp, xmasFixture(n, env.PHOTO_BASE), state);
+      if (!r || !r.found) { const note = 'xmas-finale did not mount: ' + JSON.stringify(r); manifest.push({ name, state, photos: n, notes: [note] }); console.log('skip', name, note); continue; }
+      await sleep(1200 + Number(env.SETTLE_MS || 0));   // 收尾页淡入 .45s、照片卡升起 .32s,再等照片载入
+      await assertPreview(mp);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
-      manifest.push({ name, state, photos: n, notes });
-      console.log('shot', name);
+      manifest.push({ name, state, photos: n, view: r, notes: [] });
+      console.log('shot', name, JSON.stringify(r));
     }
   }
 }
