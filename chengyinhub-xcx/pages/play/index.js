@@ -4525,7 +4525,7 @@ Page({
     }
     const chapterKey = chap0.id != null ? String(chap0.id) : '';
     const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey;
-    const freshOpen = !readOnly && (!wasOpen || chapterChanged);
+    const freshOpen = !readOnly && (!wasOpen || chapterChanged); const seen = flowWalk.seenParas(freshOpen ? null : this.data.chapterParas);   // proto/flow:同一章重铺时,已经显形的段落不再重新显形一遍
     const wasHolding = !!this._legHold;
     const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
     if (legHold && !wasHolding) this._legWasOpen = wasOpen;
@@ -4538,9 +4538,9 @@ Page({
       chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
       chapterParas: flowWalk.placeRoute(this._castParas(items).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
-        in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen), dir: 'up', d: 0,
+        in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
-      storyChat: false,
+      storyChat: false, flowHold: 0,
     }, () => {
       if (!wasOpen) this._storyTop = 0;
       if (!readOnly) this._enterThemeChapter();
@@ -4548,7 +4548,7 @@ Page({
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
-      this.measureChapter();
+      this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
@@ -6667,7 +6667,7 @@ Page({
     storyResume.patch(this._runSessionScope(), { openNodeId: String(node.nodeId) });
     this._freshStoryGame = String(node.nodeId);
     this._storyOpenNode = true;
-    this._withLookTransition(() => this.startGame(node));
+    this._flowInlineOpen = flowWalk.opensInPlace(node, presentOf(node), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen) this.startGame(node); else this._withLookTransition(() => this.startGame(node));   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
   },
   onSheetGoTap() {
     const node = this.data.sheet.node;
@@ -7258,7 +7258,7 @@ Page({
       return;
     }
     if (nodeOverride && nodeOverride.nodeId != null) {
-      this.setData({ 'sheet.node': nodeOverride, 'sheet.show': true, sheetOut: false }, () => this.startGame());
+      this.setData({ 'sheet.node': nodeOverride, 'sheet.show': this._flowInlineOpen !== String(nodeOverride.nodeId), sheetOut: false }, () => this.startGame());   // proto/flow:就地开的内嵌玩法不闪一下站点卡
       return;
     }
     this.stopAudio();
@@ -7305,7 +7305,7 @@ Page({
          退出前做完没点继续、重进时以前会把第一个玩法空白重开(估数显示未答、找东西 0/3),
          再点交就是「这一题已经答过了 / 已经全部找到了」的死循环(2026-10-27 生产实测)。 */
       if (!node.done) this._freshStoryGame = String(node.nodeId);
-      this.setData({ 'sheet.show': false, chapterGameAnchor: '', advancedPlay: { show: true, node } });
+      this.setData({ 'sheet.show': false, chapterGameAnchor: '', advancedPlay: { show: true, node, inline: this._flowInlineOpen === String(node.nodeId) } }); this._flowInlineOpen = '';
       return;
     }
     /* 玩法已通过、本站靠到达收尾(vm 0/5/8/9/10,与 onAdvancedReady 同一白名单):详情卡的「开始任务」
@@ -8764,7 +8764,7 @@ Page({
 
   continueStoryGame() {
     const game = this.selectComponent('#advancedGame');
-    if (game && this.data.playKit.readyForBase) game.continueBase();
+    if (game && this.data.playKit.readyForBase) this._flowHoldKit(() => game.continueBase());   // proto/flow:先记下玩法块此刻的高度再继续,重铺之前不让它塌掉
   },
 
   /* 2026-11-24 业主:故事流里除了到站的「我已到达」和答题的确认钮,不留任何按钮 —— 点屏幕往下走。

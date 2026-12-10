@@ -1814,7 +1814,7 @@ button::after {
 .topic .slide1 .slide-txt { transition: transform .28s cubic-bezier(.4,0,1,1), opacity .28s ease; }
 .topic .slide1 .slide-txt--leave { transform: translateY(40rpx); opacity: 0; }
 .slide2--enter .det1 { animation: hero-drop .7s cubic-bezier(.16,1,.3,1) both; }
-.slide2--enter .hero-by, .slide2--enter .hero-title, .slide2--enter .hero-desc, .slide2--enter .hero-acts, .slide2--enter .statbar { animation: hero-up .6s cubic-bezier(.16,1,.3,1) both; }
+.slide2--enter .hero-by, .slide2--enter .hero-place, .slide2--enter .hero-title, .slide2--enter .hero-desc, .slide2--enter .hero-acts, .slide2--enter .statbar { animation: hero-up .6s cubic-bezier(.16,1,.3,1) both; }
 .slide2--enter .hero-title { animation-delay: .06s; } .slide2--enter .hero-desc { animation-delay: .09s; }
 .slide2--enter .hero-acts { animation-delay: .12s; }
 .slide2--enter .statbar { animation-delay: .18s; }
@@ -1826,6 +1826,7 @@ button::after {
 .hero-by { display: flex; align-items: center; gap: 12rpx; margin-bottom: 12rpx; }
 .hero-by__n { font-size: var(--cy-type-caption); font-weight: 600; color: var(--cy-color-text-primary); }
 .hero-by__k { font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.hero-place { display: block; margin-bottom: 8rpx; font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
 .hero-title { font-size: var(--cy-type-page-title); font-weight: 700; line-height: var(--cy-leading-tight); color: var(--cy-color-text-primary); }
 .hero-acts { display: flex; align-items: center; gap: 20rpx; margin-top: var(--cy-space-4); min-height: 88rpx; }
 .hero-cta { flex: none; height: 88rpx; padding: 0 40rpx; border-radius: 999rpx; display: flex; align-items: center; justify-content: center; /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
@@ -1913,7 +1914,7 @@ button::after {
 
 /* 减少动态效果:封面不推、不转场浮入,顶栏小卡堆直接出现 */
 .topic--reduced .kb__im { transition: opacity 1.2s ease; }
-.topic--reduced .det1, .topic--reduced .hero-by, .topic--reduced .hero-title, .topic--reduced .hero-desc, .topic--reduced .hero-acts, .topic--reduced .statbar, .topic--reduced .story-mini { animation: none; }
+.topic--reduced .det1, .topic--reduced .hero-by, .topic--reduced .hero-place, .topic--reduced .hero-title, .topic--reduced .hero-desc, .topic--reduced .hero-acts, .topic--reduced .statbar, .topic--reduced .story-mini { animation: none; }
 
 /* ===================================================================
    v13 原型对齐(业主 2026-10-22:「要和 HTML 一模一样」,护照页除外)。

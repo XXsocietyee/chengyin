@@ -37,7 +37,7 @@ const { createCheckoutWorkflow, hasCompletePaymentParams, isOrderExpiredFailure,
   ORDER_REBUILD_REQUIRED, ORDER_EXPIRED_USER_MESSAGE } = require('../../../utils/checkout/checkout-workflow.js');
 const subscribe = require('../../../utils/subscribe.js');
 const { createRegistrationPaymentVerifier } = require('../../../utils/checkout/registration-payment-verifier.js');
-const { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText } = require('../utils/topic-detail-facts.js');
+const { buildTopicStatBar, sessionWindowsText, buildContentIncludes, durationText, placeLine } = require('../utils/topic-detail-facts.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const { haversine, distanceText } = require('../../../utils/geo.js');
 const { lightMapStyle, mapStyleFor, routeMapKind, routeMapLines } = require('../../../utils/map-style.js');
@@ -2697,6 +2697,7 @@ Page({
           // 2026-11-26:公开且非本人才可举报。入口在评价下方一行(canReport);reportTopic 同样按 canReport 放行
           that._canReport = canReportTopic(res.data, typeof app.getUserID === 'function' ? app.getUserID() : '');
           const routeStyle = routeMapStyleOf(res.data);
+          res.data.place = placeLine(res.data.addressName);
           that.setData({
             info: res.data, mapSubkey: routeStyle.mapSubkey, mapLayerStyle: routeStyle.mapLayerStyle, canReport: that._canReport, castRow: castPlay.routeCastRow(castPlay.remember(that.data.id, res.data.castConfig)), openChapterKey: '',
             // P0(2026-09-05 审核):已购态不再只信 URL 参数 is_join(全仓只有订单详情会传 1,
