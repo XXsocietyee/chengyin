@@ -39,8 +39,7 @@
       </block>
       <view wx:elif="{{busy}}" class="tu-loading">{{L.exLoadingNext||'正在读取下一块…'}}</view>
       <view wx:elif="{{!fileReady}}" class="tu-btn tu-btn--w" bindtap="readNext" aria-role="button" aria-label="{{L.exNextLabel||'读取下一块'}}" hover-class="cy-pressed" hover-stay-time="80">{{count ? (L.exNext||'读取下一块') : (L.exStart||'开始读取')}}</view>
-      <view class="tu-btn tu-btn--s" bindtap="restart" aria-role="button" aria-label="{{L.exRestart||'重新选择范围'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exRestart||'重新选择范围'}}<
-/view>
+      <view class="tu-btn tu-btn--s" bindtap="restart" aria-role="button" aria-label="{{L.exRestart||'重新选择范围'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.exRestart||'重新选择范围'}}</view>
     </view>
   </block>
 </view>

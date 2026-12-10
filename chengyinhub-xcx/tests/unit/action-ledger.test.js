@@ -1779,16 +1779,16 @@ test('合并后可达动作 variant 全部进入台账且 handler 真源可定�
   // IM 记录/原单与合法 generic 卡片共用 handler；台账保守包含历史广播 click 写入。
   const imViews = ledger.controls.filter(item => item.entry.wxml === 'subpackageB/pages/im/chat/index.wxml'
     && item.control.tag === 'view' && item.control.event === 'catchtap')
-  const imRecord = imViews.filter(item => item.control.handler === 'onCardTap' && item.control.ariaLabel === '查看生成时记录')
+  const imRecord = imViews.filter(item => item.control.handler === 'onCardTap' && /查看生成时记录/.test(item.control.ariaLabel || item.control.ariaLabelExpression || ''))
   assert.equal(imRecord.length, 1, '生成时记录必须保持一个独立按钮')
   assert.equal(imRecord[0].actionClass, 'write')
   assert.deepEqual(imRecord[0].targets.writeApis, ['/api/official/broadcast/{param}/click'])
-  const imOriginal = imViews.filter(item => item.control.handler === 'onCardBtn' && item.control.ariaLabel === '查看当前原单')
+  const imOriginal = imViews.filter(item => item.control.handler === 'onCardBtn' && /查看当前原单/.test(item.control.ariaLabel || item.control.ariaLabelExpression || ''))
   assert.equal(imOriginal.length, 1)
   assert.equal(imOriginal[0].control.visibleCondition, '{{item.currentOriginalUrl}}')
   const imWxml = fs.readFileSync(path.join(__dirname, '../../subpackageB/pages/im/chat/index.wxml'), 'utf8')
   for (const handler of ['onCardTap', 'onCardBtn']) {
-    const generic = imViews.filter(item => item.control.handler === handler && !item.control.ariaLabel)
+    const generic = imViews.filter(item => item.control.handler === handler && !item.control.ariaLabel && !item.control.ariaLabelExpression)
     assert.equal(generic.length, 1, handler + '合法 generic 卡片保留一个真实绑定')
     assert.equal(generic[0].interactionMode, 'tap')
     assert.deepEqual(generic[0].targets.writeApis, ['/api/official/broadcast/{param}/click'])

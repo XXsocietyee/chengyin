@@ -62,8 +62,8 @@ const SHELL_PAGES = [
   ['subpackageMember/signup/index.wxml', /<cy-state-shell class="fill-slot" kind="error" title="\{\{L\.openFail\|\|'票夹没能打开'\}\}"(?:(?!auto-back)[^>])*primary="\{\{L\.retry\|\|'重试'\}\}"(?:(?!auto-back)[^>])*bind:primary="retryWallet"/],
   // R11 p1 F-6(业主改口):缺参/失效链接是确定事实,画常驻「链接已失效 · 返回」,不再自动返回 —— 深链直进时无处可回,只剩空白
   ['subpackageMember/coupon-qr/index.wxml', /kind="missing-param"[\s\S]*?primary="\{\{L\.back\|\|'返回'\}\}"[\s\S]*?bind:primary="onClose"/],
-  ['pages/club/apply/index.wxml', /title="\{\{bootstrapErrorKind === 'no-permission' \? '登录后申请成为主理人' : '主理人资格未确认'\}\}"[^>]*auto-back custom-back bind:back="onExit"/],
-  ['pages/club/create/index.wxml', /title="创建资格未确认"[\s\S]*?auto-back custom-back bind:back="onClose"/],
+  ['pages/club/apply/index.wxml', /title="\{\{bootstrapErrorKind === 'no-permission' \? \(L\.loginToApply\|\|'登录后申请成为主理人'\) : \(L\.eligibilityUnknown\|\|'主理人资格未确认'\)\}\}"[^>]*auto-back custom-back bind:back="onExit"/],
+  ['pages/club/create/index.wxml', /title="\{\{L\.eligibilityUnknown\|\|'创建资格未确认'\}\}"[\s\S]*?auto-back custom-back bind:back="onClose"/],
   ['pages/activity/official-detail/index.wxml', /kind="\{\{loadErrKind\}\}"[\s\S]*?auto-back="\{\{loadErrKind !== 'missing-param'\}\}" custom-back bind:back="onLoadErrorBack"/],
   ['pages/addressinfo/addressinfo.wxml', /kind="\{\{bootstrapErrorKind\}\}"[\s\S]*?auto-back/],
   ['pages/team/join/index.wxml', /kind="\{\{errorKind\}\}"[\s\S]*?auto-back/],

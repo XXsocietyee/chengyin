@@ -20,6 +20,5 @@
     </view>
   </view>
   <view class="tu-empty" wx:if="{{!busy && !rows.length && !error}}"><text class="tu-empty__t">{{L.anEmpty||'这一天还没有回忆'}}</text></view>
-  <view class="tu-more" wx:if="{{hasMore && !busy}}" bindtap="nextPage" aria-role="button" aria-label="{{L.anMoreLabel||'读取更早的回忆'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.more||'读取更多'}}<
-/view>
+  <view class="tu-more" wx:if="{{hasMore && !busy}}" bindtap="nextPage" aria-role="button" aria-label="{{L.anMoreLabel||'读取更早的回忆'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.more||'读取更多'}}</view>
 </view>

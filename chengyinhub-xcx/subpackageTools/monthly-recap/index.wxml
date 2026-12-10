@@ -45,7 +45,6 @@
     </view>
   </view>
   <view class="tu-empty" wx:elif="{{!busy && status !== 'error'}}"><text class="tu-empty__t">{{L.mrEmpty||'这一类本月没有记录'}}</text></view>
-  <view class="tu-more" wx:if="{{hasMore && !busy}}" bindtap="next" aria-role="button" aria-label="{{L.mrNextPageLabel||'读取下一页记录'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.mrNextPage||'读取下一页'}}<
-/view>
+  <view class="tu-more" wx:if="{{hasMore && !busy}}" bindtap="next" aria-role="button" aria-label="{{L.mrNextPageLabel||'读取下一页记录'}}" hover-class="cy-pressed" hover-stay-time="80">{{L.mrNextPage||'读取下一页'}}</view>
 
 </view>
