@@ -25,7 +25,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, logoOk: null, swing: false, sway: [], flip: false, cardIn: false },
+  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false, cardIn: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -150,10 +150,10 @@ Component({
       this._lotT = setTimeout(() => { if (this.data.lotOut) this.setData({ lotShow: false, lotOut: false }); }, LOT_OUT_MS);
     },
     /** 抽奖卡的深色字标没载出来:带一次缓存参数重试(保存的图也跟着用这个地址) */
-    onLogoLoad() { if (!this.data.logoOk) this.setData({ logoOk: true }); },
+    onLogoLoad() { this._logoOk = true; },   // 只给 harness 读(不渲染,不走 setData)
     onLogoError() {
       const src = (this.data.xe || {}).logoDark || '';
-      if (this.data.logoOk !== false) this.setData({ logoOk: false });
+      this._logoOk = false;
       if (!src || /[?&]r=1$/.test(src)) return;
       this.setData({ xe: Object.assign({}, this.data.xe, { logoDark: src + (src.indexOf('?') >= 0 ? '&' : '?') + 'r=1' }) });
     },

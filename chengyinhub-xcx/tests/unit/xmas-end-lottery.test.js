@@ -160,9 +160,9 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     assert.equal(c.data.cards.length, 1)
     assert.match(c.data.xe.logoLight, /xmas-end\/logo-light\.png$/)
     const dark = c.data.xe.logoDark
-    c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1'); assert.equal(c.data.logoOk, false)
+    c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1'); assert.equal(c._logoOk, false)
     c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1', '只重试一次')
-    c.onLogoLoad(); assert.equal(c.data.logoOk, true)
+    c.onLogoLoad(); assert.equal(c._logoOk, true)
     c.openLottery(); assert.equal(c.data.lotShow, true); assert.equal(c.data.lotOut, false)
     // 画布:记下画了什么(白底 + 字标 + 标题 + 码 + 方阵 + 读数),不画卡外的三步和按钮
     const texts = [], fills = [], draws = []
