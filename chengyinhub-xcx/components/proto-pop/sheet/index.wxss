@@ -18,6 +18,7 @@
 .sh__g { position: relative; flex: none; width: 69rpx; height: 10rpx; border-radius: 6rpx; background: currentColor; opacity: .18; margin: 15rpx auto 0; } /* ds-ok */
 .sh__g::after { content: ""; position: absolute; left: -120rpx; right: -120rpx; top: -30rpx; bottom: -48rpx; } /* 抓手点按 / 起拖区 ≥ 44px */ /* ds-ok */
 .sh__b { flex: 1; min-height: 0; } /* ds-ok */
+.sh__b::-webkit-scrollbar { display: none; width: 0; height: 0; } /* ds-ok */
 .sh__in { padding: 31rpx 42rpx calc(58rpx + env(safe-area-inset-bottom)); opacity: 0; transform: translateY(19rpx); } /* ds-ok */
 /* 原型 .sh__v shv .45s */
 .sh.is-ready .sh__in { opacity: 1; transform: none; transition: opacity calc(.45s*var(--ms,1)), transform calc(.45s*var(--ms,1)); } /* ds-ok */
@@ -70,8 +71,8 @@
 .sh--cyber .sh__k { letter-spacing: .12em; color: var(--lk-a, #F3E600); font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 .sh--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
 
-/* 带切换的弹层(业主规则):悬浮卡离边 24rpx */
-.sh--float { left: 24rpx; right: 24rpx; bottom: 24rpx; }
+/* 带切换的卡(背包)与其他底部卡同一离边(原型 8px) */
+.sh--float { left: 15rpx; right: 15rpx; bottom: 15rpx; } /* ds-ok 原型 .sh 8px */
 
 /* 中性卡(原型 .sh.neutral) */
 .sh--neutral { background: #1C1C1E; color: #FFFFFF; --tsh-mute: #8E8E93; --tsh-ink-rgb: 255,255,255; box-shadow: 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok */

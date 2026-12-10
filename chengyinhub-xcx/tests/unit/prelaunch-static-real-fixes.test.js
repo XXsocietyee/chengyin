@@ -13,7 +13,7 @@ const { findU5Issues } = require('../../scripts/ui-validity-gates')
 test('compact runtime properties stay declared while unknown props remain absent', () => {
   const source = fs.readFileSync(path.join(root, 'pages/play/components/cy/theme-records/index.js'), 'utf8')
   const props = extractSheetProps(source, null, 0)
-  assert.deepEqual(props, ['title', 'historyOpen', 'rows', 'more', 'busy', 'error', 'readFailure', 'cardSession', 'card', 'replayAllowed', 'replayBusy', 'replayUnconfirmed'])
+  assert.deepEqual(props, ['title', 'historyOpen', 'rows', 'more', 'busy', 'error', 'readFailure', 'cardSession', 'card', 'replayAllowed', 'replayBusy', 'replayUnconfirmed', 'look', 'reducedMotion'])   // proto/pop-geometry-1208:游玩页传 look 时换原型壳 proto-sheet
   assert.equal(props.includes('unknown'), false)
   assert.deepEqual(extractSheetProps("Component({properties:{known:{type:String,value:'{'},count:Number}})", null, 0), ['known', 'count'])
   assert.equal(extractSheetProps('Component({properties:{known:{type:String}}})', null, 0).includes('type'), false)

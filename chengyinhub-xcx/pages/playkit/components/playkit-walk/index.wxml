@@ -1,6 +1,7 @@
 <!-- 计步。2026-12-07 kitsC:逐项照 HTML 原型 KIT.steps(games.js)—— 眉标「计步挑战」+ 标题,200px 环(已走步数 / 目标),
      一句「以微信运动 / 健康的步数为准」,再是整宽主按钮(同步微信运动 → 落章)。
      ★ 步数**只能同步不能填**:填的话这个玩法当场作废,而它的全部价值就在于那个数是真的。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="w">
 /* 两半环的转角:右半先走 0–180°,过半再轮到左半(原型 conic 的替代,见 wxss) */
 module.exports = {
@@ -25,9 +26,9 @@ module.exports = {
     <!-- 没锁目标(低碳行动那条线)才有:每格 500 步 -->
     <view class="wk__pms" wx:if="{{mode === 'goal'}}">
       <view class="wk__pm" data-d="-1" bindtap="onStep" aria-role="button" aria-label="减少 500 步"
-            hover-class="wk__pm--press" hover-stay-time="60">− 500</view>
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="wk__pm--press" hover-stay-time="60">− 500</view>
       <view class="wk__pm" data-d="1" bindtap="onStep" aria-role="button" aria-label="增加 500 步"
-            hover-class="wk__pm--press" hover-stay-time="60">+ 500</view>
+            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="wk__pm--press" hover-stay-time="60">+ 500</view>
     </view>
 
     <view class="wk__sub">以微信运动 / 健康的步数为准</view>
@@ -36,7 +37,7 @@ module.exports = {
     <view wx:if="{{skipped}}" class="wk__foot">这一站已跳过</view>
 
     <view wx:if="{{!skipped}}" class="g-btn {{syncing ? 'g-btn--disabled' : ''}}" bindtap="onCta"
-          aria-role="button" aria-label="{{ctaLabel}}" hover-class="g-btn--press" hover-stay-time="80">
+          aria-role="button" aria-label="{{ctaLabel}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(syncing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
       {{ctaLabel}}
     </view>
     <view wx:if="{{!skipped && canSkip && !syncing}}" class="wk__skip" bindtap="onSkip"
