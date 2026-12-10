@@ -27,8 +27,7 @@ Component({
     detached() { this._stop(); this._report(true); },
   },
   methods: {
-    /* 告诉这张卡的台面「玩法自己画了一枚判定记号」:台面的回执兜底(play-stage receipt)看到就不再补一行。
-       记号的宿主是玩法组件,台面是它里面的 #cy-play-stage;台面自己那一行的记号宿主就是台面,找不到 ⇒ 不计。 */
+    /* 报给这张卡的台面:玩法自己画了记号,回执兜底就不补 */
     _report(gone) {
       if (!this._att) return;   // 属性初值的 observer 先于 attached:那时还找不到宿主
       const pol = gone ? '' : (this.data.ok ? 'ok' : 'no');

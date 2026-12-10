@@ -197,8 +197,7 @@
   position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 64rpx); z-index: 8;
   pointer-events: none; text-align: center; font-size: var(--cy-type-caption); letter-spacing: 2rpx; color: var(--sub);
 }
-/* 回执兜底那一行(原型 games.css .gres / .gres__t):记号 + 一句,居中。整屏时浮在内容上方靠下(不挡操作,pointer-events: none);
-   内嵌卡里排在内容下面(.st__rcpt--in,卡跟着长高)。淡出只动 opacity(原型 .gres.fade .45s);没有 keyframes。 */
+/* 回执兜底那一行(原型 .gres):整屏浮在靠下,内嵌排在内容下面;淡出只动 opacity */
 .st__rcpt {
   position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 200rpx); z-index: 9;
   display: flex; flex-direction: column; align-items: center; text-align: center;

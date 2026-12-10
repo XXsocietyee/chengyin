@@ -99,11 +99,10 @@ function cardOfHost(comp) {
   return { card, label: card ? kitLabel(kit) : '', kind: card ? kitKind.kindOf(kit) : '', look: gkLookClass(lookClass), inline: inline === true, world, full: inline !== true && kit ? (FULL_LABEL[kit.type] || '') : '', fullKind: inline !== true && kit && FULL_LABEL[kit.type] ? kitKind.kindOf(kit) : '' };
 }
 
-/* 回执兜底(utils/verdict-receipt.js → receipt()):等这一拍让玩法先画自己的;判错那行 2.2s 淡、2.7s 收(原型 games.js api.bad) */
 const RCPT_CHECK_MS = 160;
 const RCPT_FADE_MS = 2200;
 const RCPT_DROP_MS = 2700;
-/** 这张台面所在的分发器 cy-playkit(台面 → 玩法组件 → 分发器);不经分发器的宿主 ⇒ null */
+/** 所在的分发器 cy-playkit */
 function dispatcherOf(comp) {
   let owner = comp;
   for (let i = 0; i < 3; i++) {
@@ -192,14 +191,13 @@ Component({
     fullKind: '',
     // 判定那一下的点阵波(utils/dither-wave.js):画布只在这一下存在
     waveOn: false,
-    /* 回执兜底那一行(原型 .gres):{ ok, t, fade, inl };玩法自己画了判定就一直是 null */
+    /* 回执兜底那一行 { ok, t, fade, inl } */
     rcpt: null,
-    /* 内嵌卡判对不盖判定屏(原型没有这一屏):改在卡里出那一行,卡上的内容照旧留着 */
     rowWin: false,
   },
   observers: {
     show: function (show) {
-      /* 回执兜底:向分发器报到(它盯着 kit 上的判定字段,刚判的那一下调 receipt);收起时把补的那一行清掉 */
+      /* 回执兜底:向分发器报到 */
       if (show) { const host = dispatcherOf(this); if (host) { host._pkStage = this; this._pkHost = host; } } else this._clearReceipt();
       /* 外壳抬头与 show 同一拍写进 data:第一帧就带着站名 / 引子画出来,不先空一帧再补(补的那一下就是跳动) */
       const head = show ? shellHeadOf(this) : null;
@@ -376,8 +374,7 @@ Component({
       this._stopTick(); this._stopDeadline();
       // 判对的触感只此一处图案(原型 games.js:74 vibrate([15, 40, 25]) 一次):玩法自己的结果行随后还会震时传 noHaptic
       if (!(opts && opts.noHaptic)) judgeHaptic.ok(this);
-      /* 内嵌在故事流里的卡:判对不再整张盖成判定屏 —— 原型 api.ok 只在卡里追加 ✓ + 一句,卡上的东西都还在。
-         玩法自己已经画了记号就什么都不补(receipt 里认);不判对错的收尾(分支结局 neutral)照旧走判定屏。整屏玩法不变。 */
+      /* 内嵌卡判对不盖判定屏(原型只在卡里追加一行);neutral 与整屏照旧 */
       const rowWin = !this.data.selfResult && !(opts && opts.neutral) && !!(this.data.cardInline || cardOfHost(this).inline);
       this.setData({ verdict: 'win', verdictText: text || '', verdictNeutral: !!(opts && opts.neutral), timedOut: false, rowWin });
       if (rowWin) this.receipt(true, text || '');
@@ -433,6 +430,7 @@ Component({
         玩法判对 / 判错时经 stage.ring(bad) 进来(ring 自己只在卡框里画那圈发丝边)。 */
     wave(bad) {
       if (this.data.reducedMotion || !this.data.show) return;
+      this._waveAt = Date.now(); this._waveBad = !!bad;
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
       const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
       this._stopWave();
@@ -456,10 +454,7 @@ Component({
       if (this.data.waveOn) start(); else this.setData({ waveOn: true }, start);
     },
 
-    /* ---------- 回执兜底(车道 VERDICT 2026-12-10) ----------
-     * 分发器看出「回执刚判对 / 判错」就调 receipt();等 RCPT_CHECK_MS 让玩法先画自己的 ——
-     * 卡里已有同一极性的判定记号(gk-mark 挂上时报 markSeen)、玩法挂着同极性的 gres、或判定屏正盖着,就不补;
-     * 都没有才在卡里补原型那一行:✓ / ✗ + 一句。判对留着,判错 2.2s 淡、2.7s 收。卡不收起、不盖屏。 */
+    /* 回执兜底(VERDICT.md S2):等一拍,卡里没有同极性的记号 / gres / 判定屏才补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 */
     markSeen(pol, delta) {
       const m = this._marks || (this._marks = { ok: 0, no: 0 });
       if (pol !== 'ok' && pol !== 'no') return;
@@ -490,7 +485,8 @@ Component({
         clearTimeout(this._rcptFade); clearTimeout(this._rcptDrop);
         const c = cardOfHost(this);
         this.setData({ rcpt: { ok, t: String(text || ''), fade: false, inl: !!(c.inline || this.data.cardInline) } });
-        if (ok) { judgeHaptic.ok(this); this.ring(false); } else { judgeHaptic.bad(this); this.nudge(); }
+        const waved = this._waveBad === !ok && Date.now() - (this._waveAt || 0) < 800;   // 玩法刚扫过同一种波就不重来
+        if (ok) { judgeHaptic.ok(this); if (!waved) this.ring(false); } else { judgeHaptic.bad(this); if (!waved) this.nudge(); }
         if (ok) return;
         this._rcptFade = setTimeout(() => { this._rcptFade = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ 'rcpt.fade': true }); }, ms(RCPT_FADE_MS));
         this._rcptDrop = setTimeout(() => { this._rcptDrop = null; if (this.data.rcpt && !this.data.rcpt.ok) this.setData({ rcpt: null }); }, ms(RCPT_DROP_MS));

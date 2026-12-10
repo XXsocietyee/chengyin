@@ -1,13 +1,7 @@
-// 回执判定的兜底(车道 VERDICT,2026-12-10)。
-//
-// 原型(web/src/world/games.js gameApi):每一次判对 / 判错,卡里都追加一行 .gres —— 点阵 ✓ / ✗ + 一句,卡一直在。
-// 小程序各玩法自己画这一行,但只在「这一下是我自己交的」时才画;回执到了而玩法没画(不是它交的、重建时丢了状态),
-// 屏上就和开局一模一样(业主 12-09:对错没有任何反馈)。
-// 这里只做一件事:盯着 kit 上服务端写回来的判定字段,看出「刚判对 / 刚判错」那一下,交给台面;
-// 台面等一拍,玩法自己画了(有判定记号或结果行)就什么都不做,没画才补一行。对错只来自回执,这里不判题。
-//
-// 只给名单里的玩法兜底:它们自己的判定都带判定记号或 gres,台面认得出「已经画了」。
-// 就地写一句、不带记号的那几种(指认 / 时间轴对照 / 拍照审核 / 输入挑战)和没有对错的玩法不在名单里。
+// 回执判定的兜底(车道 VERDICT 2026-12-10,docs/handoff/proto-parity-1208/VERDICT.md S2)。
+// 原型 gameApi 每次判对 / 判错都在卡里追加 ✓ / ✗ + 一句;这边各玩法只在自己交的那一下才画。
+// 这里盯 kit 上服务端写回的判定字段,看出「刚判」的那一下交给台面;台面见玩法没画才补一行。不判题。
+// 只给自己的判定都带记号 / gres 的玩法兜底(台面认得出「已经画了」)。
 const FALLBACK = {
   hangman: { bad: true },                 // 判对它自己收起成答案 + ✓
   estimate: { ok: true, bad: true },
@@ -20,7 +14,7 @@ const FALLBACK = {
   stopwatch: { ok: true, bad: true },
   blindtaste: { ok: true, bad: true },
 };
-/* 原型里固定的那一句(games.js KIT.* 的 api.ok / api.bad);带实测数字的(最快几毫秒、差几秒)这里没有,只出记号 */
+/* 原型固定句(games.js KIT.*);带实测数字的只出记号 */
 const OK_LINE = {
   pricepair: () => '就是这里',
   hidden: () => '找到了',
@@ -32,7 +26,6 @@ const BAD_LINE = { pricepair: '不是这一张', blindtaste: '不是这一种' }
 
 function passedOf(kit) { return kit.passed === true || kit.solved === true; }
 
-/** kit → 只留判定用得上的几样;不在场(没开 / 没有 type)⇒ null */
 function snap(show, kit) {
   if (!show || !kit || typeof kit !== 'object' || !kit.type || kit.terminal) return null;
   return {
@@ -44,7 +37,7 @@ function snap(show, kit) {
   };
 }
 
-/** 前后两次快照 → 刚发生的判定:{ ok } 或 null。第一次见到 / 换了一局不算(重进看到的是旧结果,不是刚判的)。 */
+/** 前后快照 → { ok } / null;第一次见到、换了一局不算 */
 function signal(prev, cur) {
   if (!prev || !cur || prev.key !== cur.key) return null;
   const rule = FALLBACK[cur.type];
@@ -60,7 +53,7 @@ function lineOf(kit, ok) {
   return String(BAD_LINE[type] || kit.wrongFeedback || kit.lastFeedback || kit.feedback || '');
 }
 
-/** 分发器在 kit 变化时调:看出刚判的那一下就交给这张卡的台面(台面自己决定补不补) */
+/** 分发器在 kit 变化时调 */
 function watch(host, show, kit) {
   if (!host) return null;
   const prev = host._rcptSnap || null;

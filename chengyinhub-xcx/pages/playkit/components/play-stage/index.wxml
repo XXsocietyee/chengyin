@@ -47,7 +47,7 @@
   <view class="gk-k" wx:if="{{card && cardLabel}}">{{cardLabel}}</view>
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
   <view class="st__body"><slot></slot></view>
-  <!-- 回执兜底(2026-12-10 车道 VERDICT,原型 gameApi 的 .gres):回执判了而玩法自己没画时,卡里补 ✓ / ✗ + 一句;判错 2.2s 淡、2.7s 收 -->
+  <!-- 回执兜底(VERDICT.md S2) -->
   <view wx:if="{{rcpt}}" class="st__rcpt {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
   <canvas wx:if="{{waveOn}}" type="2d" id="st-wave" class="st__wave" aria-hidden="true"></canvas>
   <view wx:if="{{card}}" class="gk-ring {{ringBad ? 'gk-ring--bad' : ''}} {{ringOn ? 'gk-ring--on' : ''}}" aria-hidden="true"></view>
