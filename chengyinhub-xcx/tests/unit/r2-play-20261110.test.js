@@ -143,7 +143,8 @@ test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹
   assert.doesNotMatch(help, /<cy-sheet/)
   // proto/pop-r7b:提示改成原型 hintPop —— 居中的 proto-pop(按外观换皮,无外观用基础皮),右上 ✕ 关
   assert.match(help, /<proto-pop show="\{\{helpPanel\.show\}\}"[^>]*bind:close="closeHelpPanel">/)
-  assert.match(read('pages/play/play-help.wxss'), /\.phl-pop\{[^}]*z-index:var\(--cy-z-modal\);[^}]*align-items:center;justify-content:center/)
+  assert.match(read('pages/play/play-help.wxss'), /\.phl-pop\{[^}]*z-index:var\(--cy-z-modal\);[^}]*align-items:flex-start;padding:46rpx/)   // pop-cam-1210:居中改由卡的 margin:auto 给(放不下时贴上沿,不顶出屏外)
+  assert.match(read('pages/play/play-help.wxss'), /\.phl-pop__card\{[^}]*max-height:80%;margin:auto/)
   // 2026-12-04:#44(412b3d39)「背包恢复底部弹窗」:背包从整屏页(左上返回)改回底部弹窗,右上 × 关闭;
   // 子面板(物品详情 / 选择费用等)打开时背包弹窗让位,不叠两层。断言新事实,并钉住整屏页不再回来。
   // 2026-12-07 业主:背包从按下的按钮长出,不再用通用 cy-sheet。外壳是 proto-bag 里的 proto-pop 底部卡(proto-sheet)。

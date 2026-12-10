@@ -2,11 +2,11 @@
    只读 --lk-* 外观变量与 .lk-* 读者类(qx-base look-tokens.wxss),尺寸按原型 390 宽 px × 2 = rpx。只用过渡,不新增 keyframes。
    本文件由 index.wxss 在「故事文字动效」段之前引入,所以这里不能出现 animation。 */
 
-/* ===== 居中弹窗壳(proto .gm-pop):压暗 + 居中外观卡,最高 80% 屏高 ===== */
-.lk-popwrap { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: center; justify-content: center; padding: 0 40rpx; box-sizing: border-box; }
+/* ===== 居中弹窗壳(原型 .popw / .gpopw):铺满整屏、四边 24px,卡用 margin:auto 居中(放不下时贴上沿 24px,不顶出屏外),最高 80% ===== */
+.lk-popwrap { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: flex-start; padding: 46rpx; box-sizing: border-box; }
 .lk-pop-mask { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.5); } /* ds-ok 原型 .gm-pop .mask */
 .look--stardust .lk-pop-mask { background: rgba(0,0,0,.4); } /* ds-ok 原型是 .18;这里压到 .4 —— 故事流底部的白色「继续探索」会透过果冻玻璃糊成一道白光,压暗一点仍看得见星野 */
-.lk-popwrap .lk-pop { width: 100%; max-height: 80vh; display: flex; flex-direction: column; }
+.lk-popwrap .lk-pop { width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
 
 /* ===== 玩法开始弹窗(proto pop-kitstart / .kstart) ===== */
 .ks__h { display: flex; align-items: center; justify-content: space-between; padding: 36rpx 36rpx 0; flex: none; }
@@ -128,10 +128,9 @@
 
 /* ===== 岔路弹窗(原型 games.css .gpopw / .gk--pop):故事上压暗 .38 + 糊 10px,居中一张玩法卡(左右 24px),最高 80%;
    星尘 / 末世不糊(原型 popskin.css:8 对这两个外观关掉 backdrop-filter)。卡的材质就是故事流内嵌卡自己的,外面不再套弹层壳 ===== */
-.lk-popwrap--branch { padding: 0 46rpx; }   /* ds-ok 原型 .gpopw padding 24px */
 .lk-popwrap--branch .bp__mask { background: rgba(0,0,0,.38); -webkit-backdrop-filter: blur(19rpx); backdrop-filter: blur(19rpx); } /* ds-ok 原型 .gpopw.on */
 .look--stardust .lk-popwrap--branch .bp__mask, .look--survival .lk-popwrap--branch .bp__mask { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.bp { position: relative; width: 100%; max-height: 80vh; display: flex; flex-direction: column; }
+.bp { position: relative; width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
 .bp__b { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; }
 /* 弹层里不要故事流 .chfull__kit 的上下留白(那 ~75px 底距 + 判定圈左右外扩 12rpx 撑出的横向滚动条,就是卡下面那道细线);
    左右留 12rpx 给判定圈(.gk-ring inset -12rpx)不被裁,再用负外距把卡宽还回去 */
