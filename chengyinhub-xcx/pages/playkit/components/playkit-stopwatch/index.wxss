@@ -135,3 +135,6 @@
 .sw--rm .sw__res, .sw--rm .sw__go, .sw--rm .sw__go--press { transition: none; transform: none; }
 
 .swt { font-family: var(--gk-num-font, inherit); letter-spacing: var(--gk-num-ls, -.03em); } /* 原型末世 / 城市的读数用等宽字 */
+
+/* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
+.sw__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

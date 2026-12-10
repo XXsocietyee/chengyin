@@ -1,6 +1,6 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
 <!-- r7:内嵌 = 原型 KIT.dailySign 那张玩法卡(.gk--inline × 外观:眉标「每日签到」+ 题目 + 右上角角标),深色打印台面在卡里;整屏 / 认不出外观照旧 -->
-<view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook : ''}}">
+<view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook + (flash ? ' ds-card--flash' : '') : ''}}">
   <block wx:if="{{inline && gkLook}}">
     <view class="gk__ic gk-badge gk-badge--challenge" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">每日签到</view>

@@ -40,7 +40,7 @@ test('混音台:「播放这一段」再点是从头再放,不变成「停止」
   assert.match(read(KIT + 'playkit-mixer/index.js'), /onPlay\(\) \{\n\s+const src/);
 });
 
-test('找不同:第三次没点中 → 红字「提示：<作者提示>」(原型 tries === 3);没写提示就不出', () => {
+test('找不同:第三次没点中 → 红字「提示：<作者提示>」(原型 tries === 3);没写提示只出 ✗', () => {
   const def = load('hidden');
   const inst = mount(def, { show: true, hint: '在画面右半边' });
   inst._dropPending = () => {};
@@ -52,8 +52,12 @@ test('找不同:第三次没点中 → 红字「提示：<作者提示>」(原�
   def.lifetimes.detached.call(inst);
   const none = mount(def, { show: true, hint: '' });
   none._dropPending = () => {};
-  for (const n of [0, 1, 2, 3]) def.observers.used.call(none, n);
+  for (const n of [0, 1, 2]) def.observers.used.call(none, n);
   assert.equal(none.data.gres, null);
+  // 2026-12-10 FEEDBACK-C:没写提示也照原型 api.bad 那一下出 ✗(震 + 红波),只是不编那一句
+  def.observers.used.call(none, 3);
+  assert.equal(none.data.gres.ok, false);
+  assert.equal(none.data.gres.t, '');
   assert.match(read(KIT + 'playkit/index.wxml'), /used="\{\{kit\.used\}\}" hint="\{\{kit\.hint\}\}"/);
   assert.match(read('pages/play/utils/playkit-view.js'), /hint: seg\.hint \|\| ''/);
 });

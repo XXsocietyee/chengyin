@@ -20,6 +20,8 @@ const LAND_MS = 50;   // 落定那一拍:先摆到起点(压扁 / 数字在上�
 const RESULT_MS = 520;
 const RESULT_MS_RM = 120;
 const WON_MS = 750;
+const D20_BEAT_MS = 720;      // 原型 dice3d.js landed():beat = rm ? 120 : 720,停稳后再 finish → api.ok
+const D20_BEAT_MS_RM = 120;
 const FLASH_MS = 225;   // 原型 gkFlash .9s 的 25% 处是峰值(与 utils/gk-result.js 同值)
 /** 结果行那一句。一颗:「掷到 n」+ 第 n 面的任务;两颗只报点数和怎么来的(不对应任务) */
 function resultLine(values, faces) {
@@ -125,6 +127,7 @@ Component({
     flash: false,       // 收起那一下的绿圈
     holding: false,     // D20 按住蓄力
     d20: null,          // D20 结果屏(d20View);落定才给
+    d20Done: false,     // D20 结算行已出(原型 finish → api.ok:成功 ✓ + 一句,失败安静一句 —— 都是「对」的触感与彩波)
   },
   observers: {
     'show, mode, rollMode': function () { this._mountD20(); },
@@ -141,6 +144,7 @@ Component({
       const view = d20Rolling ? null : d20View(result, this.data.dc, this.data.modifier);
       if (JSON.stringify(view) !== JSON.stringify(this.data.d20)) this.setData({ d20: view });
       if (this._d20 && view) this._d20.setGold(view.crit);
+      this._d20Finish(view);
     },
     'show, diceCount, inline, mode': function (show, diceCount) {
       if (!show) { this._offShake(); return; }
@@ -322,7 +326,28 @@ Component({
         this._result(line, sum);
       }, this.data.reducedMotion ? RESULT_MS_RM : slow(RESULT_MS));
     },
+    /* D20 结算(原型 dice3d.js landed → finish):停稳后停一拍(720ms,减弱动态 120ms)才出结算行,
+       成败都是 api.ok —— 判对的触感 + 彩波 + 圈;成功带 ✓,失败只一句(inPlace)。重进时早就掷过的结果安静摆着,不震不扫。 */
+    _d20Finish(view) {
+      if (!view) {
+        clearTimeout(this._d20DoneT); this._d20DoneT = null;
+        if (this.data.d20Done) this.setData({ d20Done: false });
+        return;
+      }
+      if (this.data.d20Done || this._d20DoneT) return;
+      if (!this._d20Thrown) { this.setData({ d20Done: true }); return; }
+      this._d20Thrown = false;
+      this._d20DoneT = setTimeout(() => {
+        this._d20DoneT = null;
+        if (!this.data.d20 || !this.data.show) return;
+        this.setData({ d20Done: true });
+        judgeHaptic.ok(this);   // 原型 api.ok 的 [15,40,25](失败也是 api.ok)
+        const stage = typeof this.selectComponent === 'function' ? this.selectComponent('#cy-play-stage') : null;
+        if (stage && typeof stage.ring === 'function') stage.ring(false);
+      }, this.data.reducedMotion ? D20_BEAT_MS_RM : slow(D20_BEAT_MS));
+    },
     _stopResult() {
+      clearTimeout(this._d20DoneT); this._d20DoneT = null;
       clearTimeout(this._resultTimer); this._resultTimer = null;
       clearTimeout(this._wonTimer); this._wonTimer = null;
       clearTimeout(this._flashTimer); this._flashTimer = null;
@@ -382,6 +407,7 @@ Component({
       if (this.data.mode !== 'd20') this.setData({ throwing: true });
       if (this.data.mode === 'd20') {
         if (this.data.result || this.data.d20Rolling) return;
+        this._d20Thrown = true;   // 这一局里亲手掷的:结算行出来时给触感与彩波
         motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });   // 原型 throwNow():vibrate(20)
         if (this._d20) {
           this.setData({ d20Rolling: true });

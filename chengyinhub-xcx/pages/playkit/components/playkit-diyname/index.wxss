@@ -64,8 +64,7 @@
 .dn__chip--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .dn__chips.is-lock .dn__chip { opacity: .5; }
 
-/* 存下之后(原型 .gk-won):眉题下面一行「作品命名 · 名字」,再一句就地结果(.gres--quiet 15.5px / 1.7,居中) */
-.dn__won { margin: 4rpx 0 8rpx; font-size: 35rpx; font-weight: 700; line-height: 1.4; color: var(--gk-ink); } /* ds-ok 原型 .gk-won__a 18px */
+/* 存下之后:卡不收(VERDICT 1210-6),下面一句就地结果(.gres--quiet 15.5px / 1.7,居中) */
 .dn__res { margin: 19rpx 15rpx 12rpx; text-align: center; font-size: 30rpx; font-weight: 500; line-height: 1.7; color: var(--gk-ink); } /* ds-ok 原型 .gres--quiet .gres__t 15.5px */
 
 /* 主钮(原型 .acts 18px 上距 + .sbtn2.pri:50px 胶囊、高亮底、700 14px;没填名字 .55) */
@@ -87,10 +86,12 @@
 /* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(moregames.css .mg-dn* + games.css .gres--quiet / .gk-won + gameskin.css),kitsA 车道 =====
  * ① 卡面按外观 × 配色:内嵌时 .dn 整块就是原型 .gk--inline,主钮排在卡里(gk-kit.wxss 的 .gk--inl:星尘透明玻璃 + 虹彩发丝边、纸本两层暖影、末世磨砂 + 警示斜纹、城市顶上一条高亮色),
  *    外观类由组件自己从玩家页 lookClass 读来挂上(gk-looks.wxss 给 --gk-* / --gki-*)。没有外观时落回上面的派生值。
- * ② 存下之后(原型 api.ok(…, true)):结果一句上 18px、15.5px/1.7,「继续」上 12px、15.5px;750ms 收起后结果一句上 10px、15px/1.6、最多两行。 */
+ * ② 存下之后(原型 api.ok(…, true)):结果一句上 18px、15.5px/1.7,「继续」上 12px、15.5px;卡不收(VERDICT 1210-6)。 */
 .dn--card { padding: 38rpx 35rpx; border-radius: var(--gki-r, var(--gk-r, var(--lk-r, 50rpx))); background-color: var(--gki-bg, var(--gk-card)); box-shadow: var(--gki-sh, none); } /* ds-ok 原型 .gk--inline 20px 18px / --gk-r 26px */
 .dn__res { margin: 39rpx 15rpx 12rpx; }                              /* ds-ok 原型 .gres--quiet 18px + .gres__t 2px 8px 6px */
-.dn__res--won { margin-top: 23rpx; font-size: 29rpx; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* ds-ok 原型 .gk-won .gres 10px;.gres__t 15px / 1.6 两行 */
+/* 内嵌卡存下名字 750ms 后一圈绿闪(原型 gkFlash 峰值,同 gk-kit .gk--flash):亮起 .22s,摘掉后 .68s 退 */
+.dn--card { transition: box-shadow .68s ease-out; }
+.dn--card.dn--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out; }   /* ds-ok 原型 gkFlash 峰值 */
 .dn__cta--res { padding-top: 23rpx; }                                /* ds-ok 原型 .gres .sbtn2 12px */
 .dn__go--next { font-size: 30rpx; }                                  /* ds-ok 原型 .gres 里的「继续」15.5px */
 .dn__go { clip-path: var(--gk-clip, none); }

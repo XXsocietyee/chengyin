@@ -25,7 +25,8 @@ test('d20: 眉标「检定 · 属性」在题目上面,算式写属性不写「�
   const m = read('playkit-diceroll', 'wxml');
   assert.match(m, /<view class="d20__kick pe pe--blur">检定 · 属性<\/view>\s*<view class="d20__title/);
   assert.match(m, /\{\{d20\.op\}\}属性 <text class="d20__b">\{\{d20\.bonus\}\}<\/text>/);
-  assert.match(m, /<view class="d20__settle \{\{d20\.ok \? 'is-ok' : 'is-no'\}\}">\{\{d20\.settle\}\}<\/view>/);
+  // FEEDBACK 1210-d:结算句是原型 finish → api.ok 那一行(成功 ✓ + 一句,失败安静一句),停稳一拍后才出
+  assert.match(m, /<view wx:if="\{\{d20Done\}\}" class="gk-res \{\{d20\.ok \? '' : 'gk-res--quiet'\}\} pk-in"[^>]*>\s*<cy-gk-mark wx:if="\{\{d20\.ok\}\}"[^>]*\/>\s*<view class="gk-res__t">\{\{d20\.settle\}\}<\/view>/);
 });
 
 test('d20: 结算句只读回执 success,失败也说故事继续', () => {

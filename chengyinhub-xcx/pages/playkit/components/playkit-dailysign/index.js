@@ -25,6 +25,11 @@ const HINT = {
 const { SLIP, FONT, signPaperPath, signRoundRect, buildSignPoster, pad2, clamp, buildBars } = require('../../utils/dailysign-poster.js');
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
+const judgeHaptic = require('../../utils/judge-haptic.js');
+const { ms } = require('../../utils/motion-scale.js');
+/* 原型 accept → api.ok(okText, …, true):判对触感 + 内嵌卡 750ms 后一圈绿闪(gkFlash 峰值 225ms,VERDICT 1210-6 卡不收) */
+const WON_MS = 750;
+const FLASH_MS = 225;
 const mediaDenied = require('../../utils/media-denied.js');
 
 Component({
@@ -52,6 +57,7 @@ Component({
     claimed:     { type: Boolean, value: false },
   },
   data: {
+    flash: false,        // 内嵌卡收下之后那一圈绿闪(原型 gkFlash)
     gkLook: '',          // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);整屏不带
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
@@ -71,7 +77,11 @@ Component({
     'revealed': function (revealed) {
       if (revealed && !this._unlocked) this._unlock();
     },
-    'claimed': function () { releaseSubmit(this); this._syncStep(); },
+    'claimed': function (claimed) {
+      releaseSubmit(this); this._syncStep();
+      // 只认本机刚「收下」的那一下(重进带着 claimed=true 不震不闪)
+      if (claimed && this._accepted) { this._accepted = false; this._won(); }
+    },
     'serialLabel': function (serial) { this.setData({ bars: buildBars(serial) }); },
   },
   lifetimes: {
@@ -117,6 +127,8 @@ Component({
     },
     _reset() {
       this._clearTimers();
+      this._accepted = false;
+      if (this.data.flash) this.setData({ flash: false });
       this._drag = null;
       this._unlocked = false;
       this.setData({
@@ -124,7 +136,17 @@ Component({
         writing: false, ctaDisabled: true, hint: '',
       });
     },
+    _won() {
+      judgeHaptic.ok(this);
+      if (!this.data.inline || this.data.reducedMotion) return;
+      this._wonT = setTimeout(() => {
+        this._wonT = null; this.setData({ flash: true });
+        this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, ms(FLASH_MS));
+      }, ms(WON_MS));
+    },
     _clearTimers() {
+      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
+      if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; }
       if (this._printTimer) { clearTimeout(this._printTimer); this._printTimer = null; }
       if (this._printDoneTimer) { clearTimeout(this._printDoneTimer); this._printDoneTimer = null; }
       if (this._tearTimer) { clearTimeout(this._tearTimer); this._tearTimer = null; }
@@ -205,6 +227,7 @@ Component({
       if (!this.data.writing || !holdSubmit(this)) return;
       // 留下这一句是仪式的收尾,用 medium:比普通点击重一档,和「敲木鱼」同级
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: 'medium' });
+      this._accepted = true;
       this.triggerEvent('accept', {});
     },
     /* ── 保存到相册 ──

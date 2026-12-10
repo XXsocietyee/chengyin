@@ -105,7 +105,10 @@ Component({
         // 「做成了」= 归零落章那一刻,不是同步按钮按下去那一下
         judgeHaptic.ok(this);   // 与台面 win 那一下是同一次
         const stage = this.selectComponent('#cy-play-stage');
+        // 判对那一下的彩色点阵波 + 圈(原型 gameApi.ok 的 ditherWave):整屏 win 只摆 ✓ 一行不扫波,同计步 / 停表补一下
+        const first = !!stage && !(stage.data && stage.data.verdict === 'win');
         if (stage) stage.win('走到了 ' + this.data.stepsText + ' 步');
+        if (first && typeof stage.ring === 'function') stage.ring(false);
         this.triggerEvent('claim', { steps: this.data.steps, goal: this._goal });
         return;
       }

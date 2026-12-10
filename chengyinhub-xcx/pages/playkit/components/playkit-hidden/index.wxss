@@ -39,7 +39,7 @@
   transition: transform .5s ease, opacity .5s ease;
 }
 .hd__ring--pop { opacity: 0; transform: scale(1.8); }
-.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--cy-color-status-success), 0 0 0 1921rpx rgba(0, 0, 0, .45); transition: transform .5s ease, opacity .5s ease, box-shadow .6s ease; }   /* ds-ok 原型 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则) */
+.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--gk-mark-ok), 0 0 0 1921rpx rgba(0, 0, 0, .45); transition: transform .5s ease, opacity .5s ease, box-shadow .6s ease; }   /* ds-ok 原型 3px 绿 + 压暗 .45;过恒为成功绿(2026-11-24 主人规则);绿 = 原型 #34C759(--gk-mark-ok) */
 .hd--reduced .hd__ring { transition: none; }
 .hd--reduced .hd__ring--pop { opacity: 1; transform: none; }
 

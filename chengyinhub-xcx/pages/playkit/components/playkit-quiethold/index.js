@@ -86,7 +86,8 @@ Component({
     _result(stage, ok, text, won) {
       this._clearRes();
       this.setData({ res: { ok, t: text, fade: false }, won: '' });
-      if (stage && typeof stage.ring === 'function') stage.ring(!ok);
+      // 判错同 gk-result.bad:台面 nudge = 红点阵波 + 红圈 + 淡红一闪(原型 api.bad 的 ditherWave(…, true));判对只扫彩波 + 圈
+      if (stage && !ok && typeof stage.nudge === 'function') stage.nudge(); else if (stage && typeof stage.ring === 'function') stage.ring(!ok);
       if (ok) {   // 量不了布局的宿主(没有选择器)不收,也不挂这一拍
         if (won && typeof wx !== 'undefined' && typeof wx.createSelectorQuery === 'function') this._resT = setTimeout(() => { this._resT = null; this._collapse(won); }, 750);
         return;

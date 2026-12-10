@@ -99,17 +99,25 @@ Component({
     poolOn: false, poolRows: [], canClear: false, howtoOpen: false, passShown: '', wrongShown: '',
     DEFAULT_HOWTO: '一格填一个字或字母；拼音不写声调，ü 用 V 代替。',
     cooldownLeft: 0, cooldownPct: 0,
-    errFade: false, errGone: false },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
+    errFade: false, errGone: false, errOn: false, errSeq: 0, shake: false },   // 判错那一块(原型 .gres.bad):2.2s 开始淡、2.7s 收掉
   observers: {
     /* 原型 gameApi.bad:setTimeout(fade, 2200) / setTimeout(remove, 2700)。每判一次错重新计时;换了状态(改字 / 答对)立刻收。 */
     /* 冷却走完时字已放满(冷却中填满的)→ 这时再自动交 */
     cooldownLeft(value) { if (!value) this._autoCheck(); },
+    /* FEEDBACK 1210-A:判错那一块不再跟着 verdict 走 —— 原型 .gres.bad 自己活满 2.7s,玩家接着改字它也还在(原来一改字就没了);
+       每判错一次换一个 errSeq(节点重建,入场 + ✗ 重播),填进去的字抖一下(原型 .hm__k.shake2 .4s)。 */
     verdict(value) {
-      clearTimeout(this._errT1); clearTimeout(this._errT2);
-      if (this.data.errFade || this.data.errGone) this.setData({ errFade: false, errGone: false });
       if (value !== 'no') return;
+      clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
+      this.setData({ errOn: true, errFade: false, errGone: false, errSeq: (this.data.errSeq || 0) + 1, shake: false });
       this._errT1 = setTimeout(() => this.setData({ errFade: true }), 2200);
-      this._errT2 = setTimeout(() => this.setData({ errGone: true }), 2700);
+      this._errT2 = setTimeout(() => this.setData({ errGone: true, errOn: false, errFade: false }), 2700);
+      if (this.data.reducedMotion) return;
+      // 摘掉一拍再挂上:同一块格子连着判错两次也重抖
+      this._shakeT = setTimeout(() => {
+        this.setData({ shake: true });
+        this._shakeT = setTimeout(() => { this._shakeT = null; this.setData({ shake: false }); }, 400);
+      }, 30);
     },
     feedback(value) {
       const passShown = stripLeadingHandMark(value);
@@ -150,6 +158,8 @@ Component({
       if (!show) {
         this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop(); clearCooldown(this);
         this._freshKeyboard = true;
+        clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
+        if (this.data.errOn || this.data.shake) this.setData({ errOn: false, errFade: false, shake: false });
         // L02-037: 输入框和格子是两份。收起时两份都清掉，下一回打开不留上一题的字。
         const painted = (this.data.groups || []).some((g) => (g.cells || []).some((c) => c.ch));
         if (this.data.typedText || this.data.verdict || this.data.active !== -1 || painted || this.data.focused || this.data.canSubmit || this.data.overLimit || this.data.submitting || this.data.cooldownLeft) {
@@ -199,7 +209,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); } },
+  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT); } },
   methods: {
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {

@@ -51,7 +51,8 @@ Component({
          这一句要在 begin() 之前:begin 会把上一局的判定屏清掉。 */
       if (ended) {
         const stage = this.selectComponent('#cy-play-stage');
-        if (stage) stage.win(this.data.body || '', { neutral: true });
+        // FEEDBACK 1210-A:原型 branch 终点是 api.done(不震、不扫波、不出 ✓);neutral 不出行,noHaptic 不震(重进结局也不震)
+        if (stage) stage.win(this.data.body || '', { neutral: true, noHaptic: true });
         return;
       }
       const stage = this.selectComponent('#cy-play-stage');

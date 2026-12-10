@@ -106,3 +106,6 @@
 .rk__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
 .rk--rm .rk__res, .rk--rm .rk__go, .rk--rm .rk__go--press { transition: none; transform: none; }
 
+
+/* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
+.rk__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

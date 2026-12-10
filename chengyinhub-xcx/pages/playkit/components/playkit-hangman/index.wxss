@@ -147,3 +147,12 @@
 .hm .lp__clear.hm__clear--press { opacity: .6; }
 /* 内嵌卡的题干:同 playkit-qa —— 原型内嵌卡 .gk__t 18px / 1.4 / 下距 14px(games-r4 实拍对照) */
 .hm--inline .hm__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }
+
+/* ===== FEEDBACK 1210-A ===== */
+/* 判错那一块:.pk-in 的 both 会把末帧 opacity:1 一直压着,2.2s 的淡出永远不显(lead 12-10 Chromium 实测)→ 只留起帧(backwards);
+   入场照原型 .gres 的 gkIn:.4s ease,上移 12px ≈ 23rpx,6px 糊 */
+.hm__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); } /* ds-ok 原型 gkIn 12px */
+/* 判错时填进去的字抖一下(原型 v4.css shake2 .4s:-7 / 6 / -4 / 2px → ×750/390) */
+.hm__board.is-shake .hm__cell.is-typed { animation: hm-shake .4s; }
+@keyframes hm-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-13rpx); } 40% { transform: translateX(12rpx); } 60% { transform: translateX(-8rpx); } 80% { transform: translateX(4rpx); } } /* ds-ok 原型 shake2 */
+.hm--reduced .hm__board.is-shake .hm__cell.is-typed { animation: none; }

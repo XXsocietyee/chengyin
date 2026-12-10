@@ -19,7 +19,7 @@
     <view class="sw__s">目标 {{targetText * 1}} 秒 · 3 秒后数字会藏起来</view>
     <view class="sw__s" wx:if="{{rewardNote}}">{{rewardNote}}</view>
     <view class="sw__res pk-in {{gres.fade ? 'sw__res--fade' : ''}}" wx:if="{{gres}}" aria-role="status" aria-live="polite">
-      <cy-gk-mark class="sw__res-m" ok="{{gres.ok}}" size="big" />
+      <cy-gk-mark class="sw__res-m" ok="{{gres.ok}}" size="big" seq="{{badN}}" />
       <!-- 原型 G:206 没停准只有一句「差了 X 秒」,不跟容差 -->
       <view class="sw__res-t" wx:if="{{gres.t}}">{{gres.t}}</view>
       <view class="sw__go" wx:if="{{gres.ok}}" catchtap="onClose"

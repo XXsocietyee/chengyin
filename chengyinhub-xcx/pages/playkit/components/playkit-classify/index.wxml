@@ -32,10 +32,10 @@
 
     <!-- 原型 .gres:56px 点阵 ✓ / ✗ 在上,一句话在下,整块一起进、判错的 2.2s 后一起淡。
          淡出(opacity 过渡)在外层、入场(pk-in)在里层:pk-in 末帧 opacity:1 会一直压着同一节点上的淡出 -->
-    <view class="cf__res {{won ? 'cf__res--won' : ''}} {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict}}"><view class="cf__res-b pk-in">
-      <cy-gk-mark class="cf__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{attempts}}" />
+    <block wx:for="{{[fbSeq]}}" wx:for-item="fbk" wx:key="*this"><view class="cf__res {{won ? 'cf__res--won' : ''}} {{fbFade ? 'is-fade' : ''}}" wx:if="{{verdict}}"><view class="cf__res-b pk-in">
+      <cy-gk-mark class="cf__fb-m" ok="{{verdict === 'ok'}}" size="big" seq="{{fbSeq}}" />
       <view class="cf__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部分对' : '还有分错的，重新分一遍'}}</view>
-    </view></view>
+    </view></view></block>
     <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>

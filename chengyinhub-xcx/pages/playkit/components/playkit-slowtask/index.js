@@ -6,6 +6,10 @@ const motion = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
+const { ms } = require('../../utils/motion-scale.js');
+/* 原型 api.ok(就地):内嵌卡 750ms 后一圈绿闪(gkFlash 峰值 225ms;VERDICT 1210-6 卡不收) */
+const WON_MS = 750;
+const FLASH_MS = 225;
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
@@ -23,12 +27,13 @@ Component({
     claimed:     { type: Boolean, value: false },
     daysLeft:    { type: Number,  value: 0 },
   },
-  data: { gkLook: '', revealed: false },   // revealed:刮开了 → 原型 api.ok('', …, true) 就地一颗「继续」   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
+  data: { gkLook: '', revealed: false, flash: false },   // revealed:刮开了 → 原型 api.ok('', …, true) 就地一颗「继续」   // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);半屏不带
   lifetimes: {
     attached() {
       const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
       if (gkLook !== this.data.gkLook) this.setData({ gkLook });
     },
+    detached() { clearTimeout(this._wonT); clearTimeout(this._flashT); },
   },
   methods: {
     onStart() { this.triggerEvent('start'); },
@@ -42,6 +47,11 @@ Component({
       if (this.data.revealed) return;
       judgeHaptic.ok(this);
       this.setData({ revealed: true });
+      if (!this.data.inline || this.data.reducedMotion) return;
+      this._wonT = setTimeout(() => {
+        this.setData({ flash: true });
+        this._flashT = setTimeout(() => this.setData({ flash: false }), ms(FLASH_MS));
+      }, ms(WON_MS));
     },
     onClose() { this.triggerEvent('close'); },
   },

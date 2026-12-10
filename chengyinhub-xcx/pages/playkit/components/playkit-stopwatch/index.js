@@ -59,6 +59,7 @@ Component({
     hidden: false,
     blur: '',                                // 模糊那层写的字:藏起来时「?.??」,停表那一下换成成绩再淡出
     gres: null,                              // 结果行 { ok, t, fade }(utils/gk-result.js)
+    badN: 0,                                 // 第几次没停准:记号换号重显(原型 api.bad 先删旧行再追加)
     targetText: '10.000',
     rewardNote: '',
   },
@@ -110,7 +111,8 @@ Component({
       this._t0 = Date.now();
       // 开局那一刻手里的号是上一局的;只有这一局开表后服务端新发的号才随成绩交
       this._attemptAtRun = this.data.attemptId;
-      if (this.data.gres) gkResult.reset(this);   // 上一局那句「差了 X 秒」不带进下一局
+      // 原型「再来一次」只把表重新走起来:上一句「差了 X 秒」照常 2.2s 淡、2.7s 收(api.bad 自己的定时器),不当场撤
+      if (this.data.gres && this.data.gres.ok) gkResult.reset(this);
       this.setData({ phase: 'run', big: '0.00', hidden: false, blur: '' });
       this._stop();
       this._timer = setInterval(() => this._tick(), TICK_MS);
@@ -168,6 +170,7 @@ Component({
         if (stage) stage.fail(false);
       } else {
         judgeHaptic.bad(this);
+        this.setData({ badN: this.data.badN + 1 });
         gkResult.bad(this, '差了 ' + diffText(diff, tol) + ' 秒', { silent: true });
         if (stage && typeof stage.nudge === 'function') stage.nudge();
       }

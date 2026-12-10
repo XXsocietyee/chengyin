@@ -37,8 +37,11 @@
           <view class="d20__nat {{d20.crit ? 'is-crit' : ''}}" wx:if="{{d20.nat}}">{{d20.nat}}</view>
           <view class="d20__line" aria-label="骰面 {{d20.face}}，属性加值 {{modifier}}，总数 {{d20.total}}，难度 {{d20.dc}}">骰面 <text class="d20__b">{{d20.face}}</text>{{d20.op}}属性 <text class="d20__b">{{d20.bonus}}</text> = <text class="d20__b">{{d20.total}}</text>{{d20.cmp}}DC <text class="d20__b">{{d20.dc}}</text></view>
           <view class="d20__verdict {{d20.ok ? 'is-ok' : 'is-no'}}">{{d20.verdict}}</view>
-          <!-- 原型 D:334-336 finish:结算那一句;失败也照样「故事继续」 -->
-          <view class="d20__settle {{d20.ok ? 'is-ok' : 'is-no'}}">{{d20.settle}}</view>
+          <!-- 原型 D:334-336 finish → api.ok:停稳一拍后出结算行;成功 = 点阵 ✓ + 一句,失败 = 安静一句(inPlace,不画叉,故事照样继续) -->
+          <view wx:if="{{d20Done}}" class="gk-res {{d20.ok ? '' : 'gk-res--quiet'}} pk-in" aria-role="status">
+            <cy-gk-mark wx:if="{{d20.ok}}" class="gk-res__m" ok="{{true}}" size="big" />
+            <view class="gk-res__t">{{d20.settle}}</view>
+          </view>
           <view class="d20__result" wx:if="{{result.text}}">{{result.text}}</view>
         </block>
       </view>
@@ -51,7 +54,7 @@
     <view class="d20__charge {{holding ? 'is-on' : ''}}"></view>
     <text class="d20__roll-t">{{d20Rolling ? '骰子在转…' : (holding ? '摇……松手掷出' : '按住摇骰，松手掷出')}}</text>
   </view>
-  <view class="g-btn" wx:else bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose" aria-role="button" aria-label="继续"
+  <view class="g-btn" wx:elif="{{d20Done || !d20}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" bindtap="onClose" aria-role="button" aria-label="继续"
         hover-class="g-btn--press" hover-stay-time="80">继续</view>
 </cy-play-stage>
 <block wx:else>
