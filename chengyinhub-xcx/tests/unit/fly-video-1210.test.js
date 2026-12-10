@@ -66,7 +66,9 @@ test('有片子:先播片子,动画不起跑;首帧图垫着,真开播才显出�
   assert.equal(inst.data.vmode, 'end');
   assert.equal(ctx.paused, 1, '停在最后一帧');
   assert.equal(inst.data.cardOn, true);
-  assert.match(inst.data.vars, /--co:0;--cy:30px;--cs:0\.96/, '卡片从原型起点开始浮上');
+  // 第一帧在入场起点附近(t0 与第一帧之间可能已过去几毫秒,CI 上实测 --co:0.001)
+  const v = (k) => parseFloat((inst.data.vars.match(new RegExp('--' + k + ':([\\d.]+)')) || [])[1]);
+  assert.ok(v('co') < 0.05 && v('cy') > 28 && v('cs') < 0.965, '卡片从原型起点开始浮上:' + inst.data.vars.slice(0, 60));
 });
 
 test('出错换 default,再错 / 2.5s 没开播 → 退回动画', () => {
