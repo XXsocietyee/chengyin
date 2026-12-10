@@ -59,6 +59,9 @@ test('L02-157: classify, compare, accusation and daily-sign send one submit unti
     cf.onSubmit(); cf.onSubmit();
     assert.equal(cf.triggered.filter((t) => t[0] === 'submit').length, 1);
     cf.setProps({ attempts: 1, passed: false });
+    // 2026-12-09 AUDIT-GAMES:原型 classify 分错了整副牌收回重分 —— 判错后放法清空,重新放满才能再交
+    assert.equal(cf.data.placed, 0)
+    cf.setData({ placed: 2 }); cf._rows = [{ id: 'a', bin: 'y' }, { id: 'b', bin: 'x' }];
     cf.onSubmit();
     assert.equal(cf.triggered.filter((t) => t[0] === 'submit').length, 2);
     cf.setProps({ attempts: 2, passed: true });

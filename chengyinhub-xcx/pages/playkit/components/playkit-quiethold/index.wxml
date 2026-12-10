@@ -2,6 +2,7 @@
      电平条,「开始」整宽主按钮,麦克风一句。开局 / 判定 / 提交链不变。
      2026-12-08 kitsB:结果照原型 gameApi —— 撑过了 = 点阵勾 + 「够安静」+「继续」(内嵌 750ms 后收成 眉标 + 「安静 N 秒」+ 结果行,原型 .gk-won);
      太吵 = 红叉一句,2.2s 淡掉,「开始」还在。台面不再盖判定屏(self-result);「继续」不绑事件:点击冒泡到台面 / 故事流,走原来「点一下继续」那条路。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="q">
 module.exports = {
   secs: function (left) { var n = parseFloat(left); return n !== n ? 0 : Math.ceil(n); },
@@ -38,7 +39,7 @@ module.exports = {
     <!-- 原型 .acts:开跑后按钮撤掉,这一行的 18px 上距留着,下面那句不跟着跳 -->
     <view wx:if="{{!skipped}}" class="qt__acts">
       <view wx:if="{{!skipped && !running && !preparing && !(res && res.ok)}}" class="g-btn" bindtap="onStart"
-            aria-role="button" aria-label="开始安静挑战" hover-class="g-btn--press" hover-stay-time="80">开始</view>
+            aria-role="button" aria-label="开始安静挑战" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">开始</view>
     </view>
     <view wx:if="{{!skipped}}" class="qt__s">需要麦克风</view>
     <view class="qt__s" wx:if="{{sub}}">{{sub}}</view>
@@ -55,7 +56,7 @@ module.exports = {
       <view class="qt__res pk-in {{won ? 'qt__res--won' : ''}}" aria-live="polite">
         <cy-gk-mark class="qt__res-m" ok="{{res.ok}}" size="big" />
         <view class="qt__res-t">{{res.t}}</view>
-        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+        <view wx:if="{{res.ok}}" class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
       </view>
     </view>
   </view>

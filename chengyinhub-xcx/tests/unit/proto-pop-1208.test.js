@@ -190,13 +190,14 @@ test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是�
   const sheet = read('components/proto-pop/sheet/index.wxss')
   assert.match(sheet, /\.sh--neutral \{ background: #1C1C1E;/)
   assert.match(sheet, /\.sh--neutral\.is-light \{ background: #F2F2F7; color: #111111;/)
-  assert.match(sheet, /\.sh--float \{ left: 24rpx; right: 24rpx; bottom: 24rpx; \}/, '带切换的弹层:悬浮卡离两侧和底 24rpx')
+  // proto/pop-geometry-1208:原型 stats.js openBag 的 .sh 与其他底部卡同一离边 8px(15rpx);24rpx 让背包和工具卡左右边对不齐(业主「左右边距错位」)
+  assert.match(sheet, /\.sh--float \{ left: 15rpx; right: 15rpx; bottom: 15rpx; \}/, '带切换的弹层:离边与其他底部卡一致(原型 8px)')
   assert.match(read('pages/play/index.wxml'), /<cy-map-popup id="mapPopup" wx:if="\{\{mapPopup\.show\}\}" info="\{\{mapPopup\.info\}\}" look="\{\{lookClass\}\}" reduced-motion="\{\{reducedMotion\}\}"/)
 })
 
 test('剧情全文卡:带外观时用本外观的底部卡材质,从按下的那一行长出来;外观变量经页面一层带 lookClass 的包裹传进组件', () => {
   const wxml = read('pages/play/components/story-sheet/index.wxml')
-  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
+  assert.match(wxml, /class="sts__panel sts__panel--\{\{kind\}\}" catchtap="noop" change:cmd="\{\{mo\.sheetCmd\}\}" cmd="\{\{cmd\}\}" data-ms="\{\{ms\}\}" data-rm="\{\{reduced\}\}" data-rad="\{\{kind === 'cyber' \? 22 : \(kind === 'paper' \? 0 : 34\)\}\}"/)
   assert.match(wxml, /wx:if="\{\{on\}\}"/, '收回动画跑完才卸')
   const css = read('pages/play/components/story-sheet/index.wxss')
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.sts__panel--' + k + '\\b'), k)

@@ -3,6 +3,7 @@
      原来那套 Figma 半屏(cy-sheet / 图标步骤行 / 分段环 / 减排与还差两行)撤掉;整屏与内嵌都走 cy-play-stage(内嵌 = 原型 .gk--inline 卡框)。
      真机没有「自动走」:步数只从微信运动来,所以「刷新步数」留着(次要按钮,发 refresh,授权弹窗挂在页面的手势里)。
      「继续」不绑事件:点击冒泡到台面 / 故事流,走原来「点一下继续」那条路(台面 done-tap)。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="w">
 /* 两半环的转角:右半先走 0–180°,过半再轮到左半(原型 conic 的替代,见 wxss) */
 module.exports = {
@@ -29,14 +30,14 @@ module.exports = {
 
     <view wx:if="{{!reached}}" class="sp__acts">
       <view class="g-btn sp__sec {{refreshing ? 'g-btn--disabled' : ''}}" bindtap="onRefresh"
-            aria-role="button" aria-label="刷新步数" hover-class="g-btn--press" hover-stay-time="80">{{refreshing ? '同步中…' : '刷新步数'}}</view>
+            aria-role="button" aria-label="刷新步数" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(refreshing) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">{{refreshing ? '同步中…' : '刷新步数'}}</view>
     </view>
     </block>
 
     <view wx:if="{{reached}}" class="sp__res pk-in {{won ? 'sp__res--won' : ''}}" aria-live="polite">
       <cy-gk-mark class="sp__res-m" ok="{{true}}" size="big" />
       <view class="sp__res-t">走够了</view>
-      <view class="g-btn" aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">继续</view>
+      <view class="g-btn" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="g-btn--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

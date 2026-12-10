@@ -45,7 +45,9 @@ test('编辑器:每项一行,首格跟随;点默认值(开场云层 开 / 按压
   const v = editor.view(JSON.stringify({ style: 'CYBER', gate: 'PAPER' }))
   const grp = (view, k) => view.groups.find((g) => g.key === k).rows
   assert.deepEqual(grp(v, 'parts').map((x) => x.key), ['gate', 'pop', 'bag', 'answer', 'press'])
-  assert.deepEqual(grp(v, 'sky').map((x) => x.key), ['weather', 'tod'])
+  // theme-settings-1208:城市的子类就是时段(原型 .cp__palh「时段」),不再另给主题级「时段」行,免得两处打架
+  assert.deepEqual(grp(v, 'sky').map((x) => x.key), ['weather'])
+  assert.deepEqual(grp(editor.view(JSON.stringify({ style: 'PAPER' })), 'sky').map((x) => x.key), ['weather', 'tod'])
   assert.deepEqual(grp(v, 'motion').map((x) => x.key), ['intro', 'transition'])
   assert.deepEqual(grp(v, 'pal').map((x) => x.key), ['companion'])
   assert.equal(grp(v, 'parts')[0].options.find((o) => o.on).label, '纸页')

@@ -1,6 +1,7 @@
 <!-- cy-playkit-bingo · 九宫格(2026-12-07 原型 web/src/world/games.js KIT.bingo 一比一:
      眉题 + 题目 + 3×3 编号格(点亮 = 高亮色);点一格在下面一行说它怎么亮;
      连成一线 / 九格全亮(服务端记账)出绿勾一句 + 继续)。点亮发生在别的节点,这一屏只呈现。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                limit-seconds="{{limitSeconds}}"
                bind:back="onClose" bind:verdict="onVerdict">
@@ -23,7 +24,7 @@
     <view class="gres pk-in gres--ok" wx:if="{{gres}}" aria-role="status">
       <cy-gk-mark class="gres__m" ok="{{true}}" size="big" />
       <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

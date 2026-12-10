@@ -11,6 +11,8 @@
 @import "/style/proto-icons.wxss";
 @import "/style/proto-sheet.wxss";
 @import "./proto-rows.wxss";
+/* cy-press-release: 松手回弹,见 press-release-coverage-contract(AUDIT-SYSTEM:更多里的行,含顶栏挪进来的「本局线索」) */
+.drow:not(.cy-pressed) { transition: var(--cy-tr-release); }
 /* 城瘾 · 游玩页(深色地图沉浸版) —— 视觉真值见 docs/游玩页-深色地图沉浸版-对接说明.md
  *
  * DS v2 迁移(Batch 2 · Immersive · 模板库 §7):
@@ -2304,6 +2306,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .fx-story__hd:not(.is-kit) { align-items: flex-start; gap: 15rpx; } /* proto/read-r7 原型 .hud2:罗盘与右边圆钮顶对齐,距离字挂在罗盘下面不把圆钮往下推 */
 .chfull.is-proto .fx-story__acts { gap: 15rpx; }
 .chfull.is-proto .fx-story__act { width: 81rpx; height: 81rpx; background: rgba(var(--lk-ink-rgb, 242,242,240), .08); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .cb 42px 玻璃圆钮 */
+.chfull.is-proto .fx-story__act.cy-pressed { transform: scale(.92); opacity: 1; } /* AUDIT-SYSTEM:原型 world.css:625 .cb:active scale(.92),不变暗 */
+.play--reduced-motion .chfull.is-proto .fx-story__act.cy-pressed { transform: none; }
 .chfull.is-proto .theme-gpill { height: 50rpx; padding: 0 19rpx; border-radius: 25rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); font-size: 23rpx; font-weight: 800; } /* ds-ok 原型 .gpill */
 .chfull.is-proto .theme-gpill__i { height: 6rpx; background: var(--lk-a, #E9E2D0); } /* ds-ok 原型 .gpill i */
 /* 雷达:132px 圆、3px 暗描边 + 投影;打开时按原型 radarIn(.45s cubic-bezier(.2,.9,.25,1.2))从 .6 放大,用 transition 不用 @keyframes */
@@ -2336,7 +2340,8 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .chfull__para:not(.chfull__para--wide) { margin-left: 58rpx; margin-right: 58rpx; }
 .chfull.is-proto .chfull__para.chfull__para--hero { margin: 0 58rpx; }
 /* proto-1208 各外观在阅读面上的差别(原型 v4.css / games.css / world.css / paperlook.css 的 [data-look] 规则,390 宽稿 ×1.923rpx) */
-.play.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; font-size: 35rpx; line-height: 1.95; letter-spacing: .02em; } /* ds-ok 原型纸本 .rd .ln 18px / 1.95 楷体 */
+.play.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-size: 35rpx; line-height: 1.95; letter-spacing: .02em; } /* ds-ok 原型纸本 .rd .ln 18px / 1.95 */
+.play.look--paper.story-font--hand .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本楷体 = 字体「跟随风格」;作者选了宋 / 楷 / 黑 / 粗斜就用作者的(theme-settings-1208) */
 .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note { margin: 0 46rpx; padding: 0 12rpx 1.95em; background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); background-size: 100% 1.95em; } /* ds-ok 原型红格信笺:行下朱线跟 1.95em 行高走,段距也是一行格 */
 .play.look--paper .chfull.is-proto .fx-story__act { background: rgba(255,252,244,.7); } /* ds-ok 原型 [data-look^=paper] .cb */
 .play.look--paper.look-palette--red .chfull.is-proto .compass__dial { background: rgba(var(--lk-ink-rgb, 42,36,32), .06); } /* ds-ok 原型红格 --glass */
@@ -2545,3 +2550,5 @@ page { background: var(--cy-color-bg-page); }
 .kc-flip { opacity: 0; transform: perspective(900px) translateY(88rpx) rotateX(-18deg) scale(.96); } /* ds-ok 原型 46px */
 .chfull__para.is-in .kc-flip { opacity: 1; transform: none; transition: transform .9s cubic-bezier(.22, 1.2, .36, 1), opacity .6s ease; }
 .play--reduced-motion .kc-flip { opacity: 1; transform: none; transition: none; }
+/* AUDIT-PLAY 3.9 正在念的那一段(原型 games.css:546 .rd .ln.reading):强调色 55% 的下划线,1.5px 粗、离字 6px */
+.chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */

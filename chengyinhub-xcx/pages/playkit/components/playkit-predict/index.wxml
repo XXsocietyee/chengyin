@@ -2,6 +2,7 @@
      眉题 + 题目(整屏把选项顶到底)+ 一列带圆点的选项 + 「就选它」;押定之后绿勾 + 「已记下你的预测 · 揭晓时间」+ 继续。
      原型押定之后选项不变淡、「就选它」也不撤(api.ok 只往卡尾加结果块),这里照样留着,只是不再接点按)。
      押完不当场判对错:答案事后由商家给,揭晓 / 作废由服务端回执带来,写成安静的一行。 -->
+<wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} pd {{reducedMotion ? 'gk--reduced' : ''}} {{optIn}}">
     <view class="gk__ic gk-badge gk-badge--play {{committed || revealKind ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
@@ -21,20 +22,20 @@
     <view class="sub c" wx:if="{{closed && !myOptionKey && !skipped}}">今天这一轮已经截止</view>
     <view class="acts" wx:if="{{closed && !myOptionKey && !skipped}}">
       <view class="sbtn2 pri {{skipping ? 'sbtn2--off' : ''}}" bindtap="onCommit"
-            aria-role="button" aria-label="不选，继续" hover-class="sbtn2--press" hover-stay-time="80">不选，继续</view>
+            aria-role="button" aria-label="不选，继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(skipping) ? 1 : 0}}" hover-class="sbtn2--press" hover-stay-time="80">不选，继续</view>
     </view>
     <!-- 第十一轮 g4:已经「不选，继续」过 ⇒ 不再出「就选它」,继续由外面的故事流走。
          押定之后原型的「就选它」还在(结果块排在它下面),这里留着但不再接点按;商家揭晓 / 作废之后这一轮已经结束,才撤掉 -->
     <view class="acts" wx:elif="{{!skipped && !(committed && revealKind && revealKind !== 'wait')}}">
       <view class="sbtn2 pri {{picked < 0 ? 'sbtn2--off' : ''}}" bindtap="onCommit"
-            aria-role="button" aria-label="就选它" aria-disabled="{{picked < 0 || committed}}" hover-class="{{committed ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就选它</view>
+            aria-role="button" aria-label="就选它" aria-disabled="{{picked < 0 || committed}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(picked < 0 || committed) ? 1 : 0}}" hover-class="{{committed ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就选它</view>
     </view>
 
     <!-- 押定:原型 api.ok('已记下你的预测 · ' + due);揭晓之后换成揭晓那一句(猜中 / 没猜中 / 作废),仍是同一块 -->
     <view class="gres pk-in {{revealKind === 'lost' || revealKind === 'void' ? 'gres--bad gres--quiet' : 'gres--ok'}}" wx:if="{{committed}}" aria-role="status">
       <cy-gk-mark class="gmark-d" wx:if="{{revealKind !== 'lost' && revealKind !== 'void'}}" ok="{{true}}" size="big" />
       <view class="gres__t">{{revealKind && revealKind !== 'wait' ? revealHead + '。' + revealText : (waitLabel ? '已记下你的预测 · ' + waitLabel : '已记下你的预测')}}</view>
-      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+      <view class="sbtn2 pri" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
   </view>
 </cy-play-stage>

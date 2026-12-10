@@ -243,10 +243,13 @@
 .cfs__shw { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 5; }
 .cfs__dim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.45); opacity: 0; transition: opacity .35s; } /* ds-ok 原型 .shw / .shw.on 遮罩 */
 .cfs__shw.is-on .cfs__dim { opacity: 1; }
-.cfs__sheet { position: absolute; left: 15rpx; right: 15rpx; bottom: calc(15rpx + env(safe-area-inset-bottom)); max-height: calc(100% - 192rpx); display: flex; flex-direction: column; border-radius: 65rpx; background: var(--lk-pop, #1E1F25); color: var(--lk-ink, #F3EFE6); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); transform: translateY(110%); transition: transform .6s cubic-bezier(.22,1.15,.36,1); } /* ds-ok 原型 .sh */
+.cfs__sheet { position: absolute; left: 15rpx; right: 15rpx; bottom: 15rpx; max-height: calc(100% - 192rpx); display: flex; flex-direction: column; border-radius: 65rpx; background: var(--lk-pop, #1E1F25); color: var(--lk-ink, #F3EFE6); box-shadow: 0 58rpx 154rpx rgba(0,0,0,.45); transform: translateY(110%); transition: transform .6s cubic-bezier(.22,1.15,.36,1); } /* ds-ok 原型 .sh */
 .cfs__shw.is-on .cfs__sheet { transform: none; }
+.cf--v-board .cfs__sheet { border-radius: 42rpx; } /* ds-ok */
+.cf--v-brush .cfs__sheet { border-radius: 0; } /* ds-ok */
 .cfs__grab { flex: none; width: 69rpx; height: 10rpx; margin: 15rpx auto 0; border-radius: 6rpx; background: var(--lk-ink, #F3EFE6); opacity: .18; } /* ds-ok 原型 .sh__g */
-.cfs__shb { box-sizing: border-box; max-height: calc(100vh - 240rpx); padding: 31rpx 42rpx 58rpx; }
+.cfs__shb { box-sizing: border-box; max-height: calc(100vh - 240rpx); padding: 31rpx 42rpx calc(58rpx + env(safe-area-inset-bottom)); }
+.cfs__shb::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 .cfs__shtop { display: flex; align-items: center; justify-content: space-between; height: 58rpx; margin-bottom: 15rpx; }
 .cfs__shk, .cfs__shl { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .16em; color: var(--lk-mute, rgba(235,236,245,.76)); } /* ds-ok 原型 .sh__k / .sh__h */
 .cfs__shl { margin: 15rpx 0; }
