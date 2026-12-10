@@ -40,7 +40,8 @@ test('tabBar 只剩图标:不渲染文字标签,可达性靠每项 aria-label', 
   const wxss = read('components/tabBar/index.wxss')
   assert.doesNotMatch(wxml, /<text/)
   assert.doesNotMatch(wxss, /tab-txt/)
-  assert.match(wxml, /aria-label="\{\{index === active \? '当前' \+ item\.text : '前往' \+ item\.text\}\}"/)
+  // 2026-12-09 中英双语:当前 / 前往 + tab 名都走 common 词典(商家 tab 无 tk,沿用中文 item.text)
+  assert.match(wxml, /aria-label="\{\{i\.f\(index === active \? L\['tab\.current'\] : L\['tab\.goto'\], 'name', item\.tk \? L\[item\.tk\] : item\.text\)\}\}"/)
 })
 
 test('negative control: restoring the image tag selector is rejected', () => {
