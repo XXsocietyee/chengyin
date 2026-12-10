@@ -27,7 +27,7 @@
         <view wx:else class="ac__vs">{{item.text}}</view>
       </block>
       <!-- 原型 .mg-ac__vb 包着「继续」:升起的过渡在外层,按压弹簧在按钮自己身上,互不抢 transform -->
-      <view wx:if="{{!pending && !inline}}" class="ac__vb"><view class="ac__end-btn" bindtap="onClose"
+      <view wx:if="{{!pending && !inline}}" class="ac__vb"><view class="ac__end-btn" bindtap="onClose" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}"
             aria-role="button" aria-label="继续" hover-class="ac__liq--press" hover-stay-time="80">继续</view></view>
     </view>
     <block wx:else>
@@ -104,7 +104,7 @@
       <image wx:if="{{pins[clueOpen].img}}" class="ac-cl__img" src="{{pins[clueOpen].img}}" mode="aspectFill" aria-hidden="true" binderror="onClueImgError" data-i="{{clueOpen}}" />
       <view class="ac-cl__t">{{pins[clueOpen].name}}</view>
       <view class="ac-cl__p" wx:if="{{pins[clueOpen].text}}">{{pins[clueOpen].text}}</view>
-      <view class="ac-cf__ghost" bindtap="onCloseClue" aria-role="button" aria-label="收起" hover-class="ac__liq--press" hover-stay-time="80">收起</view>
+      <view class="ac-cf__ghost" bindtap="onCloseClue" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="button" aria-label="收起" hover-class="ac__liq--press" hover-stay-time="80">收起</view>
     </view>
   </view>
   </root-portal>

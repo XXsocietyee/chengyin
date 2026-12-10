@@ -69,6 +69,59 @@ Status key:
 | 2.21 | 再想想 inside the accusation confirm (`.mg-cf__x`) | a plain button, not in `LIQ_PRESS`, so no spring | CSS hover `scale(.93,.9)` | DIFF-left. The press-coverage ratchet requires a press state on every tappable control |
 | 2.22 | Camera viewfinder | excluded by the owner (12-10) | unchanged | n/a. No camera file touched |
 
+## 2b · Press spring on every tappable control on the pop surfaces
+
+The scan covered every `bindtap` / `catchtap` element in:
+- `components/proto-pop` (card and sheet);
+- `pages/play/components/{list-sheet, story-sheet, tools-sheet, map-popup, play-verdict, route-fly, xmas-finale}`;
+- `pages/playkit/components/{proto-sheets, proto-bag, playkit-accusation}`;
+- `pages/play/{play-stage, play-topbar, play-help, play-overlays, cast-play}.wxml`.
+
+It found 76 tap targets:
+
+| Kind | Count | Meaning |
+|---|---|---|
+| Spring | 41 | 8 bind `press.wxs` directly; 11 get it through the component root's delegation (`data-press-sel`); 22 through the play page's `play` preset |
+| Backdrop | 19 | mask or scrim; correctly has no press state |
+| CSS press only | 26 | `hover-class` only |
+| No press state | 4 | |
+
+Each of the 30 without a spring was checked against the prototype's `LIQ_PRESS` (`spring.js:17`).
+
+**Spring added on this branch** (the prototype has `LIQ_PRESS` there):
+
+| Control | File | Prototype class |
+|---|---|---|
+| 腾讯地图 on the next-stop card | `route-fly/index.wxml:47` | `.rcard .b` |
+| 继续 on the accusation result screen | `playkit-accusation/index.wxml:30` | `.sbtn2` (`mg-ac__vb`) |
+| 收起 in the clue pop-up | `playkit-accusation/index.wxml:107` | `.sbtn2` |
+
+Already added in the first commit: 指认 X ×2, 再想想 ×2, 确认指认.
+
+**Correctly without a spring** (the prototype has no `LIQ_PRESS` there; they keep their CSS press state):
+
+| Control | Prototype class |
+|---|---|
+| sheet ✕ | `.sh__x` |
+| story-sheet ✕ | same role |
+| Christmas buttons: `xbau__go`, `xcard__go`, `xcard__lnk`, `xe-btn`, `xe-btn2`, `xe-back`, `xp-go`, `xsh__x`, `xsh__go`, `xnx__pic` | own classes in `xmasgame.js` |
+| hint ladder orb and links: `hl__orb`, `hl__lnk`, `hl__score` | a plain `button` outside `.gk` |
+| accusation flip card | `mg-ac__card` |
+| 再想想 inside the confirm | `mg-cf__x` |
+| story task flip card | `xd__c` |
+| map-popup map toggles: `mapv`, `mapv__lab` | |
+
+**Not controls:**
+
+| Element | What it is |
+|---|---|
+| `sts__panel` | a noop that stops taps passing through |
+| `pv` | the full-screen verdict, tap to continue |
+| `xbau` | tap anywhere to skip |
+| `pb-slot` | a bag grid slot; the prototype's bag slots are not in `LIQ_PRESS` |
+
+Locked by `pop-motion-1210` test D.
+
 ## 3 · Package size
 
 Measured with `scripts/lib/package-graph.js estimate`:
