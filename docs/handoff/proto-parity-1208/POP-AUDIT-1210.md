@@ -9,7 +9,8 @@ Lane POP-STANDARD, branch `proto/pops-standard-1210`, cut from `origin/master` `
 - the bottom sheet is `components/proto-pop/sheet` (`.sh`);
 - the close button is `<cy-icon name="close">` inside the look's circle. On the sheet that is 58rpx with a size-27 icon (`.sh__x`); on the centred card it is 62rpx with a size-31 icon (`.pp__x`).
 
-**Out of scope (separate lanes):**
+**Out of scope:**
+- camera and photo screens: prototype design, excluded by owner (12-10). #298 leaves every camera file untouched;
 - the route-fly next-stop card (`pages/play/components/route-fly`, `.rcard`);
 - the Christmas draw photo pop-up (`pages/play/components/xmas-finale`).
 
@@ -67,6 +68,7 @@ Status key:
 | Team consent | `pages/play/index.wxml` | cy-sheet | left | Same reason as the bag forms (business form). |
 | Slow task (慢任务) | `pages/playkit/components/playkit-slowtask` | cy-sheet | left | close-sm only when there is no look. With a look it uses the gk skin. |
 | Toast | `cy-toast` | Global | standard | Already given the prototype's dark capsule in the POP lane. |
+| Camera / photo screens (playkit-qa shot mode, playkit-photocheck, playkit-objectcard, playkit-scan, viewfinder layer, shutter row, 从相册选 / 跳过拍照) | `pages/playkit/components/playkit-{qa,photocheck,objectcard,scan}`, `pages/playkit/components/play-stage` | Prototype camera: large viewfinder with rounded corners | left | **Camera: prototype design, excluded by owner (12-10).** It is not a pop-up and must not be restyled as one. #298 changes no camera file; a test enforces this. |
 
 ## Gates (`tests/unit/pops-standard-1210.test.js`)
 
@@ -75,6 +77,7 @@ Status key:
 3. **close-sm ratchet.** close-sm may stay only where this table says **left** (generic cy-sheet shells and full-screen pages). The count per file can only go down.
 4. **No colour gradients in pop-up wxss.** Grey and black scrims pass. The allow-list holds only the popskin material and the collectible / chapter-gate illustrations, listed by selector.
 5. **Cast character card shell.** It must use proto-sheet, and the old `.ccard` shell rules must stay deleted.
+6. **Camera excluded.** No camera or viewfinder wxss is in the pop-up gates. On this lane's branch, the diff against master must not touch any camera or viewfinder wxss.
 
 ## Package size
 

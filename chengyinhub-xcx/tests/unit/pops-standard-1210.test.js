@@ -153,3 +153,33 @@ test('proto-pop:acts 以类数组对象进来也照样出按钮行(选章弹窗)
   def.observers.acts.call(empty, null)
   assert.equal(empty.data._has, false)
 })
+
+// 12-10 业主:相机 / 拍照屏保持原型(大取景框、圆角),不按标准弹层改。本车道不碰任何相机文件。
+const CAMERA_PATH = /pages\/playkit\/components\/(playkit-photocheck|playkit-objectcard|playkit-qa|playkit-scan|play-stage)\/|camera|viewfinder/i
+const CAMERA_TEXT = /viewfinder|取景|快门|从相册选|跳过拍照|<camera|\bcamera\b/i
+
+test('相机 / 取景框:不在弹层门禁扫描范围内', () => {
+  for (const f of POP_WXSS) {
+    assert.doesNotMatch(f, CAMERA_PATH, f + ' 是相机文件,不该进弹层门禁')
+    assert.doesNotMatch(read(f), CAMERA_TEXT, f + ' 含相机 / 取景样式,不该进弹层门禁')
+  }
+  for (const f of WXML) if (CAMERA_PATH.test(f)) {
+    // 相机屏的 ✕ 由原型设计决定,门禁只要求是 cy-icon close(不改它的尺寸 / 底色)
+    assert.doesNotMatch(read(f), /psheet__x-i/)
+  }
+})
+
+test('POP-STANDARD 车道的改动不碰任何相机 / 取景 wxss(业主 12-10:相机保持原型)', (t) => {
+  const { execFileSync } = require('node:child_process')
+  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+  let base
+  try { base = git('merge-base', 'origin/master', 'HEAD').trim() } catch (_e) { t.skip('没有 origin/master(本地浅克隆)'); return }
+  const changed = git('diff', '--name-only', base + '...HEAD').split('\n').filter(Boolean)
+  // 只在本车道的分支上判(它新增审计表);合入 master 后别的车道改相机不受这条约束
+  if (!changed.includes('docs/handoff/proto-parity-1208/POP-AUDIT-1210.md')) { t.skip('不是 POP-STANDARD 车道的分支'); return }
+  const camera = changed.filter((f) => /\.wxss$/.test(f)).filter((f) => {
+    if (CAMERA_PATH.test(f)) return true
+    try { return CAMERA_TEXT.test(fs.readFileSync(path.join(ROOT, '..', f), 'utf8')) } catch (_e) { return false }
+  })
+  assert.deepEqual(camera, [], '本车道改到了相机 / 取景样式:' + camera.join(', '))
+})
