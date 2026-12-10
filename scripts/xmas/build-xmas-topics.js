@@ -58,6 +58,10 @@ const OSS_PREFIX = 'upload/xfer-20261207/xmas/';
 const SEED_TAG = 'seed_xmas_tree_hunt_20261207';
 const MEMBER_ID = 100000;          // platform account (official topics, see migration_seed_official_solo_story_topics_20260823)
 const PRICE = '9.90';              // owner decision 2026-12-06: ¥9.9 per route
+// owner 2026-12-10: on sale 12.15–1.5. Same shape as the live official paid themes: lifecycle 3 (售票中), fee 0 (platform route),
+// selling_started_at / sale_end_at, no start_date (pass valid from purchase, standard refund rule); end_date = last day to play.
+const SALE_FROM = '2026-12-15 00:00:00';
+const SALE_TO = '2027-01-05 23:59:59';
 /* fresh id range (31 slots reserved, the visible routes use the first ones): topic T = 9920001 + 100·k (k = 0..30), chapters T+10.., nodes T+20.., templates T+40..
    (the 20 official topics use 9913001–9915151 the same way; nothing in the repo uses 9920001–9923099). */
 const ID_BASE = 9920001;
@@ -365,7 +369,7 @@ function buildSql(data, routes) {
   L.push('--');
   L.push('-- 做什么：');
   L.push('--   · cms_topic ' + ids.length + ' 行（id ' + ID_BASE + '–' + (ID_BASE + ID_STEP * (ids.length - 1)) + '，步长 100），member_id=100000 平台自营、topic_type=1、product_type=1、');
-  L.push('--     self_play=1、self_play_price=' + PRICE + '、status=0 / user_status=0（未上架）、city_code=城市 adcode、');
+  L.push('--     self_play=1、self_play_price=' + PRICE + '、status=0 / user_status=0（未上架）、lifecycle=3 售票中、平台费率 0、开售 ' + SALE_FROM + ' 至 ' + SALE_TO + '（end_date 同售止）、city_code=城市 adcode、');
   L.push('--     look_json=STARDUST + palette XMAS（⚠️ 依赖 looks 线把 XMAS 加进 ThemeLook.java PALETTES 与 theme-look.js；之前客户端按默认配色显示）、');
   L.push('--     journey_story_json 两个结局（tag.xmas_future → 结局一；兜底 → 结局二）、theme_runtime_config_json 结局卡（card/endings）；');
   L.push('--   · product_role 每主题一行 CONTENT/PLATFORM；');
@@ -425,11 +429,13 @@ function buildSql(data, routes) {
     L.push('INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,');
     L.push('       total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,');
     L.push('       merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,');
+    L.push('       fee_platform_rate, selling_started_at, sale_end_at, end_date,');
     L.push('       look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, create_by, create_time)');
     L.push('SELECT ' + [T, MEMBER_ID, 1, 1, sqlStr(ADCODE[city.id]), sqlStr(topicName()), sqlStr(subtitle),
       sqlStr(topicDescription(st, city, route, b)), sqlStr(clip(addressName(city, route, fr), 200)),
       Math.max(route.mins, b.storyMin) * 60, Number(route.km).toFixed(2), b.nodes.length, b.nodes.length, sqlStr(coverUrl), "'0'", 0, 0, 0,
-      0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 0, 0,
+      0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 3, 0,
+      "'0.0000'", sqlStr(SALE_FROM), sqlStr(SALE_TO), sqlStr(SALE_TO),
       sqlJson(LOOK), sqlJson(journey), sqlJson(runtime), sqlJson(runtime), sqlStr(SEED_TAG), now].join(', '));
     L.push('  FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM cms_topic WHERE id=' + T + ');');
     L.push('INSERT INTO product_role (topic_id, slot, entity_type, entity_id, status)');

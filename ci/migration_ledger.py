@@ -80,6 +80,9 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261207_stopgames_content.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_theme_fixes.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261207_xmas_tree_hunt_31_topics.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-10 圣诞颂歌上线:先删首版 31 主题种子(未上架、零引用),再装 16 主题新版,开售前上架。按 chengyin-db-migrate 手工执行。
+    "sql/draft_20261210_xmas_remove_old_31_seed.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/draft_20261210_xmas_list_for_sale.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-09 分享海报:迟到情书封面换成解放北路老银行楼(业主备份后手工执行)。
     "sql/draft_20261209_chidao_cover_bank.sql": "AUXILIARY_NOT_EXECUTED",
     # Architecture-day A/D: exact disposable test fixtures and non-executed
