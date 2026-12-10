@@ -71,7 +71,7 @@ test('慢放钩子乘到入场的每一拍上', (t) => {
 
 test('1.2 其余块逐个回来:160ms + min(i,8)·40ms(模板给 --cin-i,路线清单是第 0 个)', () => {
   assert.match(css, /\.chfull\.ch-cin--go \.chfull__runfoot \{ opacity: 1; transform: none; transition: opacity 0\.9s cubic-bezier\(0\.2, 0\.8, 0\.2, 1\) calc\(0\.16s \+ var\(--cin-i, 8\) \* 0\.04s\), transform 1s cubic-bezier\(0\.2, 0\.8, 0\.2, 1\) calc\(0\.16s \+ var\(--cin-i, 8\) \* 0\.04s\); \}/)
-  assert.match(wxml, /style="--d:\{\{item\.d\}\}s;--cin-i:\{\{index < 8 \? index : 8\}\}"/)
+  assert.match(wxml, /style="--d:\{\{item\.d\}\}s;--cin-i:\{\{index < 8 \? index : 8\}\}(\{\{item\.mist \? [^}]*\}\})?"/)   // motion-story 1/4:末世段另带 --mist
   assert.match(wxml, /<view class="ch-route ch-route--flow" style="--cin-i:0"/)
 })
 
