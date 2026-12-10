@@ -2,7 +2,6 @@
 // 业主 2026-12-10:主题购买页标题上方一行「城市 · 区」,从 address_name 的行政区前缀读。
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const { placeLine } = require('../../pages/topic/utils/topic-detail-facts.js')

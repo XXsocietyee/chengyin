@@ -26,14 +26,6 @@ function frame(v, k) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   options: { styleIsolation: 'isolated' },
   properties: {
     show: { type: Boolean, value: false },
@@ -64,7 +56,7 @@ Component({
       this._onTimer = setTimeout(() => { if (this._gone || !this.data.show) return; this.setData({ on: true }); this._countUp(); }, wait);
     },
   },
-  lifetimes: { detached() { this._gone = true; this._clearMotion(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._gone = true; this._clearMotion(); } },
   methods: {
     noop() {},
     _clearMotion() {

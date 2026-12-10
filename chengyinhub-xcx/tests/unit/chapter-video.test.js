@@ -205,7 +205,7 @@ test('F06 muted autoplay: narration keeps playing; mute again resumes what unmut
 });
 
 test('F06 WXML: video carries muted binding and a bottom-right sound toggle that does not bubble into skip', () => {
-  const fs = require('node:fs'); const path = require('node:path');
+  const path = require('node:path');
   const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'));
   assert.match(wxml, /<video id="chapter-video"[^>]*muted="\{\{chapterVideoMuted\}\}"/);
   assert.match(wxml, /<cover-view class="chapter-video__sound" data-token="\{\{chapterVideo\.token\}\}" catchtap="toggleChapterVideoSound"[^>]*>\{\{chapterVideoMuted \? '开声音' : '关声音'\}\}<\/cover-view>/);

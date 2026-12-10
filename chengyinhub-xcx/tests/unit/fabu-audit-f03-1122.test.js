@@ -1122,7 +1122,7 @@ test('L03-036/066 回填绑定玩法详情：最多 3 个并发，全部回来�
 })
 
 test('L03-111/112/228 章节设置、剧情弹窗、角色、画面风格的内容首次打开才建，之后常驻', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   const wxml = zhSource(dir + 'index.wxml')
   assert.match(wxml, /pop-chapter-settings[^\n]*\n  <block wx:if="\{\{mounted\.chapter\}\}">/)
@@ -1540,7 +1540,7 @@ test('L03-031/061 系统选择器回来后自动只读核对被打断的草稿�
 })
 
 test('L03-099 编辑器图片按槽位走 img.fit，出错退回原图', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   for (const f of ['index.wxml', 'cast-sheet.wxml']) {
     const src = zhSource(dir + f)
@@ -1705,7 +1705,7 @@ test('L03-187 业主默认 A：发布回包时草稿版本已变，按「结果�
 })
 
 test('L03-126 业主默认 A：章节配色按 2026-09-06 的决定用纯色，不再被渐变覆盖', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   const rt = zhSource(dir + 'runtime-editor.wxss')
   assert.doesNotMatch(rt, /atmosphere-swatch--[a-z]+\{background:linear-gradient/)
@@ -1728,7 +1728,7 @@ test('L03-201 业主默认 B：D20 属性与数值编辑共用同一范围，调
 })
 
 test('L03-113/227 业主默认 A：主题详情、画面风格、玩法配置只留「完成」，不再有不撤销的取消/关闭/退出', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/publish/fabu/')
   for (const [file, handler] of [['topic-detail-sheet.wxml', 'closeTopicDetail'], ['look-sheet.wxml', 'closeLookEditor'], ['runtime-editor.wxml', 'closeRuntimeEditor']]) {
     const src = zhSource(dir + file)
@@ -1741,7 +1741,7 @@ test('L03-113/227 业主默认 A：主题详情、画面风格、玩法配置只
 })
 
 test('L03-086 业主默认 A：对白录音可回放、可删除，录音键用麦克风图标', () => {
-  const fs = require('node:fs'), path = require('node:path')
+  const path = require('node:path')
   const cast = require('../../pages/publish/fabu/theme-cast.js')
   const audios = []
   const prevCreate = global.wx.createInnerAudioContext

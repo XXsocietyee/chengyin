@@ -2,7 +2,6 @@
 // 2026-11-03 业主:玩家视图不得出现与 100/50/0 三档相抵的旧退款文字(包括票上存的 refund_rule)。
 const test = require('node:test')
 const assert = require('node:assert')
-const fs = require('fs')
 const path = require('path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const ROOT = path.resolve(__dirname, '../..')

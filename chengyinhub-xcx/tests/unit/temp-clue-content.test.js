@@ -41,6 +41,6 @@ test('线索工具行显示对应剧情段号；未配时提示未配内容', ()
   page.data.storyBeats = [{ id: 1, text: 'x', tag: 'EV04 维护规程', imgs: [] }, { id: 2, text: '', tag: 'EV05 授权链', imgs: [] }, { id: 3, text: '', tag: 'EV04 维护规程', imgs: ['u'] }];
   page._syncClueContent();
   assert.deepEqual(page.data.clueContent, { 'EV04 维护规程': '内容：剧情第1、3段' }, '空段落不算内容');
-  const fs = require('node:fs'), path = require('node:path');
+  const path = require('node:path');
   assert.match(zhSource(path.resolve(__dirname, '../../pages/publish/temp/index.wxml')), /clueContent\[clue\.name\] \|\| '未配内容'/);
 });

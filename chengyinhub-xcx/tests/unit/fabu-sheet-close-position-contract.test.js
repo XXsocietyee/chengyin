@@ -8,7 +8,6 @@
 // 相册证据:CU-M-159 / CU-C-156 走查截图(主题详情弹层、新建节点弹层、编辑章节半屏、发布确认浮层)。
 const assert = require('node:assert/strict');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
-const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 

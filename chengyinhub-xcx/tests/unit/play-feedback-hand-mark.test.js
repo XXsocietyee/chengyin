@@ -1,6 +1,5 @@
 const assert = require('node:assert/strict');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
-const fs = require('node:fs');
 const test = require('node:test');
 
 const play = require('../../pages/play/utils/playkit-questo.js');

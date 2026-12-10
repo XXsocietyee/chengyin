@@ -24,14 +24,6 @@ const judgeHaptic = require('../../utils/judge-haptic.js');
 // 所以手感落在 percent 从 <100 跨到 100 的那一刻,而不是刷新按钮上 ——
 // 刷新只是去取数,取回来还是没达标的话震一下就是骗人。
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false }, // 故事流内嵌:台面画成原型 .gk--inline 卡,走够后收成一条
@@ -78,7 +70,7 @@ Component({
       if (stage && typeof stage.ring === 'function') stage.ring(false);   // 原型判对的那一圈
     },
   },
-  lifetimes: { detached() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } } },
   methods: {
     _groupThousands: groupThousands,   // 纯算法出口,供单测
     _rawCount: rawCount,

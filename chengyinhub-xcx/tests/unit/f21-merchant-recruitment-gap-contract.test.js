@@ -8,7 +8,6 @@
 // 本契约钉住两端:①字段为 true 时标记文案必须出来;②两处列表真的渲染它。
 // 负控:把消费代码或渲染节点删掉,必须判红。
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { zhSource, i18nRequire } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')

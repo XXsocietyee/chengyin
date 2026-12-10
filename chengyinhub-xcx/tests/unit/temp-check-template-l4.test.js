@@ -2,7 +2,6 @@
 const test = require('node:test');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const ctxUtil = require('../../pages/publish/utils/publish/check-context.js');
 const cfg = require('../../pages/publish/utils/publish/advanced-game-config.js');

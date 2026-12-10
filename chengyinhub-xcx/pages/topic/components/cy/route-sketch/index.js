@@ -5,16 +5,8 @@ const I18N_NS = require('../../../i18n/topic.js');
 function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   options: { styleIsolation: 'isolated' },
-  lifetimes: { ready() { this._draw(); }, detached() { this._dead = true; } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, ready() { this._draw(); }, detached() { if (this._i18nOff) this._i18nOff(); this._dead = true; } },
   methods: {
     onTap() { this.triggerEvent('open'); },
     _draw() {

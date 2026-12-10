@@ -2,7 +2,6 @@ const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
-const fs = require('node:fs')
 
 const PAGE_PATH = path.resolve(__dirname, '../../pages/activity/baoming/baoming.js')
 let sandbox

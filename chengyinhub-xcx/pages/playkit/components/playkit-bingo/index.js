@@ -39,14 +39,6 @@ function lineCount(filled) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS)
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff()
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -63,7 +55,7 @@ Component({
     limitSeconds: { type: Number, value: 0 },
   },
   data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); } },
   observers: {
     'show, labels, cellSpecs, filledPositions': function (show, labels) {
       const filledPositions = this.data.filledPositions;

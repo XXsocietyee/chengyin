@@ -8,7 +8,6 @@
 const test = require('node:test')
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const vm = require('node:vm')
 const { createRequire } = require('node:module')
@@ -239,7 +238,6 @@ test('选择玩法：分类标签左右滑、玩法竖排列表(l-misc 业主 ro
 
 // 2026-12-05 弹簧原型 §7:从触发器处长出(横 .9 纵 .6 → 1)走标准弹簧;收起只淡出;原点 = 触发器中心
 test('cy-dropdown 从触发器长出:scale(.9, .6) → 1 标准弹簧,原点在触发器,收起只淡出不过冲', () => {
-  const fs = require('node:fs')
   const path = require('node:path')
   const css = zhSource(path.join(__dirname, '../../components/cy/dropdown/index.wxss'))
   const js = zhSource(path.join(__dirname, '../../components/cy/dropdown/index.js'))

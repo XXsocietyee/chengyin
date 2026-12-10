@@ -1,7 +1,6 @@
 // qx-b5 §27.6 主持预约:只按服务端 reservationState 显示,主持未接受前不开放付款。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const { hostReservationView } = require('../../pages/activity/utils/host-reservation.js');

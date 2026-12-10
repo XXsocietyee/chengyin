@@ -44,14 +44,6 @@ function releaseDot(comp) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline, gkAnswer],
   properties: {
     show: { type: Boolean, value: false },
@@ -89,7 +81,7 @@ Component({
     // 派生:换个键名,别写回被 observer 监听的那几个属性
     revealKind: '', revealHead: '', revealText: '',
   },
-  lifetimes: { detached() { clearFx(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearFx(this); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.myOptionKey || this.data.skipped) return;

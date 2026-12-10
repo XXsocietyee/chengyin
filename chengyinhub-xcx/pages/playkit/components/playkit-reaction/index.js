@@ -54,14 +54,6 @@ function passed(times, goalMs) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     // 打开就开始等变色(原型 KIT.react);false = 等玩家点第一下(恢复类单测钉的旧开局)
@@ -98,7 +90,7 @@ Component({
       if (this.data.autoArm && !this._hidden && !this._detached) this._arm();
     },
   },
-  lifetimes: { detached() { this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._abortRound(); gkResult.clearTimers(this); } },
   pageLifetimes: {
     hide() { this._hidden = true; this._abortRound(); },
     show() { this._hidden = false; },

@@ -4,7 +4,6 @@
 // 相册证据：~/Desktop/城瘾temp优惠券sheet修复验证_20260919/。
 const assert = require('node:assert/strict');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
-const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 

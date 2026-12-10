@@ -4,7 +4,6 @@
 // merchantClosed=false 时照常放行。字符串级提示文案与后端常量同源,这里也一并钉住。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 

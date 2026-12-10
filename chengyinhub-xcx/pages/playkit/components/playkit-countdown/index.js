@@ -41,14 +41,6 @@ function remainSeconds(elapsedMs, totalSeconds) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },
@@ -78,7 +70,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); gkResult.clearTimers(this); } },
   methods: {
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 

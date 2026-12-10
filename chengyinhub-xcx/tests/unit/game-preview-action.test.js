@@ -54,7 +54,7 @@ test('资料预览全题必答，非法选项/超长输入/配置必填头像均
 });
 
 test('D20 作者预览标为试玩不计成绩（一句玩家话，无开发说明），加值来源为模板固定值；正式玩法不自造加值来源', () => {
-  const fs = require('node:fs'); const path = require('node:path');
+  const path = require('node:path');
   const { previewD20Result } = require('../../utils/game-preview-action.js');
   const result = previewD20Result({ rollMode: 'normal', modifier: 3, dc: 10, successText: '成', failText: '败' });
   assert.equal(result.sandbox, true);

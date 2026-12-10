@@ -13,14 +13,6 @@ const TIERS = ['#cfd6e0', '#9b6bff', '#2fd27a', '#F5B301']; // 银 → 紫 → �
 function chars(text) { return String(text || '').split('').map((c, i) => ({ c: c === ' ' ? ' ' : c, d: i * 45 })); }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   options: { styleIsolation: 'isolated' },
   properties: {
     show: { type: Boolean, value: false },
@@ -37,7 +29,7 @@ Component({
   observers: {
     show(v) { if (v) this._start(); else this._stop(); },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); } },
   methods: {
     noop() {},
     _at(ms, fn) { const t = setTimeout(fn, this.data.reducedMotion ? 0 : ms); (this._timers = this._timers || []).push(t); },

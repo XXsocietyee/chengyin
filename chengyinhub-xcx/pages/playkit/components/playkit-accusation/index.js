@@ -46,14 +46,6 @@ const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },
@@ -111,7 +103,7 @@ Component({
       this.setData({ suspects, cur, susCount: suspects.length });
     },
   },
-  lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); releaseSubmit(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._clearFlip(); this._clearEnd(); this._clearPop(); releaseSubmit(this); } },
   methods: {
     _animKind: animKind,
     _pinsOf: pinsOf,

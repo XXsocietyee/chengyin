@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const read = file => zhSource(path.resolve(__dirname, '../../pages/publish/', file)).replace(/<!--[\s\S]*?-->/g, '');
 const topic = read('fabu/topic-detail-sheet.wxml');

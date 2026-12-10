@@ -4,7 +4,6 @@
 const test = require('node:test');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('fs');
 const path = require('path');
 const story = require('../../pages/publish/utils/publish/pro-editor-story.js');
 const cast = require('../../pages/publish/utils/publish/story-cast.js');

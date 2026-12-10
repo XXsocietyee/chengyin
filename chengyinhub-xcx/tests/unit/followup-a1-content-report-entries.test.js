@@ -4,7 +4,6 @@
 // 只对「公开可见、且不是本人的」内容出入口;失败如实 toast。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 

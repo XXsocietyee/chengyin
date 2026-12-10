@@ -5,7 +5,6 @@
 
 const assert = require('assert');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
-const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 

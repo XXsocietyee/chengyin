@@ -54,14 +54,6 @@ const HINT_AT = 3;
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -76,7 +68,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
-  lifetimes: { detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
     failureSeq: function (value) {
       if (!value || !this.data.submitting) return;

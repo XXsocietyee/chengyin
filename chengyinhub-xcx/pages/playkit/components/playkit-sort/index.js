@@ -44,14 +44,6 @@ function canSubmit(rows) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
@@ -121,7 +113,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); clearTimeout(this._fadeT); this._clearWon(); } },
   methods: {
     _moveRow: moveRow,
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },

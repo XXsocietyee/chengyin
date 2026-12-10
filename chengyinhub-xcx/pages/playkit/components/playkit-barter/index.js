@@ -34,14 +34,6 @@ function receipt(data) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },
@@ -120,7 +112,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); gkResult.clearTimers(this); } },
   methods: {
     _render(order) {
       const v = plan.view(config(this.data), order, receipt(this.data));

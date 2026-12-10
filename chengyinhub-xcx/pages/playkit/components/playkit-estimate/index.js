@@ -113,14 +113,6 @@ function nearestIndex(ticks, value) {
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS)
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff()
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -153,7 +145,7 @@ Component({
     gkWon: '',
     gkFlash: false,
   },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.locked) return;

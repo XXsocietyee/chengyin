@@ -152,7 +152,6 @@ test('俱乐部自己发的团(clubId 锁死):不开放公开承接池,上送恒
 // 值默默改成 0,所以一旦 wx:if 漏了对应条件,就会出现一个「点得动、状态还留在屏幕上、
 // 提交时被无声丢弃」的开关 —— 界面在骗人,而行为测试全绿。
 test('step3:「邀请俱乐部带队」在、绑活方法、只对非俱乐部城市定向露出;商家池那条仍在', () => {
-  const fs = require('fs');
   const path = require('path');
   const wxml = zhSource(path.join(__dirname, '../../pages/publish/fabu/step3.wxml'))
     + zhSource(path.join(__dirname, '../../pages/publish/fabu/topic-detail-sheet.wxml'));

@@ -20,14 +20,6 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const { FADE_SWAP_MS } = require('../../../../utils/motion.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },
@@ -64,7 +56,7 @@ Component({
       this._raf = setTimeout(() => this.setData({ rising: true }), 20);
     },
   },
-  lifetimes: { detached() { this._clear(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._clear(); } },
   methods: {
     _clear() {
       if (this._raf) { clearTimeout(this._raf); this._raf = null; }

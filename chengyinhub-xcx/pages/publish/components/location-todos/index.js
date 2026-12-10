@@ -7,14 +7,6 @@ const todos = require('../../utils/publish/location-todos.js');
 const app = getApp();
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   options: { addGlobalClass: true },
   properties: {
     topicId: { type: String, value: '' },
@@ -28,7 +20,7 @@ Component({
     // 没有地点合同(view 为空)或结果没变就不 setData:编辑器每敲一个字都会推一遍 chapters(L04-034)
     chapters(chapters) { this._syncSlots(chapters); }
   },
-  lifetimes: { detached() { this._seq = (this._seq || 0) + 1; } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._seq = (this._seq || 0) + 1; } },
   // 回到编辑页只在两种情况下重读:刚从「换地址」回来,或者首次读取没成功(L04-062)
   pageLifetimes: { show() { if (this.data.topicId && (!this._loaded || this._reloadOnShow)) { this._reloadOnShow = false; this.load(); } } },
   methods: {

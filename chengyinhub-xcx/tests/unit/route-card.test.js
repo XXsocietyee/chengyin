@@ -3,7 +3,6 @@
 const test = require('node:test')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert')
-const fs = require('fs')
 const path = require('path')
 const rc = require('../../pages/play/utils/route-card.js')
 

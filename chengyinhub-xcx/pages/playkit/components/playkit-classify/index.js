@@ -51,14 +51,6 @@ const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -127,7 +119,7 @@ Component({
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { clearTimeout(this._dropT); clearTimeout(this._fadeT); clearCooldown(this); releaseSubmit(this); this._clearWon(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._dropT); clearTimeout(this._fadeT); clearCooldown(this); releaseSubmit(this); this._clearWon(); } },
   methods: {
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */

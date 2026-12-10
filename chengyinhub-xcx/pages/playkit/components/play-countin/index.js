@@ -20,14 +20,6 @@ const GO_MS = 260;
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },
@@ -41,7 +33,7 @@ Component({
   observers: {
     show: function (show) { this._start(show); },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); } },
   pageLifetimes: {
     hide() { this._stop(); this._paused = !!this.data.show; },
     // L02-024

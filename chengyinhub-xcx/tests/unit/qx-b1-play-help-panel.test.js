@@ -2,7 +2,6 @@
 const assert = require('node:assert/strict')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 
 const store = {}
@@ -135,7 +134,6 @@ test('页面接线:任务页进入时读阶梯;旧提示入口与新面板互斥
 })
 
 test('F01:跳过单独放在面板最底下一行,文案「跳过，继续剧情」,提示句末不带句号', () => {
-  const fs = require('fs')
   const path = require('path')
   const wxml = zhSource(path.join(__dirname, '../../pages/play/play-help.wxml'))
   const skipAt = wxml.indexOf('bindtap="tapHelpSkip"')

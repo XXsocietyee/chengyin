@@ -42,14 +42,6 @@ const { withAttempt, freshAttempt, rewardNote } = require('../../utils/sensor-co
 const gkResult = require('../../utils/gk-result.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },
@@ -91,7 +83,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { this._stop(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); gkResult.clearTimers(this); } },
   // 切后台这一轮作废:回来时表还在走,那个成绩不是估出来的
   pageLifetimes: { hide() { this._abort(); } },
   methods: {

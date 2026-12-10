@@ -183,7 +183,7 @@ test('读取本队已签接受清单，轮询保留未提交选择，换场/换�
   host._applyThemeView({...view,sessionId:8,world:{...world,round:3}}); assert.deepEqual(host.data.themePlanAcceptKeys,['p1']);
 });
 test('方案锁定说明：锁定物资仍计入负重；改案只释放方案锁与投票，不承诺释放交易锁', async () => {
-  const fs = require('node:fs'); const path = require('node:path');
+  const path = require('node:path');
   const wxml = zhSource(path.join(__dirname, '../../pages/play/theme-plan-list.wxml'));
   assert.match(wxml, /锁定的物资（交易锁或方案锁）仍在背包里，照常计入负重/);
   const shown = [];

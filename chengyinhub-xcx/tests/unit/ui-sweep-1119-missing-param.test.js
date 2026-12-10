@@ -2,7 +2,6 @@
 // 也不再各写一套「活动链接无效 / 无法打开报名页 / 没有指定俱乐部 …」。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 

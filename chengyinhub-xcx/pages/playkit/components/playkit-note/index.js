@@ -12,14 +12,6 @@ const gkResult = require('../../utils/gk-result.js');
 const { toList } = require('../../utils/kit-list.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -61,7 +53,7 @@ Component({
       });
     },
   },
-  lifetimes: { detached() { kitDraft.flush(this); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); kitDraft.flush(this); gkResult.clearTimers(this); } },
   pageLifetimes: { hide() { kitDraft.flush(this); } },
   methods: {
     onInput(e) {

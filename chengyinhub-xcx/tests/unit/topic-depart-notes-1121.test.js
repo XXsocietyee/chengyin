@@ -2,7 +2,6 @@
 // N2(2026-11-21 新玩家走《这条街没有丢过猫》):活动内容只留故事引子,实用话收进「出发前」;数据条不出假 0。
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 

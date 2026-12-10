@@ -2,7 +2,6 @@
 // 不能带空签名建单换来「缺少报价签名」。
 const { beforeEach, test } = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 

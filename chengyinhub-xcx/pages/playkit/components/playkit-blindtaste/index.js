@@ -20,14 +20,6 @@ const TASTE_SECONDS = 3;
 function startStage(selectedKey, locked) { return selectedKey || locked ? 2 : 0; }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   data: {
     gres: null,   // 就地结果行(utils/gk-result.js):错「不是这一种」2.2s 淡;对 = 「继续」
@@ -86,7 +78,7 @@ Component({
       startCooldown(this, this.data.mistakeCooldownSec);
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearCooldown(this); this._stopTaste(); clearTimeout(this._liftT); clearTimeout(this._peekT); clearTimeout(this._openT); } },
   pageLifetimes: { hide() { if (this.data.eyes === 'closed') this.onEyesOpen(); } },
   methods: {
 

@@ -2,7 +2,6 @@
 const test = require('node:test');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js');
 
@@ -63,7 +62,6 @@ test('playkit 容器把结果字段接到猜数字组件', () => {
 
 // P-09 第三轮(业主):题干在深色上要看得清;结果行不能压在屏幕下沿被截掉。
 test('P-09 第三轮:内嵌玩法块的上内边距至少到故事流顶部渐隐结束处', () => {
-  const fs = require('node:fs')
   const path = require('node:path')
   const wxml = zhSource(path.join(__dirname, '../../pages/play/index.wxml'))
   const wxss = zhSource(path.join(__dirname, '../../pages/play/index.wxss'))
@@ -81,7 +79,6 @@ test('P-09 第三轮:内嵌玩法块的上内边距至少到故事流顶部渐�
 })
 
 test('P-09 第三轮:交过之后滚筒收矮,只留中间那个数', () => {
-  const fs = require('node:fs')
   const path = require('node:path')
   const dir = path.join(__dirname, '../../pages/playkit/components/playkit-estimate')
   // 2026-12-07 kitsB:原型 KIT.estimate 没有滚筒(大数字 + 滑条,一共 54px + 44px 高),交过之后不再需要收矮

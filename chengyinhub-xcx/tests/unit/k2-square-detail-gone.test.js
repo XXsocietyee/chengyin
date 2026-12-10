@@ -3,7 +3,6 @@
 const assert = require('assert');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test');
-const fs = require('fs');
 const path = require('path');
 const read = p => zhSource(path.join(__dirname, '../..', p));
 

@@ -71,14 +71,6 @@ function canSubmit(pairedCount, total) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
@@ -152,7 +144,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); this._clearWon(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._drawT); clearTimeout(this._fadeT); clearCooldown(this); this._clearWon(); } },
   methods: {
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */

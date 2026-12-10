@@ -7,7 +7,6 @@
 // 本契约的核心不是"长得对",而是**把本页的 nav 配置真喂给共享组件的算法**,断言算出来
 // showTitle === true。这样页面一旦把 action 塞回导航条,守卫立刻判红。
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')

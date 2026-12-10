@@ -3,7 +3,6 @@
 // 没有拍照这一步,到店成功后自动打开核销码;有玩法的店流程不变。
 const assert = require('node:assert/strict');
 const { zhSource } = require('../helpers/i18n-zh-source.js');
-const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 

@@ -10,7 +10,6 @@
 //     用户会以为保存 = 重新发布或改公开范围(后端 /api/activity/update 只改内容,不碰 publish_status)。
 
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const { zhSource } = require('../helpers/i18n-zh-source.js');
 const test = require('node:test')

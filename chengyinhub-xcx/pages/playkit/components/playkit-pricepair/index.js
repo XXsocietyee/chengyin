@@ -39,14 +39,6 @@ const paint = (list) => (list || []).map((it, i) => ({
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -71,7 +63,7 @@ Component({
     gkWon: '',
     gkFlash: false,
   },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); gkResult.clearTimers(this); } },
   observers: {
     'show, items, attempts, finished, passed, lastPickId, answerId': function (show, items) {
       if (!show) { this._begunSig = null; this._seenAttempts = null; this._wrong = null; return; }

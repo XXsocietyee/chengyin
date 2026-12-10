@@ -244,7 +244,6 @@ test('非 ready 态点付款不发任何下单请求', () => {
 })
 
 test('模板在非 ready 态不渲染活动卡/金额/报名勾选/付款 CTA', () => {
-  const fs = require('node:fs')
   const path = require('node:path')
   const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
 
@@ -442,7 +441,6 @@ test('候补名额另算售止:拿着未过期 OFFER 的人不被票种截止误
 })
 
 test('模板把「报名已截止」说到人看得见的地方:空态与置灰 CTA 文案都另有出口', () => {
-  const fs = require('node:fs')
   const path = require('node:path')
   const wxml = zhSource(path.join(__dirname, '../../pages/activity/baoming/baoming.wxml'))
 

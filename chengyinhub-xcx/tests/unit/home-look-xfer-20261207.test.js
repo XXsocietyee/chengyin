@@ -2,7 +2,6 @@
 // xfer-20261207 HOME 道:主题票夹 1:1 原型 home.js / home.css;编辑器画面风格的通用外观项(圣诞不在其中)与后端 ThemeLook 同口径。
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const fs = require('fs')
 const path = require('path')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const ROOT = path.join(__dirname, '..', '..')

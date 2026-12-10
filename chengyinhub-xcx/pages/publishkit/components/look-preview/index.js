@@ -16,14 +16,6 @@ const SAMPLE = {
 };
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   // proto-1208 theme:游戏卡 / 按钮直接用玩家页同名类(.lk-card / .lk-btn,发布页 look-tokens.wxss 是玩家页逐字副本),让页面样式进来
   options: { styleIsolation: 'apply-shared' },
   // L04-095:调用方从不传 reduced-motion,改用全站的减少动态偏好(同 creation-success)
@@ -48,7 +40,7 @@ Component({
       this._t = setTimeout(() => this._paint(), this._painted ? 0 : 360);
     },
   },
-  lifetimes: { detached() { this._stop(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._stop(); } },
   methods: {
     // 点卡上的按钮:请宿主用真的游玩页弹窗组件按当前外观弹一次
     onPop() { this.triggerEvent('pop'); },

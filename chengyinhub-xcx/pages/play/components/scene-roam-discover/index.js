@@ -11,16 +11,8 @@ const { firstCategoryName } = require('../../../../utils/category-icon.js')
 const HOT_TAGS = ['夜间友好', '可拍照', '适合组队', '宠物友好', '安静', '适合亲子']
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS)
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff()
-    },
-  },
   data: { keyword: '', activeTag: '', hotTags: HOT_TAGS, list: [], state: 'loading', refreshing: false, errorText: '' },
-  lifetimes: { attached() { this.load() }, detached() { this._loadToken = (this._loadToken || 0) + 1 } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); this.load() }, detached() { if (this._i18nOff) this._i18nOff(); this._loadToken = (this._loadToken || 0) + 1 } },
   methods: {
     load() {
       const token = (this._loadToken || 0) + 1

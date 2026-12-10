@@ -49,14 +49,6 @@ function fanOf(deck, preview, active) {
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS)
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff()
-    },
-  },
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
     show: { type: Boolean, value: false },
@@ -135,7 +127,7 @@ Component({
       else done();
     },
   },
-  lifetimes: { detached() { this._clear(); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._clear(); gkResult.clearTimers(this); } },
   methods: {
 
     _clear() {

@@ -34,14 +34,6 @@ function markedIds(sides) {
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     inline: { type: Boolean, value: false },   // 故事流里就地玩:标对 / 次数用完后卡里一颗「继续」(原型 api.ok / api.done)
@@ -92,7 +84,7 @@ Component({
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
-  lifetimes: { detached() { releaseSubmit(this); this._clearWon(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); releaseSubmit(this); this._clearWon(); } },
   methods: {
     _clearWon() { if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; } },
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */

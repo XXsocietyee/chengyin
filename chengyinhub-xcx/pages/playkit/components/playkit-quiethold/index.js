@@ -13,14 +13,6 @@ const { baseline, thresholds, bandOf, peakOf, pcmPeak, denied } = require('../..
 const { withAttempt, freshAttempt, rewardNote } = require('../../utils/sensor-contract.js');
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   behaviors: [reducedMotionBehavior],
   properties: {
     show: { type: Boolean, value: false },
@@ -51,7 +43,7 @@ Component({
       this._closed = false;
     },
   },
-  lifetimes: { detached() { this._detached = true; this._abort(); } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); this._detached = true; this._abort(); } },
   pageLifetimes: {
     hide() { this._hidden = true; this._abort(); },
     show() { this._hidden = false; },

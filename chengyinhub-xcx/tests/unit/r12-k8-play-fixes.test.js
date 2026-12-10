@@ -4,7 +4,6 @@
 const assert = require('node:assert/strict')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const test = require('node:test')
-const fs = require('node:fs')
 const path = require('node:path')
 const ROOT = path.join(__dirname, '../..')
 const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js')

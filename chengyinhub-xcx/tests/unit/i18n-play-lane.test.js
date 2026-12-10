@@ -84,7 +84,10 @@ test('pages/components that render L attach the dictionary', () => {
     if (!/\{\{[^}]*\bL\./.test(fs.readFileSync(path.join(XCX, rel), 'utf8'))) continue;
     const js = rel.replace(/\.wxml$/, '.js');
     if (!fs.existsSync(path.join(XCX, js))) continue; // <include> fragment: rendered with its host page's data
-    assert.match(fs.readFileSync(path.join(XCX, js), 'utf8'), /attach\(this, I18N_NS\)/, js);
+    const src = fs.readFileSync(path.join(XCX, js), 'utf8');
+    assert.match(src, /attach\(this, I18N_NS\)/, js);
+    // a second `lifetimes:` key would silently drop one of them (the later wins) — L would never be set
+    assert.ok((src.match(/^\s*lifetimes\s*:/gm) || []).length <= 1, js + ' has one lifetimes block');
   }
 });
 

@@ -3,7 +3,6 @@
 const test = require('node:test')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const path = require('node:path')
 const shell = require('../../pages/play/utils/game-shell.js')
 const kitCard = require('../../pages/play/utils/story-kit-card.js')

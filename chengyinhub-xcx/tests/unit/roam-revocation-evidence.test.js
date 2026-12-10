@@ -3,7 +3,6 @@
 const { test } = require('node:test')
 const { zhSource } = require('../helpers/i18n-zh-source.js')
 const assert = require('node:assert/strict')
-const fs = require('node:fs')
 const vm = require('node:vm')
 const crypto = require('node:crypto')
 const { stableJson } = require('../../scripts/uiaudit/trusted-attestation')

@@ -17,14 +17,6 @@ const DONE_MS = 600;   // 原型:翻到最后一张后 600ms 才说「看完了�
 const SEEN_TEXT = '看完了';
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   // qx-u1:侧滑返回读减动效(直接关、不播滑出)
   behaviors: [reducedMotionBehavior, gkInline],
   properties: {
@@ -49,7 +41,7 @@ Component({
     uploadFailure: { type: String, value: '' },
   },
   data: { cur: 0, count: 0, imgIn: true, gres: null, shotOpen: false },
-  lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
     /** 换到第 i 张:先摘掉淡入(回到起点),下一拍装回 —— 过渡把新图带进来 */

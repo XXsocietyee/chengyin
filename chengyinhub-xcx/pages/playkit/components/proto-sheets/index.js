@@ -46,14 +46,6 @@ function snapshot(page) {
 }
 
 Component({
-  lifetimes: {
-    attached() {
-      this._i18nOff = attach(this, I18N_NS);
-    },
-    detached() {
-      if (this._i18nOff) this._i18nOff();
-    },
-  },
   options: { multipleSlots: false },
   properties: {
     kind: { type: String, value: '' },
@@ -66,7 +58,7 @@ Component({
     kind(k) { if (k) this._open(k); else this._close(); },
     reward(r) { if (r && r.t) this._reward(r); },
   },
-  lifetimes: { detached() { clearTimeout(this._t); clearTimeout(this._rt); this._seq = (this._seq || 0) + 1; } },
+  lifetimes: { attached() { this._i18nOff = attach(this, I18N_NS); }, detached() { if (this._i18nOff) this._i18nOff(); clearTimeout(this._t); clearTimeout(this._rt); this._seq = (this._seq || 0) + 1; } },
   methods: {
     /* 获得物品的小卡:从右侧滑进顶栏背包下面,2.6 秒后滑出(原型 .phone.is-mp .rwd) */
     _reward(r) {
