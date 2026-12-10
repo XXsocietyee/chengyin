@@ -36,6 +36,11 @@
           aria-role="button" aria-label="提交标出的条目" aria-disabled="{{!markedCount}}" hover-class="g-btn--press" hover-stay-time="80">
       就标这些
     </view>
+    <!-- 原型:标对 → api.ok('', …, true) 卡里一颗「继续」;次数用完 → foot 换成「继续」(api.done) —— 内嵌也排在卡里,收起后还在 -->
+    <view wx:if="{{inline && (verdict === 'ok' || finished)}}" class="g-btn gk-btn so__cta--in pe pe--up" bindtap="onClose"
+          aria-role="button" aria-label="继续" hover-class="g-btn--press" hover-stay-time="80">
+      继续
+    </view>
   </view>
 
   <view wx:if="{{(verdict === 'ok' || finished) && !inline}}" class="g-btn gk-btn pe pe--up" bindtap="onClose"

@@ -95,6 +95,9 @@
   transform: translate(-50%, -50%);
 }
 .sts__x { position: relative; z-index: 1; display: flex; }
+/* 圆钮右沿 = 正文右沿 */
+.sts__close { margin-right: -15rpx; }
+.sts__scroll::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 
 .sts__scroll { position: relative; flex: 1; min-height: 0; }
 
