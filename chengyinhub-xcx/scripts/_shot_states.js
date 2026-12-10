@@ -1069,7 +1069,7 @@ async function xmasDrive(mp, fx, state) {
       if (typeof c._clear === 'function') c._clear();
       if (c.data.stage !== 'done') c.keepCard();
       if (st === 'xm-pop' && !c.data.lotShow) c.openLottery();
-      return { found: true, stage: c.data.stage, lot: !!c.data.lotShow, cols: c.data.lot && c.data.lot.cols, year: c.data.ev && c.data.ev.year };
+      return { found: true, stage: c.data.stage, lot: !!c.data.lotShow, cols: c.data.lot && c.data.lot.cols, year: c.data.ev && c.data.ev.year, logo: (c.data.xe || {}).logoDark || '' };
     }, state);
     if (r && r.found) return r;
   }
@@ -1087,6 +1087,7 @@ async function shootXmas(mp, OUT, env, manifest) {
       const r = await xmasDrive(mp, xmasFixture(n, env.PHOTO_BASE), state);
       if (!r || !r.found) { const note = 'xmas-finale did not mount: ' + JSON.stringify(r); manifest.push({ name, state, photos: n, notes: [note] }); console.log('skip', name, note); continue; }
       await sleep(1200 + Number(env.SETTLE_MS || 0));   // 收尾页淡入 .45s、照片卡升起 .32s,再等照片载入
+      if (state === 'xm-pop') r.logoOk = await mp.evaluate(() => { const c = getCurrentPages().slice(-1)[0].selectComponent('#xmasFinale'); return c ? (c._logoOk === undefined ? null : c._logoOk) : 'no component'; });   // 抽奖卡字标载没载出来(null = 还没回 load / error)
       await assertPreview(mp);
       await mp.screenshot({ path: path.join(OUT, name + '.png') });
       manifest.push({ name, state, photos: n, view: r, notes: [] });

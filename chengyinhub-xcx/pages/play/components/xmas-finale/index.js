@@ -16,6 +16,7 @@ const { haptic } = require('../../../../utils/motion.js');
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
 const TILE_MS = 160;      // 卡片照片逐格拼上(原型 160ms)
 const W = 1080, H = 1440; // 保存 / 分享图尺寸(原型 xmCardImage)
+const LOT_OUT_MS = 380;    // proto-sheet 收回后卸载(原型 sheet close 380ms)
 const LOT_PX = 354;       // 抽奖白卡在原型里的宽(390 - 弹窗左右 18×2);画到 W 宽,高度按原型排版算
 const BAUBLE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-ui/bauble.svg';   // 原型 XM_BAUBLE
 
@@ -24,7 +25,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOn: false, swing: false, sway: [], flip: false, cardIn: false },
+  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false, cardIn: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -33,7 +34,7 @@ Component({
   },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
-    _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._swingOff = true; clearTimeout(this._swingT); },
+    _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._swingOff = true; clearTimeout(this._swingT); clearTimeout(this._lotT); },
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start() {
       const rm = this.data.reducedMotion;
@@ -129,23 +130,39 @@ Component({
       XE.ensureFont();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
-        ev: XE.view(info), lot: XE.grid(info.photos) });
+        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen())) });
       if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
       this._buzz();
     },
-    /** 参加圣诞抽奖(xm-pop):收尾页压暗留在后面,照片卡从底部弹起 */
+    /** 参加圣诞抽奖(xm-pop):app 标准底部卡(proto-sheet 中性浅卡)从按钮长出,收尾页压暗留在后面 */
     openLottery() {
-      if (this.data.lotShow) return;
-      const rm = this.data.reducedMotion;
-      this.setData({ lotShow: true, lotOn: rm });
-      if (!rm) this._later(() => this.setData({ lotOn: true }), 16);
+      if (this.data.lotShow && !this.data.lotOut) return;
+      clearTimeout(this._lotT);
+      this.setData({ lotShow: true, lotOut: false });
       this._buzz();
     },
+    /** 点空白 / 关闭 / 下拖 / 返回:先让卡收回(out),落定后卸载(同 list-sheet / map-popup 的 380ms) */
     closeLottery() {
-      if (!this.data.lotShow) return;
-      if (this.data.reducedMotion) { this.setData({ lotShow: false, lotOn: false }); return; }
-      this.setData({ lotOn: false });
-      this._later(() => { if (!this.data.lotOn) this.setData({ lotShow: false }); }, 320);
+      if (!this.data.lotShow || this.data.lotOut) return;
+      if (this.data.reducedMotion) { this.setData({ lotShow: false, lotOut: false }); return; }
+      this.setData({ lotOut: true });
+      clearTimeout(this._lotT);
+      this._lotT = setTimeout(() => { if (this.data.lotOut) this.setData({ lotShow: false, lotOut: false }); }, LOT_OUT_MS);
+    },
+    /** 抽奖卡的深色字标没载出来:带一次缓存参数重试(保存的图也跟着用这个地址) */
+    onLogoLoad() { this._logoOk = true; },   // 只给 harness 读(不渲染,不走 setData)
+    onLogoError() {
+      const src = (this.data.xe || {}).logoDark || '';
+      this._logoOk = false;
+      if (!src || /[?&]r=1$/.test(src)) return;
+      this.setData({ xe: Object.assign({}, this.data.xe, { logoDark: src + (src.indexOf('?') >= 0 ? '&' : '?') + 'r=1' }) });
+    },
+    /** 屏幕尺寸(rpx 换算与安全区),给方阵边长定一屏放得下 */
+    _screen() {
+      try {
+        const w = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        return { width: w.windowWidth, height: w.windowHeight, safeBottom: w.safeArea ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0 };
+      } catch (e) { return null; }
     },
     openCards() {
       const rm = this.data.reducedMotion;

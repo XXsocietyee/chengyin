@@ -27,11 +27,27 @@ test('照片方阵:9 张以内 3 列、16 张以内 4 列、25 张以内 5 列,�
     assert.equal(g.cells.length, cols * cols)
     assert.equal(g.size, XE.CARD_RPX)
     assert.ok(Math.abs(g.cell * cols + XE.GAP_RPX * (cols - 1) - XE.CARD_RPX) < 0.1, '方阵大小不随张数变')
+    const s = XE.grid(ph(n), 500)
+    assert.equal(s.size, 500); assert.ok(Math.abs(s.cell * cols + XE.GAP_RPX * (cols - 1) - 500) < 0.1)
     assert.equal(g.count, n)
   }
   const g = XE.grid(ph(30))
   assert.equal(g.cells[0].src, 'p5'); assert.equal(g.cells[24].src, 'p29')
   assert.equal(XE.grid(ph(4)).cells[4].src, '')
+})
+
+test('一屏放下不滚动:方阵边长按屏高算(标准底部卡最高到顶下 192rpx),只随屏幕变、不随照片张数变', () => {
+  assert.equal(XE.fitSize(null), XE.CARD_RPX)
+  assert.equal(XE.fitSize({ width: 390, height: 844, safeBottom: 34 }), XE.CARD_RPX, 'iPhone 14:满尺寸')
+  for (const s of [{ width: 375, height: 667, safeBottom: 0 }, { width: 320, height: 568, safeBottom: 0 }, { width: 390, height: 700, safeBottom: 34 }]) {
+    const size = XE.fitSize(s), k = 750 / s.width
+    assert.ok(size >= XE.MIN_RPX && size <= XE.CARD_RPX)
+    assert.ok(size + XE.CHROME_RPX <= s.height * k - 192 - s.safeBottom * k + 0.5 || size === XE.MIN_RPX, JSON.stringify(s) + ' 放得下')
+  }
+  assert.equal(XE.fitSize({ width: 390, height: 400 }), XE.MIN_RPX)
+  // CHROME_RPX 与样式同步:改了上下距就要一起改
+  const css = read(DIR + 'index.wxss')
+  for (const rule of [/\.xp-hd \{ height: 62rpx;/, /\.xp-grid \{ margin-top: 23rpx;/, /\.xp-meta \{ margin-top: 23rpx; height: 30rpx;/, /\.xp-steps \{ margin-top: 31rpx; height: 34rpx;/, /\.xp-go \{ margin-top: 31rpx; height: 92rpx;/, /\.xp-card \{ padding: 23rpx 23rpx 23rpx;/]) assert.match(css, rule)
 })
 
 test('照片只取玩家本人这一局拍的(节点 picUrl),计数写进收尾句和卡片', () => {
@@ -86,12 +102,17 @@ test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡
   assert.match(css, /\.xy-n \{[^}]*font-weight: 300; line-height: 1; letter-spacing: 27rpx; margin-right: -27rpx;/, '写法 A:字距 14px')
   assert.match(css, /--xe-serif: "CyCormorant", "Cormorant Garamond"[^;]*serif;/)
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
-  assert.match(css, /\.xf--rm[^{]*\.xp, \.xf--rm \.xp-mask \{ transition: none; \}/, '减少动态效果:弹窗不过渡')
-  // 弹窗不滚动:整层 catchtouchmove,底板 overflow hidden,收尾页在弹窗开着时停止滚动;点空白 / ✕ 收起
-  assert.match(wxml, /class="xp-w \{\{lotOn \? 'on' : ''\}\}" catchtouchmove="noop"/)
-  assert.match(css, /\.xp \{[^}]*overflow: hidden;/)
-  assert.match(wxml, /scroll-y="\{\{!lotOn\}\}"/)
-  assert.match(wxml, /class="xp-mask" bindtap="closeLottery"/); assert.match(wxml, /class="xp-x" bindtap="closeLottery"/)
+  // 业主 12-10:弹窗用 app 标准底部卡(proto-sheet 中性浅卡:抓手 / 圆角 / 内边距 / 标准关闭 / 遮罩点空白与下拖收起 / 减少动态效果都由它管),
+  // 不再自画米色底板与 ✕;收尾页在弹窗开着时停止滚动
+  assert.match(wxml, /<proto-sheet wx:if="\{\{lotShow\}\}" show="\{\{lotShow\}\}" out="\{\{lotOut\}\}" neutral light kicker="圣诞抽奖" mask-id="xpMask" reduced-motion="\{\{reducedMotion\}\}" bind:close="closeLottery">/)
+  assert.equal(JSON.parse(read(DIR + 'index.json')).usingComponents['proto-sheet'], '/components/proto-pop/sheet/index')
+  assert.doesNotMatch(wxml + css, /xp-mask|xp-x\b|F4F1EA|#f4f1ea/i, '自画的米色底板 / 关闭钮已退场')
+  assert.match(wxml, /scroll-y="\{\{!lotShow\}\}"/)
+  assert.match(css, /\.xp-card \{[^}]*box-shadow: 0 2rpx 6rpx var\(--xp-sh1\), 0 24rpx 56rpx var\(--xp-sh2\);/, '白卡一层轻影')
+  assert.match(wxml, /<view class="xp" style="width: \{\{lot\.size \+ 46\}\}rpx;">/, '白卡、三步、按钮同宽对齐')
+  // lead 12-10:深色字标在标题行最左,64×32px 写死(行内也写),载不出来重试一次
+  assert.match(wxml, /<view class="xp-hd"><image class="xp-logo" src="\{\{xe\.logoDark\}\}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError"/)
+  assert.match(css, /\.xp-logo \{ flex: none; flex-shrink: 0; width: 123rpx; min-width: 123rpx; height: 62rpx; display: block; \}/)
   assert.match(wxml, /grid-template-columns: repeat\(\{\{lot\.cols\}\}, 1fr\)/)
   // 只在圣诞收尾组件里;游玩页的挂钩不变
   const play = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
@@ -138,10 +159,14 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     assert.equal(c.data.stage, 'done'); assert.equal(c.data.navTop, 48); assert.equal(c.data.ev.year, '2027'); assert.equal(c.data.lot.cols, 4)
     assert.equal(c.data.cards.length, 1)
     assert.match(c.data.xe.logoLight, /xmas-end\/logo-light\.png$/)
-    c.openLottery(); assert.equal(c.data.lotShow, true); assert.equal(c.data.lotOn, true)
+    const dark = c.data.xe.logoDark
+    c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1'); assert.equal(c._logoOk, false)
+    c.onLogoError(); assert.equal(c.data.xe.logoDark, dark + '?r=1', '只重试一次')
+    c.onLogoLoad(); assert.equal(c._logoOk, true)
+    c.openLottery(); assert.equal(c.data.lotShow, true); assert.equal(c.data.lotOut, false)
     // 画布:记下画了什么(白底 + 字标 + 标题 + 码 + 方阵 + 读数),不画卡外的三步和按钮
-    const texts = [], fills = []
-    const ctx = new Proxy({}, { get(t, k) { if (k === 'fillText') return (s) => texts.push(s); if (k === 'fillRect') return (...a) => fills.push(a); if (k === 'measureText') return () => ({ width: 10 }); return t[k] || (() => {}) }, set(t, k, v) { t[k] = v; return true } })
+    const texts = [], fills = [], draws = []
+    const ctx = new Proxy({}, { get(t, k) { if (k === 'fillText') return (s) => texts.push(s); if (k === 'fillRect') return (...a) => fills.push(a); if (k === 'measureText') return () => ({ width: 10 }); if (k === 'drawImage') return (...a) => draws.push(a); return t[k] || (() => {}) }, set(t, k, v) { t[k] = v; return true } })
     const canvas = { getContext: () => ctx, createImage() { const im = { width: 100, height: 100 }; Object.defineProperty(im, 'src', { set() { setTimeout(() => im.onload(), 0) } }); return im } }
     c.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }) })
     c.saveLottery()
@@ -152,7 +177,9 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     assert.ok(texts.join('').includes('圣诞抽奖')); assert.ok(texts.join('').includes('XM27-8K4Q'.split('').join('')))
     assert.ok(texts.includes('上海 · 圣诞颂歌 · 2026.12.24')); assert.ok(texts.includes('7 棵树 · 12 张'))
     assert.ok(!texts.some((t) => /小红书|私信|保存/.test(t)), '卡外的三步不进图')
-    c.closeLottery(); assert.equal(c.data.lotShow, false)
+    assert.ok(draws.some((d) => Math.round(d[3]) === Math.round(64 * 1080 / 354)), '保存的白卡画上了 64px 宽的深色字标')
+    c.closeLottery(); assert.equal(c.data.lotShow, false, '减少动态效果:直接卸载')
+    c.data.reducedMotion = false; c.openLottery(); c.closeLottery(); assert.equal(c.data.lotOut, true, '先让标准底部卡收回'); c._clear()
   } finally { delete global.Component; delete global.wx; delete global.getApp }
 })
 

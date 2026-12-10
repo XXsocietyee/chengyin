@@ -52,7 +52,7 @@
 
   <view wx:else class="xdone xe {{sheetOn ? 'in' : ''}}">
     <!-- 圣诞颂歌收尾页(业主 12-10 定稿 xm-finale):深炭底、亮色字标、2027(写法 A)、金色分隔、祝福、参加圣诞抽奖、我的圣诞卡、图鉴、再走一条 -->
-    <scroll-view scroll-y="{{!lotOn}}" class="xe-sc" enhanced show-scrollbar="{{false}}">
+    <scroll-view scroll-y="{{!lotShow}}" class="xe-sc" enhanced show-scrollbar="{{false}}">
       <view class="xe-in" style="padding-top: {{navTop + 44}}px;">
         <image class="xe-logo" src="{{xe.logoLight}}" mode="aspectFit" aria-label="Merry Christmas" />
         <view class="xy" aria-label="{{ev.year}}"><text class="xy-k" aria-hidden="true">MERRY CHRISTMAS · HAPPY NEW YEAR</text><text class="xy-n" aria-hidden="true">{{ev.year}}</text></view>
@@ -72,22 +72,21 @@
     </scroll-view>
     <view class="xe-back" style="top: {{navTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="xe-backc"><cy-icon name="back" size="36" /></view></view>
 
-    <!-- 圣诞抽奖(xm-pop):收尾页压暗留在后面,底部弹起一张不滚动的照片卡;点空白处或 ✕ 收起。白卡 = 存进相册的那张图 -->
-    <view wx:if="{{lotShow}}" class="xp-w {{lotOn ? 'on' : ''}}" catchtouchmove="noop">
-      <view class="xp-mask" bindtap="closeLottery" hover-class="none" aria-role="button" aria-label="关闭圣诞抽奖" />
-      <view class="xp" role="dialog" aria-label="圣诞抽奖">
-        <view class="xp-x" bindtap="closeLottery" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="xp-xc"><cy-icon name="close" size="24" /></view></view>
+    <!-- 圣诞抽奖(xm-pop):app 标准底部卡 proto-sheet(中性浅卡,抓手 / 圆角 / 留白 / 右上关闭与其他底部卡同一套),从「参加圣诞抽奖」长出;
+         点空白处 / 关闭 / 下拖收起。一屏放下不滚动(方阵边长按屏高算好)。白卡 = 存进相册的那张图 -->
+    <proto-sheet wx:if="{{lotShow}}" show="{{lotShow}}" out="{{lotOut}}" neutral light kicker="圣诞抽奖" mask-id="xpMask" reduced-motion="{{reducedMotion}}" bind:close="closeLottery">
+      <view class="xp" style="width: {{lot.size + 46}}rpx;">
         <view class="xp-card">
-          <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="xp-t">圣诞抽奖</text><text class="xp-codev" user-select aria-label="抽奖码 {{info.code}}">{{info.code}}</text></view>
+          <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError" aria-label="Merry Christmas" /><text class="xp-t">圣诞抽奖</text><text class="xp-codev" user-select aria-label="抽奖码 {{info.code}}">{{info.code}}</text></view>
           <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx; grid-template-columns: repeat({{lot.cols}}, 1fr);" role="list" aria-label="这一晚拍的 {{lot.count}} 张照片">
             <view wx:for="{{lot.cells}}" wx:key="k" class="xp-ph" style="width: {{lot.cell}}rpx; height: {{lot.cell}}rpx;" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view>
           </view>
-          <view class="xp-meta"><text>{{ev.meta}}</text><text>{{ev.count}}</text></view>
+          <view class="xp-meta"><text>{{ev.meta}}</text><text class="xp-n">{{ev.count}}</text></view>
         </view>
         <view class="xp-steps"><text>保存图片</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>发小红书 #城瘾圣诞颂歌</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>私信客服抽奖码</text></view>
-        <view class="xe-btn xe-btn--blk" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>
+        <view class="xp-go" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>
       </view>
-    </view>
+    </proto-sheet>
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">
       <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />
