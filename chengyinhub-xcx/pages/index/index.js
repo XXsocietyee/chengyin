@@ -17,13 +17,8 @@ function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
 }
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-// 2026-12-09 业主:首次打开别一层叠一层 —— 开屏每次只放一条(四条轮换)、最长 10 秒;圣诞弹窗从第二次打开起才出
+// 开屏四条连放,每条≤10秒
 const SPLASH_CAP_MS = 10000;
-function nextAdIndex(count) {
-  let n = 0;
-  try { n = Number(wx.getStorageSync('home_splash_rot')) || 0; wx.setStorageSync('home_splash_rot', n + 1); } catch (e) {}
-  return n % count;
-}
 function countLaunch() {
   let n = 0;
   try { n = (Number(wx.getStorageSync('home_launches')) || 0) + 1; wx.setStorageSync('home_launches', n); } catch (e) {}
@@ -514,8 +509,8 @@ Page({
     that._initHeroVideo();
     that._launches = countLaunch();
     if (onceToday('home_splash_day')) {
-      that.setData({ splashOn: true, splashIdx: nextAdIndex(that.data.ads.length), splashVideo: !that.data.reducedMotion });
-      that._splashTimer = setTimeout(() => that.endSplash(), that.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+      that.setData({ splashOn: true, splashIdx: 0, splashVideo: !that.data.reducedMotion });
+      that._armSplash();
       if (!that.data.reducedMotion) that._checkSplashNetwork();
     } else if (XMAS_ON) {
       that._maybeXmasPop();
@@ -1178,7 +1173,17 @@ Page({
     if (page !== this.data.xmasPage) this.setData({ xmasPage: page });
   },
 
-  nextSplash() { this.endSplash(); },
+  nextSplash() {
+    if (!this.data.splashOn || this.data.splashOut) return;
+    const next = this.data.splashIdx + 1;
+    if (next >= this.data.ads.length) { this.endSplash(); return; }
+    this.setData({ splashIdx: next });
+    this._armSplash();
+  },
+  _armSplash() {
+    if (this._splashTimer) clearTimeout(this._splashTimer);
+    this._splashTimer = setTimeout(() => this.nextSplash(), this.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+  },
   // 开屏结束先整层淡出再卸(transitionend 收尾);减弱动效直接卸
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
@@ -1194,11 +1199,11 @@ Page({
     });
     this._maybeXmasPop();
   },
-  onSplashVideoError() { this.endSplash(); },
+  onSplashVideoError() { this.nextSplash(); },
   _resumeSplash() {
     this._splashPaused = false;
     if (!this.data.splashOn) return;
-    this._splashTimer = setTimeout(() => this.endSplash(), this.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+    this._armSplash();
     if (!this.data.reducedMotion) this.setData({ splashVideo: true });
   },
   _checkSplashNetwork() {
