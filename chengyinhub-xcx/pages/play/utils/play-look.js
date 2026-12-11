@@ -119,11 +119,13 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: cityBg.cityVideoFor(look, !!this.data.reducedMotion), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
       this._syncCityFrame();
     },
+    /** 城市循环片放不了(没上传 / 网络 / 机型):退回静帧,本页不再试 */
+    onCityVideoError() { if (this.data.lookCityVideo) this.setData({ lookCityVideo: '' }); },
     /** 城市静帧按章轮换(第 i 章取 i % 3 帧) */
     _syncCityFrame() {
       const look = this._look, d = this.data || {};
