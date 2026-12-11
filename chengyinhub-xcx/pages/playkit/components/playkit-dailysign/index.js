@@ -2,7 +2,6 @@
 // launch 只保留领取签文；不采集留言或照片。
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
-const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
 const toast = require('../../../../utils/toast.js');
 function openAddress() { return require('../../../../utils/open-address.js') }
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
@@ -26,10 +25,7 @@ const { SLIP, FONT, signPaperPath, signRoundRect, buildSignPoster, pad2, clamp, 
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
-const { ms } = require('../../utils/motion-scale.js');
 /* 原型 accept → api.ok(okText, …, true):判对触感 + 内嵌卡 750ms 后一圈绿闪(gkFlash 峰值 225ms,VERDICT 1210-6 卡不收) */
-const WON_MS = 750;
-const FLASH_MS = 225;
 const mediaDenied = require('../../utils/media-denied.js');
 
 Component({
@@ -57,8 +53,6 @@ Component({
     claimed:     { type: Boolean, value: false },
   },
   data: {
-    flash: false,        // 内嵌卡收下之后那一圈绿闪(原型 gkFlash)
-    gkLook: '',          // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);整屏不带
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
     torn: false,         // 已撕断
@@ -91,8 +85,6 @@ Component({
   },
   lifetimes: {
     attached() {
-      const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
-      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
     },
     detached() { this._clearTimers(); releaseSubmit(this); },
   },
@@ -133,7 +125,6 @@ Component({
     _reset() {
       this._clearTimers();
       this._accepted = false;
-      if (this.data.flash) this.setData({ flash: false });
       this._drag = null;
       this._unlocked = false;
       this.setData({
@@ -141,17 +132,9 @@ Component({
         writing: false, ctaDisabled: true, hint: '',
       });
     },
-    _won() {
-      judgeHaptic.ok(this);
-      if (!this.data.inline || this.data.reducedMotion) return;
-      this._wonT = setTimeout(() => {
-        this._wonT = null; this.setData({ flash: true });
-        this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, ms(FLASH_MS));
-      }, ms(WON_MS));
-    },
+    /** 收下那一下:判对触感(原型 accept → api.ok)。业主 12-11 不再套玩法卡,也就没有卡框那一圈绿闪 */
+    _won() { judgeHaptic.ok(this); },
     _clearTimers() {
-      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
-      if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; }
       if (this._printTimer) { clearTimeout(this._printTimer); this._printTimer = null; }
       if (this._printDoneTimer) { clearTimeout(this._printDoneTimer); this._printDoneTimer = null; }
       if (this._tearTimer) { clearTimeout(this._tearTimer); this._tearTimer = null; }

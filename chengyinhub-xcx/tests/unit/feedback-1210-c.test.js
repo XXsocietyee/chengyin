@@ -276,11 +276,11 @@ test('跨日慢任务:刮开 → 判对触感 + 内嵌卡 750ms 绿闪 225ms(原
   } finally { e.restore(); }
 });
 
-test('今日城市签:收下 → 服务端记下(claimed)那一下判对触感 + 内嵌 750ms 绿闪;重进带 claimed 不震', () => {
+test('今日城市签:收下 → 服务端记下(claimed)那一下判对触感;重进带 claimed 不震(业主 12-11 不套玩法卡,没有卡框绿闪)', () => {
   const e = env();
   try {
     const def = load('dailysign');
-    const inst = mount(def, { show: true, inline: true, writing: true, claimed: false });
+    const inst = mount(def, { show: true, inline: false, writing: true, claimed: false });
     inst._syncStep = () => {};
     inst.onAccept();
     assert.deepEqual(e.buzz, ['medium']);   // 原型 accept 里的 vibrate(20)
@@ -289,18 +289,15 @@ test('今日城市签:收下 → 服务端记下(claimed)那一下判对触感 +
     def.observers.claimed.call(inst, true);
     e.run(60);
     assert.deepEqual(e.buzz, ['light', 'medium']);
-    e.run(750);
-    assert.equal(inst.data.flash, true);
-    e.run(225);
-    assert.equal(inst.data.flash, false);
+    e.run(2000);
+    assert.equal(inst.data.flash, undefined, '没有卡框,也就没有绿闪');
     judgeHaptic.reset(); e.buzz.length = 0;
-    const back = mount(def, { show: true, inline: true, claimed: true });
+    const back = mount(def, { show: true, inline: false, claimed: true });
     back._syncStep = () => {};
     def.observers.claimed.call(back, true);
     e.run(2000);
     assert.deepEqual(e.buzz, []);
-    assert.match(read(KIT + 'playkit-dailysign/index.wxml'), /'gk-skin gks--card ds-card ' \+ gkLook \+ \(flash \? ' ds-card--flash' : ''\)/);
-    assert.match(read(KIT + 'playkit-dailysign/index.wxss'), new RegExp('\\.ds-card\\.ds-card--flash \\{ ' + FLASH.replace(/[.()]/g, '\\$&')));
+    assert.doesNotMatch(read(KIT + 'playkit-dailysign/index.wxml'), /gks--card|ds-card/);
   } finally { e.restore(); }
 });
 
