@@ -2190,7 +2190,7 @@ Page({
         const cv = item.node, ctx = cv.getContext('2d');
         that._dustCanvases = that._dustCanvases || {};
         that._dustCanvases[id] = cv;
-        const dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2;
+        const dpr = Math.min(near ? 3 : 2, (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2);   // WEATHER-LIVE 1211:远景(活天气)像素比封顶 2
         cv.width = item.width * dpr; cv.height = item.height * dpr; ctx.scale(dpr, dpr);
         const W = item.width, H = item.height;
         const loop = () => {
@@ -2198,7 +2198,7 @@ Page({
           if ((!that.data.chapStory.show && !that.data.chapterFull) || that._dust !== seed || that._playDisposed) return;
           // L01-034:被题卡 / 相册 / 全屏玩法盖住,或页面已进后台时不画,隔一会儿再看还盖不盖
           if (that._chfullCovered() || that._themeHidden) { that['_dustWait' + id] = setTimeout(loop, 400); return; }
-          ctx.clearRect(0, 0, W, H); if (protoWorld.handles(that._look)) { if (!near) that._protoWorldFrame(ctx, cv, W, H); that['_raf' + id] = cv.requestAnimationFrame(loop); return; } if (!near && that._look && !that._look.legacy) that._fallWx(Date.now());   // parity-20261207 原型 World 背景(utils/play-look.js)
+          const wl = !near && that._wxl; if (wl && wl.on && Date.now() - wl.at < 30) { that['_raf' + id] = cv.requestAnimationFrame(loop); return; } /* WEATHER-LIVE 1211:活天气封顶 30 帧(上一帧留在画布上) */ ctx.clearRect(0, 0, W, H); if (protoWorld.handles(that._look)) { if (!near) that._protoWorldFrame(ctx, cv, W, H); that['_raf' + id] = cv.requestAnimationFrame(loop); return; } if (!near && that._look && !that._look.legacy) that._fallWx(ctx, W, H);   // parity-20261207 原型 World 背景(utils/play-look.js)
           const off = (that._storyTop || 0);
           // 换景:每帧往目标场景插一步(原型 k=0.025),只在远景那张画布上推进,近景读同一份
           if (!near) that._sceneCur = storyScene.step(that._sceneCur || storyScene.initial(that._sceneTarget || 'city'),

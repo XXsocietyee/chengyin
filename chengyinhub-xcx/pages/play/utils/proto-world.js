@@ -5,6 +5,8 @@
 //   末世:weather.js 的天。黄晴(太阳)、蓝雪、默认雷暴、红雨(WEATHER_OF.red = rain,不再是沙尘)、白雾。
 //         天色渐变 + 右上太阳 + 上沿云银 + 本章照片随 p 上移(oy = -40 - p·40)。雨和雪不画在画布上(画布在开发者工具里会压住字),
 //         交给字下面的 wfx,位置由 wxs/story-lines.wxs 在视图层每帧写。
+// WEATHER-LIVE 1211:天气现在是活的 —— pages/playkit/utils/weather-live.js 在同一张远景画布上现画(云漂、雨雪、闪电、风、雾),
+//         这里的静帧天 + 闪电 + wfx 雨雪只在它没载到、离屏画布不可用或减弱动态时用(WX / VEIL 两边同一份,单测钉住)。
 // 静的一层 backdrop() 导成 JPEG 当 .chfull 背景;动的一层每帧 draw()。城市仍由 city-bg.js 的分时段静帧负责。不碰 DOM。
 'use strict';
 const LC = require('./look-colors.js');
