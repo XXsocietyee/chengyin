@@ -43,11 +43,11 @@ Component({
     title: { type: String, value: '' },
     /* 九个格子。每格 { t, how } —— t 是名字,how 是「怎么点亮」。
        how 不是装饰:扫码格和玩法格要做的事不是一回事,不写清楚玩家会站在店门口发呆。 */
-    cellSpecs: { type: Array, value: [] },
+    cellSpecs: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     // 兼容只给名字的老写法
-    labels: { type: Array, value: [] },
+    labels: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     // 已点亮的位序
-    filledPositions: { type: Array, value: [] },
+    filledPositions: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     lineReward: { type: String, value: '' },
     fullReward: { type: String, value: '' },
     limitSeconds: { type: Number, value: 0 },
@@ -55,8 +55,8 @@ Component({
   data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
   lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
-    'show, labels, cellSpecs, filledPositions': function (show, labels) {
-      const filledPositions = this.data.filledPositions;
+    'show, labels, cellSpecs, filledPositions': function (show, labels) { labels = toList(labels);
+      const filledPositions = toList(this.data.filledPositions);
       if (!show) return;
       const filled = Array.from({ length: 9 }, (_, i) => toList(filledPositions).indexOf(i) >= 0);
       const lines = lineCount(filled);
@@ -66,7 +66,7 @@ Component({
       const full = filled.every(Boolean);
       this.setData({
         cells: Array.from({ length: 9 }, (_, i) => {
-          const spec = (this.data.cellSpecs || [])[i] || {};
+          const spec = toList(this.data.cellSpecs)[i] || {};
           const how = spec.how || '走到即亮';
           return {
             i, no: i + 1, n: (i < 9 ? '0' : '') + (i + 1),

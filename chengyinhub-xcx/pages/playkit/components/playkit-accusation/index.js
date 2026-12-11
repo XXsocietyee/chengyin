@@ -65,18 +65,20 @@ Component({
     title: { type: String, value: '' },
     boardImg: { type: String, value: '' },
     boardAlt: { type: String, value: '' },
-    intro: { type: Array, value: [] },
-    suspectList: { type: Array, value: [] },
-    clues: { type: Array, value: [] },
+    intro: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    suspectList: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    clues: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     outcome: { type: String, value: '' },
     outcomeLabel: { type: String, value: '' },
     pending: { type: Boolean, value: false },
     wrongAttempt: { type: Boolean, value: false },
     retryNote: { type: String, value: '' },
-    screen: { type: Array, value: [] },
+    screen: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
   },
-  data: { suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
+  data: { screenList: [], introList: [], suspects: [], susCount: 0, pins: [], pinCount: 0, cur: 0, outIdx: -1, inIdx: -1, confirmOpen: false, confirmText: '', cfOn: false, cfOut: false, cfCmd: '', cfMs: 1, cfVars: '', clueOpen: -1, illus: '', endOn: false, retryShown: '', errOn: true },
   observers: {
+    screen(v) { this.setData({ screenList: toList(v) }); },   /* 渲染用归一后的副本 screenList(不写回被监听的 screen:那是自触发 observer) */
+    intro(v) { this.setData({ introList: toList(v) }); },   /* 渲染用归一后的副本 introList(不写回被监听的 intro:那是自触发 observer) */
     // 指错(还能再指):那一行字升上来的同时台面过一次红色点阵波(原型 judge → badQuiet → api.bad)
     // FEEDBACK 1210-B:每一次指错那一行都重新升上来(原型 judge():摘 is-show → 回流 → 再挂),不是第一次升、之后就停着
     wrongAttempt(value) {
@@ -114,8 +116,8 @@ Component({
       if (this.data.reducedMotion) { this.setData({ endOn: true }); return; }
       this._endT = setTimeout(() => { this._endT = null; this.setData({ endOn: true }); }, 34);
     },
-    clues: function (clues) { const pins = pinsOf(clues); this.setData({ pins, pinCount: pins.length }); },
-    'show, suspectList': function (show, list) {
+    clues: function (clues) { clues = toList(clues); const pins = pinsOf(clues); this.setData({ pins, pinCount: pins.length }); },
+    'show, suspectList': function (show, list) { list = toList(list);
       if (!show) { this._clearFlip(); this._clearPop(); this.setData({ confirmOpen: false, cfOn: false, cfOut: false, cfCmd: '', clueOpen: -1, outIdx: -1, inIdx: -1 }); return; }
       const suspects = withInitials(list);
       const cur = Math.min(this.data.cur, Math.max(0, suspects.length - 1));

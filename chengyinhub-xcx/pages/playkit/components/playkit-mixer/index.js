@@ -10,6 +10,7 @@ const gkInline = require('../../utils/gk-inline.js');
 const cyToast = require('../../../../utils/toast.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 const BARS = 24;
 
@@ -74,7 +75,7 @@ Component({
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
-    tracks: { type: Array, value: [] },
+    tracks: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     audioBefore: { type: String, value: '' },
     audioAfter: { type: String, value: '' },
     captionBefore: { type: String, value: '' },
@@ -106,7 +107,7 @@ Component({
       if (!value || this.data.locked || !this.data.submitting) return;
       this.setData({ submitting: false });
     },
-    'show, tracks': function (show, tracks) {
+    'show, tracks': function (show, tracks) { tracks = toList(tracks);
       if (!show) { this._signature = ''; this._stopAudio(); clearCooldown(this); gkResult.clearTimers(this); if (this.data.submitting || this.data.cooldownLeft) this.setData({ submitting: false, cooldownLeft: 0, cooldownPct: 0 }); return; }
       const signature = JSON.stringify(tracks || []);
       if (signature === this._signature) return;

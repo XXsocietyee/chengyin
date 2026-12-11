@@ -13,6 +13,8 @@
 
 const reducedMotionBehavior = require('../../../../../behaviors/reduced-motion.js');
 const { holdAccelerometer } = require('../../../../../utils/play-shake.js');
+/* 类数组归一(与 pages/playkit/utils/kit-list.js 同一份;本组件在单测沙箱里只放行固定几个依赖,不能多 require) */
+function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 
 const MAX_TILT_DEG = 11;   // 再大就不像「一张卡」,像玩具
 const PHOTO_SHIFT = 9;     // px,卡面在自己窗口里让位的距离
@@ -64,7 +66,7 @@ function buildPose(tilt) {
 Component({
   behaviors: [reducedMotionBehavior],
   properties: {
-    frames: { type: Array, value: [] },
+    frames: { type: null, value: [] },   /* type:null:拍照取景层按 {{card.frames}} 传进来,页面点路径改 playKit.kit.* 时 Array 型会被重置成 [](守卫 sweep-1211);读的地方都过 toList */
     title: { type: String, value: '' },
     caption: { type: String, value: '' },
     cardStyle: { type: String, value: 'foil' },   // foil 有高光 / plain 无
@@ -82,7 +84,7 @@ Component({
   },
   observers: {
     frames(frames) {
-      const list = Array.isArray(frames) ? frames : [];
+      const list = toList(frames);
       const idx = Math.min(this._spinIdx || 0, Math.max(0, list.length - 1));
       const multi = list.length > 1;
       // 成功或失败都算「结束」:一帧挂了不能让整张卡永远拖不动,那一帧到时候走占位
@@ -188,7 +190,7 @@ Component({
       const idx = this._frameFromDrag(t.clientX - this._spinX0);
       if (idx === null || idx === this._spinIdx) return;
       this._spinIdx = idx;
-      this.setData({ src: this.properties.frames[idx] || '', broken: false });
+      this.setData({ src: toList(this.properties.frames)[idx] || '', broken: false });
     },
 
     onSpinTouchEnd() {

@@ -12,6 +12,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 /** 触点 → 相对底图的百分比坐标。用百分比不用像素:不同机型图的显示尺寸不一样,
  *  报像素过去服务端还得知道客户端画多大,那是把判定条件交给客户端。 */
@@ -57,7 +58,7 @@ Component({
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     imageUrl: { type: String, value: '' },
-    targets: { type: Array, value: [] },      // 只有 id + label,没有坐标
+    targets: { type: null, value: [] },      // 只有 id + label,没有坐标
     total: { type: Number, value: 0 },
     limitSeconds: { type: Number, value: 0 },
     maxTries: { type: Number, value: 0 },
@@ -77,14 +78,14 @@ Component({
       if (!show) { this._begun = false; this._served = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       /* 编辑页试玩没有服务端:命中由作者本机按自己的配置判,写回 targets(found + 点的位置)。
          带着这样的 target 就照它画绿圈、计数,不重开一局;全找到就是「找到了」。正式游玩下发的 targets 不带这些字段。 */
-      const found = (this.data.targets || []).filter(t => t && t.found && Number.isFinite(t.x) && Number.isFinite(t.y));
+      const found = toList(this.data.targets).filter(t => t && t.found && Number.isFinite(t.x) && Number.isFinite(t.y));
       if (found.length) {
         const rings = found.map(t => ({ id: 'f' + t.id, x: t.x, y: t.y, ok: true }));
         this.setData({ rings, foundCount: rings.length, submitting: false });
         if (rings.length >= this.data.total) this._win();
         return;
       }
-      const served = (this.data.targets || []).filter(t => t && t.found).length;
+      const served = toList(this.data.targets).filter(t => t && t.found).length;
       const before = this._served;
       this._served = served;
       if (!this._begun) {

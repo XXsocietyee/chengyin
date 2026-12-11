@@ -485,3 +485,24 @@ test('readKeys:element.data(key) 全局串行(同一元素、跨元素都不并�
   assert.deepEqual(ra, { show: true, acts: [1, 2, 3] });
   assert.deepEqual(rb, { show: false, items: ['x'] });
 });
+
+test('规则 5(sweep-1211):pages/playkit 里 Array 型属性按 {{kit.x}} 传入,本文件没有点路径 setData 也报(游玩页在别的文件里改 playKit.kit.*)', () => {
+  const dir = fixture({
+    'app.json': JSON.stringify({ pages: ['pages/playkit/components/playkit/index'] }),
+    'pages/playkit/components/playkit-barter/index.js': "Component({ properties: { goals: { type: Array, value: [] }, title: String } });",
+    'pages/playkit/components/playkit-barter/index.json': '{"component":true}',
+    'pages/playkit/components/playkit-barter/index.wxml': '<view wx:for="{{goals}}">{{item}}</view>',
+    'pages/playkit/components/playkit/index.json': JSON.stringify({ component: true, usingComponents: { 'cy-playkit-barter': '../playkit-barter/index' } }),
+    'pages/playkit/components/playkit/index.wxml': '<cy-playkit-barter goals="{{kit.goals}}" title="{{kit.title}}" />',
+    'pages/playkit/components/playkit/index.js': "Component({ properties: { kit: { type: Object, value: null } } });",
+  });
+  try {
+    const f = g.staticArrayPropScan(dir);
+    assert.equal(f.length, 1);
+    assert.equal(f[0].kind, 'array-prop-kit-path');
+    assert.equal(f[0].prop, 'goals');
+    assert.equal(f[0].expr, '{{kit.goals}}');
+    fs.writeFileSync(path.join(dir, 'pages/playkit/components/playkit-barter/index.js'), "Component({ properties: { goals: { type: null, value: [] }, title: String } });");
+    assert.deepEqual(g.staticArrayPropScan(dir), []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
