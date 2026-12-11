@@ -106,6 +106,7 @@
   padding: 19rpx 27rpx 15rpx; /* ds-ok 原型 .mg-ds__slip 10px 14px 8px */
   background: #FFFFFF;              /* ds-ok 浅票面,回落 #FFFFFF,与 dailysign-poster.js paper 同值 */
   color: #17191C;                    /* ds-ok 深字,回落 #17191C,与海报 ink 同值 */
+  text-shadow: none;                 /* 票面永远白纸黑字:不继承末世 / 城市故事段的暗晕(业主 12-11:没有风格变化) */
   box-shadow: 0 27rpx 54rpx -12rpx rgba(0, 0, 0, .4), 0 2rpx 4rpx rgba(0, 0, 0, .14); /* ds-ok 原型 0 14px 28px -6px */
 }
 /* 底边锯齿(撕之前就有:上一张撕走留下的) */
