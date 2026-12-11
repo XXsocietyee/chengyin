@@ -660,8 +660,11 @@ function hostSelector(h, ownerData) {
   const dyn = h.clsDyn.map((d) => getPath(ownerData, '{{' + d + '}}')).filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim().split(/\s+/)[0]).filter((c) => /^-?[A-Za-z_][\w-]*$/.test(c));
   const cls = h.cls.concat(dyn);
   if (cls.length) return { sel: '.' + cls.join('.'), how: 'class' };
-  return { sel: h.tag, how: 'tag' };
+  // lead 12-11 DevTools 实测:automator 里自定义组件的「标签」是组件路径(pages/playkit/components/playkit/index),不是 cy-playkit;
+  //   路径里的 / 要转义成 \/ 才能当选择器用。用标签名永远选不到 → 没 id / class 的宿主(故事流里的 cy-playkit)一个都量不到。
+  return { sel: compSel(h.comp), how: 'tag' };
 }
+const compSel = (comp) => String(comp || '').replace(/\\/g, '/').replace(/\.(js|json|wxml)$/, '').replace(/\//g, '\\/');
 
 /**
  * 算一条 WXML 绑定表达式({{!(playKit.show && !playKit.pop)}}、{{kit.type === 'accusation'}})在给定数据上是真是假。
@@ -723,8 +726,8 @@ async function reachHost(scope, h, hs) {
       let z = null;
       try { z = await withTimeout(a.size(), 3000, 'size ' + h.anc); } catch (e) { z = null; }
       if (z && z.width > 0 && z.height > 0) ancVisible = true;
-      let got = await q(a, h.tag);
-      if (!got.length) got = await q(a, h.tag, true);
+      let got = await q(a, compSel(h.comp));
+      if (!got.length) got = await q(a, compSel(h.comp), true);
       insts = insts.concat(got);
     }
   }
@@ -898,7 +901,10 @@ function evaluateShot(model, g, chrome, base, tol) {
     const e = emptyOpen({ open: true, srcLen: o.srcLen, propLen: o.propLen, rows: o.rows });
     if (e) issues.push(Object.assign({ rule: 4, kind: 'open-empty-list', selector: o.host + '[' + o.prop + ']', component: o.comp, source: o.src }, base, e));
   });
-  return { issues, unmeasured };
+  // 同一元素被两条路径量到(页面层 + 组件层)会出两条一样的问题:按规则 + 选择器 + 盒子去重
+  const seen = new Set();
+  const uniqIssues = issues.filter((x) => { const k = JSON.stringify([x.rule, x.kind, x.selector, x.aBox || x.box || '', x.bBox || '']); if (seen.has(k)) return false; seen.add(k); return true; });
+  return { issues: uniqIssues, unmeasured };
 }
 
 /** 一次运行的守卫。harness 用法:const g = createGuard(env, OUT, mode);每拍一张 await g.afterShot(mp, ctx);结束 g.finish() */

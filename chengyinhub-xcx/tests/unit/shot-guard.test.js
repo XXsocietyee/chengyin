@@ -337,7 +337,7 @@ test('规则 1:#308 实拍数值(b7492893 纸本指认,开局)—— 同一行�
 test('afterShot:#308 经 automator 一层层进组件 —— #playKit → $$(\'cy-playkit-accusation\')(分发器里没有 id / class)→ $$(.ac__ghost / .g-btn.ac__go),用实拍数值报出', async () => {
   const B = (r) => fakeEl(r);
   const acc = fakeEl({ left: 0, top: 0, width: 390, height: 844 }, { data: { show: true }, kids: { '.ac__ghost': [B(PROOF_308.ghost)], '.g-btn.ac__go': [B(PROOF_308.go)] } });
-  const kit = fakeEl({ left: 0, top: 0, width: 390, height: 844 }, { data: { show: true }, kids: { 'cy-playkit-accusation': [acc] } });
+  const kit = fakeEl({ left: 0, top: 0, width: 390, height: 844 }, { data: { show: true }, kids: { 'pages\\/playkit\\/components\\/playkit-accusation\\/index': [acc] } });
   const page = { path: 'pages/play/index', __data: {}, data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0,
     $$: async (sel) => (sel === '#playKit' ? [kit] : []) };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
@@ -375,7 +375,7 @@ test('够不到屏上的组件 = GUARD FAIL:宿主没有 id / class、开关为�
   assert.equal(out.ok, false);
   const u = (out.blind[0].unreachedVisible || []).find((x) => x.host === 'cy-playkit-journey-check' && x.line === h.line);
   assert.ok(u, JSON.stringify(out.blind).slice(0, 1500));
-  assert.deepEqual(u.tries.map((t) => t.sel), ['$$ cy-playkit-journey-check', '$$ ' + h.anc, '$$ cy-playkit-journey-check', '$ cy-playkit-journey-check']);
+  assert.deepEqual(u.tries.map((t) => t.sel), ['$$ pages\\/playkit\\/components\\/playkit-journey-check\\/index', '$$ ' + h.anc, '$$ pages\\/playkit\\/components\\/playkit-journey-check\\/index', '$ pages\\/playkit\\/components\\/playkit-journey-check\\/index']);
   assert.ok(lines.some((l) => /^GUARD FAIL: .*on-screen component not reachable/.test(l)), lines.join('\n'));
 });
 
