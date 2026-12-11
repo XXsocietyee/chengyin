@@ -119,7 +119,7 @@ function hangmanPayload(slots, typed, word) {
   if (whole) return { input: whole };
   const out = {};
   const edit = typed || {};
-  for (const slot of slots || []) {
+  for (const slot of (Array.isArray(slots) ? slots : Object.keys(slots || {}).filter((k) => /^\d+$/.test(k)).sort((a, b) => a - b).map((k) => slots[k]))) {   // slots 可能以 {0:…} 进来(组件属性 type:null,sweep-1211)
     if (slot.kind === 'SEPARATOR' || slot.kind === 'PREFILLED') continue;
     const ch = edit[slot.i] != null && edit[slot.i] !== '' ? edit[slot.i] : (slot.kind === 'FILLED' ? slot.ch : '');
     if (!ch) return null;

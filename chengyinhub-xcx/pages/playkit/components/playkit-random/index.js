@@ -22,6 +22,7 @@ const SLOTS = { 1: ['c'], 2: ['l2', 'r2'], 3: ['l', 'c', 'r'] };
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 const OK_TEXT = '完成卡上的任务后继续';   // 原型 api.ok 那一句
 
@@ -53,10 +54,10 @@ Component({
     deckName: { type: String, value: '' },
     /* 商家预览用的一副明牌。每张 { id, title, body } —— 预览没有服务端,
        牌面本来就是商家自己写的,不存在保密问题。 */
-    cards: { type: Array, value: [] },
+    cards: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     /* 线上走这两个:**盒子里有什么服务端不下发**,只给「一共能抽几次」和
        「已经抽到的是什么」。给了 items 这个玩法就没了 —— 抽之前就看得见。 */
-    drawn: { type: Array, value: [] },
+    drawn: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     drawCount: { type: Number, value: 0 },
     // 抽牌请求确定失败(页面 +1):点中的那张放回去,能再点(原来卡在翻着的样子)
     failureSeq: { type: Number, value: 0, observer(v) {
@@ -78,7 +79,7 @@ Component({
     'show, cards, drawn, drawCount': function (show) {
       if (!show) return;
       this._active = 0;
-      const cards = this.data.cards || [];
+      const cards = toList(this.data.cards);
       if (cards.length) {
         this._deck = cards.map((c, i) => ({
           id: c.id || ('c' + i), title: c.title || '', body: c.body || '',
@@ -86,7 +87,7 @@ Component({
         }));
       } else {
         /* 线上这条:没翻开的牌是**盖着的** —— 真标题此刻还没抽出来,服务端也不会提前给。 */
-        const got = this.data.drawn || [];
+        const got = toList(this.data.drawn);
         const total = Math.max(this.data.drawCount || 0, got.length, 1);
         this._deck = [];
         for (let i = 0; i < total; i++) {

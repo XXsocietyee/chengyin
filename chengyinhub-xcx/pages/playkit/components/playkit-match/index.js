@@ -13,6 +13,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkResult = require('../../utils/gk-result.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+const { toList } = require('../../utils/kit-list.js');
 
 /** 一列条目 → 本地行。badge = 它在 pairs 里的序号 +1(0 = 还没连),渲染时按 verdict 上色。 */
 function paintSide(list, side, pairs) {
@@ -74,8 +75,8 @@ Component({
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
-    left: { type: Array, value: [] },
-    right: { type: Array, value: [] },
+    left: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    right: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
@@ -103,7 +104,7 @@ Component({
       if (!value || this.data.passed || !this.data.submitting) return;
       this.setData({ submitting: false });
     },
-    'show, left, right': function (show, left, right) {
+    'show, left, right': function (show, left, right) { left = toList(left); right = toList(right);
       if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify([left, right]);
@@ -161,8 +162,8 @@ Component({
 
     /** 重画两列与角标。判错那一行不在这里撤:原型 match 改线只重画线(draw),api.bad 那一行照旧 2.2s 淡、2.7s 收(FEEDBACK 1210-B)。 */
     _paintPairs(pairs, selected, left, right, freshKey, selectedSide) {
-      const l = left || this.data.left || [];
-      const r = right || this.data.right || [];
+      const l = left || toList(this.data.left);
+      const r = right || toList(this.data.right);
       // ⚠️ pairs 只喂逻辑(拆线 / 提交)不渲染:进 data 就是死数据字段,放实例字段
       this._pairs = pairs;
       const side = selected ? (selectedSide || this._selectedSide || '') : '';

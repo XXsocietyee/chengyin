@@ -17,14 +17,14 @@ Component({
     prompt: { type: String, value: '' },
     maxLength: { type: Number, value: 60 },   // 原型 KIT.note textarea maxlength 60
     // 两份列表都可能以 {0:…} 进来:条数在 JS 里算好,WXML 不读 .length
-    presets: { type: Array, value: [], observer(v) { this.setData({ presetCount: toList(v).length }); } },
-    previous: { type: Array, value: [], observer(v) { this.setData({ prevCount: toList(v).length }); } },     // 前几条:{ text, at }
+    presets: { type: null, value: [], observer(v) { this.setData({ presetCount: toList(v).length }); } },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    previous: { type: null, value: [], observer(v) { this.setData({ prevCount: toList(v).length }); } },     // 前几条:{ text, at }
     mine: { type: String, value: '' },
     done: { type: Boolean, value: false },
     // 写了一半的那句存哪(页面给;空 = 不存)。中途退出重进还在(2026-09-24)
     draftKey: { type: String, value: '' },
   },
-  data: {
+  data: { presetList: [], prevList: [],
     text: '',
     presetCount: 0,
     prevCount: 0,
@@ -33,6 +33,8 @@ Component({
     gkFlash: false,
   },
   observers: {
+    previous(v) { this.setData({ prevList: toList(v) }); },   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
+    presets(v) { this.setData({ presetList: toList(v) }); },   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
       if (!show) {

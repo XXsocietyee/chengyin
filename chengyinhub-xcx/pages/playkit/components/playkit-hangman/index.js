@@ -17,6 +17,7 @@ const { codePoints, hangmanPayload } = require('../../utils/playkit-questo.js');
 const { stripLeadingHandMark } = require('../../utils/hand-mark.js');
 const letterPool = require('../../utils/letter-pool.js');
 const { startCooldown, clearCooldown } = require('../../utils/mistake-cooldown.js');
+const { toList } = require('../../utils/kit-list.js');
 
 const POP_MS = 220;   // 每填一格弹一下:过渡来回的半程(与 --cy-motion-standard 同值)
 
@@ -84,12 +85,12 @@ Component({
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
-    slots: { type: Array, value: [] },
+    slots: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     solved: { type: Boolean, value: false },
     display: { type: String, value: '' },
     feedback: { type: String, value: '' },
     inputMode: { type: String, value: '' },   // 'pool' = 字母池;缺省 / 'keyboard' = 系统键盘(原样)
-    pool: { type: Array, value: [] },          // 服务端候选字(已按本局打乱、已去掉提示移除的干扰字)
+    pool: { type: null, value: [] },          // 服务端候选字(已按本局打乱、已去掉提示移除的干扰字)
     poolShuffle: { type: Boolean, value: false },
     wrongFeedback: { type: String, value: '' },
     howto: { type: String, value: '' },
@@ -159,7 +160,7 @@ Component({
       const word = solved ? (display || doneWord(groups)) : '';
       if (word !== this.data.doneWord) this.setData({ doneWord: word });
     },
-    'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) {
+    'show, slots, solved, inputMode, pool': function (show, slots, solved, inputMode, pool) { slots = toList(slots); pool = toList(pool);
       // L02-037
       if (!show) {
         this._typed = null; this._pending = false; this._pool = null; this._poolSlots = null; this._clearPop(); clearCooldown(this);
@@ -253,15 +254,15 @@ Component({
     },
     /** 字母池重画。字段写死成字面量(不拼 patch):动态 setData 门禁核不出写了哪些顶层字段。 */
     _paintPool(verdict, active, pop) {
-      const v = letterPool.view(this._pool || letterPool.empty(), this.data.slots, this.data.pool, this._poolOpts());
+      const v = letterPool.view(this._pool || letterPool.empty(), toList(this.data.slots), toList(this.data.pool), this._poolOpts());
       this.setData({
         poolOn: true,
         groups: groupCells(v.cells),
         poolRows: v.rows,
-        blankCount: letterPool.fillable(this.data.slots).length,
+        blankCount: letterPool.fillable(toList(this.data.slots)).length,
         overLimit: false,
         submitting: false,
-        canSubmit: !this.data.solved && !!letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots),
+        canSubmit: !this.data.solved && !!letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots)),
         canClear: !this.data.solved && v.filled > 0,
         verdict,
         active,
@@ -277,7 +278,7 @@ Component({
     onPickPool(e) {
       if (this.data.solved || !this.data.poolOn) return;
       const k = Number(e.currentTarget.dataset.k);
-      const res = letterPool.fill(this._pool || letterPool.empty(), this.data.slots, this.data.pool, k, this._poolOpts());
+      const res = letterPool.fill(this._pool || letterPool.empty(), toList(this.data.slots), toList(this.data.pool), k, this._poolOpts());
       if (res.slot < 0) return;
       this._pool = res.state;
       this._paintPool('', this.data.active, res.slot);
@@ -288,7 +289,7 @@ Component({
      *  冷却中先不交,冷却走完再交;刚判错的同一组字不再自动重交(要先退回 / 换字)。 */
     _autoCheck() {
       if (!this.data.poolOn || this.data.solved || this.data.submitting || this.data.cooldownLeft > 0 || !this.data.canSubmit) return;
-      const payload = letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots);
+      const payload = letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots));
       if (!payload || JSON.stringify(payload) === this._wrongKey) return;
       this.onSubmit();
     },
@@ -315,7 +316,7 @@ Component({
       const i = Number(e.currentTarget.dataset.i);
       const filled = codePoints(this.data.typedText).filter((c) => c.trim()).length;
       const n = i >= 0 ? Math.min(Number(e.currentTarget.dataset.n) || 0, filled) : filled;
-      this.setData({ active: i >= 0 ? i : cellAt(this.data.slots, filled), cursor: n, focused: true });
+      this.setData({ active: i >= 0 ? i : cellAt(toList(this.data.slots), filled), cursor: n, focused: true });
     },
     onFocus() {
       if (!this.data.focused) this.setData({ focused: true });
@@ -323,7 +324,7 @@ Component({
     /** 键盘收起:格子退出编辑态,已补的字留着。 */
     onBlur() { this.setData({ focused: false, active: -1 }); },
     onInput(e) {
-      const slots = this.data.slots;
+      const slots = toList(this.data.slots);
       const value = String(e.detail.value || '');
       const chars = codePoints(value).filter((c) => c.trim());
       const limit = editable(slots).length;
@@ -350,11 +351,11 @@ Component({
     onSubmit() {
       if (this.data.solved || this.data.submitting || this.data.cooldownLeft > 0) return;
       if (!this.data.poolOn) {
-        const limit = editable(this.data.slots).length;
+        const limit = editable(toList(this.data.slots)).length;
         const count = codePoints(this.data.typedText).filter((c) => c.trim()).length;
         if (this.data.overLimit || (limit > 0 && count > limit)) return;
       }
-      const payload = this.data.poolOn ? letterPool.hangmanPayload(this._pool || letterPool.empty(), this.data.slots)
+      const payload = this.data.poolOn ? letterPool.hangmanPayload(this._pool || letterPool.empty(), toList(this.data.slots))
         : hangmanPayload(this.data.slots, this._typed, '');
       if (!payload) return;
       this._pending = true;

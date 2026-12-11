@@ -47,8 +47,8 @@ Component({
     inline: { type: Boolean, value: false },   // 故事流里就地玩:过了之后往下走用故事流自己的「继续故事」,本屏不再出第二个「继续」
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
-    items: { type: Array, value: [] },
-    lastOrder: { type: Array, value: [] },
+    items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    lastOrder: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     finished: { type: Boolean, value: false },
@@ -73,7 +73,7 @@ Component({
       if (!value || this.data.passed || this.data.finished || !this.data.submitting) return;
       this.setData({ submitting: false });
     },
-    'show, items': function (show, items) {
+    'show, items': function (show, items) { items = toList(items);
       if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.submitting || this.data.won) this.setData({ submitting: false, won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify(items);
@@ -81,7 +81,7 @@ Component({
       this._configSignature = signature;
       this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       // 排对过就按服务端的上一次提交顺序摆(重进页面也在);本机缓存只兜底同一会话里服务端还没回来的那一下
-      const serverOrder = (this.data.lastOrder || []).length ? this.data.lastOrder : null;
+      const serverOrder = toList(this.data.lastOrder).length ? toList(this.data.lastOrder) : null;
       const kept = this.data.passed && (serverOrder || passedOrders[signature]);
       const rows = kept ? kept.map((id) => paint(items).find((r) => r.id === id)).filter(Boolean) : paint(items);
       this._clearWon();

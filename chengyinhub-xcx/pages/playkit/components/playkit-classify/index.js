@@ -53,8 +53,8 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     prompt: { type: String, value: '' },
-    bins: { type: Array, value: [] },
-    items: { type: Array, value: [] },
+    bins: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
@@ -75,7 +75,7 @@ Component({
     cooldownPct: 0,
   },
   observers: {
-    'show, items, bins': function (show, items, bins) {
+    'show, items, bins': function (show, items, bins) { items = toList(items); bins = toList(bins);
       if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.won) this.setData({ won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
       const signature = JSON.stringify([items, bins]);
