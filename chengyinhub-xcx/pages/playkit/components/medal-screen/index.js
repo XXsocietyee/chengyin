@@ -27,10 +27,10 @@ Component({
   options: { styleIsolation: 'isolated' },
   properties: {
     show: { type: Boolean, value: false },
-    items: { type: Array, value: [] },
+    items: { type: null, value: [] }, /* #298/#314 */
     title: { type: String, value: '' },
     sub: { type: String, value: '' },
-    stats: { type: Array, value: [] },
+    stats: { type: null, value: [] }, /* #298/#314 */
     record: { type: null, value: null },
     primaryText: { type: String, value: '分享战报' },
     secondaryText: { type: String, value: '查看记录' },
@@ -39,10 +39,11 @@ Component({
   },
   data: { on: false, dropped: false, order: [], poses: [], shown: [], sparks: [] },
   observers: {
+    'items, stats'(i, s) { Array.isArray(i) && Array.isArray(s) || this.setData({ items: Object.values(i || {}), stats: Object.values(s || {}) }); },
     'show, items'(show, list) {
       this._clearMotion();
       if (!show) { this.setData({ on: false }); return; }
-      this._order = (list || []).map((_, i) => i);
+      this._order = Object.values(list || {}).map((_, i) => i);
       this._paint();
       this.setData({
         on: false, dropped: !!this.data.reducedMotion, shown: [],

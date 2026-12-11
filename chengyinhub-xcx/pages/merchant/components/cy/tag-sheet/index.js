@@ -16,13 +16,14 @@
 // 商家白(变量继承穿过 isolated 边界),手机深色模式下外观不变。
 const toast = require('../../../../../utils/toast.js');
 const { buildRows, toggleValue, tagIconSrc } = require('./model.js');
+const { toList } = require('../../../../../utils/to-list.js');
 
 Component({
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
-    items: { type: Array, value: [] },      // [{ key, label, icon }]
-    value: { type: Array, value: [] },      // 选中的 key
+    items: { type: null, value: [] },      // [{ key, label, icon }]
+    value: { type: null, value: [] },      // 选中的 key
     max: { type: Number, value: 0 },        // 0 = 不限
     rows: { type: Number, value: 3 },       // 错落行数
     hint: { type: String, value: '' },      // 标题下一行灰字(可选)
@@ -41,6 +42,7 @@ Component({
   },
   observers: {
     value(v) {
+      v = toList(v);   // type:null:{0:…} 进来先归一(不写回属性:WXML 读的是 _sel)
       // L07-079:父层把刚抛出的值写回时不再重复两次 setData
       const sel = (v || []).map(String);
       if (this._layout && sel.join('\u0001') === this.data._sel.join('\u0001')) return;
@@ -57,7 +59,7 @@ Component({
     // 排行(只在列表变化 / 打开时)
     _layoutRows() {
       const d = this.data;
-      const rows = this._mark(buildRows(d.items, d._sel, d.rows));
+      const rows = this._mark(buildRows(toList(d.items), d._sel, d.rows));
       this._layout = rows.map(r => r.map(t => t.key));
       this.setData({ _rows: rows });
     },

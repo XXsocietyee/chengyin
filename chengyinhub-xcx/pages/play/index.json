@@ -14,7 +14,7 @@
     "cy-slide-confirm": "/subpackageRoam/components/cy/slide-confirm/index",
     "cy-fragment": "/pages/play/components/fragment/index",
     "cy-finish-medals": "/pages/play/components/finish-medals/index",
-    "cy-medal-screen": "/pages/play/components/medal-screen/index",
+    "cy-medal-screen": "/pages/playkit/components/medal-screen/index",
     "cy-modal": "/components/cy/modal/index",
     "cy-scene-play-activity-detail": "/subpackageMember/components/cy/scene-play-activity-detail/index",
     "cy-scene-roam-task-list": "/subpackageRoam/components/cy/scene-roam-task-list/index",
@@ -66,6 +66,7 @@
     "cy-map-popup": "/pages/play/components/map-popup/index"
   },
   "componentPlaceholder": {
+    "cy-medal-screen": "view",
     "cy-chapter-flip": "view",
     "cy-walk-mode": "view",
     "cy-slide-confirm": "view",

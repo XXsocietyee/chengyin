@@ -4,6 +4,7 @@
    steps 只来自 /utils/commerce/pass-unlock-view.js(服务端已付订单 + 商品详情);没有的事实没有那一步。
    只用 transition;减少动态效果时每一步直接给终态、不震动。 */
 const { haptic } = require('../../../../utils/motion.js')
+const { toList } = require('../../../../utils/to-list.js');
 
 const ROW_GAP = 320
 const LINK_GAP = 140
@@ -12,13 +13,14 @@ Component({
   options: { styleIsolation: 'isolated' },
   properties: {
     show: { type: Boolean, value: false },
-    steps: { type: Array, value: [] },
+    steps: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
     face: { type: String, value: '' },
     top: { type: Number, value: 88 }, // 「跳过」放在胶囊下面,不和胶囊抢位置
     reducedMotion: { type: Boolean, value: false }
   },
   data: { i: 0, cur: null, on: false, obj: 'scattered', hit: 0, turned: false, open: false, last: false },
   observers: {
+    steps(v) { if (!Array.isArray(v)) this.setData({ steps: toList(v) }); },
     show(v) { if (v) this._begin(); else this._clear() }
   },
   lifetimes: { detached() { this._clear() } },

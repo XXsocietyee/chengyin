@@ -15,6 +15,7 @@
 // overflow:hidden 的卡片或 scroll-view 里,absolute 面板会被裁掉半截。
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const exitMotion = require('../../../behaviors/exit-motion.js');
+const { toList } = require('../../../utils/to-list.js');
 
 // 面板每项高度(rpx)与最大可见项数。露出半项是给用户「还能往下滚」的暗示。
 const ITEM_H_RPX = 88;
@@ -42,7 +43,7 @@ Component({
     gap: {type:Number, value:6},
     panelWidth: {type:Number, value:0},
     measureDelay: {type:Number, value:0},
-    range: { type: Array, value: [] },
+    range: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
     rangeKey: { type: String, value: '' },
     // 两列卡片档:columns=2 时每项渲染为「名称 + 一行说明」卡片;subKey 取说明,reasonKey 取不可选原因
     // (有原因即置灰不可点,原因代替说明显示)。header=true 时面板顶部留一个 header 插槽(分类标签)。
@@ -66,7 +67,7 @@ Component({
   observers: {
     // L10-158:cells 只在说明档(columns > 1)渲染;普通档不再多算一份同样的标签数组。
     'range, rangeKey, subKey, reasonKey, columns': function (range, rangeKey, subKey, reasonKey, columns) {
-      var list = range || [];
+      var list = toList(range);
       var labels = list.map(function (item) {
         if (item === null || item === undefined) return '';
         if (typeof item === 'object') return String(rangeKey ? item[rangeKey] : (item.name || item.label || ''));
