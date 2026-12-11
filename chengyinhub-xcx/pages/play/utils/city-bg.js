@@ -17,9 +17,9 @@ function cityBgFor(look, frame) {
   return BASE + 'city-' + pal + '-' + f + '.jpg';
 }
 
-/** 城市循环片(12-11):每配色一支,静帧当 poster / 回落;动态效果关 = '' */
-function cityVideoFor(look, reduced) {
-  if (reduced || !look || look.legacy || look.style !== 'CYBER') return '';
+/** 城市循环片(12-11) */
+function cityVideoFor(look) {
+  if (!look || look.legacy || look.style !== 'CYBER') return '';
   var pal = PALS[String(look.palette || 'DEFAULT').toUpperCase()] || 'default';
   return BASE + 'city-' + pal + '-loop.mp4';
 }

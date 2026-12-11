@@ -8,26 +8,23 @@ const cityBg = require('../../pages/play/utils/city-bg.js');
 test('CYBER 每个配色一支循环片,与静帧同目录', () => {
   const pals = { DEFAULT: 'default', BLUE: 'blue', RED: 'red', YELLOW: 'yellow', WHITE: 'white' };
   Object.keys(pals).forEach((p) => {
-    const url = cityBg.cityVideoFor({ style: 'CYBER', palette: p }, false);
+    const url = cityBg.cityVideoFor({ style: 'CYBER', palette: p });
     assert.strictEqual(url, cityBg.BASE + 'city-' + pals[p] + '-loop.mp4');
     assert.ok(cityBg.cityBgFor({ style: 'CYBER', palette: p }, 0).startsWith(cityBg.BASE));
   });
 });
 
-test('非城市 / 老主题 / 动态效果关 = 不放片子', () => {
-  assert.strictEqual(cityBg.cityVideoFor({ style: 'PAPER', palette: 'RED' }, false), '');
-  assert.strictEqual(cityBg.cityVideoFor({ style: 'CYBER', legacy: true }, false), '');
-  assert.strictEqual(cityBg.cityVideoFor({ style: 'CYBER', palette: 'BLUE' }, true), '');
-  assert.strictEqual(cityBg.cityVideoFor(null, false), '');
+test('非城市 / 老主题 = 不放片子', () => {
+  assert.strictEqual(cityBg.cityVideoFor({ style: 'PAPER', palette: 'RED' }), '');
+  assert.strictEqual(cityBg.cityVideoFor({ style: 'CYBER', legacy: true }), '');
+  assert.strictEqual(cityBg.cityVideoFor(null), '');
 });
 
 test('两处街景都叠循环片:静帧当 poster,出错回落,不出控件不出声', () => {
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
-  const vids = wxml.match(/<video wx:if="\{\{lookCityVideo\}\}"[^>]*>/g) || [];
+  const vids = wxml.match(/<video wx:if="\{\{lookCityVideo && !reducedMotion\}\}"[^>]*>/g) || []; // 动态效果关 = 不放片子(开关即时生效)
   assert.strictEqual(vids.length, 2);
   vids.forEach((v) => {
     ['poster="{{lookCity}}"', 'autoplay', 'loop', 'muted', 'binderror="onCityVideoError"', 'controls="{{false}}"', 'show-center-play-btn="{{false}}"'].forEach((k) => assert.ok(v.includes(k), k));
   });
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
-  assert.match(js, /toggleReducedMotion\(\)[\s\S]{0,400}lookCityVideo:/);
 });
