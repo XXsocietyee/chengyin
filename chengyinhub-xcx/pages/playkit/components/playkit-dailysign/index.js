@@ -2,7 +2,6 @@
 // launch 只保留领取签文；不采集留言或照片。
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const motion = require('../../../../utils/motion.js');
-const { lookClassOfHost, gkLookClass } = require('../../utils/gk-look-host.js');
 const toast = require('../../../../utils/toast.js');
 function openAddress() { return require('../../../../utils/open-address.js') }
 const { readReducedMotion } = require('../../../../utils/motion-preference.js');
@@ -26,10 +25,7 @@ const { SLIP, FONT, signPaperPath, signRoundRect, buildSignPoster, pad2, clamp, 
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
-const { ms } = require('../../utils/motion-scale.js');
 /* 原型 accept → api.ok(okText, …, true):判对触感 + 内嵌卡 750ms 后一圈绿闪(gkFlash 峰值 225ms,VERDICT 1210-6 卡不收) */
-const WON_MS = 750;
-const FLASH_MS = 225;
 const mediaDenied = require('../../utils/media-denied.js');
 const { toList } = require('../../utils/kit-list.js');
 
@@ -58,10 +54,9 @@ Component({
     claimed:     { type: Boolean, value: false },
   },
   data: { lineList: [],
-    flash: false,        // 内嵌卡收下之后那一圈绿闪(原型 gkFlash)
-    gkLook: '',          // 内嵌时的卡面外观类(r7:原型 .gk--inline × data-look);整屏不带
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
+    pullArmed: false,    // 出完纸、还连着机器:这段时间票自己接住拖拽(catch),别的时候不拦,故事流照常滚(业主 12-11 内嵌进流)
     torn: false,         // 已撕断
     dragging: false,     // 手正按着(关掉过渡,纸跟手)
     paperStyle: '',      // 拖拽中的 transform;松手清空,交回给 css 过渡
@@ -72,7 +67,8 @@ Component({
     timeLabel: '',       // 出票时刻 HH:MM
     hint: '',
     saving: false,       // 正在画票 / 写相册:这段时间按钮是「生成中…」的禁用态,不许连点
-    stagePadTop: 0,      // 胶囊底实测 + 48px 台面留白;0=走 wxss 的 --cy-safe-top 兜底(env 在无刘海机解析为 0,裸 token 会顶太浅)
+    stagePadTop: 0,      // 内容起点 = 胶囊下沿(chrome.contentTop);0=走 wxss 的 --cy-safe-top 兜底
+    backMid: 64,         // 返回钮 / 标题的中线 = 胶囊中线(与 play-stage 同口径)
   },
   observers: {
     'show': function (show) { if (show) this._open(); else this._reset(); },
@@ -84,6 +80,10 @@ Component({
       // 只认本机刚「收下」的那一下(重进带着 claimed=true 不震不闪)
       if (claimed && this._accepted) { this._accepted = false; this._won(); }
     },
+    'printed, printing, torn': function (printed, printing, torn) {
+      const pullArmed = !!printed && !printing && !torn;
+      if (pullArmed !== this.data.pullArmed) this.setData({ pullArmed });
+    },
     'serialLabel': function (serial) { this.setData({ bars: buildBars(serial) }); },
     'lines': function (lines) {
       lines = toList(lines);
@@ -94,8 +94,6 @@ Component({
   },
   lifetimes: {
     attached() {
-      const gkLook = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
-      if (gkLook !== this.data.gkLook) this.setData({ gkLook });
     },
     detached() { this._clearTimers(); releaseSubmit(this); },
   },
@@ -108,7 +106,12 @@ Component({
         let windowInfo; let menuButtonInfo;
         try { windowInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) {}
         try { menuButtonInfo = wx.getMenuButtonBoundingClientRect(); } catch (e) {}
-        this.setData({ stagePadTop: resolveMenuChrome(windowInfo, menuButtonInfo).contentTop + 48 });
+        // lead 12-11:顶栏与别的整屏玩法同一行(返回 + 标题中线对准胶囊中线,= play-stage backMid);内容紧跟胶囊下沿(chrome.contentTop),
+        // 不再在 contentTop 下面再垫 48px + 一行流内顶栏(那样顶上空出 85pt 一条黑带)
+        const chrome = resolveMenuChrome(windowInfo, menuButtonInfo);
+        let backMid = ((windowInfo && windowInfo.statusBarHeight) || 20) + 20;
+        if (menuButtonInfo && menuButtonInfo.height > 0) backMid = Math.round(menuButtonInfo.top + menuButtonInfo.height / 2);
+        this.setData({ stagePadTop: chrome.contentTop, backMid });
       }
       const now = new Date();
       const timeLabel = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -136,7 +139,6 @@ Component({
     _reset() {
       this._clearTimers();
       this._accepted = false;
-      if (this.data.flash) this.setData({ flash: false });
       this._drag = null;
       this._unlocked = false;
       this.setData({
@@ -144,17 +146,9 @@ Component({
         writing: false, ctaDisabled: true, hint: '',
       });
     },
-    _won() {
-      judgeHaptic.ok(this);
-      if (!this.data.inline || this.data.reducedMotion) return;
-      this._wonT = setTimeout(() => {
-        this._wonT = null; this.setData({ flash: true });
-        this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, ms(FLASH_MS));
-      }, ms(WON_MS));
-    },
+    /** 收下那一下:判对触感(原型 accept → api.ok)。业主 12-11 不再套玩法卡,也就没有卡框那一圈绿闪 */
+    _won() { judgeHaptic.ok(this); },
     _clearTimers() {
-      if (this._wonT) { clearTimeout(this._wonT); this._wonT = null; }
-      if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; }
       if (this._printTimer) { clearTimeout(this._printTimer); this._printTimer = null; }
       if (this._printDoneTimer) { clearTimeout(this._printDoneTimer); this._printDoneTimer = null; }
       if (this._tearTimer) { clearTimeout(this._tearTimer); this._tearTimer = null; }
