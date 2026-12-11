@@ -91,8 +91,10 @@ test('素材走 OSS xfer-20261207/xmas-end,harness 可经 globalData.xmasEndBase
 test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡 / 图鉴成为页上的两行;入口只在圣诞收尾组件里', () => {
   const wxml = read(DIR + 'index.wxml'), css = read(DIR + 'index.wxss'), js = read(DIR + 'index.js')
   assert.match(wxml, /wx:if="\{\{stage === 'garland'\}\}"/); assert.match(wxml, /wx:elif="\{\{stage === 'card'\}\}"/)
-  for (const t of ['MERRY CHRISTMAS · HAPPY NEW YEAR', '圣诞快乐，新年快乐！', '城瘾 · 圣诞颂歌', '参加圣诞抽奖', '我的圣诞卡', '图鉴', '再走一条', '圣诞抽奖', '保存图片', '发小红书 #城瘾圣诞颂歌', '私信客服抽奖码']) assert.ok(wxml.includes(t), t)
-  assert.ok(wxml.indexOf('参加圣诞抽奖') < wxml.indexOf('>我的圣诞卡<') && wxml.indexOf('>我的圣诞卡<') < wxml.indexOf('图鉴</text>') && wxml.indexOf('图鉴</text>') < wxml.indexOf('>再走一条<'))
+  for (const t of ['MERRY CHRISTMAS · HAPPY NEW YEAR', '圣诞快乐，新年快乐！', '城瘾 · 圣诞颂歌', '领圣诞照片卡', '我的圣诞卡', '图鉴', '再走一条', '圣诞照片卡', '保存图片', '分享给朋友', '凭领取码联系客服']) assert.ok(wxml.includes(t), t)
+  // 业主 12-11「softened」:不出现「抽奖」字样,不引导去小红书(审核风险)
+  assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), />[^<]*(抽奖|小红书)[^<]*</)
+  assert.ok(wxml.indexOf('领圣诞照片卡') < wxml.indexOf('>我的圣诞卡<') && wxml.indexOf('>我的圣诞卡<') < wxml.indexOf('图鉴</text>') && wxml.indexOf('图鉴</text>') < wxml.indexOf('>再走一条<'))
   assert.match(wxml, /\{\{info\.code\}\}<\/text><\/view>/, '抽奖码 = 领取码,在卡片标题行右边')
   const done = wxml.slice(wxml.indexOf('class="xdone xe'), wxml.indexOf('<!-- 我的圣诞卡(原型 xmCards'))
   assert.ok(done.length > 1000)
@@ -104,7 +106,7 @@ test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
   // 业主 12-10:弹窗用 app 标准底部卡(proto-sheet 中性浅卡:抓手 / 圆角 / 内边距 / 标准关闭 / 遮罩点空白与下拖收起 / 减少动态效果都由它管),
   // 不再自画米色底板与 ✕;收尾页在弹窗开着时停止滚动
-  assert.match(wxml, /<proto-sheet wx:if="\{\{lotShow\}\}" show="\{\{lotShow\}\}" out="\{\{lotOut\}\}" neutral light kicker="圣诞抽奖" mask-id="xpMask" reduced-motion="\{\{reducedMotion\}\}" bind:close="closeLottery">/)
+  assert.match(wxml, /<proto-sheet wx:if="\{\{lotShow\}\}" show="\{\{lotShow\}\}" out="\{\{lotOut\}\}" neutral light kicker="圣诞照片卡" mask-id="xpMask" reduced-motion="\{\{reducedMotion\}\}" bind:close="closeLottery">/)
   assert.equal(JSON.parse(read(DIR + 'index.json')).usingComponents['proto-sheet'], '/components/proto-pop/sheet/index')
   assert.doesNotMatch(wxml + css, /xp-mask|xp-x\b|F4F1EA|#f4f1ea/i, '自画的米色底板 / 关闭钮已退场')
   assert.match(wxml, /scroll-y="\{\{!lotShow\}\}"/)
@@ -174,9 +176,9 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     assert.deepEqual(saved, ['/tmp/lot.jpg'])
     assert.equal(canvas.width, 1080)
     assert.ok(canvas.height > 1080 && canvas.height < 1440, '白卡比例(原型 354 × ~419)')
-    assert.ok(texts.join('').includes('圣诞抽奖')); assert.ok(texts.join('').includes('XM27-8K4Q'.split('').join('')))
+    assert.ok(texts.join('').includes('圣诞照片卡')); assert.ok(texts.join('').includes('XM27-8K4Q'.split('').join('')))
     assert.ok(texts.includes('上海 · 圣诞颂歌 · 2026.12.24')); assert.ok(texts.includes('7 棵树 · 12 张'))
-    assert.ok(!texts.some((t) => /小红书|私信|保存/.test(t)), '卡外的三步不进图')
+    assert.ok(!texts.some((t) => /小红书|私信|分享|联系客服|保存/.test(t)), '卡外的三步不进图')
     assert.ok(draws.some((d) => Math.round(d[3]) === Math.round(64 * 1080 / 354)), '保存的白卡画上了 64px 宽的深色字标')
     c.closeLottery(); assert.equal(c.data.lotShow, false, '减少动态效果:直接卸载')
     c.data.reducedMotion = false; c.openLottery(); c.closeLottery(); assert.equal(c.data.lotOut, true, '先让标准底部卡收回'); c._clear()
