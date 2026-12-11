@@ -28,8 +28,8 @@
   color: var(--cy-color-text-primary);
 }
 
-/* ── 顶栏:圆按钮 + 居中标题 ── */
-.ds__nav { display: flex; align-items: center; justify-content: space-between; }
+/* ── 顶栏:只剩整屏的圆返回钮(业主 12-11:标题与日期只在票面上写一次) ── */
+.ds__nav { display: flex; align-items: center; justify-content: flex-start; }
 .ds__navbtn {
   width: 88rpx; height: 88rpx;
   display: flex; align-items: center; justify-content: center;
@@ -38,10 +38,6 @@
   box-shadow: 0 2rpx 8rpx rgba(20, 22, 26, .12); /* ds-ok 圆钮落在台面上的影 */
   color: var(--gk-ink, #17191C); /* ds-ok 无外观回落热敏字 #17191C,同海报 ink */
 }
-.ds__navbtn--ghost { background: transparent; box-shadow: none; }
-.ds__navt { display: flex; flex-direction: column; align-items: center; }
-.ds__navb { font-size: var(--cy-type-card-title); font-weight: 600; }
-.ds__navs { margin-top: 4rpx; font-size: var(--cy-type-label); color: var(--gk-mute, #8A9099); } /* ds-ok 无外观回落淡墨 #8A9099,同海报 faint */
 
 /* ── 打印机:拉丝银厚板 + 内凹出纸槽 ── */
 .ds__printer {
@@ -211,3 +207,7 @@
 .ds-card.ds-card--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 80rpx rgba(52, 199, 89, .55); transition: box-shadow .22s ease-out; }   /* ds-ok 原型 gkFlash 峰值,同 gk-kit .gk--flash */
 .ds-card__t { margin-bottom: 27rpx; }   /* ds-ok 原型 .gk__t 下距 14px */
 .ds-card .ds--embed { margin: 0; }
+/* 业主 12-11「已经是弹窗了,不用再套一层今日城市签」:卡里不要第二层台面 —— 没有台面底(.ds__bg 不出)、圆角、裁切、内距;
+   打印机与小票直接落在卡面(卡面色跟外观走,票面仍是自己的纸色);提示字读卡面墨色 */
+.ds--flat { border-radius: 0; overflow: visible; }
+.ds--flat .ds__stage { padding: 0; color: var(--gk-ink, inherit); }
