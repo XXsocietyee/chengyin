@@ -1,0 +1,59 @@
+{
+  "miniVersion": "v2",
+  "name": "%name%",
+  "version": "1.0.0",
+  "versionCode": 1,
+  "i18nFilePath": "i18n",
+  "mini-ios": {
+    "sdkVersion": "1.6.10",
+    "toolkitVersion": "0.0.9",
+    "useExtendedSdk": {
+      "WeAppOpenFuns": true,
+      "WeAppNetwork": false,
+      "WeAppBluetooth": false,
+      "WeAppMedia": true,
+      "WeAppLBS": true,
+      "WeAppOthers": true,
+      "WeAppLive": false
+    },
+    "enableVConsole": "close",
+    "icons": {
+      "mainIcon120": "",
+      "mainIcon180": "",
+      "spotlightIcon80": "",
+      "spotlightIcon120": "",
+      "settingsIcon58": "",
+      "settingsIcon87": "",
+      "notificationIcon40": "",
+      "notificationIcon60": "",
+      "appStore1024": ""
+    },
+    "splashScreen": {
+      "customImage": ""
+    },
+    "privacy": {
+      "enable": false
+    },
+    "enableOpenUrlNavigate": true,
+    "privateDescriptions": {
+      "NSCameraUsageDescription": "%cameraDesc%",
+      "NSPhotoLibraryUsageDescription": "%photoLibraryDesc%",
+      "NSPhotoLibraryAddUsageDescription": "%photoLibraryAddDesc%",
+      "NSLocationWhenInUseUsageDescription": "%locationWhenInUseDesc%",
+      "NSLocationAlwaysAndWhenInUseUsageDescription": "%locationAlwaysDesc%",
+      "NSLocationAlwaysUsageDescription": "%locationAlwaysDesc%",
+      "NSMicrophoneUsageDescription": "%microphoneDesc%"
+    },
+    "customInfoPlist": {
+      "ITSAppUsesNonExemptEncryption": false
+    },
+    "officialPlugins": {
+      "imPush": {
+        "enable": false
+      }
+    },
+    "buildCloud": {
+      "useRemote": false
+    }
+  }
+}
