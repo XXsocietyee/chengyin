@@ -20,8 +20,10 @@ test('不套玩法卡:没有眉标 / ⚡ 角标 / 卡框;没有第二个「今�
   assert.equal(shown.length, 1, '可见的「今日城市签」只有票面那一个');
   assert.match(w, /<view class="ds__row"><text class="ds__t">今日城市签<\/text><text class="ds__d">\{\{dateLabel\}\}<\/text><\/view>/);
   assert.equal((w.match(/\{\{dateLabel\}\}/g) || []).length, 1, '日期只写一次');
-  // 整屏顶栏 = 原型 .tophd:返回 + 玩法名
-  assert.match(w, /<view class="ds__nav" wx:if="\{\{!inline\}\}">\s*<view class="ds__navbtn" bindtap="onClose"[\s\S]*?<\/view>\s*<text class="ds__navt">每日签到<\/text>/);
+  // 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title + cy-back.wxss):返回 + 玩法名在胶囊那一行(top = 胶囊中线)
+  assert.match(w, /<view wx:if="\{\{!inline\}\}" class="ds__back cyb cyb--full cyb--at" style="top:\{\{backMid\}\}px" bindtap="onClose"/);
+  assert.match(w, /<view wx:if="\{\{!inline\}\}" class="ds__title cyb-t" style="top:\{\{backMid\}\}px">每日签到<\/view>/);
+  assert.doesNotMatch(w, /ds__nav/, '不再有占流的顶栏行');
   const js = read(DIR + 'index.js');
   assert.doesNotMatch(js, /gkLook|lookClassOfHost|flash/);
 });
@@ -54,4 +56,43 @@ test('流程不动:出票 → 撕 → 刮 → 收下;没签文先收下(#313)', 
   const w = read(DIR + 'index.wxml');
   assert.match(read(DIR + 'index.wxss'), /calc\(var\(--cy-space-4\) \+ max\(var\(--cy-safe-bottom, 0px\), env\(safe-area-inset-bottom\)\)\)/, '提示行在安全区之上');
   for (const k of ['ds__printer', 'ds__paper', 'cy-scratch', 'ds__lock', 'ds__hint', 'ds__alt', 'ds__cta', '收下这张签', '保存到相册']) assert.ok(w.includes(k), k);
+});
+
+test('lead 12-11 顶栏在胶囊那一行:backMid = 胶囊中线,内容起点 = 胶囊下沿(不再 +48 再加一行顶栏)', () => {
+  const css = read(DIR + 'index.wxss');
+  assert.match(css, /@import "\/pages\/playkit\/style\/cy-back\.wxss";/);
+  assert.match(css, /\.ds__back, \.ds__title \{ position: absolute; z-index: 2; \}/);
+  const js = read(DIR + 'index.js');
+  assert.match(js, /if \(menuButtonInfo && menuButtonInfo\.height > 0\) backMid = Math\.round\(menuButtonInfo\.top \+ menuButtonInfo\.height \/ 2\);/);
+  assert.match(js, /this\.setData\(\{ stagePadTop: chrome\.contentTop, backMid \}\);/);
+  assert.doesNotMatch(js, /contentTop \+ 48/);
+  // 行为:挂上时按胶囊算
+  let def = null; const pc = global.Component, pb = global.Behavior, pw = global.wx;
+  global.Behavior = (b) => b; global.Component = (d) => { def = d; };
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, statusBarHeight: 47 }), getMenuButtonBoundingClientRect: () => ({ top: 51, bottom: 83, height: 32, left: 296, right: 383, width: 87 }), getStorageSync: () => '' };
+  const file = path.join(ROOT, DIR + 'index.js'); delete require.cache[require.resolve(file)];
+  try { require(file); } finally { global.Component = pc; global.Behavior = pb; }
+  const realST = global.setTimeout; global.setTimeout = () => 0;
+  try {
+    const c = Object.assign({ data: Object.assign({}, def.data, { show: true, inline: false, lines: [], revealed: false }), setData(p) { Object.assign(this.data, p); } }, def.methods);
+    c._open();
+    assert.equal(c.data.backMid, 67, '胶囊中线 51 + 32/2');
+    assert.ok(c.data.stagePadTop >= 83 && c.data.stagePadTop < 83 + 48, '内容紧跟胶囊下沿:' + c.data.stagePadTop);
+  } finally { global.setTimeout = realST; global.wx = pw; }
+});
+
+test('lead 12-11 出纸 / 撕的时候没有刮层画布(画布跟不住票的位移):票停稳(torn)或已揭示才挂 cy-scratch,之前是同色 CSS 灰块', () => {
+  const w = read(DIR + 'index.wxml');
+  assert.match(w, /<cy-scratch wx:if="\{\{torn \|\| revealed\}\}" class="ds__scratch" cover-color="#C9CDD3"/);
+  assert.match(w, /<view wx:else class="ds__poem ds__poem--coat" aria-hidden="true">/);
+  assert.match(read(DIR + 'index.wxss'), /\.ds__poem--coat \{ background: #C9CDD3; color: transparent; min-height: 96rpx; \}/);
+  // 出纸中(printing)/ 出完还连着(printed、未撕):torn=false → 不挂画布;「先撕下来」那层照旧在上面
+  const showCanvas = (st) => !!(st.torn || st.revealed);
+  assert.equal(showCanvas({ printing: true, printed: true, torn: false, revealed: false }), false);
+  assert.equal(showCanvas({ printing: false, printed: true, torn: false, revealed: false }), false);
+  assert.equal(showCanvas({ torn: true, revealed: false }), true);
+  assert.equal(showCanvas({ torn: false, revealed: true }), true, '已领过直接是撕好的票');
+  assert.match(w, /<view class="ds__lock" wx:if="\{\{\(!torn \|\| noLine\) && !revealed\}\}"/);
+  // 组件:撕断先停稳(280ms 后才置 torn),所以画布挂上时量到的是静止的位置
+  assert.match(read(DIR + 'index.js'), /this\._tearTimer = setTimeout\(\(\) => \{\n\s*this\.setData\(\{ torn: true, paperStyle: ''/);
 });

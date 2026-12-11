@@ -66,7 +66,8 @@ Component({
     timeLabel: '',       // 出票时刻 HH:MM
     hint: '',
     saving: false,       // 正在画票 / 写相册:这段时间按钮是「生成中…」的禁用态,不许连点
-    stagePadTop: 0,      // 胶囊底实测 + 48px 台面留白;0=走 wxss 的 --cy-safe-top 兜底(env 在无刘海机解析为 0,裸 token 会顶太浅)
+    stagePadTop: 0,      // 内容起点 = 胶囊下沿(chrome.contentTop);0=走 wxss 的 --cy-safe-top 兜底
+    backMid: 64,         // 返回钮 / 标题的中线 = 胶囊中线(与 play-stage 同口径)
   },
   observers: {
     'show': function (show) { if (show) this._open(); else this._reset(); },
@@ -100,7 +101,12 @@ Component({
         let windowInfo; let menuButtonInfo;
         try { windowInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) {}
         try { menuButtonInfo = wx.getMenuButtonBoundingClientRect(); } catch (e) {}
-        this.setData({ stagePadTop: resolveMenuChrome(windowInfo, menuButtonInfo).contentTop + 48 });
+        // lead 12-11:顶栏与别的整屏玩法同一行(返回 + 标题中线对准胶囊中线,= play-stage backMid);内容紧跟胶囊下沿(chrome.contentTop),
+        // 不再在 contentTop 下面再垫 48px + 一行流内顶栏(那样顶上空出 85pt 一条黑带)
+        const chrome = resolveMenuChrome(windowInfo, menuButtonInfo);
+        let backMid = ((windowInfo && windowInfo.statusBarHeight) || 20) + 20;
+        if (menuButtonInfo && menuButtonInfo.height > 0) backMid = Math.round(menuButtonInfo.top + menuButtonInfo.height / 2);
+        this.setData({ stagePadTop: chrome.contentTop, backMid });
       }
       const now = new Date();
       const timeLabel = pad2(now.getHours()) + ':' + pad2(now.getMinutes());

@@ -1,4 +1,5 @@
 @import '../../../../style/addr-tap.wxss';
+@import "/pages/playkit/style/cy-back.wxss"; /* 整屏顶栏:与 play-stage 同一套返回钮 + 标题 */
 /* cy-playkit-dailysign · 今日城市签(2026-09-05 重做:打印机 + 热敏小票)
  *
  * 业主 12-11:今日城市签永远是白纸黑字,四个外观一样;打印机是中性金属;不读任何外观变量(--gk-*)。
@@ -28,17 +29,9 @@
   color: var(--cy-color-text-primary);
 }
 
-/* ── 顶栏:只剩整屏的圆返回钮(业主 12-11:标题与日期只在票面上写一次) ── */
-.ds__nav { display: flex; align-items: center; justify-content: flex-start; gap: 20rpx; }
-.ds__navt { font-size: var(--cy-type-body); font-weight: 700; }   /* ds-ok 原型 .tophd__t 14.5px / 700 */
-.ds__navbtn {
-  width: 88rpx; height: 88rpx;
-  display: flex; align-items: center; justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  background: #FFFFFF; /* ds-ok 无外观回落热敏纸 #FFFFFF,同 dailysign-poster.js paper */
-  box-shadow: 0 2rpx 8rpx rgba(20, 22, 26, .12); /* ds-ok 圆钮落在台面上的影 */
-  color: #17191C; /* ds-ok 无外观回落热敏字 #17191C,同海报 ink */
-}
+/* ── 整屏顶栏:与别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):绝对定位在胶囊那一行,不占流(lead 12-11) ── */
+.ds__back, .ds__title { position: absolute; z-index: 2; }
+.ds__back { display: flex; }
 
 /* ── 打印机:拉丝银厚板 + 内凹出纸槽 ── */
 .ds__printer {
@@ -199,7 +192,9 @@
 .ds--embed .ds__stage { padding: 35rpx 23rpx 27rpx; } /* ds-ok 原型 .mg-ds padding 18px 12px 14px */
 
 /* 细节打磨二期 L1/L5/L7 */
-.ds__navbtn { transition: var(--cy-tr-press); }
 .ds__addr { transition: var(--cy-tr-press); }
 .ds__alt { transition: var(--cy-tr-press); }
 
+
+/* 票停稳之前没有刮层画布:同色(#C9CDD3,= cy-scratch cover-color)的一块灰底盖着签文位置,字透明只占高(lead 12-11 画布跟不住出纸位移) */
+.ds__poem--coat { background: #C9CDD3; color: transparent; min-height: 96rpx; } /* ds-ok 与刮层同色 */
