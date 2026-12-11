@@ -97,3 +97,17 @@
 .nxd__t{ flex:1; min-width:0; font-size:26rpx; font-weight:500; line-height:1.4; } /* ds-ok 原型 .nx__r 13.5px */
 .play.look--paper .nxd{ border-radius:8rpx; } /* ds-ok 原型 games.css:265 纸本 4px */
 .play--reduced-motion .nxd{ transition:none; }
+/* STORY-FLOW 1211 前几章:与当前章同一份排版 —— 段落 / 章名 / 宽块的字族、字号、行高、字距、颜色、页边都写在 index.wxss 里
+   .chfull__para / .chh / .chfull__para--wide 的同一条规则上(.chprior__p / .chprior__h / .chprior__w 并列),改外观时两边一起变。
+   这里只留没有对应当前章规则的部分:无外观主题的章名(当前章在无外观时不出 .chh)、说话人小字。 */
+.chprior__h{ display:flex; flex-direction:column; margin:var(--cy-space-8) var(--cy-space-6) var(--cy-space-6) var(--cy-space-8); }
+.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:.24em; color:var(--lk-a, var(--cy-color-text-secondary)); }
+.chprior__h .chh__t{ margin-top:var(--cy-space-2); font-size:var(--cy-font-xl, 46rpx); line-height:1.3; font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
+.chprior__who{ display:block; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.chprior__cur{ position:relative; height:0; }
+.chfull.ch-cin .chprior{ opacity:0; }
+.nxd__l{ display:flex; align-items:center; gap:var(--cy-space-2); }
+.nxd__l + .nxd__l{ margin-top:var(--cy-space-1); }
+.nxd__lk{ flex:none; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.nxd__img{ width:96rpx; height:96rpx; border-radius:var(--cy-radius-sm, 12rpx); } /* ds-ok 照片缩略 48px */
+.chprior{ padding-bottom:var(--cy-space-8); } /* 章与章之间空一档,再接下一章章名 */

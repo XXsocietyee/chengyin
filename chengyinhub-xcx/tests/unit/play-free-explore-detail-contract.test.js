@@ -106,10 +106,10 @@ test('故事流:快慢滑都按同一短去抖就地显形(#44 取消快滑等�
     'onStoryScroll 里直接改 lines = 每帧跨线程量一次，会卡')
 })
 
-test('故事流:出屏复位,滚回来能重演', () => {
+test('探店故事:出屏复位,滚回来能重演;章节故事流只第一次显形(STORY-FLOW 1211 业主)', () => {
   const settle = between(js, '  _settleStory() {', '  _startStoryDust() {', '_settleStory')
-  assert.match(settle, /if \(ln\.in && !inView\) return \{ \.\.\.ln, in: false/,
-    '不复位的话，向下滚完再向上滚就没有任何效果')
+  assert.match(settle, /if \(ln\.in && !inView && !chapterFull\) return \{ \.\.\.ln, in: false/,
+    '探店故事不复位的话，向下滚完再向上滚就没有任何效果；章节故事流回滚保持落定')
 })
 
 /** 注释是说明不是声明。不剥掉的话,一句「样机是 padding:40% 30px 86%」就能把门禁带红 ——

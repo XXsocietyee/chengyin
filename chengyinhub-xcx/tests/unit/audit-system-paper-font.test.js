@@ -43,7 +43,7 @@ test('纸本字体栈:CyWenKai 在 "Kaiti SC" 前;外观一换上就调用', () 
     ['pages/playkit/style/gk-looks.wxss', '.gk-look--paper { --gk-t-font:'],
   ]
   stacks.forEach(([f, start]) => {
-    const line = read(f).split('\n').find((l) => l.startsWith(start))
+    const line = read(f).split('\n').find((l) => l.startsWith(start) || l.includes(', ' + start))   // STORY-FLOW 1211:前几章 .chprior__p 并列在同一条规则的前面
     assert.ok(line, f + ' ' + start)
     assert.match(line, /"CyWenKai", "Kaiti SC"/, f + ' ' + start)
   })

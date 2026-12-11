@@ -18,6 +18,7 @@
 //   node scripts/_proto_states.js                                               # 云端 / 本机出原型参考图(playwright,同名)
 //   MODE=games LOOK=PAPER/YELLOW GAMES=qaPick,sort node scripts/_shot_states.js # 44 玩法 × start/correct/wrong → OUT/games/<look>-<key>-<phase>.png
 //   MODE=looks STATES=read,tools node scripts/_shot_states.js                   # 合成玩家主题 × 4 外观 × 5 配色 → OUT/looks/<style>-<palette>-<state>.png
+//   MODE=resume node scripts/_shot_states.js                                   # STORY-FLOW 1211 回头客:4 章路线停在第 3 章 → OUT/resume/chidao-resume3 / -resume3top / -resume3pick.png(也可 STATES=resume3,resume3top,resume3pick)
 //   MODE=flow THEMES=yimao node scripts/_shot_states.js                         # 读 → 解锁 → 玩 → 判定 → 继续 → 往回滚,一条路 9 帧 → OUT/flow/<theme>-<nn>-<step>.png(FLOW.md)
 //   MODE=looks LOOK=PAPER PAL=RED STATES=read node scripts/_shot_states.js       # 只拍一种外观 × 子类(LOOK=PAPER/RED 同义;FONT=KAI 加字体 → looks/paper-red-kai-read.png)
 //   MODE=sheet LOOK=CYBER ADV=1 node scripts/_shot_states.js                    # 发布页「画面风格」面板本身(按 look 预置后打开,ADV=1 展开高级)→ OUT/sheet/<style>-<palette>.png
@@ -497,6 +498,52 @@ const FLOW_SEQ = [
 ];
 function flowShotName(theme, i, step) { return 'flow/' + theme + '-' + String(i + 1).padStart(2, '0') + '-' + step; }
 
+
+/* ===================== STORY-FLOW 1211:回头客(非预览)三张 —— MODE=resume ===================== */
+// 4 章路线(迟到情书:4 章 11 站),服务端进度在第 3 章:第 1、2 章全部完成(带揭晓答案),第 3 章完成一站。
+// 以回头客身份打开(不是 preview=1):getApp().sendRequest 被换成只回本夹具的桩(/api/play/nodes → 夹具,其余 404),
+// getUserID 固定为 RESUME_MEMBER,本局续玩存档(storyResume:开场 / 章门 / 读到哪 / 一次性动效 / 你的答案)预先写好。
+//   resume3      开页落点:第 3 章读到的地方(不是第 1 章)
+//   resume3top   同一页滚到最顶:第 1 章(完成卡「第 N 站 · 已完成」+ 你的答案 / 答案)
+//   resume3pick  同一页点「切换章节 → 第一章」:流里滚到第 1 章章名,不重开
+const RESUME_STATES = ['resume3', 'resume3top', 'resume3pick'];
+const RESUME_MEMBER = '9001';
+const RESUME_RUN = '77001';
+function resumeStateList(env) { return pickFrom(RESUME_STATES, env, 'resume state'); }
+function resumeShotName(theme, state) { return 'resume/' + theme + '-' + state; }
+/** 都是回头客三张时 MODE=states 也按 resume 走(STATES=resume3 直接可用) */
+function isResumeRequest(env) { const want = parseList(env.STATES); return env.MODE === 'resume' || (!!want.length && want.every((s) => RESUME_STATES.indexOf(s) >= 0)); }
+/** /api/play/nodes 回包:章序按 sortId;第 1、2 章全完成,第 3 章只完成第一站,第 4 章未开始 */
+function resumeFixture(data) {
+  const d = JSON.parse(JSON.stringify(data));
+  const chapters = (d.chapters || []).filter((c) => !c.opening && !c.ending);
+  if (chapters.length < 4) throw new Error('resume fixture needs a 4-chapter route (got ' + chapters.length + '); use THEMES=chidao');
+  const cid = (c) => String(c.chapterId != null ? c.chapterId : c.id);
+  const byChapter = (c) => d.nodes.filter((n) => String(n.chapterId) === cid(c)).sort((a, b) => (a.sortId || 0) - (b.sortId || 0));
+  let t = Date.UTC(2026, 11, 10, 6, 0, 0);
+  const done = (n) => { n.done = true; n.gameDone = true; n.arrived = true; n.doneAt = new Date(t += 9 * 60000).toISOString(); n.completionMode = 'SOLVED'; };
+  d.nodes.forEach((n) => { n.done = false; n.gameDone = false; });
+  byChapter(chapters[0]).concat(byChapter(chapters[1])).forEach(done);
+  done(byChapter(chapters[2])[0]);
+  return Object.assign(d, { mode: 1, productType: 1, registered: true, playable: true, selfPlay: true, runKey: RESUME_RUN, chapterIds: chapters.map(cid) });
+}
+/** 本局续玩存档(与 pages/play/utils/story-resume.js 同一把 key):看过开场 / 前三章的门与入场 / 前两章的章末溶解,读到第 3 章第 2 段;两站记下了玩家自己的答案 */
+function resumeSeed(fixture) {
+  const ids = fixture.chapterIds;
+  const firstOf = (i) => fixture.nodes.filter((n) => String(n.chapterId) === ids[i]).sort((a, b) => (a.sortId || 0) - (b.sortId || 0))[0];
+  const fx = {};
+  ids.slice(0, 3).forEach((id) => { fx['enter:' + id] = 1 });
+  ids.slice(0, 2).forEach((id) => { fx['dissolve:' + id] = 1 });
+  const mine = {};
+  mine[String(firstOf(0).nodeId)] = { t: '红砖墙下的邮筒' };   // 与揭晓答案不同:卡上出「你的答案」+「答案」
+  mine[String(firstOf(1).nodeId)] = { t: String(firstOf(1).answerReveal || '') };   // 相同:只写一行答案
+  return {
+    key: 'cy_story_resume:play_paused_run_v2:m' + RESUME_MEMBER + ':t' + fixture.topicId + ':r' + RESUME_RUN,
+    value: { runId: RESUME_RUN, intro: true, packOpened: true, stats: true, gates: ids.slice(0, 3), trails: { [ids[0]]: true, [ids[1]]: true },
+      pos: { chapterId: ids[2], i: 2, nodeId: '' }, readMax: { [ids[2]]: 2 }, fx, mine },
+  };
+}
+
 /** 小程序没有对应界面的原型状态:原型函数 → 原型画的是什么(不造 UI,只记下来) */
 const MISSING = {
   showHome: '主题选择:三棱锥转台 + 主题名 / 外观 · 城市 · 分钟 · 公里 + 选择 / 组件库(不在游玩页,游玩页返回是 navigateBack)',
@@ -576,7 +623,7 @@ function frameName(theme, state, i) { return 'frames/' + theme + '-' + state + '
 
 /** --plan:列出将要写的文件(不连 DevTools) */
 function plan(env) {
-  const mode = env.MODE || 'states';
+  const mode = isResumeRequest(env) ? 'resume' : (env.MODE || 'states');
   motionScale(env.MOTION_SCALE);
   if (mode === 'frames') {
     const { n } = frameOpts(env);
@@ -613,7 +660,12 @@ function plan(env) {
     themeKeys(env.THEMES).forEach((t) => FLOW_SEQ.forEach((f, i) => out.push(flowShotName(t, i, f[0]))));
     return out;
   }
-  throw new Error('unknown MODE ' + mode + ' (states|games|looks|frames|sheet|flow|xmas)');
+  if (mode === 'resume') {
+    const out = [];
+    themeKeys(env.THEMES || 'chidao').forEach((t) => resumeStateList(env.STATES).forEach((s) => out.push(resumeShotName(t, s))));
+    return out;
+  }
+  throw new Error('unknown MODE ' + mode + ' (states|games|looks|frames|sheet|flow|xmas|resume)');
 }
 
 module.exports = {
@@ -623,6 +675,7 @@ module.exports = {
   parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
   motionScale, frameOpts, frameSteps, frameName, FLOW_SEQ, flowShotName,
   XMAS_STATES, xmasStateList, xmasPhotoCounts, xmasShotName, xmasFixture,
+  RESUME_STATES, RESUME_MEMBER, RESUME_RUN, resumeStateList, resumeShotName, isResumeRequest, resumeFixture, resumeSeed, resumeProblems,
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -1084,6 +1137,108 @@ async function shootFlow(mp, OUT, env, manifest) {
   }
 }
 
+
+/** STORY-FLOW 1211:回头客三张。只在 MODE=resume(或 STATES 全是 resume*)时跑;请求一律走本夹具的 sendRequest 桩,外网仍由 guardNetwork 挡着 */
+async function openResume(mp, fixture, seed) {
+  await mp.evaluate((fx, sd, member) => {
+    const app = getApp();
+    if (!app.__harnessOrig) app.__harnessOrig = { send: app.sendRequest, uid: app.getUserID };
+    const stub = function (p) {
+      const url = String((p && p.url) || '');
+      setTimeout(() => {
+        if (/\/api\/play\/nodes(?:\?|$)/.test(url)) { if (p.success) p.success({ code: 200, data: JSON.parse(JSON.stringify(fx)) }); }
+        else if (p.success) p.success({ code: 404, msg: 'harness: no fixture for ' + url.slice(0, 60) });
+        if (p.complete) p.complete({});
+      }, 0);
+    };
+    stub.__harness = true;
+    app.sendRequest = stub;
+    app.getUserID = () => member;
+    app.__harnessResume = true;
+    wx.setStorageSync(sd.key, JSON.parse(JSON.stringify(sd.value)));
+  }, fixture, seed, RESUME_MEMBER);
+  await mp.reLaunch('/pages/play/index?topicId=' + fixture.topicId);
+  await sleep(4500);
+}
+async function assertResume(mp, fixture) {
+  const r = await mp.evaluate((cur) => {
+    const p = getCurrentPages().slice(-1)[0], app = getApp();
+    return { ok: !!(p && p.route === 'pages/play/index' && p.data.isPreview === false && app.__harnessResume === true && app.sendRequest && app.sendRequest.__harness === true),
+      chapter: String((p && p.data.chapter && p.data.chapter.id) || ''), prior: ((p && p.data.chapterPrior) || []).map((c) => c.id), full: !!(p && p.data.chapterFull), want: cur };
+  }, fixture.chapterIds[2]);
+  if (!r.ok) throw new Error('resume page is not on the harness request stub — abort (never shoot a page that can reach a server)');
+  return r;
+}
+async function closeResume(mp, seed) {
+  try {
+    await mp.evaluate((key) => { const app = getApp(); const o = app.__harnessOrig; if (o) { app.sendRequest = o.send; app.getUserID = o.uid; } delete app.__harnessOrig; app.__harnessResume = false; try { wx.removeStorageSync(key); } catch (e) { /* 清不掉:下一次 seed 会覆盖 */ } }, seed.key);
+  } catch (e) { /* 断开时 DevTools 重编译会还原 */ }
+}
+/** 视口里实际看得见什么(1211 领队:跳回第 1 章整屏空白要判红)。prior = 前几章章名 / 正文 / 完成卡在视口里的个数;
+ *  landTop = 续读落点那一段的顶边,head = 顶栏下沿(chrome.contentTop)—— 落点不许压在 HUD 下。 */
+async function resumeView(mp, anchor) {
+  await mp.evaluate((a) => {
+    const app = getApp(); app.__harnessView = null;
+    const p = getCurrentPages().slice(-1)[0];
+    p.createSelectorQuery().select('.chfull__scroll').boundingClientRect().selectAll('.chprior__h, .chprior__p, .chprior .nxd').boundingClientRect().select('#' + a).boundingClientRect().exec((r) => {
+      const box = r && r[0]; const list = (r && r[1]) || []; const el = r && r[2];
+      app.__harnessView = { box: !!box, prior: box ? list.filter((e) => e.height > 0 && e.bottom > box.top && e.top < box.bottom).length : 0,
+        landTop: el ? Math.round(el.top) : null, head: Math.round(((p.data.chrome || {}).contentTop) || 0) };
+    });
+  }, anchor);
+  for (let i = 0; i < 20; i++) { await sleep(100); const v = await mp.evaluate(() => getApp().__harnessView); if (v) return v; }
+  return { box: false, prior: 0, landTop: null, head: 0 };
+}
+function resumeProblems(state, view) {
+  const out = [];
+  if ((state === 'resume3top' || state === 'resume3pick') && !(view.prior > 0)) out.push('BLANK: no .chprior__h / .chprior__p / .nxd in view');
+  if (state === 'resume3' && view.landTop != null && view.landTop < view.head) out.push('resume target under HUD: top ' + view.landTop + ' < contentTop ' + view.head);
+  return out;
+}
+async function shootResume(mp, OUT, env, manifest) {
+  const { convert } = require('./_shot_parity.js');
+  fs.mkdirSync(path.join(OUT, 'resume'), { recursive: true });
+  const failed = [];
+  for (const theme of themeKeys(env.THEMES || 'chidao')) {
+    const fixture = resumeFixture(convert(THEME_KEYS[theme]));
+    const seed = resumeSeed(fixture);
+    try {
+      for (const state of resumeStateList(env.STATES)) {
+        await openResume(mp, fixture, seed);   // 每张都重新以回头客打开:落点、一次性动效都按「重进」算
+        const before = await assertResume(mp, fixture);
+        const notes = [];
+        if (before.chapter !== before.want) notes.push('current chapter ' + before.chapter + ' (expected ' + before.want + ')');
+        if (state === 'resume3top') {
+          await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0]; p.createSelectorQuery().select('.chfull__scroll').node().exec((r) => { const n = r && r[0] && r[0].node; if (n && n.scrollTo) n.scrollTo({ top: 0, animated: false }); }); });
+          await sleep(1500);
+        } else if (state === 'resume3pick') {
+          const idx = await mp.evaluate((id) => { const p = getCurrentPages().slice(-1)[0]; const i = (p.data.chapterCards || []).findIndex((c) => String(c.id) === id); p.openStackOrChapters && p.openStackOrChapters(); return i; }, fixture.chapterIds[0]);
+          await sleep(600);
+          await mp.evaluate((i) => { const p = getCurrentPages().slice(-1)[0]; p.onPickChapterAct({ detail: { value: i } }); }, idx);
+          await sleep(1500);
+        }
+        if (env.SETTLE_MS) await sleep(Number(env.SETTLE_MS));
+        await assertResume(mp, fixture);
+        const name = resumeShotName(theme, state);
+        await mp.screenshot({ path: path.join(OUT, name + '.png') });
+        await guardShot(mp, { name, state, theme });
+        const reader = await mp.evaluate(() => { const p = getCurrentPages().slice(-1)[0], d = p.data;
+          return { chapter: String((d.chapter || {}).id || ''), prior: (d.chapterPrior || []).map((c) => c.id + ':' + (c.h ? 'parked' : c.items.length)), anchor: d.chapterGameAnchor || '',
+            scrollTop: Math.round(p._storyTop || 0), gate: !!(d.chapterGate || {}).show, enter: d.chEnter || '', pick: !!(d.chapterPick || {}).show,
+            doneCards: (d.chapterPrior || []).reduce((a, c) => a.concat(c.items.filter((x) => x.kind === 'stopdone').map((x) => x.k + '|' + (x.mine ? '你的答案 ' + x.mine + '|答案 ' + x.ans : x.result))), []).slice(0, 4) }; });
+        if (reader.gate) notes.push('chapter gate showed again');
+        const view = await resumeView(mp, seed.value.pos.nodeId ? 'chapter-game-' + seed.value.pos.nodeId : 'chapter-block-' + seed.value.pos.i);
+        const bad = resumeProblems(state, view);
+        if (bad.length) { failed.push(name + ': ' + bad.join('; ')); notes.push.apply(notes, bad); }
+        reader.view = view;
+        manifest.push({ name, theme, state, reader, notes });
+        console.log('shot', name, JSON.stringify(reader), notes.length ? '(' + notes.join('; ') + ')' : '');
+      }
+    } finally { await closeResume(mp, seed); }
+  }
+  if (failed.length) throw new Error('RESUME FAIL (' + failed.length + '):\n  ' + failed.join('\n  '));   // 先把每张都拍完、manifest 写完,再判红
+}
+
 /** 发布页「画面风格」面板:按 look 预置 formData.look 后打开(不保存、不发请求外的任何写);ADV=1 展开「高级」 */
 async function shootSheet(mp, OUT, env, manifest) {
   fs.mkdirSync(path.join(OUT, 'sheet'), { recursive: true });
@@ -1157,7 +1312,7 @@ let GUARD = null;
 async function guardShot(mp, ctx) { if (GUARD) await GUARD.afterShot(mp, ctx); }
 
 async function main(env) {
-  const mode = env.MODE || 'states';
+  const mode = isResumeRequest(env) ? 'resume' : (env.MODE || 'states');
   plan(env);   // 先校验参数,错了不连 DevTools
   const OUT = path.resolve(env.OUT || path.join(ROOT, '.lane-logs/mp-states'));
   fs.mkdirSync(OUT, { recursive: true });
@@ -1168,7 +1323,7 @@ async function main(env) {
   GUARD = require('./_shot_guard.js').createGuard(env, OUT, mode);   // 布局 / 动效守卫:每张图之后查一遍,结束写 OUT/guard.json(GUARD=0 关)
   try {
     const { convert } = require('./_shot_parity.js');
-    const ids = mode === 'states' || mode === 'frames' || mode === 'flow' ? themeKeys(env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
+    const ids = mode === 'states' || mode === 'frames' || mode === 'flow' || mode === 'resume' ? themeKeys(mode === 'resume' ? env.THEMES || 'chidao' : env.THEMES).map((t) => convert(THEME_KEYS[t]).topicId) : [];
     const maps = await mapsTable(env.MAP_BASE, ids, (u) => fetch(u).then((r) => (r.ok ? r.json() : null)));
     console.log('map manifests served to wx.request:', Object.keys(maps).length + '/' + ids.length, env.MAP_BASE || '(no MAP_BASE)');
     const g = guard = await guardNetwork(mp, maps);
@@ -1178,6 +1333,7 @@ async function main(env) {
     if (mode === 'states') await shootStates(mp, OUT, env, manifest);
     else if (mode === 'frames') await shootFrames(mp, OUT, env, manifest);
     else if (mode === 'flow') await shootFlow(mp, OUT, env, manifest);
+    else if (mode === 'resume') await shootResume(mp, OUT, env, manifest);
     else if (mode === 'games') await shootGames(mp, OUT, env, manifest);
     else if (mode === 'sheet') await shootSheet(mp, OUT, env, manifest);
     else if (mode === 'xmas') await shootXmas(mp, OUT, env, manifest);

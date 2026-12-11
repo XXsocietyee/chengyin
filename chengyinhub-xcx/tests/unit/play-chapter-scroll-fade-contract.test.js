@@ -128,13 +128,12 @@ test('只发新故事 in/dir/d 变化路径，屏外段与正文/玩法配置不
   assert.deepEqual(page.data.chapterParas[2].config, { profile: { required: true } })
 })
 
-test('同一几何再次 settle 不额外 setData，屏外复位后回来仍可重演', () => {
+test('同一几何再次 settle 不额外 setData；故事流显形只播一次，出屏再回来保持落定(STORY-FLOW 1211 业主)', () => {
   const page = makePage()
   assertRepeatSettleNoWrite(page)
   page.__geometry[1][0] = { top: -80, bottom: -20, height: 60 }
   page._settleStory()
-  assert.equal(page.data.chapterParas[0].in, false)
-  assert.equal(page.data.chapterParas[0].dir, 'down')
+  assert.equal(page.data.chapterParas[0].in, true, '滚出屏不复位')
   page.__geometry[1][0] = { top: 220, bottom: 280, height: 60 }
   page._settleStory()
   assert.equal(page.data.chapterParas[0].in, true)

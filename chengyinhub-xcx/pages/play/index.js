@@ -422,9 +422,9 @@ const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
 const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
-const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
+const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
-  ...chapterVideo.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req),
+  ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req),
   ...journeyCheckRecovery.methods(req),
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
   ...orientLifecycle.methods((url, method, data) => {
@@ -517,7 +517,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -2112,7 +2112,7 @@ Page({
           if (!it) return ln;
           const cy = it.top + it.height / 2 - box.top;
           const inView = that.data.reducedMotion || (it.bottom > box.top + 80 && it.top < box.bottom - 40);
-          if (ln.in && !inView) return { ...ln, in: false, dir: cy < 0 ? 'down' : 'up', d: 0 };
+          if (ln.in && !inView && !chapterFull) return { ...ln, in: false, dir: cy < 0 ? 'down' : 'up', d: 0 };   // STORY-FLOW 1211 业主:故事流显形只在第一次读到时播,回滚不重演
           if (!ln.in && inView) { const d = (order++) * playLook.READ_STAGGER_S; if (chapterFull && ln.fx === 'decode') that._decodeLine(i); if (chapterFull && ln.typedKey) that._markTyped(ln.typedKey); return { ...ln, in: true, dir, d }; }
           return ln;
         });
@@ -2236,7 +2236,7 @@ Page({
     const mark = chapterId + ':' + line.i;
     if (!chapterId || this._lastReadingMark === mark) return;
     this._lastReadingMark = mark;
-    storyResume.patch(this._runSessionScope(), { pos: { chapterId, i: line.i, nodeId: line.nodeId ? String(line.nodeId) : '' } }); this._xmasNote();
+    storyResume.patch(this._runSessionScope(), { pos: { chapterId, i: line.i, nodeId: line.nodeId ? String(line.nodeId) : '' } }); storyContinuous.noteRead(this._runSessionScope(), chapterId, line.i); this._xmasNote();
   },
   /**
    * 中途退出重进(每次进页面只做一次):退出时开着玩法 → 直接重开它;否则滚回上次读到的那一段。
@@ -2254,9 +2254,9 @@ Page({
       return;
     }
     const pos = saved.pos;
-    if (!pos || String(pos.chapterId) !== String((this.data.chapter || {}).id)) return;
+    if (!pos || String(pos.chapterId) !== String((this.data.chapter || {}).id)) { this._landCurrent(); return; }
     const hit = pos.nodeId ? paras.find((p) => String(p.nodeId) === pos.nodeId) : paras.find((p) => p.i === Number(pos.i));
-    if (!hit || hit.i === 0) return;
+    if (!hit || hit.i === 0) { this._landCurrent(); return; }
     const anchor = hit.nodeId ? 'chapter-game-' + hit.nodeId : 'chapter-block-' + hit.i;
     const sessionKey = this._sessionKey();
     const chapterId = String((this.data.chapter || {}).id || '');
@@ -2265,7 +2265,7 @@ Page({
       if (!this._isPlayAccountCurrent() || epoch !== this._runRestoreEpoch
           || sessionKey !== this._sessionKey()
           || chapterId !== String((this.data.chapter || {}).id || '')) return;
-      this.setData({ chapterGameAnchor: anchor });
+      this._landAt(anchor);   // STORY-FLOW 1211:落点让出顶栏 / 罗盘(chrome.contentTop),不压在 HUD 下
     });
   },
 
@@ -2874,7 +2874,7 @@ Page({
     const idx = Number(value);
     const card = Number.isInteger(idx) && (this.data.chapterCards || [])[idx];
     if (card && this.data.storyGate && card.chapterLocked) { this._openChapterLockedCard(card); return true; }   // 自由探索:锁定的章打开锁卡
-    const history = this._currentCompletedHistory();
+    if (this._scrollToChapter(card)) return true; const history = this._currentCompletedHistory();   // STORY-FLOW 1211:已铺在流里的章直接滚过去
     const frozen = card && history && history.chapters.find(chapter => chapter.id === String(card.id));
     const contradicted = frozen && frozen.blocks.some(block => block.type === 'node'
       && this.data.nodes.some(node => String(node.nodeId) === block.nodeId && node.done !== true));
@@ -4236,7 +4236,7 @@ Page({
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1;
     const chap = this.data.chapter || {};
-    const eligible = !!(this.data.lookOn && !chap.ending && !readOnly && !wasOpen && !this.data.reducedMotion);
+    const eligible = !!(this.data.lookOn && !chap.ending && !readOnly && !wasOpen && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }   // STORY-FLOW 1211:章首入场本局只播一次
     if (!eligible) {
       const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
       if (!(wasOpen && gateUp)) this._chEnterPending = false;
@@ -4408,7 +4408,7 @@ Page({
             }
             break;
           }
-          if (this.data.lookOn && !readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood)); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
+          if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
           }
@@ -4518,12 +4518,12 @@ Page({
     }
     const chapterKey = chap0.id != null ? String(chap0.id) : '';
     const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey;
-    const freshOpen = !readOnly && (!wasOpen || chapterChanged); const seen = flowWalk.seenParas(freshOpen ? null : this.data.chapterParas);   // proto/flow:同一章重铺时,已经显形的段落不再重新显形一遍
+    const freshOpen = !readOnly && (!wasOpen || chapterChanged); const seen = flowWalk.seenParas(freshOpen ? null : this.data.chapterParas); const readTo = readOnly || this.data.isPreview ? -1 : storyContinuous.readMax(this._runSessionScope(), chapterKey); items.forEach((it, k) => { if (k <= readTo) it.in = true; });   // STORY-FLOW 1211:读过的段重进直接落定,不再显形   // proto/flow:同一章重铺时,已经显形的段落不再重新显形一遍
     const wasHolding = !!this._legHold;
     const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
     if (legHold && !wasHolding) this._legWasOpen = wasOpen;
     this._reviewPending = false;
-    audioSession.keepAwake('chapterFull', true);
+    audioSession.keepAwake('chapterFull', true); this._syncPrior(readOnly);   // STORY-FLOW 1211:前几章变了才下发
     this.setData({
       chapterFull: true,
       chRide: !!legHold,
@@ -4535,7 +4535,7 @@ Page({
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
       storyChat: false, flowHold: 0,
     }, () => {
-      if (!wasOpen) this._storyTop = 0;
+      if (!wasOpen) this._storyTop = 0; if (wasOpen && chapterChanged && this.data.chapterPrior.length) this._landCurrent();   // STORY-FLOW 1211:换章后上一章留在上面,落到新章章名
       if (!readOnly) this._enterThemeChapter();
       if (legHold) return;
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
@@ -5035,7 +5035,7 @@ Page({
     this._seenChapterGates = this._seenChapterGates || new Set();
     // 存档:看过的开场门记在本地,中途退出重进不再重播
     const savedGates = storyResume.read(this._runSessionScope()).gates || [];
-    if (savedGates.indexOf(String(chapter.id)) >= 0) { this._seenChapterGates.add(key); return; }
+    if (savedGates.indexOf(String(chapter.id)) >= 0 || (!this.data.storyGate && storyContinuous.chapterStarted(this.data.nodes, chapter.id))) { this._seenChapterGates.add(key); return; }   // STORY-FLOW 1211:本章已有完成的站 = 服务端证明门已过
     // 这一局的第一道门先「开机」(原型 flashl + warm):只在真正开局时放一次
     const boot = !this.data.reducedMotion && !this._seenChapterGates.size && !savedGates.length && !this._booted;
     if (boot) this._playBoot();
@@ -7709,7 +7709,7 @@ Page({
     let committed = false;
     let notSent = false;
     const that = this;
-    const attempt = { type: 'photo', nodeId, pic, viewContext };
+    const attempt = { type: 'photo', nodeId, pic, viewContext }; this._noteMine(nodeId, { img: pic });
     this._lastGameAttempt = attempt;
     this._withThoughtSync(() => {
       attempt.payload = this._legacyGameWritePayload('photo', 'photo', nodeId, { nodeId, picUrl: pic }, retryAttempt);
@@ -7772,7 +7772,7 @@ Page({
     const isCurrent = () => this._isRouteWriteContextCurrent(context) && this._isLegacyGameCurrent(viewContext);
     let committed = false;
     let notSent = false;
-    const attempt = { type: 'answer', nodeId: g.nodeId, answer, viewContext };
+    const attempt = { type: 'answer', nodeId: g.nodeId, answer, viewContext }; this._noteMine(g.nodeId, this._legacyMine(g, answer));   // STORY-FLOW 1211:完成卡写「你的答案」
     const that = this;
     this._withThoughtSync(() => {
       const fix = located && this._loc ? { longitude: this._loc.longitude, latitude: this._loc.latitude, accuracy: this._loc.accuracy } : {};
@@ -8986,7 +8986,7 @@ Page({
     if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
-    const payload = serverPayload(kit.type, action, detail);
+    const payload = serverPayload(kit.type, action, detail); this._noteKitMine(kit, action, detail);   // STORY-FLOW 1211:提交那一刻记下玩家自己的答案
     if (kit.type === 'typein' && action === 'start') {
       if (!this._isPlayAccountCurrent() || !this.data.advancedPlay.show) return;
       const context = { owner: this._boundPlayOwner(), epoch: this._playLoadEpoch,
@@ -9253,7 +9253,7 @@ Page({
         // cfg 缺省 = qa 拍照题那条老路(不带 name/payload 时按它提交),历史行为逐字不变
         const actionName = option.name || 'SUBMIT_QA';
         const payload = option.payload ? option.payload(url) : { imageUrl: url };
-        if (option.onUploaded) option.onUploaded(url);
+        if (option.onUploaded) option.onUploaded(url); this._noteMine((this.data.advancedPlay.node || {}).nodeId, { img: (uploaded && uploaded.url) || (typeof url === 'string' ? url : '') });
         const pending = currentGame.action(actionName, payload);
         if (actionName === 'SUBMIT_PHOTO_CHECK' || actionName === 'SUBMIT_PHOTO_RECORD') this._trackPhotoJudging(pending);
       },

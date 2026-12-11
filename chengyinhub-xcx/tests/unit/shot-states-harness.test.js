@@ -258,3 +258,44 @@ test('MODE=flow:一个主题一条路 9 帧,名字带序号;每一步都是 runS
   }));
   assert.throws(() => h.plan({ MODE: 'flows' }), /unknown MODE flows/);
 });
+
+test('STORY-FLOW 1211 回头客三张:4 章路线停在第 3 章,前两章全完成带揭晓答案,第 3 章完成一站;存档 key 与 story-resume 同一把', () => {
+  assert.deepEqual(h.RESUME_STATES, ['resume3', 'resume3top', 'resume3pick']);
+  assert.deepEqual(h.plan({ MODE: 'resume' }), ['resume/chidao-resume3', 'resume/chidao-resume3top', 'resume/chidao-resume3pick']);
+  assert.deepEqual(h.plan({ STATES: 'resume3pick' }), ['resume/chidao-resume3pick'], 'STATES 全是 resume* 时按回头客走');
+  assert.throws(() => h.plan({ MODE: 'resume', STATES: 'resume9' }), /unknown resume state/);
+  const { convert } = require('../../scripts/_shot_parity.js');
+  const fx = h.resumeFixture(convert('迟到情书'));
+  const [c1, c2, c3, c4] = fx.chapterIds;
+  const of = (id) => fx.nodes.filter((n) => String(n.chapterId) === id);
+  assert.ok(of(c1).concat(of(c2)).every((n) => n.done && n.answerReveal), '第 1、2 章每站完成且有揭晓答案');
+  assert.equal(of(c3).filter((n) => n.done).length, 1);
+  assert.equal(of(c4).filter((n) => n.done).length, 0);
+  assert.ok(fx.nodes.length >= 10, '长路线 10+ 站');
+  assert.equal(fx.runKey, h.RESUME_RUN);
+  assert.throws(() => h.resumeFixture(convert('一猫三主')), /4-chapter/);
+  const seed = h.resumeSeed(fx);
+  const store = {};
+  global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = v; }, removeStorageSync: () => {}, getStorageInfoSync: () => ({ keys: Object.keys(store) }) };
+  try {
+    const sr = require('../../pages/play/utils/story-resume.js');
+    store[seed.key] = seed.value;
+    const got = sr.read({ memberId: h.RESUME_MEMBER, activityId: '', topicId: fx.topicId, routeSessionId: h.RESUME_RUN });
+    assert.deepEqual(got.gates, [c1, c2, c3], '页面读得到这份存档(同一把 key、同一局号)');
+    assert.equal(got.pos.chapterId, c3);
+    assert.equal(Object.keys(got.mine).length, 2);
+  } finally { delete global.wx; }
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  assert.match(src, /stub\.__harness = true;/);
+  assert.match(src, /never shoot a page that can reach a server/, '回头客页面拍前断言请求桩在位');
+});
+
+test('STORY-FLOW 1211 回头客判红:跳回第 1 章视口里没有前几章内容 = 空白;续读落点压在顶栏下', () => {
+  assert.deepEqual(h.resumeProblems('resume3top', { prior: 0, landTop: 300, head: 88 }), ['BLANK: no .chprior__h / .chprior__p / .nxd in view']);
+  assert.deepEqual(h.resumeProblems('resume3pick', { prior: 0 }).length, 1);
+  assert.deepEqual(h.resumeProblems('resume3top', { prior: 5 }), []);
+  assert.deepEqual(h.resumeProblems('resume3', { prior: 0, landTop: 40, head: 88 }), ['resume target under HUD: top 40 < contentTop 88']);
+  assert.deepEqual(h.resumeProblems('resume3', { prior: 0, landTop: 170, head: 88 }), []);
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  assert.match(src, /throw new Error\('RESUME FAIL/, '有问题整轮判红(拍完再判)');
+});

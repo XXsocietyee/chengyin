@@ -108,10 +108,10 @@ test('★内嵌 kit 铺成一个 kind:kit 段,正好落在第一个未完成节�
 
   page.openChapterFull()
 
-  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'text', 'kit'],
-    '内嵌 kit 必须正好占一项，且落在截断闸(第一个未完成节点)处')
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'stopdone', 'text', 'kit'],
+    '内嵌 kit 必须正好占一项，且落在截断闸(第一个未完成节点)处;完成的 501 留一张完成卡(STORY-FLOW 1211)')
   assert.equal(page.data.chapterParas.filter(p => p.kind === 'kit').length, 1)
-  assert.equal(page.data.chapterParas[2].text, '')
+  assert.equal(page.data.chapterParas[3].text, '')
 })
 
 test('★不是内嵌 / 没有玩法 → 一个 kit 段都不铺:整屏那批照旧走弹层,不重复铺一份', () => {
@@ -140,7 +140,7 @@ test('★没有未完成节点(线性走完)时,内嵌 kit 接在故事流末尾
 
   page.openChapterFull()
 
-  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'text', 'kit'])
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'stopdone', 'text', 'kit'])
 })
 
 test('★kit 段的外层仍是循环里那个唯一的 .chfull__para —— 少一个/多一个都整屏焦点错位', () => {
