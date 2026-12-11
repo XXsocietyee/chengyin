@@ -366,3 +366,23 @@ test('harness:守卫失败时整轮抛错(退出码 1)', () => {
   assert.match(src, /guardResult = GUARD\.finish\(\)/);
   assert.match(src, /if \(guardResult && !guardResult\.ok\) throw new Error\('GUARD FAIL/);
 });
+
+test('withTimeout:超时赢了以后,原调用晚到的 reject 不变成未处理的 rejection(lead 12-10 「An object could not be cloned」把整轮带崩)', async () => {
+  const seen = [];
+  const onUnhandled = (e) => seen.push(e);
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    const late = new Promise((_, rej) => setTimeout(() => rej(new Error('Uncaught Error: An object could not be cloned.')), 30));
+    await assert.rejects(g.withTimeout(late, 5, 'el.data()'), /el\.data\(\): .*timed out/);
+    await new Promise((r) => setTimeout(r, 60));
+    assert.deepEqual(seen, []);
+    await assert.rejects(g.withTimeout(Promise.reject(new Error('could not be cloned')), 1000, '#chpick.data()'), /#chpick\.data\(\): could not be cloned/);
+  } finally { process.off('unhandledRejection', onUnhandled); }
+});
+
+test('规则 2:顶栏那一行按胶囊中线居中的 44px 返回钮点按区不算压状态栏(lead 12-10 .preview-back.cyb.cyb--at top 45 / 状态栏 47);真压进状态栏的照报', () => {
+  const chrome = { width: 375, height: 812, statusBar: 47, capsule: { left: 281, top: 51, width: 87, height: 32 }, homeTop: 778 };
+  assert.deepEqual(g.chromeHits(R('.preview-back.cyb.cyb--at', 13.6, 45, 44, 44), chrome), []);   // 中线 67 = 胶囊中线 67
+  assert.deepEqual(g.chromeHits(R('.title', 60, 30, 200, 24), chrome).map((x) => x.area), ['status-bar']);
+  assert.deepEqual(g.chromeHits(R('.big', 13.6, 37, 60, 60), chrome).map((x) => x.area), ['status-bar']);   // 太高,不是顶栏控件
+});

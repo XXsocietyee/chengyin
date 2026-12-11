@@ -397,7 +397,11 @@ function chromeHits(r, chrome) {
     const iy = Math.min(bottom, cap.top + cap.height + pad) - Math.max(r.top, cap.top - pad);
     if (ix > 1 && iy > 1) out.push({ kind: 'nav-overlap', area: 'capsule', overlap: { x: r1(ix), y: r1(iy) }, capsule: box(cap) });
   }
-  if (chrome.statusBar > 0 && r.top < chrome.statusBar - 1 && r.top > -r.height) out.push({ kind: 'nav-overlap', area: 'status-bar', overlap: { y: r1(chrome.statusBar - Math.max(0, r.top)) }, statusBar: chrome.statusBar });
+  // 顶栏那一行的控件(返回钮的 44px 点按区)按胶囊中线居中,点按区上沿天然比胶囊高出几 px;只要中线对齐胶囊、
+  // 高度不超过 48px,压到状态栏下沿的那几 px 是透明点按区,不是画出来的东西(cy-back.wxss .cyb--at margin-top:-44rpx)
+  const capMid = cap && cap.height ? cap.top + cap.height / 2 : null;
+  const onNavRow = capMid !== null && Math.abs(r.top + r.height / 2 - capMid) <= 2 && r.height <= 48;
+  if (chrome.statusBar > 0 && !onNavRow && r.top < chrome.statusBar - 1 && r.top > -r.height) out.push({ kind: 'nav-overlap', area: 'status-bar', overlap: { y: r1(chrome.statusBar - Math.max(0, r.top)) }, statusBar: chrome.statusBar });
   if (chrome.homeTop > 0 && chrome.homeTop < H && bottom > chrome.homeTop + 1) out.push({ kind: 'home-band', overlap: { y: r1(Math.min(bottom, H) - chrome.homeTop) }, homeBandTop: r1(chrome.homeTop) });
   return out;
 }
@@ -526,7 +530,16 @@ async function pool(items, n, fn) {
   await Promise.all(Array.from({ length: Math.max(1, Math.min(n, items.length)) }, worker));
   return out;
 }
-function withTimeout(p, ms, what) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error((what || 'call') + ' timed out after ' + ms + 'ms')), ms))]); }
+/* 超时赢了以后,原来那个 automator 调用晚到的 reject(DevTools「An object could not be cloned」之类)不能变成未处理的 rejection
+ * —— lead 12-10 实跑:GUARD 行打完,整轮跟着「FAIL Error: Uncaught Error: An object could not be cloned」退出。这里先接住再比赛,计时器也清掉。 */
+function withTimeout(p, ms, what) {
+  let t = null;
+  const guarded = Promise.resolve(p).then((v) => ({ v }), (e) => ({ e }));
+  return Promise.race([guarded, new Promise((res) => { t = setTimeout(() => res({ e: new Error((what || 'call') + ' timed out after ' + ms + 'ms') }), ms); })])
+    .then((r) => { clearTimeout(t); if (r.e) throw new Error((what ? what + ': ' : '') + String((r.e && r.e.message) || r.e)); return r.v; });
+}
+/** 页面 data:在小程序里 JSON.stringify 后带回(page.data() 整包克隆,遇到不可克隆值会让 DevTools 报 could not be cloned) */
+function pageDataInPage() { const p = getCurrentPages().slice(-1)[0]; try { return JSON.stringify(p ? p.data : {}); } catch (e) { return JSON.stringify({}); } }
 
 /** evaluate 的函数必须返回 JSON 字符串;这里解析回来(不是字符串 = 写错了,直接报) */
 async function evalJSON(mp, fn, ...args) {
@@ -641,9 +654,10 @@ async function collect(mp, model, opts) {
   opts = opts || {};
   const conc = opts.concurrency || 12;
   const page = await mp.currentPage();
-  const pageData = await page.data();
+  let pageData = {};
+  try { pageData = await evalJSON(mp, pageDataInPage); } catch (e) { pageData = {}; }
   let scrollTop = 0;
-  try { scrollTop = Number(await page.scrollTop()) || 0; } catch (e) { scrollTop = 0; }
+  try { scrollTop = Number(await withTimeout(page.scrollTop(), 3000, 'page.scrollTop')) || 0; } catch (e) { scrollTop = 0; }
   const out = { found: [], opens: [], unreached: {}, reached: [model.page.file], errors: [], scrollTop, look: String((pageData && pageData.lookClass) || '') };
   const reached = new Set(out.reached);
 
@@ -656,7 +670,7 @@ async function collect(mp, model, opts) {
     const lists = await pool(jobs, conc, (j) => withTimeout(scope.$$(j.sel), 5000, '$$ ' + j.sel));
     const els = [];
     lists.forEach((l, k) => { if (Array.isArray(l)) l.slice(0, MAX_PER_SEL).forEach((el, n) => els.push({ j: jobs[k], el, n })); else if (l && l.error) out.errors.push(jobs[k].sel + ': ' + l.error); });
-    const rects = await pool(els, conc, (x) => measure(x.el, x.j.kind === 'text' ? 'text' : 'box', scrollTop));
+    const rects = await pool(els, conc, (x) => withTimeout(measure(x.el, x.j.kind === 'text' ? 'text' : 'box', scrollTop), 6000, 'measure ' + x.j.sel));
     rects.forEach((r, k) => { if (r && !r.error) out.found.push(Object.assign({ kind: els[k].j.kind, file: m.file, item: els[k].j.item, sel: els[k].j.sel, n: els[k].n, via: 'automator' }, r)); });
     if (depth > 6) return;
     // 组件:宿主 → 组件元素 → data() / 行数 → 递归
@@ -666,7 +680,7 @@ async function collect(mp, model, opts) {
       let insts = [];
       try { insts = (await withTimeout(scope.$$(hs.sel), 5000, '$$ ' + hs.sel)) || []; } catch (e) { insts = []; }
       if (!insts.length) { if (hs.how === 'tag') out.unreached[h.comp] = (out.unreached[h.comp] || 0) + 1; continue; }
-      const datas = await pool(insts.slice(0, 12), 4, (el) => el.data());
+      const datas = await pool(insts.slice(0, 12), 4, (el) => withTimeout(el.data(), 4000, hs.sel + '.data()'));
       let pick = insts.slice(0, 12).map((el, i) => ({ el, d: datas[i] && !datas[i].error ? datas[i] : {} }));
       // 同一选择器选到多个实例(class="{{lookClass}}" 的几个弹窗):按宿主上能解析的标量属性挑对应的那个
       if (pick.length > 1 && !h.fors) {
@@ -684,9 +698,9 @@ async function collect(mp, model, opts) {
             const rowSels = cm.rows.filter((r) => { const ids = String(r.list).match(/[A-Za-z_$][\w$]*/g) || []; return ids.indexOf(k) >= 0 || ids.indexOf('_' + k) >= 0; }).map((r) => r.s);
             let rows = null;
             if (rowSels.length) {
-              const found = await pool(rowSels, 4, (s) => el.$$(s));
+              const found = await pool(rowSels, 4, (s) => withTimeout(el.$$(s), 4000, hs.sel + ' $$ ' + s));
               const rowEls = [].concat.apply([], found.filter(Array.isArray));
-              const sizes = await pool(rowEls.slice(0, 60), conc, (re) => re.size());
+              const sizes = await pool(rowEls.slice(0, 60), conc, (re) => withTimeout(re.size(), 4000, 'row.size'));
               rows = sizes.filter((z) => z && z.width > 0 && z.height > 0).length;
             }
             out.opens.push({ comp: h.comp, host: hs.sel, prop: k, src: String(h.binds[k]), srcLen: sl, propLen: lenOf(d[k]), rows });
@@ -907,7 +921,7 @@ function createGuard(env, OUT, mode) {
 module.exports = {
   parseWxml, classParts, isButton, componentProps, anchorClasses, dottedSetKeys, staticArrayPropScan, staticKey, fileModel, pageModel,
   rowMismatches, chromeHits, markerSunk, textClip, textWidth, emptyOpen, pngDiff, popNoMotion, feedbackRegion, ignoreList, ignored,
-  evalJSON, collect, evaluateShot, hostSelector, createGuard, chromeInPage, selectorQueryInPage, takeQueryInPage, popsInPage,
+  evalJSON, withTimeout, collect, evaluateShot, hostSelector, createGuard, chromeInPage, selectorQueryInPage, takeQueryInPage, popsInPage,
 };
 
 if (require.main === module) {
