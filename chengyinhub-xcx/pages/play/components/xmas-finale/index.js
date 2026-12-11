@@ -253,7 +253,7 @@ Component({
         x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, LH); /* ds-ok 抽奖白卡(原型 .xp-card #fff),canvas 读不到 CSS token */
         if (logo) { const lw = 64 * S, lh = Math.min(32 * S, lw * logo.height / logo.width); x.drawImage(logo, P * S, (P + 16) * S - lh / 2, lw, lh); }
         x.textBaseline = 'middle'; x.textAlign = 'left';
-        x.fillStyle = '#000000'; x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; spaced('圣诞抽奖', (P + 64 + 8) * S, (P + 16) * S, 3 * S); /* ds-ok 原型 .xp-t */
+        x.fillStyle = '#000000'; x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; spaced('圣诞照片卡', (P + 64 + 8) * S, (P + 16) * S, 3 * S); /* ds-ok 原型 .xp-t */
         x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; spaced(info.code || '', (LOT_PX - P) * S, (P + 16) * S, 1 * S, true);
         lot.cells.forEach((c, i) => cover(ims[i], (P + (i % cols) * (cell + gap)) * S, (GRID_TOP + Math.floor(i / cols) * (cell + gap)) * S, cell * S, cell * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
         x.fillStyle = '#616161'; x.font = Math.round(11 * S) + 'px sans-serif'; x.fillText(ev.meta, P * S, META_Y * S); /* ds-ok 原型 .xp-meta */
