@@ -5,7 +5,7 @@
   "usingComponents": {
     "cy-playkit-qa": "/pages/playkit/components/playkit-qa/index",
     "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index",
-    "cy-medal-screen": "/pages/play/components/medal-screen/index",
+    "cy-medal-screen": "/pages/playkit/components/medal-screen/index",
     "cy-error": "/components/cy/error/index",
     "cy-skeleton": "/components/cy/skeleton/index",
     "cy-toast": "/components/cy/toast/index",
@@ -14,6 +14,7 @@
   },
   "componentPlaceholder": {
     "cy-playkit-qa": "view",
-    "cy-playkit-photocheck": "view"
+    "cy-playkit-photocheck": "view",
+    "cy-medal-screen": "view"
   }
 }

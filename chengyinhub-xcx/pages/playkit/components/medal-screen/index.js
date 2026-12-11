@@ -1,4 +1,3 @@
-const { toList } = require('../../../../utils/to-list.js');
 /* v13 通关勋章页。order = 当前从前到后的勋章下标;poses 由 order 与拖动量算出。
    统计数字进场时从 0 数上去(减少动效时直接给终值)。 */
 const POSE = [{ y: 0, s: 1, b: 1, o: 1 }, { y: -18, s: 0.86, b: 0.6, o: 1 }, { y: -32, s: 0.74, b: 0.4, o: 1 }, { y: -42, s: 0.66, b: 0.3, o: 1 }, { y: -42, s: 0.66, b: 0.3, o: 0 }];
@@ -28,10 +27,10 @@ Component({
   options: { styleIsolation: 'isolated' },
   properties: {
     show: { type: Boolean, value: false },
-    items: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
+    items: { type: null, value: [] }, /* #298/#314 */
     title: { type: String, value: '' },
     sub: { type: String, value: '' },
-    stats: { type: null, value: [] },   /* type:null:父页面经点路径 setData 写进来,Array 型会被重置成 [] / 以 {0:…} 进来(#298 / #314);observer 里归一成数组 */
+    stats: { type: null, value: [] }, /* #298/#314 */
     record: { type: null, value: null },
     primaryText: { type: String, value: '分享战报' },
     secondaryText: { type: String, value: '查看记录' },
@@ -40,12 +39,11 @@ Component({
   },
   data: { on: false, dropped: false, order: [], poses: [], shown: [], sparks: [] },
   observers: {
-    items(v) { if (!Array.isArray(v)) this.setData({ items: toList(v) }); },
-    stats(v) { if (!Array.isArray(v)) this.setData({ stats: toList(v) }); },
+    'items, stats'(i, s) { Array.isArray(i) && Array.isArray(s) || this.setData({ items: Object.values(i || {}), stats: Object.values(s || {}) }); },
     'show, items'(show, list) {
       this._clearMotion();
       if (!show) { this.setData({ on: false }); return; }
-      this._order = toList(list).map((_, i) => i);
+      this._order = Object.values(list || {}).map((_, i) => i);
       this._paint();
       this.setData({
         on: false, dropped: !!this.data.reducedMotion, shown: [],

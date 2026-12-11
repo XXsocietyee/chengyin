@@ -16,7 +16,6 @@ function failWord(timedOut) {
 const { tidyText } = require('../../utils/keep-numerals.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { FADE_SWAP_MS } = require('../../../../utils/motion.js');
-const { toList } = require('../../../../utils/to-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -45,7 +44,7 @@ Component({
     leaving: false,
   },
   observers: {
-    images(v) { if (!Array.isArray(v)) this.setData({ images: toList(v) }); },
+    images(v) { Array.isArray(v) || this.setData({ images: Object.values(v || {}) }); },
     text(text) { this.setData({ shownText: tidyText(text) }); },
     'show, kind, timedOut': function (show, kind, timedOut) {
       this.setData({ word: failWord(timedOut) });

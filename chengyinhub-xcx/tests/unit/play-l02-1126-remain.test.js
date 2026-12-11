@@ -164,8 +164,8 @@ test('勋章屏、碎片和抽卡倒计时在卸下后不再 setData', async () 
   let medal;
   global.Component = (d) => { medal = d; };
   global.wx = { getWindowInfo: () => ({}), createOffscreenCanvas: () => ({ getContext: () => ({}) }) };
-  delete require.cache[require.resolve('../../pages/play/components/medal-screen/index.js')];
-  require('../../pages/play/components/medal-screen/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/medal-screen/index.js')];
+  require('../../pages/playkit/components/medal-screen/index.js');
   let sets = 0;
   const md = Object.assign(Object.create(medal.methods), {
     data: { show: true, reducedMotion: false, stats: [{ v: 3 }] },

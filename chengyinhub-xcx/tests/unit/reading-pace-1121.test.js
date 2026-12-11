@@ -101,7 +101,7 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
     ['pages/playkit/components/chapter-flip/index.wxss', /^\.cf(?!__c[ktd]|__go|__cap|s__|p--rise|--gate)/],   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」。这几条按时长留在原型上,不受 ≤350ms 约束:章首四行 .9s;通关标题 shv .9s .4s、纪念卡落下 opacity .6s + transform 1.2s;三棱锥升起 1.4s;外观门淡入 1s、淡出 .8s
     ['pages/play/components/look-transition/index.wxss', /lt/],
     ['pages/play/components/play-verdict/index.wxss', /pv__(fill|body)/],
-    ['pages/play/components/medal-screen/index.wxss', /^\.(md__rays|hexw|hex|fade)$/],
+    ['pages/playkit/components/medal-screen/index.wxss', /^\.(md__rays|hexw|hex|fade)$/],
     ['pages/play/components/finish-medals/index.wxss', /ms__card/],
     ['pages/play/components/fragment/index.wxss', /frag/],
   ]
@@ -137,7 +137,7 @@ test('② 计时器:章节门 / 转场 / 答对 / 勋章 / 结局「关机」/ �
   assert.ok(ms('PRE_MS') + ms('COVER_MS') + ms('REVEAL_MS') > RM.CAPS.transitionMs, '整段长于旧的 350ms 上限')
 
   assert.ok(require('../../pages/play/utils/answer-right-moment.js').RIGHT_AUTO_MS <= RM.CAPS.waitMs)
-  const md = read('pages/play/components/medal-screen/index.js')
+  const md = read('pages/playkit/components/medal-screen/index.js')
   assert.match(md, /Math\.min\(600, 180 \+ \(list \|\| \[\]\)\.length \* 40\)/)
   const page = read('pages/play/index.js')
   assert.match(page, /setTimeout\(go, RM\.READ_RISE_MS\)/, '开场页淡出后即进正文(原 400)')
@@ -234,8 +234,8 @@ test('③ 章节通关过场 / 勋章屏:途中点一下直接落定', () => {
 
   global.Component = (d) => { def = d }
   try {
-    delete require.cache[require.resolve('../../pages/play/components/medal-screen/index.js')]
-    require('../../pages/play/components/medal-screen/index.js')
+    delete require.cache[require.resolve('../../pages/playkit/components/medal-screen/index.js')]
+    require('../../pages/playkit/components/medal-screen/index.js')
     const md = Object.assign(Object.create(def.methods), {
       data: { on: false, dropped: false, stats: [{ v: 12 }, { v: '3/3' }], shown: [] },
       setData(p) { Object.assign(this.data, p) },
