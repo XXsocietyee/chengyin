@@ -7,6 +7,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const gkAnswer = require('../../utils/gk-answer.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 /** 服务端记下的本人选项在第几张;没有或对不上就是 -1。 */
 function mineIndex(options, key) {
@@ -47,7 +48,7 @@ Component({
     show: { type: Boolean, value: false },
     question: { type: String, value: '' },
     hint: { type: String, value: '' },
-    options: { type: Array, value: [] },
+    options: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     /* 当天第几点截止收注。★ 服务端只下发这一个时间字段(见 playkit-view.js 的 predict 分支),
        所以等待文案只能由它推。早先这里要的是原型那套 closeMode/closeDays(「第 N 天揭晓」),
        而我们的配置、校验、后端投影、pickPlayKit 一路产出的都是 closeAtHour ——
@@ -103,7 +104,7 @@ Component({
       if (!show) { this._entered = false; clearFx(this); return; }
       const d = this.data;
       // 第十二轮 k7 N1:服务端已记下本人选的那一项 ⇒ 屏上就是发出去的那个
-      const mine = mineIndex(d.options, d.myOptionKey);
+      const mine = mineIndex(toList(d.options), d.myOptionKey);
       const waitLabel = waitLabelOf(d.closeAtHour, d.revealDays, d.revealHour, d.shopAnswers);
       this.setData({ picked: mine, committed: mine >= 0, skipping: false, waitLabel, popI: -1 });
       this._paint();
@@ -118,7 +119,7 @@ Component({
     _paint() {
       const d = this.data;
       const locked = d.committed || d.closed || d.skipped;
-      this.setData({ cards: (d.options || []).map((o, i) => {
+      this.setData({ cards: toList(d.options).map((o, i) => {
         const sel = d.picked === i;
         return {
           key: o.key || ('k' + i),
@@ -133,7 +134,7 @@ Component({
     onPick(e) {
       if (this.data.committed || this.data.closed || this.data.skipped) return;
       const i = Number(e.currentTarget.dataset.i);
-      if (!(this.data.options || [])[i]) return;
+      if (!toList(this.data.options)[i]) return;
       const again = this.data.picked === i;   // 原型重点已选的那一行:类没变,圆点不再弹
       this.setData({ picked: i, popI: again || this.data.reducedMotion ? -1 : i });
       this._paint();
@@ -152,7 +153,7 @@ Component({
       this.setData({ committed: true });
       this._paint();
       stageWave(this, false);   // 原型 api.ok('已记下你的预测 …'):押定即起波
-      const opt = (this.data.options || [])[this.data.picked] || {};
+      const opt = toList(this.data.options)[this.data.picked] || {};
       this.triggerEvent('submit', { key: opt.key, index: this.data.picked });
     },
     // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走
@@ -178,8 +179,8 @@ function revealOf(d) {
     };
   }
   if (Number(status) === 1) {
-    const answer = pickLabel(d.options, d.settledOption);
-    const mine = pickLabel(d.options, d.myOptionKey);
+    const answer = pickLabel(toList(d.options), d.settledOption);
+    const mine = pickLabel(toList(d.options), d.myOptionKey);
     return d.won
       ? { revealKind: 'won', revealHead: '猜中了', revealText: '答案是「' + answer + '」，你选的就是它。' }
       : { revealKind: 'lost', revealHead: '没猜中', revealText: '答案是「' + answer + '」，你选的是「' + mine + '」。' };

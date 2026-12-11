@@ -11,6 +11,8 @@ const kitDraft = require('../../utils/kit-draft.js');
 const gkResult = require('../../utils/gk-result.js');
 const mediaDenied = require('../../utils/media-denied.js');
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
+/* 类数组归一(与 pages/playkit/utils/kit-list.js 同一份;本组件在单测沙箱里只放行固定几个依赖,不能多 require) */
+function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 
 /** 一题算不算答了:空格不算;点选必须是配置里的一项;文字不超长 */
 function answered(q, form) {
@@ -33,7 +35,7 @@ Component({
     lead: { type: String, value: '' },
     // { enabled, required }:头像位开不开、必不必填
     avatar: { type: Object, value: {} },
-    questions: { type: Array, value: [] },
+    questions: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     answers: { type: Object, value: {} },
     avatarUrl: { type: String, value: '' },
     done: { type: Boolean, value: false },
@@ -55,7 +57,7 @@ Component({
     gkFlash: false,
   },
   observers: {
-    'show, questions, answers, done': function (show, questions, answers, done) {
+    'show, questions, answers, done': function (show, questions, answers, done) { questions = toList(questions);
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
       if (!show) {
         if (done) kitDraft.drop(this);
@@ -104,7 +106,7 @@ Component({
 
     /** 整张表齐不齐:每题都答了(空格不算),必填头像已上传 */
     _complete(form) {
-      const questions = this.data.questions || [];
+      const questions = toList(this.data.questions);
       const avatar = this.data.avatar || {};
       if (!questions.length) return false;
       if (questions.some(q => q && q.key && !answered(q, form))) return false;

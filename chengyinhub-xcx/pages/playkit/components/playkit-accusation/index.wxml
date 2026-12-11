@@ -22,7 +22,7 @@
         <view wx:if="{{!pending && illus}}" class="ac__mk"><cy-gk-mark class="ac__mk-i" ok="{{illus === 'success'}}" size="big" /></view>
       </view>
       <view class="ac__vt" aria-live="polite">{{pending ? '结果确认中' : outcomeLabel}}</view>
-      <block wx:for="{{screen}}" wx:key="index">
+      <block wx:for="{{screenList}}" wx:key="index">
         <image wx:if="{{item.kind === 'img'}}" class="ac__end-img" src="{{item.img}}" mode="aspectFill" aria-role="img" aria-label="{{item.alt || '结局配图'}}" />
         <view wx:else class="ac__vs">{{item.text}}</view>
       </block>
@@ -37,7 +37,7 @@
         <view class="ac__pin" wx:for="{{pins}}" wx:key="id" style="left:{{item.x}}rpx;top:{{item.y}}rpx;--rot:{{item.rot}}deg"
               data-i="{{index}}" bindtap="onOpenClue" bindtouchstart="{{press.down}}" data-off="1" data-origin="1" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80"><view class="ac__pin-t">{{item.name}}</view></view>
       </view>
-      <view class="ac__intro" wx:for="{{intro}}" wx:key="index" wx:if="{{item.kind === 'text'}}">{{item.text}}</view>
+      <view class="ac__intro" wx:for="{{introList}}" wx:key="index" wx:if="{{item.kind === 'text'}}">{{item.text}}</view>
 
       <!-- 嫌疑人翻页卡:一次一张;点卡片 / 右下箭头 / 「再想想」翻到下一张;D-56 左右滑也翻 -->
       <view class="ac__err {{wrongAttempt && errOn ? 'is-show' : ''}}" aria-live="polite"><text wx:if="{{wrongAttempt}}" class="ac__err-t">{{retryShown || '还不是这个人，继续调查'}}</text></view>

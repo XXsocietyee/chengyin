@@ -57,6 +57,8 @@ const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const { createShakeDetector, holdAccelerometer } = require('../../utils/play-shake.js');
 const { createD20Renderer, createD6Renderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+/* 类数组归一(与 pages/playkit/utils/kit-list.js 同一份;本组件在单测沙箱里只放行固定几个依赖,不能多 require) */
+function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 // 慢放(MOTION-GAMES):getApp().globalData.motionScale
 const slow = (n) => (typeof slowMs === 'function' ? slowMs(n) : n);
 
@@ -97,9 +99,9 @@ Component({
     preview: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     kicker: { type: String, value: '掷到几就做第几件事' },
-    faces: { type: Array, value: [] },
+    faces: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     // 服务端给的点数,如 [4] 或 [5,4]。空 = 还没摇
-    values: { type: Array, value: [] },
+    values: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     /* 一颗还是两颗,只按商家配置(L02-032:玩家侧切换已去掉,服务端也按配置掷)。
        ⚠️ 这是**属性**,组件内部不许写它 —— observer 监听它、内部又写它,
        会自己触发自己,死循环把运行时打挂,而且一条错都不报。
@@ -156,7 +158,7 @@ Component({
       // 换颗数要把骰子重新摆一遍,但不清掉已经摇出来的结果
       if (!this.data.sum) this._place(diceCount, []);   // 属性 → 内部 count,单向
     },
-    values: function (values) {
+    values: function (values) { values = toList(values);
       this._rollPending = false; clearTimeout(this._rollGuard);  // L02-142
       if (this.data.mode === 'd20') return;
       const list = (values || []).filter((n) => n >= 1 && n <= 6);
@@ -170,12 +172,12 @@ Component({
       }
       this._place(list.length, list);
       const settled = {
-        line: resultLine(list, this.data.faces),
+        line: resultLine(list, toList(this.data.faces)),
         sum: sumOf(list),
         /* 一颗时报「摇到几 → 做哪件事」;两颗只报点数和,用来分胜负,不对应任务 ——
            拿两颗的和去索引六个面会越界,那是另一个玩法。 */
         sub: list.length === 1
-          ? (taskFor(list, this.data.faces) || ('掷到 ' + list[0]))
+          ? (taskFor(list, toList(this.data.faces)) || ('掷到 ' + list[0]))
           : (list.join(' + ') + '，两颗只比大小'),
       };
       /* 画布在:骰子落到服务端给的那一面,落定那一刻(onDone)再报和;减少动态效果时直接落定 */
@@ -274,7 +276,7 @@ Component({
               if (settled) this._settle(settled);
             }, () => this.onD6CanvasError());
             if (this._d6.setPalette) this._d6.setPalette(item);
-            const list = (this.data.values || []).filter((n) => n >= 1 && n <= 6);
+            const list = toList(this.data.values).filter((n) => n >= 1 && n <= 6);
             if (list.length) this._d6.settle(list, true);
           } catch (error) { this.onD6CanvasError(); }
         });

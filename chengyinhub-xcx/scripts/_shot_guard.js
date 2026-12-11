@@ -261,8 +261,11 @@ function staticArrayPropScan(root) {
         const dm = DOTTED_PATH.exec(String(n.attrs[a]));
         if (!dm) return;
         const keys = dottedSetKeys(js, dm[1]);
-        if (!keys.length) return;
-        findings.push({ rule: 5, kind: 'array-prop-dotted-path', file: path.relative(root, n.file || wxml), line: n.line, tag: n.tag,
+        // 玩法组件(pages/playkit):分发器按 {{kit.x}} 往下传,而游玩页在别的文件里按 'playKit.kit.position' / 'playKit.kit.uploaded' …
+        // 点路径改 kit 的子字段 —— 本文件看不到那条 setData,一样会把 Array 型属性重置成 [](守卫 sweep-1211 barter goals / offers)。不看 setData,直接报
+        const kitPath = path.relative(root, wxml).split(path.sep).join('/').startsWith('pages/playkit/') || path.relative(root, base).split(path.sep).join('/').startsWith('pages/playkit/');
+        if (!keys.length && !kitPath) return;
+        findings.push({ rule: 5, kind: keys.length ? 'array-prop-dotted-path' : 'array-prop-kit-path', file: path.relative(root, n.file || wxml), line: n.line, tag: n.tag,
           component: path.relative(root, base), prop, type: 'Array', expr: String(n.attrs[a]), setKeys: keys.slice(0, 6) });
       });
     });

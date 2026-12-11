@@ -35,7 +35,7 @@ Component({
     // 只有空格不算起了名(原型 input.value.trim()):hasName 给按钮用
     value:       { type: String,  value: '', observer(v) { this.setData({ hasName: !!String(v || '').trim() }); } },
     // 备选可能以 {0:…} 进来:条数算好,WXML 不读 .length
-    suggestions: { type: Array,   value: [], observer(v) { this.setData({ sugCount: toList(v).length }); } },
+    suggestions: { type: null,   value: [], observer(v) { this.setData({ sugCount: toList(v).length }); } },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     maxLength:   { type: Number,  value: 16 },
     ctaLabel:    { type: String,  value: '提交作品' },
     submitting:  { type: Boolean, value: false },

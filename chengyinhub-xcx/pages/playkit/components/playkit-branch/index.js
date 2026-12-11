@@ -24,7 +24,7 @@ Component({
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
     body: { type: String, value: '' },
-    options: { type: Array, value: [] },
+    options: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     // 终点由服务端说了算(currentStep.terminal),不由客户端猜
     ended: { type: Boolean, value: false },
     writable: { type: Boolean, value: true },
@@ -39,7 +39,7 @@ Component({
   /* opts / optCount:options 可能以 {0:…} 对象进来,WXML 不读 .length(读了「确认」整个不出) */
   data: { isEnd: false, picked: -1, chosen: -1, opts: [], optCount: 0 },
   observers: {
-    options: function (options) {
+    options: function (options) { options = toList(options);
       const opts = toList(options);
       this.setData({ opts, optCount: opts.length });
     },

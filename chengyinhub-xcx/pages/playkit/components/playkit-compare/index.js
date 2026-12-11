@@ -30,6 +30,7 @@ function markedIds(sides) {
 }
 
 const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
+const { toList } = require('../../utils/kit-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -39,7 +40,7 @@ Component({
     prompt: { type: String, value: '' },
     left: { type: Object, value: {} },
     right: { type: Object, value: {} },
-    lastMarked: { type: Array, value: [] },
+    lastMarked: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     finished: { type: Boolean, value: false },
@@ -60,7 +61,7 @@ Component({
       this._configSignature = signature;
       this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       // 交过就按服务端记的上一次标法摆(重进页面也在);没交过从空白开始
-      const sides = paint(left, right, this.data.attempts > 0 ? this.data.lastMarked : []);
+      const sides = paint(left, right, this.data.attempts > 0 ? toList(this.data.lastMarked) : []);
       const verdict = this.data.attempts > 0 ? (this.data.passed ? 'ok' : (this.data.finished ? 'no' : '')) : '';
       this._clearWon();
       // 一打开就是标对过的旧视图:直接是收起的样子,不等 750ms
