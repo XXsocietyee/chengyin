@@ -97,3 +97,13 @@
 .nxd__t{ flex:1; min-width:0; font-size:26rpx; font-weight:500; line-height:1.4; } /* ds-ok 原型 .nx__r 13.5px */
 .play.look--paper .nxd{ border-radius:8rpx; } /* ds-ok 原型 games.css:265 纸本 4px */
 .play--reduced-motion .nxd{ transition:none; }
+/* STORY-FLOW 1211 前几章:只读、静态,不带 .chfull__para / .st-line(不进显形与下标对齐) */
+.chprior__h{ display:flex; flex-direction:column; margin:var(--cy-space-8) var(--cy-space-6) var(--cy-space-6) var(--cy-space-8); }
+.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:.24em; color:var(--lk-a, var(--cy-color-text-secondary)); }
+.chprior__h .chh__t{ margin-top:var(--cy-space-2); font-size:var(--cy-font-xl, 46rpx); line-height:1.3; font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
+.chprior__p{ display:block; margin:0 var(--cy-space-6) var(--cy-space-5) var(--cy-space-8); font-size:34rpx; line-height:1.95; color:var(--lk-ink, var(--cy-color-text-primary)); } /* ds-ok 同 .chfull__para 17px/1.95 */
+.chfull.is-proto .chprior__p{ font-size:31rpx; line-height:1.9; } /* ds-ok 同 .chfull.is-proto .chfull__para */
+.chprior__w{ display:block; margin:var(--cy-space-6) 40rpx; } /* ds-ok 同 .chfull__para--wide */
+.chprior__who{ display:block; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.chprior__cur{ position:relative; height:0; }
+.chfull.ch-cin .chprior{ opacity:0; }

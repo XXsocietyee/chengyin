@@ -95,6 +95,7 @@ function busy(page) { return !!(page && page._chDissolve); }
 function run(page, swap) {
   const go = typeof swap === 'function' ? swap : () => {};
   if (busy(page)) return false;
+  if (typeof page._dissolveSeen === 'function' && page._dissolveSeen()) { page._lookQuiet = true; try { go(); } finally { page._lookQuiet = false; } return true; }   // STORY-FLOW 1211:溶解与随后的换章转场只第一次放
   const layer = page && page.selectComponent ? page.selectComponent('#chDissolve') : null;
   // 不在故事流里(没有字可散)或没有溶解层:直接换章
   if (!layer || typeof layer.play !== 'function' || !page.data || !page.data.chapterFull) { go(); return true; }

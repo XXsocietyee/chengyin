@@ -363,7 +363,7 @@ function methods() {
     /** proto/flow-1210 原型 stop.js:30:点完成的站卡 = 轻提示「站名 · 结果」 */
     onDoneStopTap(e) {
       const id = e && e.currentTarget && e.currentTarget.dataset.nodeid
-      const card = (this.data.chapterParas || []).find((p) => p.kind === 'stopdone' && sameId(p.nodeId, id))
+      const card = (this.data.chapterParas || []).concat(...(this.data.chapterPrior || []).map((c) => c.items || [])).find((p) => p.kind === 'stopdone' && sameId(p.nodeId, id))   // STORY-FLOW 1211:前几章的完成卡同样只出提示
       if (card && typeof this.diegetic === 'function') this.diegetic(card.name + ' · ' + card.result)
     },
     /** proto/flow-1210:「继续」之前量一次内嵌玩法块此刻的高度(判定收起之后的样子),写成它的最小高度,再往下走。
