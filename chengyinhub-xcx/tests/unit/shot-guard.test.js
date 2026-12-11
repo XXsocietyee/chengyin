@@ -394,3 +394,16 @@ test('不整包读 data:采集里每个组件 data 都按键读(lead 12-10:el.da
   const src = fs.readFileSync(path.join(XCX, 'scripts/_shot_guard.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
   assert.doesNotMatch(src, /\.data\(\s*\)/, '不许 .data() 不带键');
 });
+
+test('readKeys:element.data(key) 全局串行(同一元素、跨元素都不并发;lead 12-10 并发读把 DevTools 带崩),单键失败照样往下读', async () => {
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const mk = (data, bad) => ({ data: (k) => { inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+    return new Promise((res, rej) => setTimeout(() => { inFlight--; if (k === bad) rej(new Error('could not be cloned')); else res(data[k]); }, 5)); } });
+  const a = mk({ show: true, acts: [1, 2, 3], title: 't' }, 'title');
+  const b = mk({ show: false, items: ['x'] });
+  const [ra, rb] = await Promise.all([g.readKeys(a, ['show', 'acts', 'title', 'acts'], 0), g.readKeys(b, ['show', 'items'], 0)]);
+  assert.equal(maxInFlight, 1, '有并发的 data() 调用');
+  assert.deepEqual(ra, { show: true, acts: [1, 2, 3] });
+  assert.deepEqual(rb, { show: false, items: ['x'] });
+});

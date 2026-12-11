@@ -521,6 +521,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BOX_KEYS = ['display', 'visibility', 'opacity'];
 const TEXT_KEYS = BOX_KEYS.concat(['overflow', 'overflow-x', 'overflow-y', 'text-overflow', 'white-space', '-webkit-line-clamp', 'font-size', 'letter-spacing']);
 const MAX_PER_SEL = 40;
+const DATA_GAP_MS = Number(process.env.GUARD_DATA_GAP_MS || 150);   // 两次 element.data(key) 之间的间隔(lead 实测 ~150ms 稳)
 
 /** 有并发上限地跑一批异步任务;单个任务出错记 { error } 不中断 */
 async function pool(items, n, fn) {
@@ -544,11 +545,26 @@ function withTimeout(p, ms, what) {
  *   automator 的 Connection.onMessage 直接抛成未捕获异常(不经过任何 promise,withTimeout 接不住),整轮退出
  *   (lead 12-10 在 DevTools 里定位:只把这一处换成 Promise.resolve({}),同一轮 900 个盒子、干净退出)。
  */
-async function readKeys(el, keys) {
+/* ★ 也不能并发:lead 12-10 在 DevTools 里逐个试过 —— title / body / acts / reducedMotion 单读都没事,同一元素上 4 路并发
+ *   (或晚于超时才回来的)element.data() 回包照样把整轮带崩;改成一次一个、间隔约 150ms 就干净退出。
+ *   所以 data 读取全局串行(跨元素也不并发),每次都接住;超时那次的原调用由 withTimeout 接着,不会变成未处理。盒子测量照旧并发。 */
+let dataChain = Promise.resolve();
+function serialData(el, k, gap) {
+  const run = dataChain.then(async () => {
+    const v = await withTimeout(el.data(k), 3000, 'data(' + k + ')').catch((e) => ({ __err: String((e && e.message) || e) }));
+    if (gap > 0) await sleep(gap);
+    return v;
+  });
+  dataChain = run.then(() => undefined, () => undefined);
+  return run;
+}
+async function readKeys(el, keys, gap) {
   const out = {};
   const uniq = Array.from(new Set(keys.filter((k) => typeof k === 'string' && /^[A-Za-z_$][\w$]*$/.test(k))));
-  const vals = await pool(uniq, 4, (k) => withTimeout(el.data(k), 3000, 'data(' + k + ')'));
-  uniq.forEach((k, i) => { const v = vals[i]; if (!(v && typeof v === 'object' && !Array.isArray(v) && typeof v.error === 'string' && Object.keys(v).length === 1)) out[k] = v; });
+  for (const k of uniq) {
+    const v = await serialData(el, k, gap === undefined ? DATA_GAP_MS : gap);
+    if (!(v && typeof v === 'object' && !Array.isArray(v) && typeof v.__err === 'string')) out[k] = v;
+  }
   return out;
 }
 const rootOf = (expr) => { const m = PLAIN_PATH.exec(String(expr || '')); return m ? m[1].split(/[.[]/)[0] : (/^[A-Za-z_$][\w$]*/.exec(String(expr || '')) || [''])[0]; };
@@ -706,7 +722,7 @@ async function collect(mp, model, opts) {
         ch.clsDyn.forEach((d) => keys.push(rootOf(d)));
         if (OPEN_KEYS.some((k) => ch.binds[k] !== undefined)) Object.keys(ch.binds).forEach((k) => { const r = rootOf(ch.binds[k]); if (r) keys.push(r); });   // 下一层开着的弹窗:规则 4 的数据源
       });
-      const datas = await pool(insts.slice(0, 12), 4, (el) => readKeys(el, keys));
+      const datas = await pool(insts.slice(0, 12), 1, (el) => readKeys(el, keys));   // 跨实例也串行(见 serialData)
       let pick = insts.slice(0, 12).map((el, i) => ({ el, d: datas[i] && !datas[i].error ? datas[i] : {} }));
       // 同一选择器选到多个实例(class="{{lookClass}}" 的几个弹窗):按宿主上能解析的标量属性挑对应的那个
       if (pick.length > 1 && !h.fors) {
@@ -947,7 +963,7 @@ function createGuard(env, OUT, mode) {
 module.exports = {
   parseWxml, classParts, isButton, componentProps, anchorClasses, dottedSetKeys, staticArrayPropScan, staticKey, fileModel, pageModel,
   rowMismatches, chromeHits, markerSunk, textClip, textWidth, emptyOpen, pngDiff, popNoMotion, feedbackRegion, ignoreList, ignored,
-  evalJSON, withTimeout, collect, evaluateShot, hostSelector, createGuard, chromeInPage, selectorQueryInPage, takeQueryInPage, popsInPage,
+  evalJSON, withTimeout, readKeys, collect, evaluateShot, hostSelector, createGuard, chromeInPage, selectorQueryInPage, takeQueryInPage, popsInPage,
 };
 
 if (require.main === module) {
