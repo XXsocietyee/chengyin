@@ -121,3 +121,10 @@ test('lead 12-11 出纸 / 撕的时候没有刮层画布(画布跟不住票的�
   // 组件:撕断先停稳(280ms 后才置 torn),所以画布挂上时量到的是静止的位置
   assert.match(read(DIR + 'index.js'), /this\._tearTimer = setTimeout\(\(\) => \{\n\s*this\.setData\(\{ torn: true, paperStyle: ''/);
 });
+
+test('票面不继承外观故事段的暗晕:.ds__slip text-shadow none(末世 / 城市里小字发糊)', () => {
+  const css = read(DIR + 'index.wxss');
+  const m = css.match(/\.ds__slip \{([^}]*)\}/);
+  assert.ok(m, '.ds__slip 规则存在');
+  assert.match(m[1], /text-shadow:\s*none/);
+});
