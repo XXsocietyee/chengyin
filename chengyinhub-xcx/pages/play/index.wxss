@@ -1915,6 +1915,7 @@ page { background: var(--cy-color-bg-page); }
 .look--cyber.look-neon--red_cyan { --look-a: #FF2E4C; --look-b: #2DE2E6; } /* ds-ok */
 .look--cyber .look-tex { background: repeating-linear-gradient(180deg, transparent 0 4rpx, rgba(0,0,0,.22) 4rpx 6rpx), radial-gradient(ellipse 85% 75% at 50% 45%, transparent 55%, rgba(0,0,0,.6) 100%); } /* ds-ok 扫描线 */
 .look-city { position:absolute; left:0; top:0; width:100%; height:100%; z-index:0; } /* xfer-20261207 城市街景静帧(业主决定 2,OSS 预渲染图) */
+.look-city--v { pointer-events:none; background: transparent; }
 .look-city__veil { position:absolute; left:0; top:0; right:0; bottom:0; z-index:0; pointer-events:none; background: linear-gradient(90deg, rgba(4,6,12,0), rgba(4,6,12,.34) 14%, rgba(4,6,12,.34) 86%, rgba(4,6,12,0)), linear-gradient(180deg, rgba(0,0,0,.4), rgba(0,0,0,0) 20%, rgba(0,0,0,0) 80%, rgba(0,0,0,.45)), rgba(4,6,12,.3); } /* ds-ok 原型 cityVeil:阅读列压暗,白字 >= 4.5:1 */
 .look-city__credit { position:absolute; right:24rpx; bottom:calc(16rpx + env(safe-area-inset-bottom)); z-index:1; font-size:18rpx; color:rgba(255,255,255,.5); pointer-events:none; } /* ds-ok CC BY 署名 */
 

@@ -17,6 +17,13 @@ function cityBgFor(look, frame) {
   return BASE + 'city-' + pal + '-' + f + '.jpg';
 }
 
+/** 城市循环片(12-11) */
+function cityVideoFor(look) {
+  if (!look || look.legacy || look.style !== 'CYBER') return '';
+  var pal = PALS[String(look.palette || 'DEFAULT').toUpperCase()] || 'default';
+  return BASE + 'city-' + pal + '-loop.mp4';
+}
+
 /** 预览 / 对照截图:把静帧目录指到本地(scripts/_mp2.js 的 fixture 服务);正式环境不调 */
 function setBase(b) { if (b) BASE = b; }
 
@@ -28,4 +35,4 @@ function frameForChapter(cards, chapterId) {
   return 0;
 }
 
-module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor, frameForChapter: frameForChapter, setBase: setBase };
+module.exports = { BASE: BASE, CREDIT: CREDIT, FRAMES: FRAMES, cityBgFor: cityBgFor, cityVideoFor: cityVideoFor, frameForChapter: frameForChapter, setBase: setBase };
