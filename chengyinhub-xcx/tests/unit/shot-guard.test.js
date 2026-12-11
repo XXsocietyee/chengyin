@@ -382,7 +382,15 @@ test('够不到屏上的组件 = GUARD FAIL:宿主没有 id / class、开关为�
 test('开关为假(没渲染)的宿主够不到只记 unreached,不判失败 —— 否则 .play 底下所有没打开的弹窗都会算进来', async () => {
   const { out } = await runUnreachable(false);
   assert.equal(out.ok, true, JSON.stringify(out.blind).slice(0, 800));
-  assert.ok(out.shots[0].unreachedHosts['pages/playkit/components/playkit-journey-check/index'] >= 1);
+  // lead 12-11 提速:开关确定为假的宿主直接跳过(不进去、不记 unreached),一页几十个没打开的弹窗不再一个个去够
+  assert.ok(!(out.shots[0].unreachedHosts['pages/playkit/components/playkit-journey-check/index'] >= 1));
+});
+
+test('规则 1:上下两行的按钮(排序 ▲▼,中线差 64、高 45、竖直不重叠)不算同一行', () => {
+  const r = (left, top) => ({ sel: '.so__mv', left, top, width: 45, height: 45 });
+  assert.deepEqual(g.rowMismatches([r(250, 368.1), r(301, 304.1)], 2), []);
+  const a = { sel: '.ac__ghost', left: 38, top: 661.1, width: 130.8, height: 49 }; const b = { sel: '.g-btn.ac__go', left: 177.8, top: 685.1, width: 174.3, height: 49 };
+  assert.equal(g.rowMismatches([a, b], 2).length, 1);
 });
 
 test('hostOpen:开关绑定为真 / 字面量 true / 简单 wx:if 为真才算开着;判不了的算不确定', () => {

@@ -370,7 +370,7 @@ function rowMismatches(rects, tol) {
       // 同一行 = 横向并排(x 区间不相交、缝 ≤ 48px)且竖直中线差不到 1.5 个按钮高 —— #308 两颗按钮错开 30px 也算同一行(只要求竖直有重叠会漏掉它)
       const gap = b.left - (a.left + a.width);
       if (gap < -1 || gap > 48) continue;                             // 重叠(翻页卡叠放)或离得远
-      if (Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) > 1.5 * Math.max(a.height, b.height)) continue;   // 上下两行
+      if (Math.abs((a.top + a.height / 2) - (b.top + b.height / 2)) >= Math.max(a.height, b.height)) continue;   // 上下两行:竖直没重叠就不是同一行(#308 错开 24px、按钮高 49 仍重叠照报;lead 12-11 排序上下两行的 ▲▼ 被当成一行误报)
       const between = vis.some((c, k) => k !== i && k !== j && c.left >= a.left + a.width - 1 && c.left + c.width <= b.left + 1 && Math.abs((c.top + c.height / 2) - (a.top + a.height / 2)) < a.height);
       if (between) continue;
       const dh = Math.abs(a.height - b.height);
@@ -524,7 +524,7 @@ function ignored(issue, list) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const BOX_KEYS = ['display', 'visibility', 'opacity'];
 const TEXT_KEYS = BOX_KEYS.concat(['overflow', 'overflow-x', 'overflow-y', 'text-overflow', 'white-space', '-webkit-line-clamp', 'font-size', 'letter-spacing']);
-const MAX_PER_SEL = 40;
+const MAX_PER_SEL = Number(process.env.GUARD_MAX_PER_SEL || 40);   // 同一选择器最多量几个(列表行 / 格子不用量满 40 个也能看出对不齐)
 const DATA_GAP_MS = Number(process.env.GUARD_DATA_GAP_MS || 150);   // 两次 element.data(key) 之间的间隔(lead 实测 ~150ms 稳)
 
 /** 有并发上限地跑一批异步任务;单个任务出错记 { error } 不中断 */
@@ -764,6 +764,11 @@ async function collect(mp, model, opts) {
     // 组件:宿主 → 组件元素 → data() / 行数 → 递归
     for (const h of m.hosts) {
       const cm = model.comps[h.comp];
+      // 速度(lead 12-11 实测每张 ~7 分钟):组件里没有要量的按钮 / 文字 / 标记 / 列表行、也不再挂别的宿主(cy-icon 一页上百个)= 不进去
+      if (!cm || !(cm.btns.length || cm.texts.length || cm.marks.length || cm.rows.length || cm.hosts.length)) continue;
+      // 开关明确为假的宿主(没打开的弹窗 / 抽屉)不进去:规则 4 只看开着的,没渲染的也量不到
+      { const fk = OPEN_KEYS.find((k) => h.binds[k] !== undefined); const raw = fk ? h.binds[fk] : undefined;
+        if (fk && (raw === false || raw === 'false' || evalExpr(raw, data) === false)) continue; }   // 只跳确定为假的;算不出来的照样进去
       const hs = hostSelector(h, data);
       const { insts, tries, ancVisible } = await reachHost(scope, h, hs);
       if (!insts.length) {
