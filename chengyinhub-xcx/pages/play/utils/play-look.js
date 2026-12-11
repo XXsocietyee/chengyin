@@ -124,7 +124,7 @@ function methods() {
       this._applyMapLook(look);
       this._syncCityFrame();
     },
-    /** 城市循环片放不了(没上传 / 网络 / 机型):退回静帧,本页不再试 */
+    /** 循环片放不了:退回静帧 */
     onCityVideoError() { if (this.data.lookCityVideo) this.setData({ lookCityVideo: '' }); },
     /** 城市静帧按章轮换(第 i 章取 i % 3 帧) */
     _syncCityFrame() {

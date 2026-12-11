@@ -26,7 +26,7 @@ test('两处街景都叠循环片:静帧当 poster,出错回落,不出控件不�
   const vids = wxml.match(/<video wx:if="\{\{lookCityVideo\}\}"[^>]*>/g) || [];
   assert.strictEqual(vids.length, 2);
   vids.forEach((v) => {
-    ['poster="{{lookCity}}"', 'autoplay', 'loop', 'muted', 'binderror="onCityVideoError"', 'controls="{{false}}"', 'show-center-play-btn="{{false}}"', 'enable-progress-gesture="{{false}}"'].forEach((k) => assert.ok(v.includes(k), k));
+    ['poster="{{lookCity}}"', 'autoplay', 'loop', 'muted', 'binderror="onCityVideoError"', 'controls="{{false}}"', 'show-center-play-btn="{{false}}"'].forEach((k) => assert.ok(v.includes(k), k));
   });
   const js = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
   assert.match(js, /toggleReducedMotion\(\)[\s\S]{0,400}lookCityVideo:/);

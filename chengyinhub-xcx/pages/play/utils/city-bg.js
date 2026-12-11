@@ -17,8 +17,7 @@ function cityBgFor(look, frame) {
   return BASE + 'city-' + pal + '-' + f + '.jpg';
 }
 
-/** 城市街景循环片(业主 12-11:城市背景是死的):同一模型、同一套灯光,沿原型 city.js 的相机路径慢慢走的 13 秒循环,首尾交叉淡化无缝。
- *  每个配色一支 city-<配色>-loop.mp4,与静帧同目录;静帧当 poster 和失败回落。动态效果关 = ''(只用静帧)。 */
+/** 城市循环片(12-11):每配色一支,静帧当 poster / 回落;动态效果关 = '' */
 function cityVideoFor(look, reduced) {
   if (reduced || !look || look.legacy || look.style !== 'CYBER') return '';
   var pal = PALS[String(look.palette || 'DEFAULT').toUpperCase()] || 'default';

@@ -8461,7 +8461,7 @@ Page({
 
   toggleReducedMotion() {
     const reducedMotion = writeReducedMotion(null, !this.data.reducedMotion); if (reducedMotion === null) { cyToast('设置未保存，请重试'); return; }
-    this.setData({ reducedMotion, lookCityVideo: require('./utils/city-bg.js').cityVideoFor(this._look, reducedMotion) });   // 城市循环片跟着动态效果开关走(关 = 只留静帧)
+    this.setData({ reducedMotion, lookCityVideo: require('./utils/city-bg.js').cityVideoFor(this._look, reducedMotion) });
     cyToast(reducedMotion ? '已减少动态效果' : '已恢复动态效果');
   },
   _triggerCelebration(moment) {
