@@ -432,7 +432,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__pad{height:calc(440rpx + env(safe-area-inset-bottom));} /* x-fix4 N-1 底部留白含 Home 条安全区 */
 .chfull__pad:first-child{height:max(440rpx, calc(var(--chfull-fade-end) + var(--cy-space-6)));} /* ds-ok 正文第一段永远落在顶栏渐隐终点下方一档,不贴着罗盘 / 圆钮 */
 .chfull__cover{ display:block; height:346rpx; background:#101418; } /* ds-ok 原型 图 180px / 底 #101418;宽与圆角见下方 .chfull__img,.chfull__cover(L01-142) */
-.chfull__para{display:block;min-height:0;padding:0;font-size:34rpx;line-height:1.95;color:var(--cy-color-text-primary);} /* ds-ok 用户指定原型正文 17px/1.95 */
+.chprior__p, .chfull__para{display:block;min-height:0;padding:0;font-size:34rpx;line-height:1.95;color:var(--cy-color-text-primary);} /* ds-ok 用户指定原型正文 17px/1.95 */
 /* ★ 内嵌玩法(契约 §1.5):故事流里的这一块。三个变量把 cy-play-stage 从「四边贴死」
    切成「在流里」—— 变量能穿组件边界(与 --pk-top 同一条路),所以 24 个 kit 一个都不用改。
    ⚠️ 变量名与 pages/play/components/play-stage/index.wxss 逐字对应;写错**不报错**,
@@ -1624,11 +1624,11 @@ page { background: var(--cy-color-bg-page); }
 
 /* 2026-11-21 业主「字现在很乱」:章节故事流改成书页式阅读栏 —— 左对齐、段距一档 token、左宽右窄的页边(左边给说话人名字)。
    居中 + 一屏一段(原 360rpx 段间)只留给自由探索的 .fx-story。宽块(玩法 / 图片)仍走 .chfull__para--wide 自己的边距。 */
-.chfull .st-line{margin-bottom:var(--cy-space-5);}
-.chfull .chfull__para:not(.chfull__para--wide){margin-left:var(--cy-space-8);margin-right:var(--cy-space-6);text-align:left;}
-.chfull .chfull__para--wide{margin-top:var(--cy-space-6);margin-bottom:var(--cy-space-6);}
+.chfull .chprior__p, .chfull .chprior__w, .chfull .st-line{margin-bottom:var(--cy-space-5);} /* STORY-FLOW 1211:前几章与当前章同一份段距(前几章不带 .st-line,不进显形) */
+.chfull .chprior__p, .chfull .chfull__para:not(.chfull__para--wide){margin-left:var(--cy-space-8);margin-right:var(--cy-space-6);text-align:left;}
+.chfull .chprior__w, .chfull .chfull__para--wide{margin-top:var(--cy-space-6);margin-bottom:var(--cy-space-6);}
 
-.chfull__para--wide{margin-left:40rpx;margin-right:40rpx;} /* ds-ok 原型游戏与图片块左右 20px */
+.chprior__w, .chfull__para--wide{margin-left:40rpx;margin-right:40rpx;} /* ds-ok 原型游戏与图片块左右 20px */
 .chfull__img,.chfull__cover{width:100%;border-radius:var(--cy-radius-lg);}
 
 /* 故事流顶栏(2026-09-22 按预制人生排版):左罗盘切地图 / 中标题 / 右两颗圆钮。
@@ -1890,8 +1890,8 @@ page { background: var(--cy-color-bg-page); }
 .look--paper.look-palette--yellow { --lk-tex: linear-gradient(90deg, rgba(150,104,48,.20), rgba(160,114,56,.07) 30rpx, transparent 68rpx), linear-gradient(270deg, rgba(150,104,48,.20), rgba(160,114,56,.07) 30rpx, transparent 68rpx), radial-gradient(circle at 3% 22%, rgba(146,92,40,.22) 0 6rpx, transparent 14rpx), radial-gradient(circle at 97% 61%, rgba(146,92,40,.18) 0 4rpx, transparent 12rpx), radial-gradient(circle at 2% 78%, rgba(146,92,40,.16) 0 10rpx, transparent 22rpx), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.67 0 0 0 0 0.55 0 0 0 0 0.38 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 280rpx 280rpx; --lk-tex-blend: multiply; } /* ds-ok 旧纸:只在左右边缘泛黄、起锈斑,写字区干净 */
 .look--paper.look-palette--white { --lk-tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .09' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.7 0 0 0 0 0.67 0 0 0 0 0.59 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 480rpx 480rpx, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.71 0 0 0 0 0.67 0 0 0 0 0.59 0 0 0 0.1 0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 600rpx 600rpx; --lk-tex-blend: multiply; } /* ds-ok 宣纸:长纤维 + 云状纸絮 */
 /* 红格信笺:每一行字下面一道细朱线。故事流行高 1.95;原型章节正文是 1.9,单独对齐,线才落在字下面。 */
-.look--paper.look-palette--red .chfull__para.cy-story-hand { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); } /* ds-ok */
-.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.9em - 2rpx), rgba(178,46,36,.30) calc(1.9em - 2rpx), rgba(178,46,36,.30) 1.9em); } /* ds-ok */
+.look--paper.look-palette--red .chprior__p.cy-story-hand, .look--paper.look-palette--red .chfull__para.cy-story-hand { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); } /* ds-ok */
+.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand { background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.9em - 2rpx), rgba(178,46,36,.30) calc(1.9em - 2rpx), rgba(178,46,36,.30) 1.9em); } /* ds-ok */
 /* 圣诞(星尘 + XMAS):藏青毛衣针脚(内联 SVG,一针 = 两瓣带明暗的线圈),阅读区上一层深色水洗,白字对任何一针都 > 4.5:1(原型 xmas.js) */
 .look--stardust.look-palette--xmas { --lk-tex: linear-gradient(90deg, rgba(8,12,30,.2), rgba(8,12,30,.46) 12%, rgba(8,12,30,.46) 88%, rgba(8,12,30,.2)), radial-gradient(ellipse 110% 90% at 20% 8%, rgba(255,236,200,.08), rgba(0,0,0,0) 50%, rgba(4,6,18,.4) 100%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='16'%3E%3Cdefs%3E%3ClinearGradient id='k' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%232A3874'/%3E%3Cstop offset='.45' stop-color='%231F2B5E'/%3E%3Cstop offset='1' stop-color='%2318234D'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='18' height='16' fill='%230D1430'/%3E%3Cellipse cx='2.4' cy='4' rx='2.4' ry='6.2' transform='rotate(28 2.4 4)' fill='url(%23k)'/%3E%3Cellipse cx='6.6' cy='4' rx='2.4' ry='6.2' transform='rotate(-28 6.6 4)' fill='url(%23k)'/%3E%3Cellipse cx='11.4' cy='4' rx='2.4' ry='6.2' transform='rotate(28 11.4 4)' fill='url(%23k)'/%3E%3Cellipse cx='15.6' cy='4' rx='2.4' ry='6.2' transform='rotate(-28 15.6 4)' fill='url(%23k)'/%3E%3Cellipse cx='2.8' cy='12' rx='2.4' ry='6.2' transform='rotate(28 2.8 12)' fill='url(%23k)'/%3E%3Cellipse cx='7.0' cy='12' rx='2.4' ry='6.2' transform='rotate(-28 7.0 12)' fill='url(%23k)'/%3E%3Cellipse cx='11.8' cy='12' rx='2.4' ry='6.2' transform='rotate(28 11.8 12)' fill='url(%23k)'/%3E%3Cellipse cx='16.0' cy='12' rx='2.4' ry='6.2' transform='rotate(-28 16.0 12)' fill='url(%23k)'/%3E%3C/svg%3E") 0 0 / 36rpx 32rpx; --lk-tex-blend: normal; } /* ds-ok 毛衣针脚 + 暖灯 + 阅读水洗 */
 .look--stardust.look-palette--xmas .look-tex { background: var(--lk-tex); }
@@ -1970,7 +1970,7 @@ page { background: var(--cy-color-bg-page); }
 /* 每章天气 · 雾:原型 weather.js fog 的一层薄雾(晴 / 雨 / 雪 / 雷暴由 wfx 粒子与末世天色负责) */
 .look-wx--fog .look-tint::after{ content:''; position:absolute; left:0; top:0; right:0; bottom:0; background:linear-gradient(180deg, rgba(200,204,204,.28) 0%, rgba(193,197,196,.12) 55%, rgba(123,135,132,.22) 100%); } /* ds-ok 原型 WX.fog 天色做薄雾 */
 /* 雷暴打闪时字被照亮一下 */
-.is-lit .cy-story-hand, .is-lit .cy-story-note, .is-lit .chfull__para{ text-shadow:0 0 24rpx rgba(235,240,255,.9), 0 0 4rpx rgba(255,255,255,.9); transition:text-shadow .08s; } /* ds-ok 闪电照亮 */
+.is-lit .chprior__p, .is-lit .cy-story-hand, .is-lit .cy-story-note, .is-lit .chfull__para{ text-shadow:0 0 24rpx rgba(235,240,255,.9), 0 0 4rpx rgba(255,255,255,.9); transition:text-shadow .08s; } /* ds-ok 闪电照亮 */
 /* 自由探索的故事层同样铺章节 / 主题配色的底(只在选过风格的主题上带 atmosphere--*) */
 .fx-story[class*="atmosphere--"]{ background:var(--atmo-bg); --cy-color-text-primary:var(--atmo-text); --cy-color-text-tertiary:var(--atmo-muted); }
 /* ===== 细节打磨 2026-11-12 · S4 卡包:斜向流光(位移由 animate 驱动,这里只画光带,不占版面) ===== */
@@ -2338,7 +2338,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto { --chfull-kit-top: 350rpx; } /* ds-ok kitsB r3:滚到玩法卡时卡框顶离屏顶 220px(原型 rd.scrollTo(card.offsetTop - 220);块顶 = 卡框顶 - 自己那 64rpx 上内边距),落在渐隐遮罩终点 377rpx 之下 */
 .chfull .chfull__para--kit.st-line { transform: none; } /* kitsB r3:玩法块不做「缩着浮入」—— 块内锚点跟着缩放 / 位移走,scroll-into-view 量到的位置比落定后低一百多 px,卡顶就被顶进顶栏渐隐里(games-r4 第 1 条);淡入照旧 */
 .chfull.is-proto .chfull__pad:first-child { height: 435rpx; } /* 原型 v4.css .rd__in padding-top:58%(390 宽 = 226px) */
-.chfull.is-proto .chh { display: flex; flex-direction: column; margin: 0 58rpx 65rpx; }
+.chfull.is-proto .chprior__h, .chfull.is-proto .chh { display: flex; flex-direction: column; margin: 0 58rpx 65rpx; }
 .chfull.is-proto .ch-route { margin: -27rpx 58rpx 65rpx; }
 .chfull.is-proto .ch-route--flow { margin: -15rpx 58rpx 58rpx; } /* proto/read-r7b 原型 .cr margin -8px 0 30px,接在第一段(段距 22px)后面 */
 .chfull.is-proto .ch-route__k { display: block; font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .16em; color: var(--lk-mute, rgba(242,242,240,.6)); margin-bottom: 19rpx; } /* ds-ok 原型 .cr__k 12px */
@@ -2351,27 +2351,27 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .chh__t { margin-top: 19rpx; font-size: 46rpx; line-height: 1.3; font-weight: 700; color: var(--lk-ink, #F2F2F0); } /* ds-ok 原型定值 */
 .chfull.is-proto .chh__t { text-wrap: balance; } /* AUDIT-SYSTEM:原型 world.css:193 .chh__t */
 .play.look--paper .chfull.is-proto .chh__t, .play.look--paper .chfull.is-proto .chh__k { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* 原型 games.css:纸本的章名和眉标也是楷体(字重仍 700) */
-.chfull.is-proto .chfull__para { font-size: 31rpx; line-height: 1.9; font-weight: 400; color: rgba(var(--lk-ink-rgb, 242,242,240), .86); margin-bottom: 42rpx; text-shadow: 0 2rpx 20rpx rgba(0,0,0,.55); } /* ds-ok 原型 .ln */
-.play.look--paper .chfull.is-proto .chfull__para { text-shadow: none; color: var(--lk-ink, #2A2118); } /* ds-ok 原型纸本 */
+.chfull.is-proto .chprior__p, .chfull.is-proto .chfull__para { font-size: 31rpx; line-height: 1.9; font-weight: 400; color: rgba(var(--lk-ink-rgb, 242,242,240), .86); margin-bottom: 42rpx; text-shadow: 0 2rpx 20rpx rgba(0,0,0,.55); } /* ds-ok 原型 .ln */
+.play.look--paper .chfull.is-proto .chprior__p, .play.look--paper .chfull.is-proto .chfull__para { text-shadow: none; color: var(--lk-ink, #2A2118); } /* ds-ok 原型纸本 */
 /* proto-1208 正文两侧各 30px(原型 .rd__in padding 0 30px);章节图那一段不另加上下距,由 .hero 自己的 6 / 34px 管 */
-.chfull.is-proto .chfull__para:not(.chfull__para--wide) { margin-left: 58rpx; margin-right: 58rpx; }
-.chfull.is-proto .chfull__para.chfull__para--hero { margin: 0 58rpx; }
+.chfull.is-proto .chprior__p, .chfull.is-proto .chfull__para:not(.chfull__para--wide) { margin-left: 58rpx; margin-right: 58rpx; }
+.chfull.is-proto .chprior__w.chprior__w--hero, .chfull.is-proto .chfull__para.chfull__para--hero { margin: 0 58rpx; }
 /* proto-1208 各外观在阅读面上的差别(原型 v4.css / games.css / world.css / paperlook.css 的 [data-look] 规则,390 宽稿 ×1.923rpx) */
-.play.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-size: 35rpx; line-height: 1.95; letter-spacing: .02em; } /* ds-ok 原型纸本 .rd .ln 18px / 1.95 */
-.play.look--paper.story-font--hand .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本楷体 = 字体「跟随风格」;作者选了宋 / 楷 / 黑 / 粗斜就用作者的(theme-settings-1208) */
-.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note { margin: 0 46rpx; padding: 0 12rpx 1.95em; background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); background-size: 100% 1.95em; } /* ds-ok 原型红格信笺:行下朱线跟 1.95em 行高走,段距也是一行格 */
+.play.look--paper .chfull.is-proto .chprior__p, .play.look--paper .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-size: 35rpx; line-height: 1.95; letter-spacing: .02em; } /* ds-ok 原型纸本 .rd .ln 18px / 1.95 */
+.play.look--paper.story-font--hand .chfull.is-proto .chprior__p, .play.look--paper.story-font--hand .chfull.is-proto .chfull__para:not(.chfull__para--wide) { font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本楷体 = 字体「跟随风格」;作者选了宋 / 楷 / 黑 / 粗斜就用作者的(theme-settings-1208) */
+.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-note, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note { margin: 0 46rpx; padding: 0 12rpx 1.95em; background-image: repeating-linear-gradient(180deg, transparent 0, transparent calc(1.95em - 2rpx), rgba(178,46,36,.30) calc(1.95em - 2rpx), rgba(178,46,36,.30) 1.95em); background-size: 100% 1.95em; } /* ds-ok 原型红格信笺:行下朱线跟 1.95em 行高走,段距也是一行格 */
 .play.look--paper .chfull.is-proto .fx-story__act { background: rgba(255,252,244,.7); } /* ds-ok 原型 [data-look^=paper] .cb */
 .play.look--paper.look-palette--red .chfull.is-proto .compass__dial { background: rgba(var(--lk-ink-rgb, 42,36,32), .06); } /* ds-ok 原型红格 --glass */
 .play.look--paper .chfull.is-proto .ch-route { background-color: var(--lk-card, #EAD8B2); background-image: linear-gradient(rgba(255,255,255,.22), rgba(255,255,255,.22)); box-shadow: 0 2rpx 2rpx rgba(60,40,20,.18), 0 19rpx 54rpx rgba(60,40,20,.16), inset 0 0 0 1rpx rgba(60,40,20,.12); } /* ds-ok 原型纸本 .cr:一张压在纸上的小笺 */
 .play.look--paper:not(.look-palette--default) .chfull.is-proto .ch-route__i.is-now .ch-route__n { color: #FFFFFF; } /* ds-ok 原型 games.css .cr__i.now i */
 .play.look--survival.look-palette--white .chfull.is-proto .ch-route__i.is-now .ch-route__n { color: #1A1008; } /* ds-ok 原型 games.css */
-.play.look--survival:not(.look-palette--white) .chfull.is-proto .chfull__para, .play.look--survival:not(.look-palette--white) .chfull.is-proto .chh__k, .play.look--survival:not(.look-palette--white) .chfull.is-proto .chh__t, .play.look--survival:not(.look-palette--white) .chfull.is-proto .fx-story__t { text-shadow: 0 2rpx 4rpx rgba(6,12,22,.85), 0 0 19rpx rgba(6,12,22,.75), 0 0 46rpx rgba(6,12,22,.5); } /* ds-ok 原型 games.css 末世:字压在天上要有一圈暗晕 */
-.play.look--survival.look-palette--white .chfull.is-proto .chfull__para { text-shadow: 0 0 23rpx rgba(255,255,255,.6); } /* ds-ok 原型 v4.css 雾 */
+.play.look--survival:not(.look-palette--white) .chfull.is-proto .chprior__p, .play.look--survival:not(.look-palette--white) .chfull.is-proto .chfull__para, .play.look--survival:not(.look-palette--white) .chfull.is-proto .chh__k, .play.look--survival:not(.look-palette--white) .chfull.is-proto .chh__t, .play.look--survival:not(.look-palette--white) .chfull.is-proto .fx-story__t { text-shadow: 0 2rpx 4rpx rgba(6,12,22,.85), 0 0 19rpx rgba(6,12,22,.75), 0 0 46rpx rgba(6,12,22,.5); } /* ds-ok 原型 games.css 末世:字压在天上要有一圈暗晕 */
+.play.look--survival.look-palette--white .chfull.is-proto .chprior__p, .play.look--survival.look-palette--white .chfull.is-proto .chfull__para { text-shadow: 0 0 23rpx rgba(255,255,255,.6); } /* ds-ok 原型 v4.css 雾 */
 .play.look--survival:not(.look-palette--white) .chfull.is-proto .fx-story__hd::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 212rpx; z-index: -1; pointer-events: none; background: linear-gradient(rgba(8,14,24,.55), rgba(8,14,24,0)); } /* ds-ok 原型 games.css .tophd::before:顶栏后面一条淡下去的暗带 */
-.play.look--cyber .chfull.is-proto .chfull__para { letter-spacing: .02em; text-shadow: 0 2rpx 6rpx rgba(0,0,0,.65), 0 0 35rpx rgba(0,0,0,.45); } /* ds-ok 原型 games.css 城市 .ln */
+.play.look--cyber .chfull.is-proto .chprior__p, .play.look--cyber .chfull.is-proto .chfull__para { letter-spacing: .02em; text-shadow: 0 2rpx 6rpx rgba(0,0,0,.65), 0 0 35rpx rgba(0,0,0,.45); } /* ds-ok 原型 games.css 城市 .ln */
 .play.look--cyber .chfull.is-proto .chh__k, .play.look--cyber .chfull.is-proto .chh__t { text-shadow: 0 2rpx 4rpx rgba(0,0,0,.35), 0 0 27rpx rgba(0,0,0,.35); } /* ds-ok 原型 v4.css */
 .play.look--cyber .chfull.is-proto .fx-story__act { border-radius: 0; clip-path: polygon(0 0, calc(100% - 15rpx) 0, 100% 15rpx, 100% 100%, 15rpx 100%, 0 calc(100% - 15rpx)); background: rgba(25,240,255,.1); } /* ds-ok 原型 [data-look=cyber] .cb 切角 8px */
-.play.look--survival .chfull.is-proto .chfull__para { letter-spacing: .02em; }
+.play.look--survival .chfull.is-proto .chprior__p, .play.look--survival .chfull.is-proto .chfull__para { letter-spacing: .02em; }
 /* 雷达开着时(原型 games.css:874 / world.css .nav__fold):标题让开(上移 8px 淡出),右边那排进度 / 背包 / 角色 / 工具留着;收起钮是墨色实心小圆 */
 .chfull.is-proto .fx-story__t.theme-chapter-nav { transition: opacity .25s, transform .35s cubic-bezier(.3,.7,.3,1); }
 .chfull.is-proto.is-navmap .fx-story__t.theme-chapter-nav { opacity: 0; transform: translateY(-15rpx); }
@@ -2407,8 +2407,8 @@ page { background: var(--cy-color-bg-page); }
 .play--reduced-motion .chfull.is-proto .chfull__opt-chev, .play--reduced-motion .chfull.is-proto .chfull__opt-s { transition: none; }
 /* proto/read-r7 正文字族与说话人:原型 .ln 在星尘 / 末世 / 城市是系统无衬线(mp.html 975),纸本楷体(上面纸本规则管);默认「手写」字体的路线照原型。
    段首「[手写]」的信件 / 便条(.cy-story-note)仍是手写体,与正文分得开。说话人(原型 .ln .who)是正文上方一行强调色小标,不挂在页边 */
-.story-font--hand .chfull.is-proto .chfull__para.cy-story-hand { font-family: -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; letter-spacing: .01em; } /* ds-ok 原型 .ln var(--ui) */
-.story-font--hand.look--survival .chfull.is-proto .chfull__para.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chfull__para.cy-story-hand { letter-spacing: .02em; }
+.story-font--hand .chfull.is-proto .chprior__p.cy-story-hand, .story-font--hand .chfull.is-proto .chfull__para.cy-story-hand { font-family: -apple-system, "PingFang SC", "Noto Sans SC", sans-serif; letter-spacing: .01em; } /* ds-ok 原型 .ln var(--ui) */
+.story-font--hand.look--survival .chfull.is-proto .chprior__p.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chprior__p.cy-story-hand, .story-font--hand.look--survival .chfull.is-proto .chfull__para.cy-story-hand, .story-font--hand.look--cyber .chfull.is-proto .chfull__para.cy-story-hand { letter-spacing: .02em; }
 .chfull.is-proto .chfull__who { position: relative; left: auto; top: auto; display: block; width: auto; overflow: visible; margin-bottom: 15rpx; font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: .12em; color: var(--lk-a); opacity: 1; } /* ds-ok 原型 .ln .who 12px 600 */
 .chfull.is-proto .chfull__opt-t, .chfull.is-proto .chfull__opt-who, .chfull.is-proto .chfull__opt-p { font-family: -apple-system, "PingFang SC", sans-serif; } /* ds-ok 原型 var(--ui) */
 .play.look--paper .chfull.is-proto .chfull__opt-p { font-size: 35rpx; line-height: 1.95; font-family: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; } /* ds-ok 原型纸本楷体 */

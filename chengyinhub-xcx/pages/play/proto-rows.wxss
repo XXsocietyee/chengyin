@@ -32,7 +32,7 @@
    原型靠 !important 压过纸本楷体等外观字号;这里把选择器写到比各外观正文规则更具体(.play.look--x .chfull.is-proto …),不加 !important。
    页面根挂 play--read-big(onLoad 就从本机偏好读,设置卡里开关当场生效)。 */
 .cy-read-big { position: absolute; width: 0; height: 0; overflow: hidden; opacity: 0; pointer-events: none; }
-.play.play--read-big .chfull__para,
+.play.play--read-big .chprior__p, .play.play--read-big .chfull.is-proto .chprior__p, .play.play--read-big[class*="look--"] .chfull.is-proto .chprior__p, .play.play--read-big .chfull__para,
 .play.play--read-big .chfull.is-proto .chfull__para,
 .play.play--read-big[class*="look--"] .chfull.is-proto .chfull__para:not(.chfull__para--wide),
 .play.play--read-big .st-line { font-size: 37.5rpx; } /* ds-ok 原型 .phone.big .ln 19.5px */
