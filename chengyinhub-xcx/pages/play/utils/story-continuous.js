@@ -108,12 +108,13 @@ const methods = {
     return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, cards: !!d.lookOn })
   },
   /** 只在前几章真变了才下发(每完成一站都会重铺当前章;前几章不变就不重传、不打乱收起状态) */
-  _priorPatch(readOnly) {
+  _syncPrior(readOnly) {
     const next = this._priorChapters(readOnly)
     const sig = JSON.stringify(next)
-    if (sig === this._priorSig && (this.data.chapterPrior || []).length === next.length) return {}
+    if (sig === this._priorSig && (this.data.chapterPrior || []).length === next.length) return false
     this._priorSig = sig
-    return { chapterPrior: next }
+    this.setData({ chapterPrior: next })
+    return true
   },
   /** 一次性:没看过 → 记下并返回 true(该播);看过 / 服务端证明已过 → false。试玩每次都播。 */
   _fxFirst(key, passed) {

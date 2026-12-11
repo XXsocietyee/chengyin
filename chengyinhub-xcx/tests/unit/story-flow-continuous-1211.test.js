@@ -269,8 +269,10 @@ test('每完成一站重铺当前章:前几章没变就不重传(收起状态保
   const page = makePage()
   page.openChapterFull()
   page.data.chapterPrior[0].h = 1234
-  assert.deepEqual(page._priorPatch(false), {}, '不变不重传')
+  assert.equal(page._syncPrior(false), false, '不变不重传')
+  assert.equal(page.data.chapterPrior[0].h, 1234, '收起状态保留')
   page.data.nodes = page.data.nodes.map((n) => (n.nodeId === 11 ? Object.assign({}, n, { reveal: '白鹭' }) : n))
-  const patch = page._priorPatch(false)
+  assert.equal(page._syncPrior(false), true)
+  const patch = page.data
   assert.equal(patch.chapterPrior[0].items.find((p) => p.kind === 'stopdone').result, '白鹭')
 })
