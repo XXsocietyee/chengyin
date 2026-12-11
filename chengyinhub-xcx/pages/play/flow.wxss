@@ -107,3 +107,7 @@
 .chprior__who{ display:block; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
 .chprior__cur{ position:relative; height:0; }
 .chfull.ch-cin .chprior{ opacity:0; }
+.nxd__l{ display:flex; align-items:center; gap:var(--cy-space-2); }
+.nxd__l + .nxd__l{ margin-top:var(--cy-space-1); }
+.nxd__lk{ flex:none; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
+.nxd__img{ width:96rpx; height:96rpx; border-radius:var(--cy-radius-sm, 12rpx); } /* ds-ok 照片缩略 48px */

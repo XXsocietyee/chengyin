@@ -513,9 +513,10 @@ test('正文走真实高级玩法入口，内嵌完成继续调用权威收尾�
   page.startGame(place)
   page.onAdvancedSession({ detail: { ...view, sessionId: 12 } })
   // 做完的建档卡留在原处(原型 .fsentry.done),新地点的玩法接在「走向车站」之后
-  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'kit'])
-  assert.equal(page.data.chapterParas[0].text, '走向车站')
-  assert.equal(page.data.chapterParas[1].nodeId, 52)
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['stopdone', 'text', 'kit'], 'STORY-FLOW 1211:完成卡每个主题都出')
+  assert.equal(page.data.chapterParas[0].nodeId, 51)
+  assert.equal(page.data.chapterParas[1].text, '走向车站')
+  assert.equal(page.data.chapterParas[2].nodeId, 52)
 })
 
 test('普通模板从故事启动并退出后保持原章节，任务层不被章节遮挡', () => {
@@ -635,10 +636,11 @@ test('章节块流按作者编排的顺序铺开,文字与图片都到得了玩�
   page.openChapterFull()
 
   // node 块不在这屏展开:站点有自己的卡片,再摆一遍会把剧情读成目录
-  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'image', 'text'])
+  // STORY-FLOW 1211(业主 12-11):完成的站在原位留一张「已完成」卡(每个主题都出),不是把站点展开成一段
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['text', 'image', 'stopdone', 'text'])
   assert.equal(page.data.chapterParas[0].text, '开场')
   assert.equal(page.data.chapterParas[1].url, 'https://cdn/x.jpg')
-  assert.equal(page.data.chapterParas[2].text, '收尾')
+  assert.equal(page.data.chapterParas[3].text, '收尾')
 })
 
 // ★ description 就是块流里首个节点之前那些文字块的后端投影。两个都推 = 开头整段重复,
@@ -805,8 +807,8 @@ test('节点完成后,它的手记就地接上,后面的块继续往下放', () 
   page.openChapterFull()
 
   // 501 已完成 ⇒ 开场 + 它的手记 + 它后面那段;502 未完成 ⇒ 到此为止
-  assert.deepEqual(page.data.chapterParas.map(p => p.text),
-    ['开场', '你在门牌下找到了刻痕。', '第一站之后的剧情'])
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind === 'stopdone' ? '[完成卡 ' + p.nodeId + ']' : p.text),
+    ['开场', '[完成卡 501]', '你在门牌下找到了刻痕。', '第一站之后的剧情'], 'STORY-FLOW 1211:完成卡在前,手记紧跟')
 })
 
 test('节点块自身不占一段 —— 站点有自己的卡片,再摆一遍会读成目录', () => {
@@ -817,7 +819,8 @@ test('节点块自身不占一段 —— 站点有自己的卡片,再摆一遍�
 
   page.openChapterFull()
 
-  assert.deepEqual(page.data.chapterParas.map(p => p.text), ['走完之后'])
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['stopdone', 'text'], 'STORY-FLOW 1211:只留一张完成卡,站点不展开成一段')
+  assert.deepEqual(page.data.chapterParas.filter(p => p.kind === 'text').map(p => p.text), ['走完之后'])
 })
 
 // nodeId 后端下发是数字、页面上归一后也可能是字符串,类型不一致会让闸「永远判未完成」
@@ -830,7 +833,8 @@ test('nodeId 数字与字符串混用仍能配上,不会把已完成误判成未
 
   page.openChapterFull()
 
-  assert.deepEqual(page.data.chapterParas.map(p => p.text), ['走完之后'])
+  assert.deepEqual(page.data.chapterParas.map(p => p.kind), ['stopdone', 'text'])
+  assert.deepEqual(page.data.chapterParas.filter(p => p.kind === 'text').map(p => p.text), ['走完之后'])
 })
 
 test('块流里引用了页面上不存在的节点时按未完成处理,宁可少显示不可剧透', () => {
@@ -1045,7 +1049,8 @@ test('草稿检定结束后原位保留作者配置的结果文案', () => {
   page.data.isPreview = true;
   page.rebuild = () => {};
   page._completePreviewNode(1);
-  assert.equal(page.data.chapterParas[0].text, '暗门没有打开');
+  assert.equal(page.data.chapterParas[0].kind, 'stopdone');   // STORY-FLOW 1211:完成卡在前
+  assert.equal(page.data.chapterParas.find(p => p.kind === 'text').text, '暗门没有打开');
   assert.equal(requests.length, 0);
 });
 

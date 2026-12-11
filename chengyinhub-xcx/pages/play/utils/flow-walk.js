@@ -180,17 +180,24 @@ function seenParas(prev) {
 /** proto/flow-1210 原型 stop.js paintCard(st.done):完成的站在正文里留一张卡 ——「第 N 站 · 已完成」+ ✓ + 这一站的结果。
  *  结果只用服务端在完成之后才下发的那句(node.reveal,_answerTextForSetData 把关);没有就写「已完成」,跳过的站写「已跳过」。
  *  编号按整条路线(与章首路线清单同一口径)。 */
-function doneStopCard(n, nodes, mood) {
+const clip60 = (t) => (t.length > 60 ? t.slice(0, 60) + '…' : t)
+/** STORY-FLOW 1211:mine = 本机提交时记下的玩家自己的答案 { t: 文字 / 选项, img: 照片缩略 };没有记录(换了设备)只写揭晓的答案。
+ *  mine 与答案相同时只写一行答案;不同时「你的答案 …」+「答案 …」(原型完成卡)。 */
+function doneStopCard(n, nodes, mood, mine) {
   const list = (nodes || []).filter((x) => x && x.nodeId != null)
   const located = list.some(hasXY) ? list.filter(hasXY) : list
   const at = located.findIndex((x) => sameId(x.nodeId, n.nodeId))
   const skipped = !!n.skipped || String(n.completionMode || '').toUpperCase() === 'SKIPPED'
   const answer = String(n.reveal || '').replace(/\s+/g, ' ').trim()
+  const own = String((mine && mine.t) || '').replace(/\s+/g, ' ').trim()
+  const img = !skipped && mine && typeof mine.img === 'string' && /^(https?:|wxfile:|\/)/.test(mine.img) ? mine.img : ''
+  const same = !!own && own.toLowerCase() === answer.toLowerCase()
   return {
     kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
     k: (at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',
     name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
-    result: skipped ? '已跳过' : (answer.length > 60 ? answer.slice(0, 60) + '…' : answer) || '已完成',
+    result: skipped ? '已跳过' : clip60(answer) || '已完成',
+    mine: skipped || same ? '' : clip60(own), mineImg: img, ans: !skipped && (own && !same || img) ? clip60(answer) : '', same: !skipped && same,
   }
 }
 
@@ -364,7 +371,7 @@ function methods() {
     onDoneStopTap(e) {
       const id = e && e.currentTarget && e.currentTarget.dataset.nodeid
       const card = (this.data.chapterParas || []).concat(...(this.data.chapterPrior || []).map((c) => c.items || [])).find((p) => p.kind === 'stopdone' && sameId(p.nodeId, id))   // STORY-FLOW 1211:前几章的完成卡同样只出提示
-      if (card && typeof this.diegetic === 'function') this.diegetic(card.name + ' · ' + card.result)
+      if (card && typeof this.diegetic === 'function') this.diegetic(card.name + ' · ' + (card.mine ? '你的答案 ' + card.mine + ' · 答案 ' + (card.ans || card.result) : card.result))
     },
     /** proto/flow-1210:「继续」之前量一次内嵌玩法块此刻的高度(判定收起之后的样子),写成它的最小高度,再往下走。
      *  「继续」会先清掉玩法数据、等到站 / 提交回包才重铺整章;这段时间块不塌,滚动位置不被顶回去。重铺时归零(openChapterFull)。

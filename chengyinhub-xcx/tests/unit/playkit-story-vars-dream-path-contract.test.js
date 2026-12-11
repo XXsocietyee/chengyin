@@ -98,12 +98,13 @@ test('★章节正文与节点 story 都过变量替换;服务端没下发 vars 
   // 没有 vars:有兜底的吃兜底,没兜底的原样留着花括号
   page.openChapterFull()
   assert.equal(page.data.chapterParas[0].text, '「有人推开门，看见{window}。」')
-  assert.equal(page.data.chapterParas[1].text, '有人在门牌下站了一会儿。')
+  assert.equal(page.data.chapterParas[1].kind, 'stopdone')   // STORY-FLOW 1211:完成卡在手记前
+  assert.equal(page.data.chapterParas[2].text, '有人在门牌下站了一会儿。')
 
   // 服务端下发 vars 之后:值与兜底各就各位
   page._storyVars = { name: '阿岚', window: '一扇亮着的窗' }
   page.openChapterFull()
-  assert.deepEqual(page.data.chapterParas.map(p => p.text), [
+  assert.deepEqual(page.data.chapterParas.filter(p => p.kind === 'text').map(p => p.text), [
     '「阿岚推开门，看见一扇亮着的窗。」',
     '阿岚在门牌下站了一会儿。',
   ])

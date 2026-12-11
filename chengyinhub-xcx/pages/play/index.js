@@ -4408,7 +4408,7 @@ Page({
             }
             break;
           }
-          if (this.data.lookOn && !readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood)); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
+          if (!readOnly) items.push(flowWalk.doneStopCard(n, nodes, curMood, this._mineFor(n.nodeId))); const kitHere = inlineKit && String(this._playKitNodeId) === String(b.nodeId);   // proto/flow:完成的站留一张卡(原型 paintCard),写着这一站的结果
           if (kitHere) {
             items.push({ kind: 'kit', nodeId: b.nodeId, mood: curMood }); kitPlaced = true;
           }
@@ -7709,7 +7709,7 @@ Page({
     let committed = false;
     let notSent = false;
     const that = this;
-    const attempt = { type: 'photo', nodeId, pic, viewContext };
+    const attempt = { type: 'photo', nodeId, pic, viewContext }; this._noteMine(nodeId, { img: pic });
     this._lastGameAttempt = attempt;
     this._withThoughtSync(() => {
       attempt.payload = this._legacyGameWritePayload('photo', 'photo', nodeId, { nodeId, picUrl: pic }, retryAttempt);
@@ -7772,7 +7772,7 @@ Page({
     const isCurrent = () => this._isRouteWriteContextCurrent(context) && this._isLegacyGameCurrent(viewContext);
     let committed = false;
     let notSent = false;
-    const attempt = { type: 'answer', nodeId: g.nodeId, answer, viewContext };
+    const attempt = { type: 'answer', nodeId: g.nodeId, answer, viewContext }; this._noteMine(g.nodeId, this._legacyMine(g, answer));   // STORY-FLOW 1211:完成卡写「你的答案」
     const that = this;
     this._withThoughtSync(() => {
       const fix = located && this._loc ? { longitude: this._loc.longitude, latitude: this._loc.latitude, accuracy: this._loc.accuracy } : {};
@@ -8986,7 +8986,7 @@ Page({
     if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
-    const payload = serverPayload(kit.type, action, detail);
+    const payload = serverPayload(kit.type, action, detail); this._noteKitMine(kit, action, detail);   // STORY-FLOW 1211:提交那一刻记下玩家自己的答案
     if (kit.type === 'typein' && action === 'start') {
       if (!this._isPlayAccountCurrent() || !this.data.advancedPlay.show) return;
       const context = { owner: this._boundPlayOwner(), epoch: this._playLoadEpoch,
@@ -9253,7 +9253,7 @@ Page({
         // cfg 缺省 = qa 拍照题那条老路(不带 name/payload 时按它提交),历史行为逐字不变
         const actionName = option.name || 'SUBMIT_QA';
         const payload = option.payload ? option.payload(url) : { imageUrl: url };
-        if (option.onUploaded) option.onUploaded(url);
+        if (option.onUploaded) option.onUploaded(url); this._noteMine((this.data.advancedPlay.node || {}).nodeId, { img: (uploaded && uploaded.url) || (typeof url === 'string' ? url : '') });
         const pending = currentGame.action(actionName, payload);
         if (actionName === 'SUBMIT_PHOTO_CHECK' || actionName === 'SUBMIT_PHOTO_RECORD') this._trackPhotoJudging(pending);
       },

@@ -74,8 +74,53 @@ Package size: `pages/play` est. went from 1910.0KB to about 1919KB, within the 1
 - Updated, because the owner's 12-11 rule reverses them: `play-chapter-scroll-fade-contract` ("out-of-view lines replay") and `play-free-explore-detail-contract` (same rule). Both now assert that the chapter flow does **not** replay and that explore stories still do.
 - Run: all 635 unit test files that reference `pages/play` pass, except `action-ledger.test.js` #7 ("R30 切换章节…"), which **fails on origin/master too**.
 
-## 4. Open questions for the lead / owner
+## 4. Lead answers (12-11) and what changed
 
-1. **Done cards in legacy (non-look) themes.** Ten existing contracts (`flow-done-stop-card-1210` and others) say done cards appear only in look themes. I kept that rule, so prior chapters in legacy themes show the node story without a card. Turning cards on everywhere means changing `if (this.data.lookOn && !readOnly)` in `openChapterFull` and `cards: !!d.lookOn` in `_priorChapters`, plus those contracts.
-2. **"The player's answer."** Server progress only returns the earned `reveal` (the correct answer or result), so the card shows that. Showing the player's own submitted answer needs either a server field (an API change, which needs approval first) or a local record taken at submit time.
-3. **Seen-state on the server.** The `fx` / `gates` / `readMax` records are local and per run. On a new device, server progress already suppresses gate and entrance replays for any chapter with a done node, and done spots never pop up again. A first-visit-only dissolve or reveal could replay once on a new device. Fully syncing these needs a server field, which is not added here.
+1. **Done cards in every theme.** `openChapterFull` now pushes `flowWalk.doneStopCard` for every theme except read-only review. Earlier chapters do the same. Updated contracts:
+   - `flow-done-stop-card-1210`
+   - `play-chapter-story-blocks-contract` (6 tests)
+   - `playkit-present-inline-contract` (2 tests)
+   - `playkit-story-vars-dream-path-contract`
+   - `r29-v3-08-story-history`
+2. **The player's own answer.** It is recorded locally when the player submits, in `storyResume.mine[nodeId]`. That is keyed by account, topic or activity, run and node; there is no API change. Preview and mock runs never record. The four submit hooks (one line each):
+
+   | Path | Hook | What is recorded |
+   |---|---|---|
+   | Legacy question card (`submitGame`) | `_legacyMine` | Option text, or the typed text |
+   | Legacy photo (`submitPhoto`) | — | The picture |
+   | Play-kit actions (`_submitPlayKitAction`, through `kitMine`) | — | Option label(s) for option, predict, branch and accusation; typed input; hangman slots; estimate guess |
+   | Play-kit photo upload (`_submitKitPhoto`) | — | The uploaded image URL |
+
+   The card (`<template name="nxdBody">`, shared by the current and earlier chapters) shows `第 N 站 · 已完成`, then one of:
+   - `你的答案 …` / `答案 …` when the two differ;
+   - `答案 …` alone when they are equal;
+   - only the revealed answer when there is no local record (for example on another device).
+
+   Skipped stops show `已跳过` and no answers. A thumbnail is shown only for https, wxfile or absolute-path images. Tapping the card shows the same lines as a toast and never opens a sheet.
+3. **Seen state stays local.** No server field was added.
+
+## 5. DevTools harness (lead)
+
+`scripts/_shot_states.js` has a new `MODE=resume`. `STATES=resume3,…` alone also selects it. It uses the 4-chapter route 迟到情书 (11 stops), opened as a **returning player**, not with `preview=1`:
+
+- `getApp().sendRequest` is replaced by a stub. It answers `/api/play/nodes` with the fixture and returns 404 for everything else. `guardNetwork` still blocks non-loopback traffic.
+- `getUserID` is fixed to `9001`.
+- The run's `storyResume` save is seeded with:
+  - intro seen;
+  - gates seen for chapters 1–3;
+  - entrance and dissolve seen;
+  - reading position: chapter 3, paragraph 2;
+  - two local answers: one wrong and one equal to the revealed answer.
+- Before every shot, the harness checks that the page is on the stub; if not, it aborts.
+
+| State | What it shows |
+|---|---|
+| `resume3` | Where the page lands on open (chapter 3, saved paragraph). No gate or entrance replay. |
+| `resume3top` | Same page scrolled to the top: chapter 1 with its done cards |
+| `resume3pick` | 切换章节 → 第一章: scrolls within the flow to chapter 1's heading |
+
+Output is `OUT/resume/chidao-<state>.png`. The manifest records chapter, prior chapters, anchor, scrollTop, whether the gate is showing, and the first done cards.
+
+```
+WX_AUTO_PORT=9451 OUT=/tmp/mp MODE=resume node scripts/_shot_states.js
+```

@@ -111,11 +111,48 @@ test('完成的站:前几章就地一张「第 N 站 · 已完成」卡,结果�
   assert.equal(page.data.kitStart && page.data.kitStart.show, false, '玩法开始卡不再弹')
 })
 
-test('没有外观的老主题:前几章同当前章口径,不出完成卡,只接手记', () => {
+test('没有外观的老主题也出完成卡(业主 12-11 通用规则),手记接在卡后', () => {
   const page = makePage({ lookOn: false })
   page.openChapterFull()
-  assert.ok(!page.data.chapterPrior[0].items.some((p) => p.kind === 'stopdone'))
+  assert.deepEqual(page.data.chapterPrior[0].items.map((p) => p.kind), ['text', 'stopdone', 'text', 'text', 'text'])
   assert.deepEqual(texts(page.data.chapterPrior[0].items), ['第一章开头', '码头手记', '第一章收尾', '第一章结语'])
+})
+
+test('玩家自己的答案:提交那一刻本机记下(选项文字 / 打字原文 / 照片),完成卡写「你的答案」+「答案」;按账号 + 局隔离', () => {
+  const page = makePage()
+  page.data.advancedPlay = { node: { nodeId: 11 } }
+  page._noteKitMine({ type: 'qa', options: [{ id: 'a', t: '鸽子' }, { id: 'b', t: '海鸥' }] }, 'submit', { optionId: 'a' })
+  page._noteMine(21, page._legacyMine({ vm: 3, opts: [{ k: 'A', v: '灯塔' }] }, 'A'))
+  page.openChapterFull()
+  const c1 = page.data.chapterPrior[0].items.find((p) => p.kind === 'stopdone')
+  assert.deepEqual([c1.mine, c1.ans], ['鸽子', '海鸥'])
+  const c2 = page.data.chapterPrior[1].items.find((p) => p.kind === 'stopdone')
+  assert.equal(c2.result, '已跳过', '跳过的站不写答案')
+  page._noteKitMine({ type: 'qa', options: [] }, 'submit', { optionId: 'zz' })
+  page._noteKitMine({ type: 'qa' }, 'start', { input: '不算' })
+  assert.deepEqual(cont().mineMap(SCOPE)['11'], { t: '鸽子' }, '找不到的选项 / 非提交动作不覆盖')
+  page._noteKitMine({ type: 'qa' }, 'submit', { input: '  海鸥 ' })
+  page.openChapterFull()
+  const same = page.data.chapterPrior[0].items.find((p) => p.kind === 'stopdone')
+  assert.deepEqual([same.mine, same.same, same.result], ['', true, '海鸥'], '答对了只写一行答案')
+  page._noteMine(11, { img: 'https://cdn/shot.jpg' })
+  assert.deepEqual(cont().mineMap(SCOPE)['11'], { t: '', img: 'https://cdn/shot.jpg' })
+  assert.deepEqual(cont().mineMap(Object.assign({}, SCOPE, { memberId: '8' })), {}, '别的玩家看不到')
+  const other = makePage()
+  other.data.isPreview = true
+  other._noteMine(31, { t: '试玩不记' })
+  assert.equal(cont().mineMap(SCOPE)['31'], undefined)
+  assert.equal(cont().kitMine({ options: [{ key: 'p', label: '晴' }] }, 'submit', { key: 'p' }).t, '晴')
+  assert.equal(cont().kitMine({ options: [{ id: 1, t: '甲' }, { id: 2, t: '乙' }] }, 'submit', { optionIds: [1, 2] }).t, '甲、乙')
+  assert.equal(cont().kitMine({}, 'submit', { guess: 42 }).t, '42')
+})
+
+test('四个提交入口都接了「记下玩家答案」的单行钩子', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /const attempt = \{ type: 'answer', nodeId: g\.nodeId, answer, viewContext \}; this\._noteMine\(g\.nodeId, this\._legacyMine\(g, answer\)\);/)
+  assert.match(js, /const attempt = \{ type: 'photo', nodeId, pic, viewContext \}; this\._noteMine\(nodeId, \{ img: pic \}\);/)
+  assert.match(js, /const payload = serverPayload\(kit\.type, action, detail\); this\._noteKitMine\(kit, action, detail\);/)
+  assert.match(js, /if \(option\.onUploaded\) option\.onUploaded\(url\); this\._noteMine\(/)
 })
 
 test('前几章没完成 / 只读回看 / 试玩 / 结局章:不铺前几章', () => {

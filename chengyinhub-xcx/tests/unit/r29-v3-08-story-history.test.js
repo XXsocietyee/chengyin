@@ -29,10 +29,10 @@ test('V3-08: completed history nodes do not truncate the chapter or become playa
   const before = JSON.stringify(page.data.nodes);
 
   page.openChapterFull();
-  assert.deepEqual(page.data.chapterParas.map(p => p.text).slice(0, 2),
+  assert.deepEqual(page.data.chapterParas.filter(p => p.kind !== 'stopdone').map(p => p.text).slice(0, 2),
     ['已经读过的开场', '完成后解锁的收尾']);
   assert.equal(page.data.chapterParas.some(p => p.text === '尚未解锁的后文'), false);
-  assert.equal(page.data.chapterParas.some(p => p.nodeId === 10), false,
+  assert.equal(page.data.chapterParas.some(p => p.nodeId === 10 && p.kind !== 'stopdone'), false,   // STORY-FLOW 1211:只留一张只读完成卡
     'completed history must not acquire an active game/kit entry');
   page.startStoryGame({ currentTarget: { dataset: { nodeid: 10 } } });
   page.openChapterFull();

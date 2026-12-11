@@ -29,7 +29,7 @@ function priorCards(cards, currentId, nodes, history) {
 }
 
 /** 一章只读正文:与 openChapterFull 同一口径(开场白在前、结语在后、站点留完成卡 + 手记),在第一个未完成站处截断。 */
-function chapterItems(card, nodes, vars, cards) {
+function chapterItems(card, nodes, vars, mine) {
   const items = []
   const list = nodes || []
   const text = (t, who) => String(t || '').split(/\n+/).forEach((x) => {
@@ -45,7 +45,7 @@ function chapterItems(card, nodes, vars, cards) {
     if (b.type === 'node') {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break
-      if (cards !== false) items.push(doneStopCard(n, list, ''))   // 完成卡与当前章同一口径:只在有外观的主题
+      items.push(doneStopCard(n, list, '', (mine || {})[String(n.nodeId)]))   // 完成卡:每个主题都出(业主 12-11 通用规则)
       if (n.story) text(n.story)
     } else if (b.type === 'text' || b.type === 'line') text(b.content, b.who ? String(b.who) : '')
     else if (b.type === 'reveal' || b.type === 'voice') text(b.content, String(b.who || ''))
@@ -61,7 +61,7 @@ function chapterItems(card, nodes, vars, cards) {
 function priorView(cards, currentId, nodes, opts) {
   const o = opts || {}
   return priorCards(cards, currentId, nodes, o.history).map((c) => ({
-    id: String(c.id), k: c.meta || '', t: c.title || '', h: 0, items: chapterItems(c, nodes, o.vars || null, o.cards),
+    id: String(c.id), k: c.meta || '', t: c.title || '', h: 0, items: chapterItems(c, nodes, o.vars || null, o.mine),
   }))
 }
 
@@ -98,14 +98,49 @@ function noteRead(scope, chapterId, i) {
   storyResume.patch(scope, { readMax: all })
 }
 
+/** 玩家自己的答案(本机,提交那一刻记;同局同站一份,后一次覆盖前一次)。服务端只回揭晓的答案,换设备就只显示那一句。 */
+function mineMap(scope) { const m = storyResume.read(scope).mine; return m && typeof m === 'object' ? m : {} }
+function noteMine(scope, nodeId, v) {
+  const t = String((v && v.t) || '').trim().slice(0, 120)
+  const img = String((v && v.img) || '')
+  if (nodeId == null || nodeId === '' || (!t && !img)) return
+  const all = Object.assign({}, mineMap(scope))
+  delete all[String(nodeId)]
+  all[String(nodeId)] = img ? { t, img } : { t }
+  const keys = Object.keys(all)
+  if (keys.length > 200) keys.slice(0, keys.length - 200).forEach((k) => { delete all[k] })
+  storyResume.patch(scope, { mine: all })
+}
+const optLabel = (o) => (o ? String(o.t || o.label || o.text || o.v || '') : '')
+/** 玩法组件的提交 → 玩家看得懂的那一句:选项取选项文字,打字取原文,估数取数字 */
+function kitMine(kit, action, detail) {
+  const k = kit || {}
+  const d = detail || {}
+  const opts = Array.isArray(k.options) ? k.options : []
+  const pick = (id) => opts.find((o) => o && (sameId(o.id, id) || sameId(o.key, id)))
+  if (d.optionIds) { const hit = d.optionIds.map(pick).filter(Boolean); return { t: hit.map(optLabel).join('、'), img: hit.length === 1 && !optLabel(hit[0]) ? hit[0].img || '' : '' } }
+  const id = d.optionId != null ? d.optionId : (d.key != null ? d.key : d.pickId)
+  if (id != null) { const o = pick(id); return o ? { t: optLabel(o), img: optLabel(o) ? '' : o.img || '' } : null }
+  if (typeof d.input === 'string') return { t: d.input }
+  if (Array.isArray(d.slots)) return { t: d.slots.join('') }
+  if (d.guess != null && action === 'submit') return { t: String(d.guess) }
+  return null
+}
+
 /** 页面混入:index.js 只留单行挂钩。 */
 const methods = {
+  /** 提交那一刻记下玩家自己的答案(试玩 / 演示不记) */
+  _noteMine(nodeId, v) { if (!this.data.isPreview && !this.data.isMock && v) noteMine(this._runSessionScope(), nodeId, v) },
+  _noteKitMine(kit, action, detail) { if (action === 'submit' || action === 'choose') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail)) },
+  /** 旧题卡:选项题记选项文字,填空记原文 */
+  _legacyMine(g, answer) { const o = Number(g && g.vm) === 3 && ((g && g.opts) || []).find((x) => x && sameId(x.k, answer)); return o ? { t: String(o.v || o.k || ''), img: o.v ? '' : o.img || '' } : { t: String(answer || '') } },
+  _mineFor(nodeId) { return this.data.isPreview ? null : mineMap(this._runSessionScope())[String(nodeId)] || null },
   /** 当前章之上要铺的前几章(只读回看 / 试玩 / 结局章不铺) */
   _priorChapters(readOnly) {
     const d = this.data
     const chap = d.chapter || {}
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
-    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, cards: !!d.lookOn })
+    return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()) })
   },
   /** 只在前几章真变了才下发(每完成一站都会重铺当前章;前几章不变就不重传、不打乱收起状态) */
   _syncPrior(readOnly) {
@@ -166,4 +201,4 @@ const methods = {
   },
 }
 
-module.exports = { priorCards, chapterItems, priorView, parkPlan, chapterStarted, seen, markSeen, readMax, noteRead, methods }
+module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, parkPlan, chapterStarted, seen, markSeen, readMax, noteRead, methods }
