@@ -27,6 +27,7 @@ const { holdSubmit, releaseSubmit } = require('../../utils/submit-hold.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 /* 原型 accept → api.ok(okText, …, true):判对触感 + 内嵌卡 750ms 后一圈绿闪(gkFlash 峰值 225ms,VERDICT 1210-6 卡不收) */
 const mediaDenied = require('../../utils/media-denied.js');
+const { toList } = require('../../utils/kit-list.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -39,7 +40,7 @@ Component({
     /* 出发 = 这一站的地址(服务端从节点取,谁发的就是哪个地址) */
     address:     { type: String,  value: '' },
     /* 服务端下发的签文 */
-    lines:       { type: Array,   value: [] },
+    lines:       { type: null,    value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     /* 留签人昵称;开场签是发起人落款;都没有时票面写「这一站的发起人」 */
     signer:      { type: String,  value: '' },
     /* 上一张留下的时刻;开场签没有 */
@@ -52,7 +53,7 @@ Component({
     /* 服务端已确认领取 */
     claimed:     { type: Boolean, value: false },
   },
-  data: {
+  data: { lineList: [],
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
     torn: false,         // 已撕断
@@ -79,6 +80,8 @@ Component({
     },
     'serialLabel': function (serial) { this.setData({ bars: buildBars(serial) }); },
     'lines': function (lines) {
+      lines = toList(lines);
+      this.setData({ lineList: lines });   /* 渲染(lk.rows)读归一后的 lineList,不写回被监听的 lines(自触发 observer) */
       const noLine = !(Array.isArray(lines) && lines.some((t) => String(t || '').trim()));
       if (noLine !== this.data.noLine) { this.setData({ noLine }); this._syncStep(); }
     },

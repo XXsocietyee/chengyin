@@ -58,7 +58,7 @@
                  ⚠️ 内容始终在 DOM 里只是被盖住;开了「减少动态效果」整层不挂(见 cy-scratch 文件头)。 -->
             <cy-scratch class="ds__scratch" cover-color="#C9CDD3" label="留给你的一句" revealed="{{revealed}}" bind:reveal="onReveal">
               <view class="ds__poem">
-                <view class="ds__poem-line" wx:for="{{lk.rows(lines)}}" wx:key="key">{{item.text}}</view>
+                <view class="ds__poem-line" wx:for="{{lk.rows(lineList)}}" wx:key="key">{{item.text}}</view>
               </view>
             </cy-scratch>
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->

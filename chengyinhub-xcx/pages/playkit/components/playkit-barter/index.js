@@ -28,7 +28,7 @@ function config(data) {
 
 /** 服务端回执那几项(不是写回 data,只是喂给预演视图) */
 function receipt(data) {
-  return { lastOrder: data.lastOrder, failedGoals: data.failedGoals, lastFeedback: data.lastFeedback, passed: data.passed };
+  return { lastOrder: toList(data.lastOrder), failedGoals: toList(data.failedGoals), lastFeedback: data.lastFeedback, passed: data.passed };
 }
 
 Component({
@@ -37,18 +37,18 @@ Component({
     inline: { type: Boolean, value: false },
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
-    items: { type: Array, value: [] },
-    start: { type: Array, value: [] },
-    goals: { type: Array, value: [] },
-    offers: { type: Array, value: [] },
+    items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    start: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    goals: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    offers: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     maxTries: { type: Number, value: 0 },     // 0 = 不限;台面上那排「还能错几次」的点
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     finished: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
-    lastOrder: { type: Array, value: [] },
+    lastOrder: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     lastFeedback: { type: String, value: '' },
-    failedGoals: { type: Array, value: [] },
+    failedGoals: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     failureSeq: { type: Number, value: 0 },
     mistakeCooldownSec: { type: Number, value: 0 },
   },
@@ -81,7 +81,7 @@ Component({
       this._submittedAt = 0;
       if (this.data.submitting) this.setData({ submitting: false });
       // 重进页面:服务端记着上一份交过的计划,按它摆回去(通过了就是那份赢的计划,错了就接着改)
-      const kept = (this.data.lastOrder || []).length && this.data.attempts > 0 ? this.data.lastOrder.slice() : [];
+      const kept = toList(this.data.lastOrder).length && this.data.attempts > 0 ? toList(this.data.lastOrder).slice() : [];
       gkResult.reset(this);
       this._render(kept);
       const stage = this.selectComponent('#cy-play-stage');

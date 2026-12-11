@@ -13,6 +13,7 @@
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
+const { toList } = require('../../utils/kit-list.js');
 
 /* 底色按固定顺序轮转,不给商家配:颜色一放开,四张海报会出现十种不搭的组合。
    ⚠️ 顺序照抄原型,别按「红蓝黑紫」的直觉排 —— 实测原型是红、薰衣草、深、蓝,
@@ -41,7 +42,7 @@ Component({
   properties: {
     show: { type: Boolean, value: false },
     title: { type: String, value: '' },
-    items: { type: Array, value: [] },
+    items: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     limitSeconds: { type: Number, value: 0 },
     maxTries: { type: Number, value: 0 },
     attempts: { type: Number, value: 0 },
@@ -63,7 +64,7 @@ Component({
   },
   lifetimes: { detached() { gkResult.clearTimers(this); } },
   observers: {
-    'show, items, attempts, finished, passed, lastPickId, answerId': function (show, items) {
+    'show, items, attempts, finished, passed, lastPickId, answerId': function (show, items) { items = toList(items);
       if (!show) { this._begunSig = null; this._seenAttempts = null; this._wrong = null; return; }
       const d = this.data;
       // L02-036:换了一组图 = 新的一局,本机记的错图与结果行清掉,台面重新开场

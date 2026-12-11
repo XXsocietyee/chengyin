@@ -19,7 +19,7 @@
 
     <!-- 小样:几个选项就摆几杯,杯上只有字母(盲品不能把名字写在杯子上) -->
     <view class="bt__cups" wx:if="{{stage < 2}}" aria-hidden="true">
-      <view class="bt__cup {{lifted === index ? 'is-lift' : ''}} pe pe--right" wx:for="{{options}}" wx:key="key">
+      <view class="bt__cup {{lifted === index ? 'is-lift' : ''}} pe pe--right" wx:for="{{optionList}}" wx:key="key">
         <view class="bt__glass"><view class="bt__tea"></view></view>
         <text class="bt__cup-k">{{item.key}}</text>
       </view>
@@ -29,7 +29,7 @@
     <view class="bt__opts {{opened ? 'is-open' : ''}} {{selectedKey || locked ? 'is-lock' : ''}}" wx:if="{{stage === 2}}">
       <view class="bt__hint bt__hint--q">刚才那杯是哪一种？</view>
       <view class="bt__opt {{selectedKey === item.key || (!selectedKey && chosenKey === item.key) ? 'is-on' : ''}} {{selectedKey === item.key ? 'is-right' : ''}} {{index === 0 ? 'bt__opt--first' : ''}}"
-            wx:for="{{options}}" wx:key="key" data-key="{{item.key}}" bindtap="onPick"
+            wx:for="{{optionList}}" wx:key="key" data-key="{{item.key}}" bindtap="onPick"
             style="transition-delay:{{index * 80}}ms"
             aria-role="button" aria-label="选择 {{item.key}} {{item.label}}" aria-selected="{{chosenKey === item.key}}" aria-disabled="{{locked || !!selectedKey}}"
             hover-class="{{locked || selectedKey ? 'none' : 'bt__opt--press'}}" hover-stay-time="80">

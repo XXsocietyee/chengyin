@@ -30,6 +30,8 @@ const letterPool = require('../../utils/letter-pool.js');
 
 /* 冷却走共享的 utils/mistake-cooldown.js(原来这里有一份一模一样的拷贝);时长照原型随错次数涨 */
 const { startCooldown, clearCooldown, escalatedSeconds } = require('../../utils/mistake-cooldown.js');
+/* 类数组归一(与 pages/playkit/utils/kit-list.js 同一份;本组件在单测沙箱里只放行固定几个依赖,不能多 require) */
+function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 
 const KEYS = ['A', 'B', 'C', 'D'];
 /* 证据表(qa.table,2026-11-24 主人批准的原型):划掉的行按「本局 + 本站」记在模块里 ——
@@ -152,15 +154,15 @@ Component({
     answerText: { type: String, value: '' },
     answerId: { type: String, value: '' },
     /* 多选揭晓:服务端在同样的条件下给 answerIds(全部正确选项)。与 answerId 一样,给了才亮。 */
-    answerIds: { type: Array, value: [] },
+    answerIds: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     /* 多选(R3):选项题勾多个再提交。老配置服务端不给这个字段,缺省 false = 单选,
        行为与以前一字不差。 */
     multi: { type: Boolean, value: false },
     judge: { type: Boolean, value: true },
     failureSeq: { type: Number, value: 0 },
     lastOptionId: { type: String, value: '' },
-    lastOptionIds: { type: Array, value: [] },
-    feedbackImages: { type: Array, value: [] },
+    lastOptionIds: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
+    feedbackImages: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     // 服务端已经判过几次(0 = 这一屏刚打开)。多选的回执条靠它区分「刚打开」与「判完了」
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
@@ -176,7 +178,7 @@ Component({
     /* 证据表(只在单选选项题):{ columns, rows[{id, cells}] } 与规则 [{k, t}] 都是题面;
        lastRule = 服务端判错时所选那一行违反的规则序号(从 1 起),0 = 没有。 */
     table: { type: Object, value: null },
-    rules: { type: Array, value: [] },
+    rules: { type: null, value: [] },   /* type:null:页面按点路径更新 playKit.kit.* 时 Array 型属性会被重置成 [](#298 / #314 / 守卫 sweep-1211);读的地方都过 toList */
     lastRule: { type: Number, value: 0 },
     mistakeCooldownSec: { type: Number, value: 0 },
   },
@@ -367,12 +369,12 @@ Component({
       if (fresh) { this._strikeKey = strikeKey(this.data.sessionId, this.data.nodeId); this._strikes = loadStrikes(this._strikeKey); this._ruleOpen = -1; this._ruleClosed = -1; this._ruleHot = 0; this._lastHotRule = 0; }
       this._qaVisible = !!show;
       if (!show) return;
-      const chosen = this.data.lastOptionIds && this.data.lastOptionIds.length
-        ? this.data.lastOptionIds : [this.data.lastOptionId];
+      const chosen = toList(this.data.lastOptionIds).length
+        ? toList(this.data.lastOptionIds) : [this.data.lastOptionId];
       /* 正确答案标记与「你的选择」分开记:玩家选了什么来自 lastOptionId(s),
          哪些是对的只来自服务端揭晓的 answerId(s),判断关闭时两者都不会有。 */
       const answers = this.data.judge === false || !this.data.reveal ? []
-        : (this.data.answerIds && this.data.answerIds.length ? this.data.answerIds : [this.data.answerId]).filter(Boolean);
+        : (toList(this.data.answerIds).length ? toList(this.data.answerIds) : [this.data.answerId]).filter(Boolean);
       /* 2026-12-09 业主「答对 / 答错没有反馈」:回执一到这里整列重建,原来只有 finished 才标选中那条 ——
          没结束的答错一条不标、答对(未揭晓)标成 is-on → 收起规则把所有行都藏了,只剩一条空卡。
          照原型 markIn:交上去的那一条按服务端回执标 ✓ / ✗(服务端说对 = 交的那条就是对的,不泄答案);
@@ -404,7 +406,7 @@ Component({
           ? (this.data.feedbackText || (mode === 'type' && this.data.authoredOutcome !== 'FAIL' ? RETRY_TEXT : '')) : '')),
         typeWrong: mode === 'type' && !passed && !finished && this.data.attempts > 0,
         shownFeedbackImages: (passed || finished || this.data.attempts > 0)
-          ? (this.data.feedbackImages || []).slice() : [],
+          ? toList(this.data.feedbackImages).slice() : [],
         submitted: false,
         fbHead: passed ? (mode === 'shot' ? HEAD_SHOT : HEAD_OK) : HEAD_NO, playing: false,
         burning: fresh ? false : !!this.data.burning,
@@ -469,7 +471,7 @@ Component({
         this._lastHotRule = hot;
         this._ruleClosed = -1;
       }
-      const rules = (Array.isArray(this.data.rules) ? this.data.rules : []).map((r, i) => ({
+      const rules = toList(this.data.rules).map((r, i) => ({
         i, k: String((r && r.k) || ''), t: String((r && r.t) || ''), hot: hot === i + 1,
         open: this._ruleOpen === i || (hot === i + 1 && this._ruleClosed !== i),
       }));
@@ -803,7 +805,7 @@ Component({
          亮的方式是把那一条标成对的,不是另起一行写「正确答案:X」:
          那行字会盖过刚才的反馈,人先看到的是判决,不是解释。 */
       const answerIndex = this._answerIndex();
-      const reveal = this.data.judge !== false && pick && this.data.reveal && (multi ? Array.isArray(d.answerIds) : answerIndex >= 0);
+      const reveal = this.data.judge !== false && pick && this.data.reveal && (multi ? d.answerIds != null : answerIndex >= 0);
       const revealNow = (exhausted || this.data.finished || this.data.passed) && reveal;
       const kept = this.data.mode === 'type' ? String(this.data.typed || '') : '';
       // 字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段
@@ -818,7 +820,7 @@ Component({
         optionList: pick ? this.data.optionList.map((o, i) => {
           if (multi) {
             if (o.state === 'is-on') return Object.assign({}, o, { state: 'is-wrong' });
-            if (revealNow && d.answerIds.indexOf(o.id) >= 0) return Object.assign({}, o, { state: 'is-right' });
+            if (revealNow && toList(d.answerIds).indexOf(o.id) >= 0) return Object.assign({}, o, { state: 'is-right' });
             return o;
           }
           if (i === d.index) return Object.assign({}, o, { state: 'is-wrong' });
