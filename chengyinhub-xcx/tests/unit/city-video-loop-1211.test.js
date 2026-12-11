@@ -20,11 +20,10 @@ test('非城市 / 老主题 = 不放片子', () => {
   assert.strictEqual(cityBg.cityVideoFor(null), '');
 });
 
-test('两处街景都叠循环片:静帧当 poster,出错回落,不出控件不出声', () => {
+test('两处街景都叠循环片:一个模板,静帧当 poster,出错回落,不出控件不出声;动态效果关不放', () => {
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
-  const vids = wxml.match(/<video wx:if="\{\{lookCityVideo && !reducedMotion\}\}"[^>]*>/g) || []; // 动态效果关 = 不放片子(开关即时生效)
-  assert.strictEqual(vids.length, 2);
-  vids.forEach((v) => {
-    ['poster="{{lookCity}}"', 'autoplay', 'loop', 'muted', 'binderror="onCityVideoError"', 'controls="{{false}}"', 'show-center-play-btn="{{false}}"'].forEach((k) => assert.ok(v.includes(k), k));
-  });
+  const tpl = (wxml.match(/<template name="cityv">([\s\S]*?)<\/template>/) || [])[1] || '';
+  ['wx:if="{{v && !rm}}"', 'poster="{{p}}"', 'autoplay', 'loop', 'muted', 'binderror="onCityVideoError"', 'controls="{{false}}"', 'show-center-play-btn="{{false}}"'].forEach((k) => assert.ok(tpl.includes(k), k));
+  const uses = wxml.match(/<template is="cityv" data="\{\{v: lookCityVideo, rm: reducedMotion, p: lookCity[^"]*\}\}" \/>/g) || [];
+  assert.strictEqual(uses.length, 2);
 });
