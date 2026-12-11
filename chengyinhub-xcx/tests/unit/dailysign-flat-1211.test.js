@@ -41,13 +41,38 @@ test('票永远白纸黑字、打印机中性金属:组件样式不读任何外�
   assert.match(poster, /ink: '#17191C'/);
 });
 
-test('故事流里不画在卡里:入口卡 → 整屏(与 找东西 / 翻卡 / 精准停表 / 倒计时 同一档)', () => {
+test('业主 12-11 第三轮:故事流里直接排在正文里 —— 不是入口卡、不整屏;没有台面底 / 圆角 / 内距,左右同正文页边', () => {
   const k = require('../../pages/play/utils/story-kit-card.js');
-  assert.ok(k.KIT_FULLSCREEN_FROM_CARD.includes('dailysign'));
+  assert.ok(!k.KIT_FULLSCREEN_FROM_CARD.includes('dailysign'));
   const s = k.playKitState({}, { type: 'dailysign' }, true, false);
-  assert.equal(s.card, true, '流里是入口卡');
-  assert.equal(s.show, false, '没点开时不整屏');
-  assert.equal(s.cardLabel, '今日城市签');
+  assert.equal(s.card, false, '流里不是入口卡');
+  assert.equal(s.show, false, '不盖整屏(内嵌的 cy-playkit 自己画)');
+  const w = read(DIR + 'index.wxml');
+  assert.match(w, /<view class="ds__bg" aria-hidden="true" wx:if="\{\{!inline\}\}"><\/view>/, '内嵌没有台面底');
+  const css = read(DIR + 'index.wxss');
+  const embed = /\.ds--embed \{[^}]*\}/.exec(css)[0];
+  assert.match(embed, /margin: 0 var\(--cy-page-x\);/);
+  assert.doesNotMatch(embed, /border-radius|overflow|min-height|background/);
+  assert.match(css, /\.ds--embed \.ds__stage \{ padding: 0; color: inherit; \}/);
+  // 拉票只在出完纸、还连着时由票自己接住;别的时候不拦,故事流照常滚
+  assert.equal((w.match(/catchtouchmove="\{\{pullArmed \? 'onPaperMove' : ''\}\}"/g) || []).length, 2);
+  assert.doesNotMatch(w, /bindtouchmove="onPaperMove"/);
+  let def = null; const pc = global.Component, pb = global.Behavior;
+  global.Behavior = (b) => b; global.Component = (d) => { def = d; };
+  const file = path.join(ROOT, DIR + 'index.js'); delete require.cache[require.resolve(file)];
+  try { require(file); } finally { global.Component = pc; global.Behavior = pb; }
+  const c = { data: { pullArmed: false }, setData(p) { Object.assign(this.data, p); } };
+  const obs = def.observers['printed, printing, torn'];
+  obs.call(c, true, true, false); assert.equal(c.data.pullArmed, false, '出纸中不拦');
+  obs.call(c, true, false, false); assert.equal(c.data.pullArmed, true, '出完还连着:票接住拖拽');
+  obs.call(c, true, false, true); assert.equal(c.data.pullArmed, false, '撕下后不拦,故事流照常滚');
+});
+
+test('重进已收下:静态一张撕好的白票,不再出纸', () => {
+  const js = read(DIR + 'index.js');
+  assert.match(js, /const skip = reduced \|\| revealed;/);
+  assert.match(js, /printing: false, printed: skip, torn: skip,/);
+  assert.match(js, /if \(skip\) return;/);
 });
 
 test('流程不动:出票 → 撕 → 刮 → 收下;没签文先收下(#313)', () => {

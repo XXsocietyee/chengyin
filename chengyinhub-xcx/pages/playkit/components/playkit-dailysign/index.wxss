@@ -15,7 +15,7 @@
 .ds__bg {
   position: absolute;
   left: 0; right: 0; top: 0; bottom: 0;
-  background: var(--cy-color-play-page);   /* ds-ok 纸的台面,浅灰渐变 */
+  background: var(--cy-color-play-page);   /* ds-ok 纸的台面,浅灰渐变(只在整屏宿主;故事流里内嵌不出这层) */
 }
 .ds__stage {
   position: relative;
@@ -187,9 +187,11 @@
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):整屏的纸台收成故事流里的一块,打印机与小票照旧;
    不 fixed、不压 modal 层,高度由内容撑开(打印机 + 出纸余量)。 */
+/* 业主 12-11 第三轮「不要黑底,直接放进内容流」:没有台面底(.ds__bg 不出)、没有圆角 / 裁切 / 内距 / 最小高;
+   左右与正文同页边,底是故事页自己的底;提示与「撕不下来？点这里」就跟在票下面 */
 .ds--embed { position: relative; left: auto; right: auto; top: auto; bottom: auto; z-index: auto;
-  min-height: 1100rpx; margin: 0 var(--cy-page-x); border-radius: 38rpx; overflow: hidden; } /* ds-ok 原型 .mg-ds 圆角 20px */
-.ds--embed .ds__stage { padding: 35rpx 23rpx 27rpx; } /* ds-ok 原型 .mg-ds padding 18px 12px 14px */
+  margin: 0 var(--cy-page-x); } /* ds-ok */
+.ds--embed .ds__stage { padding: 0; color: inherit; }
 
 /* 细节打磨二期 L1/L5/L7 */
 .ds__addr { transition: var(--cy-tr-press); }

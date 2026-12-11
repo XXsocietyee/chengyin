@@ -12,7 +12,7 @@ const kitCard = require('../../pages/play/utils/story-kit-card.js')
 
 test('a1-v3-10-53 入口卡:封面 + 类型 + 名字,不写「打开」;类型名与作者玩法目录同名', () => {
   const catalog = require('../../pages/publish/utils/publish/node-game-catalog.js')
-  const byKey = { album: 'album', ballshake: 'shake', reaction: 'react', countdown: 'countdown', predict: 'predict', random: 'random', stopwatch: 'stopwatch', hidden: 'hidden', dailysign: 'dailySign' }
+  const byKey = { album: 'album', ballshake: 'shake', reaction: 'react', countdown: 'countdown', predict: 'predict', random: 'random', stopwatch: 'stopwatch', hidden: 'hidden' }
   for (const type of kitCard.KIT_FULLSCREEN_FROM_CARD) {
     const item = catalog.ALL.find((x) => x.key === byKey[type])
     assert.ok(item, type)

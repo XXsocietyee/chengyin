@@ -1,10 +1,10 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
-<!-- 业主 12-11:今日城市签不是弹窗、不套玩法卡 —— 整屏一页(原型 KIT_FULL 那一档:返回 + 标题,打印机与白票直接在页面底上)。
-     故事流里是一张入口卡,点开整屏(pages/play/utils/story-kit-card.js KIT_FULLSCREEN_FROM_CARD)。票永远是白纸黑字,不跟外观变色。 -->
+<!-- 业主 12-11 第三轮:「不要黑底 —— 直接放进内容流里」。故事流里(inline)打印机 + 白票就排在正文里,底是故事页自己的底(外观的纸 / 暗底),
+     左右与正文同页边;没有卡、没有眉标 / ⚡、没有遮罩、没有自己的返回 / 标题。票永远白纸黑字。整屏(别的宿主选了全屏)才有返回 + 标题。 -->
 <view wx:if="{{show}}">
 <view class="ds {{inline ? 'ds--embed' : ''}}">
   <!-- 这一屏是「纸的世界」:台面、拉丝打印机、白底深字的热敏小票(四个外观都一样)。 -->
-  <view class="ds__bg" aria-hidden="true"></view>
+  <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
   <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
     <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
     <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at" style="top:{{backMid}}px" bindtap="onClose"
@@ -27,8 +27,8 @@
     <view class="ds__paperwrap">
       <view class="ds__paper {{printing ? 'is-printing' : ''}} {{printed ? 'is-printed' : ''}} {{torn ? 'is-torn' : ''}} {{dragging ? 'is-dragging' : ''}}"
             style="{{paperStyle}}"
-            bindtouchstart="onPaperStart" bindtouchmove="onPaperMove"
-            bindtouchend="onPaperEnd" bindtouchcancel="onPaperEnd">
+            catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
+            catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
         <view class="ds__slip">
           <view class="ds__row"><text class="ds__t">今日城市签</text><text class="ds__d">{{dateLabel}}</text></view>
           <view class="ds__hr"></view>
@@ -64,8 +64,8 @@
             </view>
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->
             <view class="ds__lock" wx:if="{{(!torn || noLine) && !revealed}}" aria-hidden="true"
-                  catchtouchstart="onPaperStart" catchtouchmove="onPaperMove"
-                  catchtouchend="onPaperEnd" catchtouchcancel="onPaperEnd">
+                  catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
+                  catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
               <text>{{torn ? '收下后刮开' : '先撕下来'}}</text>
             </view>
           </view>

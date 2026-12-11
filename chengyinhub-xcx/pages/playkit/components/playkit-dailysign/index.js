@@ -56,6 +56,7 @@ Component({
   data: { lineList: [],
     printing: false,     // 正在出纸(这段时间抓不动,过渡也用 1.5s 档)
     printed: false,      // 小票已从槽里出来
+    pullArmed: false,    // 出完纸、还连着机器:这段时间票自己接住拖拽(catch),别的时候不拦,故事流照常滚(业主 12-11 内嵌进流)
     torn: false,         // 已撕断
     dragging: false,     // 手正按着(关掉过渡,纸跟手)
     paperStyle: '',      // 拖拽中的 transform;松手清空,交回给 css 过渡
@@ -78,6 +79,10 @@ Component({
       releaseSubmit(this); this._syncStep();
       // 只认本机刚「收下」的那一下(重进带着 claimed=true 不震不闪)
       if (claimed && this._accepted) { this._accepted = false; this._won(); }
+    },
+    'printed, printing, torn': function (printed, printing, torn) {
+      const pullArmed = !!printed && !printing && !torn;
+      if (pullArmed !== this.data.pullArmed) this.setData({ pullArmed });
     },
     'serialLabel': function (serial) { this.setData({ bars: buildBars(serial) }); },
     'lines': function (lines) {
