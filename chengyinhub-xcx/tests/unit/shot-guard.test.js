@@ -254,6 +254,7 @@ test('不进包:守卫脚本与已知清单都不在上传文件里,也没有上
  * DevTools 不在 CI 上。这里用一个按 automator 接口(page.$$ / data / scrollTop,element.size / offset / style / text / data / $$)
  * 做的假对象,加一个会执行 evaluate 函数的假逻辑层,保证采集路径能跑通、规则接得上、evaluate 只回字符串。 */
 
+const WHOLE_DATA_READS = [];
 function fakeEl(rect, extra) {
   const style = Object.assign({ display: 'flex', visibility: 'visible', opacity: '1', overflow: 'visible' }, (extra && extra.style) || {});
   return Object.assign({
@@ -262,7 +263,8 @@ function fakeEl(rect, extra) {
     style: async (k) => (k in style ? style[k] : ''),
     text: async () => (extra && extra.text) || '',
     $$: async (sel) => (((extra && extra.kids) || {})[sel] || []),
-    data: async () => JSON.parse(JSON.stringify((extra && extra.data) || {})),
+    // 与 DevTools 一样只认按键读;不带键 = 整包克隆(真机上会被不可克隆的值炸掉),记下来让测试判红
+    data: async (k) => { if (k === undefined) { WHOLE_DATA_READS.push(rect); throw new Error('whole data() read'); } const v = ((extra && extra.data) || {})[k]; return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); },
   }, extra && extra.api);
 }
 
@@ -291,7 +293,7 @@ test('afterShot(automator):#298 选章弹窗(页面 3 行、组件 acts 0、0 �
   const chapterPick = { show: true, acts: [{ text: '一' }, { text: '二' }, { text: '三' }] };
   const pop = fakeEl({ left: 20, top: 200, width: 335, height: 300 }, { data: { show: true, acts: [], title: '跳到哪一章？', kicker: '切换章节', look: 'paper' }, kids: { '.pp__go': [] } });
   const page = { path: 'pages/play/index', __data: { lookClass: 'paper', chapterPick },
-    data: async () => ({ lookClass: 'paper', chapterPick }), scrollTop: async () => 0,
+    data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0,
     $$: async (sel) => (sel === '#chpick' ? [pop] : sel === '.play' ? [fakeEl({ left: 0, top: 0, width: 375, height: 812 })] : []) };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
   try {
@@ -308,7 +310,7 @@ test('afterShot(automator):修好的选章弹窗(acts 3、渲染 3 行)不报', 
   const chapterPick = { show: true, acts: [{ text: '一' }, { text: '二' }, { text: '三' }] };
   const row = () => fakeEl({ left: 40, top: 300, width: 295, height: 48 });
   const pop = fakeEl({ left: 20, top: 200, width: 335, height: 300 }, { data: { show: true, acts: chapterPick.acts, title: '跳到哪一章？' }, kids: { '.pp__go': [row(), row(), row()] } });
-  const page = { path: 'pages/play/index', __data: { chapterPick }, data: async () => ({ chapterPick }), scrollTop: async () => 0,
+  const page = { path: 'pages/play/index', __data: { chapterPick }, data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0,
     $$: async (sel) => (sel === '#chpick' ? [pop] : sel === '.play' ? [fakeEl({ left: 0, top: 0, width: 375, height: 812 })] : []) };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
   try {
@@ -319,7 +321,7 @@ test('afterShot(automator):修好的选章弹窗(acts 3、渲染 3 行)不报', 
 
 test('afterShot:#308 指认栏在分发器里没有 class / id 的宿主下 —— $$ 够不到时走「#playKit >>> 类」兜底,照样报', async () => {
   const kit = fakeEl({ left: 0, top: 0, width: 375, height: 812 }, { data: { show: true } });
-  const page = { path: 'pages/play/index', __data: {}, data: async () => ({}), scrollTop: async () => 0,
+  const page = { path: 'pages/play/index', __data: {}, data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0,
     $$: async (sel) => (sel === '#playKit' ? [kit] : []) };
   const sq = { '#playKit >>> .ac__ghost': [{ left: 16, top: 700, width: 120, height: 44 }], '#playKit >>> .g-btn.ac__go': [{ left: 148, top: 730, width: 211, height: 44 }] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
@@ -335,7 +337,7 @@ test('afterShot:#308 指认栏在分发器里没有 class / id 的宿主下 —�
 });
 
 test('一张图一个盒子都没量到 = GUARD FAIL(ok:false,blind 列出),不是 0 issues 通过', async () => {
-  const page = { path: 'pages/play/index', __data: {}, data: async () => ({}), scrollTop: async () => 0, $$: async () => [] };
+  const page = { path: 'pages/play/index', __data: {}, data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0, $$: async () => [] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
   const lines = [];
   const log = console.log;
@@ -385,4 +387,10 @@ test('规则 2:顶栏那一行按胶囊中线居中的 44px 返回钮点按区�
   assert.deepEqual(g.chromeHits(R('.preview-back.cyb.cyb--at', 13.6, 45, 44, 44), chrome), []);   // 中线 67 = 胶囊中线 67
   assert.deepEqual(g.chromeHits(R('.title', 60, 30, 200, 24), chrome).map((x) => x.area), ['status-bar']);
   assert.deepEqual(g.chromeHits(R('.big', 13.6, 37, 60, 60), chrome).map((x) => x.area), ['status-bar']);   // 太高,不是顶栏控件
+});
+
+test('不整包读 data:采集里每个组件 data 都按键读(lead 12-10:el.data() 整包克隆把整轮带崩),源码里也没有不带参数的 .data()', () => {
+  assert.deepEqual(WHOLE_DATA_READS, [], '上面几条端到端里有整包 data() 读');
+  const src = fs.readFileSync(path.join(XCX, 'scripts/_shot_guard.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"])\/\/.*$/gm, '$1');
+  assert.doesNotMatch(src, /\.data\(\s*\)/, '不许 .data() 不带键');
 });

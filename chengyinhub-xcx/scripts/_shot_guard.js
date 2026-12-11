@@ -23,7 +23,7 @@
 // ── 怎么够到组件里面 ──────────────────────────────────────────────────────────────
 //   选择器由本文件静态读 WXML 得出(页面 json 的 usingComponents 递归),不用手写清单。量的时候一律走 automator:
 //   page.$$(选择器) → element.size() / offset() / style() / text();组件:宿主的 #id / 类(含 class="{{lookClass}}" 这种按页面 data 解析)
-//   → 组件元素的 $$ 往里一层层走,组件 data 用 element.data() 读(规则 4)。宿主没有 class / id 的(玩法分发器里的 cy-playkit-*)
+//   → 组件元素的 $$ 往里一层层走,组件 data 只按键读 element.data('show') / element.data('acts')(规则 4;不带键会整包克隆,见 readKeys)。宿主没有 class / id 的(玩法分发器里的 cy-playkit-*)
 //   先试标签名,再退到逻辑层「顶层祖先 >>> 类」小批量 SelectorQuery(每批 ≤ 80 条)。所有 mp.evaluate 只回 JSON 字符串。
 //   一张图一个盒子都没量到 = GUARD FAIL(harness 退出码 1),不算「0 issues」。每张图量了多少、走哪条路记在 guard.json 的 shots。
 //   复现旧提交:GUARD_ROOT=<旧检出>/chengyinhub-xcx node scripts/_shot_guard.js --live <名字>(DevTools 打开那份检出,停在要查的那一屏)
@@ -511,7 +511,7 @@ function ignored(issue, list) {
 /* ===================== 运行时(automator) =====================
  * DevTools 实测(#310 第一版):逻辑层一次塞 3000 条 SelectorQuery 不回;evaluate 返回值里只要有一个结构化克隆不了的东西,
  * automator 的 Connection.onMessage 直接抛「An object could not be cloned」把整轮拍摄带崩。所以:
- *   · 元素一律走 automator:scope.$$(选择器) → element.size() / offset() / style() / text();组件内部走组件元素自己的 $$,组件 data 走 element.data()
+ *   · 元素一律走 automator:scope.$$(选择器) → element.size() / offset() / style() / text();组件内部走组件元素自己的 $$,组件 data 只按键 element.data(key) 读
  *   · 每个 mp.evaluate 都在小程序里先 JSON.stringify,只回字符串(evalJSON)
  *   · 宿主没有 class / id 的组件(玩法分发器里的 <cy-playkit-accusation> 等)$$ 够不到:先试标签名,再退到逻辑层「顶层祖先 >>> 类」
  *     小批量查询(每批 ≤ 80 条、各自超时),仍只回字符串
@@ -538,6 +538,22 @@ function withTimeout(p, ms, what) {
   return Promise.race([guarded, new Promise((res) => { t = setTimeout(() => res({ e: new Error((what || 'call') + ' timed out after ' + ms + 'ms') }), ms); })])
     .then((r) => { clearTimeout(t); if (r.e) throw new Error((what ? what + ': ' : '') + String((r.e && r.e.message) || r.e)); return r.v; });
 }
+/**
+ * 组件 data 只按键读,一个键一次调用,各自 fail-soft。
+ * ★ 绝不调不带参数的 element.data():它把组件整包 data 克隆回来,某些组件 data 里有不可克隆的值,DevTools 回错误包,
+ *   automator 的 Connection.onMessage 直接抛成未捕获异常(不经过任何 promise,withTimeout 接不住),整轮退出
+ *   (lead 12-10 在 DevTools 里定位:只把这一处换成 Promise.resolve({}),同一轮 900 个盒子、干净退出)。
+ */
+async function readKeys(el, keys) {
+  const out = {};
+  const uniq = Array.from(new Set(keys.filter((k) => typeof k === 'string' && /^[A-Za-z_$][\w$]*$/.test(k))));
+  const vals = await pool(uniq, 4, (k) => withTimeout(el.data(k), 3000, 'data(' + k + ')'));
+  uniq.forEach((k, i) => { const v = vals[i]; if (!(v && typeof v === 'object' && !Array.isArray(v) && typeof v.error === 'string' && Object.keys(v).length === 1)) out[k] = v; });
+  return out;
+}
+const rootOf = (expr) => { const m = PLAIN_PATH.exec(String(expr || '')); return m ? m[1].split(/[.[]/)[0] : (/^[A-Za-z_$][\w$]*/.exec(String(expr || '')) || [''])[0]; };
+const OPEN_KEYS = ['show', 'visible', 'open'];
+
 /** 页面 data:在小程序里 JSON.stringify 后带回(page.data() 整包克隆,遇到不可克隆值会让 DevTools 报 could not be cloned) */
 function pageDataInPage() { const p = getCurrentPages().slice(-1)[0]; try { return JSON.stringify(p ? p.data : {}); } catch (e) { return JSON.stringify({}); } }
 
@@ -680,7 +696,17 @@ async function collect(mp, model, opts) {
       let insts = [];
       try { insts = (await withTimeout(scope.$$(hs.sel), 5000, '$$ ' + hs.sel)) || []; } catch (e) { insts = []; }
       if (!insts.length) { if (hs.how === 'tag') out.unreached[h.comp] = (out.unreached[h.comp] || 0) + 1; continue; }
-      const datas = await pool(insts.slice(0, 12), 4, (el) => withTimeout(el.data(), 4000, hs.sel + '.data()'));
+      // 只读要用的键:开关键、绑定的属性(规则 4 / 挑实例)、往下一层宿主解析 id / class / 数据源要用的根键
+      //   绑定值在宿主一侧是对象的(origin / card / layout …)不读:挑实例用不上,规则 4 也只看数组
+      const scalarOrList = (v) => v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0 || lenOf(v) >= 0 && (Array.isArray(v) || Object.keys(v).every((x) => /^\d+$/.test(x)));
+      const keys = OPEN_KEYS.filter((k) => h.binds[k] !== undefined);
+      Object.keys(h.binds).forEach((k) => { const raw = h.binds[k]; const v = typeof raw === 'string' && /\{\{/.test(raw) ? getPath(data, raw) : raw; if (v !== undefined && scalarOrList(v)) keys.push(k); });
+      if (cm) cm.hosts.forEach((ch) => {
+        if (ch.idDyn) keys.push(rootOf(ch.idDyn));
+        ch.clsDyn.forEach((d) => keys.push(rootOf(d)));
+        if (OPEN_KEYS.some((k) => ch.binds[k] !== undefined)) Object.keys(ch.binds).forEach((k) => { const r = rootOf(ch.binds[k]); if (r) keys.push(r); });   // 下一层开着的弹窗:规则 4 的数据源
+      });
+      const datas = await pool(insts.slice(0, 12), 4, (el) => readKeys(el, keys));
       let pick = insts.slice(0, 12).map((el, i) => ({ el, d: datas[i] && !datas[i].error ? datas[i] : {} }));
       // 同一选择器选到多个实例(class="{{lookClass}}" 的几个弹窗):按宿主上能解析的标量属性挑对应的那个
       if (pick.length > 1 && !h.fors) {
