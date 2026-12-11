@@ -1,0 +1,7 @@
+{
+  "identityServiceConfig": {
+    "authorizeMiniprogramType": 0,
+    "miniprogramLoginPath": "__default__",
+    "adaptWxLogin": true
+  }
+}

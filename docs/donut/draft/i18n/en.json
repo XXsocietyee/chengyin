@@ -1,0 +1,13 @@
+{
+  "ios": {
+    "name": "Chein"
+  },
+  "common": {
+    "cameraDesc": "Used to take check-in photos, scan codes for redemption and play AR games",
+    "photoLibraryDesc": "Used to pick photos for your avatar, check-ins and posts",
+    "photoLibraryAddDesc": "Used to save share cards, posters and check-in photos to your library",
+    "locationWhenInUseDesc": "Used to find your city, confirm on-site check-ins and record your roaming trail",
+    "locationAlwaysDesc": "Only while a trip or roam you started is running with the screen locked, to keep recording your trail and on-site check-ins; it stops when the trip ends",
+    "microphoneDesc": "Used for shout and quiet challenges in games and to record character voices"
+  }
+}
