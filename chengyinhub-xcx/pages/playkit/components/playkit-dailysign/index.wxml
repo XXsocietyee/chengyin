@@ -1,26 +1,15 @@
 <wxs src="../../../../utils/wxs/list-key.wxs" module="lk" />
-<!-- r7:内嵌 = 原型 KIT.dailySign 那张玩法卡(.gk--inline × 外观:眉标「每日签到」+ 题目 + 右上角角标),深色打印台面在卡里;整屏 / 认不出外观照旧 -->
-<view wx:if="{{show}}" class="{{inline && gkLook ? 'gk-skin gks--card ds-card ' + gkLook + (flash ? ' ds-card--flash' : '') : ''}}">
-  <block wx:if="{{inline && gkLook}}">
-    <view class="gk__ic gk-badge gk-badge--challenge" aria-hidden="true"><view class="gk-badge__i"></view></view>
-    <view class="gk__k">每日签到</view>
-    <view class="gk__t ds-card__t" wx:if="{{title}}">{{title}}</view>
-  </block>
+<!-- 业主 12-11 第三轮:「不要黑底 —— 直接放进内容流里」。故事流里(inline)打印机 + 白票就排在正文里,底是故事页自己的底(外观的纸 / 暗底),
+     左右与正文同页边;没有卡、没有眉标 / ⚡、没有遮罩、没有自己的返回 / 标题。票永远白纸黑字。整屏(别的宿主选了全屏)才有返回 + 标题。 -->
+<view wx:if="{{show}}">
 <view class="ds {{inline ? 'ds--embed' : ''}}">
-  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、浅底深字的热敏小票。票面色跟外观走,回落仍是白纸黑字(见 wxss 头注)。 -->
-  <view class="ds__bg" aria-hidden="true"></view>
+  <!-- 这一屏是「纸的世界」:台面、拉丝打印机、白底深字的热敏小票(四个外观都一样)。 -->
+  <view class="ds__bg" aria-hidden="true" wx:if="{{!inline}}"></view>
   <view class="ds__stage" style="{{stagePadTop && !inline ? 'padding-top:' + stagePadTop + 'px;' : ''}}" catchtap="noop">
-    <view class="ds__nav">
-      <view wx:if="{{!inline}}" class="ds__navbtn" bindtap="onClose"
-            aria-role="button" aria-label="关闭今日城市签" hover-class="cy-pressed" hover-stay-time="80">
-        <cy-icon name="back" size="32" />
-      </view>
-      <view class="ds__navt">
-        <text class="ds__navb">今日城市签</text>
-        <text class="ds__navs">{{dateLabel}}</text>
-      </view>
-      <view class="ds__navbtn ds__navbtn--ghost" aria-hidden="true"></view>
-    </view>
+    <!-- 整屏顶栏 = 别的整屏玩法同一套(play-stage .st__back / .st__title,样子在 cy-back.wxss):返回 + 玩法名在胶囊那一行 -->
+    <view wx:if="{{!inline}}" class="ds__back cyb cyb--full cyb--at" style="top:{{backMid}}px" bindtap="onClose"
+          aria-role="button" aria-label="关闭每日签到" hover-class="cyb--on" hover-stay-time="80"></view>
+    <view wx:if="{{!inline}}" class="ds__title cyb-t" style="top:{{backMid}}px">每日签到</view>
 
     <!-- 打印机:拉丝是 .ds__sheen 的 repeating-linear-gradient,不是图片。中间一道内凹出纸槽,撕完槽里留一小截锯齿纸头(同一套渐变) -->
     <view class="ds__printer" aria-hidden="true">
@@ -38,8 +27,8 @@
     <view class="ds__paperwrap">
       <view class="ds__paper {{printing ? 'is-printing' : ''}} {{printed ? 'is-printed' : ''}} {{torn ? 'is-torn' : ''}} {{dragging ? 'is-dragging' : ''}}"
             style="{{paperStyle}}"
-            bindtouchstart="onPaperStart" bindtouchmove="onPaperMove"
-            bindtouchend="onPaperEnd" bindtouchcancel="onPaperEnd">
+            catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
+            catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
         <view class="ds__slip">
           <view class="ds__row"><text class="ds__t">今日城市签</text><text class="ds__d">{{dateLabel}}</text></view>
           <view class="ds__hr"></view>
@@ -63,15 +52,20 @@
           <view class="ds__poemwrap">
             <!-- 签文盖在刮层下(Figma UX 借鉴板 · ADA C「过程即满足」)。
                  ⚠️ 内容始终在 DOM 里只是被盖住;开了「减少动态效果」整层不挂(见 cy-scratch 文件头)。 -->
-            <cy-scratch class="ds__scratch" cover-color="#C9CDD3" label="留给你的一句" revealed="{{revealed}}" bind:reveal="onReveal">
+            <!-- lead 12-11:刮层是一张画布,按挂上那一刻量到的位置画;出纸 / 撕的那段票在动(translate),画布会画到票外面(纸本盖住标题、城市盖住「出发」行)。
+                 所以票停稳(撕下来 / 已揭示)才挂刮层,挂上时再量;之前只是一块同色的灰底(字在下面占位、看不见) -->
+            <cy-scratch wx:if="{{torn || revealed}}" class="ds__scratch" cover-color="#C9CDD3" label="留给你的一句" revealed="{{revealed}}" bind:reveal="onReveal">
               <view class="ds__poem">
                 <view class="ds__poem-line" wx:for="{{lk.rows(lineList)}}" wx:key="key">{{item.text}}</view>
               </view>
             </cy-scratch>
+            <view wx:else class="ds__poem ds__poem--coat" aria-hidden="true">
+              <view class="ds__poem-line" wx:for="{{lk.rows(lineList)}}" wx:key="key">{{item.text}}</view>
+            </view>
             <!-- 撕下来之前刮不动:纸还连在机器上。这层把触摸转交给拖拽,不是挡板 -->
             <view class="ds__lock" wx:if="{{(!torn || noLine) && !revealed}}" aria-hidden="true"
-                  catchtouchstart="onPaperStart" catchtouchmove="onPaperMove"
-                  catchtouchend="onPaperEnd" catchtouchcancel="onPaperEnd">
+                  catchtouchstart="{{pullArmed ? 'onPaperStart' : ''}}" catchtouchmove="{{pullArmed ? 'onPaperMove' : ''}}"
+                  catchtouchend="{{pullArmed ? 'onPaperEnd' : ''}}" catchtouchcancel="{{pullArmed ? 'onPaperEnd' : ''}}">
               <text>{{torn ? '收下后刮开' : '先撕下来'}}</text>
             </view>
           </view>

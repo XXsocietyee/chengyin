@@ -11,7 +11,7 @@ const kitAim = require('./kit-aim.js');
 const companion = require('./play-companion.js');   // 2026-12-07 陪伴角色(原型 pet3d / character):顶栏角色钮 + 浮卡
 const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');   // 延伸任务弹窗的开关动效(原型 pop())
 
-const KIT_FULLSCREEN_FROM_CARD = ['album', 'ballshake', 'reaction', 'countdown', 'predict', 'random', 'stopwatch', 'hidden'];
+const KIT_FULLSCREEN_FROM_CARD = ['album', 'ballshake', 'reaction', 'countdown', 'predict', 'random', 'stopwatch', 'hidden'];   // 今日城市签不在这里:业主 12-11 第三轮,它直接排在故事流里(不整屏、不黑底)
 /* l-play(proto pop-branch):分支剧情在流里也是一张入口卡,点开不是整屏而是居中弹窗(index.wxml 的 playKit.pop) */
 const KIT_POP_FROM_CARD = ['branch'];
 /* a1-v3-10-53(2026-11-10 业主「不需要打开两个字 没有图片或其他信息吗」):入口卡 = 封面 + 名字 + 类型。
