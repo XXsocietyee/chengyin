@@ -664,11 +664,37 @@ function hostSelector(h, ownerData) {
 }
 
 /**
+ * 算一条 WXML 绑定表达式({{!(playKit.show && !playKit.pop)}}、{{kit.type === 'accusation'}})在给定数据上是真是假。
+ * 只认本仓 WXML 里的简单表达式(标识符、. [ ] ( )、! && || === !== == != < > ? :、数字和引号字符串);
+ * 算不出(用到数据里没有的标识符、函数调用、wxs)返回 undefined = 判不了。数据是 JSON,表达式来自本仓源码,只在开发机上跑。
+ */
+const EXPR_OK = /^[\w$.\s!&|=<>?:()[\]'"+\-*%,]*$/;
+function evalExpr(raw, data) {
+  const m = /^\{\{([\s\S]*)\}\}$/.exec(String(raw || '').trim());
+  if (!m) return undefined;
+  const expr = m[1].trim();
+  if (!expr || !EXPR_OK.test(expr) || /[a-zA-Z_$][\w$]*\s*\(/.test(expr) || /=>|\b(function|new|this|constructor|__proto__|prototype|eval|require|process|global)\b/.test(expr)) return undefined;
+  const ids = exprRoots(expr);
+  const d = data || {};
+  if (ids.some((k) => !(k in d))) return undefined;
+  try { return !!Function.apply(null, ids.concat(['"use strict"; return (' + expr + ');'])).apply(null, ids.map((k) => d[k])); } catch (e) { return undefined; }
+}
+/** 表达式里的根标识符(不含 . 后面的属性名、字符串里的字、关键字) */
+function exprRoots(expr) {
+  const noStr = String(expr).replace(/'[^']*'|"[^"]*"/g, ' ');
+  const out = [];
+  const re = /(^|[^\w$.])([A-Za-z_$][\w$]*)/g;
+  let m;
+  while ((m = re.exec(noStr))) { const k = m[2]; if (!/^(true|false|null|undefined|typeof|in|NaN|Infinity)$/.test(k) && out.indexOf(k) < 0) out.push(k); }
+  return out;
+}
+
+/**
  * 这个宿主此刻是否开着:show / visible / open 绑定在所属数据里为真;没有开关绑定时看简单的 wx:if 路径。
  * 判不了(三元、比较式、wx:else)一律当「不确定」= false —— 只记 unreached,不判覆盖失败,免得全屏没渲染的宿主都算进来。
  */
 function hostOpen(h, data) {
-  const truthy = (raw) => { if (raw === true || raw === 'true' || raw === '{{true}}') return true; const m = PLAIN_PATH.exec(String(raw || '')); return !!(m && getPath(data, raw)); };
+  const truthy = (raw) => { if (raw === true || raw === 'true') return true; return evalExpr(raw, data) === true; };
   const flag = OPEN_KEYS.find((k) => h.binds[k] !== undefined);
   if (flag && !truthy(h.binds[flag])) return false;
   if (h.cond) return truthy(h.cond);   // 还挂着 wx:if 的:条件也得为真(<proto-sheet wx:if="{{cast.card.show}}" show> 这种)
@@ -754,6 +780,8 @@ async function collect(mp, model, opts) {
         if (ch.idDyn) keys.push(rootOf(ch.idDyn));
         ch.clsDyn.forEach((d) => keys.push(rootOf(d)));
         if (OPEN_KEYS.some((k) => ch.binds[k] !== undefined)) Object.keys(ch.binds).forEach((k) => { const r = rootOf(ch.binds[k]); if (r) keys.push(r); });   // 下一层开着的弹窗:规则 4 的数据源
+        OPEN_KEYS.forEach((k) => { if (typeof ch.binds[k] === 'string') exprRoots(ch.binds[k].replace(/^\{\{|\}\}$/g, '')).forEach((r) => keys.push(r)); });   // 判断下一层宿主开没开(hostOpen)要的根键
+        if (ch.cond) exprRoots(ch.cond.replace(/^\{\{|\}\}$/g, '')).forEach((r) => keys.push(r));
       });
       const datas = await pool(insts.slice(0, 12), 1, (el) => readKeys(el, keys));   // 跨实例也串行(见 serialData)
       let pick = insts.slice(0, 12).map((el, i) => ({ el, d: datas[i] && !datas[i].error ? datas[i] : {} }));
@@ -977,7 +1005,7 @@ function createGuard(env, OUT, mode) {
 module.exports = {
   parseWxml, classParts, isButton, componentProps, anchorClasses, dottedSetKeys, staticArrayPropScan, staticKey, fileModel, pageModel,
   rowMismatches, chromeHits, markerSunk, textClip, textWidth, emptyOpen, pngDiff, popNoMotion, feedbackRegion, ignoreList, ignored,
-  evalJSON, withTimeout, readKeys, hostOpen, collect, evaluateShot, hostSelector, createGuard, chromeInPage, takeQueryInPage, popsInPage,
+  evalJSON, withTimeout, readKeys, hostOpen, evalExpr, exprRoots, collect, evaluateShot, hostSelector, createGuard, chromeInPage, takeQueryInPage, popsInPage,
 };
 
 if (require.main === module) {

@@ -390,7 +390,14 @@ test('hostOpen:开关绑定为真 / 字面量 true / 简单 wx:if 为真才算�
   assert.equal(g.hostOpen({ binds: { show: '{{a.show}}' }, cond: '' }, { a: { show: false } }), false);
   assert.equal(g.hostOpen({ binds: { show: '{{true}}' }, cond: '' }, {}), true);
   assert.equal(g.hostOpen({ binds: {}, cond: '{{x.on}}' }, { x: { on: 1 } }), true);
-  assert.equal(g.hostOpen({ binds: {}, cond: "{{kit.type === 'accusation'}}" }, { kit: { type: 'accusation' } }), false);
+  // 本仓里真有的复合表达式:内嵌 cy-playkit 的 show、分发器里 cy-playkit-accusation 的 wx:elif
+  assert.equal(g.hostOpen({ binds: { show: '{{!(playKit.show && !playKit.pop)}}' }, cond: '' }, { playKit: { show: false } }), true);
+  assert.equal(g.hostOpen({ binds: { show: '{{show}}' }, cond: "{{kit.type === 'accusation'}}" }, { show: true, kit: { type: 'accusation' } }), true);
+  assert.equal(g.hostOpen({ binds: { show: '{{show}}' }, cond: "{{kit.type === 'accusation'}}" }, { show: true, kit: { type: 'qa' } }), false);
+  // 判不了的(数据里没有的标识符、函数 / wxs 调用)= 不确定,不判开
+  assert.equal(g.hostOpen({ binds: { show: '{{helpHere.on(a)}}' }, cond: '' }, { helpHere: {} }), false);
+  assert.equal(g.hostOpen({ binds: {}, cond: '{{missing.x}}' }, {}), false);
+  assert.equal(g.evalExpr('{{constructor}}', {}), undefined);
 });
 
 test('不再有逻辑层 >>> SelectorQuery 兜底(lead 12-10:DevTools 里 20 批一批都不回)', () => {
