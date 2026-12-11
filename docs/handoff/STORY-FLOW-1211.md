@@ -54,7 +54,8 @@ The code is in the new module `pages/play/utils/story-continuous.js` (pure funct
    | Per-line reveal | `readMax[chapterId]` (furthest paragraph read). Paragraphs up to it open already settled. `_settleStory` no longer resets lines in the chapter flow, so scrolling back shows the static end state. Explore stories (`chapStory`) keep the replay. |
    | Opening boot / intro / pack / start stats | Already one-time through `storyResume` (`gates`, `intro`, `packOpened`, `stats`); unchanged |
    | Stop completion scroll (`_flowAfterDone`) | Already counts completions per chapter; unchanged |
-4. **Performance.** Prior chapters are static: no reveal, no `.st-line` measuring, and images use `lazy-load`. `_measurePrior` measures their heights once. `onStoryScroll → _parkPrior(top)` uses `parkPlan` to collapse any chapter more than two screens above or three screens below the viewport into an empty placeholder of the same height. Scroll position stays put, and parked images are unloaded. The plan only calls `setData` when it changes. During the chapter entrance, prior chapters are hidden (`.chfull.ch-cin .chprior{opacity:0}`).
+4. **Performance.** Earlier chapters are static: no reveal, no `.st-line` measuring, and images load lazily. They are **always fully rendered**. An earlier version collapsed chapters far from the viewport into empty placeholders of the same height (`parkPlan`). It was removed after the lead's DevTools check on 12-11: when the view jumped back to chapter 1 (scroll to top, or 切换章节), the placeholders were never re-expanded, so the screen was blank. Two or three chapters of static text are cheap to render. During the chapter entrance, earlier chapters are hidden (`.chfull.ch-cin .chprior{opacity:0}`).
+   - Where scrolling lands: resume and 切换章节 → an earlier chapter both use `_landAt`. It scrolls so the target sits below the top bar and compass, at `chrome.contentTop + 48px` and never less than 170px from the top. If the target can't be measured, it falls back to `scroll-into-view`.
 
 Package size: `pages/play` est. went from 1910.0KB to about 1919KB, within the 1925KB limit (`play-chapter-flip-async-1209`).
 
@@ -69,7 +70,7 @@ Package size: `pages/play` est. went from 1910.0KB to about 1919KB, within the 1
   - the picker scrolling instead of reloading;
   - seen-gating for reveal, gate (server inference), entrance, and dissolve + look;
   - seen-set isolation by run and by member;
-  - the `parkPlan` and `_parkPrior` write-only-on-change behaviour;
+  - earlier chapters always fully rendered (the placeholder collapsing was removed), and landing below the HUD;
   - the WXML class rules.
 - Updated, because the owner's 12-11 rule reverses them: `play-chapter-scroll-fade-contract` ("out-of-view lines replay") and `play-free-explore-detail-contract` (same rule). Both now assert that the chapter flow does **not** replay and that explore stories still do.
 - Run: all 635 unit test files that reference `pages/play` pass, except `action-ledger.test.js` #7 ("R30 切换章节…"), which **fails on origin/master too**.
@@ -115,9 +116,9 @@ Package size: `pages/play` est. went from 1910.0KB to about 1919KB, within the 1
 
 | State | What it shows |
 |---|---|
-| `resume3` | Where the page lands on open (chapter 3, saved paragraph). No gate or entrance replay. |
-| `resume3top` | Same page scrolled to the top: chapter 1 with its done cards |
-| `resume3pick` | 切换章节 → 第一章: scrolls within the flow to chapter 1's heading |
+| `resume3` | Where the page lands on open (chapter 3, saved paragraph). No gate or entrance replay. **Fails** if the resumed paragraph's top is above `chrome.contentTop`. |
+| `resume3top` | Same page scrolled to the top: chapter 1 with its done cards. **Fails** if no earlier-chapter heading, text or done card is in view. |
+| `resume3pick` | 切换章节 → 第一章: scrolls within the flow to chapter 1's heading. Same blank check. |
 
 Output is `OUT/resume/chidao-<state>.png`. The manifest records chapter, prior chapters, anchor, scrollTop, whether the gate is showing, and the first done cards.
 

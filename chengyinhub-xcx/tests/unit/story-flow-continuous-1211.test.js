@@ -266,25 +266,31 @@ test('章末溶解与随后的换章转场只第一次放;之后直接换章,不
   assert.equal(page._lookQuiet, false)
 })
 
-test('长路线:远离视口的前几章收成等高占位,回到附近再放开;没变化不 setData', () => {
-  const { parkPlan } = cont()
-  const spans = [{ top: 0, h: 3000 }, { top: 3000, h: 3000 }, { top: 6000, h: 3000 }]
-  assert.deepEqual(parkPlan(spans, 7000, 800), [3000, 0, 0], '视口上方两屏之外收起')
-  assert.deepEqual(parkPlan(spans, 0, 800), [0, 3000, 3000], '视口下方三屏之外收起')
-  assert.deepEqual(parkPlan([{ top: 0, h: 0 }], 9000, 800), [0], '没量到高度的不收')
+test('前几章始终实渲染(1211 DevTools:收成占位后跳回第 1 章整屏空白),不再有占位高', () => {
   const page = makePage()
   page.openChapterFull()
-  page._priorSpans = [{ top: 0, h: 4000 }, { top: 4000, h: 4000 }]
-  page._priorViewH = 800
-  let writes = 0
-  const set = page.setData
-  page.setData = function (p, cb) { writes += 1; return set.call(this, p, cb) }
-  page._parkPrior(9000)
-  assert.deepEqual(page.data.chapterPrior.map((c) => c.h), [4000, 0])
-  page._parkPrior(9100)
-  assert.equal(writes, 1)
-  page._parkPrior(4500)
-  assert.deepEqual(page.data.chapterPrior.map((c) => c.h), [0, 0])
+  assert.ok(page.data.chapterPrior.every((c) => !('h' in c) && c.items.length > 0))
+  assert.equal(typeof page._parkPrior, 'undefined')
+  assert.doesNotMatch(read('pages/play/index.wxml'), /c\.h \?/, '没有占位分支')
+  assert.doesNotMatch(read('pages/play/index.js'), /_parkPrior|_measurePrior/)
+})
+
+test('重进落点:目标段落落在顶栏 / 罗盘之下(contentTop + 48,至少 170px),不压在 HUD 下;量不到退回 scroll-into-view', () => {
+  const { landTop } = cont()
+  assert.equal(landTop({ top: 0, scrollTop: 5000 }, { top: 300 }, 88), 5300 - 170)
+  assert.equal(landTop({ top: 0, scrollTop: 5000 }, { top: 300 }, 150), 5300 - 198)
+  assert.equal(landTop({ top: 0, scrollTop: 0 }, { top: 20 }, 88), 0)
+  const page = makePage()
+  page.data.chrome = { contentTop: 150 }
+  let to = null
+  page.createSelectorQuery = () => { const q = { select: () => q, fields: () => q, boundingClientRect: () => q, exec: (cb) => cb([{ top: 0, scrollTop: 4000, node: { scrollTo: (o) => { to = o } } }, { top: 600 }]) }; return q }
+  page._landAt('chapter-block-2')
+  assert.deepEqual(to, { top: 4000 + 600 - 198, animated: false })
+  const blind = makePage()
+  blind.createSelectorQuery = () => { const q = { select: () => q, fields: () => q, boundingClientRect: () => q, exec: (cb) => cb([null, null]) }; return q }
+  blind._landAt('chapter-block-2')
+  assert.equal(blind.data.chapterGameAnchor, 'chapter-block-2')
+  assert.match(read('pages/play/index.js'), /this\._landAt\(anchor\);   \/\/ STORY-FLOW 1211/)
 })
 
 test('WXML:前几章不带 .chfull__para / .st-line / .chh(下标对齐与入场测量只认当前章);当前章有落点;包体不超', () => {

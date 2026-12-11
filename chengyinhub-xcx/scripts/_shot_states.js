@@ -675,7 +675,7 @@ module.exports = {
   parseLook, lookMatrix, lookSelection, sheetShotName, isLoopback, syntheticTopic, kitFor, gameMount, waitRuntime, verdictPatch, plan, mapsTable, main: (env) => main(env),
   motionScale, frameOpts, frameSteps, frameName, FLOW_SEQ, flowShotName,
   XMAS_STATES, xmasStateList, xmasPhotoCounts, xmasShotName, xmasFixture,
-  RESUME_STATES, RESUME_MEMBER, RESUME_RUN, resumeStateList, resumeShotName, isResumeRequest, resumeFixture, resumeSeed,
+  RESUME_STATES, RESUME_MEMBER, RESUME_RUN, resumeStateList, resumeShotName, isResumeRequest, resumeFixture, resumeSeed, resumeProblems,
 };
 
 /* ===================== DevTools 驱动(miniprogram-automator) ===================== */
@@ -1174,9 +1174,31 @@ async function closeResume(mp, seed) {
     await mp.evaluate((key) => { const app = getApp(); const o = app.__harnessOrig; if (o) { app.sendRequest = o.send; app.getUserID = o.uid; } delete app.__harnessOrig; app.__harnessResume = false; try { wx.removeStorageSync(key); } catch (e) { /* 清不掉:下一次 seed 会覆盖 */ } }, seed.key);
   } catch (e) { /* 断开时 DevTools 重编译会还原 */ }
 }
+/** 视口里实际看得见什么(1211 领队:跳回第 1 章整屏空白要判红)。prior = 前几章章名 / 正文 / 完成卡在视口里的个数;
+ *  landTop = 续读落点那一段的顶边,head = 顶栏下沿(chrome.contentTop)—— 落点不许压在 HUD 下。 */
+async function resumeView(mp, anchor) {
+  await mp.evaluate((a) => {
+    const app = getApp(); app.__harnessView = null;
+    const p = getCurrentPages().slice(-1)[0];
+    p.createSelectorQuery().select('.chfull__scroll').boundingClientRect().selectAll('.chprior__h, .chprior__p, .chprior .nxd').boundingClientRect().select('#' + a).boundingClientRect().exec((r) => {
+      const box = r && r[0]; const list = (r && r[1]) || []; const el = r && r[2];
+      app.__harnessView = { box: !!box, prior: box ? list.filter((e) => e.height > 0 && e.bottom > box.top && e.top < box.bottom).length : 0,
+        landTop: el ? Math.round(el.top) : null, head: Math.round(((p.data.chrome || {}).contentTop) || 0) };
+    });
+  }, anchor);
+  for (let i = 0; i < 20; i++) { await sleep(100); const v = await mp.evaluate(() => getApp().__harnessView); if (v) return v; }
+  return { box: false, prior: 0, landTop: null, head: 0 };
+}
+function resumeProblems(state, view) {
+  const out = [];
+  if ((state === 'resume3top' || state === 'resume3pick') && !(view.prior > 0)) out.push('BLANK: no .chprior__h / .chprior__p / .nxd in view');
+  if (state === 'resume3' && view.landTop != null && view.landTop < view.head) out.push('resume target under HUD: top ' + view.landTop + ' < contentTop ' + view.head);
+  return out;
+}
 async function shootResume(mp, OUT, env, manifest) {
   const { convert } = require('./_shot_parity.js');
   fs.mkdirSync(path.join(OUT, 'resume'), { recursive: true });
+  const failed = [];
   for (const theme of themeKeys(env.THEMES || 'chidao')) {
     const fixture = resumeFixture(convert(THEME_KEYS[theme]));
     const seed = resumeSeed(fixture);
@@ -1205,11 +1227,16 @@ async function shootResume(mp, OUT, env, manifest) {
             scrollTop: Math.round(p._storyTop || 0), gate: !!(d.chapterGate || {}).show, enter: d.chEnter || '', pick: !!(d.chapterPick || {}).show,
             doneCards: (d.chapterPrior || []).reduce((a, c) => a.concat(c.items.filter((x) => x.kind === 'stopdone').map((x) => x.k + '|' + (x.mine ? '你的答案 ' + x.mine + '|答案 ' + x.ans : x.result))), []).slice(0, 4) }; });
         if (reader.gate) notes.push('chapter gate showed again');
+        const view = await resumeView(mp, seed.value.pos.nodeId ? 'chapter-game-' + seed.value.pos.nodeId : 'chapter-block-' + seed.value.pos.i);
+        const bad = resumeProblems(state, view);
+        if (bad.length) { failed.push(name + ': ' + bad.join('; ')); notes.push.apply(notes, bad); }
+        reader.view = view;
         manifest.push({ name, theme, state, reader, notes });
         console.log('shot', name, JSON.stringify(reader), notes.length ? '(' + notes.join('; ') + ')' : '');
       }
     } finally { await closeResume(mp, seed); }
   }
+  if (failed.length) throw new Error('RESUME FAIL (' + failed.length + '):\n  ' + failed.join('\n  '));   // 先把每张都拍完、manifest 写完,再判红
 }
 
 /** 发布页「画面风格」面板:按 look 预置 formData.look 后打开(不保存、不发请求外的任何写);ADV=1 展开「高级」 */

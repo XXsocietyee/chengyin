@@ -6,7 +6,7 @@
  *   2. 完成的站就地一张「第 N 站 · 已完成」卡(flowWalk.doneStopCard),点了只出轻提示,不再弹任何窗。
  *   3. 一次性动效(章节门 / 章首入场 / 章末溶解 / 换章转场 / 段落显形):本局本人看过一次就记下(storyResume.fx,
  *      按账号 + 活动 + 主题 + 局号隔离),服务端进度能证明玩家已经过了这一处的也当看过。
- *   4. 远离视口的前几章收成等高占位(parkPlan),长路线也滚得动。
+ *   4. 前几章始终实渲染(静态、不显形、图片懒加载);不做整章占位 —— 1211 DevTools 实测跳回第 1 章时占位不放开,整屏空白。
  * 详见 docs/handoff/STORY-FLOW-1211.md。
  */
 const storyResume = require('./story-resume.js')
@@ -17,7 +17,6 @@ const { keepNumerals } = require('./keep-numerals.js')
 const { applyStoryVars } = require('./playkit-view.js')
 
 const sameId = (a, b) => a != null && b != null && String(a) === String(b)
-const PARK_SCREENS = 2   // 视口上下各留两屏实渲染,之外的整章收成占位
 
 /** 当前章之前、服务端判为「已完成」的章节卡,按章序。锁着的 / 结局章 / 没有块流的不铺。 */
 function priorCards(cards, currentId, nodes, history) {
@@ -57,20 +56,18 @@ function chapterItems(card, nodes, vars, mine) {
   return items.map((it, k) => Object.assign({ k }, it))
 }
 
-/** 页面 data.chapterPrior:每章 { id, k(眉标), t(章名), items, h(收起时的占位高,0 = 实渲染) } */
+/** 页面 data.chapterPrior:每章 { id, k(眉标), t(章名), items } */
 function priorView(cards, currentId, nodes, opts) {
   const o = opts || {}
   return priorCards(cards, currentId, nodes, o.history).map((c) => ({
-    id: String(c.id), k: c.meta || '', t: c.title || '', h: 0, items: chapterItems(c, nodes, o.vars || null, o.mine),
+    id: String(c.id), k: c.meta || '', t: c.title || '', items: chapterItems(c, nodes, o.vars || null, o.mine),
   }))
 }
 
-/** 远离视口的整章收起:spans = 每章 { top, h }(相对滚动内容),返回每章占位高(0 = 照常渲染)。 */
-function parkPlan(spans, scrollTop, viewH) {
-  const v = Math.max(1, Number(viewH) || 0)
-  const lo = (Number(scrollTop) || 0) - PARK_SCREENS * v
-  const hi = (Number(scrollTop) || 0) + (PARK_SCREENS + 1) * v
-  return (spans || []).map((s) => (s && s.h > 0 && (s.top + s.h < lo || s.top > hi) ? Math.round(s.h) : 0))
+/** 落点:目标顶边对到顶栏下沿再空一档(48px),最少 170px(= .chfull 渐隐终点 340rpx 的 375 宽折算) */
+function landTop(box, el, contentTop) {
+  const gap = Math.max(170, (Number(contentTop) || 0) + 48)
+  return Math.max(0, Math.round((box.scrollTop || 0) + (el.top - box.top) - gap))
 }
 
 /** 服务端进度:本章已经有完成的站 ⇒ 玩家早就过了这一章的门与章首。 */
@@ -170,7 +167,7 @@ const methods = {
     const cur = sameId(card.id, (this.data.chapter || {}).id)
     if (!cur && !(this.data.chapterPrior || []).some((c) => sameId(c.id, card.id))) return false
     const anchor = cur ? 'chapter-cur' : 'chapter-prior-' + card.id
-    this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: anchor }))
+    this.setData({ 'chapterPick.show': false, chapterGameAnchor: '' }, () => (cur ? this.setData({ chapterGameAnchor: anchor }) : this._landAt(anchor)))   // 前几章:章名落在顶栏下
     return true
   },
   /** 落到当前章章名(前几章铺在上面时,开页 / 换章不能停在第 1 章) */
@@ -178,27 +175,17 @@ const methods = {
     if (!(this.data.chapterPrior || []).length) return
     this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-cur' }))
   },
-  /** 量一次前几章的高度,之后滚动时按 parkPlan 收起 / 放开 */
-  _measurePrior() {
-    this._priorSpans = null
-    if (!(this.data.chapterPrior || []).length || typeof this.createSelectorQuery !== 'function') return
-    this.createSelectorQuery().select('.chfull__scroll').fields({ rect: true, scrollOffset: true }).selectAll('.chprior').boundingClientRect().exec((res) => {
+  /** 滚到某一段:让它落在顶栏 / 罗盘之下(chrome.contentTop + 一档),量不到就退回 scroll-into-view */
+  _landAt(anchor) {
+    const fallback = () => this.setData({ chapterGameAnchor: anchor })
+    if (typeof this.createSelectorQuery !== 'function') { fallback(); return }
+    this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).select('#' + anchor).boundingClientRect().exec((res) => {
       const box = res && res[0]
-      const list = (res && res[1]) || []
-      if (!box || !list.length) return
-      this._priorSpans = list.map((r) => ({ top: r.top - box.top + (box.scrollTop || 0), h: r.height }))
-      this._priorViewH = box.height
+      const el = res && res[1]
+      if (!box || !el || !box.node || typeof box.node.scrollTo !== 'function') { fallback(); return }
+      box.node.scrollTo({ top: landTop(box, el, (this.data.chrome || {}).contentTop), animated: false })
     })
-  },
-  _parkPrior(scrollTop) {
-    const spans = this._priorSpans
-    const prior = this.data.chapterPrior || []
-    if (!spans || spans.length !== prior.length) return
-    const plan = parkPlan(spans, scrollTop, this._priorViewH)
-    const patch = {}
-    plan.forEach((h, i) => { if (prior[i].h !== h) patch['chapterPrior[' + i + '].h'] = h })
-    if (Object.keys(patch).length) this.setData(patch)
   },
 }
 
-module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, parkPlan, chapterStarted, seen, markSeen, readMax, noteRead, methods }
+module.exports = { mineMap, noteMine, kitMine, priorCards, chapterItems, priorView, landTop, chapterStarted, seen, markSeen, readMax, noteRead, methods }

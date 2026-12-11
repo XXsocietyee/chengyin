@@ -289,3 +289,13 @@ test('STORY-FLOW 1211 回头客三张:4 章路线停在第 3 章,前两章全完
   assert.match(src, /stub\.__harness = true;/);
   assert.match(src, /never shoot a page that can reach a server/, '回头客页面拍前断言请求桩在位');
 });
+
+test('STORY-FLOW 1211 回头客判红:跳回第 1 章视口里没有前几章内容 = 空白;续读落点压在顶栏下', () => {
+  assert.deepEqual(h.resumeProblems('resume3top', { prior: 0, landTop: 300, head: 88 }), ['BLANK: no .chprior__h / .chprior__p / .nxd in view']);
+  assert.deepEqual(h.resumeProblems('resume3pick', { prior: 0 }).length, 1);
+  assert.deepEqual(h.resumeProblems('resume3top', { prior: 5 }), []);
+  assert.deepEqual(h.resumeProblems('resume3', { prior: 0, landTop: 40, head: 88 }), ['resume target under HUD: top 40 < contentTop 88']);
+  assert.deepEqual(h.resumeProblems('resume3', { prior: 0, landTop: 170, head: 88 }), []);
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/_shot_states.js'), 'utf8');
+  assert.match(src, /throw new Error\('RESUME FAIL/, '有问题整轮判红(拍完再判)');
+});

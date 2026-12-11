@@ -2052,7 +2052,7 @@ Page({
     const dt = Math.max(8, now - (this._storyAt || now));
     this._storyVel = Math.abs(top - (this._storyTop || 0)) / dt * 16;
     this._storyDir = top >= (this._storyTop || 0) ? 'up' : 'down';
-    this._storyTop = top; this._parkPrior(top);
+    this._storyTop = top;
     this._storyAt = now; this._resumeReveal();
     if (!this.data.chapStory.barAway) this.setData({ 'chapStory.barAway': true });
     if (this._settleTimer) clearTimeout(this._settleTimer);
@@ -2265,7 +2265,7 @@ Page({
       if (!this._isPlayAccountCurrent() || epoch !== this._runRestoreEpoch
           || sessionKey !== this._sessionKey()
           || chapterId !== String((this.data.chapter || {}).id || '')) return;
-      this.setData({ chapterGameAnchor: anchor });
+      this._landAt(anchor);   // STORY-FLOW 1211:落点让出顶栏 / 罗盘(chrome.contentTop),不压在 HUD 下
     });
   },
 
@@ -4541,7 +4541,7 @@ Page({
       if (!readOnly && typeof this._noteChapterShown === 'function') this._noteChapterShown();
       if (!readOnly) this.showChapterGate();
       if (!readOnly && !wasOpen) this._resumeStory();
-      this._measurePrior(); this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
+      this.measureChapter(); this._flowAfterDone(freshOpen || readOnly);   // proto/flow 原型 core.js:320:这一站刚完成 → 下一段露出,正文平滑下滚 240px
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
