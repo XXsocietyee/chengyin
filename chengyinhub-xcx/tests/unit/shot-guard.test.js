@@ -263,6 +263,7 @@ function fakeEl(rect, extra) {
     style: async (k) => (k in style ? style[k] : ''),
     text: async () => (extra && extra.text) || '',
     $$: async (sel) => (((extra && extra.kids) || {})[sel] || []),
+    $: async (sel) => ((((extra && extra.kids) || {})[sel]) || [])[0] || null,
     // 与 DevTools 一样只认按键读;不带键 = 整包克隆(真机上会被不可克隆的值炸掉),记下来让测试判红
     data: async (k) => { if (k === undefined) { WHOLE_DATA_READS.push(rect); throw new Error('whole data() read'); } const v = ((extra && extra.data) || {})[k]; return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); },
   }, extra && extra.api);
@@ -319,21 +320,83 @@ test('afterShot(automator):修好的选章弹窗(acts 3、渲染 3 行)不报', 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('afterShot:#308 指认栏在分发器里没有 class / id 的宿主下 —— $$ 够不到时走「#playKit >>> 类」兜底,照样报', async () => {
-  const kit = fakeEl({ left: 0, top: 0, width: 375, height: 812 }, { data: { show: true } });
+/* lead 12-10 在 b7492893 上实拍(docs/handoff/proto-parity-1208/shots/check/guard-proof/b7492893-accusation.png,390 宽 ×1.6):
+ * 「再想想」与「指认 邮差老周」在同一个 .ac__bar 里,竖直错开约 24px。盒子按截图像素量出(逻辑 px)。 */
+const PROOF_308 = { ghost: { left: 38.1, top: 661.9, width: 131.3, height: 50.6 }, go: { left: 178.8, top: 686.9, width: 172.5, height: 48.1 } };
+
+test('规则 1:#308 实拍数值(b7492893 纸本指认,开局)—— 同一行两颗按钮竖直中线差 ~24px,必须报', () => {
+  const out = g.rowMismatches([R('.ac__ghost', PROOF_308.ghost.left, PROOF_308.ghost.top, PROOF_308.ghost.width, PROOF_308.ghost.height),
+    R('.g-btn.ac__go', PROOF_308.go.left, PROOF_308.go.top, PROOF_308.go.width, PROOF_308.go.height)]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].a, '.ac__ghost');
+  assert.equal(out[0].b, '.g-btn.ac__go');
+  assert.ok(out[0].dCentre > 20 && out[0].dCentre < 28, 'dCentre ' + out[0].dCentre);
+  assert.equal(out[0].dHeight, 2.5);
+});
+
+test('afterShot:#308 经 automator 一层层进组件 —— #playKit → $$(\'cy-playkit-accusation\')(分发器里没有 id / class)→ $$(.ac__ghost / .g-btn.ac__go),用实拍数值报出', async () => {
+  const B = (r) => fakeEl(r);
+  const acc = fakeEl({ left: 0, top: 0, width: 390, height: 844 }, { data: { show: true }, kids: { '.ac__ghost': [B(PROOF_308.ghost)], '.g-btn.ac__go': [B(PROOF_308.go)] } });
+  const kit = fakeEl({ left: 0, top: 0, width: 390, height: 844 }, { data: { show: true }, kids: { 'cy-playkit-accusation': [acc] } });
   const page = { path: 'pages/play/index', __data: {}, data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0,
     $$: async (sel) => (sel === '#playKit' ? [kit] : []) };
-  const sq = { '#playKit >>> .ac__ghost': [{ left: 16, top: 700, width: 120, height: 44 }], '#playKit >>> .g-btn.ac__go': [{ left: 148, top: 730, width: 211, height: 44 }] };
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
   try {
-    const out = await quiet(async () => { const guard = g.createGuard({}, dir, 'games'); await guard.afterShot(fakeMp(page, sq), { name: 'stardust-default-accusation-start' }); return guard.finish(); });
+    const out = await quiet(async () => { const guard = g.createGuard({}, dir, 'games'); await guard.afterShot(fakeMp(page, {}), { name: 'games/paper-default-accusation-start' }); return guard.finish(); });
     const r1 = out.issues.find((x) => x.rule === 1);
-    assert.ok(r1, JSON.stringify(out.shots));
+    assert.ok(r1, JSON.stringify(out.shots).slice(0, 1500));
     assert.equal(r1.selector, '.ac__ghost | .g-btn.ac__go');
-    assert.equal(r1.dCentre, 30);
-    assert.ok(out.shots[0].selectorquery >= 2);
-    assert.equal(out.ok, true);
+    assert.ok(r1.dCentre > 20);
+    assert.equal(r1.file, 'pages/playkit/components/playkit-accusation/index');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+async function runUnreachable(show) {
+  const m = g.pageModel('pages/play/index');
+  const h = m.page.hosts.find((x) => x.tag === 'cy-playkit-journey-check' && !x.id && !x.cls.length && !x.clsDyn.length && x.anc && x.binds.show === '{{journeyCheck.show}}');
+  assert.ok(h, '游玩页内嵌的 <cy-playkit-journey-check> 没有 id / class,有带类的祖先,开关是 journeyCheck.show');
+  const ancEl = fakeEl({ left: 0, top: 300, width: 390, height: 400 }, { kids: {} });   // 祖先在屏上,里面按标签选不到
+  const data = { journeyCheck: { show } };
+  const page = { path: 'pages/play/index', __data: data, data: async () => { throw new Error('page.data() whole read'); }, scrollTop: async () => 0,
+    $$: async (sel) => (sel === h.anc ? [ancEl] : sel === '.play' ? [fakeEl({ left: 0, top: 0, width: 390, height: 844 })] : sel === m.page.btns[0].s ? [fakeEl({ left: 20, top: 400, width: 120, height: 44 })] : []) };   // 量得到一颗页面按钮:不落到「一个盒子都没量到」
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shot-guard-e2e-'));
+  const lines = [];
+  const log = console.log;
+  console.log = (...x) => lines.push(x.join(' '));
+  try {
+    const guard = g.createGuard({}, dir, 'games');
+    await guard.afterShot(fakeMp(page, {}), { name: 'inline-check' });
+    return { h, out: guard.finish(), lines };
+  } finally { console.log = log; fs.rmSync(dir, { recursive: true, force: true }); }
+}
+
+test('够不到屏上的组件 = GUARD FAIL:宿主没有 id / class、开关为真、祖先在屏上、按标签又选不到 → unreachedVisible 写清每一步试了什么', async () => {
+  const { h, out, lines } = await runUnreachable(true);
+  assert.equal(out.ok, false);
+  const u = (out.blind[0].unreachedVisible || []).find((x) => x.host === 'cy-playkit-journey-check' && x.line === h.line);
+  assert.ok(u, JSON.stringify(out.blind).slice(0, 1500));
+  assert.deepEqual(u.tries.map((t) => t.sel), ['$$ cy-playkit-journey-check', '$$ ' + h.anc, '$$ cy-playkit-journey-check', '$ cy-playkit-journey-check']);
+  assert.ok(lines.some((l) => /^GUARD FAIL: .*on-screen component not reachable/.test(l)), lines.join('\n'));
+});
+
+test('开关为假(没渲染)的宿主够不到只记 unreached,不判失败 —— 否则 .play 底下所有没打开的弹窗都会算进来', async () => {
+  const { out } = await runUnreachable(false);
+  assert.equal(out.ok, true, JSON.stringify(out.blind).slice(0, 800));
+  assert.ok(out.shots[0].unreachedHosts['pages/playkit/components/playkit-journey-check/index'] >= 1);
+});
+
+test('hostOpen:开关绑定为真 / 字面量 true / 简单 wx:if 为真才算开着;判不了的算不确定', () => {
+  assert.equal(g.hostOpen({ binds: { show: '{{a.show}}' }, cond: '' }, { a: { show: true } }), true);
+  assert.equal(g.hostOpen({ binds: { show: '{{a.show}}' }, cond: '' }, { a: { show: false } }), false);
+  assert.equal(g.hostOpen({ binds: { show: '{{true}}' }, cond: '' }, {}), true);
+  assert.equal(g.hostOpen({ binds: {}, cond: '{{x.on}}' }, { x: { on: 1 } }), true);
+  assert.equal(g.hostOpen({ binds: {}, cond: "{{kit.type === 'accusation'}}" }, { kit: { type: 'accusation' } }), false);
+});
+
+test('不再有逻辑层 >>> SelectorQuery 兜底(lead 12-10:DevTools 里 20 批一批都不回)', () => {
+  const src = fs.readFileSync(path.join(XCX, 'scripts/_shot_guard.js'), 'utf8');
+  assert.doesNotMatch(src, /function selectorQueryInPage|GUARD_DEEP/);
+  assert.equal(g.selectorQueryInPage, undefined);
 });
 
 test('一张图一个盒子都没量到 = GUARD FAIL(ok:false,blind 列出),不是 0 issues 通过', async () => {
@@ -343,7 +406,7 @@ test('一张图一个盒子都没量到 = GUARD FAIL(ok:false,blind 列出),不�
   const log = console.log;
   console.log = (...a) => lines.push(a.join(' '));
   try {
-    const guard = g.createGuard({ GUARD_DEEP: '0' }, dir, 'states');
+    const guard = g.createGuard({}, dir, 'states');
     await guard.afterShot(fakeMp(page, {}), { name: 'yimao-read' });
     const out = guard.finish();
     assert.equal(out.ok, false);
@@ -355,7 +418,7 @@ test('一张图一个盒子都没量到 = GUARD FAIL(ok:false,blind 列出),不�
 
 test('evaluate 只回 JSON 字符串:每个在小程序里跑的函数都返回 string;evalJSON 拒收非字符串', async () => {
   const mp = fakeMp({ __data: { lookClass: '' } }, {});
-  for (const [fn, args] of [[g.chromeInPage, []], [g.selectorQueryInPage, ['k', [{ sel: '.x' }], ['opacity']]], [g.takeQueryInPage, ['k']], [g.popsInPage, ['p', ['.play >>> .pp']]]]) {
+  for (const [fn, args] of [[g.chromeInPage, []], [g.takeQueryInPage, ['k']], [g.popsInPage, ['p', ['.play >>> .pp']]]]) {
     assert.equal(typeof (await mp.evaluate(fn, ...args)), 'string', fn.name);
   }
   await assert.rejects(g.evalJSON({ evaluate: async () => ({ obj: 1 }) }, () => 1), /must be a JSON string/);

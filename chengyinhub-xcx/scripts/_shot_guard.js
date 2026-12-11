@@ -24,7 +24,8 @@
 //   选择器由本文件静态读 WXML 得出(页面 json 的 usingComponents 递归),不用手写清单。量的时候一律走 automator:
 //   page.$$(选择器) → element.size() / offset() / style() / text();组件:宿主的 #id / 类(含 class="{{lookClass}}" 这种按页面 data 解析)
 //   → 组件元素的 $$ 往里一层层走,组件 data 只按键读 element.data('show') / element.data('acts')(规则 4;不带键会整包克隆,见 readKeys)。宿主没有 class / id 的(玩法分发器里的 cy-playkit-*)
-//   先试标签名,再退到逻辑层「顶层祖先 >>> 类」小批量 SelectorQuery(每批 ≤ 80 条)。所有 mp.evaluate 只回 JSON 字符串。
+//   先 $$(标签名),再 $$ 到最近有类的祖先、在祖先元素里 $$ / $(标签名)。不走逻辑层 SelectorQuery(DevTools 里不回)。所有 mp.evaluate 只回 JSON 字符串。
+//   祖先在屏上、组件里有要量的东西却够不到宿主 = GUARD FAIL(shots[].unreachedVisible 记着每一步试了什么)。
 //   一张图一个盒子都没量到 = GUARD FAIL(harness 退出码 1),不算「0 issues」。每张图量了多少、走哪条路记在 guard.json 的 shots。
 //   复现旧提交:GUARD_ROOT=<旧检出>/chengyinhub-xcx node scripts/_shot_guard.js --live <名字>(DevTools 打开那份检出,停在要查的那一屏)
 'use strict';
@@ -313,7 +314,10 @@ function fileModel(root, base) {
     // 跨组件选择器的祖先:宿主所在的顶层节点;宿主自己就在顶层时用宿主自己的 id / 静态类(`#playKit >>> .x`)
     const tc = classParts(t.attrs.class).stat;
     const top = t === n ? (id ? '#' + id : (cp.stat.length ? '.' + cp.stat[0] : '')) : (tc.length ? '.' + tc[0] : (typeof t.attrs.id === 'string' && /^[A-Za-z_][\w-]*$/.test(t.attrs.id) ? '#' + t.attrs.id : ''));
-    hosts.push({ tag: n.tag, comp: path.relative(root, cbase), cls: cp.stat, clsDyn: cp.dyn, id, idDyn, binds, line: n.line, fors: n.fors.length, top });
+    // 最近的有静态类的祖先(同一文件、非自定义组件):宿主没有 id / class 时,先 $$ 到它,再在它里面按标签找宿主
+    let anc = '';
+    for (let q = n.parent; q >= 0 && !anc; q = nodes[q].parent) { if (using[nodes[q].tag]) break; const c = classParts(nodes[q].attrs.class).stat; if (c.length) anc = '.' + c.join('.'); }
+    hosts.push({ tag: n.tag, comp: path.relative(root, cbase), cls: cp.stat, clsDyn: cp.dyn, id, idDyn, binds, line: n.line, fors: n.fors.length, top, anc, cond: String(n.attrs['wx:if'] || n.attrs['wx:elif'] || '') });
   });
   // 规则 4:本组件里 wx:for 的节点(数渲染行)
   const rows = [];
@@ -513,7 +517,7 @@ function ignored(issue, list) {
  * automator 的 Connection.onMessage 直接抛「An object could not be cloned」把整轮拍摄带崩。所以:
  *   · 元素一律走 automator:scope.$$(选择器) → element.size() / offset() / style() / text();组件内部走组件元素自己的 $$,组件 data 只按键 element.data(key) 读
  *   · 每个 mp.evaluate 都在小程序里先 JSON.stringify,只回字符串(evalJSON)
- *   · 宿主没有 class / id 的组件(玩法分发器里的 <cy-playkit-accusation> 等)$$ 够不到:先试标签名,再退到逻辑层「顶层祖先 >>> 类」
+ *   · 宿主没有 class / id 的组件(玩法分发器里的 <cy-playkit-accusation> 等):$$(标签名),再在最近有类的祖先元素里 $$ / $(标签名)(reachHost)
  *     小批量查询(每批 ≤ 80 条、各自超时),仍只回字符串
  *   · 一张图一个元素都没量到 = 守卫失败(GUARD FAIL,harness 退出码 1),不当成「0 issues」通过 */
 
@@ -592,25 +596,6 @@ function chromeInPage() {
     homeTop: safe && safe.bottom && safe.bottom < sh ? safe.bottom - (sh - w.windowHeight) : 0 });
 }
 
-/** 逻辑层兜底:一批「顶层祖先 >>> 类」查询,结果写成 JSON 字符串挂在 getApp().__guardQ[key] */
-function selectorQueryInPage(key, jobs, keys) {
-  const app = getApp();
-  app.__guardQ = app.__guardQ || {};
-  app.__guardQ[key] = '';
-  const q = wx.createSelectorQuery();
-  jobs.forEach((j) => q.selectAll(j.sel).fields({ rect: true, size: true, computedStyle: keys }));
-  q.exec((res) => {
-    const out = [];
-    (res || []).forEach((list, i) => (list || []).slice(0, 40).forEach((r, n) => {
-      if (!r) return;
-      const style = {};
-      keys.forEach((x) => { if (typeof r[x] === 'string' || typeof r[x] === 'number') style[x] = r[x]; });
-      out.push({ i, n, left: +r.left || 0, top: +r.top || 0, width: +r.width || 0, height: +r.height || 0, style });
-    }));
-    app.__guardQ[key] = JSON.stringify(out);
-  });
-  return JSON.stringify({ started: jobs.length });
-}
 function takeQueryInPage(key) { const q = getApp().__guardQ || {}; const v = q[key] || ''; if (v) delete q[key]; return JSON.stringify(v); }
 
 /** 规则 7 用:弹窗盒子 + transform / opacity(逻辑层 SelectorQuery,与 probeGeom 同法,回 JSON 字符串) */
@@ -679,6 +664,48 @@ function hostSelector(h, ownerData) {
 }
 
 /**
+ * 这个宿主此刻是否开着:show / visible / open 绑定在所属数据里为真;没有开关绑定时看简单的 wx:if 路径。
+ * 判不了(三元、比较式、wx:else)一律当「不确定」= false —— 只记 unreached,不判覆盖失败,免得全屏没渲染的宿主都算进来。
+ */
+function hostOpen(h, data) {
+  const truthy = (raw) => { if (raw === true || raw === 'true' || raw === '{{true}}') return true; const m = PLAIN_PATH.exec(String(raw || '')); return !!(m && getPath(data, raw)); };
+  const flag = OPEN_KEYS.find((k) => h.binds[k] !== undefined);
+  if (flag && !truthy(h.binds[flag])) return false;
+  if (h.cond) return truthy(h.cond);   // 还挂着 wx:if 的:条件也得为真(<proto-sheet wx:if="{{cast.card.show}}" show> 这种)
+  return !!flag;
+}
+
+/**
+ * 找宿主的组件元素,一律走 automator(lead 12-10 DevTools 实测:逻辑层 `>>>` SelectorQuery 兜底一批都不回,已删):
+ *   1 #id / 类(含按 data 解析的类)→ scope.$$
+ *   2 没有 id / class:scope.$$(标签名) → 最近有类的祖先 scope.$$(祖先) 再 祖先元素.$$(标签名) / .$(标签名)
+ * 每一步试了什么、选到几个记在 tries,够不到时写进 guard.json(shots[].unreachedVisible)。
+ */
+async function reachHost(scope, h, hs) {
+  const tries = [];
+  const q = async (el, sel, one) => {
+    let r = [];
+    try { r = one ? [await withTimeout(el.$(sel), 4000, '$ ' + sel)].filter(Boolean) : ((await withTimeout(el.$$(sel), 5000, '$$ ' + sel)) || []); } catch (e) { tries.push({ sel, error: String((e && e.message) || e).slice(0, 120) }); return []; }
+    tries.push({ sel: (one ? '$ ' : '$$ ') + sel, n: r.length });
+    return r;
+  };
+  let insts = await q(scope, hs.sel);
+  let ancVisible = false;
+  if (!insts.length && hs.how === 'tag' && h.anc) {
+    const ancs = (await q(scope, h.anc)).slice(0, 8);
+    for (const a of ancs) {
+      let z = null;
+      try { z = await withTimeout(a.size(), 3000, 'size ' + h.anc); } catch (e) { z = null; }
+      if (z && z.width > 0 && z.height > 0) ancVisible = true;
+      let got = await q(a, h.tag);
+      if (!got.length) got = await q(a, h.tag, true);
+      insts = insts.concat(got);
+    }
+  }
+  return { insts, tries, ancVisible };
+}
+
+/**
  * 一张图的采集(automator):页面 → 宿主 → 组件 → 宿主 … 逐层 $$,量按钮 / 文字 / 锚点标记,读组件 data 查规则 4。
  * 返回 { found:[{kind,file,item,sel,via,...rect}], opens:[...], unreached:{comp:n}, reached:[file], errors:[...] }
  */
@@ -690,7 +717,7 @@ async function collect(mp, model, opts) {
   try { pageData = await evalJSON(mp, pageDataInPage); } catch (e) { pageData = {}; }
   let scrollTop = 0;
   try { scrollTop = Number(await withTimeout(page.scrollTop(), 3000, 'page.scrollTop')) || 0; } catch (e) { scrollTop = 0; }
-  const out = { found: [], opens: [], unreached: {}, reached: [model.page.file], errors: [], scrollTop, look: String((pageData && pageData.lookClass) || '') };
+  const out = { found: [], opens: [], unreached: {}, unreachedVisible: [], reached: [model.page.file], errors: [], scrollTop, look: String((pageData && pageData.lookClass) || '') };
   const reached = new Set(out.reached);
 
   async function scan(scope, m, data, depth) {
@@ -709,9 +736,15 @@ async function collect(mp, model, opts) {
     for (const h of m.hosts) {
       const cm = model.comps[h.comp];
       const hs = hostSelector(h, data);
-      let insts = [];
-      try { insts = (await withTimeout(scope.$$(hs.sel), 5000, '$$ ' + hs.sel)) || []; } catch (e) { insts = []; }
-      if (!insts.length) { if (hs.how === 'tag') out.unreached[h.comp] = (out.unreached[h.comp] || 0) + 1; continue; }
+      const { insts, tries, ancVisible } = await reachHost(scope, h, hs);
+      if (!insts.length) {
+        if (hs.how === 'tag') {
+          out.unreached[h.comp] = (out.unreached[h.comp] || 0) + 1;
+          // 祖先在屏上、组件里又有要量的东西,却够不到宿主 = 覆盖失败(不是「0 issues」)
+          if (ancVisible && hostOpen(h, data) && cm && (cm.btns.length || cm.texts.length || cm.marks.length || cm.rows.length)) out.unreachedVisible.push({ host: h.tag, comp: h.comp, file: m.file, line: h.line, tries });
+        }
+        continue;
+      }
       // 只读要用的键:开关键、绑定的属性(规则 4 / 挑实例)、往下一层宿主解析 id / class / 数据源要用的根键
       //   绑定值在宿主一侧是对象的(origin / card / layout …)不读:挑实例用不上,规则 4 也只看数组
       const scalarOrList = (v) => v === null || ['string', 'number', 'boolean'].indexOf(typeof v) >= 0 || lenOf(v) >= 0 && (Array.isArray(v) || Object.keys(v).every((x) => /^\d+$/.test(x)));
@@ -756,30 +789,6 @@ async function collect(mp, model, opts) {
   await scan(page, model.page, pageData || {}, 0);
   out.reached = Array.from(reached);
 
-  // 兜底:automator 够不到的组件(宿主没有 class / id),走逻辑层「顶层祖先 >>> 类」小批量查询
-  if (opts.deep !== false) {
-    const jobs = [];
-    Object.keys(model.comps).forEach((c) => {
-      if (reached.has(c)) return;
-      const m = model.comps[c];
-      (m.via || []).forEach((v) => {
-        m.btns.forEach((b, i) => jobs.push({ kind: 'btn', file: c, item: i, sel: v + ' >>> ' + b.s }));
-        m.texts.forEach((t, i) => jobs.push({ kind: 'text', file: c, item: i, sel: v + ' >>> ' + t.s }));
-        m.marks.forEach((k, i) => { jobs.push({ kind: 'anchor', file: c, item: i, sel: v + ' >>> ' + k.a }); jobs.push({ kind: 'mark', file: c, item: i, sel: v + ' >>> ' + k.a + ' > ' + k.c }); });
-      });
-    });
-    const B = 80;
-    for (let k = 0; k < jobs.length; k += B) {
-      const batch = jobs.slice(k, k + B);
-      const key = 'q' + k;
-      try {
-        await evalJSON(mp, selectorQueryInPage, key, batch.map((j) => ({ sel: j.sel })), TEXT_KEYS);
-        const res = await takeQuery(mp, key, 2500);
-        if (!res) { out.errors.push('selector query batch ' + k + '–' + (k + batch.length) + ' did not answer'); continue; }
-        res.forEach((r) => { const j = batch[r.i]; out.found.push(Object.assign({ kind: j.kind, file: j.file, item: j.item, sel: j.sel, n: r.n, via: 'selectorquery' }, r)); });
-      } catch (e) { out.errors.push('selector query batch ' + k + ': ' + String((e && e.message) || e)); }
-    }
-  }
   return out;
 }
 
@@ -885,7 +894,7 @@ function createGuard(env, OUT, mode) {
 
   async function afterShot(mp, ctx) {
     if (!on) return;
-    const shot = { name: ctx.name, measured: 0, automator: 0, selectorquery: 0, issues: 0 };
+    const shot = { name: ctx.name, measured: 0, issues: 0 };
     shots.push(shot);
     try {
       const page = await mp.currentPage();
@@ -896,13 +905,12 @@ function createGuard(env, OUT, mode) {
       const model = models[route];
       if (!model) { shot.error = 'no wxml for ' + route; return; }
       const chrome = lastChrome = await evalJSON(mp, chromeInPage);
-      const g = await collect(mp, model, { deep: String(env.GUARD_DEEP || '1') !== '0' });
+      const g = await collect(mp, model);
       shot.measured = g.found.length;
-      shot.automator = g.found.filter((x) => x.via === 'automator').length;
-      shot.selectorquery = shot.measured - shot.automator;
       shot.reached = g.reached.length;
       if (g.errors.length) shot.errors = g.errors.slice(0, 20);
       if (Object.keys(g.unreached).length) shot.unreachedHosts = g.unreached;
+      if (g.unreachedVisible.length) shot.unreachedVisible = g.unreachedVisible.slice(0, 20);
       const base = { state: ctx.name, look: ctx.look || g.look, route };
       const r = evaluateShot(model, g, chrome, base, tol);
       r.issues.forEach(push);
@@ -944,15 +952,21 @@ function createGuard(env, OUT, mode) {
 
   function finish() {
     if (!on) return null;
-    const blind = shots.filter((s) => !(s.measured > 0));
+    const blind = shots.filter((s) => !(s.measured > 0) || (s.unreachedVisible && s.unreachedVisible.length));
     const failed = shots.length > 0 && blind.length > 0;
     const out = { at: new Date().toISOString(), mode, root: path.relative(process.cwd(), root) || '.', ok: !failed, count: issues.length, ignored: nIgnored, chrome: lastChrome,
-      shots, blind: blind.map((s) => ({ name: s.name, route: s.route, error: s.error, errors: s.errors })), issues, coverage };
+      shots, blind: blind.map((s) => ({ name: s.name, route: s.route, error: s.error, errors: s.errors, unreachedVisible: s.unreachedVisible })), issues, coverage };
     try { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, 'guard.json'), JSON.stringify(out, null, 1)); } catch (e) { console.error('guard.json not written:', e.message); }
     const by = {};
     issues.forEach((x) => { by[x.kind] = (by[x.kind] || 0) + 1; });
     const measured = shots.reduce((a, s) => a + s.measured, 0);
-    if (failed) console.log('GUARD FAIL: ' + blind.length + ' of ' + shots.length + ' shots measured nothing (' + (blind[0].error || (blind[0].errors || [])[0] || 'no elements matched') + ') → ' + path.join(OUT, 'guard.json'));
+    if (failed) {
+      const b0 = blind[0];
+      const u0 = b0.unreachedVisible && b0.unreachedVisible[0];
+      const why = u0 ? 'on-screen component not reachable: <' + u0.host + '> in ' + u0.file + ':' + u0.line + ' tried ' + u0.tries.map((t) => t.sel + '=' + (t.error ? 'ERR' : t.n)).join(', ')
+        : (b0.error || (b0.errors || [])[0] || 'no elements matched');
+      console.log('GUARD FAIL: ' + blind.length + ' of ' + shots.length + ' shots measured nothing or missed an on-screen component (' + why + ') → ' + path.join(OUT, 'guard.json'));
+    }
     console.log('GUARD ' + issues.length + ' issues' + (issues.length ? ' (' + Object.keys(by).map((k) => k + ' ' + by[k]).join(', ') + ')' : '') + ' · ' + measured + ' boxes measured over ' + shots.length + ' shots → ' + path.join(OUT, 'guard.json'));
     return out;
   }
@@ -963,7 +977,7 @@ function createGuard(env, OUT, mode) {
 module.exports = {
   parseWxml, classParts, isButton, componentProps, anchorClasses, dottedSetKeys, staticArrayPropScan, staticKey, fileModel, pageModel,
   rowMismatches, chromeHits, markerSunk, textClip, textWidth, emptyOpen, pngDiff, popNoMotion, feedbackRegion, ignoreList, ignored,
-  evalJSON, withTimeout, readKeys, collect, evaluateShot, hostSelector, createGuard, chromeInPage, selectorQueryInPage, takeQueryInPage, popsInPage,
+  evalJSON, withTimeout, readKeys, hostOpen, collect, evaluateShot, hostSelector, createGuard, chromeInPage, takeQueryInPage, popsInPage,
 };
 
 if (require.main === module) {

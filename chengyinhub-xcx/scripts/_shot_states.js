@@ -42,13 +42,13 @@
 //   FRAMES 逐帧模式拍几帧(默认 24,1–400) · FRAME_MS 帧间隔(默认 100ms;DevTools 截一张约 150–400ms,实际时刻记进 manifest 的 atMs)
 //
 // ── 守卫(scripts/_shot_guard.js,默认开)─────────────────────────────────────────────
-//   每拍一张,在逻辑层量一遍当前页面 + 全部组件(静态读 WXML 得出选择器,跨组件走 `顶层祖先 >>> 类`),结束写 OUT/guard.json 并打印
+//   每拍一张,在逻辑层量一遍当前页面 + 全部组件(静态读 WXML 得出选择器,automator 的 $$ 一层层进组件),结束写 OUT/guard.json 并打印
 //   `GUARD <n> issues (...)`。每条 issue 带 rule / kind / state / look / selector 和数字(盒子、差值、阈值)。查的是:
 //     1 row-mismatch 同行相邻按钮高度 / 中线差 > GUARD_TOL(默认 2px)  2 off-viewport / nav-overlap(状态栏、胶囊)/ home-band / marker-sunk(0×0 锚点上的标记下沉)
 //     3 text-clipped / title-truncated(scrollWidth > 宽度)  4 open-empty-list(弹窗开着、页面数组非空、组件属性空或 0 行)
 //     5 array-prop-dotted-path(静态全仓,出现即报;单测同一套,零例外)
 //     6 verdict-same(MODE=games 同一玩法 correct / wrong 终帧反馈区像素差 ≤ GUARD_DIFF,默认 0.01)  7 pop-no-motion(MOTION_SCALE>1 的 frames 模式第 0、1 帧弹窗一样)
-//   一张图一个盒子都没量到 = GUARD FAIL,整轮退出码 1。GUARD=0 关 · GUARD_IGNORE=子串或 /正则/,逗号分隔 · GUARD_DEEP=0 不走 >>> 兜底
+//   一张图一个盒子都没量到 = GUARD FAIL,整轮退出码 1。GUARD=0 关 · GUARD_IGNORE=子串或 /正则/,逗号分隔
 //   只跑静态:node scripts/_shot_guard.js --static · 只量当前屏:node scripts/_shot_guard.js --live <名字> · 调阈值:--diff a.png b.png
 //   例:MODE=games GAMES=accusation,qaPick PHASES=correct,wrong node scripts/_shot_states.js && jq '.issues[]|{rule,kind,state,selector}' $OUT/guard.json
 //       MOTION_SCALE=10 MODE=frames STATES=charCard FRAMES=4 node scripts/_shot_states.js   # 规则 7
