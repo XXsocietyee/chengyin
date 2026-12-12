@@ -133,7 +133,7 @@ function build(chaptersList, opts) {
       if (points.length >= 2) {
         if (!road) straightSegments += 1;
         polyline.push({
-          points: points, color: '#3466C2', width: 4, borderColor: '#0F1B30', borderWidth: 1, /* 业主 12-11:城市定向蓝,压深贴合底图 */ /* ds-ok: 原生地图不支持CSS token，高对比橙色路线在浅/深底均清晰 */
+          points: points, color: '#3466C2', width: 4, borderColor: '#0F1B30', borderWidth: 1, /* ds-ok: 原生地图不支持 CSS token;业主 12-11 城市定向蓝,压深贴合底图 */
           arrowLine: road, dottedLine: !road
         });
       }
