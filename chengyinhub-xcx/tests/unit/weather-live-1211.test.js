@@ -42,7 +42,7 @@ test('五种天的参数就是原型 weather.js 的,与 proto-world 静帧同一
   for (const [v] of themeLook.WEATHERS) assert.ok(WL.WX[v.toLowerCase()], '每章 / 主题天气 ' + v);
   for (const pal of Object.keys(protoWorld.WEATHER_OF)) assert.ok(WL.WX[protoWorld.WEATHER_OF[pal]], '末世配色 ' + pal);
   assert.deepEqual(WL.VEIL.storm, [4, 6, 14, 0.22]);
-  assert.match(read('pages/play/utils/proto-world.js'), /const VEIL = \{ clear: \[13, 31, 66, 0\.34\], snow: \[13, 23, 41, 0\.42\], storm: \[4, 6, 14, 0\.22\], rain: \[14, 26, 40, 0\.3\], fog: \[240, 242, 240, 0\.34\] \};/);
+  assert.match(read('pages/play/utils/proto-world.js'), /const VEIL = \{ clear: \[13, 31, 66, 0\.34\], snow: \[13, 23, 41, 0\.42\], storm: \[4, 6, 14, 0\.22\], rain: \[14, 26, 40, 0\.3\], fog: \[240, 242, 240, 0\.6\] \};/);
   for (const k of KINDS) assert.deepEqual(Object.keys(WL.VEIL).includes(k), true);
 });
 
