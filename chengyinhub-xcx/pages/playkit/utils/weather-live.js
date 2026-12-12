@@ -61,7 +61,7 @@ function create(weather, W, H, o) {
   const wx = WX[weather] ? weather : 'storm', P = WX[wx], r = rng(31), rnd = o.rnd || Math.random, N = counts(wx, W, H, !!o.lite);
   const m = { wx, P, W, H, N, sky: !!o.sky, light: !!o.light, lite: !!o.lite, rnd, t: 0, last: 0, paused: false, dt: 0,
     gx: 0, gy: 0, wgust: 1, gustR: 0, k: 0, glow: 0, glowX: 0, litAt: 0, splashes: [],
-    flashAt: 1.2 + r() * 2, flashT: -9, glowAt: 0, glowT: -9, strobe: null, bolt: null, forks: [] };
+    flashAt: 4 + r() * 4, flashT: -9, glowAt: 0, glowT: -9, strobe: null, bolt: null, forks: [] };
   // 景深:z 近 0 = 远(小、淡),近 1 = 近(大、软、亮)。雨按 z 排好,画的时候分五档一档一笔。
   m.drops = Array.from({ length: N.drops }, () => ({ x: r() * W * 1.5, y: r() * H, z: Math.pow(r(), 2.2) })).sort((a, b) => a.z - b.z);
   m.flakes = Array.from({ length: N.flakes }, () => ({ x: r() * W, y: r() * H, z: Math.pow(r(), 1.8), ph: r() * 6.28 }));
@@ -141,7 +141,7 @@ function bake(m, mk) {
 /* ---------- 每帧:先算 ---------- */
 function strike(m) {
   const r = m.rnd, W = m.W, H = m.H;
-  m.flashT = m.t; m.flashAt = m.t + 1.6 + r() * 3.2; m.litAt = Date.now();
+  m.flashT = m.t; m.flashAt = m.t + 14 + r() * 12; m.litAt = Date.now();
   m.strobe = r() < 0.6 ? [0, 0.09 + r() * 0.06, 0.26 + r() * 0.1] : [0, 0.12];
   let x = W * (0.2 + r() * 0.65), y = 0; m.bolt = [[x, y]]; m.forks = [];
   while (y < H * 0.92) {
@@ -164,8 +164,8 @@ function step(m, now, o) {
   if (dt) m.wgust += (1 + Math.min(3, Math.abs(o.v || 0) / 18) - m.wgust) * Math.min(1, dt * 3);   // 滚字 = 一阵风,之后缓回去
   if (P.bolt) {
     if (dt && t > m.flashAt) strike(m);
-    if (dt && t > m.glowAt) { m.glowAt = t + 0.5 + r() * 1.5; m.glowT = t; m.glowX = W * r(); }
-    const gl = t - m.glowT; m.glow = gl >= 0 && gl < 0.22 ? 0.28 * (1 - gl / 0.22) : 0;
+    if (dt && t > m.glowAt) { m.glowAt = t + 3 + r() * 4; m.glowT = t; m.glowX = W * r(); }
+    const gl = t - m.glowT; m.glow = gl >= 0 && gl < 0.22 ? 0.16 * (1 - gl / 0.22) : 0;   // 业主 12-11:不能一直打闪,读不了字 —— 远处云闪 3–7s 一次、更淡
     m.k = strobeK(t - m.flashT, m.strobe);
   }
   if (!dt) return m;
@@ -245,7 +245,7 @@ function lightning(m, c) {
   const W = m.W, H = m.H, k = m.k;
   if (m.glow > 0) { const g = c.createRadialGradient(m.glowX, H * 0.12, 0, m.glowX, H * 0.12, W * 0.7); g.addColorStop(0, 'rgba(170,185,255,' + m.glow.toFixed(3) + ')'); g.addColorStop(1, 'rgba(170,185,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H * 0.5); }
   if (!(k > 0)) return;
-  c.fillStyle = 'rgba(205,214,255,' + (0.62 * k).toFixed(3) + ')'; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(205,214,255,' + (0.18 * k).toFixed(3) + ')'; c.fillRect(0, 0, W, H);   // 整屏只亮一层薄光(原 .62 整屏发白,字看不清)
   if (!m.bolt) return;
   const line = (pts, w, style) => { c.lineWidth = w; c.strokeStyle = style; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); };
   const white = 'rgba(255,255,255,' + k.toFixed(3) + ')';
