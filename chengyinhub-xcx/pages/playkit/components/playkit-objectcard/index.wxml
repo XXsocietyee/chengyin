@@ -17,7 +17,7 @@
       <view class="oc__sub" wx:if="{{sub}}">{{sub}}</view>
     </view>
 
-    <view class="oc__vf {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' || (phase === 'reveal' && !shotHidden)}}">
+    <view class="oc__vf {{vfIn ? 'is-in' : ''}} {{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' ? 'oc__vf--cam' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' || (phase === 'reveal' && !shotHidden)}}">
       <camera wx:if="{{phase === 'cam' && camOn && camReady}}" class="oc__live" device-position="back" flash="off" binderror="onCamError"></camera>
       <view wx:elif="{{phase === 'cam' && camOn}}" class="oc__live" aria-hidden="true"></view>
       <!-- 2026-12-09 proto/camera-r7:开发者工具 / 权限早已被拒时卡里是占位相机图标;相机真报错才说那一句 -->
@@ -26,22 +26,19 @@
       <image wx:else class="oc__live oc__shot {{snap ? 'is-snap' : ''}} {{phase === 'retry' || phase === 'note' ? 'is-dim' : ''}}" src="{{shot}}" mode="aspectFill"
              aria-role="img" aria-label="刚拍的照片" />
       <view class="oc__shade" wx:if="{{phase !== 'reveal'}}" aria-hidden="true"></view>
-      <view class="oc__c {{phase === 'cam' ? '' : 'is-off'}}" wx:if="{{phase === 'cam' || phase === 'taken'}}" aria-hidden="true"></view>
-      <view class="oc__tag" wx:if="{{phase !== 'reveal'}}" aria-hidden="true">{{phase === 'cam' ? '取景中' : '已拍下'}}</view>
-      <view class="oc__ttl" wx:if="{{phase !== 'reveal'}}">{{head}}</view>
-      <view class="oc__x" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}" bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事"
-            hover-class="oc--press" hover-stay-time="80"><cy-icon name="close" size="42" /></view>
     </view>
+    <!-- 业主 12-11(参考 IMG_1907):题目在上,实景卡在下 -->
+    <view class="oc__ttl oc__ttl--top" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note'}}">{{head}}</view>
 
     <!-- 卡下一句:取景时是要求(原型 d.req 缺省句),没过 / 收尾时是那一句理由 -->
-    <view class="oc__req oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">{{shotNote || '拍一件东西，比如一把钥匙、一张旧票'}}</view>
+    <view class="oc__req oc__req--top oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">{{shotNote || '拍一件东西，比如一把钥匙、一张旧票'}}</view>
     <view class="oc__req oc__req--why" wx:elif="{{(phase === 'retry' || phase === 'note') && sub}}">{{sub}}</view>
 
     <!-- 底栏(原型 .pv__bar 三栏):取景 = 从相册选 · 72px 快门 · 跳过拍照;拍下 = 重拍 · 提交 · 跳过拍照 -->
     <view class="oc__bar oc__box {{vfIn ? 'is-in' : ''}} gk-skin {{phase === 'retry' ? '' : 'oc__bar--cam'}} {{reducedMotion ? 'pk--reduced' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'retry'}}">
       <view class="oc__bar-cell">
-        <view wx:if="{{phase === 'taken'}}" class="sbtn2 oc__again" bindtap="onRetake" aria-role="button" aria-label="重拍" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">重拍</view>
-        <view wx:else class="oc__lnk" bindtap="onAlbum" aria-role="button" aria-label="从相册选" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">从相册选</view>
+        <view wx:if="{{phase === 'taken'}}" class="oc__round" bindtap="onRetake" aria-role="button" aria-label="重拍" hover-class="oc__btn--press" hover-stay-time="80"><text class="oc__round-t">重拍</text></view>
+        <view wx:else class="oc__round" bindtap="onClose" aria-role="button" aria-label="先不拍，回到故事" hover-class="oc__btn--press" hover-stay-time="80"><cy-icon name="back" size="40" /></view>
       </view>
       <view wx:if="{{phase === 'taken'}}" class="sbtn2 pri oc__go" bindtap="onSubmit" aria-role="button" aria-label="提交这张" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">提交</view>
       <view wx:else class="oc__shutter {{busy ? 'is-busy' : ''}}" bindtap="onShutter" aria-role="button"
@@ -49,7 +46,7 @@
         <view class="oc__shutter-in"></view>
       </view>
       <view class="oc__bar-cell oc__bar-cell--r">
-        <view class="oc__lnk oc__lnk--skip" bindtap="onClose" aria-role="button" aria-label="跳过拍照，回到故事" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="oc__btn--press" hover-stay-time="80">跳过拍照</view>
+        <view wx:if="{{phase !== 'taken'}}" class="oc__round" bindtap="onMore" aria-role="button" aria-label="更多：从相册选" hover-class="oc__btn--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
       </view>
     </view>
 
@@ -102,3 +99,4 @@
     <text class="pcw__t">生成藏品卡</text>
   </view>
 </view>
+<cy-option-sheet show="{{moreShow}}" title="拍照" items="{{moreItems}}" immediate bind:select="onMoreSelect" bind:cancel="onMoreCancel" />
