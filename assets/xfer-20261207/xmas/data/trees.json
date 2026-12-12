@@ -3679,8 +3679,8 @@
     108.91,
     34.284
    ],
-   "blurb": "红砖小镇的巨树，走到老城根会下雪的童话广场",
-   "best_time": "16:30 出发，17:30 后老城根逢半点飘雪",
+   "blurb": "南门里逛老街：SKP 中庭树，走湘子庙街、德福巷到南大街淡紫大树",
+   "best_time": "16:30 出发，天黑后南大街灯更亮",
    "bgs": [
     {
      "file": "xhs/6b138103000000000d005df4-2.jpg",
@@ -3876,26 +3876,167 @@
       "src": "https://www.xiaohongshu.com/explore/6b14409d000000000d007d4e"
      },
      "photo_credit": "小红书 @长安游记 · https://www.xiaohongshu.com/explore/6b14409d000000000d007d4e"
+    },
+    {
+     "id": "xa-skp",
+     "name": "西安SKP · 中庭圣诞树",
+     "venue": "西安SKP",
+     "kind": "mall",
+     "lng": 108.94413,
+     "lat": 34.24927,
+     "addr": "碑林区长安北路261号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "1F中庭大树：2024年是粉色爱心毛绒圣诞树；2025年是旋转木马+圣诞树场景，木马可免费预约乘坐，不坐也能在场景里拍",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—12月31日",
+     "lights": "unknown（2025场景 11:00—19:00 开放）",
+     "photo": "1F中庭栏杆边退后，竖拍整棵树",
+     "eat": [
+      "SKP B1 食街",
+      "南门里湘子庙街小馆"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20251212A06VGH00",
+      "https://m.sohu.com/a/833960679_681384/",
+      "https://m.xa.bendibao.com/jieri/135741.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-skp.jpg",
+      "kind": "venue",
+      "author": "Bob Wehn",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Exit_C_to_shopping_mall_at_YONGNINGMEN_Station,_Xi%27an_Metro_(Oct_6,_2023).jpg"
+     },
+     "photo_time": "白天开放时段",
+     "say": "往年1F中庭布置圣诞树，2025年配木马"
+    },
+    {
+     "id": "xa-xiangzimiao",
+     "name": "湘子庙街 · 古建配圣诞",
+     "venue": "湘子庙街",
+     "kind": "street",
+     "lng": 108.93837,
+     "lat": 34.25402,
+     "addr": "碑林区湘子庙街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "青砖古建和小店门口的圣诞装饰，落叶不扫，古色古香里带点圣诞味",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "湘子庙门口往东，竖拍整条街",
+     "eat": [
+      "街边咖啡馆",
+      "湘子庙街烤肉"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://xa.bendibao.com/jieri/20241219/136246.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-xiangzimiao.jpg",
+      "kind": "venue",
+      "author": "猫猫的日记本",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xiangzi_Temple_01_2011-07.JPG"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "往年青砖古建和小店门口有圣诞装饰"
+    },
+    {
+     "id": "xa-defuxiang",
+     "name": "德福巷 · 小店圣诞装扮",
+     "venue": "德福巷",
+     "kind": "street",
+     "lng": 108.9393,
+     "lat": 34.25533,
+     "addr": "碑林区德福巷",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "面包店、茶馆、咖啡店、烤肉店一家挨一家，各自做圣诞装扮，风格都不一样",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "巷子中段往北，拍两侧店招灯串",
+     "eat": [
+      "德福巷面包店",
+      "德福巷茶馆"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://xa.bendibao.com/jieri/20241219/136246.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-defuxiang.jpg",
+      "kind": "venue",
+      "author": "Codas",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Defu_Alley_(%E5%BE%B7%E7%A6%8F%E5%B7%B7).jpg"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "往年一家家小店各做各的圣诞装扮"
+    },
+    {
+     "id": "xa-zhongda",
+     "name": "中大国际 · 南大街淡紫圣诞树",
+     "venue": "中大国际(南大街店)",
+     "kind": "mall",
+     "lng": 108.94152,
+     "lat": 34.2556,
+     "addr": "碑林区南大街30号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "门外超大淡紫色圣诞树+圣诞主题长廊；往年还有巨型礼物盒、整片圣诞红，一楼有两层楼高的室内树",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—元旦",
+     "lights": "unknown",
+     "photo": "南大街人行道，斜对门口拍树和长廊",
+     "eat": [
+      "德福巷咖啡/面包店",
+      "南大街老李家biangbiang面"
+     ],
+     "sources": [
+      "https://www.sohu.com/a/968979738_681384",
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://m.xa.bendibao.com/jieri/135741.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-zhongda.jpg",
+      "kind": "venue",
+      "author": "源義信",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:2023-10-07_%E8%A5%BF%E5%AE%89%E5%8D%97%E5%A4%A7%E8%A1%97_South_Street,_Hsi-an.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年门外立超大淡紫色树和圣诞长廊"
     }
    ],
    "routes": [
     {
      "id": "xa-d",
-     "name": "海德小镇到老城根 · 巨树到落雪广场",
-     "km": 1.8,
-     "mins": 35,
+     "name": "南门 · 老街夹两棵大树",
+     "km": 2.0,
+     "mins": 36,
      "start": {
-      "name": "海德小镇",
-      "lng": 108.897863,
-      "lat": 34.288062,
-      "how": "地铁8号线光化门站A口"
+      "name": "西安SKP",
+      "lng": 108.94413,
+      "lat": 34.24927,
+      "how": "地铁2号线永宁门站C口"
      },
      "stops": [
-      "xa-haide",
-      "xa-gpark-yuanyang",
-      "xa-gpark-shops",
-      "xa-gpark-cake",
-      "xa-gpark"
+      "xa-skp",
+      "xa-xiangzimiao",
+      "xa-defuxiang",
+      "xa-zhongda"
      ]
     }
    ]
