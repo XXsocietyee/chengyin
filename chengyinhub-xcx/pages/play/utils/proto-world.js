@@ -92,7 +92,7 @@ function init(w) {
     w.stars = Array.from({ length: 220 }, () => ({ x: (r() - 0.5) * 3200, y: (r() - 0.5) * 3200, z: r() * 3000, b: Math.pow(r(), 3), tw: r() * 6.28, warm: r() < 0.08 }));
     w.shoot = null; w.nextShoot = 5;
   } else if (w.fam === 'survival') {
-    w.flashAt = 3 + r() * 4; w.flashT = -9; w.bolt = null;
+    w.flashAt = 4 + r() * 4; w.flashT = -9; w.bolt = null;
   }
 }
 
@@ -323,7 +323,7 @@ function flashOnly(w, c) {
   if (w.weather !== 'storm' || !w.dt) return;
   const t = w.t; if (w.tb == null) w.tb = t;
   if (t - w.tb > w.flashAt) {
-    w.flashT = t; w.flashAt = t - w.tb + 3 + Math.random() * 5; w.litAt = Date.now();
+    w.flashT = t; w.flashAt = t - w.tb + 14 + Math.random() * 12; w.litAt = Date.now();
     const rnd = Math.random; let x = w.W * (0.2 + rnd() * 0.6), y = 0; w.bolt = [[x, y]];
     while (y < w.H * 0.72) { y += 18 + rnd() * 30; x += (rnd() - 0.5) * 46; w.bolt.push([x, y]); }
   }

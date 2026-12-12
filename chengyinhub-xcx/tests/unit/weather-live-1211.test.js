@@ -79,14 +79,14 @@ test('频闪:每一下 0.03s 全亮、0.2s 内落到 0;三连闪和两连闪的�
   assert.equal(WL.PULSE, 0.2);
 });
 
-test('雷暴:第一道闪在 1.2–3.2s,之后隔 1.6–4.8s;闪电从天顶劈到 92% 屏高、带分叉;字被照亮(litAt)', () => {
+test('雷暴:第一道闪在 4–8s,之后隔 14–26s(业主 12-11:不能一直打闪);闪电从天顶劈到 92% 屏高、带分叉;字被照亮(litAt)', () => {
   const m = WL.create('storm', W, H, { rnd: seq(7) });
-  assert.ok(m.flashAt >= 1.2 && m.flashAt <= 3.2);
+  assert.ok(m.flashAt >= 4 && m.flashAt <= 8);
   const realNow = Date.now; let clock = 9000000; Date.now = () => (clock += 33);
   test.after(() => { Date.now = realNow; });
   const strikes = [];
   let lastT = -9, lit = 0, maxK = 0, glows = 0, lastGlow = -9;
-  for (let now = 1000; now <= 61000; now += 33) {
+  for (let now = 1000; now <= 121000; now += 33) {
     WL.step(m, now, {});
     if (m.flashT !== lastT) {
       lastT = m.flashT; strikes.push(m.flashT);
@@ -102,14 +102,14 @@ test('雷暴:第一道闪在 1.2–3.2s,之后隔 1.6–4.8s;闪电从天顶劈�
     }
     if (m.glowT !== lastGlow) { lastGlow = m.glowT; glows++; }
     maxK = Math.max(maxK, m.k);
-    assert.ok(m.k >= 0 && m.k <= 1 && m.glow >= 0 && m.glow <= 0.28);
+    assert.ok(m.k >= 0 && m.k <= 1 && m.glow >= 0 && m.glow <= 0.16);
     if (m.t - m.flashT > 0.6) assert.equal(m.k, 0, '闪完是暗的');
   }
-  assert.ok(strikes.length >= 12 && strikes.length <= 38, '一分钟 ' + strikes.length + ' 道');
-  assert.ok(strikes[0] >= 1.2 && strikes[0] <= 3.3);
-  for (let i = 1; i < strikes.length; i++) { const gap = strikes[i] - strikes[i - 1]; assert.ok(gap >= 1.6 && gap <= 4.9, 'gap ' + gap); }
+  assert.ok(strikes.length >= 4 && strikes.length <= 9, '两分钟 ' + strikes.length + ' 道');
+  assert.ok(strikes[0] >= 4 && strikes[0] <= 8.1);
+  for (let i = 1; i < strikes.length; i++) { const gap = strikes[i] - strikes[i - 1]; assert.ok(gap >= 14 && gap <= 26.1, 'gap ' + gap); }
   assert.ok(m.forks.length >= 0 && maxK === 1);
-  assert.ok(glows >= 30 && glows <= 121, '远处的闪隔 0.5–2s:' + glows);
+  assert.ok(glows >= 16 && glows <= 41, '远处的闪隔 3–7s:' + glows);
   // 别的天不打闪
   for (const k of ['clear', 'rain', 'snow', 'fog']) { const o = run(WL.create(k, W, H, { rnd: seq(3) }), 20, {}); assert.equal(o.litAt, 0, k); assert.equal(o.k, 0, k); }
   Date.now = realNow;
@@ -187,12 +187,12 @@ test('画:末世先铺满天色并盖阅读纱,别的风格只画会动的;云�
   assert.ok(WL.create('fog', W, H, { sky: true, offscreen: fakeOffscreen() }).hz);
 });
 
-test('打闪时才整屏提亮(最多 .62)并画闪电;低端机不用 shadowBlur', () => {
+test('打闪时才整屏提亮(最多 .18,只一层薄光)并画闪电;低端机不用 shadowBlur', () => {
   for (const lite of [false, true]) {
     const m = WL.create('storm', W, H, { sky: false, lite, rnd: seq(9) });
     while (m.flashT < 0) WL.step(m, (m.last || 1000) + 33, {});
     const c = fakeCtx(); WL.draw(m, c);
-    assert.ok(c.calls.some((x) => x[0] === '=fillStyle' && x[1][0] === 'rgba(205,214,255,0.620)'), '整屏 .62');
+    assert.ok(c.calls.some((x) => x[0] === '=fillStyle' && x[1][0] === 'rgba(205,214,255,0.180)'), '整屏 .18');
     assert.ok(c.calls.filter((x) => x[0] === 'stroke').length >= 2 + 5, '闪电 + 五档雨');
     assert.equal('shadowBlur' in c, !lite);
     run(m, 0.7, {});
