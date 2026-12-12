@@ -76,6 +76,7 @@ Component({
     preview: { type: Boolean, value: false },
   },
   data: {
+    moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
     topSafe: 96,
     reducedMotion: false,
     phase: 'cam',        // cam 取景 / taken 已拍下(重拍 · 提交) / proc 处理中 / reveal 点阵与上移 / info 信息 / retry 没过 / note 一句话收尾
@@ -201,6 +202,17 @@ Component({
         },
       });
     },
+    /** 取景卡右下 ⋯:从相册选(系统底部菜单) */
+    onMore() {
+      this._moreActs = [['从相册选', 'onAlbum']];
+      this.setData({ moreShow: true, moreItems: ['从相册选'] });
+    },
+    onMoreSelect(e) {
+      const a = (this._moreActs || [])[e.detail.index];
+      this.setData({ moreShow: false });
+      if (a) this[a[1]]();
+    },
+    onMoreCancel() { this.setData({ moreShow: false }); },
     onAlbum() {
       if (this.data.preview) { cyToast('试玩只看样子，不拍照也不判定'); return; }
       if (this.data.busy || (this.data.phase !== 'cam' && this.data.phase !== 'retry')) return;

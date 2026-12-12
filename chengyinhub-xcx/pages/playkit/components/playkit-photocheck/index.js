@@ -86,6 +86,7 @@ Component({
     uploadDirect: { type: Boolean, value: false },
   },
   data: {
+    moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
     busy: false,
     uploadFail: '',
     resubmit: false,
@@ -303,6 +304,21 @@ Component({
     },
 
     /** 2026-12-07 底栏「从相册选」(原型 pv__bar 的 从相册选):直接开相册,同样只是拿一张图,判定照旧在服务端 */
+    /** 整屏取景右下 ⋯:从相册选 / 跳过拍照(只记录站相机被拒后才有),用系统底部菜单 */
+    onMore() {
+      const d = this.data, acts = [];
+      if (!d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
+      if (d.recordOnly && d.skipOffer && !d.passed && !d.judging) acts.push(['跳过拍照', 'onTextConfirm']);
+      if (!acts.length) return;
+      this._moreActs = acts;
+      this.setData({ moreShow: true, moreItems: acts.map((a) => a[0]) });
+    },
+    onMoreSelect(e) {
+      const a = (this._moreActs || [])[e.detail.index];
+      this.setData({ moreShow: false });
+      if (a) this[a[1]]();
+    },
+    onMoreCancel() { this.setData({ moreShow: false }); },
     onPickAlbum() {
       if (this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
       if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });

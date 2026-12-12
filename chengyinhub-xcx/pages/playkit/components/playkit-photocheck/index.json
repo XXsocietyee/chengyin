@@ -5,6 +5,7 @@
     "cy-play-stage": "/pages/playkit/components/play-stage/index",
     "cy-icon": "/components/cy/icon/index",
     "cy-gk-mark": "/pages/playkit/components/gk-mark/index",
-    "cy-spin-card": "/pages/playkit/components/cy/spin-card/index"
+    "cy-spin-card": "/pages/playkit/components/cy/spin-card/index",
+    "cy-option-sheet": "/components/cy/option-sheet/index"
   }
 }
