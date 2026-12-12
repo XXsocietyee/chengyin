@@ -2395,8 +2395,8 @@
     113.30428,
     23.12036
    ],
-   "blurb": "太古汇声音树，经柏悦、天汇，走到天德广场水晶树",
-   "best_time": "16:00 出发，天德广场 16:00 已亮灯",
+   "blurb": "天河路上逛：天环16米时光音乐盒，走到太古汇声音树",
+   "best_time": "16:00 出发，白天随便看，晚上音乐盒要预约",
    "bgs": [
     {
      "file": "img/gz-bg-1.jpg",
@@ -2423,21 +2423,18 @@
    "routes": [
     {
      "id": "gz-c",
-     "name": "天河路到珠江新城 · 声音树到天德树",
-     "km": 3.8,
-     "mins": 75,
+     "name": "天河路 · 时光音乐盒到声音树",
+     "km": 1.3,
+     "mins": 23,
      "start": {
-      "name": "太古汇西门",
-      "lng": 113.327121,
-      "lat": 23.136919,
-      "how": "地铁3号线石牌桥站"
+      "name": "体育西路站B出口",
+      "lng": 113.31926,
+      "lat": 23.1344,
+      "how": "地铁1号线/3号线体育西路站B出口"
      },
      "stops": [
-      "gz-taikoohui",
-      "gz-parkhyatt",
-      "gz-igc",
-      "gz-conrad",
-      "gz-tiande"
+      "gz-parccentral",
+      "gz-taikoohui"
      ]
     }
    ],
@@ -2615,6 +2612,34 @@
      "coord_source": "estimate — 需高德取点（按 OSM 锚点 igc 天汇广场（同在兴民路222号） 推位）",
      "coord_level": "venue",
      "img": null
+    },
+    {
+     "id": "gz-parccentral",
+     "name": "天环广场 · 16米时光音乐盒",
+     "venue": "天环 Parc Central 北广场",
+     "kind": "landmark",
+     "lng": 113.31926,
+     "lat": 23.13482,
+     "addr": "天河区天河路218号 天环广场",
+     "free": true,
+     "fee": "",
+     "height_m": 16,
+     "style": "16米互动光影音乐盒，灯饰纵跨三层",
+     "season": "2026",
+     "dates": "2026年11月20日—2027年1月10日",
+     "lights": "户外区10:00—16:30自由体验，17:00—22:00分时段预约（提前2天零点放票）",
+     "photo": "L1北广场近天河路",
+     "eat": [
+      "天环B1餐厅",
+      "天河路商圈"
+     ],
+     "sources": [
+      "https://m.gz.bendibao.com/news/374233.html",
+      "https://news.dayoo.com/finance/202611/20/171077_55025859.htm",
+      "https://m.winshang.com/news743242.html"
+     ],
+     "confidence": "high",
+     "say": "16米光影音乐盒，晚上分时段预约，白天随便看"
     }
    ]
   },
@@ -2625,8 +2650,8 @@
     104.09129,
     30.65061
    ],
-   "blurb": "环贸音乐树、光环万灯树，走到建设路18米星光树",
-   "best_time": "17:00 出发，18:30 亮灯",
+   "blurb": "春熙路逛到太古里：IFS 17米星光树，再到大慈寺旁的冬日装置",
+   "best_time": "17:00 出发，天黑后星光树更亮",
    "bgs": [
     {
      "file": "img/cd-bg-1.jpg",
@@ -2653,19 +2678,18 @@
    "routes": [
     {
      "id": "cd-f",
-     "name": "东大街到建设路 · 三棵星光树",
-     "km": 5.0,
-     "mins": 89,
+     "name": "春熙路到太古里 · 星光树到时光旅行者",
+     "km": 1.7,
+     "mins": 31,
      "start": {
-      "name": "成都环贸ICD",
-      "lng": 104.112569,
-      "lat": 30.63273,
-      "how": "地铁2号线东大路站"
+      "name": "春熙路步行街",
+      "lng": 104.0753,
+      "lat": 30.65919,
+      "how": "地铁2号线/3号线春熙路站"
      },
      "stops": [
-      "cd-icd",
-      "cd-guanghuan",
-      "cd-sm"
+      "cd-ifs",
+      "cd-taikooli"
      ]
     }
    ],
@@ -2853,6 +2877,31 @@
      "img": null,
      "photo_time": "18:00—22:00整点飘雪",
      "say": "温江的室内大树，每晚整点下雪"
+    },
+    {
+     "id": "cd-taikooli",
+     "name": "太古里漫广场 · 时光旅行者冬日装置",
+     "venue": "成都远洋太古里 漫广场",
+     "kind": "landmark",
+     "lng": 104.08148,
+     "lat": 30.65621,
+     "addr": "锦江区中纱帽街8号 成都远洋太古里",
+     "free": true,
+     "fee": "",
+     "style": "冬季公共艺术装置「时光旅行者 The Chronos Voyager」",
+     "season": "2026",
+     "dates": "2026年11月20日—2027年1月3日",
+     "photo": "大慈寺旁的漫广场，装置和千年古寺同框",
+     "eat": [
+      "太古里街区咖啡与川菜",
+      "春熙路小吃"
+     ],
+     "sources": [
+      "https://m.winshang.com/news743232.html",
+      "https://cbgc.scol.com.cn/news/7272764"
+     ],
+     "confidence": "medium",
+     "say": "大慈寺旁的冬日装置，太古里街区里逛街吃饭都在这"
     }
    ]
   },
@@ -2935,7 +2984,10 @@
       "license": "未标注（小红书笔记）",
       "src": "https://www.xiaohongshu.com/explore/6b14d237000000002a007202"
      },
-     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202"
+     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202",
+     "eat": [
+      "银鱼巷里的咖啡和甜品小店"
+     ]
     },
     {
      "id": "qd-yinyu-shops",
@@ -2964,7 +3016,10 @@
      ],
      "coord_source": "estimate — 需高德取点（按 OSM 锚点 银鱼巷 推位）",
      "coord_level": "street",
-     "img": null
+     "img": null,
+     "eat": [
+      "巷里小店的热饮"
+     ]
     },
     {
      "id": "qd-qinyu-cane",
@@ -3019,7 +3074,10 @@
      ],
      "coord_source": "estimate — 需高德取点（按 OSM 锚点 琴屿路 推位）",
      "coord_level": "shop",
-     "img": null
+     "img": null,
+     "eat": [
+      "琴屿路沿街咖啡馆"
+     ]
     },
     {
      "id": "qd-koala",
@@ -3058,7 +3116,10 @@
       "license": "未标注（小红书笔记）",
       "src": "https://www.xiaohongshu.com/explore/6b129ee9000000001003f521"
      },
-     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521"
+     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521",
+     "eat": [
+      "Koala one Coffee 店内咖啡"
+     ]
     },
     {
      "id": "qd-mixc-park",
@@ -3618,8 +3679,8 @@
     108.91,
     34.284
    ],
-   "blurb": "红砖小镇的巨树，走到老城根会下雪的童话广场",
-   "best_time": "16:30 出发，17:30 后老城根逢半点飘雪",
+   "blurb": "南门里逛老街：SKP 中庭树，走湘子庙街、德福巷到南大街淡紫大树",
+   "best_time": "16:30 出发，天黑后南大街灯更亮",
    "bgs": [
     {
      "file": "xhs/6b138103000000000d005df4-2.jpg",
@@ -3815,26 +3876,167 @@
       "src": "https://www.xiaohongshu.com/explore/6b14409d000000000d007d4e"
      },
      "photo_credit": "小红书 @长安游记 · https://www.xiaohongshu.com/explore/6b14409d000000000d007d4e"
+    },
+    {
+     "id": "xa-skp",
+     "name": "西安SKP · 中庭圣诞树",
+     "venue": "西安SKP",
+     "kind": "mall",
+     "lng": 108.94413,
+     "lat": 34.24927,
+     "addr": "碑林区长安北路261号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "1F中庭大树：2024年是粉色爱心毛绒圣诞树；2025年是旋转木马+圣诞树场景，木马可免费预约乘坐，不坐也能在场景里拍",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—12月31日",
+     "lights": "unknown（2025场景 11:00—19:00 开放）",
+     "photo": "1F中庭栏杆边退后，竖拍整棵树",
+     "eat": [
+      "SKP B1 食街",
+      "南门里湘子庙街小馆"
+     ],
+     "sources": [
+      "https://news.qq.com/rain/a/20251212A06VGH00",
+      "https://m.sohu.com/a/833960679_681384/",
+      "https://m.xa.bendibao.com/jieri/135741.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-skp.jpg",
+      "kind": "venue",
+      "author": "Bob Wehn",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Exit_C_to_shopping_mall_at_YONGNINGMEN_Station,_Xi%27an_Metro_(Oct_6,_2023).jpg"
+     },
+     "photo_time": "白天开放时段",
+     "say": "往年1F中庭布置圣诞树，2025年配木马"
+    },
+    {
+     "id": "xa-xiangzimiao",
+     "name": "湘子庙街 · 古建配圣诞",
+     "venue": "湘子庙街",
+     "kind": "street",
+     "lng": 108.93837,
+     "lat": 34.25402,
+     "addr": "碑林区湘子庙街",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "青砖古建和小店门口的圣诞装饰，落叶不扫，古色古香里带点圣诞味",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "湘子庙门口往东，竖拍整条街",
+     "eat": [
+      "街边咖啡馆",
+      "湘子庙街烤肉"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://xa.bendibao.com/jieri/20241219/136246.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-xiangzimiao.jpg",
+      "kind": "venue",
+      "author": "猫猫的日记本",
+      "license": "CC BY-SA 3.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Xiangzi_Temple_01_2011-07.JPG"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "往年青砖古建和小店门口有圣诞装饰"
+    },
+    {
+     "id": "xa-defuxiang",
+     "name": "德福巷 · 小店圣诞装扮",
+     "venue": "德福巷",
+     "kind": "street",
+     "lng": 108.9393,
+     "lat": 34.25533,
+     "addr": "碑林区德福巷",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "面包店、茶馆、咖啡店、烤肉店一家挨一家，各自做圣诞装扮，风格都不一样",
+     "season": "2025 (往年)",
+     "dates": "12月中旬—圣诞",
+     "lights": "unknown",
+     "photo": "巷子中段往北，拍两侧店招灯串",
+     "eat": [
+      "德福巷面包店",
+      "德福巷茶馆"
+     ],
+     "sources": [
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://xa.bendibao.com/jieri/20241219/136246.shtm"
+     ],
+     "confidence": "medium",
+     "img": {
+      "file": "img/xa-defuxiang.jpg",
+      "kind": "venue",
+      "author": "Codas",
+      "license": "CC BY-SA 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:Defu_Alley_(%E5%BE%B7%E7%A6%8F%E5%B7%B7).jpg"
+     },
+     "photo_time": "傍晚店灯亮起",
+     "say": "往年一家家小店各做各的圣诞装扮"
+    },
+    {
+     "id": "xa-zhongda",
+     "name": "中大国际 · 南大街淡紫圣诞树",
+     "venue": "中大国际(南大街店)",
+     "kind": "mall",
+     "lng": 108.94152,
+     "lat": 34.2556,
+     "addr": "碑林区南大街30号",
+     "free": true,
+     "fee": "",
+     "height_m": null,
+     "style": "门外超大淡紫色圣诞树+圣诞主题长廊；往年还有巨型礼物盒、整片圣诞红，一楼有两层楼高的室内树",
+     "season": "2025 (往年)",
+     "dates": "12月上旬—元旦",
+     "lights": "unknown",
+     "photo": "南大街人行道，斜对门口拍树和长廊",
+     "eat": [
+      "德福巷咖啡/面包店",
+      "南大街老李家biangbiang面"
+     ],
+     "sources": [
+      "https://www.sohu.com/a/968979738_681384",
+      "https://m.xa.bendibao.com/jieri/136246.shtm",
+      "https://m.xa.bendibao.com/jieri/135741.shtm"
+     ],
+     "confidence": "high",
+     "img": {
+      "file": "img/xa-zhongda.jpg",
+      "kind": "venue",
+      "author": "源義信",
+      "license": "CC BY 4.0",
+      "src": "https://commons.wikimedia.org/wiki/File:2023-10-07_%E8%A5%BF%E5%AE%89%E5%8D%97%E5%A4%A7%E8%A1%97_South_Street,_Hsi-an.jpg"
+     },
+     "photo_time": "天黑后灯更亮",
+     "say": "往年门外立超大淡紫色树和圣诞长廊"
     }
    ],
    "routes": [
     {
      "id": "xa-d",
-     "name": "海德小镇到老城根 · 巨树到落雪广场",
-     "km": 1.8,
-     "mins": 35,
+     "name": "南门 · 老街夹两棵大树",
+     "km": 2.0,
+     "mins": 36,
      "start": {
-      "name": "海德小镇",
-      "lng": 108.897863,
-      "lat": 34.288062,
-      "how": "地铁8号线光化门站A口"
+      "name": "西安SKP",
+      "lng": 108.94413,
+      "lat": 34.24927,
+      "how": "地铁2号线永宁门站C口"
      },
      "stops": [
-      "xa-haide",
-      "xa-gpark-yuanyang",
-      "xa-gpark-shops",
-      "xa-gpark-cake",
-      "xa-gpark"
+      "xa-skp",
+      "xa-xiangzimiao",
+      "xa-defuxiang",
+      "xa-zhongda"
      ]
     }
    ]

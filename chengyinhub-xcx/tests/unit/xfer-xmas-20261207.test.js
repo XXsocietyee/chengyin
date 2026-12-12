@@ -98,14 +98,14 @@ test('烘图清单与路线数据一致；树按镜头缩放；点亮的树名�
       assert.ok(meta[k] && meta[k].W === 390 && meta[k].H === 844 && meta[k].bearing === 0, c.id + ' ' + k)
       const f = 'assets/xfer-20261208/xmas/map/xmas-' + c.id + '-' + k + '.jpg'
       assert.ok(fs.existsSync(path.join(ROOT, f)), f)
-      assert.equal(man.files[f], 'upload/xfer-20261208/xmas/map/xmas-' + c.id + '-' + k + '.jpg')
+      assert.equal(man.files[f], 'upload/xfer-20261212/xmas/map/xmas-' + c.id + '-' + k + '.jpg')
     }
     // 起点字母钉在路线自己的起点(原型 r.start)
     const m = picker.mapSlot(c, -1, {}, 300, 88)
     assert.ok(m.routes.every((r) => typeof r.start.lng === 'number' && typeof r.start.lat === 'number'))
   }
   const js = read('subpackageJourney/components/xmas-map/index.js')
-  assert.match(js, /upload\/xfer-20261208\/xmas\/map\//)
+  assert.match(js, /upload\/xfer-20261212\/xmas\/map\//)
   assert.match(js, /Math\.pow\(2, \(\(Number\(zoom\) \|\| 13\.2\) - 13\.2\) \* 0\.55\)/)
   assert.match(js, /\(t\.got \? ' ✓' : ''\)/)
   assert.match(read('subpackageJourney/components/xmas-map/index.wxml'), /class="xmk__em" style="transform:scale\(\{\{mz\}\}\)"/)

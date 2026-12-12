@@ -91,3 +91,7 @@
 | img/xhs/6b153414000000000e0025e3-0.jpg | 老城根 · 小店门口的树 | 小红书 @是亭诺呀 | 未标注（小红书笔记） | https://www.xiaohongshu.com/explore/6b153414000000000e0025e3 |
 | img/xhs/6b1530970000000013004b4c-0.jpg | 下沉广场 · 白色蛋糕树 | 小红书 @面白白 | 未标注（小红书笔记） | https://www.xiaohongshu.com/explore/6b1530970000000013004b4c |
 | img/xhs/6b14409d000000000d007d4e-0.jpg | 晶梦童话广场 · 覆雪圣诞树 | 小红书 @长安游记 | 未标注（小红书笔记） | https://www.xiaohongshu.com/explore/6b14409d000000000d007d4e |
+| img/xa-skp.jpg | 西安SKP · 中庭圣诞树 | Bob Wehn | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Exit_C_to_shopping_mall_at_YONGNINGMEN_Station,_Xi%27an_Metro_(Oct_6,_2023).jpg |
+| img/xa-xiangzimiao.jpg | 湘子庙街 · 古建配圣诞 | 猫猫的日记本 | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:Xiangzi_Temple_01_2011-07.JPG |
+| img/xa-defuxiang.jpg | 德福巷 · 小店圣诞装扮 | Codas | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Defu_Alley_(%E5%BE%B7%E7%A6%8F%E5%B7%B7).jpg |
+| img/xa-zhongda.jpg | 中大国际 · 南大街淡紫圣诞树 | 源義信 | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:2023-10-07_%E8%A5%BF%E5%AE%89%E5%8D%97%E5%A4%A7%E8%A1%97_South_Street,_Hsi-an.jpg |
