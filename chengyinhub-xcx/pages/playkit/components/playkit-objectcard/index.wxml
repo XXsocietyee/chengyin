@@ -6,7 +6,7 @@
      判定全在服务端:这里只拍、只报临时路径(bind:shoot),回来的结果由页面经 kit 属性送回。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
-<view class="oc {{reducedMotion ? 'oc--reduced' : ''}}" wx:if="{{show}}">
+<view class="oc {{reducedMotion ? 'oc--reduced' : ''}} {{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' ? 'oc--cam' : ''}}" wx:if="{{show}}">
   <view class="oc__dim {{phase === 'cam' || phase === 'taken' || phase === 'proc' ? 'is-on' : ''}}" aria-hidden="true"></view>
   <view class="oc__sheet" style="top:{{topSafe}}px">
     <canvas type="2d" id="ocStage" class="oc__stage"></canvas>
@@ -27,11 +27,8 @@
              aria-role="img" aria-label="刚拍的照片" />
       <view class="oc__shade" wx:if="{{phase !== 'reveal'}}" aria-hidden="true"></view>
     </view>
-    <!-- 业主 12-11(参考 IMG_1907):题目在上,实景卡在下 -->
-    <view class="oc__ttl oc__ttl--top" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note'}}">{{head}}</view>
 
     <!-- 卡下一句:取景时是要求(原型 d.req 缺省句),没过 / 收尾时是那一句理由 -->
-    <view class="oc__req oc__req--top oc__box {{vfIn ? 'is-in' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken'}}">{{shotNote || '拍一件东西，比如一把钥匙、一张旧票'}}</view>
     <view class="oc__req oc__req--why" wx:elif="{{(phase === 'retry' || phase === 'note') && sub}}">{{sub}}</view>
 
     <!-- 底栏(原型 .pv__bar 三栏):取景 = 从相册选 · 72px 快门 · 跳过拍照;拍下 = 重拍 · 提交 · 跳过拍照 -->

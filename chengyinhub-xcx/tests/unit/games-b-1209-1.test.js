@@ -52,7 +52,7 @@ test('建档:连点两下只交一次;头像被拒给「去设置」引导', () 
 });
 
 test('拍物成卡:卡下要求读作者的 shotNote(原型 d.req ||);相册被拒给引导', () => {
-  assert.match(read(KIT + 'playkit-objectcard/index.wxml'), /\{\{shotNote \|\| '拍一件东西，比如一把钥匙、一张旧票'\}\}/);
+  assert.ok(!/oc__req--top/.test(read(KIT + 'playkit-objectcard/index.wxml')), '业主 12-12:取景是弹窗,卡外不写要求');
   assert.match(read(KIT + 'playkit/index.wxml'), /preview="\{\{kit\.preview\}\}" shot-note="\{\{kit\.shotNote\}\}"/);
   assert.match(read(KIT + 'playkit-objectcard/index.js'), /mediaDenied\.guideIfDenied\(err\)/);
 });

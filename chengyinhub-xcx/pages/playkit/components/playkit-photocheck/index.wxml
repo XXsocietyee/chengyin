@@ -33,10 +33,9 @@
       </view>
       <view class="pc__ttl" wx:if="{{inline}}">{{title || '拍一张'}}</view>
     </view>
-    <view class="pc__ttl pc__ttl--top" wx:if="{{!inline}}">{{title || '拍一张'}}</view>
 
     <view class="pc__box pe">
-      <view class="pc__sub" wx:if="{{shotNote && !verdict && !uploadFail}}">{{shotNote}}</view>
+      <view class="pc__sub" wx:if="{{inline && shotNote && !verdict && !uploadFail}}">{{shotNote}}</view>
       <view class="pc__verdict pk-in pc__verdict--{{verdictKind}}" wx:if="{{verdict}}">{{verdict}}</view>
       <cy-gk-mark class="pc__mark pk-in" wx:if="{{passed && verdictKind === 'ok'}}" ok="{{true}}" size="big" />
       <view class="pc__verdict pk-in pc__verdict--no" wx:if="{{uploadFail && !verdict && !passed}}" aria-role="status">{{uploadFail}}</view>

@@ -147,10 +147,6 @@
 /* 业主 12-11(参考 IMG_1907):整屏取景 —— 题目在上,下方一张大圆角实景卡占屏高约六成,三颗钮压在卡底。内嵌(pc--inline)不变。 */
 .pc:not(.pc--inline) .pc__pop { top: auto; bottom: calc(20rpx + env(safe-area-inset-bottom)); left: 20rpx; right: 20rpx; height: 62vh; border-radius: 72rpx; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
 .pc:not(.pc--inline) .pc__pv { border-radius: 72rpx; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
-.pc__ttl--top { left: 40rpx; right: 40rpx; top: calc(var(--pc-top, 96px) + 28rpx); font-size: var(--cy-type-section-title); line-height: 1.35; color: #fff; text-shadow: none; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
-.pc:not(.pc--inline) .pc__box { top: calc(var(--pc-top, 96px) + 190rpx); bottom: auto; padding: 0 40rpx; text-align: left; }
-.pc:not(.pc--inline).pc--card .pc__pop { display: none; }
-.pc:not(.pc--inline).pc--card .pc__box { text-align: center; }
 .pc__fbar { position: absolute; left: 20rpx; right: 20rpx; bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx); z-index: 5; padding: 0 56rpx;
   display: flex; align-items: center; justify-content: space-between; }
 .pc__round { width: 104rpx; height: 104rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; /* ds-ok 参考 IMG_1907 深色圆钮白图标 */
@@ -161,6 +157,11 @@
 .pc__fbar .pc__shutter-i { width: 124rpx; height: 124rpx; background: #fff; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
 .pc__fbar .pc__go { min-width: 220rpx; }
 .pc__round-t { font-size: var(--cy-type-label); font-weight: 600; }
-.pc:not(.pc--inline).pc--passed .pc__pop { height: 50vh; } /* 判过:结果和「继续」在上,照片卡让出空间 */
-.pc:not(.pc--inline) .pc__sub, .pc:not(.pc--inline) .pc__tries { color: rgba(255, 255, 255, .72); } /* ds-ok 整屏取景底恒为深色遮罩,外观墨色(纸本深字)会看不见 */
-.pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no) { color: #fff; } /* ds-ok 同上 */
+/* 业主 12-12:取景是弹窗 —— 后面就是原来的页面,不压暗、不写字 */
+.pc:not(.pc--inline) .pc__dim { display: none; }
+/* 业主 12-12:结果不写在故事上 —— 判定 / 理由 / 继续 都压在实景卡底部(卡是深色,白字);拍照中排在快门上方 */
+.pc:not(.pc--inline) .pc__box { top: auto; bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx); left: 20rpx; right: 20rpx; padding: 0 56rpx; z-index: 5; text-align: center; color: #fff; } /* ds-ok 深色实景卡上的白字 */
+.pc:not(.pc--inline):not(.pc--passed) .pc__box { bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx); }
+.pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries { color: #fff; text-align: center; } /* ds-ok 同上 */
+.pc:not(.pc--inline).pc--card .pc__pop { display: none; }
+.pc:not(.pc--inline).pc--card .pc__box { top: auto; height: 62vh; box-sizing: border-box; padding: 48rpx 56rpx 64rpx; border-radius: 72rpx; background: #101012; justify-content: flex-end; } /* ds-ok 藏品卡结果落在同一张深色卡里 */
