@@ -1,3 +1,4 @@
+-- 已于 2026-12-12 按 sql/xmas-routes-20261212-applied/ 的 part-1a…part-5 顺序,经 chengyin-db-migrate 在生产逐段执行并回读通过;本文件只是合并源,不要再整份执行。
 -- runner: requires=transaction
 -- 12-12 圣诞颂歌路线改版(业主):广州 天河路、成都 春熙路–太古里、西安 南门老街、青岛 补吃喝。主题号不变;只改这 4 个主题的章节 / 模板 / 站点与主题内容列,
 -- 不动上架状态(status / user_status)、售卖窗口、价格。由 scratchpad xmas_migration.py 从 PR #355 的种子生成,勿手改。
