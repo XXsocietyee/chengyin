@@ -7,7 +7,7 @@
 .look-sw { width: 112rpx; height: 112rpx; border-radius: 50%; }
 .look-sw--stardust { background: radial-gradient(circle at 70% 30%, #FFFFFF 0 4rpx, transparent 6rpx), radial-gradient(circle at 30% 65%, #FFFFFF 0 3rpx, transparent 5rpx), #0A0A0A; } /* ds-ok 风格示意色 */
 .look-sw--paper { background: linear-gradient(135deg, #E6DCC4 60%, #A3281D 60%); } /* ds-ok 风格示意色 */
-.look-sw--survival { background: repeating-linear-gradient(105deg, transparent 0 10rpx, rgba(255,255,255,.18) 10rpx 12rpx), linear-gradient(135deg, #0E1012 55%, #FF8A3D 55%); } /* ds-ok 风格示意色 */
+.look-sw--survival { background: repeating-linear-gradient(105deg, transparent 0 10rpx, rgba(255,255,255,.18) 10rpx 12rpx), linear-gradient(135deg, #0E1012 55%, #A99BFF 55%); } /* ds-ok 风格示意色 */
 .look-sw--cyber { background: linear-gradient(135deg, #0B0B0F 55%, #F3E600 55%); box-shadow: inset 0 0 0 3rpx #24E0E8; } /* ds-ok 风格示意色 */
 .look-sw--xmas { background: radial-gradient(circle at 30% 30%, #FFFFFF 0 3rpx, transparent 5rpx), radial-gradient(circle at 72% 58%, #FFFFFF 0 4rpx, transparent 6rpx), repeating-linear-gradient(90deg, #B8333A 0 18rpx, #EFE7D6 18rpx 24rpx) 0 70% / 100% 10rpx no-repeat, linear-gradient(#1F2B5E, #18234D); } /* ds-ok 圣诞示意:藏青毛衣 + 一道费尔岛色带 + 雪 */
 .look-style__name { font-size: var(--cy-type-body, 28rpx); color: var(--cy-color-text-primary); }

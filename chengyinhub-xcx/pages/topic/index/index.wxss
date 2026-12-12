@@ -1977,7 +1977,7 @@ button::after {
 .bm-ic { width: 35rpx; height: 35rpx; display: block; }
 .topic .hero-share { color: #fff; } /* ds-ok: 与收藏方块同一枚玻璃方块,图标白色 */
 .topic .hero-type { padding-left: 8rpx; font-size: 25rpx; font-weight: 600; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.topic .hero-type--city { color: #E8C66A; } /* ds-ok: 城市定向改暖金(2026-11-24 业主:不用蓝) */
+.topic .hero-type--city { color: #6FA8FF; } /* ds-ok: 业主 12-11:少用橙,城市定向=蓝(取代 11-24 暖金) */
 .topic .hero-type--free { color: #7CF0A0; } /* ds-ok: v13 自由探索绿 */
 .topic .hero-type--held { color: var(--cy-color-status-warning); white-space: nowrap; flex-shrink: 0; } /* 第十二轮 k9(j5 N10):「审核中」不折成两行 */
 .topic .dt .bm-closed { position: static; margin-top: 19rpx; font-size: 23rpx; color: #FFC46B; } /* ds-ok */ /* L06-011:原 sticky 底栏的绝对定位不再适用,随头图文字块正常排在按钮下方 */
@@ -2088,14 +2088,14 @@ button::after {
 .topic .rmap .route-map-tip { position: absolute; left: 15rpx; bottom: 12rpx; font-size: 19rpx; padding: 4rpx 12rpx; border-radius: 10rpx; background: rgba(0,0,0,.55); color: rgba(255,255,255,.7); } /* ds-ok */
 .topic .route-note { display: flex; gap: 19rpx; align-items: flex-start; margin: 23rpx 0 0; padding: 23rpx 27rpx; border-radius: 27rpx; background: #1C1C1E; font-size: 25rpx; line-height: 1.55; } /* ds-ok */
 .topic .route-note__k { flex: none; margin-top: 2rpx; font-size: 21rpx; font-weight: 700; padding: 6rpx 15rpx; border-radius: 15rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.topic .route-note--city .route-note__k { background: #FF8A3D; color: #000; } /* ds-ok: v13 固定路线橙底 */
+.topic .route-note--city .route-note__k { background: #5B9BFF; color: #000; } /* ds-ok: 固定路线蓝底(业主 12-11:少用橙,城市定向=蓝) */
 .topic .route-note--free .route-note__k { background: #7CF0A0; color: #05210f; } /* ds-ok: v13 没有固定路线绿底 */
 .topic .route-note__v { color: #cfcfd3; } /* ds-ok */
 .topic .davidxfxi { padding: 0; margin: 0; background: none; border: 0; }
 .topic .davidxfxi .chart-tit { margin: 42rpx 0 8rpx; font-size: 31rpx; font-weight: 600; color: #fff; } /* ds-ok */
 .topic .davidxfxi .list { padding: 0; margin: 0; }
 .topic .davidxfxi .li.item { position: relative; display: flex; align-items: center; gap: 23rpx; margin-top: 19rpx; padding: 24rpx 22rpx; border-radius: 27rpx; background: #1C1C1E; border: 0; } /* ds-ok */
-.topic .davidxfxi .xh { position: static; flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: #FF8A3D; color: #111111; font-size: 25rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0; } /* ds-ok 彩色圆标（城市定向暖橙） */
+.topic .davidxfxi .xh { position: static; flex: none; width: 50rpx; height: 50rpx; border-radius: 50%; background: #5B9BFF; color: #111111; font-size: 25rpx; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: 0; } /* ds-ok 彩色圆标（城市定向暖橙） */
 .topic .davidxfxi .item-pic { flex: none; width: 115rpx; height: 115rpx; border-radius: 19rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .topic .davidxfxi .item-pic--blank { display: flex; align-items: center; justify-content: center; border: 1rpx solid rgba(255,255,255,.12); } /* ds-ok */
 .topic .davidxfxi .item-pic--v1 { background: linear-gradient(135deg, #2D2638 0%, #1C1A24 100%); } /* ds-ok */
@@ -2109,7 +2109,7 @@ button::after {
 .topic .davidxfxi .david_hp_con_time { margin-top: 10rpx; font-size: 23rpx; color: #8E8E93; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok */
 .stn-gift { margin-top: 4rpx; font-size: 23rpx; color: #FFC46B; } /* ds-ok */
 .topic .davidxfxi .item-walk { position: relative; margin: 0; padding: 15rpx 0 0 96rpx; font-size: 23rpx; color: #8E8E93; background: none; } /* ds-ok */
-.topic .davidxfxi .item-walk::before { content: ''; position: absolute; left: 42rpx; top: 0; bottom: -19rpx; border-left: 4rpx dashed rgba(255,138,61,.5); } /* ds-ok */
+.topic .davidxfxi .item-walk::before { content: ''; position: absolute; left: 42rpx; top: 0; bottom: -19rpx; border-left: 4rpx dashed rgba(91,155,255,.5); } /* ds-ok */
 
 /* 标签条随页面吸在顶栏下(原型 position:sticky);旧的「滚到位再换一条固定标签」会让内容跳一截,这里不用 */
 .sticky-tab-wrapper, .sticky-tab-wrapper.sticky { display: none; }
@@ -2183,7 +2183,7 @@ button::after {
 .topic .topic-list .davidxfxi .list { margin-top: 0; overflow: visible; }
 .topic .topic-list .davidxfxi .list::before, .topic .topic-list .davidxfxi .list::after { display: none; }
 .topic .topic-list .davidxfxi .list .li { padding-left: 19rpx; margin-bottom: 0; }
-.topic .topic-list .davidxfxi .list .li .xh { position: static; width: 50rpx; height: 50rpx; border: 0; background: #FF8A3D; color: #111111; font-size: 25rpx; font-weight: 800; z-index: auto; } /* ds-ok 彩色圆标（暖橙） */
+.topic .topic-list .davidxfxi .list .li .xh { position: static; width: 50rpx; height: 50rpx; border: 0; background: #5B9BFF; color: #111111; font-size: 25rpx; font-weight: 800; z-index: auto; } /* ds-ok 彩色圆标（暖橙） */
 .topic .topic-list .davidxfxi .list .li .xh::before { display: none; }
 .topic .topic-list .davidxfxi .item-walk { margin: 0; }
 /* v13 收拢后的迷你卡叠:顶栏里返回键右边(原型 .smini),三张小卡左右各转 9° */

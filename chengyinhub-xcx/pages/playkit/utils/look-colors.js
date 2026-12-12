@@ -5,7 +5,7 @@
 var LOOK_COLORS = {
   STARDUST: { DEFAULT: { a: '#E9E2D0', ink: '#F2F2F0', bg: '#0A0A0A' }, BLUE: { a: '#DCE8D2', ink: '#F2F4EF', bg: '#0E1914' }, RED: { a: '#FFB8AC', ink: '#FFF4F5', bg: '#2A0E12' }, YELLOW: { a: '#F2D58A', ink: '#FFFBEF', bg: '#2A2208' }, WHITE: { a: '#111318', ink: '#111318', bg: '#F5F6F8' }, XMAS: { a: '#F2E6CF', ink: '#F4F6FC', bg: '#1A2550' } },
   PAPER: { DEFAULT: { a: '#D9A93F', ink: '#EEE6D2', bg: '#1C1A18' }, BLUE: { a: '#81261B', ink: '#2A1E12', bg: '#B08C62' }, RED: { a: '#B02C24', ink: '#2A2420', bg: '#F2EAD8' }, YELLOW: { a: '#8A2B1C', ink: '#2E2416', bg: '#E4D0A6' }, WHITE: { a: '#B0302A', ink: '#1F1C18', bg: '#F4F0E6' } },
-  SURVIVAL: { DEFAULT: { a: '#FF8A3D', ink: '#E4E7E9', bg: '#0E1012' }, BLUE: { a: '#FFB35C', ink: '#EAF0E6', bg: '#111A14' }, RED: { a: '#7FE6C4', ink: '#F3E3E0', bg: '#1C0A0A' }, YELLOW: { a: '#8FD3FF', ink: '#FFF2DC', bg: '#2A1D0C' }, WHITE: { a: '#D4561E', ink: '#14202B', bg: '#E3E9EE' } },
+  SURVIVAL: { DEFAULT: { a: '#A99BFF', ink: '#E4E7E9', bg: '#0E1012' }, BLUE: { a: '#F2CF63', ink: '#EAF0E6', bg: '#111A14' }, RED: { a: '#7FE6C4', ink: '#F3E3E0', bg: '#1C0A0A' }, YELLOW: { a: '#8FD3FF', ink: '#FFF2DC', bg: '#2A1D0C' }, WHITE: { a: '#1F7A8C', ink: '#14202B', bg: '#E3E9EE' } },
   CYBER: { DEFAULT: { a: '#F3E600', ink: '#ECEBE4', bg: '#0B0B0F' }, BLUE: { a: '#9FD0FF', ink: '#EEF2F6', bg: '#1C2128' }, RED: { a: '#FF9E7A', ink: '#FFF1EC', bg: '#2A2442' }, YELLOW: { a: '#FFB347', ink: '#FFEBDD', bg: '#2A1712' }, WHITE: { a: '#FF3B4E', ink: '#FFFFFF', bg: '#1A2230' } },
 };
 // gen:look-palettes END colors

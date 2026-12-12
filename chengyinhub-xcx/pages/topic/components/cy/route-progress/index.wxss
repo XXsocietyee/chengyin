@@ -1,5 +1,5 @@
-/* v13 原型:城市定向橙(#FFE1C2 → #A8360A),自由探索绿(#D9FBE3 → #0F6B39);填充色在走的过程中由浅变深。 */
-.rp { --rp-light: #FFE1C2; --rp-deep: #A8360A; /* ds-ok v13 城市定向进度橙 */
+/* 城市定向蓝(#DCE8FF → #1F4FA8,业主 12-11;原 v13 橙),自由探索绿(#D9FBE3 → #0F6B39);填充色在走的过程中由浅变深。 */
+.rp { --rp-light: #DCE8FF; --rp-deep: #1F4FA8; /* ds-ok 城市定向进度蓝(业主 12-11:少用橙,城市定向=蓝) */
   background: #1C1C1E; border-radius: 35rpx; padding: 31rpx 31rpx 27rpx; margin-bottom: 0; position: relative; overflow: hidden; } /* ds-ok */
 .rp--free { --rp-light: #D9FBE3; --rp-deep: #0F6B39; } /* ds-ok v13 自由探索进度绿 */
 .rp__hd { display: flex; justify-content: space-between; align-items: baseline; }

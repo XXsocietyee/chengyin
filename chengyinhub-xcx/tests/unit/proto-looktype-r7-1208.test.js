@@ -50,7 +50,7 @@ test('末世暖橙光只由末世给,相册 / 找东西的照片框和主钮读�
   const looks = css('pages/playkit/style/gk-looks.wxss');
   const defs = looks.match(/--gk-glow:/g) || [];
   assert.equal(defs.length, 1);
-  assert.match(looks, /\.gk-look--survival \{ --gk-glow: 0 0 46rpx rgba\(255, 138, 61, \.42\); \}/);
+  assert.match(looks, /\.gk-look--survival \{ --gk-glow: 0 0 46rpx rgba\(169, 155, 255, \.42\); \}/);
   assert.match(css('pages/playkit/components/playkit-album/index.wxss'), /\.al \{[^}]*box-shadow: var\(--gk-glow, none\)/);
   assert.match(css('pages/playkit/components/playkit-album/index.wxss'), /\.al-k \.sbtn2\.pri \{ box-shadow: var\(--gk-glow, var\(--gk-sel-sh, none\)\)/);
   assert.match(css('pages/playkit/components/playkit-hidden/index.wxss'), /\.hd__scene \{[^}]*box-shadow: var\(--gk-glow, none\)/);

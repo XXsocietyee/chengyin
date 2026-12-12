@@ -21,8 +21,8 @@ test('Round2-1: 主题详情路线地图 42 枚定位标齐全，且路线列表
     assert.ok(fs.statSync(full).size > 200, `empty ${file}`)
   }
   const wxss = read('pages/topic/index/index.wxss')
-  assert.match(wxss, /\.topic \.davidxfxi \.xh \{[^}]*background: #FF8A3D; color: #111111;/)
-  assert.match(wxss, /\.topic \.topic-list \.davidxfxi \.list \.li \.xh \{[^}]*background: #FF8A3D; color: #111111;/)
+  assert.match(wxss, /\.topic \.davidxfxi \.xh \{[^}]*background: #5B9BFF; color: #111111;/)
+  assert.match(wxss, /\.topic \.topic-list \.davidxfxi \.list \.li \.xh \{[^}]*background: #5B9BFF; color: #111111;/)
   const wxml = read('pages/topic/index/index.wxml')
   assert.match(wxml, /subkey="\{\{mapSubkey\}\}" layer-style="\{\{mapLayerStyle\}\}"/)
 })
