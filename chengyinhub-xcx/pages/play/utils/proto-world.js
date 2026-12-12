@@ -19,7 +19,7 @@ const WX = {
   rain: { sky: ['#7C98B6', '#557290', '#3D566F'], cloud: ['#C3CFDC', '#7A8EA3', 0.3], rain: 0.32, light: true },
   fog: { sky: ['#BDB9AE', '#C1C5C4', '#7B8784'], cloud: null, haze: true },
 };
-const VEIL = { clear: [13, 31, 66, 0.34], snow: [13, 23, 41, 0.42], storm: [4, 6, 14, 0.22], rain: [14, 26, 40, 0.3], fog: [240, 242, 240, 0.34] };
+const VEIL = { clear: [13, 31, 66, 0.34], snow: [13, 23, 41, 0.42], storm: [4, 6, 14, 0.22], rain: [14, 26, 40, 0.3], fog: [240, 242, 240, 0.6] };   // 雾:阅读纱 .34 → .6(1211 业主:白字 / 深字在雾上对比不够,正文 ≥ 4.5:1)
 /* 原型 weather.js 把红从沙尘改成雨。配色就是天气:黄晴、蓝雪、默认雷暴、红雨、白雾。 */
 const WEATHER_OF = { YELLOW: 'clear', BLUE: 'snow', DEFAULT: 'storm', RED: 'rain', WHITE: 'fog' };
 /* 原型 paper.js PAPER。牛皮纸纤维原型是 3000 根,这里烘一次最多 1600,仍是最密、最短的一种。 */
