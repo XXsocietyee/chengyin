@@ -2395,8 +2395,8 @@
     113.30428,
     23.12036
    ],
-   "blurb": "太古汇声音树，经柏悦、天汇，走到天德广场水晶树",
-   "best_time": "16:00 出发，天德广场 16:00 已亮灯",
+   "blurb": "天河路上逛：天环16米时光音乐盒，走到太古汇声音树",
+   "best_time": "16:00 出发，白天随便看，晚上音乐盒要预约",
    "bgs": [
     {
      "file": "img/gz-bg-1.jpg",
@@ -2423,21 +2423,18 @@
    "routes": [
     {
      "id": "gz-c",
-     "name": "天河路到珠江新城 · 声音树到天德树",
-     "km": 3.8,
-     "mins": 75,
+     "name": "天河路 · 时光音乐盒到声音树",
+     "km": 1.3,
+     "mins": 23,
      "start": {
-      "name": "太古汇西门",
-      "lng": 113.327121,
-      "lat": 23.136919,
-      "how": "地铁3号线石牌桥站"
+      "name": "体育西路站B出口",
+      "lng": 113.31926,
+      "lat": 23.1344,
+      "how": "地铁1号线/3号线体育西路站B出口"
      },
      "stops": [
-      "gz-taikoohui",
-      "gz-parkhyatt",
-      "gz-igc",
-      "gz-conrad",
-      "gz-tiande"
+      "gz-parccentral",
+      "gz-taikoohui"
      ]
     }
    ],
@@ -2615,6 +2612,34 @@
      "coord_source": "estimate — 需高德取点（按 OSM 锚点 igc 天汇广场（同在兴民路222号） 推位）",
      "coord_level": "venue",
      "img": null
+    },
+    {
+     "id": "gz-parccentral",
+     "name": "天环广场 · 16米时光音乐盒",
+     "venue": "天环 Parc Central 北广场",
+     "kind": "landmark",
+     "lng": 113.31926,
+     "lat": 23.13482,
+     "addr": "天河区天河路218号 天环广场",
+     "free": true,
+     "fee": "",
+     "height_m": 16,
+     "style": "16米互动光影音乐盒，灯饰纵跨三层",
+     "season": "2026",
+     "dates": "2026年11月20日—2027年1月10日",
+     "lights": "户外区10:00—16:30自由体验，17:00—22:00分时段预约（提前2天零点放票）",
+     "photo": "L1北广场近天河路",
+     "eat": [
+      "天环B1餐厅",
+      "天河路商圈"
+     ],
+     "sources": [
+      "https://m.gz.bendibao.com/news/374233.html",
+      "https://news.dayoo.com/finance/202611/20/171077_55025859.htm",
+      "https://m.winshang.com/news743242.html"
+     ],
+     "confidence": "high",
+     "say": "16米光影音乐盒，晚上分时段预约，白天随便看"
     }
    ]
   },
@@ -2625,8 +2650,8 @@
     104.09129,
     30.65061
    ],
-   "blurb": "环贸音乐树、光环万灯树，走到建设路18米星光树",
-   "best_time": "17:00 出发，18:30 亮灯",
+   "blurb": "春熙路逛到太古里：IFS 17米星光树，再到大慈寺旁的冬日装置",
+   "best_time": "17:00 出发，天黑后星光树更亮",
    "bgs": [
     {
      "file": "img/cd-bg-1.jpg",
@@ -2653,19 +2678,18 @@
    "routes": [
     {
      "id": "cd-f",
-     "name": "东大街到建设路 · 三棵星光树",
-     "km": 5.0,
-     "mins": 89,
+     "name": "春熙路到太古里 · 星光树到时光旅行者",
+     "km": 1.7,
+     "mins": 31,
      "start": {
-      "name": "成都环贸ICD",
-      "lng": 104.112569,
-      "lat": 30.63273,
-      "how": "地铁2号线东大路站"
+      "name": "春熙路步行街",
+      "lng": 104.0753,
+      "lat": 30.65919,
+      "how": "地铁2号线/3号线春熙路站"
      },
      "stops": [
-      "cd-icd",
-      "cd-guanghuan",
-      "cd-sm"
+      "cd-ifs",
+      "cd-taikooli"
      ]
     }
    ],
@@ -2853,6 +2877,31 @@
      "img": null,
      "photo_time": "18:00—22:00整点飘雪",
      "say": "温江的室内大树，每晚整点下雪"
+    },
+    {
+     "id": "cd-taikooli",
+     "name": "太古里漫广场 · 时光旅行者冬日装置",
+     "venue": "成都远洋太古里 漫广场",
+     "kind": "landmark",
+     "lng": 104.08148,
+     "lat": 30.65621,
+     "addr": "锦江区中纱帽街8号 成都远洋太古里",
+     "free": true,
+     "fee": "",
+     "style": "冬季公共艺术装置「时光旅行者 The Chronos Voyager」",
+     "season": "2026",
+     "dates": "2026年11月20日—2027年1月3日",
+     "photo": "大慈寺旁的漫广场，装置和千年古寺同框",
+     "eat": [
+      "太古里街区咖啡与川菜",
+      "春熙路小吃"
+     ],
+     "sources": [
+      "https://m.winshang.com/news743232.html",
+      "https://cbgc.scol.com.cn/news/7272764"
+     ],
+     "confidence": "medium",
+     "say": "大慈寺旁的冬日装置，太古里街区里逛街吃饭都在这"
     }
    ]
   },
@@ -2935,7 +2984,10 @@
       "license": "未标注（小红书笔记）",
       "src": "https://www.xiaohongshu.com/explore/6b14d237000000002a007202"
      },
-     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202"
+     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202",
+     "eat": [
+      "银鱼巷里的咖啡和甜品小店"
+     ]
     },
     {
      "id": "qd-yinyu-shops",
@@ -2964,7 +3016,10 @@
      ],
      "coord_source": "estimate — 需高德取点（按 OSM 锚点 银鱼巷 推位）",
      "coord_level": "street",
-     "img": null
+     "img": null,
+     "eat": [
+      "巷里小店的热饮"
+     ]
     },
     {
      "id": "qd-qinyu-cane",
@@ -3019,7 +3074,10 @@
      ],
      "coord_source": "estimate — 需高德取点（按 OSM 锚点 琴屿路 推位）",
      "coord_level": "shop",
-     "img": null
+     "img": null,
+     "eat": [
+      "琴屿路沿街咖啡馆"
+     ]
     },
     {
      "id": "qd-koala",
@@ -3058,7 +3116,10 @@
       "license": "未标注（小红书笔记）",
       "src": "https://www.xiaohongshu.com/explore/6b129ee9000000001003f521"
      },
-     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521"
+     "photo_credit": "小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521",
+     "eat": [
+      "Koala one Coffee 店内咖啡"
+     ]
     },
     {
      "id": "qd-mixc-park",

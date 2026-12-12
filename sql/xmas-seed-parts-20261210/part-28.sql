@@ -40,7 +40,8 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
 SELECT 9921321, 9921301, 9921311, '银鱼巷 · 巷口巨型树塔', '巷口一座银白色巨型树塔，整条小巷都是圣诞装饰
 免费
-照片：小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202', '市南区宁阳路 银鱼巷（南巷口）', '120.314430', '36.067170', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/xhs/6b14d237000000002a007202-0.jpg', 9921341, '415c68cf9769b457add57d473bcc2d7d', 1, 1, 0, '顺路经过 · 到了就收进图鉴', '免费', '下面这段故事约 45 分钟，找个暖和的地方坐下来听吧。', NULL, 'seed_xmas_tree_hunt_20261207', NOW()
+照片：小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b14d237000000002a007202', '市南区宁阳路 银鱼巷（南巷口）', '120.314430', '36.067170', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/xhs/6b14d237000000002a007202-0.jpg', 9921341, '415c68cf9769b457add57d473bcc2d7d', 1, 1, 0, '顺路经过 · 到了就收进图鉴', '免费
+顺路暖一暖：银鱼巷里的咖啡和甜品小店', '下面这段故事约 45 分钟，适合在「银鱼巷里的咖啡和甜品小店」坐下来听。', NULL, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921321);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
@@ -51,7 +52,8 @@ SELECT 9921342, 100000, '圣诞寻树 · qd-d · 02 银鱼巷', '每家小店门
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
 SELECT 9921322, 9921301, 9921312, '银鱼巷 · 每家小店的树', '每家小店门口的布置都不一样，慢慢逛
-免费 · 小店 · 可以坐坐', '市南区宁阳路3号 银鱼巷', '120.314630', '36.067471', NULL, 9921342, 'a66a4b7df4f68d491ac7a9498aab29c6', 1, 2, 0, '拍下这里，得徽章「阿里巴巴的书」', '免费 · 小店 · 可以坐坐', NULL, 9921321, 'seed_xmas_tree_hunt_20261207', NOW()
+免费 · 小店 · 可以坐坐', '市南区宁阳路3号 银鱼巷', '120.314630', '36.067471', NULL, 9921342, 'a66a4b7df4f68d491ac7a9498aab29c6', 1, 2, 0, '拍下这里，得徽章「阿里巴巴的书」', '免费 · 小店 · 可以坐坐
+顺路暖一暖：巷里小店的热饮', NULL, 9921321, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921322);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
@@ -74,7 +76,8 @@ SELECT 9921344, 100000, '圣诞寻树 · qd-d · 04 ECHO', '考拉树隔壁的�
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
 SELECT 9921324, 9921301, 9921312, 'ECHO · 红色邮筒树', '考拉树隔壁的红色邮筒树，还会飘雪
-免费 · 小店 · 可以坐坐', '市南区琴屿路 ECHO', '120.330490', '36.053910', NULL, 9921344, 'f9ebeb795cc8d568271ee74f7af359db', 1, 4, 0, '拍下这里，得徽章「费昔威的圣诞树」', '免费 · 小店 · 可以坐坐', '下面这段故事约 1.5 小时，找个暖和的地方坐下来听吧。', 9921323, 'seed_xmas_tree_hunt_20261207', NOW()
+免费 · 小店 · 可以坐坐', '市南区琴屿路 ECHO', '120.330490', '36.053910', NULL, 9921344, 'f9ebeb795cc8d568271ee74f7af359db', 1, 4, 0, '拍下这里，得徽章「费昔威的圣诞树」', '免费 · 小店 · 可以坐坐
+顺路暖一暖：琴屿路沿街咖啡馆', '下面这段故事约 1.5 小时，适合在「琴屿路沿街咖啡馆」坐下来听。', 9921323, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921324);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
@@ -87,7 +90,8 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
 SELECT 9921325, 9921301, 9921314, 'Koala one Coffee · 考拉圣诞树', '满墙白考拉堆成一棵大树，挂着酒红色大蝴蝶结
 免费 · 小店 · 可以坐坐
-照片：小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521', '市南区琴屿路 Koala one Coffee', '120.330590', '36.054010', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/xhs/6b129ee9000000001003f521-2.jpg', 9921345, 'cbc8aaa0ba42f35b415fbd07346ebafd', 1, 5, 0, '拍下这里，得徽章「最后一棵树」', '免费 · 小店 · 可以坐坐', NULL, 9921324, 'seed_xmas_tree_hunt_20261207', NOW()
+照片：小红书 @爱分享的盖茨比 · https://www.xiaohongshu.com/explore/6b129ee9000000001003f521', '市南区琴屿路 Koala one Coffee', '120.330590', '36.054010', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/xhs/6b129ee9000000001003f521-2.jpg', 9921345, 'cbc8aaa0ba42f35b415fbd07346ebafd', 1, 5, 0, '拍下这里，得徽章「最后一棵树」', '免费 · 小店 · 可以坐坐
+顺路暖一暖：Koala one Coffee 店内咖啡', NULL, 9921324, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921325);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
