@@ -4,7 +4,7 @@
 //   起点字母都按 Web Mercator 从同一个镜头投到屏上。选路线 = 换到那条路线的镜头(图交叉淡入,标记 transform 过渡)。
 //   不能拖(原型 interactive:false);点树 / 起点 / 路线由父页处理(事件 tree / start / route)。
 //   树左右摆(原型 xmkSway ±3°,各树周期不同):定时改图片的 rotate,不加关键帧。减少动态效果停在正立。
-const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261208/xmas/map/';
+const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261212/xmas/map/';
 const TREE3D = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';   // 原型 XM_TREE3D(已在 OSS)
 /** 原型 xmMap zScale:树跟着地图缩放长大 / 缩小,--mz = clamp(.55, 2.2, 2^((zoom − 13.2) × .55)) */
 function treeScale(zoom) { return +Math.max(0.55, Math.min(2.2, Math.pow(2, ((Number(zoom) || 13.2) - 13.2) * 0.55))).toFixed(3); }
