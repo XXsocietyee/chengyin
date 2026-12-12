@@ -18,9 +18,10 @@
  * city's map with scripts/xmas/bake-xmas-maps.js.
  *
  * The slotting re-uses the prototype's xmGame (web/src/world/xmasgame.js) one to one:
- *   - the route's trees are walked in route order; the first N-5 (at least 1 when N≥2) are 路过 stops
- *     spread over stave one, the rest fill the five photo moments (tree_moments), the last tree is always
- *     the last moment; a moment without a tree reads its `alt` paragraph and has no stop;
+ *   - the route's trees are walked in route order; trees beyond the photo moments (tree_moments, one per Christmas-tree
+ *     passage of the owner's script, 8 since 2026-12-12) become 路过 stops spread over stave one; the last tree is always
+ *     the last moment, the others fill the moments by their `rank` (lowest first) and keep route order; a moment without
+ *     a tree reads its `alt` paragraph ('' = nothing) and has no stop; a moment's `img` is shown before its `before` paragraph;
  *   - the last stave closes with the choice (a branch kit, ADD_TAG tag.xmas_future / tag.xmas_past);
  *   - the two endings are chapters whose blocks carry the object-form `when` (server ignores the array form).
  *
@@ -148,6 +149,9 @@ function refreshFromSource(web) {
   for (const f of want) fs.copyFileSync(path.join(web, 'assets', 'xmas', 'img', f), path.join(IMG_DIR, f));
 }
 
+/* the story's illustrations (tree_moments[].img) are published like the plates */
+const STORY_FOR_IMAGES = () => JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'story.json'), 'utf8'));
+
 function loadData() {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'));
   return { story: read('story.json'), trees: visible(read('trees.json')), paths: read('paths.json') };
@@ -163,6 +167,7 @@ function neededImages(trees) {
   const out = [], seen = new Set();
   const add = (file, meta) => { const b = imgRel(file); if (seen.has(b)) return; seen.add(b); out.push(Object.assign({}, meta || {}, { file: b })); };
   for (const p of PLATES.chapters.concat([PLATES.cover, PLATES.card], PLATES.extra)) add(p + '.jpg', { kind: 'plate', author: 'Arthur Rackham (1867–1939)', license: 'Public domain (published 1915; author died 1939)', src: 'A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype)' });
+  for (const C of STORY_FOR_IMAGES().chapters) for (const m of C.tree_moments || []) if (m.img) add(m.img.file, { kind: 'plate', author: m.img.author, license: m.img.license, src: m.img.src });
   for (const c of trees.cities) {
     for (const b of c.bgs || []) add(b.file, b);
     for (const t of c.trees) if (t.img && t.img.file) add(t.img.file, Object.assign({ tree: t.name }, t.img));
@@ -181,11 +186,11 @@ function buildRoute(data, city, route, k) {
   const moments = []; st.chapters.forEach((C, ci) => (C.tree_moments || []).forEach((m) => moments.push(Object.assign({ ci }, m))));
   const M = moments.length;
   const slot = new Array(M).fill(null);
-  const nPass = N >= 2 ? Math.max(1, N - M) : 0, passT = trees.slice(0, nPass), momT = trees.slice(nPass);
+  const nPass = Math.max(0, N - M), passT = trees.slice(0, nPass), momT = trees.slice(nPass);
   if (momT.length) {
     slot[M - 1] = momT[momT.length - 1];
     const mid = momT.slice(0, -1);
-    const pref = mid.length >= M - 1 ? [...Array(M - 1).keys()] : [0, 2, 1, 3].filter((j) => j < M - 1).slice(0, mid.length).sort((x, y) => x - y);
+    const pref = [...Array(M - 1).keys()].sort((x, y) => (moments[x].rank || 0) - (moments[y].rank || 0) || x - y).slice(0, mid.length).sort((x, y) => x - y);
     pref.forEach((j, q) => { slot[j] = mid[q]; });
   }
   const chapters = [], nodes = [];
@@ -217,6 +222,7 @@ function buildRoute(data, city, route, k) {
     BL.forEach((B, bi) => {
       (passAt[bi] || []).forEach((t) => { const n = nodeOf(t, ci, { passBy: true }); blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id }); });
       B.forEach(([, x]) => {
+        here.filter((h) => h.m.img && !h.imgDone && x.startsWith(h.m.img.before)).forEach((h) => { h.imgDone = true; blocks.push({ key: 'img' + String(h.j + 1).padStart(2, '0'), type: 'image', url: ossUrl(h.m.img.file), altText: h.m.img.alt }); });
         const hit = here.find((h) => h.m.anchor !== 'END' && !h.done && x.startsWith(h.m.anchor));
         if (hit && !slot[hit.j]) { hit.done = true; if (hit.m.alt) blocks.push(textBlock(tkey(), hit.m.alt)); return; }
         blocks.push(textBlock(tkey(), x));
@@ -581,15 +587,22 @@ function buildTicket(data, routes) {
 }
 
 function buildPlayTopics(routes) {
-  const byId = {};
+  /* compact on purpose (pages/play keeps ≥ 25 KB headroom): badge names once in N, each topic lists [node id − T, name index];
+     the module expands it back to { byId: { T: { city, cityName, trees, route, routeName, choice, badges: { nodeId: name } } } } */
+  const N = [];
+  const raw = {};
   routes.forEach((b) => {
-    const badges = {};
-    b.nodes.forEach((n) => { if (n.badge) badges[n.id] = n.badge; });
-    byId[b.T] = { city: b.city.id, cityName: b.city.name, trees: b.city.trees.length, route: b.route.id, routeName: b.route.name, choice: b.nodes[b.nodes.length - 1].id, badges };
+    const bs = [];
+    b.nodes.forEach((n) => { if (!n.badge) return; if (N.indexOf(n.badge) < 0) N.push(n.badge); bs.push([n.id - b.T, N.indexOf(n.badge)]); });
+    raw[b.T] = [b.city.id, b.city.name, b.city.trees.length, b.route.id, b.route.name, b.nodes[b.nodes.length - 1].id - b.T, bs];
   });
   return '/* 圣诞寻树 ' + routes.length + ' 个主题 id(scripts/xmas/build-xmas-topics.js 生成,勿手改)。\n'
     + '   look 线把 palette XMAS 接进 theme-look.js 之前,玩家页用它认出这些主题(xmas-play.js isXmas 的兜底)。 */\n'
-    + 'module.exports = ' + JSON.stringify({ min: ID_BASE, max: ID_LAST, card: plateUrl(PLATES.card), byId }) + '\n';
+    + 'const N = ' + JSON.stringify(N) + '\n'
+    + 'const R = ' + JSON.stringify(raw) + '\n'
+    + 'const byId = {}\n'
+    + 'Object.keys(R).forEach((k) => { const T = Number(k), [city, cityName, trees, route, routeName, choice, bs] = R[k], badges = {}; bs.forEach(([o, i]) => { badges[T + o] = N[i] }); byId[k] = { city, cityName, trees, route, routeName, choice: T + choice, badges } })\n'
+    + 'module.exports = { min: ' + ID_BASE + ', max: ' + ID_LAST + ', card: ' + JSON.stringify(plateUrl(PLATES.card)) + ', byId }\n';
 }
 
 function buildCredits(data) {

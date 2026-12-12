@@ -19,22 +19,26 @@ const PRIZE = null;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function topicInfo(topicId) { return TOPICS.byId[String(topicId)] || null; }
-/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id)。官方 13 条先查生成的表;表里没有的(复制 / 另建的圣诞主题,
- *  外观同样是 XMAS)从主题名「圣诞寻树 · 城 · 路线」和节点自己的 hook_text(「得徽章「…」」/ 选择站)推出来。 */
-function infoFor(topicId, topicName, nodes) {
-  const hit = topicInfo(topicId);
-  if (hit) return hit;
-  const parts = String(topicName || '').split(' · ');
-  const cityName = parts.length >= 3 ? parts[1] : '';
-  const known = cityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === cityName) : null;
+/** 徽章与选择站以服务器为准:节点自己的 hook_text(「得徽章「…」」/ 选择站)。业主 2026-12-12:徽章在后台改,不该再等一次审核。 */
+function fromNodes(nodes) {
   const badges = {};
-  let choice = 0;
+  let choice = 0, any = false;
   (nodes || []).forEach((n) => {
     if (!n) return;
     const h = String(n.hookText || ''), m = h.match(/得徽章「(.+?)」/);
-    if (m) badges[String(n.nodeId)] = m[1]; else if (/跟哪个幽灵走/.test(h)) choice = n.nodeId;
+    if (m) { badges[String(n.nodeId)] = m[1]; any = true; } else if (/跟哪个幽灵走/.test(h)) choice = n.nodeId;
   });
-  return { city: known ? known.city : '', cityName, trees: known ? known.trees : 0, route: '', routeName: cityName ? parts.slice(2).join(' · ') : String(topicName || ''), choice, badges };
+  return { badges, choice, any };
+}
+/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id)。城市 / 路线先查生成的表;徽章与选择站读节点,节点没带时才用表里的。
+ *  表里没有的(复制 / 另建的圣诞主题,外观同样是 XMAS)从主题名「圣诞寻树 · 城 · 路线」推出城市与路线名。 */
+function infoFor(topicId, topicName, nodes) {
+  const hit = topicInfo(topicId), srv = fromNodes(nodes);
+  if (hit) return srv.any ? Object.assign({}, hit, { badges: srv.badges, choice: srv.choice || hit.choice }) : hit;
+  const parts = String(topicName || '').split(' · ');
+  const cityName = parts.length >= 3 ? parts[1] : '';
+  const known = cityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === cityName) : null;
+  return { city: known ? known.city : '', cityName, trees: known ? known.trees : 0, route: '', routeName: cityName ? parts.slice(2).join(' · ') : String(topicName || ''), choice: srv.choice, badges: srv.badges };
 }
 // parity-20261207 业主「全部按配置走」:只认外观(look.palette = XMAS,圣诞寻树 31 条路线的 look 由 SQL 写入),不再按主题 id 兜底
 function isXmas(look) { return !!(look && !look.legacy && String(look.palette || '').toUpperCase() === 'XMAS'); }

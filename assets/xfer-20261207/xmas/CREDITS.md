@@ -12,6 +12,12 @@
 | img/rk-183.jpg | 《圣诞颂歌》插画 | Arthur Rackham (1867–1939) | Public domain (published 1915; author died 1939) | A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype) |
 | img/rk-107.jpg | 《圣诞颂歌》插画 | Arthur Rackham (1867–1939) | Public domain (published 1915; author died 1939) | A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype) |
 | img/rk-035.jpg | 《圣诞颂歌》插画 | Arthur Rackham (1867–1939) | Public domain (published 1915; author died 1939) | A Christmas Carol, illustrated edition, William Heinemann, London 1915 — scans via Wikimedia Commons (exact file page not recorded by the prototype) |
+| img/rk-116.jpg | 《圣诞颂歌》插画 | Arthur Rackham (1867–1939) | Public domain (published 1915) | https://commons.wikimedia.org/wiki/File:A_Christmas_Carol-Rackham-116.jpg |
+| img/rk-074.jpg | 《圣诞颂歌》插画 | Arthur Rackham (1867–1939) | Public domain (published 1915) | https://commons.wikimedia.org/wiki/File:A_Christmas_Carol-Rackham-074.jpg |
+| img/leech-fezziwig.jpg | 《圣诞颂歌》插画 | John Leech (1817–1864) | CC0 / Public domain (published 1843) | https://commons.wikimedia.org/wiki/File:Mr_Fezziwig%27s_Ball_-_A_Christmas_Carol_(1843),_frontispiece_-_BL.jpg |
+| img/rk-051.jpg | 《圣诞颂歌》插画 | Arthur Rackham (1867–1939) | Public domain (published 1915) | https://commons.wikimedia.org/wiki/File:A_Christmas_Carol-Rackham-051.jpg |
+| img/iln-1848-tree.jpg | 《圣诞颂歌》插画 | J. L. Williams, The Illustrated London News (1848) | Public domain (published 1848) | https://commons.wikimedia.org/wiki/File:The_Christmas_Tree_at_Windsor_Castle,_by_J._L._Williams_-_ILN_1848_(cropped).jpg |
+| img/leech-last-spirit.jpg | 《圣诞颂歌》插画 | John Leech (1817–1864) | Public domain (published 1843) | https://commons.wikimedia.org/wiki/File:The_Last_of_the_Spirits-John_Leech,_1843.jpg |
 | img/sh-bg-1.jpg | 城市封面 | Another Believer | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:201512_Christmas_tree_at_People%27s_Square_station_transfer_concourse_1.jpg |
 | img/sh-bg-2.jpg | 城市封面 | KimonBerlin | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Shanghai-_riverfront_at_night_(710173221).jpg |
 | img/sh-bg-3.jpg | 城市封面 | MNXANL | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:202001_Night_at_Jing_An_Kerry_Centre.jpg |
