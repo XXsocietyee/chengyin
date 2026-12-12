@@ -1,7 +1,7 @@
 'use strict'
 
 /* 圣诞寻树 16 个官方主题(2026-12-07 起只收今年的树;2026-12-08 xmasroutes 按小红书笔记放开青岛/天津/西安:10 城 16 路线,只剩哈尔滨隐藏;文件名沿用 sql/draft_20261207_xmas_tree_hunt_31_topics.sql)与路线选择数据的护栏:
-   生成物与生成器一致、数量、必填字段、业主文字规则(无宗教词 / 讲述人不自称 / 禁用人名)、每个站点都有坐标、
+   生成物与生成器一致、数量、必填字段、业主文字规则(讲述人不自称 / 禁用人名;宗教词 2026-12-12 起按朗读稿保留)、每个站点都有坐标、
    结局块一律对象形 when、分支选项挂 ADD_TAG。规则与原型 tools/audit_xmas.py 同口径。 */
 const test = require('node:test')
 const assert = require('node:assert/strict')
@@ -14,7 +14,6 @@ const SQL_FILE = path.join(REPO, 'sql/draft_20261207_xmas_tree_hunt_31_topics.sq
 const clientData = require('../../subpackageJourney/data/xmas-tree-hunt.js')
 const playTopics = require('../../pages/play/utils/xmas-topics.js')
 
-const RELIGIOUS = /上帝|耶稣|基督|天主|教堂|礼拜堂|祷告|祈祷|天使|魔鬼|主保佑|法水|圣经|弥撒|阿门|谢恩/
 const BANNED_NAMES = /弗雷德|鲍勃|老斯|小斯|斯克鲁奇|斯克掳奇/
 const NARRATOR_SELF = /阿姨|奶奶/
 const TAG_RE = /^tag\.[a-z][a-z0-9_]{0,47}$/
@@ -166,7 +165,7 @@ test('站点:每站有坐标(内地 GCJ-02 有偏移、港澳 WGS 原值),拍照
       assert.ok(lng > 73 && lng < 136 && lat > 18 && lat < 54)
       if (!['hk', 'mo'].includes(b.city.id)) assert.ok(Math.abs(lng - n.tree.lng) > 1e-4, 'mainland point offset to GCJ-02')
     }
-    assert.ok(b.nodes.filter((n) => n.badge).length >= 1 && b.nodes.filter((n) => n.badge).length <= 5)
+    assert.ok(b.nodes.filter((n) => n.badge).length >= 1 && b.nodes.filter((n) => n.badge).length <= 8)   // 2026-12-12:朗读稿里每段圣诞树都是拍照点,共 8 段
   }
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const lits = sqlStrings(sql).filter((s) => /^\{"schemaVersion":1,"(photoCheck|branch)"/.test(s)).map((s) => JSON.parse(s))
@@ -188,12 +187,12 @@ test('站点:每站有坐标(内地 GCJ-02 有偏移、港澳 WGS 原值),拍照
   for (const l of nodeRows) assert.match(l, /, '\d{2,3}\.\d{6}', '\d{2}\.\d{6}', /, 'longitude/latitude 6 位小数')
 })
 
-test('文字规则:无宗教词、讲述人不自称阿姨/奶奶、不出现弗雷德/鲍勃/斯克鲁奇、故事正文不点城市名', () => {
+// 业主 2026-12-12:正文以朗读稿为准,宗教词按原稿保留,不再检查。
+test('文字规则:讲述人不自称阿姨/奶奶、不出现弗雷德/鲍勃/斯克鲁奇、故事正文不点城市名', () => {
   for (const b of routes) {
     for (const ch of b.chapters.concat(b.endings)) {
       for (const blk of ch.blocks) {
         const t = [blk.content, blk.altText, blk.who, ch.name, ch.description].filter(Boolean).join(' ')
-        assert.doesNotMatch(t, RELIGIOUS, b.route.id + ' ' + blk.key)
         assert.doesNotMatch(t, BANNED_NAMES, b.route.id + ' ' + blk.key)
         if (blk.who === '歇一歇') continue   // 路线自己的歇脚建议,允许写店名
         assert.doesNotMatch(String(blk.content || ''), NARRATOR_SELF, b.route.id + ' ' + blk.key)
@@ -202,7 +201,7 @@ test('文字规则:无宗教词、讲述人不自称阿姨/奶奶、不出现弗
     }
   }
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
-  for (const s of sqlStrings(sql)) { assert.doesNotMatch(s, RELIGIOUS); assert.doesNotMatch(s, BANNED_NAMES) }
+  for (const s of sqlStrings(sql)) assert.doesNotMatch(s, BANNED_NAMES)
 })
 
 test('路线选择数据:16 条路线 topicId 与 SQL 一致,每条有折线与有序站点,站点坐标齐全', () => {
