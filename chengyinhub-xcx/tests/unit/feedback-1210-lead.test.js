@@ -25,8 +25,8 @@ test('纸本整屏:台面认出外观且不是内嵌 → 挂 st--fulllook,底 = 
   const wxml = read(STAGE + 'index.wxml');
   assert.match(wxml, /\{\{fullLook \? 'st--fulllook' : ''\}\}/);
   const css = read(STAGE + 'index.wxss');
-  assert.match(css, /\.gk-look--paper\.st--fulllook \{ background: var\(--gk-card\); \}/);
-  assert.match(css, /\.st--fulllook \{ background: var\(--lk-bg, var\(--bg\)\); \}/);
+  assert.match(css, /\.gk-look--paper\.st--fulllook \{ background: var\(--pk-stage-bg, var\(--gk-card\)\); \}/);
+  assert.match(css, /\.st--fulllook \{ background: var\(--pk-stage-bg, var\(--lk-bg, var\(--bg\)\)\); \}/);
   const def = load(STAGE + 'index.js');
   const src = read(STAGE + 'index.js');
   assert.match(src, /const fullLook = !!\(show && c\.look && !c\.inline && !this\.data\.cardInline\);/);
