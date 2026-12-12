@@ -19,7 +19,7 @@
 .cd--rain .cd__p, .cd--pour .cd__p { border-radius: 1px; background: linear-gradient(180deg, rgba(var(--lk-ink-rgb, 225,233,242), 0), rgba(var(--lk-ink-rgb, 225,233,242), .75)); } /* ds-ok 原型 weather.js 雨丝 */
 .cd--rain, .cd--pour, .cd--sand { --e: var(--cy-ease-accelerate); }
 .cd--snow .cd__p { border-radius: 50%; background: rgb(var(--lk-ink-rgb, 255,255,255)); } /* ds-ok 原型雪片 */
-.cd--sand .cd__p { border-radius: 1px; background: rgb(var(--lk-a-rgb, 255,138,61)); } /* ds-ok 末世强调色 */
+.cd--sand .cd__p { border-radius: 1px; background: rgb(var(--lk-a-rgb, 169,155,255)); } /* ds-ok 末世强调色 */
 /* 城市:霓虹碎条横向扫开、收成一点 */
 .cd--neon .cd__p { border-radius: 2px; box-shadow: 0 0 12rpx rgba(var(--lk-a-rgb, 243,230,0), .9); } /* ds-ok 霓虹取外观两色 */
 .cd--neon .cd__p--b { background: rgb(var(--lk-b-rgb, 36,224,232)); box-shadow: 0 0 12rpx rgba(var(--lk-b-rgb, 36,224,232), .9); } /* ds-ok */
