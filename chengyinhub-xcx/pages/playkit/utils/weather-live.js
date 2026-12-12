@@ -332,17 +332,18 @@ function off(page, L) {
  * L = 页面上的一格状态({ w: 这场天气, on: 正在画, at: 上一帧时刻, top, gx, gy });skyWeather = 末世这一章的天气('' = 别的风格,读本章天气)。
  * 活着的时候把 data.wfxOff 置真:字下的 CSS 雨雪让位给画布。
  */
-function frame(page, L, ctx, W, H, skyWeather) {
+function frame(page, L, ctx, W, H, skyWeather, over) {
+  const skyMode = !!skyWeather && !over;   // over:只借天气种类,不铺整张天(末世 1211)
   const d = page.data || {}, look = page._look;
   const w = d.reducedMotion || d.wfxKind === 'xmas' || L.dead || !look || look.legacy ? '' : String(skyWeather || page._chapterWeather() || '').toLowerCase();
   if (!WX[w]) return off(page, L);
-  const key = [w, W, H, skyWeather ? 1 : 0, page._lookKey].join('|');
+  const key = [w, W, H, skyMode ? 1 : 0, page._lookKey].join('|');
   if (!L.w || L.w.key !== key) {
     L.w = null;
     if (typeof wx === 'undefined' || typeof wx.createOffscreenCanvas !== 'function') { L.dead = true; return off(page, L); }
     const C = LC.colorsFor(look), mk = (cw, ch) => wx.createOffscreenCanvas({ type: '2d', width: Math.max(1, Math.round(cw)), height: Math.max(1, Math.round(ch)) });
     try {
-      L.w = create(w, W, H, { sky: !!skyWeather, light: !skyWeather && LC.luminance(C.bg) > LC.luminance(C.ink), lite: liteDevice(), offscreen: mk });
+      L.w = create(w, W, H, { sky: skyMode, light: !skyMode && LC.luminance(C.bg) > LC.luminance(C.ink), lite: liteDevice(), offscreen: mk });
     } catch (_) {   // 旧基础库的离屏画布缺接口:记下原因,这一页改走静帧 + wfx,不再重试
       L.dead = true; console.warn('[weather-live] offscreen bake failed, fallback to still');
       return off(page, L);

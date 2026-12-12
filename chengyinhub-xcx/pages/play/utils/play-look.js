@@ -107,7 +107,7 @@ function methods() {
       // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
       if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
       const tg = this._tiltCb && this._tiltRaw ? this._tiltRaw : null;   // motion-depth 1/4:星场跟手机倾(tilt.js 的目标,画布自己插)
-      const sky = pw.fam === 'survival' ? pw.weather : '', live = !!sky && this._wxLive(ctx, W, H, sky);   // WEATHER-LIVE 1211:末世整张天现画;画不了(没载到 / 减弱动态)才是原来的静帧 + 闪电
+      const sky = pw.fam === 'survival' ? pw.weather : '', live = !!sky && this._wxLive(ctx, W, H, sky, true);   // WEATHER-LIVE 1211:末世也只画会动的一层(云、雨雪、闪电、雾),天色仍是静帧 —— 不透明的整张天在开发者工具里压住正文和顶栏;画不了才是原来的静帧闪电
       protoWorld.tilt(pw, tg ? tg.x : 0, tg ? tg.y : 0);
       protoWorld.draw(pw, ctx, Date.now(), !!this.data.reducedMotion || live);   // 活天气在画:原来那道闪电停着(dt = 0)
       if (!live && pw.litAt) this._lookLightUp(pw.litAt);
@@ -115,10 +115,10 @@ function methods() {
       this._syncChapterWx(Date.now());   // 章节天气换了就换一批漂浮物;位置由 wxs/story-lines.wxs 每帧写
     },
     /** WEATHER-LIVE 1211:活天气(pages/playkit/utils/weather-live.js,按需异步载入,不占本包体积)画在远景画布上;画了返回 true。 */
-    _wxLive(ctx, W, H, sky) {
+    _wxLive(ctx, W, H, sky, over) {
       const L = this._wxl || (this._wxl = {});
       if (!L.p && require.async) L.p = require.async('../../playkit/utils/weather-live.js').then((m) => { L.m = m; }, () => console.warn('[weather-live] load failed'));
-      return !!L.m && L.m.frame(this, L, ctx, W, H, sky);
+      return !!L.m && L.m.frame(this, L, ctx, W, H, sky, over);
     },
     /** 不走原型 World 的风格(城市)设了天气:同一层活天气 */
     _fallWx(ctx, W, H) { this._wxLive(ctx, W, H); this._syncChapterWx(Date.now()); },

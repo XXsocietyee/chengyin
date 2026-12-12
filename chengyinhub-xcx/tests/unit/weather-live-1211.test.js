@@ -268,6 +268,11 @@ test('页面这一头:画得了就画并让 CSS 雨雪让位;减弱动态 / 圣�
     assert.equal(WL.frame(paper, L2, c2, W, H), true);
     assert.ok(!L2.w.sky && L2.w.light && L2.w.wx === 'rain');
     assert.ok(c2.calls.some((x) => x[0] === '=strokeStyle' && /^rgba\(60,70,84,/.test(x[1][0])));
+    // 末世实际走 over:借天气种类(storm),不铺整张不透明的天,天色仍是静帧
+    const sv = fakePage({ data: { wfxKind: 'pour' } }), Lo = {}, co = fakeCtx();
+    assert.equal(WL.frame(sv, Lo, co, W, H, 'storm', true), true);
+    assert.ok(!Lo.w.sky && Lo.w.wx === 'storm' && !Lo.w.sun);
+    assert.ok(!co.calls.some((x) => x[0] === 'fillRect' && x[1].join() === [0, 0, W, H].join()), '不铺满屏底');
     const city = fakePage({ look: { style: 'CYBER' }, data: { chapter: { atmosphereClass: 'look-wx--snow' } } }), L3 = {};
     assert.equal(WL.frame(city, L3, fakeCtx(), W, H), true);
     assert.ok(!L3.w.light && L3.w.flakes.length === 230);
@@ -314,7 +319,7 @@ test('接线:画布在字下面、封顶 30 帧 / 像素比 2、按需异步载�
   const src = read('pages/playkit/utils/weather-live.js'), js = read('pages/play/index.js'), look = read('pages/play/utils/play-look.js'), wxml = read('pages/play/index.wxml'), wxss = read('pages/play/index.wxss');
   // 模型自己不起定时器、不要帧:帧由粒子循环给,它在 _stopStoryDust / 页面卸载时已经收干净
   assert.doesNotMatch(src.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, ''), /setTimeout|setInterval|requestAnimationFrame|\bPage\(|\bComponent\(/);
-  assert.doesNotMatch(look.split('_wxLive(ctx, W, H, sky) {')[1].split('_applyLook(raw)')[0], /setTimeout|setInterval|requestAnimationFrame/);
+  assert.doesNotMatch(look.split('_wxLive(ctx, W, H, sky, over) {')[1].split('_applyLook(raw)')[0], /setTimeout|setInterval|requestAnimationFrame/);
   // 活天气画在远景画布 #stBack 上:z-index 0,在正文 .chfull__stage(z 1)下面
   assert.match(wxss, /^\.fx-story__dust\{ position:absolute; left:0; right:0; top:0; bottom:0; width:100%; height:100%; z-index:0; \}/m);
   assert.match(wxss, /^\.chfull__stage\{position:absolute;inset:0;z-index:1;\}/m);
@@ -346,7 +351,7 @@ test('play-look:没载到模型就回落到原来的静帧闪电;载到了末世
   page._fallWx(fakeCtx(), W, H);
   assert.deepEqual(calls, ['storm', undefined]);
   const src = read('pages/play/utils/play-look.js');
-  assert.match(src, /live = !!sky && this\._wxLive\(ctx, W, H, sky\);/);
+  assert.match(src, /live = !!sky && this\._wxLive\(ctx, W, H, sky, true\);/, '末世只借天气种类,不铺整张不透明的天(开发者工具里画布压在正文之上)');
   assert.match(src, /protoWorld\.draw\(pw, ctx, Date\.now\(\), !!this\.data\.reducedMotion \|\| live\);/, '活天气在画时原来那道闪电不走');
   assert.match(src, /if \(!live && pw\.litAt\) this\._lookLightUp\(pw\.litAt\);/, '两处 litAt 不轮流照字');
   // 原来的闪电在 dt = 0 时什么都不画、不排下一道
