@@ -215,12 +215,14 @@ function methods() {
     _xmasStops() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
       const ghost = d.isPreview ? '' : ghostOf(d.chapterCards), late = ghost ? afterChoice(d.nodes, info) : {};
-      const sig = ghost + nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
+      const run = d.isPreview || d.isMock ? '' : String((this._routeState || {}).sessionId || ''), lastId = (nodes[nodes.length - 1] || {}).nodeId;
+      const sig = ghost + run + nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
       const earned = nodes.filter((n) => n.done && info.badges[String(n.nodeId)]).length;   // 原型 xmBadgeShow「获得徽章 · n / 总数」
-      nodes.forEach((n, i) => { map[n.nodeId] = Object.assign(stopCard(n, info, i + 1, n.nodeId === nextId, late[String(n.nodeId)] ? ghost : ''), { badgeGot: earned }); });
+      // 走完的树下读一句陌生人的、留一句给下一个人(playkit xmas-tree-line);最后一棵由收尾弹窗的「树下留一句」接
+      nodes.forEach((n, i) => { map[n.nodeId] = Object.assign(stopCard(n, info, i + 1, n.nodeId === nextId, late[String(n.nodeId)] ? ghost : ''), { badgeGot: earned, no: i + 1, run, line: !!(run && n.done && n.nodeId !== lastId) }); });
       collect(d.nodes, info);
       this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
