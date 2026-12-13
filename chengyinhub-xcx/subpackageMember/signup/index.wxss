@@ -241,6 +241,10 @@
 .wl-start__lbl { position: relative; height: 100%; display: flex; align-items: center; justify-content: center; gap: 14rpx; font-size: 31rpx; font-weight: 700; letter-spacing: 4rpx; color: #111; } /* ds-ok */
 .wl-start__play { width: 24rpx; height: 24rpx; filter: invert(1); }
 .wl-start--go .wl-start__fill { transform: scaleX(1); }
+/* 圣诞颂歌没到开放日:灰按钮,下面一行倒计时 */
+.wl-start--off { background: #3a3a3c; } /* ds-ok */
+.wl-start--off .wl-start__lbl { flex-direction: column; gap: 2rpx; color: #8e8e93; } /* ds-ok */
+.wl-start__cd { font-size: 22rpx; font-weight: 500; letter-spacing: 1rpx; }
 .wl-burst { position: fixed; left: 50%; bottom: calc(110rpx + env(safe-area-inset-bottom)); z-index: 7; width: 60rpx; height: 60rpx; margin: 0 0 -30rpx -30rpx; border-radius: 50%; background: #050505; transform: scale(0); pointer-events: none; transition: transform .55s cubic-bezier(.6,0,.4,1) .45s; } /* ds-ok */
 .wl-burst--go { transform: scale(60); }
 .signup--go .deck { transform: scale(1.18) translateY(-40rpx); opacity: 0; transition: transform .5s cubic-bezier(.5,0,.2,1) .3s, opacity .35s .45s; }
