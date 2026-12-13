@@ -27,14 +27,12 @@
 .xbau__tb { font-size: var(--xm-f21); font-weight: 700; line-height: 1.25; letter-spacing: .04em; }
 .xbau__ts { margin-top: 15rpx; font-size: var(--xm-f14); font-weight: 500; line-height: 1.5; color: var(--xm-paper85); }
 .xbau__snow { position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
-.xbau__garland { position: absolute; left: 23rpx; right: 23rpx; top: 24%; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 8rpx; }
-.xbau__garland::before { content: ''; position: absolute; left: -23rpx; right: -23rpx; top: 0; height: 42rpx; border-top: 4rpx solid var(--xm-paper55); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.xbau__garland.two::after { content: ''; position: absolute; left: 12%; right: 12%; top: calc(50% + 27rpx); height: 42rpx; border-top: 4rpx solid var(--xm-paper55); border-radius: 0 0 50% 50% / 0 0 100% 100%; pointer-events: none; }
+.xbau__garland { position: absolute; left: 23rpx; right: 23rpx; top: calc(24% - 96rpx); z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 8rpx; }
 .xbau__o { position: relative; width: calc((100% - 31rpx) / 3); display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(-58rpx); transition: transform .7s cubic-bezier(.2, 1.3, .4, 1), opacity .4s; }
 .xbau__o.on { opacity: 1; transform: none; }
 /* 挂上之后左右摆(原型定稿 xbauSwing2:4s,±2°,绕自己的中心,第 i 个提前 i×0.7s)。角度由组件定时写入,这里只给过渡。 */
 .xbau__o.swing { transition: transform 80ms linear; }
-.xbau__str { display: block; margin: 0 auto; width: 3rpx; height: 0; background: var(--xm-paper70); } /* 原型渲染出来线长是 0:彩球直接挂在花环线上 */
+.xbau__str { display: block; margin: 0 auto; width: 4rpx; height: 96rpx; background: radial-gradient(circle, var(--xm-gold) 1.6rpx, transparent 2rpx) 0 0 / 4rpx 12rpx repeat-y; } /* 12-13 业主:去掉横穿屏幕的白线,每颗球挂在一串金色小点上(同 Figma 开场卡的挂绳) */
 .xbau__ball { width: 169rpx; height: 169rpx; margin-top: -4rpx; border-radius: 50%; overflow: hidden; background: var(--xm-cream); box-shadow: 0 0 0 8rpx var(--xm-ring), 0 19rpx 38rpx var(--xm-sh35); } /* 原型定稿悬挂彩球 88px 圆、4px 金环 */
 .xbau__img { width: 100%; height: 100%; }
 .xbau__cap { margin-top: 15rpx; max-width: 200rpx; font-size: var(--xm-f13); font-weight: 600; line-height: 1.3; color: var(--xm-paper); text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
