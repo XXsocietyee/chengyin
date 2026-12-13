@@ -548,9 +548,9 @@ Page({
     rewardDrop: { show: false, text: '', badges: [] },
     ringSegs: [],                 // 已核销环:等分间断条,一家一条,核销一家亮一条(见 _ringSegs)
     topicName: '', topicAiGenerated: false, // 卡包印刷用:一章一商家后 chapter.name 只是第一章,不能拿它当主题名
-    themeBgmOn: true,             // 「背景音乐」:主题配乐 + 章节配乐片段 + 站点配乐(play.musicOn.<账号>)
+    themeBgmOn: true,             // 「音频」:旁白 + 主题配乐 + 章节配乐片段 + 站点配乐
     chapterVideoMuted: true,      // F06 章节视频静音自动播放;玩家点「开声音」才出声
-    narrationOn: false,           // 「旁白」:默认关闭，用户可在工具菜单手动开启(play.voiceOn.<账号>)
+    narrationOn: true,            // 与 themeBgmOn 同值:一个「音频」开关(play.audioOn.<账号>)
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事
@@ -4703,26 +4703,16 @@ Page({
     if (patch.themeBgmOn !== this.data.themeBgmOn || patch.narrationOn !== this.data.narrationOn) this.setData({ themeBgmOn: patch.themeBgmOn, narrationOn: patch.narrationOn });
     if (this._storyNarration) this._storyNarration.setOn(patch.narrationOn);
   },
-  /** 「背景音乐」:主题配乐、站点配乐、章节配乐片段一起开关;不碰旁白。 */
-  toggleThemeBgm() {
+  /** 「音频」(业主 12-13):旁白与所有音乐一起开关;关掉立刻停下正在念的和正在放的。 */
+  toggleSound() {
     this._syncSoundPrefs();
     const on = !this.data.themeBgmOn;
-    this.setData({ themeBgmOn: on });
-    soundPrefs.write(this._soundMember, 'music', on);
+    this.setData({ themeBgmOn: on, narrationOn: on });
+    soundPrefs.write(this._soundMember, on);
+    if (this._storyNarration) this._storyNarration.setOn(on);
     if (on) { this._startThemeBgm(); return; }
     this._stopStationBgm(); this._stopThemeBgm();
-    if (this.data.audioNodeId === 'chapter' && this.data.audioPlaying && this._audio) { try { this._audio.pause(); } catch (e) {} }
-  },
-  /** 「旁白」:章节配音与站点语音讲解一起开关;关掉立刻停下正在念的那段,不碰音乐。 */
-  toggleNarration() {
-    this._syncSoundPrefs();
-    const on = !this.data.narrationOn;
-    this.setData({ narrationOn: on });
-    soundPrefs.write(this._soundMember, 'voice', on);
-    if (this._storyNarration) this._storyNarration.setOn(on);
-    const key = this.data.audioNodeId;
-    const speaking = key != null && (this.data.nodes || []).some((n) => n && n.nodeId === key);
-    if (!on && speaking && this.data.audioPlaying && this._audio) { try { this._audio.pause(); } catch (e) {} }
+    if (this.data.audioPlaying && this._audio) { try { this._audio.pause(); } catch (e) {} }
   },
   /** 共用播放器 _audio 的音量:章节配乐片段在旁白念时压低,其余(站点语音讲解等人声)照常。 */
   _clipVolume(key) {
@@ -7263,7 +7253,7 @@ Page({
       this.setData({ 'sheet.node': nodeOverride, 'sheet.show': this._flowInlineOpen !== String(nodeOverride.nodeId), sheetOut: false }, () => this.startGame());   // proto/flow:就地开的内嵌玩法不闪一下站点卡
       return;
     }
-    this.stopAudio();
+    this.stopAudio(); if (this._storyNarration) this._storyNarration.stop();   // 业主 12-13:开始玩法时旁白停下
     const node = this.data.sheet.node;
     if (!node) return;
     if (typeof this._stageEvent === 'function') this._stageEvent('stage_enter', node.nodeId);   // CG-01-P2-9

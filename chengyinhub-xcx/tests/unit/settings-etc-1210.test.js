@@ -347,26 +347,26 @@ test('LEAD-1 岔路弹窗开着时系统返回 = 先不选回到故事,不离开
 
 /* ---------- lead 12-10 sweep 2 ---------- */
 
-test('LEAD-3 工具卡「背景音乐」行不因本局没配乐而压暗;旁白行也恒在(两个都是全局偏好)', () => {
+test('LEAD-3 工具卡「音频」行恒在(全局偏好,业主 12-13 旁白与音乐合并),不因本局没配乐而压暗', () => {
   const w = read('pages/play/index.wxml')
   const shelf = w.slice(w.indexOf('<view class="tsh-shelf">'), w.indexOf('</tools-sheet>'))
   assert.doesNotMatch(shelf, /musicAvailable \? '' : 'is-off'/)
   assert.doesNotMatch(shelf, /wx:if="\{\{narrationAvailable\}\}"/)
-  assert.match(shelf, /<view class="tsh-shelf"><view class="drow">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">背景音乐<\/text>/)
+  assert.match(shelf, /<view class="tsh-shelf"><view class="drow">\s*<view class="dic pic pic--play"><\/view>\s*<view class="dcopy"><text class="dt">音频<\/text>/)
 })
 
-test('LEAD-4 设置卡与工具卡是同两个声音开关:同名、同小字、读写同一份状态(业主 11-25 旁白 / 背景音乐)', () => {
+test('LEAD-4 设置卡与工具卡是同一个「音频」开关:同名、同小字、读写同一份状态(业主 12-13)', () => {
   const B = require('../../pages/playkit/components/proto-sheets/build.js')
   const v = B.settingsView({ who: '慢邮差老周', narrationOn: true, themeBgmOn: false })
-  const sound = v.toggles.filter((t) => t.key === 'voice' || t.key === 'music').map((t) => [t.t, t.d, t.on])
-  assert.deepEqual(sound, [['旁白', '把故事读给你听', true], ['背景音乐', '这条线自己的音乐和环境声', false]])
+  const sound = v.toggles.filter((t) => /音|旁白/.test(t.t)).map((t) => [t.key, t.t, t.d, t.on])
+  assert.deepEqual(sound, [['audio', '音频', '旁白、音乐和音效', false]])
   assert.ok(!v.toggles.some((t) => /角色语音|主题配乐/.test(t.t + t.d)))
   const w = read('pages/play/index.wxml')
-  assert.match(w, /<text class="dt">背景音乐<\/text><text class="ds">这条线自己的音乐和环境声<\/text>[\s\S]{0,200}catchtap="toggleThemeBgm"/)
-  assert.match(w, /<text class="dt">旁白<\/text><text class="ds">把故事读给你听<\/text>[\s\S]{0,200}catchtap="toggleNarration"/)
+  assert.match(w, /<text class="dt">音频<\/text><text class="ds">旁白、音乐和音效<\/text>[\s\S]{0,200}catchtap="toggleSound"/)
+  assert.doesNotMatch(w, /catchtap="toggleNarration"|catchtap="toggleThemeBgm"/)
   // 设置卡的开关走页面同一组处理函数,翻完按页面数据重画
   const js = read('pages/playkit/components/proto-sheets/index.js')
-  assert.match(js, /voice: 'toggleNarration', music: 'toggleThemeBgm'/)
+  assert.match(js, /audio: 'toggleSound' \}/)
   assert.match(js, /this\.setData\(\{ 'v\.toggles': B\.settingsView\(snapshot\(page\)\)\.toggles \}\)/)
 })
 

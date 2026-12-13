@@ -215,7 +215,7 @@ test('弹层玩法的配乐交给本页唯一的站点配乐通道', (t) => {
   t.mock.timers.tick(2600)
   assert.equal(audios[0].volume, 0.35, '跟页面配乐同一音量档,不是 1.0')
   page.data.themeBgmOn = false
-  page.toggleThemeBgm()   // 开 → 关以外的分支也覆盖到:先确认关时会停
+  page.toggleSound()   // 开 → 关以外的分支也覆盖到:先确认关时会停
   page.onAdvancedBgm({ detail: { music: null } })
   t.mock.timers.tick(1000)
   assert.equal(audios[0].destroyed, true)
@@ -379,47 +379,42 @@ test('背景音乐关:章节配乐片段不自动播,点声音钮仍可听', () 
   assert.equal(audios[0].plays, 1)
 })
 
-test('两个开关按账号写进本机(play.musicOn.<账号> / play.voiceOn.<账号>),旧 play.narrationOn=false 首次播种音乐关', () => {
+test('一个「音频」开关按账号写进本机(play.audioOn.<账号>),旁白与音乐同开同关;旧的音乐关首次播种为关', () => {
   const { page } = loadPlay()
   wx.setStorageSync('play.narrationOn', false)
   page._soundMember = undefined
   page._syncSoundPrefs()
-  assert.equal(page.data.themeBgmOn, false, '旧旁白关(管的是配乐片段)→ 音乐关')
-  // 2026-12-04:#44(412b3d39)「旁白默认关闭」—— 没存过旁白偏好时默认关,玩家在工具菜单手动开
-  assert.equal(page.data.narrationOn, false, '旁白默认关')
+  assert.equal(page.data.themeBgmOn, false, '旧旁白关(管的是配乐片段)→ 音频关')
+  assert.equal(page.data.narrationOn, false, '旁白与音乐同值')
   const saved = []
   const realSet = wx.setStorageSync
   wx.setStorageSync = (key, value) => { saved.push([key, value]); realSet(key, value) }
-  page.toggleThemeBgm()
-  page.toggleNarration()
-  page.toggleNarration()
-  assert.deepEqual(saved, [['play.musicOn.9', true], ['play.voiceOn.9', true], ['play.voiceOn.9', false]])
+  page.toggleSound()
+  assert.equal(page.data.themeBgmOn, true); assert.equal(page.data.narrationOn, true)
+  page.toggleSound()
+  assert.deepEqual(saved, [['play.audioOn.9', true], ['play.audioOn.9', false]])
   const js = read('pages/play/index.js')
   const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,\s*narrationOn: sound\.voiceOn,/)
   const wxml = read('pages/play/index.wxml')
-  // proto/pop-r7:背景音乐行恒在(原型工具卡),开关只是本机偏好,没配乐时开着也不出声;settings-etc 1210:旁白行也恒在,两行都不压暗(业主 11-25 两个独立开关)
-  assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleThemeBgm"[\s\S]{0,400}<view class="drow">[\s\S]{0,300}catchtap="toggleNarration" aria-role="switch" aria-checked="\{\{narrationOn\}\}" aria-label="旁白"/, '两个声音开关在同一个设置抽屉里')
+  assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleSound" aria-role="switch" aria-checked="\{\{themeBgmOn\}\}" aria-label="音频"/, '一个声音开关在设置抽屉里')
 })
 
-test('旁白正在讲站点语音时关掉旁白,这一段停下;章节配乐片段不停', () => {
+test('关「音频」:正在讲的站点语音与章节配乐片段都停下', () => {
   const { page } = loadPlay()
-  // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
-  wx.setStorageSync('play.voiceOn.9', true)
-  page.data.narrationOn = true
+  wx.setStorageSync('play.audioOn.9', true)   // 前提:这个账号开着音频
+  page.data.themeBgmOn = true; page.data.narrationOn = true
   page.data.nodes = [{ nodeId: 5 }]
   page._autoStationVoice({ nodeId: 5, audio: 'https://x.test/upload/s.mp3', done: false })
   page.data.audioPlaying = true
-  page.toggleNarration()
-  assert.equal(page._audio.paused, true)
-  page.toggleNarration()
+  page.toggleSound()
+  assert.equal(page._audio.paused, true, '站点语音停下')
+  page.toggleSound()
   page.data.chapter = { id: 2, audioUrl: 'https://x.test/upload/n.mp3' }
   page.playChapterAudio(true)
   page.data.audioPlaying = true
-  page.toggleNarration()
-  assert.equal(page._audio.paused, false, '关旁白不碰音乐')
-  page.toggleThemeBgm()
-  assert.equal(page._audio.paused, true, '关背景音乐才停章节配乐片段')
+  page.toggleSound()
+  assert.equal(page._audio.paused, true, '章节配乐片段也停下')
 })
 
 function narrate(page, audios) {

@@ -118,28 +118,28 @@ test('开关:默认开;关掉立刻停;关着时读到的段记为已读,打开�
   assert.equal(harness({ on: false }).n.reveal([A]), false, '页面传入旁白关 = 不念');
 });
 
-test('声音偏好:只有旁白 / 背景音乐两个键,按账号存;旁白默认关', () => {
+test('声音偏好:只一个「音频」键(业主 12-13 旁白与音乐合并),按账号存;默认开', () => {
   const w = fakeWx({});
-  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: false, musicOn: true });
-  assert.equal(soundPrefs.write('u1', 'voice', true, w), true);
-  assert.equal(soundPrefs.write('u1', 'music', false, w), true);
-  assert.deepEqual(Object.keys(w.store).sort(), ['play.musicOn.u1', 'play.voiceOn.u1']);
-  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: true, musicOn: false });
-  assert.deepEqual(soundPrefs.read('u2', w), { voiceOn: false, musicOn: true }, '别的账号不受影响');
+  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: true, musicOn: true });
+  assert.equal(soundPrefs.write('u1', false, w), true);
+  assert.deepEqual(Object.keys(w.store).sort(), ['play.audioOn.u1']);
+  assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: false, musicOn: false });
+  assert.deepEqual(soundPrefs.read('u2', w), { voiceOn: true, musicOn: true }, '别的账号不受影响');
 });
 
-test('声音偏好迁移:音乐开关没存过时用旧 play.narrationOn 播种(false 仍是 false),旁白默认关', () => {
-  const w = fakeWx({ 'play.narrationOn': false });
+test('声音偏好迁移:新键没存过时,只有明确关过音乐才算关;播种后当场写下', () => {
+  const w = fakeWx({ 'play.musicOn.u1': false });
   assert.deepEqual(soundPrefs.read('u1', w), { voiceOn: false, musicOn: false });
-  assert.equal(w.store['play.musicOn.u1'], false, '播种后当场写下,只迁一次');
-  w.store['play.narrationOn'] = true;
+  assert.equal(w.store['play.audioOn.u1'], false, '播种后当场写下,只迁一次');
+  w.store['play.musicOn.u1'] = true;
   assert.equal(soundPrefs.read('u1', w).musicOn, false, '已存过的新值不再被旧值改');
-  assert.equal(soundPrefs.read('u3', fakeWx({ 'play.narrationOn': true })).musicOn, true);
+  assert.equal(soundPrefs.read('u2', fakeWx({ 'play.voiceOn.u2': false })).voiceOn, true, '旧的旁白默认关不带过来');
+  assert.equal(soundPrefs.read('u3', fakeWx({ 'play.narrationOn': false })).musicOn, false);
   assert.equal(soundPrefs.read('u4', fakeWx({ 'play.bgmOn': false })).musicOn, false, '旧的主题配乐关也算关');
   assert.equal(soundPrefs.read('u5', fakeWx({ 'play.musicOn.u5': true, 'play.narrationOn': false })).musicOn, true);
   const broken = { getStorageSync: () => { throw new Error('x'); }, setStorageSync: () => { throw new Error('x'); } };
-  assert.deepEqual(soundPrefs.read('u1', broken), { voiceOn: false, musicOn: true }, '读不到时音乐开、旁白默认关');
-  assert.equal(soundPrefs.write('u1', 'music', false, broken), false);
+  assert.deepEqual(soundPrefs.read('u1', broken), { voiceOn: true, musicOn: true }, '读不到时开');
+  assert.equal(soundPrefs.write('u1', false, broken), false);
 });
 
 test('hasStoryVoice 只认正文段 / 章节卡上的 voice', () => {
@@ -149,7 +149,7 @@ test('hasStoryVoice 只认正文段 / 章节卡上的 voice', () => {
   assert.equal(hasStoryVoice([{}, { blocks: [{ type: 'text', voice: 'media-asset:1' }] }]), true);
 });
 
-test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离开故事流停;工具菜单只有旁白 / 背景音乐两个声音开关且同形', () => {
+test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离开故事流停、开始玩法停;工具菜单只有一个「音频」开关', () => {
   const root = path.join(__dirname, '../../pages/play');
   const js = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
   const wxml = fs.readFileSync(path.join(root, 'index.wxml'), 'utf8');
@@ -164,10 +164,12 @@ test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离�
     + '<view class="dcopy"><text class="dt">' + label + '</text>(?:<text class="ds">[^<]+</text>)?</view>\\s*<view class="dsw \\{\\{' + flag
     + " \\? 'is-on' : ''\\}\\}\" catchtap=\"" + handler + '" aria-role="switch" aria-checked="\\{\\{' + flag
     + '\\}\\}" aria-label="' + label + '" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>');
-  assert.match(wxml, row('旁白', 'toggleNarration', 'narrationOn'));
-  assert.match(wxml, row('背景音乐', 'toggleThemeBgm', 'themeBgmOn'));
+  assert.match(wxml, row('音频', 'toggleSound', 'themeBgmOn'));
+  assert.match(js, /startGame\(nodeOverride\) \{[\s\S]{0,800}this\.stopAudio\(\); if \(this\._storyNarration\) this\._storyNarration\.stop\(\);/, '开始玩法时旁白停下');
+  assert.match(js, /toggleSound\(\) \{[\s\S]{0,300}this\.setData\(\{ themeBgmOn: on, narrationOn: on \}\)/);
+  assert.doesNotMatch(js, /toggleNarration\(\) \{|toggleThemeBgm\(\) \{/);
   const switches = (wxml.match(/aria-role="switch"[^>]*aria-label="([^"]+)"/g) || []).map((m) => m.replace(/.*aria-label="([^"]+)"/, '$1'));
-  assert.deepEqual(switches.filter((l) => /旁白|音乐|配音|声音|音效/.test(l)), ['背景音乐', '旁白'], '只有两个声音开关');
+  assert.deepEqual(switches.filter((l) => /旁白|音乐|配音|声音|音效|音频/.test(l)), ['音频'], '只有一个声音开关');
   assert.doesNotMatch(wxml, /toggleStoryVoice|storyVoiceOn/);
   assert.doesNotMatch(js, /pause chapter|暂停整章音频|混好背景乐/);
 });
