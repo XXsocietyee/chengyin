@@ -83,6 +83,8 @@ EXPLICIT_AUXILIARY_SQL = {
     # 2026-12-10 圣诞颂歌上线:先删首版 31 主题种子(未上架、零引用),再装 16 主题新版,开售前上架。按 chengyin-db-migrate 手工执行。
     "sql/draft_20261210_xmas_remove_old_31_seed.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261210_xmas_list_for_sale.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-14 圣诞颂歌章内时刻(Lane A,生成物):只给按种子新建的库用;线上走 carry-voice 合并输出(docs/delivery/xmas-lanes-1213/上线步骤.md),不进发布台账。
+    "sql/draft_20261214_xmas_moments.sql": "AUXILIARY_NOT_EXECUTED",
     # 16 主题种子按生产迁移通道 120 KB 上限切成 33 份(scripts/xmas/split-xmas-seed.py 生成,--check 防漂移),逐份 --transaction 执行。
     "sql/xmas-seed-parts-20261210/part-01.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-seed-parts-20261210/part-02.sql": "AUXILIARY_NOT_EXECUTED",
@@ -270,6 +272,8 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/xmas-script-20261212-applied/part-16b1-topic-9921501.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-script-20261212-applied/part-16b2-topic-9921501.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-script-20261212-applied/part-17-final-check.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-13 圣诞颂歌分段朗读登记(#367):已在线上执行的存档,改名 applied_*,不进发布台账、不由 runner 执行。
+    "sql/xmas-narration-20261213-applied/applied_20261213_xmas_narration_voice.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-13 圣诞颂歌开售时间改为 12-12(业主),已在生产执行并回读。
     "sql/applied_20261213_xmas_sale_open.sql": "AUXILIARY_NOT_EXECUTED",
 }
