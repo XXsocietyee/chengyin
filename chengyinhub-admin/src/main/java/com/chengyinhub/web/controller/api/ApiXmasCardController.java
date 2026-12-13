@@ -45,6 +45,35 @@ public class ApiXmasCardController extends BaseController {
         return xmasCardClaimApplication.redeem(appUid(), code);
     }
 
+    /* 全国的圣诞树(2026-12-13):点亮 / 结局 / 树下祝福 / 公开读数 */
+    @Operation(summary = "这一局点亮一棵树(同一局同一棵只算一次),回全国读数")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
+    @PostMapping("/light")
+    public AjaxResult light(Long routeSessionId, Long nodeId) {
+        return xmasCardClaimApplication.lightTree(appUid(), routeSessionId, nodeId);
+    }
+
+    @Operation(summary = "记下这一局跟了哪个幽灵(future / past,一局一次),回全国读数")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    @PostMapping("/ending")
+    public AjaxResult ending(Long routeSessionId, String ending) {
+        return xmasCardClaimApplication.recordEnding(appUid(), routeSessionId, ending);
+    }
+
+    @Operation(summary = "最后一棵树下留一句祝福(一局一句,过内容安全),换回一句别城玩家的")
+    @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
+    @PostMapping("/wish")
+    public AjaxResult wish(Long routeSessionId, String text) {
+        return xmasCardClaimApplication.leaveWish(appUid(), routeSessionId, text);
+    }
+
+    @Operation(summary = "全国的圣诞树:点亮数(总 / 今天 / 各城)与两个结局的人数(公开,缓存一分钟)")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.IP)
+    @PostMapping("/pulse")
+    public AjaxResult pulse() {
+        return AjaxResult.success(xmasCardClaimApplication.pulse());
+    }
+
     /** 取当前登录 App 用户 id;未登录/异常返回 0。 */
     private long appUid() {
         try {

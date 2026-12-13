@@ -8,6 +8,7 @@
 const toast = require('../../../utils/toast.js');
 const TOPICS = require('./xmas-topics.js');
 const XE = require('./xmas-end.js');
+const gate = require('../../../utils/xmas-gate.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
 const CARDS_KEY = 'cy_xmas_cards_v1';
@@ -100,8 +101,12 @@ function finaleModel(page, now) {
   let got = 0;
   try { const col = store().getStorageSync(COL_KEY) || {}; got = info ? Object.keys(col).filter((k) => k.indexOf(info.city + ':') === 0).length : 0; } catch (e) { got = 0; }
   const ending = String((page._lifeEndingMeta || {}).title || '');
+  const code = String((page._lifeEndingMeta || {}).code || '').toUpperCase();
+  const at = now || new Date();
   return {
-    show: true, runKey, no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
+    show: true, runKey, routeSessionId: String((page._routeState || {}).sessionId || ''),
+    endingKey: code === 'XMAS_FUTURE' ? 'future' : code === 'XMAS_PAST' ? 'past' : '',
+    night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
     tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, photos: XE.ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
@@ -186,6 +191,7 @@ function methods() {
       const d = this.data || {};
       if (d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return;
       this._xmasStops();
+      this._xmasBell();
       const chapter = String((d.chapter || {}).name || '');
       if (this._xmasNoted === chapter) return;
       this._xmasNoted = chapter;
@@ -201,6 +207,7 @@ function methods() {
       const earned = nodes.filter((n) => n.done && info.badges[String(n.nodeId)]).length;   // 原型 xmBadgeShow「获得徽章 · n / 总数」
       nodes.forEach((n, i) => { map[n.nodeId] = Object.assign(stopCard(n, info, i + 1, n.nodeId === nextId), { badgeGot: earned }); });
       collect(d.nodes, info);
+      this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
     },
     /** 更多 ·「今天先到这儿」(原型 xmSave → toast → 回首页):记下读到哪一节,离开游玩页;进度本来就在服务端,下次从城市页「继续」接着走 */
@@ -226,6 +233,10 @@ function methods() {
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
     closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
+    // 2026-12-13 点亮 / 17:30 结局 / 平安夜钟声,逻辑在主包 xmas-gate
+    _xmasLight(nodes) { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.light(this, String((this._routeState || {}).sessionId || ''), nodes); },
+    _xmasDuskBlocked() { const d = this.data || {}; return !d.isPreview && !d.isMock && isXmas(this._look, d.topicId) && gate.duskBlocked(toast); },
+    _xmasBell() { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.bell(toast, d.themeBgmOn !== false); },
   };
   return api;
 }

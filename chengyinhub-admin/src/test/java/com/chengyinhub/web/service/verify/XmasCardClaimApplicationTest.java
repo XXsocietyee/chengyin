@@ -221,4 +221,91 @@ class XmasCardClaimApplicationTest {
         ReflectionTestUtils.setField(player, "xmasCardClaimApplication", app);
         assertEquals(issued(), data(player.claimCode(SESSION)).get("code"));
     }
+
+    /* ---------- 全国的圣诞树(2026-12-13) ---------- */
+    private com.chengyinhub.business.mapper.CmsTopicNodeMapper nodes() {
+        com.chengyinhub.business.mapper.CmsTopicNodeMapper nodes = mock(com.chengyinhub.business.mapper.CmsTopicNodeMapper.class);
+        com.chengyinhub.business.domain.CmsTopicNode tree = new com.chengyinhub.business.domain.CmsTopicNode();
+        tree.setId(TOPIC + 20); tree.setTopicId(TOPIC);
+        com.chengyinhub.business.domain.CmsTopicNode foreign = new com.chengyinhub.business.domain.CmsTopicNode();
+        foreign.setId(555L); foreign.setTopicId(1L);
+        when(nodes.selectCmsTopicNodeById(TOPIC + 20)).thenReturn(tree);
+        when(nodes.selectCmsTopicNodeById(555L)).thenReturn(foreign);
+        ReflectionTestUtils.setField(app, "nodeMapper", nodes);
+        when(audit.countXmasTreesLit()).thenReturn(new java.util.HashMap<>(Map.of("total", 3L, "today", 1L)));
+        when(audit.countXmasTreesLitByCity()).thenReturn(List.of(new java.util.HashMap<>(Map.of("cityCode", "310100", "lit", 3L))));
+        when(audit.countXmasEndings()).thenReturn(List.of(new java.util.HashMap<>(Map.of("ending", "FUTURE", "n", 2L)), new java.util.HashMap<>(Map.of("ending", "PAST", "n", 1L))));
+        return nodes;
+    }
+
+    @Test
+    void lightTreeRecordsOncePerRunAndNodeAndReturnsPulse() {
+        nodes();
+        AjaxResult first = app.lightTree(PLAYER, SESSION, TOPIC + 20);
+        assertEquals(200, first.get("code"));
+        assertEquals(3L, data(first).get("trees"));
+        assertEquals(2L, data(first).get("future"));
+        assertEquals(200, app.lightTree(PLAYER, SESSION, TOPIC + 20).get("code"));   // 重进页面:不重复记,不报错
+        assertEquals(1, stored.stream().filter(e -> "XMAS_TREE".equals(e.getDomainType())).count());
+        BusinessAuditEvent lit = stored.get(0);
+        assertEquals(SESSION, lit.getDomainId());
+        assertEquals(TOPIC, lit.getRelationId());
+        assertEquals(Long.valueOf(TOPIC + 20), lit.getTargetId());
+    }
+
+    @Test
+    void lightTreeRefusesOtherRoutesNodesAndStrangersRuns() {
+        nodes();
+        assertEquals(500, app.lightTree(PLAYER, SESSION, 555L).get("code"));
+        assertEquals(500, app.lightTree(8888L, SESSION, TOPIC + 20).get("code"));
+        assertEquals(500, app.lightTree(0L, SESSION, TOPIC + 20).get("code"));
+        assertTrue(stored.isEmpty());
+    }
+
+    @Test
+    void endingAcceptsOnlyFutureOrPastOncePerRun() {
+        nodes();
+        assertEquals(500, app.recordEnding(PLAYER, SESSION, "maybe").get("code"));
+        assertEquals(200, app.recordEnding(PLAYER, SESSION, "future").get("code"));
+        assertEquals(200, app.recordEnding(PLAYER, SESSION, "past").get("code"));
+        List<BusinessAuditEvent> endings = new ArrayList<>();
+        stored.stream().filter(e -> "XMAS_ENDING".equals(e.getDomainType())).forEach(endings::add);
+        assertEquals(1, endings.size());
+        assertEquals("FUTURE", endings.get(0).getTargetType());
+    }
+
+    @Test
+    void wishPassesContentSecurityAndReturnsAnotherCitysWish() {
+        nodes();
+        topic.setCityCode("310100");
+        com.chengyinhub.business.service.IWxContentSecurityService sec = mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
+        ReflectionTestUtils.setField(app, "contentSecurity", sec);
+        BusinessAuditEvent hk = new BusinessAuditEvent();
+        hk.setTargetId(810000L); hk.setAfterJson("{\"text\":\"维港这边也亮了\"}");
+        BusinessAuditEvent sh = new BusinessAuditEvent();
+        sh.setTargetId(310100L); sh.setAfterJson("{\"text\":\"同城的一句\"}");
+        when(audit.selectRecentXmasWishes(PLAYER)).thenReturn(List.of(sh, hk));
+        AjaxResult ok = app.leaveWish(PLAYER, SESSION, "  圣诞快乐\n万斯  ");
+        assertEquals(200, ok.get("code"));
+        @SuppressWarnings("unchecked") Map<String, Object> got = (Map<String, Object>) data(ok).get("received");
+        assertEquals("维港这边也亮了", got.get("text"));
+        assertEquals("810000", got.get("cityCode"));
+        BusinessAuditEvent saved = stored.stream().filter(e -> "XMAS_WISH".equals(e.getDomainType())).findFirst().orElseThrow();
+        assertTrue(saved.getAfterJson().contains("圣诞快乐 万斯"));
+        assertEquals(Long.valueOf(310100L), saved.getTargetId());
+
+        when(sec.checkText(eq("违规的话"), any())).thenReturn("内容不合规");
+        assertEquals("内容不合规", app.leaveWish(PLAYER, SESSION, "违规的话").get("msg"));
+        assertEquals(500, app.leaveWish(PLAYER, SESSION, "   ").get("code"));
+        assertEquals(500, app.leaveWish(PLAYER, SESSION, "一".repeat(41)).get("code"));
+    }
+
+    @Test
+    void wishWithNobodyElseYetReturnsNoReceivedWish() {
+        nodes();
+        when(audit.selectRecentXmasWishes(PLAYER)).thenReturn(List.of());
+        AjaxResult ok = app.leaveWish(PLAYER, SESSION, "第一句");
+        assertEquals(200, ok.get("code"));
+        assertNull(data(ok).get("received"));
+    }
 }

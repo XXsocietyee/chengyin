@@ -4,8 +4,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -91,12 +94,18 @@ public class CmsPromoCodeServiceImpl implements ICmsPromoCodeService {
 
     @Override
     public CmsPromoCode validateAvailable(String rawCode) {
+        return validateAvailable(rawCode, null);
+    }
+
+    @Override
+    public CmsPromoCode validateAvailable(String rawCode, Long memberId) {
         String code = normalizeCode(rawCode);
         if (code == null) {
             throw new IllegalArgumentException("请输入优惠码");
         }
         CmsPromoCode record = promoCodeMapper.selectByCode(code);
-        if (record == null) {
+        // 绑定码(新人券)只给本人:别人拿到码也按无效处理,不透露码存在
+        if (record == null || (record.getAssignedMemberId() != null && !record.getAssignedMemberId().equals(memberId))) {
             throw new IllegalArgumentException("优惠码无效");
         }
         if (Integer.valueOf(CmsPromoCode.STATUS_USED).equals(record.getStatus())) {
@@ -122,6 +131,63 @@ public class CmsPromoCodeServiceImpl implements ICmsPromoCodeService {
         if (updated != 1) {
             throw new IllegalArgumentException("该优惠码已被使用或已失效");
         }
+    }
+
+    /* ---------- 新人 1 元券(业主 2026-12-13):注册后没买过票的新用户领一张只限本人的一口价 1 元码,结算页输入即用 ---------- */
+    static final BigDecimal NEWCOMER_PRICE = new BigDecimal("1.00");
+    static final String NEWCOMER_REMARK = "新人1元券";
+
+    @Override
+    public Map<String, Object> newcomerStatus(Long memberId) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("price", NEWCOMER_PRICE);
+        if (memberId == null || memberId <= 0) { out.put("state", "ineligible"); return out; }
+        CmsPromoCode mine = promoCodeMapper.selectByAssignedMember(memberId);
+        if (mine != null) return describe(out, mine);
+        out.put("state", promoCodeMapper.countPaidRegistrations(memberId) > 0 ? "ineligible" : "eligible");
+        return out;
+    }
+
+    @Override
+    public Map<String, Object> claimNewcomer(Long memberId) {
+        if (memberId == null || memberId <= 0) throw new IllegalArgumentException("请先登录");
+        CmsPromoCode mine = promoCodeMapper.selectByAssignedMember(memberId);
+        if (mine == null) {
+            if (promoCodeMapper.countPaidRegistrations(memberId) > 0) throw new IllegalArgumentException("新人券只给还没买过票的新用户");
+            mine = insertNewcomerCode(memberId);
+        }
+        return describe(new LinkedHashMap<>(Collections.singletonMap("price", (Object) NEWCOMER_PRICE)), mine);
+    }
+
+    private CmsPromoCode insertNewcomerCode(Long memberId) {
+        Date now = new Date();
+        for (int attempt = 0; attempt < 10; attempt++) {
+            CmsPromoCode item = new CmsPromoCode();
+            item.setCode(randomCode());
+            item.setFixedPrice(NEWCOMER_PRICE);
+            item.setStatus(CmsPromoCode.STATUS_UNUSED);
+            item.setRemark(NEWCOMER_REMARK);
+            item.setAssignedMemberId(memberId);
+            item.setCreateBy("newcomer");
+            item.setCreateTime(now);
+            try {
+                promoCodeMapper.insertPromoCode(item);
+                return item;
+            } catch (DuplicateKeyException duplicate) {
+                // 两种撞键:同一会员并发领取(唯一键 assigned_member_id)→ 用先到的那张;随机码撞号 → 换一个再试
+                CmsPromoCode winner = promoCodeMapper.selectByAssignedMember(memberId);
+                if (winner != null) return winner;
+            }
+        }
+        throw new IllegalStateException("领取失败，请重试");
+    }
+
+    private static Map<String, Object> describe(Map<String, Object> out, CmsPromoCode code) {
+        boolean used = Integer.valueOf(CmsPromoCode.STATUS_USED).equals(code.getStatus());
+        boolean voided = Integer.valueOf(CmsPromoCode.STATUS_VOIDED).equals(code.getStatus());
+        out.put("state", used ? "used" : voided ? "ineligible" : "claimed");
+        if (!voided) out.put("code", code.getCode());
+        return out;
     }
 
     @Override

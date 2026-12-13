@@ -10,6 +10,7 @@ page { background: var(--xm-bg); }
 .xcs__lead { display: flex; flex-direction: column; gap: 12rpx; margin: 12rpx 8rpx 31rpx; color: var(--xm-ink); }
 .xcs__lead-b { font-size: var(--xm-f22); font-weight: 700; line-height: 1.2; }
 .xcs__lead-s { font-size: var(--xm-f13); font-weight: 500; line-height: 1.6; color: var(--xm-mute); }
+.xcs__pulse { font-size: var(--xm-f13); font-weight: 600; line-height: 1.6; color: var(--xm-ink); }
 .xcs__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19rpx; }
 .xcs__c { position: relative; height: 288rpx; border-radius: var(--xm-r20); overflow: hidden; background: var(--xm-ctl); color: var(--xm-white);
   opacity: 0; transform: translateY(35rpx) scale(.97); transition: opacity .5s, transform .7s cubic-bezier(.22, 1.18, .36, 1); transition-delay: calc(var(--i) * 40ms); }

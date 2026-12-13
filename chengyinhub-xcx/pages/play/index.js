@@ -8857,6 +8857,7 @@ Page({
       if ((!game || !game.previewKitAction(evt)) && !auto) cyToast('预览中可跳过此玩法');
       return;
     }
+    if (evt.action === 'choose' && this._kit().type === 'branch' && this._xmasDuskBlocked()) return;   // 圣诞颂歌:结局天黑后(17:30)才能选
     switch (evt.action) {
       case 'reference': this._stageEvent('material_view', this._kit().nodeId); return;   // CG-10-D-3:看资料图(#866 material_view)
       case 'hint': this.openHelpPanel(); return;   // 原型 hints.js:选项题卡里那行「要个提示」,开同一个提示弹层
@@ -9656,7 +9657,7 @@ Page({
       if (!res || !(res.code == 200 || res.code == '200')) { finish(); return; }
       // 没配结局的路线也给同一张「本局完成」卡(标题取主题名,档案取本局走过的站),不是只有故事路线才有
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
-      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '' };
+      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' };
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
       const card = () => { if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };

@@ -1359,7 +1359,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
 
         BigDecimal couponDeductYuan = BigDecimal.ZERO; // 券为商家核销型，不抵扣报名支付
         BigDecimal payAmount = aggregatePayable.setScale(2, BigDecimal.ROUND_HALF_UP);
-        com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw);
+        com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw, memberId);
         if (promo != null) {
             BigDecimal promoPay = applyPromoCap(payAmount, promo);
             if (promoPay.compareTo(payAmount) < 0) {
@@ -1446,7 +1446,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         com.chengyinhub.business.platformpass.PlatformPassService.Coverage passCoverage =
                 platformPassCoverage(memberId, topic, freeTopic);
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
-        com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw);
+        com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw, memberId);
         if (promo != null) {
             price = applyPromoCap(price, promo);
         }
@@ -1793,14 +1793,14 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         return Md5Utils.hash(canonical);
     }
 
-    private com.chengyinhub.business.domain.CmsPromoCode resolvePromoCode(String rawCode) {
+    private com.chengyinhub.business.domain.CmsPromoCode resolvePromoCode(String rawCode, Long memberId) {
         if (isBlank(rawCode)) {
             return null;
         }
         if (promoCodeService == null) {
             throw new IllegalArgumentException("优惠码服务暂不可用");
         }
-        return promoCodeService.validateAvailable(rawCode);
+        return promoCodeService.validateAvailable(rawCode, memberId);
     }
 
     private BigDecimal applyPromoCap(BigDecimal currentPayAmount, com.chengyinhub.business.domain.CmsPromoCode promo) {
@@ -2333,7 +2333,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (originalActivity != null) {
             RegistrationTopicFence.requireCurrentActivity(originalActivity, cmsActivityMapper);
         }
-        com.chengyinhub.business.domain.CmsPromoCode promoCode = resolvePromoCode(request.getPromoCode());
+        com.chengyinhub.business.domain.CmsPromoCode promoCode = resolvePromoCode(request.getPromoCode(), memberId);
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             if (waitlistClaim != null) throw new RuntimeException("自玩通行证不支持候补 offer");
             created.add(createSelfPlayPassInternal(memberId, request.getOwnerId(),

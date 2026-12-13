@@ -42,6 +42,17 @@ public class CmsPromoCode extends BaseEntity {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private Date usedTime;
 
+    /** 只限此会员使用(新人券,migration_20261213);null = 任何人可用 */
+    private Long assignedMemberId;
+
+    public Long getAssignedMemberId() {
+        return assignedMemberId;
+    }
+
+    public void setAssignedMemberId(Long assignedMemberId) {
+        this.assignedMemberId = assignedMemberId;
+    }
+
     public Long getId() {
         return id;
     }

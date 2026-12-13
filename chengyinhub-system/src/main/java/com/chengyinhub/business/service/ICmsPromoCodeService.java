@@ -12,6 +12,15 @@ public interface ICmsPromoCodeService {
 
     CmsPromoCode validateAvailable(String rawCode);
 
+    /** 同上,并核对绑定码只给绑定的会员用(新人券);memberId 为空时绑定码一律无效 */
+    CmsPromoCode validateAvailable(String rawCode, Long memberId);
+
+    /** 新人 1 元券的状态:eligible / claimed(带码)/ used / ineligible */
+    java.util.Map<String, Object> newcomerStatus(Long memberId);
+
+    /** 领取新人 1 元券(幂等:已领过返回同一张) */
+    java.util.Map<String, Object> claimNewcomer(Long memberId);
+
     void consumeOrThrow(String rawCode, Long memberId, Long registrationId, String registrationNo);
 
     boolean voidUnused(Long id);

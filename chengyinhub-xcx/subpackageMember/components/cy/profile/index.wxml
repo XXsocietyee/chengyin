@@ -120,6 +120,13 @@
         <view class="pc-more" wx:if="{{!isSelf && !viewingOwn}}" bindtap="openMoreMenu" hover-class="pc-btn-press" aria-role="button" aria-label="打开更多操作"><cy-icon name="more" size="32" /></view>
       </view>
 
+      <!-- 新人 1 元券(业主 2026-12-13):只给本人、还没买过票的新用户;领了显示码,点一下复制 -->
+      <view class="pc-newbie" wx:if="{{isSelf && !isMerchantView && (newcomer.state === 'eligible' || newcomer.state === 'claimed')}}">
+        <view class="pc-newbie-main"><text class="pc-newbie-t">新人 1 元券</text><text wx:if="{{newcomer.state === 'claimed'}}" class="pc-newbie-code" user-select>{{newcomer.code}}</text></view>
+        <view wx:if="{{newcomer.state === 'eligible'}}" class="pc-newbie-btn" bindtap="claimNewcomer" hover-class="pc-btn-press" aria-role="button" aria-label="领取新人 1 元券" aria-busy="{{newcomerBusy}}">{{newcomerBusy ? '领取中…' : '领取'}}</view>
+        <view wx:else class="pc-newbie-btn" bindtap="copyNewcomer" hover-class="pc-btn-press" aria-role="button" aria-label="复制券码 {{newcomer.code}}">复制</view>
+      </view>
+
       <!-- ⓪ 门店 AI 形象(npc_profile 里 scope 2「门店分身」,后台配):像素分身静态出场,不接对话。
            ★ 刻意放在 tab 之上而不是「关于」里:他人视角默认落在 posts(见 index.js 的 activeTab 兜底),
              挂进「关于」等于只有点过那个 tab 的人才看得见,形象就白配了。

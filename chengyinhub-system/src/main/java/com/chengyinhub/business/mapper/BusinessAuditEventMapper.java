@@ -32,4 +32,16 @@ public interface BusinessAuditEventMapper {
                                             @Param("targetId") Long targetId);
 
     List<BusinessAuditEvent> selectAuditLogPage(BusinessAuditLogQueryDTO query);
+
+    /** 圣诞寻树:点亮的树总数与今天的数(total / today) */
+    java.util.Map<String, Object> countXmasTreesLit();
+
+    /** 圣诞寻树:各城市点亮的树(cityCode / lit) */
+    List<java.util.Map<String, Object>> countXmasTreesLitByCity();
+
+    /** 圣诞寻树:两个结局各多少人(ending / n) */
+    List<java.util.Map<String, Object>> countXmasEndings();
+
+    /** 圣诞寻树:最近 200 条别人留在树下的祝福 */
+    List<BusinessAuditEvent> selectRecentXmasWishes(@Param("memberId") Long memberId);
 }

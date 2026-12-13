@@ -670,7 +670,12 @@ Component({
       try { audio.stop(); audio.destroy(); } catch (e) { /* 已销毁 */ }
       if (!this._detached) this.setData({ playingDrawId: '' });
     },
-    choose(e) { this.action('CHOOSE', { optionId: e.currentTarget.dataset.id }); },
+    choose(e) {
+      // 圣诞颂歌结局 17:30 后才能选(宿主页没这个钩子就照常)
+      const host = typeof getCurrentPages === 'function' ? getCurrentPages().slice(-1)[0] : null;
+      if (host && typeof host._xmasDuskBlocked === 'function' && host._xmasDuskBlocked()) return;
+      this.action('CHOOSE', { optionId: e.currentTarget.dataset.id });
+    },
     completeUnit() {
       const state = this.data.state || {};
       // unitId 也必须稳定：带时间戳的话重试会申报成「另一个轮次」，

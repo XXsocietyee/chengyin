@@ -1,0 +1,14 @@
+/* 字号 / 颜色 / 圆角读外层收尾页 .xf 上的 --xe-*(自定义属性穿过组件边界继承) */
+:host { display: block; width: 100%; text-align: center; }
+.xw-night, .xw-pulse, .xw-wish { width: 100%; display: flex; flex-direction: column; }
+.xw-night { margin-top: 46rpx; gap: 12rpx; }
+.xw-k { font-size: var(--xe-f15); font-weight: 600; letter-spacing: 2rpx; }
+.xw-p { font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
+.xw-pulse { margin-top: 39rpx; gap: 8rpx; font-size: var(--xe-f14); line-height: 42rpx; color: var(--xe-w80); }
+.xw-wish { margin-top: 46rpx; gap: 19rpx; }
+.xw-in { height: 100rpx; padding: 0 31rpx; border-radius: var(--xe-r14); background: var(--xe-w07); font-size: var(--xe-f15); text-align: left; }
+.xw-btn { height: 100rpx; border-radius: var(--xe-r26); border: 2rpx solid var(--xe-w80); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f16); font-weight: 600; }
+.xw-btn.is-busy { opacity: .5; }
+.xw-pressed { opacity: .7; }
+.xw-got { font-size: var(--xe-f16); line-height: 50rpx; }
+.xw-from { font-size: var(--xe-f14); color: var(--xe-w80); }

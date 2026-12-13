@@ -15,6 +15,7 @@ Page({
     ready: false,
     rm: false,
     coverBad: false,   // 插画没传到 OSS / 加载失败:只剩夜色渐变
+    pulse: '',         // 全国的圣诞树(2026-12-13):读不到就不出这一行
   },
   onLoad() {
     if (readReducedMotion()) this.setData({ rm: true, ready: true })
@@ -24,6 +25,11 @@ Page({
     if (!this.data.ready) setTimeout(() => this.setData({ ready: true }), 16)
   },
   onShow() {
+    app.sendRequest({ url: '/api/xmas-card/pulse', method: 'POST', auth: false, hideLoading: true, silentError: true, data: {},
+      success: (res) => {
+        const d = res && res.code == 200 && res.data, trees = d ? Number(d.trees) || 0 : 0
+        if (trees) this.setData({ pulse: '全国已点亮 ' + trees.toLocaleString('en-US') + ' 棵树' + (Number(d.today) ? ' · 今天 ' + Number(d.today).toLocaleString('en-US') + ' 棵' : '') })
+      } })
     this.setData({ cities: picker.listedCities(picker.readCol()).map((c, i) => Object.assign(c, { bad: !!(this.data.cities[i] && this.data.cities[i].bad) })) })
   },
   onCoverError() { this.setData({ coverBad: true }) },

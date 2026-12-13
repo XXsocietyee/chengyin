@@ -1,5 +1,12 @@
 {
   "component": true,
   "styleIsolation": "apply-shared",
-  "usingComponents": { "cy-icon": "/components/cy/icon/index", "proto-sheet": "/components/proto-pop/sheet/index" }
+  "usingComponents": {
+    "cy-icon": "/components/cy/icon/index",
+    "proto-sheet": "/components/proto-pop/sheet/index",
+    "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index"
+  },
+  "componentPlaceholder": {
+    "cy-xmas-wish": "view"
+  }
 }
