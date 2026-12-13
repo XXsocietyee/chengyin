@@ -1676,10 +1676,11 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     private List<CmsTopicNode> linearSessionNodes(TopicRouteSession session, List<CmsTopicNode> liveNodes) {
         Map<Long, String> frozen = readEngineState(session.getStateJson()).getNodeStates();
         if (frozen == null || frozen.isEmpty()) return liveNodes; // Pre-snapshot compatibility.
-        Map<Long, CmsTopicNode> available = new LinkedHashMap<Long, CmsTopicNode>();
-        for (CmsTopicNode node : liveNodes) available.put(node.getId(), node);
+        // state_json 是 MySQL JSON 列:对象键会被重排(先按长度再按字典序),读回来的 nodeStates 键序就是 id 序,
+        // 不是开局时的游玩顺序。冻结表只定「这一局有哪些站」,顺序跟当前游玩顺序(章节 sort_id → 节点 sort_id → id)。
+        // 否则 id 大但排在前面的站(圣诞颂歌第二节末的幽灵选择站、编辑器里调过顺序的站)会被排到最后。
         List<CmsTopicNode> ordered = new ArrayList<CmsTopicNode>();
-        for (Long id : frozen.keySet()) if (available.containsKey(id)) ordered.add(available.get(id));
+        for (CmsTopicNode node : liveNodes) if (frozen.containsKey(node.getId())) ordered.add(node);
         return ordered;
     }
 
