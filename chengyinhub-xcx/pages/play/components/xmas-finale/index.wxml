@@ -26,8 +26,8 @@
 
   <view wx:else class="xdone xe {{sheetOn ? 'in' : ''}}">
     <!-- 圣诞颂歌收尾页(业主 12-10 定稿 xm-finale):深炭底、亮色字标、2027(写法 A)、金色分隔、祝福、参加圣诞抽奖、我的圣诞卡、图鉴、再走一条 -->
-    <scroll-view scroll-y="{{!lotShow}}" class="xe-sc" enhanced show-scrollbar="{{false}}">
-      <view class="xe-in" style="padding-top: {{navTop + 44}}px;">
+    <view class="xe-sc"><!-- 业主 12-14:收尾页一屏放下,不上下滚 -->
+      <view class="xe-in" style="padding-top: {{navTop + 36}}px;">
         <image class="xe-logo" src="{{xe.logoLight}}" mode="aspectFit" aria-label="Merry Christmas" />
         <view class="xy" aria-label="{{ev.year}}"><text class="xy-k" aria-hidden="true">{{ev.kick}}</text><text class="xy-n" aria-hidden="true">{{ev.year}}</text></view>
         <image class="xe-div" src="{{xe.div1}}" mode="aspectFit" aria-hidden="true" />
@@ -37,14 +37,14 @@
 {{ev.wish}}</text>
         <text class="xe-sig">城瘾 · 圣诞颂歌</text>
         <image class="xe-div" src="{{xe.div2}}" mode="aspectFit" aria-hidden="true" />
-        <view class="xe-acts">
-          <view class="xe-btn xe-btn--gold" bindtap="openLottery" aria-role="button" aria-label="领圣诞照片卡" hover-class="cy-pressed" hover-stay-time="80">领圣诞照片卡</view>
-          <view class="xe-row" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text>我的圣诞卡</text><view class="xe-v"><text>{{cards.length}}</text><cy-icon name="chevron-right" size="28" /></view></view>
-          <view wx:if="{{info.city}}" class="xe-row" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text>{{info.city}}图鉴</text><view class="xe-v"><text>{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text><cy-icon name="chevron-right" size="28" /></view></view>
-          <view class="xe-btn2" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80">再走一条</view>
+        <view class="xe-acts"><!-- 业主 12-14:四颗按钮横排 -->
+          <view class="xe-tile xe-tile--gold" bindtap="openLottery" aria-role="button" aria-label="领圣诞照片卡" hover-class="cy-pressed" hover-stay-time="80"><text class="xe-tl">照片卡</text><text class="xe-ts">领取</text></view>
+          <view class="xe-tile" bindtap="openCards" aria-role="button" aria-label="我的圣诞卡，{{cards.length}} 张" hover-class="cy-pressed" hover-stay-time="80"><text class="xe-tl">我的圣诞卡</text><text class="xe-ts">{{cards.length}} 张</text></view>
+          <view wx:if="{{info.city}}" class="xe-tile" bindtap="openBook" aria-role="button" aria-label="{{info.city}}图鉴，已点亮 {{info.got}} 棵" hover-class="cy-pressed" hover-stay-time="80"><text class="xe-tl">{{info.city}}图鉴</text><text class="xe-ts">{{info.got}}{{info.total ? ' / ' + info.total : ''}}</text></view>
+          <view class="xe-tile" bindtap="walkAnother" aria-role="button" aria-label="再走一条" hover-class="cy-pressed" hover-stay-time="80"><text class="xe-tl">再走一条</text><text class="xe-ts">换条路线</text></view>
         </view>
       </view>
-    </scroll-view>
+    </view>
     <view class="xe-back" style="top: {{navTop}}px;" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cy-pressed" hover-stay-time="80"><view class="xe-backc"><cy-icon name="back" size="36" /></view></view>
 
     <!-- 圣诞抽奖(xm-pop):app 标准底部卡 proto-sheet(中性浅卡,抓手 / 圆角 / 留白 / 右上关闭与其他底部卡同一套),从「参加圣诞抽奖」长出;
@@ -53,8 +53,8 @@
       <view class="xp" style="width: {{lot.size + 46}}rpx;">
         <view class="xp-card">
           <view class="xp-hd"><image class="xp-logo" src="{{xe.logoDark}}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError" aria-label="Merry Christmas" /><text class="xp-t">圣诞照片卡</text><text class="xp-codev" user-select aria-label="领取码 {{info.code}}">{{info.code}}</text></view>
-          <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx; grid-template-columns: repeat({{lot.cols}}, 1fr);" role="list" aria-label="这一晚拍的 {{lot.count}} 张照片">
-            <view wx:for="{{lot.cells}}" wx:key="k" class="xp-ph" style="width: {{lot.cell}}rpx; height: {{lot.cell}}rpx;" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view>
+          <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx;" role="list" aria-label="{{lot.story ? '这一晚走过的树' : '这一晚拍的 ' + lot.count + ' 张照片'}}">
+            <view wx:for="{{lot.rows}}" wx:for-item="r" wx:key="k" class="xp-row" style="height: {{r.h}}rpx;"><view wx:for="{{r.cells}}" wx:key="k" class="xp-ph" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view></view>
           </view>
           <view class="xp-meta"><text>{{ev.meta}}</text><text class="xp-n">{{ev.count}}</text></view>
         </view>

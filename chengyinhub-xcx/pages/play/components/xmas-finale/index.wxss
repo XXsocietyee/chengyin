@@ -74,8 +74,9 @@
 .xp-logo { flex: none; flex-shrink: 0; width: 123rpx; min-width: 123rpx; height: 62rpx; display: block; } /* 64×32px 鹿角字标,宽高写死(行内也写),白卡标题行最左 */
 .xp-t { flex: 1; text-align: left; font-size: var(--xp-f18); font-weight: 700; letter-spacing: 6rpx; }
 .xp-codev { flex: none; font-size: var(--xp-f15); font-weight: 700; letter-spacing: 2rpx; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.xp-grid { margin-top: 23rpx; display: grid; gap: 8rpx; overflow: hidden; }
-.xp-ph { overflow: hidden; border-radius: var(--xp-r3); background: var(--xp-empty); }
+.xp-grid { margin-top: 23rpx; display: flex; flex-direction: column; gap: 8rpx; overflow: hidden; }
+.xp-row { display: flex; gap: 8rpx; }
+.xp-ph { flex: 1; min-width: 0; height: 100%; overflow: hidden; border-radius: var(--xp-r3); background: var(--xp-empty); }
 .xp-img { width: 100%; height: 100%; display: block; }
 .xp-meta { margin-top: 23rpx; height: 30rpx; display: flex; justify-content: space-between; align-items: center; font-size: var(--xp-f11); line-height: 30rpx; color: var(--xp-sub); }
 .xp-n { font-variant-numeric: tabular-nums; }
@@ -124,3 +125,21 @@
 .xe-badge__t { display: flex; flex-direction: column; align-items: flex-start; gap: 6rpx; text-align: left; }
 .xe-badge__k { font-size: var(--xe-f10); letter-spacing: 4rpx; color: var(--xe-gold80); }
 .xe-badge__n { font-size: var(--xe-f16); font-weight: 600; color: var(--xe-white); }
+
+/* 业主 12-14:收尾页一屏放下(不滚),按钮四颗横排;字标 / 年份 / 分隔线收紧一档,小屏也放得下 */
+.xe-sc { overflow: hidden; }
+.xe-in { height: 100%; padding-bottom: calc(46rpx + env(safe-area-inset-bottom)); }
+.xe-logo { width: 215rpx; height: 108rpx; }
+.xy { margin: 23rpx 0 4rpx; }
+.xy-n { font-size: 146rpx; }
+.xe-div { width: 400rpx; height: 66rpx; margin: 19rpx 0; }
+.xe-badge { margin: 4rpx 0 23rpx; }
+.xe-p { margin-top: 15rpx; }
+.xe-sig { margin-top: 19rpx; }
+.xe-acts { flex-direction: row; gap: 15rpx; margin-top: auto; }
+.xe-tile { flex: 1; min-width: 0; height: 123rpx; border-radius: var(--xe-r14); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6rpx; background: var(--xe-w07); }
+.xe-tile--gold { background: var(--xe-gold); color: var(--xe-bg); }
+.xe-tl { font-size: var(--xe-f14); font-weight: 600; white-space: nowrap; }
+.xe-ts { font-size: var(--xe-f10); letter-spacing: 1rpx; color: var(--xe-w60); }
+.xe-tile--gold .xe-ts { color: var(--xe-bg); opacity: .7; }
+.xe-tile:not(.cy-pressed) { transition: var(--cy-tr-release); }

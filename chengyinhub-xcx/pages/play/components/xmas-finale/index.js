@@ -118,7 +118,7 @@ Component({
       XE.ensureFont();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
-        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen())) });
+        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen()), (info.tiles || []).map((t) => t.src)) });
       if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
       this._buzz();
     },
@@ -209,18 +209,19 @@ Component({
     /** 圣诞抽奖白卡(xm-pop .xp-card,原型 354px 宽)按原型排版放大到 W 宽:字标 + 圣诞抽奖 + 抽奖码、照片方阵、城市 · 圣诞颂歌 · 日期 / 棵树 · 张。
      *  只画白卡,不画卡外的三步和按钮。 */
     _lotImage() {
-      const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
+      const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos, 0, (info.tiles || []).map((t) => t.src)), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
       const S = W / LOT_PX, P = 12, IN = LOT_PX - P * 2, GRID_TOP = P + 32 + 10, META_Y = GRID_TOP + IN + 10 + 8;
       const LH = Math.round((META_Y + 8 + 10) * S);
-      const cols = lot.cols, gap = 4, cell = (IN - gap * (cols - 1)) / cols;
-      return this._paint('lot', W, LH, [(this.data.xe || {}).logoDark || XE.asset('logo-dark.png')].concat(lot.cells.map((c) => c.src)), (x, [logo, ...ims], { cover }) => {
+      const gap = 4, R = lot.rows.length || 1, rh = (IN - gap * (R - 1)) / R, cells = [];
+      lot.rows.forEach((r, ri) => { const cw = (IN - gap * (r.cells.length - 1)) / r.cells.length; r.cells.forEach((c, j) => cells.push({ src: c.src, x: P + j * (cw + gap), y: GRID_TOP + ri * (rh + gap), w: cw })); });
+      return this._paint('lot', W, LH, [(this.data.xe || {}).logoDark || XE.asset('logo-dark.png')].concat(cells.map((c) => c.src)), (x, [logo, ...ims], { cover }) => {
         const spaced = (t, px, py, sp, right) => { const cs = String(t).split(''), ws = cs.map((c) => x.measureText(c).width); let cx = right ? px - ws.reduce((a, b) => a + b, 0) - sp * (cs.length - 1) : px; cs.forEach((c, i) => { x.fillText(c, cx, py); cx += ws[i] + sp; }); };
         x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, LH); /* ds-ok 抽奖白卡(原型 .xp-card #fff),canvas 读不到 CSS token */
         if (logo) { const lw = 64 * S, lh = Math.min(32 * S, lw * logo.height / logo.width); x.drawImage(logo, P * S, (P + 16) * S - lh / 2, lw, lh); }
         x.textBaseline = 'middle'; x.textAlign = 'left';
         x.fillStyle = '#000000'; x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; spaced('圣诞照片卡', (P + 64 + 8) * S, (P + 16) * S, 3 * S); /* ds-ok 原型 .xp-t */
         x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; spaced(info.code || '', (LOT_PX - P) * S, (P + 16) * S, 1 * S, true);
-        lot.cells.forEach((c, i) => cover(ims[i], (P + (i % cols) * (cell + gap)) * S, (GRID_TOP + Math.floor(i / cols) * (cell + gap)) * S, cell * S, cell * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
+        cells.forEach((c, i) => cover(ims[i], c.x * S, c.y * S, c.w * S, rh * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
         x.fillStyle = '#616161'; x.font = Math.round(11 * S) + 'px sans-serif'; x.fillText(ev.meta, P * S, META_Y * S); /* ds-ok 原型 .xp-meta */
         x.textAlign = 'right'; x.fillText(ev.count, (LOT_PX - P) * S, META_Y * S);
       });

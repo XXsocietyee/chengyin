@@ -51,16 +51,21 @@ function fitSize(screen) {
   return Math.max(MIN_RPX, Math.min(CARD_RPX, Math.floor(avail)));
 }
 
-/** 固定大小的正方形网格:列数 3 / 4 / 5,超过 25 张取最近 25 张;size 为方阵边长、cell 为每格边长(rpx) */
-function grid(photos, size) {
+/** 业主 12-14:整局只有几张照片 —— 方阵按张数排、不留空格(1 大 / 2 并排 / 3 = 1 宽 + 2 / 4 = 2×2 / 5 = 2 + 3 / 再多每行 3,10 张起每行 4–5);
+ *  方阵仍是 size×size 的正方形(弹窗一屏放下)。一张都没拍时用各站的故事插画(fallback)。
+ *  返回 rows:[{ k, h(rpx), cells:[{k, src}] }];cols = 最多一行几张 */
+const ROWS = { 1: [1], 2: [2], 3: [1, 2], 4: [2, 2], 5: [2, 3], 6: [3, 3], 7: [2, 2, 3], 8: [3, 2, 3], 9: [3, 3, 3] };
+function grid(photos, size, fallback) {
   const side = size > 0 ? size : CARD_RPX;
-  const all = (photos || []).filter(Boolean);
+  const own = (photos || []).filter(Boolean);
+  const all = own.length ? own : (fallback || []).filter(Boolean);
   const list = all.length > MAX_PHOTOS ? all.slice(all.length - MAX_PHOTOS) : all;
-  const n = list.length, cols = n <= 9 ? 3 : n <= 16 ? 4 : 5;
-  const cell = Math.floor(((side - GAP_RPX * (cols - 1)) / cols) * 100) / 100;
-  const cells = [];
-  for (let i = 0; i < cols * cols; i++) cells.push({ k: i, src: list[i] || '' });
-  return { cols, cell, size: side, cells, count: all.length };
+  const n = list.length, per = n <= 16 ? 4 : 5;
+  const spec = n === 0 ? [] : ROWS[n] || Array.from({ length: Math.ceil(n / per) }, (_, r) => Math.min(per, n - r * per));
+  const h = spec.length ? Math.floor(((side - GAP_RPX * (spec.length - 1)) / spec.length) * 100) / 100 : side;
+  let i = 0;
+  const rows = spec.map((m, r) => ({ k: r, h, cells: Array.from({ length: m }, () => ({ k: i, src: list[i++] })) }));
+  return { cols: spec.length ? Math.max(...spec) : 0, size: side, rows, count: own.length, story: !own.length && n > 0 };
 }
 
 let fontState = 'idle';   // idle | loading | loaded | failed
