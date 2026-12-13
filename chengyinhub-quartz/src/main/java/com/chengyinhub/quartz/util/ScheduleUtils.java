@@ -54,7 +54,8 @@ public class ScheduleUtils
             Map.entry("verificationQrcodeRepairTask.repairMissing()", "com.chengyinhub.business.task.VerificationQrcodeRepairTask"),
             Map.entry("withdrawReconciliationTask.run()", "com.chengyinhub.business.task.WithdrawReconciliationTask"),
             Map.entry("withdrawTransferQueryTask.run()", "com.chengyinhub.business.task.WithdrawTransferQueryTask"),
-            Map.entry("wxTradeBillDownloadTask.download()", "com.chengyinhub.business.task.WxTradeBillDownloadTask"));
+            Map.entry("wxTradeBillDownloadTask.download()", "com.chengyinhub.business.task.WxTradeBillDownloadTask"),
+            Map.entry("xmasPromiseRemindTask.run()", "com.chengyinhub.business.task.XmasPromiseRemindTask"));
     private static final Logger log = LoggerFactory.getLogger(ScheduleUtils.class);
 
     /**

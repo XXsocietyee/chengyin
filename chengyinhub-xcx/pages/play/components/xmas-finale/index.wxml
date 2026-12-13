@@ -33,8 +33,9 @@
         <image class="xe-div" src="{{xe.div1}}" mode="aspectFit" aria-hidden="true" />
         <view class="xe-badge" aria-label="{{ev.badge.k}}，徽章 {{ev.badge.name}}"><text class="xe-badge__g" aria-hidden="true">{{ev.badge.glyph}}</text><view class="xe-badge__t"><text class="xe-badge__k">{{ev.badge.k}}</text><text class="xe-badge__n">{{ev.badge.name}}</text></view></view>
         <text class="xe-h">{{ev.head}}</text>
-        <text class="xe-p">{{ev.line}}
-{{ev.wish}}</text>
+        <text class="xe-p">{{ev.p}}</text>
+        <text wx:if="{{ev.say}}" class="xe-say">「{{ev.say}}」</text><!-- Lane D:玩家自己写下的那一句替掉通用祝福 -->
+        <cy-xmas-promise wx:if="{{ev.say}}" info="{{info}}" /><!-- 收好这一句 + 明年的今天提醒(playkit 分包) -->
         <text class="xe-sig">城瘾 · 圣诞颂歌</text>
         <image class="xe-div" src="{{xe.div2}}" mode="aspectFit" aria-hidden="true" />
         <view class="xe-acts"><!-- 业主 12-14:四颗按钮横排 -->
@@ -56,6 +57,7 @@
           <view class="xp-grid" style="width: {{lot.size}}rpx; height: {{lot.size}}rpx;" role="list" aria-label="{{lot.story ? '这一晚走过的树' : '这一晚拍的 ' + lot.count + ' 张照片'}}">
             <view wx:for="{{lot.rows}}" wx:for-item="r" wx:key="k" class="xp-row" style="height: {{r.h}}rpx;"><view wx:for="{{r.cells}}" wx:key="k" class="xp-ph" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view></view>
           </view>
+          <text wx:if="{{ev.say}}" class="xp-say">「{{ev.say}}」</text>
           <view class="xp-meta"><text>{{ev.meta}}</text><text class="xp-n">{{ev.count}}</text></view>
         </view>
         <view class="xp-steps"><text>保存图片</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>分享给朋友</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>凭领取码联系客服</text></view>
@@ -76,7 +78,7 @@
           <scroll-view scroll-y class="xdone__list" enhanced show-scrollbar="{{false}}">
             <view wx:for="{{cards}}" wx:key="no" class="xdone__card" aria-label="{{item.city}}{{item.route}}，领取码 {{item.code}}">
               <text class="xdone__n">{{cards.length - index}}</text>
-              <view class="xdone__m"><text class="xdone__mt">{{item.city ? item.city + ' · ' : ''}}{{item.route}}</text><text class="xdone__ms">{{item.date}} · {{item.no}}{{item.prize ? ' · ' + item.prize : ''}}</text></view>
+              <view class="xdone__m"><text class="xdone__mt">{{item.city ? item.city + ' · ' : ''}}{{item.route}}</text><text class="xdone__ms">{{item.date}} · {{item.no}}{{item.prize ? ' · ' + item.prize : ''}}</text><text wx:if="{{item.say}}" class="xdone__say">「{{item.say}}」</text></view>
               <text class="xdone__code" user-select>{{item.code}}</text>
             </view>
             <text wx:if="{{!cards.length}}" class="xsh__empty">走完一条路线就会有一张</text>

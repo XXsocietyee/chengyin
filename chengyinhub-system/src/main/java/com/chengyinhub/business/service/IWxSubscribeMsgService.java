@@ -103,4 +103,13 @@ public interface IWxSubscribeMsgService {
 
     /** 专用召回模板是否已配置；未就绪时调度不得消耗重试次数。 */
     boolean isRoamRecallReady();
+
+    /**
+     * 圣诞颂歌「明年的今天」:玩家去年走完时写下给明年的约定并同意了一次性订阅,到这一天提醒一次,点开回到圣诞寻树选城页看那句话。
+     * 消息里不放玩家写的原话(只说有一句话在等你)。未配模板 tplXmasPromise / 无 openid → false。
+     */
+    default boolean notifyXmasPromise(Long memberId, String dateText) { return false; }
+
+    /** 「明年的今天」模板是否已配置;未就绪时定时任务不领取、不消耗。 */
+    default boolean isXmasPromiseReady() { return false; }
 }

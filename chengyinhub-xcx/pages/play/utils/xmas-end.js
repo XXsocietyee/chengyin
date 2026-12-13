@@ -16,6 +16,7 @@ const GAP_RPX = 8;      // 原型 .xp-grid gap 4px
  * + 三步 31+34 + 按钮 31+92 + 卡底内边距 58 + 余量 16 */
 const CHROME_RPX = 25 + 31 + 73 + 46 + 62 + 23 + 53 + 65 + 123 + 58 + 16;
 const SHEET_TOP_RPX = 192;   // proto-sheet .sh max-height: calc(100% - 192rpx)
+const SAY_RPX = 15 + 80;     // 白卡里玩家自己的那一句(.xp-say:上距 15 + 两行 40×2);没写就没有这一行
 
 /** OSS 基址;harness(XMAS_END_BASE)可经 globalData.xmasEndBase 改成本机素材服务 */
 function base(app) {
@@ -43,11 +44,11 @@ function ownPhotos(nodes) {
 }
 
 /** 一屏放得下的方阵边长(rpx):屏高 - 卡离顶 - 安全区 - 其余部件,夹在 [MIN_RPX, CARD_RPX];不随照片张数变 */
-function fitSize(screen) {
+function fitSize(screen, say) {
   const s = screen || {};
   if (!(s.width > 0 && s.height > 0)) return CARD_RPX;
   const k = 750 / s.width;
-  const avail = s.height * k - SHEET_TOP_RPX - (Number(s.safeBottom) || 0) * k - CHROME_RPX;
+  const avail = s.height * k - SHEET_TOP_RPX - (Number(s.safeBottom) || 0) * k - CHROME_RPX - (say ? SAY_RPX : 0);
   return Math.max(MIN_RPX, Math.min(CARD_RPX, Math.floor(avail)));
 }
 
@@ -97,16 +98,19 @@ function view(info, now) {
   const walked = Number(i.walked) || 0, shot = photos.length;
   // 业主 12-14:两个结局各有自己的最后一页和徽章 —— 跟未来之灵 = 来年 · 一盏灯;跟过去之灵 = 今年 · 一页
   const past = i.endingKey === 'past', y = yearFor(i.date, now) - (past ? 1 : 0);
+  const wish = past ? '回头看看这一年，再接着往前走。' : '愿你和家人平安喜乐，把这一路的灯光带回家。';
+  const line = '这一晚，你们走过 ' + walked + ' 棵圣诞树' + (shot ? '，拍下 ' + shot + ' 张' : '') + '。';
+  const say = String(i.say || '').trim();   // Lane D:玩家这一局自己写下的那一句(xmas-words.sayFor);有就替掉通用祝福
   return {
     year: String(y), past,
     kick: past ? 'LOOKING BACK · MERRY CHRISTMAS' : 'MERRY CHRISTMAS · HAPPY NEW YEAR',
     head: past ? '圣诞快乐，谢谢这一年！' : '圣诞快乐，新年快乐！',
-    wish: past ? '回头看看这一年，再接着往前走。' : '愿你和家人平安喜乐，把这一路的灯光带回家。',
+    wish, say, p: say ? line : line + '\n' + wish,
     badge: { glyph: past ? '页' : '灯', name: past ? y + ' 年的一页' : y + ' 年的一盏灯', k: past ? '结局二 · 跟过去之灵' : '结局一 · 跟未来之灵' },
-    line: '这一晚，你们走过 ' + walked + ' 棵圣诞树' + (shot ? '，拍下 ' + shot + ' 张' : '') + '。',
+    line,
     meta: [i.city, '圣诞颂歌', i.date].filter(Boolean).join(' · '),
     count: walked + ' 棵树 · ' + shot + ' 张',
   };
 }
 
-module.exports = { OSS_BASE, FONT_FAMILY, FONT_FILE, MAX_PHOTOS, CARD_RPX, MIN_RPX, GAP_RPX, CHROME_RPX, fitSize, base, asset, yearFor, ownPhotos, grid, view, ensureFont, _fontReset, _fontState };
+module.exports = { OSS_BASE, FONT_FAMILY, FONT_FILE, MAX_PHOTOS, CARD_RPX, MIN_RPX, GAP_RPX, CHROME_RPX, SAY_RPX, fitSize, base, asset, yearFor, ownPhotos, grid, view, ensureFont, _fontReset, _fontState };

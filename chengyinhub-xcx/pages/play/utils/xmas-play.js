@@ -9,6 +9,7 @@ const toast = require('../../../utils/toast.js');
 const TOPICS = require('./xmas-topics.js');
 const XE = require('./xmas-end.js');
 const gate = require('../../../utils/xmas-gate.js');
+const XW = require('../../../utils/xmas-words.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
 const CARDS_KEY = 'cy_xmas_cards_v1';
@@ -120,9 +121,11 @@ function finaleModel(page, now) {
   const ending = String((page._lifeEndingMeta || {}).title || '');
   const code = String((page._lifeEndingMeta || {}).code || '').toUpperCase();
   const at = now || new Date();
+  const endingKey = code === 'XMAS_FUTURE' ? 'future' : code === 'XMAS_PAST' ? 'past' : '';
+  const words = XW.words(page._xmasNotes);   // 这一局留言站写下的话(_loadLifeEnding 读到的 archive.notes)
   return {
     show: true, runKey, routeSessionId: String((page._routeState || {}).sessionId || ''),
-    endingKey: code === 'XMAS_FUTURE' ? 'future' : code === 'XMAS_PAST' ? 'past' : '',
+    endingKey, say: XW.sayFor(words, endingKey) || (old && old.say) || '', promise: words.promise,
     night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,

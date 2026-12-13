@@ -103,7 +103,7 @@ Component({
       const info = this.data.info;
       if (!info || !this.data.goOn || this.data.flip) return;
       XP.saveCard({ runKey: info.runKey, no: info.no, code: info.code, date: info.date, city: info.city, route: info.route,
-        ending: info.ending, tiles: (info.tiles || []).map((t) => ({ name: t.name, own: t.own })), prize: info.prize ? info.prize.t : '' });
+        ending: info.ending, tiles: (info.tiles || []).map((t) => ({ name: t.name, own: t.own })), prize: info.prize ? info.prize.t : '', say: info.say || '' });
       this._snowOff = true;
       this._swingOff = true;
       clearTimeout(this._swingT);
@@ -118,7 +118,7 @@ Component({
       XE.ensureFont();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
-        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen()), (info.tiles || []).map((t) => t.src)) });
+        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen(), !!info.say), (info.tiles || []).map((t) => t.src)) });
       if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
       this._buzz();
     },
@@ -210,7 +210,8 @@ Component({
      *  只画白卡,不画卡外的三步和按钮。 */
     _lotImage() {
       const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos, 0, (info.tiles || []).map((t) => t.src)), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
-      const S = W / LOT_PX, P = 12, IN = LOT_PX - P * 2, GRID_TOP = P + 32 + 10, META_Y = GRID_TOP + IN + 10 + 8;
+      const say = ev.say ? '「' + ev.say + '」' : '', SAY_N = !say ? 0 : say.length > 24 ? 2 : 1;   // 玩家自己的那一句(同 .xp-say):最多两行,每行约 24 字
+      const S = W / LOT_PX, P = 12, IN = LOT_PX - P * 2, GRID_TOP = P + 32 + 10, SAY_Y = GRID_TOP + IN + 8, META_Y = SAY_Y + SAY_N * 20 + 10 + 8;
       const LH = Math.round((META_Y + 8 + 10) * S);
       const gap = 4, R = lot.rows.length || 1, rh = (IN - gap * (R - 1)) / R, cells = [];
       lot.rows.forEach((r, ri) => { const cw = (IN - gap * (r.cells.length - 1)) / r.cells.length; r.cells.forEach((c, j) => cells.push({ src: c.src, x: P + j * (cw + gap), y: GRID_TOP + ri * (rh + gap), w: cw })); });
@@ -222,6 +223,16 @@ Component({
         x.fillStyle = '#000000'; x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; spaced('圣诞照片卡', (P + 64 + 8) * S, (P + 16) * S, 3 * S); /* ds-ok 原型 .xp-t */
         x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; spaced(info.code || '', (LOT_PX - P) * S, (P + 16) * S, 1 * S, true);
         cells.forEach((c, i) => cover(ims[i], c.x * S, c.y * S, c.w * S, rh * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
+        if (SAY_N) {
+          x.fillStyle = '#262626'; x.font = Math.round(13 * S) + 'px serif'; /* ds-ok 收尾页炭黑,canvas 读不到 CSS token */
+          const out = [];
+          let cur = '';
+          for (const ch of say) { if (x.measureText(cur + ch).width > IN * S && cur) { out.push(cur); cur = ch; } else cur += ch; }
+          out.push(cur);
+          const rows = out.slice(0, SAY_N);
+          if (out.length > SAY_N) rows[SAY_N - 1] = rows[SAY_N - 1].slice(0, -2) + '…」';
+          rows.forEach((r, k) => x.fillText(r, P * S, (SAY_Y + 10 + k * 20) * S));
+        }
         x.fillStyle = '#616161'; x.font = Math.round(11 * S) + 'px sans-serif'; x.fillText(ev.meta, P * S, META_Y * S); /* ds-ok 原型 .xp-meta */
         x.textAlign = 'right'; x.fillText(ev.count, (LOT_PX - P) * S, META_Y * S);
       });

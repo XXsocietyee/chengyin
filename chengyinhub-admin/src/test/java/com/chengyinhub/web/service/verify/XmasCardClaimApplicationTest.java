@@ -308,4 +308,93 @@ class XmasCardClaimApplicationTest {
         assertEquals(200, ok.get("code"));
         assertNull(data(ok).get("received"));
     }
+
+    /* ---------- 玩家自己的话 + 明年的今天(Lane D,2026-12-14) ---------- */
+    private com.chengyinhub.business.service.IPlayJourneyStoryService story(List<Map<String, Object>> notes) {
+        com.chengyinhub.business.service.IPlayJourneyStoryService story = mock(com.chengyinhub.business.service.IPlayJourneyStoryService.class);
+        when(story.notesOf(eq(PLAYER), any())).thenReturn(notes);
+        ReflectionTestUtils.setField(app, "storyService", story);
+        return story;
+    }
+
+    private static Map<String, Object> note(String title, String text) {
+        Map<String, Object> n = new java.util.LinkedHashMap<>();
+        n.put("title", title); n.put("text", text);
+        return n;
+    }
+
+    @Test
+    void promiseKeepsOncePerRunWithoutCopyingTheTextAndRemindIsSeparate() {
+        story(List.of(note("写给小时候的自己", "别怕"), note("给明年的约定", "明年带爸妈来看树")));
+        AjaxResult kept = app.keepPromise(PLAYER, SESSION, false);
+        assertEquals(200, kept.get("code"));
+        assertEquals("2026-12-07", data(kept).get("due"));   // 2025-12-07 走完 → 明年的今天
+        assertEquals(false, data(kept).get("remind"));
+        assertEquals(200, app.keepPromise(PLAYER, SESSION, false).get("code"));   // 重进收尾页:不重复记
+        AjaxResult remind = app.keepPromise(PLAYER, SESSION, true);
+        assertEquals(true, data(remind).get("remind"));
+        assertEquals(1, stored.stream().filter(e -> "XMAS_PROMISE_KEPT".equals(e.getAction())).count());
+        assertEquals(1, stored.stream().filter(e -> "XMAS_REMIND".equals(e.getAction())).count());
+        for (BusinessAuditEvent e : stored) {
+            assertEquals("XMAS_PROMISE", e.getDomainType());
+            assertEquals(SESSION, e.getDomainId());
+            assertEquals(Long.valueOf(PLAYER), e.getOwnerMemberId());
+            assertFalse(e.getAfterJson().contains("明年带爸妈"), "正文只在留言站结果里,不复制进审计表");
+        }
+        assertEquals(true, data(app.keepPromise(PLAYER, SESSION, false)).get("remind"));   // 订过之后再进来仍是已订
+    }
+
+    @Test
+    void promiseRefusesStrangersUnfinishedRunsAndRunsWithoutWords() {
+        story(List.of(note("给明年的约定", "明年再来")));
+        assertEquals(500, app.keepPromise(0L, SESSION, true).get("code"));
+        assertEquals(500, app.keepPromise(8888L, SESSION, true).get("code"));
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED + 1);
+        assertEquals(500, app.keepPromise(PLAYER, SESSION, true).get("code"));
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        story(List.of());
+        assertEquals("这一局还没有写下的话", app.keepPromise(PLAYER, SESSION, true).get("msg"));
+        assertTrue(stored.isEmpty());
+    }
+
+    @Test
+    void promisesListsOnlyMyOwnXmasRunsWithTheirNotes() {
+        story(List.of(note("给明年的约定", "明年带爸妈来看树")));
+        BusinessAuditEvent mine = new BusinessAuditEvent();
+        mine.setDomainId(SESSION);
+        BusinessAuditEvent foreign = new BusinessAuditEvent();
+        foreign.setDomainId(9999L);   // 别人的局:selectAccessibleById 对我返回 null
+        when(audit.selectXmasPromises(PLAYER)).thenReturn(List.of(mine, foreign));
+        AjaxResult r = app.promises(PLAYER);
+        assertEquals(200, r.get("code"));
+        @SuppressWarnings("unchecked") List<Map<String, Object>> list = (List<Map<String, Object>>) r.get("data");
+        assertEquals(1, list.size());
+        assertEquals(SESSION, list.get(0).get("routeSessionId"));
+        assertEquals("2025-12-07", list.get(0).get("date"));
+        assertEquals("上海", list.get(0).get("city"));
+        @SuppressWarnings("unchecked") List<Map<String, Object>> notes = (List<Map<String, Object>>) list.get(0).get("notes");
+        assertEquals("明年带爸妈来看树", notes.get(0).get("text"));
+        assertEquals(500, app.promises(0L).get("code"));
+    }
+
+    @Test
+    void remindTaskClaimsOnceThenSendsAndSkipsWhenTemplateMissing() {
+        com.chengyinhub.business.service.IWxSubscribeMsgService wx = mock(com.chengyinhub.business.service.IWxSubscribeMsgService.class);
+        com.chengyinhub.business.task.XmasPromiseRemindTask task = new com.chengyinhub.business.task.XmasPromiseRemindTask(audit, wx);
+        BusinessAuditEvent due = new BusinessAuditEvent();
+        due.setDomainType("XMAS_PROMISE"); due.setDomainId(SESSION); due.setOwnerMemberId(PLAYER); due.setRelationId(TOPIC); due.setAction("XMAS_REMIND");
+        when(audit.selectDueXmasReminders()).thenReturn(List.of(due));
+
+        when(wx.isXmasPromiseReady()).thenReturn(false);
+        task.run();
+        verify(audit, never()).selectDueXmasReminders();
+        assertTrue(stored.isEmpty(), "没配模板:不领取、不消耗");
+
+        when(wx.isXmasPromiseReady()).thenReturn(true);
+        when(wx.notifyXmasPromise(eq(PLAYER), anyString())).thenReturn(true);
+        task.run();
+        task.run();   // 重跑 / 并发:唯一键挡下,只发一次
+        verify(wx, times(1)).notifyXmasPromise(eq(PLAYER), anyString());
+        assertEquals(1, stored.stream().filter(e -> "XMAS_REMIND_SENT".equals(e.getAction())).count());
+    }
 }

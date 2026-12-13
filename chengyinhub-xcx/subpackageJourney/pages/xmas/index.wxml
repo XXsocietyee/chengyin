@@ -5,6 +5,7 @@
   <!-- proto/nav-r7 原型 xmasCities .tophd:外观色玻璃圆返回钮 + 左对齐标题(样子在 ./cy-back.wxss),与胶囊同一中线 -->
   <view class="xm-back cyb cyb--at" style="top:{{statusBarHeight + navBarHeight / 2}}px" bindtap="goBack" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view><text class="xm-ttl cyb-t" style="top:{{statusBarHeight + navBarHeight / 2}}px">圣诞寻树</text>
   <view class="xcs__body" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
+    <view wx:if="{{vow}}" class="xcs__vow" aria-label="{{vow.year}} 年圣诞，你写下：{{vow.text}}"><text class="xcs__vow-k" aria-hidden="true">{{vow.year}} 年圣诞，你写下</text><text class="xcs__vow-t" aria-hidden="true">「{{vow.text}}」</text></view>
     <view class="xcs__lead"><text class="xcs__lead-b">选一座城</text><text class="xcs__lead-s">每条路线走过热闹的商场街区，圣诞树自己找，终点有一棵大树。</text></view>
     <view class="xcs__grid">
       <view class="xcs__c" wx:for="{{cities}}" wx:key="id" style="--i: {{item.i}};" data-id="{{item.id}}" bindtap="openCity"

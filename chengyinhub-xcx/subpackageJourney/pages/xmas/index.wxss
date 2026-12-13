@@ -24,3 +24,8 @@ page { background: var(--xm-bg); }
 .xcs__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; clip-path: inset(100% 0 0 0); transition: clip-path 1.1s steps(8, end); background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
 .xcs.in .xcs__knit { clip-path: inset(0 0 0 0); }
 .xcs.rm .xcs__knit { clip-path: none; transition: none; }
+/* Lane D:往年圣诞写下的约定(收尾页同一套:炭黑 #262626 + 香槟金 #D9B76A + 衬线) */
+.xcs__vow { margin: 12rpx 8rpx 31rpx; padding: 31rpx 35rpx; border-radius: var(--xm-r20); display: flex; flex-direction: column; gap: 15rpx; background: #262626; } /* ds-ok 收尾页炭黑 */
+.xcs__vow-k { font-size: var(--xm-f11); letter-spacing: 4rpx; color: rgba(217, 183, 106, .8); } /* ds-ok 收尾页香槟金 80% */
+.xcs__vow-t { font-family: "Cormorant Garamond", "Didot", "Songti SC", "STSong", serif; font-size: var(--xm-f16); line-height: 1.6; color: #D9B76A; } /* ds-ok 收尾页香槟金 + 衬线 */
+

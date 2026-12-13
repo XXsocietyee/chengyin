@@ -281,6 +281,7 @@ wx:
     tplCoopSettle:  "Z10x9KV0jciDbFGTS6javEjqz0abOi-ik6x_0e_pt-o"      # 订单结算到账 → 商家
     tplClubInterest: ""                                                 # 俱乐部承接意向 → 模板主题创建者(模板待公众平台创建,填入后生效;空=静默不发)
     tplRoamRecall: ""                                                    # 漫游完成 24–72h 召回(模板待公众平台创建;禁止借用其它业务模板)
+    tplXmasPromise: ""                                                   # 圣诞颂歌「明年的今天」(一次性订阅;模板待公众平台创建并同步小程序 utils/subscribe.js 的 xmasPromise;空=不出提醒钮、定时任务不发)
     page: pages/index/index  # 订阅消息点击跳转页
 
 feature:

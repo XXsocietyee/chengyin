@@ -21,6 +21,7 @@ const TEMPLATES = {
   coopSettle:    'Z10x9KV0jciDbFGTS6javEjqz0abOi-ik6x_0e_pt-o',  // 订单结算到账(发给商家)
   clubInterest:  '',  // 俱乐部承接意向(发给模板主题创建者)——模板待公众平台创建,填入 ID 前跳过并仅告警一次
   roamRecall:    '',  // 漫游完成召回——公众平台模板创建并与后端 tplRoamRecall 同步后再填
+  xmasPromise:   '',  // 圣诞颂歌「明年的今天」——公众平台建好一次性订阅模板并与后端 wx.subscribe.tplXmasPromise 同步后再填;空 = 收尾页不出提醒钮
 };
 
 const STATUS = Object.freeze({
