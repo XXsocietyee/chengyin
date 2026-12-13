@@ -214,6 +214,12 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/xmas-routes-20261212-applied/part-4b1-topic-9921501-insert.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-routes-20261212-applied/part-4b2-topic-9921501-insert.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-routes-20261212-applied/part-5-final-check.sql": "AUXILIARY_NOT_EXECUTED",
+    # 2026-12-13 圣诞颂歌「逛街找树」路线对齐线上:逐份执行的存档(sql/xmas-routes-20261213-applied),与上面 12-12 同档,不进发布台账。
+    "sql/xmas-routes-20261213-applied/part-1-find-trees-shopping-routes.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/xmas-routes-20261213-applied/part-2-shanghai-final-hkri.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/xmas-routes-20261213-applied/part-3-end-date-0103.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/xmas-routes-20261213-applied/part-4-final-tree-spots.sql": "AUXILIARY_NOT_EXECUTED",
+    "sql/xmas-routes-20261213-applied/part-5-covers-and-distances.sql": "AUXILIARY_NOT_EXECUTED",
     # 2026-12-12 圣诞颂歌改用业主朗读稿:16 主题逐份执行的存档(含最终回读),不进发布台账。
     "sql/xmas-script-20261212-applied/part-01a-topic-9920001.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-script-20261212-applied/part-01b1-topic-9920001.sql": "AUXILIARY_NOT_EXECUTED",
