@@ -13,6 +13,7 @@ const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { exploreProgressOf } = require('../../utils/order-status.js');
 const { activityHasGame } = require('../utils/ticket-game.js');
 const { haptic } = require('../../utils/motion.js');
+const xmasGate = require('../../utils/xmas-gate.js');
 // 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
 const DECK_STRIPS = true;
 // 第一次打开有 2 张以上票的票夹:卡落定 0.6s 后整排左探 48rpx 再弹回,提示能左右滑;只做一次
@@ -147,8 +148,20 @@ Page({
   onHide() {
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
-    this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
+    this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
     if (this.data.flipped || this.data.entering) this.setData({ flipped: false, entering: false, qrState: 'idle' });
+  },
+
+  // 圣诞颂歌倒计时:每 30 秒改一次按钮上的字;到点重排一次,按钮自己亮起来
+  _gateTick(on) {
+    if (this._gateTimer) { clearInterval(this._gateTimer); this._gateTimer = null; }
+    if (!on || typeof setInterval !== 'function') return;
+    this._gateTimer = setInterval(() => {
+      if (this._unloaded) return;
+      if (!xmasGate.countdown()) { this.rebuildTicketList(); return; }
+      const text = xmasGate.countdown();
+      this.setData({ ticketList: (this.data.ticketList || []).map(t => (t.wGate ? Object.assign({}, t, { wGateText: text }) : t)) });
+    }, 30000);
   },
 
   // 「开始游戏」每次进页扫一道光:先归位再在下一拍点亮,transition 走一次;减动效不扫
@@ -161,7 +174,7 @@ Page({
   onUnload() {
     this._unloaded = true;
     this._invalidateWalletRequests();
-    this._clearQrTimer(); if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
+    this._gateTick(false); this._clearQrTimer(); if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
   },
 
   // 首屏未命中时使用已有本人报名详情接口，不轮询内存或依赖分页 total。
@@ -341,6 +354,7 @@ Page({
       walletState: state,
       walletErrorMsg: (this._topic || {}).err || (this._activity || {}).err || '',
     });
+    this._gateTick(list.some(x => x.wGate));
     this._bgTo(cur.wImg); // 卡位由 deck.wxs 跟着 currentSwiperTicket / 票数落位(入场途中重排也一样),这里不再排位
     this._showQrIfNoGame(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
   },
@@ -351,6 +365,7 @@ Page({
     const ds = e.currentTarget.dataset;
     const item = (this.data.ticketList || [])[ds.index];
     if (!item || this.data.entering || item.wLocked) return; // F13:即将开始 / 退款中的票不能点
+    if (item.wGate) { toast(xmasGate.OPEN_DAY + '开放，到时这里就能开始'); return; }
     const kind = item.kind === 'activity' ? 'activity' : 'topic';
     // 2026-10-28「开始游戏」(data-go):按钮填满 → 票卡往前冲出 → 黑色铺满,再进游戏;减动效直接进
     if (!ds.go || this.data.reduced || typeof setTimeout !== 'function') { this._openTicket(item, kind); return; }
@@ -716,6 +731,7 @@ function ticketView(item) {
     paymentStatus: item.paymentStatus,
   };
   if (ownerId) view.ownerId = ownerId;
+  if (item.wGate) { view.wGate = true; view.wGateText = item.wGateText || ''; } // 只有圣诞票开放前才带
   if (Object.prototype.hasOwnProperty.call(item, 'wNoGame')) view.wNoGame = item.wNoGame === true;
   if (item.wSeat) {
     view.wSeat = true;
@@ -747,7 +763,10 @@ function walletCard(item) {
     : item.clearState === 'CLEARED' ? '已通关' : item.clearState === 'NOT_CLEARED' ? '未通关'
     : !item.clearState && item.topicCompleted === true ? '已通关' : ''; // 旧响应没有 clearState 时按 topicCompleted 兜底
   // 第十二轮 k4(j2 F-22):已通关的票不再出入场码,也不写「今天过期」
-  return Object.assign(item, { wSub: head + progress + party, wTag: tag, wLocked: upcoming || refunding,
+  // 业主 2026-12-13:圣诞颂歌票先卖,游戏到开放日才开 —— 票照常在票夹里,「开始游戏」置灰写倒计时
+  const gate = item.kind === 'topic' && !upcoming && !refunding && xmasGate.closed((item.cmsTopic && item.cmsTopic.id) || item.ownerId);
+  return Object.assign(item, { wSub: head + progress + party, wTag: gate ? xmasGate.OPEN_DAY + '开始' : tag, wLocked: upcoming || refunding,
+    wGate: gate, wGateText: gate ? xmasGate.countdown() : '',
     wExpiry: item.topicCompleted === true || upcoming ? '' : passExpiryText(item.wUntil) });
 }
 /* F13:服务端 usableFrom(yyyy-MM-dd HH:mm:ss,北京时间)→「M月D日开始」 */

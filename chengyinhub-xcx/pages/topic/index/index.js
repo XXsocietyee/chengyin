@@ -1,4 +1,5 @@
 const modal = require('../../../utils/modal.js'); const { safeUserMessage } = require('../../../utils/transport/safe-user-message.js'); const referral = require('../../../utils/commerce/referral.js'); const parallax = require('../utils/parallax.js'); const pageMotion = require('../../../utils/page-motion.js');
+const xmasGate = require('../../../utils/xmas-gate.js');
 const loading = require('../../../utils/loading.js');
 const imgFade = require('../../../utils/img-fade.js'); const imageUrl = require('../../../utils/image-url.js'); /* 2026-11-21:封面/章节/站点图按槽位出缩略图(img.wxs fit) */ const castPlay = require('../../../utils/cast-config.js'); // motion-1118 v2:封面 / 头图在占位色上淡入;角色 Cast v1 · E5「人物」(配置顺手缓存给游玩页)
 const toast = require('../../../utils/toast.js');
@@ -1217,7 +1218,7 @@ Page({
   _goAfterReveal(kind, onGone) {
     const topicId = this._revealTopicId || (this.data.info && this.data.info.id) || this.data.id;
     const regId = this._revealRegId; if (this._navigating) return; this._navigating = true;
-    if (kind === 'play' && regId && topicId) {
+    if (kind === 'play' && regId && topicId && !xmasGate.closed(topicId)) { // 圣诞颂歌没到开放日:「开始游戏」也去票夹,那里置灰倒计时
       const name = this.data.info && this.data.info.name ? '&topicName=' + encodeURIComponent(this.data.info.name) : '';
       wx.navigateTo({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } });
       return;

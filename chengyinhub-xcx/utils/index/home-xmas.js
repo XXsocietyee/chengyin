@@ -4,7 +4,7 @@ const config = require('../config.js');
 const XMAS_BASE = config.baseImgUrl + 'home-banners/xmas/';
 const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
 
-// 业主 2026-12-10:圣诞颂歌 12.15–1.5 开售,首页圣诞屏与售卖同一窗口
+// 业主 2026-12-10:圣诞颂歌卖到 1.5。业主 2026-12-13:主题一发布首页就露出圣诞屏(不等 12.15),到 1.5 收起
 const XMAS_FROM = '2026-12-15';
 const XMAS_TO = '2027-01-05';
 
@@ -16,7 +16,7 @@ function ymd(d) {
 function isXmasOn(now, envVersion) {
   if (envVersion && envVersion !== 'release') return true;
   const day = ymd(now || new Date());
-  return day >= XMAS_FROM && day <= XMAS_TO;
+  return day <= XMAS_TO;
 }
 
 const CLIPS = [1, 2, 3, 4].map((n) => ({ src: XMAS_BASE + 'v' + n + '.mp4', poster: XMAS_BASE + 'p' + n + '.jpg' }));
