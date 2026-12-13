@@ -195,7 +195,7 @@ test('游玩页:右上角「更多」角菜单换成原型 openTools 底部卡,�
   const close = wxml.indexOf('</tools-sheet>')
   assert.ok(open > 0 && close > open)
   const rows = wxml.slice(open, close)
-  for (const label of ['扫成员票核销', '整团结算', '同行者榜', '扫码到达', '动态效果', '背景音乐', '旁白']) assert.ok(rows.includes(label), `${label} 仍在卡里`)
+  for (const label of ['扫成员票核销', '整团结算', '同行者榜', '扫码到达', '动态效果', '音频']) assert.ok(rows.includes(label), `${label} 仍在卡里`)
   assert.match(wxml.slice(open, open + 400), /out="\{\{toolsOut\}\}" look="\{\{lookClass\}\}" title="\{\{topicName\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:close="toggleSessionTools"/)
   assert.match(read('pages/play/index.json'), /"tools-sheet": "\.\/components\/tools-sheet\/index"/)
   // proto/pop-1208:行样式只有游玩页用,从主包挪回游玩分包(主包源码棘轮)
