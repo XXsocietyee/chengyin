@@ -112,7 +112,7 @@ Component({
     /* 设置的开关:仍调页面上原来的方法(与旧工具卡同一组) */
     onPref(e) {
       const page = hostOf(this);
-      const fn = { motion: 'toggleReducedMotion', type: 'toggleReadingBig', voice: 'toggleNarration', music: 'toggleThemeBgm' }[e.currentTarget.dataset.key];
+      const fn = { motion: 'toggleReducedMotion', type: 'toggleReadingBig', audio: 'toggleSound' }[e.currentTarget.dataset.key];
       if (!page || typeof page[fn] !== 'function') return;
       page[fn]();
       this.setData({ 'v.toggles': B.settingsView(snapshot(page)).toggles });
