@@ -131,7 +131,7 @@
 .xe-in { height: 100%; padding-bottom: calc(46rpx + env(safe-area-inset-bottom)); }
 .xe-logo { width: 215rpx; height: 108rpx; }
 .xy { margin: 23rpx 0 4rpx; }
-.xy-n { font-size: 146rpx; }
+.xy-n { font-size: 146rpx; } /* ds-ok 收尾页 2027 收紧一档(原型字号 ×0.86) */
 .xe-div { width: 400rpx; height: 66rpx; margin: 19rpx 0; }
 .xe-badge { margin: 4rpx 0 23rpx; }
 .xe-p { margin-top: 15rpx; }
