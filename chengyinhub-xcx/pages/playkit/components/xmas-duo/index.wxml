@@ -1,0 +1,22 @@
+<!-- 两个人走:一个人时是徽章旁的「两个人」;填了同行的人 = 两枚徽章并排(收尾页把自己那枚藏起来) -->
+<view wx:if="{{pv && !pv.on}}" class="xd-add" bindtap="open" aria-role="button" aria-label="两个人" hover-class="xd-pressed" hover-stay-time="80"><view class="xd-plus" aria-hidden="true"><cy-icon name="plus" size="28" /></view><text>两个人</text></view>
+<view wx:elif="{{pv && pv.on}}" class="xd-pair" bindtap="open" aria-role="button" aria-label="{{pv.people[0].name}}{{pv.people[0].ghost}}，{{pv.people[1].name}}{{pv.people[1].ghost}}" hover-class="xd-pressed" hover-stay-time="80">
+  <view wx:for="{{pv.people}}" wx:key="name" class="xd-b"><text class="xd-g" aria-hidden="true">{{item.glyph}}</text><view class="xd-t"><text class="xd-n">{{item.name}}</text><text class="xd-r">{{item.reward}}</text></view></view>
+</view>
+<proto-sheet wx:if="{{show}}" show="{{show}}" out="{{out}}" neutral kicker="两个人" mask-id="xdMask" reduced-motion="{{reducedMotion}}" bind:close="close">
+<view class="xd xd-tapsurface" catchtap="noop" hover-class="none">
+  <view class="xd-row">
+    <text class="xd-k">你</text>
+    <input class="xd-in" value="{{a}}" maxlength="8" bindinput="onA" aria-label="你的名字" />
+    <view class="xd-c is-on is-fixed" aria-label="{{mineG.ghost}}"><text class="xd-g" aria-hidden="true">{{mineG.glyph}}</text><text class="xd-y">{{mineG.year}}</text><text class="xd-cn">{{mineG.ghost}}</text></view>
+  </view>
+  <view class="xd-row">
+    <text class="xd-k">同行的人</text>
+    <input class="xd-in" value="{{b}}" maxlength="8" bindinput="onB" aria-label="同行的人的名字" />
+    <view class="xd-cs">
+      <view wx:for="{{ghosts}}" wx:key="g" class="xd-c {{g === item.g ? 'is-on' : 'is-off'}}" data-g="{{item.g}}" catchtap="pick" aria-role="button" aria-label="{{item.ghost}}" aria-selected="{{g === item.g}}" hover-class="xd-pressed" hover-stay-time="80"><text class="xd-g" aria-hidden="true">{{item.glyph}}</text><text class="xd-y">{{item.year}}</text><text class="xd-cn">{{item.ghost}}</text></view>
+    </view>
+  </view>
+  <view class="xd-go" catchtap="confirm" aria-role="button" aria-label="放在一起" hover-class="xd-pressed" hover-stay-time="80">放在一起</view>
+</view>
+</proto-sheet>

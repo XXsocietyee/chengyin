@@ -31,7 +31,10 @@
         <image class="xe-logo" src="{{xe.logoLight}}" mode="aspectFit" aria-label="Merry Christmas" />
         <view class="xy" aria-label="{{ev.year}}"><text class="xy-k" aria-hidden="true">{{ev.kick}}</text><text class="xy-n" aria-hidden="true">{{ev.year}}</text></view>
         <image class="xe-div" src="{{xe.div1}}" mode="aspectFit" aria-hidden="true" />
-        <view class="xe-badge" aria-label="{{ev.badge.k}}，徽章 {{ev.badge.name}}"><text class="xe-badge__g" aria-hidden="true">{{ev.badge.glyph}}</text><view class="xe-badge__t"><text class="xe-badge__k">{{ev.badge.k}}</text><text class="xe-badge__n">{{ev.badge.name}}</text></view></view>
+        <view class="xe-pair {{duo ? 'on' : ''}}"><!-- 两个人走(playkit xmas-duo):填了同行的人 = 两枚徽章并排 -->
+          <view wx:if="{{!duo}}" class="xe-badge" aria-label="{{ev.badge.k}}，徽章 {{ev.badge.name}}"><text class="xe-badge__g" aria-hidden="true">{{ev.badge.glyph}}</text><view class="xe-badge__t"><text class="xe-badge__k">{{ev.badge.k}}</text><text class="xe-badge__n">{{ev.badge.name}}</text></view></view>
+          <cy-xmas-duo class="xe-duo" info="{{info}}" reduced-motion="{{reducedMotion}}" bind:change="onDuo" bind:open="onDuoOpen" />
+        </view>
         <text class="xe-h">{{ev.head}}</text>
         <text class="xe-p">{{ev.line}}
 {{ev.wish}}</text>
@@ -57,6 +60,7 @@
             <view wx:for="{{lot.rows}}" wx:for-item="r" wx:key="k" class="xp-row" style="height: {{r.h}}rpx;"><view wx:for="{{r.cells}}" wx:key="k" class="xp-ph" role="listitem"><image wx:if="{{item.src}}" class="xp-img" src="{{item.src}}" mode="aspectFill" lazy-load /></view></view>
           </view>
           <view class="xp-meta"><text>{{ev.meta}}</text><text class="xp-n">{{ev.count}}</text></view>
+          <view wx:if="{{duo}}" class="xp-meta xp-duo"><text>{{duo.line}}</text></view>
         </view>
         <view class="xp-steps"><text>保存图片</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>分享给朋友</text><view class="xp-i"><cy-icon name="chevron-right" size="22" /></view><text>凭领取码联系客服</text></view>
         <view class="xp-go" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>

@@ -143,3 +143,10 @@
 .xe-ts { font-size: var(--xe-f10); letter-spacing: 1rpx; color: var(--xe-w60); }
 .xe-tile--gold .xe-ts { color: var(--xe-bg); opacity: .7; }
 .xe-tile:not(.cy-pressed) { transition: var(--cy-tr-release); }
+
+/* 两个人走(Lane E):徽章与「两个人」一行;两枚徽章并排时占满一行。照片卡多一行两个人的名字(高度算进 _lot 的方阵边长) */
+.xe-pair { display: flex; align-items: center; gap: 15rpx; margin: 4rpx 0 23rpx; }
+.xe-pair .xe-badge { margin: 0; }
+.xe-pair.on { align-self: stretch; }
+.xe-pair.on .xe-duo { flex: 1; min-width: 0; }
+.xp-duo { margin-top: 8rpx; justify-content: flex-start; overflow: hidden; white-space: nowrap; }
