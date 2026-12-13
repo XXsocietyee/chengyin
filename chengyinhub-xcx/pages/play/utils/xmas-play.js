@@ -20,6 +20,10 @@ const PRIZE = null;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function topicInfo(topicId) { return TOPICS.byId[String(topicId)] || null; }
+/** 章内时刻(2026-12-14,scripts/xmas/build-xmas-topics.js MOMENT_NODE):不带坐标的故事玩法,节点 id 在 T+60..T+99。
+ *  它们不是树:不画站卡、不进花环与照片卡、不记图鉴、不算「下一棵树」。 */
+function isMoment(n, topicId) { const o = Number(n && n.nodeId) - Number(topicId); return o >= 60 && o < 100; }
+function treeNodes(nodes, topicId) { return (nodes || []).filter((n) => n && !isMoment(n, topicId)); }
 /** 徽章与选择站以服务器为准:节点自己的 hook_text(「得徽章「…」」/ 选择站)。业主 2026-12-12:徽章在后台改,不该再等一次审核。 */
 function fromNodes(nodes) {
   const badges = {};
@@ -93,7 +97,7 @@ function finaleModel(page, now) {
   const runKey = String(d.topicId || '') + ':' + String((page._routeState || {}).sessionId || d.regId || '');
   const old = cardForRun(runKey);
   const sn = old ? { no: old.no, code: old.code } : serial();
-  const ts = tiles(d.nodes, info).map((t, i, a) => Object.assign(t, {
+  const ts = tiles(treeNodes(d.nodes, d.topicId), info).map((t, i, a) => Object.assign(t, {
     l: 20 + (i * 7) % 28,                                   // 圣诞球挂绳长短(原型 calc(20px + (var(--i) * 7px) % 28px))
     span: a.length === 5 ? (i < 2 ? 3 : 2) : 0,             // 卡片拼图:5 张 = 上 2 下 3(原型 xmCard)
   }));
@@ -180,7 +184,7 @@ function methods() {
     _xmasFinale(isShopDay) {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
-      collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
+      collect(treeNodes(d.nodes, d.topicId), infoFor(d.topicId, d.topicName, d.nodes));
       const model = finaleModel(this);
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -199,14 +203,14 @@ function methods() {
     },
     /** 故事流里的站卡(index.wxml 的 chfull__para kind=game 一行挂钩读 xmasStops[nodeId]);节点完成态变了才重算 */
     _xmasStops() {
-      const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
+      const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = treeNodes(d.nodes, d.topicId).filter((n) => !info || Number(n.nodeId) !== Number(info.choice));
       const sig = nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
       const earned = nodes.filter((n) => n.done && info.badges[String(n.nodeId)]).length;   // 原型 xmBadgeShow「获得徽章 · n / 总数」
       nodes.forEach((n, i) => { map[n.nodeId] = Object.assign(stopCard(n, info, i + 1, n.nodeId === nextId), { badgeGot: earned }); });
-      collect(d.nodes, info);
+      collect(nodes, info);
       this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
     },
@@ -240,4 +244,4 @@ function methods() {
   return api;
 }
 
-module.exports = { infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
+module.exports = { isMoment, treeNodes, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };

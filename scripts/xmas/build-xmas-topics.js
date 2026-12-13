@@ -12,6 +12,7 @@
  *   4. assets/xfer-20261207/xmas/CREDITS.md                   every photo's Commons author / licence / source
  *   5. docs/handoff/xfer-20261207-oss-manifest-xmas.json            local path → OSS key (this lane's own file; looks/games lanes have -looks/-games)
  *   6. chengyinhub-xcx/subpackageJourney/pages/xmas/xmas-book.js   the 图鉴 / map extras of every tree of a visible city: [full name, image, paid, shop, one line]
+ *   7. sql/draft_20261214_xmas_moments.sql                         chapter moments (story.json chapters[].moments) as an incremental migration on top of the seed
  *
  * To add a tree or a city later (2026-12-08): see scripts/xmas/README.md — edit assets/xfer-20261207/xmas/data/trees.json
  * (and paths.json for a route), drop the photo into assets/xfer-20261207/xmas/img/, run this script, then re-bake the
@@ -53,6 +54,7 @@ const OUT_TICKET = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'topic', 'utils',
 const OUT_PLAY = path.join(ROOT, 'chengyinhub-xcx', 'pages', 'play', 'utils', 'xmas-topics.js');
 const OUT_CREDITS = path.join(ASSET_DIR, 'CREDITS.md');
 const OUT_MANIFEST = path.join(ROOT, 'docs', 'handoff', 'xfer-20261207-oss-manifest-xmas.json');
+const OUT_MOMENTS = path.join(ROOT, 'sql', 'draft_20261214_xmas_moments.sql');
 
 const OSS_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/';
 const OSS_PREFIX = 'upload/xfer-20261207/xmas/';
@@ -70,6 +72,11 @@ const ID_STEP = 100;
 const ID_LAST = ID_BASE + ID_STEP * 31 - 1;
 const XM_CPM = 250;                // characters a minute, unhurried reading (prototype XM_CPM)
 const SEAT_MIN = 20;               // a stretch of story this long gets a "sit down" line after the stop
+/* 2026-12-14 章内时刻(story.json chapters[].moments):不带坐标的故事玩法节点。已上线的站 / 模板 id 按位置排在 T+20.. / T+40..(最多 20),
+   新节点不改它们的编号,另起两段:节点 T+60..T+79、模板 T+80..T+99;正文里的位置靠 node 块插在锚点段落之后,游玩顺序靠 sort_id(见 momentsOf)。 */
+const MOMENT_NODE = 60;
+const MOMENT_TPL = 80;
+const MOMENT_TAG = 'seed_xmas_moments_20261214';
 const TAG_FUTURE = 'tag.xmas_future';
 const TAG_PAST = 'tag.xmas_past';
 /* Arthur Rackham's plates for A Christmas Carol (1915, public domain): chapter faces as in the prototype XM_PLATES */
@@ -271,7 +278,57 @@ function buildRoute(data, city, route, k) {
   const storyChars = flat.reduce((a, { b, ending }) => a + ((b.type === 'text' || b.type === 'cap') && !ending ? String(b.content).length : 0), 0)
     + st.ending.lines.reduce((a, [, t]) => a + t.length, 0);
   const storyMin = Math.round(storyChars / XM_CPM);
-  return { T, k, city, route, trees, nodes, chapters, endings, storyMin, passCount: nPass, photoCount: nodes.filter((n) => n.badge).length };
+  const chapterMoments = momentsOf(st, T, route, trees, chapters, nodes);
+  return { T, k, city, route, trees, nodes, chapters, endings, moments: chapterMoments, storyMin, passCount: nPass, photoCount: nodes.filter((n) => n.badge).length };
+}
+
+/* 章内时刻:每个 moment 跟在本章第一段以 anchor 开头的正文后面。返回 { list, chapters }:
+   list = 新节点(id / 模板 id / 章 / sort_id / 前置节点 / 模板配置),chapters = 每章插入点(插入前的块序号)与插入后的块。
+   sort_id:服务端线性顺序是 章 sort → 节点 sort_id → id(RoutePlayOrder)。时刻取正文里前一个已有站的 sort_id(本章之前没有站就取它前面最近的一站,
+   一个都没有取 0),同 sort_id 时 id 更大排在后面 —— 所以时刻排在前一站之后、下一站之前,已有站一行不动。 */
+function bearingDeg(a, b) {
+  const R = Math.PI / 180, la1 = a[1] * R, la2 = b[1] * R, dl = (b[0] - a[0]) * R;
+  const y = Math.sin(dl) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl);
+  return Math.round((Math.atan2(y, x) / R + 360) % 360) % 360;
+}
+function momentsOf(st, T, route, trees, chapters, nodes) {
+  const list = [], out = [];
+  const last = trees[trees.length - 1], prev = trees[trees.length - 2] || last;
+  const lastName = short(last);
+  st.chapters.forEach((C, ci) => {
+    const ch = chapters[ci], blocks = ch.blocks.slice(), inserts = [];
+    (C.moments || []).forEach((m) => {
+      const hits = ch.blocks.map((b, i) => ({ b, i })).filter((x) => x.b.type === 'text' && String(x.b.content).startsWith(m.anchor));
+      if (hits.length !== 1) throw new Error(route.id + ' · moment ' + m.id + ': anchor 须在第 ' + (ci + 1) + ' 节正文里恰好出现一次（现在 ' + hits.length + ' 次）');
+      inserts.push({ m, after: hits[0].i });
+    });
+    inserts.sort((x, y) => x.after - y.after);
+    inserts.forEach((x) => {
+      const j = list.length;
+      if (j >= 20) throw new Error(route.id + ': 时刻超过 20 个');
+      x.id = T + MOMENT_NODE + j; x.tplId = T + MOMENT_TPL + j; x.key = 'm' + String(j + 1).padStart(2, '0');
+      const kit = JSON.parse(JSON.stringify(x.m.kit));
+      if (kit.compass) {   // 未来之灵的手指:指向本路线最后一棵树(唯一确定的地点),方位按前一棵树 → 最后一棵树算
+        kit.compass.bearing = bearingDeg([prev.lng, prev.lat], [last.lng, last.lat]);
+        kit.compass.hint = clip('大致朝着' + lastName + '的方向', 60);
+      }
+      list.push({ j, id: x.id, tplId: x.tplId, ci, key: x.key, m: x.m, kit, after: x.after });
+    });
+    // 插入后的块:从后往前插,序号不乱
+    inserts.slice().reverse().forEach((x) => blocks.splice(x.after + 1, 0, { key: x.key, type: 'node', nodeId: x.id, locationRequired: false }));
+    /* 被切开的朗读段:voice 挂在章首 / 每站之后第一块正文上,一直读到下一个节点;时刻落在哪一段,哪一段就要重切 */
+    const segOf = (at) => { for (let i = at; i >= 0; i--) { const b = ch.blocks[i]; if (b.type === 'node') { const n = nodes.find((y) => y.id === b.nodeId); return n.choice ? '选择' : (n.badge ? '「' + n.badge + '」' : short(n.tree)) + '之后'; } } return '章首'; };
+    out.push({ id: ch.id, ci, before: ch.blocks, blocks, inserts: inserts.map((x) => ({ after: x.after, key: x.key, nodeId: x.id, anchor: ch.blocks[x.after].content, seg: segOf(x.after) })) });
+  });
+  /* 正文顺序走一遍:前一个已有站 → sort_id,前一个节点(已有或时刻)→ unlock_after_node_id */
+  let prevStop = null, prevAny = null;
+  out.forEach((c) => c.blocks.forEach((b) => {
+    if (b.type !== 'node') return;
+    const mm = list.find((x) => x.id === b.nodeId);
+    if (mm) { mm.sort = prevStop ? prevStop.i + 1 : 0; mm.unlockAfter = prevAny; prevAny = mm.id; return; }
+    const n = nodes.find((x) => x.id === b.nodeId); prevStop = n; prevAny = n.id;
+  }));
+  return { list, chapters: out };
 }
 
 /* ------------------------------------------------------------------ facts shown to the player */
@@ -361,6 +418,17 @@ function templateConfig(story, n) {
     maxTries: 3, fallback: 'pass', allowSkip: true, recordSkip: true, keepsake: true, xp: 0 },
   outcomeRules: { version: 1, pass: { reply: n.leave } } };
 }
+
+function momentConfig(mm) {
+  const cfg = Object.assign({ schemaVersion: 1 }, mm.kit);
+  const once = !!cfg.note || !!(cfg.qa && cfg.qa.judge === false);   // 完成型(写一句)与没有对错的选择不配 fail(GameplayOutcomeRules)
+  cfg.outcomeRules = { version: 1, pass: { reply: mm.m.reply } };
+  if (!once) cfg.outcomeRules.fail = { reply: '幽灵没有停下来等。故事接着往下走。' };
+  return cfg;
+}
+const KIT_RULE = { qa: '听故事，选出答案；可以看提示。', quietHold: '站着别动，安静十秒。', photoCheck: '拍一张照片；拍不了也可以跳过。', note: '写一句话，不超过 40 个字。',
+  sort: '把四个场景按先后排好。', shout: '对着手机喊出来。', compass: '举着手机转身，朝它指的方向站定三秒。', hangman: '从字池里选字，拼出名字。' };
+const kitOf = (cfg) => Object.keys(KIT_RULE).find((k) => cfg[k] && cfg[k].enabled);
 
 function buildSql(data, routes) {
   const st = data.story;
@@ -521,6 +589,104 @@ function buildSql(data, routes) {
   return L.join('\n');
 }
 
+/* ------------------------------------------------------------------ 章内时刻:增量迁移(草稿,不执行) */
+function buildMomentsSql(data, routes) {
+  const L = [];
+  const per = routes[0].moments.list.length;
+  const total = routes.reduce((a, b) => a + b.moments.list.length, 0);
+  L.push('-- runner: requires=transaction');
+  L.push('-- ============================================================================');
+  L.push('-- 圣诞颂歌 · 章内时刻（Lane A，2026-12-14）：' + routes.length + ' 条路线各加 ' + per + ' 个不带坐标的故事玩法节点（草稿，未执行）');
+  L.push('--');
+  L.push('-- 生成：node scripts/xmas/build-xmas-topics.js（勿手改；改内容请改 assets/xfer-20261207/xmas/data/story.json 的 chapters[].moments）');
+  L.push('-- 设计与逐条文案：docs/delivery/xmas-moments-1213/设计.md');
+  L.push('--');
+  L.push('-- 做什么：');
+  L.push('--   · cms_member_template ' + total + ' 行（id T+80..）：每个时刻的玩法配置（qa / quietHold / photoCheck RECORD / note / sort / shout / compass / hangman）；');
+  L.push('--   · cms_topic_node ' + total + ' 行（id T+60..）：经纬度为空 = 故事玩法，sort_id = 正文里前一个已有站的 sort_id（同 sort_id 按 id，排在它后面）；');
+  L.push('--   · cms_topic_chapter 4 节故事章：JSON_ARRAY_INSERT 在锚点段落后面插 {"key":"mNN","type":"node","nodeId":…,"locationRequired":false}，');
+  L.push('--     其余块原样保留（含 voice 与 media-asset 图片引用），template_count 加上本章时刻数；cms_topic.template_count 同步。');
+  L.push('--   已有的站、模板、结局章一行不改，id 不重排。');
+  L.push('--');
+  L.push('-- 守卫（任一不满足，临时表主键冲突，整段回滚）：');
+  L.push('--   · 号段 T+60..T+99 里有不是本迁移写的行；');
+  L.push('--   · 某章的块 key 序列既不是插入前、也不是插入后的样子（内容被别处改过：请重新生成再执行）；');
+  L.push('--   · 插入前，锚点块的正文与生成器不一致；');
+  L.push('--   · 执行后回读：节点 / 模板行数、每章 key 序列与插入后一致。');
+  L.push('-- 重放：已插入的章 key 序列 = 插入后，UPDATE 不再命中；INSERT 有 NOT EXISTS。');
+  L.push('--');
+  L.push('-- ⚠️ 先发小程序再执行：当前线上版本把圣诞主题的每个节点都画成「树」站卡并挂进照片卡，');
+  L.push('--    需要本 PR 的 pages/play/utils/xmas-play.js（不带坐标的节点不当树）随版本上线后，再执行本迁移。');
+  L.push('-- ⚠️ 朗读音频：时刻插在下面这些段落之后，把所在的 voice 段（章首 / 某站之后那段）切成两半，需要在锚点处重切：');
+  for (const c of routes[0].moments.chapters) for (const x of c.inserts) L.push('--     ' + x.key + ' 第' + '一二三四'[c.ci] + '节，接在「' + clip(x.anchor, 24) + '」之后');
+  L.push('--   各路线被切开的段（「徽章」之后 = 那一站之后的 voice 段）：');
+  for (const b of routes) {
+    L.push('--   ' + b.route.id + ' (' + b.T + ')：' + b.moments.chapters.map((c) => '第' + '一二三四'[c.ci] + '节 ' + c.inserts.map((x) => x.key + ' 切' + x.seg).join('、')).join('；'));
+  }
+  L.push('-- ============================================================================');
+  L.push('');
+  L.push('DROP TEMPORARY TABLE IF EXISTS xm_moment_guard, xm_moment_one;');
+  L.push('CREATE TEMPORARY TABLE xm_moment_guard (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;');
+  L.push('INSERT INTO xm_moment_guard (id) VALUES (1);');
+  L.push('CREATE TEMPORARY TABLE xm_moment_one (id INT NOT NULL PRIMARY KEY) ENGINE=InnoDB;');
+  L.push('INSERT INTO xm_moment_one (id) VALUES (1);');
+  const G = (cond) => 'INSERT INTO xm_moment_guard (id) SELECT 1 FROM xm_moment_one WHERE ' + cond + ';';
+  const keysOf = (blocks) => sqlStr(JSON.stringify(blocks.map((x) => x.key)));
+  L.push('');
+  L.push('-- ---------- 0) 号段与章节守卫 ----------');
+  for (const b of routes) {
+    const T = b.T;
+    L.push(G("EXISTS (SELECT 1 FROM cms_topic_node WHERE id BETWEEN " + (T + MOMENT_NODE) + ' AND ' + (T + MOMENT_NODE + 19) + " AND NOT (create_by <=> '" + MOMENT_TAG + "'))"));
+    L.push(G("EXISTS (SELECT 1 FROM cms_member_template WHERE id BETWEEN " + (T + MOMENT_TPL) + ' AND ' + (T + MOMENT_TPL + 19) + " AND NOT (create_by <=> '" + MOMENT_TAG + "'))"));
+    L.push(G('(SELECT COUNT(*) FROM cms_topic_node WHERE topic_id=' + T + ' AND id BETWEEN ' + (T + 20) + ' AND ' + (T + 39) + ') <> ' + b.nodes.length));
+    for (const c of b.moments.chapters) {
+      if (!c.inserts.length) continue;
+      L.push(G('NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + c.id + ' AND topic_id=' + T + ' AND (JSON_EXTRACT(blocks, \'$[*].key\') = CAST(' + keysOf(c.before) + ' AS JSON) OR JSON_EXTRACT(blocks, \'$[*].key\') = CAST(' + keysOf(c.blocks) + ' AS JSON)))'));
+      const anchorOk = c.inserts.map((x) => "JSON_UNQUOTE(JSON_EXTRACT(blocks, '$[" + x.after + "].content')) = " + sqlStr(x.anchor)).join(' AND ');
+      L.push(G('EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + c.id + ' AND JSON_EXTRACT(blocks, \'$[*].key\') = CAST(' + keysOf(c.before) + ' AS JSON) AND NOT (' + anchorOk + '))'));
+    }
+  }
+  L.push('');
+  for (const b of routes) {
+    const { T, route } = b;
+    L.push('-- ===== ' + b.city.name + ' · ' + route.name + '（' + route.id + '，topic ' + T + '）=====');
+    for (const mm of b.moments.list) {
+      const cfg = momentConfig(mm), kit = kitOf(cfg);
+      const photo = cfg.photoCheck;
+      L.push('INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,');
+      L.push('       difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,');
+      L.push('       advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)');
+      L.push('SELECT ' + [mm.tplId, MEMBER_ID, sqlStr(clip('圣诞颂歌 · ' + route.id + ' · 时刻 ' + mm.key + ' ' + mm.m.name, 255)), sqlStr(mm.m.hook), 'NULL', "'不限'", "'随处'", "'手机'", 2,
+        "'入门'", 0, sqlStr(KIT_RULE[kit]), 0, sqlStr(mm.m.reply), "''", 'NULL', sqlStr(photo ? photo.requirement : null),
+        sqlJson(cfg), 0, 1, 1, 1, 1, 0, sqlStr(MOMENT_TAG), 'NOW()'].join(', '));
+      L.push('  FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=' + mm.tplId + ');');
+      L.push('INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,');
+      L.push('       checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)');
+      L.push('SELECT ' + [mm.id, T, T + 10 + mm.ci, sqlStr(mm.m.name), sqlStr(mm.m.hook), 'NULL', 'NULL', 'NULL', 'NULL', mm.tplId,
+        sqlStr(crypto.createHash('md5').update(MOMENT_TAG + mm.id).digest('hex')), 1, mm.sort, 0, sqlStr(mm.m.hook), 'NULL', 'NULL',
+        mm.unlockAfter || 'NULL', sqlStr(MOMENT_TAG), 'NOW()'].join(', '));
+      L.push('  FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=' + mm.id + ');');
+    }
+    for (const c of b.moments.chapters) {
+      if (!c.inserts.length) continue;
+      const args = c.inserts.slice().reverse().map((x) => "'$[" + (x.after + 1) + "]', CAST(" + sqlStr(JSON.stringify({ key: x.key, type: 'node', nodeId: x.nodeId, locationRequired: false })) + ' AS JSON)').join(', ');
+      L.push('UPDATE cms_topic_chapter SET blocks = JSON_ARRAY_INSERT(blocks, ' + args + '), template_count = IFNULL(template_count, 0) + ' + c.inserts.length + ", update_by='" + MOMENT_TAG + "', update_time=NOW()");
+      L.push(' WHERE id=' + c.id + ' AND topic_id=' + T + ' AND JSON_EXTRACT(blocks, \'$[*].key\') = CAST(' + keysOf(c.before) + ' AS JSON);');
+    }
+    L.push('UPDATE cms_topic SET template_count = ' + (b.nodes.length + b.moments.list.length) + ", update_by='" + MOMENT_TAG + "', update_time=NOW() WHERE id=" + T + ' AND template_count = ' + b.nodes.length + ';');
+    L.push('');
+  }
+  L.push('-- ---------- 9) 事务内回读 ----------');
+  for (const b of routes) {
+    for (const c of b.moments.chapters) if (c.inserts.length) L.push(G('NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + c.id + ' AND JSON_EXTRACT(blocks, \'$[*].key\') = CAST(' + keysOf(c.blocks) + ' AS JSON))'));
+  }
+  L.push(G("(SELECT COUNT(*) FROM cms_topic_node WHERE create_by='" + MOMENT_TAG + "' AND longitude IS NULL AND latitude IS NULL AND id BETWEEN " + ID_BASE + ' AND ' + ID_LAST + ') <> ' + total));
+  L.push(G("(SELECT COUNT(*) FROM cms_member_template WHERE create_by='" + MOMENT_TAG + "' AND id BETWEEN " + ID_BASE + ' AND ' + ID_LAST + ') <> ' + total));
+  L.push('DROP TEMPORARY TABLE IF EXISTS xm_moment_guard, xm_moment_one;');
+  L.push('');
+  return L.join('\n');
+}
+
 /* ------------------------------------------------------------------ client data */
 function buildClient(data, routes) {
   const cities = data.trees.cities.map((c) => {
@@ -645,6 +811,7 @@ function build() {
       [OUT_TICKET, buildTicket(data, routes)],
       [OUT_CREDITS, buildCredits(data)],
       [OUT_MANIFEST, buildManifest(data)],
+      [OUT_MOMENTS, buildMomentsSql(data, routes)],
     ],
   };
 }
@@ -667,4 +834,4 @@ if (require.main === module) {
   if (stale) process.exit(1);
 }
 
-module.exports = { build, buildRoute, loadData, wgsToGcj, neededImages, ID_BASE, ID_STEP, ID_LAST, SEED_TAG, PRICE, TAG_FUTURE, TAG_PAST, OSS_BASE, OSS_PREFIX };
+module.exports = { build, buildRoute, momentConfig, MOMENT_NODE, MOMENT_TPL, MOMENT_TAG, loadData, wgsToGcj, neededImages, ID_BASE, ID_STEP, ID_LAST, SEED_TAG, PRICE, TAG_FUTURE, TAG_PAST, OSS_BASE, OSS_PREFIX };
