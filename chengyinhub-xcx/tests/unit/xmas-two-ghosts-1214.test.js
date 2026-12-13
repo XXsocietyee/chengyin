@@ -70,7 +70,7 @@ test('组件放在 playkit 分包按需加载,收尾页只挂钩:徽章旁一个
   assert.match(wxml, /<cy-xmas-duo class="xe-duo" info="\{\{info\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:change="onDuo" bind:open="onDuoOpen" \/>/)
   assert.match(wxml, /wx:if="\{\{duo\}\}" class="xp-meta xp-duo"><text>\{\{duo\.line\}\}<\/text>/)
   const js = read(FIN + 'index.js')
-  assert.match(js, /if \(duo\) \{ x\.textAlign = 'left'; x\.fillText\(duo\.line,/, '保存图片画进两个人的名字')
+  assert.match(read('pages/playkit/utils/xmas-lot-image.js'), /if \(duo\) \{ x\.textAlign = 'left'; x\.fillText\(duo\.line,/, '保存图片画进两个人的名字(集成后画布挪到 playkit 分包)')
   assert.match(js, /delete this\._img\.lot/, '改了名字,保存的图重画')
   assert.match(js, /this\.data\.duo \? 53 : 0/, '多一行时方阵缩一点,弹窗仍一屏放下')
   assert.match(js, /onDuoOpen\(\) \{ const w = this\.selectComponent && this\.selectComponent\('#xmasWish'\); if \(w && w\.close\) w\.close\(\); \}/, '两张底部卡不叠')

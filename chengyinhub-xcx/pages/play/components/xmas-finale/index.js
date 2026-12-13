@@ -14,9 +14,7 @@ const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
 
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
-const W = 1080;           // 照片卡保存图宽
 const LOT_OUT_MS = 380;    // proto-sheet 收回后卸载(原型 sheet close 380ms)
-const LOT_PX = 354;       // 抽奖白卡在原型里的宽(390 - 弹窗左右 18×2);画到 W 宽,高度按原型排版算
 
 Component({
   properties: {
@@ -194,59 +192,11 @@ Component({
       this.triggerEvent('close');
       wx.navigateTo({ url: id ? '/subpackageJourney/pages/xmas/city/index?city=' + id : '/subpackageJourney/pages/xmas/index' });
     },
-    /** 画布公用的一段(圣诞卡与抽奖白卡共用):取 #xfCanvas、定 w×h、载图、画、导出;同一张图画一次缓存在 this._img[key] */
-    _paint(key, w, h, srcs, draw) {
-      this._img = this._img || {};
-      if (this._img[key]) return Promise.resolve(this._img[key]);
-      if (this.data.busy) return Promise.reject(new Error('busy'));
-      this.setData({ busy: true });
-      return new Promise((resolve, reject) => {
-        this.createSelectorQuery().select('#xfCanvas').fields({ node: true, size: true }).exec((res) => {
-          const canvas = res && res[0] && res[0].node;
-          if (!canvas) { reject(new Error('no canvas')); return; }
-          canvas.width = w; canvas.height = h;
-          const x = canvas.getContext('2d');
-          const load = (src) => new Promise((ok) => { if (!src) { ok(null); return; } const im = canvas.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-          const rr = (dx, dy, dw, dh, r) => { x.beginPath(); x.moveTo(dx + r, dy); x.arcTo(dx + dw, dy, dx + dw, dy + dh, r); x.arcTo(dx + dw, dy + dh, dx, dy + dh, r); x.arcTo(dx, dy + dh, dx, dy, r); x.arcTo(dx, dy, dx + dw, dy, r); x.closePath(); };
-          const cover = (im, dx, dy, dw, dh, r, empty) => { x.save(); rr(dx, dy, dw, dh, r); x.clip(); if (im) { const s = Math.max(dw / im.width, dh / im.height), iw = im.width * s, ih = im.height * s; x.drawImage(im, dx + (dw - iw) / 2, dy + (dh - ih) / 2, iw, ih); } else { x.fillStyle = empty || '#E9DFC8'; x.fillRect(dx, dy, dw, dh); } x.restore(); }; /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
-          Promise.all(srcs.map(load)).then((ims) => {
-            draw(x, ims, { rr, cover });
-            wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { this._img[key] = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject });
-          }).catch(reject);
-        });
-      }).then((p) => { this.setData({ busy: false }); return p; }, (e) => { this.setData({ busy: false }); throw e; });
-    },
-    /** 圣诞抽奖白卡(xm-pop .xp-card,原型 354px 宽)按原型排版放大到 W 宽:字标 + 圣诞抽奖 + 抽奖码、照片方阵、城市 · 圣诞颂歌 · 日期 / 棵树 · 张。
-     *  只画白卡,不画卡外的三步和按钮。 */
+    /** 保存图片的白卡在 playkit 分包里画(pages/playkit/utils/xmas-lot-image.js,点了才加载):字标 + 圣诞照片卡 + 领取码、照片方阵、
+     *  玩家自己的那一句(Lane D)、城市 · 日期 / 棵树 · 张、两个人的名字(Lane E)。 */
     _lotImage() {
-      const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos, 0, (info.tiles || []).map((t) => t.src)), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
-      const say = ev.say ? '「' + ev.say + '」' : '', SAY_N = !say ? 0 : say.length > 24 ? 2 : 1;   // 玩家自己的那一句(同 .xp-say):最多两行,每行约 24 字
-      const S = W / LOT_PX, P = 12, IN = LOT_PX - P * 2, GRID_TOP = P + 32 + 10, SAY_Y = GRID_TOP + IN + 8, META_Y = SAY_Y + SAY_N * 20 + 10 + 8;
-      const duo = this.data.duo, LH = Math.round((META_Y + 8 + 10 + (duo ? 19 : 0)) * S);   // Lane E 两个人的名字在读数行下面再一行
-      const gap = 4, R = lot.rows.length || 1, rh = (IN - gap * (R - 1)) / R, cells = [];
-      lot.rows.forEach((r, ri) => { const cw = (IN - gap * (r.cells.length - 1)) / r.cells.length; r.cells.forEach((c, j) => cells.push({ src: c.src, x: P + j * (cw + gap), y: GRID_TOP + ri * (rh + gap), w: cw })); });
-      return this._paint('lot', W, LH, [(this.data.xe || {}).logoDark || XE.asset('logo-dark.png')].concat(cells.map((c) => c.src)), (x, [logo, ...ims], { cover }) => {
-        const spaced = (t, px, py, sp, right) => { const cs = String(t).split(''), ws = cs.map((c) => x.measureText(c).width); let cx = right ? px - ws.reduce((a, b) => a + b, 0) - sp * (cs.length - 1) : px; cs.forEach((c, i) => { x.fillText(c, cx, py); cx += ws[i] + sp; }); };
-        x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, LH); /* ds-ok 抽奖白卡(原型 .xp-card #fff),canvas 读不到 CSS token */
-        if (logo) { const lw = 64 * S, lh = Math.min(32 * S, lw * logo.height / logo.width); x.drawImage(logo, P * S, (P + 16) * S - lh / 2, lw, lh); }
-        x.textBaseline = 'middle'; x.textAlign = 'left';
-        x.fillStyle = '#000000'; x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; spaced('圣诞照片卡', (P + 64 + 8) * S, (P + 16) * S, 3 * S); /* ds-ok 原型 .xp-t */
-        x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; spaced(info.code || '', (LOT_PX - P) * S, (P + 16) * S, 1 * S, true);
-        cells.forEach((c, i) => cover(ims[i], c.x * S, c.y * S, c.w * S, rh * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
-        if (SAY_N) {
-          x.fillStyle = '#262626'; x.font = Math.round(13 * S) + 'px serif'; /* ds-ok 收尾页炭黑,canvas 读不到 CSS token */
-          const out = [];
-          let cur = '';
-          for (const ch of say) { if (x.measureText(cur + ch).width > IN * S && cur) { out.push(cur); cur = ch; } else cur += ch; }
-          out.push(cur);
-          const rows = out.slice(0, SAY_N);
-          if (out.length > SAY_N) rows[SAY_N - 1] = rows[SAY_N - 1].slice(0, -2) + '…」';
-          rows.forEach((r, k) => x.fillText(r, P * S, (SAY_Y + 10 + k * 20) * S));
-        }
-        x.fillStyle = '#616161'; x.font = Math.round(11 * S) + 'px sans-serif'; x.fillText(ev.meta, P * S, META_Y * S); /* ds-ok 原型 .xp-meta */
-        x.textAlign = 'right'; x.fillText(ev.count, (LOT_PX - P) * S, META_Y * S);
-        if (duo) { x.textAlign = 'left'; x.fillText(duo.line, P * S, (META_Y + 19) * S, IN * S); }
-      });
+      const L = typeof require.async === 'function' ? require.async('../../../playkit/utils/xmas-lot-image.js') : Promise.reject(new Error('no require.async'));
+      return L.then((m) => m.lotImage(this, XE));
     },
   },
 });

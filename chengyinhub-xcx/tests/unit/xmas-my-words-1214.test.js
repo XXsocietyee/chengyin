@@ -67,7 +67,7 @@ test('收尾页 / 照片卡 / 我的圣诞卡都挂上这一句;提醒钮在 pla
   const js = read('pages/play/components/xmas-finale/index.js')
   assert.match(js, /prize: info\.prize \? info\.prize\.t : '', say: info\.say \|\| '' \}\);/)   // 我的圣诞卡存这一句
   assert.match(js, /XE\.fitSize\(this\._screen\(\), !!info\.say\)/)
-  assert.match(js, /SAY_Y = GRID_TOP \+ IN \+ 8, META_Y = SAY_Y \+ SAY_N \* 20 \+ 10 \+ 8/)   // 存图同一行
+  assert.match(read('pages/playkit/utils/xmas-lot-image.js'), /SAY_Y = GRID_TOP \+ IN \+ 8, META_Y = SAY_Y \+ SAY_N \* 20 \+ 10 \+ 8/)   // 存图同一行(集成后画布挪到 playkit 分包)
   const css = read('pages/play/components/xmas-finale/index.wxss')
   assert.match(css, /\.xe-say \{[^}]*-webkit-line-clamp: 2;[^}]*font-family: var\(--xe-serif\);[^}]*color: var\(--xe-gold\);/)
 })

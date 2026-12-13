@@ -182,6 +182,10 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     const ctx = new Proxy({}, { get(t, k) { if (k === 'fillText') return (s) => texts.push(s); if (k === 'fillRect') return (...a) => fills.push(a); if (k === 'measureText') return () => ({ width: 10 }); if (k === 'drawImage') return (...a) => draws.push(a); return t[k] || (() => {}) }, set(t, k, v) { t[k] = v; return true } })
     const canvas = { getContext: () => ctx, createImage() { const im = { width: 100, height: 100 }; Object.defineProperty(im, 'src', { set() { setTimeout(() => im.onload(), 0) } }); return im } }
     c.createSelectorQuery = () => ({ select: () => ({ fields: () => ({ exec: (cb) => cb([{ node: canvas }]) }) }) })
+    // 集成 2026-12-14:白卡画布挪到 playkit 分包,收尾页点了才 require.async;node 里没有 require.async,直接接上同一个模块
+    assert.match(fs.readFileSync(path.join(__dirname, '../../pages/play/components/xmas-finale/index.js'), 'utf8'), /require\.async\('\.\.\/\.\.\/\.\.\/playkit\/utils\/xmas-lot-image\.js'\)/)
+    const LI = require('../../pages/playkit/utils/xmas-lot-image.js')
+    c._lotImage = () => LI.lotImage(c, XE)
     c.saveLottery()
     await new Promise((r) => setTimeout(r, 20))
     assert.deepEqual(saved, ['/tmp/lot.jpg'])
