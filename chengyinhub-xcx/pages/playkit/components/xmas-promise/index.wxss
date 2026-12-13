@@ -1,5 +1,5 @@
 /* 颜色 / 字号读外层收尾页 .xf 上的 --xe-*(自定义属性穿过组件边界继承):香槟金描边小钮,订上之后只剩金字 */
 :host { display: block; }
-.xpr { margin-top: 19rpx; height: 58rpx; padding: 0 31rpx; border-radius: 29rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2rpx solid var(--xe-gold80); color: var(--xe-gold); font-size: var(--xe-f14); letter-spacing: 2rpx; }
+.xpr { margin-top: 19rpx; height: 58rpx; padding: 0 31rpx; border-radius: var(--cy-radius-pill); display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2rpx solid var(--xe-gold80); color: var(--xe-gold); font-size: var(--xe-f14); letter-spacing: 2rpx; }
 .xpr.is-on { border-color: transparent; }
-.xpr-pressed { opacity: .7; }
+.xpr-pressed, .xpr.is-busy { opacity: .7; }

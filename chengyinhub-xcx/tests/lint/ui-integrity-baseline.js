@@ -569,7 +569,7 @@ module.exports = {
     // 2026-11-24 F09b L09-105:投诉进展读取改为成功/失败一处 settle 并显式给失败提示,原 silentError 登记由静态证明覆盖,出账 1 条(41 → 40)。
     // 2026-11-24 AUDIT-1122 F05 L05-026/038 业主默认项:漫游页三店徽章配置读取随弹窗删除,U5 登记出账,41 → 40,u5Silent digest 按 key 集重算。
     // 2026-11-24 F09b 第二次合 master:F09b 与 F05 业主默认项各出账一条取并集,u5Silent 40→39,digest 按 baselineKeyDigest 重算。
-    "u5Silent": 44,
+    "u5Silent": 45,
     "keyDigest": {
       // 2026-12-09 主包瘦身:utils/marketing-consent-entry.js 下沉到各分包 shared/,U5 登记点 key 换成 pages/topic/shared 那份,并为活动 / 会员两份副本各登记一条(同一调用、同一理由),u5Silent 42 → 44(冻结上限 44 内),digest 按 baselineKeyDigest 重算。
       // 2026-09-24 卡包底图:play/index.js data 里加 topicCover 一行,u5Silent 那条已完成里程碑读取 5444→5445,
@@ -1300,7 +1300,7 @@ module.exports = {
 // 2026-11-11 f-play2 合入 f-money3,再合 launch(qx-final3 + f-pages):三侧行号位移取并集,u4Dynamic / u5Silent digest 按合并树实算。
 // 2026-11-11 f-play2 合入 f-money3:pricing/index.js:188(f-money3 侧位移)与 play/index.js:8895(f-play 侧位移)合并,key 集合按合并树实算 digest。
 // 2026-11-11 qx-final3 合入 f-pages 后合并树:f-play(play/index.js)与 f-pages(roam/index.js、cy/profile/index.js)两侧行号位移合并,条数与理由不变,digest 按同一算法重算。
-"4ce378771fc063fe25f07635f0d5fe4d7cdb4f22daa1e75d516ddf98c2a0d81b"
+"ef7b939578e2dc216a54b70dac8b4c0f361f36f95c4d0c6eeaf286fcd8591896"
 
     }
   },
@@ -1521,6 +1521,8 @@ module.exports = {
   // 2026-09-08 二次合 master(#1047/#1048)后再次实测:play/index.js 的 my-completed 调用点
   //   落在 4945(master 侧记 4277、本分支侧记 4968,两侧对合并树都不对)。理由一字未改,digest 重算。
   "u5Silent": {
+    // 2026-12-14 Lane D 圣诞颂歌「明年的今天」:选城页读往年约定,读不到只用本机圣诞卡或不出这一块,44 → 45。
+    "chengyinhub-xcx/subpackageJourney/pages/xmas/index.js#site:3fc1d2353ec632e1a594c1f706f44746e26ebf735ec8e479e2eda7353307fdc4:1": "圣诞寻树选城页翻出往年写下的约定(/api/xmas-card/promises,本人只读):这一块是附加的回忆,先用本机圣诞卡渲染,服务端读不到(游客 / 网络)就保持本机结果或不出,不挡选城、不承载写入;浏览选城时弹错只会打扰;owner=圣诞颂歌,复核=2026-12-14",
     "chengyinhub-xcx/utils/roam-place-media.js#site:6a464afd547588e2e4cb4836de8e0fd49644eda68109bf68b655aaaf46a13cd4:1": "合并原两处公开图片侧车读取：URL仅从平台相对封面键构造，拒绝外站及路径穿越；核对地点ID、封面、同目录高清图片和许可，不可读或未确认许可不出照片；调用者保留账号和页面代际隔离，不承载写入或奖励。owner=上海据点，复核=2026-11-14",
     // 2026-10-28 p74 业主「附近活动总是有的」:漫游起始页附近为空时的两级兜底读取逐项登记。
     "chengyinhub-xcx/pages/roam/index.js#site:cd338c74226544e388760dbe2853ca694788eba5188e995abbf58161e1d90b6a:1": "漫游起始页「附近活动」3 公里为空时的 20 公里兜底读取(同 /api/roam/entry/nearby、同权限档):主读取已成功落定(空也是真结果),这一条只往底部卡片带补同城活动,读不到就接着读其他城市公开主题;不改地图点位、不承载写入;只写回同一次进页序号与同一身份;owner=漫游,复核=2026-10-28",

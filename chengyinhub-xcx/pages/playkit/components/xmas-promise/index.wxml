@@ -1,1 +1,1 @@
-<view wx:if="{{can}}" class="xpr {{on ? 'is-on' : ''}}" bindtap="remind" aria-role="button" aria-label="{{on ? '明年今天见' : '明年今天提醒我'}}" aria-disabled="{{on || busy}}" hover-class="{{on ? 'none' : 'xpr-pressed'}}" hover-stay-time="80">{{on ? '明年今天见' : '明年今天提醒我'}}</view>
+<view wx:if="{{can}}" class="xpr {{on ? 'is-on' : ''}} {{busy ? 'is-busy' : ''}}" bindtap="remind" aria-role="button" aria-label="{{on ? '明年今天见' : '明年今天提醒我'}}" aria-disabled="{{on || busy}}" hover-class="{{on ? 'none' : 'xpr-pressed'}}" hover-stay-time="80">{{on ? '明年今天见' : '明年今天提醒我'}}</view>

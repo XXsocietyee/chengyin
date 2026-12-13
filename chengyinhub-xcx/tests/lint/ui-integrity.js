@@ -75,7 +75,8 @@ const NON_INCREASING_CEILING = Object.freeze({
   // 上海据点新增两处可选公开照片资料读取，逐项校验与失败保留封面理由见 baseline。
   // 2026-10-25 官方地点卡片两条背景读取(节点补读 / 评价列表)逐项登记,41 → 43。
   // 2026-10-27 L06 漫游护照勋章方卡读最新点亮勋章图(失败保持空态插画)逐项登记,43 → 44。
-  u5Silent: 44,
+  // 2026-12-14 Lane D 圣诞颂歌选城页读往年约定(本人只读、附加回忆,读不到保持本机结果或不出)逐项登记,44 → 45。
+  u5Silent: 45,
 });
 const EXCLUDED_DIRS = new Set([
   '.git', 'node_modules', 'miniprogram_npm', 'tests', 'scripts', 'coverage', 'dist',
