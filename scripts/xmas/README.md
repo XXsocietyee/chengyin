@@ -94,3 +94,15 @@
 ## 上传
 
 图片不进小程序包。两份清单里的文件传到 `chengyin-oss` 对应的 key 后，城市页的照片和地图才会出来；没传之前地图位置显示「地图加载失败，仍可直接选路线出发」，照片位置显示毛衣底。
+
+## 幽灵提前（Lane B，2026-12-14）
+
+`assets/xfer-20261207/xmas/data/ghosts.json` 的 `early: true` 打开；删掉这个文件或改成 `false`，生成物与之前逐字节相同。
+
+- **选择挪到第二节末尾**：`choice.lines` 是选择前人人都读的一句（key `gc1…`），选择站节点块排在第二节最后。选择站**节点 id 仍是每条路线最后一个**（节点最后才建），树站 id 一个不变；`sort_id` / `unlock_after_node_id` / `chapter_id` 按块流里的走的顺序重排。
+- **后半程按幽灵分开**：第三、四节开头（`open.3` / `open.4`）、选择之后每一站的前一句（`before[徽章名]`，没写用 `before.any`）和后一句（`after[徽章名]` / `after.any`），每句是带对象形 `when:{op:"HAS_TAG",value:"tag.xmas_future"|"tag.xmas_past"}` 的 `text` 块，key 为 `gf-…` / `gp-…`。服务端 `ChapterBlockReadSupport.projectForPlayer` 只下发本局有这个标签的句子，站后那句等这一站做完才下发。
+- **原有块不动**：生成器不改任何原有块的 key 与正文（线上块挂着旁白配音）。第四节末尾原来那句「两个幽灵都在等着……你跟谁走？」原地保留，后面接所选幽灵的 `close` 一句。
+- **选完不念结局**：分支终点那一步的 `title` / `body` 用所选幽灵的 `pick`，`outcomeLabel` 仍是结局名；结局仍由 `journey_story_json` 按标签决定。
+- **上线**：已上线的行不能整列覆盖（配音只在生产库）。只读导出 `SELECT id, blocks FROM cms_topic_chapter WHERE id BETWEEN 9920001 AND 9923100` 成 JSON，跑 `node scripts/xmas/carry-voice.js --prod <导出.json> --out sql/draft_….sql`：配音按「同类型 + 同正文」、再按「同 key」搬到新块，搬不了就失败、不出 SQL；只出 `UPDATE`（章节块与站数、各站顺序、选择站文字与分支配置、主题介绍里那一句）。
+
+给内容线（Lane A）的约定：新加的站 / 时刻只要有 `badge`，就可以在 `before` / `after` 里按徽章名写两个幽灵的句子；不写也会用 `any`。不要给原有块改 key，新句子用新 key；`g` 开头的 key 留给本文件。

@@ -29,17 +29,21 @@ test('每条路线 16 个时刻,节点 T+60..、模板 T+80..,不与已上线的
   }
 })
 
-test('块只插入不改:去掉时刻块后与种子里的章逐块相同;时刻块紧跟锚点段落,带 locationRequired:false', () => {
+/* 集成 2026-12-14:幽灵提前时第三、四节的时刻组 = [所选幽灵前一句 g?-bmNN] + node + [后一句 g?-amNN],都带 HAS_TAG when */
+const MOMENT_KEY = /^(g[fp]-[ba])?m\d\d$/
+test('块只插入不改:去掉时刻组后与种子里的章逐块相同;时刻块紧跟锚点段落(或所选幽灵的前一句),带 locationRequired:false', () => {
   for (const b of routes) {
     b.moments.chapters.forEach((c, ci) => {
-      assert.deepEqual(c.blocks.filter((x) => !/^m\d\d$/.test(x.key)), b.chapters[ci].blocks)
+      assert.deepEqual(c.blocks.filter((x) => !MOMENT_KEY.test(x.key)), b.chapters[ci].blocks)
       assert.equal(new Set(c.blocks.map((x) => x.key)).size, c.blocks.length, '块 key 唯一')
       c.blocks.forEach((x, i) => {
         if (!/^m\d\d$/.test(x.key)) return
         assert.deepEqual(Object.keys(x), ['key', 'type', 'nodeId', 'locationRequired'])
         assert.equal(x.locationRequired, false)
         const ins = c.inserts.find((y) => y.key === x.key)
-        assert.equal(c.blocks[i - 1].content, ins.anchor)
+        let k = i - 1
+        while (/^g[fp]-bm\d\d$/.test(c.blocks[k].key)) { assert.equal(c.blocks[k].when.op, 'HAS_TAG'); assert.ok(ci >= 2, '幽灵句只在选完之后的两节'); k -= 1 }
+        assert.equal(c.blocks[k].content, ins.anchor)
       })
     })
   }
@@ -47,7 +51,7 @@ test('块只插入不改:去掉时刻块后与种子里的章逐块相同;时刻
 
 test('服务端线性顺序(RoutePlayOrder:章 sort → 节点 sort_id → id)= 正文里节点出现的顺序', () => {
   for (const b of routes) {
-    const all = b.nodes.map((n) => ({ id: n.id, ch: n.ci, sort: n.i + 1 }))
+    const all = b.nodes.map((n) => ({ id: n.id, ch: n.ci, sort: n.sort }))   // 已有站用 Lane B 的走序
       .concat(b.moments.list.map((m) => ({ id: m.id, ch: m.ci, sort: m.sort })))
     const play = all.slice().sort((x, y) => x.ch - y.ch || x.sort - y.sort || x.id - y.id).map((x) => x.id)
     const flow = [].concat(...b.moments.chapters.map((c) => c.blocks.filter((x) => x.type === 'node').map((x) => x.nodeId)))
@@ -62,7 +66,7 @@ test('节奏:不算树,时刻之间的正文 ≤ 约 10 分钟(按 380 字/分),
   b.moments.chapters.forEach((c) => {
     assert.ok(c.inserts.length >= 3)
     let acc = 0, worst = 0
-    c.blocks.forEach((x) => { if (x.type === 'text' || x.type === 'cap') acc += String(x.content).length; else if (/^m\d\d$/.test(x.key)) { worst = Math.max(worst, acc); acc = 0 } })
+    c.blocks.forEach((x) => { if ((x.type === 'text' || x.type === 'cap') && !x.when) acc += String(x.content).length; else if (/^m\d\d$/.test(x.key)) { worst = Math.max(worst, acc); acc = 0 } })
     assert.ok(worst / 380 <= 10.5, '第 ' + (c.ci + 1) + ' 节最长一段 ' + Math.round(worst / 380) + ' 分钟')
   })
 })
@@ -152,4 +156,17 @@ test('游玩页:时刻节点(T+60..T+99)不画树站卡、不进花环 / 照片�
   const info = XP.infoFor(T, '圣诞颂歌', nodes)
   assert.deepEqual(XP.tiles(XP.treeNodes(nodes, T), info).map((t) => t.key), [String(T + 20), String(T + 22)])
   assert.equal(XP.toolsModel(XP.treeNodes(nodes, T).filter((n) => Number(n.nodeId) !== Number(info.choice)), info).next, '最后一棵树')
+})
+
+test('集成:第二节的时刻都在幽灵选择之前;第三、四节每个时刻两个幽灵各有前后一句,只在选了它的局里下发', () => {
+  for (const b of routes) {
+    const c2 = b.moments.chapters[1].blocks, at = c2.findIndex((x) => x.type === 'node' && b.nodes.find((n) => n.id === x.nodeId && n.choice))
+    assert.ok(at > 0, b.route.id + ' 选择站在第二节')
+    c2.forEach((x, i) => { if (/^m\d\d$/.test(x.key)) assert.ok(i < at, b.route.id + ' ' + x.key) })
+    b.moments.chapters.slice(2).forEach((c) => c.inserts.forEach((ins) => {
+      const g = ins.group.filter((x) => x.when).map((x) => x.key.slice(0, 4) + '|' + x.when.value).sort()
+      assert.deepEqual(g, ['gf-a|tag.xmas_future', 'gf-b|tag.xmas_future', 'gp-a|tag.xmas_past', 'gp-b|tag.xmas_past'], b.route.id + ' ' + ins.key)
+    }))
+    b.moments.chapters.slice(0, 2).forEach((c) => c.inserts.forEach((ins) => assert.equal(ins.group.length, 1)))
+  }
 })
