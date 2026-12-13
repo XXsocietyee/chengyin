@@ -1,0 +1,24 @@
+/* 字号 / 颜色 / 圆角读外层收尾页 .xf 上的 --xe-*(自定义属性穿过组件边界继承);徽章与收尾页 .xe-badge 同一套 */
+:host { display: block; }
+.xd-pressed { opacity: .7; }
+.xd-add { height: 123rpx; padding: 0 31rpx; box-sizing: border-box; border-radius: var(--xe-r26); display: flex; align-items: center; gap: 12rpx; font-size: var(--xe-f14); font-weight: 600; white-space: nowrap; color: var(--xe-gold); box-shadow: inset 0 0 0 2rpx var(--xe-gold80); }
+.xd-plus { display: flex; align-items: center; }
+.xd-pair { display: flex; gap: 15rpx; }
+.xd-b { flex: 1; min-width: 0; display: flex; align-items: center; gap: 15rpx; padding: 19rpx 23rpx 19rpx 19rpx; border-radius: var(--xe-r26); background: var(--xe-w07); }
+.xd-g { flex: none; width: 69rpx; height: 69rpx; line-height: 69rpx; border-radius: 50%; text-align: center; font-family: var(--xe-serif); font-size: var(--xe-f16); color: var(--xe-bg); background: var(--xe-gold); }
+.xd-t { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4rpx; text-align: left; }
+.xd-n { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--xe-f15); font-weight: 600; color: var(--xe-white); }
+.xd-r { font-size: var(--xe-f10); letter-spacing: 2rpx; white-space: nowrap; color: var(--xe-gold80); }
+.xd { width: 100%; display: flex; flex-direction: column; gap: 38rpx; text-align: left; }
+.xd-row { display: flex; flex-direction: column; gap: 15rpx; }
+.xd-k { font-size: var(--xe-f15); font-weight: 600; letter-spacing: 2rpx; }
+.xd-in { height: 92rpx; padding: 0 31rpx; border-radius: var(--xe-r14); background: var(--xe-w07); font-size: var(--xe-f15); }
+.xd-cs { display: flex; gap: 15rpx; }
+.xd-c { flex: 1; height: 92rpx; padding: 0 23rpx; box-sizing: border-box; border-radius: var(--xe-r14); display: flex; align-items: center; gap: 12rpx; background: var(--xe-w07); transition: opacity .2s, box-shadow .2s; }
+.xd-c .xd-g { width: 54rpx; height: 54rpx; line-height: 54rpx; font-size: var(--xe-f14); }
+.xd-c.is-on { box-shadow: inset 0 0 0 4rpx var(--xe-gold); }
+.xd-c.is-off { opacity: .45; }
+.xd-c.is-fixed { align-self: flex-start; }
+.xd-y { font-family: var(--xe-serif); font-size: var(--xe-f16); color: var(--xe-gold); }
+.xd-cn { font-size: var(--xe-f14); white-space: nowrap; }
+.xd-go { height: 100rpx; border-radius: var(--xe-r26); background: var(--xe-gold); color: var(--xe-bg); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f16); font-weight: 600; }

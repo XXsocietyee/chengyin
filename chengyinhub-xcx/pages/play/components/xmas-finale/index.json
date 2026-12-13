@@ -5,10 +5,12 @@
     "cy-icon": "/components/cy/icon/index",
     "proto-sheet": "/components/proto-pop/sheet/index",
     "cy-xmas-wish": "/pages/playkit/components/xmas-wish/index",
-    "cy-xmas-promise": "/pages/playkit/components/xmas-promise/index"
+    "cy-xmas-promise": "/pages/playkit/components/xmas-promise/index",
+    "cy-xmas-duo": "/pages/playkit/components/xmas-duo/index"
   },
   "componentPlaceholder": {
     "cy-xmas-wish": "view",
-    "cy-xmas-promise": "view"
+    "cy-xmas-promise": "view",
+    "cy-xmas-duo": "view"
   }
 }

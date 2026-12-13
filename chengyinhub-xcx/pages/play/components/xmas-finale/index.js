@@ -23,7 +23,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false, cardIn: false },
+  data: { duo: null, stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -37,7 +37,7 @@ Component({
     _start() {
       const rm = this.data.reducedMotion;
       // 开场卡(业主 12-13 Figma「城瘾 · 圣诞颂歌宣传图」7 号图,替换红底剪纸球):花环 / Merry Christmas / 礼物,素材在 xmas-end/card-*
-      this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false, cardIn: rm });
+      this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false });
       if (rm) { this._reveal(); return; }
       // 花环从上面垂下来 → 字从左写到右、礼物弹起 → 花环晃一下 → 揭开今晚的树
       this._later(() => this.setData({ inOn: true }), 16);
@@ -118,10 +118,20 @@ Component({
       XE.ensureFont();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
-        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen(), !!info.say), (info.tiles || []).map((t) => t.src)) });
+        ev: XE.view(info), lot: this._lot() });
       if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
       this._buzz();
     },
+    /** 照片方阵(一屏放下)。方阵边长:Lane D 自己的那一句(info.say)与 Lane E 两个人的名字(duo)各占一行(名字行 8 + 30rpx + 余量 15 = 53),方阵各让出那一行的高度,弹窗仍一屏放下(iPhone SE 两行都有时贴着 MIN_RPX) */
+    _lot() { const info = this.data.info || {}; return XE.grid(info.photos, Math.max(XE.MIN_RPX, XE.fitSize(this._screen(), !!info.say) - (this.data.duo ? 53 : 0)), (info.tiles || []).map((t) => t.src)); },
+    /** 两个人走(playkit xmas-duo 改完 / 载入时):照片卡加一行名字,保存的图重画 */
+    onDuo(e) {
+      const pv = e.detail;
+      this.setData({ duo: pv && pv.on ? { line: pv.line } : null });
+      if (this._img) delete this._img.lot;
+      if (this.data.stage !== 'garland') this.setData({ lot: this._lot() });
+    },
+    onDuoOpen() { const w = this.selectComponent && this.selectComponent('#xmasWish'); if (w && w.close) w.close(); },
     /** 参加圣诞抽奖(xm-pop):app 标准底部卡(proto-sheet 中性浅卡)从按钮长出,收尾页压暗留在后面 */
     openLottery() {
       if (this.data.lotShow && !this.data.lotOut) return;
@@ -212,7 +222,7 @@ Component({
       const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos, 0, (info.tiles || []).map((t) => t.src)), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
       const say = ev.say ? '「' + ev.say + '」' : '', SAY_N = !say ? 0 : say.length > 24 ? 2 : 1;   // 玩家自己的那一句(同 .xp-say):最多两行,每行约 24 字
       const S = W / LOT_PX, P = 12, IN = LOT_PX - P * 2, GRID_TOP = P + 32 + 10, SAY_Y = GRID_TOP + IN + 8, META_Y = SAY_Y + SAY_N * 20 + 10 + 8;
-      const LH = Math.round((META_Y + 8 + 10) * S);
+      const duo = this.data.duo, LH = Math.round((META_Y + 8 + 10 + (duo ? 19 : 0)) * S);   // Lane E 两个人的名字在读数行下面再一行
       const gap = 4, R = lot.rows.length || 1, rh = (IN - gap * (R - 1)) / R, cells = [];
       lot.rows.forEach((r, ri) => { const cw = (IN - gap * (r.cells.length - 1)) / r.cells.length; r.cells.forEach((c, j) => cells.push({ src: c.src, x: P + j * (cw + gap), y: GRID_TOP + ri * (rh + gap), w: cw })); });
       return this._paint('lot', W, LH, [(this.data.xe || {}).logoDark || XE.asset('logo-dark.png')].concat(cells.map((c) => c.src)), (x, [logo, ...ims], { cover }) => {
@@ -235,6 +245,7 @@ Component({
         }
         x.fillStyle = '#616161'; x.font = Math.round(11 * S) + 'px sans-serif'; x.fillText(ev.meta, P * S, META_Y * S); /* ds-ok 原型 .xp-meta */
         x.textAlign = 'right'; x.fillText(ev.count, (LOT_PX - P) * S, META_Y * S);
+        if (duo) { x.textAlign = 'left'; x.fillText(duo.line, P * S, (META_Y + 19) * S, IN * S); }
       });
     },
   },

@@ -131,7 +131,7 @@
 .xe-in { height: 100%; padding-bottom: calc(46rpx + env(safe-area-inset-bottom)); }
 .xe-logo { width: 215rpx; height: 108rpx; }
 .xy { margin: 23rpx 0 4rpx; }
-.xy-n { font-size: 146rpx; }
+.xy-n { font-size: 146rpx; } /* ds-ok 收尾页 2027 收紧一档(原型字号 ×0.86) */
 .xe-div { width: 400rpx; height: 66rpx; margin: 19rpx 0; }
 .xe-badge { margin: 4rpx 0 23rpx; }
 .xe-p { margin-top: 15rpx; }
@@ -147,3 +147,10 @@
 .xe-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 15rpx; font-family: var(--xe-serif); font-size: var(--xe-f16); line-height: 46rpx; color: var(--xe-gold); }
 .xp-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 15rpx; height: 80rpx; text-align: left; font-family: var(--xe-serif); font-size: 25rpx; line-height: 40rpx; color: var(--xe-bg); } /* ds-ok 原型 13px */
 .xdone__say { margin-top: 4rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--xe-serif); font-size: var(--xm-f12h); line-height: 1.45; color: var(--xe-gold); }
+
+/* 两个人走(Lane E):徽章与「两个人」一行;两枚徽章并排时占满一行。照片卡多一行两个人的名字(高度算进 _lot 的方阵边长) */
+.xe-pair { display: flex; align-items: center; gap: 15rpx; margin: 4rpx 0 23rpx; }
+.xe-pair .xe-badge { margin: 0; }
+.xe-pair.on { align-self: stretch; }
+.xe-pair.on .xe-duo { flex: 1; min-width: 0; }
+.xp-duo { margin-top: 8rpx; justify-content: flex-start; overflow: hidden; white-space: nowrap; }
