@@ -6,7 +6,7 @@
   </view>
   <view wx:elif="{{stop.pic}}" class="xnx__pic"><view class="xnx__knit {{knitOn ? 'on' : ''}}" /></view>
   <view class="xnx__b">
-    <text class="xnx__k">{{stop.k}}</text>
+    <text class="xnx__k">{{stop.k}}<text wx:if="{{stop.ghost}}" class="xnx__ghost">{{stop.ghost}}</text></text>
     <view wx:if="{{stop.badge && !stop.done}}" class="xnx__badge"><text class="xnx__badge-i">{{stop.badgeNo}}</text><text>拍下这里，得徽章「{{stop.badge}}」</text></view>
     <text wx:elif="{{stop.pass && !stop.done}}" class="xnx__badge xnx__badge--pass">顺路经过 · 到了就收进图鉴</text>
     <text class="xnx__t">{{stop.name}}</text>
