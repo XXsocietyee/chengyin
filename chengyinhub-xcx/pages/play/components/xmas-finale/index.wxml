@@ -61,7 +61,7 @@
         <text class="xe-p">{{ev.line}}
 愿你和家人平安喜乐，把这一路的灯光带回家。</text>
         <text class="xe-sig">城瘾 · 圣诞颂歌</text>
-        <cy-xmas-wish info="{{info}}" reduced-motion="{{reducedMotion}}" />
+        <cy-xmas-wish id="xmasWish" info="{{info}}" reduced-motion="{{reducedMotion}}" />
         <image class="xe-div" src="{{xe.div2}}" mode="aspectFit" aria-hidden="true" />
         <view class="xe-acts">
           <view class="xe-btn xe-btn--gold" bindtap="openLottery" aria-role="button" aria-label="领圣诞照片卡" hover-class="cy-pressed" hover-stay-time="80">领圣诞照片卡</view>

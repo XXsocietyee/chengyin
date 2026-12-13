@@ -53,7 +53,7 @@ test('收尾页读数:城市数只算点亮过的,同选比例按结局方向;�
   const fin = JSON.parse(read('pages/play/components/xmas-finale/index.json'))
   assert.equal(fin.usingComponents['cy-xmas-wish'], '/pages/playkit/components/xmas-wish/index')
   assert.equal(fin.componentPlaceholder['cy-xmas-wish'], 'view')
-  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-xmas-wish info="\{\{info\}\}"/)
+  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-xmas-wish id="xmasWish" info="\{\{info\}\}"/)
   assert.match(wxml, /maxlength="40"/)
   assert.match(wxml, /钟敲十二下/)
 })
