@@ -765,6 +765,173 @@
       "before": "现在，去第一棵圣诞树吧"
      }
     }
+   ],
+   "moments": [
+    {
+     "id": "reply",
+     "anchor": "“圣诞快乐，舅舅！上帝保佑你！”一个快活的声音喊道",
+     "name": "回外甥一句",
+     "hook": "外甥喊你圣诞快乐",
+     "kit": {
+      "qa": {
+       "enabled": true,
+       "mode": "PICK",
+       "judge": false,
+       "title": "外甥喊：“圣诞快乐，舅舅！”换作是你，回他什么？",
+       "maxTries": 0,
+       "options": [
+        {
+         "id": "a",
+         "label": "圣诞快乐！",
+         "correct": false,
+         "fb": "外甥一定盼着听到这一句。可万斯开口了——"
+        },
+        {
+         "id": "b",
+         "label": "呸！胡闹！",
+         "correct": false,
+         "fb": "你和万斯想到一块儿去了。听，他开口了——"
+        }
+       ]
+      }
+     },
+     "reply": "今晚还长。到最后，你会再回答一次。"
+    },
+    {
+     "id": "jail",
+     "anchor": "两位先生看得清清楚楚，再说下去也是白费",
+     "name": "难道没有监狱吗",
+     "hook": "听清万斯的话",
+     "kit": {
+      "qa": {
+       "enabled": true,
+       "mode": "PICK",
+       "title": "万斯问募捐的先生：“难道没有＿＿了吗？”",
+       "maxTries": 0,
+       "reveal": true,
+       "options": [
+        {
+         "id": "a",
+         "label": "监狱",
+         "correct": true,
+         "fb": "“难道没有监狱了吗？”记住这句话。今晚，会有一个幽灵把它原样还给万斯。"
+        },
+        {
+         "id": "b",
+         "label": "医院",
+         "correct": false,
+         "fb": "万斯可没想着给穷人看病。他问的是关人的地方。"
+        },
+        {
+         "id": "c",
+         "label": "学校",
+         "correct": false,
+         "fb": "不是念书的地方。他问的是关人的地方。"
+        },
+        {
+         "id": "d",
+         "label": "银行",
+         "correct": false,
+         "fb": "银行他天天去。可他问先生们的，是关人的地方。"
+        }
+       ]
+      },
+      "hintLadder": [
+       {
+        "level": 1,
+        "type": "TEXT",
+        "payload": "他问了两个地方，都是关穷人的。"
+       },
+       {
+        "level": 2,
+        "type": "TEXT",
+        "payload": "第二个是济贫院。第一个，关欠债还不起的人。"
+       },
+       {
+        "level": 3,
+        "type": "ANSWER",
+        "payload": "监狱"
+       }
+      ],
+      "hintFreeUsesPerRun": 30
+     },
+     "reply": "“难道没有监狱了吗？”记住这句话。今晚，会有一个幽灵把它原样还给万斯。"
+    },
+    {
+     "id": "chains",
+     "anchor": "地窖的门轰的一声开了",
+     "name": "铁链上楼",
+     "hook": "站住别动，听它上来",
+     "kit": {
+      "quietHold": {
+       "enabled": true,
+       "seconds": 10,
+       "kicker": "站住别动，听铁链上楼",
+       "allowSkip": true
+      }
+     },
+     "reply": "链子声停在门外。它穿门进来了——马利不是来吓人的，他是来警告的。"
+    },
+    {
+     "id": "links",
+     "anchor": "万斯往自己周围的地板上看了看",
+     "name": "马利的锁链",
+     "hook": "这条链子是怎么来的",
+     "kit": {
+      "qa": {
+       "enabled": true,
+       "mode": "PICK",
+       "title": "马利身上的锁链，是怎么来的？",
+       "maxTries": 0,
+       "reveal": true,
+       "options": [
+        {
+         "id": "a",
+         "label": "活着的时候，一环一环自己打的",
+         "correct": true,
+         "fb": "一环一环，一码一码，自己打的。万斯低头找自己那一盘，什么也没看见——可它就在那儿。"
+        },
+        {
+         "id": "b",
+         "label": "死了以后，被罚戴上的",
+         "correct": false,
+         "fb": "马利说的不是惩罚，是他自己做的事。再听一遍他的话。"
+        },
+        {
+         "id": "c",
+         "label": "万斯给他锁上的",
+         "correct": false,
+         "fb": "万斯身上也有一盘，可马利那条不是万斯锁的。"
+        },
+        {
+         "id": "d",
+         "label": "欠了债，被抓去锁上的",
+         "correct": false,
+         "fb": "马利从不欠债。他的链子，是赚钱时一环一环打出来的。"
+        }
+       ]
+      },
+      "hintLadder": [
+       {
+        "level": 1,
+        "type": "TEXT",
+        "payload": "马利说：“我身上缠着的锁链，是我在世时……”"
+       },
+       {
+        "level": 2,
+        "type": "TEXT",
+        "payload": "“我一环一环，一码一码地把它打成。”"
+       },
+       {
+        "level": 3,
+        "type": "ANSWER",
+        "payload": "活着的时候，一环一环自己打的"
+       }
+      ],
+      "hintFreeUsesPerRun": 30
+     },
+     "reply": "一环一环，一码一码，自己打的。万斯低头找自己那一盘，什么也没看见——可它就在那儿。"
+    }
    ]
   },
   {
@@ -1362,6 +1529,148 @@
      "rank": 2,
      "alt": "把东西全搬开！有老费昔威在旁边看着，他们还有什么东西不高兴搬开，或是搬不开的！一眨眼工夫就都做好了。每一件可以移动的东西都搬开了，仿佛要把它们永远摒弃不用似的；地板打扫过了并洒上了水，灯芯都剪好了，木柴都堆在炉火上了；于是这仓库就变成一个你巴不得在冬天夜里看见的挺舒服、暖和、干燥而光明的舞会大厅了。"
     }
+   ],
+   "moments": [
+    {
+     "id": "older",
+     "anchor": "“天哪！”万斯四下张望",
+     "name": "比你年纪大的东西",
+     "hook": "拍一样比你年纪还大的东西",
+     "kit": {
+      "photoCheck": {
+       "enabled": true,
+       "mode": "RECORD",
+       "title": "比你年纪大的东西",
+       "requirement": "拍一样比你年纪还大的东西",
+       "shotNote": "老房子、老树、一块旧招牌、一扇老门都行。别拍陌生人。",
+       "maxTries": 3,
+       "fallback": "pass",
+       "allowSkip": true,
+       "recordSkip": true,
+       "keepsake": true,
+       "xp": 0
+      }
+     },
+     "reply": "“这些只是过去事物的影子罢了。”它比你先到这里，也会比你留得久。"
+    },
+    {
+     "id": "younger",
+     "anchor": "于是，在一种跟他平时的性格完全不符的迅速转变下",
+     "name": "给小时候的你",
+     "hook": "对小时候的自己说一句",
+     "kit": {
+      "note": {
+       "enabled": true,
+       "title": "给小时候的你",
+       "prompt": "万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。",
+       "maxLength": 40,
+       "presets": [
+        "别怕，你会长成一个不错的人。",
+        "那年没收到的礼物，后来都有了。",
+        "多抱抱家里人。"
+       ]
+      }
+     },
+     "reply": "过去之灵把这句话收进了它头上的光里。"
+    },
+    {
+     "id": "small",
+     "anchor": "“话不是这样讲的，”万斯被这话激恼了",
+     "name": "一件小小的事情",
+     "hook": "费昔威靠什么让大家快活",
+     "kit": {
+      "qa": {
+       "enabled": true,
+       "mode": "PICK",
+       "title": "万斯说，费昔威让大家那么快活，靠的是什么？",
+       "maxTries": 0,
+       "reveal": true,
+       "options": [
+        {
+         "id": "a",
+         "label": "花了很多很多钱",
+         "correct": false,
+         "fb": "幽灵也这么说：三四镑而已。可万斯说，不是钱。"
+        },
+        {
+         "id": "b",
+         "label": "一句话、一个神色这样的小事",
+         "correct": true,
+         "fb": "语言和神色，那些算不出价钱的小事。万斯说完，自己先愣住了。"
+        },
+        {
+         "id": "c",
+         "label": "一顿丰盛的晚饭",
+         "correct": false,
+         "fb": "晚饭很香，可万斯说的不是吃的。再听听他的话。"
+        },
+        {
+         "id": "d",
+         "label": "给大家放了一整天假",
+         "correct": false,
+         "fb": "不是放假。万斯说，他的权力在别的地方。"
+        }
+       ]
+      },
+      "hintLadder": [
+       {
+        "level": 1,
+        "type": "TEXT",
+        "payload": "幽灵说：他不过花了几镑钱。万斯说：话不是这样讲的。"
+       },
+       {
+        "level": 2,
+        "type": "TEXT",
+        "payload": "“他的权力存在于语言和神色之中……”"
+       },
+       {
+        "level": 3,
+        "type": "ANSWER",
+        "payload": "一句话、一个神色这样的小事"
+       }
+      ],
+      "hintFreeUsesPerRun": 30
+     },
+     "reply": "语言和神色，那些算不出价钱的小事。万斯说完，自己先愣住了。"
+    },
+    {
+     "id": "order",
+     "anchor": "他感到筋疲力尽，瞌睡难当",
+     "name": "四个圣诞节",
+     "hook": "把影子排回原来的顺序",
+     "kit": {
+      "sort": {
+       "enabled": true,
+       "prompt": "过去之灵带万斯看了四个圣诞节。按先后排好。",
+       "maxAttempts": 0,
+       "items": [
+        {
+         "id": "school",
+         "label": "空教室里，一个孩子独自读书"
+        },
+        {
+         "id": "fan",
+         "label": "小芳跑进来：“接你回家！”"
+        },
+        {
+         "id": "ball",
+         "label": "费昔威的货栈里跳舞"
+        },
+        {
+         "id": "belle",
+         "label": "她说：一尊黄金偶像代替了我"
+        }
+       ],
+       "answerOrder": [
+        "school",
+        "fan",
+        "ball",
+        "belle"
+       ]
+      }
+     },
+     "reply": "四个影子排好了，帽子下的光也熄了。下一个幽灵，今晚就来。"
+    }
    ]
   },
   {
@@ -1839,6 +2148,120 @@
       "before": "外甥家的客厅里，也有一棵圣诞树"
      }
     }
+   ],
+   "moments": [
+    {
+     "id": "warm",
+     "anchor": "也许是由于这位善良的幽灵乐于施展自己的这种法力",
+     "name": "暖的地方",
+     "hook": "拍一处暖和的东西",
+     "kit": {
+      "photoCheck": {
+       "enabled": true,
+       "mode": "RECORD",
+       "title": "暖的地方",
+       "requirement": "拍一处暖和的东西",
+       "shotNote": "一扇亮着的窗、一杯热饮、一个礼物橱窗都行。别拍陌生人。",
+       "maxTries": 3,
+       "fallback": "pass",
+       "allowSkip": true,
+       "recordSkip": true,
+       "keepsake": true,
+       "xp": 0
+      }
+     },
+     "reply": "现在之灵举起火把，往这里也洒了一点。今晚，它走过你这条街。"
+    },
+    {
+     "id": "merry",
+     "anchor": "全家都重复说了这句话。",
+     "name": "圣诞快乐",
+     "hook": "跟克拉吉一家一起喊",
+     "kit": {
+      "shout": {
+       "enabled": true,
+       "seconds": 5,
+       "kicker": "跟他们一起喊：圣诞快乐！",
+       "allowSkip": true
+      }
+     },
+     "reply": "“上帝保佑我们每一个人！”小丁姆最后一个说。屋里的人听不见你，现在之灵听见了。"
+    },
+    {
+     "id": "faraway",
+     "anchor": "这幽灵又奔向前去，在那漆黑的、汹涌起伏的海面上空",
+     "name": "远方的人",
+     "hook": "安静十秒，想一个人",
+     "kit": {
+      "quietHold": {
+       "enabled": true,
+       "seconds": 10,
+       "kicker": "安静十秒，想一个远方的人",
+       "allowSkip": true
+      }
+     },
+     "reply": "船上的人都在想念远方的人，也知道远方的人记得他。你想的那个人，今晚也许正想着你。"
+    },
+    {
+     "id": "yesno",
+     "anchor": "这个游戏叫“是或不是”",
+     "name": "是或不是",
+     "hook": "猜猜外甥心里想的是什么",
+     "kit": {
+      "qa": {
+       "enabled": true,
+       "mode": "PICK",
+       "title": "“是或不是”：外甥心里想的是什么？",
+       "maxTries": 0,
+       "reveal": true,
+       "options": [
+        {
+         "id": "a",
+         "label": "一头熊",
+         "correct": false,
+         "fb": "“不是！”外甥笑得直跺脚。它不是熊，可有时候也咆哮。"
+        },
+        {
+         "id": "b",
+         "label": "万斯舅舅",
+         "correct": true,
+         "fb": "“是你的舅舅万——斯！”胖妹妹也猜出来了。站在一旁的万斯，脸红了。"
+        },
+        {
+         "id": "c",
+         "label": "伦敦街上的一匹马",
+         "correct": false,
+         "fb": "“不是！”它不是马，可也在伦敦的街上走来走去。"
+        },
+        {
+         "id": "d",
+         "label": "动物园里的狮子",
+         "correct": false,
+         "fb": "“不是！”它不住在动物园里，也没有人牵着。"
+        }
+       ]
+      },
+      "hintLadder": [
+       {
+        "level": 1,
+        "type": "TEXT",
+        "payload": "它会咆哮、会哼哼，有时候还说话。"
+       },
+       {
+        "level": 2,
+        "type": "TEXT",
+        "payload": "它住在伦敦，今晚不肯来吃饭。"
+       },
+       {
+        "level": 3,
+        "type": "ANSWER",
+        "payload": "万斯舅舅"
+       }
+      ],
+      "hintFreeUsesPerRun": 30
+     },
+     "reply": "“是你的舅舅万——斯！”胖妹妹也猜出来了。站在一旁的万斯，脸红了。"
+    }
    ]
   },
   {
@@ -2270,6 +2693,131 @@
       "alt": "插画：John Leech，1843",
       "before": "这是一片墓地。那个他终于要知道名字的可怜人"
      }
+    }
+   ],
+   "moments": [
+    {
+     "id": "finger",
+     "anchor": "这幻象像先前向他走过来时那样，现在向前行动了",
+     "name": "跟着它的手指",
+     "hook": "转身，朝它指的方向",
+     "kit": {
+      "compass": {
+       "enabled": true,
+       "bearing": "LAST_TREE",
+       "tolerance": 45,
+       "holdSeconds": 3,
+       "kicker": "跟着它的手指",
+       "hint": "LAST_TREE",
+       "allowSkip": true
+      }
+     },
+     "reply": "它的手一直指着那边。最后一棵树，就在那个方向。"
+    },
+    {
+     "id": "bundle",
+     "anchor": "乔为了打开包裹更方便起见",
+     "name": "包裹里的东西",
+     "hook": "那一大卷深颜色的东西",
+     "kit": {
+      "qa": {
+       "enabled": true,
+       "mode": "PICK",
+       "title": "那女人的包裹里，那一大卷深颜色的东西，是什么？",
+       "maxTries": 0,
+       "reveal": true,
+       "options": [
+        {
+         "id": "a",
+         "label": "床上的蚊帐",
+         "correct": true,
+         "fb": "蚊帐，连铜圈一起。过去之灵曾经伸手拉开它，叫醒万斯；现在，有人趁床上的人还躺着，把它扯下来卖了。"
+        },
+        {
+         "id": "b",
+         "label": "一件大衣",
+         "correct": false,
+         "fb": "不是穿的。是挂在床边的。"
+        },
+        {
+         "id": "c",
+         "label": "一块地毯",
+         "correct": false,
+         "fb": "不是铺在地上的。是挂在床边的。"
+        },
+        {
+         "id": "d",
+         "label": "一条毯子",
+         "correct": false,
+         "fb": "不是盖的。是挂在床边、能拉开的。"
+        }
+       ]
+      },
+      "hintLadder": [
+       {
+        "level": 1,
+        "type": "TEXT",
+        "payload": "第二节里，过去之灵来的时候，伸手拉开了一样东西。"
+       },
+       {
+        "level": 2,
+        "type": "TEXT",
+        "payload": "它挂在床边，能拉开，也能拉拢。"
+       },
+       {
+        "level": 3,
+        "type": "ANSWER",
+        "payload": "床上的蚊帐"
+       }
+      ],
+      "hintFreeUsesPerRun": 30
+     },
+     "reply": "蚊帐，连铜圈一起。过去之灵曾经伸手拉开它，叫醒万斯；现在，有人趁床上的人还躺着，把它扯下来卖了。"
+    },
+    {
+     "id": "stone",
+     "anchor": "幽灵还是一动不动。",
+     "name": "墓碑上的名字",
+     "hook": "石碑上刻着谁的名字",
+     "kit": {
+      "hangman": {
+       "enabled": true,
+       "answer": "万斯",
+       "inputMode": "pool",
+       "poolShuffle": true,
+       "pool": [
+        "万",
+        "斯",
+        "马",
+        "利",
+        "费",
+        "昔",
+        "威",
+        "芳"
+       ]
+      }
+     },
+     "reply": "万斯。他自己的名字。可石头上的字，还能不能擦掉？"
+    },
+    {
+     "id": "promise",
+     "anchor": "“我以后一定从心底里尊重圣诞节",
+     "name": "明年的你",
+     "hook": "写下明年要做到的一件事",
+     "kit": {
+      "note": {
+       "enabled": true,
+       "title": "明年的你",
+       "prompt": "未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。",
+       "maxLength": 40,
+       "presets": [
+        "回家多陪陪爸妈。",
+        "给一个很久没联系的人打个电话。",
+        "把一直想学的那件事学起来。"
+       ]
+      }
+     },
+     "reply": "那只手第一次停住了。它收下了你写的这一句。"
     }
    ]
   }
