@@ -1,0 +1,14 @@
+/* 圣诞颂歌收尾同一套:炭灰 #262626 + 香槟金 #D9B76A + 衬线(pages/play/components/xmas-finale) */
+:host { display: block; }
+.xl { --xl-bg: #262626; --xl-gold: #D9B76A; --xl-ink: rgba(255, 255, 255, .92); --xl-mute: rgba(255, 255, 255, .6); --xl-in: rgba(255, 255, 255, .07); } /* ds-ok 收尾页色值 */
+.xl { --xl-f12: 23rpx; --xl-f14: 27rpx; --xl-f16: 31rpx; --xl-r12: 23rpx; --xl-r9: 17rpx; --xl-serif: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", "STSong", serif; } /* ds-ok 收尾页字号 / 圆角 / 衬线(xmas-finale --xe-*) */
+.xl { margin-top: 23rpx; padding: 27rpx 31rpx 31rpx; border-radius: var(--xl-r12); background: var(--xl-bg); color: var(--xl-ink); display: flex; flex-direction: column; gap: 12rpx; font-family: var(--xl-serif); }
+.xl-k { font-size: var(--xl-f12); letter-spacing: 4rpx; color: var(--xl-gold); }
+.xl-got { font-size: var(--xl-f16); line-height: 1.6; }
+.xl-from { font-size: var(--xl-f12); color: var(--xl-mute); text-align: right; }
+.xl-row { display: flex; gap: 15rpx; margin-top: 12rpx; }
+.xl-in { flex: 1; min-width: 0; height: 85rpx; padding: 0 23rpx; border-radius: var(--xl-r9); background: var(--xl-in); font-size: var(--xl-f14); color: var(--xl-ink); }
+.xl-btn { flex: none; height: 85rpx; padding: 0 35rpx; border-radius: var(--xl-r9); background: var(--xl-gold); color: var(--xl-bg); display: flex; align-items: center; font-size: var(--xl-f14); font-weight: 600; }
+.xl-btn.is-busy { opacity: .5; }
+.xl-pressed { opacity: .7; }
+.xl-mine { margin-top: 12rpx; font-size: var(--xl-f14); line-height: 1.5; color: var(--xl-gold); }

@@ -137,6 +137,7 @@ function readingRoute(nodes, chapterId, km) {
   const located = (nodes || []).some(hasXY)
   const all = located ? (nodes || []).filter(hasXY) : (nodes || []).filter((n) => n && n.nodeId != null)
   let stops = chapterStops(nodes, chapterId)
+  if (located && chapterId != null && chapterId !== '' && !stops.some((n) => sameId(n.chapterId, chapterId))) stops = []   // 业主 12-14:本章没有站(过去之灵)就不列整条路线
   if (!stops.length && !located) { const own = all.filter((n) => chapterId != null && chapterId !== '' && sameId(n.chapterId, chapterId)); stops = own.length ? own : all }
   if (!stops.length) { notifyRide(); return { minutes: 0, count: 0, stops: [] } }
   let walked = 0
@@ -210,7 +211,7 @@ function flowStep(width) {
 /** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
 function placeRoute(paras, route) {
   const k = paras.findIndex((p) => p.routeAfter)
-  if (k >= 0 && paras[k + 1]) Object.assign(paras[k + 1], { routeBefore: true, route })
+  if (k >= 0 && paras[k + 1] && route && route.count) Object.assign(paras[k + 1], { routeBefore: true, route })   // 业主 12-14:本章没有站就不出「本章要走 0 站」
   return paras
 }
 

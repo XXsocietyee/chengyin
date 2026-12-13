@@ -120,7 +120,7 @@ test('换章:本章先留在屏上,外观转场盖住后再换章、起路段 / 
   // 与 #272 合并后的顺序:章末溶解 → 外观转场 → 换章 / 路段(三个入口都一样)
   assert.match(js, /chapter: dissolveTo \? this\.data\.chapter : activeChapter,/)
   assert.match(js, /if \(dissolveTo\) chapterDissolve\.run\(this, \(\) => this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: dissolveTo \}, \(\) => this\.openChapterFull\(\)\)\)\); else if \(chapterChanged\) this\.openChapterFull\(\);/)
-  assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: next \}, \(\) => this\.openChapterFull\(\)\)\);/)
+  assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: (?:next|to) \}, \(\) => this\.openChapterFull\(\)\)\);/)
   assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ chapter: this\.buildChapter\(\{ chapters: \[chapter\] \}, this\.data\.nodes\), chapterGameAnchor: '' \}, \(\) => \{/)
   assert.match(js, /this\._withLookTransition\(\(\) => this\.startGame\(node\)\);/, '正文 → 玩法(原有)')
   assert.match(js, /this\._withLookTransition\(\(\) => this\.setData\(\{ 'chapterGate\.show': false \}/, '章门 → 正文(原有)')

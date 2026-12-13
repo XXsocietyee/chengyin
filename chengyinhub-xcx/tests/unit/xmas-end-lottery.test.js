@@ -19,21 +19,20 @@ test('年份按日期:走的那个 12 月的下一年,不写死', () => {
   assert.doesNotMatch(read(DIR + 'index.wxml'), />2027</)
 })
 
-test('照片方阵:9 张以内 3 列、16 张以内 4 列、25 张以内 5 列,再多取最近 25 张;格子固定', () => {
+test('照片方阵(业主 12-14):按张数排、不留空格 —— 1 / 2 / 1+2 / 2×2 / 2+3 / 每行 3,10 张起每行 4、17 张起每行 5,再多取最近 25 张;方阵边长不变', () => {
   const ph = (n) => Array.from({ length: n }, (_, i) => 'p' + i)
-  for (const [n, cols] of [[0, 3], [1, 3], [9, 3], [10, 4], [16, 4], [17, 5], [25, 5], [40, 5]]) {
+  for (const [n, spec] of [[1, [1]], [2, [2]], [3, [1, 2]], [4, [2, 2]], [5, [2, 3]], [6, [3, 3]], [9, [3, 3, 3]], [10, [4, 4, 2]], [17, [5, 5, 5, 2]], [40, [5, 5, 5, 5, 5]]]) {
     const g = XE.grid(ph(n))
-    assert.equal(g.cols, cols, n + ' 张')
-    assert.equal(g.cells.length, cols * cols)
+    assert.deepEqual(g.rows.map((r) => r.cells.length), spec, n + ' 张')
+    assert.ok(g.rows.every((r) => r.cells.every((c) => c.src)), n + ' 张:没有空格')
     assert.equal(g.size, XE.CARD_RPX)
-    assert.ok(Math.abs(g.cell * cols + XE.GAP_RPX * (cols - 1) - XE.CARD_RPX) < 0.1, '方阵大小不随张数变')
-    const s = XE.grid(ph(n), 500)
-    assert.equal(s.size, 500); assert.ok(Math.abs(s.cell * cols + XE.GAP_RPX * (cols - 1) - 500) < 0.1)
+    assert.ok(Math.abs(g.rows[0].h * g.rows.length + XE.GAP_RPX * (g.rows.length - 1) - XE.CARD_RPX) < 0.1, '方阵大小不随张数变')
+    assert.equal(XE.grid(ph(n), 500).size, 500)
     assert.equal(g.count, n)
   }
   const g = XE.grid(ph(30))
-  assert.equal(g.cells[0].src, 'p5'); assert.equal(g.cells[24].src, 'p29')
-  assert.equal(XE.grid(ph(4)).cells[4].src, '')
+  assert.equal(g.rows[0].cells[0].src, 'p5'); assert.equal(g.rows[4].cells[4].src, 'p29')
+  assert.equal(XE.grid([]).rows.length, 0)
 })
 
 test('一屏放下不滚动:方阵边长按屏高算(标准底部卡最高到顶下 192rpx),只随屏幕变、不随照片张数变', () => {
@@ -88,10 +87,11 @@ test('素材走 OSS xfer-20261207/xmas-end,harness 可经 globalData.xmasEndBase
   XE._fontReset()
 })
 
-test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡 / 图鉴成为页上的两行;入口只在圣诞收尾组件里', () => {
+test('收尾页取代原完成面板:花环之后直接收尾页(业主 12-14 删旧圣诞卡),我的圣诞卡 / 图鉴成为页上的两行;入口只在圣诞收尾组件里', () => {
   const wxml = read(DIR + 'index.wxml'), css = read(DIR + 'index.wxss'), js = read(DIR + 'index.js')
-  assert.match(wxml, /wx:if="\{\{stage === 'garland'\}\}"/); assert.match(wxml, /wx:elif="\{\{stage === 'card'\}\}"/)
-  for (const t of ['MERRY CHRISTMAS · HAPPY NEW YEAR', '圣诞快乐，新年快乐！', '城瘾 · 圣诞颂歌', '领圣诞照片卡', '我的圣诞卡', '图鉴', '再走一条', '圣诞照片卡', '保存图片', '分享给朋友', '凭领取码联系客服']) assert.ok(wxml.includes(t), t)
+  assert.match(wxml, /wx:if="\{\{stage === 'garland'\}\}"/); assert.doesNotMatch(wxml, /stage === 'card'|xcard__/)
+  assert.match(wxml, /\{\{ev\.kick\}\}/); assert.match(wxml, /\{\{ev\.head\}\}/); assert.match(wxml, /\{\{ev\.badge\.name\}\}/)
+  for (const t of ['收下这一晚', '城瘾 · 圣诞颂歌', '领圣诞照片卡', '我的圣诞卡', '图鉴', '再走一条', '圣诞照片卡', '保存图片', '分享给朋友', '凭领取码联系客服']) assert.ok(wxml.includes(t), t)
   // 业主 12-11「softened」:不出现「抽奖」字样,不引导去小红书(审核风险)
   assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), />[^<]*(抽奖|小红书)[^<]*</)
   assert.ok(wxml.indexOf('领圣诞照片卡') < wxml.indexOf('>我的圣诞卡<') && wxml.indexOf('>我的圣诞卡<') < wxml.indexOf('图鉴</text>') && wxml.indexOf('图鉴</text>') < wxml.indexOf('>再走一条<'))
@@ -109,17 +109,24 @@ test('收尾页取代原完成面板:花环 / 卡片两段不动,我的圣诞卡
   assert.match(wxml, /<proto-sheet wx:if="\{\{lotShow\}\}" show="\{\{lotShow\}\}" out="\{\{lotOut\}\}" neutral light kicker="圣诞照片卡" mask-id="xpMask" reduced-motion="\{\{reducedMotion\}\}" bind:close="closeLottery">/)
   assert.equal(JSON.parse(read(DIR + 'index.json')).usingComponents['proto-sheet'], '/components/proto-pop/sheet/index')
   assert.doesNotMatch(wxml + css, /xp-mask|xp-x\b|F4F1EA|#f4f1ea/i, '自画的米色底板 / 关闭钮已退场')
-  assert.match(wxml, /scroll-y="\{\{!lotShow\}\}"/)
+  assert.doesNotMatch(wxml.slice(wxml.indexOf('class="xdone xe'), wxml.indexOf('<!-- 我的圣诞卡(原型 xmCards')), /<scroll-view/, '业主 12-14:收尾页一屏放下,不滚')
+  assert.match(css, /\.xe-acts \{ flex-direction: row;/, '业主 12-14:按钮横排')
   assert.match(css, /\.xp-card \{[^}]*box-shadow: 0 2rpx 6rpx var\(--xp-sh1\), 0 24rpx 56rpx var\(--xp-sh2\);/, '白卡一层轻影')
   assert.match(wxml, /<view class="xp" style="width: \{\{lot\.size \+ 46\}\}rpx;">/, '白卡、三步、按钮同宽对齐')
   // lead 12-10:深色字标在标题行最左,64×32px 写死(行内也写),载不出来重试一次
   assert.match(wxml, /<view class="xp-hd"><image class="xp-logo" src="\{\{xe\.logoDark\}\}" style="width: 123rpx; height: 62rpx;" mode="aspectFit" bindload="onLogoLoad" binderror="onLogoError"/)
   assert.match(css, /\.xp-logo \{ flex: none; flex-shrink: 0; width: 123rpx; min-width: 123rpx; height: 62rpx; display: block; \}/)
-  assert.match(wxml, /grid-template-columns: repeat\(\{\{lot\.cols\}\}, 1fr\)/)
+  assert.match(wxml, /wx:for="\{\{lot\.rows\}\}" wx:for-item="r"/)
+  // 业主 12-14:整局只有几张照片 —— 按张数排、不留空格;一张没拍用各站插画
+  assert.deepEqual(XE.grid(['a', 'b', 'c']).rows.map((r) => r.cells.length), [1, 2])
+  assert.deepEqual(XE.grid(['a', 'b', 'c', 'd', 'e']).rows.map((r) => r.cells.length), [2, 3])
+  assert.deepEqual(XE.grid(['a']).rows.map((r) => r.cells.length), [1])
+  const st = XE.grid([], 600, ['t1', 't2']); assert.equal(st.story, true); assert.equal(st.count, 0); assert.deepEqual(st.rows[0].cells.map((c) => c.src), ['t1', 't2'])
+  assert.ok(XE.grid(['a', 'b', 'c']).rows.every((r) => r.cells.every((c) => c.src)), '没有空格')
   // 只在圣诞收尾组件里;游玩页的挂钩不变
   const play = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
   assert.doesNotMatch(play, /参加圣诞抽奖|openLottery/)
-  assert.match(js, /saveCard\(\) \{ this\._toAlbum\(this\._image\(\)\); \}/)
+  assert.doesNotMatch(js, /saveCard\(\) \{|_image\(\)/)
   assert.match(js, /saveLottery\(\) \{ this\._toAlbum\(this\._lotImage\(\)\); \}/)
 })
 
@@ -159,6 +166,10 @@ test('组件:keepCard 进收尾页(年份 / 方阵 / 素材),openLottery / close
     const c = fakeComponent(def, { info, reducedMotion: true })
     c.keepCard()
     assert.equal(c.data.stage, 'done'); assert.equal(c.data.navTop, 48); assert.equal(c.data.ev.year, '2027'); assert.equal(c.data.lot.cols, 4)
+    // 业主 12-14:两个结局各自的最后一页 —— 跟未来之灵 2027 · 一盏灯;跟过去之灵 2026 · 一页
+    assert.equal(c.data.ev.badge.glyph, '灯'); assert.equal(c.data.ev.head, '圣诞快乐，新年快乐！')
+    const past = XE.view(Object.assign({}, info, { endingKey: 'past' }))
+    assert.equal(past.year, '2026'); assert.equal(past.badge.glyph, '页'); assert.equal(past.badge.name, '2026 年的一页'); assert.match(past.kick, /LOOKING BACK/); assert.notEqual(past.head, c.data.ev.head)
     assert.equal(c.data.cards.length, 1)
     assert.match(c.data.xe.logoLight, /xmas-end\/logo-light\.png$/)
     const dark = c.data.xe.logoDark

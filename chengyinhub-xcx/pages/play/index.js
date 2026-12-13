@@ -4823,8 +4823,10 @@ Page({
         this._chapterTrailNext = null;
         this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
         storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
-        this._lastActiveChapterId = next.id;
-        this._withLookTransition(() => this.setData({ chapter: next }, () => this.openChapterFull()));
+        const gap = chapterTrail.gapBefore(this.data.chapterCards, next.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+        const to = gap ? this._chapterFromCard(gap) : next; if (gap) this._chapterTrailNext = next;   // 业主 12-14:中间没有站的章先读
+        this._lastActiveChapterId = to.id;
+        this._withLookTransition(() => this.setData({ chapter: to }, () => this.openChapterFull()));
       });
       return Promise.resolve();
     }
@@ -5728,7 +5730,9 @@ Page({
       trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad);
       if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
-    if (trailHold === 'none') this._chapterTrailNext = null;
+    const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
+      && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+    if (gap) { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(gap); } else if (trailHold === 'none') this._chapterTrailNext = null;   // 业主 12-14:无站章先读
     this._lastActiveChapterId = activeChapter.id;
     const cursor = this._chapterReadCursor;
     if (cursor) {
@@ -9658,7 +9662,7 @@ Page({
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
       this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' };
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
-      const card = () => { if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
+      const card = () => { if (xmasPlay.isXmas(this._look)) { finish(); return; } if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };
       // 结局章(2026-09-24):服务端挑中的那一章先当故事流读,读完才出结局卡与这一生的档案。
       // 局已结束时服务端回的是归档结果,结局章在 story.chapter 里(进行中的局才在顶层):两处都认,

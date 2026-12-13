@@ -61,13 +61,15 @@
     <image wx:if="{{endCard.cover}}" class="cf__cover" src="{{endCard.cover}}" mode="aspectFill" aria-hidden="true" />
     <view class="cf__fade" aria-hidden="true"></view>
     <view class="cf__body">
-      <view class="cf__ok" aria-hidden="true">
+      <view class="cf__medal" wx:if="{{endCard.badge}}" aria-hidden="true"><text class="cf__medal-g">✦</text></view>
+      <view class="cf__ok" wx:else aria-hidden="true">
         <cy-illus name="success" size="240" delay="{{120}}" reduced-motion="{{reducedMotion}}" />
         <view class="cf__spk cf__spk--a"><cy-illus name="sparkles" size="88" delay="{{240}}" bare="{{true}}" reduced-motion="{{reducedMotion}}" /></view>
         <view class="cf__spk cf__spk--b"><cy-illus name="sparkles" size="64" delay="{{280}}" bare="{{true}}" reduced-motion="{{reducedMotion}}" /></view>
       </view>
       <view class="cf__ek">{{endCard.kicker}}</view>
       <view class="cf__et" wx:if="{{endCard.title}}">{{endCard.title}}</view>
+      <view class="cf__eb" wx:if="{{endCard.badge}}">得到徽章 · {{endCard.badge}}</view>
       <view class="cf__stats2" wx:if="{{endStats.length}}">
         <view class="cf__st" wx:for="{{endStats}}" wx:key="k"><text class="cf__sv">{{item.v}}</text><text class="cf__sl">{{item.k}}</text></view>
       </view>
