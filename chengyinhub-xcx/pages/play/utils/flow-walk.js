@@ -211,7 +211,7 @@ function flowStep(width) {
 /** proto/read-r7b:路线清单挂到第一段的下一项上(routeBefore),在那一项的循环体里排第一个,屏上仍紧跟第一段 */
 function placeRoute(paras, route) {
   const k = paras.findIndex((p) => p.routeAfter)
-  if (k >= 0 && paras[k + 1]) Object.assign(paras[k + 1], { routeBefore: true, route })
+  if (k >= 0 && paras[k + 1] && route && route.count) Object.assign(paras[k + 1], { routeBefore: true, route })   // 业主 12-14:本章没有站就不出「本章要走 0 站」
   return paras
 }
 

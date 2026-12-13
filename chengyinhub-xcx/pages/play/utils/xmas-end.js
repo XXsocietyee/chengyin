@@ -90,8 +90,14 @@ function view(info, now) {
   const i = info || {};
   const photos = Array.isArray(i.photos) ? i.photos : [];
   const walked = Number(i.walked) || 0, shot = photos.length;
+  // 业主 12-14:两个结局各有自己的最后一页和徽章 —— 跟未来之灵 = 来年 · 一盏灯;跟过去之灵 = 今年 · 一页
+  const past = i.endingKey === 'past', y = yearFor(i.date, now) - (past ? 1 : 0);
   return {
-    year: String(yearFor(i.date, now)),
+    year: String(y), past,
+    kick: past ? 'LOOKING BACK · MERRY CHRISTMAS' : 'MERRY CHRISTMAS · HAPPY NEW YEAR',
+    head: past ? '圣诞快乐，谢谢这一年！' : '圣诞快乐，新年快乐！',
+    wish: past ? '回头看看这一年，再接着往前走。' : '愿你和家人平安喜乐，把这一路的灯光带回家。',
+    badge: { glyph: past ? '页' : '灯', name: past ? y + ' 年的一页' : y + ' 年的一盏灯', k: past ? '结局二 · 跟过去之灵' : '结局一 · 跟未来之灵' },
     line: '这一晚，你们走过 ' + walked + ' 棵圣诞树' + (shot ? '，拍下 ' + shot + ' 张' : '') + '。',
     meta: [i.city, '圣诞颂歌', i.date].filter(Boolean).join(' · '),
     count: walked + ' 棵树 · ' + shot + ' 张',
