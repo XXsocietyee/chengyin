@@ -14,6 +14,7 @@ const { exploreProgressOf } = require('../../utils/order-status.js');
 const { activityHasGame } = require('../utils/ticket-game.js');
 const { haptic } = require('../../utils/motion.js');
 const xmasGate = require('../../utils/xmas-gate.js');
+const { GlassDeck } = require('./glass-deck.js'); // 业主 2026-12-13:票夹改玻璃卡带(参考 rit3zh/expo-glass-carousel),WebGL 画;不支持或减动效时回到下面的 WXML 卡带
 // 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
 const DECK_STRIPS = true;
 // 第一次打开有 2 张以上票的票夹:卡落定 0.6s 后整排左探 48rpx 再弹回,提示能左右滑;只做一次
@@ -64,6 +65,7 @@ Page({
     ticketList: [],
     imgOn: {}, currentSwiperTicket: 0, deckCmd: '', deckStrips: DECK_STRIPS, wbg: ['', ''], wbgOn: 0, navH: appGlobal.navBarHeight || 44, // peek 卡带(位姿在 deck.wxs,不进 data)/ 两层模糊背景;F13 删掉「票夹 ▾」筛选,一个列表
     flipped: false, qrState: 'idle', qrUrl: '', entering: false, startLit: false, reduced: false, // 2026-10-28 翻面入场码 + 开始游戏
+    glassWant: false, glassOn: false, glassAway: true, glassTop: 0, glassBandTop: 0, glassBandH: 0, gbgA: '', gbgB: '', gbgMix: 0, // 玻璃卡带:挂上画布 / 画布已接管(此后隐藏 WXML 卡带)/ 画布移出屏(未接管或翻到背面)
     walletState: 'loading', // loading | ready | error | login | empty —— 由两条支线的状态合成
     walletErrorMsg: '',
     focusState: '',
@@ -115,7 +117,7 @@ Page({
   onShow() {
     this._lightStart();
     const rm = readReducedMotion();
-    if (this.data.reduced !== rm) this.setData({ reduced: rm });
+    if (this.data.reduced !== rm) { this.setData({ reduced: rm }); this._glassSync(); }
     // onLoad 已发首批请求；只有隐藏后返回才重读服务端票状态。
     const ownerChanged = this._walletOwner !== walletOwner();
     if ((!this._refreshOnShow && !ownerChanged) || this._unloaded) return;
@@ -149,7 +151,7 @@ Page({
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
-    if (this.data.flipped || this.data.entering) this.setData({ flipped: false, entering: false, qrState: 'idle' });
+    if (this.data.flipped || this.data.entering) { this.setData({ flipped: false, entering: false, qrState: 'idle' }); this._glassFlip(); }
   },
 
   // 圣诞颂歌倒计时:每 30 秒改一次按钮上的字;到点重排一次,按钮自己亮起来
@@ -175,6 +177,8 @@ Page({
     this._unloaded = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
+    if (this._glassAwayTimer) clearTimeout(this._glassAwayTimer);
+    this._glassDown();
   },
 
   // 首屏未命中时使用已有本人报名详情接口，不轮询内存或依赖分页 total。
@@ -189,7 +193,7 @@ Page({
       this._focusLookupSeq = (this._focusLookupSeq || 0) + 1;
       this._focusLookupPending = null;
       this.setData({ currentSwiperTicket: i,
-        focusState: this._explicitFocus ? 'ready' : '', focusError: '' }); this._showQrIfNoGame();
+        focusState: this._explicitFocus ? 'ready' : '', focusError: '' }); this._showQrIfNoGame(); this._glassSync();
       this.syncCurrentTeam();
       return;
     }
@@ -356,7 +360,7 @@ Page({
     });
     this._gateTick(list.some(x => x.wGate));
     this._bgTo(cur.wImg); // 卡位由 deck.wxs 跟着 currentSwiperTicket / 票数落位(入场途中重排也一样),这里不再排位
-    this._showQrIfNoGame(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
+    this._showQrIfNoGame(); this._glassSync(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
   },
 
   /* 点开一张票。两种票的落点不同,由 kind 分流 —— 这就是合并列表之后
@@ -373,7 +377,7 @@ Page({
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
-    this.setData({ flipped: false, entering: true });
+    this.setData({ flipped: false, entering: true }); this._glassFlip();
     this._goTimer = setTimeout(() => {
       if (this._unloaded) return;
       this._openTicket(item, kind);
@@ -387,7 +391,7 @@ Page({
   _showQrIfNoGame() {
     const item = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     if (!item || !item.wNoGame || item.wLocked || this.data.flipped) return;
-    this.setData({ flipped: true });
+    this.setData({ flipped: true }); this._glassFlip();
     if (String(item.id) !== this._qrFor || !(this._qrExpiresAt > Date.now() + QR_REFRESH_LEAD_MS)) this._loadQr(item);
   },
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
@@ -402,7 +406,7 @@ Page({
     if (((this.data.ticketList || [])[index] || {}).wLocked) return; // F13:置灰的票不翻面、不出码
     if (((this.data.ticketList || [])[index] || {}).wSeat) return; // DEC-F12 B:同伴席位的入场码属于购票人原单,这里不出
     const flipped = !this.data.flipped;
-    this.setData({ flipped });
+    this.setData({ flipped }); this._glassFlip();
     const item = (this.data.ticketList || [])[index];
     if (!flipped || !item || item.topicCompleted === true) return;
     if (String(item.id) !== this._qrFor || !(this._qrExpiresAt > Date.now() + QR_REFRESH_LEAD_MS)) this._loadQr(item);
@@ -665,7 +669,103 @@ Page({
   _deckSend(kind, a, b) {
     this._deckSeq = (this._deckSeq || 0) + 1;
     this.setData({ deckCmd: kind + ',' + (a === undefined ? '' : a) + ',' + (b === undefined ? '' : b) + ',' + this._deckSeq });
+    if (this._glass) this._glass.cmd(kind, a, b);
   },
+
+  /* ===== 玻璃卡带(WebGL,glass-deck.js) =====
+     第一次有票时挂上画布;图都读完(最多等 1.5 秒)才让它接管,在那之前 WXML 卡带照常显示。
+     减动效、没有 WebGL、着色器编不过 ⇒ 不再尝试,留在 WXML 卡带。 */
+  _glassSync() {
+    if (this._unloaded) return;
+    if (this.data.reduced) { this._glassDown(); return; }
+    const ready = this.data.walletState === 'ready' && (!this.data.focusState || this.data.focusState === 'ready') && (this.data.ticketList || []).length > 0;
+    if (!ready) { if (this.data.glassOn) this.setData({ glassOn: false, glassAway: true }); return; }
+    if (this._glass) {
+      this._glass.setCards(this.data.ticketList, this.data.currentSwiperTicket);
+      this._glass.setFlipped(this.data.flipped, false);
+      if (!this.data.glassOn) this._glassReveal();
+      return;
+    }
+    if (this._glassFailed || this.data.glassWant || typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function' || typeof wx.createOffscreenCanvas !== 'function') return; // 卡面文字要离屏 2D 画布
+    // 画布只占卡带那一条(卡上下各留约 40px:透镜把两侧的卡拉高,入场也要一点余量),标题 / 队伍行 / 开始游戏都在条外:
+    // 开发者工具把 WebGL 画布当原生层画在最上面,条外的东西才不会被盖住
+    let info = {};
+    try { info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); } catch (e) { info = {}; }
+    const W = info.windowWidth || 375, H = info.windowHeight || 812, rpx = W / 750;
+    const cardY = Math.max(H / 2 - 414 * rpx, 290 * rpx);
+    this._glassScreen = { W, H, rpx, cardY, dpr: Math.min(info.pixelRatio || 2, 2) };
+    this.setData({ glassWant: true, glassAway: true, glassTop: cardY, glassBandTop: cardY - 40, glassBandH: 865 * rpx + 88 }, () => this._glassInit());
+  },
+  _glassInit() {
+    wx.createSelectorQuery().in(this).select('#gdeck').fields({ node: true, size: true }).exec(res => {
+      const box = res && res[0];
+      const canvas = box && box.node;
+      if (this._unloaded || !canvas || !(box.width > 0)) { this._glassFail(); return; }
+      const sc = this._glassScreen, W = box.width, H = box.height, dpr = sc.dpr, rpx = sc.rpx;
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      let gl = null;
+      try { gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true }); } catch (e) { gl = null; }
+      if (!gl) { this._glassFail(); return; }
+      // 卡位与 .deck / .wc 同一套:屏宽 750rpx,卡 577×865 居中,顶 = max(50vh - 414rpx, 290rpx);这里换成条带内坐标
+      const card = { x: 86.5 * rpx, y: sc.cardY - this.data.glassBandTop, w: 577 * rpx, h: 865 * rpx, r: 54 * rpx };
+      try {
+        this._glass = new GlassDeck({
+          gl, width: W, height: H, dpr, card, gap: 24 * rpx, band: { top: this.data.glassBandTop, height: H, screen: sc.H },
+          loadImage: (src, cb) => { const img = canvas.createImage(); img.onload = () => cb(img); img.onerror = () => cb(null); img.src = src; },
+          makeCanvas: (w, h) => wx.createOffscreenCanvas({ type: '2d', width: w, height: h }),
+          requestFrame: fn => canvas.requestAnimationFrame(fn),
+          now: () => Date.now(),
+          onIndex: i => this.onDeckIndex({ index: i }),
+          onBg: (lo, hi, mix) => this._glassBg(lo, hi, mix),
+          onTap: where => { if (where === 'center') this.onCardTap({ currentTarget: { dataset: { index: this.data.currentSwiperTicket } } }); }
+        });
+      } catch (e) { this._glassFail(); return; }
+      this._glassSync();
+    });
+  },
+  /* 背景两层:A = 手指左边那张的封面,B = 右边那张,B 的不透明度跟着拖动走 */
+  _glassBg(lo, hi, mix) {
+    const list = this.data.ticketList || [];
+    const a = (list[lo] && list[lo].wImg) || '', b = (list[hi] && list[hi].wImg) || '';
+    this.setData({ gbgA: a, gbgB: b, gbgMix: Math.round(mix * 100) / 100 });
+  },
+  _glassReveal() {
+    if (this._glassRevealing) return;
+    this._glassRevealing = true;
+    const t0 = Date.now();
+    const wait = () => {
+      if (this._unloaded || !this._glass) { this._glassRevealing = false; return; }
+      if (this._glass.pending > 0 && Date.now() - t0 < 1500) { setTimeout(wait, 80); return; }
+      this._glassRevealing = false;
+      if (this.data.walletState === 'ready') this.setData({ glassOn: true, glassAway: !!this.data.flipped });
+    };
+    wait();
+  },
+  _glassFail() {
+    this._glassFailed = true;
+    this._glassDown();
+  },
+  _glassDown() {
+    if (this._glass) { this._glass.destroy(); this._glass = null; }
+    if (this.data.glassWant || this.data.glassOn) this.setData({ glassWant: false, glassOn: false, glassAway: true });
+  },
+  /* 翻面:画布上的正面转到 90°(.18s)后把画布移出屏,下面的 WXML 背面接着转进来;翻回时画布立刻回位,正面等背面转走再转回 */
+  _glassFlip() {
+    if (!this._glass) return;
+    const on = !!this.data.flipped, animate = !this.data.reduced;
+    this._glass.setFlipped(on, animate);
+    if (this._glassAwayTimer) { clearTimeout(this._glassAwayTimer); this._glassAwayTimer = null; }
+    if (!on) { if (this.data.glassAway && this.data.glassOn) this.setData({ glassAway: false }); return; }
+    if (!animate || typeof setTimeout !== 'function') { this.setData({ glassAway: true }); return; }
+    this._glassAwayTimer = setTimeout(() => { this._glassAwayTimer = null; if (!this._unloaded && this.data.flipped) this.setData({ glassAway: true }); }, 180);
+  },
+  _glassPt(e) {
+    const t = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]);
+    return t ? { x: t.x !== undefined ? t.x : t.clientX, y: t.y !== undefined ? t.y : t.clientY } : null;
+  },
+  onGlassStart(e) { const p = this._glassPt(e); if (p && this._glass && !this.data.entering) this._glass.touchStart(p.x, p.y, e.timeStamp); },
+  onGlassMove(e) { const p = this._glassPt(e); if (p && this._glass) this._glass.touchMove(p.x, p.y, e.timeStamp); },
+  onGlassEnd(e) { const p = this._glassPt(e); if (this._glass) this._glass.touchEnd(p ? p.x : 0, p ? p.y : 0, e.timeStamp, e.type === 'touchcancel'); },
   _bgTo(src) {
     if (!src || src === this.data.wbg[this.data.wbgOn]) return;
     const on = 1 - this.data.wbgOn;
@@ -699,7 +799,7 @@ Page({
     if (!(next >= 0 && next < n) || next === this.data.currentSwiperTicket) return;
     this._deckAt = Date.now();
     this._clearQrTimer(); this._qrFor = '';
-    this.setData({ currentSwiperTicket: next, flipped: false, qrState: 'idle', qrUrl: '' }); this._showQrIfNoGame();
+    this.setData({ currentSwiperTicket: next, flipped: false, qrState: 'idle', qrUrl: '' }); this._glassFlip(); this._showQrIfNoGame();
     this._bgTo(list[next] && list[next].wImg);
     this.syncCurrentTeam();
     haptic({ type: 'light', reducedMotion: this.data.reduced });

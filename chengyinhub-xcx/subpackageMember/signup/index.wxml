@@ -18,13 +18,22 @@
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
-<view class="signup flex-col {{reduced ? 'signup--reduced' : ''}} {{entering ? 'signup--go' : ''}}">
+<view class="signup flex-col {{reduced ? 'signup--reduced' : ''}} {{entering ? 'signup--go' : ''}} {{glassOn ? 'signup--glass' : ''}}">
   <!-- UI-17 二次返修(2026-09-18 用户追加):全屏背景 = 当前票主题图(固定层,压在整页下面)。
        卡在导航以下、底部安全区以上的区域里水平垂直居中并整体放大;票名移到卡外、紧贴卡顶之上,
        卡面本身仍然零叠字。 -->
-  <image wx:if="{{wbg[0]}}" src="{{wbg[0]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 0 ? 'vis' : ''}}" />
-  <image wx:if="{{wbg[1]}}" src="{{wbg[1]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 1 ? 'vis' : ''}}" />
+  <image wx:if="{{wbg[0] && !glassOn}}" src="{{wbg[0]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 0 ? 'vis' : ''}}" />
+  <image wx:if="{{wbg[1] && !glassOn}}" src="{{wbg[1]}}" mode="aspectFill" class="ztbg wbg {{wbgOn === 1 ? 'vis' : ''}}" />
+  <!-- 玻璃卡带接管后的背景:两张模糊封面,第二张的不透明度跟着拖动渐变(参考 getBackgroundOpacity) -->
+  <image wx:if="{{glassOn && gbgA}}" src="{{gbgA}}" mode="aspectFill" class="ztbg wbg gbg" />
+  <image wx:if="{{glassOn && gbgB && gbgB !== gbgA}}" src="{{gbgB}}" mode="aspectFill" class="ztbg wbg gbg" style="opacity: {{gbgMix}};" />
   <view class="signup-scrim wmask"></view>
+  <!-- 业主 2026-12-13 玻璃卡带(参考 rit3zh/expo-glass-carousel):背景模糊 / 卡面 / 两侧透镜都在这张 WebGL 画布上(glass-deck.js)。
+       画布只占卡带那一条、透明,背景仍是下面两层模糊图;图读完才接管(glassOn),未接管或翻到背面时移出屏(glassAway)。
+       减动效 / 不支持 WebGL 时,下面的 WXML 卡带照常工作。 -->
+  <canvas wx:if="{{glassWant}}" type="webgl" id="gdeck" class="gdeck {{glassAway ? 'gdeck--away' : ''}}" style="top: {{glassBandTop}}px; height: {{glassBandH}}px;" disable-scroll="{{true}}"
+    bindtouchstart="onGlassStart" bindtouchmove="onGlassMove" bindtouchend="onGlassEnd" bindtouchcancel="onGlassEnd"
+    aria-role="button" aria-hidden="{{!glassOn}}" aria-label="{{ticketList.length > 1 ? '第' + (currentSwiperTicket + 1) + '张票，共' + ticketList.length + '张，左右滑动换票，' : ''}}{{ticketList[currentSwiperTicket].wTitle}}{{ticketList[currentSwiperTicket].wTag ? '，' + ticketList[currentSwiperTicket].wTag : ''}}"></canvas>
   <cy-nav-bar overlay pill pillDark tint="light" title="" />
   <!-- r3-visual 票夹(refs4/ticket-holder-frames):导航下一行 = 左「票夹」大标题,右「+」去探索拿票、本人头像回「我的」。
        没有状态筛选:业主 2026-10-28 定票夹只放能用的票、不做「可用 / 已用 / 已过期」切换。 -->
@@ -66,7 +75,7 @@
     <!-- 票夹 peek 卡带(业主批准 design/prototypes/motion-components 第 1 节):居中大卡,上一张 / 下一张在两侧各露 62rpx
          (缩到 .86、朝中心转 18°、压暗 45%),屏幕边缘一条镜面玻璃条把露出的那截折回去;最多渲染 3 张。
          拖动、逐卡位姿与松手弹簧都在视图层(deck.wxs),每次换票只回调一次 onDeckIndex。 -->
-    <view class="deck {{flipped ? 'deck--flipped' : ''}}" data-off="{{entering}}"
+    <view class="deck {{flipped ? 'deck--flipped' : ''}}" wx:if="{{!glassOn}}" data-off="{{entering}}"
       bindtouchstart="{{dk.start}}" bindtouchmove="{{dk.move}}" bindtouchend="{{dk.end}}" bindtouchcancel="{{dk.end}}"
       change:deckst="{{dk.sync}}" deckst="{{currentSwiperTicket}}|{{ticketList.length}}|{{flipped ? 1 : 0}}|{{reduced ? 1 : 0}}"
       change:deckcmd="{{dk.cmd}}" deckcmd="{{deckCmd}}">
@@ -117,6 +126,19 @@
           </view></view>
         </block>
         <text class="deck__count" wx:if="{{ticketList.length > 1}}">{{currentSwiperTicket + 1}} / {{ticketList.length}}</text>
+      </view>
+    </view>
+
+    <!-- 玻璃卡带的背面:正面在画布上转到 90° 后,这张入场码卡从 -90° 接上(位置与画布上的居中卡一致) -->
+    <view class="gback-wrap" wx:if="{{glassOn && ticketList[currentSwiperTicket] && !ticketList[currentSwiperTicket].wLocked}}" style="top: {{glassTop}}px;">
+      <view class="gback {{flipped ? 'gback--in' : ''}}" bindtap="onCardTap" data-index="{{currentSwiperTicket}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-hidden="{{!flipped}}" aria-label="翻回正面，{{ticketList[currentSwiperTicket].wTitle}}">
+        <text class="wc__bn ep1">{{ticketList[currentSwiperTicket].wTitle}}</text>
+        <view class="wc__qr" wx:if="{{!ticketList[currentSwiperTicket].topicCompleted}}">
+          <cy-dot-qr wx:if="{{qrState === 'ready' && flipped}}" src="{{qrUrl}}" size="{{360}}" reduced-motion="{{reduced}}" />
+          <text wx:elif="{{qrState === 'error'}}" class="wc__qr-tip" catchtap="retryQr" aria-role="button" aria-label="重新生成入场码" hover-class="cy-pressed" hover-stay-time="80">重新生成</text>
+          <text wx:elif="{{qrState === 'loading'}}" class="wc__qr-tip">生成中…</text>
+        </view>
+        <text wx:if="{{ticketList[currentSwiperTicket].wExpiry}}" class="wc__exp">{{ticketList[currentSwiperTicket].wExpiry}}</text>
       </view>
     </view>
 

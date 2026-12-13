@@ -294,3 +294,27 @@
 .wc__qr-tip { transition: var(--cy-tr-press); }
 .team-entry { transition: var(--cy-tr-press); }
 .signup--reduced .cy-img-fade { transition: none; } /* motion-1118 v2:App 内减少动效时票卡封面直接落地 */
+
+/* ===== 业主 2026-12-13 玻璃卡带(参考 rit3zh/expo-glass-carousel) =====
+   画布只占卡带那一条(top / height 行内给),透明;背景仍是两层模糊封面,照参考加重模糊、只压暗 30%。
+   开发者工具把 WebGL 画布当原生层画在最上面,所以「藏起来」用移出屏(left),不用 opacity。 */
+.gdeck { position: fixed; left: 0; width: 100vw; z-index: 1; } /* ds-ok: 排在 .main 之前,真机同层时 .main 里的队伍行 / 背面压在画布上 */
+.signup--glass .main { pointer-events: none; }
+.signup--glass .team-entry { pointer-events: auto; }
+.gdeck--away { left: -200vw; }
+.signup .ztbg.wbg.gbg { filter: blur(120rpx) saturate(1.2); transform: scale(1.15); opacity: 1; transition: none; } /* ds-ok: 参考 blurRadius 60;不透明度由拖动进度直接写,不加过渡 */
+.signup--glass .signup-scrim.wmask { background: linear-gradient(180deg, rgba(0,0,0,.3) 0%, rgba(0,0,0,.3) 62%, rgba(0,0,0,.55) 100%); } /* ds-ok: 参考 dim .3,底部给开始按钮留一点暗 */
+.signup--go .gdeck { left: -200vw; }
+/* 背面入场码卡:与画布居中卡同位同大;正面转到 90° 用 .18s,这张从 -90° 接上用 .26s(glass-deck.js FLIP_* 同值) */
+.gback-wrap { position: fixed; left: 86.5rpx; width: 577rpx; height: 865rpx; z-index: 3; perspective: 1500rpx; pointer-events: none; }
+.gback { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 54rpx; overflow: hidden; background: #f6f6f4; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 46rpx; box-sizing: border-box; transform: rotateY(-90deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .18s var(--cy-ease-accelerate); } /* ds-ok: 入场码白卡,与 .wc__back 同值 */
+.gback--in { transform: rotateY(0deg); transition: transform .26s var(--cy-ease-decelerate) .18s; pointer-events: auto; }
+
+/* WXML 卡带(减动效 / 不支持 WebGL 时)的卡面也照参考改:封面铺满,下半截压暗,字居中写在下面,标签在标题上方 */
+.wc__im { top: 0; left: 0; right: 0; bottom: 0; border-radius: 0; }
+.wc__im::after { background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.45) 64%, rgba(0,0,0,.86) 100%); } /* ds-ok */
+.wc__t { top: auto; bottom: 52rpx; z-index: 2; }
+.wc__tag { order: -1; margin: 0 0 18rpx; background: rgba(255,255,255,.24); } /* ds-ok */
+.wc__s { color: rgba(255,255,255,.78); } /* ds-ok */
+.wc__go { display: none; }
+.wc__front::before, .wc__front::after { display: none; }

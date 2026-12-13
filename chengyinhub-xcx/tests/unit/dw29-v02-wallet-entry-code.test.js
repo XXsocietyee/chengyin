@@ -31,6 +31,7 @@ function loadPage() {
       if (r.endsWith('/utils/img-fade.js')) return require('../../utils/img-fade.js') // motion-1118 v2:票卡封面加载淡入
       if (r.endsWith('/utils/motion.js')) return require('../../utils/motion.js') // 2026-12-05 peek 卡带:换票轻震 haptic()
       if (r.endsWith('/utils/xmas-gate.js')) return require('../../utils/xmas-gate.js') // 2026-12-13 圣诞颂歌开放前置灰
+      if (r === './glass-deck.js') return require('../../subpackageMember/signup/glass-deck.js') // 2026-12-13 票夹玻璃卡带(载入无副作用)
       throw new Error('unexpected require: ' + r)
     },
   }
