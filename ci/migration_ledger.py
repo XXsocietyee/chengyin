@@ -84,6 +84,8 @@ EXPLICIT_AUXILIARY_SQL = {
     "sql/draft_20261210_xmas_remove_old_31_seed.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/draft_20261210_xmas_list_for_sale.sql": "AUXILIARY_NOT_EXECUTED",
     # 16 主题种子按生产迁移通道 120 KB 上限切成 33 份(scripts/xmas/split-xmas-seed.py 生成,--check 防漂移),逐份 --transaction 执行。
+    # 2026-12-13 旁白配音已在生产执行(chengyin-db-migrate 回读通过),这里只存执行记录,不再跑。
+    "sql/xmas-narration-20261213-applied/applied_20261213_xmas_narration_voice.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-seed-parts-20261210/part-01.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-seed-parts-20261210/part-02.sql": "AUXILIARY_NOT_EXECUTED",
     "sql/xmas-seed-parts-20261210/part-03.sql": "AUXILIARY_NOT_EXECUTED",
