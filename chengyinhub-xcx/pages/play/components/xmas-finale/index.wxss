@@ -14,13 +14,13 @@
 .xbau__pg--1.gone { opacity: 0; pointer-events: none; }
 .xbau.out { opacity: 0; } /* 原型 .xbau.out:花环淡出,圣诞卡再淡入(不翻) */
 /* 开场卡(Figma 7 号图 ×2.52) */
-.xcc__g { position: absolute; left: 0; top: 0; width: 750rpx; transform-origin: 50% 0; transform: translateY(-101%); transition: transform 1.1s cubic-bezier(.22, 1.25, .36, 1); }
+.xcc__g { position: absolute; left: 0; top: 0; width: 750rpx; transform-origin: 50% 0; transform: translateY(-101%); transition: transform 1.1s var(--cy-spring-soft); }
 .xcc__g.on { transform: none; }
 .xcc__g.sway { transform: rotate(1.4deg); transition: transform 1.2s ease-in-out; }
-.xcc__w { position: absolute; left: -33rpx; top: 41.2%; width: 816rpx; clip-path: inset(0 100% 0 0); transition: clip-path 1.3s cubic-bezier(.45, 0, .2, 1); }
+.xcc__w { position: absolute; left: -33rpx; top: 41.2%; width: 816rpx; clip-path: inset(0 100% 0 0); transition: clip-path 1.3s var(--cy-ease-standard); }
 .xcc__w.on { clip-path: inset(0 0 0 0); }
 .xcc__wi { display: block; width: 100%; }
-.xcc__p { position: absolute; left: 215rpx; top: 71.7%; width: 320rpx; opacity: 0; transform: translateY(80rpx) scale(.6); transform-origin: 50% 100%; transition: transform .8s cubic-bezier(.34, 1.56, .64, 1) .35s, opacity .4s .35s; }
+.xcc__p { position: absolute; left: 215rpx; top: 71.7%; width: 320rpx; opacity: 0; transform: translateY(80rpx) scale(.6); transform-origin: 50% 100%; transition: transform .8s var(--cy-spring-bouncy) .35s, opacity .4s .35s; }
 .xcc__p.on { opacity: 1; transform: none; }
 .xbau__t { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; margin-top: 35rpx; text-align: center; color: var(--xm-paper); opacity: 0; transform: translateY(19rpx); transition: opacity .7s, transform .7s; }
 .xbau__t.on { opacity: 1; transform: none; }

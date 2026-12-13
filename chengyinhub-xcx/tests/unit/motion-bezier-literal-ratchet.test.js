@@ -26,8 +26,10 @@ const SOURCE_OF_TRUTH = 'style/tokens.wxss'
  * 2026-12-09 proto/sheetsB:设置卡开关挪出 tools-sheet(少一处 .3,1.4,.5,1),proto-sheets 的开关与获得物品小卡改读 --cy-ease-spring,不新增手写曲线;591 → 590。
  * 2026-12-10 proto/xmas-pop:圣诞抽奖弹窗改用标准底部卡 proto-sheet,自画底板那条 .2,.9,.3,1 退场;590 → 589。
  * 2026-12-10 settings-etc:边走边听胶囊与到站卡共用的 .2,.9,.25,1.1 收进 --cy-ease-walk(flow.wxss 少一处,到站卡新升起读 token);589 → 588。
- * 2026-12-09 合入当前 master 重测 543(期间游玩线 pages/play / playkit / proto-pop 原型对齐新增约 290 处,本 PR 不动那些文件);cy-illus 在会员 / P3 / 旅程分包的生成副本跟着规范实现(游玩线)走,再计 48,共 591。只减不增。 */
-const CEILING = 588
+ * 2026-12-09 合入当前 master 重测 543(期间游玩线 pages/play / playkit / proto-pop 原型对齐新增约 290 处,本 PR 不动那些文件);cy-illus 在会员 / P3 / 旅程分包的生成副本跟着规范实现(游玩线)走,再计 48,共 591。只减不增。
+ * 2026-12-13 xmas-end-card:圣诞颂歌收尾开场卡换成业主 Figma 设计,新动效全读 --cy-spring-soft / --cy-ease-standard / --cy-spring-bouncy,旧开场的手写曲线随之减少;588 → 587。
+ */
+const CEILING = 587
 
 function walk(dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
