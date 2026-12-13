@@ -32,77 +32,47 @@ SELECT 9920516, 9920501, '结局二 · 回看 2026', '过去之灵带你回到�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920541, 100000, '圣诞寻树 · mo-c · 01 银河时尚汇', '8米金色花园树，配法式庭园
-免费 · 商场 · 洗手间 · 可歇脚 · 约 8 米
-照片：任晏延 / Wikimedia Commons / CC BY 4.0', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-galaxy-chaumet.jpg', '不限', '路氹城澳门银河时尚汇', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '拍好了？真好看。我们接着走，故事接着讲。', '到了吗？好，先把这里拍下来，故事还在后头呢。', '街角的枞树', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"银河时尚汇 · 8米Chaumet花园树","cardTitle":"圣诞寻树 · 街角的枞树","cardStyle":"foil","shotNote":"中央大道正面，竖拍收进金色树顶","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"拍好了？真好看。我们接着走，故事接着讲。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920541, 100000, '圣诞寻树 · mo-c · 01 银河时尚汇一带', '免费', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-041.jpg', '不限', '路氹城澳门银河时尚汇一带', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '拍好了？真好看。我们接着走，故事接着讲。', '到了吗？好，先把这里拍下来，故事还在后头呢。', '街角的枞树', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"银河时尚汇一带","cardTitle":"圣诞寻树 · 街角的枞树","cardStyle":"foil","shotNote":"站到最好的位置，把整棵树拍进来","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"拍好了？真好看。我们接着走，故事接着讲。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920541);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
-SELECT 9920521, 9920501, 9920511, '银河时尚汇 · 8米Chaumet花园树', '8米金色花园树，配法式庭园
-免费 · 商场 · 洗手间 · 可歇脚 · 约 8 米
-照片：任晏延 / Wikimedia Commons / CC BY 4.0', '路氹城澳门银河时尚汇', '113.553795', '22.148483', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-galaxy-chaumet.jpg', 9920541, '3ac865b674f740f9d5db572829777158', 1, 1, 0, '拍下这里，得徽章「街角的枞树」', '免费 · 商场 · 洗手间 · 可歇脚 · 约 8 米
-最佳机位 · 上午人少好拍：中央大道正面，竖拍收进金色树顶
-顺路暖一暖：东翼广场冬日市集；银河时尚汇餐厅', '下面这段故事约 25 分钟，适合在「东翼广场冬日市集」坐下来听。', NULL, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920521, 9920501, 9920511, '银河时尚汇一带', '免费', '路氹城澳门银河时尚汇一带', '113.553795', '22.148483', NULL, 9920541, '3ac865b674f740f9d5db572829777158', 1, 1, 0, '拍下这里，得徽章「街角的枞树」', '免费', '下面这段故事约 25 分钟，找个暖和的地方坐下来听吧。', NULL, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920521);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920542, 100000, '圣诞寻树 · mo-c · 02 澳门银河', '7.5米Dior树，顶上幸运星配胡桃夹子
-免费 · 酒店大堂 · 可进去暖和 · 市集11:00—21:00 · 约 7.5 米
-照片：任晏延 / Wikimedia Commons / CC BY 4.0', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-galaxy.jpg', '不限', '路氹城澳门银河', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '收好啦。下一站在前面，故事也在前面。', '就是这儿吧？拍一张。拍好了，我们接着讲。', '费昔威的圣诞树', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"澳门银河 · 7.5米Dior树","cardTitle":"圣诞寻树 · 费昔威的圣诞树","cardStyle":"foil","shotNote":"欧珀大堂正面，竖拍收进树顶星","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"收好啦。下一站在前面，故事也在前面。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920542, 100000, '圣诞寻树 · mo-c · 02 澳门银河一带', '免费', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-079.jpg', '不限', '路氹城澳门银河一带', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '收好啦。下一站在前面，故事也在前面。', '就是这儿吧？拍一张。拍好了，我们接着讲。', '费昔威的圣诞树', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"澳门银河一带","cardTitle":"圣诞寻树 · 费昔威的圣诞树","cardStyle":"foil","shotNote":"站到最好的位置，把整棵树拍进来","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"收好啦。下一站在前面，故事也在前面。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920542);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
-SELECT 9920522, 9920501, 9920512, '澳门银河 · 7.5米Dior树', '7.5米Dior树，顶上幸运星配胡桃夹子
-免费 · 酒店大堂 · 可进去暖和 · 市集11:00—21:00 · 约 7.5 米
-照片：任晏延 / Wikimedia Commons / CC BY 4.0', '路氹城澳门银河', '113.554569', '22.147445', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-galaxy.jpg', 9920542, '6e33bee9a80b02ba46ce9bdf27891c03', 1, 2, 0, '拍下这里，得徽章「费昔威的圣诞树」', '免费 · 酒店大堂 · 可进去暖和 · 市集11:00—21:00 · 约 7.5 米
-最佳机位 · 上午人少好拍：欧珀大堂正面，竖拍收进树顶星
-顺路暖一暖：东翼广场冬日市集', '下面这段故事约 26 分钟，适合在「东翼广场冬日市集」坐下来听。', 9920521, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920522, 9920501, 9920512, '澳门银河一带', '免费', '路氹城澳门银河一带', '113.554569', '22.147445', NULL, 9920542, '6e33bee9a80b02ba46ce9bdf27891c03', 1, 2, 0, '拍下这里，得徽章「费昔威的圣诞树」', '免费', '下面这段故事约 26 分钟，找个暖和的地方坐下来听吧。', 9920521, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920522);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920543, 100000, '圣诞寻树 · mo-c · 03 新濠影汇', '8米红白可乐树，配北极熊和人造雪
-免费 · 酒店大堂 · 可进去暖和 · 12:00—21:00 · 约 8 米
-照片：Doraemon.tvb / Wikimedia Commons / CC BY-SA 3.0', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-studio-city.jpg', '不限', '路氹连贯公路新濠影汇', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '好，往下一站走吧。路上冷，把围巾围好。', '到啦？站到灯最亮的地方，拍下来。可是，接下来会怎样呢？', '圣诞早晨的橱窗', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"新濠影汇 · 8米可口可乐冰雪树","cardTitle":"圣诞寻树 · 圣诞早晨的橱窗","cardStyle":"foil","shotNote":"北极熊旁，以红色小屋作背景","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"好，往下一站走吧。路上冷，把围巾围好。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920543, 100000, '圣诞寻树 · mo-c · 03 新濠影汇一带', '免费', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-133.jpg', '不限', '路氹连贯公路新濠影汇一带', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '好，往下一站走吧。路上冷，把围巾围好。', '到啦？站到灯最亮的地方，拍下来。可是，接下来会怎样呢？', '圣诞早晨的橱窗', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"新濠影汇一带","cardTitle":"圣诞寻树 · 圣诞早晨的橱窗","cardStyle":"foil","shotNote":"站到最好的位置，把整棵树拍进来","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"好，往下一站走吧。路上冷，把围巾围好。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920543);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
-SELECT 9920523, 9920501, 9920513, '新濠影汇 · 8米可口可乐冰雪树', '8米红白可乐树，配北极熊和人造雪
-免费 · 酒店大堂 · 可进去暖和 · 12:00—21:00 · 约 8 米
-照片：Doraemon.tvb / Wikimedia Commons / CC BY-SA 3.0', '路氹连贯公路新濠影汇', '113.560719', '22.141021', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-studio-city.jpg', 9920543, '833cb960d857ae31c42ee21e34e2b46f', 1, 3, 0, '拍下这里，得徽章「圣诞早晨的橱窗」', '免费 · 酒店大堂 · 可进去暖和 · 12:00—21:00 · 约 8 米
-最佳机位 · 12:00—21:00：北极熊旁，以红色小屋作背景
-顺路暖一暖：影汇美食街', '下面这段故事约 29 分钟，适合在「影汇美食街」坐下来听。', 9920522, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920523, 9920501, 9920513, '新濠影汇一带', '免费', '路氹连贯公路新濠影汇一带', '113.560719', '22.141021', NULL, 9920543, '833cb960d857ae31c42ee21e34e2b46f', 1, 3, 0, '拍下这里，得徽章「圣诞早晨的橱窗」', '免费', '下面这段故事约 29 分钟，找个暖和的地方坐下来听吧。', 9920522, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920523);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920544, 100000, '圣诞寻树 · mo-c · 04 巴黎人', '17米倒挂树，挂巨型缎带蝴蝶结
-免费 · 酒店大堂 · 可进去暖和 · 铁塔入夜亮灯 · 约 17 米
-照片：小红书 @夏奇羊jje · https://www.xiaohongshu.com/explore/6b16e077000000000402454f', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/xhs/6b16e077000000000402454f-0.jpg', '不限', '路氹金光大道巴黎人', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '拍好了？真好看。我们接着走，故事接着讲。', '先别急着听，拍一张。我也想看看，你那边的圣诞节什么样。', '外甥家的客厅', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"巴黎人 · 17米倒挂缎结树","cardTitle":"圣诞寻树 · 外甥家的客厅","cardStyle":"foil","shotNote":"正门进入后喷泉旁，仰拍倒挂树","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"拍好了？真好看。我们接着走，故事接着讲。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920544, 100000, '圣诞寻树 · mo-c · 04 巴黎人一带', '免费', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-133.jpg', '不限', '路氹金光大道巴黎人一带', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '拍好了？真好看。我们接着走，故事接着讲。', '先别急着听，拍一张。我也想看看，你那边的圣诞节什么样。', '外甥家的客厅', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"巴黎人一带","cardTitle":"圣诞寻树 · 外甥家的客厅","cardStyle":"foil","shotNote":"站到最好的位置，把整棵树拍进来","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"拍好了？真好看。我们接着走，故事接着讲。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920544);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
-SELECT 9920524, 9920501, 9920513, '巴黎人 · 17米倒挂缎结树', '17米倒挂树，挂巨型缎带蝴蝶结
-免费 · 酒店大堂 · 可进去暖和 · 铁塔入夜亮灯 · 约 17 米
-照片：小红书 @夏奇羊jje · https://www.xiaohongshu.com/explore/6b16e077000000000402454f', '路氹金光大道巴黎人', '113.561681', '22.143631', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/xhs/6b16e077000000000402454f-0.jpg', 9920544, '50cd743b9dc318b0cd1f201391941f15', 1, 4, 0, '拍下这里，得徽章「外甥家的客厅」', '免费 · 酒店大堂 · 可进去暖和 · 铁塔入夜亮灯 · 约 17 米
-最佳机位 · 上午人少好拍：正门进入后喷泉旁，仰拍倒挂树
-顺路暖一暖：巴黎人美食街', '下面这段故事约 35 分钟，适合在「巴黎人美食街」坐下来听。', 9920523, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920524, 9920501, 9920513, '巴黎人一带', '免费', '路氹金光大道巴黎人一带', '113.561681', '22.143631', NULL, 9920544, '50cd743b9dc318b0cd1f201391941f15', 1, 4, 0, '拍下这里，得徽章「外甥家的客厅」', '免费', '下面这段故事约 35 分钟，找个暖和的地方坐下来听吧。', 9920523, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920524);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920545, 100000, '圣诞寻树 · mo-c · 05 威尼斯人', '13米大树，金色球饰配红丝绒
-免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯 · 约 13 米
-照片：soeperbaby / Wikimedia Commons / CC BY 2.0', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-venetian.jpg', '不限', '路氹金光大道威尼斯人', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '收好啦。下一站在前面，故事也在前面。', '到了。拍下这一刻——然后，我们回到那个下雪的伦敦。', '最后一棵树', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"威尼斯人 · 钟楼前13米金红树","cardTitle":"圣诞寻树 · 最后一棵树","cardStyle":"foil","shotNote":"钟楼对面湖边，树和钟楼同框","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"收好啦。下一站在前面，故事也在前面。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920545, 100000, '圣诞寻树 · mo-c · 05 威尼斯人', '免费 · 商场 · 洗手间 · 可歇脚', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-157.jpg', '不限', '路氹金光大道威尼斯人', '手机', 8, '入门', 0, '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。', 0, '收好啦。下一站在前面，故事也在前面。', '到了。拍下这一刻——然后，我们回到那个下雪的伦敦。', '最后一棵树', '画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算', '{"schemaVersion":1,"photoCheck":{"enabled":true,"mode":"RECORD","title":"威尼斯人","cardTitle":"圣诞寻树 · 最后一棵树","cardStyle":"foil","shotNote":"站到最好的位置，把整棵树拍进来","requirement":"画面里有圣诞树，或者圣诞的氛围：灯、装饰、橱窗都算","maxTries":3,"fallback":"pass","allowSkip":true,"recordSkip":true,"keepsake":true,"xp":0},"outcomeRules":{"version":1,"pass":{"reply":"收好啦。下一站在前面，故事也在前面。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920545);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
-SELECT 9920525, 9920501, 9920514, '威尼斯人 · 钟楼前13米金红树', '13米大树，金色球饰配红丝绒
-免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯 · 约 13 米
-照片：soeperbaby / Wikimedia Commons / CC BY 2.0', '路氹金光大道威尼斯人', '113.560165', '22.146716', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-venetian.jpg', 9920545, 'd468041086fed6824dd9245e07c2a03f', 1, 5, 0, '拍下这里，得徽章「最后一棵树」', '免费 · 酒店大堂 · 可进去暖和 · 入夜外墙亮灯 · 约 13 米
-最佳机位 · 入夜亮灯后：钟楼对面湖边，树和钟楼同框
-顺路暖一暖：大运河美食广场', NULL, 9920524, 'seed_xmas_tree_hunt_20261207', NOW()
+SELECT 9920525, 9920501, 9920514, '威尼斯人', '免费 · 商场 · 洗手间 · 可歇脚', '路氹金光大道威尼斯人', '113.560165', '22.146716', NULL, 9920545, 'd468041086fed6824dd9245e07c2a03f', 1, 5, 0, '拍下这里，得徽章「最后一棵树」', '免费 · 商场 · 洗手间 · 可歇脚', NULL, 9920524, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920525);
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
@@ -118,15 +88,15 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, create_by, create_time)
-SELECT 9920601, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 1.6 公里 · 3 棵树', '路线：路氹东 · 金树与复古树
-新濠天地 → 美狮美高梅 → 葡京人H853
-准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。
-从新濠天地大堂出发（轻轨路氹东站），走路约 1.6 公里、41 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
+SELECT 9920601, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 2.7 公里 · 3 棵树', '路线：路氹东 · 新濠天地到美狮美高梅
+新濠天地一带 → 葡京人一带 → 美狮美高梅
+准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
+从新濠天地大堂出发（轻轨路氹东站），走路约 2.7 公里、39 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
 故事约 3 小时，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。
-3 处可以歇脚、上洗手间、暖和一下。
+1 处可以歇脚、上洗手间、暖和一下。
 建议：17:00 出发，前地亮灯后转路氹。
 故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。
-本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。', '澳门特别行政区路氹城·新濠天地大堂出发', 9900, 1.60, 4, 4, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-cod.jpg', '0', 0, 0, 0, 0, 1, 9.90, NULL, '圣诞寻树 · 澳门', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-107.jpg', 3, 0, '0.0000', '2026-12-15 00:00:00', '2027-01-05 23:59:59', '2027-01-05 23:59:59', '{"style":"STARDUST","params":{"density":"NORMAL","drift":"SLOW","tone":"WARM"},"transition":"AUTO","storyFont":"HAND","palette":"XMAS"}', '{"schemaVersion":1,"ending":{"endings":[{"code":"xmas_future","title":"结局一 · 2027 年的圣诞节","summary":"未来之灵带你走进二〇二七年：一座灯的城市，万斯变了，你还在那棵树下。","chapterId":9920615,"when":[{"op":"HAS_TAG","value":"tag.xmas_future"}]},{"code":"xmas_past","title":"结局二 · 回看 2026","summary":"过去之灵带你回到二〇二六年：回头看看这一年，再接着往前走。","chapterId":9920616,"fallback":true}],"badges":[{"title":"圣诞寻树 · 2027 年的一盏灯","when":[{"op":"HAS_TAG","value":"tag.xmas_future"}]},{"title":"圣诞寻树 · 2026 年的一页","fallback":true}]}}', '{"schemaVersion":1,"capacity":0,"endings":[{"id":"xmas_future","title":"结局一 · 2027 年的圣诞节","summary":"2027 年的一盏灯 · 明年的今天，它还会在这里等你。","when":[{"op":"HAS_TAG","value":"tag.xmas_future"}],"success":true,"priority":1},{"id":"xmas_past","title":"结局二 · 回看 2026","summary":"2026 年的一页 · 回头看看，再接着往前走。","fallback":true,"success":true}],"card":{"cover":"https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-079.jpg","fields":["ending","story"]}}', '{"schemaVersion":1,"capacity":0,"endings":[{"id":"xmas_future","title":"结局一 · 2027 年的圣诞节","summary":"2027 年的一盏灯 · 明年的今天，它还会在这里等你。","when":[{"op":"HAS_TAG","value":"tag.xmas_future"}],"success":true,"priority":1},{"id":"xmas_past","title":"结局二 · 回看 2026","summary":"2026 年的一页 · 回头看看，再接着往前走。","fallback":true,"success":true}],"card":{"cover":"https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-079.jpg","fields":["ending","story"]}}', 'seed_xmas_tree_hunt_20261207', NOW()
+本故事改编自查尔斯·狄更斯《圣诞颂歌》（1843）。 插画：Arthur Rackham，1915。地点照片来自 Wikimedia Commons，作者与许可写在每一站。', '澳门特别行政区路氹城·新濠天地大堂出发', 9900, 2.70, 4, 4, 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/mo-bg-1.jpg', '0', 0, 0, 0, 0, 1, 9.90, NULL, '圣诞寻树 · 澳门', 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-107.jpg', 3, 0, '0.0000', '2026-12-15 00:00:00', '2027-01-03 23:59:59', '2027-01-03 23:59:59', '{"style":"STARDUST","params":{"density":"NORMAL","drift":"SLOW","tone":"WARM"},"transition":"AUTO","storyFont":"HAND","palette":"XMAS"}', '{"schemaVersion":1,"ending":{"endings":[{"code":"xmas_future","title":"结局一 · 2027 年的圣诞节","summary":"未来之灵带你走进二〇二七年：一座灯的城市，万斯变了，你还在那棵树下。","chapterId":9920615,"when":[{"op":"HAS_TAG","value":"tag.xmas_future"}]},{"code":"xmas_past","title":"结局二 · 回看 2026","summary":"过去之灵带你回到二〇二六年：回头看看这一年，再接着往前走。","chapterId":9920616,"fallback":true}],"badges":[{"title":"圣诞寻树 · 2027 年的一盏灯","when":[{"op":"HAS_TAG","value":"tag.xmas_future"}]},{"title":"圣诞寻树 · 2026 年的一页","fallback":true}]}}', '{"schemaVersion":1,"capacity":0,"endings":[{"id":"xmas_future","title":"结局一 · 2027 年的圣诞节","summary":"2027 年的一盏灯 · 明年的今天，它还会在这里等你。","when":[{"op":"HAS_TAG","value":"tag.xmas_future"}],"success":true,"priority":1},{"id":"xmas_past","title":"结局二 · 回看 2026","summary":"2026 年的一页 · 回头看看，再接着往前走。","fallback":true,"success":true}],"card":{"cover":"https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-079.jpg","fields":["ending","story"]}}', '{"schemaVersion":1,"capacity":0,"endings":[{"id":"xmas_future","title":"结局一 · 2027 年的圣诞节","summary":"2027 年的一盏灯 · 明年的今天，它还会在这里等你。","when":[{"op":"HAS_TAG","value":"tag.xmas_future"}],"success":true,"priority":1},{"id":"xmas_past","title":"结局二 · 回看 2026","summary":"2026 年的一页 · 回头看看，再接着往前走。","fallback":true,"success":true}],"card":{"cover":"https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/rk-079.jpg","fields":["ending","story"]}}', 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic WHERE id=9920601);
 INSERT INTO product_role (topic_id, slot, entity_type, entity_id, status)
 SELECT 9920601, 'CONTENT', 'PLATFORM', NULL, 1 FROM seed_xmas_one

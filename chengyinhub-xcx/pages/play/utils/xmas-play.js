@@ -43,7 +43,7 @@ function infoFor(topicId, topicName, nodes) {
 }
 // parity-20261207 业主「全部按配置走」:只认外观(look.palette = XMAS,圣诞寻树 31 条路线的 look 由 SQL 写入),不再按主题 id 兜底
 function isXmas(look) { return !!(look && !look.legacy && String(look.palette || '').toUpperCase() === 'XMAS'); }
-const shortName = (name) => String(name || '').split(' · ')[0];
+const shortName = (name) => String(name || '').replace(/^终点 · /, '').split(' · ')[0];   // 终点站名是「终点 · 兴业太古汇」,图鉴按树名记
 
 /** 花环与卡片的格子:按站序,选择站不算;自己拍的照片优先,没有就用这棵树的照片,再没有用故事插画。 */
 function tiles(nodes, info) {

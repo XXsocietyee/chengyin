@@ -227,7 +227,7 @@ test('图片:每张引用的图都在 assets/xfer-20261207/xmas/img,并在 CREDI
   const manifest = JSON.parse(fs.readFileSync(path.join(REPO, 'docs/handoff/xfer-20261207-oss-manifest-xmas.json'), 'utf8'))
   const sql = fs.readFileSync(SQL_FILE, 'utf8')
   const urls = new Set(sql.match(/https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/xmas\/img\/(xhs\/)?[\w.-]+\.jpg/g))
-  assert.ok(urls.size > 30)   // 13 条路线(2026-12-07):38 张
+  // 2026-12-13 逛街找树:站点没有指定的树,不再引用树照片;仍引用的图(城市封面等)照旧核对
   /* 2026-12-08 xmasroutes:小红书照片(img/xhs/<笔记id>-<k>.jpg)不进仓库,由负责人按 docs/handoff/proto-parity-1208/XMAS-ROUTES-2026.md 的清单放进来再上传 */
   const xhsList = fs.readFileSync(path.join(REPO, 'docs/handoff/proto-parity-1208/XMAS-ROUTES-2026.md'), 'utf8')
   for (const u of urls) {

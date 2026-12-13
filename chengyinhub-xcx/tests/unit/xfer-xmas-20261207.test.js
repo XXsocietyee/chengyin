@@ -28,10 +28,10 @@ test('选城页只列出未隐藏的城；隐藏城不进客户端数据，旧�
   assert.equal(picker.cityHidden({ id: 'sh' }), false)
   assert.equal(picker.cityCards().length, 10)
   // 原型 xmasCities:卡片读数是整座城的树(不只路线上的)
-  assert.equal(listed[0].meta, '9 棵树 · 1 条路线')
+  assert.equal(listed[0].meta, '3 棵树 · 1 条路线')
   assert.match(read('subpackageJourney/pages/xmas/index.js'), /listedCities/)
   assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /选一座城/)
-  assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /每座城有好几条路线、好几个起点。大多数树免费看，要买票的会标出来。/)
+  assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /每条路线走过热闹的商场街区，圣诞树自己找，终点有一棵大树。/)
 })
 
 test('隐藏城打不开；城市页用烘图，失败时仍可选路线', () => {
@@ -51,15 +51,15 @@ test('隐藏城打不开；城市页用烘图，失败时仍可选路线', () =>
 
 test('上海树交给烘图前回到 WGS-84，香港保持原坐标', () => {
   const sh = picker.city('sh')
-  // sh-kerry 不在 2026 的路线上,但仍是这座城的树(原型 city.trees 全画)
-  const raw = sh.trees.find((t) => t.id === 'sh-kerry')
-  const baked = picker.mapSlot(sh, -1, {}, 300, 88).trees.find((t) => t.id === 'sh-kerry')
+  // 2026-12-13 逛街找树:sh-d-2 = 南京西路 · 嘉里中心一带(和原 sh-kerry 同一点)
+  const raw = sh.trees.find((t) => t.id === 'sh-d-2')
+  const baked = picker.mapSlot(sh, -1, {}, 300, 88).trees.find((t) => t.id === 'sh-d-2')
   assert.ok(Math.abs(baked.lng - 121.44459) < 0.002, String(baked.lng))
   assert.ok(Math.abs(baked.lat - 31.22587) < 0.002, String(baked.lat))
   assert.notEqual(baked.lng, raw.lng)
   const hk = picker.city('hk')
-  const rawHk = hk.trees.find((t) => t.id === 'hk-statue-square')
-  const bakedHk = picker.mapSlot(hk, -1, {}, 300, 88).trees.find((t) => t.id === 'hk-statue-square')
+  const rawHk = hk.trees.find((t) => t.id === 'hk-a-3')
+  const bakedHk = picker.mapSlot(hk, -1, {}, 300, 88).trees.find((t) => t.id === 'hk-a-3')
   assert.equal(bakedHk.lng, rawHk.lng)
   assert.equal(bakedHk.lat, rawHk.lat)
 })
@@ -98,19 +98,19 @@ test('烘图清单与路线数据一致；树按镜头缩放；点亮的树名�
       assert.ok(meta[k] && meta[k].W === 390 && meta[k].H === 844 && meta[k].bearing === 0, c.id + ' ' + k)
       const f = 'assets/xfer-20261208/xmas/map/xmas-' + c.id + '-' + k + '.jpg'
       assert.ok(fs.existsSync(path.join(ROOT, f)), f)
-      assert.equal(man.files[f], 'upload/xfer-20261212/xmas/map/xmas-' + c.id + '-' + k + '.jpg')
+      assert.equal(man.files[f], 'upload/xfer-20261213/xmas/map/xmas-' + c.id + '-' + k + '.jpg')
     }
     // 起点字母钉在路线自己的起点(原型 r.start)
     const m = picker.mapSlot(c, -1, {}, 300, 88)
     assert.ok(m.routes.every((r) => typeof r.start.lng === 'number' && typeof r.start.lat === 'number'))
   }
   const js = read('subpackageJourney/components/xmas-map/index.js')
-  assert.match(js, /upload\/xfer-20261212\/xmas\/map\//)
+  assert.match(js, /upload\/xfer-20261213\/xmas\/map\//)
   assert.match(js, /Math\.pow\(2, \(\(Number\(zoom\) \|\| 13\.2\) - 13\.2\) \* 0\.55\)/)
   assert.match(js, /\(t\.got \? ' ✓' : ''\)/)
   assert.match(read('subpackageJourney/components/xmas-map/index.wxml'), /class="xmk__em" style="transform:scale\(\{\{mz\}\}\)"/)
   const sh = picker.city('sh')
-  assert.equal(picker.treeToast(sh, sh.trees.find((t) => t.id === 'sh-kerry')), '静安嘉里中心 · 狂想马戏城树　约20米马戏城堡装置，12月4日起有冬日市集')
+  assert.equal(picker.treeToast(sh, sh.trees.find((t) => t.id === 'sh-d-2')), '南京西路 · 嘉里中心一带')
 })
 
 // 2026-12-08 proto/xmas:原型 xmasCities 没有开场;毛衣翻板在「选择这条路线」之后(xmFlipUp:圣诞颂歌 / 城 · 路线 / 出发)。
