@@ -513,6 +513,7 @@ function buildNote(seg) {
     previous: (seg.previous || []).map((p) => Object.assign({}, p, { at: noteAt(p && p.at) })),
     mine: typeof seg.mine === 'string' ? seg.mine : (seg.mine && typeof seg.mine.text === 'string' ? seg.mine.text : ''),
     done: !!seg.done,
+    selfOnly: seg.showPrevious === 0,   // 服务端明确配成 0 = 私人留言,别人读不到(没下发 = 老节点,照旧)
   };
 }
 

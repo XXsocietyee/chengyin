@@ -290,7 +290,7 @@ SELECT 9920065, 9920001, 9920012, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920086, 100000, '圣诞颂歌 · sh-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920086, 100000, '圣诞颂歌 · sh-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920086);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -380,7 +380,7 @@ SELECT 9920075, 9920001, 9920014, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920096, 100000, '圣诞颂歌 · sh-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920096, 100000, '圣诞颂歌 · sh-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920096);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -445,7 +445,7 @@ SELECT 9920165, 9920101, 9920112, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920186, 100000, '圣诞颂歌 · hk-a · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920186, 100000, '圣诞颂歌 · hk-a · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920186);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -535,7 +535,7 @@ SELECT 9920175, 9920101, 9920114, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920196, 100000, '圣诞颂歌 · hk-a · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920196, 100000, '圣诞颂歌 · hk-a · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920196);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -600,7 +600,7 @@ SELECT 9920265, 9920201, 9920212, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920286, 100000, '圣诞颂歌 · hk-b · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920286, 100000, '圣诞颂歌 · hk-b · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920286);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -690,7 +690,7 @@ SELECT 9920275, 9920201, 9920214, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920296, 100000, '圣诞颂歌 · hk-b · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920296, 100000, '圣诞颂歌 · hk-b · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920296);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -755,7 +755,7 @@ SELECT 9920365, 9920301, 9920312, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920386, 100000, '圣诞颂歌 · hk-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920386, 100000, '圣诞颂歌 · hk-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920386);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -845,7 +845,7 @@ SELECT 9920375, 9920301, 9920314, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920396, 100000, '圣诞颂歌 · hk-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920396, 100000, '圣诞颂歌 · hk-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920396);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -910,7 +910,7 @@ SELECT 9920465, 9920401, 9920412, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920486, 100000, '圣诞颂歌 · hk-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920486, 100000, '圣诞颂歌 · hk-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920486);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1000,7 +1000,7 @@ SELECT 9920475, 9920401, 9920414, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920496, 100000, '圣诞颂歌 · hk-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920496, 100000, '圣诞颂歌 · hk-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920496);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1065,7 +1065,7 @@ SELECT 9920565, 9920501, 9920512, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920586, 100000, '圣诞颂歌 · mo-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920586, 100000, '圣诞颂歌 · mo-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920586);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1155,7 +1155,7 @@ SELECT 9920575, 9920501, 9920514, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920596, 100000, '圣诞颂歌 · mo-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920596, 100000, '圣诞颂歌 · mo-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920596);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1220,7 +1220,7 @@ SELECT 9920665, 9920601, 9920612, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920686, 100000, '圣诞颂歌 · mo-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920686, 100000, '圣诞颂歌 · mo-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920686);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1310,7 +1310,7 @@ SELECT 9920675, 9920601, 9920614, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920696, 100000, '圣诞颂歌 · mo-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920696, 100000, '圣诞颂歌 · mo-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920696);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1375,7 +1375,7 @@ SELECT 9920765, 9920701, 9920712, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920786, 100000, '圣诞颂歌 · mo-e · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920786, 100000, '圣诞颂歌 · mo-e · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920786);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1465,7 +1465,7 @@ SELECT 9920775, 9920701, 9920714, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920796, 100000, '圣诞颂歌 · mo-e · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920796, 100000, '圣诞颂歌 · mo-e · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920796);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1530,7 +1530,7 @@ SELECT 9920865, 9920801, 9920812, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920886, 100000, '圣诞颂歌 · bj-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920886, 100000, '圣诞颂歌 · bj-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920886);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1620,7 +1620,7 @@ SELECT 9920875, 9920801, 9920814, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920896, 100000, '圣诞颂歌 · bj-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920896, 100000, '圣诞颂歌 · bj-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920896);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1685,7 +1685,7 @@ SELECT 9920965, 9920901, 9920912, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920986, 100000, '圣诞颂歌 · sz-b · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920986, 100000, '圣诞颂歌 · sz-b · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920986);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1775,7 +1775,7 @@ SELECT 9920975, 9920901, 9920914, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9920996, 100000, '圣诞颂歌 · sz-b · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9920996, 100000, '圣诞颂歌 · sz-b · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9920996);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1840,7 +1840,7 @@ SELECT 9921065, 9921001, 9921012, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921086, 100000, '圣诞颂歌 · sz-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921086, 100000, '圣诞颂歌 · sz-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921086);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1930,7 +1930,7 @@ SELECT 9921075, 9921001, 9921014, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921096, 100000, '圣诞颂歌 · sz-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921096, 100000, '圣诞颂歌 · sz-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921096);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -1995,7 +1995,7 @@ SELECT 9921165, 9921101, 9921112, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921186, 100000, '圣诞颂歌 · gz-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921186, 100000, '圣诞颂歌 · gz-c · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921186);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2085,7 +2085,7 @@ SELECT 9921175, 9921101, 9921114, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921196, 100000, '圣诞颂歌 · gz-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921196, 100000, '圣诞颂歌 · gz-c · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921196);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2150,7 +2150,7 @@ SELECT 9921265, 9921201, 9921212, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921286, 100000, '圣诞颂歌 · cd-f · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921286, 100000, '圣诞颂歌 · cd-f · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921286);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2240,7 +2240,7 @@ SELECT 9921275, 9921201, 9921214, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921296, 100000, '圣诞颂歌 · cd-f · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921296, 100000, '圣诞颂歌 · cd-f · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921296);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2305,7 +2305,7 @@ SELECT 9921365, 9921301, 9921312, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921386, 100000, '圣诞颂歌 · qd-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921386, 100000, '圣诞颂歌 · qd-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921386);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2395,7 +2395,7 @@ SELECT 9921375, 9921301, 9921314, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921396, 100000, '圣诞颂歌 · qd-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921396, 100000, '圣诞颂歌 · qd-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921396);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2460,7 +2460,7 @@ SELECT 9921465, 9921401, 9921412, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921486, 100000, '圣诞颂歌 · tj-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921486, 100000, '圣诞颂歌 · tj-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921486);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2550,7 +2550,7 @@ SELECT 9921475, 9921401, 9921414, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921496, 100000, '圣诞颂歌 · tj-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921496, 100000, '圣诞颂歌 · tj-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921496);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2615,7 +2615,7 @@ SELECT 9921565, 9921501, 9921512, '比你年纪大的东西', '拍一样比你�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921586, 100000, '圣诞颂歌 · xa-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921586, 100000, '圣诞颂歌 · xa-d · 时刻 m06 给小时候的你', '对小时候的自己说一句', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '过去之灵把这句话收进了它头上的光里。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"给小时候的你","prompt":"万斯对小时候的自己说：“可怜的孩子！”你呢？对小时候的自己说一句话。","maxLength":40,"showPrevious":0,"presets":["别怕，你会长成一个不错的人。","那年没收到的礼物，后来都有了。","多抱抱家里人。"]},"outcomeRules":{"version":1,"pass":{"reply":"过去之灵把这句话收进了它头上的光里。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921586);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)
@@ -2705,7 +2705,7 @@ SELECT 9921575, 9921501, 9921514, '墓碑上的名字', '石碑上刻着谁的�
 INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,
        difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,
        advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)
-SELECT 9921596, 100000, '圣诞颂歌 · xa-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
+SELECT 9921596, 100000, '圣诞颂歌 · xa-d · 时刻 m16 明年的你', '写下明年要做到的一件事', NULL, '不限', '随处', '手机', 2, '入门', 0, '写一句话，不超过 40 个字。', 0, '那只手第一次停住了。它收下了你写的这一句。', '', NULL, NULL, '{"schemaVersion":1,"note":{"enabled":true,"title":"明年的你","prompt":"未来之灵不说话，只等你写：明年圣诞以前，你要做到的一件事。","maxLength":40,"showPrevious":0,"presets":["回家多陪陪爸妈。","给一个很久没联系的人打个电话。","把一直想学的那件事学起来。"]},"outcomeRules":{"version":1,"pass":{"reply":"那只手第一次停住了。它收下了你写的这一句。"}}}', 0, 1, 1, 1, 1, 0, 'seed_xmas_moments_20261214', NOW()
   FROM xm_moment_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=9921596);
 INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,
        checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)

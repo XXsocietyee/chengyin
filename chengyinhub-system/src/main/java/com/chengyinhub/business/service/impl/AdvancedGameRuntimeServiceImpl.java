@@ -3593,6 +3593,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             }
             value.put("presets", presets);
             int showPrevious = cfg.path("showPrevious").asInt(0);
+            /* 明确配成 0 = 私人留言(别人读不到):把它告诉客户端,写完的提示不说「下一个人会看到」(圣诞颂歌 2026-12-14);没配的老节点不下发,提示照旧 */
+            if (cfg.has("showPrevious")) value.put("showPrevious", showPrevious);
             List<Map<String, Object>> previous = new ArrayList<>();
             Map<String, Object> mine = null;
             if (playNoteMapper != null && session != null && session.getNodeId() != null) {

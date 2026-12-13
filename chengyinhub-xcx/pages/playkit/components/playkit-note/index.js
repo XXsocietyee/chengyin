@@ -21,6 +21,8 @@ Component({
     previous: { type: null, value: [], observer(v) { this.setData({ prevCount: toList(v).length }); } },     // 前几条:{ text, at }
     mine: { type: String, value: '' },
     done: { type: Boolean, value: false },
+    // 私人留言(服务端 showPrevious 明确为 0,别人读不到):写完不说「下一个人会看到」
+    selfOnly: { type: Boolean, value: false },
     // 写了一半的那句存哪(页面给;空 = 不存)。中途退出重进还在(2026-09-24)
     draftKey: { type: String, value: '' },
   },
@@ -44,7 +46,7 @@ Component({
       }
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
-      if (done) gkResult.ok(this, '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
+      if (done) gkResult.ok(this, this.data.selfOnly ? '收好了，只有你看得见' : '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
       else gkResult.reset(this);
       this._submitted = false;
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
