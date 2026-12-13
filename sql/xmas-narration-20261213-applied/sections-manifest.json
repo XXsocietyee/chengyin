@@ -1,0 +1,944 @@
+{
+"9920011": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920111": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920211": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920311": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920411": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920511": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920611": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920711": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920811": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920911": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9921011": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9921111": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9921211": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9921311": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9921411": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9921511": {
+"key": "91bcda",
+"secs": [
+"cap-open"
+],
+"files": [
+"xmas-narr-1-91bcda-s1.m4a"
+]
+},
+"9920012": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9920112": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9920212": {
+"key": "97633e",
+"secs": [
+"t001",
+"t083"
+],
+"files": [
+"xmas-narr-2-97633e-s1.m4a",
+"xmas-narr-2-97633e-s2.m4a"
+]
+},
+"9920312": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9920412": {
+"key": "97633e",
+"secs": [
+"t001",
+"t083"
+],
+"files": [
+"xmas-narr-2-97633e-s1.m4a",
+"xmas-narr-2-97633e-s2.m4a"
+]
+},
+"9920512": {
+"key": "97633e",
+"secs": [
+"t001",
+"t083"
+],
+"files": [
+"xmas-narr-2-97633e-s1.m4a",
+"xmas-narr-2-97633e-s2.m4a"
+]
+},
+"9920612": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9920712": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9920812": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9920912": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9921012": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9921112": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9921212": {
+"key": "54d76b",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-2-54d76b-s1.m4a"
+]
+},
+"9921312": {
+"key": "97633e",
+"secs": [
+"t001",
+"t083"
+],
+"files": [
+"xmas-narr-2-97633e-s1.m4a",
+"xmas-narr-2-97633e-s2.m4a"
+]
+},
+"9921412": {
+"key": "cccac6",
+"secs": [
+"t001",
+"t048",
+"t083"
+],
+"files": [
+"xmas-narr-2-cccac6-s1.m4a",
+"xmas-narr-2-cccac6-s2.m4a",
+"xmas-narr-2-cccac6-s3.m4a"
+]
+},
+"9921512": {
+"key": "97633e",
+"secs": [
+"t001",
+"t083"
+],
+"files": [
+"xmas-narr-2-97633e-s1.m4a",
+"xmas-narr-2-97633e-s2.m4a"
+]
+},
+"9920013": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920113": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920213": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920313": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920413": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920513": {
+"key": "30bff3",
+"secs": [
+"t001",
+"t011",
+"t079"
+],
+"files": [
+"xmas-narr-3-30bff3-s1.m4a",
+"xmas-narr-3-30bff3-s2.m4a",
+"xmas-narr-3-30bff3-s3.m4a"
+]
+},
+"9920613": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920713": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920813": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920913": {
+"key": "2bd968",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-3-2bd968-s1.m4a"
+]
+},
+"9921013": {
+"key": "2bd968",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-3-2bd968-s1.m4a"
+]
+},
+"9921113": {
+"key": "2bd968",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-3-2bd968-s1.m4a"
+]
+},
+"9921213": {
+"key": "2bd968",
+"secs": [
+"t001"
+],
+"files": [
+"xmas-narr-3-2bd968-s1.m4a"
+]
+},
+"9921313": {
+"key": "30bff3",
+"secs": [
+"t001",
+"t011",
+"t079"
+],
+"files": [
+"xmas-narr-3-30bff3-s1.m4a",
+"xmas-narr-3-30bff3-s2.m4a",
+"xmas-narr-3-30bff3-s3.m4a"
+]
+},
+"9921413": {
+"key": "241b43",
+"secs": [
+"t001",
+"t011",
+"t064",
+"t079"
+],
+"files": [
+"xmas-narr-3-241b43-s1.m4a",
+"xmas-narr-3-241b43-s2.m4a",
+"xmas-narr-3-241b43-s3.m4a",
+"xmas-narr-3-241b43-s4.m4a"
+]
+},
+"9921513": {
+"key": "f5e873",
+"secs": [
+"t001",
+"t011"
+],
+"files": [
+"xmas-narr-3-f5e873-s1.m4a",
+"xmas-narr-3-f5e873-s2.m4a"
+]
+},
+"9920014": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920114": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920214": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920314": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920414": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920514": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920614": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920714": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920814": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920914": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9921014": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9921114": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9921214": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9921314": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9921414": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9921514": {
+"key": "0bdfc7",
+"secs": [
+"t001",
+"t102"
+],
+"files": [
+"xmas-narr-4-0bdfc7-s1.m4a",
+"xmas-narr-4-0bdfc7-s2.m4a"
+]
+},
+"9920015": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920115": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920215": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920315": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920415": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920515": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920615": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920715": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920815": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920915": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9921015": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9921115": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9921215": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9921315": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9921415": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9921515": {
+"key": "bebc02",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-5-bebc02-s1.m4a"
+]
+},
+"9920016": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920116": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920216": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920316": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920416": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920516": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920616": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920716": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920816": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9920916": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9921016": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9921116": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9921216": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9921316": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9921416": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+},
+"9921516": {
+"key": "7b74cd",
+"secs": [
+"e001"
+],
+"files": [
+"xmas-narr-6-7b74cd-s1.m4a"
+]
+}
+}
