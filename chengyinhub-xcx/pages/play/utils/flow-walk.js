@@ -137,6 +137,7 @@ function readingRoute(nodes, chapterId, km) {
   const located = (nodes || []).some(hasXY)
   const all = located ? (nodes || []).filter(hasXY) : (nodes || []).filter((n) => n && n.nodeId != null)
   let stops = chapterStops(nodes, chapterId)
+  if (located && chapterId != null && chapterId !== '' && !stops.some((n) => sameId(n.chapterId, chapterId))) stops = []   // 业主 12-14:本章没有站(过去之灵)就不列整条路线
   if (!stops.length && !located) { const own = all.filter((n) => chapterId != null && chapterId !== '' && sameId(n.chapterId, chapterId)); stops = own.length ? own : all }
   if (!stops.length) { notifyRide(); return { minutes: 0, count: 0, stops: [] } }
   let walked = 0
