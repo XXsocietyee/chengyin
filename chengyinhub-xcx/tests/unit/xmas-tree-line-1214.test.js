@@ -65,6 +65,7 @@ test('组件:进来读一次;离线 / 报错整块不出;留一句成功后换�
 
   const off = mount({ run: '77', nodeId: 9920022, no: 2 }, (o) => o.fail({}))
   assert.equal(off.inst.data.ready, false)
+  assert.equal(off.inst.data.failed, true)
   const err = mount({ run: '77', nodeId: 9920022, no: 2 }, (o) => o.success({ code: 500, msg: '没有找到这一局' }))
   assert.equal(err.inst.data.ready, false)
   const none = mount({ run: '', nodeId: 9920022, no: 2 }, () => assert.fail('没有这一局就不请求'))
@@ -96,7 +97,7 @@ test('站卡:走完的树挂上这一块(最后一棵除外,那里有收尾弹�
   assert.equal(json.componentPlaceholder['cy-xmas-line'], 'view')
   assert.match(read('pages/play/components/xmas-finale/stop/index.wxml'), /<cy-xmas-line wx:if="\{\{stop\.done && stop\.line\}\}" run="\{\{stop\.run\}\}" node-id="\{\{stop\.nodeId\}\}" no="\{\{stop\.no\}\}" \/>/)
   const wxml = read('pages/playkit/components/xmas-tree-line/index.wxml')
-  assert.match(wxml, /^<view wx:if="\{\{ready\}\}" class="xl xl-tapsurface" catchtap="noop"/)   // 点这一块不打开外层站卡
+  assert.match(wxml, /^<view wx:if="\{\{ready && !failed\}\}" class="xl xl-tapsurface" catchtap="noop"/)   // 点这一块不打开外层站卡
   assert.match(wxml, /树下有人留了一句/)
   assert.match(wxml, /placeholder="留一句给下一个人"/)
   assert.match(wxml, /maxlength="40"/)

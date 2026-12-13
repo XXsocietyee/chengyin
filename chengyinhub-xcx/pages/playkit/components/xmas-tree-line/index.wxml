@@ -1,4 +1,4 @@
-<view wx:if="{{ready}}" class="xl xl-tapsurface" catchtap="noop" hover-class="none">
+<view wx:if="{{ready && !failed}}" class="xl xl-tapsurface" catchtap="noop" hover-class="none">
   <text class="xl-k">{{got.seed ? '树下还没有人留话' : '树下有人留了一句'}}</text>
   <text class="xl-got">“{{got.text}}”</text>
   <text wx:if="{{got.from}}" class="xl-from">—— {{got.seed ? '' : '来自'}}{{got.from}}</text>
