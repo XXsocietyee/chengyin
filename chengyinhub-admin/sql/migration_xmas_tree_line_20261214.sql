@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS xmas_tree_line (
   UNIQUE KEY uk_xmas_tree_line_run_stop (route_session_id, node_id),
   KEY idx_xmas_tree_line_pick (stop_no, status, city_code, id),
   KEY idx_xmas_tree_line_member (member_id, create_time)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='圣诞颂歌:树下留给下一个陌生人的一句';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='圣诞颂歌:树下留给下一个陌生人的一句';
 
 -- 结构读回
 -- runner: assert=scalar-true
