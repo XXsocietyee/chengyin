@@ -360,7 +360,7 @@ const BUILDERS = {
   }),
   note: (c) => ({
     type: 'note', title: txt(c.title), prompt: txt(c.prompt), maxLength: num(c.maxLength, 40) || 40,
-    presets: Array.isArray(c.presets) ? c.presets : [], previous: [], mine: '', done: false,
+    presets: Array.isArray(c.presets) ? c.presets : [], previous: [], mine: '', done: false, selfOnly: c.showPrevious != null && Number(c.showPrevious) === 0,
     draftKey: '',   // 玩家页按本局拼的草稿键;试玩不存草稿
   }),
   /* 2026-10-23 补齐试玩台里还没法试玩的三屏(闭眼盲品 / 今日城市签 / D20 三档)。
