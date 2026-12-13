@@ -44,7 +44,7 @@ Component({
     _pulse() {
       const info = this.data.info || {}, mine = info.endingKey && info.routeSessionId;
       getApp().sendRequest({
-        url: mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', method: 'POST', hideLoading: true, silentError: true, auth: !!mine,
+        url: mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', method: 'POST', hideLoading: true, silentError: true,
         data: mine ? { routeSessionId: info.routeSessionId, ending: info.endingKey } : {},
         success: (res) => { if (res && res.code == 200 && res.data) this.setData({ pulse: pulseView(res.data, info.endingKey) }); else this.setData({ pulseFailed: true }); },
         fail: () => this.setData({ pulseFailed: true }),   // 读不到:不出读数行(不显示 0)
