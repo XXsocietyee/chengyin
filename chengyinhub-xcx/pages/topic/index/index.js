@@ -888,8 +888,16 @@ Page({
         if (d.state === 'claimed' && d.code) { this._applyNewcomer(d.code); return; }
         if (d.state !== 'eligible') return;
         app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
-          success: (r) => { const code = r && String(r.code) === '200' && r.data && r.data.code; if (code) this._applyNewcomer(String(code)); } });
-      } });
+          success: (r) => { const code = r && String(r.code) === '200' && r.data && r.data.code; if (code) this._applyNewcomer(String(code)); },
+          fail: () => this._newcomerMissed() });
+      },
+      fail: () => this._newcomerMissed() });
+  },
+  /* 网络没通:优惠码框里说一声,玩家可以自己输码 */
+  _newcomerMissed() {
+    const cur = this.data.checkout || {};
+    if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied) return;
+    this.setData({ 'checkout.promoError': '新人券没取到' });
   },
   _applyNewcomer(code) {
     const cur = this.data.checkout || {};

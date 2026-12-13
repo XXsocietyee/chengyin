@@ -490,6 +490,7 @@ Component({
     viewerLight: false,
     newcomer: null,   // 新人 1 元券(2026-12-13):{ state: eligible | claimed | used | ineligible, code };读不到 = 不出卡
     newcomerBusy: false,
+    newcomerFailed: false,
 
     rankDisplay: { no: 0, delta: '' },
     exploreStat: { shops: 0, places: 0, weekExp: 0, km: '0.0' },
@@ -1829,7 +1830,8 @@ Component({
     if (!this.data.isSelf || this.data.isMerchantView || !(typeof app.getUserID === 'function' && app.getUserID())) return;
     var that = this;
     app.sendRequest({ url: '/api/coupon/newcomer', method: 'POST', hideLoading: true, silentError: true, data: {},
-      success: function (res) { if (res && res.code == 200 && res.data) that.setData({ newcomer: res.data }); } });
+      success: function (res) { if (res && res.code == 200 && res.data) that.setData({ newcomer: res.data, newcomerFailed: false }); else that.setData({ newcomerFailed: true }); },
+      fail: function () { that.setData({ newcomerFailed: true }); } });
   },
   claimNewcomer: function () {
     if (this.data.newcomerBusy) return;

@@ -61,7 +61,6 @@
         <text class="xe-p">{{ev.line}}
 愿你和家人平安喜乐，把这一路的灯光带回家。</text>
         <text class="xe-sig">城瘾 · 圣诞颂歌</text>
-        <cy-xmas-wish id="xmasWish" info="{{info}}" reduced-motion="{{reducedMotion}}" />
         <image class="xe-div" src="{{xe.div2}}" mode="aspectFit" aria-hidden="true" />
         <view class="xe-acts">
           <view class="xe-btn xe-btn--gold" bindtap="openLottery" aria-role="button" aria-label="领圣诞照片卡" hover-class="cy-pressed" hover-stay-time="80">领圣诞照片卡</view>
@@ -88,6 +87,7 @@
         <view class="xp-go" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>
       </view>
     </proto-sheet>
+    <cy-xmas-wish wx:if="{{stage === 'done'}}" id="xmasWish" info="{{info}}" reduced-motion="{{reducedMotion}}" /><!-- 12-13 完成时弹窗 -->
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">
       <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />

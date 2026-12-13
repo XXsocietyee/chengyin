@@ -233,9 +233,8 @@ function methods() {
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
     closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
-    // 2026-12-13 点亮 / 17:30 结局 / 平安夜钟声,逻辑在主包 xmas-gate
+    // 12-13 逻辑在主包 xmas-gate
     _xmasLight(nodes) { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.light(this, String((this._routeState || {}).sessionId || ''), nodes); },
-    _xmasDuskBlocked() { const d = this.data || {}; return !d.isPreview && !d.isMock && isXmas(this._look, d.topicId) && gate.duskBlocked(toast); },
     _xmasBell() { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.bell(toast, d.themeBgmOn !== false); },
   };
   return api;

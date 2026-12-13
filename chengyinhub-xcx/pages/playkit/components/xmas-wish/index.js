@@ -1,5 +1,7 @@
-// 圣诞颂歌收尾页里的三段(业主 2026-12-13):21:00 以后的「钟敲十二下」、全国的圣诞树读数、最后一棵树下留一句换一句别城的。
-// 放在 playkit 分包按需加载(xmas-finale 用 componentPlaceholder 引用),不占 pages/play 的体积。读数读不到就不出那一行(不编数)。
+// 圣诞颂歌走完时的弹窗(业主 2026-12-13 审阅:「做成弹窗,完成的时候」;收尾页本身一屏不滚动):
+// 21:00 以后的「钟敲十二下」、全国的圣诞树读数、最后一棵树下留一句换一句别城的(收到的那句也在弹窗里)。
+// 放在 playkit 分包按需加载(xmas-finale 收尾页出来时挂上,componentPlaceholder 引用),不占 pages/play 的体积。读数读不到就不出那一行(不编数)。
+const OUT_MS = 380;   // proto-sheet 收回后卸载
 const toast = require('../../../../utils/toast.js');
 const gate = require('../../../../utils/xmas-gate.js');
 const { haptic } = require('../../../../utils/motion.js');
@@ -25,18 +27,27 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { night: NIGHT_LINES, pulse: null, text: '', busy: false, done: false, got: null },
+  data: { show: false, out: false, night: NIGHT_LINES, pulse: null, pulseFailed: false, text: '', busy: false, done: false, got: null },
   lifetimes: {
-    attached() { this._pulse(); },
+    attached() { this._pulse(); this._t = setTimeout(() => this.setData({ show: true }), this.data.reducedMotion ? 0 : 900); },
+    detached() { clearTimeout(this._t); },
   },
   methods: {
+    /** 关掉就不再弹(一局一次) */
+    close() {
+      if (!this.data.show || this.data.out) return;
+      if (this.data.reducedMotion) { this.setData({ show: false }); return; }
+      this.setData({ out: true });
+      this._t = setTimeout(() => this.setData({ show: false, out: false }), OUT_MS);
+    },
     /** 先报这一局跟了哪个幽灵(一局一次),回全国读数;没有结局码就只读数 */
     _pulse() {
       const info = this.data.info || {}, mine = info.endingKey && info.routeSessionId;
       getApp().sendRequest({
         url: mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', method: 'POST', hideLoading: true, silentError: true, auth: !!mine,
         data: mine ? { routeSessionId: info.routeSessionId, ending: info.endingKey } : {},
-        success: (res) => { if (res && res.code == 200 && res.data) this.setData({ pulse: pulseView(res.data, info.endingKey) }); },
+        success: (res) => { if (res && res.code == 200 && res.data) this.setData({ pulse: pulseView(res.data, info.endingKey) }); else this.setData({ pulseFailed: true }); },
+        fail: () => this.setData({ pulseFailed: true }),   // 读不到:不出读数行(不显示 0)
       });
     },
     onInput(e) { this.setData({ text: String((e.detail && e.detail.value) || '').slice(0, 40) }); },

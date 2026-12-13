@@ -1,5 +1,7 @@
+<proto-sheet wx:if="{{show}}" show="{{show}}" out="{{out}}" kicker="树下留一句" mask-id="xwMask" reduced-motion="{{reducedMotion}}" bind:close="close">
+<view class="xw">
 <view wx:if="{{info.night}}" class="xw-night"><text class="xw-k">钟敲十二下</text><text wx:for="{{night}}" wx:key="*this" class="xw-p">{{item}}</text></view>
-<view wx:if="{{pulse.lit || pulse.same}}" class="xw-pulse"><text wx:if="{{pulse.lit}}">{{pulse.lit}}</text><text wx:if="{{pulse.same}}">{{pulse.same}}</text></view>
+<view wx:if="{{!pulseFailed && (pulse.lit || pulse.same)}}" class="xw-pulse"><text wx:if="{{pulse.lit}}">{{pulse.lit}}</text><text wx:if="{{pulse.same}}">{{pulse.same}}</text></view>
 <view class="xw-wish">
   <block wx:if="{{!done}}">
     <text class="xw-k">在最后一棵树下留一句</text>
@@ -13,3 +15,5 @@
     <text wx:if="{{!got}}" class="xw-from">下一个走到最后一棵树的人会收到你这句</text>
   </block>
 </view>
+</view>
+</proto-sheet>

@@ -8857,7 +8857,6 @@ Page({
       if ((!game || !game.previewKitAction(evt)) && !auto) cyToast('预览中可跳过此玩法');
       return;
     }
-    if (evt.action === 'choose' && this._kit().type === 'branch' && this._xmasDuskBlocked()) return;   // 圣诞颂歌:结局天黑后(17:30)才能选
     switch (evt.action) {
       case 'reference': this._stageEvent('material_view', this._kit().nodeId); return;   // CG-10-D-3:看资料图(#866 material_view)
       case 'hint': this.openHelpPanel(); return;   // 原型 hints.js:选项题卡里那行「要个提示」,开同一个提示弹层
