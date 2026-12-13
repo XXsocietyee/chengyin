@@ -1,5 +1,5 @@
 // 圣诞颂歌 · 每棵树拍完以后:读一句陌生人留在这一棵(第 N 棵)树下的话,再留一句给下一个人(现在之灵的善意)。
-// 挂在站卡(pages/play/components/xmas-finale/stop)走完之后,componentPlaceholder 引用,不占 pages/play 体积。
+// 业主 12-14:做成弹窗(和最后一棵树的「树下留一句」同一张标准底部卡),这一局刚拍完这棵树时弹一次;componentPlaceholder 引用,不占 pages/play 体积。
 // 读不到(离线 / 没登录 / 服务端没上)整块不出;留不上如实提示。
 const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
@@ -11,7 +11,7 @@ Component({
     nodeId: { type: Number, value: 0 },
     no: { type: Number, value: 1 },
   },
-  data: { ready: false, got: null, mine: '', text: '', busy: false },
+  data: { ready: false, got: null, mine: '', text: '', busy: false, show: false, out: false },
   observers: {
     'run, nodeId': function (run, nodeId) { if (run && nodeId && this._asked !== run + ':' + nodeId) this._load(run, nodeId); },
   },
@@ -23,10 +23,16 @@ Component({
         data: { routeSessionId: run, nodeId },
         success: (res) => {
           const v = res && res.code == 200 ? L.view(res.data, this.data.no) : null;
-          if (v) this.setData({ ready: true, got: v.got, mine: v.mine });
+          if (v) this.setData({ ready: true, got: v.got, mine: v.mine, show: true });
         },
         fail() {},
       });
+    },
+    /** 点空白 / 关闭 / 下拖:卡收回后通知站卡卸载 */
+    close() {
+      if (!this.data.show || this.data.out) return;
+      this.setData({ out: true });
+      setTimeout(() => { this.setData({ show: false, out: false }); this.triggerEvent('close'); }, 380);
     },
     noop() {},   // 点这一块不冒泡到外层站卡(外层点按 = 打开这一站)
     onInput(e) { this.setData({ text: L.clip(e.detail && e.detail.value) }); },

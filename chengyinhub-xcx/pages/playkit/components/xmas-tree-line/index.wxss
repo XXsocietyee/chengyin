@@ -11,3 +11,6 @@
 .xl-btn.is-busy { opacity: .5; }
 .xl-pressed { opacity: .7; }
 .xl-mine { margin-top: 12rpx; font-size: 25rpx; line-height: 1.5; color: var(--xl-gold); }
+
+/* 业主 12-14:放进标准底部卡,卡里不再自画底板 */
+.xl { margin-top: 0; padding: 0; background: transparent; }

@@ -94,9 +94,9 @@ test('站卡:走完的树挂上这一块(最后一棵除外,那里有收尾弹�
   const json = JSON.parse(read('pages/play/components/xmas-finale/stop/index.json'))
   assert.equal(json.usingComponents['cy-xmas-line'], '/pages/playkit/components/xmas-tree-line/index')
   assert.equal(json.componentPlaceholder['cy-xmas-line'], 'view')
-  assert.match(read('pages/play/components/xmas-finale/stop/index.wxml'), /<cy-xmas-line wx:if="\{\{stop\.done && stop\.line\}\}" run="\{\{stop\.run\}\}" node-id="\{\{stop\.nodeId\}\}" no="\{\{stop\.no\}\}" \/>/)
+  assert.match(read('pages/play/components/xmas-finale/stop/index.wxml'), /<cy-xmas-line wx:if="\{\{lineOn\}\}" run="\{\{stop\.run\}\}" node-id="\{\{stop\.nodeId\}\}" no="\{\{stop\.no\}\}" bind:close="lineOff" \/>/)
   const wxml = read('pages/playkit/components/xmas-tree-line/index.wxml')
-  assert.match(wxml, /^<view wx:if="\{\{ready\}\}" class="xl xl-tapsurface" catchtap="noop"/)   // 点这一块不打开外层站卡
+  assert.match(wxml, /<view class="xl xl-tapsurface" catchtap="noop"/)   // 点这一块不打开外层站卡
   assert.match(wxml, /树下有人留了一句/)
   assert.match(wxml, /placeholder="留一句给下一个人"/)
   assert.match(wxml, /maxlength="40"/)
@@ -104,4 +104,12 @@ test('站卡:走完的树挂上这一块(最后一棵除外,那里有收尾弹�
   assert.match(css, /#262626/)
   assert.match(css, /#D9B76A/)
   assert.match(css, /serif/)
+})
+
+test('业主 12-14:树下留一句做成弹窗(标准底部卡),这一局刚拍完这棵树时弹一次,不改站卡版面', () => {
+  const wx = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/xmas-tree-line/index.wxml'), 'utf8')
+  assert.match(wx, /^<proto-sheet wx:if="\{\{show\}\}" show="\{\{show\}\}" out="\{\{out\}\}" neutral kicker="树下留一句"/)
+  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/components/xmas-finale/stop/index.js'), 'utf8')
+  assert.match(js, /if \(s\.line\) setTimeout\(\(\) => \{ if \(!this\._dead\) this\.setData\(\{ lineOn: true \}\) \}, s\.badge \? 3200 : 600\)/)
+  assert.match(js, /if \(was !== false \|\| !done \|\| !s \|\| this\._dead\) return/, '进页时已经走完的树不弹')
 })

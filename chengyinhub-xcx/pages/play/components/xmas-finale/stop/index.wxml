@@ -22,7 +22,7 @@
     </block>
     <view wx:else class="xnx__r xnx__r--done"><cy-icon class="xnx__ok" name="check" size="30" /><text>{{stop.okText}}</text></view>
     <text wx:if="{{stop.done && stop.sit}}" class="xnx__sit">{{stop.sit}}</text>
-    <cy-xmas-line wx:if="{{stop.done && stop.line}}" run="{{stop.run}}" node-id="{{stop.nodeId}}" no="{{stop.no}}" />
+    <cy-xmas-line wx:if="{{lineOn}}" run="{{stop.run}}" node-id="{{stop.nodeId}}" no="{{stop.no}}" bind:close="lineOff" />
   </view>
   <!-- 徽章条(原型 .xbadge):拍完这一站从顶上落下来,2.6s 后收走 -->
   <view wx:if="{{badgeShow}}" class="xbadge {{badgeOn ? 'on' : ''}}" role="status" aria-label="获得徽章：{{stop.badge}}">
