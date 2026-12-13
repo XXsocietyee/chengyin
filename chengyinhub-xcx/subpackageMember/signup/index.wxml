@@ -131,7 +131,7 @@
 
     <!-- 玻璃卡带的背面:正面在画布上转到 90° 后,这张入场码卡从 -90° 接上(位置与画布上的居中卡一致) -->
     <view class="gback-wrap" wx:if="{{glassOn && ticketList[currentSwiperTicket] && !ticketList[currentSwiperTicket].wLocked}}" style="top: {{glassTop}}px;">
-      <view class="gback {{flipped ? 'gback--in' : ''}}" bindtap="onCardTap" data-index="{{currentSwiperTicket}}" aria-role="button" aria-hidden="{{!flipped}}" aria-label="翻回正面，{{ticketList[currentSwiperTicket].wTitle}}">
+      <view class="gback {{flipped ? 'gback--in' : ''}}" bindtap="onCardTap" data-index="{{currentSwiperTicket}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-hidden="{{!flipped}}" aria-label="翻回正面，{{ticketList[currentSwiperTicket].wTitle}}">
         <text class="wc__bn ep1">{{ticketList[currentSwiperTicket].wTitle}}</text>
         <view class="wc__qr" wx:if="{{!ticketList[currentSwiperTicket].topicCompleted}}">
           <cy-dot-qr wx:if="{{qrState === 'ready' && flipped}}" src="{{qrUrl}}" size="{{360}}" reduced-motion="{{reduced}}" />

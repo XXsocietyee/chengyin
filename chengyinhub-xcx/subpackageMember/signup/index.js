@@ -727,10 +727,7 @@ Page({
   _glassBg(lo, hi, mix) {
     const list = this.data.ticketList || [];
     const a = (list[lo] && list[lo].wImg) || '', b = (list[hi] && list[hi].wImg) || '';
-    const next = { gbgMix: Math.round(mix * 100) / 100 };
-    if (a !== this.data.gbgA) next.gbgA = a;
-    if (b !== this.data.gbgB) next.gbgB = b;
-    this.setData(next);
+    this.setData({ gbgA: a, gbgB: b, gbgMix: Math.round(mix * 100) / 100 });
   },
   _glassReveal() {
     if (this._glassRevealing) return;

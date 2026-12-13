@@ -307,8 +307,8 @@
 .signup--go .gdeck { left: -200vw; }
 /* 背面入场码卡:与画布居中卡同位同大;正面转到 90° 用 .18s,这张从 -90° 接上用 .26s(glass-deck.js FLIP_* 同值) */
 .gback-wrap { position: fixed; left: 86.5rpx; width: 577rpx; height: 865rpx; z-index: 3; perspective: 1500rpx; pointer-events: none; }
-.gback { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 54rpx; overflow: hidden; background: #f6f6f4; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 46rpx; box-sizing: border-box; transform: rotateY(-90deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .18s cubic-bezier(.55,0,1,.45); } /* ds-ok: 入场码白卡,与 .wc__back 同值 */
-.gback--in { transform: rotateY(0deg); transition: transform .26s cubic-bezier(.2,.8,.3,1) .18s; pointer-events: auto; }
+.gback { position: absolute; top: 0; left: 0; right: 0; bottom: 0; border-radius: 54rpx; overflow: hidden; background: #f6f6f4; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 46rpx; box-sizing: border-box; transform: rotateY(-90deg); backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform .18s var(--cy-ease-accelerate); } /* ds-ok: 入场码白卡,与 .wc__back 同值 */
+.gback--in { transform: rotateY(0deg); transition: transform .26s var(--cy-ease-decelerate) .18s; pointer-events: auto; }
 
 /* WXML 卡带(减动效 / 不支持 WebGL 时)的卡面也照参考改:封面铺满,下半截压暗,字居中写在下面,标签在标题上方 */
 .wc__im { top: 0; left: 0; right: 0; bottom: 0; border-radius: 0; }
