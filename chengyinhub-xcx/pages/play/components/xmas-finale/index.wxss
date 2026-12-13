@@ -143,3 +143,7 @@
 .xe-ts { font-size: var(--xe-f10); letter-spacing: 1rpx; color: var(--xe-w60); }
 .xe-tile--gold .xe-ts { color: var(--xe-bg); opacity: .7; }
 .xe-tile:not(.cy-pressed) { transition: var(--cy-tr-release); }
+/* Lane D:玩家自己写下的那一句(收尾页金色衬线、照片卡炭黑衬线、我的圣诞卡一行),都最多两行 */
+.xe-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 15rpx; font-family: var(--xe-serif); font-size: var(--xe-f16); line-height: 46rpx; color: var(--xe-gold); }
+.xp-say { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 15rpx; height: 80rpx; text-align: left; font-family: var(--xe-serif); font-size: 25rpx; line-height: 40rpx; color: var(--xe-bg); } /* ds-ok 原型 13px */
+.xdone__say { margin-top: 4rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-family: var(--xe-serif); font-size: var(--xm-f12h); line-height: 1.45; color: var(--xe-gold); }

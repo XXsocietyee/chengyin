@@ -232,6 +232,81 @@ public class XmasCardClaimApplication {
         return out;
     }
 
+    /* ---------- 玩家自己的话 + 明年的今天(Lane D,2026-12-14) ----------
+       正文不另存:就是这一局留言站的结果(game_runtime_session.state.note,经 IPlayJourneyStoryService.notesOf 读,
+       与结局「这一生的档案」同一来源)。这里只在 business_audit_event 记「这一局收好了」与「要明年提醒」两件事,不建新表。 */
+    static final String PROMISE = "XMAS_PROMISE";
+    static final String KEPT = "XMAS_PROMISE_KEPT";
+    static final String REMIND = "XMAS_REMIND";
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.IPlayJourneyStoryService storyService;
+
+    /** 收好这一局写下的话;remind = 玩家刚同意了「明年的今天」一次性订阅。都是一局一次,重复调用不变。 */
+    public AjaxResult keepPromise(long memberId, Long routeSessionId, boolean remind) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        if (!Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(mine.run.getStatus())) return AjaxResult.error("走完全程后才能收好这一句");
+        if (notesOf(memberId, mine.run).isEmpty()) return AjaxResult.error("这一局还没有写下的话");
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("due", due(mine.run));
+        String json = JSON.toJSONString(after);
+        record(mine, PROMISE, KEPT, TARGET, mine.run.getId(), "xmaspromise-" + mine.run.getId(), json);
+        if (remind) record(mine, PROMISE, REMIND, TARGET, mine.run.getId(), "xmasremind-" + mine.run.getId(), json);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("routeSessionId", mine.run.getId());
+        data.put("due", after.get("due"));
+        data.put("remind", remind || hasRemind(mine.run.getId()));
+        return AjaxResult.success(data);
+    }
+
+    /** 我收好的约定(换了手机也在):每局 [{routeSessionId, date, due, city, route, notes:[{title,text}], remind}],新的在前。 */
+    public AjaxResult promises(long memberId) {
+        if (memberId <= 0) return AjaxResult.error("请先登录");
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        List<BusinessAuditEvent> rows = auditMapper.selectXmasPromises(memberId);
+        for (BusinessAuditEvent row : rows == null ? java.util.Collections.<BusinessAuditEvent>emptyList() : rows) {
+            if (row == null || row.getDomainId() == null) continue;
+            TopicRouteSession run = routeMapper.selectAccessibleById(row.getDomainId(), memberId);
+            if (run == null || !Long.valueOf(memberId).equals(run.getMemberId()) || run.getTopicId() == null) continue;
+            CmsTopic topic = topicMapper.selectCmsTopicById(run.getTopicId());
+            if (!isXmasTopic(topic)) continue;
+            List<Map<String, Object>> notes = notesOf(memberId, run);
+            if (notes.isEmpty()) continue;
+            String[] parts = topic.getName() == null ? new String[0] : topic.getName().split("\\s*·\\s*");
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("routeSessionId", run.getId());
+            one.put("date", day(run.getCompletedAt() != null ? run.getCompletedAt() : run.getUpdateTime()));
+            one.put("due", due(run));
+            one.put("city", parts.length > 1 ? parts[1] : "");
+            one.put("route", parts.length > 2 ? String.join(" · ", Arrays.copyOfRange(parts, 2, parts.length)) : "");
+            one.put("notes", notes);
+            one.put("remind", hasRemind(run.getId()));
+            out.add(one);
+        }
+        return AjaxResult.success(out);
+    }
+
+    private List<Map<String, Object>> notesOf(long memberId, TopicRouteSession run) {
+        if (storyService == null) return java.util.Collections.emptyList();
+        List<Map<String, Object>> notes = storyService.notesOf(memberId, run);
+        return notes == null ? java.util.Collections.<Map<String, Object>>emptyList() : notes;
+    }
+
+    private boolean hasRemind(Long runId) {
+        List<BusinessAuditEvent> rows = auditMapper.selectByTarget(TARGET, runId);
+        return rows != null && rows.stream().anyMatch(r -> PROMISE.equals(r.getDomainType()) && REMIND.equals(r.getAction()) && runId.equals(r.getDomainId()));
+    }
+
+    /** 明年的今天:走完那天(北京时间)加一年 */
+    private static String due(TopicRouteSession run) {
+        Date done = run.getCompletedAt() != null ? run.getCompletedAt() : run.getUpdateTime() != null ? run.getUpdateTime() : new Date();
+        java.util.Calendar c = java.util.Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
+        c.setTime(done);
+        c.add(java.util.Calendar.YEAR, 1);
+        return day(c.getTime());
+    }
+
     private Map<String, Object> pickWish(long memberId, Long myCity) {
         List<BusinessAuditEvent> rows = auditMapper.selectRecentXmasWishes(memberId);
         if (rows == null || rows.isEmpty()) return null;

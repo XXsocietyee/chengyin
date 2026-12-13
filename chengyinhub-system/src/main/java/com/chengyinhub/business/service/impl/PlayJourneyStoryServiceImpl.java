@@ -270,6 +270,15 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
         return out;
     }
 
+    @Override
+    @SuppressWarnings("unchecked")
+    public List<Map<String, Object>> notesOf(Long memberId, TopicRouteSession session) {
+        if (memberId == null || session == null || session.getTopicId() == null
+                || !memberId.equals(session.getMemberId())) return java.util.Collections.emptyList();
+        Object notes = archive(memberId, session.getTopicId(), session).get("notes");
+        return notes instanceof List ? (List<Map<String, Object>>) notes : java.util.Collections.<Map<String, Object>>emptyList();
+    }
+
     /**
      * 「这一生的档案」(2026-09-24 用户:结局要回收这一局)。只读玩家本人在本局各站留下的东西:
      * 建档答案(选择题回写成选项文案)、拍下的照片、写下的话。数值 / 标签这类暗的状态一律不露。

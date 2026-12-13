@@ -188,7 +188,8 @@ class ScheduleUtilsTest
                 Arguments.of("verificationQrcodeRepairTask.repairMissing()", "com.chengyinhub.business.task.VerificationQrcodeRepairTask"),
                 Arguments.of("withdrawReconciliationTask.run()", "com.chengyinhub.business.task.WithdrawReconciliationTask"),
                 Arguments.of("withdrawTransferQueryTask.run()", "com.chengyinhub.business.task.WithdrawTransferQueryTask"),
-                Arguments.of("wxTradeBillDownloadTask.download()", "com.chengyinhub.business.task.WxTradeBillDownloadTask"));
+                Arguments.of("wxTradeBillDownloadTask.download()", "com.chengyinhub.business.task.WxTradeBillDownloadTask"),
+                Arguments.of("xmasPromiseRemindTask.run()", "com.chengyinhub.business.task.XmasPromiseRemindTask"));
     }
 
     static SysJob job(String cronExpression, String status)

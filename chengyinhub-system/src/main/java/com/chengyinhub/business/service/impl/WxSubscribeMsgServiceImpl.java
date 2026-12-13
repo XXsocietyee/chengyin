@@ -45,6 +45,10 @@ public class WxSubscribeMsgServiceImpl implements IWxSubscribeMsgService {
     @Value("${wx.subscribe.tplBeforeStart:}")
     private String tplBeforeStart;
 
+    /** 圣诞颂歌「明年的今天」(一次性订阅);空 = 不发 */
+    @Value("${wx.subscribe.tplXmasPromise:}")
+    private String tplXmasPromise;
+
     // 合作/定价四类(F3-2)
     @Value("${wx.subscribe.tplCoopInvited:}")
     private String tplCoopInvited;
@@ -431,6 +435,28 @@ public class WxSubscribeMsgServiceImpl implements IWxSubscribeMsgService {
     @Override
     public boolean isRoamRecallReady() {
         return !StringUtils.isEmpty(tplRoamRecall);
+    }
+
+    /** 圣诞颂歌「明年的今天」落地页:圣诞寻树选城页会把往年写下的那句话翻出来(不新建页面) */
+    static final String XMAS_PROMISE_PAGE = "subpackageJourney/pages/xmas/index?promise=1";
+
+    @Override
+    public boolean notifyXmasPromise(Long memberId, String dateText) {
+        if (StringUtils.isEmpty(tplXmasPromise)) {
+            warnTplMissing("tplXmasPromise", "xmas_promise");
+            return false;
+        }
+        Map<String, String> f = new HashMap<>();
+        // 字段 key 待公众平台选定模板后按实际字段校准;模板为空时本分支不会执行。
+        f.put("thing1", clip("圣诞颂歌 · 去年的约定"));
+        f.put("time2", dateText == null ? "" : dateText);
+        f.put("thing3", clip("你去年写下的那句话还在等你"));
+        return sendToMember(memberId, "tplXmasPromise", "xmas_promise", tplXmasPromise, XMAS_PROMISE_PAGE, f);
+    }
+
+    @Override
+    public boolean isXmasPromiseReady() {
+        return !StringUtils.isEmpty(tplXmasPromise);
     }
 
     private String openidOf(Long memberId) {

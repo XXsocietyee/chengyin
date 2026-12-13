@@ -146,4 +146,32 @@
         order by id desc
         limit 200
     </select>
+
+    <select id="selectXmasPromises" resultMap="BusinessAuditEventResult">
+        select id, domain_type, domain_id, owner_member_id, actor_type, actor_member_id, actor_role_code,
+               action, target_type, target_id, relation_id, before_json, after_json,
+               reason, request_id, create_time
+        from business_audit_event
+        where actor_member_id = #{memberId}
+          and domain_type = 'XMAS_PROMISE'
+          and action = 'XMAS_PROMISE_KEPT'
+        order by id desc
+        limit 20
+    </select>
+
+    <select id="selectDueXmasReminders" resultMap="BusinessAuditEventResult">
+        select e.id, e.domain_type, e.domain_id, e.owner_member_id, e.actor_type, e.actor_member_id, e.actor_role_code,
+               e.action, e.target_type, e.target_id, e.relation_id, e.before_json, e.after_json,
+               e.reason, e.request_id, e.create_time
+        from business_audit_event e
+        where e.domain_type = 'XMAS_PROMISE'
+          and e.action = 'XMAS_REMIND'
+          and e.create_time &lt;= date_sub(now(), interval 1 year)
+          and e.create_time &gt; date_sub(date_sub(now(), interval 1 year), interval 14 day)
+          and not exists (select 1 from business_audit_event s
+                          where s.domain_type = 'XMAS_PROMISE' and s.domain_id = e.domain_id
+                            and s.action = 'XMAS_REMIND_SENT')
+        order by e.id
+        limit 200
+    </select>
 </mapper>

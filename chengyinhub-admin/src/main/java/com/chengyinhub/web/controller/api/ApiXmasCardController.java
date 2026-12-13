@@ -67,6 +67,20 @@ public class ApiXmasCardController extends BaseController {
         return xmasCardClaimApplication.leaveWish(appUid(), routeSessionId, text);
     }
 
+    @Operation(summary = "收好这一局写下的话(一局一次);remind=1 表示刚同意了「明年的今天」订阅")
+    @RateLimiter(time = 60, count = 20, limitType = LimitType.MEMBER)
+    @PostMapping("/promise")
+    public AjaxResult promise(Long routeSessionId, Boolean remind) {
+        return xmasCardClaimApplication.keepPromise(appUid(), routeSessionId, Boolean.TRUE.equals(remind));
+    }
+
+    @Operation(summary = "我收好的约定(本人,新的在前,最多 20 局)")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    @PostMapping("/promises")
+    public AjaxResult promises() {
+        return xmasCardClaimApplication.promises(appUid());
+    }
+
     @Operation(summary = "全国的圣诞树:点亮数(总 / 今天 / 各城)与两个结局的人数(公开,缓存一分钟)")
     @RateLimiter(time = 60, count = 60, limitType = LimitType.IP)
     @PostMapping("/pulse")

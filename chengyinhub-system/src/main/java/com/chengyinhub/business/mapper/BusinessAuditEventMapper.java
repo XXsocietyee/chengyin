@@ -44,4 +44,10 @@ public interface BusinessAuditEventMapper {
 
     /** 圣诞寻树:最近 200 条别人留在树下的祝福 */
     List<BusinessAuditEvent> selectRecentXmasWishes(@Param("memberId") Long memberId);
+
+    /** 圣诞颂歌:我收好的约定(每局一条 XMAS_PROMISE_KEPT),新的在前,最多 20 条。走 idx_business_audit_actor。 */
+    List<BusinessAuditEvent> selectXmasPromises(@Param("memberId") Long memberId);
+
+    /** 圣诞颂歌:到了「明年的今天」还没发过的提醒(订阅时刻满一年、14 天内),最多 200 条 */
+    List<BusinessAuditEvent> selectDueXmasReminders();
 }
