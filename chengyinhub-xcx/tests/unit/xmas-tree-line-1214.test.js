@@ -71,32 +71,52 @@ test('组件:进来读一次;离线 / 报错整块不出;留一句成功后换�
   assert.equal(none.calls.length, 0)
 })
 
-test('站卡:走完的树挂上这一块(最后一棵除外,那里有收尾弹窗的「树下留一句」);试玩不挂;不占 pages/play 体积', () => {
+test('实走 12-14:树下留一句在游玩页上弹(站卡跟着换章会卸载);这一局刚拍完的树排一次,回到阅读面才弹;最后一棵 / 进页前走完 / 试玩不弹', async () => {
   const nodes = [
-    { nodeId: 9920021, name: '沿途的一棵圣诞树', done: true },
+    { nodeId: 9920021, name: '沿途的一棵圣诞树', done: false },
     { nodeId: 9920022, name: '第二棵', done: false },
-    { nodeId: 9920023, name: '终点 · 最后一棵', done: true },
+    { nodeId: 9920023, name: '终点 · 最后一棵', done: false },
   ]
-  const page = { data: { topicId: '9920001', topicName: '圣诞颂歌', nodes }, _routeState: { sessionId: 77 }, setData(p) { Object.assign(this.data, p) } }
+  const page = { data: { topicId: '9920001', topicName: '圣诞颂歌', nodes, chapterFull: true, chapterGate: { show: true } }, _routeState: {}, setData(p) { Object.assign(this.data, p) } }
   Object.assign(page, XP.methods())
   page._xmasLight = () => {}
-  page._xmasStops()
-  const m = page.data.xmasStops
-  assert.equal(m[9920021].line, true)
-  assert.equal(m[9920021].run, '77')
-  assert.equal(m[9920021].no, 1)
-  assert.equal(m[9920022].line, false)   // 还没走到
-  assert.equal(m[9920023].line, false)   // 最后一棵
-  const preview = Object.assign({}, page, { data: Object.assign({}, page.data, { isPreview: true }), _xmasStopSig: '' })
-  preview._xmasStops()
-  assert.equal(preview.data.xmasStops[9920021].line, false)
+  page._xmasStops()                       // 进页:还没开局(第一棵树「我已到达」才开),先记下已走完的(没有)
+  assert.equal(page._xmasLinePending, undefined)
+  page._routeState = { sessionId: 77 }
+  page.data.nodes = nodes.map((n, i) => Object.assign({}, n, { done: i === 0 }))
+  page._xmasStops()                       // 第一棵刚拍完
+  assert.deepEqual(page._xmasLinePending, { run: '77', nodeId: 9920021, no: 1 })
+  clearTimeout(page._xmasLineT)
+  page._xmasLineFlush(0); await new Promise((r) => setTimeout(r, 20))
+  assert.equal(page.data.xmasLine, undefined, '章节门还开着:先不弹')
+  clearTimeout(page._xmasLineT)
+  page.data.chapterGate = { show: false }
+  page._xmasLineFlush(0); await new Promise((r) => setTimeout(r, 20))
+  assert.deepEqual(page.data.xmasLine, { run: '77', nodeId: 9920021, no: 1 })
+  page.closeXmasLine()
+  assert.equal(page.data.xmasLine, null)
+  page.data.nodes = page.data.nodes.map((n) => Object.assign({}, n, { done: true }))
+  page._xmasStops()                       // 第二棵 + 最后一棵:只排第二棵
+  assert.deepEqual(page._xmasLinePending, { run: '77', nodeId: 9920022, no: 2 })
+  clearTimeout(page._xmasLineT)
 
-  const json = JSON.parse(read('pages/play/components/xmas-finale/stop/index.json'))
+  page.data.allDone = true
+  page._xmasLineFlush(0); await new Promise((r) => setTimeout(r, 20))
+  assert.equal(page._xmasLinePending, null, '走完了:没弹出去的那句丢掉,不和收尾弹窗叠')
+  assert.equal(page.data.xmasLine, null)
+  page.data.allDone = false
+  const again = Object.assign({}, XP.methods(), { data: Object.assign({}, page.data), _routeState: { sessionId: 77 }, _xmasLight() {}, setData(p) { Object.assign(this.data, p) } })
+  again._xmasStops()                      // 重进:已经走完的都不弹
+  assert.equal(again._xmasLinePending, undefined)
+
+  const json = JSON.parse(read('pages/play/index.json'))
   assert.equal(json.usingComponents['cy-xmas-line'], '/pages/playkit/components/xmas-tree-line/index')
   assert.equal(json.componentPlaceholder['cy-xmas-line'], 'view')
-  assert.match(read('pages/play/components/xmas-finale/stop/index.wxml'), /<cy-xmas-line wx:if="\{\{lineOn\}\}" run="\{\{stop\.run\}\}" node-id="\{\{stop\.nodeId\}\}" no="\{\{stop\.no\}\}" bind:close="lineOff" \/>/)
+  assert.match(read('pages/play/index.wxml'), /<cy-xmas-line wx:if="\{\{xmasLine\}\}" run="\{\{xmasLine\.run\}\}" node-id="\{\{xmasLine\.nodeId\}\}" no="\{\{xmasLine\.no\}\}" bind:close="closeXmasLine" \/>/)
+  assert.doesNotMatch(read('pages/play/components/xmas-finale/stop/index.wxml'), /cy-xmas-line/)
+  assert.match(read('pages/play/index.wxml'), /!chapterGate\.show && !xmasLine && /, '弹窗开着时「边走边听」不压在输入框上')
   const wxml = read('pages/playkit/components/xmas-tree-line/index.wxml')
-  assert.match(wxml, /<view class="xl xl-tapsurface" catchtap="noop"/)   // 点这一块不打开外层站卡
+  assert.match(wxml, /^<proto-sheet wx:if="\{\{show\}\}" show="\{\{show\}\}" out="\{\{out\}\}" neutral kicker="树下留一句"/)
   assert.match(wxml, /树下有人留了一句/)
   assert.match(wxml, /placeholder="留一句给下一个人"/)
   assert.match(wxml, /maxlength="40"/)
@@ -104,12 +124,4 @@ test('站卡:走完的树挂上这一块(最后一棵除外,那里有收尾弹�
   assert.match(css, /#262626/)
   assert.match(css, /#D9B76A/)
   assert.match(css, /serif/)
-})
-
-test('业主 12-14:树下留一句做成弹窗(标准底部卡),这一局刚拍完这棵树时弹一次,不改站卡版面', () => {
-  const wx = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/xmas-tree-line/index.wxml'), 'utf8')
-  assert.match(wx, /^<proto-sheet wx:if="\{\{show\}\}" show="\{\{show\}\}" out="\{\{out\}\}" neutral kicker="树下留一句"/)
-  const js = fs.readFileSync(path.join(__dirname, '../../pages/play/components/xmas-finale/stop/index.js'), 'utf8')
-  assert.match(js, /if \(s\.line\) setTimeout\(\(\) => \{ if \(!this\._dead\) this\.setData\(\{ lineOn: true \}\) \}, s\.badge \? 3200 : 600\)/)
-  assert.match(js, /if \(was !== false \|\| !done \|\| !s \|\| this\._dead\) return/, '进页时已经走完的树不弹')
 })

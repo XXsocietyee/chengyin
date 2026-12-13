@@ -5595,9 +5595,11 @@ Page({
     // 地图上的序号按「地点」数,故事玩法不占号(它们不在地图上)—— 否则两个地点会标成 3 和 8。
     const placeNum = {};
     // 节点对象上也记一份:半屏角标用同一个号,不再用 sortId(开场故事站占了 1 号,地图 1 号站的半屏会写「第 2 站」,实走 A32)
-    visibleNodes.filter((x) => x.lat && x.lng).forEach((x, i) => { placeNum[String(x.nodeId)] = i + 1; x.placeNum = i + 1; });
+    // 借上一站坐标的站(圣诞颂歌第二节末的幽灵选择:在哪里都能选)不是新地点:不占号,半屏写「故事」,地图不另挂序号
+    let placeK = 0, prevLL = '';
+    visibleNodes.filter((x) => x.lat && x.lng).forEach((x) => { const ll = Number(x.lat).toFixed(5) + ',' + Number(x.lng).toFixed(5); x.sameSpot = ll === prevLL; prevLL = ll; if (x.sameSpot) { x.placeNum = 0; return; } placeK += 1; placeNum[String(x.nodeId)] = placeK; x.placeNum = placeK; });
     const fmNodes = visibleNodes.map((x) => ({
-      nodeId: x.nodeId, num: mode === 2 ? '' : (placeNum[String(x.nodeId)] || x.num), state: pinState(x), lat: x.lat, lng: x.lng,
+      nodeId: x.nodeId, num: mode === 2 || x.sameSpot ? '' : (placeNum[String(x.nodeId)] || x.num), state: pinState(x), lat: x.lat, lng: x.lng,
       imgUrl: String(x.imgUrl || '').split(',')[0],
     }));
     const routePathNodes = this._routeState.routeMode === 'BRANCH_GRAPH'

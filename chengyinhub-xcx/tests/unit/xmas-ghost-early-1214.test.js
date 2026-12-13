@@ -189,3 +189,16 @@ test('前几章回看:服务端按本局标签筛过的 HAS_TAG 句留着,形状
   const texts = SC.chapterItems(card, [], null, {}).map((x) => x.text)
   assert.deepEqual(texts, ['正文', '未来之灵没有走。'])
 })
+
+test('实走 12-14:第二节末的幽灵选择站借上一站坐标 —— 换章时不出 0 米的路线卡,直接进章', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/play/utils/play-fly.js'), 'utf8')
+  assert.match(src, /if \(leg\.meters != null && leg\.meters < 20\) return 'skip';/)
+})
+
+test('实走 12-14:幽灵选择站借第一棵树的坐标 —— 不占地点号(第二棵树的半屏仍写「第 2 站」),地图不另挂序号,半屏写「故事」', () => {
+  const fs = require('node:fs'), path = require('node:path')
+  const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
+  assert.match(src, /x\.sameSpot = ll === prevLL; prevLL = ll; if \(x\.sameSpot\) \{ x\.placeNum = 0; return; \} placeK \+= 1;/)
+  assert.match(src, /num: mode === 2 \|\| x\.sameSpot \? '' :/)
+  assert.match(fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8'), /sheet\.node\.lat && !sheet\.node\.sameSpot \? '第 ' \+ sheet\.node\.num \+ ' 站' : '故事'/)
+})

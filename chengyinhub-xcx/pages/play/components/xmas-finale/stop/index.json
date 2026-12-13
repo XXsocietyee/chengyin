@@ -1,11 +1,5 @@
 {
   "component": true,
   "styleIsolation": "apply-shared",
-  "usingComponents": {
-    "cy-icon": "/components/cy/icon/index",
-    "cy-xmas-line": "/pages/playkit/components/xmas-tree-line/index"
-  },
-  "componentPlaceholder": {
-    "cy-xmas-line": "view"
-  }
+  "usingComponents": { "cy-icon": "/components/cy/icon/index" }
 }
