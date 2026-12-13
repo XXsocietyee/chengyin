@@ -84,4 +84,66 @@ class CmsPromoCodeServiceTest {
         assertDoesNotThrow(() -> service.consumeOrThrow("cy234567", 10L, 99L, "R1001"));
         assertThrows(IllegalArgumentException.class, () -> service.consumeOrThrow("cy234567", 10L, 99L, "R1001"));
     }
+
+    /* 新人 1 元券(2026-12-13) */
+    @Test
+    void assignedCodeOnlyWorksForItsMember() {
+        CmsPromoCode mine = new CmsPromoCode();
+        mine.setCode("CYNEW234"); mine.setFixedPrice(new BigDecimal("1.00")); mine.setStatus(CmsPromoCode.STATUS_UNUSED); mine.setAssignedMemberId(10L);
+        when(mapper.selectByCode("CYNEW234")).thenReturn(mine);
+        assertEquals("CYNEW234", service.validateAvailable("cynew234", 10L).getCode());
+        IllegalArgumentException other = assertThrows(IllegalArgumentException.class, () -> service.validateAvailable("CYNEW234", 11L));
+        assertEquals("优惠码无效", other.getMessage());
+        assertThrows(IllegalArgumentException.class, () -> service.validateAvailable("CYNEW234"));
+    }
+
+    @Test
+    void newcomerStatusFollowsPaidHistoryAndClaimedCode() {
+        when(mapper.selectByAssignedMember(10L)).thenReturn(null);
+        when(mapper.countPaidRegistrations(10L)).thenReturn(0L);
+        assertEquals("eligible", service.newcomerStatus(10L).get("state"));
+        when(mapper.countPaidRegistrations(10L)).thenReturn(2L);
+        assertEquals("ineligible", service.newcomerStatus(10L).get("state"));
+        assertEquals("ineligible", service.newcomerStatus(null).get("state"));
+        CmsPromoCode used = new CmsPromoCode();
+        used.setCode("CYUSED99"); used.setStatus(CmsPromoCode.STATUS_USED); used.setAssignedMemberId(10L);
+        when(mapper.selectByAssignedMember(10L)).thenReturn(used);
+        assertEquals("used", service.newcomerStatus(10L).get("state"));
+    }
+
+    @Test
+    void claimNewcomerIssuesOnePersonalOneYuanCode() {
+        when(mapper.selectByAssignedMember(10L)).thenReturn(null);
+        when(mapper.countPaidRegistrations(10L)).thenReturn(0L);
+        when(mapper.insertPromoCode(any())).thenReturn(1);
+        java.util.Map<String, Object> got = service.claimNewcomer(10L);
+        assertEquals("claimed", got.get("state"));
+        assertTrue(String.valueOf(got.get("code")).startsWith("CY"));
+        org.mockito.ArgumentCaptor<CmsPromoCode> inserted = org.mockito.ArgumentCaptor.forClass(CmsPromoCode.class);
+        verify(mapper).insertPromoCode(inserted.capture());
+        assertEquals(Long.valueOf(10L), inserted.getValue().getAssignedMemberId());
+        assertEquals(0, new BigDecimal("1.00").compareTo(inserted.getValue().getFixedPrice()));
+    }
+
+    @Test
+    void claimNewcomerRefusesPayingMembersAndReturnsExistingCode() {
+        when(mapper.selectByAssignedMember(10L)).thenReturn(null);
+        when(mapper.countPaidRegistrations(10L)).thenReturn(1L);
+        assertThrows(IllegalArgumentException.class, () -> service.claimNewcomer(10L));
+        CmsPromoCode mine = new CmsPromoCode();
+        mine.setCode("CYMINE22"); mine.setStatus(CmsPromoCode.STATUS_UNUSED); mine.setAssignedMemberId(12L);
+        when(mapper.selectByAssignedMember(12L)).thenReturn(mine);
+        assertEquals("CYMINE22", service.claimNewcomer(12L).get("code"));
+        verify(mapper, never()).insertPromoCode(any());
+    }
+
+    @Test
+    void concurrentClaimUsesTheWinnersCode() {
+        CmsPromoCode winner = new CmsPromoCode();
+        winner.setCode("CYWIN234"); winner.setStatus(CmsPromoCode.STATUS_UNUSED); winner.setAssignedMemberId(10L);
+        when(mapper.selectByAssignedMember(10L)).thenReturn(null).thenReturn(winner);
+        when(mapper.countPaidRegistrations(10L)).thenReturn(0L);
+        when(mapper.insertPromoCode(any())).thenThrow(new org.springframework.dao.DuplicateKeyException("uk_cms_promo_code_assigned"));
+        assertEquals("CYWIN234", service.claimNewcomer(10L).get("code"));
+    }
 }

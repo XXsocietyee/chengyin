@@ -9656,7 +9656,7 @@ Page({
       if (!res || !(res.code == 200 || res.code == '200')) { finish(); return; }
       // 没配结局的路线也给同一张「本局完成」卡(标题取主题名,档案取本局走过的站),不是只有故事路线才有
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
-      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '' };
+      this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' };
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
       const card = () => { if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };

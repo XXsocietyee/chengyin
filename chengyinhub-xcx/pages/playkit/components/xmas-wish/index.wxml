@@ -1,0 +1,19 @@
+<proto-sheet wx:if="{{show}}" show="{{show}}" out="{{out}}" kicker="树下留一句" mask-id="xwMask" reduced-motion="{{reducedMotion}}" bind:close="close">
+<view class="xw xw-tapsurface" catchtap="noop" hover-class="none">
+<view wx:if="{{info.night}}" class="xw-night"><text class="xw-k">钟敲十二下</text><text wx:for="{{night}}" wx:key="*this" class="xw-p">{{item}}</text></view>
+<view wx:if="{{!pulseFailed && (pulse.lit || pulse.same)}}" class="xw-pulse"><text wx:if="{{pulse.lit}}">{{pulse.lit}}</text><text wx:if="{{pulse.same}}">{{pulse.same}}</text></view>
+<view class="xw-wish">
+  <block wx:if="{{!done}}">
+    <text class="xw-k">在最后一棵树下留一句</text>
+    <input class="xw-in" value="{{text}}" maxlength="40" placeholder="写给另一座城市的陌生人" confirm-type="send" bindinput="onInput" bindconfirm="send" aria-label="写一句祝福" />
+    <view class="xw-btn {{busy ? 'is-busy' : ''}}" catchtap="send" aria-role="button" aria-label="放到树下" hover-class="xw-pressed" hover-stay-time="80">{{busy ? '正在放…' : '放到树下'}}</view>
+  </block>
+  <block wx:else>
+    <text class="xw-k">{{got ? '树下有人给你留了一句' : '你是第一个在树下留话的人'}}</text>
+    <text wx:if="{{got}}" class="xw-got">“{{got.text}}”</text>
+    <text wx:if="{{got && got.from}}" class="xw-from">—— 来自{{got.from}}</text>
+    <text wx:if="{{!got}}" class="xw-from">下一个走到最后一棵树的人会收到你这句</text>
+  </block>
+</view>
+</view>
+</proto-sheet>

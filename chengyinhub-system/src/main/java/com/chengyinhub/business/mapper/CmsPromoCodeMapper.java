@@ -14,6 +14,12 @@ public interface CmsPromoCodeMapper {
 
     CmsPromoCode selectById(@Param("id") Long id);
 
+    /** 新人券:会员名下的绑定码(最多一张) */
+    CmsPromoCode selectByAssignedMember(@Param("memberId") Long memberId);
+
+    /** 新人判定:会员已支付的报名数 */
+    long countPaidRegistrations(@Param("memberId") Long memberId);
+
     List<CmsPromoCode> selectList(CmsPromoCode query);
 
     int insertPromoCode(CmsPromoCode item);

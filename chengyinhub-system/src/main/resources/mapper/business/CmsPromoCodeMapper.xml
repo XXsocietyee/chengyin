@@ -10,6 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="fixedPrice"         column="fixed_price"          />
         <result property="status"             column="status"               />
         <result property="remark"             column="remark"               />
+        <result property="assignedMemberId"   column="assigned_member_id"   />
         <result property="usedMemberId"       column="used_member_id"       />
         <result property="usedRegistrationId" column="used_registration_id" />
         <result property="usedRegistrationNo" column="used_registration_no" />
@@ -20,7 +21,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectPromoCodeVo">
-        select id, code, fixed_price, status, remark,
+        select id, code, fixed_price, status, remark, assigned_member_id,
                used_member_id, used_registration_id, used_registration_no, used_time,
                create_by, create_time, update_time
         from cms_promo_code
@@ -54,9 +55,23 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </select>
 
     <insert id="insertPromoCode" parameterType="CmsPromoCode" useGeneratedKeys="true" keyProperty="id">
-        insert into cms_promo_code (code, fixed_price, status, remark, create_by, create_time)
-        values (#{code}, #{fixedPrice}, #{status}, #{remark}, #{createBy}, #{createTime})
+        insert into cms_promo_code (code, fixed_price, status, remark, assigned_member_id, create_by, create_time)
+        values (#{code}, #{fixedPrice}, #{status}, #{remark}, #{assignedMemberId}, #{createBy}, #{createTime})
     </insert>
+
+    <!-- 新人券:这个会员名下的绑定码(唯一键 uk_cms_promo_code_assigned,最多一张) -->
+    <select id="selectByAssignedMember" parameterType="Long" resultMap="CmsPromoCodeResult">
+        <include refid="selectPromoCodeVo"/>
+        where assigned_member_id = #{memberId}
+        limit 1
+    </select>
+
+    <!-- 新人判定:没有任何一笔已支付的报名 / 通行证 -->
+    <select id="countPaidRegistrations" parameterType="Long" resultType="long">
+        select count(*) from cms_registration
+        where member_id = #{memberId}
+          and payment_status = 2
+    </select>
 
     <update id="claimOnce">
         update cms_promo_code
@@ -67,6 +82,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             used_time = #{usedTime}
         where code = #{code}
           and status = 0
+          and (assigned_member_id is null or assigned_member_id = #{memberId})
     </update>
 
     <update id="voidUnusedById" parameterType="Long">

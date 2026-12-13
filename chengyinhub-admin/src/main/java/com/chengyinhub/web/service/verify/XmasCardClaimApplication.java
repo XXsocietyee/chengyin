@@ -145,6 +145,159 @@ public class XmasCardClaimApplication {
         return result;
     }
 
+    /* ---------- 全国的圣诞树(业主 2026-12-13):点亮一棵树、树下留一句祝福换一句别城的、两个结局各多少人 ----------
+       事实一样落在 business_audit_event(唯一键 domain_type+domain_id+action+request_id 去重),不建新表。domain_id = 这一局。 */
+    static final String TREE = "XMAS_TREE";
+    static final String WISH = "XMAS_WISH";
+    static final String ENDING = "XMAS_ENDING";
+    static final int WISH_MAX = 40;
+    private static final long PULSE_TTL_MS = 60_000L;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.mapper.CmsTopicNodeMapper nodeMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.IWxContentSecurityService contentSecurity;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.IUmsMemberService memberService;
+    private volatile Map<String, Object> pulseCache;
+    private volatile long pulseAt;
+    private final java.util.Random random = new java.security.SecureRandom();
+
+    /** 玩家在这一局拍下 / 路过一棵树:记一次点亮(同一局同一棵树只算一次)。 */
+    public AjaxResult lightTree(long memberId, Long routeSessionId, Long nodeId) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        if (nodeId == null || nodeId <= 0 || nodeMapper == null) return AjaxResult.error("参数缺失");
+        com.chengyinhub.business.domain.CmsTopicNode node = nodeMapper.selectCmsTopicNodeById(nodeId);
+        if (node == null || !mine.run.getTopicId().equals(node.getTopicId())) return AjaxResult.error("这棵树不在这条路线上");
+        record(mine, TREE, "XMAS_TREE_LIT", "TOPIC_NODE", nodeId, "xmastree-" + nodeId, null);
+        return AjaxResult.success(pulse());
+    }
+
+    /** 走完选完:记下跟了哪个幽灵(一局一次,future / past)。 */
+    public AjaxResult recordEnding(long memberId, Long routeSessionId, String ending) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        String kind = "future".equals(ending) ? "FUTURE" : "past".equals(ending) ? "PAST" : null;
+        if (kind == null) return AjaxResult.error("参数缺失");
+        record(mine, ENDING, "XMAS_ENDING", kind, null, "xmasending-" + mine.run.getId(), null);
+        return AjaxResult.success(pulse());
+    }
+
+    /** 最后一棵树下留一句祝福(一局一句,过内容安全),换回一句别的城市的玩家留下的。 */
+    public AjaxResult leaveWish(long memberId, Long routeSessionId, String text) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        String clean = text == null ? "" : text.replaceAll("[\\r\\n\\t]+", " ").trim();
+        if (clean.isEmpty()) return AjaxResult.error("写一句再放到树下吧");
+        if (clean.codePointCount(0, clean.length()) > WISH_MAX) return AjaxResult.error("最多 " + WISH_MAX + " 个字");
+        if (contentSecurity != null) {
+            com.chengyinhub.business.domain.UmsMember member = memberService == null ? null : memberService.selectUmsMemberById(memberId);
+            String refused = contentSecurity.checkText(clean, member == null ? null : member.getWxOpenId());
+            if (refused != null) return AjaxResult.error(refused);
+        }
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("text", clean);
+        record(mine, WISH, "XMAS_WISH", "CITY", cityCode(mine.topic), "xmaswish-" + mine.run.getId(), JSON.toJSONString(after));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("received", pickWish(memberId, cityCode(mine.topic)));
+        return AjaxResult.success(data);
+    }
+
+    /** 公开读数:点亮的树(总数 / 今天 / 各城)、两个结局各占多少。缓存一分钟。 */
+    public Map<String, Object> pulse() {
+        Map<String, Object> cached = pulseCache;
+        if (cached != null && System.currentTimeMillis() - pulseAt < PULSE_TTL_MS) return cached;
+        Map<String, Object> out = new LinkedHashMap<>();
+        Map<String, Object> lit = auditMapper.countXmasTreesLit();
+        out.put("trees", number(lit == null ? null : lit.get("total")));
+        out.put("today", number(lit == null ? null : lit.get("today")));
+        List<Map<String, Object>> byCity = new java.util.ArrayList<>();
+        for (Map<String, Object> row : auditMapper.countXmasTreesLitByCity()) {
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("cityCode", String.valueOf(row.get("cityCode")));
+            c.put("lit", number(row.get("lit")));
+            byCity.add(c);
+        }
+        out.put("cities", byCity);
+        long future = 0, past = 0;
+        for (Map<String, Object> row : auditMapper.countXmasEndings()) {
+            if ("FUTURE".equals(row.get("ending"))) future = number(row.get("n"));
+            else if ("PAST".equals(row.get("ending"))) past = number(row.get("n"));
+        }
+        out.put("future", future);
+        out.put("past", past);
+        pulseCache = out;
+        pulseAt = System.currentTimeMillis();
+        return out;
+    }
+
+    private Map<String, Object> pickWish(long memberId, Long myCity) {
+        List<BusinessAuditEvent> rows = auditMapper.selectRecentXmasWishes(memberId);
+        if (rows == null || rows.isEmpty()) return null;
+        List<BusinessAuditEvent> elsewhere = rows.stream().filter(r -> myCity == null || !myCity.equals(r.getTargetId())).collect(Collectors.toList());
+        List<BusinessAuditEvent> pool = elsewhere.isEmpty() ? rows : elsewhere;
+        BusinessAuditEvent pick = pool.get(random.nextInt(pool.size()));
+        JSONObject after;
+        try { after = JSON.parseObject(pick.getAfterJson()); } catch (RuntimeException malformed) { return null; }
+        if (after == null || after.getString("text") == null) return null;
+        Map<String, Object> w = new LinkedHashMap<>();
+        w.put("text", after.getString("text"));
+        w.put("cityCode", pick.getTargetId() == null ? "" : String.valueOf(pick.getTargetId()));
+        return w;
+    }
+
+    private void record(Mine mine, String domain, String action, String targetType, Long targetId, String requestId, String afterJson) {
+        BusinessAuditEvent e = new BusinessAuditEvent();
+        e.setDomainType(domain);
+        e.setDomainId(mine.run.getId());
+        e.setOwnerMemberId(mine.run.getMemberId());
+        e.setActorType("MEMBER");
+        e.setActorMemberId(mine.run.getMemberId());
+        e.setActorRoleCode("PLAYER");
+        e.setAction(action);
+        e.setTargetType(targetType);
+        e.setTargetId(targetId);
+        e.setRelationId(mine.run.getTopicId());
+        e.setAfterJson(afterJson);
+        e.setRequestId(requestId);
+        e.setCreateTime(new Date());
+        try {
+            auditMapper.insertBusinessAuditEvent(e);
+        } catch (DuplicateKeyException already) {
+            // 同一局已经记过(重进页面 / 重试):事实不变,照常回读数
+        }
+    }
+
+    /** 本人的这一局 + 圣诞主题;不对就回错误。 */
+    private Mine mine(long memberId, Long routeSessionId) {
+        if (memberId <= 0) return new Mine(AjaxResult.error("请先登录"));
+        if (routeSessionId == null || routeSessionId <= 0) return new Mine(AjaxResult.error("参数缺失"));
+        TopicRouteSession run = routeMapper.selectAccessibleById(routeSessionId, memberId);
+        if (run == null || !Long.valueOf(memberId).equals(run.getMemberId()) || run.getTopicId() == null) return new Mine(AjaxResult.error("没有找到这一局"));
+        CmsTopic topic = topicMapper.selectCmsTopicById(run.getTopicId());
+        if (!isXmasTopic(topic)) return new Mine(AjaxResult.error("这一局不是圣诞颂歌"));
+        return new Mine(run, topic);
+    }
+
+    private static Long cityCode(CmsTopic topic) {
+        String code = topic == null ? null : topic.getCityCode();
+        return code != null && code.matches("[1-9][0-9]{0,8}") ? Long.valueOf(code) : null;
+    }
+
+    private static long number(Object v) {
+        if (v instanceof Number) return ((Number) v).longValue();
+        try { return v == null ? 0L : Long.parseLong(String.valueOf(v)); } catch (NumberFormatException e) { return 0L; }
+    }
+
+    private static final class Mine {
+        final TopicRouteSession run;
+        final CmsTopic topic;
+        final AjaxResult error;
+        Mine(AjaxResult error) { this.run = null; this.topic = null; this.error = error; }
+        Mine(TopicRouteSession run, CmsTopic topic) { this.run = run; this.topic = topic; this.error = null; }
+    }
+
     private boolean merchantAllowed(MerchantAccessContext access) {
         return redeemMerchantIds.isEmpty() || (access.getMerchantId() != null && redeemMerchantIds.contains(access.getMerchantId()));
     }

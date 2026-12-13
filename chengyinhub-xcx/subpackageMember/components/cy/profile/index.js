@@ -488,6 +488,9 @@ Component({
     reducedMotion: readReducedMotion(),
     isMerchantView: false,
     viewerLight: false,
+    newcomer: null,   // 新人 1 元券(2026-12-13):{ state: eligible | claimed | used | ineligible, code };读不到 = 不出卡
+    newcomerBusy: false,
+    newcomerFailed: false,
 
     rankDisplay: { no: 0, delta: '' },
     exploreStat: { shops: 0, places: 0, weekExp: 0, km: '0.0' },
@@ -1330,6 +1333,7 @@ Component({
       this.loadProjectPending(),
       this.loadUsageCounts()
     ] : [];
+    if (this.data.isSelf) this._loadNewcomer();   // 新人 1 元券:随「我的」一起刷新,不进 Promise(读不到不挡下拉收圈)
     // 返回 Promise:宿主页(我的 tab)要把下拉刷新的收圈绑在真实完成上,而不是定时器。
     return Promise.all(shared.concat(selfOnly)).then(function () {
       that.buildDerivedState();
@@ -1818,6 +1822,34 @@ Component({
     }
     // 玩家主按钮"开始探索" = 直接进漫游(2026-07-31:和下方"游玩"分组功能重复,已删该分组)
     this.goRoam();
+  },
+
+  /* 新人 1 元券(业主 2026-12-13):还没买过票的新用户在「我的」领一张只限本人的一口价 1 元码,购票页输入即用;结算页也会自动带上。
+     读不到 / 不是新人 / 已用掉 → 不出这张卡(不拿失败冒充「没有资格」,下次进页再读)。 */
+  _loadNewcomer: function () {
+    if (!this.data.isSelf || this.data.isMerchantView || !(typeof app.getUserID === 'function' && app.getUserID())) return;
+    var that = this;
+    app.sendRequest({ url: '/api/coupon/newcomer', method: 'POST', hideLoading: true, silentError: true, data: {},
+      success: function (res) { if (res && res.code == 200 && res.data) that.setData({ newcomer: res.data, newcomerFailed: false }); else that.setData({ newcomerFailed: true }); },
+      fail: function () { that.setData({ newcomerFailed: true }); } });
+  },
+  claimNewcomer: function () {
+    if (this.data.newcomerBusy) return;
+    var that = this;
+    this.setData({ newcomerBusy: true });
+    app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
+      success: function (res) {
+        that.setData({ newcomerBusy: false });
+        if (!res || res.code != 200 || !res.data) { cyToast((res && res.msg) || '没领到，再试一次'); return; }
+        that.setData({ newcomer: res.data });
+        cyToast('领到了，购票时会自动用上');
+      },
+      fail: function () { that.setData({ newcomerBusy: false }); cyToast('网络不好，没领到，再试一次'); } });
+  },
+  copyNewcomer: function () {
+    var code = this.data.newcomer && this.data.newcomer.code;
+    if (!code) return;
+    wx.setClipboardData({ data: code, success: function () { cyToast('已复制，购票时输入'); } });
   },
 
   goSignup: function () {

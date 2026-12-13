@@ -1,33 +1,38 @@
 /* 圣诞寻树 · 收尾(原型 xmasgame.css「end: papercut bauble」+「conclusion, final pass」+ round-3,1:1;px → rpx ×750/390)。
    只过渡 opacity / transform;减少动态效果(xf--rm)时一律不过渡。弹层不描边。 */
 .xe-back:not(.cy-pressed), .xe-btn:not(.cy-pressed), .xe-row:not(.cy-pressed), .xe-btn2:not(.cy-pressed), .xp-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
-.xf { --xm-red: #B8333A; --xm-red-hi: #C9454A; --xm-red-lo: #9E2A31; --xm-paper: #FBF4E6; --xm-paper-ink: #7A1F26; --xm-ring: #E2B65A; --xm-cream: #F7F1E3; --xm-ink: #121833; --xm-night: #0B1026; --xm-sheet: #141A38; --xm-gold: #F2CC6B; --xm-brown: #4A3B22; --xm-brown2: #9A7A33; --xm-tile: #E9DFC8; --xm-card-ink: #1A2550; --xm-white: #FFFFFF; } /* ds-ok 原型 xmasgame.css 收尾色 */
+.xf { --xm-navy: #001028; --xm-paper: #FBF4E6; --xm-paper-ink: #7A1F26; --xm-ring: #E2B65A; --xm-cream: #F7F1E3; --xm-ink: #121833; --xm-night: #0B1026; --xm-sheet: #141A38; --xm-gold: #F2CC6B; --xm-brown: #4A3B22; --xm-brown2: #9A7A33; --xm-tile: #E9DFC8; --xm-card-ink: #1A2550; --xm-white: #FFFFFF; } /* ds-ok 原型 xmasgame.css 收尾色 */
 .xf { --xm-paper55: rgba(251, 244, 230, .55); --xm-paper70: rgba(251, 244, 230, .7); --xm-paper85: rgba(251, 244, 230, .85); --xm-sh50: rgba(0, 0, 0, .5); --xm-sh35: rgba(0, 0, 0, .35); --xm-shade05: rgba(10, 12, 28, .05); --xm-shade60: rgba(10, 12, 28, .6); --xm-shade78: rgba(10, 12, 28, .78); --xm-gold14: rgba(226, 182, 90, .14); --xm-gold50: rgba(226, 182, 90, .5); --xm-gold12: rgba(226, 182, 90, .12); --xm-goldt80: rgba(242, 204, 107, .8); --xm-goldt85: rgba(242, 204, 107, .85); --xm-cream14: rgba(247, 241, 227, .14); --xm-cream70: rgba(247, 241, 227, .7); --xm-ink70: rgba(244, 241, 234, .7); --xm-w07: rgba(255, 255, 255, .07); --xm-done-bg: rgba(8, 11, 28, .96); --xm-done-0: rgba(6, 8, 20, 0); } /* ds-ok 原型收尾半透明色 */
 .xf { --xm-r8: 15rpx; --xm-r10: 19rpx; --xm-r14: 27rpx; --xm-r16: 31rpx; --xm-r18: 35rpx; --xm-r22: 42rpx; --xm-r26: 50rpx; --xm-r28: 54rpx; --xm-f10h: 20rpx; --xm-f11: 21rpx; --xm-f12h: 24rpx; --xm-f13: 25rpx; --xm-f14: 27rpx; --xm-f15: 29rpx; --xm-f16: 31rpx; --xm-f19: 37rpx; --xm-f20: 38rpx; --xm-f21: 40rpx; --xm-f22: 42rpx; --xm-f30: 58rpx; } /* ds-ok 原型圆角 / 字号 px×750/390 */
 .xf { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 900; overflow: hidden; background: var(--xm-night); opacity: 0; transition: opacity .45s; }
 .xf.in { opacity: 1; }
 
 /* 剪纸圣诞球 → 花环(原型 .xbau) */
-.xbau { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-red); transition: opacity .45s; }
-.xbau__pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(120% 80% at 50% 30%, var(--xm-red-hi), var(--xm-red-lo)); }
+.xbau { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-navy); transition: opacity .45s; }
+.xbau__pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--xm-navy); }
 .xbau__pg--1 { z-index: 2; transition: opacity .5s; }
 .xbau__pg--1.gone { opacity: 0; pointer-events: none; }
 .xbau.out { opacity: 0; } /* 原型 .xbau.out:花环淡出,圣诞卡再淡入(不翻) */
-.xbau__big { width: 78%; max-width: 577rpx; transform-origin: 50% 56%; filter: drop-shadow(0 27rpx 46rpx var(--xm-sh35)); }
+/* 开场卡(Figma 7 号图 ×2.52) */
+.xcc__g { position: absolute; left: 0; top: 0; width: 750rpx; transform-origin: 50% 0; transform: translateY(-101%); transition: transform 1.1s var(--cy-spring-soft); }
+.xcc__g.on { transform: none; }
+.xcc__g.sway { transform: rotate(1.4deg); transition: transform 1.2s ease-in-out; }
+.xcc__w { position: absolute; left: -33rpx; top: 41.2%; width: 816rpx; clip-path: inset(0 100% 0 0); transition: clip-path 1.3s var(--cy-ease-standard); }
+.xcc__w.on { clip-path: inset(0 0 0 0); }
+.xcc__wi { display: block; width: 100%; }
+.xcc__p { position: absolute; left: 215rpx; top: 71.7%; width: 320rpx; opacity: 0; transform: translateY(80rpx) scale(.6); transform-origin: 50% 100%; transition: transform .8s var(--cy-spring-bouncy) .35s, opacity .4s .35s; }
+.xcc__p.on { opacity: 1; transform: none; }
 .xbau__t { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; margin-top: 35rpx; text-align: center; color: var(--xm-paper); opacity: 0; transform: translateY(19rpx); transition: opacity .7s, transform .7s; }
 .xbau__t.on { opacity: 1; transform: none; }
 .xbau__tb { font-size: var(--xm-f21); font-weight: 700; line-height: 1.25; letter-spacing: .04em; }
-.xbau__tb--1 { font-size: var(--xm-f30); letter-spacing: .12em; }
 .xbau__ts { margin-top: 15rpx; font-size: var(--xm-f14); font-weight: 500; line-height: 1.5; color: var(--xm-paper85); }
 .xbau__snow { position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
-.xbau__garland { position: absolute; left: 23rpx; right: 23rpx; top: 24%; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 8rpx; }
-.xbau__garland::before { content: ''; position: absolute; left: -23rpx; right: -23rpx; top: 0; height: 42rpx; border-top: 4rpx solid var(--xm-paper55); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.xbau__garland.two::after { content: ''; position: absolute; left: 12%; right: 12%; top: calc(50% + 27rpx); height: 42rpx; border-top: 4rpx solid var(--xm-paper55); border-radius: 0 0 50% 50% / 0 0 100% 100%; pointer-events: none; }
+.xbau__garland { position: absolute; left: 23rpx; right: 23rpx; top: calc(24% - 96rpx); z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 8rpx; }
 .xbau__o { position: relative; width: calc((100% - 31rpx) / 3); display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(-58rpx); transition: transform .7s cubic-bezier(.2, 1.3, .4, 1), opacity .4s; }
 .xbau__o.on { opacity: 1; transform: none; }
 /* 挂上之后左右摆(原型定稿 xbauSwing2:4s,±2°,绕自己的中心,第 i 个提前 i×0.7s)。角度由组件定时写入,这里只给过渡。 */
 .xbau__o.swing { transition: transform 80ms linear; }
-.xbau__str { display: block; margin: 0 auto; width: 3rpx; height: 0; background: var(--xm-paper70); } /* 原型渲染出来线长是 0:彩球直接挂在花环线上 */
+.xbau__str { display: block; margin: 0 auto; width: 4rpx; height: 96rpx; background: radial-gradient(circle, var(--xm-gold) 1.6rpx, transparent 2rpx) 0 0 / 4rpx 12rpx repeat-y; } /* 12-13 业主:去掉横穿屏幕的白线,每颗球挂在一串金色小点上(同 Figma 开场卡的挂绳) */
 .xbau__ball { width: 169rpx; height: 169rpx; margin-top: -4rpx; border-radius: 50%; overflow: hidden; background: var(--xm-cream); box-shadow: 0 0 0 8rpx var(--xm-ring), 0 19rpx 38rpx var(--xm-sh35); } /* 原型定稿悬挂彩球 88px 圆、4px 金环 */
 .xbau__img { width: 100%; height: 100%; }
 .xbau__cap { margin-top: 15rpx; max-width: 200rpx; font-size: var(--xm-f13); font-weight: 600; line-height: 1.3; color: var(--xm-paper); text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

@@ -258,6 +258,12 @@
 .pc-more { width: var(--cy-btn-h); flex: none; }
 /* 玩家自己页只保留一枚横向票夹主按钮。 */
 .pc-ticket { width: 100%; gap: var(--cy-space-1); }
+/* 新人 1 元券(2026-12-13) */
+.pc-newbie { display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2); margin: 0 0 var(--cy-space-2-5); padding: var(--cy-space-2) var(--cy-space-3); border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-elevated); }
+.pc-newbie-main { display: flex; flex-direction: column; gap: var(--cy-space-1); min-width: 0; }
+.pc-newbie-t { font-size: var(--cy-font-body); font-weight: 600; color: var(--cy-color-text-primary); }
+.pc-newbie-code { font-size: var(--cy-font-label); letter-spacing: 2rpx; color: var(--cy-color-text-secondary); font-family: var(--cy-font-numeric); }
+.pc-newbie-btn { flex: none; padding: var(--cy-space-1-5) var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); font-size: var(--cy-font-label); font-weight: 600; }
 .pc-ticket-icon { display: flex; align-items: center; justify-content: center; }
 .pc-btn-press { opacity: 0.88; }
 

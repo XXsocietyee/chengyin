@@ -114,4 +114,36 @@
                 'COMPLAINT_CLOSE_NOTICE_REJECTED','COOP_COMPLAINT',#{targetId},
                 #{beforeJson},#{afterJson},'INVALID_RECIPIENT',#{requestId},now())
     </insert>
+    <!-- 圣诞寻树「全国的圣诞树」(2026-12-13):点亮数 / 各城点亮数 / 两个结局的人数 / 别的玩家留在树下的祝福。只读。 -->
+    <select id="countXmasTreesLit" resultType="java.util.HashMap">
+        select count(*) as total, coalesce(sum(create_time &gt;= curdate()), 0) as today
+        from business_audit_event
+        where domain_type = 'XMAS_TREE'
+    </select>
+
+    <select id="countXmasTreesLitByCity" resultType="java.util.HashMap">
+        select t.city_code as cityCode, count(*) as lit
+        from business_audit_event e
+        join cms_topic t on t.id = e.relation_id
+        where e.domain_type = 'XMAS_TREE'
+        group by t.city_code
+    </select>
+
+    <select id="countXmasEndings" resultType="java.util.HashMap">
+        select target_type as ending, count(*) as n
+        from business_audit_event
+        where domain_type = 'XMAS_ENDING'
+        group by target_type
+    </select>
+
+    <select id="selectRecentXmasWishes" resultMap="BusinessAuditEventResult">
+        select id, domain_type, domain_id, owner_member_id, actor_type, actor_member_id, actor_role_code,
+               action, target_type, target_id, relation_id, before_json, after_json,
+               reason, request_id, create_time
+        from business_audit_event
+        where domain_type = 'XMAS_WISH'
+          and actor_member_id &lt;&gt; #{memberId}
+        order by id desc
+        limit 200
+    </select>
 </mapper>

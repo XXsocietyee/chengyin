@@ -79,6 +79,9 @@ public class ApiCouponController extends BaseController {
     private IMerchantAccessService merchantAccessService;
 
     @Autowired
+    private com.chengyinhub.business.service.ICmsPromoCodeService promoCodeService;
+
+    @Autowired
     private IUmsMemberService umsMemberService;
 
     @Autowired
@@ -294,6 +297,28 @@ public class ApiCouponController extends BaseController {
         logger.info("商家停发优惠券 couponId={} ownerMemberId={} actor={}",
                 couponId, operation.ownerMemberId, member_id);
         return success("已停发");
+    }
+
+    /* 新人 1 元券(业主 2026-12-13):我的页领取,结算页输入码 = 一口价 1 元;码只限本人,一人一张 */
+    @PostMapping("/newcomer")
+    @Operation(summary = "新人 1 元券状态(eligible / claimed / used / ineligible)")
+    public AjaxResult newcomerStatus() {
+        Long memberId;
+        try { memberId = getAppUserId(); } catch (Exception e) { return error("请先登录"); }
+        return success(promoCodeService.newcomerStatus(memberId));
+    }
+
+    @PostMapping("/newcomer/claim")
+    @Operation(summary = "领取新人 1 元券(已领过返回同一张)")
+    @com.chengyinhub.common.annotation.RateLimiter(time = 60, count = 10, limitType = com.chengyinhub.common.enums.LimitType.MEMBER)
+    public AjaxResult claimNewcomer() {
+        Long memberId;
+        try { memberId = getAppUserId(); } catch (Exception e) { return error("请先登录"); }
+        try {
+            return success(promoCodeService.claimNewcomer(memberId));
+        } catch (IllegalArgumentException | IllegalStateException refused) {
+            return error(refused.getMessage());
+        }
     }
 
     @PostMapping("/myrecvlist")

@@ -875,6 +875,34 @@ Page({
     this._trackBuy('checkout_open');
     this._loadCheckoutFacts(info.id || this.data.id);
     if (!this._signupParts) this._fillCheckoutProfile(); // 进页预取还没回来/失败:结算层自己再取一次
+    if (!option) this._prefillNewcomer();
+  },
+
+  /* 新人 1 元券(业主 2026-12-13):还没买过票的新用户进结算页,券码自动填好并用上(没领过就先替他领一张,只限本人);
+     读不到 / 不是新人就照旧,玩家可以自己输码。 */
+  _prefillNewcomer() {
+    app.sendRequest({ url: '/api/coupon/newcomer', method: 'POST', hideLoading: true, silentError: true, data: {},
+      success: (res) => {
+        const d = res && String(res.code) === '200' ? res.data : null;
+        if (!d || this._unloaded || !this.data.selfPlayCheckoutShow) return;
+        if (d.state === 'claimed' && d.code) { this._applyNewcomer(d.code); return; }
+        if (d.state !== 'eligible') return;
+        app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
+          success: (r) => { const code = r && String(r.code) === '200' && r.data && r.data.code; if (code) this._applyNewcomer(String(code)); },
+          fail: () => this._newcomerMissed() });
+      },
+      fail: () => this._newcomerMissed() });
+  },
+  /* 网络没通:优惠码框里说一声,玩家可以自己输码 */
+  _newcomerMissed() {
+    const cur = this.data.checkout || {};
+    if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied) return;
+    this.setData({ 'checkout.promoError': '新人券没取到' });
+  },
+  _applyNewcomer(code) {
+    const cur = this.data.checkout || {};
+    if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied || cur.promoLoading) return;   // 玩家已经自己输了码:不覆盖
+    this.setData({ 'checkout.promoCode': code }, () => this.onCheckoutPromoApply());
   },
 
   onCheckoutPromoInput(e) {
