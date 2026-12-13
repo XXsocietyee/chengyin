@@ -22,6 +22,8 @@ const ROOT = path.resolve(__dirname, '../..');
 // 2026-12-13 票夹:圣诞颂歌开放前置灰倒计时,utils/xmas-gate.js 只做日期运算(纯函数,不碰 wx)。
 // 2026-12-05 票夹 peek 卡带:换票时调 utils/motion.js 的 haptic(调用时才读沙箱 wx.vibrateShort,模块本身无依赖、无副作用)。
 const UI_MODULE = /utils\/(toast|loading|modal|datetime|coop-publisher-access|coop-invite-return|roleGuard|session\/login-reload|display-text|page-motion|ticket-expiry|img-fade|motion-preference|order-status|ticket-game|motion|xmas-gate)\.js$/;
+// 2026-12-13 票夹玻璃卡带:signup/glass-deck.js 只在拿到 WebGL 上下文时才动手,载入本身无依赖、不碰 wx;用 Node 真 require 装。
+const GLASS_DECK = /(^|\/)glass-deck\.js$/;
 const LATE_MODULE = /utils\/(motion-preference|order-status|ticket-game)\.js$/;
 const INSTALLED = Symbol('ui-sandbox-vm');
 
@@ -51,6 +53,7 @@ function install(sandbox) {
       try { return inner.apply(this, arguments); } catch (error) { return loadUiModule(request, sandbox); }
     }
     if (isUiModule(request)) return loadUiModule(request, sandbox);
+    if (GLASS_DECK.test(String(request))) return require(path.join(ROOT, 'subpackageMember/signup/glass-deck.js'));
     if (typeof inner !== 'function') throw new Error('unexpected require: ' + request);
     return inner.apply(this, arguments);
   };
