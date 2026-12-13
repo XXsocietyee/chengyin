@@ -47,7 +47,7 @@ test('收尾页读数:城市数只算点亮过的,同选比例按结局方向;�
   assert.equal(pulseView({ trees: 5, cities: [], future: 0, past: 0 }, 'past').same, '')
   const wxml = read('pages/playkit/components/xmas-wish/index.wxml')
   assert.match(wxml, /wx:if="\{\{!pulseFailed && \(pulse\.lit \|\| pulse\.same\)\}\}"/)
-  assert.match(wxml, /bindtap="send"/)
+  assert.match(wxml, /catchtap="send"/)
   // 完成时弹窗(proto-sheet)里放 playkit 的这块,componentPlaceholder 引用,不占 pages/play 体积;收尾页本身不加东西
   const fin = JSON.parse(read('pages/play/components/xmas-finale/index.json'))
   assert.equal(fin.usingComponents['cy-xmas-wish'], '/pages/playkit/components/xmas-wish/index')
@@ -96,4 +96,15 @@ test('新人 1 元券:我的页领取 / 复制,结算页自动填入但不覆盖
   assert.match(topic, /if \(!option\) this\._prefillNewcomer\(\);/)
   assert.match(topic, /cur\.promoCode \|\| cur\.promoApplied \|\| cur\.promoLoading\) return;/)
   assert.match(topic, /url: '\/api\/coupon\/newcomer\/claim'/)
+})
+
+test('收尾开场卡 = 业主 Figma 7 号图(花环 / Merry Christmas / 礼物),不再是红底剪纸球;深蓝底', () => {
+  const wxml = read('pages/play/components/xmas-finale/index.wxml'), js = read('pages/play/components/xmas-finale/index.js'), css = read('pages/play/components/xmas-finale/index.wxss')
+  assert.match(wxml, /class="xcc__g [^"]*" src="\{\{art\}\}garland\.png"/)
+  assert.match(wxml, /src="\{\{art\}\}word\.svg"/)
+  assert.match(wxml, /src="\{\{art\}\}gifts\.png"/)
+  assert.doesNotMatch(wxml + js, /xbau__big|bauble/)
+  assert.match(js, /art: XE\.asset\('card-'\)/)
+  assert.match(css, /\.xbau \{[^}]*background: var\(--xm-navy\)/)
+  assert.doesNotMatch(css, /--xm-red/)
 })

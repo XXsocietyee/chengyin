@@ -50,6 +50,7 @@ Component({
         fail: () => this.setData({ pulseFailed: true }),   // 读不到:不出读数行(不显示 0)
       });
     },
+    noop() {},   // 弹窗里的点按不冒泡到 proto-sheet 的遮罩(否则点输入框 / 按钮会把弹窗收起)
     onInput(e) { this.setData({ text: String((e.detail && e.detail.value) || '').slice(0, 40) }); },
     /** 放到树下:一局一句,服务端过内容安全;换回一句别的城市的玩家留下的 */
     send() {

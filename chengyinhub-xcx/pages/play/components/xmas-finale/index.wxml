@@ -17,8 +17,9 @@
       <view class="xbau__go {{goOn ? 'on' : ''}}" catchtap="toCard" aria-role="button" aria-label="拼成圣诞卡" aria-disabled="{{!goOn}}" hover-class="cy-pressed" hover-stay-time="80">拼成圣诞卡</view>
     </view>
     <view class="xbau__pg xbau__pg--1 {{gone ? 'gone' : ''}}">
-      <image class="xbau__big" src="{{bauble}}" mode="widthFix" aria-hidden="true" />
-      <view class="xbau__t {{t1 ? 'on' : ''}}"><text class="xbau__tb xbau__tb--1">圣诞快乐</text><text wx:if="{{info.endingShort}}" class="xbau__ts">{{info.endingShort}}</text></view>
+      <image class="xcc__g {{inOn ? 'on' : ''}} {{sway2 ? 'sway' : ''}}" src="{{art}}garland.png" mode="widthFix" aria-hidden="true" />
+      <view class="xcc__w {{t1 ? 'on' : ''}}"><image class="xcc__wi" src="{{art}}word.svg" mode="widthFix" aria-label="Merry Christmas" /></view>
+      <image class="xcc__p {{t1 ? 'on' : ''}}" src="{{art}}gifts.png" mode="widthFix" aria-hidden="true" />
     </view>
   </view>
 

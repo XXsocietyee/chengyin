@@ -18,14 +18,13 @@ const TILE_MS = 160;      // 卡片照片逐格拼上(原型 160ms)
 const W = 1080, H = 1440; // 保存 / 分享图尺寸(原型 xmCardImage)
 const LOT_OUT_MS = 380;    // proto-sheet 收回后卸载(原型 sheet close 380ms)
 const LOT_PX = 354;       // 抽奖白卡在原型里的宽(390 - 弹窗左右 18×2);画到 W 宽,高度按原型排版算
-const BAUBLE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-ui/bauble.svg';   // 原型 XM_BAUBLE
 
 Component({
   properties: {
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', bauble: BAUBLE, inOn: false, t1: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false, cardIn: false },
+  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false, cardIn: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -38,13 +37,14 @@ Component({
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start() {
       const rm = this.data.reducedMotion;
-      this.setData({ stage: 'garland', inOn: rm, t1: rm, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false, cardIn: rm });
+      // 开场卡(业主 12-13 Figma「城瘾 · 圣诞颂歌宣传图」7 号图,替换红底剪纸球):花环 / Merry Christmas / 礼物,素材在 xmas-end/card-*
+      this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false, cardIn: rm });
       if (rm) { this._reveal(); return; }
+      // 花环从上面垂下来 → 字从左写到右、礼物弹起 → 花环晃一下 → 揭开今晚的树
       this._later(() => this.setData({ inOn: true }), 16);
-      const done = () => { this.setData({ t1: true }); this._later(() => this._reveal(), 900); };
-      if (typeof this.animate === 'function') {
-        this.animate('.xbau__big', [{ scale: [4.5, 4.5], ease: 'cubic-bezier(.16,.84,.24,1)' }, { scale: [1, 1] }], 1100, done);
-      } else this._later(done, 1100);
+      this._later(() => this.setData({ t1: true }), 900);
+      [1300, 2500].forEach((t, i) => this._later(() => this.setData({ sway2: !i }), t));
+      this._later(() => this._reveal(), 3600);
     },
     /** 揭开花环(原型 show2):只走一次 */
     _reveal() {
