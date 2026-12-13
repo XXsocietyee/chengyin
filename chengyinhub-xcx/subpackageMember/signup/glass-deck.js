@@ -22,6 +22,7 @@ const NUDGE_STEP = 48 / 560;
 const NUDGE_MS = 240;
 const NUDGE_DELAY = 600;
 const NO_IMG_TINT = [0.16, 0.17, 0.2];
+const INK = '#fff'; /* ds-ok: 画布上的卡面白字,2D 画布读不到 CSS token */
 
 const VS_QUAD = 'attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}';
 
@@ -346,7 +347,7 @@ class GlassDeck {
     x.clearRect(0, 0, cw, ch);
     const k = cw / 330;                           // 参考卡宽 ≈ 330pt,字号按比例
     const font = this.o.font || 'sans-serif';
-    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = INK;
     const lines = subLines(c.sub);
     const line2 = lines[1];
     let y = ch - 26 * k;
@@ -362,7 +363,7 @@ class GlassDeck {
     }
     y -= 10 * k;
     const t = fitTitle(x, c.title, cw - 40 * k, [34, 30, 26, 23].map(s => Math.round(s * k)), s => 'bold ' + s + 'px ' + font);
-    x.font = 'bold ' + t.size + 'px ' + font; x.fillStyle = '#fff';
+    x.font = 'bold ' + t.size + 'px ' + font; x.fillStyle = INK;
     x.shadowColor = 'rgba(0,0,0,0.18)'; x.shadowBlur = 8 * k;
     for (let i = t.lines.length - 1; i >= 0; i--) { x.fillText(t.lines[i], cw / 2, y); y -= t.size * 1.12; }
     x.shadowBlur = 0; x.shadowColor = 'rgba(0,0,0,0)';
@@ -372,7 +373,7 @@ class GlassDeck {
       const w = x.measureText(c.tag).width + px * 2;
       x.fillStyle = 'rgba(255,255,255,0.24)';
       roundRect(x, 16 * k, 16 * k, w, h, h / 2); x.fill();
-      x.fillStyle = '#fff'; x.textAlign = 'left'; x.textBaseline = 'middle';
+      x.fillStyle = INK; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.fillText(c.tag, 16 * k + px, 16 * k + h / 2 + 0.5);
     }
     r.text = canvasTexture(gl, cv);
