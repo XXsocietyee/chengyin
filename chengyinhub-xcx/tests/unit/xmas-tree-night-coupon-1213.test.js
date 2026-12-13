@@ -108,3 +108,7 @@ test('收尾开场卡 = 业主 Figma 7 号图(花环 / Merry Christmas / 礼物)
   assert.match(css, /\.xbau \{[^}]*background: var\(--xm-navy\)/)
   assert.doesNotMatch(css, /--xm-red/)
 })
+
+test('全国读数请求带登录态:/api/xmas-card/pulse 在生产不是匿名接口(无 token 回 401)', () => {
+  assert.doesNotMatch(read('pages/playkit/components/xmas-wish/index.js'), /auth:/)
+})
