@@ -2,7 +2,7 @@ package com.chengyinhub.business.domain;
 
 import java.util.Date;
 
-/** 圣诞颂歌:树下留给下一个陌生人的一句(sql/migration_xmas_tree_line_20261214.sql)。 */
+/** 圣诞颂歌:树下留给下一个陌生人的一句(chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql)。 */
 public class XmasTreeLine {
     public static final int HELD = 0;
     public static final int SHOWN = 1;

@@ -2,7 +2,7 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 圣诞颂歌:树下留给下一个陌生人的一句(sql/migration_xmas_tree_line_20261214.sql)。只有 status=1 的会被读给别人。 -->
+<!-- 圣诞颂歌:树下留给下一个陌生人的一句(chengyinhub-admin/sql/migration_xmas_tree_line_20261214.sql)。只有 status=1 的会被读给别人。 -->
 <mapper namespace="com.chengyinhub.business.mapper.XmasTreeLineMapper">
 
     <resultMap type="XmasTreeLine" id="XmasTreeLineResult">
