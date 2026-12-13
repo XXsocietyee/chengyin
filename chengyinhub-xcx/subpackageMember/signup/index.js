@@ -159,9 +159,8 @@ Page({
     this._gateTimer = setInterval(() => {
       if (this._unloaded) return;
       if (!xmasGate.countdown()) { this.rebuildTicketList(); return; }
-      const up = {};
-      (this.data.ticketList || []).forEach((t, i) => { if (t.wGate) up['ticketList[' + i + '].wGateText'] = xmasGate.countdown(); });
-      this.setData(up);
+      const text = xmasGate.countdown();
+      this.setData({ ticketList: (this.data.ticketList || []).map(t => (t.wGate ? Object.assign({}, t, { wGateText: text }) : t)) });
     }, 30000);
   },
 
