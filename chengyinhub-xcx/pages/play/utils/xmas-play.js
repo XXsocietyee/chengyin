@@ -186,8 +186,6 @@ function methods() {
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
       return true;
     },
-    /** 业主 12-13:圣诞主题不出通用「本局完成」结局卡,结局章读完直接进圣诞收尾(花环 → 卡 → 完成面板)。 */
-    _xmasNoEndingCard() { const d = this.data || {}; return !d.isPreview && !d.isMock && isXmas(this._look, d.topicId); },
     /** 读到哪一节:给城市列表的「继续」(节流:同一节只记一次)。 */
     _xmasNote() {
       const d = this.data || {};

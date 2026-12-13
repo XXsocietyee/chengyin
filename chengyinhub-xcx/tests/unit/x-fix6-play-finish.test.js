@@ -20,13 +20,13 @@ test('R4-3:ending 读取失败 → 页面跳过结局直接进完成页;回空�
   const begin = source.indexOf('  _loadLifeEnding(next) {')
   const end = source.indexOf('  /** 把一章结局章', begin)
   const lifeArchive = require('../../pages/play/utils/life-archive.js')
-  const run = async (response, xmas = false) => {
+  const run = async (response) => {
     let reply
     const req = () => new Promise((resolve) => { reply = resolve })
     const method = new Function('req', 'lifeArchive', 'return ({' + source.slice(begin, end) + '})._loadLifeEnding;')(req, lifeArchive)
     const shown = []
     const page = { data: { topicId: 1, activityId: 0, topicName: '提篮桥', nodes: [] }, _routeState: { sessionId: 2 }, _isPlayAccountCurrent: () => true,
-      _showEnding: (card) => shown.push(card), _xmasNoEndingCard: () => xmas }
+      _showEnding: (card) => shown.push(card) }
     let finished = 0
     method.call(page, () => finished++)
     reply(response)
@@ -41,10 +41,6 @@ test('R4-3:ending 读取失败 → 页面跳过结局直接进完成页;回空�
   assert.equal(empty.shown.length, 1)
   assert.equal(empty.shown[0].real, true)
   assert.equal(empty.shown[0].list[0].title, '提篮桥')
-  // 业主 12-13:圣诞主题不出这张卡,直接进完成页(圣诞收尾)
-  const xmas = await run({ code: 200, data: { title: '结局二 · 回看 2026' } }, true)
-  assert.equal(xmas.finished, 1)
-  assert.equal(xmas.shown.length, 0)
 })
 
 test('R4-4:发布页底栏为整条实底,不再渐变透出身后控件', () => {
