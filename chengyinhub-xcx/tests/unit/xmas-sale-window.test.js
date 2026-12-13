@@ -9,14 +9,14 @@ global.wx = global.wx || { getStorageSync: () => '', getSystemInfoSync: () => ({
 global.getApp = global.getApp || (() => ({ globalData: {} }))
 const { isXmasOn } = require('../../utils/index/home-xmas.js')
 
-test('首页圣诞屏:业主 2026-12-13 主题一发布就露出,正式版到 1.5(含)收起,开发 / 体验版常开', () => {
+test('首页圣诞屏:业主 2026-12-13 主题一发布就露出,正式版到 1.3(含)收起,开发 / 体验版常开', () => {
   const at = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12) }   // 手机本地日期
   assert.equal(isXmasOn(at('2026-12-13'), 'release'), true)
   assert.equal(isXmasOn(at('2026-12-14'), 'release'), true)
   assert.equal(isXmasOn(at('2026-12-15'), 'release'), true)
   assert.equal(isXmasOn(at('2026-12-31'), 'release'), true)
-  assert.equal(isXmasOn(at('2027-01-05'), 'release'), true)
-  assert.equal(isXmasOn(at('2027-01-06'), 'release'), false)
+  assert.equal(isXmasOn(at('2027-01-03'), 'release'), true)
+  assert.equal(isXmasOn(at('2027-01-04'), 'release'), false)
   assert.equal(isXmasOn(at('2026-11-01'), 'trial'), true)
 })
 

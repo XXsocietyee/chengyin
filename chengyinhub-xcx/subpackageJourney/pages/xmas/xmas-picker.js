@@ -46,7 +46,7 @@ function cityHead(c, col) {
 function routeCards(c) {
   return c.routes.map((r, i) => ({
     i, id: r.id, letter: letter(i), colour: r.colour, name: r.name,
-    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · ' + r.stops.length + ' 棵树' + (r.paid.length ? ' · 含 ' + r.paid.length + ' 处收费' : ''),
+    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树' + (r.paid.length ? ' · 含 ' + r.paid.length + ' 处收费' : ''),
     fit: r.fit,
   }))
 }
@@ -63,10 +63,10 @@ function routeDetail(c, i) {
   if (r.cold) facts.push({ k: 'cold', t: r.cold })
   return {
     i, id: r.id, topicId: r.topicId, letter: letter(i), colour: r.colour, name: r.name,
-    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · ' + r.stops.length + ' 棵树',
+    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树',
     from: '从 ' + r.from + ' 出发' + (r.how ? ' · ' + r.how : ''),
     facts,
-    stops: r.stops.map((ti, k) => { const t = c.trees[ti]; return { k: k + 1, name: t.n, sub: String(t.addr || '').slice(0, 20) + (t.paid ? ' · 需购票' : '') } }),
+    stops: r.stops.map((ti, k) => { const t = c.trees[ti], full = (((BOOK.cities[c.id] || { t: {} }).t || {})[t.id] || [])[0]; return { k: k + 1, name: (k === r.stops.length - 1 ? '终点 · ' : '') + (full || t.n), sub: String(t.addr || '').slice(0, 20) + (t.paid ? ' · 需购票' : '') } }),
   }
 }
 

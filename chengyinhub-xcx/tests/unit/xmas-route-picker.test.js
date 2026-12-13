@@ -75,7 +75,7 @@ test('官方线路列表认得出 16 个圣诞主题;续玩记录与卡片数从
   for (const c of picker.cities()) for (const r of c.routes) { assert.ok(entry.isXmasTopic(r.topicId)); n++ }
   assert.equal(n, 16)   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安各一条
   assert.equal(entry.isXmasTopic('9913001'), false)
-  assert.equal(entry.line, '10 座城 · 94 棵圣诞树')   // 2026-12-12 +成都太古里 +广州天环 +西安南门4处(往年);2026-12-08:原型 homeExtras 读数,数整座城的树(不只路线上的 40 棵)
+  assert.equal(entry.line, '10 座城 · 55 棵圣诞树')   // 2026-12-12 +成都太古里 +广州天环 +西安南门4处(往年);2026-12-08:原型 homeExtras 读数,数整座城的树(不只路线上的 40 棵)
   assert.equal(entry.url, '/subpackageJourney/pages/xmas/index')
   const topicId = picker.city('sz').routes[0].topicId
   const s = memStore({ [picker.RESUME_KEY]: { topicId, regId: 'R1', chapter: '第二节', done: false }, [picker.CARDS_KEY]: [{ no: 'No.1' }, { no: 'No.2' }] })
@@ -162,7 +162,7 @@ test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事�
   const h = picker.cityHead(c, LIT)
   assert.equal(h.blurb, c.blurb); assert.equal(h.best, c.best); assert.equal(h.got, 1); assert.equal(h.total, c.trees.length)
   const rc = picker.routeCards(c)[0]
-  assert.match(rc.meta, /^走路 [\d.]+ 公里 · 约 .+ · \d+ 棵树/); assert.ok(rc.fit)
+  assert.match(rc.meta, /^走路 [\d.]+ 公里 · 约 .+ · 自己找 \d+ 棵树/); assert.ok(rc.fit)
   const d = picker.routeDetail(c, 0)
   assert.match(d.facts[0].t, /^故事约 .+，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走$/)
   assert.ok(d.stops.every((s) => s.sub.replace(' · 需购票', '').length <= 20))
@@ -221,7 +221,7 @@ test('走完的站卡带坐下来听的提示;更多里有圣诞主题自己的�
   const stop = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8')
   assert.match(stop, /<text wx:if="\{\{stop\.done && stop\.sit\}\}" class="xnx__sit">\{\{stop\.sit\}\}<\/text>/)
   const s = memStore({ [XP.COL_KEY]: { ['hk:' + picker.city('hk').trees[0].n]: 1, 'sh:外滩源': 1 } })
-  assert.deepEqual(XP.toolsModel([{ nodeId: 1, name: 'A · x', done: true }, { nodeId: 2, name: '利东街 · 8米星光礼物树' }], info, s), { hasNext: true, next: '利东街', city: '香港', book: '1 / 18' })
+  assert.deepEqual(XP.toolsModel([{ nodeId: 1, name: 'A · x', done: true }, { nodeId: 2, name: '利东街 · 8米星光礼物树' }], info, s), { hasNext: true, next: '利东街', city: '香港', book: '1 / 14' })
   assert.equal(XP.toolsModel([{ nodeId: 1, name: 'A', done: true }], info, s).next, '都走完了')
   const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
   for (const h of ['xmasPause', 'xmasNextTree', 'xmasBook']) {
@@ -240,7 +240,7 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
     { nodeId: 504, name: '跟哪个幽灵走？', hookText: '这一站在故事里：跟哪个幽灵走？' },
   ]
   const info = XP.infoFor(123456, '圣诞寻树 · 香港 · 我自己排的一条', nodes)
-  assert.equal(info.city, 'hk'); assert.equal(info.cityName, '香港'); assert.equal(info.routeName, '我自己排的一条'); assert.equal(info.trees, 18)
+  assert.equal(info.city, 'hk'); assert.equal(info.cityName, '香港'); assert.equal(info.routeName, '我自己排的一条'); assert.equal(info.trees, 14)
   assert.equal(info.choice, 504); assert.deepEqual(info.badges, { 502: '阿里巴巴的书', 503: '最后一棵树' })
   const card = XP.stopCard(nodes[2], info, 3, true)
   assert.equal(card.badge, '最后一棵树'); assert.equal(card.badgeNo, 2); assert.equal(card.badgeTotal, 2)
@@ -250,7 +250,7 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   assert.equal(XP.infoFor(1, '随便一个主题', []).city, '')
   const ticket = require('../../pages/topic/utils/xmas-ticket.js')
   assert.equal(ticket.no, 'No.000'); assert.equal(ticket.goLabel, '去选城市'); assert.equal(ticket.url, '/subpackageJourney/pages/xmas/index')
-  assert.deepEqual(ticket.stats, [[10, '座城'], [94, '棵树'], ['免费', '多数'], ['圣诞', '外观']])   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安
+  assert.deepEqual(ticket.stats, [[10, '座城'], [55, '棵树'], ['免费', '多数'], ['圣诞', '外观']])   // 2026-12-08 xmasroutes:+青岛 / 天津 / 西安
   assert.equal(ticket.isXmasTopic(T), true); assert.equal(ticket.isXmasTopic(1), false)
   const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)

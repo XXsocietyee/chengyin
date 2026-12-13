@@ -62,7 +62,7 @@ const PRICE = '9.90';              // owner decision 2026-12-06: ¥9.9 per route
 // owner 2026-12-10: on sale 12.15–1.5. Same shape as the live official paid themes: lifecycle 3 (售票中), fee 0 (platform route),
 // selling_started_at / sale_end_at, no start_date (pass valid from purchase, standard refund rule); end_date = last day to play.
 const SALE_FROM = '2026-12-15 00:00:00';
-const SALE_TO = '2027-01-05 23:59:59';
+const SALE_TO = '2027-01-03 23:59:59';   // owner 2026-12-13: ends 1.3 (most mall trees come down 1.3)
 /* fresh id range (31 slots reserved, the visible routes use the first ones): topic T = 9920001 + 100·k (k = 0..30), chapters T+10.., nodes T+20.., templates T+40..
    (the 20 official topics use 9913001–9915151 the same way; nothing in the repo uses 9920001–9923099). */
 const ID_BASE = 9920001;
@@ -308,7 +308,7 @@ function topicDescription(story, city, r, b) {
   const f = routeFacts(city, r, b.trees);
   const parts = [];
   parts.push('路线：' + r.name + '\n' + b.trees.map(short).join(' → '));
-  parts.push('准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。');
+  parts.push('准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。');
   parts.push('从' + startName(r, b.trees) + '出发' + (r.start.how ? '（' + r.start.how + '）' : '') + '，走路约 ' + r.km + ' 公里、' + hm(r.mins) + '，沿途 ' + b.trees.length + ' 棵树，其中 ' + b.photoCount + ' 处拍照得徽章。');
   parts.push('故事约 ' + hm(b.storyMin) + '，比走路长，可以找个暖和的地方坐下来听；中途可以先退出，改天接着走。');
   if (f.rest) parts.push(f.rest + ' 处可以歇脚、上洗手间、暖和一下。');
@@ -577,7 +577,7 @@ function buildTicket(data, routes) {
   const ids = routes.map((b) => b.T), cs = data.trees.cities, c0 = cs[0], bg = (c0.bgs || [])[0];
   const body = { ids, name: '圣诞寻树', no: 'No.000', lookName: '圣诞 · 限时', city: cs.length + ' 城',
     routeLine: cs.length + ' 座城 · ' + routes.length + ' 条散步路线',
-    subtitle: '准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。从一棵圣诞树走到另一棵，每到一处，故事往下讲一段。',
+    subtitle: '准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。',
     stats: [[cs.length, '座城'], [cs.reduce((n, c) => n + c.trees.length, 0), '棵树'], ['免费', '多数'], ['圣诞', '外观']],
     live: '12 月限定 · 适合全家一起逛', goLabel: '去选城市', cover: bg ? ossUrl(imgRel(bg.file)) : plateUrl(PLATES.cover), url: '/subpackageJourney/pages/xmas/index' };
   return '/* 圣诞寻树 · 首页票夹的季节票(原型 homeExtras)。scripts/xmas/build-xmas-topics.js 生成,勿手改。 */\n'
