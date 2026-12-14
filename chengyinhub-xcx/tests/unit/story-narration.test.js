@@ -77,6 +77,7 @@ test('同一屏露出多段:按顺序接着念,念完抬回配乐;放不出来�
   assert.deepEqual(ducks, [true, false]);
 });
 
+// 2026-12-14 业主:后台播放器上切后台不再停(见 story-narration-bg-1214.test.js);这里注入 createAudio = InnerAudioContext 退路,pause() 语义不变。
 test('切后台暂停且不排队,回前台不自动续;离开故事流停;卸载销毁', () => {
   const { n, created, ducks } = harness();
   n.reveal([A, B]);
@@ -154,7 +155,10 @@ test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离�
   const js = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
   const wxml = fs.readFileSync(path.join(root, 'index.wxml'), 'utf8');
   assert.match(js, /that\._narration\(\)\.reveal\(/);
-  assert.match(js, /onHide\(\) \{[\s\S]{0,600}if \(this\._storyNarration\) this\._storyNarration\.pause\(\);/);
+  // 2026-12-14 业主:「最好能后台播放」—— 旁白改走微信后台音频,onHide 不再「切后台就停」,改调 hide()(后台播放器照常念,
+  // 退回 InnerAudioContext 时才停);同一行把音乐停一路(回前台 resumeAll 续上)。细节见 story-narration-bg-1214.test.js。
+  assert.match(js, /onHide\(\) \{[\s\S]{0,600}if \(this\._storyNarration\) this\._storyNarration\.hide\(\); audioSession\.pauseOne\(this\._themeBgm\); audioSession\.pauseOne\(this\._stationBgm\);/);
+  assert.doesNotMatch(js, /onHide\(\) \{[\s\S]{0,900}this\._storyNarration\.pause\(\)/, '切后台不再暂停旁白');
   assert.match(js, /this\._storyNarration\.destroy\(\)/);
   assert.match(js, /closeChapterFull\(\) \{[\s\S]{0,600}this\._storyNarration\.stop\(\)/);
   assert.match(js, /this\._duckBgm\('storyVoice', on\)/);

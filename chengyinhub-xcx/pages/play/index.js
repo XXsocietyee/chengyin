@@ -869,7 +869,7 @@ Page({
     }
     // 回前台(锁屏回来、拍照 / 扫码 / 裁剪页回来、看完一段别处的内容):把 onHide 时正在响的那几路原样续上 ——
     // 站点配乐、主题配乐、讲到一半的旁白。原来只硬拉主题配乐:站点配乐那时不出声,主题配乐反而顶上来。
-    audioSession.resumeAll();
+    audioSession.resumeAll(); if (this._storyNarration) this._storyNarration.sync();   // 2026-12-14 业主:旁白在后台播放器上,先对一遍悬浮窗 / 锁屏上的暂停、继续、关闭
     /* D-68:被动进后台时并没有停表(见 onHide);只有「用户自己按过暂停」或「恢复态待确认」才保持停表。 */
     if (this._runStarted && this._sessionClock && this._sessionClock.isPaused()
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
@@ -894,7 +894,7 @@ Page({
     if (hidden && !hidden.leftPage && Date.now() - hidden.at < PLAY_RELOAD_AFTER_HIDE_MS
       && this.data.chapterFull && !this.data.chapterGate.show && !this._chfullCovered()
       && this._storyNarration && typeof this._storyNarration.resume === 'function') {
-      this._storyNarration.resume();
+      this._storyNarration.resumeHidden();   // 只续切后台时停下的(拿不到后台播放器时);悬浮窗 / 边走边听里按的暂停不顶回来
     }
     const reloadDue = hidden ? (this.data.loading || hidden.leftPage || hidden.interrupted || !!this._pendingStartNode
       || Date.now() - hidden.at >= PLAY_RELOAD_AFTER_HIDE_MS) : !this.data.loading;
@@ -1342,7 +1342,7 @@ Page({
     this.setData({ arrivalGuard: null });
     const loadInterrupted = this._playLoadStarted != null && this._playLoadStarted !== this._playLoadSettled;
     this._suspendForeground();
-    if (this._storyNarration) this._storyNarration.pause();   // 章节配音:切后台就停,回前台不自动续
+    if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
     this._storyAt = null;
     const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
     const leaving = stack.length && stack[stack.length - 1] !== this;
@@ -4722,10 +4722,10 @@ Page({
     this._syncSoundPrefs();
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
-      on: this.data.themeBgmOn !== false,
+      on: this.data.themeBgmOn !== false, meta: () => storyNarration.narrMeta(this.data),   // 2026-12-14 悬浮窗 / 锁屏:章名、主题名、封面
       onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
-        this._voiceDucking = on;
+        this._voiceDucking = on; if (!this._themeHidden && this.data.walk.show) this._walkPaint();   // 边走边听的旁白钮跟着真实状态(悬浮窗暂停 / 继续)
         this._duckBgm('storyVoice', on);
         const k = this.data.audioNodeId;
         if (this._audio && k === 'chapter') { try { this._audio.volume = this._clipVolume(k); } catch (e) {} }

@@ -313,7 +313,8 @@ function methods() {
       if (!this._flowHeadingCb) this._startFlowHeading()   // 切后台回来接着听朝向
       const view = walkView({ chapter: d.chapter, nodes: d.nodes, nextNode: d.nextNode, loc: this._loc, heading: this._flowHeading || 0 })
       this._walkPing(view)
-      this.setData({ 'walk.view': view, 'walk.voice': !!(d.chapter && d.chapter.audioUrl), 'walk.voiceOn': d.audioNodeId === 'chapter' && !!d.audioPlaying })
+      const sn = this._storyNarration, held = sn && sn.held()   // 2026-12-14 业主:章节配音(后台播放器)在念 / 暂停着也出旁白钮,开关跟悬浮窗上的真实状态
+      this.setData({ 'walk.view': view, 'walk.voice': !!held || !!(d.chapter && d.chapter.audioUrl), 'walk.voiceOn': held ? !!sn.playing() : d.audioNodeId === 'chapter' && !!d.audioPlaying })
     },
     /** 到站震两下,快到了(150 米)轻震一下;每站各一次。没有声音(业主规则)。 */
     _walkPing(view) {
@@ -402,7 +403,7 @@ function methods() {
         box.node.scrollTo({ top: box.scrollTop + flowStep(box.width), animated: !this.data.reducedMotion })
       })
     },
-    onWalkVoice() { if (typeof this.toggleStoryAudio === 'function') this.toggleStoryAudio(); this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { if (this.data.walk && this.data.walk.show) this._walkPaint() }, 300)) },
+    onWalkVoice() { const sn = this._storyNarration; if (sn && sn.held()) { if (sn.playing()) sn.pause(); else sn.resume() } else if (typeof this.toggleStoryAudio === 'function') this.toggleStoryAudio(); this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { if (this.data.walk && this.data.walk.show) this._walkPaint() }, 300)) },
     _flowScroll(e) {
       const d = this.data
       if (!d.chapterFull || !(d.nextNode && d.nextNode.lat) || (d.walk && d.walk.show)) return   // 胶囊不在屏上就不写

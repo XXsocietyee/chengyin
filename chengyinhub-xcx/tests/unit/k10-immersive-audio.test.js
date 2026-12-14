@@ -264,14 +264,17 @@ test('拍照扫码玩法做完沿可信收尾，通用局回任务结算，不�
   }
 });
 
-test('活跃一局切后台保留音乐，离开或已结束时暂停', () => {
+// 2026-12-14 业主「最好能后台播放」:旁白改走微信后台音频(悬浮窗 / 锁屏可控),后台只留这一路;
+// 音乐(InnerAudioContext)没有悬浮窗,活跃一局切后台也停,回前台 resumeAll 续上。语音讲解(_audio)照 D-77 继续放。
+test('活跃一局切后台:音乐停、回前台续上,语音讲解继续;离开或已结束时都暂停', () => {
   const {page,audios}=loadPlay();
   for (const name of ['_flushAnswerRight','suspendOrientLifecycle','_stopTopbar','_stopThemePoll','_stopZeroHpTimer','_stopStoryDust','_clearPackTimers','_stopShopNpcVoice','_stopLeadPoll','_pauseSessionClock','_persistRunSession']) page[name]=()=>{};
   page._syncStationBgm({audioUrl:'https://x.test/upload/loop.mp3'});
   const music=audios[0]; page.initAudio(); page._audio.play();
   page._runStarted=true; page.onHide();
-  assert.equal(music.paused,false); assert.equal(music.obeyMuteSwitch,true,'F06:背景音乐跟随静音键'); assert.equal(page._audio.obeyMuteSwitch,false,'旁白不跟随静音键');
+  assert.equal(music.paused,true,'2026-12-14:音乐不在后台单独放'); assert.equal(music.obeyMuteSwitch,true,'F06:背景音乐跟随静音键'); assert.equal(page._audio.obeyMuteSwitch,false,'旁白不跟随静音键');
   assert.equal(page._audio.paused,false);
+  require('../../pages/play/utils/audio-session.js').resumeAll(); assert.equal(music.paused,false,'回前台续上切后台前在放的音乐');
   page._runStarted=false; page.onHide(); assert.equal(music.paused,true); assert.equal(page._audio.paused,true);
   page.destroyAudio(); page._stopStationBgm();
 });
