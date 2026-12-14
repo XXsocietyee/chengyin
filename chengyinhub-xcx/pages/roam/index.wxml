@@ -82,7 +82,7 @@
               bind:markertap="onEntryMarkerTap" accessibility-label="漫游出发地图预览" reduced-motion="{{reducedMotion}}" />
     <view class="intro-stage__shade"></view>
   </view>
-  <view class="intro-chrome">
+  <view class="intro-chrome cy-nav-fade">
     <view class="intro-head" style="padding-top:{{chrome.actionTop}}px;">
       <view class="intro-ava-hit" bindtap="goProfile" aria-role="button" aria-label="打开我的" hover-class="cy-pressed" hover-stay-time="80"><image class="intro-ava" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" /></view>
     </view>

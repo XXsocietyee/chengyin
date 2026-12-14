@@ -97,7 +97,8 @@ test('F-W5-10 吸顶后最上层的 topbar 返回键取主文字色(cy-icon 吃 
   assert.match(rule(css, '.sticky-tab-wrapper.sticky'), /z-index:\s*var\(--cy-z-sticky\)/)
   assert.match(read('style/tokens.wxss'), /--cy-z-sticky:\s*85;/)
   // AUDIT-1122 L06-004:吸顶栏已删,顶栏实底只看 navSolid
-  assert.match(read('pages/topic/index/index.wxml'), /<view wx:else class="topbar \{\{navSolid \? 'solid' : ''\}\}">/)
+  // 2026-12-14 业主「顶栏从透明渐变到模糊,不许硬边」:顶栏多挂共享渐隐类 cy-nav-fade,压黑仍只看 navSolid
+  assert.match(read('pages/topic/index/index.wxml'), /<view wx:else class="topbar cy-nav-fade \{\{navSolid \? 'solid' : ''\}\}">/)
   assert.match(read('components/cy/icon/index.wxss'), /background-color:\s*currentColor/)
   // 负控:去掉前景色 → 判红
   const reverted = mutated(css, '  background: var(--cy-bg-page);\n  color: var(--cy-color-text-primary);\n}', '  background: var(--cy-bg-page);\n}')

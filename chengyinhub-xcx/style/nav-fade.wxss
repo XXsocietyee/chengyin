@@ -1,0 +1,46 @@
+/* ============================================================
+ * 顶栏渐隐 .cy-nav-fade(2026-12-14 业主:「顶栏是磨砂的,但边界很清楚 —— 要从透明渐变到模糊」)
+ *
+ * 挂在顶栏容器上(容器自己不要底色、不要 backdrop-filter、不要 border-bottom)。
+ * 滚到栏下的内容:栏的下缘完全清晰,越往状态栏越糊、越暗,中间没有任何一条线。
+ *
+ * 做法:两层伪元素各带一档背后模糊,各用一张渐变遮罩收住 ——
+ *   ::before  浅模糊 + 主题染色 --cy-comp-nav-scrim,铺满全高,最后一段收到透明;
+ *   ::after   深模糊,只留在靠状态栏的上段。
+ * 两层叠出「清晰 → 浅糊 → 深糊」;层数只有两层,比整条栏一档模糊多一次合成。
+ * 不支持背后模糊的机型只剩染色渐变,它自己就收到透明,同样没有硬边。
+ *
+ * 模糊档与外溢长度在 tokens.wxss(--cy-comp-nav-fade-*);染色随主题(暗 / 商家浅色)自动换。
+ * 首屏透明的栏(压在封面上):宿主在自己的「未压黑」态把两层伪元素 opacity 置 0,滚动后放开即淡入
+ *   (cy-nav-bar 的 .nav--overlay、主题详情的 .topbar:not(.solid) 即如此;过渡已在这里给好)。
+ *
+ * ⚠️ 单独成文件的理由同 fade-in.wxss:styleIsolation:isolated 的组件收不到全局样式,
+ * 组件内要用就 @import 这一份(cy-nav-bar 即如此),别再抄一份。
+ * 底栏是同一手法倒过来,几何不同,写在 components/tabBar/index.wxss。
+ * ============================================================ */
+.cy-nav-fade { position: relative; isolation: isolate; }
+.cy-nav-fade::before,
+.cy-nav-fade::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: calc(-1 * var(--cy-comp-nav-fade-tail));
+  pointer-events: none;
+  transition: opacity var(--cy-dur) var(--cy-ease);
+}
+.cy-nav-fade::before {
+  background: var(--cy-comp-nav-scrim);
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); /* ds-ok: 遮罩只读 alpha,#000 = 不透明,不是颜色 */
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); /* ds-ok: 同上 */
+}
+.cy-nav-fade::after {
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 68%); /* ds-ok: 同上 */
+  mask-image: linear-gradient(to bottom, #000 0%, #000 18%, transparent 68%); /* ds-ok: 同上 */
+}

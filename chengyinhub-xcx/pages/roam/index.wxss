@@ -168,7 +168,7 @@ page{ background:var(--cy-color-bg-page); }
 /* ds-ok 首页几何来自确认 HTML，安全区保留小程序原有胶囊计算。 */
 .intro{ position:absolute; inset:0; z-index:10; --roam-home-bg:#111111; --roam-card-inset:46rpx; background:var(--roam-home-bg); /* ds-ok 漫游原型刻意值(NRC 大读数/原型色) */
   display:flex; flex-direction:column; align-items:stretch; padding:0 0 var(--cy-tabbar-h); box-sizing:border-box; overflow:hidden; }
-.intro-chrome{ position:relative; z-index:4; flex:none; background:var(--cy-comp-nav-scrim); backdrop-filter:blur(12rpx); -webkit-backdrop-filter:blur(12rpx); }
+.intro-chrome{ position:relative; z-index:4; flex:none; } /* 2026-12-14 业主:头部磨砂块不许硬边 —— 染色与模糊走 wxml 上的 .cy-nav-fade */
 .intro-head{ flex:none; display:flex; align-items:center; min-height:88rpx; padding-left:35rpx; }
 .intro-ava{ display:block; width:77rpx; height:77rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); }
 .intro-ava-hit{ position:relative; width:77rpx; height:77rpx; flex:none; }
