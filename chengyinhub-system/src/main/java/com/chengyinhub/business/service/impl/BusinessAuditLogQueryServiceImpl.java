@@ -67,8 +67,9 @@ public class BusinessAuditLogQueryServiceImpl implements IBusinessAuditLogQueryS
         safe.setTargetType(source.getTargetType());
         safe.setTargetId(source.getTargetId());
         safe.setRelationId(source.getRelationId());
-        safe.setBeforeJson(redactJson(source.getBeforeJson()));
-        safe.setAfterJson(redactJson(source.getAfterJson()));
+        boolean playerContent = source.getDomainType() != null && source.getDomainType().startsWith("XMAS_") && !"XMAS_CARD".equals(source.getDomainType());
+        safe.setBeforeJson(playerContent ? null : redactJson(source.getBeforeJson()));   // 圣诞颂歌玩家的话 / 照片对象:查询已排除,这里再兜一层
+        safe.setAfterJson(playerContent ? null : redactJson(source.getAfterJson()));
         safe.setReason(redactText(source.getReason()));
         safe.setRequestId(source.getRequestId());
         safe.setCreateTime(source.getCreateTime());

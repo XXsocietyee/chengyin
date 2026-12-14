@@ -46,6 +46,7 @@ public class XmasCardClaimApplication {
     static final String TARGET = "ROUTE_SESSION";
     /** 31 个官方主题的种子标记(sql/draft_20261207_xmas_tree_hunt_31_topics.sql);look 线接通前的兜底识别 */
     static final String SEED_MARK = "seed_xmas_tree_hunt_20261207";
+    static final long CAROL_MIN = 9920001L, CAROL_MAX = 9923100L;
 
     private final TopicRouteSessionMapper routeMapper;
     private final CmsTopicMapper topicMapper;
@@ -214,8 +215,10 @@ public class XmasCardClaimApplication {
             return AjaxResult.error(self ? "这一局已经给自己留过一句了" : "这一局已经在树下留过一句了");
         String objectKey = null;
         if (!pic.isEmpty()) {
-            objectKey = ownPhotoKey(pic, memberId);
-            if (objectKey == null) return AjaxResult.error("这张照片不是你这一局拍的");
+            String[] key = new String[1];
+            AjaxResult bad = ownPhoto(pic, memberId, mine.run, key);
+            if (bad != null) return bad;
+            objectKey = key[0];
         }
         boolean open = !self;
         if (!self && !clean.isEmpty() && contentSecurity != null) {
@@ -230,8 +233,9 @@ public class XmasCardClaimApplication {
         after.put("text", clean);
         if (!legacy) after.put("public", open);
         if (objectKey != null) {
-            if (self) after.put("key", objectKey);
-            else after.put("asset", stagePhoto(memberId, objectKey));
+            // 只有公开的那句才进媒体审核;先占一行(唯一键),并发重复提交只有一个会送审
+            if (open && !claim(mine, "xmaswish-photo-" + mine.run.getId())) return AjaxResult.error("这一局已经在树下留过一句了");
+            if (open) after.put("asset", stagePhoto(memberId, objectKey)); else after.put("key", objectKey);
         }
         if (self) {
             record(mine, NOTE, action, "XMAS_NOTE", memberId, requestId, JSON.toJSONString(after));
@@ -246,28 +250,51 @@ public class XmasCardClaimApplication {
         return AjaxResult.success(data);
     }
 
-    /** 结尾第 3 页「别人的祝福」:最近别人留在树下、过了审的话(最多 {@link #WISH_LIST_MAX} 条),照片只给机审通过的。 */
+    /** 结尾第 3 页「别人的祝福」:最近 30 天别人留在树下、过了审的话(最多 {@link #WISH_LIST_MAX} 条),照片只给机审通过的。
+     *  全局候选缓存一分钟(同 pulse):先按公开 + 有字 / 有图筛,够数就停,再签照片地址;每人只去掉自己的。 */
     public AjaxResult wishes(long memberId, Long routeSessionId) {
         Mine mine = mine(memberId, routeSessionId);
         if (mine.error != null) return mine.error;
         List<Map<String, Object>> out = new java.util.ArrayList<>();
-        List<BusinessAuditEvent> rows = auditMapper.selectRecentXmasWishes(memberId);
-        for (BusinessAuditEvent row : rows == null ? java.util.Collections.<BusinessAuditEvent>emptyList() : rows) {
+        for (Map<String, Object> w : wishPool()) {
             if (out.size() >= WISH_LIST_MAX) break;
+            if (Long.valueOf(memberId).equals(w.get("by"))) continue;
+            Map<String, Object> v = new LinkedHashMap<>(w);
+            v.remove("by");
+            out.add(v);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("list", out);
+        return AjaxResult.success(data);
+    }
+
+    private volatile List<Map<String, Object>> wishCache;
+    private volatile long wishAt;
+
+    private List<Map<String, Object>> wishPool() {
+        List<Map<String, Object>> cached = wishCache;
+        if (cached != null && System.currentTimeMillis() - wishAt < PULSE_TTL_MS) return cached;
+        List<Map<String, Object>> pool = new java.util.ArrayList<>();
+        List<BusinessAuditEvent> rows = auditMapper.selectRecentXmasWishes(0L);
+        for (BusinessAuditEvent row : rows == null ? java.util.Collections.<BusinessAuditEvent>emptyList() : rows) {
+            if (pool.size() > WISH_LIST_MAX) break;   // 多留一条:去掉自己那句后仍够 20
             JSONObject after = parse(row.getAfterJson());
             if (after == null || Boolean.FALSE.equals(after.getBoolean("public"))) continue;
             String text = after.getString("text");
-            String photo = approvedPhoto(after.getLong("asset"));
+            Long asset = after.getLong("asset");
+            if ((text == null || text.isEmpty()) && asset == null) continue;
+            String photo = approvedPhoto(asset);
             if ((text == null || text.isEmpty()) && photo == null) continue;
             Map<String, Object> w = new LinkedHashMap<>();
             w.put("text", text == null ? "" : text);
             w.put("cityCode", row.getTargetId() == null ? "" : String.valueOf(row.getTargetId()));
             if (photo != null) w.put("photo", photo);
-            out.add(w);
+            w.put("by", row.getActorMemberId());
+            pool.add(w);
         }
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("list", out);
-        return AjaxResult.success(data);
+        wishCache = java.util.Collections.unmodifiableList(pool);
+        wishAt = System.currentTimeMillis();
+        return wishCache;
     }
 
     /** 「给明年的自己」:只读本人的,从留下那年的下一个 12 月 1 日起才给。 */
@@ -329,6 +356,12 @@ public class XmasCardClaimApplication {
         XmasCarolItems.Item item = XmasCarolItems.find(itemId);
         if (item == null || !("found".equals(act) || "drop".equals(act))) return AjaxResult.error("参数缺失");
         if ("drop".equals(act) && XmasCarolItems.KEY.equals(item.id)) return AjaxResult.error("库房钥匙不能丢");
+        List<BusinessAuditEvent> rows = itemRows(mine);
+        String done = "drop".equals(act) ? "XMAS_ITEM_DROP" : "XMAS_ITEM_FOUND";
+        if (rows.stream().anyMatch(r -> done.equals(r.getAction()) && ("xmasitem-" + act + "-" + item.id).equals(r.getRequestId())))
+            return AjaxResult.success(itemState(rows));   // 已经记过:幂等回状态
+        if (!inPlan(rows, item.id)) return AjaxResult.error("这一局没有这件东西");
+        if (!Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(mine.run.getStatus())) return AjaxResult.error("这一局已经结束了");
         String where = place == null ? "" : place.replaceAll("[\\r\\n\\t<>]+", " ").trim();
         if (where.codePointCount(0, where.length()) > PLACE_MAX) where = where.substring(0, where.offsetByCodePoints(0, PLACE_MAX));
         Map<String, Object> after = new LinkedHashMap<>();
@@ -341,6 +374,18 @@ public class XmasCardClaimApplication {
             record(mine, ITEM, "XMAS_ITEM_DROP", ITEM, mine.run.getId(), "xmasitem-drop-" + item.id, JSON.toJSONString(drop));
         }
         return AjaxResult.success(itemState(itemRows(mine)));
+    }
+
+    /** 只认这一局排程里的件:随机五件 + 固定的钥匙;没有排程(还没读过 /items)也不认。 */
+    private static boolean inPlan(List<BusinessAuditEvent> rows, String id) {
+        for (BusinessAuditEvent r : rows) {
+            if (!"XMAS_ITEM_PLAN".equals(r.getAction())) continue;
+            if (XmasCarolItems.KEY.equals(id)) return true;
+            JSONObject plan = parse(r.getAfterJson());
+            com.alibaba.fastjson2.JSONArray picks = plan == null ? null : plan.getJSONArray("picks");
+            if (picks != null) for (int i = 0; i < picks.size(); i++) if (id.equals(picks.getJSONObject(i).getString("id"))) return true;
+        }
+        return false;
     }
 
     private List<BusinessAuditEvent> itemRows(Mine mine) {
@@ -388,16 +433,53 @@ public class XmasCardClaimApplication {
     private java.util.function.BiConsumer<String, Long> photoOwnerVerifier = com.chengyinhub.common.utils.file.FileOssUploadUtils::verifyUploadedPhoto;
     private java.util.function.Function<String, String> presign = com.chengyinhub.common.utils.file.FileOssUploadUtils::generatePresignedUrl;
 
-    /** 本人上传的照片 → 对象 key;不是本人的 / 地址不对 → null。 */
-    private String ownPhotoKey(String url, long memberId) {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.IPlayerNodeProgressService progressService;
+
+    /** 本人这一局拍的照片 → key[0] = 对象 key;不是本人的 / 不是这一局的 → 拒绝;存储核对不了 → 稍后再试。 */
+    private AjaxResult ownPhoto(String url, long memberId, TopicRouteSession run, String[] key) {
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(PHOTO_KEY).matcher(url);
-        if (!m.find()) return null;
+        if (!m.find()) return AjaxResult.error("这张照片不是你这一局拍的");
         try {
             photoOwnerVerifier.accept(url, memberId);
+        } catch (IllegalStateException unavailable) {
+            return AjaxResult.error("照片暂时核对不了，稍后再试");
         } catch (RuntimeException notMine) {
-            return null;
+            return AjaxResult.error("这张照片不是你这一局拍的");
         }
-        return m.group();
+        if (progressService != null) {
+            com.chengyinhub.business.domain.PlayerNodeProgress probe = new com.chengyinhub.business.domain.PlayerNodeProgress();
+            probe.setMemberId(memberId);
+            probe.setTopicId(run.getTopicId());
+            if (run.getPlayInstanceId() != null) probe.setPlayInstanceId(run.getPlayInstanceId());
+            List<com.chengyinhub.business.domain.PlayerNodeProgress> rows = progressService.selectPlayerNodeProgressList(probe);
+            boolean thisRun = rows != null && rows.stream().anyMatch(r -> r.getPicUrl() != null && r.getPicUrl().contains(m.group()));
+            if (!thisRun) return AjaxResult.error("这张照片不是你这一局拍的");
+        }
+        key[0] = m.group();
+        return null;
+    }
+
+    /** 占一行(唯一键);别人先占了 → false。 */
+    private boolean claim(Mine mine, String requestId) {
+        BusinessAuditEvent e = new BusinessAuditEvent();
+        e.setDomainType(NOTE);
+        e.setDomainId(mine.run.getId());
+        e.setOwnerMemberId(mine.run.getMemberId());
+        e.setActorType("MEMBER");
+        e.setActorMemberId(mine.run.getMemberId());
+        e.setActorRoleCode("PLAYER");
+        e.setAction("XMAS_PHOTO_CLAIM");
+        e.setTargetType("XMAS_CLAIM");
+        e.setTargetId(mine.run.getId());
+        e.setRelationId(mine.run.getTopicId());
+        e.setRequestId(requestId);
+        e.setCreateTime(new Date());
+        try {
+            return auditMapper.insertBusinessAuditEvent(e) == 1;
+        } catch (DuplicateKeyException taken) {
+            return false;
+        }
     }
 
     /** 给陌生人的照片进既有媒体审核(HOLD → 微信机审 → APPROVED 才公开)。 */
@@ -417,11 +499,11 @@ public class XmasCardClaimApplication {
         }
     }
 
-    /** 留下那年的下一个 12 月 1 日 00:00(上海时间)。 */
+    /** 下一个圣诞季的 12 月 1 日 00:00(上海时间):7 月起写的算下一年,1–6 月写的算当年。 */
     static Date noteVisibleFrom(Date left) {
         java.util.Calendar c = java.util.Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
         c.setTime(left);
-        int year = c.get(java.util.Calendar.YEAR) + 1;
+        int year = c.get(java.util.Calendar.YEAR) + (c.get(java.util.Calendar.MONTH) >= java.util.Calendar.JULY ? 1 : 0);   // 同 xmas-end.yearFor:下半年写的 → 下一年 12 月;1 月写的 → 当年 12 月
         c.clear();
         c.set(year, java.util.Calendar.DECEMBER, 1, 0, 0, 0);
         return c.getTime();
@@ -578,6 +660,8 @@ public class XmasCardClaimApplication {
     static boolean isXmasTopic(CmsTopic topic) {
         if (topic == null) return false;
         if (SEED_MARK.equals(topic.getCreateBy())) return true;
+        Long id = topic.getId();   // 圣诞颂歌 16 条路线的 id 段(同客户端 xmas-gate.isCarol:9920001–9923100,每条隔 100)
+        if (id != null && id >= CAROL_MIN && id <= CAROL_MAX && (id - CAROL_MIN) % 100 == 0) return true;
         String look = topic.getLookJson();
         if (look == null || look.isBlank()) return false;
         try {
