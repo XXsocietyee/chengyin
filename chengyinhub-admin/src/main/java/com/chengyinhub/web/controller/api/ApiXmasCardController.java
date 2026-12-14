@@ -89,7 +89,7 @@ public class ApiXmasCardController extends BaseController {
         return xmasCardClaimApplication.items(appUid(), routeSessionId);
     }
 
-    @Operation(summary = "拾得一件(act=found)或丢下(act=drop,丢下也算找到过;钥匙不能丢)")
+    @Operation(summary = "拾得一件(act=found)或丢下(act=drop,丢下也算找到过;钥匙不能丢);结局章里用钥匙开门(itemId=key,act=open / pass,通关后、拾到过钥匙,一局一次)")
     @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
     @PostMapping("/item")
     public AjaxResult item(Long routeSessionId, String itemId, String act, String place) {

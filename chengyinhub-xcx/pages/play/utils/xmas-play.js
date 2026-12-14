@@ -189,6 +189,14 @@ function toolsModel(nodes, info, s) {
   return { hasNext: !!next, next: next ? String(next.name || '').split(' · ')[0] : '都走完了', city: info ? info.cityName : '', book: info ? got + ' / ' + (info.trees || 0) : '' };
 }
 
+/** 结局章里带着库房钥匙(服务端给了 end):开头一句 + 开门选择收住;选过之后 open 读「库房里的圣诞」,pass 接着读幽灵的结局(items) */
+function doorParas(items, bag) {
+  const e = bag && bag.end, door = bag && bag.door;
+  if (!e) return items;
+  const out = [{ kind: 'text', text: e.lead }, { kind: 'choice', blockKey: 'carol', q: e.q, opts: e.opts.map((t, k) => ({ n: k + 1, t })), picked: door ? (door === 'open' ? 1 : 2) : 0, busy: !!door }];
+  return door ? out.concat(door === 'open' ? e.lines.map((text) => ({ kind: 'text', text })) : items) : out;
+}
+
 function methods() {
   const api = {
     /** 圣诞主题:接管通关过场(花环 → 卡 → 完成面板)。不是圣诞主题、试玩、探店日 → false,走原来的通关过场。 */
@@ -199,6 +207,8 @@ function methods() {
       const model = finaleModel(this), c = d.carolCtx, t0 = this._trail ? this._trail.startedAt() : 0, mins = t0 ? Math.round((Date.now() - t0) / 60000) : 0;
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
       if (mins > 0) model.time = Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
+      const b = d.carolBag;
+      if (b && b.door === 'open' && b.end) model.ending = model.endingShort = b.end.title;   // 结尾第 1 页:用钥匙开了门 = 库房里的圣诞
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
       return true;
@@ -278,7 +288,18 @@ function methods() {
       if (node.done) { this.continueNext(); return; }
       if (node.hasGame) this.openKitStart({ currentTarget: { dataset: { origin: 'sheet' } } }); else this.onSheetGoTap();
     },
-    onCarolBag(e) { this.setData({ carolBag: e.detail }); },
+    onCarolBag(e) {
+      const o = this.data.carolBag || {}, b = e.detail || {};
+      this.setData({ carolBag: b });
+      if ((o.door !== b.door || !o.end !== !b.end) && this.data.chapterFull && (this.data.chapter || {}).ending) this.openChapterFull();   // 钥匙到手 / 选过了:重铺结局章
+    },
+    _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
+    carolDoor(n) {
+      const c = this.selectComponent('#carolPick');
+      if (!c || this._carolDoorBusy) return;
+      this._carolDoorBusy = true;
+      c.door(n ? 'pass' : 'open').then(() => { this._carolDoorBusy = false; });
+    },
     onCarolDrop(e) { const c = this.selectComponent('#carolPick'); if (c && c.drop) c.drop(e.detail.id); },
     // 12-13 逻辑在主包 xmas-gate
     _xmasLight(nodes) { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.light(this, String((this._routeState || {}).sessionId || ''), nodes); },
@@ -287,4 +308,4 @@ function methods() {
   return api;
 }
 
-module.exports = { isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
+module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
