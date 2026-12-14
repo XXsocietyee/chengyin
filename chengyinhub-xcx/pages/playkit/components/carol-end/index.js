@@ -43,19 +43,25 @@ Component({
       const run = info.routeSessionId;
       if (!run) { this.done(); return; }
       // 没有排程(老后端 / 排程上线前走完的局)= 不放三页,也不出留一句,直接收尾页
-      C.req('/api/xmas-card/items', { routeSessionId: run }).then((r) => (r && r.plan ? this._shelf(r) : this.done()));
+      // 读失败:再试一次,还不行就用游玩页 carol-pick 已有的六格(info.bag);都没有 = 老后端 → 收尾页
+      const load = (again) => C.req('/api/xmas-card/items', { routeSessionId: run }).then((r) => {
+        if (r.plan) this._shelf(C.view(r));
+        else if (r._err !== undefined && again) load(false);
+        else if (r._err !== undefined && info.bag && info.bag.shelf) this._shelf(info.bag);
+        else this.done();
+      });
+      load(true);
       C.req('/api/xmas-card/wishes', { routeSessionId: run }).then((r) => {
         const list = ((r && r.list) || []).map((w, k) => ({ k, text: w.text || '', photo: w.photo || '', from: gate.cityName(w.cityCode) }));
-        this.setData({ wishes: list });
+        if (list.length) this.setData({ wishes: list }); else this.setData({ pages: this.data.pages.filter((p) => p !== 'wishes') });   // 没有别人的祝福:这一页不出
       });
       // 先报这一局跟了哪个幽灵(一局一次),回全国读数;没有结局码就只读数(原来在「树下留一句」弹窗里)
       const mine = info.endingKey;
       C.req(mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', mine ? { routeSessionId: run, ending: info.endingKey } : {})
         .then((d) => this.setData({ pulse: d && !d._err ? C.pulseLine(d) : '' }));
     },
-    _shelf(res) {
-      const v = C.view(res);
-      const shelf = (v.shelf.length ? v.shelf : []).map((it) => Object.assign(it, { hero: C.hero(it.id) }));
+    _shelf(v) {
+      const shelf = v.shelf.map((it) => Object.assign(it, { hero: C.hero(it.id) }));
       this.setData({ shelf, got: v.found.length, left: v.left });
       this._light();
     },
@@ -129,9 +135,10 @@ Component({
     _toShare() {
       if (this.data.shareShow || this._sharing) return;
       this._sharing = true;
+      const wait = this.data.msgShow && !this.data.reducedMotion ? OUT_MS : 0;   // 留一句收回去以后,分享卡才长出来
       this._closeMsg();
       // 分享前再读一次六件(背包里刚丢 / 结局前刚补齐的都算上)
-      C.req('/api/xmas-card/items', { routeSessionId: (this.data.info || {}).routeSessionId }).then((r) => { if (r && r.items) this._shelf(r); this._share(); });
+      C.req('/api/xmas-card/items', { routeSessionId: (this.data.info || {}).routeSessionId }).then((r) => { if (r.plan) this._shelf(C.view(r)); this._later(() => this._share(), wait); });
     },
     _share() {
       const n = this.data.shelf.length, open = this.data.left === 0, rm = this.data.reducedMotion;
@@ -152,8 +159,11 @@ Component({
     done() {
       if (this._done) return;
       this._done = true;
-      this.triggerEvent('done');
+      if (!this.data.shareShow || this.data.reducedMotion) { this.triggerEvent('done'); return; }
+      this.setData({ shareOut: true });   // 分享卡先收回,再进收尾页
+      this._later(() => this.triggerEvent('done'), OUT_MS);
     },
+    onMsgMask() { if (!this.data.text && !this.data.pick) this.skipMsg(); },   // 写了字 / 挑了照片:点空白、下拖、返回都不丢,只认「跳过」或发出
     /** 保存图:只画白卡(字标 + 六件拾得 + n/6、两行三格、城市 · 圣诞颂歌 · 日期 / 公里),按原型 318px 排版放大到 W 宽 */
     _image() {
       if (this._img) return Promise.resolve(this._img);

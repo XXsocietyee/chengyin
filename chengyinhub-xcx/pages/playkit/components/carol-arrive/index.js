@@ -7,6 +7,7 @@ Component({
   properties: {
     node: { type: Object, value: null },
     cover: { type: String, value: '' },
+    out: { type: Boolean, value: false },   // 页面 closeSheet 的 280ms 收起:走 .lk-popwrap--mo 的淡出
     chapter: { type: String, value: '' },
     far: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },

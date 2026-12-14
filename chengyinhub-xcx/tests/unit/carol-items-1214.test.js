@@ -91,7 +91,7 @@ test('到站:圣诞颂歌是一个弹窗,只有导航 / 我已到达,没有扫�
 
 test('拾得卡:弹出就记拾到(没处理 = 放进背包),丢下再记丢下;钥匙只有「放进背包」', () => {
   const js = read('pages/playkit/components/carol-pick/index.js')
-  assert.match(js, /this\._post\(id, 'found'\)/)
+  assert.match(js, /this\._post\(id, 'found', true\)/)
   assert.match(js, /it\.kind === 'key' \? \[\{ text: '放进背包', value: 'keep' \}\]/)
   assert.match(js, /onClose\(\) \{ this\._close\(\); \}/)
   const wxml = read('pages/playkit/components/carol-pick/index.wxml')
@@ -144,8 +144,8 @@ test('#3 重进走完的局:只圣诞颂歌、一局只放一次(本机按局记
   assert.match(fin, /if \(!XP\.isCarol\(String\(info\.runKey\)\.split\(':'\)\[0\]\) \|\| seen\[info\.runKey\]\) \{ this\.keepCard\(\); return; \}/)
   assert.match(fin, /wx\.setStorageSync\(K, seen\)/)
   const end = read('pages/playkit/components/carol-end/index.js')
-  assert.match(end, /\.then\(\(r\) => \(r && r\.plan \? this\._shelf\(r\) : this\.done\(\)\)\)/)
-  assert.match(end, /_toShare\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._share\(\); \}\);/)
+  assert.match(end, /if \(r\.plan\) this\._shelf\(C\.view\(r\)\);[\s\S]*?else this\.done\(\);/)
+  assert.match(end, /_toShare\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._later\(\(\) => this\._share\(\), wait\); \}\);/)
   assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{carol && carolCtx && !xmasFinale\.show\}\}"/)
 })
 
@@ -166,4 +166,51 @@ test('请求共用一处:网络失败提示一次,业务拒绝把原话交回', 
   opts.success({ code: 200, data: { plan: null } })
   assert.deepEqual(await q, { plan: null })
   global.getApp = () => ({ globalData: {} })
+})
+
+/* ---------- 设计 / 玩法审计修复 2026-12-14 ---------- */
+test('A2 页面忙(章节门 / 开始弹窗 / 站卡 / 离开确认)时拾得卡等着,一次只动一张', () => {
+  assert.match(read('pages/play/index.wxml'), /busy="\{\{chapterGate\.show \|\| kitStart\.show \|\| sheet\.show \|\| leavePop\.show\}\}"/)
+  const js = read('pages/playkit/components/carol-pick/index.js')
+  assert.match(js, /busy\(v\) \{ if \(!v\) this\._next\(\); \}/)
+  assert.match(js, /if \(this\.data\.busy \|\| this\._saving \|\| this\.data\.show \|\| this\.data\.cur\) return;/)
+})
+
+test('A9 拾到先悄悄存上再弹,n / 6 按存下的算;存不上 15 秒后再试,不弹「网络不好」', () => {
+  const js = read('pages/playkit/components/carol-pick/index.js')
+  assert.match(js, /this\._post\(id, 'found', true\)\.then\(\(ok\) => \{/)
+  assert.match(js, /const n = \(this\._res\.found \|\| \[\]\)\.length;/)
+  assert.match(js, /C\.req\('\/api\/xmas-card\/items', \{ routeSessionId: this\._run \}, true\)/)
+  assert.match(read('pages/playkit/utils/carol-items.js'), /fail: \(\) => \{ if \(!quiet\) toast\(/)
+})
+
+test('A3 / A4 留一句:写了字或挑了照片,点空白 / 下拖 / 返回都不丢;输入框 fixed', () => {
+  const wxml = read('pages/playkit/components/carol-end/index.wxml')
+  assert.match(wxml, /bind:close="onMsgMask"/)
+  assert.match(wxml, /<textarea class="ce-m__in" fixed="\{\{true\}\}"/)
+  assert.match(read('pages/playkit/components/carol-end/index.js'), /onMsgMask\(\) \{ if \(!this\.data\.text && !this\.data\.pick\) this\.skipMsg\(\); \}/)
+})
+
+test('A5 到站弹窗跟着站卡的 280ms 收起淡出;A10 关闭钮命中区 88rpx', () => {
+  assert.match(read('pages/playkit/components/carol-arrive/index.wxml'), /\{\{on && !out \? 'is-on' : ''\}\} \{\{out \? 'is-out' : ''\}\}/)
+  assert.match(read('pages/play/index.wxml'), /<cy-carol-arrive [^>]*out="\{\{sheetOut\}\}"/)
+  assert.match(read('pages/play/play-stage.wxss'), /\.ks__x::after \{[^}]*width: 88rpx; height: 88rpx;/)
+})
+
+test('A6 / A7 留一句收回去以后分享卡才出来,分享卡收回去以后才进收尾页;A8 读不到六件再试一次,再用游玩页的;A13 没有祝福不出那一页', () => {
+  const js = read('pages/playkit/components/carol-end/index.js')
+  assert.match(js, /const wait = this\.data\.msgShow && !this\.data\.reducedMotion \? OUT_MS : 0;/)
+  assert.match(js, /this\.setData\(\{ shareOut: true \}\);[\s\S]*?this\._later\(\(\) => this\.triggerEvent\('done'\), OUT_MS\);/)
+  assert.match(js, /else if \(r\._err !== undefined && again\) load\(false\);/)
+  assert.match(js, /info\.bag && info\.bag\.shelf\) this\._shelf\(info\.bag\)/)
+  assert.match(js, /pages: this\.data\.pages\.filter\(\(p\) => p !== 'wishes'\)/)
+})
+
+test('A12 用时按这一局的计时(暂停不算);A14 门的状态空值不算变化;B15 看不见的东西不换端点', () => {
+  const xp = read('pages/play/utils/xmas-play.js')
+  assert.match(xp, /this\._sessionClock \? this\._sessionClock\.elapsedSeconds\(\) : 0/)
+  assert.match(xp, /\(o\.door \|\| ''\) !== \(b\.door \|\| ''\)/)
+  const item = read('pages/playkit/components/carol-item/index.js')
+  assert.match(item, /if \(!this\._gone && this\._vis\) this\.setData/)
+  assert.match(item, /this\._io\.disconnect\(\)/)
 })

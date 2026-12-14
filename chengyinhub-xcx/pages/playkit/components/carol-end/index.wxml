@@ -55,13 +55,13 @@
   </view>
 
   <!-- 结束 → 留一句(代替原来收尾页上的「树下留一句」) -->
-  <proto-sheet wx:if="{{msgShow}}" show="{{msgShow}}" out="{{msgOut}}" neutral kicker="留一句" mask-id="ceMsgMask" reduced-motion="{{reducedMotion}}" bind:close="skipMsg">
+  <proto-sheet wx:if="{{msgShow}}" show="{{msgShow}}" out="{{msgOut}}" neutral kicker="留一句" mask-id="ceMsgMask" reduced-motion="{{reducedMotion}}" bind:close="onMsgMask">
     <view class="ce-m ce-m-tapsurface" catchtap="noop" hover-class="none">
       <view class="ce-m__seg" role="tablist">
         <view class="ce-m__o {{to === 'self' ? 'is-on' : ''}}" data-to="self" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'self'}}" hover-class="ce-on">给明年的自己</view>
         <view class="ce-m__o {{to === 'other' ? 'is-on' : ''}}" data-to="other" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'other'}}" hover-class="ce-on">给陌生人</view>
       </view>
-      <textarea class="ce-m__in" value="{{text}}" maxlength="40" placeholder="{{to === 'self' ? '写给明年的自己' : '写给另一座城市的陌生人'}}" placeholder-class="ce-m__ph" bindinput="onInput" aria-label="留一句" />
+      <textarea class="ce-m__in" fixed="{{true}}" value="{{text}}" maxlength="40" placeholder="{{to === 'self' ? '写给明年的自己' : '写给另一座城市的陌生人'}}" placeholder-class="ce-m__ph" bindinput="onInput" aria-label="留一句" />
       <view wx:if="{{picks.length}}" class="ce-m__phs">
         <view wx:for="{{picks}}" wx:key="*this" class="ce-m__t {{item === pick ? 'on' : ''}}" data-src="{{item}}" catchtap="togglePick" aria-role="checkbox" aria-checked="{{item === pick}}" aria-label="一起放这张照片" hover-class="ce-on"><image class="ce-m__ti" src="{{item}}" mode="aspectFill" /></view>
       </view>

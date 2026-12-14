@@ -1,4 +1,4 @@
-<view class="lk-popwrap lk-popwrap--mo {{on ? 'is-on' : ''}} {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{node.name}}">
+<view class="lk-popwrap lk-popwrap--mo {{on && !out ? 'is-on' : ''}} {{out ? 'is-out' : ''}} {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{node.name}}">
   <view class="lk-pop-mask" bindtap="close" aria-role="button" aria-label="关闭" hover-class="none"></view>
   <view class="lk-pop ks">
     <view class="ks__h"><view class="ks__hk"><text class="ks__t lk-title">{{node.placeNum ? '第 ' + node.placeNum + ' 站' : '第 ' + node.num + ' 站'}}</text><text wx:if="{{chapter}}" class="ks__c lk-dim">{{chapter}}</text></view><view class="ks__x" bindtap="close" aria-role="button" aria-label="关闭" hover-class="ca-on"><cy-icon name="close" size="31" /></view></view>

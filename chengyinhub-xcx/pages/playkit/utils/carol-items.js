@@ -98,11 +98,11 @@ function pulseLine(d) {
 }
 
 /** 圣诞颂歌这几个接口共用:200 → data;业务拒绝 → { _err: 原话 };网络失败 → 提示一次 + { _err: '' }(调用方不再弹) */
-function req(url, data) {
+function req(url, data, quiet) {
   return new Promise((resolve) => getApp().sendRequest({
     url, method: 'POST', data, hideLoading: true, silentError: true,
     success: (res) => resolve(res && res.code == 200 ? (res.data || {}) : { _err: (res && res.msg) || '' }),
-    fail: () => { toast('网络不好，稍后再试'); resolve({ _err: '' }); },
+    fail: () => { if (!quiet) toast('网络不好，稍后再试'); resolve({ _err: '' }); },
   }));
 }
 

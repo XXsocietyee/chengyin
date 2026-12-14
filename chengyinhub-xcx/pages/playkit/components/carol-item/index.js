@@ -24,10 +24,13 @@ Component({
       if (this.data.item && !this.data.src) this.setData({ src: C.sprite(this.data.item) });
       if (this.data.reducedMotion) return;
       // 漂浮:每 5.2s 换一个端点;delay(负秒)错开各件的节奏
-      const flip = () => { if (!this._gone) this.setData({ up: !this.data.up }); };
+      // 看不见(背包收起、翻到别页)就不换端点:不在后台每 5.2s setData
+      this._io = this.createIntersectionObserver().relativeToViewport();
+      this._io.observe('.ci', (r) => { this._vis = r.intersectionRatio > 0; });
+      const flip = () => { if (!this._gone && this._vis) this.setData({ up: !this.data.up }); };
       this._t = setTimeout(() => { flip(); this._iv = setInterval(flip, FLOAT_MS); }, 30 + (Math.abs(Number(this.data.delay) || 0) * 1000) % FLOAT_MS);
     },
-    detached() { this._gone = true; clearTimeout(this._t); clearInterval(this._iv); },
+    detached() { this._gone = true; clearTimeout(this._t); clearInterval(this._iv); if (this._io) this._io.disconnect(); },
   },
   methods: {
     onDown(e) {

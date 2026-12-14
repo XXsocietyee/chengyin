@@ -15,21 +15,23 @@ Component({
   properties: {
     ctx: { type: Object, value: null },
     look: { type: String, value: '' },
+    busy: { type: Boolean, value: false },   // 页面上别的弹层 / 章节门 / 收尾开着:先等它关
     reducedMotion: { type: Boolean, value: false },
   },
   data: { show: false, cur: null, kicker: '', acts: [] },
   observers: {
     ctx(c) { if (c && c.run) this._onCtx(c); },
+    busy(v) { if (!v) this._next(); },
   },
   lifetimes: {
-    detached() { this._gone = true; clearTimeout(this._t); },
+    detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); },
   },
   methods: {
     _onCtx(c) {
       if (this._run !== String(c.run)) {
         if (Date.now() < (this._wait || 0)) return;   // 上次没读到排程:退避后下一次 ctx 再读
         this._run = String(c.run); this._res = null; this._queue = []; this._prev = null;
-        C.req('/api/xmas-card/items', { routeSessionId: this._run }).then((res) => {
+        C.req('/api/xmas-card/items', { routeSessionId: this._run }, true).then((res) => {
           if (this._gone || this._run !== String(c.run)) return;
           if (res._err !== undefined) { this._run = null; this._back = Math.min(60000, (this._back || 2500) * 2); this._wait = Date.now() + this._back; return; }
           this._back = 0;
@@ -45,25 +47,36 @@ Component({
       if ((Number(c.stopsDone) || 0) > (Number(p.stopsDone) || 0)) hits.push('arrive');
       if ((Number(c.walked) || 0) - (Number(p.walkedAt) || 0) >= WALK_STEP_M) { hits.push('walk'); this._prev.walkedAt = c.walked; } else this._prev.walkedAt = p.walkedAt || 0;
       if ((Number(c.readP) || 0) > (Number(p.readP) || 0)) hits.push('read');
-      const found = (this._res.found || []).map((f) => f.id).concat(this._queue || []).concat(this.data.cur ? [this.data.cur.id] : []);
+      const found = (this._res.found || []).map((f) => f.id).concat(this._queue || []).concat(this.data.cur ? [this.data.cur.id] : [], this._ready ? [this._ready.id] : []);
       hits.forEach((t) => C.due(this._res.plan, found, c, t).forEach((id) => { if (found.indexOf(id) < 0) { found.push(id); this._queue.push(id); } }));
       this._next();
     },
+    /** 一次只一张:先把「拾到」存上(悄悄存,失败 15 秒后再试,不弹提示),存上了才弹,n / 6 按存下的算;页面忙就等 */
     _next() {
-      if (this.data.show || this.data.cur || !(this._queue || []).length) return;
-      const id = this._queue.shift();
-      const it = (this._res.items || []).find((x) => x.id === id);
-      if (!it) { this._next(); return; }
-      const n = (this._res.found || []).length + 1;
-      this.setData({ show: true, cur: it, kicker: '拾得 · ' + Math.min(n, C.SIZE) + ' / ' + C.SIZE,
-        acts: it.kind === 'key' ? [{ text: '放进背包', value: 'keep' }] : [{ text: '丢下', value: 'drop', ghost: true }, { text: '放进背包', value: 'keep' }] });
-      haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
-      this._post(id, 'found');
+      if (this.data.busy || this._saving || this.data.show || this.data.cur) return;
+      const it = this._ready;
+      if (it) {
+        this._ready = null;
+        const n = (this._res.found || []).length;
+        this.setData({ show: true, cur: it, kicker: '拾得 · ' + Math.min(n, C.SIZE) + ' / ' + C.SIZE,
+          acts: it.kind === 'key' ? [{ text: '放进背包', value: 'keep' }] : [{ text: '丢下', value: 'drop', ghost: true }, { text: '放进背包', value: 'keep' }] });
+        haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
+        return;
+      }
+      if (!(this._queue || []).length) return;
+      const id = this._queue.shift(), next = (this._res.items || []).find((x) => x.id === id);
+      if (!next) { this._next(); return; }
+      this._saving = true;
+      this._post(id, 'found', true).then((ok) => {
+        this._saving = false;
+        if (ok) this._ready = next; else { this._queue.unshift(id); clearTimeout(this._rt); this._rt = setTimeout(() => this._next(), 15000); return; }
+        this._next();
+      });
     },
-    _post(id, act) {
+    _post(id, act, quiet) {
       const place = String(((this.data.ctx || {}).place) || '');
       const seq = this._seq = (this._seq || 0) + 1;   // 先发后到的旧回包不盖新的
-      return C.req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }).then((st) => {
+      return C.req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }, quiet).then((st) => {
         if (st._err !== undefined || this._gone) return false;
         if (seq !== this._seq) return true;
         this._res = Object.assign({}, this._res, st);

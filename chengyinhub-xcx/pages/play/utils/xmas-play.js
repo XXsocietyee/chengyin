@@ -204,10 +204,10 @@ function methods() {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
       collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
-      const model = finaleModel(this), c = d.carolCtx, t0 = this._trail ? this._trail.startedAt() : 0, mins = t0 ? Math.round((Date.now() - t0) / 60000) : 0;
+      const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._sessionClock ? this._sessionClock.elapsedSeconds() : 0) / 60);   // 用时 = 这一局的计时(暂停不算)
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
       if (mins > 0) model.time = Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
-      const b = d.carolBag;
+      const b = model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
       if (b && b.door === 'open' && b.end) model.ending = model.endingShort = b.end.title;   // 结尾第 1 页:用钥匙开了门 = 库房里的圣诞
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -291,7 +291,7 @@ function methods() {
     onCarolBag(e) {
       const o = this.data.carolBag || {}, b = e.detail || {};
       this.setData({ carolBag: b });
-      if ((o.door !== b.door || !o.end !== !b.end) && this.data.chapterFull && (this.data.chapter || {}).ending) this.openChapterFull();   // 钥匙到手 / 选过了:重铺结局章
+      if (((o.door || '') !== (b.door || '') || !o.end !== !b.end) && this.data.chapterFull && (this.data.chapter || {}).ending) this.openChapterFull();   // 钥匙到手 / 选过了:重铺结局章
     },
     _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
     carolDoor(n) {
