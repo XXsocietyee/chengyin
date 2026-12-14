@@ -15,12 +15,12 @@ Component({
     delay: { type: Number, value: 0 },    // 漂浮错开的相位(秒,负数)
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { src: '', pos: C.framePos(C.FRONT), up: false },
+  data: { src: '', pos: C.framePos(C.FRONT), up: false, still: false },
   observers: {
     item(id) {
       this._drag = null;
       this._f = C.FRONT;
-      this.setData({ src: id ? C.sprite(id) : '', pos: C.framePos(C.FRONT) });
+      this.setData({ src: id ? C.sprite(id) : '', pos: C.framePos(C.FRONT), still: false });
     },
   },
   lifetimes: {
@@ -38,8 +38,14 @@ Component({
     detached() { this._gone = true; clearTimeout(this._t); clearInterval(this._iv); if (this._io) this._io.disconnect(); },
   },
   methods: {
+    onSpriteError(e) {
+      const { item, src, still } = this.data;
+      if (!item || still || e.currentTarget.dataset.src !== src) return;
+      this._drag = null;
+      this.setData({ src: C.hero(item), still: true });
+    },
     onDown(e) {
-      if (!this.data.turn) return;
+      if (!this.data.turn || this.data.still) return;
       const t = e.touches && e.touches[0];
       this._drag = t ? { x: t.clientX, f: this._f } : null;
     },
