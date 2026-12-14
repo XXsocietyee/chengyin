@@ -9,6 +9,11 @@ const MARKER_DIR = '/subpackageJourney/images/xmas-markers/'
 const NAVY = '#0B1230' /* ds-ok: 原生地图 polyline 不支持 CSS token,取原型路线描边色 */
 const CREAM = '#F7F1E3' /* ds-ok: 同上,原型路线外描边 */
 const DIM_ALPHA = '4D' // 没选中的路线压到 30%
+/* 2026-12-14 业主「路线颜色太亮」:原型 XROUTE_COL(#7CC8FF / #FF8FB1 / #B9A2FF / #7FE3C4,饱和度 100%,外加整圈光晕)
+   换成贴深蓝底图与圣诞色(奶油 / 金 / 冬青红)的低饱和档:霜蓝、莓果玫瑰、薰衣草、松针绿、暖金、雾白。按路线序号取,
+   面板卡左边条、字母圆、地图折线、起点字母同一色;数据里的 r.colour(生成器写的原型色)不再上屏。 */
+const ROUTE_TONES = ['#8FB0D3', '#D598A3', '#ADA3D1', '#8DBFA9', '#D9BE8C', '#C5CAD6'] /* ds-ok 原生地图折线 / 烘图 SVG 不读 CSS token */
+const tone = (i) => ROUTE_TONES[i % ROUTE_TONES.length]
 const RESUME_KEY = 'cy_xmas_last_run'
 const CARDS_KEY = 'cy_xmas_cards_v1'
 const COL_KEY = 'cy_xmas_col_v1'   // 图鉴:玩家页(xmas-play.js)走完一站记 城id:树短名(原型 XCOL,只在本机)
@@ -45,10 +50,16 @@ function cityHead(c, col) {
 /** 面板路线卡(原型 .xr):字母圆、名字、走路读数、适合谁(绿)。 */
 function routeCards(c) {
   return c.routes.map((r, i) => ({
-    i, id: r.id, letter: letter(i), colour: r.colour, name: r.name,
+    i, id: r.id, letter: letter(i), colour: tone(i), name: r.name,
     meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树' + (r.paid.length ? ' · 含 ' + r.paid.length + ' 处收费' : ''),
     fit: r.fit,
   }))
+}
+
+/** 2026-12-14 业主:只有一条路线的城不需要地图选路线 —— 点城直接去这条路线的主题页(和「选择这条路线」同一个地址)。
+ *  多条路线返回空串,照旧进城市地图。 */
+function soloRouteUrl(c) {
+  return c && c.routes.length === 1 && c.routes[0].topicId ? '/pages/topic/index/index?id=' + c.routes[0].topicId : ''
 }
 
 /** 选中路线的说明(原型 pick → .xd__hd / .xd__from / .xd__facts / .xd__stops)。 */
@@ -62,7 +73,7 @@ function routeDetail(c, i) {
   if (r.old) facts.push({ k: 'old', t: r.old + ' 处是往年信息，以现场为准' })
   if (r.cold) facts.push({ k: 'cold', t: r.cold })
   return {
-    i, id: r.id, topicId: r.topicId, letter: letter(i), colour: r.colour, name: r.name,
+    i, id: r.id, topicId: r.topicId, letter: letter(i), colour: tone(i), name: r.name,
     meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树',
     from: '从 ' + r.from + ' 出发' + (r.how ? ' · ' + r.how : ''),
     facts,
@@ -111,9 +122,9 @@ function mapSlot(c, sel, col, sheetPx, topPx) {
   const shop = (BOOK.cities[c.id] || { t: {} }).t
   return {
     city: c.id, sel: s, tree3d: TREE3D,
-    routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: r.colour, on: s < 0 || s === i,
+    routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: tone(i), on: s < 0 || s === i,
       line: r.line.map(([lng, lat]) => toMap(c, lng, lat)), start: startOf(c, r), stops: r.stops.map((ti) => c.trees[ti].id) })),
-    starts: c.routes.map((r, i) => { const q = startOf(c, r), p = [q.lng, q.lat]; return { i, letter: letter(i), colour: r.colour, on: s === i, lng: p[0], lat: p[1] } }),
+    starts: c.routes.map((r, i) => { const q = startOf(c, r), p = [q.lng, q.lat]; return { i, letter: letter(i), colour: tone(i), on: s === i, lng: p[0], lat: p[1] } }),
     trees: c.trees.map((t, ti) => {
       const n = s >= 0 ? c.routes[s].stops.indexOf(ti) : -1, x = shop[t.id] || [], p = toMap(c, t.lng, t.lat)
       return { id: t.id, name: t.n.slice(0, 10), lng: p[0], lat: p[1], n: n >= 0 ? n + 1 : 0, dim: s >= 0 && n < 0,
@@ -131,7 +142,7 @@ function polylines(c, sel) {
     const on = sel < 0 || sel === i
     return {
       points: r.line.map(([lng, lat]) => pt(lng, lat)),
-      color: on ? r.colour : r.colour + DIM_ALPHA,
+      color: on ? tone(i) : tone(i) + DIM_ALPHA,
       width: on ? (sel === i ? 7 : 5) : 3,
       borderColor: on ? CREAM : NAVY,
       borderWidth: on ? 2 : 1,
@@ -255,4 +266,4 @@ function cityHidden(c) { return !!(c && (c.hidden || (HIDDEN_PAGE[c.id] && !DATA
 function isHiddenCity(id) { const c = DATA.cities.find((x) => x.id === id); return c ? !!c.hidden : !!HIDDEN_PAGE[id] }
 function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
 
-module.exports = { treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
