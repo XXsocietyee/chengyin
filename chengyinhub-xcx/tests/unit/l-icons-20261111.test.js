@@ -70,7 +70,7 @@ test('章节门:开场 / 完成屏的章节号都按圆点拼(dots),不再放章
   const src = read('pages/playkit/components/chapter-flip/index.js')
   assert.match(src, /_assembleLogo\(instant\) \{[\s\S]*silver: true, cell: 5, tile: 4\.3/, '通关银色标志仍是方块,不走 dots')
   assert.match(read('pages/play/index.wxml'), /<cy-chapter-flip[^>]*look="\{\{chapterGate\.look\}\}"/)
-  assert.match(read('pages/play/index.js'), /look: this\._look \? \{ style: this\._look\.style, palette: this\._look\.palette \|\| '', gate: this\._look\.gate \|\| '', legacy: !!this\._look\.legacy \} : null/)   // proto-1208 theme:带上作者单选的章节开场款式(look.gate)
+  assert.match(read('pages/play/index.js'), /look: this\.data\.carol \? \{ style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' \} : this\._look \? \{ style: this\._look\.style, palette: this\._look\.palette \|\| '', gate: this\._look\.gate \|\| '', legacy: !!this\._look\.legacy \} : null/)   // proto-1208 theme:带上作者单选的章节开场款式(look.gate)
 })
 
 test('小屏也不出章节印;减少动态效果没有亮波', () => {
