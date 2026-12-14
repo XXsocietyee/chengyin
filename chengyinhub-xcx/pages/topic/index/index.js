@@ -2615,6 +2615,11 @@ Page({
     const route = routePreview.build(chaptersList, { mapKind });
     // L06-071:路线来源提示只有广场路线卡展示,主题页不写这一项
     delete route.routeSourceText;
+    // 2026-12-14 业主「票务页地图也是深色」:layer-style 不能热改,底图样式必须和 routeReady 同一次 setData 落下,
+    // 否则地图先按初始 white 建好,后面的主题外观样式不生效
+    const routeStyle = routeMapStyleOf(info);
+    route.mapSubkey = routeStyle.mapSubkey;
+    route.mapLayerStyle = routeStyle.mapLayerStyle;
     this.setData(route, () => { if (String(this.data.activeTab) === '2') this._later(400, () => this._fitRouteMap()); });
     // 2026-11-22 owner:玩家看到的路线跟主题配色(预览 / 商家 / 没设配色仍是原来的墨线,不再 setData)
     const lines = info ? routeMapLines(this.data.routePolyline, info.lookJson, routeMapPreview(info)) : null;

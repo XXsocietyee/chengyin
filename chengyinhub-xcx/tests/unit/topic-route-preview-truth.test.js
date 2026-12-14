@@ -15,10 +15,14 @@ const routePreview = require('../../pages/topic/utils/topic-route-preview.js');
 const mapStyle = require('../../utils/map-style.js');
 const previewFn = source.match(/^function routeMapPreview\(info\) \{.*\}$/m);
 assert.ok(previewFn, 'routeMapPreview 仍在页面顶部定义');
-const runtime = new Function('haversine', 'distanceText', 'routePreview', 'routeMapKind', 'routeMapLines', 'isMerchantView',
+// 2026-12-14 业主「票务页地图也是深色」:buildRouteMap 把底图样式(routeMapStyleOf)和 routeReady 同一次 setData 落下;切片注入页面顶部的真实实现。
+const styleFn = source.match(/^function routeMapStyleOf\(info\) \{[\s\S]*?\n\}$/m);
+assert.ok(styleFn, 'routeMapStyleOf 仍在页面顶部定义');
+const runtime = new Function('haversine', 'distanceText', 'routePreview', 'routeMapKind', 'routeMapLines', 'isMerchantView', 'mapStyleFor',
+  styleFn[0] + '\n' +
   previewFn[0] + '\n' + helpers + '\nreturn { walk: walkText, build: function(chaptersList) {'
   + source.slice(source.indexOf('{', start) + 1, end) + '\n} };')(geo.haversine, geo.distanceText, routePreview,
-  mapStyle.routeMapKind, mapStyle.routeMapLines, () => false);
+  mapStyle.routeMapKind, mapStyle.routeMapLines, () => false, mapStyle.mapStyleFor);
 const build = runtime.build;
 const nodes = [{ latitude: '31', longitude: '121' }, { latitude: '31.1', longitude: '121.1' }];
 const geometry = JSON.stringify(nodes);
@@ -36,6 +40,9 @@ test('道路与直线分段，章节之间不偷偷连成道路', () => {
   // AUDIT-1122 L06-071:来源提示只在广场路线卡显示,主题页不再写;来源文案仍由 build 产出
   assert.equal(data.routeSourceText, undefined);
   assert.match(routePreview.build(chapters).routeSourceText, /章间未规划/);
+  // 2026-12-14 业主:路线地图挂载那一次 setData 就带玩家底图(layer-style 不能热改)
+  const dark = mapStyle.playerMapStyle();
+  assert.deepEqual([data.mapSubkey, data.mapLayerStyle], [dark.subkey, dark.layerStyle]);
 });
 test('损坏或缺点的道路整段退为虚线，不跳过断点连线', () => {
   for (const routeGeometry of ['invalid', '[null]', JSON.stringify([nodes[0], null, nodes[1]])]) {

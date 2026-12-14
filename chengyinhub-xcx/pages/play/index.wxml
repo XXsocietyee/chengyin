@@ -129,12 +129,12 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
      而 104rpx 本身就压在胶囊底下 —— 「更多」被吃掉半个字就是这么来的。 -->
 <!-- 顶部输入地址(§6.1):白框是唯一入口,铺在每一张地图上,四个模式共用同一件。
      自由探索首屏(卡包 → 六宫格,下面 .fx 那张整屏 scroll-view)不是地图,不挂它(9-24 用户:卡包上面不能有搜索框)。
-     它占住胶囊底下那条位置带,所以下面的提示栈整体让到 .play-topstack 的 searchTop 之后。 -->
-<cy-map-address-search wx:if="{{!screen && !showJournal && !showFinish && !chapterFull && !allDone && !topicCompleted && mode!=2}}" dark="{{true}}"
+     2026-12-14 业主:默认收起成胶囊那一行左侧的圆钮(同 roam compact);试玩态左上是返回,圆钮让到返回下方。 -->
+<cy-map-address-search wx:if="{{!screen && !showJournal && !showFinish && !chapterFull && !allDone && !topicCompleted && mode!=2}}" dark="{{true}}" compact compact-top="{{isPreview ? chrome.contentTop : chrome.actionTop}}"
                        top="{{chrome.contentTop}}" places="{{searchPlaces}}" placeholder="输入地址"
                        bind:pick="onSearchPick" />
 
-<view class="play-topstack" wx:if="{{!screen && !showJournal && !showFinish}}" style="top:{{chrome.contentTop + (lead.exists && lead.freeEntry && lead.ended ? 0 : 56)}}px">
+<view class="play-topstack" wx:if="{{!screen && !showJournal && !showFinish}}" style="top:{{chrome.contentTop + (isPreview ? 40 : 0)}}px">
   <!-- 章节条(cy-play-header)与读数芯片(cy-play-hud)已按新稿删除:
        它们说的是同两件事(章节名 / 进度),新稿里都归底部那张 .pcard 了 —— 一屏两份正是要改掉的毛病。
        各自承载过的入口去处:「更多」→ .pbar 的上滑横杠;用时与完成数 → .pcard 的暂停态读数。
