@@ -27,14 +27,15 @@ test('P-13/C-12:自由探索进行中不显示带队条，结束时显示结果�
   const spacer = wxml.match(/class="fx"[\s\S]*?style="padding-top:\{\{([^}]*)\}\}px"/)[1]
   const top = wxml.match(/class="play-topstack"[^>]*style="top:\{\{([^}]*)\}\}px"/)[1]
   const cases = [
-    [{ exists: true, freeEntry: true, status: 2, ended: false }, false, 0, 56],
+    // 2026-12-14 业主:地址框默认收起成胶囊行左侧圆钮,状态条不再为它让 56px(试玩态另见 play-special-case-contract)
+    [{ exists: true, freeEntry: true, status: 2, ended: false }, false, 0, 0],
     [{ exists: true, freeEntry: true, status: 3, ended: true }, true, 64, 0],
-    [{ exists: true, freeEntry: false, status: 2, ended: false }, true, 64, 56],
-    [{ exists: true, freeEntry: false, status: 3, ended: true }, true, 64, 56],
-    [{ exists: false, freeEntry: true, status: 3, ended: true }, false, 0, 56],
+    [{ exists: true, freeEntry: false, status: 2, ended: false }, true, 64, 0],
+    [{ exists: true, freeEntry: false, status: 3, ended: true }, true, 64, 0],
+    [{ exists: false, freeEntry: true, status: 3, ended: true }, false, 0, 0],
   ]
   for (const [lead, visible, space, offset] of cases) {
-    const input = { hud: context.module.exports, couponToast: '', screen: '', leadLoadError: false, lead, chrome: { contentTop: 94 } }
+    const input = { hud: context.module.exports, couponToast: '', screen: '', leadLoadError: false, lead, isPreview: false, chrome: { contentTop: 94 } }
     assert.equal(vm.runInNewContext(banner, input), visible, JSON.stringify(lead))
     assert.equal(vm.runInNewContext(spacer, input), 94 + space, JSON.stringify(lead))
     assert.equal(vm.runInNewContext(top, input), 94 + offset, JSON.stringify(lead))
