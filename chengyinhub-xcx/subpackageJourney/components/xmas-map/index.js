@@ -20,31 +20,20 @@ const CASE = '#F7F1E3'; /* ds-ok 原型路线奶油外描边(SVG 不读 CSS toke
 const CORE = '#0B1230'; /* ds-ok 原型路线深蓝芯 */
 const CAM_MS = 1000;   // 换镜头时长,与 index.wxss .xm__cam.anim / .xmk / .xst 的 1s 一致
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-/** ASCII → base64(SVG 只有数字、颜色和英文属性;小程序没有 btoa) */
+/** ASCII → base64(小程序没有 btoa);先补到 3 的倍数再把尾部换成 = */
 function b64(str) {
-  let out = '';
-  for (let i = 0; i < str.length; i += 3) {
-    const a = str.charCodeAt(i); const b = str.charCodeAt(i + 1); const c = str.charCodeAt(i + 2);
-    const n = (a << 16) | ((b || 0) << 8) | (c || 0);
-    out += B64[(n >> 18) & 63] + B64[(n >> 12) & 63] + (isNaN(b) ? '=' : B64[(n >> 6) & 63]) + (isNaN(c) ? '=' : B64[n & 63]);
-  }
-  return out;
+  const pad = (3 - str.length % 3) % 3; let out = ''; const s = str + '\0\0'.slice(0, pad);
+  for (let i = 0; i < s.length; i += 3) { const n = s.charCodeAt(i) << 16 | s.charCodeAt(i + 1) << 8 | s.charCodeAt(i + 2); out += B64[n >> 18 & 63] + B64[n >> 12 & 63] + B64[n >> 6 & 63] + B64[n & 63]; }
+  return out.slice(0, out.length - pad) + '=='.slice(0, pad);
 }
-/** 一条路线 = 一根连续折线:去掉重合点,圆角接头 + 圆头,三层描边(奶油边 / 深蓝芯 / 路线色)叠在同一张图里,
- *  选中的再在最底下垫一圈同色柔光;没选中的(别的路线被选中时)只留细芯和色线。 */
+/** 一条路线 = 一根连续折线(去重合点,圆角接头 + 圆头);层 = [颜色, 宽, 不透明度]:hi 垫同色柔光,off 只留细芯和色线 */
 function routeSvg(pts, w, h, colour, state) {
-  const q = [];
-  pts.forEach((p) => { const l = q[q.length - 1]; if (!l || Math.hypot(p.x - l.x, p.y - l.y) >= 0.5) q.push(p); });
-  if (q.length < 2) return '';
-  const P = q.map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1)).join(' ');
-  const line = (stroke, width, op) => "<polyline points='" + P + "' stroke='" + stroke + "' stroke-width='" + width + "'" + (op < 1 ? " stroke-opacity='" + op + "'" : '') + '/>';
-  const body = state === 'off'
-    ? line(CORE, 5, 0.7) + line(colour, 2.5, 1)
-    : (state === 'hi' ? line(colour, 16, 0.16) + line(CASE, 10, 0.45) + line(CORE, 8, 1) + line(colour, 5, 1)
-      : line(CASE, 9, 0.45) + line(CORE, 7, 1) + line(colour, 4.5, 1));
-  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + Math.round(w) + "' height='" + Math.round(h) + "' viewBox='0 0 " + Math.round(w) + ' ' + Math.round(h) +
-    "'><g fill='none' stroke-linecap='round' stroke-linejoin='round'>" + body + '</g></svg>';
-  return 'data:image/svg+xml;base64,' + b64(svg);
+  const P = pts.filter((p, k) => !k || Math.hypot(p.x - pts[k - 1].x, p.y - pts[k - 1].y) >= 0.5).map((p) => p.x.toFixed(1) + ',' + p.y.toFixed(1));
+  if (P.length < 2) return '';
+  const L = state === 'off' ? [[CORE, 5, 0.7], [colour, 2.5, 1]] : (state === 'hi' ? [[colour, 16, 0.16], [CASE, 10, 0.45], [CORE, 8, 1], [colour, 5, 1]] : [[CASE, 9, 0.45], [CORE, 7, 1], [colour, 4.5, 1]]);
+  w = Math.round(w); h = Math.round(h);
+  return 'data:image/svg+xml;base64,' + b64(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><g fill='none' stroke-linecap='round' stroke-linejoin='round'>` +
+    L.map((l) => `<polyline points='${P.join(' ')}' stroke='${l[0]}' stroke-width='${l[1]}' stroke-opacity='${l[2]}'/>`).join('') + '</g></svg>');
 }
 /** 镜头 → 它在屏上的仿射参数(每个轴:屏坐标 = o + 墨卡托 × k) */
 function camAxis(v, sx, sy) {

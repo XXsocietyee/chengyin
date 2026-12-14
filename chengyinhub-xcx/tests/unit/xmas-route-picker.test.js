@@ -21,36 +21,27 @@ test('10 座城的卡片(隐藏城市不出,2026-12-08 起只剩哈尔滨);每�
   assert.equal(cards.length, 10)
   for (const id of ['hrb']) assert.ok(!picker.cities().some((c) => c.id === id), id)
   for (const c of picker.cities()) assert.ok(c.routes.length >= 1 && c.routes.length <= 4, c.id)
-  for (const f of ['d-dim.png'].concat([0, 1, 2, 3].flatMap((c) => ['s-' + c + '.png', 'd-' + c + '.png'].concat([1, 2, 3, 4, 5, 6, 7, 8].map((k) => 'n-' + c + '-' + k + '.png'))))) {
-    assert.ok(fs.existsSync(path.join(XCX, 'subpackageJourney/images/xmas-markers', f)), f)
-  }
+  // 2026-12-14 包体:原生 <map> 用的 images/xmas-markers 标记图已删(城市页用烘图 xmas-map)
+  assert.ok(!fs.existsSync(path.join(XCX, 'subpackageJourney/images/xmas-markers')))
   for (const c of picker.cities()) for (const r of c.routes) assert.ok(r.stops.length <= 8, r.id + ' numbered pins go to 8')
 })
 
-test('整城视图:每条路线一条粗描边折线 + 起点字母 + 树点;选中一条:只它亮、树按顺序编号、别的变灰', () => {
+// 2026-12-14 包体:原生 <map> 的 polylines / markers 删除,改核对烘图地图层的绑定(mapSlot);路线色改按序号取低饱和 ROUTE_TONES
+test('整城视图:每条路线一条折线 + 起点字母 + 树点;选中一条:只它亮、树按顺序编号、别的变灰', () => {
   const c = picker.city('hk')   // 2026-12-07 起上海只剩 1 条路线,用 4 条路线的香港
-  const all = picker.polylines(c, -1)
-  assert.equal(all.length, c.routes.length)
-  // 2026-12-14 业主「路线颜色太亮」:折线色不再取数据里的原型色(r.colour),改按序号取低饱和的 ROUTE_TONES
-  for (const [i, p] of all.entries()) { assert.equal(p.color, picker.ROUTE_TONES[i]); assert.ok(p.borderWidth >= 2 && p.width >= 5) }
-  const m0 = picker.markers(c, -1)
-  assert.equal(m0.filter((m) => m.id >= 1000 && m.id < 2000).length, c.routes.length)
-  const sel = picker.polylines(c, 1)
-  assert.ok(sel[1].width > sel[0].width)
-  assert.ok(/4D$/.test(sel[0].color))
-  const m1 = picker.markers(c, 1)
-  const numbered = m1.filter((m) => /\/n-1-\d\.png$/.test(m.iconPath))
-  assert.equal(numbered.length, c.routes[1].stops.length)
-  assert.equal(m1.filter((m) => m.id >= 1000 && m.id < 2000).length, 0, '选中后不画起点字母')
-  assert.ok(m1.some((m) => /d-dim\.png$/.test(m.iconPath)))
+  const all = picker.mapSlot(c, -1, {}, 300, 88)
+  assert.equal(all.routes.length, c.routes.length)
+  for (const [i, r] of all.routes.entries()) { assert.equal(r.colour, picker.ROUTE_TONES[i]); assert.ok(r.on && r.line.length >= 2) }
+  assert.equal(all.starts.length, c.routes.length)
+  const sel = picker.mapSlot(c, 1, {}, 300, 88)
+  assert.deepEqual(sel.routes.map((r) => r.on), c.routes.map((_, i) => i === 1))
+  assert.equal(sel.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
+  assert.ok(sel.trees.some((t) => t.dim))
 })
 
 test('点标记 / 点线 → 选中哪条路线', () => {
   const c = picker.city('hk')
-  assert.equal(picker.routeOfMarker(c, 1002, -1), 2)
-  const ti = c.routes[3].stops[0]
-  assert.equal(picker.routeOfMarker(c, 2000 + ti, 3), 3)
-  assert.equal(picker.routeOfMarker(c, 99999, -1), -1)
+  // 2026-12-14 包体:routeOfMarker 随原生标记删除(烘图地图层的点树 / 点起点由 city/index.js onMapTree / onMapRoute 处理)
   const [lng, lat] = c.routes[0].line[Math.floor(c.routes[0].line.length / 2)]
   assert.equal(picker.routeNear(c, lng, lat, 5), 0)
   assert.equal(picker.routeNear(c, lng + 1, lat + 1, 50), -1)

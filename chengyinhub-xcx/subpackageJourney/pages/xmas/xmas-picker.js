@@ -5,10 +5,6 @@ const DATA = require('../../data/xmas-tree-hunt.js')
 const BOOK = require('./xmas-book.js')
 const mapStyle = require('../../../utils/map-style.js')
 
-const MARKER_DIR = '/subpackageJourney/images/xmas-markers/'
-const NAVY = '#0B1230' /* ds-ok: 原生地图 polyline 不支持 CSS token,取原型路线描边色 */
-const CREAM = '#F7F1E3' /* ds-ok: 同上,原型路线外描边 */
-const DIM_ALPHA = '4D' // 没选中的路线压到 30%
 /* 2026-12-14 业主「路线颜色太亮」:原型 XROUTE_COL(#7CC8FF / #FF8FB1 / #B9A2FF / #7FE3C4,饱和度 100%,外加整圈光晕)
    换成贴深蓝底图与圣诞色(奶油 / 金 / 冬青红)的低饱和档:霜蓝、莓果玫瑰、薰衣草、松针绿、暖金、雾白。按路线序号取,
    面板卡左边条、字母圆、地图折线、起点字母同一色;数据里的 r.colour(生成器写的原型色)不再上屏。 */
@@ -136,54 +132,7 @@ function mapSlot(c, sel, col, sheetPx, topPx) {
 
 const pt = (lng, lat) => ({ longitude: lng, latitude: lat })
 
-/** 折线:每条路线自己的颜色,奶油色粗描边;选中一条时其余压暗、变细。 */
-function polylines(c, sel) {
-  return c.routes.map((r, i) => {
-    const on = sel < 0 || sel === i
-    return {
-      points: r.line.map(([lng, lat]) => pt(lng, lat)),
-      color: on ? tone(i) : tone(i) + DIM_ALPHA,
-      width: on ? (sel === i ? 7 : 5) : 3,
-      borderColor: on ? CREAM : NAVY,
-      borderWidth: on ? 2 : 1,
-      level: 'abovebuildings',
-    }
-  })
-}
-
-/** 标记:id 编码 = 路线起点 1000+i,树 2000+树序号。整城:起点字母 + 小点;选中:这条路线的树按顺序编号,别的树变灰点。 */
-function markers(c, sel) {
-  const out = []
-  const owner = c.trees.map((_, ti) => c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0))
-  c.trees.forEach((t, ti) => {
-    const order = sel >= 0 ? c.routes[sel].stops.indexOf(ti) : -1
-    const ci = owner[ti] < 0 ? 0 : owner[ti] % 4
-    const icon = order >= 0 ? 'n-' + (sel % 4) + '-' + Math.min(order + 1, 8) + '.png' : sel >= 0 ? 'd-dim.png' : 'd-' + ci + '.png'
-    const size = order >= 0 ? 28 : 14
-    out.push({ id: 2000 + ti, longitude: t.lng, latitude: t.lat, width: size, height: size, anchor: { x: 0.5, y: 0.5 },
-      iconPath: MARKER_DIR + icon, zIndex: order >= 0 ? 30 + order : 5,
-      ariaLabel: (order >= 0 ? '第 ' + (order + 1) + ' 棵，' : '') + t.n })
-  })
-  if (sel < 0) {
-    c.routes.forEach((r, i) => {
-      const first = c.trees[r.stops[0]]
-      out.push({ id: 1000 + i, longitude: first.lng, latitude: first.lat, width: 32, height: 32, anchor: { x: 0.5, y: 0.5 },
-        iconPath: MARKER_DIR + 's-' + (i % 4) + '.png', zIndex: 50, ariaLabel: '路线 ' + letter(i) + '：' + r.name })
-    })
-  }
-  return out
-}
-
-/** 点到的标记属于哪条路线:起点直接是那条;树 = 当前选中路线里有它就留在当前,否则第一条经过它的路线。 */
-function routeOfMarker(c, markerId, sel) {
-  const id = Number(markerId)
-  if (id >= 1000 && id < 2000) return c.routes[id - 1000] ? id - 1000 : -1
-  const ti = id - 2000
-  if (!c.trees[ti]) return -1
-  if (sel >= 0 && c.routes[sel].stops.indexOf(ti) >= 0) return sel
-  return c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0)
-}
-
+/* 2026-12-14 包体:原生 <map> 时代的 polylines / markers / routeOfMarker 与 images/xmas-markers 标记图删除(城市页 12-07 起用烘图 xmas-map,无人引用)。 */
 /** 点在地图空白处:离点最近的路线(米),在 maxM 之内才算点中;原型是 12 px 容差,这里按当前比例尺换成米。 */
 function routeNear(c, lng, lat, maxM) {
   const kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540
@@ -266,4 +215,4 @@ function cityHidden(c) { return !!(c && (c.hidden || (HIDDEN_PAGE[c.id] && !DATA
 function isHiddenCity(id) { const c = DATA.cities.find((x) => x.id === id); return c ? !!c.hidden : !!HIDDEN_PAGE[id] }
 function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
 
-module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, polylines, markers, routeOfMarker, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
