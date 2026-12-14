@@ -11,6 +11,7 @@ const merchantTheme = require('../../../../utils/merchant-theme.js');
 const subscribe = require('../../../../utils/subscribe.js');
 const discoverNav = require('../../../../utils/discover-nav.js');
 const { reader, sameReader } = require('../../../../utils/user-character.js'); const identitySync = require('../../../../utils/identity-sync.js'); // G-5:头像/名称改完,会话快照随之重拉
+const railSnap = require('../../../../utils/rail-snap.js');
 const app = getApp();
 
 Page({
@@ -77,7 +78,9 @@ Page({
     this._clearListMotion();
     if (this.data.isMerchantView) merchantTheme.merchantPageRestore();
   },
-  onUnload() { this._disposed = true; this._unloaded = true; if (this._offIdentity) this._offIdentity(); this.onHide(); },
+  onUnload() { this._disposed = true; this._unloaded = true; railSnap.clear(this); if (this._offIdentity) this._offIdentity(); this.onHide(); },
+  // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
+  onRail(e) { railSnap.on(this, e); },
   _clearListMotion() {
     const timer = this._pmListTimer;
     this._pmListTimer = null;

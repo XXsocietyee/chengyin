@@ -68,12 +68,13 @@ test('Round2-2: 剧情 Tab 改名、隐藏结局、全主题扇形卡与章节�
   assert.match(wxss, /\.topic \.story-cc__t \{ font-size: 30rpx;/)
 })
 
-test('Round2-3: 探索地图恢复 24 枚点位上限与 6s 加载超时，保留 2s 磁吸/平滑缩放/对称列表边距', () => {
+// 2026-12-14 业主「横滑的磁吸是歪的」:磁吸改走 utils/rail-snap(停手即吸),不再是页面自己的 2s 定时器。
+test('Round2-3: 探索地图恢复 24 枚点位上限与 6s 加载超时，保留磁吸/平滑缩放/对称列表边距', () => {
   const js = read('subpackageRoam/nearby/index.js')
   assert.match(js, /\.slice\(0, 24\)/)
   assert.match(js, /setTimeout\(\(\) => rej\(new Error\('timeout'\)\), 6000\)/)
   assert.match(js, /if \(mode === 'map' && !this\._unloaded\) this\._syncMarkers\(\)/)
-  assert.match(js, /_snapStripCard\(\)/)
+  assert.match(js, /railSnap\.on\(this, e\)/)
   assert.match(js, /_animateCameraTo\(/)
 })
 

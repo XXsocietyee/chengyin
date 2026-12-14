@@ -85,7 +85,7 @@
           </view>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.recommendedTopicList && recoHero}}"
                 aria-role="status" aria-live="polite">正在更新推荐主题…</text>
-          <scroll-view wx:if="{{recoCards.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" paging-enabled="{{false}}" scroll-left="{{recoLeft}}" scroll-with-animation="{{true}}" bindscroll="onRecoRail">
+          <scroll-view wx:if="{{recoCards.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" paging-enabled="{{false}}" id="recoRail" data-snap="689" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
             <view class="hx-row">
               <view wx:for="{{recoCards}}" wx:key="id" class="v3-reco-card hx-reco-card" data-id="{{item.id}}" bindtap="goTopic" hover-class="cy-pressed" hover-stay-time="80">
                 <image class="v3-reco-hero-img" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'card', true) || '/images/index-figma/reco-hero.jpg'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" />
@@ -129,7 +129,7 @@
                 aria-role="status" aria-live="polite">正在更新附近活动…</text>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.upcomingActivityList && upcomingActivityList.length}}"
                 aria-role="status" aria-live="polite">正在更新即将上线…</text>
-          <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" scroll-left="{{evLeft}}" scroll-with-animation="{{true}}" bindscroll="onEvRail">
+          <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" id="evRail" data-snap="454" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
             <view class="hx-row hx-row--ev">
               <view class="hx-ev" wx:for="{{nearbyActivityList}}" wx:key="id" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" aria-role="button" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="hx-ev-img">
@@ -190,7 +190,7 @@
         <view class="hx-fade hx-fade--top"></view>
         <view class="hx-fade hx-fade--bot"></view>
         <view class="hx-head"><text class="hx-zh">圣诞颂歌</text><text class="hx-en">CHRISTMAS CAROL</text></view>
-        <scroll-view scroll-x="{{true}}" class="hx-xrail" show-scrollbar="{{false}}" scroll-left="{{xmasLeft}}" scroll-with-animation="{{true}}" bindscroll="onXmasRail">
+        <scroll-view scroll-x="{{true}}" class="hx-xrail" show-scrollbar="{{false}}" enhanced="{{true}}" id="xmasRail" data-snap="604" bindscroll="onXmasRail" binddragstart="onRail" binddragend="onRail">
           <view class="hx-row hx-row--x">
             <view class="hx-xc hx-xc--pac" bindtap="openXmasHub" aria-role="button" aria-label="圣诞寻树，选一座城" hover-class="cy-pressed" hover-stay-time="80">
               <view class="hx-pac">

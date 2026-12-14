@@ -415,7 +415,6 @@ Page({
     recoHero: null,
     recoCards: [],
     activeTab: '0',
-    recoLeft: 0, evLeft: 0, xmasLeft: 0, // 横滑吸附写回的 scroll-left(px)
   },
 
   // 隐私授权闸:app.js 优先调这里(真弹窗)
@@ -1170,10 +1169,10 @@ Page({
     const id = e.currentTarget.dataset.id;
     if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
   },
-  onRecoRail(e) { railSnap.snap(this, e, { key: 'reco', step: 662 + 27, apply: (px) => this.setData({ recoLeft: px }) }); },
-  onEvRail(e) { railSnap.snap(this, e, { key: 'ev', step: 408 + 46, apply: (px) => this.setData({ evLeft: px }) }); },
+  // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx)
+  onRail(e) { railSnap.on(this, e); },
   onXmasRail(e) {
-    railSnap.snap(this, e, { key: 'xmas', step: 577 + 27, apply: (px) => this.setData({ xmasLeft: px }) });
+    railSnap.on(this, e);
     const left = (e.detail && e.detail.scrollLeft) || 0;
     const step = (this._rpx || 0.5) * (577 + 27);
     const page = Math.max(0, Math.min(this.data.xmasDots.length - 1, Math.round(left / step)));
