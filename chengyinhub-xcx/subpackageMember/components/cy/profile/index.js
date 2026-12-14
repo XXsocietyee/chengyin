@@ -396,7 +396,7 @@ Component({
     stationSheet: { show: false, code: '', items: [] },
     statusBarHeight: getApp().globalData.statusBarHeight,
     navBarHeight: getApp().globalData.navBarHeight,
-    heroImg: '/images/mer1.jpg',
+    heroImg: '/subpackageMember/images/mer1.jpg',
     userInfo: {},
     categoryList: [],
     casePicsList: [],

@@ -21,7 +21,7 @@
  *     下沉 subpackageRoam,宿主经 componentPlaceholder 异步引用,进漫游 / 玩法页时预下载 subpackageRoam;
  *   - 只被单个分包用到的主包文件下沉到该分包;被 2~3 个分包同步 require 的纯函数工具 / 纯展示组件(不发请求、无模块级状态)
  *     各放一份逐字副本到用它的分包(见下方 COPY_GROUPS,规范实现 = 第一份);
- *   - route_free_cover 留在分包，五处相同的 mer1 共用主包单份;
+ *   - 两张兜底封面图(route_free_cover / mer1)放进引用它们的分包;
  *   - pages/publish 的非首屏组件(外观预览 / 过场 / 章节门 / 建成页 / 状态键 / 奖励选择…)移到只放组件的新分包 pages/publishkit,
  *     宿主走占位,进 fabu / temp 时预下载。
  * ⑤ 体积:主包与每个分包 est ≤ 1950KB;主包另按基线棘轮。
@@ -295,21 +295,15 @@ const COPY_GROUPS = [
   ['pages/publish/components/topic-state-keys/rules.js', 'pages/publishkit/components/topic-state-keys/rules.js'],
   ['subpackageMember/images/route_free_cover.png', 'pages/club/images/route_free_cover.png',
     'subpackageA/images/route_free_cover.png', 'subpackageB/images/route_free_cover.png'],
+  ['subpackageMember/images/mer1.jpg', 'pages/club/images/mer1.jpg', 'pages/gerenziliao/images/mer1.jpg',
+    'pages/mylike/images/mer1.jpg', 'pages/publish/images/mer1.jpg'],
 ];
 // 这些原主包路径不得再出现(防止有人把副本又放回主包,主包重新超限)
 const RETIRED_MAIN = ['utils/topic-route-preview.js', 'components/cy/theme-records', 'utils/orient-score-view.js',
   'utils/voice-enrollment-journal.js', 'utils/station-image.js', 'utils/wxs/station-title.wxs', 'style/pr-settings.wxss',
   'utils/pixel-portrait.js', 'utils/topic-cancellation-intent.js', 'utils/template-market.js', 'utils/team-applicant-rows.js',
   'components/cy/npc-avatar', 'utils/coop-invite-request.js', 'components/cy/dot-qr', 'utils/dot-qr.js', 'components/cy/timeline',
-  'utils/refund-tiers.js', 'utils/ticket-wallet-url.js', 'components/cy/spin-card', 'images/route_free_cover.png'];
-
-test('五个分包共用一份原始商户兜底图，禁止重新打入副本', () => {
-  const cover = fs.readFileSync(path.join(ROOT, 'images/mer1.jpg'));
-  assert.equal(require('node:crypto').createHash('sha1').update(cover).digest('hex'), '621fb0d025f15c40c65bf41b521f803abb326846');
-  for (const pkg of ['subpackageMember', 'pages/club', 'pages/gerenziliao', 'pages/mylike', 'pages/publish']) {
-    assert.ok(!fs.existsSync(path.join(ROOT, pkg, 'images/mer1.jpg')));
-  }
-});
+  'utils/refund-tiers.js', 'utils/ticket-wallet-url.js', 'components/cy/spin-card', 'images/route_free_cover.png', 'images/mer1.jpg'];
 
 function copyFiles(entry) {
   const abs = path.join(ROOT, entry);

@@ -75,7 +75,7 @@ Page({
     avatarSrc: '',
     avatarReviewText: '',
     // 2026-10-30 P-2:页顶模糊背景用「我的 · 主页」同一张背景图(member_hero_bg,与主页「更换背景」同一份)
-    heroImg: '/images/mer1.jpg',
+    heroImg: '/pages/gerenziliao/images/mer1.jpg',
     avatarUploading: false,
     casePicsList: [], // 个人项目图片数组
     tempCasePics: [], // 临时个人项目图片数组（编辑时使用）

@@ -40,7 +40,7 @@
       <view class="favorite-refreshing cy-refresh-float" wx:if="{{refreshing}}" aria-role="status" aria-live="polite"></view>
       <view class="favorite-card" wx:for="{{nodeList}}" wx:key="id">
         <image class="favorite-card__cover" lazy-load="true"
-          src="{{img.first(item.coverImg) || item.merchantLogo || '/images/mer1.jpg'}}"
+          src="{{img.first(item.coverImg) || item.merchantLogo || '/pages/mylike/images/mer1.jpg'}}"
           mode="aspectFill" bindtap="goNode" data-id="{{item.id}}" aria-role="button" aria-label="打开{{item.name || '收藏据点'}}" hover-class="cy-pressed" hover-stay-time="80"/>
         <view class="favorite-card__scrim"></view>
         <view class="favorite-card__body">
@@ -75,7 +75,7 @@
       <view class="favorite-refreshing cy-refresh-float" wx:if="{{refreshing}}" aria-role="status" aria-live="polite"></view>
       <view class="favorite-card" wx:for="{{ztList1}}" wx:key="id">
         <image class="favorite-card__cover" lazy-load="true"
-          src="{{img.first(item.imgUrl) || img.first(item.imgArr) || '/images/mer1.jpg'}}"
+          src="{{img.first(item.imgUrl) || img.first(item.imgArr) || '/pages/mylike/images/mer1.jpg'}}"
           mode="aspectFill" bindtap="goTopic" data-id="{{item.id}}"  aria-role="button" aria-label="打开{{item.name || '收藏主题'}}" hover-class="cy-pressed" hover-stay-time="80"/>
         <!-- CU-M-141：卡面文案层，与首页 feed 长方卡同一做法（名称 + 基本类型压在封面下沿）。
              原来整张卡只有封面和两枚图标按钮，收藏多条相近封面时，点开之前分不出是哪条主题。 -->

@@ -308,7 +308,7 @@ function getDemoOrderPreviews() {
 function getDemoProjectPreviews() {
   return [
     { id: 90011, title: '愚园路 · 城市解谜路线', sub: '2026.07.01 - 2026.08.31', cover: '/pages/club/images/route_free_cover.png' },
-    { id: 90012, title: '巨富长街拍立得巡游', sub: '2026.06.15 - 2026.07.15', cover: '/images/mer1.jpg' },
+    { id: 90012, title: '巨富长街拍立得巡游', sub: '2026.06.15 - 2026.07.15', cover: '/pages/club/images/mer1.jpg' },
     { id: 90013, title: '苏州河步行叙事线', sub: '长期开放 · 12 人参与', cover: '/pages/club/images/d_frametu.jpg' },
   ];
 }
@@ -328,7 +328,7 @@ function getDemoMyProjects() {
     {
       id: 90012,
       name: '巨富长街拍立得巡游',
-      imgArr: '/images/mer1.jpg',
+      imgArr: '/pages/club/images/mer1.jpg',
       salesAmout: 56,
       viewCount: 892,
       startDate: '2026-07-01',
