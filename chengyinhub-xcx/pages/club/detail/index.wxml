@@ -212,7 +212,7 @@
           <template wx:for="{{upcomingTopics}}" wx:key="id" is="clubEventCard"
             data="{{item: item, canManage: club.isOwner || club.viewerIsAdmin || canCheckInEvents, canReport: topicReportExposed && canSeeMembers, merchantUndertake: isMerchantViewer}}" />
         </block>
-        <cy-empty wx:else class="ev-empty cy-fade-in" title="暂时俱乐部还没有活动" cta="{{club.isOwner || canManageActivities ? '发布主题' : ''}}" bind:cta="onCreateTeam" />
+        <cy-empty wx:else class="ev-empty" title="暂时俱乐部还没有活动" cta="{{club.isOwner || canManageActivities ? '发布主题' : ''}}" bind:cta="onCreateTeam" />
       </block>
       <cy-error load-failure wx:elif="{{topicState === 'error'}}" class="cy-fade-in" title="活动列表加载失败" retry="重新加载" bind:retry="loadTopics" />
     </view>

@@ -392,6 +392,7 @@ page { background: var(--cy-bg-page); }
 /* 空态:2026-10-29 V-05 业主 —— 不用卡片框住,下移到与「帖子」tab 空态同一高度
    (帖子 tab 空态上方压着发帖入口,这里用同等的顶部留白对齐)。 */
 .ev-empty {
+  animation: cy-fade-in var(--cy-motion-fade-swap) var(--cy-ease-out);
   display: block;
   margin-top: calc(var(--cy-space-8) * 2 + var(--cy-space-5));
 }

@@ -167,7 +167,7 @@ if (typeof Component === 'function') Component({
       const pendingN = toList(b.pendingRows).length;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
       this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail, gridItems: items,
-        counts: { items: items.length, found: used, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, empty: !items.length && !pendingN, pips: pips.length > 0 } });
+        counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, found: used, empty: !items.length && !pendingN, pips: pips.length > 0 } });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */

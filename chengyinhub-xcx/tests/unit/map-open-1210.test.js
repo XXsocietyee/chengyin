@@ -248,7 +248,18 @@ test('L6 章间路线:圆返回钮(→ 暂停确认,不直接退页)+「主题 �
   const flyZ = Number((page.match(/<cy-route-fly id="routeFly" class="route-fly" style="z-index:(\d+)"/) || [])[1]);
   assert.ok(z(/\.play-back\.leg-back, \.st-intro__top\.leg-top\{ z-index:(\d+); \}/) > flyZ, '顶栏压在路线上');
   assert.ok(135 > z(/\.play-back\.leg-back, \.st-intro__top\.leg-top\{ z-index:(\d+); \}/), '暂停确认浮在路线与顶栏之上');
-  assert.match(read('pages/play/utils/play-look.js'), /openLeaveConfirm\(\) \{ this\.setData\(\{ 'leavePop\.show': true/);
+  const { openLeaveConfirm } = require('../../pages/play/utils/play-look.js').methods();
+  for (const carol of [false, true]) {
+    const calls = [];
+    const host = { data: { carol }, _queueCarol: name => { calls.push(name); return true; }, setData: patch => calls.push(patch) };
+    openLeaveConfirm.call(host);
+    assert.deepEqual(calls, carol ? ['leave'] : [{ 'leavePop.show': true, 'leavePop.keep': true }]);
+    if (carol) {
+      host._queueCarol = () => false;
+      openLeaveConfirm.call(host);
+      assert.deepEqual(calls[1], { 'leavePop.show': true, 'leavePop.keep': true });
+    }
+  }
   // 标题 = 原型 S.g.name + ' · 第' + chapterNo(S.ci) + '章'
   assert.match(read('pages/play/utils/play-fly.js'), /head: \(this\.data\.topicName \|\| ''\) \+ ' · 第' \+ cn \+ '章'/);
   assert.doesNotMatch(read('pages/play/utils/play-fly.js').slice(0, read('pages/play/utils/play-fly.js').indexOf('onRouteFlyGo')), /head:/, '开场飞越的卡没有 head → 不出顶栏(原型开场只有跳过)');
