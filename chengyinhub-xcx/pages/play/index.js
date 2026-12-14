@@ -550,7 +550,6 @@ Page({
     topicName: '', topicAiGenerated: false, // 卡包印刷用:一章一商家后 chapter.name 只是第一章,不能拿它当主题名
     themeBgmOn: true,             // 「音频」:旁白 + 主题配乐 + 章节配乐片段 + 站点配乐
     chapterVideoMuted: true,      // F06 章节视频静音自动播放;玩家点「开声音」才出声
-    narrationOn: true,            // 与 themeBgmOn 同值:一个「音频」开关(play.audioOn.<账号>)
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事
@@ -697,7 +696,6 @@ Page({
       liteDevice: playLook.readLiteDevice(),
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
-      narrationOn: sound.voiceOn,
     });
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
       this.setData({
@@ -4124,7 +4122,7 @@ Page({
         if (!this._playDisposed) this.setData({ 'corridorCue.show': false });
       }, 7000);
     }
-    if (hit.audioUrl && this.data.narrationOn !== false) {
+    if (hit.audioUrl && this.data.themeBgmOn !== false) {
       this._duckBgm('corridor', true);
       const ok = this._narration().playClip({
         key: 'corridor:' + hit.id,
@@ -4589,7 +4587,7 @@ Page({
    *  重听仍走任务页上的「一段留给你的录音」。 */
   _autoStationVoice(node) {
     const url = node && node.audio;
-    if (!url || node.done || this.data.isPreview || this.data.narrationOn === false) return;   // F06:旁白关了不自动讲,任务页仍可点着听
+    if (!url || node.done || this.data.isPreview || this.data.themeBgmOn === false) return;   // F06:旁白关了不自动讲,任务页仍可点着听
     const key = String(node.nodeId);
     this._stationVoiceDone = this._stationVoiceDone || new Set();
     if (this._stationVoiceDone.has(key)) return;
@@ -4700,14 +4698,14 @@ Page({
   _syncSoundPrefs() {
     if (this._soundMember === this._playMember()) return;
     const patch = this._readSoundPrefs();
-    if (patch.themeBgmOn !== this.data.themeBgmOn || patch.narrationOn !== this.data.narrationOn) this.setData({ themeBgmOn: patch.themeBgmOn, narrationOn: patch.narrationOn });
+    if (patch.themeBgmOn !== this.data.themeBgmOn) this.setData({ themeBgmOn: patch.themeBgmOn });   // 一个「音频」开关:旁白与音乐同值,页面只存 themeBgmOn
     if (this._storyNarration) this._storyNarration.setOn(patch.narrationOn);
   },
   /** 「音频」(业主 12-13):旁白与所有音乐一起开关;关掉立刻停下正在念的和正在放的。 */
   toggleSound() {
     this._syncSoundPrefs();
     const on = !this.data.themeBgmOn;
-    this.setData({ themeBgmOn: on, narrationOn: on });
+    this.setData({ themeBgmOn: on });
     soundPrefs.write(this._soundMember, on);
     if (this._storyNarration) this._storyNarration.setOn(on);
     if (on) { this._startThemeBgm(); return; }
@@ -4724,7 +4722,7 @@ Page({
     this._syncSoundPrefs();
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
-      on: this.data.narrationOn !== false,
+      on: this.data.themeBgmOn !== false,
       onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;

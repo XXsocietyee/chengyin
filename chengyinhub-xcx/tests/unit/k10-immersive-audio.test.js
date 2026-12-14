@@ -133,7 +133,7 @@ test('站点语音讲解:这一站任务打开时自动讲一次;已完成的站
   const { page, audios } = loadPlay()
   // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
   wx.setStorageSync('play.voiceOn.9', true)
-  page.data.narrationOn = true
+  page.data.themeBgmOn = true
   page.data.chapter = { id: 1, audioUrl: 'https://x.test/upload/chapter.mp3' }
   page.playChapterAudio(true)
   page._autoStationVoice({ nodeId: 5, audio: 'https://x.test/upload/station.mp3', done: false })
@@ -355,16 +355,17 @@ test('销毁后的旧旁白和换局前的回调不覆盖当前音频状态', ()
 });
 
 // ---- 2026-11-25 业主:声音只两个开关 —— 旁白(人声)/ 背景音乐(音乐),互不牵连 ----
-test('旁白关:站点语音讲解不自动讲;章节配乐片段归背景音乐,照常自动播', () => {
+test('音频关:站点语音讲解不自动讲;开着时章节配乐片段与站点语音照常', () => {
+  // 业主 12-13:旁白与音乐合成一个「音频」开关,页面只存 themeBgmOn —— 关了站点语音讲解不出声
   const { page, audios } = loadPlay()
-  page.data.narrationOn = false
+  page.data.themeBgmOn = false
   page._autoStationVoice({ nodeId: 5, audio: 'https://x.test/upload/station.mp3', done: false })
-  assert.equal(audios.length, 0, '旁白关 = 站点语音讲解不出声')
+  assert.equal(audios.length, 0, '音频关 = 站点语音讲解不出声')
+  page.data.themeBgmOn = true
   page.data.chapter = { id: 1, audioUrl: 'https://x.test/upload/chapter.mp3' }
   page.playChapterAudio(true)
   assert.equal(audios.length, 1)
-  assert.equal(audios[0].plays, 1, '章节配乐片段不受旁白开关影响')
-  page.data.narrationOn = true
+  assert.equal(audios[0].plays, 1, '音频开:章节配乐片段照常自动播')
   page._autoStationVoice({ nodeId: 6, audio: 'https://x.test/upload/station.mp3', done: false })
   assert.match(audios[0].src, /station\.mp3$/, '开着旁白时站点语音讲解照常自动讲')
 })
@@ -385,17 +386,17 @@ test('一个「音频」开关按账号写进本机(play.audioOn.<账号>),旁�
   page._soundMember = undefined
   page._syncSoundPrefs()
   assert.equal(page.data.themeBgmOn, false, '旧旁白关(管的是配乐片段)→ 音频关')
-  assert.equal(page.data.narrationOn, false, '旁白与音乐同值')
+  assert.equal('narrationOn' in page.data, false, '页面只存一个 themeBgmOn(旁白与音乐同值,死数据字段门禁)')
   const saved = []
   const realSet = wx.setStorageSync
   wx.setStorageSync = (key, value) => { saved.push([key, value]); realSet(key, value) }
   page.toggleSound()
-  assert.equal(page.data.themeBgmOn, true); assert.equal(page.data.narrationOn, true)
+  assert.equal(page.data.themeBgmOn, true)
   page.toggleSound()
   assert.deepEqual(saved, [['play.audioOn.9', true], ['play.audioOn.9', false]])
   const js = read('pages/play/index.js')
   const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
-  assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,\s*narrationOn: sound\.voiceOn,/)
+  assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,/)
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleSound" aria-role="switch" aria-checked="\{\{themeBgmOn\}\}" aria-label="音频"/, '一个声音开关在设置抽屉里')
 })
@@ -403,7 +404,7 @@ test('一个「音频」开关按账号写进本机(play.audioOn.<账号>),旁�
 test('关「音频」:正在讲的站点语音与章节配乐片段都停下', () => {
   const { page } = loadPlay()
   wx.setStorageSync('play.audioOn.9', true)   // 前提:这个账号开着音频
-  page.data.themeBgmOn = true; page.data.narrationOn = true
+  page.data.themeBgmOn = true
   page.data.nodes = [{ nodeId: 5 }]
   page._autoStationVoice({ nodeId: 5, audio: 'https://x.test/upload/s.mp3', done: false })
   page.data.audioPlaying = true
@@ -427,7 +428,7 @@ test('旁白 + 音乐都开:配音念时主题配乐与章节配乐片段压低�
   const { page, audios } = loadPlay()
   // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
   wx.setStorageSync('play.voiceOn.9', true)
-  page.data.narrationOn = true
+  page.data.themeBgmOn = true
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
   page._startThemeBgm()
   const theme = audios[0]
@@ -452,7 +453,7 @@ test('背景音乐关 + 旁白开:配音照样单独念', () => {
   const { page, audios } = loadPlay()
   // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)
   wx.setStorageSync('play.voiceOn.9', true)
-  page.data.narrationOn = true
+  page.data.themeBgmOn = true
   page.data.themeBgmOn = false
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
   page._startThemeBgm()
@@ -468,7 +469,7 @@ test('旁白关:配音不念,音乐不被压低', (t) => {
   const { page, audios } = loadPlay()
   page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
   page._startThemeBgm()
-  page.data.narrationOn = false
+  page.data.themeBgmOn = false
   page._soundMember = page._playMember()
   const n = page._narration()
   assert.equal(n.reveal([{ key: 'c1|a', url: 'https://x.test/upload/v.m4a' }]), false)

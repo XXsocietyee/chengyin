@@ -166,7 +166,7 @@ test('游玩页接线:显形时报读到、切后台暂停、卸载销毁、离�
     + '\\}\\}" aria-label="' + label + '" hover-class="cy-pressed" hover-stay-time="80"><view class="dsw-i"></view></view>');
   assert.match(wxml, row('音频', 'toggleSound', 'themeBgmOn'));
   assert.match(js, /startGame\(nodeOverride\) \{[\s\S]{0,800}this\.stopAudio\(\); if \(this\._storyNarration\) this\._storyNarration\.stop\(\);/, '开始玩法时旁白停下');
-  assert.match(js, /toggleSound\(\) \{[\s\S]{0,300}this\.setData\(\{ themeBgmOn: on, narrationOn: on \}\)/);
+  assert.match(js, /toggleSound\(\) \{[\s\S]{0,300}this\.setData\(\{ themeBgmOn: on \}\)/);
   assert.doesNotMatch(js, /toggleNarration\(\) \{|toggleThemeBgm\(\) \{/);
   const switches = (wxml.match(/aria-role="switch"[^>]*aria-label="([^"]+)"/g) || []).map((m) => m.replace(/.*aria-label="([^"]+)"/, '$1'));
   assert.deepEqual(switches.filter((l) => /旁白|音乐|配音|声音|音效|音频/.test(l)), ['音频'], '只有一个声音开关');
