@@ -255,5 +255,6 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   const stopJs = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.js'), 'utf8')
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
   assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8'), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
-  assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8'), /this\._buzz\(\); wx\.showShareImageMenu/)
+  // 业主 12-14:旧的单张圣诞卡(含「发给朋友」)删掉,收尾页的圣诞照片卡是唯一纪念
+  assert.doesNotMatch(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8'), /shareCard|_openCard/)
 })

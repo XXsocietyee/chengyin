@@ -154,7 +154,27 @@ const STORY_FOR_IMAGES = () => JSON.parse(fs.readFileSync(path.join(DATA_DIR, 's
 
 function loadData() {
   const read = (f) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, f), 'utf8'));
-  return { story: read('story.json'), trees: visible(read('trees.json')), paths: read('paths.json') };
+  /* ghosts.json(Lane B 2026-12-14,可选):early=true 把幽灵二选一挪到第二节末尾,后半程按所选幽灵加条件句;没有这个文件 = 老样子 */
+  const ghosts = fs.existsSync(path.join(DATA_DIR, 'ghosts.json')) ? read('ghosts.json') : null;
+  return { story: read('story.json'), trees: visible(read('trees.json')), paths: read('paths.json'), ghosts };
+}
+
+/* 幽灵提前(ghosts.json early=true):每条加的句子都带对象形 when(HAS_TAG 所选幽灵的标签),服务端按本局标签下发
+   (ChapterBlockReadSupport.projectForPlayer),节点之后的句子要等这一站做完才放出来;没选的那个幽灵的话玩家拿不到。 */
+const GHOST_KEYS = [['future', 'gf', TAG_FUTURE], ['past', 'gp', TAG_PAST]];
+function ghostEarly(data) {
+  const g = data.ghosts;
+  if (!g || !g.early) return null;
+  if (Number(g.afterChapter || 2) !== 2) throw new Error('ghosts.json: afterChapter only supports 2 (the past spirit must have been met)');
+  for (const [k, , tag] of GHOST_KEYS) {
+    const x = g.ghosts && g.ghosts[k];
+    if (!x || x.tag !== tag) throw new Error('ghosts.json: ghosts.' + k + '.tag must be ' + tag);
+    if (!x.before || !x.before.any || !x.after || !x.after.any) throw new Error('ghosts.json: ghosts.' + k + ' needs before.any / after.any');
+    if (!Array.isArray(x.close) || !x.close.length) throw new Error('ghosts.json: ghosts.' + k + '.close is empty');
+    if (!x.pick || !x.pick.title || !x.pick.body) throw new Error('ghosts.json: ghosts.' + k + '.pick needs title / body');
+  }
+  if (!g.choice || !Array.isArray(g.choice.lines) || !g.choice.lines.length || !g.choice.body) throw new Error('ghosts.json: choice.lines / choice.body missing');
+  return g;
 }
 
 /* hidden cities (owner 2026-12-07: not enough confirmed 2026 trees yet) are kept in trees.json but never published */
@@ -194,6 +214,8 @@ function buildRoute(data, city, route, k) {
     pref.forEach((j, q) => { slot[j] = mid[q]; });
   }
   const chapters = [], nodes = [];
+  const early = ghostEarly(data);
+  let choiceBlock = null;
   let seq = 0;
   const textBlock = (key, content) => ({ key, type: 'text', content });
   const nodeOf = (t, ci, extra) => {
@@ -211,11 +233,22 @@ function buildRoute(data, city, route, k) {
       blocks.push({ key: 'cap-open', type: 'cap', cap: 'open', content: st.intro.description });
       st.intro.lines.forEach(([, t]) => blocks.push(textBlock(tkey(), t)));
     }
+    const late = !!early && ci >= 2;   // 选完幽灵之后的两节
+    /* 每个幽灵一句(或几句)条件正文;key = g{f|p}-{位置},与原有 t### / n## 不冲突,原有块的 key 一个都不变(配音按块挂着) */
+    const ghostLines = (pos, pick) => GHOST_KEYS.forEach(([k, p, tag]) => {
+      const v = pick(early.ghosts[k]);
+      (Array.isArray(v) ? v.map((x) => (Array.isArray(x) ? x[1] : x)) : v ? [v] : []).forEach((t, q, a) =>
+        blocks.push({ key: p + '-' + pos + (a.length > 1 ? '-' + (q + 1) : ''), type: 'text', content: t, when: { op: 'HAS_TAG', value: tag } }));
+    });
+    if (late) ghostLines('o' + (ci + 1), (x) => (x.open || {})[String(ci + 1)]);
     const here = moments.map((m, j) => ({ m, j })).filter((x) => x.m.ci === ci);
     const putMoment = (x) => {
       x.m.lines.forEach(([, t]) => blocks.push(textBlock(tkey(), t)));
       const n = nodeOf(slot[x.j], ci, { badge: x.m.badge, badgeNo: x.j + 1 });
-      blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id });
+      const nk = 'n' + String(n.i + 1).padStart(2, '0');
+      if (late) ghostLines('b' + nk, (g) => (g.before[x.m.badge] || g.before.any));
+      blocks.push({ key: nk, type: 'node', nodeId: n.id });
+      if (late) ghostLines('a' + nk, (g) => (g.after[x.m.badge] || g.after.any));
     };
     const BL = [C.open_lines].concat(C.beat_lines), passAt = {};
     if (ci === 0 && passT.length) passT.forEach((t, q) => { const at = Math.min(BL.length - 1, Math.round((q + 1) * BL.length / (passT.length + 1))); (passAt[at] = passAt[at] || []).push(t); });
@@ -230,16 +263,37 @@ function buildRoute(data, city, route, k) {
       });
     });
     here.filter((h) => !h.done).forEach((h) => { if (slot[h.j]) putMoment(h); });
+    if (early && ci === 1 && st.choice) {
+      /* 选择挪到过去之灵这一节的末尾;节点最后才建(nodeOf 按建的顺序发 id),所以每一站的 id 与老种子一致,选择站仍是最后一个 id */
+      early.choice.lines.forEach(([, t], q) => blocks.push({ key: 'gc' + (q + 1), type: 'text', content: t }));
+      choiceBlock = { key: null, type: 'node', nodeId: null };
+      blocks.push(choiceBlock);
+    }
     if (ci === st.chapters.length - 1 && st.choice) {
+      /* 原来的「两个幽灵都在等着……你跟谁走？」紧跟最后一站,线上这一块带着配音:幽灵提前后它原地不动(key / 正文 / 配音都不变),
+         后面接所选幽灵的那一句,把这个问题答成第二节就做过的选择 */
       st.choice.lines.forEach(([, t]) => blocks.push(textBlock(tkey(), t)));
-      const n = nodeOf(null, ci, { choice: true });
-      blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id });
+      if (early) ghostLines('end', (g) => g.close);
+      else {
+        const n = nodeOf(null, ci, { choice: true });
+        blocks.push({ key: 'n' + String(n.i + 1).padStart(2, '0'), type: 'node', nodeId: n.id });
+      }
     }
     // 页面按「第一章…」给章节编号,名字里再带「第一节 ·」会印成「第一章 · 第一节 · …」;
     // total_time = 本章朗读时长(秒):没有站的章(三棵树的路线上第三节)不写时长会被页面当成结局藏掉。
-    const chars = blocks.reduce((a, x) => a + ((x.type === 'text' || x.type === 'cap') ? String(x.content).length : 0), 0);
+    const chars = blocks.reduce((a, x) => a + ((x.type === 'text' || x.type === 'cap') && !x.when ? String(x.content).length : 0), 0);
     chapters.push({ id: cid, sort: ci + 1, name: C.name.replace(/^第[一二三四五六七八九十]+节\s*·\s*/, ''), description: C.description || '', img: plateUrl(PLATES.chapters[ci]), blocks, secs: Math.max(60, Math.round(chars / XM_CPM) * 60) });
   });
+  if (choiceBlock) {
+    const n = nodeOf(null, 1, { choice: true });
+    choiceBlock.key = 'n' + String(n.i + 1).padStart(2, '0');
+    choiceBlock.nodeId = n.id;
+  }
+  /* 走的顺序 = 各章块流里 node 块的顺序(老种子就是建的顺序;幽灵提前后选择站排在第二节末尾):sort_id 与 unlock_after_node_id 按它排 */
+  const walk = [];
+  chapters.forEach((ch) => ch.blocks.forEach((b) => { if (b.type === 'node') walk.push(nodes.find((n) => n.id === b.nodeId)); }));
+  if (walk.length !== nodes.length) throw new Error(route.id + ': node blocks do not cover every stop');
+  walk.forEach((n, q) => { n.sort = q + 1; n.after0 = q ? walk[q - 1].id : null; });
   /* the two endings — every block conditioned (object form) so a player only ever reads the ending they chose,
      even if the journey ending config were missing and both chapters showed up as plain chapters */
   const endings = [[st.ending, TAG_FUTURE, st.reward, 4, 'xmas_future'], [st.ending2, TAG_PAST, st.reward2, 5, 'xmas_past']].map(([E, tag, reward, ci, code]) => {
@@ -256,7 +310,7 @@ function buildRoute(data, city, route, k) {
   endings.slice(0, 1).forEach((ch) => ch.blocks.forEach((b) => flat.push({ ch, b, ending: true })));
   let last = null, acc = 0;
   const closeStretch = () => { if (last) last.after = Math.round(acc / XM_CPM); };
-  flat.forEach(({ b }) => { if (b.type === 'text' || b.type === 'cap') acc += String(b.content || '').length; else if (b.type === 'node') { closeStretch(); last = nodes.find((n) => n.id === b.nodeId); acc = 0; } });
+  flat.forEach(({ b, ending }) => { if ((b.type === 'text' || b.type === 'cap') && (!b.when || ending)) acc += String(b.content || '').length; else if (b.type === 'node') { closeStretch(); last = nodes.find((n) => n.id === b.nodeId); acc = 0; } });
   closeStretch();
   for (const ch of chapters) {
     for (let i = ch.blocks.length - 1; i >= 0; i--) {
@@ -268,10 +322,10 @@ function buildRoute(data, city, route, k) {
       /* 原型把这句画在走完的站卡上(.xnx__sit),不是故事里的一段:只写进节点的 fragment_text,站卡组件读它 */
     }
   }
-  const storyChars = flat.reduce((a, { b, ending }) => a + ((b.type === 'text' || b.type === 'cap') && !ending ? String(b.content).length : 0), 0)
+  const storyChars = flat.reduce((a, { b, ending }) => a + ((b.type === 'text' || b.type === 'cap') && !ending && !b.when ? String(b.content).length : 0), 0)
     + st.ending.lines.reduce((a, [, t]) => a + t.length, 0);
   const storyMin = Math.round(storyChars / XM_CPM);
-  return { T, k, city, route, trees, nodes, chapters, endings, storyMin, passCount: nPass, photoCount: nodes.filter((n) => n.badge).length };
+  return { T, k, city, route, trees, nodes, walk, early: !!early, topicLine: early ? early.choice.topicLine : '', chapters, endings, storyMin, passCount: nPass, photoCount: nodes.filter((n) => n.badge).length };
 }
 
 /* ------------------------------------------------------------------ facts shown to the player */
@@ -304,6 +358,7 @@ function routeDistrict(r, trees) {
   return m[1];
 }
 function addressName(city, r, trees) { return (CITY_FULL[city.id] || city.name + '市') + routeDistrict(r, trees) + '·' + startName(r, trees) + '出发'; }
+const OLD_CHOICE_LINE = '故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。';
 function topicDescription(story, city, r, b) {
   const f = routeFacts(city, r, b.trees);
   const parts = [];
@@ -316,7 +371,7 @@ function topicDescription(story, city, r, b) {
   if (f.paid.length) parts.push('收费：' + f.paid.map((t) => short(t) + (t.fee ? ' ' + t.fee : '')).join('；') + '。其余免费。');
   if (f.old.length) parts.push(f.old.length + ' 处是往年信息，以现场为准。');
   if (f.cold) parts.push(f.cold + '。');
-  parts.push('故事的最后有一个选择：跟哪个幽灵走，决定你读到哪一个结局。');
+  parts.push(b.topicLine || OLD_CHOICE_LINE);
   const xhs = b.trees.some((t) => isXhsImg(t.img)), commons = b.trees.some((t) => t.img && !isXhsImg(t.img));
   parts.push(story.credit + ' 插画：Arthur Rackham，1915。' + (!xhs ? '地点照片来自 Wikimedia Commons，作者与许可写在每一站。'
     : '地点照片来自' + (commons ? ' Wikimedia Commons 和' : '') + '小红书笔记，作者与来源写在每一站。'));
@@ -344,15 +399,29 @@ function nodeTexts(city, n) {
   };
 }
 
+/* 选择站的文字与坐标。幽灵提前:选择站不在哪棵树下,坐标 / 地址借它前一站(在哪里都能选);老种子借最后一棵树 */
+function choiceTexts(data, b, n) {
+  const st = data.story, early = b.early ? ghostEarly(data) : null, fr = b.trees;
+  const at = early ? (b.walk[n.sort - 2] || {}).tree || fr[0] : fr[fr.length - 1];
+  const [lng, lat] = toMap(b.city.id, at.lng, at.lat);
+  return { name: st.choice.title, description: early ? early.choice.body : st.choice.body, address: clip(at.addr || at.venue || b.city.name, 250),
+    hook: '这一站在故事里：跟哪个幽灵走？', cardLong: early ? early.choice.cardLong : '在哪里都可以选，选完读结局。', fragment: '', lng, lat,
+    rule: early ? early.choice.rule : '在故事里做一个选择，它决定你读到哪一个结局。', config: templateConfig(st, n, early) };
+}
+
 /* ------------------------------------------------------------------ SQL */
-function templateConfig(story, n) {
+function templateConfig(story, n, early) {
   if (n.choice) {
-    const ch = story.choice;
+    const ch = early ? Object.assign({}, story.choice, { body: early.choice.body }) : story.choice;
     const ends = [[ch.opts[0], 'end_future', 'XMAS_FUTURE', TAG_FUTURE, story.ending], [ch.opts[1], 'end_past', 'XMAS_PAST', TAG_PAST, story.ending2]];
     return { schemaVersion: 1, branch: { enabled: true, startStepId: 'choice',
       steps: [{ id: 'choice', title: ch.title, body: ch.body, terminal: false,
         options: ends.map(([o, next, , tag], q) => ({ id: q === 0 ? 'future' : 'past', label: o.t, nextStepId: next, effects: [{ op: 'ADD_TAG', value: tag }] })) }]
-        .concat(ends.map(([o, id, code, , E]) => ({ id, title: o.end, body: E.description, terminal: true, outcomeCode: code, outcomeLabel: o.end, options: [] }))) } };
+        .concat(ends.map(([o, id, code, , E], q) => {
+          /* 幽灵提前:选完还有半程路,终点这一步不能先把结局摘要念出来,换成所选幽灵「陪你走」的一句;outcomeLabel 仍是结局名 */
+          const pick = early && early.ghosts[q === 0 ? 'future' : 'past'].pick;
+          return { id, title: pick ? pick.title : o.end, body: pick ? pick.body : E.description, terminal: true, outcomeCode: code, outcomeLabel: o.end, options: [] };
+        })) } };
   }
   if (!n.badge) return null;   // 路过 stop: arriving is the whole stop, no kit
   const t = n.tree;
@@ -381,7 +450,9 @@ function buildSql(data, routes) {
   L.push('--   · product_role 每主题一行 CONTENT/PLATFORM；');
   L.push('--   · cms_topic_chapter 每主题 6 章：4 节故事（blocks：image/cap/text/node）+ 2 结局章（每个块都带对象形 when）；');
   L.push('--   · cms_topic_node + cms_member_template：拍照站 photoCheck.mode=RECORD（徽章 = medal_name），路过站 validation_method=0 无玩法，');
-  L.push('--     最后一站 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。');
+  L.push(routes.some((b) => b.early)
+    ? '--     第二节末尾 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past；节点 id 仍是每条路线最后一个，sort_id / unlock_after 按走的顺序），第三、四节每站前后带 when 的幽灵句（ghosts.json）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。'
+    : '--     最后一站 branch 选择（ADD_TAG tag.xmas_future / tag.xmas_past）。坐标：内地 GCJ-02，香港 / 澳门保持 WGS-84。');
   L.push('--   · 图片指向未来 OSS 地址 ' + OSS_BASE + OSS_PREFIX + 'img/…（清单 docs/handoff/xfer-20261207-oss-manifest-xmas.json，须先上传）。');
   L.push('--   · 这些图登记进 app_media_asset（APPROVED，已有就不重复），本种子各行改引用 media-asset:<id>：玩家接口只下发登记过、已审的图（AppMediaReferenceGuard），未登记的地址一律回空。');
   L.push('--');
@@ -461,25 +532,26 @@ function buildSql(data, routes) {
       L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_chapter WHERE id=' + ch.id + ');');
     }
     for (const n of b.nodes) {
-      const cfg = templateConfig(st, n);
-      const tx = n.choice ? { name: st.choice.title, description: st.choice.body, address: clip(fr[fr.length - 1].addr || fr[fr.length - 1].venue || city.name, 250), hook: '这一站在故事里：跟哪个幽灵走？', cardLong: '在哪里都可以选，选完读结局。', fragment: '' } : nodeTexts(city, n);
+      const early = b.early ? ghostEarly(data) : null;
+      const cfg = templateConfig(st, n, early);
+      const tx = n.choice ? choiceTexts(data, b, n) : nodeTexts(city, n);
       const t = n.tree;
-      const [lng, lat] = n.choice ? (() => { const last = fr[fr.length - 1]; return toMap(city.id, last.lng, last.lat); })() : toMap(city.id, t.lng, t.lat);
+      const [lng, lat] = n.choice ? [tx.lng, tx.lat] : toMap(city.id, t.lng, t.lat);
       const title = n.choice ? '圣诞寻树 · ' + route.id + ' · 选择' : '圣诞寻树 · ' + route.id + ' · ' + String(n.i + 1).padStart(2, '0') + ' ' + short(t);
       L.push('INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,');
       L.push('       difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,');
       L.push('       advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)');
       L.push('SELECT ' + [n.tplId, MEMBER_ID, sqlStr(clip(title, 255)), sqlStr(clip(tx.description || tx.name, 3900)),
         sqlStr(t && t.img ? ossUrl(imgRel(t.img.file)) : plateUrl(PLATES.chapters[n.ci])), "'不限'", sqlStr(clip(tx.address, 250)), "'手机'", n.choice ? 2 : 8,
-        "'入门'", 0, sqlStr(n.choice ? '在故事里做一个选择，它决定你读到哪一个结局。' : n.badge ? '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。' : '顺路经过，到了就收进图鉴，不用拍照。'),
-        0, sqlStr(n.choice ? '' : n.leave), sqlStr(n.choice ? st.choice.body : n.arrive), sqlStr(n.badge || null),
+        "'入门'", 0, sqlStr(n.choice ? tx.rule : n.badge ? '找到这棵树，站到最好的位置拍一张；拍好就得徽章。拍不了也可以跳过。' : '顺路经过，到了就收进图鉴，不用拍照。'),
+        0, sqlStr(n.choice ? '' : n.leave), sqlStr(n.choice ? (early ? early.choice.body : st.choice.body) : n.arrive), sqlStr(n.badge || null),
         sqlStr(n.badge ? st.photoReq : null), cfg ? sqlJson(cfg) : 'NULL', 0, 1, 1, 1, 1, 0, sqlStr(SEED_TAG), now].join(', '));
       L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_member_template WHERE id=' + n.tplId + ');');
       L.push('INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address, longitude, latitude, img_url, template_id,');
       L.push('       checkin_code, status, sort_id, xp_value, hook_text, card_hook_long, fragment_text, unlock_after_node_id, create_by, create_time)');
       L.push('SELECT ' + [n.id, T, T + 10 + n.ci, sqlStr(clip(tx.name, 255)), sqlStr(tx.description), sqlStr(tx.address), sqlStr(fix6(lng)), sqlStr(fix6(lat)),
         sqlStr(t && t.img ? ossUrl(imgRel(t.img.file)) : null), n.tplId, sqlStr(crypto.createHash('md5').update(SEED_TAG + n.id).digest('hex')),
-        1, n.i + 1, 0, sqlStr(tx.hook), sqlStr(tx.cardLong), sqlStr(tx.fragment || null), n.i ? n.id - 1 : 'NULL', sqlStr(SEED_TAG), now].join(', '));
+        1, n.sort, 0, sqlStr(tx.hook), sqlStr(tx.cardLong), sqlStr(tx.fragment || null), n.after0 || 'NULL', sqlStr(SEED_TAG), now].join(', '));
       L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=' + n.id + ');');
     }
     L.push('');
@@ -667,4 +739,4 @@ if (require.main === module) {
   if (stale) process.exit(1);
 }
 
-module.exports = { build, buildRoute, loadData, wgsToGcj, neededImages, ID_BASE, ID_STEP, ID_LAST, SEED_TAG, PRICE, TAG_FUTURE, TAG_PAST, OSS_BASE, OSS_PREFIX };
+module.exports = { build, buildRoute, loadData, choiceTexts, topicDescription, fix6, OLD_CHOICE_LINE, wgsToGcj, neededImages, ID_BASE, ID_STEP, ID_LAST, SEED_TAG, PRICE, TAG_FUTURE, TAG_PAST, OSS_BASE, OSS_PREFIX };

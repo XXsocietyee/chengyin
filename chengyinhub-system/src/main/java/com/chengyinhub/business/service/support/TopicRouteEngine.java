@@ -536,6 +536,10 @@ public class TopicRouteEngine {
         /** 角色 Cast v1:剧情分支块的选择 {"chapterId:blockKey": 选项下标(0 起)};站点信任标记 {"station:nodeId:玩法段": 1}。同一块 / 站点只结算一次信任。 */
         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
         private Map<String, Integer> storyChoices = new LinkedHashMap<String, Integer>();
+        /** 线性局开局时的站序。state_json 是 MySQL JSON 列,对象键会被重排(nodeStates 读回来是 id 序),
+         *  数组不会 —— 开局顺序记在这里。空时不写出(分支局与老局形状不变),老局退回 nodeStates 的键序。 */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+        private List<Long> nodeOrder = new ArrayList<Long>();
 
         public State() {}
         public State copy() {
@@ -553,8 +557,11 @@ public class TopicRouteEngine {
             out.environment.putAll(environment);
             out.actorRoleCode = actorRoleCode; out.rewardCeilingXpBadgeOnly = rewardCeilingXpBadgeOnly;
             out.trust.putAll(trust); out.playerProfile.putAll(playerProfile); out.storyChoices.putAll(storyChoices);
+            out.nodeOrder.addAll(nodeOrder);
             return out;
         }
+        public List<Long> getNodeOrder() { return nodeOrder; }
+        public void setNodeOrder(List<Long> nodeOrder) { this.nodeOrder = nodeOrder == null ? new ArrayList<Long>() : nodeOrder; }
         public Map<String, Integer> getTrust() { return trust; }
         public void setTrust(Map<String, Integer> trust) { this.trust = trust == null ? new LinkedHashMap<String, Integer>() : trust; }
         public Map<String, String> getPlayerProfile() { return playerProfile; }

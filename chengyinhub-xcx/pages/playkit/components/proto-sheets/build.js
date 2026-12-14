@@ -117,9 +117,8 @@ function settingsView(src) {
     toggles: [
       { key: 'motion', t: '动态效果', d: '章节开场与背景动画', on: !s.reducedMotion },
       { key: 'type', t: '大字号', d: '阅读文字放大一档', on: !!s.readingBig },
-      /* 业主 11-25:声音只有两个独立开关「旁白」「背景音乐」;名字、小字与工具卡那两行一字不差,读写同一份状态 */
-      { key: 'voice', t: '旁白', d: '把故事读给你听', on: !!s.narrationOn },
-      { key: 'music', t: '背景音乐', d: '这条线自己的音乐和环境声', on: s.themeBgmOn !== false },
+      /* 业主 12-13:声音只一个开关「音频」(旁白与音乐合并);名字、小字与工具卡那一行一字不差,读写同一份状态 */
+      { key: 'audio', t: '音频', d: '旁白、音乐和音效', on: s.themeBgmOn !== false },
     ],
   };
 }

@@ -14,8 +14,7 @@ const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
 
 const STEP_MS = 110;      // 圣诞球逐个亮起的间隔(原型 110ms)
-const TILE_MS = 160;      // 卡片照片逐格拼上(原型 160ms)
-const W = 1080, H = 1440; // 保存 / 分享图尺寸(原型 xmCardImage)
+const W = 1080;           // 照片卡保存图宽
 const LOT_OUT_MS = 380;    // proto-sheet 收回后卸载(原型 sheet close 380ms)
 const LOT_PX = 354;       // 抽奖白卡在原型里的宽(390 - 弹窗左右 18×2);画到 W 宽,高度按原型排版算
 
@@ -24,7 +23,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false, cardIn: false },
+  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -38,7 +37,7 @@ Component({
     _start() {
       const rm = this.data.reducedMotion;
       // 开场卡(业主 12-13 Figma「城瘾 · 圣诞颂歌宣传图」7 号图,替换红底剪纸球):花环 / Merry Christmas / 礼物,素材在 xmas-end/card-*
-      this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false, cardIn: rm });
+      this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false });
       if (rm) { this._reveal(); return; }
       // 花环从上面垂下来 → 字从左写到右、礼物弹起 → 花环晃一下 → 揭开今晚的树
       this._later(() => this.setData({ inOn: true }), 16);
@@ -108,20 +107,9 @@ Component({
       this._snowOff = true;
       this._swingOff = true;
       clearTimeout(this._swingT);
-      if (this.data.reducedMotion) { this._openCard(); return; }
+      if (this.data.reducedMotion) { this.keepCard(); return; }
       this.setData({ flip: true, swing: false });
-      this._later(() => this._openCard(), 420);
-    },
-    /** 花环淡出之后(原型 420ms),圣诞卡淡入,照片再逐格拼上。 */
-    _openCard() {
-      const info = this.data.info;
-      if (!info) return;
-      const rm = this.data.reducedMotion, n = (info.tiles || []).length;
-      this.setData({ stage: 'card', shown: rm ? n : 0, whole: rm, cardIn: rm, flip: false });
-      if (rm) return;
-      this._later(() => this.setData({ cardIn: true }), 16);
-      for (let i = 1; i <= n; i++) this._later(() => this.setData({ shown: i }), 200 + (i - 1) * TILE_MS);
-      this._later(() => { this.setData({ whole: true }); this._buzz(); }, 300 + n * TILE_MS);
+      this._later(() => this.keepCard(), 420);   // 业主 12-14:不再单出一张圣诞卡,花环之后直接是收尾页(照片卡在「领圣诞照片卡」里)
     },
     keepCard() {
       const info = this.data.info || {};
@@ -130,13 +118,14 @@ Component({
       XE.ensureFont();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
-        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen())) });
+        ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen()), (info.tiles || []).map((t) => t.src)) });
       if (!this.data.reducedMotion) this._later(() => this.setData({ sheetOn: true }), 16);
       this._buzz();
     },
     /** 参加圣诞抽奖(xm-pop):app 标准底部卡(proto-sheet 中性浅卡)从按钮长出,收尾页压暗留在后面 */
     openLottery() {
       if (this.data.lotShow && !this.data.lotOut) return;
+      const w = this.selectComponent && this.selectComponent('#xmasWish'); if (w && w.close) w.close();   // 业主 12-14:两张弹窗不叠
       clearTimeout(this._lotT);
       this.setData({ lotShow: true, lotOut: false });
       this._buzz();
@@ -183,7 +172,6 @@ Component({
       this.triggerEvent('close');
       wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + id + '&book=1' });
     },
-    saveCard() { this._toAlbum(this._image()); },
     /** 保存图片:只画白色照片卡(含抽奖码),存进相册 */
     saveLottery() { this._toAlbum(this._lotImage()); },
     _toAlbum(img) { img.then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
@@ -191,11 +179,6 @@ Component({
       .catch(() => toast('没能保存，请允许保存到相册')); },
     /** 返回(原型 xe-back):收起收尾层,离开游玩页 */
     goBack() { this.triggerEvent('close'); wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }); },
-    shareCard() {
-      if (typeof wx.showShareImageMenu !== 'function') { toast('先保存到相册再发吧'); return; }
-      this._image().then((path) => { this._buzz(); wx.showShareImageMenu({ path, fail() {} }); })   // 原型 share:vibrate(10)
-        .catch(() => toast('卡片没画出来，稍后再试'));
-    },
     walkAnother() {
       const id = this.data.info && this.data.info.cityId;
       this.triggerEvent('close');
@@ -223,39 +206,22 @@ Component({
         });
       }).then((p) => { this.setData({ busy: false }); return p; }, (e) => { this.setData({ busy: false }); throw e; });
     },
-    /** 卡片画成一张 1080×1440 的图(保存 / 分享共用,画一次缓存) */
-    _image() {
-      const info = this.data.info || {};
-      const tiles = info.tiles || [];
-      return this._paint('card', W, H, [info.plate].concat(tiles.map((t) => t.src)), (x, [hd, ...ims], { rr, cover }) => {
-        x.fillStyle = '#F7F1E3'; x.fillRect(0, 0, W, H); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
-        cover(hd, 40, 40, W - 80, 260, 36);
-        const g = x.createLinearGradient(0, 160, 0, 300); g.addColorStop(0, 'rgba(10,12,28,0)'); g.addColorStop(1, 'rgba(10,12,28,.75)'); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
-        x.fillStyle = g; rr(40, 40, W - 80, 260, 36); x.fill();
-        x.fillStyle = '#FFFFFF'; x.font = '700 72px sans-serif'; x.fillText('圣诞快乐', 80, 270); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
-        const n = ims.length, top = 340, gh = 900, gap = 16;
-        const rows = n === 5 ? [2, 3] : n <= 2 ? [n] : n <= 4 ? [2, n - 2] : [3, n - 3];
-        let k = 0;
-        rows.forEach((m, ri) => { const rh = (gh - gap * (rows.length - 1)) / rows.length, cw = (W - 80 - gap * (m - 1)) / m; for (let j = 0; j < m && k < n; j++, k++) cover(ims[k], 40 + j * (cw + gap), top + ri * (rh + gap), cw, rh, 24); });
-        x.fillStyle = '#4A3B22'; x.font = '600 36px sans-serif'; x.fillText(((info.city ? info.city + ' · ' : '') + (info.route || '')).slice(0, 26), 50, 1320); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
-        x.fillStyle = '#9A7A33'; x.font = '600 32px sans-serif'; x.fillText(info.date + ' · ' + info.no + ' · 城瘾 · 圣诞寻树', 50, 1380); /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
-      });
-    },
     /** 圣诞抽奖白卡(xm-pop .xp-card,原型 354px 宽)按原型排版放大到 W 宽:字标 + 圣诞抽奖 + 抽奖码、照片方阵、城市 · 圣诞颂歌 · 日期 / 棵树 · 张。
      *  只画白卡,不画卡外的三步和按钮。 */
     _lotImage() {
-      const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
+      const info = this.data.info || {}, lot = this.data.lot || XE.grid(info.photos, 0, (info.tiles || []).map((t) => t.src)), ev = this.data.ev && this.data.ev.meta ? this.data.ev : XE.view(info);
       const S = W / LOT_PX, P = 12, IN = LOT_PX - P * 2, GRID_TOP = P + 32 + 10, META_Y = GRID_TOP + IN + 10 + 8;
       const LH = Math.round((META_Y + 8 + 10) * S);
-      const cols = lot.cols, gap = 4, cell = (IN - gap * (cols - 1)) / cols;
-      return this._paint('lot', W, LH, [(this.data.xe || {}).logoDark || XE.asset('logo-dark.png')].concat(lot.cells.map((c) => c.src)), (x, [logo, ...ims], { cover }) => {
+      const gap = 4, R = lot.rows.length || 1, rh = (IN - gap * (R - 1)) / R, cells = [];
+      lot.rows.forEach((r, ri) => { const cw = (IN - gap * (r.cells.length - 1)) / r.cells.length; r.cells.forEach((c, j) => cells.push({ src: c.src, x: P + j * (cw + gap), y: GRID_TOP + ri * (rh + gap), w: cw })); });
+      return this._paint('lot', W, LH, [(this.data.xe || {}).logoDark || XE.asset('logo-dark.png')].concat(cells.map((c) => c.src)), (x, [logo, ...ims], { cover }) => {
         const spaced = (t, px, py, sp, right) => { const cs = String(t).split(''), ws = cs.map((c) => x.measureText(c).width); let cx = right ? px - ws.reduce((a, b) => a + b, 0) - sp * (cs.length - 1) : px; cs.forEach((c, i) => { x.fillText(c, cx, py); cx += ws[i] + sp; }); };
         x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, LH); /* ds-ok 抽奖白卡(原型 .xp-card #fff),canvas 读不到 CSS token */
         if (logo) { const lw = 64 * S, lh = Math.min(32 * S, lw * logo.height / logo.width); x.drawImage(logo, P * S, (P + 16) * S - lh / 2, lw, lh); }
         x.textBaseline = 'middle'; x.textAlign = 'left';
         x.fillStyle = '#000000'; x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; spaced('圣诞照片卡', (P + 64 + 8) * S, (P + 16) * S, 3 * S); /* ds-ok 原型 .xp-t */
         x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; spaced(info.code || '', (LOT_PX - P) * S, (P + 16) * S, 1 * S, true);
-        lot.cells.forEach((c, i) => cover(ims[i], (P + (i % cols) * (cell + gap)) * S, (GRID_TOP + Math.floor(i / cols) * (cell + gap)) * S, cell * S, cell * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
+        cells.forEach((c, i) => cover(ims[i], c.x * S, c.y * S, c.w * S, rh * S, 2 * S, '#EFEBE3')); /* ds-ok 空格底色(同 .xp-ph) */
         x.fillStyle = '#616161'; x.font = Math.round(11 * S) + 'px sans-serif'; x.fillText(ev.meta, P * S, META_Y * S); /* ds-ok 原型 .xp-meta */
         x.textAlign = 'right'; x.fillText(ev.count, (LOT_PX - P) * S, META_Y * S);
       });

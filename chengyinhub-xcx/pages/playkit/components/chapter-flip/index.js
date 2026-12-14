@@ -189,8 +189,8 @@ Component({
         this._rot = 0;
         const rows = (end.rows || []).slice(0, 3);
         this.setData({
-          endCard: { kicker: end.kicker || '', title: end.title || '', cover: end.cover || '', next: end.next || '', reward: end.reward || '' },
-          endStats: rows.map((r) => ({ k: r.k, v: String(r.v) })),
+          endCard: { kicker: end.kicker || '', title: end.title || '', cover: end.cover || '', next: end.next || '', reward: end.reward || '', badge: end.badge || '' },
+          endStats: rows.filter((r) => !(end.badge && r.k === '用时')).map((r) => ({ k: r.k, v: String(r.v) })),   // 有徽章(圣诞)不出跑表
         });
         this._at(() => this.setData({ endIn: true }), 40);
         if (this._ctx) this._assemble({ text: end.number, top: 96 * this._S, dots: true });

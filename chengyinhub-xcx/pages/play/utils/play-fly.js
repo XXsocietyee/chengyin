@@ -248,6 +248,8 @@ function methods() {
       const next = this.data.nextNode;
       const leg = flowWalk.legView({ nodes, fmNodes: this.data.fmNodes, nextNode: next, chapter: ch });
       if (!leg.on) return false;
+      // 下一站就在脚下(圣诞颂歌第二节末的幽灵选择站借上一站坐标,在哪里都能选):没有路可走,不出路线卡,直接进章
+      if (leg.meters != null && leg.meters < 20) return 'skip';
       const prev = leg.fromId != null ? nodes.find((n) => String(n.nodeId) === String(leg.fromId)) : null;
       const nxt = nodes.find((n) => String(n.nodeId) === String(leg.toId)) || next;
       const pll = nodeLL(prev); const nll = nodeLL(nxt);

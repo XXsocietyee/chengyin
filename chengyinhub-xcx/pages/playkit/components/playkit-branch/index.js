@@ -41,7 +41,12 @@ Component({
   observers: {
     options: function (options) { options = toList(options);
       const opts = toList(options);
-      this.setData({ opts, optCount: opts.length });
+      /* 业主 12-14:圣诞颂歌「跟哪个幽灵走」是一个时刻,不是两行字 —— 两条都是「跟…之灵」时画成两张幽灵卡(年份 + 徽章字) */
+      const ghosts = opts.length === 2 && opts.every((o) => /之灵/.test(String(o && o.t))) ? opts.map((o) => {
+        const t = String(o.t);
+        return { year: (t.match(/(\d{4})/) || [])[1] || '', name: (t.match(/^(跟.+?之灵)/) || [])[1] || t, glyph: /过去/.test(t) ? '页' : '灯', sub: t };
+      }) : null;
+      this.setData({ opts, optCount: opts.length, ghosts });
     },
     'show, body, ended, writable, stepId, failureSeq': function (show) {
       if (!show) return;

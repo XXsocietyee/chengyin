@@ -40,7 +40,9 @@ function chapterItems(card, nodes, vars, mine) {
   let i = 0
   for (; i < blocks.length; i += 1) {
     const b = blocks[i]
-    if (!b || b.when) continue   // 条件正文只认服务端本局筛过的当前章;回看不猜
+    // 条件正文:这里的章节卡来自 /api/play/nodes,服务端已按本局标签筛过(没满足的根本不下发),留下的就是本局该读的(幽灵提前的幽灵句);
+    // 形状不对的条件(不是 HAS_TAG)仍然不猜
+    if (!b || (b.when && !(b.when.op === 'HAS_TAG' && b.when.value))) continue
     if (b.type === 'node') {
       const n = list.find((x) => sameId(x.nodeId, b.nodeId))
       if (!n || !n.done) break

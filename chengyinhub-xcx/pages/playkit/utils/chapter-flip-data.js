@@ -55,6 +55,7 @@ function buildGateFlip({ cards, chapterId, nodes, topicCover, topicName, desc, e
       ].filter(Boolean),
       next: nextNode && nextNode.name ? String(nextNode.name) : '',
       reward: prev.reward || '',   // D-82 章节级奖励:没设就不出那一行
+      badge: (prevNodes.map((n) => (String(n.hookText || '').match(/得徽章「(.+?)」/) || [])[1]).filter(Boolean)[0]) || '',   // 业主 12-14:圣诞这一章拍到的徽章,换掉通用对勾
     };
   }
   const n = cur && cur.nodeCount ? cur.nodeCount : chapterNodes(nodes, cur && cur.id).length;

@@ -60,7 +60,17 @@ function chapterReadState(card, nodes, history) {
     && (!n.routeNodeState || n.routeNodeState === 'PLAYABLE')) ? 'available' : 'locked';
 }
 
+/** 业主 12-14:没有站的章(短路线上的「过去之灵」)夹在已读章与下一站所在章之间时不能跳过 —— 返回 active 之前第一个还没读过、有正文的无站章 */
+function gapBefore(cards, activeId, read) {
+  for (const c of cards || []) {
+    if (!c || c.id == null || String(c.id) === String(activeId)) return null;
+    if (!c.opening && !c.ending && c.locked !== true && !(read && read[String(c.id)])
+      && !(c.blocks || []).some((b) => b && b.type === 'node') && hasReadableStory(c.blocks)) return c;
+  }
+  return null;
+}
+
 /** 这一章有没有能读的故事块(没有就是空故事页,不该当回看去处) */
 function hasReadableStory(blocks) { return Array.isArray(blocks) && blocks.some(readable); }
 
-module.exports = { hasReadableStory, hasTrailingContent, trailState, chapterReadState };
+module.exports = { hasReadableStory, hasTrailingContent, trailState, chapterReadState, gapBefore };

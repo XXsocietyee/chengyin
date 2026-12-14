@@ -9,7 +9,13 @@
     <view class="br__q gk-t pe pe--blur">{{title}}</view>
     <view class="br__story pe pe--blur">{{body}}</view>
 
-    <view class="br__opts gk-opts {{gkAns}}" wx:if="{{!isEnd}}">
+    <view class="br__ghosts" wx:if="{{!isEnd && ghosts}}">
+      <view wx:for="{{ghosts}}" wx:key="sub" class="br__ghost {{picked === index || (picked < 0 && chosen === index) ? 'is-on' : (picked >= 0 || !writable ? 'is-off' : '')}}" data-i="{{index}}" bindtap="onPick"
+            aria-role="button" aria-label="{{item.sub}}" aria-selected="{{chosen === index}}" hover-class="br__press" hover-stay-time="80">
+        <text class="br__gg" aria-hidden="true">{{item.glyph}}</text><text class="br__gy">{{item.year}}</text><text class="br__gn">{{item.name}}</text>
+      </view>
+    </view>
+    <view class="br__opts gk-opts {{gkAns}}" wx:elif="{{!isEnd}}">
       <!-- 2026-12-07 原型 branch(popShell + optionList):控件底圆角行 + 左边圆圈,选中 = 高亮底 + 粗环 -->
       <view class="br__opt gk-opt {{index === 0 ? 'br__opt--first' : ''}} {{picked === index || (picked < 0 && chosen === index) ? 'is-on' : (picked >= 0 || !writable ? 'is-off' : '')}} pe pe--right"
             wx:for="{{opts}}" wx:key="id" data-i="{{index}}" bindtap="onPick"

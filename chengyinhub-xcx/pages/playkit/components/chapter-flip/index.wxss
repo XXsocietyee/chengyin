@@ -296,3 +296,8 @@
 .cfs__lit-line { position: absolute; left: 0; right: 0; top: 0; height: 4rpx; background: var(--lk-a, #FFCF7A); box-shadow: 0 0 16rpx var(--lk-a, #FFCF7A); } /* ds-ok 背面整条亮线 */
 .cfs__lit-dot { position: absolute; top: 0; width: 16rpx; height: 16rpx; margin: -6rpx 0 0 -8rpx; border-radius: 50%; background: #F7F4EC; box-shadow: 0 0 12rpx var(--lk-a, #FFCF7A); } /* ds-ok */
 
+
+/* 业主 12-14:圣诞章末 —— 金色徽章圆章代替通用对勾,章名下一行写这一站得到的徽章 */
+.cf__medal { width: 200rpx; height: 200rpx; margin: -60rpx auto 36rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #D9B76A; box-shadow: 0 0 0 8rpx rgba(0,0,0,.35), 0 0 0 12rpx rgba(217,183,106,.8), 0 30rpx 60rpx rgba(0,0,0,.4); } /* ds-ok 收尾页香槟金 */
+.cf__medal-g { font-size: 92rpx; line-height: 1; color: #262626; } /* ds-ok 收尾页炭黑 */
+.cf__eb { margin-top: 20rpx; font-size: 29rpx; letter-spacing: .08em; color: #D9B76A; } /* ds-ok 收尾页香槟金 */

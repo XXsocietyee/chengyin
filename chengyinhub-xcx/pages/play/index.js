@@ -548,9 +548,8 @@ Page({
     rewardDrop: { show: false, text: '', badges: [] },
     ringSegs: [],                 // 已核销环:等分间断条,一家一条,核销一家亮一条(见 _ringSegs)
     topicName: '', topicAiGenerated: false, // 卡包印刷用:一章一商家后 chapter.name 只是第一章,不能拿它当主题名
-    themeBgmOn: true,             // 「背景音乐」:主题配乐 + 章节配乐片段 + 站点配乐(play.musicOn.<账号>)
+    themeBgmOn: true,             // 「音频」:旁白 + 主题配乐 + 章节配乐片段 + 站点配乐
     chapterVideoMuted: true,      // F06 章节视频静音自动播放;玩家点「开声音」才出声
-    narrationOn: false,           // 「旁白」:默认关闭，用户可在工具菜单手动开启(play.voiceOn.<账号>)
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事
@@ -697,7 +696,6 @@ Page({
       liteDevice: playLook.readLiteDevice(),
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
-      narrationOn: sound.voiceOn,
     });
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
       this.setData({
@@ -4124,7 +4122,7 @@ Page({
         if (!this._playDisposed) this.setData({ 'corridorCue.show': false });
       }, 7000);
     }
-    if (hit.audioUrl && this.data.narrationOn !== false) {
+    if (hit.audioUrl && this.data.themeBgmOn !== false) {
       this._duckBgm('corridor', true);
       const ok = this._narration().playClip({
         key: 'corridor:' + hit.id,
@@ -4589,7 +4587,7 @@ Page({
    *  重听仍走任务页上的「一段留给你的录音」。 */
   _autoStationVoice(node) {
     const url = node && node.audio;
-    if (!url || node.done || this.data.isPreview || this.data.narrationOn === false) return;   // F06:旁白关了不自动讲,任务页仍可点着听
+    if (!url || node.done || this.data.isPreview || this.data.themeBgmOn === false) return;   // F06:旁白关了不自动讲,任务页仍可点着听
     const key = String(node.nodeId);
     this._stationVoiceDone = this._stationVoiceDone || new Set();
     if (this._stationVoiceDone.has(key)) return;
@@ -4700,29 +4698,19 @@ Page({
   _syncSoundPrefs() {
     if (this._soundMember === this._playMember()) return;
     const patch = this._readSoundPrefs();
-    if (patch.themeBgmOn !== this.data.themeBgmOn || patch.narrationOn !== this.data.narrationOn) this.setData({ themeBgmOn: patch.themeBgmOn, narrationOn: patch.narrationOn });
+    if (patch.themeBgmOn !== this.data.themeBgmOn) this.setData({ themeBgmOn: patch.themeBgmOn });   // 一个「音频」开关:旁白与音乐同值,页面只存 themeBgmOn
     if (this._storyNarration) this._storyNarration.setOn(patch.narrationOn);
   },
-  /** 「背景音乐」:主题配乐、站点配乐、章节配乐片段一起开关;不碰旁白。 */
-  toggleThemeBgm() {
+  /** 「音频」(业主 12-13):旁白与所有音乐一起开关;关掉立刻停下正在念的和正在放的。 */
+  toggleSound() {
     this._syncSoundPrefs();
     const on = !this.data.themeBgmOn;
     this.setData({ themeBgmOn: on });
-    soundPrefs.write(this._soundMember, 'music', on);
+    soundPrefs.write(this._soundMember, on);
+    if (this._storyNarration) this._storyNarration.setOn(on);
     if (on) { this._startThemeBgm(); return; }
     this._stopStationBgm(); this._stopThemeBgm();
-    if (this.data.audioNodeId === 'chapter' && this.data.audioPlaying && this._audio) { try { this._audio.pause(); } catch (e) {} }
-  },
-  /** 「旁白」:章节配音与站点语音讲解一起开关;关掉立刻停下正在念的那段,不碰音乐。 */
-  toggleNarration() {
-    this._syncSoundPrefs();
-    const on = !this.data.narrationOn;
-    this.setData({ narrationOn: on });
-    soundPrefs.write(this._soundMember, 'voice', on);
-    if (this._storyNarration) this._storyNarration.setOn(on);
-    const key = this.data.audioNodeId;
-    const speaking = key != null && (this.data.nodes || []).some((n) => n && n.nodeId === key);
-    if (!on && speaking && this.data.audioPlaying && this._audio) { try { this._audio.pause(); } catch (e) {} }
+    if (this.data.audioPlaying && this._audio) { try { this._audio.pause(); } catch (e) {} }
   },
   /** 共用播放器 _audio 的音量:章节配乐片段在旁白念时压低,其余(站点语音讲解等人声)照常。 */
   _clipVolume(key) {
@@ -4734,7 +4722,7 @@ Page({
     this._syncSoundPrefs();
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
-      on: this.data.narrationOn !== false,
+      on: this.data.themeBgmOn !== false,
       onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;
@@ -4823,8 +4811,10 @@ Page({
         this._chapterTrailNext = null;
         this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
         storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
-        this._lastActiveChapterId = next.id;
-        this._withLookTransition(() => this.setData({ chapter: next }, () => this.openChapterFull()));
+        const gap = chapterTrail.gapBefore(this.data.chapterCards, next.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+        const to = gap ? this._chapterFromCard(gap) : next; if (gap) this._chapterTrailNext = next;   // 业主 12-14:中间没有站的章先读
+        this._lastActiveChapterId = to.id;
+        this._withLookTransition(() => this.setData({ chapter: to }, () => this.openChapterFull()));
       });
       return Promise.resolve();
     }
@@ -5603,9 +5593,11 @@ Page({
     // 地图上的序号按「地点」数,故事玩法不占号(它们不在地图上)—— 否则两个地点会标成 3 和 8。
     const placeNum = {};
     // 节点对象上也记一份:半屏角标用同一个号,不再用 sortId(开场故事站占了 1 号,地图 1 号站的半屏会写「第 2 站」,实走 A32)
-    visibleNodes.filter((x) => x.lat && x.lng).forEach((x, i) => { placeNum[String(x.nodeId)] = i + 1; x.placeNum = i + 1; });
+    // 借上一站坐标的站(圣诞颂歌第二节末的幽灵选择:在哪里都能选)不是新地点:不占号,半屏写「故事」,地图不另挂序号
+    let placeK = 0, prevLL = '';
+    visibleNodes.filter((x) => x.lat && x.lng).forEach((x) => { const ll = Number(x.lat).toFixed(5) + ',' + Number(x.lng).toFixed(5); x.sameSpot = ll === prevLL; prevLL = ll; if (x.sameSpot) { x.placeNum = 0; return; } placeK += 1; placeNum[String(x.nodeId)] = placeK; x.placeNum = placeK; });
     const fmNodes = visibleNodes.map((x) => ({
-      nodeId: x.nodeId, num: mode === 2 ? '' : (placeNum[String(x.nodeId)] || x.num), state: pinState(x), lat: x.lat, lng: x.lng,
+      nodeId: x.nodeId, num: mode === 2 || x.sameSpot ? '' : (placeNum[String(x.nodeId)] || x.num), state: pinState(x), lat: x.lat, lng: x.lng,
       imgUrl: String(x.imgUrl || '').split(',')[0],
     }));
     const routePathNodes = this._routeState.routeMode === 'BRANCH_GRAPH'
@@ -5728,7 +5720,9 @@ Page({
       trailHold = chapterTrail.trailState(prevCard, nodes, trailRead, this._trailDoneAtLoad);
       if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
-    if (trailHold === 'none') this._chapterTrailNext = null;
+    const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
+      && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+    if (gap) { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(gap); } else if (trailHold === 'none') this._chapterTrailNext = null;   // 业主 12-14:无站章先读
     this._lastActiveChapterId = activeChapter.id;
     const cursor = this._chapterReadCursor;
     if (cursor) {
@@ -7259,7 +7253,7 @@ Page({
       this.setData({ 'sheet.node': nodeOverride, 'sheet.show': this._flowInlineOpen !== String(nodeOverride.nodeId), sheetOut: false }, () => this.startGame());   // proto/flow:就地开的内嵌玩法不闪一下站点卡
       return;
     }
-    this.stopAudio();
+    this.stopAudio(); if (this._storyNarration) this._storyNarration.stop();   // 业主 12-13:开始玩法时旁白停下
     const node = this.data.sheet.node;
     if (!node) return;
     if (typeof this._stageEvent === 'function') this._stageEvent('stage_enter', node.nodeId);   // CG-01-P2-9
@@ -9658,7 +9652,7 @@ Page({
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
       this._lifeEndingMeta = { title: d && d.title ? String(d.title) : '', summary: ending.summary ? String(ending.summary) : '', code: d && d.code ? String(d.code) : '' };
       const archive = lifeArchive.fromServer(d && d.archive, this.data.nodes);
-      const card = () => { if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
+      const card = () => { if (xmasPlay.isXmas(this._look)) { finish(); return; } if (isCurrent()) this._showEnding({ show: true, real: true, idx: 0, list: [{ code: ending.code, title: ending.title, summary: ending.summary || '' }],
         archive, hasArchive: !lifeArchive.isEmpty(archive) }); };
       // 结局章(2026-09-24):服务端挑中的那一章先当故事流读,读完才出结局卡与这一生的档案。
       // 局已结束时服务端回的是归档结果,结局章在 story.chapter 里(进行中的局才在顶层):两处都认,

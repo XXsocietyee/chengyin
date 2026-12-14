@@ -93,9 +93,11 @@ test('r7b:严格解析器自身——错配的闭合标签会红', () => {
 
 test('r7b:路线挂到第一段的下一项(routeBefore),_flowSync 刷新路线时一起改这一项', () => {
   const flow = require('../../pages/play/utils/flow-walk.js')
-  const route = { minutes: 4, stops: [{ id: 1 }, { id: 2 }] }
+  const route = { minutes: 4, count: 2, stops: [{ id: 1 }, { id: 2 }] }
   const paras = flow.placeRoute([{ kind: 'text', routeAfter: true }, { kind: 'text' }, { kind: 'text' }], route)
   assert.deepEqual(paras.map((p) => !!p.routeBefore), [false, true, false])
+  // 业主 12-14:本章没有站(count 0,如短路线上的「过去之灵」)就不挂「本章要走 0 站」
+  assert.deepEqual(flow.placeRoute([{ kind: 'text', routeAfter: true }, { kind: 'text' }], { minutes: 0, count: 0, stops: [] }).map((p) => !!p.routeBefore), [false, false])
   assert.equal(paras[1].route, route)
   assert.match(read('pages/play/index.js'), /chapterParas: flowWalk\.placeRoute\(this\._castParas\(items\)/)
   assert.match(read('pages/play/utils/flow-walk.js'), /findIndex\(\(p\) => p && p\.routeBefore\)[\s\S]{0,120}patch\['chapterParas\[' \+ k \+ '\]\.route'\] = patch\.chapterRoute/)

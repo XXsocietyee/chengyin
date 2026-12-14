@@ -93,3 +93,13 @@
 .br__opt.pe { transition: opacity var(--pe-run, 200ms) ease-out, filter var(--pe-run, 200ms) ease-out, transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), background .2s ease, color .2s ease, box-shadow .25s ease; }
 .br__opt .gk-opt__i { transition: box-shadow .2s ease, background .2s ease; }
 .br--reduced .br__opt.pe, .br--reduced .br__opt .gk-opt__i { transition: none; }
+
+/* 业主 12-14:圣诞「跟哪个幽灵走」两张幽灵卡(收尾页同一套炭黑 + 香槟金);选中 = 金边,另一张变暗 */
+.br__ghosts { display: flex; gap: 23rpx; margin-top: 46rpx; }
+.br__ghost { flex: 1; min-height: 420rpx; padding: 46rpx 23rpx 38rpx; border-radius: 35rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 19rpx; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 2rpx rgba(217,183,106,.35); transition: opacity .2s, box-shadow .2s, transform .2s; } /* ds-ok 收尾页香槟金 */
+.br__ghost.is-on { box-shadow: inset 0 0 0 4rpx #D9B76A; transform: translateY(-6rpx); } /* ds-ok 收尾页香槟金 */
+.br__ghost.is-off { opacity: .45; }
+.br__gg { width: 96rpx; height: 96rpx; line-height: 96rpx; border-radius: 50%; text-align: center; font-size: var(--cy-type-sheet-title); color: #262626; background: #D9B76A; } /* ds-ok 收尾页香槟金 / 炭黑 */
+.br__gy { font-family: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", serif; font-size: var(--cy-type-data-xl); font-weight: 300; line-height: 1; letter-spacing: 8rpx; color: #D9B76A; } /* ds-ok 收尾页 2027 写法 */
+.br__gn { font-size: var(--cy-type-body); font-weight: 600; letter-spacing: .06em; color: #FFFFFF; } /* ds-ok */
+.br--reduced .br__ghost { transition: none; }

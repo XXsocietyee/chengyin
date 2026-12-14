@@ -177,7 +177,7 @@ test('接线:玩家页挂溶解层与 wxs 钩子,两处进下一章都先溶解;
   const js = read('pages/play/index.js');
   const cont = js.slice(js.indexOf('  continueChapterStory() {'), js.indexOf('// 结局章读完'));
   assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[^\n]*\n\s+const next = this\._chapterTrailNext;\n\s+if \(!next\) return;\n\s+this\._chapterTrailNext = null;/);
-  assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[\s\S]*(this\._withLookTransition\(\(\) => )?this\.setData\(\{ chapter: next \}, \(\) => this\.openChapterFull\(\)\)\)?;/);
+  assert.match(cont, /chapterDissolve\.run\(this, \(\) => \{[\s\S]*(this\._withLookTransition\(\(\) => )?this\.setData\(\{ chapter: (?:next|to) \}, \(\) => this\.openChapterFull\(\)\)\)?;/);
   const prev = js.slice(js.indexOf('  advancePreview() {'), js.indexOf('  previewEditNode() {'));
   assert.match(prev, /chapterDissolve\.run\(this, \(\) => \{[\s\S]*this\.openChapterFull\(\);/);
   const wxss = read('pages/play/components/chapter-dissolve/index.wxss');
