@@ -15,6 +15,24 @@
 /* 图片加载淡入:占位色 + bindload 后淡入(motion-1118 v2,定义在 style/img-fade.wxss) */
 @import './img-fade.wxss';
 
+/* 底栏内保留实底，渐隐只向上延伸。聊天禁用时提示条紧贴输入栏，只在提示上方渐隐。 */
+.ctd-footbar::before, .od-cta-bar::before, .bottom-bar::before, .cta-bar::before,
+.tj-bar::before, .bp-cta-bar::before, .input-bar:not(.input-bar--off)::before,
+.disabled-tip::before, .mp-bar::before, .gf__bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 48rpx;
+  pointer-events: none;
+  background: inherit;
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-mask-image: linear-gradient(transparent, black);
+  mask-image: linear-gradient(transparent, black);
+}
+
 /* —— 按钮 —— */
 .cy-btn {
   height: var(--cy-btn-h);

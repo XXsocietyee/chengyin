@@ -423,11 +423,9 @@ page { background: var(--cy-color-bg-page); }
 
 .chfull__stage{position:absolute;inset:0;z-index:1;}
 .chfull__scroll{ height:100%; }
-/* 顶部工具区全部裁掉，正文只在工具下方显示。L01-043(业主 2026-11-24 默认 A):原先是滚动区上的 mask-image,
-   每一帧滚动都要把整个滚动区离屏再合成一遍;改成压在滚动区上方、不随滚动的一条底色遮罩(按氛围配色),高度同原裁切线 --chfull-fade-end。
-   纸纹层(.look-tex,z-index 1)仍在它上面,纹理不断。 */
-.chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:#000; pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
-.chfull[class*="atmosphere--"] .chfull__cap{ background:var(--atmo-bg); }
+/* 渐隐只落在固定遮罩上，滚动正文不逐帧合成。 */
+.chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:linear-gradient(#000 70%, transparent); pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
+.chfull[class*="atmosphere--"] .chfull__cap{ background:linear-gradient(var(--atmo-bg) 70%, transparent); }
 
 .chfull__pad{height:calc(440rpx + env(safe-area-inset-bottom));} /* x-fix4 N-1 底部留白含 Home 条安全区 */
 .chfull__pad:first-child{height:max(440rpx, calc(var(--chfull-fade-end) + var(--cy-space-6)));} /* ds-ok 正文第一段永远落在顶栏渐隐终点下方一档,不贴着罗盘 / 圆钮 */

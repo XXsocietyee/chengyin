@@ -186,6 +186,10 @@
 .sh__body {
   margin: 0 var(--cy-sheet-body-margin-x, 0px);
   padding: 8rpx var(--cy-sheet-body-pad-x, 0px);
+  --sh-edge: linear-gradient(transparent, black 16rpx, black calc(100% - 16rpx), transparent);
+  /* scroll-view 在内边距以内裁切，渐隐沿正文边缘开始。 */
+  -webkit-mask: var(--sh-edge) content-box no-repeat;
+  mask: var(--sh-edge) content-box no-repeat;
   /* 面板里唯一的滚动区:内容短就按内容高,内容长就被面板上限收住、在这里面滚;
      滚到头不把手势传给底下的页面(overscroll-behavior),页面在弹窗打开时纹丝不动。 */
   flex: 0 1 auto;
@@ -305,7 +309,6 @@
   flex: none;
   padding: var(--cy-space-2) 0 var(--cy-space-2);
   background: var(--cy-comp-sheet-bg);
-  border-top: 2rpx solid var(--cy-border-card);
 }
 .sh--full:not(.sh--has-footer) .sh__body { padding-bottom: var(--cy-space-3); }
 /* bottom 变体也允许有 footer(短表单的提交按钮),但不吃满高、不加分隔线 */

@@ -249,7 +249,7 @@ test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条
   const cap = (PLAY_WXSS.match(/\.chfull__cap\{[^}]*\}/) || [''])[0]   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:后面追加了 .chfull.is-world .chfull__cap{display:none}(原型阅读面无遮色带),这里只看本条原始规则
   assert.match(cap, /position:absolute; left:0; right:0; top:0; height:var\(--chfull-fade-end\);/)
   assert.match(cap, /pointer-events:none/, '不挡点击 / 滚动')
-  assert.match(PLAY_WXSS, /\.chfull\[class\*="atmosphere--"\] \.chfull__cap\{ background:var\(--atmo-bg\); \}/)
+  assert.match(PLAY_WXSS, /\.chfull\[class\*="atmosphere--"\] \.chfull__cap\{ background:linear-gradient\(var\(--atmo-bg\) 70%, transparent\); \}/)
   // 遮罩在滚动区之后(叠在正文上)、仍在同一舞台里,裁切线变量挂在舞台上,锚点与遮罩共用
   const stage = wxml.slice(wxml.indexOf('<view class="chfull__stage"'), wxml.indexOf('<canvas type="2d" id="stFront"'))
   assert.match(stage, /^<view class="chfull__stage" style="--chfull-fade-end:max\(340rpx, calc\(\{\{chrome\.contentTop\}\}px/)
