@@ -211,7 +211,7 @@ test('模板:可点的只有一个按钮;没在念 / 暂停是 ▶、在念是 �
   assert.match(sheet, /\.wp__gl\.is-cur \{ opacity: 1; transform: none; \}/, '图形不看形态:胶囊、圆钮、播放器上都在')
   // 2026-12-14 业主看 HTML 定稿:任何主题都是白色、整块略透,按下压暗用亮度(不让底下的字透出来),弹簧缩到 86%
   assert.match(sheet, /\.wp--on \{ --dim: \.86; --pt: var\(--cy-motion-press\); \}/)
-  assert.match(sheet, /\.wp__solid \{ opacity: \.86; filter: brightness\(var\(--dim, 1\)\);/)
+  assert.match(sheet, /\.wp__solid \{ opacity: \.82; filter: brightness\(var\(--dim, 1\)\);/)
   assert.match(sheet, /\.wp__cap, \.wp__mid \{ background: #F2F2F0; \}/)
   assert.doesNotMatch(sheet, /bg-elevated/, '无外观主题不再用深灰底(黑底上看不见)')
   assert.match(tpl, /data-sx="\.86" data-sy="\.86"/)

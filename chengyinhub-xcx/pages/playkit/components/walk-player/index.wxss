@@ -22,7 +22,7 @@
 
 /* 胶囊身:两个圆头 + 中段,任何形态都是白色;整块略透(业主 2026-12-14「整个白按钮再透一点」:透明度给在整组上,圆头和中段叠的地方不发深);
    按下时压暗一点(--dim / --pt 由按下类给,用亮度不用透明度,免得底下的字透出来)。影子一张,跟着收窄 */
-.wp__solid { opacity: .86; filter: brightness(var(--dim, 1)); transition: filter var(--pt, var(--cy-motion-crossfade)) var(--cy-ease-out); }
+.wp__solid { opacity: .82; filter: brightness(var(--dim, 1)); transition: filter var(--pt, var(--cy-motion-crossfade)) var(--cy-ease-out); }
 .wp__cap, .wp__mid, .wp__sh { position: absolute; top: 0; height: 100%; transition: transform calc(.32s * var(--ms, 1)) var(--cy-ease-walk); }
 .wp__cap, .wp__mid { background: #F2F2F0; } /* ds-ok 原型 .walkpill 白色实心;原先无外观的主题用 bg-elevated 深灰,黑底上看不见(2026-12-14 业主「看不到按钮」) */
 .wp--proto .wp__cap, .wp--proto .wp__mid { background: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .walkpill 墨色实心 */
