@@ -1,0 +1,61 @@
+/* cy-walk-player · 边走边听胶囊 + 旁白播放器(2026-12-14 业主;胶囊的定值照原来的 pages/play/flow.wxss .flow-pill / 原型 games.css .walkpill)。
+   业主同日复核:按钮一直是白色实心(不做透明玻璃);没在念 / 暂停 = ▶,在念 = ❚❚;圆里的水位 = 本章旁白还剩多少(沙漏),只在念的时候起波。
+   胶囊 → 下滑 → 圆 → 播放器:胶囊由左右两个圆头 + 中段拼成,收圆只动 transform(圆头并拢、中段 scaleX、图形滑到圆心),不过渡宽度;
+   其余只动 transform / opacity;没有 @keyframes,波由 water.wxs 逐帧写。时长都乘慢放钩子 --ms(减少动态效果时模板把它写成 0:只换状态,不演)。
+   形态类:is-pill / is-drop / is-dot / is-mini / is-player;is-round = 已收成圆(dot / mini / player)。 */
+/* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o 圆头离圆心;--ix / --tx 胶囊里图形和字离圆心;--wc 水色(取字色:白底上是外观的底色) */
+.wp { --d: 88rpx; --w: 240rpx; --o: calc((var(--w) - var(--d)) / 2); --ix: -72rpx; --tx: 26rpx; --wc: 10,10,10; /* ds-ok 2026-12-14 业主看 HTML 定稿:任何主题都是白底深字,水取深色 */
+  position: fixed; left: 50%; bottom: calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index: 107; /* 压过 .chfull(106),低于 .story-map(108) */
+  width: var(--d); height: var(--d); color: #0A0A0A; /* ds-ok 白底上的深色 ▶ / ❚❚ */
+  transform: translateX(-50%); transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
+.wp--proto { --d: 92rpx; --ix: -66rpx; --wc: var(--lk-bg-rgb, 10,10,10); bottom: calc(50rpx + env(safe-area-inset-bottom)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 墨色实心上的深字 */
+/* 右下角:圆心离右边 88rpx(原型 .walkpill.min) */
+.is-mini, .is-player { transform: translateX(calc(50vw - 88rpx - 50%)); }
+
+.wp__y, .wp__solid, .wp__t, .wp__ico, .wp__gl, .wp__tank, .wp__water { position: absolute; inset: 0; }
+.wp__t, .wp__gl { display: flex; align-items: center; justify-content: center; }
+/* 竖向:先藏在屏底下 80px,3.2 秒后滑上来(AUDIT-PLAY 3.1);下滑 / 收圆时往下 40rpx;变播放器时沿滑上来那条带回弹的曲线回到原位 */
+.wp__y { transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
+.wp--proto .wp__y { opacity: 0; pointer-events: none; transform: translateY(154rpx); transition: transform calc(.7s * var(--ms, 1)) var(--cy-ease-walk), opacity calc(.4s * var(--ms, 1)); }
+.wp--proto.is-on .wp__y { opacity: 1; pointer-events: auto; transform: none; }
+.wp.is-drop .wp__y, .wp.is-dot .wp__y { transform: translateY(40rpx); transition-duration: calc(.26s * var(--ms, 1)), calc(.4s * var(--ms, 1)); }
+
+/* 胶囊身:两个圆头 + 中段,任何形态都是白色;整块略透(业主 2026-12-14「整个白按钮再透一点」:透明度给在整组上,圆头和中段叠的地方不发深);
+   按下时压暗一点(--dim / --pt 由按下类给,用亮度不用透明度,免得底下的字透出来)。影子一张,跟着收窄 */
+.wp__solid { opacity: .86; filter: brightness(var(--dim, 1)); transition: filter var(--pt, var(--cy-motion-crossfade)) var(--cy-ease-out); }
+.wp__cap, .wp__mid, .wp__sh { position: absolute; top: 0; height: 100%; transition: transform calc(.32s * var(--ms, 1)) var(--cy-ease-walk); }
+.wp__cap, .wp__mid { background: #F2F2F0; } /* ds-ok 原型 .walkpill 白色实心;原先无外观的主题用 bg-elevated 深灰,黑底上看不见(2026-12-14 业主「看不到按钮」) */
+.wp--proto .wp__cap, .wp--proto .wp__mid { background: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .walkpill 墨色实心 */
+.wp__cap { left: 0; width: 100%; border-radius: 50%; }
+.wp__cap--l { transform: translateX(calc(var(--o) * -1)); }
+.wp__cap--r { transform: translateX(var(--o)); }
+.wp__mid { left: calc(50% - var(--o)); width: calc(var(--o) * 2); }
+.wp__sh { left: calc(50% - var(--w) / 2); width: var(--w); border-radius: var(--cy-radius-pill); pointer-events: none; box-shadow: 0 19rpx 58rpx rgba(0,0,0,.35); } /* ds-ok 原型 .walkpill */
+.is-round .wp__cap { transform: none; }
+.is-round .wp__mid { transform: scaleX(0); }
+.is-round .wp__sh { transform: scaleX(.38); }
+
+/* 字:先于形状淡掉,胶囊放开之后才回来;图形(▶ / ❚❚)在胶囊里靠左,下滑时先滑到圆心,胶囊再围着它收圆 */
+.wp__t { white-space: nowrap; font-size: var(--cy-type-button); font-weight: 600; opacity: 0; pointer-events: none; transform: translateX(var(--tx)); transition: opacity calc(.14s * var(--ms, 1)) var(--cy-ease-out); }
+.is-pill .wp__t { opacity: 1; transition: opacity calc(.22s * var(--ms, 1)) var(--cy-ease-out) calc(.16s * var(--ms, 1)); }
+.wp--proto .wp__t { font-size: 29rpx; font-weight: 700; } /* ds-ok 原型 15px */
+.wp__ico { transform: translateX(var(--ix)); transition: transform calc(.32s * var(--ms, 1)) var(--cy-ease-walk); }
+.is-drop .wp__ico, .is-round .wp__ico { transform: none; }
+/* 播放 / 暂停:换的时候旧的缩成一点、新的带一点回弹长出来 */
+.wp__gl { opacity: 0; transform: scale(.5); transition: opacity calc(.18s * var(--ms, 1)) var(--cy-ease-out), transform calc(.38s * var(--ms, 1)) var(--cy-ease-spring); }
+.wp__gl.is-cur { opacity: 1; transform: none; }
+.wp__bar { width: 9rpx; height: 30rpx; margin: 0 4rpx; border-radius: 3rpx; background: currentColor; }
+.wp__tri { width: 28rpx; height: 32rpx; margin-left: 7rpx; background: currentColor; clip-path: polygon(6% 3%, 97% 50%, 6% 97%); }
+
+/* 水(沙漏):收成圆之后才有。水位 = 本章旁白还剩多少 —— 开头是满的,念到章末流空;模板把 .wp__water 往下推(machine.level),只动 transform;水色很淡,满的时候按钮看上去仍是白的。
+   在念时两层波在走(water.wxs 写 transform / opacity);暂停 / 没在念时换成那张平的水面,停在当前水位不动。 */
+.wp__tank { border-radius: 50%; overflow: hidden; opacity: 0; transform: translateZ(0); transition: opacity calc(.24s * var(--ms, 1)) var(--cy-ease-out); }
+.is-round .wp__tank { opacity: 1; }
+.wp__water { transition: transform calc(.6s * var(--ms, 1)) linear; }
+.wp__wv { position: absolute; left: 0; top: 0; width: 440%; height: 100%; opacity: 0; background: rgba(var(--wc), .10);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q25 -3 50 12T100 12T150 12T200 12T250 12T300 12T350 12T400 12V100H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.wp__wv--b { width: 340%; background: rgba(var(--wc), .06); }
+.wp__fl { position: absolute; inset: 12% 0 0; background: rgba(var(--wc), .14); }
+
+/* 按下:手指一落压暗一点;press.wxs 的弹簧把按钮缩到 86%(data-sx / data-sy),松手回弹时冲到约 105% 再落回(业主看 HTML 定稿) */
+.wp--on { --dim: .86; --pt: var(--cy-motion-press); }
