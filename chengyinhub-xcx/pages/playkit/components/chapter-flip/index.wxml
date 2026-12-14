@@ -57,16 +57,29 @@
   </view>
   <!-- l-play 章节完成整屏(proto/game gp-chapter-end):本章照片渐入底色 → 星点锁成方块章节号(画布)→ 成功插图 → 第 N 章完成 · 章名 → 三格数据滚上来 → 下一站;
        点「下一站」照片与文字化成细粉尘吹散(画布),下一章开场浮现。没有卡片。 -->
-  <view class="cf__end {{endIn ? 'is-in' : ''}} {{endOut ? 'is-out' : ''}}" wx:if="{{endCard}}">
+  <!-- 2026-12-14 业主(圣诞颂歌「一点圣诞感都没有,背景被切成两半」):星尘 · 圣诞外观(endCard.xm = 花环图)整屏一张底 —— 本章插画虚化铺满,
+       收尾页同一张 Figma 花环从顶上落下,本章插画装在金环挂球里落定、带一圈暖光;只留 第 N 章完成 / 章名 / 读数。其余外观不变。 -->
+  <view class="cf__end {{endCard.xm ? 'cf__end--xm' : ''}} {{endIn ? 'is-in' : ''}} {{endOut ? 'is-out' : ''}}" wx:if="{{endCard}}">
     <image wx:if="{{endCard.cover}}" class="cf__cover" src="{{endCard.cover}}" mode="aspectFill" aria-hidden="true" />
     <view class="cf__fade" aria-hidden="true"></view>
+    <image wx:if="{{endCard.xm}}" class="cf__xg {{endCard.lit ? 'is-on' : ''}}" src="{{endCard.xm}}" mode="widthFix" bindload="onXmArt" aria-hidden="true" />
     <view class="cf__body">
+      <view class="cf__xb" wx:if="{{endCard.xm}}" aria-hidden="true">
+        <view class="cf__xb-glow"></view>
+        <view class="cf__xb-o">
+          <view class="cf__xb-cap"></view>
+          <view class="cf__xb-ball"><image wx:if="{{endCard.cover}}" class="cf__xb-img" src="{{endCard.cover}}" mode="aspectFill" binderror="onXmCoverErr" /><text wx:else class="cf__xb-g">✦</text></view>
+        </view>
+        <text class="cf__xb-s cf__xb-s--a">✦</text><text class="cf__xb-s cf__xb-s--b">✦</text><text class="cf__xb-s cf__xb-s--c">✦</text>
+      </view>
+      <block wx:else>
       <view class="cf__medal" wx:if="{{endCard.badge}}" aria-hidden="true"><text class="cf__medal-g">✦</text></view>
       <view class="cf__ok" wx:else aria-hidden="true">
         <cy-illus name="success" size="240" delay="{{120}}" reduced-motion="{{reducedMotion}}" />
         <view class="cf__spk cf__spk--a"><cy-illus name="sparkles" size="88" delay="{{240}}" bare="{{true}}" reduced-motion="{{reducedMotion}}" /></view>
         <view class="cf__spk cf__spk--b"><cy-illus name="sparkles" size="64" delay="{{280}}" bare="{{true}}" reduced-motion="{{reducedMotion}}" /></view>
       </view>
+      </block>
       <view class="cf__ek">{{endCard.kicker}}</view>
       <view class="cf__et" wx:if="{{endCard.title}}">{{endCard.title}}</view>
       <view class="cf__eb" wx:if="{{endCard.badge}}">得到徽章 · {{endCard.badge}}</view>
