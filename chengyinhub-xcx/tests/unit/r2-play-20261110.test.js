@@ -177,7 +177,8 @@ test('a1-v3-21 定位一局只问一次;系统拒绝时给「怎么打开」并�
   const once = require('../../pages/play/utils/play-location-once.js')
   const shown = []; const opened = []; const relocated = []
   const prev = global.wx
-  global.wx = { showModal: (o) => shown.push(o), openSetting: (o) => { opened.push(1); o.success({ authSetting: { 'scope.userLocation': true } }) } }
+  const toasts = []
+  global.wx = { showToast: (o) => toasts.push(o.title), showModal: (o) => shown.push(o), openSetting: (o) => { opened.push(1); o.success({ authSetting: { 'scope.userLocation': true } }) } }
   try {
     const page = Object.assign({ data: { gpsOk: false }, setData(p) { Object.assign(this.data, p) } }, once.methods())
     page.requestPlayLocation = function () { relocated.push(this._locSilent) }
@@ -189,6 +190,8 @@ test('a1-v3-21 定位一局只问一次;系统拒绝时给「怎么打开」并�
     assert.equal(page._locationGuide({ errMsg: 'getLocation:fail timeout' }), false)
     assert.equal(page._locationGuide({ errMsg: 'getLocation:fail auth deny' }), true)
     assert.equal(page._locationGuide({ errMsg: 'getLocation:fail auth deny' }), false, '怎么打开只给一次')
+    // 2026-12-14 业主「点开启定位没有任何反馈」:超时不弹引导但给轻提示;引导给过之后再拒绝也给轻提示
+    assert.deepEqual(toasts, ['定位失败，请稍后再试', '请点右上角「···」→「设置」→「位置信息」打开'])
     assert.equal(shown.length, 1)
     assert.equal(shown[0].title, '打开定位')
     assert.equal(shown[0].confirmText, '去设置')

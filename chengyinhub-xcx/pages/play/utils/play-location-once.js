@@ -8,6 +8,7 @@ const cyModal = require('../../../utils/modal.js');
 const cyToast = require('../../../utils/toast.js');
 const arrivalReading = require('./arrival-reading.js');
 const storyResume = require('./story-resume.js');
+const locStart = require('../../../utils/location/play-start.js');
 
 /** 开局定位读数超过这个年纪就先重取一次再判 300 米(站着不动的玩家,最近一次定位事件可能是几分钟前) */
 const STALE_FIX_MS = 45000;
@@ -34,18 +35,8 @@ function isStaleFix(loc, now, failedAt) {
 /** 跳过说明弹窗、按「已同意」继续:只给静默重取位置用 */
 function confirmNow(opts) { if (opts && typeof opts.success === 'function') opts.success({ confirm: true, cancel: false }); }
 
-/** 系统层拒绝(而不是玩家点了「扫站点码」)的 errMsg */
-function deniedBySystem(err) {
-  const msg = String((err && err.errMsg) || '');
-  return /auth|deny|denied|authorize|permission/i.test(msg);
-}
-
-const GUIDE = {
-  title: '打开定位',
-  content: '点右上角「···」→「设置」→「位置信息」，选「仅在使用小程序期间」。',
-  confirmText: '去设置',
-  cancelText: '扫站点码',
-};
+/** 微信里拒绝授权的 errMsg(手机定位关 / 隐私指引另算,见 utils/location/play-start.js) */
+function deniedBySystem(err) { return locStart.failKind(err) === 'denied'; }
 
 function methods() {
   const api = {
@@ -61,10 +52,10 @@ function methods() {
       }
       if (this._playLocationDeclined) {
         this._locAsked = true;
-        this.setData({ locAsked: true, gpsOk: false, gpsHint: '定位未开启 · 可扫码完成到达' });
+        this.setData({ locAsked: !this._freeStart(), gpsOk: false, gpsHint: '定位未开启 · 可扫码完成到达' });
         return true;
       }
-      if (!this._locAsked) { this._locAsked = true; this.setData({ locAsked: true }); return false; }
+      if (!this._locAsked) { this._locAsked = true; this.setData({ locAsked: !this._freeStart() }); return false; }   // locAsked 只管站点卡的「扫码到达」兜底,圣诞颂歌不给
       this._recheckLocationSetting();
       return true;
     },
@@ -146,7 +137,7 @@ function methods() {
     /** 开局闸:在打开首站玩法之前就判定位 / 距离,不让玩家答完才被拒。返回 true = 已拦下(resume 会在条件满足后接着做) */
     _startGate(node, resume) {
       if (!node || node.done || !node.lat || !node.lng || Number(this.data.mode) !== 1 || this.data.isPreview || this.data.isMock
-        || !this._startAskNeeded() || this._isStoryGame(node) || this._advancedReadyNodeId === node.nodeId) return false;
+        || this._freeStart() || !this._startAskNeeded() || this._isStoryGame(node) || this._advancedReadyNodeId === node.nodeId) return false;
       // CG-ALL-11:选了替代站 / 桌面完成开局,距离与定位由到达请求带 startMode 交服务端判
       if (typeof this._chosenStartMode === 'function' && this._chosenStartMode()) return false;
       if (!this.data.gpsOk) {
@@ -170,35 +161,23 @@ function methods() {
     _locationDeclinedToast() {
       // CG-ALL-11:本局还没开局时,给「换个方式开局」(替代站 / 桌面完成),而不只是一句提示
       if (typeof this._offerStartModes === 'function' && this._offerStartModes()) return;
-      cyToast('定位未开启，可扫码到达');
+      cyToast(this._freeStart() ? '定位未开启' : '定位未开启，可扫码到达');
     },
     /** 定位说明里点「扫站点码」:有要到的站就直接打开扫码到达(扫的是站点码);到达规则不变 */
     _scanInstead() {
-      if (this._locSilent || this._playDisposed || this._themeHidden || typeof this.onScanArrive !== 'function') return;
+      if (this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || typeof this.onScanArrive !== 'function') return;
       const node = typeof this._arriveTarget === 'function' ? this._arriveTarget() : null;
       if (node && !node.done) this.onScanArrive();
     },
-    /** 取位置失败:系统拒绝时给「怎么打开」,去设置打开后回来静默开始定位 */
-    _locationGuide(err) {
-      if (!deniedBySystem(err) || this._locGuideShown) return false;
-      this._locGuideShown = true;
-      const that = this;
-      cyModal.show(Object.assign({}, GUIDE, {
-        success(r) {
-          if (r && r.cancel) { that._scanInstead(); return; }
-          if (!r || !r.confirm || typeof wx.openSetting !== 'function') return;
-          wx.openSetting({
-            success(s) { if (s && s.authSetting && s.authSetting['scope.userLocation']) that._relocateSilently(); },
-            fail() {},
-          });
-        },
-      }));
-      return true;
-    },
+    /** 取位置失败一律有反馈(2026-12-14 业主「点开启定位没有任何反馈」):手机定位关 / 隐私 / 超时各给提示,微信里拒绝给「怎么打开」 */
+    _locationGuide(err) { return locStart.guide(this, err); },
+    /** 圣诞颂歌:开局不卡定位、没有站点码(2026-12-14 业主) */
+    _freeStart() { return locStart.freeStart(this.data.topicId); },
+    _locAsk() { return locStart.ask(this.data.topicId); },
   };
   return api;
 }
 
 const data = { locAsked: false };
 
-module.exports = { data, methods, confirmNow, deniedBySystem, GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };
+module.exports = { data, methods, confirmNow, deniedBySystem, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };

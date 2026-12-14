@@ -5952,16 +5952,16 @@ Page({
     this.setData({ gpsHint: '正在请求定位…' });
     cyModal.show({
       title: '开启定位',
-      content: '确认你在第一站附近，只在本页前台使用。',   // N3:一句理由,其余交给系统授权框
+      content: this._locAsk().content,   // N3 一句理由;12-14 圣诞颂歌不提第一站、不扫码
       confirmText: '开启定位',
-      cancelText: '扫站点码',
+      cancelText: this._locAsk().cancel,
       success(result) {
         if (!current()) return;
         if (!result.confirm) {
           unavailable('定位未开启 · 可扫码完成到达');
           that._playLocationDeclined = true; that._loc = null;
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
-          that._stopTracking(); that._scanInstead();   // 「扫站点码」:接着打开扫码到达
+          that._stopTracking(); that._scanInstead();
           return;
         }
         that._playLocationDeclined = false;
@@ -6884,7 +6884,7 @@ Page({
   /* 业主 2026-11-13:定位只在开局(本局第一次到达)看一次,须在首站约 300 米内;开局之后各站到点不再要定位。
      * 本局已有完成站就是开局校验已过(服务端以进度行为准,这里只是少问一次的提示)。 */
   _startLocationNeeded() {
-    return !(this.data.nodes || []).some((n) => n && n.done);
+    return !this._freeStart() && !(this.data.nodes || []).some((n) => n && n.done);   // 12-14 圣诞颂歌不卡开局
   },
   onArriveTap() {
     const node = this._arriveTarget();
