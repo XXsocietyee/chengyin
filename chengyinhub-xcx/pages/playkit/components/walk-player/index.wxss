@@ -4,9 +4,9 @@
    其余只动 transform / opacity;没有 @keyframes,波由 water.wxs 逐帧写。时长都乘慢放钩子 --ms(减少动态效果时模板把它写成 0:只换状态,不演)。
    形态类:is-pill / is-drop / is-dot / is-mini / is-player;is-round = 已收成圆(dot / mini / player)。 */
 /* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o 圆头离圆心;--ix / --tx 胶囊里图形和字离圆心;--wc 水色(取字色:白底上是外观的底色) */
-.wp { --d: 88rpx; --w: 240rpx; --o: calc((var(--w) - var(--d)) / 2); --ix: -72rpx; --tx: 26rpx; --wc: 255,255,255; /* ds-ok 默认胶囊是深底浅字 */
+.wp { --d: 88rpx; --w: 240rpx; --o: calc((var(--w) - var(--d)) / 2); --ix: -72rpx; --tx: 26rpx; --wc: 10,10,10; /* ds-ok 2026-12-14 业主看 HTML 定稿:任何主题都是白底深字,水取深色 */
   position: fixed; left: 50%; bottom: calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index: 107; /* 压过 .chfull(106),低于 .story-map(108) */
-  width: var(--d); height: var(--d); color: var(--lk-ink, var(--cy-color-text-primary));
+  width: var(--d); height: var(--d); color: #0A0A0A; /* ds-ok 白底上的深色 ▶ / ❚❚ */
   transform: translateX(-50%); transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
 .wp--proto { --d: 92rpx; --ix: -66rpx; --wc: var(--lk-bg-rgb, 10,10,10); bottom: calc(50rpx + env(safe-area-inset-bottom)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 墨色实心上的深字 */
 /* 右下角:圆心离右边 88rpx(原型 .walkpill.min) */
@@ -20,17 +20,17 @@
 .wp--proto.is-on .wp__y { opacity: 1; pointer-events: auto; transform: none; }
 .wp.is-drop .wp__y, .wp.is-dot .wp__y { transform: translateY(40rpx); transition-duration: calc(.26s * var(--ms, 1)), calc(.4s * var(--ms, 1)); }
 
-/* 胶囊身:两个圆头 + 中段,任何形态都是实心;按下时压暗一点(--dim / --pt 由按下类给)。影子一张,跟着收窄 */
-.wp__solid { opacity: var(--dim, 1); transition: opacity var(--pt, var(--cy-motion-crossfade)) var(--cy-ease-out); }
+/* 胶囊身:两个圆头 + 中段,任何形态都是白色;整块略透(业主 2026-12-14「整个白按钮再透一点」:透明度给在整组上,圆头和中段叠的地方不发深);
+   按下时压暗一点(--dim / --pt 由按下类给,用亮度不用透明度,免得底下的字透出来)。影子一张,跟着收窄 */
+.wp__solid { opacity: .86; filter: brightness(var(--dim, 1)); transition: filter var(--pt, var(--cy-motion-crossfade)) var(--cy-ease-out); }
 .wp__cap, .wp__mid, .wp__sh { position: absolute; top: 0; height: 100%; transition: transform calc(.32s * var(--ms, 1)) var(--cy-ease-walk); }
-.wp__cap, .wp__mid { background: var(--lk-pop, var(--cy-color-bg-elevated)); }
+.wp__cap, .wp__mid { background: #F2F2F0; } /* ds-ok 原型 .walkpill 白色实心;原先无外观的主题用 bg-elevated 深灰,黑底上看不见(2026-12-14 业主「看不到按钮」) */
 .wp--proto .wp__cap, .wp--proto .wp__mid { background: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .walkpill 墨色实心 */
 .wp__cap { left: 0; width: 100%; border-radius: 50%; }
 .wp__cap--l { transform: translateX(calc(var(--o) * -1)); }
 .wp__cap--r { transform: translateX(var(--o)); }
 .wp__mid { left: calc(50% - var(--o)); width: calc(var(--o) * 2); }
-.wp__sh { left: calc(50% - var(--w) / 2); width: var(--w); border-radius: var(--cy-radius-pill); pointer-events: none; }
-.wp--proto .wp__sh { box-shadow: 0 19rpx 58rpx rgba(0,0,0,.35); } /* ds-ok 原型 .walkpill */
+.wp__sh { left: calc(50% - var(--w) / 2); width: var(--w); border-radius: var(--cy-radius-pill); pointer-events: none; box-shadow: 0 19rpx 58rpx rgba(0,0,0,.35); } /* ds-ok 原型 .walkpill */
 .is-round .wp__cap { transform: none; }
 .is-round .wp__mid { transform: scaleX(0); }
 .is-round .wp__sh { transform: scaleX(.38); }
@@ -52,10 +52,10 @@
 .wp__tank { border-radius: 50%; overflow: hidden; opacity: 0; transform: translateZ(0); transition: opacity calc(.24s * var(--ms, 1)) var(--cy-ease-out); }
 .is-round .wp__tank { opacity: 1; }
 .wp__water { transition: transform calc(.6s * var(--ms, 1)) linear; }
-.wp__wv { position: absolute; left: 0; top: 0; width: 440%; height: 100%; opacity: 0; background: rgba(var(--wc), .11);
+.wp__wv { position: absolute; left: 0; top: 0; width: 440%; height: 100%; opacity: 0; background: rgba(var(--wc), .10);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q25 -3 50 12T100 12T150 12T200 12T250 12T300 12T350 12T400 12V100H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-.wp__wv--b { width: 340%; background: rgba(var(--wc), .07); }
-.wp__fl { position: absolute; inset: 12% 0 0; background: rgba(var(--wc), .17); }
+.wp__wv--b { width: 340%; background: rgba(var(--wc), .06); }
+.wp__fl { position: absolute; inset: 12% 0 0; background: rgba(var(--wc), .14); }
 
-/* 按下:手指一落实心就压暗一点,轻轻一缩由 press.wxs 的弹簧写 scale,松手回弹 */
-.wp--on { --dim: .84; --pt: var(--cy-motion-press); }
+/* 按下:手指一落压暗一点;press.wxs 的弹簧把按钮缩到 86%(data-sx / data-sy),松手回弹时冲到约 105% 再落回(业主看 HTML 定稿) */
+.wp--on { --dim: .86; --pt: var(--cy-motion-press); }

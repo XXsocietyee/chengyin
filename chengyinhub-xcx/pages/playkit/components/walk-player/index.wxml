@@ -3,7 +3,7 @@
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="water" src="./water.wxs" />
 <view class="wp {{look ? 'wp--proto' : ''}} is-{{stage}} {{stage === 'pill' || stage === 'drop' ? '' : 'is-round'}} {{on ? 'is-on' : ''}}" style="{{reducedMotion ? '--ms:0;' : ms}}">
-  <view class="wp__y" bindtap="onTap" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="{{playing ? '暂停旁白' : (held ? '继续旁白' : '边走边听')}}" hover-class="wp--on" hover-start-time="0" hover-stay-time="120">
+  <view class="wp__y" bindtap="onTap" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" data-rm="{{reducedMotion ? 1 : 0}}" data-sx=".86" data-sy=".86" aria-role="button" aria-label="{{playing ? '暂停旁白' : (held ? '继续旁白' : '边走边听')}}" hover-class="wp--on" hover-start-time="0" hover-stay-time="120">
     <view class="wp__sh"></view>
     <view class="wp__solid"><view class="wp__cap wp__cap--l"></view><view class="wp__mid"></view><view class="wp__cap wp__cap--r"></view></view>
     <view class="wp__tank" change:wave="{{water.wave}}" wave="{{reducedMotion ? 2 : (playing ? 1 : 0)}}">
