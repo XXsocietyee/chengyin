@@ -212,7 +212,7 @@ const DEMO = {
   /* sampleShot 只在试玩里用:演「已经拍了一张」那一屏(模拟输入,不上传、不判定),不是配置字段 */
   photoCheck: { title: '拍下沿途的风景', shotNote: '让街景完整出现在画面里', requirement: '画面包含街景', sampleShot: SAMPLE_SCENE },
   objectCard: { title: '拍下桌上最旧的一样东西', cardTitle: '老物件' },
-  album: { images: [{ url: SAMPLE_SCENE, line: '那天傍晚的窗台' }, { url: '/pages/publish/images/mer1.jpg', line: '天快黑的时候' }] },
+  album: { images: [{ url: SAMPLE_SCENE, line: '那天傍晚的窗台' }, { url: '/images/mer1.jpg', line: '天快黑的时候' }] },
   note: { title: '留给下一位旅人', prompt: '写下此刻想说的话', presets: ['慢慢走', '前面有好风景'] },
   qaText: { title: '这座桥建于哪一年？', answerText: '1937' },
   qaPick: { title: '石碑上的图案象征什么？', options: [
