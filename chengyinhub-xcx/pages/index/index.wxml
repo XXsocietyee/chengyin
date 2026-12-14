@@ -329,7 +329,7 @@
 
   <view id="hxSplash" class="hx-splash {{splashOut ? 'is-out' : ''}}" wx:if="{{splashOn}}" catchtouchmove="noop" bindtransitionend="onSplashFaded">
     <image class="hx-fill" src="{{ads[splashIdx].poster}}" mode="aspectFill" />
-    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
+    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" poster="{{ads[splashIdx].poster}}" autoplay muted="{{true}}" object-fit="cover"
            controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
            enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindloadedmetadata="onSplashMeta" bindended="nextSplash" binderror="onSplashVideoError"></video>
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">

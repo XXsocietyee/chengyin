@@ -100,6 +100,7 @@ cy-error, cy-empty.page-terminal { flex: 1; display: flex !important; flex-direc
 }
 
 /* 原有活动信息样式保持 */
+.set, .address-info, .setbox, .sec-title, .setly { animation: cy-fade-in var(--cy-motion-fade-swap) var(--cy-ease-out); }
 .setbox {
   margin: var(--cy-space-7) var(--cy-page-x) 0 var(--cy-page-x);
   overflow: hidden;

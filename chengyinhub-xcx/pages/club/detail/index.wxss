@@ -340,6 +340,7 @@ page { background: var(--cy-bg-page); }
 
 /* 活动卡(稿 N2 20:52):封面通栏 + 状态胶囊叠在封面左上 + 三列数字块。
    2026-09-09 从原来的 343×123 横卡改过来 —— 横卡跟的是较旧的组件 281:360。 */
+.ev-card, .post-history-row { animation: cy-fade-in var(--cy-motion-fade-swap) var(--cy-ease-out); }
 .ev-card {
   margin: 0 var(--cy-page-x) var(--cy-space-3);
   border-radius: var(--cy-radius-lg);

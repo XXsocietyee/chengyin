@@ -25,3 +25,6 @@ page {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 仅首次挂载时淡入，切回缓存的 tab 不重播。 */
+.index.hx, .roam, .tpl-page, .talent-v2 { animation: cy-fade-in var(--cy-motion-fade-swap) var(--cy-ease-out); }
