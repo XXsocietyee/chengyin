@@ -250,7 +250,7 @@
 .sky { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
 .sky-cover { z-index: 110; }
 .sky-3 .sky-cover { background: #000; } /* ds-ok */
-.sky-1 .wl-nav, .sky-2 .wl-nav, .sky-1 .team-entry, .sky-2 .team-entry, .sky-2 .deck, .sky-2 .gdeck, .sky-3 .deck, .sky-3 .gdeck { opacity: 0; transition: opacity .86s; }
+.sky-1 .wl-start, .sky-2 .wl-start, .sky-1 .wl-nav, .sky-2 .wl-nav, .sky-1 .team-entry, .sky-2 .team-entry, .sky-2 .deck, .sky-2 .gdeck, .sky-3 .deck, .sky-3 .gdeck { opacity: 0; transition: opacity .86s; }
 .sky-2 .deck, .sky-2 .gdeck { filter: blur(18rpx); transform: scale(1.09); transition: opacity 1s, filter 1s, transform 1s; }
 .frost { display: flex; align-items: center; justify-content: center; color: white; font-size: 96rpx; background: radial-gradient(ellipse, transparent 52%, rgba(238,248,255,.68)); animation: punch 1.1s both; } /* ds-ok */
 @keyframes punch { 0%, 100% { opacity: 0; } 32% { opacity: 1; } }
