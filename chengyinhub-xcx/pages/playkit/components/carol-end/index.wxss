@@ -1,10 +1,28 @@
-/* 圣诞颂歌 · 结尾三页。字号 / 颜色 / 圆角读外层收尾页 .xf 上的 --xe-* / --xp-*(自定义属性穿过组件边界继承);
+/* 圣诞颂歌 · 单页收尾。字号 / 颜色 / 圆角读外层收尾页 .xf 上的 --xe-* / --xp-*(自定义属性穿过组件边界继承);
    尺寸按原型 390 宽 px × 750/390。只动 opacity / transform,曲线读 motion token。 */
 :host { display: block; --ce-f13: 25rpx; --ce-f34: 65rpx; --ce-r4: 8rpx; --ce-r8: 15rpx; --ce-r11: 21rpx; } /* 同 xmas-finale 按原型 390px 换算 */
 .ce { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; background: var(--xe-bg); color: var(--xe-white); font-family: -apple-system, "PingFang SC", sans-serif; }
-.ce-track { display: flex; height: 100%; transition: transform var(--cy-motion-spring-bouncy) var(--cy-ease-out); }
-.ce-pg { flex: none; width: 100vw; height: 100%; }
-.ce-in { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 54rpx calc(288rpx + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }
+.ce-track { position: absolute; bottom: calc(178rpx + env(safe-area-inset-bottom)); height: auto; width: 100%; mask-image: linear-gradient(transparent, var(--xe-black) 24rpx, var(--xe-black) calc(100% - 28rpx), transparent); }
+.ce-track, .ce-foot { transition: opacity var(--cy-motion-sheet-out), transform var(--cy-motion-slow) var(--cy-ease-out); }
+.ce-track.out, .ce-foot.out { opacity: 0; transform: translateY(-28rpx); pointer-events: none; }
+.ce-back { position: absolute; left: 28rpx; width: 88rpx; height: 88rpx; display: flex; justify-content: center; align-items: center; z-index: 2; }
+.ce-badge { background: var(--xe-w07); border-radius: var(--xe-r26); padding: 20rpx 40rpx; font-size: var(--xe-f16); margin-bottom: 32rpx; }
+.ce-badge .ce-k { margin-bottom: 12rpx; }
+.ce-hero { width: 290rpx; height: 310rpx; margin: 50rpx 0; }
+.ce-year { font-family: var(--xe-serif); font-size: var(--xe-f88); color: var(--xe-gold); margin: 80rpx 0; }
+.ce-gift { display: flex; align-items: center; gap: 18rpx; background: var(--xe-w07); padding: 36rpx; margin-top: 64rpx; box-sizing: border-box; border-radius: var(--xe-r14); width: 100%; font-size: var(--xe-f16); }
+.ce-gift__st { margin-left: auto; color: var(--xe-gold); font-size: var(--xe-f14); }
+.ce-gold, .ce-ticket { width: 100%; height: 100%; background: var(--xe-black); display: flex; justify-content: center; align-items: center; }
+.ce-gold { color: var(--xe-gold); font-family: var(--xe-serif); font-size: var(--ce-f34); letter-spacing: .15em; }
+.ce-fill, .ce-stub__shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ce-stub { position: relative; width: 554rpx; height: min(58vh,830rpx); border-radius: var(--xe-r26); overflow: hidden; opacity: 0; transform: translateY(28rpx) scale(.82); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); }
+.ce-stub__shade { display: flex; align-items: center; flex-direction: column; justify-content: flex-end; background: linear-gradient(transparent 38%,var(--xe-black)); padding: 48rpx 28rpx; text-align: center; box-sizing: border-box; }
+.ce-stub__shade .ce-p { margin-top: 16rpx; }
+.ce-star { position: absolute; top: 52rpx; right: 64rpx; color: var(--xe-black); font-size: var(--xe-f26); }
+.ce-stamp { align-self: flex-end; transform: rotate(-9deg); color: var(--xe-gold); font-size: var(--xe-f14); padding: 8rpx 16rpx; letter-spacing: .15em; border: 2rpx solid; border-radius: var(--ce-r4); margin-bottom: 64rpx; }
+.ce-ticket.on .ce-stub { transform: none; opacity: 1; }
+.ce-ticket .ce-foot { left: 144rpx; right: 144rpx; }
+.ce-in { display: flex; flex-direction: column; align-items: center; padding: 28rpx 54rpx 56rpx; box-sizing: border-box; text-align: center; }
 .ce-k { display: block; margin-bottom: 23rpx; font-size: var(--xe-f10); font-weight: 500; line-height: 1; letter-spacing: 6rpx; color: var(--xe-gold80); }
 .ce-h { display: block; font-size: var(--xe-f22); line-height: 62rpx; font-weight: 600; }
 .ce-p { display: block; margin-top: 42rpx; font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
@@ -30,18 +48,14 @@
 .ce-ph__i { width: 100%; height: 100%; display: block; }
 /* 第 3 页:全国读数 + 别人的祝福(条数多时自己滚) */
 .ce-pulse { margin-top: 19rpx; font-size: var(--xe-f14); line-height: 42rpx; color: var(--xe-w80); }
-.ce-wl { width: 100%; flex: 1; min-height: 0; margin-top: 35rpx; }
+.ce-wl { width: 100%; margin-top: 35rpx; }
 .ce-w { display: flex; gap: 23rpx; margin-bottom: 19rpx; padding: 27rpx; border-radius: var(--xe-r14); background: var(--xe-w07); text-align: left; }
 .ce-w__ph { flex: none; width: 123rpx; height: 123rpx; border-radius: var(--ce-r8); }
 .ce-w__c { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12rpx; }
 .ce-w__t { font-size: var(--xe-f15); line-height: 1.55; }
 .ce-w__f { font-size: var(--cy-type-label); color: var(--xe-w60); }
-/* 底部:一排点 + 一颗白色按钮 */
-.ce-foot { position: absolute; left: 54rpx; right: 54rpx; bottom: calc(77rpx + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
-.ce-dots { display: flex; }
-.ce-dot { width: 88rpx; height: 88rpx; margin: 0 -15rpx; display: flex; align-items: center; justify-content: center; }
-.ce-dot__v { width: 13rpx; height: 13rpx; border-radius: var(--ce-r4); background: var(--xe-w12); transition: transform var(--cy-motion-expand), background-color var(--cy-motion-expand); }
-.ce-dot__v.on { transform: scaleX(2.9); background: var(--xe-white); }
+/* 底部操作 */
+.ce-foot { position: absolute; left: 54rpx; right: 54rpx; bottom: calc(38rpx + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
 .ce-go { width: 100%; height: 100rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; background: var(--xe-white); color: var(--xe-bg); font-size: var(--xe-f16); font-weight: 600; }
 /* 点开转一转 / 看大图 */
 .ce-v { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 65rpx 77rpx; text-align: center; background: var(--xe-bg); opacity: 0; transition: opacity var(--cy-motion-sheet-full-out); }
@@ -52,7 +66,7 @@
 .ce-v__t { margin-top: 15rpx; }
 .ce-v__b { margin-top: 15rpx; }
 /* 留一句(proto-sheet 中性卡里;字色读卡自己的) */
-.ce-m { text-align: left; }
+.ce-m { text-align: left; width: 100%; margin-top: 48rpx; padding-bottom: 120rpx; }
 .ce-m__seg { display: flex; gap: 12rpx; padding: 8rpx; border-radius: var(--xe-r14); background: var(--xe-w07); }
 .ce-m__o { flex: 1; min-height: 88rpx; border-radius: var(--ce-r11); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f14); font-weight: 600; color: var(--xe-w60); transition: background-color var(--cy-motion-sheet-out), color var(--cy-motion-sheet-out); }
 .ce-m__o.is-on { background: var(--xe-white); color: var(--xe-bg); }
@@ -63,9 +77,9 @@
 .ce-m__ti { width: 100%; height: 100%; display: block; opacity: .55; transition: opacity var(--cy-motion-fade-swap); }
 .ce-m__t.on .ce-m__ti { opacity: 1; }
 .ce-m__t.on::after { content: ""; position: absolute; right: 8rpx; top: 8rpx; width: 31rpx; height: 31rpx; border-radius: 50%; background: var(--xe-white); box-shadow: inset 0 0 0 9rpx var(--xe-bg); }
-.ce-m__send { height: 100rpx; margin-top: 27rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; background: var(--xe-white); color: var(--xe-bg); font-size: var(--xe-f16); font-weight: 600; }
+.ce-m__send { width: 100%; height: 100rpx; margin-top: 27rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; background: var(--xe-white); color: var(--xe-bg); font-size: var(--xe-f16); font-weight: 600; }
 .ce-m__send.is-busy { opacity: .5; }
-.ce-m__skip { height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: var(--xe-f15); color: var(--xe-w80); }
+.ce-m__skip { width: 100%; height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: var(--xe-f15); color: var(--xe-w80); }
 /* 分享白卡(同照片卡 .xp-card) */
 .ce-x { width: 612rpx; margin: 0 auto 15rpx; color: var(--xp-ink); }
 .ce-x__card { padding: 23rpx; border-radius: var(--xp-r10); background: var(--xe-white); box-shadow: 0 2rpx 6rpx var(--xp-sh1), 0 24rpx 56rpx var(--xp-sh2); }
@@ -79,13 +93,13 @@
 .ce-x__c.is-miss { background: #2C2F3A; } /* ds-ok 缺的格子再亮一档,黑影才看得见 */
 .ce-x__i { width: 100%; height: 100%; display: block; }
 .ce-x__meta { margin-top: 23rpx; height: 30rpx; display: flex; justify-content: space-between; align-items: center; font-size: var(--xp-f11); color: var(--xp-sub); }
-.ce-x__go { position: relative; height: 100rpx; margin-top: 31rpx; border-radius: var(--xe-r26); background: #0E0D0C; color: #F4EFE4; font-size: var(--xe-f16); font-weight: 600; transition: background-color var(--cy-motion-spring-bouncy), color var(--cy-motion-spring-bouncy), transform var(--cy-motion-sheet-full-out) var(--cy-spring-bouncy); } /* ds-ok 同照片卡 .xp-go 墨黑 */
+.ce-x__go { display: flex; align-items: center; justify-content: center; position: relative; width: 100%; height: 100rpx; margin-top: 31rpx; border-radius: var(--xe-r26); background: #0E0D0C; color: #F4EFE4; font-size: var(--xe-f16); font-weight: 600; transition: background-color var(--cy-motion-spring-bouncy), color var(--cy-motion-spring-bouncy), transform var(--cy-motion-sheet-full-out) var(--cy-spring-bouncy); } /* ds-ok 同照片卡 .xp-go 墨黑 */
 .ce-x__go.is-locked { background: #E6E5E1; color: #8A8A8E; } /* ds-ok 浅卡上的灰按钮 */
 .ce-x__go.is-pop { transform: scale(1.05); }
-.ce-x__l, .ce-x__b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 15rpx; transition: opacity var(--cy-motion-slow), transform var(--cy-motion-slow); }
-.ce-x__b { opacity: 0; transform: scale(.9); }
-.ce-x__go:not(.is-locked) .ce-x__l { opacity: 0; transform: scale(.6); }
-.ce-x__go:not(.is-locked) .ce-x__b { opacity: 1; transform: none; }
+.ce-x__l { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 15rpx; transition: opacity var(--cy-motion-slow), transform var(--cy-motion-slow); }
+.ce-x__row { display: flex; align-items: center; justify-content: space-evenly; }
+.ce-x__action, .ce-receipt { display: flex; justify-content: center; align-items: center; min-width: 174rpx; min-height: 88rpx; font-size: var(--xe-f14); font-weight: 600; }
+.ce-receipt { font-size: var(--ce-f13); }
 .ce-x__done { height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: var(--xe-f15); color: var(--xp-sub); }
 .ce-canvas { position: fixed; left: -9999px; top: 0; width: 1080px; height: 800px; }
-.ce.is-rm .ce-track, .ce.is-rm .ce-c, .ce.is-rm .ce-v, .ce.is-rm .ce-dot__v, .ce.is-rm .ce-m__o, .ce.is-rm .ce-x__c, .ce.is-rm .ce-x__go, .ce.is-rm .ce-x__l, .ce.is-rm .ce-x__b { transition: none; }
+.ce.is-rm .ce-track, .ce.is-rm .ce-c, .ce.is-rm .ce-v, .ce.is-rm .ce-foot, .ce.is-rm .ce-stub, .ce.is-rm .ce-m__o, .ce.is-rm .ce-x__c, .ce.is-rm .ce-x__go, .ce.is-rm .ce-x__l { transition: none; }

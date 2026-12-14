@@ -423,6 +423,8 @@ page { background: var(--cy-color-bg-page); }
 
 .chfull__stage{position:absolute;inset:0;z-index:1;}
 .chfull__scroll{ height:100%; }
+.carol-night { position: absolute; inset: 0; pointer-events: none; background: #000; opacity: 0; transition: opacity 2s var(--cy-ease-out); } /* ds-ok 圣诞颂歌结局先见黑底白字 */
+.carol-night.is-dark { opacity: 1; transition: none; }
 /* 渐隐只落在固定遮罩上，滚动正文不逐帧合成。 */
 .chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:linear-gradient(#000 70%, transparent); pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
 .chfull[class*="atmosphere--"] .chfull__cap{ background:linear-gradient(var(--atmo-bg) 70%, transparent); }

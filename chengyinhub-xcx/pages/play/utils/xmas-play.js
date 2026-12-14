@@ -106,7 +106,7 @@ function finaleModel(page, now) {
   const d = page.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
   const runKey = String(d.topicId || '') + ':' + String((page._routeState || {}).sessionId || d.regId || '');
   const old = cardForRun(runKey);
-  const sn = old ? { no: old.no, code: old.code } : serial();
+  const sn = d.carol ? { no: '', code: '' } : old ? { no: old.no, code: old.code } : serial();
   const ts = tiles(d.nodes, info).map((t, i, a) => Object.assign(t, {
     l: 20 + (i * 7) % 28,                                   // 圣诞球挂绳长短(原型 calc(20px + (var(--i) * 7px) % 28px))
     span: a.length === 5 ? (i < 2 ? 3 : 2) : 0,             // 卡片拼图:5 张 = 上 2 下 3(原型 xmCard)
@@ -209,6 +209,11 @@ function methods() {
       const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._sessionClock ? this._sessionClock.elapsedSeconds() : 0) / 60);   // 用时 = 这一局的计时(暂停不算)
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
       if (mins > 0) model.time = Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
+      if (d.carol) {
+        model.carol = true;
+        model.topicId = String(d.topicId);
+        model.cover = d.topicCover || model.plate;
+      }
       model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -262,7 +267,61 @@ function methods() {
       if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
-    closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
+    closeXmasFinale() {
+      if (this._carolCinema && this._storyNarration) this._storyNarration.stop();
+      this._carolCinema = null;
+      this.setData({ 'xmasFinale.show': false });
+    },
+    // 只认服务端本局选中的 A/B。钥匙只控制开门镜头，既不分支也不代玩家提交。
+    _prepareCarolEnding(built, current) {
+      const d = this.data, code = (this._lifeEndingMeta || {}).code;
+      const side = code === 'XMAS_FUTURE' ? 'A' : code === 'XMAS_PAST' ? 'B' : '';
+      if (!side || !d.carol || d.isPreview || d.isMock || !gate.MEDIA) return;   // 无结局码时不猜玩家选择
+      if (this._storyNarration && this._storyNarration.playing()) this._storyNarration.stop();
+      const url = gate.MEDIA + 'ending-' + side + '.m4a';
+      built.audioUrl = built.videoUrl = '';
+      // 胶囊保留本章音频入口，不能在正文进视口时重读旧配音。
+      built.blocks = (built.blocks || []).map(b => b && b.voice ? Object.assign({}, b, { voice: url }) : b);
+      this._carolCinema = { current, side, url, started: false };
+    },
+    _openCarolEnding() {
+      const c = this._carolCinema, b = this.data.carolBag || {};
+      if (!c) { this.openChapterFull(); return; }
+      if (c.started || !c.current()) return;
+      if (needsDoor(b)) { this.openChapterFull(); return; }
+      c.started = true;
+      const door = b.door === 'open' && hasDoorKey(b);
+      const show = from => {
+        if (c.current()) this.setData({ carolFilm: { side: c.side, door, from }, chapterFull: false });
+      };
+      if (!door || !this.data.chapterFull) { show(null); return; }
+      this.createSelectorQuery().select('.ptb-bag').boundingClientRect(r =>
+        show(r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null)).exec();
+    },
+    onCarolFilmReady() {
+      const c = this._carolCinema, film = this.selectComponent('#carolFilm');
+      if (!c || !c.current() || !film || c.ready) return;
+      c.ready = true;
+      const sn = this._narration();
+      sn.playMix({ key: 'ending-' + c.side, url: c.url });
+      film.start(sn);
+    },
+    onCarolFilmEnd() {
+      const c = this._carolCinema;
+      if (!c || !c.current() || !this.data.carolFilm) return;
+      this.setData({ carolDark: !this.data.reducedMotion });
+      this.openChapterFull();
+      wx.nextTick(() => {
+        if (!c.current()) return;
+        this.setData({ carolFilm: null });
+        if (this.data.carolDark) this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => {
+          if (c.current()) this.setData({ carolDark: false });
+        }, 1200));
+      });
+    },
+    onCarolGold() {
+      if (this._carolCinema && this._storyNarration) this._storyNarration.fadeMix(this.data.reducedMotion ? 0 : 5000);
+    },
     /* 12-14 边走边拾(只圣诞颂歌):把走过的米数 / 路线长 / 走完几站 / 读到哪 / 是否最后一章 / 在哪一带交给 playkit 的 carol-pick,弹哪一件由它定 */
     _carolTick(line) {
       const d = this.data || {};
@@ -297,7 +356,7 @@ function methods() {
     // 拾得卡退场、其他弹窗释放时，再处理一次退出确认或钟声。重复请求只留一份。
     _queueCarol(kind) {
       const d = this.data, leave = d.leavePop || {};
-      if (leave.leaving || d.showFinish || (d.xmasFinale || {}).show) return true;
+      if (d.carolFilm || leave.leaving || d.showFinish || (d.xmasFinale || {}).show) return true;
       if (kind === 'leave' && (leave.show || leave.closing)) return true;
       if (!d.carolWaiting && !this._carolPicking && !leave.show && !leave.closing && !d.carolNotice && !d.themeBackpackOpen &&
           !(d.chapterGate || {}).show && !(d.kitStart || {}).show && !(d.sheet || {}).show) return false;
@@ -322,7 +381,7 @@ function methods() {
     onCarolBag(e) {
       const o = this.data.carolBag || {}, b = e.detail || {};
       this.setData({ carolBag: b });
-      if (((o.door || '') !== (b.door || '') || hasDoorKey(o) !== hasDoorKey(b)) && this.data.chapterFull && (this.data.chapter || {}).ending) this.openChapterFull();
+      if (((o.door || '') !== (b.door || '') || hasDoorKey(o) !== hasDoorKey(b)) && this.data.chapterFull && (this.data.chapter || {}).ending) this._openCarolEnding();
     },
     _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
     carolDoor(n) {

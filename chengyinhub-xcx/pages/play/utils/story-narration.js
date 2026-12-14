@@ -35,7 +35,9 @@ function narrMeta(d) {
 function createStoryNarration(opts) {
   const o = opts || {};
   const api = o.wx || (typeof wx !== 'undefined' ? wx : {});
-  const mgr = o.createAudio ? null : bgManager(api);
+  const background = o.createAudio ? null : bgManager(api);
+  let mgr = background;
+  let mix = '', fading = null;
   const createAudio = o.createAudio || (() => api.createInnerAudioContext());
   const duck = typeof o.duck === 'function' ? o.duck : () => {};
   const onChange = typeof o.onChange === 'function' ? o.onChange : () => {};
@@ -118,8 +120,10 @@ function createStoryNarration(opts) {
     noMute();
     ctx = createAudio();
     try { ctx.obeyMuteSwitch = false; } catch (e) {}
-    if (typeof ctx.onEnded === 'function') ctx.onEnded(next);
-    if (typeof ctx.onError === 'function') ctx.onError(next);
+    const playingCtx = ctx;
+    const ended = () => { if (ctx === playingCtx && !mgr) next(); };
+    if (typeof ctx.onEnded === 'function') ctx.onEnded(ended);
+    if (typeof ctx.onError === 'function') ctx.onError(ended);
     return ctx;
   }
   const owned = () => !!mgr && bg.owner === onBg;
@@ -157,7 +161,8 @@ function createStoryNarration(opts) {
     clear(keep);
   }
 
-  function reveal(list, again) {   // again:念过的也再念(点「边走边听」)
+  function reveal(list, again) {
+    if (mix) return false;   // again:念过的也再念(点「边走边听」)
     const fresh = [];
     (list || []).forEach((it) => {
       if (!it || !it.key || typeof it.url !== 'string' || !/^https:\/\//.test(it.url) || (!again && seen.has(it.key))) return;
@@ -197,6 +202,7 @@ function createStoryNarration(opts) {
     return on;
   }
   function playClip(item) {
+    if (mix) return false;
     if (!on || !item || typeof item.url !== 'string' || !/^https:\/\//.test(item.url)) return false;
     fin(pausedItem);
     pausedItem = null;
@@ -206,17 +212,54 @@ function createStoryNarration(opts) {
     start(it);
     return current === it;   // 没放起来:onEnd 不会来,调用方别压低
   }
-  function destroy() {
+  // 一个已混好的结局。后台播放器不支持音量，交回同一控制器的前台通道，
+  // 直到结尾金字消失才释放。期间段落、沿途语音都不能打断它。
+  function stop() {
+    clearInterval(fading);
+    fading = null;
     halt('stop', false);
+    if (mix) {
+      mix = '';
+      mgr = background;
+      if (ctx) { ctx.destroy(); ctx = null; }
+    }
+  }
+  function playMix(item) {
+    if (!item || !item.key || !/^https:\/\//.test(item.url)) return;
+    const paused = !!pausedItem;
+    stop();
+    if (owned()) bg.owner = null;
+    mgr = null;
+    mix = item.key;
+    if (!on) return;
+    if (paused) { pausedItem = item; tell(); }
+    else start(item);
+  }
+  function mixTime() {
+    if (!mix || !(current || pausedItem)) return null;
+    return Number(ctx && ctx.currentTime) || 0;
+  }
+  function fadeMix(ms) {
+    if (!mix || fading) return;
+    if (!current || !ctx || !ms) { stop(); return; }
+    const t = Date.now();
+    fading = setInterval(() => {
+      const v = 1 - (Date.now() - t) / ms;
+      if (v <= 0 || !current) { stop(); return; }
+      ctx.volume = v;
+    }, 60);
+  }
+  function destroy() {
+    stop();
     if (owned()) bg.owner = null;
     if (ctx) { try { ctx.destroy(); } catch (e) {} ctx = null; }
   }
 
   return {
-    reveal, playClip, resume, setOn, destroy, sync,
+    reveal, playClip, resume, setOn, destroy, sync, playMix, mixTime, fadeMix, stop,
+    skipMix: () => { if (mix) halt('stop', false); },
     hide: () => { if (!mgr && current) { halt('pause', true); hidPaused = !!pausedItem; } },   // 只暂停正在念的，保留玩家已暂停的段落及队列
     resumeHidden: () => (hidPaused ? resume() : false),
-    stop: () => halt('stop', false),
     pause: () => halt('pause', true),
     isOn: () => on,
     playing: () => (current ? current.key : ''),

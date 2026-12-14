@@ -1,6 +1,6 @@
 'use strict'
-/* 圣诞颂歌 · 边走边拾 + 结尾三页(业主 2026-12-14 第五版原型 proto-carol-items)。
- * 纯逻辑(排程触发 / 补发 / 补齐 / 背包与分享锁)+ 接线契约(到站弹窗无扫码、拾得卡、结尾三页、留一句、分享锁、素材走 OSS)。 */
+/* 圣诞颂歌 · 边走边拾 + 单页收尾(业主 2026-12-14 第五版原型 proto-carol-items)。
+ * 纯逻辑(排程触发 / 补发 / 补齐 / 背包与分享锁)+ 接线契约(到站弹窗无扫码、拾得卡、单页收尾、留一句、分享锁、素材走 OSS)。 */
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const fs = require('node:fs')
@@ -137,19 +137,23 @@ test('拾得卡:弹出就记拾到(没处理 = 放进背包),丢下再记丢下;
   assert.match(wxml, /<cy-carol-item item="\{\{cur\.id\}\}"[^>]*turn/)
 })
 
-test('结尾三页在 xmas-finale 里(不加新路由):花环 → 三页 → 留一句 → 分享 → 收尾页', () => {
+test('单页收尾在 xmas-finale 里(不加新路由):本局拾得 → 留一句 → 礼物 → 金字 → 已完成', () => {
   const fin = read('pages/play/components/xmas-finale/index.js')
   assert.match(fin, /this\._later\(\(\) => this\._pages\(\), 420\)/)
   assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-carol-end wx:if="\{\{stage === 'pages'\}\}"[^>]*bind:done="keepCard"/)
   const end = read('pages/playkit/components/carol-end/index.wxml')
-  assert.match(end, /at === pages\.length - 1 \? '结束' : '继续'/)
+  assert.match(end, /pg === 'summary'/)
+  assert.match(end, /结束游戏/)
+  assert.doesNotMatch(end, /ce-dots|translateX/)
+  assert.match(end, /bindended="ticket"/)
+  assert.match(end, /已完成/)
   assert.match(end, /maxlength="40"/)
   assert.match(end, />给明年的自己</)
   assert.match(end, />给陌生人</)
   assert.match(end, /to === 'self' \? '收好' : '放到树下'/)
-  assert.match(end, /还差 \{\{left\}\} 件/)
+  assert.ok(end.includes("'还差 ' + left + ' 件'"))
   const js = read('pages/playkit/components/carol-end/index.js')
-  assert.match(js, /pages: photos\.length \? \['items', 'photos', 'wishes'\] : \['items', 'wishes'\]/)   // 一张没拍:不出照片页
+  assert.ok(js.includes("if (photos.length) this._steps.push('photos')"))
   assert.match(js, /if \(this\.data\.locked\) \{ toast\(this\.data\.left \? '集齐 6 件才能分享'/)
   assert.match(js, /\/api\/xmas-card\/wish', \{ routeSessionId: info\.routeSessionId, text, to, photo: pick \}/)
 })
@@ -184,7 +188,8 @@ test('#3 重进走完的局:只圣诞颂歌、一局只放一次(本机按局记
   assert.match(fin, /wx\.setStorageSync\(K, seen\)/)
   const end = read('pages/playkit/components/carol-end/index.js')
   assert.match(end, /if \(r\.plan\) this\._shelf\(C\.view\(r\)\);[\s\S]*?else this\.done\(\);/)
-  assert.match(end, /_toShare\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._later\(\(\) => this\._share\(\), wait\); \}\);/)
+  assert.match(end, /openGift\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._shelf\(C\.view\(r\)\);[\s\S]*?this\._share\(\);/)
+  assert.match(end, /run && seen\[info.runKey\]/)
   assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{carol && carolCtx && !xmasFinale\.show\}\}"/)
 })
 
@@ -223,11 +228,20 @@ test('A9 拾到先悄悄存上再弹,n / 6 按存下的算;存不上 15 秒后�
   assert.match(read('pages/playkit/utils/carol-items.js'), /fail: \(\) => \{ if \(!quiet\) toast\(/)
 })
 
-test('A3 / A4 留一句:写了字或挑了照片,点空白 / 下拖 / 返回都不丢;输入框 fixed', () => {
+test('A3 / A4 单页留言不会被碰空白误关，上一步再返回仍有草稿，输入框 fixed', () => {
   const wxml = read('pages/playkit/components/carol-end/index.wxml')
-  assert.match(wxml, /bind:close="onMsgMask"/)
+  assert.doesNotMatch(wxml, /kicker="留一句"/)
   assert.match(wxml, /<textarea class="ce-m__in" fixed="\{\{true\}\}"/)
-  assert.match(read('pages/playkit/components/carol-end/index.js'), /onMsgMask\(\) \{ if \(!this\.data\.text && !this\.data\.pick\) this\.skipMsg\(\); \}/)
+  const end = carolComponent('playkit/components/carol-end')
+  Object.assign(end.data, { reducedMotion: true, shelf: [{}], text: '留给明年', pick: 'photo' })
+  end._steps = ['items']
+  end._buzz = () => {}
+  end.next()
+  end.back()
+  end.next()
+  assert.equal(end.data.pg, 'message')
+  assert.equal(end.data.text, '留给明年')
+  assert.equal(end.data.pick, 'photo')
 })
 
 test('A5 到站弹窗跟着站卡的 280ms 收起淡出;A10 关闭钮命中区 88rpx', () => {
@@ -236,13 +250,14 @@ test('A5 到站弹窗跟着站卡的 280ms 收起淡出;A10 关闭钮命中区 8
   assert.match(read('pages/play/play-stage.wxss'), /\.ks__x::after \{[^}]*width: 88rpx; height: 88rpx;/)
 })
 
-test('A6 / A7 留一句收回去以后分享卡才出来,分享卡收回去以后才进收尾页;A8 读不到六件再试一次,再用游玩页的;A13 没有祝福不出那一页', () => {
+test('A6 / A7 留一句收回去以后分享卡才出来,分享卡收回去以后才可结束;A8 读不到六件再试一次,再用游玩页的;A13 没有祝福不出那一页', () => {
   const js = read('pages/playkit/components/carol-end/index.js')
   assert.match(js, /const wait = this\.data\.msgShow && !this\.data\.reducedMotion \? OUT_MS : 0;/)
-  assert.match(js, /this\.setData\(\{ shareOut: true \}\);[\s\S]*?this\._later\(\(\) => this\.triggerEvent\('done'\), OUT_MS\);/)
+  assert.match(js, /this\.setData\(\{ shareOut: true \}\);[\s\S]*?this\._later\(hide, OUT_MS\);/)
+  assert.match(js, /if \(this\._done \|\| this\.data\.shareShow \|\| this\._gone\) return/)
   assert.match(js, /else if \(r\._err !== undefined && again\) load\(false\);/)
   assert.match(js, /info\.bag && info\.bag\.shelf\) this\._shelf\(info\.bag\)/)
-  assert.match(js, /pages: this\.data\.pages\.filter\(\(p\) => p !== 'wishes'\)/)
+  assert.match(js, /if \(list\.length[\s\S]*?this\._steps\.push\('wishes'\)/)
 })
 
 test('A12 用时按这一局的计时(暂停不算);A14 门的状态空值不算变化;B15 看不见的东西不换端点', () => {
@@ -386,4 +401,120 @@ test('过时或已响过的钟声不阻塞后面的退出确认，圣诞混音�
     assert.equal(page.data.carolWaiting, false)
     assert.deepEqual(page._carolWaiting, [])
   } finally { gate.bell = bell }
+})
+
+test('结局镜头只认当前局的服务端 A/B，开门回执先于混音，重复 ready 不重播', () => {
+  const XP = require('../../pages/play/utils/xmas-play')
+  const gate = require('../../utils/xmas-gate')
+  assert.ok(gate.MEDIA)
+  for (const [code, side] of [['XMAS_PAST','B'], ['XMAS_FUTURE','A']]) {
+    const calls = []
+    let active = true
+    const page = {
+      ...XP.methods(), _lifeEndingMeta: { code },
+      data: { carol: true, chapter: { ending: true }, carolBag: { found: ['key'] } },
+      setData(patch) { Object.assign(this.data, patch) },
+      openChapterFull() { calls.push('choice') },
+      _narration() { return { playMix({ url }) { calls.push(url) } } },
+      selectComponent() { return { start() { calls.push('film') } } },
+    }
+    const chapter = { audioUrl: 'previous', videoUrl: 'old', blocks: [{ type: 'text', voice: 'old' }] }
+    page._prepareCarolEnding(chapter, () => active)
+    page._openCarolEnding()
+    assert.deepEqual(calls, ['choice'])
+    assert.equal(page.data.carolFilm, undefined)
+    assert.equal(chapter.audioUrl, '')
+    assert.equal(chapter.videoUrl, '')
+    const mixed = gate.MEDIA + 'ending-' + side + '.m4a'
+    assert.equal(chapter.blocks[0].voice, mixed)
+    page.data.carolBag.door = 'open'
+    page._openCarolEnding()
+    assert.equal(page.data.carolFilm.side, side)
+    assert.equal(page.data.carolFilm.door, true)
+    active = false
+    page.onCarolFilmReady()
+    assert.deepEqual(calls, ['choice'])
+    active = true
+    page.onCarolFilmReady()
+    page.onCarolFilmReady()
+    assert.deepEqual(calls, ['choice', mixed, 'film'])
+  }
+})
+
+test('礼物只在核实本局六件并主动查看后出码，拒绝跨局回执，失败不自动重试，绝不核销', async () => {
+  const prev = C.req, env = global.wx
+  const calls = []
+  const x = carolComponent('playkit/components/carol-end')
+  x._buzz = () => {}
+  const info = { topicId: '9920001', routeSessionId: '127', runKey: '9920001:127' }
+  Object.assign(x.data, { info, reducedMotion: true, pg: 'summary' })
+  const items = ['key', 'tile', 'scarf', 'shilling', 'crutch', 'candle'].map(id => ({ id }))
+  let count = 5, res
+  try {
+    global.wx = { showToast() {} }
+    C.req = async (url, data) => {
+      calls.push({ url, data })
+      if (url.endsWith('/items')) return { plan: [{}], items, found: items.slice(0, count) }
+      return res
+    }
+    x.openGift()
+    await Promise.resolve()
+    assert.equal(x.data.locked, true)
+    x.claim()
+    assert.equal(calls.length, 1)
+    x.closeGift()
+    count = 6
+    x.openGift()
+    await Promise.resolve()
+    assert.equal(x.data.locked, false)
+    assert.equal(calls.length, 2)
+    for (res of [{ _err: '' }, { code: 'OTHER', routeSessionId: '128', topicId: info.topicId }, { code: 'OTHER', routeSessionId: '127', topicId: '1234' }]) {
+      const before = calls.length
+      x.claim()
+      x.claim()
+      await Promise.resolve()
+      assert.equal(x.data.code, '')
+      assert.equal(calls.length, before + 1)
+    }
+    res = { code: 'RECEIPT', topicId: 9920001, routeSessionId: 127, redeemed: true }
+    x.claim()
+    await Promise.resolve()
+    assert.equal(x.data.code, res.code)
+    assert.equal(x.data.redeemed, true)
+    x.claim()
+    assert.equal(calls.length, 6)
+    assert.ok(calls.slice(2).every(c => c.url === '/api/xmas-card/claim-code' && c.data.routeSessionId === info.routeSessionId))
+  } finally { C.req = prev; global.wx = env; x._clear() }
+})
+
+test('金字只在礼物收起后播放一次，完成票可回原票夹，跨入口落回本主题', () => {
+  const previous = global.wx, previousPages = global.getCurrentPages
+  const calls = []
+  try {
+    const c = carolComponent('playkit/components/carol-end')
+    c.data.reducedMotion = true
+    c.data.shareShow = true
+    c.triggerEvent = name => calls.push(name)
+    c.done()
+    assert.deepEqual(calls, [])
+    c.closeGift()
+    c.done()
+    c.done()
+    assert.equal(c.data.pg, 'gold')
+    c.ticket()
+    assert.equal(c.data.pg, 'ticket')
+    c.wallet()
+    c._clear()
+    const fin = carolComponent('play/components/xmas-finale')
+    fin.data.info = { topicId: '9920001' }
+    global.wx = { navigateBack() { calls.push('back') }, redirectTo({url}) { calls.push(url) } }
+    global.getCurrentPages = () => [{ route: 'subpackageMember/signup/index' }, { route: 'pages/play/index' }]
+    fin.onWallet()
+    global.getCurrentPages = () => [{ route: 'pages/play/index' }]
+    fin.onWallet()
+    assert.deepEqual(calls, ['gold', 'wallet', 'back', '/subpackageMember/signup/index?topicId=9920001'])
+  } finally {
+    global.wx = previous
+    global.getCurrentPages = previousPages
+  }
 })

@@ -24,7 +24,7 @@
     </view>
   </view>
 
-  <view wx:else class="xdone xe {{sheetOn ? 'in' : ''}}">
+  <view wx:elif="{{stage !== 'pages'}}" class="xdone xe {{sheetOn ? 'in' : ''}}">
     <!-- 圣诞颂歌收尾页(业主 12-10 定稿 xm-finale):深炭底、亮色字标、2027(写法 A)、金色分隔、祝福、参加圣诞抽奖、我的圣诞卡、图鉴、再走一条 -->
     <view class="xe-sc"><!-- 业主 12-14:收尾页一屏放下,不上下滚 -->
       <view class="xe-in" style="padding-top: {{navTop + 36}}px;">
@@ -88,6 +88,6 @@
       </view>
     </view>
   </view>
-  <cy-carol-end wx:if="{{stage === 'pages'}}" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:done="keepCard" /><!-- 12-14 结尾三页 → 留一句 → 分享(playkit 分包) -->
+  <cy-carol-end wx:if="{{stage === 'pages'}}" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:gold="onGold" bind:wallet="onWallet" bind:done="keepCard" />
   <canvas type="2d" id="xfCanvas" class="xf-canvas" />
 </view>

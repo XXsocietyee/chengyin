@@ -275,3 +275,56 @@ test('游玩页接线:onHide 不停旁白、停音乐;onShow 先对状态、只�
   const app = JSON.parse(fs.readFileSync(path.join(__dirname, '../../app.json'), 'utf8'));
   assert.ok((app.requiredBackgroundModes || []).includes('audio'), 'app.json 声明后台音频');
 });
+
+test('圣诞颂歌混音接管旧章，前后台只恢复原进度，旧播放器事件和正文不重播', () => {
+  const wx = fakeWx(true), { n } = make(wx);
+  n.reveal([A]);
+  wx.mgr.fire('Play');
+  const item = { key: 'ending-A', url: 'https://cdn.example.cn/ending-A.m4a' };
+  n.playMix(item);
+  const ctx = wx.inner[0];
+  assert.equal(wx.mgr.paused, true);
+  assert.equal(ctx.src, item.url);
+  ctx.currentTime = 2.135;
+  wx.mgr.fire('Ended');
+  assert.equal(n.playing(), item.key);
+  assert.equal(n.playClip(A), false);
+  assert.equal(n.reveal([A], true), false);
+  n.hide();
+  assert.equal(n.mixTime(), 2.135);
+  assert.equal(n.resumeHidden(), true);
+  assert.equal(n.playing(), item.key);
+  n.pause();
+  n.hide();
+  assert.equal(n.resumeHidden(), false);
+  assert.equal(n.mixTime(), 2.135);
+  assert.equal(n.resume(), true);
+  assert.equal(wx.inner.length, 1);
+  assert.equal(wx.mgr.srcSets.length, 1);
+  n.skipMix();
+  assert.equal(n.mixTime(), null);
+  assert.equal(n.reveal([A], true), false);
+  n.stop();
+  assert.equal(n.reveal([A], true), true);
+  ctx.error();
+  assert.equal(n.playing(), A.key);
+  n.destroy();
+});
+
+test('上一章手动暂停时，结局也等待恢复；关音乐不自动起播', () => {
+  const wx = fakeWx(true), { n } = make(wx);
+  n.reveal([A]);
+  wx.mgr.fire('Play');
+  n.pause();
+  n.playMix({ key: 'ending-B', url: 'https://cdn.example.cn/ending-B.m4a' });
+  assert.equal(n.playing(), '');
+  assert.equal(n.mixTime(), 0);
+  assert.equal(wx.inner.length, 0);
+  assert.equal(n.resume(), true);
+  assert.equal(n.playing(), 'ending-B');
+  n.setOn(false);
+  n.playMix(A);
+  assert.equal(n.playing(), '');
+  assert.equal(n.mixTime(), null);
+  n.destroy();
+});

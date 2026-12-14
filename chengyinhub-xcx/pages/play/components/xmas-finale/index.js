@@ -8,6 +8,7 @@
 // 彩球挂上之后按 xbauSwing2 左右摆(±2°,4s,绕自己的中心,每颗提前 0.7s);拼卡时花环淡出、卡淡入(原型 .xbau.out → .xcard.in)。
 // 我的圣诞卡是压在完成面板上的玻璃底板(原型 listSheet);图鉴一行去本城的图鉴。
 // 减少动态效果:不摆、不翻、不下雪,色带和卡直接是终态。雪画布在字和按钮下面。
+const { ticketWalletUrl } = require('../../utils/ticket-wallet-url.js');
 const XP = require('../../utils/xmas-play.js');
 const XE = require('../../utils/xmas-end.js');
 const toast = require('../../../../utils/toast.js');
@@ -35,6 +36,10 @@ Component({
     _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._swingOff = true; clearTimeout(this._swingT); clearTimeout(this._lotT); },
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start() {
+      if (this.data.info.carol) {
+        this.setData({ inOn: true, stage: 'pages', navTop: this._nav(), pagesLine: XE.view(this.data.info).line });
+        return;
+      }
       const rm = this.data.reducedMotion;
       // 开场卡(业主 12-13 Figma「城瘾 · 圣诞颂歌宣传图」7 号图,替换红底剪纸球):花环 / Merry Christmas / 礼物,素材在 xmas-end/card-*
       this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false });
@@ -126,6 +131,13 @@ Component({
       try { const mb = wx.getMenuButtonBoundingClientRect(); if (mb && mb.top) navTop = mb.top; } catch (e) { /* 取不到胶囊就按原型 52px */ }
       XE.ensureFont();
       return navTop;
+    },
+    onGold() { this.triggerEvent('gold'); },
+    onWallet() {
+      const url = ticketWalletUrl(this.data.info.topicId);
+      const stack = getCurrentPages();
+      if (stack.length > 1 && '/' + stack[stack.length - 2].route === url.split('?')[0]) wx.navigateBack();
+      else wx.redirectTo({ url });
     },
     keepCard() {
       const info = this.data.info || {}, navTop = this._nav();

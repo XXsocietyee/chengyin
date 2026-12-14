@@ -1,9 +1,6 @@
 'use strict';
-/* 圣诞颂歌 · 结尾三页(业主 2026-12-14 第五版原型):收集的东西 · 我拍的照片(一张没拍就不出这一页)· 别人的祝福。
- * 「继续」翻页,第三页变「结束」→ 留一句(给明年的自己 / 给陌生人,40 字以内,可挑一张这一晚拍的照片;放到树下 / 收好 / 跳过)
- * → 分享卡(六件都找到过才解锁「保存图片」,丢下的也算找到过;解锁有动效)→ 完成 = done 事件,宿主进收尾页。
- * 放在 playkit 分包,xmas-finale 经 componentPlaceholder 引用,不占 pages/play 的体积。读数读不到就不出那一行(不编数)。
- * 只动 opacity / transform;减少动态效果时直接是终态。 */
+/* 圣诞颂歌 · 单页收尾。六件分享资格取本局物品回执，领取码单独由本人向服务端申请。
+ * 隐藏空照片、空祝福。留言失败保留草稿，不代发、不代领。 */
 const C = require('../../utils/carol-items.js');
 const toast = require('../../../../utils/toast.js');
 const gate = require('../../../../utils/xmas-gate.js');
@@ -21,30 +18,36 @@ Component({
     navTop: { type: Number, value: 52 },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { pages: ['items', 'wishes'], at: 0, shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
-    view: null, viewOn: false, msgShow: false, msgOut: false, to: 'other', text: '', picks: [], pick: '', busy: false,
+  data: { pg: 'items', moving: false, code: '', redeemed: false, walletBg: gate.MEDIA + 'wallet.jpg', at: 0, shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
+    view: null, viewOn: false, msgShow: false, to: 'other', text: '', picks: [], pick: '', busy: false,
     shareShow: false, shareOut: false, shareLit: 0, locked: true, pop: false },
   observers: {
     info(v) { if (v && !this._started) { this._started = true; this._start(v); } },
   },
   lifetimes: {
-    detached() { this._clear(); },
+    detached() { this._gone = true; this._clear(); },
   },
   methods: {
     noop() {},
-    _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
+    _later(fn, ms) { if (this._gone) return; (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
     _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start(info) {
+      this._steps = ['items'];
+      let seen = {};
+      try { seen = wx.getStorageSync('cy_carol_end_v1') || {}; } catch (e) { /* 不影响通关 */ }
       const photos = (info.photos || []).filter(Boolean);
       const meta = [info.city, '圣诞颂歌', info.date].filter(Boolean).join(' · ');
-      this.setData({ pages: photos.length ? ['items', 'photos', 'wishes'] : ['items', 'wishes'], rows: C.photoRows(photos), picks: photos.slice(0, 5),
-        km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
+      if (photos.length) this._steps.push('photos');
+      this.setData({ rows: C.photoRows(photos), picks: photos.slice(0, 5),
+        badge: info.endingKey === 'future' ? C.hero('candle') : '', km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
       const run = info.routeSessionId;
+      if (run && seen[info.runKey]) { this.setData({ pg: 'summary', finished: true }); return; }
       if (!run) { this.done(); return; }
-      // 没有排程(老后端 / 排程上线前走完的局)= 不放三页,也不出留一句,直接收尾页
+      // 没有物品排程的旧局不展示空道具与分享入口。
       // 读失败:再试一次,还不行就用游玩页 carol-pick 已有的六格(info.bag);都没有 = 老后端 → 收尾页
       const load = (again) => C.req('/api/xmas-card/items', { routeSessionId: run }).then((r) => {
+        if (this._gone) return;
         if (r.plan) this._shelf(C.view(r));
         else if (r._err !== undefined && again) load(false);
         else if (r._err !== undefined && info.bag && info.bag.shelf) this._shelf(info.bag);
@@ -53,16 +56,18 @@ Component({
       load(true);
       C.req('/api/xmas-card/wishes', { routeSessionId: run }).then((r) => {
         const list = ((r && r.list) || []).map((w, k) => ({ k, text: w.text || '', photo: w.photo || '', from: gate.cityName(w.cityCode) }));
-        if (list.length) this.setData({ wishes: list }); else this.setData({ pages: this.data.pages.filter((p) => p !== 'wishes') });   // 没有别人的祝福:这一页不出
+        if (list.length && !this._gone && !this.data.msgShow && !this._sharing) { this._steps.push('wishes'); this.setData({ wishes: list }); }
       });
       // 先报这一局跟了哪个幽灵(一局一次),回全国读数;没有结局码就只读数(原来在「树下留一句」弹窗里)
       const mine = info.endingKey;
       C.req(mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', mine ? { routeSessionId: run, ending: info.endingKey } : {})
-        .then((d) => this.setData({ pulse: d && !d._err ? C.pulseLine(d) : '' }));
+        .then((d) => !this._gone && this.setData({ pulse: d && !d._err ? C.pulseLine(d) : '' }));
     },
-    _shelf(v) {
-      const shelf = v.shelf.map((it) => Object.assign(it, { hero: C.hero(it.id) }));
+    _shelf(v) {   // 更新时间：页面初次加载或主动重读物品结果
+      if (!v.shelf || !v.shelf.length) { this.done(); return; }
+      const shelf = v.shelf.map((it) => Object.assign({}, it, { hero: C.hero(it.id) }));
       this.setData({ shelf, got: v.found.length, left: v.left });
+      this._img = '';
       this._light();
     },
     _light() {
@@ -71,25 +76,25 @@ Component({
       this.setData({ lit: 0 });
       for (let i = 1; i <= n; i++) this._later(() => this.setData({ lit: i }), 120 + (i - 1) * STEP_MS);
     },
-    /* ---------- 翻页:左右滑(> 40px)或点点;第一页每次回来格子重新亮一遍 ---------- */
-    onTs(e) { const t = e.touches && e.touches[0]; this._sx = t ? t.clientX : null; this._sy = t ? t.clientY : null; },
-    onTe(e) {
-      const t = e.changedTouches && e.changedTouches[0];
-      if (this._sx == null || !t) return;
-      const dx = t.clientX - this._sx, dy = t.clientY - this._sy;
-      this._sx = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) this._go(this.data.at + (dx < 0 ? 1 : -1));
-    },
-    pageTo(e) { this._go(Number(e.currentTarget.dataset.i) || 0); },
-    _go(n) {
-      const at = Math.max(0, Math.min(this.data.pages.length - 1, n));
-      if (at === this.data.at) return;
-      this.setData({ at });
-      if (at === 0) this._light();
+    // 同一画面上淡出旧内容、升起下一组。空祝福不占位。
+    _go(at) {
+      if (this.data.moving || this.data.busy) return;
+      const show = () => {
+        const pg = (this._steps || [])[at] || 'message';
+        this.setData({ at, pg, moving: false, msgShow: pg === 'message' });
+        if (pg === 'items') this._light();
+        this._buzz();
+      };
+      if (this.data.reducedMotion) { show(); return; }
+      this.setData({ moving: true });
+      this._later(show, 260);
     },
     next() {
-      if (this.data.at < this.data.pages.length - 1) { this._go(this.data.at + 1); return; }
-      this._openMsg();
+      if (!this.data.shelf.length || this._sharing) return;
+      this._go(this.data.at + 1);
+    },
+    back() {
+      if (this.data.at && !this._sharing) this._go(this.data.at - 1);
     },
     /* ---------- 点一件转着看 / 看大图 ---------- */
     openItem(e) {
@@ -106,17 +111,17 @@ Component({
     },
     openPhoto(e) { const src = e.currentTarget.dataset.src; if (src) wx.previewImage({ current: src, urls: (this.data.info.photos || []).concat(this.data.wishes.map((w) => w.photo)).filter(Boolean) }); },
     /* ---------- 留一句 ---------- */
-    _openMsg() { this.setData({ msgShow: true, msgOut: false, to: 'other', text: '', pick: '' }); this._buzz(); },
     setTo(e) { this.setData({ to: e.currentTarget.dataset.to === 'self' ? 'self' : 'other' }); },
     onInput(e) { this.setData({ text: String((e.detail && e.detail.value) || '').slice(0, 40) }); },
     togglePick(e) { const src = e.currentTarget.dataset.src; this.setData({ pick: this.data.pick === src ? '' : src }); },
     send() {
       const info = this.data.info || {}, text = this.data.text.trim(), pick = this.data.pick, to = this.data.to;
-      if (this.data.busy) return;
+      if (this.data.busy || this.data.moving) return;
       if (!text && !pick) { toast('写一句或挑一张照片'); return; }
       if (!info.routeSessionId) { toast('这一局还没连上，稍后再试'); return; }
       this.setData({ busy: true });
       C.req('/api/xmas-card/wish', { routeSessionId: info.routeSessionId, text, to, photo: pick }).then((r) => {
+        if (this._gone) return;
         this.setData({ busy: false });
         if (r._err !== undefined) { if (r._err) toast(r._err); return; }
         toast(to === 'self' ? '收好了，明年见' : '放到树下了');
@@ -124,24 +129,34 @@ Component({
         this._toShare();
       });
     },
-    skipMsg() { this._toShare(); },
-    _closeMsg() {
-      if (!this.data.msgShow) return;
-      if (this.data.reducedMotion) { this.setData({ msgShow: false }); return; }
-      this.setData({ msgOut: true });
-      this._later(() => this.setData({ msgShow: false, msgOut: false }), OUT_MS);
-    },
-    /* ---------- 分享:六格依次亮起;都找到过才解锁(锁淡出、按钮轻弹一下) ---------- */
+    skipMsg() { if (!this.data.busy) this._toShare(); },
     _toShare() {
       if (this.data.shareShow || this._sharing) return;
       this._sharing = true;
-      const wait = this.data.msgShow && !this.data.reducedMotion ? OUT_MS : 0;   // 留一句收回去以后,分享卡才长出来
-      this._closeMsg();
-      // 分享前再读一次六件(背包里刚丢 / 结局前刚补齐的都算上)
-      C.req('/api/xmas-card/items', { routeSessionId: (this.data.info || {}).routeSessionId }).then((r) => { if (r.plan) this._shelf(C.view(r)); this._later(() => this._share(), wait); });
+      const wait = this.data.msgShow && !this.data.reducedMotion ? OUT_MS : 0;
+      this.setData({ moving: !!wait });
+      this._later(() => {
+        this.setData({ msgShow: false, pg: 'summary', moving: false });
+        this._later(() => { if (!this._giftSeen) this.openGift(); }, this.data.reducedMotion ? 0 : 1200);
+      }, wait);
+    },
+    openGift() {
+      if (this._gone || this.data.pg !== 'summary' || this.data.shareShow || this.data.busy || this._autoGift) return;
+      this._giftSeen = true;
+      this._autoGift = true;
+      this.setData({ busy: true });
+      const run = (this.data.info || {}).routeSessionId;
+      C.req('/api/xmas-card/items', { routeSessionId: run }).then(r => {
+        if (this._gone || this.data.pg !== 'summary') return;
+        this.setData({ busy: false });
+        if (!r.plan) { this._autoGift = false; toast(r._err || '没能核对拾得记录，请稍后重试'); return; }
+        if (!r.items || r.items.length !== C.SIZE) { this._autoGift = false; toast('暂时无法核对拾得记录'); return; }
+        this._shelf(C.view(r));
+        this._share();
+      });
     },
     _share() {
-      const n = this.data.shelf.length, open = this.data.left === 0, rm = this.data.reducedMotion;
+      const n = this.data.shelf.length, open = this.data.left === 0 && n === C.SIZE && this.data.shelf.every(x => x.got), rm = this.data.reducedMotion;
       this.setData({ shareShow: true, shareOut: false, shareLit: rm ? n : 0, locked: !(rm && open), pop: false });
       if (rm) return;
       for (let i = 1; i <= n; i++) this._later(() => this.setData({ shareLit: i }), 200 + (i - 1) * STEP_MS);
@@ -151,19 +166,64 @@ Component({
     },
     share() {
       if (this.data.locked) { toast(this.data.left ? '集齐 6 件才能分享' : '马上就好'); return; }
-      if (this.data.busy) return;
+      if (this.data.busy || this.data.moving) return;
       this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
         .then(() => { toast.success('已保存到相册'); this._buzz(); })
         .catch(() => toast('没能保存，请允许保存到相册'));
     },
-    done() {
-      if (this._done) return;
-      this._done = true;
-      if (!this.data.shareShow || this.data.reducedMotion) { this.triggerEvent('done'); return; }
-      this.setData({ shareOut: true });   // 分享卡先收回,再进收尾页
-      this._later(() => this.triggerEvent('done'), OUT_MS);
+    closeGift() {
+      if (this.data.busy || this.data.shareOut) return;
+      this._clear();
+      this._autoGift = false;
+      const hide = () => this.setData({ shareShow: false, shareOut: false });
+      if (this.data.reducedMotion) { hide(); return; }
+      this.setData({ shareOut: true });
+      this._later(hide, OUT_MS);
     },
-    onMsgMask() { if (!this.data.text && !this.data.pick) this.skipMsg(); },   // 写了字 / 挑了照片:点空白、下拖、返回都不丢,只认「跳过」或发出
+    // 转发菜单、保存照片都没有领取语义。仅点按钮才请求，失败保留入口，绝不调用核销。
+    claim() {
+      const info = this.data.info;
+      if (!info || !info.routeSessionId || !this.data.shareShow || this.data.shareOut || this.data.locked || this.data.busy || this.data.code) return;
+      this.setData({ busy: true });
+      C.req('/api/xmas-card/claim-code', { routeSessionId: info.routeSessionId }, true).then(r => {
+        if (this._gone || this.data.info.runKey !== info.runKey) return;
+        this.setData({ busy: false });
+        if (r._err !== undefined || !r.code || String(r.routeSessionId) !== String(info.routeSessionId) || String(r.topicId) !== String(info.topicId)) {
+          toast(r._err || '领取码暂未取到，请稍后重试');
+          return;
+        }
+        this.setData({ code: r.code, redeemed: r.redeemed === true });
+      });
+    },
+    done() {
+      if (this._done || this.data.shareShow || this._gone) return;
+      if (this.data.finished) { this.wallet(); return; }
+      this._done = true;
+      this._clear();
+      this.triggerEvent('gold');
+      this.setData({ pg: 'gold', gold: this.data.reducedMotion ? '' : gate.MEDIA + 'gold.mp4' });
+      this._later(() => this.ticket(), this.data.reducedMotion ? 1400 : 13500);
+    },
+    goldError() {
+      if (this.data.pg !== 'gold') return;
+      this.setData({ gold: '' });
+      this._later(() => this.ticket(), 4900);
+    },
+    ticket() {   // 金字落完再标记，一次中断不会跳过未走完的收尾。
+      if (this._gone || this.data.pg !== 'gold') return;
+      this._clear();
+      const info = this.data.info || {};
+      if (info.routeSessionId && info.runKey) {
+        try {
+          const k = 'cy_carol_end_v1', seen = wx.getStorageSync(k) || {};
+          seen[info.runKey] = 1;
+          wx.setStorageSync(k, seen);
+        } catch (e) { /* 下次进入时再放 */ }
+      }
+      this.setData({ pg: 'ticket', landed: this.data.reducedMotion });
+      this._later(() => { this.setData({ landed: true }); this._buzz(); }, 120);
+    },
+    wallet() { this.triggerEvent('wallet'); },
     /** 保存图:只画白卡(字标 + 六件拾得 + n/6、两行三格、城市 · 圣诞颂歌 · 日期 / 公里),按原型 318px 排版放大到 W 宽 */
     _image() {
       if (this._img) return Promise.resolve(this._img);
@@ -178,6 +238,7 @@ Component({
           const x = cv.getContext('2d');
           const load = (src) => new Promise((ok) => { if (!src) { ok(null); return; } const im = cv.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
           Promise.all([load(this.data.logo)].concat(shelf.map((it) => load(it.got ? it.hero : '')))).then(([logo, ...ims]) => {
+            if (ims.some(im => !im)) { reject(new Error('item image')); return; }
             x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H); /* ds-ok 分享白卡(同 .xp-card),canvas 读不到 CSS token */
             if (logo) { const lw = 64 * S, lh = Math.min(32 * S, lw * logo.height / logo.width); x.drawImage(logo, P * S, (P + 16) * S - lh / 2, lw, lh); }
             x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#111111'; /* ds-ok 同 --xp-ink */

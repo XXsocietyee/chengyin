@@ -891,6 +891,7 @@ Page({
     // L01-002:扫码 / 拍照 / 预览 / 锁屏这类不离开本页的短暂切后台,回来不再整页重读(写操作自己会按回执刷新);
     // 离开过本页、隐藏够久、切走时正有一轮加载被打断、或有商家页交回的待开玩法,才整页重读。
     const hidden = this._playReloadOnShow; this._playReloadOnShow = null;
+    if (hidden && !hidden.leftPage && this._carolCinema && this._carolCinema.current() && this._storyNarration) this._storyNarration.resumeHidden();
     if (hidden && !hidden.leftPage && Date.now() - hidden.at < PLAY_RELOAD_AFTER_HIDE_MS
       && this.data.chapterFull && !this.data.chapterGate.show && !this._chfullCovered()
       && this._storyNarration && typeof this._storyNarration.resume === 'function') {
@@ -4790,7 +4791,7 @@ Page({
     this.closeAlbum();
     const k = String(this.data.audioNodeId || '');
     if (k === 'chapter' || k.indexOf('ch') === 0) this.stopAudio();
-    if (this._storyNarration) this._storyNarration.stop();
+    if (this._storyNarration && !(this._carolCinema && this._carolCinema.closing)) this._storyNarration.stop();
     this._stopStoryDust();
     if (this._settleTimer) clearTimeout(this._settleTimer);
     if (this._chMeasureTimer) clearTimeout(this._chMeasureTimer);
@@ -4825,6 +4826,7 @@ Page({
     if (this._afterEndingChapter) {
       const after = this._afterEndingChapter;
       this._afterEndingChapter = null;
+      if (this._carolCinema) this._carolCinema.closing = true;
       this.closeChapterFull();
       after();
       return Promise.resolve();
@@ -9690,9 +9692,10 @@ Page({
     this._afterEndingChapter = () => { if (current()) after(); };
     this.stopAudio();
     const built = Object.assign(this.buildChapter({ chapters: [chapter] }, this.data.nodes), { ending: true, idxLabel: '结局' });
+    if (this.data.carol) this._prepareCarolEnding(built, current);
     this.setData({ chapter: built, chapterGameAnchor: '', themeBackpackOpen: false,
       sessionToolsOpen: false, 'sheet.show': false, advancedPlay: { show: false, node: null },
-      playKit: { show: false, kit: null, readyForBase: false } }, () => { if (current()) this.openChapterFull(); });
+      playKit: { show: false, kit: null, readyForBase: false } }, () => { if (current()) { if (this._carolCinema) this._openCarolEnding(); else this.openChapterFull(); } });
   },
   continueLifeEnding() {
     const scope = this._lifeEndingShownScope;
