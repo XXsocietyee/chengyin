@@ -1,46 +1,89 @@
-/* cy-press-release: 松手回弹,见 press-release-coverage-contract */
-.cy-spr:not(.cy-pressed) { transition: var(--cy-tr-release); }
-/* l-pass 通行证页。原型 proto/game page.css .psok 改写:只用 transition,不新增 keyframes。 */
-/* l-iconsB 2026-11-11:按 proto/icons ps-pass 改回标准玩家样式 —— 黑底 token、实色卡、标准列表行、底部固定白药丸;不做玻璃、不再用暖橙渐变。
-   l-icons 2026-11-11:开通成功改跳 subpackagePass/reveal 钥匙开场,本页不再有开通成功层。 */
-.pp { min-height: 100vh; color: var(--cy-color-text-primary); background: var(--cy-color-bg-page); }
-.pp__frame { min-height: 100vh; }
-.pp__body { display: flex; flex-direction: column; gap: 20rpx; padding: 16rpx var(--cy-space-4) 0; }
-.pp__card { padding: 40rpx 40rpx 36rpx; border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface); border: 1px solid var(--cy-color-border-subtle); }
-.pp__card-top { display: flex; align-items: center; justify-content: space-between; }
-.pp__card-t { display: flex; flex-direction: column; min-width: 0; }
-.pp__eb { font-size: var(--cy-type-micro); font-weight: 600; letter-spacing: .2em; color: var(--cy-color-text-secondary); }
-.pp__h { margin-top: 16rpx; font-size: var(--cy-type-display); font-weight: 700; line-height: 1.1; }
-.pp__k { margin-top: 16rpx; font-size: var(--cy-type-label); font-variant-numeric: tabular-nums; color: var(--cy-color-text-secondary); }
-.pp__tags { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 20rpx; }
-.pp__tag { padding: 4rpx 16rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-action-secondary-bg); color: var(--cy-color-text-primary); font-size: var(--cy-type-micro); font-weight: 600; }
-.pp__tag--warn { background: var(--cy-color-brand); color: var(--cy-color-text-on-light); }
-.pp__prog { margin-top: 28rpx; }
-.pp__bar { height: 8rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-border-subtle); overflow: hidden; }
-.pp__bar-fill { height: 100%; border-radius: var(--cy-radius-pill); background: var(--cy-color-text-primary); }
-.pp__prog-t { display: block; margin-top: 12rpx; font-size: var(--cy-type-label); font-variant-numeric: tabular-nums; color: var(--cy-color-text-secondary); }
-.pp__key { flex: none; margin: 0 -20rpx -20rpx 0; } /* 钥匙在锁里转四分之一圈时杆会往上扫,顶上不吃进卡片内边距 */
-.pp__list { border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface); border: 1px solid var(--cy-color-border-subtle); overflow: hidden; }
-.pp__row { display: flex; align-items: center; gap: var(--cy-space-3); min-height: 88rpx; padding: 24rpx 28rpx; color: var(--cy-color-text-tertiary); }
-.pp__row + .pp__row { border-top: 1px solid var(--cy-color-border-subtle); }
-.pp__ic { flex: none; width: 80rpx; height: 80rpx; display: flex; align-items: center; justify-content: center; }
-.pp__row-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8rpx; }
-.pp__row-t { font-size: var(--cy-type-card-title); font-weight: 600; color: var(--cy-color-text-primary); }
-.pp__row-s { font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
-.pp__plans { display: flex; gap: 20rpx; margin-top: 20rpx; }
-.pp__plan { position: relative; flex: 1; min-height: 88rpx; padding: 28rpx; border-radius: var(--cy-radius-xl); background: var(--cy-color-bg-surface); border: 3rpx solid var(--cy-color-border-subtle); transition: var(--cy-tr-release), border-color 200ms ease; }
-.pp__plan.is-on { border-color: var(--cy-color-text-primary); }
-.pp__plan-p { display: block; font-size: var(--cy-type-sheet-title); font-weight: 800; }
-.pp__plan-l { display: block; margin-top: 4rpx; font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
-.pp__rib { position: absolute; right: 20rpx; top: -18rpx; padding: 4rpx 16rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-brand); color: var(--cy-color-text-on-light); font-size: var(--cy-type-micro); font-weight: 700; }
-.pp__terms { display: block; text-align: center; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
-.pp__err { display: block; text-align: center; font-size: var(--cy-type-label); color: var(--cy-color-status-danger); }
-.pp__pad { height: calc(360rpx + env(safe-area-inset-bottom)); }
-.pp__foot { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--cy-z-sticky); padding: 28rpx 40rpx calc(28rpx + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--cy-color-bg-page) 55%); }
-.pp__pill { height: 104rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-button); font-weight: 600; }
-.pp__pill.is-off { opacity: .45; }
-.pp__agree { display: block; margin-bottom: var(--cy-space-2); }
+.pp { color: var(--cy-color-text-primary); background: var(--cy-color-bg-page); }
+.pp__frame, .pp__body, .pp__slide, .pp__copy, .pp__scene, .pp__benefits, .pp__detail { display: flex; flex-direction: column; }
+.pp__frame { height: 100vh; box-sizing: border-box; padding: 0 38rpx calc(44rpx + env(safe-area-inset-bottom)); background: radial-gradient(ellipse 92% 61% at 65% 104%, rgba(198,204,214,.58), transparent 96%); } /* ds-ok 第六轮钥匙下的银灰光晕 */
+.pp__body { flex: 1; }
+.pp__slides, .pp__scene { flex: 1; height: 500rpx; min-height: 380rpx; }
+.pp__slide, .pp__scene { align-items: center; justify-content: center; }
+.pp__slide { height: 100%; position: relative; }
+.pp__gold { display: block; width: 594rpx; height: 792rpx; transform: translateY(-7%) scale(1.15); }
+.pp__key { position: absolute; }
+.pp__rows { gap: var(--cy-space-2); }
+.pp__preview { display: flex; align-items: center; gap: var(--cy-space-2); width: 85%; padding: var(--cy-space-1) var(--cy-space-2); font-size: var(--cy-type-body); background: var(--cy-color-bg-surface-subtle); border-radius: var(--cy-radius-md); }
+.pp__thumb { width: 72rpx; height: 72rpx; border-radius: var(--cy-radius-sm); }
+.pp__preview-name { flex: 1; }
+.pp__copy { text-align: center; align-items: center; gap: 12rpx; }
+.pp__eb { font-size: var(--cy-type-caption); letter-spacing: .25em; color: var(--cy-text-body); }
+.pp__h { font-size: var(--cy-type-page-title); line-height: 1.25; font-weight: 700; }
+.pp__desc, .pp__intro { font-size: var(--cy-type-body); color: var(--cy-text-body); }
+.pp__dots, .pp__links, .pp__pill, .pp__seal, .pp__cover, .pp__day, .pp__stamp { display: flex; align-items: center; justify-content: center; }
+.pp__dots { height: 88rpx; gap: var(--cy-space-2); width: 200rpx; align-self: center; }
+.pp__dot { width: 14rpx; height: 14rpx; background: var(--cy-color-text-primary); opacity: .35; border-radius: var(--cy-radius-pill); transition: width var(--cy-motion-fast), opacity var(--cy-motion-fast); }
+.pp__dot.selected { width: 46rpx; opacity: 1; }
+.pp__foot { flex: none; }
+.pp__pill { min-height: 104rpx; padding: 0 20rpx; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-card-title); font-weight: 650; text-align: center; background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }
+.pp__pill.is-off { opacity: .65; }
+.pp__secondary { margin-top: 20rpx; color: var(--cy-color-text-primary); background: var(--cy-comp-sheet-bg); }
+.pp__links { margin-top: 12rpx; gap: var(--cy-space-3); }
+.pp__link { min-width: 88rpx; line-height: 88rpx; text-align: center; color: var(--cy-text-body); font-size: var(--cy-type-label); }
+.pp__link, .pp__slide, .pp__copy, .pp__dots, .pp__pill, .pp__tile, .pp__perk, .pp__error, .mk-row, .mk-card { transition: var(--cy-tr-release); }
 
-/* 细节打磨二期 L1/L5/L7 */
-.pp__row { transition: var(--cy-tr-press); }
-.pp__pill { transition: var(--cy-tr-press); }
+/* 卡面高光在视图层随手指偏转。字段位置来自空白钢卡的打标区域。 */
+.is-held .pp__frame { padding-bottom: calc(12vh + env(safe-area-inset-bottom)); background: none; }
+.is-held .pp__foot { margin-top: 72rpx; }
+.pp__steel { perspective: 1500rpx; width: min(590rpx, 55vh); height: min(376rpx, 35vh); }
+.pp__metal { position: relative; width: 100%; height: 100%; border-radius: var(--cy-radius-md); overflow: hidden; background: linear-gradient(110deg, rgb(146,150,158), rgb(231,234,240)); box-shadow: 0 6rpx 0 rgb(105,108,116), 0 35rpx 70rpx rgba(0,0,0,.5); transform: rotateY(-4deg); transition: transform .65s cubic-bezier(.2,1.5,.4,1); color: rgb(17,18,20); font-weight: 600; } /* ds-ok 钢卡的侧边厚度与投影取自同款材质 */
+.pp__face { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pp__shine { position: absolute; inset: -30% -70%; background: linear-gradient(102deg, transparent 40%, rgba(255,255,255,.5) 49%, transparent 63%); transform: translateX(15%); transition: transform .6s ease; } /* ds-ok 金属反光随手指移动 */
+.pp__metal.is-landing { transform: rotateY(48deg) scale(.82); }
+.pp__metal.is-landing .pp__shine { transform: translateX(-25%); }
+.pp__number, .pp__holder, .pp__expiry { position: absolute; }
+.pp__number { top: 42%; left: 7%; letter-spacing: .17em; font: 700 var(--cy-type-caption) var(--cy-font-numeric); max-width: 86%; }
+.pp__holder, .pp__expiry { right: 7.3%; font-size: min(20rpx,1.9vh); max-width: 54%; }
+.pp__holder { top: 76%; }
+.pp__expiry { top: 85%; font-size: min(17rpx,1.6vh); }
+
+/* 权益面板 */
+.pp__benefits { align-items: center; padding: var(--cy-space-2) 0; }
+.pp__seal { position: relative; width: 116rpx; height: 116rpx; border-radius: 50%; background: linear-gradient(125deg, rgb(153,97,21), rgb(255,223,154) 42%, rgb(194,122,30) 80%); } /* ds-ok 通行证金徽章 */
+.pp__rows .pp__seal { margin-bottom: 22rpx; }
+.pp__silver { background: linear-gradient(125deg, rgb(117,135,158), rgb(243,248,255) 44%, rgb(141,157,174)); } /* ds-ok 解锁后的银徽章，与钢卡同色 */
+.pp__mark { width: 68%; height: 68%; filter: brightness(0); }
+.pp__stamp { position: absolute; right: -8rpx; bottom: 0; width: 50rpx; height: 50rpx; color: var(--cy-color-text-inverse); background: var(--cy-color-text-primary); border-radius: 50%; font-weight: 700; font-size: var(--cy-type-label); }
+.pp__name { margin: 14rpx 0; font-size: var(--cy-type-section-title); font-weight: 700; }
+.pp__intro { text-align: center; }
+.pp__section { align-self: flex-start; margin: 22rpx 0 14rpx; font-weight: 650; font-size: var(--cy-type-card-title); }
+.pp__rail { white-space: nowrap; width: 100%; scroll-snap-type: x mandatory; }
+.pp__tile { display: inline-block; vertical-align: top; width: 194rpx; margin-right: var(--cy-space-3); scroll-snap-align: start; }
+.pp__cover { height: 238rpx; background: var(--cy-color-bg-surface-subtle); border-radius: var(--cy-radius-md); position: relative; overflow: hidden; }
+.pp__free { position: absolute; top: 12rpx; left: 12rpx; background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); font-size: var(--cy-type-micro); font-weight: 650; padding: 4rpx 14rpx; border-radius: var(--cy-radius-pill); }
+.pp__caption { display: block; margin-top: 10rpx; font-size: var(--cy-type-caption); }
+.pp__caption, .pp__number, .pp__holder, .pp__preview-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp__perks { width: 100%; border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface-subtle); }
+.pp__perk { display: flex; align-items: center; gap: 26rpx; padding: 13rpx 30rpx; font-size: var(--cy-type-card-title); }
+.pp__day, .pp__gift { width: 68rpx; height: 68rpx; flex: none; }
+.pp__day { background: var(--cy-color-bg-surface-subtle); border-radius: 50%; font-size: var(--cy-type-label); }
+.pp__detail { flex: 1; }
+.pp__small { font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
+.pp--reduced .pp__metal, .pp--reduced .pp__shine, .pp--reduced .pp__dot { transition: none; }
+@media (max-height: 690px) {
+  .pp__slides, .pp__scene { min-height: 310rpx; }
+  .pp__frame, .is-held .pp__frame { padding-bottom: calc(12rpx + env(safe-area-inset-bottom)); }
+  .pp__gold { transform: scale(.68) translateY(-8%); }
+  .is-held .pp__foot { margin-top: 36rpx; }
+}
+.pp__sh { display: flex; flex-direction: column; gap: var(--cy-space-3); padding: var(--cy-space-2) 0; color: var(--cy-color-text-primary); }
+.mk-card { display: flex; flex-direction: column; gap: var(--cy-space-1-5); padding: var(--cy-space-4); background: var(--cy-color-bg-surface); border-radius: var(--cy-radius-lg); transition: var(--cy-tr-press); }
+.mk-card__head { display: flex; gap: var(--cy-space-2); }
+.mk-card__kind, .mk-card__city, .mk-card__meta, .mk-card__cover { font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); }
+.mk-card__name { font-size: var(--cy-type-card-title); font-weight: 700; }
+.mk-card__foot { display: flex; justify-content: space-between; align-items: baseline; gap: var(--cy-space-3); margin-top: var(--cy-space-1); }
+.mk-card__price { font-size: var(--cy-type-body); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mk-group { background: var(--cy-color-bg-surface); border-radius: var(--cy-radius-lg); overflow: hidden; }
+.mk-group__title { display: block; margin-top: var(--cy-space-2); font-size: var(--cy-type-label); font-weight: 700; color: var(--cy-color-text-secondary); }
+.mk-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cy-space-3); min-height: 88rpx; box-sizing: border-box; padding: var(--cy-space-3) var(--cy-space-4); }
+
+.mk-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4rpx; }
+.mk-row__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4rpx; }
+.mk-row__title { font-size: var(--cy-type-body); }
+.mk-row__sub { font-size: var(--cy-type-caption); color: var(--cy-color-text-secondary); font-variant-numeric: tabular-nums; }
+.mk-row__amt { font-size: var(--cy-type-body); font-weight: 700; font-variant-numeric: tabular-nums; }

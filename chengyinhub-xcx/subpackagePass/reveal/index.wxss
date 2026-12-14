@@ -24,3 +24,7 @@
 
 /* 细节打磨二期 L1/L5/L7 */
 .ky__btn { transition: var(--cy-tr-press); }
+.ky__arrival { position: absolute; z-index: 4; left: 0; right: 0; text-align: center; font-size: var(--cy-type-page-title); color: var(--cy-color-text-primary); font-weight: 700; pointer-events: none; }
+.ky__halo { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, var(--cy-color-text-primary), transparent 70%); transition: opacity .38s ease; }
+.ky__halo.is-on { opacity: 1; }
+.ky--reduced .ky__halo { display: none; }

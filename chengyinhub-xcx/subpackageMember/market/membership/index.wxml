@@ -1,66 +1,206 @@
-<!-- l-pass 通行证(我的 → 通行证与礼品 → 通行证)。原型 proto/game ps-pass。数字只读服务端。
-     l-iconsB 2026-11-11:页面按 proto/icons ps-pass 改回标准玩家样式;商家账号只给一句原因。
-     l-icons 2026-11-11:开通成功改跳 subpackagePass/reveal 的钥匙开场(完整版);卡里的钥匙用 3D 玻璃序列帧;页面本身不做玻璃。 -->
-<view class="theme-dark pp">
+<wxs module="tilt" src="./tilt.wxs" />
+<view class="theme-dark pp {{view.active ? 'is-held' : ''}} {{reduced ? 'pp--reduced' : ''}}">
   <cy-toast id="cy-toast" />
+  <cy-nav-bar overlay tint="light" custom-back bind:back="goBack" />
   <view class="pp__frame" style="padding-top: {{statusBarHeight + navBarHeight}}px;">
-    <cy-nav-bar overlay scrolled="{{scrolled}}" tint="light" custom-back title="城瘾30天通行证" bind:back="goBack" />
     <cy-skeleton wx:if="{{state === 'loading'}}" type="list" count="3" />
     <cy-error wx:elif="{{state === 'error'}}" title="加载失败" retry="重试" bind:retry="load" class="cy-fade-in" />
     <cy-empty wx:elif="{{state === 'merchant'}}" fill class="cy-fill-state cy-fade-in" size="lg" kind="empty" title="商家账号没有通行证" />
     <cy-empty wx:elif="{{!view.enabled}}" fill class="cy-fill-state cy-fade-in" size="lg" kind="empty" title="通行证暂未开放" />
+
     <view wx:else class="pp__body cy-fade-in">
-      <!-- l-iconsB:proto/icons ps-pass 标准玩家样式(实色卡 + 标准列表行 + 底部固定药丸,不做玻璃)。卡里只写服务端给的事实 -->
-      <view class="pp__card">
-        <view class="pp__card-top">
-          <view class="pp__card-t">
-            <text class="pp__eb">城瘾30天通行证</text>
-            <text class="pp__h">{{view.active ? '已开通' : '未开通'}}</text>
-            <text class="pp__k" wx:if="{{view.active && view.untilText}}">有效期至 {{view.untilText}}</text>
-            <view class="pp__tags" wx:if="{{view.card.planLabel || view.card.badge || view.card.teammate}}">
-              <text class="pp__tag" wx:if="{{view.card.planLabel}}">{{view.card.planLabel}}</text>
-              <text class="pp__tag" wx:if="{{view.card.teammate}}">{{view.card.teammate}}</text>
-              <text class="pp__tag pp__tag--warn" wx:if="{{view.card.badge}}">{{view.card.badge}}</text>
+      <block wx:if="{{view.active}}">
+        <view class="pp__scene {{arrived ? 'cy-fade-in' : ''}}">
+          <view class="pp__steel" data-reduced="{{reduced}}" bindtouchstart="{{tilt.move}}" bindtouchmove="{{tilt.move}}" bindtouchend="{{tilt.end}}" bindtouchcancel="{{tilt.end}}">
+            <view class="pp__metal {{arrived && !settled ? 'is-landing' : ''}}">
+              <image src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/member-1214/r6/3d/card-steel.jpg" class="pp__face" mode="scaleToFill" />
+              <view class="pp__shine"></view>
+              <text class="pp__number" wx:if="{{cardNo}}">NO. {{cardNo}}</text>
+              <text class="pp__holder" wx:if="{{holder}}">持卡人　{{holder}}</text>
+              <text class="pp__expiry" wx:if="{{view.untilText}}">有效期至 {{view.untilText}}</text>
             </view>
           </view>
-          <!-- l-icons:钥匙是奖励时刻,用 3D 玻璃序列帧(proto/icons A 风格烤帧) -->
-          <view class="pp__key"><cy-frames sheets="{{[{ src: '/subpackageMember/images/frames/glass-key.webp', n: 24 }]}}" cols="{{6}}" fw="{{112}}" fh="{{112}}" w="{{184}}" h="{{184}}" fps="{{10}}" delay="{{500}}" reduced-motion="{{reduced}}" /></view>
         </view>
-        <view class="pp__prog" wx:if="{{view.card.progress}}">
-          <view class="pp__bar" aria-role="progressbar" aria-label="{{view.card.progress.text}}"><view class="pp__bar-fill" style="width: {{view.card.progress.pct || 0}}%;"></view></view>
-          <text class="pp__prog-t">{{view.card.progress.text}}</text>
+        <view class="pp__copy" bindtap="openBenefits" aria-role="button" aria-label="已为你解锁" hover-class="cy-pressed" hover-stay-time="80">
+          <text class="pp__eb">{{arrived ? '通行证已到账' : '城瘾通行证 · 已开通'}}</text>
+          <text class="pp__h" wx:if="{{view.untilText}}">有效期至 {{view.untilText}}</text>
+          <text class="pp__desc">{{view.count !== null ? view.count + ' 个主题，全部可玩' : '查看已解锁权益'}}</text>
         </view>
-      </view>
-
-      <view class="pp__list">
-        <view class="pp__row" bindtap="goLibrary" aria-role="button" aria-label="查看包含主题" hover-class="cy-pressed" hover-stay-time="80">
-          <view class="pp__ic"><cy-illus name="seal" size="72" bare /></view>
-          <view class="pp__row-m"><text class="pp__row-t">查看包含主题</text><text class="pp__row-s" wx:if="{{view.count !== null}}">{{view.count || 0}} 个主题</text></view>
-          <cy-icon name="chevron-right" size="32" />
+      </block>
+      <block wx:else>
+        <swiper class="pp__slides" current="{{page}}" duration="{{reduced ? 0 : 480}}" autoplay="{{!reduced && !sheet && !buying && covers.length > 0}}" interval="6500" circular bindchange="onSlide">
+          <swiper-item>
+            <view class="pp__slide" bindtap="flip" aria-role="button" aria-label="查看包含主题" hover-class="cy-pressed" hover-stay-time="80">
+              <view class="pp__key pp__seal" wx:if="{{!keyReady}}"><image class="pp__mark" src="/images/cy_logo_mark.png" mode="aspectFit" /></view>
+              <cy-pass-hero class="pp__gold" reduced="{{reduced}}" bind:ready="keyLoaded" />
+            </view>
+          </swiper-item>
+          <swiper-item>
+            <view class="pp__slide pp__rows" bindtap="openBenefits" aria-role="button" aria-label="开通后解锁" hover-class="cy-pressed" hover-stay-time="80">
+              <view class="pp__seal"><image class="pp__mark" src="/images/cy_logo_mark.png" mode="aspectFit" /></view>
+              <block wx:for="{{covers}}" wx:key="id">
+                <view class="pp__preview" wx:if="{{index < 3}}">
+                  <image wx:if="{{item.cover}}" class="pp__thumb" src="{{item.cover}}" mode="aspectFill" />
+                  <text class="pp__preview-name">{{item.name}}</text><text>¥0</text>
+                </view>
+              </block>
+            </view>
+          </swiper-item>
+        </swiper>
+        <view class="pp__copy" bindtap="openBenefits" aria-role="button" aria-label="查看开通后解锁的全部内容" hover-class="cy-pressed" hover-stay-time="80">
+          <text class="pp__eb">{{page ? '可玩主题' : '城瘾通行证'}}</text>
+          <text class="pp__h">{{page && covers.length ? '开通后，这些主题 ¥0' : view.count !== null ? view.count + ' 个主题，全部可玩' : '查看包含主题'}}</text>
+          <text class="pp__desc">{{page ? '查看开通后解锁的全部内容 ›' : (price ? price + ' · ' : '') + '30 天 · 不自动续费'}}</text>
         </view>
-      </view>
-
-      <view class="pp__plans" wx:if="{{view.plans.length}}" aria-role="radiogroup">
-        <view wx:for="{{view.plans}}" wx:key="code" class="pp__plan {{item.on ? 'is-on' : ''}}" data-code="{{item.code}}" bindtap="onPlan"
-              aria-role="radio" aria-checked="{{item.on}}" aria-label="{{item.line}} {{item.price}}" hover-class="cy-pressed" hover-stay-time="80">
-          <text class="pp__rib" wx:if="{{item.best}}">最划算</text>
-          <text class="pp__plan-p">{{item.price}}</text>
-          <text class="pp__plan-l">{{item.line}}</text>
+        <view class="pp__dots" bindtap="flip" aria-role="button" aria-label="切换至{{page ? '通行证' : '可玩主题'}}" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="pp__dot {{!page ? 'selected' : ''}}"></view><view class="pp__dot {{page ? 'selected' : ''}}"></view>
         </view>
-      </view>
-      <view class="pp__list" wx:if="{{view.facts.length}}">
-        <view class="pp__row" wx:for="{{view.facts}}" wx:key="k">
-          <view class="pp__row-m"><text class="pp__row-s">{{item.k}}</text><text class="pp__row-t">{{item.v}}</text></view>
-        </view>
-      </view>
-      <view class="cy-spr" wx:if="{{buyError}}" bindtap="goOrder" aria-role="button" aria-label="{{buyError}}" hover-class="cy-pressed" hover-stay-time="80"><cy-inline-error class="pp__err" kind="field" title="{{buyError}}" /></view>
-      <view class="pp__pad"></view>
+      </block>
+    </view>
+    <view class="pp__foot" wx:if="{{state === 'ready' && view.enabled}}">
+      <view class="pp__error" wx:if="{{buyError}}" bindtap="goOrder" aria-role="button" aria-label="{{buyError}}" hover-class="cy-pressed" hover-stay-time="80"><cy-inline-error kind="field" title="{{buyError}}" /></view>
+      <block wx:if="{{view.active}}">
+        <view class="pp__pill" bindtap="goLibrary" aria-role="button" aria-label="进入可玩主题库" hover-class="cy-pressed" hover-stay-time="80">进入可玩主题库</view>
+        <view class="pp__pill pp__secondary" bindtap="openSheet" data-sheet="renew" aria-role="button" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{view.buyOff ? view.buyLabel : '续 30 天 ' + price}}</view>
+      </block>
+      <block wx:else>
+        <cy-consent-check wx:if="{{view.plans.length}}" class="pp__agree" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
+        <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '开通 ' + price}}</view>
+      </block>
+    </view>
+    <view class="pp__links" wx:if="{{state === 'ready' || state === 'error'}}">
+      <view class="pp__link" wx:if="{{redeemEnabled}}" bindtap="goRedeem" aria-role="button" aria-label="兑换码" hover-class="cy-pressed" hover-stay-time="80">兑换码</view>
+      <view class="pp__link" data-sheet="gifts" bindtap="openSheet" aria-role="button" aria-label="礼品" hover-class="cy-pressed" hover-stay-time="80">礼品</view>
+      <view class="pp__link" data-sheet="orders" bindtap="openSheet" aria-role="button" aria-label="订单" hover-class="cy-pressed" hover-stay-time="80">订单</view>
+      <view class="pp__link" wx:if="{{view.enabled}}" data-sheet="terms" bindtap="openSheet" aria-role="button" aria-label="购买须知" hover-class="cy-pressed" hover-stay-time="80">须知</view>
     </view>
   </view>
+  <cy-sheet show="{{sheet === 'benefits'}}" title="{{view.active ? '已为你解锁' : '开通后解锁'}}" fixed="full" closable footer bind:close="closeSheet">
+    <view class="pp__benefits">
+      <view class="pp__seal {{view.active ? 'pp__silver' : ''}}">
+        <image class="pp__mark" src="/images/cy_logo_mark.png" mode="aspectFit" />
+        <text class="pp__stamp">{{view.active ? '✓' : '✦'}}</text>
+      </view>
+      <text class="pp__name">城瘾通行证</text>
+      <text class="pp__intro" wx:if="{{view.active}}">{{view.untilText ? '即日起至 ' + view.untilText : '有效期内'}}，可直接进入以下主题，无需另购门票。</text>
+      <text class="pp__intro" wx:else>开通后 30 天内，以下主题无需单独购票。到期后不自动续费。</text>
+      <text class="pp__section">免费畅玩{{view.count !== null ? ' · ' + view.count + ' 个主题' : ''}}</text>
+      <cy-error wx:if="{{coverError}}" title="主题加载失败" retry="重试" bind:retry="retryCovers" />
+      <scroll-view wx:else scroll-x enhanced show-scrollbar="{{false}}" class="pp__rail">
+        <view class="pp__tile" wx:for="{{covers}}" wx:key="id" data-id="{{item.id}}" bindtap="openTopic" aria-role="button" aria-label="{{item.name}} 免费玩" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="pp__cover"><image class="pp__face" wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" /><text class="pp__free">免费玩</text></view>
+          <text class="pp__caption">{{item.name}}</text>
+        </view>
+        <view class="pp__tile" bindtap="goLibrary" aria-role="button" aria-label="全部主题" hover-class="cy-pressed" hover-stay-time="80">
+          <view class="pp__cover"><cy-icon name="chevron-right" size="48" /></view>
+          <text class="pp__caption">全部主题</text>
+        </view>
+      </scroll-view>
+      <text class="pp__section">权益与礼品</text>
+      <view class="pp__perks">
+        <view class="pp__perk"><view class="pp__day">{{period || '✓'}}</view><view class="pp__detail">
+          <text wx:if="{{period}}">{{period || 0}} 天有效期</text><text wx:else>通行证有效期</text><text class="pp__small">{{view.active && view.untilText ? '有效期至 ' + view.untilText + '，不自动续费' : '自开通日起计算，可手动续期'}}</text>
+        </view></view>
+        <view class="pp__perk" bindtap="openSheet" data-sheet="gifts" aria-role="button" aria-label="城市通票，需另购" hover-class="cy-pressed" hover-stay-time="80">
+          <image class="pp__gift" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/member-1214/r6/3d/gift.png" mode="aspectFit" />
+          <view class="pp__detail"><text>城市通票</text><text class="pp__small">需另购，可赠送好友</text></view><cy-icon name="chevron-right" size="32" />
+        </view>
+      </view>
+    </view>
+    <view slot="footer">
+      <view wx:if="{{view.active}}" class="pp__pill" bindtap="goLibrary" aria-role="button" aria-label="开始游玩" hover-class="cy-pressed" hover-stay-time="80">开始游玩</view>
+      <view wx:else class="pp__pill" bindtap="closeSheet" aria-role="button" aria-label="返回开通页" hover-class="cy-pressed" hover-stay-time="80">返回开通页</view>
+    </view>
+  </cy-sheet>
+  <cy-sheet show="{{sheet === 'terms' || sheet === 'renew'}}" title="{{sheet === 'renew' ? '续 30 天' : '购买须知'}}" footer="{{sheet === 'renew'}}" closable bind:close="closeSheet">
+    <view class="pp__sh">
+      <view class="mk-group">
+        <view class="mk-row" wx:if="{{view.active && view.card.planLabel}}"><text class="mk-row__title">{{view.card.planLabel}}</text><text class="mk-row__sub">{{view.card.badge}}</text></view>
+        <view class="mk-row" wx:if="{{view.active && view.card.progress}}"><text class="mk-row__title">{{view.card.progress.text}}</text><text class="mk-row__sub">{{view.card.teammate}}</text></view>
+        <view class="mk-row" wx:if="{{view.active && view.untilText}}"><text class="mk-row__title">当前有效期至</text><text class="mk-row__sub">{{view.untilText}}</text></view>
+        <view class="mk-row" wx:for="{{view.facts}}" wx:key="k"><text class="mk-row__title">{{item.k}}</text><text class="mk-row__sub">{{item.v}}</text></view>
+      </view>
+    </view>
+    <view slot="footer" wx:if="{{sheet === 'renew'}}">
+      <cy-inline-error wx:if="{{buyError}}" kind="field" title="{{buyError}}" />
+      <cy-consent-check wx:if="{{view.plans.length}}" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
+      <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '微信支付 ' + price}}</view>
+    </view>
+  </cy-sheet>
+  <!-- 礼品:在售的可送好友的商品(点进商品页购买)+ 我送出的 / 我领取的 -->
+  <cy-sheet show="{{sheet === 'gifts'}}" title="礼品" closable fixed="full" bind:close="closeSheet">
+    <view class="pp__sh">
+      <cy-skeleton wx:if="{{market === 'loading'}}" type="list" count="3" />
+      <cy-error wx:elif="{{market === 'error'}}" title="加载失败" retry="重试" bind:retry="loadMarket" class="cy-fade-in" />
+      <block wx:else>
+        <cy-empty class="cy-fade-in" size="lg" wx:if="{{!products.length && !giftsBought.length && !giftsReceived.length}}" kind="empty" title="还没有礼品记录" />
+        <view class="mk-card cy-fade-in" wx:for="{{products}}" wx:key="id" bindtap="openProduct" data-id="{{item.id}}"
+              hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.name}}">
+          <view class="mk-card__head">
+            <text class="mk-card__kind" wx:if="{{item.kind}}">{{item.kind}}</text>
+            <text class="mk-card__city" wx:if="{{item.city}}">{{item.city}}</text>
+          </view>
+          <text class="mk-card__name">{{item.name}}</text>
+          <text class="mk-card__meta" wx:if="{{item.validity}}">{{item.validity}}</text>
+          <view class="mk-card__foot">
+            <text class="mk-card__cover" wx:if="{{item.coverCount}}">含 {{item.coverCount || 0}} 个作品{{item.seats ? ' · ' + item.seats : ''}}</text>
+            <text class="mk-card__price" wx:if="{{item.price}}">{{item.price}}</text>
+          </view>
+        </view>
+        <text class="mk-group__title" wx:if="{{giftsBought.length}}">我送出的</text>
+        <view class="mk-group cy-fade-in" wx:if="{{giftsBought.length}}">
+          <view class="mk-row" wx:for="{{giftsBought}}" wx:key="key">
+            <view class="mk-row__main">
+              <text class="mk-row__title">{{item.name || item.state}}</text>
+              <text class="mk-row__sub" wx:if="{{item.name}}">{{item.state}}</text>
+              <text class="mk-row__sub" wx:if="{{item.expires}}">{{item.expires}}</text>
+            </view>
+            <text class="mk-row__sub" wx:if="{{item.time}}">{{item.time}}</text>
+          </view>
+        </view>
+        <text class="mk-group__title" wx:if="{{giftsReceived.length}}">我领取的</text>
+        <view class="mk-group cy-fade-in" wx:if="{{giftsReceived.length}}">
+          <view class="mk-row" wx:for="{{giftsReceived}}" wx:key="key">
+            <view class="mk-row__main"><text class="mk-row__title">{{item.name || item.state}}</text><text class="mk-row__sub" wx:if="{{item.name}}">{{item.state}}</text></view>
+            <text class="mk-row__sub" wx:if="{{item.time}}">{{item.time}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+  </cy-sheet>
 
-  <!-- OR-019:开通与续买统一放底栏;OR-024:开通按钮上方固定同意须知(不自动续费、退款为整单) -->
-  <view class="pp__foot" wx:if="{{state === 'ready' && view.enabled}}">
-    <cy-consent-check wx:if="{{view.plans.length}}" class="pp__agree" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
-    <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyLabel}}</view>
-  </view>
+  <!-- 订单:通行证订单点一笔进详情(状态、有效期、继续付款、申请退款都在面板里);其他商品订单只读 -->
+  <cy-sheet show="{{sheet === 'orders'}}" title="订单" closable fixed="half" bind:close="closeSheet">
+    <view class="pp__sh">
+      <cy-skeleton wx:if="{{market === 'loading'}}" type="list" count="3" />
+      <cy-error wx:elif="{{market === 'error'}}" title="加载失败" retry="重试" bind:retry="loadMarket" class="cy-fade-in" />
+      <block wx:else>
+        <cy-empty class="cy-fade-in" size="lg" wx:if="{{!orders.length && !passOrders.length}}" kind="empty" title="还没有通行证订单" />
+        <view class="mk-group cy-fade-in" wx:if="{{passOrders.length}}">
+          <view class="mk-row" wx:for="{{passOrders}}" wx:key="key" data-no="{{item.key}}" bindtap="goOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.name}} {{item.state}}">
+            <view class="mk-row__main">
+              <text class="mk-row__title">{{item.name}}</text>
+              <text class="mk-row__sub">{{item.refund || item.state}}</text>
+            </view>
+            <view class="mk-row__side">
+              <text class="mk-row__amt" wx:if="{{item.amount}}">{{item.amount}}</text>
+              <text class="mk-row__sub" wx:if="{{item.time}}">{{item.time}}</text>
+            </view>
+          </view>
+        </view>
+        <view class="mk-group cy-fade-in" wx:if="{{orders.length}}">
+          <view class="mk-row" wx:for="{{orders}}" wx:key="key">
+            <view class="mk-row__main">
+              <text class="mk-row__title">{{item.name}}</text>
+              <text class="mk-row__sub">{{item.state}}</text>
+            </view>
+            <view class="mk-row__side">
+              <text class="mk-row__amt" wx:if="{{item.amount}}">{{item.amount}}</text>
+              <text class="mk-row__sub" wx:if="{{item.time}}">{{item.time}}</text>
+            </view>
+          </view>
+        </view>
+      </block>
+    </view>
+  </cy-sheet>
 </view>

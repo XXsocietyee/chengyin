@@ -274,8 +274,8 @@ test('页面:新页在分包、插图用分包副本、新样式不加 keyframes
   assert.ok(member.pages.includes('market/membership/index'));
   assert.ok(member.pages.includes('market/library/index'));
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'subpackageMember/market/membership/index.json'), 'utf8'));
-  // 2026-11-11 l-icons:英雄区插图换成 3D 玻璃序列帧(cy-frames 分包副本),cy-illus 不再登记
-  assert.equal(json.usingComponents['cy-frames'], '/subpackageMember/components/cy-frames/index');
+  assert.equal(json.usingComponents['cy-pass-hero'], '/subpackagePass/components/pass-hero/index')
+  assert.equal(json.componentPlaceholder['cy-pass-hero'], 'view')
   for (const f of ['subpackageMember/market/membership/index.wxss', 'subpackageMember/market/library/index.wxss', 'subpackageMember/market/passes/index.wxss', 'pages/topic/components/cy/self-play-checkout/index.wxss']) {
     assert.ok(!/@keyframes/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f);
   }

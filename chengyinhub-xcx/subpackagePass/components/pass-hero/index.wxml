@@ -1,0 +1,1 @@
+<cy-frames sheets="{{fr.idle}}" cols="{{fr.cols}}" fw="{{fr.fw}}" fh="{{fr.fh}}" w="{{594}}" h="{{792}}" fps="{{fr.idleFps}}" mode="loop" enter="none" still="{{0}}" reduced-motion="{{reduced}}" />

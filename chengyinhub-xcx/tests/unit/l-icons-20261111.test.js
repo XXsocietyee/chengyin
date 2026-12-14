@@ -151,9 +151,9 @@ test('cy-frames:多张雪碧图按帧切(transform),同时只挂三张;once 播�
   assert.match(css, /\.fr\.fr--reduced, \.fr\.fr--reduced\.fr--pop \{ transition: none; opacity: 1; transform: none; \}/)
 })
 
-test('cy-frames 只有一份规范实现(pages/play);subpackageMember / subpackagePass 的副本逐字相同', () => {
+test('cy-frames 只有一份规范实现(pages/play);subpackagePass 的副本逐字相同', () => {
   const canon = path.join(ROOT, 'pages/play/components/cy-frames')
-  for (const c of ['subpackageMember/components/cy-frames', 'subpackagePass/components/cy-frames']) {
+  for (const c of ['subpackagePass/components/cy-frames']) {
     // 副本只允许改 motion-preference 的相对路径(分包副本比 pages/play 少一层)
     const norm = (t) => t.replace(/require\('[./]+utils\/motion-preference\.js'\)/, "require('utils/motion-preference.js')")
     for (const f of ['index.js', 'index.json', 'index.wxml', 'index.wxss']) assert.equal(norm(read(path.join(c, f))), norm(fs.readFileSync(path.join(canon, f), 'utf8')), c + '/' + f)
@@ -168,13 +168,13 @@ test('玻璃序列帧在用它的分包里,每枚 24 帧 112px、6 列,单枚不
     assert.ok(st.size > 10000 && st.size <= 65536, f + ' ' + st.size)
     assert.ok(read('pages/play/index.wxml').includes('upload/xfer-20261207/play/' + f), '游玩页用 OSS 上的 ' + f)
   }
-  const list = [['subpackageMember/images/frames/glass-key.webp', 'subpackageMember/market/membership/index.wxml']]
-  for (const [f, user] of list) {
-    const st = fs.statSync(path.join(ROOT, f))
-    assert.ok(st.size > 10000 && st.size <= 65536, f + ' ' + st.size)
-    assert.ok(read(user).includes('/' + f), user + ' 用 ' + f)
-  }
-  // qx-final2 合入 l-iconsB:通行证页英雄区改为 ps-pass 实色卡,glass-pass 在 ps-pass 里没有位置,资产随之删除;卡里的钥匙仍是 glass-key。
+  // 第六轮共用钥匙开场的待机帧，无需会员分包再打包玻璃钥匙和播放器。
+  assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageMember/images/frames/glass-key.webp')))
+  assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageMember/components/cy-frames')))
+  const hero = 'subpackagePass/components/pass-hero/index'
+  assert.match(read(hero + '.js'), /require\('\.\.\/\.\.\/reveal\/frames\.js'\)/)
+  assert.match(read(hero + '.wxml'), /<cy-frames sheets="\{\{fr\.idle\}\}"[^>]+mode="loop"/)
+  assert.equal(JSON.parse(read(hero + '.json')).usingComponents['cy-frames'], '/subpackagePass/components/cy-frames/index')
   assert.ok(!fs.existsSync(path.join(ROOT, 'subpackageMember/images/frames/glass-pass.webp')), 'glass-pass 已无调用者,不留孤儿资产')
   assert.ok(!fs.existsSync(path.join(ROOT, 'images/frames')), '主包里没有序列帧')
   const idx = read('pages/play/index.wxml')
@@ -248,7 +248,7 @@ test('通行证页 / 主题库 / 通行证列表:不做玻璃、通行证入口�
   for (const f of ['subpackageMember/market/membership/index.wxss', 'subpackageMember/market/passes/index.wxss', 'subpackageMember/market/library/index.wxss', 'subpackagePass/reveal/index.wxss']) {
     assert.doesNotMatch(read(f), /backdrop-filter/, f + ' 不做玻璃(业主「里面不需要是玻璃的 就是正常的样式」)')
   }
-  assert.match(read('subpackageMember/market/membership/index.wxml'), /<view class="pp__key"><cy-frames sheets="\{\{\[\{ src: '\/subpackageMember\/images\/frames\/glass-key\.webp', n: 24 \}\]\}\}"/, 'qx-final2:ps-pass 卡里的钥匙用 l-icons 的玻璃序列帧')
+  assert.match(read('subpackageMember/market/membership/index.wxml'), /<cy-pass-hero [^>]+reduced="\{\{reduced\}\}"/)
   assert.doesNotMatch(read('subpackageMember/market/membership/index.wxml'), /class="ok /, '旧的 ps-success 层已退场')
   assert.match(read('subpackageMember/market/passes/index.js'), /wx\.navigateTo\(\{ url: '\/subpackagePass\/reveal\/index'/)
   for (const f of ['subpackageMember/market/membership/index.js', 'subpackageMember/market/passes/index.js']) {

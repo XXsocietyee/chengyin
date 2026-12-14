@@ -3,7 +3,7 @@
   <cy-nav-bar overlay="{{!merchant}}" plain="{{merchant}}" custom-back bind:back="goBack" />
   <cy-empty wx:if="{{merchant}}" fill class="cy-fill-state" size="lg" kind="empty" title="商家账号没有通行证" />
   <block wx:else>
-    <view class="ky__stage" aria-hidden="true">
+    <view class="ky__stage" aria-hidden="{{!paid}}" aria-role="button" aria-label="跳过开通动画" bindtap="onStageTap" hover-class="none">
       <view class="ky__frame" style="top: {{box.top}}rpx; left: {{box.left}}rpx; width: {{box.w}}rpx; height: {{box.h}}rpx;">
         <view class="ky__layer" wx:if="{{introOn}}">
           <cy-frames sheets="{{fr.intro}}" cols="{{fr.cols}}" fw="{{fr.fw}}" fh="{{fr.fh}}" w="{{box.w}}" h="{{box.h}}" fps="{{fr.introFps}}" mode="once" enter="none" reduced-motion="{{false}}" bind:end="onIntroEnd" />
@@ -15,7 +15,9 @@
     </view>
     <view class="ky__grad" aria-hidden="true"></view>
     <text class="ky__skip {{step.skip ? 'is-on' : ''}}" wx:if="{{full && !idleOn}}" style="top: {{statusBarHeight + navBarHeight + 8}}px;" bindtap="onSkip" aria-role="button" aria-label="跳过" hover-class="cy-pressed" hover-stay-time="80">跳过</text>
-    <view class="ky__txt">
+    <text class="ky__arrival" wx:if="{{paid}}" style="top: {{statusBarHeight + navBarHeight + 48}}px;" aria-role="status">{{heading}}</text>
+    <view class="ky__halo {{idleOn && !retry ? 'is-on' : ''}}" wx:if="{{paid}}" aria-hidden="true"></view>
+    <view class="ky__txt" wx:if="{{!paid || retry}}">
       <text class="ky__eb ky__in {{step.eb ? 'is-on' : ''}}">{{copy.eb}}</text>
       <text class="ky__h ky__in {{step.h ? 'is-on' : ''}}">{{copy.h}}</text>
       <text class="ky__p ky__in {{step.p ? 'is-on' : ''}}" wx:if="{{copy.p}}">{{copy.p}}</text>

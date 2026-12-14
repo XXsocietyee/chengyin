@@ -12,7 +12,10 @@
     "cy-toast": "/components/cy/toast/index",
     "cy-consent-check": "/components/cy/consent-check/index",
     "cy-inline-error": "/components/cy/inline-error/index",
-    "cy-illus": "/subpackageMember/components/cy-illus/index",
-    "cy-frames": "/subpackageMember/components/cy-frames/index"
+    "cy-sheet": "/components/cy/sheet/index",
+    "cy-pass-hero": "/subpackagePass/components/pass-hero/index"
+  },
+  "componentPlaceholder": {
+    "cy-pass-hero": "view"
   }
 }

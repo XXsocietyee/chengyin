@@ -186,21 +186,24 @@ test('组件:宿主把名字从调查中换成成功时,按新图的时间表从
 
 const read = (p) => fs.readFileSync(path.join(XCX, p), 'utf8')
 
-test('通行证页按 proto ps-pass:实色卡 + 标准列表行 + 底部固定药丸;黑底 token,不做玻璃、不再用暖橙渐变', () => {
+test('通行证第六轮：金钥匙和钢卡分态，底部保留同意勾选与购买按钮', () => {
   const wxml = read('subpackageMember/market/membership/index.wxml')
   const css = read('subpackageMember/market/membership/index.wxss')
-  assert.match(wxml, /<view class="pp__card">[\s\S]*?<text class="pp__eb">城瘾30天通行证<\/text>/, 'OR-018:统一商品名')
-  assert.match(wxml, /<text class="pp__k" wx:if="\{\{view\.active && view\.untilText\}\}">有效期至 \{\{view\.untilText\}\}<\/text>/, '有效期只写服务端给的')
-  assert.match(wxml, /<view class="pp__key"><cy-frames sheets="\{\{\[\{ src: '\/subpackageMember\/images\/frames\/glass-key\.webp', n: 24 \}\][^>]*w="\{\{184\}\}" h="\{\{184\}\}"/, 'qx-final2:按本 lane 跨 lane 建议,卡里的钥匙换成 l-icons 的 glass-key 序列帧,尺寸不变')
-  assert.match(wxml, /<cy-illus name="seal" size="72" bare \/>[\s\S]*?查看包含主题[\s\S]*?wx:if="\{\{view\.count !== null\}\}">\{\{view\.count \|\| 0\}\} 个主题<\/text>/, 'OR-047:查看包含主题,去掉「持证 ¥0」')
+  assert.equal(JSON.parse(read('subpackageMember/market/membership/index.json')).navigationBarTitleText, '城瘾30天通行证')
+  assert.match(wxml, /class="pp__h" wx:if="\{\{view\.untilText\}\}">有效期至 \{\{view\.untilText\}\}/, '有效期只写服务端给的')
+  assert.match(wxml, /class="pp__key pp__seal" wx:if="\{\{!keyReady\}\}"/, '跨分包钥匙加载完前保留徽章')
+  assert.match(wxml, /<cy-pass-hero [^>]+bind:ready="keyLoaded"/)
+  assert.match(wxml, /开通后解锁[\s\S]*免费畅玩[\s\S]*view\.count !== null[\s\S]*免费玩/)
+  assert.match(wxml, /<cy-consent-check[^>]+bind:change="onAgree"/)
   assert.doesNotMatch(wxml, /邀请队友|通行证勋章|已用 .* 天/, '服务端没给的事实(队友权益 / 勋章数 / 已用天数)不画')
   assert.match(wxml, /<view class="pp__foot" wx:if="\{\{state === 'ready' && view\.enabled\}\}">/)
   assert.match(wxml, /<view class="pp__pill[^"]*" bindtap="onBuy"/, 'OR-019:开通与续买统一放底栏')
   assert.doesNotMatch(wxml, /pp__renew/)
-  const top = css.slice(0, css.indexOf('/* ps-success'))
+  const top = css
   assert.match(top, /\.pp \{[^}]*background: var\(--cy-color-bg-page\); \}/)
-  assert.match(top, /\.pp__card \{[^}]*background: var\(--cy-color-bg-surface\);[^}]*border: 1px solid var\(--cy-color-border-subtle\);/)
-  assert.doesNotMatch(top.replace(/\/\*[\s\S]*?\*\//g, ''), /backdrop-filter|radial-gradient/)
+  assert.match(top, /\.pp__metal \{[^}]*box-shadow:/)
+  assert.doesNotMatch(top, /\.pp__metal \{[^}]*\bborder:/)
+  assert.doesNotMatch(top.replace(/\/\*[\s\S]*?\*\//g, ''), /backdrop-filter|#D4A72C/)
 })
 
 test('商家看不到通行证购买入口且通行证页面收住;公开主题库对所有账号开放', () => {
