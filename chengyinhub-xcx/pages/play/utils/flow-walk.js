@@ -2,11 +2,9 @@
 /**
  * xfer-20261207 FLOW 车道:原型 walk.js / map.js chapterLeg / core.js showBrief 的「行为」移植到故事流。
  *
- *   1. 边走边听(原型 openWalk):安静的一屏 —— 章节牌、本章真实进度、下一站名字与步行分钟、
- *      箭头指向下一站、到站时轻震两下;44px 以上带字的大按钮。只读页面已有的定位(this._loc),
- *      不另开 GPS;朝向只在这一屏开着时听(减少动态效果时不听,箭头按正北朝上)。
- *      业主规则:没有提示音(原型 chime / dirPing 全部去掉),旁白是内容 —— 作者配了整章旁白才给开关。
- *   2. 罗盘:针指向下一站(没开朝向 = 正北朝上),50 米内显示「到了」。
+ *   1. 边走边听 = 胶囊 / 播放器(cy-walk-player):后台念本章配音,正文里暂停、继续。
+ *      2026-12-14 业主「没有新的一页」:原来那一屏(openWalk / closeWalk / 朝向 / 到站轻震)已不可达,代码删除。
+ *   2. 罗盘:针指向下一站(正北朝上),50 米内显示「到了」。
  *   3. 地图只看这一段(原型 chapterLeg):本章走过的站打勾,下一站高亮,线只画「上一站 → 下一站」。
  *      玩家看见的章间骑行(贴着路开、倒数米数分钟、再出卡)由 openChapterFull 在正文露出来之前
  *      调 _beginChapterLeg;这里只给出这一段的起止与米数 / 分钟。
@@ -22,12 +20,8 @@ const { buildPlayRoute } = require('../../../utils/play-ui-contract.js')
 const msc = () => { let s = 1; try { s = Number(getApp().globalData.motionScale) } catch (e) {} return s > 0 && s <= 50 ? s : 1 }
 
 const WALK_M_PER_MIN = 80          // 与地点卡(play-stage-pops.js)同一口径
-const NEAR_METERS = 150            // 「快到了」轻震一下
-const HEADING_STEP = 4
 const PILL_TUCK_PX = 24            // 往下读 24px 收成圆钮,往回 24px 放开(原型 walkpill .min)
 const PILL_ENTER_MS = 3200         // 章节打开 3.2 秒后胶囊才从屏底滑上来(原型 walk.js:115 setTimeout(… 'on', 3200))
-const WALK_START_GAP = 160        // 原型 walk.js:开始这一站后卡顶离屏顶 160px
-const WALK_OUT_MS = 450           // 原型 walk.js closeWalk:.walk.out 淡出 .45s,setTimeout(remove, 450)
 
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : null }
 const hasXY = (n) => !!n && num(n.lat) !== null && num(n.lng) !== null && !(Number(n.lat) === 0 && Number(n.lng) === 0)
@@ -62,34 +56,6 @@ function compassView(loc, nextNode, heading) {
   const m = meters(me, { lat: Number(nextNode.lat), lng: Number(nextNode.lng) })
   const here = m <= ARRIVAL_RADIUS_METERS
   return { needle: needleAngle(me, nextNode, heading), state: here ? 'here' : 'far', text: here ? '到了' : distanceText(m) }
-}
-
-/** 边走边听这一屏的全部读数。 */
-function walkView(input) {
-  const o = input || {}
-  const chapter = o.chapter || {}
-  const stops = chapterStops(o.nodes, chapter.id)
-  const done = stops.filter((n) => n.done).length
-  const total = stops.length
-  const next = hasXY(o.nextNode) ? o.nextNode : null
-  const me = locPoint(o.loc)
-  const m = next && me ? meters(me, { lat: Number(next.lat), lng: Number(next.lng) }) : null
-  const here = m != null && m <= ARRIVAL_RADIUS_METERS
-  const min = walkMinutes(m)
-  const route = (o.nodes || []).filter((x) => x && x.nodeId != null)
-  const located = route.some(hasXY) ? route.filter(hasXY) : route
-  const num = next ? located.findIndex((x) => sameId(x.nodeId, next.nodeId)) + 1 : 0   // 原型到站卡「到了 · 第 N 站」= 全线第几站(同 doneStopCard)
-  return {
-    plate: { k: chapter.idxLabel || '', t: chapter.name || '' },
-    progress: { done, total, pct: total ? Math.round(done / total * 1000) / 1000 : 0, text: total ? '本章 ' + done + ' / ' + total + ' 站' : '' },
-    next: next ? {
-      nodeId: next.nodeId, num, name: next.name || '下一站', address: next.address || '',
-      meters: m == null ? null : Math.round(m), distText: here ? '到了' : distanceText(m),
-      minText: here ? '就在这里' : (min ? '步行约 ' + min + ' 分钟' : ''),
-      arrived: here, needle: needleAngle(me, next, o.heading),
-    } : null,
-    state: !next ? 'done' : (here ? 'here' : (me ? 'walking' : 'noloc')),
-  }
 }
 
 /**
@@ -244,13 +210,6 @@ function briefView(input) {
   return { stats, first: first ? { name: first.name || '', address: first.address || '' } : null }
 }
 
-/** 「开始这一站」滚动目标:卡顶落在滚动区顶下 160px(原型 390 宽稿,按屏宽等比)。 */
-function walkStartTop(box, card) {
-  const w = Number(box && box.width) || 390
-  const top = (Number(box.scrollTop) || 0) + (Number(card.top) || 0) - (Number(box.top) || 0) - Math.round(WALK_START_GAP * w / 390)
-  return Math.max(0, top)
-}
-
 /** 往下读收起、往回或到底放开(原型 walkpill 的 Safari 工具条式行为)。返回新的 min 值或 null(不变)。 */
 function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
   const s = state || { last: 0, acc: 0, min: false }
@@ -269,7 +228,6 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
 
 const data = {
   flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
-  walk: { show: false, out: false, view: null, voice: false, voiceOn: false },
   walkPill: { min: false, on: 0, ms: '', held: '', voice: '' },   // 2026-12-14 业主:held 手上那段旁白的 key(在念 / 暂停着),胶囊变播放器;voice 本章带配音的段的 key(换行隔开),有才出胶囊、水位按它算
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
@@ -279,12 +237,12 @@ const data = {
 
 function methods() {
   const api = {
-    /** rebuild 之后调一次:罗盘针、地图这一段、开场读数、开着的边走边听。 */
+    /** rebuild 之后调一次:罗盘针、地图这一段、开场读数。 */
     _flowSync() {
       const d = this.data
       const leg = legView({ nodes: d.nodes, fmNodes: d.fmNodes, nextNode: d.nextNode, chapter: d.chapter })
       const patch = {
-        flowCompass: compassView(this._loc, d.nextNode, this._flowHeading || 0),
+        flowCompass: compassView(this._loc, d.nextNode, 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
       if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
@@ -298,76 +256,13 @@ function methods() {
         patch.flowBrief = briefView({ nodes: d.nodes, km: sum((c) => c.mileage), minutes: sum((c) => c.timeText) })
       }
       this.setData(patch)
-      if (d.walk && d.walk.show) this._walkPaint()
       if (typeof this._maybeLeg === 'function') this._maybeLeg()
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
-      const next = compassView(this._loc, this.data.nextNode, this._flowHeading || 0)
+      const next = compassView(this._loc, this.data.nextNode, 0)
       const cur = this.data.flowCompass || {}
       if (next.text !== cur.text || next.state !== cur.state || next.needle !== cur.needle) this.setData({ flowCompass: next })
-      if (this.data.walk && this.data.walk.show) this._walkPaint()
-    },
-    _walkPaint() {
-      const d = this.data
-      if (!this._flowHeadingCb) this._startFlowHeading()   // 切后台回来接着听朝向
-      const view = walkView({ chapter: d.chapter, nodes: d.nodes, nextNode: d.nextNode, loc: this._loc, heading: this._flowHeading || 0 })
-      this._walkPing(view)
-      const sn = this._storyNarration, held = sn && sn.held()   // 2026-12-14 业主:章节配音(后台播放器)在念 / 暂停着也出旁白钮,开关跟悬浮窗上的真实状态
-      this.setData({ 'walk.view': view, 'walk.voice': !!held || !!(d.chapter && d.chapter.audioUrl), 'walk.voiceOn': held ? !!sn.playing() : d.audioNodeId === 'chapter' && !!d.audioPlaying })
-    },
-    /** 到站震两下,快到了(150 米)轻震一下;每站各一次。没有声音(业主规则)。 */
-    _walkPing(view) {
-      const n = view && view.next
-      if (!n || n.meters == null || typeof wx === 'undefined' || typeof wx.vibrateShort !== 'function') return
-      const key = String(n.nodeId)
-      this._walkPinged = this._walkPinged || {}
-      const was = this._walkPinged[key] || ''
-      if (n.arrived && was !== 'here') {
-        this._walkPinged[key] = 'here'
-        // 原型 walk.js:101 到站 vibrate([30, 60, 30]):两下中等(30ms 落在 medium 档),间隔 30+60=90ms
-        wx.vibrateShort({ type: 'medium' })
-        this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { try { wx.vibrateShort({ type: 'medium' }) } catch (e) {} }, 90))
-      } else if (!n.arrived && n.meters <= NEAR_METERS && !was) {
-        this._walkPinged[key] = 'near'
-        wx.vibrateShort({ type: 'light' })
-      }
-    },
-    openWalk() {
-      if (!this.data.chapterFull || (this.data.walk && this.data.walk.show)) return
-      this.setData({ 'walk.show': true, 'walk.out': false, sessionToolsOpen: false })
-      this._walkPaint()
-      this._startFlowHeading()
-      // 边走边听:作者配了整章旁白就接着放(内容,不是提示音);已经在放就不动
-      if (this.data.chapter && this.data.chapter.audioUrl && !(this.data.audioNodeId === 'chapter' && this.data.audioPlaying) && typeof this.playChapterAudio === 'function') this.playChapterAudio()
-    },
-    closeWalk() {
-      if (!this.data.walk || !this.data.walk.show) return
-      this._stopFlowHeading()
-      const hide = () => this.setData({ 'walk.show': false, 'walk.out': false })
-      if (this.data.reducedMotion) { hide(); return }
-      this.setData({ 'walk.out': true })
-      this._walkTimers = (this._walkTimers || []).concat(setTimeout(hide, WALK_OUT_MS * msc()))   // 原型 .walk.out 淡出 .45s,450ms 后才移走
-    },
-    onWalkNav() { if (typeof this.openNextStopNav === 'function') this.openNextStopNav() },
-    /** 「开始这一站 / 我已到达」:回到故事流里这一站的卡(到达仍由那张卡和服务端裁决,这里不替它到达)。 */
-    onWalkStart() {
-      const view = this.data.walk && this.data.walk.view
-      const id = view && view.next && view.next.nodeId
-      this.closeWalk()
-      if (id == null) return
-      // 原型 walk.js「开始这一站」:滚到这一站的卡离顶 160px(390 宽稿),不贴顶——贴顶会落在 .chfull__cap 不透明顶带下面
-      const anchor = () => this.setData({ chapterGameAnchor: '' }, () => this.setData({ chapterGameAnchor: 'chapter-game-' + id }))
-      if (typeof this.createSelectorQuery !== 'function') { anchor(); return }
-      const q = this.createSelectorQuery()
-      q.select('#chapter-game-' + id).boundingClientRect()
-      q.select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })
-      q.exec((res) => {
-        const card = res && res[0]
-        const box = res && res[1]
-        if (!card || !box || !box.node || typeof box.node.scrollTo !== 'function') { anchor(); return }
-        box.node.scrollTo({ top: walkStartTop(box, card), animated: !this.data.reducedMotion })
-      })
     },
     /** proto/flow-1210 原型 stop.js:30:点完成的站卡 = 轻提示「站名 · 结果」 */
     onDoneStopTap(e) {
@@ -424,26 +319,6 @@ function methods() {
       if (min !== null) this.setData({ 'walkPill.min': min })
     },
     toggleStoryLeg() { this.setData({ 'storyLeg.all': !(this.data.storyLeg && this.data.storyLeg.all) }) },
-    // 朝向:只在边走边听开着时听;减少动态效果时不听(箭头正北朝上)。顶栏雷达自己那一路不受影响。
-    _startFlowHeading() {
-      if (this._flowHeadingCb || this.data.reducedMotion || typeof wx === 'undefined' || typeof wx.onCompassChange !== 'function') return
-      this._flowHeadingCb = (res) => {
-        const dir = Math.round((res && res.direction) || 0)
-        const delta = Math.abs(((dir - (this._flowHeading || 0) + 540) % 360) - 180)
-        if (delta < HEADING_STEP) return
-        this._flowHeading = dir
-        if (this.data.walk && this.data.walk.show) this._walkPaint()
-      }
-      wx.onCompassChange(this._flowHeadingCb)
-      try { wx.startCompass({ fail: () => {} }) } catch (e) {}
-    },
-    _stopFlowHeading() {
-      if (!this._flowHeadingCb) return
-      try { wx.offCompassChange && wx.offCompassChange(this._flowHeadingCb) } catch (e) {}
-      this._flowHeadingCb = null
-      this._flowHeading = 0
-      if (!this._headingCb) { try { wx.stopCompass({ fail: () => {} }) } catch (e) {} }   // 顶栏雷达还在听就别关
-    },
     /** 每打开一章:胶囊先藏在屏底下,3.2 秒后滑上来(原型 .walkpill → .on)。同一章重铺不再藏一次。 */
     _walkPillArm(fresh) {
       const voice = (this.data.chapterParas || []).filter((p) => p && p.narrationVoice).map((p) => p.voiceKey).join('\n')   // 每次重铺都看:本章有配音才出胶囊
@@ -463,24 +338,18 @@ function methods() {
     _stopFlow() {
       if (this._walkPillT) clearTimeout(this._walkPillT)
       this._walkPillT = 0
-      this._stopFlowHeading();
-      (this._walkTimers || []).forEach((t) => clearTimeout(t))
-      this._walkTimers = []
-      // 正在淡出的边走边听(看全文后 240ms 内切后台):收起的那一拍已被清掉,这里直接收,别留一层透明全屏挡住故事流
-      if (this.data.walk && this.data.walk.show && this.data.walk.out) this.setData({ 'walk.show': false, 'walk.out': false })
     },
-    /** 回前台(onShow):_stopFlow 清掉的东西接回来。胶囊还没滑上来(3.2 秒内切了后台)就重数一次;边走边听开着就按现在的位置重画、续上朝向。 */
+    /** 回前台(onShow):_stopFlow 清掉的东西接回来。胶囊还没滑上来(3.2 秒内切了后台)就重数一次。 */
     _resumeFlow() {
       if (!this.data.chapterFull) return
       const pill = this.data.walkPill || {}
       if (!pill.on && !this._walkPillT && !this._walkPillPending) this._walkPillArm(true)
-      if (this.data.walk && this.data.walk.show && !this.data.walk.out) { this._walkPaint(); this._startFlowHeading() }
     },
   }
   return api
 }
 
 module.exports = {
-  data, methods, walkView, walkStartTop, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN, NEAR_METERS,
+  data, methods, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
+  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN,
 }

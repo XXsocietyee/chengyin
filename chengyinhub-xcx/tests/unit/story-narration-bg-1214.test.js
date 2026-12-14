@@ -257,7 +257,7 @@ test('音乐切后台停一路:pauseOne 只停在放的,回前台 resumeAll 续�
   assert.deepEqual(station.calls, []);
 });
 
-test('游玩页接线:onHide 不停旁白、停音乐;onShow 先对状态、只续切后台停下的;卸载销毁;边走边听旁白钮跟真实状态', () => {
+test('游玩页接线:onHide 不停旁白、停音乐;onShow 先对状态、只续切后台停下的;卸载销毁;边走边听胶囊暂停 / 继续', () => {
   const root = path.join(__dirname, '../../pages/play');
   const js = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
   const walk = fs.readFileSync(path.join(root, 'utils/flow-walk.js'), 'utf8');
@@ -267,9 +267,8 @@ test('游玩页接线:onHide 不停旁白、停音乐;onShow 先对状态、只�
   assert.doesNotMatch(js, /this\._storyNarration\.resume\(\);/);
   assert.match(js, /onUnload\(\) \{[\s\S]{0,500}this\._storyNarration\.destroy\(\)/);
   assert.match(js, /meta: \(\) => storyNarration\.narrMeta\(this\.data\)/);
-  assert.match(js, /this\._voiceDucking = on; if \(!this\._themeHidden && this\.data\.walk\.show\) this\._walkPaint\(\);/);
-  assert.match(walk, /'walk\.voice': !!held \|\| /);
-  assert.match(walk, /'walk\.voiceOn': held \? !!sn\.playing\(\) : /);
+  // 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除;那一屏的旁白钮(walk.voice / walk.voiceOn)随之删除,胶囊的暂停 / 继续仍在下面钉住
+  assert.match(js, /this\._voiceDucking = on;/);
   assert.match(walk, /onWalkVoice\(\) \{ const sn = this\._storyNarration; if \(sn && sn\.held\(\)\) \{ if \(sn\.playing\(\)\) sn\.pause\(\); else sn\.resume\(\) \}/);
   const app = JSON.parse(fs.readFileSync(path.join(__dirname, '../../app.json'), 'utf8'));
   assert.ok((app.requiredBackgroundModes || []).includes('audio'), 'app.json 声明后台音频');

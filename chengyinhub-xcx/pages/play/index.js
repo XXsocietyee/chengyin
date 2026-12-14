@@ -4725,7 +4725,7 @@ Page({
       on: this.data.themeBgmOn !== false, meta: () => storyNarration.narrMeta(this.data),   // 2026-12-14 悬浮窗 / 锁屏:章名、主题名、封面
       onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); }, onHeld: (h) => { if (!this._playDisposed) this.setData({ 'walkPill.held': h }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
-        this._voiceDucking = on; if (!this._themeHidden && this.data.walk.show) this._walkPaint();   // 边走边听的旁白钮跟着真实状态(悬浮窗暂停 / 继续)
+        this._voiceDucking = on;
         this._duckBgm('storyVoice', on);
         const k = this.data.audioNodeId;
         if (this._audio && k === 'chapter') { try { this._audio.volume = this._clipVolume(k); } catch (e) {} }
