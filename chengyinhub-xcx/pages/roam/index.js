@@ -1,4 +1,5 @@
 const community = require('../../utils/community-post-api.js').createClient(getApp(), wx);
+const railSnap = require('../../utils/rail-snap.js');
 const { exactSessionId, validRecovery, newSessionKey, archiveRecords } = require('../../utils/roam-recovery.js');
 const pixelAvatar = require('../../utils/pixel-avatar.js');
 const identitySync = require('../../utils/identity-sync.js');
@@ -146,8 +147,6 @@ const BRAND = '#FFFFFF';
 // 星星 = 这家有玩法。金黄取 play-visual-tokens 的单一真源,别在这里再写一遍字面值;
 // 原来的奶油 #E2C489 压在深色地图上发灰,已废(2026-09-09)。
 const GAME_STAR = MAP_AVATAR_COLORS.gameStar;
-// 顶部输入地址那一行占掉的高度。提示栈按它整体下让,不写死绝对 top —— 胶囊位置各机型不同。
-const SEARCH_ROW_H = 56;
 const SCALE_FAR = 14;        // 开场最远视角
 const SCALE_WALK = 17;       // 步行视角(半视野~280m):能看到街道网+POI 标签,对齐 Fog of World 中景
 const SCALE_PAUSE_MIN = 13;  // 暂停至少缩到此级别
@@ -334,6 +333,7 @@ Page({
     passportError: false,
     passport: { tiles: [], trips: [] }, ppOpen: { show: false, on: false, icon: '', title: '', value: '', style: '' }, // ppOpen:护照方卡放大层
     introCardIdx: 0,
+    snapLeft: { entry: 0, tiles: 0, trips: 0 }, // 横滑吸附写回的 scroll-left(px)
     fogOff: false, // P-32:迷雾开关(本机偏好)
     revealM: REVEAL_M,   // L05-102:规则页文案与揭雾半径同源
     introCards: [
@@ -732,7 +732,6 @@ Page({
   /** 服务端已完成事实作为护照统计；本机照片仅作本机补充，不上传。 */
   async _loadIntroPassport() {
     if (this._passportReader) this._passportReader.dispose();
-    this._mistLoadHome();
     this._passportReadAt = Date.now(); this._passportReadOwner = String(readSession.memberId(getApp()) || '');
     // 2026-11-14：游客读公开玩法；个人档案只在点选后登录读取。
     if (!readSession.memberId(getApp())) {
@@ -870,6 +869,10 @@ Page({
     // 发现附近店铺:漫游开始前 _pois 为空、横滑条只在 map 态渲染,原 goDiscover 在这里只会弹「没有合作商家」→ 改去地图
     this.openNearbyMap();
   },
+  // 2026-12-14 业主:横滑停手吸到首张卡的位置
+  onEntryRail(e) { railSnap.snap(this, e, { key: 'entry', step: 540 + 23, apply: (px) => this.setData({ 'snapLeft.entry': px }) }); },
+  onTileRail(e) { railSnap.snap(this, e, { key: 'tiles', step: 308 + 19, apply: (px) => this.setData({ 'snapLeft.tiles': px }) }); },
+  onTripRail(e) { railSnap.snap(this, e, { key: 'trips', step: 615 + 23, apply: (px) => this.setData({ 'snapLeft.trips': px }) }); },
   onIntroCardSwipe(e) { this.setData({ introCardIdx: e.detail.current || 0 }); },
   /** B:出示当前选中主题的码(A 扫码进入已按用户裁决移除)。
    *  码图需后端小程序码接口(getWXACodeUnlimit),接上前弹窗如实显示待生成,不摆假码。 */
@@ -966,8 +969,8 @@ Page({
       const menuButtonInfo = getMenuButtonInfo && getMenuButtonInfo.call(wx);
       chrome = resolveMenuChrome(w, menuButtonInfo);
       topSafe = chrome.actionTop;
-      // 这屏有输入框:提示栈整体让到白框下面,不和它抢同一条位置带(§6.6)
-      promptTop = chrome.contentTop + 12 + SEARCH_ROW_H;
+      // 2026-12-14:输入框平时收成胶囊行左侧的圆钮,提示栈直接从胶囊下面开始
+      promptTop = chrome.contentTop + 12;
       searchTop = chrome.contentTop;
       this._win = { w: w.windowWidth, h: w.windowHeight, dpr: w.pixelRatio || 2, safeBottom: w.safeArea && w.screenHeight ? Math.max(0, w.screenHeight - w.safeArea.bottom) : 0 };
     } catch (e) { this._win = { w: 375, h: 750, dpr: 2 }; }
@@ -1029,6 +1032,7 @@ Page({
   },
 
   onUnload() {
+    railSnap.clear(this);
     this._unloaded = true;
     if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
     this._supersedePresencePrivacy();
@@ -4351,7 +4355,7 @@ Page({
 
   _openPlaceCard(poi) {
     const size = this._fogScreenSize || { width: 390, height: 844 };
-    const top = (this.data.searchTop || 96) + 56;
+    const top = (this.data.searchTop || 96) + 12;
     this._placeCardPoi = poi;
     this._flyToPin(poi);
     this.setData({ placeCard: this._placeCardFor(poi), placeCardTop: top, placeCardOrigin: Math.max(40, Math.round(size.height / 2 - top)) });

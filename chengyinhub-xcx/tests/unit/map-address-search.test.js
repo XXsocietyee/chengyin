@@ -69,7 +69,9 @@ test('两个状态:白条点开进搜索态,压暗层与「取消」都退得回
   const wxml = readC('index.wxml');
   const js = readC('index.js');
   // 收起态是一条白条(左搜索、中文字、右筛选),不是行内输入框
-  assert.match(wxml, /wx:if="\{\{!open\}\}" class="searchbar[^\"]*" bindtap="onOpen"/);
+  assert.match(wxml, /wx:elif="\{\{!open\}\}" class="searchbar[^\"]*" bindtap="onOpen"/);
+  // 2026-12-14 compact:地图上平时只留胶囊行左侧一枚圆钮,点它同样进搜索态
+  assert.match(wxml, /wx:if="\{\{!open && compact\}\}" class="mas-ic" bindtap="onOpen"/);
   assert.match(wxml, /class="searchbar__f" name="filter-lines"/);
   // 展开态:压暗层 + 可编辑 addrbar + 结果列表
   assert.match(wxml, /class="dim" bindtap="onCancel"/);

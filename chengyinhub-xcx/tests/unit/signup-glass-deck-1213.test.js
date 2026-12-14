@@ -129,5 +129,6 @@ test('页面:减动效或没有离屏画布时不挂 WebGL 画布,WXML 卡带照
   assert.match(js, /if \(this\.data\.reduced\) \{ this\._glassDown\(\); return; \}/)
   assert.match(js, /typeof wx\.createOffscreenCanvas !== 'function'/)
   assert.match(wxml, /<canvas wx:if="\{\{glassWant\}\}" type="webgl" id="gdeck"/)
-  assert.match(wxml, /<view class="deck [^"]*" wx:if="\{\{!glassOn\}\}"/)
+  // 2026-12-14:画布在等封面读完的那 1.5 秒里也不露 WXML 卡带(它的倒影在 iOS 上丢圆角,看着像闪一下)
+  assert.match(wxml, /<view class="deck [^"]*" wx:if="\{\{!glassWant\}\}"/)
 })

@@ -75,7 +75,7 @@
     <!-- 票夹 peek 卡带(业主批准 design/prototypes/motion-components 第 1 节):居中大卡,上一张 / 下一张在两侧各露 62rpx
          (缩到 .86、朝中心转 18°、压暗 45%),屏幕边缘一条镜面玻璃条把露出的那截折回去;最多渲染 3 张。
          拖动、逐卡位姿与松手弹簧都在视图层(deck.wxs),每次换票只回调一次 onDeckIndex。 -->
-    <view class="deck {{flipped ? 'deck--flipped' : ''}}" wx:if="{{!glassOn}}" data-off="{{entering}}"
+    <view class="deck {{flipped ? 'deck--flipped' : ''}}" wx:if="{{!glassWant}}" data-off="{{entering}}"
       bindtouchstart="{{dk.start}}" bindtouchmove="{{dk.move}}" bindtouchend="{{dk.end}}" bindtouchcancel="{{dk.end}}"
       change:deckst="{{dk.sync}}" deckst="{{currentSwiperTicket}}|{{ticketList.length}}|{{flipped ? 1 : 0}}|{{reduced ? 1 : 0}}"
       change:deckcmd="{{dk.cmd}}" deckcmd="{{deckCmd}}">

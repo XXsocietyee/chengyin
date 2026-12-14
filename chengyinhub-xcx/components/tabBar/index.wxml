@@ -20,5 +20,5 @@
 
 <!-- C 端全局发布悬浮菜单:商家 mode 不出这枚,仍走 pages/template 的页面级 fab(带岗位闸)。
      闸口谓词在 index.js 的 applyMode 派生成 showPublish,不在这里判 mode。 -->
-<view wx:if="{{showPublish}}" class="tabbar__publish {{publishSheetShow ? 'tabbar__publish--open' : ''}} {{reducedMotion ? 'tabbar__publish--reduced' : ''}}" bindtap="openPublishSheet" aria-role="button" aria-label="发布" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="plus" size="48" /></view>
+<view wx:if="{{showPublish}}" class="tabbar__publish {{publishSheetShow ? 'tabbar__publish--open' : ''}} {{reducedMotion ? 'tabbar__publish--reduced' : ''}}" bindtap="openPublishSheet" aria-role="button" aria-label="发布" hover-class="cy-pressed" hover-stay-time="80"><text class="tabbar__publish-t">发布</text></view>
 <cy-publish-sheet wx:if="{{showPublish}}" show="{{publishSheetShow}}" pub="{{publishSnapshot}}" bind:close="closePublishSheet" />

@@ -49,6 +49,7 @@ Page({
     navBarHeight: app.globalData.navBarHeight,
     headerH: 0,
     isSticky: false,
+    tabBarRaised: true,   // 2026-12-14 业主:往下滑底栏沉下去,往上滑才升回
     // 俱乐部(R2 真实数据)
     myClubs: [],        // 我创建的俱乐部(多俱乐部)
     nearbyClubs: [],    // 城市俱乐部(展示用)
@@ -664,8 +665,19 @@ Page({
   },
 
   onPageScroll(e) {
-    var s = e.scrollTop > 4;
+    var top = e.scrollTop || 0;
+    var s = top > 4;
     if (s !== this.data.isSticky) this.setData({ isSticky: s });
+    // 底栏:同模板页 —— 攒够 8px 才算一次方向;停住不动保持原样,回到顶部一定升回
+    var delta = top - (this._lastScrollTop || 0);
+    if (top <= 50) {
+      if (!this.data.tabBarRaised) this.setData({ tabBarRaised: true });
+    } else if (Math.abs(delta) < 8) {
+      return;
+    } else if ((delta > 0) === this.data.tabBarRaised) {
+      this.setData({ tabBarRaised: delta < 0 });
+    }
+    this._lastScrollTop = top;
   },
 
   // 商户查看俱乐部对其发起的合作邀约(接受/拒绝)→ 合作中心。

@@ -69,13 +69,16 @@ page { background: var(--cy-color-bg-page) !important; }
 /* ===== 悬浮发布按钮(C3:原 components/touch 胶囊收编进页面,弹窗换 cy-publish-sheet) ===== */
 .fab {
   position: fixed;
-  width: var(--cy-comp-publish-trigger);
-  height: var(--cy-comp-publish-trigger);
+  /* 2026-12-14 业主:一枚略透明的「发布」药丸,不带加号,底栏沉下去时留在原处 */
+  height: 88rpx; /* ds-ok 发布药丸,同 tabBar 的发布钮 */
+  padding: 0 var(--cy-space-6);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--cy-color-text-inverse);
-  background: var(--cy-color-text-primary);
+  background: rgba(17, 17, 17, .82); /* ds-ok 商家浅色页:深色主 CTA 略透明 */
+  backdrop-filter: blur(16rpx);
+  -webkit-backdrop-filter: blur(16rpx);
   border-radius: var(--cy-radius-pill);
   bottom: calc(var(--cy-tabbar-h) + var(--cy-float-gap));
   right: var(--cy-page-x);
@@ -91,6 +94,7 @@ page { background: var(--cy-color-bg-page) !important; }
   transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-standard) var(--cy-ease-out);
 }
 .fab--reduced { transition: none; }
+.fab__t { font-size: var(--cy-font-body); font-weight: 700; letter-spacing: .04em; }
 
 .merchant-readonly-note {
   margin: 12rpx 32rpx 8rpx;

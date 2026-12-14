@@ -97,7 +97,7 @@
   <cy-error wx:if="{{recoveryError}}" title="上次漫游需要确认" sub="{{recoveryError}}"
             retry="确认漫游记录" bind:retry="recoverRoam" />
   <view wx:if="{{introTab=='start'}}" class="intro-start">
-    <swiper class="intro-cards" previous-margin="46rpx" next-margin="85rpx" current="{{introCardIdx}}" bindchange="onIntroCardSwipe">
+    <swiper class="intro-cards" previous-margin="46rpx" next-margin="85rpx" bindchange="onIntroCardSwipe">
       <swiper-item>
         <view class="intro-card" bindtap="goStart" aria-role="button" aria-label="开始漫游" hover-class="cy-pressed" hover-stay-time="80">
           <view class="intro-card__stub is-roam">
@@ -153,7 +153,7 @@
       <view class="entry-peek__fold" bindtap="foldEntryPeek" aria-role="button" aria-label="{{entryPeekFold ? '展开卡片带' : '收起卡片带'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="entry-peek__chev {{entryPeekFold ? 'is-up' : ''}}"></view></view>
     </view>
     <block wx:if="{{!entryPeekFold}}">
-    <scroll-view wx:if="{{entryStripTab=='city' && entryCityStrip}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
+    <scroll-view wx:if="{{entryStripTab=='city' && entryCityStrip}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}" scroll-left="{{snapLeft.entry}}" scroll-with-animation bindscroll="onEntryRail"><view class="entry-peek__track">
       <view class="entry-card" wx:for="{{entryCityStrip.items}}" wx:key="id" data-idx="{{index}}" bindtap="onEntryCityPlaceTap" aria-role="button" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
         <view class="entry-card__shade"></view>
@@ -164,7 +164,7 @@
     <!-- 2026-11-14:公开附近内容游客直接读,失败只重试,不以登录替代读取。 -->
     <cy-state-shell wx:if="{{entryReadAccess === 'denied'}}" kind="no-permission" title="当前内容无法查看" />
     <cy-error wx:elif="{{entryLoadError}}" load-failure="{{true}}" bind:retry="retryEntryRead" />
-    <scroll-view wx:elif="{{entryStrip.length}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
+    <scroll-view wx:elif="{{entryStrip.length}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}" scroll-left="{{snapLeft.entry}}" scroll-with-animation bindscroll="onEntryRail"><view class="entry-peek__track">
       <view class="entry-card" wx:for="{{entryStrip}}" wx:key="key" data-kind="{{item.kind}}" data-id="{{item.id}}"
             bindtap="onEntryCardTap" aria-role="button" aria-label="打开 {{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
@@ -180,25 +180,6 @@
   </view>
   <!-- ② 漫游护照:顶部四项读数 + 上排方卡(功能) + 下排大卡(玩法)。版式与 play 第二 tab 同一套 .pp-* -->
   <scroll-view wx:else class="intro-passport" scroll-y enhanced show-scrollbar="{{false}}">
-    <view class="mist-home" wx:if="{{mistOn && mistHome}}">
-      <view class="mist-home__pct"><text class="mist-home__big">{{mistHome.pct}}</text><text class="mist-home__unit">%</text></view>
-      <text class="mist-home__line">{{mistHome.line}}</text>
-      <view class="mist-home__dist" wx:for="{{mistHome.districts}}" wx:key="name">
-        <text class="mist-home__dn">{{item.name}}</text>
-        <view class="mist-home__bar"><view class="mist-home__fill" style="{{item.fill}}"></view></view>
-        <text class="mist-home__tier">{{item.tier}}</text>
-      </view>
-      <view class="mist-letter">
-        <view class="mist-letter__head">
-          <image class="mist-letter__cat" src="{{mistCatIcon}}" aria-hidden="true" />
-          <view class="mist-letter__copy"><text class="mist-letter__t">今天的信</text><text class="mist-letter__s">三个谜，解哪个都行</text></view>
-        </view>
-        <view class="mist-letter__row {{item.done ? 'is-done' : ''}}" wx:for="{{mistHome.riddles}}" wx:key="tag">
-          <view class="mist-letter__tag"><cy-icon wx:if="{{item.done}}" name="check" size="24" /><text wx:else>{{item.tag}}</text></view>
-          <text class="mist-letter__text">{{item.text}}</text>
-        </view>
-      </view>
-    </view>
     <!-- R-02 首读占位:与读完后同一套 .pp-stats / .pp-row 几何,读数位显示「—」,方卡只留底板 -->
     <block wx:if="{{passportLoading}}">
     <view class="pp-stats" aria-role="status" aria-label="正在读取漫游护照">
@@ -214,7 +195,7 @@
         <text class="pp-stat__k">{{item.k}}</text>
       </view>
     </view>
-    <scroll-view class="pp-row" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view class="pp-row" scroll-x enhanced show-scrollbar="{{false}}" scroll-left="{{snapLeft.tiles}}" scroll-with-animation bindscroll="onTileRail">
       <view class="pp-tile" wx:for="{{passport.tiles}}" wx:key="key" data-key="{{item.key}}" bindtap="onPassportTileTap"
             aria-role="button" aria-label="{{item.title}} {{item.value}}" hover-class="cy-pressed" hover-stay-time="80">
         <!-- 2026-10-27 owner P-29:方卡还原 10-15 之前的结构(图优先,图标小号兜底);档案三卡用真实图片,没有就是空态插画 -->
@@ -228,7 +209,7 @@
       </view>
     </scroll-view>
 
-    <scroll-view class="pp-trips" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view class="pp-trips" scroll-x enhanced show-scrollbar="{{false}}" scroll-left="{{snapLeft.trips}}" scroll-with-animation bindscroll="onTripRail">
       <view class="pp-trip" wx:for="{{passport.plays}}" wx:key="key" data-key="{{item.key}}" bindtap="onPassportPlayTap"
             aria-role="button" aria-label="{{item.title}} {{item.sub}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="pp-trip__card">
@@ -288,7 +269,7 @@
      容器 pointer-events:none,只有子层可点,不会吃掉地图手势。 -->
 <!-- 顶部输入地址(§6.1):白框是唯一入口,铺在每一张地图上,四个模式共用同一件。
      只在地图屏出现;开场/结算那两屏没有地图,搜地址无处可去。 -->
-<cy-map-address-search wx:if="{{screen=='map'}}" top="{{searchTop}}" places="{{searchPlaces}}" lat="{{center.lat}}" lng="{{center.lng}}"
+<cy-map-address-search wx:if="{{screen=='map'}}" compact compact-top="{{chrome.actionTop}}" top="{{searchTop}}" places="{{searchPlaces}}" lat="{{center.lat}}" lng="{{center.lng}}"
                        placeholder="输入地址" bind:pick="onSearchPick" />
 
 <view class="roam-topstack" style="top:{{promptTop}}px">

@@ -381,6 +381,7 @@ test('页面:拖动路径没有 setData;onDeckIndex 做原 onDeckEnd 换票那�
   assert.match(wxs, /callMethod\('onDeckIndex', \{ index: idx \}\)/)
   const wxss = read('subpackageMember/signup/index.wxss')
   assert.doesNotMatch(wxss, /wc__curl|deck--still/)
-  assert.match(wxss, /\.wc--c \{ -webkit-box-reflect: below 12rpx/, '倒影只给居中卡')
+  // 2026-12-14 业主:倒影在 iOS 上丢圆角、多画一份倒字,整张删掉
+  assert.doesNotMatch(wxss, /-webkit-box-reflect/)
   assert.doesNotMatch(wxss, /^\.wc \{ -webkit-box-reflect/m)
 })

@@ -38,7 +38,10 @@ test('tabBar 保持原 16rpx 纵向呼吸,横向收到 12rpx 让图标铺更开(
 test('tabBar 只剩图标:不渲染文字标签,可达性靠每项 aria-label', () => {
   const wxml = read('components/tabBar/index.wxml')
   const wxss = read('components/tabBar/index.wxss')
-  assert.doesNotMatch(wxml, /<text/)
+  // 2026-12-14:页尾那枚「发布」药丸有字,它不是 tab;只查 tab 列表本身
+  const tabs = wxml.split('<!-- C 端全局发布悬浮菜单')[0]
+  assert.notEqual(tabs, wxml)
+  assert.doesNotMatch(tabs, /<text/)
   assert.doesNotMatch(wxss, /tab-txt/)
   assert.match(wxml, /aria-label="\{\{index === active \? '当前' \+ item\.text : '前往' \+ item\.text\}\}"/)
 })

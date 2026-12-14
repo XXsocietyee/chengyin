@@ -12,6 +12,8 @@ const { decorateFeedCards } = require('../../utils/index/feed-card.js');
 const { buildHomeActionBanners } = require('../../utils/index/home-action-banner.js');
 const heroConfig = require('../../utils/config.js');
 const homeXmas = require('../../utils/index/home-xmas.js');
+const { isCarol } = require('../../utils/xmas-gate.js');
+const railSnap = require('../../utils/rail-snap.js'); // 2026-12-14 业主:横滑停手吸到首张卡的位置 // 2026-12-14 业主:底部主题 / 活动不放圣诞颂歌(它有自己的圣诞屏)
 
 function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
@@ -413,6 +415,7 @@ Page({
     recoHero: null,
     recoCards: [],
     activeTab: '0',
+    recoLeft: 0, evLeft: 0, xmasLeft: 0, // 横滑吸附写回的 scroll-left(px)
   },
 
   // 隐私授权闸:app.js 优先调这里(真弹窗)
@@ -837,6 +840,7 @@ Page({
    * 页面卸载时 - 清除计时器
    */
   onUnload() {
+    railSnap.clear(this);
     this._unloaded = true;
     (this._artObs || []).forEach((ob) => ob.disconnect());
     if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
@@ -1166,7 +1170,10 @@ Page({
     const id = e.currentTarget.dataset.id;
     if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
   },
+  onRecoRail(e) { railSnap.snap(this, e, { key: 'reco', step: 662 + 27, apply: (px) => this.setData({ recoLeft: px }) }); },
+  onEvRail(e) { railSnap.snap(this, e, { key: 'ev', step: 408 + 46, apply: (px) => this.setData({ evLeft: px }) }); },
   onXmasRail(e) {
+    railSnap.snap(this, e, { key: 'xmas', step: 577 + 27, apply: (px) => this.setData({ xmasLeft: px }) });
     const left = (e.detail && e.detail.scrollLeft) || 0;
     const step = (this._rpx || 0.5) * (577 + 27);
     const page = Math.max(0, Math.min(this.data.xmasDots.length - 1, Math.round(left / step)));
@@ -1588,7 +1595,7 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
         return;
       }
       {
-        let list = res.data.rows;
+        let list = res.data.rows.filter((row) => !isCarol(row && row.id));
         const total = res.data.total || 0;
         
         
@@ -1598,6 +1605,12 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
         // 计算总页数
         const totalPages = Math.ceil(total / HOME_FEED_PAGE_SIZE);
         that._bottomTopicPageNo = pageNo;
+        // 这一页全是圣诞颂歌:接着取下一页,别让列表停在空白
+        if (!list.length && totalPages > pageNo) {
+          that.setData({ isBottomLoading: false });
+          that.loadBottomTopicList(pageNo + 1, isRefresh);
+          return;
+        }
         
         if (isRefresh) {
           enterHomeListMotion(that, 'pmFeed'); // 刷新时替换数据(2026-10-23:新的一页依次浮上来;H-02 只首屏一次)
@@ -1655,7 +1668,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         return;
       }
       {
-        let list = res.data.rows;
+        let list = res.data.rows.filter((row) => !isCarol(row && row.topicId));
         const total = res.data.total || 0;
         
         
@@ -1665,6 +1678,12 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         // 计算总页数
         const totalPages = Math.ceil(total / HOME_FEED_PAGE_SIZE);
         that._bottomActivityPageNo = pageNo;
+        // 这一页全是圣诞颂歌:接着取下一页,别让列表停在空白
+        if (!list.length && totalPages > pageNo) {
+          that.setData({ isBottomLoading: false });
+          that.loadBottomActivityList(pageNo + 1, isRefresh);
+          return;
+        }
         
         if (isRefresh) {
           enterHomeListMotion(that, 'pmFeed'); // 刷新时替换数据(2026-10-23:新的一页依次浮上来;H-02 只首屏一次)

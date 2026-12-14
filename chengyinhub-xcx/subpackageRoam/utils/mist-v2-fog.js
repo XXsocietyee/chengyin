@@ -17,19 +17,8 @@ const { m2lng } = require('../../utils/roam-geo.js')
 const { BAND_M, rgb, ink } = require('./mist-v2.js')
 
 const FOG_RGB = '7,7,10' /* ds-ok 原型云底 #07070A */
-const FOG_ALPHA = 0.8 /* 原型 FOG_ALPHA */
+const FOG_ALPHA = 0.92 /* 2026-12-14 业主:雾要干净的暗房,不要云纹;原型 0.8 */
 const DONE_DOT = 'rgba(94,92,230,.55)' /* ds-ok 原型走完的街 */
-const CLOUD_A = '58,60,74' /* ds-ok 原型云纹亮团 */
-const CLOUD_B = '30,32,42' /* ds-ok 原型云纹暗团 */
-const CLOUD_TILE = 256
-const PARALLAX = 0.6 /* 原型:云纹跟镜头走 0.6 倍 */
-const CLOUD_BLOBS = (() => {
-  let s = 20261205
-  const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296
-  const out = []
-  for (let i = 0; i < 18; i += 1) out.push({ x: r() * CLOUD_TILE, y: r() * CLOUD_TILE, r: 26 + r() * 60, c: i % 2 ? CLOUD_A : CLOUD_B })
-  return out
-})()
 const easeOut = (q) => 1 - Math.pow(1 - q, 3)
 
 /* 窄带剖面:原型 punch(0.5×BAND_M 内全擦、1.5×BAND_M 处到 0)沿路线每 ~3.2 m 戳一次叠出来的擦除量,
@@ -123,25 +112,6 @@ function drawMistFog(g, size, region, o) {
   g.clearRect(0, 0, P.W, P.H)
   g.fillStyle = 'rgba(' + FOG_RGB + ',' + FOG_ALPHA + ')'
   g.fillRect(0, 0, P.W, P.H)
-  /* 云纹:只落在雾上(source-atop)。原型的偏移 = 时间漂移 − 镜头位置 × 0.6(镜头 = 视野中心在世界里的像素位置);
-     减少动态时不随时间漂,仍跟镜头走 */
-  g.globalCompositeOperation = 'source-atop'
-  const camX = P.W / 2 - P.bx, camY = P.H / 2 - P.by
-  const mod = (v) => ((v % CLOUD_TILE) + CLOUD_TILE) % CLOUD_TILE
-  const ox = mod((reduced ? 0 : t / 90) - camX * PARALLAX), oy = mod((reduced ? 0 : t / 160) - camY * PARALLAX)
-  for (let tx = -CLOUD_TILE; tx < P.W + CLOUD_TILE; tx += CLOUD_TILE) {
-    for (let ty = -CLOUD_TILE; ty < P.H + CLOUD_TILE; ty += CLOUD_TILE) {
-      CLOUD_BLOBS.forEach((b) => {
-        const x = tx + b.x - ox, y = ty + b.y - oy
-        if (x + b.r < 0 || y + b.r < 0 || x - b.r > P.W || y - b.r > P.H) return
-        const gr = g.createRadialGradient(x, y, 0, x, y, b.r)
-        gr.addColorStop(0, 'rgba(' + b.c + ',.5)')
-        gr.addColorStop(1, 'rgba(0,0,0,0)')
-        g.fillStyle = gr
-        g.fillRect(x - b.r, y - b.r, b.r * 2, b.r * 2)
-      })
-    }
-  }
   /* 擦雾 */
   g.globalCompositeOperation = 'destination-out'
   const feather = Number(o.historyFeather) > 1 ? Number(o.historyFeather) : 1.6

@@ -151,7 +151,8 @@ test('票夹(F13 / OR-011):一个列表,可用在前按到期升序、即将开�
   assert.match(wxml, /<text wx:if="\{\{item\.wTag\}\}" class="wc__tag/)
   const wxss = read('subpackageMember/signup/index.wxss')
   assert.match(wxss, /\.wc__spec \{[^}]*opacity: 0;/)
-  assert.match(wxss, /\.wc--c \{ -webkit-box-reflect: below 12rpx/, '倒影只给居中卡')
+  // 2026-12-14 业主:倒影在 iOS 上丢圆角、多画一份倒字,整张删掉
+  assert.doesNotMatch(wxss, /-webkit-box-reflect/)
   assert.doesNotMatch(wxss.split('===== l-after')[1] || '', /@keyframes/)
 })
 

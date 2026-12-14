@@ -8,9 +8,12 @@
      ⚠️ 原型里还自绘了一套 iOS 浅色拼音键盘 —— 那是网页 mock 用来替代系统键盘的道具。
         小程序 <input> 聚焦时弹的就是真的系统拼音键盘,自绘一套只会更差,故不搬。
         这是本组件唯一没照搬的东西。 -->
-<view class="mas {{entry ? 'mas--entry' : ''}} {{open ? 'mas--open' : ''}}" style="top:{{top}}px">
-  <!-- ① 收起态 -->
-  <view wx:if="{{!open}}" class="searchbar {{entry ? 'searchbar--entry' : ''}} {{dark ? 'searchbar--dark' : ''}}" bindtap="onOpen"
+<view class="mas {{entry ? 'mas--entry' : ''}} {{open ? 'mas--open' : ''}} {{compact && !open ? 'mas--compact' : ''}}" style="top:{{compact && !open ? compactTop : top}}px">
+  <!-- ① 收起态(compact:胶囊那一行左侧的圆钮) -->
+  <view wx:if="{{!open && compact}}" class="mas-ic" bindtap="onOpen" aria-role="button" aria-label="搜索地址" hover-class="cy-pressed" hover-stay-time="80">
+    <cy-icon name="search" size="33" />
+  </view>
+  <view wx:elif="{{!open}}" class="searchbar {{entry ? 'searchbar--entry' : ''}} {{dark ? 'searchbar--dark' : ''}}" bindtap="onOpen"
         aria-role="button" aria-label="输入地址" hover-class="cy-pressed" hover-stay-time="80">
     <cy-icon class="searchbar__ic" name="search" size="33" />
     <text class="searchbar__t">{{q || placeholder}}</text>

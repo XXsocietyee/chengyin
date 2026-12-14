@@ -38,7 +38,7 @@
 
   <!-- 发布展开时渐隐，返回时上浮回落。 -->
   <view class="fab {{publishSheetShow ? 'fab--open' : ''}} {{reducedMotion ? 'fab--reduced' : ''}}" id="publish-fab" wx:if="{{isMerchant && canManageMerchantProjects}}" bindtap="openPublishSheet" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="发布">
-    <cy-icon name="plus" size="48" />
+    <text class="fab__t">发布</text>
   </view>
   <cy-publish-sheet wx:if="{{isMerchant}}" id="template-publish-menu" merchant="{{isMerchant}}" show="{{ publishSheetShow }}" pub="{{ pub }}" scope="{{operationScope}}" bind:close="closePublishSheet" />
   <tabBar mode="{{ isMerchant ? 'merchant' : 'consumer' }}" activeKey="{{ isMerchant ? 'template' : '' }}" raised="{{ tabBarRaised }}" dark="{{ !isMerchant }}" monochrome="{{ !isMerchant }}" />

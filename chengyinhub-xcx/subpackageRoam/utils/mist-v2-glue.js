@@ -90,19 +90,6 @@ const methods = {
     ;(this._mistTimers || (this._mistTimers = [])).push(id)
   },
 
-  /* ---------- 护照首页:早上的信 + 片区读数 */
-  _mistLoadHome() {
-    if (!this._mistSync()) { if (this.data.mistHome) this.setData({ mistHome: null }); return }
-    const g = this._mistGame()
-    g.addPlaces([], null)
-    const h = g.home()
-    this.setData({ mistHome: {
-      pct: h.pct.toFixed(1), line: h.line,
-      districts: h.districts.map((d) => ({ name: d.name, tier: d.tier, fill: 'transform:scaleX(' + d.fill.toFixed(3) + ')' })),
-      riddles: h.riddles, kinds: h.kinds,
-    } })
-  },
-
   /* ---------- 开走 / 走 / 结束 */
   _mistStart(p) {
     if (!this._mistSync() || !p) return

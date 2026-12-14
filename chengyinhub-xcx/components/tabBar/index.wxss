@@ -213,14 +213,17 @@
   right: var(--cy-page-x);
   bottom: calc(var(--cy-tabbar-h) + var(--cy-float-gap));
   z-index: var(--cy-z-tabbar);
-  width: var(--cy-comp-publish-trigger);
-  height: var(--cy-comp-publish-trigger);
+  /* 2026-12-14 业主:发布钮一直在、不带加号、略透明 —— 一枚「发布」药丸,底栏沉下去时它留在原处 */
+  height: 88rpx; /* ds-ok 发布药丸 */
+  padding: 0 var(--cy-space-6);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--cy-radius-pill);
   color: var(--cy-color-action-primary-fg);
-  background: var(--cy-color-action-primary-bg);
+  background: rgba(248, 248, 248, .82); /* ds-ok 星白主 CTA 略透明 */
+  backdrop-filter: blur(16rpx);
+  -webkit-backdrop-filter: blur(16rpx);
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition: transform var(--cy-comp-publish-float) var(--cy-comp-publish-ease), opacity var(--cy-motion-standard) var(--cy-ease-out);
@@ -234,3 +237,4 @@
   transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-standard) var(--cy-ease-out);
 }
 .tabbar__publish--reduced { transition: none; }
+.tabbar__publish-t { font-size: var(--cy-font-body); font-weight: 700; letter-spacing: .04em; }

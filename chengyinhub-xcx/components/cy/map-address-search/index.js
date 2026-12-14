@@ -14,6 +14,9 @@ Component({
     entry: { type: Boolean, value: false },
     // D4:玩页深色条;默认白条
     dark: { type: Boolean, value: false },
+    // 2026-12-14 业主:地图上的输入框平时藏起来 —— 收起态只留胶囊那一行左侧一枚圆形搜索钮,点开才是整条输入
+    compact: { type: Boolean, value: false },
+    compactTop: { type: Number, value: 0 },
     // 2026-10-28:当前地图中心。本地地址里没有的,用它向 /api/map/place-search 就近搜(业主:搜「海星市场」要能搜到)
     lat: { type: Number, value: 0 },
     lng: { type: Number, value: 0 },
