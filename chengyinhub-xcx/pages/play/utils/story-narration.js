@@ -3,7 +3,7 @@
  * 章节配音(2026-11-25):正文段 / 章节卡带 voice 时读到就念;整页一个播放器,两段不重叠。
  * 2026-12-14 业主「最好能后台播放」:播放器是 wx.getBackgroundAudioManager,离开小程序 / 锁屏接着念,
  * 悬浮窗与锁屏可暂停、继续;拿不到(或注入 createAudio)才走 InnerAudioContext。
- *  - reveal(list):进视口的配音段,每段(按 key)只念一次;新段顶掉正在念的,一屏多段按序接着念。关着时也记已读。
+ *  - reveal(list):进视口的配音段,每段(按 key)只念一次;新段顶掉正在念的,一屏多段按序接着念。关着时也记已读;暂停着只排队,点继续才念(2026-12-14 审计)。
  *  - hide():切后台(后台播放器照常念;InnerAudioContext 停下,resumeHidden() 续)。pause() / resume():边走边听的旁白钮。
  *  - stop() / setOn(false) / destroy():停下,后台播放器 stop(),悬浮窗消失。
  *  - sync():回前台对齐真实状态。悬浮窗 / 来电暂停 = 暂停可续,不当念完、不接下一段、不抢回来。
@@ -65,16 +65,21 @@ function createStoryNarration(opts) {
     ducked = v;
     try { duck(v); } catch (e) {}
   }
+  // 2026-12-14 审计:段的 onEnd(放开 corridor 压低)只调一次;念完、被顶掉、悬浮窗关闭 / 停止都要调
+  function fin(it) {
+    const f = it && it.onEnd;
+    if (typeof f === 'function') { it.onEnd = null; try { f(); } catch (e) {} }
+  }
   function next() {
     if (!current) return;
-    const done = current.onEnd;
+    const it = current;
     current = null;
-    if (typeof done === 'function') { try { done(); } catch (e) {} }
+    fin(it);
     playNext();
     tell();
   }
   function clear(keep) {   // keep:暂停可续,正在念的与排队的留着
-    if (keep && current) { pausedItem = current; pausedQueue = queue.slice(); } else { pausedItem = null; pausedQueue = []; }
+    if (keep && current) { pausedItem = current; pausedQueue = queue.slice(); } else { fin(current); fin(pausedItem); pausedItem = null; pausedQueue = []; }
     queue = [];
     current = null;
     setDuck(false);
@@ -131,6 +136,7 @@ function createStoryNarration(opts) {
   }
   function start(item) {
     if (!mgr) { try { ensure().stop(); } catch (e) {} }
+    if (current !== item) fin(current);
     current = item;
     setDuck(true);
     try { load(item); } catch (e) { current = null; switching = false; playNext(); }
@@ -158,8 +164,8 @@ function createStoryNarration(opts) {
       fresh.push(it);
     });
     if (!on || !fresh.length) return false;
-    pausedItem = null;
-    pausedQueue = [];
+    // 2026-12-14 审计:用户暂停着(旁白钮 / 悬浮窗 / 来电)只记已读、排到暂停那段后面,不自己念;点继续才接着念
+    if (pausedItem) { pausedQueue.push(...fresh); return false; }
     queue = fresh.slice(1);
     start(fresh[0]);
     return true;
@@ -191,11 +197,13 @@ function createStoryNarration(opts) {
   }
   function playClip(item) {
     if (!on || !item || typeof item.url !== 'string' || !/^https:\/\//.test(item.url)) return false;
+    fin(pausedItem);
     pausedItem = null;
     pausedQueue = [];
     queue = [];
-    start({ key: item.key || ('clip_' + Date.now()), url: item.url, onEnd: item.onEnd });
-    return true;
+    const it = { key: item.key || ('clip_' + Date.now()), url: item.url, onEnd: item.onEnd };
+    start(it);
+    return current === it;   // 没放起来:onEnd 不会来,调用方别压低
   }
   function destroy() {
     halt('stop', false);

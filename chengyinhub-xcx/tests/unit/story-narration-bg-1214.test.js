@@ -147,7 +147,7 @@ test('悬浮窗关掉(Stop):不再记着这一段,也不接下一段', () => {
   w.mgr.fire('Play');
   w.mgr.fire('Stop');
   assert.equal(n.held(), '');
-  assert.equal(ended, 0);
+  assert.equal(ended, 1, '2026-12-14 审计:关掉也调 onEnd(放开 corridor 压低)');
   assert.equal(ducks[ducks.length - 1], false);
 });
 
@@ -166,7 +166,9 @@ test('页面重进:同一段已经在后台念着,不从 0 再来(签名不同�
   assert.equal(second.n.held(), A.key);
   assert.equal(second.seen[second.seen.length - 1], '');
   second.n.reveal([{ key: 'c1|a2', url: 'https://cdn.example.cn/a.m4a?sig=3' }]);
-  assert.deepEqual(w.mgr.calls, ['play'], '暂停着的同一段:接着放,不从头');
+  assert.deepEqual(w.mgr.calls, [], '2026-12-14 审计:暂停着读到新段不自己放');
+  second.n.resume();
+  assert.deepEqual(w.mgr.calls, ['play'], '点继续:暂停着的同一段接着放,不从头');
 });
 
 test('开始玩法 / 离开故事流 stop()、关音频、卸载:后台播放器 stop(),悬浮窗消失;暂停着也 stop', () => {

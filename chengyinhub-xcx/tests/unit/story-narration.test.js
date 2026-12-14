@@ -88,12 +88,13 @@ test('切后台暂停且不排队,回前台不自动续;离开故事流停;卸�
   assert.deepEqual(ducks, [true, false]);
   c.handlers.ended();   // 排队的 B 已清掉
   assert.deepEqual(plays(c), ['play:' + A.url]);
-  n.reveal([C]);
+  n.reveal([C]);   // 2026-12-14 审计:暂停着读到新段只排队,不自己念
+  assert.deepEqual(plays(c), ['play:' + A.url]);
   n.stop();
   assert.equal(c.calls[c.calls.length - 1], 'stop');
   n.destroy();
   assert.equal(c.calls[c.calls.length - 1], 'destroy');
-  assert.deepEqual(ducks, [true, false, true, false]);
+  assert.deepEqual(ducks, [true, false]);
 });
 
 test('没配音 / 非 https / 坏数据什么都不做', () => {

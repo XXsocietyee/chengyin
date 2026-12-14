@@ -227,6 +227,7 @@ page{ background:var(--cy-color-bg-page); }
 /* 「glass」名字保留(wxml 多处引用),实现改不透明:见文件头 —— 半透明压亮底图救不回文字对比度 */
 
 .roam-play-header{ position:absolute; left:var(--cy-space-3); right:188rpx; z-index:45; } /* ds-ok: right 188rpx 无匹配 token */
+.roam-play-header.is-beside{ left:112rpx; } /* ds-ok: 让过搜索圆钮命中区 18–106rpx */
 
 /* V2 活动叠层:服务端目标圈与任务卡同源。它比普通附近卡优先，但能主动关闭；
    关闭后地图与日常漫游恢复原样，避免把活动强塞给无关漫游。 */

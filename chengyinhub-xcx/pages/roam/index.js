@@ -716,7 +716,7 @@ Page({
   switchIntroTab(e) {
     const introTab = (e.detail && e.detail.key) || (e.currentTarget && e.currentTarget.dataset.tab) || 'start';
     if (introTab === this.data.introTab) return;
-    this.setData({ introTab });
+    this.setData({ introTab, introCardIdx: 0 });   // 2026-12-14 审计:swiper 不再绑 current,重建时回到第 0 张,圆点跟着回 0
     // L05-004:_loadIntroPassport 自己会读官方活动(游客 793 / 登录后 836),这里不再多读一遍。
     if (introTab === 'passport') this._loadIntroPassport();
   },
@@ -1691,7 +1691,7 @@ Page({
        ⚠️ share 走 scene 栈(sceneStack 已清),不在这里另设 show 位 —— 见 scene-sheet-single-host-contract。 */
     this._placeCardPoi = null; this._pinFocusId = null; this._markerSig = ''; this._searchKey = '';
     this._entryCards = [];
-    this.setData({ screen: 'entry-map', finish: {}, sceneStack: [], sceneCurrent: null,
+    this.setData({ screen: 'entry-map', introCardIdx: 0, finish: {}, sceneStack: [], sceneCurrent: null,
       entryMarkers: [], liveCards: [], searchPlaces: [], entryLoadError: false,
       entrySheet: '', entryActivity: null, entryTeam: null, entrySheetView: 'main', entrySheetIn: false,
       camOpen: false, shopStrip: { rows: [], idx: 0 }, placeCard: null, pinCountLabel: '',
@@ -2146,7 +2146,7 @@ Page({
     this._finishRequested = false;
     if (!this._saveRoamRecovery()) { this._finishRequested = true; return false; }
     this._recoveryNeedsLookup = false;
-    this.setData({ screen: 'entry-map', recoveryCanContinue: false, recoveryError: '', 'finish.settleErr': '' });
+    this.setData({ screen: 'entry-map', introCardIdx: 0, recoveryCanContinue: false, recoveryError: '', 'finish.settleErr': '' });
     return true;
   },
 
@@ -5630,7 +5630,7 @@ Page({
   // 2026-10-27 owner P-35:结算页右上角 × 只关掉结算页,回到漫游首页;不再走 backToSquare(单页栈时会 redirect 到无 tab 栏的动态页)
   closeSettle() {
     if (this.data.screen !== 'arrive') return;
-    this.setData({ screen: 'entry-map', introTab: 'start', sceneStack: [], sceneCurrent: null });
+    this.setData({ screen: 'entry-map', introTab: 'start', introCardIdx: 0, sceneStack: [], sceneCurrent: null });
     this._passportReadAt = 0;   // 刚结束一次漫游,下次进护照必须读新的
     this._refreshPassportIfVisible();
     if (typeof getApp().sendRequest === 'function') this._loadEntryMap(this.data.center);

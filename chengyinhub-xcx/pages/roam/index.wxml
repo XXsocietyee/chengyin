@@ -256,7 +256,8 @@
      只有绑了官方活动时才留着:那时它承载的活动标题/重试入口在别处没有第二份。
      让位判据问「活动卡真的占到位了吗」而不是「eventOverlay.show 吗」:探店中 visit 排在活动卡前面,
      活动卡其实没渲染,顶部条不该跟着一起消失。 -->
-<view class="roam-play-header" style="top:{{topSafe}}px"
+<!-- 2026-12-14 审计:地图屏左侧有搜索圆钮(同一行),顶部条让到它右边,两个都点得到 -->
+<view class="roam-play-header {{screen=='map' ? 'is-beside' : ''}}" style="top:{{topSafe}}px"
       wx:if="{{playHeader && boundEvent && hud.promptSlot(visit, eventOverlay, nearbyBanner, paceCard, footprintHint, roamPrompt, medal, discoverReward, multiView) !== 'eventOverlay'}}">
   <cy-play-header model="{{playHeader}}" bind:action="onBoundEventTap" />
 </view>
