@@ -63,13 +63,11 @@
     "proto-sheet": "/components/proto-pop/sheet/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
-    "cy-map-popup": "/pages/play/components/map-popup/index",
-    "cy-xmas-line": "/pages/playkit/components/xmas-tree-line/index"
+    "cy-map-popup": "/pages/play/components/map-popup/index"
   },
   "componentPlaceholder": {
     "cy-medal-screen": "view",
     "cy-chapter-flip": "view",
-    "cy-xmas-line": "view",
     "cy-walk-mode": "view",
     "cy-slide-confirm": "view",
     "proto-bag": "view",

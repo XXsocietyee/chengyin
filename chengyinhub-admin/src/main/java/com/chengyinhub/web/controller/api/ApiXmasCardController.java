@@ -5,7 +5,6 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.web.service.verify.XmasCardClaimApplication;
-import com.chengyinhub.web.service.verify.XmasTreeLineApplication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,9 +23,6 @@ public class ApiXmasCardController extends BaseController {
 
     @Autowired
     private XmasCardClaimApplication xmasCardClaimApplication;
-
-    @Autowired
-    private XmasTreeLineApplication xmasTreeLineApplication;
 
     @Operation(summary = "签发我这一局的圣诞卡领取码(通关后;重复调用返回同一个码)")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
@@ -69,21 +65,6 @@ public class ApiXmasCardController extends BaseController {
     @PostMapping("/wish")
     public AjaxResult wish(Long routeSessionId, String text) {
         return xmasCardClaimApplication.leaveWish(appUid(), routeSessionId, text);
-    }
-
-    /* 每棵树下留一句给下一个陌生人(2026-12-14) */
-    @Operation(summary = "读一句别人留在这一棵(第 N 棵)树下的话(同城优先,否则全国;只读已过审的),外加自己这一局在这里留过的")
-    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
-    @PostMapping("/line")
-    public AjaxResult line(Long routeSessionId, Long nodeId) {
-        return xmasTreeLineApplication.read(appUid(), routeSessionId, nodeId);
-    }
-
-    @Operation(summary = "在这棵树下留一句给下一个人(一局一棵树一句,最多 40 字,过内容安全;需复核的先扣住不展示)")
-    @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
-    @PostMapping("/line/leave")
-    public AjaxResult leaveLine(Long routeSessionId, Long nodeId, String text) {
-        return xmasTreeLineApplication.leave(appUid(), routeSessionId, nodeId, text);
     }
 
     @Operation(summary = "全国的圣诞树:点亮数(总 / 今天 / 各城)与两个结局的人数(公开,缓存一分钟)")

@@ -1503,6 +1503,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         TopicRouteEngine.State initial = new TopicRouteEngine.State();
         Long current = null;
         for (CmsTopicNode node : liveNodes) {
+            initial.getNodeOrder().add(node.getId());
             if (completed.contains(node.getId())) {
                 initial.getCompletedNodeIds().add(node.getId());
                 initial.getNodeStates().put(node.getId(), TopicRouteState.COMPLETED);
@@ -1674,13 +1675,16 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
      * (章节 sort_id → 节点 sort_id → id)给出。
      */
     private List<CmsTopicNode> linearSessionNodes(TopicRouteSession session, List<CmsTopicNode> liveNodes) {
-        Map<Long, String> frozen = readEngineState(session.getStateJson()).getNodeStates();
+        TopicRouteEngine.State state = readEngineState(session.getStateJson());
+        Map<Long, String> frozen = state.getNodeStates();
         if (frozen == null || frozen.isEmpty()) return liveNodes; // Pre-snapshot compatibility.
-        // state_json 是 MySQL JSON 列:对象键会被重排(先按长度再按字典序),读回来的 nodeStates 键序就是 id 序,
-        // 不是开局时的游玩顺序。冻结表只定「这一局有哪些站」,顺序跟当前游玩顺序(章节 sort_id → 节点 sort_id → id)。
-        // 否则 id 大但排在前面的站(圣诞颂歌第二节末的幽灵选择站、编辑器里调过顺序的站)会被排到最后。
+        Map<Long, CmsTopicNode> available = new LinkedHashMap<Long, CmsTopicNode>();
+        for (CmsTopicNode node : liveNodes) available.put(node.getId(), node);
+        // 开局站序以 nodeOrder 为准(MySQL JSON 列会把 nodeStates 的键重排成 id 序);老局没有 nodeOrder 时退回键序。
+        Set<Long> ids = new LinkedHashSet<Long>(state.getNodeOrder());
+        ids.addAll(frozen.keySet());
         List<CmsTopicNode> ordered = new ArrayList<CmsTopicNode>();
-        for (CmsTopicNode node : liveNodes) if (frozen.containsKey(node.getId())) ordered.add(node);
+        for (Long id : ids) if (frozen.containsKey(id) && available.containsKey(id)) ordered.add(available.get(id));
         return ordered;
     }
 
@@ -4111,7 +4115,7 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
         ObjectNode frozen=(ObjectNode)root.get("themeConfig");
         TopicRouteEngine.State initial=branch ? engine.initial(write(root)) : new TopicRouteEngine.State();initial.setStatus("ACTIVE");
         if(!branch){initial.setCurrentNodeId(liveNodes.get(0).getId());initial.setRecommendedNodeId(liveNodes.get(0).getId());}
-        if(!branch)for(CmsTopicNode node:liveNodes)initial.getNodeStates().put(node.getId(),node.getId().equals(initial.getCurrentNodeId())?TopicRouteState.PLAYABLE:TopicRouteState.DISCOVERED_LOCKED);
+        if(!branch)for(CmsTopicNode node:liveNodes){initial.getNodeOrder().add(node.getId());initial.getNodeStates().put(node.getId(),node.getId().equals(initial.getCurrentNodeId())?TopicRouteState.PLAYABLE:TopicRouteState.DISCOVERED_LOCKED);}
         initial.getVisitedNodeIds().add(initial.getCurrentNodeId());JourneyRules replayRules = FrozenAttributeDefinitions.rules(root, scope.topic.getPublishedConfigVersion());applyJourneyInitials(replayRules,initial);seedCharacter(memberId,previous.getTopicId(),replayRules,initial,root.toString());themeEngine.initialize(frozen,initial);
         CmsTopicNode firstNode=findNode(liveNodes,initial.getCurrentNodeId());
         Map<String,Object> stageRest=genericConfig(frozen)?null:applyStageRest(null,memberId,initial,replayRules,firstNode,false);

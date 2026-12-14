@@ -215,8 +215,7 @@ function methods() {
     _xmasStops() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
       const ghost = d.isPreview ? '' : ghostOf(d.chapterCards), late = ghost ? afterChoice(d.nodes, info) : {};
-      const run = d.isPreview || d.isMock ? '' : String((this._routeState || {}).sessionId || ''), lastId = (nodes[nodes.length - 1] || {}).nodeId;
-      const sig = ghost + run + nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
+      const sig = ghost + nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
@@ -225,37 +224,7 @@ function methods() {
       collect(d.nodes, info);
       this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
-      this._xmasLineQueue(nodes, run, lastId);
     },
-    /** 树下留一句(业主 12-14:弹窗):这一局里刚拍完的树(最后一棵除外)排一次,等章节门 / 路线卡 / 站点卡 / 玩法都收起、回到阅读面再弹,不叠弹窗。
-     *  进页时已经走完的树不弹。 */
-    _xmasLineQueue(nodes, run, lastId) {
-      const d = this.data || {};
-      if (d.isPreview || d.isMock || !nodes.length) return;
-      // 进页第一次拿到站表时记下已经走完的(这一局在第一棵树「我已到达」时才开,开局前 run 还是空的)
-      if (!this._xmasLineBase) { this._xmasLineBase = new Set(nodes.filter((n) => n.done).map((n) => String(n.nodeId))); return; }
-      if (!run) return;
-      nodes.forEach((n, i) => {
-        const k = String(n.nodeId);
-        if (!n.done || n.nodeId === lastId || this._xmasLineBase.has(k)) return;
-        this._xmasLineBase.add(k);
-        this._xmasLinePending = { run, nodeId: Number(n.nodeId), no: i + 1 };
-      });
-      if (this._xmasLinePending) this._xmasLineFlush(3200);
-    },
-    _xmasLineFlush(ms) {
-      clearTimeout(this._xmasLineT);
-      this._xmasLineT = setTimeout(() => {
-        const d = this.data || {}, p = this._xmasLinePending;
-        if (!p || this._playDisposed) return;
-        if (d.allDone) { this._xmasLinePending = null; return; }   // 走完了:收尾有最后一棵树的「树下留一句」,不叠
-        const busy = (d.chapterGate && d.chapterGate.show) || (d.routeFly && d.routeFly.show) || (d.playKit && d.playKit.show) || d.xmasFinale || d.xmasLine || !d.chapterFull;
-        if (busy) { this._xmasLineFlush(1500); return; }
-        this._xmasLinePending = null;
-        this.setData({ xmasLine: p });
-      }, ms);
-    },
-    closeXmasLine() { this.setData({ xmasLine: null }); },
     /** 更多 ·「今天先到这儿」(原型 xmSave → toast → 回首页):记下读到哪一节,离开游玩页;进度本来就在服务端,下次从城市页「继续」接着走 */
     xmasPause() {
       const d = this.data || {};

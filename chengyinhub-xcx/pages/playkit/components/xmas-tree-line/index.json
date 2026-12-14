@@ -1,6 +1,0 @@
-{
-  "component": true,
-  "usingComponents": {
-    "proto-sheet": "/components/proto-pop/sheet/index"
-  }
-}
