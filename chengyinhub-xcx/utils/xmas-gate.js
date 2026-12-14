@@ -50,4 +50,5 @@ function bell(toast, sound, date) {
   a.onError(() => a.destroy());
   a.play();
 }
-module.exports = { OPEN_AT, OPEN_DAY: '12月15日', BELL_URL, isCarol, closed, countdown, isNight, bellTime, cityName, light, bell };
+const MEDIA = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/carol-1214/r8/';
+module.exports = { MEDIA, OPEN_AT, OPEN_DAY: '12月15日', BELL_URL, isCarol, closed, countdown, isNight, bellTime, cityName, light, bell };

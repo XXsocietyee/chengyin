@@ -4236,7 +4236,7 @@ Page({
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1;
     const chap = this.data.chapter || {};
-    const eligible = !!(this.data.lookOn && !chap.ending && !readOnly && !wasOpen && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }   // STORY-FLOW 1211:章首入场本局只播一次
+    const eligible = !!((this.data.lookOn || this.data.carol) && !chap.ending && !readOnly && (!wasOpen || (this.data.carol && this.data.chapterGate && this.data.chapterGate.show)) && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }   // STORY-FLOW 1211:章首入场本局只播一次
     if (!eligible) {
       const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
       if (!(wasOpen && gateUp)) this._chEnterPending = false;
@@ -4293,11 +4293,11 @@ Page({
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
         if (next) this._enterLater(ms, next);
       };
-      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
+      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, this.data.carol ? 5200 : 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
           later(168, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
             later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : '', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
-              later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
+              later(this.data.carol ? 1850 : 1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
             }));
           }));
         }));
@@ -5031,14 +5031,14 @@ Page({
     if (savedGates.indexOf(String(chapter.id)) >= 0 || (!this.data.storyGate && storyContinuous.chapterStarted(this.data.nodes, chapter.id))) { this._seenChapterGates.add(key); return; }   // STORY-FLOW 1211:本章已有完成的站 = 服务端证明门已过
     // 这一局的第一道门先「开机」(原型 flashl + warm):只在真正开局时放一次
     const boot = !this.data.reducedMotion && !this._seenChapterGates.size && !savedGates.length && !this._booted;
-    if (boot) this._playBoot();
+    if (boot && !this.data.carol) this._playBoot();
     const cards = (this.data.chapterCards || []).filter(card => !card.opening);
     const index = cards.findIndex(card => String(card.id) === String(chapter.id));
     this._pendingChapterGateKey = key;
     const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' });   // E2 书页式章首
     const held = !chapter.opening && this._leadHolds(chapter.id);   // P-08:先停在「等待放行」屏,放行后才放翻转门
     this.setData({ chapterGate: Object.assign({ show: true, held, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
-      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
+      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
     // 2026-11-11 D-46 业主「点了才能进」:取代 2026-09-24「停一下自己进正文」,章节门只在玩家点按时前进,不再计时兜底
   },
   /** 开局「开机」:黑场里一条白线横向展开再收细,暖光亮起后整层淡出,露出第一道开场门。 */

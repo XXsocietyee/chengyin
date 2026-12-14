@@ -2566,6 +2566,8 @@ page { background: var(--cy-color-bg-page); }
    便宜版 —— 一层外观底色盖在背景层之上、正文之下,hold/arm/on 不透明,go 时 1.8s 淡掉;不用 filter。 */
 .ch-cin__veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none; background: var(--lk-bg, #000000); opacity: 1; } /* ds-ok 原型 .cin--dark 底 #000 */
 .chfull.ch-cin--go .ch-cin__veil { opacity: 0; transition: opacity 1.8s var(--cy-ease-standard); } /* = cubic-bezier(.4,0,.2,1),原型同曲线 */
+.ch-carol .ch-cin__veil { background: #000; } /* ds-ok */
+.ch-carol.ch-cin .chh, .ch-carol.ch-cin .ch-cin__keep { color: #fff; } /* ds-ok */
 /* AUDIT-PLAY 1.10 故事流里的站卡进屏时翻下来(原型 fx.js:66-67 .enter → .in;v4.css:350-351):
    perspective translateY(46px) rotateX(-18deg) scale(.96)、透明 → 原位,.9s 回弹曲线、透明度 .6s。
    翻的是包在卡外的 .kc-flip:锚点(chfullKitAnchor)和段落本身不动,scroll-into-view 量到的位置不受影响;按压留在卡上。 */

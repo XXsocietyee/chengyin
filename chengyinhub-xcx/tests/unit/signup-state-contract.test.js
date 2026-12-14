@@ -33,7 +33,8 @@ function loadPage(js = source()) {
   const context = {
     getApp: () => app,
     Page(config) { sandbox.config = config },
-    setTimeout() { return 1 },
+    setTimeout(fn, ms) { sandbox.timer = { fn, ms }; return 1 },
+    clearTimeout() { sandbox.timer = null },
     wx: {
       navigateTo(options) { sandbox.navigations.push(Object.assign({}, options)) },
       showToast(options) { sandbox.toasts.push(options && options.title) },
@@ -59,6 +60,28 @@ function loadPage(js = source()) {
   page._walletOwner = app.getUserID()
   return { page, sandbox }
 }
+
+test('颂歌开场按媒体时间融票，切后台取消，失败或重复回调只进一次', () => {
+  for (const mode of ['hide', 'error', 'end']) {
+    const { page, sandbox } = loadPage()
+    page.data.ticketList = [{ id: 21, kind: 'topic', ownerId: 9920001, registrationStatus: 2, paymentStatus: 2, wCarol: 'sky/' }]
+    page.goTicket({ currentTarget: { dataset: { index: 0, go: '1' } } })
+    page.onSkyTime({ detail: { currentTime: 9.4 } })
+    assert.equal(page.data.carolStage, 1)
+    if (mode !== 'error') {
+      page.onSkyTime({ detail: { currentTime: 9.6 } })
+      assert.equal(page.data.carolStage, 2)
+      assert.equal(sandbox.timer.ms, 1100)
+      sandbox.timer.fn()
+      assert.equal(page.data.carolStage, 3)
+    }
+    assert.equal(sandbox.navigations.length, 0)
+    if (mode === 'hide') page.onHide()
+    page.finishCarol()
+    page.finishCarol()
+    assert.equal(sandbox.navigations.length, mode === 'hide' ? 0 : 1)
+  }
+})
 
 /* 2026-09-09 票夹合并「路线 / 场次」两个 tab(用户裁决),这个 helper 随之重写。
 

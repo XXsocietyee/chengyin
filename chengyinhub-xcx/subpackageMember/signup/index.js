@@ -151,7 +151,8 @@ Page({
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
-    if (this.data.flipped || this.data.entering) { this.setData({ flipped: false, entering: false, qrState: 'idle' }); this._glassFlip(); }
+    this._carolTicket = null;
+    if (this.data.flipped || this.data.entering) { this.setData({ flipped: false, entering: false, carolStage: 0, qrState: 'idle' }); this._glassFlip(); }
   },
 
   // 圣诞颂歌倒计时:每 30 秒改一次按钮上的字;到点重排一次,按钮自己亮起来
@@ -377,12 +378,39 @@ Page({
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
+    if (item.wCarol && Number(item.registrationStatus) === 2) {
+      this._carolTicket = item;
+      this.setData({ flipped: false, entering: true, carolStage: 1 });
+      this._glassFlip();
+      this._goTimer = setTimeout(() => this.finishCarol(), 12000);
+      return;
+    }
     this.setData({ flipped: false, entering: true }); this._glassFlip();
     this._goTimer = setTimeout(() => {
       if (this._unloaded) return;
       this._openTicket(item, kind);
       this._goTimer = setTimeout(() => { if (!this._unloaded) this.setData({ entering: false }); }, 400);
     }, 900);
+  },
+
+  onSkyTime(e) {
+    if (!this._carolTicket || this.data.carolStage !== 1 || e.detail.currentTime < 9.55) return;
+    clearTimeout(this._goTimer);
+    this.setData({ carolStage: 2 });
+    this._goTimer = setTimeout(() => {
+      this.setData({ carolStage: 3 });
+      this._goTimer = setTimeout(() => this.finishCarol(), 12000);
+    }, 1100);
+  },
+  finishCarol() {
+    const item = this._carolTicket;
+    if (!item || this._unloaded) return;
+    this._carolTicket = null;
+    clearTimeout(this._goTimer);
+    this._openTicket(item, 'topic');
+    this._goTimer = setTimeout(() => {
+      if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
+    }, 400);
   },
 
   /* 2026-10-28 业主:点卡片 = 翻到背面看入场码,再点翻回。点露出的邻卡 = 把它换到中间(deck.wxs 弹过去再回调 onDeckIndex);
@@ -832,6 +860,7 @@ function ticketView(item) {
     paymentStatus: item.paymentStatus,
   };
   if (ownerId) view.ownerId = ownerId;
+  if (item.kind === 'topic' && xmasGate.isCarol(ownerId) && !view.topicCompleted) view.wCarol = xmasGate.MEDIA;
   if (item.wGate) { view.wGate = true; view.wGateText = item.wGateText || ''; } // 只有圣诞票开放前才带
   if (Object.prototype.hasOwnProperty.call(item, 'wNoGame')) view.wNoGame = item.wNoGame === true;
   if (item.wSeat) {
