@@ -42,7 +42,7 @@
       </view>
       </block>
     </view>
-    <scroll-view class="invite-strip__scroll" wx:if="{{activeTab === 'in' ? invitesIn.length : invitesOut.length}}" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view class="invite-strip__scroll" wx:if="{{activeTab === 'in' ? invitesIn.length : invitesOut.length}}" scroll-x enhanced show-scrollbar="{{false}}" id="inviteRail" data-snap="644" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
       <view class="invite-strip__track">
         <view wx:for="{{activeTab === 'in' ? invitesIn : invitesOut}}" wx:key="rowKey" class="invite-card"
               data-id="{{item.inviteId}}" data-box="{{activeTab === 'in' ? 'received' : 'sent'}}" bindtap="openInvite"

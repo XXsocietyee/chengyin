@@ -19,6 +19,7 @@ const T = require('../utils/map-team.js'); const L = require('../utils/map-layer
 const cyToast = require('../../utils/toast.js');
 const PM = require('../../utils/roam-place-map.js');
 const modal = require('../../utils/modal.js');
+const railSnap = require('../../utils/rail-snap.js');
 const mediaPreview = require('../../utils/media-preview.js');
 const loading = require('../../utils/loading.js');
 const M = require('../../utils/roam-hangout-marker.js');
@@ -95,7 +96,6 @@ Page({
     rangeText: kmText(DEFAULT_RADIUS), pcTop: 200, mddLeft: 16,
     myTeamsN: 0,
     viewMode: 'map',        // map | list(2026-10-14 地图优化)
-    stripScrollLeft: 0,
     listRows: [], listLoaded: false, layer: 'all', layerSub: '', layerSheet: '', layerItems: [], poiCard: null, poiCardIn: false, poiFlip: false, poiExpand: false, pcClip: '', poiPhoto: 0, camOpen: false, privacyGateShow: false, // 2026-10-22 筛选行与地标/商家点位卡
     rangeItems: RANGE_ITEMS,
     rangeIndex: T.RADII.indexOf(DEFAULT_RADIUS), rangeAll: false,
@@ -176,7 +176,7 @@ Page({
 
   onUnload() {
     this._unloaded = true; teamRecovery.dispose(this); if (this._regionTimer) clearTimeout(this._regionTimer);
-    if (this._stripSnapTimer) { clearTimeout(this._stripSnapTimer); this._stripSnapTimer = null; }
+    railSnap.clear(this);
     this._cancelCameraAnim();
     // 半屏入场、卡片展开离开后不再 setData
     if (this._sheetInTimer) { clearTimeout(this._sheetInTimer); this._sheetInTimer = null; }
@@ -564,37 +564,9 @@ Page({
     this.setData({ viewMode: 'map' }, () => this.openPinCard(kind === 'poi' ? 'poi' : kind, id));
   },
 
-  // 走查2:底部横滑卡片停止滑动约 2s 后磁吸对齐到 32rpx 页边距
-  onStripScroll(e) {
-    const left = Number(e && e.detail && e.detail.scrollLeft);
-    if (!Number.isFinite(left)) return;
-    this._stripScrollLeft = left;
-    this._scheduleStripSnap();
-  },
-  onStripDragEnd() {
-    this._scheduleStripSnap();
-  },
-  _scheduleStripSnap() {
-    if (this._stripSnapTimer) clearTimeout(this._stripSnapTimer);
-    this._stripSnapTimer = setTimeout(() => {
-      this._stripSnapTimer = null;
-      if (!this._unloaded) this._snapStripCard();
-    }, 2000);
-  },
-  _snapStripCard() {
-    const rows = this.data.listRows || [];
-    if (rows.length < 2) return;
-    let winW = 375;
-    try { const w = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync(); if (w && w.windowWidth) winW = w.windowWidth; } catch (e) { /* default */ }
-    const stepPx = (654 + 24) * (winW / 750);
-    if (!(stepPx > 0)) return;
-    const cur = Number(this._stripScrollLeft) || 0;
-    const idx = Math.max(0, Math.min(rows.length - 1, Math.round(cur / stepPx)));
-    const target = Math.round(idx * stepPx);
-    if (Math.abs(target - cur) < 2) return;
-    this._stripScrollLeft = target;
-    this.setData({ stripScrollLeft: target });
-  },
+  // 2026-12-14 业主:横滑停手吸到首张卡的位置。底部卡带原先自己等 2s 才吸,而且吸回上次写过的同一个 scroll-left 时
+  //   组件不动(停歪);现在和别处同一套 utils/rail-snap(步长 = WXML 的 data-snap:卡带 654+24、评价卡 470+19 rpx)。
+  onRail(e) { railSnap.on(this, e); },
 
   _cancelCameraAnim() {
     if (!this._camAnimTimers || !this._camAnimTimers.length) return;

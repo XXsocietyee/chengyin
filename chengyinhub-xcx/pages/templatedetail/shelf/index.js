@@ -9,7 +9,6 @@ const FRESH_MS = 15000;        // 货架数据新鲜期：期内重复触发（a
 const PAGE_SIZE = 50;          // 后端 startPage 单页上限 50,一次拿不全，要翻页
 const THEME_SEGMENT_TITLE = /^G\d+｜/;
 const railSnap = require('../../../utils/rail-snap.js');
-const GAME_STEP_RPX = 656;     // 玩法精选卡 636rpx + 间距 20rpx
 const RAIL_STEP_RPX = 642;     // 主题精选卡 622rpx + 间距 20rpx,算当前第几张
 
 function fmtSec(sec) {
@@ -117,7 +116,6 @@ Component({
     tabItems: [{ key: 'topic', label: '主题', icon: '/pages/templatedetail/images/tpl-tab-topic.svg' }, { key: 'game', label: '玩法', icon: '/pages/templatedetail/images/tpl-tab-game.svg' }],
     glow: '',
     featIndex: 0,
-    railLeft: 0, gameRailLeft: 0,   // 横滑吸附写回的 scroll-left(px)
     // 远端封面不可用时显示已有的明确失败态，不能拿别的业务内容图冒充模板封面
     coverErrorSrc: '/images/cover-route.svg',
     topicLoaded: false,
@@ -387,9 +385,10 @@ Component({
     closeAllTags() { this.setData({ allTagsShow: false }); },
 
     // 2026-12-14 业主:横滑停手后吸到首张卡的位置(原 paging-enabled 按整屏翻页,卡比屏窄,总停歪)
-    onGameRailScroll(e) { railSnap.snap(this, e, { key: 'game', step: GAME_STEP_RPX, apply: (px) => this.setData({ gameRailLeft: px }) }); },
+    //   步长写在 WXML 的 data-snap:主题精选 622+20、玩法精选 636+20、主题货架 三行列 622+20 / 小卡 424+20、玩法货架 580+24(rpx)
+    onRail(e) { railSnap.on(this, e); },
     onRailScroll(e) {
-      railSnap.snap(this, e, { key: 'topic', step: RAIL_STEP_RPX, apply: (px) => this.setData({ railLeft: px }) });
+      railSnap.on(this, e);
       const rpx = (e.detail.scrollLeft || 0) * 750 / (this._winWidth || (this._winWidth = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth || 375));
       const i = Math.max(0, Math.min(Math.round(rpx / RAIL_STEP_RPX), this.data.featTopics.length - 1));
       if (i === this.data.featIndex) return;

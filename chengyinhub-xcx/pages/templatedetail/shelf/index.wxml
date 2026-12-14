@@ -18,7 +18,7 @@
     <cy-error wx:elif="{{ topicError && !topicLoaded }}" class="sh-state cy-fade-in" load-failure size="lg" title="{{ topicError }}" sub="" bindretry="retry" />
     <cy-empty wx:elif="{{ !featTopics.length }}" class="sh-state cy-fade-in" size="lg" kind="empty" title="{{ light ? '还没有可复用的主题模板' : '还没有主题' }}" sub="" />
     <block wx:else>
-      <scroll-view class="sh-rail cy-fade-in" scroll-x enhanced show-scrollbar="{{ false }}" scroll-left="{{ railLeft }}" scroll-with-animation bindscroll="onRailScroll">
+      <scroll-view class="sh-rail cy-fade-in" scroll-x enhanced show-scrollbar="{{ false }}" id="featTopicRail" data-snap="642" bindscroll="onRailScroll" binddragstart="onRail" binddragend="onRail">
         <view class="sh-rail__in">
           <view class="lc" wx:for="{{ featTopics }}" wx:key="id" data-id="{{ item.id }}" bindtap="openTopic" aria-role="button" aria-label="{{ item.displayName || item.name }}" hover-class="cy-pressed" hover-stay-time="80">
             <image wx:if="{{ item.cover }}" class="lc__img" src="{{ item.cover }}" data-id="{{ item.id }}" binderror="onCoverError" mode="aspectFill" />
@@ -49,7 +49,7 @@
       <view wx:if="{{ !topicCat }}" class="sh-body cy-rise-in">
         <view class="shf" wx:for="{{ topicShelves }}" wx:for-item="shelf" wx:key="title">
           <view class="sh5"><text>{{ shelf.title }}</text><image class="sh5__chev" src="/pages/templatedetail/art/tab/chev.svg" mode="aspectFit" /></view>
-          <scroll-view class="sh-rail" scroll-x enhanced show-scrollbar="{{ false }}">
+          <scroll-view class="sh-rail" scroll-x enhanced show-scrollbar="{{ false }}" id="topicShelf{{ index }}" data-snap="{{ shelf.rows ? 642 : 444 }}" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
             <view class="sh-rail__in">
               <block wx:if="{{ shelf.rows }}">
                 <view class="col3" wx:for="{{ shelf.cols }}" wx:for-item="col" wx:for-index="ci" wx:key="ci">
@@ -99,7 +99,7 @@
     <cy-error wx:elif="{{ gameError && !gameLoaded }}" class="sh-state cy-fade-in" load-failure size="lg" title="{{ gameError }}" sub="" bindretry="retry" />
     <cy-empty wx:elif="{{ !featGames.length && !gameShelves.length }}" class="sh-state cy-fade-in" size="lg" kind="empty" title="{{ light ? '还没有玩法模板' : '还没有玩法' }}" sub="" />
     <block wx:else>
-      <scroll-view class="sh-rail cy-fade-in" scroll-x enhanced show-scrollbar="{{ false }}" scroll-left="{{ gameRailLeft }}" scroll-with-animation bindscroll="onGameRailScroll">
+      <scroll-view class="sh-rail cy-fade-in" scroll-x enhanced show-scrollbar="{{ false }}" id="featGameRail" data-snap="656" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
         <view class="sh-rail__in">
           <view class="ap" wx:for="{{ featGames }}" wx:key="id" data-id="{{ item.id }}" bindtap="openGame" aria-role="button" aria-label="{{ item.title }}" hover-class="cy-pressed" hover-stay-time="80">
             <text class="ap__eyebrow" style="color: {{ item.groupColor }};">{{ item.groupName }}</text>
@@ -134,7 +134,7 @@
       <view wx:if="{{ !gameCat }}" class="sh-body cy-rise-in">
         <view class="shf" wx:for="{{ gameShelves }}" wx:for-item="shelf" wx:key="title">
           <view class="sh5"><text>{{ shelf.title }}</text><image class="sh5__chev" src="/pages/templatedetail/art/tab/chev.svg" mode="aspectFit" /></view>
-          <scroll-view class="sh-rail" scroll-x enhanced show-scrollbar="{{ false }}">
+          <scroll-view class="sh-rail" scroll-x enhanced show-scrollbar="{{ false }}" id="gameShelf{{ index }}" data-snap="604" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
             <view class="sh-rail__in sh-rail__in--rows">
               <view class="col3 col3--g" wx:for="{{ shelf.cols }}" wx:for-item="col" wx:for-index="ci" wx:key="ci">
                 <view class="r16" wx:for="{{ col }}" wx:key="id" data-id="{{ item.id }}" bindtap="openGame" aria-role="button" aria-label="{{ item.title }}" hover-class="cy-pressed" hover-stay-time="80">

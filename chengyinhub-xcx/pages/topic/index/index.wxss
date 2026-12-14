@@ -2018,6 +2018,12 @@ button::after {
 .topic .det4 .temp-list .david_mbxi_li { background: none; padding: 0; font-size: 23rpx; color: #8E8E93; } /* ds-ok */
 .topic .det4 .temp-list .david_mbxi_li + .david_mbxi_li::before { content: ' | '; white-space: pre; }
 .topic .det4 .temp-list .ul { align-items: flex-start; }
+/* 2026-12-14 业主:横滑停手吸到首张卡的位置。节点介绍、玩家评价这两条是普通 view 的 overflow-x(不是 scroll-view,没有 bindscroll),
+   用浏览器自带的 scroll-snap:每张卡的左边吸到首张卡停的位置(节点卡左缩进 31rpx,评价卡 margin-left 28rpx)。 */
+.topic .det4 .temp-list .ul { scroll-snap-type: x mandatory; scroll-padding-left: 31rpx; }
+.topic .det4 .temp-list .li { scroll-snap-align: start; }
+.topic .det6 .scroll-list { scroll-snap-type: x mandatory; scroll-padding-left: var(--cy-space-3-5); }
+.topic .det6 .scroll-list .li { scroll-snap-align: start; }
 .topic .det4 .temp-list .chap-card .pic { background-color: var(--cy-color-play-surface-solid); }
 /* 章节卡原地展开:占位一步到位(不动画布局属性,motion-property-ratchet),正文用合成层淡入上浮:
    进 expand + emphasized-decelerate,收 collapse + accelerate;减弱动态直接到位 */

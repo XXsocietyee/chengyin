@@ -632,6 +632,8 @@ Component({
   },
 
   methods: {
+    // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
+    onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
     _clearSelfReadState: function (access) {
       this.setData({ selfReadAccess: access, userInfo: {}, categoryList: [], casePicsList: [],
         merchantAccess: inactiveAccess(), merchantAccessState: 'idle', merchantTeamEntryValue: '', isMerchantView: false,

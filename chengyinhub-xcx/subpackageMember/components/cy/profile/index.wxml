@@ -161,7 +161,7 @@
           <text class="pc-sec-tit pc-sec-tit--flush pc-sec-tit--sm">我的订单</text>
           <view class="pc-sec-link" bindtap="goOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看全部订单"><cy-icon name="arrow-right" size="26" /></view>
         </view>
-        <scroll-view wx:if="{{orderPreviewList.length}}" class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <scroll-view wx:if="{{orderPreviewList.length}}" class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}" id="orderRail" data-snap="520" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="pc-hscroll-inner">
             <view class="pc-ord-card {{ordFly}}" style="animation-delay: {{index < 5 ? index * 40 : 200}}ms" wx:for="{{orderPreviewList}}" wx:key="id" bindtap="onOrderPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.statusText}}：{{item.title}}">
               <!-- 2026-10-22 owner 参考图:整卡封面铺满,下半段黑色渐变压暗,文字与按钮叠在渐变上 -->
@@ -195,7 +195,7 @@
           title="{{projectAuthError ? '登录未成功' : '项目加载失败'}}"
           sub="{{projectAuthError ? '请重新进入小程序' : ''}}"
           retry="重试" bind:retry="reloadProjects" />
-        <scroll-view wx:elif="{{projectPreviewList.length}}" class="pc-hscroll pc-project-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <scroll-view wx:elif="{{projectPreviewList.length}}" class="pc-hscroll pc-project-scroll" scroll-x enhanced show-scrollbar="{{false}}" id="projectRail" data-snap="660" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="pc-hscroll-inner">
           <view class="pc-xbox-proj" wx:for="{{projectPreviewList}}" wx:key="id" bindtap="onProjectPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
             <view class="pc-xbox-cover-wrap">

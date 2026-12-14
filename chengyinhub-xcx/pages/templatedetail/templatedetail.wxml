@@ -171,7 +171,7 @@
           <text class="xb-section-note" wx:if="{{ isTopicTemplate && gallery.length }}">{{ gallery.length || 0 }} 个预览</text>
         </view>
         <!-- 多图只在这里出一组(L06-158),点开看大图 -->
-        <scroll-view class="xb-node-scroll" wx:if="{{ gallery.length > 1 }}" scroll-x enhanced show-scrollbar="{{ false }}">
+        <scroll-view class="xb-node-scroll" wx:if="{{ gallery.length > 1 }}" scroll-x enhanced show-scrollbar="{{ false }}" id="nodeRail" data-snap="252" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="xb-node-inner">
             <view class="xb-node-card" wx:for="{{ gallery }}" wx:key="index" bindtap="previewGallery" aria-role="button" aria-label="查看大图" data-url="{{ item }}" hover-class="cy-pressed" hover-stay-time="80">
               <image class="xb-node-img" src="{{ item }}" mode="aspectFill" lazy-load="true" />
