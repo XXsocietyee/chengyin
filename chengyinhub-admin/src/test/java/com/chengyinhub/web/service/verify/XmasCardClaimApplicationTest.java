@@ -364,6 +364,30 @@ class XmasCardClaimApplicationTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void keyDoorNeedsTheKeyAndAFinishedRunAndKeepsTheFirstPick() {
+        itemsWiring();
+        AjaxResult before = app.items(PLAYER, SESSION);
+        assertEquals(Boolean.FALSE, data(before).get("key"));
+        assertNull(data(before).get("keyEnd"));
+        assertEquals("这一局还没有拾到库房钥匙", app.itemEvent(PLAYER, SESSION, "key", "open", "").get("msg"));
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "key", "found", "常德路").get("code"));
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        assertEquals("走完全程才能打开库房的门", app.itemEvent(PLAYER, SESSION, "key", "open", "").get("msg"));
+        assertEquals(0, stored.stream().filter(e -> "XMAS_ITEM_DOOR".equals(e.getAction())).count());
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        AjaxResult open = app.itemEvent(PLAYER, SESSION, "key", "open", "");
+        assertEquals(200, open.get("code"));
+        assertEquals("open", data(open).get("door"));
+        assertEquals("库房里的圣诞", ((Map<String, Object>) data(open).get("keyEnd")).get("title"));
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "key", "pass", "").get("code"));   // 重进再点:第一次的选择不变
+        assertEquals("open", data(app.items(PLAYER, SESSION)).get("door"));
+        assertEquals(1, stored.stream().filter(e -> "XMAS_ITEM_DOOR".equals(e.getAction())).count());
+        assertEquals(500, app.itemEvent(PLAYER, SESSION, "tile", "open", "").get("code"));   // 只有钥匙能开门
+        assertEquals(500, app.itemEvent(8888L, SESSION, "key", "open", "").get("code"));     // 别人的局
+    }
+
+    @Test
     void messageToStrangerThatFailsTextCheckStaysPrivate() {
         itemsWiring();
         com.chengyinhub.business.service.IWxContentSecurityService sec = mock(com.chengyinhub.business.service.IWxContentSecurityService.class);

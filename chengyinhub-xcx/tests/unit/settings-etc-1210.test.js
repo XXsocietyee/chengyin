@@ -48,7 +48,7 @@ test('A#20: 顶栏背包角标读 themeBag.counts,不在 WXML 里取 .length', (
   const line = w.split('\n').find((l) => l.includes('class="pbag-n"'))
   assert.ok(line)
   assert.doesNotMatch(line, /themeBag\.(items|clues)\.length/)
-  assert.match(line, /wx:if="\{\{themeBag\.counts\.items \+ themeBag\.counts\.clues\}\}"/)
+  assert.match(line, /wx:if="\{\{themeBag\.counts\.items \+ themeBag\.counts\.clues \+ \(carolBag\.used \|\| 0\)\}\}"/)   // 12-14:圣诞颂歌的六件(carol-items.view used)也算
   const { countsOf } = require('../../pages/play/utils/theme-backpack.js')
   assert.deepEqual([countsOf({ items: { 0: {}, 1: {} }, clues: [{}] }).items, countsOf({ items: { 0: {}, 1: {} }, clues: [{}] }).clues], [2, 1])
 })

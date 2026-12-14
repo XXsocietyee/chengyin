@@ -99,6 +99,6 @@ test('r7b:路线挂到第一段的下一项(routeBefore),_flowSync 刷新路线�
   // 业主 12-14:本章没有站(count 0,如短路线上的「过去之灵」)就不挂「本章要走 0 站」
   assert.deepEqual(flow.placeRoute([{ kind: 'text', routeAfter: true }, { kind: 'text' }], { minutes: 0, count: 0, stops: [] }).map((p) => !!p.routeBefore), [false, false])
   assert.equal(paras[1].route, route)
-  assert.match(read('pages/play/index.js'), /chapterParas: flowWalk\.placeRoute\(this\._castParas\(items\)/)
+  assert.match(read('pages/play/index.js'), /chapterParas: flowWalk\.placeRoute\(this\._castParas\(this\._carolParas\(items\)\)/)
   assert.match(read('pages/play/utils/flow-walk.js'), /findIndex\(\(p\) => p && p\.routeBefore\)[\s\S]{0,120}patch\['chapterParas\[' \+ k \+ '\]\.route'\] = patch\.chapterRoute/)
 })
