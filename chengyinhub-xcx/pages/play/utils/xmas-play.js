@@ -289,6 +289,36 @@ function methods() {
       if (node.done) { this.continueNext(); return; }
       if (node.hasGame) this.openKitStart({ currentTarget: { dataset: { origin: 'sheet' } } }); else this.onSheetGoTap();
     },
+    onCarolStow(e) {
+      const bag = this.selectComponent('#tb-sheet');
+      if (bag && bag.flyCarol) bag.flyCarol(e.detail);
+    },
+    onCarolOverlay(e) { this._carolPicking = e.detail.active; },
+    // 拾得卡退场、其他弹窗释放时，再处理一次退出确认或钟声。重复请求只留一份。
+    _queueCarol(kind) {
+      const d = this.data, leave = d.leavePop || {};
+      if (leave.leaving || d.showFinish || (d.xmasFinale || {}).show) return true;
+      if (kind === 'leave' && (leave.show || leave.closing)) return true;
+      if (!d.carolWaiting && !this._carolPicking && !leave.show && !leave.closing && !d.carolNotice && !d.themeBackpackOpen &&
+          !(d.chapterGate || {}).show && !(d.kitStart || {}).show && !(d.sheet || {}).show) return false;
+      const queue = this._carolWaiting || (this._carolWaiting = []);
+      if (queue.indexOf(kind) < 0) queue.push(kind);
+      if (!d.carolWaiting) this.setData({ carolWaiting: true });
+      return true;
+    },
+    drainCarol() {
+      const queue = this._carolWaiting;
+      if (!queue || !queue.length || this._carolPicking) return;
+      // 过时或当天已响过的钟声不会触发提示，直接处理下一项。
+      while (queue.length) {
+        if (queue.shift() === 'leave') {
+          this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
+          break;
+        }
+        if (this._ringCarol()) break;
+      }
+      if (!queue.length) this.setData({ carolWaiting: false });
+    },
     onCarolBag(e) {
       const o = this.data.carolBag || {}, b = e.detail || {};
       this.setData({ carolBag: b });
@@ -305,7 +335,24 @@ function methods() {
     onCarolDrop(e) { const c = this.selectComponent('#carolPick'); if (c && c.drop) c.drop(e.detail.id); },
     // 12-13 逻辑在主包 xmas-gate
     _xmasLight(nodes) { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.light(this, String((this._routeState || {}).sessionId || ''), nodes); },
-    _xmasBell() { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.bell(toast, d.themeBgmOn !== false); },
+    _xmasBell() {
+      const d = this.data || {};
+      if (d.isPreview || d.isMock || !gate.bellTime()) return;
+      if (!d.carol && !gate.isCarol(d.topicId)) { gate.bell(toast, d.themeBgmOn !== false); return; }
+      if (!this._queueCarol('bell')) this._ringCarol();
+    },
+    _ringCarol() {
+      let shown = false;
+      gate.bell((message) => {
+        shown = true;
+        this.setData({ carolNotice: true });
+        toast(message, { duration: 1800 });
+        setTimeout(() => {
+          if (!this._playDisposed && !this._unloaded && !this._detached) this.setData({ carolNotice: false });
+        }, 2000);
+      }, false); // 圣诞颂歌已有整章混音，不另起音轨
+      return shown;
+    },
   };
   return api;
 }

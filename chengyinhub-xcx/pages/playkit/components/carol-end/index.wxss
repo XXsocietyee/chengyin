@@ -1,9 +1,8 @@
 /* 圣诞颂歌 · 结尾三页。字号 / 颜色 / 圆角读外层收尾页 .xf 上的 --xe-* / --xp-*(自定义属性穿过组件边界继承);
    尺寸按原型 390 宽 px × 750/390。只动 opacity / transform,曲线读 motion token。 */
 :host { display: block; --ce-f13: 25rpx; --ce-f34: 65rpx; --ce-r4: 8rpx; --ce-r8: 15rpx; --ce-r11: 21rpx; } /* 同 xmas-finale 按原型 390px 换算 */
-.ce-on { opacity: .7; }
 .ce { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; background: var(--xe-bg); color: var(--xe-white); font-family: -apple-system, "PingFang SC", sans-serif; }
-.ce-track { display: flex; height: 100%; transition: transform .42s var(--cy-ease-out); }
+.ce-track { display: flex; height: 100%; transition: transform var(--cy-motion-spring-bouncy) var(--cy-ease-out); }
 .ce-pg { flex: none; width: 100vw; height: 100%; }
 .ce-in { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 0 54rpx calc(288rpx + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; }
 .ce-k { display: block; margin-bottom: 23rpx; font-size: var(--xe-f10); font-weight: 500; line-height: 1; letter-spacing: 6rpx; color: var(--xe-gold80); }
@@ -11,7 +10,7 @@
 .ce-p { display: block; margin-top: 42rpx; font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
 /* 第 1 页:六格 + 读数 */
 .ce-grid { width: 100%; margin-top: 46rpx; display: grid; grid-template-columns: repeat(3, 1fr); gap: 31rpx 19rpx; }
-.ce-c { min-height: 88rpx; display: flex; flex-direction: column; align-items: center; min-width: 0; opacity: 0; transform: translateY(19rpx); transition: opacity .4s, transform .5s var(--cy-ease-spring); }
+.ce-c { min-height: 88rpx; display: flex; flex-direction: column; align-items: center; min-width: 0; opacity: 0; transform: translateY(19rpx); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); }
 .ce-c.on { opacity: 1; transform: none; }
 .ce-t { width: 100%; aspect-ratio: 1; border-radius: var(--xe-r14); background: var(--xe-w07); display: flex; align-items: center; justify-content: center; overflow: visible; }
 .ce-tw { margin: -15rpx; }
@@ -41,11 +40,11 @@
 .ce-foot { position: absolute; left: 54rpx; right: 54rpx; bottom: calc(77rpx + env(safe-area-inset-bottom)); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
 .ce-dots { display: flex; }
 .ce-dot { width: 88rpx; height: 88rpx; margin: 0 -15rpx; display: flex; align-items: center; justify-content: center; }
-.ce-dot__v { width: 13rpx; height: 13rpx; border-radius: var(--ce-r4); background: var(--xe-w12); transition: transform .3s, background-color .3s; }
+.ce-dot__v { width: 13rpx; height: 13rpx; border-radius: var(--ce-r4); background: var(--xe-w12); transition: transform var(--cy-motion-expand), background-color var(--cy-motion-expand); }
 .ce-dot__v.on { transform: scaleX(2.9); background: var(--xe-white); }
 .ce-go { width: 100%; height: 100rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; background: var(--xe-white); color: var(--xe-bg); font-size: var(--xe-f16); font-weight: 600; }
 /* 点开转一转 / 看大图 */
-.ce-v { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 65rpx 77rpx; text-align: center; background: var(--xe-bg); opacity: 0; transition: opacity .28s; }
+.ce-v { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 65rpx 77rpx; text-align: center; background: var(--xe-bg); opacity: 0; transition: opacity var(--cy-motion-sheet-full-out); }
 .ce-v.on { opacity: 1; }
 .ce-v__x { position: absolute; right: 23rpx; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
 .ce-v__xc { width: 62rpx; height: 62rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--xe-w12); color: var(--xe-white); }
@@ -55,13 +54,13 @@
 /* 留一句(proto-sheet 中性卡里;字色读卡自己的) */
 .ce-m { text-align: left; }
 .ce-m__seg { display: flex; gap: 12rpx; padding: 8rpx; border-radius: var(--xe-r14); background: var(--xe-w07); }
-.ce-m__o { flex: 1; min-height: 88rpx; border-radius: var(--ce-r11); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f14); font-weight: 600; color: var(--xe-w60); transition: background-color .25s, color .25s; }
+.ce-m__o { flex: 1; min-height: 88rpx; border-radius: var(--ce-r11); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f14); font-weight: 600; color: var(--xe-w60); transition: background-color var(--cy-motion-sheet-out), color var(--cy-motion-sheet-out); }
 .ce-m__o.is-on { background: var(--xe-white); color: var(--xe-bg); }
 .ce-m__in { display: block; width: 100%; height: 177rpx; margin-top: 27rpx; padding: 27rpx 31rpx; box-sizing: border-box; border-radius: var(--xe-r14); background: var(--xe-w07); color: var(--xe-white); font-size: var(--xe-f15); line-height: 1.5; }
 .ce-m__ph { color: var(--xe-w60); }
 .ce-m__phs { display: flex; gap: 15rpx; margin-top: 23rpx; }
 .ce-m__t { position: relative; flex: 1; min-height: 88rpx; aspect-ratio: 1; border-radius: var(--ce-r8); overflow: hidden; background: var(--xe-w07); }
-.ce-m__ti { width: 100%; height: 100%; display: block; opacity: .55; transition: opacity .2s; }
+.ce-m__ti { width: 100%; height: 100%; display: block; opacity: .55; transition: opacity var(--cy-motion-fade-swap); }
 .ce-m__t.on .ce-m__ti { opacity: 1; }
 .ce-m__t.on::after { content: ""; position: absolute; right: 8rpx; top: 8rpx; width: 31rpx; height: 31rpx; border-radius: 50%; background: var(--xe-white); box-shadow: inset 0 0 0 9rpx var(--xe-bg); }
 .ce-m__send { height: 100rpx; margin-top: 27rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; background: var(--xe-white); color: var(--xe-bg); font-size: var(--xe-f16); font-weight: 600; }
@@ -75,15 +74,15 @@
 .ce-x__t { flex: 1; font-size: var(--xp-f18); font-weight: 700; letter-spacing: 6rpx; }
 .ce-x__n { flex: none; font-size: var(--xp-f15); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ce-x__grid { margin-top: 23rpx; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8rpx; }
-.ce-x__c { height: 169rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--xp-r3); background: #0B0F21; opacity: 0; transform: scale(.92); transition: opacity .35s, transform .45s var(--cy-ease-spring); } /* ds-ok 同原型分享格底色 */
+.ce-x__c { height: 169rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--xp-r3); background: #0B0F21; opacity: 0; transform: scale(.92); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); } /* ds-ok 同原型分享格底色 */
 .ce-x__c.on { opacity: 1; transform: none; }
 .ce-x__c.is-miss { background: #2C2F3A; } /* ds-ok 缺的格子再亮一档,黑影才看得见 */
 .ce-x__i { width: 100%; height: 100%; display: block; }
 .ce-x__meta { margin-top: 23rpx; height: 30rpx; display: flex; justify-content: space-between; align-items: center; font-size: var(--xp-f11); color: var(--xp-sub); }
-.ce-x__go { position: relative; height: 100rpx; margin-top: 31rpx; border-radius: var(--xe-r26); background: #0E0D0C; color: #F4EFE4; font-size: var(--xe-f16); font-weight: 600; transition: background-color .45s, color .45s, transform .28s var(--cy-spring-bouncy); } /* ds-ok 同照片卡 .xp-go 墨黑 */
+.ce-x__go { position: relative; height: 100rpx; margin-top: 31rpx; border-radius: var(--xe-r26); background: #0E0D0C; color: #F4EFE4; font-size: var(--xe-f16); font-weight: 600; transition: background-color var(--cy-motion-spring-bouncy), color var(--cy-motion-spring-bouncy), transform var(--cy-motion-sheet-full-out) var(--cy-spring-bouncy); } /* ds-ok 同照片卡 .xp-go 墨黑 */
 .ce-x__go.is-locked { background: #E6E5E1; color: #8A8A8E; } /* ds-ok 浅卡上的灰按钮 */
 .ce-x__go.is-pop { transform: scale(1.05); }
-.ce-x__l, .ce-x__b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 15rpx; transition: opacity .35s, transform .35s; }
+.ce-x__l, .ce-x__b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 15rpx; transition: opacity var(--cy-motion-slow), transform var(--cy-motion-slow); }
 .ce-x__b { opacity: 0; transform: scale(.9); }
 .ce-x__go:not(.is-locked) .ce-x__l { opacity: 0; transform: scale(.6); }
 .ce-x__go:not(.is-locked) .ce-x__b { opacity: 1; transform: none; }

@@ -2,4 +2,3 @@
 .ca-f { display: flex; gap: 15rpx; }
 .ca-f .lk-btn--ghost { flex: 0 0 200rpx; }
 .ca-f .lk-btn--primary { flex: 1; }
-.ca-on { opacity: .7; }

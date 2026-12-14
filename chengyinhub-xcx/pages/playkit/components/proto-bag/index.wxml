@@ -1,8 +1,9 @@
 <wxs module="press" src="../../../../utils/wxs/press.wxs" /><!-- 背包里的按钮 / 页签 / 格子:按下的液体弹簧(原型 spring.js LIQ_PRESS) -->
 <!-- 收藏飞入:中间落下 → 盖印 → 缩向顶栏背包。卡关着也在,所以放在底部卡外面。 -->
 <view wx:if="{{fly}}" class="pb-fly {{reducedMotion ? 'is-rm' : ''}}" aria-role="status" aria-label="获得{{fly.name}}">
-  <view class="pb-fly__card is-{{flyPhase}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
-    <view wx:if="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
+  <view class="pb-fly__card is-{{flyPhase}}{{fly.carol ? ' is-item' : ''}} {{fly.fam === 'paper' ? '' : 'is-light'}}" style="{{fly.start || ''}}{{flyTo ? '--fly-to:' + flyTo + ';' : ''}}">
+    <cy-carol-item wx:if="{{fly.carol}}" item="{{fly.id}}" size="{{385}}" flat reduced-motion />
+    <view wx:elif="{{fly.fam === 'stardust'}}" class="tok" aria-hidden="true">
       <view class="tok__disc"><view class="tok__pic"><image wx:if="{{fly.pic}}" class="tok__img" src="{{fly.pic}}" mode="aspectFill" /></view><image class="tok__sky" src="{{fly.sky}}" /></view>
       <text class="tok__n">{{fly.name}}</text>
     </view>
@@ -24,7 +25,7 @@
         <view class="pst__ft"><text>{{fly.city}}</text><text>{{fly.no}}</text></view>
       </view>
     </view>
-    <view class="pb-fly__mark">{{fly.fam === 'paper' ? '已盖' : '收'}}</view>
+    <view wx:if="{{!fly.carol}}" class="pb-fly__mark">{{fly.fam === 'paper' ? '已盖' : '收'}}</view>
   </view>
 </view>
 <!-- 原型底部卡:从顶栏背包按钮长出来。头部用自己的「背包 + 关闭」,不要卡上再来一行标题。 -->
@@ -109,12 +110,12 @@
     <view wx:else class="pb-stage">
     <view class="pb-pane {{tabs[tabIndex].key === 'items' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'items'}}">
       <view class="pb-cap">
-        <text>{{carol ? '已用 ' + carol.used + ' / ' + carol.cap + ' 格' : (bag.capacity > 0 ? '已用 ' + bag.used + ' / ' + bag.capacity + ' 格' : counts.items + ' 件')}}</text>
+        <text>{{carol ? '已找到 ' + counts.found + ' / ' + carol.cap + ' 件' : (bag.capacity > 0 ? '已用 ' + bag.used + ' / ' + bag.capacity + ' 格' : counts.items + ' 件')}}</text>
         <view class="pb-pips" wx:if="{{counts.pips}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="index" class="pb-pip {{item ? 'on' : ''}}"></view></view>
       </view>
       <view class="pb-grid" aria-label="随身物品 {{counts.items}} 件">
         <view wx:for="{{gridItems}}" wx:key="id" class="pb-slot has" data-id="{{item.id}}" bindtap="openItem" aria-role="button" aria-label="{{item.name}}{{item.quantity > 1 ? '，×' + item.quantity : ''}}" hover-class="pb-slot--press" hover-stay-time="80">
-          <view wx:if="{{item.carol}}" class="pb-art pb-art--3d" aria-hidden="true"><cy-carol-item item="{{item.id}}" size="{{169}}" flat delay="{{item.delay}}" reduced-motion="{{reducedMotion}}" /></view><!-- 圣诞颂歌:格子里的东西轻轻漂着,每格错开 -->
+          <view wx:if="{{item.carol}}" class="pb-art pb-art--3d" aria-hidden="true"><cy-carol-item item="{{item.id}}" size="{{143}}" flat delay="{{item.delay}}" reduced-motion="{{reducedMotion}}" /></view><!-- 圣诞颂歌:格子里的东西轻轻漂着,每格错开 -->
           <image wx:elif="{{item.image}}" class="pb-art pb-art--img" src="{{item.image}}" mode="aspectFill" aria-hidden="true" />
           <image wx:elif="{{item.art}}" class="pb-art" src="{{item.art}}" mode="aspectFit" data-i="{{index}}" binderror="onArtError" aria-hidden="true" />
           <text wx:else class="pb-tile" aria-hidden="true">{{item.initial}}</text>

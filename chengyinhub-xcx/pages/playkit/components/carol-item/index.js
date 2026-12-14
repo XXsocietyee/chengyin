@@ -15,7 +15,7 @@ Component({
     delay: { type: Number, value: 0 },    // 漂浮错开的相位(秒,负数)
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { src: '', pos: C.framePos(C.FRONT), up: false, still: false },
+  data: { floatMs: FLOAT_MS, src: '', pos: C.framePos(C.FRONT), up: false, still: false },
   observers: {
     item(id) {
       this._drag = null;

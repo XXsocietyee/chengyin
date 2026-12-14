@@ -1,5 +1,5 @@
 <!-- 换道具时重建图片节点，避免上一张图的迟到错误触发新道具降级。 -->
-<view class="ci {{up ? 'up' : ''}} {{flat ? 'is-flat' : ''}} {{dark ? 'is-dark' : ''}} {{reducedMotion ? 'is-rm' : ''}}" style="--s:{{size}}rpx" bindtouchstart="onDown" bindtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onUp" aria-hidden="{{!turn}}" aria-label="{{still ? '道具图片' : '左右拖动转一转'}}">
+<view class="ci {{up ? 'up' : ''}} {{flat ? 'is-flat' : ''}} {{dark ? 'is-dark' : ''}} {{reducedMotion ? 'is-rm' : ''}}" style="--s:{{size}}rpx;--ci-float:{{floatMs}}ms" bindtouchstart="onDown" bindtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onUp" aria-hidden="{{!turn}}" aria-label="{{still ? '道具图片' : '左右拖动转一转'}}">
   <view class="ci__sh"></view>
   <view class="ci__f">
     <image wx:for="{{src ? [src] : []}}" wx:for-item="url" wx:key="*this" class="ci__i {{still ? 'ci__poster' : ''}}"

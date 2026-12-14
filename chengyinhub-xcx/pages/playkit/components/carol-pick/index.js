@@ -16,12 +16,16 @@ Component({
     ctx: { type: Object, value: null },
     look: { type: String, value: '' },
     busy: { type: Boolean, value: false },   // 页面上别的弹层 / 章节门 / 收尾开着:先等它关
+    blocked: { type: Boolean, value: false },
+    waiting: { type: Boolean, value: false },
     reducedMotion: { type: Boolean, value: false },
   },
   data: { show: false, cur: null, kicker: '', acts: [] },
   observers: {
     ctx(c) { if (c && c.run) this._onCtx(c); },
     busy(v) { if (!v) this._next(); },
+    blocked(v) { if (!v) this._next(); },
+    waiting(v) { if (!v) this._next(); },
   },
   lifetimes: {
     detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); },
@@ -53,10 +57,13 @@ Component({
     },
     /** 一次只一张:先把「拾到」存上(悄悄存,失败 15 秒后再试,不弹提示),存上了才弹,n / 6 按存下的算;页面忙就等 */
     _next() {
+      if (this._gone || this.data.blocked) return;
       if (this.data.busy || this._saving || this.data.show || this.data.cur) return;
+      if (this.data.waiting) { this.triggerEvent('drain'); return; }
       const it = this._ready;
       if (it) {
         this._ready = null;
+        this.triggerEvent('overlay', { active: true });
         const n = (this._res.found || []).length;
         this.setData({ show: true, cur: it, kicker: '拾得 · ' + Math.min(n, C.SIZE) + ' / ' + C.SIZE,
           acts: it.kind === 'key' ? [{ text: '放进背包', value: 'keep' }] : [{ text: '丢下', value: 'drop', ghost: true }, { text: '放进背包', value: 'keep' }] });
@@ -86,7 +93,15 @@ Component({
     },
     _emit() { this.triggerEvent('bag', C.view(this._res)); },
     onAct(e) {
+      if (!this.data.show) return;
       const v = e.detail && e.detail.value, cur = this.data.cur;
+      if (v === 'keep' && cur && !this.data.reducedMotion) {
+        this.createSelectorQuery().select('.cp-art').boundingClientRect((r) => {
+          if (!this._gone && r && r.width && this.data.cur && this.data.cur.id === cur.id) {
+            this.triggerEvent('stow', { id: cur.id, name: cur.name, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+          }
+        }).exec();
+      }
       if (v === 'drop' && cur) this._post(cur.id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + cur.name); });
       this._close();
     },
@@ -96,7 +111,7 @@ Component({
       if (!this.data.show) return;
       this.setData({ show: false });
       clearTimeout(this._t);
-      this._t = setTimeout(() => { this.setData({ cur: null }); this._next(); }, this.data.reducedMotion ? 0 : GAP_MS);
+      this._t = setTimeout(() => { this.setData({ cur: null }); this.triggerEvent('overlay', { active: false }); this._next(); }, this.data.reducedMotion ? 0 : GAP_MS);
     },
     /** 结局章里的开门选择:open = 库房里的圣诞,pass = 照常读幽灵的结局;服务端核对通关 + 拾到过钥匙 */
     door(act) { return this._post('key', act).then((ok) => { if (!ok) toast('门没打开，再试一次'); }); },

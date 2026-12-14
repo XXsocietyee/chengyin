@@ -28,7 +28,7 @@ Component({
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
   lifetimes: {
-    detached() { this._clear(); this._snowOff = true; this._swingOff = true; },
+    detached() { this._detached = true; this._clear(); this._snowOff = true; this._swingOff = true; },
   },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
@@ -137,10 +137,23 @@ Component({
     },
     /** 参加圣诞抽奖(xm-pop):app 标准底部卡(proto-sheet 中性浅卡)从按钮长出,收尾页压暗留在后面 */
     openLottery() {
-      if (this.data.lotShow && !this.data.lotOut) return;
-      const w = this.selectComponent && this.selectComponent('#xmasWish'); if (w && w.close) w.close();   // 业主 12-14:两张弹窗不叠
+      if (this.data.lotShow || this._lotPending) return;
+      const w = this.selectComponent && this.selectComponent('#xmasWish');
+      if (w && w.data && w.data.show) {
+        w.close();
+        this._lotPending = true;
+        this._later(() => {
+          this._lotPending = false;
+          if (this.data.stage === 'done') this._showLottery();
+        }, this.data.reducedMotion ? 0 : LOT_OUT_MS);
+        return;
+      }
+      this._showLottery();
+    },
+    _showLottery() {
       clearTimeout(this._lotT);
-      this.setData({ lotShow: true, lotOut: false });
+      // 夜间弹层挂载时已上报。即使玩家刚手动关掉它，切换卡片后也不重新挂载。
+      this.setData({ lotShow: true, lotOut: false, saveNotice: false, nightSeen: true });
       this._buzz();
     },
     /** 点空白 / 关闭 / 下拖 / 返回:先让卡收回(out),落定后卸载(同 list-sheet / map-popup 的 380ms) */
@@ -167,8 +180,9 @@ Component({
       } catch (e) { return null; }
     },
     openCards() {
+      if (this._lotPending || this.data.lotShow || this.data.saveNotice) return;
       const rm = this.data.reducedMotion;
-      this.setData({ stage: 'cards', cards: XP.readCards(), cardsOn: rm, cardsOut: false });
+      this.setData({ stage: 'cards', nightSeen: true, cards: XP.readCards(), cardsOn: rm, cardsOut: false });
       if (!rm) this._later(() => this.setData({ cardsOn: true }), 16);
     },
     backToDone() {
@@ -188,7 +202,16 @@ Component({
     /** 保存图片:只画白色照片卡(含抽奖码),存进相册 */
     saveLottery() { this._toAlbum(this._lotImage()); },
     _toAlbum(img) { img.then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
-      .then(() => { toast.success('已保存到相册'); this._buzz(); })
+      .then(() => {
+        if (this._detached) return;
+        this.setData({ saveNotice: true });
+        this.closeLottery();
+        this._later(() => {
+          if (this.data.lotShow) return;
+          toast.success('已保存到相册', { duration: 1800 }); this._buzz();
+          this._later(() => this.setData({ saveNotice: false }), 2000);
+        }, this.data.reducedMotion ? 0 : LOT_OUT_MS);
+      })
       .catch(() => toast('没能保存，请允许保存到相册')); },
     /** 返回(原型 xe-back):收起收尾层,离开游玩页 */
     goBack() { this.triggerEvent('close'); wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }); },

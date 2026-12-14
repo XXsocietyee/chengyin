@@ -1,6 +1,6 @@
 /* 插槽里的字照 proto-pop 星尘的 .pp__t / .pp__b(插槽内容吃本组件的样式);尺寸按原型 390 宽 px × 1.923 */
 :host { display: block; }
-.cp-art { display: flex; justify-content: center; margin: -27rpx 0 -42rpx; }
+.cp-art { display: flex; justify-content: center; margin: -8rpx 0 -12rpx; }
 .cp-t { display: block; margin: 19rpx 0; font-weight: 600; font-size: 42rpx; line-height: 1.35; letter-spacing: .01em; } /* ds-ok 原型定值(px×750/390) */
 .cp-b { display: block; text-align: center; font-size: 28rpx; line-height: 1.8; color: rgba(255,255,255,.92); } /* ds-ok 同 proto-pop 星尘 .pp__b */
 .cp-hint { display: block; margin-top: 19rpx; font-size: 25rpx; font-weight: 500; line-height: 1.4; color: rgba(235,236,245,.76); } /* ds-ok 同 proto-pop 星尘的次要字 */

@@ -159,7 +159,7 @@ if (typeof Component === 'function') Component({
       const carol = this.data.carol;
       const b = carol ? Object.assign({}, bag, { items: carolSlots(carol), capacity: carol.cap, used: carol.used }) : (bag || {});
       const items = toList(b.items);
-      const cap = Number(b.capacity) || 0, used = Number(b.used) || 0;
+      const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
@@ -167,7 +167,7 @@ if (typeof Component === 'function') Component({
       const pendingN = toList(b.pendingRows).length;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
       this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail, gridItems: items,
-        counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, empty: !items.length && !pendingN, pips: pips.length > 0 } });
+        counts: { items: items.length, found: used, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, empty: !items.length && !pendingN, pips: pips.length > 0 } });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
     carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */
@@ -287,6 +287,11 @@ if (typeof Component === 'function') Component({
         }, 520);
       }, 32);
       return true;
+    },
+    flyCarol(item) {
+      if (!this._attached || this.data.reducedMotion || this.data.fly || !item) return;
+      const fly = { id: item.id, name: item.name, carol: true, start: 'left:' + item.x + 'px;top:' + item.y + 'px;' };
+      this.setData({ fly, flyPhase: 'picked', flyTo: '' }, () => this._flyToBag());
     },
     _flyToBag() {
       if (!this._attached) return;

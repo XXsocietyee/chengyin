@@ -253,3 +253,137 @@ test('A12 用时按这一局的计时(暂停不算);A14 门的状态空值不算
   assert.match(item, /if \(!this\._gone && this\._vis\) this\.setData/)
   assert.match(item, /this\._io\.disconnect\(\)/)
 })
+
+// 组件夹具仅验证展示层事件，不发起拾得请求。
+function carolComponent(file) {
+  let def
+  const key = require.resolve('../../pages/' + file + '/index.js')
+  const prev = global.Component, behavior = global.Behavior
+  try {
+    global.Component = spec => { def = spec }
+    global.Behavior = spec => spec
+    delete require.cache[key]
+    require(key)
+  } finally {
+    delete require.cache[key]
+    if (prev) global.Component = prev
+    else delete global.Component
+    if (behavior) global.Behavior = behavior
+    else delete global.Behavior
+  }
+  return {
+    ...def.methods, observers: def.observers, data: { ...def.data },
+    setData(patch, cb) { Object.assign(this.data, patch); if (cb) cb() },
+  }
+}
+
+test('背包计数以发现过为准，丢弃不回退；非圣诞保持原容量', () => {
+  const c = carolComponent('playkit/components/proto-bag')
+  c.data.carol = { found: ['key', 'tile'], cap: 6, used: 1, bag: [{ id: 'key', name: '库房钥匙' }] }
+  const render = c.observers['bag, lookClass, nodes, city'].bind(c)
+  render({}, '', [], '')
+  assert.equal(c.data.counts.found, 2)
+  assert.equal(c.data.counts.items, 1)
+  assert.equal(c.data.pips.filter(Boolean).length, 2)
+  c.data.carol = null
+  render({ used: 1, capacity: 3 }, '', [], '')
+  assert.deepEqual(c.data.pips, [true, false, false])
+})
+
+test('只有确认放进背包才从弹窗中心飞入，减少动态效果时跳过', () => {
+  const c = carolComponent('playkit/components/carol-pick'), events = []
+  const q = { select() { return q }, boundingClientRect(cb) { cb({ left: 8, width: 80, top: 10, height: 50 }); return q }, exec() {} }
+  c.createSelectorQuery = () => q
+  c.triggerEvent = (name, detail) => events.push([name, detail])
+  c._close = () => { c.data.show = false }
+  c.data.cur = { id: 'key', name: '库房钥匙' }
+  c.data.show = true
+  c.onAct({ detail: { value: 'keep' } })
+  c.onAct({ detail: { value: 'keep' } })
+  c.data.show = true
+  c.data.reducedMotion = true
+  c.onAct({ detail: { value: 'keep' } })
+  assert.deepEqual(events, [['stow', { id: 'key', name: '库房钥匙', x: 48, y: 35 }]])
+})
+
+test('拾得卡在场时，退出确认和钟声排队去重；退出确认收起后才处理钟声', () => {
+  const page = {
+    ...require('../../pages/play/utils/xmas-play').methods(),
+    ...require('../../pages/play/utils/play-look').methods(),
+    data: { carol: true, leavePop: {} },
+    setData(patch) {
+      for (const [key, value] of Object.entries(patch)) {
+        if (key.startsWith('leavePop.')) this.data.leavePop[key.slice(9)] = value
+        else this.data[key] = value
+      }
+    },
+  }
+  let bells = 0
+  page._ringCarol = () => { bells++ }
+  page.onCarolOverlay({ detail: { active: true } })
+  page.openLeaveConfirm()
+  page.openLeaveConfirm()
+  assert.ok(page.data.carolWaiting && !page.data.leavePop.show)
+  assert.equal(page._queueCarol('bell'), true)
+  page.onCarolOverlay({ detail: { active: false } })
+  const c = carolComponent('playkit/components/carol-pick')
+  c.triggerEvent = name => { if (name === 'drain') page.drainCarol() }
+  c.data.waiting = true
+  c._next()
+  assert.equal(page.data.leavePop.show, true)
+  assert.equal(bells, 0)
+  c.data.busy = true
+  c._next()
+  assert.equal(bells, 0)
+  page.data.leavePop.show = c.data.busy = false
+  c._next()
+  assert.equal(bells, 1)
+  assert.equal(page.data.carolWaiting, false)
+})
+
+test('夜间提示先退出，才打开一次照片卡；不与收藏卡重叠', () => {
+  const c = carolComponent('play/components/xmas-finale')
+  c.data.stage = 'done'
+  const tasks = []
+  c._later = fn => tasks.push(fn)
+  c._buzz = () => {}
+  c.selectComponent = () => ({ data: { show: true }, close() {} })
+  c.openLottery()
+  c.openLottery()
+  c.openCards()
+  assert.equal(c.data.stage, 'done')
+  assert.ok(!c.data.lotShow)
+  assert.equal(tasks.length, 1)
+  tasks[0]()
+  assert.ok(c.data.lotShow && c.data.nightSeen)
+})
+
+test('关闭夜间提示后，打开再关闭照片卡不重复挂载或上报', () => {
+  const c = carolComponent('play/components/xmas-finale')
+  Object.assign(c.data, { stage: 'done', reducedMotion: true, info: { night: true } })
+  c._buzz = () => {}
+  c.selectComponent = () => ({ data: { show: false } })
+  c.openLottery()
+  c.closeLottery()
+  assert.ok(!c.data.lotShow && c.data.nightSeen)
+  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /!lotShow && !nightSeen/)
+})
+
+test('过时或已响过的钟声不阻塞后面的退出确认，圣诞混音不再另起钟声音轨', () => {
+  const gate = require('../../utils/xmas-gate')
+  const bell = gate.bell, calls = []
+  try {
+    gate.bell = (notify, sound) => { calls.push(sound) }
+    const page = {
+      ...require('../../pages/play/utils/xmas-play').methods(),
+      data: { carol: true, carolWaiting: true, themeBgmOn: true },
+      _carolWaiting: ['bell', 'leave'],
+      setData(patch) { Object.assign(this.data, patch) },
+    }
+    page.drainCarol()
+    assert.deepEqual(calls, [false])
+    assert.equal(page.data['leavePop.show'], true)
+    assert.equal(page.data.carolWaiting, false)
+    assert.deepEqual(page._carolWaiting, [])
+  } finally { gate.bell = bell }
+})
