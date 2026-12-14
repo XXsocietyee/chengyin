@@ -25,18 +25,14 @@ Component({
     detached() { this._gone = true; clearTimeout(this._t); },
   },
   methods: {
-    _req(url, data) {
-      return new Promise((resolve) => getApp().sendRequest({
-        url, method: 'POST', data, hideLoading: true, silentError: true,
-        success: (res) => resolve(res && res.code == 200 ? res.data || {} : null),
-        fail: () => { toast('网络不好，稍后再试'); resolve(null); },
-      }));
-    },
     _onCtx(c) {
       if (this._run !== String(c.run)) {
+        if (Date.now() < (this._wait || 0)) return;   // 上次没读到排程:退避后下一次 ctx 再读
         this._run = String(c.run); this._res = null; this._queue = []; this._prev = null;
-        this._req('/api/xmas-card/items', { routeSessionId: this._run }).then((res) => {
-          if (!res || this._gone || this._run !== String(c.run)) return;
+        C.req('/api/xmas-card/items', { routeSessionId: this._run }).then((res) => {
+          if (this._gone || this._run !== String(c.run)) return;
+          if (res._err !== undefined) { this._run = null; this._back = Math.min(60000, (this._back || 2500) * 2); this._wait = Date.now() + this._back; return; }
+          this._back = 0;
           this._res = res; this._emit(); this._onCtx(this.data.ctx || c);
         });
         return;
@@ -66,8 +62,10 @@ Component({
     },
     _post(id, act) {
       const place = String(((this.data.ctx || {}).place) || '');
-      return this._req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }).then((st) => {
-        if (!st || this._gone) return false;
+      const seq = this._seq = (this._seq || 0) + 1;   // 先发后到的旧回包不盖新的
+      return C.req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }).then((st) => {
+        if (st._err !== undefined || this._gone) return false;
+        if (seq !== this._seq) return true;
         this._res = Object.assign({}, this._res, st);
         this._emit();
         return true;

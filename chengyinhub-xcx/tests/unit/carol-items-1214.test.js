@@ -77,8 +77,8 @@ test('3D 物品走 OSS(xmas-end/items/),包里没有物品图', () => {
 
 test('到站:圣诞颂歌是一个弹窗,只有导航 / 我已到达,没有扫码;别的主题仍是原来的站卡', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{sheet\.show && carol && mode!=2\}\}"[^>]*bind:go="carolGo"/)
-  assert.match(wxml, /class="sheet [^"]*" wx:if="\{\{sheet\.show && !\(carol && mode!=2\)\}\}"/)
+  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{sheet\.show && carol && mode!=2 && carolSheet != sheet\.node\.nodeId\}\}"[^>]*bind:go="carolGo"/)
+  assert.match(wxml, /class="sheet [^"]*" wx:if="\{\{sheet\.show && !\(carol && mode!=2 && carolSheet != sheet\.node\.nodeId\)\}\}"/)
   const pop = read('pages/playkit/components/carol-arrive/index.wxml')
   assert.match(pop, /class="lk-pop ks"/)
   assert.match(pop, />导航</)
@@ -124,4 +124,46 @@ test('背包:圣诞颂歌的六格由 carol 属性占「物品」页,丢弃交�
 
 test('只用 motion token,不手写贝塞尔曲线', () => {
   for (const f of ['carol-end', 'carol-item', 'carol-pick', 'carol-arrive']) assert.doesNotMatch(read('pages/playkit/components/' + f + '/index.wxss'), /cubic-bezier/)
+})
+
+/* ---------- 审查修复 2026-12-14 ---------- */
+test('#2 排程第一次没读到:放开局号,退避后下一次 ctx 重读(2.5s 起翻倍,最多 60s)', () => {
+  const js = read('pages/playkit/components/carol-pick/index.js')
+  assert.match(js, /if \(Date\.now\(\) < \(this\._wait \|\| 0\)\) return;/)
+  assert.match(js, /if \(res\._err !== undefined\) \{ this\._run = null; this\._back = Math\.min\(60000, \(this\._back \|\| 2500\) \* 2\);/)
+})
+
+test('#8 拾得 / 丢下回包带序号,先发后到的旧回包不盖新的', () => {
+  const js = read('pages/playkit/components/carol-pick/index.js')
+  assert.match(js, /const seq = this\._seq = \(this\._seq \|\| 0\) \+ 1;/)
+  assert.match(js, /if \(seq !== this\._seq\) return true;/)
+})
+
+test('#3 重进走完的局:只圣诞颂歌、一局只放一次(本机按局记);没有排程直接收尾页;结尾时不弹拾得;分享前重读六件', () => {
+  const fin = read('pages/play/components/xmas-finale/index.js')
+  assert.match(fin, /if \(!XP\.isCarol\(String\(info\.runKey\)\.split\(':'\)\[0\]\) \|\| seen\[info\.runKey\]\) \{ this\.keepCard\(\); return; \}/)
+  assert.match(fin, /wx\.setStorageSync\(K, seen\)/)
+  const end = read('pages/playkit/components/carol-end/index.js')
+  assert.match(end, /\.then\(\(r\) => \(r && r\.plan \? this\._shelf\(r\) : this\.done\(\)\)\)/)
+  assert.match(end, /_toShare\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._share\(\); \}\);/)
+  assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{carol && carolCtx && !xmasFinale\.show\}\}"/)
+})
+
+test('#7 要申诉 / 改去别站 / 要现场核验时回原站卡;#12 到站完成就补发', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /carolSheet: guard && \(guard\.appealable \|\| \(guard\.fallbacks \|\| \[\]\)\[0\]\) \? guard\.nodeId : ''/)
+  assert.match(js, /'sheet\.node': node, carolSheet: node\.nodeId \}/)
+  assert.match(js, /this\.rebuild\(\); this\._carolTick\(\);/)
+})
+
+test('请求共用一处:网络失败提示一次,业务拒绝把原话交回', async () => {
+  let opts
+  global.getApp = () => ({ globalData: {}, sendRequest: (o) => { opts = o } })
+  const p = C.req('/api/xmas-card/items', { routeSessionId: 1 })
+  opts.success({ code: 500, msg: '没有找到这一局' })
+  assert.deepEqual(await p, { _err: '没有找到这一局' })
+  const q = C.req('/api/xmas-card/items', {})
+  opts.success({ code: 200, data: { plan: null } })
+  assert.deepEqual(await q, { plan: null })
+  global.getApp = () => ({ globalData: {} })
 })

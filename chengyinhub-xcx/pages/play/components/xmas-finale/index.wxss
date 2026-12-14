@@ -1,6 +1,6 @@
 /* 圣诞寻树 · 收尾(原型 xmasgame.css「end: papercut bauble」+「conclusion, final pass」+ round-3,1:1;px → rpx ×750/390)。
    只过渡 opacity / transform;减少动态效果(xf--rm)时一律不过渡。弹层不描边。 */
-.xe-back:not(.cy-pressed), .xe-btn:not(.cy-pressed), .xe-row:not(.cy-pressed), .xe-btn2:not(.cy-pressed), .xp-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.xe-back:not(.cy-pressed), .xp-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .xf { --xm-navy: #001028; --xm-paper: #FBF4E6; --xm-paper-ink: #7A1F26; --xm-ring: #E2B65A; --xm-cream: #F7F1E3; --xm-ink: #121833; --xm-night: #0B1026; --xm-sheet: #141A38; --xm-gold: #F2CC6B; --xm-brown: #4A3B22; --xm-brown2: #9A7A33; --xm-tile: #E9DFC8; --xm-card-ink: #1A2550; --xm-white: #FFFFFF; } /* ds-ok 原型 xmasgame.css 收尾色 */
 .xf { --xm-paper55: rgba(251, 244, 230, .55); --xm-paper70: rgba(251, 244, 230, .7); --xm-paper85: rgba(251, 244, 230, .85); --xm-sh50: rgba(0, 0, 0, .5); --xm-sh35: rgba(0, 0, 0, .35); --xm-shade05: rgba(10, 12, 28, .05); --xm-shade60: rgba(10, 12, 28, .6); --xm-shade78: rgba(10, 12, 28, .78); --xm-gold14: rgba(226, 182, 90, .14); --xm-gold50: rgba(226, 182, 90, .5); --xm-gold12: rgba(226, 182, 90, .12); --xm-goldt80: rgba(242, 204, 107, .8); --xm-goldt85: rgba(242, 204, 107, .85); --xm-cream14: rgba(247, 241, 227, .14); --xm-cream70: rgba(247, 241, 227, .7); --xm-ink70: rgba(244, 241, 234, .7); --xm-w07: rgba(255, 255, 255, .07); --xm-done-bg: rgba(8, 11, 28, .96); --xm-done-0: rgba(6, 8, 20, 0); } /* ds-ok 原型收尾半透明色 */
 .xf { --xm-r8: 15rpx; --xm-r10: 19rpx; --xm-r14: 27rpx; --xm-r16: 31rpx; --xm-r18: 35rpx; --xm-r22: 42rpx; --xm-r26: 50rpx; --xm-r28: 54rpx; --xm-f10h: 20rpx; --xm-f11: 21rpx; --xm-f12h: 24rpx; --xm-f13: 25rpx; --xm-f14: 27rpx; --xm-f15: 29rpx; --xm-f16: 31rpx; --xm-f19: 37rpx; --xm-f20: 38rpx; --xm-f21: 40rpx; --xm-f22: 42rpx; --xm-f30: 58rpx; } /* ds-ok 原型圆角 / 字号 px×750/390 */
@@ -58,11 +58,7 @@
 .xe-p { display: block; margin-top: 27rpx; font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
 .xe-sig { display: block; margin-top: 35rpx; font-size: var(--xe-f15); font-weight: 600; letter-spacing: 2rpx; }
 .xe-acts { width: 100%; margin-top: 12rpx; display: flex; flex-direction: column; gap: 19rpx; }
-.xe-btn { height: 100rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f16); font-weight: 600; }
 .xe-btn--gold { color: var(--xe-bg); background: var(--xe-gold); }
-.xe-btn2 { height: 92rpx; display: flex; align-items: center; justify-content: center; font-size: var(--xe-f15); color: var(--xe-w80); }
-.xe-row { height: 100rpx; padding: 0 31rpx; border-radius: var(--xe-r14); display: flex; align-items: center; justify-content: space-between; background: var(--xe-w07); font-size: var(--xe-f15); }
-.xe-v { display: flex; align-items: center; gap: 4rpx; color: var(--xe-w60); }
 
 /* 圣诞抽奖(xm-pop):外壳是 app 标准底部卡 components/proto-pop/sheet(neutral light:#F2F2F7 平涂、抓手、65rpx 圆角、42rpx 内边距、
    右上标准关闭),这里只排卡里的内容。全部纯色,不用渐变;白卡一层轻影托起。各块同宽、左右边对齐。

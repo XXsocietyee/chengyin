@@ -9,6 +9,7 @@
  *         final = 最后一章开头(还没弹过的全部依次弹,钥匙也在内)。
  * 只用在圣诞颂歌;别的主题不挂这一套。 */
 
+const toast = require('../../../utils/toast.js');
 const SIZE = 6;
 const FRAMES = 13;
 const FRONT = 6;   // 13 帧里正面那一帧
@@ -96,4 +97,13 @@ function pulseLine(d) {
   return trees ? '全国 ' + cities + ' 座城市 · 已点亮 ' + trees.toLocaleString('en-US') + ' 棵树' : '';
 }
 
-module.exports = { SIZE, FRAMES, FRONT, OSS_BASE, base, sprite, hero, framePos, dragFrame, progress, pending, due, view, photoRows, pulseLine };
+/** 圣诞颂歌这几个接口共用:200 → data;业务拒绝 → { _err: 原话 };网络失败 → 提示一次 + { _err: '' }(调用方不再弹) */
+function req(url, data) {
+  return new Promise((resolve) => getApp().sendRequest({
+    url, method: 'POST', data, hideLoading: true, silentError: true,
+    success: (res) => resolve(res && res.code == 200 ? (res.data || {}) : { _err: (res && res.msg) || '' }),
+    fail: () => { toast('网络不好，稍后再试'); resolve({ _err: '' }); },
+  }));
+}
+
+module.exports = { req, SIZE, FRAMES, FRONT, OSS_BASE, base, sprite, hero, framePos, dragFrame, progress, pending, due, view, photoRows, pulseLine };

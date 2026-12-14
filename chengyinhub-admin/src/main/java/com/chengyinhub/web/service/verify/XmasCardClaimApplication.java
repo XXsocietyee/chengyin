@@ -336,7 +336,8 @@ public class XmasCardClaimApplication {
         List<BusinessAuditEvent> rows = itemRows(mine);
         JSONObject plan = null;
         for (BusinessAuditEvent row : rows) if ("XMAS_ITEM_PLAN".equals(row.getAction())) plan = parse(row.getAfterJson());
-        if (plan == null) {
+        // 结束了还没有排程(1.03 走完的局 / 排程上线前走完):不补算,回 plan=null,客户端直接进收尾页
+        if (plan == null && Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(mine.run.getStatus())) {
             Map<String, Object> fresh = XmasCarolItems.plan(mine.run.getId(), memberId);
             record(mine, ITEM, "XMAS_ITEM_PLAN", ITEM, mine.run.getId(), "xmasitem-plan", JSON.toJSONString(fresh));
             BusinessAuditEvent saved = auditMapper.selectByDomainActionRequest(ITEM, mine.run.getId(), "XMAS_ITEM_PLAN", "xmasitem-plan");

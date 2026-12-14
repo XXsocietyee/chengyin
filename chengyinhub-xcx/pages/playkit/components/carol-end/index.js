@@ -35,28 +35,22 @@ Component({
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
     _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
-    _req(url, data) {
-      return new Promise((resolve) => getApp().sendRequest({
-        url, method: 'POST', data, hideLoading: true, silentError: true,
-        success: (res) => resolve(res && res.code == 200 ? (res.data || {}) : { _err: (res && res.msg) || '' }),
-        fail: () => { toast('网络不好，稍后再试'); resolve({ _err: '' }); },
-      }));
-    },
     _start(info) {
       const photos = (info.photos || []).filter(Boolean);
       const meta = [info.city, '圣诞颂歌', info.date].filter(Boolean).join(' · ');
       this.setData({ pages: photos.length ? ['items', 'photos', 'wishes'] : ['items', 'wishes'], rows: C.photoRows(photos), picks: photos.slice(0, 5),
         km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
       const run = info.routeSessionId;
-      if (!run) { this._shelf({}); return; }
-      this._req('/api/xmas-card/items', { routeSessionId: run }).then((r) => this._shelf(r && !r._err ? r : {}));
-      this._req('/api/xmas-card/wishes', { routeSessionId: run }).then((r) => {
+      if (!run) { this.done(); return; }
+      // 没有排程(老后端 / 排程上线前走完的局)= 不放三页,也不出留一句,直接收尾页
+      C.req('/api/xmas-card/items', { routeSessionId: run }).then((r) => (r && r.plan ? this._shelf(r) : this.done()));
+      C.req('/api/xmas-card/wishes', { routeSessionId: run }).then((r) => {
         const list = ((r && r.list) || []).map((w, k) => ({ k, text: w.text || '', photo: w.photo || '', from: gate.cityName(w.cityCode) }));
         this.setData({ wishes: list });
       });
       // 先报这一局跟了哪个幽灵(一局一次),回全国读数;没有结局码就只读数(原来在「树下留一句」弹窗里)
       const mine = info.endingKey;
-      this._req(mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', mine ? { routeSessionId: run, ending: info.endingKey } : {})
+      C.req(mine ? '/api/xmas-card/ending' : '/api/xmas-card/pulse', mine ? { routeSessionId: run, ending: info.endingKey } : {})
         .then((d) => this.setData({ pulse: d && !d._err ? C.pulseLine(d) : '' }));
     },
     _shelf(res) {
@@ -116,7 +110,7 @@ Component({
       if (!text && !pick) { toast('写一句或挑一张照片'); return; }
       if (!info.routeSessionId) { toast('这一局还没连上，稍后再试'); return; }
       this.setData({ busy: true });
-      this._req('/api/xmas-card/wish', { routeSessionId: info.routeSessionId, text, to, photo: pick }).then((r) => {
+      C.req('/api/xmas-card/wish', { routeSessionId: info.routeSessionId, text, to, photo: pick }).then((r) => {
         this.setData({ busy: false });
         if (r._err !== undefined) { if (r._err) toast(r._err); return; }
         toast(to === 'self' ? '收好了，明年见' : '放到树下了');
@@ -133,8 +127,13 @@ Component({
     },
     /* ---------- 分享:六格依次亮起;都找到过才解锁(锁淡出、按钮轻弹一下) ---------- */
     _toShare() {
-      if (this.data.shareShow) return;
+      if (this.data.shareShow || this._sharing) return;
+      this._sharing = true;
       this._closeMsg();
+      // 分享前再读一次六件(背包里刚丢 / 结局前刚补齐的都算上)
+      C.req('/api/xmas-card/items', { routeSessionId: (this.data.info || {}).routeSessionId }).then((r) => { if (r && r.items) this._shelf(r); this._share(); });
+    },
+    _share() {
       const n = this.data.shelf.length, open = this.data.left === 0, rm = this.data.reducedMotion;
       this.setData({ shareShow: true, shareOut: false, shareLit: rm ? n : 0, locked: !(rm && open), pop: false });
       if (rm) return;

@@ -7032,7 +7032,7 @@ Page({
           const node = that._nodeById(Number(nodeId));
           if (!node) return;
           that._compassCheckResume = { nodeId: node.nodeId, owner: that._playOwner, sessionKey: that._sessionKey() };
-          that.setData({ 'sheet.show': true, 'sheet.node': node });
+          that.setData({ 'sheet.show': true, 'sheet.node': node, carolSheet: node.nodeId });
           that._probeJourneyCheck(node);
         }
         else if (that._handleRouteConflict(r, 'arrive', nodeId)) return;
@@ -7044,7 +7044,7 @@ Page({
           const guard = arrivalGuardView.project(r, nodeId, arrivalRequestId);
           // U05-01/02:稳定原因码 + 服务端批准的替代站(只列本局真实、未完成的节点)
           if (guard) Object.assign(guard, arrivalReading.rejection(r, that.data.nodes));
-          that.setData({ arrivalGuard: guard });
+          that.setData({ arrivalGuard: guard, carolSheet: guard && (guard.appealable || (guard.fallbacks || [])[0]) ? guard.nodeId : '' });   // 圣诞颂歌要申诉 / 改去别站时回原站卡,不在弹窗里打转
           if (guard && guard.appealable && guard.appealBizType === 'play_arrive_guard') {
             try { that._ensureGuardAppeal().reference(guard); } catch (error) { that.diegetic(error.message); }
           }
@@ -8179,7 +8179,7 @@ Page({
       'sheet.show': false
     }, () => {
       if (!effectsCurrent()) return;
-      this.rebuild();
+      this.rebuild(); this._carolTick();   // 圣诞颂歌:到站完成即补发这一段该拾的
       if (afterProfile) this._showStartState(startStateRows(routeState, this._vitalsOn));
       setTimeout(() => { if (effectsCurrent()) this._animateCompletedSegment(nodes, nodeId); }, 0);
       this._triggerCelebration('task-complete');

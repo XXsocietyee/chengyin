@@ -42,7 +42,7 @@
 
   <view class="ce-foot">
     <view class="ce-dots"><view wx:for="{{pages}}" wx:key="*this" class="ce-dot" data-i="{{index}}" bindtap="pageTo" aria-role="button" aria-label="第 {{index + 1}} 页" hover-class="ce-on"><view class="ce-dot__v {{index === at ? 'on' : ''}}"></view></view></view>
-    <view class="ce-go" bindtap="next" aria-role="button" aria-label="{{at === pages.length - 1 ? '结束' : '继续'}}" hover-class="ce-on">{{at === pages.length - 1 ? '结束' : '继续'}}</view>
+    <view class="ce-go" bindtap="next" aria-role="button" hover-class="ce-on">{{at === pages.length - 1 ? '结束' : '继续'}}</view>
   </view>
 
   <!-- 点一件 → 整屏转着看 -->
@@ -58,15 +58,15 @@
   <proto-sheet wx:if="{{msgShow}}" show="{{msgShow}}" out="{{msgOut}}" neutral kicker="留一句" mask-id="ceMsgMask" reduced-motion="{{reducedMotion}}" bind:close="skipMsg">
     <view class="ce-m ce-m-tapsurface" catchtap="noop" hover-class="none">
       <view class="ce-m__seg" role="tablist">
-        <view class="ce-m__o {{to === 'self' ? 'is-on' : ''}}" data-to="self" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'self'}}" aria-label="给明年的自己" hover-class="ce-on">给明年的自己</view>
-        <view class="ce-m__o {{to === 'other' ? 'is-on' : ''}}" data-to="other" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'other'}}" aria-label="给陌生人" hover-class="ce-on">给陌生人</view>
+        <view class="ce-m__o {{to === 'self' ? 'is-on' : ''}}" data-to="self" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'self'}}" hover-class="ce-on">给明年的自己</view>
+        <view class="ce-m__o {{to === 'other' ? 'is-on' : ''}}" data-to="other" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'other'}}" hover-class="ce-on">给陌生人</view>
       </view>
       <textarea class="ce-m__in" value="{{text}}" maxlength="40" placeholder="{{to === 'self' ? '写给明年的自己' : '写给另一座城市的陌生人'}}" placeholder-class="ce-m__ph" bindinput="onInput" aria-label="留一句" />
       <view wx:if="{{picks.length}}" class="ce-m__phs">
         <view wx:for="{{picks}}" wx:key="*this" class="ce-m__t {{item === pick ? 'on' : ''}}" data-src="{{item}}" catchtap="togglePick" aria-role="checkbox" aria-checked="{{item === pick}}" aria-label="一起放这张照片" hover-class="ce-on"><image class="ce-m__ti" src="{{item}}" mode="aspectFill" /></view>
       </view>
-      <view class="ce-m__send {{(text || pick) && !busy ? '' : 'is-busy'}}" catchtap="send" aria-role="button" aria-disabled="{{!(text || pick) || busy}}" aria-label="{{to === 'self' ? '收好' : '放到树下'}}" hover-class="ce-on">{{busy ? '正在放…' : (to === 'self' ? '收好' : '放到树下')}}</view>
-      <view class="ce-m__skip" catchtap="skipMsg" aria-role="button" aria-label="跳过" hover-class="ce-on">跳过</view>
+      <view class="ce-m__send {{(text || pick) && !busy ? '' : 'is-busy'}}" catchtap="send" aria-role="button" aria-disabled="{{!(text || pick) || busy}}" hover-class="ce-on">{{busy ? '正在放…' : (to === 'self' ? '收好' : '放到树下')}}</view>
+      <view class="ce-m__skip" catchtap="skipMsg" aria-role="button" hover-class="ce-on">跳过</view>
     </view>
   </proto-sheet>
 
@@ -87,7 +87,7 @@
         <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>还差 {{left}} 件</text></view>
         <text class="ce-x__b">{{busy ? '正在画…' : '保存图片'}}</text>
       </view>
-      <view class="ce-x__done" catchtap="done" aria-role="button" aria-label="完成" hover-class="ce-on">完成</view>
+      <view class="ce-x__done" catchtap="done" aria-role="button" hover-class="ce-on">完成</view>
     </view>
   </proto-sheet>
   <canvas type="2d" id="ceCanvas" class="ce-canvas" />

@@ -8,6 +8,6 @@
       <view wx:if="{{node.metaLine}}" class="ks__lede lk-dim lk-story">{{node.metaLine}}</view>
       <view wx:if="{{far || node.distText}}" class="ks__row lk-line"><text class="ks__v">{{far || node.distText + (node.walkText ? ' · ' + node.walkText + ' 分钟步行' : '')}}</text></view>
     </view>
-    <view class="ks__f ca-f"><view wx:if="{{node.lat && node.lng}}" class="lk-btn lk-btn--ghost" bindtap="nav" aria-role="button" aria-label="导航到{{node.name}}" hover-class="ca-on">导航</view><view class="lk-btn lk-btn--primary" bindtap="go" aria-role="button" aria-label="我已到达" hover-class="ca-on">我已到达</view></view>
+    <view class="ks__f ca-f"><view wx:if="{{node.lat && node.lng}}" class="lk-btn lk-btn--ghost" bindtap="nav" aria-role="button" aria-label="导航到{{node.name}}" hover-class="ca-on">导航</view><view class="lk-btn lk-btn--primary" bindtap="go" aria-role="button" hover-class="ca-on">我已到达</view></view>
   </view>
 </view>

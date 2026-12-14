@@ -23,7 +23,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, pagesLine: '', lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
+  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, pagesLine: '', lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -111,17 +111,24 @@ Component({
       this.setData({ flip: true, swing: false });
       this._later(() => this._pages(), 420);   // 业主 12-14:花环之后是结尾三页(拾得 / 照片 / 祝福)→ 留一句 → 分享 → 收尾页
     },
+    /** 结尾三页只给圣诞颂歌的局,一局只放一次(本机按局记下):重进已走完的局、1.03 走完的局直接收尾页 */
     _pages() {
+      const info = this.data.info || {}, K = 'cy_carol_end_v1';
+      let seen = {};
+      try { seen = wx.getStorageSync(K) || {}; } catch (e) { /* 读不到当没放过 */ }
+      if (!XP.isCarol(String(info.runKey).split(':')[0]) || seen[info.runKey]) { this.keepCard(); return; }
+      seen[info.runKey] = 1;
+      try { wx.setStorageSync(K, seen); } catch (e) { /* 存不下:下次重进再放一遍 */ }
+      this.setData({ stage: 'pages', navTop: this._nav(), pagesLine: XE.view(info).line });
+    },
+    _nav() {
       let navTop = 52;
       try { const mb = wx.getMenuButtonBoundingClientRect(); if (mb && mb.top) navTop = mb.top; } catch (e) { /* 取不到胶囊就按原型 52px */ }
       XE.ensureFont();
-      this.setData({ stage: 'pages', navTop, pagesLine: XE.view(this.data.info || {}).line });
+      return navTop;
     },
     keepCard() {
-      const info = this.data.info || {};
-      let navTop = 52;
-      try { const mb = wx.getMenuButtonBoundingClientRect(); if (mb && mb.top) navTop = mb.top; } catch (e) { /* 取不到胶囊就按原型 52px */ }
-      XE.ensureFont();
+      const info = this.data.info || {}, navTop = this._nav();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
         ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen()), (info.tiles || []).map((t) => t.src)) });
