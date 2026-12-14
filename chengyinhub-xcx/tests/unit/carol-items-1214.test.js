@@ -58,6 +58,28 @@ test('13 帧转动图:正面第 6 帧,每 14px 一帧,夹在 0–12', () => {
   assert.equal(C.dragFrame(6, 500), 12)
 })
 
+test('道具拖动只更新位置，接着上次的帧转动，切换道具取消旧手势', () => {
+  const saved = global.Component
+  let def
+  global.Component = d => { def = d }
+  try { require('../../pages/playkit/components/carol-item/index.js') } finally { global.Component = saved }
+  const updates = []
+  const item = { ...def.methods, data: { turn: true, reducedMotion: true }, setData: d => updates.push(d) }
+  const touch = clientX => ({ touches: [{ clientX }] })
+  def.lifetimes.attached.call(item)
+  item.onDown(touch(0))
+  item.onMove(touch(28))
+  item.onMove(touch(28))
+  item.onUp()
+  item.onDown(touch(0))
+  item.onMove(touch(14))
+  assert.deepEqual(updates, [{ pos: C.framePos(8) }, { pos: C.framePos(9) }])
+  def.observers.item.call(item, 'key')
+  item.onMove(touch(42))
+  assert.equal(updates.length, 3)
+  assert.equal(updates[2].pos, C.framePos(C.FRONT))
+})
+
 test('照片方阵 9 张以内 3 列、16 张以内 4 列;全国读数读不到不写 0', () => {
   assert.equal(C.photoRows(['a', 'b', 'c', 'd']).length, 2)
   assert.equal(C.photoRows(['a', 'b', 'c', 'd'])[1].cells.length, 3)

@@ -44,7 +44,7 @@
 /* 播放 / 暂停:换的时候旧的缩成一点、新的带一点回弹长出来 */
 .wp__gl { opacity: 0; transform: scale(.5); transition: opacity calc(.18s * var(--ms, 1)) var(--cy-ease-out), transform calc(.38s * var(--ms, 1)) var(--cy-ease-spring); }
 .wp__gl.is-cur { opacity: 1; transform: none; }
-.wp__bar { width: 9rpx; height: 30rpx; margin: 0 4rpx; border-radius: 3rpx; background: currentColor; }
+.wp__bar { width: 9rpx; height: 30rpx; margin: 0 4rpx; border-radius: 3rpx; background: currentColor; } /* ds-ok 暂停图标竖条圆角 */
 .wp__tri { width: 28rpx; height: 32rpx; margin-left: 7rpx; background: currentColor; clip-path: polygon(6% 3%, 97% 50%, 6% 97%); }
 
 /* 水(沙漏):收成圆之后才有。水位 = 本章旁白还剩多少 —— 开头是满的,念到章末流空;模板把 .wp__water 往下推(machine.level),只动 transform;水色很淡,满的时候按钮看上去仍是白的。

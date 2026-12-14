@@ -109,6 +109,11 @@ class XmasCardClaimApplicationTest {
         assertFalse(app.issue(0L, SESSION).isSuccess(), "未登录");
         assertFalse(app.issue(PLAYER, null).isSuccess());
         topic.setLookJson("{\"style\":\"PAPER\",\"palette\":\"RED\"}");
+        assertTrue(app.issue(PLAYER, SESSION).isSuccess(), "圣诞颂歌路线由主题 ID 识别，不依赖配色");
+        long plainTopic = TOPIC + 1;
+        topic.setId(plainTopic);
+        run.setTopicId(plainTopic);
+        when(topics.selectCmsTopicById(plainTopic)).thenReturn(topic);
         assertFalse(app.issue(PLAYER, SESSION).isSuccess(), "普通主题没有圣诞卡");
         topic.setCreateBy(XmasCardClaimApplication.SEED_MARK);
         assertTrue(app.issue(PLAYER, SESSION).isSuccess(), "looks 线接通前按种子标记认");

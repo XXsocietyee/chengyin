@@ -15,12 +15,17 @@ Component({
     delay: { type: Number, value: 0 },    // 漂浮错开的相位(秒,负数)
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { src: '', pos: C.framePos(C.FRONT), f: C.FRONT, up: false },
+  data: { src: '', pos: C.framePos(C.FRONT), up: false },
   observers: {
-    item(id) { this.setData({ src: id ? C.sprite(id) : '', f: C.FRONT, pos: C.framePos(C.FRONT) }); },
+    item(id) {
+      this._drag = null;
+      this._f = C.FRONT;
+      this.setData({ src: id ? C.sprite(id) : '', pos: C.framePos(C.FRONT) });
+    },
   },
   lifetimes: {
     attached() {
+      this._f = C.FRONT;
       if (this.data.item && !this.data.src) this.setData({ src: C.sprite(this.data.item) });
       if (this.data.reducedMotion) return;
       // 漂浮:每 5.2s 换一个端点;delay(负秒)错开各件的节奏
@@ -36,13 +41,15 @@ Component({
     onDown(e) {
       if (!this.data.turn) return;
       const t = e.touches && e.touches[0];
-      this._drag = t ? { x: t.clientX, f: this.data.f } : null;
+      this._drag = t ? { x: t.clientX, f: this._f } : null;
     },
     onMove(e) {
       const d = this._drag, t = e.touches && e.touches[0];
       if (!d || !t) return;
       const f = C.dragFrame(d.f, t.clientX - d.x);
-      if (f !== this.data.f) this.setData({ f, pos: C.framePos(f) });
+      if (f === this._f) return;
+      this._f = f;
+      this.setData({ pos: C.framePos(f) });
     },
     onUp() { this._drag = null; },
   },
