@@ -727,7 +727,8 @@ Page({
   _glassBg(lo, hi, mix) {
     const list = this.data.ticketList || [];
     const a = (list[lo] && list[lo].wImg) || '', b = (list[hi] && list[hi].wImg) || '';
-    this.setData({ gbgA: a, gbgB: b, gbgMix: Math.round(mix * 100) / 100 });
+    const m = a === b ? 0 : Math.round(mix * 100) / 100, d = this.data;   // 两张同一封面(圣诞票都是)不用渐变;没变就不过桥
+    if (d.gbgA !== a || d.gbgB !== b || d.gbgMix !== m) this.setData({ gbgA: a, gbgB: b, gbgMix: m });
   },
   _glassReveal() {
     if (this._glassRevealing) return;

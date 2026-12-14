@@ -22,6 +22,7 @@ const NUDGE_STEP = 48 / 560;
 const NUDGE_MS = 240;
 const NUDGE_DELAY = 600;
 const NO_IMG_TINT = [0.16, 0.17, 0.2];
+const NO_IMG = { tint: NO_IMG_TINT, crop: [0, 0, 1, 1], hasImg: false, smallTexel: [1, 1] };
 const INK = '#fff'; /* ds-ok: 画布上的卡面白字,2D 画布读不到 CSS token */
 
 const VS_QUAD = 'attribute vec2 aPos;void main(){gl_Position=vec4(aPos,0.,1.);}';
@@ -36,7 +37,7 @@ const FS_CARD = [
   'varying vec2 vUV;',
   'uniform sampler2D uImg;uniform sampler2D uSmall;uniform sampler2D uText;',
   'uniform vec4 uCrop;uniform vec2 uSize;uniform vec2 uTexel;uniform float uRad;uniform float uPx;',
-  'uniform float uAlpha;uniform float uGray;uniform float uHasImg;uniform float uHasText;uniform vec3 uTint;',
+  'uniform float uAlpha;uniform float uGray;uniform float uHasImg;uniform vec3 uTint;',
   'vec3 blurSmall(vec2 uv){',
   '  vec3 c=vec3(0.);float w=0.;',
   '  for(int y=-2;y<=2;y++){for(int x=-2;x<=2;x++){',
@@ -50,14 +51,13 @@ const FS_CARD = [
   '  if(m<=0.){discard;}',
   '  vec3 col;',
   '  if(uHasImg>.5){',
-  '    vec3 sharp=texture2D(uImg,uCrop.xy+vUV*uCrop.zw).rgb;',
-  '    vec3 soft=blurSmall(vUV);',
-  '    col=mix(sharp,soft,smoothstep(.38,.86,vUV.y));',
+  '    col=texture2D(uImg,uCrop.xy+vUV*uCrop.zw).rgb;',
+  '    if(vUV.y>.38){col=mix(col,blurSmall(vUV),smoothstep(.38,.86,vUV.y));}',
   '  }else{col=mix(uTint*1.5,uTint*.7,vUV.y);}',
   '  float t=vUV.y;',
   '  float ta=t<.4?0.:(t<.64?(t-.4)/.24*.5:.5+(t-.64)/.36*.42);',
   '  col=mix(col,uTint,ta);',
-  '  if(uHasText>.5){vec4 tx=texture2D(uText,vUV);col=mix(col,tx.rgb,tx.a);}',
+  '  vec4 tx=texture2D(uText,vUV);col=mix(col,tx.rgb,tx.a);',
   '  float l=dot(col,vec3(.299,.587,.114));col=mix(col,vec3(l),uGray);',
   '  float a=m*uAlpha;gl_FragColor=vec4(col*a,a);',
   '}'
@@ -233,7 +233,8 @@ class GlassDeck {
     this.card = opts.card;
     this.slot = opts.card.w + (opts.gap || 12);
     this.cards = [];
-    this.res = {};               // key → { img, small, text, tint, crop, hasImg }
+    this.res = {};               // 票 key → { sig, text }:卡面字;视野外的停下来再一帧画一张(warm)
+    this.imgs = {};              // 封面地址 → { img, small, tint, crop, hasImg }:同一张封面多张票共用,只读一次、只传一次 GPU
     this.scroll = 0; this.target = 0; this.velocity = 0; this.prevScroll = 0; this.energy = 0; this.moveIdle = 0;
     this.index = 0; this.n = 0; this.wrapOn = false;
     this.drag = null; this.flip = { on: false, rot: 0, anim: null, side: 0 }; this.sideAlpha = 1;
@@ -241,7 +242,7 @@ class GlassDeck {
     this.last = 0; this.raf = false; this.dead = false; this.bgSent = '';
     this.pending = 0;
 
-    this.pCard = program(gl, VS_CARD, FS_CARD, ['uImg', 'uSmall', 'uText', 'uCrop', 'uSize', 'uTexel', 'uRad', 'uPx', 'uAlpha', 'uGray', 'uHasImg', 'uHasText', 'uTint']);
+    this.pCard = program(gl, VS_CARD, FS_CARD, ['uImg', 'uSmall', 'uText', 'uCrop', 'uSize', 'uTexel', 'uRad', 'uPx', 'uAlpha', 'uGray', 'uHasImg', 'uTint']);
     this.pBg = program(gl, VS_QUAD, FS_BG, ['uA', 'uB', 'uMix', 'uRes', 'uTexel', 'uSx', 'uHasA', 'uHasB', 'uTintA', 'uTintB']);
     this.pLens = program(gl, VS_QUAD, FS_LENS, ['uTex', 'uRes', 'uCenter', 'uSize', 'uAspect', 'uRimStart', 'uMagnify', 'uDispersion', 'uClearCenter', 'uClearSize', 'uClear', 'uClearRadius', 'uClearFeather', 'uBandY', 'uBandH']);
     this.aCard = { pos: gl.getAttribLocation(this.pCard.p, 'aPos'), w: gl.getAttribLocation(this.pCard.p, 'aW'), uv: gl.getAttribLocation(this.pCard.p, 'aUV') };
@@ -271,14 +272,16 @@ class GlassDeck {
     const keep = {};
     this.cards = (list || []).map(c => ({ key: c.wKey, title: c.wTitle || '', sub: c.wSub || '', tag: c.wTag || '', img: c.wImg || '', locked: !!c.wLocked }));
     this.cards.forEach(c => {
-      const sig = c.title + '|' + c.sub + '|' + c.tag + '|' + c.img;
-      keep[c.key] = true;
+      const sig = c.title + '|' + c.sub + '|' + c.tag;
+      keep[c.key] = keep[c.img] = true;
       const r = this.res[c.key];
+      if (c.img && !this.imgs[c.img]) this.loadImg(c.img);
       if (r && r.sig === sig) return;
       if (r) this.freeRes(r);
-      this.res[c.key] = this.buildRes(c, sig);
+      this.res[c.key] = { sig };
     });
     Object.keys(this.res).forEach(k => { if (!keep[k]) { this.freeRes(this.res[k]); delete this.res[k]; } });
+    Object.keys(this.imgs).forEach(k => { if (!keep[k]) { this.freeRes(this.imgs[k]); delete this.imgs[k]; } });
     this.n = this.cards.length;
     this.wrapOn = this.n >= 3;
     const i = clamp(index | 0, 0, Math.max(0, this.n - 1));
@@ -296,19 +299,14 @@ class GlassDeck {
     r.dead = true;
     [r.img, r.small, r.text].forEach(t => { if (t) gl.deleteTexture(t); });
   }
-  buildRes(c, sig) {
-    const r = { sig, img: null, small: null, text: null, tint: NO_IMG_TINT, crop: [0, 0, 1, 1], hasImg: false, smallTexel: [1 / SMALL_W, 1 / SMALL_W] };
-    this.drawText(r, c);
-    if (c.img) {
-      this.pending++;
-      this.o.loadImage(c.img, img => {
-        this.pending--;
-        if (r.dead || this.dead || !img || !(img.width > 0)) { this.kick(); return; }
-        this.attachImage(r, img);
-        this.kick();
-      });
-    }
-    return r;
+  loadImg(src) {
+    const r = this.imgs[src] = Object.assign({}, NO_IMG);
+    this.pending++;
+    this.o.loadImage(src, img => {
+      this.pending--;
+      if (!r.dead && !this.dead && img && img.width > 0) this.attachImage(r, img);
+      this.kick();
+    });
   }
   attachImage(r, img) {
     const gl = this.gl, cw = this.card.w, ch = this.card.h;
@@ -415,6 +413,7 @@ class GlassDeck {
   touchEnd(x, y, t, cancelled) {
     const d = this.drag;
     this.drag = null;
+    this.warm();
     if (!d) return;
     const dx = x - d.x0, dy = y - d.y0;
     if (!d.on) {
@@ -533,7 +532,7 @@ class GlassDeck {
     this.sendBg();
     if (this.wrapOn && !this.drag && !busy && this.n) { const m = mod(this.scroll, this.n); this.target += m - this.scroll; this.scroll = this.prevScroll = m; }
     this.draw();
-    if (busy || this.drag || this.pending) this.kick(); else this.last = 0;
+    if (busy || this.drag) this.kick(); else { this.last = 0; this.warm(); }   // 等封面不空转:图到了 loadImg 自己 kick
   }
   /* 背景随拖动渐变(参考 getBackgroundOpacity):当前位置落在 lo 与 hi 两张之间,hi 的不透明度 = smoothstep(小数部分)。
      只在两张换了或比例变了 ≥ .04 时回调,一次滑动最多二十来次 setData */
@@ -554,6 +553,17 @@ class GlassDeck {
     if (last && last.lo === lo && last.hi === hi && Math.abs(last.mix - mix) < 0.04 && !(mix === 0 && last.mix !== 0)) return;
     this.bgSent = { lo, hi, mix };
     this.o.onBg(lo, hi, mix);
+  }
+  /* 视野外的卡面字(每张一次 2D 画布读回 + 上传)不在进页那一刻全画:停下来后一帧画一张,一动就让路 */
+  warm() {
+    if (this.warming || this.dead || this.cards.every(k => this.res[k.key].text)) return;
+    this.warming = true;
+    this.o.requestFrame(() => {
+      this.warming = false;
+      if (this.dead || this.raf || this.drag) return;   // 动起来了:这一段停下时 frame 收尾会再叫
+      const c = this.cards.find(k => !this.res[k.key].text);
+      if (c) { this.drawText(this.res[c.key], c); this.warm(); }
+    });
   }
   stepSpring(elapsed) {
     if (this.scroll === this.target && this.velocity === 0) return false;
@@ -624,7 +634,7 @@ class GlassDeck {
     if (this.n) {
       const p = this.bgPair();
       mix = p.mix;
-      a = this.res[this.cards[p.lo].key]; b = this.res[this.cards[p.hi].key];
+      a = this.imgs[this.cards[p.lo].img]; b = this.imgs[this.cards[p.hi].img];
     }
     const bind = (unit, r, u, uh, ut) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -646,8 +656,8 @@ class GlassDeck {
   drawCard(i, scale) {
     const gl = this.gl, W = this.W, H = this.H, c = this.card;
     const card = this.cards[mod(i, this.n)];
-    const r = this.res[card.key];
-    if (!r) return;
+    const tx = this.res[card.key], r = this.imgs[card.img] || NO_IMG;
+    if (!tx.text) this.drawText(tx, card);
     const centre = Math.abs(i - this.scroll) < 0.5;
     let alpha = centre ? 1 : this.sideAlpha;
     let rot = 0;
@@ -686,7 +696,7 @@ class GlassDeck {
     gl.enableVertexAttribArray(this.aCard.uv); gl.vertexAttribPointer(this.aCard.uv, 2, gl.FLOAT, false, 20, 12);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, r.img || this.blank); gl.uniform1i(P.u.uImg, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, r.small || this.blank); gl.uniform1i(P.u.uSmall, 1);
-    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, r.text || this.blank); gl.uniform1i(P.u.uText, 2);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tx.text); gl.uniform1i(P.u.uText, 2);
     gl.uniform4f(P.u.uCrop, r.crop[0], r.crop[1], r.crop[2], r.crop[3]);
     gl.uniform2f(P.u.uSize, c.w, c.h);
     gl.uniform2f(P.u.uTexel, r.smallTexel[0], r.smallTexel[1]);
@@ -695,7 +705,6 @@ class GlassDeck {
     gl.uniform1f(P.u.uAlpha, alpha * (card.locked ? 0.55 : 1));
     gl.uniform1f(P.u.uGray, card.locked ? 1 : 0);
     gl.uniform1f(P.u.uHasImg, r.hasImg ? 1 : 0);
-    gl.uniform1f(P.u.uHasText, r.text ? 1 : 0);
     gl.uniform3f(P.u.uTint, r.tint[0], r.tint[1], r.tint[2]);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.disableVertexAttribArray(this.aCard.w); gl.disableVertexAttribArray(this.aCard.uv);
@@ -709,8 +718,8 @@ class GlassDeck {
   }
   destroy() {
     this.dead = true;
-    Object.keys(this.res).forEach(k => this.freeRes(this.res[k]));
-    this.res = {};
+    [this.res, this.imgs].forEach(m => Object.keys(m).forEach(k => this.freeRes(m[k])));
+    this.res = {}; this.imgs = {};
     const gl = this.gl;
     [this.fbTex, this.blank].forEach(t => gl.deleteTexture(t));
     gl.deleteFramebuffer(this.fb);
