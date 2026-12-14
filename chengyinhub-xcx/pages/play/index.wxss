@@ -1710,8 +1710,8 @@ page { background: var(--cy-color-bg-page); }
 .life-arc__row{ display:flex; justify-content:space-between; gap:24rpx; padding:14rpx 0; border-bottom:1rpx solid rgba(255,255,255,.08); } /* ds-ok 表格发丝 */
 .life-arc__l{ color:rgba(255,255,255,.55); font-size:26rpx; } /* ds-ok */
 .life-arc__v{ color:#FFFFFF; font-size:28rpx; font-weight:600; text-align:right; } /* ds-ok */
-.life-arc__photos{ display:flex; gap:16rpx; margin-top:32rpx; overflow-x:auto; }
-.life-arc__photo{ flex:none; width:220rpx; }
+.life-arc__photos{ display:flex; gap:16rpx; margin-top:32rpx; overflow-x:auto; scroll-snap-type:x mandatory; }
+.life-arc__photo{ flex:none; width:220rpx; scroll-snap-align:start; }
 .life-arc__img{ display:block; width:220rpx; height:290rpx; border-radius:16rpx; background:#1C1C1E; } /* ds-ok 照片占位底 */
 .life-arc__cap{ display:block; margin-top:10rpx; font-size:22rpx; color:rgba(255,255,255,.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok */
 .life-arc__note{ margin-top:32rpx; }

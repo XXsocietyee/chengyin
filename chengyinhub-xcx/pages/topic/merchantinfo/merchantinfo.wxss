@@ -1216,6 +1216,9 @@ image.david_stu {
 .topic .tabcont .davidxian { display: block; border-top: 1rpx solid var(--cy-border-line); margin: var(--cy-space-1) var(--cy-space-3); }
 .topic .tabcont .temp-list .ul { padding: 0; }
 .topic .tabcont .temp-list .li { margin-left: 0; margin-right: var(--cy-space-3); }
+/* 2026-12-14 横滑吸附,同玩家版用原生 scroll-snap */
+.topic .tabcont .temp-list .ul { scroll-snap-type: x mandatory; }
+.topic .tabcont .temp-list .li { scroll-snap-align: start; }
 .topic .tabcont .temp-list .li .item-txt { padding: var(--cy-space-1) 0 0; }
 .topic .tabcont .temp-list .li .item-txt::after { display: none; }
 .topic .tabcont .temp-list .li .tit { font-size: var(--cy-font-label); }

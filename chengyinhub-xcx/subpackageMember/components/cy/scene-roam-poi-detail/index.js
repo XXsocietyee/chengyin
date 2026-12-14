@@ -110,6 +110,7 @@ Component({
     if (this._loadedOwner !== ownerId() || this.data.checkinPending) this._load()
   } },
   methods: {
+    onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
     _abortPoiPhoto() {
       const photo = this._poiPhoto
       this._poiPhoto = null

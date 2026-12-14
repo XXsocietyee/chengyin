@@ -79,7 +79,7 @@ test('走查2 探索地图:底部卡片磁吸、平滑镜头过渡、列表模�
   const wxml = read('subpackageRoam/nearby/index.wxml')
   const wxss = read('subpackageRoam/nearby/index.wxss')
   const js = read('subpackageRoam/nearby/index.js')
-  assert.match(wxml, /id="stripRail" data-snap="678" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"/)
+  assert.match(wxml, /id="stripRail" data-snap="678" data-snap-item="mt-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"/)
   assert.match(js, /onRail\(e\) \{ railSnap\.on\(this, e\); \}/)
   assert.doesNotMatch(js, /stripScrollLeft/)
   assert.match(js, /_animateCameraTo\(/)

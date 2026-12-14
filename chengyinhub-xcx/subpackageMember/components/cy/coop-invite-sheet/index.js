@@ -53,6 +53,7 @@ Component({
   },
   lifetimes: { detached() { this._epoch = (this._epoch || 0) + 1; this.stopRecovery(); } },
   methods: {
+    onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
     current(epoch) { return epoch === this._epoch && app.getUserID() === this._identity
       && this._entry === JSON.stringify([this.data.targetId, this.data.inviteType, this.data.operationScope, this.data.topicId, this.data.chapterId]); },
     stopRecovery() {

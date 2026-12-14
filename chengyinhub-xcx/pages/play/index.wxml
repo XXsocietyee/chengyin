@@ -1574,7 +1574,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     </view>
   </view>
   <view class="finish-photos-title" wx:if="{{finishPhotos.length}}">我的旅途照片</view>
-  <scroll-view class="finish-stamps" wx:if="{{finishPhotos.length}}" scroll-x enhanced show-scrollbar="{{false}}">
+  <scroll-view class="finish-stamps" wx:if="{{finishPhotos.length}}" scroll-x enhanced show-scrollbar="{{false}}" id="finishStampRail" data-snap="166" data-snap-item="finish-stamp" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
     <view class="finish-stamp" wx:for="{{finishPhotos}}" wx:key="nodeId">
       <image src="{{img.fit(img.first(item.picUrl), imgCtx, 'thumb', true)}}" data-raw="{{img.first(item.picUrl)}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill"></image>
       <view class="finish-stamp__mark"><cy-icon name="check" size="24" /></view>

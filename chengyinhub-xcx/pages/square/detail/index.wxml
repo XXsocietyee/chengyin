@@ -89,7 +89,7 @@
         />
 
         <!-- 无关联的普通图帖继续使用原实景图横滑。 -->
-        <scroll-view class="media" scroll-x="true" enhanced="true" show-scrollbar="{{false}}" id="mediaRail" data-snap="{{merchantView ? 0 : 614}}" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" wx:if="{{!info.isCompletionShare && picList.length!=0}}">
+        <scroll-view class="media" scroll-x="true" enhanced="true" show-scrollbar="{{false}}" id="mediaRail" data-snap="{{merchantView ? 0 : 614}}" data-snap-item="media-pic" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" wx:if="{{!info.isCompletionShare && picList.length!=0}}">
           <view class="media-row">
             <block wx:for="{{ picList }}" wx:for-item="pic" wx:for-index="picIndex" wx:key="picIndex">
               <image lazy-load="true" class="media-pic" src="{{ pic }}" mode="aspectFill" data-index="{{ picIndex }}" catchtap="previewImage"  aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80"/>

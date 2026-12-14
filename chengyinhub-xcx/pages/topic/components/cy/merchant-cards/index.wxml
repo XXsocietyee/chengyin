@@ -1,4 +1,4 @@
-<scroll-view wx:if="{{items.length}}" scroll-x class="mc-row" enhanced show-scrollbar="{{false}}" id="mcRail" data-snap="484" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
+<scroll-view wx:if="{{items.length}}" scroll-x class="mc-row" enhanced show-scrollbar="{{false}}" id="mcRail" data-snap="484" data-snap-item="mc" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
   <view class="mc-track">
     <view class="mc" wx:for="{{items}}" wx:key="key">
       <image wx:if="{{item.img}}" class="mc__img" src="{{item.img}}" mode="aspectFill" lazy-load="true" />
