@@ -184,24 +184,259 @@ public class XmasCardClaimApplication {
         return AjaxResult.success(pulse());
     }
 
-    /** 最后一棵树下留一句祝福(一局一句,过内容安全),换回一句别的城市的玩家留下的。 */
+    /** 最后一棵树下留一句祝福(一局一句,过内容安全),换回一句别的城市的玩家留下的。1.02/1.03 的弹窗走这条(不带 to)。 */
     public AjaxResult leaveWish(long memberId, Long routeSessionId, String text) {
+        return leaveWish(memberId, routeSessionId, text, null, null);
+    }
+
+    /**
+     * 结尾「留一句」(业主 2026-12-14 第五版):写给明年的自己(to=self)或陌生人(to=other),最多 40 字,可带一张这一局拍的照片。
+     * <ul>
+     *   <li>照片必须是本人上传的(OSS 对象归属 = 当前会员),只存对象 key,读的时候再签地址。</li>
+     *   <li>给陌生人:文字过微信内容安全;照片进既有媒体审核(app_media_asset,机审通过才会出现在别人的第三页)。
+     *       文字没过 → 只自己看得到(public=false),不报错(原型待定问题 5 默认);审核服务不可用 → 报错让玩家重试。</li>
+     *   <li>给自己:不送审(只本人看得到),明年 12 月起才读得到({@link #notes})。</li>
+     *   <li>to 为空 = 旧客户端:保持旧行为(没过审直接报错)。</li>
+     * </ul>
+     */
+    public AjaxResult leaveWish(long memberId, Long routeSessionId, String text, String to, String photo) {
         Mine mine = mine(memberId, routeSessionId);
         if (mine.error != null) return mine.error;
+        boolean legacy = to == null || to.isEmpty(), self = "self".equals(to);
+        if (!legacy && !self && !"other".equals(to)) return AjaxResult.error("参数缺失");
         String clean = text == null ? "" : text.replaceAll("[\\r\\n\\t]+", " ").trim();
-        if (clean.isEmpty()) return AjaxResult.error("写一句再放到树下吧");
+        String pic = legacy || photo == null ? "" : photo.trim();
+        if (clean.isEmpty() && pic.isEmpty()) return AjaxResult.error(legacy ? "写一句再放到树下吧" : "写一句或挑一张照片");
         if (clean.codePointCount(0, clean.length()) > WISH_MAX) return AjaxResult.error("最多 " + WISH_MAX + " 个字");
-        if (contentSecurity != null) {
+        String domain = self ? NOTE : WISH, action = self ? "XMAS_NOTE_SELF" : "XMAS_WISH";
+        String requestId = (self ? "xmasnote-" : "xmaswish-") + mine.run.getId();
+        if (!legacy && auditMapper.selectByDomainActionRequest(domain, mine.run.getId(), action, requestId) != null)
+            return AjaxResult.error(self ? "这一局已经给自己留过一句了" : "这一局已经在树下留过一句了");
+        String objectKey = null;
+        if (!pic.isEmpty()) {
+            objectKey = ownPhotoKey(pic, memberId);
+            if (objectKey == null) return AjaxResult.error("这张照片不是你这一局拍的");
+        }
+        boolean open = !self;
+        if (!self && !clean.isEmpty() && contentSecurity != null) {
             com.chengyinhub.business.domain.UmsMember member = memberService == null ? null : memberService.selectUmsMemberById(memberId);
             String refused = contentSecurity.checkText(clean, member == null ? null : member.getWxOpenId());
-            if (refused != null) return AjaxResult.error(refused);
+            if (refused != null) {
+                if (legacy || com.chengyinhub.business.service.IWxContentSecurityService.isDetectionUnavailable(refused)) return AjaxResult.error(refused);
+                open = false;
+            }
         }
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("text", clean);
-        record(mine, WISH, "XMAS_WISH", "CITY", cityCode(mine.topic), "xmaswish-" + mine.run.getId(), JSON.toJSONString(after));
+        if (!legacy) after.put("public", open);
+        if (objectKey != null) {
+            if (self) after.put("key", objectKey);
+            else after.put("asset", stagePhoto(memberId, objectKey));
+        }
+        if (self) {
+            record(mine, NOTE, action, "XMAS_NOTE", memberId, requestId, JSON.toJSONString(after));
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("visibleFrom", noteVisibleFrom(new Date()));
+            return AjaxResult.success(data);
+        }
+        record(mine, WISH, action, "CITY", cityCode(mine.topic), requestId, JSON.toJSONString(after));
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("received", pickWish(memberId, cityCode(mine.topic)));
+        if (!legacy) data.put("public", open);
         return AjaxResult.success(data);
+    }
+
+    /** 结尾第 3 页「别人的祝福」:最近别人留在树下、过了审的话(最多 {@link #WISH_LIST_MAX} 条),照片只给机审通过的。 */
+    public AjaxResult wishes(long memberId, Long routeSessionId) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        List<BusinessAuditEvent> rows = auditMapper.selectRecentXmasWishes(memberId);
+        for (BusinessAuditEvent row : rows == null ? java.util.Collections.<BusinessAuditEvent>emptyList() : rows) {
+            if (out.size() >= WISH_LIST_MAX) break;
+            JSONObject after = parse(row.getAfterJson());
+            if (after == null || Boolean.FALSE.equals(after.getBoolean("public"))) continue;
+            String text = after.getString("text");
+            String photo = approvedPhoto(after.getLong("asset"));
+            if ((text == null || text.isEmpty()) && photo == null) continue;
+            Map<String, Object> w = new LinkedHashMap<>();
+            w.put("text", text == null ? "" : text);
+            w.put("cityCode", row.getTargetId() == null ? "" : String.valueOf(row.getTargetId()));
+            if (photo != null) w.put("photo", photo);
+            out.add(w);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("list", out);
+        return AjaxResult.success(data);
+    }
+
+    /** 「给明年的自己」:只读本人的,从留下那年的下一个 12 月 1 日起才给。 */
+    public AjaxResult notes(long memberId) {
+        if (memberId <= 0) return AjaxResult.error("请先登录");
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        Date now = new Date();
+        List<BusinessAuditEvent> rows = auditMapper.selectByTarget("XMAS_NOTE", memberId);
+        for (BusinessAuditEvent row : rows == null ? java.util.Collections.<BusinessAuditEvent>emptyList() : rows) {
+            if (!NOTE.equals(row.getDomainType()) || !Long.valueOf(memberId).equals(row.getOwnerMemberId()) || row.getCreateTime() == null) continue;
+            if (now.before(noteVisibleFrom(row.getCreateTime()))) continue;
+            JSONObject after = parse(row.getAfterJson());
+            if (after == null) continue;
+            Map<String, Object> n = new LinkedHashMap<>();
+            n.put("text", after.getString("text") == null ? "" : after.getString("text"));
+            String key = after.getString("key");
+            if (key != null && key.matches(PHOTO_KEY)) n.put("photo", presign.apply(key));
+            n.put("date", day(row.getCreateTime()));
+            out.add(n);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("list", out);
+        return AjaxResult.success(data);
+    }
+
+    /* ---------- 边走边拾(业主 2026-12-14 第五版):六件东西的排程与拾得 / 丢下 ----------
+       事实落 business_audit_event:target_type=XMAS_ITEM、target_id=这一局,一次 selectByTarget 读回排程 + 拾得 + 丢下;
+       唯一键(domain_type+domain_id+action+request_id)保证同一件只记一次。 */
+    static final String ITEM = "XMAS_ITEM";
+    static final String NOTE = "XMAS_NOTE";
+    static final int WISH_LIST_MAX = 20;
+    static final int PLACE_MAX = 16;
+    static final String PHOTO_KEY = "upload/[0-9a-f]{32}\\.(jpg|jpeg|png)";
+
+    /** 这一局的六件:目录 + 排程(开局第一次读时算好存进这一局)+ 哪些拾到过、哪些丢了、背包里有哪些。 */
+    public AjaxResult items(long memberId, Long routeSessionId) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        List<BusinessAuditEvent> rows = itemRows(mine);
+        JSONObject plan = null;
+        for (BusinessAuditEvent row : rows) if ("XMAS_ITEM_PLAN".equals(row.getAction())) plan = parse(row.getAfterJson());
+        if (plan == null) {
+            Map<String, Object> fresh = XmasCarolItems.plan(mine.run.getId(), memberId);
+            record(mine, ITEM, "XMAS_ITEM_PLAN", ITEM, mine.run.getId(), "xmasitem-plan", JSON.toJSONString(fresh));
+            BusinessAuditEvent saved = auditMapper.selectByDomainActionRequest(ITEM, mine.run.getId(), "XMAS_ITEM_PLAN", "xmasitem-plan");
+            plan = saved == null ? null : parse(saved.getAfterJson());   // 并发开局:以先落库的那张为准
+            if (plan == null) plan = JSON.parseObject(JSON.toJSONString(fresh));
+        }
+        Map<String, Object> data = itemState(rows);
+        data.put("items", XmasCarolItems.catalog());
+        data.put("plan", plan);
+        return AjaxResult.success(data);
+    }
+
+    /** 拾得卡上点了(或没处理自动)放进背包 = found;丢下 = found + drop(丢下的也算找到过)。钥匙不能丢。place = 弹出时玩家所在(客户端给的站名)。 */
+    public AjaxResult itemEvent(long memberId, Long routeSessionId, String itemId, String act, String place) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        XmasCarolItems.Item item = XmasCarolItems.find(itemId);
+        if (item == null || !("found".equals(act) || "drop".equals(act))) return AjaxResult.error("参数缺失");
+        if ("drop".equals(act) && XmasCarolItems.KEY.equals(item.id)) return AjaxResult.error("库房钥匙不能丢");
+        String where = place == null ? "" : place.replaceAll("[\\r\\n\\t<>]+", " ").trim();
+        if (where.codePointCount(0, where.length()) > PLACE_MAX) where = where.substring(0, where.offsetByCodePoints(0, PLACE_MAX));
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("item", item.id);
+        after.put("place", where);
+        record(mine, ITEM, "XMAS_ITEM_FOUND", ITEM, mine.run.getId(), "xmasitem-found-" + item.id, JSON.toJSONString(after));
+        if ("drop".equals(act)) {
+            Map<String, Object> drop = new LinkedHashMap<>();
+            drop.put("item", item.id);
+            record(mine, ITEM, "XMAS_ITEM_DROP", ITEM, mine.run.getId(), "xmasitem-drop-" + item.id, JSON.toJSONString(drop));
+        }
+        return AjaxResult.success(itemState(itemRows(mine)));
+    }
+
+    private List<BusinessAuditEvent> itemRows(Mine mine) {
+        List<BusinessAuditEvent> rows = auditMapper.selectByTarget(ITEM, mine.run.getId());
+        List<BusinessAuditEvent> mineOnly = new java.util.ArrayList<>();
+        if (rows != null) for (BusinessAuditEvent r : rows)
+            if (ITEM.equals(r.getDomainType()) && mine.run.getId().equals(r.getDomainId())) mineOnly.add(r);
+        return mineOnly;
+    }
+
+    /** found(按目录顺序,带地点 / 时间)· dropped · bag(找到过且没丢)· left = 还没找到过的件数(分享锁读它)。 */
+    private static Map<String, Object> itemState(List<BusinessAuditEvent> rows) {
+        Map<String, Map<String, Object>> found = new LinkedHashMap<>();
+        Set<String> dropped = new java.util.HashSet<>();
+        for (BusinessAuditEvent row : rows) {
+            JSONObject after = parse(row.getAfterJson());
+            String id = after == null ? null : after.getString("item");
+            if (XmasCarolItems.find(id) == null) continue;
+            if ("XMAS_ITEM_FOUND".equals(row.getAction())) {
+                Map<String, Object> f = new LinkedHashMap<>();
+                f.put("id", id);
+                f.put("place", after.getString("place") == null ? "" : after.getString("place"));
+                f.put("at", clock(row.getCreateTime()));
+                found.put(id, f);
+            } else if ("XMAS_ITEM_DROP".equals(row.getAction())) dropped.add(id);
+        }
+        List<Map<String, Object>> foundList = new java.util.ArrayList<>();
+        List<String> bag = new java.util.ArrayList<>(), drops = new java.util.ArrayList<>();
+        for (XmasCarolItems.Item it : XmasCarolItems.ITEMS) {
+            if (!found.containsKey(it.id)) continue;
+            foundList.add(found.get(it.id));
+            if (dropped.contains(it.id)) drops.add(it.id); else bag.add(it.id);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("found", foundList);
+        data.put("dropped", drops);
+        data.put("bag", bag);
+        data.put("left", XmasCarolItems.ITEMS.size() - foundList.size());
+        return data;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.impl.AppMediaAssetService mediaAssets;
+    /** 照片归属核对缝(单测换成替身):OSS 对象 user metadata member-id 必须等于当前会员。 */
+    private java.util.function.BiConsumer<String, Long> photoOwnerVerifier = com.chengyinhub.common.utils.file.FileOssUploadUtils::verifyUploadedPhoto;
+    private java.util.function.Function<String, String> presign = com.chengyinhub.common.utils.file.FileOssUploadUtils::generatePresignedUrl;
+
+    /** 本人上传的照片 → 对象 key;不是本人的 / 地址不对 → null。 */
+    private String ownPhotoKey(String url, long memberId) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(PHOTO_KEY).matcher(url);
+        if (!m.find()) return null;
+        try {
+            photoOwnerVerifier.accept(url, memberId);
+        } catch (RuntimeException notMine) {
+            return null;
+        }
+        return m.group();
+    }
+
+    /** 给陌生人的照片进既有媒体审核(HOLD → 微信机审 → APPROVED 才公开)。 */
+    private Long stagePhoto(long memberId, String objectKey) {
+        if (mediaAssets == null) return null;
+        Map<String, Object> staged = mediaAssets.stage(memberId, objectKey);
+        Object id = staged == null ? null : staged.get("assetId");
+        return id instanceof Number ? ((Number) id).longValue() : null;
+    }
+
+    private String approvedPhoto(Long assetId) {
+        if (assetId == null || mediaAssets == null) return null;
+        try {
+            return mediaAssets.approvedUrl(assetId);
+        } catch (RuntimeException notApproved) {
+            return null;
+        }
+    }
+
+    /** 留下那年的下一个 12 月 1 日 00:00(上海时间)。 */
+    static Date noteVisibleFrom(Date left) {
+        java.util.Calendar c = java.util.Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
+        c.setTime(left);
+        int year = c.get(java.util.Calendar.YEAR) + 1;
+        c.clear();
+        c.set(year, java.util.Calendar.DECEMBER, 1, 0, 0, 0);
+        return c.getTime();
+    }
+
+    private static JSONObject parse(String json) {
+        if (json == null || json.isEmpty()) return null;
+        try { return JSON.parseObject(json); } catch (RuntimeException malformed) { return null; }
+    }
+
+    private static String clock(Date date) {
+        if (date == null) return "";
+        SimpleDateFormat f = new SimpleDateFormat("HH:mm");
+        f.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
+        return f.format(date);
     }
 
     /** 公开读数:点亮的树(总数 / 今天 / 各城)、两个结局各占多少。缓存一分钟。 */
@@ -235,6 +470,8 @@ public class XmasCardClaimApplication {
     private Map<String, Object> pickWish(long memberId, Long myCity) {
         List<BusinessAuditEvent> rows = auditMapper.selectRecentXmasWishes(memberId);
         if (rows == null || rows.isEmpty()) return null;
+        rows = rows.stream().filter(r -> { JSONObject a = parse(r.getAfterJson()); return a != null && !Boolean.FALSE.equals(a.getBoolean("public")) && a.getString("text") != null && !a.getString("text").isEmpty(); }).collect(Collectors.toList());
+        if (rows.isEmpty()) return null;
         List<BusinessAuditEvent> elsewhere = rows.stream().filter(r -> myCity == null || !myCity.equals(r.getTargetId())).collect(Collectors.toList());
         List<BusinessAuditEvent> pool = elsewhere.isEmpty() ? rows : elsewhere;
         BusinessAuditEvent pick = pool.get(random.nextInt(pool.size()));
