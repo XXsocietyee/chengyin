@@ -31,7 +31,8 @@ test('整城视图:每条路线一条粗描边折线 + 起点字母 + 树点;选
   const c = picker.city('hk')   // 2026-12-07 起上海只剩 1 条路线,用 4 条路线的香港
   const all = picker.polylines(c, -1)
   assert.equal(all.length, c.routes.length)
-  for (const [i, p] of all.entries()) { assert.equal(p.color, c.routes[i].colour); assert.ok(p.borderWidth >= 2 && p.width >= 5) }
+  // 2026-12-14 业主「路线颜色太亮」:折线色不再取数据里的原型色(r.colour),改按序号取低饱和的 ROUTE_TONES
+  for (const [i, p] of all.entries()) { assert.equal(p.color, picker.ROUTE_TONES[i]); assert.ok(p.borderWidth >= 2 && p.width >= 5) }
   const m0 = picker.markers(c, -1)
   assert.equal(m0.filter((m) => m.id >= 1000 && m.id < 2000).length, c.routes.length)
   const sel = picker.polylines(c, 1)

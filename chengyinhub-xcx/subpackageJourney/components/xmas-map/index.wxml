@@ -1,8 +1,11 @@
 <!-- 圣诞城市路线图(原型 xmMap;树 / 起点 / 路线按镜头投影,底图是烘好的图) -->
 <view class="xm {{reduced ? 'xm--rm' : ''}}" aria-role="img" aria-label="路线图">
-  <image class="xm__img" src="{{imgA}}" wx:if="{{imgA}}" mode="scaleToFill" />
-  <image class="xm__img xm__img--b {{showB ? 'on' : ''}}" src="{{imgB}}" wx:if="{{imgB}}" mode="scaleToFill" />
-  <view class="xr {{item.off ? 'off' : ''}}" wx:for="{{segs}}" wx:key="key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.len}}px;transform:rotate({{item.ang}}deg);--rc:{{item.c}}"><view class="xr__c"></view><view class="xr__k"></view><view class="xr__l"></view><view class="xr__hit" data-i="{{item.i}}" bindtap="onSeg" hover-class="xr__hit--on" hover-stay-time="80" aria-role="button" aria-label="路线 {{item.letter}}"></view></view>
+  <!-- 2026-12-14 两层镜头:底图 + 每条路线一根连续折线(SVG),换镜头时一层推出淡出、一层推入淡入 -->
+  <view wx:for="{{cams}}" wx:for-item="cam" wx:key="id" class="xm__cam {{cam.on ? 'on' : ''}} {{cam.anim ? 'anim' : ''}} {{cam.rv ? 'rv' : ''}} {{cam.intro ? 'intro' : ''}}" style="transform:{{cam.tf}}" aria-hidden="true">
+    <image wx:if="{{cam.img}}" class="xm__img" src="{{cam.img}}" mode="scaleToFill" data-id="{{cam.id}}" bindload="onCamLoad" binderror="onCamLoad" />
+    <image wx:for="{{cam.routes}}" wx:for-item="rt" wx:key="i" wx:if="{{rt.src}}" class="xm__rt {{rt.off ? 'off' : ''}}" style="--i:{{rt.i}}" src="{{rt.src}}" mode="scaleToFill" />
+  </view>
+  <view class="xr" wx:for="{{segs}}" wx:key="key" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.len}}px;transform:rotate({{item.ang}}deg)"><view class="xr__hit" data-i="{{item.i}}" bindtap="onSeg" hover-class="xr__hit--on" hover-stay-time="80" aria-role="button" aria-label="路线 {{item.letter}}"></view></view>
   <view class="xmk {{item.got ? 'got' : ''}} {{item.paid ? 'paid' : ''}} {{item.shop ? 'shop' : ''}} {{item.dim ? 'dim' : ''}}" wx:for="{{marks}}" wx:key="id" style="transform:translate({{item.x}}px, {{item.y}}px)" data-id="{{item.id}}" bindtap="onTree" aria-role="button" aria-label="{{item.name}}" hover-class="xmk--on" hover-stay-time="80">
     <view class="xmk__hit" aria-hidden="true"></view><view class="xmk__in"><view class="xmk__em" style="transform:scale({{mz}})"><image class="xmk__3d" src="{{treeSrc}}" style="{{sway[index] ? 'transform:' + sway[index] + ';' : ''}}" /></view><text class="xmk__n">{{item.name}}</text><text class="xmk__num" wx:if="{{item.n}}">{{item.n}}</text></view>
   </view>

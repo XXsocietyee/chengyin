@@ -30,6 +30,7 @@ Page({
     resume: null,
     mapSlot: null,
     nomap: false,
+    solo: false,
     bookOpen: false,
     bookIn: false,
     book: null,
@@ -46,16 +47,25 @@ Page({
     this._city = c
     const rm = readReducedMotion()
     this._bookFirst = String((options && options.book) || '') === '1'   // 完成面板「本城图鉴」过来:进页就打开图鉴(原型 xmDone → xmBook)
-    this.setData({ rm, title: c.name + ' · 圣诞寻树', routes: picker.routeCards(c) })
+    // 2026-12-14 业主:一条路线的城不放地图。首页 / 分享 / 收尾面板直接进城的链接 → 换成这条路线的主题页(redirectTo,返回回到来处);
+    // 从收尾面板「本城图鉴」过来只开图鉴,关掉图鉴就回去,不露地图。
+    this._solo = picker.soloRouteUrl(c)
+    if (this._solo && !this._bookFirst) {
+      this.setData({ solo: true })
+      wx.redirectTo({ url: this._solo })
+      return
+    }
+    this.setData({ rm, solo: !!this._solo, title: c.name + ' · 圣诞寻树', routes: picker.routeCards(c) })
   },
   onShow() {
     const c = this._city
-    if (!c) return
+    if (!c || this._solo) return
     this._col = picker.readCol()
     const resume = picker.readResume(null, c.id)
     this.setData({ head: picker.cityHead(c, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
   },
   onReady() {
+    if (this._solo && !this._bookFirst) return
     this._paneIn()
     if (this._bookFirst) { this._bookFirst = false; this.openBook() }
   },
@@ -67,7 +77,7 @@ Page({
   /** 量面板高度 → 地图层的下边距(面板盖住的那截不算可见区) */
   _layout() {
     const c = this._city
-    if (!c) return
+    if (!c || this._solo) return
     wx.createSelectorQuery().in(this).select('#xcSheet').boundingClientRect((rect) => {
       const top = (this.data.statusBarHeight || 0) + (this.data.navBarHeight || 0)
       let winH = 844
@@ -132,9 +142,10 @@ Page({
   },
   closeBook() {
     if (!this.data.bookOpen) return
-    if (this.data.rm) { this.setData({ bookOpen: false, bookIn: false }); return }
+    const after = () => { if (this._solo) this.goBack() }   // 一条路线的城:图鉴后面没有地图,关掉就回去
+    if (this.data.rm) { this.setData({ bookOpen: false, bookIn: false }, after); return }
     this.setData({ bookIn: false })
-    setTimeout(() => this.setData({ bookOpen: false }), 300)
+    setTimeout(() => this.setData({ bookOpen: false }, after), 300)
   },
   onBookImgError(e) {
     const i = Number(e.currentTarget.dataset.i)
@@ -153,7 +164,7 @@ Page({
     return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageJourney/pages/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
   },
   goBack() {
-    if (this.data.bookOpen) { this.closeBook(); return }
+    if (this.data.bookOpen && !this._solo) { this.closeBook(); return }
     if (getCurrentPages().length > 1) wx.navigateBack()
     else wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' })
   },
