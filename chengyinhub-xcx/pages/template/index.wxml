@@ -5,7 +5,9 @@
   <cy-modal-host id="cy-modal-host" />
 
   <!-- ====== PAGE HEADER(画板05 2026-08-20:头像+铃铛;玩家态无标题,商家态 2026-08-25 补居中标题;胶囊避让沿用 safeTop) ====== -->
-  <view class="topbar {{ topbarSolid ? 'topbar--solid' : '' }}" style="height: {{ safeTop }}px;">
+  <!-- 2026-12-14 吸顶标签的渐隐底:只糊从标签背后滚过的货架正文;货架头部与标签叠在它之上,不受影响 -->
+  <view class="topbar-tail cy-nav-fade {{ topbarSolid ? 'topbar--solid' : '' }}" style="height: {{ safeTop }}px;" aria-hidden="true"></view>
+  <view class="topbar cy-nav-fade {{ topbarSolid ? 'topbar--solid' : '' }}" style="height: {{ safeTop }}px;">
     <view style="height: {{ statusBarHeight }}px;"></view>
     <view class="titBar" style="height: {{ titBarHeight }}px; padding-right: {{ headerRightInset }}px;">
       <!-- 2026-12-02 统一顶栏：模板页两态与「发现」对齐——左上角铃铛 + 居中标题「模板」 -->
