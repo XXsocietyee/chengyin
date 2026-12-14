@@ -87,7 +87,7 @@
    按下:图标 80ms 沉到 .86;松手:弹跳档(450ms --cy-spring-bouncy)弹回 1。只动 transform。
    选中:图标背后一枚软胶囊从 60% 宽长满(标准弹簧档),离开的那枚只淡出、淡完才复位宽度。
    换色仍是原来的描边 → 填充图 + 品牌紫滤镜(底栏只有图标,没有文字标签)。
-   每个 tab 页各有一个底栏实例:新页的底栏首帧先停在上一个 tab,再长到自己(index.js _land)。 */
+   每个 tab 页各有一个底栏实例,各自只停在自己那格;切 tab 不重放上一格(2026-12-14 业主:一级页面切换不要闪)。 */
 .tabbar .list .ul .li .icon { position: relative; }
 .tabbar__pill {
   position: absolute;
@@ -108,15 +108,11 @@
   transform: none;
   transition: transform var(--cy-motion-spring) var(--cy-spring), opacity var(--cy-motion-fast) linear;
 }
-.tabbar .list .ul .li.tabbar__li--press .tabbar__icon,
-.tabbar .list .ul .li.tabbar__li--dip .tabbar__icon { transform: scale(.86); }
-.tabbar .list .ul .li.tabbar__li--press .tabbar__icon { transition: opacity 0.2s ease, transform var(--cy-motion-press) var(--cy-ease-out); }
-.tabbar .list .ul .li.tabbar__li--dip .tabbar__icon { transition: none; }
+.tabbar .list .ul .li.tabbar__li--press .tabbar__icon { transform: scale(.86); transition: opacity 0.2s ease, transform var(--cy-motion-press) var(--cy-ease-out); }
 /* 减少动态效果:不沉不弹、胶囊不伸缩,只做 150ms 淡入淡出;按下只减淡 */
 .tabbar.tabbar--reduced-motion .list .ul .li { transition: opacity var(--cy-motion-crossfade) linear; }
 .tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press { opacity: .88; }
-.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press .tabbar__icon,
-.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--dip .tabbar__icon { transform: none; transition: none; }
+.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press .tabbar__icon { transform: none; transition: none; }
 .tabbar.tabbar--reduced-motion .list .ul .li .tabbar__pill,
 .tabbar.tabbar--reduced-motion .list .ul .li.active .tabbar__pill { transform: none; transition: opacity var(--cy-motion-crossfade) linear; }
 

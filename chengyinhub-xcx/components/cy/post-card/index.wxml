@@ -104,7 +104,7 @@
       <view class="post-card__bigheart {{bigHeart}}" wx:if="{{bigHeart}}" aria-hidden="true"><cy-icon name="heart-filled" size="168" /></view>
     </view>
     <view class="post-card__strip-wrap" wx:elif="{{!post.isCompletionShare && ((post.picList && post.picList.length > 1) || (!post.hasPlayCover && !post.sportName && (post.routePreviewImg || post.sportCover)))}}">
-      <scroll-view class="post-card__strip" scroll-x="true" enhanced="true" show-scrollbar="{{false}}">
+      <scroll-view class="post-card__strip" scroll-x="true" enhanced="true" show-scrollbar="{{false}}" id="picRail" data-snap="572" data-snap-item="post-card__strip-pic" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
         <view class="post-card__strip-row">
           <image wx:if="{{!post.sportName && (post.routePreviewImg || post.sportCover)}}" class="post-card__strip-pic post-card__strip-map"
                  src="{{post.routePreviewImg || post.sportCover}}" mode="aspectFill" lazy-load="true" catchtap="emitDetail"

@@ -162,7 +162,7 @@
         <text class="sec-title">为你推荐的主题</text>
         <!-- 2026-10-30 业主:推荐主题不放「查看全部」,只横滑 -->
       </view>
-      <scroll-view class="tscroll" scroll-x enhanced show-scrollbar="{{false}}">
+      <scroll-view class="tscroll" scroll-x enhanced show-scrollbar="{{false}}" id="recTopicRail" data-snap="644" data-snap-item="tcard" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
         <view class="trow">
           <!-- CU-M-85:同名主题(两期「探店日一期」)光看名字分不出是哪一场 ⇒ 卡面补一行场次/主办 -->
           <view class="tcard" id="tc-{{index}}" wx:for="{{recTopics}}" wx:key="topicId" bindtap="openTopic"
@@ -219,7 +219,7 @@
     <view class="sec-head mi-in" wx:if="{{ai && (ai.opportunity || ai.problem)}}" style="transition-delay: 480ms;"><text class="sec-title">经营解读</text></view>
     <!-- 走查 v2 R11(业主 2026-10-30):经营解读不再是一张纯文字卡、也不放总结白卡 ——
          机会 / 问题做成一排横滑卡,每张一个颜色、标「机会 / 问题」。其他区块不动。 -->
-    <scroll-view wx:if="{{ai && (ai.opportunity || ai.problem)}}" class="ai-row" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view wx:if="{{ai && (ai.opportunity || ai.problem)}}" class="ai-row" scroll-x enhanced show-scrollbar="{{false}}" id="aiCardRail" data-snap="520" data-snap-item="ai-pc" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
       <view class="ai-track">
         <view class="ai-pc ai-pc--op" wx:if="{{ai.opportunity}}">
           <view class="ai-pc-art"></view>
@@ -252,7 +252,7 @@
     <block wx:if="{{growTips.length}}">
       <view class="sec-head mi-in" style="transition-delay: 540ms;"><text class="sec-title">经营优化</text></view>
       <!-- r2 a6-w2-15(业主「不是横着滑动的吗 而且没有这种3d logo的」):横滑卡,右边露出下一张;不叠 3D 图标 -->
-      <scroll-view class="tscroll mi-in" style="transition-delay: 540ms;" scroll-x enhanced show-scrollbar="{{false}}">
+      <scroll-view class="tscroll mi-in" style="transition-delay: 540ms;" scroll-x enhanced show-scrollbar="{{false}}" id="growRail" data-snap="584" data-snap-item="grow-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
         <view class="trow">
           <view class="grow-card" wx:for="{{growTips}}" wx:key="key" bindtap="goGrowTip" data-key="{{item.key}}"
                 hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.title}}，{{item.cta}}">

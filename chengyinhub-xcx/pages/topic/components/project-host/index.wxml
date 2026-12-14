@@ -621,7 +621,7 @@
       <text class="lv-bio" wx:if="{{ layers.clubHome.bio }}">{{ layers.clubHome.bio }}</text>
       <block wx:if="{{ layers.clubHome.acts.length }}">
         <view class="dg-label cy-fade-in">最近带过的活动</view>
-        <scroll-view class="lv-acts cy-fade-in" scroll-x enhanced show-scrollbar="{{ false }}">
+        <scroll-view class="lv-acts cy-fade-in" scroll-x enhanced show-scrollbar="{{ false }}" id="clubActRail" data-snap="276" data-snap-item="lv-act" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="lv-act" wx:for="{{ layers.clubHome.acts }}" wx:key="id">
             <image class="lv-act-img" wx:if="{{ item.img }}" src="{{ item.img }}" mode="aspectFill" />
             <view class="lv-act-img lv-act-img--none" wx:else></view>

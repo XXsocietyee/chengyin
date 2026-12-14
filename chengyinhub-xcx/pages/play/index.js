@@ -1286,6 +1286,7 @@ Page({
     if (typeof this._stopHintCharge === 'function') this._stopHintCharge();
     audioSession.releaseAwake(); this._stopLeadPoll();
   },
+  onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });

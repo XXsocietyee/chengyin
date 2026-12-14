@@ -1169,7 +1169,7 @@ Page({
     const id = e.currentTarget.dataset.id;
     if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
   },
-  // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx)
+  // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx);首页 data-snap-ms 慢一代
   onRail(e) { railSnap.on(this, e); },
   onXmasRail(e) {
     railSnap.on(this, e);

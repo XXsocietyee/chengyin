@@ -3,20 +3,8 @@ const toast = require('../../utils/toast.js');
 const reducedMotionBehavior = require('../../behaviors/reduced-motion.js');
 const { haptic } = require('../../utils/motion.js');
 
-// 2026-12-05 弹簧原型 §3:每个 tab 页各挂一个底栏实例
-// 离开前把「从哪个 tab 来」记在 app.globalData
-// 只认刚刚(LAND_TTL_MS 内)、同一套 tab(consumer / m
-const LAND_KEY = 'tabBarLeaving';
-const LAND_TTL_MS = 1500;
-
-function sharedState() {
-  try {
-    const app = typeof getApp === 'function' ? getApp() : null;
-    return app && app.globalData ? app.globalData : null;
-  } catch (e) {
-    return null;
-  }
-}
+// 每个 tab 页一个底栏实例,只停在自己那格。2026-12-14 业主「一级页面切换不要闪」:原先 show 时先退回上一格
+// 再换回自己,常驻实例每次切回都 自己→上一格→自己,图标 src 来回换(重解码空帧)、胶囊一灭一亮 = 闪。不再重放。
 
 // 2026-08-20 图标换 SVG 重绘版:旧 icon_f1~f5 PNG 画成超椭圆大圆角(「tab 栏太圆」的根源在图标不在栏)。
 // 2026-11-09 V3-25 业主「底部的导航…都不是很清晰…最好选中之后是填充的」:玩家/商家同一族 SVG,
@@ -65,7 +53,6 @@ Component({
   data: {
     active: 0,
     list: CONSUMER_LIST,
-    _dip: -1,             // 首帧落下时停在 .86 的那一格(见 _land);-1 = 无
     showPublish: false,   // 派生自「当前页是不是模板页」,默认压住,由 applyMode/updateActive 点亮
     publishSheetShow: false,
     publishSnapshot: null
@@ -171,8 +158,6 @@ Component({
       const url = this.data.list[index].pagePath;
       // L10-053:点当前已选中的 tab 不再 reLaunch 同一页(商家模式会整页重建)。
       if (Number(index) === Number(this.data.active)) return;
-      const shared = sharedState();
-      if (shared) shared[LAND_KEY] = { mode: this.data.mode, index: Number(this.data.active), at: Date.now() };
       // 一次轻触感:换 tab 成功才震,失败不震;减少动态效果时不震
       const tick = () => haptic({ type: 'light', reducedMotion: this.data.reducedMotion === true });
 
@@ -207,7 +192,7 @@ Component({
       // merchant 态优先按 activeKey 高亮(路径带 query 无法按 pagePath 匹配)
       if (this.data.mode === 'merchant' && this.data.activeKey) {
         const activeByKey = this.data.list.findIndex(item => item.key === this.data.activeKey);
-        if (activeByKey !== -1) this._land(activeByKey);
+        if (activeByKey !== -1 && activeByKey !== this.data.active) this.setData({ active: activeByKey });
         return;
       }
 
@@ -221,25 +206,7 @@ Component({
         item.pagePath.split('?')[0] === route.split('?')[0]
       );
 
-      if (active !== -1) this._land(active);
-    },
-
-    // 落到 active:刚从别的 tab 切过来时
-    // 胶囊从 60% 宽长满、图标弹跳档弹回都靠这一次状态变化起跑。减少动态效果
-    _land(active) {
-      const shared = sharedState();
-      const from = shared && shared[LAND_KEY];
-      if (from) shared[LAND_KEY] = null;
-      const fresh = from && from.mode === this.data.mode && Date.now() - from.at < LAND_TTL_MS;
-      const fromIndex = fresh ? Number(from.index) : -1;
-      if (fromIndex >= 0 && fromIndex < this.data.list.length && fromIndex !== active) {
-        const reduced = this.data.reducedMotion === true;
-        this.setData({ active: fromIndex, _dip: reduced ? -1 : active }, () => {
-          this.setData({ active, _dip: -1 });
-        });
-        return;
-      }
-      if (active !== this.data.active) this.setData({ active });
+      if (active !== -1 && active !== this.data.active) this.setData({ active });
     }
   }
 })

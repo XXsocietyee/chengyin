@@ -70,7 +70,7 @@
     <view class="mt-strip__head"><text>{{headerText}}</text></view>
     <view class="mt-empty" wx:if="{{!listRows.length && listLoaded && !loadError && !nearbyReadAccess}}"><cy-empty kind="empty" size="sm" title="附近暂无节点" /></view>
     <scroll-view wx:if="{{listRows.length}}" class="mt-strip__cards" scroll-x enhanced show-scrollbar="{{false}}"
-                 id="stripRail" data-snap="678" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="mt-strip__track">
+                 id="stripRail" data-snap="678" data-snap-item="mt-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="mt-strip__track">
       <view class="mt-card" wx:for="{{listRows}}" wx:key="key" data-kind="{{item.kind}}" data-id="{{item.id}}" bindtap="onListRowTap"
             aria-role="button" aria-label="{{item.name}}，{{item.badge}}" hover-class="cy-pressed" hover-stay-time="80">
         <image wx:if="{{item.img}}" class="mt-card__cover" src="{{item.img}}" data-key="{{item.key}}" binderror="onNearbyImgError" mode="aspectFill" lazy-load="true" />
@@ -210,7 +210,7 @@
             <!-- 网上怎么说:注明出处的报道 / 游记摘录,和玩家评价分开,不冒充玩家 -->
             <block wx:if="{{poiCard.quotes.length}}">
               <view class="pb__rv-h"><text>网上怎么说</text></view>
-              <scroll-view class="pb__hs" scroll-x enhanced show-scrollbar="{{false}}" id="poiQuoteRail" data-snap="489" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="pb__hs-track">
+              <scroll-view class="pb__hs" scroll-x enhanced show-scrollbar="{{false}}" id="poiQuoteRail" data-snap="489" data-snap-item="pb__qt" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="pb__hs-track">
                 <view class="pb__qt" wx:for="{{poiCard.quotes}}" wx:key="url" data-index="{{index}}" bindtap="onPoiQuote" aria-role="button" aria-label="复制原文链接：{{item.label}}" hover-class="cy-pressed" hover-stay-time="80">
                   <text class="pb__qt-t">「{{item.text}}」</text>
                   <text class="pb__qt-s">{{item.label}} · 复制原文链接</text>
@@ -218,7 +218,7 @@
               </view></scroll-view>
             </block>
             <view class="pb__rv-h"><text>玩家评价</text><text class="pb__rv-n" wx:if="{{poiCard.reviews.length}}">{{poiCard.reviews.length}}</text></view>
-            <scroll-view class="pb__hs" scroll-x enhanced show-scrollbar="{{false}}" id="poiReviewRail" data-snap="489" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" wx:if="{{poiCard.reviews.length}}"><view class="pb__hs-track">
+            <scroll-view class="pb__hs" scroll-x enhanced show-scrollbar="{{false}}" id="poiReviewRail" data-snap="489" data-snap-item="pb__cm" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" wx:if="{{poiCard.reviews.length}}"><view class="pb__hs-track">
               <view class="pb__cm" wx:for="{{poiCard.reviews}}" wx:key="id">
                 <view class="pb__cm-h"><text class="pb__cm-n">{{item.name}}</text><text class="pb__cm-time">{{item.time}}</text></view>
                 <view class="pb__cm-s" wx:if="{{item.stars}}" aria-label="{{item.stars}} 星"><cy-icon name="star" size="22" /><text>{{item.stars}}</text></view>

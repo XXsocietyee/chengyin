@@ -23,6 +23,19 @@ test('停靠点:每张卡的首位,加「最右」;滑到底不把最后一张�
   assert.equal(targetOf(800, 227, 771), 771)
   assert.equal(targetOf(172, 344.5, 5000), 0)
   assert.equal(targetOf(173, 344.5, 5000), 345)   // 目标取整到 px,真机一定滚得到
+  // 量出来的各卡偏移(宽度不一 / rpx 逐条取整后的真实位置):吸到最近一张的首位
+  assert.equal(targetOf(180, [0, 379, 758, 1137], 5000), 0)
+  assert.equal(targetOf(560, [0, 379, 758, 1137], 5000), 379)
+  assert.equal(targetOf(820, [0, 290.5, 590, 802], 900), 802)
+  assert.equal(targetOf(880, [0, 290.5, 590, 802], 900), 900)  // 离最右更近:贴右
+})
+
+test('414 宽:卡 662 + 距 27 rpx 逐条取整成 365 + 14 = 379px,按步长 689rpx 算是 380.3px —— 第五张差 5px;量真卡就不歪', () => {
+  const k = 414 / 750
+  const real = Math.floor(662 * k) + Math.floor(27 * k)
+  const stops = [0, 1, 2, 3, 4].map((i) => i * real)
+  assert.equal(railSnap.targetOf(4 * real + 30, stops, 99999), 4 * real)
+  assert.ok(Math.abs(railSnap.targetOf(4 * real + 30, 689 * k, 99999) - 4 * real) >= 5, '只按步长会歪')
 })
 
 function harness(box) {
@@ -97,6 +110,42 @@ test('停手后按 data-snap 吸过去;手指按着先不吸,松手才起短表;
   } finally { h.restore() }
 })
 
+test('data-snap-item:同一次查询量出各卡位置当停靠点;data-snap-ms:吸附动画放慢并缓出', () => {
+  const calls = []
+  const timers = []
+  const realSet = global.setTimeout
+  const realClear = global.clearTimeout
+  global.setTimeout = (fn) => { timers.push(fn); return timers.length }
+  global.clearTimeout = () => {}
+  global.wx = { getWindowInfo: () => ({ windowWidth: 414 }) }
+  const box = { scrollLeft: 560, scrollWidth: 2400, width: 414 }
+  const cards = [{ left: -536 }, { left: -157 }, { left: 222 }, { left: 601 }]   // 真卡间距 379px(步长算 380.3)
+  const ctx = {
+    data: {},
+    createSelectorQuery() {
+      const q = []
+      const api = {
+        select(sel) { q.push(['select', sel]); return { fields() { return api } } },
+        selectAll(sel) { q.push(['selectAll', sel]); return { boundingClientRect() { return api } } },
+        exec(cb) { calls.push(q); cb([Object.assign({ node: { scrollTo: (o) => calls.push(['scrollTo', o]) } }, box), cards]) },
+      }
+      return api
+    },
+  }
+  try {
+    const ev = { type: 'scroll', detail: { scrollLeft: 560, scrollWidth: 2400 }, currentTarget: { id: 'recoRail', dataset: { snap: '689', snapItem: 'hx-reco-card', snapMs: '760' } } }
+    railSnap.on(ctx, ev)
+    timers.pop()()
+    assert.deepEqual(calls[0], [['select', '#recoRail'], ['selectAll', '#recoRail .hx-reco-card']])
+    assert.deepEqual(calls[1], ['scrollTo', { left: 379, animated: true, duration: 760, easingFunction: 'easeOutCubic' }])
+    ctx.data.reducedMotion = true
+    box.scrollLeft = 1100
+    railSnap.on(ctx, ev)
+    timers.pop()()
+    assert.deepEqual(calls.pop(), ['scrollTo', { left: 1137, animated: false }], '减弱动态:直接到位,不带时长')
+  } finally { global.setTimeout = realSet; global.clearTimeout = realClear; delete global.wx }
+})
+
 test('接线:卡带都带 id + data-snap + enhanced,三件事件进同一个 onRail;步长与 WXSS 的卡宽 + 间距一致', () => {
   const rails = [
     ['pages/index/index.wxml', 'recoRail', '689'], ['pages/index/index.wxml', 'evRail', '454'], ['pages/index/index.wxml', 'xmasRail', '604'],
@@ -110,6 +159,18 @@ test('接线:卡带都带 id + data-snap + enhanced,三件事件进同一个 onR
     ['subpackageB/pages/im/list/index.wxml', 'inviteRail', '644'],
     ['subpackageMember/components/cy/profile/index.wxml', 'orderRail', '520'], ['subpackageMember/components/cy/profile/index.wxml', 'projectRail', '660'],
     ['subpackageRoam/nearby/index.wxml', 'stripRail', '678'], ['subpackageRoam/nearby/index.wxml', 'poiQuoteRail', '489'], ['subpackageRoam/nearby/index.wxml', 'poiReviewRail', '489'],
+    // 2026-12-14 业主「所有横滑卡都要磁吸」第二批:帖文多图、地点相册、邀请选主题 / 章节、门店相册、主题图条、
+    // 漫游者店铺照、结算照片(漫游 / 游玩)、俱乐部活动、章节 / 模板选择、商家经营洞察三条、工作台项目卡
+    ['components/cy/post-card/index.wxml', 'picRail', '572'],
+    ['subpackageMember/components/cy/scene-roam-poi-detail/index.wxml', 'poiGalleryRail', '236'],
+    ['subpackageMember/components/cy/coop-invite-sheet/index.wxml', 'topicPickRail', '268'], ['subpackageMember/components/cy/coop-invite-sheet/index.wxml', 'chapterPickRail', '268'],
+    ['subpackageMember/components/cy/profile/index.wxml', 'galleryRail', '260'],
+    ['pages/roam/index.wxml', 'topicPicRail', '338'], ['pages/roam/index.wxml', 'runnerShotRail', '200'], ['pages/roam/index.wxml', 'finishStampRail', '166'],
+    ['pages/play/index.wxml', 'finishStampRail', '166'],
+    ['pages/topic/components/project-host/index.wxml', 'clubActRail', '276'],
+    ['pages/topic/components/cy/chapter-target-picker/index.wxml', 'chapterRail', '300'], ['pages/topic/components/cy/chapter-target-picker/index.wxml', 'templateRail', '260'],
+    ['pages/merchant/marketing/ai-insight/index.wxml', 'recTopicRail', '644'], ['pages/merchant/marketing/ai-insight/index.wxml', 'aiCardRail', '520'], ['pages/merchant/marketing/ai-insight/index.wxml', 'growRail', '584'],
+    ['pages/merchant/index/index.wxml', 'projectCardRail', '624'],
   ]
   for (const [file, id, step] of rails) {
     const wxml = read(file)
@@ -122,6 +183,13 @@ test('接线:卡带都带 id + data-snap + enhanced,三件事件进同一个 onR
     assert.ok(tags.length >= 1, `${file} #${id}`)
     for (const tag of tags) {
       assert.ok(tag.includes(`data-snap="${step}"`), `${file} #${id} 步长`)
+      // 停靠点量真卡:卡的 class 必须真在这条卡带里
+      const item = /data-snap-item="(?:\{\{ shelf\.rows \? '(\w+)' : '(\w+)' \}\}|([\w-]+))"/.exec(tag)
+      assert.ok(item, `${file} #${id} 要写 data-snap-item`)
+      for (const cls of item.slice(1).filter(Boolean)) {
+        const after = wxml.slice(wxml.indexOf(tag), wxml.indexOf('</scroll-view>', wxml.indexOf(tag)))
+        assert.match(after, new RegExp(`class="(?:[^"]* )?${cls}(?: [^"]*)?"`), `${file} #${id} 里找不到 .${cls}`)
+      }
       assert.match(tag, /\benhanced\b/, `${file} #${id} 要 enhanced 才拿得到 ScrollViewContext`)
       assert.match(tag, /bindscroll="on(Rail|XmasRail|RailScroll)"/, `${file} #${id}`)
       assert.match(tag, /binddragstart="onRail" binddragend="onRail"/, `${file} #${id}`)
@@ -131,8 +199,19 @@ test('接线:卡带都带 id + data-snap + enhanced,三件事件进同一个 onR
     // 几个页面的契约测试用严格的 require 桩加载页面脚本:那几处在处理函数里就地 require,不占模块顶层
     assert.match(js, /onRail\(e\) \{ (railSnap|require\('(\.\.\/)+utils\/rail-snap\.js'\))\.on\(this, e\); \}/, file)
   }
+  // 首页三条:吸附「慢一代」(业主 2026-12-14),其余页面不写时长,走系统默认的快吸
+  const home = read('pages/index/index.wxml')
+  assert.equal((home.match(/data-snap-ms="760"/g) || []).length, 3)
+  for (const [file] of rails) if (file !== 'pages/index/index.wxml') assert.doesNotMatch(read(file), /data-snap-ms=/, file)
   // 主题详情的节点卡 / 评价卡是普通 view 的 overflow-x:用原生 scroll-snap
   const topicWxss = read('pages/topic/index/index.wxss')
   assert.match(topicWxss, /\.topic \.det4 \.temp-list \.ul \{ scroll-snap-type: x mandatory; scroll-padding-left: 31rpx; \}/)
   assert.match(topicWxss, /\.topic \.det6 \.scroll-list \.li \{ scroll-snap-align: start; \}/)
+  // 商家版主题详情「节点介绍」与游玩结局的照片条同理
+  const merchantWxss = read('pages/topic/merchantinfo/merchantinfo.wxss')
+  assert.match(merchantWxss, /\.topic \.tabcont \.temp-list \.ul \{ scroll-snap-type: x mandatory; \}/)
+  assert.match(merchantWxss, /\.topic \.tabcont \.temp-list \.li \{ scroll-snap-align: start; \}/)
+  const playWxss = read('pages/play/index.wxss')
+  assert.match(playWxss, /\.life-arc__photos\{[^}]*scroll-snap-type:x mandatory;/)
+  assert.match(playWxss, /\.life-arc__photo\{[^}]*scroll-snap-align:start;/)
 })
