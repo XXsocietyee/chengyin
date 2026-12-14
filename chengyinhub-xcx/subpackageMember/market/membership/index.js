@@ -197,13 +197,13 @@ Page({
     const owner = session.identity(app), signedIn = login.hasSession(app)
     const seq = (this._mseq = (this._mseq || 0) + 1)
     this.setData({ market: 'loading' })
-    const mine = (type, url) => (signedIn && this.data.sheet === type ? get(url, { limit: 20 }) : Promise.resolve({ code: 200, data: [] }))
+    const mine = (type, read) => (signedIn && this.data.sheet === type ? read() : Promise.resolve({ code: 200, data: [] }))
     Promise.all([
       get('/api/marketing/product/list', { limit: 20 }),
-      mine('orders', '/api/marketing/product/orders'),
-      mine('gifts', '/api/marketing/product/gifts/bought'),
-      mine('gifts', '/api/marketing/product/gifts/received'),
-      mine('orders', '/api/platform-pass/orders')
+      mine('orders', () => get('/api/marketing/product/orders', { limit: 20 })),
+      mine('gifts', () => get('/api/marketing/product/gifts/bought', { limit: 20 })),
+      mine('gifts', () => get('/api/marketing/product/gifts/received', { limit: 20 })),
+      mine('orders', () => get('/api/platform-pass/orders', { limit: 20 }))
     ]).then((res) => {
       if (seq !== this._mseq || this._unloaded || owner !== session.identity(app)) return
       const [products, orders, bought, received, passOrders] = res.map(rows)
