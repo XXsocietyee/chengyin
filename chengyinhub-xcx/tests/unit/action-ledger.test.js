@@ -1327,10 +1327,13 @@ test('批准稿控件差分保留草稿双分支与成长中心真实绑定及�
   }
   const growth = ledger.controls.filter(item => item.route === 'subpackageP3/pages/growthcenter/index/index')
   // motion-1118 v2:头像、徽章图标各一处 bindload 加载淡入;徽章行直接显示获得日期,不再有展开动作
-  // L09-050:首次读取失败的徽章位多一颗「重试」(retryGrowth),5 → 6
-  assert.equal(growth.length, 6)
-  assert.deepEqual(growth.map(item => `${item.control.event}:${item.control.handler}`).sort(),
-    ['bind:cta:onLoginGrowth', 'bindload:onImgFadeLoad', 'bindload:onImgFadeLoad', 'bindtap:goExplore', 'bindtap:goLeaderboard', 'bindtap:retryGrowth'])
+  // 原有榜单、探索与登录恢复入口仍可用，三处面板、筛选与地标图按实际点击和加载事件计。
+  assert.equal(growth.length, 18)
+  assert.deepEqual(growth.map(item => `${item.control.event}:${item.control.handler}`).sort(), [
+    'bind:close:closePanel', 'bind:cta:onLoginGrowth', ...Array(5).fill('bindload:onImgFadeLoad'),
+    'bindtap:filterLedger', 'bindtap:goExplore', 'bindtap:goLeaderboard', 'bindtap:moreLedger',
+    'bindtap:onTask', ...Array(3).fill('bindtap:openPanel'), ...Array(3).fill('bindtap:retryGrowth')
+  ])
   assert.equal(growth.some(item => ['loadOverview', 'retryRank'].includes(item.control.handler)), false)
 })
 

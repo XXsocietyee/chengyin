@@ -375,7 +375,7 @@ test('成长中心：概览可用性跟随旧快照，局部失败不得标为�
   assert.deepEqual(page.data.overviewAvailable, { center: true, play: true, completed: true })
 })
 
-test('成长中心：下拉刷新仍重拉两组数据，内部诊断不进入渲染data', async () => {
+test('成长中心：下拉刷新仍重拉三组数据，内部诊断不进入渲染data', async () => {
   const page = loadPage()
   const diagnostics = ['errorMsg', 'rankErrorKind', 'boardState', 'overviewErrorKind', 'overviewError', 'badgeLoadError']
   diagnostics.forEach(field => assert.equal(Object.hasOwn(page.data, field), false))
@@ -385,7 +385,7 @@ test('成长中心：下拉刷新仍重拉两组数据，内部诊断不进入�
   try {
     requests = []
     page.onPullDownRefresh()
-    assert.equal(requests.length, 4)
+    assert.equal(requests.length, 6)
     assert.ok(requests.every(request => request.silentError === true))
     requests.find(request => request.url === '/api/growth/leaderboard').fail({ errMsg: 'request:fail timeout' })
     assert.equal(stops, 0, '排行榜结束不能提前结束概览刷新')

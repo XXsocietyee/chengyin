@@ -1,4 +1,4 @@
-const { seatTarget, seatKey, captureLogin, loginCurrent, seatRecovery } = require('../../../../utils/registration-seat.js'); const { readPlayerCode } = require('../../../utils/player-code.js'); // l-after 邀请页个人码(同一行,不动 U1/U4 基线锚定的行号)
+const { seatTarget, seatKey, captureLogin, loginCurrent, seatRecovery } = require('../../../../utils/registration-seat.js');
 const { readPublisherAccess } = require('../../../utils/coop-publisher-access.js'); const pageMotion = require('../../../../utils/page-motion.js');
 const { returnToCoopOrigin } = require('../../../utils/coop-invite-return.js');
 const modal = require('../../../../utils/modal.js');
@@ -429,7 +429,7 @@ Component({
     reportTargetType: '',
     reportTargetId: '',
     reportTitle: '举报',
-    correctionShow: false, shopShareShow: false, shopShareCard: null, inviteShow: false, inviteCard: null,
+    correctionShow: false, shopShareShow: false, shopShareCard: null,
     correctionMerchantId: '',
     subjectIsMerchant: false,
     subjectMerchant: null,
@@ -1776,7 +1776,7 @@ Component({
     this.openScene('points-tasks');
     this.loadPointsTasks();
   },
-  goPointsHistory: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageMember/points-history/index', complete: () => { this._navigating = false; } }); },
+  goPointsHistory: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageP3/pages/growthcenter/index/index', complete: () => { this._navigating = false; } }); },
   onPointsSheetClose: function () {
     this.closeScene();
   },
@@ -2451,30 +2451,16 @@ Component({
     var ds = e.currentTarget.dataset;
     if (ds.route && ds.unlocked) { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: ds.route, complete: () => { this._navigating = false; } }); }
   },
-  // l-after:邀请好友走统一的 Spotify 式邀请页(cy-share-card kind=invite),码是本人个人码(/api/user/player-code);
-  // 「发给微信好友」走宿主页 onShareAppMessage → getSharePayload(inviteShow 时带 inviter 落首页)
   goInvite: function () {
-    var nick = (this.data.userInfo && this.data.userInfo.nickname) || '';
-    this.setData({ inviteShow: true, inviteCard: { kind: 'invite', id: '', title: '一起探索城市里的新玩法', meta: '邀请 · 城瘾', inviter: nick, qr: this._playerCode || '' } });
-    if (this._playerCode || this._playerCodeLoading) return;
-    var that = this;
-    this._playerCodeLoading = true;
-    app.sendRequest({ url: '/api/user/player-code', method: 'POST', hideLoading: true, silentError: true,
-      success: function (res) {
-        that._playerCodeLoading = false;
-        var src = readPlayerCode(res);
-        if (!src) return;
-        that._playerCode = src;
-        if (that.data.inviteShow) that.setData({ 'inviteCard.qr': src });
-      },
-      fail: function () { that._playerCodeLoading = false; } });
+    if (this._navigating || !this.data.isSelf) return;
+    this._navigating = true;
+    wx.navigateTo({ url: '/subpackageJourney/pages/promo/index', complete: () => { this._navigating = false; } });
   },
-  closeInvite: function () { this.setData({ inviteShow: false }); },
   goEarnings: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageA/pages/assetcenter/earnings/index' + (this.data.isMerchantView ? '?theme=merchant' : ''), complete: () => { this._navigating = false; } }); }, // 2026-10-30 业主:商家主页进账户收益是浅色
   goMerchantTeam: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/merchant/team/index', complete: () => { this._navigating = false; } }); },
   goClubWorkbench: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/club/detail/index?owner=1&tab=manage', complete: () => { this._navigating = false; } }); },
   // §17.1/P6 通行证与礼品记录(qx-b5)
-  goPasses: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageMember/market/passes/index', complete: () => { this._navigating = false; } }); },
+  goPasses: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageMember/market/membership/index', complete: () => { this._navigating = false; } }); },
   // §18 A/B 视频悬赏作者端(qx-b5)
   goVideoBounty: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageA/pages/video-bounty/index', complete: () => { this._navigating = false; } }); },
   goCoupon: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageMember/coupon-wallet/index', complete: () => { this._navigating = false; } }); },
@@ -2554,7 +2540,7 @@ Component({
 
   getSharePayload: function (res) {
     var ds = (res.from === 'button' && res.target && res.target.dataset) || {};
-    if (ds.shareKind === 'invite' || (ds.shareKind === 'card' && this.data.inviteShow)) {
+    if (ds.shareKind === 'invite') {
       return {
         title: '一起探索城市里的新玩法',
         path: '/pages/index/index?inviter=' + app.getUserID()

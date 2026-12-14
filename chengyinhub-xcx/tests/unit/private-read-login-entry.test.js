@@ -98,9 +98,10 @@ test('order/badge HTTP500 is ordinary read-failure rather than a fabricated logi
   }
 });
 
-test('growth anonymous overview/rank issue no private reads, explicit login then reads four real sources',async()=>{
+test('growth anonymous overview/rank issue no private reads, explicit login then reads six real sources',async()=>{
   const h=mount('growth');h.owner('');h.load();assert.equal(h.requests.length,0);assert.equal(h.page.data.growthAuthRequired,true);
-  h.page.onLoginGrowth();h.page.onLoginGrowth();await flush();assert.equal(h.requests.length,4);
+  h.page.onLoginGrowth();h.page.onLoginGrowth();await flush();assert.equal(h.requests.length,6);
+  for(const source of ['/api/points/list','/api/points/result_list'])assert.equal(h.requests.filter(r=>r.url===source).length,1);
   assert.equal(h.requests.filter(r=>r.url==='/api/growth/leaderboard').length,1);
 });
 test('growth actual401/403 stay visible; current three ordinary500 responses do not pretend login failure',async()=>{

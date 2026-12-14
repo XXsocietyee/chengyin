@@ -103,10 +103,13 @@ test('邀请入口全部走统一邀请页:同行席位(带席位数 + 信封插
   assert.doesNotMatch(team, /open-type="share"[^>]*>邀请队友/)
   assert.match(team, /<cy-share-card show="\{\{inviteShow\}\}" card="\{\{inviteCard\}\}" bind:close="closeInvite" \/>/)
   const profile = read('subpackageMember/components/cy/profile/index.js')
-  assert.match(profile, /goInvite: function \(\) \{\n[\s\S]*?kind: 'invite'[\s\S]*?qr: this\._playerCode \|\| ''/)
-  assert.match(profile, /url: '\/api\/user\/player-code'/)
-  assert.match(profile, /ds\.shareKind === 'invite' \|\| \(ds\.shareKind === 'card' && this\.data\.inviteShow\)/)
-  assert.match(read('subpackageMember/components/cy/profile/index.wxml'), /<cy-share-card wx:if="\{\{isSelf\}\}" show="\{\{inviteShow\}\}" card="\{\{inviteCard\}\}" bind:close="closeInvite" \/>/)
+  const promo = read('subpackageJourney/pages/promo/index.js')
+  assert.match(profile, /goInvite: function \(\) \{[\s\S]*?isSelf[\s\S]*?url: '\/subpackageJourney\/pages\/promo\/index'/)
+  assert.match(promo, /api\.inviteCode\(app\)/)
+  assert.match(read('subpackageJourney/utils/journey-api.js'), /inviteCode: .*'\/api\/user\/player-code', 'POST'/)
+  assert.match(promo, /this\.data\.panel !== 'poster'/)
+  assert.match(promo, /inviter=' \+ encodeURIComponent\(this\._owner\)/)
+  assert.doesNotMatch(profile, /_playerCode|inviteCard/)
 })
 
 test('票夹(F13 / OR-011):一个列表,可用在前按到期升序、即将开始置灰排后;已通关/未通关是标签;卷页镜面与倒影', () => {

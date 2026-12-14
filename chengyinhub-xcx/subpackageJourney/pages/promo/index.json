@@ -3,7 +3,13 @@
   "enablePullDownRefresh": true,
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
+  "navigationBarTitleText": "邀请与收益",
+  "componentPlaceholder": { "cy-scene-member-invite-history": "view" },
   "usingComponents": {
+    "cy-scene-member-invite-history": "/subpackageA/components/scene-member-invite-history/index",
+    "cy-sheet": "/components/cy/sheet/index",
+    "cy-icon": "/components/cy/icon/index",
+    "cy-toast": "/components/cy/toast/index",
     "cy-nav-bar": "/components/cy/nav-bar/index",
     "cy-page-title": "/components/cy/page-title/index",
     "cy-empty": "/components/cy/empty/index",
