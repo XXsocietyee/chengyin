@@ -24,5 +24,5 @@ test('样式:外观底色、不透明;go 时 1.8s 标准曲线淡到 0;只动 op
 })
 
 test('减弱动态时没有入场,也就没有这层(chEnter 不会被置上)', () => {
-  assert.match(read('pages/play/index.js'), /const eligible = !!\(this\.data\.lookOn && !chap\.ending && !readOnly && !wasOpen && !this\.data\.reducedMotion\);/)
+  assert.match(read('pages/play/index.js'), /const eligible = !!\(\(this\.data\.lookOn \|\| this\.data\.carol\) && !chap\.ending && !readOnly && \(!wasOpen \|\| \(this\.data\.carol && this\.data\.chapterGate && this\.data\.chapterGate\.show\)\) && !this\.data\.reducedMotion\);/)
 })
