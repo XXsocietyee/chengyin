@@ -1,7 +1,6 @@
 const api = require('../../utils/journey-api.js')
 const view = require('../../utils/journey-view.js')
 const { memberId } = require('../../../utils/session/login-reload.js')
-const { readReducedMotion } = require('../../../utils/motion-preference.js')
 const { isTrustedAssetUrl } = require('../../../utils/config.js')
 const toast = require('../../../utils/toast.js')
 const app = getApp()
@@ -12,9 +11,9 @@ Page({
   data: {
     state: 'loading', stateKind: 'loading', stateTitle: '加载中', stateCta: '', promo: null, rule: '',
     panel: '', tab: 0, earned: '', qr: '', qrBusy: false, saving: false, me: '', art, tabs: ['邀请', '成交', '链接', '收益', '规则'],
-    portraits: [2, 3, 1], reduced: false
+    portraits: [2, 3, 1]
   },
-  onLoad() { this.setData({ reduced: readReducedMotion() }); this.load() },
+  onLoad() { this.load() },
   onShow() {
     this._hidden = false
     if (this._owner !== memberId(app)) this.load()

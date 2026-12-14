@@ -1,16 +1,15 @@
 @import '../../style/journey.wxss';
+.iv-bell:not(.cy-pressed), .iv-cta:not(.cy-pressed), .iv-tab:not(.cy-pressed), .iv-empty:not(.cy-pressed) { transition:var(--cy-tr-release); }
 .iv { display:flex; flex-direction:column; min-height:100vh; box-sizing:border-box; padding:0 0 calc(40rpx + var(--cy-safe-bottom)); --iv-display:calc(var(--cy-type-page-title) * 1.2); --iv-panel:var(--cy-color-bg-elevated); --iv-ink:var(--cy-color-text-primary); }
 .iv-head { --cy-font-page-title:var(--iv-display); --cy-page-x:42rpx; --cy-space-5:0px; --cy-space-2:0px; }
 .iv-headline { padding:0 42rpx; font-size:var(--iv-display); font-weight:800; line-height:1.2; letter-spacing:-2rpx; }
 .iv-bell { width:88rpx; height:88rpx; background:var(--iv-panel); border-radius:50%; display:flex; align-items:center; justify-content:center; }
 .iv-hero { position:relative; height:420rpx; margin:5rpx 0 14rpx; }
-.iv-pic { position:absolute; width:224rpx; height:254rpx; top:35rpx; animation:ivFloat 4s ease-in-out infinite; }
+.iv-pic { position:absolute; width:224rpx; height:254rpx; top:35rpx; }
 .iv-pic-1 { width:300rpx; height:326rpx; left:225rpx; top:68rpx; }
-.iv-pic-2 { left:115rpx; animation-duration:4.3s; animation-delay:-1.3s; filter:brightness(.85); }
-.iv-pic-3 { left:408rpx; animation-delay:-2.6s; filter:brightness(.85); }
-.iv-gift { width:103rpx; height:110rpx; left:530rpx; top:35rpx; animation-delay:-2.6s; }
-@keyframes ivFloat { 0%,100% { transform:translateY(5rpx); } 50% { transform:translateY(-6rpx); } }
-.iv-static .iv-pic { animation:none; }
+.iv-pic-2 { left:115rpx; filter:brightness(.85); }
+.iv-pic-3 { left:408rpx; filter:brightness(.85); }
+.iv-gift { width:103rpx; height:110rpx; left:530rpx; top:35rpx; }
 .iv-steps { margin:0 42rpx; background:var(--iv-panel); border-radius:var(--cy-radius-2xl); padding:44rpx 33rpx; }
 .iv-step { display:flex; gap:27rpx; font-size:var(--cy-type-body); font-weight:600; line-height:1.5; }
 .iv-step + .iv-step { margin-top:40rpx; }

@@ -1,4 +1,4 @@
-<view class="theme-dark jn iv {{reduced ? 'iv-static' : ''}}">
+<view class="theme-dark jn iv">
   <cy-toast id="cy-toast" />
   <cy-nav-bar plain>
     <view slot="actions" wx:if="{{state === 'ready'}}" class="iv-bell" data-panel="records" bindtap="openPanel" aria-role="button" aria-label="邀请记录" hover-class="cy-pressed"><cy-icon name="bell" size="38" /></view>

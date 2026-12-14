@@ -1,4 +1,7 @@
 page { background: var(--cy-bg-page); }
+.gc-bell:not(.cy-pressed), .gc-score-rank:not(.cy-pressed), .gc-retry:not(.cy-pressed),
+.gc-route:not(.cy-pressed), .gc-task:not(.cy-pressed), .gc-cta:not(.cy-pressed),
+.gc-filter:not(.cy-pressed) { transition:var(--cy-tr-release); }
 /* Figma 390 pt 局部刻度(PG-057:改名 --gc-*,不再在页内改写全局 --cy-* token,子组件吃全局刻度)。 */
 .gc-page {
   --gc-page-x: 38rpx; --gc-space-1: 4px; --gc-space-2: 8px; --gc-space-3: 12px; --gc-space-4: 16px;
