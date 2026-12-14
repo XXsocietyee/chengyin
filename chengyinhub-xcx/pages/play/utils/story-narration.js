@@ -8,7 +8,7 @@
  *  - stop() / setOn(false) / destroy():停下,后台播放器 stop(),悬浮窗消失。
  *  - sync():回前台对齐真实状态。悬浮窗 / 来电暂停 = 暂停可续,不当念完、不接下一段、不抢回来。
  *  - duck(on):在念 true,停 / 暂停 false(页面压低音乐)。onChange(key):正在念的段('' = 没在念)。meta():悬浮窗标题 / 封面。
- *  - onHeld(bool)(2026-12-14 业主:边走边听变播放器):手上有没有旁白(在念或暂停着);停掉 / 念完 false。
+ *  - onHeld(key)(2026-12-14 业主:边走边听变播放器):手上那段旁白的 key(在念或暂停着);停掉 / 念完 ''。
  */
 // 后台播放器全局一个:事件只挂一次,转给持有它的控制器(新页面实例接手)
 const bg = { api: null, mgr: null, owner: null, live: '' };   // live:播放器上那段文件(停了 / 念完清空)
@@ -42,9 +42,9 @@ function createStoryNarration(opts) {
   const meta = typeof o.meta === 'function' ? o.meta : () => ({});
   const onHeld = typeof o.onHeld === 'function' ? o.onHeld : () => {};
   let shown = '';
-  let had = false;
+  let had = '';
   const tell = () => {
-    const k = current ? current.key : '', h = !!(current || pausedItem);
+    const k = current ? current.key : '', h = (current || pausedItem || {}).key || '';
     if (h !== had) { had = h; try { onHeld(h); } catch (e) {} }
     if (k !== shown) { shown = k; try { onChange(k); } catch (e) {} }
   };

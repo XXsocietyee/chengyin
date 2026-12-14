@@ -270,7 +270,7 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
 const data = {
   flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
   walk: { show: false, out: false, view: null, voice: false, voiceOn: false },
-  walkPill: { min: false, on: 0, ms: '', held: false, voice: false },   // 2026-12-14 业主:held 旁白在手上(在念 / 暂停着),胶囊变播放器;voice 本章有配音才出胶囊
+  walkPill: { min: false, on: 0, ms: '', held: '', voice: '' },   // 2026-12-14 业主:held 手上那段旁白的 key(在念 / 暂停着),胶囊变播放器;voice 本章带配音的段的 key(换行隔开),有才出胶囊、水位按它算
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },
@@ -446,7 +446,7 @@ function methods() {
     },
     /** 每打开一章:胶囊先藏在屏底下,3.2 秒后滑上来(原型 .walkpill → .on)。同一章重铺不再藏一次。 */
     _walkPillArm(fresh) {
-      const voice = (this.data.chapterParas || []).some((p) => p && p.narrationVoice)   // 每次重铺都看:本章有配音才出胶囊
+      const voice = (this.data.chapterParas || []).filter((p) => p && p.narrationVoice).map((p) => p.voiceKey).join('\n')   // 每次重铺都看:本章有配音才出胶囊
       if (voice !== this.data.walkPill.voice) this.setData({ 'walkPill.voice': voice })
       if (!fresh) return
       clearTimeout(this._walkPillT)

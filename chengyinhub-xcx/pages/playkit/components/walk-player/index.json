@@ -1,6 +1,3 @@
 {
-  "component": true,
-  "usingComponents": {
-    "cy-icon": "/components/cy/icon/index"
-  }
+  "component": true
 }
