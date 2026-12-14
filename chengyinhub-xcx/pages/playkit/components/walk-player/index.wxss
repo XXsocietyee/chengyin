@@ -1,0 +1,69 @@
+/* cy-walk-player · 边走边听入口 + 旁白播放器(2026-12-14 业主;胶囊的定值照原来的 pages/play/flow.wxss .flow-pill / 原型 games.css .walkpill)。
+   胶囊 → 下滑 → 圆 → 播放器:胶囊由左右两个圆头 + 中段拼成,收圆只动 transform(圆头并拢、中段 scaleX、图标滑到圆心),不过渡宽度;
+   其余只动 transform / opacity;没有 @keyframes,水面由 water.wxs 逐帧写。时长都乘慢放钩子 --ms(减少动态效果时模板把它写成 0:只换状态,不演)。
+   形态类:is-pill / is-drop / is-dot / is-mini / is-player;is-round = 已收成圆(dot / mini / player)。 */
+/* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o 圆头离圆心;--ix / --tx 胶囊里图标和字离圆心 */
+.wp { --d: 88rpx; --w: 240rpx; --o: calc((var(--w) - var(--d)) / 2); --ix: -72rpx; --tx: 26rpx;
+  position: fixed; left: 50%; bottom: calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index: 107; /* 压过 .chfull(106),低于 .story-map(108) */
+  width: var(--d); height: var(--d); color: var(--lk-ink, var(--cy-color-text-primary));
+  transform: translateX(-50%); transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
+.wp--proto { --d: 92rpx; --ix: -66rpx; bottom: calc(50rpx + env(safe-area-inset-bottom)); }
+/* 右下角:圆心离右边 88rpx(原型 .walkpill.min) */
+.is-mini, .is-player { transform: translateX(calc(50vw - 88rpx - 50%)); }
+
+.wp__y, .wp__solid, .wp__t, .wp__ico, .wp__gl, .wp__glass { position: absolute; inset: 0; }
+.wp__t, .wp__ico, .wp__gl { display: flex; align-items: center; justify-content: center; }
+/* 竖向:先藏在屏底下 80px,3.2 秒后滑上来(AUDIT-PLAY 3.1);下滑 / 收圆时往下 40rpx;变播放器时沿滑上来那条带回弹的曲线回到原位 */
+.wp__y { transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
+.wp--proto .wp__y { opacity: 0; pointer-events: none; transform: translateY(154rpx); transition: transform calc(.7s * var(--ms, 1)) var(--cy-ease-walk), opacity calc(.4s * var(--ms, 1)); }
+.wp--proto.is-on .wp__y { opacity: 1; pointer-events: auto; transform: none; }
+.wp.is-drop .wp__y, .wp.is-dot .wp__y { transform: translateY(40rpx); transition-duration: calc(.26s * var(--ms, 1)), calc(.4s * var(--ms, 1)); }
+
+/* 胶囊身:两个圆头 + 中段;按下时压暗一点(--dim / --pt 由按下类给)。影子一张,跟着收窄 */
+.wp__solid { opacity: var(--dim, 1); transition: opacity var(--pt, calc(.32s * var(--ms, 1))) var(--cy-ease-out); }
+.wp__cap, .wp__mid, .wp__sh { position: absolute; top: 0; height: 100%; transition: transform calc(.32s * var(--ms, 1)) var(--cy-ease-walk), opacity calc(.24s * var(--ms, 1)); }
+.wp__cap, .wp__mid { background: var(--lk-pop, var(--cy-color-bg-elevated)); }
+.wp--proto .wp__cap, .wp--proto .wp__mid { background: var(--lk-ink, #F2F2F0); } /* ds-ok 原型 .walkpill 墨色实心 */
+.wp__cap { left: 0; width: 100%; border-radius: 50%; }
+.wp__cap--l { transform: translateX(calc(var(--o) * -1)); }
+.wp__cap--r { transform: translateX(var(--o)); }
+.wp__mid { left: calc(50% - var(--o)); width: calc(var(--o) * 2); }
+.wp__sh { left: calc(50% - var(--w) / 2); width: var(--w); border-radius: var(--cy-radius-pill); pointer-events: none; }
+.wp--proto .wp__sh { box-shadow: 0 19rpx 58rpx rgba(0,0,0,.35); } /* ds-ok 原型 .walkpill */
+.is-round .wp__cap { transform: none; }
+.is-round .wp__mid { transform: scaleX(0); }
+.is-round .wp__sh { transform: scaleX(.38); }
+
+/* 字:先于形状淡掉,胶囊放开之后才回来;图标在胶囊里靠左,下滑时先滑到圆心,胶囊再围着它收圆 */
+.wp__t { white-space: nowrap; font-size: var(--cy-type-button); font-weight: 600; opacity: 0; pointer-events: none; transform: translateX(var(--tx)); transition: opacity calc(.14s * var(--ms, 1)) var(--cy-ease-out); }
+.is-pill .wp__t { opacity: 1; transition: opacity calc(.22s * var(--ms, 1)) var(--cy-ease-out) calc(.16s * var(--ms, 1)); }
+.wp--proto .wp__t, .wp--proto .wp__ico { color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 字色 */
+.wp--proto .wp__t { font-size: 29rpx; font-weight: 700; } /* ds-ok 原型 15px */
+.wp__ico { transform: translateX(var(--ix)); transition: transform calc(.32s * var(--ms, 1)) var(--cy-ease-walk), opacity calc(.18s * var(--ms, 1)) var(--cy-ease-out); }
+.is-drop .wp__ico, .is-round .wp__ico { transform: none; }
+.wp__i { position: relative; width: 35rpx; height: 35rpx; border-radius: 50%; box-shadow: inset 0 0 0 5rpx currentColor; }
+.wp__i::after { content: ""; position: absolute; inset: 11rpx; border-radius: 50%; background: currentColor; }
+
+/* 播放器:透明玻璃,看得见下面的正文;边是玻璃自己的高光;按下时玻璃提亮(--lit 由按下类给)。实心圆、图标、影子让位 */
+.wp__glass { border-radius: 50%; overflow: hidden; opacity: 0; transform: translateZ(0); transition: opacity calc(.32s * var(--ms, 1)) var(--cy-ease-out), background-color var(--cy-motion-crossfade);
+  background: rgba(var(--lk-ink-rgb, 255,255,255), var(--lit, .05)); -webkit-backdrop-filter: blur(14rpx); backdrop-filter: blur(14rpx); /* ds-ok 玻璃底 */
+  box-shadow: inset 0 2rpx 2rpx rgba(255,255,255,.5), 0 12rpx 35rpx rgba(0,0,0,.3); } /* ds-ok 玻璃高光与落影 */
+.is-player .wp__glass { opacity: 1; }
+.is-player .wp__solid, .is-player .wp__sh { opacity: 0; }
+.is-player .wp__ico { opacity: 0; transform: scale(.5); }
+/* 水:变成播放器时从底下涨上来;两层波,暂停时换成一张平的水面(色 = 两层叠起来) */
+.wp__water { position: absolute; inset: 44% 0 0; transform: translateY(110%); transition: transform calc(.7s * var(--ms, 1)) var(--cy-ease-out); }
+.is-player .wp__water { transform: none; transition-delay: calc(.12s * var(--ms, 1)); }
+.wp__wv { position: absolute; left: 0; width: 440%; height: 100%; opacity: 0; background: rgba(var(--lk-ink-rgb, 255,255,255), .15); /* ds-ok 水色取外观墨色 */
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q25 -3 50 12T100 12T150 12T200 12T250 12T300 12T350 12T400 12V100H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+.wp__wv--b { width: 340%; background: rgba(var(--lk-ink-rgb, 255,255,255), .1); } /* ds-ok 水色取外观墨色 */
+.wp__fl { position: absolute; inset: 12% 0 0; background: rgba(var(--lk-ink-rgb, 255,255,255), .235); } /* ds-ok 水色取外观墨色 */
+
+/* 播放 / 暂停:从一点长出来,带一点回弹 */
+.wp__gl { opacity: 0; transform: scale(.5); transition: opacity calc(.18s * var(--ms, 1)) var(--cy-ease-out), transform calc(.38s * var(--ms, 1)) var(--cy-ease-spring); }
+.is-player .is-cur { opacity: 1; transform: none; transition-delay: calc(.1s * var(--ms, 1)); }
+.wp__bar { width: 9rpx; height: 30rpx; margin: 0 4rpx; border-radius: 3rpx; background: currentColor; }
+.wp__tri { width: 28rpx; height: 32rpx; margin-left: 7rpx; background: currentColor; clip-path: polygon(6% 3%, 97% 50%, 6% 97%); }
+
+/* 按下:手指一落就变一下光(实心的压暗一点,玻璃提亮),轻轻一缩由 press.wxs 的弹簧写 scale,松手回弹 */
+.wp--on { --dim: .84; --lit: .22; --pt: var(--cy-motion-press); }

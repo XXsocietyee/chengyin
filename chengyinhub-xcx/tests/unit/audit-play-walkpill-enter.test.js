@@ -74,13 +74,18 @@ test('慢放钩子:getApp().globalData.motionScale 乘到 3.2 秒上,并写 --ms
   } finally { delete global.getApp }
 })
 
+// 2026-12-14 业主「边走边听先下滑成圆,再变成播放器」:胶囊搬进 playkit 分包的 cy-walk-player(pages/play 体积闸),
+// 出场的定值不变(藏在屏底 154rpx、.7s --cy-ease-walk、.4s 淡入);减少动态效果改成时长乘 0(模板把 --ms 写成 0)。
 test('样式与模板:藏在屏底 80px(154rpx)、.on 回到原位、减弱动态无过渡、只动 transform/opacity', () => {
-  const css = read('pages/play/flow.wxss')
-  assert.match(css, /\.flow-pill--proto\{ opacity:0; pointer-events:none; transform:translate\(-50%, 154rpx\); transition:transform calc\(\.7s \* var\(--ms, 1\)\) var\(--cy-ease-walk\), opacity calc\(\.4s \* var\(--ms, 1\)\); \}/)
-  assert.match(css, /\.flow-pill--proto\.is-on\{ opacity:1; pointer-events:auto; transform:translateX\(-50%\); \}/)
-  assert.match(css, /\.play--reduced-motion \.flow-pill\.flow-pill--proto\{ transition:none; \}/)
+  const css = read('pages/playkit/components/walk-player/index.wxss')
+  assert.match(css, /\.wp--proto \.wp__y \{ opacity: 0; pointer-events: none; transform: translateY\(154rpx\); transition: transform calc\(\.7s \* var\(--ms, 1\)\) var\(--cy-ease-walk\), opacity calc\(\.4s \* var\(--ms, 1\)\); \}/)
+  assert.match(css, /\.wp--proto\.is-on \.wp__y \{ opacity: 1; pointer-events: auto; transform: none; \}/)
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes|transition:[^;]*\b(width|height|left|padding|all)\b/)
+  const tpl = read('pages/playkit/components/walk-player/index.wxml')
+  assert.match(tpl, /class="wp [^"]*\{\{on \? 'is-on' : ''\}\}" style="\{\{reducedMotion \? '--ms:0;' : ms\}\}"/)
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /class="flow-pill [^"]*\{\{walkPill\.on \? 'is-on' : ''\}\}[^"]*" style="\{\{walkPill\.ms\}\}"/)
+  assert.match(wxml, /<cy-walk-player [^>]*on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min\}\}" ms="\{\{walkPill\.ms\}\}"/)
+  assert.doesNotMatch(read('pages/play/flow.wxss'), /\.flow-pill/)
   const js = read('pages/play/index.js')
   assert.match(js, /this\._scheduleChapterEntrance\(readOnly, !freshOpen\);\n\s+this\._walkPillArm\(freshOpen\);/)
   assert.match(js, /if \(this\._walkPillPending\) this\._walkPillArm\(true\);/)

@@ -270,7 +270,7 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
 const data = {
   flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
   walk: { show: false, out: false, view: null, voice: false, voiceOn: false },
-  walkPill: { min: false, on: 0, ms: '' },
+  walkPill: { min: false, on: 0, ms: '', held: false },   // held:旁白在手上(在念 / 暂停着),胶囊变播放器(2026-12-14 业主)
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },

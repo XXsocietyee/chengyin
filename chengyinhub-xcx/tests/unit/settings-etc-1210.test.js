@@ -229,7 +229,7 @@ test('C-B6: 到站卡从屏下升起(原型 walkArr translateY(110%) → none .6
   assert.match(css, /\.wk__arr \{ transform: translateY\(110%\); transition: transform \.6s var\(--cy-ease-walk\); \}/)
   assert.match(css, /\.wk__arr\.is-up, \.wk--still \.wk__arr \{ transform: none; \}/)
   assert.match(read('style/tokens.wxss'), /--cy-ease-walk: {3}cubic-bezier\(\.2,\.9,\.25,1\.1\);/)
-  assert.match(read('pages/play/flow.wxss'), /var\(--cy-ease-walk\), opacity/, '胶囊同一条曲线')
+  assert.match(read('pages/playkit/components/walk-player/index.wxss'), /var\(--cy-ease-walk\), opacity/, '胶囊同一条曲线')   // 2026-12-14 业主:胶囊搬进 playkit 的 cy-walk-player
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { def, inst } = loadComponent('pages/playkit/components/walk-mode/index.js')
   const obs = def.observers['view.next.arrived, view.next']
