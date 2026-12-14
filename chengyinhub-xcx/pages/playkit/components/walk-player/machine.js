@@ -5,7 +5,7 @@
  *   pill   屏底居中的胶囊(图标 +「边走边听」)
  *   drop   胶囊往下滑一截,字先淡掉
  *   dot    在下滑的位置收成一个圆
- *   mini   右下角的圆钮(没有旁白时往下读收起的样子,点开边走边听)
+ *   mini   右下角的圆钮(旁白没在念时往下读收起的样子,点一下开始念)
  *   player 右下角的播放器(透明玻璃 + 水面 + 播放 / 暂停)
  * 去向:旁白在手上(在念或暂停着)= player;否则往下读 = mini,其余 = pill。 */
 const T = {
@@ -31,9 +31,4 @@ function path(from, to) {
   return [last];
 }
 
-/** 点一下发什么:正在变成 / 已经是播放器 = toggle(暂停 ⇄ 继续),其余 = open(打开边走边听)。 */
-function tapEvent(stage, held) {
-  return stage === 'player' || (held && (stage === 'drop' || stage === 'dot')) ? 'toggle' : 'open';
-}
-
-module.exports = { T, target, path, tapEvent };
+module.exports = { T, target, path };

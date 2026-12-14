@@ -2093,8 +2093,8 @@ Page({
           const narrWait = (that._narrAt || 0) - Date.now();   // AUDIT-PLAY 3.9:开章 4.2 秒后才开始念(原型 walk.js:113)
           if (narrWait > 0) { if (!that._narrT) that._narrT = setTimeout(() => { that._narrT = 0; that.measureChapter(); }, narrWait); }
           else if (!that.data.chapterGate.show && !that._chfullCovered()) {
-            that._narration().reveal(lines.filter((ln, i) => ln.narrationVoice && list[i]
-              && list[i].bottom > box.top + 80 && list[i].top < box.bottom - 40).map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })));
+            that._narration().reveal(...that._narrPick(lines, list, box));   // 2026-12-14 业主:视口里带配音的段;刚点了「边走边听」= 从屏上这一段念到本章末(flow-walk.js _narrPick)
+            // (原来的第二行并进了 _narrPick;这一行留着,下面各行的行号不动)
           }
         }
         // 终章反转:反转块一进视口,整章翻成对话框(只翻一次;重开本章复位)

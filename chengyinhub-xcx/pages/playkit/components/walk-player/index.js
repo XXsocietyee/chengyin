@@ -1,8 +1,8 @@
-// cy-walk-player · 边走边听的入口胶囊 + 旁白播放器(2026-12-14 业主)。
-// 没有旁白:和原来一样,屏底胶囊,往下读收成右下角圆钮,点一下打开边走边听(open)。
-// 旁白在手上(在念 / 暂停着):胶囊先往下滑、收成圆,再变成右下角的播放器 —— 点一下暂停,再点继续(toggle);
-//   在念时玻璃里有水面在动(water.wxs),暂停时收平;长按播放器仍可打开边走边听(open)。
-// 形态由 machine.js 算,这里只排时间、发事件;页面只给状态(pages/play 体积闸:本组件在 playkit 分包)。
+// cy-walk-player · 边走边听的胶囊 + 旁白播放器(2026-12-14 业主「没有新的一页」:边走边听 = 后台念 + 正文里能暂停、继续)。
+// 本章有配音才出。旁白没在念:屏底胶囊(往下读收成右下角圆钮),点一下开始念。
+// 旁白在手上(在念 / 暂停着):胶囊先往下滑、收成圆,再变成右下角的播放器 —— 点一下暂停,再点继续;
+//   在念时玻璃里有水面在动(water.wxs),暂停时收平。点按只发 toggle,念 / 停由页面的 onWalkVoice 做。
+// 形态由 machine.js 算,这里只排时间;页面只给状态(pages/play 体积闸:本组件在 playkit 分包)。
 const { motionScale } = require('../../utils/motion-scale.js');
 const machine = require('./machine.js');
 
@@ -61,7 +61,6 @@ Component({
       };
       run(0);
     },
-    onTap() { this.triggerEvent(machine.tapEvent(this.data.stage, this.data.held)); },
-    onLong() { if (this.data.stage === 'player') this.triggerEvent('open'); },
+    onTap() { this.triggerEvent('toggle'); },   // 页面:旁白在手上 → 暂停 ⇄ 继续;不在手上 → 开始念
   },
 });

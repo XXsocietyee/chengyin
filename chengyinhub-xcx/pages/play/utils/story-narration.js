@@ -150,10 +150,10 @@ function createStoryNarration(opts) {
     clear(keep);
   }
 
-  function reveal(list) {
+  function reveal(list, again) {   // again:念过的也再念(点「边走边听」)
     const fresh = [];
     (list || []).forEach((it) => {
-      if (!it || !it.key || typeof it.url !== 'string' || !/^https:\/\//.test(it.url) || seen.has(it.key)) return;
+      if (!it || !it.key || typeof it.url !== 'string' || !/^https:\/\//.test(it.url) || (!again && seen.has(it.key))) return;
       seen.add(it.key);
       fresh.push(it);
     });

@@ -1,14 +1,14 @@
-<!-- 边走边听:胶囊 → 下滑 → 圆 → 播放器(2026-12-14 业主)。形态类 is-pill / is-drop / is-dot / is-mini / is-player 由 machine.js 排;水面由 water.wxs 在视图层逐帧画;减少动态效果 = 时长乘 0 -->
+<!-- 边走边听:胶囊 → 下滑 → 圆 → 播放器(2026-12-14 业主)。形态类 is-pill / is-drop / is-dot / is-mini / is-player 由 machine.js 排;水只在旁白在念时有(is-wet),由 water.wxs 在视图层逐帧画;减少动态效果 = 时长乘 0 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="water" src="./water.wxs" />
-<view class="wp {{look ? 'wp--proto' : ''}} is-{{stage}} {{stage === 'pill' || stage === 'drop' ? '' : 'is-round'}} {{on ? 'is-on' : ''}}" style="{{reducedMotion ? '--ms:0;' : ms}}">
-  <view class="wp__y" bindtap="onTap" bindlongpress="onLong" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="{{stage !== 'player' ? '边走边听' : (held && !playing ? '继续旁白' : '暂停旁白')}}" hover-class="wp--on" hover-start-time="0" hover-stay-time="120">
+<view class="wp {{look ? 'wp--proto' : ''}} is-{{stage}} {{stage === 'pill' || stage === 'drop' ? '' : 'is-round'}} {{on ? 'is-on' : ''}} {{playing ? 'is-wet' : ''}}" style="{{reducedMotion ? '--ms:0;' : ms}}">
+  <view class="wp__y" bindtap="onTap" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="{{stage !== 'player' ? '边走边听' : (held && !playing ? '继续旁白' : '暂停旁白')}}" hover-class="wp--on" hover-start-time="0" hover-stay-time="120">
     <view class="wp__sh"></view>
     <view class="wp__solid"><view class="wp__cap wp__cap--l"></view><view class="wp__mid"></view><view class="wp__cap wp__cap--r"></view></view>
     <view class="wp__t" aria-hidden="true">边走边听</view>
     <view class="wp__ico"><cy-icon wx:if="{{!look}}" name="walk" size="36" /><view wx:else class="wp__i"></view></view>
     <view class="wp__glass" change:wave="{{water.wave}}" wave="{{reducedMotion ? 2 : (stage === 'player' && playing ? 1 : 0)}}">
-      <view class="wp__water"><view class="wp__wv wp__wv--b"></view><view class="wp__wv wp__wv--a"></view><view class="wp__fl"></view></view>
+      <view class="wp__water"><view class="wp__wv wp__wv--b"></view><view class="wp__wv wp__wv--a"></view></view>
     </view>
     <view class="wp__gl {{playing || !held ? 'is-cur' : ''}}"><view class="wp__bar"></view><view class="wp__bar"></view></view>
     <view class="wp__gl {{playing || !held ? '' : 'is-cur'}}"><view class="wp__tri"></view></view>

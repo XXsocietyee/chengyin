@@ -29,7 +29,6 @@
     "cy-scene-qr-ticket": "/pages/play/components/scene-qr-ticket/index",
     "cy-scene-roam-stamp-album": "/subpackageRoam/components/cy/scene-roam-stamp-album/index",
     "cy-story-sheet": "/pages/play/components/story-sheet/index",
-    "cy-walk-mode": "/pages/playkit/components/walk-mode/index",
     "cy-walk-player": "/pages/playkit/components/walk-player/index",
     "cy-privacy-gate": "/components/cy/privacy-gate/index",
     "cy-advanced-game": "/pages/play/components/advanced-game/index",
@@ -69,7 +68,6 @@
   "componentPlaceholder": {
     "cy-medal-screen": "view",
     "cy-chapter-flip": "view",
-    "cy-walk-mode": "view",
     "cy-walk-player": "view",
     "cy-slide-confirm": "view",
     "proto-bag": "view",

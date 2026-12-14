@@ -82,7 +82,7 @@ test('样式与模板:藏在屏底 80px(154rpx)、.on 回到原位、减弱动�
   assert.match(css, /\.wp--proto\.is-on \.wp__y \{ opacity: 1; pointer-events: auto; transform: none; \}/)
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes|transition:[^;]*\b(width|height|left|padding|all)\b/)
   const tpl = read('pages/playkit/components/walk-player/index.wxml')
-  assert.match(tpl, /class="wp [^"]*\{\{on \? 'is-on' : ''\}\}" style="\{\{reducedMotion \? '--ms:0;' : ms\}\}"/)
+  assert.match(tpl, /class="wp [^"]*\{\{on \? 'is-on' : ''\}\}[^"]*" style="\{\{reducedMotion \? '--ms:0;' : ms\}\}"/)
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<cy-walk-player [^>]*on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min\}\}" ms="\{\{walkPill\.ms\}\}"/)
   assert.doesNotMatch(read('pages/play/flow.wxss'), /\.flow-pill/)

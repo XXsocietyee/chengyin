@@ -270,7 +270,7 @@ function pillTuck(state, scrollTop, scrollHeight, viewHeight) {
 const data = {
   flowHold: 0,   // proto/flow-1210:玩完到重铺之间,玩法块保持的最小高度(px);0 = 不撑
   walk: { show: false, out: false, view: null, voice: false, voiceOn: false },
-  walkPill: { min: false, on: 0, ms: '', held: false },   // held:旁白在手上(在念 / 暂停着),胶囊变播放器(2026-12-14 业主)
+  walkPill: { min: false, on: 0, ms: '', held: false, voice: false },   // 2026-12-14 业主:held 旁白在手上(在念 / 暂停着),胶囊变播放器;voice 本章有配音才出胶囊
   flowCompass: { needle: null, state: '', text: '' },
   storyLeg: { on: false, all: false, nodes: [], polyline: [], prevName: '' },
   flowBrief: { stats: [], first: null },
@@ -403,10 +403,20 @@ function methods() {
         box.node.scrollTo({ top: box.scrollTop + flowStep(box.width), animated: !this.data.reducedMotion })
       })
     },
-    onWalkVoice() { const sn = this._storyNarration; if (sn && sn.held()) { if (sn.playing()) sn.pause(); else sn.resume() } else if (typeof this.toggleStoryAudio === 'function') this.toggleStoryAudio(); this._walkTimers = (this._walkTimers || []).concat(setTimeout(() => { if (this.data.walk && this.data.walk.show) this._walkPaint() }, 300)) },
+    /** 章节配音这一拍念哪些段,返回 [段, 念过的也再念]。平时 = 视口里带配音的段;刚点了「边走边听」= 从屏上这一段到本章末,
+     *  屏上和后面都没有带配音的段就从本章头念。lines = chapterParas,list = 各段的位置,box = 滚动区。 */
+    _narrPick(lines, list, box) {
+      const again = this._narrAgain > Date.now()
+      this._narrAgain = 0
+      let pick = lines.filter((ln, i) => ln.narrationVoice && list[i] && list[i].bottom > box.top + 80 && (again || list[i].top < box.bottom - 40))
+      if (again && !pick.length) pick = lines.filter((ln) => ln.narrationVoice)
+      return [pick.map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })), again]
+    },
+    /** 2026-12-14 业主「边走边听 = 后台念 + 正文里能暂停、继续,没有另一页」:旁白在手上 → 暂停 ⇄ 继续;不在手上 → 从屏上这一段念到本章末(念过的也再念)。 */
+    onWalkVoice() { const sn = this._storyNarration; if (sn && sn.held()) { if (sn.playing()) sn.pause(); else sn.resume() } else { this._narrAt = 0; this._narrAgain = Date.now() + 1500; this.measureChapter() } },
     _flowScroll(e) {
       const d = this.data
-      if (!d.chapterFull || !(d.nextNode && d.nextNode.lat) || (d.walk && d.walk.show)) return   // 胶囊不在屏上就不写
+      if (!d.chapterFull || !d.walkPill.voice) return   // 胶囊不在屏上就不写
       const det = (e && e.detail) || {}
       this._pillState = this._pillState || { last: 0, acc: 0, min: false }
       if (!this._flowViewH) { try { this._flowViewH = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight || 0 } catch (err) { this._flowViewH = 0 } }
@@ -436,6 +446,8 @@ function methods() {
     },
     /** 每打开一章:胶囊先藏在屏底下,3.2 秒后滑上来(原型 .walkpill → .on)。同一章重铺不再藏一次。 */
     _walkPillArm(fresh) {
+      const voice = (this.data.chapterParas || []).some((p) => p && p.narrationVoice)   // 每次重铺都看:本章有配音才出胶囊
+      if (voice !== this.data.walkPill.voice) this.setData({ 'walkPill.voice': voice })
       if (!fresh) return
       clearTimeout(this._walkPillT)
       this._walkPillPending = !!(this.data.chapterGate && this.data.chapterGate.show)   // 章节门还在:门收起时再数(原型 openChapter 在门之后)

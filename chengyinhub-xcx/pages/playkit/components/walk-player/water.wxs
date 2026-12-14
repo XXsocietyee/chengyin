@@ -1,21 +1,20 @@
-/* cy-walk-player 的水面(2026-12-14 业主「播放时要有透明的动态水波」)。
+/* cy-walk-player 的水面(2026-12-14 业主「只要播放时有水波」)。
  *
- * 两层波一前一后反向慢慢走;全在视图层逐帧写 transform / opacity,不经 setData,没有 @keyframes。
- * 暂停 / 不是播放器:波幅在 TAU 秒里收平(换成那张平的水面)、走速跟着慢下来,收平后整条循环停掉(不再排下一帧)。
- * wave 属性:1 = 在念(起波);0 = 收平;2 = 减少动态效果(立刻平,不排帧)。 */
+ * 旁白在念:两层波一前一后反向慢慢走;全在视图层逐帧写 transform,不经 setData,没有 @keyframes。
+ * 暂停 / 没在念:水整个退下去(index.wxss .is-wet),这里让波在 TAU 秒里慢下来,然后整条循环停掉(不再排下一帧)。
+ * wave 属性:1 = 在念(走);0 = 停;2 = 减少动态效果(不排帧,水是静止的)。 */
 
-var TAU = 0.42;        /* 波幅收放的时间常数(秒) */
+var TAU = 0.42;        /* 走速收放的时间常数(秒) */
 var PERIOD_A = 3.6;    /* 前层:秒 / 一个波长 */
 var PERIOD_B = 5.6;    /* 后层:反向,更慢 */
 var MAX_DT = 0.064;    /* 掉帧 / 切回前台时一步最多走这么多,水面不跳 */
 var REST = 0.004;
 
-/* 走一步:a 波幅(0 平 – 1 起),pa / pb 两层相位(0–1 = 一个波长) */
+/* 走一步:a 走速(0 停 – 1 全速),pa / pb 两层相位(0–1 = 一个波长) */
 function advance(w, dt) {
   w.a += (w.ta - w.a) * (1 - Math.exp(-dt / TAU));
-  var sp = 0.2 + 0.8 * w.a;
-  w.pa = (w.pa + dt * sp / PERIOD_A) % 1;
-  w.pb = (w.pb + dt * sp / PERIOD_B) % 1;
+  w.pa = (w.pa + dt * w.a / PERIOD_A) % 1;
+  w.pb = (w.pb + dt * w.a / PERIOD_B) % 1;
   return w;
 }
 
@@ -23,10 +22,8 @@ function atRest(w) { return w.ta === 0 && w.a < REST; }
 
 /* 波层宽 = 四个波长,走一个波长 = 自身宽度的 25% */
 function paint(st, w) {
-  var a = w.a.toFixed(3);
-  st.wa.setStyle({ transform: 'translateX(' + (-25 * w.pa).toFixed(3) + '%)', opacity: a });
-  st.wb.setStyle({ transform: 'translateX(' + (25 * w.pb - 25).toFixed(3) + '%)', opacity: a });
-  st.fl.setStyle({ opacity: (1 - w.a).toFixed(3) });
+  st.wa.setStyle({ transform: 'translateX(' + (-25 * w.pa).toFixed(3) + '%)' });
+  st.wb.setStyle({ transform: 'translateX(' + (25 * w.pb - 25).toFixed(3) + '%)' });
 }
 
 function tick(inst) {
@@ -47,8 +44,7 @@ function wave(v, old, owner, inst) {
   if (!st.w) {
     st.wa = owner.selectComponent('.wp__wv--a');
     st.wb = owner.selectComponent('.wp__wv--b');
-    st.fl = owner.selectComponent('.wp__fl');
-    if (!st.wa || !st.wb || !st.fl) return;
+    if (!st.wa || !st.wb) return;
     st.w = { a: 0, ta: 0, pa: 0, pb: 0.37, t: 0, live: false };
   }
   var w = st.w;

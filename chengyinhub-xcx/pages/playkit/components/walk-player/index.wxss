@@ -1,6 +1,6 @@
 /* cy-walk-player · 边走边听入口 + 旁白播放器(2026-12-14 业主;胶囊的定值照原来的 pages/play/flow.wxss .flow-pill / 原型 games.css .walkpill)。
    胶囊 → 下滑 → 圆 → 播放器:胶囊由左右两个圆头 + 中段拼成,收圆只动 transform(圆头并拢、中段 scaleX、图标滑到圆心),不过渡宽度;
-   其余只动 transform / opacity;没有 @keyframes,水面由 water.wxs 逐帧写。时长都乘慢放钩子 --ms(减少动态效果时模板把它写成 0:只换状态,不演)。
+   其余只动 transform / opacity;没有 @keyframes,水面由 water.wxs 逐帧写,只在旁白在念时出现。时长都乘慢放钩子 --ms(减少动态效果时模板把它写成 0:只换状态,不演)。
    形态类:is-pill / is-drop / is-dot / is-mini / is-player;is-round = 已收成圆(dot / mini / player)。 */
 /* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o 圆头离圆心;--ix / --tx 胶囊里图标和字离圆心 */
 .wp { --d: 88rpx; --w: 240rpx; --o: calc((var(--w) - var(--d)) / 2); --ix: -72rpx; --tx: 26rpx;
@@ -51,13 +51,12 @@
 .is-player .wp__glass { opacity: 1; }
 .is-player .wp__solid, .is-player .wp__sh { opacity: 0; }
 .is-player .wp__ico { opacity: 0; transform: scale(.5); }
-/* 水:变成播放器时从底下涨上来;两层波,暂停时换成一张平的水面(色 = 两层叠起来) */
+/* 水:只在旁白在念时有(2026-12-14 业主「只要播放时有水波」)—— 在念时从底下涨上来、两层波一直走;暂停 / 没在念时退下去,只剩一颗干净的玻璃 */
 .wp__water { position: absolute; inset: 44% 0 0; transform: translateY(110%); transition: transform calc(.7s * var(--ms, 1)) var(--cy-ease-out); }
-.is-player .wp__water { transform: none; transition-delay: calc(.12s * var(--ms, 1)); }
-.wp__wv { position: absolute; left: 0; width: 440%; height: 100%; opacity: 0; background: rgba(var(--lk-ink-rgb, 255,255,255), .15); /* ds-ok 水色取外观墨色 */
+.is-player.is-wet .wp__water { transform: none; transition-delay: calc(.12s * var(--ms, 1)); }
+.wp__wv { position: absolute; left: 0; width: 440%; height: 100%; background: rgba(var(--lk-ink-rgb, 255,255,255), .15); /* ds-ok 水色取外观墨色 */
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 100' preserveAspectRatio='none'%3E%3Cpath d='M0 12Q25 -3 50 12T100 12T150 12T200 12T250 12T300 12T350 12T400 12V100H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .wp__wv--b { width: 340%; background: rgba(var(--lk-ink-rgb, 255,255,255), .1); } /* ds-ok 水色取外观墨色 */
-.wp__fl { position: absolute; inset: 12% 0 0; background: rgba(var(--lk-ink-rgb, 255,255,255), .235); } /* ds-ok 水色取外观墨色 */
 
 /* 播放 / 暂停:从一点长出来,带一点回弹 */
 .wp__gl { opacity: 0; transform: scale(.5); transition: opacity calc(.18s * var(--ms, 1)) var(--cy-ease-out), transform calc(.38s * var(--ms, 1)) var(--cy-ease-spring); }

@@ -1,8 +1,8 @@
 'use strict'
 /* 2026-12-14 业主:「边走边听的按钮要有动画:先往下滑成一个圆,再变成播放器;点一下暂停,再点继续;
- * 播放时要有透明的动态水波」「弹窗两颗按钮点了没有反应」。
- *   · cy-walk-player(pages/playkit,pages/play 体积闸):形态机 pill → drop → dot → player,点按发 toggle / open;
- *   · 页面只给状态:walkPill.held 由章节配音的 onHeld 写,点按接已有的 onWalkVoice(暂停 ⇄ 继续);
+ * 播放时要有透明的动态水波」「弹窗两颗按钮点了没有反应」;同日复核:「离开小程序要有微信悬浮窗,故事流里要有暂停、继续的按钮,没有新的一页」。
+ *   · cy-walk-player(pages/playkit,pages/play 体积闸):形态机 pill → drop → dot → player,点按只发 toggle;
+ *   · 页面:本章有配音才出胶囊;点一下 = 旁白在手上就暂停 ⇄ 继续,不在手上就从屏上这一段念到本章末;边走边听那一屏不再打开;
  *   · 水面 water.wxs:在念起波、暂停收平后停掉循环;减少动态效果不演;
  *   · proto-pop 按钮:手指一落就有按下态,留到弹窗收完。 */
 const test = require('node:test')
@@ -59,15 +59,16 @@ test('形态机:去向与路径', () => {
   assert.deepEqual(machine.path('player', 'player'), [])
 })
 
-test('点按:胶囊 / 圆钮打开边走边听,播放器(含正在变的那两拍)暂停 ⇄ 继续', () => {
-  assert.equal(machine.tapEvent('pill', false), 'open')
-  assert.equal(machine.tapEvent('pill', true), 'open', '字还在:仍是「边走边听」')
-  assert.equal(machine.tapEvent('mini', false), 'open')
-  assert.equal(machine.tapEvent('drop', true), 'toggle')
-  assert.equal(machine.tapEvent('dot', true), 'toggle')
-  assert.equal(machine.tapEvent('dot', false), 'open')
-  assert.equal(machine.tapEvent('player', true), 'toggle')
-  assert.equal(machine.tapEvent('player', false), 'toggle')
+test('点按:不管哪种形态都只发 toggle(念 / 停由页面做);没有长按、没有打开另一屏', () => {
+  const p = mount()
+  p.setData({ on: true })
+  p.onTap()
+  p.setData({ min: true }); p.onTap()
+  p.setData({ held: true, playing: true }); p.onTap()
+  assert.deepEqual(p.events, ['toggle', 'toggle', 'toggle'])
+  assert.equal(typeof p.onLong, 'undefined')
+  assert.equal(machine.tapEvent, undefined)
+  assert.doesNotMatch(read(DIR + 'index.wxml'), /bindlongpress|open/)
 })
 
 test('旁白在念:胶囊滑上来先留 2.1 秒,再 下滑 → 圆 → 播放器', (t) => {
@@ -87,23 +88,31 @@ test('旁白在念:胶囊滑上来先留 2.1 秒,再 下滑 → 圆 → 播放�
   assert.deepEqual(p.stages, ['drop', 'dot', 'player'])
   p.onTap()
   assert.deepEqual(p.events, ['toggle'])
-  p.onLong()
-  assert.deepEqual(p.events, ['toggle', 'open'], '长按播放器仍能打开边走边听')
 })
 
-test('没有旁白:和原来一样 —— 往下读收成圆钮,往回放开,点一下打开边走边听', (t) => {
+test('旁白没在念:往下读收成圆钮,往回放开;不自己变', (t) => {
   timers(t)
   const p = mount()
   p.setData({ on: true })
   p.setData({ min: true })
   assert.equal(p.data.stage, 'mini')
-  p.onTap()
   p.setData({ min: false })
   assert.equal(p.data.stage, 'pill')
-  p.onTap(); p.onLong()
-  assert.deepEqual(p.events, ['open', 'open'], '不是播放器时长按不另发事件')
   t.mock.timers.tick(10000)
   assert.deepEqual(p.stages, ['mini', 'pill'])
+})
+
+test('胶囊已经在屏上够久:点一下开始念(held 变真)→ 立刻 下滑 → 圆 → 播放器', (t) => {
+  timers(t)
+  const p = mount()
+  t.mock.timers.tick(1000)   // 模拟时钟从 0 起,先走一点(真机上 Date.now() 不会是 0)
+  p.setData({ on: true })
+  t.mock.timers.tick(5000)
+  p.onTap()
+  p.setData({ held: true, playing: true })   // 页面开始念之后给回来的状态
+  assert.equal(p.data.stage, 'drop')
+  t.mock.timers.tick(machine.T.DROP); t.mock.timers.tick(machine.T.DOT)
+  assert.equal(p.data.stage, 'player')
 })
 
 test('已经收成圆钮时旁白开始:原地变播放器,不等、不下滑', (t) => {
@@ -186,7 +195,7 @@ test('新开一章(on 归 0)回到胶囊;弹层收起后重新挂上直接落在
 test('模板:可点的只有一个按钮,带按下类 / 朗读标签;图形只读状态', () => {
   const tpl = read(DIR + 'index.wxml')
   assert.equal((tpl.match(/bindtap=/g) || []).length, 1)
-  assert.match(tpl, /bindtap="onTap" bindlongpress="onLong"/)
+  assert.match(tpl, /bindtap="onTap" bindtouchstart="\{\{press\.down\}\}"/)
   assert.match(tpl, /aria-role="button" aria-label="\{\{stage !== 'player' \? '边走边听' : \(held && !playing \? '继续旁白' : '暂停旁白'\)\}\}" hover-class="wp--on" hover-start-time="0"/)
   assert.match(tpl, /class="wp__gl \{\{playing \|\| !held \? 'is-cur' : ''\}\}"><view class="wp__bar">/, '在念 = 两竖(暂停)')
   assert.match(tpl, /class="wp__gl \{\{playing \|\| !held \? '' : 'is-cur'\}\}"><view class="wp__tri">/, '暂停着 = 三角(播放)')
@@ -196,24 +205,86 @@ test('模板:可点的只有一个按钮,带按下类 / 朗读标签;图形只�
   assert.match(sheet, /backdrop-filter: blur\(14rpx\)/, '透明玻璃')
 })
 
-test('页面接线:playkit 异步组件;held 由章节配音给,点按接已有的暂停 ⇄ 继续', () => {
+test('页面接线:playkit 异步组件;本章有配音且音频开着才出;held 由章节配音给;点按接 onWalkVoice', () => {
   const json = JSON.parse(read('pages/play/index.json'))
   assert.equal(json.usingComponents['cy-walk-player'], '/pages/playkit/components/walk-player/index')
   assert.equal(json.componentPlaceholder['cy-walk-player'], 'view')
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-walk-player class="\{\{lookOn \? lookClass : ''\}\}" wx:if="\{\{chapterFull && nextNode\.lat && !walk\.show[^"]*\}\}" on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min\}\}" ms="\{\{walkPill\.ms\}\}" look="\{\{lookOn \? lookClass : ''\}\}" held="\{\{walkPill\.held\}\}" playing="\{\{!!narrKey\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:open="openWalk" bind:toggle="onWalkVoice" \/>/)
+  assert.match(wxml, /<cy-walk-player class="\{\{lookOn \? lookClass : ''\}\}" wx:if="\{\{chapterFull && walkPill\.voice && themeBgmOn && !storyMap[^"]*\}\}" on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min\}\}" ms="\{\{walkPill\.ms\}\}" look="\{\{lookOn \? lookClass : ''\}\}" held="\{\{walkPill\.held\}\}" playing="\{\{!!narrKey\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:toggle="onWalkVoice" \/>/)
   assert.doesNotMatch(wxml, /flow-pill/)
   assert.match(read('pages/play/index.js'), /onHeld: \(h\) => \{ if \(!this\._playDisposed\) this\.setData\(\{ 'walkPill\.held': h \}\); \},/)
   assert.equal(flow.data.walkPill.held, false)
+  assert.equal(flow.data.walkPill.voice, false)
 })
 
-test('onWalkVoice:旁白在念 → pause;暂停着 → resume(播放器点一下 / 再点一下)', () => {
+test('没有新的一页:边走边听那一屏不再从故事流打开(游玩页不引用 cy-walk-mode,也没有 openWalk 的入口)', () => {
+  const json = JSON.parse(read('pages/play/index.json'))
+  assert.equal(json.usingComponents['cy-walk-mode'], undefined)
+  assert.equal(json.componentPlaceholder['cy-walk-mode'], undefined)
+  const wxml = read('pages/play/index.wxml').replace(/<!--[\s\S]*?-->/g, '')
+  assert.doesNotMatch(wxml, /cy-walk-mode|openWalk/)
+})
+
+test('胶囊只在本章有配音时出:每次重铺按 chapterParas 算 walkPill.voice;滚动收放也只在有胶囊时写', () => {
+  const page = Object.assign({ data: JSON.parse(JSON.stringify(Object.assign({}, flow.data, { chapterFull: true, chapterGate: { show: false }, chapterParas: [{ kind: 'text', text: '一' }] }))) }, flow.methods())
+  page.setData = function (patch) { Object.keys(patch).forEach((k) => { const ks = k.split('.'); let o = this.data; for (let i = 0; i < ks.length - 1; i++) o = o[ks[i]]; o[ks[ks.length - 1]] = patch[k] }) }
+  page._walkPillArm(false)
+  assert.equal(page.data.walkPill.voice, false)
+  page._flowScroll({ detail: { scrollTop: 400, scrollHeight: 4000 } }); page._flowScroll({ detail: { scrollTop: 500, scrollHeight: 4000 } })
+  assert.equal(page.data.walkPill.min, false, '没有胶囊:不写')
+  page.data.chapterParas.push({ kind: 'text', text: '二', narrationVoice: 'https://cdn.example.cn/a.m4a', voiceKey: 'c1|a' })
+  page._walkPillArm(false)
+  assert.equal(page.data.walkPill.voice, true)
+  assert.equal(page.data.walkPill.on, 0, '同一章重铺不重新出场')
+  global.wx = { getWindowInfo: () => ({ windowHeight: 800 }) }
+  try {
+    page._flowScroll({ detail: { scrollTop: 600, scrollHeight: 4000 } }); page._flowScroll({ detail: { scrollTop: 700, scrollHeight: 4000 } })
+  } finally { delete global.wx }
+  assert.equal(page.data.walkPill.min, true)
+  clearTimeout(page._walkPillT)
+})
+
+test('onWalkVoice:旁白在念 → pause;暂停着 → resume;不在手上 → 从屏上这一段念到本章末', () => {
   const calls = []
   let playing = 'c1|a'
-  const page = Object.assign({ data: { walk: { show: false } }, _storyNarration: { held: () => 'c1|a', playing: () => playing, pause: () => { calls.push('pause'); playing = '' }, resume: () => { calls.push('resume'); playing = 'c1|a' } } }, flow.methods())
+  let held = 'c1|a'
+  const page = Object.assign({ data: {}, measureChapter() { calls.push('measure') }, _storyNarration: { held: () => held, playing: () => playing, pause: () => { calls.push('pause'); playing = '' }, resume: () => { calls.push('resume'); playing = 'c1|a' } } }, flow.methods())
   page.onWalkVoice(); page.onWalkVoice()
-  assert.deepEqual(calls, ['pause', 'resume']);
-  (page._walkTimers || []).forEach((x) => clearTimeout(x))
+  assert.deepEqual(calls, ['pause', 'resume'])
+  held = ''; playing = ''
+  page._narrAt = Date.now() + 4200
+  page.onWalkVoice()
+  assert.deepEqual(calls, ['pause', 'resume', 'measure'])
+  assert.equal(page._narrAt, 0, '不再等开章那 4.2 秒')
+  // 这一拍念哪些:屏上(第 2 段)到本章末,念过的也再念;只生效一次
+  const lines = [{ narrationVoice: 'https://x/1', voiceKey: 'k1' }, { narrationVoice: 'https://x/2', voiceKey: 'k2' }, { kind: 'cover' }, { narrationVoice: 'https://x/3', voiceKey: 'k3' }]
+  const list = [{ top: -300, bottom: -20 }, { top: 100, bottom: 300 }, { top: 300, bottom: 700 }, { top: 900, bottom: 1100 }]
+  const box = { top: 0, bottom: 800 }
+  assert.deepEqual(page._narrPick(lines, list, box), [[{ key: 'k2', url: 'https://x/2' }, { key: 'k3', url: 'https://x/3' }], true])
+  assert.deepEqual(page._narrPick(lines, list, box), [[{ key: 'k2', url: 'https://x/2' }], false], '平时只念视口里的')
+  // 屏上和后面都没有配音段(读到章末):从本章头念
+  page._narrAgain = Date.now() + 1500
+  const end = [{ top: -900, bottom: -700 }, { top: -700, bottom: -500 }, { top: -500, bottom: 60 }, { top: -400, bottom: -100 }]
+  assert.deepEqual(page._narrPick(lines, end, box)[0].map((x) => x.key), ['k1', 'k2', 'k3'])
+  const js = read('pages/play/index.js')
+  assert.match(js, /that\._narration\(\)\.reveal\(\.\.\.that\._narrPick\(lines, list, box\)\);/)
+})
+
+test('章节配音 reveal(list, again):念过的段平时不再念,点「边走边听」时再念,并按序接下去', () => {
+  const srcs = []
+  const audio = { play() { srcs.push(this.src) }, pause() {}, stop() {}, destroy() {}, onEnded(f) { this.end = f }, onError() {} }
+  const n = createStoryNarration({ wx: {}, createAudio: () => audio })
+  const A = { key: 'a', url: 'https://cdn.example.cn/a.m4a' }
+  const B = { key: 'b', url: 'https://cdn.example.cn/b.m4a' }
+  assert.equal(n.reveal([A, B]), true)
+  audio.end(); audio.end()
+  assert.equal(n.held(), '')
+  assert.equal(n.reveal([A, B]), false, '念过的不再念')
+  assert.equal(n.reveal([A, B], true), true)
+  assert.equal(n.playing(), 'a')
+  audio.end()
+  assert.equal(n.playing(), 'b')
+  assert.deepEqual(srcs, [A.url, B.url, A.url, B.url])
 })
 
 test('章节配音 onHeld:开始念 true;暂停仍 true;暂停后停掉 false(键没变也要说);念完 false', () => {
@@ -233,7 +304,20 @@ test('章节配音 onHeld:开始念 true;暂停仍 true;暂停后停掉 false(�
   assert.deepEqual(held, [true, false, true, false])
 })
 
-test('水面 water.wxs:在念起波并一直走;暂停收平、走速慢下来,收平后循环停掉', () => {
+test('水只在旁白在念时有(业主「只要播放时有水波」):暂停 / 没在念 = 一颗干净的玻璃;没有声音、没有震动', () => {
+  const tpl = read(DIR + 'index.wxml')
+  assert.match(tpl, /\{\{playing \? 'is-wet' : ''\}\}" style=/)
+  const sheet = css(DIR + 'index.wxss')
+  assert.match(sheet, /\.wp__water \{ position: absolute; inset: 44% 0 0; transform: translateY\(110%\);/, '平时水在玻璃外面(看不见)')
+  assert.match(sheet, /\.is-player\.is-wet \.wp__water \{ transform: none;/, '是播放器且在念才涨上来')
+  assert.doesNotMatch(sheet, /\.is-player \.wp__water/)
+  assert.doesNotMatch(tpl + sheet, /wp__fl/, '没有暂停时那张平的水面了')
+  for (const f of ['index.js', 'machine.js', 'water.wxs', 'index.wxml']) {
+    assert.doesNotMatch(read(DIR + f), /vibrate|createInnerAudioContext|playSfx|sfx|haptic/i, f)
+  }
+})
+
+test('水面 water.wxs:在念一直走;停下来慢下来之后循环停掉;减少动态效果不排帧', () => {
   const src = read(DIR + 'water.wxs')
   let clock = 0
   const m = { exports: {} }
@@ -241,18 +325,18 @@ test('水面 water.wxs:在念起波并一直走;暂停收平、走速慢下来,�
   const water = m.exports
   const w = { a: 0, ta: 1, pa: 0, pb: 0.37, t: 0, live: true }
   for (let i = 0; i < 120; i++) water.advance(w, 1 / 60)   // 2 秒
-  assert.ok(w.a > 0.98, '波幅起来了 ' + w.a)
-  assert.ok(w.pa > 0.4 && w.pa < 0.7, '前层 2 秒走了半个多波长 ' + w.pa)
+  assert.ok(w.a > 0.98, '全速 ' + w.a)
+  assert.ok(w.pa > 0.35 && w.pa < 0.6, '前层 2 秒走了小半个波长 ' + w.pa)
   assert.equal(water.atRest(w), false)
   w.ta = 0
   const before = w.pa
   for (let i = 0; i < 240; i++) water.advance(w, 1 / 60)   // 4 秒
-  assert.ok(water.atRest(w), '收平 ' + w.a)
-  assert.ok(Math.abs(w.pa - before) < 0.45, '收平过程中走得慢')
-  // 逐帧驱动:wave=1 开始排帧,wave=0 收平后不再排
+  assert.ok(water.atRest(w), '停下 ' + w.a)
+  assert.ok(Math.abs(w.pa - before) < 0.2, '停的过程里只再走一点')
+  // 逐帧驱动:wave=1 开始排帧,wave=0 慢下来后不再排
   const styles = {}
   const node = (k) => ({ setStyle: (o) => { styles[k] = Object.assign(styles[k] || {}, o) } })
-  const parts = { '.wp__wv--a': node('a'), '.wp__wv--b': node('b'), '.wp__fl': node('f') }
+  const parts = { '.wp__wv--a': node('a'), '.wp__wv--b': node('b') }
   const state = {}
   let queued = []
   const inst = { getState: () => state, requestAnimationFrame: (f) => queued.push(f) }
@@ -260,21 +344,20 @@ test('水面 water.wxs:在念起波并一直走;暂停收平、走速慢下来,�
   const frame = () => { clock += 16; const q = queued; queued = []; q.forEach((f) => f()) }
   water.wave(0, undefined, owner, inst)
   assert.equal(queued.length, 0, '没在念:不排帧')
-  assert.equal(styles.f.opacity, '1.000'); assert.equal(styles.a.opacity, '0.000')
   water.wave(1, 0, owner, inst)
   for (let i = 0; i < 180; i++) frame()
   assert.equal(queued.length, 1, '在念:一直排下一帧')
-  assert.ok(Number(styles.a.opacity) > 0.95 && Number(styles.f.opacity) < 0.05)
   assert.match(styles.a.transform, /^translateX\(-\d+\.\d+%\)$/)
+  assert.equal(styles.a.opacity, undefined, '只写 transform')
+  const moving = styles.a.transform
   water.wave(0, 1, owner, inst)
   for (let i = 0; i < 400; i++) frame()
-  assert.equal(queued.length, 0, '收平后循环停掉')
-  assert.equal(styles.f.opacity, '1.000'); assert.equal(styles.a.opacity, '0.000')
+  assert.equal(queued.length, 0, '停下后循环停掉')
+  assert.notEqual(styles.a.transform, moving)
   water.wave(1, 0, owner, inst); frame(); frame()
   water.wave(2, 1, owner, inst)
   frame(); frame()
-  assert.equal(queued.length, 0, '减少动态效果:立刻平,不排帧')
-  assert.equal(styles.a.opacity, '0.000')
+  assert.equal(queued.length, 0, '减少动态效果:不排帧')
 })
 
 test('proto-pop 按钮:手指一落就有按下态(不等 50ms),留到弹窗收回之后;✕ 同样', () => {
