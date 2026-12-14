@@ -96,11 +96,19 @@ Page({
       } }))
       const [code, ...pics] = await Promise.all([qr, ...this.data.portraits.map(n => art + 'av' + n + '.png')].map(read))
       if (!current()) return
-      // ds-ok 仅用于导出海报，头像为原创插画，不使用好友数据。
-      ctx.fillStyle = '#F1FF00'; ctx.fillRect(0, 0, 700, 870)
+      // 海报导出与页面共用实测主题色，头像为原创插画。
+      const [tile, paper] = await new Promise(resolve => {
+        const q = wx.createSelectorQuery()
+        q.select('.iv-poster').fields({ computedStyle: ['backgroundColor'] })
+        q.select('.iv-paper').fields({ computedStyle: ['backgroundColor', 'color'] })
+        q.exec(resolve)
+      })
+      if (!current()) return
+      if (!tile || !tile.backgroundColor || !paper || !paper.backgroundColor || !paper.color) throw new Error('poster colors')
+      ctx.fillStyle = tile.backgroundColor; ctx.fillRect(0, 0, 700, 870)
       pics.forEach((pic, i) => ctx.drawImage(pic, [85, 385, 212][i], [60, 60, 32][i], i === 2 ? 276 : 230, i === 2 ? 276 : 230))
-      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 330, 700, 540)
-      ctx.fillStyle = '#111111'; ctx.textAlign = 'center'; ctx.font = 'bold 42px sans-serif'
+      ctx.fillStyle = paper.backgroundColor; ctx.fillRect(0, 330, 700, 540)
+      ctx.fillStyle = paper.color; ctx.textAlign = 'center'; ctx.font = 'bold 42px sans-serif'
       ctx.fillText(me + '邀请你加入城瘾', 350, 432, 645)
       ctx.drawImage(code, 177, 476, 346, 346)
       const result = await new Promise((resolve, reject) => wx.canvasToTempFilePath({ canvas, fileType: 'png', success: resolve, fail: reject }))
