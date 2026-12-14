@@ -21,7 +21,9 @@
 
 .mas--compact{ right:auto; }
 /* compact 收起态:和微信胶囊同高的圆钮(胶囊 32px),深色半透明底 + 白图标,坐在胶囊那一行的左侧 */
-.mas-ic{ width:62rpx; height:62rpx; border-radius:50%; display:flex; align-items:center; justify-content:center;
+/* 命中区 88rpx(44px 基线),看得见的圆 62rpx;负边距让圆心仍对准胶囊那一行 */
+.mas-ic{ width:88rpx; height:88rpx; margin:-12rpx 0 0 -13rpx; display:flex; align-items:center; justify-content:center; }
+.mas-ic__dot{ width:62rpx; height:62rpx; border-radius:50%; display:flex; align-items:center; justify-content:center;
   background:rgba(0,0,0,.45); border:1rpx solid rgba(255,255,255,.22); color:#FFFFFF; } /* ds-ok 对齐微信深色胶囊 */
 
 /* ── 收起态 ───────────────────────────────────────────────── */

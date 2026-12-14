@@ -11,7 +11,7 @@
 <view class="mas {{entry ? 'mas--entry' : ''}} {{open ? 'mas--open' : ''}} {{compact && !open ? 'mas--compact' : ''}}" style="top:{{compact && !open ? compactTop : top}}px">
   <!-- ① 收起态(compact:胶囊那一行左侧的圆钮) -->
   <view wx:if="{{!open && compact}}" class="mas-ic" bindtap="onOpen" aria-role="button" aria-label="搜索地址" hover-class="cy-pressed" hover-stay-time="80">
-    <cy-icon name="search" size="33" />
+    <view class="mas-ic__dot"><cy-icon name="search" size="33" /></view>
   </view>
   <view wx:elif="{{!open}}" class="searchbar {{entry ? 'searchbar--entry' : ''}} {{dark ? 'searchbar--dark' : ''}}" bindtap="onOpen"
         aria-role="button" aria-label="输入地址" hover-class="cy-pressed" hover-stay-time="80">
