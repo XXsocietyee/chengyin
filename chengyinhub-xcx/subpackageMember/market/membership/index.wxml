@@ -50,7 +50,8 @@
         <view class="pp__copy" bindtap="openBenefits" aria-role="button" aria-label="查看开通后解锁的全部内容" hover-class="cy-pressed" hover-stay-time="80">
           <text class="pp__eb">{{page ? '可玩主题' : '城瘾通行证'}}</text>
           <text class="pp__h">{{page && covers.length ? '开通后，这些主题 ¥0' : view.count !== null ? view.count + ' 个主题，全部可玩' : '查看包含主题'}}</text>
-          <text class="pp__desc">{{page ? '查看开通后解锁的全部内容 ›' : (price ? price + ' · ' : '') + '30 天 · 不自动续费'}}</text>
+          <view class="pp__desc" wx:if="{{page}}">查看开通后解锁的全部内容<cy-icon name="chevron-right" size="28" /></view>
+          <text class="pp__desc" wx:else>{{price ? price + ' · ' : ''}}30 天 · 不自动续费</text>
         </view>
         <view class="pp__dots" bindtap="flip" aria-role="button" aria-label="切换至{{page ? '通行证' : '可玩主题'}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="pp__dot {{!page ? 'selected' : ''}}"></view><view class="pp__dot {{page ? 'selected' : ''}}"></view>
@@ -79,7 +80,7 @@
     <view class="pp__benefits">
       <view class="pp__seal {{view.active ? 'pp__silver' : ''}}">
         <image class="pp__mark" src="/images/cy_logo_mark.png" mode="aspectFit" />
-        <text class="pp__stamp">{{view.active ? '✓' : '✦'}}</text>
+        <view class="pp__stamp"><cy-icon wx:if="{{view.active}}" name="check" size="28" /><cy-icon wx:else name="star" size="28" /></view>
       </view>
       <text class="pp__name">城瘾通行证</text>
       <text class="pp__intro" wx:if="{{view.active}}">{{view.untilText ? '即日起至 ' + view.untilText : '有效期内'}}，可直接进入以下主题，无需另购门票。</text>
@@ -98,7 +99,7 @@
       </scroll-view>
       <text class="pp__section">权益与礼品</text>
       <view class="pp__perks">
-        <view class="pp__perk"><view class="pp__day">{{period || '✓'}}</view><view class="pp__detail">
+        <view class="pp__perk"><view class="pp__day"><text wx:if="{{period}}">{{period}}</text><cy-icon wx:else name="check" size="30" /></view><view class="pp__detail">
           <text wx:if="{{period}}">{{period || 0}} 天有效期</text><text wx:else>通行证有效期</text><text class="pp__small">{{view.active && view.untilText ? '有效期至 ' + view.untilText + '，不自动续费' : '自开通日起计算，可手动续期'}}</text>
         </view></view>
         <view class="pp__perk" bindtap="openSheet" data-sheet="gifts" aria-role="button" aria-label="城市通票，需另购" hover-class="cy-pressed" hover-stay-time="80">

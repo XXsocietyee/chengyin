@@ -17,8 +17,9 @@
 .pp__desc, .pp__intro { font-size: var(--cy-type-body); color: var(--cy-text-body); }
 .pp__dots, .pp__links, .pp__pill, .pp__seal, .pp__cover, .pp__day, .pp__stamp { display: flex; align-items: center; justify-content: center; }
 .pp__dots { height: 88rpx; gap: var(--cy-space-2); width: 200rpx; align-self: center; }
-.pp__dot { width: 14rpx; height: 14rpx; background: var(--cy-color-text-primary); opacity: .35; border-radius: var(--cy-radius-pill); transition: width var(--cy-motion-fast), opacity var(--cy-motion-fast); }
-.pp__dot.selected { width: 46rpx; opacity: 1; }
+.pp__dot { width: 46rpx; height: 14rpx; background: var(--cy-color-text-primary); opacity: .35; border-radius: var(--cy-radius-pill); transform: scaleX(.31); transform-origin: right; transition: transform var(--cy-motion-fast), opacity var(--cy-motion-fast); }
+.pp__dot:last-child { transform-origin: left; }
+.pp__dot.selected { transform: scaleX(1); opacity: 1; }
 .pp__foot { flex: none; }
 .pp__pill { min-height: 104rpx; padding: 0 20rpx; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-card-title); font-weight: 650; text-align: center; background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }
 .pp__pill.is-off { opacity: .65; }

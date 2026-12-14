@@ -3,7 +3,7 @@
   <cy-nav-bar overlay="{{!merchant}}" plain="{{merchant}}" custom-back bind:back="goBack" />
   <cy-empty wx:if="{{merchant}}" fill class="cy-fill-state" size="lg" kind="empty" title="商家账号没有通行证" />
   <block wx:else>
-    <view class="ky__stage" aria-hidden="{{!paid}}" aria-role="button" aria-label="跳过开通动画" bindtap="onStageTap" hover-class="none">
+    <view class="ky__stage {{paid ? '' : 'ky__stage--passive'}}" aria-hidden="{{!paid}}" aria-role="button" aria-label="跳过开通动画" bindtap="onStageTap" hover-class="cy-pressed" hover-stay-time="80">
       <view class="ky__frame" style="top: {{box.top}}rpx; left: {{box.left}}rpx; width: {{box.w}}rpx; height: {{box.h}}rpx;">
         <view class="ky__layer" wx:if="{{introOn}}">
           <cy-frames sheets="{{fr.intro}}" cols="{{fr.cols}}" fw="{{fr.fw}}" fh="{{fr.fh}}" w="{{box.w}}" h="{{box.h}}" fps="{{fr.introFps}}" mode="once" enter="none" reduced-motion="{{false}}" bind:end="onIntroEnd" />
