@@ -483,8 +483,22 @@ class XmasCardClaimApplicationTest {
         app.items(PLAYER, SESSION);
         assertEquals(200, app.itemEvent(PLAYER, SESSION, "tile", "drop", "").get("code"));
         run.setStatus(TopicRouteSession.STATUS_COMPLETED);
-        assertEquals("这一局已经结束了", app.itemEvent(PLAYER, SESSION, "candle", "found", "").get("msg"));
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "candle", "found", "").get("code"));   // 通关后补齐照收
+        assertEquals("这一局已经结束了", app.itemEvent(PLAYER, SESSION, "scarf", "drop", "").get("msg"));   // 新的丢下只在局内
         assertEquals(200, app.itemEvent(PLAYER, SESSION, "tile", "drop", "").get("code"));   // 已记过的丢下:幂等
+        assertEquals("参数缺失", app.itemEvent(PLAYER, SESSION, "sword", "found", "").get("msg"));   // 目录外的照旧拒
+    }
+
+    @Test
+    void keyFoundAfterTheLastStopStillOpensTheDoor() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        app.items(PLAYER, SESSION);
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);   // 先走完最后一站,结局前补齐才弹钥匙
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "key", "found", "常德路").get("code"));
+        AjaxResult open = app.itemEvent(PLAYER, SESSION, "key", "open", "");
+        assertEquals(200, open.get("code"));
+        assertEquals("open", data(open).get("door"));
     }
 
     @Test

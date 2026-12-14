@@ -364,7 +364,8 @@ public class XmasCardClaimApplication {
         if (rows.stream().anyMatch(r -> done.equals(r.getAction()) && ("xmasitem-" + act + "-" + item.id).equals(r.getRequestId())))
             return AjaxResult.success(itemState(rows));   // 已经记过:幂等回状态
         if (!inPlan(rows, item.id)) return AjaxResult.error("这一局没有这件东西");
-        if (!Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(mine.run.getStatus())) return AjaxResult.error("这一局已经结束了");
+        // 拾得在通关后也收(走完最后一站才翻到最后一章:结局前补齐与开门要用钥匙);新的丢下只在局内
+        if ("drop".equals(act) && !Integer.valueOf(TopicRouteSession.STATUS_RUNNING).equals(mine.run.getStatus())) return AjaxResult.error("这一局已经结束了");
         String where = place == null ? "" : place.replaceAll("[\\r\\n\\t<>]+", " ").trim();
         if (where.codePointCount(0, where.length()) > PLACE_MAX) where = where.substring(0, where.offsetByCodePoints(0, PLACE_MAX));
         Map<String, Object> after = new LinkedHashMap<>();
