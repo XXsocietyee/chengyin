@@ -1,6 +1,5 @@
 'use strict'
-/* 圣诞颂歌 · 库房钥匙开门(业主已通过的原型 end-key):结局章开头一句 + 「库房的门锁着。」两个选项;
- * 选 1 读「库房里的圣诞」,选 2 照常读所选幽灵的结局;结尾第 1 页写实际读到的结局;顶栏背包数含六件。 */
+/* 钥匙只开门。兼容旧服务端的 keyEnd 和 open / pass 记录，正文与结算沿用已选结局。 */
 const assert = require('node:assert/strict')
 const test = require('node:test')
 const fs = require('node:fs')
@@ -15,29 +14,66 @@ const C = require('../../pages/playkit/utils/carol-items.js')
 const END = { title: '库房里的圣诞', lead: '雪停了。', q: '库房的门锁着。', opts: ['用库房钥匙打开库房的门', '不进去，往书记员家走'], lines: ['门开了。', '圣诞快乐。'] }
 const GHOST = [{ kind: 'text', text: '圣诞节的早上，万斯从床上跳起来。' }]
 
-test('没有钥匙(服务端没给 end):结局章原样', () => {
+test('没拾到钥匙时原样读结局，不显示开门操作', () => {
   assert.equal(XP.doorParas(GHOST, null), GHOST)
   assert.equal(XP.doorParas(GHOST, { door: '', end: null }), GHOST)
+  assert.equal(XP.doorParas(GHOST, C.view({ found: [{ id: 'watch' }] })), GHOST)
 })
 
-test('带着钥匙、还没选:开头一句 + 两个选项收住,后面不露', () => {
-  const out = XP.doorParas(GHOST, { door: '', end: END })
-  assert.deepEqual(out.map((x) => x.kind), ['text', 'choice'])
-  assert.equal(out[1].blockKey, 'carol')
-  assert.equal(out[1].q, '库房的门锁着。')
-  assert.deepEqual(out[1].opts, [{ n: 1, t: '用库房钥匙打开库房的门' }, { n: 2, t: '不进去，往书记员家走' }])
-  assert.equal(out[1].busy, false)
-  assert.equal(require('../../pages/play/utils/story-tap.js').storyEndReady(out), false)   // 点屏幕不能越过选项
+test('拾到钥匙但未开门：只给开门操作，不提前显示正文或旧分支', () => {
+  for (const bag of [{ door: '', end: END }, C.view({ found: [{ id: 'key' }] })]) {
+    const out = XP.doorParas(GHOST, bag)
+    assert.deepEqual(out.map(x => x.kind), ['choice'])
+    assert.equal(out[0].blockKey, 'carol')
+    assert.deepEqual(out[0].opts, [{ n: 1, t: '用钥匙开门' }])
+    assert.equal(out[0].busy, false)
+    assert.equal(require('../../pages/play/utils/story-tap.js').storyEndReady(out), false)
+  }
 })
 
-test('选了开门:读「库房里的圣诞」;选了不进去:接着读幽灵的结局', () => {
-  const open = XP.doorParas(GHOST, { door: 'open', end: END })
-  assert.deepEqual(open.slice(2).map((x) => x.text), END.lines)
-  assert.equal(open[1].picked, 1)
-  assert.equal(open[1].busy, true)
-  const pass = XP.doorParas(GHOST, { door: 'pass', end: END })
-  assert.equal(pass[1].picked, 2)
-  assert.deepEqual(pass.slice(2), GHOST)
+test('新旧开门记录与旧 pass 均保留 A/B 章节、配音、结算标题及统计键', () => {
+  for (const door of ['open', 'pass']) for (const [code, key, name] of [
+    ['XMAS_FUTURE', 'future', '未来之灵'], ['XMAS_PAST', 'past', '过去之灵'],
+  ]) {
+    const carolBag = C.view({ found: [{ id: 'key' }], door, keyEnd: END })
+    const title = '结局一 · ' + name
+    const page = Object.assign(XP.methods(), {
+      data: { carol: true, chapter: { ending: true }, carolBag, allDone: true, nodes: [], topicId: 9920001 },
+      _look: { palette: 'XMAS' }, _lifeEndingMeta: { code, title },
+      setData(patch) { Object.assign(this.data, patch) },
+    })
+    const paras = [{ kind: 'text', text: name, narrationVoice: key + '.m4a' }]
+    assert.equal(page._carolParas(paras), paras)
+    assert.equal(page._xmasFinale(false), true)
+    const model = page.data.xmasFinale
+    assert.deepEqual([model.ending, model.endingShort, model.endingKey], [title, name, key])
+  }
+})
+
+test('开门只提交 open，重复点击不重复写，只有背包更新才放行正文', async () => {
+  const acts = []
+  let layouts = 0
+  const page = Object.assign(XP.methods(), {
+    data: { carol: true, chapter: { ending: true }, chapterFull: true },
+    selectComponent: () => ({ door(act) { acts.push(act); return Promise.resolve() } }),
+    setData(patch) { Object.assign(this.data, patch) },
+    openChapterFull() { layouts++ },
+  })
+  page.carolDoor(0)
+  assert.deepEqual(acts, [])
+  page.onCarolBag({ detail: C.view({ found: [{ id: 'key' }] }) })
+  assert.equal(layouts, 1)
+  page.carolDoor(1)
+  page.carolDoor(0)
+  page.carolDoor(0)
+  assert.deepEqual(acts, ['open'])
+  await Promise.resolve()
+  assert.equal(page._carolParas(GHOST)[0].kind, 'choice')
+  page.onCarolBag({ detail: C.view({ found: [{ id: 'key' }], door: 'open' }) })
+  assert.equal(layouts, 2)
+  assert.equal(page._carolParas(GHOST), GHOST)
+  page.carolDoor(0)
+  assert.deepEqual(acts, ['open'])
 })
 
 test('carol-items.view 带上 door / keyEnd', () => {
@@ -48,12 +84,10 @@ test('carol-items.view 带上 door / keyEnd', () => {
   assert.equal(C.view({}).end, null)
 })
 
-test('接线:选项点击交给 carolDoor,结局章经 _carolParas,开门走 /api/xmas-card/item act=open / pass', () => {
+test('接线:选项点击交给 carolDoor,结局章经 _carolParas,开门走 /api/xmas-card/item', () => {
   assert.match(read('pages/play/utils/cast-play.js'), /if \(item\.blockKey === 'carol'\) \{ this\.carolDoor\(index\); return; \}/)
   assert.match(read('pages/play/index.js'), /this\._castParas\(this\._carolParas\(items\)\)/)
   const xp = read('pages/play/utils/xmas-play.js')
-  assert.match(xp, /c\.door\(n \? 'pass' : 'open'\)/)
-  assert.match(xp, /if \(b && b\.door === 'open' && b\.end\) model\.ending = model\.endingShort = b\.end\.title;/)
   assert.match(xp, /d\.carol && \(d\.chapter \|\| \{\}\)\.ending && !this\._chapterReadCursor \? doorParas\(items, d\.carolBag\) : items/)
   assert.match(read('pages/playkit/components/carol-pick/index.js'), /door\(act\) \{ return this\._post\('key', act\)/)
 })

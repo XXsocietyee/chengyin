@@ -189,12 +189,14 @@ function toolsModel(nodes, info, s) {
   return { hasNext: !!next, next: next ? String(next.name || '').split(' · ')[0] : '都走完了', city: info ? info.cityName : '', book: info ? got + ' / ' + (info.trees || 0) : '' };
 }
 
-/** 结局章里带着库房钥匙(服务端给了 end):开头一句 + 开门选择收住;选过之后 open 读「库房里的圣诞」,pass 接着读幽灵的结局(items) */
+/** 钥匙只开门。旧局的 open / pass 都已处理过，正文和配音始终来自本局选定的结局章。 */
+function hasDoorKey(bag) {
+  return Array.isArray(bag.found) ? bag.found.includes('key') : !!bag.end;
+}
+function needsDoor(bag) { return bag && bag.door !== 'open' && bag.door !== 'pass' && hasDoorKey(bag); }
 function doorParas(items, bag) {
-  const e = bag && bag.end, door = bag && bag.door;
-  if (!e) return items;
-  const out = [{ kind: 'text', text: e.lead }, { kind: 'choice', blockKey: 'carol', q: e.q, opts: e.opts.map((t, k) => ({ n: k + 1, t })), picked: door ? (door === 'open' ? 1 : 2) : 0, busy: !!door }];
-  return door ? out.concat(door === 'open' ? e.lines.map((text) => ({ kind: 'text', text })) : items) : out;
+  if (!needsDoor(bag)) return items;
+  return [{ kind: 'choice', blockKey: 'carol', q: '门锁着。', opts: [{ n: 1, t: '用钥匙开门' }], picked: 0, busy: false }];
 }
 
 function methods() {
@@ -207,8 +209,7 @@ function methods() {
       const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._sessionClock ? this._sessionClock.elapsedSeconds() : 0) / 60);   // 用时 = 这一局的计时(暂停不算)
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
       if (mins > 0) model.time = Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
-      const b = model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
-      if (b && b.door === 'open' && b.end) model.ending = model.endingShort = b.end.title;   // 结尾第 1 页:用钥匙开了门 = 库房里的圣诞
+      model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
       return true;
@@ -291,14 +292,15 @@ function methods() {
     onCarolBag(e) {
       const o = this.data.carolBag || {}, b = e.detail || {};
       this.setData({ carolBag: b });
-      if (((o.door || '') !== (b.door || '') || !o.end !== !b.end) && this.data.chapterFull && (this.data.chapter || {}).ending) this.openChapterFull();   // 钥匙到手 / 选过了:重铺结局章
+      if (((o.door || '') !== (b.door || '') || hasDoorKey(o) !== hasDoorKey(b)) && this.data.chapterFull && (this.data.chapter || {}).ending) this.openChapterFull();
     },
     _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
     carolDoor(n) {
+      if (n !== 0 || !needsDoor(this.data.carolBag)) return;
       const c = this.selectComponent('#carolPick');
       if (!c || this._carolDoorBusy) return;
       this._carolDoorBusy = true;
-      c.door(n ? 'pass' : 'open').then(() => { this._carolDoorBusy = false; });
+      c.door('open').finally(() => { this._carolDoorBusy = false; });
     },
     onCarolDrop(e) { const c = this.selectComponent('#carolPick'); if (c && c.drop) c.drop(e.detail.id); },
     // 12-13 逻辑在主包 xmas-gate
