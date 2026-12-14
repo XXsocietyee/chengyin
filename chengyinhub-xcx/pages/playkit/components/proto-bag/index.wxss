@@ -141,3 +141,7 @@
 /* 减少动效:不滑不淡,选中块直接到位 */
 .is-rm .pb-ind, .is-rm .pb-tab, .is-rm .pb-body, .is-rm .pb-pane, .is-rm .pb-st__fill, .is-rm .pb-slot { transition: none; }
 .is-rm .pb-body.is-in-r, .is-rm .pb-body.is-in-l { transform: none; opacity: 1; }
+
+/* 圣诞颂歌 3D 物品(carol-item 13 帧转动图):格子里比原图略大,溢出到格边;详情里的大图可拖着转 */
+.pb-art--3d { width: auto; height: auto; margin: -31rpx 0 -35rpx; filter: none; }
+.pb-det__art--3d { width: auto; height: auto; margin: -42rpx 0 -38rpx; filter: none; }

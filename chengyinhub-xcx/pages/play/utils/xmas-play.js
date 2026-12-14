@@ -56,6 +56,7 @@ function afterChoice(nodes, info) {
   return out;
 }
 function isXmas(look) { return !!(look && !look.legacy && String(look.palette || '').toUpperCase() === 'XMAS'); }
+const meters = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371000; };
 const shortName = (name) => String(name || '').replace(/^终点 · /, '').split(' · ')[0];   // 终点站名是「终点 · 兴业太古汇」,图鉴按树名记
 
 /** 花环与卡片的格子:按站序,选择站不算;自己拍的照片优先,没有就用这棵树的照片,再没有用故事插画。 */
@@ -195,16 +196,19 @@ function methods() {
       const d = this.data || {};
       if (!d.allDone || isShopDay || d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return false;
       collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
-      const model = finaleModel(this);
+      const model = finaleModel(this), c = d.carolCtx, t0 = this._trail ? this._trail.startedAt() : 0, mins = t0 ? Math.round((Date.now() - t0) / 60000) : 0;
+      if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
+      if (mins > 0) model.time = Math.floor(mins / 60) + ':' + String(mins % 60).padStart(2, '0');
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
       return true;
     },
     /** 读到哪一节:给城市列表的「继续」(节流:同一节只记一次)。 */
-    _xmasNote() {
+    _xmasNote(line) {
       const d = this.data || {};
       if (d.isPreview || d.isMock || !isXmas(this._look, d.topicId)) return;
       this._xmasStops();
+      this._carolTick(line);
       this._xmasBell();
       const chapter = String((d.chapter || {}).name || '');
       if (this._xmasNoted === chapter) return;
@@ -248,6 +252,34 @@ function methods() {
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
     closeXmasFinale() { this.setData({ 'xmasFinale.show': false }); },
+    /* 12-14 边走边拾(只圣诞颂歌):把走过的米数 / 路线长 / 走完几站 / 读到哪 / 是否最后一章 / 在哪一带交给 playkit 的 carol-pick,弹哪一件由它定 */
+    _carolTick(line) {
+      const d = this.data || {};
+      if (!d.carol || d.isPreview || d.isMock) return;
+      if (line) this._carolLine = line;
+      const run = String((this._routeState || {}).sessionId || '');
+      if (!run) return;
+      const pts = this._trail ? this._trail.points() : [], stops = (d.nodes || []).filter((n) => n && n.lat && n.lng);
+      let walked = 0, routeM = 0;
+      for (let i = 1; i < pts.length; i++) walked += meters(pts[i - 1], pts[i]);
+      for (let i = 1; i < stops.length; i++) routeM += meters(stops[i - 1], stops[i]);
+      const cards = (d.chapterCards || []).filter((c) => c && !c.ending), at = cards.findIndex((c) => String(c.id) === String((d.chapter || {}).id));
+      const paras = (d.chapterParas || []).length, li = this._carolLine ? Number(this._carolLine.i) || 0 : 0;
+      const done = (d.nodes || []).filter((n) => n && n.done), next = (d.nodes || []).find((n) => n && !n.done);
+      const ctx = { run, walked: Math.round(walked), routeM: Math.round(routeM), stopsDone: done.length, stopsTotal: (d.nodes || []).length,
+        readP: cards.length && at >= 0 ? (at + Math.min(1, paras ? (li + 1) / paras : 0)) / cards.length : 0,
+        fin: !!(d.chapter && d.chapter.ending) || (cards.length > 1 && at === cards.length - 1), place: shortName(((done[done.length - 1] || next || {}).name || '')).replace(/一带$/, '') };
+      const o = d.carolCtx;
+      if (o && o.run === run && Math.abs(o.walked - ctx.walked) < 20 && o.stopsDone === ctx.stopsDone && o.readP === ctx.readP && o.fin === ctx.fin) return;
+      this.setData({ carolCtx: ctx });
+    },
+    carolGo() {
+      const node = (this.data.sheet || {}).node || {};
+      if (node.done) { this.continueNext(); return; }
+      if (node.hasGame) this.openKitStart({ currentTarget: { dataset: { origin: 'sheet' } } }); else this.onSheetGoTap();
+    },
+    onCarolBag(e) { this.setData({ carolBag: e.detail }); },
+    onCarolDrop(e) { const c = this.selectComponent('#carolPick'); if (c && c.drop) c.drop(e.detail.id); },
     // 12-13 逻辑在主包 xmas-gate
     _xmasLight(nodes) { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.light(this, String((this._routeState || {}).sessionId || ''), nodes); },
     _xmasBell() { const d = this.data || {}; if (!d.isPreview && !d.isMock) gate.bell(toast, d.themeBgmOn !== false); },

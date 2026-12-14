@@ -1,0 +1,94 @@
+<!-- 圣诞颂歌 · 结尾三页(业主 2026-12-14 第五版原型 end-1 / end-2 / end-3 / end-msg / share-ok / share-lock)。
+     挂在 xmas-finale 里(挂球页之后、收尾页之前),同一个炭黑底;左右滑或点底下的点翻页,最后一页按钮变「结束」→ 留一句 → 分享 → 收尾页。 -->
+<view class="ce {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop">
+  <view class="ce-track" style="width:{{pages.length * 100}}vw;transform:translateX(-{{at * 100}}vw)" bindtouchstart="onTs" bindtouchend="onTe">
+    <view wx:for="{{pages}}" wx:for-item="pg" wx:key="*this" class="ce-pg">
+      <view class="ce-in" style="padding-top:{{navTop + 44}}px">
+        <block wx:if="{{pg === 'items'}}">
+          <text class="ce-k">MERRY CHRISTMAS · 拾得</text><text class="ce-h">这一晚拾得的东西</text>
+          <view class="ce-grid" role="list">
+            <view wx:for="{{shelf}}" wx:key="id" class="ce-c {{item.got ? 'is-got' : ''}} {{index < lit ? 'on' : ''}}" data-id="{{item.id}}" bindtap="openItem" role="listitem" aria-role="button" aria-label="{{item.got ? item.name : '未拾得'}}" hover-class="ce-on">
+              <view class="ce-t"><view class="ce-tw"><cy-carol-item item="{{item.id}}" size="{{215}}" dark="{{!item.got}}" delay="{{item.delay}}" reduced-motion="{{reducedMotion}}" /></view></view>
+              <text class="ce-n">{{item.got ? item.name : '未拾得'}}</text>
+            </view>
+          </view>
+          <view class="ce-stats">
+            <view class="ce-s"><text class="ce-s__n">{{km || '—'}}</text><text class="ce-s__k">公里</text></view>
+            <view class="ce-s"><text class="ce-s__n">{{time || '—'}}</text><text class="ce-s__k">用时</text></view>
+            <view class="ce-s"><text class="ce-s__n">{{got}}<text class="ce-s__of">/6</text></text><text class="ce-s__k">拾得</text></view>
+          </view>
+          <text wx:if="{{info.endingShort}}" class="ce-end">结局 · {{info.endingShort}}</text>
+        </block>
+        <block wx:elif="{{pg === 'photos'}}">
+          <text class="ce-k">MERRY CHRISTMAS · 照片</text><text class="ce-h">这一晚我拍的</text>
+          <view class="ce-ph" role="list">
+            <view wx:for="{{rows}}" wx:for-item="r" wx:key="k" class="ce-ph__r"><view wx:for="{{r.cells}}" wx:key="k" class="ce-ph__c {{item.src ? '' : 'is-none'}}" data-src="{{item.src}}" bindtap="openPhoto" role="listitem" aria-role="button" aria-label="看大图" hover-class="ce-on"><image wx:if="{{item.src}}" class="ce-ph__i" src="{{item.src}}" mode="aspectFill" lazy-load /></view></view>
+          </view>
+          <text class="ce-p">{{line}}</text>
+        </block>
+        <block wx:else>
+          <text class="ce-k">MERRY CHRISTMAS · 祝福</text><text class="ce-h">树下的祝福</text>
+          <text wx:if="{{pulse}}" class="ce-pulse">{{pulse}}</text>
+          <scroll-view scroll-y class="ce-wl" enhanced show-scrollbar="{{false}}">
+            <view wx:for="{{wishes}}" wx:key="k" class="ce-w">
+              <image wx:if="{{item.photo}}" class="ce-w__ph" src="{{item.photo}}" mode="aspectFill" data-src="{{item.photo}}" bindtap="openPhoto" aria-role="button" aria-label="看大图" hover-class="ce-on" />
+              <view class="ce-w__c"><text wx:if="{{item.text}}" class="ce-w__t">“{{item.text}}”</text><text wx:if="{{item.from}}" class="ce-w__f">—— 来自{{item.from}}</text></view>
+            </view>
+          </scroll-view>
+        </block>
+      </view>
+    </view>
+  </view>
+
+  <view class="ce-foot">
+    <view class="ce-dots"><view wx:for="{{pages}}" wx:key="*this" class="ce-dot" data-i="{{index}}" bindtap="pageTo" aria-role="button" aria-label="第 {{index + 1}} 页" hover-class="ce-on"><view class="ce-dot__v {{index === at ? 'on' : ''}}"></view></view></view>
+    <view class="ce-go" bindtap="next" aria-role="button" aria-label="{{at === pages.length - 1 ? '结束' : '继续'}}" hover-class="ce-on">{{at === pages.length - 1 ? '结束' : '继续'}}</view>
+  </view>
+
+  <!-- 点一件 → 整屏转着看 -->
+  <view wx:if="{{view}}" class="ce-v {{viewOn ? 'on' : ''}}" role="dialog" aria-label="{{view.name}}">
+    <view class="ce-v__x" style="top:{{navTop + 44}}px" bindtap="closeItem" aria-role="button" aria-label="关闭" hover-class="ce-on"><view class="ce-v__xc"><cy-icon name="close" size="26" /></view></view>
+    <cy-carol-item item="{{view.id}}" size="{{577}}" turn reduced-motion="{{reducedMotion}}" />
+    <text class="ce-k ce-v__k">第 {{view.ch}} 章{{view.from ? ' · ' + view.from : ''}}</text>
+    <text class="ce-h ce-v__t">{{view.name}}</text>
+    <text class="ce-p ce-v__b">{{view.line}}</text>
+  </view>
+
+  <!-- 结束 → 留一句(代替原来收尾页上的「树下留一句」) -->
+  <proto-sheet wx:if="{{msgShow}}" show="{{msgShow}}" out="{{msgOut}}" neutral kicker="留一句" mask-id="ceMsgMask" reduced-motion="{{reducedMotion}}" bind:close="skipMsg">
+    <view class="ce-m ce-m-tapsurface" catchtap="noop" hover-class="none">
+      <view class="ce-m__seg" role="tablist">
+        <view class="ce-m__o {{to === 'self' ? 'is-on' : ''}}" data-to="self" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'self'}}" aria-label="给明年的自己" hover-class="ce-on">给明年的自己</view>
+        <view class="ce-m__o {{to === 'other' ? 'is-on' : ''}}" data-to="other" catchtap="setTo" aria-role="tab" aria-selected="{{to === 'other'}}" aria-label="给陌生人" hover-class="ce-on">给陌生人</view>
+      </view>
+      <textarea class="ce-m__in" value="{{text}}" maxlength="40" placeholder="{{to === 'self' ? '写给明年的自己' : '写给另一座城市的陌生人'}}" placeholder-class="ce-m__ph" bindinput="onInput" aria-label="留一句" />
+      <view wx:if="{{picks.length}}" class="ce-m__phs">
+        <view wx:for="{{picks}}" wx:key="*this" class="ce-m__t {{item === pick ? 'on' : ''}}" data-src="{{item}}" catchtap="togglePick" aria-role="checkbox" aria-checked="{{item === pick}}" aria-label="一起放这张照片" hover-class="ce-on"><image class="ce-m__ti" src="{{item}}" mode="aspectFill" /></view>
+      </view>
+      <view class="ce-m__send {{(text || pick) && !busy ? '' : 'is-busy'}}" catchtap="send" aria-role="button" aria-disabled="{{!(text || pick) || busy}}" aria-label="{{to === 'self' ? '收好' : '放到树下'}}" hover-class="ce-on">{{busy ? '正在放…' : (to === 'self' ? '收好' : '放到树下')}}</view>
+      <view class="ce-m__skip" catchtap="skipMsg" aria-role="button" aria-label="跳过" hover-class="ce-on">跳过</view>
+    </view>
+  </proto-sheet>
+
+  <!-- 最后一步:分享(照片卡同一个底部卡 + 白卡;没找齐时缺的那几格是黑影,按钮锁着) -->
+  <proto-sheet wx:if="{{shareShow}}" show="{{shareShow}}" out="{{shareOut}}" neutral light kicker="分享" mask-id="ceShareMask" reduced-motion="{{reducedMotion}}" bind:close="done">
+    <view class="ce-x ce-x-tapsurface" catchtap="noop" hover-class="none">
+      <view class="ce-x__card">
+        <view class="ce-x__hd"><image class="ce-x__logo" src="{{logo}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="ce-x__t">六件拾得</text><text class="ce-x__n">{{got}} / 6</text></view>
+        <view class="ce-x__grid" role="list">
+          <view wx:for="{{shelf}}" wx:key="id" class="ce-x__c {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? item.name : '未拾得'}}">
+            <image wx:if="{{item.got}}" class="ce-x__i" src="{{item.hero}}" mode="aspectFit" />
+            <cy-carol-item wx:else item="{{item.id}}" size="{{162}}" dark flat reduced-motion="{{reducedMotion}}" />
+          </view>
+        </view>
+        <view class="ce-x__meta"><text>{{meta}}</text><text wx:if="{{km}}">{{km}} 公里</text></view>
+      </view>
+      <view class="ce-x__go {{locked ? 'is-locked' : ''}} {{pop ? 'is-pop' : ''}}" catchtap="share" aria-role="button" aria-label="{{locked ? '还差 ' + left + ' 件，集齐 6 件才能分享' : '保存图片'}}" hover-class="ce-on">
+        <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>还差 {{left}} 件</text></view>
+        <text class="ce-x__b">{{busy ? '正在画…' : '保存图片'}}</text>
+      </view>
+      <view class="ce-x__done" catchtap="done" aria-role="button" aria-label="完成" hover-class="ce-on">完成</view>
+    </view>
+  </proto-sheet>
+  <canvas type="2d" id="ceCanvas" class="ce-canvas" />
+</view>

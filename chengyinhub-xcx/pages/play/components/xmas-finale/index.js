@@ -23,7 +23,7 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
+  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, pagesLine: '', lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
@@ -107,9 +107,15 @@ Component({
       this._snowOff = true;
       this._swingOff = true;
       clearTimeout(this._swingT);
-      if (this.data.reducedMotion) { this.keepCard(); return; }
+      if (this.data.reducedMotion) { this._pages(); return; }
       this.setData({ flip: true, swing: false });
-      this._later(() => this.keepCard(), 420);   // 业主 12-14:不再单出一张圣诞卡,花环之后直接是收尾页(照片卡在「领圣诞照片卡」里)
+      this._later(() => this._pages(), 420);   // 业主 12-14:花环之后是结尾三页(拾得 / 照片 / 祝福)→ 留一句 → 分享 → 收尾页
+    },
+    _pages() {
+      let navTop = 52;
+      try { const mb = wx.getMenuButtonBoundingClientRect(); if (mb && mb.top) navTop = mb.top; } catch (e) { /* 取不到胶囊就按原型 52px */ }
+      XE.ensureFont();
+      this.setData({ stage: 'pages', navTop, pagesLine: XE.view(this.data.info || {}).line });
     },
     keepCard() {
       const info = this.data.info || {};

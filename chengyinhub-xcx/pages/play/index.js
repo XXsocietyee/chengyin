@@ -2235,7 +2235,7 @@ Page({
     const mark = chapterId + ':' + line.i;
     if (!chapterId || this._lastReadingMark === mark) return;
     this._lastReadingMark = mark;
-    storyResume.patch(this._runSessionScope(), { pos: { chapterId, i: line.i, nodeId: line.nodeId ? String(line.nodeId) : '' } }); storyContinuous.noteRead(this._runSessionScope(), chapterId, line.i); this._xmasNote();
+    storyResume.patch(this._runSessionScope(), { pos: { chapterId, i: line.i, nodeId: line.nodeId ? String(line.nodeId) : '' } }); storyContinuous.noteRead(this._runSessionScope(), chapterId, line.i); this._xmasNote(line);
   },
   /**
    * 中途退出重进(每次进页面只做一次):退出时开着玩法 → 直接重开它;否则滚回上次读到的那一段。
@@ -6016,7 +6016,7 @@ Page({
   },
   _noteMyTrail(loc) {
     if (this.data.isPreview || this.data.isMock) return;
-    if (this._playTrail().note(loc)) this._flushTrail(false);
+    if (this._playTrail().note(loc)) { this._flushTrail(false); this._carolTick(); }
   },
   _trailVisible() {
     return !!(this.data.navMap || this.data.storyMap || this.data.chapterFull || (this.data.nav && this.data.nav.active));

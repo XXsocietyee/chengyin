@@ -1,0 +1,12 @@
+/* 原型 page.css .pkimg(第五版):慢慢上下漂、轻轻摆,影子跟着收放;没拾到 = 黑影。
+   不加关键帧动画(只减不增):两个端点用 5.2s 过渡来回(index.js 每 5.2s 换一次 .up),和原型 alternate 同节奏。 */
+:host { display: block; flex: none; }
+.ci { position: relative; width: var(--s); height: var(--s); }
+.ci__f { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 70%; transform: translateY(2%) rotate(-2deg); transition: transform 5.2s ease-in-out; }
+.ci.up .ci__f { transform: translateY(-5%) rotate(2.2deg); }
+.ci__i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background-repeat: no-repeat; background-size: 1300% 100%; transition: filter .6s, opacity .6s; }
+.ci__sh { position: absolute; left: 24%; right: 24%; bottom: 3%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.42), rgba(0,0,0,0)); transition: transform 5.2s ease-in-out, opacity 5.2s ease-in-out; } /* ds-ok 原型软影 */
+.ci.up .ci__sh { transform: scaleX(.78); opacity: .6; }
+.ci.is-flat .ci__sh { display: none; }
+.ci.is-dark .ci__i { filter: brightness(0); opacity: .5; }
+.ci.is-rm .ci__f, .ci.is-rm .ci__sh, .ci.is-rm .ci__i { transition: none; transform: none; }

@@ -62,7 +62,7 @@
         <view class="xp-go" bindtap="saveLottery" aria-role="button" aria-label="保存图片" hover-class="cy-pressed" hover-stay-time="80">{{busy ? '正在画…' : '保存图片'}}</view>
       </view>
     </proto-sheet>
-    <cy-xmas-wish wx:if="{{stage === 'done'}}" id="xmasWish" info="{{info}}" reduced-motion="{{reducedMotion}}" /><!-- 12-13 完成时弹窗 -->
+    <cy-xmas-wish wx:if="{{stage === 'done' && info.night}}" id="xmasWish" info="{{info}}" reduced-motion="{{reducedMotion}}" /><!-- 12-13 完成时弹窗;12-14 留一句挪到结尾三页之后,这里只剩 21:00 以后的「钟敲十二下」 -->
     <!-- 我的圣诞卡(原型 xmCards → listSheet):玻璃底板压在完成面板上,领取码在右边 -->
     <view wx:if="{{stage === 'cards'}}" class="xshw {{cardsOn ? 'on' : ''}} {{cardsOut ? 'out' : ''}}" catchtouchmove="noop">
       <view class="xshw-scrim" bindtap="backToDone" hover-class="none" aria-role="button" aria-label="关闭我的圣诞卡" />
@@ -86,5 +86,6 @@
       </view>
     </view>
   </view>
+  <cy-carol-end wx:if="{{stage === 'pages'}}" info="{{info}}" line="{{pagesLine}}" nav-top="{{navTop}}" reduced-motion="{{reducedMotion}}" bind:done="keepCard" /><!-- 12-14 结尾三页 → 留一句 → 分享(playkit 分包) -->
   <canvas type="2d" id="xfCanvas" class="xf-canvas" />
 </view>

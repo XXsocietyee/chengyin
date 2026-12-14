@@ -1,0 +1,97 @@
+'use strict';
+/* 圣诞颂歌 · 边走边拾(业主 2026-12-14 第五版原型 flow-pick / flow-key):故事流上弹「拾得 · n / 6」。
+ *   页面只递一个 ctx(局号、走过的米数、路线长、走完几站、读到哪、是否到了最后一章、现在在哪一带),
+ *   这里读 /api/xmas-card/items 的排程,按 carol-items.due 决定弹哪一件,一次一张,依次弹。
+ *   弹出那一刻就记「拾到」(没处理 = 自动放进背包);点「丢下」再记丢下(丢下的也算找到过)。钥匙只有「放进背包」。
+ *   背包那几格经 bag 事件交给页面(proto-bag 的 carol 属性);背包里丢弃走本组件的 drop(id)。 */
+const C = require('../../utils/carol-items.js');
+const toast = require('../../../../utils/toast.js');
+const { haptic } = require('../../../../utils/motion.js');
+
+const GAP_MS = 700;   // 一张收回去以后,下一张隔一会儿再弹
+const WALK_STEP_M = 20;
+
+Component({
+  properties: {
+    ctx: { type: Object, value: null },
+    look: { type: String, value: '' },
+    reducedMotion: { type: Boolean, value: false },
+  },
+  data: { show: false, cur: null, kicker: '', acts: [] },
+  observers: {
+    ctx(c) { if (c && c.run) this._onCtx(c); },
+  },
+  lifetimes: {
+    detached() { this._gone = true; clearTimeout(this._t); },
+  },
+  methods: {
+    _req(url, data) {
+      return new Promise((resolve) => getApp().sendRequest({
+        url, method: 'POST', data, hideLoading: true, silentError: true,
+        success: (res) => resolve(res && res.code == 200 ? res.data || {} : null),
+        fail: () => { toast('网络不好，稍后再试'); resolve(null); },
+      }));
+    },
+    _onCtx(c) {
+      if (this._run !== String(c.run)) {
+        this._run = String(c.run); this._res = null; this._queue = []; this._prev = null;
+        this._req('/api/xmas-card/items', { routeSessionId: this._run }).then((res) => {
+          if (!res || this._gone || this._run !== String(c.run)) return;
+          this._res = res; this._emit(); this._onCtx(this.data.ctx || c);
+        });
+        return;
+      }
+      if (!this._res) return;
+      const p = this._prev || {};
+      this._prev = Object.assign({}, c);
+      const hits = [];
+      if (c.fin && !p.fin) hits.push('final');
+      if ((Number(c.stopsDone) || 0) > (Number(p.stopsDone) || 0)) hits.push('arrive');
+      if ((Number(c.walked) || 0) - (Number(p.walkedAt) || 0) >= WALK_STEP_M) { hits.push('walk'); this._prev.walkedAt = c.walked; } else this._prev.walkedAt = p.walkedAt || 0;
+      if ((Number(c.readP) || 0) > (Number(p.readP) || 0)) hits.push('read');
+      const found = (this._res.found || []).map((f) => f.id).concat(this._queue || []).concat(this.data.cur ? [this.data.cur.id] : []);
+      hits.forEach((t) => C.due(this._res.plan, found, c, t).forEach((id) => { if (found.indexOf(id) < 0) { found.push(id); this._queue.push(id); } }));
+      this._next();
+    },
+    _next() {
+      if (this.data.show || this.data.cur || !(this._queue || []).length) return;
+      const id = this._queue.shift();
+      const it = (this._res.items || []).find((x) => x.id === id);
+      if (!it) { this._next(); return; }
+      const n = (this._res.found || []).length + 1;
+      this.setData({ show: true, cur: it, kicker: '拾得 · ' + Math.min(n, C.SIZE) + ' / ' + C.SIZE,
+        acts: it.kind === 'key' ? [{ text: '放进背包', value: 'keep' }] : [{ text: '丢下', value: 'drop', ghost: true }, { text: '放进背包', value: 'keep' }] });
+      haptic({ type: 'light', reducedMotion: this.data.reducedMotion });
+      this._post(id, 'found');
+    },
+    _post(id, act) {
+      const place = String(((this.data.ctx || {}).place) || '');
+      return this._req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }).then((st) => {
+        if (!st || this._gone) return false;
+        this._res = Object.assign({}, this._res, st);
+        this._emit();
+        return true;
+      });
+    },
+    _emit() { this.triggerEvent('bag', C.view(this._res)); },
+    onAct(e) {
+      const v = e.detail && e.detail.value, cur = this.data.cur;
+      if (v === 'drop' && cur) this._post(cur.id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + cur.name); });
+      this._close();
+    },
+    /** 点遮罩 / ✕ / 返回 = 没处理:已经记了拾到,就是放进背包 */
+    onClose() { this._close(); },
+    _close() {
+      if (!this.data.show) return;
+      this.setData({ show: false });
+      clearTimeout(this._t);
+      this._t = setTimeout(() => { this.setData({ cur: null }); this._next(); }, this.data.reducedMotion ? 0 : GAP_MS);
+    },
+    /** 背包里点「丢弃」 */
+    drop(id) {
+      const it = (this._res && this._res.items || []).find((x) => x.id === id);
+      if (!it || it.kind === 'key') return Promise.resolve(false);
+      return this._post(id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + it.name); return ok; });
+    },
+  },
+});

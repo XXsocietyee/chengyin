@@ -1,0 +1,8 @@
+{
+  "component": true,
+  "usingComponents": {
+    "cy-icon": "/components/cy/icon/index",
+    "proto-sheet": "/components/proto-pop/sheet/index",
+    "cy-carol-item": "/pages/playkit/components/carol-item/index"
+  }
+}

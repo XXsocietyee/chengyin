@@ -47,16 +47,16 @@ test('收尾页读数:城市数只算点亮过的,同选比例按结局方向;�
   assert.equal(pulseView({ trees: 5, cities: [], future: 0, past: 0 }, 'past').same, '')
   const wxml = read('pages/playkit/components/xmas-wish/index.wxml')
   assert.match(wxml, /wx:if="\{\{!pulseFailed && \(pulse\.lit \|\| pulse\.same\)\}\}"/)
-  assert.match(wxml, /catchtap="send"/)
   // 完成时弹窗(proto-sheet)里放 playkit 的这块,componentPlaceholder 引用,不占 pages/play 体积;收尾页本身不加东西
   const fin = JSON.parse(read('pages/play/components/xmas-finale/index.json'))
   assert.equal(fin.usingComponents['cy-xmas-wish'], '/pages/playkit/components/xmas-wish/index')
   assert.equal(fin.componentPlaceholder['cy-xmas-wish'], 'view')
-  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-xmas-wish wx:if="\{\{stage === 'done'\}\}" id="xmasWish"/)
-  assert.match(wxml, /^<proto-sheet wx:if="\{\{show\}\}"[^>]*kicker="树下留一句"[^>]*bind:close="close">/)
+  // 12-14 第五版:「树下留一句」挪到结尾三页之后(carol-end 留一句),这块只在 21:00 以后走完时弹「钟敲十二下」
+  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-xmas-wish wx:if="\{\{stage === 'done' && info\.night\}\}" id="xmasWish"/)
+  assert.match(wxml, /^<proto-sheet wx:if="\{\{show\}\}"[^>]*kicker="钟敲十二下"[^>]*bind:close="close">/)
   assert.match(read('pages/playkit/components/xmas-wish/index.js'), /attached\(\) \{ this\._pulse\(\); this\._t = setTimeout\(\(\) => this\.setData\(\{ show: true \}\)/)
-  assert.match(wxml, /maxlength="40"/)
-  assert.match(wxml, /钟敲十二下/)
+  assert.doesNotMatch(wxml, /catchtap="send"/)
+  assert.match(read('pages/playkit/components/carol-end/index.wxml'), /maxlength="40"/)
 })
 
 test('结局不按时间锁:选项照常提交,游玩页与弹层组件里都没有时间闸', () => {

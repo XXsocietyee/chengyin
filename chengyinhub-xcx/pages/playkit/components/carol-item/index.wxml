@@ -1,0 +1,5 @@
+<!-- 原型 .pkimg:影子 + 漂浮层 + 13 帧转动图(background-position 选帧)。只有 turn 的才转(bind 不吃住手指,格子里不挡滚动 / 翻页) -->
+<view class="ci {{up ? 'up' : ''}} {{flat ? 'is-flat' : ''}} {{dark ? 'is-dark' : ''}} {{reducedMotion ? 'is-rm' : ''}}" style="--s:{{size}}rpx" bindtouchstart="onDown" bindtouchmove="onMove" bindtouchend="onUp" bindtouchcancel="onUp" aria-hidden="{{!turn}}" aria-label="左右拖动转一转">
+  <view class="ci__sh"></view>
+  <view class="ci__f"><view class="ci__i" style="background-image:url({{src}});background-position:{{pos}} 0"></view></view>
+</view>

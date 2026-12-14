@@ -1,0 +1,127 @@
+'use strict'
+/* 圣诞颂歌 · 边走边拾 + 结尾三页(业主 2026-12-14 第五版原型 proto-carol-items)。
+ * 纯逻辑(排程触发 / 补发 / 补齐 / 背包与分享锁)+ 接线契约(到站弹窗无扫码、拾得卡、结尾三页、留一句、分享锁、素材走 OSS)。 */
+const assert = require('node:assert/strict')
+const test = require('node:test')
+const fs = require('node:fs')
+const path = require('node:path')
+
+const ROOT = path.resolve(__dirname, '../..')
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+global.getApp = () => ({ globalData: {} })
+const C = require('../../pages/playkit/utils/carol-items.js')
+
+const PLAN = { v: 1, keyWalkM: 1500, picks: [
+  { id: 'candle', p: 0.12, mode: 'walk' }, { id: 'tile', p: 0.3, mode: 'read' }, { id: 'scarf', p: 0.5, mode: 'walk' },
+  { id: 'shilling', p: 0.7, mode: 'read' }, { id: 'crutch', p: 0.95, mode: 'walk' }] }
+
+test('进度 = (路线进度 + 读到的进度) / 2;坐车少走的路由走完的站补上', () => {
+  assert.equal(C.progress({ walked: 500, routeM: 1000, readP: 0.5 }), 0.5)
+  assert.equal(C.progress({ walked: 0, routeM: 1000, stopsDone: 2, stopsTotal: 4, readP: 0.2 }), 0.35)
+  assert.equal(C.progress({ walked: 5000, routeM: 1000, readP: 3 }), 1)
+  assert.equal(C.progress(null), 0)
+})
+
+test('走路时的点只在走路时弹,读段落的点只在读到时弹;钥匙走满 1500 米', () => {
+  const ctx = { walked: 400, routeM: 2000, readP: 0.2 }   // 进度 0.2
+  assert.deepEqual(C.due(PLAN, [], ctx, 'walk'), ['candle'])
+  assert.deepEqual(C.due(PLAN, [], ctx, 'read'), [])
+  assert.deepEqual(C.due(PLAN, ['candle'], ctx, 'walk'), [])
+  assert.deepEqual(C.due(PLAN, ['candle'], { walked: 1500, routeM: 6000, readP: 0 }, 'read'), ['key'])
+})
+
+test('到站补发:进度已过、还没弹的,不论走路 / 读段落都马上弹', () => {
+  const ctx = { walked: 100, routeM: 4000, stopsDone: 3, stopsTotal: 4, readP: 0.3 }   // 进度 (0.75 + 0.3) / 2
+  assert.deepEqual(C.due(PLAN, ['candle'], ctx, 'arrive'), ['tile', 'scarf'])
+})
+
+test('结局前补齐:还没弹过的依次弹出,钥匙一定在内;丢下的(找到过)不再弹', () => {
+  assert.deepEqual(C.due(PLAN, ['candle', 'tile'], {}, 'final'), ['scarf', 'shilling', 'crutch', 'key'])
+  assert.deepEqual(C.due(PLAN, ['candle', 'tile', 'scarf', 'shilling', 'crutch', 'key'], {}, 'final'), [])
+})
+
+test('背包 = 找到过且没丢;分享锁按找到过算(丢下也算),6 格', () => {
+  const items = ['tile', 'scarf', 'candle', 'shilling', 'key', 'crutch'].map((id) => ({ id, name: id, kind: id === 'key' ? 'key' : 'keep', line: 'l' }))
+  const v = C.view({ items, found: [{ id: 'tile', place: '愚园路', at: '19:26' }, { id: 'key', place: '', at: '20:07' }], dropped: ['tile'], bag: ['key'] })
+  assert.deepEqual(v.bag.map((b) => b.id), ['key'])
+  assert.equal(v.bag[0].from, '20:07')
+  assert.equal(v.left, 4)
+  assert.equal(v.cap, 6)
+  assert.equal(v.shelf.find((s) => s.id === 'tile').got, true)
+  assert.equal(v.shelf.find((s) => s.id === 'tile').from, '愚园路 · 19:26')
+})
+
+test('13 帧转动图:正面第 6 帧,每 14px 一帧,夹在 0–12', () => {
+  assert.equal(C.framePos(C.FRONT), '50.00%')
+  assert.equal(C.dragFrame(6, 28), 8)
+  assert.equal(C.dragFrame(6, -500), 0)
+  assert.equal(C.dragFrame(6, 500), 12)
+})
+
+test('照片方阵 9 张以内 3 列、16 张以内 4 列;全国读数读不到不写 0', () => {
+  assert.equal(C.photoRows(['a', 'b', 'c', 'd']).length, 2)
+  assert.equal(C.photoRows(['a', 'b', 'c', 'd'])[1].cells.length, 3)
+  assert.equal(C.photoRows(Array(10).fill('x'))[0].cells.length, 4)
+  assert.equal(C.pulseLine({ trees: 0 }), '')
+  assert.equal(C.pulseLine({ trees: 12408, cities: [{ lit: 3 }, { lit: 0 }] }), '全国 1 座城市 · 已点亮 12,408 棵树')
+})
+
+test('3D 物品走 OSS(xmas-end/items/),包里没有物品图', () => {
+  assert.match(C.sprite('key'), /^https:\/\/chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com\/upload\/xfer-20261207\/xmas-end\/items\/key\.webp$/)
+  assert.match(C.hero('key'), /items\/key\.png$/)
+  const imgs = []
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => { const f = path.join(d, e.name); if (e.isDirectory()) { if (!/node_modules|miniprogram_npm/.test(e.name)) walk(f) } else if (/(tile|scarf|candle|shilling|crutch)\.(webp|png)$/.test(e.name)) imgs.push(f) })
+  walk(path.join(ROOT, 'pages/playkit'))
+  assert.deepEqual(imgs, [])
+})
+
+test('到站:圣诞颂歌是一个弹窗,只有导航 / 我已到达,没有扫码;别的主题仍是原来的站卡', () => {
+  const wxml = read('pages/play/index.wxml')
+  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{sheet\.show && carol && mode!=2\}\}"[^>]*bind:go="carolGo"/)
+  assert.match(wxml, /class="sheet [^"]*" wx:if="\{\{sheet\.show && !\(carol && mode!=2\)\}\}"/)
+  const pop = read('pages/playkit/components/carol-arrive/index.wxml')
+  assert.match(pop, /class="lk-pop ks"/)
+  assert.match(pop, />导航</)
+  assert.match(pop, />我已到达</)
+  assert.doesNotMatch(pop, /扫码|scan/i)
+  assert.equal(JSON.parse(read('pages/playkit/components/carol-arrive/index.json')).styleIsolation, 'apply-shared')
+  const json = JSON.parse(read('pages/play/index.json'))
+  for (const k of ['cy-carol-arrive', 'cy-carol-pick']) assert.equal(json.componentPlaceholder[k], 'view')
+})
+
+test('拾得卡:弹出就记拾到(没处理 = 放进背包),丢下再记丢下;钥匙只有「放进背包」', () => {
+  const js = read('pages/playkit/components/carol-pick/index.js')
+  assert.match(js, /this\._post\(id, 'found'\)/)
+  assert.match(js, /it\.kind === 'key' \? \[\{ text: '放进背包', value: 'keep' \}\]/)
+  assert.match(js, /onClose\(\) \{ this\._close\(\); \}/)
+  const wxml = read('pages/playkit/components/carol-pick/index.wxml')
+  assert.match(wxml, /<cy-carol-item item="\{\{cur\.id\}\}"[^>]*turn/)
+})
+
+test('结尾三页在 xmas-finale 里(不加新路由):花环 → 三页 → 留一句 → 分享 → 收尾页', () => {
+  const fin = read('pages/play/components/xmas-finale/index.js')
+  assert.match(fin, /this\._later\(\(\) => this\._pages\(\), 420\)/)
+  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-carol-end wx:if="\{\{stage === 'pages'\}\}"[^>]*bind:done="keepCard"/)
+  const end = read('pages/playkit/components/carol-end/index.wxml')
+  assert.match(end, /at === pages\.length - 1 \? '结束' : '继续'/)
+  assert.match(end, /maxlength="40"/)
+  assert.match(end, />给明年的自己</)
+  assert.match(end, />给陌生人</)
+  assert.match(end, /to === 'self' \? '收好' : '放到树下'/)
+  assert.match(end, /还差 \{\{left\}\} 件/)
+  const js = read('pages/playkit/components/carol-end/index.js')
+  assert.match(js, /pages: photos\.length \? \['items', 'photos', 'wishes'\] : \['items', 'wishes'\]/)   // 一张没拍:不出照片页
+  assert.match(js, /if \(this\.data\.locked\) \{ toast\(this\.data\.left \? '集齐 6 件才能分享'/)
+  assert.match(js, /\/api\/xmas-card\/wish', \{ routeSessionId: info\.routeSessionId, text, to, photo: pick \}/)
+})
+
+test('背包:圣诞颂歌的六格由 carol 属性占「物品」页,丢弃交给 carol-pick;钥匙没有丢弃', () => {
+  const js = read('pages/playkit/components/proto-bag/index.js')
+  assert.match(js, /canDiscard: it\.kind !== 'key'/)
+  assert.match(js, /this\.triggerEvent\('carol', \{ id: d\.id \}\)/)
+  assert.match(read('pages/play/theme-backpack.wxml'), /carol="\{\{carol \? carolBag : null\}\}" bind:carol="onCarolDrop"/)
+})
+
+test('只用 motion token,不手写贝塞尔曲线', () => {
+  for (const f of ['carol-end', 'carol-item', 'carol-pick', 'carol-arrive']) assert.doesNotMatch(read('pages/playkit/components/' + f + '/index.wxss'), /cubic-bezier/)
+})

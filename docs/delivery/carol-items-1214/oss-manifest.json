@@ -1,0 +1,115 @@
+{
+  "note": "圣诞颂歌边走边拾六件东西的 3D 素材(业主 2026-12-14 第五版)。只上 OSS,不进小程序包。客户端地址 = XE.OSS_BASE + items/<id>.<ext>(pages/playkit/utils/carol-items.js;harness 可经 globalData.xmasEndBase 换基址)。上传后用 curl -I 核对 200 与 Content-Type。不要覆盖同名对象。",
+  "bucketBase": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/",
+  "source": "scratchpad 548ef160…/xmas-3d-items/sprites/*.webp 原样;hero/*.png 缩到 360px",
+  "files": [
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/tile.webp",
+      "key": "upload/xfer-20261207/xmas-end/items/tile.webp",
+      "bytes": 175080,
+      "sha256": "cf7144314617c6c04211b302079678b9605503080a38dc0ed26c367a8fde110b",
+      "contentType": "image/webp",
+      "dims": "3900×300",
+      "use": "13 帧转动图(横排 13 帧,每帧 300×300;拾得卡 / 背包 / 结尾第 1 页 / 转着看)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/tile.png",
+      "key": "upload/xfer-20261207/xmas-end/items/tile.png",
+      "bytes": 121851,
+      "sha256": "9bf0d9f97e5805eacedde82b4573dc6ebd064108618bee46c29531155b6f4a57",
+      "contentType": "image/png",
+      "dims": "360×360",
+      "use": "分享卡与保存图大图(由 hero/<id>.png 1200px 缩到 360px,透明底)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/scarf.webp",
+      "key": "upload/xfer-20261207/xmas-end/items/scarf.webp",
+      "bytes": 186326,
+      "sha256": "257db571e3a34b0ad27ee484f7c1e65010b2432237163222383ce1ba09a9c0c4",
+      "contentType": "image/webp",
+      "dims": "3900×300",
+      "use": "13 帧转动图(横排 13 帧,每帧 300×300;拾得卡 / 背包 / 结尾第 1 页 / 转着看)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/scarf.png",
+      "key": "upload/xfer-20261207/xmas-end/items/scarf.png",
+      "bytes": 104109,
+      "sha256": "fee8bc2e8754759809a9d5eb82edd7169fb915996c6c9a6c59bc18ff5de7d1f0",
+      "contentType": "image/png",
+      "dims": "360×360",
+      "use": "分享卡与保存图大图(由 hero/<id>.png 1200px 缩到 360px,透明底)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/candle.webp",
+      "key": "upload/xfer-20261207/xmas-end/items/candle.webp",
+      "bytes": 238382,
+      "sha256": "3891f122631da94626cbecc64aeb5fd0dd1b64f19461f375c9f623fd040cd1af",
+      "contentType": "image/webp",
+      "dims": "3900×300",
+      "use": "13 帧转动图(横排 13 帧,每帧 300×300;拾得卡 / 背包 / 结尾第 1 页 / 转着看)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/candle.png",
+      "key": "upload/xfer-20261207/xmas-end/items/candle.png",
+      "bytes": 90488,
+      "sha256": "4d623f332892249b4b55fb7b2db1fbd47965477653c73b7203772565c8f1a3ad",
+      "contentType": "image/png",
+      "dims": "360×360",
+      "use": "分享卡与保存图大图(由 hero/<id>.png 1200px 缩到 360px,透明底)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/shilling.webp",
+      "key": "upload/xfer-20261207/xmas-end/items/shilling.webp",
+      "bytes": 147984,
+      "sha256": "5d03295a09fbd2736216f95ea2a52650832909cf4ca7721495c8820143b63ebe",
+      "contentType": "image/webp",
+      "dims": "3900×300",
+      "use": "13 帧转动图(横排 13 帧,每帧 300×300;拾得卡 / 背包 / 结尾第 1 页 / 转着看)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/shilling.png",
+      "key": "upload/xfer-20261207/xmas-end/items/shilling.png",
+      "bytes": 109028,
+      "sha256": "db3e218e252b7ecd52c6c60f5d6057883c959dcc81655a276516c52d9f8f9fad",
+      "contentType": "image/png",
+      "dims": "360×360",
+      "use": "分享卡与保存图大图(由 hero/<id>.png 1200px 缩到 360px,透明底)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/key.webp",
+      "key": "upload/xfer-20261207/xmas-end/items/key.webp",
+      "bytes": 141304,
+      "sha256": "ecb72f807cac68a21f48fdaa38b403205f257c5bdd9e96d45be54c6d40a272b6",
+      "contentType": "image/webp",
+      "dims": "3900×300",
+      "use": "13 帧转动图(横排 13 帧,每帧 300×300;拾得卡 / 背包 / 结尾第 1 页 / 转着看)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/key.png",
+      "key": "upload/xfer-20261207/xmas-end/items/key.png",
+      "bytes": 87485,
+      "sha256": "e090ca2ca97479606834c38fccc1f6989789fbda64aa2420f45f042ae72d1933",
+      "contentType": "image/png",
+      "dims": "360×360",
+      "use": "分享卡与保存图大图(由 hero/<id>.png 1200px 缩到 360px,透明底)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/crutch.webp",
+      "key": "upload/xfer-20261207/xmas-end/items/crutch.webp",
+      "bytes": 141240,
+      "sha256": "cd9f79a8768add5993520273b3f4e0b7d5a306a8153e1b7df80a32b980d95f88",
+      "contentType": "image/webp",
+      "dims": "3900×300",
+      "use": "13 帧转动图(横排 13 帧,每帧 300×300;拾得卡 / 背包 / 结尾第 1 页 / 转着看)"
+    },
+    {
+      "local": "/private/tmp/claude-501/-Users-arlan-Downloads-chengyin/59397d1e-6584-4f44-937e-fac105ad4127/scratchpad/wt/carolitems/artifacts/carol-items-1214/oss/crutch.png",
+      "key": "upload/xfer-20261207/xmas-end/items/crutch.png",
+      "bytes": 81942,
+      "sha256": "00b7127a2b535862d92976bd13dd731b54a1b52f5625dc39e8e55619cd807022",
+      "contentType": "image/png",
+      "dims": "360×360",
+      "use": "分享卡与保存图大图(由 hero/<id>.png 1200px 缩到 360px,透明底)"
+    }
+  ]
+}

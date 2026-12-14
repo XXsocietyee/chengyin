@@ -1,0 +1,5 @@
+/* 壳与 .ks__* 都是页面的(play-stage.wxss,apply-shared);这里只排底部两颗:导航 104px 宽,我已到达占满其余 */
+.ca-f { display: flex; gap: 15rpx; }
+.ca-f .lk-btn--ghost { flex: 0 0 200rpx; }
+.ca-f .lk-btn--primary { flex: 1; }
+.ca-on { opacity: .7; }
