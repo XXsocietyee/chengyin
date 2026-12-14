@@ -316,7 +316,8 @@ function assertTopicErrorStateUsesStandardBack(wxml, json) {
   assert.doesNotMatch(nav[0], /\stitle=/, '错误态正文已提供标题，导航不得制造双标题')
   const normalTopbar = wxml.slice(nav.index + nav[0].length)
   // AUDIT-1122 L06-004:吸顶栏已删,顶栏实底只看 navSolid
-  assert.match(normalTopbar, /^\s*<view wx:else class="topbar \{\{navSolid \? 'solid' : ''\}\}">/, '仅 loadError 切换标准导航，正常主题页仍保留原有 hero 顶栏')
+  // 2026-12-14 业主「顶栏从透明渐变到模糊,不许硬边」:顶栏多挂共享渐隐类 cy-nav-fade,压黑仍只看 navSolid
+  assert.match(normalTopbar, /^\s*<view wx:else class="topbar cy-nav-fade \{\{navSolid \? 'solid' : ''\}\}">/, '仅 loadError 切换标准导航，正常主题页仍保留原有 hero 顶栏')
 }
 
 test('C2:R4 topic/index consumer-night 错误态使用标准 tokenized 返回导航', () => {

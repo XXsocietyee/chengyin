@@ -1,6 +1,7 @@
 /* cy-nav-bar · L2 详情页导航(文档1 §1.2 / §7)
  * 左返回 · 中标题(居中,左右区宽度固定防偏移) · 右 action 槽。
- * overlay:hero 首屏透明;scrolled:页面滚动后转 glass 实底。色随主题。 */
+ * overlay:hero 首屏透明;scrolled:页面滚动后淡入渐隐带。色随主题。 */
+@import '../../../style/nav-fade.wxss';
 :host {
   display: block;
   position: fixed;
@@ -9,27 +10,15 @@
   top: 0;
   z-index: var(--cy-z-nav);          /* T9:导航档 */
 }
+/* 2026-12-14 业主:顶栏不许在硬边上收住 —— 染色与模糊都交给 .cy-nav-fade 的两层渐隐(style/nav-fade.wxss),
+ * 栏自己不再铺 scrim、不再整条 blur(12rpx)、不再画底边线。
+ * 2rpx 透明底边只为保住原有栏高(页面按它留白),永远不上色。
+ * plain / solid 两态渐隐带常在;overlay 首屏态(压在封面上)先收起,滚动转 solid 时淡入。 */
 .nav {
-  transition: background var(--cy-dur) var(--cy-ease), border-color var(--cy-dur) var(--cy-ease);
-}
-.nav--overlay {
-  background: transparent;
   border-bottom: 2rpx solid transparent;
 }
-/* 2026-12-03 走查2:苹果风格顶部透明渐变遮罩，滚动内容从顶栏下方自然淡出，消除硬切黑边。 */
-.nav--solid {
-  background: var(--cy-comp-nav-scrim, linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%)); /* ds-ok: 苹果风格顶部透明渐变 */
-  backdrop-filter: blur(12rpx);
-  -webkit-backdrop-filter: blur(12rpx);
-  border-bottom: 2rpx solid var(--cy-comp-nav-border);
-}
-/* plain:二级页统一形态 —— 顶部透明渐变遮罩，滚动内容柔和淡出，无硬切分界 */
-.nav--plain {
-  background: var(--cy-comp-nav-scrim, linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%)); /* ds-ok: 苹果风格顶部透明渐变 */
-  backdrop-filter: blur(12rpx);
-  -webkit-backdrop-filter: blur(12rpx);
-  border-bottom: 2rpx solid transparent;
-}
+.nav--overlay::before,
+.nav--overlay::after { opacity: 0; }
 .nav__bar {
   position: relative;
   display: flex;

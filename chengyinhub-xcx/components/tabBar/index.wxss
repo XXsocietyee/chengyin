@@ -193,7 +193,41 @@
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 苹果风格底部透明渐变 */
 }
 
+/* 2026-12-14 业主:「底部导航也要渐变」—— 上面那条染色渐变不动(栏的上缘本来就是全透明),
+   但只染色不模糊,帖文的字会从图标之间直接透上来(业主截图)。这里补顶栏渐隐(style/nav-fade.wxss)倒过来的那一半:
+   两层背后模糊各带一张渐变遮罩 —— 上缘完全清晰,往屏幕底边越来越糊,中间没有一条线。
+   · 2026-09-19 否掉的「磨砂」是整条栏一档模糊 → 上缘一道雾边;这里每层都被遮罩收到透明,没有边可言,
+     所以 .list 自己仍然 backdrop-filter: none,模糊只在这两层伪元素上。
+   · 两层是 .list 的子层:.is-down 沉下去 / 升回来时跟着 .list 一起走,不用另写一套过渡。
+   · 高出栏体上缘 --cy-comp-nav-fade-rise(8rpx = 发布药丸底到栏顶的间距,不糊到它)。
+   不支持背后模糊的机型只剩原来的染色渐变,观感同改动前。 */
+.tabbar .list::before,
+.tabbar .list::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--cy-comp-nav-fade-rise));
+  bottom: 0;
+  pointer-events: none;
+}
+.tabbar .list::before {
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 60%, transparent 100%); /* ds-ok: 遮罩只读 alpha,#000 = 不透明,不是颜色 */
+  mask-image: linear-gradient(to top, #000 0%, #000 60%, transparent 100%); /* ds-ok: 同上 */
+}
+.tabbar .list::after {
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 75%); /* ds-ok: 同上 */
+  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 75%); /* ds-ok: 同上 */
+}
+
 /* 漫游地图沉浸态：只移除底栏面板，让地图连续铺到系统安全区。 */
+.tabbar.tabbar--immersive .list::before,
+.tabbar.tabbar--immersive .list::after { display: none; }
 .tabbar.tabbar--immersive.monochrome.dark .list {
   background: transparent;
   backdrop-filter: none;

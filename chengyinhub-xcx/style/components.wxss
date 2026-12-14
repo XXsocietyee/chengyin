@@ -9,6 +9,8 @@
 /* 加载结束后内容挂载淡入:定义在 style/fade-in.wxss(隔离组件也要 @import 同一份,见该文件抬头) */
 @import './fade-in.wxss';
 @import './motion-entry.wxss';
+/* 顶栏渐隐 .cy-nav-fade(2026-12-14,定义在 style/nav-fade.wxss;隔离组件 @import 同一份) */
+@import './nav-fade.wxss';
 @import './addr-tap.wxss';
 /* 图片加载淡入:占位色 + bindload 后淡入(motion-1118 v2,定义在 style/img-fade.wxss) */
 @import './img-fade.wxss';
