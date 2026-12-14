@@ -62,6 +62,8 @@ function createAudioSession(wxApi) {
   function unregister(ctx) { entries.delete(ctx); }
   function pauseAll(resumable = true) { entries.forEach((ent, ctx) => { pauseEntry(ctx, ent, false); if (!resumable) ent.wasPlaying = false; }); }
   function resumeAll() { entries.forEach((ent, ctx) => { if (ent.wasPlaying) resumeEntry(ctx, ent); }); }
+  // 2026-12-14 业主:旁白走后台播放器后,音乐(InnerAudioContext,悬浮窗管不到)切后台就停一路,回前台 resumeAll 续上
+  function pauseOne(ctx) { const ent = ctx && entries.get(ctx); if (ent) pauseEntry(ctx, ent, false); }
 
   function apply(on) {
     desiredKeepOn = on;
@@ -92,7 +94,7 @@ function createAudioSession(wxApi) {
   function releaseAwake() { awake.clear(); apply(false); }
 
   return {
-    register, unregister, pauseAll, resumeAll, keepAwake, releaseAwake,
+    register, unregister, pauseAll, pauseOne, resumeAll, keepAwake, releaseAwake,
     _size: () => entries.size,
   };
 }
