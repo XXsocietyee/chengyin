@@ -427,6 +427,72 @@ function narrate(page, audios) {
   return audios[audios.length - 1]
 }
 
+test('圣诞颂歌只播预混配音：开章、站点、暂停、切后台及重开音频不另起配乐', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { page, audios } = loadPlay()
+  page.data.carol = true
+  page.data.chapterFull = true
+  page.data.chapter = { id: 1, audioUrl: 'https://x.test/upload/clip.mp3' }
+  page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
+  page._startThemeBgm()
+  page.playChapterAudio(true)
+  const voice = narrate(page, audios)
+  page._syncStationBgm({ audioUrl: 'https://x.test/upload/station.mp3' })
+  page.data.advancedPlay = { show: true }
+  page.onAdvancedBgm({ detail: { music: { audioUrl: page._topicAudioUrl } } })
+  t.mock.timers.tick(3000)
+  assert.deepEqual(audios.map(a => a.src), ['https://x.test/upload/v.m4a'])
+  page.onWalkVoice()
+  page._walkingSync = { count: () => 1, update: () => ({ id: 'turn', audioUrl: 'https://x.test/upload/cue.mp3' }) }
+  page._onWalkingLocation({})
+  page._startThemeBgm()
+  page._syncStationBgm({ audioUrl: 'https://x.test/upload/station.mp3' })
+  t.mock.timers.tick(3000)
+  assert.ok(audios.every(a => a.paused))
+  page._runStarted = true
+  page.onHide()
+  page.onShow()
+  assert.equal(page._storyNarration.held(), 'c1|a')
+  assert.equal(voice.paused, true)
+  page.onWalkVoice()
+  assert.equal(voice.plays, 2)
+  assert.equal(voice.paused, false)
+  page.toggleSound()
+  page.toggleSound()
+  assert.equal(voice.paused, true)
+  assert.equal(audios.length, 1)
+  page._storyNarration.destroy()
+})
+
+test('圣诞颂歌使用微信后台播放器：锁屏暂停后回前台不抢播，继续仍是同一段', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { page, audios } = loadPlay()
+  const mgr = audioFactory([])()
+  let src = ''
+  Object.defineProperty(mgr, 'src', { get: () => src, set(v) { src = v; mgr.play() } })
+  wx.getBackgroundAudioManager = () => mgr
+  page.data.carol = true
+  page.data.chapterFull = true
+  page._runStarted = true
+  page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
+  page._startThemeBgm()
+  narrate(page, audios)
+  page.onHide()
+  assert.equal(mgr.paused, false)
+  mgr.pause()
+  page.onShow()
+  assert.equal(mgr.paused, true)
+  page.onWalkVoice()
+  assert.equal(mgr.plays, 2)
+  page.onWalkVoice()
+  assert.equal(page._storyNarration.held(), 'c1|a')
+  page.onWalkVoice()
+  assert.equal(mgr.plays, 3)
+  assert.match(mgr.src, /v\.m4a$/)
+  assert.equal(audios.length, 0)
+  page._storyNarration.destroy()
+})
+
 test('旁白 + 音乐都开:配音念时主题配乐与章节配乐片段压低音量(不暂停),念完抬回', () => {
   const { page, audios } = loadPlay()
   // 2026-12-04:#44(412b3d39)起旁白默认关(narrationOn:false / sound-prefs voiceOn 只认存过的 true);本例前提是玩家开着旁白(按账号存过 play.voiceOn.9=true)

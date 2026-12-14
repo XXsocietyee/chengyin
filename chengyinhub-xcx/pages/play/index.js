@@ -4124,8 +4124,10 @@ Page({
       }, 7000);
     }
     if (hit.audioUrl && this.data.themeBgmOn !== false) {
+      const sn = this._narration();
+      if (this.data.carol && sn.held() && !sn.playing()) return;   // 暂停时只显示沿途提示，不替换暂停的段落
       // 2026-12-14 审计:放起来了才压低(换掉上一段 corridor 时它的 onEnd 先放开);停止 / 悬浮窗关闭也会调 onEnd
-      if (this._narration().playClip({
+      if (sn.playClip({
         key: 'corridor:' + hit.id,
         url: secureOwnMedia(hit.audioUrl),
         onEnd: () => { this._duckBgm('corridor', false); },
@@ -4604,7 +4606,8 @@ Page({
    *  只在玩家第一次点「开始游戏 / 撕卡包」后起播(小程序音频要用户手势),旁白与玩法音频照常叠在上面。 */
   _startThemeBgm() {
     const url = this._topicAudioUrl;   // 主题配乐:游玩页循环底乐(作者媒体);不渲染,只放实例上
-    if (!url || !this.data.themeBgmOn || this.data.isPreview || this._themeBgm) return;
+    // 圣诞颂歌的配音已混入音乐，不再叠加主题、站点和章节配乐，否则暂停旁白时只剩配乐。
+    if (!url || this.data.carol || !this.data.themeBgmOn || this.data.isPreview || this._themeBgm) return;
     const ctx = audioSession.register(wx.createInnerAudioContext(), { kind: audioSession.AMBIENT });
     ctx.src = secureOwnMedia(url);
     ctx.loop = true;
@@ -4661,7 +4664,7 @@ Page({
      与主题配乐同一首就继续放主题配乐;不同就暂停主题配乐、改放这一站的,收起玩法再换回来。跟随「背景音乐」开关。 */
   _syncStationBgm(music) {
     const src = music && typeof music.audioUrl === 'string' ? music.audioUrl : '';
-    if (!src || !this.data.themeBgmOn || this.data.isPreview) { this._stopStationBgm(); return; }
+    if (!src || this.data.carol || !this.data.themeBgmOn || this.data.isPreview) { this._stopStationBgm(); return; }
     // 同一首曲子可能一边是 http、一边是 https,或签名参数不同:按升 https 后的文件地址比
     const sameFile = (u) => secureOwnMedia(u).split('?')[0];
     if (sameFile(src) === sameFile(this._topicAudioUrl)) { this._stopStationBgm(); this._startThemeBgm(); return; }
@@ -4897,7 +4900,7 @@ Page({
 
   playChapterAudio(auto) {
     const url = this.data.chapter && this.data.chapter.audioUrl;
-    if (!url) return;
+    if (!url || this.data.carol) return;
     if (auto && this.data.themeBgmOn === false) return;   // 章节配乐片段归「背景音乐」:关了不自动播;右上角声音钮仍可点着听
     // 自动播每章只一次:故事流每次重铺(开任务、拍照回来、回前台重读)都会走到这里,
     // 放完了再从头放一遍就是「点一下就重来」。重听走右上角的声音钮(toggleStoryAudio,不带 auto)。

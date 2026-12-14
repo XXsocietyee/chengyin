@@ -79,7 +79,8 @@ function createStoryNarration(opts) {
     tell();
   }
   function clear(keep) {   // keep:暂停可续,正在念的与排队的留着
-    if (keep && current) { pausedItem = current; pausedQueue = queue.slice(); } else { fin(current); fin(pausedItem); pausedItem = null; pausedQueue = []; }
+    if (keep && !current) return;   // pause 同步触发 onPause 时，回调已经保存了暂停的段落及队列
+    if (keep) { pausedItem = current; pausedQueue = queue.slice(); } else { fin(current); fin(pausedItem); pausedItem = null; pausedQueue = []; }
     queue = [];
     current = null;
     setDuck(false);
@@ -213,7 +214,7 @@ function createStoryNarration(opts) {
 
   return {
     reveal, playClip, resume, setOn, destroy, sync,
-    hide: () => { if (!mgr) { halt('pause', true); hidPaused = !!pausedItem; } },   // 后台播放器照常念
+    hide: () => { if (!mgr && current) { halt('pause', true); hidPaused = !!pausedItem; } },   // 只暂停正在念的，保留玩家已暂停的段落及队列
     resumeHidden: () => (hidPaused ? resume() : false),
     stop: () => halt('stop', false),
     pause: () => halt('pause', true),
