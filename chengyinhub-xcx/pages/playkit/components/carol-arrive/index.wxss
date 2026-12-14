@@ -2,3 +2,5 @@
 .ca-f { display: flex; gap: 15rpx; }
 .ca-f .lk-btn--ghost { flex: 0 0 200rpx; }
 .ca-f .lk-btn--primary { flex: 1; }
+/* 普通模式已由 press.wxs 做弹簧。减少动态时只减淡。 */
+.ks__x.ca-down, .ca-f .lk-btn.ca-down { opacity: .64; }
