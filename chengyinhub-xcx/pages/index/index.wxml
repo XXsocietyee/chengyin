@@ -331,11 +331,11 @@
     <image class="hx-fill" src="{{ads[splashIdx].poster}}" mode="aspectFill" />
     <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
            controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
-           enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="nextSplash" binderror="onSplashVideoError"></video>
+           enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindloadedmetadata="onSplashMeta" bindended="nextSplash" binderror="onSplashVideoError"></video>
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
       <view wx:for="{{ads}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>
     </view>
-    <view class="hx-skip" catchtap="nextSplash" catchlongpress="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
+    <view class="hx-skip" catchtap="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
   </view>
 </view>
 

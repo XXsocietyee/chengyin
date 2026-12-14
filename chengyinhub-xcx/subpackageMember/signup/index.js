@@ -735,7 +735,7 @@ Page({
     const t0 = Date.now();
     const wait = () => {
       if (this._unloaded || !this._glass) { this._glassRevealing = false; return; }
-      if (this._glass.pending > 0 && Date.now() - t0 < 1500) { setTimeout(wait, 80); return; }
+      if (this._glass.pending > 0 && Date.now() - t0 < 600) { setTimeout(wait, 60); return; }   // 2026-12-14 业主:进票夹不能空等,封面最多等 0.6 秒,没到的先用底色
       this._glassRevealing = false;
       if (this.data.walletState === 'ready') this.setData({ glassOn: true, glassAway: !!this.data.flipped });
     };

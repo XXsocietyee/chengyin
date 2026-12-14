@@ -19,8 +19,8 @@ function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
 }
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-// 开屏四条连放,每条≤10秒
-const SPLASH_CAP_MS = 10000;
+// 开屏四条连放。2026-12-14 业主:每条要放完再换下一条 —— 以视频播完(ended)为准;读到时长后按「时长 + 2 秒」兜底,读不到时长才用这个上限
+const SPLASH_CAP_MS = 30000;
 function countLaunch() {
   let n = 0;
   try { n = (Number(wx.getStorageSync('home_launches')) || 0) + 1; wx.setStorageSync('home_launches', n); } catch (e) {}
@@ -1186,10 +1186,11 @@ Page({
     this.setData({ splashIdx: next });
     this._armSplash();
   },
-  _armSplash() {
+  _armSplash(ms) {
     if (this._splashTimer) clearTimeout(this._splashTimer);
-    this._splashTimer = setTimeout(() => this.nextSplash(), this.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+    this._splashTimer = setTimeout(() => this.nextSplash(), this.data.reducedMotion ? 1000 : (ms || SPLASH_CAP_MS));
   },
+  onSplashMeta(e) { const d = e && e.detail && Number(e.detail.duration); if (this.data.splashOn && d > 0) this._armSplash(Math.round(d * 1000) + 2000); },
   // 开屏结束先整层淡出再卸(transitionend 收尾);减弱动效直接卸
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
