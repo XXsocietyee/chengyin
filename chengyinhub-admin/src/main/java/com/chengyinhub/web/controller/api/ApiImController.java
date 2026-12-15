@@ -4,10 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -27,14 +24,14 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  */
 @RestController
 @Tag(name = "站内消息")
-@RequestMapping("/api")
+@RequestMapping("/api/im")
 public class ApiImController extends BaseController
 {
     @Autowired
     private IImService imService;
 
     @Operation(summary = "我的会话列表")
-    @PostMapping("/im/conversations")
+    @PostMapping("/conversations")
     public AjaxResult conversations()
     {
         try
@@ -54,7 +51,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "会话消息分页")
-    @PostMapping("/im/messages")
+    @PostMapping("/messages")
     public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id)
     {
         try
@@ -87,7 +84,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "发送消息")
-    @PostMapping("/im/send")
+    @PostMapping("/send")
     public AjaxResult send(@RequestParam(value = "conversation_id", required = false) String conversation_id,
                            @RequestParam(value = "target_member_id", required = false) String target_member_id,
                            @RequestParam(value = "msg_type", required = false) String msg_type,
@@ -117,7 +114,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "回读原消息发送收据")
-    @PostMapping("/im/send-receipt")
+    @PostMapping("/send-receipt")
     public AjaxResult sendReceipt(String conversation_id, String client_message_id)
     {
         try {
@@ -137,7 +134,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "标记已读")
-    @PostMapping("/im/read")
+    @PostMapping("/read")
     public AjaxResult read(String conversation_id, String read_to)
     {
         try
@@ -158,7 +155,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "删除会话")
-    @PostMapping("/im/delete")
+    @PostMapping("/delete")
     public AjaxResult delete(String conversation_id)
     {
         try
@@ -178,7 +175,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "设置会话免打扰")
-    @PostMapping("/im/mute")
+    @PostMapping("/mute")
     public AjaxResult mute(String conversation_id, String muted)
     {
         try
@@ -195,7 +192,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "未读总数")
-    @PostMapping("/im/unread-total")
+    @PostMapping("/unread-total")
     public AjaxResult unreadTotal()
     {
         try
@@ -210,7 +207,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "发起/获取单聊会话")
-    @PostMapping("/im/start")
+    @PostMapping("/start")
     public AjaxResult start(String target_member_id)
     {
         try
@@ -232,7 +229,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "拉黑")
-    @PostMapping("/im/block")
+    @PostMapping("/block")
     public AjaxResult block(String target_member_id)
     {
         try
@@ -252,7 +249,7 @@ public class ApiImController extends BaseController
     }
 
     @Operation(summary = "取消拉黑")
-    @PostMapping("/im/unblock")
+    @PostMapping("/unblock")
     public AjaxResult unblock(String target_member_id)
     {
         try
@@ -271,36 +268,8 @@ public class ApiImController extends BaseController
         }
     }
 
-    @GetMapping("/native/blacklist/list")
-    public AjaxResult blacklistPage(@RequestParam long cursor) {
-        return success(imService.blacklistPage(getAppUserId(), cursor));
-    }
-
-    @GetMapping("/native/blacklist/current")
-    public AjaxResult blacklistCurrent(@RequestParam("peer_id") long peer) {
-        return success(imService.blacklistCurrent(getAppUserId(), peer));
-    }
-
-    @GetMapping("/native/blacklist/receipt")
-    public AjaxResult blacklistReceipt(@RequestParam("peer_id") long peer, @RequestParam("expected_block_id") long expected,
-                              @RequestParam("request_id") String requestId) {
-        return success(imService.blacklistReceipt(getAppUserId(), peer, expected, requestId));
-    }
-
-    @PostMapping(value = "/native/blacklist/unblock", consumes = "application/json")
-    public AjaxResult unblockVersion(@RequestBody Map<String, Object> command,
-                              @RequestHeader("X-Audit-Log-Reason") String reason) {
-        return imService.resolveUnblock(getAppUserId(), command, reason, false);
-    }
-
-    @PostMapping(value = "/native/blacklist/settle", consumes = "application/json")
-    public AjaxResult settleUnblock(@RequestBody Map<String, Object> command,
-                             @RequestHeader("X-Audit-Log-Reason") String reason) {
-        return imService.resolveUnblock(getAppUserId(), command, reason, true);
-    }
-
     @Operation(summary = "举报消息")
-    @PostMapping("/im/report")
+    @PostMapping("/report")
     public AjaxResult report(String message_id, String reason)
     {
         try

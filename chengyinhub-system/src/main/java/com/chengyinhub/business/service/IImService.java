@@ -1,7 +1,6 @@
 package com.chengyinhub.business.service;
 
 import java.util.List;
-import com.chengyinhub.common.core.domain.AjaxResult;
 import java.util.Map;
 import com.chengyinhub.business.domain.ImMessage;
 
@@ -102,8 +101,8 @@ public interface IImService
     /** 本人主动拉黑的记录；结算与解封共享同一个原请求回执。 */
     Map<String, Object> blacklistPage(Long actor, long cursor);
     Map<String, Object> blacklistCurrent(Long actor, long peer);
-    Object blacklistReceipt(Long actor, long peer, long expected, String requestId);
-    AjaxResult resolveUnblock(Long actor, Map<String, Object> body, String reason, boolean settle);
+    /** 仅在已取得回执的事务内，按本人、对方和原拉黑记录版本解除。 */
+    String unblockVersion(Long actor, long peer, long expected);
     boolean isBlockedBetween(Long memberId, Long targetMemberId);
 
     /** 举报消息(转统一审核) */

@@ -4,7 +4,11 @@ import com.chengyinhub.business.domain.ImBlock;
 import com.chengyinhub.business.mapper.AuthorWriteReceiptMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
+import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.impl.ImServiceImpl;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -22,6 +26,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -41,7 +46,7 @@ class ApiNativeBlacklistControllerTest {
     private JdbcTemplate jdbc;
     private MockMvc mvc;
     private Long viewer = 1L;
-    private ImServiceImpl service;
+    private IImService service;
     private TransactionTemplate transaction;
     private ImBlockMapper blocks;
     private AuthorWriteReceiptService receipts;
@@ -61,22 +66,31 @@ class ApiNativeBlacklistControllerTest {
         factory.setMapperLocations(new ClassPathResource("mapper/business/ImBlockMapper.xml"),
                 new ClassPathResource("mapper/business/AuthorWriteReceiptMapper.xml"));
         SqlSessionTemplate sql = new SqlSessionTemplate(factory.getObject());
-        transaction = new TransactionTemplate(new DataSourceTransactionManager(source));
-        receipts = new AuthorWriteReceiptService(sql.getMapper(AuthorWriteReceiptMapper.class),
-                new DataSourceTransactionManager(source));
+        DataSourceTransactionManager manager = new DataSourceTransactionManager(source);
+        transaction = new TransactionTemplate(manager);
+        receipts = new AuthorWriteReceiptService(sql.getMapper(AuthorWriteReceiptMapper.class), manager);
         blocks = sql.getMapper(ImBlockMapper.class);
         install(blocks);
     }
 
     private void install(ImBlockMapper mapper) {
-        service = new ImServiceImpl();
-        ReflectionTestUtils.setField(service, "blockMapper", mapper);
-        ReflectionTestUtils.setField(service, "authorWriteReceipts", receipts);
+        ImServiceImpl target = new ImServiceImpl();
+        ReflectionTestUtils.setField(target, "blockMapper", mapper);
+        TransactionInterceptor advice = new TransactionInterceptor();
+        advice.setTransactionManager(transaction.getTransactionManager());
+        advice.setTransactionAttributeSource(new AnnotationTransactionAttributeSource());
+        ProxyFactory proxy = new ProxyFactory(target);
+        proxy.addAdvice(advice);
+        service = (IImService) proxy.getProxy();
         ApiImController controller = new ApiImController() {
             @Override public Long getAppUserId() { return viewer; }
         };
         ReflectionTestUtils.setField(controller, "imService", service);
-        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
+        ApiAuthorWriteReceiptController receiptController = new ApiAuthorWriteReceiptController(receipts, service) {
+            @Override public Long getAppUserId() { return viewer; }
+        };
+        mvc = MockMvcBuilders.standaloneSetup(controller, receiptController)
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     @Test void originalImRoutesAndNewBlacklistRoutesRemainDistinct() throws Exception {
@@ -89,7 +103,7 @@ class ApiNativeBlacklistControllerTest {
                 "[POST] /api/im/unread-total", "[POST] /api/im/start", "[POST] /api/im/block", "[POST] /api/im/unblock",
                 "[POST] /api/im/report", "[GET] /api/native/blacklist/list", "[GET] /api/native/blacklist/current",
                 "[GET] /api/native/blacklist/receipt", "[POST] /api/native/blacklist/unblock",
-                "[POST] /api/native/blacklist/settle"), routes);
+                "[POST] /api/native/blacklist/settle", "[GET] /api/author-write/receipt"), routes);
         mvc.perform(post("/api/im/unblock").param("target_member_id", "2")).andExpect(jsonPath("$.code").value(200));
         mvc.perform(get(ROOT + "current").param("peer_id", "2")).andExpect(jsonPath("$.data.blocked").value(false));
         viewer = 2L;
@@ -132,6 +146,23 @@ class ApiNativeBlacklistControllerTest {
     private void current(long id) throws Exception {
         mvc.perform(get(ROOT + "current").param("peer_id", "2"))
                 .andExpect(jsonPath("$.data.blocked").value(true)).andExpect(jsonPath("$.data.block_id").value(id));
+    }
+
+    @Test void versionedDeleteRequiresATransactionAndRollsBackWithItsReceipt() throws Exception {
+        assertThrows(IllegalTransactionStateException.class, () -> service.unblockVersion(1L, 2, 8));
+        jdbc.execute("ALTER TABLE app_author_write_receipt ADD CONSTRAINT fail_result CHECK (result_json IS NULL)");
+        postAction("unblock", BODY).andExpect(jsonPath("$.code").value(500));
+        current(8);
+        receipt("8").andExpect(jsonPath("$.data.outcome").value("UNKNOWN"));
+    }
+
+    @Test void existingAuthorReceiptPathRemainsScopedToViewer() throws Exception {
+        postAction("unblock", BODY).andExpect(jsonPath("$.data.outcome").value("APPLIED"));
+        mvc.perform(get("/api/author-write/receipt").param("operation", "IM_BLACKLIST_UNBLOCK").param("requestId", ID))
+                .andExpect(jsonPath("$.data.state").value("FOUND"));
+        viewer = 3L;
+        mvc.perform(get("/api/author-write/receipt").param("operation", "IM_BLACKLIST_UNBLOCK").param("requestId", ID))
+                .andExpect(jsonPath("$.data.state").value("UNKNOWN"));
     }
 
     @Test void replayCannotRemoveNewerBlockAndReceiptIsPrivate() throws Exception {
@@ -182,7 +213,7 @@ class ApiNativeBlacklistControllerTest {
         SecurityContextHolder.clearContext();
         ApiImController controller = new ApiImController();
         ReflectionTestUtils.setField(controller, "imService", service);
-        MockMvc anonymous = MockMvcBuilders.standaloneSetup(controller)
+        MockMvc anonymous = MockMvcBuilders.standaloneSetup(controller, new ApiAuthorWriteReceiptController(receipts, service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         anonymous.perform(get(ROOT + "list").param("cursor", "0").param("viewer_id", "1"))
                 .andExpect(jsonPath("$.code").value(401));
