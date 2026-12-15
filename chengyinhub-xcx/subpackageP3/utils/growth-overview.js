@@ -44,7 +44,14 @@ function buildGrowthOverview(sources) {
   const mileage = play ? nonNegativeNumber(play.totalMileage) : null;
   const badgeCount = center && Array.isArray(center.badges) ? center.badges.length : null;
 
+  const start = center && center.levelStartExp;
+  const next = center && center.nextLevelExp;
+  const progress = Number.isInteger(start) && Number.isInteger(next) && Number.isInteger(exp)
+    && Number.isInteger(level) && level > 0 && start >= 0 && start <= exp && exp < next
+    ? { ratio: (exp - start) / (next - start), left: formatInteger(next - exp) } : null;
+
   return {
+    level, progress,
     levelText: level == null ? '成长概览' : 'Lv.' + Math.max(1, Math.round(level)),
     stats: [
       stat('exp', '探索值', exp == null ? null : formatInteger(exp), 'EXP'),

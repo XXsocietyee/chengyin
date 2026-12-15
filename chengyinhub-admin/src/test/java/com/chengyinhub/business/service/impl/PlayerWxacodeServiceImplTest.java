@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -54,6 +55,23 @@ class PlayerWxacodeServiceImplTest {
         when(rateRedis.execute(any(DefaultRedisScript.class), any(), anyString(), anyString(), anyString()))
                 .thenReturn(1L);
         when(tokenService.getAccessToken()).thenReturn("cached-access-token");
+    }
+
+    @Test
+    void verifiesOnlyIntactCanonicalScenesSignedByThisService() {
+        String scene = service.sceneFor(42L);
+        assertEquals(Long.valueOf(42L), service.verifyPlayerScene(scene));
+        assertEquals(Long.valueOf(Long.MAX_VALUE), service.verifyPlayerScene(service.sceneFor(Long.MAX_VALUE)));
+        assertNull(service.verifyPlayerScene(scene.replace("p1.16.", "p1.17.")));
+        assertNull(service.verifyPlayerScene(scene.replace("p1.16.", "p1.016.")));
+        assertNull(service.verifyPlayerScene("p1.zzzzzzzzzzzzz.abcdefghijkl"));
+        assertNull(service.verifyPlayerScene("tp.42"));
+        assertNull(service.verifyPlayerScene("42"));
+        assertNull(service.verifyPlayerScene(null));
+        ReflectionTestUtils.setField(service, "signingSecret", "different-test-secret");
+        assertNull(service.verifyPlayerScene(scene));
+        ReflectionTestUtils.setField(service, "signingSecret", "");
+        assertNull(service.verifyPlayerScene(scene));
     }
 
     @Test

@@ -60,10 +60,11 @@ test('p1 N-5 剩余:排行榜游客只说一遍「登录后查看排行榜」;�
   assert.match(team, /errorSub: authDenied \? '' : refused/);
 });
 
-test('p1 N-7:新玩家足迹四行全 0 时不画「我的足迹」', () => {
-  const js = read('subpackageP3/pages/growthcenter/index/index.js');
-  assert.match(js, /footprintEmpty: allSuccess && \(overview\.stats \|\| \[\]\)\.every\(\(item\) => !Number\(item && item\.value\)\)/);
-  assert.match(read('subpackageP3/pages/growthcenter/index/index.wxml'), /<view class="gc-section" wx:if="\{\{!footprintEmpty\}\}">\s*<view class="gc-section-head"><text class="gc-section-title">我的足迹/);
+test('p1 N-7:所有玩家均不再显示足迹四行，保留探索值和徽章', () => {
+  const wxml = read('subpackageP3/pages/growthcenter/index/index.wxml');
+  assert.doesNotMatch(wxml, /足迹|gc-metric|footprintEmpty/);
+  assert.match(wxml, /overview.stats\[0\].value/);
+  assert.match(wxml, /我的徽章/);
 });
 
 test('p1 N-8:角色卡没有可见属性 → 「链接已失效 · 返回」,四行解释不再叠', () => {

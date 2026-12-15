@@ -6,9 +6,12 @@
 .iv-bell { width:88rpx; height:88rpx; background:var(--iv-panel); border-radius:50%; display:flex; align-items:center; justify-content:center; }
 .iv-hero { position:relative; height:420rpx; margin:5rpx 0 14rpx; }
 .iv-pic { position:absolute; width:224rpx; height:254rpx; top:35rpx; }
-.iv-pic-1 { width:300rpx; height:326rpx; left:225rpx; top:68rpx; }
-.iv-pic-2 { left:115rpx; filter:brightness(.85); }
-.iv-pic-3 { left:408rpx; filter:brightness(.85); }
+.iv-up .iv-pic-1, .iv-up .iv-pic-3 { transform:translateY(-16rpx); }
+.iv-up .iv-pic-2 { transform:translateY(14rpx); }
+.iv-pic-1 { transition:transform 2s ease-in-out; width:300rpx; height:326rpx; left:225rpx; top:68rpx; }
+.iv-pic-2 { transition:transform 1.75s ease-in-out .12s; left:115rpx; filter:brightness(.85); }
+.iv-pic-3 { transition:transform 1.6s ease-in-out .4s; left:408rpx; filter:brightness(.85); }
+@media (prefers-reduced-motion: reduce) { .iv-hero .iv-pic { transform:none; transition:none; } }
 .iv-gift { width:103rpx; height:110rpx; left:530rpx; top:35rpx; }
 .iv-steps { margin:0 42rpx; background:var(--iv-panel); border-radius:var(--cy-radius-2xl); padding:44rpx 33rpx; }
 .iv-step { display:flex; gap:27rpx; font-size:var(--cy-type-body); font-weight:600; line-height:1.5; }

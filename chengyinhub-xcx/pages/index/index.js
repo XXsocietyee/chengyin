@@ -47,7 +47,7 @@ const HERO_CLIPS = XMAS_ON ? homeXmas.CLIPS : buildHomeActionBanners().map((b) =
 const HERO_SLOW_NETWORKS = ['2g', '3g', 'none', 'unknown'];
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { openScene } = require('../../utils/scene-entry.js');
-const { parseDoorScene, parseTopicScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath, pathForScanEntry } = require('../../utils/game-door-entry.js');
+const { parsePlayerScene, parseDoorScene, parseTopicScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath, pathForScanEntry } = require('../../utils/game-door-entry.js');
 
 const { buildActivityShare } = require('../../utils/activity-share.js'); const { ROAM_SHARE_COVER } = require('../../utils/roam-menu-share.js');
 const { appendByIndex } = require('../../utils/list-append.js');
@@ -458,6 +458,8 @@ Page({
     });
 
     // 门口游戏码优先：没报名去买主题，已报名进游玩。不能先被商家分流吃掉 scene
+    const poster = parsePlayerScene(options && options.scene) || app.pendingPlayerInvite;
+    app.pendingPlayerInvite = '';
     if (this.consumeDoorScene(options)) return;
 
     // 身份分流：商户直接跳商户首页，不渲染玩家首页
@@ -477,7 +479,7 @@ Page({
     // 处理分享链接中的邀请人ID:先存下,等 appReady(登录落地)后再发一次。
     // 典型被邀请人=新用户,onLoad 时还没有会话;当场调用会被 handleInviter 的登录闸挡掉,
     // 且此后无人重试 → 邀请关系永久丢失(A-01)。
-    const inviterId = readInviterId(options);
+    const inviterId = poster || readInviterId(options);
     if (inviterId) that._pendingInviter = inviterId;
 
     app.waitForAppReady().then(() => {
@@ -630,7 +632,7 @@ Page({
         method: "POST",
         data: { inviter_id: inviterId },
         success: function (res) {
-          if (res.code == "200") {
+          if (res.code == "200" && String(currentUserId) === String(app.getUserID())) {
             wx.setStorageSync('has_inviter', true);
           }
         }
@@ -720,6 +722,9 @@ Page({
     const that = this;
 
     // 2026-10-24:游客在别处登录后回到首页,补发一次待发的邀请关系(A-01)。
+    const poster = app.pendingPlayerInvite;
+    app.pendingPlayerInvite = '';
+    if (poster && !isMerchantView()) this._pendingInviter = poster;
     if (this._pendingInviter) this.retryPendingInviter();
     // 热启动扫小程序码只在 App.onShow 收下 pending。这里消费一次就清掉。
     if (this.consumeDoorScene()) {

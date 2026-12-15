@@ -570,20 +570,18 @@ Page({
       this._overviewLoading = false
       Object.assign(this, {
         overviewErrorKind: networkFailure ? 'network' : 'data',
-        overviewError: allSuccess ? '' : (hadOverview ? '足迹更新没有完成，现有数据仍可查看' : '部分成长数据暂时不可用'),
+        overviewError: allSuccess ? '' : (hadOverview ? '成长记录更新没有完成，现有数据仍可查看' : '部分成长数据暂时不可用'),
         badgeLoadError: !hasBadgeSource
       })
-      if (!this.data.overviewLoaded) { pageMotion.enter(this, 'pmPage'); pageMotion.countIn(this, 'gcK') } // 2026-10-23:足迹与徽章行依次浮上来
+      if (!this.data.overviewLoaded) { pageMotion.enter(this, 'pmPage'); pageMotion.countIn(this, 'gcK') } // 2026-10-23:徽章行依次浮上来
       this.setData({
         overview,
-        currentLevel: hasBadgeSource ? Number(center.data.growth.levelNo) : (hadOverview ? this.data.currentLevel : 0),
+        currentLevel: overview.level,
         overviewAvailable: hadOverview && !allSuccess ? this.data.overviewAvailable : {
           center: validSources[0], play: validSources[1], completed: validSources[2]
         },
         overviewState: state,
         overviewLoaded: hadOverview || successCount > 0,
-        // 第十二轮 k9(p1 N-7):新玩家的足迹四行全是 0 时不画这一节,空的徽章卡已经说明还没开始
-        footprintEmpty: allSuccess && (overview.stats || []).every((item) => !Number(item && item.value)),
         badges: nextBadges,
         badgeCountText: nextBadgeCountText,
         showBadges: nextShowBadges,

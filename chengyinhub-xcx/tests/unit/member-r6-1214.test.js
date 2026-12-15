@@ -107,3 +107,68 @@ test('流水拒绝后到达的排行榜成功回包不得重开积分和排名',
   assert.equal(h.p.data.rankLoaded, false)
   assert.deepEqual(h.p.data.tasks, [])
 })
+
+test('邀请头像错峰浮动：只有中间头像触发换向，隐藏、减少动态和卸载不触发', async () => {
+  const { p } = mount(invite)
+  let reduced = false
+  wx.getStorageSync = () => reduced
+  p.onShow()
+  const step = pic => p.floatPortraits({currentTarget:{dataset:{pic}}})
+  step(2)
+  step(3)
+  assert.ok(!p.data.lifted)
+  step(1)
+  assert.equal(p.data.lifted, true)
+  step(1)
+  assert.equal(p.data.lifted, false)
+  p.onHide()
+  step(1)
+  assert.equal(p.data.lifted, false)
+  await flush()
+  reduced = true
+  p.onShow()
+  step(1)
+  assert.equal(p.data.lifted, false)
+  p.onUnload()
+  p._reduce = false
+  step(1)
+  assert.equal(p.data.lifted, false)
+  const css = source(invite + '.wxss')
+  assert.match(css, /prefers-reduced-motion:\s*reduce/)
+  assert.doesNotMatch(css, /@keyframes/)
+})
+
+test('邀请海报导出本人码与三张头像，生成 PNG 后切号不得打开分享菜单', async () => {
+  const h = mount(invite)
+  await loadPromo(h, [active])
+  show(h.p, 'poster')
+  const qr = h.p.data.art + 'qr.png'
+  h.req.at(-1).success({ code:200, data:{ qr } })
+  await flush()
+  const draws = [], shares = []
+  let finish
+  const ctx = { fillRect() {}, fillText() {}, drawImage(pic) { draws.push(pic.src) } }
+  const canvas = {
+    getContext: () => ctx,
+    createImage: () => ({ set src(path) { this.path = path; this.onload() }, get src() { return this.path } })
+  }
+  wx.getImageInfo = ({src, success}) => success({ path:src })
+  wx.createOffscreenCanvas = () => canvas
+  wx.createSelectorQuery = () => ({
+    select() { return this }, fields() {},
+    exec(cb) { cb([{ backgroundColor:'black' }, { backgroundColor:'white', color:'black' }]) }
+  })
+  wx.canvasToTempFilePath = opts => { finish = opts }
+  wx.showShareImageMenu = opts => shares.push(opts.path)
+  for (const change of [false, true]) {
+    const pending = h.p.savePoster()
+    await flush()
+    assert.equal(finish.canvas, canvas)
+    assert.equal(finish.fileType, 'png')
+    assert.deepEqual(draws.splice(0), [...[2, 3, 1].map(i => h.p.data.art + 'av' + i + '.png'), qr])
+    if (change) h.switchTo('43')
+    finish.success({ tempFilePath: 'poster.png' })
+    await pending
+    assert.deepEqual(shares, ['poster.png'])
+  }
+})

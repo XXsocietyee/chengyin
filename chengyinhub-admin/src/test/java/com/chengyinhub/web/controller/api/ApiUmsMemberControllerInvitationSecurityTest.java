@@ -2,6 +2,7 @@ package com.chengyinhub.web.controller.api;
 
 import com.chengyinhub.business.domain.UmsMember;
 import com.chengyinhub.business.service.IMemberInvitationService;
+import com.chengyinhub.business.service.IPlayerWxacodeService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,6 +29,28 @@ class ApiUmsMemberControllerInvitationSecurityTest {
         controller = new TestableApiUmsMemberController(1001L);
         ReflectionTestUtils.setField(controller, "umsMemberService", memberService);
         ReflectionTestUtils.setField(controller, "memberInvitationService", invitationService);
+    }
+
+    @Test
+    void signedPlayerSceneUsesExistingBindingGateOnlyAfterVerification() {
+        IPlayerWxacodeService codes = mock(IPlayerWxacodeService.class);
+        ReflectionTestUtils.setField(controller, "playerWxacodeService", codes);
+        String scene = "p1.16.abcdefghijkl";
+        when(codes.verifyPlayerScene(scene)).thenReturn(42L);
+        when(invitationService.bindInviter(1001L, "42")).thenReturn(true, false);
+
+        assertEquals(500, controller.setInviter("p1.16.invalid").get(AjaxResult.CODE_TAG));
+        verify(invitationService, never()).bindInviter(any(), any());
+        assertEquals(200, controller.setInviter(scene).get(AjaxResult.CODE_TAG));
+        assertEquals(500, controller.setInviter(scene).get(AjaxResult.CODE_TAG));
+    }
+
+    @Test
+    void guestCannotBindFromSignedScene() {
+        TestableApiUmsMemberController guest = new TestableApiUmsMemberController(null);
+        ReflectionTestUtils.setField(guest, "memberInvitationService", invitationService);
+        assertEquals(500, guest.setInviter("p1.16.abcdefghijkl").get(AjaxResult.CODE_TAG));
+        verify(invitationService, never()).bindInviter(any(), any());
     }
 
     @Test

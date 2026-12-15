@@ -771,7 +771,7 @@ public class ApiUmsMemberController extends BaseController {
 
 
     @Operation(summary = "设置邀请人")
-    @Log(title = "设置邀请人", businessType = BusinessType.UPDATE)
+    @Log(title = "设置邀请人", businessType = BusinessType.UPDATE, excludeParamNames = "inviter_id")
     @PostMapping("/setInviter")
     public AjaxResult setInviter(String inviter_id) {
 
@@ -786,6 +786,14 @@ public class ApiUmsMemberController extends BaseController {
             return error("请先登录");
         }
 
+        // 个人码由服务端复算验签；分享链接仍沿用原有数字 ID。绑定、去重和自邀校验共用原服务。
+        if (inviter_id != null && inviter_id.startsWith("p1.")) {
+            Long verified = playerWxacodeService.verifyPlayerScene(inviter_id);
+            if (verified == null) {
+                return error(INVITATION_FAILED);
+            }
+            inviter_id = verified.toString();
+        }
         return memberInvitationService.bindInviter(member_id, inviter_id)
                 ? success("设置成功")
                 : error(INVITATION_FAILED);

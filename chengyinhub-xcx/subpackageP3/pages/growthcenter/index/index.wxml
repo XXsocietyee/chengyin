@@ -32,13 +32,17 @@
     </view></view>
   </view>
   <view wx:elif="{{!rulesLoading}}" class="gc-retry" bindtap="retryGrowth" hover-class="cy-pressed" aria-role="button">重新加载积分记录</view>
-  <view wx:if="{{overviewAvailable.center}}" class="gc-route cy-fade-in" data-panel="levels" bindtap="openPanel" hover-class="cy-pressed" aria-role="button" aria-label="查看成长地标">
-    <view class="gc-road"></view>
+  <view wx:if="{{overviewAvailable.center}}" class="gc-route cy-fade-in {{places[currentLevel-1] ? '' : 'gc-compact'}}" data-panel="levels" bindtap="openPanel" hover-class="cy-pressed" aria-role="button" aria-label="查看成长地标">
+    <view wx:if="{{places[currentLevel-1]}}" class="gc-road"></view>
     <view class="gc-stop cy-img-ph">
       <image wx:if="{{places[currentLevel-1]}}" class="gc-art cy-img-fade {{imgOn['lv' + currentLevel] ? 'cy-img-fade--on' : ''}}" data-fade-key="lv{{currentLevel}}" bindload="onImgFadeLoad" mode="aspectFit" src="{{places[currentLevel-1].src}}" />
       <view class="gc-lv">{{overview.levelText}}</view><text>{{cnt.f(overview.stats[0].value, gcK)}} 探索值</text>
+      <block wx:if="{{overview.progress}}">
+        <view class="gc-track"><view style="transform:scaleX({{overview.progress.ratio}})"></view></view>
+        <text class="gc-small">距 Lv.{{currentLevel+1}} 还需 {{overview.progress.left}} 探索值</text>
+      </block>
     </view>
-    <view wx:if="{{places[currentLevel]}}" class="gc-stop gc-next cy-img-ph">
+    <view wx:if="{{overview.progress && places[currentLevel]}}" class="gc-stop gc-next cy-img-ph">
       <image class="gc-art cy-img-fade {{imgOn['lv' + places[currentLevel].level] ? 'cy-img-fade--on' : ''}}" data-fade-key="lv{{places[currentLevel].level}}" bindload="onImgFadeLoad" mode="aspectFit" src="{{places[currentLevel].src}}" />
       <view class="gc-lv">Lv.{{places[currentLevel].level}}</view><text>下一级</text>
     </view>
@@ -84,23 +88,6 @@
     <view wx:else class="gc-badge-empty" aria-role="alert">
       <view class="gc-empty-heading"><text>成长数据没有加载出来</text></view>
       <cy-btn bindtap="retryGrowth">重试</cy-btn>
-    </view>
-  </view>
-
-
-  <view class="gc-section" wx:if="{{!footprintEmpty}}">
-    <view class="gc-section-head"><text class="gc-section-title">我的足迹</text><text wx:if="{{overviewAvailable.center}}" class="gc-section-meta">{{overview.levelText}}</text></view>
-    <view wx:if="{{overviewState === 'loading' && !overviewLoaded}}" class="gc-metric-list" aria-label="正在加载足迹">
-      <view class="gc-metric-row" wx:for="{{overview.stats}}" wx:key="key"><view class="gc-skeleton-label" /><view class="gc-skeleton-value" /></view>
-    </view>
-    <view wx:else class="gc-metric-list" aria-role="list" aria-label="我的城市足迹" style="{{pmPage === 1 ? '--pm-g:1;' : (pmPage === 2 ? '--pm-g-d:.32s;--pm-g-s:1;' : '')}}">
-      <view class="gc-metric-row" wx:for="{{overview.stats}}" wx:key="key" aria-role="listitem">
-        <text class="gc-metric-label">{{item.label}}</text>
-        <view class="gc-metric-value">
-          <block wx:if="{{(index < 2 && overviewAvailable.center) || (index === 2 && overviewAvailable.completed) || (index === 3 && overviewAvailable.play)}}"><text>{{cnt.f(item.value, gcK)}}</text><text>{{item.unit}}</text></block>
-          <text wx:else>暂无数据</text>
-        </view>
-      </view>
     </view>
   </view>
   <view class="gc-cta" bindtap="goExplore" hover-class="cy-pressed" aria-role="button">去探索赚积分</view>

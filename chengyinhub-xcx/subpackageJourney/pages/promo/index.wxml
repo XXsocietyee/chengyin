@@ -7,8 +7,8 @@
   <cy-empty wx:if="{{state !== 'ready'}}" kind="{{stateKind}}" title="{{stateTitle}}" cta="{{stateCta}}" bind:cta="onStateCta" fill size="lg" />
   <block wx:else>
     <view wx:if="{{rule}}" class="iv-headline cy-fade-in">赚取 {{rule}} 积分</view>
-    <view class="iv-hero cy-fade-in" aria-hidden="true">
-      <image wx:for="{{portraits}}" wx:key="*this" src="{{art}}av{{item}}.png" mode="aspectFit" class="iv-pic iv-pic-{{item}}" />
+    <view class="iv-hero cy-fade-in {{lifted ? 'iv-up' : ''}}" aria-hidden="true">
+      <image wx:for="{{portraits}}" wx:key="*this" src="{{art}}av{{item}}.png" mode="aspectFit" class="iv-pic iv-pic-{{item}}" data-pic="{{item}}" bindload="floatPortraits" bindtransitionend="floatPortraits" />
       <image src="{{art}}gift.png" mode="aspectFit" class="iv-pic iv-gift" />
     </view>
     <view class="iv-steps cy-fade-in">

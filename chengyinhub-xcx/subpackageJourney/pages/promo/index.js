@@ -3,6 +3,7 @@ const view = require('../../utils/journey-view.js')
 const { memberId } = require('../../../utils/session/login-reload.js')
 const { isTrustedAssetUrl } = require('../../../utils/config.js')
 const toast = require('../../../utils/toast.js')
+const { readReducedMotion } = require('../../../utils/motion-preference.js')
 const app = getApp()
 const art = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/member-1214/r6/3d/'
 
@@ -16,7 +17,14 @@ Page({
   onLoad() { this.load() },
   onShow() {
     this._hidden = false
+    this._reduce = readReducedMotion(wx, { fresh:true })
+    if (this.data.state === 'ready') this.floatPortraits()
     if (this._owner !== memberId(app)) this.load()
+  },
+  // 只跟随中间头像的 transform 过渡换向，不用帧定时器。
+  floatPortraits(e) {
+    if (this._gone || this._hidden || this._reduce || (e && e.currentTarget.dataset.pic !== 1)) return
+    this.setData({ lifted: !this.data.lifted })
   },
   onHide() { this._hidden = true },
   onUnload() { this._gone = true },

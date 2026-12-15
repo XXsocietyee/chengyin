@@ -12,6 +12,8 @@ import org.apache.ibatis.annotations.Param;
 public interface MemberGrowthMapper {
     MemberGrowth selectByMemberId(Long memberId);
 
+    List<Integer> selectLevelThresholds(@Param("level") Integer level);
+
     List<MemberGrowth> selectAdminGrowthList(MemberGrowth growth);
 
     int insertMemberGrowth(MemberGrowth growth);

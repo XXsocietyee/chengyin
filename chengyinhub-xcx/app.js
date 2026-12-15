@@ -17,7 +17,7 @@ const { createConsentClient } = require('./utils/compliance/consent-client.js');
 const { createUsageConsent } = require('./utils/compliance/usage-consent.js');
 const { requestSeparateConsent } = require('./utils/compliance/separate-consent.js');
 const { captureFromQuery } = require('./utils/ticket-source.js');
-const { captureDoorScene } = require('./utils/game-door-entry.js');
+const { captureDoorScene, capturePlayerInvite } = require('./utils/game-door-entry.js');
 const roleGuard = require('./utils/roleGuard.js');
 const referral = require('./utils/commerce/referral.js');
 const { safeUserMessage } = require('./utils/transport/safe-user-message.js');
@@ -191,6 +191,7 @@ App({
   captureDoorScene: function (e) {
     try {
       this.pendingDoorScene = captureDoorScene(e, this.pendingDoorScene);
+      this.pendingPlayerInvite = capturePlayerInvite(e);
     } catch (err) { /* 门口码捕获失败只是这次不分流,不阻断启动 */ }
   },
 

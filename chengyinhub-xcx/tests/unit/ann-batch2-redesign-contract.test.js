@@ -68,7 +68,7 @@ function assertBadgeWallContract(files) {
 function assertGrowthContract(files) {
   assert.match(files.growthWxml, /class="gc-score-card"/)
   assert.match(files.growthWxml, /class="gc-score-value"/)
-  assert.match(files.growthWxml, /class="gc-metric-list"/)
+  assert.match(files.growthWxml, /class="gc-track"/)
   assert.match(files.growthWxml, /class="gc-badge-list"/)
   assert.doesNotMatch(files.growthWxml, /discStyle|me\.bg/, '积分页不得再以内联彩色仪表着色')
   assert.doesNotMatch(files.growthJs, /ME_GRAD|BADGE_PALETTE|discStyle/, '积分页数据层不得生成彩色渐变仪表')
