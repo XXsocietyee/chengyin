@@ -501,7 +501,14 @@ public class ApiLoginController extends BaseController {
     public AjaxResult smsSend(String phone, HttpServletRequest request) {
         SmsVerificationService.SendResult result = smsVerificationService.send(
                 phone, TrustedProxyIpResolver.resolve(request));
-        return result.isSuccess() ? success(result.getMessage()) : error(result.getMessage());
+        if (result.isSuccess()) {
+            return success(result.getMessage());
+        }
+        AjaxResult response = error(result.getMessage());
+        if (result.getErrorCode() != null) {
+            response.put("errorCode", result.getErrorCode());
+        }
+        return response;
     }
 
     @PostMapping("/login/phone")

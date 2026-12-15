@@ -66,20 +66,20 @@ public class SmsVerificationService
         if (!Boolean.TRUE.equals(redisCache.setIfAbsent(
                 phoneLimitKey, owner, PHONE_SEND_WINDOW_SECONDS, TimeUnit.SECONDS)))
         {
-            return SendResult.error("发送过于频繁，请稍后再试");
+            return SendResult.rateLimited();
         }
         Long ipCount = redisCache.incrementWithinWindow(
                 ipWindowKey, IP_SEND_WINDOW_SECONDS, TimeUnit.SECONDS);
         if (ipCount == null || ipCount > IP_SEND_WINDOW_LIMIT)
         {
             redisCache.compareAndDelete(phoneLimitKey, owner);
-            return SendResult.error("发送过于频繁，请稍后再试");
+            return SendResult.rateLimited();
         }
 
         Long dailyCount = redisCache.incrementWithinWindow("sms_send_phone_day_" + phone, 1, TimeUnit.DAYS);
         if (dailyCount == null || dailyCount > 10) {
             redisCache.compareAndDelete(phoneLimitKey, owner);
-            return SendResult.error("今日验证码发送次数已达上限，请明天再试");
+            return SendResult.dailyLimit();
         }
 
         String code = Integer.toString(CODE_MIN + secureRandom.nextInt(CODE_RANGE));
@@ -229,11 +229,13 @@ public class SmsVerificationService
     {
         private final boolean success;
         private final String message;
+        private final String errorCode;
 
-        private SendResult(boolean success, String message)
+        private SendResult(boolean success, String message, String errorCode)
         {
             this.success = success;
             this.message = message;
+            this.errorCode = errorCode;
         }
 
         public boolean isSuccess()
@@ -246,14 +248,29 @@ public class SmsVerificationService
             return message;
         }
 
+        public String getErrorCode()
+        {
+            return errorCode;
+        }
+
+        private static SendResult rateLimited()
+        {
+            return new SendResult(false, "发送过于频繁，请稍后再试", "SMS_RATE_LIMITED");
+        }
+
+        private static SendResult dailyLimit()
+        {
+            return new SendResult(false, "今日验证码发送次数已达上限，请明天再试", "SMS_DAILY_LIMIT");
+        }
+
         private static SendResult success(String message)
         {
-            return new SendResult(true, message);
+            return new SendResult(true, message, null);
         }
 
         private static SendResult error(String message)
         {
-            return new SendResult(false, message);
+            return new SendResult(false, message, null);
         }
     }
 }
