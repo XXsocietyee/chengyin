@@ -36,10 +36,12 @@ class ApiUmsMemberControllerInvitationSecurityTest {
         IPlayerWxacodeService codes = mock(IPlayerWxacodeService.class);
         ReflectionTestUtils.setField(controller, "playerWxacodeService", codes);
         String scene = "p1.16.abcdefghijkl";
+        when(codes.verifyPlayerScene("p1.16.invalid")).thenReturn(null);
         when(codes.verifyPlayerScene(scene)).thenReturn(42L);
         when(invitationService.bindInviter(1001L, "42")).thenReturn(true, false);
 
         assertEquals(500, controller.setInviter("p1.16.invalid").get(AjaxResult.CODE_TAG));
+        verify(codes).verifyPlayerScene("p1.16.invalid");
         verify(invitationService, never()).bindInviter(any(), any());
         assertEquals(200, controller.setInviter(scene).get(AjaxResult.CODE_TAG));
         assertEquals(500, controller.setInviter(scene).get(AjaxResult.CODE_TAG));
