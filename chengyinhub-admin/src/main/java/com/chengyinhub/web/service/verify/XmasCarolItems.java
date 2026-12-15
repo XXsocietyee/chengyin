@@ -56,31 +56,10 @@ final class XmasCarolItems {
             new Item(KEY, "库房钥匙", "key", 1, "转眼间，库房就锁上了。", "也许能打开什么"),
             new Item("crutch", "小丁姆的拐杖", "keep", 3, "已经听得见小丁姆那活跃的拐杖在地板上笃笃地响着回来了。", null)));
 
-    /* 库房钥匙的开门选择(业主已通过的原型 end-key):结局章开头一句 + 问题 + 两个选项;选 1 读「库房里的圣诞」,选 2 照常读所选幽灵的结局。
-       lead / q / 两个选项 / 第一段照原型原句;后四段按朗读稿口吻续写(结尾同两个幽灵结局,落在最后一棵树)。 */
     static final String DOOR_OPEN = "open";
-    static final String DOOR_PASS = "pass";
-    static final String KEY_ENDING = "库房里的圣诞";
-    private static final Map<String, Object> KEY_END;
-    static {
-        Map<String, Object> m = new LinkedHashMap<>();
-        m.put("title", KEY_ENDING);
-        m.put("lead", "雪停了。万斯又站在自己的库房门口。门锁着，窗里黑着，书记员的高凳上落了一层灰。");
-        m.put("q", "库房的门锁着。");
-        m.put("opts", Collections.unmodifiableList(Arrays.asList("用库房钥匙打开库房的门", "不进去，往书记员家走")));
-        m.put("lines", Collections.unmodifiableList(Arrays.asList(
-                "门开了。火炉是冷的，账本摊在桌上，马利的名字还在。万斯拿起笔把它划掉，在下面写了一行：给书记员加薪。",
-                "他回过头，这才看清开门的不是他自己。“这把钥匙，我还以为昨天晚上弄丢了，”他说，“原来是你一路替我带着。”他往冷炉子里添了满满一铲煤——书记员讨了一整个冬天也没讨到的那一铲。火苗蹿起来，照亮了一屋子的账本。",
-                "万斯从抽屉里抽出一张空白的账页，推到你面前：“记一笔吧。不记钱，记这一晚。”你想了想，写下今晚走过的那几棵树。万斯看了很久，在下面签上自己的名字，就像当年在马利的下葬登记簿上签字一样。只是这一回，他的手是暖的。",
-                "他把钥匙放回你手里：“库房的门，以后不锁了。明年圣诞你再来，炉子是热的。”",
-                "好啦，我们也走到了故事的最后一棵圣诞树。从第一棵树走到这里，你走了一整晚，口袋里那把钥匙，替万斯打开了一扇门。抬头看看这棵树吧，陌生人！圣诞快乐。")));
-        KEY_END = Collections.unmodifiableMap(m);
-    }
+    static final String LEGACY_DOOR_PASS = "pass";
 
     private XmasCarolItems() {}
-
-    /** 带着钥匙的人才拿到的开门选择与「库房里的圣诞」正文。 */
-    static Map<String, Object> keyEnding() { return KEY_END; }
 
     static Item find(String id) {
         if (id == null) return null;

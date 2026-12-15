@@ -46,18 +46,4 @@ class XmasCarolItemsTest {
         assertEquals("也许能打开什么", XmasCarolItems.find("key").hint);
         assertNull(XmasCarolItems.find("nope"));
     }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void keyEndingIsTheApprovedChoiceAndAShortEnding() {
-        Map<String, Object> end = XmasCarolItems.keyEnding();
-        assertEquals("库房里的圣诞", end.get("title"));
-        assertEquals(List.of("用库房钥匙打开库房的门", "不进去，往书记员家走"), end.get("opts"));
-        List<String> lines = (List<String>) end.get("lines");
-        assertTrue(lines.size() >= 3 && lines.size() <= 5, "3–5 段");
-        assertTrue(lines.get(0).startsWith("门开了。"));
-        assertTrue(lines.get(lines.size() - 1).endsWith("圣诞快乐。"));
-        for (String t : lines) assertFalse(t.contains("弗雷德") || t.contains("斯克鲁奇"), t);
-        assertThrows(UnsupportedOperationException.class, () -> end.put("title", "x"));
-    }
 }

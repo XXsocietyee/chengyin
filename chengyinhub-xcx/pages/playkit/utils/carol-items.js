@@ -76,7 +76,7 @@ function view(res) {
   }));
   const shelf = items.map((it, k) => Object.assign({}, it, { got: !!found[it.id], from: fromText(found[it.id]), delay: -(k * 1.1).toFixed(1) }));
   const left = Math.max(0, items.length ? items.length - Object.keys(found).length : SIZE);
-  return { bag, shelf, found: Object.keys(found), left, used: bag.length, cap: SIZE, door: r.door || '', end: r.keyEnd || null };   /* 带着钥匙:结局章的开门选择(door = 已选的 open / pass) */
+  return { bag, shelf, found: Object.keys(found), left, used: bag.length, cap: SIZE, door: r.door === 'open' || r.door === 'pass' ? r.door : '' };
 }
 function fromText(f) { return f ? [f.place, f.at].filter(Boolean).join(' · ') : ''; }
 

@@ -191,7 +191,7 @@ function toolsModel(nodes, info, s) {
 
 /** 钥匙只开门。旧局的 open / pass 都已处理过，正文和配音始终来自本局选定的结局章。 */
 function hasDoorKey(bag) {
-  return Array.isArray(bag.found) ? bag.found.includes('key') : !!bag.end;
+  return Array.isArray(bag.found) && bag.found.includes('key');
 }
 function needsDoor(bag) { return bag && bag.door !== 'open' && bag.door !== 'pass' && hasDoorKey(bag); }
 function doorParas(items, bag) {
@@ -389,7 +389,7 @@ function methods() {
       const c = this.selectComponent('#carolPick');
       if (!c || this._carolDoorBusy) return;
       this._carolDoorBusy = true;
-      c.door('open').finally(() => { this._carolDoorBusy = false; });
+      c.door().finally(() => { this._carolDoorBusy = false; });
     },
     onCarolDrop(e) { const c = this.selectComponent('#carolPick'); if (c && c.drop) c.drop(e.detail.id); },
     // 12-13 逻辑在主包 xmas-gate

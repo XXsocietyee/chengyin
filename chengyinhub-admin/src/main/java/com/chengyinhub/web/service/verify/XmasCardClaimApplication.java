@@ -355,8 +355,8 @@ public class XmasCardClaimApplication {
         Mine mine = mine(memberId, routeSessionId);
         if (mine.error != null) return mine.error;
         XmasCarolItems.Item item = XmasCarolItems.find(itemId);
-        if (item != null && XmasCarolItems.KEY.equals(item.id) && (XmasCarolItems.DOOR_OPEN.equals(act) || XmasCarolItems.DOOR_PASS.equals(act)))
-            return door(mine, act);
+        if (item != null && XmasCarolItems.KEY.equals(item.id) && XmasCarolItems.DOOR_OPEN.equals(act))
+            return door(mine);
         if (item == null || !("found".equals(act) || "drop".equals(act))) return AjaxResult.error("参数缺失");
         if ("drop".equals(act) && XmasCarolItems.KEY.equals(item.id)) return AjaxResult.error("库房钥匙不能丢");
         List<BusinessAuditEvent> rows = itemRows(mine);
@@ -393,15 +393,17 @@ public class XmasCardClaimApplication {
     }
 
     /**
-     * 结局章里带着钥匙的开门选择:open = 读「库房里的圣诞」,pass = 照常读所选幽灵的结局。
-     * 只认本人这一局、已走完全程(结局章只在通关后出现)、这一局拾到过钥匙;一局只记第一次的选择。
+     * 钥匙只开门，不改变结局。旧局已记的 open / pass 仅回读。
+     * 只认本人这一局、已走完全程(结局章只在通关后出现)、这一局拾到过钥匙;一局只记一次。
      */
-    private AjaxResult door(Mine mine, String act) {
+    private AjaxResult door(Mine mine) {
         if (!Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(mine.run.getStatus())) return AjaxResult.error("走完全程才能打开库房的门");
-        if (!Boolean.TRUE.equals(itemState(itemRows(mine)).get("key"))) return AjaxResult.error("这一局还没有拾到库房钥匙");
+        Map<String, Object> state = itemState(itemRows(mine));
+        if (!Boolean.TRUE.equals(state.get("key"))) return AjaxResult.error("这一局还没有拾到库房钥匙");
+        if (!"".equals(state.get("door"))) return AjaxResult.success(state);
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("item", XmasCarolItems.KEY);
-        after.put("door", act);
+        after.put("door", XmasCarolItems.DOOR_OPEN);
         record(mine, ITEM, "XMAS_ITEM_DOOR", ITEM, mine.run.getId(), "xmasitem-door", JSON.toJSONString(after));
         return AjaxResult.success(itemState(itemRows(mine)));
     }
@@ -432,7 +434,7 @@ public class XmasCardClaimApplication {
             } else if ("XMAS_ITEM_DROP".equals(row.getAction())) dropped.add(id);
             else if ("XMAS_ITEM_DOOR".equals(row.getAction()) && door.isEmpty()) {
                 String pick = after.getString("door");
-                if (XmasCarolItems.DOOR_OPEN.equals(pick) || XmasCarolItems.DOOR_PASS.equals(pick)) door = pick;
+                if (XmasCarolItems.DOOR_OPEN.equals(pick) || XmasCarolItems.LEGACY_DOOR_PASS.equals(pick)) door = pick;
             }
         }
         List<Map<String, Object>> foundList = new java.util.ArrayList<>();
@@ -447,11 +449,9 @@ public class XmasCardClaimApplication {
         data.put("dropped", drops);
         data.put("bag", bag);
         data.put("left", XmasCarolItems.ITEMS.size() - foundList.size());
-        /* 钥匙拾到过(钥匙不能丢)才给开门选择与「库房里的圣诞」正文;door = 已选过的那一项(open / pass),没选过为空 */
         boolean key = found.containsKey(XmasCarolItems.KEY);
         data.put("key", key);
         data.put("door", key ? door : "");
-        if (key) data.put("keyEnd", XmasCarolItems.keyEnding());
         return data;
     }
 

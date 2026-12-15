@@ -113,8 +113,8 @@ Component({
       clearTimeout(this._t);
       this._t = setTimeout(() => { this.setData({ cur: null }); this.triggerEvent('overlay', { active: false }); this._next(); }, this.data.reducedMotion ? 0 : GAP_MS);
     },
-    /** 结局章里的开门选择:open = 库房里的圣诞,pass = 照常读幽灵的结局;服务端核对通关 + 拾到过钥匙 */
-    door(act) { return this._post('key', act).then((ok) => { if (!ok) toast('门没打开，再试一次'); }); },
+    /** 钥匙只开门，服务端核对本局通关及拾得记录。 */
+    door() { return this._post('key', 'open').then((ok) => { if (!ok) toast('门没打开，再试一次'); }); },
     /** 背包里点「丢弃」 */
     drop(id) {
       const it = (this._res && this._res.items || []).find((x) => x.id === id);
