@@ -74,7 +74,7 @@ class PlatformPassMySqlIT {
         db = new JdbcTemplate(source);
         assertEquals(MybatisItDatabase.databaseName(suite), db.queryForObject("SELECT DATABASE()", String.class));
         manager = new DataSourceTransactionManager(source);
-        P0AcceptanceSchema.baseTables(db, "cms_topic", "product_role", "club", "cms_topic_chapter", "merchant_chapter_offer", "cms_registration");
+        P0AcceptanceSchema.baseTables(db, "cms_topic", "product_role", "club", "cms_topic_chapter", "merchant_chapter_offer", "cms_registration", "sys_job");
         P0AcceptanceSchema.migrations(source, "migration_20261110_platform_pass.sql",
                 "migration_20261113_platform_pass_hardening.sql",
                 "migration_circle_theme_batch2_20260821.sql", "migration_circle_theme_primary_schema_20260821.sql",

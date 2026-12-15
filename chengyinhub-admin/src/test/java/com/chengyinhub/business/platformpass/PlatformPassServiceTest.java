@@ -344,6 +344,19 @@ class PlatformPassServiceTest {
     }
 
     @Test
+    void inactiveAccountHidesNumberAndRecoversItOnRepurchase() {
+        Date now = new Date(100000L);
+        Map<String, Object> old = activeSegment("MONTH", now, new Date(200000L));
+        Map<String, Object> replacement = new HashMap<>(old);
+        replacement.put("id", 38L);
+        when(mapper.selectFirstMembershipId(MEMBER)).thenReturn(7L);
+        when(mapper.selectActiveMembership(MEMBER, now)).thenReturn(old).thenReturn(null).thenReturn(replacement);
+        assertEquals("00000007", service.holding(MEMBER, now).get("cardNo"));
+        assertFalse(service.holding(MEMBER, now).containsKey("cardNo"));
+        assertEquals("00000007", service.holding(MEMBER, now).get("cardNo"));
+    }
+
+    @Test
     void holdingFlagsExpiringBadgeAndMonthLabelAndClampsRemaining() {
         enableAll();
         Date now = new Date();
