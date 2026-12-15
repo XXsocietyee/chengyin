@@ -63,7 +63,7 @@ const BGM_DUCK_MS = 400;
 const CLIP_VOLUME = { normal: 1, ducked: 0.3 };
 /* 2026-11-25 业主:声音只两个开关,偏好按账号存本机(见 utils/sound-prefs.js)。
    旁白 narrationOn = 所有人声(章节配音 + 站点语音讲解);背景音乐 themeBgmOn = 所有音乐(主题配乐 + 章节配乐片段 + 站点配乐)。 */
-const soundPrefs = require('./utils/sound-prefs.js');
+const soundPrefs = require('../../utils/sound-prefs.js');
 /* settings-etc 1210:两个声音开关恒在(全局偏好,不按本局有没有人声 / 配乐压暗或藏),原 hasVoice / hasMusic 与 narrationAvailable / musicAvailable 一并退场。 */
 const { createPoller } = require('./utils/poller.js');           // 带领场进度:退避轮询
 const { createPlayTrail } = require('./utils/play-trail.js');
@@ -684,6 +684,10 @@ Page({
     this._entryLayer = options.layer === 'scoring' ? String(options.sessionId || '*') : ''; // 我的申诉点一行:落到本局成绩全屏层
     // M2 自玩:onLoad 收 topicId||activityId(自玩会话走 topicId,场次会话走 activityId)
     this._soundMember = this._playMember(); const sound = soundPrefs.read(this._soundMember);   // 背景音乐 / 旁白:按账号的本机偏好
+    if (options.entry === 'ticket' && xmasPlay.isCarol(options.topicId) && this.getOpenerEventChannel) {
+      const ch = this.getOpenerEventChannel();
+      if (ch && ch.once) ch.once('carolLead', owner => { this._carolLead = owner === this._soundMember && sound.voiceOn; });
+    }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
       imgCtx: imageUrl.wxsContext(),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit)
@@ -4546,7 +4550,7 @@ Page({
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
-      if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
+      if (freshOpen) this._narrAt = this._carolLead ? 0 : Date.now() + 4200;   // AUDIT-PLAY 3.9
       if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
@@ -5030,6 +5034,7 @@ Page({
     this._seenChapterGates = this._seenChapterGates || new Set();
     // 存档:看过的开场门记在本地,中途退出重进不再重播
     const savedGates = storyResume.read(this._runSessionScope()).gates || [];
+    if (this._carolLead && (savedGates.length || this.data.isPreview || this.data.isMock || Number(chapter.id) !== Number(this.data.topicId) + 10 || storyContinuous.chapterStarted(this.data.nodes, chapter.id))) this._carolLead = false;
     if (savedGates.indexOf(String(chapter.id)) >= 0 || (!this.data.storyGate && storyContinuous.chapterStarted(this.data.nodes, chapter.id))) { this._seenChapterGates.add(key); return; }   // STORY-FLOW 1211:本章已有完成的站 = 服务端证明门已过
     // 这一局的第一道门先「开机」(原型 flashl + warm):只在真正开局时放一次
     const boot = !this.data.reducedMotion && !this._seenChapterGates.size && !savedGates.length && !this._booted;

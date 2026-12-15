@@ -36,6 +36,10 @@ function loadPage(js = source()) {
     setTimeout(fn, ms) { sandbox.timer = { fn, ms }; return 1 },
     clearTimeout() { sandbox.timer = null },
     wx: {
+      createVideoContext(id) {
+        assert.equal(id, 'skyFilm')
+        return { pause() { sandbox.paused = true }, play() { sandbox.paused = false } }
+      },
       navigateTo(options) { sandbox.navigations.push(Object.assign({}, options)) },
       showToast(options) { sandbox.toasts.push(options && options.title) },
     },
@@ -66,19 +70,30 @@ test('颂歌开场按媒体时间融票，切后台取消，失败或重复回�
     const { page, sandbox } = loadPage()
     page.data.ticketList = [{ id: 21, kind: 'topic', ownerId: 9920001, registrationStatus: 2, paymentStatus: 2, wCarol: 'sky/' }]
     page.goTicket({ currentTarget: { dataset: { index: 0, go: '1' } } })
-    page.onSkyTime({ detail: { currentTime: 9.4 } })
+    page.onSkyTime({ detail: { currentTime: 2.9 } })
     assert.equal(page.data.carolStage, 1)
     if (mode !== 'error') {
-      page.onSkyTime({ detail: { currentTime: 9.6 } })
+      assert.equal(page.data.skyMuted, false)
+      page.toggleCarol({ type: 'tap' })
+      page.toggleCarol({ type: 'pause' })
+      page.onSkyTime({ detail: { currentTime: 3.1 } })
+      assert.equal(sandbox.paused, true)
+      assert.equal(sandbox.timer, null)
+      assert.equal(page.data.carolStage, 1)
+      page.toggleCarol({ type: 'tap' })
+      assert.equal(sandbox.paused, false)
+      page.onSkyTime({ detail: { currentTime: 3.1 } })
       assert.equal(page.data.carolStage, 2)
-      assert.equal(sandbox.timer.ms, 1100)
-      sandbox.timer.fn()
+      page.onSkyTime({ detail: { currentTime: 4.2 } })
       assert.equal(page.data.carolStage, 3)
     }
     assert.equal(sandbox.navigations.length, 0)
     if (mode === 'hide') page.onHide()
+    page.finishCarol({ type: mode === 'end' ? 'ended' : 'error' })
     page.finishCarol()
-    page.finishCarol()
+    const events = []
+    if (sandbox.navigations.length) sandbox.navigations[0].success({ eventChannel: { emit(...args) { events.push(args) } } })
+    assert.deepEqual(events, mode === 'end' ? [['carolLead', '1001']] : [])
     assert.equal(sandbox.navigations.length, mode === 'hide' ? 0 : 1)
   }
 })

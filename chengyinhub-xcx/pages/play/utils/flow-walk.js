@@ -305,7 +305,13 @@ function methods() {
       this._narrAgain = 0
       let pick = lines.filter((ln, i) => ln.narrationVoice && list[i] && list[i].bottom > box.top + 80 && (again || list[i].top < box.bottom - 40))
       if (again && !pick.length) pick = lines.filter((ln) => ln.narrationVoice)
-      return [pick.map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })), again]
+      const tracks = pick.map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice }))
+      if (this._carolLead && tracks.length) {
+        this._carolLead = false
+        // opening-v2 已播过同一混音的前 10.1 秒，只接这一版首章。
+        if (!again && /\/xmas-narr-1-91bcda-s1\.m4a(?:\?|$)/.test(tracks[0].url)) tracks[0].startTime = 10.1
+      }
+      return [tracks, again]
     },
     /** 2026-12-14 业主「边走边听 = 后台念 + 正文里能暂停、继续,没有另一页」:旁白在手上 → 暂停 ⇄ 继续;不在手上 → 从屏上这一段念到本章末(念过的也再念)。 */
     onWalkVoice() { const sn = this._storyNarration; if (sn && sn.held()) { if (sn.playing()) sn.pause(); else sn.resume() } else { this._narrAt = 0; this._narrAgain = Date.now() + 1500; this.measureChapter() } },

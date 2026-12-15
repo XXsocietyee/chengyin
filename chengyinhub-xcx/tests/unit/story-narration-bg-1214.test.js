@@ -328,3 +328,21 @@ test('上一章手动暂停时，结局也等待恢复；关音乐不自动起�
   assert.equal(n.mixTime(), null);
   n.destroy();
 });
+
+test('票夹接播的秒数只作用于首段，暂停继续不重设音源', () => {
+  for (const bg of [true, false]) {
+    const w = fakeWx(bg);
+    const { n } = make(w);
+    n.reveal([{ ...A, startTime: 10.1 }, B]);
+    const audio = bg ? w.mgr : w.inner[0];
+    assert.equal(audio.startTime, 10.1);
+    n.pause();
+    assert.equal(audio.paused, true);
+    n.resume();
+    if (bg) assert.equal(audio.srcSets.length, 1);
+    if (bg) audio.fire('Ended'); else audio.ended();
+    assert.equal(audio.src, B.url);
+    assert.equal(audio.startTime, 0);
+    n.stop();
+  }
+});

@@ -128,7 +128,7 @@ function createStoryNarration(opts) {
   }
   const owned = () => !!mgr && bg.owner === onBg;
   function load(item) {
-    if (!mgr) { const audio = ensure(); audio.src = item.url; audio.play(); return; }
+    if (!mgr) { const audio = ensure(); audio.startTime = item.startTime || 0; audio.src = item.url; audio.play(); return; }
     noMute();
     bg.owner = onBg;
     // 后台已在念同一段(页面重进):接着念,不从 0 再来
@@ -136,6 +136,7 @@ function createStoryNarration(opts) {
     const mt = Object.assign(narrMeta(null), meta());
     switching = true;
     ['title', 'epname', 'singer', 'coverImgUrl'].forEach((k) => { mgr[k] = mt[k]; });
+    mgr.startTime = item.startTime || 0;
     mgr.src = item.url;   // 设了 src 就开始放
     bg.live = fileOf(item.url);
   }

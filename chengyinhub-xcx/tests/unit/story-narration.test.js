@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { createStoryNarration, hasStoryVoice } = require('../../pages/play/utils/story-narration.js');
-const soundPrefs = require('../../pages/play/utils/sound-prefs.js');
+const soundPrefs = require('../../utils/sound-prefs.js');
 
 function fakeWx(store) {
   const s = store || {};

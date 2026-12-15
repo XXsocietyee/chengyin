@@ -13,6 +13,7 @@ const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { exploreProgressOf } = require('../../utils/order-status.js');
 const { activityHasGame } = require('../utils/ticket-game.js');
 const { haptic } = require('../../utils/motion.js');
+const soundPrefs = require('../../utils/sound-prefs.js');
 const xmasGate = require('../../utils/xmas-gate.js');
 const { GlassDeck } = require('./glass-deck.js'); // 业主 2026-12-13:票夹改玻璃卡带(参考 rit3zh/expo-glass-carousel),WebGL 画;不支持或减动效时回到下面的 WXML 卡带
 // 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
@@ -277,13 +278,15 @@ Page({
   },
 
   /* 双击只进一次:navigateTo 在途及落地后的 600ms 内再点直接忽略(减动效路径没有 entering 锁) */
-  _openTicket(item, kind) {
+  _openTicket(item, kind, lead) {
     if (this._navigating) return;
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    wx.navigateTo({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); } });
+    wx.navigateTo({ url: target.url, success: ({ eventChannel }) => {
+      if (lead && eventChannel) eventChannel.emit('carolLead', this._walletOwner);
+    }, complete: () => { setTimeout(() => { this._navigating = false; }, 600); } });
   },
 
   // FE-19 票夹直连 play(主题/城市路线 ownerType=1):带 topicId + registrationId(供 play 出示入场码)
@@ -380,9 +383,10 @@ Page({
     if (!target.url) return;
     if (item.wCarol && Number(item.registrationStatus) === 2) {
       this._carolTicket = item;
-      this.setData({ flipped: false, entering: true, carolStage: 1 });
+      this.setData({ flipped: false, entering: true, carolStage: 1, skyReady: false, skyPaused: false,
+        skyMuted: !soundPrefs.read(this._walletOwner).voiceOn });
       this._glassFlip();
-      this._goTimer = setTimeout(() => this.finishCarol(), 12000);
+      this._skyWatch();
       return;
     }
     this.setData({ flipped: false, entering: true }); this._glassFlip();
@@ -393,24 +397,36 @@ Page({
     }, 900);
   },
 
-  onSkyTime(e) {
-    if (!this._carolTicket || this.data.carolStage !== 1 || e.detail.currentTime < 9.55) return;
+  _skyWatch() {
     clearTimeout(this._goTimer);
-    this.setData({ carolStage: 2 });
-    this._goTimer = setTimeout(() => {
-      this.setData({ carolStage: 3 });
-      this._goTimer = setTimeout(() => this.finishCarol(), 12000);
-    }, 1100);
+    if (!this.data.skyPaused) this._goTimer = setTimeout(() => this.finishCarol(), 12000);
   },
-  finishCarol() {
+  onSkyTime(e) {
+    if (!this._carolTicket || this.data.skyPaused) return;
+    const t = e.detail.currentTime;
+    const stage = t >= 4.1 ? 3 : t >= 3 ? 2 : 1;
+    if (!this.data.skyReady || stage !== this.data.carolStage) this.setData({ skyReady: true, carolStage: stage });
+    this._skyWatch();
+  },
+  toggleCarol(e) {
+    if (!this._carolTicket) return;
+    const paused = e.type === 'pause' || !this.data.skyPaused;
+    this.setData({ skyPaused: paused });
+    this._skyWatch();
+    if (e.type !== 'pause') wx.createVideoContext('skyFilm', this)[paused ? 'pause' : 'play']();
+  },
+  finishCarol(e) {
     const item = this._carolTicket;
     if (!item || this._unloaded) return;
     this._carolTicket = null;
     clearTimeout(this._goTimer);
-    this._openTicket(item, 'topic');
-    this._goTimer = setTimeout(() => {
-      if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
-    }, 400);
+    this.setData({ carolStage: 4 }, () => {
+      if (!this.data.entering || this._unloaded || this._walletOwner !== walletOwner()) return;
+      this._openTicket(item, 'topic', e && e.type === 'ended' && !this.data.skyMuted);
+      this._goTimer = setTimeout(() => {
+        if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
+      }, 400);
+    });
   },
 
   /* 2026-10-28 业主:点卡片 = 翻到背面看入场码,再点翻回。点露出的邻卡 = 把它换到中间(deck.wxs 弹过去再回调 onDeckIndex);

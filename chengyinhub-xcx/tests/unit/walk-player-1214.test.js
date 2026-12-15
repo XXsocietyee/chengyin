@@ -337,6 +337,13 @@ test('onWalkVoice:旁白在念 → pause;暂停着 → resume;不在手上 → �
   const box = { top: 0, bottom: 800 }
   assert.deepEqual(page._narrPick(lines, list, box), [[{ key: 'k2', url: 'https://x/2' }, { key: 'k3', url: 'https://x/3' }], true])
   assert.deepEqual(page._narrPick(lines, list, box), [[{ key: 'k2', url: 'https://x/2' }], false], '平时只念视口里的')
+  page._carolLead = true
+  lines[1].narrationVoice = 'https://x/xmas-narr-1-91bcda-s1.m4a?sig=a'
+  assert.equal(page._narrPick(lines, list, box)[0][0].startTime, 10.1)
+  assert.equal(page._narrPick(lines, list, box)[0][0].startTime, undefined)
+  page._carolLead = true
+  lines[1].narrationVoice = 'https://x/2'
+  assert.equal(page._narrPick(lines, list, box)[0][0].startTime, undefined)
   // 屏上和后面都没有配音段(读到章末):从本章头念
   page._narrAgain = Date.now() + 1500
   const end = [{ top: -900, bottom: -700 }, { top: -700, bottom: -500 }, { top: -500, bottom: 60 }, { top: -400, bottom: -100 }]
