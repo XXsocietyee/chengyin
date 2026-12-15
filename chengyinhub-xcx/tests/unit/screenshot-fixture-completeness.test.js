@@ -230,9 +230,9 @@ const CONTRACTS = {
   },
   B68: {
     sources: ['subpackageP3/pages/growthcenter/index/index.js', 'subpackageP3/pages/growthcenter/index/index.wxml'],
-    paths: ['overviewState', 'overviewLoaded', 'overview.stats[].label', 'overview.stats[].value', 'badges[].name', 'badges[].initial', 'badges[].unlockText', 'showBadges', 'showBadgeEmpty', 'badgeLoadError', 'badgeCountText'],
-    arrays: ['badges'],
-    equals: { overviewState: 'ready', overviewLoaded: true, showBadges: true, showBadgeEmpty: false, badgeLoadError: false },
+    paths: ['overviewState', 'overviewLoaded', 'overviewAvailable.center', 'currentLevel', 'overview.levelText', 'overview.stats', 'overview.progress.ratio', 'overview.progress.left', 'badges[].name', 'badges[].initial', 'badges[].unlockText', 'showBadges', 'showBadgeEmpty', 'badgeLoadError', 'badgeCountText'],
+    arrays: ['badges', 'overview.stats'],
+    equals: { 'overviewAvailable.center': true, overviewState: 'ready', overviewLoaded: true, showBadges: true, showBadgeEmpty: false, badgeLoadError: false },
   },
   B70: {
     sources: ['subpackageP3/pages/growthcenter/leaderboard/index.js', 'subpackageP3/pages/growthcenter/leaderboard/index.wxml'],
@@ -800,12 +800,19 @@ test('F15 A17/A23/D04 内容态必须喂给真实字段并校验可见文字', (
   assert.match(runner, /rec\.textFailure/)
 })
 
-test('negative control: growth实际指标label移除后消费契约必须判红', () => {
+test('B68 探索值和进度必须与页面绑定，删除进度时消费契约必须判红', () => {
   const file = 'subpackageP3/pages/growthcenter/index/index.wxml'
   const source = read(file)
-  const broken = source.replace(/\{\{item\.label\}\}/g, '')
-  assert.notEqual(broken, source, 'label变异必须命中真实指标循环')
-  assert.throws(() => assertSourceConsumes('B68', CONTRACTS.B68.sources, 'overview.stats[].label',
+  for (const data of [FIXTURES.B68.data, SHOTS.find(shot => shot.id === 'B68').data]) {
+    assert.equal(data.overview.stats[0].key, 'explore')
+    assert.ok(data.overview.stats[0].value)
+    assert.ok(data.overview.progress.ratio > 0 && data.overview.progress.ratio < 1)
+    assert.ok(Number(data.overview.progress.left) > 0)
+  }
+  assert.match(source, /overview\.stats\[0\]\.value/)
+  const broken = source.replace('overview.progress.ratio', '0')
+  assert.notEqual(broken, source)
+  assert.throws(() => assertSourceConsumes('B68', CONTRACTS.B68.sources, 'overview.progress.ratio',
     (rel) => rel === file ? broken : read(rel)), assert.AssertionError)
 })
 

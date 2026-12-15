@@ -32,7 +32,7 @@
     </view></view>
   </view>
   <view wx:elif="{{!rulesLoading}}" class="gc-retry" bindtap="retryGrowth" hover-class="cy-pressed" aria-role="button">重新加载积分记录</view>
-  <view wx:if="{{overviewAvailable.center}}" class="gc-route cy-fade-in {{places[currentLevel-1] ? '' : 'gc-compact'}}" data-panel="levels" bindtap="openPanel" hover-class="cy-pressed" aria-role="button" aria-label="查看成长地标">
+  <view wx:if="{{overviewLoaded && overviewAvailable.center}}" class="gc-route cy-fade-in {{places[currentLevel-1] ? '' : 'gc-compact'}}" data-panel="levels" bindtap="openPanel" hover-class="cy-pressed" aria-role="button" aria-label="查看成长地标">
     <view wx:if="{{places[currentLevel-1]}}" class="gc-road"></view>
     <view class="gc-stop cy-img-ph">
       <image wx:if="{{places[currentLevel-1]}}" class="gc-art cy-img-fade {{imgOn['lv' + currentLevel] ? 'cy-img-fade--on' : ''}}" data-fade-key="lv{{currentLevel}}" bindload="onImgFadeLoad" mode="aspectFit" src="{{places[currentLevel-1].src}}" />
