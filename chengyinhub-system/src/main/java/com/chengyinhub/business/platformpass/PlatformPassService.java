@@ -32,6 +32,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -151,7 +152,15 @@ public class PlatformPassService {
         holding.put("active", active != null);
         holding.put("validTo", active == null ? null : toDate(active.get("valid_to")));
         holding.put("validToText", active == null ? null : beijing(toDate(active.get("valid_to"))));
-        holding.put("coverageEnd", mapper.selectCoverageEnd(memberId, now));
+        List<Map<String, Object>> paid = mapper.selectPaidSegments(memberId, now);
+        Map<Long, Date> ends = chainEnds(paid);
+        holding.put("coverageEnd", ends.values().stream().max(Date::compareTo).orElse(null));
+        if (active != null) {
+            Long first = mapper.selectFirstMembershipId(memberId);
+            if (first != null && first > 0) holding.put("cardNo", String.format(Locale.ROOT, "%08d", first));
+            // 只展示从当前权益连续续上的期限，不能跨过退款中的空档。
+            holding.put("coverageEndText", beijing(ends.get(num(active.get("id")))));
+        }
         putCardFacts(holding, active, now);
         return holding;
     }

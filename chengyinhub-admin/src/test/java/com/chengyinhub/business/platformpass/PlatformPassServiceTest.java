@@ -323,6 +323,27 @@ class PlatformPassServiceTest {
     }
 
     @Test
+    void cardNumberFollowsFirstActivationAndExpiryStopsAtPaymentGap() {
+        Date now = new Date(100000L);
+        Date next = new Date(200000L);
+        Date end = new Date(300000L);
+        Map<String, Object> current = activeSegment("MONTH", now, next);
+        when(mapper.selectActiveMembership(MEMBER, now)).thenReturn(current);
+        when(mapper.selectFirstMembershipId(MEMBER)).thenReturn(3L);
+        when(mapper.selectPaidSegments(MEMBER, now)).thenReturn(List.of(current,
+                Map.of("id", 8L, "valid_from", next, "valid_to", end),
+                Map.of("id", 10L, "valid_from", new Date(400000L), "valid_to", new Date(500000L))));
+        Map<String, Object> card = service.holding(MEMBER, now);
+        assertEquals("00000003", card.get("cardNo"));
+        assertEquals(PlatformPassService.beijing(end), card.get("coverageEndText"));
+        assertEquals(new Date(500000L), card.get("coverageEnd"));
+
+        when(mapper.selectActiveMembership(99L, now)).thenReturn(activeSegment("MONTH", now, next));
+        when(mapper.selectFirstMembershipId(99L)).thenReturn(123456789L);
+        assertEquals("123456789", service.holding(99L, now).get("cardNo"));
+    }
+
+    @Test
     void holdingFlagsExpiringBadgeAndMonthLabelAndClampsRemaining() {
         enableAll();
         Date now = new Date();
@@ -341,6 +362,8 @@ class PlatformPassServiceTest {
         enableAll();
         Map<String, Object> holding = service.holding(99L, new Date());
         assertEquals(false, holding.get("active"));
+        assertFalse(holding.containsKey("cardNo"));
+        verify(mapper, never()).selectFirstMembershipId(anyLong());
         assertNull(holding.get("planCode"));
         assertNull(holding.get("planLabel"));
         assertNull(holding.get("daysTotal"));

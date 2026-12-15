@@ -80,6 +80,8 @@ test('持有中:按钮写续期,有效期取服务端 coverageEnd', () => {
   assert.equal(v.buyLabel, '续买30天 ¥39');
   const t = pp.passView(Object.assign({}, ov, { holding: { active: true, validToText: '2027-12-10', coverageEnd: '2027-12-10 12:00:00' } }), '', 'android', true);
   assert.equal(t.untilText, '2027-12-10', 'OR-047:有效期优先用服务端 validToText');
+  const renewed = pp.passView({ ...ov, holding: { active: true, validToText: '2027-11-10', coverageEndText: '2027-12-10' } }, '', 'android', true);
+  assert.equal(renewed.untilText, '2027-12-10');
 });
 
 test('主题库行:无 id / 名称不出,时长按分钟取整,不编城市', () => {

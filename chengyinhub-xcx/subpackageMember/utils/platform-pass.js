@@ -119,6 +119,7 @@ function passView(o, selected, platform, canVirtual) {
   const monthly = plans[0]
   const priceText = monthly ? yuanFen(monthly.priceFen) : ''
   const count = isNum(ov.libraryCount) ? Number(ov.libraryCount) : null
+  const until = [holding.coverageEndText, holding.validToText].find(v => typeof v === 'string' && v.trim())
   // D-112:卡面字段全部来自 holding(后端 PlatformPassService.putCardFacts),缺一项就不画那一项
   const total = isNum(holding.daysTotal) && Number(holding.daysTotal) > 0 ? Number(holding.daysTotal) : 0
   const left = total && isNum(holding.daysRemaining) ? Math.min(total, Math.max(0, Number(holding.daysRemaining))) : null
@@ -135,8 +136,8 @@ function passView(o, selected, platform, canVirtual) {
     plans: cards,
     selected: sel,
     active,
-    // OR-047:有效期优先用服务端 holding.validToText,缺省回落本地格式化
-    untilText: active ? (typeof holding.validToText === 'string' && holding.validToText.trim() ? holding.validToText.trim() : dateText(holding.coverageEnd || holding.validTo)) : '',
+    // 连续续期显示整段截止时间，旧服务端回落到当前段。
+    untilText: active ? (until ? until.trim() : dateText(holding.coverageEnd || holding.validTo)) : '',
     channel,
     buyLabel: !cards.length ? '暂未开售' : (!channel ? ch.reason : (active ? '续买30天 ' : '开通通行证 ') + priceText),
     buyOff: !cards.length || !channel,

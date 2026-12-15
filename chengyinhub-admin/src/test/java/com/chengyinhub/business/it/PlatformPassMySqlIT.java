@@ -209,6 +209,8 @@ class PlatformPassMySqlIT {
     @Test
     void xpayConfirmActivatesOnceAndRenewalStacks() {
         String a = paidXpay(511L, "MONTH", "it-req-0011");
+        Object card = service.holding(511L, new Date()).get("cardNo");
+        assertNotNull(card);
         // 重复回查不重复开通
         service.confirmXpay(511L, a);
         String b = paidXpay(511L, "YEAR", "it-req-0012");
@@ -221,6 +223,8 @@ class PlatformPassMySqlIT {
                 "续买从上一段到期顺延");
         long monthMs = ms(rows.get(0).get("valid_to")) - ms(rows.get(0).get("valid_from"));
         assertEquals(30L * 86_400_000L, monthMs);
+        assertEquals(card, service.holding(511L, new Date(ms(rows.get(1).get("valid_from")) + 1000)).get("cardNo"));
+        assertNull(service.holding(511L, new Date(ms(rows.get(1).get("valid_to")))).get("cardNo"));
     }
 
     @Test
@@ -323,6 +327,8 @@ class PlatformPassMySqlIT {
     @Test
     void refundRevokesSegmentShiftsLaterOneAndRefundingBlocksCoverage() {
         String first = paidXpay(551L, "MONTH", "it-req-0051");
+        Object card = service.holding(551L, new Date()).get("cardNo");
+        assertNotNull(card);
         String second = paidXpay(551L, "MONTH", "it-req-0052");
         long secondFromBefore = ms(db.queryForObject(
                 "SELECT m.valid_from FROM platform_pass_membership m JOIN platform_pass_order o ON o.id=m.order_id WHERE o.order_no=?",
@@ -330,6 +336,7 @@ class PlatformPassMySqlIT {
         when(xpay.refundOrder(anyString(), eq(first), anyString(), anyLong(), anyLong(), anyString(), anyInt()))
                 .thenReturn(JSONObject.of("errcode", 0));
         assertEquals("REFUNDING", service.requestRefund(first, "it-admin", "测试").get("status"));
+        assertNull(service.holding(551L, new Date()).get("cardNo"));
         assertNull(service.coverage(551L, OFFICIAL_TOPIC, new Date()), "退款中的段不再覆盖");
 
         when(xpay.queryOrder(anyString(), eq(first), anyInt())).thenReturn(remote(first, 5, 3900));
@@ -342,6 +349,7 @@ class PlatformPassMySqlIT {
                 Timestamp.class, second));
         assertTrue(secondFromBefore - secondFromAfter > 29L * 86_400_000L, "后一段前移约一个月");
         assertTrue(secondFromAfter <= System.currentTimeMillis() + 1000, "后一段立即生效");
+        assertEquals(card, service.holding(551L, new Date()).get("cardNo"));
         assertNotNull(service.coverage(551L, OFFICIAL_TOPIC, new Date()), "后一段接上覆盖");
     }
 
