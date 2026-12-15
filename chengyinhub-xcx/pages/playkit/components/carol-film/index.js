@@ -29,11 +29,12 @@ Component({
       this._last = Date.now();
       const clips = [];
       if (door) {
-        clips.push({ name: 'door', url: MEDIA + 'door-' + side + '.mp4' }, { name: 'light', url: MEDIA + 'behind-door.mp4' });
+        clips.push({ name: 'door', url: MEDIA + 'door-' + side + '.mp4' });
         this._placeKey();
       }
-      clips.push({ name: 'montage', url: MEDIA + 'montage-' + side + '.mp4' });
-      this.setData({ poster: door ? MEDIA + 'door-' + side + '.jpg' : '', clips, key: items.hero('key'), landing: door ? MEDIA + 'key-landing-' + side + '.png' : '',
+      if (side === 'A') clips.push({ name: 'light', url: MEDIA + 'light-2027.mp4' });
+      clips.push({ name: 'montage', url: MEDIA + (side === 'A' ? 'shop-2027.mp4' : 'city-2026.mp4') });
+      this.setData({ poster: door ? MEDIA + 'door-' + side + '.jpg' : '', clips, key: items.sprite('key'), landing: door ? MEDIA + 'key-landing-' + side + '.png' : '',
         title: side === 'A' ? '未来之灵' : '过去之灵', date: side === 'A' ? '2027 · 往前看' : '2026 · 回头看' }, () => this._step());
     },
     _placeKey() {
@@ -79,7 +80,8 @@ Component({
           this._stall = next > this._time ? 0 : this._stall + dt;
           if (this._stall >= WATCHDOG) sn.skipMix();   // 慢网降级为静音画面，绝不补播旧配音
           this._time = Math.max(next, this._time);
-          if (this._time >= TEXT_AT) { this.triggerEvent('end'); return; }
+          // 混音的旁白起点只约束最早入场时间。等最后一段画面播完再淡出。
+          if (this._done && this._time >= this._fadeAt + 1.2) { this.triggerEvent('end'); return; }
           this._frame();
         } else this._pauseVideo();
       }
@@ -87,7 +89,7 @@ Component({
     },
     _frame() {
       const t = this._time, d = this.data, clip = d.clips[d.at];
-      if (t > TEXT_AT - 1.2 && !d.fading) this.setData({ fading: true });
+      if (this._done && t >= this._fadeAt && !d.fading) this.setData({ fading: true });
       if (!clip || this._done || this._moving) return;
       if (clip.name === 'door' && t < .9) {
         if (!d.reducedMotion) this._fly(t);
@@ -102,12 +104,19 @@ Component({
     played(e) {
       if (Number(e.currentTarget.dataset.i) !== this.data.at || this._gone) return;
       if (this.data.paused || this._hidden) { this._playing = true; this._pauseVideo(); return; }
-      if (!this.data.visible && e.detail.currentTime > 0) this.setData({ visible: true });
+      const time = e.detail.currentTime;
+      if (!this.data.visible && time > 0) this.setData({ visible: true });
+      if (time >= 3.5 && !this.data.hideTitle && this.data.clips[this.data.at].name === 'montage') this.setData({ hideTitle: true });
     },
     advance(e) {
       const n = this.data.at;
-      if (this._gone || Number(e.currentTarget.dataset.i) !== n || this._moving) return;
-      if (n + 1 >= this.data.clips.length) { this._done = true; return; }
+      if (this._gone || Number(e.currentTarget.dataset.i) !== n || this._moving || this._done) return;
+      if (n + 1 >= this.data.clips.length) {
+        this._playing = false;
+        this._done = true;
+        this._fadeAt = Math.max(TEXT_AT - 1.2, this._time);
+        return;
+      }
       this._moving = true;
       this._playing = false;
       this.setData({ at: n + 1, visible: false, flight: '' }, () => { this._moving = false; });

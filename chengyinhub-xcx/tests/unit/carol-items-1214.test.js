@@ -518,3 +518,56 @@ test('金字只在礼物收起后播放一次，完成票可回原票夹，跨�
     global.getCurrentPages = previousPages
   }
 })
+
+test('票夹先用原封面和玻璃卡带，点击圣诞票开始游戏后才挂载夜景', () => {
+  const wallet = read('subpackageMember/signup/index.wxml')
+  assert.match(wallet, /glassOn && gbgA/)
+  assert.doesNotMatch(wallet, /wallet\.jpg|carolSky/)
+  assert.match(wallet, /<video wx:if="{{carolStage && carolStage < 4 && ticketList\[currentSwiperTicket\]\.wCarol}}" id="skyFilm"/)
+})
+
+test('开门后按年份播放全屏原片，混音过了 15.9 秒也必须等到片尾', () => {
+  const saved = global.wx
+  global.wx = { getWindowInfo: () => ({windowWidth:390, windowHeight:844}), createVideoContext: () => ({ play() {}, pause() {} }) }
+  try {
+    for (const side of ['A', 'B']) {
+      const c = carolComponent('playkit/components/carol-film')
+      c.data.film = { side, door: true, from: { x: 300, y: 80 } }
+      let time = 0, ended = false
+      c.triggerEvent = name => { ended = name === 'end' }
+      function tick(t) { time = t; c._step(); clearTimeout(c._tick) }
+      c.start({ held: () => false, mixTime: () => time })
+      clearTimeout(c._tick)
+      const names = c.data.clips.map(v => v.url.split('/').pop())
+      assert.deepEqual(names, side === 'A'
+        ? ['door-A.mp4', 'light-2027.mp4', 'shop-2027.mp4']
+        : ['door-B.mp4', 'city-2026.mp4'])
+      const advance = i => c.advance({currentTarget:{dataset:{i}}})
+      tick(4.6)
+      advance(0)
+      advance(0)
+      assert.equal(c.data.at, 1)
+      if (side === 'A') {
+        tick(8.4)
+        advance(1)
+        tick(12.2)
+        advance(2)
+        tick(15.1)
+        assert.equal(ended, false)
+        tick(16)
+      } else {
+        tick(16)
+        tick(42.6)
+        assert.equal(ended, false)
+        assert.equal(c.data.fading, false)
+        advance(1)
+        tick(43)
+        assert.equal(c.data.fading, true)
+        assert.equal(ended, false)
+        tick(44)
+      }
+      assert.equal(ended, true)
+    }
+    assert.match(read('pages/playkit/components/carol-film/index.wxml'), /object-fit="cover" muted="{{true}}"/)
+  } finally { global.wx = saved }
+})

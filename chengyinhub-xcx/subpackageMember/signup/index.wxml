@@ -27,10 +27,7 @@
   <!-- 玻璃卡带接管后的背景:两张模糊封面,第二张的不透明度跟着拖动渐变(参考 getBackgroundOpacity) -->
   <image wx:if="{{glassOn && gbgA}}" src="{{gbgA}}" mode="aspectFill" class="ztbg wbg gbg" />
   <image wx:if="{{glassOn && gbgB && gbgB !== gbgA}}" src="{{gbgB}}" mode="aspectFill" class="ztbg wbg gbg" style="opacity: {{gbgMix}};" />
-  <block wx:if="{{ticketList[currentSwiperTicket].wCarol}}">
-    <view class="sky cy-img-ph"><image class="sky cy-img-fade {{imgOn.carolSky ? 'cy-img-fade--on' : ''}}" data-fade-key="carolSky" bindload="onImgFadeLoad" mode="aspectFill" src="{{ticketList[currentSwiperTicket].wCarol}}wallet.jpg"/></view>
-    <video wx:if="{{carolStage && carolStage < 4}}" id="skyFilm" class="sky sky-film {{skyReady ? 'sky-live' : ''}}" src="{{ticketList[currentSwiperTicket].wCarol}}opening-v2.mp4" poster="{{ticketList[currentSwiperTicket].wCarol}}wallet.jpg" autoplay muted="{{skyMuted || skyPaused}}" bindpause="toggleCarol" bindended="finishCarol" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" binderror="finishCarol" bindtimeupdate="onSkyTime" />
-  </block>
+  <video wx:if="{{carolStage && carolStage < 4 && ticketList[currentSwiperTicket].wCarol}}" id="skyFilm" class="sky sky-film {{skyReady ? 'sky-live' : ''}}" src="{{ticketList[currentSwiperTicket].wCarol}}opening-v2.mp4" autoplay muted="{{skyMuted || skyPaused}}" bindpause="toggleCarol" bindended="finishCarol" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" binderror="finishCarol" bindtimeupdate="onSkyTime" />
   <view class="signup-scrim wmask"></view>
   <!-- 业主 2026-12-13 玻璃卡带(参考 rit3zh/expo-glass-carousel):背景模糊 / 卡面 / 两侧透镜都在这张 WebGL 画布上(glass-deck.js)。
        画布只占卡带那一条、透明,背景仍是下面两层模糊图;图读完才接管(glassOn),未接管或翻到背面时移出屏(glassAway)。
