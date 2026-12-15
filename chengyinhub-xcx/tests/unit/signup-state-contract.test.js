@@ -91,9 +91,9 @@ test('颂歌开场按媒体时间融票，切后台取消，失败或重复回�
     if (mode === 'hide') page.onHide()
     page.finishCarol({ type: mode === 'end' ? 'ended' : 'error' })
     page.finishCarol()
-    const events = []
-    if (sandbox.navigations.length) sandbox.navigations[0].success({ eventChannel: { emit(...args) { events.push(args) } } })
-    assert.deepEqual(events, mode === 'end' ? [['carolLead', '1001']] : [])
+    assert.equal(!!page._playedIntro, mode === 'end')
+    if (sandbox.navigations.length) sandbox.navigations[0].fail()
+    assert.equal(!!page._playedIntro, false)
     assert.equal(sandbox.navigations.length, mode === 'hide' ? 0 : 1)
   }
 })

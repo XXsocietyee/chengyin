@@ -116,6 +116,7 @@ Page({
   },
 
   onShow() {
+    this._playedIntro = false;
     this._lightStart();
     const rm = readReducedMotion();
     if (this.data.reduced !== rm) { this.setData({ reduced: rm }); this._glassSync(); }
@@ -284,9 +285,8 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    wx.navigateTo({ url: target.url, success: ({ eventChannel }) => {
-      if (lead && eventChannel) eventChannel.emit('carolLead', this._walletOwner);
-    }, complete: () => { setTimeout(() => { this._navigating = false; }, 600); } });
+    this._playedIntro = !!lead;
+    wx.navigateTo({ url: target.url, fail: () => { this._playedIntro = false; }, complete: () => { setTimeout(() => { this._navigating = false; }, 600); } });
   },
 
   // FE-19 票夹直连 play(主题/城市路线 ownerType=1):带 topicId + registrationId(供 play 出示入场码)

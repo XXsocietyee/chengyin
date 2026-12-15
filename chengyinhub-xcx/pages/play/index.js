@@ -684,9 +684,10 @@ Page({
     this._entryLayer = options.layer === 'scoring' ? String(options.sessionId || '*') : ''; // 我的申诉点一行:落到本局成绩全屏层
     // M2 自玩:onLoad 收 topicId||activityId(自玩会话走 topicId,场次会话走 activityId)
     this._soundMember = this._playMember(); const sound = soundPrefs.read(this._soundMember);   // 背景音乐 / 旁白:按账号的本机偏好
-    if (options.entry === 'ticket' && xmasPlay.isCarol(options.topicId) && this.getOpenerEventChannel) {
-      const ch = this.getOpenerEventChannel();
-      if (ch && ch.once) ch.once('carolLead', owner => { this._carolLead = owner === this._soundMember && sound.voiceOn; });
+    if (options.entry === 'ticket' && xmasPlay.isCarol(options.topicId) && sound.voiceOn && typeof getCurrentPages === 'function') {
+      // navigateTo 的 success 可能晚于新页 onReady，首章同步取上一页的开场状态。
+      const stack = getCurrentPages(), wallet = stack[stack.length - 2];
+      this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember);
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
