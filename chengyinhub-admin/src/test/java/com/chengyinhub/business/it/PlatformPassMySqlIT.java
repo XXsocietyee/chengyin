@@ -239,12 +239,13 @@ class PlatformPassMySqlIT {
     }
 
     @Test
-    void publishedSourcesAreCoveredRegardlessOfLifecycleOrSelfPlayAndUnpublishedAreRejected() {
+    void publishedSourcesOnlyCoverCurrentlyClaimableSelfPlay() {
         paidXpay(531L, "MONTH", "it-req-0031");
         Date now = new Date();
         for (long topicId : PUBLIC_TOPICS) {
             assertEquals(1, mapper.isPublishedTopic(topicId));
-            assertNotNull(service.coverage(531L, topicId, now));
+            assertEquals(CLAIMABLE_TOPICS.contains(topicId), service.coverage(531L, topicId, now) != null,
+                    "Only active self-play offers can be claimed: " + topicId);
         }
         List<Long> rejected = List.of(DRAFT_TOPIC, UNLISTED_TOPIC, TEMPLATE_TOPIC, DELETED_TOPIC);
         for (long topicId : rejected) {
@@ -254,16 +255,18 @@ class PlatformPassMySqlIT {
         List<Long> requested = List.of(OFFICIAL_TOPIC, MEMBER_TOPIC, CLUB_TOPIC, NO_SELF_PLAY_TOPIC, CLOSED_TOPIC,
                 DRAFT_TOPIC, UNLISTED_TOPIC, TEMPLATE_TOPIC, DELETED_TOPIC);
         assertEquals(PUBLIC_TOPICS, Set.copyOf(mapper.selectPublishedTopicIds(requested)));
-        assertEquals(PUBLIC_TOPICS, service.coveredTopics(531L, requested, now));
+        assertEquals(CLAIMABLE_TOPICS, service.coveredTopics(531L, requested, now));
         assertNull(service.coverage(532L, OFFICIAL_TOPIC, now), "An active pass is required");
 
         Map<String, Object> catalog = service.library(531L, null, 50);
         assertEquals(PUBLIC_TOPICS, libraryIds(catalog));
         for (Map<String, Object> row : libraryRows(catalog)) {
+            assertEquals(CLAIMABLE_TOPICS.contains(row.get("topicId")), row.get("passIncluded"));
             assertEquals(CLAIMABLE_TOPICS.contains(row.get("topicId")), row.get("passCovered"),
                     "Broad published policy alone does not make a self-play claim currently available");
         }
         assertEquals(Boolean.FALSE, catalog.get("covered"));
+        assertEquals(CLAIMABLE_TOPICS.size(), mapper.countIncludedLibrary(Set.of(), now));
         assertEquals(5, mapper.countLibrary(Set.of()));
         assertEquals(Set.of(CLUB_TOPIC, CLOSED_TOPIC), libraryIds(service.library(531L, 2, 50)), "Product type still filters the catalog");
     }
