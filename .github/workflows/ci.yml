@@ -53,7 +53,8 @@ jobs:
       backend_modules: ${{ steps.impact.outputs.backend_modules }}
       mini_shards: ${{ steps.impact.outputs.mini_shards }}
       backend: ${{ steps.filter.outputs.backend }}
-      ui: ${{ steps.filter.outputs.ui }}
+      # 发布 PR 即使未改后台也要在 PR 内提供两项必需的后台检查。
+      ui: ${{ startsWith(github.head_ref, 'release/') || steps.filter.outputs.ui }}
       xcx: ${{ steps.filter.outputs.xcx }}
       dependency: ${{ steps.filter.outputs.dependency }}
       migration: ${{ steps.filter.outputs.migration }}
