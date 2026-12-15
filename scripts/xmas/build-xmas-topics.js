@@ -428,7 +428,7 @@ function templateConfig(story, n, early) {
   return { schemaVersion: 1, photoCheck: { enabled: true, mode: 'RECORD', title: clip(t.name, 64), cardTitle: clip('圣诞寻树 · ' + n.badge, 64), cardStyle: 'foil',
     shotNote: clip(t.photo || '站到最好的位置，把整棵树拍进来', 120), requirement: clip(story.photoReq, 60),
     maxTries: 3, fallback: 'pass', allowSkip: true, recordSkip: true, keepsake: true, xp: 0 },
-  outcomeRules: { version: 1, pass: { reply: n.leave } } };
+  outcomeRules: { version: 1, pass: { reply: n.leave }, fail: { reply: '没拍好也没关系，换个角度再拍一张；实在拍不了就跳过，故事照样往下讲。' } } };
 }
 
 function buildSql(data, routes) {
@@ -500,24 +500,21 @@ function buildSql(data, routes) {
         { title: '圣诞寻树 · ' + st.reward.name, when: [{ op: 'HAS_TAG', value: TAG_FUTURE }] },
         { title: '圣诞寻树 · ' + st.reward2.name, fallback: true },
       ] } };
+    // 结果卡不支持 HAS_TAG，两个结局由 journey 选择。
     const runtime = { schemaVersion: 1, capacity: 0,
-      endings: [
-        { id: 'xmas_future', title: b.endings[0].name, summary: st.reward.name + ' · ' + st.reward.line, when: [{ op: 'HAS_TAG', value: TAG_FUTURE }], success: true, priority: 1 },
-        { id: 'xmas_past', title: b.endings[1].name, summary: st.reward2.name + ' · ' + st.reward2.line, fallback: true, success: true },
-      ],
       card: { cover: plateUrl(PLATES.card), fields: ['ending', 'story'] } };
     L.push('-- ===== ' + city.name + ' · ' + route.name + '（' + route.id + '，topic ' + T + '）=====');
     L.push('INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,');
     L.push('       total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,');
     L.push('       merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,');
     L.push('       fee_platform_rate, selling_started_at, sale_end_at, end_date,');
-    L.push('       look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, create_by, create_time)');
+    L.push('       look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)');
     L.push('SELECT ' + [T, MEMBER_ID, 1, 1, sqlStr(ADCODE[city.id]), sqlStr(topicName()), sqlStr(subtitle),
       sqlStr(topicDescription(st, city, route, b)), sqlStr(clip(addressName(city, route, fr), 200)),
       Math.max(route.mins, b.storyMin) * 60, Number(route.km).toFixed(2), b.nodes.length, b.nodes.length, sqlStr(coverUrl), "'0'", 0, 0, 0,
       0, 1, PRICE, 'NULL', sqlStr('圣诞寻树 · ' + city.name), sqlStr(plateUrl(PLATES.cover)), 3, 0,
       "'0.0000'", sqlStr(SALE_FROM), sqlStr(SALE_TO), sqlStr(SALE_TO),
-      sqlJson(LOOK), sqlJson(journey), sqlJson(runtime), sqlJson(runtime), sqlStr(SEED_TAG), now].join(', '));
+      sqlJson(LOOK), sqlJson(journey), sqlJson(runtime), sqlJson(runtime), 1, 1, sqlStr(SEED_TAG), now].join(', '));
     L.push('  FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic WHERE id=' + T + ');');
     L.push('INSERT INTO product_role (topic_id, slot, entity_type, entity_id, status)');
     L.push("SELECT " + T + ", 'CONTENT', 'PLATFORM', NULL, 1 FROM seed_xmas_one");
@@ -537,7 +534,7 @@ function buildSql(data, routes) {
       const tx = n.choice ? choiceTexts(data, b, n) : nodeTexts(city, n);
       const t = n.tree;
       const [lng, lat] = n.choice ? [tx.lng, tx.lat] : toMap(city.id, t.lng, t.lat);
-      const title = n.choice ? '圣诞寻树 · ' + route.id + ' · 选择' : '圣诞寻树 · ' + route.id + ' · ' + String(n.i + 1).padStart(2, '0') + ' ' + short(t);
+      const title = n.choice ? tx.name : '圣诞寻树 · ' + (n.badge || short(t));
       L.push('INSERT INTO cms_member_template (id, member_id, title, description, img_url, players, usage_location, required_materials, duration,');
       L.push('       difficulty, is_sync, rule_instructions, validation_method, feedback_text, story_text, medal_name, photo_require_desc,');
       L.push('       advanced_config_json, xp_value, status, publish_status, draft_status, check_status, del_flag, create_by, create_time)');
