@@ -189,7 +189,7 @@ const read = (p) => fs.readFileSync(path.join(XCX, p), 'utf8')
 test('通行证第六轮：金钥匙和钢卡分态，底部保留同意勾选与购买按钮', () => {
   const wxml = read('subpackageMember/market/membership/index.wxml')
   const css = read('subpackageMember/market/membership/index.wxss')
-  assert.equal(JSON.parse(read('subpackageMember/market/membership/index.json')).navigationBarTitleText, '城瘾30天通行证')
+  assert.equal(JSON.parse(read('subpackageMember/market/membership/index.json')).navigationBarTitleText, '城瘾通行证')
   assert.match(wxml, /class="pp__h" wx:if="\{\{view\.untilText\}\}">有效期至 \{\{view\.untilText\}\}/, '有效期只写服务端给的')
   assert.match(wxml, /class="pp__key pp__seal" wx:if="\{\{!keyReady\}\}"/, '跨分包钥匙加载完前保留徽章')
   assert.match(wxml, /<cy-pass-hero [^>]+bind:ready="keyLoaded"/)

@@ -48,7 +48,6 @@ Page({
     page: 0,
     holder: '',
     cardNo: '',
-    price: '',
     sheet: '',
     arrived: false,
     settled: false,
@@ -123,14 +122,13 @@ Page({
       if (!isBizOk(ov) || !ov.data) { this.setData({ state: 'error' }); return }
       this._overview = ov.data
       const view = pp.passView(ov.data, '', this._platform, this._canVirtual)
-      const month = (Array.isArray(ov.data.plans) ? ov.data.plans : []).find(p => p && p.planCode === 'MONTH')
       const holding = ov.data.holding || {}
       const arrived = !!(view.active && this._fromReveal)
       this._fromReveal = false
       this.setData({
         state: 'ready', view, arrived, settled: this.data.reduced,
-        period: view.active ? (view.card.progress ? view.card.progress.total : 0) : 30,
-        price: month ? pp.yuanFen(month.priceFen) : '',
+        period: view.active ? (view.card.progress ? view.card.progress.total : 0) : view.days || 0,
+        agreed: false, agreeAlert: false,
         holder: view.active && app.getNickname ? app.getNickname() || '' : '',
         cardNo: view.active && holding.cardNo ? String(holding.cardNo) : ''
       })
@@ -224,6 +222,14 @@ Page({
     })
   },
 
+  onPlan(e) {
+    const code = e.currentTarget.dataset.code
+    if (this.data.buying || this.data.view.selected === code || !this._overview) return
+    const view = pp.passView(this._overview, code, this._platform, this._canVirtual)
+    if (view.selected !== code) return
+    this._confirmOrderNo = ''
+    this.setData({ view, period: view.active ? this.data.period : view.days, agreed: false, agreeAlert: false, buyError: '' })
+  },
   onAgree(e) {
     const checked = !!(e && e.detail && e.detail.checked)
     this.setData({ agreed: checked, agreeAlert: false })
@@ -239,7 +245,7 @@ Page({
     this._confirmOrderNo = ''
     // 同一次购买意图(套餐不变)重试沿用同一个 requestId,服务端按它幂等,不会重复下单
     if (!this._intent || this._intent.plan !== v.selected || this._intent.owner !== session.memberId(app)) this._intent = { plan: v.selected, requestId: payFlow.newRequestId(), owner: session.memberId(app) }
-    const task = payFlow.purchase({ request, wx }, v.selected, v.channel, { requestId: this._intent.requestId })
+    const task = payFlow.purchase({ request, wx }, v.selected, v.channel, { requestId: this._intent.requestId, priceFen: v.priceFen, validDays: v.days })
     this._payTask = task
     task.then((r) => {
       if (this._unloaded) return

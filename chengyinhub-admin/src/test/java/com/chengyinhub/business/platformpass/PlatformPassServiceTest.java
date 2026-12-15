@@ -1303,7 +1303,12 @@ class PlatformPassServiceTest {
     void overviewListsShortTermsWithoutChangingSaleState() {
         enableAll();
         Map<String, Object> year = plan("YEAR", 1, "prod_year");
-        when(mapper.selectOnSalePlans()).thenReturn(List.of(year));
+        when(mapper.selectOnSalePlans()).thenReturn(List.of(year, plan("MONTH", 1, "")));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> plans = (List<Map<String, Object>>) service.overview(null).get("plans");
+        assertEquals(true, plans.get(0).get("xpayReady"));
+        assertEquals(false, plans.get(1).get("xpayReady"));
+        assertFalse(plans.get(0).containsKey("xpay_product_id"));
         @SuppressWarnings("unchecked")
         List<String> terms = (List<String>) service.overview(null).get("terms");
         assertTrue(terms.contains("不自动续费"));

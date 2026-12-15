@@ -21,6 +21,9 @@
 .pp__dot:last-child { transform-origin: left; }
 .pp__dot.selected { transform: scaleX(1); opacity: 1; }
 .pp__foot { flex: none; }
+.pp__plans { display: flex; padding: 6rpx; margin-bottom: var(--cy-space-2); background: var(--cy-color-bg-surface-subtle); border-radius: var(--cy-radius-pill); }
+.pp__plan { flex: 1; line-height: 88rpx; text-align: center; color: var(--cy-text-body); font-size: var(--cy-type-body); border-radius: var(--cy-radius-pill); transition: var(--cy-tr-press); }
+.pp__plan.is-on { color: var(--cy-color-text-inverse); background: var(--cy-color-text-primary); font-weight: 650; }
 .pp__pill { min-height: 104rpx; padding: 0 20rpx; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-card-title); font-weight: 650; text-align: center; background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }
 .pp__pill.is-off { opacity: .65; }
 .pp__secondary { margin-top: 20rpx; color: var(--cy-color-text-primary); background: var(--cy-comp-sheet-bg); }

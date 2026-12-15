@@ -111,6 +111,7 @@ public class PlatformPassService {
             plan.put("title", p.get("title"));
             plan.put("priceFen", num(p.get("price_fen")));
             plan.put("validDays", num(p.get("valid_days")));
+            plan.put("xpayReady", !blank(p.get("xpay_product_id")));
             plans.add(plan);
         }
         out.put("plans", plans);

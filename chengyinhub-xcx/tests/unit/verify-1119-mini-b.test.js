@@ -255,7 +255,7 @@ test('OR-018 / OR-026 / OR-047 / OR-048:通行证视图词表与定稿文案', (
   assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39')
   assert.equal(pp.passView(ov, '', 'ios', true).plans[0].price, '首发价 ¥39')
   const wxml = read('subpackageMember/market/membership/index.wxml')
-  assert.equal(JSON.parse(read('subpackageMember/market/membership/index.json')).navigationBarTitleText, '城瘾30天通行证')
+  assert.equal(JSON.parse(read('subpackageMember/market/membership/index.json')).navigationBarTitleText, '城瘾通行证')
   assert.doesNotMatch(wxml, /持证 ¥0/)
 })
 

@@ -51,7 +51,7 @@
           <text class="pp__eb">{{page ? '可玩主题' : '城瘾通行证'}}</text>
           <text class="pp__h">{{page && covers.length ? '开通后，这些主题 ¥0' : view.count !== null ? view.count + ' 个主题，全部可玩' : '查看包含主题'}}</text>
           <view class="pp__desc" wx:if="{{page}}">查看开通后解锁的全部内容<cy-icon name="chevron-right" size="28" /></view>
-          <text class="pp__desc" wx:else>{{price ? price + ' · ' : ''}}30 天 · 不自动续费</text>
+          <text class="pp__desc" wx:else>{{view.days ? view.price + ' · ' + view.days + ' 天 · ' : ''}}不自动续费</text>
         </view>
         <view class="pp__dots" bindtap="flip" aria-role="button" aria-label="切换至{{page ? '通行证' : '可玩主题'}}" hover-class="cy-pressed" hover-stay-time="80">
           <view class="pp__dot {{!page ? 'selected' : ''}}"></view><view class="pp__dot {{page ? 'selected' : ''}}"></view>
@@ -59,14 +59,17 @@
       </block>
     </view>
     <view class="pp__foot" wx:if="{{state === 'ready' && view.enabled}}">
+      <view class="pp__plans" wx:if="{{view.plans.length > 1}}">
+        <view wx:for="{{view.plans}}" wx:key="code" class="pp__plan {{item.on ? 'is-on' : ''}}" data-code="{{item.code}}" bindtap="onPlan" aria-role="button" aria-pressed="{{item.on}}" hover-class="cy-pressed">{{item.code === 'MONTH' ? '月卡' : '年卡'}} · {{item.price}}</view>
+      </view>
       <view class="pp__error" wx:if="{{buyError}}" bindtap="goOrder" aria-role="button" aria-label="{{buyError}}" hover-class="cy-pressed" hover-stay-time="80"><cy-inline-error kind="field" title="{{buyError}}" /></view>
       <block wx:if="{{view.active}}">
         <view class="pp__pill" bindtap="goLibrary" aria-role="button" aria-label="进入可玩主题库" hover-class="cy-pressed" hover-stay-time="80">进入可玩主题库</view>
-        <view class="pp__pill pp__secondary" bindtap="openSheet" data-sheet="renew" aria-role="button" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{view.buyOff ? view.buyLabel : '续 30 天 ' + price}}</view>
+        <view class="pp__pill pp__secondary" bindtap="openSheet" data-sheet="renew" aria-role="button" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{view.buyOff ? view.buyLabel : '续 ' + view.days + ' 天 ' + view.price}}</view>
       </block>
       <block wx:else>
         <cy-consent-check wx:if="{{view.plans.length}}" class="pp__agree" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
-        <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '开通 ' + price}}</view>
+        <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '开通 ' + view.price}}</view>
       </block>
     </view>
     <view class="pp__links" wx:if="{{state === 'ready' || state === 'error'}}">
@@ -84,7 +87,7 @@
       </view>
       <text class="pp__name">城瘾通行证</text>
       <text class="pp__intro" wx:if="{{view.active}}">{{view.untilText ? '即日起至 ' + view.untilText : '有效期内'}}，可直接进入以下主题，无需另购门票。</text>
-      <text class="pp__intro" wx:else>开通后 30 天内，以下主题无需单独购票。到期后不自动续费。</text>
+      <text class="pp__intro" wx:else>通行证有效期内，以下主题无需单独购票。到期后不自动续费。</text>
       <text class="pp__section">免费畅玩{{view.count !== null ? ' · ' + view.count + ' 个主题' : ''}}</text>
       <cy-error wx:if="{{coverError}}" title="主题加载失败" retry="重试" bind:retry="retryCovers" />
       <scroll-view wx:else scroll-x enhanced show-scrollbar="{{false}}" class="pp__rail">
@@ -113,7 +116,7 @@
       <view wx:else class="pp__pill" bindtap="closeSheet" aria-role="button" aria-label="返回开通页" hover-class="cy-pressed" hover-stay-time="80">返回开通页</view>
     </view>
   </cy-sheet>
-  <cy-sheet show="{{sheet === 'terms' || sheet === 'renew'}}" title="{{sheet === 'renew' ? '续 30 天' : '购买须知'}}" footer="{{sheet === 'renew'}}" closable bind:close="closeSheet">
+  <cy-sheet show="{{sheet === 'terms' || sheet === 'renew'}}" title="{{sheet === 'renew' ? '续 ' + view.days + ' 天' : '购买须知'}}" footer="{{sheet === 'renew'}}" closable bind:close="closeSheet">
     <view class="pp__sh">
       <view class="mk-group">
         <view class="mk-row" wx:if="{{view.active && view.card.planLabel}}"><text class="mk-row__title">{{view.card.planLabel}}</text><text class="mk-row__sub">{{view.card.badge}}</text></view>
@@ -125,7 +128,7 @@
     <view slot="footer" wx:if="{{sheet === 'renew'}}">
       <cy-inline-error wx:if="{{buyError}}" kind="field" title="{{buyError}}" />
       <cy-consent-check wx:if="{{view.plans.length}}" checked="{{agreed}}" alert="{{agreeAlert && !agreed}}" text="已阅读并同意购买须知：不自动续费、退款为整单" bind:change="onAgree" />
-      <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '微信支付 ' + price}}</view>
+      <view class="pp__pill {{view.buyOff || buying ? 'is-off' : ''}}" bindtap="onBuy" aria-role="button" aria-disabled="{{view.buyOff || buying}}" aria-label="{{view.buyLabel}}" hover-class="cy-pressed" hover-stay-time="80">{{buying ? '处理中…' : view.buyOff ? view.buyLabel : '微信支付 ' + view.price}}</view>
     </view>
   </cy-sheet>
   <!-- 礼品:在售的可送好友的商品(点进商品页购买)+ 我送出的 / 我领取的 -->

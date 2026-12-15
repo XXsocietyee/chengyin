@@ -1,6 +1,6 @@
 {
   "navigationStyle": "custom",
-  "navigationBarTitleText": "城瘾30天通行证",
+  "navigationBarTitleText": "城瘾通行证",
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
   "usingComponents": {
