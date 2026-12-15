@@ -279,14 +279,14 @@ Page({
   },
 
   /* 双击只进一次:navigateTo 在途及落地后的 600ms 内再点直接忽略(减动效路径没有 entering 锁) */
-  _openTicket(item, kind, lead) {
+  _openTicket(item, kind) {
     if (this._navigating) return;
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    this._playedIntro = !!lead;
-    wx.navigateTo({ url: target.url, fail: () => { this._playedIntro = false; }, complete: () => { setTimeout(() => { this._navigating = false; }, 600); } });
+    wx.navigateTo({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
+      fail: () => { this._playedIntro = false; } });
   },
 
   // FE-19 票夹直连 play(主题/城市路线 ownerType=1):带 topicId + registrationId(供 play 出示入场码)
@@ -422,7 +422,8 @@ Page({
     clearTimeout(this._goTimer);
     this.setData({ carolStage: 4 }, () => {
       if (!this.data.entering || this._unloaded || this._walletOwner !== walletOwner()) return;
-      this._openTicket(item, 'topic', e && e.type === 'ended' && !this.data.skyMuted);
+      this._playedIntro = !!e && e.type === 'ended' && !this.data.skyMuted;
+      this._openTicket(item, 'topic');
       this._goTimer = setTimeout(() => {
         if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
       }, 400);
