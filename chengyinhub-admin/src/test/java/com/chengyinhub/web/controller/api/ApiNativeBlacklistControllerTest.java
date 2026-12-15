@@ -4,7 +4,11 @@ import com.chengyinhub.business.domain.ImBlock;
 import com.chengyinhub.business.mapper.AuthorWriteReceiptMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
-import com.chengyinhub.business.service.support.NativeBlacklistService;
+import com.chengyinhub.business.service.impl.ImServiceImpl;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import com.chengyinhub.framework.web.exception.GlobalExceptionHandler;
 import java.util.UUID;
 import java.util.concurrent.Executors;
@@ -37,7 +41,7 @@ class ApiNativeBlacklistControllerTest {
     private JdbcTemplate jdbc;
     private MockMvc mvc;
     private Long viewer = 1L;
-    private NativeBlacklistService service;
+    private ImServiceImpl service;
     private TransactionTemplate transaction;
     private ImBlockMapper blocks;
     private AuthorWriteReceiptService receipts;
@@ -65,10 +69,31 @@ class ApiNativeBlacklistControllerTest {
     }
 
     private void install(ImBlockMapper mapper) {
-        service = new NativeBlacklistService(mapper, receipts);
-        mvc = MockMvcBuilders.standaloneSetup(new ApiNativeBlacklistController(service) {
+        service = new ImServiceImpl();
+        ReflectionTestUtils.setField(service, "blockMapper", mapper);
+        ReflectionTestUtils.setField(service, "authorWriteReceipts", receipts);
+        ApiImController controller = new ApiImController() {
             @Override public Long getAppUserId() { return viewer; }
-        }).setControllerAdvice(new GlobalExceptionHandler()).build();
+        };
+        ReflectionTestUtils.setField(controller, "imService", service);
+        mvc = MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test void originalImRoutesAndNewBlacklistRoutesRemainDistinct() throws Exception {
+        var handlers = mvc.getDispatcherServlet().getWebApplicationContext().getBean(RequestMappingHandlerMapping.class);
+        var routes = handlers.getHandlerMethods().keySet().stream().flatMap(mapping ->
+                mapping.getPatternValues().stream().map(path -> mapping.getMethodsCondition().getMethods() + " " + path))
+                .collect(Collectors.toSet());
+        assertEquals(Set.of("[POST] /api/im/conversations", "[POST] /api/im/messages", "[POST] /api/im/send",
+                "[POST] /api/im/send-receipt", "[POST] /api/im/read", "[POST] /api/im/delete", "[POST] /api/im/mute",
+                "[POST] /api/im/unread-total", "[POST] /api/im/start", "[POST] /api/im/block", "[POST] /api/im/unblock",
+                "[POST] /api/im/report", "[GET] /api/native/blacklist/list", "[GET] /api/native/blacklist/current",
+                "[GET] /api/native/blacklist/receipt", "[POST] /api/native/blacklist/unblock",
+                "[POST] /api/native/blacklist/settle"), routes);
+        mvc.perform(post("/api/im/unblock").param("target_member_id", "2")).andExpect(jsonPath("$.code").value(200));
+        mvc.perform(get(ROOT + "current").param("peer_id", "2")).andExpect(jsonPath("$.data.blocked").value(false));
+        viewer = 2L;
+        mvc.perform(get(ROOT + "current").param("peer_id", "1")).andExpect(jsonPath("$.data.block_id").value(7));
     }
 
     @Test void listShowsOnlyMyOutgoingEdgesAndPublicNames() throws Exception {
@@ -155,7 +180,9 @@ class ApiNativeBlacklistControllerTest {
 
     @Test void missingSessionCannotReadOrWriteEvenWithSuppliedViewer() throws Exception {
         SecurityContextHolder.clearContext();
-        MockMvc anonymous = MockMvcBuilders.standaloneSetup(new ApiNativeBlacklistController(service))
+        ApiImController controller = new ApiImController();
+        ReflectionTestUtils.setField(controller, "imService", service);
+        MockMvc anonymous = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         anonymous.perform(get(ROOT + "list").param("cursor", "0").param("viewer_id", "1"))
                 .andExpect(jsonPath("$.code").value(401));

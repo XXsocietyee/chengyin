@@ -1,5 +1,7 @@
 package com.chengyinhub.business.service.impl;
 
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -52,6 +54,8 @@ import com.chengyinhub.business.service.ISystemNotificationIntentService;
 import com.chengyinhub.business.service.IUmsMemberService;
 import com.chengyinhub.business.service.IWxContentSecurityService;
 import com.chengyinhub.business.service.IWxContentCallbackInboxService;
+import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
+import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.business.service.support.CanonicalDigest;
 
@@ -74,6 +78,10 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private ImPollMapper pollMapper;
     @Autowired
     private ImBlockMapper blockMapper;
+    @Autowired
+    private AuthorWriteReceiptService authorWriteReceipts;
+    private static final String BLACKLIST_OPERATION = "IM_BLACKLIST_UNBLOCK";
+    private static final int BLACKLIST_PAGE_SIZE = 50;
     @Autowired
     private IUmsMemberService umsMemberService;
     @Autowired
@@ -1450,6 +1458,111 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             return;
         }
         blockMapper.deleteImBlock(memberId, targetMemberId);
+    }
+
+    @Override
+    public Map<String, Object> blacklistPage(Long actor, long cursor) {
+        requireBlockViewer(actor);
+        if (cursor < 0) throw invalidBlockCommand();
+        List<Map<String, Object>> rows = blockMapper.selectOwnedPage(actor, cursor, BLACKLIST_PAGE_SIZE + 1);
+        boolean more = rows.size() > BLACKLIST_PAGE_SIZE;
+        Map<String, Object> page = new HashMap<>();
+        page.put("viewer_id", actor);
+        page.put("items", more ? rows.subList(0, BLACKLIST_PAGE_SIZE) : rows);
+        page.put("has_more", more);
+        if (more) page.put("next_cursor", rows.get(BLACKLIST_PAGE_SIZE - 1).get("block_id"));
+        page.put("write_enabled", true);
+        return page;
+    }
+
+    @Override
+    public Map<String, Object> blacklistCurrent(Long actor, long peer) {
+        requireBlockPeer(actor, peer);
+        ImBlock row = blockMapper.selectOne(actor, peer);
+        Map<String, Object> result = new HashMap<>();
+        result.put("viewer_id", actor);
+        result.put("peer_id", peer);
+        result.put("blocked", row != null);
+        if (row != null) result.put("block_id", row.getId());
+        return result;
+    }
+
+    @Override
+    public Object blacklistReceipt(Long actor, long peer, long expected, String requestId) {
+        String hash = unblockFingerprint(actor, peer, expected, requestId);
+        Map<String, Object> result = authorWriteReceipts.receipt(actor, BLACKLIST_OPERATION, requestId);
+        if ("UNKNOWN".equals(result.get("state"))) {
+            return unblockResult(actor, peer, expected, requestId, hash, null);
+        }
+        if (!(result.get("response") instanceof AjaxResult response)
+                || !(response.get("data") instanceof Map<?, ?> data) || !hash.equals(data.get("payload_hash"))) {
+            throw new ServiceException("原请求号对应的内容不一致", 409);
+        }
+        return data;
+    }
+
+    // 原请求和结算竞争同一事务回执。先结算时只封存拒绝结果，不重试删除。
+    @Override
+    public AjaxResult resolveUnblock(Long actor, Map<String, Object> body, String reason, boolean settle) {
+        requireBlockViewer(actor);
+        if (!(settle ? "SELF_CONFIRMED_SETTLE" : "SELF_CONFIRMED_UNBLOCK").equals(reason)
+                || !body.keySet().equals(Set.of("peer_id", "expected_block_id", "request_id"))
+                || !(body.get("request_id") instanceof String requestId)) throw invalidBlockCommand();
+        long peer = blockInteger(body.get("peer_id"));
+        long expected = blockInteger(body.get("expected_block_id"));
+        String hash = unblockFingerprint(actor, peer, expected, requestId);
+        return authorWriteReceipts.execute(actor, BLACKLIST_OPERATION, requestId, hash, () -> {
+            String result;
+            if (settle) result = "FINALIZED_WITHOUT_CHANGE";
+            else if (blockMapper.deleteOwnedVersion(actor, peer, expected) == 1) result = "UNBLOCKED";
+            else result = blockMapper.selectOne(actor, peer) == null ? "BLOCK_ABSENT" : "BLOCK_CHANGED";
+            return AjaxResult.success(unblockResult(actor, peer, expected, requestId, hash, result));
+        });
+    }
+
+    private static Map<String, Object> unblockResult(long actor, long peer, long expected, String requestId,
+                                                String hash, String reason) {
+        Map<String, Object> result = new HashMap<>();
+        result.put("viewer_id", actor);
+        result.put("peer_id", peer);
+        result.put("expected_block_id", expected);
+        result.put("request_id", requestId);
+        result.put("action", "UNBLOCK");
+        result.put("payload_hash", hash);
+        result.put("outcome", reason == null ? "UNKNOWN" : "UNBLOCKED".equals(reason) ? "APPLIED" : "REJECTED");
+        if (reason != null) result.put("reason", reason);
+        return result;
+    }
+
+    private static String unblockFingerprint(Long actor, long peer, long expected, String requestId) {
+        requireBlockPeer(actor, peer);
+        if (expected <= 0 || requestId == null
+                || !requestId.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}")) throw invalidBlockCommand();
+        String text = "native-blacklist-v1\n" + peer + "\n" + expected;
+        try {
+            return HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static long blockInteger(Object value) {
+        if (!(value instanceof Integer || value instanceof Long)) throw invalidBlockCommand();
+        return ((Number) value).longValue();
+    }
+
+    private static void requireBlockViewer(Long actor) {
+        if (actor == null || actor <= 0) throw new ServiceException("请先登录", 401);
+    }
+
+    private static void requireBlockPeer(Long actor, long peer) {
+        requireBlockViewer(actor);
+        if (peer <= 0 || peer == actor) throw invalidBlockCommand();
+    }
+
+    private static ServiceException invalidBlockCommand() {
+        return new ServiceException("黑名单请求参数无效", 400);
     }
 
     @Override
