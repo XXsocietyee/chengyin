@@ -5425,6 +5425,7 @@ Page({
       description: n.description || n.question || '',
       imgUrl: n.imgUrl || '',
       imgHidden: !n.imgUrl && n.imgHidden === true,          // F07:服务端遮掉的后续站照片,展示点改放剪影占位
+      imgCredit: n.imgUrl ? n.imgCredit || '' : '',
       ...this._stationPhotos(n),                             // 站点 / 玩法配图兜底链(pages/play/utils/station-image.js):无图时退章节图 → 路线封面 → 纹理底
       businessTime: n.businessTime || '',
       openStatus: n.openStatus || '',                       // S4 服务端营业态三态(营业中/即将打烊/已打烊);空则大卡回退客户端 inBizWindow

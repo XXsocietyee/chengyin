@@ -8,6 +8,15 @@ const path = require('node:path')
 
 const picker = require('../../subpackageJourney/pages/xmas/xmas-picker.js')
 const XP = require('../../pages/play/utils/xmas-play.js')
+
+test('上海站卡只在收到服务端照片时展示署名', () => {
+  const node = { nodeId: 9920023, name: '终点 · 兴业太古汇', imgCredit: '2019 · HKR International' }
+  const info = XP.topicInfo(9920001)
+  assert.equal(XP.stopCard({ ...node, imgHidden: true }, info, 3, true).credit, '')
+  const card = XP.stopCard({ ...node, imgUrl: 'a.jpg' }, info, 3, true)
+  assert.equal(card.pic, 'a.jpg')
+  assert.equal(card.credit, node.imgCredit)
+})
 const entry = require('../../subpackageRoam/utils/xmas-entry.js')
 const XCX = path.resolve(__dirname, '../..')
 

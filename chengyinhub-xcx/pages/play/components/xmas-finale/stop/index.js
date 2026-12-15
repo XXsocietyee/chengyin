@@ -29,6 +29,10 @@ Component({
     detached() { this._dead = true },
   },
   methods: {
+    copyCredit() {
+      const s = this.data.stop
+      wx.setClipboardData({ data: s.credit + '\n' + require('../../../../../utils/xmas-gate.js').MEDIA + 'sh/credits.txt' })
+    },
     onImgError() {
       if (this.data.rm) { this.setData({ bad: true, knitOn: true }); return }
       this.setData({ bad: true, knitOn: false })

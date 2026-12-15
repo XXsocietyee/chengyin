@@ -158,7 +158,7 @@ function stopCard(n, info, no, next, ghost) {
   const pass = !badge && /顺路经过/.test(String(n.hookText || ''));
   const shot = !!n.picUrl, done = !!n.done;
   return {
-    nodeId: n.nodeId, name: String(n.name || ''), pic: String(n.imgUrl || '').split(',')[0],
+    nodeId: n.nodeId, name: String(n.name || ''), pic: String(n.imgUrl || '').split(',')[0], credit: n.imgUrl ? n.imgCredit || '' : '',
     k: done ? '第 ' + no + ' 棵 · ' + (pass ? '已路过 · 收进图鉴' : shot ? '已拍下 · 收进图鉴' : '已到过') : (next ? '下一站 · ' : '') + '第 ' + no + ' 站',
     badge, badgeNo, pass, tags, say: String(n.description || '').split('\n')[0], tips, addr: done ? '' : String(n.address || ''),
     lat: Number(n.lat) || 0, lng: Number(n.lng) || 0, done, okText: pass ? '已路过' : shot ? '已拍下' : '到过了，没拍照',
@@ -235,7 +235,7 @@ function methods() {
     _xmasStops() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes), nodes = (d.nodes || []).filter((n) => n && (!info || Number(n.nodeId) !== Number(info.choice)));
       const ghost = d.isPreview ? '' : ghostOf(d.chapterCards), late = ghost ? afterChoice(d.nodes, info) : {};
-      const sig = ghost + nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.fragmentText ? 'f' : '')).join(',');
+      const sig = ghost + nodes.map((n) => n.nodeId + (n.done ? '+' : '-') + (n.picUrl ? 'p' : '') + (n.imgUrl || '') + (n.imgCredit || '') + (n.fragmentText ? 'f' : '')).join(',');
       if (this._xmasStopSig === sig) return;
       this._xmasStopSig = sig;
       const nextId = (nodes.find((n) => !n.done) || {}).nodeId, map = {};
