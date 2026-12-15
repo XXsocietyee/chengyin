@@ -129,5 +129,66 @@ test('页面:减动效或没有离屏画布时不挂 WebGL 画布,WXML 卡带照
   assert.match(js, /if \(this\.data\.reduced\) \{ this\._glassDown\(\); return; \}/)
   assert.match(js, /typeof wx\.createOffscreenCanvas !== 'function'/)
   assert.match(wxml, /<canvas wx:if="\{\{glassWant\}\}" type="webgl" id="gdeck"/)
-  assert.match(wxml, /<view class="deck [^"]*" wx:if="\{\{!glassOn\}\}"/)
+  // 2026-12-14:画布在等封面读完的那 1.5 秒里也不露 WXML 卡带(它的倒影在 iOS 上丢圆角,看着像闪一下)
+  assert.match(wxml, /<view class="deck [^"]*" wx:if="\{\{!glassWant\}\}"/)
+})
+
+// 2026-12-14 业主「线上还是有点卡」:封面没到时不空转 60 帧;同一张封面只读一次;视野外的卡面字停下来再画;背景同图不过桥
+function lagDeck(n, img) {
+  const clock = { t: 0 }, frames = [], loads = [], canvases = []
+  const deck = new GlassDeck({
+    gl: fakeGl(), width: 375, height: 812, dpr: 2,
+    card: { x: 43, y: 200, w: 288, h: 432, r: 27 }, gap: 12,
+    loadImage: (src, cb) => loads.push({ src, cb }),
+    makeCanvas: (w, h) => { canvases.push([w, h]); return fakeCanvas(w, h) },
+    requestFrame: (fn) => frames.push(fn), now: () => clock.t
+  })
+  deck.setCards(Array.from({ length: n }, (_, i) => ({ wKey: 'k' + i, wTitle: '票 ' + i, wSub: '城市定向 · 剩 3 天', wImg: img(i) })), 0)
+  const step = () => { clock.t += 16; frames.splice(0).forEach((fn) => fn()) }
+  return { deck, frames, loads, canvases, step }
+}
+
+test('封面还在路上:画完一帧就停,不按帧空转;图到了再画一帧', () => {
+  const h = lagDeck(3, (i) => 'https://x/c' + i + '.jpg')
+  for (let i = 0; i < 20; i++) h.step()
+  assert.equal(h.deck.pending, 3)
+  assert.equal(h.frames.length, 0, 'idle while covers load')
+  h.loads[0].cb({ width: 586, height: 820 })
+  assert.equal(h.frames.length, 1)
+})
+
+test('多张票同一张封面:只读一次,换掉的封面释放', () => {
+  const h = lagDeck(16, () => 'https://x/rk-107.jpg')
+  assert.equal(h.loads.length, 1)
+  assert.equal(Object.keys(h.deck.imgs).length, 1)
+  h.deck.setCards([{ wKey: 'k0', wTitle: '票 0', wSub: '', wImg: 'https://x/other.jpg' }], 0)
+  assert.deepEqual(Object.keys(h.deck.imgs), ['https://x/other.jpg'])
+})
+
+test('卡面字:进页只画看得见的几张,其余停下来后一帧一张补齐;拖动时让路', () => {
+  const h = lagDeck(16, () => '')
+  assert.equal(h.canvases.length, 0, 'setCards draws nothing up front')
+  h.step()
+  const first = h.canvases.length
+  assert.ok(first > 0 && first <= 5, 'visible only: ' + first)
+  h.deck.touchStart(200, 400, 16)
+  for (let i = 0; i < 5; i++) h.step()
+  assert.equal(h.canvases.length, first, 'no warm-up during a touch')
+  h.deck.touchEnd(200, 400, 120, false)
+  for (let i = 0; i < 40; i++) h.step()
+  assert.equal(h.canvases.length, 16)
+  assert.equal(h.frames.length, 0)
+})
+
+test('页面:背景两层同一封面或比例没变时不 setData', () => {
+  const js = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8')
+  const body = js.slice(js.indexOf('  _glassBg(lo, hi, mix) {'), js.indexOf('  _glassReveal() {'))
+  const calls = []
+  const page = { data: { ticketList: [{ wImg: 'a' }, { wImg: 'a' }, { wImg: 'b' }], gbgA: '', gbgB: '', gbgMix: 0 }, setData(p) { calls.push(p); Object.assign(this.data, p) } }
+  const fn = new Function('return {' + body + '}')()._glassBg
+  fn.call(page, 0, 1, 0.3); fn.call(page, 0, 1, 0.5); fn.call(page, 0, 1, 0.9)
+  assert.equal(calls.length, 1)
+  assert.deepEqual(calls[0], { gbgA: 'a', gbgB: 'a', gbgMix: 0 })
+  fn.call(page, 1, 2, 0.4); fn.call(page, 1, 2, 0.4)
+  assert.equal(calls.length, 2)
 })

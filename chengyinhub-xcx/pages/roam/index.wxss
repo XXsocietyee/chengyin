@@ -168,7 +168,7 @@ page{ background:var(--cy-color-bg-page); }
 /* ds-ok 首页几何来自确认 HTML，安全区保留小程序原有胶囊计算。 */
 .intro{ position:absolute; inset:0; z-index:10; --roam-home-bg:#111111; --roam-card-inset:46rpx; background:var(--roam-home-bg); /* ds-ok 漫游原型刻意值(NRC 大读数/原型色) */
   display:flex; flex-direction:column; align-items:stretch; padding:0 0 var(--cy-tabbar-h); box-sizing:border-box; overflow:hidden; }
-.intro-chrome{ position:relative; z-index:4; flex:none; background:var(--cy-comp-nav-scrim); backdrop-filter:blur(12rpx); -webkit-backdrop-filter:blur(12rpx); }
+.intro-chrome{ position:relative; z-index:4; flex:none; } /* 2026-12-14 业主:头部磨砂块不许硬边 —— 染色与模糊走 wxml 上的 .cy-nav-fade */
 .intro-head{ flex:none; display:flex; align-items:center; min-height:88rpx; padding-left:35rpx; }
 .intro-ava{ display:block; width:77rpx; height:77rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-bg-elevated); }
 .intro-ava-hit{ position:relative; width:77rpx; height:77rpx; flex:none; }
@@ -227,6 +227,7 @@ page{ background:var(--cy-color-bg-page); }
 /* 「glass」名字保留(wxml 多处引用),实现改不透明:见文件头 —— 半透明压亮底图救不回文字对比度 */
 
 .roam-play-header{ position:absolute; left:var(--cy-space-3); right:188rpx; z-index:45; } /* ds-ok: right 188rpx 无匹配 token */
+.roam-play-header.is-beside{ left:112rpx; } /* ds-ok: 让过搜索圆钮命中区 18–106rpx */
 
 /* V2 活动叠层:服务端目标圈与任务卡同源。它比普通附近卡优先，但能主动关闭；
    关闭后地图与日常漫游恢复原样，避免把活动强塞给无关漫游。 */
@@ -924,28 +925,6 @@ page{ background:var(--cy-color-bg-page); }
 .mist-rd__bulb{ flex:none; width:27rpx; height:27rpx; margin-top:4rpx; } /* ds-ok */
 .mist-rd__btn{ flex:none; min-width:var(--cy-btn-h); height:var(--cy-btn-h); padding:0 27rpx; box-sizing:border-box; border-radius:var(--cy-radius-pill); background:rgba(255,255,255,.12); color:#FFFFFF; /* ds-ok */
   display:flex; align-items:center; justify-content:center; font-size:25rpx; font-weight:700; } /* ds-ok */
-
-.mist-home{ margin:23rpx 46rpx 31rpx; display:flex; flex-direction:column; } /* ds-ok 与 .pp-* 同一左右边距 */
-.mist-home__pct{ display:flex; align-items:baseline; gap:4rpx; color:#FFFFFF; } /* ds-ok */
-.mist-home__big{ font-size:115rpx; font-weight:800; line-height:1; letter-spacing:-4rpx; font-variant-numeric:tabular-nums; } /* ds-ok */
-.mist-home__unit{ font-size:46rpx; font-weight:800; } /* ds-ok */
-.mist-home__line{ margin-top:12rpx; font-size:23rpx; color:rgba(255,255,255,.55); } /* ds-ok */
-.mist-home__dist{ margin-top:19rpx; display:flex; align-items:center; gap:19rpx; } /* ds-ok */
-.mist-home__dn{ flex:none; width:150rpx; font-size:25rpx; font-weight:700; color:#FFFFFF; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok */
-.mist-home__bar{ flex:1; height:12rpx; border-radius:12rpx; background:rgba(255,255,255,.10); overflow:hidden; } /* ds-ok */
-.mist-home__fill{ width:100%; height:100%; background:#F5F5F7; transform-origin:left center; } /* ds-ok */
-.mist-home__tier{ flex:none; width:80rpx; text-align:right; font-size:23rpx; color:rgba(255,255,255,.6); } /* ds-ok */
-.mist-letter{ margin-top:38rpx; padding:31rpx 31rpx 12rpx; border-radius:38rpx; background:#1C1C1E; border:2rpx solid rgba(255,255,255,.08); } /* ds-ok */
-.mist-letter__head{ display:flex; align-items:center; gap:19rpx; padding-bottom:19rpx; }
-.mist-letter__cat{ flex:none; width:73rpx; height:73rpx; border-radius:50%; } /* ds-ok */
-.mist-letter__copy{ display:flex; flex-direction:column; gap:4rpx; }
-.mist-letter__t{ font-size:31rpx; font-weight:800; color:#FFFFFF; } /* ds-ok */
-.mist-letter__s{ font-size:23rpx; color:rgba(255,255,255,.55); } /* ds-ok */
-.mist-letter__row{ display:flex; align-items:flex-start; gap:19rpx; padding:23rpx 0; border-top:2rpx solid rgba(255,255,255,.08); } /* ds-ok */
-.mist-letter__tag{ flex:none; width:42rpx; height:42rpx; border-radius:50%; background:rgba(255,255,255,.10); color:#FFFFFF; display:flex; align-items:center; justify-content:center; font-size:21rpx; font-weight:800; } /* ds-ok */
-.mist-letter__row.is-done .mist-letter__tag{ background:#30D158; color:#000000; } /* ds-ok */
-.mist-letter__text{ flex:1; min-width:0; font-size:27rpx; line-height:1.5; color:#FFFFFF; } /* ds-ok */
-.mist-letter__row.is-done .mist-letter__text{ opacity:.5; text-decoration:line-through; }
 
 .mist-settle{ margin-top:var(--cy-space-3); display:flex; flex-direction:column; }
 .mist-settle__nums{ display:flex; justify-content:space-between; gap:19rpx; } /* ds-ok */

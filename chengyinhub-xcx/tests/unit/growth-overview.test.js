@@ -69,3 +69,18 @@ test('buildGrowthOverview:完成主题按 topicId 去重，不把同主题多场
 
   assert.equal(result.stats.find((item) => item.key === 'topic').value, '2');
 });
+
+test('等级进度只使用本级与下一级的真实累计探索值，分母扣除本级起点', () => {
+  function progress(levelStartExp, nextLevelExp, expValue = 1300) {
+    return buildGrowthOverview({ center: { code: 200, data: {
+      growth: { levelNo: 3, expValue }, levelStartExp, nextLevelExp
+    } } }).progress;
+  }
+  assert.deepEqual(progress(850, 1750), { ratio: 0.5, left: '450' });
+  assert.deepEqual(progress(0, 315, 0), { ratio: 0, left: '315' });
+  assert.deepEqual(progress(1300, 2500), { ratio: 0, left: '1,200' });
+  for (const args of [[], [0], [null, 1800], [0, null], [0, '1800'], [800, 800],
+    [-5, 1800], [850, 1300], [1400, 1900], [0, 1900, null]]) {
+    assert.equal(progress(...args), null);
+  }
+});

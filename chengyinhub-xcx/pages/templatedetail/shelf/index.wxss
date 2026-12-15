@@ -11,6 +11,10 @@
   --sh-line: rgba(255, 255, 255, 0.1); /* ds-ok 业主定稿原型 v21 原值 */
   --sh-tag-on-bg: #F8F8F8; /* ds-ok 业主定稿原型 v21 原值 */
   --sh-tag-on-fg: #0A0A0A; /* ds-ok 业主定稿原型 v21 原值 */
+  /* 2026-12-14 货架头部(tab、搜索、精选、圆点、状态)与吸顶标签的层级:夹在模板页顶栏(z 24)与
+     吸顶标签的渐隐底(z 22)之间 —— 头部不被那层糊掉,滚进顶栏才渐隐;正文 .sh-body 留在 z 1,从标签背后
+     滚过时被糊掉。三个数的说明在 pages/template/index.wxss 的 .topbar。 */
+  --sh-z-head: 23;
   position: relative;
   min-height: 100%;
   color: var(--sh-fg);
@@ -37,7 +41,7 @@
 }
 
 /* ---- 立体图标 tab(cy-tabs variant=icon)+ 搜索 ---- */
-.sh-top { position: relative; z-index: 1; display: flex; align-items: center; gap: 28rpx; padding: 8rpx 32rpx 0; }
+.sh-top { position: relative; z-index: var(--sh-z-head); display: flex; align-items: center; gap: 28rpx; padding: 8rpx 32rpx 0; }
 .sh-search { flex: 1; min-width: 0; height: 88rpx; margin-bottom: 6rpx; display: flex; align-items: center; } /* 整行 88rpx 触控高度，可见药丸 68rpx */
 .sh-search__pill { flex: 1; min-width: 0; height: 68rpx; padding: 0 24rpx; border-radius: 999rpx; background: var(--sh-fill); display: flex; align-items: center; gap: 16rpx; } /* ds-ok 原型 .swl .pill 34px */
 .sh-search__ic { width: 32rpx; height: 32rpx; opacity: 0.6; flex-shrink: 0; }
@@ -45,10 +49,10 @@
 .sh-search__ph { font-size: 24rpx; color: var(--sh-fg3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 业主定稿原型 v21 原值 */
 
 /* ---- 状态 ---- */
-.sh-state { position: relative; z-index: 1; display: block; min-height: 480rpx; }
+.sh-state { position: relative; z-index: var(--sh-z-head); display: block; min-height: 480rpx; }
 
 /* ---- 横滑容器 ---- */
-.sh-rail { position: relative; z-index: 1; width: 100%; white-space: nowrap; }
+.sh-rail { position: relative; z-index: var(--sh-z-head); width: 100%; white-space: nowrap; }
 .sh-rail__in { display: inline-flex; gap: 20rpx; padding: 24rpx 32rpx 8rpx; }
 .sh-rail__in--rows { gap: 24rpx; }
 
@@ -61,21 +65,24 @@
 .lc__type--free { color: #8BE6C4; } /* ds-ok 业主定稿原型 v21 原值 */
 .lc__name { font-size: 36rpx; font-weight: 700; margin-top: 4rpx; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 业主定稿原型 v21 原值 */
 .lc__meta { font-size: 24rpx; color: rgba(255, 255, 255, 0.75); margin-top: 4rpx; } /* ds-ok 业主定稿原型 v21 原值 */
-.sh-dots { position: relative; z-index: 1; display: flex; justify-content: center; gap: 12rpx; padding-top: 20rpx; }
+.sh-dots { position: relative; z-index: var(--sh-z-head); display: flex; justify-content: center; gap: 12rpx; padding-top: 20rpx; }
 .sh-dot { width: 12rpx; height: 12rpx; border-radius: 6rpx; background: rgba(128, 128, 128, 0.4); transition: background 0.25s; } /* ds-ok 业主定稿原型 v21 原值 */
 .sh-dot--on { width: 32rpx; background: var(--sh-fg); opacity: 0.85; }
 
-/* ---- 标签(图标与文字隔约 4 个空格;吸顶避让状态栏与顶栏安全高度) ---- */
+/* ---- 标签(图标与文字隔约 4 个空格;吸顶避让状态栏与顶栏安全高度) ----
+   2026-12-14 业主「顶栏从透明渐变到模糊,不许硬边」:标签条不再铺页面底色 —— 原来在封面光晕上切出一条黑带,
+   吸顶后下缘又是一条硬边。条自己透明;吸顶时背后的正文由模板页的 .topbar-tail 糊掉、染暗,标签浮在上面。 */
 .sh-tags {
   position: sticky;
   top: var(--template-safe-top, 0px);
-  z-index: 15;
+  z-index: var(--sh-z-head);
   width: 100%;
   white-space: nowrap;
-  background: var(--cy-color-bg-page);
 }
 .sh-tags__in { display: inline-flex; gap: 12rpx; padding: 20rpx 32rpx 16rpx; }
-.tg { flex-shrink: 0; height: 60rpx; padding: 0 26rpx; border-radius: 30rpx; display: inline-flex; align-items: center; font-size: 26rpx; font-weight: 500; color: var(--sh-fg); opacity: 0.92; background: var(--sh-fill); } /* ds-ok 业主定稿原型 v21 原值 */
+/* 2026-12-14 标签条透明后,药丸自己带页面底色垫在 --sh-fill 下面(颜色与原来铺底色的条上一模一样):
+   吸顶时浮在滚过的封面上,浅色封面也不吃字。 */
+.tg { flex-shrink: 0; height: 60rpx; padding: 0 26rpx; border-radius: 30rpx; display: inline-flex; align-items: center; font-size: 26rpx; font-weight: 500; color: var(--sh-fg); opacity: 0.92; background: linear-gradient(var(--sh-fill), var(--sh-fill)) var(--cy-color-bg-page); } /* ds-ok 业主定稿原型 v21 原值 */
 .tg--on { background: var(--sh-tag-on-bg); color: var(--sh-tag-on-fg); font-weight: 600; opacity: 1; }
 .tg__ic { width: 52rpx; height: 52rpx; margin: -8rpx 36rpx -8rpx -16rpx; flex-shrink: 0; }
 

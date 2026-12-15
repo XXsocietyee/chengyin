@@ -8,6 +8,7 @@ const app = getApp();
 const FRESH_MS = 15000;        // 货架数据新鲜期：期内重复触发（attached+show、频繁切回）不重拉
 const PAGE_SIZE = 50;          // 后端 startPage 单页上限 50,一次拿不全，要翻页
 const THEME_SEGMENT_TITLE = /^G\d+｜/;
+const railSnap = require('../../../utils/rail-snap.js');
 const RAIL_STEP_RPX = 642;     // 主题精选卡 622rpx + 间距 20rpx,算当前第几张
 
 function fmtSec(sec) {
@@ -148,6 +149,7 @@ Component({
       this.loadGames();
     },
     detached() {
+      railSnap.clear(this);
       this._detached = true; this._shelfEpoch = (this._shelfEpoch || 0) + 1;
       this._topicSeq = (this._topicSeq || 0) + 1; this._gameSeq = (this._gameSeq || 0) + 1;
       this._seq = (this._seq || 0) + 1;
@@ -382,7 +384,11 @@ Component({
     openAllTags() { this.setData({ allTagsShow: true }); },
     closeAllTags() { this.setData({ allTagsShow: false }); },
 
+    // 2026-12-14 业主:横滑停手后吸到首张卡的位置(原 paging-enabled 按整屏翻页,卡比屏窄,总停歪)
+    //   步长写在 WXML 的 data-snap:主题精选 622+20、玩法精选 636+20、主题货架 三行列 622+20 / 小卡 424+20、玩法货架 580+24(rpx)
+    onRail(e) { railSnap.on(this, e); },
     onRailScroll(e) {
+      railSnap.on(this, e);
       const rpx = (e.detail.scrollLeft || 0) * 750 / (this._winWidth || (this._winWidth = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowWidth || 375));
       const i = Math.max(0, Math.min(Math.round(rpx / RAIL_STEP_RPX), this.data.featTopics.length - 1));
       if (i === this.data.featIndex) return;

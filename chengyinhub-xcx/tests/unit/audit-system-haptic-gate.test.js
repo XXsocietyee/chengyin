@@ -56,10 +56,9 @@ test('map-popup「导航去这里」:减弱动态不震、正常时轻震一下'
   } finally { delete global.wx; delete global.Component; delete global.Behavior }
 })
 
-test('触感强度照原型:提示充能每下 light(hints.js:17 vibrate(8));到站两下 medium 间隔 90ms(walk.js:101 [30,60,30])', () => {
+test('触感强度照原型:提示充能每下 light(hints.js:17 vibrate(8))', () => {
   const help = fs.readFileSync(path.join(ROOT, 'pages/play/utils/play-help-panel.js'), 'utf8')
   assert.match(help, /motion\.haptic\(\{ type: 'light',/)
   assert.doesNotMatch(help, /progress >= 100 \? 'medium'/)
-  const walk = fs.readFileSync(path.join(ROOT, 'pages/play/utils/flow-walk.js'), 'utf8')
-  assert.match(walk, /wx\.vibrateShort\(\{ type: 'medium' \}\)\n\s*this\._walkTimers = [^\n]*wx\.vibrateShort\(\{ type: 'medium' \}\)[^\n]*, 90\)\)/)
+  // 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除:到站两下 medium 的断言一并删除
 })

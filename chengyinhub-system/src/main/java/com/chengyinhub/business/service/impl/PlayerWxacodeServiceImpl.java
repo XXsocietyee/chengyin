@@ -28,6 +28,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.security.MessageDigest;
 import java.util.Base64;
 import java.util.Collections;
 import java.util.Map;
@@ -196,6 +197,20 @@ public class PlayerWxacodeServiceImpl implements IPlayerWxacodeService {
             redisCache.compareAndDelete(key, owner);
         } catch (Exception e) {
             log.warn("{}释放失败，等待租约自动过期", label);
+        }
+    }
+
+    @Override
+    public Long verifyPlayerScene(String scene) {
+        if (scene == null || !scene.matches("p1[.][1-9a-z][0-9a-z]{0,12}[.][A-Za-z0-9_-]{12}")) {
+            return null;
+        }
+        try {
+            long memberId = Long.parseLong(scene.substring(3, scene.lastIndexOf('.')), 36);
+            byte[] signed = sceneFor(memberId).getBytes(StandardCharsets.US_ASCII);
+            return MessageDigest.isEqual(signed, scene.getBytes(StandardCharsets.US_ASCII)) ? memberId : null;
+        } catch (NumberFormatException | IllegalStateException ex) {
+            return null;
         }
     }
 

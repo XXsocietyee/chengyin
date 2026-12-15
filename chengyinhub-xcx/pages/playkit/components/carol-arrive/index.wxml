@@ -1,0 +1,14 @@
+<wxs module="press" src="../../../../utils/wxs/press.wxs" />
+<view bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-sel=".ks__x, .lk-btn" class="lk-popwrap lk-popwrap--mo {{on && !out ? 'is-on' : ''}} {{out ? 'is-out' : ''}} {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{node.name}}">
+  <view class="lk-pop-mask" bindtap="close" aria-role="button" aria-label="关闭" hover-class="none"></view>
+  <view class="lk-pop ks">
+    <view class="ks__h"><view class="ks__hk"><text class="ks__t lk-title">{{node.placeNum ? '第 ' + node.placeNum + ' 站' : '第 ' + node.num + ' 站'}}</text><text wx:if="{{chapter}}" class="ks__c lk-dim">{{chapter}}</text></view><view class="ks__x" bindtap="close" aria-role="button" aria-label="关闭" hover-class="{{reducedMotion ? 'ca-down' : 'none'}}" hover-stay-time="80"><cy-icon name="close" size="31" /></view></view>
+    <view class="ks__b">
+      <view class="ks__cov"><image wx:if="{{cover}}" class="ks__cov-img {{imgIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" src="{{cover}}" mode="aspectFill" bindload="onImg" /></view>
+      <view class="ks__name lk-title">{{node.name}}</view>
+      <view wx:if="{{node.metaLine}}" class="ks__lede lk-dim lk-story">{{node.metaLine}}</view>
+      <view wx:if="{{far || node.distText}}" class="ks__row lk-line"><text class="ks__v">{{far || node.distText + (node.walkText ? ' · ' + node.walkText + ' 分钟步行' : '')}}</text></view>
+    </view>
+    <view class="ks__f ca-f"><view wx:if="{{node.lat && node.lng}}" class="lk-btn lk-btn--ghost" bindtap="nav" aria-role="button" aria-label="导航到{{node.name}}" hover-class="{{reducedMotion ? 'ca-down' : 'none'}}" hover-stay-time="80">导航</view><view class="lk-btn lk-btn--primary" bindtap="go" aria-role="button" hover-class="{{reducedMotion ? 'ca-down' : 'none'}}" hover-stay-time="80">我已到达</view></view>
+  </view>
+</view>

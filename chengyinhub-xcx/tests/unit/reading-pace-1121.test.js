@@ -109,7 +109,8 @@ test('② 章节门 / 登场人物 / 角色卡 / 结局 / 判定 / 勋章 / 碎�
   for (const [file, re] of surfaces) {
     for (const d of motionDecls(file, re)) {
       // 业主定原型优先:换章转场(look-transition)恢复盖上 560 / 揭开 660 那一档,单条过渡最长 600ms,不再钉 350ms
-      const cap = file.indexOf('look-transition/') >= 0 ? 700 : (/flyscore/.test(d.sel) ? TOKENS['cy-motion-celebrate'] : RM.CAPS.transitionMs)
+      // 2026-12-14 业主(圣诞颂歌章节完成屏「一点圣诞感都没有」):花环落下、挂球落定、暖光与星点(.cf__xg / .cf__xb-*)是完成庆祝,走庆祝档 ≤600ms;同屏文字仍 ≤350ms
+      const cap = file.indexOf('look-transition/') >= 0 ? 700 : (/flyscore|^\.cf__x[gb]/.test(d.sel) ? TOKENS['cy-motion-celebrate'] : RM.CAPS.transitionMs)
       for (const ms of durationsOf(d.decl, { d: 4 })) { n++; assert.ok(ms <= cap, file + ' ' + d.sel + ' → ' + ms + 'ms > ' + cap) }
     }
   }

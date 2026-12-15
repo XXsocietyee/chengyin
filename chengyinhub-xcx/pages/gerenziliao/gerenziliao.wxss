@@ -131,6 +131,7 @@ button.david_tk_con_tgb{border: 2rpx dashed var(--cy-border-line); width:100%; h
 
 /* ===== 2026-10-30 业主定稿 P-2(V-15 / V-21):Revolut 式资料页 ===== */
 /* 页顶铺主页背景图,整张高斯模糊 + 半透明压暗,往下渐隐到页面底色 */
+.rv-bg, .rv-head, .rv-group { animation: cy-fade-in var(--cy-motion-fade-swap) var(--cy-ease-out); }
 .rv-bg { position: absolute; left: 0; right: 0; top: 0; height: 640rpx; overflow: hidden; z-index: 0; }
 .rv-bg__img { width: 110%; height: 110%; margin: -5%; filter: blur(40rpx); transform: scale(1.06); }
 .rv-bg__fade { position: absolute; left: 0; right: 0; top: 0; bottom: 0;

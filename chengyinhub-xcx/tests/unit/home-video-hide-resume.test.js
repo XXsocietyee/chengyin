@@ -92,10 +92,17 @@ test('开屏四条连着放:放完一条接下一条,第四条之后才收尾', 
   assert.equal(p.data.splashIdx, 3)
 })
 
-test('每条最长 10 秒:到点换下一条,不是整段结束', () => {
+// 2026-12-14 业主:每条放完再换 —— 读到时长按「时长 + 2 秒」兜底(最多 30 秒)
+// 2026-12-14 审计:读到时长之前只等 10 秒,弱网 4 条不再占屏约 2 分钟
+test('每条放完再换:读到时长前 10 秒兜底,读到后按时长 + 2 秒(上限 30 秒),到点换下一条,不是整段结束', () => {
   const p = page({ splashOn: true, splashIdx: 1, splashVideo: true })
   p._armSplash()
-  const t = timers.filter((x) => x.ms === 10000).pop()
+  assert.ok(timers.some((x) => x.ms === 10000), '读到时长前 10 秒兜底')
+  assert.ok(!timers.some((x) => x.ms === 30000))
+  p.onSplashMeta({ detail: { duration: 45 } })
+  assert.equal(timers[timers.length - 1].ms, 30000, '长视频封顶 30 秒')
+  p.onSplashMeta({ detail: { duration: 14.5 } })
+  const t = timers.filter((x) => x.ms === 16500).pop()
   t.fn()
   assert.equal(p.data.splashIdx, 2)
   assert.equal(p.data.splashOut, false)
@@ -110,17 +117,19 @@ test('某条加载失败:跳到下一条;淡出途中再触发不改条目', () 
   assert.equal(p.data.splashIdx, 1)
 })
 
-test('「跳过」点按到下一条,长按全部跳过', () => {
+// 2026-12-14 业主:「跳过」点一下四条一起跳过(取代 12-10 的点按下一条 / 长按全跳)
+test('「跳过」点一下全部跳过', () => {
   const wxml = require('fs').readFileSync(require('path').join(__dirname, '../../pages/index/index.wxml'), 'utf8')
-  assert.match(wxml, /class="hx-skip" catchtap="nextSplash" catchlongpress="endSplash"/)
+  assert.match(wxml, /class="hx-skip" catchtap="endSplash" aria-role/)
+  assert.doesNotMatch(wxml, /catchlongpress="endSplash"/)
   assert.match(wxml, /wx:for="\{\{ads\}\}" wx:key="src" class="\{\{index <= splashIdx \? 'on' : ''\}\}"/)
 })
 
-test('开屏回到前台:重新挂 10 秒上限', () => {
+test('开屏回到前台:重新挂兜底上限', () => {
   const p = page({ splashOn: true, splashIdx: 0, splashVideo: true })
   p.onHide()
   p._resumeSplash()
-  assert.ok(timers.some((t) => t.ms === 10000), '有 10 秒上限')
+  assert.ok(timers.some((t) => t.ms === 10000), '有兜底(2026-12-14 审计:读到时长前 10 秒)')
   assert.equal(p.data.splashVideo, true)
 })
 
@@ -129,5 +138,7 @@ test('圣诞弹窗:第一次打开不出,第二次起才出', () => {
   assert.match(src, /if \(XMAS_ON && this\._launches > 1 && onceToday\('home_xmas_pop_day'\)\)/)
   assert.match(src, /that\._launches = countLaunch\(\);/)
   assert.match(src, /splashOn: true, splashIdx: 0,/)
-  assert.match(src, /const SPLASH_CAP_MS = 10000;/)
+  assert.match(src, /const SPLASH_CAP_MS = 30000, SPLASH_WAIT_MS = 10000;/)   // 2026-12-14 审计
+  // 2026-12-14 业主:点一下「跳过」四条一起跳过
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '../../pages/index/index.wxml'), 'utf8'), /class="hx-skip" catchtap="endSplash"/)
 })

@@ -13,7 +13,6 @@ const SEEN_KEY = 'pass_reveal_seen_v1'
 // DOM 层时间轴(ms,与 proto key3d.js TL 一致):渐变 3000、眉题 3400、标题 3550、正文 3750、按钮 4050;「跳过」提前到 600 让人真能跳过等待
 const TL = { grad: 3000, eb: 3400, h: 3550, p: 3750, btn: 4050, skip: 600 }
 const MEMBERSHIP = '/subpackageMember/market/membership/index'
-const LIBRARY = '/subpackageMember/market/library/index'
 
 function seenBefore() {
   try {
@@ -52,6 +51,8 @@ Page({
     fr: FR,
     box: stageBox(null), // 钥匙画框(rpx):onLoad 按真实窗口重算
     merchant: false,
+    paid: false,
+    retry: false,
     reduced: false,
     full: false,        // 这次播不播完整版
     introOn: false,     // 完整版序列帧层
@@ -67,10 +68,9 @@ Page({
     try { merchant = !!roleGuard.isMerchantView() } catch (e) { merchant = false }
     const paid = o.mode === 'paid'
     const copy = paid ? this._paidCopy(o) : this.data.copy
-    this._paid = paid // 只决定「开始」跳哪页,不渲染,不走 setData(U4)
     let win = null
     try { win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync() } catch (e) { win = null }
-    this.setData({ reduced, merchant, copy, box: stageBox(win) })
+    this.setData({ reduced, merchant, paid, copy, box: stageBox(win) })
     if (merchant) return
     const full = !reduced && (paid || !seenBefore())
     this._warm(full)
@@ -78,6 +78,11 @@ Page({
     if (!full) { this._end(); return }
     this.setData({ full: true, introOn: true })
     const t = (ms, fn) => { (this._t = this._t || []).push(setTimeout(() => { if (!this._unloaded) fn() }, ms)) }
+    if (paid) {
+      '通行证已到账'.split('').forEach((_, i, chars) => {
+        t(120 + i * 140, () => this.setData({ heading: chars.slice(0, i + 1).join('') }))
+      })
+    }
     t(TL.skip, () => this.setData({ 'step.skip': true }))
     t(TL.grad, () => this.setData({ 'step.grad': true }))
     t(TL.eb, () => this.setData({ 'step.eb': true }))
@@ -115,18 +120,24 @@ Page({
     this.setData({ idleOn: true, step: { grad: true, eb: true, h: true, p: true, btn: true, skip: false } })
     // 待机层淡入盖住完整版的最后一帧后,再把完整版层拆掉
     const ms = this.data.reduced ? 0 : 420
+    if (this.data.paid) {
+      this._endT = setTimeout(() => { if (!this._unloaded) this._go() }, ms)
+      return
+    }
     if (this._endT) clearTimeout(this._endT)
     this._endT = setTimeout(() => { this._endT = 0; if (!this._unloaded) this.setData({ introOn: false }) }, ms)
   },
   onIntroEnd() { if (!this._unloaded) this._end() },
   onSkip() { this._go() },
+  onStageTap() { if (this.data.paid) this._go() },
   onStart() { this._go() },
   _go() {
     if (this._navigating) return
     this._navigating = true
     clearTimeout(this._endT)
-    const url = this._paid ? LIBRARY : MEMBERSHIP
-    wx.redirectTo({ url, fail: () => { this._navigating = false } })
+    // 只传入场意图，到账卡片与已解锁弹层仍要由通行证页回读当前账号权益。
+    const url = this.data.paid ? MEMBERSHIP + '?arrived=1' : MEMBERSHIP
+    wx.redirectTo({ url, fail: () => { this._navigating = false; if (!this._unloaded) this.setData({ retry: true }) } })
   },
   goBack() {
     if (getCurrentPages().length > 1) wx.navigateBack()

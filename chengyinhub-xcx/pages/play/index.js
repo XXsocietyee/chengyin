@@ -63,7 +63,7 @@ const BGM_DUCK_MS = 400;
 const CLIP_VOLUME = { normal: 1, ducked: 0.3 };
 /* 2026-11-25 业主:声音只两个开关,偏好按账号存本机(见 utils/sound-prefs.js)。
    旁白 narrationOn = 所有人声(章节配音 + 站点语音讲解);背景音乐 themeBgmOn = 所有音乐(主题配乐 + 章节配乐片段 + 站点配乐)。 */
-const soundPrefs = require('./utils/sound-prefs.js');
+const soundPrefs = require('../../utils/sound-prefs.js');
 /* settings-etc 1210:两个声音开关恒在(全局偏好,不按本局有没有人声 / 配乐压暗或藏),原 hasVoice / hasMusic 与 narrationAvailable / musicAvailable 一并退场。 */
 const { createPoller } = require('./utils/poller.js');           // 带领场进度:退避轮询
 const { createPlayTrail } = require('./utils/play-trail.js');
@@ -684,6 +684,11 @@ Page({
     this._entryLayer = options.layer === 'scoring' ? String(options.sessionId || '*') : ''; // 我的申诉点一行:落到本局成绩全屏层
     // M2 自玩:onLoad 收 topicId||activityId(自玩会话走 topicId,场次会话走 activityId)
     this._soundMember = this._playMember(); const sound = soundPrefs.read(this._soundMember);   // 背景音乐 / 旁白:按账号的本机偏好
+    if (options.entry === 'ticket' && xmasPlay.isCarol(options.topicId) && sound.voiceOn && typeof getCurrentPages === 'function') {
+      // navigateTo 的 success 可能晚于新页 onReady，首章同步取上一页的开场状态。
+      const stack = getCurrentPages(), wallet = stack[stack.length - 2];
+      this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember);
+    }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
       imgCtx: imageUrl.wxsContext(),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit)
@@ -869,7 +874,7 @@ Page({
     }
     // 回前台(锁屏回来、拍照 / 扫码 / 裁剪页回来、看完一段别处的内容):把 onHide 时正在响的那几路原样续上 ——
     // 站点配乐、主题配乐、讲到一半的旁白。原来只硬拉主题配乐:站点配乐那时不出声,主题配乐反而顶上来。
-    audioSession.resumeAll();
+    audioSession.resumeAll(); if (this._storyNarration) this._storyNarration.sync();   // 2026-12-14 业主:旁白在后台播放器上,先对一遍悬浮窗 / 锁屏上的暂停、继续、关闭
     /* D-68:被动进后台时并没有停表(见 onHide);只有「用户自己按过暂停」或「恢复态待确认」才保持停表。 */
     if (this._runStarted && this._sessionClock && this._sessionClock.isPaused()
       && !this._userPaused && !this._restoredRun) this._sessionClock.resume();
@@ -891,10 +896,11 @@ Page({
     // L01-002:扫码 / 拍照 / 预览 / 锁屏这类不离开本页的短暂切后台,回来不再整页重读(写操作自己会按回执刷新);
     // 离开过本页、隐藏够久、切走时正有一轮加载被打断、或有商家页交回的待开玩法,才整页重读。
     const hidden = this._playReloadOnShow; this._playReloadOnShow = null;
+    if (hidden && !hidden.leftPage && this._carolCinema && this._carolCinema.current() && this._storyNarration) this._storyNarration.resumeHidden();
     if (hidden && !hidden.leftPage && Date.now() - hidden.at < PLAY_RELOAD_AFTER_HIDE_MS
       && this.data.chapterFull && !this.data.chapterGate.show && !this._chfullCovered()
       && this._storyNarration && typeof this._storyNarration.resume === 'function') {
-      this._storyNarration.resume();
+      this._storyNarration.resumeHidden();   // 只续切后台时停下的(拿不到后台播放器时);悬浮窗 / 边走边听里按的暂停不顶回来
     }
     const reloadDue = hidden ? (this.data.loading || hidden.leftPage || hidden.interrupted || !!this._pendingStartNode
       || Date.now() - hidden.at >= PLAY_RELOAD_AFTER_HIDE_MS) : !this.data.loading;
@@ -1286,6 +1292,7 @@ Page({
     if (typeof this._stopHintCharge === 'function') this._stopHintCharge();
     audioSession.releaseAwake(); this._stopLeadPoll();
   },
+  onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
@@ -1342,7 +1349,7 @@ Page({
     this.setData({ arrivalGuard: null });
     const loadInterrupted = this._playLoadStarted != null && this._playLoadStarted !== this._playLoadSettled;
     this._suspendForeground();
-    if (this._storyNarration) this._storyNarration.pause();   // 章节配音:切后台就停,回前台不自动续
+    if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
     this._storyAt = null;
     const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
     const leaving = stack.length && stack[stack.length - 1] !== this;
@@ -2093,8 +2100,8 @@ Page({
           const narrWait = (that._narrAt || 0) - Date.now();   // AUDIT-PLAY 3.9:开章 4.2 秒后才开始念(原型 walk.js:113)
           if (narrWait > 0) { if (!that._narrT) that._narrT = setTimeout(() => { that._narrT = 0; that.measureChapter(); }, narrWait); }
           else if (!that.data.chapterGate.show && !that._chfullCovered()) {
-            that._narration().reveal(lines.filter((ln, i) => ln.narrationVoice && list[i]
-              && list[i].bottom > box.top + 80 && list[i].top < box.bottom - 40).map((ln) => ({ key: ln.voiceKey, url: ln.narrationVoice })));
+            that._narration().reveal(...that._narrPick(lines, list, box));   // 2026-12-14 业主:视口里带配音的段;刚点了「边走边听」= 从屏上这一段念到本章末(flow-walk.js _narrPick)
+            // (原来的第二行并进了 _narrPick;这一行留着,下面各行的行号不动)
           }
         }
         // 终章反转:反转块一进视口,整章翻成对话框(只翻一次;重开本章复位)
@@ -2234,7 +2241,7 @@ Page({
     const mark = chapterId + ':' + line.i;
     if (!chapterId || this._lastReadingMark === mark) return;
     this._lastReadingMark = mark;
-    storyResume.patch(this._runSessionScope(), { pos: { chapterId, i: line.i, nodeId: line.nodeId ? String(line.nodeId) : '' } }); storyContinuous.noteRead(this._runSessionScope(), chapterId, line.i); this._xmasNote();
+    storyResume.patch(this._runSessionScope(), { pos: { chapterId, i: line.i, nodeId: line.nodeId ? String(line.nodeId) : '' } }); storyContinuous.noteRead(this._runSessionScope(), chapterId, line.i); this._xmasNote(line);
   },
   /**
    * 中途退出重进(每次进页面只做一次):退出时开着玩法 → 直接重开它;否则滚回上次读到的那一段。
@@ -4123,13 +4130,14 @@ Page({
       }, 7000);
     }
     if (hit.audioUrl && this.data.themeBgmOn !== false) {
-      this._duckBgm('corridor', true);
-      const ok = this._narration().playClip({
+      const sn = this._narration();
+      if (this.data.carol && sn.held() && !sn.playing()) return;   // 暂停时只显示沿途提示，不替换暂停的段落
+      // 2026-12-14 审计:放起来了才压低(换掉上一段 corridor 时它的 onEnd 先放开);停止 / 悬浮窗关闭也会调 onEnd
+      if (sn.playClip({
         key: 'corridor:' + hit.id,
         url: secureOwnMedia(hit.audioUrl),
         onEnd: () => { this._duckBgm('corridor', false); },
-      });
-      if (!ok) this._duckBgm('corridor', false);
+      })) this._duckBgm('corridor', true);
     }
   },
   _clearPlayCooldown() {
@@ -4234,7 +4242,7 @@ Page({
     this._clearChapterEntrance();
     this._chEnterGen = (this._chEnterGen || 0) + 1;
     const chap = this.data.chapter || {};
-    const eligible = !!(this.data.lookOn && !chap.ending && !readOnly && !wasOpen && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }   // STORY-FLOW 1211:章首入场本局只播一次
+    const eligible = !!((this.data.lookOn || this.data.carol) && !chap.ending && !readOnly && (!wasOpen || (this.data.carol && this.data.chapterGate && this.data.chapterGate.show)) && !this.data.reducedMotion); if (eligible && !this._fxFirst('enter:' + chap.id, storyContinuous.chapterStarted(this.data.nodes, chap.id))) { this._chEnterPending = false; if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); return; }   // STORY-FLOW 1211:章首入场本局只播一次
     if (!eligible) {
       const gateUp = !!(this.data.chapterGate && this.data.chapterGate.show);
       if (!(wasOpen && gateUp)) this._chEnterPending = false;
@@ -4291,11 +4299,11 @@ Page({
         if (gen !== this._chEnterGen || this._playDisposed || !this.data.chapterFull) return;
         if (next) this._enterLater(ms, next);
       };
-      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
+      clearTimeout(this._chEnterSafe); this._chEnterSafe = setTimeout(() => { if (!this._playDisposed && this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); }, this.data.carol ? 5200 : 2600); this.setData({ chEnter: 'hold', chShift: shift }, () => {   // proto-1208 保险:入场不许卡在半路(正文偏下、路线清单不出)
         later(32, () => this.setData({ chEnter: 'arm' }, () => {
           later(168, () => this.setData({ chEnter: 'on' }, () => {   // AUDIT-PLAY 1.5:章名 200ms 出现,等第一段显形完再放开(原型 intro.js:70-74)
             later(playLook.cinHoldMs(this.data.lookSheet ? 'paper' : this.data.lookCity ? 'cyber' : '', firstChars), () => this.setData({ chEnter: 'go', chShift: 0 }, () => {
-              later(1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
+              later(this.data.carol ? 1850 : 1300, () => { if (this.data.chEnter) this.setData({ chEnter: '', chShift: 0 }); });
             }));
           }));
         }));
@@ -4527,7 +4535,7 @@ Page({
       chRide: !!legHold,
       routeInFlow,
       chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
-      chapterParas: flowWalk.placeRoute(this._castParas(items).map((item, i) => Object.assign({
+      chapterParas: flowWalk.placeRoute(this._castParas(this._carolParas(items)).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,
       }, item, item.url ? { url: secureOwnMedia(item.url) } : {}, this._textFx(item, i))), this._chRoute),   /* 故事流语音 / 配图升 https;文字动效:选过风格的主题才有 */
@@ -4543,7 +4551,8 @@ Page({
       this._scheduleChapterEntrance(readOnly, !freshOpen);
       this._walkPillArm(freshOpen);   // AUDIT-PLAY 3.1:边走边听胶囊 3.2 秒后滑上来
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
-      if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
+      if (this._carolLead) this._narrAt = 0;
+      else if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
       if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
@@ -4604,7 +4613,8 @@ Page({
    *  只在玩家第一次点「开始游戏 / 撕卡包」后起播(小程序音频要用户手势),旁白与玩法音频照常叠在上面。 */
   _startThemeBgm() {
     const url = this._topicAudioUrl;   // 主题配乐:游玩页循环底乐(作者媒体);不渲染,只放实例上
-    if (!url || !this.data.themeBgmOn || this.data.isPreview || this._themeBgm) return;
+    // 圣诞颂歌的配音已混入音乐，不再叠加主题、站点和章节配乐，否则暂停旁白时只剩配乐。
+    if (!url || this.data.carol || !this.data.themeBgmOn || this.data.isPreview || this._themeBgm) return;
     const ctx = audioSession.register(wx.createInnerAudioContext(), { kind: audioSession.AMBIENT });
     ctx.src = secureOwnMedia(url);
     ctx.loop = true;
@@ -4661,7 +4671,7 @@ Page({
      与主题配乐同一首就继续放主题配乐;不同就暂停主题配乐、改放这一站的,收起玩法再换回来。跟随「背景音乐」开关。 */
   _syncStationBgm(music) {
     const src = music && typeof music.audioUrl === 'string' ? music.audioUrl : '';
-    if (!src || !this.data.themeBgmOn || this.data.isPreview) { this._stopStationBgm(); return; }
+    if (!src || this.data.carol || !this.data.themeBgmOn || this.data.isPreview) { this._stopStationBgm(); return; }
     // 同一首曲子可能一边是 http、一边是 https,或签名参数不同:按升 https 后的文件地址比
     const sameFile = (u) => secureOwnMedia(u).split('?')[0];
     if (sameFile(src) === sameFile(this._topicAudioUrl)) { this._stopStationBgm(); this._startThemeBgm(); return; }
@@ -4722,8 +4732,8 @@ Page({
     this._syncSoundPrefs();
     if (this._storyNarration) return this._storyNarration;
     this._storyNarration = storyNarration.createStoryNarration({
-      on: this.data.themeBgmOn !== false,
-      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
+      on: this.data.themeBgmOn !== false, meta: () => storyNarration.narrMeta(this.data),   // 2026-12-14 悬浮窗 / 锁屏:章名、主题名、封面
+      onChange: (k) => { if (!this._playDisposed && k !== this.data.narrKey) this.setData({ narrKey: k }); }, onHeld: (h) => { if (!this._playDisposed) this.setData({ 'walkPill.held': h }); },   // AUDIT-PLAY 3.9:正在念的段画下划线
       duck: (on) => {
         this._voiceDucking = on;
         this._duckBgm('storyVoice', on);
@@ -4787,7 +4797,7 @@ Page({
     this.closeAlbum();
     const k = String(this.data.audioNodeId || '');
     if (k === 'chapter' || k.indexOf('ch') === 0) this.stopAudio();
-    if (this._storyNarration) this._storyNarration.stop();
+    if (this._storyNarration && !(this._carolCinema && this._carolCinema.closing)) this._storyNarration.stop();
     this._stopStoryDust();
     if (this._settleTimer) clearTimeout(this._settleTimer);
     if (this._chMeasureTimer) clearTimeout(this._chMeasureTimer);
@@ -4822,6 +4832,7 @@ Page({
     if (this._afterEndingChapter) {
       const after = this._afterEndingChapter;
       this._afterEndingChapter = null;
+      if (this._carolCinema) this._carolCinema.closing = true;
       this.closeChapterFull();
       after();
       return Promise.resolve();
@@ -4897,7 +4908,7 @@ Page({
 
   playChapterAudio(auto) {
     const url = this.data.chapter && this.data.chapter.audioUrl;
-    if (!url) return;
+    if (!url || this.data.carol) return;
     if (auto && this.data.themeBgmOn === false) return;   // 章节配乐片段归「背景音乐」:关了不自动播;右上角声音钮仍可点着听
     // 自动播每章只一次:故事流每次重铺(开任务、拍照回来、回前台重读)都会走到这里,
     // 放完了再从头放一遍就是「点一下就重来」。重听走右上角的声音钮(toggleStoryAudio,不带 auto)。
@@ -5025,17 +5036,18 @@ Page({
     this._seenChapterGates = this._seenChapterGates || new Set();
     // 存档:看过的开场门记在本地,中途退出重进不再重播
     const savedGates = storyResume.read(this._runSessionScope()).gates || [];
+    if (this._carolLead && (savedGates.length || this.data.isPreview || this.data.isMock || Number(chapter.id) !== Number(this.data.topicId) + 10 || storyContinuous.chapterStarted(this.data.nodes, chapter.id))) this._carolLead = false;
     if (savedGates.indexOf(String(chapter.id)) >= 0 || (!this.data.storyGate && storyContinuous.chapterStarted(this.data.nodes, chapter.id))) { this._seenChapterGates.add(key); return; }   // STORY-FLOW 1211:本章已有完成的站 = 服务端证明门已过
     // 这一局的第一道门先「开机」(原型 flashl + warm):只在真正开局时放一次
     const boot = !this.data.reducedMotion && !this._seenChapterGates.size && !savedGates.length && !this._booted;
-    if (boot) this._playBoot();
+    if (boot && !this.data.carol) this._playBoot();
     const cards = (this.data.chapterCards || []).filter(card => !card.opening);
     const index = cards.findIndex(card => String(card.id) === String(chapter.id));
     this._pendingChapterGateKey = key;
     const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' });   // E2 书页式章首
     const held = !chapter.opening && this._leadHolds(chapter.id);   // P-08:先停在「等待放行」屏,放行后才放翻转门
     this.setData({ chapterGate: Object.assign({ show: true, held, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
-      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
+      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
     // 2026-11-11 D-46 业主「点了才能进」:取代 2026-09-24「停一下自己进正文」,章节门只在玩家点按时前进,不再计时兜底
   },
   /** 开局「开机」:黑场里一条白线横向展开再收细,暖光亮起后整层淡出,露出第一道开场门。 */
@@ -5240,7 +5252,7 @@ Page({
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
-        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
+        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
         storyGate: mode === 2 && d.storyTotal != null, storyUnlocked: Number(d.storyUnlocked) || 0, storyTotal: Number(d.storyTotal) || 0, storyOffline: false,
@@ -5348,7 +5360,7 @@ Page({
     that._passExpiresAt = d.expiresAt || '';
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
-      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
+      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
         journeyAttributes: routeState.attributes,
@@ -5413,6 +5425,7 @@ Page({
       description: n.description || n.question || '',
       imgUrl: n.imgUrl || '',
       imgHidden: !n.imgUrl && n.imgHidden === true,          // F07:服务端遮掉的后续站照片,展示点改放剪影占位
+      imgCredit: n.imgUrl ? n.imgCredit || '' : '',
       ...this._stationPhotos(n),                             // 站点 / 玩法配图兜底链(pages/play/utils/station-image.js):无图时退章节图 → 路线封面 → 纹理底
       businessTime: n.businessTime || '',
       openStatus: n.openStatus || '',                       // S4 服务端营业态三态(营业中/即将打烊/已打烊);空则大卡回退客户端 inBizWindow
@@ -5952,16 +5965,16 @@ Page({
     this.setData({ gpsHint: '正在请求定位…' });
     cyModal.show({
       title: '开启定位',
-      content: '确认你在第一站附近，只在本页前台使用。',   // N3:一句理由,其余交给系统授权框
+      content: this._locAsk().content,   // N3 一句理由;12-14 圣诞颂歌不提第一站、不扫码
       confirmText: '开启定位',
-      cancelText: '扫站点码',
+      cancelText: this._locAsk().cancel,
       success(result) {
         if (!current()) return;
         if (!result.confirm) {
           unavailable('定位未开启 · 可扫码完成到达');
           that._playLocationDeclined = true; that._loc = null;
           storyResume.patch(that._runSessionScope(), { locationDeclined: true });
-          that._stopTracking(); that._scanInstead();   // 「扫站点码」:接着打开扫码到达
+          that._stopTracking(); that._scanInstead();
           return;
         }
         that._playLocationDeclined = false;
@@ -6016,7 +6029,7 @@ Page({
   },
   _noteMyTrail(loc) {
     if (this.data.isPreview || this.data.isMock) return;
-    if (this._playTrail().note(loc)) this._flushTrail(false);
+    if (this._playTrail().note(loc)) { this._flushTrail(false); this._carolTick(); }
   },
   _trailVisible() {
     return !!(this.data.navMap || this.data.storyMap || this.data.chapterFull || (this.data.nav && this.data.nav.active));
@@ -6884,7 +6897,7 @@ Page({
   /* 业主 2026-11-13:定位只在开局(本局第一次到达)看一次,须在首站约 300 米内;开局之后各站到点不再要定位。
      * 本局已有完成站就是开局校验已过(服务端以进度行为准,这里只是少问一次的提示)。 */
   _startLocationNeeded() {
-    return !(this.data.nodes || []).some((n) => n && n.done);
+    return !this._freeStart() && !(this.data.nodes || []).some((n) => n && n.done);   // 12-14 圣诞颂歌不卡开局
   },
   onArriveTap() {
     const node = this._arriveTarget();
@@ -7032,7 +7045,7 @@ Page({
           const node = that._nodeById(Number(nodeId));
           if (!node) return;
           that._compassCheckResume = { nodeId: node.nodeId, owner: that._playOwner, sessionKey: that._sessionKey() };
-          that.setData({ 'sheet.show': true, 'sheet.node': node });
+          that.setData({ 'sheet.show': true, 'sheet.node': node, carolSheet: node.nodeId });
           that._probeJourneyCheck(node);
         }
         else if (that._handleRouteConflict(r, 'arrive', nodeId)) return;
@@ -7044,7 +7057,7 @@ Page({
           const guard = arrivalGuardView.project(r, nodeId, arrivalRequestId);
           // U05-01/02:稳定原因码 + 服务端批准的替代站(只列本局真实、未完成的节点)
           if (guard) Object.assign(guard, arrivalReading.rejection(r, that.data.nodes));
-          that.setData({ arrivalGuard: guard });
+          that.setData({ arrivalGuard: guard, carolSheet: guard && (guard.appealable || (guard.fallbacks || [])[0]) ? guard.nodeId : '' });   // 圣诞颂歌要申诉 / 改去别站时回原站卡,不在弹窗里打转
           if (guard && guard.appealable && guard.appealBizType === 'play_arrive_guard') {
             try { that._ensureGuardAppeal().reference(guard); } catch (error) { that.diegetic(error.message); }
           }
@@ -8179,7 +8192,7 @@ Page({
       'sheet.show': false
     }, () => {
       if (!effectsCurrent()) return;
-      this.rebuild();
+      this.rebuild(); this._carolTick();   // 圣诞颂歌:到站完成即补发这一段该拾的
       if (afterProfile) this._showStartState(startStateRows(routeState, this._vitalsOn));
       setTimeout(() => { if (effectsCurrent()) this._animateCompletedSegment(nodes, nodeId); }, 0);
       this._triggerCelebration('task-complete');
@@ -9687,9 +9700,10 @@ Page({
     this._afterEndingChapter = () => { if (current()) after(); };
     this.stopAudio();
     const built = Object.assign(this.buildChapter({ chapters: [chapter] }, this.data.nodes), { ending: true, idxLabel: '结局' });
+    if (this.data.carol) this._prepareCarolEnding(built, current);
     this.setData({ chapter: built, chapterGameAnchor: '', themeBackpackOpen: false,
       sessionToolsOpen: false, 'sheet.show': false, advancedPlay: { show: false, node: null },
-      playKit: { show: false, kit: null, readyForBase: false } }, () => { if (current()) this.openChapterFull(); });
+      playKit: { show: false, kit: null, readyForBase: false } }, () => { if (current()) { if (this._carolCinema) this._openCarolEnding(); else this.openChapterFull(); } });
   },
   continueLifeEnding() {
     const scope = this._lifeEndingShownScope;

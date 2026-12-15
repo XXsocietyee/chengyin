@@ -214,7 +214,7 @@
         </block>
         <cy-empty wx:else class="ev-empty" title="暂时俱乐部还没有活动" cta="{{club.isOwner || canManageActivities ? '发布主题' : ''}}" bind:cta="onCreateTeam" />
       </block>
-      <cy-error load-failure wx:elif="{{topicState === 'error'}}" title="活动列表加载失败" retry="重新加载" bind:retry="loadTopics" />
+      <cy-error load-failure wx:elif="{{topicState === 'error'}}" class="cy-fade-in" title="活动列表加载失败" retry="重新加载" bind:retry="loadTopics" />
     </view>
 
     <!-- 概览 -->
@@ -910,7 +910,7 @@
         <view class="post-history-meta">{{item.versionText}} · {{item.timeText}}</view>
         <view class="post-history-content">{{item.content || '（仅图片动态）'}}</view>
       </view>
-      <cy-empty wx:if="{{postHistoryState === 'ready' && !postHistoryRows.length}}" size="sm" title="暂无编辑记录" />
+      <cy-empty wx:if="{{postHistoryState === 'ready' && !postHistoryRows.length}}" size="sm" class="cy-fade-in" title="暂无编辑记录" />
     </view>
   </cy-sheet>
 

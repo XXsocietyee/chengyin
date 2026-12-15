@@ -83,7 +83,7 @@
           <image class="xb-section-ico" src="/images/publish-quick/explore.png" mode="aspectFit" aria-hidden="true" />
           <text>节点</text>
         </view>
-        <scroll-view class="xb-node-scroll" scroll-x enhanced show-scrollbar="{{ false }}">
+        <scroll-view class="xb-node-scroll" scroll-x enhanced show-scrollbar="{{ false }}" id="nodeRail" data-snap="252" data-snap-item="xb-node-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="xb-node-inner">
             <view class="xb-node-card" wx:for="{{ gallery }}" wx:key="index" bindtap="previewNode" aria-role="button" aria-label="查看大图" data-url="{{ item.img }}" hover-class="cy-pressed" hover-stay-time="80">
               <image class="xb-node-img" src="{{ item.img }}" mode="aspectFill" lazy-load="true" />

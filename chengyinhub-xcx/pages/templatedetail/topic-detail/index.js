@@ -8,6 +8,7 @@ const art = require('../shelf/art.js');
 const adoption = require('../utils/topic-adoption.js');
 const useFlow = require('../utils/topic-use-flow.js');
 const infoCache = require('../utils/topic-info-cache.js');
+const railSnap = require('../../../utils/rail-snap.js');
 
 const app = getApp();
 const TABS = [{ key: 'details', label: '详情' }, { key: 'capabilities', label: '能力' }];
@@ -135,7 +136,10 @@ Page({
   onUnload() {
     this._unloaded = true;
     this._seq = (this._seq || 0) + 1;
+    railSnap.clear(this);
   },
+  // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
+  onRail(e) { railSnap.on(this, e); },
 
   load() {
     const that = this;

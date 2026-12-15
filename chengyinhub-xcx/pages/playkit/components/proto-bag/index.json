@@ -3,6 +3,7 @@
   "styleIsolation": "isolated",
   "usingComponents": {
     "proto-sheet": "/components/proto-pop/sheet/index",
-    "cy-icon": "/components/cy/icon/index"
+    "cy-icon": "/components/cy/icon/index",
+    "cy-carol-item": "/pages/playkit/components/carol-item/index"
   }
 }

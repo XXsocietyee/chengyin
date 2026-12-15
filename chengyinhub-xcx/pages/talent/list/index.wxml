@@ -5,7 +5,7 @@
   <cy-modal-host id="cy-modal-host" />
 
   <!-- ===== 顶栏(自绘·避开胶囊) ===== -->
-  <view class="nav-wrap {{isSticky ? 'sticky' : ''}}">
+  <view class="nav-wrap cy-nav-fade {{isSticky ? 'sticky' : ''}}">
     <view class="nav-status" style="height: {{statusBarHeight}}px;"></view>
     <view class="nav-bar" style="height: {{navBarHeight}}px;">
       <!-- 2026-10-27 P-13:消息入口挪到左上角,图标改铃铛;未读角标贴铃铛左上角、白字 -->
@@ -93,8 +93,13 @@
 
   <view class="safe-bottom"></view>
   </view><!-- .tab-body -->
+
+  <!-- 2026-12-14 业主:帖文流右下角常驻一枚略透明的「发帖」药丸(位置、大小同模板页的「发布」钮),底栏沉下去时它留在原处。
+       发帖走全站统一的全屏发帖弹窗(cy-post-compose 社区模式,跨分包带占位),不新增页面。 -->
+  <view class="post-fab" wx:if="{{activeTopTab === 'feed' && canCompose && !isMerchantViewer}}" bindtap="openComposer" aria-role="button" aria-label="发帖" hover-class="cy-pressed" hover-stay-time="80"><text class="post-fab__t">发帖</text></view>
 </view>
 
-<tabBar dark="{{!isMerchantViewer}}" monochrome="{{!isMerchantViewer}}"/>
+<cy-post-compose wx:if="{{!isMerchantViewer}}" show="{{composerOpen}}" bind:close="closeComposer" bind:published="onComposePublished" />
+<tabBar raised="{{tabBarRaised}}" dark="{{!isMerchantViewer}}" monochrome="{{!isMerchantViewer}}"/>
 
 <!-- 危险动作三段式确认:文案来自 utils/danger-actions.js,页面只给 key -->

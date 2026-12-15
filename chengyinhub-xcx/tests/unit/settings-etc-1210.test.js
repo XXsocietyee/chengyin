@@ -48,7 +48,7 @@ test('A#20: 顶栏背包角标读 themeBag.counts,不在 WXML 里取 .length', (
   const line = w.split('\n').find((l) => l.includes('class="pbag-n"'))
   assert.ok(line)
   assert.doesNotMatch(line, /themeBag\.(items|clues)\.length/)
-  assert.match(line, /wx:if="\{\{themeBag\.counts\.items \+ themeBag\.counts\.clues\}\}"/)
+  assert.match(line, /wx:if="\{\{themeBag\.counts\.items \+ themeBag\.counts\.clues \+ \(carolBag\.used \|\| 0\)\}\}"/)   // 12-14:圣诞颂歌的六件(carol-items.view used)也算
   const { countsOf } = require('../../pages/play/utils/theme-backpack.js')
   assert.deepEqual([countsOf({ items: { 0: {}, 1: {} }, clues: [{}] }).items, countsOf({ items: { 0: {}, 1: {} }, clues: [{}] }).clues], [2, 1])
 })
@@ -194,74 +194,16 @@ test('C-B1: 章节开头 3.2 秒内切后台,回前台胶囊照样滑上来(onSh
   assert.match(read('pages/play/index.js'), /this\.measureChapter\(\); if \(this\._resumeFlow\) this\._resumeFlow\(\);/)
 })
 
-test('C-B2 / W3: 看全文淡出 450ms(原型 .45s);淡出途中切后台不留透明全屏层', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] })
-  const p = flowPage({ walk: { show: true, out: false } })
-  p._stopFlowHeading = () => {}
-  p.closeWalk()
-  assert.equal(p.data.walk.out, true)
-  t.mock.timers.tick(449); assert.equal(p.data.walk.show, true)
-  t.mock.timers.tick(1); assert.equal(p.data.walk.show, false)
-  const q = flowPage({ walk: { show: true, out: false } })
-  q._stopFlowHeading = () => {}
-  q.closeWalk(); q._stopFlow()
-  assert.equal(q.data.walk.show, false)
-})
+// 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除:C-B2 淡出、C-B3 大数字、C-B5 到站卡、C-B6 到站卡升起、C-B4「开始这一站」的测试一并删除
 
-test('C-B3: 边走边听大数字永远是米(原型 <b>N</b><span>米</span>),不把「12.3 公里」塞进 84px 数字', () => {
-  const w = read('pages/playkit/components/walk-mode/index.wxml')
-  assert.match(w, /<text class="wk__m">\{\{view\.next\.arrived \? '0' : \(view\.next\.meters !== null \? view\.next\.meters : '—'\)\}\}<\/text>/)
-  assert.doesNotMatch(w.split('\n').find((l) => l.includes('class="wk__m"')), /distText/)
-  const v = flow.walkView({ chapter: { id: 1 }, nodes: [{ nodeId: 9, chapterId: 1, lat: 31.3, lng: 121.5 }], nextNode: { nodeId: 9, lat: 31.3, lng: 121.5, name: '远处' }, loc: { latitude: 31.2, longitude: 121.5 } })
-  assert.ok(Number.isInteger(v.next.meters) && v.next.meters > 10000)
-})
-
-test('C-B5: 到站卡写「到了 · 第 N 站」(全线第几站)', () => {
-  const nodes = [{ nodeId: 1, chapterId: 1, lat: 31.2, lng: 121.4, done: true }, { nodeId: 2, chapterId: 2, lat: 31.21, lng: 121.41, done: true }, { nodeId: 3, chapterId: 2, lat: 31.22, lng: 121.42 }]
-  const v = flow.walkView({ chapter: { id: 2 }, nodes, nextNode: nodes[2], loc: { latitude: 31.22, longitude: 121.42 } })
-  assert.equal(v.next.num, 3)
-  assert.equal(v.next.arrived, true)
-  assert.match(read('pages/playkit/components/walk-mode/index.wxml'), /<text class="wk__arr-k">到了\{\{view\.next\.num \? ' · 第 ' \+ view\.next\.num \+ ' 站' : ''\}\}<\/text>/)
-})
-
-test('C-B6: 到站卡从屏下升起(原型 walkArr translateY(110%) → none .6s cubic-bezier(.2,.9,.25,1.1))', (t) => {
-  const css = read('pages/playkit/components/walk-mode/index.wxss')
-  assert.match(css, /\.wk__arr \{ transform: translateY\(110%\); transition: transform \.6s var\(--cy-ease-walk\); \}/)
-  assert.match(css, /\.wk__arr\.is-up, \.wk--still \.wk__arr \{ transform: none; \}/)
+test('C-B6(仍在用的部分): 胶囊沿用原型 walkArr 那条曲线 cubic-bezier(.2,.9,.25,1.1)', () => {
   assert.match(read('style/tokens.wxss'), /--cy-ease-walk: {3}cubic-bezier\(\.2,\.9,\.25,1\.1\);/)
-  assert.match(read('pages/play/flow.wxss'), /var\(--cy-ease-walk\), opacity/, '胶囊同一条曲线')
-  t.mock.timers.enable({ apis: ['setTimeout'] })
-  const { def, inst } = loadComponent('pages/playkit/components/walk-mode/index.js')
-  const obs = def.observers['view.next.arrived, view.next']
-  obs.call(inst, false, { name: 'A' })
-  assert.equal(inst.data.up, false)
-  obs.call(inst, true, { name: 'A', arrived: true })
-  assert.equal(inst.data.up, false, '挂上那一拍在屏下')
-  t.mock.timers.tick(30)
-  assert.equal(inst.data.up, true)
-  obs.call(inst, false, { name: 'B' })
-  assert.equal(inst.data.up, false, '离开到站范围,卡收回')
+  assert.match(read('pages/playkit/components/walk-player/index.wxss'), /var\(--cy-ease-walk\), opacity/, '胶囊同一条曲线')   // 2026-12-14 业主:胶囊搬进 playkit 的 cy-walk-player
 })
 
-test('C-B4: 「开始这一站」把站卡滚到离顶 160px(按屏宽),不贴在顶带下面', (t) => {
-  assert.equal(flow.walkStartTop({ width: 390, scrollTop: 1000, top: 0 }, { top: 600 }), 1440)
-  assert.equal(flow.walkStartTop({ width: 375, scrollTop: 0, top: 20 }, { top: 120 }), 0, '不滚成负数')
-  t.mock.timers.enable({ apis: ['setTimeout'] })
-  const p = flowPage({ walk: { show: true, out: false, view: { next: { nodeId: 42 } } } })
-  p._stopFlowHeading = () => {}
-  const sel = []; let scrolled = null
-  p.createSelectorQuery = () => {
-    const q = {
-      select(s) { sel.push(s); return { boundingClientRect() { return q }, fields() { return q } } },
-      exec(cb) { cb([{ top: 500 }, { width: 390, scrollTop: 200, top: 0, node: { scrollTo(o) { scrolled = o } } }]) },
-    }
-    return q
-  }
-  p.onWalkStart()
-  assert.deepEqual(sel, ['#chapter-game-42', '.chfull__scroll'])
-  assert.equal(scrolled.top, 540)
-  assert.notEqual(p.data.chapterGameAnchor, 'chapter-game-42', '量到了就不再用贴顶的 scroll-into-view')
-})
+
+
+
 
 test('C-B8: 停站卡「导航」与「我已到达」同高、同一条中线(同 #308)', () => {
   const w = read('pages/play/index.wxml')

@@ -4,6 +4,7 @@
 .xnx { --xm-r26: 50rpx; --xm-r18: 35rpx; --xm-r9: 17rpx; --xm-f11: 21rpx; --xm-f12: 23rpx; --xm-f12h: 24rpx; --xm-f13: 25rpx; --xm-f15: 29rpx; --xm-f18: 35rpx; } /* ds-ok 原型圆角 / 字号 px×750/390 */
 .xnx { position: relative; margin: calc(58rpx - var(--cy-space-4)) calc(-1 * var(--cy-space-4)) calc(77rpx - var(--cy-space-4)); overflow: hidden; border-radius: var(--xm-r26); background: var(--xm-card); -webkit-backdrop-filter: blur(27rpx); backdrop-filter: blur(27rpx); color: var(--xm-ink); text-align: left; }
 .xnx__pic { position: relative; display: block; width: 100%; height: 327rpx; background: var(--xm-ctl); }
+.xnx__credit { position: relative; margin: -88rpx 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 10rpx; height: 88rpx; padding: 0 24rpx; font-size: var(--xm-f12); color: white; background: linear-gradient(transparent, rgba(0,0,0,.86)); transition: var(--cy-tr-press); } /* ds-ok */
 .xnx__img { display: block; width: 100%; height: 100%; }
 .xnx__knit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; clip-path: inset(100% 0 0 0); transition: clip-path 1.1s steps(8, end); background: repeating-linear-gradient(90deg, var(--xm-red) 0 17rpx, var(--xm-ivory) 17rpx 23rpx) 0 31rpx / 100% 19rpx no-repeat, repeating-linear-gradient(90deg, var(--xm-ivory) 0 6rpx, transparent 6rpx 23rpx) 0 65rpx / 100% 8rpx no-repeat, linear-gradient(var(--xm-knit), var(--xm-knit2)); }
 .xnx__knit.on { clip-path: inset(0 0 0 0); }

@@ -65,6 +65,13 @@ def main():
         scan(args.gitleaks, walk_path, walk_line + ' api_key=' + credential, 1)
         scan(args.gitleaks, 'other/walk-readbacks.txt', walk_line, 1)
         scan(args.gitleaks, walk_path, json.dumps({'api_key': request['idempotencyKey']}), 1)
+    snapshot = 'docs/handoff/official-20-topics-snapshot.json'
+    paragraph = '"key": ' + json.dumps('p1124-sh03-tangmai') + ','
+    assert paragraph in (ROOT / snapshot).read_text()
+    scan(args.gitleaks, snapshot, paragraph, 0)
+    scan(args.gitleaks, snapshot, paragraph.replace('p1124-sh03-tangmai', credential), 1)
+    scan(args.gitleaks, snapshot, paragraph + ' api_key=' + credential, 1)
+    scan(args.gitleaks, 'other/official-20-topics-snapshot.json', paragraph, 1)
     # Existing OR exceptions must retain their original behavior.
     scan(args.gitleaks, 'ordinary/config.json', json.dumps({'api_key': 'PUB_KEY_ID_' + credential}), 0)
     legacy_paths = (
@@ -79,7 +86,7 @@ def main():
         scan(args.gitleaks, path, json.dumps({'api_key': credential}), 0)
     if (ROOT / INVENTORY).read_bytes() != original:
         raise AssertionError('historical inventory changed')
-    print(json.dumps({'scanner': '8.24.3', 'cases': 22, 'pass': True,
+    print(json.dumps({'scanner': '8.24.3', 'cases': 26, 'pass': True,
                       'inventory_sha256': hashlib.sha256(original).hexdigest()}))
 
 

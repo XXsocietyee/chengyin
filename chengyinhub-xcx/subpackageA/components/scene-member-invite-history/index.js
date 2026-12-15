@@ -188,6 +188,7 @@ function buildStack(records) {
 Component({
   properties: {
     theme: { type: String, value: 'player' },
+    compact: { type: Boolean, value: false },
   },
   data: {
     loading: true,
@@ -327,7 +328,10 @@ Component({
           earnedCount: Object.keys(this._rewards || {}).length,
           stack: buildStack(merged),
         })
-        if (reset) this.playEarn(merged, earnedTotal)
+        if (this.data.compact) {
+          // 海报和汇总不接触名单、头像或标识符。流水不完整时不显示合计。
+          this.triggerEvent('summary', { total, earned: this._rewardReady ? pointText(earnedTotal) : '' })
+        } else if (reset) this.playEarn(merged, earnedTotal)
       })
     },
     /* 首屏一次:积分大数字从 0 数到真实累计;最新到账卡 扫描 → 金额浮现 → 上滑到位 → 勾;余额胶囊跟着数上去 */

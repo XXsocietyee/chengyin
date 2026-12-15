@@ -26,6 +26,13 @@ const IDLE_TICK_MS = 100;                  // L02-019:只剩星空闪烁时的�
 // 2026-11-11 D-46 业主「点了才能进」:取代 2026-09-24「章节门停一下自己进」。章节完成屏(原 END_HOLD_MS 5.2s)与开场屏(原 START_AUTO_MS 3.6s)都不再自动前进,只在玩家点「下一站」/「读下去」(或屏上任意处)时前进。
 const DUST_MS = 600;                      // l-play:细粉尘吹散时长(refs2/chapter-end-dissolve);原 1300。画布装饰,不挡下一章开场
 const COVER_H = 330;                      // 完成屏顶部照片高度(390 宽稿 px,与 .cf__cover 同值)
+// 2026-12-14 业主「这一页不好,一点圣诞感都没有,背景还被切成两半」:圣诞颂歌的章节完成屏挂收尾页同一张业主 Figma 花环(OSS,不进包);
+// 开发者工具截图时 harness 经 getApp().globalData.xmasEndBase 换成本机地址(同 pages/play/utils/xmas-end.js base)。
+const XM_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-end/';
+function xmGarland() {
+  const b = getApp().globalData.xmasEndBase;
+  return (b ? String(b).replace(/\/?$/, '/') : XM_ART) + 'card-garland.png';
+}
 const DOT = { cell: 11, r: 4.6, w: 330, h: 260, font: '800 236px sans-serif' };   // l-icons:圆点章节号(原型 dots.js chapter)
 // x-fix2 L-3:离屏画布字形取样拿不到点(开发者工具 / 旧基础库的 OffscreenCanvas 不画字或 getImageData 失败)时,
 // 章节号退回这套内置 5×7 点阵数字;否则屏上只剩章节印两圈橙点 = 验收看到的「一个糊掉的橙色圆环」。
@@ -188,12 +195,14 @@ Component({
         this._stage = 'end';
         this._rot = 0;
         const rows = (end.rows || []).slice(0, 3);
+        // 圣诞颂歌(星尘 · 圣诞外观):整屏一张底(本章插画虚化)+ 花环 + 挂球里的本章插画;不出圆点章节号、不出「下一站」那行字。xm = 花环图地址
+        const xm = this._v === 'knit' ? xmGarland() : '';
         this.setData({
-          endCard: { kicker: end.kicker || '', title: end.title || '', cover: end.cover || '', next: end.next || '', reward: end.reward || '', badge: end.badge || '' },
+          endCard: { kicker: end.kicker || '', title: end.title || '', cover: end.cover || '', next: xm ? '' : end.next || '', reward: end.reward || '', badge: end.badge || '', xm },
           endStats: rows.filter((r) => !(end.badge && r.k === '用时')).map((r) => ({ k: r.k, v: String(r.v) })),   // 有徽章(圣诞)不出跑表
         });
         this._at(() => this.setData({ endIn: true }), 40);
-        if (this._ctx) this._assemble({ text: end.number, top: 96 * this._S, dots: true });
+        if (this._ctx && !xm) this._assemble({ text: end.number, top: 96 * this._S, dots: true });
         // 读数直接显示本局真值，卡片照常入场，避免把动画起始的零误认为完成结果。
         // D-46:完成屏不再自己溶解,等玩家点「下一站」(onTap)。
       } else {
@@ -292,14 +301,17 @@ Component({
       this._decode(this.data.info, 0);
       ambient.start(this, { cx: this._cx, cy: this._cy, rays: true });
     },
+    /** 圣诞章末的花环图到了才落下(第一次要等 OSS;之后有缓存,几乎同时) */
+    onXmArt() { if (this._stage === 'end') this.setData({ 'endCard.lit': true }); },
+    /** 本章插画载不到(测试机没有 OSS):底与挂球一起退回纯夜蓝 + 金星,不留一只空球 */
+    onXmCoverErr() { if (this._stage === 'end') this.setData({ 'endCard.cover': '' }); },
     /** 完成屏化成细粉尘:照片按像素取色成 1–2px 的粉尘,从右上角开始、带湍流往右上吹散;文字同步吹走;方块炸回星点。减弱动态时直接切。 */
     _dissolve() {
       if (this._stage !== 'end' || this._gone) return;
       this._stage = 'dissolve';
       const go = () => { this._stage = 'end-done'; this.setData({ endCard: null, endOut: false, endStats: [] }); this._toStart(true); };
       if (this.data.reducedMotion) { go(); return; }
-      this._spawnFineDust();
-      this._scatter();
+      if (!this.data.endCard.xm) { this._spawnFineDust(); this._scatter(); }   // 圣诞:没有顶部照片和圆点章节号可吹散,整屏淡出、花环收回
       this.setData({ endOut: true });
       this._at(go, RM.READ_TRANSITION_MS);   // 原 1100
     },

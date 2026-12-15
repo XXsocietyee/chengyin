@@ -60,7 +60,7 @@ function assertSharedPageTheme(page) {
   }
 
   if (page.tabBar) {
-    assert.match(page.wxml, /<tabBar\s+dark="\{\{!isMerchantViewer\}\}"\s+monochrome="\{\{!isMerchantViewer\}\}"\s*\/>/,
+    assert.match(page.wxml, /<tabBar\s+(?:raised="\{\{tabBarRaised\}\}"\s+)?dark="\{\{!isMerchantViewer\}\}"\s+monochrome="\{\{!isMerchantViewer\}\}"\s*\/>/,
       `${page.name}底部栏必须随商家浅色/玩家深色切换`)
   }
 }

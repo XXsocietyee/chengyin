@@ -22,14 +22,24 @@ page { background: var(--cy-color-bg-page) !important; }
 
 
 /* ========== TOP BAR (胶囊避让) ========== */
-.topbar {
-  width: 100%; position: fixed; left: 0; top: 0; z-index: 22;
-  background: var(--cy-color-bg-page);
-}
-/* V3-43(2026-11-09 业主「顶部是黑色的 看起来没有全屏覆盖」):玩家态货架的封面光晕要铺到状态栏和导航栏底下。
-   未滚动时顶栏透明;一滚动(topbarSolid)才恢复页面底色,免得内容从铃铛后面透出来。商家浅色态不变。 */
-.tpl-page.theme-dark .topbar { transition: background-color var(--cy-motion-standard) var(--cy-ease-standard); }
-.tpl-page.theme-dark .topbar:not(.topbar--solid) { background: transparent; }
+/* 2026-12-14 业主「顶栏从透明渐变到模糊,不许硬边」:栏自己不再铺底色 —— 染色与模糊走 wxml 上的 .cy-nav-fade
+   (style/nav-fade.wxss),与其它页一样在栏体下缘收到全透明。
+   栏下紧贴货架的吸顶标签条(.sh-tags,透明)。标签吸住后,正文从标签背后滚过,得先糊掉、染暗,不能清清楚楚
+   地顶着标签;但标签还没吸住时,栏下那一段是货架头部(tab、搜索、精选),不该被糊。纯靠层级分开,不用 JS:
+     z 24  .topbar       本栏:渐隐带只到栏体下缘,货架头部与正文滚进来都由它收住
+     z 23  货架头部 + 标签条(--sh-z-head,pages/templatedetail/shelf/index.wxss):叠在下面那层之上,不受它影响
+     z 22  .topbar-tail  同一手法、外溢 160rpx(标签条 96rpx + 收束段):只有标签下方的正文(z 1)在它底下
+   三个数要一起改。 */
+.topbar,
+.topbar-tail { width: 100%; position: fixed; left: 0; top: 0; }
+.topbar { z-index: 24; }
+.topbar-tail { z-index: 22; pointer-events: none; --cy-comp-nav-fade-tail: 160rpx; }
+/* V3-43(2026-11-09 业主「顶部是黑色的 看起来没有全屏覆盖」):货架的封面光晕要铺到状态栏和导航栏底下。
+   未滚动时两条渐隐带都收起(光晕不被染暗);一滚动(topbarSolid)才淡入,过渡在 .cy-nav-fade 里已给好。 */
+.topbar:not(.topbar--solid)::before,
+.topbar:not(.topbar--solid)::after,
+.topbar-tail:not(.topbar--solid)::before,
+.topbar-tail:not(.topbar--solid)::after { opacity: 0; }
 .titBar {
   display: flex; align-items: center; justify-content: center;
   padding: 0 var(--cy-page-x);
@@ -69,13 +79,16 @@ page { background: var(--cy-color-bg-page) !important; }
 /* ===== 悬浮发布按钮(C3:原 components/touch 胶囊收编进页面,弹窗换 cy-publish-sheet) ===== */
 .fab {
   position: fixed;
-  width: var(--cy-comp-publish-trigger);
-  height: var(--cy-comp-publish-trigger);
+  /* 2026-12-14 业主:一枚略透明的「发布」药丸,不带加号,底栏沉下去时留在原处 */
+  height: 88rpx; /* ds-ok 发布药丸,同 tabBar 的发布钮 */
+  padding: 0 var(--cy-space-6);
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--cy-color-text-inverse);
-  background: var(--cy-color-text-primary);
+  background: rgba(17, 17, 17, .82); /* ds-ok 商家浅色页:深色主 CTA 略透明 */
+  backdrop-filter: blur(16rpx);
+  -webkit-backdrop-filter: blur(16rpx);
   border-radius: var(--cy-radius-pill);
   bottom: calc(var(--cy-tabbar-h) + var(--cy-float-gap));
   right: var(--cy-page-x);
@@ -91,6 +104,7 @@ page { background: var(--cy-color-bg-page) !important; }
   transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-standard) var(--cy-ease-out);
 }
 .fab--reduced { transition: none; }
+.fab__t { font-size: var(--cy-font-body); font-weight: 700; letter-spacing: .04em; }
 
 .merchant-readonly-note {
   margin: 12rpx 32rpx 8rpx;

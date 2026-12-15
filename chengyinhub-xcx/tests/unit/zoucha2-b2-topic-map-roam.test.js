@@ -73,12 +73,15 @@ test('走查2 迷雾结算与漫游大地图:短轨迹不过度放大且清晰�
   assert.match(historyWxml, /仍有迷雾/)
 })
 
-test('走查2 探索地图:底部卡片2s磁吸、平滑镜头过渡、列表模式左右边距对称', () => {
+// 2026-12-14 业主「横滑的磁吸是歪的…很多横滑都有这个问题」:底部卡带不再自己等 2s 写 scroll-left,
+//   改走全站同一套 utils/rail-snap(停手即吸,步长写在 data-snap)。
+test('走查2 探索地图:底部卡片磁吸、平滑镜头过渡、列表模式左右边距对称', () => {
   const wxml = read('subpackageRoam/nearby/index.wxml')
   const wxss = read('subpackageRoam/nearby/index.wxss')
   const js = read('subpackageRoam/nearby/index.js')
-  assert.match(wxml, /bindscroll="onStripScroll"/)
-  assert.match(js, /_snapStripCard\(\)/)
+  assert.match(wxml, /id="stripRail" data-snap="678" data-snap-item="mt-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"/)
+  assert.match(js, /onRail\(e\) \{ railSnap\.on\(this, e\); \}/)
+  assert.doesNotMatch(js, /stripScrollLeft/)
   assert.match(js, /_animateCameraTo\(/)
   assert.doesNotMatch(wxml, /mt-mode--side/)
   assert.doesNotMatch(wxss, /padding-right:\s*140rpx/)

@@ -13,6 +13,7 @@ const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { exploreProgressOf } = require('../../utils/order-status.js');
 const { activityHasGame } = require('../utils/ticket-game.js');
 const { haptic } = require('../../utils/motion.js');
+const soundPrefs = require('../../utils/sound-prefs.js');
 const xmasGate = require('../../utils/xmas-gate.js');
 const { GlassDeck } = require('./glass-deck.js'); // 业主 2026-12-13:票夹改玻璃卡带(参考 rit3zh/expo-glass-carousel),WebGL 画;不支持或减动效时回到下面的 WXML 卡带
 // 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
@@ -115,6 +116,7 @@ Page({
   },
 
   onShow() {
+    this._playedIntro = false;
     this._lightStart();
     const rm = readReducedMotion();
     if (this.data.reduced !== rm) { this.setData({ reduced: rm }); this._glassSync(); }
@@ -151,7 +153,8 @@ Page({
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
-    if (this.data.flipped || this.data.entering) { this.setData({ flipped: false, entering: false, qrState: 'idle' }); this._glassFlip(); }
+    this._carolTicket = null;
+    if (this.data.flipped || this.data.entering) { this.setData({ flipped: false, entering: false, carolStage: 0, qrState: 'idle' }); this._glassFlip(); }
   },
 
   // 圣诞颂歌倒计时:每 30 秒改一次按钮上的字;到点重排一次,按钮自己亮起来
@@ -282,7 +285,8 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    wx.navigateTo({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); } });
+    wx.navigateTo({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
+      fail: () => { this._playedIntro = false; } });
   },
 
   // FE-19 票夹直连 play(主题/城市路线 ownerType=1):带 topicId + registrationId(供 play 出示入场码)
@@ -377,12 +381,53 @@ Page({
     const target = this._ticketTarget(item, kind);
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
+    if (item.wCarol && Number(item.registrationStatus) === 2) {
+      this._carolTicket = item;
+      this.setData({ flipped: false, entering: true, carolStage: 1, skyReady: false, skyPaused: false,
+        skyMuted: !soundPrefs.read(this._walletOwner).voiceOn });
+      this._glassFlip();
+      this._skyWatch();
+      return;
+    }
     this.setData({ flipped: false, entering: true }); this._glassFlip();
     this._goTimer = setTimeout(() => {
       if (this._unloaded) return;
       this._openTicket(item, kind);
       this._goTimer = setTimeout(() => { if (!this._unloaded) this.setData({ entering: false }); }, 400);
     }, 900);
+  },
+
+  _skyWatch() {
+    clearTimeout(this._goTimer);
+    if (!this.data.skyPaused) this._goTimer = setTimeout(() => this.finishCarol(), 12000);
+  },
+  onSkyTime(e) {
+    if (!this._carolTicket || this.data.skyPaused) return;
+    const t = e.detail.currentTime;
+    const stage = t >= 4.1 ? 3 : t >= 3 ? 2 : 1;
+    if (!this.data.skyReady || stage !== this.data.carolStage) this.setData({ skyReady: true, carolStage: stage });
+    this._skyWatch();
+  },
+  toggleCarol(e) {
+    if (!this._carolTicket) return;
+    const paused = e.type === 'pause' || !this.data.skyPaused;
+    this.setData({ skyPaused: paused });
+    this._skyWatch();
+    if (e.type !== 'pause') wx.createVideoContext('skyFilm', this)[paused ? 'pause' : 'play']();
+  },
+  finishCarol(e) {
+    const item = this._carolTicket;
+    if (!item || this._unloaded) return;
+    this._carolTicket = null;
+    clearTimeout(this._goTimer);
+    this.setData({ carolStage: 4 }, () => {
+      if (!this.data.entering || this._unloaded || this._walletOwner !== walletOwner()) return;
+      this._playedIntro = !!e && e.type === 'ended' && !this.data.skyMuted;
+      this._openTicket(item, 'topic');
+      this._goTimer = setTimeout(() => {
+        if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
+      }, 400);
+    });
   },
 
   /* 2026-10-28 业主:点卡片 = 翻到背面看入场码,再点翻回。点露出的邻卡 = 把它换到中间(deck.wxs 弹过去再回调 onDeckIndex);
@@ -727,7 +772,8 @@ Page({
   _glassBg(lo, hi, mix) {
     const list = this.data.ticketList || [];
     const a = (list[lo] && list[lo].wImg) || '', b = (list[hi] && list[hi].wImg) || '';
-    this.setData({ gbgA: a, gbgB: b, gbgMix: Math.round(mix * 100) / 100 });
+    const m = a === b ? 0 : Math.round(mix * 100) / 100, d = this.data;   // 两张同一封面(圣诞票都是)不用渐变;没变就不过桥
+    if (d.gbgA !== a || d.gbgB !== b || d.gbgMix !== m) this.setData({ gbgA: a, gbgB: b, gbgMix: m });
   },
   _glassReveal() {
     if (this._glassRevealing) return;
@@ -735,7 +781,7 @@ Page({
     const t0 = Date.now();
     const wait = () => {
       if (this._unloaded || !this._glass) { this._glassRevealing = false; return; }
-      if (this._glass.pending > 0 && Date.now() - t0 < 1500) { setTimeout(wait, 80); return; }
+      if (this._glass.pending > 0 && Date.now() - t0 < 600) { setTimeout(wait, 60); return; }   // 2026-12-14 业主:进票夹不能空等,封面最多等 0.6 秒,没到的先用底色
       this._glassRevealing = false;
       if (this.data.walletState === 'ready') this.setData({ glassOn: true, glassAway: !!this.data.flipped });
     };
@@ -831,6 +877,7 @@ function ticketView(item) {
     paymentStatus: item.paymentStatus,
   };
   if (ownerId) view.ownerId = ownerId;
+  if (item.kind === 'topic' && xmasGate.isCarol(ownerId) && !view.topicCompleted) view.wCarol = xmasGate.MEDIA;
   if (item.wGate) { view.wGate = true; view.wGateText = item.wGateText || ''; } // 只有圣诞票开放前才带
   if (Object.prototype.hasOwnProperty.call(item, 'wNoGame')) view.wNoGame = item.wNoGame === true;
   if (item.wSeat) {

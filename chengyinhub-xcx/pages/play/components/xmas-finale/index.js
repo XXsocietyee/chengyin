@@ -8,6 +8,7 @@
 // 彩球挂上之后按 xbauSwing2 左右摆(±2°,4s,绕自己的中心,每颗提前 0.7s);拼卡时花环淡出、卡淡入(原型 .xbau.out → .xcard.in)。
 // 我的圣诞卡是压在完成面板上的玻璃底板(原型 listSheet);图鉴一行去本城的图鉴。
 // 减少动态效果:不摆、不翻、不下雪,色带和卡直接是终态。雪画布在字和按钮下面。
+const { ticketWalletUrl } = require('../../utils/ticket-wallet-url.js');
 const XP = require('../../utils/xmas-play.js');
 const XE = require('../../utils/xmas-end.js');
 const toast = require('../../../../utils/toast.js');
@@ -23,18 +24,22 @@ Component({
     info: { type: Object, value: null },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, shown: 0, whole: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
+  data: { stage: 'garland', art: '', inOn: false, t1: false, sway2: false, gone: false, lit: 0, goOn: false, sheetOn: false, cards: [], cardsOn: false, cardsOut: false, busy: false, navTop: 52, xe: {}, ev: {}, lot: null, pagesLine: '', lotShow: false, lotOut: false, swing: false, sway: [], flip: false },
   observers: {
     info(v) { if (v && v.show && !this._started) { this._started = true; this._start(); } },
   },
   lifetimes: {
-    detached() { this._clear(); this._snowOff = true; this._swingOff = true; },
+    detached() { this._detached = true; this._clear(); this._snowOff = true; this._swingOff = true; },
   },
   methods: {
     _later(fn, ms) { (this._timers = this._timers || []).push(setTimeout(fn, ms)); },
     _clear() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._swingOff = true; clearTimeout(this._swingT); clearTimeout(this._lotT); },
     _buzz() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     _start() {
+      if (this.data.info.carol) {
+        this.setData({ inOn: true, stage: 'pages', navTop: this._nav(), pagesLine: XE.view(this.data.info).line });
+        return;
+      }
       const rm = this.data.reducedMotion;
       // 开场卡(业主 12-13 Figma「城瘾 · 圣诞颂歌宣传图」7 号图,替换红底剪纸球):花环 / Merry Christmas / 礼物,素材在 xmas-end/card-*
       this.setData({ art: XE.asset('card-'), stage: 'garland', inOn: rm, t1: rm, sway2: false, gone: false, lit: 0, goOn: false, swing: false, sway: [], flip: false });
@@ -107,15 +112,35 @@ Component({
       this._snowOff = true;
       this._swingOff = true;
       clearTimeout(this._swingT);
-      if (this.data.reducedMotion) { this.keepCard(); return; }
+      if (this.data.reducedMotion) { this._pages(); return; }
       this.setData({ flip: true, swing: false });
-      this._later(() => this.keepCard(), 420);   // 业主 12-14:不再单出一张圣诞卡,花环之后直接是收尾页(照片卡在「领圣诞照片卡」里)
+      this._later(() => this._pages(), 420);   // 业主 12-14:花环之后是结尾三页(拾得 / 照片 / 祝福)→ 留一句 → 分享 → 收尾页
     },
-    keepCard() {
-      const info = this.data.info || {};
+    /** 结尾三页只给圣诞颂歌的局,一局只放一次(本机按局记下):重进已走完的局、1.03 走完的局直接收尾页 */
+    _pages() {
+      const info = this.data.info || {}, K = 'cy_carol_end_v1';
+      let seen = {};
+      try { seen = wx.getStorageSync(K) || {}; } catch (e) { /* 读不到当没放过 */ }
+      if (!XP.isCarol(String(info.runKey).split(':')[0]) || seen[info.runKey]) { this.keepCard(); return; }
+      seen[info.runKey] = 1;
+      try { wx.setStorageSync(K, seen); } catch (e) { /* 存不下:下次重进再放一遍 */ }
+      this.setData({ stage: 'pages', navTop: this._nav(), pagesLine: XE.view(info).line });
+    },
+    _nav() {
       let navTop = 52;
       try { const mb = wx.getMenuButtonBoundingClientRect(); if (mb && mb.top) navTop = mb.top; } catch (e) { /* 取不到胶囊就按原型 52px */ }
       XE.ensureFont();
+      return navTop;
+    },
+    onGold() { this.triggerEvent('gold'); },
+    onWallet() {
+      const url = ticketWalletUrl(this.data.info.topicId);
+      const stack = getCurrentPages();
+      if (stack.length > 1 && '/' + stack[stack.length - 2].route === url.split('?')[0]) wx.navigateBack();
+      else wx.redirectTo({ url });
+    },
+    keepCard() {
+      const info = this.data.info || {}, navTop = this._nav();
       this.setData({ stage: 'done', cards: XP.readCards(), sheetOn: this.data.reducedMotion, navTop,
         xe: { logoLight: XE.asset('logo-light.png'), logoDark: XE.asset('logo-dark.png'), div1: XE.asset('divider-1.png'), div2: XE.asset('divider-2.png') },
         ev: XE.view(info), lot: XE.grid(info.photos, XE.fitSize(this._screen()), (info.tiles || []).map((t) => t.src)) });
@@ -124,10 +149,23 @@ Component({
     },
     /** 参加圣诞抽奖(xm-pop):app 标准底部卡(proto-sheet 中性浅卡)从按钮长出,收尾页压暗留在后面 */
     openLottery() {
-      if (this.data.lotShow && !this.data.lotOut) return;
-      const w = this.selectComponent && this.selectComponent('#xmasWish'); if (w && w.close) w.close();   // 业主 12-14:两张弹窗不叠
+      if (this.data.lotShow || this._lotPending) return;
+      const w = this.selectComponent && this.selectComponent('#xmasWish');
+      if (w && w.data && w.data.show) {
+        w.close();
+        this._lotPending = true;
+        this._later(() => {
+          this._lotPending = false;
+          if (this.data.stage === 'done') this._showLottery();
+        }, this.data.reducedMotion ? 0 : LOT_OUT_MS);
+        return;
+      }
+      this._showLottery();
+    },
+    _showLottery() {
       clearTimeout(this._lotT);
-      this.setData({ lotShow: true, lotOut: false });
+      // 夜间弹层挂载时已上报。即使玩家刚手动关掉它，切换卡片后也不重新挂载。
+      this.setData({ lotShow: true, lotOut: false, saveNotice: false, nightSeen: true });
       this._buzz();
     },
     /** 点空白 / 关闭 / 下拖 / 返回:先让卡收回(out),落定后卸载(同 list-sheet / map-popup 的 380ms) */
@@ -154,8 +192,9 @@ Component({
       } catch (e) { return null; }
     },
     openCards() {
+      if (this._lotPending || this.data.lotShow || this.data.saveNotice) return;
       const rm = this.data.reducedMotion;
-      this.setData({ stage: 'cards', cards: XP.readCards(), cardsOn: rm, cardsOut: false });
+      this.setData({ stage: 'cards', nightSeen: true, cards: XP.readCards(), cardsOn: rm, cardsOut: false });
       if (!rm) this._later(() => this.setData({ cardsOn: true }), 16);
     },
     backToDone() {
@@ -175,7 +214,16 @@ Component({
     /** 保存图片:只画白色照片卡(含抽奖码),存进相册 */
     saveLottery() { this._toAlbum(this._lotImage()); },
     _toAlbum(img) { img.then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
-      .then(() => { toast.success('已保存到相册'); this._buzz(); })
+      .then(() => {
+        if (this._detached) return;
+        this.setData({ saveNotice: true });
+        this.closeLottery();
+        this._later(() => {
+          if (this.data.lotShow) return;
+          toast.success('已保存到相册', { duration: 1800 }); this._buzz();
+          this._later(() => this.setData({ saveNotice: false }), 2000);
+        }, this.data.reducedMotion ? 0 : LOT_OUT_MS);
+      })
       .catch(() => toast('没能保存，请允许保存到相册')); },
     /** 返回(原型 xe-back):收起收尾层,离开游玩页 */
     goBack() { this.triggerEvent('close'); wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }); },

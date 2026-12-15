@@ -1,10 +1,11 @@
 {
   "navigationBarTextStyle": "white",
-  "navigationBarTitleText": "成长中心",
+  "navigationBarTitleText": "积分与成长",
   "backgroundColor": "#000000",
   "backgroundTextStyle": "light",
   "enablePullDownRefresh": true,
   "usingComponents": {
+    "cy-sheet": "/components/cy/sheet/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-nav-bar": "/components/cy/nav-bar/index",
     "cy-page-title": "/components/cy/page-title/index",

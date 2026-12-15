@@ -91,4 +91,18 @@ class BusinessAuditLogQueryServiceTest {
         assertEquals(REDACTED_BEFORE, page.getItems().get(0).getBeforeJson());
         assertEquals(REDACTED_AFTER, page.getItems().get(0).getAfterJson());
     }
+
+    @Test
+    void carolPlayerContentNeverReachesTheAuditPage() throws Exception {
+        BusinessAuditLogQueryDTO query = new BusinessAuditLogQueryDTO();
+        BusinessAuditEvent note = new BusinessAuditEvent();
+        note.setId(1L); note.setDomainType("XMAS_NOTE"); note.setAfterJson("{\"text\":\"给明年的自己\",\"key\":\"upload/a.jpg\"}");
+        when(mapper.selectAuditLogPage(query)).thenReturn(Arrays.asList(note));
+        assertEquals(null, service.query(query, true).getItems().get(0).getAfterJson());
+        try (java.io.InputStream in = getClass().getClassLoader().getResourceAsStream("mapper/business/BusinessAuditEventMapper.xml")) {
+            String xml = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            String page = xml.substring(xml.indexOf("id=\"selectAuditLogPage\""), xml.indexOf("</select>", xml.indexOf("id=\"selectAuditLogPage\"")));
+            org.junit.jupiter.api.Assertions.assertTrue(page.contains("domain_type not in ('XMAS_WISH', 'XMAS_NOTE', 'XMAS_ITEM', 'XMAS_TREE', 'XMAS_ENDING')"));
+        }
+    }
 }

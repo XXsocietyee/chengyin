@@ -82,7 +82,7 @@
               bind:markertap="onEntryMarkerTap" accessibility-label="漫游出发地图预览" reduced-motion="{{reducedMotion}}" />
     <view class="intro-stage__shade"></view>
   </view>
-  <view class="intro-chrome">
+  <view class="intro-chrome cy-nav-fade">
     <view class="intro-head" style="padding-top:{{chrome.actionTop}}px;">
       <view class="intro-ava-hit" bindtap="goProfile" aria-role="button" aria-label="打开我的" hover-class="cy-pressed" hover-stay-time="80"><image class="intro-ava" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" /></view>
     </view>
@@ -97,7 +97,7 @@
   <cy-error wx:if="{{recoveryError}}" title="上次漫游需要确认" sub="{{recoveryError}}"
             retry="确认漫游记录" bind:retry="recoverRoam" />
   <view wx:if="{{introTab=='start'}}" class="intro-start">
-    <swiper class="intro-cards" previous-margin="46rpx" next-margin="85rpx" current="{{introCardIdx}}" bindchange="onIntroCardSwipe">
+    <swiper class="intro-cards" previous-margin="46rpx" next-margin="85rpx" bindchange="onIntroCardSwipe">
       <swiper-item>
         <view class="intro-card" bindtap="goStart" aria-role="button" aria-label="开始漫游" hover-class="cy-pressed" hover-stay-time="80">
           <view class="intro-card__stub is-roam">
@@ -153,7 +153,7 @@
       <view class="entry-peek__fold" bindtap="foldEntryPeek" aria-role="button" aria-label="{{entryPeekFold ? '展开卡片带' : '收起卡片带'}}" hover-class="cy-pressed" hover-stay-time="80"><view class="entry-peek__chev {{entryPeekFold ? 'is-up' : ''}}"></view></view>
     </view>
     <block wx:if="{{!entryPeekFold}}">
-    <scroll-view wx:if="{{entryStripTab=='city' && entryCityStrip}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
+    <scroll-view wx:if="{{entryStripTab=='city' && entryCityStrip}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}" id="entryRail" data-snap="563" data-snap-item="entry-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="entry-peek__track">
       <view class="entry-card" wx:for="{{entryCityStrip.items}}" wx:key="id" data-idx="{{index}}" bindtap="onEntryCityPlaceTap" aria-role="button" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
         <view class="entry-card__shade"></view>
@@ -164,7 +164,7 @@
     <!-- 2026-11-14:公开附近内容游客直接读,失败只重试,不以登录替代读取。 -->
     <cy-state-shell wx:if="{{entryReadAccess === 'denied'}}" kind="no-permission" title="当前内容无法查看" />
     <cy-error wx:elif="{{entryLoadError}}" load-failure="{{true}}" bind:retry="retryEntryRead" />
-    <scroll-view wx:elif="{{entryStrip.length}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
+    <scroll-view wx:elif="{{entryStrip.length}}" class="entry-peek__cards" scroll-x enhanced show-scrollbar="{{false}}" id="entryRail" data-snap="563" data-snap-item="entry-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="entry-peek__track">
       <view class="entry-card" wx:for="{{entryStrip}}" wx:key="key" data-kind="{{item.kind}}" data-id="{{item.id}}"
             bindtap="onEntryCardTap" aria-role="button" aria-label="打开 {{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
         <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
@@ -180,25 +180,6 @@
   </view>
   <!-- ② 漫游护照:顶部四项读数 + 上排方卡(功能) + 下排大卡(玩法)。版式与 play 第二 tab 同一套 .pp-* -->
   <scroll-view wx:else class="intro-passport" scroll-y enhanced show-scrollbar="{{false}}">
-    <view class="mist-home" wx:if="{{mistOn && mistHome}}">
-      <view class="mist-home__pct"><text class="mist-home__big">{{mistHome.pct}}</text><text class="mist-home__unit">%</text></view>
-      <text class="mist-home__line">{{mistHome.line}}</text>
-      <view class="mist-home__dist" wx:for="{{mistHome.districts}}" wx:key="name">
-        <text class="mist-home__dn">{{item.name}}</text>
-        <view class="mist-home__bar"><view class="mist-home__fill" style="{{item.fill}}"></view></view>
-        <text class="mist-home__tier">{{item.tier}}</text>
-      </view>
-      <view class="mist-letter">
-        <view class="mist-letter__head">
-          <image class="mist-letter__cat" src="{{mistCatIcon}}" aria-hidden="true" />
-          <view class="mist-letter__copy"><text class="mist-letter__t">今天的信</text><text class="mist-letter__s">三个谜，解哪个都行</text></view>
-        </view>
-        <view class="mist-letter__row {{item.done ? 'is-done' : ''}}" wx:for="{{mistHome.riddles}}" wx:key="tag">
-          <view class="mist-letter__tag"><cy-icon wx:if="{{item.done}}" name="check" size="24" /><text wx:else>{{item.tag}}</text></view>
-          <text class="mist-letter__text">{{item.text}}</text>
-        </view>
-      </view>
-    </view>
     <!-- R-02 首读占位:与读完后同一套 .pp-stats / .pp-row 几何,读数位显示「—」,方卡只留底板 -->
     <block wx:if="{{passportLoading}}">
     <view class="pp-stats" aria-role="status" aria-label="正在读取漫游护照">
@@ -214,7 +195,7 @@
         <text class="pp-stat__k">{{item.k}}</text>
       </view>
     </view>
-    <scroll-view class="pp-row" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view class="pp-row" scroll-x enhanced show-scrollbar="{{false}}" id="tileRail" data-snap="327" data-snap-item="pp-tile" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
       <view class="pp-tile" wx:for="{{passport.tiles}}" wx:key="key" data-key="{{item.key}}" bindtap="onPassportTileTap"
             aria-role="button" aria-label="{{item.title}} {{item.value}}" hover-class="cy-pressed" hover-stay-time="80">
         <!-- 2026-10-27 owner P-29:方卡还原 10-15 之前的结构(图优先,图标小号兜底);档案三卡用真实图片,没有就是空态插画 -->
@@ -228,7 +209,7 @@
       </view>
     </scroll-view>
 
-    <scroll-view class="pp-trips" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view class="pp-trips" scroll-x enhanced show-scrollbar="{{false}}" id="tripRail" data-snap="638" data-snap-item="pp-trip" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
       <view class="pp-trip" wx:for="{{passport.plays}}" wx:key="key" data-key="{{item.key}}" bindtap="onPassportPlayTap"
             aria-role="button" aria-label="{{item.title}} {{item.sub}}" hover-class="cy-pressed" hover-stay-time="80">
         <view class="pp-trip__card">
@@ -275,7 +256,8 @@
      只有绑了官方活动时才留着:那时它承载的活动标题/重试入口在别处没有第二份。
      让位判据问「活动卡真的占到位了吗」而不是「eventOverlay.show 吗」:探店中 visit 排在活动卡前面,
      活动卡其实没渲染,顶部条不该跟着一起消失。 -->
-<view class="roam-play-header" style="top:{{topSafe}}px"
+<!-- 2026-12-14 审计:地图屏左侧有搜索圆钮(同一行),顶部条让到它右边,两个都点得到 -->
+<view class="roam-play-header {{screen=='map' ? 'is-beside' : ''}}" style="top:{{topSafe}}px"
       wx:if="{{playHeader && boundEvent && hud.promptSlot(visit, eventOverlay, nearbyBanner, paceCard, footprintHint, roamPrompt, medal, discoverReward, multiView) !== 'eventOverlay'}}">
   <cy-play-header model="{{playHeader}}" bind:action="onBoundEventTap" />
 </view>
@@ -288,7 +270,7 @@
      容器 pointer-events:none,只有子层可点,不会吃掉地图手势。 -->
 <!-- 顶部输入地址(§6.1):白框是唯一入口,铺在每一张地图上,四个模式共用同一件。
      只在地图屏出现;开场/结算那两屏没有地图,搜地址无处可去。 -->
-<cy-map-address-search wx:if="{{screen=='map'}}" top="{{searchTop}}" places="{{searchPlaces}}" lat="{{center.lat}}" lng="{{center.lng}}"
+<cy-map-address-search wx:if="{{screen=='map'}}" compact compact-top="{{chrome.actionTop}}" top="{{searchTop}}" places="{{searchPlaces}}" lat="{{center.lat}}" lng="{{center.lng}}"
                        placeholder="输入地址" bind:pick="onSearchPick" />
 
 <view class="roam-topstack" style="top:{{promptTop}}px">
@@ -535,7 +517,7 @@
 </block>
 
 <!-- f-pages P-32:主地图底部横滑卡 —— 附近活动与队伍,与入口页「附近活动」同一张 entry-card、同一份读数;读数为空就不出。 -->
-<scroll-view wx:if="{{screen=='map' && !shopStrip.rows.length && liveCards.length}}" class="live-peek" scroll-x enhanced show-scrollbar="{{false}}"><view class="entry-peek__track">
+<scroll-view wx:if="{{screen=='map' && !shopStrip.rows.length && liveCards.length}}" class="live-peek" scroll-x enhanced show-scrollbar="{{false}}" id="liveRail" data-snap="443" data-snap-item="live-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail"><view class="entry-peek__track">
   <view class="entry-card live-card" wx:for="{{liveCards}}" wx:key="key" data-kind="{{item.kind}}" data-id="{{item.id}}"
         bindtap="onLiveCardTap" aria-role="button" aria-label="打开{{item.tag}} {{item.title}}" hover-class="cy-pressed" hover-stay-time="80">
     <image class="entry-card__cover" src="{{item.cover || '/images/home-route-city-placeholder.jpg'}}" mode="aspectFill" />
@@ -691,7 +673,7 @@
      与组局的 h-topic 同构,共用 style/proto-sheet.wxss 里那一套。 -->
 <view class="roam-scene-host" wx:if="{{topicView}}">
 <view class="pdim {{topicIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="closeTopicView" aria-role="button" aria-label="关闭主题" hover-class="cy-pressed" hover-stay-time="80"></view>
-<scroll-view class="tstrip {{topicIn ? 'is-in' : ''}}" style="{{tstripStyle}}" scroll-x enhanced show-scrollbar="{{false}}" wx:if="{{topicView.pics.length}}">
+<scroll-view class="tstrip {{topicIn ? 'is-in' : ''}}" style="{{tstripStyle}}" scroll-x enhanced show-scrollbar="{{false}}" id="topicPicRail" data-snap="338" data-snap-item="tstrip__i" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" wx:if="{{topicView.pics.length}}">
   <image class="tstrip__i" wx:for="{{topicView.pics}}" wx:key="index" src="{{item}}" mode="aspectFill" lazy-load="true" />
 </scroll-view>
 <view id="roam-topic-sheet" class="psheet psheet--half {{topicIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
@@ -895,7 +877,7 @@
     </view>
     <block wx:if="{{runnerView.shopPhotos.length}}">
       <text class="runner__k">TA 点亮的店</text>
-      <scroll-view class="runner__shots" scroll-x enhanced show-scrollbar="{{false}}">
+      <scroll-view class="runner__shots" scroll-x enhanced show-scrollbar="{{false}}" id="runnerShotRail" data-snap="200" data-snap-item="runner__shot" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
         <image wx:for="{{runnerView.shopPhotos}}" wx:key="image" class="runner__shot" src="{{item.image}}" mode="aspectFill" />
       </scroll-view>
     </block>
@@ -1009,7 +991,7 @@
       <text class="roam-prompt-label">漫游提示</text>
       <text class="roam-prompt-line">{{finish.roamPrompt}}</text>
     </view>
-    <scroll-view class="finish-stamps" wx:if="{{finish.photos.length}}" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view class="finish-stamps" wx:if="{{finish.photos.length}}" scroll-x enhanced show-scrollbar="{{false}}" id="finishStampRail" data-snap="166" data-snap-item="finish-stamp" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
       <view class="finish-stamp" wx:for="{{finish.photos}}" wx:key="path">
         <image src="{{item.path}}" mode="aspectFill"></image>
         <view class="finish-stamp__caption">{{item.name || '漫游打卡'}}</view>

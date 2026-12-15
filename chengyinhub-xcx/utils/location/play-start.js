@@ -1,0 +1,66 @@
+// 游玩页开局定位规则(主包,不占 pages/play 体积;pages/play/utils/play-location-once.js 挂到页面上)。
+// 2026-12-14 业主「一开始不需要在第一站附近，起点不用卡太紧；起点没有圣诞树，也没有扫站点码；点开启定位没有任何反馈」:
+//   · 圣诞颂歌(xmas-gate.isCarol)不设开局闸:不问定位、不判 300 米;路线没有印好的站点码,不给「扫站点码 / 扫码到达」。
+//   · 取位置失败一律有反馈:手机定位关 → 弹窗(本页一次,之后轻提示);隐私指引 → 轻提示;
+//     微信里拒绝授权 → 「怎么打开」引导(一次,之后轻提示);超时 / 其它 → 「定位失败，请稍后再试」。
+const cyModal = require('../modal.js');
+const cyToast = require('../toast.js');
+const xmasGate = require('../xmas-gate.js');
+
+const OFF_TEXT = '请在手机「设置」里打开定位服务，并允许微信使用位置。';
+const TEXT = {
+  privacy: '需先同意隐私保护指引才能定位',
+  denied: '请点右上角「···」→「设置」→「位置信息」打开',
+  other: '定位失败，请稍后再试',
+};
+const GUIDE = {
+  title: '打开定位',
+  content: '点右上角「···」→「设置」→「位置信息」，选「仅在使用小程序期间」。',
+  confirmText: '去设置',
+  cancelText: '扫站点码',
+};
+
+/** 这条路线开局不卡定位、也没有站点码(圣诞颂歌) */
+function freeStart(topicId) { return xmasGate.isCarol(topicId); }
+
+/** wx.getLocation 失败归类:privacy / off(手机定位关或微信没有系统定位权限)/ denied(微信里拒绝)/ other */
+function failKind(err) {
+  const msg = String((err && err.errMsg) || '');
+  if (/privacy/i.test(msg)) return 'privacy';
+  if (/switchoff|system permission|location ?service/i.test(msg)) return 'off';
+  if (/auth|deny|denied|authorize|permission/i.test(msg)) return 'denied';
+  return 'other';
+}
+
+/** 首次请求定位的说明;圣诞颂歌不提第一站,取消键是「暂不开启」 */
+function ask(topicId) {
+  return freeStart(topicId)
+    ? { content: '用来在地图上显示你的位置，只在本页前台使用。', cancel: '暂不开启' }
+    : { content: '确认你在第一站附近，只在本页前台使用。', cancel: '扫站点码' };
+}
+
+/** 取位置失败的反馈。page 需有 data.topicId、_scanInstead、_relocateSilently;返回 true = 弹了「怎么打开」引导 */
+function guide(page, err) {
+  const kind = failKind(err);
+  if (kind === 'off' && !page._locOffShown) {
+    page._locOffShown = true;
+    cyModal.show({ title: '打开手机定位', content: OFF_TEXT, showCancel: false, confirmText: '知道了' });
+    return false;
+  }
+  if (kind !== 'denied' || page._locGuideShown) { cyToast(kind === 'off' ? OFF_TEXT : TEXT[kind]); return false; }
+  page._locGuideShown = true;
+  cyModal.show(Object.assign({}, GUIDE, {
+    cancelText: ask(page.data.topicId).cancel,
+    success(r) {
+      if (r && r.cancel) { page._scanInstead(); return; }
+      if (!r || !r.confirm || typeof wx.openSetting !== 'function') return;
+      wx.openSetting({
+        success(s) { if (s && s.authSetting && s.authSetting['scope.userLocation']) page._relocateSilently(); },
+        fail() {},
+      });
+    },
+  }));
+  return true;
+}
+
+module.exports = { freeStart, failKind, ask, guide, GUIDE, OFF_TEXT, TEXT };

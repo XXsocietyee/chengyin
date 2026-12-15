@@ -88,6 +88,7 @@ Component({
     },
   },
   methods: {
+    onRail(e) { require('../../../../../utils/rail-snap.js').on(this, e); },
     /* 我已有的玩法模板。与 chapter-node-form 同一条 /api/template/my-list ——
        两处必须是同一份「我能用哪些玩法」的定义,否则这里选得到、下一页却选不到。 */
     loadTemplates() {

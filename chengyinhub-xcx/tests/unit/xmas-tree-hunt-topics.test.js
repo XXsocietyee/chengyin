@@ -117,12 +117,19 @@ test('每个主题:城市 adcode、look STARDUST+XMAS、两结局(结局一带 H
   const runtimes = lits.filter((s) => s.indexOf('"card":{"cover"') >= 0).map((s) => JSON.parse(s))
   assert.equal(runtimes.length, 32, 'theme_runtime_config_json + published 副本')
   for (const r of runtimes) {
-    assert.equal(r.endings.filter((e) => e.fallback).length, 1)
+    // 12-14:运行时结局条件不认 HAS_TAG(整页「op 选项不支持」),结果卡只留 card,结局取 journey
+    assert.equal('endings' in r, false)
     for (const f of r.card.fields) assert.ok(['scene', 'ending', 'hp', 'luck', 'actions', 'medals', 'items', 'story', 'rescue'].includes(f))
   }
   for (const c of ['310100', '810000', '820000', '110100', '440300', '440100', '510100', '370200', '120100', '610100']) {
     assert.ok(sql.indexOf(", 1, 1, '" + c + "', ") > 0, 'city_code ' + c)
   }
+  // 12-14:开局要求 published_config_version>0;拍照站须有 fail 反馈;站点卡标题不带内部路线号
+  assert.equal((sql.match(/config_version, published_config_version, create_by/g) || []).length, 16)
+  const cfgs = lits.filter((s) => s.startsWith('{"schemaVersion":1,"photoCheck"')).map(JSON.parse)
+  assert.ok(cfgs.length >= 55)
+  for (const c of cfgs) assert.ok(c.outcomeRules.pass && c.outcomeRules.fail && c.outcomeRules.fail.reply)
+  assert.equal(/圣诞寻树 · [a-z]{2}-[a-z]/.test(sql), false)
   for (const c of ['230100']) {   // hidden city (哈尔滨): no topic
     assert.ok(sql.indexOf(", 1, 1, '" + c + "', ") < 0, 'hidden city_code ' + c)
   }

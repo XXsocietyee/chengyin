@@ -66,8 +66,7 @@ test('P-09 第三轮:内嵌玩法块的上内边距至少到故事流顶部渐�
   const path = require('node:path')
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8')
   const wxss = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxss'), 'utf8')
-  // AUDIT-1122 L01-043(业主 2026-11-24 默认 A):硬裁切由滚动区 mask 改为滚动区上方不随滚动的底色遮罩,高度同一条裁切线
-  assert.match(wxss, /\.chfull__cap\{ position:absolute; left:0; right:0; top:0; height:var\(--chfull-fade-end\); background:#000; pointer-events:none; \}/, '顶部工具区硬裁切，不让半透明正文穿过按钮');
+  assert.match(wxss, /\.chfull__cap\{ position:absolute; left:0; right:0; top:0; height:var\(--chfull-fade-end\); background:linear-gradient\(#000 70%, transparent\); pointer-events:none; \}/, '固定遮罩的末 30% 渐隐，顶部工具区保持不透明');
   assert.match(wxml, /<\/scroll-view>\n    <view class="chfull__cap" aria-hidden="true"><\/view>/)
   assert.ok(wxml.includes('--chfull-fade-end:max(340rpx, calc({{chrome.contentTop}}px + var(--cy-btn-h) + var(--cy-space-4)))'), '裁切线随原生顶栏安全位置下移');
   // V3-10/53(2026-11-06 业主「只是把之前的全屏缩小了」):块不再垫一屏高的上内边距,

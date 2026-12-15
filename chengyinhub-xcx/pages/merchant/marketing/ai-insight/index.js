@@ -136,6 +136,7 @@ Page({
     if (this.data.sheetPhase) this._resetSheet();
     merchantTheme.merchantPageRestore();
   },
+  onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
   onUnload() {
     this._unloaded = true;
     this._stopMotion();

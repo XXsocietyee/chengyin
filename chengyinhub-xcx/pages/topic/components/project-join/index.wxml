@@ -81,9 +81,9 @@
     <view class="sec">
       <view class="sec-head"><text class="sec-title">我的节点</text></view>
       <cy-skeleton wx:if="{{!myChapterNodesLoaded && !myChapterNodesError}}" type="card" />
-      <cy-error wx:if="{{myChapterNodesError}}" title="我的节点加载失败" sub="{{myChapterNodesError}}"
+      <cy-error wx:if="{{myChapterNodesError}}" class="cy-fade-in" title="我的节点加载失败" sub="{{myChapterNodesError}}"
                 retry="重试" data-act="retryMyChapterNodes" bind:retry="emit" />
-      <view class="card chapter-project-item" wx:for="{{myChapterNodes}}" wx:key="id" wx:for-item="chapterNode">
+      <view class="card chapter-project-item cy-fade-in" wx:for="{{myChapterNodes}}" wx:key="id" wx:for-item="chapterNode">
         <text class="fact-main">{{chapterNode.name}}</text>
         <view class="chapter-project-meta"><text wx:if="{{chapterNode.address}}" class="cy-addr-tap" bindtap="onAddressTap" data-lat="{{chapterNode.latitude}}" data-lng="{{chapterNode.longitude}}" data-name="{{chapterNode.name}}" data-address="{{chapterNode.address}}" data-geo="1" aria-role="button" aria-label="在地图中打开 {{chapterNode.address}}" hover-class="cy-pressed" hover-stay-time="80">{{chapterNode.address}}</text><text wx:else>未填地址</text> · {{chapterNode.auditLabel}}</view>
         <view class="chapter-project-meta" wx:if="{{chapterNode.nodeAuditReason}}">驳回原因：{{chapterNode.nodeAuditReason}}</view>
@@ -94,7 +94,7 @@
           <text wx:elif="{{chapterNode.auditLabel !== '待审核'}}" class="chapter-project-meta">审核通过后可配置节点内容</text>
         </view>
       </view>
-      <cy-empty wx:if="{{myChapterNodesLoaded && !myChapterNodes.length && !myChapterNodesError}}" title="还没有自己的节点" />
+      <cy-empty wx:if="{{myChapterNodesLoaded && !myChapterNodes.length && !myChapterNodesError}}" class="cy-fade-in" title="还没有自己的节点" />
     </view>
     <view class="sec">
       <view class="sec-head"><text class="sec-title">我的章节供给</text></view>

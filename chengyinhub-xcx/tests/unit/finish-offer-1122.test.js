@@ -37,7 +37,8 @@ test('曲库只含一个主题:不推通行证,回落到城市包', () => {
   const offer = fo.finishOffer({ pass: single, products: [BUNDLE], topicId: '7' });
   assert.deepEqual(offer, { kind: 'product', id: '41', name: '上海城市包', price: '¥59.9', url: '/subpackageMember/market/pass/index?id=41' });
   assert.equal(fo.finishOffer({ pass: single, products: [], topicId: '7' }), null);
-  // 第一版只卖月卡:其他套餐即使服务端返回也不出
+  // 缺少有效期的套餐不推广。仅年卡在售时，按服务端年卡价展示。
+  assert.equal(fo.passOffer({ ...PASS, plans: [{ planCode: 'YEAR', title: '年卡', priceFen: 19900, validDays: 365 }] }).id, 'YEAR');
   assert.equal(fo.finishOffer({ pass: Object.assign({}, PASS, { plans: [{ planCode: 'YEAR', title: '年卡', priceFen: 19900 }] }), products: [], topicId: '7' }), null);
 });
 

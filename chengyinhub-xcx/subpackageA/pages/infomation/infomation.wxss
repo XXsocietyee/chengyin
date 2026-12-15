@@ -10,39 +10,35 @@ page { background: var(--cy-bg-page); }
 .ep1 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ep2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
-/* ===== 三种玩法卡 ===== */
-.gl-modes { display: flex; flex-direction: column; gap: var(--cy-space-3); }
-/* U6(2026-11-19):说明句已删,卡里只剩「图标+名称」与「去看看」——两者同排,不再上下分两行留出空腰 */
-.gl-mode {
-  display: flex; align-items: center; gap: var(--cy-space-3);
+/* ===== 三种玩法:一张分组卡里的三行 ===== */
+/* 2026-12-14 业主真机(1.03):每行一个「去看看」白色大按钮太大、与其它功能行不一致
+   ⇒ 行的尺寸 / 字号 / 箭头 / 分割线逐项对齐 cy-cell(设置页与下方「玩法文档」用的同一种行),整行可点。
+   图标是 cy-icon 字形(cy-cell 的 icon 只收图片地址),所以行由本页自己画。 */
+.gl-modes {
   background: var(--cy-bg-card);
   border: 1rpx solid var(--cy-border-card);
   border-radius: var(--cy-radius-md);
-  padding: var(--cy-space-3) var(--cy-space-4);
+  overflow: hidden;
 }
-.gl-mode-hd { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--cy-space-2); }
-.gl-mode-ico {
-  width: 72rpx; height: 72rpx; flex-shrink: 0;
-  border-radius: 50%;
-  background: var(--cy-bg-elevated);
-  border: 1rpx solid var(--cy-border-line);
-  display: flex; align-items: center; justify-content: center;
-  color: var(--cy-text-title);
+.gl-mode {
+  position: relative;
+  display: flex; align-items: center; gap: var(--cy-space-3);
+  min-height: var(--cy-comp-cell-min-h);
+  padding: 0 var(--cy-comp-cell-pad-x);
+  box-sizing: border-box;
 }
-.gl-mode-name { font-size: var(--cy-font-subtitle); font-weight: 700; color: var(--cy-text-title); }
-.gl-mode-tag {
-  margin-left: auto; flex-shrink: 0;
-  font-size: var(--cy-font-caption); color: var(--cy-text-secondary);
+.gl-mode + .gl-mode::before {
+  content: ''; position: absolute; top: 0; left: var(--cy-space-4); right: 0;
+  height: 1px; background: var(--cy-color-border-subtle);
 }
-.gl-mode-desc {
-  margin-top: var(--cy-space-2-5);
-  font-size: var(--cy-font-body);
-  color: var(--cy-text-secondary);
-  line-height: var(--cy-leading-normal);
+.gl-mode-ico { flex-shrink: 0; color: var(--cy-color-text-primary); }
+.gl-mode-name {
+  flex: 1; min-width: 0;
+  font-size: var(--cy-type-body);
+  color: var(--cy-color-text-primary);
+  line-height: var(--cy-leading-tight);
 }
-/* 按钮不铺满整行:cy-btn host 默认 display:block,靠这层 flex 收成右对齐的短钮 */
-.gl-mode-act { flex-shrink: 0; display: flex; justify-content: flex-end; }
-.gl-mode-btn { width: 200rpx; }
+.gl-mode-arr { flex-shrink: 0; margin-right: var(--cy-legacy-4); color: var(--cy-color-text-tertiary); }
 
 /* ===== 区块标题 ===== */
 .gl-sec {
@@ -79,12 +75,12 @@ page { background: var(--cy-bg-page); }
   color: var(--cy-text-secondary);
   line-height: var(--cy-leading-normal);
 }
-.gl-tpl-foot {
+.gl-tpl-used {
   margin-top: auto; padding-top: var(--cy-space-2);
-  display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-2);
+  font-size: var(--cy-font-caption); color: var(--cy-text-secondary);
 }
-.gl-tpl-used { font-size: var(--cy-font-caption); color: var(--cy-text-secondary); }
-.gl-tpl-btn { width: 160rpx; flex-shrink: 0; }
+/* 整卡可点,右侧只留一枚箭头(原「开始」白钮已去掉) */
+.gl-tpl-arr { flex-shrink: 0; align-self: center; color: var(--cy-color-text-tertiary); }
 
 /* ===== 更多 ===== */
 .gl-more {

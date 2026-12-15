@@ -92,7 +92,7 @@
 
       <view wx:if="{{e._activityCards.length}}" class="od-section od-section--divided">
         <text class="od-heading">活动介绍</text>
-        <scroll-view scroll-x class="od-card-scroll" enhanced show-scrollbar="{{false}}">
+        <scroll-view scroll-x class="od-card-scroll" enhanced show-scrollbar="{{false}}" id="odCardRail" data-snap="356" data-snap-item="od-activity-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="od-card-row">
             <view wx:for="{{e._activityCards}}" wx:key="_key" class="od-activity-card {{item.complete ? 'is-complete' : ''}}"
                   aria-role="text" aria-label="{{item.title}}，{{item.description}}">

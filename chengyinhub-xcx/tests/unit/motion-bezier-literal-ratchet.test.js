@@ -28,8 +28,9 @@ const SOURCE_OF_TRUTH = 'style/tokens.wxss'
  * 2026-12-10 settings-etc:边走边听胶囊与到站卡共用的 .2,.9,.25,1.1 收进 --cy-ease-walk(flow.wxss 少一处,到站卡新升起读 token);589 → 588。
  * 2026-12-09 合入当前 master 重测 543(期间游玩线 pages/play / playkit / proto-pop 原型对齐新增约 290 处,本 PR 不动那些文件);cy-illus 在会员 / P3 / 旅程分包的生成副本跟着规范实现(游玩线)走,再计 48,共 591。只减不增。
  * 2026-12-13 xmas-end-card:圣诞颂歌收尾开场卡换成业主 Figma 设计,新动效全读 --cy-spring-soft / --cy-ease-standard / --cy-spring-bouncy,旧开场的手写曲线随之减少;588 → 587。
+ * 2026-12-14 积分页移除足迹行，手写曲线从 578 减至 577。
  */
-const CEILING = 585   // 业主 12-14 旧圣诞卡删掉,少 2 条手写曲线
+const CEILING = 577   // 会员积分改版移除旧徽章行曲线； 业主 12-14 旧圣诞卡删掉少 2 条;圣诞寻树选路线的毛衣翻板删掉再少 2 条;2026-12-14 边走边听那一屏(cy-walk-mode)不可达删除少 1 条;圣诞城市路线图镜头 / 树 / 起点改读 --cy-ease-standard 再少 3 条
 
 function walk(dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

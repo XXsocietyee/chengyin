@@ -5,6 +5,7 @@
     <image class="xnx__img" src="{{stop.pic}}" mode="aspectFill" lazy-load binderror="onImgError" />
   </view>
   <view wx:elif="{{stop.pic}}" class="xnx__pic"><view class="xnx__knit {{knitOn ? 'on' : ''}}" /></view>
+  <view wx:if="{{stop.credit && !bad}}" class="xnx__credit" aria-role="button" aria-label="{{stop.credit}}，复制照片来源和授权链接" catchtap="copyCredit" hover-class="cy-pressed" hover-stay-time="80"><text>{{stop.credit}}</text><cy-icon name="copy" size="24" /></view>
   <view class="xnx__b">
     <text class="xnx__k">{{stop.k}}<text wx:if="{{stop.ghost}}" class="xnx__ghost">{{stop.ghost}}</text></text>
     <view wx:if="{{stop.badge && !stop.done}}" class="xnx__badge"><text class="xnx__badge-i">{{stop.badgeNo}}</text><text>拍下这里，得徽章「{{stop.badge}}」</text></view>

@@ -109,6 +109,11 @@ class XmasCardClaimApplicationTest {
         assertFalse(app.issue(0L, SESSION).isSuccess(), "未登录");
         assertFalse(app.issue(PLAYER, null).isSuccess());
         topic.setLookJson("{\"style\":\"PAPER\",\"palette\":\"RED\"}");
+        assertTrue(app.issue(PLAYER, SESSION).isSuccess(), "圣诞颂歌路线由主题 ID 识别，不依赖配色");
+        long plainTopic = TOPIC + 1;
+        topic.setId(plainTopic);
+        run.setTopicId(plainTopic);
+        when(topics.selectCmsTopicById(plainTopic)).thenReturn(topic);
         assertFalse(app.issue(PLAYER, SESSION).isSuccess(), "普通主题没有圣诞卡");
         topic.setCreateBy(XmasCardClaimApplication.SEED_MARK);
         assertTrue(app.issue(PLAYER, SESSION).isSuccess(), "looks 线接通前按种子标记认");
@@ -307,5 +312,309 @@ class XmasCardClaimApplicationTest {
         AjaxResult ok = app.leaveWish(PLAYER, SESSION, "第一句");
         assertEquals(200, ok.get("code"));
         assertNull(data(ok).get("received"));
+    }
+
+    /* ---------- 边走边拾 + 留一句(2026-12-14) ---------- */
+    private void itemsWiring() {
+        nodes();
+        when(audit.selectByTarget(eq("XMAS_ITEM"), anyLong())).thenAnswer(c -> {
+            List<BusinessAuditEvent> out = new ArrayList<>();
+            stored.stream().filter(e -> "XMAS_ITEM".equals(e.getTargetType()) && e.getTargetId().equals(c.getArgument(1))).forEach(out::add);
+            return out;
+        });
+        when(audit.selectByDomainActionRequest(anyString(), anyLong(), anyString(), anyString()))
+                .thenAnswer(c -> stored.stream().filter(e -> e.getDomainType().equals(c.getArgument(0)) && e.getDomainId().equals(c.getArgument(1))
+                        && e.getRequestId().equals(c.getArgument(3))).findFirst().orElse(null));
+    }
+
+    @Test
+    void itemsPlanIsStoredOnceAndSameOnResume() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        AjaxResult first = app.items(PLAYER, SESSION);
+        assertEquals(200, first.get("code"));
+        Object plan = data(first).get("plan");
+        assertEquals(1, stored.stream().filter(e -> "XMAS_ITEM_PLAN".equals(e.getAction())).count());
+        AjaxResult again = app.items(PLAYER, SESSION);
+        assertEquals(String.valueOf(plan), String.valueOf(data(again).get("plan")));
+        assertEquals(1, stored.stream().filter(e -> "XMAS_ITEM_PLAN".equals(e.getAction())).count());
+        assertEquals(6, ((List<?>) data(first).get("items")).size());
+        assertEquals(6, data(first).get("left"));
+    }
+
+    @Test
+    void itemsRefuseStrangersRun() {
+        itemsWiring();
+        assertEquals(500, app.items(8888L, SESSION).get("code"));
+        assertEquals(500, app.itemEvent(8888L, SESSION, "tile", "found", "").get("code"));
+        assertTrue(stored.isEmpty());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void droppedItemStillCountsAsFoundAndKeyCannotBeDropped() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        app.items(PLAYER, SESSION);   // 先有排程
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "candle", "found", "南京西路").get("code"));
+        AjaxResult drop = app.itemEvent(PLAYER, SESSION, "tile", "drop", "愚园路");
+        assertEquals(200, drop.get("code"));
+        assertEquals(List.of("candle"), data(drop).get("bag"));
+        assertEquals(List.of("tile"), data(drop).get("dropped"));
+        assertEquals(4, data(drop).get("left"));
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "candle", "found", "别处").get("code"));   // 重复:不改第一次的地点
+        List<Map<String, Object>> found = (List<Map<String, Object>>) data(app.items(PLAYER, SESSION)).get("found");
+        assertEquals("tile", found.get(0).get("id"));
+        assertEquals("南京西路", found.get(1).get("place"));
+        assertEquals("库房钥匙不能丢", app.itemEvent(PLAYER, SESSION, "key", "drop", "").get("msg"));
+        assertEquals(500, app.itemEvent(PLAYER, SESSION, "sword", "found", "").get("code"));
+        assertEquals(500, app.itemEvent(PLAYER, SESSION, "tile", "steal", "").get("code"));
+    }
+
+    @Test
+    void onlyOpenIsAcceptedWithAKeyOnAFinishedRun() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        app.items(PLAYER, SESSION);   // 开局时排程已存
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        AjaxResult before = app.items(PLAYER, SESSION);
+        assertEquals(Boolean.FALSE, data(before).get("key"));
+        assertFalse(data(before).containsKey("keyEnd"));
+        assertEquals("这一局还没有拾到库房钥匙", app.itemEvent(PLAYER, SESSION, "key", "open", "").get("msg"));
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);   // 拾得只在局内记
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "key", "found", "常德路").get("code"));
+        assertEquals("走完全程才能打开库房的门", app.itemEvent(PLAYER, SESSION, "key", "open", "").get("msg"));
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        assertFalse(app.itemEvent(PLAYER, SESSION, "key", "pass", "").isSuccess());
+        assertEquals(0, stored.stream().filter(e -> "XMAS_ITEM_DOOR".equals(e.getAction())).count());
+        AjaxResult open = app.itemEvent(PLAYER, SESSION, "key", "open", "");
+        assertEquals(200, open.get("code"));
+        assertEquals("open", data(open).get("door"));
+        assertFalse(data(open).containsKey("keyEnd"));
+        assertEquals("open", data(app.itemEvent(PLAYER, SESSION, "key", "open", "")).get("door"));
+        assertEquals("open", data(app.items(PLAYER, SESSION)).get("door"));
+        assertEquals(1, stored.stream().filter(e -> "XMAS_ITEM_DOOR".equals(e.getAction())).count());
+        assertEquals(500, app.itemEvent(PLAYER, SESSION, "tile", "open", "").get("code"));   // 只有钥匙能开门
+        assertEquals(500, app.itemEvent(8888L, SESSION, "key", "open", "").get("code"));     // 别人的局
+    }
+
+    @Test
+    void legacyPassIsReadOnlyAndDoesNotReturnAnEnding() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        app.items(PLAYER, SESSION);
+        assertTrue(app.itemEvent(PLAYER, SESSION, "key", "found", "").isSuccess());
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        BusinessAuditEvent old = new BusinessAuditEvent();
+        old.setDomainType("XMAS_ITEM");
+        old.setDomainId(SESSION);
+        old.setTargetType("XMAS_ITEM");
+        old.setTargetId(SESSION);
+        old.setAction("XMAS_ITEM_DOOR");
+        old.setRequestId("xmasitem-door");
+        old.setAfterJson("{\"item\":\"key\",\"door\":\"pass\"}");
+        stored.add(old);
+        Map<String, Object> resumed = data(app.items(PLAYER, SESSION));
+        assertEquals("pass", resumed.get("door"));
+        assertFalse(resumed.containsKey("keyEnd"));
+        assertEquals("pass", data(app.itemEvent(PLAYER, SESSION, "key", "open", "")).get("door"));
+        assertEquals(1, stored.stream().filter(e -> "XMAS_ITEM_DOOR".equals(e.getAction())).count());
+    }
+
+    @Test
+    void messageToStrangerThatFailsTextCheckStaysPrivate() {
+        itemsWiring();
+        com.chengyinhub.business.service.IWxContentSecurityService sec = mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
+        ReflectionTestUtils.setField(app, "contentSecurity", sec);
+        when(sec.checkText(eq("不太好的话"), any())).thenReturn("内容不合规");
+        when(audit.selectRecentXmasWishes(PLAYER)).thenReturn(List.of());
+        AjaxResult r = app.leaveWish(PLAYER, SESSION, "不太好的话", "other", null);
+        assertEquals(200, r.get("code"));
+        assertEquals(false, data(r).get("public"));
+        assertTrue(stored.get(stored.size() - 1).getAfterJson().contains("\"public\":false"));
+        assertEquals("这一局已经在树下留过一句了", app.leaveWish(PLAYER, SESSION, "再来一句", "other", null).get("msg"));
+    }
+
+    @Test
+    void busyContentCheckIsAnErrorNotSilentlyPrivate() {
+        itemsWiring();
+        com.chengyinhub.business.service.IWxContentSecurityService sec = mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
+        ReflectionTestUtils.setField(app, "contentSecurity", sec);
+        when(sec.checkText(anyString(), any())).thenReturn(com.chengyinhub.business.service.IWxContentSecurityService.MSG_BUSY);
+        assertEquals(500, app.leaveWish(PLAYER, SESSION, "圣诞快乐", "other", null).get("code"));
+        assertTrue(stored.stream().noneMatch(e -> "XMAS_WISH".equals(e.getDomainType())));
+    }
+
+    @Test
+    void photoMustBeOwnUploadAndStrangerPhotoGoesToMediaReview() {
+        itemsWiring();
+        String url = "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/0123456789abcdef0123456789abcdef.jpg?Expires=1&Signature=x";
+        ReflectionTestUtils.setField(app, "photoOwnerVerifier", (java.util.function.BiConsumer<String, Long>) (u, m) -> {
+            if (m != PLAYER) throw new IllegalArgumentException("not owner");
+        });
+        com.chengyinhub.business.service.impl.AppMediaAssetService media = mock(com.chengyinhub.business.service.impl.AppMediaAssetService.class);
+        when(media.stage(PLAYER, "upload/0123456789abcdef0123456789abcdef.jpg")).thenReturn(new java.util.HashMap<>(Map.of("assetId", 77L)));
+        ReflectionTestUtils.setField(app, "mediaAssets", media);
+        when(audit.selectRecentXmasWishes(PLAYER)).thenReturn(List.of());
+        assertEquals("这张照片不是你这一局拍的", app.leaveWish(PLAYER, SESSION, "", "other", "https://evil.example/x.jpg").get("msg"));
+        assertEquals(200, app.leaveWish(PLAYER, SESSION, "", "other", url).get("code"));
+        assertTrue(stored.get(stored.size() - 1).getAfterJson().contains("\"asset\":77"));
+        assertEquals(500, app.leaveWish(PLAYER, SESSION, "", "self", "").get("code"));   // 什么都没写
+    }
+
+    @Test
+    void wishesListHidesPrivateAndUnapprovedPhotos() {
+        itemsWiring();
+        com.chengyinhub.business.service.impl.AppMediaAssetService media = mock(com.chengyinhub.business.service.impl.AppMediaAssetService.class);
+        when(media.approvedUrl(1L)).thenReturn("https://signed/ok.jpg");
+        when(media.approvedUrl(2L)).thenThrow(new ServiceException("媒体尚未审核通过"));
+        ReflectionTestUtils.setField(app, "mediaAssets", media);
+        BusinessAuditEvent a = new BusinessAuditEvent(); a.setTargetId(110000L); a.setAfterJson("{\"text\":\"北京的一句\",\"public\":true,\"asset\":1}");
+        BusinessAuditEvent b = new BusinessAuditEvent(); b.setTargetId(440100L); b.setAfterJson("{\"text\":\"没过审\",\"public\":false}");
+        BusinessAuditEvent c = new BusinessAuditEvent(); c.setTargetId(510100L); c.setAfterJson("{\"text\":\"\",\"public\":true,\"asset\":2}");
+        BusinessAuditEvent d = new BusinessAuditEvent(); d.setTargetId(440300L); d.setAfterJson("{\"text\":\"旧弹窗的话\"}");
+        BusinessAuditEvent mine = new BusinessAuditEvent(); mine.setTargetId(310100L); mine.setActorMemberId(PLAYER); mine.setAfterJson("{\"text\":\"我自己的\",\"public\":true}");
+        when(audit.selectRecentXmasWishes(0L)).thenReturn(List.of(mine, a, b, c, d));
+        @SuppressWarnings("unchecked") List<Map<String, Object>> list = (List<Map<String, Object>>) data(app.wishes(PLAYER, SESSION)).get("list");
+        assertEquals(2, list.size());
+        assertEquals("https://signed/ok.jpg", list.get(0).get("photo"));
+        assertEquals("旧弹窗的话", list.get(1).get("text"));
+        assertFalse(list.get(1).containsKey("photo"));
+        assertEquals(500, app.wishes(8888L, SESSION).get("code"));
+    }
+
+    @Test
+    void noteToSelfOpensNextDecember() {
+        itemsWiring();
+        AjaxResult r = app.leaveWish(PLAYER, SESSION, "明年也来走一次", "self", null);
+        assertEquals(200, r.get("code"));
+        BusinessAuditEvent note = stored.get(stored.size() - 1);
+        assertEquals("XMAS_NOTE", note.getDomainType());
+        assertEquals(Long.valueOf(PLAYER), note.getTargetId());
+        when(audit.selectByTarget(eq("XMAS_NOTE"), eq(PLAYER))).thenAnswer(c -> new ArrayList<>(List.of(note)));
+        assertEquals(0, ((List<?>) data(app.notes(PLAYER)).get("list")).size());   // 今年还看不到
+        note.setCreateTime(new Date(System.currentTimeMillis() - 800L * 24 * 3600 * 1000));
+        assertEquals(1, ((List<?>) data(app.notes(PLAYER)).get("list")).size());
+        java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"));
+        cal.setTime(XmasCardClaimApplication.noteVisibleFrom(new Date(1797251622047L)));   // 2026-12-14 留 → 2027-12-01
+        assertEquals(2027, cal.get(java.util.Calendar.YEAR));
+        assertEquals(java.util.Calendar.DECEMBER, cal.get(java.util.Calendar.MONTH));
+        assertEquals(1, cal.get(java.util.Calendar.DAY_OF_MONTH));
+    }
+
+    /* ---------- 审查修复(2026-12-14) ---------- */
+    @Test
+    void itemEventRejectsItemsOutsideThePlanOrAfterTheRun() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        assertEquals("这一局没有这件东西", app.itemEvent(PLAYER, SESSION, "tile", "found", "").get("msg"));   // 还没有排程
+        app.items(PLAYER, SESSION);
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "tile", "drop", "").get("code"));
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "candle", "found", "").get("code"));   // 通关后补齐照收
+        assertEquals("这一局已经结束了", app.itemEvent(PLAYER, SESSION, "scarf", "drop", "").get("msg"));   // 新的丢下只在局内
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "tile", "drop", "").get("code"));   // 已记过的丢下:幂等
+        assertEquals("参数缺失", app.itemEvent(PLAYER, SESSION, "sword", "found", "").get("msg"));   // 目录外的照旧拒
+    }
+
+    @Test
+    void keyFoundAfterTheLastStopStillOpensTheDoor() {
+        itemsWiring();
+        run.setStatus(TopicRouteSession.STATUS_RUNNING);
+        app.items(PLAYER, SESSION);
+        run.setStatus(TopicRouteSession.STATUS_COMPLETED);   // 先走完最后一站,结局前补齐才弹钥匙
+        assertEquals(200, app.itemEvent(PLAYER, SESSION, "key", "found", "常德路").get("code"));
+        AjaxResult open = app.itemEvent(PLAYER, SESSION, "key", "open", "");
+        assertEquals(200, open.get("code"));
+        assertEquals("open", data(open).get("door"));
+    }
+
+    @Test
+    void wishesAreCachedAndPhotosResolvedOnlyForTheListedFew() {
+        itemsWiring();
+        com.chengyinhub.business.service.impl.AppMediaAssetService media = mock(com.chengyinhub.business.service.impl.AppMediaAssetService.class);
+        when(media.approvedUrl(anyLong())).thenReturn("https://signed/p.jpg");
+        ReflectionTestUtils.setField(app, "mediaAssets", media);
+        List<BusinessAuditEvent> rows = new ArrayList<>();
+        for (int i = 0; i < 60; i++) { BusinessAuditEvent e = new BusinessAuditEvent(); e.setActorMemberId(100L + i); e.setAfterJson("{\"text\":\"第" + i + "句\",\"public\":true,\"asset\":" + i + "}"); rows.add(e); }
+        when(audit.selectRecentXmasWishes(0L)).thenReturn(rows);
+        assertEquals(20, ((List<?>) data(app.wishes(PLAYER, SESSION)).get("list")).size());
+        app.wishes(PLAYER, SESSION);
+        verify(audit, times(1)).selectRecentXmasWishes(0L);
+        verify(media, times(21)).approvedUrl(anyLong());
+    }
+
+    @Test
+    void photoCheckOutageAsksToRetryAndPrivatePhotoIsNotSentToReview() {
+        itemsWiring();
+        String url = "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/0123456789abcdef0123456789abcdef.jpg?Expires=1&Signature=x";
+        ReflectionTestUtils.setField(app, "photoOwnerVerifier", (java.util.function.BiConsumer<String, Long>) (u, m) -> { throw new IllegalStateException("oss down"); });
+        assertEquals("照片暂时核对不了，稍后再试", app.leaveWish(PLAYER, SESSION, "", "other", url).get("msg"));
+        ReflectionTestUtils.setField(app, "photoOwnerVerifier", (java.util.function.BiConsumer<String, Long>) (u, m) -> { });
+        com.chengyinhub.business.service.impl.AppMediaAssetService media = mock(com.chengyinhub.business.service.impl.AppMediaAssetService.class);
+        ReflectionTestUtils.setField(app, "mediaAssets", media);
+        com.chengyinhub.business.service.IWxContentSecurityService sec = mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
+        when(sec.checkText(anyString(), any())).thenReturn("内容不合规");
+        ReflectionTestUtils.setField(app, "contentSecurity", sec);
+        when(audit.selectRecentXmasWishes(anyLong())).thenReturn(List.of());
+        assertEquals(200, app.leaveWish(PLAYER, SESSION, "不合规的话", "other", url).get("code"));
+        verify(media, never()).stage(anyLong(), anyString());
+        assertTrue(stored.get(stored.size() - 1).getAfterJson().contains("\"key\""));
+    }
+
+    @Test
+    void photoFromAnotherRunIsRefused() {
+        itemsWiring();
+        String url = "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/0123456789abcdef0123456789abcdef.jpg";
+        ReflectionTestUtils.setField(app, "photoOwnerVerifier", (java.util.function.BiConsumer<String, Long>) (u, m) -> { });
+        com.chengyinhub.business.service.IPlayerNodeProgressService progress = mock(com.chengyinhub.business.service.IPlayerNodeProgressService.class);
+        com.chengyinhub.business.domain.PlayerNodeProgress other = new com.chengyinhub.business.domain.PlayerNodeProgress();
+        other.setPicUrl("https://x/upload/ffffffffffffffffffffffffffffffff.jpg");
+        when(progress.selectPlayerNodeProgressList(any())).thenReturn(List.of(other));
+        ReflectionTestUtils.setField(app, "progressService", progress);
+        assertEquals("这张照片不是你这一局拍的", app.leaveWish(PLAYER, SESSION, "", "self", url).get("msg"));
+    }
+
+    @Test
+    void concurrentPublicPhotoIsStagedOnce() {
+        itemsWiring();
+        String url = "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/0123456789abcdef0123456789abcdef.jpg";
+        ReflectionTestUtils.setField(app, "photoOwnerVerifier", (java.util.function.BiConsumer<String, Long>) (u, m) -> { });
+        com.chengyinhub.business.service.impl.AppMediaAssetService media = mock(com.chengyinhub.business.service.impl.AppMediaAssetService.class);
+        when(media.stage(anyLong(), anyString())).thenReturn(new java.util.HashMap<>(Map.of("assetId", 9L)));
+        ReflectionTestUtils.setField(app, "mediaAssets", media);
+        BusinessAuditEvent claimed = new BusinessAuditEvent();   // 另一个请求已经占了这一行
+        claimed.setDomainType("XMAS_NOTE"); claimed.setDomainId(SESSION); claimed.setRequestId("xmaswish-photo-" + SESSION);
+        stored.add(claimed);
+        assertEquals("这一局已经在树下留过一句了", app.leaveWish(PLAYER, SESSION, "", "other", url).get("msg"));
+        verify(media, never()).stage(anyLong(), anyString());
+    }
+
+    @Test
+    void noteWrittenInJanuaryOpensThatDecember() {
+        java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"));
+        cal.clear(); cal.set(2027, java.util.Calendar.JANUARY, 3, 12, 0, 0);
+        java.util.Calendar open = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Shanghai"));
+        open.setTime(XmasCardClaimApplication.noteVisibleFrom(cal.getTime()));
+        assertEquals(2027, open.get(java.util.Calendar.YEAR));
+        assertEquals(java.util.Calendar.DECEMBER, open.get(java.util.Calendar.MONTH));
+    }
+
+    @Test
+    void carolIdBlockCountsAsXmasEvenWithoutLookOrSeedMark() {
+        CmsTopic t = new CmsTopic();
+        t.setId(9921501L);
+        assertTrue(XmasCardClaimApplication.isXmasTopic(t));
+        t.setId(9921502L);
+        assertFalse(XmasCardClaimApplication.isXmasTopic(t));
+    }
+
+    @Test
+    void finishedRunWithoutAPlanGetsNoPlanInsteadOfALateOne() {
+        itemsWiring();   // 夹具的局是已通关(1.03 走完的人)
+        AjaxResult r = app.items(PLAYER, SESSION);
+        assertEquals(200, r.get("code"));
+        assertNull(data(r).get("plan"));
+        assertTrue(stored.stream().noneMatch(e -> "XMAS_ITEM_PLAN".equals(e.getAction())));
     }
 }

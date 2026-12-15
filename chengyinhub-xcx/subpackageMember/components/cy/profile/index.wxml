@@ -161,7 +161,7 @@
           <text class="pc-sec-tit pc-sec-tit--flush pc-sec-tit--sm">我的订单</text>
           <view class="pc-sec-link" bindtap="goOrder" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="查看全部订单"><cy-icon name="arrow-right" size="26" /></view>
         </view>
-        <scroll-view wx:if="{{orderPreviewList.length}}" class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <scroll-view wx:if="{{orderPreviewList.length}}" class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}" id="orderRail" data-snap="520" data-snap-item="pc-ord-card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="pc-hscroll-inner">
             <view class="pc-ord-card {{ordFly}}" style="animation-delay: {{index < 5 ? index * 40 : 200}}ms" wx:for="{{orderPreviewList}}" wx:key="id" bindtap="onOrderPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.statusText}}：{{item.title}}">
               <!-- 2026-10-22 owner 参考图:整卡封面铺满,下半段黑色渐变压暗,文字与按钮叠在渐变上 -->
@@ -195,7 +195,7 @@
           title="{{projectAuthError ? '登录未成功' : '项目加载失败'}}"
           sub="{{projectAuthError ? '请重新进入小程序' : ''}}"
           retry="重试" bind:retry="reloadProjects" />
-        <scroll-view wx:elif="{{projectPreviewList.length}}" class="pc-hscroll pc-project-scroll" scroll-x enhanced show-scrollbar="{{false}}">
+        <scroll-view wx:elif="{{projectPreviewList.length}}" class="pc-hscroll pc-project-scroll" scroll-x enhanced show-scrollbar="{{false}}" id="projectRail" data-snap="660" data-snap-item="pc-xbox-proj" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
           <view class="pc-hscroll-inner">
           <view class="pc-xbox-proj" wx:for="{{projectPreviewList}}" wx:key="id" bindtap="onProjectPreviewTap" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
             <view class="pc-xbox-cover-wrap">
@@ -425,7 +425,7 @@
           <!-- ② 门店相册:空则整块不渲染 -->
           <block wx:if="{{merchantGallery.length}}">
             <view class="pc-sec-tit">门店相册</view>
-            <scroll-view class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}">
+            <scroll-view class="pc-hscroll" scroll-x enhanced show-scrollbar="{{false}}" id="galleryRail" data-snap="260" data-snap-item="pc-mgimg" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
               <view class="pc-hscroll-inner">
                 <image wx:for="{{merchantGallery}}" wx:key="index" class="pc-mgimg" src="{{item}}" mode="aspectFill" lazy-load="true"
                        data-src="{{item}}" bindtap="previewMerchantGallery"  aria-role="button" aria-label="查看大图" hover-class="cy-pressed" hover-stay-time="80"/>
@@ -550,9 +550,9 @@
             <text class="pc-benefit-text">我的优惠券</text>
             <cy-icon class="pc-benefit-arrow" name="arrow-right" size="32" />
           </view>
-          <view class="pc-benefit" bindtap="goInvite" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="邀请好友，分享城瘾给好友">
+          <view class="pc-benefit" bindtap="goInvite" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="邀请与收益，邀请好友">
             <cy-icon class="pc-benefit-ic" name="gift" size="48" />
-            <text class="pc-benefit-text">邀请好友</text>
+            <text class="pc-benefit-text">邀请与收益</text>
             <cy-icon class="pc-benefit-arrow" name="arrow-right" size="32" />
           </view>
         </view>
@@ -618,8 +618,6 @@
 <cy-report-sheet wx:if="{{!isSelf}}" show="{{reportShow}}" target-type="{{reportTargetType}}" target-id="{{reportTargetId}}" title="{{reportTitle}}" bind:close="onReportClose" />
 <!-- 挂在 .pc-page 外,照 cy-coop-invite-sheet 包一层主题,商家日间页才取得到 theme-merchant token。 -->
 <cy-share-card wx:if="{{subjectIsMerchant}}" show="{{shopShareShow}}" card="{{shopShareCard}}" bind:close="closeShopShare" />
-<!-- l-after:我的 → 邀请好友 = 统一的 Spotify 式邀请页(个人码) -->
-<cy-share-card wx:if="{{isSelf}}" show="{{inviteShow}}" card="{{inviteCard}}" bind:close="closeInvite" />
 <!-- f-pages P-20/M-33:全站统一的全屏发帖弹窗(社区模式),商家日间页包一层 theme-merchant 才取得到日间 token -->
 <view class="{{(isMerchantView || viewerLight) ? 'theme-merchant' : ''}}"><cy-post-compose wx:if="{{isSelf}}" show="{{composerOpen}}" bind:close="closeComposer" bind:published="onComposePublished" /></view>
 <view class="{{(isMerchantView || viewerLight) ? 'theme-merchant' : ''}}"><cy-merchant-correction-sheet wx:if="{{!isSelf}}" show="{{correctionShow}}" merchant-id="{{correctionMerchantId}}" bind:close="onCorrectionClose" /></view>

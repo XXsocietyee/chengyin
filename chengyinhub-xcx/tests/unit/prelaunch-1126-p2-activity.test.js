@@ -172,18 +172,8 @@ test('leaving the detail, template and activity list clears pending timers', () 
   assert.equal(detail.page._reportLeaveTimer, null);
   assert.equal(detail.page._likeBurstTimer, null);
 
-  const template = mount('pages/template/index.js');
-  template.page._scrollStopTimer = 7;
-  const previousGetApp = global.getApp;
-  const previousWx = global.wx;
-  global.getApp = () => template.app;
-  global.wx = { setNavigationBarColor() {}, setBackgroundColor() {} };
-  try { template.page.onHide(); }
-  finally {
-    if (previousGetApp) global.getApp = previousGetApp; else delete global.getApp;
-    if (previousWx) global.wx = previousWx; else delete global.wx;
-  }
-  assert.equal(template.page._scrollStopTimer, null);
+  // 2026-12-14:模板页底栏改为「往上滑才升回」,不再有停滑计时器可清
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'pages/template/index.js'), 'utf8'), /_scrollStopTimer/);
 
   const list = mount('pages/activity/list/index.js');
   list.page._searchTimer = 8;

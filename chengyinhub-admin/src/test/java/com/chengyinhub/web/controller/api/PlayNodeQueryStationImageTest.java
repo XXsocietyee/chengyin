@@ -37,10 +37,11 @@ import static org.mockito.Mockito.when;
 class PlayNodeQueryStationImageTest
 {
     private static final long MEMBER = 88L;
-    private static final long TOPIC = 301L;
-    private static final long NODE = 401L;
+    private static final long TOPIC = 9920001L;
+    private static final long NODE = 9920021L;
     private static final long TEMPLATE = 501L;
 
+    private CmsTopicNode second;
     private ApiPlayProgressController controller;
     private PlayAttemptLogMapper attemptMapper;
     private IPlayerNodeProgressService progressService;
@@ -59,7 +60,8 @@ class PlayNodeQueryStationImageTest
         node.setSortId(1L);
         when(nodeService.selectCmsTopicNodeById(NODE)).thenReturn(node);
         node.setImgUrl("/station-1.jpg");
-        CmsTopicNode second = new CmsTopicNode();
+        second = new CmsTopicNode();
+        second.setName("南京西路 · 嘉里中心一带 · 自己找一棵树");
         second.setId(NODE + 1);
         second.setTopicId(TOPIC);
         second.setSortId(2L);
@@ -161,7 +163,22 @@ class PlayNodeQueryStationImageTest
     }
 
     @Test
-    void reachedStationPhotoIsShown()
+    void shanghaiFallbackRequiresArrivalAndMatchingPlace()
+    {
+        second.setImgUrl(null);
+        Map<String, Object> hidden = nodesById().get(NODE + 1);
+        assertEquals(Boolean.TRUE, hidden.get("imgHidden"));
+        assertEquals(null, hidden.get("imgUrl"));
+        assertEquals(null, hidden.get("imgCredit"));
+        arrive();
+        Map<String, Object> shown = nodesById().get(NODE + 1);
+        assertEquals("2020 · MNXANL · CC BY-SA 4.0", shown.get("imgCredit"));
+        assertEquals(true, String.valueOf(shown.get("imgUrl")).endsWith("/sh/jingan-2020.jpg"));
+        second.setName("外滩源");
+        assertEquals(null, nodesById().get(NODE + 1).get("imgUrl"));
+    }
+
+    private void arrive()
     {
         com.chengyinhub.business.domain.PlayerNodeProgress arrived = new com.chengyinhub.business.domain.PlayerNodeProgress();
         arrived.setMemberId(MEMBER);
@@ -171,6 +188,12 @@ class PlayNodeQueryStationImageTest
         arrived.setStatus(0);
         arrived.setCheckinTime(new java.util.Date());
         when(progressService.selectPlayerNodeProgressList(any())).thenReturn(Collections.singletonList(arrived));
+    }
+
+    @Test
+    void reachedStationPhotoIsShown()
+    {
+        arrive();
 
         java.util.Map<Long, java.util.Map<String, Object>> nodes = nodesById();
         assertEquals("/station-2.jpg", nodes.get(NODE + 1).get("imgUrl"), "扫码或点到达后本站照片可见");

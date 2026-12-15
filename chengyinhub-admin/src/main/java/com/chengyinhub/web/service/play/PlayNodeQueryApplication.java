@@ -311,6 +311,16 @@ public class PlayNodeQueryApplication {
             if (!com.chengyinhub.business.service.support.StationImageVisibility.visible(read.playMode, firstStation, reached)) {
                 m.put("imgUrl", null);
                 m.put(com.chengyinhub.business.service.support.StationImageVisibility.HIDDEN_FIELD, true);
+            } else if (reached && Long.valueOf(9920001L).equals(read.tId) && (n.getImgUrl() == null || n.getImgUrl().isBlank())) {
+                // 上海路线曾换站，旧快照即使同号也不能套用新地点的照片。
+                String base = "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/carol-1214/r8/sh/";
+                if (Long.valueOf(9920022L).equals(n.getId()) && "南京西路 · 嘉里中心一带 · 自己找一棵树".equals(n.getName())) {
+                    m.put("imgUrl", base + "jingan-2020.jpg");
+                    m.put("imgCredit", "2020 · MNXANL · CC BY-SA 4.0");
+                } else if (Long.valueOf(9920023L).equals(n.getId()) && "终点 · 兴业太古汇".equals(n.getName())) {
+                    m.put("imgUrl", base + "hkri-2019.jpg");
+                    m.put("imgCredit", "2019 · HKR International");
+                }
             }
         }
         m.put("description", n.getDescription());

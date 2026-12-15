@@ -52,7 +52,7 @@ function setupPage(options) {
       in: function () { return this; },
     }),
   };
-  global.getApp = () => ({
+  const app = {
     globalData: { user_id: 0, features: {} },
     pendingDoorScene: null,
     isDevEnv: () => false,
@@ -61,7 +61,8 @@ function setupPage(options) {
     setUserType(v) { storage.user_type = v; },
     setUserRole() {},
     waitForAppReady: () => readyPromise,
-  });
+  };
+  global.getApp = () => app;
 
   const absolutePath = path.join(ROOT, PAGE_REL);
   const source = (options && options.source) || read(PAGE_REL);
@@ -90,7 +91,7 @@ function setupPage(options) {
 
   global.getCurrentPages = () => [page];
 
-  return { page, storage, requests, calls, landLogin: resolveReady };
+  return { app, page, storage, requests, calls, landLogin: resolveReady };
 }
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -209,4 +210,50 @@ test('负控:去掉登录后重试,冷启动新用户用例真红', async () => 
   ctx.landLogin();
   await flush();
   assert.equal(setInviterRequest(ctx), undefined, '负控必须真的把重试摘掉');
+});
+
+test('个人邀请海报扫码只传完整签名，游客登录后一次绑定，不当成主题码', async () => {
+  const scene = 'p1.16.abcdefghij-_';
+  const ctx = setupPage();
+  ctx.page.onLoad({ scene: scene.replaceAll('.', '%2E') });
+  ctx.landLogin();
+  await flush();
+  assert.equal(setInviterRequest(ctx), undefined);
+  assert.equal(ctx.page._pendingInviter, scene);
+  ctx.storage.user_id = 7;
+  ctx.page.retryPendingInviter();
+  ctx.page.retryPendingInviter();
+  assert.equal(setInviterRequest(ctx).data.inviter_id, scene);
+  assert.equal(ctx.requests.filter(r => r.url === '/api/user/setInviter').length, 1);
+  assert.equal(ctx.requests.some(r => r.url === '/api/play/scan-entry'), false);
+  ctx.storage.user_id = 9;
+  setInviterRequest(ctx).success({ code:200 });
+  assert.equal(ctx.storage.has_inviter, undefined);
+});
+
+test('扫码热启动与相册进入只消费一次，普通回前台和不完整个人码均不写入', async () => {
+  const { capturePlayerInvite } = require('../../utils/game-door-entry.js');
+  const value = 'p1.16.abcdefghijkl';
+  for (const scene of [1047, 1048, 1049]) {
+    assert.equal(capturePlayerInvite({ scene, query:{ scene:value } }), value);
+  }
+  assert.equal(capturePlayerInvite({ scene:1089, query:{ scene:value } }), '');
+  for (const scene of ['p1.16.abc', 'p1.000.abcdefghijkl', 'tp.16', 'tm.ABCDEF', '42', '%']) {
+    assert.equal(capturePlayerInvite({ scene:1047, query:{ scene } }), '');
+  }
+  const ctx = setupPage({ storage:{ user_id:7 } });
+  ctx.page.onLoad({});
+  ctx.landLogin();
+  await flush();
+  ctx.app.pendingPlayerInvite = capturePlayerInvite({ scene:1049, query:{ scene:value } });
+  ctx.page.onShow();
+  assert.equal(ctx.app.pendingPlayerInvite, '');
+  assert.equal(setInviterRequest(ctx).data.inviter_id, value);
+  ctx.page.onShow();
+  assert.equal(ctx.requests.filter(r => r.url === '/api/user/setInviter').length, 1);
+  const bad = setupPage({ storage:{ user_id:7 } });
+  bad.page.onLoad({ scene:'p1.16.invalid' });
+  bad.landLogin();
+  await flush();
+  assert.equal(setInviterRequest(bad), undefined);
 });

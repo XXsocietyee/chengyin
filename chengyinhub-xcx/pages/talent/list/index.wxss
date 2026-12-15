@@ -3,6 +3,7 @@
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .club-create-btn:not(.cy-pressed),
 .nav-icon.nav-msg:not(.cy-pressed),
+.post-fab:not(.cy-pressed),
 .store-card:not(.cy-pressed) { transition: var(--cy-tr-release); }
 
 /* 本页局部覆盖全局深色 page 背景 */
@@ -20,9 +21,8 @@ page { background: var(--cy-bg-card); }
   left: 0;
   right: 0;
   z-index: 50;
-  background: var(--cy-comp-nav-scrim, linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%)); /* ds-ok: 苹果风格顶部透明渐变 */
-  backdrop-filter: blur(12rpx);
-  -webkit-backdrop-filter: blur(12rpx);
+  /* 2026-12-14 业主:顶栏磨砂块下缘一条硬边 —— 染色与模糊改由 wxml 上的 .cy-nav-fade 两层渐隐给(style/nav-fade.wxss),
+     这里不再铺 scrim、不再整条 blur(12rpx)。 */
   transition: box-shadow var(--cy-dur);
 }
 .nav-wrap.sticky {
@@ -75,59 +75,15 @@ page { background: var(--cy-bg-card); }
   align-items: center;
   gap: var(--cy-space-3);
 }
-/* 2026-07-31:全页 17 处 var(--cy-brand) 已改成 --cy-btn-solid-bg/--cy-color-text-primary(黑白系,
-   用户原话"所有紫色都应该是白色的")。核实发现其中大多数(.nav-dot/.tab-item/.hero-x/.mine-project-cta/
-   .row-join/.empty-cta/.promo-x/.chip.active/.rec-avatar--brand/.rec-join/.pub-opt-primary)对应的 class
-   现码 wxml 里已经不再渲染,是俱乐部改版前遗留的死 CSS——按要求照做了 token 替换,但实际渲染画面
-   目前不受影响;是否借机清掉这些死选择器留给后续统一裁决,本轮不顺手删。 */
 
 /* ===== 页面内容（漫游子 tab 已拆除，tab-body 代替原 .tab-content 的 padding） ===== */
 .tab-body { position: relative; padding: 0 var(--cy-page-x); } /* C-01:刷新提示 .cy-refresh-float 以此定位,不占高度 */
 .tab-body--feed { padding: 0; }
 .feed-state { display: block; margin: 0 var(--cy-page-x); }
 
-/* ===== Hero ===== */
-.hero { padding: 40rpx 0 var(--cy-space-2); }  /* ds-ok: 40rpx 介于 --cy-space-4(32)/--cy-space-5(48) 正中间,量表无半步 token,保留字面值 */
-.hero-cta:active { opacity: 0.85; }
-
 /* ===== Section ===== */
 .section { margin-top: var(--cy-space-5); }
 
-.route-card:active { opacity: 0.92; }
-.route-card-badge text {
-  font-size: var(--cy-font-caption);
-  font-weight: 800;
-  color: var(--cy-text-inverse);
-  text-align: center;
-  line-height: 1.15;
-}
-.route-card-share::after { border: none; }
-.route-card-share image {
-  width: var(--cy-space-3-5);
-  height: var(--cy-space-3-5);
-  opacity: 0.72;
-}
-.route-card-share:active { opacity: 0.7; }
-
-/* ===== 列表行(色块徽章) ===== */
-.badge {
-  width: 104rpx;
-  height: 104rpx;
-  border-radius: var(--cy-radius-sm);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--cy-space-1);
-  box-sizing: border-box;
-}
-.badge text {
-  font-size: var(--cy-font-label);
-  font-weight: 800;
-  color: var(--cy-text-inverse);
-  text-align: center;
-  line-height: 1.15;
-}
 .tags { margin-top: var(--cy-space-1-5); display: flex; flex-wrap: wrap; gap: var(--cy-legacy-10); }
 .tag {
   font-size: var(--cy-font-caption);
@@ -137,32 +93,9 @@ page { background: var(--cy-bg-card); }
   padding: var(--cy-legacy-4) var(--cy-legacy-14);
   line-height: var(--cy-leading-normal);
 }
-.row-join:active { opacity: 0.8; }
 
 /* ===== 空态 ===== */
 .empty { padding: var(--cy-space-7) 0; text-align: center; }
-
-.promo-badge text { font-size: var(--cy-font-caption); font-weight: 800; color: var(--cy-text-inverse); }
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  padding: var(--cy-legacy-14) var(--cy-space-3-5);
-  border-radius: var(--cy-radius-lg);
-  font-size: var(--cy-font-label);
-  font-weight: 500;
-  color: var(--cy-text-title);
-  background: var(--cy-bg-card);
-  border: 1rpx solid var(--cy-border-line);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.chip.active {
-  color: var(--cy-text-inverse);
-  background: var(--cy-btn-solid-bg);
-  border-color: var(--cy-btn-solid-bg);
-  font-weight: 600;
-}
 
 /* ===== 俱乐部 Tab(参考 Strava「针对你的建议」:标题与卡片同边距) ===== */
 .club-create {
@@ -211,11 +144,6 @@ page { background: var(--cy-bg-card); }
 /* ===== 安全区 ===== */
 .safe-bottom { height: 140rpx; }
 
-.pub-opt:active { opacity: 0.85; }
-.pub-opt-primary .pub-opt-name,
-.pub-opt-primary .pub-opt-arrow { color: var(--cy-text-inverse); }
-.pub-opt-primary .pub-opt-desc { color: rgba(255,255,255,0.7); }
-
 /* 漫游地图预览块已随漫游子 tab 拆除 */
 
 /* ===== 帖文流(2026-08-05)===== */
@@ -258,3 +186,23 @@ page { background: var(--cy-bg-card); }
 .store-card__side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12rpx; }
 .store-card__p { font-size: var(--cy-font-numeric, 36rpx); font-weight: 800; color: var(--cy-color-text-primary); }
 .store-card__go { min-height: 64rpx; line-height: 64rpx; padding: 0 28rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-action-primary-bg); color: var(--cy-color-action-primary-fg); font-size: var(--cy-font-caption); font-weight: 600; }
+
+/* 2026-12-14 业主:帖文流常驻的「发帖」药丸 —— 位置、大小、略透明都同模板页的「发布」钮
+   (components/tabBar 的 .tabbar__publish),底栏沉下去时它留在原处。 */
+.post-fab {
+  position: fixed;
+  right: var(--cy-page-x);
+  bottom: calc(var(--cy-tabbar-h) + var(--cy-float-gap));
+  z-index: var(--cy-z-tabbar);
+  height: 88rpx; /* ds-ok 发布药丸,同 tabBar 的发布钮 */
+  padding: 0 var(--cy-space-6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--cy-radius-pill);
+  color: var(--cy-color-action-primary-fg);
+  background: rgba(248, 248, 248, .82); /* ds-ok 星白主 CTA 略透明 */
+  backdrop-filter: blur(16rpx);
+  -webkit-backdrop-filter: blur(16rpx);
+}
+.post-fab__t { font-size: var(--cy-font-body); font-weight: 700; letter-spacing: .04em; }

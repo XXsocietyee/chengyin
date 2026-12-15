@@ -146,6 +146,7 @@ XCX_UNREAD_CHANGES = (
 def validate(source: str, backend_script: str | None = None, production_workflows: dict | None = None,
              mini_script: str | None = None) -> None:
     changes = job_block(source, "changes")
+    assert_contains(changes, "ui: ${{ startsWith(github.head_ref, 'release/') || steps.filter.outputs.ui }}")
 
     for output in ("dependency", "migration"):
         assert_contains(changes, f"{output}: ${{{{ steps.filter.outputs.{output} }}}}")

@@ -336,8 +336,10 @@ test('主题游玩进页不问定位(N3),到点才用一句话说明用途，确
   // 业主 2026-11-13:导航到某一站不再逐站申请定位
   assert.doesNotMatch(playJs.slice(playJs.indexOf('  startNav(node) {'), playJs.indexOf('  stopNav() {')), /requestPlayLocation\(\)/)
   assert.match(playJs, /onScanArrive\(\)\s*\{[\s\S]*?this\.scanArrive\(node\)/)
-  assert.match(playJs, /content:\s*'确认你在第一站附近，只在本页前台使用。'/)
-  assert.match(playJs, /cancelText:\s*'扫站点码'/)
+  // 2026-12-14 业主「起点没有圣诞树，也没有扫站点码」:说明与取消键改由主包 utils/location/play-start.js 按路线给(圣诞颂歌「暂不开启」)
+  assert.match(playJs, /content:\s*this\._locAsk\(\)\.content/)
+  assert.match(playJs, /cancelText:\s*this\._locAsk\(\)\.cancel/)
+  assert.deepEqual(require('../../utils/location/play-start.js').ask(31), { content: '确认你在第一站附近，只在本页前台使用。', cancel: '扫站点码' })
   assert.match(playWxml, /bindtap="onScanArriveFromTools"[^>]*aria-label="扫码到达"/)
 })
 

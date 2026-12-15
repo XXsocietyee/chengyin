@@ -323,6 +323,40 @@ class PlatformPassServiceTest {
     }
 
     @Test
+    void cardNumberFollowsFirstActivationAndExpiryStopsAtPaymentGap() {
+        Date now = new Date(100000L);
+        Date next = new Date(200000L);
+        Date end = new Date(300000L);
+        Map<String, Object> current = activeSegment("MONTH", now, next);
+        when(mapper.selectActiveMembership(MEMBER, now)).thenReturn(current);
+        when(mapper.selectFirstMembershipId(MEMBER)).thenReturn(3L);
+        when(mapper.selectPaidSegments(MEMBER, now)).thenReturn(List.of(current,
+                Map.of("id", 8L, "valid_from", next, "valid_to", end),
+                Map.of("id", 10L, "valid_from", new Date(400000L), "valid_to", new Date(500000L))));
+        Map<String, Object> card = service.holding(MEMBER, now);
+        assertEquals("00000003", card.get("cardNo"));
+        assertEquals(PlatformPassService.beijing(end), card.get("coverageEndText"));
+        assertEquals(new Date(500000L), card.get("coverageEnd"));
+
+        when(mapper.selectActiveMembership(99L, now)).thenReturn(activeSegment("MONTH", now, next));
+        when(mapper.selectFirstMembershipId(99L)).thenReturn(123456789L);
+        assertEquals("123456789", service.holding(99L, now).get("cardNo"));
+    }
+
+    @Test
+    void inactiveAccountHidesNumberAndRecoversItOnRepurchase() {
+        Date now = new Date(100000L);
+        Map<String, Object> old = activeSegment("MONTH", now, new Date(200000L));
+        Map<String, Object> replacement = new HashMap<>(old);
+        replacement.put("id", 38L);
+        when(mapper.selectFirstMembershipId(MEMBER)).thenReturn(7L);
+        when(mapper.selectActiveMembership(MEMBER, now)).thenReturn(old).thenReturn(null).thenReturn(replacement);
+        assertEquals("00000007", service.holding(MEMBER, now).get("cardNo"));
+        assertFalse(service.holding(MEMBER, now).containsKey("cardNo"));
+        assertEquals("00000007", service.holding(MEMBER, now).get("cardNo"));
+    }
+
+    @Test
     void holdingFlagsExpiringBadgeAndMonthLabelAndClampsRemaining() {
         enableAll();
         Date now = new Date();
@@ -341,6 +375,8 @@ class PlatformPassServiceTest {
         enableAll();
         Map<String, Object> holding = service.holding(99L, new Date());
         assertEquals(false, holding.get("active"));
+        assertFalse(holding.containsKey("cardNo"));
+        verify(mapper, never()).selectFirstMembershipId(anyLong());
         assertNull(holding.get("planCode"));
         assertNull(holding.get("planLabel"));
         assertNull(holding.get("daysTotal"));
@@ -1267,7 +1303,12 @@ class PlatformPassServiceTest {
     void overviewListsShortTermsWithoutChangingSaleState() {
         enableAll();
         Map<String, Object> year = plan("YEAR", 1, "prod_year");
-        when(mapper.selectOnSalePlans()).thenReturn(List.of(year));
+        when(mapper.selectOnSalePlans()).thenReturn(List.of(year, plan("MONTH", 1, "")));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> plans = (List<Map<String, Object>>) service.overview(null).get("plans");
+        assertEquals(true, plans.get(0).get("xpayReady"));
+        assertEquals(false, plans.get(1).get("xpayReady"));
+        assertFalse(plans.get(0).containsKey("xpay_product_id"));
         @SuppressWarnings("unchecked")
         List<String> terms = (List<String>) service.overview(null).get("terms");
         assertTrue(terms.contains("不自动续费"));

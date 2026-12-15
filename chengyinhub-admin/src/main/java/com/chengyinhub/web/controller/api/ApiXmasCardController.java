@@ -60,11 +60,40 @@ public class ApiXmasCardController extends BaseController {
         return xmasCardClaimApplication.recordEnding(appUid(), routeSessionId, ending);
     }
 
-    @Operation(summary = "最后一棵树下留一句祝福(一局一句,过内容安全),换回一句别城玩家的")
+    @Operation(summary = "留一句(一局一句):to=other 放到树下过内容安全 / to=self 给明年的自己;可带一张本人这一局拍的照片。不带 to = 旧弹窗")
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
     @PostMapping("/wish")
-    public AjaxResult wish(Long routeSessionId, String text) {
-        return xmasCardClaimApplication.leaveWish(appUid(), routeSessionId, text);
+    public AjaxResult wish(Long routeSessionId, String text, String to, String photo) {
+        return xmasCardClaimApplication.leaveWish(appUid(), routeSessionId, text, to, photo);
+    }
+
+    @Operation(summary = "结尾第 3 页:别人留在树下、过了审的祝福(最多 20 条,照片只给机审通过的)")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    @PostMapping("/wishes")
+    public AjaxResult wishes(Long routeSessionId) {
+        return xmasCardClaimApplication.wishes(appUid(), routeSessionId);
+    }
+
+    @Operation(summary = "给明年的自己:本人留过的话,下一年 12 月起读得到")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    @PostMapping("/notes")
+    public AjaxResult notes() {
+        return xmasCardClaimApplication.notes(appUid());
+    }
+
+    /* 边走边拾(2026-12-14):六件东西的排程与拾得 / 丢下,只认本人这一局 */
+    @Operation(summary = "这一局的六件:目录、排程(开局算好存进这一局)、拾到过 / 丢下 / 背包里的")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
+    @PostMapping("/items")
+    public AjaxResult items(Long routeSessionId) {
+        return xmasCardClaimApplication.items(appUid(), routeSessionId);
+    }
+
+    @Operation(summary = "拾得一件(act=found)或丢下(act=drop,丢下也算找到过;钥匙不能丢);结局章里用钥匙开门(itemId=key,act=open,通关后、拾到过钥匙,一局一次)")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
+    @PostMapping("/item")
+    public AjaxResult item(Long routeSessionId, String itemId, String act, String place) {
+        return xmasCardClaimApplication.itemEvent(appUid(), routeSessionId, itemId, act, place);
     }
 
     @Operation(summary = "全国的圣诞树:点亮数(总 / 今天 / 各城)与两个结局的人数(公开,缓存一分钟)")

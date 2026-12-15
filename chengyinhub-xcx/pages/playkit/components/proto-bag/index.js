@@ -132,6 +132,11 @@ function slotModel(items, capacity) {
   return out;
 }
 
+/** 圣诞颂歌六格 → 背包格子 / 详情同一形状(效果:钥匙 / 收藏;来自:拾到的地方 · 时间) */
+function carolSlots(carol) {
+  return toList(carol && carol.bag).map((it) => ({ id: it.id, name: it.name, carol: true, delay: it.delay, content: it.line, disabledReason: it.hint || '',
+    effectText: it.kind === 'key' ? '钥匙' : '收藏', slotCost: 1, from: it.from || '路上', canDiscard: it.kind !== 'key', canUse: false }));
+}
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
@@ -146,23 +151,26 @@ if (typeof Component === 'function') Component({
     show: { type: Boolean, value: false },
     anchor: { type: String, value: '.ptb-bag' },
     sheetTop: { type: Number, value: 0 },
+    carol: { type: Object, value: null },   /* 圣诞颂歌边走边拾的六格(carol-pick 的 bag 事件,carol-items.view):有它就由它占「物品」页 */
   },
   data: { sheetLook: '', stats: [], stamps: null, counts: { items: 0, pending: 0, stamps: 0, empty: true, pips: false }, empties: [], pips: [], tabIndex: 0, detail: null, enter: '', sheetOn: false, sheetOut: false, fly: null, flyPhase: 'drop', flyTo: '', ms: 1 },
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
-      const b = bag || {};
+      const carol = this.data.carol;
+      const b = carol ? Object.assign({}, bag, { items: carolSlots(carol), capacity: carol.cap, used: carol.used }) : (bag || {});
       const items = toList(b.items);
-      const cap = Number(b.capacity) || 0, used = Number(b.used) || 0;
+      const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];
       if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
       const stamps = stampModel(nodes, lookClass, city);
       const pendingN = toList(b.pendingRows).length;
       /* DevTools r7:本项目 WXML 里 {{arr.length}} 在视图层取不到(渲染为空、判为假),件数与「有没有」都在这里算好 */
-      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail,
-        counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, empty: !items.length && !pendingN, pips: pips.length > 0 } });
+      this.setData({ sheetLook: bagSheetLook(lookClass), stats: statModel(b.valueRows, b.names || null), stamps, empties: slotModel(items, cap), pips, detail, gridItems: items,
+        counts: { items: items.length, pending: pendingN, stamps: stamps && Array.isArray(stamps.rows) ? stamps.rows.length : 0, found: used, empty: !items.length && !pendingN, pips: pips.length > 0 } });
     },
     show(v) { if (this._attached) this._syncSheet(!!v); },
+    carol() { this.setData({ bag: this.data.bag }); },   /* 圣诞颂歌六格变了:按同一个 bag 观察器重算格子 */
     'tab, tabs': function (tab, tabs) {
       const i = Math.max(0, toList(tabs).findIndex((t) => t && t.key === tab));
       // 三页都留在树上(换页不拆节点)。换页的滑入与卡高由页面先调本组件的 contentWillChange(见下)。
@@ -197,7 +205,7 @@ if (typeof Component === 'function') Component({
     onStats() { this.triggerEvent('stats'); },   /* 原型 statsStrip onclick → charCard「我的状态」 */
     _morph(dir) { this.contentWillChange(dir); },   /* 原型 openBag 的详情 / 返回不震动 */
     openItem(e) {
-      const items = toList(this.data.bag && this.data.bag.items);   /* 嵌套数组可能以 {0:…} 进来,没有 .find */
+      const items = toList(this.data.carol ? this.data.gridItems : this.data.bag && this.data.bag.items);   /* 嵌套数组可能以 {0:…} 进来,没有 .find */
       const item = items.find((it) => it.id === e.currentTarget.dataset.id);
       if (!item) return;
       this._morph(1);
@@ -208,7 +216,9 @@ if (typeof Component === 'function') Component({
       const d = e.currentTarget.dataset;
       if (this.data.busy || !d.operation) return;
       if (d.operation === 'KEEP') return this.backToBag();
+      const carolItem = this.data.detail && this.data.detail.carol;
       if (this.data.detail) this.setData({ detail: null });
+      if (carolItem) { this.triggerEvent('carol', { id: d.id }); return; }   /* 圣诞颂歌:丢弃交给 carol-pick(丢下也算找到过;钥匙没有丢弃) */
       this.triggerEvent('action', { operation: d.operation, id: d.id });
     },
     onArtError(e) { this.triggerEvent('arterror', { i: Number(e.currentTarget.dataset.i) }); },
@@ -277,6 +287,11 @@ if (typeof Component === 'function') Component({
         }, 520);
       }, 32);
       return true;
+    },
+    flyCarol(item) {
+      if (!this._attached || this.data.reducedMotion || this.data.fly || !item) return;
+      const fly = { id: item.id, name: item.name, carol: true, start: 'left:' + item.x + 'px;top:' + item.y + 'px;' };
+      this.setData({ fly, flyPhase: 'picked', flyTo: '' }, () => this._flyToBag());
     },
     _flyToBag() {
       if (!this._attached) return;

@@ -18,7 +18,7 @@
   <cy-toast id="cy-toast" />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
-<view class="signup flex-col {{reduced ? 'signup--reduced' : ''}} {{entering ? 'signup--go' : ''}} {{glassOn ? 'signup--glass' : ''}}">
+<view class="signup flex-col {{reduced ? 'signup--reduced' : ''}} {{carolStage ? 'sky-' + carolStage : entering ? 'signup--go' : ''}} {{glassOn ? 'signup--glass' : ''}}">
   <!-- UI-17 二次返修(2026-09-18 用户追加):全屏背景 = 当前票主题图(固定层,压在整页下面)。
        卡在导航以下、底部安全区以上的区域里水平垂直居中并整体放大;票名移到卡外、紧贴卡顶之上,
        卡面本身仍然零叠字。 -->
@@ -27,6 +27,7 @@
   <!-- 玻璃卡带接管后的背景:两张模糊封面,第二张的不透明度跟着拖动渐变(参考 getBackgroundOpacity) -->
   <image wx:if="{{glassOn && gbgA}}" src="{{gbgA}}" mode="aspectFill" class="ztbg wbg gbg" />
   <image wx:if="{{glassOn && gbgB && gbgB !== gbgA}}" src="{{gbgB}}" mode="aspectFill" class="ztbg wbg gbg" style="opacity: {{gbgMix}};" />
+  <video wx:if="{{carolStage && carolStage < 4 && ticketList[currentSwiperTicket].wCarol}}" id="skyFilm" class="sky sky-film {{skyReady ? 'sky-live' : ''}}" src="{{ticketList[currentSwiperTicket].wCarol}}opening-v2.mp4" autoplay muted="{{skyMuted || skyPaused}}" bindpause="toggleCarol" bindended="finishCarol" controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" object-fit="cover" binderror="finishCarol" bindtimeupdate="onSkyTime" />
   <view class="signup-scrim wmask"></view>
   <!-- 业主 2026-12-13 玻璃卡带(参考 rit3zh/expo-glass-carousel):背景模糊 / 卡面 / 两侧透镜都在这张 WebGL 画布上(glass-deck.js)。
        画布只占卡带那一条、透明,背景仍是下面两层模糊图;图读完才接管(glassOn),未接管或翻到背面时移出屏(glassAway)。
@@ -75,7 +76,7 @@
     <!-- 票夹 peek 卡带(业主批准 design/prototypes/motion-components 第 1 节):居中大卡,上一张 / 下一张在两侧各露 62rpx
          (缩到 .86、朝中心转 18°、压暗 45%),屏幕边缘一条镜面玻璃条把露出的那截折回去;最多渲染 3 张。
          拖动、逐卡位姿与松手弹簧都在视图层(deck.wxs),每次换票只回调一次 onDeckIndex。 -->
-    <view class="deck {{flipped ? 'deck--flipped' : ''}}" wx:if="{{!glassOn}}" data-off="{{entering}}"
+    <view class="deck {{flipped ? 'deck--flipped' : ''}}" wx:if="{{!glassWant}}" data-off="{{entering}}"
       bindtouchstart="{{dk.start}}" bindtouchmove="{{dk.move}}" bindtouchend="{{dk.end}}" bindtouchcancel="{{dk.end}}"
       change:deckst="{{dk.sync}}" deckst="{{currentSwiperTicket}}|{{ticketList.length}}|{{flipped ? 1 : 0}}|{{reduced ? 1 : 0}}"
       change:deckcmd="{{dk.cmd}}" deckcmd="{{deckCmd}}">
@@ -162,6 +163,10 @@
     <view class="wl-start__lbl" wx:if="{{ticketList[currentSwiperTicket].wGate}}"><text>开始游戏</text><text class="wl-start__cd">{{ticketList[currentSwiperTicket].wGateText}}</text></view>
     <view class="wl-start__lbl" wx:else><image class="wl-start__play" src="./icon_play.svg" mode="aspectFit" /><text>{{ticketList[currentSwiperTicket].topicCompleted ? '查看记录' : '开始游戏'}}</text></view>
   </view>
-  <view class="wl-burst {{entering ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
+  <view class="wl-burst {{entering && !carolStage ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
+  <view wx:if="{{carolStage}}" class="sky sky-cover">
+    <view wx:if="{{carolStage === 2}}" class="sky frost" style="animation-play-state:{{skyPaused ? 'paused' : 'running'}}" aria-hidden="true">★</view>
+    <view wx:if="{{carolStage < 4}}" class="sky-control" aria-role="button" hover-class="cy-pressed" hover-stay-time="80" bindtap="toggleCarol">{{skyPaused ? '继续' : '暂停'}}</view>
+  </view>
 </view>
 </view>

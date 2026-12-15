@@ -135,9 +135,16 @@
 .pb-fly__mark { position: absolute; left: 50%; top: 42%; z-index: 2; width: 92rpx; height: 92rpx; margin-left: -46rpx; margin-top: -46rpx; display: flex; align-items: center; justify-content: center; color: #8A2B1C; font-size: 22rpx; font-weight: 700; letter-spacing: 0.12em; line-height: 1; opacity: 0; transform: rotate(-8deg) scale(1.35); transition: opacity 0.15s linear 0.1s, transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) 0.1s; } /* ds-ok 原型邮票朱色 */
 .pb-fly__card.is-marked .pb-fly__mark, .pb-fly__card.is-tobag .pb-fly__mark { opacity: 0.92; transform: rotate(-6deg) scale(1); }
 .pb-fly__card.is-light .pb-fly__mark { color: #FFFFFF; } /* ds-ok */
+.pb-fly__card.is-item { position: fixed; }
+.pb-fly__card.is-picked { opacity: 1; transform: translate(-50%, -50%); transition: none; }
+.pb-fly__card.is-item.is-tobag { transform: translate(-50%, -50%) var(--fly-to); transition: transform var(--cy-motion-celebrate) var(--cy-ease-emphasized-decelerate), opacity var(--cy-motion-fade-swap) linear var(--cy-motion-slow); }
 .pb-fly.is-rm .pb-fly__card { opacity: 1; transform: none; transition: none; }
 .pb-fly.is-rm .pb-fly__mark { opacity: 0.92; transform: rotate(-6deg) scale(1); transition: none; }
 
 /* 减少动效:不滑不淡,选中块直接到位 */
 .is-rm .pb-ind, .is-rm .pb-tab, .is-rm .pb-body, .is-rm .pb-pane, .is-rm .pb-st__fill, .is-rm .pb-slot { transition: none; }
 .is-rm .pb-body.is-in-r, .is-rm .pb-body.is-in-l { transform: none; opacity: 1; }
+
+/* 圣诞颂歌 3D 物品(carol-item 13 帧转动图):格子里比原图略大,溢出到格边;详情里的大图可拖着转 */
+.pb-art--3d { width: auto; height: auto; margin: -20rpx 0 -15rpx; filter: none; }
+.pb-det__art--3d { width: auto; height: auto; margin: -42rpx 0 -38rpx; filter: none; }

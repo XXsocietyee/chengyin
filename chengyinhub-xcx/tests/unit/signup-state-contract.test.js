@@ -33,8 +33,13 @@ function loadPage(js = source()) {
   const context = {
     getApp: () => app,
     Page(config) { sandbox.config = config },
-    setTimeout() { return 1 },
+    setTimeout(fn, ms) { sandbox.timer = { fn, ms }; return 1 },
+    clearTimeout() { sandbox.timer = null },
     wx: {
+      createVideoContext(id) {
+        assert.equal(id, 'skyFilm')
+        return { pause() { sandbox.paused = true }, play() { sandbox.paused = false } }
+      },
       navigateTo(options) { sandbox.navigations.push(Object.assign({}, options)) },
       showToast(options) { sandbox.toasts.push(options && options.title) },
     },
@@ -59,6 +64,39 @@ function loadPage(js = source()) {
   page._walletOwner = app.getUserID()
   return { page, sandbox }
 }
+
+test('颂歌开场按媒体时间融票，切后台取消，失败或重复回调只进一次', () => {
+  for (const mode of ['hide', 'error', 'end']) {
+    const { page, sandbox } = loadPage()
+    page.data.ticketList = [{ id: 21, kind: 'topic', ownerId: 9920001, registrationStatus: 2, paymentStatus: 2, wCarol: 'sky/' }]
+    page.goTicket({ currentTarget: { dataset: { index: 0, go: '1' } } })
+    page.onSkyTime({ detail: { currentTime: 2.9 } })
+    assert.equal(page.data.carolStage, 1)
+    if (mode !== 'error') {
+      assert.equal(page.data.skyMuted, false)
+      page.toggleCarol({ type: 'tap' })
+      page.toggleCarol({ type: 'pause' })
+      page.onSkyTime({ detail: { currentTime: 3.1 } })
+      assert.equal(sandbox.paused, true)
+      assert.equal(sandbox.timer, null)
+      assert.equal(page.data.carolStage, 1)
+      page.toggleCarol({ type: 'tap' })
+      assert.equal(sandbox.paused, false)
+      page.onSkyTime({ detail: { currentTime: 3.1 } })
+      assert.equal(page.data.carolStage, 2)
+      page.onSkyTime({ detail: { currentTime: 4.2 } })
+      assert.equal(page.data.carolStage, 3)
+    }
+    assert.equal(sandbox.navigations.length, 0)
+    if (mode === 'hide') page.onHide()
+    page.finishCarol({ type: mode === 'end' ? 'ended' : 'error' })
+    page.finishCarol()
+    assert.equal(!!page._playedIntro, mode === 'end')
+    if (sandbox.navigations.length) sandbox.navigations[0].fail()
+    assert.equal(!!page._playedIntro, false)
+    assert.equal(sandbox.navigations.length, mode === 'hide' ? 0 : 1)
+  }
+})
 
 /* 2026-09-09 票夹合并「路线 / 场次」两个 tab(用户裁决),这个 helper 随之重写。
 

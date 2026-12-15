@@ -77,6 +77,13 @@ public class GrowthServiceImpl implements IGrowthService {
         }
         MemberGrowthCenterVO vo = new MemberGrowthCenterVO();
         vo.setGrowth(growth);
+        List<Integer> thresholds = memberGrowthMapper.selectLevelThresholds(growth.getLevelNo());
+        Integer exp = growth.getExpValue();
+        if (thresholds.size() == 2 && exp != null && thresholds.get(0) >= 0
+                && thresholds.get(0) <= exp && exp < thresholds.get(1)) {
+            vo.setLevelStartExp(thresholds.get(0));
+            vo.setNextLevelExp(thresholds.get(1));
+        }
         // 积分走统一账本 UmsMember.point（与资产中心同池），成长账户只保留经验/等级。
         UmsMember member = umsMemberService.selectUmsMemberById(memberId);
         vo.setPoints(member != null && member.getPoint() != null ? member.getPoint() : 0L);

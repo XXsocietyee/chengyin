@@ -1,0 +1,15 @@
+/* 原型 page.css .pkimg(第五版):慢慢上下漂、轻轻摆,影子跟着收放;没拾到 = 黑影。
+   不加关键帧动画(只减不增):两个端点用 5.2s 过渡来回(index.js 每 5.2s 换一次 .up),和原型 alternate 同节奏。 */
+:host { display: block; flex: none; }
+.ci { position: relative; width: var(--s); height: var(--s); }
+.ci__f { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; transform-origin: 50% 70%; transform: translateY(2%) rotate(-2deg); transition: transform var(--ci-float) var(--cy-ease-standard); }
+.ci.up .ci__f { transform: translateY(-5%) rotate(2.2deg); }
+.ci__mesh { position:absolute; width:100%; height:100%; }
+.ci__i { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: filter var(--cy-motion-celebrate), opacity var(--cy-motion-celebrate); }
+.ci__poster { -webkit-mask-image: radial-gradient(circle, currentColor 46%, transparent 70%); mask-image: radial-gradient(circle, currentColor 46%, transparent 70%); }
+.ci__sh { position: absolute; left: 24%; right: 24%; bottom: 3%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.42), rgba(0,0,0,0)); transition: transform var(--ci-float) var(--cy-ease-standard), opacity var(--ci-float) var(--cy-ease-standard); } /* ds-ok 原型软影 */
+.ci.up .ci__sh { transform: scaleX(.78); opacity: .6; }
+.ci.is-flat .ci__sh { display: none; }
+.ci.is-dark .ci__i { filter: brightness(0); opacity: .5; }
+.ci.is-rm .ci__f, .ci.is-rm .ci__sh { transition: none; transform: none; }
+.ci.is-rm .ci__i { transition: none; }

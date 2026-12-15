@@ -1,6 +1,8 @@
-// 成长中心(深色版):足迹概览 + 我的排名摘要(点开去完整排行榜) + 徽章墙
-// 数据:排行榜 = /api/growth/leaderboard(只取 me);足迹 = /api/growth/center + /api/play/{growth,my-completed}
-// 完整榜单(领奖台+全量名次)已拆到 subpackageP3/pages/growthcenter/leaderboard,本页只展示自己的排名。
+// 积分与成长。周图表与账单同源，榜单保留全榜入口。
+const ledger = require('../../../utils/points-rows.js')
+const { places, week } = require('../../../utils/growth-week.js')
+const { splitPointsRules } = require('../../../utils/points-rules.js')
+const { sameMember } = require('../leaderboard/view-model.js')
 const app = getApp()
 const { recoverReadSession } = require('../../../../utils/session/login-reload.js')
 const { buildGrowthOverview } = require('../../../utils/growth-overview.js')
@@ -149,6 +151,8 @@ Page({
   rankErrorKind: 'data',
   errorMsg: '',
   data: {
+    week: null, tasks: [], spend: [], rulesReady: false, rulesLoading: true, panel: '', panelTitle: '', groups: [], more: false, filter: 'all', ranks: [],
+    places, filters: ledger.FILTERS, cells: [10,9,8,7,6,5,4,3,2,1],
     imgOn: {}, // motion-1118 v2:头像在占位色上淡入
     growthAuthRequired: false,
     growthAccessDenied: false,
@@ -181,6 +185,7 @@ Page({
     this.setData({ profile })
     this.loadOverview()
     this.loadMyRank()
+    this.loadPoints()
   },
 
   onShow() {
@@ -207,19 +212,27 @@ Page({
       this._rankEpoch = (this._rankEpoch || 0) + 1
       this._rankLoading = false
     }
+    if (this._readSessionChanged || this._growthOwner !== owner) {
+      this._readSessionChanged = true
+      this._syncGrowthOwner()
+      this.setData({ profile })
+      this.loadPoints()
+    }
     if (this._readSessionChanged) { this._readSessionChanged = false; this.loadOverview(); this.loadMyRank(); return }
     if (this._growthOwner !== undefined && owner !== this._growthOwner) { this.loadOverview(); this.loadMyRank(); }
     else if (profileChanged && owner && owner !== '0') this.loadMyRank()
   },
 
   onPullDownRefresh() {
-    let pending = 2
+    this._accessBlocked = false
+    let pending = 3
     const done = () => {
       pending -= 1
       if (pending === 0 && typeof wx.stopPullDownRefresh === 'function') wx.stopPullDownRefresh()
     }
     this.loadOverview(done)
     this.loadMyRank(done)
+    this.loadPoints(done)
   },
 
   onHide() { this._hidden = true },
@@ -227,6 +240,8 @@ Page({
   // L09-050
   // 首次读取失败后的重试:成长数据与排名各重读一次
   retryGrowth() {
+    this._accessBlocked = false
+    this.loadPoints()
     this.loadOverview()
     this.loadMyRank()
   },
@@ -244,13 +259,21 @@ Page({
     return recoverReadSession(this, app, res, function (anonymous) {
       this._growthOwner = undefined; this._syncGrowthOwner()
       this.setData({ rankState: 'error', overviewState: 'error', growthAuthRequired: anonymous, growthAccessDenied: false })
-    }, () => { this.loadOverview(); this.loadMyRank() }, statusCode)
+    }, () => this.retryGrowth(), statusCode)
+  },
+
+  _clearPoints() {
+    this._rows = []
+    this._pointsEpoch = (this._pointsEpoch || 0) + 1
+    this.setData({ week: null, tasks: [], spend: [], rulesReady: false, rulesLoading: true, panel: '', panelTitle: '', groups: [], more: false, filter: 'all', ranks: [] })
   },
 
   _syncGrowthOwner() {
     const owner = String(app.getUserID && app.getUserID() || '')
     if (owner !== this._growthOwner) {
       this._growthOwner = owner
+      this._clearPoints()
+      this._accessBlocked = false
       this._growthProfileOverride = null
       this._rankEpoch = (this._rankEpoch || 0) + 1
       this._overviewEpoch = (this._overviewEpoch || 0) + 1
@@ -266,21 +289,23 @@ Page({
   _setGrowthAccessFailure(res, statusCode) {
     const code = Number(statusCode || res && (res.code || res.statusCode))
     if (code !== 401 && code !== 403) return false
-    this.setData({ growthAuthRequired: code === 401, growthAccessDenied: code === 403,
+    this._clearPoints()
+    this._accessBlocked = true
+    this.setData({ overview: buildGrowthOverview({}), celebrationEvent: '', growthAuthRequired: code === 401, growthAccessDenied: code === 403,
       me: null, rankLoaded: false, scoreText: '—', overviewLoaded: false, badges: [], showBadges: false,
       showBadgeEmpty: false, overviewAvailable: {center:false,play:false,completed:false}, badgeAnnouncement: '' })
     return true
   },
 
   onLoginGrowth() {
-    if (!this.data.growthAuthRequired) { this.loadOverview(); this.loadMyRank(); return }
+    if (!this.data.growthAuthRequired) { this.retryGrowth(); return }
     if (this._loginPending) return
     this._loginPending = true
     const login = app.getUserID && app.getUserID() && typeof app.reLogin === 'function' ? app.reLogin()
       : typeof app.firstLogin === 'function' ? app.firstLogin() : null
     Promise.resolve(login).then(result => {
       this._loginPending = false
-      if (!this._unloaded && app.getUserID && app.getUserID() && !(result && result.ok === false)) { this.loadOverview(); this.loadMyRank(); }
+      if (!this._unloaded && app.getUserID && app.getUserID() && !(result && result.ok === false)) this.retryGrowth()
     }).catch(() => { this._loginPending = false })
   },
 
@@ -319,11 +344,12 @@ Page({
       silentError: true,
       url: '/api/growth/leaderboard',
       method: 'POST',
-      data: { metric: this.data.metric, period: this.data.period, limit: 1 },
+      data: { metric: this.data.metric, period: this.data.period, limit: 50 },
       success: (res) => {
         if (epoch !== this._rankEpoch || this._unloaded || owner !== String(app.getUserID && app.getUserID() || '')) return
         if (isRankResponse(res, this.data.metric, this.data.period)) {
           if (!finish()) return
+          if (this._accessBlocked) { notifyDone(); return }
           this.buildMyRank(res.data)
           Object.assign(this, { errorMsg: '', boardState: 'error', rankErrorKind: 'data' })
           this.setData({ rankLoaded: true, rankState: 'ready', growthAuthRequired: false, growthAccessDenied: false })
@@ -406,6 +432,11 @@ Page({
         avatarUrl: profile.avatarUrl
       }
     }
+    // 不把榜单上的账号标识、原始资料带到视图层。
+    const ranks = (data.list || []).map((entry, i) => ({
+      key: i, rank: entry.rank, score: fmt(entry.score), name: entry.nickname || '探索者', mine: sameMember(entry.memberId, data.me.memberId)
+    }))
+    this.setData({ ranks })
     const scoreText = fmt(data.me.score)
     if (!this._scoreCounted) { this._scoreCounted = true; pageMotion.countIn(this, 'gsK') } // 2026-10-23:积分第一次到达时从 0 数上去
     else if (scoreText !== this.data.scoreText) { // motion-1118 v2:新回包改写已显示的积分时从旧值数过去,不跳;起点比例与新值同一次 setData
@@ -416,6 +447,46 @@ Page({
   },
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
+
+  loadPoints(done) {
+    const owner = this._syncGrowthOwner()
+    if (!owner || this._unloaded) { if (done) done(); return }
+    const epoch = this._pointsEpoch = (this._pointsEpoch || 0) + 1
+    this.setData({ rulesLoading: true })
+    Promise.all([requestGrowthData('/api/points/list'), requestGrowthData('/api/points/result_list')]).then(([list, rules]) => {
+      if (this._unloaded || epoch !== this._pointsEpoch || owner !== String(app.getUserID() || '')) return
+      if ([list, rules].some(r => this._setGrowthAccessFailure(r.__requestFailed ? r.__requestError : r))) return
+      const rows = isSuccess(list) ? ledger.normalizeRows(list.data) : null
+      this._rows = rows ? ledger.visibleRows(rows) : []
+      const split = isSuccess(rules) && splitPointsRules(rules.data)
+      const tasks = split ? split.earn.filter(x => !x.doneCount).concat(split.earn.filter(x => x.doneCount)).map(r => ({
+        ...r, icon: ({ 5: 'gift', 6: 'gift' })[r.eventType] || 'star'
+      })) : []
+      this.setData({ week: rows ? week(this._rows) : null, rulesReady: !!split, tasks, spend: split ? split.spend : [], rulesLoading: false })
+      if (this.data.panel === 'ledger') this.showLedger('all')
+    }).finally(() => { if (typeof done === 'function') done() })
+  },
+
+  openPanel(e) {
+    const panel = e.currentTarget.dataset.panel
+    const panelTitle = { ledger: '积分记录', levels: '成长地标', rank: '总积分榜' }[panel]
+    if (!panelTitle || this._accessBlocked || !this._syncGrowthOwner()) return
+    if (panel === 'ledger') this.showLedger('all')
+    this.setData({ panel, panelTitle })
+  },
+  closePanel() { this.setData({ panel: '' }) },
+  filterLedger(e) { this.showLedger(e.currentTarget.dataset.filter) },
+  moreLedger() { this.showLedger(this.data.filter, this._shown + ledger.PAGE_SIZE) },
+  showLedger(filter, size = ledger.PAGE_SIZE) {
+    const rows = ledger.filterRows(this._rows || [], filter)
+    this._shown = size
+    this.setData({ filter, groups: ledger.groupByMonth(rows.slice(0, size)), more: rows.length > size })
+  },
+  onTask(e) {
+    const event = Number(e.currentTarget.dataset.type)
+    if (event === 5 || event === 6) wx.navigateTo({ url: '/subpackageJourney/pages/promo/index' })
+    else this.goExplore()
+  },
 
   goLeaderboard() {
     wx.navigateTo({ url: '/subpackageP3/pages/growthcenter/leaderboard/index?metric=' + this.data.metric + '&period=' + this.data.period })
@@ -448,7 +519,8 @@ Page({
     ]).then(([center, play, completed]) => {
       if (epoch !== this._overviewEpoch || this._unloaded || owner !== String(app.getUserID && app.getUserID() || '')) return
       const responses = [center, play, completed]
-      if (responses.some(res => this._setGrowthAccessFailure(res.__requestFailed ? res.__requestError : res))) { if (typeof done === 'function') done(); return }
+      if (this._accessBlocked) { this._overviewLoading = false; if (typeof done === 'function') done(); return }
+      if (responses.some(res => this._setGrowthAccessFailure(res.__requestFailed ? res.__requestError : res))) { this._overviewLoading = false; if (typeof done === 'function') done(); return }
       const validSources = [isCenterResponse(center), isPlayResponse(play), isCompletedResponse(completed)]
       const successCount = validSources.filter(Boolean).length
       const allSuccess = successCount === responses.length
@@ -498,19 +570,18 @@ Page({
       this._overviewLoading = false
       Object.assign(this, {
         overviewErrorKind: networkFailure ? 'network' : 'data',
-        overviewError: allSuccess ? '' : (hadOverview ? '足迹更新没有完成，现有数据仍可查看' : '部分成长数据暂时不可用'),
+        overviewError: allSuccess ? '' : (hadOverview ? '成长记录更新没有完成，现有数据仍可查看' : '部分成长数据暂时不可用'),
         badgeLoadError: !hasBadgeSource
       })
-      if (!this.data.overviewLoaded) { pageMotion.enter(this, 'pmPage'); pageMotion.countIn(this, 'gcK') } // 2026-10-23:足迹与徽章行依次浮上来
+      if (!this.data.overviewLoaded) { pageMotion.enter(this, 'pmPage'); pageMotion.countIn(this, 'gcK') } // 2026-10-23:徽章行依次浮上来
       this.setData({
         overview,
+        currentLevel: overview.level,
         overviewAvailable: hadOverview && !allSuccess ? this.data.overviewAvailable : {
           center: validSources[0], play: validSources[1], completed: validSources[2]
         },
         overviewState: state,
         overviewLoaded: hadOverview || successCount > 0,
-        // 第十二轮 k9(p1 N-7):新玩家的足迹四行全是 0 时不画这一节,空的徽章卡已经说明还没开始
-        footprintEmpty: allSuccess && (overview.stats || []).every((item) => !Number(item && item.value)),
         badges: nextBadges,
         badgeCountText: nextBadgeCountText,
         showBadges: nextShowBadges,

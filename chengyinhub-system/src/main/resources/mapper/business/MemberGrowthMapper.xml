@@ -15,6 +15,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         limit 1
     </select>
 
+    <!-- 仅取相邻两档，不能把跨级配置当作下一级。 -->
+    <select id="selectLevelThresholds" resultType="java.lang.Integer">
+        select need_exp from growth_level_config
+        where level in (#{level}, #{level} + 1) and need_exp is not null
+        order by level
+    </select>
+
     <select id="selectAdminGrowthList" parameterType="MemberGrowth" resultType="MemberGrowth">
         select g.id, g.member_id as memberId, coalesce((select max(c.level) from growth_level_config c where c.need_exp is not null and c.need_exp &lt;= g.exp_value), 1) as levelNo, g.exp_value as expValue,
                g.last_active_time as lastActiveTime, g.create_time as createTime, g.update_time as updateTime

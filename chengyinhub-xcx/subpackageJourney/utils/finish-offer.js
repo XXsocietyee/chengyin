@@ -1,7 +1,7 @@
 'use strict';
 
 /* R4 完局优惠卡:结算总览下方一张卡,只读服务端事实。
- * - 通行证:GET /api/platform-pass 的 enabled / plans / libraryCount / holding;第一版只卖月卡(同 membership 页 passView)。
+ * - 通行证:GET /api/platform-pass 的 enabled / plans / libraryCount / holding;月卡优先(同 membership 页 passView)。
  * - 商品:GET /api/marketing/product/list(listSellable,服务端已判在售)里的城市包(2)/ 时限通票(3),覆盖本主题以外的路线。
  * - 名称与价格原样取服务端字段,金额只做显示格式化;不算折扣、不算倒计时。
  * - 读不到 / 不在售 / 已持有 ⇒ 返回 null,页面整卡不出(不写 0、不出占位)。
@@ -9,7 +9,6 @@
 
 const moneyFormat = require('../../utils/money-format.js');
 
-const PASS_PLAN = 'MONTH';
 const BUNDLE_KINDS = [2, 3];
 const MEMBERSHIP_URL = '/subpackageMember/market/membership/index';
 const PRODUCT_URL = '/subpackageMember/market/pass/index?id=';
@@ -24,11 +23,13 @@ function passOffer(ov) {
   if (!ov || ov.enabled !== true) return null;
   if (ov.holding && ov.holding.active === true) return null;
   if (!isNum(ov.libraryCount) || Number(ov.libraryCount) < 2) return null;
-  const plan = (Array.isArray(ov.plans) ? ov.plans : [])
-    .find((p) => p && p.planCode === PASS_PLAN && text(p.title) && isNum(p.priceFen) && Number(p.priceFen) > 0);
+  const plans = Array.isArray(ov.plans) ? ov.plans : [];
+  const find = code => plans.find(p => p && p.planCode === code && p.xpayReady !== false && text(p.title)
+    && Number.isSafeInteger(p.priceFen) && p.priceFen > 0 && Number.isSafeInteger(p.validDays) && p.validDays > 0);
+  const plan = find('MONTH') || find('YEAR');
   if (!plan) return null;
   return {
-    kind: 'pass', id: PASS_PLAN, name: text(plan.title),
+    kind: 'pass', id: plan.planCode, name: text(plan.title),
     price: '¥' + moneyFormat.decimalText(Number(plan.priceFen) / 100),
     url: MEMBERSHIP_URL
   };

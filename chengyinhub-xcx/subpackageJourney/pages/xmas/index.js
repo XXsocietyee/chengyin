@@ -36,7 +36,9 @@ Page({
     const id = e.currentTarget.dataset.id
     if (!id || picker.isHiddenCity(id) || this._navigating) return
     this._navigating = true
-    wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id), complete: () => { this._navigating = false } })
+    // 2026-12-14 业主:只有一条路线的城不进地图,直接打开这条路线的主题页;返回回到这一页
+    const url = picker.soloRouteUrl(picker.city(id)) || '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id)
+    wx.navigateTo({ url, complete: () => { this._navigating = false } })
   },
   onShareAppMessage() {
     return { title: '圣诞寻树 · 在城里走一个狄更斯的圣诞故事', path: '/subpackageJourney/pages/xmas/index', imageUrl: picker.cover }

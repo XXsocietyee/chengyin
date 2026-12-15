@@ -1,0 +1,14 @@
+<view class="film {{reducedMotion ? 'rm' : ''}}" catchtouchmove="noop">
+  <block wx:for="{{clips}}" wx:key="name">
+    <view wx:if="{{index === at}}" class="film__scene {{item.name !== 'door' && film.door && index === 1 ? 'white' : ''}} {{fading ? 'out' : ''}}">
+      <video class="film__v {{visible ? 'on' : ''}}" id="film{{index}}" src="{{item.url}}" initial-time="{{item.name === 'door' ? 1 : 0}}" object-fit="cover" muted="{{true}}" controls="{{false}}" show-center-play-btn="{{false}}" show-play-btn="{{false}}" enable-progress-gesture="{{false}}" enable-play-gesture="{{false}}" data-i="{{index}}" bindtimeupdate="played" bindended="advance" binderror="advance" />
+      <block wx:if="{{item.name === 'door' && !visible}}">
+        <image class="film__still" src="{{poster}}" mode="aspectFill" />
+        <image wx:if="{{!flight}}" class="film__still" src="{{landing}}" mode="aspectFill" />
+      </block>
+      <view wx:if="{{flight}}" class="film__key" style="{{flight}}"><image class="film__sprite" src="{{key}}" webp /></view>
+      <view wx:if="{{item.name === 'montage' && visible && !hideTitle}}" class="film__words"><text>{{title}}</text><text class="film__date">{{date}}</text></view>
+    </view>
+  </block>
+  <view class="film__button" catchtap="toggle" aria-role="button" aria-label="{{paused ? '继续播放' : '暂停'}}" hover-class="down" hover-stay-time="80"><cy-icon wx:if="{{paused}}" name="play" size="36" /><view wx:else class="film__pause" /></view>
+</view>

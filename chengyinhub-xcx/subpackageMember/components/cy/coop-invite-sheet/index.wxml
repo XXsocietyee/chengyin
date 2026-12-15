@@ -2,7 +2,7 @@
 <cy-sheet show="{{show}}" title="发送邀约" handle inset footer mask-closable="{{!submitting}}" closable="{{!submitting}}" bind:close="close">
   <view class="invite">
     <block wx:if="{{!topicId}}">
-      <scroll-view wx:if="{{topics.length}}" scroll-x show-scrollbar="{{false}}" class="invite__rail" bindscrolltolower="moreTopics" aria-label="选择自己发布的主题">
+      <scroll-view wx:if="{{topics.length}}" scroll-x enhanced show-scrollbar="{{false}}" id="topicPickRail" data-snap="268" data-snap-item="invite__card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" class="invite__rail" bindscrolltolower="moreTopics" aria-label="选择自己发布的主题">
         <view class="invite__track"><view wx:for="{{topics}}" wx:key="id" class="invite__card" data-id="{{item.id}}" bindtap="pickTopic" hover-class="cy-pressed" hover-stay-time="80" aria-role="radio" aria-checked="{{selectedId == item.id}}" aria-label="{{item.name}}">
           <view class="invite__cover invite__cover--{{item.tone}}"><image class="invite__cover-img" wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" /><text wx:else>{{item.number}}</text></view>
           <view class="invite__name"><text class="invite__name-text">{{item.name}}</text><cy-icon wx:if="{{selectedId == item.id}}" name="check" size="24" /></view>
@@ -14,7 +14,7 @@
     <text wx:if="{{selectedTopicName}}" class="invite__hint">{{selectedTopicName}}</text>
     <text class="invite__target">{{targetName}}</text>
     <block wx:if="{{!chapterId}}">
-      <scroll-view wx:if="{{chapters.length}}" scroll-x show-scrollbar="{{false}}" scroll-left="{{0}}" class="invite__rail" aria-label="选择章节">
+      <scroll-view wx:if="{{chapters.length}}" scroll-x enhanced show-scrollbar="{{false}}" id="chapterPickRail" data-snap="268" data-snap-item="invite__card" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" class="invite__rail" aria-label="选择章节">
         <view class="invite__track"><view wx:for="{{chapters}}" wx:key="id" class="invite__card" data-id="{{item.id}}" bindtap="pickChapter" hover-class="cy-pressed" hover-stay-time="80" aria-role="radio" aria-checked="{{selectedChapterId == item.id}}" aria-label="{{item.name}}">
           <view class="invite__cover invite__cover--{{item.tone}}"><image class="invite__cover-img" wx:if="{{item.cover}}" src="{{item.cover}}" mode="aspectFill" /><text wx:else>{{item.number}}</text></view>
           <view class="invite__name"><text class="invite__name-text">{{item.name}}</text><cy-icon wx:if="{{selectedChapterId == item.id}}" name="check" size="24" /></view>

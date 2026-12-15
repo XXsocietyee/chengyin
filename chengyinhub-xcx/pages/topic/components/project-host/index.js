@@ -108,6 +108,7 @@ Component({
     circleConfigActions: [{ key: 'submitCircleConfig', label: '保存供给角色' }],
   },
   methods: {
+    onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
     // 第九轮 m1-9:待审节点地址一点开地图
     onAddressTap(e) { openAddress().openFromEvent(e); },
     noop() {},

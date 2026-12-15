@@ -71,8 +71,28 @@ class ApiGrowthControllerTest {
     }
 
     @Test
+    void centerUsesOnlyValidAdjacentConfiguredThresholds() {
+        MemberGrowth growth = new MemberGrowth();
+        growth.setLevelNo(3);
+        growth.setExpValue(1240);
+        when(memberGrowthMapper.selectByMemberId(1001L)).thenReturn(growth);
+        when(memberGrowthMapper.selectLevelThresholds(3)).thenReturn(Arrays.asList(850, 1900));
+        MemberGrowthCenterVO center = service.getCenter(1001L);
+        assertEquals(Integer.valueOf(850), center.getLevelStartExp());
+        assertEquals(Integer.valueOf(1900), center.getNextLevelExp());
+        for (List<Integer> invalid : Arrays.asList(Collections.singletonList(850),
+                Arrays.asList(1300, 1900), Arrays.asList(850, 1240), Arrays.asList(-1, 1900))) {
+            when(memberGrowthMapper.selectLevelThresholds(3)).thenReturn(invalid);
+            MemberGrowthCenterVO missing = service.getCenter(1001L);
+            assertNull(missing.getLevelStartExp());
+            assertNull(missing.getNextLevelExp());
+        }
+    }
+
+    @Test
     void getCenterDoesNotCreateAccountWhenMissing() {
         when(memberGrowthMapper.selectByMemberId(1001L)).thenReturn(null);
+        when(memberGrowthMapper.selectLevelThresholds(1)).thenReturn(Arrays.asList(0, 315));
         when(growthMissionMapper.selectActiveMissionList()).thenReturn(Collections.emptyList());
         when(progressMapper.selectMemberProgress(1001L)).thenReturn(Collections.emptyList());
         when(playerBadgeMapper.selectListByMember(1001L)).thenReturn(Collections.emptyList());
@@ -82,6 +102,8 @@ class ApiGrowthControllerTest {
         when(umsMemberService.selectUmsMemberById(1001L)).thenReturn(m);
 
         MemberGrowthCenterVO result = service.getCenter(1001L);
+        assertEquals(Integer.valueOf(0), result.getLevelStartExp());
+        assertEquals(Integer.valueOf(315), result.getNextLevelExp());
 
         // 只读：返回 Lv.1 默认账户，但不得写库（避免被动展示页给全体用户建空账户）。
         assertEquals(Long.valueOf(1001L), result.getGrowth().getMemberId());

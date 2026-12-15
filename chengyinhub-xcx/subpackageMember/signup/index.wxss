@@ -247,6 +247,15 @@
 .wl-start__cd { font-size: var(--cy-font-caption); font-weight: 500; letter-spacing: 1rpx; }
 .wl-burst { position: fixed; left: 50%; bottom: calc(110rpx + env(safe-area-inset-bottom)); z-index: 7; width: 60rpx; height: 60rpx; margin: 0 0 -30rpx -30rpx; border-radius: 50%; background: #050505; transform: scale(0); pointer-events: none; transition: transform .55s cubic-bezier(.6,0,.4,1) .45s; } /* ds-ok */
 .wl-burst--go { transform: scale(60); }
+.sky { position: fixed; top: 0; left: 0; width: 100%; height: 100%; }
+.sky-cover { z-index: var(--cy-z-sticky); }
+.sky-film { opacity: 0; transition: opacity .9s ease-in-out; }
+.sky-live { opacity: 1; }
+.sky-control { position: absolute; right: 32rpx; bottom: calc(40rpx + env(safe-area-inset-bottom)); width: 112rpx; line-height: 88rpx; text-align: center; font-size: var(--cy-font-caption); color: white; background: rgba(0,0,0,.45); border-radius: 44rpx; transition: var(--cy-tr-press); } /* ds-ok */
+.sky-4 .sky-cover { background: #000; } /* ds-ok */
+.sky-2 .signup-scrim, .sky-3 .signup-scrim, .sky-3 .wl-start, .sky-3 .wl-nav, .sky-3 .team-entry, .sky-1 .wl-start, .sky-2 .wl-start, .sky-1 .wl-nav, .sky-2 .wl-nav, .sky-1 .team-entry, .sky-2 .team-entry, .sky-2 .deck, .sky-2 .gdeck, .sky-3 .deck, .sky-3 .gdeck { opacity: 0; transition: opacity .86s; }
+.sky-2 .deck, .sky-2 .gdeck { filter: blur(18rpx); transform: scale(1.09); transition: opacity 1s, filter 1s, transform 1s; }
+.frost { display: flex; align-items: center; justify-content: center; color: white; font-size: 96rpx; background: radial-gradient(ellipse, transparent 52%, rgba(238,248,255,.68)); animation: cy-fade-in .55s ease-out 2 alternate both; } /* ds-ok */
 .signup--go .deck { transform: scale(1.18) translateY(-40rpx); opacity: 0; transition: transform .5s cubic-bezier(.5,0,.2,1) .3s, opacity .35s .45s; }
 .signup--go .team-entry { opacity: 0; transition: opacity .2s; }
 .signup--reduced .wc__flip, .signup--reduced .wl-burst, .signup--reduced .deck { transition: none; }
@@ -276,7 +285,7 @@
 .wc__spec { position: absolute; top: -10%; bottom: -10%; left: 0; width: 46%; pointer-events: none; opacity: 0; z-index: 4; /* ds-ok: 原型 wc-band 逐值 */
   background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.26) 50%, rgba(255,255,255,0) 100%); } /* ds-ok */
 .signup--reduced .wc__spec { opacity: 0; }
-.wc--c { -webkit-box-reflect: below 12rpx linear-gradient(transparent 62%, rgba(255,255,255,.18)); } /* ds-ok: 卡下倒影(proto wal3),只给居中卡 */
+/* 2026-12-14 业主:居中卡不再画倒影(iOS 上倒影会丢圆角、多画一份倒字) */
 /* x-fix2 P-18:无封面票卡的插画位:居中,不叠封面压暗 */
 .wc__im--illus { display: flex; align-items: center; justify-content: center; }
 .wc__im--illus::after { display: none; }

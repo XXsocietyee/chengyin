@@ -8,7 +8,7 @@
 <wxs src="../../../utils/wxs/img.wxs" module="img" />
   <!-- 错误态用标准导航的主题文字 token 保证深底返回箭头可见；正常主题页保留 hero 顶栏。 -->
   <cy-nav-bar wx:if="{{loadError}}" custom-back bind:back="goBack" />
-  <view wx:else class="topbar {{navSolid ? 'solid' : ''}}">
+  <view wx:else class="topbar cy-nav-fade {{navSolid ? 'solid' : ''}}">
     <view class="statusBar trans" style="height: {{ statusBarHeight }}px;"></view>
     <view class="titBar trans flex-ac" style="height: {{ navBarHeight }}px;">
       <view class="back">

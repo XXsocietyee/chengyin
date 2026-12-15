@@ -90,7 +90,16 @@ test('UI-C4 玩法库: 分类筛选栏吸顶避让状态栏与顶栏安全高度
   const pageWxml = read('pages/template/index.wxml');
   const shelfWxss = read('pages/templatedetail/shelf/index.wxss');
   assert.match(pageWxml, /--template-safe-top:\s*\{\{\s*safeTop\s*\}\}px;/);
-  assert.match(shelfWxss, /\.sh-tags\s*\{[\s\S]*?position:\s*sticky;[\s\S]*?top:\s*var\(--template-safe-top,\s*0px\);[\s\S]*?background:\s*var\(--cy-color-bg-page\);/);
+  // 2026-12-14 业主「顶栏从透明渐变到模糊,不许硬边」:吸顶位置不变,但标签条不再铺页面底色(在光晕上切黑带、
+  // 吸顶后下缘硬边);背后的正文改由模板页的 .topbar-tail 渐隐带糊掉,层级 顶栏 24 > 货架头部与标签 23 > 渐隐底 22。
+  const tags = shelfWxss.match(/\.sh-tags\s*\{[^}]*\}/)[0];
+  assert.match(tags, /position:\s*sticky;[\s\S]*?top:\s*var\(--template-safe-top,\s*0px\);[\s\S]*?z-index:\s*var\(--sh-z-head\);/);
+  assert.doesNotMatch(tags, /background/);
+  assert.match(shelfWxss, /--sh-z-head:\s*23;/);
+  const pageWxss = read('pages/template/index.wxss');
+  assert.match(pageWxml, /<view class="topbar-tail cy-nav-fade \{\{ topbarSolid \? 'topbar--solid' : '' \}\}"[^>]*aria-hidden="true"><\/view>\s*<view class="topbar cy-nav-fade /);
+  assert.match(pageWxss, /\.topbar\s*\{\s*z-index:\s*24;\s*\}/);
+  assert.match(pageWxss, /\.topbar-tail\s*\{\s*z-index:\s*22;[^}]*--cy-comp-nav-fade-tail:\s*160rpx;/);
 });
 
 test('UI-C5 主题编辑器: 底部内容留空让出固定操作栏高度，空章节主按钮不被挡住', () => {

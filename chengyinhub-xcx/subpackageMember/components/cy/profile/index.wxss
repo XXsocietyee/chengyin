@@ -107,6 +107,14 @@
 
 .pc-statusbar, .pc-nav, .pc-scroll { position: relative; z-index: 1; }
 .pc-scroll { box-sizing: border-box; background: transparent; }
+/* 2026-12-14 业主:顶栏不许在硬边上收住。本页顶栏是透明的,压在固定封面上(封面清晰度优先,8-04 裁决),
+   所以不给顶栏染色、也不模糊封面 —— 改成滚动区自己的上缘渐隐:内容滑到「主页」标题下方时逐渐透明、露出封面,
+   而不是被顶栏下沿一刀切掉。渐隐带只有 32rpx,静止时首行(8rpx 内距之后)基本不受影响。
+   滚动区内没有 position:fixed 的后代,遮罩不会裁到别的浮层。 */
+.pc-scroll {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 32rpx); /* ds-ok: 遮罩只读 alpha,#000 = 不透明,不是颜色 */
+  mask-image: linear-gradient(to bottom, transparent 0, #000 32rpx); /* ds-ok: 同上 */
+}
 /* 左右内距 space-3(24rpx) → --cy-page-x(32rpx):全站页边距单一真源,本页原比其余 9 页外扩 8rpx */
 .pc-body { padding: var(--cy-space-1) var(--cy-page-x) calc(var(--cy-space-5) + var(--cy-tabbar-h)); box-sizing: border-box; }
 

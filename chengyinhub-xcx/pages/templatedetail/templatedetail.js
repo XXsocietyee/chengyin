@@ -233,6 +233,8 @@ Page({
   },
 
   onHide() { merchantTheme.merchantPageRestore(); },
+  // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
+  onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
     this._disposed = true; this._unloaded = true;
     this._editorContext = null;

@@ -49,6 +49,7 @@ Page({
     navBarHeight: app.globalData.navBarHeight,
     headerH: 0,
     isSticky: false,
+    tabBarRaised: true,   // 2026-12-14 业主:往下滑底栏沉下去,往上滑才升回
     // 俱乐部(R2 真实数据)
     myClubs: [],        // 我创建的俱乐部(多俱乐部)
     nearbyClubs: [],    // 城市俱乐部(展示用)
@@ -74,6 +75,8 @@ Page({
     feedState: 'idle',      // idle | loading | refreshing | ready | empty | error | stale-error
     feedError: '',
     feedLoginRequired: false, // Round5 #2:俱乐部帖文流要登录;游客给与俱乐部列表同款登录入口,不报「加载失败」
+    canCompose: false,      // 2026-12-14 业主:帖文流常驻「发帖」;出不出见 syncComposeAccess
+    composerOpen: false,
   },
 
   onTopTabChange(e) {
@@ -103,6 +106,7 @@ Page({
       && typeof app.loadFeatureFlags === 'function' ? app.loadFeatureFlags() : Promise.resolve();
     Promise.resolve(gate).then(function () {
       if (!that._feedCurrent(ctx)) return null;
+      that.syncComposeAccess();
       that._feedMerger = discoverFeed.createFeedMerger(that._feedSources(ctx.requestId));
       return that._feedMerger.take(FEED_PAGE_SIZE);
     }).then(function (page) {
@@ -117,6 +121,32 @@ Page({
         feedError: '',
       });
     }, function (res) { that._onFeedFail(ctx, res); });
+  },
+
+  // 2026-12-14 业主:帖文流常驻「发帖」。已登录只认服务端 communityPostWrite(app.canUseCommunity(true)),
+  //   与「我的」帖文 tab、商家发现页同一判定;游客也出,点了先登录(全站「写操作才弹登录」)。
+  syncComposeAccess() {
+    const can = !app.getUserID() || (typeof app.canUseCommunity === 'function' && app.canUseCommunity(true));
+    if (can !== this.data.canCompose) this.setData({ canCompose: can });
+    if (!can && this.data.composerOpen) this.setData({ composerOpen: false });
+  },
+  openComposer() {
+    if (!app.ensureLoginFor('post', () => this.openComposer(), { owner: this, target: () => [this.data.activeTopTab] })) return;
+    // 刚登录完,这个账号的社区开关可能还没读回:读到再决定开不开
+    const open = () => {
+      if (this._unloaded) return;
+      this.syncComposeAccess();
+      if (this.data.canCompose) this.setData({ composerOpen: true });
+      else toast('当前身份不能发帖');
+    };
+    if (app.canUseCommunity(true)) open();
+    else app.loadFeatureFlags().then(open);
+  },
+  closeComposer() { this.setData({ composerOpen: false }); },
+  // 发布成功:弹窗自己清正文/图片/草稿,这里只收起并回读帖文流
+  onComposePublished() {
+    this.setData({ composerOpen: false });
+    this.loadFeed();
   },
 
   // r2-store 通票入口卡:玩家视角、已登录、服务端有在售通票才出;读失败就不出,不占位。每次进页只读一次。
@@ -433,6 +463,7 @@ Page({
   onShow() {
 
     this.setData({ fontScaleStyle: readPageStyle(), viewerId: String(app.getUserID() || '') });
+    this.syncComposeAccess();
     // 2026-12-03 走查2:头像/昵称变更后回到发现页立即同步本人帖文头像与昵称
     if (this._identityEpoch !== identitySync.identityEpoch()) {
       this._identityEpoch = identitySync.identityEpoch();
@@ -664,8 +695,19 @@ Page({
   },
 
   onPageScroll(e) {
-    var s = e.scrollTop > 4;
+    var top = e.scrollTop || 0;
+    var s = top > 4;
     if (s !== this.data.isSticky) this.setData({ isSticky: s });
+    // 底栏:同模板页 —— 攒够 8px 才算一次方向;停住不动保持原样,回到顶部一定升回
+    var delta = top - (this._lastScrollTop || 0);
+    if (top <= 50) {
+      if (!this.data.tabBarRaised) this.setData({ tabBarRaised: true });
+    } else if (Math.abs(delta) < 8) {
+      return;
+    } else if ((delta > 0) === this.data.tabBarRaised) {
+      this.setData({ tabBarRaised: delta < 0 });
+    }
+    this._lastScrollTop = top;
   },
 
   // 商户查看俱乐部对其发起的合作邀约(接受/拒绝)→ 合作中心。

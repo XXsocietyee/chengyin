@@ -11,16 +11,14 @@
 
   <!-- 主张句:粗细混排(细体承接语 + 粗体主张)。层级低于上面的页标题,不抢 H1。 -->
 
-  <!-- 三种玩法:说明 + 各自真实入口 -->
+  <!-- 三种玩法:一张分组卡里的三行,整行点进各自真实入口。
+       2026-12-14 业主真机(1.03):每行一个「去看看」白色大按钮太大、与其它功能行不一致
+       ⇒ 改成与设置页 / 下方「玩法文档」同款的列表行(图标 + 名称 + 右箭头)。 -->
   <view class="gl-modes">
-    <view class="gl-mode" wx:for="{{modes}}" wx:key="key">
-      <view class="gl-mode-hd">
-        <view class="gl-mode-ico"><cy-icon name="{{item.icon}}" size="44" /></view>
-        <view class="gl-mode-name">{{item.name}}</view>
-      </view>
-      <view class="gl-mode-act">
-        <cy-btn variant="primary" size="sm" class="gl-mode-btn" bindtap="goMode" data-key="{{item.key}}">去看看</cy-btn>
-      </view>
+    <view class="gl-mode" wx:for="{{modes}}" wx:key="key" bindtap="goMode" data-key="{{item.key}}" hover-class="cy-pressed-bg" hover-stay-time="80" aria-role="button" aria-label="{{item.name}}">
+      <cy-icon class="gl-mode-ico" name="{{item.icon}}" size="44" />
+      <text class="gl-mode-name">{{item.name}}</text>
+      <cy-icon class="gl-mode-arr" name="arrow-right" size="32" />
     </view>
   </view>
 
@@ -36,19 +34,18 @@
             
             cta="去发布广场" bind:cta="goTemplateSquare" class="cy-fade-in" />
   <block wx:else>
-    <view class="gl-tpl cy-fade-in" wx:for="{{templates}}" wx:key="id" bindtap="goTemplateDetail" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
+    <!-- 整卡可点进玩法详情;2026-12-14 业主真机:卡内「开始」白钮去掉,右侧只留箭头 -->
+    <view class="gl-tpl cy-fade-in" wx:for="{{templates}}" wx:key="id" bindtap="goTemplateDetail" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="{{item.title}}">
       <image wx:if="{{item.imgUrl}}" class="gl-tpl-pic" src="{{item.imgUrl}}" mode="aspectFill" lazy-load="true" />
       <view wx:else class="gl-tpl-pic gl-tpl-pic--ph">{{item._initial}}</view>
       <view class="gl-tpl-main">
         <view class="gl-tpl-name ep1">{{item.title}}</view>
         <view class="gl-tpl-desc ep2">{{item.description}}</view>
-        <view class="gl-tpl-foot">
-          <text class="gl-tpl-used">{{item._usedText}}</text>
-          <cy-btn variant="primary" size="sm" class="gl-tpl-btn" catchtap="goTemplateDetail" data-id="{{item.id}}">开始</cy-btn>
-        </view>
+        <text wx:if="{{item._usedText}}" class="gl-tpl-used">{{item._usedText}}</text>
       </view>
+      <cy-icon class="gl-tpl-arr" name="arrow-right" size="32" />
     </view>
-    <view class="gl-more cy-fade-in" bindtap="goTemplateSquare" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="gl-more cy-fade-in" bindtap="goTemplateSquare" hover-class="cy-pressed" hover-stay-time="80" aria-role="button" aria-label="更多玩法">
       <text class="gl-more-t">更多玩法</text><cy-icon name="arrow-right" size="28" />
     </view>
   </block>

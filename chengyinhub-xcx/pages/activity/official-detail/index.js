@@ -8,6 +8,7 @@ const merchantTheme = require('../../../utils/merchant-theme.js');
 const policy = require('../../../utils/identity/identity-policy.js');
 const { exactId, reader, sameReader } = require('../../../utils/user-character.js');
 const { createRecovery } = require('../shared/utils/team-event-command.js');
+const railSnap = require('../../../utils/rail-snap.js');
 const app = getApp();
 let subscribe = null;
 try { subscribe = require('../../../utils/subscribe.js'); } catch (e) {}
@@ -215,7 +216,10 @@ Page({
     this._disposed = true;
     merchantTheme.merchantPageRestore();
     this._fetchSeq = (this._fetchSeq || 0) + 1;
+    railSnap.clear(this);
   },
+  // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
+  onRail(e) { railSnap.on(this, e); },
 
   onRetry() {
     this.setData({

@@ -109,7 +109,7 @@ page { min-height: 100vh; background: var(--cy-color-bg-page); }
 .od-organizer-entry { display: flex; align-items: center; justify-content: center; height: var(--cy-btn-h); margin-top: 20rpx; border-radius: var(--cy-radius-pill); background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); font-size: var(--cy-type-body); font-weight: 700; }
 .od-bottom-space { height: calc(150rpx + env(safe-area-inset-bottom)); }
 
-.od-cta-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--cy-z-sticky); display: flex; gap: 4rpx; padding: 20rpx 22rpx calc(20rpx + env(safe-area-inset-bottom)); background: var(--cy-color-bg-surface); border-top: 2rpx solid var(--cy-color-border-subtle); }
+.od-cta-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--cy-z-sticky); display: flex; gap: 4rpx; padding: 20rpx 22rpx calc(20rpx + env(safe-area-inset-bottom)); background: var(--cy-color-bg-surface); }
 .od-share { flex: 0 0 var(--cy-btn-h); box-sizing: border-box; width: var(--cy-btn-h); min-width: var(--cy-btn-h); max-width: var(--cy-btn-h); height: var(--cy-btn-h); margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 50%; background: transparent; color: var(--cy-color-text-inverse); line-height: 1; }
 .od-share::after { border: 0; }
 .od-share-visual { width: var(--cy-btn-h); height: var(--cy-btn-h); display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--cy-color-text-primary); color: var(--cy-color-text-inverse); }

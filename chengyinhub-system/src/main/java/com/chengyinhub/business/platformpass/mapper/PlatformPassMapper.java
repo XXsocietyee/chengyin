@@ -97,8 +97,10 @@ public interface PlatformPassMapper {
     /** now 落在 [valid_from, valid_to) 内的有效段。 */
     Map<String, Object> selectActiveMembership(@Param("memberId") long memberId, @Param("now") Date now);
 
-    /** 本会员所有未撤销段里最晚的 valid_to（可能是未来段）。 */
-    Date selectCoverageEnd(@Param("memberId") long memberId, @Param("now") Date now);
+    /** 首次开通后保留编号，包括过期或已退款的首段。 */
+    Long selectFirstMembershipId(@Param("memberId") long memberId);
+
+    List<Map<String, Object>> selectPaidSegments(@Param("memberId") long memberId, @Param("now") Date now);
 
     int revokeMembership(@Param("orderId") long orderId);
 

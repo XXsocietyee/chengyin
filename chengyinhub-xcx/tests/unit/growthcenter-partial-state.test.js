@@ -111,8 +111,8 @@ test('成长中心：视图暂不提示错误，未知数据不得伪装为零�
   const wxml = fs.readFileSync(WXML_PATH, 'utf8')
   assert.doesNotMatch(wxml, /<cy-inline-error|<cy-progress-status|徽章数据暂时不可用|排行榜没有加载出来/)
   assert.match(wxml, /overviewAvailable\.center/)
-  assert.match(wxml, /overviewAvailable\.play/)
-  assert.match(wxml, /overviewAvailable\.completed/)
+  assert.doesNotMatch(wxml, /overviewAvailable\.(play|completed)|我的足迹/)
+  assert.match(wxml, /wx:if="\{\{overview\.progress\}\}"/)
   assert.match(wxml, /showBadgeEmpty/)
 })
 
@@ -280,7 +280,7 @@ test('成长中心：概览首载有同构骨架，刷新保留内容且新徽�
   const wxml = fs.readFileSync(WXML_PATH, 'utf8')
   const json = fs.readFileSync(WXML_PATH.replace(/\.wxml$/, '.json'), 'utf8')
   assert.match(wxml, /rankState === 'loading' && !rankLoaded[^>]*class="gc-score-skeleton"/)
-  assert.match(wxml, /overviewState === 'loading' && !overviewLoaded[\s\S]*?gc-skeleton-label[\s\S]*?gc-skeleton-value/)
+  assert.doesNotMatch(wxml, /gc-skeleton-label|gc-skeleton-value|gc-metric-list/)
   assert.doesNotMatch(wxml, /<cy-inline-error[^>]*rankState === 'stale-error'/)
   assert.match(wxml, /<cy-celebrate\b[^>]*event-key="\{\{celebrationEvent\}\}"/)
   assert.match(json, /"cy-celebrate"/)
@@ -375,7 +375,7 @@ test('成长中心：概览可用性跟随旧快照，局部失败不得标为�
   assert.deepEqual(page.data.overviewAvailable, { center: true, play: true, completed: true })
 })
 
-test('成长中心：下拉刷新仍重拉两组数据，内部诊断不进入渲染data', async () => {
+test('成长中心：下拉刷新仍重拉三组数据，内部诊断不进入渲染data', async () => {
   const page = loadPage()
   const diagnostics = ['errorMsg', 'rankErrorKind', 'boardState', 'overviewErrorKind', 'overviewError', 'badgeLoadError']
   diagnostics.forEach(field => assert.equal(Object.hasOwn(page.data, field), false))
@@ -385,7 +385,7 @@ test('成长中心：下拉刷新仍重拉两组数据，内部诊断不进入�
   try {
     requests = []
     page.onPullDownRefresh()
-    assert.equal(requests.length, 4)
+    assert.equal(requests.length, 6)
     assert.ok(requests.every(request => request.silentError === true))
     requests.find(request => request.url === '/api/growth/leaderboard').fail({ errMsg: 'request:fail timeout' })
     assert.equal(stops, 0, '排行榜结束不能提前结束概览刷新')

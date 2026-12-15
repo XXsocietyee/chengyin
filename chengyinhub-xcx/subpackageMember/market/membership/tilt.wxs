@@ -1,0 +1,17 @@
+function move(e, owner) {
+  var host = e.instance
+  if (!host || host.getDataset().reduced || !host.getBoundingClientRect || !e.touches.length) return
+  var b = host.getBoundingClientRect()
+  if (!b || !b.width || !b.height) return
+  var x = (e.touches[0].clientX - b.left) / b.width - 0.5
+  var y = (e.touches[0].clientY - b.top) / b.height - 0.5
+  x = x < -0.5 ? -0.5 : x > 0.5 ? 0.5 : x
+  y = y < -0.5 ? -0.5 : y > 0.5 ? 0.5 : y
+  owner.selectComponent('.pp__metal').setStyle({transition: 'transform .08s ease', transform: 'scale(.97) rotateX(' + (-y * 24) + 'deg) rotateY(' + (x * 32) + 'deg)'})
+  owner.selectComponent('.pp__shine').setStyle({transition: 'transform .1s ease', transform: 'translateX(' + (x * 40) + '%)'})
+}
+function end(e, owner) {
+  owner.selectComponent('.pp__metal').setStyle({transition: '', transform: ''})
+  owner.selectComponent('.pp__shine').setStyle({transition: '', transform: ''})
+}
+module.exports = {move: move, end: end}

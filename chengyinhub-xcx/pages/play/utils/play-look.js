@@ -8,7 +8,6 @@ const readingMotion = require('./reading-motion.js');
 const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
-const flipGates = require('./flip-gates.js');
 const paperFont = require('./paper-font.js');
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
 const TYPED_MAX = 400;
@@ -70,7 +69,7 @@ function methods() {
       const times = (look.times || []).map((t) => String(t).toLowerCase());
       const when = { noon: '正午', dusk: '黄昏', night: '入夜' }[times[0]] || '午后';
       // 末世:原型出发前的底是本配色的天气天色(weather.js WX[WEATHER_OF[pal]].sky),与雾门同一组色
-      const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? flipGates.fogSkyFor(look, '') : null;
+      const sky = String(look.style).toUpperCase() === 'SURVIVAL' ? protoWorld.WX[protoWorld.WEATHER_OF[String(look.palette || '').toUpperCase()] || 'storm'].sky : null;
       const base = { brief: true, sky: sky ? 'background:linear-gradient(180deg,' + sky.join(',') + ');' : '', kick: '出发前 · ' + when + (meta.city ? ' · ' + meta.city : ''), stats, firstName: first ? String(first.name || '') : '', firstAddr: first && !first.addressHidden ? String(first.address || '') : '' };
       // parity2:原型 showBrief 的读数(年 / 视角 / 领路角色)与路线清单的 km;顺手去取路线清单、画背景
       if (this._flyPrep) this._flyPrep();
@@ -354,8 +353,18 @@ function methods() {
     /** 「导航去这里」的那一下轻震(原型 core.js openInMaps vibrate(10));三处入口共用。 */
     _navHaptic() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
     /** AU-06 故事页返回(原型 core.js leaveConfirm):先问一句,选「回到主题」才离开;进度本来就按站存着。 */
-    openLeaveConfirm() { this.setData({ 'leavePop.show': true, 'leavePop.keep': true }); },
-    closeLeaveConfirm() { if ((this.data.leavePop || {}).show) this.setData({ 'leavePop.show': false }); },
+    openLeaveConfirm() {
+      if (this.data.carol && this._queueCarol && this._queueCarol('leave')) return;
+      this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
+    },
+    closeLeaveConfirm() {
+      if (!(this.data.leavePop || {}).show) return;
+      if (!this.data.carol) { this.setData({ 'leavePop.show': false }); return; }
+      this.setData({ 'leavePop.show': false, 'leavePop.closing': true });
+      setTimeout(() => {
+        if (!pageGone(this)) this.setData({ 'leavePop.closing': false });
+      }, this.data.reducedMotion ? 0 : 250); // proto-pop OUT_MS
+    },
     onLeaveConfirm(e) {
       const leave = !!(e && e.detail && Number(e.detail.value) === 1);
       // 选了离开:同一次 setData 标 leaving,故事页返回守卫不在关确认框的那一拍重新挂上去吃掉 navigateBack

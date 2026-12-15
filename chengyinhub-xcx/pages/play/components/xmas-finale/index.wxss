@@ -1,14 +1,14 @@
 /* 圣诞寻树 · 收尾(原型 xmasgame.css「end: papercut bauble」+「conclusion, final pass」+ round-3,1:1;px → rpx ×750/390)。
    只过渡 opacity / transform;减少动态效果(xf--rm)时一律不过渡。弹层不描边。 */
-.xe-back:not(.cy-pressed), .xe-btn:not(.cy-pressed), .xe-row:not(.cy-pressed), .xe-btn2:not(.cy-pressed), .xp-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.xe-back:not(.cy-pressed), .xp-go:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .xf { --xm-navy: #001028; --xm-paper: #FBF4E6; --xm-paper-ink: #7A1F26; --xm-ring: #E2B65A; --xm-cream: #F7F1E3; --xm-ink: #121833; --xm-night: #0B1026; --xm-sheet: #141A38; --xm-gold: #F2CC6B; --xm-brown: #4A3B22; --xm-brown2: #9A7A33; --xm-tile: #E9DFC8; --xm-card-ink: #1A2550; --xm-white: #FFFFFF; } /* ds-ok 原型 xmasgame.css 收尾色 */
 .xf { --xm-paper55: rgba(251, 244, 230, .55); --xm-paper70: rgba(251, 244, 230, .7); --xm-paper85: rgba(251, 244, 230, .85); --xm-sh50: rgba(0, 0, 0, .5); --xm-sh35: rgba(0, 0, 0, .35); --xm-shade05: rgba(10, 12, 28, .05); --xm-shade60: rgba(10, 12, 28, .6); --xm-shade78: rgba(10, 12, 28, .78); --xm-gold14: rgba(226, 182, 90, .14); --xm-gold50: rgba(226, 182, 90, .5); --xm-gold12: rgba(226, 182, 90, .12); --xm-goldt80: rgba(242, 204, 107, .8); --xm-goldt85: rgba(242, 204, 107, .85); --xm-cream14: rgba(247, 241, 227, .14); --xm-cream70: rgba(247, 241, 227, .7); --xm-ink70: rgba(244, 241, 234, .7); --xm-w07: rgba(255, 255, 255, .07); --xm-done-bg: rgba(8, 11, 28, .96); --xm-done-0: rgba(6, 8, 20, 0); } /* ds-ok 原型收尾半透明色 */
 .xf { --xm-r8: 15rpx; --xm-r10: 19rpx; --xm-r14: 27rpx; --xm-r16: 31rpx; --xm-r18: 35rpx; --xm-r22: 42rpx; --xm-r26: 50rpx; --xm-r28: 54rpx; --xm-f10h: 20rpx; --xm-f11: 21rpx; --xm-f12h: 24rpx; --xm-f13: 25rpx; --xm-f14: 27rpx; --xm-f15: 29rpx; --xm-f16: 31rpx; --xm-f19: 37rpx; --xm-f20: 38rpx; --xm-f21: 40rpx; --xm-f22: 42rpx; --xm-f30: 58rpx; } /* ds-ok 原型圆角 / 字号 px×750/390 */
-.xf { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 900; overflow: hidden; background: var(--xm-night); opacity: 0; transition: opacity .45s; }
+.xf { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 900; overflow: hidden; background: var(--xm-night); opacity: 0; transition: opacity var(--cy-motion-spring-bouncy); }
 .xf.in { opacity: 1; }
 
 /* 剪纸圣诞球 → 花环(原型 .xbau) */
-.xbau { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-navy); transition: opacity .45s; }
+.xbau { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xm-navy); transition: opacity var(--cy-motion-spring-bouncy); }
 .xbau__pg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--xm-navy); }
 .xbau__pg--1 { z-index: 2; transition: opacity .5s; }
 .xbau__pg--1.gone { opacity: 0; pointer-events: none; }
@@ -22,13 +22,13 @@
 .xcc__wi { display: block; width: 100%; }
 .xcc__p { position: absolute; left: 215rpx; top: 71.7%; width: 320rpx; opacity: 0; transform: translateY(80rpx) scale(.6); transform-origin: 50% 100%; transition: transform .8s var(--cy-spring-bouncy) .35s, opacity .4s .35s; }
 .xcc__p.on { opacity: 1; transform: none; }
-.xbau__t { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; margin-top: 35rpx; text-align: center; color: var(--xm-paper); opacity: 0; transform: translateY(19rpx); transition: opacity .7s, transform .7s; }
+.xbau__t { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; margin-top: 35rpx; text-align: center; color: var(--xm-paper); opacity: 0; transform: translateY(19rpx); transition: opacity calc(2 * var(--cy-motion-slow)), transform calc(2 * var(--cy-motion-slow)); }
 .xbau__t.on { opacity: 1; transform: none; }
 .xbau__tb { font-size: var(--xm-f21); font-weight: 700; line-height: 1.25; letter-spacing: .04em; }
 .xbau__ts { margin-top: 15rpx; font-size: var(--xm-f14); font-weight: 500; line-height: 1.5; color: var(--xm-paper85); }
 .xbau__snow { position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .xbau__garland { position: absolute; left: 23rpx; right: 23rpx; top: calc(24% - 96rpx); z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 8rpx; }
-.xbau__o { position: relative; width: calc((100% - 31rpx) / 3); display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(-58rpx); transition: transform .7s cubic-bezier(.2, 1.3, .4, 1), opacity .4s; }
+.xbau__o { position: relative; width: calc((100% - 31rpx) / 3); display: flex; flex-direction: column; align-items: center; opacity: 0; transform: translateY(-58rpx); transition: transform calc(2 * var(--cy-motion-slow)) var(--cy-ease-spring), opacity var(--cy-motion-slow); }
 .xbau__o.on { opacity: 1; transform: none; }
 /* 挂上之后左右摆(原型定稿 xbauSwing2:4s,±2°,绕自己的中心,第 i 个提前 i×0.7s)。角度由组件定时写入,这里只给过渡。 */
 .xbau__o.swing { transition: transform 80ms linear; }
@@ -43,7 +43,7 @@
 /* 圣诞颂歌收尾页(业主 12-10 定稿 xm-finale,原型 page.css .xe / .xy--a;px × 750/390)。整页淡入,不加关键帧。 */
 .xf { --xe-bg: #262626; --xe-gold: #D9B76A; --xe-gold80: rgba(217, 183, 106, .8); --xe-w86: rgba(255, 255, 255, .86); --xe-w80: rgba(255, 255, 255, .8); --xe-w60: rgba(255, 255, 255, .6); --xe-w12: rgba(255, 255, 255, .12); --xe-w07: rgba(255, 255, 255, .07); --xe-black: #000000; --xe-white: #FFFFFF; } /* ds-ok 原型 .xe--dark Figma Zeus-Gray / 香槟金(业主 12-10:全部纯色,不用渐变) */
 .xf { --xe-f10: 19rpx; --xe-f14: 27rpx; --xe-f15: 29rpx; --xe-f16: 31rpx; --xe-f22: 42rpx; --xe-f88: 169rpx; --xe-r14: 27rpx; --xe-r26: 50rpx; --xe-f26: 50rpx; --xe-serif: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", "STSong", serif; } /* ds-ok 原型字号 / 圆角 px×750/390;2027 用 Cormorant Garamond 300(wx.loadFontFace),回落系统衬线 */
-.xdone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xe-bg); color: var(--xe-white); opacity: 0; transition: opacity .45s; }
+.xdone { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--xe-bg); color: var(--xe-white); opacity: 0; transition: opacity var(--cy-motion-spring-bouncy); }
 .xdone.in { opacity: 1; }
 .xe-sc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .xe-in { display: flex; flex-direction: column; align-items: center; padding: 185rpx 54rpx calc(77rpx + env(safe-area-inset-bottom)); box-sizing: border-box; text-align: center; font-family: -apple-system, "PingFang SC", sans-serif; }
@@ -58,11 +58,7 @@
 .xe-p { display: block; margin-top: 27rpx; font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
 .xe-sig { display: block; margin-top: 35rpx; font-size: var(--xe-f15); font-weight: 600; letter-spacing: 2rpx; }
 .xe-acts { width: 100%; margin-top: 12rpx; display: flex; flex-direction: column; gap: 19rpx; }
-.xe-btn { height: 100rpx; border-radius: var(--xe-r26); display: flex; align-items: center; justify-content: center; font-size: var(--xe-f16); font-weight: 600; }
 .xe-btn--gold { color: var(--xe-bg); background: var(--xe-gold); }
-.xe-btn2 { height: 92rpx; display: flex; align-items: center; justify-content: center; font-size: var(--xe-f15); color: var(--xe-w80); }
-.xe-row { height: 100rpx; padding: 0 31rpx; border-radius: var(--xe-r14); display: flex; align-items: center; justify-content: space-between; background: var(--xe-w07); font-size: var(--xe-f15); }
-.xe-v { display: flex; align-items: center; gap: 4rpx; color: var(--xe-w60); }
 
 /* 圣诞抽奖(xm-pop):外壳是 app 标准底部卡 components/proto-pop/sheet(neutral light:#F2F2F7 平涂、抓手、65rpx 圆角、42rpx 内边距、
    右上标准关闭),这里只排卡里的内容。全部纯色,不用渐变;白卡一层轻影托起。各块同宽、左右边对齐。

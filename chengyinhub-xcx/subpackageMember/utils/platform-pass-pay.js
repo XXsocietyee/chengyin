@@ -60,7 +60,11 @@ function purchase(deps, planCode, channel, opts) {
     .then((res) => {
       if (gate.stopped()) return { state: 'pending' }
       if (!bizOk(res)) return { state: 'failed', message: res && res.msg }
-      return proceed(deps, res.data, gate)
+      const order = res.data
+      if (opts && opts.priceFen != null && (order.planCode !== planCode || order.priceFen !== opts.priceFen || order.validDays !== opts.validDays)) {
+        return { state: 'failed', message: '套餐信息已变更，请重新打开通行证' }
+      }
+      return proceed(deps, order, gate)
     }, () => (gate.stopped() ? { state: 'pending' } : { state: 'failed' }))
   return attachCancel(task, gate.stop)
 }

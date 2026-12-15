@@ -532,6 +532,17 @@ page {
   --cy-comp-nav-bg:     var(--cy-color-bg-page);
   --cy-comp-nav-border: transparent;
   --cy-comp-nav-scrim:  linear-gradient(to bottom, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 苹果风格顶部透明渐变遮罩 */
+  /* 2026-12-14 业主:顶栏/底栏不许在硬边上收住 —— 栏的外缘完全透明,越往屏幕边缘越糊越暗。
+     两层背后模糊各带一张渐变遮罩叠出来(style/nav-fade.wxss 的 .cy-nav-fade、components/tabBar);
+     染色仍是上面的 --cy-comp-nav-scrim(随主题),这里只有几何与模糊档,不带主题色,故只在本块声明一次;
+     遮罩的收束位置写在用它的两处样式里(只读 alpha,不是主题色)。
+     -tail:顶栏渐隐带越出栏体下缘的长度(0 = 在栏体下缘收到全透明;栏下紧贴吸顶条的页不能外溢)。
+     -rise:底栏渐隐带高出栏体上缘的长度。悬浮钮按 --cy-tabbar-h(104rpx)定位,而栏体实高 120rpx,
+           钮底离栏顶只有 8rpx —— 超过这个数,渐隐带就会糊到发布药丸的下沿。 */
+  --cy-comp-nav-fade-tail:      0rpx;
+  --cy-comp-nav-fade-rise:      8rpx;
+  --cy-comp-nav-fade-blur-soft: 12rpx;
+  --cy-comp-nav-fade-blur-deep: 40rpx;
   /* 浮动返回钮的直径(hero 玻璃胶囊 pill / 地图浮动退出钮共用一个钩子,改一处两边同步)。
      ⚠️ 2026-07-29 设计裁决:**二级页返回是视觉裸 chevron,没有可见圆背景**,
      所以默认态不读本钩子 —— 它只服务于「压在照片/地图上,没有底就看不见箭头」这一类浮动场景。 */

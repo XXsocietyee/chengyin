@@ -15,6 +15,14 @@ test('cy-sheet：footer 在场时根节点挂 sh--has-footer 闸', () => {
   assert.match(wxml, /\{\{footer \? 'sh--has-footer' : ''\}\}/);
 });
 
+test('cy-sheet：正文沿 scroll-view 内侧渐隐，固定按钮区不加分隔线', () => {
+  const wxss = read('components/cy/sheet/index.wxss');
+  const body = wxss.match(/^\.sh__body\s*\{[^}]*\}/m)[0];
+  assert.match(body, /--sh-edge:\s*linear-gradient\(transparent, black [^,]+, black calc\(100% - [^)]+\), transparent\)/);
+  assert.match(body, /mask:\s*var\(--sh-edge\) content-box no-repeat/);
+  assert.doesNotMatch(wxss, /\.sh__footer\s*\{[^}]*border-top:/);
+});
+
 test('cy-sheet：bottom+footer 固定头尾且只滚正文', () => {
   const wxss = read('components/cy/sheet/index.wxss');
   assert.match(

@@ -33,12 +33,29 @@ test('U5 收益空态:整页一屏高纵向 flex,空态底部留安全区,余额
 })
 
 // ---------- U6 ----------
-test('U6 城瘾玩法:模式卡「图标+名称」与「去看看」同排,不再上下分两行', () => {
+// 2026-12-14 业主真机(1.03):「城瘾玩法的按钮太大,和其它功能不一致」⇒ 三种玩法从「图标+名称 与『去看看』白钮同排」
+// 改成一张分组卡里的三行列表行(图标 + 名称 + 右箭头,整行可点);现成玩法卡去掉「开始」白钮,整卡可点 + 右箭头。
+// 原断言钉的是 .gl-mode-hd / .gl-mode-act 那一版按钮同排布局,按新布局改写,不加说明句的约束保留。
+test('U6 城瘾玩法:三种玩法是整行可点的列表行(图标+名称+箭头),页内不再有白色按钮,不加说明句', () => {
   const css = read('subpackageA/pages/infomation/infomation.wxss')
+  assert.match(rule(css, '.gl-modes'), /border-radius:\s*var\(--cy-radius-md\);\s*overflow:\s*hidden/, '三行收在同一张分组卡里')
   assert.match(rule(css, '.gl-mode'), /display:\s*flex;\s*align-items:\s*center/)
-  assert.match(rule(css, '.gl-mode-hd'), /flex:\s*1/)
-  assert.doesNotMatch(rule(css, '.gl-mode-act'), /margin-top/)
+  assert.match(rule(css, '.gl-mode'), /min-height:\s*var\(--cy-comp-cell-min-h\)/, '行高与 cy-cell 同一枚 token')
+  assert.match(rule(css, '.gl-mode-name'), /flex:\s*1/)
+  assert.doesNotMatch(css, /\.gl-mode-act|\.gl-mode-btn|\.gl-tpl-btn/)
   const wxml = read('subpackageA/pages/infomation/infomation.wxml')
+  const row = wxml.match(/<view class="gl-mode"[^>]*>/)[0]
+  assert.match(row, /wx:for="\{\{modes\}\}"/)
+  assert.match(row, /bindtap="goMode" data-key="\{\{item\.key\}\}"/, '整行可点,仍进各自真实入口')
+  assert.match(row, /hover-class="cy-pressed-bg" hover-stay-time="80"/)
+  assert.match(row, /aria-role="button" aria-label="\{\{item\.name\}\}"/)
+  assert.match(wxml, /<cy-icon class="gl-mode-arr" name="arrow-right" size="32" \/>/)
+  const card = wxml.match(/<view class="gl-tpl cy-fade-in"[^>]*>/)[0]
+  assert.match(card, /bindtap="goTemplateDetail" data-id="\{\{item\.id\}\}"/, '现成玩法整卡可点')
+  assert.match(card, /aria-role="button" aria-label="\{\{item\.title\}\}"/)
+  assert.match(wxml, /<cy-icon class="gl-tpl-arr" name="arrow-right" size="32" \/>/)
+  assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /<cy-btn|去看看|>开始</, '不出白色按钮(注释里的改动说明不算)')
+  assert.equal(JSON.parse(read('subpackageA/pages/infomation/infomation.json')).usingComponents['cy-btn'], undefined)
   assert.doesNotMatch(wxml, /gl-mode-desc|gl-mode-tag/, '不加说明句')
 })
 

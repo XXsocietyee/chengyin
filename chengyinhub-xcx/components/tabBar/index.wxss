@@ -87,7 +87,7 @@
    按下:图标 80ms 沉到 .86;松手:弹跳档(450ms --cy-spring-bouncy)弹回 1。只动 transform。
    选中:图标背后一枚软胶囊从 60% 宽长满(标准弹簧档),离开的那枚只淡出、淡完才复位宽度。
    换色仍是原来的描边 → 填充图 + 品牌紫滤镜(底栏只有图标,没有文字标签)。
-   每个 tab 页各有一个底栏实例:新页的底栏首帧先停在上一个 tab,再长到自己(index.js _land)。 */
+   每个 tab 页各有一个底栏实例,各自只停在自己那格;切 tab 不重放上一格(2026-12-14 业主:一级页面切换不要闪)。 */
 .tabbar .list .ul .li .icon { position: relative; }
 .tabbar__pill {
   position: absolute;
@@ -108,15 +108,11 @@
   transform: none;
   transition: transform var(--cy-motion-spring) var(--cy-spring), opacity var(--cy-motion-fast) linear;
 }
-.tabbar .list .ul .li.tabbar__li--press .tabbar__icon,
-.tabbar .list .ul .li.tabbar__li--dip .tabbar__icon { transform: scale(.86); }
-.tabbar .list .ul .li.tabbar__li--press .tabbar__icon { transition: opacity 0.2s ease, transform var(--cy-motion-press) var(--cy-ease-out); }
-.tabbar .list .ul .li.tabbar__li--dip .tabbar__icon { transition: none; }
+.tabbar .list .ul .li.tabbar__li--press .tabbar__icon { transform: scale(.86); transition: opacity 0.2s ease, transform var(--cy-motion-press) var(--cy-ease-out); }
 /* 减少动态效果:不沉不弹、胶囊不伸缩,只做 150ms 淡入淡出;按下只减淡 */
 .tabbar.tabbar--reduced-motion .list .ul .li { transition: opacity var(--cy-motion-crossfade) linear; }
 .tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press { opacity: .88; }
-.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press .tabbar__icon,
-.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--dip .tabbar__icon { transform: none; transition: none; }
+.tabbar.tabbar--reduced-motion .list .ul .li.tabbar__li--press .tabbar__icon { transform: none; transition: none; }
 .tabbar.tabbar--reduced-motion .list .ul .li .tabbar__pill,
 .tabbar.tabbar--reduced-motion .list .ul .li.active .tabbar__pill { transform: none; transition: opacity var(--cy-motion-crossfade) linear; }
 
@@ -193,7 +189,41 @@
   background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0) 100%); /* ds-ok: 苹果风格底部透明渐变 */
 }
 
+/* 2026-12-14 业主:「底部导航也要渐变」—— 上面那条染色渐变不动(栏的上缘本来就是全透明),
+   但只染色不模糊,帖文的字会从图标之间直接透上来(业主截图)。这里补顶栏渐隐(style/nav-fade.wxss)倒过来的那一半:
+   两层背后模糊各带一张渐变遮罩 —— 上缘完全清晰,往屏幕底边越来越糊,中间没有一条线。
+   · 2026-09-19 否掉的「磨砂」是整条栏一档模糊 → 上缘一道雾边;这里每层都被遮罩收到透明,没有边可言,
+     所以 .list 自己仍然 backdrop-filter: none,模糊只在这两层伪元素上。
+   · 两层是 .list 的子层:.is-down 沉下去 / 升回来时跟着 .list 一起走,不用另写一套过渡。
+   · 高出栏体上缘 --cy-comp-nav-fade-rise(8rpx = 发布药丸底到栏顶的间距,不糊到它)。
+   不支持背后模糊的机型只剩原来的染色渐变,观感同改动前。 */
+.tabbar .list::before,
+.tabbar .list::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--cy-comp-nav-fade-rise));
+  bottom: 0;
+  pointer-events: none;
+}
+.tabbar .list::before {
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-soft));
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 60%, transparent 100%); /* ds-ok: 遮罩只读 alpha,#000 = 不透明,不是颜色 */
+  mask-image: linear-gradient(to top, #000 0%, #000 60%, transparent 100%); /* ds-ok: 同上 */
+}
+.tabbar .list::after {
+  backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
+  -webkit-backdrop-filter: blur(var(--cy-comp-nav-fade-blur-deep));
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 75%); /* ds-ok: 同上 */
+  mask-image: linear-gradient(to top, #000 0%, #000 30%, transparent 75%); /* ds-ok: 同上 */
+}
+
 /* 漫游地图沉浸态：只移除底栏面板，让地图连续铺到系统安全区。 */
+.tabbar.tabbar--immersive .list::before,
+.tabbar.tabbar--immersive .list::after { display: none; }
 .tabbar.tabbar--immersive.monochrome.dark .list {
   background: transparent;
   backdrop-filter: none;
@@ -213,14 +243,17 @@
   right: var(--cy-page-x);
   bottom: calc(var(--cy-tabbar-h) + var(--cy-float-gap));
   z-index: var(--cy-z-tabbar);
-  width: var(--cy-comp-publish-trigger);
-  height: var(--cy-comp-publish-trigger);
+  /* 2026-12-14 业主:发布钮一直在、不带加号、略透明 —— 一枚「发布」药丸,底栏沉下去时它留在原处 */
+  height: 88rpx; /* ds-ok 发布药丸 */
+  padding: 0 var(--cy-space-6);
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--cy-radius-pill);
   color: var(--cy-color-action-primary-fg);
-  background: var(--cy-color-action-primary-bg);
+  background: rgba(248, 248, 248, .82); /* ds-ok 星白主 CTA 略透明 */
+  backdrop-filter: blur(16rpx);
+  -webkit-backdrop-filter: blur(16rpx);
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition: transform var(--cy-comp-publish-float) var(--cy-comp-publish-ease), opacity var(--cy-motion-standard) var(--cy-ease-out);
@@ -234,3 +267,4 @@
   transition: transform var(--cy-motion-standard) var(--cy-ease-out), opacity var(--cy-motion-standard) var(--cy-ease-out);
 }
 .tabbar__publish--reduced { transition: none; }
+.tabbar__publish-t { font-size: var(--cy-font-body); font-weight: 700; letter-spacing: .04em; }

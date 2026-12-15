@@ -218,37 +218,29 @@ Page({
 
   onUnload() {
     this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
-    if (this._scrollStopTimer) clearTimeout(this._scrollStopTimer);
     merchantTheme.merchantPageRestore();
   },
 
   onPageScroll(e) {
-    // _lastScrollTop/_scrollStopTimer 不进 data:wxml 从不读,逐帧 setData 是白付的跨线序列化(2026-09-19 性能批3)
+    // _lastScrollTop 不进 data:wxml 从不读,逐帧 setData 是白付的跨线序列化(2026-09-19 性能批3)
     const currentScrollTop = e.scrollTop || 0;
     // V3-43:顶栏只在离开顶部后才铺底色;只在越界时 setData,不逐帧写。
     const topbarSolid = currentScrollTop > 4;
     if (topbarSolid !== !!this.data.topbarSolid) this.setData({ topbarSolid: topbarSolid });
-    const isScrollingDown = currentScrollTop > (this._lastScrollTop || 0);
-
-    if (this._scrollStopTimer) {
-      clearTimeout(this._scrollStopTimer);
+    // 2026-12-14 业主:往下滑底栏沉下去、停住也不回来;往上滑(或回到顶部)才升回来。发布钮一直在。
+    //   慢慢滑每帧只有几像素:攒够 8px 才算一次方向,不够就不挪基准点。
+    const delta = currentScrollTop - (this._lastScrollTop || 0);
+    if (currentScrollTop <= 50) {
+      if (!this.data.tabBarRaised) this.setData({ tabBarRaised: true });
+    } else if (Math.abs(delta) < 8) {
+      return;
+    } else if ((delta > 0) === this.data.tabBarRaised) {
+      this.setData({ tabBarRaised: delta < 0 });
     }
-
-    if (isScrollingDown && currentScrollTop > 50 && this.data.tabBarRaised) {
-      this.setData({ tabBarRaised: false });
-    }
-
-    this._scrollStopTimer = setTimeout(() => {
-      if (!this.data.tabBarRaised) {
-        this.setData({ tabBarRaised: true });
-      }
-    }, 300);
-
     this._lastScrollTop = currentScrollTop;
   },
 
   onHide() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
-    if (this._scrollStopTimer) { clearTimeout(this._scrollStopTimer); this._scrollStopTimer = null; }
     merchantTheme.merchantPageRestore();
   }
 });

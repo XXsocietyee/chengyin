@@ -101,6 +101,8 @@
             <if test="fromTime != null">and create_time &gt;= #{fromTime}</if>
             <if test="toTime != null">and create_time &lt;= #{toTime}</if>
             <if test="cursor != null">and id &lt; #{cursor}</if>
+            <!-- 圣诞颂歌玩家内容(树下的话 / 给自己的话 / 拾得 / 点亮 / 结局)不进平台审计页:话与照片对象是私人内容 -->
+            and domain_type not in ('XMAS_WISH', 'XMAS_NOTE', 'XMAS_ITEM', 'XMAS_TREE', 'XMAS_ENDING')
         </where>
         order by id desc
         limit #{fetchLimit}
@@ -143,7 +145,8 @@
         from business_audit_event
         where domain_type = 'XMAS_WISH'
           and actor_member_id &lt;&gt; #{memberId}
-        order by id desc
+          and create_time &gt;= date_sub(now(), interval 30 day)
+        order by create_time desc
         limit 200
     </select>
 </mapper>

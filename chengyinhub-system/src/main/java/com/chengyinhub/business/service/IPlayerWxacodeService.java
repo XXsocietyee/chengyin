@@ -6,6 +6,9 @@ public interface IPlayerWxacodeService {
     /** 返回可由小程序 image 组件直接加载的小程序码 URL。 */
     String getOrCreate(Long memberId);
 
+    /** 只接受平台签发的完整个人码，无法验证时不返回会员标识。 */
+    Long verifyPlayerScene(String scene);
+
     /** 门口游戏码：scene 就是节点 checkin_code，落地 pages/index/index。 */
     String getOrCreateScene(String scene);
 }

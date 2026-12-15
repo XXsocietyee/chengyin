@@ -85,7 +85,7 @@
           </view>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.recommendedTopicList && recoHero}}"
                 aria-role="status" aria-live="polite">正在更新推荐主题…</text>
-          <scroll-view wx:if="{{recoCards.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" paging-enabled="{{false}}">
+          <scroll-view wx:if="{{recoCards.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" paging-enabled="{{false}}" id="recoRail" data-snap="689" data-snap-item="hx-reco-card" data-snap-ms="760" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
             <view class="hx-row">
               <view wx:for="{{recoCards}}" wx:key="id" class="v3-reco-card hx-reco-card" data-id="{{item.id}}" bindtap="goTopic" hover-class="cy-pressed" hover-stay-time="80">
                 <image class="v3-reco-hero-img" webp="{{true}}" src="{{img.fit(item.cover, imgCtx, 'card', true) || '/images/index-figma/reco-hero.jpg'}}" data-raw="{{item.cover}}" binderror="onImgRenditionError" mode="aspectFill" />
@@ -129,7 +129,7 @@
                 aria-role="status" aria-live="polite">正在更新附近活动…</text>
           <text class="v3-sec-sync cy-refresh-float cy-refresh-float--pill" wx:if="{{listLoading.upcomingActivityList && upcomingActivityList.length}}"
                 aria-role="status" aria-live="polite">正在更新即将上线…</text>
-          <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}">
+          <scroll-view wx:if="{{nearbyActivityList.length || upcomingActivityList.length}}" scroll-x="{{true}}" class="hx-rail" show-scrollbar="{{false}}" enhanced="{{true}}" id="evRail" data-snap="454" data-snap-item="hx-ev" data-snap-ms="760" bindscroll="onRail" binddragstart="onRail" binddragend="onRail">
             <view class="hx-row hx-row--ev">
               <view class="hx-ev" wx:for="{{nearbyActivityList}}" wx:key="id" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" aria-role="button" aria-label="{{item.name}}" hover-class="cy-pressed" hover-stay-time="80">
                 <view class="hx-ev-img">
@@ -190,7 +190,7 @@
         <view class="hx-fade hx-fade--top"></view>
         <view class="hx-fade hx-fade--bot"></view>
         <view class="hx-head"><text class="hx-zh">圣诞颂歌</text><text class="hx-en">CHRISTMAS CAROL</text></view>
-        <scroll-view scroll-x="{{true}}" class="hx-xrail" show-scrollbar="{{false}}" bindscroll="onXmasRail">
+        <scroll-view scroll-x="{{true}}" class="hx-xrail" show-scrollbar="{{false}}" enhanced="{{true}}" id="xmasRail" data-snap="604" data-snap-item="hx-xc" data-snap-ms="760" bindscroll="onXmasRail" binddragstart="onRail" binddragend="onRail">
           <view class="hx-row hx-row--x">
             <view class="hx-xc hx-xc--pac" bindtap="openXmasHub" aria-role="button" aria-label="圣诞寻树，选一座城" hover-class="cy-pressed" hover-stay-time="80">
               <view class="hx-pac">
@@ -329,13 +329,13 @@
 
   <view id="hxSplash" class="hx-splash {{splashOut ? 'is-out' : ''}}" wx:if="{{splashOn}}" catchtouchmove="noop" bindtransitionend="onSplashFaded">
     <image class="hx-fill" src="{{ads[splashIdx].poster}}" mode="aspectFill" />
-    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" autoplay muted="{{true}}" object-fit="cover"
+    <video wx:if="{{splashVideo}}" class="hx-fill" src="{{ads[splashIdx].src}}" poster="{{ads[splashIdx].poster}}" autoplay muted="{{true}}" object-fit="cover"
            controls="{{false}}" show-center-play-btn="{{false}}" show-fullscreen-btn="{{false}}" show-play-btn="{{false}}" show-progress="{{false}}"
-           enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindended="nextSplash" binderror="onSplashVideoError"></video>
+           enable-progress-gesture="{{false}}" show-mute-btn="{{false}}" bindloadedmetadata="onSplashMeta" bindended="nextSplash" binderror="onSplashVideoError"></video>
     <view class="hx-splash-prog" style="top:{{capsuleTop + 12}}px;">
       <view wx:for="{{ads}}" wx:key="src" class="{{index <= splashIdx ? 'on' : ''}}"></view>
     </view>
-    <view class="hx-skip" catchtap="nextSplash" catchlongpress="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
+    <view class="hx-skip" catchtap="endSplash" aria-role="button" aria-label="跳过开屏" hover-class="cy-pressed" hover-stay-time="80">跳过</view>
   </view>
 </view>
 

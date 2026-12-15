@@ -12,13 +12,16 @@ const { decorateFeedCards } = require('../../utils/index/feed-card.js');
 const { buildHomeActionBanners } = require('../../utils/index/home-action-banner.js');
 const heroConfig = require('../../utils/config.js');
 const homeXmas = require('../../utils/index/home-xmas.js');
+const { isCarol } = require('../../utils/xmas-gate.js');
+const railSnap = require('../../utils/rail-snap.js'); // 2026-12-14 业主:横滑停手吸到首张卡的位置 // 2026-12-14 业主:底部主题 / 活动不放圣诞颂歌(它有自己的圣诞屏)
 
 function envVersion() {
   try { return (wx.getAccountInfoSync().miniProgram || {}).envVersion || ''; } catch (e) { return ''; }
 }
 function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
-// 开屏四条连放,每条≤10秒
-const SPLASH_CAP_MS = 10000;
+// 开屏四条连放。2026-12-14 业主:每条要放完再换下一条 —— 以视频播完(ended)为准;读到时长后按「时长 + 2 秒」兜底(最多 30 秒)
+// 2026-12-14 审计:读到时长之前只等 10 秒(弱网 4 条不再占屏约 2 分钟)
+const SPLASH_CAP_MS = 30000, SPLASH_WAIT_MS = 10000;
 function countLaunch() {
   let n = 0;
   try { n = (Number(wx.getStorageSync('home_launches')) || 0) + 1; wx.setStorageSync('home_launches', n); } catch (e) {}
@@ -44,7 +47,7 @@ const HERO_CLIPS = XMAS_ON ? homeXmas.CLIPS : buildHomeActionBanners().map((b) =
 const HERO_SLOW_NETWORKS = ['2g', '3g', 'none', 'unknown'];
 const { readReducedMotion } = require('../../utils/motion-preference.js');
 const { openScene } = require('../../utils/scene-entry.js');
-const { parseDoorScene, parseTopicScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath, pathForScanEntry } = require('../../utils/game-door-entry.js');
+const { parsePlayerScene, parseDoorScene, parseTopicScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath, pathForScanEntry } = require('../../utils/game-door-entry.js');
 
 const { buildActivityShare } = require('../../utils/activity-share.js'); const { ROAM_SHARE_COVER } = require('../../utils/roam-menu-share.js');
 const { appendByIndex } = require('../../utils/list-append.js');
@@ -455,6 +458,8 @@ Page({
     });
 
     // 门口游戏码优先：没报名去买主题，已报名进游玩。不能先被商家分流吃掉 scene
+    const poster = parsePlayerScene(options && options.scene) || app.pendingPlayerInvite;
+    app.pendingPlayerInvite = '';
     if (this.consumeDoorScene(options)) return;
 
     // 身份分流：商户直接跳商户首页，不渲染玩家首页
@@ -474,7 +479,7 @@ Page({
     // 处理分享链接中的邀请人ID:先存下,等 appReady(登录落地)后再发一次。
     // 典型被邀请人=新用户,onLoad 时还没有会话;当场调用会被 handleInviter 的登录闸挡掉,
     // 且此后无人重试 → 邀请关系永久丢失(A-01)。
-    const inviterId = readInviterId(options);
+    const inviterId = poster || readInviterId(options);
     if (inviterId) that._pendingInviter = inviterId;
 
     app.waitForAppReady().then(() => {
@@ -627,7 +632,7 @@ Page({
         method: "POST",
         data: { inviter_id: inviterId },
         success: function (res) {
-          if (res.code == "200") {
+          if (res.code == "200" && String(currentUserId) === String(app.getUserID())) {
             wx.setStorageSync('has_inviter', true);
           }
         }
@@ -717,6 +722,9 @@ Page({
     const that = this;
 
     // 2026-10-24:游客在别处登录后回到首页,补发一次待发的邀请关系(A-01)。
+    const poster = app.pendingPlayerInvite;
+    app.pendingPlayerInvite = '';
+    if (poster && !isMerchantView()) this._pendingInviter = poster;
     if (this._pendingInviter) this.retryPendingInviter();
     // 热启动扫小程序码只在 App.onShow 收下 pending。这里消费一次就清掉。
     if (this.consumeDoorScene()) {
@@ -837,6 +845,7 @@ Page({
    * 页面卸载时 - 清除计时器
    */
   onUnload() {
+    railSnap.clear(this);
     this._unloaded = true;
     (this._artObs || []).forEach((ob) => ob.disconnect());
     if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
@@ -1166,7 +1175,10 @@ Page({
     const id = e.currentTarget.dataset.id;
     if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
   },
+  // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx);首页 data-snap-ms 慢一代
+  onRail(e) { railSnap.on(this, e); },
   onXmasRail(e) {
+    railSnap.on(this, e);
     const left = (e.detail && e.detail.scrollLeft) || 0;
     const step = (this._rpx || 0.5) * (577 + 27);
     const page = Math.max(0, Math.min(this.data.xmasDots.length - 1, Math.round(left / step)));
@@ -1180,10 +1192,11 @@ Page({
     this.setData({ splashIdx: next });
     this._armSplash();
   },
-  _armSplash() {
+  _armSplash(ms) {
     if (this._splashTimer) clearTimeout(this._splashTimer);
-    this._splashTimer = setTimeout(() => this.nextSplash(), this.data.reducedMotion ? 1000 : SPLASH_CAP_MS);
+    this._splashTimer = setTimeout(() => this.nextSplash(), this.data.reducedMotion ? 1000 : (ms || SPLASH_WAIT_MS));
   },
+  onSplashMeta(e) { const d = e && e.detail && Number(e.detail.duration); if (this.data.splashOn && d > 0) this._armSplash(Math.min(SPLASH_CAP_MS, Math.round(d * 1000) + 2000)); },
   // 开屏结束先整层淡出再卸(transitionend 收尾);减弱动效直接卸
   endSplash() {
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
@@ -1588,7 +1601,7 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
         return;
       }
       {
-        let list = res.data.rows;
+        let list = res.data.rows.filter((row) => !isCarol(row && row.id));
         const total = res.data.total || 0;
         
         
@@ -1598,6 +1611,12 @@ loadBottomTopicList: function(pageNo, isRefresh = false) {
         // 计算总页数
         const totalPages = Math.ceil(total / HOME_FEED_PAGE_SIZE);
         that._bottomTopicPageNo = pageNo;
+        // 这一页全是圣诞颂歌:接着取下一页,别让列表停在空白
+        if (!list.length && totalPages > pageNo) {
+          that.setData({ isBottomLoading: false });
+          that.loadBottomTopicList(pageNo + 1, isRefresh);
+          return;
+        }
         
         if (isRefresh) {
           enterHomeListMotion(that, 'pmFeed'); // 刷新时替换数据(2026-10-23:新的一页依次浮上来;H-02 只首屏一次)
@@ -1655,7 +1674,7 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         return;
       }
       {
-        let list = res.data.rows;
+        let list = res.data.rows.filter((row) => !isCarol(row && row.topicId));
         const total = res.data.total || 0;
         
         
@@ -1665,6 +1684,12 @@ loadBottomActivityList: function(pageNo, isRefresh = false) {
         // 计算总页数
         const totalPages = Math.ceil(total / HOME_FEED_PAGE_SIZE);
         that._bottomActivityPageNo = pageNo;
+        // 这一页全是圣诞颂歌:接着取下一页,别让列表停在空白
+        if (!list.length && totalPages > pageNo) {
+          that.setData({ isBottomLoading: false });
+          that.loadBottomActivityList(pageNo + 1, isRefresh);
+          return;
+        }
         
         if (isRefresh) {
           enterHomeListMotion(that, 'pmFeed'); // 刷新时替换数据(2026-10-23:新的一页依次浮上来;H-02 只首屏一次)

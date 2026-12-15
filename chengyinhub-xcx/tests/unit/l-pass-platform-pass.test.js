@@ -21,12 +21,41 @@ test('关闭时整页不出售', () => {
   assert.deepEqual(pp.passView(null), { enabled: false });
 });
 
-test('套餐卡:第一版只卖月卡并默认选中,标签写 30天·不自动续费,价格来自服务端分', () => {
+test('套餐卡:月卡优先，年卡价格及期限来自服务端', () => {
   const v = pp.passView(ov, '', 'android', true);
   assert.equal(v.selected, 'MONTH');
-  assert.deepEqual(v.plans.map((p) => [p.code, p.price, p.line, p.best]), [['MONTH', '首发价 ¥39', '30天·不自动续费', false]]);
+  assert.deepEqual(v.plans.map((p) => [p.code, p.price, p.line, p.best]), [['MONTH', '首发价 ¥39', '30天·不自动续费', false], ['YEAR', '¥299', '年卡 · 365 天', true]]);
   assert.equal(v.count, 12);
 });
+
+test('年卡续费、年卡单卖、下架回退、无商品或错误价格不允许购买', () => {
+  const [year, month] = ov.plans
+  const view = plans => pp.passView({ ...ov, plans, holding: { active: true } }, 'YEAR', 'ios', true)
+  const v = view([month, year])
+  assert.equal(v.selected, 'YEAR')
+  assert.equal(v.buyLabel, '续买365天 ¥299')
+  assert.equal(v.facts.find(r => r.k === '有效期').v, '365 天')
+  assert.equal(pp.passView({ ...ov, plans: [year] }, '', 'android', true).selected, 'YEAR')
+  assert.equal(view([month, { ...year, xpayReady: false }]).selected, 'MONTH')
+  for (const bad of [{ priceFen: 0 }, { priceFen: -5 }, { priceFen: true }, { validDays: null }, { planCode: 'X' }, { xpayReady: false }]) {
+    assert.equal(view([{ ...year, ...bad }]).buyOff, true)
+  }
+})
+
+test('下单只传选中的年卡，服务端金额、期限或套餐已变时不唤起微信支付', async () => {
+  const offer = { planCode: 'YEAR', priceFen: 29900, validDays: 365 }
+  for (const override of [{priceFen: 39900}, {validDays: 30}, {planCode: 'MONTH'}, null]) {
+    const script = xpayScript(o => o.url === '/api/platform-pass/orders' && {code:200, data:{ ...offer, ...override, orderNo:'PPO2', status:'PENDING', channel:'XPAY' }})
+    script.state.confirmPaid = true
+    let paid = false
+    script.wx.requestVirtualPayment = p => { paid = true; p.success() }
+    const { deps, calls } = fakeDeps(script)
+    const result = await pp.purchase(deps, 'YEAR', 'XPAY', offer)
+    assert.equal(calls[0].data.planCode, 'YEAR')
+    assert.equal(result.state, override ? 'failed' : 'paid')
+    assert.equal(paid, !override)
+  }
+})
 
 test('按钮写服务端金额(OR-047 定稿):未持有「开通通行证 ¥39」,持有「续买30天 ¥39」', () => {
   assert.equal(pp.passView(ov, '', 'ios', true).buyLabel, '开通通行证 ¥39');
@@ -80,6 +109,8 @@ test('持有中:按钮写续期,有效期取服务端 coverageEnd', () => {
   assert.equal(v.buyLabel, '续买30天 ¥39');
   const t = pp.passView(Object.assign({}, ov, { holding: { active: true, validToText: '2027-12-10', coverageEnd: '2027-12-10 12:00:00' } }), '', 'android', true);
   assert.equal(t.untilText, '2027-12-10', 'OR-047:有效期优先用服务端 validToText');
+  const renewed = pp.passView({ ...ov, holding: { active: true, validToText: '2027-11-10', coverageEndText: '2027-12-10' } }, '', 'android', true);
+  assert.equal(renewed.untilText, '2027-12-10');
 });
 
 test('主题库行:无 id / 名称不出,时长按分钟取整,不编城市', () => {
@@ -274,8 +305,8 @@ test('页面:新页在分包、插图用分包副本、新样式不加 keyframes
   assert.ok(member.pages.includes('market/membership/index'));
   assert.ok(member.pages.includes('market/library/index'));
   const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'subpackageMember/market/membership/index.json'), 'utf8'));
-  // 2026-11-11 l-icons:英雄区插图换成 3D 玻璃序列帧(cy-frames 分包副本),cy-illus 不再登记
-  assert.equal(json.usingComponents['cy-frames'], '/subpackageMember/components/cy-frames/index');
+  assert.equal(json.usingComponents['cy-pass-hero'], '/subpackagePass/components/pass-hero/index')
+  assert.equal(json.componentPlaceholder['cy-pass-hero'], 'view')
   for (const f of ['subpackageMember/market/membership/index.wxss', 'subpackageMember/market/library/index.wxss', 'subpackageMember/market/passes/index.wxss', 'pages/topic/components/cy/self-play-checkout/index.wxss']) {
     assert.ok(!/@keyframes/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')), f);
   }

@@ -3,6 +3,8 @@
 .ky--plain { display: flex; flex-direction: column; background: var(--cy-bg-page); } /* 商家账号:只剩导航和空态,空态占满剩余高度(cy-fill-state 要父级是 flex 列) */
 /* 2026-11-19 全屏:舞台铺满整个视口(状态栏与透明导航后面也是这一层),钥匙画框由 layout.js 按机型定尺寸与位置;
    画框上下缘羽化进底色,任何机型都不出画框边。 */
+.ky__stage:not(.cy-pressed) { transition: var(--cy-tr-release); }
+.ky__stage--passive { pointer-events: none; }
 .ky__stage { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; }
 .ky__frame { position: absolute; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 8%, #000 92%, transparent 100%); } /* ds-ok 遮罩只取透明度 */
 .ky__layer { position: absolute; left: 0; top: 0; }
@@ -24,3 +26,7 @@
 
 /* 细节打磨二期 L1/L5/L7 */
 .ky__btn { transition: var(--cy-tr-press); }
+.ky__arrival { position: absolute; z-index: 4; left: 0; right: 0; text-align: center; font-size: var(--cy-type-page-title); color: var(--cy-color-text-primary); font-weight: 700; pointer-events: none; }
+.ky__halo { position: absolute; inset: 0; z-index: 6; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 42%, var(--cy-color-text-primary), transparent 70%); transition: opacity .38s ease; }
+.ky__halo.is-on { opacity: 1; }
+.ky--reduced .ky__halo { display: none; }

@@ -88,3 +88,10 @@ condition = "AND"
 paths = ['''(^|/)docs/delivery/walk-fix-20261102/l1-play/RIG-NOTES\.md$''']
 regexTarget = "line"
 regexes = ['''^\s*request:\ \{"sessionId":5,"version":0,"idempotencyKey":"adv\-5\-v0\-ecaf236b","action":"SUBMIT_QA","payload":\{"input":"吴淞江"\}\}$''']
+
+# Public narrative paragraph ID in the official topic snapshot.
+[[rules.allowlists]]
+condition = "AND"
+paths = ['''(^|/)docs/handoff/official-20-topics-snapshot\.json$''']
+regexTarget = "line"
+regexes = ['''^\s*"key": "p1124\-sh03\-tangmai",\s*$''']

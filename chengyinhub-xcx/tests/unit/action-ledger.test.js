@@ -158,10 +158,11 @@ test('R30 切换章节只关闭视频，选择章节仍保留真实旁白的真�
   assert.equal(inferActionClass('onPickChapter',
     expandHandlerBody('onPickChapter', stopped, null, { modules: true }), helpers), 'external')
   for (const controls of [ledger.controls, readCurrentLedger().controls]) {
-    const tools = controls.find(item => item.id === 'pages/play/index.wxml:464:bindtap:openStackOrChaptersFromTools:83')   // STORY-FLOW 1211:故事流上方前几章的完成卡(onDoneStopTap)与外观主题的配图框(hero,可点开大图)各一个控件(253 行),81 → 83;此前 master 上该钉已与生成的台账不符,按当前台账改为 82(仅位移)   // cloud-1209 looks2 移植:故事地图加 bindupdated(228 行),序号 79 → 80(仅位移)   // proto/flow-1210:正文里多一个控件(完成的站卡 onDoneStopTap,294 行),序号 78 → 79、103 → 104(仅位移)   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,序号 80 → 78   // proto/camera-r7b:故事流拍照站多一行链接(一个控件),463 → 464、79 → 80  // proto/nav-r7:返回钮去掉 cy-icon 子行,466 → 463(序号未变)   // proto/read-r7:正文图换成 hero 框多一行一个控件,465 → 466、78 → 79   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
+    // 颂歌结局的黑色背景层新增一行，下面两处控件只移动行号。
+    const tools = controls.find(item => item.id === 'pages/play/index.wxml:465:bindtap:openStackOrChaptersFromTools:83')   // STORY-FLOW 1211:故事流上方前几章的完成卡(onDoneStopTap)与外观主题的配图框(hero,可点开大图)各一个控件(253 行),81 → 83;此前 master 上该钉已与生成的台账不符,按当前台账改为 82(仅位移)   // cloud-1209 looks2 移植:故事地图加 bindupdated(228 行),序号 79 → 80(仅位移)   // proto/flow-1210:正文里多一个控件(完成的站卡 onDoneStopTap,294 行),序号 78 → 79、103 → 104(仅位移)   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,序号 80 → 78   // proto/camera-r7b:故事流拍照站多一行链接(一个控件),463 → 464、79 → 80  // proto/nav-r7:返回钮去掉 cy-icon 子行,466 → 463(序号未变)   // proto/read-r7:正文图换成 hero 框多一行一个控件,465 → 466、78 → 79   // 2026-12-08 proto/xmas:更多里加了圣诞三行(一行 WXML),行号 464 → 465、序号 75 → 78   // 2026-12-07 阅读列在章名后加了一行,绑定行号 463 → 464,序号未变
     // 2026-11-10 qx-s2 staging 合并树:play/index.wxml 各线增行后选章行 525 → 530(仅行号位移,同一 bindtap 与序号)
     // proto/pop-1208:选章改成原型的居中弹窗(proto-pop list),控件从行上的 bindtap 变成弹窗的 bind:action → onPickChapterAct(转回 onPickChapter);真机门不变
-    const pick = controls.find(item => item.id === 'pages/play/index.wxml:630:bind:action:onPickChapterAct:108')   // 业主 12-13 声音合成一个「音频」开关(少一行开关 5 行),635 → 630、109 → 108(仅位移)   // STORY-FLOW 1211 同上,107 → 109(仅位移)   // map-open 1210:章间路线顶栏返回钮(599 行)排在前面,105 → 106(仅位移)   // cloud-1209 同上,104 → 105(仅位移)   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,105 → 103  // proto/mapsheet-r7:导航卡多一个 bind:full(在 600 行),序号 104 → 105  // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
+    const pick = controls.find(item => item.id === 'pages/play/index.wxml:631:bind:action:onPickChapterAct:108')   // 业主 12-13 声音合成一个「音频」开关(少一行开关 5 行),635 → 630、109 → 108(仅位移)   // STORY-FLOW 1211 同上,107 → 109(仅位移)   // map-open 1210:章间路线顶栏返回钮(599 行)排在前面,105 → 106(仅位移)   // cloud-1209 同上,104 → 105(仅位移)   // AUDIT-SYSTEM:顶栏去 4 钮、更多里加 2 行,105 → 103  // proto/mapsheet-r7:导航卡多一个 bind:full(在 600 行),序号 104 → 105  // proto/camera-r7b 同上 634 → 635、103 → 104  // proto/nav-r7 同上 637 → 634   // proto/read-r7 同上 636 → 637、102 → 103   // 合 master(proto/xmas 更多里加行)后 635 → 636、99 → 102
     //   // l-play:include + 地点卡 / 结局段增行,530 → 534;f-compliance 紧急求助行 534 → 535、序号 76 → 77(仅位移)
     assert.ok(tools)
     assert.equal(tools.actionClass, 'state')
@@ -1327,10 +1328,13 @@ test('批准稿控件差分保留草稿双分支与成长中心真实绑定及�
   }
   const growth = ledger.controls.filter(item => item.route === 'subpackageP3/pages/growthcenter/index/index')
   // motion-1118 v2:头像、徽章图标各一处 bindload 加载淡入;徽章行直接显示获得日期,不再有展开动作
-  // L09-050:首次读取失败的徽章位多一颗「重试」(retryGrowth),5 → 6
-  assert.equal(growth.length, 6)
-  assert.deepEqual(growth.map(item => `${item.control.event}:${item.control.handler}`).sort(),
-    ['bind:cta:onLoginGrowth', 'bindload:onImgFadeLoad', 'bindload:onImgFadeLoad', 'bindtap:goExplore', 'bindtap:goLeaderboard', 'bindtap:retryGrowth'])
+  // 原有榜单、探索与登录恢复入口仍可用，三处面板、筛选与地标图按实际点击和加载事件计。
+  assert.equal(growth.length, 18)
+  assert.deepEqual(growth.map(item => `${item.control.event}:${item.control.handler}`).sort(), [
+    'bind:close:closePanel', 'bind:cta:onLoginGrowth', ...Array(5).fill('bindload:onImgFadeLoad'),
+    'bindtap:filterLedger', 'bindtap:goExplore', 'bindtap:goLeaderboard', 'bindtap:moreLedger',
+    'bindtap:onTask', ...Array(3).fill('bindtap:openPanel'), ...Array(3).fill('bindtap:retryGrowth')
+  ])
   assert.equal(growth.some(item => ['loadOverview', 'retryRank'].includes(item.control.handler)), false)
 })
 

@@ -13,6 +13,9 @@ import java.util.List;
  */
 public class MemberGrowthCenterVO {
     private MemberGrowth growth;
+    /** 达到当前等级和下一级所需的累计探索值。缺少有效相邻档时均为空。 */
+    private Integer levelStartExp;
+    private Integer nextLevelExp;
     /** 统一积分余额(UmsMember.point,与资产中心同池) */
     private Long points;
     /** 全站积分总榜名次；没有可排名数据时为 null。 */
@@ -23,6 +26,10 @@ public class MemberGrowthCenterVO {
 
     public MemberGrowth getGrowth() { return growth; }
     public void setGrowth(MemberGrowth growth) { this.growth = growth; }
+    public Integer getLevelStartExp() { return levelStartExp; }
+    public void setLevelStartExp(Integer levelStartExp) { this.levelStartExp = levelStartExp; }
+    public Integer getNextLevelExp() { return nextLevelExp; }
+    public void setNextLevelExp(Integer nextLevelExp) { this.nextLevelExp = nextLevelExp; }
     public Long getPoints() { return points; }
     public void setPoints(Long points) { this.points = points; }
     public Integer getRank() { return rank; }

@@ -20,32 +20,8 @@ const nodes = [
 ]
 const chapter = { id: 'c1', idxLabel: '第一章', name: '下午三点' }
 
-test('边走边听:章节牌、本章真实进度(只数带坐标的站)、下一站距离与步行分钟、箭头指向', () => {
-  const v = flow.walkView({ chapter, nodes, nextNode: nodes[1], loc: ME, heading: 0 })
-  assert.deepEqual(v.plate, { k: '第一章', t: '下午三点' })
-  assert.equal(v.progress.done, 1)
-  assert.equal(v.progress.total, 2, '故事玩法没坐标,不算要走的站')
-  assert.equal(v.progress.text, '本章 1 / 2 站')
-  assert.equal(v.next.name, '名单墙')
-  assert.ok(Math.abs(v.next.meters - 400) <= 2)
-  assert.equal(v.next.distText, '400 米')
-  assert.equal(v.next.minText, '步行约 5 分钟', '80 米/分钟,与地点卡同口径')
-  assert.equal(v.next.needle, 0, '正北、人朝北 → 箭头朝上')
-  assert.equal(v.state, 'walking')
-  assert.equal(flow.walkView({ chapter, nodes, nextNode: nodes[1], loc: ME, heading: 90 }).next.needle, 270, '人朝东 → 箭头指向左')
-})
+// 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除:walkView / 那一屏的读数测试一并删除
 
-test('边走边听:50 米内 = 到了;没定位给地址;没有下一站 = 这一章走完', () => {
-  const here = flow.walkView({ chapter, nodes, nextNode: Object.assign({}, nodes[1], north(30)), loc: ME })
-  assert.equal(here.state, 'here')
-  assert.equal(here.next.arrived, true)
-  assert.equal(here.next.distText, '到了')
-  const noloc = flow.walkView({ chapter, nodes, nextNode: nodes[1], loc: null })
-  assert.equal(noloc.state, 'noloc')
-  assert.equal(noloc.next.meters, null)
-  assert.equal(noloc.next.address, '长阳路 62 号')
-  assert.equal(flow.walkView({ chapter, nodes, nextNode: null, loc: ME }).state, 'done')
-})
 
 test('罗盘:针指向下一站(没开朝向 = 正北朝上),50 米内写「到了」,没有坐标就不出', () => {
   const far = flow.compassView(ME, nodes[1], 0)
@@ -88,37 +64,8 @@ test('入口胶囊:往下读收起,往回或到顶放开;只在变化时返回',
   assert.equal(flow.pillTuck(s, 2290, 3000, 700), false, '到底放开')
 })
 
-function host(extra) {
-  const page = Object.assign({ data: Object.assign(JSON.parse(JSON.stringify(flow.data)), { chapterFull: true, chapter: Object.assign({ audioUrl: '' }, chapter), nodes, nextNode: nodes[1], fmNodes: [], reducedMotion: true }, extra || {}),
-    setData(patch, cb) { for (const k of Object.keys(patch)) { const keys = k.split('.'); let o = this.data; while (keys.length > 1) o = o[keys.shift()]; o[keys[0]] = patch[k] } cb && cb() } }, flow.methods())
-  return page
-}
 
-test('边走边听:开 / 关 / 到站轻震两下(每站一次,没有声音)/「开始这一站」回到故事流里那张卡', () => {
-  const buzz = []
-  global.wx = { vibrateShort: (o) => buzz.push(o.type), openLocation: () => {} }
-  try {
-    const page = host()
-    page._loc = ME
-    page.openWalk()
-    assert.equal(page.data.walk.show, true)
-    assert.equal(page.data.walk.view.next.name, '名单墙')
-    assert.deepEqual(buzz, [], '400 米外不震')
-    page._loc = { latitude: north(300).lat, longitude: 121.4737 }
-    page._onFlowLocation()
-    assert.deepEqual(buzz, ['light'], '150 米内轻震一下')
-    page._loc = { latitude: north(380).lat, longitude: 121.4737 }
-    page._onFlowLocation()
-    page._onFlowLocation()
-    // AUDIT-SYSTEM:业主 12-09 触感照原型 walk.js:101 [30,60,30] → 两下 medium,间隔 90ms
-    assert.equal(buzz.filter((t) => t === 'medium').length, 1, '到了先震一下,90ms 后第二下(定时器)')
-    assert.equal(page.data.flowCompass.text, '到了')
-    page.onWalkStart()
-    assert.equal(page.data.walk.show, false, '减少动态效果:立即关')
-    assert.equal(page.data.chapterGameAnchor, 'chapter-game-2')
-    page._stopFlow()
-  } finally { delete global.wx }
-})
+// 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除:openWalk / onWalkStart / 到站轻震的测试一并删除
 
 test('导航去这里:交给微信地图,坐标原样(节点本来就是 GCJ-02)', () => {
   const src = read('pages/play/index.js')
@@ -139,18 +86,9 @@ test('页面钩子只有几行:定位回调 / rebuild / 滚动 / 收尾 都接�
   assert.doesNotMatch(mod, /createInnerAudioContext|playVoice|chime/, '业主规则:没有提示音')
 })
 
-test('组件:44px 以上带字的按钮;减少动态效果即时;只动 transform / opacity;无 @keyframes', () => {
-  const wxml = read('pages/playkit/components/walk-mode/index.wxml')
-  const wxss = read('pages/playkit/components/walk-mode/index.wxss')
-  for (const m of wxml.matchAll(/<view class="wk__btn[^"]*"[^>]*>/g)) {
-    assert.match(m[0], /aria-role="button"/)
-    assert.match(m[0], /aria-label="/)
-    assert.match(m[0], /hover-class="cy-pressed"/)
-  }
-  assert.match(wxss, /\.wk__btn \{ min-width: 88rpx; min-height: 88rpx;/)
-  // proto-1208 READ:原型边走边听没有进度条(walk.js openWalk),这一屏只剩箭头有过渡
-  assert.match(wxss, /\.wk--still, \.wk--still \.wk__arrow \{ transition: none; \}/)
-  for (const f of ['pages/playkit/components/walk-mode/index.wxss', 'pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
+test('故事流相关样式:只动 transform / opacity;无 @keyframes', () => {
+  // 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除(cy-walk-mode 组件),这里只留仍在用的样式
+  for (const f of ['pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(css, /@keyframes/, f)
     for (const t of css.matchAll(/transition:\s*([^;}]+)/g)) {

@@ -103,7 +103,7 @@ page { background: var(--cy-bg-page); }
 .disabled-tip { position: fixed; left: 0; right: 0; text-align: center; padding: var(--cy-space-1-5); font-size: var(--cy-font-label); color: var(--cy-text-secondary); background: var(--cy-bg-page); }
 
 /* 输入栏 */
-.input-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 16rpx; padding: 16rpx var(--cy-page-x); background: var(--cy-bg-card); border-top: 1rpx solid var(--cy-border-line); }
+.input-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; align-items: center; gap: 16rpx; padding: 16rpx var(--cy-page-x); background: var(--cy-bg-card); }
 .plus { width: 88rpx; height: 88rpx; border-radius: 50%; background: var(--cy-bg-page); color: var(--cy-text-secondary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 
 /* 输入框:大圆角矩形(对齐 Airbnb,原为全 pill 999rpx),发送键收进框内右侧 */

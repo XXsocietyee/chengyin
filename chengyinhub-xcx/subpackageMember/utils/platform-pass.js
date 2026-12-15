@@ -32,9 +32,10 @@ const WORDS = Object.freeze({
 
 // OR-018:商品名统一;订单名按 planCode 取套餐名。
 const PLAN_NAME = Object.freeze({ MONTH: '城瘾30天通行证' })
-const PASS_NAME = '城瘾30天通行证'
+const PASS_NAME = '城瘾通行证'
 
 function planName(code, validDays) {
+  if (code === 'YEAR') return '城瘾年卡'
   if (PLAN_NAME[code]) return PLAN_NAME[code]
   return '城瘾通行证' + (isNum(validDays) ? ' · ' + Number(validDays) + ' 天' : '')
 }
@@ -80,7 +81,7 @@ function planCard(p, selected) {
   const code = String(p.planCode)
   let line = ''
   if (code === 'MONTH') {
-    line = '30天·不自动续费'
+    line = p.validDays + '天·不自动续费'
   } else {
     line = (p.title || '') + (isNum(p.validDays) ? ' · ' + Number(p.validDays) + ' 天' : '')
   }
@@ -102,23 +103,28 @@ function bestCode(plans) {
 }
 
 /**
- * 第一版只卖月卡(业主 2026-11-13):其他套餐即使服务端返回也不出。
+ * 只展示服务端在售的月卡和年卡，优先月卡。
  * @param {object} o overview(GET /api/platform-pass) · selected 选中套餐 · platform · canVirtual 本机是否支持虚拟支付
  */
 function passView(o, selected, platform, canVirtual) {
   const ov = o || {}
   if (ov.enabled !== true) return { enabled: false }
-  const plans = (Array.isArray(ov.plans) ? ov.plans : []).filter((p) => p && p.planCode === 'MONTH')
-  const sel = plans.length ? 'MONTH' : ''
+  const source = Array.isArray(ov.plans) ? ov.plans : []
+  const plans = ['MONTH', 'YEAR'].map(code => source.find(p => p && p.planCode === code &&
+    p.xpayReady !== false && Number.isSafeInteger(p.priceFen) && p.priceFen > 0 &&
+    Number.isSafeInteger(p.validDays) && p.validDays > 0)).filter(Boolean)
+  const chosen = plans.find(p => p.planCode === selected) || plans[0]
+  const sel = chosen ? chosen.planCode : ''
+  const days = chosen ? chosen.validDays : 0
   const best = bestCode(plans)
   const cards = plans.map((p) => planCard(p, sel)).filter(Boolean).map((c) => Object.assign(c, { best: c.code === best }))
   const holding = ov.holding || {}
   const active = holding.active === true
   const ch = channelState(platform, ov.channels, canVirtual)
   const channel = ch.channel
-  const monthly = plans[0]
-  const priceText = monthly ? yuanFen(monthly.priceFen) : ''
+  const priceText = chosen ? yuanFen(chosen.priceFen) : ''
   const count = isNum(ov.libraryCount) ? Number(ov.libraryCount) : null
+  const until = [holding.coverageEndText, holding.validToText].find(v => typeof v === 'string' && v.trim())
   // D-112:卡面字段全部来自 holding(后端 PlatformPassService.putCardFacts),缺一项就不画那一项
   const total = isNum(holding.daysTotal) && Number(holding.daysTotal) > 0 ? Number(holding.daysTotal) : 0
   const left = total && isNum(holding.daysRemaining) ? Math.min(total, Math.max(0, Number(holding.daysRemaining))) : null
@@ -133,14 +139,14 @@ function passView(o, selected, platform, canVirtual) {
     card,
     count,
     plans: cards,
-    selected: sel,
+    selected: sel, days, price: priceText, priceFen: chosen && chosen.priceFen,
     active,
-    // OR-047:有效期优先用服务端 holding.validToText,缺省回落本地格式化
-    untilText: active ? (typeof holding.validToText === 'string' && holding.validToText.trim() ? holding.validToText.trim() : dateText(holding.coverageEnd || holding.validTo)) : '',
+    // 连续续期显示整段截止时间，旧服务端回落到当前段。
+    untilText: active ? (until ? until.trim() : dateText(holding.coverageEnd || holding.validTo)) : '',
     channel,
-    buyLabel: !cards.length ? '暂未开售' : (!channel ? ch.reason : (active ? '续买30天 ' : '开通通行证 ') + priceText),
+    buyLabel: !cards.length ? '暂未开售' : (!channel ? ch.reason : (active ? '续买' + days + '天 ' : '开通通行证 ') + priceText),
     buyOff: !cards.length || !channel,
-    facts: factRows(ov, count, monthly)
+    facts: factRows(ov, count, chosen)
   }
 }
 
@@ -182,7 +188,7 @@ function factRows(ov, count, plan) {
   const cover = count !== null ? count + ' 个主题' : txt(t.coverage)
   if (cover) rows.push({ k: '可玩主题', v: cover })
   if (txt(t.seat)) rows.push({ k: '适用范围', v: txt(t.seat) })
-  const period = txt(t.period) || (plan && isNum(plan.validDays) ? Number(plan.validDays) + ' 天' : '')
+  const period = (ov.plans && ov.plans.length === 1 && txt(t.period)) || (plan && isNum(plan.validDays) ? Number(plan.validDays) + ' 天' : '')
   if (period) rows.push({ k: '有效期', v: period })
   // OR-024:须知固定出「不自动续费、退款为整单」;服务端 terms 下发后以服务端文本为准
   return rows.concat(termRows(ov))

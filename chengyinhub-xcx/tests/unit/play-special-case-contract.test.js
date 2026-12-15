@@ -20,11 +20,13 @@ test('沉浸游玩页保留地图退出能力，开始飞行层出现时隐藏�
   const top = wxml.match(/class="play-topstack"[^>]*style="top:\{\{([^}]*)\}\}px"/)
   assert.ok(top, '状态条必须保留胶囊位置表达式')
   for (const contentTop of [64, 103]) {
-    for (const [lead, offset] of [
-      [{ exists: true, freeEntry: false, ended: false }, 56],
-      [{ exists: true, freeEntry: true, ended: true }, 0],
+    // 2026-12-14 业主:地址框默认收起成胶囊行左侧圆钮,状态条不再让 56px;试玩态圆钮让到返回下方,状态条再让 40px
+    for (const [lead, isPreview, offset] of [
+      [{ exists: true, freeEntry: false, ended: false }, false, 0],
+      [{ exists: true, freeEntry: true, ended: true }, false, 0],
+      [{ exists: true, freeEntry: false, ended: false }, true, 40],
     ]) {
-      assert.equal(vm.runInNewContext(top[1], { chrome: { contentTop }, lead }), contentTop + offset,
+      assert.equal(vm.runInNewContext(top[1], { chrome: { contentTop }, lead, isPreview }), contentTop + offset,
         '状态条必须按真实胶囊位置与当前场景偏移，不能写死 top')
     }
   }

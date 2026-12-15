@@ -7,16 +7,13 @@
 //                 trees[{id,name,lng,lat,n(第几棵,0=不在选中路线),dim,got,paid,shop,route}], padding{top,right,bottom,left}(px,底边 = 面板实测高 + 24) }
 //   地图组件 subpackageJourney/components/xmas-map(本地 lane):bind:route → onMapRoute({ detail: { index } });bind:tree → onMapTree({ detail: { id } })。
 //   坐标交给地图前已换成 WGS-84(烘图口径,见 xmas-picker.js gcj2wgs)。
-// 「选择这条路线」= 毛衣翻板从底边翻起(原型 xmFlipUp:圣诞颂歌 / 城 · 路线 / 出发,停 2.6s 或点一下就翻走)
-//   → 打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
+// 「选择这条路线」→ 直接打开这条路线对应主题的详情 / 购买页(pages/topic/index/index?id=)。
+//   2026-12-14 业主:去掉中间那张蓝色毛衣翻板 + 落雪。
 const app = getApp()
 const picker = require('../xmas-picker.js')
 const toast = require('../../../../utils/toast.js')
 const { haptic } = require('../../../../utils/motion.js')
 const { readReducedMotion } = require('../../../../utils/motion-preference.js')
-const knit = require('../knit-anim.js')
-const FLIP_EASE = 'cubic-bezier(.2,.8,.2,1)'   // 原型 xmFlipUp 翻起
-const FLIP_OUT_EASE = 'cubic-bezier(.6,0,.8,.4)'   // 原型 xmFlipUp 翻走
 
 Page({
   data: {
@@ -33,13 +30,10 @@ Page({
     resume: null,
     mapSlot: null,
     nomap: false,
+    solo: false,
     bookOpen: false,
     bookIn: false,
     book: null,
-    flip: null,      // { title, sub }:选定路线后的毛衣翻板
-    flipOn: false,
-    flipGo: false,
-    flipPre: false,  // 翻起之前先立在 -88°(免得动画接手前闪一帧平的)
   },
   onLoad(options) {
     const id = String((options && options.city) || '')
@@ -53,16 +47,25 @@ Page({
     this._city = c
     const rm = readReducedMotion()
     this._bookFirst = String((options && options.book) || '') === '1'   // 完成面板「本城图鉴」过来:进页就打开图鉴(原型 xmDone → xmBook)
-    this.setData({ rm, title: c.name + ' · 圣诞寻树', routes: picker.routeCards(c) })
+    // 2026-12-14 业主:一条路线的城不放地图。首页 / 分享 / 收尾面板直接进城的链接 → 换成这条路线的主题页(redirectTo,返回回到来处);
+    // 从收尾面板「本城图鉴」过来只开图鉴,关掉图鉴就回去,不露地图。
+    this._solo = picker.soloRouteUrl(c)
+    if (this._solo && !this._bookFirst) {
+      this.setData({ solo: true })
+      wx.redirectTo({ url: this._solo })
+      return
+    }
+    this.setData({ rm, solo: !!this._solo, title: c.name + ' · 圣诞寻树', routes: picker.routeCards(c) })
   },
   onShow() {
     const c = this._city
-    if (!c) return
+    if (!c || this._solo) return
     this._col = picker.readCol()
     const resume = picker.readResume(null, c.id)
     this.setData({ head: picker.cityHead(c, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
   },
   onReady() {
+    if (this._solo && !this._bookFirst) return
     this._paneIn()
     if (this._bookFirst) { this._bookFirst = false; this.openBook() }
   },
@@ -74,7 +77,7 @@ Page({
   /** 量面板高度 → 地图层的下边距(面板盖住的那截不算可见区) */
   _layout() {
     const c = this._city
-    if (!c) return
+    if (!c || this._solo) return
     wx.createSelectorQuery().in(this).select('#xcSheet').boundingClientRect((rect) => {
       const top = (this.data.statusBarHeight || 0) + (this.data.navBarHeight || 0)
       let winH = 844
@@ -110,82 +113,11 @@ Page({
   },
   backToCity() { this._select(-1) },
   chooseRoute() {
-    const d = this.data.detail, c = this._city
-    if (!d || !c || this._navigating || this.data.flip) return
-    this._flipTopic = d.topicId
-    this._flipGone = false
-    const turn = !this.data.rm && typeof this.animate === 'function'
-    this.setData({ flip: { title: '圣诞颂歌', sub: c.name + ' · ' + d.name }, flipOn: false, flipGo: false, flipPre: turn }, () => {
-      this._flipKnit()
-      const settled = () => {
-        if (this._flipGone || !this.data.flip) return
-        haptic({ type: 'light', reducedMotion: this.data.rm })
-        this.setData({ flipOn: true })
-        this._flipGoT = setTimeout(() => { if (!this._flipGone) this.setData({ flipGo: true }) }, 400)
-        this._flipAutoT = setTimeout(() => this.leaveFlip(), this.data.rm ? 2400 : 2600)
-      }
-      if (!turn) { settled(); return }
-      // 原型:rotateX −88° → 过头到 8°(78%)→ 放平,1100ms;透视 900px 写在 .xflip 上
-      this.animate('#xflipP', [{ offset: 0, rotateX: -88, opacity: 0.2, ease: FLIP_EASE }, { offset: 0.78, rotateX: 8, opacity: 1, ease: FLIP_EASE }, { offset: 1, rotateX: 0, opacity: 1 }], 1100, settled)
-    })
-  },
-  /** 翻板上的毛衣与雪:毛衣织一次存在离屏画布里,每帧贴上去再落雪。画布没出来也不挡路(字和按钮照常)。 */
-  _flipKnit() {
-    wx.createSelectorQuery().in(this).select('#xflipKnit').fields({ node: true, size: true }).exec((res) => {
-      const node = res && res[0] && res[0].node, w = res && res[0] && res[0].width, h = res && res[0] && res[0].height
-      if (!node || !w || !h || !this.data.flip) return
-      let dpr = 1, safeTop = 0, safeBottom = 0
-      try {
-        const info = wx.getWindowInfo() || {}
-        dpr = Math.min(2, info.pixelRatio || 1)
-        if (info.safeArea) { safeTop = info.safeArea.top || 0; safeBottom = Math.max(0, (info.screenHeight || h) - info.safeArea.bottom) }
-      } catch (e) { dpr = 1 }
-      const k = w / 390, W = 390, H = h / k   // 原型的 390 宽逻辑屏
-      node.width = Math.round(w * dpr); node.height = Math.round(h * dpr)
-      const ctx = node.getContext('2d')
-      let sheet = null
-      try {
-        sheet = wx.createOffscreenCanvas({ type: '2d', width: node.width, height: node.height })
-        const sc = sheet.getContext('2d'); sc.scale(dpr * k, dpr * k)
-        knit.panel(sc, W, H, safeTop / k, safeBottom / k)
-      } catch (e) { sheet = null }
-      ctx.scale(dpr * k, dpr * k)
-      if (!sheet) { knit.panel(ctx, W, H, safeTop / k, safeBottom / k); return }   // 没有离屏画布:只铺毛衣,不落雪
-      const flakes = knit.flakes(80, W, H), still = this.data.rm
-      this._flipNode = node
-      const loop = () => {
-        if (!this.data.flip || this._flipDead) return
-        ctx.drawImage(sheet, 0, 0, W, H)
-        knit.snow(ctx, flakes, W, H, still)
-        if (!still) this._flipRaf = node.requestAnimationFrame(loop)
-      }
-      try { loop() } catch (e) { knit.panel(ctx, W, H, safeTop / k, safeBottom / k) }   // 离屏画布贴不上来:直接铺毛衣,不落雪
-    })
-  },
-  /** 翻走(点一下 / 到时间),再去这条路线的主题页 */
-  leaveFlip() {
-    if (this._flipGone || !this.data.flip) return
-    this._flipGone = true
-    clearTimeout(this._flipGoT); clearTimeout(this._flipAutoT)
-    const go = () => {
-      if (this._navigating) return
-      this._navigating = true
-      wx.navigateTo({ url: '/pages/topic/index/index?id=' + this._flipTopic, complete: () => { this._navigating = false; this._flipEnd() } })
-    }
-    if (this.data.rm || typeof this.animate !== 'function') { go(); return }
-    this.animate('#xflipP', [{ offset: 0, rotateX: 0, opacity: 1, ease: FLIP_OUT_EASE }, { offset: 1, rotateX: 80, opacity: 0 }], 520, go)
-  },
-  _flipEnd() {
-    const node = this._flipNode
-    if (node && this._flipRaf && node.cancelAnimationFrame) node.cancelAnimationFrame(this._flipRaf)
-    this._flipNode = null
-    if (this.data.flip) this.setData({ flip: null, flipOn: false, flipGo: false, flipPre: false })
-  },
-  onUnload() {
-    this._flipDead = true
-    clearTimeout(this._flipGoT); clearTimeout(this._flipAutoT)
-    const node = this._flipNode
-    if (node && this._flipRaf && node.cancelAnimationFrame) node.cancelAnimationFrame(this._flipRaf)
+    const d = this.data.detail
+    if (!d || this._navigating) return
+    this._navigating = true
+    haptic({ type: 'light', reducedMotion: this.data.rm })
+    wx.navigateTo({ url: '/pages/topic/index/index?id=' + d.topicId, complete: () => { this._navigating = false } })
   },
   continueRun() {
     const r = this.data.resume
@@ -210,9 +142,10 @@ Page({
   },
   closeBook() {
     if (!this.data.bookOpen) return
-    if (this.data.rm) { this.setData({ bookOpen: false, bookIn: false }); return }
+    const after = () => { if (this._solo) this.goBack() }   // 一条路线的城:图鉴后面没有地图,关掉就回去
+    if (this.data.rm) { this.setData({ bookOpen: false, bookIn: false }, after); return }
     this.setData({ bookIn: false })
-    setTimeout(() => this.setData({ bookOpen: false }), 300)
+    setTimeout(() => this.setData({ bookOpen: false }, after), 300)
   },
   onBookImgError(e) {
     const i = Number(e.currentTarget.dataset.i)
@@ -231,8 +164,7 @@ Page({
     return { title: c ? c.name + ' · 圣诞寻树' : '圣诞寻树', path: '/subpackageJourney/pages/xmas/city/index?city=' + (c ? c.id : ''), imageUrl: c ? c.cover : picker.cover }
   },
   goBack() {
-    if (this.data.flip) { this.leaveFlip(); return }
-    if (this.data.bookOpen) { this.closeBook(); return }
+    if (this.data.bookOpen && !this._solo) { this.closeBook(); return }
     if (getCurrentPages().length > 1) wx.navigateBack()
     else wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' })
   },

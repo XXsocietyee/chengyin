@@ -423,11 +423,11 @@ page { background: var(--cy-color-bg-page); }
 
 .chfull__stage{position:absolute;inset:0;z-index:1;}
 .chfull__scroll{ height:100%; }
-/* 顶部工具区全部裁掉，正文只在工具下方显示。L01-043(业主 2026-11-24 默认 A):原先是滚动区上的 mask-image,
-   每一帧滚动都要把整个滚动区离屏再合成一遍;改成压在滚动区上方、不随滚动的一条底色遮罩(按氛围配色),高度同原裁切线 --chfull-fade-end。
-   纸纹层(.look-tex,z-index 1)仍在它上面,纹理不断。 */
-.chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:#000; pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
-.chfull[class*="atmosphere--"] .chfull__cap{ background:var(--atmo-bg); }
+.carol-night { position: absolute; inset: 0; pointer-events: none; background: #000; opacity: 0; transition: opacity 2s var(--cy-ease-out); } /* ds-ok 圣诞颂歌结局先见黑底白字 */
+.carol-night.is-dark { opacity: 1; transition: none; }
+/* 渐隐只落在固定遮罩上，滚动正文不逐帧合成。 */
+.chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:linear-gradient(#000 70%, transparent); pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
+.chfull[class*="atmosphere--"] .chfull__cap{ background:linear-gradient(var(--atmo-bg) 70%, transparent); }
 
 .chfull__pad{height:calc(440rpx + env(safe-area-inset-bottom));} /* x-fix4 N-1 底部留白含 Home 条安全区 */
 .chfull__pad:first-child{height:max(440rpx, calc(var(--chfull-fade-end) + var(--cy-space-6)));} /* ds-ok 正文第一段永远落在顶栏渐隐终点下方一档,不贴着罗盘 / 圆钮 */
@@ -1710,8 +1710,8 @@ page { background: var(--cy-color-bg-page); }
 .life-arc__row{ display:flex; justify-content:space-between; gap:24rpx; padding:14rpx 0; border-bottom:1rpx solid rgba(255,255,255,.08); } /* ds-ok 表格发丝 */
 .life-arc__l{ color:rgba(255,255,255,.55); font-size:26rpx; } /* ds-ok */
 .life-arc__v{ color:#FFFFFF; font-size:28rpx; font-weight:600; text-align:right; } /* ds-ok */
-.life-arc__photos{ display:flex; gap:16rpx; margin-top:32rpx; overflow-x:auto; }
-.life-arc__photo{ flex:none; width:220rpx; }
+.life-arc__photos{ display:flex; gap:16rpx; margin-top:32rpx; overflow-x:auto; scroll-snap-type:x mandatory; }
+.life-arc__photo{ flex:none; width:220rpx; scroll-snap-align:start; }
 .life-arc__img{ display:block; width:220rpx; height:290rpx; border-radius:16rpx; background:#1C1C1E; } /* ds-ok 照片占位底 */
 .life-arc__cap{ display:block; margin-top:10rpx; font-size:22rpx; color:rgba(255,255,255,.5); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok */
 .life-arc__note{ margin-top:32rpx; }
@@ -2568,6 +2568,8 @@ page { background: var(--cy-color-bg-page); }
    便宜版 —— 一层外观底色盖在背景层之上、正文之下,hold/arm/on 不透明,go 时 1.8s 淡掉;不用 filter。 */
 .ch-cin__veil { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 1; pointer-events: none; background: var(--lk-bg, #000000); opacity: 1; } /* ds-ok 原型 .cin--dark 底 #000 */
 .chfull.ch-cin--go .ch-cin__veil { opacity: 0; transition: opacity 1.8s var(--cy-ease-standard); } /* = cubic-bezier(.4,0,.2,1),原型同曲线 */
+.ch-carol .ch-cin__veil { background: #000; } /* ds-ok */
+.ch-carol.ch-cin .chh, .ch-carol.ch-cin .ch-cin__keep { color: #fff; } /* ds-ok */
 /* AUDIT-PLAY 1.10 故事流里的站卡进屏时翻下来(原型 fx.js:66-67 .enter → .in;v4.css:350-351):
    perspective translateY(46px) rotateX(-18deg) scale(.96)、透明 → 原位,.9s 回弹曲线、透明度 .6s。
    翻的是包在卡外的 .kc-flip:锚点(chfullKitAnchor)和段落本身不动,scroll-into-view 量到的位置不受影响;按压留在卡上。 */

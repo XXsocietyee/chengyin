@@ -627,7 +627,7 @@
     "viewNodeMin": 1
   },
   "B68": {
-    "selector": ".gc-metric-row, .gc-badge-row",
+    "selector": ".gc-route, .gc-road, .gc-track, .gc-next, .gc-badge-row",
     "min": 5
   },
   "B70": {

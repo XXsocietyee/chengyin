@@ -264,14 +264,17 @@ test('拍照扫码玩法做完沿可信收尾，通用局回任务结算，不�
   }
 });
 
-test('活跃一局切后台保留音乐，离开或已结束时暂停', () => {
+// 2026-12-14 业主「最好能后台播放」:旁白改走微信后台音频(悬浮窗 / 锁屏可控),后台只留这一路;
+// 音乐(InnerAudioContext)没有悬浮窗,活跃一局切后台也停,回前台 resumeAll 续上。语音讲解(_audio)照 D-77 继续放。
+test('活跃一局切后台:音乐停、回前台续上,语音讲解继续;离开或已结束时都暂停', () => {
   const {page,audios}=loadPlay();
   for (const name of ['_flushAnswerRight','suspendOrientLifecycle','_stopTopbar','_stopThemePoll','_stopZeroHpTimer','_stopStoryDust','_clearPackTimers','_stopShopNpcVoice','_stopLeadPoll','_pauseSessionClock','_persistRunSession']) page[name]=()=>{};
   page._syncStationBgm({audioUrl:'https://x.test/upload/loop.mp3'});
   const music=audios[0]; page.initAudio(); page._audio.play();
   page._runStarted=true; page.onHide();
-  assert.equal(music.paused,false); assert.equal(music.obeyMuteSwitch,true,'F06:背景音乐跟随静音键'); assert.equal(page._audio.obeyMuteSwitch,false,'旁白不跟随静音键');
+  assert.equal(music.paused,true,'2026-12-14:音乐不在后台单独放'); assert.equal(music.obeyMuteSwitch,true,'F06:背景音乐跟随静音键'); assert.equal(page._audio.obeyMuteSwitch,false,'旁白不跟随静音键');
   assert.equal(page._audio.paused,false);
+  require('../../pages/play/utils/audio-session.js').resumeAll(); assert.equal(music.paused,false,'回前台续上切后台前在放的音乐');
   page._runStarted=false; page.onHide(); assert.equal(music.paused,true); assert.equal(page._audio.paused,true);
   page.destroyAudio(); page._stopStationBgm();
 });
@@ -423,6 +426,72 @@ function narrate(page, audios) {
   n.reveal([{ key: 'c1|a', url: 'https://x.test/upload/v.m4a' }])
   return audios[audios.length - 1]
 }
+
+test('圣诞颂歌只播预混配音：开章、站点、暂停、切后台及重开音频不另起配乐', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { page, audios } = loadPlay()
+  page.data.carol = true
+  page.data.chapterFull = true
+  page.data.chapter = { id: 1, audioUrl: 'https://x.test/upload/clip.mp3' }
+  page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
+  page._startThemeBgm()
+  page.playChapterAudio(true)
+  const voice = narrate(page, audios)
+  page._syncStationBgm({ audioUrl: 'https://x.test/upload/station.mp3' })
+  page.data.advancedPlay = { show: true }
+  page.onAdvancedBgm({ detail: { music: { audioUrl: page._topicAudioUrl } } })
+  t.mock.timers.tick(3000)
+  assert.deepEqual(audios.map(a => a.src), ['https://x.test/upload/v.m4a'])
+  page.onWalkVoice()
+  page._walkingSync = { count: () => 1, update: () => ({ id: 'turn', audioUrl: 'https://x.test/upload/cue.mp3' }) }
+  page._onWalkingLocation({})
+  page._startThemeBgm()
+  page._syncStationBgm({ audioUrl: 'https://x.test/upload/station.mp3' })
+  t.mock.timers.tick(3000)
+  assert.ok(audios.every(a => a.paused))
+  page._runStarted = true
+  page.onHide()
+  page.onShow()
+  assert.equal(page._storyNarration.held(), 'c1|a')
+  assert.equal(voice.paused, true)
+  page.onWalkVoice()
+  assert.equal(voice.plays, 2)
+  assert.equal(voice.paused, false)
+  page.toggleSound()
+  page.toggleSound()
+  assert.equal(voice.paused, true)
+  assert.equal(audios.length, 1)
+  page._storyNarration.destroy()
+})
+
+test('圣诞颂歌使用微信后台播放器：锁屏暂停后回前台不抢播，继续仍是同一段', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { page, audios } = loadPlay()
+  const mgr = audioFactory([])()
+  let src = ''
+  Object.defineProperty(mgr, 'src', { get: () => src, set(v) { src = v; mgr.play() } })
+  wx.getBackgroundAudioManager = () => mgr
+  page.data.carol = true
+  page.data.chapterFull = true
+  page._runStarted = true
+  page._topicAudioUrl = 'https://x.test/upload/theme.mp3'
+  page._startThemeBgm()
+  narrate(page, audios)
+  page.onHide()
+  assert.equal(mgr.paused, false)
+  mgr.pause()
+  page.onShow()
+  assert.equal(mgr.paused, true)
+  page.onWalkVoice()
+  assert.equal(mgr.plays, 2)
+  page.onWalkVoice()
+  assert.equal(page._storyNarration.held(), 'c1|a')
+  page.onWalkVoice()
+  assert.equal(mgr.plays, 3)
+  assert.match(mgr.src, /v\.m4a$/)
+  assert.equal(audios.length, 0)
+  page._storyNarration.destroy()
+})
 
 test('旁白 + 音乐都开:配音念时主题配乐与章节配乐片段压低音量(不暂停),念完抬回', () => {
   const { page, audios } = loadPlay()

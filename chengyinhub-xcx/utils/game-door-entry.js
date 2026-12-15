@@ -95,6 +95,16 @@ function isWxacodeEnter(scene) {
   return n === 1047 || n === 1048 || n === 1049
 }
 
+// 个人邀请只传完整签名，不在客户端推算邀请人。
+function parsePlayerScene(scene) {
+  const text = sceneText(scene)
+  return /^p1\.[1-9a-z][0-9a-z]{0,12}\.[A-Za-z0-9_-]{12}$/.test(text) ? text : ''
+}
+
+function capturePlayerInvite(e) {
+  return isWxacodeEnter(e && e.scene) ? parsePlayerScene(e.query && e.query.scene) : ''
+}
+
 function captureDoorScene(e, currentPending) {
   const query = (e && e.query) || {}
   const text = sceneText(query.scene)
@@ -109,4 +119,4 @@ function captureDoorScene(e, currentPending) {
   return code
 }
 
-module.exports = { parseDoorScene, parseTopicScene, pathForScanEntry, captureDoorScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath }
+module.exports = { parsePlayerScene, capturePlayerInvite, parseDoorScene, parseTopicScene, pathForScanEntry, captureDoorScene, parseActivityScene, parseShopScene, parseTeamScene, rcPath }

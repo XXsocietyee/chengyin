@@ -552,6 +552,7 @@ function methods(req) {
       const item = paras[Number(ds.i)];
       const index = Number(ds.n) - 1;
       if (!item || item.kind !== 'choice' || item.busy || !(index >= 0)) return;
+      if (item.blockKey === 'carol') { this.carolDoor(index); return; }   // 圣诞颂歌结局章的开门选择(xmas-play)
       const chapter = this.data.chapter || {};
       const block = ((chapter.blocks) || []).find((b) => b && b.type === 'branch' && str(b.key) === item.blockKey);
       const runId = (this._routeState || {}).sessionId;
