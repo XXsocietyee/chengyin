@@ -1934,24 +1934,6 @@ Page({
     this.setData({ selfPlayConsentChecked: checked, selfPlayConsentError: '', selfPlayConsentHint: '' });
   },
 
-  onBuySheetTouchStart(e) {
-    const t = e && e.touches && e.touches[0];
-    this._buyDragY = t ? t.clientY : null;
-    this._buyDragDelta = 0;
-  },
-  onBuySheetTouchMove(e) {
-    if (this._buyDragY == null) return;
-    const t = e && e.touches && e.touches[0];
-    if (!t) return;
-    this._buyDragDelta = t.clientY - this._buyDragY;
-  },
-  onBuySheetTouchEnd() {
-    const dy = this._buyDragDelta || 0;
-    this._buyDragY = null;
-    this._buyDragDelta = 0;
-    if (dy >= 70) this.onSelfPlayCancel();
-  },
-
   onSelfPlayCancel() {
     if (this.data.selfPlayConfirmLoading || !this.data.selfPlayConfirmShow) return;
     if (this.data.reducedMotion) { this.setData({ selfPlayConfirmShow: false, buyIn: false }); return; }
