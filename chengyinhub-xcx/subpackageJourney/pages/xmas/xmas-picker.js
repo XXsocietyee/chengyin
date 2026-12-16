@@ -4,6 +4,65 @@
 const DATA = require('../../data/xmas-tree-hunt.js')
 const BOOK = require('./xmas-book.js')
 const mapStyle = require('../../../utils/map-style.js')
+const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json'
+const CATALOG_TTL_MS = 5 * 60 * 1000
+let _remoteAt = 0, _remoteBusy = false
+const _remoteWaiters = []
+
+/** 把 OSS 下发的动态城市 / 路线 / 图鉴覆盖到运行时数据(按城 id 局部合并,未下发的城沿用本地兜底)。
+ *  支持两种形态:{ cities: [...], book: { img, cities: { sh: { bt, t } } } }。 */
+function applyCatalog(remote) {
+  if (!remote || typeof remote !== 'object') return false
+  let changed = false
+  if (Array.isArray(remote.cities) && remote.cities.length) {
+    const byId = {}
+    remote.cities.forEach((c) => { if (c && c.id && Array.isArray(c.trees) && Array.isArray(c.routes)) byId[c.id] = c })
+    const next = DATA.cities.map((c) => (byId[c.id] ? Object.assign({}, c, byId[c.id]) : c))
+    Object.keys(byId).forEach((id) => { if (!next.some((c) => c.id === id)) next.push(byId[id]) })
+    DATA.cities = next
+    changed = true
+  }
+  if (remote.book && typeof remote.book === 'object') {
+    if (typeof remote.book.img === 'string' && remote.book.img) BOOK.img = remote.book.img
+    if (remote.book.cities && typeof remote.book.cities === 'object') {
+      BOOK.cities = Object.assign({}, BOOK.cities, remote.book.cities)
+    }
+    changed = true
+  }
+  return changed
+}
+
+/** 异步拉取 OSS 动态清单(5 分钟缓存;离线或未传文件时静默使用包内兜底,无需重传小程序即可更换任意城市地点)。 */
+function loadRemoteCatalog(cb, wxApi) {
+  const done = typeof cb === 'function' ? cb : () => {}
+  if (_remoteAt && Date.now() - _remoteAt < CATALOG_TTL_MS) { done(false); return }
+  const api = wxApi || (typeof wx !== 'undefined' ? wx : null)
+  if (!api || typeof api.request !== 'function') { done(false); return }
+  _remoteWaiters.push(done)
+  if (_remoteBusy) return
+  _remoteBusy = true
+  const finish = (ok) => {
+    _remoteBusy = false
+    const list = _remoteWaiters.splice(0)
+    list.forEach((fn) => { try { fn(ok) } catch (_) {} })
+  }
+  try {
+    api.request({
+      url: CATALOG_URL,
+      dataType: 'json',
+      timeout: 5000,
+      success: (res) => {
+        if (res && res.statusCode === 200 && res.data && applyCatalog(res.data)) {
+          _remoteAt = Date.now()
+          finish(true)
+          return
+        }
+        finish(false)
+      },
+      fail: () => finish(false),
+    })
+  } catch (e) { finish(false) }
+}
 
 /* 2026-12-14 业主「路线颜色太亮」:原型 XROUTE_COL(#7CC8FF / #FF8FB1 / #B9A2FF / #7FE3C4,饱和度 100%,外加整圈光晕)
    换成贴深蓝底图与圣诞色(奶油 / 金 / 冬青红)的低饱和档:霜蓝、莓果玫瑰、薰衣草、松针绿、暖金、雾白。按路线序号取,
@@ -215,4 +274,4 @@ function cityHidden(c) { return !!(c && (c.hidden || (HIDDEN_PAGE[c.id] && !DATA
 function isHiddenCity(id) { const c = DATA.cities.find((x) => x.id === id); return c ? !!c.hidden : !!HIDDEN_PAGE[id] }
 function listedCities(collected) { return cityCards(collected).filter((c) => !isHiddenCity(c.id)) }
 
-module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, credit: DATA.credit, cover: DATA.cover }
+module.exports = { ROUTE_TONES, soloRouteUrl, treeToast, mapBinding, cities, city, cityCards, listedCities, cityHidden, isHiddenCity, cityHead, routeCards, routeDetail, book, mapSlot, gcj2wgs, readCol, clearResume, chapterNo, COL_KEY, TREE3D, routeNear, tapToleranceM, fitPoints, fitPadding, center, readResume, cardCount, hm, RESUME_KEY, CARDS_KEY, CATALOG_URL, applyCatalog, loadRemoteCatalog, credit: DATA.credit, cover: DATA.cover }

@@ -117,7 +117,7 @@ function withNativeBackGuard(definition, onBack) {
   })
   def.lifetimes = lifetimes
   const pageLifetimes = Object.assign({}, def.pageLifetimes)
-  pageLifetimes.hide = chain(pageLifetimes.hide, function () { this._nbgPageHidden = true })
+  pageLifetimes.hide = chain(pageLifetimes.hide, function () { this._nbgPageHidden = true; sync() })
   pageLifetimes.show = chain(pageLifetimes.show, function () {
     if (!this._nbgPageHidden) return
     this._nbgPageHidden = false

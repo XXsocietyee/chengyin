@@ -4553,7 +4553,7 @@ Page({
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
       if (this._carolLead) this._narrAt = 0;
       else if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
-      if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
+      if (!this.data.chapterGate.show) { this._tiltStart(); this._maybeOpenCarolTrees(); }   // AUDIT-PLAY 2.3 陀螺仪 + 12-16 开局寻树弹窗
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -5105,7 +5105,7 @@ Page({
       this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
       if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
-      this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
+      this._tiltStart(); this._maybeOpenCarolTrees();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开 + 12-16 开局寻树弹窗
       if (this._walkPillPending) this._walkPillArm(true);   // AUDIT-PLAY 3.1:章节门收起才开始数 3.2 秒
     }));
   },
@@ -5275,7 +5275,7 @@ Page({
       }, () => {
         if (!isCurrent()) return;
         that._initWalkingSync(that.data.chapter);
-        that.rebuild();
+        that.rebuild(); that._resumeCarolLead();
         that._loadCompletedHistory(routeInput && routeInput.configVersion);
         that._ensureSessionClock();
         that._syncIdleStats(d.chapters);

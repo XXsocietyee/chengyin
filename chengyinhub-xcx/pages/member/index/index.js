@@ -50,6 +50,7 @@ Page({
     if (!changed && this.data.profileMounts && this.data.profileMounts.length) {
       var profile = this.selectComponent && this.selectComponent('#profile');
       if (profile && typeof profile.syncIdentityFromGlobal === 'function') profile.syncIdentityFromGlobal();
+      if (profile && typeof profile.ensureOrderCardsVisible === 'function') profile.ensureOrderCardsVisible();
     }
   },
   // 一级 tab 页原本一个都不能下拉刷新。本页正文全在 cy-profile 里,

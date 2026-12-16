@@ -34,24 +34,24 @@ Component({
     _stop() { (this._timers || []).forEach(clearTimeout); this._timers = []; this._fxOn = false; this._parts = []; },
     _start() {
       this._stop();
-      const title = chars('通行证已到账');
+      const title = chars('主题门票已到账');
       if (this.data.reducedMotion) {
         this.setData({ phase: 'card landed dark', title, sub: chars(this.data.durationLine), tierColor: TIERS[3], btns: true, fly: false });
         return;
       }
       this.setData({ phase: 'blur', title: [], sub: [], tierColor: TIERS[0], btns: false, fly: false });
-      this._at(60, () => this.setData({ phase: 'blur edge', title }));
-      this._at(1200, () => this.setData({ phase: 'blur edge orb' }));
-      this._at(2600, () => { this.setData({ phase: 'blur edge card spin' }); this._initFx(); this._burst(0); });
-      [600, 1200, 1800].forEach((t, i) => this._at(2600 + t, () => { this.setData({ tierColor: TIERS[i + 1] }); this._burst(i + 1); }));
-      this._at(5100, () => this.setData({ phase: 'blur card landed dark', sub: chars(this.data.durationLine) }));
-      this._at(6300, () => this.setData({ btns: true }));
+      this._at(40, () => this.setData({ phase: 'blur edge', title }));
+      this._at(420, () => this.setData({ phase: 'blur edge orb' }));
+      this._at(900, () => { this.setData({ phase: 'blur edge card spin' }); this._initFx(); this._burst(0); });
+      [280, 560, 840].forEach((t, i) => this._at(900 + t, () => { this.setData({ tierColor: TIERS[i + 1] }); this._burst(i + 1); }));
+      this._at(2050, () => this.setData({ phase: 'blur card landed dark', sub: chars(this.data.durationLine) }));
+      this._at(2500, () => this.setData({ btns: true }));
     },
     /* 点任意处直接落终态(动画 6 秒,付完款最想玩的人不必干等);已落定、已飞走则不动 */
     onSkip() {
       if (this.data.btns || this.data.fly || this.data.reducedMotion) return;
       this._stop();
-      this.setData({ phase: 'blur card landed dark', title: chars('通行证已到账'), sub: chars(this.data.durationLine), tierColor: TIERS[3], btns: true, fly: false });
+      this.setData({ phase: 'blur card landed dark', title: chars('主题门票已到账'), sub: chars(this.data.durationLine), tierColor: TIERS[3], btns: true, fly: false });
     },
     onWallet() {
       if (this.data.fly) return;

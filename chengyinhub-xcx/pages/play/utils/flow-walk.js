@@ -298,6 +298,22 @@ function methods() {
         box.node.scrollTo({ top: box.scrollTop + flowStep(box.width), animated: !this.data.reducedMotion })
       })
     },
+    /** 从票夹播完 opening-v2.mp4 进游玩页:首屏拿到首章混音立刻从 10.1 秒接播,覆盖出发前 / 路线飞越 / 章节门整段,不再等到进正文才起播导致中间断流。 */
+    _resumeCarolLead() {
+      if (!this._carolLead || !this.data.carol || this.data.isPreview || this.data.isMock || this.data.allDone) return
+      const ch = this.data.chapter || {}
+      if (!ch.id || Number(ch.id) !== Number(this.data.topicId) + 10) { this._carolLead = false; return }
+      const nodes = this.data.nodes || []
+      if (nodes.some((n) => n && n.done && sameId(n.chapterId, ch.id))) { this._carolLead = false; return }
+      const hit = (Array.isArray(ch.blocks) ? ch.blocks : []).find((b) => b && typeof b.voice === 'string' && /\/xmas-narr-1-91bcda-s1\.m4a(?:\?|$)/.test(b.voice.trim()))
+      if (!hit) return
+      const raw = hit.voice.trim()
+      const url = /^http:\/\//.test(raw) ? raw.replace(/^http:/, 'https:') : raw
+      if (!/^https:\/\//.test(url)) return
+      const key = String(ch.id) + '|' + String(hit.key || url)
+      this._carolLead = false
+      if (typeof this._narration === 'function') this._narration().reveal([{ key, url, startTime: 10.1 }])
+    },
     /** 章节配音这一拍念哪些段,返回 [段, 念过的也再念]。平时 = 视口里带配音的段;刚点了「边走边听」= 从屏上这一段到本章末,
      *  屏上和后面都没有带配音的段就从本章头念。lines = chapterParas,list = 各段的位置,box = 滚动区。 */
     _narrPick(lines, list, box) {

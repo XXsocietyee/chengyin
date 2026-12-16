@@ -10,6 +10,8 @@ const OUT_MS = 380;      // proto-sheet 收回后卸载
 const STEP_MS = 110;     // 格子逐个亮起
 const W = 1080;          // 保存图宽
 const CARD_PX = 318;     // 原型分享白卡宽(px)
+const SH_TREE_TOPIC = '9920001';
+const SH_TREE_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/';
 
 Component({
   properties: {
@@ -19,6 +21,7 @@ Component({
     reducedMotion: { type: Boolean, value: false },
   },
   data: { pg: 'items', moving: false, code: '', redeemed: false, walletBg: gate.MEDIA + 'wallet.jpg', at: 0, shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
+    treeMode: false, treeCards: [], treeGot: 0, treeLeft: 5,
     view: null, viewOn: false, msgShow: false, to: 'other', text: '', picks: [], pick: '', busy: false,
     shareShow: false, shareOut: false, shareLit: 0, locked: true, pop: false },
   observers: {
@@ -39,9 +42,11 @@ Component({
       const photos = (info.photos || []).filter(Boolean);
       const meta = [info.city, '圣诞颂歌', info.date].filter(Boolean).join(' · ');
       if (photos.length) this._steps.push('photos');
-      this.setData({ rows: C.photoRows(photos), picks: photos.slice(0, 5),
+      const treeMode = String(info.topicId || '') === SH_TREE_TOPIC;
+      this.setData({ rows: C.photoRows(photos), picks: photos.slice(0, 5), treeMode,
         badge: info.endingKey === 'future' ? C.hero('candle') : '', km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
       const run = info.routeSessionId;
+      if (treeMode && run) this._loadTrees(run);
       if (run && seen[info.runKey]) { this.setData({ pg: 'summary', finished: true }); return; }
       if (!run) { this.done(); return; }
       // 没有物品排程的旧局不展示空道具与分享入口。
@@ -140,12 +145,35 @@ Component({
         this._later(() => { if (!this._giftSeen) this.openGift(); }, this.data.reducedMotion ? 0 : 1200);
       }, wait);
     },
+    _loadTrees(run) {
+      return C.req('/api/xmas-card/trees', { routeSessionId: run }).then((r) => {
+        if (this._gone || !r || r._err || !Array.isArray(r.items)) return false;
+        const treeCards = r.items.map((it) => {
+          const ref = SH_TREE_BASE + 'tree-' + it.index + '.png';
+          const hasPhoto = !!(it.passed && it.photo);
+          return { id: 'sh-t' + it.index, index: it.index, got: !!it.passed, hasPhoto, img: hasPhoto ? it.photo : ref };
+        });
+        const treeGot = Number(r.found || 0);
+        const treeLeft = Math.max(0, 5 - treeGot);
+        this.setData({ treeCards, treeGot, treeLeft });
+        return true;
+      });
+    },
     openGift() {
       if (this._gone || this.data.pg !== 'summary' || this.data.shareShow || this.data.busy || this._autoGift) return;
       this._giftSeen = true;
       this._autoGift = true;
       this.setData({ busy: true });
       const run = (this.data.info || {}).routeSessionId;
+      if (this.data.treeMode) {
+        this._loadTrees(run).then((ok) => {
+          if (this._gone || this.data.pg !== 'summary') return;
+          this.setData({ busy: false });
+          if (!ok) { this._autoGift = false; toast('没能核对圣诞树记录，请稍后重试'); return; }
+          this._share();
+        });
+        return;
+      }
       C.req('/api/xmas-card/items', { routeSessionId: run }).then(r => {
         if (this._gone || this.data.pg !== 'summary') return;
         this.setData({ busy: false });
@@ -156,7 +184,10 @@ Component({
       });
     },
     _share() {
-      const n = this.data.shelf.length, open = this.data.left === 0 && n === C.SIZE && this.data.shelf.every(x => x.got), rm = this.data.reducedMotion;
+      const tm = this.data.treeMode;
+      const n = tm ? this.data.treeCards.length : this.data.shelf.length;
+      const open = tm ? (this.data.treeLeft === 0 && n === 5 && this.data.treeCards.every(x => x.got)) : (this.data.left === 0 && n === C.SIZE && this.data.shelf.every(x => x.got));
+      const rm = this.data.reducedMotion;
       this.setData({ shareShow: true, shareOut: false, shareLit: rm ? n : 0, locked: !(rm && open), pop: false });
       if (rm) return;
       for (let i = 1; i <= n; i++) this._later(() => this.setData({ shareLit: i }), 200 + (i - 1) * STEP_MS);
@@ -165,6 +196,7 @@ Component({
       this._later(() => this.setData({ pop: false }), 200 + n * STEP_MS + 730);
     },
     share() {
+      if (this.data.locked && this.data.treeMode) { toast(this.data.treeLeft ? '集齐 5 棵圣诞树才能分享' : '马上就好'); return; }
       if (this.data.locked) { toast(this.data.left ? '集齐 6 件才能分享' : '马上就好'); return; }
       if (this.data.busy || this.data.moving) return;
       this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
@@ -185,7 +217,8 @@ Component({
       const info = this.data.info;
       if (!info || !info.routeSessionId || !this.data.shareShow || this.data.shareOut || this.data.locked || this.data.busy || this.data.code) return;
       this.setData({ busy: true });
-      C.req('/api/xmas-card/claim-code', { routeSessionId: info.routeSessionId }, true).then(r => {
+      const claimApi = this.data.treeMode ? '/api/xmas-card/tree-claim-code' : '/api/xmas-card/claim-code';
+      C.req(claimApi, { routeSessionId: info.routeSessionId }, true).then(r => {
         if (this._gone || this.data.info.runKey !== info.runKey) return;
         this.setData({ busy: false });
         if (r._err !== undefined || !r.code || String(r.routeSessionId) !== String(info.routeSessionId) || String(r.topicId) !== String(info.topicId)) {
@@ -229,7 +262,9 @@ Component({
       if (this._img) return Promise.resolve(this._img);
       this.setData({ busy: true });
       const S = W / CARD_PX, P = 12, IN = CARD_PX - P * 2, GAP = 4, CELL = (IN - GAP * 2) / 3, GT = P + 32 + 12, MY = GT + CELL * 2 + GAP + 12 + 8;
-      const H = Math.round((MY + 8 + P) * S), shelf = this.data.shelf;
+      const H = Math.round((MY + 8 + P) * S);
+      const tm = this.data.treeMode;
+      const list = tm ? this.data.treeCards : this.data.shelf;
       return new Promise((resolve, reject) => {
         this.createSelectorQuery().select('#ceCanvas').fields({ node: true }).exec((res) => {
           const cv = res && res[0] && res[0].node;
@@ -237,17 +272,26 @@ Component({
           cv.width = W; cv.height = H;
           const x = cv.getContext('2d');
           const load = (src) => new Promise((ok) => { if (!src) { ok(null); return; } const im = cv.createImage(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
-          Promise.all([load(this.data.logo)].concat(shelf.map((it) => load(it.got ? it.hero : '')))).then(([logo, ...ims]) => {
+          Promise.all([load(this.data.logo)].concat(list.map((it) => load(it.got ? (tm ? it.img : it.hero) : '')))).then(([logo, ...ims]) => {
             if (ims.some(im => !im)) { reject(new Error('item image')); return; }
             x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H); /* ds-ok 分享白卡(同 .xp-card),canvas 读不到 CSS token */
             if (logo) { const lw = 64 * S, lh = Math.min(32 * S, lw * logo.height / logo.width); x.drawImage(logo, P * S, (P + 16) * S - lh / 2, lw, lh); }
             x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = '#111111'; /* ds-ok 同 --xp-ink */
-            x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; x.fillText('六件拾得', (P + 72) * S, (P + 16) * S);
-            x.textAlign = 'right'; x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; x.fillText(this.data.got + ' / 6', (CARD_PX - P) * S, (P + 16) * S);
-            shelf.forEach((it, i) => {
-              const cx = (P + (i % 3) * (CELL + GAP)) * S, cy = (GT + Math.floor(i / 3) * (CELL + GAP)) * S, cw = CELL * S;
+            x.font = '700 ' + Math.round(18 * S) + 'px sans-serif'; x.fillText(tm ? '五棵圣诞树' : '六件拾得', (P + 72) * S, (P + 16) * S);
+            x.textAlign = 'right'; x.font = '700 ' + Math.round(15 * S) + 'px sans-serif'; x.fillText(tm ? (this.data.treeGot + ' / 5') : (this.data.got + ' / 6'), (CARD_PX - P) * S, (P + 16) * S);
+            list.forEach((it, i) => {
+              const row = Math.floor(i / 3), col = i % 3;
+              const offset = tm && row === 1 ? (CELL + GAP) / 2 : 0;
+              const cx = (P + offset + col * (CELL + GAP)) * S, cy = (GT + row * (CELL + GAP)) * S, cw = CELL * S;
               x.fillStyle = it.got ? '#0B0F21' : '#2C2F3A'; x.fillRect(cx, cy, cw, cw); /* ds-ok 同原型分享格底色 */
-              if (ims[i]) x.drawImage(ims[i], cx, cy, cw, cw);
+              if (ims[i]) {
+                if (tm && it.hasPhoto) {
+                  const im = ims[i], r = Math.max(cw / im.width, cw / im.height), dw = im.width * r, dh = im.height * r;
+                  x.save(); x.beginPath(); x.rect(cx, cy, cw, cw); x.clip();
+                  x.drawImage(im, cx + (cw - dw) / 2, cy + (cw - dh) / 2, dw, dh);
+                  x.restore();
+                } else x.drawImage(ims[i], cx, cy, cw, cw);
+              }
             });
             x.fillStyle = '#6B6B70'; x.font = Math.round(11 * S) + 'px sans-serif'; x.textAlign = 'left'; x.fillText(this.data.meta, P * S, MY * S); /* ds-ok 同 --xp-sub */
             if (this.data.km) { x.textAlign = 'right'; x.fillText(this.data.km + ' 公里', (CARD_PX - P) * S, MY * S); }

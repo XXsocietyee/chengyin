@@ -1213,7 +1213,7 @@ Page({
         show: true,
         cover: (this.data.coverImages && this.data.coverImages[0]) || info.imgUrl || '',
         name: info.name || '',
-        kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '通行证',
+        kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '主题门票',
         untilText: win.untilText, daysText: win.daysText, line: win.line,
       },
     });
@@ -1932,6 +1932,24 @@ Page({
     const checked = !!(e && e.detail && e.detail.checked);
     if (!checked) this._hostShareConsentReady = false;
     this.setData({ selfPlayConsentChecked: checked, selfPlayConsentError: '', selfPlayConsentHint: '' });
+  },
+
+  onBuySheetTouchStart(e) {
+    const t = e && e.touches && e.touches[0];
+    this._buyDragY = t ? t.clientY : null;
+    this._buyDragDelta = 0;
+  },
+  onBuySheetTouchMove(e) {
+    if (this._buyDragY == null) return;
+    const t = e && e.touches && e.touches[0];
+    if (!t) return;
+    this._buyDragDelta = t.clientY - this._buyDragY;
+  },
+  onBuySheetTouchEnd() {
+    const dy = this._buyDragDelta || 0;
+    this._buyDragY = null;
+    this._buyDragDelta = 0;
+    if (dy >= 70) this.onSelfPlayCancel();
   },
 
   onSelfPlayCancel() {

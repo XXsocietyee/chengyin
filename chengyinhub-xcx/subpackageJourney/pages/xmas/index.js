@@ -24,7 +24,9 @@ Page({
     if (!this.data.ready) setTimeout(() => this.setData({ ready: true }), 16)
   },
   onShow() {
-    this.setData({ cities: picker.listedCities(picker.readCol()).map((c, i) => Object.assign(c, { bad: !!(this.data.cities[i] && this.data.cities[i].bad) })) })
+    const sync = () => this.setData({ cities: picker.listedCities(picker.readCol()).map((c, i) => Object.assign(c, { bad: !!(this.data.cities[i] && this.data.cities[i].bad) })) })
+    sync()
+    picker.loadRemoteCatalog((changed) => { if (changed) sync() })
   },
   onCoverError() { this.setData({ coverBad: true }) },
   /** 城市照片加载失败:撤掉坏图,露出毛衣底(原型 .xcs__knit) */

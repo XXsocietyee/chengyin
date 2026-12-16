@@ -132,10 +132,16 @@ function slotModel(items, capacity) {
   return out;
 }
 
-/** 圣诞颂歌六格 → 背包格子 / 详情同一形状(效果:钥匙 / 收藏;来自:拾到的地方 · 时间) */
-function carolSlots(carol) {
-  return toList(carol && carol.bag).map((it) => ({ id: it.id, name: it.name, carol: true, delay: it.delay, content: it.line, disabledReason: it.hint || '',
+const SH_CAMERA_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/camera-3d.png';
+/** 圣诞颂歌六格 → 背包格子 / 详情同一形状(效果:钥匙 / 收藏;来自:拾到的地方 · 时间);上海线首位配发 3D 胶片相机 */
+function carolSlots(carol, city) {
+  const list = toList(carol && carol.bag).map((it) => ({ id: it.id, name: it.name, carol: true, delay: it.delay, content: it.line, disabledReason: it.hint || '',
     effectText: it.kind === 'key' ? '钥匙' : '收藏', slotCost: 1, from: it.from || '路上', canDiscard: it.kind !== 'key', canUse: false }));
+  if (String(city || '').indexOf('上海') >= 0 || (carol && carol.shCamera)) {
+    list.unshift({ id: 'sh-camera', name: '胶片相机', art: SH_CAMERA_ART, content: '沿途看到神秘圣诞树时取出拍摄，自动比对 5 棵目标圣诞树并点亮图鉴。',
+      disabledReason: '', effectText: '拍摄神秘圣诞树', slotCost: 0, from: '开局配发', canDiscard: false, canUse: true });
+  }
+  return list;
 }
 if (typeof Component === 'function') Component({
   options: { multipleSlots: true },
@@ -157,7 +163,7 @@ if (typeof Component === 'function') Component({
   observers: {
     'bag, lookClass, nodes, city': function (bag, lookClass, nodes, city) {
       const carol = this.data.carol;
-      const b = carol ? Object.assign({}, bag, { items: carolSlots(carol), capacity: carol.cap, used: carol.used }) : (bag || {});
+      const b = carol ? Object.assign({}, bag, { items: carolSlots(carol, city), capacity: carol.cap, used: carol.used }) : (bag || {});
       const items = toList(b.items);
       const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];

@@ -1,9 +1,9 @@
-<view class="ck {{show ? 'is-on' : ''}}" aria-hidden="{{!show}}">
+<view class="ck {{show ? 'is-on' : ''}}" catchtouchmove="noop" aria-hidden="{{!show}}">
   <view class="ck__nav" style="height: {{topInset}}px;">
     <view class="ck__back" bindtap="onBack" aria-role="button" aria-label="返回" hover-class="ck-pressed" hover-stay-time="80"><view class="ck__chev"></view></view>
     <text class="ck__title">确认订单</text>
   </view>
-  <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="ck__body" style="margin-top: {{topInset}}px;">
+  <scroll-view scroll-y show-scrollbar="{{false}}" class="ck__body" style="margin-top: {{topInset}}px; height: calc(100% - {{topInset}}px);">
     <!-- 1 主题封面卡（360rpx 适中比例） -->
     <view class="ck__hero-card">
       <image wx:if="{{cover}}" class="ck__hero" src="{{cover}}" mode="aspectFill" />

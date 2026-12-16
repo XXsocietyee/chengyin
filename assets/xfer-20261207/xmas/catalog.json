@@ -1,0 +1,64 @@
+{
+  "version": "2026-12-16-sh-v2",
+  "cities": [
+    {
+      "id": "sh",
+      "name": "上海",
+      "blurb": "从静安嘉里中心北二门出发，经 Assemble、静安寺久光步行街与愚园路，一路寻齐 5 棵神秘圣诞树到 CP 静安东门",
+      "best": "16:00 出发，天黑后静安寺与愚园路的灯更亮",
+      "cover": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/sh-bg-1.jpg",
+      "trees": [
+        { "id": "sh-d-1", "n": "JAKC 静安嘉里中心北二门", "lng": 121.45032, "lat": 31.22386, "addr": "静安区南京西路1515号静安嘉里中心北二门", "paid": 0 },
+        { "id": "sh-d-2", "n": "Assemble · 静安寺久光步行街", "lng": 121.44720, "lat": 31.22345, "addr": "静安寺与久光百货中间步行街", "paid": 0 },
+        { "id": "sh-d-3", "n": "CP 静安东门", "lng": 121.44615, "lat": 31.22542, "addr": "静安区愚园路68号 CP 静安东门", "paid": 0 }
+      ],
+      "routes": [
+        {
+          "id": "sh-d",
+          "topicId": 9920001,
+          "name": "静安嘉里中心到 CP 静安",
+          "km": 1.1,
+          "mins": 18,
+          "story": 120,
+          "from": "JAKC 静安嘉里中心店北二门",
+          "how": "地铁2/7/14号线静安寺站",
+          "start": [121.45032, 31.22386],
+          "stops": [0, 1, 2],
+          "photos": 5,
+          "fit": "沿路寻找 5 棵神秘圣诞树 · 集齐可兑换千元礼品",
+          "paid": [],
+          "old": 0,
+          "rest": 3,
+          "cold": "",
+          "line": [
+            [121.45032, 31.22386],
+            [121.44910, 31.22360],
+            [121.44720, 31.22345],
+            [121.44635, 31.22430],
+            [121.44615, 31.22542]
+          ]
+        }
+      ],
+      "huntPrize": "集齐 5 棵圣诞树，即可兑换千元礼品",
+      "huntTrees": [
+        { "id": "sh-t1", "img": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-1.png" },
+        { "id": "sh-t2", "img": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-2.png" },
+        { "id": "sh-t3", "img": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-3.png" },
+        { "id": "sh-t4", "img": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-4.png" },
+        { "id": "sh-t5", "img": "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-5.png" }
+      ]
+    }
+  ],
+  "book": {
+    "cities": {
+      "sh": {
+        "bt": "16:00 出发，天黑后静安寺与愚园路的灯更亮",
+        "t": {
+          "sh-d-1": ["JAKC 静安嘉里中心北二门", "", 0, 0, ""],
+          "sh-d-2": ["Assemble · 静安寺久光步行街", "", 0, 0, ""],
+          "sh-d-3": ["CP 静安东门", "", 0, 0, ""]
+        }
+      }
+    }
+  }
+}
