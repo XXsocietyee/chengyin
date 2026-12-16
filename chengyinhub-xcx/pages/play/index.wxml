@@ -972,7 +972,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <cy-btn variant="secondary" style="flex:1" bindtap="closeChapStory">回到卡片</cy-btn>
       <cy-btn variant="primary" style="flex:1" bindtap="heroEnter">{{hero.node.perkOnly ? (hero.node.done ? '查看权益' : '我已到店') : (hero.node.playName ? '开始 · ' + hero.node.playName : '到店打卡')}}</cy-btn>
     </view>
-    <page-container wx:if="{{!shopNpc.show}}" show="{{chapStory.show}}" duration="{{0}}" overlay="{{false}}" bind:afterleave="onStoryNativeBack" />
+    <page-container wx:if="{{!shopNpc.show}}" show="{{chapStory.show}}" duration="{{0}}" overlay="{{false}}" custom-style="width:0;height:0;background:transparent;pointer-events:none" bind:afterleave="onStoryNativeBack" />
   </view>
 
   <!-- ④ 店铺分身对话。形象居中占屏幕上半,开场问候是居中大字,点输入框就让位给消息流。
@@ -1033,7 +1033,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <view class="fx-npc__send {{shopNpc.input ? '' : 'is-off'}}" bindtap="sendShopNpc"
             aria-role="button" aria-label="发送" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="arrow-right" size="30" /></view>
     </view>
-    <page-container show="{{shopNpc.show}}" duration="{{0}}" overlay="{{false}}" bind:afterleave="onShopNpcNativeBack" />
+    <page-container show="{{shopNpc.show}}" duration="{{0}}" overlay="{{false}}" custom-style="width:0;height:0;background:transparent;pointer-events:none" bind:afterleave="onShopNpcNativeBack" />
   </view>
 
 
