@@ -288,6 +288,7 @@ function methods() {
       this._carolTreesAutoTried = true;
       let seen = {};
       try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
+      if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
       if (seen[String(d.topicId || 'sh')]) return;
       this.setData({ carolTreesShow: true });
     },
