@@ -305,7 +305,7 @@ function methods() {
       if (!ch.id || Number(ch.id) !== Number(this.data.topicId) + 10) { this._carolLead = false; return }
       const nodes = this.data.nodes || []
       if (nodes.some((n) => n && n.done && sameId(n.chapterId, ch.id))) { this._carolLead = false; return }
-      const hit = (Array.isArray(ch.blocks) ? ch.blocks : []).find((b) => b && typeof b.voice === 'string' && /\/xmas-narr-1-91bcda-s1\.m4a(?:\?|$)/.test(b.voice.trim()))
+      const hit = (Array.isArray(ch.blocks) ? ch.blocks : []).find((b) => b && typeof b.voice === 'string' && /\/xmas-narr-1-91bcda-s1(?:-80k)?\.m4a(?:\?|$)/.test(b.voice.trim()))
       if (!hit) return
       const raw = hit.voice.trim()
       const url = /^http:\/\//.test(raw) ? raw.replace(/^http:/, 'https:') : raw
@@ -325,7 +325,7 @@ function methods() {
       if (this._carolLead && tracks.length) {
         this._carolLead = false
         // opening-v2 已播过同一混音的前 10.1 秒，只接这一版首章。
-        if (!again && /\/xmas-narr-1-91bcda-s1\.m4a(?:\?|$)/.test(tracks[0].url)) tracks[0].startTime = 10.1
+        if (!again && /\/xmas-narr-1-91bcda-s1(?:-80k)?\.m4a(?:\?|$)/.test(tracks[0].url)) tracks[0].startTime = 10.1
       }
       return [tracks, again]
     },

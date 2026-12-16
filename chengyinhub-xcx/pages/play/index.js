@@ -687,7 +687,7 @@ Page({
     if (options.entry === 'ticket' && xmasPlay.isCarol(options.topicId) && sound.voiceOn && typeof getCurrentPages === 'function') {
       // navigateTo 的 success 可能晚于新页 onReady，首章同步取上一页的开场状态。
       const stack = getCurrentPages(), wallet = stack[stack.length - 2];
-      this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember); if (this._carolLead) this._narration().reveal([{ key: String(Number(options.topicId) + 10) + '|carol-lead', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1.m4a', startTime: 10.1 }]);
+      this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember); if (this._carolLead) this._narration().reveal([{ key: String(Number(options.topicId) + 10) + '|carol-lead', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1-80k.m4a', startTime: 10.1 }]);
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
