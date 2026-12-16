@@ -704,7 +704,7 @@ public class XmasCardClaimApplication {
                     && Boolean.TRUE.equals(prevItems.get(matchedIdx - 1).get("passed"));
             Map<String, Object> after = new LinkedHashMap<>();
             after.put("treeIndex", matchedIdx);
-            after.put("photo", url);
+            after.put("photo", canonicalPhotoRef(url));
             after.put("confidence", res.getConfidence());
             record(mine, SH_TREE_DOMAIN, SH_TREE_PASS, TARGET, mine.run.getId(),
                     "xmas-sh-tree-" + matchedIdx, JSON.toJSONString(after));
@@ -761,7 +761,7 @@ public class XmasCardClaimApplication {
                 if (after == null) continue;
                 Integer idx = after.getInteger("treeIndex");
                 if (idx != null && idx >= 1 && idx <= SH_TREE_COUNT) {
-                    passed.putIfAbsent(idx, after.getString("photo") == null ? "" : after.getString("photo"));
+                    passed.putIfAbsent(idx, freshPhotoUrl(after.getString("photo")));
                 }
             }
         }
@@ -780,6 +780,25 @@ public class XmasCardClaimApplication {
         out.put("done", passed.size() >= SH_TREE_COUNT);
         out.put("items", items);
         return out;
+    }
+
+    /** 去掉可能过期的 OSS 临时签名参数，落库只存规范路径/地址。 */
+    private static String canonicalPhotoRef(String url) {
+        if (url == null) return "";
+        int q = url.indexOf('?');
+        return q > 0 ? url.substring(0, q) : url;
+    }
+
+    /** 回读实拍图：若是站内 OSS 私有对象 key 则动态重签，避免隔天或 2 小时后结局白卡裂图。 */
+    private String freshPhotoUrl(String stored) {
+        if (stored == null || stored.isEmpty()) return "";
+        if (stored.startsWith("http://") || stored.startsWith("https://")) return stored;
+        try {
+            String signed = presign.apply(stored);
+            return (signed != null && !signed.isEmpty()) ? signed : stored;
+        } catch (RuntimeException e) {
+            return stored;
+        }
     }
 
     /** 本人的这一局 + 圣诞主题;不对就回错误。 */

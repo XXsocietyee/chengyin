@@ -79,6 +79,7 @@ Component({
     detached() {
       this._gone = true;
       clearTimeout(this._kt);
+      clearTimeout(this._camGuardT);
       (this._timers || []).forEach(clearTimeout);
     },
   },
@@ -208,6 +209,8 @@ Component({
     },
     openCamera(treeIdx) {
       const idx = Number(treeIdx || 0);
+      this._camSeq = (this._camSeq || 0) + 1;
+      clearTimeout(this._camGuardT);
       this.setData({
         cam: {
           show: true,
@@ -230,6 +233,8 @@ Component({
       if (!photoUrl || this._gone) return;
       const runId = this.data.routeSessionId;
       const idx = Number((this.data.cam && this.data.cam.idx) || 0);
+      const seq = (this._camSeq = (this._camSeq || 0) + 1);
+      clearTimeout(this._camGuardT);
       this.setData({ 'cam.judging': true, 'cam.url': photoUrl, 'cam.flagged': false, 'cam.degraded': false, 'cam.reason': '' });
       if (!runId) {
         const hitIdx = idx || 1;
@@ -237,14 +242,20 @@ Component({
         this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.reason': '识别通过 · 已点亮神秘树 #' + hitIdx });
         return;
       }
+      // 弱网/电梯断网超时兜底：25s 无回包自动复位 judging，保留已拍图可直接重提
+      this._camGuardT = setTimeout(() => {
+        if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.judging)) return;
+        this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络超时，请换个信号好的地方再试' });
+      }, 25000);
       C.req('/api/xmas-card/tree-verify', { routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }).then((res) => {
-        if (this._gone) return;
+        clearTimeout(this._camGuardT);
+        if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.show)) return;
         if (!res || res._err) {
-          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络开小差了，请稍后再拍一次' });
+          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络开小差了，请稍后再试' });
           return;
         }
         if (res.degraded) {
-          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': res.reason || '识别服务暂时繁忙，请稍后再拍一次' });
+          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': res.reason || '识别服务暂时繁忙，请稍后再试' });
           return;
         }
         if (res.pass) {
@@ -257,6 +268,8 @@ Component({
       });
     },
     onCamClose() {
+      this._camSeq = (this._camSeq || 0) + 1;
+      clearTimeout(this._camGuardT);
       this.setData({ 'cam.show': false, 'cam.judging': false });
       this._refresh();
     },
