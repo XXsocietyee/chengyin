@@ -166,7 +166,6 @@
   <view class="wl-burst {{entering && !carolStage ? 'wl-burst--go' : ''}}" wx:if="{{walletState === 'ready'}}"></view>
   <view wx:if="{{carolStage}}" class="sky sky-cover">
     <view wx:if="{{carolStage === 2}}" class="sky frost" style="animation-play-state:{{skyPaused ? 'paused' : 'running'}}" aria-hidden="true">★</view>
-    <view wx:if="{{carolStage < 4}}" class="sky-control" aria-role="button" hover-class="cy-pressed" hover-stay-time="80" bindtap="toggleCarol">{{skyPaused ? '继续' : '暂停'}}</view>
   </view>
 </view>
 </view>

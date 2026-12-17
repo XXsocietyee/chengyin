@@ -35,6 +35,7 @@ Component({
   },
   data: {
     keep: false,
+    popOn: false,
     kicker: '支线任务 · 0 / 5',
     title: '寻找 5 棵神秘圣诞树',
     body: DEFAULT_PRIZE + '。位置保密，随时可在背包「任务」中查看并拍摄。',
@@ -50,12 +51,20 @@ Component({
   observers: {
     show(v) {
       if (this.data.inline) return;
+      clearTimeout(this._pt);
       if (v) {
         this.setData({ keep: true });
         this._refresh();
         this._loadRemote();
         this._syncServer();
-      } else if (this.data.keep) {
+        // 开局自动弹:等章节入场、转场与返回守卫都落定再弹(真机上同一刻叠加会让整页点不动)
+        const wait = this._opened ? 0 : 1200;
+        this._opened = true;
+        this._pt = setTimeout(() => { if (!this._gone && this.data.show) this.setData({ popOn: true }); }, wait);
+      } else {
+        if (this.data.popOn) this.setData({ popOn: false });
+      }
+      if (!v && this.data.keep) {
         clearTimeout(this._kt);
         this._kt = setTimeout(() => { if (!this._gone && !this.data.show) this.setData({ keep: false }); }, this.data.reducedMotion ? 0 : 280);
       }
@@ -79,6 +88,7 @@ Component({
     detached() {
       this._gone = true;
       clearTimeout(this._kt);
+      clearTimeout(this._pt);
       clearTimeout(this._camGuardT);
       (this._timers || []).forEach(clearTimeout);
     },
