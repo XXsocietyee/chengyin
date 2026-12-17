@@ -309,6 +309,17 @@ function methods() {
         || d.carolFilm || d.carolNotice || d.carolWaiting || this._carolPicking || d.pSheet || d.showFinish || on(d.xmasFinale) || on(d.album) || d.storyMap || d.screen === 'gamePlay');
     },
     openCarolTrees() { this.setData({ carolTreesShow: true }); },
+    /** 1.06 业主:背包「胶片相机 → 使用」= 收起背包,打开取景。这一站正等着拍照就开这一站的取景,否则开寻树相机 */
+    onBagCamera() {
+      if (this.closeThemeBackpack) this.closeThemeBackpack();
+      setTimeout(() => {
+        if (this._playDisposed) return;
+        const pk = this.data.playKit || {}, k = pk.kit || {};
+        if (pk.cam && !k.passed && !k.finished && !k.done && this.openKitStart) { this.openKitStart({ currentTarget: { dataset: { origin: 'card' } } }); return; }
+        const c = this.selectComponent('#carolTrees');
+        if (c && c.openCamera) c.openCamera(0);
+      }, 360);
+    },
     closeCarolTrees() { this.setData({ carolTreesShow: false }); },
     closeXmasFinale() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.stop();

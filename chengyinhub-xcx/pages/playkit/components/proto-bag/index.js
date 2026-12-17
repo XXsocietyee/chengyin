@@ -222,6 +222,7 @@ if (typeof Component === 'function') Component({
       const d = e.currentTarget.dataset;
       if (this.data.busy || !d.operation) return;
       if (d.operation === 'KEEP') return this.backToBag();
+      if (d.operation === 'USE' && d.id === 'sh-camera') { this.setData({ detail: null }); this.triggerEvent('camera', {}); return; }   // 1.06 业主:背包里的胶片相机「使用」= 打开取景
       const carolItem = this.data.detail && this.data.detail.carol;
       if (this.data.detail) this.setData({ detail: null });
       if (carolItem) { this.triggerEvent('carol', { id: d.id }); return; }   /* 圣诞颂歌:丢弃交给 carol-pick(丢下也算找到过;钥匙没有丢弃) */
