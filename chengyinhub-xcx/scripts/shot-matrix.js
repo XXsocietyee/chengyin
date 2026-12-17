@@ -690,11 +690,12 @@ const countBy = (pred) => SHOTS.filter(pred).length;
 // 2026-11-22 业主拍板 E:孤儿页「我的模板」(旧会员分包页)删除,D27(P0 setData)退场:total 356→355、P0 130→129、actionable 336→335(P0 124→123)、D 48→47、setData 184→183;blocked 与已验 fixture 不变。
 // 2026-11-24 调音台:新增 F203(playkit-mixer 填充态,setData 一行),total 355→356、P1 217→218、actionable P1 210→211 / total 335→336、F 112→113、setData 183→184。
 // 2026-12-07 xfer/xmas:新增 F317 / F318 圣诞寻树两页(P1 real-data normal),total 357→359、P1 219→221、actionable P1 212→214 / total 337→339、F 114→116、real-data 56→58。
+// 2026-12-17 业主「那个主题选择页不该出现」:C64(pages/topic/tickets 票夹叠卡,P1 setData)随页删除:total 360→359、P1 222→221、actionable P1 215→214 / total 340→339、C 58→57、setData 186→185。
 const STATS = {
-  "total": 360,
+  "total": 359,
   "byPriority": {
     "P0": 129,
-    "P1": 222,
+    "P1": 221,
     "P2": 9
   },
   "blockedByPriority": {
@@ -704,21 +705,21 @@ const STATS = {
   },
   "actionable": {
     "P0": 123,
-    "P1": 215,
+    "P1": 214,
     "P2": 2,
-    "total": 340
+    "total": 339
   },
   "blocked": 20,
   "domains": {
     "A": 48,
     "B": 70,
-    "C": 58,
+    "C": 57,
     "D": 47,
     "E": 21,
     "F": 116
   },
   "control": {
-    "setData": 186,
+    "setData": 185,
     "identity+setData": 110,
     "real-data": 58,
     "real-device": 6

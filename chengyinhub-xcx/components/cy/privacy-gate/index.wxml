@@ -1,5 +1,4 @@
 <!-- 真弹窗:页内组件 + wx:if,不压页面栈。待决策态强制闸 ⇒ mask 不可关、无关闭叉。 -->
-<!-- 2026-12-17 业主审过 Revolut 式原型 -->
 <cy-scene-sheet
   wx:if="{{show}}"
   show="{{true}}"
