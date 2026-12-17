@@ -251,7 +251,6 @@
 .sky-cover { z-index: var(--cy-z-sticky); }
 .sky-film { opacity: 0; transition: opacity .9s ease-in-out; }
 .sky-live { opacity: 1; }
-.sky-control { position: absolute; right: 32rpx; bottom: calc(40rpx + env(safe-area-inset-bottom)); width: 112rpx; line-height: 88rpx; text-align: center; font-size: var(--cy-font-caption); color: white; background: rgba(0,0,0,.45); border-radius: 44rpx; transition: var(--cy-tr-press); } /* ds-ok */
 .sky-4 .sky-cover { background: #000; } /* ds-ok */
 .sky-2 .signup-scrim, .sky-3 .signup-scrim, .sky-3 .wl-start, .sky-3 .wl-nav, .sky-3 .team-entry, .sky-1 .wl-start, .sky-2 .wl-start, .sky-1 .wl-nav, .sky-2 .wl-nav, .sky-1 .team-entry, .sky-2 .team-entry, .sky-2 .deck, .sky-2 .gdeck, .sky-3 .deck, .sky-3 .gdeck { opacity: 0; transition: opacity .86s; }
 .sky-2 .deck, .sky-2 .gdeck { filter: blur(18rpx); transform: scale(1.09); transition: opacity 1s, filter 1s, transform 1s; }
