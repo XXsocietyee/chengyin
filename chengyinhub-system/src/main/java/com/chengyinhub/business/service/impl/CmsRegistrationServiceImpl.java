@@ -623,9 +623,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             // 促销指纹闸:与报价重算比对,不等即 409(在建任何行之前)。
             assertMarketingSign(marketingSign, priced.marketing);
         }
+        boolean promoApplied = false;
         if (parentOrderNo == null && promoCode != null) {
             BigDecimal promoPay = applyPromoCap(payableAmount, promoCode);
             if (promoPay.compareTo(payableAmount) < 0) {
+                promoApplied = true;
                 discountAmount = money(originalAmount.subtract(promoPay));
                 payableAmount = promoPay;
                 pointUsed = 0;
@@ -783,6 +785,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         //11-12. 扣用户积分 + 记流水
         deductPointsAndLog(memberId, userPoint, pointUsed, ownerType, registration.getId());
 
+        registration.setPromoCodeApplied(promoApplied);
         return registration;
     }
 
@@ -907,9 +910,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         BigDecimal finalOrderPointDeduct = order.pointDeductAmount;
         BigDecimal finalOrderPointPay = order.pointPaymentAmount;
         BigDecimal finalOrderDiscount = money(priced.memberDiscount).add(amountOf(priced.marketing));
+        boolean promoApplied = false;
         if (promoCode != null) {
             BigDecimal promoPay = applyPromoCap(finalOrderPayable, promoCode);
             if (promoPay.compareTo(finalOrderPayable) < 0) {
+                promoApplied = true;
                 finalOrderDiscount = money(orderTotal.subtract(promoPay));
                 finalOrderPayable = promoPay;
                 finalOrderWechat = promoPay;
@@ -963,6 +968,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
 
         // 4) 积分扣减:整单一次,挂在首单
         deductPointsAndLog(memberId, userPoint, finalOrderPointUsed, ownerType, first.getId());
+        first.setPromoCodeApplied(promoApplied);
         return allCreated;
     }
 
@@ -1045,7 +1051,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         BigDecimal originalPrice = topic.getSelfPlayPrice();
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
-        if (promoCode != null) {
+        // 价格本来就不高于一口价(含通行证覆盖 / 免费主题的 0 元)⇒ 码不起作用,不套用也不核销。
+        boolean promoApplied = promoLowers(price, promoCode);
+        if (promoApplied) {
             price = applyPromoCap(price, promoCode);
         }
 
@@ -1107,6 +1115,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (passCoverage != null) {
             platformPassService.recordClaim(passCoverage, memberId, topicId, r.getId());
         }
+        r.setPromoCodeApplied(promoApplied);
         return r;
     }
 
@@ -1360,9 +1369,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         BigDecimal couponDeductYuan = BigDecimal.ZERO; // 券为商家核销型，不抵扣报名支付
         BigDecimal payAmount = aggregatePayable.setScale(2, BigDecimal.ROUND_HALF_UP);
         com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw, memberId);
+        boolean promoApplied = false;
         if (promo != null) {
             BigDecimal promoPay = applyPromoCap(payAmount, promo);
             if (promoPay.compareTo(payAmount) < 0) {
+                promoApplied = true;
                 payAmount = promoPay;
                 pointsUsed = 0;
                 pointsDeduct = BigDecimal.ZERO;
@@ -1379,7 +1390,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                 couponDeductYuan, quoteSign,
                 memberDiscountYuan.setScale(2, BigDecimal.ROUND_HALF_UP), clubBenefit.isMember,
                 clubBenefit.prioritySignupEnabled);
-        if (promo != null) {
+        if (promoApplied) {
             result.setPromoCodeApplied(Boolean.TRUE);
             result.setPromoCode(promo.getCode());
             result.setPromoCodePrice(promo.getFixedPrice());
@@ -1447,7 +1458,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                 platformPassCoverage(memberId, topic, freeTopic);
         BigDecimal price = passCoverage != null ? BigDecimal.ZERO : clubBenefit.effectivePrice(originalPrice);
         com.chengyinhub.business.domain.CmsPromoCode promo = resolvePromoCode(promoCodeRaw, memberId);
-        if (promo != null) {
+        boolean promoApplied = promoLowers(price, promo);
+        if (promoApplied) {
             price = applyPromoCap(price, promo);
         }
         if (price.compareTo(BigDecimal.ZERO) > 0) {
@@ -1476,7 +1488,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                 BigDecimal.ZERO.setScale(2, BigDecimal.ROUND_HALF_UP), couponDeductYuan, quoteSign,
                 originalPrice.subtract(price).setScale(2, BigDecimal.ROUND_HALF_UP), clubBenefit.isMember,
                 clubBenefit.prioritySignupEnabled);
-        if (promo != null) {
+        if (promoApplied) {
             result.setPromoCodeApplied(Boolean.TRUE);
             result.setPromoCode(promo.getCode());
             result.setPromoCodePrice(promo.getFixedPrice());
@@ -1801,6 +1813,13 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             throw new IllegalArgumentException("优惠码服务暂不可用");
         }
         return promoCodeService.validateAvailable(rawCode, memberId);
+    }
+
+    /** 优惠码只在「套用前应付」高于一口价时才算用上;不高于(含 0 元)就不套用、不核销。 */
+    private static boolean promoLowers(BigDecimal currentPayAmount, com.chengyinhub.business.domain.CmsPromoCode promo) {
+        if (promo == null || promo.getFixedPrice() == null) return false;
+        BigDecimal current = currentPayAmount == null ? BigDecimal.ZERO : currentPayAmount.setScale(2, BigDecimal.ROUND_HALF_UP);
+        return current.compareTo(promo.getFixedPrice().setScale(2, BigDecimal.ROUND_HALF_UP)) > 0;
     }
 
     private BigDecimal applyPromoCap(BigDecimal currentPayAmount, com.chengyinhub.business.domain.CmsPromoCode promo) {
@@ -2353,7 +2372,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
                     request.getSourceClubId(), request.getSourceChannelCode(), waitlistClaim,
                     request.getOfferCode(), request.getMarketingSign(), promoCode));
         }
-        if (promoCode != null && !created.isEmpty()) {
+        if (promoCode != null && !created.isEmpty() && created.get(0).isPromoCodeApplied()) {
             CmsRegistration primary = created.get(0);
             promoCodeService.consumeOrThrow(promoCode.getCode(), memberId, primary.getId(), primary.getRegistrationNo());
         }
@@ -3888,6 +3907,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (Integer.valueOf(PurchaseKind.EXPLORE_PASS).equals(registration.getPurchaseKind())) {
             perkLedgerService.releaseOnRefund(registrationId, EntitlementInvalidReason.ORGANIZER_CANCEL);
         }
+        restoreNewcomerPromo(registrationId, memberId);
         return true;
     }
 
@@ -4066,6 +4086,17 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         // [P0-15] 释放 ③ 权益容量 —— 与 cancelRegistration 同理:预占在建单,弃单不放 = 永久占坑。
         // 弃单关单是**定时任务**路径,静默失效在这里最危险:没人会发现容量在慢慢漏光。
         perkLedgerService.releaseOnRefund(r.getId(), releaseReason);
+        restoreNewcomerPromo(r.getId(), r.getMemberId());
+    }
+
+    /**
+     * 未支付关单 / 取消:这单下单时核销的新人券退回未使用。只在条件关单成功之后、同一事务内调用;
+     * 已支付单走退款,不经过这里。条件更新(status=1 + 本单 + 本人)保证重复关单只退一次。
+     */
+    private void restoreNewcomerPromo(Long registrationId, Long memberId) {
+        if (promoCodeService != null) {
+            promoCodeService.restoreForUnpaidClose(registrationId, memberId);
+        }
     }
 
     /**

@@ -191,6 +191,14 @@ public class CmsPromoCodeServiceImpl implements ICmsPromoCodeService {
     }
 
     @Override
+    public boolean restoreForUnpaidClose(Long registrationId, Long memberId) {
+        if (registrationId == null || registrationId <= 0 || memberId == null || memberId <= 0) {
+            return false;
+        }
+        return promoCodeMapper.restoreUsedByRegistration(registrationId, memberId) > 0;
+    }
+
+    @Override
     public boolean voidUnused(Long id) {
         if (id == null || id <= 0) {
             return false;

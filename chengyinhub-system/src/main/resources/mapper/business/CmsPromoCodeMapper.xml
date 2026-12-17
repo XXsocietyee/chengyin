@@ -85,6 +85,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and (assigned_member_id is null or assigned_member_id = #{memberId})
     </update>
 
+    <!-- 未支付关单 / 取消时把这单核销掉的新人券退回未使用:只认本单 + 本人的绑定码,
+         status = 1 条件更新,重复关单第二次 0 行(幂等) -->
+    <update id="restoreUsedByRegistration">
+        update cms_promo_code
+        set status = 0,
+            used_member_id = null,
+            used_registration_id = null,
+            used_registration_no = null,
+            used_time = null
+        where used_registration_id = #{registrationId}
+          and status = 1
+          and used_member_id = #{memberId}
+          and assigned_member_id = #{memberId}
+    </update>
+
     <update id="voidUnusedById" parameterType="Long">
         update cms_promo_code
         set status = 2
