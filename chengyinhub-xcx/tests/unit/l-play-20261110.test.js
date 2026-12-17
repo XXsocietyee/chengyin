@@ -236,7 +236,7 @@ test('岔路:分支剧情在流里是入口卡(钥匙插图),点开是居中弹�
   const stage = read('pages/play/play-stage.wxml')
   assert.match(stage, /<view class="lk-popwrap lk-popwrap--branch" wx:if="\{\{playKit\.show && playKit\.pop\}\}"/)
   // 1.06 iPhone 走查:终点「就这样」只抛 verdicttap,弹窗卡内要与故事流 kitblk 同一出口(onKitAreaTap → continueStoryGame)
-  assert.match(stage, /<view class="bp__b chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none"><cy-playkit kit="\{\{playKit\.kit\}\}" show="\{\{true\}\}" inline="\{\{true\}\}" bind:kitaction="onPlayKitAction" \/>/)
+  assert.match(stage, /<view class="bp__b chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" aria-label="\{\{playKit\.kit\.title \|\| '岔路'\}\}"><cy-playkit kit="\{\{playKit\.kit\}\}" show="\{\{true\}\}" inline="\{\{true\}\}" bind:kitaction="onPlayKitAction" \/>/)
   assert.match(stage, /<view class="lk-popwrap lk-popwrap--mo [^"]*" style="--ms:\{\{lkMo\.ms \|\| 1\}\}" wx:if="\{\{kitStart\.show\}\}"/)   // pop-motion 1210:开关动效
   assert.match(stage, /data-mode="embed" bindtap="pickKitMode"[\s\S]*data-mode="full" bindtap="pickKitMode"/)
   assert.match(stage, /bindtap="confirmKitStart"/)
