@@ -63,4 +63,15 @@ function guide(page, err) {
   return true;
 }
 
-module.exports = { freeStart, failKind, ask, guide, GUIDE, OFF_TEXT, TEXT };
+/** 1.05 carol-taps A1:到达被服务端以缺定位(ARRIVE_LOCATION_MISSING 等)拒绝时取一次位置再到达,不在 toast 上打转;
+ *  已开定位就强制重取,没开就走 _locateThen(说明 / 设置引导)。30 秒内只重试一次。返回 true = 已接手 */
+function refix(page, retry, now) {
+  const t = now || Date.now();
+  if (t - (page._arriveFixAt || 0) < 30000) return false;
+  page._arriveFixAt = t;
+  if (page.data.gpsOk) page._relocateForced(retry);
+  else { page._loc = null; page._locateThen(retry); }
+  return true;
+}
+
+module.exports = { freeStart, failKind, ask, guide, refix, GUIDE, OFF_TEXT, TEXT };

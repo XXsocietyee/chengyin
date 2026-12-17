@@ -243,11 +243,13 @@ function center(c) {
   return { longitude: (Math.min(...lng) + Math.max(...lng)) / 2, latitude: (Math.min(...lat) + Math.max(...lat)) / 2 }
 }
 
-/** 续玩(原型 .xcity__resume):玩家页(xmas-play.js)记下的上一局。cityId 给了就只认这座城的(原型 run.city === city.id)。 */
-function readResume(store, cityId) {
+/** 续玩(原型 .xcity__resume):玩家页(xmas-play.js)记下的上一局。cityId 给了就只认这座城的(原型 run.city === city.id)。
+ *  1.05 carol-taps A11:member 给了就只认这个账号记下的(换号后不显示上个账号的「继续」) */
+function readResume(store, cityId, member) {
   try {
     const v = (store || wx).getStorageSync(RESUME_KEY)
     if (!v || typeof v !== 'object' || !v.topicId) return null
+    if (member !== undefined && String(v.m || '') !== String(member || '')) return null
     for (const c of DATA.cities) {
       if (cityId && c.id !== cityId) continue
       const r = c.routes.find((x) => String(x.topicId) === String(v.topicId))
@@ -256,7 +258,7 @@ function readResume(store, cityId) {
   } catch (e) { /* 读不到就当没有 */ }
   return null
 }
-/** 「重新开始」:清掉续玩记录(原型 XRUN.set(null))。 */
+/** 「不再提示」:清掉本机续玩记录(原型 XRUN.set(null));服务端进度不动。 */
 function clearResume(store) { try { (store || wx).removeStorageSync(RESUME_KEY) } catch (e) { /* 清不掉下次再说 */ } }
 /** 第 N 节(原型 C_NO) */
 const chapterNo = (ci) => '第' + (NO[ci] || String(ci + 1)) + '节'

@@ -192,7 +192,7 @@ function createStoryNarration(opts) {
     }
   }
   function sync() {   // 回前台:悬浮窗上的暂停 / 继续 / 关闭没送到也按真实状态对齐
-    if (!owned()) return;
+    if (!owned()) { if (mgr && current) clear(true); return; }   // 1.05 carol-taps A12:播放器被别的页面接走了,本页转成暂停(点一下就接着念),不显示在念却没声
     const p = mgr.paused;
     if (current && p === true) { switching = false; onBg('Pause'); }
     else if (!current && pausedItem && p === false) onBg('Play');
