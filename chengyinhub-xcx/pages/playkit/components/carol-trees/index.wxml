@@ -19,7 +19,7 @@
     <text wx:if="{{feedback}}" class="ct-fb {{feedbackErr ? 'is-err' : ''}}" aria-live="polite">{{feedback}}</text>
   </view>
 </block>
-<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{show}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{body}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
+<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{body}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
   <view class="ct-grid">
     <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}}">
       <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="aspectFit" />
