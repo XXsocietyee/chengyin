@@ -116,6 +116,12 @@ test('寻树只许现场拍:详情里「拍这棵」开组件取景层(camera-on
   assert.match(read('pages/playkit/components/carol-trees/index.wxml'), /upload-direct camera-only/)
   const c = make(TREES, { routeSessionId: '88', topicId: '9920001' })
   c._refresh()
+  assert.match(c.data.trees[2].look, /金星/)
+  c.data.customTrees = [{ id: 'sh-t3', img: 'x' }]
+  c._refresh()
+  assert.match(c.data.trees[0].look, /金星/, '远端只给 id 时按 id 补外观')
+  c.data.customTrees = null
+  c._refresh()
   c.onPickTree({ currentTarget: { dataset: { id: 'sh-t1', idx: 1 } } })
   assert.equal(c.data.pick, 0)
   assert.equal(calls.length, 0, '点树只看详情,不开相机')
@@ -127,6 +133,8 @@ test('寻树只许现场拍:详情里「拍这棵」开组件取景层(camera-on
   n.onCamUploaded({ detail: { urls: ['https://x/a.jpg'] } })
   assert.equal(n.data.cam.passed, false)
   assert.equal(n.data.cam.reason, '这一局还没连上，稍后再试')
+  assert.equal(n.data.cam.tries, 1, '取景层 tries>0 才摆「还差一点」与理由,判一次记一次')
+  assert.match(read('pages/playkit/components/carol-trees/index.wxml'), /tries="\{\{cam\.tries\}\}" last-reason="\{\{cam\.reason\}\}"/)
 })
 
 test('相机卡 cameraOnly:「从相册选」藏掉、点了也不开相册;其余拍照站不受影响', () => {

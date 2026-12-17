@@ -58,7 +58,7 @@ Component({
     total: 5,
     feedback: '',
     feedbackErr: false,
-    cam: { show: false, idx: 0, title: '拍摄神秘圣诞树', note: '对准神秘圣诞树按下快门，自动核验并点亮图鉴', judging: false, passed: false, flagged: false, degraded: false, verified: false, reason: '', url: '' },
+    cam: { show: false, idx: 0, title: '拍摄神秘圣诞树', note: '对准神秘圣诞树按下快门，自动核验并点亮图鉴', judging: false, passed: false, flagged: false, degraded: false, verified: false, reason: '', url: '', tries: 0 },
   },
   observers: {
     show(v) {
@@ -170,7 +170,7 @@ Component({
       const trees = raw.map((t) => ({
         id: String(t.id),
         img: t.img,
-        look: t.look || t.desc || '',
+        look: t.look || t.desc || (DEFAULT_SH_TREES.find((d) => d.id === String(t.id)) || {}).look || '',   // 远端 catalog 只给 id + 图
         got: !!saved[String(t.id)],
         photo: typeof saved[String(t.id)] === 'string' ? saved[String(t.id)] : '',
         fx: fx[String(t.id)] || '',
@@ -233,6 +233,7 @@ Component({
           verified: false,
           reason: '',
           url: '',
+          tries: 0,
         },
       });
     },
@@ -243,10 +244,11 @@ Component({
       const runId = this.data.routeSessionId;
       const idx = Number((this.data.cam && this.data.cam.idx) || 0);
       const seq = (this._camSeq = (this._camSeq || 0) + 1);
+      const tried = Number((this.data.cam && this.data.cam.tries) || 0) + 1;   // 取景层只在 tries>0 时摆「还差一点」与理由
       clearTimeout(this._camGuardT);
       this.setData({ 'cam.judging': true, 'cam.url': photoUrl, 'cam.flagged': false, 'cam.degraded': false, 'cam.reason': '' });
       if (!runId && !this.data.preview) {
-        this.setData({ 'cam.judging': false, 'cam.flagged': true, 'cam.reason': NO_RUN });
+        this.setData({ 'cam.judging': false, 'cam.flagged': true, 'cam.reason': NO_RUN, 'cam.tries': tried });
         return;
       }
       if (!runId) {
@@ -274,9 +276,9 @@ Component({
         if (res.pass) {
           const hitIdx = Number(res.treeIndex || idx || 1);
           this._playSuccess('sh-t' + hitIdx, photoUrl);
-          this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.reason': res.reason || ('识别通过 · 已点亮神秘树 #' + hitIdx) });
+          this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.tries': tried, 'cam.reason': res.reason || ('识别通过 · 已点亮神秘树 #' + hitIdx) });
         } else {
-          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.reason': res.reason || '不太像那 5 棵神秘圣诞树，靠近拍正面再试试？' });
+          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.tries': tried, 'cam.reason': res.reason || '不太像那 5 棵神秘圣诞树，靠近拍正面再试试？' });
         }
       });
     },
