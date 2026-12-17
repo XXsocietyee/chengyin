@@ -252,6 +252,8 @@ Page({
   /* 这张票点下去去哪:{ url } 能进,{ msg } 要先告诉玩家,{ silent } 页面此刻不该动。
      动画路径在黑场之前先问一遍,过期/取消不用先看完 900ms 黑场才被告知。 */
   _ticketTarget(item, kind) {
+    // 1.06(业主录屏:先进票夹时还没登录完,之后点「开始游戏」一直没反应):开页时未登录('')、现在登上了 —— 不是换号,认下当前账号
+    if (!this._walletOwner && walletOwner()) this._walletOwner = walletOwner();
     if (this._unloaded || this._refreshOnShow || this._walletOwner !== walletOwner()
         || this.data.focusState === 'loading' || this.data.focusState === 'missing') return { silent: true };
     if (!item || !item.id) return { msg: '跳转失败' };
@@ -352,6 +354,8 @@ Page({
     else state = 'empty';
     // PR10 F-W1-12:读失败是因为未登录(无会话 / 401)⇒ 登录引导,不是留白的加载失败
     if (state === 'error' && ((this._topic || {}).login || (this._activity || {}).login)) state = 'login';
+    // 1.06(业主录屏:进票夹先闪「登录后查看票夹」两秒再出票):登录还在途时继续显示加载,不出登录引导
+    if (state === 'login') { try { if (app.getSessionManager && app.getSessionManager().isLoggingIn()) { state = 'loading'; if (!this._loginPending) retryLogin(this, app, this.retryWallet); } } catch (e) { /* 取不到按原样 */ } }
     const previous = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     const previousIndex = previous ? list.findIndex(item => item.wKey === previous.wKey) : -1;
     const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
@@ -402,9 +406,10 @@ Page({
 
   /** 1.06(业主 12-17 录屏:点「开始游戏」没反应、片后黑屏「正在加载」7 秒):开场片下到本机,游玩 / 玩法分包提前下载 */
   _prefetchPlay(list) {
-    if (!this._playPre && typeof wx.loadSubpackage === 'function') {
-      this._playPre = true;
-      ['subpackagePlay', 'subpackagePlaykit'].forEach((name) => { try { wx.loadSubpackage({ name, fail: () => {} }); } catch (e) { /* 进游玩页时照常按需下载 */ } });
+    if (!this._playPre && typeof require.async === 'function') {
+      this._playPre = true;   // 小程序没有 wx.loadSubpackage;require.async 分包里任一文件即触发整个分包下载
+      require.async('../../pages/play/utils/reading-motion.js').catch(() => {});
+      require.async('../../pages/playkit/utils/reading-motion.js').catch(() => {});
     }
     const t = (list || []).find((x) => x && x.wCarol);
     if (!t || this._skyFetch || typeof wx.downloadFile !== 'function') return;

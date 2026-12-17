@@ -76,8 +76,9 @@ test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第�
 test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换)', () => {
   const js = read('pages/play/index.js');
   assert.match(js, /onLoad\(options\) \{\n    this\._loadKit\(\);/);
-  assert.match(js, /wx\.loadSubpackage\(\{ name: 'subpackagePlaykit'/);
+  assert.match(js, /require\.async\('\.\.\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
   const wxml = read('pages/play/index.wxml');
+  assert.ok(wxml.includes('wx:for="{{plim.head(chapterParas, paraLimit)}}"'), '1.06:故事流按 paraLimit 分批画');
   ['<cy-carol-trees wx:if="{{kitReady && carol}}"', '<cy-carol-pick wx:if="{{kitReady && carol', '<cy-chapter-flip wx:if="{{kitReady && chapterFull', 'wx:if="{{kitReady && chapterFull && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
   assert.ok(read('pages/play/theme-backpack.wxml').includes('<proto-bag wx:if="{{kitReady}}"'));
   assert.ok(read('pages/play/play-topbar.wxml').includes('<proto-sheets wx:if="{{kitReady}}"'));

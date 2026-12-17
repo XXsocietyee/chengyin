@@ -2581,3 +2581,6 @@ page { background: var(--cy-color-bg-page); }
 
 /* 1.06:章节门(三棱锥)没放完之前不露正文,避免先见正文再跳出黑底标题 */
 .chfull.is-gated .chfull__scroll { visibility: hidden; }
+
+/* 1.06:外观主题先铺本主题底色(圣诞 #1A2550),世界底图晚到也不先黑两秒 */
+.chfull.is-proto { background-color: var(--lk-bg, #000); }

@@ -187,7 +187,8 @@ const MAP_DARK = playerMapStyle();
 const kitCard = require('./utils/story-kit-card.js');
 const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
-const CAROL_INTRO_HOLD_MS = 3000;   // 1.06:圣诞颂歌出发前页自动前进前停留的时长
+const CAROL_INTRO_HOLD_MS = 3000;
+const PARA_STEP = 16;   // 1.06:故事流一次只画 16 段,滚到离底 2000px 再加(185 段时每次 setData 51ms → 真机点击排队十几秒)
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
@@ -518,7 +519,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    kitReady: false, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -670,7 +671,8 @@ Page({
   },
 
   onLoad(options) {
-    this._loadKit();   // 1.06:分包到齐再画分包组件,不走占位替换(真机上替换后事件接不回页面,弹层关不掉、背包打不开)
+    this._loadKit();
+    this._wrapParaLimit();   // 1.06:分包到齐再画分包组件,不走占位替换(真机上替换后事件接不回页面,弹层关不掉、背包打不开)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -2052,6 +2054,8 @@ Page({
    *  只记方向和位移喂给粒子,显形一律等停下来那一刻(70ms 内没有新的滚动事件)。 */
   onStoryScroll(e) {
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
+    { const d = e && e.detail || {}; const all = (this.data.chapterParas || []).length;   // 1.06:离底不到 3 屏就多画 30 段
+      if (this.data.chapterFull && this.data.paraLimit < all && d.scrollHeight && d.scrollHeight - (d.scrollTop || 0) < 2000) this.setData({ paraLimit: this.data.paraLimit + PARA_STEP }); }
     this._paperNote(e);
     if (this.data.chapterGameAnchor) this.setData({ chapterGameAnchor: '' });
     const now = Date.now();
@@ -8465,15 +8469,32 @@ Page({
     });
   },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
+  /** 1.06:任何一次 setData 要滚到某段(chapterGameAnchor)时,先把那段画出来;换章(新的 chapterParas)时回到只画前 30 段 */
+  _wrapParaLimit() {
+    const raw = this.setData;
+    this.setData = (patch, cb) => {
+      if (patch && (patch.chapterGameAnchor || patch.chapterParas)) {
+        const paras = patch.chapterParas || this.data.chapterParas || [];
+        let lim = patch.chapterParas ? Math.max(PARA_STEP, this._paraKeep || 0) : (this.data.paraLimit || PARA_STEP);
+        const a = String(patch.chapterGameAnchor || '');
+        let need = -1;
+        if (a.indexOf('chapter-block-') === 0) need = Number(a.slice(14));
+        else if (a.indexOf('chapter-game-') === 0) need = paras.findIndex((it) => it && String(it.nodeId) === a.slice(13));
+        if (need >= 0) lim = Math.max(lim, need + 15);
+        if (patch.chapterParas) lim = Math.max(lim, paras.filter((it) => it && it.in).length + 10);   // 读过的段都画出来,续读位置在里面
+        if (lim !== this.data.paraLimit) patch = Object.assign({}, patch, { paraLimit: lim });
+      }
+      return raw.call(this, patch, cb);
+    };
+  },
   /** 1.06:等 subpackagePlaykit 真正下到本机再置 kitReady;分包里的组件(背包 / 章节门 / 寻树 / 拾得 / 边走边听…)只在这之后创建 */
   _loadKit(n) {
     n = n || 0;
     if (this.data.kitReady) return;
     const done = () => { if (!this._playDisposed && !this.data.kitReady) this.setData({ kitReady: true }); };
-    if (typeof wx.loadSubpackage !== 'function') { done(); return; }
-    try {
-      wx.loadSubpackage({ name: 'subpackagePlaykit', success: done, fail: () => { if (n < 3) setTimeout(() => this._loadKit(n + 1), 800); else done(); } });
-    } catch (e) { done(); }
+    if (typeof require.async !== 'function') { done(); return; }
+    // 小程序用 require.async 拉分包(wx.loadSubpackage 是小游戏的 API,小程序里不存在 → 原来直接放行,等于没等)
+    require.async('../playkit/utils/reading-motion.js').then(done, () => { if (n < 3) setTimeout(() => this._loadKit(n + 1), 800); else done(); });
   },
   /** 1.06 体验版诊断(正式版不响应):长按「⋯」弹出此刻开着的层与标志,业主截图回传,定位真机「背包 / 章节点不开、不能滚」 */
   dbgState() {

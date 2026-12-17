@@ -186,7 +186,7 @@ test('切换章节:已铺在流里的章直接滚过去,不关故事流、不换
   assert.equal(page.data.chapterGameAnchor, 'chapter-prior-1')
   assert.equal(page.data.chapterPick.show, false)
   assert.equal(page.onPickChapter({ currentTarget: { dataset: { idx: 2 } } }), true)
-  assert.equal(page.data.chapterGameAnchor, 'chapter-cur')
+  assert.equal(page.data.chapterGameAnchor, 'chapter-prior-1', '1.06 业主:选正在读的这一章只关弹窗,不跳回章首')
   assert.equal(closed, 0)
   assert.equal(page.data.chapter.id, 3)
   assert.equal(page.data.chapterFull, true)

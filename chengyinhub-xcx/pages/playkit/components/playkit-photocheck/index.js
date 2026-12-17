@@ -141,7 +141,8 @@ Component({
       this.setData({ uploadFail: submit ? '提交失败，照片已保留' : '上传失败，请重拍', resubmit: submit, busy: false, sending: false, washed: false, sentPath: submit ? this.data.sentPath : '' });
     },
     show: function (on) {
-      if (on) { if (typeof this._armCam === 'function') this._armCam(); return; }
+      // 1.06(业主真机):第一次之后再开取景卡一直黑 / 占位 —— 上一次的相机报错把 _camErr 永久置上了;每次打开重新来
+      if (on) { this._camErr = false; this._camRetried = false; this._camRetryOnce = false; this._shutterFails = 0; if (typeof this._armCam === 'function') this._armCam(); return; }
       if (typeof this._clearCam === 'function') this._clearCam();
       if (this.data.liveCam || this.data.aim) this.setData({ liveCam: false, aim: false });
       if (typeof this._clearSend === 'function') this._clearSend();
@@ -251,7 +252,7 @@ Component({
         if (now || this.data.reducedMotion) on(); else this._camT = setTimeout(on, CAM_IN_MS);
       });
     },
-    _clearCam() { this._camSeq = (this._camSeq || 0) + 1; if (this._camT) { clearTimeout(this._camT); this._camT = null; } },
+    _clearCam() { this._camSeq = (this._camSeq || 0) + 1; if (this._camT) { clearTimeout(this._camT); this._camT = null; } if (this._camRetryT) { clearTimeout(this._camRetryT); this._camRetryT = null; } },
     /** 卡里此刻是不是实时取景(与 wxml 里挂 <camera> 的条件同一条) */
     _camShown() {
       const d = this.data;
@@ -259,9 +260,15 @@ Component({
     },
     /** 取景卡里的相机起不来(权限被拒 / 设备不支持 / 被占):回落到占位图标,快门照旧走系统相机 / 相册 */
     onCamError() {
-      this._camErr = true;
       this._clearCam();
       if (this.data.liveCam) this.setData({ liveCam: false });
+      // 1.06:上一台相机还没释放完(微信一页只给一台)时新相机会报错 —— 先等 800ms 再挂一次,还不行才落到占位 + 相册
+      if (!this._camRetryOnce && this.data.show && !this.data.inline) {
+        this._camRetryOnce = true;
+        this._camRetryT = setTimeout(() => { this._camRetryT = null; if (this.data.show) this._armCam(true); }, 800);
+        return;
+      }
+      this._camErr = true;
     },
     /**
      * 拍一张 → 预览 → 「提交」才抛给页面走「上传再提交」两步;判定全在服务端。

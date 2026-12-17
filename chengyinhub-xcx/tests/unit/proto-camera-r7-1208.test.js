@@ -129,10 +129,12 @@ test('★开发者工具 / 权限已拒 / 相机报错 / 内嵌:不挂相机,回
   stubWx()
   const pc = makePc()
   pc._armCam()
-  pc.onCamError()
+  pc.onCamError()   // 1.06:第一次报错先等 800ms 重挂一次(上一台相机未释放)
   assert.equal(pc.data.liveCam, false)
+  pc.onCamError()   // 重挂还报错才放弃
   pc._armCam()
-  assert.equal(pc.data.liveCam, false, '报过错就不再挂')
+  assert.equal(pc.data.liveCam, false, '连报两次就不再挂')
+  pc._clearCam()
 
   const inl = makePc({ inline: true })
   inl._armCam()
