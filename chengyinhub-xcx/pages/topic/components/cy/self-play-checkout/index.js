@@ -42,7 +42,7 @@ Component({
     onPay() {
       const v = this.data.view || {};
       if (v.purchased) { this.triggerEvent('play'); return; }
-      if (this.data.loading || v.loading || v.refused) return;
+      if (this.data.loading || this.data.promoLoading || v.loading || v.refused) return;   // 1.05 A8:优惠码 / 新人券核验中价格未定
       if (v.failed) { this.triggerEvent('requote'); return; }
       this.triggerEvent('pay');
     },

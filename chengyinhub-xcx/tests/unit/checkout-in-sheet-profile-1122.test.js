@@ -155,10 +155,16 @@ function answerProfile(requests, { phone, name }) {
   list.success({ code: '200', data: { rows: name ? [{ id: 9, fullName: name, isDefault: 1 }] : [] } });
 }
 
+// 1.05 carol-taps A8:新人券核验在途时支付键挡住;这些用例都是老用户,结算层一开就答「不是新人」
+function settleNewcomer(h) {
+  const q = h.requests.filter((r) => r.url === '/api/coupon/newcomer').pop();
+  if (q) q.success({ code: '200', data: { state: 'ineligible', price: 1 } });
+}
+
 function openWith(h, parts) {
   h.vm._signupParts = parts;
   h.vm._signupProfile = parts.realName && parts.phone ? parts : null;
-  h.vm.onSelfPlayGoCheckout();
+  h.vm.onSelfPlayGoCheckout(); settleNewcomer(h);
 }
 
 test('打开结算层:缺手机号 ⇒ 补全态只要手机号;记 checkout_open(bizType=topic,bizId=主题 id)', () => {
@@ -483,7 +489,7 @@ test('付款时手机号还没绑:即使姓名填好了也不代存、不建单,
 test('没预取过资料就打开结算层:自己读一次;读回前不进补全态,读回后只读行出现姓名与打码手机号', () => {
   const h = loadPage();
   assert.equal(urlCount(h, '/api/user/info'), 0);
-  h.vm.onSelfPlayGoCheckout();
+  h.vm.onSelfPlayGoCheckout(); settleNewcomer(h);
   assert.equal(urlCount(h, '/api/user/info'), 1, '打开结算层发一次资料读取');
   assert.equal(urlCount(h, '/api/user/address/list'), 1);
   assert.equal(h.vm.data.checkout.profile.fill, false, '读回之前不能把资料齐全的人显示成要补');
@@ -496,7 +502,7 @@ test('没预取过资料就打开结算层:自己读一次;读回前不进补全
 
 test('没预取过资料、读回来缺手机号:结算层转成补全态,只要手机号', () => {
   const h = loadPage();
-  h.vm.onSelfPlayGoCheckout();
+  h.vm.onSelfPlayGoCheckout(); settleNewcomer(h);
   answerProfile(h.requests, { phone: '', name: '张三' });
   const v = h.vm.data.checkout.profile;
   assert.equal(v.fill, true); assert.equal(v.needPhone, true); assert.equal(v.needName, false);
@@ -504,7 +510,7 @@ test('没预取过资料、读回来缺手机号:结算层转成补全态,只要
 
 test('资料还在路上就点支付:读回后只建一张单,不弹「还差姓名和手机号」也不跳页;先发的那次读取晚到也不再建单', () => {
   const h = loadPage();
-  h.vm.onSelfPlayGoCheckout();                 // 打开结算层:资料读取在途
+  h.vm.onSelfPlayGoCheckout(); settleNewcomer(h); // 打开结算层:资料读取在途
   const info1 = lastOf(h, '/api/user/info'); const list1 = lastOf(h, '/api/user/address/list');
   readyToPay(h);
   h.vm.onSelfPlayConfirm();                    // 用户手快:支付

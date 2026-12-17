@@ -109,7 +109,9 @@ function cardForRun(runKey, s) { return runKey ? readCards(s).find((c) => c && c
 /** 城市列表「继续」用:哪一个主题、哪张票、走到哪一节、走完没有。 */
 function noteRun(fields, s) {
   if (!fields || !fields.topicId) return;
-  try { store(s).setStorageSync(RESUME_KEY, Object.assign({ t: Date.now() }, fields)); } catch (e) { /* 记不下就不显示「继续」 */ }
+  let m = '';   // 1.05 carol-taps A11:记下是哪个账号的局,城市页只给本人看「继续」
+  try { const a = getApp(); m = String((a.getUserID && a.getUserID()) || ''); } catch (e) { /* 没有 app:不记 */ }
+  try { store(s).setStorageSync(RESUME_KEY, Object.assign({ t: Date.now(), m }, fields)); } catch (e) { /* 记不下就不显示「继续」 */ }
 }
 
 /** 完成层要的全部数据(页面只 setData 这一份)。 */
@@ -263,7 +265,7 @@ function methods() {
       this._xmasNote();
       if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
       toast('已保存，下次从这里接着走');
-      setTimeout(() => wx.navigateBack({ fail() { wx.switchTab({ url: '/pages/index/index' }); } }), 220);
+      setTimeout(() => this.goBackDetail(), 220);   // 1.05 carol-taps A7:先撤返回守卫再走,不再弹「回到主题列表？」
     },
     /** 更多 ·「下一棵树」(原型 → mapPopup;都走完了只提示) */
     xmasNextTree() {

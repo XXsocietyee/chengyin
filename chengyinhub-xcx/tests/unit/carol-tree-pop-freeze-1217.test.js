@@ -50,5 +50,6 @@ test('automatic tree pop waits for the chapter to settle; later opens are immedi
 });
 
 test('ticket wallet opening film has no pause button', () => {
-  assert.ok(!/class="sky-control"/.test(read('subpackageMember/signup/index.wxml')));
+  const w = read('subpackageMember/signup/index.wxml');
+  assert.ok(!/bindtap="toggleCarol"/.test(w) && !/暂停/.test(w), 'no pause / resume control');
 });

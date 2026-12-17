@@ -63,7 +63,7 @@ const chapterCards = require('../utils/chapter-cards.js'); const departNotes = r
 const topicStoryCopy = require('../utils/topic-story-copy.js');
 const stylizedCovers = require('../utils/topic-stylized-covers.js');
 const reviewView = require('../utils/review-view.js');
-const { checkoutView } = require('../utils/checkout-view.js');
+const { checkoutView, playerText } = require('../utils/checkout-view.js');
 const checkoutProfile = require('../utils/checkout-profile.js'); const wxPhoneBind = require('../utils/wx-phone-bind.js'); // 1122:结算层内补姓名/手机号
 const analytics = require('../../../utils/analytics.js');
 const { giftProductId } = require('../utils/gift-entry.js');
@@ -875,23 +875,30 @@ Page({
     this._trackBuy('checkout_open');
     this._loadCheckoutFacts(info.id || this.data.id);
     if (!this._signupParts) this._fillCheckoutProfile(); // 进页预取还没回来/失败:结算层自己再取一次
+    this._newcomerSeq = (this._newcomerSeq || 0) + 1; this._newcomerBusy = false;
     if (!option) this._prefillNewcomer();
   },
 
   /* 新人 1 元券(业主 2026-12-13):还没买过票的新用户进结算页,券码自动填好并用上(没领过就先替他领一张,只限本人);
      读不到 / 不是新人就照旧,玩家可以自己输码。 */
+  /* 1.05 carol-taps A8:领券在途(最多连发 3 个请求)到套上为止,优惠码框写「核验中」、支付键置灰(promoLoading),不按原价先下单。 */
   _prefillNewcomer() {
+    const seq = this._newcomerSeq;
+    const end = (code, price) => this._applyNewcomer(code ? String(code) : '', price, seq);
+    this._newcomerBusy = true;   // 报价回包收「核验中」时看它:领券还没完就留着
+    this.setData({ 'checkout.promoLoading': true });
     app.sendRequest({ url: '/api/coupon/newcomer', method: 'POST', hideLoading: true, silentError: true, data: {},
       success: (res) => {
         const d = res && String(res.code) === '200' ? res.data : null;
-        if (!d || this._unloaded || !this.data.selfPlayCheckoutShow) return;
-        if (d.state === 'claimed' && d.code) { this._applyNewcomer(d.code); return; }
-        if (d.state !== 'eligible') return;
-        app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
-          success: (r) => { const code = r && String(r.code) === '200' && r.data && r.data.code; if (code) this._applyNewcomer(String(code)); },
-          fail: () => this._newcomerMissed() });
+        if (d && d.state === 'eligible') {
+          app.sendRequest({ url: '/api/coupon/newcomer/claim', method: 'POST', hideLoading: true, silentError: true, data: {},
+            success: (r) => { const ok = r && String(r.code) === '200' && r.data; end(ok && r.data.code, ok && r.data.price); },
+            fail: () => { end(); this._newcomerMissed(); } });
+          return;
+        }
+        end(d && d.state === 'claimed' && d.code, d && d.price);
       },
-      fail: () => this._newcomerMissed() });
+      fail: () => { end(); this._newcomerMissed(); } });
   },
   /* 网络没通:优惠码框里说一声,玩家可以自己输码 */
   _newcomerMissed() {
@@ -899,9 +906,16 @@ Page({
     if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied) return;
     this.setData({ 'checkout.promoError': '新人券没取到' });
   },
-  _applyNewcomer(code) {
+  /* 1.05 carol-taps A3 / A9:等不带券的报价回来,本单价格高于券的一口价才套用;免费 / 通票覆盖(¥0)/ 报价被拒都不套,券留给下一单 */
+  _applyNewcomer(code, price, seq) {
+    if (seq !== this._newcomerSeq || this._unloaded || !this.data.selfPlayCheckoutShow) return;   // 结算层关过 / 重开过:这一轮作废
+    const facts = this._checkoutFacts || {};
+    if (code && facts.quoteState === 'loading') { setTimeout(() => this._applyNewcomer(code, price, seq), 300); return; }
+    this._newcomerBusy = false;
+    this.setData({ 'checkout.promoLoading': false });
     const cur = this.data.checkout || {};
-    if (this._unloaded || !this.data.selfPlayCheckoutShow || cur.promoCode || cur.promoApplied || cur.promoLoading) return;   // 玩家已经自己输了码:不覆盖
+    const pay = facts.quoteState === 'ready' && facts.quote ? Number(facts.quote.payAmount) : NaN;
+    if (!code || cur.promoCode || cur.promoApplied || this._selfPlaySubmitting || !(pay > (Number(price) || 0))) return;   // 玩家已经自己输了码 / 已在下单:不覆盖
     this.setData({ 'checkout.promoCode': code }, () => this.onCheckoutPromoApply());
   },
 
@@ -968,9 +982,9 @@ Page({
               this.setData({
                 'checkout.view': checkoutView(facts),
                 'checkout.promoApplied': '',
-                'checkout.promoLoading': false,
+                'checkout.promoLoading': this._newcomerBusy === true,
                 'checkout.promoSuccessText': '',
-                'checkout.promoError': (res.data.promoErrorMsg || res.data.promoMsg || res.msg || '优惠码无效或已使用'),
+                'checkout.promoError': promoText(res.data.promoErrorMsg || res.data.promoMsg || res.msg),
               });
               return;
             }
@@ -985,7 +999,7 @@ Page({
               'checkout.view': checkoutView(facts),
               'checkout.promoApplied': applied,
               'checkout.promoCode': applied || ((this.data.checkout && this.data.checkout.promoCode) || ''),
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': successText,
               'checkout.promoError': '',
             });
@@ -994,14 +1008,14 @@ Page({
           if (isPromoAttempt) {
             this.setData({
               'checkout.promoApplied': '',
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': '',
-              'checkout.promoError': (res && res.msg) || '优惠码无效或已使用',
+              'checkout.promoError': promoText(res && res.msg),
             });
             return;
           }
           facts.quoteState = 'refused'; facts.refusal = saleRefusal(res && res.msg);
-          this.setData({ 'checkout.promoLoading': false });
+          this.setData({ 'checkout.promoLoading': this._newcomerBusy === true });
           render();
         },
         successStatusAbnormal: (res) => {
@@ -1009,28 +1023,28 @@ Page({
           if (isPromoAttempt) {
             this.setData({
               'checkout.promoApplied': '',
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': '',
-              'checkout.promoError': (res && res.msg) || '优惠码无效或已使用',
+              'checkout.promoError': promoText(res && res.msg),
             });
             return;
           }
           facts.quoteState = 'refused'; facts.refusal = saleRefusal(res && res.msg);
-          this.setData({ 'checkout.promoLoading': false });
+          this.setData({ 'checkout.promoLoading': this._newcomerBusy === true });
           render();
         },
         fail: () => {
           if (seq !== this._checkoutSeq || this._unloaded) return;
           if (isPromoAttempt) {
             this.setData({
-              'checkout.promoLoading': false,
+              'checkout.promoLoading': this._newcomerBusy === true,
               'checkout.promoSuccessText': '',
               'checkout.promoError': '网络异常，请重试',
             });
             return;
           }
           facts.quoteState = 'failed';
-          this.setData({ 'checkout.promoLoading': false });
+          this.setData({ 'checkout.promoLoading': this._newcomerBusy === true });
           render();
         },
       });
@@ -1955,6 +1969,7 @@ Page({
     // E-B9:报价没取到不能付(屏上价格不是服务端价),让玩家先重新获取价格。
     const facts = that._checkoutFacts;
     if (that.data.selfPlayCheckoutShow && facts && (facts.quoteState === 'failed' || facts.quoteState === 'refused')) return;
+    if (that.data.selfPlayCheckoutShow && that.data.checkout && that.data.checkout.promoLoading) return;   // A8:优惠码 / 新人券还在核验,价格未定
     // E-B10/D-24:「每次购买意图自动重建一次」——点击确认才是新意图,重建标记在这里复位(重建自己走 _createSelfPlayOrder,不经过这里)。
     that._rebuildUsed = false; that._profileDoneTracked = false;
     if (that.data.checkoutError) that.setData({ checkoutError: '' });
@@ -2249,13 +2264,13 @@ Page({
         that._onSelfPlayPaid(topicId, data);
       },
       onPayVerifying: function (data) {
-        if (!that._unknownPolling) loading.show('确认支付结果...');
+        if (!that._unknownPolling && !that._verifyMask) { that._verifyMask = true; loading.show('确认支付结果...'); }   // A5:核对可能触发两次(20 秒旁路 + 真回调),遮罩只开一层
       },
       onPaySuccess: function (data) {
         that._unknownPolling = false;
         that._selfPlaySubmitting = false;
         that._selfPlayReqId = null;
-        loading.hide();
+        that._hideVerifyMask();
         that._onSelfPlayPaid(topicId, data);
       },
       onPayCancel: function () {
@@ -2263,9 +2278,10 @@ Page({
         that._selfPlaySubmitting = false;
         that._trackBuy('pay_cancel', { reason: 'user_cancel' });
         toast('已取消支付');
+        that._hideVerifyMask();   // A5:收银台停过 20 秒(已转核对)再取消,遮罩跟着收
       },
       onPayFail: function (res) {
-        loading.hide();
+        that._hideVerifyMask();
         that._unknownPolling = false;
         that._selfPlaySubmitting = false;
         // 收银台已拉起后的 SDK 失败不进这里(走 onPayUnknown)。若仍被叫到,也不展示请重试或微信原文。
@@ -2277,7 +2293,7 @@ Page({
         // 付款失败不清幂等键,同一意图重试复用
       },
       onPayUnknown: function (res) {
-        loading.hide();
+        that._hideVerifyMask();
         that._selfPlaySubmitting = false;
         var launchedUnconfirmed = !!(res && res.errMsg === '支付结果未确认，请到订单查看，勿重复支付');
         if (launchedUnconfirmed) that._showCheckoutFailure(res.errMsg);
@@ -2301,6 +2317,13 @@ Page({
    * E-B7:支付结果未知。只提供「刷新订单状态」(核对原订单,不建新单)并在后台轮询一小段时间;
    * 确认已付走 onPaySuccess → _onSelfPlayPaid;SDK 真回调迟到也照常处理(workflow 不再丢它)。
    */
+  /* 1.05 carol-taps A5:「确认支付结果」遮罩是本页开的才由本页关,且只关一次(loading 是全局计数) */
+  _hideVerifyMask() {
+    if (!this._verifyMask) return;
+    this._verifyMask = false;
+    loading.hide();
+  },
+
   _showPaymentUnknown(content) {
     const that = this;
     if (that._unknownPolling) { toast('还在确认支付结果，请稍候'); return; }
@@ -2999,6 +3022,8 @@ Page({
 })
 
 // 售卖闸原话是给作者看的字段名(SaleAvailabilityPolicy),玩家结账页换成人话
+/* 1.05 carol-taps A9:套券失败的原话先过 saleRefusal(售止 / 未开售)再过 playerText(带字段名的原文不给玩家看) */
+function promoText(msg) { return msg ? playerText(saleRefusal(msg)) : '优惠码无效或已使用'; }
 function saleRefusal(msg) { var m = String(msg || ''); return /^sellingStartedAt /.test(m) ? '还没开售，开售后再来' : /^saleEndAt 已到/.test(m) ? '已停售' : m; }
 function refusalOf(res) { var c = Number(res && res.code), m = String(res && res.msg || ''); return c && c !== 200 && c !== 401 && c !== 2 && m && m !== '系统繁忙，请稍后重试' ? m : ''; }
 // j5 H2:作者看自己没公开的主题要知道它没公开(机审留置 / 待审 = 审核中,人工驳回 = 未通过,其余 = 已下架)。

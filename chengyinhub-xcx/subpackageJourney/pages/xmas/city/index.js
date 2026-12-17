@@ -14,6 +14,7 @@ const picker = require('../xmas-picker.js')
 const toast = require('../../../../utils/toast.js')
 const { haptic } = require('../../../../utils/motion.js')
 const { readReducedMotion } = require('../../../../utils/motion-preference.js')
+const { ticketWalletUrl } = require('../../../utils/ticket-wallet-url.js')
 
 Page({
   data: {
@@ -43,7 +44,16 @@ Page({
       return
     }
     const c = picker.city(id)
-    if (!c) { this.setData({ found: false }); return }
+    if (!c) {
+      // 1.05 carol-taps A16:首页按远端清单露出的新城,本地包里还没有:先等清单拉完再找;还没有就回选城页,不停在空页
+      if (this._catalogTried) { this.setData({ found: false }); wx.redirectTo({ url: '/subpackageJourney/pages/xmas/index' }); return }
+      this._catalogTried = true
+      picker.loadRemoteCatalog(() => {
+        this.onLoad(options)
+        if (this._city && this._readied) { this.onShow(); this.onReady() }
+      })
+      return
+    }
     this._city = c
     const rm = readReducedMotion()
     this._bookFirst = String((options && options.book) || '') === '1'   // 完成面板「本城图鉴」过来:进页就打开图鉴(原型 xmDone → xmBook)
@@ -63,7 +73,7 @@ Page({
     const sync = (cur) => {
       this._city = cur
       this._col = picker.readCol()
-      const resume = picker.readResume(null, cur.id)
+      const resume = picker.readResume(null, cur.id, (app.getUserID && app.getUserID()) || '')
       this.setData({ title: cur.name + ' · 圣诞寻树', routes: picker.routeCards(cur), head: picker.cityHead(cur, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
     }
     sync(c)
@@ -74,6 +84,7 @@ Page({
     })
   },
   onReady() {
+    this._readied = true
     if (this._solo && !this._bookFirst) return
     this._paneIn()
     if (this._bookFirst) { this._bookFirst = false; this.openBook() }
@@ -128,16 +139,18 @@ Page({
     haptic({ type: 'light', reducedMotion: this.data.rm })
     wx.navigateTo({ url: '/pages/topic/index/index?id=' + d.topicId, complete: () => { this._navigating = false } })
   },
+  /** 1.05 carol-taps A11 / A12:栈里已有这一局的游玩页(从游玩页「本城图鉴」过来)就回到那一页,不再叠一个;
+   *  否则去票夹落在这条路线的票上,由票夹按票的真实状态(已退款 / 已通关 / 未购买)决定能不能开始 */
   continueRun() {
     const r = this.data.resume
     if (!r || this._navigating) return
+    const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+    const at = stack.findIndex((p) => p && p.route === 'pages/play/index' && String((p.options || {}).topicId || '') === String(r.topicId))
+    if (at >= 0) { wx.navigateBack({ delta: stack.length - 1 - at, fail: () => wx.redirectTo({ url: ticketWalletUrl(r.topicId) }) }); return }
     this._navigating = true
-    const url = r.regId
-      ? '/pages/play/index?topicId=' + r.topicId + '&registrationId=' + r.regId + '&entry=ticket'
-      : '/pages/topic/index/index?id=' + r.topicId
-    wx.navigateTo({ url, complete: () => { this._navigating = false } })
+    wx.navigateTo({ url: ticketWalletUrl(r.topicId), complete: () => { this._navigating = false } })
   },
-  /** 重新开始:只清续玩记录(原型 XRUN.set(null)),图鉴里点亮的树留着 */
+  /** 不再提示(原「重新开始」):只清本机续玩记录(原型 XRUN.set(null)),服务端进度、图鉴里点亮的树都留着 */
   restart() {
     picker.clearResume()
     this.setData({ resume: null }, () => this._layout())
