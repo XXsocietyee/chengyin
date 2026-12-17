@@ -212,7 +212,7 @@ test('A2:onLoad 先放了开场混音,/nodes 回来是第 2 章 → 停掉;首�
 
 test('A2:开场片有「跳过」;跳过不算看完,游玩页不接 10.1 秒混音', () => {
   const wxml = read('subpackageMember/signup/index.wxml');
-  assert.match(wxml, /class="sky-control sky-skip"[^>]*bindtap="finishCarol">跳过<\/view>/);
+  assert.match(wxml, /class="sky-control"[^>]*bindtap="finishCarol">跳过<\/view>/);   // 业主 12-17:票夹开场片只有「跳过」,没有暂停
   assert.match(read('subpackageMember/signup/index.js'), /this\._playedIntro = !!e && e\.type === 'ended'/);
 });
 
@@ -357,7 +357,7 @@ test('A13:开场片没起来时 5 秒看门狗;起来后 12 秒;没起来时暂�
     config._skyWatch.call(vm);
     assert.equal(timers.pop(), 12000);
   } finally { global.setTimeout = realSet; global.clearTimeout = realClear; }
-  assert.match(read('subpackageMember/signup/index.wxml'), /wx:if="\{\{carolStage < 4 && skyReady\}\}" class="sky-control"/);
+  assert.ok(!/bindtap="toggleCarol"/.test(read('subpackageMember/signup/index.wxml')), '业主 12-17:没有暂停键');
 });
 
 test('A14:票夹开放闸按列表行的 serverNow 判,手机时间慢了也能开始', () => {
