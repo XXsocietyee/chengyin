@@ -245,6 +245,22 @@ class ActivityCancelTest {
     }
 
     @Test
+    void closingPendingOrderRestoresNewcomerCodeButPaidOrderDoesNot() {
+        TeamGroupServiceImpl s = service(liveActivity(), java.util.Collections.emptyList());
+        com.chengyinhub.business.service.ICmsPromoCodeService promo =
+                mock(com.chengyinhub.business.service.ICmsPromoCodeService.class);
+        ReflectionTestUtils.setField(s, "promoCodeService", promo);
+        CmsRegistration paid = reg(1L, "R1", "0", null, 0);
+        CmsRegistration waiting = pending(3L);
+        notificationSnapshot(Arrays.asList(paid, waiting));
+
+        s.cancelActivityByOwner(ACTIVITY_ID, OWNER_ID, "天气原因");
+
+        verify(promo).restoreForUnpaidClose(3L, waiting.getMemberId());
+        verify(promo, never()).restoreForUnpaidClose(org.mockito.ArgumentMatchers.eq(1L), anyLong());
+    }
+
+    @Test
     void standaloneCancellationDoesNotCommitWithoutAuthoritativeNotificationReceipt() {
         TeamGroupServiceImpl s = service(liveActivity(), java.util.Collections.emptyList());
         notificationSnapshot(java.util.Collections.singletonList(pending(3L)));
