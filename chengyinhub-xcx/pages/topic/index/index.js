@@ -1213,7 +1213,7 @@ Page({
         show: true,
         cover: (this.data.coverImages && this.data.coverImages[0]) || info.imgUrl || '',
         name: info.name || '',
-        kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '通行证',
+        kindText: '城瘾 · ' + (Number(info.productType) === 2 ? '自由探索' : '城市定向') + '主题门票',
         untilText: win.untilText, daysText: win.daysText, line: win.line,
       },
     });
@@ -1227,7 +1227,6 @@ Page({
   },
 
   onRevealWallet() { this._finishReveal('wallet'); },
-  onRevealPlay() { this._finishReveal('play'); },
 
   _finishReveal(kind) {
     if (this._navigating || !this.data.reveal.show) return; // 连点「开始游戏」/「放进票夹」只走一次

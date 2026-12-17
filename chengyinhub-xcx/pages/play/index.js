@@ -702,6 +702,7 @@ Page({
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
     });
+    if (this._carolLead) this._narration().reveal([{ key: String(Number(options.topicId) + 10) + '|carol-lead', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1-80k.m4a', startTime: 10.1 }]);
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
       this.setData({
         isMock: true,
@@ -4554,6 +4555,7 @@ Page({
       if (this._carolLead) this._narrAt = 0;
       else if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
       if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
+      if (!this.data.chapterGate.show) this._maybeOpenCarolTrees();
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -5106,6 +5108,7 @@ Page({
       if (!this.playChapterVideo()) this.playChapterAudio(true);
       if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
       this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
+      this._maybeOpenCarolTrees();
       if (this._walkPillPending) this._walkPillArm(true);   // AUDIT-PLAY 3.1:章节门收起才开始数 3.2 秒
     }));
   },
@@ -5275,7 +5278,7 @@ Page({
       }, () => {
         if (!isCurrent()) return;
         that._initWalkingSync(that.data.chapter);
-        that.rebuild();
+        that.rebuild(); that._resumeCarolLead();
         that._loadCompletedHistory(routeInput && routeInput.configVersion);
         that._ensureSessionClock();
         that._syncIdleStats(d.chapters);

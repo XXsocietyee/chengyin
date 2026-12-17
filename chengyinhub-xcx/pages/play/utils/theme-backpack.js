@@ -369,8 +369,20 @@ function methods(req) {
         return false;
       }).finally(() => { this._themeSending = false; if (epoch === (this._themeEpoch || 0)) this.setData({ themeBagBusy: false }); });
     },
+    onCarolTreeCamera(e) {
+      const idx = Number((e && e.detail && e.detail.idx) || 0);
+      this.setData({ themeBackpackOpen: false, themeItemDetail: null });
+      const ct = typeof this.selectComponent === 'function' ? this.selectComponent('#carolTrees') : null;
+      if (ct && typeof ct.openCamera === 'function') ct.openCamera(idx);
+    },
     onThemeBagAction(e) {
       const d = e.detail && e.detail.operation ? e.detail : e.currentTarget.dataset;   // proto-bag 组件经 bind:action 带 {operation, id}
+      if (d.operation === 'USE' && d.id === 'sh-camera') {
+        this.setData({ themeBackpackOpen: false, themeItemDetail: null });
+        const ct = typeof this.selectComponent === 'function' ? this.selectComponent('#carolTrees') : null;
+        if (ct && typeof ct.openCamera === 'function') ct.openCamera(0);
+        return Promise.resolve(true);
+      }
       if (d.operation === 'RECEIVE' && rewards.ended(this.data.themeBag)) return this.openThemePendingClaim(d.id);
       const item = this.data.themeBag.items.find(row => row.id === d.id);
       if (item && (d.operation === 'USE' && !item.canUse || d.operation === 'DISCARD' && !item.canDiscard)) return Promise.resolve(false);

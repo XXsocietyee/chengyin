@@ -566,6 +566,7 @@ Component({
       if (this._offIdentity) { this._offIdentity(); this._offIdentity = null; }
       this._verificationGeneration = (this._verificationGeneration || 0) + 1;
       this._profileAttached = false;
+      if (this._ordFlyTimer) { clearTimeout(this._ordFlyTimer); this._ordFlyTimer = null; }
       this._profileReadEpoch = (this._profileReadEpoch || 0) + 1;
       this._coopAccessEpoch = (this._coopAccessEpoch || 0) + 1;
       this._following = false;
@@ -577,7 +578,7 @@ Component({
   pageLifetimes: {
     show: function () {
       if (!this._profileAttached) return; this._navigating = false;
-      this._profileHidden = false; var ordFly = readReducedMotion() ? '' : 'cy-fly-in'; if (this.data && typeof this.data.ordFly === 'string' && this.data.ordFly !== ordFly) this.setData({ ordFly: ordFly });
+      this._profileHidden = false; if (typeof this.ensureOrderCardsVisible === 'function') this.ensureOrderCardsVisible();
       const identityChanged = this._syncProfileReadIdentity();
       if (identityChanged || this._profileNeedsInitialize) {
         this._profileNeedsInitialize = false;
@@ -623,7 +624,9 @@ Component({
     // applyTheme 的那些)会顶着一条白导航栏 —— 旧 merchant/profile 页用
     // merchantPageRestore 处理的就是这件事,收编后这层责任跟着搬过来。
     hide: function () {
-      this._profileHidden = true; if (this.data && this.data.orderPreviewList && this.data.orderPreviewList.length) this.setData({ ordFly: readReducedMotion() ? '' : 'cy-fly-wait' });
+      this._profileHidden = true;
+      if (this._ordFlyTimer) { clearTimeout(this._ordFlyTimer); this._ordFlyTimer = null; }
+      if (this.data && this.data.orderPreviewList && this.data.orderPreviewList.length) this.setData({ ordFly: readReducedMotion() ? '' : 'cy-fly-wait' });
       this._profileReadEpoch = (this._profileReadEpoch || 0) + 1;
       if (this.data.pointsSheet.loading) this.setData({ 'pointsSheet.loading': false });
       this._profileShown = true;
@@ -634,6 +637,19 @@ Component({
   methods: {
     // 2026-12-14 业主:横滑停手吸到首张卡的位置(步长 = WXML 的 data-snap)
     onRail(e) { require('../../../../utils/rail-snap.js').on(this, e); },
+    ensureOrderCardsVisible: function () {
+      if (this._profileHidden || this._profileAttached === false) return;
+      if (this._ordFlyTimer) { clearTimeout(this._ordFlyTimer); this._ordFlyTimer = null; }
+      var ordFly = readReducedMotion() ? '' : 'cy-fly-in';
+      if (this.data && typeof this.data.ordFly === 'string' && this.data.ordFly !== ordFly) this.setData({ ordFly: ordFly });
+      if (ordFly && typeof setTimeout === 'function') {
+        var that = this;
+        this._ordFlyTimer = setTimeout(function () {
+          that._ordFlyTimer = null;
+          if (!that._profileHidden && that._profileAttached !== false && that.data && that.data.ordFly === 'cy-fly-in') that.setData({ ordFly: '' });
+        }, 650);
+      }
+    },
     _clearSelfReadState: function (access) {
       this.setData({ selfReadAccess: access, userInfo: {}, categoryList: [], casePicsList: [],
         merchantAccess: inactiveAccess(), merchantAccessState: 'idle', merchantTeamEntryValue: '', isMerchantView: false,
@@ -1682,6 +1698,7 @@ Component({
       }
       var list = buildOrderPreviewList(rows, function (u) { return u && typeof app.getImgUrl === 'function' ? app.getImgUrl(u) : u; }, Date.now(), 8);
       that.setData({ orderErr: false, orderAuthError: false, orderPreviewList: list });
+      if (list.length && that.data && that.data.ordFly === 'cy-fly-wait') that.ensureOrderCardsVisible();
     });
   },
 

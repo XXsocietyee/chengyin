@@ -39,6 +39,73 @@ const CITIES = [
 ].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
 
 const TREE_TOTAL = CITIES.reduce((s, c) => s + c.trees, 0);
+const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
+const CATALOG_TTL_MS = 5 * 60 * 1000;
+let _remoteCache = null;
+let _remoteAt = 0;
+
+/** 把 OSS 动态 catalog.json 转为首页圣诞城市卡与总棵数(未下发的城沿用本地兜底)。 */
+function citiesFromCatalog(remote) {
+  if (!remote || !Array.isArray(remote.cities) || !remote.cities.length) return null;
+  const byId = {};
+  remote.cities.forEach((c) => { if (c && c.id) byId[c.id] = c; });
+  const list = CITIES.map((base, i) => {
+    const r = byId[base.id];
+    if (!r) return base;
+    if (r.hidden) return null;
+    const trees = Array.isArray(r.trees) ? r.trees.length : (Number(r.trees) || base.trees);
+    return {
+      id: base.id,
+      name: r.name || base.name,
+      trees,
+      blurb: r.blurb || base.blurb,
+      best: r.best || base.best,
+      cover: r.cover || base.cover,
+      no: i + 1,
+    };
+  }).filter(Boolean);
+  remote.cities.forEach((r) => {
+    if (!r || !r.id || r.hidden || list.some((c) => c.id === r.id)) return;
+    const trees = Array.isArray(r.trees) ? r.trees.length : (Number(r.trees) || 0);
+    if (!trees) return;
+    list.push({
+      id: r.id,
+      name: r.name || r.id,
+      trees,
+      blurb: r.blurb || '',
+      best: r.best || '',
+      cover: r.cover || (OSS + r.id + '-bg-1.jpg'),
+      no: list.length + 1,
+    });
+  });
+  list.forEach((c, i) => { c.no = i + 1; });
+  return {
+    cities: list,
+    treeTotal: list.reduce((s, c) => s + c.trees, 0),
+    dots: [0].concat(list.map((c) => c.id)),
+  };
+}
+
+/** 首页拉取 OSS 动态圣诞城市配置(失败静默沿用本地 CITIES,无需重传小程序即可更换地点介绍)。 */
+function loadRemoteCities(cb, wxApi) {
+  const done = typeof cb === 'function' ? cb : () => {};
+  if (_remoteCache && _remoteAt && Date.now() - _remoteAt < CATALOG_TTL_MS) { done(_remoteCache); return; }
+  const api = wxApi || (typeof wx !== 'undefined' ? wx : null);
+  if (!api || typeof api.request !== 'function') { done(null); return; }
+  try {
+    api.request({
+      url: CATALOG_URL,
+      dataType: 'json',
+      timeout: 5000,
+      success: (res) => {
+        const parsed = res && res.statusCode === 200 ? citiesFromCatalog(res.data) : null;
+        if (parsed) { _remoteCache = parsed; _remoteAt = Date.now(); }
+        done(parsed);
+      },
+      fail: () => done(null),
+    });
+  } catch (e) { done(null); }
+}
 
 function snowFlakes(n) {
   const out = [];
@@ -157,6 +224,6 @@ function sampleText(ctx, w, h, lines, step) {
 }
 
 module.exports = {
-  isXmasOn, CLIPS, ADS, CITIES, TREE_TOTAL, snowFlakes, drawKnit, sampleText, confettiDots,
+  isXmasOn, CLIPS, ADS, CITIES, TREE_TOTAL, CATALOG_URL, citiesFromCatalog, loadRemoteCities, snowFlakes, drawKnit, sampleText, confettiDots,
   PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
 };

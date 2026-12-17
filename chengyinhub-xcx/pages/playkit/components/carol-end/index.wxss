@@ -88,6 +88,9 @@
 .ce-x__t { flex: 1; font-size: var(--xp-f18); font-weight: 700; letter-spacing: 6rpx; }
 .ce-x__n { flex: none; font-size: var(--xp-f15); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ce-x__grid { margin-top: 23rpx; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8rpx; }
+.ce-x__grid--trees { display: flex; flex-wrap: wrap; justify-content: center; }
+.ce-x__c--tree { width: 176rpx; }
+.ce-x__i.is-dim { opacity: .22; filter: grayscale(1); }
 .ce-x__c { height: 169rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--xp-r3); background: #0B0F21; opacity: 0; transform: scale(.92); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); } /* ds-ok 同原型分享格底色 */
 .ce-x__c.on { opacity: 1; transform: none; }
 .ce-x__c.is-miss { background: #2C2F3A; } /* ds-ok 缺的格子再亮一档,黑影才看得见 */

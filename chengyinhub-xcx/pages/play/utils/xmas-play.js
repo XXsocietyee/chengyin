@@ -31,15 +31,26 @@ function fromNodes(nodes) {
   });
   return { badges, choice, any };
 }
-/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id)。城市 / 路线先查生成的表;徽章与选择站读节点,节点没带时才用表里的。
- *  表里没有的(复制 / 另建的圣诞主题,外观同样是 XMAS)从主题名「圣诞寻树 · 城 · 路线」推出城市与路线名。 */
+/** 这条圣诞主题的城市 / 路线 / 徽章 / 选择站(AU-X10:不靠 id):始终优先以服务端下发的 topicName 与 nodes 为准,
+ *  静态表只做城市 id / 缺省兜底,这样后台更换地点 / 路线名 / 站点数无需重新上传小程序。 */
 function infoFor(topicId, topicName, nodes) {
   const hit = topicInfo(topicId), srv = fromNodes(nodes);
-  if (hit) return srv.any ? Object.assign({}, hit, { badges: srv.badges, choice: srv.choice || hit.choice }) : hit;
-  const parts = String(topicName || '').split(' · ');
-  const cityName = parts.length >= 3 ? parts[1] : '';
-  const known = cityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === cityName) : null;
-  return { city: known ? known.city : '', cityName, trees: known ? known.trees : 0, route: '', routeName: cityName ? parts.slice(2).join(' · ') : String(topicName || ''), choice: srv.choice, badges: srv.badges };
+  const parts = String(topicName || '').split(' · ').map((s) => s.trim()).filter(Boolean);
+  const srvCityName = parts.length >= 3 ? parts[1] : '';
+  const srvRouteName = parts.length >= 3 ? parts.slice(2).join(' · ') : '';
+  const choice = srv.choice || (hit ? hit.choice : 0);
+  const srvTrees = Array.isArray(nodes) && nodes.length
+    ? nodes.filter((n) => n && Number(n.nodeId) !== Number(choice)).length
+    : 0;
+  if (hit) {
+    const cityName = srvCityName || hit.cityName;
+    const routeName = srvRouteName || hit.routeName;
+    const trees = Math.max(hit.trees || 0, srvTrees);
+    if (!srv.any && cityName === hit.cityName && routeName === hit.routeName && trees === hit.trees && choice === hit.choice) return hit;
+    return Object.assign({}, hit, { cityName, routeName, trees, choice, badges: srv.any ? srv.badges : hit.badges });
+  }
+  const known = srvCityName ? Object.keys(TOPICS.byId).map((k) => TOPICS.byId[k]).find((x) => x.cityName === srvCityName) : null;
+  return { city: known ? known.city : '', cityName: srvCityName, trees: Math.max(known ? known.trees : 0, srvTrees), route: '', routeName: srvRouteName || String(topicName || ''), choice: srv.choice, badges: srv.badges };
 }
 // parity-20261207 业主「全部按配置走」:只认外观(look.palette = XMAS,圣诞寻树 31 条路线的 look 由 SQL 写入),不再按主题 id 兜底
 /** 本局跟的幽灵(幽灵提前,Lane B):服务端只下发本局标签对得上的条件块(ChapterBlockReadSupport.projectForPlayer),
@@ -261,12 +272,28 @@ function methods() {
       if (!t || !t.hasNext) { toast('这条路线的树都走完了'); return; }
       setTimeout(() => { if (this.openMapPopup) this.openMapPopup(); }, 220);
     },
-    /** 更多 ·「本城图鉴」(原型 xmBook):图鉴在城市页,带 book=1 过去直接打开 */
+    /** 更多 ·「本城图鉴」(原型 xmBook):上海圣诞颂歌直接本页打开 5 棵圣诞树寻宝收集弹窗,其余城进城市页图鉴 */
     xmasBook() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
       if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
+      if (d.carol && info.city === 'sh') { this.openCarolTrees(); return; }
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
+    /** 2026-12-16 上海圣诞颂歌开局寻树弹窗:首次进入首章正文后自动弹一次(不透露位置,集齐 5 棵可兑换千元礼品) */
+    _maybeOpenCarolTrees() {
+      const d = this.data || {};
+      if (!d.carol || !d.chapterFull || d.isPreview || d.isMock || (d.chapterGate && d.chapterGate.show) || d.carolTreesShow || this._carolTreesAutoTried) return;
+      const info = infoFor(d.topicId, d.topicName, d.nodes);
+      if (info.city !== 'sh') return;
+      this._carolTreesAutoTried = true;
+      let seen = {};
+      try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
+      if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
+      if (seen[String(d.topicId || 'sh')]) return;
+      this.setData({ carolTreesShow: true });
+    },
+    openCarolTrees() { this.setData({ carolTreesShow: true }); },
+    closeCarolTrees() { this.setData({ carolTreesShow: false }); },
     closeXmasFinale() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.stop();
       this._carolCinema = null;

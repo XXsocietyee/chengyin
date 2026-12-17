@@ -74,7 +74,7 @@
           <text class="ce-end">{{meta}}</text>
           <text wx:if="{{line}}" class="ce-p">{{line}}</text>
           <view class="ce-gift ce-nudge" bindtap="openGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
-            <text>圣诞礼物</text><text class="ce-gift__st">{{code || (busy ? '核对中' : (finished && !shelf.length ? '查看' : '拾得 ' + got + ' / 6'))}}</text><cy-icon name="chevron-right" size="26" />
+            <text>圣诞礼物</text><text class="ce-gift__st">{{code || (busy ? '核对中' : (treeMode ? '拍对 ' + treeGot + ' / 5 棵' : (finished && !shelf.length ? '查看' : '拾得 ' + got + ' / 6')))}}</text><cy-icon name="chevron-right" size="26" />
           </view>
         </block>
       </view>
@@ -100,8 +100,13 @@
   <proto-sheet wx:if="{{shareShow}}" show="{{shareShow}}" out="{{shareOut}}" neutral light kicker="圣诞礼物" mask-id="ceShareMask" reduced-motion="{{reducedMotion}}" bind:close="closeGift">
     <view class="ce-x ce-x-tapsurface" catchtap="noop" hover-class="none">
       <view class="ce-x__card">
-        <view class="ce-x__hd"><image class="ce-x__logo" src="{{logo}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="ce-x__t">六件拾得</text><text class="ce-x__n">{{got}} / 6</text></view>
-        <view class="ce-x__grid" role="list">
+        <view class="ce-x__hd"><image class="ce-x__logo" src="{{logo}}" mode="aspectFit" aria-label="Merry Christmas" /><text class="ce-x__t">{{treeMode ? '五棵圣诞树' : '六件拾得'}}</text><text class="ce-x__n">{{treeMode ? (treeGot + ' / 5') : (got + ' / 6')}}</text></view>
+        <view wx:if="{{treeMode}}" class="ce-x__grid ce-x__grid--trees" role="list">
+          <view wx:for="{{treeCards}}" wx:key="id" class="ce-x__c ce-x__c--tree {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? '已拍对圣诞树照片' : '未找到圣诞树'}}">
+            <image class="ce-x__i {{item.got ? '' : 'is-dim'}}" src="{{item.img}}" mode="{{item.hasPhoto ? 'aspectFill' : 'aspectFit'}}" />
+          </view>
+        </view>
+        <view wx:else class="ce-x__grid" role="list">
           <view wx:for="{{shelf}}" wx:key="id" class="ce-x__c {{item.got ? '' : 'is-miss'}} {{index < shareLit ? 'on' : ''}}" role="listitem" aria-label="{{item.got ? item.name : '未拾得'}}">
             <image wx:if="{{item.got}}" class="ce-x__i" src="{{item.hero}}" mode="aspectFit" />
             <cy-carol-item wx:else item="{{item.id}}" size="{{162}}" dark flat reduced-motion="{{reducedMotion}}" />
@@ -110,7 +115,7 @@
         <view class="ce-x__meta"><text>{{meta}}</text><text wx:if="{{km}}">{{km}} 公里</text></view>
       </view>
       <view wx:if="{{locked}}" class="ce-x__go is-locked" aria-disabled="true">
-        <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>{{left ? '还差 ' + left + ' 件' : '正在点亮'}}</text></view>
+        <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>{{treeMode ? (treeLeft ? '还差 ' + treeLeft + ' 棵' : '正在点亮') : (left ? '还差 ' + left + ' 件' : '正在点亮')}}</text></view>
       </view>
       <block wx:else>
         <button class="ce-x__go ce-nudge {{pop ? 'is-pop' : ''}}" open-type="share" aria-label="分享给朋友" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">分享给朋友</button>

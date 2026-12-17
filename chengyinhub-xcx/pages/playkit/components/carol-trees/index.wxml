@@ -1,0 +1,31 @@
+<!-- 上海《圣诞颂歌》5 棵神秘圣诞树：inline=false 为开局提示弹窗（proto-pop「收到」），inline=true 嵌入背包「任务」页签 -->
+<block wx:if="{{inline}}">
+  <view class="ct-task" wx:if="{{trees.length}}">
+    <view class="ct-task__hd">
+      <text class="ct-task__t">{{title}}</text>
+      <text class="ct-task__c">{{doneCount}} / {{total}}</text>
+    </view>
+    <text class="ct-task__s">{{taskSub}}</text>
+    <view class="ct-pips" aria-hidden="true">
+      <view wx:for="{{trees}}" wx:key="id" class="ct-pip {{item.got ? 'on' : ''}}"></view>
+    </view>
+    <view class="ct-grid ct-grid--task">
+      <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}} {{item.fx === 'scan' ? 'is-scan' : ''}} {{item.fx === 'ok' ? 'is-ok' : ''}} {{item.fx === 'errL' ? 'is-err-l' : ''}} {{item.fx === 'errR' ? 'is-err-r' : ''}}" data-id="{{item.id}}" data-idx="{{index + 1}}" bindtap="onPickTree" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="{{item.got ? '已拍对，点击重拍' : '点击拍照核验这棵圣诞树'}}">
+        <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="aspectFit" />
+        <view wx:if="{{item.got}}" class="ct-check" aria-hidden="true"></view>
+        <text class="ct-tag">{{item.fx === 'scan' ? '识别中…' : (item.got ? '已拍对' : '点击拍摄')}}</text>
+      </view>
+    </view>
+    <text wx:if="{{feedback}}" class="ct-fb {{feedbackErr ? 'is-err' : ''}}" aria-live="polite">{{feedback}}</text>
+  </view>
+</block>
+<proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{show}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{body}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
+  <view class="ct-grid">
+    <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}}">
+      <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="aspectFit" />
+      <view wx:if="{{item.got}}" class="ct-check" aria-hidden="true"></view>
+      <text class="ct-tag">{{item.got ? '已拍对' : '神秘树 #' + (index + 1)}}</text>
+    </view>
+  </view>
+</proto-pop>
+<cy-playkit-photocheck wx:if="{{!inline && cam.show}}" class="pk-lookhost {{look}}" show="{{cam.show}}" title="{{cam.title}}" shot-note="{{cam.note}}" judging="{{cam.judging}}" passed="{{cam.passed}}" flagged="{{cam.flagged}}" degraded="{{cam.degraded}}" last-reason="{{cam.reason}}" last-url="{{cam.url}}" photo-verified="{{cam.verified}}" upload-direct bind:uploaded="onCamUploaded" bind:close="onCamClose" />

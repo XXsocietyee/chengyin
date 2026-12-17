@@ -60,9 +60,18 @@ Page({
   onShow() {
     const c = this._city
     if (!c || this._solo) return
-    this._col = picker.readCol()
-    const resume = picker.readResume(null, c.id)
-    this.setData({ head: picker.cityHead(c, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
+    const sync = (cur) => {
+      this._city = cur
+      this._col = picker.readCol()
+      const resume = picker.readResume(null, cur.id)
+      this.setData({ title: cur.name + ' · 圣诞寻树', routes: picker.routeCards(cur), head: picker.cityHead(cur, this._col), resume: resume && !resume.done ? resume : null }, () => this._layout())
+    }
+    sync(c)
+    picker.loadRemoteCatalog((changed) => {
+      if (!changed) return
+      const fresh = picker.city(c.id)
+      if (fresh) sync(fresh)
+    })
   },
   onReady() {
     if (this._solo && !this._bookFirst) return

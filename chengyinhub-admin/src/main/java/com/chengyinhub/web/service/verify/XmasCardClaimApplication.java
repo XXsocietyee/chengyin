@@ -91,7 +91,7 @@ public class XmasCardClaimApplication {
         if (!merchantAllowed(access)) return AjaxResult.error("本店不参与圣诞卡领取");
         Resolved found = resolve(code);
         if (found == null) return AjaxResult.error("领取码无效");
-        return AjaxResult.success(facts(XmasCardClaimCode.display(code), found.run, found.topic));
+        return AjaxResult.success(facts(XmasCardClaimCode.display(code), found.run, found.topic, found.treeGift));
     }
 
     /** 店员:领取(一局一次)。已领过 → 明说已领,并回原领取时间,不再写第二条。 */
@@ -102,8 +102,9 @@ public class XmasCardClaimApplication {
         if (!merchantAllowed(access)) return AjaxResult.error("本店不参与圣诞卡领取");
         Resolved found = resolve(code);
         if (found == null) return AjaxResult.error("领取码无效");
-        String requestId = "xmascard-redeem-" + found.run.getId();
-        BusinessAuditEvent prior = auditMapper.selectByDomainActionRequestForUpdate(DOMAIN, found.run.getId(), ACTION, requestId);
+        String action = found.treeGift ? TREE_GIFT_ACTION : ACTION;
+        String requestId = (found.treeGift ? "xmastree-redeem-" : "xmascard-redeem-") + found.run.getId();
+        BusinessAuditEvent prior = auditMapper.selectByDomainActionRequestForUpdate(DOMAIN, found.run.getId(), action, requestId);
         String display = XmasCardClaimCode.display(code);
         if (prior != null) return alreadyRedeemed(display, found, prior);
 
@@ -115,7 +116,7 @@ public class XmasCardClaimApplication {
         audit.setActorType("MEMBER");
         audit.setActorMemberId(principalMemberId);
         audit.setActorRoleCode(access.getRoleCode());
-        audit.setAction(ACTION);
+        audit.setAction(action);
         audit.setTargetType(TARGET);
         audit.setTargetId(found.run.getId());
         audit.setRelationId(found.run.getMemberId());
@@ -131,15 +132,15 @@ public class XmasCardClaimApplication {
             if (auditMapper.insertBusinessAuditEvent(audit) != 1) throw new IllegalStateException("圣诞卡领取记录写入失败");
         } catch (DuplicateKeyException concurrent) {
             // 两个店员同时扫同一张:唯一键挡下后到者,按已领处理(先到者的那条才是事实)
-            BusinessAuditEvent winner = auditMapper.selectByDomainActionRequestForUpdate(DOMAIN, found.run.getId(), ACTION, requestId);
+            BusinessAuditEvent winner = auditMapper.selectByDomainActionRequestForUpdate(DOMAIN, found.run.getId(), action, requestId);
             return alreadyRedeemed(display, found, winner);
         }
-        Map<String, Object> data = facts(display, found.run, found.topic, audit);
+        Map<String, Object> data = facts(display, found.run, found.topic, found.treeGift, audit);
         return AjaxResult.success("领取成功", data);
     }
 
     private AjaxResult alreadyRedeemed(String display, Resolved found, BusinessAuditEvent prior) {
-        Map<String, Object> data = facts(display, found.run, found.topic, prior);
+        Map<String, Object> data = facts(display, found.run, found.topic, found.treeGift, prior);
         data.put("alreadyRedeemed", true);
         AjaxResult result = AjaxResult.error("这张卡已经领过了");
         result.put("data", data);
@@ -616,6 +617,230 @@ public class XmasCardClaimApplication {
         }
     }
 
+    /* ---------- 上海 5 棵神秘圣诞树拍照核验与千元礼品核销(2026-12-16) ----------
+       结果同样落在 business_audit_event(domain=XMAS_SH_TREE, action=XMAS_SH_TREE_PASS, requestId=xmas-sh-tree-<1..5>),不建新表。 */
+    static final String SH_TREE_DOMAIN = "XMAS_SH_TREE";
+    /** 5 棵树支线只属于上海《圣诞颂歌》这一条路线 */
+    static final Long SH_TREE_TOPIC = 9920001L;
+    static final String TREE_GIFT_ACTION = "XMAS_TREE_GIFT_REDEEM";
+    static final String SH_TREE_PASS = "XMAS_SH_TREE_PASS";
+    static final int SH_TREE_COUNT = 5;
+    static final String[] SH_TREE_REQUIREMENTS = {
+            "画面中应是一棵金色或暖黄色积木堆叠造型的圣诞树，边缘点缀红白装饰，树顶有字母 logo 标志。",
+            "画面中应是一棵饰有可爱小熊玩偶和黄色蝴蝶结丝带的圣诞树。",
+            "画面中应是一棵经典深绿色圣诞树，挂满红白条纹小鼓、蓝红金色圆球挂饰，树顶有金色星星。",
+            "画面中应是紫色菱格纹立柱配马戏团小猴造型与圣诞树装饰。",
+            "画面中应是一棵植绒或挂雪圣诞树，缠绕红色字母丝带，点缀银色迪斯科反射球，树顶有小马装饰。"
+    };
+    private static final String[] SH_TREE_FAIL_HINTS = {
+            "不太像这一棵，再靠近拍正面看看？",
+            "装饰轮廓好像不太一致，再找找看？",
+            "画面有点偏或不是这一棵，换个角度重拍试试",
+            "似乎拍到了别的角落，再确认下外观特征？",
+            "和目标圣诞树特征不太吻合，再试一次吧"
+    };
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.chengyinhub.business.service.ai.PhotoCheckVisionService photoVision;
+
+    void setPhotoVisionForTest(com.chengyinhub.business.service.ai.PhotoCheckVisionService vision) {
+        this.photoVision = vision;
+    }
+
+    /** 查询本局 5 棵神秘圣诞树的收集与核验进度。 */
+    public AjaxResult trees(long memberId, Long routeSessionId) {
+        Mine mine = shMine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        return AjaxResult.success(shTreeState(mine.run.getId()));
+    }
+
+    private static final String SH_TREE_AUTO_REQUIREMENT =
+            "请判断照片是否拍到了以下 5 棵上海神秘圣诞树中的任意一棵；若符合其中一棵，pass=true 且在 reason 开头写上对应编号（TREE_1 到 TREE_5）：\n"
+            + "TREE_1: 金色或暖黄色积木堆叠造型圣诞树，边缘红白装饰，树顶有字母 logo。\n"
+            + "TREE_2: 饰有可爱小熊玩偶和黄色蝴蝶结丝带的圣诞树。\n"
+            + "TREE_3: 经典深绿色圣诞树，挂满红白条纹小鼓、蓝红金色圆球挂饰，树顶有金色星星。\n"
+            + "TREE_4: 紫色菱格纹立柱配马戏团小猴造型与圣诞树装饰。\n"
+            + "TREE_5: 植绒或挂雪圣诞树，缠绕红色字母丝带，点缀银色迪斯科反射球，树顶有小马装饰。\n"
+            + "若都不是以上 5 棵圣诞树，pass=false。\n"
+            + "必须是现场实拍；若是屏幕翻拍、截图、海报或网图，pass=false。";
+
+    /** 玩家拍下某棵神秘圣诞树后提交 AI 视觉核验；treeIndex 为空/0 时自动匹配 5 棵中的任意一棵；通过则幂等落账。 */
+    public AjaxResult verifyTree(long memberId, Long routeSessionId, Integer treeIndex, String photoUrl) {
+        Mine mine = shMine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        boolean autoMatch = (treeIndex == null || treeIndex == 0);
+        if (!autoMatch && (treeIndex < 1 || treeIndex > SH_TREE_COUNT)) {
+            return AjaxResult.error("圣诞树编号无效");
+        }
+        String url = photoUrl == null ? "" : photoUrl.trim();
+        if (url.isEmpty()) return AjaxResult.error("请先拍一张照片");
+        // 只认本人刚上传到本站存储的照片(对象 key + OSS 归属元数据);网图、参考图、别人的照片一律不认
+        java.util.regex.Matcher keyMatch = java.util.regex.Pattern.compile(PHOTO_KEY).matcher(url);
+        if (!keyMatch.find()) return AjaxResult.error("请用相机现场拍一张");
+        try {
+            photoOwnerVerifier.accept(url, memberId);
+        } catch (IllegalStateException unavailable) {
+            return AjaxResult.error("照片暂时核对不了，稍后再试");
+        } catch (RuntimeException notMine) {
+            return AjaxResult.error("请用相机现场拍一张");
+        }
+        String photoKey = keyMatch.group();
+        if (photoVision == null) {
+            Map<String, Object> state = shTreeState(mine.run.getId());
+            state.put("pass", false);
+            state.put("degraded", true);
+            state.put("treeIndex", autoMatch ? 0 : treeIndex);
+            state.put("reason", "识别服务暂时繁忙，请稍后再拍一次");
+            return AjaxResult.success(state);
+        }
+        String req = autoMatch ? SH_TREE_AUTO_REQUIREMENT
+                : SH_TREE_REQUIREMENTS[treeIndex - 1] + "必须是现场实拍；若是屏幕翻拍、截图、海报或网图，pass=false。";
+        com.chengyinhub.business.service.ai.PhotoCheckVisionResult res = photoVision.review(memberId, url, req);
+        if (res == null || res.isDegraded()) {
+            Map<String, Object> state = shTreeState(mine.run.getId());
+            state.put("pass", false);
+            state.put("degraded", true);
+            state.put("treeIndex", autoMatch ? 0 : treeIndex);
+            state.put("reason", "识别服务暂时繁忙，请稍后再拍一次");
+            return AjaxResult.success(state);
+        }
+        if (res.isPass()) {
+            int matchedIdx = autoMatch ? parseMatchedTreeIndex(res.getReason()) : treeIndex;
+            if (matchedIdx < 1 || matchedIdx > SH_TREE_COUNT) {
+                Map<String, Object> state = shTreeState(mine.run.getId());
+                state.put("pass", false);
+                state.put("degraded", false);
+                state.put("treeIndex", 0);
+                state.put("reason", "不太像那 5 棵神秘圣诞树，靠近拍正面再试试？");
+                return AjaxResult.success(state);
+            }
+            Map<String, Object> before = shTreeState(mine.run.getId());
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> prevItems = (List<Map<String, Object>>) before.get("items");
+            boolean already = prevItems != null && matchedIdx <= prevItems.size()
+                    && Boolean.TRUE.equals(prevItems.get(matchedIdx - 1).get("passed"));
+            Map<String, Object> after = new LinkedHashMap<>();
+            after.put("treeIndex", matchedIdx);
+            if (!already && photoUsedForOtherTree(mine.run.getId(), photoKey, matchedIdx)) {
+                Map<String, Object> state = shTreeState(mine.run.getId());
+                state.put("pass", false);
+                state.put("degraded", false);
+                state.put("treeIndex", matchedIdx);
+                state.put("reason", "这张照片已经点亮过另一棵了，换一棵树拍吧");
+                return AjaxResult.success(state);
+            }
+            after.put("photo", photoKey);
+            after.put("confidence", res.getConfidence());
+            record(mine, SH_TREE_DOMAIN, SH_TREE_PASS, TARGET, mine.run.getId(),
+                    "xmas-sh-tree-" + matchedIdx, JSON.toJSONString(after));
+            Map<String, Object> state = shTreeState(mine.run.getId());
+            state.put("pass", true);
+            state.put("degraded", false);
+            state.put("treeIndex", matchedIdx);
+            state.put("alreadyCollected", already);
+            state.put("reason", already ? ("神秘树 #" + matchedIdx + " 已经收进图鉴啦") : ("识别通过 · 已点亮神秘树 #" + matchedIdx));
+            return AjaxResult.success(state);
+        }
+        Map<String, Object> state = shTreeState(mine.run.getId());
+        state.put("pass", false);
+        state.put("degraded", false);
+        state.put("treeIndex", autoMatch ? 0 : treeIndex);
+        state.put("reason", autoMatch ? "不太像那 5 棵神秘圣诞树，靠近拍正面或换一棵试试？"
+                : SH_TREE_FAIL_HINTS[(treeIndex - 1) % SH_TREE_FAIL_HINTS.length]);
+        return AjaxResult.success(state);
+    }
+
+    /** 同一张照片只能点亮一棵树 */
+    private boolean photoUsedForOtherTree(Long runId, String photoKey, int treeIndex) {
+        List<BusinessAuditEvent> rows = auditMapper.selectByTarget(TARGET, runId);
+        if (rows == null) return false;
+        for (BusinessAuditEvent r : rows) {
+            if (!SH_TREE_DOMAIN.equals(r.getDomainType()) || !SH_TREE_PASS.equals(r.getAction())) continue;
+            JSONObject after = parse(r.getAfterJson());
+            if (after == null) continue;
+            Integer idx = after.getInteger("treeIndex");
+            String p = after.getString("photo");
+            if (idx != null && idx != treeIndex && p != null && p.contains(photoKey)) return true;
+        }
+        return false;
+    }
+
+    private static int parseMatchedTreeIndex(String reason) {
+        if (reason == null) return 0;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("TREE_([1-5])", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(reason);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
+    }
+
+    /** 上海 5 棵圣诞树千元礼品领取码：必须通关且 5 棵树全部服务端核验通过才签发。 */
+    public AjaxResult issueTreeGift(long memberId, Long routeSessionId) {
+        Mine mine = shMine(memberId, routeSessionId);
+        if (mine.error != null) return mine.error;
+        if (!Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(mine.run.getStatus())) {
+            return AjaxResult.error("走完全程后才能兑换千元礼品");
+        }
+        Map<String, Object> state = shTreeState(mine.run.getId());
+        int found = ((Number) state.get("found")).intValue();
+        if (found < SH_TREE_COUNT) {
+            return AjaxResult.error("还差 " + (SH_TREE_COUNT - found) + " 棵神秘圣诞树未集齐");
+        }
+        String code = XmasCardClaimCode.issueTreeGift(mine.run.getId(), memberId, mine.run.getTopicId(), secret);
+        Map<String, Object> data = facts(code, mine.run, mine.topic, true);
+        data.put("routeSessionId", mine.run.getId());
+        data.put("treesFound", found);
+        data.put("treesTotal", SH_TREE_COUNT);
+        return AjaxResult.success(data);
+    }
+
+    private Map<String, Object> shTreeState(Long runId) {
+        List<BusinessAuditEvent> rows = auditMapper.selectByTarget(TARGET, runId);
+        Map<Integer, String> passed = new LinkedHashMap<>();
+        if (rows != null) {
+            for (BusinessAuditEvent r : rows) {
+                if (!SH_TREE_DOMAIN.equals(r.getDomainType()) || !SH_TREE_PASS.equals(r.getAction())) continue;
+                JSONObject after = parse(r.getAfterJson());
+                if (after == null) continue;
+                Integer idx = after.getInteger("treeIndex");
+                if (idx != null && idx >= 1 && idx <= SH_TREE_COUNT) {
+                    passed.putIfAbsent(idx, freshPhotoUrl(after.getString("photo")));
+                }
+            }
+        }
+        List<Map<String, Object>> items = new java.util.ArrayList<>();
+        for (int i = 1; i <= SH_TREE_COUNT; i++) {
+            Map<String, Object> it = new LinkedHashMap<>();
+            it.put("index", i);
+            it.put("passed", passed.containsKey(i));
+            it.put("photo", passed.getOrDefault(i, ""));
+            items.add(it);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("total", SH_TREE_COUNT);
+        out.put("found", passed.size());
+        out.put("left", SH_TREE_COUNT - passed.size());
+        out.put("done", passed.size() >= SH_TREE_COUNT);
+        out.put("items", items);
+        return out;
+    }
+
+    /** 回读实拍图：若是站内 OSS 私有对象 key 则动态重签，避免隔天或 2 小时后结局白卡裂图。 */
+    private String freshPhotoUrl(String stored) {
+        if (stored == null || stored.isEmpty()) return "";
+        if (stored.startsWith("http://") || stored.startsWith("https://")) return stored;
+        try {
+            String signed = presign.apply(stored);
+            return (signed != null && !signed.isEmpty()) ? signed : stored;
+        } catch (RuntimeException e) {
+            return stored;
+        }
+    }
+
+    /** 本人的这一局 + 上海《圣诞颂歌》路线;别的城市没有 5 棵树支线。 */
+    private Mine shMine(long memberId, Long routeSessionId) {
+        Mine mine = mine(memberId, routeSessionId);
+        if (mine.error == null && !SH_TREE_TOPIC.equals(mine.run.getTopicId())) return new Mine(AjaxResult.error("这条路线没有神秘圣诞树"));
+        return mine;
+    }
+
     /** 本人的这一局 + 圣诞主题;不对就回错误。 */
     private Mine mine(long memberId, Long routeSessionId) {
         if (memberId <= 0) return new Mine(AjaxResult.error("请先登录"));
@@ -656,21 +881,31 @@ public class XmasCardClaimApplication {
         TopicRouteSession run = routeMapper.selectById(sessionId);
         if (run == null || run.getMemberId() == null || run.getTopicId() == null
                 || !Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(run.getStatus())) return null;
-        if (!XmasCardClaimCode.matches(code, run.getId(), run.getMemberId(), run.getTopicId(), secret)) return null;
+        boolean card = XmasCardClaimCode.matches(code, run.getId(), run.getMemberId(), run.getTopicId(), secret);
+        boolean treeGift = !card && XmasCardClaimCode.matchesTreeGift(code, run.getId(), run.getMemberId(), run.getTopicId(), secret);
+        if (!card && !treeGift) return null;
         CmsTopic topic = topicMapper.selectCmsTopicById(run.getTopicId());
         if (!isXmasTopic(topic)) return null;
-        return new Resolved(run, topic);
+        // 千元礼品码:核销时再按服务端事实复核上海路线 + 5/5 棵树,不只信签名
+        if (treeGift && (!SH_TREE_TOPIC.equals(run.getTopicId())
+                || ((Number) shTreeState(run.getId()).get("found")).intValue() < SH_TREE_COUNT)) return null;
+        return new Resolved(run, topic, treeGift);
     }
 
     private Map<String, Object> facts(String code, TopicRouteSession run, CmsTopic topic) {
-        List<BusinessAuditEvent> rows = auditMapper.selectByTarget(TARGET, run.getId());
-        BusinessAuditEvent redeemed = rows == null ? null : rows.stream()
-                .filter(r -> DOMAIN.equals(r.getDomainType()) && ACTION.equals(r.getAction()) && run.getId().equals(r.getDomainId()))
-                .findFirst().orElse(null);
-        return facts(code, run, topic, redeemed);
+        return facts(code, run, topic, false);
     }
 
-    private Map<String, Object> facts(String code, TopicRouteSession run, CmsTopic topic, BusinessAuditEvent redeemed) {
+    private Map<String, Object> facts(String code, TopicRouteSession run, CmsTopic topic, boolean treeGift) {
+        String action = treeGift ? TREE_GIFT_ACTION : ACTION;
+        List<BusinessAuditEvent> rows = auditMapper.selectByTarget(TARGET, run.getId());
+        BusinessAuditEvent redeemed = rows == null ? null : rows.stream()
+                .filter(r -> DOMAIN.equals(r.getDomainType()) && action.equals(r.getAction()) && run.getId().equals(r.getDomainId()))
+                .findFirst().orElse(null);
+        return facts(code, run, topic, treeGift, redeemed);
+    }
+
+    private Map<String, Object> facts(String code, TopicRouteSession run, CmsTopic topic, boolean treeGift, BusinessAuditEvent redeemed) {
         String[] parts = topic.getName() == null ? new String[0] : topic.getName().split("\\s*·\\s*");
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("code", code);
@@ -681,6 +916,9 @@ public class XmasCardClaimApplication {
         data.put("completedDate", day(run.getCompletedAt() != null ? run.getCompletedAt() : run.getUpdateTime()));
         data.put("redeemed", redeemed != null);
         data.put("redeemedAt", redeemed == null ? null : stamp(redeemed.getCreateTime()));
+        // 店员/人工核销看这里分辨:CARD = 普通圣诞卡;SH_TREE_GIFT = 上海 5 棵树千元礼品(已复核 5/5)
+        data.put("gift", treeGift ? "SH_TREE_GIFT" : "CARD");
+        if (treeGift) data.put("treesFound", SH_TREE_COUNT);
         return data;
     }
 
@@ -717,6 +955,7 @@ public class XmasCardClaimApplication {
     private static final class Resolved {
         final TopicRouteSession run;
         final CmsTopic topic;
-        Resolved(TopicRouteSession run, CmsTopic topic) { this.run = run; this.topic = topic; }
+        final boolean treeGift;
+        Resolved(TopicRouteSession run, CmsTopic topic, boolean treeGift) { this.run = run; this.topic = topic; this.treeGift = treeGift; }
     }
 }

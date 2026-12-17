@@ -468,6 +468,12 @@ Page({
       goMerchantHome();
       return;
     }
+    if (XMAS_ON && typeof homeXmas.loadRemoteCities === 'function') {
+      homeXmas.loadRemoteCities((remote) => {
+        if (!remote || that._unloaded) return;
+        that.setData({ xmasCities: remote.cities, xmasTreeTotal: remote.treeTotal, xmasDots: remote.dots });
+      });
+    }
 
     // data 初值可能在旧角色快照下创建；玩家分支必须显式解除隐藏闸，
     // 否则从商家切回玩家时根节点仍停留在 wx:if="{{!_needsRedirect}}" 的黑空页。

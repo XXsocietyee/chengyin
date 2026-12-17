@@ -1,11 +1,6 @@
-<view wx:if="{{show}}" class="pr {{phase}} {{reducedMotion ? 'pr--reduced' : ''}}" style="--pr-tier: {{tierColor}};" catchtouchmove="noop" bindtap="onSkip" hover-class="{{btns || fly || reducedMotion ? 'none' : 'pr-tap'}}" hover-stay-time="80" aria-role="dialog" aria-label="通行证已到账">
+<view wx:if="{{show}}" class="pr {{phase}} {{reducedMotion ? 'pr--reduced' : ''}}" style="--pr-tier: {{tierColor}};" catchtouchmove="noop" bindtap="onSkip" hover-class="{{btns || fly || reducedMotion ? 'none' : 'pr-tap'}}" hover-stay-time="80" aria-role="dialog" aria-label="主题门票已到账">
   <view class="pr__blur"></view>
   <view class="pr__black"></view>
-  <view class="pr__edge">
-    <view class="pr__bar pr__bar--t"></view><view class="pr__bar pr__bar--r"></view>
-    <view class="pr__bar pr__bar--b"></view><view class="pr__bar pr__bar--l"></view>
-    <view class="pr__spk pr__spk--1"></view><view class="pr__spk pr__spk--2"></view><view class="pr__spk pr__spk--3"></view><view class="pr__spk pr__spk--4"></view>
-  </view>
   <view class="pr__head">
     <view class="pr__title"><text wx:for="{{title}}" wx:key="index" class="pr__ch" style="animation-delay: {{item.d}}ms;">{{item.c}}</text></view>
     <view class="pr__sub"><text wx:for="{{sub}}" wx:key="index" class="pr__ch" style="animation-delay: {{item.d}}ms;">{{item.c}}</text></view>
@@ -34,7 +29,6 @@
     </view>
   </view>
   <view class="pr__btns {{btns ? 'is-on' : ''}}">
-    <view class="pr__btn pr__btn--s" bindtap="onWallet" aria-role="button" aria-label="放进票夹" hover-class="pr-pressed" hover-stay-time="80">放进票夹</view>
-    <view class="pr__btn pr__btn--w" bindtap="onPlay" aria-role="button" aria-label="开始游戏" hover-class="pr-pressed" hover-stay-time="80">开始游戏</view>
+    <view class="pr__btn pr__btn--w" bindtap="onWallet" aria-role="button" aria-label="查看票夹" hover-class="pr-pressed" hover-stay-time="80">查看票夹</view>
   </view>
 </view>

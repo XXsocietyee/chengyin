@@ -359,10 +359,10 @@ function methods() {
     },
     closeLeaveConfirm() {
       if (!(this.data.leavePop || {}).show) return;
-      if (!this.data.carol) { this.setData({ 'leavePop.show': false }); return; }
+      if (!this.data.carol) { this.setData({ 'leavePop.show': false }); setTimeout(() => { if (!pageGone(this) && !(this.data.leavePop || {}).show) this.setData({ 'leavePop.keep': false }); }, this.data.reducedMotion ? 0 : 280); return; }
       this.setData({ 'leavePop.show': false, 'leavePop.closing': true });
       setTimeout(() => {
-        if (!pageGone(this)) this.setData({ 'leavePop.closing': false });
+        if (!pageGone(this)) this.setData({ 'leavePop.closing': false, 'leavePop.keep': !!(this.data.leavePop && this.data.leavePop.show) });
       }, this.data.reducedMotion ? 0 : 250); // proto-pop OUT_MS
     },
     onLeaveConfirm(e) {
