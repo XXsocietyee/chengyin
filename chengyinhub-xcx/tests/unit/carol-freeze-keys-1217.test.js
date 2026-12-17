@@ -1,0 +1,64 @@
+'use strict';
+// 1.06(2026-12-17 业主真机 + 模拟器实测):上海《圣诞颂歌》进第一章后整页点不动。
+// 根因:逐字动效的每个字用 wx:key="i",而 i 是动画起始时刻(星尘一行字同一个值 0 / 12.5 / 25 …),
+// 一章几千个字重复 key,之后每次 setData(走路计时每秒、真机陀螺仪每 100ms)都要重比 ~420KB 字表并刷几万条告警,
+// 单次 setData 从 10ms 涨到 200ms,真机渲染线程被占满。改为每字唯一的 k。
+// 同时业主要求圣诞颂歌不要地图动画(站点现算的路线图不对)。
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+
+const root = path.join(__dirname, '..', '..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+
+test('故事逐字动效:每个字的 wx:key 是唯一的 k,不是动画时刻 i', () => {
+  const wxml = read('pages/play/index.wxml');
+  assert.ok(wxml.includes('wx:for="{{item.chars}}" wx:for-item="c" wx:key="k"'));
+  assert.ok(!wxml.includes('wx:for="{{item.chars}}" wx:for-item="c" wx:key="i"'));
+  const look = read('pages/play/utils/play-look.js');
+  assert.match(look, /const rec = \{ k, i:/);
+});
+
+test('逐字表的 k 在一段里不重复(星尘一行同一时刻也不撞)', () => {
+  global.wx = global.wx || {};
+  const look = require(path.join(root, 'pages/play/utils/play-look.js'));
+  const methods = typeof look.methods === 'function' ? look.methods() : look.methods;
+  const fx = methods._textFx;
+  assert.equal(typeof fx, 'function');
+  const self = {
+    _look: { style: 'STARDUST', palette: 'XMAS' },
+    data: { chapter: { id: 1 } },
+    _isTyped: () => false,
+  };
+  const text = '故事发生在很多年以前的伦敦。那时候的伦敦，冬天总是雾蒙蒙的，街上点着煤气灯。';
+  const out = fx.call(self, { kind: 'text', text }, 0);
+  if (!out.chars) return;   // 该风格不逐字:没有重复 key 的可能
+  const ks = out.chars.map((c) => c.k);
+  assert.equal(new Set(ks).size, ks.length);
+});
+
+test('圣诞颂歌:不播开场路线飞越,也不播章间骑行', () => {
+  const fly = read('pages/play/utils/play-fly.js');
+  assert.match(fly, /if \(this\.data\.carol\) return false;/);
+  assert.match(fly, /this\.data\.reducedMotion \|\| this\._flyDone \|\| this\.data\.carol\) return false;/);
+});
+
+test('逐字总量每章封顶:前几段照旧逐字,超出预算后的段整段浮现,换章重新数', () => {
+  global.wx = global.wx || {};
+  const look = require(path.join(root, 'pages/play/utils/play-look.js'));
+  const host = Object.assign({ data: { chapter: { id: 9 }, isPreview: true }, _look: { style: 'PAPER', textFx: 'ink' }, _isTyped: () => false }, look.methods());
+  const para = '短句一行字，'.repeat(10);   // 60 字,低于 CHAR_FX_MAX_LEN
+  const out = [];
+  for (let i = 0; i < 40; i++) out.push(host._textFx({ kind: 'text', text: para }, i));
+  const nodes = out.reduce((a, o) => a + (o.chars ? o.chars.length : 0), 0);
+  assert.ok(nodes <= look.CHAR_FX_BUDGET + 60, 'char nodes ' + nodes);
+  assert.ok(out[0].chars && out[1].chars && out[2].chars);
+  assert.equal(out[39].fx, 'rise');
+  assert.ok(host._textFx({ kind: 'text', text: para }, 0).chars);   // 换章 / 重铺从头再数
+});
+
+test('圣诞颂歌不听陀螺仪(真机每 100ms 一次 setData)', () => {
+  const tilt = read('pages/play/utils/tilt.js');
+  assert.match(tilt, /!this\.data\.chapterFull \|\| this\.data\.carol\) return/);
+});

@@ -136,6 +136,7 @@ function methods() {
     _flyStart(done) {
       const si = this.data.storyIntro || {};
       const L = this._flyLayout;
+      if (this.data.carol) return false;   // 1.06 业主:圣诞颂歌不要地图动画(站点现算的图不对)
       if (!si.brief || !L || !L.path || L.path.length < 2) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
@@ -190,7 +191,7 @@ function methods() {
     /** 第二章起、序数正好 +1 时,先播章间骑行。没有路线、减弱动态、或这一段还接不上,返回 false,调用方照常铺正文。 */
     _beginChapterLeg() {
       if (this._legHold) return true;
-      if (this.data.reducedMotion || this._flyDone) return false;
+      if (this.data.reducedMotion || this._flyDone || this.data.carol) return false;
       if (this.data.storyIntro && this.data.storyIntro.show) return false;
       if (this.data.routeFly && this.data.routeFly.show) {
         if (this.data.routeFly.card && this.data.routeFly.card.leg) {
