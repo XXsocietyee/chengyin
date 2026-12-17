@@ -1,3 +1,4 @@
+const playBoot = require('../../../utils/play-boot.js');
 // 圣诞寻树在玩家页上的专属收尾(原型 xmasgame.js xmBaubles → xmCard → xmDone,2026-12-06 终审版):
 // 故事最后一行 → 圣诞球花环(今晚走过的树)→ 一张圣诞卡(唯一的纪念:编号、领取码、拿到的徽章;保存到相册 / 发给朋友 / 收好了)
 // → 安静的完成面板(我的圣诞卡 · 本机存着,可以重开)。无声音(只震动),无分数,无第二张卡。
@@ -292,34 +293,12 @@ function methods() {
       try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
       if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
       if (seen[String(d.topicId || 'sh')]) return;
-      if (!CAROL_TREES_AUTO_POP) return;
-      // 1.06:一次只开一层 —— 三棱锥收完、正文停 2.5 秒,期间与此刻都没有别的弹层才弹;否则这一局不自动弹(背包「任务」里随时能看)
-      clearTimeout(this._treesT);
-      this._treesT = setTimeout(() => {
-        const n = this.data || {};
-        if (this._playDisposed || !n.chapterFull || n.carolTreesShow || !this._noOverlayOpen()) return;
-        this.setData({ carolTreesShow: true });
-      }, 2500);
+      if (CAROL_TREES_AUTO_POP) playBoot.scheduleTrees(this);
     },
-    /** 1.06:此刻页面上有没有任何弹层 / 半屏 / 章节门 / 玩法开着(圣诞颂歌一次只开一层) */
-    _noOverlayOpen() {
-      const d = this.data || {}, on = (x) => !!(x && x.show);
-      return !(on(d.chapterGate) || on(d.sheet) || on(d.leavePop) || d.leavePop && d.leavePop.keep || on(d.chapterPick) || on(d.mapPopup) || d.sessionToolsOpen || d.themeBackpackOpen
-        || on(d.playKit) || on(d.advancedPlay) || on(d.journeyCheck) || on(d.helpPanel) || on(d.charOv) || on(d.heroBox) || on(d.briefGreet) || on(d.storyIntro) || on(d.routeFly)
-        || d.carolFilm || d.carolNotice || d.carolWaiting || this._carolPicking || d.pSheet || d.showFinish || on(d.xmasFinale) || on(d.album) || d.storyMap || d.screen === 'gamePlay');
-    },
+    _noOverlayOpen() { return playBoot.noOverlayOpen(this); },
     openCarolTrees() { this.setData({ carolTreesShow: true }); },
-    /** 1.06 业主:背包「胶片相机 → 使用」= 收起背包,打开取景。这一站正等着拍照就开这一站的取景,否则开寻树相机 */
-    onBagCamera() {
-      if (this.closeThemeBackpack) this.closeThemeBackpack();
-      setTimeout(() => {
-        if (this._playDisposed) return;
-        const pk = this.data.playKit || {}, k = pk.kit || {};
-        if (pk.cam && !k.passed && !k.finished && !k.done && this.openKitStart) { this.openKitStart({ currentTarget: { dataset: { origin: 'card' } } }); return; }
-        const c = this.selectComponent('#carolTrees');
-        if (c && c.openCamera) c.openCamera(0);
-      }, 360);
-    },
+    onBagCamera() { playBoot.bagCamera(this); },
+
     closeCarolTrees() { this.setData({ carolTreesShow: false }); },
     closeXmasFinale() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.stop();
@@ -470,5 +449,5 @@ function methods() {
   return api;
 }
 
-const CAROL_TREES_AUTO_POP = true;   // 1.06 业主「树要加回来」:卡顿根因(整章重比)已修;改为正文落定 2.5 秒、且没有任何别的层开着才弹
+const CAROL_TREES_AUTO_POP = true;
 module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };

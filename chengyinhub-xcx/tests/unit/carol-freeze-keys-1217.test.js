@@ -65,7 +65,7 @@ test('圣诞颂歌不听陀螺仪(真机每 100ms 一次 setData)', () => {
 
 test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第一章三棱锥自己进;第二章起要点', () => {
   const page = read('pages/play/index.js');
-  assert.match(page, /if \(this\.data\.carol\) this\._fxTimers = .*this\.startStoryIntro\(\); \}, CAROL_INTRO_HOLD_MS\)\);/);
+  assert.match(page, /if \(this\.data\.carol\) this\._fxTimers = .*this\.startStoryIntro\(\); \}, 3000\)\);/);
   const wxml = read('pages/play/index.wxml');
   assert.ok(wxml.includes('auto-go="{{carol && !chapterGate.endInfo && chapterGate.info.number - 0 <= 1}}"'));
   const cf = read('pages/playkit/components/chapter-flip/index.js');
@@ -75,21 +75,22 @@ test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第�
 
 test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换)', () => {
   const js = read('pages/play/index.js');
-  assert.match(js, /onLoad\(options\) \{\n    this\._loadKit\(\);/);
-  assert.match(js, /require\.async\('\.\.\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
+  assert.match(js, /onLoad\(options\) \{\n    playBoot\.boot\(this\);/);
+  assert.match(read('utils/play-boot.js'), /require\.async\('\.\.\/pages\/playkit\/utils\/reading-motion\.js'\)\.then\(done/);   // 小程序没有 wx.loadSubpackage
   const wxml = read('pages/play/index.wxml');
   assert.ok(wxml.includes('wx:for="{{plim.head(chapterParas, paraLimit)}}"'), '1.06:故事流按 paraLimit 分批画');
-  ['<cy-carol-trees wx:if="{{kitReady && carol}}"', '<cy-carol-pick wx:if="{{kitReady && carol', '<cy-chapter-flip wx:if="{{kitReady && chapterFull', 'wx:if="{{kitReady && chapterFull && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
+  ['<cy-carol-pick wx:if="{{kitReady && carol', 'wx:if="{{kitReady && chapterFull && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
   assert.ok(read('pages/play/theme-backpack.wxml').includes('<proto-bag wx:if="{{kitReady}}"'));
   assert.ok(read('pages/play/play-topbar.wxml').includes('<proto-sheets wx:if="{{kitReady}}"'));
 });
 
 test('圣诞颂歌:不出「出发前」蓝页,票夹开场片后直接三棱锥;开局不自动弹寻树(业主 12-17 暂停)', () => {
   const js = read('pages/play/index.js');
-  assert.match(js, /if \(this\.data\.carol && !seen && !this\.data\.isPreview\) \{ storyResume\.patch\(this\._runSessionScope\(\), \{ intro: true \}\);/);
+  assert.match(js, /if \(playBoot\.carolSkipIntro\(this, seen, storyResume\)\) return;/);
+  assert.match(read('utils/play-boot.js'), /if \(!page\.data\.carol \|\| seen \|\| page\.data\.isPreview\) return false;/);
   const xp = read('pages/play/utils/xmas-play.js');
   assert.match(xp, /const CAROL_TREES_AUTO_POP = true;/);   // 1.06 业主「树要加回来」
-  assert.match(xp, /if \(this\._playDisposed \|\| !n\.chapterFull \|\| n\.carolTreesShow \|\| !this\._noOverlayOpen\(\)\) return;/);
+  assert.match(read('utils/play-boot.js'), /if \(page\._playDisposed \|\| !n\.chapterFull \|\| n\.carolTreesShow \|\| !noOverlayOpen\(page\)\) return;/);
 });
 
 test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不自己开取景、体验版真机自报只在非正式版挂', () => {
@@ -97,7 +98,8 @@ test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不
   assert.match(js, /\} else if \(hasMedalArt && \(medalRank \|\| previewMedal\) && this\.data\.carol\) \{/);
   assert.match(read('pages/play/utils/story-kit-card.js'), /const camFirst = !noAutoCam && !!cam && /);
   assert.match(js, /this\._castOn\(\), !!this\.data\.carol\)/);
-  const probe = read('pages/play/utils/perf-probe.js');
-  assert.match(probe, /if \(env === 'release'\) return;/);
+  const probe = read('pages/playkit/utils/perf-probe.js');
+  assert.match(read('utils/play-boot.js'), /if \(env === 'release' \|\| typeof require\.async !== 'function'\) return;/);
+  assert.ok(probe.length > 0);
   assert.match(read('utils/analytics.js'), /client_perf: true,/);
 });

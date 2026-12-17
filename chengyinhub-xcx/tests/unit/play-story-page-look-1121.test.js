@@ -21,9 +21,8 @@ test('故事流画布不再画场景光:没有斜光束 / 整屏光晕 / 散景'
   assert.ok(!/_paintSceneLight/.test(js), '场景光层已删')
   assert.ok(!/createLinearGradient\(W, 0, 0, H\)/.test(js), '右上到左下的斜光带不再画')
   assert.ok(!/_bokeh/.test(js), '散景光斑不再画')
-  // 画布循环仍在:浮尘与风格层(behaviour 不变)
-  assert.match(js, /lookFx\.draw\(that\._lookFx, ctx, W, H, Date\.now\(\)\)/)
-  assert.match(js, /paint\('stBack', false\);\n    paint\('stFront', true\);/)
+  // 1.06 业主真机:阅读面的前后 2d 画布去掉(iOS 同层画布吃滚动),画布循环一并删除
+  assert.ok(!/paint\('stBack'/.test(js))
 })
 
 test('章节故事流根节点:没有整屏光带类,底色走本路线配色', () => {

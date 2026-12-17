@@ -358,7 +358,7 @@ Page({
     // PR10 F-W1-12:读失败是因为未登录(无会话 / 401)⇒ 登录引导,不是留白的加载失败
     if (state === 'error' && ((this._topic || {}).login || (this._activity || {}).login)) state = 'login';
     // 1.06(业主录屏:进票夹先闪「登录后查看票夹」两秒再出票):登录还在途时继续显示加载,不出登录引导
-    if (state === 'login') { try { if (app.getSessionManager && app.getSessionManager().isLoggingIn()) { state = 'loading'; if (!this._loginPending) retryLogin(this, app, this.retryWallet); } } catch (e) { /* 取不到按原样 */ } }
+    if (state === 'login') { try { if (app._sessionManager && app._sessionManager.isLoggingIn()) { state = 'loading'; this._waitLogin(); } } catch (e) { /* 取不到按原样 */ } }
     const previous = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     const previousIndex = previous ? list.findIndex(item => item.wKey === previous.wKey) : -1;
     const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
@@ -528,6 +528,20 @@ Page({
     }, delay);
   },
   _clearQrTimer() { if (this._qrTimer) { clearTimeout(this._qrTimer); this._qrTimer = null; } },
+
+  /** 1.06:登录已在途(不是我们发起的)时等它落地再重拉,不自己触发登录(游客不静默登录) */
+  _waitLogin(n) {
+    n = n || 0;
+    if (this._loginWaitT || this._unloaded) return;
+    this._loginWaitT = setTimeout(() => {
+      this._loginWaitT = null;
+      if (this._unloaded) return;
+      let busy = false;
+      try { busy = !!(app._sessionManager && app._sessionManager.isLoggingIn()); } catch (e) { busy = false; }
+      if (busy && n < 40) { this._waitLogin(n + 1); return; }
+      this.retryWallet();
+    }, 500);
+  },
 
   /* 重试。哪条支线错了就重拉哪条;两条都错就都拉。 */
   retryWallet() {

@@ -68,7 +68,7 @@ test('阻断:pages/play 在每处绑定 / 换局时同步 data.routeSessionId,�
   assert.equal((js.match(/routeSessionId: routeState\.sessionId/g) || []).length, 4)
   // data 里从没有别的 routeSessionId 用法,不会撞键
   assert.doesNotMatch(js, /this\.data\.routeSessionId|d\.routeSessionId/)
-  assert.match(read('pages/play/index.wxml'), /<cy-carol-trees wx:if="\{\{kitReady && carol\}\}" id="carolTrees"[^>]*route-session-id="\{\{routeSessionId\}\}" preview="\{\{isPreview \|\| isMock\}\}"/)
+  assert.match(read('pages/play/index.wxml'), /<cy-carol-trees wx:if="\{\{carol\}\}" id="carolTrees"[^>]*route-session-id="\{\{routeSessionId\}\}" preview="\{\{isPreview \|\| isMock\}\}"/)
   assert.match(read('pages/play/theme-backpack.wxml'), /route-session-id="\{\{routeSessionId\}\}"/)
 })
 

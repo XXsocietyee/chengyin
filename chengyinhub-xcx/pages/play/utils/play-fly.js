@@ -136,7 +136,7 @@ function methods() {
     _flyStart(done) {
       const si = this.data.storyIntro || {};
       const L = this._flyLayout;
-      if (this.data.carol) return false;   // 1.06 业主:圣诞颂歌不要地图动画(站点现算的图不对)
+      if (this.data.carol) return false;
       if (!si.brief || !L || !L.path || L.path.length < 2) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
@@ -327,8 +327,7 @@ function methods() {
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
       if (!node) { this.openStoryMap(); return; }
-      // 1.06(业主真机:第一站在家开局、没有坐标,导航卡却把人往 JAKC 带):这一站没坐标就不出导航
-      if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }   // 业主:地图要能打开 —— 这一站没坐标就开整张路线图,只是不给导航
+      if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }
       const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
       if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);

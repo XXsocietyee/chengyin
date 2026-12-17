@@ -136,7 +136,7 @@ test('天气与时段:主题级与每章都生效,任何风格都有;晴 / 雾 /
   p2._syncChapterWx(10000);
   assert.equal(p2.data.wfxKind, 'pour');
   assert.ok(p2.data.wfxDots.length > 0);
-  assert.match(read('pages/play/index.js'), /if \(!near && that\._look && !that\._look\.legacy\) that\._fallWx\(ctx, W, H\);/);
+  assert.match(read('pages/play/index.js'), /if \(this\._look && !this\._look\.legacy\) \{ this\._wxSyncAt = 0; this\._syncChapterWx\(Date\.now\(\)\); \}/);   // 1.06 去掉画布循环后,开页 / 换章时同步
   // 末世:本章天气换天色
   const w = protoWorld.create(look({ style: 'SURVIVAL', palette: 'DEFAULT' }), 10, 10, { weather: 'CLEAR' });
   assert.equal(w.weather, 'clear');
