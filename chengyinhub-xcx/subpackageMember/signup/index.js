@@ -118,6 +118,8 @@ Page({
   },
 
   onShow() {
+    this._hidden = false;
+    if (this.data.carolStage === 4) { clearTimeout(this._goTimer); this.setData({ entering: false, carolStage: 0 }); }   // 从游戏回来:收起片尾黑幕
     this._playedIntro = false;
     this._lightStart();
     const rm = readReducedMotion();
@@ -152,6 +154,7 @@ Page({
   },
 
   onHide() {
+    this._hidden = true;
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
@@ -446,9 +449,10 @@ Page({
       if (!this.data.entering || this._unloaded || this._walletOwner !== walletOwner()) return;
       this._playedIntro = !!e && e.type === 'ended' && !this.data.skyMuted;
       this._openTicket(item, 'topic');
+      // 1.06(业主录屏:片子放完先闪回票夹再进游戏):黑幕留到游玩页真正盖上来(onHide / 回来时 onShow 复位);进不去 4 秒兜底收回
       this._goTimer = setTimeout(() => {
-        if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
-      }, 400);
+        if (!this._unloaded && !this._hidden) this.setData({ entering: false, carolStage: 0 });
+      }, 4000);
     });
   },
 

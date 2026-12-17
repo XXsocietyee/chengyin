@@ -91,3 +91,13 @@ test('圣诞颂歌:不出「出发前」蓝页,票夹开场片后直接三棱锥
   assert.match(xp, /const CAROL_TREES_AUTO_POP = true;/);   // 1.06 业主「树要加回来」
   assert.match(xp, /if \(this\._playDisposed \|\| !n\.chapterFull \|\| n\.carolTreesShow \|\| !this\._noOverlayOpen\(\)\) return;/);
 });
+
+test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不自己开取景、体验版真机自报只在非正式版挂', () => {
+  const js = read('pages/play/index.js');
+  assert.match(js, /\} else if \(hasMedalArt && \(medalRank \|\| previewMedal\) && this\.data\.carol\) \{/);
+  assert.match(read('pages/play/utils/story-kit-card.js'), /const camFirst = !noAutoCam && !!cam && /);
+  assert.match(js, /this\._castOn\(\), !!this\.data\.carol\)/);
+  const probe = read('pages/play/utils/perf-probe.js');
+  assert.match(probe, /if \(env === 'release'\) return;/);
+  assert.match(read('utils/analytics.js'), /client_perf: true,/);
+});

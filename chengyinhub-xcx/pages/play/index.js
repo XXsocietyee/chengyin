@@ -187,6 +187,7 @@ const MAP_DARK = playerMapStyle();
 const kitCard = require('./utils/story-kit-card.js');
 const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
+const perfProbe = require('./utils/perf-probe.js');   // 1.06 体验版真机自报(正式版不挂)
 const CAROL_INTRO_HOLD_MS = 3000;
 const PARA_STEP = 16;   // 1.06:故事流一次只画 16 段,滚到离底 2000px 再加(185 段时每次 setData 51ms → 真机点击排队十几秒)
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
@@ -672,7 +673,8 @@ Page({
 
   onLoad(options) {
     this._loadKit();
-    this._wrapParaLimit();   // 1.06:分包到齐再画分包组件,不走占位替换(真机上替换后事件接不回页面,弹层关不掉、背包打不开)
+    this._wrapParaLimit();
+    perfProbe.attach(this);   // 1.06:分包到齐再画分包组件,不走占位替换(真机上替换后事件接不回页面,弹层关不掉、背包打不开)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -1299,7 +1301,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    clearTimeout(this._treesT);   // 1.06 寻树弹窗的延时
+    clearTimeout(this._treesT); perfProbe.detach(this);   // 1.06 寻树弹窗的延时
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
       this._systemUiRestore = null;
@@ -8254,6 +8256,11 @@ Page({
         (this._wonMedals = this._wonMedals || []).push({ nodeId: node.nodeId, name: node.medalName || '专属徽章', img: node.medalImg || '', rank: medalRank });
         if (node.couponId) this.showCoupon('到店出示核销');
         setTimeout(() => { if (effectsCurrent()) this.openFinish(); }, 600);
+      } else if (hasMedalArt && (medalRank || previewMedal) && this.data.carol) {
+        // 1.06 业主:圣诞颂歌不要「徽章」屏和横滑「Woo!」—— 名次照记,直接走关勋章之后的那一步
+        if (medalRank) (this._wonMedals = this._wonMedals || []).push({ nodeId: node.nodeId, name: node.medalName || '专属徽章', img: node.medalImg || '', rank: medalRank });
+        this._medalCompletionContext = effectContext;
+        this.closeMedal();
       } else if (hasMedalArt && (medalRank || previewMedal)) {
         // 模板勋章弹层;关闭时若已通关由 closeMedal 触发通关卡
         this._medalCompletionContext = effectContext;
@@ -8485,7 +8492,8 @@ Page({
         if (patch.chapterParas) lim = Math.max(lim, paras.filter((it) => it && it.in).length + 10);   // 读过的段都画出来,续读位置在里面
         if (lim !== this.data.paraLimit) patch = Object.assign({}, patch, { paraLimit: lim });
       }
-      return raw.call(this, patch, cb);
+      const t0 = Date.now(); const out = raw.call(this, patch, cb); perfProbe.record(this, patch, Date.now() - t0);
+      return out;
     };
   },
   /** 1.06:等 subpackagePlaykit 真正下到本机再置 kitReady;分包里的组件(背包 / 章节门 / 寻树 / 拾得 / 边走边听…)只在这之后创建 */
@@ -8726,7 +8734,7 @@ Page({
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
-    this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn())) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), !!this.data.carol)) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};

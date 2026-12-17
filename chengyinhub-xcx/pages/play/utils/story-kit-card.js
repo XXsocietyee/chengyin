@@ -40,14 +40,14 @@ function cameraMeta(kit) {
 
 /** 会话视图刷新后 playKit 的新状态:整屏 kit 照旧 show;内嵌里要整屏的那批 → 入口卡(已点开的保持开着)。
  *  l-play:玩法开始弹窗选了「全屏」(full)的内嵌玩法,同一个 kit 盖整屏开(show),退出回到流里(见 _collapseKitCard)。 */
-function playKitState(prev, kit, inline, ready, full, inlineBranch) {
+function playKitState(prev, kit, inline, ready, full, inlineBranch, noAutoCam) {   // noAutoCam:1.06 业主「不要突然弹东西」—— 圣诞颂歌拍照站读到时不自己开取景,点相机卡才开
   /* 角色 Cast v1(E3):开了角色的主题,分支在阅读栏里就地选(编号发丝行,cy-playkit-branch 本身),不再弹窗 */
   const pop = !inlineBranch && !!inline && !!kit && KIT_POP_FROM_CARD.indexOf(kit.type) >= 0;
   const cam = inline ? cameraMeta(kit) : null;
   const card = pop || !!cam || (!!inline && !!kit && KIT_FULLSCREEN_FROM_CARD.indexOf(kit.type) >= 0);
   const keepOpen = (card && !!(prev && prev.card && prev.show)) || (!!inline && !!full && !!(prev && prev.show && prev.kit && prev.kit.type === kit.type));
   const meta = cam || (card ? KIT_CARD_META[kit.type] : null);
-  const camFirst = !!cam && !kit.passed && !kit.finished && !kit.done && !(prev && prev.card && prev.kit && prev.kit.type === kit.type && String(prev.kit.sessionId) === String(kit.sessionId));
+  const camFirst = !noAutoCam && !!cam && !kit.passed && !kit.finished && !kit.done && !(prev && prev.card && prev.kit && prev.kit.type === kit.type && String(prev.kit.sessionId) === String(kit.sessionId));
   return { show: !inline || keepOpen || camFirst || (!!inline && !!full && !(prev && prev.kit && prev.kit.type === kit.type)), kit, readyForBase: ready, card, pop, cam: !!cam, cardLabel: meta ? meta.label : '', cardIcon: meta ? meta.icon : '', cardIllus: meta ? meta.illus : '', cardKind: meta ? meta.kind : '' };
 }
 
