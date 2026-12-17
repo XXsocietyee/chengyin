@@ -10,6 +10,8 @@ const OSS_TREES = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer
 const DEFAULT_PRIZE = '集齐全部 5 棵，通关结局即可兑换千元礼品';
 const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: OSS_TREES + 'tree-' + n + '.png' }));
 
+const NO_RUN = '这一局还没连上，稍后再试';
+
 let _remoteCache = null;
 
 function readMap(key) {
@@ -28,6 +30,7 @@ Component({
     inline: { type: Boolean, value: false },
     topicId: { type: String, value: '' },
     routeSessionId: { type: null, value: null },
+    preview: { type: Boolean, value: false },   // 试玩 / 演示:没有局号,本机放行;正式局一律走服务端 /tree-verify
     city: { type: String, value: 'sh' },
     look: { type: String, value: '' },
     reducedMotion: { type: Boolean, value: false },
@@ -236,6 +239,10 @@ Component({
       const seq = (this._camSeq = (this._camSeq || 0) + 1);
       clearTimeout(this._camGuardT);
       this.setData({ 'cam.judging': true, 'cam.url': photoUrl, 'cam.flagged': false, 'cam.degraded': false, 'cam.reason': '' });
+      if (!runId && !this.data.preview) {
+        this.setData({ 'cam.judging': false, 'cam.flagged': true, 'cam.reason': NO_RUN });
+        return;
+      }
       if (!runId) {
         const hitIdx = idx || 1;
         this._playSuccess('sh-t' + hitIdx, photoUrl);
@@ -250,8 +257,8 @@ Component({
       C.req('/api/xmas-card/tree-verify', { routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }).then((res) => {
         clearTimeout(this._camGuardT);
         if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.show)) return;
-        if (!res || res._err) {
-          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络开小差了，请稍后再试' });
+        if (!res || res._err !== undefined) {   // 网络失败回 { _err: '' }(空串也是失败,不能当「不像」)
+          this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': (res && res._err) || '网络开小差了，请稍后再试' });
           return;
         }
         if (res.degraded) {
@@ -296,8 +303,8 @@ Component({
           C.req('/api/xmas-card/tree-verify', { routeSessionId: runId, treeIndex: idx, photo: photoUrl }).then((res) => {
             done();
             if (this._gone) return;
-            if (!res || res._err) {
-              this._playError(id, '网络开小差了，请再拍一次');
+            if (!res || res._err !== undefined) {
+              this._playError(id, (res && res._err) || '网络开小差了，请再拍一次');
               return;
             }
             if (res.pass) {
@@ -307,6 +314,7 @@ Component({
             }
           });
         }, 1, {
+          cameraOnly: true,
           onUploadDone: (r) => {
             if (!r || !r.ok) {
               done();
@@ -319,12 +327,13 @@ Component({
         return;
       }
 
-      // 无 routeSessionId 的本地预览兜底
+      // 无 routeSessionId:正式局说清还没连上;只有试玩 / 演示才本地预览
+      if (!this.data.preview) { done(); toast(NO_RUN); return; }
       if (typeof wx === 'undefined' || typeof wx.chooseMedia !== 'function') { done(); return; }
       wx.chooseMedia({
         count: 1,
         mediaType: ['image'],
-        sourceType: ['camera', 'album'],
+        sourceType: ['camera'],
         sizeType: ['compressed'],
         success: (res) => {
           done();
@@ -339,7 +348,7 @@ Component({
     onClose() { this._dismiss(); },
     _dismiss() {
       const seen = readMap(SEEN_KEY);
-      seen[this._scopeKey()] = Date.now();
+      seen[String(this.data.topicId || 'sh')] = Date.now();   // 与 pages/play/utils/xmas-play.js _maybeOpenCarolTrees 读的同一个键
       writeMap(SEEN_KEY, seen);
       toast('已收入背包「任务」，随时可查看');
       this.triggerEvent('close');

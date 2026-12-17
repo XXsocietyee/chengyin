@@ -64,7 +64,7 @@
         <view class="pc__again {{judging || sending ? 'g-btn--disabled' : ''}}" wx:if="{{pendingPath || sending || (judging && sentPath)}}" bindtap="onRetake"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-off="{{judging || sending ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}"
               aria-role="button" aria-label="重拍" hover-class="pc--press" hover-stay-time="80">重拍</view>
-        <view class="pc__lnk" wx:elif="{{!judging && !busy && !resubmit}}" bindtap="onPickAlbum"
+        <view class="pc__lnk" wx:elif="{{!cameraOnly && !judging && !busy && !resubmit}}" bindtap="onPickAlbum"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-rm="{{reducedMotion ? 1 : 0}}"
               aria-role="button" aria-label="从相册选一张" hover-class="pc--press" hover-stay-time="80">从相册选</view>
         <view class="{{!pendingPath && !resubmit && !judging && !sending ? 'pc__shutter' : 'pc__go'}} {{busy || judging || passed ? 'g-btn--disabled' : ''}} {{sending ? 'g-btn--disabled' : ''}}" bindtap="onShoot"

@@ -28,4 +28,4 @@
     </view>
   </view>
 </proto-pop>
-<cy-playkit-photocheck wx:if="{{!inline && cam.show}}" class="pk-lookhost {{look}}" show="{{cam.show}}" title="{{cam.title}}" shot-note="{{cam.note}}" judging="{{cam.judging}}" passed="{{cam.passed}}" flagged="{{cam.flagged}}" degraded="{{cam.degraded}}" last-reason="{{cam.reason}}" last-url="{{cam.url}}" photo-verified="{{cam.verified}}" upload-direct bind:uploaded="onCamUploaded" bind:close="onCamClose" />
+<cy-playkit-photocheck wx:if="{{!inline && cam.show}}" class="pk-lookhost {{look}}" show="{{cam.show}}" title="{{cam.title}}" shot-note="{{cam.note}}" judging="{{cam.judging}}" passed="{{cam.passed}}" flagged="{{cam.flagged}}" degraded="{{cam.degraded}}" last-reason="{{cam.reason}}" last-url="{{cam.url}}" photo-verified="{{cam.verified}}" upload-direct camera-only bind:uploaded="onCamUploaded" bind:close="onCamClose" />
