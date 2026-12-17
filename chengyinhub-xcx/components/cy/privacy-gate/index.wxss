@@ -9,74 +9,80 @@
 .pg {
   display: flex;
   flex-direction: column;
-  padding: var(--cy-space-1) 0 calc(var(--cy-space-1) + env(safe-area-inset-bottom));
+  height: 100%;
+  box-sizing: border-box;
 }
-.pg__head {
+.pg__main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
   display: flex;
-  align-items: center;
-  gap: var(--cy-space-2-5);
+  flex-direction: column;
+  gap: 28rpx;
+  padding-top: var(--cy-space-1);
 }
-.pg__badge {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 50%;
-  background: var(--cy-color-bg-surface-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--cy-color-text-primary);
-  flex-shrink: 0;
-}
-.pg__badge-ico { color: currentColor; }
+/* Revolut 首屏:左对齐、两行大标题 */
 .pg__title {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12rpx;
+}
+.pg__title-l {
   display: block;
-  font-size: var(--cy-type-section-title);
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 64rpx;
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -1rpx;
   color: var(--cy-color-text-primary);
 }
 .pg__card {
-  margin-top: var(--cy-space-3);
-  padding: var(--cy-space-3) var(--cy-space-3-5);
-  border-radius: var(--cy-radius-lg);
+  padding: 8rpx 32rpx;
+  border-radius: 36rpx;
   background: var(--cy-color-bg-surface-subtle);
   display: flex;
   flex-direction: column;
-  gap: var(--cy-space-2);
 }
 .pg__item {
   display: flex;
-  align-items: flex-start;
-  gap: var(--cy-space-2);
+  align-items: center;
+  gap: 28rpx;
+  min-height: 116rpx;
 }
-.pg__dot {
-  width: 10rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: var(--cy-color-text-secondary);
-  margin-top: 15rpx;
+.pg__item + .pg__item,
+.pg-doc + .pg-doc { border-top: 1rpx solid var(--cy-color-border-subtle); }
+.pg__ic {
   flex-shrink: 0;
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cy-color-border-subtle);
+  color: var(--cy-color-text-primary);
 }
 .pg__item-tx {
   flex: 1;
-  color: var(--cy-color-text-secondary);
-  font-size: var(--cy-font-label);
-  line-height: 1.45;
-}
-.pg-terms {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2rpx;
-  margin-top: var(--cy-space-3);
-  font-size: var(--cy-font-caption);
-  line-height: 1.45;
-  color: var(--cy-color-text-tertiary);
+  color: var(--cy-color-text-primary);
+  font-size: 29rpx;
+  line-height: 1.4;
 }
 .pg-doc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 104rpx;
+  font-size: var(--cy-font-body);
   color: var(--cy-color-text-primary);
-  text-decoration: underline;
-  text-underline-offset: 4rpx;
+}
+.pg-doc__chev { color: var(--cy-color-text-tertiary); }
+/* 底部钉住:参考 Revolut 底卡 —— 撑满的白胶囊(约 56pt 高)、粗字,下面一行次要动作 */
+.pg__foot {
+  flex-shrink: 0;
+  padding: 32rpx 0 calc(16rpx + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
 }
 /* 原生 button 必须保留:open-type 只在原生 button 上生效。
    两级选择器 .pg .pg__agree (0,2,0) 压过微信内置 wx-button:not([size=mini]) { width:184px }，确保高对比白胶囊真正撑满全宽。 */
@@ -85,12 +91,12 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  margin: var(--cy-space-4) 0 0;
+  margin: 0;
   padding: 0 var(--cy-space-4);
-  height: 88rpx;
-  line-height: 88rpx;
+  height: 112rpx;
+  line-height: 112rpx;
   border-radius: var(--cy-radius-pill);
-  font-size: var(--cy-font-body);
+  font-size: 34rpx;
   font-weight: 700;
   color: var(--cy-btn-solid-fg);
   background: var(--cy-btn-solid-bg);
@@ -98,12 +104,11 @@
 }
 .pg .pg__agree::after { border: 0; }
 .pg__decline {
-  margin-top: var(--cy-space-1);
-  min-height: 68rpx;
+  min-height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--cy-font-label);
+  font-size: var(--cy-font-body);
   font-weight: 500;
   color: var(--cy-color-text-secondary);
 }
