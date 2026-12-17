@@ -1,6 +1,5 @@
 <!-- 真弹窗:页内组件 + wx:if,不压页面栈。待决策态强制闸 ⇒ mask 不可关、无关闭叉。 -->
-<!-- 2026-12-17 业主审过 Revolut 式原型(artifact 6DiGESWB,两条待定都「通过」):高半屏、左对齐大标题、
-     分组圆角卡(每条一行带图标)、两份协议做成可点行、底部钉住的大白胶囊。文案不变。 -->
+<!-- 2026-12-17 业主审过 Revolut 式原型 -->
 <cy-scene-sheet
   wx:if="{{show}}"
   show="{{true}}"
@@ -24,7 +23,6 @@
       </view>
     </view>
     <view class="pg__foot">
-      <!-- 微信强制:同意必须是原生 button open-type,不能收编 cy-btn。 -->
       <button class="pg__agree" open-type="agreePrivacyAuthorization" bindagreeprivacyauthorization="agreePrivacy" loading="{{submitting}}" disabled="{{submitting}}" aria-disabled="{{submitting}}">同意并继续</button>
       <view class="pg__decline" bindtap="disagreePrivacy" aria-role="button" aria-label="暂不同意" hover-class="cy-pressed" hover-stay-time="80">暂不同意</view>
     </view>

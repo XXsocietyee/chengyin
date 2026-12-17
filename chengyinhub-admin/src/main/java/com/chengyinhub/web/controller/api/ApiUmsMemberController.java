@@ -633,6 +633,7 @@ public class ApiUmsMemberController extends BaseController {
             // 本人分支只下发逐字段白名单投影(UmsMember 整实体含 password 兜底清空、
             // unionId/appOpenId/appleId/loginIp 等账号标识;见 SelfMemberVO 类注释)。
             SelfMemberVO selfVo = SelfMemberVO.from(umsMember);
+            selfVo.setHeroBg(umsMemberService.selectHeroBgById(memberId));   // 2026-12-17 主页背景跟账号走
             selfVo.setFriendNum(umsMemberFollowService.selectMutualFollowCount(memberId));
             // RUN-13(拍板 2026-09-19 第4条)等级单一真源 = player_growth:本人视角的 levelId 也不再用
             // 旧 ums_member.level_id(前端资料页徽章图/Lv. 文案跟这个字段)。无行兜底 Lv.1 与 getGrowth 同口径。

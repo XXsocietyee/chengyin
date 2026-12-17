@@ -29,7 +29,7 @@
 }
 .pg__title-l {
   display: block;
-  font-size: 64rpx;
+  font-size: var(--cy-type-data-xl);
   line-height: 1.15;
   font-weight: 800;
   letter-spacing: -1rpx;
@@ -37,7 +37,7 @@
 }
 .pg__card {
   padding: 8rpx 32rpx;
-  border-radius: 36rpx;
+  border-radius: var(--cy-radius-lg);
   background: var(--cy-color-bg-surface-subtle);
   display: flex;
   flex-direction: column;
@@ -64,7 +64,7 @@
 .pg__item-tx {
   flex: 1;
   color: var(--cy-color-text-primary);
-  font-size: 29rpx;
+  font-size: var(--cy-type-body);
   line-height: 1.4;
 }
 .pg-doc {
@@ -96,7 +96,7 @@
   height: 112rpx;
   line-height: 112rpx;
   border-radius: var(--cy-radius-pill);
-  font-size: 34rpx;
+  font-size: var(--cy-type-section-title);
   font-weight: 700;
   color: var(--cy-btn-solid-fg);
   background: var(--cy-btn-solid-bg);

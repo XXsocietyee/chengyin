@@ -2581,5 +2581,5 @@ page { background: var(--cy-color-bg-page); }
 
 .chfull.is-gated .chfull__scroll { visibility: hidden; }
 
-.chfull.is-proto { background-color: var(--lk-bg, #000); }
+.chfull.is-proto { background-color: var(--lk-bg, #000); } /* ds-ok: 外观底色兜底 */
 

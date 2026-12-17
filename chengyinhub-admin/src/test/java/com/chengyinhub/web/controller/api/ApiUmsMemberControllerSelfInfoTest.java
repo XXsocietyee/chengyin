@@ -54,7 +54,8 @@ class ApiUmsMemberControllerSelfInfoTest {
     private static final Set<String> SELF_KEYS = new TreeSet<>(Arrays.asList(
             "id", "userType", "role", "phone", "name", "wechat", "levelId", "nickname", "avatar",
             "casePics", "caseIntroducton", "website", "introduction", "balance", "point", "createTime",
-            "followNum", "fansNum", "friendNum", "topicNum", "activityNum", "likeNum", "isFollow", "sysCategoryList"
+            "followNum", "fansNum", "friendNum", "topicNum", "activityNum", "likeNum", "isFollow", "sysCategoryList",
+            "heroBg"   // 2026-12-17 主页背景跟账号走:个人主页读它
     ));
 
     private final ObjectMapper objectMapper = new ObjectMapper();

@@ -1,5 +1,5 @@
 'use strict';
-/* 1.06 游玩页:故事流分批渲染、等 playkit 分包、体验版真机自报(放主包省 pages/play 体积) */
+// 1.06 游玩页开页挂载(分批渲染 / 分包等待 / 体验版自报)与圣诞颂歌一次一层,放主包省 pages/play 体积
 const PARA_STEP = 16;
 
 function wrapParaLimit(page) {
@@ -23,7 +23,6 @@ function wrapParaLimit(page) {
   };
 }
 
-/** 滚动时离底不到 2000px 就多画一批 */
 function onScroll(page, e) {
   const d = (e && e.detail) || {};
   const all = (page.data.chapterParas || []).length;
@@ -36,7 +35,7 @@ function loadKit(page, n) {
   n = n || 0;
   if (page.data.kitReady) return;
   const done = () => { if (!page._playDisposed && !page.data.kitReady) page.setData({ kitReady: true }); };
-  if (typeof require.async !== 'function') { setTimeout(done, 0); return; }   // 不在 onLoad 首帧里多一次 setData
+  if (typeof require.async !== 'function') { setTimeout(done, 0); return; }
   require.async('../pages/playkit/utils/reading-motion.js').then(done, () => { if (n < 3) setTimeout(() => loadKit(page, n + 1), 800); else done(); });
 }
 
@@ -53,7 +52,6 @@ function boot(page) {
   loadProbe(page);
 }
 
-/** 圣诞颂歌一次只开一层:此刻有没有任何弹层 / 半屏 / 章节门 / 玩法开着 */
 function noOverlayOpen(page) {
   const d = page.data || {}, on = (x) => !!(x && x.show);
   return !(on(d.chapterGate) || on(d.sheet) || on(d.leavePop) || (d.leavePop && d.leavePop.keep) || on(d.chapterPick) || on(d.mapPopup) || d.sessionToolsOpen || d.themeBackpackOpen
@@ -61,7 +59,6 @@ function noOverlayOpen(page) {
     || d.carolFilm || d.carolNotice || d.carolWaiting || page._carolPicking || d.pSheet || d.showFinish || on(d.xmasFinale) || on(d.album) || d.storyMap || d.screen === 'gamePlay');
 }
 
-/** 背包「胶片相机 → 使用」:收起背包,这一站正等着拍照就开这一站的取景,否则开寻树相机 */
 function bagCamera(page) {
   if (page.closeThemeBackpack) page.closeThemeBackpack();
   setTimeout(() => {
@@ -73,14 +70,12 @@ function bagCamera(page) {
   }, 360);
 }
 
-/** 圣诞颂歌不要「徽章」屏和横滑「Woo!」:名次照记,直接走关勋章之后那一步 */
 function carolMedal(page, node, medalRank, effectContext) {
   if (medalRank) (page._wonMedals = page._wonMedals || []).push({ nodeId: node.nodeId, name: node.medalName || '专属徽章', img: node.medalImg || '', rank: medalRank });
   page._medalCompletionContext = effectContext;
   page.closeMedal();
 }
 
-/** 圣诞颂歌不出「出发前」页:票夹开场片后直接三棱锥(自动进第一章)。接管了返回 true */
 function carolSkipIntro(page, seen, storyResume) {
   if (!page.data.carol || seen || page.data.isPreview) return false;
   storyResume.patch(page._runSessionScope(), { intro: true });
@@ -88,7 +83,6 @@ function carolSkipIntro(page, seen, storyResume) {
   return true;
 }
 
-/** 寻树弹窗:正文停 2.5 秒、且没有任何别的层开着才弹(一次只开一层) */
 function scheduleTrees(page) {
   clearTimeout(page._treesT);
   page._treesT = setTimeout(() => {

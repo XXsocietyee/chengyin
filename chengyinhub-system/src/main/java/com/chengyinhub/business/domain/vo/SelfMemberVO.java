@@ -64,7 +64,6 @@ public class SelfMemberVO {
         out.setNickname(member.getNickname());
         out.setAvatar(member.getAvatar());
         out.setCasePics(member.getCasePics());
-        out.setHeroBg(member.getHeroBg());
         out.setCaseIntroducton(member.getCaseIntroducton());
         out.setWebsite(member.getWebsite());
         out.setIntroduction(member.getIntroduction());
