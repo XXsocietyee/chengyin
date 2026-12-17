@@ -518,7 +518,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -670,6 +670,7 @@ Page({
   },
 
   onLoad(options) {
+    this._loadKit();   // 1.06:分包到齐再画分包组件,不走占位替换(真机上替换后事件接不回页面,弹层关不掉、背包打不开)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -8462,6 +8463,34 @@ Page({
     });
   },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
+  /** 1.06:等 subpackagePlaykit 真正下到本机再置 kitReady;分包里的组件(背包 / 章节门 / 寻树 / 拾得 / 边走边听…)只在这之后创建 */
+  _loadKit(n) {
+    n = n || 0;
+    if (this.data.kitReady) return;
+    const done = () => { if (!this._playDisposed && !this.data.kitReady) this.setData({ kitReady: true }); };
+    if (typeof wx.loadSubpackage !== 'function') { done(); return; }
+    try {
+      wx.loadSubpackage({ name: 'subpackagePlaykit', success: done, fail: () => { if (n < 3) setTimeout(() => this._loadKit(n + 1), 800); else done(); } });
+    } catch (e) { done(); }
+  },
+  /** 1.06 体验版诊断(正式版不响应):长按「⋯」弹出此刻开着的层与标志,业主截图回传,定位真机「背包 / 章节点不开、不能滚」 */
+  dbgState() {
+    let env = 'release'; try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 取不到按正式版 */ }
+    if (env === 'release') return;
+    const d = this.data, on = (v) => (v ? 1 : 0);
+    const g = d.chapterGate || {};
+    const f = {
+      gate: on(g.show) + '/' + on(g.held), full: on(d.chapterFull), bag: on(d.themeBackpackOpen), tools: on(d.sessionToolsOpen),
+      sheet: on((d.sheet || {}).show), kit: on((d.playKit || {}).show) + '/' + on((d.playKit || {}).kit), adv: on((d.advancedPlay || {}).show), jc: on((d.journeyCheck || {}).show),
+      hero: on((d.heroBox || {}).show), trees: on(d.carolTreesShow), wait: on(d.carolWaiting), pick: on(this._carolPicking), film: on(d.carolFilm), notice: on(d.carolNotice),
+      leave: on((d.leavePop || {}).show) + '/' + on((d.leavePop || {}).leaving) + '/' + on((d.leavePop || {}).closing), map: on(d.storyMap) + '/' + on((d.mapPopup || {}).show),
+      fly: on((d.routeFly || {}).show), intro: on((d.storyIntro || {}).show), chEnter: d.chEnter || '-', hold: d.flowHold || 0, chat: on(d.storyChat), scene: on(d.sceneCurrent),
+      album: on((d.album || {}).show), pSheet: d.pSheet || '-', comp: on(d.companionOpen), screen: d.screen || '-', finish: on(d.showFinish), xf: on((d.xmasFinale || {}).show),
+      kit: on(d.kitReady), treesReal: on((this.selectComponent('#carolTrees') || {})._dismiss), bagReal: on((this.selectComponent('#tb-sheet') || {}).flyCarol),
+      voice: on((d.walkPill || {}).voice), bgm: on(d.themeBgmOn), paras: (d.chapterParas || []).length, legHold: on(this._legHold), flyDone: on(this._flyDone),
+    };
+    wx.showModal({ title: '诊断 ' + env, content: Object.keys(f).map((k) => k + ':' + f[k]).join(' '), showCancel: false });
+  },
   toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this._toolsOrigin = this._pressOrigin || null; this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },
   onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
   closeSessionTools() { this._toolsClose(); },

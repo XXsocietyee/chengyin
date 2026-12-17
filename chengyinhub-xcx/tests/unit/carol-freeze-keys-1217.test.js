@@ -72,3 +72,13 @@ test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第�
   assert.match(cf, /autoGo: \{ type: Boolean, value: false \}/);
   assert.match(cf, /if \(this\.data\.autoGo && this\.data\.mode === 'gate' && !fromEnd\)/);
 });
+
+test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换)', () => {
+  const js = read('pages/play/index.js');
+  assert.match(js, /onLoad\(options\) \{\n    this\._loadKit\(\);/);
+  assert.match(js, /wx\.loadSubpackage\(\{ name: 'subpackagePlaykit'/);
+  const wxml = read('pages/play/index.wxml');
+  ['<cy-carol-trees wx:if="{{kitReady && carol}}"', '<cy-carol-pick wx:if="{{kitReady && carol', '<cy-chapter-flip wx:if="{{kitReady && chapterFull', 'wx:if="{{kitReady && chapterFull && walkPill.voice'].forEach((s) => assert.ok(wxml.includes(s), s));
+  assert.ok(read('pages/play/theme-backpack.wxml').includes('<proto-bag wx:if="{{kitReady}}"'));
+  assert.ok(read('pages/play/play-topbar.wxml').includes('<proto-sheets wx:if="{{kitReady}}"'));
+});

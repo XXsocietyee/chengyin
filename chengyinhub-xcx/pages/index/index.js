@@ -1390,7 +1390,7 @@ Page({
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断
-  goTickets() { wx.navigateTo({ url: '/pages/topic/tickets/index?city=' + encodeURIComponent(this.data.city || '') }); }, // xfer FLOW 票夹(分包页)
+  goTickets() { wx.navigateTo({ url: '/subpackageMember/signup/index' }); }, // 1.06 业主:首页「我的票夹」进真正的票夹,不进主题选择页
   goTopic: function (e) {
     wx.navigateTo({
       url: '/pages/topic/index/index?id=' + e.currentTarget.dataset.id,

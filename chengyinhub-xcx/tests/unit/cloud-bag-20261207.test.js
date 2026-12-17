@@ -23,7 +23,7 @@ test('游玩页只有一颗背包入口,在原型 .hud2__r 的位置(进度药�
 
 test('背包弹窗:proto-bag 排内容,页面的线索 / 任务 / 提示经具名 slot 放进去,动作回到原页面方法', () => {
   const bag = read('pages/play/theme-backpack.wxml')
-  assert.match(bag, /<proto-bag bag="\{\{themeBag\}\}"[^>]*bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">/)
+  assert.match(bag, /<proto-bag wx:if="\{\{kitReady\}\}" bag="\{\{themeBag\}\}"[^>]*bind:close="closeThemeBackpack" bind:tab="changeThemeBackpackTab" bind:action="onThemeBagAction" bind:arterror="onThemeItemArtError">/)
   for (const s of ['notice', 'clues', 'tasks']) assert.match(bag, new RegExp('<view slot="' + s + '"'))
   const view = read('pages/playkit/components/proto-bag/index.wxml')
   for (const s of ['notice', 'clues', 'tasks']) assert.match(view, new RegExp('<slot name="' + s + '" />'))

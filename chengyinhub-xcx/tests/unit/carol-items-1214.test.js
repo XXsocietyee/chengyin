@@ -116,7 +116,7 @@ test('3D 物品走 OSS(xmas-end/items/),包里没有物品图', () => {
 
 test('到站:圣诞颂歌是一个弹窗,只有导航 / 我已到达,没有扫码;别的主题仍是原来的站卡', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{sheet\.show && carol && mode!=2 && carolSheet != sheet\.node\.nodeId\}\}"[^>]*bind:go="carolGo"/)
+  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{kitReady && sheet\.show && carol && mode!=2 && carolSheet != sheet\.node\.nodeId\}\}"[^>]*bind:go="carolGo"/)
   assert.match(wxml, /class="sheet [^"]*" wx:if="\{\{sheet\.show && !\(carol && mode!=2 && carolSheet != sheet\.node\.nodeId\)\}\}"/)
   const pop = read('pages/playkit/components/carol-arrive/index.wxml')
   assert.match(pop, /class="lk-pop ks"/)
@@ -190,7 +190,7 @@ test('#3 重进走完的局:只圣诞颂歌、一局只放一次(本机按局记
   assert.match(end, /if \(r\.plan\) this\._shelf\(C\.view\(r\)\);\s*else if \(r\._err === undefined\) this\.done\(\);/)
   assert.match(end, /openGift\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._shelf\(C\.view\(r\)\);[\s\S]*?this\._share\(\);/)
   assert.match(end, /run && seen\[info.runKey\]/)
-  assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{carol && carolCtx && !xmasFinale\.show\}\}"/)
+  assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{kitReady && carol && carolCtx && !xmasFinale\.show\}\}"/)
 })
 
 test('#7 要申诉 / 改去别站 / 要现场核验时回原站卡;#12 到站完成就补发', () => {

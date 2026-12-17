@@ -145,5 +145,5 @@ test('票夹:接口一行 → 一张票;展开那张占整高,其余一条;入�
   assert.ok(app.subPackages.find((s) => s.root === 'pages/topic').pages.includes('tickets/index'))
   assert.ok(!app.pages.some((p) => /tickets/.test(p)), '主包已满,不进主包')
   assert.match(read('pages/index/index.wxml'), /bindtap="goTickets"/)
-  assert.match(read('pages/index/index.js'), /goTickets\(\) \{ wx\.navigateTo\(\{ url: '\/pages\/topic\/tickets\/index\?city=/)
+  assert.match(read('pages/index/index.js'), /goTickets\(\) \{ wx\.navigateTo\(\{ url: '\/subpackageMember\/signup\/index' \}\); \}/)   // 1.06 业主:首页「我的票夹」进真正的票夹
 })
