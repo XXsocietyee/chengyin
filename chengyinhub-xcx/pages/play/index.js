@@ -187,6 +187,7 @@ const MAP_DARK = playerMapStyle();
 const kitCard = require('./utils/story-kit-card.js');
 const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
+const CAROL_INTRO_HOLD_MS = 3000;   // 1.06:圣诞颂歌出发前页自动前进前停留的时长
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
@@ -4582,6 +4583,8 @@ Page({
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
     if (!Array.isArray(chapter.blocks) || seen || this.data.storyIntro.show) { if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
     this.setData({ storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
+    // 1.06 业主(12-17):圣诞颂歌从票夹到故事流全程自动,出发前页停一会儿自己进;之后每章才要玩家点三棱锥
+    if (this.data.carol) this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this.startStoryIntro(); }, CAROL_INTRO_HOLD_MS));
   },
   /** 旁白(章节旁白 / 站点语音讲解 / 题面配音 / 故事流音频块)出声时把配乐压低,停了再抬回去。
    *  按来源计数:两路旁白交替时不会被先停的那路提前抬回。 */

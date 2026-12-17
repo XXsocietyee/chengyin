@@ -62,3 +62,13 @@ test('圣诞颂歌不听陀螺仪(真机每 100ms 一次 setData)', () => {
   const tilt = read('pages/play/utils/tilt.js');
   assert.match(tilt, /!this\.data\.chapterFull \|\| this\.data\.carol\) return/);
 });
+
+test('圣诞颂歌从票夹到故事流全程自动:出发前页自己进、第一章三棱锥自己进;第二章起要点', () => {
+  const page = read('pages/play/index.js');
+  assert.match(page, /if \(this\.data\.carol\) this\._fxTimers = .*this\.startStoryIntro\(\); \}, CAROL_INTRO_HOLD_MS\)\);/);
+  const wxml = read('pages/play/index.wxml');
+  assert.ok(wxml.includes('auto-go="{{carol && !chapterGate.endInfo && chapterGate.info.number - 0 <= 1}}"'));
+  const cf = read('pages/playkit/components/chapter-flip/index.js');
+  assert.match(cf, /autoGo: \{ type: Boolean, value: false \}/);
+  assert.match(cf, /if \(this\.data\.autoGo && this\.data\.mode === 'gate' && !fromEnd\)/);
+});
