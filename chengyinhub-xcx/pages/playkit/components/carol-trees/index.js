@@ -341,7 +341,7 @@ Component({
       const seen = readMap(SEEN_KEY);
       seen[this._scopeKey()] = Date.now();
       writeMap(SEEN_KEY, seen);
-      toast('已收入背包「任务」，随时可再次打开');
+      toast('已收入背包「任务」，随时可查看');
       this.triggerEvent('close');
     },
   },

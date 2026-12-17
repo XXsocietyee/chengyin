@@ -687,7 +687,7 @@ Page({
     if (options.entry === 'ticket' && xmasPlay.isCarol(options.topicId) && sound.voiceOn && typeof getCurrentPages === 'function') {
       // navigateTo 的 success 可能晚于新页 onReady，首章同步取上一页的开场状态。
       const stack = getCurrentPages(), wallet = stack[stack.length - 2];
-      this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember); if (this._carolLead) this._narration().reveal([{ key: String(Number(options.topicId) + 10) + '|carol-lead', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1-80k.m4a', startTime: 10.1 }]);
+      this._carolLead = !!(wallet && wallet._playedIntro && wallet._walletOwner === this._soundMember);
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
@@ -702,6 +702,7 @@ Page({
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
     });
+    if (this._carolLead) this._narration().reveal([{ key: String(Number(options.topicId) + 10) + '|carol-lead', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1-80k.m4a', startTime: 10.1 }]);
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
       this.setData({
         isMock: true,
@@ -4553,7 +4554,8 @@ Page({
       if (freshOpen && !this._themeBgm) { clearTimeout(this._bgmSoonT); this._bgmSoonT = setTimeout(() => this.data.chapterFull && this._startThemeBgm(), 1200); }   // AUDIT-PLAY 3.8:开章 1.2 秒后配乐渐入(原型 music.js:44)
       if (this._carolLead) this._narrAt = 0;
       else if (freshOpen) this._narrAt = Date.now() + 4200;   // AUDIT-PLAY 3.9
-      if (!this.data.chapterGate.show) { this._tiltStart(); this._maybeOpenCarolTrees(); }   // AUDIT-PLAY 2.3 陀螺仪 + 12-16 开局寻树弹窗
+      if (!this.data.chapterGate.show) this._tiltStart();   // AUDIT-PLAY 2.3 陀螺仪
+      if (!this.data.chapterGate.show) this._maybeOpenCarolTrees();
       if (!this.data.chapterGate.show && !this.playChapterVideo(freshOpen)) this.playChapterAudio(true);
     });
   },
@@ -5105,7 +5107,8 @@ Page({
       this._storyStatusBar(true); this.measureChapter(); /* 门一收就是故事流:浅底主题状态栏不闪回白字 */
       if (!this.playChapterVideo()) this.playChapterAudio(true);
       if (this._chEnterPending) { this._chEnterPending = false; this._runChapterEntrance(); }
-      this._tiltStart(); this._maybeOpenCarolTrees();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开 + 12-16 开局寻树弹窗
+      this._tiltStart();   // AUDIT-PLAY 2.3:章节门收起(它会关传感器)后回到阅读面再开
+      this._maybeOpenCarolTrees();
       if (this._walkPillPending) this._walkPillArm(true);   // AUDIT-PLAY 3.1:章节门收起才开始数 3.2 秒
     }));
   },

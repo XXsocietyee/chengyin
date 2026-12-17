@@ -58,7 +58,6 @@ Component({
       this.setData({ fly: true, btns: false });
       this._at(900, () => this.triggerEvent('wallet'));
     },
-    onPlay() { this.triggerEvent('play'); },
 
     /* —— 3D 烟花:碎片从「眼前」(z 很小 → 画得很大)出发,翻转着飞远、越来越小 —— */
     _initFx() {

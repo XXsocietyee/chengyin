@@ -578,7 +578,7 @@ Component({
   pageLifetimes: {
     show: function () {
       if (!this._profileAttached) return; this._navigating = false;
-      this._profileHidden = false; this.ensureOrderCardsVisible();
+      this._profileHidden = false; if (typeof this.ensureOrderCardsVisible === 'function') this.ensureOrderCardsVisible();
       const identityChanged = this._syncProfileReadIdentity();
       if (identityChanged || this._profileNeedsInitialize) {
         this._profileNeedsInitialize = false;

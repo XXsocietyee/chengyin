@@ -1227,7 +1227,6 @@ Page({
   },
 
   onRevealWallet() { this._finishReveal('wallet'); },
-  onRevealPlay() { this._finishReveal('play'); },
 
   _finishReveal(kind) {
     if (this._navigating || !this.data.reveal.show) return; // 连点「开始游戏」/「放进票夹」只走一次
