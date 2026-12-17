@@ -84,6 +84,8 @@ Component({
     aiScore: { type: Object, value: null },
     // camera-r7b:旧版拍照题 / 站点照片凭证 / 到场拍照的宿主没有自己的上传 —— 提交时组件照原路 app.chooseImage(paths 直传、不裁剪)上传,抛 uploaded {urls}
     uploadDirect: { type: Boolean, value: false },
+    // 2026-12-17 上海寻树支线:只许现场拍,藏掉「从相册选」(别的拍照站不受影响)
+    cameraOnly: { type: Boolean, value: false },
   },
   data: {
     moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
@@ -291,14 +293,14 @@ Component({
       wx.authorize({
         scope: 'scope.camera',
         success: () => {
-          if (this._camErr && this._camRetried) { cyToast('相机打不开，可以从相册选一张'); return; }
+          if (this._camErr && this._camRetried) { cyToast(this.data.cameraOnly ? '相机打不开，请稍后再试' : '相机打不开，可以从相册选一张'); return; }
           this._camRetried = !!this._camErr;
           this._camErr = false;
           this._armCam(true);
         },
         fail: (err) => {
           if (this.data.recordOnly) { this.setData({ skipOffer: true }); return; }
-          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast('相机打不开，可以从相册选一张');
+          if (!mediaDenied.guideIfDenied(err || { errMsg: 'authorize:fail auth deny' })) cyToast(this.data.cameraOnly ? '相机打不开，请稍后再试' : '相机打不开，可以从相册选一张');
         },
       });
     },
@@ -307,7 +309,7 @@ Component({
     /** 整屏取景右下 ⋯:从相册选 / 跳过拍照(只记录站相机被拒后才有),用系统底部菜单 */
     onMore() {
       const d = this.data, acts = [];
-      if (!d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
+      if (!d.cameraOnly && !d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
       if (d.recordOnly && d.skipOffer && !d.passed && !d.judging) acts.push(['跳过拍照', 'onTextConfirm']);
       if (!acts.length) return;
       this._moreActs = acts;
@@ -320,7 +322,7 @@ Component({
     },
     onMoreCancel() { this.setData({ moreShow: false }); },
     onPickAlbum() {
-      if (this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
+      if (this.data.cameraOnly || this.data.busy || this.data.judging || this.data.sending || this.data.passed || this.data.pendingPath) return;
       if (this.data.uploadFail) this.setData({ uploadFail: '', resubmit: false });
       this.chooseViaMedia();
     },
@@ -392,7 +394,7 @@ Component({
           this._shutterFails = (this._shutterFails || 0) + 1;
           if (this._shutterFails >= 2) {
             this.onCamError();
-            cyToast('相机拍不出来，可以从相册选一张');
+            cyToast(this.data.cameraOnly ? '相机拍不出来，再按一次快门' : '相机拍不出来，可以从相册选一张');
             return;
           }
           cyToast('这张没拍上，再按一次');

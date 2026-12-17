@@ -4,6 +4,7 @@
 const C = require('../../utils/carol-items.js');
 const toast = require('../../../../utils/toast.js');
 const gate = require('../../../../utils/xmas-gate.js');
+const mediaDenied = require('../../utils/media-denied.js');
 const { haptic } = require('../../../../utils/motion.js');
 
 const OUT_MS = 380;      // proto-sheet 收回后卸载
@@ -20,7 +21,7 @@ Component({
     navTop: { type: Number, value: 52 },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { pg: 'items', moving: false, code: '', redeemed: false, walletBg: gate.MEDIA + 'wallet.jpg', at: 0, shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
+  data: { pg: 'items', loadFail: false, noGift: false, moving: false, code: '', redeemed: false, walletBg: gate.MEDIA + 'wallet.jpg', at: 0, shelf: [], got: 0, left: 6, lit: 0, rows: [], wishes: [], pulse: '', km: '', time: '', meta: '', logo: '',
     treeMode: false, treeCards: [], treeGot: 0, treeLeft: 5,
     view: null, viewOn: false, msgShow: false, to: 'other', text: '', picks: [], pick: '', busy: false,
     shareShow: false, shareOut: false, shareLit: 0, locked: true, pop: false },
@@ -47,16 +48,22 @@ Component({
         badge: info.endingKey === 'future' ? C.hero('candle') : '', km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
       const run = info.routeSessionId;
       if (treeMode && run) this._loadTrees(run);
-      if (run && seen[info.runKey]) { this.setData({ pg: 'summary', finished: true }); return; }
+      if (run && seen[info.runKey]) {
+        this.setData({ pg: 'summary', finished: true });
+        if (!treeMode) this._oldRun(run);
+        return;
+      }
       if (!run) { this.done(); return; }
       // 没有物品排程的旧局不展示空道具与分享入口。
-      // 读失败:再试一次,还不行就用游玩页 carol-pick 已有的六格(info.bag);都没有 = 老后端 → 收尾页
-      const load = (again) => C.req('/api/xmas-card/items', { routeSessionId: run }).then((r) => {
+      // 读失败:再试一次,还不行就用游玩页 carol-pick 已有的六格(info.bag);都没有就停在「正在整理」给「重试」——
+      // 不跳金字、不记 cy_carol_end_v1,否则重进只剩摘要,「留一句」再也出不来。读到了但没有排程 = 旧局 → 收尾页
+      const load = this._load = (again) => C.req('/api/xmas-card/items', { routeSessionId: run }).then((r) => {
         if (this._gone) return;
         if (r.plan) this._shelf(C.view(r));
-        else if (r._err !== undefined && again) load(false);
-        else if (r._err !== undefined && info.bag && info.bag.shelf) this._shelf(info.bag);
-        else this.done();
+        else if (r._err === undefined) this.done();
+        else if (again) load(false);
+        else if (info.bag && info.bag.shelf && info.bag.shelf.length) this._shelf(info.bag);
+        else this.setData({ loadFail: true });
       });
       load(true);
       C.req('/api/xmas-card/wishes', { routeSessionId: run }).then((r) => {
@@ -95,6 +102,7 @@ Component({
       this._later(show, 260);
     },
     next() {
+      if (this.data.loadFail && this._load) { this.setData({ loadFail: false }); this._load(false); return; }
       if (!this.data.shelf.length || this._sharing) return;
       this._go(this.data.at + 1);
     },
@@ -129,7 +137,8 @@ Component({
         if (this._gone) return;
         this.setData({ busy: false });
         if (r._err !== undefined) { if (r._err) toast(r._err); return; }
-        toast(to === 'self' ? '收好了，明年见' : '放到树下了');
+        // 给陌生人的话没过内容安全时服务端回 public:false(只有自己看得到):不说「放到树下了」
+        toast(to === 'self' ? '收好了，明年见' : r.public === false ? '收好了' : '放到树下了');
         this._buzz();
         this._toShare();
       });
@@ -177,6 +186,7 @@ Component({
       C.req('/api/xmas-card/items', { routeSessionId: run }).then(r => {
         if (this._gone || this.data.pg !== 'summary') return;
         this.setData({ busy: false });
+        if (!r.plan && r._err === undefined) { this.setData({ noGift: true }); return; }   // 排程上线前的旧局:本来就没有六件,收起入口
         if (!r.plan) { this._autoGift = false; toast(r._err || '没能核对拾得记录，请稍后重试'); return; }
         if (!r.items || r.items.length !== C.SIZE) { this._autoGift = false; toast('暂时无法核对拾得记录'); return; }
         this._shelf(C.view(r));
@@ -199,9 +209,14 @@ Component({
       if (this.data.locked && this.data.treeMode) { toast(this.data.treeLeft ? '集齐 5 棵圣诞树才能分享' : '马上就好'); return; }
       if (this.data.locked) { toast(this.data.left ? '集齐 6 件才能分享' : '马上就好'); return; }
       if (this.data.busy || this.data.moving) return;
-      this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: no })))
+      // 画图失败(大图没载出来)与相册权限失败分开说;权限被拒走统一的「去设置」引导
+      this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: (err) => no({ save: true, errMsg: String((err && err.errMsg) || '') }) })))
         .then(() => { toast.success('已保存到相册'); this._buzz(); })
-        .catch(() => toast('没能保存，请允许保存到相册'));
+        .catch((e) => {
+          if (!(e && e.save)) { toast('图片没载完，稍后再试'); return; }
+          if (/cancel/i.test(e.errMsg) || mediaDenied.guideIfDenied(e)) return;
+          toast('没能保存，请稍后再试');
+        });
     },
     closeGift() {
       if (this.data.busy || this.data.shareOut) return;
@@ -257,6 +272,12 @@ Component({
       this._later(() => { this.setData({ landed: true }); this._buzz(); }, 120);
     },
     wallet() { this.triggerEvent('wallet'); },
+    /** 重进已放过结尾的局:读一次 /items,没有排程(旧局)就收起「圣诞礼物」入口,不留一个只会说「稍后重试」的按钮 */
+    _oldRun(run) {
+      C.req('/api/xmas-card/items', { routeSessionId: run }, true).then((r) => {
+        if (!this._gone && r && !r.plan && r._err === undefined) this.setData({ noGift: true });
+      });
+    },
     /** 保存图:只画白卡(字标 + 六件拾得 + n/6、两行三格、城市 · 圣诞颂歌 · 日期 / 公里),按原型 318px 排版放大到 W 宽 */
     _image() {
       if (this._img) return Promise.resolve(this._img);
