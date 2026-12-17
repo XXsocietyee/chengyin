@@ -14,25 +14,22 @@
   transition: opacity var(--cy-motion-fast) var(--cy-ease-out);
 }
 .lm.lm--in { opacity: 1; }
+.lm { backdrop-filter: blur(24rpx); -webkit-backdrop-filter: blur(24rpx); }   /* 1.06:底下的页面糊开、压暗 */
 .lm.lm--reduced-motion { transition: none; }
-.lm__card {
+.lm__card {   /* 1.06 业主「加载页不对」:不再是一块灰底框,模糊压暗的底上只留一圈细转圈 + 一行字 */
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--cy-space-3);
-  min-width: 240rpx;
-  padding: var(--cy-space-5) var(--cy-space-4);
-  border-radius: var(--cy-radius-lg);
-  background: var(--cy-comp-modal-panel);
-  border: 2rpx solid var(--cy-border-card);
+  gap: var(--cy-space-4);
   color: var(--cy-text-title);
   font-size: var(--cy-font-body);
+  letter-spacing: .04em;
 }
 .lm__spinner {
-  width: 56rpx;
-  height: 56rpx;
+  width: 64rpx;
+  height: 64rpx;
   border-radius: 50%;
-  border: 4rpx solid var(--cy-border-card);
+  border: 3rpx solid rgba(255,255,255,.16); /* ds-ok 细环底 */
   border-top-color: var(--cy-text-title);
   animation: lm-spin var(--cy-motion-spinner-cycle) linear infinite; /* motion-1118:与 cy-btn / cy-empty 同形制转圈同速 */
 }
@@ -45,4 +42,6 @@
   --cy-text-title: #000000; /* ds-ok: 镜像 .theme-merchant */
   --cy-border-card: #E8E8E8; /* ds-ok: 镜像 .theme-merchant */
   background: rgba(243,244,244,.72); /* ds-ok: 商家 bg-page @72% */
+}
+.lm.lm--light .lm__spinner { border-color: rgba(0,0,0,.12); border-top-color: #000000; /* ds-ok: 商家浅色 */
 }
