@@ -1299,6 +1299,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    clearTimeout(this._treesT);   // 1.06 寻树弹窗的延时
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
       this._systemUiRestore = null;

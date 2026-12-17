@@ -292,7 +292,21 @@ function methods() {
       try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
       if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
       if (seen[String(d.topicId || 'sh')]) return;
-      if (CAROL_TREES_AUTO_POP) this.setData({ carolTreesShow: true });   // 1.06 业主:开局不自动弹,卡死修好后再开;寻树仍在背包「任务」
+      if (!CAROL_TREES_AUTO_POP) return;
+      // 1.06:一次只开一层 —— 三棱锥收完、正文停 2.5 秒,期间与此刻都没有别的弹层才弹;否则这一局不自动弹(背包「任务」里随时能看)
+      clearTimeout(this._treesT);
+      this._treesT = setTimeout(() => {
+        const n = this.data || {};
+        if (this._playDisposed || !n.chapterFull || n.carolTreesShow || !this._noOverlayOpen()) return;
+        this.setData({ carolTreesShow: true });
+      }, 2500);
+    },
+    /** 1.06:此刻页面上有没有任何弹层 / 半屏 / 章节门 / 玩法开着(圣诞颂歌一次只开一层) */
+    _noOverlayOpen() {
+      const d = this.data || {}, on = (x) => !!(x && x.show);
+      return !(on(d.chapterGate) || on(d.sheet) || on(d.leavePop) || d.leavePop && d.leavePop.keep || on(d.chapterPick) || on(d.mapPopup) || d.sessionToolsOpen || d.themeBackpackOpen
+        || on(d.playKit) || on(d.advancedPlay) || on(d.journeyCheck) || on(d.helpPanel) || on(d.charOv) || on(d.heroBox) || on(d.briefGreet) || on(d.storyIntro) || on(d.routeFly)
+        || d.carolFilm || d.carolNotice || d.carolWaiting || this._carolPicking || d.pSheet || d.showFinish || on(d.xmasFinale) || on(d.album) || d.storyMap || d.screen === 'gamePlay');
     },
     openCarolTrees() { this.setData({ carolTreesShow: true }); },
     closeCarolTrees() { this.setData({ carolTreesShow: false }); },
@@ -445,5 +459,5 @@ function methods() {
   return api;
 }
 
-const CAROL_TREES_AUTO_POP = false;   // 1.06(12-17)暂停开局自动弹寻树
+const CAROL_TREES_AUTO_POP = true;   // 1.06 业主「树要加回来」:卡顿根因(整章重比)已修;改为正文落定 2.5 秒、且没有任何别的层开着才弹
 module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };

@@ -88,6 +88,6 @@ test('圣诞颂歌:不出「出发前」蓝页,票夹开场片后直接三棱锥
   const js = read('pages/play/index.js');
   assert.match(js, /if \(this\.data\.carol && !seen && !this\.data\.isPreview\) \{ storyResume\.patch\(this\._runSessionScope\(\), \{ intro: true \}\);/);
   const xp = read('pages/play/utils/xmas-play.js');
-  assert.match(xp, /const CAROL_TREES_AUTO_POP = false;/);
-  assert.match(xp, /if \(CAROL_TREES_AUTO_POP\) this\.setData\(\{ carolTreesShow: true \}\);/);
+  assert.match(xp, /const CAROL_TREES_AUTO_POP = true;/);   // 1.06 业主「树要加回来」
+  assert.match(xp, /if \(this\._playDisposed \|\| !n\.chapterFull \|\| n\.carolTreesShow \|\| !this\._noOverlayOpen\(\)\) return;/);
 });
