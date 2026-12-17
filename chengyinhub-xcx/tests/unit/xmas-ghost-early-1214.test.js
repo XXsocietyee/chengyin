@@ -198,7 +198,7 @@ test('实走 12-14:第二节末的幽灵选择站借上一站坐标 —— 换�
 test('实走 12-14:幽灵选择站借第一棵树的坐标 —— 不占地点号(第二棵树的半屏仍写「第 2 站」),地图不另挂序号,半屏写「故事」', () => {
   const fs = require('node:fs'), path = require('node:path')
   const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8')
-  assert.match(src, /x\.sameSpot = ll === prevLL; prevLL = ll; if \(x\.sameSpot\) \{ x\.placeNum = 0; return; \} placeK \+= 1;/)
+  assert.match(src, /x\.sameSpot = inStory \|\| ll === prevLL; if \(!inStory\) prevLL = ll; if \(x\.sameSpot\) \{ x\.placeNum = 0; return; \} placeK \+= 1;/)
   assert.match(src, /num: mode === 2 \|\| x\.sameSpot \? '' :/)
   assert.match(fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8'), /sheet\.node\.lat && !sheet\.node\.sameSpot \? '第 ' \+ sheet\.node\.num \+ ' 站' : '故事'/)
 })

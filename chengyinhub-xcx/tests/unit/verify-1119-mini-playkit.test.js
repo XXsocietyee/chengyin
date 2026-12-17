@@ -125,7 +125,7 @@ test('CG-ALL-12 只记录拍照(#866):读 photoCheck.mode=RECORD,提交走 SUBMI
   assert.equal(judge.data.verdict, '通过审核，照片收进证据卡', '审核模式不变')   // 2026-12-09 AUDIT-GAMES:原型 photoCheck 的通过句
   const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml')
   assert.match(wxml, /judging \? \(recordOnly \? '保存中…' : '审核中…'\)/)
-  assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}"\n  bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm"/)
+  assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}" camera-only="\{\{kit\.cameraOnly\}\}"\n  bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm"/)
   assert.match(read('pages/playkit/components/playkit/index.js'), /onTextConfirm\(\) \{ this\._emit\('textconfirm'\); \}/)
   // 页面:拍照提交与重新提交都按站别取动作名;只记录站不走模型同意;失败同样回到那一屏
   const page = read('pages/play/index.js')
