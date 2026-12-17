@@ -82,3 +82,11 @@ test('分包组件等 subpackagePlaykit 下到本机再创建(不走占位替换
   assert.ok(read('pages/play/theme-backpack.wxml').includes('<proto-bag wx:if="{{kitReady}}"'));
   assert.ok(read('pages/play/play-topbar.wxml').includes('<proto-sheets wx:if="{{kitReady}}"'));
 });
+
+test('圣诞颂歌:不出「出发前」蓝页,票夹开场片后直接三棱锥;开局不自动弹寻树(业主 12-17 暂停)', () => {
+  const js = read('pages/play/index.js');
+  assert.match(js, /if \(this\.data\.carol && !seen && !this\.data\.isPreview\) \{ storyResume\.patch\(this\._runSessionScope\(\), \{ intro: true \}\);/);
+  const xp = read('pages/play/utils/xmas-play.js');
+  assert.match(xp, /const CAROL_TREES_AUTO_POP = false;/);
+  assert.match(xp, /if \(CAROL_TREES_AUTO_POP\) this\.setData\(\{ carolTreesShow: true \}\);/);
+});

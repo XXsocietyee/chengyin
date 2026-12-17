@@ -4582,6 +4582,8 @@ Page({
     const chapter = this.data.chapter || {};
     const seen = !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro;
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
+    // 1.06 业主:圣诞颂歌不出「出发前」页,票夹开场片后直接是三棱锥(自动进第一章)
+    if (this.data.carol && !seen && !this.data.isPreview) { storyResume.patch(this._runSessionScope(), { intro: true }); if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
     if (!Array.isArray(chapter.blocks) || seen || this.data.storyIntro.show) { if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
     this.setData({ storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
     // 1.06 业主(12-17):圣诞颂歌从票夹到故事流全程自动,出发前页停一会儿自己进;之后每章才要玩家点三棱锥

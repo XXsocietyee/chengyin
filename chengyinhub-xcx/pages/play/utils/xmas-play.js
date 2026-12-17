@@ -292,7 +292,7 @@ function methods() {
       try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
       if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });
       if (seen[String(d.topicId || 'sh')]) return;
-      this.setData({ carolTreesShow: true });
+      if (CAROL_TREES_AUTO_POP) this.setData({ carolTreesShow: true });   // 1.06 业主:开局不自动弹,卡死修好后再开;寻树仍在背包「任务」
     },
     openCarolTrees() { this.setData({ carolTreesShow: true }); },
     closeCarolTrees() { this.setData({ carolTreesShow: false }); },
@@ -445,4 +445,5 @@ function methods() {
   return api;
 }
 
+const CAROL_TREES_AUTO_POP = false;   // 1.06(12-17)暂停开局自动弹寻树
 module.exports = { doorParas, isCarol: gate.isCarol, ghostOf, afterChoice, infoFor, toolsModel, methods, isXmas, topicInfo, tiles, serial, dateLabel, readCards, saveCard, cardForRun, noteRun, finaleModel, parseTags, stopCard, collect, RESUME_KEY, CARDS_KEY, COL_KEY, PRIZE };
