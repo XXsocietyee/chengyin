@@ -36,9 +36,19 @@ function setGuard(vm, on, cb) {
   vm.setData({ _backGuard: on }, cb)
 }
 
+// 1.06 真机(安卓 vConsole 实录「<page-container>: Only one instance can exist」后整页点不动):
+// 换顶时先撤旧守卫,等渲染层回执后再挂新守卫,同一时刻最多一个 page-container
+let syncSeq = 0
 function sync() {
+  const seq = ++syncSeq
   const top = stack[stack.length - 1]
-  stack.forEach((vm) => setGuard(vm, !suspended && vm === top && !vm._nbgPageHidden))
+  const want = top && !suspended && !top._nbgPageHidden ? top : null
+  const off = stack.filter((vm) => vm !== want && vm.data._backGuard)
+  stack.forEach((vm) => { if (vm !== want) vm._nbgWanted = false })
+  const arm = () => { if (seq === syncSeq && want && stack.indexOf(want) >= 0) setGuard(want, true) }
+  if (!off.length) { arm(); return }
+  let left = off.length
+  off.forEach((vm) => setGuard(vm, false, () => { left -= 1; if (!left) arm() }))
 }
 
 function register(vm) {

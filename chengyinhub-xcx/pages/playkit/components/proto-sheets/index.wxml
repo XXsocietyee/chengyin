@@ -23,12 +23,12 @@
         </view>
       </view>
       <text wx:elif="{{v.empty}}" class="ps__sub">{{v.empty}}</text>
-      <view wx:for="{{v.toggles}}" wx:key="key" class="ps__row" data-key="{{item.key}}" catchtap="onPref" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" hover-class="ps__ok--on" hover-stay-time="80" aria-role="switch" aria-checked="{{item.on}}" aria-label="{{item.t}}，{{item.d}}">
+      <view wx:for="{{v.toggles}}" wx:key="key" class="ps__row" data-key="{{item.key}}" catchtap="onPref" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" hover-class="ps__ok--on" hover-stay-time="80" aria-role="switch" aria-checked="{{item.on}}" aria-label="{{item.t}}，{{item.d}}">
         <view class="ps__b"><text class="ps__t">{{item.t}}</text><text class="ps__d">{{item.d}}</text></view>
         <view class="ps__tg {{item.on ? 'is-on' : ''}}"></view>
       </view>
     </block>
-    <view class="ps__acts"><view class="ps__ok" catchtap="onClose" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" style="{{rough ? 'clip-path:' + rough + ';-webkit-clip-path:' + rough : ''}}" aria-role="button" aria-label="好的" hover-class="ps__ok--on" hover-stay-time="80">好的</view></view>
+    <view class="ps__acts"><view class="ps__ok" catchtap="onClose" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" style="{{rough ? 'clip-path:' + rough + ';-webkit-clip-path:' + rough : ''}}" aria-role="button" aria-label="好的" hover-class="ps__ok--on" hover-stay-time="80">好的</view></view>
   </view>
 </proto-sheet>
 <proto-sheet wx:if="{{on === 'share'}}" show="{{!!on}}" out="{{out}}" look="{{look}}" head="{{false}}" neutral light mask-id="psShare" reduced-motion="{{reducedMotion}}" bind:close="onClose">
@@ -45,7 +45,7 @@
       </view>
     </view>
     <text class="sc__p">不剧透的分享卡：朋友扫码直接从第一站开始</text>
-    <view class="sc__go" catchtap="onSave" catchtouchstart="{{press.down}}" catchtouchend="{{press.up}}" catchtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="保存图片" hover-class="ps__ok--on" hover-stay-time="80">保存图片</view>
+    <view class="sc__go" catchtap="onSave" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-look="{{look}}" aria-role="button" aria-label="保存图片" hover-class="ps__ok--on" hover-stay-time="80">保存图片</view>
   </view>
 </proto-sheet>
 </view>

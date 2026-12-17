@@ -206,3 +206,25 @@ test('手写 psheet 宿主用 cy-back-guard 一行接入;深链壳退页前先�
   assert.match(deepLink, /releaseNativeBackGuards\(\(\) => wx\.navigateBack\(/)
   assert.match(read('subpackageMember/components/cy/scene-deep-link/index.wxml'), /back-guard="\{\{sceneStack\.length > 1 \|\| sceneCurrent\.dirty\}\}"/)
 })
+
+test('1.06 真机(安卓 vConsole「<page-container>: Only one instance can exist」后整页点不动):换顶先撤旧守卫,渲染层回执后才挂新守卫', () => {
+  const pages = { list: [{}] }
+  const guard = freshGuard(pages)
+  const def = sheetDef(guard, () => {})
+  const pending = []
+  const on = () => [a, b].filter((vm) => vm.data._backGuard).length
+  const a = mount(def); a.attach()
+  const b = mount(def); b.attach()
+  a.set({ show: true })
+  // 之后的 setData 回调延后到渲染层回执(真机是异步的)
+  ;[a, b].forEach((vm) => { vm.setData = (patch, cb) => { Object.assign(vm.data, patch); if (cb) pending.push(cb) } })
+  b.set({ show: true })
+  assert.equal(a.data._backGuard, false, '旧守卫先撤')
+  assert.equal(b.data._backGuard, false, '旧守卫撤下的回执没到,新守卫不挂')
+  assert.ok(on() <= 1)
+  while (pending.length) { pending.shift()(); assert.ok(on() <= 1, '任何时刻最多一个 page-container') }
+  assert.equal(b.data._backGuard, true, '回执到了再挂新守卫')
+  b.set({ show: false })
+  while (pending.length) { pending.shift()(); assert.ok(on() <= 1) }
+  assert.equal(a.data._backGuard, true, '上层关掉后下层重新挂上')
+})

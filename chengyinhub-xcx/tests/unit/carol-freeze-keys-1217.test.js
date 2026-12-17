@@ -103,3 +103,16 @@ test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不
   assert.ok(probe.length > 0);
   assert.match(read('utils/analytics.js'), /client_perf: true,/);
 });
+
+test('1.06 安卓真机(Redmi + vConsole 实录):弹层 / 半屏的按下弹簧只能 bind,不许 catch touchstart/touchend —— 祖先吞掉触摸,里面的按钮在真机上不出 tap(收到 / ✕ / 背包页签 / ⋯ 菜单都点不动)', () => {
+  const glob = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((d) => d.isDirectory() ? (d.name === 'node_modules' ? [] : glob(dir + '/' + d.name)) : (d.name.endsWith('.wxml') ? [dir + '/' + d.name] : []))
+  const bad = ['components', 'pages', 'subpackageMember'].flatMap(glob).filter((f) => /catchtouch(start|end|cancel)="\{\{press\./.test(read(f)))
+  assert.deepEqual(bad, [])
+  assert.match(read('components/proto-pop/index.wxml'), /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}"/)
+})
+
+test('1.06 安卓真机:拍照卡拍完 / 提交后相机不卸(照片盖在上面),takePhoto 不回调 6 秒放开快门', () => {
+  const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml'), js = read('pages/playkit/components/playkit-photocheck/index.js')
+  assert.ok(wxml.indexOf('<camera wx:if="{{liveCam && !passed}}"') >= 0 && wxml.indexOf('<camera wx:if') < wxml.indexOf('<view class="pc__img"'), '相机在照片层下面且不随照片卸载')
+  assert.match(js, /this\._shotT = setTimeout\(\(\) => \{ this\._shotT = null; if \(this\.data\.busy\)/)
+})

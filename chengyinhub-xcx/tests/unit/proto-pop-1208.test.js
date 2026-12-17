@@ -118,7 +118,7 @@ test('卡高跟内容走:减少动态效果不滑;滑到一半再换从当前可
 test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / 底部卡 / 背包 / 导航的按钮接真弹簧而不是 hover 过渡近似', () => {
   const wxml = read('components/proto-pop/index.wxml')
   assert.match(wxml, /class="pp pp--\{\{_kind\}\} \{\{list \? 'pp--list' : ''\}\}"/)
-  assert.match(wxml, /catchtouchstart="\{\{press\.down\}\}" catchtouchend="\{\{press\.up\}\}" catchtouchcancel="\{\{press\.up\}\}" data-press-sel="\.pp__go, \.pp__x" data-press-origin="1"/)
+  assert.match(wxml, /bindtouchstart="\{\{press\.down\}\}" bindtouchend="\{\{press\.up\}\}" bindtouchcancel="\{\{press\.up\}\}" data-press-sel="\.pp__go, \.pp__x" data-press-origin="1"/)
   assert.match(wxml, /data-press-off="\{\{item\.disabled\}\}"/)
   const css = read('components/proto-pop/index.wxss')
   assert.match(css, /\.pp--list \.pp__acts \{ flex-direction: column;[^}]*gap: 15rpx/)

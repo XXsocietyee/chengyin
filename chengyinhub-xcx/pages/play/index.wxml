@@ -1745,6 +1745,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- G01-G12:游玩宿主内的二级内容统一进入 sceneStack；内容组件与漫游宿主同源，避免两套状态/空壳。 -->
 <!-- G-2:手写 psheet 浮层开着时,物理返回 / 侧滑先关最上层,不退出本页 -->
 <cy-back-guard show="{{!!sceneCurrent}}" bind:back="onProtoSheetClose" />
+<cy-back-guard show="{{chapterFull && storyMap && !sceneCurrent}}" bind:back="closeStoryMap" /><!-- 1.06 安卓真机:地图开着按返回 = 收起地图,不退出整局 -->
 <!-- AU-B7(2026-12-08 kitsB):整屏玩法 / 整屏检定开着时,安卓物理返回与 iOS 侧滑先落在玩法上(等于点它左上角的退出),不把整个游玩页弹出去 -->
 <cy-back-guard show="{{playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')}}" bind:back="onGameStageBack" /><!-- 岔路弹窗开着时系统返回 = 点卡外「先不选，回到故事」 -->
 <!-- AUDIT-SYSTEM:故事页的侧滑 / 安卓返回键与左上返回钮同一出口 —— 先问「回到主题列表？」(原型 core.js leaveConfirm 是唯一出口)。条件 = .rd-back 显示条件 + 别的守卫 / 弹窗都没开。 -->

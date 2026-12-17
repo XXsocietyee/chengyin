@@ -54,7 +54,7 @@ function makePc(props) {
 test('★取景卡里挂原生相机(后置、关闪光),整屏取景照业主 12-11 参考:没有括号 / 取景中胶囊,卡底 ‹ 快门 ⋯', () => {
   const wxml = read('pages/playkit/components/playkit-photocheck/index.wxml')
   const pv = wxml.slice(wxml.indexOf('class="pc__pop"'), wxml.indexOf('class="pc__box'))
-  assert.match(pv, /<camera wx:elif="\{\{liveCam && !passed\}\}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"/)
+  assert.match(pv, /<camera wx:if="\{\{liveCam && !passed\}\}" class="pc__cam" device-position="back" flash="off" binderror="onCamError"/)
   for (const k of ['pc__ttl', 'pc__ph']) assert.ok(pv.includes(k), '取景卡里少了 ' + k)
   for (const k of ['pc__c"', 'pc__tag', 'pc__x']) assert.ok(!wxml.includes(k), '业主 12-11 去掉了 ' + k)
   assert.match(wxml, /class="pc__fbar" wx:if="\{\{!inline && !passed\}\}"/)

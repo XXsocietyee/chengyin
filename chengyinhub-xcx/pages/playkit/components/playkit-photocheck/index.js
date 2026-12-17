@@ -129,7 +129,7 @@ Component({
       this._seenFailSeq = Number(this.data.photoFailSeq) || 0;   // 挂上之前的失败序号不再报(同拍物成卡 _failSeen)
       if (this.data.show) this._armCam();
     },
-    detached() { this._clearSend(); this._clearCam(); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
+    detached() { this._clearSend(); this._clearCam(); clearTimeout(this._shotT); if (this._leaveT) { clearTimeout(this._leaveT); this._leaveT = null; } },
   },
   observers: {
     'photoFailSeq, photoFailKind': function (seq, kind) {
@@ -393,10 +393,14 @@ Component({
     _takeLive() {
       if (this.data.busy) return;
       this.setData({ busy: true });
+      // 1.06 安卓真机:takePhoto 偶尔不回调,busy 卡死后快门全失灵 —— 6 秒没回就放开
+      clearTimeout(this._shotT);
+      this._shotT = setTimeout(() => { this._shotT = null; if (this.data.busy) { this.setData({ busy: false }); cyToast('这张没拍上，再按一次'); } }, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => { this._shutterFails = 0; this._emitShot(res && res.tempImagePath, undefined, false); },
+        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; this._emitShot(res && res.tempImagePath, undefined, false); },
         fail: () => {
+          clearTimeout(this._shotT); this._shotT = null;
           this.setData({ busy: false });
           this._shutterFails = (this._shutterFails || 0) + 1;
           if (this._shutterFails >= 2) {
