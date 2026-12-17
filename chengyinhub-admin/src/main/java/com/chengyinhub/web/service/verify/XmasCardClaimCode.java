@@ -17,6 +17,8 @@ import java.util.Locale;
 public final class XmasCardClaimCode {
     static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private static final String DOMAIN = "xmascard1|";
+    /** 上海 5 棵树千元礼品码:同一局与圣诞卡码签名域不同,两种码互不通用。 */
+    private static final String TREE_DOMAIN = "xmastree1|";
     private static final int SIG_CHARS = 8;
     /** 局 id 最多 12 位 base32(60 位,远超自增主键);再长就不是我们发的码,也不会溢出 long */
     private static final int MAX_ID_CHARS = 12;
@@ -25,9 +27,17 @@ public final class XmasCardClaimCode {
 
     /** 签发:同一组 (局, 玩家, 主题) 恒得同一个码。 */
     public static String issue(long routeSessionId, long memberId, long topicId, String secret) {
+        return issue(DOMAIN, routeSessionId, memberId, topicId, secret);
+    }
+
+    /** 签发千元礼品码(只在 5 棵树全部核验后调用)。 */
+    public static String issueTreeGift(long routeSessionId, long memberId, long topicId, String secret) {
+        return issue(TREE_DOMAIN, routeSessionId, memberId, topicId, secret);
+    }
+
+    private static String issue(String domain, long routeSessionId, long memberId, long topicId, String secret) {
         if (routeSessionId <= 0 || memberId <= 0 || topicId <= 0) throw new IllegalArgumentException("领取码身份不完整");
-        String raw = encode(routeSessionId) + signature(routeSessionId, memberId, topicId, secret);
-        return group(raw);
+        return group(encode(routeSessionId) + signature(domain, routeSessionId, memberId, topicId, secret));
     }
 
     /** 只解出局 id(签名要等读到局行之后用 {@link #matches} 核);格式不对返回 null。 */
@@ -42,10 +52,18 @@ public final class XmasCardClaimCode {
 
     /** 核签名:码必须正好是这一局、这一位玩家、这一个主题签出来的。 */
     public static boolean matches(String code, long routeSessionId, long memberId, long topicId, String secret) {
+        return matches(DOMAIN, code, routeSessionId, memberId, topicId, secret);
+    }
+
+    /** 核千元礼品码签名;圣诞卡码在这里永远不通过。 */
+    public static boolean matchesTreeGift(String code, long routeSessionId, long memberId, long topicId, String secret) {
+        return matches(TREE_DOMAIN, code, routeSessionId, memberId, topicId, secret);
+    }
+
+    private static boolean matches(String domain, String code, long routeSessionId, long memberId, long topicId, String secret) {
         String raw = normalize(code);
         if (raw == null || routeSessionId <= 0 || memberId <= 0 || topicId <= 0) return false;
-        String expected = encode(routeSessionId) + signature(routeSessionId, memberId, topicId, secret);
-        return constEquals(raw, expected);
+        return constEquals(raw, encode(routeSessionId) + signature(domain, routeSessionId, memberId, topicId, secret));
     }
 
     /** 展示格式:4 位一组(从右往左分,签名正好两组)。 */
@@ -78,12 +96,12 @@ public final class XmasCardClaimCode {
         return out.reverse().toString();
     }
 
-    private static String signature(long routeSessionId, long memberId, long topicId, String secret) {
+    private static String signature(String domain, long routeSessionId, long memberId, long topicId, String secret) {
         if (secret == null || secret.isEmpty()) throw new IllegalStateException("领取码签名密钥未配置");
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] raw = mac.doFinal((DOMAIN + routeSessionId + "|" + memberId + "|" + topicId).getBytes(StandardCharsets.UTF_8));
+            byte[] raw = mac.doFinal((domain + routeSessionId + "|" + memberId + "|" + topicId).getBytes(StandardCharsets.UTF_8));
             long bits = 0;
             for (int i = 0; i < 5; i++) bits = (bits << 8) | (raw[i] & 0xFF);   // 前 40 位
             StringBuilder out = new StringBuilder();
