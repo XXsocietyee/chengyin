@@ -68,7 +68,7 @@ test('L06-079:买完后结果面板沿用揭晓时已取到的营销邀请,不�
   assert.equal(gets().length, 1, '揭晓时取一次');
   gets()[0].success({ code: 200, data: [OFFER_ROW] });
 
-  vm.onRevealPlay();
+  vm.onRevealWallet();
   assert.equal(gets().length, 1, '结果面板不再重复取邀请');
   assert.equal(vm.data.resultSheet.show, true);
   assert.equal(vm.data.resultSheet.consentName, '旧城咖啡');
