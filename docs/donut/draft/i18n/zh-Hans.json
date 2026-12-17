@@ -1,0 +1,13 @@
+{
+  "ios": {
+    "name": "城印"
+  },
+  "common": {
+    "cameraDesc": "用于打卡拍照、扫码核销和 AR 玩法",
+    "photoLibraryDesc": "用于从相册选择照片作为头像、打卡或发布内容",
+    "photoLibraryAddDesc": "用于把分享卡片、海报和打卡照片保存到相册",
+    "locationWhenInUseDesc": "用于确定所在城市、到点打卡判定和漫游足迹记录",
+    "locationAlwaysDesc": "仅在你开始的行程或漫游进行中锁屏时继续记录足迹与到点判定,行程结束即停止",
+    "microphoneDesc": "用于玩法中的喊声、静默挑战和录制角色语音"
+  }
+}
