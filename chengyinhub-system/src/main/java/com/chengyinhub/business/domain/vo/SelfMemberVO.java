@@ -35,6 +35,7 @@ public class SelfMemberVO {
     private String nickname;
     private String avatar;
     private String casePics;
+    private String heroBg;
     private String caseIntroducton;
     private String website;
     private String introduction;
@@ -63,6 +64,7 @@ public class SelfMemberVO {
         out.setNickname(member.getNickname());
         out.setAvatar(member.getAvatar());
         out.setCasePics(member.getCasePics());
+        out.setHeroBg(member.getHeroBg());
         out.setCaseIntroducton(member.getCaseIntroducton());
         out.setWebsite(member.getWebsite());
         out.setIntroduction(member.getIntroduction());
@@ -108,6 +110,8 @@ public class SelfMemberVO {
 
     public String getCasePics() { return casePics; }
     public void setCasePics(String value) { casePics = value; }
+    public String getHeroBg() { return heroBg; }
+    public void setHeroBg(String value) { heroBg = value; }
 
     public String getCaseIntroducton() { return caseIntroducton; }
     public void setCaseIntroducton(String value) { caseIntroducton = value; }

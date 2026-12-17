@@ -1183,9 +1183,18 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
         boolean clearAvatar = containsMediaHash(mediaHash, member.getAvatar());
         boolean clearWechat = containsMediaHash(mediaHash, member.getWechat());
         boolean casePicsHit = containsMediaHash(mediaHash, member.getCasePics());
-        if (!clearAvatar && !clearWechat && !casePicsHit)
+        boolean heroBgHit = containsMediaHash(mediaHash, member.getHeroBg());
+        if (!clearAvatar && !clearWechat && !casePicsHit && !heroBgHit)
         {
             return false;
+        }
+        if (heroBgHit && !clearAvatar && !clearWechat && !casePicsHit)
+        {
+            return confirmMutation(umsMemberMapper.clearRiskyHeroBg(memberId), "用户主页背景违规图片已清除", memberId);
+        }
+        if (heroBgHit)
+        {
+            umsMemberMapper.clearRiskyHeroBg(memberId);
         }
         String remainingCasePics = casePicsHit ? withoutMediaHash(member.getCasePics(), mediaHash) : null;
         int affected = umsMemberMapper.clearRiskyProfileMedia(memberId, clearAvatar, clearWechat,
@@ -1350,7 +1359,7 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             case BIZ_TYPE_MEMBER_PROFILE:
                 UmsMember member = umsMemberMapper.selectUmsMemberById(id);
                 return member != null && containsMediaHash(hash, member.getAvatar(), member.getCasePics(),
-                        member.getWechat());
+                        member.getWechat(), member.getHeroBg());
             case BIZ_TYPE_CLUB_PROFILE:
                 Club club = clubMapper.selectClubById(id);
                 return club != null && containsMediaHash(hash, club.getLogo(), club.getCover(), club.getCaseImages());

@@ -193,19 +193,11 @@ test('L01-032 默认 A:按顺序闯关时手记里「此刻」之后的锁行(�
   }
 })
 
-test('L01-116 默认 A:通关勋章页用时与结束页同一写法,超过一小时显示「1 小时 5 分」', () => {
+test('2026-12-17 业主:通关勋章页(横滑「点或拖动切换」)不再出现,走完直接是完成面板', () => {
   const h = load('9')
-  const page = realPage(h.definition, { allDone: true, mode: 1, topicName: '外滩回执', total: 3, doneCount: 3, finishMedalList: [], finishStamps: [] }, ['_openMedalScreen'])
-  page._reviewDistanceKm = () => ''; page._reviewOrderedNodes = () => []
-  const { formatRunElapsed } = require('../../utils/play-ui-contract.js')
-  for (const sec of [3900, 125]) {
-    page._runElapsedSeconds = () => sec
-    page._openMedalScreen()
-    const t = page.data.medalScreen.stats.find((s) => s.k === '用时')
-    assert.equal(t.v, formatRunElapsed(sec))
-  }
-  page._runElapsedSeconds = () => 3900; page._openMedalScreen()
-  assert.equal(page.data.medalScreen.stats.find((s) => s.k === '用时').v, '1 小时 5 分')
+  const page = realPage(h.definition, { allDone: true, mode: 1, topicName: '外滩回执', total: 3, doneCount: 3, finishMedalList: [{ key: 'a', name: 'A' }, { key: 'b', name: 'B' }], finishStamps: [] }, ['_openMedalScreen'])
+  page._openMedalScreen()
+  assert.equal(page.data.medalScreen.show, false)
 })
 
 function liteOn(levelInfo) {

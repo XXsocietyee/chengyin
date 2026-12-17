@@ -31,6 +31,7 @@
         <result property="tagIds"    column="tag_ids"    />
 
         <result property="casePics"    column="case_pics"    />
+        <result property="heroBg"    column="hero_bg"    />
         <result property="caseIntroducton"    column="case_introducton"    />
 
         <result property="website"    column="website"    />
@@ -47,7 +48,7 @@
     </resultMap>
 
     <sql id="selectUmsMemberVo">
-        select id, user_type, role, phone, password, level_id, name,wechat, status, invite_user_id, login_ip, login_time, nickname, avatar, sex, wx_open_id, app_open_id, union_id, apple_id, area_id, birthday, mark, tag_ids,case_pics, case_introducton,website, work_address, introduction, balance, point, del_flag, create_by, create_time, update_by, update_time from ums_member
+        select id, user_type, role, phone, password, level_id, name,wechat, status, invite_user_id, login_ip, login_time, nickname, avatar, sex, wx_open_id, app_open_id, union_id, apple_id, area_id, birthday, mark, tag_ids,case_pics, hero_bg, case_introducton,website, work_address, introduction, balance, point, del_flag, create_by, create_time, update_by, update_time from ums_member
     </sql>
 
     <select id="selectUmsMemberList" parameterType="UmsMember" resultMap="UmsMemberResult">
@@ -231,6 +232,7 @@
             <if test="mark != null">mark = #{mark},</if>
             <if test="tagIds != null">tag_ids = #{tagIds},</if>
             <if test="casePics != null">case_pics = #{casePics},</if>
+            <if test="heroBg != null">hero_bg = #{heroBg},</if>
             <if test="caseIntroducton != null">case_introducton = #{caseIntroducton},</if>
             <if test="website != null">website = #{website},</if>
             <if test="workAddress != null">work_address = #{workAddress},</if>
@@ -448,6 +450,11 @@
     </select>
     <update id="clearProfileMedia">
         update ums_member set avatar = null, case_pics = null where id = #{id}
+    </update>
+
+    <!-- 主页背景图违规:只清背景,不连坐头像 / 作品图 -->
+    <update id="clearRiskyHeroBg">
+        update ums_member set hero_bg = null where id = #{id}
     </update>
 
     <!-- 按字段清违规图:二维码违规不连坐作品图;作品图只摘掉命中的那一张(由调用方算好剩余串)。 -->

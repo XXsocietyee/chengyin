@@ -10628,28 +10628,8 @@ Page({
   // 第七轮 C 第 1 项:不实现 onShareTimeline。朋友圈单页模式没有登录态、不能开局,
   // 卡片落到本页只会是空会话;游玩的传播走 onShareAppMessage → 公开主题详情。
 
-  /* v13 通关勋章页:只在整个主题走完时出。勋章取本次真拿到的;一枚没有就用这个主题本身(通关是真的)。
-     四格统计只写拿得到的数(用时 / 步行 / 站点或商家 / 邮票或解谜分);新纪录只在解谜分超过个人最好时出。 */
-  _openMedalScreen() {
-    if (!this.data.allDone) return;
-    const shop = this.data.mode === 2;
-    const mics = ['env', 'leaf', 'moon', 'key'];
-    let items = (this.data.finishMedalList || []).map((m, i) => ({ key: m.key || 'm' + i, name: m.name, sub: m.sub, img: m.img || '', mic: mics[i % 4] }));
-    if (!items.length) items = [{ key: 'theme', name: this.data.topicName || '主题通关', sub: shop ? '全部到访' : '主题通关', img: '', mic: shop ? 'stamp' : 'env' }];
-    const sec = this._runElapsedSeconds();
-    // L01-116(业主 2026-11-24 默认 A):勋章页用时与同一局结束页其他几屏同一写法(超过一小时「1 小时 5 分」)
-    const hms = sec > 0 ? formatElapsed(sec) : '';
-    const km = this._reviewDistanceKm(this._reviewOrderedNodes());
-    const stats = [];
-    if (hms) stats.push({ k: '用时', v: hms, glyph: 'clock' });
-    if (km) stats.push({ k: '步行 · 公里', v: km, glyph: 'walk' });
-    if (this.data.total) stats.push({ k: shop ? '去过 · 家' : '节点', v: this.data.doneCount + '/' + this.data.total, glyph: shop ? 'shop' : 'book' });
-    if (shop && this.data.finishStamps.length) stats.push({ k: '邮票 · 枚', v: String(this.data.finishStamps.length), glyph: 'stamp' });
-    else if (!shop && this.data.finishPuzzleCount) stats.push({ k: '解谜分', v: String(this.data.finishPuzzleScore), glyph: 'stamp' });
-    const best = Number(this.data.finishPuzzleBest) || 0, score = Number(this.data.finishPuzzleScore) || 0;
-    const record = !shop && best > 0 && score > best ? { label: '解谜分 · 个人最好', text: '比上次最好多 ' + (score - best) + ' 分', tag: 'BEST' } : null;
-    this.setData({ medalScreen: { show: true, items, title: shop ? '探店完成' : '主题通关', sub: (this.data.topicName ? this.data.topicName + ' · ' : '') + '获得 ' + items.length + ' 枚勋章' + (items.length > 1 ? '，点或拖动切换' : ''), stats: stats.slice(0, 4), record } });
-  },
+  /* 2026-12-17 业主:不要通关勋章页和横滑「点或拖动切换」—— 所有路线走完直接是完成面板 */
+  _openMedalScreen() {},
   onMedalRecords() { this.setData({ 'medalScreen.show': false }); },
   // 2026-10-23 弹层动效:手动关闭的面板先挂 is-out 播退场(full 档 280ms = --cy-motion-sheet-full-out),
   // 播完再卸载;减动效直接卸载。程序里一关一开的切换不走这里(那是直接换下一层,不叠)。

@@ -665,7 +665,7 @@ public class ApiUmsMemberController extends BaseController {
         if (request.getName() == null && request.getAvatar() == null && request.getWechat() == null
                 && request.getCasePics() == null && request.getIntroduction() == null
                 && request.getCaseIntroducton() == null && request.getWebsite() == null
-                && request.getWorkAddress() == null && request.getTagIds() == null) {
+                && request.getWorkAddress() == null && request.getTagIds() == null && request.getHeroBg() == null) {
             return new AjaxResult(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, "没有可更新的资料");
         }
         // T8:部分更新 —— 没传 name(如首页城市回写只带 workAddress)就不校验、不修改昵称;
@@ -704,6 +704,7 @@ public class ApiUmsMemberController extends BaseController {
         umsMember.setWebsite(request.getWebsite());
         umsMember.setWorkAddress(request.getWorkAddress());
         umsMember.setTagIds(request.getTagIds());
+        umsMember.setHeroBg(reviewedMedia(member_id, request.getHeroBg(), false));
 
         int rows;
         try {
@@ -718,7 +719,8 @@ public class ApiUmsMemberController extends BaseController {
         // 联系二维码此前不在送检组合里:能保存、能回显,违规也永远不会被清。
         String profileImgs = (StringUtils.isNotEmpty(request.getAvatar()) ? request.getAvatar() : "")
                 + ";" + (StringUtils.isNotEmpty(request.getCasePics()) ? request.getCasePics() : "")
-                + ";" + (StringUtils.isNotEmpty(request.getWechat()) ? request.getWechat() : "");
+                + ";" + (StringUtils.isNotEmpty(request.getWechat()) ? request.getWechat() : "")
+                + ";" + (StringUtils.isNotEmpty(request.getHeroBg()) ? request.getHeroBg() : "");
         if (profileImgs.length() > 1) {
             try { wxContentSecurityService.submitMediaCheck(IWxContentSecurityService.BIZ_TYPE_MEMBER_PROFILE, member_id, profileImgs, openid); } catch (Exception ignore) { logger.warn("已忽略的失败 ApiUmsMemberController:723", ignore); }
         }
@@ -745,6 +747,7 @@ public class ApiUmsMemberController extends BaseController {
         if (request.getWebsite() != null) fields.add("website");
         if (request.getWorkAddress() != null) fields.add("workAddress");
         if (request.getTagIds() != null) fields.add("tagIds");
+        if (request.getHeroBg() != null) fields.add("heroBg");
         return fields;
     }
 
