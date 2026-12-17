@@ -116,3 +116,9 @@ test('1.06 安卓真机:拍照卡拍完 / 提交后相机不卸(照片盖在上�
   assert.ok(wxml.indexOf('<camera wx:if="{{liveCam && !passed}}"') >= 0 && wxml.indexOf('<camera wx:if') < wxml.indexOf('<view class="pc__img"'), '相机在照片层下面且不随照片卸载')
   assert.match(js, /this\._shotT = setTimeout\(\(\) => \{ this\._shotT = null; if \(this\.data\.busy\)/)
 })
+
+test('1.06 安卓真机:章节站点成了当前玩法(advancedPlay.show)但还是故事流里的一张卡时,边走边听胶囊不消失', () => {
+  const tag = read('pages/play/index.wxml').match(/<cy-walk-player[^>]*>/)[0]
+  assert.match(tag, /!\(advancedPlay\.show && !playKit\.kit && !advancedPlay\.inline\)/)
+  assert.doesNotMatch(tag, /&& !advancedPlay\.show &&/)
+})
