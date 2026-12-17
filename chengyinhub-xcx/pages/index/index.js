@@ -711,6 +711,11 @@ Page({
    * 页面显示时 - 修复返回页面时的问题
    */
   onReady() {
+    // 1.06(业主录屏:进「我的」/ 票夹 / 游戏前都黑屏「正在加载」几秒):首页出来 2.5 秒后后台把常用分包拉下来(require.async 不占 2M 预下载额度)
+    if (typeof require.async === 'function') setTimeout(() => {
+      require.async('../../subpackageMember/utils/pay-fail-text.js').catch(() => {});
+      require.async('../play/utils/reading-motion.js').catch(() => {});
+    }, 2500);
     this._startHomeCanvases();
   },
 
