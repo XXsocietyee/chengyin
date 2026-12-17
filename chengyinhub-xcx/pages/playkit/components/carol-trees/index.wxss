@@ -36,6 +36,6 @@
 .ct-check--in::after { border-color: #FFFFFF; } /* ds-ok */
 .ct-det__look { font-size: var(--cy-type-body); line-height: 1.55; color: var(--lk-mute, rgba(235, 236, 245, .76)); } /* ds-ok */
 .ct-det__acts { display: flex; gap: 16rpx; margin-top: 4rpx; }
-.ct-det__back, .ct-det__go { flex: 1; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: 44rpx; font-size: var(--cy-type-body); font-weight: 600; }
+.ct-det__back, .ct-det__go { flex: 1; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-body); font-weight: 600; }
 .ct-det__back { color: var(--lk-ink, #FFFFFF); background: rgba(255, 255, 255, .1); } /* ds-ok */
 .ct-det__go { color: var(--lk-bg, #0B0B10); background: var(--lk-ink, #FFFFFF); } /* ds-ok 主题配色药丸 */
