@@ -307,7 +307,7 @@ function methods() {
     },
     // 只认服务端本局选中的 A/B。钥匙只控制开门镜头，既不分支也不代玩家提交。
     _prepareCarolEnding(built, current) {
-      const d = this.data, code = (this._lifeEndingMeta || {}).code;
+      const d = this.data, code = String((this._lifeEndingMeta || {}).code || '').toUpperCase();   // 1.06 iPhone 走查:服务端回小写 xmas_past,不转大写结局片和开门镜头整段不放
       const side = code === 'XMAS_FUTURE' ? 'A' : code === 'XMAS_PAST' ? 'B' : '';
       if (!side || !d.carol || d.isPreview || d.isMock || !gate.MEDIA) return;   // 无结局码时不猜玩家选择
       if (this._storyNarration && this._storyNarration.playing()) this._storyNarration.stop();

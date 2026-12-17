@@ -95,7 +95,7 @@
         <view wx:if="{{!pendingPath && !resubmit && !judging && !sending}}" class="pc__shutter-i"></view>
         <text wx:else>{{pendingPath || sending || (judging && sentPath) ? '提交' : '重新提交'}}</text>
       </view>
-      <view class="pc__round" wx:if="{{(!judging && !busy && !resubmit && !pendingPath) || (recordOnly && skipOffer && !judging)}}" bindtap="onMore"
+      <view class="pc__round" wx:if="{{(!cameraOnly && !judging && !busy && !resubmit && !pendingPath) || (recordOnly && skipOffer && !judging)}}" bindtap="onMore"
             aria-role="button" aria-label="更多：从相册选{{recordOnly && skipOffer ? '、跳过拍照' : ''}}" hover-class="pc--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
       <view class="pc__round pc__round--ghost" wx:else aria-hidden="true"></view>
     </view>

@@ -408,7 +408,8 @@ test('结局镜头只认当前局的服务端 A/B，开门回执先于混音，�
   const XP = require('../../pages/play/utils/xmas-play')
   const gate = require('../../utils/xmas-gate')
   assert.ok(gate.MEDIA)
-  for (const [code, side] of [['XMAS_PAST','B'], ['XMAS_FUTURE','A']]) {
+  // 1.06 iPhone 走查:线上 /ending 回的是小写 xmas_past / xmas_future,两种写法都要放片
+  for (const [code, side] of [['XMAS_PAST','B'], ['XMAS_FUTURE','A'], ['xmas_past','B'], ['xmas_future','A']]) {
     const calls = []
     let active = true
     const page = {

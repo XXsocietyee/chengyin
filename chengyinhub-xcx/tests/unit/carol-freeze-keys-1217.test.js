@@ -122,3 +122,22 @@ test('1.06 安卓真机:章节站点成了当前玩法(advancedPlay.show)但还�
   assert.match(tag, /!\(advancedPlay\.show && !playKit\.kit && !advancedPlay\.inline\)/)
   assert.doesNotMatch(tag, /&& !advancedPlay\.show &&/)
 })
+
+test('1.06 iPhone 走查:幽灵选择站(hookText「这一站在故事里」)不占站号,也不把借了它坐标的下一站标成同地;半屏写「故事」', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /const inStory = String\(x\.hookText \|\| ''\)\.indexOf\('这一站在故事里'\) === 0; x\.sameSpot = inStory \|\| ll === prevLL; if \(!inStory\) prevLL = ll;/)
+  assert.match(read('pages/playkit/components/carol-arrive/index.wxml'), /node\.placeNum \? '第 ' \+ node\.placeNum \+ ' 站' : \(node\.sameSpot \? '故事' : '第 ' \+ node\.num \+ ' 站'\)/)
+})
+
+test('1.06 iPhone 走查:圣诞颂歌拍照站只许现场拍(与寻树同口径),取景层 ⋯ 没东西可选时不出', () => {
+  const card = require('../../pages/play/utils/story-kit-card.js')
+  const kit = { type: 'photocheck', mode: 'CARD', sessionId: 1 }
+  assert.equal(card.playKitState({}, kit, true, false, false, false, true).kit.cameraOnly, true)
+  assert.notEqual(card.playKitState({}, kit, true, false, false, false, false).kit.cameraOnly, true, '别的主题不受影响')
+  assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}" camera-only="\{\{kit\.cameraOnly\}\}"/)
+  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /<view class="pc__round" wx:if="\{\{\(!cameraOnly && !judging/)
+})
+
+test('1.06 iPhone 走查:结局码线上是小写 xmas_past,结局片 / 开门镜头按大写比对前先转大写', () => {
+  assert.match(read('pages/play/utils/xmas-play.js'), /code = String\(\(this\._lifeEndingMeta \|\| \{\}\)\.code \|\| ''\)\.toUpperCase\(\);/)
+})
