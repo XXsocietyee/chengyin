@@ -414,7 +414,7 @@ test('结局镜头只认当前局的服务端 A/B，开门回执先于混音，�
     let active = true
     const page = {
       ...XP.methods(), _lifeEndingMeta: { code },
-      data: { carol: true, chapter: { ending: true }, carolBag: { found: ['key'] } },
+      data: { carol: true, chapter: { ending: true }, carolBag: { found: ['key'], shelf: [] } },
       setData(patch) { Object.assign(this.data, patch) },
       openChapterFull() { calls.push('choice') },
       _narration() { return { playMix({ url }) { calls.push(url) } } },
@@ -572,4 +572,21 @@ test('开门后按年份播放全屏原片，混音过了 15.9 秒也必须等�
     }
     assert.match(read('pages/playkit/components/carol-film/index.wxml'), /object-fit="cover" muted="{{true}}"/)
   } finally { global.wx = saved }
+})
+
+test('1.06 iPhone 走查:重进已通关的局,结局先于背包回包 —— 等背包回来再开演,带钥匙开过门就有开门镜头', () => {
+  const XP = require('../../pages/play/utils/xmas-play')
+  const page = {
+    ...XP.methods(), _lifeEndingMeta: { code: 'xmas_past' },
+    data: { carol: true, chapterFull: true, chapter: { ending: true }, carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } },
+    setData(patch) { Object.assign(this.data, patch) },
+    openChapterFull() {}, createSelectorQuery() { return { select() { return { boundingClientRect(cb) { return { exec() { cb(null) } } } } } } },
+  }
+  page._prepareCarolEnding({ blocks: [] }, () => true)
+  page._openCarolEnding()
+  assert.equal(page.data.carolFilm, undefined, '种子背包(无 shelf)时先不开演')
+  page.onCarolBag({ detail: { shelf: [], bag: ['key'], found: ['key'], door: 'open' } })
+  assert.equal(page.data.carolFilm.side, 'B')
+  assert.equal(page.data.carolFilm.door, true, '背包回来:开过门、有钥匙 → 开门镜头')
+  clearTimeout(page._carolBagT)
 })

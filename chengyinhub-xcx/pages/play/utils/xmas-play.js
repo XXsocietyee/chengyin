@@ -321,6 +321,13 @@ function methods() {
       const c = this._carolCinema, b = this.data.carolBag || {};
       if (!c) { this.openChapterFull(); return; }
       if (c.started || !c.current()) return;
+      // 1.06 iPhone 走查:重进已通关的局,结局先于背包回包开演 —— 种子背包没有 shelf,开门镜头被判成「没钥匙」。等背包(最多 3 秒)
+      if (!Array.isArray(b.shelf) && !c.bagWaited) {
+        c.bagWaited = true;
+        clearTimeout(this._carolBagT);
+        this._carolBagT = setTimeout(() => { if (this._carolCinema === c) this._openCarolEnding(); }, 3000);
+        return;
+      }
       if (needsDoor(b)) { this.openChapterFull(); return; }
       c.started = true;
       const door = b.door === 'open' && hasDoorKey(b);
@@ -414,6 +421,8 @@ function methods() {
     onCarolBag(e) {
       const o = this.data.carolBag || {}, b = e.detail || {};
       this.setData({ carolBag: b });
+      const c = this._carolCinema;
+      if (c && c.bagWaited && !c.started) { clearTimeout(this._carolBagT); this._openCarolEnding(); return; }
       if (((o.door || '') !== (b.door || '') || hasDoorKey(o) !== hasDoorKey(b)) && this.data.chapterFull && (this.data.chapter || {}).ending) this._openCarolEnding();
     },
     _carolParas(items) { const d = this.data; return d.carol && (d.chapter || {}).ending && !this._chapterReadCursor ? doorParas(items, d.carolBag) : items; },
