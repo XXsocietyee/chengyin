@@ -326,3 +326,8 @@
 .wc__s { color: rgba(255,255,255,.78); } /* ds-ok */
 .wc__go { display: none; }
 .wc__front::before, .wc__front::after { display: none; }
+
+/* 1.06 票夹加载骨架:与真页同一位置 / 尺寸(大票 576×864rpx 居中,底部长条 458×102rpx) */
+.w-sk { align-items: center; justify-content: center; }
+.w-sk__card { width: 576rpx; height: 864rpx; border-radius: 54rpx; background: rgba(255, 255, 255, .07); } /* ds-ok: 与 .wc__face 同圆角 */
+.w-sk__go { position: absolute; left: 50%; bottom: 150rpx; width: 458rpx; height: 102rpx; margin-left: -229rpx; border-radius: 51rpx; background: rgba(255, 255, 255, .1); } /* ds-ok */

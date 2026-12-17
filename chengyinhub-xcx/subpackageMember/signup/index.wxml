@@ -57,8 +57,10 @@
   <view class="davidwu" wx:elif="{{focusState === 'missing'}}">
     <cy-state-shell class="fill-slot" kind="error" title="未定位到原报名凭证" sub="{{focusError}}" primary="重试" fill="{{true}}" size="lg" theme="player" bind:primary="retryFocus" />
   </view>
-  <view class="davidwu" wx:elif="{{walletState === 'loading'}}">
-    <cy-skeleton class="fill-slot" type="ticket" count="1" loading-label="正在加载我的票" />
+  <!-- 1.06 业主「加载页和真页不像」:按票夹真页排 —— 居中一张大票 + 底部「开始游戏」长条 -->
+  <view class="davidwu w-sk" wx:elif="{{walletState === 'loading'}}" style="padding-top:{{navTop}}px;" aria-role="status" aria-live="polite" aria-label="正在加载我的票">
+    <view class="w-sk__card"></view>
+    <view class="w-sk__go"></view>
   </view>
   <view class="davidwu" wx:elif="{{walletState === 'error'}}">
     <!-- 2026-12-02 统一反馈组件：与 login/empty/missing 一致使用 cy-state-shell -->

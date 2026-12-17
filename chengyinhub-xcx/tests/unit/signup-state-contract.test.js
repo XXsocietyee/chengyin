@@ -160,7 +160,7 @@ test('票夹首载两路保持 loading，当前 tab 不闪真实空态', () => {
   assert.equal(components['cy-state-shell'], '/components/cy/state-shell/index')
   assert.equal(components['cy-skeleton'], '/components/cy/skeleton/index')
   // 2026-09-09 合并两个 tab 之后:一套骨架、一套空态,不再分「路线票 / 场次票」两句文案。
-  assert.match(template, /walletState === 'loading'[\s\S]{0,240}<cy-skeleton\b[^>]*type="ticket"[^>]*loading-label="正在加载我的票"/)
+  assert.match(template, /class="davidwu w-sk" wx:elif="\{\{walletState === 'loading'\}\}"[^>]*aria-label="正在加载我的票">\s*<view class="w-sk__card"><\/view>/)   // 1.06:骨架按票夹真页排
   assert.doesNotMatch(template, /kind="loading"/, '票券结构已知，首载应使用同构票券骨架而不是通用转圈')
   assert.match(template, /walletState === 'empty'[\s\S]{0,240}还没有票/)
   // 空态文案要把两条来路都说清 —— 合并之后用户不知道票该从哪来
