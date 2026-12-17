@@ -2578,3 +2578,6 @@ page { background: var(--cy-color-bg-page); }
 .play--reduced-motion .kc-flip { opacity: 1; transform: none; transition: none; }
 /* AUDIT-PLAY 3.9 正在念的那一段(原型 games.css:546 .rd .ln.reading):强调色 55% 的下划线,1.5px 粗、离字 6px */
 .chfull__para.is-reading { text-decoration: underline; text-decoration-color: rgba(var(--lk-a-rgb, 255, 255, 255), .55); text-decoration-thickness: 3rpx; text-underline-offset: 12rpx; } /* ds-ok 原型定值 */
+
+/* 1.06:章节门(三棱锥)没放完之前不露正文,避免先见正文再跳出黑底标题 */
+.chfull.is-gated .chfull__scroll { visibility: hidden; }

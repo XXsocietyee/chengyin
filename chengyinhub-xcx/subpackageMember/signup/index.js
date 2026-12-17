@@ -365,6 +365,7 @@ Page({
       walletErrorMsg: (this._topic || {}).err || (this._activity || {}).err || '',
     });
     this._gateTick(list.some(x => x.wGate));
+    if (state === 'ready') this._prefetchPlay(list);   // 1.06:票夹一就绪就预取圣诞开场片与游玩分包,点「开始游戏」立刻有画面、进游玩页不再黑屏转圈
     this._bgTo(cur.wImg); // 卡位由 deck.wxs 跟着 currentSwiperTicket / 票数落位(入场途中重排也一样),这里不再排位
     this._showQrIfNoGame(); this._glassSync(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
   },
@@ -397,6 +398,19 @@ Page({
       this._openTicket(item, kind);
       this._goTimer = setTimeout(() => { if (!this._unloaded) this.setData({ entering: false }); }, 400);
     }, 900);
+  },
+
+  /** 1.06(业主 12-17 录屏:点「开始游戏」没反应、片后黑屏「正在加载」7 秒):开场片下到本机,游玩 / 玩法分包提前下载 */
+  _prefetchPlay(list) {
+    if (!this._playPre && typeof wx.loadSubpackage === 'function') {
+      this._playPre = true;
+      ['subpackagePlay', 'subpackagePlaykit'].forEach((name) => { try { wx.loadSubpackage({ name, fail: () => {} }); } catch (e) { /* 进游玩页时照常按需下载 */ } });
+    }
+    const t = (list || []).find((x) => x && x.wCarol);
+    if (!t || this._skyFetch || typeof wx.downloadFile !== 'function') return;
+    const url = t.wCarol + 'opening-v2.mp4';
+    this._skyFetch = url;
+    wx.downloadFile({ url, success: (r) => { if (!this._unloaded && r && r.statusCode === 200 && r.tempFilePath) this.setData({ skyLocal: r.tempFilePath }); }, fail: () => { this._skyFetch = ''; } });
   },
 
   /* 1.05 carol-taps A13:片子还没起来(弱网)时 5 秒就进游戏,暂停键要等片子起来才出,不会清掉这个计时 */

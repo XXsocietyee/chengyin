@@ -251,7 +251,7 @@ test('L01-043 默认 A:故事流滚动区不再挂 mask-image;上方固定一条
   assert.match(cap, /pointer-events:none/, '不挡点击 / 滚动')
   assert.match(PLAY_WXSS, /\.chfull\[class\*="atmosphere--"\] \.chfull__cap\{ background:linear-gradient\(var\(--atmo-bg\) 70%, transparent\); \}/)
   // 遮罩在滚动区之后(叠在正文上)、仍在同一舞台里,裁切线变量挂在舞台上,锚点与遮罩共用
-  const stage = wxml.slice(wxml.indexOf('<view class="chfull__stage"'), wxml.indexOf('<canvas type="2d" id="stFront"'))
+  const stage = wxml.slice(wxml.indexOf('<view class="chfull__stage"'), wxml.indexOf('<!-- 游玩工具层:P-28'))   // 1.06:阅读面前景画布已去掉,截到工具层注释为止
   assert.match(stage, /^<view class="chfull__stage" style="--chfull-fade-end:max\(340rpx, calc\(\{\{chrome\.contentTop\}\}px/)
   assert.ok(stage.indexOf('class="chfull__cap"') > stage.lastIndexOf('</scroll-view>'))
 })
