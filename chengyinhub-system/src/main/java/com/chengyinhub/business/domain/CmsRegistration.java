@@ -359,6 +359,12 @@ public class CmsRegistration extends BaseEntity
     }
     public void setParty(java.util.Map<String, Object> party) { this.party = party; }
 
+    /** 建单瞬态(不落库、不出参):本单优惠码确实把价格压低了才为 true,只有这时才核销码。 */
+    private transient boolean promoCodeApplied;
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public boolean isPromoCodeApplied() { return promoCodeApplied; }
+    public void setPromoCodeApplied(boolean promoCodeApplied) { this.promoCodeApplied = promoCodeApplied; }
+
     /** ③ 探索票进度读面(瞬态,见 ExploreTicketProgress):redeemed/required/completed/ended/active。其余恒 null。 */
     private java.util.Map<String, Object> exploreProgress;
 

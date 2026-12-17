@@ -28,6 +28,7 @@ Component({
     list: { type: Boolean, value: false },   /* 原型 pop--list */
     modal: { type: Boolean, value: false },          /* 原型 o.modal:点遮罩不关 */
     origin: { type: Object, value: null },           /* 显式起点(px 矩形);不给就取刚按下的控件 */
+    backGuard: { type: Boolean, value: true },       /* 宿主页的 page-container 已覆盖时传 false:页面不换返回守卫(真机换守卫会卡死点按) */
   },
   data: { _on: false, _in: false, _out: false, _ms: 1, _cmd: '', _kind: 'base', _pal: 'default', _tear: '', _rough: [], _acts: [], _has: false },   /* _acts/_has:嵌套数组可能以类数组对象进来、视图层不读 .length(#148,同 list-sheet) */
   observers: {

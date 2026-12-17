@@ -43,7 +43,7 @@ Component({
         });
         return;
       }
-      if (!this._res) return;
+      if (!this._res || !this._res.plan) return;   // 排程上线前的旧局没有排程:不弹、不排钥匙(服务端会拒,别 15 秒重试到离开)
       const p = this._prev || {};
       this._prev = Object.assign({}, c);
       const hits = [];
@@ -84,6 +84,7 @@ Component({
       const place = String(((this.data.ctx || {}).place) || '');
       const seq = this._seq = (this._seq || 0) + 1;   // 先发后到的旧回包不盖新的
       return C.req('/api/xmas-card/item', { routeSessionId: this._run, itemId: id, act, place }, quiet).then((st) => {
+        this._lastErr = st._err || '';
         if (st._err !== undefined || this._gone) return false;
         if (seq !== this._seq) return true;
         this._res = Object.assign({}, this._res, st);
@@ -102,7 +103,7 @@ Component({
           }
         }).exec();
       }
-      if (v === 'drop' && cur) this._post(cur.id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + cur.name); });
+      if (v === 'drop' && cur) this._post(cur.id, 'drop').then((ok) => toast(ok ? '已丢下 · ' + cur.name : this._lastErr));
       this._close();
     },
     /** 点遮罩 / ✕ / 返回 = 没处理:已经记了拾到,就是放进背包 */
@@ -119,7 +120,8 @@ Component({
     drop(id) {
       const it = (this._res && this._res.items || []).find((x) => x.id === id);
       if (!it || it.kind === 'key') return Promise.resolve(false);
-      return this._post(id, 'drop').then((ok) => { if (ok) toast('已丢下 · ' + it.name); return ok; });
+      // 业务拒绝(例如通关后「这一局已经结束了」)要说出来;网络失败 C.req 已提示过,_lastErr 为空不再弹
+      return this._post(id, 'drop').then((ok) => { toast(ok ? '已丢下 · ' + it.name : this._lastErr); return ok; });
     },
   },
 });

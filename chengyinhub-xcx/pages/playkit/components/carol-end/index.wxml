@@ -73,7 +73,7 @@
           <text class="ce-h">圣诞快乐</text>
           <text class="ce-end">{{meta}}</text>
           <text wx:if="{{line}}" class="ce-p">{{line}}</text>
-          <view class="ce-gift ce-nudge" bindtap="openGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
+          <view wx:if="{{!noGift}}" class="ce-gift ce-nudge" bindtap="openGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">
             <text>圣诞礼物</text><text class="ce-gift__st">{{code || (busy ? '核对中' : (treeMode ? '拍对 ' + treeGot + ' / 5 棵' : (finished && !shelf.length ? '查看' : '拾得 ' + got + ' / 6')))}}</text><cy-icon name="chevron-right" size="26" />
           </view>
         </block>
@@ -85,7 +85,7 @@
       <view class="ce-m__skip ce-nudge" catchtap="skipMsg" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">跳过</view>
       </block>
       <view wx:elif="{{pg === 'summary'}}" class="ce-go ce-nudge" bindtap="done" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{finished ? '返回票夹' : '结束游戏'}}</view>
-      <view wx:else class="ce-go ce-nudge" bindtap="next" aria-role="button" aria-disabled="{{!shelf.length}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{shelf.length ? '继续' : '正在整理…'}}</view>
+      <view wx:else class="ce-go ce-nudge" bindtap="next" aria-role="button" aria-disabled="{{!shelf.length && !loadFail}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{shelf.length ? '继续' : (loadFail ? '重试' : '正在整理…')}}</view>
     </view>
   </block>
   <!-- 点一件 → 整屏转着看 -->

@@ -24,4 +24,7 @@ public interface ICmsPromoCodeService {
     void consumeOrThrow(String rawCode, Long memberId, Long registrationId, String registrationNo);
 
     boolean voidUnused(Long id);
+
+    /** 未支付关单 / 取消:把这单核销掉的新人券退回未使用。幂等,返回是否真的退回了。已支付单不得调用。 */
+    boolean restoreForUnpaidClose(Long registrationId, Long memberId);
 }

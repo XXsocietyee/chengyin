@@ -702,7 +702,7 @@ Page({
       // 背景音乐 / 旁白是按账号的本机偏好,跨局记住(旧 play.narrationOn / play.bgmOn 首次播种音乐开关)
       themeBgmOn: sound.musicOn,
     });
-    if (this._carolLead) this._narration().reveal([{ key: String(Number(options.topicId) + 10) + '|carol-lead', url: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/narr-1213/xmas-narr-1-91bcda-s1-80k.m4a', startTime: 10.1 }]);
+    if (this._carolLead) this._narration().reveal([this._leadClip(options.topicId)]);
     if (options.mock && app.isDevEnv && app.isDevEnv()) {
       this.setData({
         isMock: true,
@@ -1172,7 +1172,7 @@ Page({
     this._routeState = routeState;
     this._versionedRouteState = versionKnown ? routeState : null;
     this.setData({
-      nodes,
+      nodes, routeSessionId: routeState.sessionId,
       total: nodes.length,
       doneCount: nodes.filter((node) => node.done).length,
       routeNotice: this._routeNoticeForState(routeState),
@@ -4524,7 +4524,7 @@ Page({
       if (firstText) { firstText.routeAfter = true; routeInFlow = true; }
     }
     const chapterKey = chap0.id != null ? String(chap0.id) : '';
-    const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey;
+    const chapterChanged = !readOnly && this._shownChapterId != null && this._shownChapterId !== chapterKey; if (chapterChanged && !chap0.ending) this._narrNewChapter();   // 1.05 carol-taps A6:换章停上一章旁白
     const freshOpen = !readOnly && (!wasOpen || chapterChanged); const seen = flowWalk.seenParas(freshOpen ? null : this.data.chapterParas); const readTo = readOnly || this.data.isPreview ? -1 : storyContinuous.readMax(this._runSessionScope(), chapterKey); items.forEach((it, k) => { if (k <= readTo) it.in = true; });   // STORY-FLOW 1211:读过的段重进直接落定,不再显形   // proto/flow:同一章重铺时,已经显形的段落不再重新显形一遍
     const wasHolding = !!this._legHold;
     const legHold = !readOnly && typeof this._beginChapterLeg === 'function' && this._beginChapterLeg();
@@ -5038,7 +5038,7 @@ Page({
     this._seenChapterGates = this._seenChapterGates || new Set();
     // 存档:看过的开场门记在本地,中途退出重进不再重播
     const savedGates = storyResume.read(this._runSessionScope()).gates || [];
-    if (this._carolLead && (savedGates.length || this.data.isPreview || this.data.isMock || Number(chapter.id) !== Number(this.data.topicId) + 10 || storyContinuous.chapterStarted(this.data.nodes, chapter.id))) this._carolLead = false;
+    if (this._carolLead && (this._leadOff(chapter.id) || savedGates.length || this.data.isPreview || this.data.isMock)) this._carolLead = false;
     if (savedGates.indexOf(String(chapter.id)) >= 0 || (!this.data.storyGate && storyContinuous.chapterStarted(this.data.nodes, chapter.id))) { this._seenChapterGates.add(key); return; }   // STORY-FLOW 1211:本章已有完成的站 = 服务端证明门已过
     // 这一局的第一道门先「开机」(原型 flashl + warm):只在真正开局时放一次
     const boot = !this.data.reducedMotion && !this._seenChapterGates.size && !savedGates.length && !this._booted;
@@ -5255,7 +5255,7 @@ Page({
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
       that._topicAudioUrl = d.topicAudioUrl || '';
       that.setData({
-        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
+        loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName, topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true,
         mode, playContact: playOverlays.contact(d.contact), packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
         modeLabel: mode == 2 ? '自由探索' : '城市定向',
         storyGate: mode === 2 && d.storyTotal != null, storyUnlocked: Number(d.storyUnlocked) || 0, storyTotal: Number(d.storyTotal) || 0, storyOffline: false,
@@ -5363,7 +5363,7 @@ Page({
     that._passExpiresAt = d.expiresAt || '';
     that._topicAudioUrl = d.topicAudioUrl || '';
     this.setData({
-      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
+      loading: false, emptyTip: '', emptyKind: '', topicId: d.topicId || '', carol: xmasPlay.isCarol(d.topicId), routeSessionId: routeState.sessionId, companionInfo: kitCard.companionOf(d.topicId, d.companion, themeLook.normalizeLook(d.look)), topicName: d.topicName || this._entryTopicName || '', topicDesc: d.topicDesc || '', topicCover: d.topicCover || '', topicAiGenerated: d.topicAiGenerated === true, mode,
       modeLabel: mode == 2 ? '自由探索' : '城市定向', packOpen: skipPack || that.data.packOpen, headIn: skipPack || that.data.headIn,
       routeNotice: that._routeNoticeForState(routeState),
         journeyAttributes: routeState.attributes,
@@ -7065,7 +7065,7 @@ Page({
             try { that._ensureGuardAppeal().reference(guard); } catch (error) { that.diegetic(error.message); }
           }
           if (playAccuracy.isLowAccuracyMsg(r.msg)) that.setData({ gpsLowAcc: true, gpsHint: playAccuracy.LOW_ACCURACY_HINT });
-          if (locOnce.isStartRefusal(r)) that._startRefusal(r.msg, () => that.onArriveTap());
+          if (locOnce.isStartRefusal(r)) that._startRefusal(r.msg, () => that.onArriveTap()); else if (that._arriveRefix(r)) that.setData({ arrivalGuard: null, carolSheet: '' });
           else that.diegetic(r.msg || '还没到这一站附近');
           if (that._hasGenericProofFlow()) return that._readGenericProof(nodeId);
         }
@@ -8188,7 +8188,7 @@ Page({
     if (acceptedProjection) this._versionedRouteState = this._routeStateVersionKnown(data.routeState) ? routeState : null;
     const nodesForView = nodes.map((node) => this._nodeForSetData(node));
     this.setData({
-      nodes: nodesForView,
+      nodes: nodesForView, routeSessionId: routeState.sessionId,
       routeNotice: returnedRouteState ? this._routeNoticeForState(returnedRouteState) : this.data.routeNotice,
       journeyAttributes: routeState.attributes,
       screen: '',

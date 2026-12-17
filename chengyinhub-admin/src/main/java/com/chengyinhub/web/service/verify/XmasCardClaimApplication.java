@@ -623,6 +623,8 @@ public class XmasCardClaimApplication {
     /** 5 棵树支线只属于上海《圣诞颂歌》这一条路线 */
     static final Long SH_TREE_TOPIC = 9920001L;
     static final String TREE_GIFT_ACTION = "XMAS_TREE_GIFT_REDEEM";
+    /** 千元礼品每人限一份(业主 2026-12-17):首个集齐 5 棵并取码的局占住名额,唯一键 domain=会员 防并发。 */
+    static final String TREE_GIFT_CLAIM = "XMAS_TREE_GIFT_CLAIM";
     static final String SH_TREE_PASS = "XMAS_SH_TREE_PASS";
     static final int SH_TREE_COUNT = 5;
     static final String[] SH_TREE_REQUIREMENTS = {
@@ -783,12 +785,46 @@ public class XmasCardClaimApplication {
         if (found < SH_TREE_COUNT) {
             return AjaxResult.error("还差 " + (SH_TREE_COUNT - found) + " 棵神秘圣诞树未集齐");
         }
+        Long giftRun = claimTreeGift(memberId, mine.run.getId());
+        if (giftRun == null) return AjaxResult.error("领取码暂时取不到，请稍后再试");
+        if (!giftRun.equals(mine.run.getId())) return AjaxResult.error("千元礼品每人限领一份，你已在另一局领过");
         String code = XmasCardClaimCode.issueTreeGift(mine.run.getId(), memberId, mine.run.getTopicId(), secret);
         Map<String, Object> data = facts(code, mine.run, mine.topic, true);
         data.put("routeSessionId", mine.run.getId());
         data.put("treesFound", found);
         data.put("treesTotal", SH_TREE_COUNT);
         return AjaxResult.success(data);
+    }
+
+    /** 这位会员占住千元礼品名额的那一局;还没人占就由 runId 占。返回 null = 写入失败。 */
+    private Long claimTreeGift(long memberId, Long runId) {
+        Long owner = treeGiftRun(memberId);
+        if (owner != null) return owner;
+        BusinessAuditEvent e = new BusinessAuditEvent();
+        e.setDomainType(SH_TREE_DOMAIN);
+        e.setDomainId(memberId);
+        e.setOwnerMemberId(memberId);
+        e.setActorType("MEMBER");
+        e.setActorMemberId(memberId);
+        e.setActorRoleCode("PLAYER");
+        e.setAction(TREE_GIFT_CLAIM);
+        e.setTargetType(TARGET);
+        e.setTargetId(runId);
+        e.setRelationId(SH_TREE_TOPIC);
+        e.setAfterJson("{\"routeSessionId\":" + runId + "}");
+        e.setRequestId("xmastree-gift-" + memberId);
+        e.setCreateTime(new Date());
+        try {
+            auditMapper.insertBusinessAuditEvent(e);
+        } catch (DuplicateKeyException concurrent) {
+            // 另一局同时取码:先写入的那局占住名额
+        }
+        return treeGiftRun(memberId);
+    }
+
+    private Long treeGiftRun(long memberId) {
+        BusinessAuditEvent row = auditMapper.selectByDomainActionRequest(SH_TREE_DOMAIN, memberId, TREE_GIFT_CLAIM, "xmastree-gift-" + memberId);
+        return row == null ? null : row.getTargetId();
     }
 
     private Map<String, Object> shTreeState(Long runId) {
@@ -888,7 +924,8 @@ public class XmasCardClaimApplication {
         if (!isXmasTopic(topic)) return null;
         // 千元礼品码:核销时再按服务端事实复核上海路线 + 5/5 棵树,不只信签名
         if (treeGift && (!SH_TREE_TOPIC.equals(run.getTopicId())
-                || ((Number) shTreeState(run.getId()).get("found")).intValue() < SH_TREE_COUNT)) return null;
+                || ((Number) shTreeState(run.getId()).get("found")).intValue() < SH_TREE_COUNT
+                || !run.getId().equals(treeGiftRun(run.getMemberId())))) return null;
         return new Resolved(run, topic, treeGift);
     }
 

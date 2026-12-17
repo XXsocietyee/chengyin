@@ -15,7 +15,7 @@
     <view wx:if="{{sel < 0}}" class="xc-pane {{paneIn ? 'in' : ''}}">
       <view wx:if="{{resume}}" class="xc-resume">
         <view class="xc-resume__m"><text class="xc-resume__k">上次走到</text><text class="xc-resume__t">{{resume.route}}{{resume.where ? ' · ' + resume.where : ''}}</text></view>
-        <view class="xd-back xd-back--sm" bindtap="restart" aria-role="button" aria-label="重新开始" hover-class="cy-pressed" hover-stay-time="80">重新开始</view>
+        <view class="xd-back xd-back--sm" bindtap="restart" aria-role="button" aria-label="不再提示" hover-class="cy-pressed" hover-stay-time="80">不再提示</view>
         <view class="xc-go xc-go--sm" bindtap="continueRun" aria-role="button" aria-label="继续：{{resume.route}}" hover-class="cy-pressed" hover-stay-time="80">继续</view>
       </view>
       <view class="xc-head"><text class="xc-head__b">{{head.blurb}}</text><text class="xc-head__s">{{head.best}}</text></view>

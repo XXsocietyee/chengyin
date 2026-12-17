@@ -51,7 +51,7 @@ test('票夹:圣诞票在开放前出灰色「开始游戏」+ 倒计时,点了�
   } finally { Date.now = realNow }
   const js = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.js'), 'utf8')
   assert.match(js, /if \(item\.wGate\) \{ toast\(/)
-  assert.match(js, /if \(!xmasGate\.countdown\(\)\) \{ this\.rebuildTicketList\(\); return; \}/)
+  assert.match(js, /const text = xmasGate\.countdown\(walletNow\(\)\);\s+if \(!text\) \{ this\.rebuildTicketList\(\); return; \}/)   // 1.05 carol-taps A14:按服务端时间
   const wxml = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.wxml'), 'utf8')
   assert.match(wxml, /wl-start--off/)
   assert.match(wxml, /wl-start__cd/)

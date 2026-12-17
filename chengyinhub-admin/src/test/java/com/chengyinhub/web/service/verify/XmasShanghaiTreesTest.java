@@ -78,6 +78,8 @@ class XmasShanghaiTreesTest {
         when(topics.selectCmsTopicById(TOPIC)).thenReturn(topic);
         stored.clear();
         when(audit.selectByTarget(eq("ROUTE_SESSION"), eq(SESSION))).thenAnswer(c -> new ArrayList<>(stored));
+        when(audit.selectByDomainActionRequest(anyString(), anyLong(), anyString(), anyString()))
+                .thenAnswer(c -> stored.stream().filter(e -> e.getRequestId().equals(c.getArgument(3))).findFirst().orElse(null));
         when(audit.insertBusinessAuditEvent(any())).thenAnswer(c -> {
             BusinessAuditEvent e = c.getArgument(0);
             if (stored.stream().anyMatch(s -> s.getRequestId().equals(e.getRequestId()))) {
@@ -225,5 +227,45 @@ class XmasShanghaiTreesTest {
         assertFalse(app.trees(PLAYER, SESSION).isSuccess());
         assertFalse(app.verifyTree(PLAYER, SESSION, 1, shot(1)).isSuccess());
         assertFalse(app.issueTreeGift(PLAYER, SESSION).isSuccess());
+    }
+
+    @Test
+    void 千元礼品每人限一份_第二局集齐也取不到码() {
+        lightAllFive();
+        String first = (String) data(app.issueTreeGift(PLAYER, SESSION)).get("code");
+        assertNotNull(first);
+        // 同一局重复取码:同一个码
+        assertEquals(first, data(app.issueTreeGift(PLAYER, SESSION)).get("code"));
+
+        // 同一人第二局,同样 5/5
+        long second = SESSION + 1;
+        TopicRouteSession run2 = new TopicRouteSession();
+        run2.setId(second);
+        run2.setMemberId(PLAYER);
+        run2.setTopicId(TOPIC);
+        run2.setStatus(TopicRouteSession.STATUS_COMPLETED);
+        when(routes.selectAccessibleById(second, PLAYER)).thenReturn(run2);
+        when(routes.selectById(second)).thenReturn(run2);
+        List<BusinessAuditEvent> stored2 = new ArrayList<>();
+        when(audit.selectByTarget(eq("ROUTE_SESSION"), eq(second))).thenAnswer(c -> {
+            List<BusinessAuditEvent> all = new ArrayList<>(stored2);
+            for (BusinessAuditEvent e : stored) if (Long.valueOf(second).equals(e.getDomainId())) all.add(e);
+            return all;
+        });
+        for (int i = 1; i <= 5; i++) {
+            BusinessAuditEvent e = new BusinessAuditEvent();
+            e.setDomainType("XMAS_SH_TREE");
+            e.setAction("XMAS_SH_TREE_PASS");
+            e.setRequestId("xmas-sh-tree-" + i);
+            e.setAfterJson("{\"treeIndex\":" + i + ",\"photo\":\"upload/" + String.format("%032x", 100 + i) + ".jpg\"}");
+            stored2.add(e);
+        }
+        AjaxResult again = app.issueTreeGift(PLAYER, second);
+        assertFalse(again.isSuccess());
+        assertTrue(String.valueOf(again.get("msg")).contains("每人限领一份"));
+        // 就算有人拿到第二局签名的码,核验也不认
+        String forged = XmasCardClaimCode.issueTreeGift(second, PLAYER, TOPIC, SECRET);
+        assertFalse(app.verify(STAFF, forged).isSuccess());
+        assertTrue(app.verify(STAFF, first).isSuccess());
     }
 }

@@ -15,6 +15,8 @@ const { activityHasGame } = require('../utils/ticket-game.js');
 const { haptic } = require('../../utils/motion.js');
 const soundPrefs = require('../../utils/sound-prefs.js');
 const xmasGate = require('../../utils/xmas-gate.js');
+let clockSkew = 0;   // 1.05 carol-taps A14:服务端时刻 − 手机时刻(票夹列表行带 serverNow);开放闸 / 倒计时按服务端时间,手机时间错了也不卡
+const walletNow = () => Date.now() + clockSkew;
 const { GlassDeck } = require('./glass-deck.js'); // 业主 2026-12-13:票夹改玻璃卡带(参考 rit3zh/expo-glass-carousel),WebGL 画;不支持或减动效时回到下面的 WXML 卡带
 // 票夹 peek 卡带:屏幕两侧的镜面玻璃条(业主批准)。要撤掉只把这里改成 false
 const DECK_STRIPS = true;
@@ -163,8 +165,8 @@ Page({
     if (!on || typeof setInterval !== 'function') return;
     this._gateTimer = setInterval(() => {
       if (this._unloaded) return;
-      if (!xmasGate.countdown()) { this.rebuildTicketList(); return; }
-      const text = xmasGate.countdown();
+      const text = xmasGate.countdown(walletNow());
+      if (!text) { this.rebuildTicketList(); return; }
       this.setData({ ticketList: (this.data.ticketList || []).map(t => (t.wGate ? Object.assign({}, t, { wGateText: text }) : t)) });
     }, 30000);
   },
@@ -397,9 +399,10 @@ Page({
     }, 900);
   },
 
+  /* 1.05 carol-taps A13:片子还没起来(弱网)时 5 秒就进游戏,暂停键要等片子起来才出,不会清掉这个计时 */
   _skyWatch() {
     clearTimeout(this._goTimer);
-    if (!this.data.skyPaused) this._goTimer = setTimeout(() => this.finishCarol(), 12000);
+    if (!this.data.skyPaused || !this.data.skyReady) this._goTimer = setTimeout(() => this.finishCarol(), this.data.skyReady ? 12000 : 5000);
   },
   onSkyTime(e) {
     if (!this._carolTicket || this.data.skyPaused) return;
@@ -409,7 +412,7 @@ Page({
     this._skyWatch();
   },
   toggleCarol(e) {
-    if (!this._carolTicket) return;
+    if (!this._carolTicket || !this.data.skyReady) return;
     const paused = e.type === 'pause' || !this.data.skyPaused;
     this.setData({ skyPaused: paused });
     this._skyWatch();
@@ -911,9 +914,10 @@ function walletCard(item) {
     : !item.clearState && item.topicCompleted === true ? '已通关' : ''; // 旧响应没有 clearState 时按 topicCompleted 兜底
   // 第十二轮 k4(j2 F-22):已通关的票不再出入场码,也不写「今天过期」
   // 业主 2026-12-13:圣诞颂歌票先卖,游戏到开放日才开 —— 票照常在票夹里,「开始游戏」置灰写倒计时
-  const gate = item.kind === 'topic' && !upcoming && !refunding && xmasGate.closed((item.cmsTopic && item.cmsTopic.id) || item.ownerId);
+  if (Number(item.serverNow) > 0) clockSkew = Number(item.serverNow) - Date.now();
+  const gate = item.kind === 'topic' && !upcoming && !refunding && xmasGate.closed((item.cmsTopic && item.cmsTopic.id) || item.ownerId, walletNow());
   return Object.assign(item, { wSub: head + progress + party, wTag: gate ? xmasGate.OPEN_DAY + '开始' : tag, wLocked: upcoming || refunding,
-    wGate: gate, wGateText: gate ? xmasGate.countdown() : '',
+    wGate: gate, wGateText: gate ? xmasGate.countdown(walletNow()) : '',
     wExpiry: item.topicCompleted === true || upcoming ? '' : passExpiryText(item.wUntil) });
 }
 /* F13:服务端 usableFrom(yyyy-MM-dd HH:mm:ss,北京时间)→「M月D日开始」 */
