@@ -29,7 +29,7 @@ page {
 /* 仅首次挂载时淡入，切回缓存的 tab 不重播。 */
 .index.hx, .roam, .tpl-page, .talent-v2 { animation: cy-fade-in var(--cy-motion-fade-swap) var(--cy-ease-out); }
 
-/* 1.06 游玩页拍照站卡片(放 app.wxss,省 pages/play 体积) */
+/* 1.06 游玩页拍照站卡片 */
 .chfull__camcard { display: flex; align-items: center; gap: 24rpx; margin: 16rpx 0; padding: 28rpx 32rpx; text-align: left; border-radius: 40rpx; background: rgba(255,255,255,.08); border: 1rpx solid rgba(255,255,255,.14); } /* ds-ok 同故事流玻璃卡 */
 .chfull__camcard-art { flex: none; width: 168rpx; height: 168rpx; transform: perspective(600rpx) rotateY(-16deg) rotateX(8deg); } /* ds-ok 立体感(渲染图自带投影) */
 .chfull__camcard-tx { flex: 1; min-width: 0; }

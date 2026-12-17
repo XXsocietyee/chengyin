@@ -191,7 +191,7 @@ test('星尘与末世优化(2026-10-30 业主):字处在环境里、浅底深色
 
   // 玩家页接线:字前面那张画 drawFront、打闪照亮字、章节类带时间段
   const js = read('pages/play/index.js'), wxml = read('pages/play/index.wxml'), wxss = read('pages/play/index.wxss')
-  assert.match(js, /lookFx\.drawFront\(that\._lookFx, ctx, W, H, Date\.now\(\)\); that\._lookLightUp\(that\._lookFx\.flashAt\);/)
+  assert.ok(!/paint\('stFront'/.test(js), '1.06 业主真机:阅读面前景画布去掉(iOS 同层画布吃滚动)')
   assert.equal((js.match(/\+ this\._chapterTime\(/g) || []).length, 3)
   assert.equal((wxml.match(/\{\{lookLit \? 'is-lit' : ''\}\}/g) || []).length, 2)
   assert.match(wxss, /\.look--cyber \.look-time--dusk \.look-tint, \.look--cyber \.fx-story\.look-time--dusk\{ background-image:/)   // proto-1208 theme:天光画在 .look-tint 层,任何风格都有

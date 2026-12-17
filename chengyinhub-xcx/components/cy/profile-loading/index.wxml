@@ -3,7 +3,7 @@
   <view class="profile-loading__body">
     <cy-error load-failure wx:if="{{failed}}" title="主页加载失败" retry="重试" bind:retry="retryLoad" />
     <!-- 1.06(业主:「我的」加载页和真页不像):按真页的骨架排 —— 头像 + 三行、两格数据、票夹长条、四个页签、订单卡 -->
-    <view wx:else class="pl" aria-role="status" aria-live="polite" aria-label="主页正在加载">
+    <view wx:else class="pl pl-skeleton" aria-role="status" aria-live="polite" aria-label="主页正在加载">
       <view class="pl-row"><view class="pl-av"></view><view class="pl-lines"><view class="pl-b pl-b--l"></view><view class="pl-b pl-b--m"></view><view class="pl-b pl-b--s"></view></view></view>
       <view class="pl-stats"><view class="pl-b pl-b--n"></view><view class="pl-b pl-b--n"></view></view>
       <view class="pl-pill"></view>

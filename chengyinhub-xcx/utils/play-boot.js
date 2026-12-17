@@ -1,9 +1,5 @@
 'use strict';
-/* 1.06 游玩页开页时挂上的三件事(放主包,不占 pages/play 体积):
- *  ① 故事流分批渲染:一次只画 PARA_STEP 段(185 段时每次 setData 51ms,真机点击排队十几秒);
- *     任何一次 setData 要滚到某段(chapterGameAnchor)先把那段画出来,换章时回到前 PARA_STEP 段 + 已读段。
- *  ② 等 subpackagePlaykit 真正下到本机再置 kitReady(require.async;wx.loadSubpackage 是小游戏 API)。
- *  ③ 体验版 / 开发版加载真机自报(pages/playkit/utils/perf-probe.js),正式版不加载。 */
+/* 1.06 游玩页:故事流分批渲染、等 playkit 分包、体验版真机自报(放主包省 pages/play 体积) */
 const PARA_STEP = 16;
 
 function wrapParaLimit(page) {
