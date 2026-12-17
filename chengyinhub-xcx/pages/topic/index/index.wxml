@@ -35,8 +35,14 @@
   </view>
 
   <!-- bbb 标准(2026-07-31):首屏请求返回前(既非错误也未加载完成)用骨架屏占位,不留黑屏 -->
-  <view wx:if="{{!loadError && !topicLoaded}}" class="topic-state">
-    <cy-skeleton type="detail" />
+  <!-- 1.06 业主「加载页不对」:加载页按真页第一屏排 —— 满屏封面 + 底部类型 / 主题名;看过的主题直接铺上次的封面与名字 -->
+  <view wx:if="{{!loadError && !topicLoaded}}" class="slide1 screen topic-peek" aria-role="status" aria-label="主题正在加载">
+    <image wx:if="{{peek.img}}" class="topic-peek__img" src="{{img.fit(peek.img, imgCtx, 'hero', true)}}" data-raw="{{peek.img}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" aria-hidden="true" />
+    <view class="slide-txt">
+      <block wx:if="{{peek.name}}"><text class="cv-type">{{peek.type}}</text><view class="cover-title">{{peek.name}}</view></block>
+      <block wx:else><view class="topic-peek__bar topic-peek__bar--s"></view><view class="topic-peek__bar"></view></block>
+      <view class="cv-btn topic-peek__btn" aria-hidden="true">查看详情与报名</view>
+    </view>
   </view>
 
   <block wx:if="{{!loadError && topicLoaded}}">
