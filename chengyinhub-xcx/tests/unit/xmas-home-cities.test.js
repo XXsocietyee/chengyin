@@ -22,3 +22,12 @@ test('首页城市 = 有路线、未隐藏的城,顺序、名字、树数、介�
   assert.equal(TREE_TOTAL, listed.reduce((s, c) => s + c.trees.length, 0))
   assert.ok(!CITIES.some((c) => c.id === 'hrb'), '哈尔滨没有路线,不上首页')
 })
+
+test('2026-12-18 一城一票:首页「进入」直接打开这座城的票(主题号 = 第一条区域),不经过地图页', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../pages/index/index.js'), 'utf8')
+  const m = src.match(/const k = (\{[^}]+\})\[id\];/)
+  assert.ok(m, '首页按城市直达主题页')
+  const k = Function('return ' + m[1])()
+  for (const c of DATA.cities.filter((x) => !x.hidden && x.routes.length)) assert.equal(9920001 + 100 * k[c.id], c.routes[0].topicId, c.id)
+  assert.match(src, /wx\.navigateTo\(\{ url: '\/pages\/topic\/index\/index\?id=' \+ \(9920001 \+ 100 \* k\) \}\)/)
+})

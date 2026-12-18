@@ -1184,7 +1184,8 @@ Page({
   openXmasHub() { wx.navigateTo({ url: '/subpackageJourney/pages/xmas/index' }); },
   openXmasCity(e) {
     const id = e.currentTarget.dataset.id;
-    if (id) wx.navigateTo({ url: '/subpackageJourney/pages/xmas/city/index?city=' + encodeURIComponent(id) });
+    const k = { sh: 0, hk: 1, mo: 5, bj: 8, sz: 9, gz: 11, cd: 12, qd: 13, tj: 14, xa: 15 }[id];   // 一城一票:直接去这座城的票
+    if (k >= 0) wx.navigateTo({ url: '/pages/topic/index/index?id=' + (9920001 + 100 * k) });
   },
   // 横滑磁吸:步长写在 WXML 的 data-snap(推荐主题 662+27、附近活动 408+46、圣诞 577+27 rpx);首页 data-snap-ms 慢一代
   onRail(e) { railSnap.on(this, e); },
