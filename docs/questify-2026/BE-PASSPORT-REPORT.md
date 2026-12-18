@@ -155,17 +155,35 @@ pull_request context against each PR merged with #431.
 
 ## CI status
 
-- **H11 fix.** The first run of #424 failed the H11 redline gate on the word `unlockedAt`, which is a retired term.
-  The field is now `colourEarnedAt`. A local re-run of the gate passes.
-- **Architecture gate.**
-  - The "Fast gates" architecture step reports `NEW_UNOWNED_BOUNDARY` for every new public
-    Service/Controller/Mapper.
-  - Candidate branches can't edit the policy themselves, so the registration is in #431, following the precedent
-    of #429.
-  - Until root reviews #431, merges it and repins the verifier ref in `ci.yml`, that one step stays red on #424
-    and #430. With #431 applied, the gate returns `PASS_WITH_REVIEW_ITEMS` with no findings (checked locally).
-- **Other jobs.** The live status of the backend tests (Java compile, unit tests and the two ITs) is on the PR pages.
-  The CI queue was heavily loaded by the parallel lanes when this report was written.
+Status at the end of the run (2026-12-18, around 23:10 UTC):
+
+| Check | #424 passport | #430 recaps |
+|---|---|---|
+| Backend tests (Java compile, all unit tests, `MYBATIS_ITS`) | ✅ (`PassportMySqlIT` 7/7 on MySQL 8) | ✅ (`RecapMySqlIT` 4/4) |
+| Funds MySQL IT | ✅ (the first attempt hit a Maven Central 429; the rerun passed) | ✅ |
+| Migration layout / safety | ✅ / ✅ | ✅ / rerun pending (the first attempt was cancelled by the runner) |
+| Mini program static gates | ✅ | ✅ |
+| Detect changed areas, gitleaks | ✅ | ✅ |
+| Fast gates (architecture step) | ❌ `NEW_UNOWNED_BOUNDARY`, only fixable by root via #431 | ❌ same |
+
+Issues fixed along the way:
+- **H11 retired term.** The field `unlockedAt` is now `colourEarnedAt`.
+- **Missing table collation.** New tables now declare `COLLATE=utf8mb4_general_ci`, which
+  `test_questo_collation_alignment` requires.
+- **Comment parsed as code.** A `/**` inside a `//` comment in `ApiConfigController` made the U1 static gate treat
+  the rest of the file as a block comment, so it lost the `/api/config/features` mapping.
+- **Mockito default return.** Mockito returns an empty `Map`, not `null`. The crew-diary membership check now treats
+  both as "not a member".
+
+**Architecture gate.**
+- The "Fast gates" architecture step reports `NEW_UNOWNED_BOUNDARY` for every new public Service, Controller or
+  Mapper.
+- Candidate branches can't edit the policy themselves, so the registration is in #431, following the precedent of
+  #429.
+- Until root reviews #431, merges it and repins the verifier ref in `ci.yml`, that one step stays red on #424 and
+  #430.
+- With #431 applied, the gate returns `PASS_WITH_REVIEW_ITEMS` with no findings (checked locally with a simulated
+  pull_request context).
 
 ## Ask-first proposals (not done)
 
