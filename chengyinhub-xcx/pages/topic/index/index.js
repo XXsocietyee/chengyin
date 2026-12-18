@@ -139,6 +139,22 @@ function canReportTopic(info, me) {
   return Number(info.status) === 1 && Number(info.userStatus) === 1;
 }
 
+/* 1.06:主题封面与名字的本机小缓存(只存展示用的三项、最多 30 个),加载页先铺它 */
+const PEEK_KEY = 'topic_peek_v1';
+function topicPeek(id) {
+  try { const m = wx.getStorageSync(PEEK_KEY) || {}; return m[String(id)] || null; } catch (e) { return null; }
+}
+function savePeek(id, info, covers) {
+  if (!id || !info) return;
+  try {
+    const m = wx.getStorageSync(PEEK_KEY) || {};
+    m[String(id)] = { img: (covers && covers[0]) || info.imgUrl || '', name: info.name || '', type: info.place || (Number(info.productType) === 2 ? '自由探索' : '城市定向'), at: Date.now() };
+    const keys = Object.keys(m).sort((a, b) => (m[b].at || 0) - (m[a].at || 0));
+    keys.slice(30).forEach((k) => { delete m[k]; });
+    wx.setStorageSync(PEEK_KEY, m);
+  } catch (e) { /* 存不上就下次再铺空骨架 */ }
+}
+
 Page({
   ...themeRecords.methods(recordsRequest, false),
   openThemeRecordCard(e) { return this.openThemeResultCard({ currentTarget: { dataset: e.detail } }); },
@@ -245,6 +261,7 @@ Page({
       is_join: options.is_join != undefined ? options.is_join : 0,
       id: validTopicId ? topicId : 0,
       topicLoaded: false,
+      peek: validTopicId ? topicPeek(topicId) : null,   // 1.06 业主「加载页不对」:看过的主题先铺上次的封面与名字,加载页就是这一页的样子
     });
 
     if (!validTopicId) {
@@ -2781,6 +2798,7 @@ Page({
           if (!that._viewTracked) { that._viewTracked = true; that._trackBuy('content_view'); } // 购买漏斗起点:详情首次读成功
           that._favReadAt = favReadAt;
           that._applyMotionData(res.data);
+          savePeek(that.data.id, res.data, that.data.coverImages);   // 1.06:下次进来加载页先铺这张封面与名字
           that._favReadAt = null;
           if (!that._statCounted) { that._statCounted = true; pageMotion.countIn(that, 'statK'); } /* 细节打磨 G4:数据条读数第一次到达时滚上来 */
           that._later(300, () => that._measureHero());

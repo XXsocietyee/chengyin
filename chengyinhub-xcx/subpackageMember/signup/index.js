@@ -118,6 +118,8 @@ Page({
   },
 
   onShow() {
+    this._hidden = false;
+    if (this.data.carolStage === 4) { clearTimeout(this._goTimer); this.setData({ entering: false, carolStage: 0 }); }   // 从游戏回来:收起片尾黑幕
     this._playedIntro = false;
     this._lightStart();
     const rm = readReducedMotion();
@@ -152,6 +154,7 @@ Page({
   },
 
   onHide() {
+    this._hidden = true;
     this._refreshOnShow = true;
     this._invalidateWalletRequests();
     this._gateTick(false); this._clearQrTimer(); this._qrFor = ''; if (this._goTimer) clearTimeout(this._goTimer); if (this._litTimer && typeof clearTimeout === 'function') clearTimeout(this._litTimer);
@@ -252,6 +255,8 @@ Page({
   /* 这张票点下去去哪:{ url } 能进,{ msg } 要先告诉玩家,{ silent } 页面此刻不该动。
      动画路径在黑场之前先问一遍,过期/取消不用先看完 900ms 黑场才被告知。 */
   _ticketTarget(item, kind) {
+    // 1.06(业主录屏:先进票夹时还没登录完,之后点「开始游戏」一直没反应):开页时未登录('')、现在登上了 —— 不是换号,认下当前账号
+    if (!this._walletOwner && walletOwner()) this._walletOwner = walletOwner();
     if (this._unloaded || this._refreshOnShow || this._walletOwner !== walletOwner()
         || this.data.focusState === 'loading' || this.data.focusState === 'missing') return { silent: true };
     if (!item || !item.id) return { msg: '跳转失败' };
@@ -352,6 +357,8 @@ Page({
     else state = 'empty';
     // PR10 F-W1-12:读失败是因为未登录(无会话 / 401)⇒ 登录引导,不是留白的加载失败
     if (state === 'error' && ((this._topic || {}).login || (this._activity || {}).login)) state = 'login';
+    // 1.06(业主录屏:进票夹先闪「登录后查看票夹」两秒再出票):登录还在途时继续显示加载,不出登录引导
+    if (state === 'login') { try { if (app._sessionManager && app._sessionManager.isLoggingIn()) { state = 'loading'; this._waitLogin(); } } catch (e) { /* 取不到按原样 */ } }
     const previous = (this.data.ticketList || [])[this.data.currentSwiperTicket];
     const previousIndex = previous ? list.findIndex(item => item.wKey === previous.wKey) : -1;
     const want = this._wantTopicId && (this._topic || {}).state !== 'loading' ? topicTicketIndex(list, this._wantTopicId) : -2; if (want > -2) this._wantTopicId = ''; const currentIndex = want >= 0 ? want : previousIndex >= 0 ? previousIndex : 0; // 主题票到了才定位,只定一次
@@ -365,6 +372,7 @@ Page({
       walletErrorMsg: (this._topic || {}).err || (this._activity || {}).err || '',
     });
     this._gateTick(list.some(x => x.wGate));
+    if (state === 'ready') this._prefetchPlay(list);   // 1.06:票夹一就绪就预取圣诞开场片与游玩分包,点「开始游戏」立刻有画面、进游玩页不再黑屏转圈
     this._bgTo(cur.wImg); // 卡位由 deck.wxs 跟着 currentSwiperTicket / 票数落位(入场途中重排也一样),这里不再排位
     this._showQrIfNoGame(); this._glassSync(); if (this._focusId) this._tryFocusTicket(); if (state === 'ready' && this._arrive) { this._arrive = false; this._entered = true; this._playArrive(); } else if (state === 'ready' && !this._entered) { this._entered = true; this._playEnter(false); } else if (state === 'ready' && this._entered) this._deckNudge();
   },
@@ -399,6 +407,20 @@ Page({
     }, 900);
   },
 
+  /** 1.06(业主 12-17 录屏:点「开始游戏」没反应、片后黑屏「正在加载」7 秒):开场片下到本机,游玩 / 玩法分包提前下载 */
+  _prefetchPlay(list) {
+    if (!this._playPre && typeof require.async === 'function') {
+      this._playPre = true;   // 小程序没有 wx.loadSubpackage;require.async 分包里任一文件即触发整个分包下载
+      require.async('../../pages/play/utils/reading-motion.js').catch(() => {});
+      require.async('../../pages/playkit/utils/reading-motion.js').catch(() => {});
+    }
+    const t = (list || []).find((x) => x && x.wCarol);
+    if (!t || this._skyFetch || typeof wx.downloadFile !== 'function') return;
+    const url = t.wCarol + 'opening-v2.mp4';
+    this._skyFetch = url;
+    wx.downloadFile({ url, success: (r) => { if (!this._unloaded && r && r.statusCode === 200 && r.tempFilePath) this.setData({ skyLocal: r.tempFilePath }); }, fail: () => { this._skyFetch = ''; } });
+  },
+
   /* 1.05 carol-taps A13:片子还没起来(弱网)时 5 秒就进游戏,暂停键要等片子起来才出,不会清掉这个计时 */
   _skyWatch() {
     clearTimeout(this._goTimer);
@@ -427,9 +449,10 @@ Page({
       if (!this.data.entering || this._unloaded || this._walletOwner !== walletOwner()) return;
       this._playedIntro = !!e && e.type === 'ended' && !this.data.skyMuted;
       this._openTicket(item, 'topic');
+      // 1.06(业主录屏:片子放完先闪回票夹再进游戏):黑幕留到游玩页真正盖上来(onHide / 回来时 onShow 复位);进不去 4 秒兜底收回
       this._goTimer = setTimeout(() => {
-        if (!this._unloaded) this.setData({ entering: false, carolStage: 0 });
-      }, 400);
+        if (!this._unloaded && !this._hidden) this.setData({ entering: false, carolStage: 0 });
+      }, 4000);
     });
   },
 
@@ -505,6 +528,20 @@ Page({
     }, delay);
   },
   _clearQrTimer() { if (this._qrTimer) { clearTimeout(this._qrTimer); this._qrTimer = null; } },
+
+  /** 1.06:登录已在途(不是我们发起的)时等它落地再重拉,不自己触发登录(游客不静默登录) */
+  _waitLogin(n) {
+    n = n || 0;
+    if (this._loginWaitT || this._unloaded) return;
+    this._loginWaitT = setTimeout(() => {
+      this._loginWaitT = null;
+      if (this._unloaded) return;
+      let busy = false;
+      try { busy = !!(app._sessionManager && app._sessionManager.isLoggingIn()); } catch (e) { busy = false; }
+      if (busy && n < 40) { this._waitLogin(n + 1); return; }
+      this.retryWallet();
+    }, 500);
+  },
 
   /* 重试。哪条支线错了就重拉哪条;两条都错就都拉。 */
   retryWallet() {

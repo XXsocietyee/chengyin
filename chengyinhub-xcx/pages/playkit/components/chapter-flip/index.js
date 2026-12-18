@@ -12,6 +12,7 @@ const E = require('./engine');
 const ambient = require('./ambient.js');
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
+const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
 const { motionScale, ms: msScaled } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放   // motion-gates-1210:章节门的计时、过渡、三棱锥转面也乘它
@@ -70,6 +71,7 @@ Component({
   properties: {
     recapHost: { type: Boolean, value: false },   /* proto/sheetsB:宿主页面用 proto-sheets 画「这一趟」 */
     mode: { type: String, value: 'gate' },          // gate | finale
+    autoGo: { type: Boolean, value: false },       // 1.06 圣诞颂歌第一章:开场屏放完自己进正文,不等点
     faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
@@ -231,6 +233,7 @@ Component({
       this._at(() => this.setData({ startIn: true }), 40);
       this._decode(info, fromEnd ? RM.READ_RISE_MS : RM.READ_STAGGER_MS);   // 原 500 / 300;2026-11-22 业主:章节印(底部转圈的点阵圆)整个去掉
       this._at(() => this.setData({ cta: true }), fromEnd ? RM.READ_TRANSITION_MS : RM.READ_RISE_MS);   // 原 1100 / 900;按钮一出现就能点,屏上任意处本来就能点
+      if (this.data.autoGo && this.data.mode === 'gate' && !fromEnd) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this._continue(); }, AUTO_GO_MS));
       // D-46:开场屏不再自己进正文,等玩家点「读下去」(onTap → _continue)。
     },
     _finale() {

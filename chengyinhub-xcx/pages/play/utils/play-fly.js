@@ -136,6 +136,7 @@ function methods() {
     _flyStart(done) {
       const si = this.data.storyIntro || {};
       const L = this._flyLayout;
+      if (this.data.carol) return false;
       if (!si.brief || !L || !L.path || L.path.length < 2) return false;
       const look = this._look || {};
       const nodes = this.data.nodes || [];
@@ -190,7 +191,7 @@ function methods() {
     /** 第二章起、序数正好 +1 时,先播章间骑行。没有路线、减弱动态、或这一段还接不上,返回 false,调用方照常铺正文。 */
     _beginChapterLeg() {
       if (this._legHold) return true;
-      if (this.data.reducedMotion || this._flyDone) return false;
+      if (this.data.reducedMotion || this._flyDone || this.data.carol) return false;
       if (this.data.storyIntro && this.data.storyIntro.show) return false;
       if (this.data.routeFly && this.data.routeFly.show) {
         if (this.data.routeFly.card && this.data.routeFly.card.leg) {
@@ -326,6 +327,7 @@ function methods() {
     openMapPopup() {
       const L = this._flyLayout; const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
       if (!node) { this.openStoryMap(); return; }
+      if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }
       const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
       if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);

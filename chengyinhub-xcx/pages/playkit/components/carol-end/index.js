@@ -272,6 +272,7 @@ Component({
       this._later(() => { this.setData({ landed: true }); this._buzz(); }, 120);
     },
     wallet() { this.triggerEvent('wallet'); },
+    replay() { this.triggerEvent('replay'); },   // 1.06 业主 D:同一张票从头再走一局(新开一局,不接旧局)
     /** 重进已放过结尾的局:读一次 /items,没有排程(旧局)就收起「圣诞礼物」入口,不留一个只会说「稍后重试」的按钮 */
     _oldRun(run) {
       C.req('/api/xmas-card/items', { routeSessionId: run }, true).then((r) => {

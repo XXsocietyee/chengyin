@@ -1115,7 +1115,8 @@ const ACTION_VARIANTS = new Map([
   }]],
   // 2026-11-24 业主:章末不画「继续探索」钮,点故事正文往下走 —— 读到底时就是原 continueChapterStory 那一下;
   // 名字不是角色时 openCastCard 也当正文点一下。没读到底只翻页、刚落定文字不动,都不发请求。
-  ...['onStoryTap', 'openCastCard'].map((handler) => [`pages/play/index.js:${handler}`, [{
+  // 1.06 业主:结局读到底补一颗「完成」(onStoryDone),就是读到底那一下,分支同口径
+  ...['onStoryTap', 'openCastCard', 'onStoryDone'].map((handler) => [`pages/play/index.js:${handler}`, [{
     handler,
     requiredRequestsByBranch: {
       'opening-complete': [{ urlTemplate: '/api/play/journey/opening/complete', method: 'POST', kind: 'write' }],

@@ -111,21 +111,30 @@ test('网络失败回 { _err: "" }:提示网络,不说「不太像那 5 棵」',
   assert.notEqual(c.data.cam.passed, true)
 })
 
-test('寻树只许现场拍:相机卡带 camera-only,弹窗选图只开相机;正式局无局号不开选图', () => {
+test('寻树只许现场拍:详情里「拍这棵」开组件取景层(camera-only),背包里交给页面开相机;正式局无局号不判', () => {
   reset()
   assert.match(read('pages/playkit/components/carol-trees/index.wxml'), /upload-direct camera-only/)
   const c = make(TREES, { routeSessionId: '88', topicId: '9920001' })
+  c._refresh()
+  assert.match(c.data.trees[2].look, /金星/)
+  c.data.customTrees = [{ id: 'sh-t3', img: 'x' }]
+  c._refresh()
+  assert.match(c.data.trees[0].look, /金星/, '远端只给 id 时按 id 补外观')
+  c.data.customTrees = null
+  c._refresh()
   c.onPickTree({ currentTarget: { dataset: { id: 'sh-t1', idx: 1 } } })
-  assert.equal(calls[0].chooseImage.cameraOnly, true)
-  reset()
-  const p = make(TREES, { routeSessionId: null, preview: true, topicId: '9920001' })
-  p.onPickTree({ currentTarget: { dataset: { id: 'sh-t1', idx: 1 } } })
-  assert.deepEqual(calls[0].chooseMedia.sourceType, ['camera'])
-  reset()
+  assert.equal(c.data.pick, 0)
+  assert.equal(calls.length, 0, '点树只看详情,不开相机')
+  c.onTreeShoot()
+  assert.equal(c.data.cam.show, true)
+  assert.equal(c.data.cam.idx, 1)
   const n = make(TREES, { routeSessionId: null, topicId: '9920001' })
-  n.onPickTree({ currentTarget: { dataset: { id: 'sh-t1', idx: 1 } } })
-  assert.equal(calls.length, 0)
-  assert.deepEqual(toasts, ['这一局还没连上，稍后再试'])
+  n.openCamera(1)
+  n.onCamUploaded({ detail: { urls: ['https://x/a.jpg'] } })
+  assert.equal(n.data.cam.passed, false)
+  assert.equal(n.data.cam.reason, '这一局还没连上，稍后再试')
+  assert.equal(n.data.cam.tries, 1, '取景层 tries>0 才摆「还差一点」与理由,判一次记一次')
+  assert.match(read('pages/playkit/components/carol-trees/index.wxml'), /tries="\{\{cam\.tries\}\}" last-reason="\{\{cam\.reason\}\}"/)
 })
 
 test('相机卡 cameraOnly:「从相册选」藏掉、点了也不开相册;其余拍照站不受影响', () => {

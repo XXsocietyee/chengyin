@@ -3,6 +3,7 @@
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",
   "usingComponents": {
+    "cy-kit-hold": "/components/cy/kit-hold/index",
     "free-map": "/components/cy/free-map/index",
     "cy-btn": "/components/cy/btn/index",
     "cy-footer-bar": "/components/cy/footer-bar/index",
@@ -71,10 +72,10 @@
   },
   "componentPlaceholder": {
     "cy-medal-screen": "view",
-    "cy-chapter-flip": "view",
+    "cy-chapter-flip": "cy-kit-hold",
     "cy-walk-player": "view",
     "cy-slide-confirm": "view",
-    "proto-bag": "view",
+    "proto-bag": "cy-kit-hold",
     "cy-carol-film": "view",
     "cy-carol-pick": "view",
     "cy-carol-trees": "view",

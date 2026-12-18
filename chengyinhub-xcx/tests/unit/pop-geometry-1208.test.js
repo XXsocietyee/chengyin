@@ -91,7 +91,7 @@ test('本局结算单(这一趟):离边 8px 对称,安全区进内边距;圆角�
 
 test('各站奖励 / 我的游玩记录与工具卡同一张原型卡,不再是离边 12.5px、圆角 24 的 cy-sheet', () => {
   const top = read('pages/play/play-topbar.wxml')
-  assert.match(top, /<proto-sheets kind="\{\{pSheet \|\| \(journeyRewards\.show \? 'rewards' : ''\)\}\}"/, '各站奖励 = 原型 listSheet(proto-sheets 车道)')
+  assert.match(top, /<proto-sheets wx:if="\{\{kitReady\}\}" kind="\{\{pSheet \|\| \(journeyRewards\.show \? 'rewards' : ''\)\}\}"/, '各站奖励 = 原型 listSheet(proto-sheets 车道)')
   assert.match(read('pages/playkit/components/proto-sheets/index.json'), /"proto-sheet": "\/components\/proto-pop\/sheet\/index"/, '同一张原型壳')
   assert.doesNotMatch(top, /<cy-sheet show="\{\{journeyRewards\.show\}\}"/)
   const tr = read('pages/play/components/cy/theme-records/index.wxml')

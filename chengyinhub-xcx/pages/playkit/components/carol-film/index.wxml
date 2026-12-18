@@ -10,5 +10,6 @@
       <view wx:if="{{item.name === 'montage' && visible && !hideTitle}}" class="film__words"><text>{{title}}</text><text class="film__date">{{date}}</text></view>
     </view>
   </block>
+  <view class="film__skip" catchtap="skip" aria-role="button" aria-label="跳过" hover-class="down" hover-stay-time="80">跳过</view>
   <view class="film__button" catchtap="toggle" aria-role="button" aria-label="{{paused ? '继续播放' : '暂停'}}" hover-class="down" hover-stay-time="80"><cy-icon wx:if="{{paused}}" name="play" size="36" /><view wx:else class="film__pause" /></view>
 </view>

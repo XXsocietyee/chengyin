@@ -251,7 +251,6 @@
 .sky-cover { z-index: var(--cy-z-sticky); }
 .sky-film { opacity: 0; transition: opacity .9s ease-in-out; }
 .sky-live { opacity: 1; }
-.sky-control { position: absolute; right: 32rpx; bottom: calc(40rpx + env(safe-area-inset-bottom)); width: 112rpx; line-height: 88rpx; text-align: center; font-size: var(--cy-font-caption); color: white; background: rgba(0,0,0,.45); border-radius: 44rpx; transition: var(--cy-tr-press); } /* ds-ok */
 .sky-4 .sky-cover { background: #000; } /* ds-ok */
 .sky-2 .signup-scrim, .sky-3 .signup-scrim, .sky-3 .wl-start, .sky-3 .wl-nav, .sky-3 .team-entry, .sky-1 .wl-start, .sky-2 .wl-start, .sky-1 .wl-nav, .sky-2 .wl-nav, .sky-1 .team-entry, .sky-2 .team-entry, .sky-2 .deck, .sky-2 .gdeck, .sky-3 .deck, .sky-3 .gdeck { opacity: 0; transition: opacity .86s; }
 .sky-2 .deck, .sky-2 .gdeck { filter: blur(18rpx); transform: scale(1.09); transition: opacity 1s, filter 1s, transform 1s; }
@@ -327,3 +326,8 @@
 .wc__s { color: rgba(255,255,255,.78); } /* ds-ok */
 .wc__go { display: none; }
 .wc__front::before, .wc__front::after { display: none; }
+
+/* 1.06 票夹加载骨架:与真页同一位置 / 尺寸(大票 576×864rpx 居中,底部长条 458×102rpx) */
+.w-sk { align-items: center; justify-content: center; }
+.w-sk__card { width: 576rpx; height: 864rpx; border-radius: 54rpx; background: rgba(255, 255, 255, .07); } /* ds-ok: 与 .wc__face 同圆角 */
+.w-sk__go { position: absolute; left: 50%; bottom: 150rpx; width: 458rpx; height: 102rpx; margin-left: -229rpx; border-radius: 51rpx; background: rgba(255, 255, 255, .1); } /* ds-ok */

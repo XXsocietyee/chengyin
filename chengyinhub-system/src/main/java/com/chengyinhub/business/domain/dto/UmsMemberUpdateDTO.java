@@ -23,6 +23,9 @@ public class UmsMemberUpdateDTO implements Serializable {
     @Schema(description = "个人项目图片", example = "")
     private String casePics;
 
+    /** 个人主页背景图(单张,走与头像同一套附件归属 + 内容安全) */
+    private String heroBg;
+
 
     @Schema(description = "微信二维码", example = "")
     private String wechat;
@@ -70,6 +73,14 @@ public class UmsMemberUpdateDTO implements Serializable {
 
     public void setIntroduction(String introduction) {
         this.introduction = introduction;
+    }
+
+    public String getHeroBg() {
+        return heroBg;
+    }
+
+    public void setHeroBg(String heroBg) {
+        this.heroBg = heroBg;
     }
 
     public String getCasePics() {

@@ -116,7 +116,7 @@ test('3D 物品走 OSS(xmas-end/items/),包里没有物品图', () => {
 
 test('到站:圣诞颂歌是一个弹窗,只有导航 / 我已到达,没有扫码;别的主题仍是原来的站卡', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{sheet\.show && carol && mode!=2 && carolSheet != sheet\.node\.nodeId\}\}"[^>]*bind:go="carolGo"/)
+  assert.match(wxml, /<cy-carol-arrive wx:if="\{\{kitReady && sheet\.show && carol && mode!=2 && carolSheet != sheet\.node\.nodeId\}\}"[^>]*bind:go="carolGo"/)
   assert.match(wxml, /class="sheet [^"]*" wx:if="\{\{sheet\.show && !\(carol && mode!=2 && carolSheet != sheet\.node\.nodeId\)\}\}"/)
   const pop = read('pages/playkit/components/carol-arrive/index.wxml')
   assert.match(pop, /class="lk-pop ks"/)
@@ -190,7 +190,7 @@ test('#3 重进走完的局:只圣诞颂歌、一局只放一次(本机按局记
   assert.match(end, /if \(r\.plan\) this\._shelf\(C\.view\(r\)\);\s*else if \(r\._err === undefined\) this\.done\(\);/)
   assert.match(end, /openGift\(\) \{[\s\S]*?C\.req\('\/api\/xmas-card\/items'[\s\S]*?this\._shelf\(C\.view\(r\)\);[\s\S]*?this\._share\(\);/)
   assert.match(end, /run && seen\[info.runKey\]/)
-  assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{carol && carolCtx && !xmasFinale\.show\}\}"/)
+  assert.match(read('pages/play/index.wxml'), /<cy-carol-pick wx:if="\{\{kitReady && carol && carolCtx && !xmasFinale\.show\}\}"/)
 })
 
 test('#7 要申诉 / 改去别站 / 要现场核验时回原站卡;#12 到站完成就补发', () => {
@@ -214,9 +214,10 @@ test('请求共用一处:网络失败提示一次,业务拒绝把原话交回', 
 
 /* ---------- 设计 / 玩法审计修复 2026-12-14 ---------- */
 test('A2 页面忙(章节门 / 开始弹窗 / 站卡 / 离开确认)时拾得卡等着,一次只动一张', () => {
-  assert.match(read('pages/play/index.wxml'), /busy="\{\{chapterGate\.show \|\| kitStart\.show \|\| sheet\.show \|\| leavePop\.show\}\}"/)
+  // 1.06 业主「不要一下子弹一堆」:相机 / 玩法 / 地图 / 选章 / 工具 / 勋章 / 完成页开着时也等
+  assert.match(read('pages/play/index.wxml'), /busy="\{\{chapterGate\.show \|\| kitStart\.show \|\| sheet\.show \|\| leavePop\.show \|\| playKit\.show \|\| advancedPlay\.show \|\| mapPopup\.show \|\| chapterPick\.show \|\| sessionToolsOpen \|\| medal\.show \|\| showFinish \|\| storyMap\}\}"/)
   const js = read('pages/playkit/components/carol-pick/index.js')
-  assert.match(js, /busy\(v\) \{ if \(!v\) this\._next\(\); \}/)
+  assert.match(js, /busy\(v\) \{ if \(v\) this\._park\(\); else this\._next\(\); \}/)   // 1.06:门后到也先收起拾得卡
   assert.match(js, /if \(this\.data\.busy \|\| this\._saving \|\| this\.data\.show \|\| this\.data\.cur\) return;/)
 })
 
@@ -262,7 +263,7 @@ test('A6 / A7 留一句收回去以后分享卡才出来,分享卡收回去以�
 
 test('A12 用时按这一局的计时(暂停不算);A14 门的状态空值不算变化;B15 看不见的东西不换端点', () => {
   const xp = read('pages/play/utils/xmas-play.js')
-  assert.match(xp, /this\._sessionClock \? this\._sessionClock\.elapsedSeconds\(\) : 0/)
+  assert.match(xp, /this\._runElapsedSeconds \? this\._runElapsedSeconds\(\) : 0/)   // 1.06:与通关页同一个用时
   assert.match(xp, /\(o\.door \|\| ''\) !== \(b\.door \|\| ''\)/)
   const item = read('pages/playkit/components/carol-item/index.js')
   assert.match(item, /if \(!this\._gone && this\._vis\) this\.setData/)
@@ -407,12 +408,13 @@ test('结局镜头只认当前局的服务端 A/B，开门回执先于混音，�
   const XP = require('../../pages/play/utils/xmas-play')
   const gate = require('../../utils/xmas-gate')
   assert.ok(gate.MEDIA)
-  for (const [code, side] of [['XMAS_PAST','B'], ['XMAS_FUTURE','A']]) {
+  // 1.06 iPhone 走查:线上 /ending 回的是小写 xmas_past / xmas_future,两种写法都要放片
+  for (const [code, side] of [['XMAS_PAST','B'], ['XMAS_FUTURE','A'], ['xmas_past','B'], ['xmas_future','A']]) {
     const calls = []
     let active = true
     const page = {
       ...XP.methods(), _lifeEndingMeta: { code },
-      data: { carol: true, chapter: { ending: true }, carolBag: { found: ['key'] } },
+      data: { carol: true, chapter: { ending: true }, carolBag: { found: ['key'], shelf: [] } },
       setData(patch) { Object.assign(this.data, patch) },
       openChapterFull() { calls.push('choice') },
       _narration() { return { playMix({ url }) { calls.push(url) } } },
@@ -570,4 +572,21 @@ test('开门后按年份播放全屏原片，混音过了 15.9 秒也必须等�
     }
     assert.match(read('pages/playkit/components/carol-film/index.wxml'), /object-fit="cover" muted="{{true}}"/)
   } finally { global.wx = saved }
+})
+
+test('1.06 iPhone 走查:重进已通关的局,结局先于背包回包 —— 等背包回来再开演,带钥匙开过门就有开门镜头', () => {
+  const XP = require('../../pages/play/utils/xmas-play')
+  const page = {
+    ...XP.methods(), _lifeEndingMeta: { code: 'xmas_past' },
+    data: { carol: true, chapterFull: true, chapter: { ending: true }, carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } },
+    setData(patch) { Object.assign(this.data, patch) },
+    openChapterFull() {}, createSelectorQuery() { return { select() { return { boundingClientRect(cb) { return { exec() { cb(null) } } } } } } },
+  }
+  page._prepareCarolEnding({ blocks: [] }, () => true)
+  page._openCarolEnding()
+  assert.equal(page.data.carolFilm, undefined, '种子背包(无 shelf)时先不开演')
+  page.onCarolBag({ detail: { shelf: [], bag: ['key'], found: ['key'], door: 'open' } })
+  assert.equal(page.data.carolFilm.side, 'B')
+  assert.equal(page.data.carolFilm.door, true, '背包回来:开过门、有钥匙 → 开门镜头')
+  clearTimeout(page._carolBagT)
 })

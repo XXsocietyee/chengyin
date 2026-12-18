@@ -9,7 +9,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
 test('CG-ALL-26 站点距离走 geo.distanceText,不再输出 km / m', () => {
   const js = read('pages/play/index.js')
   assert.doesNotMatch(js, /toFixed\(1\) \+ 'km' : Math\.round\(dm\) \+ 'm'/)
-  assert.match(js, /return geo\.distanceText\(dm\);/)
+  assert.match(js, /return geo\.distanceText\(this\.haversine\(/)
   const geo = require(path.join(ROOT, 'utils/geo.js'))
   assert.equal(geo.distanceText(320), '320 米')
   assert.equal(geo.distanceText(1530), '1.5 公里')

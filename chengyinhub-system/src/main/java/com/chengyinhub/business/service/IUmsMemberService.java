@@ -57,6 +57,9 @@ public interface IUmsMemberService
      */
     public UmsMember selectUmsMemberById(Long id);
 
+    /** 本人主页背景图(2026-12-17,ums_member.hero_bg) */
+    default String selectHeroBgById(Long id) { return null; }
+
     /**
      * 对会员行加悲观行锁(SELECT ... FOR UPDATE),串行化该会员的配额敏感写操作。
      * 必须在事务内调用,锁持有到事务结束。

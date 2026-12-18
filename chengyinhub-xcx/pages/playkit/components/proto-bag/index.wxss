@@ -148,3 +148,6 @@
 /* 圣诞颂歌 3D 物品(carol-item 13 帧转动图):格子里比原图略大,溢出到格边;详情里的大图可拖着转 */
 .pb-art--3d { width: auto; height: auto; margin: -20rpx 0 -15rpx; filter: none; }
 .pb-det__art--3d { width: auto; height: auto; margin: -42rpx 0 -38rpx; filter: none; }
+
+/* 1.06 业主:背包里那件开局配发物的详情 —— 实物渲染图透视倾斜 + 投影,有立体感 */
+.pb-det__art--cam { width: 360rpx; height: 360rpx; transform: perspective(700rpx) rotateY(-18deg) rotateX(8deg); filter: drop-shadow(0 28rpx 30rpx rgba(0,0,0,.5)); } /* ds-ok 立体感 */

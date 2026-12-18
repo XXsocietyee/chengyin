@@ -165,7 +165,8 @@ function surveyAll(overrides = {}) {
 // 2026-11-24 F01b 合 master:L01-123 游玩页 12 个场景宿主并成一个(去 11 层 noop 挡板)与 master 取并集,按实测重设。
 // 2026-11-24 业主决策 L06-170:闲置的广场 activity-picker 组件删除,其两处挡板随之出表,41 → 39。
 // 两边合并后:41 − 11 − 2 = 28(按实测)。
-const RATCHET = 28
+// 2026-12-17 +2:proto-pop / proto-sheet 面板的 noop 挡板(已登记进 SWALLOWER_CEILING),28 → 30。
+const RATCHET = 30
 /** 实测剩下的 9 处全部是 bindtap="noop" 的弹窗挡板(吞点击防穿透关闭)。
  *  挡板本身不是动作,给它按压态就是伪造可交互暗示 —— 所以它们**永远**留在这张表上,
  *  作为「已判定为不该有反馈」的登记,而不是被悄悄移出分母。 */
@@ -200,6 +201,9 @@ const SWALLOWER_CEILING = {
   'subpackageRoam/nearby/index.wxml': 2, // L05-117 删 P6 半屏挡板
   // 2026-10-12 主题编辑页故事流站点块:计入方式选择器的防穿透挡板(点选择器不该打开站点编辑)
   'pages/publish/fabu/index.wxml': 1,
+  // 2026-12-17 安卓真机:弹层 / 半屏面板 catchtap="noop" 挡板(面板里的点按不冒泡到遮罩把整层关掉)
+  'components/proto-pop/index.wxml': 1,
+  'components/proto-pop/sheet/index.wxml': 1,
 }
 
 /** 全屏关闭挡板:透明、覆盖全屏、handler 只做 triggerEvent('close')。

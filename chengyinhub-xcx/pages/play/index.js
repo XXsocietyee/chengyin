@@ -187,6 +187,8 @@ const MAP_DARK = playerMapStyle();
 const kitCard = require('./utils/story-kit-card.js');
 const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
+const playBoot = require('../../utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(放主包,省 pages/play 体积)
+const PARA_STEP = playBoot.PARA_STEP;
 const storyResume = require('./utils/story-resume.js'); const xmasPlay = require('./utils/xmas-play.js'); /* 圣诞寻树收尾(花环 → 圣诞卡 → 完成面板),挂钩见 _openFinale / _saveReadingPos */
 const { rightMoment, RIGHT_AUTO_MS } = require('./utils/answer-right-moment');
 const { leadHoldsChapter, releaseCue, sameLeadSnapshot } = require('./utils/lead-chapter-hold'); const chapterTrail = require('./utils/chapter-trail.js');   /* P-29:换章前先读完本章收尾 */
@@ -517,7 +519,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -669,6 +671,7 @@ Page({
   },
 
   onLoad(options) {
+    playBoot.boot(this);
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -1295,6 +1298,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this);
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
       this._systemUiRestore = null;
@@ -2050,6 +2054,7 @@ Page({
    *  只记方向和位移喂给粒子,显形一律等停下来那一刻(70ms 内没有新的滚动事件)。 */
   onStoryScroll(e) {
     if (!this.data.chapStory.show && !this.data.chapterFull) return;
+    playBoot.onScroll(this, e);
     this._paperNote(e);
     if (this.data.chapterGameAnchor) this.setData({ chapterGameAnchor: '' });
     const now = Date.now();
@@ -2175,64 +2180,7 @@ Page({
       this.setData({ ['chapterParas[' + k + '].flick']: true });
       this._oddOffTimer = setTimeout(() => { this._oddOffTimer = null; this._clearFlick(); }, 90);   // L01-059 收在 _stopStoryDust
     }, 4200);
-    const that = this;
-    const seed = [];
-    // z 越大越近:更大、更实、视差更强。形状只有方/圆/三角,不画十字星、不加光晕。
-    // 三层的**数量与视差系数照样机**:远景 190 颗 k=0.7、中景 20 颗 k=1.5、近景 12 颗 k=2.2。
-    // 远景要足够密才是「星场」;之前 86 颗是随手写的,稀得像几粒灰。
-    for (let i = 0; i < 222; i++) {
-      const z = i < 190 ? 0.7 : (i < 210 ? 1.5 : 2.2);
-      seed.push({ x: Math.random(), y: Math.random() * 2, z,
-        s: (0.9 + Math.random() * 1.4) * z, a: (0.18 + Math.random() * 0.3) * (z > 1 ? 1 : 0.8),
-        // vx/vy 的量纲是**像素每帧**,除以画布尺寸才归一化到 0..1 的坐标系。
-        // 之前这里给的是 ±0.01 再除以宽度 ⇒ 每帧 0.01px,一秒挪不到一个像素,肉眼就是静止。
-        shape: i % 3, vx: (Math.random() - 0.5) * 0.6, vy: (Math.random() - 0.5) * 0.4,
-        k: Math.random() });   // k < 当前场景密度 n 才画:同一批星点,场景稀了就隐掉一部分
-    }
-    this._dust = seed;
-    const paint = (id, near) => wx.createSelectorQuery().in(this).select('#' + id)
-      .fields({ node: true, size: true }).exec((res) => {
-        const item = res && res[0]; if (!item || !item.node || that._dust !== seed) return;
-        const cv = item.node, ctx = cv.getContext('2d');
-        that._dustCanvases = that._dustCanvases || {};
-        that._dustCanvases[id] = cv;
-        const dpr = Math.min(near ? 3 : 2, (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2);   // WEATHER-LIVE 1211:远景(活天气)像素比封顶 2
-        cv.width = item.width * dpr; cv.height = item.height * dpr; ctx.scale(dpr, dpr);
-        const W = item.width, H = item.height;
-        const loop = () => {
-          // show 落 false 比 _stopStoryDust 置 null 晚 260ms(关层动画),窗口内这帧还会跑到 —— 两个都要守
-          if ((!that.data.chapStory.show && !that.data.chapterFull) || that._dust !== seed || that._playDisposed) return;
-          // L01-034:被题卡 / 相册 / 全屏玩法盖住,或页面已进后台时不画,隔一会儿再看还盖不盖
-          if (that._chfullCovered() || that._themeHidden) { that['_dustWait' + id] = setTimeout(loop, 400); return; }
-          const wl = !near && that._wxl; if (wl && wl.on && Date.now() - wl.at < 30) { that['_raf' + id] = cv.requestAnimationFrame(loop); return; } /* WEATHER-LIVE 1211:活天气封顶 30 帧(上一帧留在画布上) */ ctx.clearRect(0, 0, W, H); if (protoWorld.handles(that._look)) { if (!near) that._protoWorldFrame(ctx, cv, W, H); that['_raf' + id] = cv.requestAnimationFrame(loop); return; } if (!near && that._look && !that._look.legacy) that._fallWx(ctx, W, H);   // parity-20261207 原型 World 背景(utils/play-look.js)
-          const off = (that._storyTop || 0);
-          // 换景:每帧往目标场景插一步(原型 k=0.025),只在远景那张画布上推进,近景读同一份
-          if (!near) that._sceneCur = storyScene.step(that._sceneCur || storyScene.initial(that._sceneTarget || 'city'),
-            that._sceneTarget || 'city', 0.025);
-          const cu = that._sceneCur || storyScene.initial('city');
-          /* 2026-11-21 业主「别用这种光」:阅读面不再叠场景光(径向光晕 / 斜光束 / 散景),底色只由主题配色给 */
-          const lm = lookFx.dustMod(that._look); /* 主题画面风格对浮尘的修正(星尘调密度/速度/光色,其它风格收掉大半) */ const rgb = 'rgb(' + (lm.col || cu.col).map(Math.round).join(',') + ')';
-          for (const p of that._dust) {
-            if ((p.z > 1.2) !== near) continue;
-            if (p.k > cu.n * lm.n) continue;
-            // 自己慢慢漂 + 场景的风向(原型 vx/vy × z × 1.2,量纲同为像素每帧)
-            p.x += (p.vx * 0.4 + cu.vx * p.z * 1.2) * lm.speed / W; p.y += (p.vy * 0.4 + cu.vy * p.z * 1.2) * lm.speed / H;
-            if (p.x < -0.05) p.x = 1.05; if (p.x > 1.05) p.x = -0.05;
-            const y = ((p.y * H - off * p.z) % (H * 2) + H * 2) % (H * 2) - H * 0.5;
-            ctx.globalAlpha = Math.min(1, p.a * cu.alpha / 0.5);
-            ctx.fillStyle = rgb;                                /* 颜色随场景(原型 SC.col) */
-            const x = p.x * W, s = p.s * cu.size;
-            if (p.shape === 0) ctx.fillRect(x, y, s, s);
-            else if (p.shape === 1) { ctx.beginPath(); ctx.arc(x, y, s / 2, 0, 6.2832); ctx.fill(); }
-            else { ctx.beginPath(); ctx.moveTo(x, y - s / 2); ctx.lineTo(x + s / 2, y + s / 2);
-              ctx.lineTo(x - s / 2, y + s / 2); ctx.closePath(); ctx.fill(); } } /* 风格层(末世天气 / 夜城电流)只画在远景那张上,字盖在它上面 */ if (!near) { if (!that._lookFx || that._lookFx.key !== that._lookKey) { that._lookFx = lookFx.create(that._look, W, H); that._lookFx.key = that._lookKey; } lookFx.draw(that._lookFx, ctx, W, H, Date.now()); ctx.globalAlpha = 1;
-          } else if (that._lookFx) { lookFx.drawFront(that._lookFx, ctx, W, H, Date.now()); that._lookLightUp(that._lookFx.flashAt); } /* 字前面:近星 / 水珠 / 沙雾;打闪时把字照亮 */
-          that['_raf' + id] = cv.requestAnimationFrame(loop);
-        };
-        loop();
-      });
-    paint('stBack', false);
-    paint('stFront', true);
+    if (this._look && !this._look.legacy) { this._wxSyncAt = 0; this._syncChapterWx(Date.now()); }   // 1.06 去掉画布循环后,本章雨雪在开页 / 换章时同步
   },
 
   /** 存档:读到的段落(同一段不重复写)。预览 / 缺身份时 scope 取不到 key,自然不存。 */
@@ -4580,8 +4528,10 @@ Page({
     const chapter = this.data.chapter || {};
     const seen = !this.data.isPreview && !!storyResume.read(this._runSessionScope()).intro;
     // 角色 Cast v1:开场页(开始游戏)在前,起名(C)与人物表(E1)在它之后、正文之前;没有开场页时直接先过角色门
+    if (playBoot.carolSkipIntro(this, seen, storyResume)) return;
     if (!Array.isArray(chapter.blocks) || seen || this.data.storyIntro.show) { if (this._castGate(() => this.openChapterFull())) return; this.openChapterFull(); return; }
     this.setData({ storyIntro: Object.assign({ show: true, out: false, title: this.data.topicName || chapter.name || '', line: introLine(this.data.topicDesc) }, this._introBrief()) }, () => this._syncStatusBar());
+    if (this.data.carol) this._fxTimers = (this._fxTimers || []).concat(setTimeout(() => { if (!this._playDisposed) this.startStoryIntro(); }, 3000));   // 试玩:出发前页停 3 秒自己进
   },
   /** 旁白(章节旁白 / 站点语音讲解 / 题面配音 / 故事流音频块)出声时把配乐压低,停了再抬回去。
    *  按来源计数:两路旁白交替时不会被先停的那路提前抬回。 */
@@ -4823,7 +4773,7 @@ Page({
         this._chapterTrailNext = null;
         this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
         storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
-        const gap = chapterTrail.gapBefore(this.data.chapterCards, next.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+        const gap = chapterTrail.gapBefore(this.data.chapterCards, next.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead), this.data.nodes);
         const to = gap ? this._chapterFromCard(gap) : next; if (gap) this._chapterTrailNext = next;   // 业主 12-14:中间没有站的章先读
         this._lastActiveChapterId = to.id;
         this._withLookTransition(() => this.setData({ chapter: to }, () => this.openChapterFull()));
@@ -5609,9 +5559,9 @@ Page({
     // 地图上的序号按「地点」数,故事玩法不占号(它们不在地图上)—— 否则两个地点会标成 3 和 8。
     const placeNum = {};
     // 节点对象上也记一份:半屏角标用同一个号,不再用 sortId(开场故事站占了 1 号,地图 1 号站的半屏会写「第 2 站」,实走 A32)
-    // 借上一站坐标的站(圣诞颂歌第二节末的幽灵选择:在哪里都能选)不是新地点:不占号,半屏写「故事」,地图不另挂序号
+    // 借上一站坐标的站(圣诞颂歌第二节末的幽灵选择:在哪里都能选)不是新地点:不占号,半屏写「故事」,地图不另挂序号;1.06 iPhone 走查:幽灵选择借的是下一站坐标,按 hookText「这一站在故事里」认,且不让它把下一站标成同地
     let placeK = 0, prevLL = '';
-    visibleNodes.filter((x) => x.lat && x.lng).forEach((x) => { const ll = Number(x.lat).toFixed(5) + ',' + Number(x.lng).toFixed(5); x.sameSpot = ll === prevLL; prevLL = ll; if (x.sameSpot) { x.placeNum = 0; return; } placeK += 1; placeNum[String(x.nodeId)] = placeK; x.placeNum = placeK; });
+    visibleNodes.filter((x) => x.lat && x.lng).forEach((x) => { const ll = Number(x.lat).toFixed(5) + ',' + Number(x.lng).toFixed(5); const inStory = String(x.hookText || '').indexOf('这一站在故事里') === 0; x.sameSpot = inStory || ll === prevLL; if (!inStory) prevLL = ll; if (x.sameSpot) { x.placeNum = 0; return; } placeK += 1; placeNum[String(x.nodeId)] = placeK; x.placeNum = placeK; });
     const fmNodes = visibleNodes.map((x) => ({
       nodeId: x.nodeId, num: mode === 2 || x.sameSpot ? '' : (placeNum[String(x.nodeId)] || x.num), state: pinState(x), lat: x.lat, lng: x.lng,
       imgUrl: String(x.imgUrl || '').split(',')[0],
@@ -5737,7 +5687,7 @@ Page({
       if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
     const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
-      && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+      && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead), nodes);
     if (gap) { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(gap); } else if (trailHold === 'none') this._chapterTrailNext = null;   // 业主 12-14:无站章先读
     this._lastActiveChapterId = activeChapter.id;
     const cursor = this._chapterReadCursor;
@@ -5915,17 +5865,9 @@ Page({
   // ---------- 卡堆半屏(mode2 决策层):居中标题 + 圆角候选行 + 推荐状态 ----------
   // 距离展示文本(卡堆行大字用,如 "320m"/"1.2km");与 scoreCandidates 内部的中文 reason 文案互不影响、各自独立格式化
   _distText(node) {
-    if (!node.lat || !node.lng) return '';
-    let dm = null;
-    if (this._loc) {
-      dm = this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng);
-    } else {
-      const doneSorted = this.data.nodes.filter((n) => n.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-      const last = doneSorted[0];
-      if (last && last.lat && last.lng) dm = this.haversine(last.lat, last.lng, node.lat, node.lng);
-    }
-    if (dm == null) return '';
-    return geo.distanceText(dm);
+    // 1.06 走查:没有真定位时不再拿「上一站到这一站」充数(同坐标的两站读成 0 米,不在现场也报 241 米)
+    if (!node.lat || !node.lng || !this._loc) return '';
+    return geo.distanceText(this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng));
   },
   // 章节色:现有 buildJournal 里没有独立的按 chapterId 取色表(labelCol/bodyCol 走的是完成度沉降色阶),
   // 故卡堆左条统一按 chapterId 哈希一个稳定色;chapterId 缺失时同一套哈希兜底,保证同章节颜色一致。
@@ -8243,6 +8185,8 @@ Page({
         (this._wonMedals = this._wonMedals || []).push({ nodeId: node.nodeId, name: node.medalName || '专属徽章', img: node.medalImg || '', rank: medalRank });
         if (node.couponId) this.showCoupon('到店出示核销');
         setTimeout(() => { if (effectsCurrent()) this.openFinish(); }, 600);
+      } else if (hasMedalArt && (medalRank || previewMedal) && this.data.carol) {
+        playBoot.carolMedal(this, node, medalRank, effectContext);
       } else if (hasMedalArt && (medalRank || previewMedal)) {
         // 模板勋章弹层;关闭时若已通关由 closeMedal 触发通关卡
         this._medalCompletionContext = effectContext;
@@ -8459,6 +8403,7 @@ Page({
     });
   },
   openStackOrChaptersFromTools() { this.setData({ sessionToolsOpen: false }, () => this.openStackOrChapters()); },
+
   toggleSessionTools() { if (this.data.sessionToolsOpen) this._toolsClose(); else { this._toolsOrigin = this._pressOrigin || null; this.setData({ sessionToolsOpen: true, toolsOut: false }); this.loadSessionStats(); this.loadPlayContact(); } },
   onPressOrigin(r) { recordPressOrigin(this, r); },   /* xfer-20261207 POP:utils/wxs/press.wxs 交来刚按下的控件矩形,弹层从这里长出来(原型 LAST_PRESS) */
   closeSessionTools() { this._toolsClose(); },
@@ -8670,7 +8615,7 @@ Page({
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
-    this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn())) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), !!this.data.carol)) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};
@@ -8797,6 +8742,7 @@ Page({
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });
   },
+  onStoryDone() { if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */
   onKitVerdictTap() {
     if (this.data.playKit.show) this.closePlayKit();
@@ -10675,28 +10621,8 @@ Page({
   // 第七轮 C 第 1 项:不实现 onShareTimeline。朋友圈单页模式没有登录态、不能开局,
   // 卡片落到本页只会是空会话;游玩的传播走 onShareAppMessage → 公开主题详情。
 
-  /* v13 通关勋章页:只在整个主题走完时出。勋章取本次真拿到的;一枚没有就用这个主题本身(通关是真的)。
-     四格统计只写拿得到的数(用时 / 步行 / 站点或商家 / 邮票或解谜分);新纪录只在解谜分超过个人最好时出。 */
-  _openMedalScreen() {
-    if (!this.data.allDone) return;
-    const shop = this.data.mode === 2;
-    const mics = ['env', 'leaf', 'moon', 'key'];
-    let items = (this.data.finishMedalList || []).map((m, i) => ({ key: m.key || 'm' + i, name: m.name, sub: m.sub, img: m.img || '', mic: mics[i % 4] }));
-    if (!items.length) items = [{ key: 'theme', name: this.data.topicName || '主题通关', sub: shop ? '全部到访' : '主题通关', img: '', mic: shop ? 'stamp' : 'env' }];
-    const sec = this._runElapsedSeconds();
-    // L01-116(业主 2026-11-24 默认 A):勋章页用时与同一局结束页其他几屏同一写法(超过一小时「1 小时 5 分」)
-    const hms = sec > 0 ? formatElapsed(sec) : '';
-    const km = this._reviewDistanceKm(this._reviewOrderedNodes());
-    const stats = [];
-    if (hms) stats.push({ k: '用时', v: hms, glyph: 'clock' });
-    if (km) stats.push({ k: '步行 · 公里', v: km, glyph: 'walk' });
-    if (this.data.total) stats.push({ k: shop ? '去过 · 家' : '节点', v: this.data.doneCount + '/' + this.data.total, glyph: shop ? 'shop' : 'book' });
-    if (shop && this.data.finishStamps.length) stats.push({ k: '邮票 · 枚', v: String(this.data.finishStamps.length), glyph: 'stamp' });
-    else if (!shop && this.data.finishPuzzleCount) stats.push({ k: '解谜分', v: String(this.data.finishPuzzleScore), glyph: 'stamp' });
-    const best = Number(this.data.finishPuzzleBest) || 0, score = Number(this.data.finishPuzzleScore) || 0;
-    const record = !shop && best > 0 && score > best ? { label: '解谜分 · 个人最好', text: '比上次最好多 ' + (score - best) + ' 分', tag: 'BEST' } : null;
-    this.setData({ medalScreen: { show: true, items, title: shop ? '探店完成' : '主题通关', sub: (this.data.topicName ? this.data.topicName + ' · ' : '') + '获得 ' + items.length + ' 枚勋章' + (items.length > 1 ? '，点或拖动切换' : ''), stats: stats.slice(0, 4), record } });
-  },
+  /* 2026-12-17 业主:不要通关勋章页和横滑「点或拖动切换」—— 所有路线走完直接是完成面板 */
+  _openMedalScreen() {},
   onMedalRecords() { this.setData({ 'medalScreen.show': false }); },
   // 2026-10-23 弹层动效:手动关闭的面板先挂 is-out 播退场(full 档 280ms = --cy-motion-sheet-full-out),
   // 播完再卸载;减动效直接卸载。程序里一关一开的切换不走这里(那是直接换下一层,不叠)。

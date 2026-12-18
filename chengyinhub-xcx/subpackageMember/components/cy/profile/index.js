@@ -1440,6 +1440,17 @@ Component({
       if (that.data.isSelf) {
         app.setUserRole(res.data.role);
       }
+      // 1.06 业主:账号上存的主页背景为准(本机没有 / 本机是别的旧图时换成账号上的);正在上传的本地预览不打断
+      if (that.data.isSelf && !that.data.isMerchantView && typeof res.data.heroBg === 'string' && res.data.heroBg) {
+        var savedBg = '';
+        try { savedBg = wx.getStorageSync(heroBgKey()) || ''; } catch (e) { savedBg = ''; }
+        var uploading = that._localHeroPreview && that._localHeroPreview.local && !that._localHeroPreview.remote;
+        if (!uploading && savedBg !== res.data.heroBg) {
+          try { wx.setStorageSync(heroBgKey(), res.data.heroBg); } catch (e) {}
+          identitySync.publishIdentity('member', { heroBg: res.data.heroBg });
+          that.setData({ heroImg: identitySync.bustMediaUrl(res.data.heroBg, identitySync.mediaVersion('heroBg')) });
+        }
+      }
       var pics = [];
       if (typeof res.data.casePics === 'string' && res.data.casePics.trim()) {
         pics = res.data.casePics.split(';').filter(function (u) { return u.trim(); });
@@ -2120,6 +2131,10 @@ Component({
       try { wx.setStorageSync(heroBgKey(), url); } catch (e) {}
       that._localHeroPreview = localPreview ? { local: localPreview, remote: url } : null;
       identitySync.publishIdentity('member', { heroBg: url });
+      // 1.06 业主:背景跟账号走(之前只存本机,换机 / 清缓存就回到旧图)
+      app.sendRequest({ url: '/api/user/update', data: JSON.stringify({ heroBg: url }), method: 'POST', autoErrorToast: false, header: { 'Content-Type': 'application/json' },
+        success: function (res) { if (!res || res.code != '200') cyToast('背景没存到账号上，稍后再换一次'); },
+        fail: function () { cyToast('背景没存到账号上，稍后再换一次'); } });
       if (!localPreview || that.data.heroImg !== localPreview) {
         that.setData({ heroImg: identitySync.bustMediaUrl(url, identitySync.mediaVersion('heroBg')) });
       }

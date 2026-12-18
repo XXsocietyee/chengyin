@@ -88,7 +88,7 @@ test('页面钩子只有几行:定位回调 / rebuild / 滚动 / 收尾 都接�
 
 test('故事流相关样式:只动 transform / opacity;无 @keyframes', () => {
   // 2026-12-14 边走边听那一屏已不可达(业主「没有新的一页」),代码删除(cy-walk-mode 组件),这里只留仍在用的样式
-  for (const f of ['pages/play/flow.wxss', 'pages/topic/tickets/index.wxss', 'pages/playkit/style/answer-skin.wxss']) {
+  for (const f of ['pages/play/flow.wxss', 'pages/playkit/style/answer-skin.wxss']) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '')
     assert.doesNotMatch(css, /@keyframes/, f)
     for (const t of css.matchAll(/transition:\s*([^;}]+)/g)) {
@@ -142,8 +142,8 @@ test('票夹:接口一行 → 一张票;展开那张占整高,其余一条;入�
   assert.deepEqual(lay.rows.map((r) => [r.y, r.on]), [[0, false], [tickets.STRIP + tickets.GAP, true], [tickets.STRIP + tickets.GAP + tickets.FULL + tickets.GAP, false]])
   assert.equal(lay.rows[1].z, 20)
   const app = JSON.parse(read('app.json'))
-  assert.ok(app.subPackages.find((s) => s.root === 'pages/topic').pages.includes('tickets/index'))
+  assert.ok(!app.subPackages.find((s) => s.root === 'pages/topic').pages.includes('tickets/index'), '2026-12-17 业主:主题选择页删除')
   assert.ok(!app.pages.some((p) => /tickets/.test(p)), '主包已满,不进主包')
   assert.match(read('pages/index/index.wxml'), /bindtap="goTickets"/)
-  assert.match(read('pages/index/index.js'), /goTickets\(\) \{ wx\.navigateTo\(\{ url: '\/pages\/topic\/tickets\/index\?city=/)
+  assert.match(read('pages/index/index.js'), /goTickets\(\) \{ wx\.navigateTo\(\{ url: '\/subpackageMember\/signup\/index' \}\); \}/)   // 1.06 业主:首页「我的票夹」进真正的票夹
 })

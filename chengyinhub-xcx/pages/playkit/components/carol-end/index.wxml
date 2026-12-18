@@ -16,7 +16,7 @@
         <text class="ce-p">{{info.route}}{{info.date ? ' · ' + info.date : ''}}</text>
       </view>
     </view>
-    <view class="ce-foot"><view class="ce-go ce-nudge" bindtap="wallet" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">返回票夹</view></view>
+    <view class="ce-foot"><view class="ce-go ce-nudge" bindtap="wallet" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">返回票夹</view><view wx:if="{{info.replay}}" class="ce-m__skip ce-nudge" bindtap="replay" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">再玩一次</view></view>
   </view>
   <block wx:else>
     <view wx:if="{{at && pg !== 'summary'}}" class="ce-back ce-nudge" style="top:{{navTop}}px" bindtap="back" aria-role="button" aria-label="上一步" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><cy-icon name="back" size="32" /></view>

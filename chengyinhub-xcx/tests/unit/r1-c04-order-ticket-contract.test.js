@@ -165,7 +165,7 @@ test('C04 orderinfo: loading 组件化、危险动作描边且不与快捷主动
   const wxml = read('subpackageMember/components/cy/scene-member-order-detail/index.wxml')
   const wxss = read('subpackageMember/components/cy/scene-member-order-detail/index.wxss')
   assert.match(json, /"cy-empty":\s*"\/components\/cy\/empty\/index"/)
-  assert.match(wxml, /<cy-empty[^>]*wx:if="\{\{loadState==='loading'\}\}"[^>]*kind="loading"[^>]*title="订单详情加载中"[^>]*\/>/)
+  assert.match(wxml, /<view class="order-load-loading od-sk" wx:if="\{\{loadState==='loading'\}\}"[^>]*aria-label="订单详情加载中">/)   // 1.06:骨架按真页排
   // 2026-10-29 走查 V-20:业主要求订单详情不再放「查看票夹」
   assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /查看票夹/)
   assert.match(rule(wxss, '.body'), /padding:\s*0\s+var\(--cy-page-x\)/, '订单主体必须与页面统一左右边距对齐')

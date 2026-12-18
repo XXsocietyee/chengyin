@@ -210,9 +210,9 @@ test('A2:onLoad 先放了开场混音,/nodes 回来是第 2 章 → 停掉;首�
   assert.match(play, /if \(this\._carolLead\) this\._narration\(\)\.reveal\(\[this\._leadClip\(options\.topicId\)\]\);/);
 });
 
-test('A2:开场片有「跳过」;跳过不算看完,游玩页不接 10.1 秒混音', () => {
+test('A2:开场片不出「跳过」也不出暂停(业主 12-17 两次);没看完不算看完,游玩页不接 10.1 秒混音', () => {
   const wxml = read('subpackageMember/signup/index.wxml');
-  assert.match(wxml, /class="sky-control"[^>]*bindtap="finishCarol">跳过<\/view>/);   // 业主 12-17:票夹开场片只有「跳过」,没有暂停
+  assert.ok(!/bindtap="finishCarol">跳过/.test(wxml) && !/sky-control/.test(wxml));
   assert.match(read('subpackageMember/signup/index.js'), /this\._playedIntro = !!e && e\.type === 'ended'/);
 });
 

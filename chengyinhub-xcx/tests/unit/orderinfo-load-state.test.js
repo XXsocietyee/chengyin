@@ -761,7 +761,7 @@ test('orderinfo:WXML 订单主体与订单动作被 ready 态闸住,失败态展
   assert.ok(body, 'WXML 应保留订单主体容器 .david')
   assert.match(body[0], /wx:if="\{\{loadState==='ready'\}\}"/, '订单主体必须只在 ready 态渲染')
   assert.match(wxml, /<cy-result-sheet\b[^>]*why="\{\{loadErrorText\}\}"/, '失败态必须展示错误文案')
-  assert.match(wxml, /class="order-load-loading"/, 'loading 态必须有可见占位')
+  assert.match(wxml, /class="order-load-loading od-sk"/, 'loading 态必须有可见占位')
 })
 
 test('免费报名显示真实费用与进度，不可取消事实保留；付费、积分单不误判免费', () => {

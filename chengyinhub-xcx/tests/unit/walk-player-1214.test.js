@@ -284,7 +284,7 @@ test('页面接线:playkit 异步组件;本章有配音且音频开着才出;hel
   assert.equal(json.usingComponents['cy-walk-player'], '/pages/playkit/components/walk-player/index')
   assert.equal(json.componentPlaceholder['cy-walk-player'], 'view')
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /<cy-walk-player class="\{\{lookOn \? lookClass : ''\}\}" wx:if="\{\{chapterFull && walkPill\.voice && themeBgmOn && !storyMap[^"]*\}\}" on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min\}\}" ms="\{\{walkPill\.ms\}\}" look="\{\{lookOn \? lookClass : ''\}\}" voice="\{\{walkPill\.voice\}\}" held="\{\{walkPill\.held\}\}" playing="\{\{!!narrKey\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:toggle="onWalkVoice" \/>/)
+  assert.match(wxml, /<cy-walk-player class="\{\{lookOn \? lookClass : ''\}\}" wx:if="\{\{kitReady && chapterFull && walkPill\.voice && themeBgmOn && !storyMap[^"]*\}\}" on="\{\{walkPill\.on\}\}" min="\{\{walkPill\.min\}\}" ms="\{\{walkPill\.ms\}\}" look="\{\{lookOn \? lookClass : ''\}\}" voice="\{\{walkPill\.voice\}\}" held="\{\{walkPill\.held\}\}" playing="\{\{!!narrKey\}\}" reduced-motion="\{\{reducedMotion\}\}" bind:toggle="onWalkVoice" \/>/)
   assert.doesNotMatch(wxml, /flow-pill/)
   assert.match(read('pages/play/index.js'), /onHeld: \(h\) => \{ if \(!this\._playDisposed\) this\.setData\(\{ 'walkPill\.held': h \}\); \},/)
   assert.equal(flow.data.walkPill.held, '')

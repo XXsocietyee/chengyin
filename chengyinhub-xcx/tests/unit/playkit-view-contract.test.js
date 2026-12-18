@@ -366,6 +366,8 @@ const INTENTIONAL_FALLBACK = {
   // 建档/手记的草稿存储键:页面按本局 scope 拼的,服务端视图里本来就没有
   profile: ['draftKey'],
   note: ['draftKey'],
+  // 只许现场拍:页面按主题打开(圣诞颂歌拍照站,story-kit-card.playKitState),服务端视图里本来就没有
+  photocheck: ['cameraOnly'],
 }
 
 /* 欠着的:功能在原型/施工文档里有,我们这边还没建。**不是豁免,是账。**

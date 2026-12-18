@@ -8,7 +8,15 @@ const SEEN_KEY = 'cy_carol_trees_seen_v1';
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const OSS_TREES = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/';
 const DEFAULT_PRIZE = '集齐全部 5 棵，通关结局即可兑换千元礼品';
-const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: OSS_TREES + 'tree-' + n + '.png' }));
+// 业主 12-18「点树能看详情」:外观一句,与服务端 SH_TREE_AUTO_REQUIREMENT 的 5 条描述同序,不透露位置
+const SH_TREE_LOOKS = [
+  '金色积木堆成的圣诞树，边缘红白装饰，树顶有字母标志',
+  '挂满小熊玩偶、系着黄色蝴蝶结丝带的圣诞树',
+  '深绿色经典圣诞树，挂着红白条纹小鼓和蓝红金圆球，树顶一颗金星',
+  '紫色菱格纹立柱，配马戏团小猴和圣诞树装饰',
+  '挂雪的白色圣诞树，缠着红色字母丝带和银色迪斯科球，树顶有小马',
+];
+const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: OSS_TREES + 'tree-' + n + '.png', look: SH_TREE_LOOKS[n - 1] }));
 
 const NO_RUN = '这一局还没连上，稍后再试';
 
@@ -45,18 +53,19 @@ Component({
     taskSub: '不限顺序，看到哪棵拍哪棵；通关结局核验 5/5 即可兑换千元礼品。',
     acts: [{ text: '收到', value: 'go' }],
     trees: [],
+    pick: -1,
     doneCount: 0,
     total: 5,
     feedback: '',
     feedbackErr: false,
-    cam: { show: false, idx: 0, title: '拍摄神秘圣诞树', note: '对准神秘圣诞树按下快门，自动核验并点亮图鉴', judging: false, passed: false, flagged: false, degraded: false, verified: false, reason: '', url: '' },
+    cam: { show: false, idx: 0, title: '拍摄神秘圣诞树', note: '对准神秘圣诞树按下快门，自动核验并点亮图鉴', judging: false, passed: false, flagged: false, degraded: false, verified: false, reason: '', url: '', tries: 0 },
   },
   observers: {
     show(v) {
       if (this.data.inline) return;
       clearTimeout(this._pt);
       if (v) {
-        this.setData({ keep: true });
+        this.setData({ keep: true, pick: -1 });
         this._refresh();
         this._loadRemote();
         this._syncServer();
@@ -161,6 +170,7 @@ Component({
       const trees = raw.map((t) => ({
         id: String(t.id),
         img: t.img,
+        look: t.look || t.desc || (DEFAULT_SH_TREES.find((d) => d.id === String(t.id)) || {}).look || '',   // 远端 catalog 只给 id + 图
         got: !!saved[String(t.id)],
         photo: typeof saved[String(t.id)] === 'string' ? saved[String(t.id)] : '',
         fx: fx[String(t.id)] || '',
@@ -206,20 +216,6 @@ Component({
       toast(msg);
       if (!this.data.reducedMotion) this._later(() => this._setFx(id, ''), 420);
     },
-    _playError(id, reason) {
-      haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });
-      const msg = reason || '不太像这一棵，再靠近拍正面看看？';
-      this.setData({ feedback: msg, feedbackErr: true });
-      toast(msg);
-      if (this.data.reducedMotion) {
-        this._setFx(id, '');
-        return;
-      }
-      this._setFx(id, 'errL');
-      this._later(() => this._setFx(id, 'errR'), 120);
-      this._later(() => this._setFx(id, 'errL'), 240);
-      this._later(() => this._setFx(id, ''), 360);
-    },
     openCamera(treeIdx) {
       const idx = Number(treeIdx || 0);
       this._camSeq = (this._camSeq || 0) + 1;
@@ -237,6 +233,7 @@ Component({
           verified: false,
           reason: '',
           url: '',
+          tries: 0,
         },
       });
     },
@@ -247,10 +244,11 @@ Component({
       const runId = this.data.routeSessionId;
       const idx = Number((this.data.cam && this.data.cam.idx) || 0);
       const seq = (this._camSeq = (this._camSeq || 0) + 1);
+      const tried = Number((this.data.cam && this.data.cam.tries) || 0) + 1;   // 取景层只在 tries>0 时摆「还差一点」与理由
       clearTimeout(this._camGuardT);
       this.setData({ 'cam.judging': true, 'cam.url': photoUrl, 'cam.flagged': false, 'cam.degraded': false, 'cam.reason': '' });
       if (!runId && !this.data.preview) {
-        this.setData({ 'cam.judging': false, 'cam.flagged': true, 'cam.reason': NO_RUN });
+        this.setData({ 'cam.judging': false, 'cam.flagged': true, 'cam.reason': NO_RUN, 'cam.tries': tried });
         return;
       }
       if (!runId) {
@@ -278,9 +276,9 @@ Component({
         if (res.pass) {
           const hitIdx = Number(res.treeIndex || idx || 1);
           this._playSuccess('sh-t' + hitIdx, photoUrl);
-          this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.reason': res.reason || ('识别通过 · 已点亮神秘树 #' + hitIdx) });
+          this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.tries': tried, 'cam.reason': res.reason || ('识别通过 · 已点亮神秘树 #' + hitIdx) });
         } else {
-          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.reason': res.reason || '不太像那 5 棵神秘圣诞树，靠近拍正面再试试？' });
+          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.tries': tried, 'cam.reason': res.reason || '不太像那 5 棵神秘圣诞树，靠近拍正面再试试？' });
         }
       });
     },
@@ -290,69 +288,21 @@ Component({
       this.setData({ 'cam.show': false, 'cam.judging': false });
       this._refresh();
     },
+    // 点树 → 原地换成这棵的详情(大图 · 外观 · 状态),不再叠一层弹窗;详情里「拍这棵」才开相机
     onPickTree(e) {
       const ds = (e && e.currentTarget && e.currentTarget.dataset) || {};
-      const id = String(ds.id || '');
       const idx = Number(ds.idx || 0);
-      if (!id || !idx || this._picking) return;
-      if (this.data.inline) {
-        this.triggerEvent('camera', { idx });
-        return;
-      }
-      this._picking = true;
-      const done = () => { this._picking = false; };
-      const app = typeof getApp === 'function' ? getApp() : null;
-      const runId = this.data.routeSessionId;
-
-      if (app && typeof app.chooseImage === 'function' && runId) {
-        app.chooseImage((urls) => {
-          const photoUrl = Array.isArray(urls) ? urls[0] : '';
-          if (!photoUrl || this._gone) { done(); return; }
-          this._setFx(id, 'scan');
-          this.setData({ feedback: '正在比对圣诞树特征…', feedbackErr: false });
-          C.req('/api/xmas-card/tree-verify', { routeSessionId: runId, treeIndex: idx, photo: photoUrl }).then((res) => {
-            done();
-            if (this._gone) return;
-            if (!res || res._err !== undefined) {
-              this._playError(id, (res && res._err) || '网络开小差了，请再拍一次');
-              return;
-            }
-            if (res.pass) {
-              this._playSuccess(id, photoUrl);
-            } else {
-              this._playError(id, res.reason || '不太像这一棵，再靠近拍正面看看？');
-            }
-          });
-        }, 1, {
-          cameraOnly: true,
-          onUploadDone: (r) => {
-            if (!r || !r.ok) {
-              done();
-              this._playError(id, '照片上传失败，请重试');
-              return true;
-            }
-            return false;
-          },
-        });
-        return;
-      }
-
-      // 无 routeSessionId:正式局说清还没连上;只有试玩 / 演示才本地预览
-      if (!this.data.preview) { done(); toast(NO_RUN); return; }
-      if (typeof wx === 'undefined' || typeof wx.chooseMedia !== 'function') { done(); return; }
-      wx.chooseMedia({
-        count: 1,
-        mediaType: ['image'],
-        sourceType: ['camera'],
-        sizeType: ['compressed'],
-        success: (res) => {
-          done();
-          const file = res && res.tempFiles && res.tempFiles[0];
-          if (!file || !file.tempFilePath || this._gone) return;
-          this._playSuccess(id, file.tempFilePath);
-        },
-        fail: done,
-      });
+      if (!idx || !this.data.trees[idx - 1]) return;
+      this.setData({ pick: idx - 1 });
+    },
+    onTreeBack() { if (this.data.pick >= 0) this.setData({ pick: -1 }); },
+    // 背包里:交给页面开相机(bagCamera);开局弹窗里:本组件的取景层(camera-only,服务端 AI 核验)
+    onTreeShoot() {
+      const t = this.data.trees[this.data.pick];
+      if (!t || t.got) return;
+      const idx = this.data.pick + 1;
+      if (this.data.inline) this.triggerEvent('camera', { idx });
+      else this.openCamera(idx);
     },
     onAct() { this._dismiss(); },
     onClose() { this._dismiss(); },

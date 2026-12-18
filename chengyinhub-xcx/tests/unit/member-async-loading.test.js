@@ -62,13 +62,13 @@ test('下载失败能重试；超时后旧回包不能覆盖新尝试，其他�
   assert.equal(p.requests.length, 2);
   p.requests[0].fail();
   assert.equal(p.instance.data.failed, false, '旧下载的失败不能中断新尝试');
-  assert.equal(p.instance.data.loading, true);
+  assert.equal(p.instance._loading, true);
   p.requests[1].fail();
   assert.equal(p.instance.data.failed, true);
   p.instance.retryLoad();
   p.requests[2].success();
   assert.equal(p.instance.data.failed, false);
-  assert.equal(p.instance.data.loading, false);
+  assert.equal(p.instance._loading, false);
 });
 
 test('占位被替换或离开后注销监听，旧失败/回包不能写回', () => {
@@ -89,7 +89,7 @@ test('异步加载立即抛错会显示可离开的失败态；他人主页返�
   const p = placeholder({ navigateBack: (options) => options.fail(),
     switchTab: (options) => { fallback = options.url; } }, () => { throw new Error('加载失败'); });
   assert.equal(p.instance.data.failed, true);
-  assert.equal(p.instance.data.loading, false);
+  assert.equal(!!p.instance._loading, false);
   p.instance.goBack();
   assert.equal(fallback, '/pages/member/index/index');
 });

@@ -15,8 +15,6 @@
 .ct-cell.is-got { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .52); } /* ds-ok 现网星尘点亮白玻璃 */
 .ct-cell.is-scan { opacity: .66; transform: scale(.97); }
 .ct-cell.is-ok { transform: scale(1.06); }
-.ct-cell.is-err-l { border-color: rgba(255, 90, 95, .85); transform: translateX(-14rpx); } /* ds-ok 拍错抖动 */
-.ct-cell.is-err-r { border-color: rgba(255, 90, 95, .85); transform: translateX(12rpx); } /* ds-ok 拍错抖动 */
 .ct-img { width: 132rpx; height: 152rpx; display: block; opacity: .78; transition: transform 220ms ease-out, opacity 220ms ease-out; }
 .ct-img.is-lit { opacity: 1; transform: scale(1.04); }
 .ct-check { position: absolute; right: 10rpx; top: 10rpx; width: 34rpx; height: 34rpx; border-radius: 50%; background: #FFFFFF; display: flex; align-items: center; justify-content: center; } /* ds-ok 现网纯白完成标 */
@@ -25,3 +23,19 @@
 .ct-cell.is-got .ct-tag { color: #FFFFFF; } /* ds-ok */
 .ct-fb { display: block; margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; text-align: center; color: rgba(255, 255, 255, .88); } /* ds-ok */
 .ct-fb.is-err { color: #FF9A9E; } /* ds-ok 柔和红提示 */
+
+.ct-det { display: flex; flex-direction: column; align-items: stretch; gap: 16rpx; margin: 18rpx 0 8rpx; }
+.ct-det__art { height: 420rpx; border-radius: var(--cy-radius-lg); background: rgba(255, 255, 255, .07); border: 2rpx solid rgba(255, 255, 255, .12); display: flex; align-items: center; justify-content: center; } /* ds-ok 与 ct-cell 同一层玻璃 */
+.ct-det__art.is-got { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .52); } /* ds-ok 现网星尘点亮白玻璃 */
+.ct-det__img { width: 320rpx; height: 380rpx; display: block; }
+.ct-det__hd { display: flex; align-items: center; justify-content: space-between; }
+.ct-det__n { font-size: var(--cy-type-section-title); font-weight: 700; color: var(--lk-ink, #FFFFFF); } /* ds-ok */
+.ct-det__st { display: flex; align-items: center; gap: 8rpx; height: 48rpx; padding: 0 18rpx; border-radius: 24rpx; font-size: var(--cy-type-caption); font-weight: 600; color: rgba(255, 255, 255, .72); background: rgba(255, 255, 255, .1); } /* ds-ok */
+.ct-det__st.is-done { color: #0B0B10; background: #FFFFFF; } /* ds-ok 现网纯白完成标 */
+.ct-check--in { position: static; width: 28rpx; height: 28rpx; background: #0B0B10; } /* ds-ok */
+.ct-check--in::after { border-color: #FFFFFF; } /* ds-ok */
+.ct-det__look { font-size: var(--cy-type-body); line-height: 1.55; color: var(--lk-mute, rgba(235, 236, 245, .76)); } /* ds-ok */
+.ct-det__acts { display: flex; gap: 16rpx; margin-top: 4rpx; }
+.ct-det__back, .ct-det__go { flex: 1; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-body); font-weight: 600; }
+.ct-det__back { color: var(--lk-ink, #FFFFFF); background: rgba(255, 255, 255, .1); } /* ds-ok */
+.ct-det__go { color: var(--lk-bg, #0B0B10); background: var(--lk-ink, #FFFFFF); } /* ds-ok 主题配色药丸 */
