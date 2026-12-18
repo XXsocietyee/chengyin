@@ -54,4 +54,85 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where topic_id = #{topicId} and member_id = #{memberId}
     </update>
 
+    <!-- ───── 读面:只读已发布的公开事实;他人草稿永不出现在别人的结果里 ───── -->
+
+    <sql id="publishedTopic">
+        t.del_flag = 0 and t.published_config_version &gt; 0
+    </sql>
+
+    <select id="selectFamilyCities" resultType="java.util.LinkedHashMap">
+        select t.city_code as cityCode, min(t.id) as topicId
+        from creator_template_lineage l
+        join cms_topic t on t.id = l.topic_id
+        where l.root_topic_id = #{rootTopicId}
+          and <include refid="publishedTopic"/>
+          and t.city_code is not null and t.city_code &lt;&gt; ''
+        group by t.city_code
+        order by min(t.id)
+        limit 200
+    </select>
+
+    <select id="countPublishedFamilyForks" resultType="int">
+        select count(*)
+        from creator_template_lineage l
+        join cms_topic t on t.id = l.topic_id
+        where l.root_topic_id = #{rootTopicId}
+          and l.topic_id &lt;&gt; #{rootTopicId}
+          and <include refid="publishedTopic"/>
+    </select>
+
+    <select id="selectMemberTemplates" resultType="java.util.LinkedHashMap">
+        select l.topic_id as topicId, t.name as title, t.city_code as cityCode, t.img_url as coverUrl,
+               l.origin as origin, l.allow_fork as allowFork, l.forked_from_topic_id as forkedFromTopicId,
+               t.is_draft as isDraft, t.status as status, t.published_config_version as publishedConfigVersion,
+               t.reason as reason, l.create_time as createTime
+        from creator_template_lineage l
+        join cms_topic t on t.id = l.topic_id
+        where l.member_id = #{memberId} and t.member_id = #{memberId} and t.del_flag = 0
+        order by l.create_time desc, l.topic_id desc
+        limit 200
+    </select>
+
+    <select id="selectPublishedForksOfMember" resultType="java.util.LinkedHashMap">
+        select l.topic_id as topicId, t.name as title, t.city_code as cityCode, t.img_url as coverUrl,
+               l.origin as origin, l.allow_fork as allowFork, l.forked_from_topic_id as forkedFromTopicId,
+               t.is_draft as isDraft, t.status as status, t.published_config_version as publishedConfigVersion,
+               null as reason, l.create_time as createTime, t.member_id as authorMemberId
+        from creator_template_lineage l
+        join creator_template_lineage r on r.topic_id = l.root_topic_id
+        join cms_topic t on t.id = l.topic_id
+        where r.member_id = #{memberId} and r.depth = 0
+          and l.member_id &lt;&gt; #{memberId}
+          and <include refid="publishedTopic"/>
+        order by l.create_time desc, l.topic_id desc
+        limit 200
+    </select>
+
+    <select id="selectMemberCounts" resultType="java.util.LinkedHashMap">
+        select
+          (select count(*) from creator_template_lineage l join cms_topic t on t.id = l.topic_id
+             where l.member_id = #{memberId} and t.member_id = #{memberId} and <include refid="publishedTopic"/>) as templates,
+          (select count(*) from creator_template_lineage l join cms_topic t on t.id = l.topic_id
+             where l.member_id = #{memberId} and t.member_id = #{memberId} and t.del_flag = 0) as templatesIncludingDrafts,
+          (select count(*) from creator_template_lineage l
+             join creator_template_lineage r on r.topic_id = l.root_topic_id
+             join cms_topic t on t.id = l.topic_id
+             where r.member_id = #{memberId} and r.depth = 0 and l.member_id &lt;&gt; #{memberId}
+               and <include refid="publishedTopic"/>) as forks,
+          (select count(distinct t.city_code) from creator_template_lineage l
+             join cms_topic t on t.id = l.topic_id
+             where <include refid="publishedTopic"/> and t.city_code is not null and t.city_code &lt;&gt; ''
+               and (l.member_id = #{memberId}
+                    or l.root_topic_id in (select r.topic_id from creator_template_lineage r
+                                           where r.member_id = #{memberId} and r.depth = 0))) as cities
+    </select>
+
+    <select id="selectMemberPlayCounts" resultType="java.util.LinkedHashMap">
+        select count(s.id) as plays, coalesce(sum(case when s.status = 1 then 1 else 0 end), 0) as completions
+        from creator_template_lineage l
+        join cms_topic t on t.id = l.topic_id
+        join topic_route_session s on s.topic_id = l.topic_id
+        where l.member_id = #{memberId} and t.member_id = #{memberId} and <include refid="publishedTopic"/>
+    </select>
+
 </mapper>

@@ -2,10 +2,18 @@ package com.chengyinhub.business.creator;
 
 import com.chengyinhub.business.creator.domain.CreatorTemplateLineage;
 import com.chengyinhub.business.creator.mapper.CreatorTemplateLineageMapper;
+import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.ConsentRecord;
 import com.chengyinhub.business.domain.TrackDraft;
+import com.chengyinhub.business.domain.UmsMember;
+import com.chengyinhub.business.domain.vo.TopicContentRevisionView;
 import com.chengyinhub.business.mapper.TrackDraftMapper;
+import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.IConsentRecordService;
+import com.chengyinhub.business.service.ITopicContentRevisionService;
+import com.chengyinhub.business.service.IUmsMemberService;
+import com.chengyinhub.business.service.support.TopicLocationContract;
+import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.config.ComplianceProperties;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.geo.CoordSys;
@@ -54,6 +62,18 @@ public class CreatorTemplateService {
 
     @Autowired
     private ComplianceProperties complianceProperties;
+
+    @Autowired
+    private ICmsTopicService cmsTopicService;
+
+    @Autowired
+    private ITopicContentRevisionService contentRevisionService;
+
+    @Autowired
+    private IUmsMemberService umsMemberService;
+
+    /** 署名链最多回溯的层数(防环与防超长链)。 */
+    public static final int MAX_CHAIN = 16;
 
     // ───────────────────────── 以走代编:独立定位授权 ─────────────────────────
 
@@ -284,6 +304,225 @@ public class CreatorTemplateService {
         return m;
     }
 
+    // ───────────────────────── 复刻(经既有采用复制链) ─────────────────────────
+
+    /**
+     * 把迷你模板当前发布修订复制成调用者的草稿。复制本身是既有 {@code copyCmsTopic}(copyType=2:章节、节点、
+     * 剧情;不带票种与合作者),并锁定 {@code sourceContentRevisionId} = 当前发布修订;作者封面与图集清空。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> fork(Long memberId, Long sourceTopicId, String rawTargetCityCode, String requestId) {
+        if (sourceTopicId == null || sourceTopicId <= 0) throw new ServiceException("缺少 sourceTopicId", 400);
+        String targetCityCode;
+        try {
+            targetCityCode = TopicLocationContract.cityCode(rawTargetCityCode, "targetCityCode");
+        } catch (IllegalArgumentException e) {
+            throw new ServiceException("城市编码必须是 6 位 adcode", 400);
+        }
+        if (targetCityCode == null) throw new ServiceException("请选择要复刻到的城市", 400);
+        CreatorTemplateLineage source = lineageMapper.selectByTopicId(sourceTopicId);
+        CmsTopic topic = cmsTopicService.selectCmsTopicById(sourceTopicId);
+        if (source == null || topic == null || Integer.valueOf(2).equals(topic.getDelFlag())
+                || topic.getPublishedConfigVersion() == null || topic.getPublishedConfigVersion() <= 0L) {
+            throw new ServiceException("模板不存在", 404);
+        }
+        if (memberId.equals(topic.getMemberId())) throw new ServiceException("不能复刻自己的模板", 400);
+        if (!source.allowsFork()) throw new ServiceException("作者关闭了复刻", 403);
+        TopicContentRevisionView revision = contentRevisionService.currentPublished(sourceTopicId);
+        if (revision == null || revision.getId() == null) {
+            throw new ServiceException("来源尚无可采用的真实发布修订", 400);
+        }
+        String intent = targetCityCode.equals(topic.getCityCode())
+                ? TopicLocationContract.INTENT_SAME_CITY : TopicLocationContract.INTENT_NEW_CITY;
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("copyType", 2);
+        params.put("memberId", memberId);
+        params.put("bindingIntent", intent);
+        params.put("targetCityCode", targetCityCode);
+        params.put("sourceContentRevisionId", String.valueOf(revision.getId()));
+        params.put("saveDraft", true);
+        Long newTopicId;
+        try {
+            newTopicId = cmsTopicService.copyCmsTopic(sourceTopicId, params);
+        } catch (IllegalArgumentException e) {
+            throw new ServiceException(e.getMessage(), 400);
+        }
+        if (newTopicId == null || newTopicId <= 0) throw new IllegalStateException("复刻失败");
+        // 复刻只带结构与文字:作者的封面/图集不跟随,复刻者提交前须上传自己的封面(既有封面闸会拦)。
+        CmsTopic stripPhotos = new CmsTopic();
+        stripPhotos.setId(newTopicId);
+        stripPhotos.setImgUrl("");
+        stripPhotos.setImgArr("");
+        cmsTopicService.updateCmsTopic(stripPhotos);
+
+        Date now = new Date();
+        CreatorTemplateLineage row = new CreatorTemplateLineage();
+        row.setTopicId(newTopicId);
+        row.setMemberId(memberId);
+        row.setOrigin(CreatorTemplateLineage.ORIGIN_FORK);
+        row.setAllowFork(1);
+        row.setDifficulty(source.getDifficulty());
+        row.setForkedFromTopicId(sourceTopicId);
+        row.setForkedFromRevisionId(revision.getId());
+        row.setRootTopicId(source.getRootTopicId() == null ? sourceTopicId : source.getRootTopicId());
+        row.setDepth((source.getDepth() == null ? 0 : source.getDepth()) + 1);
+        row.setRequestId(requestId);
+        row.setCreateTime(now);
+        row.setUpdateTime(now);
+        if (lineageMapper.insertLineage(row) != 1) throw new IllegalStateException("复刻血缘保存失败");
+
+        CmsTopic created = cmsTopicService.selectCmsTopicById(newTopicId);
+        Map<String, Object> contract = TopicLocationContract.summary(created == null ? null : created.getContentContractJson());
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("topicId", newTopicId);
+        data.put("forkedFromTopicId", sourceTopicId);
+        data.put("forkedFromRevisionId", revision.getId());
+        data.put("rootTopicId", row.getRootTopicId());
+        data.put("depth", row.getDepth());
+        data.put("cityCode", created == null ? targetCityCode : created.getCityCode());
+        data.put("bindingIntent", intent);
+        data.put("pendingRebindSlotKeys", contract.get("pendingRebindSlotKeys"));
+        return data;
+    }
+
+    /** 署名链 + 运行城市 + 复刻数。未发布的主题只对作者本人可见(viewer 可为 null = 游客)。 */
+    public Map<String, Object> credits(Long viewerMemberId, Long topicId) {
+        CreatorTemplateLineage self = topicId == null ? null : lineageMapper.selectByTopicId(topicId);
+        CmsTopic topic = self == null ? null : cmsTopicService.selectCmsTopicById(topicId);
+        boolean published = topic != null && !Integer.valueOf(2).equals(topic.getDelFlag())
+                && topic.getPublishedConfigVersion() != null && topic.getPublishedConfigVersion() > 0L;
+        boolean owner = topic != null && viewerMemberId != null && viewerMemberId.equals(topic.getMemberId());
+        if (self == null || topic == null || Integer.valueOf(2).equals(topic.getDelFlag()) || (!published && !owner)) {
+            throw new ServiceException("模板不存在", 404);
+        }
+        // 自下而上收集,最后反转成 root → … → 本主题。父节点的 revisionId = 子节点复刻时锁定的修订。
+        List<Map<String, Object>> chain = new ArrayList<>();
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        CreatorTemplateLineage cursor = self;
+        CmsTopic cursorTopic = topic;
+        Long revisionUsedByChild = null;
+        while (cursor != null && seen.add(cursor.getTopicId()) && chain.size() < MAX_CHAIN) {
+            Map<String, Object> link;
+            if (cursorTopic == null || Integer.valueOf(2).equals(cursorTopic.getDelFlag())) {
+                // 上游已删除:保留匿名占位,署名链不因删除而断成「原创」。
+                link = new LinkedHashMap<>();
+                link.put("topicId", cursor.getTopicId());
+                link.put("removed", true);
+            } else {
+                link = authorLink(cursorTopic);
+            }
+            link.put("revisionId", revisionUsedByChild);
+            chain.add(link);
+            Long parentId = cursor.getForkedFromTopicId();
+            if (parentId == null) break;
+            revisionUsedByChild = cursor.getForkedFromRevisionId();
+            CreatorTemplateLineage parent = lineageMapper.selectByTopicId(parentId);
+            if (parent == null) {
+                Map<String, Object> gone = new LinkedHashMap<>();
+                gone.put("topicId", parentId);
+                gone.put("removed", true);
+                gone.put("revisionId", revisionUsedByChild);
+                chain.add(gone);
+                break;
+            }
+            cursor = parent;
+            cursorTopic = cmsTopicService.selectCmsTopicById(parentId);
+        }
+        java.util.Collections.reverse(chain);
+        Long root = self.getRootTopicId() == null ? self.getTopicId() : self.getRootTopicId();
+        List<Map<String, Object>> cities = new ArrayList<>();
+        for (Map<String, Object> row : lineageMapper.selectFamilyCities(root)) {
+            Long cityTopicId = Convert.toLong(row.get("topicId"), null);
+            CmsTopic cityTopic = cityTopicId == null ? null : cmsTopicService.selectCmsTopicById(cityTopicId);
+            Map<String, Object> city = new LinkedHashMap<>();
+            city.put("cityCode", row.get("cityCode"));
+            city.put("topicId", cityTopicId);
+            UmsMember author = cityTopic == null || cityTopic.getMemberId() == null ? null
+                    : umsMemberService.selectUmsMemberById(cityTopic.getMemberId());
+            city.put("authorNickname", author == null ? null : author.getNickname());
+            cities.add(city);
+        }
+        Map<String, Object> running = new LinkedHashMap<>();
+        running.put("count", cities.size());
+        running.put("cities", cities);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("topicId", topicId);
+        data.put("allowForks", self.allowsFork());
+        data.put("chain", chain);
+        data.put("runningCities", running);
+        data.put("forkCount", lineageMapper.countPublishedFamilyForks(root));
+        return data;
+    }
+
+    private Map<String, Object> authorLink(CmsTopic topic) {
+        Map<String, Object> link = new LinkedHashMap<>();
+        link.put("topicId", topic.getId());
+        UmsMember author = topic.getMemberId() == null ? null : umsMemberService.selectUmsMemberById(topic.getMemberId());
+        link.put("authorMemberId", topic.getMemberId());
+        link.put("authorNickname", author == null ? null : author.getNickname());
+        link.put("authorAvatar", author == null ? null : author.getAvatar());
+        link.put("cityCode", topic.getCityCode());
+        return link;
+    }
+
+    // ───────────────────────── 创作者页 ─────────────────────────
+
+    /** 公开数;viewer 是本人时多给含草稿的模板数。 */
+    public Map<String, Object> stats(Long viewerMemberId, Long memberId) {
+        if (memberId == null || memberId <= 0) throw new ServiceException("缺少 memberId", 400);
+        Map<String, Object> counts = lineageMapper.selectMemberCounts(memberId);
+        Map<String, Object> plays = lineageMapper.selectMemberPlayCounts(memberId);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("memberId", memberId);
+        long templates = number(counts, "templates");
+        data.put("templates", templates);
+        data.put("plays", number(plays, "plays"));
+        data.put("completions", number(plays, "completions"));
+        data.put("cities", number(counts, "cities"));
+        data.put("forks", number(counts, "forks"));
+        long withDrafts = number(counts, "templatesIncludingDrafts");
+        if (memberId.equals(viewerMemberId)) data.put("templatesIncludingDrafts", withDrafts);
+        data.put("isNewCreator", memberId.equals(viewerMemberId) ? withDrafts == 0 : templates == 0);
+        return data;
+    }
+
+    /** MINE = 我的(含草稿与审核态);FORKED_FROM_ME = 他人已发布的复刻。只给本人。 */
+    public List<Map<String, Object>> templates(Long memberId, String tab) {
+        String t = tab == null ? "MINE" : tab.trim().toUpperCase(Locale.ROOT);
+        List<Map<String, Object>> rows;
+        if ("MINE".equals(t)) rows = lineageMapper.selectMemberTemplates(memberId);
+        else if ("FORKED_FROM_ME".equals(t)) rows = lineageMapper.selectPublishedForksOfMember(memberId);
+        else throw new ServiceException("tab 只能是 MINE / FORKED_FROM_ME", 400);
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (Map<String, Object> row : rows) out.add(templateRow(row));
+        return out;
+    }
+
+    static Map<String, Object> templateRow(Map<String, Object> row) {
+        long pcv = Convert.toLong(row.get("publishedConfigVersion"), 0L);
+        int status = Convert.toInt(row.get("status"), 0);
+        boolean draft = Convert.toInt(row.get("isDraft"), 0) == 1;
+        String reviewState = draft ? "DRAFT" : status == 2 ? "REJECTED" : pcv > 0 && status == 1 ? "PUBLISHED" : "PENDING";
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("topicId", Convert.toLong(row.get("topicId"), null));
+        m.put("title", row.get("title"));
+        m.put("cityCode", row.get("cityCode"));
+        m.put("coverUrl", row.get("coverUrl"));
+        m.put("origin", row.get("origin"));
+        m.put("allowForks", Convert.toInt(row.get("allowFork"), 1) != 0);
+        m.put("reviewState", reviewState);
+        m.put("rejectReason", "REJECTED".equals(reviewState) ? row.get("reason") : null);
+        m.put("published", pcv > 0);
+        m.put("forkedFromTopicId", Convert.toLong(row.get("forkedFromTopicId"), null));
+        if (row.containsKey("authorMemberId")) m.put("authorMemberId", Convert.toLong(row.get("authorMemberId"), null));
+        m.put("createdAt", isoUtc(row.get("createTime")));
+        return m;
+    }
+
+    private static long number(Map<String, Object> row, String key) {
+        return row == null ? 0L : Convert.toLong(row.get(key), 0L);
+    }
+
     // ───────────────────────── helpers ─────────────────────────
 
     private Map<String, Object> walkRow(TrackDraft d) {
@@ -309,8 +548,14 @@ public class CreatorTemplateService {
         return version;
     }
 
-    public static String isoUtc(Date date) {
-        return date == null ? null : DateTimeFormatter.ISO_INSTANT.format(date.toInstant().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+    public static String isoUtc(Object value) {
+        java.time.Instant instant;
+        if (value instanceof Date) instant = ((Date) value).toInstant();
+        else if (value instanceof java.time.LocalDateTime)
+            instant = ((java.time.LocalDateTime) value).atZone(java.time.ZoneId.systemDefault()).toInstant();
+        else if (value instanceof java.time.OffsetDateTime) instant = ((java.time.OffsetDateTime) value).toInstant();
+        else return null;
+        return DateTimeFormatter.ISO_INSTANT.format(instant.truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
     }
 
     private static List<List<Double>> toPairs(List<Wgs84Point> points) {

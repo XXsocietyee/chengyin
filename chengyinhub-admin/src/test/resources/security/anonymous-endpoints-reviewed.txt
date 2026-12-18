@@ -21,6 +21,8 @@ POST /api/club/post/list  ApiClubController#postList | guest browsing of public 
 POST /api/club/topics  ApiClubController#topics | guest browsing of public clubs (owner decision 2026-11-05); guest gate in handler
 POST /api/config/features  ApiConfigController#features | public service status / feature flags / user agreement text
 POST /api/content-sec/callback  ApiContentSecurityController#onResult | payment/content-security/IAP callback: caller is WeChat/Apple; handler verifies signature or token before acting
+POST /api/creator/fork/credits  ApiCreatorCenterController#forkCredits | public content read for guests: published mini-template credit chain only; drafts 404 unless owner; behind feature.flag.miniTemplate
+POST /api/creator/stats  ApiCreatorCenterController#stats | public creator page counts (published only); drafts counted only for the owner; behind feature.flag.miniTemplate
 POST /api/creativesquare/info  ApiCreativeSquareController#retiredPostReads | retired; returns a fixed retirement response
 POST /api/creativesquare/list  ApiCreativeSquareController#retiredPostReads | retired; returns a fixed retirement response
 POST /api/merchant/reviews/public  ApiMerchantReviewController#publicList | public content read for guests (catalogue, detail, reviews, community feeds)

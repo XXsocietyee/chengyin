@@ -15,6 +15,7 @@ import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.ICreatorCenterService;
 import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
 import com.chengyinhub.business.service.support.TopicLocationContract;
+import com.chengyinhub.common.annotation.Anonymous;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
@@ -52,6 +53,7 @@ public class ApiCreatorCenterController extends BaseController {
     static final String FLAG_KEY = "feature.flag.miniTemplate";
     static final String OP_SUBMIT = "MINI_TEMPLATE_SUBMIT";
     static final String OP_WALK_SAVE = "CREATOR_WALK_SAVE";
+    static final String OP_FORK = "MINI_TEMPLATE_FORK";
 
     @Autowired
     private ICreatorCenterService creatorCenterService;
@@ -265,6 +267,57 @@ public class ApiCreatorCenterController extends BaseController {
         return guarded(memberId -> success(creatorTemplateService.walkToMini(memberId, trackDraftId(body))));
     }
 
+    // ───────────────────────── 复刻与署名 ─────────────────────────
+
+    @Operation(summary = "复刻迷你模板到我的城市(经既有采用复制链)")
+    @PostMapping("/fork")
+    public AjaxResult fork(@RequestBody(required = false) Map<String, Object> body) {
+        return guarded(memberId -> {
+            Long sourceTopicId = Convert.toLong(body == null ? null : body.get("sourceTopicId"), null);
+            String targetCityCode = body == null || body.get("targetCityCode") == null
+                    ? null : String.valueOf(body.get("targetCityCode"));
+            String requestId = body == null || body.get("requestId") == null ? null : String.valueOf(body.get("requestId")).trim();
+            if (requestId == null || requestId.isEmpty()) return new AjaxResult(400, "缺少 requestId");
+            if (authorWriteReceipts == null) return error("请求暂不可用");
+            Map<String, Object> input = new java.util.TreeMap<>();
+            input.put("sourceTopicId", sourceTopicId);
+            input.put("targetCityCode", targetCityCode);
+            return authorWriteReceipts.execute(memberId, OP_FORK, requestId, input,
+                    () -> success(creatorTemplateService.fork(memberId, sourceTopicId, targetCityCode, requestId)));
+        });
+    }
+
+    @Operation(summary = "署名链与运行城市(游客可读已发布)")
+    @Anonymous
+    @PostMapping("/fork/credits")
+    public AjaxResult forkCredits(@RequestBody(required = false) Map<String, Object> body) {
+        return guardedViewer(viewer -> success(creatorTemplateService.credits(viewer,
+                Convert.toLong(body == null ? null : body.get("topicId"), null))));
+    }
+
+    // ───────────────────────── 创作者页 ─────────────────────────
+
+    @Operation(summary = "创作者页统计(游客可读公开数)")
+    @Anonymous
+    @PostMapping("/stats")
+    public AjaxResult stats(@RequestBody(required = false) Map<String, Object> body) {
+        return guardedViewer(viewer -> {
+            Long memberId = Convert.toLong(body == null ? null : body.get("memberId"), null);
+            if (memberId == null) {
+                if (viewer == null) return new AjaxResult(401, "请先登录");
+                memberId = viewer;
+            }
+            return success(creatorTemplateService.stats(viewer, memberId));
+        });
+    }
+
+    @Operation(summary = "我的模板 / 复刻自我")
+    @PostMapping("/templates")
+    public AjaxResult templates(@RequestBody(required = false) Map<String, Object> body) {
+        return guarded(memberId -> success(creatorTemplateService.templates(memberId,
+                body == null || body.get("tab") == null ? null : String.valueOf(body.get("tab")))));
+    }
+
     // ───────────────────────── helpers ─────────────────────────
 
     interface MemberAction {
@@ -285,6 +338,27 @@ public class ApiCreatorCenterController extends BaseController {
         if (memberId == null || memberId <= 0) return new AjaxResult(401, "请先登录");
         try {
             return action.run(memberId);
+        } catch (ServiceException e) {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        } catch (IllegalArgumentException e) {
+            return new AjaxResult(400, e.getMessage());
+        }
+    }
+
+    /** 游客可读口:开关照旧生效;viewer 为 null 表示未登录,由业务层决定可见范围。 */
+    AjaxResult guardedViewer(MemberAction action) {
+        if (!featureOn()) {
+            return new AjaxResult(404, "功能未开放", Collections.singletonMap("feature", "miniTemplate"));
+        }
+        Long viewer;
+        try {
+            viewer = getAppUserId();
+        } catch (Exception e) {
+            viewer = null;
+        }
+        if (viewer != null && viewer <= 0) viewer = null;
+        try {
+            return action.run(viewer);
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
         } catch (IllegalArgumentException e) {
