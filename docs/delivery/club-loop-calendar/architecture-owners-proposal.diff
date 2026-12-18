@@ -1,0 +1,90 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index a4d2deb..4a58190 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -224,6 +224,74 @@
+           "com.chengyinhub.web.controller.api.ApiClubRoleController"
+         ]
+       },
++      {
++        "id": "BC_CLUB_EVENT_API",
++        "module": "chengyinhub-admin",
++        "members": [
++          "com.chengyinhub.web.controller.api.ApiClubEventRsvpController"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubController"
++        ]
++      },
++      {
++        "id": "BC_CLUB_EVENT",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.IClubEventRsvpService",
++          "com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubEventRsvpController"
++        ]
++      },
++      {
++        "id": "BC_CLUB_EVENT_STORAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.mapper.ClubEventRsvpMapper"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"
++        ],
++        "allowed_consumers": [
++          "com.chengyinhub.business.service.impl.ClubEventRsvpServiceImpl"
++        ]
++      },
++      {
++        "id": "BC_CLUB_CALENDAR_API",
++        "module": "chengyinhub-admin",
++        "members": [
++          "com.chengyinhub.web.controller.api.ApiClubCalendarFeedController"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubCalendarController"
++        ]
++      },
++      {
++        "id": "BC_CLUB_CALENDAR",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.IClubCalendarFeedService",
++          "com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiClubCalendarFeedController"
++        ]
++      },
++      {
++        "id": "BC_CLUB_CALENDAR_STORAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.mapper.ClubCalendarFeedMapper"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl"
++        ],
++        "allowed_consumers": [
++          "com.chengyinhub.business.service.impl.ClubCalendarFeedServiceImpl"
++        ]
++      },
+       {
+         "id": "M_API_MEMBER_ACCOUNT",
+         "module": "chengyinhub-admin",
+@@ -2310,6 +2378,10 @@
+       }
+     ],
+     "allowed_directions": [
++      ["BC_CLUB_EVENT_API", "BC_CLUB_EVENT"],
++      ["BC_CLUB_EVENT", "BC_CLUB_EVENT_STORAGE"],
++      ["BC_CLUB_CALENDAR_API", "BC_CLUB_CALENDAR"],
++      ["BC_CLUB_CALENDAR", "BC_CLUB_CALENDAR_STORAGE"],
+       ["M_AUTHOR_WRITE_RECEIPT_API", "M_AUTHOR_WRITE_RECEIPT"],
+       ["M_AUTHOR_WRITE_RECEIPT", "M_AUTHOR_WRITE_RECEIPT_STORAGE"],
+       ["CR_EXTERNAL_GAME_API", "CR_EXTERNAL_GAME"],
