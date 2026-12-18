@@ -8,6 +8,10 @@ Contract for the iOS lanes. Prototype: `chein-app` branch `proto/bets-clubs-crea
   below answers `404`. Clients read `clubRsvp` from `POST /api/config/features`.
 - **Scope:** club events are `cms_activity` rows with `club_id` set. Series occurrences (`club_event_occurrence`)
   are ordinary activities here.
+- **Visibility:** the same rule as the existing club month calendar (`ClubCalendarMapper`). The activity must be
+  approved and published, its parent topic must be live, and a members-only topic (`clubMemberOnlyGate`) is visible
+  only to members, the author and paid registrants. Anything that fails this is `404 EVENT_NOT_FOUND`, including for
+  anonymous link visitors. Club governors also see unpublished events through the read endpoints.
 - **What an RSVP is:** a reply only. It doesn't hold a seat or issue a ticket. Paid meetups still use the existing
   registration and order flow, and full events still use the existing waitlist (`club_event_waitlist`).
 - **Envelope:** the usual `AjaxResult`: `{"code":200,"msg":"操作成功","data":{…}}`. On errors `code` is the HTTP-like
