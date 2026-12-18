@@ -1,7 +1,7 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.domain.PlayArriveReading;
-import com.chengyinhub.business.mapper.PlayArriveReadingMapper;
+import com.chengyinhub.business.mapper.PlayArriveGuardLogMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +21,7 @@ public class ArriveLocationReadingRecorder
     private static final Logger logger = LoggerFactory.getLogger(ArriveLocationReadingRecorder.class);
 
     @Autowired
-    private PlayArriveReadingMapper readingMapper;
+    private PlayArriveGuardLogMapper readingMapper;
 
     public void record(Long memberId, Long activityId, Long topicId, Long nodeId,
                        Double accuracyM, Long locationAtMillis, ArrivalClientSignals signals)

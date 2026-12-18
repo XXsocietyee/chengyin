@@ -1,15 +1,19 @@
 package com.chengyinhub.business.mapper;
 
 import com.chengyinhub.business.domain.PlayArriveGuardLog;
+import com.chengyinhub.business.domain.PlayArriveReading;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.Date;
 import java.util.List;
 
 /**
- * O-01 /arrive 位置守卫留痕。只在守卫开关非 off 时被调用;off 时不读不写此表。
+ * O-01 /arrive 位置守卫留痕。play_arrive_guard_log 只在守卫开关非 off 时被读写;
+ * play_arrive_reading(L05 端上定位读数)与开关无关,唯一写入方是 ArriveLocationReadingRecorder。
  */
 public interface PlayArriveGuardLogMapper {
+    int insertReading(PlayArriveReading reading);
+
     /** Exact original actor only; null/invalid parameters yield no row. No latest/current-run fallback. */
     PlayArriveGuardLog selectByIdAndMemberId(@Param("id") Long id, @Param("memberId") Long memberId);
 

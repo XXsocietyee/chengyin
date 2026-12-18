@@ -1,7 +1,7 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.domain.PlayArriveReading;
-import com.chengyinhub.business.mapper.PlayArriveReadingMapper;
+import com.chengyinhub.business.mapper.PlayArriveGuardLogMapper;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -63,7 +63,7 @@ class ArrivalClientSignalsTest
     @Test
     void recorderStoresReadingWithoutPlayerCoordinates()
     {
-        PlayArriveReadingMapper mapper = mock(PlayArriveReadingMapper.class);
+        PlayArriveGuardLogMapper mapper = mock(PlayArriveGuardLogMapper.class);
         ArriveLocationReadingRecorder recorder = new ArriveLocationReadingRecorder();
         ReflectionTestUtils.setField(recorder, "readingMapper", mapper);
 
@@ -84,7 +84,7 @@ class ArrivalClientSignalsTest
     @Test
     void recorderKeepsUnreportedSignalsNullAndSwallowsStorageFailure()
     {
-        PlayArriveReadingMapper mapper = mock(PlayArriveReadingMapper.class);
+        PlayArriveGuardLogMapper mapper = mock(PlayArriveGuardLogMapper.class);
         when(mapper.insertReading(any())).thenThrow(new IllegalStateException("table missing"));
         ArriveLocationReadingRecorder recorder = new ArriveLocationReadingRecorder();
         ReflectionTestUtils.setField(recorder, "readingMapper", mapper);

@@ -40,6 +40,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          #{verdict}, #{reasonCode}, #{detail}, #{createdAt})
     </insert>
 
+    <insert id="insertReading" parameterType="com.chengyinhub.business.domain.PlayArriveReading"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into play_arrive_reading
+        (member_id, activity_id, topic_id, node_id, accuracy_m, location_at, is_simulated, coord_system, created_at)
+        values
+        (#{memberId}, #{activityId}, #{topicId}, #{nodeId}, #{accuracyM}, #{locationAt}, #{isSimulated},
+         #{coordSystem}, #{createdAt})
+    </insert>
+
     <select id="selectLastEvaluated" resultMap="PlayArriveGuardLogResult">
         select <include refid="guardColumns"/>
         from play_arrive_guard_log
