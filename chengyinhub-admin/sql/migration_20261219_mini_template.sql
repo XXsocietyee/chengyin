@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS creator_template_lineage (
     KEY idx_creator_lineage_member (member_id, create_time),
     KEY idx_creator_lineage_root (root_topic_id),
     KEY idx_creator_lineage_parent (forked_from_topic_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='创作者迷你模板血缘与复刻开关(内容仍在 cms_topic)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='创作者迷你模板血缘与复刻开关(内容仍在 cms_topic)';
 
 SET @walk_coord_exists := (SELECT COUNT(*) FROM information_schema.columns
     WHERE table_schema = DATABASE() AND table_name = 'track_draft' AND column_name = 'coord_system');
