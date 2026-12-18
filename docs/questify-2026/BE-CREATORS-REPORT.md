@@ -96,9 +96,19 @@ Local checks that are allowed here (Python only): `ci/migration-layout-check.sh`
 pass; the trusted architecture verifier (`bf2c50fa`) run with a simulated push event returns
 `PASS_WITH_REVIEW_ITEMS` with no blockers for both branches.
 
-## CI status
+## CI status (2026-12-18)
 
-Filled in from the PR checks at the end of the run (see the PR pages for the live state).
+- #421 at `20e94589`: every required check is green (backend tests, migration layout/safety, fast gates incl. the
+  trusted architecture gate, mini static, funds IT, secret scan).
+- #427 at `ab850de7` (code identical to this report's commit apart from this file): all checks green.
+- New test classes confirmed in the backend logs, all 0 failures: MiniTemplateChapterFlowTest (1),
+  MiniTemplateCompilerTest (8), WalkTrackSimplifierTest (4), CreatorTemplateServiceTest (7), ApiCreatorMiniTemplateTest (6),
+  ApiTrackControllerWalkRowGuardTest (3), CreatorForkAndStatsTest (6), ApiCreatorForkStatsTest (3); updated
+  NpcFeatureFlagsTest (11) and AnonymousEndpointReviewTest (3) pass.
+- Fixed along the way: explicit `COLLATE` on the new table (collation gate); dropped the use of
+  `AuthorWriteReceiptService` (trusted compiled-reference verifier `EXACT_STORAGE_PORT_CONSUMER`); merged `master`
+  after it moved mid-run (architecture gate needs the event base to equal the synthetic merge parent).
+- Both PRs remain **drafts**; merging needs the owner. Merge order: #421 first, then #427.
 
 ## Open questions / proposals for root and the owner
 
