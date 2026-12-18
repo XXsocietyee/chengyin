@@ -1,0 +1,57 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -2307,6 +2307,42 @@
+         "members": ["com.chengyinhub.business.mapper.CmsPromoCodeMapper"],
+         "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsPromoCodeService", "com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
+         "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"]
++      },
++      {
++        "id": "BC_LEGEND_API",
++        "module": "chengyinhub-admin",
++        "members": [
++          "com.chengyinhub.web.controller.api.ApiLocalLegendController"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.ILocalLegendService",
++          "com.chengyinhub.business.service.impl.LocalLegendServiceImpl"
++        ]
++      },
++      {
++        "id": "BC_LEGEND",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.ILocalLegendService",
++          "com.chengyinhub.business.service.impl.LocalLegendServiceImpl"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.web.controller.api.ApiLocalLegendController"
++        ]
++      },
++      {
++        "id": "BC_LEGEND_STORAGE",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.mapper.LocalLegendMapper"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.ILocalLegendService",
++          "com.chengyinhub.business.service.impl.LocalLegendServiceImpl"
++        ],
++        "allowed_consumers": [
++          "com.chengyinhub.business.service.impl.LocalLegendServiceImpl"
++        ]
+       }
+     ],
+     "allowed_directions": [
+@@ -2859,7 +2895,9 @@
+       ["SUP_TICKET", "SUP_TICKET_PORT"],
+       ["SUP_TICKET", "SUP_TICKET_STORAGE"],
+       ["PROMO_CODE", "PROMO_CODE_PORT"],
+-      ["PROMO_CODE", "PROMO_CODE_STORAGE"]
++      ["PROMO_CODE", "PROMO_CODE_STORAGE"],
++      ["BC_LEGEND_API", "BC_LEGEND"],
++      ["BC_LEGEND", "BC_LEGEND_STORAGE"]
+     ],
+     "exact_directions": [
+       {
