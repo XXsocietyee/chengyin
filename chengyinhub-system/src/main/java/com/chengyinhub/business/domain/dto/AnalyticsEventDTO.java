@@ -114,4 +114,26 @@ public class AnalyticsEventDTO {
     public void setOccurredAt(Date occurredAt) {
         this.occurredAt = occurredAt;
     }
+
+    // be-platform B06 归因字段(可选;feature.flag.platformMetrics 打开时才落库)。
+    /** 内容修订号(主题/模板发布修订) */
+    private Integer revisionNo;
+    /** 本条事件的入口渠道码,覆盖整批默认值 */
+    private String entryChannel;
+
+    public Integer getRevisionNo() {
+        return revisionNo;
+    }
+
+    public void setRevisionNo(Integer revisionNo) {
+        this.revisionNo = revisionNo;
+    }
+
+    public String getEntryChannel() {
+        return entryChannel;
+    }
+
+    public void setEntryChannel(String entryChannel) {
+        this.entryChannel = entryChannel;
+    }
 }

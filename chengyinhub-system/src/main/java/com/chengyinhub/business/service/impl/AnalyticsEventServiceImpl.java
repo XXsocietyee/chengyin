@@ -61,6 +61,13 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
     @Autowired
     private PostGameOutcomeMapper postGameOutcomeMapper;
 
+    /** be-platform B06:归因列只在 feature.flag.platformMetrics 打开时写;单测未注入时视为关闭。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.support.PlatformMetricsFeatureGate platformMetricsFeatureGate;
+
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IPlatformMetricsService platformMetricsService;
+
     /** 数据截止时刻；单测替换为固定时钟。 */
     private Clock clock = Clock.system(ANALYTICS_ZONE);
 
@@ -79,6 +86,11 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
         if (request == null || request.getEvents() == null || request.getEvents().isEmpty()) {
             return 0;
         }
+        boolean attribution = platformMetricsFeatureGate != null && platformMetricsFeatureGate.isEnabled();
+        // 测试快照只增不减:测试包或被标记的账号 ⇒ 1;客户端不能把已标记账号的事件报成真实。
+        Integer testSnapshot = !attribution ? null
+                : (Boolean.TRUE.equals(request.getTestBuild())
+                    || (platformMetricsService != null && platformMetricsService.isExcludedMember(memberId))) ? 1 : 0;
         int accepted = 0;
         for (AnalyticsEventDTO item : request.getEvents()) {
             Date occurredAt = item.getOccurredAt() == null ? new Date() : item.getOccurredAt();
@@ -104,6 +116,9 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
             }
             event.setActorScope(memberId == null ? "ANONYMOUS" : "MEMBER:" + memberId);
             event.setOccurredAt(occurredAt);
+            if (attribution) {
+                applyAttribution(event, request, item, testSnapshot);
+            }
             if (isRegistrationOutcome(item.getEventName())) {
                 bindRegistrationFact(memberId, event);
             }
@@ -122,6 +137,23 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
             accepted++;
         }
         return accepted;
+    }
+
+    /** 归因字段已由接口层校验;这里只做同一口径的归一,单条事件的入口渠道覆盖整批默认值。 */
+    static void applyAttribution(BizEventLog event, AnalyticsBatchDTO request, AnalyticsEventDTO item,
+                                 Integer testSnapshot) {
+        event.setPlatform(com.chengyinhub.business.service.support.AnalyticsAttribution
+                .normalizePlatform(request.getPlatform()));
+        event.setAppVersion(com.chengyinhub.business.service.support.AnalyticsAttribution
+                .normalizeAppVersion(request.getAppVersion()));
+        event.setRegion(com.chengyinhub.business.service.support.AnalyticsAttribution
+                .normalizeRegion(request.getRegion()));
+        String channel = com.chengyinhub.business.service.support.AnalyticsAttribution
+                .normalizeEntryChannel(item.getEntryChannel());
+        event.setEntryChannel(channel != null ? channel : com.chengyinhub.business.service.support.AnalyticsAttribution
+                .normalizeEntryChannel(request.getEntryChannel()));
+        event.setRevisionNo(item.getRevisionNo());
+        event.setIsTestAccount(testSnapshot);
     }
 
     private boolean isRegistrationOutcome(String eventName) {

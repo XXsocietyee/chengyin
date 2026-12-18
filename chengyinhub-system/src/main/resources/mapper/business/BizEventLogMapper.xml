@@ -76,6 +76,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="actorScope != null">actor_scope,</if>
             <if test="occurredAt != null">occurred_at,</if>
             <if test="createTime != null">create_time,</if>
+            <if test="platform != null">platform,</if>
+            <if test="appVersion != null">app_version,</if>
+            <if test="region != null">region,</if>
+            <if test="revisionNo != null">revision_no,</if>
+            <if test="entryChannel != null">entry_channel,</if>
+            <if test="isTestAccount != null">is_test_account,</if>
         </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="eventName != null">#{eventName},</if>
@@ -92,6 +98,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="actorScope != null">#{actorScope},</if>
             <if test="occurredAt != null">#{occurredAt},</if>
             <if test="createTime != null">#{createTime},</if>
+            <if test="platform != null">#{platform},</if>
+            <if test="appVersion != null">#{appVersion},</if>
+            <if test="region != null">#{region},</if>
+            <if test="revisionNo != null">#{revisionNo},</if>
+            <if test="entryChannel != null">#{entryChannel},</if>
+            <if test="isTestAccount != null">#{isTestAccount},</if>
         </trim>
     </insert>
 
