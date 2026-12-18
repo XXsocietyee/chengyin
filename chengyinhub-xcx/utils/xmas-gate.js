@@ -1,6 +1,5 @@
 // 圣诞颂歌的时间与城市(主包,票夹 / 首页 / 游玩页 / 城市页共用,纯函数)。
-// 业主 2026-12-13:先开售(开售时间在服务端),游戏 12 月 15 日 00:00(北京时间)才开;没到时票夹「开始游戏」置灰并倒计时。
-// 同日:21:00 以后走完多一段「钟敲十二下」;平安夜 21:00 全国一起听钟声。(结局不按时间锁:活动 12.15–1.5,大多白天走)
+// 12-13:游戏 12 月 15 日 00:00(北京时间)开;21:00 后多一段钟声
 const OPEN_AT = Date.UTC(2026, 11, 14, 16); // 2026-12-15 00:00 +08:00
 const MIN = 9920001, MAX = 9923100; // 与 pages/play/utils/xmas-topics.js 同一段 id,主题号每条路线隔 100
 const NIGHT_HOUR = 21;
@@ -36,7 +35,7 @@ function light(page, run, nodes) {
 }
 const BELL_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/audio/bell-eve.mp3';   // 公有领域录音
 const BELL_KEY = 'cy_xmas_bell_day';
-/** 平安夜 21:00:正在走圣诞颂歌的人一起听见钟声。每台手机一年一次;关了背景音乐只出字 */
+/** 平安夜 21:00 一起听钟声,每台手机一年一次 */
 function bell(toast, sound, date) {
   const d = date || new Date();
   if (!bellTime(d)) return;

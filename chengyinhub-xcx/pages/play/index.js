@@ -5111,6 +5111,7 @@ Page({
       if (getCurrentPages().length > 1) wx.navigateBack();
       else wx.reLaunch({ url: ticketWalletUrl(this.data.topicId) });
     });
+    playBoot.leaveAgain(this);
   },
 
   // ---------- 数据 ----------

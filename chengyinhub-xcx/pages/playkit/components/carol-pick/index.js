@@ -10,6 +10,7 @@ const { haptic } = require('../../../../utils/motion.js');
 
 const GAP_MS = 700;   // 一张收回去以后,下一张隔一会儿再弹
 const SPACE_MS = 25000;   // 1.06 走查:章首连弹三张 —— 两张拾得之间至少隔这么久(钥匙不等)
+const KEY_SPACE_MS = 8000;
 const WALK_STEP_M = 20;
 
 Component({
@@ -62,7 +63,8 @@ Component({
       if (this.data.busy || this._saving || this.data.show || this.data.cur) return;
       if (this.data.waiting) { this.triggerEvent('drain'); return; }
       const it = this._ready, head = it ? it.id : (this._queue || [])[0], wait = (this._quietTill || 0) - Date.now();
-      if (head && head !== 'key' && wait > 0) { clearTimeout(this._gt); this._gt = setTimeout(() => this._next(), wait); return; }
+      const hold = head === 'key' ? Math.min(wait, KEY_SPACE_MS) : wait;   // 1.06 安卓走查:第 5 件和钥匙紧挨着弹 —— 钥匙也隔一会儿,只是短些(结局开门前一定到)
+      if (head && hold > 0) { clearTimeout(this._gt); this._gt = setTimeout(() => this._next(), hold); return; }
       if (it) {
         this._ready = null;
         this.triggerEvent('overlay', { active: true });

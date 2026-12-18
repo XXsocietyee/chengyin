@@ -5,6 +5,7 @@ const C = require('../../utils/carol-items.js');
 
 const STORE_KEY = 'cy_carol_trees_v1';
 const SEEN_KEY = 'cy_carol_trees_seen_v1';
+const AREA_NAME_KEY = 'cy_carol_area_name_v1';
 const AREA_KEY = 'cy_carol_area_v1';
 // 2026-12-18 业主:一城一票,开局选一带、随时可换(与服务端 XmasCardClaimApplication.CITY_AREAS 同组;同城几个区域拍的都算)
 const CITY_AREAS = [
@@ -19,7 +20,7 @@ function areasOf(topicId) {
 }   // 每局选的那一带(只是指引;同城几个区域拍的都算)
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
-const DEFAULT_PRIZE = '集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城瘾」参加千元抽奖（1 月 3 日抽出 1 位）';
+const DEFAULT_PRIZE = '集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城⁠瘾」参加千元抽奖（1 月 3 日抽出 1 位）';
 // 2026-12-18 业主:每条路线都找 5 棵圣诞树(任意圣诞树都算,须在本路线这一带现场拍),集齐 + 走完 = 参加千元抽奖
 const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: TREE_ART, look: '' }));
 
@@ -138,6 +139,9 @@ Component({
       const all = readMap(AREA_KEY);
       all[this._scopeKey()] = a.topicId;
       writeMap(AREA_KEY, all);
+      const names = readMap(AREA_NAME_KEY);   // 1.06 安卓走查:收尾纪念卡写玩家选的这一带(pages/play/utils/xmas-play.js 读同一键)
+      names[this._scopeKey()] = a.name;
+      writeMap(AREA_NAME_KEY, names);
       this.setData({ areaIdx: i, areaName: a.name, areaOpen: false });
     },
     _scopeKey() { return String(this.data.routeSessionId || this.data.topicId || this.data.city || 'sh'); },
