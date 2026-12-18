@@ -70,11 +70,18 @@ public class ApiTrackController extends BaseController {
             if (old == null || OwnershipUtils.notOwner(old.getMemberId(), memberId)) {
                 return error("无权操作");
             }
+            if (old.isWalk()) {
+                // 以走代编行受独立定位授权与服务端抽稀约束,不能经旧口直接改写几何
+                return error("请在以走代编中操作");
+            }
             draft.setUpdatedAt(now);
             trackDraftMapper.updateTrackDraft(draft);
             return AjaxResult.success("已保存", draft.getId());
         }
         draft.setMemberId(memberId);
+        // 旧口只建旧 M8 行:来源/坐标系不由客户端声明(insertTrackDraft 也不写这两列)
+        draft.setSource(null);
+        draft.setCoordSystem(null);
         if (draft.getStatus() == null) {
             draft.setStatus(0); // 草稿
         }
@@ -112,6 +119,9 @@ public class ApiTrackController extends BaseController {
         }
         if (OwnershipUtils.notOwner(d.getMemberId(), memberId)) {
             return error("无权操作");
+        }
+        if (d.isWalk()) {
+            return error("请在以走代编中操作");
         }
 
         // 停靠点 → 节点;抽稀轨迹 → 章节 routeGeometry;默认 1 章
@@ -180,6 +190,11 @@ public class ApiTrackController extends BaseController {
         }
         if (OwnershipUtils.notOwner(d.getMemberId(), memberId)) {
             return error("无权操作");
+        }
+        if (d.isWalk()) {
+            // 以走代编行删除 = 清空几何(定位历史可删除),与 /api/creator/walk/delete 同一条语句
+            trackDraftMapper.purgeWalkDraft(draftId, memberId);
+            return AjaxResult.success("已删除");
         }
         TrackDraft upd = new TrackDraft();
         upd.setId(draftId);
