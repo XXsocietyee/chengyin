@@ -220,14 +220,14 @@ public class RecapService {
         List<Long> memberIds;
         if ("CLUB".equals(groupType)) {
             group = groupId == null ? null : mapper.selectClubForMember(groupId, viewerId);
-            memberIds = group == null ? List.of() : mapper.selectClubMemberIds(groupId, CREW_MEMBER_LIMIT * 4);
+            memberIds = group == null || group.isEmpty() ? List.of() : mapper.selectClubMemberIds(groupId, CREW_MEMBER_LIMIT * 4);
         } else if ("TEAM".equals(groupType)) {
             group = groupId == null ? null : mapper.selectTeamForMember(groupId, viewerId);
-            memberIds = group == null ? List.of() : mapper.selectTeamMemberIds(groupId, CREW_MEMBER_LIMIT);
+            memberIds = group == null || group.isEmpty() ? List.of() : mapper.selectTeamMemberIds(groupId, CREW_MEMBER_LIMIT);
         } else {
             throw new RecapException("BAD_REQUEST", "分组类型只能是 CLUB 或 TEAM");
         }
-        if (group == null) throw new RecapException("NOT_FOUND", "没有找到这个分组");
+        if (group == null || group.isEmpty()) throw new RecapException("NOT_FOUND", "没有找到这个分组");
 
         List<Long> sharing = new ArrayList<>();
         for (Long id : memberIds) {

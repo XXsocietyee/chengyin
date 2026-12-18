@@ -179,6 +179,7 @@ class RecapServiceTest {
     @Test
     @SuppressWarnings("unchecked")
     void crewDiaryShowsOnlyConsentingMembersAndRequiresMembership() {
+        when(mapper.selectClubForMember(12L, ME)).thenReturn(null);
         assertEquals("NOT_FOUND", assertThrows(RecapException.class,
                 () -> service.crew(ME, "CLUB", 12L, "2026-W50")).getErrorCode(), "不是成员看不到");
         assertEquals("BAD_REQUEST", assertThrows(RecapException.class,
