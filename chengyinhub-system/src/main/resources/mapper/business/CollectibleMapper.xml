@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- bet ② 扫码收藏品。Druid wall 开着:SQL 体内不写注释、不写 BINARY 比较、不用 FOR UPDATE OF。 -->
+<mapper namespace="com.chengyinhub.business.mapper.CollectibleMapper">
+
+ <sql id="itemColumns">
+  i.id, i.merchant_id as merchantId, i.created_by_member_id as createdByMemberId, i.request_id as requestId,
+  i.name, i.story, i.rarity, i.variant_of_item_id as variantOfItemId,
+  i.window_start_utc as windowStartUtc, i.window_end_utc as windowEndUtc,
+  i.hidden_rule_json as hiddenRuleJson, i.hidden_hint as hiddenHint, i.hidden_switch_on as hiddenSwitchOn,
+  i.time_zone as timeZone, i.city_name as cityName, i.district_name as districtName,
+  i.lat, i.lng, i.coord_system as coordSystem, i.radius_m as radiusM, i.shop_code as shopCode,
+  i.model_asset_id as modelAssetId, i.model_format as modelFormat, i.thumbnail_asset_id as thumbnailAssetId,
+  i.status, i.review_reason as reviewReason, i.collector_seq as collectorSeq, i.version,
+  i.submitted_at_utc as submittedAtUtc, i.live_at_utc as liveAtUtc, i.retired_at_utc as retiredAtUtc,
+  i.created_at_utc as createdAtUtc, i.updated_at_utc as updatedAtUtc
+ </sql>
+
+ <sql id="publicColumns">
+  <include refid="itemColumns"/>,
+  mm.name as merchantName, mm.address as merchantAddress,
+  f.id as findId, f.collector_no as collectorNo, f.found_at_utc as foundAtUtc,
+  ma.review_state as modelReviewState, ta.review_state as thumbnailReviewState
+ </sql>
+
+ <sql id="publicJoins">
+  join app_media_asset ma on ma.id = i.model_asset_id and ma.review_state = 'APPROVED'
+  join app_media_asset ta on ta.id = i.thumbnail_asset_id and ta.review_state = 'APPROVED'
+  left join mms_merchant mm on mm.id = i.merchant_id
+  left join member_collectible f on f.item_id = i.id and f.member_id = #{memberId}
+ </sql>
+
+ <insert id="insertItem" parameterType="com.chengyinhub.business.domain.CollectibleItem" useGeneratedKeys="true" keyProperty="id">
+  insert into merchant_collectible_item(merchant_id, created_by_member_id, request_id, name, story, rarity,
+   variant_of_item_id, window_start_utc, window_end_utc, hidden_rule_json, hidden_hint, hidden_switch_on,
+   time_zone, city_name, district_name, lat, lng, coord_system, radius_m, shop_code,
+   model_asset_id, model_format, thumbnail_asset_id, status, collector_seq, version, created_at_utc, updated_at_utc)
+  values(#{merchantId}, #{createdByMemberId}, #{requestId}, #{name}, #{story}, #{rarity},
+   #{variantOfItemId}, #{windowStartUtc}, #{windowEndUtc}, #{hiddenRuleJson}, #{hiddenHint}, 0,
+   #{timeZone}, #{cityName}, #{districtName}, #{lat}, #{lng}, 'WGS84', #{radiusM}, #{shopCode},
+   #{modelAssetId}, #{modelFormat}, #{thumbnailAssetId}, 'DRAFT', 0, 0, #{createdAtUtc}, #{updatedAtUtc})
+ </insert>
+
+ <select id="selectItem" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="itemColumns"/> from merchant_collectible_item i where i.id = #{id}
+ </select>
+
+ <select id="selectItemForUpdate" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false" flushCache="true">
+  select <include refid="itemColumns"/> from merchant_collectible_item i where i.id = #{id} for update
+ </select>
+
+ <select id="selectByRequestId" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="itemColumns"/> from merchant_collectible_item i
+  where i.merchant_id = #{merchantId} and i.request_id = #{requestId}
+ </select>
+
+ <select id="selectByMerchant" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="itemColumns"/>,
+   ma.review_state as modelReviewState, ta.review_state as thumbnailReviewState
+  from merchant_collectible_item i
+  left join app_media_asset ma on ma.id = i.model_asset_id
+  left join app_media_asset ta on ta.id = i.thumbnail_asset_id
+  where i.merchant_id = #{merchantId}
+  order by case when i.status = 'RETIRED' then 1 else 0 end, i.id desc
+  limit 50
+ </select>
+
+ <select id="countActiveByMerchant" resultType="int" useCache="false">
+  select count(*) from merchant_collectible_item where merchant_id = #{merchantId} and status &lt;&gt; 'RETIRED'
+ </select>
+
+ <update id="updateDraft" parameterType="com.chengyinhub.business.domain.CollectibleItem">
+  update merchant_collectible_item
+  set name = #{name}, story = #{story}, rarity = #{rarity}, variant_of_item_id = #{variantOfItemId},
+      window_start_utc = #{windowStartUtc}, window_end_utc = #{windowEndUtc},
+      hidden_rule_json = #{hiddenRuleJson}, hidden_hint = #{hiddenHint},
+      time_zone = #{timeZone}, city_name = #{cityName}, district_name = #{districtName},
+      lat = #{lat}, lng = #{lng}, coord_system = 'WGS84', radius_m = #{radiusM},
+      model_asset_id = #{modelAssetId}, model_format = #{modelFormat}, thumbnail_asset_id = #{thumbnailAssetId},
+      status = 'DRAFT', review_reason = null, version = version + 1, updated_at_utc = #{updatedAtUtc}
+  where id = #{id} and merchant_id = #{merchantId} and version = #{version} and status in ('DRAFT', 'REJECTED')
+ </update>
+
+ <update id="transition">
+  update merchant_collectible_item
+  set status = #{toStatus}, version = version + 1, updated_at_utc = #{now},
+      review_reason = #{reason}
+      <if test="toStatus == 'REVIEW'">, submitted_at_utc = #{now}</if>
+      <if test="toStatus == 'LIVE'">, live_at_utc = coalesce(live_at_utc, #{now})</if>
+      <if test="toStatus == 'RETIRED'">, retired_at_utc = #{now}</if>
+  where id = #{id} and status = #{fromStatus} and version = #{version}
+  <if test="merchantId != null">and merchant_id = #{merchantId}</if>
+ </update>
+
+ <update id="updateHiddenSwitch">
+  update merchant_collectible_item
+  set hidden_switch_on = #{on}, version = version + 1, updated_at_utc = #{now}
+  where id = #{id} and merchant_id = #{merchantId} and version = #{version}
+    and rarity = 'HIDDEN' and status in ('DRAFT', 'REVIEW', 'LIVE', 'PAUSED', 'REJECTED')
+ </update>
+
+ <update id="updateShopCode">
+  update merchant_collectible_item
+  set shop_code = #{shopCode}, version = version + 1, updated_at_utc = #{now}
+  where id = #{id} and merchant_id = #{merchantId} and version = #{version} and status &lt;&gt; 'RETIRED'
+ </update>
+
+ <select id="selectAffectedByAsset" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="itemColumns"/> from merchant_collectible_item i
+  where (i.model_asset_id = #{assetId} or i.thumbnail_asset_id = #{assetId})
+    and i.status in ('REVIEW', 'LIVE', 'PAUSED')
+ </select>
+
+ <select id="selectMerchantCounts" resultType="java.util.HashMap" useCache="false">
+  select item_id as itemId, count(*) as finds,
+         sum(case when found_at_utc &gt;= #{since} then 1 else 0 end) as weekFinds
+  from member_collectible
+  where merchant_id = #{merchantId}
+  group by item_id
+ </select>
+
+ <select id="selectPublicItem" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="publicColumns"/>
+  from merchant_collectible_item i
+  <include refid="publicJoins"/>
+  where i.id = #{id}
+ </select>
+
+ <select id="selectShopItems" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="publicColumns"/>
+  from merchant_collectible_item i
+  <include refid="publicJoins"/>
+  where i.merchant_id = #{merchantId} and (i.status = 'LIVE' or f.id is not null)
+  order by case i.rarity when 'COMMON' then 0 when 'LIMITED' then 1 else 2 end, i.id
+  limit 20
+ </select>
+
+ <select id="selectCityCollection" resultType="com.chengyinhub.business.domain.CollectibleItem" useCache="false">
+  select <include refid="publicColumns"/>
+  from merchant_collectible_item i
+  <include refid="publicJoins"/>
+  where i.city_name = #{cityName}
+    and (i.status in ('LIVE', 'PAUSED') or f.id is not null)
+    <if test="districtName != null and districtName != ''">and i.district_name = #{districtName}</if>
+  order by case when f.id is null then 1 else 0 end, f.found_at_utc desc, i.id desc
+  limit 300
+ </select>
+
+ <select id="selectCities" resultType="java.util.HashMap" useCache="false">
+  select i.city_name as cityName,
+         sum(case when i.status in ('LIVE', 'PAUSED') then 1 else 0 end) as liveCount,
+         sum(case when f.id is not null then 1 else 0 end) as foundCount
+  from merchant_collectible_item i
+  join app_media_asset ma on ma.id = i.model_asset_id and ma.review_state = 'APPROVED'
+  join app_media_asset ta on ta.id = i.thumbnail_asset_id and ta.review_state = 'APPROVED'
+  left join member_collectible f on f.item_id = i.id and f.member_id = #{memberId}
+  where i.status in ('LIVE', 'PAUSED') or f.id is not null
+  group by i.city_name
+  order by foundCount desc, liveCount desc
+  limit 50
+ </select>
+
+ <update id="bumpCollectorSeq">
+  update merchant_collectible_item set collector_seq = collector_seq + 1
+  where id = #{id} and collector_seq = #{expected}
+ </update>
+
+ <insert id="insertFind" parameterType="com.chengyinhub.business.domain.CollectibleFind" useGeneratedKeys="true" keyProperty="id">
+  insert into member_collectible(member_id, item_id, merchant_id, collector_no, proof, found_at_utc,
+   location_consent, found_lat, found_lng, coord_system, request_id)
+  values(#{memberId}, #{itemId}, #{merchantId}, #{collectorNo}, #{proof}, #{foundAtUtc},
+   #{locationConsent}, #{foundLat}, #{foundLng}, #{coordSystem}, #{requestId})
+ </insert>
+
+ <select id="selectFind" resultType="com.chengyinhub.business.domain.CollectibleFind" useCache="false">
+  select id, member_id as memberId, item_id as itemId, merchant_id as merchantId, collector_no as collectorNo,
+         proof, found_at_utc as foundAtUtc, location_consent as locationConsent, found_lat as foundLat,
+         found_lng as foundLng, coord_system as coordSystem, request_id as requestId
+  from member_collectible where member_id = #{memberId} and item_id = #{itemId}
+ </select>
+
+ <delete id="deleteFind">
+  delete from member_collectible where id = #{id} and member_id = #{memberId}
+ </delete>
+
+ <update id="clearFindLocations">
+  update member_collectible set found_lat = null, found_lng = null, coord_system = null, location_consent = 0
+  where member_id = #{memberId} and (location_consent = 1 or found_lat is not null)
+ </update>
+</mapper>
