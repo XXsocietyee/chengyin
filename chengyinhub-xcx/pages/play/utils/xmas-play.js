@@ -228,6 +228,8 @@ function methods() {
         model.topicId = String(d.topicId);
         model.cover = d.topicCover || model.plate;
       }
+      model.who = d.lead && d.lead.exists ? '你们' : '你';
+      model.replay = !!d.carol && !(d.lead && d.lead.exists);   // 能不能再开一局由服务端 replayAllowed 定   // 1.06 业主 B:一个人走写「你」,带队局才写「你们」
       model.bag = d.carolBag;   // 结尾读不到 /items 时用游玩页已有的六格
       this.setData({ xmasFinale: model });
       noteRun({ topicId: String(d.topicId), regId: d.regId ? String(d.regId) : '', chapter: '', done: true });
@@ -358,6 +360,15 @@ function methods() {
           if (c.current()) this.setData({ carolDark: false });
         }, 1200));
       });
+    },
+    /** 1.06 业主 D:收尾页「再玩一次」= 新开一局。走通用重玩:它先重读本局状态,服务端 replayAllowed 为真才开新局,成功后重定向到新局。 */
+    onCarolReplay() {
+      const d = this.data, sid = String((this._routeState || {}).sessionId || '');
+      if (!sid || this._carolReplaying) return;
+      this._carolReplaying = true;
+      this.setData({ themeRecordsState: { topicId: d.topicId, activityId: d.activityId || '', sessionId: sid, replayAllowed: true }, themeRecordsError: '' });
+      Promise.resolve(this.replayThemeSession()).then((ok) => { if (!ok) toast(this.data.themeRecordsError || '这一局暂时不能再玩'); })
+        .catch(() => toast('网络不太好，稍后再试')).then(() => { this._carolReplaying = false; });
     },
     onCarolGold() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.fadeMix(this.data.reducedMotion ? 0 : 5000);

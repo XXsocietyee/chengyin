@@ -2320,6 +2320,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .fx-story__compass { gap: 10rpx; }
 .chfull.is-proto .compass__dist { font-size: 23rpx; line-height: 1; font-weight: 700; letter-spacing: .04em; font-variant-numeric: tabular-nums; color: var(--lk-ink, #F2F2F0); text-shadow: 0 2rpx 12rpx rgba(0,0,0,.5); } /* ds-ok 原型定值 */
 .play.look--paper .chfull.is-proto .compass__dist { text-shadow: none; }
+.chfull.is-proto .compass__dist { margin-top: 8rpx; padding: 6rpx 14rpx; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-bg-rgb, 10,10,10), .78); text-shadow: none; } /* ds-ok 1.06 业主 E:距离字压在正文上读不清 —— 垫一颗外观底色的小胶囊 */
 .chfull.is-proto .hud2 .theme-story-hud { justify-content: flex-end; gap: 15rpx; padding-top: 0; align-self: flex-end; margin-top: 16rpx; } /* proto/read-r7:进度药丸贴着右边一排圆钮(原型 .hud2__r gap 8px),与 42px 圆钮竖直居中 */
 .chfull.is-proto .fx-story__hd:not(.is-kit) { align-items: flex-start; gap: 15rpx; } /* proto/read-r7 原型 .hud2:罗盘与右边圆钮顶对齐,距离字挂在罗盘下面不把圆钮往下推 */
 .chfull.is-proto .fx-story__acts { gap: 15rpx; }
