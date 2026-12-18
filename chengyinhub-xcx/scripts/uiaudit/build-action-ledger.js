@@ -1116,7 +1116,7 @@ const ACTION_VARIANTS = new Map([
   // 2026-11-24 业主:章末不画「继续探索」钮,点故事正文往下走 —— 读到底时就是原 continueChapterStory 那一下;
   // 名字不是角色时 openCastCard 也当正文点一下。没读到底只翻页、刚落定文字不动,都不发请求。
   // 1.06z:AI 拍照审核「打开相机」先走照片处理单独同意(落一条同意记录),同意后才开台面;其余照旧开局
-  ...['openKitStart', 'carolGo'].map((handler) => [`pages/play/index.js:${handler}`, [{
+  ...['openKitStart', 'carolGo', 'onSearchPick', 'goExtTask'].map((handler) => [`pages/play/index.js:${handler}`, [{
     handler,
     requiredRequestsByBranch: {
       'start-game': [{ urlTemplate: '/api/game/session/command', method: 'POST', kind: 'write' }, { urlTemplate: '/api/play/theme/action', method: 'POST', kind: 'write' }],

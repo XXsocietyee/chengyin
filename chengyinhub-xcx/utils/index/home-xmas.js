@@ -25,6 +25,8 @@ const ADS_BASE = config.baseImgUrl + 'home-banners/ads/';
 const ADS = [1, 2, 3, 4].map((n) => ({ src: ADS_BASE + 'a' + n + '.mp4', poster: ADS_BASE + 'a' + n + '.jpg' }));
 
 // 2026-12-10 业主:首页只放能买的城(哈尔滨今年没有确认的树,不上);文字与树数照抄 subpackageJourney/data/xmas-tree-hunt.js(tests/unit/xmas-home-cities.test.js 防漂移)
+// 2026-12-18 业主:不再规定路线,每座城按区域选(区域数 = 原路线数)
+const AREAS = { hk: 4, mo: 3, sz: 2 };
 const CITIES = [
   ['sh', '上海', 3, '静安寺一带自己找树，另藏 5 棵神秘圣诞树', '16:00 出发，天黑后南京西路的橱窗更亮'],
   ['hk', '香港', 14, '中环、铜锣湾、尖沙咀四个区域，选一带自己找树', '17:00 出发，18:00 亮灯后看光影秀'],
@@ -36,7 +38,7 @@ const CITIES = [
   ['qd', '青岛', 5, '香港中路一带自己找树', '15:30 出发，天黑后五四广场一带亮灯'],
   ['tj', '天津', 7, '滨江道金街一带自己找树', '15:00 出发慢慢逛，天黑后金街亮灯'],
   ['xa', '西安', 4, '南门、南大街一带自己找树', '16:30 出发，天黑后南大街灯更亮'],
-].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
+].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], areas: AREAS[c[0]] || 1, blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
 
 const TREE_TOTAL = CITIES.reduce((s, c) => s + c.trees, 0);
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
@@ -58,6 +60,7 @@ function citiesFromCatalog(remote) {
       id: base.id,
       name: r.name || base.name,
       trees,
+      areas: base.areas,
       blurb: base.blurb || r.blurb,   // 2026-12-18 业主:改成区域自己找树,包内一句为准(远端清单还写着旧路线)
       best: r.best || base.best,
       cover: r.cover || base.cover,

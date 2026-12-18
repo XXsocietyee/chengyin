@@ -5865,7 +5865,6 @@ Page({
   // ---------- 卡堆半屏(mode2 决策层):居中标题 + 圆角候选行 + 推荐状态 ----------
   // 距离展示文本(卡堆行大字用,如 "320m"/"1.2km");与 scoreCandidates 内部的中文 reason 文案互不影响、各自独立格式化
   _distText(node) {
-    // 1.06 走查:没有真定位时不再拿「上一站到这一站」充数(同坐标的两站读成 0 米,不在现场也报 241 米)
     if (!node.lat || !node.lng || !this._loc) return '';
     return geo.distanceText(this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng));
   },
@@ -6723,6 +6722,11 @@ Page({
       cardHook: node.cardHook || ''
     }, this._sheetFacts(node)); /* l-play:地点卡玻璃面板的距离 / 步行 / 开放,只写拿得到的 */
     const publishedSheet = this._nodeForSetData(sheetNode);
+    // 圣诞颂歌无地点的站不弹到站卡
+    if (this.data.carol && !node.done && !(node.lat && node.lng) && Number(this.data.mode) !== 2) {
+      this.setData({ 'sheet.node': publishedSheet }, () => this.carolGo());
+      return;
+    }
     this.setData({
       'sheet.show': true, sheetOut: false, 'sheet.node': publishedSheet,
       'sheet.continueText': this.data.allDone ? '查看城市足迹卡' : '前往下一站', sheetShown: this._sheetRollInit(publishedSheet)
@@ -9174,7 +9178,6 @@ Page({
        写法与 app.js 里既有的两处上传一致(attach + isAborted 双守卫)。 */
     const operation = app.createPageBoundOperation();
     operation.onAbort(() => { settle(); });
-    // 1.06z 安卓复查:遮罩层级压过 modal-host,先盖「正在上传」再弹照片处理单独同意,同意框被压在底下永远转圈 —— 同意之后再盖
     const upload = () => { if (!cardMode && !intent.loading) { cyLoading.show('正在上传'); intent.loading = true; } return operation.attach(app.getUploadClient().uploadAll([path], {
       // 组件拍照回调带了真实 size 就交给共享入口按生产 10MB 预检:超限不发起 wxUploadFile,
       // 直接给「压缩/换文件」可操作文案;size 未知(旧组件/拿不到)按 undefined 放行,由服务端拦截。
@@ -10725,7 +10728,7 @@ Page({
   // r2-finish 章节完成卡的「用时」:本局跑表到此刻;读不到就不出这一行(不写 0)。
   _gateElapsed() {
     const sec = this._runElapsedSeconds();
-    if (sec > 0 && this.data.carol) { const m = Math.max(1, Math.round(sec / 60)); return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }   // 1.06z:与收尾页同一种写法,「14:31」读不出是分还是秒
+    if (sec > 0 && this.data.carol) return playBoot.mins(Math.max(1, Math.round(sec / 60)));
     return sec > 0 ? formatElapsed(sec) : '';
   },
   // r2-finish 结算流程(总览 → 排行榜 → 评价 → 分享):只在整局走完的真实局出入口;同一套 runId 口径。

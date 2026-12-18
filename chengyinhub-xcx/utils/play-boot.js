@@ -97,4 +97,7 @@ function scheduleTrees(page) {
   }, 2500);
 }
 
-module.exports = { PARA_STEP, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };
+/** 圣诞颂歌用时:「15 分钟 / 2 小时 5 分」(「0:15」读不出是分还是秒) */
+function mins(m) { return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
+
+module.exports = { PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };

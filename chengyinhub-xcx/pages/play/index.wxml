@@ -359,7 +359,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <!-- 2026-11-24 业主:故事流里除了「我已到达」和答题确认不留按钮。章末 / 玩完 = 点屏幕继续(onStoryTap),不出「继续探索 / 继续故事」 -->
       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
       <view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view>
-      <view wx:if="{{chapter.ending && !isPreview && plim.end(chapterParas)}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view><!-- 1.06 业主:结局读到底要有「完成」,不能只靠点空白处 -->
+      <view wx:if="{{chapter.ending && !isPreview && plim.end(chapterParas)}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view>
       <view class="chfull__pad"></view></view>
     </scroll-view>
     <view class="chfull__cap" aria-hidden="true"></view><view class="plift" aria-hidden="true" style="opacity:{{paperLift}}"></view><view class="pcurl pcurl--t" aria-hidden="true" style="opacity:{{paperCurlT}};transform:scaleY({{paperCurlTs}})"></view><view class="pcurl pcurl--b" aria-hidden="true" style="opacity:{{paperCurlB}};transform:scaleY({{paperCurlBs}})"></view>

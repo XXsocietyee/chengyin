@@ -222,7 +222,7 @@ function methods() {
       collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
       const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._runElapsedSeconds ? this._runElapsedSeconds() : 0) / 60);   // 1.06 走查:页内时钟只算本次进页(安卓 0:15、iPhone 没有),改用通关页同一个用时(战报 / 首站到末站)
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
-      if (mins > 0) model.time = mins < 60 ? mins + ' 分钟' : Math.floor(mins / 60) + ' 小时' + (mins % 60 ? ' ' + (mins % 60) + ' 分' : '');   // 「0:15」读不出是 15 分还是 15 秒
+      if (mins > 0) model.time = playBoot.mins(mins);
       if (d.carol) {
         model.carol = true;
         model.topicId = String(d.topicId);
