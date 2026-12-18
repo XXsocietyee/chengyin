@@ -86,7 +86,7 @@ The page `stamp-set` uses this (states: normal, complete, complete-hidden, ended
       "lat": 31.2272, "lng": 121.4921, "coordSystem": "WGS84", "radiusM": 50,
       "got": true, "earnedAt": "2026-12-10T07:42:00Z", "collectors": 2318,
       "merchant": { "merchantId": 7, "name": "绿波廊", "tone1": "#1F6E5A", "tone2": "#C9A227",
-                    "unlocked": true, "unlockedAt": "2026-12-14T06:00:00Z" } }
+                    "unlocked": true, "colourEarnedAt": "2026-12-14T06:00:00Z" } }
   ],
   "hidden": { "stationId": 113, "found": false, "glyph": "?", "name": null, "hint": "下雪的夜里，去九曲桥走一走",
               "collectors": 37, "activeNow": false },
@@ -156,7 +156,7 @@ shows at the partner shop after any purchase. The shop scans it to unlock the co
 |---|---|
 | `NO_MERCHANT_VERSION` | Station has no colour version |
 | `BASE_REQUIRED` | Member has no base stamp here yet |
-| `ALREADY_UNLOCKED` | Colour version already unlocked (data carries `unlockedAt`) |
+| `ALREADY_UNLOCKED` | Colour version already unlocked (data carries `colourEarnedAt`) |
 
 The code is stateless: HMAC-SHA256 under the existing `verify.dyncode-secret` (falling back to `token.secret`). It is
 valid for 10 minutes and bound to station × member.
@@ -250,7 +250,7 @@ The shop scans the member's code after a purchase. On success the shop's colour 
 
 ```json
 { "code": 200, "data": { "already": false, "stationName": "豫园", "setName": "冬季·老城",
-                         "unlockedAt": "2026-12-18T08:22:00Z" } }
+                         "colourEarnedAt": "2026-12-18T08:22:00Z" } }
 ```
 
 | errorCode | When |

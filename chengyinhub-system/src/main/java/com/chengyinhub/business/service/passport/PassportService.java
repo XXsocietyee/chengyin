@@ -157,7 +157,7 @@ public class PassportService {
                 m.put("tone1", st.getMerchantTone1());
                 m.put("tone2", st.getMerchantTone2());
                 m.put("unlocked", colour != null);
-                m.put("unlockedAt", colour == null ? null : iso(colour.getEarnedAtUtc()));
+                m.put("colourEarnedAt", colour == null ? null : iso(colour.getEarnedAtUtc()));
                 v.put("merchant", m);
             } else {
                 v.put("merchant", null);
@@ -304,7 +304,7 @@ public class PassportService {
         PassportStamp colour = mapper.selectStamp(memberId, station.getId(), MERCHANT);
         if (colour != null) {
             throw new PassportException("ALREADY_UNLOCKED", "商家彩色版已解锁",
-                    Map.of("unlockedAt", iso(colour.getEarnedAtUtc())));
+                    Map.of("colourEarnedAt", iso(colour.getEarnedAtUtc())));
         }
         long expiresMinute = now().getEpochSecond() / 60 + COLOUR_CODE_TTL_MINUTES;
         Map<String, Object> data = new LinkedHashMap<>();
@@ -375,7 +375,7 @@ public class PassportService {
         data.put("already", already);
         data.put("stationName", station.getName());
         data.put("setName", set.getName());
-        data.put("unlockedAt", iso(stamp.getEarnedAtUtc()));
+        data.put("colourEarnedAt", iso(stamp.getEarnedAtUtc()));
         return data;
     }
 
