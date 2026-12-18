@@ -79,7 +79,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920501, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 3.5 公里 · 5 棵树', '路线：路氹西 · 度假村巨树线
+SELECT 9920501, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 3.5 公里 · 5 棵树', '路线：路氹西 · 银河到威尼斯人一带
 银河时尚汇一带 → 澳门银河一带 → 新濠影汇一带 → 巴黎人一带 → 威尼斯人
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从银河时尚汇中央大道出发（可乘酒店免费穿梭巴士），走路约 3.5 公里、80 分钟，沿途 5 棵树，其中 5 处拍照得徽章。

@@ -17,7 +17,9 @@ function applyCatalog(remote) {
   if (Array.isArray(remote.cities) && remote.cities.length) {
     const byId = {}
     remote.cities.forEach((c) => { if (c && c.id && Array.isArray(c.trees) && Array.isArray(c.routes)) byId[c.id] = c })
-    const next = DATA.cities.map((c) => (byId[c.id] ? Object.assign({}, c, byId[c.id]) : c))
+    // 2026-12-18 业主:不再规定路线 —— 远端清单只换图和树,城市一句话与区域名以包内为准(远端还写着旧路线名)
+    const next = DATA.cities.map((c) => (byId[c.id] ? Object.assign({}, c, byId[c.id], { blurb: c.blurb,
+      routes: byId[c.id].routes.map((r) => { const own = c.routes.find((x) => x.id === r.id); return own ? Object.assign({}, r, { name: own.name }) : r }) }) : c))
     Object.keys(byId).forEach((id) => { if (!next.some((c) => c.id === id)) next.push(byId[id]) })
     DATA.cities = next
     changed = true
@@ -93,7 +95,7 @@ function cityCards(collected) {
   const col = collected || {}
   return DATA.cities.map((c, i) => {
     const lit = gotCount(c, col)
-    return { id: c.id, i, name: c.name, cover: c.cover, meta: c.trees.length + ' 棵树 · ' + c.routes.length + ' 条路线', lit: lit ? '已点亮 ' + lit : '' }
+    return { id: c.id, i, name: c.name, cover: c.cover, meta: c.routes.length + ' 个区域', lit: '' }   // 2026-12-18 业主:按区域自己找树,不再数路线和具体的树
   })
 }
 
@@ -106,8 +108,9 @@ function cityHead(c, col) {
 function routeCards(c) {
   return c.routes.map((r, i) => ({
     i, id: r.id, letter: letter(i), colour: tone(i), name: r.name,
-    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树' + (r.paid.length ? ' · 含 ' + r.paid.length + ' 处收费' : ''),
-    fit: r.fit,
+    // 2026-12-18 业主:不再规定路线,选一个区域自己找树 —— 只写找几棵树,不写走路公里 / 适合谁
+    meta: '自己找 ' + r.stops.length + ' 棵树',
+    fit: '',
   }))
 }
 
@@ -121,18 +124,15 @@ function soloRouteUrl(c) {
 function routeDetail(c, i) {
   const r = c.routes[i]
   if (!r) return null
-  const facts = [{ k: 'story', t: '故事约 ' + hm(r.story) + '，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走' }]
-  if (r.rest) facts.push({ k: 'rest', t: r.rest + ' 处可以歇脚、上洗手间、暖和一下' })
+  const facts = [{ k: 'story', t: '故事约 ' + hm(r.story) + '，可以坐下来听；中途可「今天先到这儿」，改天接着走' }]
   if (c.best) facts.push({ k: 'best', t: '建议：' + c.best })
-  if (r.paid.length) facts.push({ k: 'paid', t: '收费：' + r.paid.join('；'), paid: true })
-  if (r.old) facts.push({ k: 'old', t: r.old + ' 处是往年信息，以现场为准' })
   if (r.cold) facts.push({ k: 'cold', t: r.cold })
   return {
     i, id: r.id, topicId: r.topicId, letter: letter(i), colour: tone(i), name: r.name,
-    meta: '走路 ' + r.km + ' 公里 · 约 ' + hm(r.mins) + ' · 自己找 ' + r.stops.length + ' 棵树',
-    from: '从 ' + r.from + ' 出发' + (r.how ? ' · ' + r.how : ''),
+    meta: '自己找 ' + r.stops.length + ' 棵树',
+    from: '不规定路线：在这一带自己找圣诞树，商场、橱窗、街边的都算',
     facts,
-    stops: r.stops.map((ti, k) => { const t = c.trees[ti], full = (((BOOK.cities[c.id] || { t: {} }).t || {})[t.id] || [])[0]; return { k: k + 1, name: (k === r.stops.length - 1 ? '终点 · ' : '') + (full || t.n), sub: String(t.addr || '').slice(0, 20) + (t.paid ? ' · 需购票' : '') } }),
+    stops: [],
   }
 }
 
@@ -172,15 +172,16 @@ function treeToast(c, t) { const x = ((BOOK.cities[c.id] || { t: {} }).t || {})[
 
 /** 地图层(本地 lane 的 xm-mapslot)要的全部绑定:选中哪条、每条路线的折线与颜色、起点字母、每棵树(经纬度、名字、
  *  第几棵 / 压暗 / 已点亮 / 收费 / 小店)、3D 树图、以及面板盖住的下边距(px)。纯数据,不画图。 */
-function mapSlot(c, sel, col, sheetPx, topPx) {
+/** area=true(2026-12-18 业主:不再规定路线):每个区域只留一个字母,不画折线、不插具体的树。 */
+function mapSlot(c, sel, col, sheetPx, topPx, area) {
   const got = col || {}, s = sel >= 0 && c.routes[sel] ? sel : -1
   const shop = (BOOK.cities[c.id] || { t: {} }).t
   return {
     city: c.id, sel: s, tree3d: TREE3D,
     routes: c.routes.map((r, i) => ({ i, id: r.id, letter: letter(i), colour: tone(i), on: s < 0 || s === i,
-      line: r.line.map(([lng, lat]) => toMap(c, lng, lat)), start: startOf(c, r), stops: r.stops.map((ti) => c.trees[ti].id) })),
+      line: area ? [] : r.line.map(([lng, lat]) => toMap(c, lng, lat)), start: startOf(c, r), stops: area ? [] : r.stops.map((ti) => c.trees[ti].id) })),
     starts: c.routes.map((r, i) => { const q = startOf(c, r), p = [q.lng, q.lat]; return { i, letter: letter(i), colour: tone(i), on: s === i, lng: p[0], lat: p[1] } }),
-    trees: c.trees.map((t, ti) => {
+    trees: (area ? [] : c.trees).map((t, ti) => {
       const n = s >= 0 ? c.routes[s].stops.indexOf(ti) : -1, x = shop[t.id] || [], p = toMap(c, t.lng, t.lat)
       return { id: t.id, name: t.n.slice(0, 10), lng: p[0], lat: p[1], n: n >= 0 ? n + 1 : 0, dim: s >= 0 && n < 0,
         got: !!got[colKey(c, t)], paid: !!t.paid, shop: !!x[3], route: c.routes.findIndex((r) => r.stops.indexOf(ti) >= 0) }

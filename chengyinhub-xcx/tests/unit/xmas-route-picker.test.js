@@ -38,14 +38,15 @@ test('10 座城的卡片(隐藏城市不出,2026-12-08 起只剩哈尔滨);每�
 // 2026-12-14 包体:原生 <map> 的 polylines / markers 删除,改核对烘图地图层的绑定(mapSlot);路线色改按序号取低饱和 ROUTE_TONES
 test('整城视图:每条路线一条折线 + 起点字母 + 树点;选中一条:只它亮、树按顺序编号、别的变灰', () => {
   const c = picker.city('hk')   // 2026-12-07 起上海只剩 1 条路线,用 4 条路线的香港
-  const all = picker.mapSlot(c, -1, {}, 300, 88)
+  const all = picker.mapSlot(c, -1, {}, 300, 88, true)
   assert.equal(all.routes.length, c.routes.length)
-  for (const [i, r] of all.routes.entries()) { assert.equal(r.colour, picker.ROUTE_TONES[i]); assert.ok(r.on && r.line.length >= 2) }
+  // 2026-12-18 业主:不再规定路线 —— 地图上每个区域只留一个字母,不画折线、不插具体的树
+  for (const [i, r] of all.routes.entries()) { assert.equal(r.colour, picker.ROUTE_TONES[i]); assert.ok(r.on); assert.equal(r.line.length, 0) }
   assert.equal(all.starts.length, c.routes.length)
-  const sel = picker.mapSlot(c, 1, {}, 300, 88)
+  const sel = picker.mapSlot(c, 1, {}, 300, 88, true)
   assert.deepEqual(sel.routes.map((r) => r.on), c.routes.map((_, i) => i === 1))
-  assert.equal(sel.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
-  assert.ok(sel.trees.some((t) => t.dim))
+  assert.equal(sel.trees.length, 0)
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '../../subpackageJourney/pages/xmas/city/index.js'), 'utf8'), /picker\.mapSlot\(c, this\.data\.sel, this\._col, sh, top, true\)/)
 })
 
 test('点标记 / 点线 → 选中哪条路线', () => {
@@ -60,8 +61,8 @@ test('点标记 / 点线 → 选中哪条路线', () => {
 test('详情面板:按顺序的树、事实、topicId;取景下边距 = 面板高度 + 留白', () => {
   const c = picker.city('mo')   // 需要 ≥2 条路线(整城取景比单条多)
   const d = picker.routeDetail(c, 0)
-  assert.equal(d.stops.length, c.routes[0].stops.length)
-  assert.equal(d.stops[0].k, 1)
+  assert.deepEqual(d.stops, [])   // 2026-12-18 业主:区域里自己找,不列按顺序的树
+  assert.match(d.from, /^不规定路线/)
   assert.ok(/^99\d{5}$/.test(String(d.topicId)))
   assert.ok(d.facts.length >= 1)
   assert.equal(picker.routeDetail(c, 99), null)
@@ -163,17 +164,16 @@ test('城市面板 1:1 原型:头一句 + 时段、路线卡读数、说明事�
   const h = picker.cityHead(c, LIT)
   assert.equal(h.blurb, c.blurb); assert.equal(h.best, c.best); assert.equal(h.got, 1); assert.equal(h.total, c.trees.length)
   const rc = picker.routeCards(c)[0]
-  assert.match(rc.meta, /^走路 [\d.]+ 公里 · 约 .+ · 自己找 \d+ 棵树/); assert.ok(rc.fit)
+  assert.match(rc.meta, /^自己找 \d+ 棵树$/); assert.equal(rc.fit, '')   // 2026-12-18 业主:不写走路公里
   const d = picker.routeDetail(c, 0)
-  assert.match(d.facts[0].t, /^故事约 .+，比走路长，可以坐下来听；中途可「今天先到这儿」，改天接着走$/)
-  assert.ok(d.stops.every((s) => s.sub.replace(' · 需购票', '').length <= 20))
+  assert.match(d.facts[0].t, /^故事约 .+，可以坐下来听；中途可「今天先到这儿」，改天接着走$/)
+  assert.deepEqual(d.stops, [])
   const b = picker.book(c, LIT)
   assert.equal(b.cells.length, c.trees.length); assert.equal(b.cells.filter((x) => x.got).length, 1)
   assert.match(b.sub, /^1 \/ \d+ 棵已点亮$/); assert.ok(b.cells.every((x) => !x.src || /^https:\/\/chengyin-oss\./.test(x.src)))
-  const m = picker.mapSlot(c, 1, {}, 400, 88)
+  const m = picker.mapSlot(c, 1, {}, 400, 88, true)
   assert.equal(m.sel, 1); assert.equal(m.padding.bottom, 424); assert.match(m.tree3d, /xmas-map\/tree3d\.png$/)
-  assert.equal(m.trees.filter((t) => t.n > 0).length, c.routes[1].stops.length)
-  assert.ok(m.trees.every((t) => typeof t.lat === 'number' && typeof t.lng === 'number'))
+  assert.equal(m.trees.length, 0)
   const T = String(c.routes[0].topicId), s = memStore({ [picker.RESUME_KEY]: { topicId: T, chapter: '第二节' } })
   assert.equal(picker.readResume(s, 'hk').route, c.routes[0].name)
   assert.equal(picker.readResume(s, 'bj'), null)

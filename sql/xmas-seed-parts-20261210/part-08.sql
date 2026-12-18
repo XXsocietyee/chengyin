@@ -70,7 +70,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920401, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.9 公里 · 4 棵树', '路线：尖沙咀 · 弥敦道到尖东
+SELECT 9920401, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.9 公里 · 4 棵树', '路线：尖沙咀 · 尖东一带
 半岛 → 弥敦道 → 尖东一带 → K11购物艺术馆
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从香港半岛酒店出发（港铁尖沙咀站E出口），走路约 1.9 公里、27 分钟，沿途 4 棵树，其中 4 处拍照得徽章。

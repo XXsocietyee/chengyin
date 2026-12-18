@@ -79,7 +79,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920301, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 2.9 公里 · 3 棵树', '路线：西九到尖沙咀 · 海滨树线
+SELECT 9920301, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 2.9 公里 · 3 棵树', '路线：西九 · 尖沙咀海旁一带
 西九艺术公园一带 → 柯士甸道到广东道一带 → 海港城
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从西九文化区艺术公园出发（港铁柯士甸站步行至M+，约10分钟），走路约 2.9 公里、59 分钟，沿途 3 棵树，其中 3 处拍照得徽章。

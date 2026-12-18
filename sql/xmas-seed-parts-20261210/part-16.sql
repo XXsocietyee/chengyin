@@ -70,7 +70,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920801, 100000, 1, 1, '110100', '圣诞颂歌', '北京 · 走路 0.9 公里 · 3 棵树', '路线：三里屯 · SOHO到太古里
+SELECT 9920801, 100000, 1, 1, '110100', '圣诞颂歌', '北京 · 走路 0.9 公里 · 3 棵树', '路线：三里屯一带
 三里屯SOHO一带 → 太古里南区一带 → 三里屯太古里北区
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从三里屯SOHO出发（地铁10号线团结湖站），走路约 0.9 公里、13 分钟，沿途 3 棵树，其中 3 处拍照得徽章。

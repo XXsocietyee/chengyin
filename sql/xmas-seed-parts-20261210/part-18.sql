@@ -70,7 +70,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920901, 100000, 1, 1, '440300', '圣诞颂歌', '深圳 · 走路 1.6 公里 · 2 棵树', '路线：福田CBD · 卓悦中心到屋顶花火
+SELECT 9920901, 100000, 1, 1, '440300', '圣诞颂歌', '深圳 · 走路 1.6 公里 · 2 棵树', '路线：福田 · 卓悦中心到 COCO Park 一带
 卓悦中心一带 → 星河COCO Park
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从卓悦中心出发（深南大道2005号），走路约 1.6 公里、23 分钟，沿途 2 棵树，其中 2 处拍照得徽章。

@@ -61,7 +61,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921201, 100000, 1, 1, '510100', '圣诞颂歌', '成都 · 走路 0.6 公里 · 2 棵树', '路线：春熙路到太古里 · 星光树到时光旅行者
+SELECT 9921201, 100000, 1, 1, '510100', '圣诞颂歌', '成都 · 走路 0.6 公里 · 2 棵树', '路线：春熙路 · 太古里一带
 春熙路 → 成都远洋太古里
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从春熙路步行街出发（地铁2号线/3号线春熙路站），走路约 0.6 公里、9 分钟，沿途 2 棵树，其中 2 处拍照得徽章。

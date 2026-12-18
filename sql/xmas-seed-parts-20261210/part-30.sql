@@ -106,7 +106,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921501, 100000, 1, 1, '610100', '圣诞颂歌', '西安 · 走路 1.9 公里 · 4 棵树', '路线：南门 · 老街到SKP
+SELECT 9921501, 100000, 1, 1, '610100', '圣诞颂歌', '西安 · 走路 1.9 公里 · 4 棵树', '路线：南门 · 南大街一带
 德福巷一带 → 湘子庙街一带 → 南大街一带 → 西安SKP
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从德福巷出发（地铁2号线永宁门站），走路约 1.9 公里、27 分钟，沿途 4 棵树，其中 4 处拍照得徽章。

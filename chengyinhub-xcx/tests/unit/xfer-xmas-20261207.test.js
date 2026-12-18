@@ -28,10 +28,10 @@ test('选城页只列出未隐藏的城；隐藏城不进客户端数据，旧�
   assert.equal(picker.cityHidden({ id: 'sh' }), false)
   assert.equal(picker.cityCards().length, 10)
   // 原型 xmasCities:卡片读数是整座城的树(不只路线上的)
-  assert.equal(listed[0].meta, '3 棵树 · 1 条路线')
+  assert.equal(listed[0].meta, '1 个区域')   // 2026-12-18 业主:按区域自己找树,不再数路线和具体的树
   assert.match(read('subpackageJourney/pages/xmas/index.js'), /listedCities/)
   assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /选一座城/)
-  assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /每条路线走过热闹的商场街区，圣诞树自己找，终点有一棵大树。/)
+  assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /选一个热闹的商场街区，不规定路线，在那一带自己找圣诞树。/)
 })
 
 test('隐藏城打不开；城市页用烘图，失败时仍可选路线', () => {
@@ -41,9 +41,9 @@ test('隐藏城打不开；城市页用烘图，失败时仍可选路线', () =>
   assert.match(wxml, /<xmas-map/)
   assert.match(wxml, /bind:fail="onMapFail"/)
   assert.doesNotMatch(wxml, /<map\b/)
-  assert.match(wxml, /地图加载失败，仍可直接选路线出发/)
-  assert.match(wxml, /点地图上的路线，或下面的一条/)
-  assert.match(wxml, /选择这条路线/)
+  assert.match(wxml, /地图加载失败，仍可直接选区域出发/)
+  assert.match(wxml, /选一个区域，在那一带自己找圣诞树/)
+  assert.match(wxml, />选这一带</)
   assert.match(js, /isHiddenCity/)
   assert.match(js, /redirectTo\(\{ url: '\/subpackageJourney\/pages\/xmas\/index' \}/)
   assert.doesNotMatch(js, /createMapContext/)

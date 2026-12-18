@@ -88,7 +88,7 @@ INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921401, 100000, 1, 1, '120100', '圣诞颂歌', '天津 · 走路 1.9 公里 · 7 棵树', '路线：滨江道 · 金街到恒隆广场
+SELECT 9921401, 100000, 1, 1, '120100', '圣诞颂歌', '天津 · 走路 1.9 公里 · 7 棵树', '路线：滨江道 · 金街一带
 滨江道 → 滨江道西段 → 滨江道中段 → 滨江道东段 → 劝业场一带 → 和平路金街一带 → 恒隆广场
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从滨江道南京路口出发（地铁1/3号线营口道站），走路约 1.9 公里、27 分钟，沿途 7 棵树，其中 7 处拍照得徽章。

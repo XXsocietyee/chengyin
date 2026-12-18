@@ -123,13 +123,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920024, 9920001, 9920012, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '静安区南京西路1618号一带', '121.446828', '31.223417', NULL, 9920044, 'dc69657673155b8d2be7da129f3a0268', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920021, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920024);
 
--- ===== 香港 · 中环 · 老建筑到广场（hk-a，topic 9920101）=====
+-- ===== 香港 · 中环一带（hk-a，topic 9920101）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920101, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.4 公里 · 3 棵树', '路线：中环 · 老建筑到广场
+SELECT 9920101, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.4 公里 · 3 棵树', '路线：中环一带
 大馆 → 中环街市到IFC一带 → 皇后像广场
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从大馆出发（港铁中环站D2出口，搭中环至半山自动扶梯），走路约 1.4 公里、20 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
@@ -203,13 +203,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920124, 9920101, 9920112, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '中环荷李活道10号一带', '114.154009', '22.281156', NULL, 9920144, '7259b22cafbb7fd4fa8ae42b2f30d2b6', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920121, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920124);
 
--- ===== 香港 · 湾仔到铜锣湾 · 利东街到时代广场（hk-b，topic 9920201）=====
+-- ===== 香港 · 湾仔 · 铜锣湾一带（hk-b，topic 9920201）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920201, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.9 公里 · 4 棵树', '路线：湾仔到铜锣湾 · 利东街到时代广场
+SELECT 9920201, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.9 公里 · 4 棵树', '路线：湾仔 · 铜锣湾一带
 合和 → 利东街一带 → 希慎 → 时代广场
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从合和商场3楼中庭出发（港铁湾仔站A3出口），走路约 1.9 公里、27 分钟，沿途 4 棵树，其中 4 处拍照得徽章。
@@ -292,13 +292,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920225, 9920201, 9920212, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '湾仔利东街', '114.172418', '22.275775', NULL, 9920245, '94d59d2f666cb11a4a79329baa325b15', 1, 3, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920222, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920225);
 
--- ===== 香港 · 西九到尖沙咀 · 海滨树线（hk-c，topic 9920301）=====
+-- ===== 香港 · 西九 · 尖沙咀海旁一带（hk-c，topic 9920301）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920301, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 2.9 公里 · 3 棵树', '路线：西九到尖沙咀 · 海滨树线
+SELECT 9920301, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 2.9 公里 · 3 棵树', '路线：西九 · 尖沙咀海旁一带
 西九艺术公园一带 → 柯士甸道到广东道一带 → 海港城
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从西九文化区艺术公园出发（港铁柯士甸站步行至M+，约10分钟），走路约 2.9 公里、59 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
@@ -372,13 +372,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920324, 9920301, 9920312, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '西九文化区博物馆道18号一带', '114.154556', '22.301195', NULL, 9920344, '4ac972c6dd505aa7ff17e14e0e34aa0e', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920321, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920324);
 
--- ===== 香港 · 尖沙咀 · 弥敦道到尖东（hk-d，topic 9920401）=====
+-- ===== 香港 · 尖沙咀 · 尖东一带（hk-d，topic 9920401）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920401, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.9 公里 · 4 棵树', '路线：尖沙咀 · 弥敦道到尖东
+SELECT 9920401, 100000, 1, 1, '810000', '圣诞颂歌', '香港 · 走路 1.9 公里 · 4 棵树', '路线：尖沙咀 · 尖东一带
 半岛 → 弥敦道 → 尖东一带 → K11购物艺术馆
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从香港半岛酒店出发（港铁尖沙咀站E出口），走路约 1.9 公里、27 分钟，沿途 4 棵树，其中 4 处拍照得徽章。
@@ -461,13 +461,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920425, 9920401, 9920412, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '尖沙咀弥敦道132号一带', '114.172583', '22.300880', NULL, 9920445, '35bb5bbeee0d1b912dfa87206d51487f', 1, 3, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920422, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920425);
 
--- ===== 澳门 · 路氹西 · 度假村巨树线（mo-c，topic 9920501）=====
+-- ===== 澳门 · 路氹西 · 银河到威尼斯人一带（mo-c，topic 9920501）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920501, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 3.5 公里 · 5 棵树', '路线：路氹西 · 度假村巨树线
+SELECT 9920501, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 3.5 公里 · 5 棵树', '路线：路氹西 · 银河到威尼斯人一带
 银河时尚汇一带 → 澳门银河一带 → 新濠影汇一带 → 巴黎人一带 → 威尼斯人
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从银河时尚汇中央大道出发（可乘酒店免费穿梭巴士），走路约 3.5 公里、80 分钟，沿途 5 棵树，其中 5 处拍照得徽章。
@@ -559,13 +559,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920526, 9920501, 9920512, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '路氹城澳门银河一带', '113.554569', '22.147445', NULL, 9920546, '3a78a9610a087621a6f996c9a138e7be', 1, 3, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920522, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920526);
 
--- ===== 澳门 · 路氹东 · 新濠天地到美狮美高梅（mo-d，topic 9920601）=====
+-- ===== 澳门 · 路氹东 · 新濠天地到美狮美高梅一带（mo-d，topic 9920601）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920601, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 2.7 公里 · 3 棵树', '路线：路氹东 · 新濠天地到美狮美高梅
+SELECT 9920601, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 2.7 公里 · 3 棵树', '路线：路氹东 · 新濠天地到美狮美高梅一带
 新濠天地一带 → 葡京人一带 → 美狮美高梅
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从新濠天地大堂出发（轻轨路氹东站），走路约 2.7 公里、39 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
@@ -639,13 +639,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920624, 9920601, 9920612, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '路氹连贯公路新濠天地一带', '113.566413', '22.149179', NULL, 9920644, '0c7a088ff4257ccaf9a14c280ce585a9', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920621, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920624);
 
--- ===== 澳门 · 澳门半岛 · 新口岸到前地（mo-e，topic 9920701）=====
+-- ===== 澳门 · 新口岸到议事亭前地一带（mo-e，topic 9920701）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920701, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 2.3 公里 · 3 棵树', '路线：澳门半岛 · 新口岸到前地
+SELECT 9920701, 100000, 1, 1, '820000', '圣诞颂歌', '澳门 · 走路 2.3 公里 · 3 棵树', '路线：新口岸到议事亭前地一带
 新口岸一带 → 塔石广场一带 → 议事亭前地
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从新口岸友谊大马路出发（巴士新口岸站），走路约 2.3 公里、33 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
@@ -718,13 +718,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920724, 9920701, 9920712, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '新口岸友谊大马路一带', '113.553599', '22.192503', NULL, 9920744, '58153c5a5677a129a7252bc4f5c0dd99', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920721, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920724);
 
--- ===== 北京 · 三里屯 · SOHO到太古里（bj-c，topic 9920801）=====
+-- ===== 北京 · 三里屯一带（bj-c，topic 9920801）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920801, 100000, 1, 1, '110100', '圣诞颂歌', '北京 · 走路 0.9 公里 · 3 棵树', '路线：三里屯 · SOHO到太古里
+SELECT 9920801, 100000, 1, 1, '110100', '圣诞颂歌', '北京 · 走路 0.9 公里 · 3 棵树', '路线：三里屯一带
 三里屯SOHO一带 → 太古里南区一带 → 三里屯太古里北区
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从三里屯SOHO出发（地铁10号线团结湖站），走路约 0.9 公里、13 分钟，沿途 3 棵树，其中 3 处拍照得徽章。
@@ -798,13 +798,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920824, 9920801, 9920812, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '朝阳区工人体育场北路8号一带', '116.453617', '39.932281', NULL, 9920844, '71abdbe003168d567ca234d5c6bd286c', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920821, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920824);
 
--- ===== 深圳 · 福田CBD · 卓悦中心到屋顶花火（sz-b，topic 9920901）=====
+-- ===== 深圳 · 福田 · 卓悦中心到 COCO Park 一带（sz-b，topic 9920901）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920901, 100000, 1, 1, '440300', '圣诞颂歌', '深圳 · 走路 1.6 公里 · 2 棵树', '路线：福田CBD · 卓悦中心到屋顶花火
+SELECT 9920901, 100000, 1, 1, '440300', '圣诞颂歌', '深圳 · 走路 1.6 公里 · 2 棵树', '路线：福田 · 卓悦中心到 COCO Park 一带
 卓悦中心一带 → 星河COCO Park
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从卓悦中心出发（深南大道2005号），走路约 1.6 公里、23 分钟，沿途 2 棵树，其中 2 处拍照得徽章。
@@ -869,13 +869,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9920923, 9920901, 9920912, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '福田区深南大道2005号一带', '114.065078', '22.537588', NULL, 9920943, '5e7724f7e61897fba13d2ea34a5e79c9', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9920921, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9920923);
 
--- ===== 深圳 · 宝安 · 星光街到星愿树（sz-d，topic 9921001）=====
+-- ===== 深圳 · 宝安 · 前海壹方城到大仟里一带（sz-d，topic 9921001）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921001, 100000, 1, 1, '440300', '圣诞颂歌', '深圳 · 走路 2.8 公里 · 2 棵树', '路线：宝安 · 星光街到星愿树
+SELECT 9921001, 100000, 1, 1, '440300', '圣诞颂歌', '深圳 · 走路 2.8 公里 · 2 棵树', '路线：宝安 · 前海壹方城到大仟里一带
 前海壹方城一带 → 宝安大仟里
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从前海壹方城L1星辰街出发（地铁1/5/11号线宝安中心站），走路约 2.8 公里、53 分钟，沿途 2 棵树，其中 2 处拍照得徽章。
@@ -940,13 +940,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9921023, 9921001, 9921012, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '宝安区新湖路99号一带', '113.888348', '22.552296', NULL, 9921043, 'a85f3d26bc0c8ae9fac72d2cccc92196', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9921021, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921023);
 
--- ===== 广州 · 天河路 · 太古汇到天环（gz-c，topic 9921101）=====
+-- ===== 广州 · 天河路一带（gz-c，topic 9921101）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921101, 100000, 1, 1, '440100', '圣诞颂歌', '广州 · 走路 1.1 公里 · 2 棵树', '路线：天河路 · 太古汇到天环
+SELECT 9921101, 100000, 1, 1, '440100', '圣诞颂歌', '广州 · 走路 1.1 公里 · 2 棵树', '路线：天河路一带
 太古汇到正佳一带 → 天环广场
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从太古汇出发（地铁3号线石牌桥站），走路约 1.1 公里、16 分钟，沿途 2 棵树，其中 2 处拍照得徽章。
@@ -1011,13 +1011,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9921123, 9921101, 9921112, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '天河区天河路383号至228号一带', '113.332550', '23.134335', NULL, 9921143, '178e376663a7d6edd13cddc9d168b7e6', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9921121, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921123);
 
--- ===== 成都 · 春熙路到太古里 · 星光树到时光旅行者（cd-f，topic 9921201）=====
+-- ===== 成都 · 春熙路 · 太古里一带（cd-f，topic 9921201）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921201, 100000, 1, 1, '510100', '圣诞颂歌', '成都 · 走路 0.6 公里 · 2 棵树', '路线：春熙路到太古里 · 星光树到时光旅行者
+SELECT 9921201, 100000, 1, 1, '510100', '圣诞颂歌', '成都 · 走路 0.6 公里 · 2 棵树', '路线：春熙路 · 太古里一带
 春熙路 → 成都远洋太古里
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从春熙路步行街出发（地铁2号线/3号线春熙路站），走路约 0.6 公里、9 分钟，沿途 2 棵树，其中 2 处拍照得徽章。
@@ -1082,13 +1082,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9921223, 9921201, 9921212, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '锦江区红星路三段1号一带', '104.081597', '30.655321', NULL, 9921243, '7ea2b59543559129223641eb57e3eb8d', 1, 2, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9921221, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921223);
 
--- ===== 青岛 · 香港中路 · 海信广场到万象城（qd-d，topic 9921301）=====
+-- ===== 青岛 · 香港中路一带（qd-d，topic 9921301）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921301, 100000, 1, 1, '370200', '圣诞颂歌', '青岛 · 走路 2.8 公里 · 5 棵树', '路线：香港中路 · 海信广场到万象城
+SELECT 9921301, 100000, 1, 1, '370200', '圣诞颂歌', '青岛 · 走路 2.8 公里 · 5 棵树', '路线：香港中路一带
 海信广场一带 → 香港中路 → 香港中路中段 → 五四广场一带 → 青岛万象城
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从海信广场出发（澳门路117号），走路约 2.8 公里、40 分钟，沿途 5 棵树，其中 5 处拍照得徽章。
@@ -1181,13 +1181,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9921326, 9921301, 9921312, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '市南区香港中路38号一带', '120.390164', '36.064898', NULL, 9921346, 'f4d3cf71d4019374a749b38b7c258c1e', 1, 3, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9921322, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921326);
 
--- ===== 天津 · 滨江道 · 金街到恒隆广场（tj-d，topic 9921401）=====
+-- ===== 天津 · 滨江道 · 金街一带（tj-d，topic 9921401）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921401, 100000, 1, 1, '120100', '圣诞颂歌', '天津 · 走路 1.9 公里 · 7 棵树', '路线：滨江道 · 金街到恒隆广场
+SELECT 9921401, 100000, 1, 1, '120100', '圣诞颂歌', '天津 · 走路 1.9 公里 · 7 棵树', '路线：滨江道 · 金街一带
 滨江道 → 滨江道西段 → 滨江道中段 → 滨江道东段 → 劝业场一带 → 和平路金街一带 → 恒隆广场
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从滨江道南京路口出发（地铁1/3号线营口道站），走路约 1.9 公里、27 分钟，沿途 7 棵树，其中 7 处拍照得徽章。
@@ -1297,13 +1297,13 @@ INSERT INTO cms_topic_node (id, topic_id, chapter_id, name, description, address
 SELECT 9921428, 9921401, 9921412, '跟哪个幽灵走？', '今晚剩下的路，两个幽灵都想陪你走。你跟谁？', '和平区滨江道一带', '117.198686', '39.123543', NULL, 9921448, 'eb8bb5b07a24cac8fbb3a86bf2e956bf', 1, 4, 0, '这一站在故事里：跟哪个幽灵走？', '在哪里都可以选，选完它陪你走完后半程。', NULL, 9921423, 'seed_xmas_tree_hunt_20261207', NOW()
   FROM seed_xmas_one WHERE NOT EXISTS (SELECT 1 FROM cms_topic_node WHERE id=9921428);
 
--- ===== 西安 · 南门 · 老街到SKP（xa-d，topic 9921501）=====
+-- ===== 西安 · 南门 · 南大街一带（xa-d，topic 9921501）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9921501, 100000, 1, 1, '610100', '圣诞颂歌', '西安 · 走路 1.9 公里 · 4 棵树', '路线：南门 · 老街到SKP
+SELECT 9921501, 100000, 1, 1, '610100', '圣诞颂歌', '西安 · 走路 1.9 公里 · 4 棵树', '路线：南门 · 南大街一带
 德福巷一带 → 湘子庙街一带 → 南大街一带 → 西安SKP
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从德福巷出发（地铁2号线永宁门站），走路约 1.9 公里、27 分钟，沿途 4 棵树，其中 4 处拍照得徽章。
