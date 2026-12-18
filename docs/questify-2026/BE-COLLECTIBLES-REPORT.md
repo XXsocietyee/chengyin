@@ -72,7 +72,9 @@ Uploads keep using `POST /api/common/uploadOSS` (model + thumbnail), then pass t
   location only with consent). Unique `(member_id, item_id)` (one per member per item) and `(item_id, collector_no)`.
 - `sys_config feature.flag.collectibles = 'false'`.
 
-**Why new tables** (reuse searched first): `roam_stamp` is a player-made photo stamp keyed by member and geohash;
+**Why new tables** (reuse searched first; note `member_collectible` is the existing FE-01 fragment/egg/badge ledger
+`(member_id, coll_type, topic_id, ref_id, content)` — reusing it would need nullable merchant/number/proof/location
+columns on a shared table and per-row privacy deletes inside another feature's ledger): `roam_stamp` is a player-made photo stamp keyed by member and geohash;
 `member_badge` is `(member_id, badge_code, unlock_time)`; neither can hold a merchant-defined object with media,
 review state, rarity rules, a shop point/radius and a counter code, nor a find with a collector number, a proof and a
 deletable location. Folding finds into `member_badge` would mix merchant stats and privacy deletion into the badge
@@ -127,7 +129,14 @@ runner).
 
 ## CI status
 
-Filled in at the end of the run; see the PRs for the live state.
+- #412: all required jobs green (backend tests, migration gates, fast gates, mini tests).
+- #425: blocked by the architecture gate (`Fast gates`) with three `NEW_UNOWNED_BOUNDARY` findings — new controllers
+  and a new mapper need a technical owner registered in the trusted verifier, which a candidate PR can't do
+  (`POLICY_CHANGE`). Ready-to-apply registration + local proof (0 findings, 334 tests OK):
+  `docs/delivery/cloud-1218-be-collectibles/architecture-owners-proposal.{md,diff}`. Needs root to land it on master and
+  repin `.github/workflows/ci.yml`, then re-run #425. Other jobs: see the PR.
+- The same gate caught a real bug: `member_collectible` already exists (FE-01 fragments/eggs/badges). The find table is
+  now `merchant_collectible_find`; the migration's read-back assertion checks columns so a name clash would go red.
 
 ## Proposals that need the owner (not done)
 
