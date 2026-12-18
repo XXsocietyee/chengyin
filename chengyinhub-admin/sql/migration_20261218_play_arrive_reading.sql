@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS play_arrive_reading (
   created_at DATETIME(3) NOT NULL COMMENT '服务端记录时间',
   PRIMARY KEY (id),
   KEY idx_play_arrive_reading_member_time (member_id, created_at)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='L05 GPS 到达端上定位读数留痕(无玩家坐标)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='L05 GPS 到达端上定位读数留痕(无玩家坐标)';
 
 SET @play_arrive_reading_columns := (SELECT GROUP_CONCAT(CONCAT_WS(':', column_name, column_type, is_nullable)
     ORDER BY ordinal_position SEPARATOR '|')
