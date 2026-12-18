@@ -22,7 +22,7 @@ const TAGS = [gen.TAG_FUTURE, gen.TAG_PAST]
 
 test('ghosts.json 打开了幽灵提前,16 条路线都生成', () => {
   assert.equal(data.ghosts.early, true)
-  assert.equal(pairs.length, 16)
+  assert.equal(pairs.length, 17)   // 2026-12-18 +上海愚园路
   pairs.forEach(([, e]) => assert.equal(e.early, true))
 })
 
@@ -143,7 +143,7 @@ test('合并工具:拿老种子当线上导出(每站后第一段挂配音),幽�
   const out = carry.buildUpdate(rows, { routes: pairs.map(([, e]) => e) })
   assert.deepEqual(out.lost, [])
   assert.equal((out.sql.match(/"voice":/g) || []).length, voices)
-  assert.equal(out.chapters, 16 * 3, '每条路线改第二、三、四节')
+  assert.equal(out.chapters, 17 * 3, '每条路线改第二、三、四节')
   assert.ok(!/DELETE|INSERT/.test(out.sql), '只 UPDATE')
   out.sql.split('\n').filter((l) => /^UPDATE/.test(l)).forEach((l) => assert.match(l, /create_by = 'seed_xmas_tree_hunt_20261207';$/))
 })

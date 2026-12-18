@@ -244,7 +244,7 @@ Component({
         this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络超时，请换个信号好的地方再试' });
       }, 25000);
       // 须在本路线这一带拍:带上拍照时的位置(WGS-84),服务端按区域核对
-      new Promise((ok) => wx.getLocation({ type: 'wgs84', isHighAccuracy: true, highAccuracyExpireTime: 3000, success: (p) => ok(p), fail: () => ok(null) }))
+      new Promise((ok) => (typeof wx.getLocation !== 'function' ? ok(null) : wx.getLocation({ type: 'wgs84', isHighAccuracy: true, highAccuracyExpireTime: 3000, success: (p) => ok(p), fail: () => ok(null) })))
         .then((p) => C.req('/api/xmas-card/tree-verify', Object.assign({ routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }, p ? { lat: p.latitude, lng: p.longitude } : {}))).then((res) => {
         clearTimeout(this._camGuardT);
         if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.show)) return;

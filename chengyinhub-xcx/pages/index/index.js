@@ -399,7 +399,6 @@ Page({
     popOut: false,
     splashOut: false,
     xmasCities: homeXmas.CITIES,
-    xmasTreeTotal: homeXmas.TREE_TOTAL,
     xmasDots: [0].concat(homeXmas.CITIES.map((c) => c.id)),
     xmasPage: 0,
     knitSrc: '',
@@ -471,7 +470,7 @@ Page({
     if (XMAS_ON && typeof homeXmas.loadRemoteCities === 'function') {
       homeXmas.loadRemoteCities((remote) => {
         if (!remote || that._unloaded) return;
-        that.setData({ xmasCities: remote.cities, xmasTreeTotal: remote.treeTotal, xmasDots: remote.dots });
+        that.setData({ xmasCities: remote.cities, xmasDots: remote.dots });
       });
     }
 

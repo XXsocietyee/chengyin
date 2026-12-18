@@ -16,17 +16,20 @@ UPDATE yy_topic SET id = 9921601,
   journey_rules_json = REPLACE(journey_rules_json, '99200', '99216'), journey_story_json = REPLACE(journey_story_json, '99200', '99216'),
   theme_runtime_config_json = REPLACE(theme_runtime_config_json, '99200', '99216'), published_theme_runtime_config_json = REPLACE(published_theme_runtime_config_json, '99200', '99216'),
   look_json = REPLACE(look_json, '99200', '99216'), content_contract_json = REPLACE(content_contract_json, '99200', '99216'), cast_config = REPLACE(cast_config, '99200', '99216'),
-  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW();
+  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW()
+  WHERE id = 9920001;
 INSERT INTO cms_topic SELECT * FROM yy_topic;
 
 CREATE TEMPORARY TABLE yy_chapter AS SELECT * FROM cms_topic_chapter WHERE topic_id = 9920001;
 UPDATE yy_chapter SET id = id + 1600, topic_id = 9921601, blocks = REPLACE(blocks, '99200', '99216'),
-  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW();
+  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW()
+  WHERE topic_id = 9920001;
 INSERT INTO cms_topic_chapter SELECT * FROM yy_chapter;
 
 CREATE TEMPORARY TABLE yy_tpl AS SELECT t.* FROM cms_member_template t JOIN cms_topic_node n ON n.template_id = t.id WHERE n.topic_id = 9920001;
 UPDATE yy_tpl SET id = id + 1600, advanced_config_json = REPLACE(advanced_config_json, '99200', '99216'), story_json = REPLACE(story_json, '99200', '99216'),
-  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW();
+  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW()
+  WHERE id BETWEEN 9920001 AND 9920099;
 INSERT INTO cms_member_template SELECT * FROM yy_tpl;
 
 CREATE TEMPORARY TABLE yy_node AS SELECT * FROM cms_topic_node WHERE topic_id = 9920001;
@@ -34,7 +37,8 @@ UPDATE yy_node SET id = id + 1600, topic_id = 9921601, chapter_id = chapter_id +
   unlock_after_node_id = IF(unlock_after_node_id IS NULL, NULL, unlock_after_node_id + 1600),
   checkin_code = MD5(CONCAT('xmas-yuyuan-20261218-', id)), longitude = NULL, latitude = NULL,
   address = '愚园路 · 江苏路到中山公园一带',
-  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW();
+  create_by = 'xmas_yuyuan_20261218', update_by = 'xmas_yuyuan_20261218', create_time = NOW(), update_time = NOW()
+  WHERE topic_id = 9920001;
 INSERT INTO cms_topic_node SELECT * FROM yy_node;
 
 INSERT INTO product_role (id, topic_id, slot, entity_type, entity_id, revenue_share, status, declared_by, created_at)

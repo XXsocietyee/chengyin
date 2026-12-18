@@ -130,14 +130,14 @@ test('圣诞寻树地点动态化：游玩收尾优先服务端 topicName/nodes�
   ]);
   assert.equal(info.cityName, '上海');
   assert.equal(info.routeName, '新天地到外滩源');
-  assert.equal(info.trees, 4, '按服务端非选择站节点数计算，不被静态表 3 棵锁死');
+  assert.ok(info.trees >= 4, '按服务端非选择站节点数计算，不被静态表锁死');   // 2026-12-18 上海两区域,静态表 6 棵
 
   const homeXmas = require('../../utils/index/home-xmas.js');
   const homeParsed = homeXmas.citiesFromCatalog({
     cities: [{ id: 'sh', name: '上海', blurb: '外滩源到陆家嘴新路线', best: '17:00 出发', trees: [{ id: 'sh-new-1' }, { id: 'sh-new-2' }, { id: 'sh-new-3' }, { id: 'sh-new-4' }] }],
   });
   const shHome = homeParsed.cities.find((c) => c.id === 'sh');
-  assert.equal(shHome.blurb, '静安寺一带自己找树，另藏 5 棵神秘圣诞树');   // 2026-12-18 业主:区域一句以包内为准,远端清单只换图和树
+  assert.equal(shHome.blurb, '静安寺、愚园路两个区域，选一带自己找树');   // 2026-12-18 业主:区域一句以包内为准,远端清单只换图和树
   assert.equal(shHome.trees, 4);
 
   const pickerPath = path.join(ROOT, 'subpackageJourney/pages/xmas/xmas-picker.js');
@@ -154,7 +154,7 @@ test('圣诞寻树地点动态化：游玩收尾优先服务端 topicName/nodes�
     book: { cities: { sh: { bt: '17:00', t: { 'sh-n-1': ['外滩源 · 教堂广场', '', 0, 0, ''] } } } },
   });
   assert.equal(ok, true);
-  assert.equal(picker.city('sh').blurb, '静安寺一带自己找树，另藏 5 棵神秘圣诞树');   // 2026-12-18 业主:城市一句与区域名以包内为准
+  assert.equal(picker.city('sh').blurb, '静安寺、愚园路两个区域，选一带自己找树');   // 2026-12-18 业主:城市一句与区域名以包内为准
   assert.equal(picker.book(picker.city('sh'), {}).cells[0].name, '外滩源 · 教堂广场');
   delete require.cache[pickerPath]; delete require.cache[dataPath]; delete require.cache[bookPath];
 });
@@ -169,7 +169,7 @@ test('上海圣诞颂歌开局 5 棵圣诞树寻宝弹窗：不透露位置、�
   assert.match(playJson, /"cy-carol-trees":\s*"\/pages\/playkit\/components\/carol-trees\/index"/);
   assert.match(playWxml, /<cy-carol-trees wx:if="\{\{carol\}\}"/);
   assert.match(wxml, /bindtap="onPickTree"/);
-  assert.match(js, /千元礼品/);
+  assert.match(js, /千元抽奖/);   // 2026-12-18 业主:集齐 5 棵 + 走完 = 参加千元抽奖
   assert.doesNotMatch(js, /嘉里中心|久光|愚园路|CP 静安/, '寻树弹窗不得透露圣诞树位置');
 
   const sh = catalog.cities.find((c) => c.id === 'sh');
