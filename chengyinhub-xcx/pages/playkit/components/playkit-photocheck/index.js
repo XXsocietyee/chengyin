@@ -181,7 +181,7 @@ Component({
       this.setData({
         uploadFail: passed ? '' : this.data.uploadFail,   // 过了就不再留着上一次的失败提示
         verifiedNote: passed && photoVerified === true ? PHOTO_VERIFIED_NOTE : '',
-        rewardNote: passed ? rewardNote(rewardCeiling) : '',
+        rewardNote: passed && !this.data.cameraOnly ? rewardNote(rewardCeiling) : '',   // 圣诞颂歌(只能现场拍)本来就不发券,不写这句
       });
     },
     'show, tries, maxTries, passed, flagged, degraded, fallback, lastReason': function (show, tries, maxTries, passed, flagged, degraded, fallback, lastReason) {
