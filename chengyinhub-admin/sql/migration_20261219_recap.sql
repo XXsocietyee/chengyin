@@ -51,14 +51,14 @@ CREATE TABLE IF NOT EXISTS recap_snapshot (
   UNIQUE KEY uk_recap_member_period (member_id, kind, period_key),
   KEY idx_recap_member_kind (member_id, kind, period_end_utc),
   KEY idx_recap_kind_period (kind, period_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='回顾快照(本局 / 本周 / 年度)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='回顾快照(本局 / 本周 / 年度)';
 
 CREATE TABLE IF NOT EXISTS recap_member_setting (
   member_id              BIGINT   NOT NULL,
   location_purged_at_utc DATETIME NULL COMMENT '玩家删除位置记录的时刻,此前时段的足迹不再生成',
   update_time            DATETIME NOT NULL,
   PRIMARY KEY (member_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='回顾的个人设置(位置记录删除水位)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='回顾的个人设置(位置记录删除水位)';
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '功能开关-回顾故事', 'feature.flag.recapStories', 'false', 'N', 'admin', NOW(),
