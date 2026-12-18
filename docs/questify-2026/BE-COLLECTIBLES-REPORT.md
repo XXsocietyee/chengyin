@@ -134,7 +134,10 @@ runner).
   and a new mapper need a technical owner registered in the trusted verifier, which a candidate PR can't do
   (`POLICY_CHANGE`). Ready-to-apply registration + local proof (0 findings, 334 tests OK):
   `docs/delivery/cloud-1218-be-collectibles/architecture-owners-proposal.{md,diff}`. Needs root to land it on master and
-  repin `.github/workflows/ci.yml`, then re-run #425. Other jobs: see the PR.
+  repin `.github/workflows/ci.yml`, then re-run #425.
+- #425 other jobs on `f8d73b7d`: Backend tests (20,198 tests incl. the new ones), migration layout + safety gates,
+  Funds MySQL IT, secret scan — all green. Fixed along the way: tables now declare `COLLATE=utf8mb4_general_ci`
+  (collation contract), and a mapper comment no longer trips the Druid `FOR UPDATE OF` scan.
 - The same gate caught a real bug: `member_collectible` already exists (FE-01 fragments/eggs/badges). The find table is
   now `merchant_collectible_find`; the migration's read-back assertion checks columns so a name clash would go red.
 
