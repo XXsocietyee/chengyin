@@ -59,7 +59,7 @@ public class ApiConfigController extends BaseController {
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
-            "passportSets"        // 服务端 PassportFeatureGate 读(/api/passport/**),护照 2.0 季节印章,默认关
+            "passportSets"        // 服务端 PassportFeatureGate 读(/api/passport 下全部接口),护照 2.0 季节印章,默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")
