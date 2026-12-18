@@ -27,7 +27,7 @@ public class LocalLegendTask {
 
     public void run() {
         if (!legendService.isEnabled()) {
-            log.info("常客榜重算跳过:feature.flag.localLegend 未开启");
+            log.info("常客榜重算跳过：feature.flag.localLegend 未开启");
             return;
         }
         LocalDate forDate = legendService.today();

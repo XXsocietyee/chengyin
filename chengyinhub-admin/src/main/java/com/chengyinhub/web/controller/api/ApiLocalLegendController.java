@@ -31,35 +31,35 @@ public class ApiLocalLegendController extends BaseController {
         this.gate = gate;
     }
 
-    @Operation(summary = "常客页:常客、榜单、你的次数与 13 周图、福利、数据天数、退出状态")
+    @Operation(summary = "常客页：常客、榜单、你的次数与 13 周图、福利、数据天数、退出状态")
     @PostMapping("/place")
     public AjaxResult place(@RequestBody(required = false) Map<String, Object> body) {
         gate.requireEnabled();
         return success(legendService.place(viewer(), str(body, "placeType"), id(body)));
     }
 
-    @Operation(summary = "据点卡常客行:常客昵称 / 常客次数 / 你的次数")
+    @Operation(summary = "据点卡常客行：常客昵称 / 常客次数 / 你的次数")
     @PostMapping("/row")
     public AjaxResult row(@RequestBody(required = false) Map<String, Object> body) {
         gate.requireEnabled();
         return success(legendService.row(viewer(), str(body, "placeType"), id(body)));
     }
 
-    @Operation(summary = "退出常客榜(本人;立即从榜上隐藏,到访不再计入)")
+    @Operation(summary = "退出常客榜(本人；立即从榜上隐藏，到访不再计入)")
     @PostMapping("/opt-out")
     public AjaxResult optOut() {
         gate.requireEnabled();
         return success(legendService.optOut(viewer()));
     }
 
-    @Operation(summary = "重新加入常客榜(本人;只从加入当天起计)")
+    @Operation(summary = "重新加入常客榜(本人；只从加入当天起计)")
     @PostMapping("/opt-in")
     public AjaxResult optIn() {
         gate.requireEnabled();
         return success(legendService.optIn(viewer()));
     }
 
-    @Operation(summary = "商家保存常客福利(仅自己的据点/店;商家提供,平台不收费;不得要求分享)")
+    @Operation(summary = "商家保存常客福利(仅自己的据点/店；商家提供，平台不收费；不得要求分享)")
     @PostMapping("/perk/save")
     public AjaxResult savePerk(@RequestBody(required = false) Map<String, Object> body) {
         gate.requireEnabled();

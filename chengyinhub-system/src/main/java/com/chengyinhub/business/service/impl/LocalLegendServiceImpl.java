@@ -365,7 +365,7 @@ public class LocalLegendServiceImpl implements ILocalLegendService {
             UmsMember m = umsMemberService.selectUmsMemberById(memberId);
             return m == null ? null : m.getWxOpenId();
         } catch (RuntimeException e) {
-            log.warn("读取会员 openid 失败,按无 openid 送审 memberId={}", memberId, e);
+            log.warn("读取会员 openid 失败，按无 openid 送审 memberId={}", memberId, e);
             return null;
         }
     }
