@@ -102,7 +102,7 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
         } else if (rotate || feed.getRevokedAt() != null) {
             token = newToken();
             if (mapper.rotateFeed(feed.getId(), memberId, sha256(token), now) != 1) {
-                throw fail(HttpStatus.CONFLICT, "FEED_CHANGED", "订阅刚被更新,请重试");
+                throw fail(HttpStatus.CONFLICT, "FEED_CHANGED", "订阅刚被更新，请重试");
             }
             feed.setCreateTime(now);
             feed.setRevokedAt(null);
@@ -260,7 +260,7 @@ public class ClubCalendarFeedServiceImpl implements IClubCalendarFeedService {
             ClubMember m = clubMemberService.selectMembershipRecord(club.getId(), viewer);
             return m != null && Integer.valueOf(1).equals(m.getStatus());
         } catch (RuntimeException e) {
-            log.warn("俱乐部成员身份读取失败,按不可见处理 clubId={}", club.getId(), e);
+            log.warn("俱乐部成员身份读取失败，按不可见处理 clubId={}", club.getId(), e);
             return false;
         }
     }

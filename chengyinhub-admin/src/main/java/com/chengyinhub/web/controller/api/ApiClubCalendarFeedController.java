@@ -40,7 +40,7 @@ public class ApiClubCalendarFeedController extends BaseController {
         this.service = service;
     }
 
-    @Operation(summary = "订阅俱乐部日历(clubId 为空 = 我的全部俱乐部);首次或换新时返回一次性 ICS 路径")
+    @Operation(summary = "订阅俱乐部日历(clubId 为空 = 我的全部俱乐部)；首次或换新时返回一次性 ICS 路径")
     @PostMapping("/feed/subscribe")
     public AjaxResult subscribe(@RequestBody(required = false) Map<String, Object> body) {
         Long viewer = viewer();
@@ -65,7 +65,7 @@ public class ApiClubCalendarFeedController extends BaseController {
         return success(service.revoke(viewer, longOf(body, "clubId")));
     }
 
-    @Operation(summary = "ICS 订阅源(免登录,token 即凭据;webcal:// 用同一路径)")
+    @Operation(summary = "ICS 订阅源(免登录，token 即凭据；webcal:// 用同一路径)")
     @Anonymous
     @RateLimiter(key = "club_calendar_feed:", time = 60, count = 120, limitType = LimitType.IP)
     @GetMapping("/feed/{file}")
@@ -83,7 +83,7 @@ public class ApiClubCalendarFeedController extends BaseController {
         }
     }
 
-    @Operation(summary = "俱乐部日历 JSON 列表:UPCOMING 接下来 / PAST 往期(带照片数)")
+    @Operation(summary = "俱乐部日历 JSON 列表：UPCOMING 接下来 / PAST 往期(带照片数)")
     @PostMapping("/events")
     public AjaxResult events(@RequestBody(required = false) Map<String, Object> body) {
         Long viewer = viewer();
