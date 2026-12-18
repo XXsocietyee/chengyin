@@ -519,7 +519,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    kitReady: false, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, bootHold: true, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },
@@ -4483,7 +4483,7 @@ Page({
       chapterFull: true,
       chRide: !!legHold,
       routeInFlow,
-      chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
+      chapterRoute: (this._chRoute = (this.data.lookOn && !chap0.ending && !this.data.carol) ? flowWalk.readingRoute(nodes, chap0.id, this._routeKm && this._routeKm()) : { minutes: 0, count: 0, stops: [] }),   // proto/read-r7b:路线也挂在第一段那一项上(item.route),循环里只读本项数据
       chapterParas: flowWalk.placeRoute(this._castParas(this._carolParas(items)).map((item, i) => Object.assign({
         i, text: '', url: '', audioKey: 'ch' + i,
         in: !!this.data.reducedMotion || !!(item.routeAfter && freshOpen) || seen(item), dir: 'up', d: 0,
@@ -5865,7 +5865,6 @@ Page({
   // ---------- 卡堆半屏(mode2 决策层):居中标题 + 圆角候选行 + 推荐状态 ----------
   // 距离展示文本(卡堆行大字用,如 "320m"/"1.2km");与 scoreCandidates 内部的中文 reason 文案互不影响、各自独立格式化
   _distText(node) {
-    // 1.06 走查:没有真定位时不再拿「上一站到这一站」充数(同坐标的两站读成 0 米,不在现场也报 241 米)
     if (!node.lat || !node.lng || !this._loc) return '';
     return geo.distanceText(this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng));
   },
@@ -6723,6 +6722,11 @@ Page({
       cardHook: node.cardHook || ''
     }, this._sheetFacts(node)); /* l-play:地点卡玻璃面板的距离 / 步行 / 开放,只写拿得到的 */
     const publishedSheet = this._nodeForSetData(sheetNode);
+    // 圣诞颂歌无地点的站不弹到站卡
+    if (this.data.carol && !node.done && !(node.lat && node.lng) && Number(this.data.mode) !== 2) {
+      this.setData({ 'sheet.node': publishedSheet }, () => this.carolGo());
+      return;
+    }
     this.setData({
       'sheet.show': true, sheetOut: false, 'sheet.node': publishedSheet,
       'sheet.continueText': this.data.allDone ? '查看城市足迹卡' : '前往下一站', sheetShown: this._sheetRollInit(publishedSheet)
@@ -9174,9 +9178,7 @@ Page({
        写法与 app.js 里既有的两处上传一致(attach + isAborted 双守卫)。 */
     const operation = app.createPageBoundOperation();
     operation.onAbort(() => { settle(); });
-    if (!cardMode) cyLoading.show('正在上传');
-    intent.loading = !cardMode;
-    const upload = () => operation.attach(app.getUploadClient().uploadAll([path], {
+    const upload = () => { if (!cardMode && !intent.loading) { cyLoading.show('正在上传'); intent.loading = true; } return operation.attach(app.getUploadClient().uploadAll([path], {
       // 组件拍照回调带了真实 size 就交给共享入口按生产 10MB 预检:超限不发起 wxUploadFile,
       // 直接给「压缩/换文件」可操作文案;size 未知(旧组件/拿不到)按 undefined 放行,由服务端拦截。
       fileSizes: [detail && detail.size],
@@ -9213,7 +9215,7 @@ Page({
         const pending = currentGame.action(actionName, payload);
         if (actionName === 'SUBMIT_PHOTO_CHECK' || actionName === 'SUBMIT_PHOTO_RECORD') this._trackPhotoJudging(pending);
       },
-    }));
+    })); };
     if (option.name === 'SUBMIT_PHOTO_CHECK') {
       const consentCurrent = () => !operation.isAborted() && this._kitPhotoIntent === intent && contextCurrent() && sameQuestion();
       this._ensurePhotoConsent(consentCurrent).then(() => {
@@ -10726,6 +10728,7 @@ Page({
   // r2-finish 章节完成卡的「用时」:本局跑表到此刻;读不到就不出这一行(不写 0)。
   _gateElapsed() {
     const sec = this._runElapsedSeconds();
+    if (sec > 0 && this.data.carol) return playBoot.mins(Math.max(1, Math.round(sec / 60)));
     return sec > 0 ? formatElapsed(sec) : '';
   },
   // r2-finish 结算流程(总览 → 排行榜 → 评价 → 分享):只在整局走完的真实局出入口;同一套 runId 口径。

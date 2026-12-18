@@ -145,7 +145,7 @@ test('单页收尾在 xmas-finale 里(不加新路由):本局拾得 → 留一�
   assert.match(end, /pg === 'summary'/)
   assert.match(end, /结束游戏/)
   assert.doesNotMatch(end, /ce-dots|translateX/)
-  assert.match(end, /bindended="ticket"/)
+  assert.match(end, /<text class="ce-merry \{\{gold \? 'on' : ''\}\}">圣诞快乐<\/text>/)   // 2026-12-18 业主:黑底白字,不要手写金字视频
   assert.match(end, /已完成/)
   assert.match(end, /maxlength="40"/)
   assert.match(end, />给明年的自己</)
@@ -299,7 +299,7 @@ test('背包计数以发现过为准，丢弃不回退；非圣诞保持原容�
   const render = c.observers['bag, lookClass, nodes, city'].bind(c)
   render({}, '', [], '')
   assert.equal(c.data.counts.found, 2)
-  assert.equal(c.data.counts.items, 1)
+  assert.equal(c.data.counts.items, 2)   // 2026-12-18:每条圣诞路线都配胶片相机(拍 5 棵圣诞树)
   assert.equal(c.data.pips.filter(Boolean).length, 2)
   c.data.carol = null
   render({ used: 1, capacity: 3 }, '', [], '')

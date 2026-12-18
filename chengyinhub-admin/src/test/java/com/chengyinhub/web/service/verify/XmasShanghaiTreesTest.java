@@ -29,6 +29,8 @@ import static org.mockito.Mockito.*;
 
 class XmasShanghaiTreesTest {
     private static final String SECRET = "xmas-sh-trees-test-secret";
+    /** 静安寺一带(区域中心),拍照位置 */
+    private static final Double SH_LAT = 31.2254, SH_LNG = 121.4424;
     private static final long PLAYER = 8001L, OTHER = 9002L, SESSION = 5151L, TOPIC = 9920001L, STAFF = 7001L;
     /** 本人上传到本站存储的照片(对象 key = upload/<32 位十六进制>.jpg) */
     private static String shot(int n) {
@@ -96,7 +98,7 @@ class XmasShanghaiTreesTest {
     }
 
     @Test
-    void 拍照核验_拍对点亮_拍错拒绝_5棵集齐才发千元礼品码() {
+    void 拍照核验_拍对点亮_拍错拒绝_5棵集齐走完才登记抽奖() {
         // 1. 初始 0/5
         AjaxResult init = app.trees(PLAYER, SESSION);
         assertTrue(init.isSuccess());
@@ -106,7 +108,7 @@ class XmasShanghaiTreesTest {
         // 2. 拍错不落账
         when(vision.review(eq(PLAYER), eq(shot(99)), anyString()))
                 .thenReturn(PhotoCheckVisionResult.concluded(false, 20, "画面中没有圣诞树"));
-        AjaxResult wrong = app.verifyTree(PLAYER, SESSION, 1, shot(99));
+        AjaxResult wrong = app.verifyTree(PLAYER, SESSION, 1, shot(99), SH_LAT, SH_LNG);
         assertTrue(wrong.isSuccess());
         assertEquals(Boolean.FALSE, data(wrong).get("pass"));
         assertEquals(0, data(wrong).get("found"));
@@ -120,13 +122,13 @@ class XmasShanghaiTreesTest {
         when(vision.review(eq(PLAYER), startsWith("https://chengyin-oss"), anyString()))
                 .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "特征吻合"));
         for (int i = 1; i <= 5; i++) {
-            AjaxResult ok = app.verifyTree(PLAYER, SESSION, i, shot(i));
+            AjaxResult ok = app.verifyTree(PLAYER, SESSION, i, shot(i), SH_LAT, SH_LNG);
             assertTrue(ok.isSuccess());
             assertEquals(Boolean.TRUE, data(ok).get("pass"));
             assertEquals(i, data(ok).get("found"));
         }
         // 重复提交第 1 棵仍为 5/5
-        AjaxResult dup = app.verifyTree(PLAYER, SESSION, 1, shot(11));
+        AjaxResult dup = app.verifyTree(PLAYER, SESSION, 1, shot(11), SH_LAT, SH_LNG);
         assertTrue(dup.isSuccess());
         assertEquals(5, data(dup).get("found"));
 
@@ -138,28 +140,43 @@ class XmasShanghaiTreesTest {
     }
 
     @Test
-    void 相机自由拍_不传编号也能自动识别并点亮对应圣诞树() {
-        when(vision.review(eq(PLAYER), eq(shot(3)), contains("TREE_3")))
-                .thenReturn(PhotoCheckVisionResult.concluded(true, 92, "TREE_3 经典深绿小鼓圣诞树"));
-        AjaxResult ok = app.verifyTree(PLAYER, SESSION, null, shot(3));
+    void 相机自由拍_任意圣诞树_不传编号落到下一个空格() {
+        when(vision.review(eq(PLAYER), anyString(), contains("圣诞树")))
+                .thenReturn(PhotoCheckVisionResult.concluded(true, 92, "商场里的圣诞树"));
+        AjaxResult ok = app.verifyTree(PLAYER, SESSION, null, shot(3), SH_LAT, SH_LNG);
         assertTrue(ok.isSuccess());
         assertEquals(Boolean.TRUE, data(ok).get("pass"));
-        assertEquals(3, data(ok).get("treeIndex"));
-        assertEquals(1, data(ok).get("found"));
+        assertEquals(1, data(ok).get("treeIndex"));
+        AjaxResult next = app.verifyTree(PLAYER, SESSION, 0, shot(4), SH_LAT, SH_LNG);
+        assertEquals(2, data(next).get("treeIndex"));
+        assertEquals(2, data(next).get("found"));
+    }
+
+    @Test
+    void 必须在本路线这一带拍_没定位或在区域外都不算() {
+        when(vision.review(eq(PLAYER), anyString(), anyString()))
+                .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "圣诞树"));
+        AjaxResult noLoc = app.verifyTree(PLAYER, SESSION, null, shot(1), null, null);
+        assertFalse(noLoc.isSuccess());
+        assertTrue(String.valueOf(noLoc.get("msg")).contains("定位"));
+        AjaxResult far = app.verifyTree(PLAYER, SESSION, null, shot(1), 31.2304, 121.4737);   // 人民广场,约 3 km 外
+        assertFalse(far.isSuccess());
+        assertTrue(String.valueOf(far.get("msg")).contains("这一带"));
+        verify(vision, never()).review(anyLong(), anyString(), anyString());
     }
 
     @Test
     void 非本人或未登录不可查询或核验() {
         assertFalse(app.trees(0L, SESSION).isSuccess());
         assertFalse(app.trees(OTHER, SESSION).isSuccess());
-        assertFalse(app.verifyTree(OTHER, SESSION, 1, shot(1)).isSuccess());
+        assertFalse(app.verifyTree(OTHER, SESSION, 1, shot(1), SH_LAT, SH_LNG).isSuccess());
         assertFalse(app.issueTreeGift(OTHER, SESSION).isSuccess());
     }
 
     private void lightAllFive() {
         when(vision.review(eq(PLAYER), anyString(), anyString()))
                 .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "特征吻合"));
-        for (int i = 1; i <= 5; i++) assertEquals(Boolean.TRUE, data(app.verifyTree(PLAYER, SESSION, i, shot(i))).get("pass"));
+        for (int i = 1; i <= 5; i++) assertEquals(Boolean.TRUE, data(app.verifyTree(PLAYER, SESSION, i, shot(i), SH_LAT, SH_LNG)).get("pass"));
     }
 
     @Test
@@ -201,36 +218,41 @@ class XmasShanghaiTreesTest {
                 .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "特征吻合"));
         // 参考图 / 网图:不是本站上传 key
         AjaxResult ref = app.verifyTree(PLAYER, SESSION, 1,
-                "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-1.png");
+                "https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/tree-1.png", SH_LAT, SH_LNG);
         assertFalse(ref.isSuccess());
-        assertFalse(app.verifyTree(PLAYER, SESSION, 1, "https://example.com/tree.jpg").isSuccess());
+        assertFalse(app.verifyTree(PLAYER, SESSION, 1, "https://example.com/tree.jpg", SH_LAT, SH_LNG).isSuccess());
         // 别人的上传
         ReflectionTestUtils.setField(app, "photoOwnerVerifier",
                 (java.util.function.BiConsumer<String, Long>) (u, m) -> { throw new IllegalArgumentException("not mine"); });
-        assertFalse(app.verifyTree(PLAYER, SESSION, 1, shot(1)).isSuccess());
+        assertFalse(app.verifyTree(PLAYER, SESSION, 1, shot(1), SH_LAT, SH_LNG).isSuccess());
         ReflectionTestUtils.setField(app, "photoOwnerVerifier", (java.util.function.BiConsumer<String, Long>) (u, m) -> { });
         // 同一张照片换编号再交
-        assertEquals(Boolean.TRUE, data(app.verifyTree(PLAYER, SESSION, 1, shot(1))).get("pass"));
-        AjaxResult reuse = app.verifyTree(PLAYER, SESSION, 2, shot(1));
+        assertEquals(Boolean.TRUE, data(app.verifyTree(PLAYER, SESSION, 1, shot(1), SH_LAT, SH_LNG)).get("pass"));
+        AjaxResult reuse = app.verifyTree(PLAYER, SESSION, 2, shot(1), SH_LAT, SH_LNG);
         assertEquals(Boolean.FALSE, data(reuse).get("pass"));
         assertEquals(1, data(reuse).get("found"));
         verify(vision, never()).review(eq(PLAYER), contains("example.com"), anyString());
     }
 
     @Test
-    void 别的城市的圣诞颂歌没有5棵树支线() {
+    void 每个城市的圣诞颂歌都有5棵树_按各自区域核位置() {
         run.setTopicId(9920101L);
-        CmsTopic bj = new CmsTopic();
-        bj.setId(9920101L);
-        bj.setName("圣诞颂歌 · 北京 · 三里屯");
-        when(topics.selectCmsTopicById(9920101L)).thenReturn(bj);
-        assertFalse(app.trees(PLAYER, SESSION).isSuccess());
-        assertFalse(app.verifyTree(PLAYER, SESSION, 1, shot(1)).isSuccess());
-        assertFalse(app.issueTreeGift(PLAYER, SESSION).isSuccess());
+        CmsTopic hk = new CmsTopic();
+        hk.setId(9920101L);
+        hk.setName("圣诞颂歌 · 香港 · 中环");
+        hk.setLookJson("{\"style\":\"STARDUST\",\"palette\":\"XMAS\"}");
+        when(topics.selectCmsTopicById(9920101L)).thenReturn(hk);
+        when(vision.review(eq(PLAYER), anyString(), anyString()))
+                .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "圣诞树"));
+        assertTrue(app.trees(PLAYER, SESSION).isSuccess());
+        assertFalse(app.verifyTree(PLAYER, SESSION, 1, shot(1), SH_LAT, SH_LNG).isSuccess(), "上海拍的不算香港中环");
+        AjaxResult ok = app.verifyTree(PLAYER, SESSION, 1, shot(1), 22.2823, 114.1567);
+        assertTrue(ok.isSuccess());
+        assertEquals(Boolean.TRUE, data(ok).get("pass"));
     }
 
     @Test
-    void 千元礼品每人限一份_第二局集齐也取不到码() {
+    void 千元抽奖每人一次_第二局集齐只回已参加() {
         lightAllFive();
         String first = (String) data(app.issueTreeGift(PLAYER, SESSION)).get("code");
         assertNotNull(first);
@@ -261,8 +283,9 @@ class XmasShanghaiTreesTest {
             stored2.add(e);
         }
         AjaxResult again = app.issueTreeGift(PLAYER, second);
-        assertFalse(again.isSuccess());
-        assertTrue(String.valueOf(again.get("msg")).contains("每人限领一份"));
+        assertTrue(again.isSuccess());   // 每人一次抽奖机会:第二局只回「已参加」,不另发码
+        assertEquals(Boolean.TRUE, data(again).get("alreadyEntered"));
+        assertNull(data(again).get("code"));
         // 就算有人拿到第二局签名的码,核验也不认
         String forged = XmasCardClaimCode.issueTreeGift(second, PLAYER, TOPIC, SECRET);
         assertFalse(app.verify(STAFF, forged).isSuccess());

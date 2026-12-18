@@ -164,7 +164,7 @@ function doneStopCard(n, nodes, mood, mine) {
   const same = !!own && own.toLowerCase() === answer.toLowerCase()
   return {
     kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
-    k: (at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',
+    k: (n.placeNum != null ? (Number(n.placeNum) > 0 ? '第 ' + Number(n.placeNum) + ' 站 · ' : '') : at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',   // 1.06z 复查:与到站半屏、章首清单同一个站号
     name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
     result: skipped ? '已跳过' : clip60(answer) || '已完成',
     mine: skipped || same ? '' : clip60(own), mineImg: img, ans: !skipped && (own && !same || img) ? clip60(answer) : '', same: !skipped && same,
@@ -248,7 +248,7 @@ function methods() {
         flowCompass: compassView(this._loc, d.nextNode, 0),
         storyLeg: Object.assign({}, leg, { all: !!(d.storyLeg && d.storyLeg.all) }),
       }
-      if (d.chapterFull && d.lookOn && d.chapter && !d.chapter.ending) {
+      if (d.chapterFull && d.lookOn && !d.carol && d.chapter && !d.chapter.ending) {   // 1.06z:圣诞颂歌不规定路线,不出「本章要走 N 站」
         patch.chapterRoute = readingRoute(d.nodes, d.chapter.id, this._routeKm && this._routeKm())
         const k = (d.chapterParas || []).findIndex((p) => p && p.routeBefore)   // proto/read-r7b:第一段那一项上的 route 一起刷新
         if (k >= 0) patch['chapterParas[' + k + '].route'] = patch.chapterRoute

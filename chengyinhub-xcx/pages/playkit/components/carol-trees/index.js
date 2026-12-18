@@ -6,17 +6,10 @@ const C = require('../../utils/carol-items.js');
 const STORE_KEY = 'cy_carol_trees_v1';
 const SEEN_KEY = 'cy_carol_trees_seen_v1';
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
-const OSS_TREES = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/';
-const DEFAULT_PRIZE = '集齐全部 5 棵，通关结局即可兑换千元礼品';
-// 业主 12-18「点树能看详情」:外观一句,与服务端 SH_TREE_AUTO_REQUIREMENT 的 5 条描述同序,不透露位置
-const SH_TREE_LOOKS = [
-  '金色积木堆成的圣诞树，边缘红白装饰，树顶有字母标志',
-  '挂满小熊玩偶、系着黄色蝴蝶结丝带的圣诞树',
-  '深绿色经典圣诞树，挂着红白条纹小鼓和蓝红金圆球，树顶一颗金星',
-  '紫色菱格纹立柱，配马戏团小猴和圣诞树装饰',
-  '挂雪的白色圣诞树，缠着红色字母丝带和银色迪斯科球，树顶有小马',
-];
-const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: OSS_TREES + 'tree-' + n + '.png', look: SH_TREE_LOOKS[n - 1] }));
+const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
+const DEFAULT_PRIZE = '集齐 5 棵、走完全程，即可参加千元抽奖（1 月 3 日后抽出 1 位）';
+// 2026-12-18 业主:每条路线都找 5 棵圣诞树(任意圣诞树都算,须在本路线这一带现场拍),集齐 + 走完 = 参加千元抽奖
+const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: TREE_ART, look: '' }));
 
 const NO_RUN = '这一局还没连上，稍后再试';
 
@@ -47,10 +40,10 @@ Component({
   data: {
     keep: false,
     popOn: false,
-    kicker: '支线任务 · 0 / 5',
-    title: '寻找 5 棵神秘圣诞树',
-    body: DEFAULT_PRIZE + '。位置保密，随时可在背包「任务」中查看并拍摄。',
-    taskSub: '不限顺序，看到哪棵拍哪棵；通关结局核验 5/5 即可兑换千元礼品。',
+    kicker: '千元抽奖 · 0 / 5',
+    title: '在这一带找 5 棵圣诞树',
+    body: '任意圣诞树都算，须在这一带现场拍。' + DEFAULT_PRIZE + '。',
+    taskSub: '任意圣诞树都算，须在这一带现场拍。' + DEFAULT_PRIZE + '。',
     acts: [{ text: '收到', value: 'go' }],
     trees: [],
     pick: -1,
@@ -58,7 +51,7 @@ Component({
     total: 5,
     feedback: '',
     feedbackErr: false,
-    cam: { show: false, idx: 0, title: '拍摄神秘圣诞树', note: '对准神秘圣诞树按下快门，自动核验并点亮图鉴', judging: false, passed: false, flagged: false, degraded: false, verified: false, reason: '', url: '', tries: 0 },
+    cam: { show: false, idx: 0, title: '拍一棵圣诞树', note: '对准这一带的一棵圣诞树按下快门', judging: false, passed: false, flagged: false, degraded: false, verified: false, reason: '', url: '', tries: 0 },
   },
   observers: {
     show(v) {
@@ -115,20 +108,10 @@ Component({
       if (Array.isArray(this.data.customTrees) && this.data.customTrees.length) {
         return { trees: this.data.customTrees, prize: DEFAULT_PRIZE };
       }
-      const cid = String(this.data.city || 'sh');
-      if (_remoteCache && Array.isArray(_remoteCache.cities)) {
-        const hit = _remoteCache.cities.find((c) => c && c.id === cid);
-        if (hit && Array.isArray(hit.huntTrees) && hit.huntTrees.length) {
-          return { trees: hit.huntTrees, prize: hit.huntPrize || DEFAULT_PRIZE };
-        }
-      }
-      if (cid === 'sh' || String(this.data.topicId) === '9920001') {
-        return { trees: DEFAULT_SH_TREES, prize: DEFAULT_PRIZE };
-      }
-      return { trees: [], prize: DEFAULT_PRIZE };
+      return { trees: DEFAULT_SH_TREES, prize: DEFAULT_PRIZE };   // 每条路线同一套:5 个空格,拍到哪棵放哪格
     },
     _loadRemote() {
-      if (_remoteCache || typeof wx === 'undefined' || typeof wx.request !== 'function') return;
+      return;   // 2026-12-18:不再读远端神秘树清单(任意圣诞树都算)
       wx.request({
         url: CATALOG_URL,
         dataType: 'json',
@@ -169,8 +152,8 @@ Component({
       const fx = this._fxMap || {};
       const trees = raw.map((t) => ({
         id: String(t.id),
-        img: t.img,
-        look: t.look || t.desc || (DEFAULT_SH_TREES.find((d) => d.id === String(t.id)) || {}).look || '',   // 远端 catalog 只给 id + 图
+        img: typeof saved[String(t.id)] === 'string' && saved[String(t.id)] ? saved[String(t.id)] : t.img,   // 拍到了就放自己的照片
+        look: '',
         got: !!saved[String(t.id)],
         photo: typeof saved[String(t.id)] === 'string' ? saved[String(t.id)] : '',
         fx: fx[String(t.id)] || '',
@@ -178,18 +161,16 @@ Component({
       const done = trees.filter((t) => t.got).length;
       const total = trees.length;
       const allDone = done >= total && total > 0;
-      const title = allDone ? '已集齐 ' + total + ' 棵神秘圣诞树' : '寻找 ' + total + ' 棵神秘圣诞树';
+      const title = allDone ? '5 棵圣诞树已集齐' : '在这一带找 ' + total + ' 棵圣诞树';
       const body = allDone
-        ? '全部 ' + total + ' 棵已通过核验，通关结局进入「圣诞礼物」即可兑换千元礼品。'
-        : (cfg.prize || DEFAULT_PRIZE) + '。位置保密，随时可在背包「任务」中查看并拍摄。';
-      const taskSub = allDone
-        ? '全部 5 棵已通过核验，通关结局进入「圣诞礼物」即可兑换千元礼品。'
-        : '不限顺序，看到哪棵拍哪棵；通关结局核验 5/5 即可兑换千元礼品。';
+        ? '走完全程，在结尾「圣诞礼物」里参加千元抽奖。'
+        : '任意圣诞树都算，须在这一带现场拍。' + DEFAULT_PRIZE + '。';
+      const taskSub = body;
       this.setData({
         trees,
         doneCount: done,
         total,
-        kicker: '支线任务 · ' + done + ' / ' + total,
+        kicker: '千元抽奖 · ' + done + ' / ' + total,
         title,
         body,
         taskSub,
@@ -211,7 +192,7 @@ Component({
       this._setFx(id, this.data.reducedMotion ? '' : 'ok');
       const curDone = this.data.doneCount;
       const curTotal = this.data.total;
-      const msg = curDone >= curTotal ? '全部集齐！通关结局可兑换千元礼品' : '识别通过！已收集 ' + curDone + ' / ' + curTotal + ' 棵';
+      const msg = curDone >= curTotal ? '5 棵集齐！走完全程即可参加千元抽奖' : '识别通过！已收集 ' + curDone + ' / ' + curTotal + ' 棵';
       this.setData({ feedback: msg, feedbackErr: false });
       toast(msg);
       if (!this.data.reducedMotion) this._later(() => this._setFx(id, ''), 420);
@@ -224,8 +205,8 @@ Component({
         cam: {
           show: true,
           idx,
-          title: idx > 0 ? ('拍摄神秘圣诞树 #' + idx) : '拍摄神秘圣诞树',
-          note: '对准神秘圣诞树按下快门，自动核验并点亮图鉴',
+          title: '拍一棵圣诞树',
+          note: '对准这一带的一棵圣诞树按下快门',
           judging: false,
           passed: false,
           flagged: false,
@@ -254,7 +235,7 @@ Component({
       if (!runId) {
         const hitIdx = idx || 1;
         this._playSuccess('sh-t' + hitIdx, photoUrl);
-        this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.reason': '识别通过 · 已点亮神秘树 #' + hitIdx });
+        this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.reason': '识别通过 · 第 ' + hitIdx + ' 棵' });
         return;
       }
       // 弱网/电梯断网超时兜底：25s 无回包自动复位 judging，保留已拍图可直接重提
@@ -262,7 +243,9 @@ Component({
         if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.judging)) return;
         this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': '网络超时，请换个信号好的地方再试' });
       }, 25000);
-      C.req('/api/xmas-card/tree-verify', { routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }).then((res) => {
+      // 须在本路线这一带拍:带上拍照时的位置(WGS-84),服务端按区域核对
+      new Promise((ok) => (typeof wx.getLocation !== 'function' ? ok(null) : wx.getLocation({ type: 'wgs84', isHighAccuracy: true, highAccuracyExpireTime: 3000, success: (p) => ok(p), fail: () => ok(null) })))
+        .then((p) => C.req('/api/xmas-card/tree-verify', Object.assign({ routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }, p ? { lat: p.latitude, lng: p.longitude } : {}))).then((res) => {
         clearTimeout(this._camGuardT);
         if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.show)) return;
         if (!res || res._err !== undefined) {   // 网络失败回 { _err: '' }(空串也是失败,不能当「不像」)
@@ -276,9 +259,9 @@ Component({
         if (res.pass) {
           const hitIdx = Number(res.treeIndex || idx || 1);
           this._playSuccess('sh-t' + hitIdx, photoUrl);
-          this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.tries': tried, 'cam.reason': res.reason || ('识别通过 · 已点亮神秘树 #' + hitIdx) });
+          this.setData({ 'cam.judging': false, 'cam.passed': true, 'cam.verified': true, 'cam.tries': tried, 'cam.reason': res.reason || ('识别通过 · 第 ' + hitIdx + ' 棵') });
         } else {
-          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.tries': tried, 'cam.reason': res.reason || '不太像那 5 棵神秘圣诞树，靠近拍正面再试试？' });
+          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.tries': tried, 'cam.reason': res.reason || '没认出圣诞树，靠近拍正面再试试' });
         }
       });
     },
@@ -300,7 +283,7 @@ Component({
     onTreeShoot() {
       const t = this.data.trees[this.data.pick];
       if (!t || t.got) return;
-      const idx = this.data.pick + 1;
+      const idx = 0;   // 任意圣诞树:服务端放到下一个空格
       if (this.data.inline) this.triggerEvent('camera', { idx });
       else this.openCamera(idx);
     },

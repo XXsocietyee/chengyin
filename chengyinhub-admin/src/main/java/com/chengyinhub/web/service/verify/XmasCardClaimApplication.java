@@ -666,11 +666,64 @@ public class XmasCardClaimApplication {
             + "若都不是以上 5 棵圣诞树，pass=false。\n"
             + "必须是现场实拍；若是屏幕翻拍、截图、海报或网图，pass=false。";
 
-    /** 玩家拍下某棵神秘圣诞树后提交 AI 视觉核验；treeIndex 为空/0 时自动匹配 5 棵中的任意一棵；通过则幂等落账。 */
+    /** 2026-12-18 业主:每条路线都要在「这一带」拍 5 棵圣诞树(任意圣诞树)才算数 —— 区域中心(WGS-84)与半径(米),由 trees.json 各路线的树点算出外扩 600 m。
+     *  {topicId, lat, lng, radiusM};不在表里的圣诞主题不查位置。 */
+    static final double[][] AREAS = {
+            {9920001L, 31.2254, 121.4424, 1500},
+            {9921601L, 31.2236, 121.42308, 1500},
+            {9920101L, 22.28229, 114.15668, 1500},
+            {9920201L, 22.27664, 114.17632, 1500},
+            {9920301L, 22.2994, 114.16111, 1500},
+            {9920401L, 22.29755, 114.17325, 1500},
+            {9920501L, 22.14596, 113.55745, 1500},
+            {9920601L, 22.14614, 113.56854, 1500},
+            {9920701L, 22.19424, 113.54858, 1500},
+            {9920801L, 39.93169, 116.4413, 1500},
+            {9920901L, 22.54172, 114.05115, 1500},
+            {9921001L, 22.56395, 113.87308, 2200},
+            {9921101L, 23.13881, 113.31908, 1500},
+            {9921201L, 30.65963, 104.07734, 1500},
+            {9921301L, 36.06316, 120.37727, 1500},
+            {9921401L, 39.1221, 117.18616, 1500},
+            {9921501L, 34.2555, 108.93587, 1500}
+    };
+
+    /** 拍照位置是否在这条路线的区域里;表里没有这条路线 = 不限 */
+    static Boolean inArea(Long topicId, Double lat, Double lng) {
+        for (double[] a : AREAS) {
+            if (topicId == null || (long) a[0] != topicId) continue;
+            if (lat == null || lng == null) return null;
+            double p1 = Math.toRadians(a[1]), p2 = Math.toRadians(lat), dp = p2 - p1, dl = Math.toRadians(lng - a[2]);
+            double h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+            return 2 * 6371000 * Math.asin(Math.sqrt(h)) <= a[3];
+        }
+        return Boolean.TRUE;
+    }
+
+    /** 任意一棵圣诞树(真树、装饰树都算),现场实拍 */
+    static final String ANY_TREE_REQUIREMENT = "照片里要有一棵圣诞树(真树、装饰树都算),须现场实拍;只拍到灯、橱窗,或翻拍、截图、网图都不算。";
+
     public AjaxResult verifyTree(long memberId, Long routeSessionId, Integer treeIndex, String photoUrl) {
+        return verifyTree(memberId, routeSessionId, treeIndex, photoUrl, null, null);
+    }
+
+    /** 玩家在这一带拍下一棵圣诞树后提交 AI 视觉核验(任意圣诞树);treeIndex 为空/0 时落到下一个空格;须带拍照时的位置且在本路线区域内。通过则幂等落账。 */
+    public AjaxResult verifyTree(long memberId, Long routeSessionId, Integer treeIndex, String photoUrl, Double lat, Double lng) {
         Mine mine = shMine(memberId, routeSessionId);
         if (mine.error != null) return mine.error;
-        boolean autoMatch = (treeIndex == null || treeIndex == 0);
+        Boolean here = inArea(mine.run.getTopicId(), lat, lng);
+        if (here == null) return AjaxResult.error("需要打开定位，确认是在这一带拍的");
+        if (!here) return AjaxResult.error("这张不是在本路线这一带拍的，到这一带再拍");
+        if (treeIndex == null || treeIndex == 0) treeIndex = nextFreeTree(mine.run.getId());
+        if (treeIndex == 0) {
+            Map<String, Object> state = shTreeState(mine.run.getId());
+            state.put("pass", true);
+            state.put("alreadyCollected", true);
+            state.put("treeIndex", SH_TREE_COUNT);
+            state.put("reason", "5 棵圣诞树已经集齐");
+            return AjaxResult.success(state);
+        }
+        boolean autoMatch = false;
         if (!autoMatch && (treeIndex < 1 || treeIndex > SH_TREE_COUNT)) {
             return AjaxResult.error("圣诞树编号无效");
         }
@@ -695,8 +748,7 @@ public class XmasCardClaimApplication {
             state.put("reason", "识别服务暂时繁忙，请稍后再拍一次");
             return AjaxResult.success(state);
         }
-        String req = autoMatch ? SH_TREE_AUTO_REQUIREMENT
-                : SH_TREE_REQUIREMENTS[treeIndex - 1] + "必须是现场实拍；若是屏幕翻拍、截图、海报或网图，pass=false。";
+        String req = ANY_TREE_REQUIREMENT;
         com.chengyinhub.business.service.ai.PhotoCheckVisionResult res = photoVision.review(memberId, url, req);
         if (res == null || res.isDegraded()) {
             Map<String, Object> state = shTreeState(mine.run.getId());
@@ -740,16 +792,23 @@ public class XmasCardClaimApplication {
             state.put("degraded", false);
             state.put("treeIndex", matchedIdx);
             state.put("alreadyCollected", already);
-            state.put("reason", already ? ("神秘树 #" + matchedIdx + " 已经收进图鉴啦") : ("识别通过 · 已点亮神秘树 #" + matchedIdx));
+            state.put("reason", already ? ("第 " + matchedIdx + " 棵已经收好啦") : ("识别通过 · 第 " + matchedIdx + " 棵圣诞树"));
             return AjaxResult.success(state);
         }
         Map<String, Object> state = shTreeState(mine.run.getId());
         state.put("pass", false);
         state.put("degraded", false);
         state.put("treeIndex", autoMatch ? 0 : treeIndex);
-        state.put("reason", autoMatch ? "不太像那 5 棵神秘圣诞树，靠近拍正面或换一棵试试？"
-                : SH_TREE_FAIL_HINTS[(treeIndex - 1) % SH_TREE_FAIL_HINTS.length]);
+        state.put("reason", res.getReason() != null && !res.getReason().isEmpty() ? res.getReason() : "没认出圣诞树，靠近拍正面再试试");
         return AjaxResult.success(state);
+    }
+
+    /** 下一个还没拍到的格子(1..5);都拍到了回 0 */
+    private int nextFreeTree(Long runId) {
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> items = (List<Map<String, Object>>) shTreeState(runId).get("items");
+        for (Map<String, Object> it : items) if (!Boolean.TRUE.equals(it.get("passed"))) return ((Number) it.get("index")).intValue();
+        return 0;
     }
 
     /** 同一张照片只能点亮一棵树 */
@@ -778,21 +837,30 @@ public class XmasCardClaimApplication {
         Mine mine = shMine(memberId, routeSessionId);
         if (mine.error != null) return mine.error;
         if (!Integer.valueOf(TopicRouteSession.STATUS_COMPLETED).equals(mine.run.getStatus())) {
-            return AjaxResult.error("走完全程后才能兑换千元礼品");
+            return AjaxResult.error("走完全程后才能参加千元抽奖");
         }
         Map<String, Object> state = shTreeState(mine.run.getId());
         int found = ((Number) state.get("found")).intValue();
         if (found < SH_TREE_COUNT) {
-            return AjaxResult.error("还差 " + (SH_TREE_COUNT - found) + " 棵神秘圣诞树未集齐");
+            return AjaxResult.error("还差 " + (SH_TREE_COUNT - found) + " 棵圣诞树");
         }
         Long giftRun = claimTreeGift(memberId, mine.run.getId());
-        if (giftRun == null) return AjaxResult.error("领取码暂时取不到，请稍后再试");
-        if (!giftRun.equals(mine.run.getId())) return AjaxResult.error("千元礼品每人限领一份，你已在另一局领过");
+        if (giftRun == null) return AjaxResult.error("抽奖登记暂时没成功，请稍后再试");
+        if (!giftRun.equals(mine.run.getId())) {   // 每人一次抽奖机会:已在另一局登记过
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("routeSessionId", mine.run.getId());
+            data.put("entered", true);
+            data.put("alreadyEntered", true);
+            data.put("treesFound", found);
+            data.put("treesTotal", SH_TREE_COUNT);
+            return AjaxResult.success(data);
+        }
         String code = XmasCardClaimCode.issueTreeGift(mine.run.getId(), memberId, mine.run.getTopicId(), secret);
         Map<String, Object> data = facts(code, mine.run, mine.topic, true);
         data.put("routeSessionId", mine.run.getId());
         data.put("treesFound", found);
         data.put("treesTotal", SH_TREE_COUNT);
+        data.put("entered", true);
         return AjaxResult.success(data);
     }
 
@@ -810,7 +878,7 @@ public class XmasCardClaimApplication {
         e.setAction(TREE_GIFT_CLAIM);
         e.setTargetType(TARGET);
         e.setTargetId(runId);
-        e.setRelationId(SH_TREE_TOPIC);
+        e.setRelationId(null);   // 2026-12-18:抽奖登记不限路线(每人一次)
         e.setAfterJson("{\"routeSessionId\":" + runId + "}");
         e.setRequestId("xmastree-gift-" + memberId);
         e.setCreateTime(new Date());
@@ -872,9 +940,7 @@ public class XmasCardClaimApplication {
 
     /** 本人的这一局 + 上海《圣诞颂歌》路线;别的城市没有 5 棵树支线。 */
     private Mine shMine(long memberId, Long routeSessionId) {
-        Mine mine = mine(memberId, routeSessionId);
-        if (mine.error == null && !SH_TREE_TOPIC.equals(mine.run.getTopicId())) return new Mine(AjaxResult.error("这条路线没有神秘圣诞树"));
-        return mine;
+        return mine(memberId, routeSessionId);   // 2026-12-18 业主:每条圣诞颂歌路线都有「5 棵圣诞树」,集齐 + 走完 = 参加千元抽奖
     }
 
     /** 本人的这一局 + 圣诞主题;不对就回错误。 */
@@ -923,7 +989,7 @@ public class XmasCardClaimApplication {
         CmsTopic topic = topicMapper.selectCmsTopicById(run.getTopicId());
         if (!isXmasTopic(topic)) return null;
         // 千元礼品码:核销时再按服务端事实复核上海路线 + 5/5 棵树,不只信签名
-        if (treeGift && (!SH_TREE_TOPIC.equals(run.getTopicId())
+        if (treeGift && (!isXmasTopic(topic)
                 || ((Number) shTreeState(run.getId()).get("found")).intValue() < SH_TREE_COUNT
                 || !run.getId().equals(treeGiftRun(run.getMemberId())))) return null;
         return new Resolved(run, topic, treeGift);

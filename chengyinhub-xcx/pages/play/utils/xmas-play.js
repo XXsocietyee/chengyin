@@ -222,7 +222,7 @@ function methods() {
       collect(d.nodes, infoFor(d.topicId, d.topicName, d.nodes));
       const model = finaleModel(this), c = d.carolCtx, mins = Math.round((this._runElapsedSeconds ? this._runElapsedSeconds() : 0) / 60);   // 1.06 走查:页内时钟只算本次进页(安卓 0:15、iPhone 没有),改用通关页同一个用时(战报 / 首站到末站)
       if (c && c.walked >= 100) model.km = (c.walked / 1000).toFixed(1);   // 结尾第 1 页的公里 / 用时;读不到就是「—」,不写 0
-      if (mins > 0) model.time = mins < 60 ? mins + ' 分钟' : Math.floor(mins / 60) + ' 小时' + (mins % 60 ? ' ' + (mins % 60) + ' 分' : '');   // 「0:15」读不出是 15 分还是 15 秒
+      if (mins > 0) model.time = playBoot.mins(mins);
       if (d.carol) {
         model.carol = true;
         model.topicId = String(d.topicId);
@@ -281,16 +281,14 @@ function methods() {
     xmasBook() {
       const d = this.data || {}, info = infoFor(d.topicId, d.topicName, d.nodes);
       if (d.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
-      if (d.carol && info.city === 'sh') { this.openCarolTrees(); return; }
+      if (d.carol) { this.openCarolTrees(); return; }
       wx.navigateTo({ url: info.city ? '/subpackageJourney/pages/xmas/city/index?city=' + info.city + '&book=1' : '/subpackageJourney/pages/xmas/index' });
     },
     /** 2026-12-16 上海圣诞颂歌开局寻树弹窗:首次进入首章正文后自动弹一次(不透露位置,集齐 5 棵可兑换千元礼品) */
     _maybeOpenCarolTrees() {
       const d = this.data || {};
       if (!d.carol || !d.chapterFull || d.isPreview || d.isMock || (d.chapterGate && d.chapterGate.show) || d.carolTreesShow || this._carolTreesAutoTried) return;
-      const info = infoFor(d.topicId, d.topicName, d.nodes);
-      if (info.city !== 'sh') return;
-      this._carolTreesAutoTried = true;
+      this._carolTreesAutoTried = true;   // 2026-12-18:每条路线开局都弹「5 棵圣诞树 · 千元抽奖」
       let seen = {};
       try { seen = wx.getStorageSync('cy_carol_trees_seen_v1') || {}; } catch (e) {}
       if (!d.carolBag) this.setData({ carolBag: { cap: 6, used: 0, bag: [], found: [], shCamera: true } });

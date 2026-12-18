@@ -65,5 +65,5 @@ test('业主 12-18:点树原地看详情(大图 · 外观 · 已完成),详情�
   assert.doesNotMatch(w, /已拍对/)
   assert.match(js, /onPickTree\(e\) \{[\s\S]*?this\.setData\(\{ pick: idx - 1 \}\);\s*\},/, '点树只开详情,不直接开相机')
   assert.match(js, /onTreeShoot\(\) \{[\s\S]*?if \(!t \|\| t\.got\) return;[\s\S]*?if \(this\.data\.inline\) this\.triggerEvent\('camera', \{ idx \}\);\s*else this\.openCamera\(idx\);/)
-  assert.equal((js.match(/look: SH_TREE_LOOKS\[n - 1\]/g) || []).length, 1)
+  assert.doesNotMatch(js, /SH_TREE_LOOKS/, '2026-12-18:任意圣诞树都算,不再描述指定的 5 棵')
 })

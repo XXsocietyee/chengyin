@@ -11,8 +11,7 @@ const OUT_MS = 380;      // proto-sheet 收回后卸载
 const STEP_MS = 110;     // 格子逐个亮起
 const W = 1080;          // 保存图宽
 const CARD_PX = 318;     // 原型分享白卡宽(px)
-const SH_TREE_TOPIC = '9920001';
-const SH_TREE_BASE = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/trees-sh/';
+const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
 
 Component({
   properties: {
@@ -43,7 +42,7 @@ Component({
       const photos = (info.photos || []).filter(Boolean);
       const meta = [info.city, '圣诞颂歌', info.date].filter(Boolean).join(' · ');
       if (photos.length) this._steps.push('photos');
-      const treeMode = String(info.topicId || '') === SH_TREE_TOPIC;
+      const treeMode = gate.isCarol(info.topicId);   // 2026-12-18:每条路线都是 5 棵圣诞树 + 千元抽奖
       this.setData({ rows: C.photoRows(photos), picks: photos.slice(0, 5), treeMode,
         badge: info.endingKey === 'future' ? C.hero('candle') : '', km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
       const run = info.routeSessionId;
@@ -158,7 +157,7 @@ Component({
       return C.req('/api/xmas-card/trees', { routeSessionId: run }).then((r) => {
         if (this._gone || !r || r._err || !Array.isArray(r.items)) return false;
         const treeCards = r.items.map((it) => {
-          const ref = SH_TREE_BASE + 'tree-' + it.index + '.png';
+          const ref = TREE_ART;
           const hasPhoto = !!(it.passed && it.photo);
           return { id: 'sh-t' + it.index, index: it.index, got: !!it.passed, hasPhoto, img: hasPhoto ? it.photo : ref };
         });
@@ -236,10 +235,12 @@ Component({
       C.req(claimApi, { routeSessionId: info.routeSessionId }, true).then(r => {
         if (this._gone || this.data.info.runKey !== info.runKey) return;
         this.setData({ busy: false });
+        if (this.data.treeMode && r._err === undefined && r.alreadyEntered) { this.setData({ code: '已参加' }); toast('你已参加过千元抽奖，每人一次'); return; }
         if (r._err !== undefined || !r.code || String(r.routeSessionId) !== String(info.routeSessionId) || String(r.topicId) !== String(info.topicId)) {
-          toast(r._err || '领取码暂未取到，请稍后重试');
+          toast(r._err || (this.data.treeMode ? '抽奖登记暂未成功，请稍后重试' : '领取码暂未取到，请稍后重试'));
           return;
         }
+        if (this.data.treeMode) toast('已参加千元抽奖，1 月 3 日后开奖');
         this.setData({ code: r.code, redeemed: r.redeemed === true });
       });
     },
@@ -249,13 +250,9 @@ Component({
       this._done = true;
       this._clear();
       this.triggerEvent('gold');
-      this.setData({ pg: 'gold', gold: this.data.reducedMotion ? '' : gate.MEDIA + 'gold.mp4' });
-      this._later(() => this.ticket(), this.data.reducedMotion ? 1400 : 13500);
-    },
-    goldError() {
-      if (this.data.pg !== 'gold') return;
-      this.setData({ gold: '' });
-      this._later(() => this.ticket(), 4900);
+      this.setData({ pg: 'gold', gold: this.data.reducedMotion });
+      if (!this.data.reducedMotion) this._later(() => this.setData({ gold: true }), 60);
+      this._later(() => this.ticket(), this.data.reducedMotion ? 1600 : 3600);
     },
     ticket() {   // 金字落完再标记，一次中断不会跳过未走完的收尾。
       if (this._gone || this.data.pg !== 'gold') return;

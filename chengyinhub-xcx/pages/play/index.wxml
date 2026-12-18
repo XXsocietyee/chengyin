@@ -180,7 +180,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
          原生 <map> 会穿透盖在它上面的层,所以只在故事流「上面没东西」时挂载:大地图 / 章节门 / 工具菜单 /
          试玩结局 / 整屏玩法任一在场都卸掉,这时退回画出来的罗盘。 -->
     <!-- 2026-10-30 业主定稿:左上角两种显示 —— 罗盘 / 地图(GTA III 式雷达,见 utils/play-topbar.js)。罗盘点一下切地图,地图点一下进大地图,右下角收回。 -->
-    <view class="fx-story__compass {{(navMap && !playKit.kit && !journeyCheck.show) ? 'fx-story__radar is-big' : ''}}" bindtap="onNavTap" aria-role="button" aria-label="{{(navMap && !playKit.kit && !journeyCheck.show) ? '小地图，轻点打开大地图' : '罗盘，轻点切到地图'}}{{flowCompass.state === 'here' ? '，已到下一站' : (storyDistText ? '，下一站 ' + storyDistText : '')}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view wx:if="{{!carol}}" class="fx-story__compass {{(navMap && !playKit.kit && !journeyCheck.show) ? 'fx-story__radar is-big' : ''}}" bindtap="onNavTap" aria-role="button" aria-label="{{(navMap && !playKit.kit && !journeyCheck.show) ? '小地图，轻点打开大地图' : '罗盘，轻点切到地图'}}{{flowCompass.state === 'here' ? '，已到下一站' : (storyDistText ? '，下一站 ' + storyDistText : '')}}" hover-class="cy-pressed" hover-stay-time="80">
       <view class="compass__dial {{flowCompass.state === 'here' ? 'is-here' : ''}}" wx:if="{{!(navMap && !playKit.kit && !journeyCheck.show)}}"><view class="compass__n">N</view><view class="compass__dot"></view><view class="flow-needle" wx:if="{{flowCompass.needle !== null && flowCompass.state === 'far'}}" style="transform:rotate({{flowCompass.needle}}deg)" aria-hidden="true"><view class="flow-needle__tip"></view></view></view>
       <view class="radar__disc radar__disc--big" wx:else><image class="radar__img" wx:if="{{radarImg}}" src="{{radarImg}}" aria-hidden="true" />
         <free-map class="fx-story__radar-map" wx:if="{{!radarImg && !storyMap && !chapterGate.show && !sessionToolsOpen && !previewEnding.show && !themeBackpackOpen && !album.show && !playKit.show && !casebook.show && !journeyRewards.show && !pSheet && !advancedPlay.show && screen !== 'gamePlay' && fmStyleReady}}"
@@ -359,7 +359,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <!-- 2026-11-24 业主:故事流里除了「我已到达」和答题确认不留按钮。章末 / 玩完 = 点屏幕继续(onStoryTap),不出「继续探索 / 继续故事」 -->
       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
       <view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view>
-      <view wx:if="{{chapter.ending && !isPreview}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view><!-- 1.06 业主:结局读到底要有「完成」,不能只靠点空白处 -->
+      <view wx:if="{{chapter.ending && !isPreview && plim.end(chapterParas)}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view>
       <view class="chfull__pad"></view></view>
     </scroll-view>
     <view class="chfull__cap" aria-hidden="true"></view><view class="plift" aria-hidden="true" style="opacity:{{paperLift}}"></view><view class="pcurl pcurl--t" aria-hidden="true" style="opacity:{{paperCurlT}};transform:scaleY({{paperCurlTs}})"></view><view class="pcurl pcurl--b" aria-hidden="true" style="opacity:{{paperCurlB}};transform:scaleY({{paperCurlBs}})"></view>
@@ -1658,7 +1658,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <!-- 足迹分享卡离屏画布(750×1000 逻辑px) -->
 <canvas type="2d" id="snapcv" wx:if="{{snapActive}}" aria-hidden="true" style="position:fixed;left:-2000px;top:0;width:375px;height:500px;opacity:0;pointer-events:none;"></canvas>
 
-<view class="play-loading" wx:if="{{loading || !kitReady}}" style="padding-top:{{chrome.contentTop || 0}}px" aria-role="status" aria-live="polite" aria-label="正在加载路线">
+<view class="play-loading" wx:if="{{loading || !kitReady || bootHold}}" style="padding-top:{{chrome.contentTop || 0}}px" aria-role="status" aria-live="polite" aria-label="正在加载路线">
   <!-- x-fix2 L-2:加载骨架在纯黑底上近乎不可见,整屏像黑屏且出不去;压在 z200,外层返回键够不着,这里单放一颗 -->
   <view class="play-back play-back--load cyb cyb--at {{lookClass}}" wx:if="{{!isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
   <cy-skeleton type="detail" />
@@ -2086,4 +2086,4 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-carol-film wx:if="{{kitReady && carolFilm}}" id="carolFilm" film="{{carolFilm}}" reduced-motion="{{reducedMotion}}" bind:ready="onCarolFilmReady" bind:end="onCarolFilmEnd" />
 <cy-carol-pick wx:if="{{kitReady && carol && carolCtx && !xmasFinale.show}}" id="carolPick" ctx="{{carolCtx}}" busy="{{chapterGate.show || kitStart.show || sheet.show || leavePop.show || playKit.show || advancedPlay.show || mapPopup.show || chapterPick.show || sessionToolsOpen || medal.show || showFinish || storyMap}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" blocked="{{carolFilm || themeBackpackOpen || leavePop.leaving || leavePop.closing || carolNotice || showFinish || carolTreesShow}}" waiting="{{carolWaiting}}" bind:drain="drainCarol" bind:overlay="onCarolOverlay" bind:stow="onCarolStow" bind:bag="onCarolBag" /><cy-carol-trees wx:if="{{carol}}" id="carolTrees" show="{{carolTreesShow}}" topic-id="{{topicId}}" route-session-id="{{routeSessionId}}" preview="{{isPreview || isMock}}" city="{{topicId == '9920001' ? 'sh' : ''}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closeCarolTrees" /><!-- 12-14 圣诞颂歌边走边拾 + 12-16 5棵圣诞树开局寻宝收集 -->
 
-<wxs module="plim">module.exports = { head: function (a, n) { return a ? a.slice(0, n) : []; } };</wxs>
+<wxs module="plim">module.exports = { head: function (a, n) { return a ? a.slice(0, n) : []; }, end: function (a) { var l = a && a.length ? a[a.length - 1] : null; return !l || ["game", "kit", "journeyCheck", "choice"].indexOf(l.kind) < 0 || !!l.done; } };</wxs>

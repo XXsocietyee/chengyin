@@ -21,7 +21,7 @@ test('游玩首载与榜单首载都使用现有 skeleton，而不是裸加载�
   const wxml = read('pages/play/index.wxml')
   const config = JSON.parse(read('pages/play/index.json'))
 
-  assert.match(wxml, /class="play-loading"[^>]*wx:if="\{\{loading \|\| !kitReady\}\}"[\s\S]*?<cy-skeleton\b/)
+  assert.match(wxml, /class="play-loading"[^>]*wx:if="\{\{loading \|\| !kitReady \|\| bootHold\}\}"[\s\S]*?<cy-skeleton\b/)
   assert.doesNotMatch(wxml, /class="tip"[^>]*wx:if="\{\{loading\}\}">加载中/)
   assert.match(wxml, /wx:if="\{\{board\.loading\}\}"[\s\S]*?<cy-skeleton\b/)
   assert.equal(config.usingComponents['cy-skeleton'], '/components/cy/skeleton/index')

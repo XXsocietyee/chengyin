@@ -103,7 +103,7 @@ Page({
       let winH = 844
       try { winH = wx.getWindowInfo().windowHeight || winH } catch (e) { /* 老基础库:按 844 估 */ }
       const sh = rect ? winH - rect.top : 330   // 面板顶到屏底(含底部留白)都算被盖住
-      this.setData({ mapSlot: picker.mapSlot(c, this.data.sel, this._col, sh, top) })
+      this.setData({ mapSlot: picker.mapSlot(c, this.data.sel, this._col, sh, top, true) })
     }).exec()
   },
   _select(i) {
