@@ -87,9 +87,9 @@
         <view class="cf__st" wx:for="{{endStats}}" wx:key="k"><text class="cf__sv">{{item.v}}</text><text class="cf__sl">{{item.k}}</text></view>
       </view>
       <view class="cf__stats2 cf__d" wx:if="{{endCard.reward}}">奖励 · {{endCard.reward}}</view>
+      <!-- 2026-11-24 业主:不留按钮,整屏点一下继续(根节点 onTap);下一站名留成一行字。1.06 安卓走查:放在正文块外会落到状态栏底下 -->
+      <view class="cf__next cf__d" wx:if="{{endCard.next}}">下一站 · {{endCard.next}}</view>
     </view>
-    <!-- 2026-11-24 业主:不留按钮,整屏点一下继续(根节点 onTap);下一站名留成一行字 -->
-    <view class="cf__next cf__d" wx:if="{{endCard.next}}">下一站 · {{endCard.next}}</view>
   </view>
   <!-- 章节开始 / 通关的文字:方块章节号(开场)或三棱锥 → 城瘾标志(通关)在画布上,这里只有逐字解码的章眉 / 章名 / 说明 / 数据 -->
   <!-- 角色 Cast v1 · E2 书页式章首(只在开了角色的主题,info.book = 「第N章」):小字疏排章序 + 大标题 + 28px 发丝线,取代逐字解码那组字 -->

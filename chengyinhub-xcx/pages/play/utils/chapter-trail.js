@@ -61,9 +61,13 @@ function chapterReadState(card, nodes, history) {
 }
 
 /** 业主 12-14:没有站的章(短路线上的「过去之灵」)夹在已读章与下一站所在章之间时不能跳过 —— 返回 active 之前第一个还没读过、有正文的无站章 */
-function gapBefore(cards, activeId, read) {
-  for (const c of cards || []) {
+function gapBefore(cards, activeId, read, nodes) {
+  // 1.06 走查:「读过」只记在本机;换机 / 清缓存后,后面已经走完站的章之前的无站章不再拉回去(顶栏退回第一章)
+  const done = {}; (nodes || []).forEach((n) => { if (n && n.done === true) done[String(n.nodeId)] = true; });
+  let past = -1; (cards || []).forEach((c, i) => { if (c && (c.blocks || []).some((b) => b && b.type === 'node' && done[String(b.nodeId)])) past = i; });
+  for (const [i, c] of (cards || []).entries()) {
     if (!c || c.id == null || String(c.id) === String(activeId)) return null;
+    if (i < past) continue;
     if (!c.opening && !c.ending && c.locked !== true && !(read && read[String(c.id)])
       && !(c.blocks || []).some((b) => b && b.type === 'node') && hasReadableStory(c.blocks)) return c;
   }

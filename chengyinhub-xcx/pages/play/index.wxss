@@ -244,7 +244,7 @@ page { background: var(--cy-color-bg-page); }
 
 /* 里程碑轴:连成一条线的档位圆点,当前档实心高亮,已过档次之,未到档最淡。
    数字来自真实累计完成主题数(见 index.js loadMilestone),接口没取到时整条不渲染。 */
-.play-loading{ position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:0 var(--cy-page-x); box-sizing:border-box; background:var(--cy-color-bg-page); }
+.play-loading{ position:fixed; inset:0; z-index:200; display:flex; align-items:flex-start; justify-content:center; padding:0 var(--cy-page-x); box-sizing:border-box; background:#000; } /* ds-ok 1.06 同故事页纯黑底,分包未到时骨架一直盖着 */
 
 .play-back--load{ z-index:201; }
 
@@ -429,6 +429,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:linear-gradient(#000 70%, transparent); pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
 .chfull[class*="atmosphere--"] .chfull__cap{ background:linear-gradient(var(--atmo-bg) 70%, transparent); }
 
+.chfull__done{margin:var(--cy-space-8) var(--cy-space-6) 0;}
 .chfull__pad{height:calc(440rpx + env(safe-area-inset-bottom));} /* x-fix4 N-1 底部留白含 Home 条安全区 */
 .chfull__pad:first-child{height:max(440rpx, calc(var(--chfull-fade-end) + var(--cy-space-6)));} /* ds-ok 正文第一段永远落在顶栏渐隐终点下方一档,不贴着罗盘 / 圆钮 */
 .chfull__cover{ display:block; height:346rpx; background:#101418; } /* ds-ok 原型 图 180px / 底 #101418;宽与圆角见下方 .chfull__img,.chfull__cover(L01-142) */

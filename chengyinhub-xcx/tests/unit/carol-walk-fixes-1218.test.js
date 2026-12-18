@@ -1,0 +1,49 @@
+'use strict';
+// 1.06 双机走查(2026-12-18)一批修复的钉子:开门片可跳过、结局底部「完成」、拾得卡间隔与让章节门、无站章不回拉、站号同口径、无定位不报距离。
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const path = require('path');
+const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+
+test('结局片有「跳过」,点了直接收片回结局正文', () => {
+  assert.match(read('pages/playkit/components/carol-film/index.wxml'), /class="film__skip" catchtap="skip"[^>]*aria-label="跳过"/);
+  const js = read('pages/playkit/components/carol-film/index.js');
+  assert.match(js, /skip\(\) \{[\s\S]*?clearTimeout\(this\._tick\);[\s\S]*?this\.triggerEvent\('end'\);/);
+  assert.match(js, /_step\(\) \{\n\s+if \(this\._gone \|\| this\._skipped\) return;/);
+});
+
+test('结局章读到底有「完成」,走与点屏到底同一条路', () => {
+  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{chapter\.ending && !isPreview\}\}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成<\/cy-btn>/);
+  assert.match(read('pages/play/index.js'), /onStoryDone\(\) \{ if \(storyEndReady\(this\.data\.chapterParas\)\) this\.continueChapterStory\(\); \}/);
+});
+
+test('拾得卡两张之间至少隔 25 秒(钥匙不等),页面变忙时先收起', () => {
+  const js = read('pages/playkit/components/carol-pick/index.js');
+  assert.match(js, /const SPACE_MS = 25000;/);
+  assert.match(js, /if \(head && head !== 'key' && wait > 0\)/);
+  assert.match(js, /_close\(\) \{\n\s+if \(!this\.data\.show\) return;\n\s+this\._quietTill = Date\.now\(\) \+ SPACE_MS;/);
+  assert.match(js, /_park\(\) \{[\s\S]*?this\._ready = this\.data\.cur;/);
+});
+
+test('无站章:后面的章已有站走完,本机没「读过」记录也不拉回去', () => {
+  const ct = require('../../pages/play/utils/chapter-trail.js');
+  const txt = { type: 'text', content: '正文' };
+  const cards = [{ id: 1, blocks: [txt] }, { id: 2, blocks: [txt, { type: 'node', nodeId: 21 }] }, { id: 3, blocks: [txt, { type: 'node', nodeId: 31 }] }];
+  assert.equal(ct.gapBefore(cards, 2, {}).id, 1, '还没走完站:先读第一章');
+  assert.equal(ct.gapBefore(cards, 3, {}, [{ nodeId: 21, done: true }]), null, '第二章的站走完了:第一章不再回拉');
+});
+
+test('章首路线清单与到站半屏同一个站号;没有真定位不报距离', () => {
+  assert.match(read('pages/play/utils/flow-walk.js'), /n: n\.placeNum != null \? \(Number\(n\.placeNum\) \|\| ''\) : i >= 0 \? i \+ 1 : 0/);
+  const js = read('pages/play/index.js');
+  assert.match(js, /if \(!node\.lat \|\| !node\.lng \|\| !this\._loc\) return '';/);
+  assert.doesNotMatch(js, /if \(last && last\.lat && last\.lng\) dm = this\.haversine\(last\.lat, last\.lng/);
+});
+
+test('终点站拍完不再说「下一站」;上海纪念卡写新路线', () => {
+  const sql = read('../chengyinhub-admin/sql/migration_20261218_xmas_final_stop_feedback.sql');
+  assert.match(sql, /SET feedback_text = '拍好了。这是今晚最后一棵树，故事只剩最后一页。'/);
+  assert.equal((sql.match(/99\d{5}/g) || []).length, 16);
+  assert.match(read('pages/play/utils/xmas-topics.js'), /"南京西路 · 嘉里中心到愚园路"/);
+});

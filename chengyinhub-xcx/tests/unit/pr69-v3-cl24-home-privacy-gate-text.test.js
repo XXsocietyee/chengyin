@@ -44,7 +44,8 @@ function mountApp(currentPage) {
 // 2026-12-04 CI 修复:PR #38(459bad0e)「紧凑隐私弹窗」把单段 pg__lead 改成要点卡 pg__item(每条一行短句),
 // 断言改读 pg__item;「短告知、长篇留在指引里、定位用途只给 location 宿主」的意图不变。
 function gateItems() {
-  return Array.from(read('components/cy/privacy-gate/index.wxml').matchAll(/<view class="pg__item"([^>]*)>[\s\S]*?<text class="pg__item-tx">([^<]*)<\/text><\/view>/g))
+  // 1.06 业主:回到底部半屏、Revolut 底卡式居中短句 —— 要点改成 pg__line 一行字,意图不变
+  return Array.from(read('components/cy/privacy-gate/index.wxml').matchAll(/<text class="pg__line"([^>]*)>([^<]*)<\/text>/g))
     .map(m => ({ location: /wx:if="\{\{location\}\}"/.test(m[1]), text: m[2] }))
 }
 

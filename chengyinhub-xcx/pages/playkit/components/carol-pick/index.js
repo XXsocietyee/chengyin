@@ -9,6 +9,7 @@ const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');
 
 const GAP_MS = 700;   // 一张收回去以后,下一张隔一会儿再弹
+const SPACE_MS = 25000;   // 1.06 走查:章首连弹三张 —— 两张拾得之间至少隔这么久(钥匙不等)
 const WALK_STEP_M = 20;
 
 Component({
@@ -23,12 +24,12 @@ Component({
   data: { show: false, cur: null, kicker: '', acts: [] },
   observers: {
     ctx(c) { if (c && c.run) this._onCtx(c); },
-    busy(v) { if (!v) this._next(); },
+    busy(v) { if (v) this._park(); else this._next(); },   // 1.06 走查:章节门后到也压不住拾得卡 —— 先收起,门关了再弹同一张
     blocked(v) { if (!v) this._next(); },
     waiting(v) { if (!v) this._next(); },
   },
   lifetimes: {
-    detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); },
+    detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); clearTimeout(this._gt); },
   },
   methods: {
     _onCtx(c) {
@@ -60,7 +61,8 @@ Component({
       if (this._gone || this.data.blocked) return;
       if (this.data.busy || this._saving || this.data.show || this.data.cur) return;
       if (this.data.waiting) { this.triggerEvent('drain'); return; }
-      const it = this._ready;
+      const it = this._ready, head = it ? it.id : (this._queue || [])[0], wait = (this._quietTill || 0) - Date.now();
+      if (head && head !== 'key' && wait > 0) { clearTimeout(this._gt); this._gt = setTimeout(() => this._next(), wait); return; }
       if (it) {
         this._ready = null;
         this.triggerEvent('overlay', { active: true });
@@ -108,8 +110,16 @@ Component({
     },
     /** 点遮罩 / ✕ / 返回 = 没处理:已经记了拾到,就是放进背包 */
     onClose() { this._close(); },
+    _park() {
+      if (!this.data.show || !this.data.cur) return;
+      clearTimeout(this._t);
+      this._ready = this.data.cur;
+      this.setData({ show: false, cur: null });
+      this.triggerEvent('overlay', { active: false });
+    },
     _close() {
       if (!this.data.show) return;
+      this._quietTill = Date.now() + SPACE_MS;
       this.setData({ show: false });
       clearTimeout(this._t);
       this._t = setTimeout(() => { this.setData({ cur: null }); this.triggerEvent('overlay', { active: false }); this._next(); }, this.data.reducedMotion ? 0 : GAP_MS);

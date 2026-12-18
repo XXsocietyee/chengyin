@@ -217,7 +217,7 @@ test('A2 页面忙(章节门 / 开始弹窗 / 站卡 / 离开确认)时拾得卡
   // 1.06 业主「不要一下子弹一堆」:相机 / 玩法 / 地图 / 选章 / 工具 / 勋章 / 完成页开着时也等
   assert.match(read('pages/play/index.wxml'), /busy="\{\{chapterGate\.show \|\| kitStart\.show \|\| sheet\.show \|\| leavePop\.show \|\| playKit\.show \|\| advancedPlay\.show \|\| mapPopup\.show \|\| chapterPick\.show \|\| sessionToolsOpen \|\| medal\.show \|\| showFinish \|\| storyMap\}\}"/)
   const js = read('pages/playkit/components/carol-pick/index.js')
-  assert.match(js, /busy\(v\) \{ if \(!v\) this\._next\(\); \}/)
+  assert.match(js, /busy\(v\) \{ if \(v\) this\._park\(\); else this\._next\(\); \}/)   // 1.06:门后到也先收起拾得卡
   assert.match(js, /if \(this\.data\.busy \|\| this\._saving \|\| this\.data\.show \|\| this\.data\.cur\) return;/)
 })
 
@@ -263,7 +263,7 @@ test('A6 / A7 留一句收回去以后分享卡才出来,分享卡收回去以�
 
 test('A12 用时按这一局的计时(暂停不算);A14 门的状态空值不算变化;B15 看不见的东西不换端点', () => {
   const xp = read('pages/play/utils/xmas-play.js')
-  assert.match(xp, /this\._sessionClock \? this\._sessionClock\.elapsedSeconds\(\) : 0/)
+  assert.match(xp, /this\._runElapsedSeconds \? this\._runElapsedSeconds\(\) : 0/)   // 1.06:与通关页同一个用时
   assert.match(xp, /\(o\.door \|\| ''\) !== \(b\.door \|\| ''\)/)
   const item = read('pages/playkit/components/carol-item/index.js')
   assert.match(item, /if \(!this\._gone && this\._vis\) this\.setData/)

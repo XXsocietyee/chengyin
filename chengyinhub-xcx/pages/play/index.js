@@ -4773,7 +4773,7 @@ Page({
         this._chapterTrailNext = null;
         this._chapterTrailRead = Object.assign({}, this._chapterTrailRead, { [String((this.data.chapter || {}).id)]: true });
         storyResume.patch(this._runSessionScope(), { trails: Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead) });
-        const gap = chapterTrail.gapBefore(this.data.chapterCards, next.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+        const gap = chapterTrail.gapBefore(this.data.chapterCards, next.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead), this.data.nodes);
         const to = gap ? this._chapterFromCard(gap) : next; if (gap) this._chapterTrailNext = next;   // 业主 12-14:中间没有站的章先读
         this._lastActiveChapterId = to.id;
         this._withLookTransition(() => this.setData({ chapter: to }, () => this.openChapterFull()));
@@ -5687,7 +5687,7 @@ Page({
       if (trailHold !== 'none') { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(prevCard); }
     }
     const gap = trailHold === 'none' && mode === 1 && !this._afterEndingChapter && !this.data.isPreview
-      && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead));
+      && chapterTrail.gapBefore(trailCards, activeChapter.id, Object.assign({}, storyResume.read(this._runSessionScope()).trails, this._chapterTrailRead), nodes);
     if (gap) { this._chapterTrailNext = activeChapter; activeChapter = this._chapterFromCard(gap); } else if (trailHold === 'none') this._chapterTrailNext = null;   // 业主 12-14:无站章先读
     this._lastActiveChapterId = activeChapter.id;
     const cursor = this._chapterReadCursor;
@@ -5865,17 +5865,9 @@ Page({
   // ---------- 卡堆半屏(mode2 决策层):居中标题 + 圆角候选行 + 推荐状态 ----------
   // 距离展示文本(卡堆行大字用,如 "320m"/"1.2km");与 scoreCandidates 内部的中文 reason 文案互不影响、各自独立格式化
   _distText(node) {
-    if (!node.lat || !node.lng) return '';
-    let dm = null;
-    if (this._loc) {
-      dm = this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng);
-    } else {
-      const doneSorted = this.data.nodes.filter((n) => n.done).sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0));
-      const last = doneSorted[0];
-      if (last && last.lat && last.lng) dm = this.haversine(last.lat, last.lng, node.lat, node.lng);
-    }
-    if (dm == null) return '';
-    return geo.distanceText(dm);
+    // 1.06 走查:没有真定位时不再拿「上一站到这一站」充数(同坐标的两站读成 0 米,不在现场也报 241 米)
+    if (!node.lat || !node.lng || !this._loc) return '';
+    return geo.distanceText(this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng));
   },
   // 章节色:现有 buildJournal 里没有独立的按 chapterId 取色表(labelCol/bodyCol 走的是完成度沉降色阶),
   // 故卡堆左条统一按 chapterId 哈希一个稳定色;chapterId 缺失时同一套哈希兜底,保证同章节颜色一致。
@@ -8750,6 +8742,7 @@ Page({
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });
   },
+  onStoryDone() { if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */
   onKitVerdictTap() {
     if (this.data.playKit.show) this.closePlayKit();
