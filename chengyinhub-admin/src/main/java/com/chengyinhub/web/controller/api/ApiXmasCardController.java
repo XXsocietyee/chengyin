@@ -103,14 +103,14 @@ public class ApiXmasCardController extends BaseController {
         return xmasCardClaimApplication.trees(appUid(), routeSessionId);
     }
 
-    @Operation(summary = "提交某棵神秘圣诞树拍照并进行 AI 视觉核验")
+    @Operation(summary = "在本路线这一带拍下一棵圣诞树并进行 AI 视觉核验(须带拍照位置)")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     @PostMapping("/tree-verify")
-    public AjaxResult treeVerify(Long routeSessionId, Integer treeIndex, String photo) {
-        return xmasCardClaimApplication.verifyTree(appUid(), routeSessionId, treeIndex, photo);
+    public AjaxResult treeVerify(Long routeSessionId, Integer treeIndex, String photo, Double lat, Double lng) {
+        return xmasCardClaimApplication.verifyTree(appUid(), routeSessionId, treeIndex, photo, lat, lng);
     }
 
-    @Operation(summary = "签发 5 棵圣诞树千元礼品领取码(需通关且 5 棵全部核验通过)")
+    @Operation(summary = "登记千元抽奖(需走完全程且 5 棵圣诞树全部核验通过,每人一次)")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     @PostMapping("/tree-claim-code")
     public AjaxResult treeClaimCode(Long routeSessionId) {

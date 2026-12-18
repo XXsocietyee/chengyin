@@ -2,16 +2,16 @@
 <template name="ctDetail">
   <view class="ct-det">
     <view class="ct-det__art {{t.got ? 'is-got' : ''}}">
-      <image class="ct-det__img" src="{{t.img}}" mode="aspectFit" />
+      <image class="ct-det__img" src="{{t.img}}" mode="{{t.got ? 'aspectFill' : 'aspectFit'}}" />
     </view>
     <view class="ct-det__hd">
-      <text class="ct-det__n">神秘树 #{{n}}</text>
+      <text class="ct-det__n">第 {{n}} 棵圣诞树</text>
       <view class="ct-det__st {{t.got ? 'is-done' : ''}}"><view wx:if="{{t.got}}" class="ct-check ct-check--in" aria-hidden="true"></view><text>{{t.got ? '已完成' : '未拍到'}}</text></view>
     </view>
     <text wx:if="{{t.look}}" class="ct-det__look">{{t.look}}</text>
     <view class="ct-det__acts">
       <view class="ct-det__back" bindtap="onTreeBack" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="返回全部圣诞树">返回</view>
-      <view wx:if="{{!t.got}}" class="ct-det__go" bindtap="onTreeShoot" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="拍这棵圣诞树">拍这棵</view>
+      <view wx:if="{{!t.got}}" class="ct-det__go" bindtap="onTreeShoot" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="去拍一棵圣诞树">去拍一棵</view>
     </view>
   </view>
 </template>
@@ -27,10 +27,10 @@
     </view>
     <template wx:if="{{pick >= 0}}" is="ctDetail" data="{{t: trees[pick], n: pick + 1}}" />
     <view wx:else class="ct-grid ct-grid--task">
-      <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}} {{item.fx === 'scan' ? 'is-scan' : ''}} {{item.fx === 'ok' ? 'is-ok' : ''}}" data-id="{{item.id}}" data-idx="{{index + 1}}" bindtap="onPickTree" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="神秘树 {{index + 1}}，{{item.got ? '已完成' : '未拍到'}}，查看详情">
-        <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="aspectFit" />
+      <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}} {{item.fx === 'scan' ? 'is-scan' : ''}} {{item.fx === 'ok' ? 'is-ok' : ''}}" data-id="{{item.id}}" data-idx="{{index + 1}}" bindtap="onPickTree" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="第 {{index + 1}} 棵圣诞树，{{item.got ? '已完成' : '未拍到'}}">
+        <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="{{item.got ? 'aspectFill' : 'aspectFit'}}" />
         <view wx:if="{{item.got}}" class="ct-check" aria-hidden="true"></view>
-        <text class="ct-tag">{{item.fx === 'scan' ? '识别中…' : (item.got ? '已完成' : '神秘树 #' + (index + 1))}}</text>
+        <text class="ct-tag">{{item.fx === 'scan' ? '识别中…' : (item.got ? '已完成' : '第 ' + (index + 1) + ' 棵')}}</text>
       </view>
     </view>
     <text wx:if="{{feedback}}" class="ct-fb {{feedbackErr ? 'is-err' : ''}}" aria-live="polite">{{feedback}}</text>
@@ -39,10 +39,10 @@
 <proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{body}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
   <template wx:if="{{pick >= 0}}" is="ctDetail" data="{{t: trees[pick], n: pick + 1}}" />
   <view wx:else class="ct-grid">
-    <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}}" data-idx="{{index + 1}}" bindtap="onPickTree" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="神秘树 {{index + 1}}，{{item.got ? '已完成' : '未拍到'}}，查看详情">
-      <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="aspectFit" />
+    <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}}" data-idx="{{index + 1}}" bindtap="onPickTree" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="第 {{index + 1}} 棵圣诞树，{{item.got ? '已完成' : '未拍到'}}">
+      <image class="ct-img {{item.got ? 'is-lit' : ''}}" src="{{item.img}}" mode="{{item.got ? 'aspectFill' : 'aspectFit'}}" />
       <view wx:if="{{item.got}}" class="ct-check" aria-hidden="true"></view>
-      <text class="ct-tag">{{item.got ? '已完成' : '神秘树 #' + (index + 1)}}</text>
+      <text class="ct-tag">{{item.got ? '已完成' : '第 ' + (index + 1) + ' 棵'}}</text>
     </view>
   </view>
 </proto-pop>

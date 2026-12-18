@@ -50,9 +50,13 @@
       "sh-d-2",
       "sh-d-3"
      ]
-    }
+    },
+    {"id": "sh-y", "slot": 16, "name": "愚园路 · 江苏路到中山公园一带", "km": 1.1, "mins": 16, "start": {"name": "江苏路站", "lng": 121.43046, "lat": 31.22093, "how": "地铁2/11号线江苏路站7号口"}, "stops": ["sh-y-1", "sh-y-2", "sh-y-3"]}
    ],
    "trees": [
+    {"id": "sh-y-1", "name": "愚园路 · 江苏路站一带", "lng": 121.43046, "lat": 31.22093, "addr": "长宁区愚园路江苏路口一带", "kind": "street", "free": true, "season": "2026", "sources": [], "final": false},
+    {"id": "sh-y-2", "name": "愚园路 · 安西路口一带", "lng": 121.42679, "lat": 31.22232, "addr": "长宁区愚园路安西路口一带", "kind": "street", "free": true, "season": "2026", "sources": [], "final": false},
+    {"id": "sh-y-3", "name": "愚园路 · 定西路口一带", "lng": 121.42316, "lat": 31.22281, "addr": "长宁区愚园路定西路口一带", "kind": "street", "free": true, "season": "2026", "sources": [], "final": true},
     {
      "id": "sh-d-1",
      "name": "静安寺 · 久光一带",

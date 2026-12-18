@@ -1,5 +1,5 @@
 -- runner: requires=transaction
--- 圣诞颂歌种子 第 1 / 33 部分:由 scripts/xmas/split-xmas-seed.py 从 sql/draft_20261207_xmas_tree_hunt_31_topics.sql 切出,勿手改。
+-- 圣诞颂歌种子 第 1 / 35 部分:由 scripts/xmas/split-xmas-seed.py 从 sql/draft_20261207_xmas_tree_hunt_31_topics.sql 切出,勿手改。
 -- 按顺序逐个以 --transaction 执行;可重跑(INSERT 都以 id 不存在为守卫);最后一部分做图片登记与整体回读。
 
 -- ---------- 0) 号段守卫：9920001–9923100 里只要有一行不是本种子写的，主键冲突中止 ----------

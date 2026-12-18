@@ -111,3 +111,5 @@
 .ce.is-rm .ce-track, .ce.is-rm .ce-c, .ce.is-rm .ce-v, .ce.is-rm .ce-foot, .ce.is-rm .ce-stub, .ce.is-rm .ce-m__o, .ce.is-rm .ce-x__c, .ce.is-rm .ce-x__go, .ce.is-rm .ce-x__l { transition: none; }
 /* 与根节点 press.wxs 互斥，减少动态时保留无位移的触摸反馈。 */
 .ce.is-rm .ce-nudge.ce-down { opacity: .64; }
+
+.ce-x__rule { display: block; margin-top: 24rpx; text-align: center; font-size: var(--xe-f12, 24rpx); color: rgba(0,0,0,.56); } /* ds-ok 千元抽奖规则一行 */

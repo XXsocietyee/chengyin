@@ -702,7 +702,8 @@ function build() {
   const data = loadData();
   const routes = [];
   let k = 0;
-  for (const c of data.trees.cities) for (const r of c.routes) routes.push(buildRoute(data, c, r, k++));
+  // 2026-12-18:路线可钉住号段(slot),后加的路线不挪已上线路线的 id
+  for (const c of data.trees.cities) for (const r of c.routes) routes.push(buildRoute(data, c, r, r.slot != null ? r.slot : k++));
   return {
     routes,
     files: [
