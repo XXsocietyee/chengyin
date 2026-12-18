@@ -9174,9 +9174,8 @@ Page({
        写法与 app.js 里既有的两处上传一致(attach + isAborted 双守卫)。 */
     const operation = app.createPageBoundOperation();
     operation.onAbort(() => { settle(); });
-    if (!cardMode) cyLoading.show('正在上传');
-    intent.loading = !cardMode;
-    const upload = () => operation.attach(app.getUploadClient().uploadAll([path], {
+    // 1.06z 安卓复查:遮罩层级压过 modal-host,先盖「正在上传」再弹照片处理单独同意,同意框被压在底下永远转圈 —— 同意之后再盖
+    const upload = () => { if (!cardMode && !intent.loading) { cyLoading.show('正在上传'); intent.loading = true; } return operation.attach(app.getUploadClient().uploadAll([path], {
       // 组件拍照回调带了真实 size 就交给共享入口按生产 10MB 预检:超限不发起 wxUploadFile,
       // 直接给「压缩/换文件」可操作文案;size 未知(旧组件/拿不到)按 undefined 放行,由服务端拦截。
       fileSizes: [detail && detail.size],
@@ -9213,7 +9212,7 @@ Page({
         const pending = currentGame.action(actionName, payload);
         if (actionName === 'SUBMIT_PHOTO_CHECK' || actionName === 'SUBMIT_PHOTO_RECORD') this._trackPhotoJudging(pending);
       },
-    }));
+    })); };
     if (option.name === 'SUBMIT_PHOTO_CHECK') {
       const consentCurrent = () => !operation.isAborted() && this._kitPhotoIntent === intent && contextCurrent() && sameQuestion();
       this._ensurePhotoConsent(consentCurrent).then(() => {
