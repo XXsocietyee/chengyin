@@ -83,6 +83,7 @@ class ClubEventRsvpServiceImplTest {
         ReflectionTestUtils.setField(service, "mediaAssetMapper", media);
         ReflectionTestUtils.setField(service, "mediaAssetService", mediaService);
         service.clock = () -> new Date(NOW);
+        when(mapper.countVisibleActivity(anyLong(), any())).thenReturn(1);
 
         activity = new CmsActivity();
         activity.setId(ACTIVITY);
@@ -219,6 +220,23 @@ class ClubEventRsvpServiceImplTest {
         activity.setPublishStatus(0L);
         assertEquals(404, assertThrows(ServiceException.class,
                 () -> service.rsvp(VIEWER, ACTIVITY, "GOING", null)).getCode());
+    }
+
+    @Test
+    void eventsUnderAMembersOnlyTopicAreNotFoundForOutsidersAndAnonymousVisitors() {
+        when(mapper.countVisibleActivity(ACTIVITY, VIEWER)).thenReturn(0);
+        assertEquals("EVENT_NOT_FOUND", reason(assertThrows(ServiceException.class,
+                () -> service.rsvp(VIEWER, ACTIVITY, "GOING", null))));
+        assertEquals("EVENT_NOT_FOUND", reason(assertThrows(ServiceException.class,
+                () -> service.summary(VIEWER, ACTIVITY, null))));
+
+        ClubEventShareLink link = new ClubEventShareLink();
+        link.setId(3L);
+        link.setActivityId(ACTIVITY);
+        link.setToken(TOKEN);
+        when(mapper.selectShareLinkByToken(TOKEN)).thenReturn(link);
+        when(mapper.countVisibleActivity(ACTIVITY, null)).thenReturn(0);
+        assertEquals("EVENT_NOT_FOUND", reason(assertThrows(ServiceException.class, () -> service.invite(TOKEN))));
     }
 
     @Test

@@ -101,7 +101,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         gate.requireEnabled();
         requireMember(memberId);
         String normalized = normalizeResponse(response);
-        EventContext ev = loadPublishedEvent(activityId);
+        EventContext ev = loadPublishedEvent(activityId, memberId);
         if (!canView(ev.club, memberId)) {
             throw fail(HttpStatus.FORBIDDEN, "MEMBERS_ONLY", "这场活动只对俱乐部成员开放");
         }
@@ -180,7 +180,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
     public Map<String, Object> shareLink(Long memberId, Long activityId, boolean rotate) {
         gate.requireEnabled();
         requireMember(memberId);
-        EventContext ev = loadPublishedEvent(activityId);
+        EventContext ev = loadPublishedEvent(activityId, memberId);
         if (!canView(ev.club, memberId)) {
             throw fail(HttpStatus.FORBIDDEN, "MEMBERS_ONLY", "这场活动只对俱乐部成员开放");
         }
@@ -224,7 +224,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
     public Map<String, Object> invite(String token) {
         gate.requireEnabled();
         ClubEventShareLink link = requireLink(token);
-        EventContext ev = loadPublishedEvent(link.getActivityId());
+        EventContext ev = loadPublishedEvent(link.getActivityId(), null);
         boolean membersOnly = membersOnly(ev.club);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("token", link.getToken());
@@ -250,7 +250,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         gate.requireEnabled();
         ClubEventShareLink link = requireLink(token);
         String normalized = normalizeResponse(response);
-        EventContext ev = loadPublishedEvent(link.getActivityId());
+        EventContext ev = loadPublishedEvent(link.getActivityId(), null);
         if (membersOnly(ev.club)) {
             throw fail(HttpStatus.FORBIDDEN, "LOGIN_REQUIRED", "这场活动只对俱乐部成员开放,请登录后回复");
         }
@@ -340,7 +340,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         if (mediaAssetId == null || mediaAssetId <= 0) {
             throw fail(422, "MEDIA_REQUIRED", "请先上传照片");
         }
-        EventContext ev = loadPublishedEvent(activityId);
+        EventContext ev = loadPublishedEvent(activityId, memberId);
         if (!canSeeWall(ev, memberId)) {
             throw fail(HttpStatus.FORBIDDEN, "WALL_HIDDEN", "照片墙只对来过的人和俱乐部成员可见");
         }
@@ -445,19 +445,23 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         return new EventContext(activity, club, timezoneOf(activity.getId()));
     }
 
-    /** 已审核通过且已上架的俱乐部活动(取消的也返回,由调用方决定能做什么)。 */
-    private EventContext loadPublishedEvent(Long activityId) {
+    /**
+     * 已审核通过且已上架、父主题对 viewer 可见的俱乐部活动(取消的也返回,由调用方决定能做什么)。
+     * viewer 为空 = 免登录访客(分享落地页)。
+     */
+    private EventContext loadPublishedEvent(Long activityId, Long viewer) {
         EventContext ev = loadEvent(activityId);
-        if (!published(ev.activity)) {
+        if (!published(ev.activity) || mapper.countVisibleActivity(ev.activity.getId(), viewer) <= 0) {
             throw fail(HttpStatus.NOT_FOUND, "EVENT_NOT_FOUND", "活动不存在");
         }
         return ev;
     }
 
-    /** 读接口:已上架的对所有可见者开放;未上架的只给治理者(主理人/管理员)看。 */
+    /** 读接口:已上架且可见的对所有可见者开放;其余只给治理者(主理人/管理员)看。 */
     private EventContext loadVisibleEvent(Long activityId, Long viewer) {
         EventContext ev = loadEvent(activityId);
-        if (!published(ev.activity) && !governs(ev.club, viewer)) {
+        if (governs(ev.club, viewer)) return ev;
+        if (!published(ev.activity) || mapper.countVisibleActivity(ev.activity.getId(), viewer) <= 0) {
             throw fail(HttpStatus.NOT_FOUND, "EVENT_NOT_FOUND", "活动不存在");
         }
         return ev;

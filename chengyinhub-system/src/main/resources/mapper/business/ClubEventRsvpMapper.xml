@@ -123,6 +123,23 @@
         where id = #{id} and created_by_member_id = #{memberId}
     </update>
 
+    <!--
+      公开可见口径与 ClubCalendarMapper.selectClubSessionsInRange 一致:父主题在架,且过
+      CmsTopicMapper.clubMemberOnlyGate(仅俱乐部成员可见的主题,非成员看不到它的场次)。
+      子查询别名必须叫 cms_topic;viewerMemberId 为空 = 免登录访客。
+    -->
+    <select id="countVisibleActivity" resultType="int">
+        select count(1)
+        from cms_activity a
+        where a.id = #{activityId}
+          and (a.topic_id is null or a.topic_id = 0 or exists (
+              select 1 from cms_topic cms_topic
+              where cms_topic.id = a.topic_id and cms_topic.del_flag = 0
+                and cms_topic.status = 1 and cms_topic.user_status = 1
+                and <include refid="com.chengyinhub.business.mapper.CmsTopicMapper.clubMemberOnlyGate"/>
+          ))
+    </select>
+
     <select id="selectEventTimezone" resultType="java.lang.String">
         select s.timezone
         from club_event_occurrence o
