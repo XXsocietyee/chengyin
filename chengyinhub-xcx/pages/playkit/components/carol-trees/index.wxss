@@ -39,3 +39,11 @@
 .ct-det__back, .ct-det__go { flex: 1; height: 88rpx; line-height: 88rpx; text-align: center; border-radius: var(--cy-radius-pill); font-size: var(--cy-type-body); font-weight: 600; }
 .ct-det__back { color: var(--lk-ink, #FFFFFF); background: rgba(255, 255, 255, .1); } /* ds-ok */
 .ct-det__go { color: var(--lk-bg, #0B0B10); background: var(--lk-ink, #FFFFFF); } /* ds-ok 主题配色药丸 */
+
+/* 2026-12-18 一城一票:在哪一带找树 + 换一带 */
+.ct-area { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; margin: 4rpx 0 20rpx; padding: 18rpx 24rpx; border-radius: 24rpx; background: rgba(255,255,255,.08); } /* ds-ok */
+.ct-area__n { flex: 1; min-width: 0; font-size: 26rpx; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok */
+.ct-area__go { flex-shrink: 0; padding: 10rpx 24rpx; border-radius: 999rpx; background: #fff; color: #000; font-size: 24rpx; font-weight: 600; } /* ds-ok */
+.ct-area__list { display: flex; flex-direction: column; gap: 12rpx; margin: -6rpx 0 20rpx; } /* ds-ok */
+.ct-area__opt { padding: 22rpx 24rpx; border-radius: 24rpx; background: rgba(255,255,255,.06); color: rgba(255,255,255,.8); font-size: 26rpx; } /* ds-ok */
+.ct-area__opt.on { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; } /* ds-ok */

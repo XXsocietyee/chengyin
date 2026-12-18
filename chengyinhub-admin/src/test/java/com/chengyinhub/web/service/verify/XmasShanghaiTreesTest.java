@@ -153,6 +153,17 @@ class XmasShanghaiTreesTest {
     }
 
     @Test
+    void 一城一票_在同城另一个区域拍也算() {
+        when(vision.review(eq(PLAYER), anyString(), anyString()))
+                .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "圣诞树"));
+        AjaxResult yuyuan = app.verifyTree(PLAYER, SESSION, null, shot(1), 31.2236, 121.42308);   // 上海票,在愚园路拍
+        assertTrue(yuyuan.isSuccess());
+        assertEquals(Boolean.TRUE, data(yuyuan).get("pass"));
+        assertEquals(Boolean.TRUE, XmasCardClaimApplication.inArea(9921601L, SH_LAT, SH_LNG), "愚园路的票在静安寺拍也算");
+        assertEquals(Boolean.FALSE, XmasCardClaimApplication.inArea(9920001L, 22.2823, 114.1567), "上海票在香港拍不算");
+    }
+
+    @Test
     void 必须在本路线这一带拍_没定位或在区域外都不算() {
         when(vision.review(eq(PLAYER), anyString(), anyString()))
                 .thenReturn(PhotoCheckVisionResult.concluded(true, 95, "圣诞树"));

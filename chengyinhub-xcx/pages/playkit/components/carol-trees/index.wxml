@@ -15,6 +15,15 @@
     </view>
   </view>
 </template>
+<template name="ctArea">
+  <view wx:if="{{areaName}}" class="ct-area">
+    <text class="ct-area__n">在 {{areaName}}</text>
+    <view wx:if="{{areas.length > 1}}" class="ct-area__go" bindtap="onAreaToggle" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="换一带找树">{{areaOpen ? '收起' : '换一带'}}</view>
+  </view>
+  <view wx:if="{{areaOpen}}" class="ct-area__list">
+    <view wx:for="{{areas}}" wx:key="topicId" class="ct-area__opt {{index === areaIdx ? 'on' : ''}}" data-i="{{index}}" bindtap="onAreaPick" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="在{{item.name}}找树">{{item.name}}</view>
+  </view>
+</template>
 <block wx:if="{{inline}}">
   <view class="ct-task" wx:if="{{trees.length}}">
     <view class="ct-task__hd">
@@ -22,6 +31,7 @@
       <text class="ct-task__c">{{doneCount}} / {{total}}</text>
     </view>
     <text class="ct-task__s">{{taskSub}}</text>
+    <template is="ctArea" data="{{areaName, areas, areaOpen, areaIdx}}" />
     <view class="ct-pips" aria-hidden="true">
       <view wx:for="{{trees}}" wx:key="id" class="ct-pip {{item.got ? 'on' : ''}}"></view>
     </view>
@@ -37,6 +47,7 @@
   </view>
 </block>
 <proto-pop wx:elif="{{show || keep}}" class="{{look}}" show="{{popOn}}" back-guard="{{false}}" look="{{look}}" kicker="{{kicker}}" title="{{title}}" body="{{body}}" acts="{{acts}}" reduced-motion="{{reducedMotion}}" bind:action="onAct" bind:close="onClose">
+  <template is="ctArea" data="{{areaName, areas, areaOpen, areaIdx}}" />
   <template wx:if="{{pick >= 0}}" is="ctDetail" data="{{t: trees[pick], n: pick + 1}}" />
   <view wx:else class="ct-grid">
     <view wx:for="{{trees}}" wx:key="id" class="ct-cell {{item.got ? 'is-got' : ''}}" data-idx="{{index + 1}}" bindtap="onPickTree" hover-class="ct-cell--on" hover-stay-time="80" aria-role="button" aria-label="第 {{index + 1}} 棵圣诞树，{{item.got ? '已完成' : '未拍到'}}">

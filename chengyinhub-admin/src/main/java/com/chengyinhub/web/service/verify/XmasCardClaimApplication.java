@@ -688,16 +688,31 @@ public class XmasCardClaimApplication {
             {9921501L, 34.2555, 108.93587, 1500}
     };
 
-    /** 拍照位置是否在这条路线的区域里;表里没有这条路线 = 不限 */
+    /** 2026-12-18 业主:每座城一张票,开局选一带、随时可换 —— 同城几个区域的主题互认(在哪一带拍都算) */
+    static final long[][] CITY_AREAS = {
+            {9920001L, 9921601L},
+            {9920101L, 9920201L, 9920301L, 9920401L},
+            {9920501L, 9920601L, 9920701L},
+            {9920901L, 9921001L}
+    };
+
+    /** 拍照位置是否在这座城的任一区域里;表里没有这条路线 = 不限 */
     static Boolean inArea(Long topicId, Double lat, Double lng) {
+        if (topicId == null) return Boolean.TRUE;
+        long[] city = {topicId};
+        for (long[] g : CITY_AREAS) for (long t : g) if (t == topicId) city = g;
+        boolean known = false;
         for (double[] a : AREAS) {
-            if (topicId == null || (long) a[0] != topicId) continue;
+            boolean mine = false;
+            for (long t : city) if ((long) a[0] == t) mine = true;
+            if (!mine) continue;
+            known = true;
             if (lat == null || lng == null) return null;
             double p1 = Math.toRadians(a[1]), p2 = Math.toRadians(lat), dp = p2 - p1, dl = Math.toRadians(lng - a[2]);
             double h = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
-            return 2 * 6371000 * Math.asin(Math.sqrt(h)) <= a[3];
+            if (2 * 6371000 * Math.asin(Math.sqrt(h)) <= a[3]) return Boolean.TRUE;
         }
-        return Boolean.TRUE;
+        return known ? Boolean.FALSE : Boolean.TRUE;
     }
 
     /** 任意一棵圣诞树(真树、装饰树都算),现场实拍 */
@@ -713,7 +728,7 @@ public class XmasCardClaimApplication {
         if (mine.error != null) return mine.error;
         Boolean here = inArea(mine.run.getTopicId(), lat, lng);
         if (here == null) return AjaxResult.error("需要打开定位，确认是在这一带拍的");
-        if (!here) return AjaxResult.error("这张不是在本路线这一带拍的，到这一带再拍");
+        if (!here) return AjaxResult.error("这张不是在这座城的找树区域里拍的，到这一带再拍");
         if (treeIndex == null || treeIndex == 0) treeIndex = nextFreeTree(mine.run.getId());
         if (treeIndex == 0) {
             Map<String, Object> state = shTreeState(mine.run.getId());

@@ -18,8 +18,11 @@ function applyCatalog(remote) {
     const byId = {}
     remote.cities.forEach((c) => { if (c && c.id && Array.isArray(c.trees) && Array.isArray(c.routes)) byId[c.id] = c })
     // 2026-12-18 业主:不再规定路线 —— 远端清单只换图和树,城市一句话与区域名以包内为准(远端还写着旧路线名)
+    // 2026-12-18:包内新加的区域(如上海愚园路)远端清单还没有时照样列出,连同它的树
+    const keep = (own, far) => far.concat(own.filter((x) => !far.some((y) => y.id === x.id)))
     const next = DATA.cities.map((c) => (byId[c.id] ? Object.assign({}, c, byId[c.id], { blurb: c.blurb,
-      routes: byId[c.id].routes.map((r) => { const own = c.routes.find((x) => x.id === r.id); return own ? Object.assign({}, r, { name: own.name }) : r }) }) : c))
+      trees: keep(c.trees, byId[c.id].trees),
+      routes: keep(c.routes, byId[c.id].routes.map((r) => { const own = c.routes.find((x) => x.id === r.id); return own ? Object.assign({}, r, { name: own.name }) : r })) }) : c))
     Object.keys(byId).forEach((id) => { if (!next.some((c) => c.id === id)) next.push(byId[id]) })
     DATA.cities = next
     changed = true
@@ -116,8 +119,9 @@ function routeCards(c) {
 
 /** 2026-12-14 业主:只有一条路线的城不需要地图选路线 —— 点城直接去这条路线的主题页(和「选择这条路线」同一个地址)。
  *  多条路线返回空串,照旧进城市地图。 */
+// 2026-12-18 业主:每座城一张票(主主题 = 第一条区域),开局在游玩页选一带、随时可换;不再先进地图选区域
 function soloRouteUrl(c) {
-  return c && c.routes.length === 1 && c.routes[0].topicId ? '/pages/topic/index/index?id=' + c.routes[0].topicId : ''
+  return c && c.routes.length && c.routes[0].topicId ? '/pages/topic/index/index?id=' + c.routes[0].topicId : ''
 }
 
 /** 选中路线的说明(原型 pick → .xd__hd / .xd__from / .xd__facts / .xd__stops)。 */

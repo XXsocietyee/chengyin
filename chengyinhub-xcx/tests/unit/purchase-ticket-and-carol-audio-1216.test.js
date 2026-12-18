@@ -170,7 +170,7 @@ test('上海圣诞颂歌开局 5 棵圣诞树寻宝弹窗：不透露位置、�
   assert.match(playWxml, /<cy-carol-trees wx:if="\{\{carol\}\}"/);
   assert.match(wxml, /bindtap="onPickTree"/);
   assert.match(js, /千元抽奖/);   // 2026-12-18 业主:集齐 5 棵 + 走完 = 参加千元抽奖
-  assert.doesNotMatch(js, /嘉里中心|久光|愚园路|CP 静安/, '寻树弹窗不得透露圣诞树位置');
+  assert.doesNotMatch(js, /嘉里中心|久光|CP 静安/, '寻树弹窗不得透露圣诞树位置');   // 2026-12-18:愚园路是公开的找树区域名(一城一票、开局选一带)
 
   const sh = catalog.cities.find((c) => c.id === 'sh');
   assert.equal(sh.huntTrees.length, 5);
