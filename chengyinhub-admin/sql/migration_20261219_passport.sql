@@ -150,7 +150,7 @@ CREATE TABLE IF NOT EXISTS passport_reward_claim (
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '功能开关-护照季节印章', 'feature.flag.passportSets', 'false', 'N', 'admin', NOW(),
-       '护照 2.0 季节印章与集齐奖励 /api/passport/** ,默认关'
+       '护照 2.0 季节印章与集齐奖励 /api/passport 下全部接口,默认关'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'feature.flag.passportSets');
 
 INSERT INTO sys_job
