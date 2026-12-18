@@ -58,3 +58,7 @@ test('业主 B / D / E:一个人走写「你」;收尾页「再玩一次」走�
   assert.match(read('../chengyinhub-admin/sql/migration_20261218_xmas_carol_replay.sql'), /JSON_SET\(published_theme_runtime_config_json, '\$\.replayEnabled', true\)/);
   assert.match(read('pages/play/index.wxss'), /\.chfull\.is-proto \.compass__dist \{ margin-top: 8rpx; padding: 6rpx 14rpx;/);
 });
+
+test('已结束的局直接落在收尾总结页:「返回票夹」下面也有「再玩一次」', () => {
+  assert.match(read('pages/playkit/components/carol-end/index.wxml'), /\{\{finished \? '返回票夹' : '结束游戏'\}\}<\/view><view wx:if="\{\{finished && info\.replay\}\}"[^>]*bindtap="replay"[^>]*>再玩一次<\/view>/);
+});

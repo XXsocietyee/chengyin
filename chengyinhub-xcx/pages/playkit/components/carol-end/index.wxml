@@ -84,7 +84,7 @@
       <view class="ce-m__send ce-nudge {{(text || pick) && !busy ? '' : 'is-busy'}}" catchtap="send" aria-role="button" aria-disabled="{{!(text || pick) || busy}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '正在放…' : (to === 'self' ? '收好' : '放到树下')}}</view>
       <view class="ce-m__skip ce-nudge" catchtap="skipMsg" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">跳过</view>
       </block>
-      <view wx:elif="{{pg === 'summary'}}" class="ce-go ce-nudge" bindtap="done" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{finished ? '返回票夹' : '结束游戏'}}</view>
+      <block wx:elif="{{pg === 'summary'}}"><view class="ce-go ce-nudge" bindtap="done" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{finished ? '返回票夹' : '结束游戏'}}</view><view wx:if="{{finished && info.replay}}" class="ce-m__skip ce-nudge" bindtap="replay" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">再玩一次</view></block>
       <view wx:else class="ce-go ce-nudge" bindtap="next" aria-role="button" aria-disabled="{{!shelf.length && !loadFail}}" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{shelf.length ? '继续' : (loadFail ? '重试' : '正在整理…')}}</view>
     </view>
   </block>
