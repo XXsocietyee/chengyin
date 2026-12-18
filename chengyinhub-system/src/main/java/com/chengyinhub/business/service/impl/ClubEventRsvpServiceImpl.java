@@ -205,7 +205,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         } else if (rotate || link.getRevokedAt() != null) {
             String token = newToken();
             if (mapper.rotateShareLink(link.getId(), memberId, token, now) != 1) {
-                throw fail(HttpStatus.CONFLICT, "LINK_CHANGED", "链接刚被更新,请重试");
+                throw fail(HttpStatus.CONFLICT, "LINK_CHANGED", "链接刚被更新，请重试");
             }
             link.setToken(token);
             link.setCreateTime(now);
@@ -252,7 +252,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         String normalized = normalizeResponse(response);
         EventContext ev = loadPublishedEvent(link.getActivityId(), null);
         if (membersOnly(ev.club)) {
-            throw fail(HttpStatus.FORBIDDEN, "LOGIN_REQUIRED", "这场活动只对俱乐部成员开放,请登录后回复");
+            throw fail(HttpStatus.FORBIDDEN, "LOGIN_REQUIRED", "这场活动只对俱乐部成员开放，请登录后回复");
         }
         requireOpenForReplies(ev);
         String guestName = name == null ? "" : name.trim();
@@ -309,7 +309,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
                 try {
                     url = mediaAssetService.approvedUrl(p.getMediaAssetId());
                 } catch (RuntimeException unavailable) {
-                    log.warn("照片墙媒体地址不可用,跳过 photoId={} mediaAssetId={}", p.getId(), p.getMediaAssetId());
+                    log.warn("照片墙媒体地址不可用，跳过 photoId={} mediaAssetId={}", p.getId(), p.getMediaAssetId());
                     continue;
                 }
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -351,7 +351,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         if (asset == null || !(asset.get("memberId") instanceof Number)
                 || ((Number) asset.get("memberId")).longValue() != memberId
                 || (asset.get("ownerType") != null && !"APP".equals(String.valueOf(asset.get("ownerType"))))) {
-            throw fail(HttpStatus.FORBIDDEN, "MEDIA_NOT_OWNED", "媒体不属于当前账号,请重新上传");
+            throw fail(HttpStatus.FORBIDDEN, "MEDIA_NOT_OWNED", "媒体不属于当前账号，请重新上传");
         }
         if (!"IMAGE".equals(asset.get("mediaType"))) {
             throw fail(422, "MEDIA_TYPE", "照片墙只收图片");
@@ -480,7 +480,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
                 return tz.trim();
             }
         } catch (RuntimeException invalid) {
-            log.warn("活动时区读取失败,按默认时区 activityId={}", activityId);
+            log.warn("活动时区读取失败，按默认时区 activityId={}", activityId);
         }
         return DEFAULT_TIMEZONE;
     }
@@ -525,7 +525,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
             ClubMember m = clubMemberService.selectMembershipRecord(club.getId(), viewer);
             return m != null && Integer.valueOf(1).equals(m.getStatus());
         } catch (RuntimeException e) {
-            log.warn("俱乐部成员身份读取失败,按非成员处理 clubId={}", club.getId(), e);
+            log.warn("俱乐部成员身份读取失败，按非成员处理 clubId={}", club.getId(), e);
             return false;
         }
     }
@@ -539,7 +539,7 @@ public class ClubEventRsvpServiceImpl implements IClubEventRsvpService {
         try {
             return clubMemberService.canGovernClub(club, viewer);
         } catch (RuntimeException e) {
-            log.warn("俱乐部治理权读取失败,按无权处理 clubId={}", club.getId(), e);
+            log.warn("俱乐部治理权读取失败，按无权处理 clubId={}", club.getId(), e);
             return false;
         }
     }

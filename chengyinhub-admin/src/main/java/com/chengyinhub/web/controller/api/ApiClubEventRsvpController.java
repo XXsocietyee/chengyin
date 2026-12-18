@@ -34,7 +34,7 @@ public class ApiClubEventRsvpController extends BaseController {
         this.service = service;
     }
 
-    @Operation(summary = "回复活动:GOING / INTERESTED / CANT(意向,不占名额)")
+    @Operation(summary = "回复活动：GOING / INTERESTED / CANT(意向，不占名额)")
     @PostMapping("/rsvp")
     public AjaxResult rsvp(@RequestBody(required = false) Map<String, Object> body) {
         Long viewer = viewer();
@@ -42,7 +42,7 @@ public class ApiClubEventRsvpController extends BaseController {
         return success(service.rsvp(viewer, longOf(body, "activityId"), str(body, "response"), str(body, "shareToken")));
     }
 
-    @Operation(summary = "活动回复概况:我的回复、三类人数、最多 8 个「我去」头像")
+    @Operation(summary = "活动回复概况：我的回复、三类人数、最多 8 个「我去」头像")
     @PostMapping("/rsvp/summary")
     public AjaxResult summary(@RequestBody(required = false) Map<String, Object> body) {
         Long viewer = viewer();
@@ -58,7 +58,7 @@ public class ApiClubEventRsvpController extends BaseController {
         return success(service.guests(viewer, longOf(body, "activityId"), str(body, "response"), longOf(body, "beforeId")));
     }
 
-    @Operation(summary = "取得(或换新)我的分享链接;分享没有任何奖励")
+    @Operation(summary = "取得(或换新)我的分享链接；分享没有任何奖励")
     @PostMapping("/share-link")
     public AjaxResult shareLink(@RequestBody(required = false) Map<String, Object> body) {
         Long viewer = viewer();
@@ -67,7 +67,7 @@ public class ApiClubEventRsvpController extends BaseController {
         return success(service.shareLink(viewer, longOf(body, "activityId"), rotate));
     }
 
-    @Operation(summary = "分享链接落地页(免登录):封面、俱乐部、时间、地点、人数、最多 8 个头像")
+    @Operation(summary = "分享链接落地页(免登录)：封面、俱乐部、时间、地点、人数、最多 8 个头像")
     @Anonymous
     @RateLimiter(key = "club_event_invite:", time = 60, count = 60, limitType = LimitType.IP)
     @GetMapping("/invite/{token}")
@@ -85,7 +85,7 @@ public class ApiClubEventRsvpController extends BaseController {
                 str(body, "contactType"), str(body, "contact")));
     }
 
-    @Operation(summary = "照片墙(来过的人和俱乐部成员可见,只出审核通过的照片)")
+    @Operation(summary = "照片墙(来过的人和俱乐部成员可见，只出审核通过的照片)")
     @PostMapping("/photos")
     public AjaxResult photos(@RequestBody(required = false) Map<String, Object> body) {
         Long viewer = viewer();
