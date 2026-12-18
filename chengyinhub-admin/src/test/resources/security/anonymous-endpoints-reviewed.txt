@@ -3,6 +3,7 @@
 # until someone reviews it and adds a line here. Note text after " | " is ignored by the test.
 GET /api/agreement/get  ApiAgreementController#get | public service status / feature flags / user agreement text
 GET /api/agreement/versions  ApiAgreementController#versions | public service status / feature flags / user agreement text
+GET /api/club/calendar/feed/*  ApiClubCalendarFeedController#feed | be-clubs ICS feed (flag clubCalendarFeed): 192-bit revocable token is the credential (only SHA-256 stored); real 404 on bad/revoked token; only events the subscriber can see; IP rate-limited
 GET /api/club/event/invite/*  ApiClubEventRsvpController#invite | be-clubs share-link landing (flag clubRsvp): 128-bit link token is the credential; no coordinates/contacts/member ids; members-only clubs and topics hidden; IP rate-limited
 GET /api/content-sec/callback  ApiContentSecurityController#verify | payment/content-security/IAP callback: caller is WeChat/Apple; handler verifies signature or token before acting
 GET /api/status  ApiServiceStatusController#get | public service status / feature flags / user agreement text
