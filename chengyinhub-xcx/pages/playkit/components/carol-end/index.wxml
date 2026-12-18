@@ -121,7 +121,7 @@
         <view class="ce-x__row">
           <view class="ce-x__action ce-nudge" catchtap="share" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">保存图片</view>
           <view wx:if="{{!code}}" class="ce-x__action ce-nudge" catchtap="claim" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '请稍候' : (treeMode ? '领取抽奖凭证' : '查看领取码')}}</view>
-          <text wx:else class="ce-receipt" user-select>{{treeMode ? (code === '已参加' ? '你已领过抽奖凭证（每人一次）' : '抽奖凭证 ' + code + ' · 截图本页，小红书私信「城瘾」') : ((redeemed ? '已领取' : '领取码') + ' ' + code)}}</text>
+          <text wx:else class="ce-receipt" user-select>{{treeMode ? (code === '已参加' ? '已领过凭证' : '抽奖凭证 ' + code) : ((redeemed ? '已领取' : '领取码') + ' ' + code)}}</text>
         </view>
       </block>
       <view class="ce-x__done ce-nudge" catchtap="closeGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{code || locked ? '知道了' : (treeMode ? '稍后再说' : '先不领')}}</view>
