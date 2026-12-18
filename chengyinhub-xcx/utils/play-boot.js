@@ -16,8 +16,7 @@ function wrapParaLimit(page) {
       if (patch.chapterParas) lim = Math.max(lim, paras.filter((it) => it && it.in).length + 10);
       if (lim !== page.data.paraLimit) patch = Object.assign({}, patch, { paraLimit: lim });
     }
-    // 1.06z:骨架撑到故事流 / 收尾 / 开场页出来,最多再撑 3.5 秒
-    if (page.data.bootHold && patch) {
+        if (page.data.bootHold && patch) {
       if (patch.chapterFull === true || patch.showFinish === true || (patch.storyIntro && patch.storyIntro.show) || patch.emptyTip) patch = Object.assign({}, patch, { bootHold: false });
       else if (patch.loading === false && !page._bootHoldT) page._bootHoldT = setTimeout(() => { if (!page._playDisposed && page.data.bootHold) page.setData({ bootHold: false }); }, 3500);
     }
@@ -103,6 +102,6 @@ function scheduleTrees(page, tries) {
 function mins(m) { return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
 
 function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
-function areaPicked(p) { try { return (wx.getStorageSync('cy_carol_area_name_v1') || {})[(p._routeState || {}).sessionId] || ''; } catch (e) { return ''; } }
+function areaPicked(p) { try { const m = wx.getStorageSync('cy_carol_area_name_v1') || {}; return m[(p._routeState || {}).sessionId] || m['t' + (p.data || {}).topicId] || ''; } catch (e) { return ''; } }
 
 module.exports = { leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };

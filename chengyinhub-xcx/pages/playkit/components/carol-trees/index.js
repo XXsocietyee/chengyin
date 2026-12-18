@@ -141,6 +141,7 @@ Component({
       writeMap(AREA_KEY, all);
       const names = readMap(AREA_NAME_KEY);   // 1.06 安卓走查:收尾纪念卡写玩家选的这一带(pages/play/utils/xmas-play.js 读同一键)
       names[this._scopeKey()] = a.name;
+      names['t' + this.data.topicId] = a.name;   // 局号还没到时也认得出
       writeMap(AREA_NAME_KEY, names);
       this.setData({ areaIdx: i, areaName: a.name, areaOpen: false });
     },
