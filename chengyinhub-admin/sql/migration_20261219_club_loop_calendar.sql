@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS club_calendar_feed (
   PRIMARY KEY (id),
   UNIQUE KEY uk_club_calendar_feed_token (token_hash),
   UNIQUE KEY uk_club_calendar_feed_scope (member_id, club_key)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='俱乐部日历订阅源(可撤销)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='俱乐部日历订阅源(可撤销)';
 
 -- runner: assert=scalar-true
 SELECT COUNT(*)=1 FROM information_schema.tables
