@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS passport_set (
   PRIMARY KEY (id),
   UNIQUE KEY uk_passport_set_code (set_code),
   KEY idx_passport_set_city (city_code, status, sort_no)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='护照季节印章册定义';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='护照季节印章册定义';
 
 CREATE TABLE IF NOT EXISTS passport_set_station (
   id                BIGINT        NOT NULL AUTO_INCREMENT,
@@ -79,7 +79,7 @@ CREATE TABLE IF NOT EXISTS passport_set_station (
   UNIQUE KEY uk_passport_station_code (set_id, station_code),
   KEY idx_passport_station_set (set_id, sort_no),
   KEY idx_passport_station_merchant (merchant_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='印章册里的站点(含隐藏款)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='印章册里的站点(含隐藏款)';
 
 CREATE TABLE IF NOT EXISTS passport_stamp (
   id                 BIGINT      NOT NULL AUTO_INCREMENT,
@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS passport_stamp (
   UNIQUE KEY uk_passport_stamp_member_idem (member_id, idem_key),
   KEY idx_passport_stamp_member_set (member_id, set_id),
   KEY idx_passport_stamp_station (station_id, variant)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家获得的站点印章,一人一站一枚';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='玩家获得的站点印章,一人一站一枚';
 
 CREATE TABLE IF NOT EXISTS passport_set_reward (
   id                  BIGINT       NOT NULL AUTO_INCREMENT,
@@ -116,7 +116,7 @@ CREATE TABLE IF NOT EXISTS passport_set_reward (
   create_time         DATETIME     NOT NULL,
   PRIMARY KEY (id),
   UNIQUE KEY uk_passport_reward_tier (set_id, tier)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='印章册集齐奖励(实物,免费,限量编号)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='印章册集齐奖励(实物,免费,限量编号)';
 
 CREATE TABLE IF NOT EXISTS passport_reward_claim (
   id                     BIGINT      NOT NULL AUTO_INCREMENT,
@@ -146,7 +146,7 @@ CREATE TABLE IF NOT EXISTS passport_reward_claim (
   UNIQUE KEY uk_passport_claim_active_code (active_pickup_code),
   KEY idx_passport_claim_holder (holder_member_id, status),
   KEY idx_passport_claim_due (status, hold_until_utc)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='集齐奖励领取单:编号、取件码、转赠、核销';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='集齐奖励领取单:编号、取件码、转赠、核销';
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '功能开关-护照季节印章', 'feature.flag.passportSets', 'false', 'N', 'admin', NOW(),
