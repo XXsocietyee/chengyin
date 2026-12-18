@@ -7,6 +7,7 @@ import com.chengyinhub.business.domain.TrackDraft;
 import com.chengyinhub.business.mapper.TrackDraftMapper;
 import com.chengyinhub.business.service.IConsentRecordService;
 import com.chengyinhub.common.config.ComplianceProperties;
+import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.common.utils.geo.CoordSys;
 import com.chengyinhub.common.utils.geo.GeoCoordinates;
@@ -17,6 +18,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -210,6 +212,25 @@ public class CreatorTemplateService {
     }
 
     // ───────────────────────── 迷你模板血缘 ─────────────────────────
+
+    /** 同一会员同一 requestId 已写过的血缘行(幂等重放的真源);没有返回 null。 */
+    public CreatorTemplateLineage lineageByRequest(Long memberId, String requestId) {
+        if (memberId == null || requestId == null || requestId.isBlank()) return null;
+        return lineageMapper.selectByMemberRequest(memberId, requestId);
+    }
+
+    /**
+     * 把一次多步写(草稿口 → V2 建题 → 城市 → 血缘)放进同一事务:回包非 200 即整体回滚,
+     * 抛出的异常(含血缘唯一键冲突)同样回滚。被调用的既有服务按 REQUIRED 传播加入本事务。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public AjaxResult inWriteTransaction(java.util.function.Supplier<AjaxResult> write) {
+        AjaxResult result = write.get();
+        if (result == null || !Integer.valueOf(200).equals(result.get(AjaxResult.CODE_TAG))) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+        }
+        return result;
+    }
 
     public CreatorTemplateLineage lineage(Long topicId) {
         return topicId == null ? null : lineageMapper.selectByTopicId(topicId);

@@ -13,7 +13,6 @@ import com.chengyinhub.business.domain.dto.TopicUpdateDTO;
 import com.chengyinhub.business.domain.vo.TopicBundleSubmitResultVO;
 import com.chengyinhub.business.service.ICmsTopicService;
 import com.chengyinhub.business.service.ICreatorCenterService;
-import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
 import com.chengyinhub.business.service.support.TopicLocationContract;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
@@ -35,7 +34,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 /**
  * P3 创作者中心接口 + be-creators(bet ⑤)迷你模板 / 以走代编。合同:docs/api/mini-template.md。
@@ -50,8 +48,6 @@ import java.util.function.Supplier;
 public class ApiCreatorCenterController extends BaseController {
 
     static final String FLAG_KEY = "feature.flag.miniTemplate";
-    static final String OP_SUBMIT = "MINI_TEMPLATE_SUBMIT";
-    static final String OP_WALK_SAVE = "CREATOR_WALK_SAVE";
 
     @Autowired
     private ICreatorCenterService creatorCenterService;
@@ -64,9 +60,6 @@ public class ApiCreatorCenterController extends BaseController {
 
     @Autowired
     private ICmsTopicService cmsTopicService;
-
-    @Autowired(required = false)
-    private AuthorWriteReceiptService authorWriteReceipts;
 
     /** 既有节点玩法草稿口(同一内容安全闸)。 */
     @Autowired
@@ -128,9 +121,16 @@ public class ApiCreatorCenterController extends BaseController {
             }
             if (request.getTopicId() != null) creatorTemplateService.requireOwnMini(memberId, request.getTopicId());
             creatorTemplateService.requireOwnWalkForSubmit(memberId, request.getTrackDraftId());
-            if (authorWriteReceipts == null) return error("请求暂不可用");
-            return authorWriteReceipts.execute(memberId, OP_SUBMIT, request.getRequestId().trim(), request,
-                    () -> submitOnce(memberId, request));
+            String requestId = request.getRequestId().trim();
+            if (!requestId.matches("[A-Za-z0-9._:-]{8,64}")) return new AjaxResult(400, "requestId 不合法");
+            request.setRequestId(requestId);
+            if (request.getTopicId() == null) {
+                // 同号重放:血缘行 uk(member_id, request_id) 是幂等真源,命中即回原结果,不再建题。
+                CreatorTemplateLineage prior = creatorTemplateService.lineageByRequest(memberId, requestId);
+                if (prior != null) return success(replayed(prior));
+            }
+            // 草稿口 → V2 建题 → 城市 → 血缘在同一事务;任一步非 200 或血缘唯一键冲突都整体回滚。
+            return creatorTemplateService.inWriteTransaction(() -> submitOnce(memberId, request));
         });
     }
 
@@ -230,11 +230,7 @@ public class ApiCreatorCenterController extends BaseController {
     public AjaxResult walkSave(@RequestBody(required = false) WalkSaveRequest request) {
         return guarded(memberId -> {
             if (request == null) return new AjaxResult(400, "请求体不能为空");
-            Supplier<AjaxResult> write = () -> success(creatorTemplateService.saveWalk(memberId, request));
-            if (request.getRequestId() == null || request.getRequestId().isBlank() || authorWriteReceipts == null) {
-                return write.get();
-            }
-            return authorWriteReceipts.execute(memberId, OP_WALK_SAVE, request.getRequestId().trim(), request, write);
+            return success(creatorTemplateService.saveWalk(memberId, request));
         });
     }
 
@@ -287,6 +283,8 @@ public class ApiCreatorCenterController extends BaseController {
             return action.run(memberId);
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            return new AjaxResult(409, "原请求结果待确认，请稍后用同一 requestId 重试");
         } catch (IllegalArgumentException e) {
             return new AjaxResult(400, e.getMessage());
         }
@@ -298,6 +296,15 @@ public class ApiCreatorCenterController extends BaseController {
         } catch (RuntimeException e) {
             return false;
         }
+    }
+
+    /** 同号重放的回包:原主题号与血缘,标记 replayed。 */
+    static Map<String, Object> replayed(CreatorTemplateLineage prior) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("topicId", prior.getTopicId());
+        data.put("replayed", true);
+        data.put("lineage", CreatorTemplateService.lineageView(prior));
+        return data;
     }
 
     private static Long trackDraftId(Map<String, Object> body) {
