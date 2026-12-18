@@ -292,8 +292,8 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    require('../../utils/loading.js').nav({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
-      fail: () => { this._playedIntro = false; } });
+    wx.navigateTo(require('../../utils/loading.js').nav({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
+      fail: () => { this._playedIntro = false; } }));
   },
 
   // FE-19 票夹直连 play(主题/城市路线 ownerType=1):带 topicId + registrationId(供 play 出示入场码)

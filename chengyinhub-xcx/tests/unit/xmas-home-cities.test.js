@@ -28,17 +28,18 @@ test('2026-12-18 一城一票:首页「进入」直接打开这座城的票(主�
   assert.ok(m, '首页按城市直达主题页')
   const k = Function('return ' + m[1])()
   for (const c of DATA.cities.filter((x) => !x.hidden && x.routes.length)) assert.equal(9920001 + 100 * k[c.id], c.routes[0].topicId, c.id)
-  assert.match(src, /cyLoading\.nav\(\{ url: '\/pages\/topic\/index\/index\?id=' \+ \(9920001 \+ 100 \* k\) \}\)/)
+  assert.match(src, /wx\.navigateTo\(cyLoading\.nav\(\{ url: '\/pages\/topic\/index\/index\?id=' \+ \(9920001 \+ 100 \* k\) \}\)\)/)
 })
 
 test('2026-12-18 进未下载分包页不再一屏黑:0.3s 未落地才亮原生加载,落地即收', () => {
   const calls = []
-  global.wx = { showLoading: (o) => calls.push(['show', o.title]), hideLoading: () => calls.push(['hide']), navigateTo: (o) => { global._nav = o } }
+  global.wx = { showLoading: (o) => calls.push(['show', o.title]), hideLoading: () => calls.push(['hide']) }
   const loading = require('../../utils/loading.js')
   let done = 0
-  loading.nav({ url: '/x', complete: () => { done += 1 } })
-  global._nav.complete({})
+  const o = loading.nav({ url: '/x', complete: () => { done += 1 } })
+  assert.equal(o.url, '/x')
+  o.complete({})
   assert.deepEqual(calls, [['hide']], '很快落地:不亮加载')
   assert.equal(done, 1, '调用方的 complete 照常执行')
-  delete global.wx; delete global._nav
+  delete global.wx
 })

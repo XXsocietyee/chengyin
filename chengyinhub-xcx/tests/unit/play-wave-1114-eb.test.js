@@ -95,5 +95,5 @@ test('E-B12 票夹:双击只进一次,失败态在黑场之前就提示', () => 
   const go = src.slice(src.indexOf('  goTicket(e) {'))
   assert.ok(go.indexOf('_ticketTarget') < go.indexOf('entering: true'), '先判再黑场')
   assert.match(src, /_openTicket\(item, kind\) \{\s*if \(this\._navigating\) return;/)
-  assert.match(src, /this\._navigating = true;\s*require\('\.\.\/\.\.\/utils\/loading\.js'\)\.nav\(\{ url: target\.url, complete/)
+  assert.match(src, /this\._navigating = true;\s*wx\.navigateTo\(require\('\.\.\/\.\.\/utils\/loading\.js'\)\.nav\(\{ url: target\.url, complete/)
 })
