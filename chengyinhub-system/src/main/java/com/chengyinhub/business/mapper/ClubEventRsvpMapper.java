@@ -40,6 +40,9 @@ public interface ClubEventRsvpMapper {
     int rotateShareLink(@Param("id") Long id, @Param("memberId") Long memberId, @Param("token") String token,
                         @Param("now") Date now);
 
+    /** 系列场次登记的时区(club_event_series.timezone);独立活动无系列时为 null。 */
+    String selectEventTimezone(@Param("activityId") Long activityId);
+
     int countCheckin(@Param("activityId") Long activityId, @Param("memberId") Long memberId);
 
     int insertPhoto(ClubEventPhoto photo);
