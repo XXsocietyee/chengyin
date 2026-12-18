@@ -45,7 +45,7 @@ test('终点站拍完不再说「下一站」;上海纪念卡写新路线', () =
   const sql = read('../chengyinhub-admin/sql/migration_20261218_xmas_final_stop_feedback.sql');
   assert.match(sql, /SET feedback_text = '拍好了。这是今晚最后一棵树，故事只剩最后一页。'/);
   assert.equal((sql.match(/99\d{5}/g) || []).length, 16);
-  assert.match(read('pages/play/utils/xmas-topics.js'), /"南京西路 · 嘉里中心到愚园路"/);
+  assert.match(read('pages/play/utils/xmas-topics.js'), /"南京西路 · 静安寺一带"/);
 });
 
 test('业主 B / D / E:一个人走写「你」;收尾页「再玩一次」走通用重玩;罗盘距离垫胶囊', () => {
@@ -70,4 +70,13 @@ test('1.06z 复查:AI 拍照审核打开相机前先问照片处理同意;骨架
   assert.match(boot, /patch\.chapterFull === true \|\| patch\.showFinish === true/);
   assert.match(boot, /page\.setData\(\{ bootHold: false \}\); \}, 3500\)/);
   assert.match(read('pages/play/index.wxml'), /wx:if="\{\{loading \|\| !kitReady \|\| bootHold\}\}"/);
+});
+
+test('业主 12-18:圣诞颂歌不规定路线 —— 主题页不出「路线」页签,故事里不出罗盘与「本章要走 N 站」;上海先改成区域', () => {
+  assert.match(read('pages/topic/index/index.js'), /concat\(xmasTicket\.isXmasTopic\(data\.id\) \? \[\] : \[\{ key: '2'/);
+  assert.match(read('pages/play/index.wxml'), /<view wx:if="\{\{!carol\}\}" class="fx-story__compass/);
+  assert.match(read('pages/play/index.js'), /this\.data\.lookOn && !chap0\.ending && !this\.data\.carol\) \? flowWalk\.readingRoute/);
+  assert.match(read('pages/play/utils/flow-walk.js'), /d\.chapterFull && d\.lookOn && !d\.carol && d\.chapter/);
+  const sql = read('../chengyinhub-admin/sql/migration_20261218_xmas_sh_area.sql');
+  assert.equal((sql.match(/longitude = NULL, latitude = NULL/g) || []).length, 4);
 });

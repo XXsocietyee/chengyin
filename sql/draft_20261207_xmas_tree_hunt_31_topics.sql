@@ -43,13 +43,13 @@ INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE EXISTS (SELEC
 INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE EXISTS (SELECT 1 FROM cms_topic_node WHERE id BETWEEN 9920001 AND 9923100 AND NOT (create_by <=> 'seed_xmas_tree_hunt_20261207'));
 INSERT INTO seed_xmas_guard (id) SELECT 1 FROM seed_xmas_one WHERE EXISTS (SELECT 1 FROM cms_member_template WHERE id BETWEEN 9920001 AND 9923100 AND NOT (create_by <=> 'seed_xmas_tree_hunt_20261207'));
 
--- ===== 上海 · 南京西路 · 嘉里中心到愚园路（sh-d，topic 9920001）=====
+-- ===== 上海 · 南京西路 · 静安寺一带（sh-d，topic 9920001）=====
 INSERT INTO cms_topic (id, member_id, topic_type, product_type, city_code, name, subtitle, description, address_name,
        total_time, total_mileage, location_count, template_count, img_url, category_ids, is_template, status, user_status,
        merchant_status, self_play, self_play_price, self_play_quota, finish_medal_name, finish_medal_img, lifecycle, del_flag,
        fee_platform_rate, selling_started_at, sale_end_at, end_date,
        look_json, journey_story_json, theme_runtime_config_json, published_theme_runtime_config_json, config_version, published_config_version, create_by, create_time)
-SELECT 9920001, 100000, 1, 1, '310100', '圣诞颂歌', '上海 · 走路 2.1 公里 · 3 棵树', '路线：南京西路 · 嘉里中心到愚园路
+SELECT 9920001, 100000, 1, 1, '310100', '圣诞颂歌', '上海 · 走路 2.1 公里 · 3 棵树', '路线：南京西路 · 静安寺一带
 静安寺 → 南京西路 → 兴业太古汇
 准备好了吗？在热闹的城市里，一起走进狄更斯的《圣诞颂歌》：吝啬的万斯、马利的鬼魂、三个圣诞幽灵。一路上的圣诞树要你自己找：商场、橱窗、咖啡店里的都算，假树也算。每找到一棵，故事往下讲一段。
 从静安寺出发（地铁2/7/14号线静安寺站），走路约 2.1 公里、30 分钟，沿途 3 棵树，其中 3 处拍照得徽章。

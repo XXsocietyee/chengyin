@@ -1,4 +1,5 @@
 const modal = require('../../../utils/modal.js'); const { safeUserMessage } = require('../../../utils/transport/safe-user-message.js'); const referral = require('../../../utils/commerce/referral.js'); const parallax = require('../utils/parallax.js'); const pageMotion = require('../../../utils/page-motion.js');
+const xmasTicket = require('../utils/xmas-ticket.js');
 const xmasGate = require('../../../utils/xmas-gate.js');
 const loading = require('../../../utils/loading.js');
 const imgFade = require('../../../utils/img-fade.js'); const imageUrl = require('../../../utils/image-url.js'); /* 2026-11-21:封面/章节/站点图按槽位出缩略图(img.wxs fit) */ const castPlay = require('../../../utils/cast-config.js'); // motion-1118 v2:封面 / 头图在占位色上淡入;角色 Cast v1 · E5「人物」(配置顺手缓存给游玩页)
@@ -439,7 +440,8 @@ Page({
       merchantCards,
       storyCards: motion.buildStoryCards(data, merchantCards, (src) => (app.getImgUrl ? app.getImgUrl(src) : src)),
       storyMeta: motion.storyMeta(data),
-      'topicTabs[2].label': Number(data.productType) === 2 ? '地点' : '路线',
+      // 1.06z 业主:圣诞颂歌不再规定路线,选一个区域自己找树 —— 不出「路线」页签
+      topicTabs: [{ key: '0', label: '详情' }, { key: '1', label: '剧情' }].concat(xmasTicket.isXmasTopic(data.id) ? [] : [{ key: '2', label: Number(data.productType) === 2 ? '地点' : '路线' }]),
       routeNote: motion.routeNote(data, merchantCards.length), heroIdx: 0, routeReal: sketchPoints.length > 0, // 有坐标默认就是真地图,示意图只在没有任何有效坐标时兜底
       sketchPoints,
     });
