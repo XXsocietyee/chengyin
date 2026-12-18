@@ -68,7 +68,7 @@ Uploads keep using `POST /api/common/uploadOSS` (model + thumbnail), then pass t
   merchant switch, shop IANA time zone, city/district, WGS-84 point + `coord_system` + radius, counter shop code,
   `model_asset_id` + format, `thumbnail_asset_id`, status, review reason, monotonic `collector_seq`, version,
   UTC timestamps). Unique `(merchant_id, request_id)` for idempotent create.
-- `member_collectible`: one find (member, item, merchant, collector number, proof `GEOFENCE`/`SHOP_CODE`, UTC time,
+- `merchant_collectible_find`: one find (member, item, merchant, collector number, proof `GEOFENCE`/`SHOP_CODE`, UTC time,
   location only with consent). Unique `(member_id, item_id)` (one per member per item) and `(item_id, collector_no)`.
 - `sys_config feature.flag.collectibles = 'false'`.
 

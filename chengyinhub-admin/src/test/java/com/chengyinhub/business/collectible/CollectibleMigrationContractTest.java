@@ -24,11 +24,11 @@ class CollectibleMigrationContractTest {
         String raw = new String(Files.readAllBytes(Paths.get("sql", "migration_20261219_collectible.sql")), StandardCharsets.UTF_8);
         String sql = raw.toLowerCase(Locale.ROOT);
         assertTrue(sql.contains("create table if not exists merchant_collectible_item"));
-        assertTrue(sql.contains("create table if not exists member_collectible"));
+        assertTrue(sql.contains("create table if not exists merchant_collectible_find"));
         assertFalse(sql.contains("alter table"), "不改既有表");
         assertFalse(sql.contains("drop table if exists merchant") || sql.matches("(?s).*\\n\\s*drop table.*"), "不删表(回滚语句只在注释里)");
-        assertTrue(sql.contains("unique key uk_member_collectible (member_id, item_id)"), "每人每件一条");
-        assertTrue(sql.contains("unique key uk_member_collectible_no (item_id, collector_no)"), "收藏编号不重复");
+        assertTrue(sql.contains("unique key uk_collectible_find_member (member_id, item_id)"), "每人每件一条");
+        assertTrue(sql.contains("unique key uk_collectible_find_no (item_id, collector_no)"), "收藏编号不重复");
         assertTrue(sql.contains("unique key uk_collectible_item_request (merchant_id, request_id)"), "创建幂等");
         assertTrue(sql.contains("'feature.flag.collectibles', 'false'"), "开关默认关");
         assertTrue(sql.contains("where not exists (select 1 from sys_config where config_key = 'feature.flag.collectibles')"));

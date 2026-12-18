@@ -27,7 +27,7 @@
   join app_media_asset ma on ma.id = i.model_asset_id and ma.review_state = 'APPROVED'
   join app_media_asset ta on ta.id = i.thumbnail_asset_id and ta.review_state = 'APPROVED'
   left join mms_merchant mm on mm.id = i.merchant_id
-  left join member_collectible f on f.item_id = i.id and f.member_id = #{memberId}
+  left join merchant_collectible_find f on f.item_id = i.id and f.member_id = #{memberId}
  </sql>
 
  <insert id="insertItem" parameterType="com.chengyinhub.business.domain.CollectibleItem" useGeneratedKeys="true" keyProperty="id">
@@ -114,7 +114,7 @@
  <select id="selectMerchantCounts" resultType="java.util.HashMap" useCache="false">
   select item_id as itemId, count(*) as finds,
          sum(case when found_at_utc &gt;= #{since} then 1 else 0 end) as weekFinds
-  from member_collectible
+  from merchant_collectible_find
   where merchant_id = #{merchantId}
   group by item_id
  </select>
@@ -153,7 +153,7 @@
   from merchant_collectible_item i
   join app_media_asset ma on ma.id = i.model_asset_id and ma.review_state = 'APPROVED'
   join app_media_asset ta on ta.id = i.thumbnail_asset_id and ta.review_state = 'APPROVED'
-  left join member_collectible f on f.item_id = i.id and f.member_id = #{memberId}
+  left join merchant_collectible_find f on f.item_id = i.id and f.member_id = #{memberId}
   where i.status in ('LIVE', 'PAUSED') or f.id is not null
   group by i.city_name
   order by foundCount desc, liveCount desc
@@ -166,7 +166,7 @@
  </update>
 
  <insert id="insertFind" parameterType="com.chengyinhub.business.domain.CollectibleFind" useGeneratedKeys="true" keyProperty="id">
-  insert into member_collectible(member_id, item_id, merchant_id, collector_no, proof, found_at_utc,
+  insert into merchant_collectible_find(member_id, item_id, merchant_id, collector_no, proof, found_at_utc,
    location_consent, found_lat, found_lng, coord_system, request_id)
   values(#{memberId}, #{itemId}, #{merchantId}, #{collectorNo}, #{proof}, #{foundAtUtc},
    #{locationConsent}, #{foundLat}, #{foundLng}, #{coordSystem}, #{requestId})
@@ -176,15 +176,15 @@
   select id, member_id as memberId, item_id as itemId, merchant_id as merchantId, collector_no as collectorNo,
          proof, found_at_utc as foundAtUtc, location_consent as locationConsent, found_lat as foundLat,
          found_lng as foundLng, coord_system as coordSystem, request_id as requestId
-  from member_collectible where member_id = #{memberId} and item_id = #{itemId}
+  from merchant_collectible_find where member_id = #{memberId} and item_id = #{itemId}
  </select>
 
  <delete id="deleteFind">
-  delete from member_collectible where id = #{id} and member_id = #{memberId}
+  delete from merchant_collectible_find where id = #{id} and member_id = #{memberId}
  </delete>
 
  <update id="clearFindLocations">
-  update member_collectible set found_lat = null, found_lng = null, coord_system = null, location_consent = 0
+  update merchant_collectible_find set found_lat = null, found_lng = null, coord_system = null, location_consent = 0
   where member_id = #{memberId} and (location_consent = 1 or found_lat is not null)
  </update>
 </mapper>

@@ -30,7 +30,7 @@ import java.util.TreeMap;
  *
  * <p>护栏:
  * <ul>
- *   <li>每人每件一条(uk_member_collectible);重复收下返回原记录(already=true),不另发。</li>
+ *   <li>每人每件一条(uk_collectible_find_member);重复收下返回原记录(already=true),不另发。</li>
  *   <li>到店凭证:柜台店码,或定位在半径内(精度 ≤ 100 m);AR 识别不参与判定。</li>
  *   <li>位置记录单独同意:recordLocation=false 时只用定位做一次到店判断,不落坐标;可逐条删除、可一键清空。</li>
  *   <li>不可买卖、不可转让:没有转让 / 出售 / 抽取端点;分享不给任何奖励(本服务不感知分享)。</li>
@@ -250,7 +250,7 @@ public class CollectiblePlayerService {
             out.put("item", view(mapper.selectPublicItem(itemId, memberId), now, false));
             return out;
         } catch (DuplicateKeyException e) {
-            // 同一玩家并发两次:另一笔已经落了 uk_member_collectible
+            // 同一玩家并发两次:另一笔已经落了 uk_collectible_find_member
             if (mapper.selectFind(memberId, itemId) != null) return already(memberId, item);
             throw e;
         }

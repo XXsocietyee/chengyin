@@ -2,17 +2,19 @@
 SELECT 'migration_20261219_collectible.sql' AS running;
 -- Questify 2026 bet ② 扫码收藏品(be-collectibles,2026-12-19):商家招牌收藏品定义 + 玩家找到记录 + 功能开关。
 -- 只新增两张表与一行默认关闭的 sys_config,不改任何既有表、不回填。可重复执行(IF NOT EXISTS + NOT EXISTS)。
+-- 表名刻意避开既有 member_collectible(FE-01 碎片 / 彩蛋 / 徽章账本,语义不同,见 lane 报告)。
+-- 回读断言按列核对,同名旧表撞上时会红而不是静默跳过。
 -- 新 jar 在开关关闭(含键缺失)时不读写这两张表。表缺失时打开开关会报错,所以必须先落库再开开关。
 -- 时间列一律存 UTC(列名带 _utc),坐标一律存 WGS84 并带 coord_system 列。
 -- 3D 模型与缩略图不存地址,只存 app_media_asset.id,读时按审核态签名(审核走既有 audit_task / 媒体审核)。
 -- ⚠️ 生产执行前必须走 chengyin-db-migrate 的只读预检 + owner 确认,本 PR 不在任何库上执行。
 -- 回滚(确认 feature.flag.collectibles 已关且没有代码读写后):
---   DROP TABLE member_collectible, merchant_collectible_item,
+--   DROP TABLE merchant_collectible_find, merchant_collectible_item,
 --   DELETE FROM sys_config WHERE config_key = 'feature.flag.collectibles'
 --
 -- 落库前只读预检:
 --   SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()
---     AND table_name IN ('merchant_collectible_item', 'member_collectible')
+--     AND table_name IN ('merchant_collectible_item', 'merchant_collectible_find')
 --   SELECT config_key, config_value FROM sys_config WHERE config_key = 'feature.flag.collectibles'
 
 CREATE TABLE IF NOT EXISTS merchant_collectible_item (
@@ -57,7 +59,7 @@ CREATE TABLE IF NOT EXISTS merchant_collectible_item (
     KEY idx_collectible_item_thumb (thumbnail_asset_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商家招牌收藏品(不可买卖、不可转让)';
 
-CREATE TABLE IF NOT EXISTS member_collectible (
+CREATE TABLE IF NOT EXISTS merchant_collectible_find (
     id BIGINT NOT NULL AUTO_INCREMENT,
     member_id BIGINT NOT NULL COMMENT 'ums_member.id',
     item_id BIGINT NOT NULL COMMENT 'merchant_collectible_item.id',
@@ -71,11 +73,11 @@ CREATE TABLE IF NOT EXISTS member_collectible (
     coord_system VARCHAR(8) CHARACTER SET ascii NULL COMMENT '有坐标时为 WGS84',
     request_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT '客户端请求号(回执用)',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_member_collectible (member_id, item_id),
-    UNIQUE KEY uk_member_collectible_no (item_id, collector_no),
-    KEY idx_member_collectible_member (member_id, found_at_utc),
-    KEY idx_member_collectible_merchant (merchant_id, found_at_utc),
-    KEY idx_member_collectible_item (item_id, found_at_utc)
+    UNIQUE KEY uk_collectible_find_member (member_id, item_id),
+    UNIQUE KEY uk_collectible_find_no (item_id, collector_no),
+    KEY idx_collectible_find_member (member_id, found_at_utc),
+    KEY idx_collectible_find_merchant (merchant_id, found_at_utc),
+    KEY idx_collectible_find_item (item_id, found_at_utc)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家找到的收藏品(每人每件一条,可删除)';
 
 INSERT INTO sys_config
@@ -86,6 +88,8 @@ FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'feature.flag.collectibles');
 
 -- runner: assert=scalar-true
-SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()
-          AND table_name IN ('merchant_collectible_item', 'member_collectible')) = 2
+SELECT (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE()
+          AND CONCAT(table_name, '.', column_name) IN (
+            'merchant_collectible_item.shop_code', 'merchant_collectible_item.collector_seq',
+            'merchant_collectible_find.collector_no', 'merchant_collectible_find.found_at_utc')) = 4
    AND (SELECT COUNT(*) FROM sys_config WHERE config_key = 'feature.flag.collectibles') = 1 AS assertion_ok;

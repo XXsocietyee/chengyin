@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
-/** bet ② 扫码收藏品:merchant_collectible_item / member_collectible。所有写语句都带归属或状态 CAS。 */
+/** bet ② 扫码收藏品:merchant_collectible_item / merchant_collectible_find。所有写语句都带归属或状态 CAS。 */
 public interface CollectibleMapper {
 
     // ------------------------------------------------------------ merchant side

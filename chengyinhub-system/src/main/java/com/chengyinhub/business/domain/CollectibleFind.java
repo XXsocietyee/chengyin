@@ -1,7 +1,7 @@
 package com.chengyinhub.business.domain;
 
 /**
- * member_collectible 一行:玩家找到的一件收藏品。时间为 UTC,坐标只在玩家单独同意时保存(WGS84)。
+ * merchant_collectible_find 一行:玩家找到的一件收藏品。时间为 UTC,坐标只在玩家单独同意时保存(WGS84)。
  */
 public class CollectibleFind {
     private Long id;
