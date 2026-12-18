@@ -94,7 +94,7 @@ class DevicePushTokenServiceTest
     @Test
     void rejectsMalformedBodies()
     {
-        assertEquals("INVALID_TOKEN", reason(() -> service.register(7L, body(TOKEN.toUpperCase(), "PRODUCTION", BUNDLE))));
+        assertEquals("INVALID_TOKEN", reason(() -> service.register(7L, body(TOKEN.replace('0', 'A'), "PRODUCTION", BUNDLE))));
         assertEquals("INVALID_TOKEN", reason(() -> service.register(7L, body("fixture-abc", "PRODUCTION", BUNDLE))));
         assertEquals("INVALID_TOKEN", reason(() -> service.register(7L, body(TOKEN + "00", "PRODUCTION", BUNDLE))));
         assertEquals("INVALID_ENVIRONMENT", reason(() -> service.register(7L, body(TOKEN, "PRODUCTION_LABEL", BUNDLE))));
