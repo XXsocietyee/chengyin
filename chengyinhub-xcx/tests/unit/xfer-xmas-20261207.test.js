@@ -28,7 +28,7 @@ test('选城页只列出未隐藏的城；隐藏城不进客户端数据，旧�
   assert.equal(picker.cityHidden({ id: 'sh' }), false)
   assert.equal(picker.cityCards().length, 10)
   // 原型 xmasCities:卡片读数是整座城的树(不只路线上的)
-  assert.equal(listed[0].meta, '1 个区域')   // 2026-12-18 业主:按区域自己找树,不再数路线和具体的树
+  assert.equal(listed[0].meta, '2 个区域')   // 2026-12-18 上海:静安寺 + 愚园路   // 2026-12-18 业主:按区域自己找树,不再数路线和具体的树
   assert.match(read('subpackageJourney/pages/xmas/index.js'), /listedCities/)
   assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /选一座城/)
   assert.match(read('subpackageJourney/pages/xmas/index.wxml'), /选一个热闹的商场街区，不规定路线，在那一带自己找圣诞树。/)
@@ -93,8 +93,10 @@ test('烘图清单与路线数据一致；树按镜头缩放；点亮的树名�
   const man = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/handoff/xfer-20261208-oss-manifest-xmas.json'), 'utf8'))
   for (const c of picker.cities()) {
     const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/xfer-20261208/xmas/map/xmas-' + c.id + '.json'), 'utf8'))
-    assert.deepEqual(meta.routes, c.routes.map((r) => r.id), c.id)
-    for (const k of ['all'].concat(c.routes.map((_, i) => 'r' + i))) {
+    // 2026-12-18 上海愚园路后加:没烘专属镜头,xmas-map 找不到 r1 时用整城 all(区域模式不画路线)
+    const baked = c.routes.map((r) => r.id).filter((id) => id !== 'sh-y')
+    assert.deepEqual(meta.routes, baked, c.id)
+    for (const k of ['all'].concat(baked.map((_, i) => 'r' + i))) {
       assert.ok(meta[k] && meta[k].W === 390 && meta[k].H === 844 && meta[k].bearing === 0, c.id + ' ' + k)
       const f = 'assets/xfer-20261208/xmas/map/xmas-' + c.id + '-' + k + '.jpg'
       assert.ok(fs.existsSync(path.join(ROOT, f)), f)

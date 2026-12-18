@@ -299,7 +299,7 @@ test('背包计数以发现过为准，丢弃不回退；非圣诞保持原容�
   const render = c.observers['bag, lookClass, nodes, city'].bind(c)
   render({}, '', [], '')
   assert.equal(c.data.counts.found, 2)
-  assert.equal(c.data.counts.items, 1)
+  assert.equal(c.data.counts.items, 2)   // 2026-12-18:每条圣诞路线都配胶片相机(拍 5 棵圣诞树)
   assert.equal(c.data.pips.filter(Boolean).length, 2)
   c.data.carol = null
   render({ used: 1, capacity: 3 }, '', [], '')
