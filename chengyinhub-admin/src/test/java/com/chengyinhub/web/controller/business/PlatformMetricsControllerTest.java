@@ -69,7 +69,7 @@ class PlatformMetricsControllerTest {
     @Test
     void markTestAccountValidatesBodyAndReturnsPreviousType() {
         when(gate.isEnabled()).thenReturn(true);
-        String invalid = "参数不合法:memberId 必填,type 只能是 0/1/2";
+        String invalid = "参数不合法：memberId 必填，type 只能是 0/1/2";
         assertEquals(invalid, controller.markTestAccount(null).get(AjaxResult.MSG_TAG));
         assertEquals(invalid, controller.markTestAccount(Map.of("memberId", 1)).get(AjaxResult.MSG_TAG));
         assertEquals(invalid, controller.markTestAccount(Map.of("memberId", 1, "type", 3)).get(AjaxResult.MSG_TAG));

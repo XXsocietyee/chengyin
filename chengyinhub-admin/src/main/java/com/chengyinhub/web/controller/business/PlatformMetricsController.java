@@ -73,7 +73,7 @@ public class PlatformMetricsController extends BaseController {
         Long memberId = longValue(body == null ? null : body.get("memberId"));
         Long type = longValue(body == null ? null : body.get("type"));
         if (memberId == null || type == null || type < 0 || type > 2) {
-            return error("参数不合法:memberId 必填,type 只能是 0/1/2");
+            return error("参数不合法：memberId 必填，type 只能是 0/1/2");
         }
         try {
             int previous = analyticsEventService.markTestAccount(memberId, type.intValue());

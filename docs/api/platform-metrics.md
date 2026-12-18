@@ -139,4 +139,4 @@ Errors: `平台指标未开启`, `日期格式必须为 yyyy-MM-dd`, `开始日�
 
 Response: `{"code":200,"data":{"memberId":123,"previousType":0,"type":1}}`
 
-Errors: `参数不合法:memberId 必填,type 只能是 0/1/2`, `会员不存在`, `平台指标未开启`.
+Errors: `参数不合法：memberId 必填，type 只能是 0/1/2`, `会员不存在`, `平台指标未开启`.
