@@ -2307,6 +2307,44 @@
         "members": ["com.chengyinhub.business.mapper.CmsPromoCodeMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsPromoCodeService", "com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"]
+      },
+      {
+        "id": "BP_PASSPORT_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiPassportController", "com.chengyinhub.web.controller.api.ApiPassportMerchantController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiConfigController"]
+      },
+      {
+        "id": "BP_PASSPORT",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.passport.PassportService", "com.chengyinhub.business.service.passport.PassportRewardService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiPassportController", "com.chengyinhub.web.controller.api.ApiPassportMerchantController"]
+      },
+      {
+        "id": "BP_PASSPORT_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.PassportMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.passport.PassportService", "com.chengyinhub.business.service.passport.PassportRewardService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.passport.PassportService", "com.chengyinhub.business.service.passport.PassportRewardService"]
+      },
+      {
+        "id": "BP_RECAP_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiRecapController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiConfigController"]
+      },
+      {
+        "id": "BP_RECAP",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.recap.RecapService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiRecapController"]
+      },
+      {
+        "id": "BP_RECAP_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.RecapMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.recap.RecapService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.recap.RecapService"]
       }
     ],
     "allowed_directions": [
@@ -2859,7 +2897,12 @@
       ["SUP_TICKET", "SUP_TICKET_PORT"],
       ["SUP_TICKET", "SUP_TICKET_STORAGE"],
       ["PROMO_CODE", "PROMO_CODE_PORT"],
-      ["PROMO_CODE", "PROMO_CODE_STORAGE"]
+      ["PROMO_CODE", "PROMO_CODE_STORAGE"],
+      ["BP_PASSPORT_API", "BP_PASSPORT"],
+      ["BP_PASSPORT", "BP_PASSPORT_STORAGE"],
+      ["BP_PASSPORT", "SHARED_BUSINESS_AUDIT_PORT"],
+      ["BP_RECAP_API", "BP_RECAP"],
+      ["BP_RECAP", "BP_RECAP_STORAGE"]
     ],
     "exact_directions": [
       {
