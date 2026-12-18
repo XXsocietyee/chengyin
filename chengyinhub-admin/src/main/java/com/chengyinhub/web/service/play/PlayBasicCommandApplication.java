@@ -565,6 +565,7 @@ public class PlayBasicCommandApplication {
                 RewardPolicy.XP_BADGE_ONLY, request.getRouteActionId(),
                 request.getExpectedRouteVersion(), null, null, originalRun);
         if (ctx.nightWarning) data.put("nightWarning", true);
+        data.put("evidenceTrust", "CLIENT_REPORTED_UNVERIFIED");
         boolean firstTime = Boolean.TRUE.equals(data.get("firstTime"));
         return AjaxResult.success(firstTime ? "挑战完成" : "该节点已完成", data);
     }
