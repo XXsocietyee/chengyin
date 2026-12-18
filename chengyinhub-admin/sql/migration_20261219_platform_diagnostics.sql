@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS app_diagnostic_report (
   UNIQUE KEY uk_app_diagnostic_payload (payload_sha256),
   KEY idx_app_diagnostic_create_time (create_time),
   KEY idx_app_diagnostic_version (platform, app_version, received_at_utc)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户端 MetricKit 诊断上报(L09)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='客户端 MetricKit 诊断上报(L09)';
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT 'App 诊断上报', 'feature.flag.appDiagnostics', 'false', 'N', 'migration', NOW(),
