@@ -790,7 +790,7 @@ Page({
     const go = () => {
       this.setData({ prepShow: false });
       const name = info.name ? '&topicName=' + encodeURIComponent(info.name) : '';
-      wx.navigateTo({ url: '/pages/play/index?topicId=' + info.id + name });
+      wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + info.id + name }));
     };
     // 预检开关关闭 / 非定向主题时不拦,开局时服务端仍会再判一次
     const skip = (res) => !!(res && ['ORIENT_DISABLED', 'ORIENT_NOT_ORIENTEERING'].includes(res.errorCode));
@@ -1280,10 +1280,10 @@ Page({
     const regId = this._revealRegId; if (this._navigating) return; this._navigating = true;
     if (kind === 'play' && regId && topicId && !xmasGate.closed(topicId)) { // 圣诞颂歌没到开放日:「开始游戏」也去票夹,那里置灰倒计时
       const name = this.data.info && this.data.info.name ? '&topicName=' + encodeURIComponent(this.data.info.name) : '';
-      wx.navigateTo({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } });
+      wx.navigateTo(loading.nav({ url: '/pages/play/index?topicId=' + topicId + '&registrationId=' + regId + '&entry=ticket' + name, success: onGone, complete: () => { this._navigating = false; } }));
       return;
     }
-    wx.navigateTo({ url: '/subpackageMember/signup/index?stype=0&arrive=1' + walletTopicQuery(topicId, '&'), success: onGone, complete: () => { this._navigating = false; } });
+    wx.navigateTo(loading.nav({ url: '/subpackageMember/signup/index?stype=0&arrive=1' + walletTopicQuery(topicId, '&'), success: onGone, complete: () => { this._navigating = false; } }));
   },
 
   goLocation(e) {
