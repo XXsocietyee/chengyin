@@ -17,10 +17,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="status" column="status" />
         <result property="createdAt" column="created_at" />
         <result property="updatedAt" column="updated_at" />
+        <result property="coordSystem" column="coord_system" />
+        <result property="source" column="source" />
     </resultMap>
 
     <sql id="cols">
-        id, member_id, name, polyline, distance_m, duration_s, waypoint_json, raw_oss_url, lit_blocks, status, created_at, updated_at
+        id, member_id, name, polyline, distance_m, duration_s, waypoint_json, raw_oss_url, lit_blocks, status, created_at, updated_at,
+        coord_system, source
     </sql>
 
     <insert id="insertTrackDraft" parameterType="TrackDraft" useGeneratedKeys="true" keyProperty="id">
@@ -57,6 +60,50 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             updated_at = #{updatedAt},
         </trim>
         where id = #{id}
+    </update>
+
+    <!--
+      以走代编(be-creators,migration_20261219_mini_template.sql)。
+      几何只接受服务端抽稀后的 WGS-84;raw_oss_url 永不写(原始高频点不落库)。
+      所有写都带 member_id + source='WALK',不会碰旧 M8 行或他人的行。
+    -->
+    <insert id="insertWalkDraft" parameterType="TrackDraft" useGeneratedKeys="true" keyProperty="id">
+        insert into track_draft
+        (member_id, name, polyline, distance_m, duration_s, waypoint_json, coord_system, source, status, created_at, updated_at)
+        values
+        (#{memberId}, #{name}, #{polyline}, #{distanceM}, #{durationS}, #{waypointJson}, 'WGS84', 'WALK', 0, #{createdAt}, #{updatedAt})
+    </insert>
+
+    <select id="selectWalkDraftsByMember" resultMap="TrackDraftResult">
+        select id, member_id, name, null as polyline, distance_m, duration_s, waypoint_json, null as raw_oss_url,
+               lit_blocks, status, created_at, updated_at, coord_system, source
+        from track_draft
+        where member_id = #{memberId} and source = 'WALK' and status in (0, 1)
+        order by id desc
+        limit 200
+    </select>
+
+    <select id="selectWalkDraft" resultMap="TrackDraftResult">
+        select <include refid="cols"/> from track_draft
+        where id = #{id} and member_id = #{memberId} and source = 'WALK'
+    </select>
+
+    <update id="purgeWalkDraft">
+        update track_draft
+        set polyline = '', waypoint_json = json_array(), distance_m = 0, status = 2, updated_at = now()
+        where id = #{id} and member_id = #{memberId} and source = 'WALK'
+    </update>
+
+    <update id="purgeWalkDraftsByMember">
+        update track_draft
+        set polyline = '', waypoint_json = json_array(), distance_m = 0, status = 2, updated_at = now()
+        where member_id = #{memberId} and source = 'WALK' and (status &lt;&gt; 2 or polyline &lt;&gt; '')
+    </update>
+
+    <update id="markWalkDraftConverted">
+        update track_draft
+        set status = 1, updated_at = now()
+        where id = #{id} and member_id = #{memberId} and source = 'WALK' and status = 0
     </update>
 
 </mapper>

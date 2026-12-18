@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS creator_template_lineage (
     member_id BIGINT NOT NULL COMMENT '创建该行时的作者会员 id',
     origin VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT 'BUILDER=搭建器 / WALK=以走代编 / FORK=复刻',
     allow_fork TINYINT NOT NULL DEFAULT 1 COMMENT '是否允许他人复刻:1允许 0关闭',
+    difficulty VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NULL COMMENT 'EASY/NORMAL/HARD(搭建器字段,主题表无此列)',
     forked_from_topic_id BIGINT NULL COMMENT '复刻来源主题;原创为 NULL',
     forked_from_revision_id BIGINT NULL COMMENT '复刻时采用的 cms_topic_content_revision.id;原创为 NULL',
     root_topic_id BIGINT NOT NULL COMMENT '署名链根(原创 = 自身 topic_id)',
