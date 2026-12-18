@@ -53,9 +53,10 @@ class AppDiagnosticReportMapperMySqlIT {
         // 重复执行:建表 IF NOT EXISTS、配置行 NOT EXISTS,不得报错或重复。
         db.execute("INSERT INTO app_diagnostic_report(payload_sha256, platform, payload_bytes, payload_json,"
                 + " received_at_utc, create_time) VALUES(REPEAT('0', 64), 'ios', 2, '{}', UTC_TIMESTAMP(3), NOW())");
-        for (String sql : Files.readString(Paths.get("sql/migration_20261219_platform_diagnostics.sql"))
-                .lines().filter(l -> !l.trim().startsWith("--")).reduce("", (a, b) -> a + b + "\n").split(";")) {
-            if (!sql.isBlank()) db.execute(sql);
+        String again = Files.readString(Paths.get("sql/migration_20261219_platform_diagnostics.sql"))
+                .lines().filter(l -> !l.trim().startsWith("--")).reduce("", (x, y) -> x + y + "\n");
+        for (String sql : ItSchema.splitStatements(again)) {
+            db.execute(sql);
         }
         assertEquals(1, db.queryForObject("SELECT COUNT(*) FROM app_diagnostic_report", Integer.class).intValue(),
                 "重复执行迁移不得清表");
