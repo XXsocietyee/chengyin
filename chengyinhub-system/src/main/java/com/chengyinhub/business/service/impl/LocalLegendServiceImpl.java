@@ -395,7 +395,7 @@ public class LocalLegendServiceImpl implements ILocalLegendService {
     }
 
     /** 13 周柱:下标 0 = 最早一周,12 = 含今天的这一周(以今天为周尾的滚动 7 天)。 */
-    static int[] weekBuckets(List<LocalDate> days, LocalDate today) {
+    public static int[] weekBuckets(List<LocalDate> days, LocalDate today) {
         int[] buckets = new int[WEEKS];
         for (LocalDate d : days) {
             if (d == null || d.isAfter(today)) continue;
