@@ -55,6 +55,55 @@ class FileUploadUtilsSecurityTest
                 new MockMultipartFile("file", "cat.html.glb", "model/gltf-binary", glb), AppUploadService.OSS_EXTENSIONS));
     }
 
+    /** 2026-12-19 收藏品 / App 显形档:USDZ = 不压缩 zip,首条目必须是 .usdc/.usda/.usd 场景。 */
+    @Test
+    void usdzRequiresStoredZipWhoseFirstEntryIsAUsdScene()
+    {
+        byte[] usdz = usdzHeader(0, "baked_mesh.usdc");
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", usdz), AppUploadService.OSS_EXTENSIONS));
+        // 文件 App / 部分上传库报 octet-stream 或 zip
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "application/octet-stream", usdz), AppUploadService.OSS_EXTENSIONS));
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "application/zip", usdz), AppUploadService.OSS_EXTENSIONS));
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", usdzHeader(0, "scene.usda")), AppUploadService.OSS_EXTENSIONS));
+        // 负控:MIME 不对 / 压缩过的 zip / 首条目不是 USD / 目录穿越 / 不是 zip / 主动内容 / 双扩展名
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "text/html", usdz), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", usdzHeader(8, "baked_mesh.usdc")), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", usdzHeader(0, "texture.png")), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", usdzHeader(0, "../evil.usdc")), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", new byte[] {'g','l','T','F', 2,0,0,0, 20,0,0,0, 0,0,0,0}), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "application/octet-stream", "<script>alert(1)</script>".getBytes()), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.html.usdz", "model/vnd.usdz+zip", usdz), AppUploadService.OSS_EXTENSIONS));
+        // 首条目名超出读取窗口(声明长度大于实际字节)也拒绝,不越界
+        byte[] truncated = java.util.Arrays.copyOf(usdz, 34);
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", truncated), AppUploadService.OSS_EXTENSIONS));
+    }
+
+    /** zip 本地文件头(30 字节定长部分 + 文件名 + 一点数据),compression 0 = stored。 */
+    private static byte[] usdzHeader(int compression, String firstEntry)
+    {
+        byte[] name = firstEntry.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        byte[] out = new byte[30 + name.length + 16];
+        out[0] = 'P'; out[1] = 'K'; out[2] = 3; out[3] = 4;
+        out[4] = 20;
+        out[8] = (byte) compression;
+        out[26] = (byte) name.length;
+        System.arraycopy(name, 0, out, 30, name.length);
+        out[30 + name.length] = 'P'; out[31 + name.length] = 'X'; out[32 + name.length] = 'R';
+        return out;
+    }
+
     @Test
     void strictValidationRejectsActiveHtmlFromLegacyWhitelist()
     {
