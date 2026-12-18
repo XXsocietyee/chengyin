@@ -2307,6 +2307,44 @@
         "members": ["com.chengyinhub.business.mapper.CmsPromoCodeMapper"],
         "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsPromoCodeService", "com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
         "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"]
+      },
+      {
+        "id": "BM_DEVICE_PUSH_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiDevicePushController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiConfigController"]
+      },
+      {
+        "id": "BM_DEVICE_PUSH",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.push.DevicePushTokenService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiDevicePushController"]
+      },
+      {
+        "id": "BM_DEVICE_PUSH_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AppDevicePushTokenMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.push.DevicePushTokenService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.push.DevicePushTokenService"]
+      },
+      {
+        "id": "BM_LIVE_ACTIVITY_API",
+        "module": "chengyinhub-admin",
+        "members": ["com.chengyinhub.web.controller.api.ApiLiveActivityController"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiConfigController"]
+      },
+      {
+        "id": "BM_LIVE_ACTIVITY",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.service.push.LiveActivityTokenService"],
+        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiLiveActivityController"]
+      },
+      {
+        "id": "BM_LIVE_ACTIVITY_STORAGE",
+        "module": "chengyinhub-system",
+        "members": ["com.chengyinhub.business.mapper.AppLiveActivityTokenMapper"],
+        "forbidden_backrefs": ["com.chengyinhub.business.service.push.LiveActivityTokenService"],
+        "allowed_consumers": ["com.chengyinhub.business.service.push.LiveActivityTokenService"]
       }
     ],
     "allowed_directions": [
@@ -2859,7 +2897,11 @@
       ["SUP_TICKET", "SUP_TICKET_PORT"],
       ["SUP_TICKET", "SUP_TICKET_STORAGE"],
       ["PROMO_CODE", "PROMO_CODE_PORT"],
-      ["PROMO_CODE", "PROMO_CODE_STORAGE"]
+      ["PROMO_CODE", "PROMO_CODE_STORAGE"],
+      ["BM_DEVICE_PUSH_API", "BM_DEVICE_PUSH"],
+      ["BM_DEVICE_PUSH", "BM_DEVICE_PUSH_STORAGE"],
+      ["BM_LIVE_ACTIVITY_API", "BM_LIVE_ACTIVITY"],
+      ["BM_LIVE_ACTIVITY", "BM_LIVE_ACTIVITY_STORAGE"]
     ],
     "exact_directions": [
       {
