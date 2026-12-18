@@ -1,5 +1,6 @@
 // 全局配置文件
 const API_BASE_URL = 'https://www.chengyinhub.com/prod-api';
+const TEST_API_BASE_URL = 'https://8120-agqyfqxs5vwolymtoibzq3fhde.instabox.tech';
 const TRUSTED_ASSET_HOSTS = ['www.chengyinhub.com', 'chengyin-oss.oss-cn-shanghai.aliyuncs.com', 'xianghuioss.oss-cn-shanghai.aliyuncs.com'];
 
 function normalizeApiBaseUrl(value) {
@@ -20,15 +21,12 @@ function resolveRuntimeConfig(envVersion, externalConfig) {
   }
 
   var environment = envVersion === 'trial' ? 'staging' : 'develop';
-  var configuredUrl = externalConfig && externalConfig.apiEnvironments
-    ? normalizeApiBaseUrl(externalConfig.apiEnvironments[environment])
-    : '';
-  // 2026-08-25 用户裁决:撤掉 develop / trial 的 fail-closed。原来没配测试服就把 apiBaseUrl 置空,
-  // 结果开发者工具与体验版一条数据都拉不出来(每个页面都停在「加载失败」)。
-  // 现在没配就回落生产。⚠️ 代价是明确的:开发版/体验版的写请求(下单、核销、退款)会真落生产库。
-  // 2026-09-15 用户拍板删除运行时生产写闸(X01),不再有「非 release 拦写请求」这一层。
-  // ext.json 里显式配了测试服就仍然优先用测试服。
-  var apiBaseUrl = configuredUrl || API_BASE_URL;
+  var apiEnvironments = (externalConfig && externalConfig.apiEnvironments) || {};
+  var configuredUrl = normalizeApiBaseUrl(apiEnvironments[environment]);
+  // B07(Questify 2026):非 release 构建默认连 TEST 后端,不改配置就连不到生产。
+  // 连生产只能在 ext.json 里显式写 apiEnvironments.useProduction: true。
+  var apiBaseUrl = configuredUrl
+    || (apiEnvironments.useProduction === true ? API_BASE_URL : TEST_API_BASE_URL);
   return {
     envVersion: envVersion === 'trial' || envVersion === 'develop' ? envVersion : 'unknown',
     apiBaseUrl: apiBaseUrl,
