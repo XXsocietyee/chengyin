@@ -291,6 +291,13 @@ public class ApiPlayProgressController extends BaseController {
     {
         String startMode = optionalRequestParam("startMode");
         String altStationId = optionalRequestParam("altStationId");
+        // L05:isSimulated / coordSystem 同样按需读取,只留痕;不带时走原入口,旧客户端逐字不变。
+        com.chengyinhub.business.service.support.ArrivalClientSignals signals =
+                com.chengyinhub.business.service.support.ArrivalClientSignals.parse(
+                        optionalRequestParam("isSimulated", "is_simulated"), optionalRequestParam("coordSystem", "coord_system"));
+        if (signals.present())
+            return playBasicCommandApplication.arrive(currentMemberId(), activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion, accuracy, locationTimestamp, routeSessionId, runtimeInstance, authorityEpoch,
+                    startMode, altStationId, signals);
         if (startMode == null && altStationId == null)
             return playBasicCommandApplication.arrive(currentMemberId(), activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion, accuracy, locationTimestamp, routeSessionId, runtimeInstance, authorityEpoch);
         return playBasicCommandApplication.arrive(currentMemberId(), activityId, nodeId, longitude, latitude, topicId, routeActionId, expectedRouteVersion, accuracy, locationTimestamp, routeSessionId, runtimeInstance, authorityEpoch,
@@ -307,6 +314,12 @@ public class ApiPlayProgressController extends BaseController {
         } catch (RuntimeException unavailable) {
             return null;
         }
+    }
+
+    private static String optionalRequestParam(String name, String alias)
+    {
+        String value = optionalRequestParam(name);
+        return value != null ? value : optionalRequestParam(alias);
     }
 
     /** 兼容旧调用（不带定位时间）：原样走既有 50m/80m 与旧请求指纹。 */
