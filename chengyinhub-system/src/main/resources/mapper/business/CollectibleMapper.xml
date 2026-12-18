@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- bet ② 扫码收藏品。Druid wall 开着:SQL 体内不写注释、不写 BINARY 比较、不用 FOR UPDATE OF。 -->
+<!-- bet ② 扫码收藏品。Druid wall 开着:SQL 体内不写注释、不写 BINARY 比较,行锁只锁单表。 -->
 <mapper namespace="com.chengyinhub.business.mapper.CollectibleMapper">
 
  <sql id="itemColumns">
