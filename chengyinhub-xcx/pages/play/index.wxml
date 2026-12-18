@@ -359,7 +359,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <!-- 2026-11-24 业主:故事流里除了「我已到达」和答题确认不留按钮。章末 / 玩完 = 点屏幕继续(onStoryTap),不出「继续探索 / 继续故事」 -->
       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
       <view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view>
-      <view wx:if="{{chapter.ending && !isPreview}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view><!-- 1.06 业主:结局读到底要有「完成」,不能只靠点空白处 -->
+      <view wx:if="{{chapter.ending && !isPreview && plim.end(chapterParas)}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view><!-- 1.06 业主:结局读到底要有「完成」,不能只靠点空白处 -->
       <view class="chfull__pad"></view></view>
     </scroll-view>
     <view class="chfull__cap" aria-hidden="true"></view><view class="plift" aria-hidden="true" style="opacity:{{paperLift}}"></view><view class="pcurl pcurl--t" aria-hidden="true" style="opacity:{{paperCurlT}};transform:scaleY({{paperCurlTs}})"></view><view class="pcurl pcurl--b" aria-hidden="true" style="opacity:{{paperCurlB}};transform:scaleY({{paperCurlBs}})"></view>
@@ -2086,4 +2086,4 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-carol-film wx:if="{{kitReady && carolFilm}}" id="carolFilm" film="{{carolFilm}}" reduced-motion="{{reducedMotion}}" bind:ready="onCarolFilmReady" bind:end="onCarolFilmEnd" />
 <cy-carol-pick wx:if="{{kitReady && carol && carolCtx && !xmasFinale.show}}" id="carolPick" ctx="{{carolCtx}}" busy="{{chapterGate.show || kitStart.show || sheet.show || leavePop.show || playKit.show || advancedPlay.show || mapPopup.show || chapterPick.show || sessionToolsOpen || medal.show || showFinish || storyMap}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" blocked="{{carolFilm || themeBackpackOpen || leavePop.leaving || leavePop.closing || carolNotice || showFinish || carolTreesShow}}" waiting="{{carolWaiting}}" bind:drain="drainCarol" bind:overlay="onCarolOverlay" bind:stow="onCarolStow" bind:bag="onCarolBag" /><cy-carol-trees wx:if="{{carol}}" id="carolTrees" show="{{carolTreesShow}}" topic-id="{{topicId}}" route-session-id="{{routeSessionId}}" preview="{{isPreview || isMock}}" city="{{topicId == '9920001' ? 'sh' : ''}}" look="{{lookClass}}" reduced-motion="{{reducedMotion}}" bind:close="closeCarolTrees" /><!-- 12-14 圣诞颂歌边走边拾 + 12-16 5棵圣诞树开局寻宝收集 -->
 
-<wxs module="plim">module.exports = { head: function (a, n) { return a ? a.slice(0, n) : []; } };</wxs>
+<wxs module="plim">module.exports = { head: function (a, n) { return a ? a.slice(0, n) : []; }, end: function (a) { var l = a && a.length ? a[a.length - 1] : null; return !l || ["game", "kit", "journeyCheck", "choice"].indexOf(l.kind) < 0 || !!l.done; } };</wxs>

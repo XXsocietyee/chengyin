@@ -1,3 +1,4 @@
+const xmasTicket = require('./xmas-ticket.js');
 const { chinaParts } = require('../../../utils/datetime.js')
 const { passWindow } = require('./topic-motion.js')
 
@@ -90,7 +91,8 @@ function buildTopicStatBar(info, opts) {
   if (mileage) cells.push({ key: 'mileage', label: '总里程', value: String(mileage), sub: '公里' })
 
   const stations = Math.floor(positiveNumber(data.locationCount))
-  if (stations) cells.push({ key: 'stations', label: '游玩关卡', value: String(stations), sub: '站' })
+  // 1.06z 业主:圣诞颂歌不规定路线,「4 站」把故事里的岔路也算成一站,和「自己找 3 棵树」对不上 —— 不出这一格
+  if (stations && !xmasTicket.isXmasTopic(data.id)) cells.push({ key: 'stations', label: '游玩关卡', value: String(stations), sub: '站' })
 
   const games = Math.floor(positiveNumber(data.templateCount))
   if (games) cells.push({ key: 'games', label: '互动游戏', value: String(games), sub: '个' })
