@@ -457,6 +457,9 @@ Component({
     },
     _scatter() {
       const W = this._W, H = this._H;
+      // 1.06 安卓走查:章节完成屏被快速点过时,下一章开场屏还没拼方块 → _tiles 为空,原来在这里抛错、「开始阅读」卡死
+      if (!this._tiles) this._tiles = [];
+      if (!this._sparks) this._sparks = [];
       this._tiles.forEach((t) => {
         t.ring = 0;
         const a = Math.atan2(t.y - this._cy, t.x - this._cx) + (Math.random() - 0.5) * 0.9, sp = 6 + Math.random() * 9;

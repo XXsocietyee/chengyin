@@ -90,7 +90,7 @@ test('圣诞颂歌:不出「出发前」蓝页,票夹开场片后直接三棱锥
   assert.match(read('utils/play-boot.js'), /if \(!page\.data\.carol \|\| seen \|\| page\.data\.isPreview\) return false;/);
   const xp = read('pages/play/utils/xmas-play.js');
   assert.match(xp, /const CAROL_TREES_AUTO_POP = true;/);   // 1.06 业主「树要加回来」
-  assert.match(read('utils/play-boot.js'), /if \(page\._playDisposed \|\| !n\.chapterFull \|\| n\.carolTreesShow \|\| !noOverlayOpen\(page\)\) return;/);
+  assert.match(read('utils/play-boot.js'), /if \(page\._playDisposed \|\| n\.carolTreesShow\) return;\n\s+if \(!n\.chapterFull \|\| !noOverlayOpen\(page\)\) \{ if \(left > 0\) scheduleTrees\(page, left - 1\); return; \}/);   // 1.06 安卓走查:层开着就再等,不再一次放弃
 });
 
 test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不自己开取景、体验版真机自报只在非正式版挂', () => {

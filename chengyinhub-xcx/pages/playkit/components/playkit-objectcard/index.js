@@ -285,7 +285,10 @@ Component({
       }
       if (out === 'passedNoCard') { judgeHaptic.ok(this); this._note('这张过了'); return; }
       if (out === 'retry') {
-        this.setData({ phase: 'retry', head: '还差一点，再拍一张', sub: String(this.data.lastReason || '').trim() });
+        const why = String(this.data.lastReason || '').trim();
+        // 1.06 安卓走查:位置不对被退回时不是「差一点」—— 标题直说是位置
+        const head = /需要打开定位/.test(why) ? '需要打开定位' : /找树区域/.test(why) ? '不在找树区域' : '还差一点，再拍一张';
+        this.setData({ phase: 'retry', head, sub: why });
         return;
       }
       if (out === 'degraded') { this._note('这次没能审，先往下走'); return; }

@@ -112,7 +112,7 @@
         </view>
         <view class="ce-x__meta"><text>{{meta}}</text><text wx:if="{{km}}">{{km}} 公里</text></view>
       </view>
-      <text wx:if="{{treeMode}}" class="ce-x__rule">集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城瘾」参加千元抽奖（1 月 3 日抽出 1 位）</text>
+      <text wx:if="{{treeMode}}" class="ce-x__rule">集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城⁠瘾」参加千元抽奖（1 月 3 日抽出 1 位）</text>
       <view wx:if="{{locked}}" class="ce-x__go is-locked" aria-disabled="true">
         <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>{{treeMode ? (treeLeft ? '还差 ' + treeLeft + ' 棵' : '正在点亮') : (left ? '还差 ' + left + ' 件' : '正在点亮')}}</text></view>
       </view>

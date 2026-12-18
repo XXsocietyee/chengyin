@@ -12,7 +12,7 @@
       </view>
       <view class="xbau__t xbau__t--2 {{goOn ? 'on' : ''}}">
         <text class="xbau__tk" aria-hidden="true">MERRY CHRISTMAS</text>
-        <text class="xbau__tb">这一晚，{{info.who || '你'}}走过 {{info.walked}} 棵树{{info.shot ? '，拍下 ' + info.shot + ' 张' : ''}}</text>
+        <text class="xbau__tb">这一晚，{{info.who || '你'}}走过 {{info.walked}} 站{{info.shot ? '，拍下 ' + info.shot + ' 张' : ''}}</text>
         <text class="xbau__ts">愿我们每一个人，都平安喜乐</text>
       </view>
       <view class="xbau__go {{goOn ? 'on' : ''}}" catchtap="toCard" aria-role="button" aria-label="收下这一晚" aria-disabled="{{!goOn}}" hover-class="cy-pressed" hover-stay-time="80">收下这一晚</view>

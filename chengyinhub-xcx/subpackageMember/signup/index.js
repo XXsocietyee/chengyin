@@ -313,7 +313,8 @@ Page({
         kind: 'topic',
         wKey: 'topic-' + item.id,
         wTitle: t.name || '—',
-        wImg: t.imgUrl || '', wType: Number(t.productType) === 2 ? '自由探索' : '城市定向', wColor: Number(t.productType) === 2 ? '#7CF0A0' : '#E8C66A', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (item.expiresAt || t.endDate || ''), // ds-ok v13 类型色;F13 到期口径以服务端 usableUntil 为准
+        // 1.06 安卓走查:一城一张圣诞颂歌票,几张卡面一模一样 —— 卡面类型行带上城市(取主题副标题第一段)
+        wImg: t.imgUrl || '', wType: Number(t.productType) === 2 ? '自由探索' : ((xmasGate.isCarol(t.id || item.ownerId) && String(t.subtitle || '').split(' · ')[0]) ? String(t.subtitle).split(' · ')[0] + ' · 城市定向' : '城市定向'), wColor: Number(t.productType) === 2 ? '#7CF0A0' : '#E8C66A', wUntil: item.usableUntil !== undefined ? (item.usableUntil || '') : (item.expiresAt || t.endDate || ''), // ds-ok v13 类型色;F13 到期口径以服务端 usableUntil 为准
       });
     });
     const activities = ((this._activity && this._activity.list) || []).map(function (item) {

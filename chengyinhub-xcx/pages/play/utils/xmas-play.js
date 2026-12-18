@@ -1,6 +1,6 @@
 const playBoot = require('../../../utils/play-boot.js');
 // 圣诞寻树在玩家页上的专属收尾(原型 xmasgame.js xmBaubles → xmCard → xmDone,2026-12-06 终审版):
-// 故事最后一行 → 圣诞球花环(今晚走过的树)→ 一张圣诞卡(唯一的纪念:编号、领取码、拿到的徽章;保存到相册 / 发给朋友 / 收好了)
+// 故事最后一行 → 圣诞球花环 → 圣诞卡
 // → 安静的完成面板(我的圣诞卡 · 本机存着,可以重开)。无声音(只震动),无分数,无第二张卡。
 //
 // 只有一个挂钩:index.js 的 _openFinale 第一句问 _xmasFinale(这里的 methods 混进 Page);另有一个续玩记录挂在
@@ -135,7 +135,7 @@ function finaleModel(page, now) {
     show: true, runKey, routeSessionId: String((page._routeState || {}).sessionId || ''),
     endingKey: code === 'XMAS_FUTURE' ? 'future' : code === 'XMAS_PAST' ? 'past' : '',
     night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
-    city: info ? info.cityName : '', cityId: info ? info.city : '', route: info ? info.routeName : String(d.topicName || ''),
+    city: info ? info.cityName : '', cityId: info ? info.city : '', route: playBoot.areaPicked(page) || (info ? info.routeName : String(d.topicName || '')),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
     tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, photos: XE.ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
@@ -261,7 +261,7 @@ function methods() {
       this._xmasLight(nodes);
       this.setData({ xmasStops: map, xmasTools: toolsModel(nodes, info) });
     },
-    /** 更多 ·「今天先到这儿」(原型 xmSave → toast → 回首页):记下读到哪一节,离开游玩页;进度本来就在服务端,下次从城市页「继续」接着走 */
+    /** 更多 ·「今天先到这儿」:记下读到哪一节,离开游玩页 */
     xmasPause() {
       const d = this.data || {};
       this._xmasNoted = '';
@@ -371,7 +371,7 @@ function methods() {
     onCarolGold() {
       if (this._carolCinema && this._storyNarration) this._storyNarration.fadeMix(this.data.reducedMotion ? 0 : 5000);
     },
-    /* 12-14 边走边拾(只圣诞颂歌):把走过的米数 / 路线长 / 走完几站 / 读到哪 / 是否最后一章 / 在哪一带交给 playkit 的 carol-pick,弹哪一件由它定 */
+    /* 12-14 边走边拾:进度交给 carol-pick,弹哪一件由它定 */
     _carolTick(line) {
       const d = this.data || {};
       if (!d.carol || d.isPreview || d.isMock) return;

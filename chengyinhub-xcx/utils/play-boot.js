@@ -1,5 +1,5 @@
 'use strict';
-// 1.06 游玩页开页挂载(分批渲染 / 分包等待 / 体验版自报)与圣诞颂歌一次一层,放主包省 pages/play 体积
+// 1.06 游玩页开页挂载与圣诞颂歌一次一层,放主包省 pages/play 体积
 const PARA_STEP = 16;
 
 function wrapParaLimit(page) {
@@ -16,7 +16,7 @@ function wrapParaLimit(page) {
       if (patch.chapterParas) lim = Math.max(lim, paras.filter((it) => it && it.in).length + 10);
       if (lim !== page.data.paraLimit) patch = Object.assign({}, patch, { paraLimit: lim });
     }
-    // 1.06z 安卓复查:路线读完到故事流铺开之间,还会露一下空的地图底(只有搜索钮)—— 骨架撑到故事流 / 收尾 / 开场页出来,最多再撑 3.5 秒
+    // 1.06z:骨架撑到故事流 / 收尾 / 开场页出来,最多再撑 3.5 秒
     if (page.data.bootHold && patch) {
       if (patch.chapterFull === true || patch.showFinish === true || (patch.storyIntro && patch.storyIntro.show) || patch.emptyTip) patch = Object.assign({}, patch, { bootHold: false });
       else if (patch.loading === false && !page._bootHoldT) page._bootHoldT = setTimeout(() => { if (!page._playDisposed && page.data.bootHold) page.setData({ bootHold: false }); }, 3500);
@@ -88,16 +88,21 @@ function carolSkipIntro(page, seen, storyResume) {
   return true;
 }
 
-function scheduleTrees(page) {
+function scheduleTrees(page, tries) {
   clearTimeout(page._treesT);
+  const left = tries == null ? 40 : tries;
   page._treesT = setTimeout(() => {
     const n = page.data || {};
-    if (page._playDisposed || !n.chapterFull || n.carolTreesShow || !noOverlayOpen(page)) return;
+    if (page._playDisposed || n.carolTreesShow) return;
+    if (!n.chapterFull || !noOverlayOpen(page)) { if (left > 0) scheduleTrees(page, left - 1); return; }
     page.setData({ carolTreesShow: true });
-  }, 2500);
+  }, tries == null ? 2500 : 1500);
 }
 
-/** 圣诞颂歌用时:「15 分钟 / 2 小时 5 分」(「0:15」读不出是分还是秒) */
+/** 用时「15 分钟 / 2 小时 5 分」 */
 function mins(m) { return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时' + (m % 60 ? ' ' + (m % 60) + ' 分' : ''); }
 
-module.exports = { PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };
+function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
+function areaPicked(p) { try { return (wx.getStorageSync('cy_carol_area_name_v1') || {})[(p._routeState || {}).sessionId] || ''; } catch (e) { return ''; } }
+
+module.exports = { leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };

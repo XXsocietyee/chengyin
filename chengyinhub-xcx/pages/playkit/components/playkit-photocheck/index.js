@@ -210,10 +210,10 @@ Component({
         verdict = '通过审核，照片收进证据卡';   // 原型 photoCheck api.ok
         verdictKind = 'ok';
       } else if (used > 0) {
-        verdict = '还差一点，再拍一张';
         verdictKind = 'no';
         // 真实理由(服务端给的),有就摆给玩家看,别只丢一句「再拍一张」
         reason = tidyText(String(lastReason || '').trim());
+        verdict = /需要打开定位/.test(reason) ? '需要打开定位' : /找树区域/.test(reason) ? '不在找树区域' : '还差一点，再拍一张';   // 1.06 安卓走查:位置不对不是「差一点」
       }
       /* 第二次判定要重播。`wx:if="{{verdict}}"` 一旦为真就恒真,节点复用 ——
          连「这张过了」都不播,判定像是本来就在那。

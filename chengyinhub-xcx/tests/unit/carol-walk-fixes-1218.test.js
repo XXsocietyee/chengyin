@@ -21,7 +21,8 @@ test('结局章读到底有「完成」,走与点屏到底同一条路', () => {
 test('拾得卡两张之间至少隔 25 秒(钥匙不等),页面变忙时先收起', () => {
   const js = read('pages/playkit/components/carol-pick/index.js');
   assert.match(js, /const SPACE_MS = 25000;/);
-  assert.match(js, /if \(head && head !== 'key' && wait > 0\)/);
+  assert.match(js, /const hold = head === 'key' \? Math\.min\(wait, KEY_SPACE_MS\) : wait;/);   // 1.06 安卓走查:钥匙也隔(8 秒)
+  assert.match(js, /if \(head && hold > 0\)/);
   assert.match(js, /_close\(\) \{\n\s+if \(!this\.data\.show\) return;\n\s+this\._quietTill = Date\.now\(\) \+ SPACE_MS;/);
   assert.match(js, /_park\(\) \{[\s\S]*?this\._ready = this\.data\.cur;/);
 });
