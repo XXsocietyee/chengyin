@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS merchant_collectible_item (
     KEY idx_collectible_item_city (city_name, status),
     KEY idx_collectible_item_model (model_asset_id),
     KEY idx_collectible_item_thumb (thumbnail_asset_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商家招牌收藏品(不可买卖、不可转让)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='商家招牌收藏品(不可买卖、不可转让)';
 
 CREATE TABLE IF NOT EXISTS merchant_collectible_find (
     id BIGINT NOT NULL AUTO_INCREMENT,
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS merchant_collectible_find (
     KEY idx_collectible_find_member (member_id, found_at_utc),
     KEY idx_collectible_find_merchant (merchant_id, found_at_utc),
     KEY idx_collectible_find_item (item_id, found_at_utc)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家找到的收藏品(每人每件一条,可删除)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='玩家找到的收藏品(每人每件一条,可删除)';
 
 INSERT INTO sys_config
   (config_name, config_key, config_value, config_type, create_by, create_time, remark)
