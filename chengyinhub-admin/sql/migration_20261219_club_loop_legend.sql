@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS local_legend_board (
   UNIQUE KEY uk_local_legend_board_place_rank (place_type, place_id, rank_no),
   KEY idx_local_legend_board_member (member_id),
   KEY idx_local_legend_board_computed (place_type, computed_for_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='常客快照榜(夜间重算,每地点前 20)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='常客快照榜(夜间重算,每地点前 20)';
 
 CREATE TABLE IF NOT EXISTS local_legend_perk (
   id                   BIGINT      NOT NULL AUTO_INCREMENT,
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS local_legend_perk (
   PRIMARY KEY (id),
   UNIQUE KEY uk_local_legend_perk_place (place_type, place_id),
   KEY idx_local_legend_perk_merchant (merchant_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='常客福利(商家提供,平台不结算)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='常客福利(商家提供,平台不结算)';
 
 CREATE TABLE IF NOT EXISTS local_legend_preference (
   member_id    BIGINT   NOT NULL,
@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS local_legend_preference (
   counted_from DATETIME NULL COMMENT '重新加入当天 00:00(Asia/Shanghai),此前到访不计入',
   update_time  DATETIME NOT NULL,
   PRIMARY KEY (member_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='玩家本人的常客榜参与偏好(没有行 = 参与)';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='玩家本人的常客榜参与偏好(没有行 = 参与)';
 
 SET @legend_visit_index_exists = (
   SELECT COUNT(*)
