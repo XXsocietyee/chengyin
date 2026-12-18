@@ -19,7 +19,7 @@ function areasOf(topicId) {
 }   // 每局选的那一带(只是指引;同城几个区域拍的都算)
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
-const DEFAULT_PRIZE = '集齐 5 棵、走完全程，即可参加千元抽奖（1 月 3 日后抽出 1 位）';
+const DEFAULT_PRIZE = '集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城瘾」参加千元抽奖（1 月 3 日抽出 1 位）';
 // 2026-12-18 业主:每条路线都找 5 棵圣诞树(任意圣诞树都算,须在本路线这一带现场拍),集齐 + 走完 = 参加千元抽奖
 const DEFAULT_SH_TREES = [1, 2, 3, 4, 5].map((n) => ({ id: 'sh-t' + n, img: TREE_ART, look: '' }));
 
@@ -200,7 +200,7 @@ Component({
       const allDone = done >= total && total > 0;
       const title = allDone ? '5 棵圣诞树已集齐' : '在这一带找 ' + total + ' 棵圣诞树';
       const body = allDone
-        ? '走完全程，在结尾「圣诞礼物」里参加千元抽奖。'
+        ? '走完全程，在结尾「圣诞礼物」领抽奖凭证，截图私信小红书「城瘾」。'
         : '任意圣诞树都算，须在这一带现场拍。' + DEFAULT_PRIZE + '。';
       const taskSub = body;
       this.setData({
@@ -229,7 +229,7 @@ Component({
       this._setFx(id, this.data.reducedMotion ? '' : 'ok');
       const curDone = this.data.doneCount;
       const curTotal = this.data.total;
-      const msg = curDone >= curTotal ? '5 棵集齐！走完全程即可参加千元抽奖' : '识别通过！已收集 ' + curDone + ' / ' + curTotal + ' 棵';
+      const msg = curDone >= curTotal ? '5 棵集齐！走完全程即可领抽奖凭证' : '识别通过！已收集 ' + curDone + ' / ' + curTotal + ' 棵';
       this.setData({ feedback: msg, feedbackErr: false });
       toast(msg);
       if (!this.data.reducedMotion) this._later(() => this._setFx(id, ''), 420);

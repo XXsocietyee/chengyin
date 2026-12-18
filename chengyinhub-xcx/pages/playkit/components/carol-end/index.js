@@ -235,12 +235,13 @@ Component({
       C.req(claimApi, { routeSessionId: info.routeSessionId }, true).then(r => {
         if (this._gone || this.data.info.runKey !== info.runKey) return;
         this.setData({ busy: false });
-        if (this.data.treeMode && r._err === undefined && r.alreadyEntered) { this.setData({ code: '已参加' }); toast('你已参加过千元抽奖，每人一次'); return; }
+        if (this.data.treeMode && r._err === undefined && r.alreadyEntered) { this._img = null; this.setData({ code: r.code || '已参加' }); toast(r.code ? '你已领过凭证，这是你的凭证' : '你已领过抽奖凭证，每人一次'); return; }
         if (r._err !== undefined || !r.code || String(r.routeSessionId) !== String(info.routeSessionId) || String(r.topicId) !== String(info.topicId)) {
-          toast(r._err || (this.data.treeMode ? '抽奖登记暂未成功，请稍后重试' : '领取码暂未取到，请稍后重试'));
+          toast(r._err || (this.data.treeMode ? '凭证暂未取到，请稍后重试' : '领取码暂未取到，请稍后重试'));
           return;
         }
-        if (this.data.treeMode) toast('已参加千元抽奖，1 月 3 日后开奖');
+        if (this.data.treeMode) toast('凭证已生成，截图后私信「城瘾」');
+        this._img = null;
         this.setData({ code: r.code, redeemed: r.redeemed === true });
       });
     },
@@ -281,8 +282,9 @@ Component({
       if (this._img) return Promise.resolve(this._img);
       this.setData({ busy: true });
       const S = W / CARD_PX, P = 12, IN = CARD_PX - P * 2, GAP = 4, CELL = (IN - GAP * 2) / 3, GT = P + 32 + 12, MY = GT + CELL * 2 + GAP + 12 + 8;
-      const H = Math.round((MY + 8 + P) * S);
       const tm = this.data.treeMode;
+      const ticket = tm && this.data.code && this.data.code !== '已参加' ? this.data.code : '';   // 2026-12-18:保存的合集图带抽奖凭证与昵称,私信直接发这张
+      const H = Math.round((MY + 8 + P + (ticket ? 22 : 0)) * S);
       const list = tm ? this.data.treeCards : this.data.shelf;
       return new Promise((resolve, reject) => {
         this.createSelectorQuery().select('#ceCanvas').fields({ node: true }).exec((res) => {
@@ -314,6 +316,11 @@ Component({
             });
             x.fillStyle = '#6B6B70'; x.font = Math.round(11 * S) + 'px sans-serif'; x.textAlign = 'left'; x.fillText(this.data.meta, P * S, MY * S); /* ds-ok 同 --xp-sub */
             if (this.data.km) { x.textAlign = 'right'; x.fillText(this.data.km + ' 公里', (CARD_PX - P) * S, MY * S); }
+            if (ticket) {
+              const nick = (typeof getApp === 'function' && (getApp().globalData || {}).nickname) || '';
+              x.fillStyle = '#111111'; x.textAlign = 'left'; x.font = '600 ' + Math.round(12 * S) + 'px sans-serif'; /* ds-ok 同 --xp-ink */
+              x.fillText('抽奖凭证 ' + ticket + (nick ? ' · ' + nick : ''), P * S, (MY + 20) * S);
+            }
             wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.9, success: (r) => { this._img = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject });
           }).catch(reject);
         });
