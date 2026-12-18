@@ -866,6 +866,8 @@ public class XmasCardClaimApplication {
             data.put("routeSessionId", mine.run.getId());
             data.put("entered", true);
             data.put("alreadyEntered", true);
+            TopicRouteSession firstRun = routeMapper.selectAccessibleById(giftRun, memberId);   // 2026-12-18 业主:换局也给回第一局的凭证,截图私信用
+            if (firstRun != null) data.put("code", XmasCardClaimCode.issueTreeGift(firstRun.getId(), memberId, firstRun.getTopicId(), secret));
             data.put("treesFound", found);
             data.put("treesTotal", SH_TREE_COUNT);
             return AjaxResult.success(data);

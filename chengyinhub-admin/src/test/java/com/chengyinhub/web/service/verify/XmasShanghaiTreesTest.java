@@ -294,9 +294,9 @@ class XmasShanghaiTreesTest {
             stored2.add(e);
         }
         AjaxResult again = app.issueTreeGift(PLAYER, second);
-        assertTrue(again.isSuccess());   // 每人一次抽奖机会:第二局只回「已参加」,不另发码
+        assertTrue(again.isSuccess());   // 每人一次抽奖机会:第二局回「已参加」+ 第一局那张凭证,不另发码
         assertEquals(Boolean.TRUE, data(again).get("alreadyEntered"));
-        assertNull(data(again).get("code"));
+        assertEquals(first, data(again).get("code"));
         // 就算有人拿到第二局签名的码,核验也不认
         String forged = XmasCardClaimCode.issueTreeGift(second, PLAYER, TOPIC, SECRET);
         assertFalse(app.verify(STAFF, forged).isSuccess());
