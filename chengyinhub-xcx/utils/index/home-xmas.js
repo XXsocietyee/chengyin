@@ -40,7 +40,6 @@ const CITIES = [
   ['xa', '西安', 4, '南门、南大街一带自己找树', '16:30 出发，天黑后南大街灯更亮'],
 ].map((c, i) => ({ id: c[0], name: c[1], trees: c[2], areas: AREAS[c[0]] || 1, blurb: c[3], best: c[4], cover: OSS + c[0] + '-bg-1.jpg', no: i + 1 }));
 
-const TREE_TOTAL = CITIES.reduce((s, c) => s + c.trees, 0);
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const CATALOG_TTL_MS = 5 * 60 * 1000;
 let _remoteCache = null;
@@ -84,7 +83,6 @@ function citiesFromCatalog(remote) {
   list.forEach((c, i) => { c.no = i + 1; });
   return {
     cities: list,
-    treeTotal: list.reduce((s, c) => s + c.trees, 0),
     dots: [0].concat(list.map((c) => c.id)),
   };
 }
@@ -227,6 +225,6 @@ function sampleText(ctx, w, h, lines, step) {
 }
 
 module.exports = {
-  isXmasOn, CLIPS, ADS, CITIES, TREE_TOTAL, CATALOG_URL, citiesFromCatalog, loadRemoteCities, snowFlakes, drawKnit, sampleText, confettiDots,
+  isXmasOn, CLIPS, ADS, CITIES, CATALOG_URL, citiesFromCatalog, loadRemoteCities, snowFlakes, drawKnit, sampleText, confettiDots,
   PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
 };

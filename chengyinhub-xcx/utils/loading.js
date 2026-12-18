@@ -19,7 +19,7 @@ let active = null;   // { kind: 'host', host } | { kind: 'native' }
 let depth = 0;
 
 // 回落:全仓唯一的原生 showLoading 调用点(no-system-toast 契约钉住只许一处)
-function nativeShow(text) { wx.showLoading({ title: text, mask: true }); }
+function nativeShow(text) { wx.showLoading({ title: text || '加载中', mask: true }); }
 
 function show(title) {
   const text = title || '加载中';
@@ -48,4 +48,6 @@ function hide() {
   return wasHost;
 }
 
-module.exports = { show, hide };
+function nav(o) { const t = setTimeout(nativeShow, 300), c = o.complete; o.complete = (r) => { clearTimeout(t); wx.hideLoading(); c && c(r); }; wx.navigateTo(o); }
+
+module.exports = { show, hide, nav };

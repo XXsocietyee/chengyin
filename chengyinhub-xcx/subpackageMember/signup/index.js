@@ -292,7 +292,7 @@ Page({
     if (target.msg) { toast(target.msg); return; }
     if (!target.url) return;
     this._navigating = true;
-    wx.navigateTo({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
+    require('../../utils/loading.js').nav({ url: target.url, complete: () => { setTimeout(() => { this._navigating = false; }, 600); },
       fail: () => { this._playedIntro = false; } });
   },
 
