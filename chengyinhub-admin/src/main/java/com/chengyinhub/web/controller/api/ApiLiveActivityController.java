@@ -58,7 +58,7 @@ public class ApiLiveActivityController extends BaseController
         catch (RuntimeException e)
         {
             logger.error("Live Activity 令牌登记异常", e);
-            return AjaxResult.error("登记失败,请稍后重试");
+            return AjaxResult.error("登记失败，请稍后重试");
         }
     }
 

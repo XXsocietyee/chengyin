@@ -85,7 +85,7 @@ public class LiveActivityTokenService
         if (v == null) return null;
         if (!(v instanceof String) || ((String) v).length() > max || !pattern.matcher((String) v).matches())
         {
-            throw new Rejected(400, reason, "字段不合法:" + key);
+            throw new Rejected(400, reason, "字段不合法：" + key);
         }
         return (String) v;
     }
@@ -122,7 +122,7 @@ public class LiveActivityTokenService
         String locale = text(body, "locale", 35, LOCALE, "INVALID_LOCALE");
         if (PUSH_TO_START.equals(scope) && (token == null || planKey != null || activityId != null))
         {
-            throw new Rejected(400, "INVALID_BODY", "PUSH_TO_START 需要 token,不带 planKey/activityId");
+            throw new Rejected(400, "INVALID_BODY", "PUSH_TO_START 需要 token，不带 planKey/activityId");
         }
         if (ACTIVITY.equals(scope) && (token == null || planKey == null))
         {
@@ -130,7 +130,7 @@ public class LiveActivityTokenService
         }
         if (ENDED.equals(scope) && (token != null || planKey == null))
         {
-            throw new Rejected(400, "INVALID_BODY", "ENDED 需要 planKey,不带 token");
+            throw new Rejected(400, "INVALID_BODY", "ENDED 需要 planKey，不带 token");
         }
         AppLiveActivityToken row = new AppLiveActivityToken();
         row.setScope((String) scope);
@@ -173,7 +173,7 @@ public class LiveActivityTokenService
         if (readback == null || !memberId.equals(readback.getMemberId()) || !"ACTIVE".equals(readback.getStatus())
                 || !row.getToken().equals(readback.getToken()))
         {
-            throw new Rejected(500, "READBACK_FAILED", "登记未生效,请稍后重试");
+            throw new Rejected(500, "READBACK_FAILED", "登记未生效，请稍后重试");
         }
         return new Outcome(row.getScope(), 0);
     }
