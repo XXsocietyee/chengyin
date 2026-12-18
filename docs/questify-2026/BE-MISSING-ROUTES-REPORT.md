@@ -30,8 +30,8 @@ Findings that change the picture:
   PR #386. This lane did not duplicate them. #385 is the App Review "block / unblock" path and should be finished first.
 - `/api/ugc/block` and `/api/user/sms/send` are already handled by iOS `RePoint10Routes` (→ `/api/im/block`, `/api/sms/send`).
 - The biggest BUILD families are product decisions, not gaps to fill blindly: the Discord-style channel platform
-  (`/api/im/*` governance, `/api/channels/*`, `/api/channel-platform/*`, `/api/guilds/*`, ~110 rows), the CITY board game
-  (`/api/city-game/*`, 26), merchant authoring (15), friends (`/api/friend/*`, 36 — backend has a follow graph, not a
+  (`/api/im/*` governance, `/api/channels/*`, `/api/channel-platform/*`, `/api/guilds/*`, ~100 rows), the CITY board game
+  (`/api/city-game/*`, 26), merchant authoring (15), friends (`/api/friend/*`, 32 — backend has a follow graph, not a
   friend graph). All tagged `later` / `v1.1`.
 
 ## 2. Implemented (v1-blockers that did not exist)
