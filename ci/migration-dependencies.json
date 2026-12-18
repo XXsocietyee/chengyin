@@ -1019,6 +1019,7 @@
     "20261218_xmas_final_stop_feedback": [],
     "20261218_xmas_carol_replay": [],
     "20261218_xmas_photo_requirement_short": ["20261218_xmas_station_photo_ai"],
-    "20261218_xmas_photo_plain_ai": ["20261218_xmas_photo_requirement_short"]
+    "20261218_xmas_photo_plain_ai": ["20261218_xmas_photo_requirement_short"],
+    "20261218_xmas_photo_fallback_pass": ["20261218_xmas_photo_plain_ai"]
   }
 }
