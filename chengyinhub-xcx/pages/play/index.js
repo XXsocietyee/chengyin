@@ -519,7 +519,7 @@ Page({
     // 自由探索选章弹窗:切换章节=先选章(cur=当前章下标),选完地点卡只出该章的点
     chapterPick: { show: false, cur: 0, states: [], acts: [] },
     // 章节内容全屏态(Figma 3963:14970):一次一段、居中,滚动时按距屏心远近算 scale/opacity/blur
-    kitReady: false, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
+    kitReady: false, bootHold: true, paraLimit: PARA_STEP, chapterFull: false, chapterParas: [], chapterPrior: [], narrKey: '', readSkip: false, chEnter: '', chShift: 0, chRide: false, routeInFlow: false, heroBox: { show: false, on: false, url: '', cap: '' }, leavePop: { show: false, keep: false, acts: [{ text: '留在故事里', value: 0, ghost: true }, { text: '回到主题', value: 1 }] },
     paperCurlB: '0.000', paperCurlBs: '0.350', paperCurlT: '0.000', paperCurlTs: '0.350', paperLift: '0.000',
     // 相册(2026-09-24 用户):故事流里一条一直滚动的圆角照片带,点开是白底全屏(3D 弯折卡 + 彩光 + 倒影)
     album: { show: false, cur: 0, title: '', images: [] },

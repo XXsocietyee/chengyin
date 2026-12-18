@@ -62,3 +62,12 @@ test('业主 B / D / E:一个人走写「你」;收尾页「再玩一次」走�
 test('已结束的局直接落在收尾总结页:「返回票夹」下面也有「再玩一次」', () => {
   assert.match(read('pages/playkit/components/carol-end/index.wxml'), /\{\{finished \? '返回票夹' : '结束游戏'\}\}<\/view><view wx:if="\{\{finished && info\.replay\}\}"[^>]*bindtap="replay"[^>]*>再玩一次<\/view>/);
 });
+
+test('1.06z 复查:AI 拍照审核打开相机前先问照片处理同意;骨架撑到故事流铺开;同意之后才盖「正在上传」', () => {
+  const pops = read('pages/play/utils/play-stage-pops.js');
+  assert.match(pops, /k\.type === 'photocheck' && k\.mode !== 'RECORD'[\s\S]*?this\._ensurePhotoConsent\(\(\) => !this\._playDisposed\)\.then\(\(\) => \{ if \(!this\._playDisposed\) this\.expandPlayKit\(\); \}/);
+  const boot = read('utils/play-boot.js');
+  assert.match(boot, /patch\.chapterFull === true \|\| patch\.showFinish === true/);
+  assert.match(boot, /page\.setData\(\{ bootHold: false \}\); \}, 3500\)/);
+  assert.match(read('pages/play/index.wxml'), /wx:if="\{\{loading \|\| !kitReady \|\| bootHold\}\}"/);
+});

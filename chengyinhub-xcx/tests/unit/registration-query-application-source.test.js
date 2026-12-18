@@ -79,7 +79,9 @@ test('application leaf calls remain the exact existing read ports without QR/ini
     // 2026-11-18 F12 亲子票:订单行挂 party(只读 id + party_snapshot_json)
     'attachPartySnapshots',
     // 2026-11-19 FE-G6(#866):订单详情权益行「店名 · 权益名」,按章节只读生效供给(selectLiveDisplayByChapterIds)
-    'entitlementRowNames']);
+    'entitlementRowNames',
+    // 1.06z:通关后「再玩一次」开了新局,票夹按最新一局判是否已通关(只读当前局)
+    'selectCurrentByOwner']);
   const calls = [...application.matchAll(/\b\w+(?:Service|Mapper)\.(\w+)\(/g)].map(match => match[1]);
   assert.ok(calls.length >= 20); for (const call of calls) assert.ok(permitted.has(call), call);
 });

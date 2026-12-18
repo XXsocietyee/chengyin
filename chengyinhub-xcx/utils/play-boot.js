@@ -16,6 +16,11 @@ function wrapParaLimit(page) {
       if (patch.chapterParas) lim = Math.max(lim, paras.filter((it) => it && it.in).length + 10);
       if (lim !== page.data.paraLimit) patch = Object.assign({}, patch, { paraLimit: lim });
     }
+    // 1.06z 安卓复查:路线读完到故事流铺开之间,还会露一下空的地图底(只有搜索钮)—— 骨架撑到故事流 / 收尾 / 开场页出来,最多再撑 3.5 秒
+    if (page.data.bootHold && patch) {
+      if (patch.chapterFull === true || patch.showFinish === true || (patch.storyIntro && patch.storyIntro.show) || patch.emptyTip) patch = Object.assign({}, patch, { bootHold: false });
+      else if (patch.loading === false && !page._bootHoldT) page._bootHoldT = setTimeout(() => { if (!page._playDisposed && page.data.bootHold) page.setData({ bootHold: false }); }, 3500);
+    }
     const t0 = Date.now();
     const out = raw.call(page, patch, cb);
     if (page._pp) page._pp.record(page, patch, Date.now() - t0);
