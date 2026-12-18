@@ -240,7 +240,7 @@ Component({
           toast(r._err || (this.data.treeMode ? '凭证暂未取到，请稍后重试' : '领取码暂未取到，请稍后重试'));
           return;
         }
-        if (this.data.treeMode) toast('凭证已生成，截图本页私信小红书「城瘾」');
+        if (this.data.treeMode) toast('凭证已生成，截图后私信「城瘾」');
         this._img = null;
         this.setData({ code: r.code, redeemed: r.redeemed === true });
       });
