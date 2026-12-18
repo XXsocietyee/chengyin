@@ -460,4 +460,63 @@ class ApiAnalyticsControllerTest {
             return appUserId;
         }
     }
+
+    // ===== be-platform B06 归因字段 =====
+
+    @Test
+    void attributionFieldsAreNormalizedBeforeReachingService() {
+        AnalyticsEventDTO item = event("content_view", "attr-1");
+        item.setEntryChannel(" Share_Link ");
+        item.setRevisionNo(3);
+        AnalyticsBatchDTO request = batch(item);
+        request.setPlatform(" iOS ");
+        request.setAppVersion("1.4.0+212");
+        request.setRegion("us");
+        request.setEntryChannel("HOME_FEED");
+        when(analyticsEventService.recordBatch(1001L, request)).thenReturn(1);
+
+        AjaxResult result = controller.recordBatch(request);
+
+        assertEquals(200, result.get(AjaxResult.CODE_TAG));
+        assertEquals("ios", request.getPlatform());
+        assertEquals("US", request.getRegion());
+        assertEquals("home_feed", request.getEntryChannel());
+        assertEquals("share_link", item.getEntryChannel());
+        assertEquals("1.4.0+212", request.getAppVersion());
+    }
+
+    @Test
+    void invalidAttributionRejectsWholeBatchBeforePersistence() {
+        AnalyticsBatchDTO badPlatform = batch(event("content_view", "attr-2"));
+        badPlatform.setPlatform("symbian");
+        assertEquals("平台取值不合法", controller.recordBatch(badPlatform).get(AjaxResult.MSG_TAG));
+
+        AnalyticsBatchDTO badRegion = batch(event("content_view", "attr-3"));
+        badRegion.setRegion("USA");
+        assertEquals("区域必须为两位国家/地区码", controller.recordBatch(badRegion).get(AjaxResult.MSG_TAG));
+
+        AnalyticsBatchDTO badVersion = batch(event("content_view", "attr-4"));
+        badVersion.setAppVersion("1.0 beta; drop");
+        assertEquals("客户端版本号格式不合法", controller.recordBatch(badVersion).get(AjaxResult.MSG_TAG));
+
+        AnalyticsEventDTO badChannelItem = event("content_view", "attr-5");
+        badChannelItem.setEntryChannel("微信群");
+        assertEquals("入口渠道码格式不合法", controller.recordBatch(batch(badChannelItem)).get(AjaxResult.MSG_TAG));
+
+        AnalyticsEventDTO badRevision = event("content_view", "attr-6");
+        badRevision.setRevisionNo(0);
+        assertEquals("修订号必须为正整数", controller.recordBatch(batch(badRevision)).get(AjaxResult.MSG_TAG));
+
+        verifyNoInteractions(analyticsEventService);
+    }
+
+    @Test
+    void absentAttributionStaysAbsent() {
+        AnalyticsBatchDTO request = batch(event("content_view", "attr-7"));
+        request.setPlatform("   ");
+        when(analyticsEventService.recordBatch(1001L, request)).thenReturn(1);
+        assertEquals(200, controller.recordBatch(request).get(AjaxResult.CODE_TAG));
+        org.junit.jupiter.api.Assertions.assertNull(request.getPlatform());
+        org.junit.jupiter.api.Assertions.assertNull(request.getRegion());
+    }
 }

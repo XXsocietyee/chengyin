@@ -206,7 +206,7 @@ class AnalyticsEventServiceImplTest {
 
         assertEquals(1001L, service.visibleCommunityPostAuthor(1001L, 42L));
         assertEquals(1001L, service.visibleCommunityPostAuthor(2002L, 42L));
-        assertEquals(null, service.visibleCommunityPostAuthor(2002L, 99L));
+        org.junit.jupiter.api.Assertions.assertNull(service.visibleCommunityPostAuthor(2002L, 99L));
     }
 
     @Test
@@ -272,5 +272,80 @@ class AnalyticsEventServiceImplTest {
         service.recordBatch(1001L, request);
 
         org.mockito.Mockito.verifyNoInteractions(funnelDailyMapper);
+    }
+
+    // ===== be-platform B06 归因 =====
+
+    private static com.chengyinhub.business.service.support.PlatformMetricsFeatureGate gate(boolean on) {
+        com.chengyinhub.business.service.support.PlatformMetricsFeatureGate gate =
+                mock(com.chengyinhub.business.service.support.PlatformMetricsFeatureGate.class);
+        when(gate.isEnabled()).thenReturn(on);
+        return gate;
+    }
+
+    private static AnalyticsBatchDTO attributed(ReplayFixture f, String key) {
+        AnalyticsBatchDTO batch = f.batch("content_view", key, 42L);
+        batch.setPlatform("ios");
+        batch.setAppVersion("1.4.0");
+        batch.setRegion("US");
+        batch.setEntryChannel("home_feed");
+        batch.getEvents().get(0).setRevisionNo(5);
+        return batch;
+    }
+
+    @Test
+    void flagOffWritesNoAttributionColumnsSoOldSchemaStillWorks() {
+        ReplayFixture f = new ReplayFixture();
+        ReflectionTestUtils.setField(f.service, "platformMetricsFeatureGate", gate(false));
+        assertEquals(1, f.service.recordBatch(1001L, attributed(f, "off")));
+        BizEventLog saved = f.events.values().iterator().next();
+        org.junit.jupiter.api.Assertions.assertNull(saved.getPlatform());
+        org.junit.jupiter.api.Assertions.assertNull(saved.getRevisionNo());
+        org.junit.jupiter.api.Assertions.assertNull(saved.getIsTestAccount());
+    }
+
+    @Test
+    void flagOnWritesAttributionAndRealAccountSnapshot() {
+        ReplayFixture f = new ReplayFixture();
+        com.chengyinhub.business.service.IPlatformMetricsService metrics =
+                mock(com.chengyinhub.business.service.IPlatformMetricsService.class);
+        when(metrics.isExcludedMember(1001L)).thenReturn(false);
+        ReflectionTestUtils.setField(f.service, "platformMetricsFeatureGate", gate(true));
+        ReflectionTestUtils.setField(f.service, "platformMetricsService", metrics);
+        AnalyticsBatchDTO batch = attributed(f, "on");
+        batch.getEvents().get(0).setEntryChannel("share_link");
+
+        assertEquals(1, f.service.recordBatch(1001L, batch));
+
+        BizEventLog saved = f.events.values().iterator().next();
+        assertEquals("ios", saved.getPlatform());
+        assertEquals("1.4.0", saved.getAppVersion());
+        assertEquals("US", saved.getRegion());
+        assertEquals(5, saved.getRevisionNo().intValue());
+        assertEquals("share_link", saved.getEntryChannel(), "单条事件的入口渠道覆盖整批默认值");
+        assertEquals(0, saved.getIsTestAccount().intValue());
+    }
+
+    @Test
+    void markedAccountOrTestBuildIsSnapshottedAsTestAndClientCannotLaunderIt() {
+        ReplayFixture marked = new ReplayFixture();
+        com.chengyinhub.business.service.IPlatformMetricsService metrics =
+                mock(com.chengyinhub.business.service.IPlatformMetricsService.class);
+        when(metrics.isExcludedMember(1001L)).thenReturn(true);
+        ReflectionTestUtils.setField(marked.service, "platformMetricsFeatureGate", gate(true));
+        ReflectionTestUtils.setField(marked.service, "platformMetricsService", metrics);
+        AnalyticsBatchDTO batch = attributed(marked, "marked");
+        batch.setTestBuild(false);
+        marked.service.recordBatch(1001L, batch);
+        assertEquals(1, marked.events.values().iterator().next().getIsTestAccount().intValue());
+
+        ReplayFixture testBuild = new ReplayFixture();
+        ReflectionTestUtils.setField(testBuild.service, "platformMetricsFeatureGate", gate(true));
+        AnalyticsBatchDTO fromTestFlight = attributed(testBuild, "testflight");
+        fromTestFlight.setTestBuild(true);
+        testBuild.service.recordBatch(1001L, fromTestFlight);
+        BizEventLog saved = testBuild.events.values().iterator().next();
+        assertEquals(1, saved.getIsTestAccount().intValue());
+        assertEquals("home_feed", saved.getEntryChannel(), "单条未给渠道时回落整批默认值");
     }
 }
