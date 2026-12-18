@@ -1,10 +1,8 @@
 <!-- 圣诞颂歌 · 同一收尾画面逐段升起，礼物只在服务端回执到达后显示领取码。 -->
 <wxs module="press" src="../../../../utils/wxs/press.wxs" />
 <view bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-press-rm="{{reducedMotion}}" data-press-sel=".ce-nudge" class="ce {{reducedMotion ? 'is-rm' : ''}}" catchtouchmove="noop">
-  <view wx:if="{{pg === 'gold'}}" class="ce-gold">
-    <video wx:if="{{gold}}" class="ce-fill" src="{{gold}}" autoplay muted="{{true}}" object-fit="cover" controls="{{false}}" enable-progress-gesture="{{false}}" show-center-play-btn="{{false}}" bindended="ticket" binderror="goldError" />
-    <text wx:else>圣诞快乐</text>
-  </view>
+  <!-- 2026-12-18 业主:最后的「圣诞快乐」不要手写金字,黑底白字 -->
+  <view wx:if="{{pg === 'gold'}}" class="ce-gold"><text class="ce-merry {{gold ? 'on' : ''}}">圣诞快乐</text></view>
   <view wx:elif="{{pg === 'ticket'}}" class="ce-ticket {{landed ? 'on' : ''}}">
     <image class="ce-fill" src="{{walletBg}}" mode="aspectFill" />
     <view class="ce-stub">

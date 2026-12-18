@@ -145,7 +145,7 @@ test('单页收尾在 xmas-finale 里(不加新路由):本局拾得 → 留一�
   assert.match(end, /pg === 'summary'/)
   assert.match(end, /结束游戏/)
   assert.doesNotMatch(end, /ce-dots|translateX/)
-  assert.match(end, /bindended="ticket"/)
+  assert.match(end, /<text class="ce-merry \{\{gold \? 'on' : ''\}\}">圣诞快乐<\/text>/)   // 2026-12-18 业主:黑底白字,不要手写金字视频
   assert.match(end, /已完成/)
   assert.match(end, /maxlength="40"/)
   assert.match(end, />给明年的自己</)

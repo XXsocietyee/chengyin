@@ -249,13 +249,9 @@ Component({
       this._done = true;
       this._clear();
       this.triggerEvent('gold');
-      this.setData({ pg: 'gold', gold: this.data.reducedMotion ? '' : gate.MEDIA + 'gold.mp4' });
-      this._later(() => this.ticket(), this.data.reducedMotion ? 1400 : 13500);
-    },
-    goldError() {
-      if (this.data.pg !== 'gold') return;
-      this.setData({ gold: '' });
-      this._later(() => this.ticket(), 4900);
+      this.setData({ pg: 'gold', gold: this.data.reducedMotion });
+      if (!this.data.reducedMotion) this._later(() => this.setData({ gold: true }), 60);
+      this._later(() => this.ticket(), this.data.reducedMotion ? 1600 : 3600);
     },
     ticket() {   // 金字落完再标记，一次中断不会跳过未走完的收尾。
       if (this._gone || this.data.pg !== 'gold') return;

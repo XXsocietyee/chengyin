@@ -13,7 +13,10 @@
 .ce-gift { display: flex; align-items: center; gap: 18rpx; background: var(--xe-w07); padding: 36rpx; margin-top: 64rpx; box-sizing: border-box; border-radius: var(--xe-r14); width: 100%; font-size: var(--xe-f16); }
 .ce-gift__st { margin-left: auto; color: var(--xe-gold); font-size: var(--xe-f14); }
 .ce-gold, .ce-ticket { width: 100%; height: 100%; background: var(--xe-black); display: flex; justify-content: center; align-items: center; }
-.ce-gold { color: var(--xe-gold); font-family: var(--xe-serif); font-size: var(--ce-f34); letter-spacing: .15em; }
+.ce-gold { color: var(--xe-white); font-size: var(--ce-f34); font-weight: 600; letter-spacing: .15em; }
+.ce-merry { opacity: 0; transition: opacity 1.2s ease; }
+.ce-merry.on { opacity: 1; }
+.ce.is-rm .ce-merry { transition: none; }
 .ce-fill, .ce-stub__shade { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ce-stub { position: relative; width: 554rpx; height: min(58vh,830rpx); border-radius: var(--xe-r26); overflow: hidden; opacity: 0; transform: translateY(28rpx) scale(.82); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); }
 .ce-stub__shade { display: flex; align-items: center; flex-direction: column; justify-content: flex-end; background: linear-gradient(transparent 38%,var(--xe-black)); padding: 48rpx 28rpx; text-align: center; box-sizing: border-box; }
