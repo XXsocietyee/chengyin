@@ -87,8 +87,19 @@ From the `OWNER` rows of the inventory (49 rows):
 
 ## 5. PRs and CI
 
-| PR | Branch | State | CI |
+| PR | Branch | What | CI on current head |
 |---|---|---|---|
-| #414 | `feature/device-push-token` | draft | pending |
-| #417 | `feature/live-activity-token` | draft | pending |
-| this report + inventory | `feature/be-missing-routes-docs` | draft | docs only |
+| #414 (draft) | `feature/device-push-token` | `POST /api/device/push-token` | Secret scan, migration gates, Funds IT green. Backend suite: 20,175 tests, the only failure was this lane's own negative test, fixed in `6e7e27e6f` (re-run pending at report time). Fast gates red only on the architecture step (`NEW_UNOWNED_BOUNDARY`). |
+| #417 (draft) | `feature/live-activity-token` | `POST /api/live-activity/token` | Backend tests green (incl. `LiveActivityTokenServiceTest` 6, `ApiLiveActivityControllerTest` 3, `NpcFeatureFlagsTest` 11), mini tests green after one re-run of a runner checkout timeout, secret scan / migration gates green. Fast gates red only on the architecture step. |
+| #429 (draft) | `feature/be-missing-routes-arch-owners` | Registers the 6 new classes as `BM_*` technical owners in `ci/architecture/owners.json` + pinned test | Architecture self-tests 334 OK; Fast gates red by design (`POLICY_CHANGE`: a candidate cannot edit trusted policy). |
+| #420 (draft) | `feature/be-missing-routes-docs` | This report + `MISSING-ROUTES.md` | green |
+
+**Blocker (needs root/owner):** the Fast-gates architecture verifier is pinned in `ci.yml` to a trusted SHA
+(`bf2c50fa…`) and refuses unregistered new Controller/Service/Mapper classes. Same path as #249/#250 → `bf2c50fa2`:
+root reviews and lands #429, then repins the verifier ref in `ci.yml` to that SHA. Verified locally: with #429's policy
+merged into #414 / #417, `gate.check_source` (simulated PR context) returns `PASS_WITH_REVIEW_ITEMS`, 0 findings.
+This lane did not edit `ci.yml`.
+
+Fixes made during CI: fake APNs tokens in tests/docs tripped gitleaks `generic-api-key` (replaced with non-secret-looking
+values; branch history rewritten so the literal never appears); new migrations needed entries in
+`ci/migration-dependencies.json`; `PlayerMessagePunctuationTest` requires full-width punctuation in player-facing messages.
