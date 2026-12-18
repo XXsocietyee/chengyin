@@ -103,6 +103,10 @@ public class ApiClubLeadController extends BaseController {
     private com.chengyinhub.business.service.IAdvancedGameRuntimeService advancedGameRuntimeService;
     @Autowired(required = false)
     private com.chengyinhub.business.service.support.PlayNodeAccessService playNodeAccessService;
+    @Autowired
+    private com.chengyinhub.business.service.impl.ClubMeetupCheckinFeatureGate meetupCheckinFeatureGate;
+    @Autowired
+    private com.chengyinhub.business.service.support.ClubMeetupCheckinFlow meetupCheckinFlow;
 
     private Long uid() {
         try { return getAppUserId(); } catch (Exception e) { return 0L; }
@@ -188,6 +192,52 @@ public class ApiClubLeadController extends BaseController {
             // 已签到,幂等成功
         }
         return AjaxResult.success("已到集合点");
+    }
+
+    // ===== 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(feature.flag.clubMeetupCheckin,关=404)=====
+    // 同一张 club_lead_checkin、同一资格口径;规则在 ClubMeetupCheckinPolicy(200 米 / 开始前 30 分钟)。
+
+    @Operation(summary = "到场签到(集合点200米内一次性定位,领「亲临现场」印章;幂等)")
+    @PostMapping("/checkin")
+    public AjaxResult meetupCheckin(@RequestBody(required = false) Map<String, Object> body) {
+        meetupCheckinFeatureGate.requireEnabled();
+        Long memberId = uid();
+        if (memberId <= 0) return error("请先登录");
+        Map<String, Object> b = body == null ? new HashMap<>() : body;
+        return success(meetupCheckinFlow.checkInByLocation(memberId, Convert.toLong(b.get("activityId"), 0L),
+                Convert.toDouble(b.get("lng")), Convert.toDouble(b.get("lat")),
+                Convert.toStr(b.get("coordSystem"), null), Convert.toDouble(b.get("accuracyM")), new Date()));
+    }
+
+    @Operation(summary = "团码签到(没信号/没定位时用领队出示的团码;幂等)")
+    @PostMapping("/checkin/code")
+    public AjaxResult meetupCheckinByCode(@RequestBody(required = false) Map<String, Object> body) {
+        meetupCheckinFeatureGate.requireEnabled();
+        Long memberId = uid();
+        if (memberId <= 0) return error("请先登录");
+        Map<String, Object> b = body == null ? new HashMap<>() : body;
+        return success(meetupCheckinFlow.checkInByGroupCode(memberId, Convert.toLong(b.get("activityId"), 0L),
+                Convert.toStr(b.get("code"), null), new Date()));
+    }
+
+    @Operation(summary = "领队签到视图(名单/人数/领队勋章;issueCode=true 换发团码,仅领队或俱乐部管理员)")
+    @PostMapping("/checkin/leader")
+    public AjaxResult meetupCheckinLeader(@RequestBody(required = false) Map<String, Object> body) {
+        meetupCheckinFeatureGate.requireEnabled();
+        Long memberId = uid();
+        if (memberId <= 0) return error("请先登录");
+        Map<String, Object> b = body == null ? new HashMap<>() : body;
+        return success(meetupCheckinFlow.leaderView(memberId, Convert.toLong(b.get("activityId"), 0L),
+                Boolean.TRUE.equals(Convert.toBool(b.get("issueCode"), false)), new Date()));
+    }
+
+    @Operation(summary = "我的亲临现场印章与勋章(到场/领队两条等级线)")
+    @PostMapping("/medals/my")
+    public AjaxResult meetupMedalsMy() {
+        meetupCheckinFeatureGate.requireEnabled();
+        Long memberId = uid();
+        if (memberId <= 0) return error("请先登录");
+        return success(meetupCheckinFlow.myMedals(memberId, new Date()));
     }
 
     @Operation(summary = "队长发车(集合→行进,放行首章)")

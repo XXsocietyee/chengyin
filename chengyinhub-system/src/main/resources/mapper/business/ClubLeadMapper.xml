@@ -250,4 +250,118 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by checkin.activity_id asc, checkin.arrived_at asc
     </select>
 
+    <!-- ============ 俱乐部聚会到场签到 / 亲临现场印章 / 勋章(feature.flag.clubMeetupCheckin)============
+         到场事实仍是 club_lead_checkin;「有效」= 最新一条到场更正不是「未到」(口径同 SettlementDetailMapper.tookPart)。
+         这里只读写 club_lead_checkin 与已存在的 club_lead_state 行,不懒建 state。 -->
+
+    <resultMap type="ClubLeadCheckin" id="ClubMeetupCheckinResult">
+        <result property="id" column="id" />
+        <result property="activityId" column="activity_id" />
+        <result property="memberId" column="member_id" />
+        <result property="arrivedAt" column="arrived_at" />
+        <result property="method" column="method" />
+        <result property="distanceM" column="distance_m" />
+    </resultMap>
+
+    <sql id="meetupCheckinNotRevoked">
+        coalesce((select corr.new_arrived from club_event_attendance_correction corr
+                   where corr.id = (select max(corr2.id) from club_event_attendance_correction corr2
+                                     where corr2.activity_id = ck.activity_id and corr2.member_id = ck.member_id)), 1) = 1
+    </sql>
+
+    <insert id="insertMeetupCheckin" parameterType="ClubLeadCheckin" useGeneratedKeys="true" keyProperty="id">
+        insert into club_lead_checkin (activity_id, member_id, arrived_at, method, distance_m)
+        values (#{activityId}, #{memberId}, #{arrivedAt}, #{method}, #{distanceM})
+    </insert>
+
+    <select id="selectMemberCheckin" resultMap="ClubMeetupCheckinResult">
+        select id, activity_id, member_id, arrived_at, method, distance_m
+        from club_lead_checkin
+        where activity_id = #{activityId} and member_id = #{memberId}
+    </select>
+
+    <select id="countPaidRegistration" resultType="int">
+        select count(*) from cms_registration r
+        where r.owner_type = 2 and r.owner_id = #{activityId} and r.member_id = #{memberId}
+          and r.payment_status = 2 and r.registration_status = 2
+    </select>
+
+    <select id="countPaidRegistrations" resultType="int">
+        select count(distinct r.member_id) from cms_registration r
+        where r.owner_type = 2 and r.owner_id = #{activityId}
+          and r.payment_status = 2 and r.registration_status = 2
+    </select>
+
+    <select id="countEffectiveCheckins" resultType="int">
+        select count(*)
+        from club_lead_checkin ck
+        inner join cms_activity a on a.id = ck.activity_id and a.club_id is not null and a.del_flag = 0
+        where ck.member_id = #{memberId}
+          and <include refid="meetupCheckinNotRevoked"/>
+    </select>
+
+    <select id="selectMemberStamps" resultType="java.util.HashMap">
+        select ck.activity_id as activityId, ck.arrived_at as arrivedAt, ck.method as method,
+               a.name as eventName, a.start_date as eventStartAt, a.club_id as clubId,
+               c.name as clubName, c.city as city
+        from club_lead_checkin ck
+        inner join cms_activity a on a.id = ck.activity_id and a.club_id is not null and a.del_flag = 0
+        left join club c on c.id = a.club_id
+        where ck.member_id = #{memberId}
+          and <include refid="meetupCheckinNotRevoked"/>
+        order by ck.arrived_at desc, ck.id desc
+        limit #{limit}
+    </select>
+
+    <!-- 领队口径同 ClubEventLeadResolver / unlockChapterCas:已落 state 的领队优先,
+         否则本场 EVENT_LEAD 委派,再回落俱乐部 owner、活动创建者。领队本人的签到不算人数。 -->
+    <select id="countLedEvents" resultType="int">
+        select count(*)
+        from cms_activity a
+        left join club c on c.id = a.club_id
+        left join club_lead_state cls on cls.activity_id = a.id
+        where a.club_id is not null and a.del_flag = 0 and a.cancel_time is null
+          and a.id in (select ck0.activity_id from club_lead_checkin ck0
+                        where ck0.member_id &lt;&gt; #{memberId}
+                        group by ck0.activity_id
+                        having count(*) &gt;= #{minCheckins})
+          and coalesce(cls.leader_member_id,
+                       (select r.target_member_id from club_role_assignment r
+                         where r.club_id = a.club_id and r.scope_type = 'EVENT' and r.scope_id = a.id
+                           and r.role_code = 'EVENT_LEAD' and r.status = 'ACTIVE'
+                         order by r.id asc limit 1),
+                       c.member_id, a.member_id) = #{memberId}
+          and (select count(*) from club_lead_checkin ck
+                where ck.activity_id = a.id and ck.member_id &lt;&gt; #{memberId}
+                  and <include refid="meetupCheckinNotRevoked"/>) &gt;= #{minCheckins}
+    </select>
+
+    <select id="countOtherEffectiveCheckins" resultType="int">
+        select count(*) from club_lead_checkin ck
+        where ck.activity_id = #{activityId} and ck.member_id &lt;&gt; #{excludeMemberId}
+          and <include refid="meetupCheckinNotRevoked"/>
+    </select>
+
+    <select id="selectMeetupRoster" resultType="java.util.HashMap">
+        select ck.member_id as memberId, ck.arrived_at as arrivedAt, ck.method as method,
+               coalesce(nullif(m.nickname, ''), '城瘾用户') as nickname, m.avatar as avatar
+        from club_lead_checkin ck
+        left join ums_member m on m.id = ck.member_id and m.del_flag = 0
+        where ck.activity_id = #{activityId}
+          and <include refid="meetupCheckinNotRevoked"/>
+        order by ck.arrived_at asc, ck.id asc
+        limit 500
+    </select>
+
+    <select id="selectCheckinCode" resultType="java.util.HashMap">
+        select checkin_code_hash as codeHash, checkin_code_expires_at as expiresAt, status as status
+        from club_lead_state where activity_id = #{activityId}
+    </select>
+
+    <update id="updateCheckinCode">
+        update club_lead_state
+        set checkin_code_hash = #{hash}, checkin_code_expires_at = #{expiresAt}
+        where activity_id = #{activityId} and status in (1, 2)
+    </update>
+
 </mapper>
