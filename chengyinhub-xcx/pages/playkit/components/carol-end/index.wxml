@@ -90,7 +90,6 @@
   <view wx:if="{{view}}" class="ce-v {{viewOn ? 'on' : ''}}" role="dialog" aria-label="{{view.name}}">
     <view class="ce-v__x ce-nudge" style="top:{{navTop + 44}}px" bindtap="closeItem" aria-role="button" aria-label="关闭" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><view class="ce-v__xc"><cy-icon name="close" size="26" /></view></view>
     <cy-carol-item item="{{view.id}}" size="{{577}}" turn reduced-motion="{{reducedMotion}}" />
-    <text class="ce-k ce-v__k">第 {{view.ch}} 章{{view.from ? ' · ' + view.from : ''}}</text>
     <text class="ce-h ce-v__t">{{view.name}}</text>
     <text class="ce-p ce-v__b">{{view.line}}</text>
   </view>
