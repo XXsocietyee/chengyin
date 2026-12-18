@@ -31,12 +31,8 @@ function hsl(hex) {
   return { s: mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * l - 1)), l }
 }
 
-test('一条路线的城不进地图:点城直接去主题页;多条路线照旧进城市页', () => {
-  const solo = picker.cities().filter((c) => c.routes.length === 1)
-  const multi = picker.cities().filter((c) => c.routes.length > 1)
-  assert.ok(solo.length >= 1 && multi.length >= 1)
-  for (const c of solo) assert.equal(picker.soloRouteUrl(c), '/pages/topic/index/index?id=' + c.routes[0].topicId, c.id)
-  for (const c of multi) assert.equal(picker.soloRouteUrl(c), '', c.id)
+test('每座城一张票(2026-12-18):点城直接去这座城的主题页(第一条区域),开局再选一带', () => {
+  for (const c of picker.cities()) assert.equal(picker.soloRouteUrl(c), '/pages/topic/index/index?id=' + c.routes[0].topicId, c.id)
   assert.equal(picker.soloRouteUrl(null), '')
   const home = read('subpackageJourney/pages/xmas/index.js')
   assert.match(home, /picker\.soloRouteUrl\(picker\.city\(id\)\) \|\| '\/subpackageJourney\/pages\/xmas\/city\/index\?city='/)

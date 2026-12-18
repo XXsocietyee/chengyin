@@ -5,6 +5,18 @@ const C = require('../../utils/carol-items.js');
 
 const STORE_KEY = 'cy_carol_trees_v1';
 const SEEN_KEY = 'cy_carol_trees_seen_v1';
+const AREA_KEY = 'cy_carol_area_v1';
+// 2026-12-18 业主:一城一票,开局选一带、随时可换(与服务端 XmasCardClaimApplication.CITY_AREAS 同组;同城几个区域拍的都算)
+const CITY_AREAS = [
+  [['9920001', '南京西路 · 静安寺一带'], ['9921601', '愚园路 · 江苏路到中山公园一带']],
+  [['9920101', '中环一带'], ['9920201', '湾仔 · 铜锣湾一带'], ['9920301', '西九 · 尖沙咀海旁一带'], ['9920401', '尖沙咀 · 尖东一带']],
+  [['9920501', '路氹西 · 银河到威尼斯人一带'], ['9920601', '路氹东 · 新濠天地到美狮美高梅一带'], ['9920701', '新口岸到议事亭前地一带']],
+  [['9920901', '福田 · 卓悦中心到 COCO Park 一带'], ['9921001', '宝安 · 前海壹方城到大仟里一带']],
+];
+function areasOf(topicId) {
+  const g = CITY_AREAS.find((x) => x.some((a) => a[0] === String(topicId)));
+  return g ? g.map((a) => ({ topicId: a[0], name: a[1] })) : [];
+}   // 每局选的那一带(只是指引;同城几个区域拍的都算)
 const CATALOG_URL = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/catalog.json';
 const TREE_ART = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas-map/tree3d.png';
 const DEFAULT_PRIZE = '集齐 5 棵、走完全程，即可参加千元抽奖（1 月 3 日后抽出 1 位）';
@@ -47,6 +59,10 @@ Component({
     acts: [{ text: '收到', value: 'go' }],
     trees: [],
     pick: -1,
+    areas: [],
+    areaName: '',
+    areaIdx: -1,
+    areaOpen: false,
     doneCount: 0,
     total: 5,
     feedback: '',
@@ -74,6 +90,7 @@ Component({
         this._kt = setTimeout(() => { if (!this._gone && !this.data.show) this.setData({ keep: false }); }, this.data.reducedMotion ? 0 : 280);
       }
     },
+    'topicId, routeSessionId'() { this._area(); },
     'topicId, city, customTrees, routeSessionId'() {
       if (this.data.show || this.data.inline) {
         this._refresh();
@@ -85,6 +102,7 @@ Component({
     attached() {
       this._fxMap = {};
       this._refresh();
+      this._area();
       if (this.data.inline) {
         this._loadRemote();
         this._syncServer();
@@ -102,6 +120,25 @@ Component({
     _later(fn, ms) {
       if (this._gone) return;
       (this._timers = this._timers || []).push(setTimeout(fn, ms));
+    },
+    _area() {
+      const list = areasOf(this.data.topicId);
+      if (!list.length) { if (this.data.areaName) this.setData({ areas: [], areaName: '', areaIdx: -1 }); return; }
+      const saved = readMap(AREA_KEY)[this._scopeKey()];
+      let i = list.findIndex((a) => String(a.topicId) === String(saved));
+      if (i < 0) i = list.findIndex((a) => String(a.topicId) === String(this.data.topicId));
+      if (i < 0) i = 0;
+      if (i !== this.data.areaIdx || list[i].name !== this.data.areaName) this.setData({ areas: list, areaIdx: i, areaName: list[i].name });
+    },
+    onAreaToggle() { if ((this.data.areas || []).length > 1) this.setData({ areaOpen: !this.data.areaOpen }); },
+    onAreaPick(e) {
+      const i = Number(((e && e.currentTarget && e.currentTarget.dataset) || {}).i);
+      const a = (this.data.areas || [])[i];
+      if (!a) return;
+      const all = readMap(AREA_KEY);
+      all[this._scopeKey()] = a.topicId;
+      writeMap(AREA_KEY, all);
+      this.setData({ areaIdx: i, areaName: a.name, areaOpen: false });
     },
     _scopeKey() { return String(this.data.routeSessionId || this.data.topicId || this.data.city || 'sh'); },
     _baseConfig() {
@@ -248,6 +285,10 @@ Component({
         .then((p) => C.req('/api/xmas-card/tree-verify', Object.assign({ routeSessionId: runId, treeIndex: idx || 0, photo: photoUrl }, p ? { lat: p.latitude, lng: p.longitude } : {}))).then((res) => {
         clearTimeout(this._camGuardT);
         if (this._gone || seq !== this._camSeq || !(this.data.cam && this.data.cam.show)) return;
+        if (res && /这一带|定位/.test(String(res._err || ''))) {   // 不在本区域 / 没开定位:是明确的不通过,不是网络问题
+          this.setData({ 'cam.judging': false, 'cam.passed': false, 'cam.flagged': true, 'cam.tries': tried, 'cam.reason': res._err });
+          return;
+        }
         if (!res || res._err !== undefined) {   // 网络失败回 { _err: '' }(空串也是失败,不能当「不像」)
           this.setData({ 'cam.judging': false, 'cam.degraded': true, 'cam.flagged': true, 'cam.reason': (res && res._err) || '网络开小差了，请稍后再试' });
           return;
