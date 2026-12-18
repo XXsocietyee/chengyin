@@ -8,7 +8,6 @@ import com.chengyinhub.business.domain.dto.CmsTemplatePublishRequest;
 import com.chengyinhub.business.domain.dto.TopicCreateDTO;
 import com.chengyinhub.business.domain.dto.TopicUpdateDTO;
 import com.chengyinhub.business.service.ICmsTopicService;
-import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.system.service.ISysConfigService;
@@ -49,7 +48,6 @@ class ApiCreatorMiniTemplateTest {
     private ISysConfigService config;
     private CreatorTemplateService creatorService;
     private ICmsTopicService topicService;
-    private AuthorWriteReceiptService receipts;
     private ApiTemplateController templateController;
     private ApiTopicController topicController;
 
@@ -60,18 +58,16 @@ class ApiCreatorMiniTemplateTest {
         config = mock(ISysConfigService.class);
         creatorService = mock(CreatorTemplateService.class);
         topicService = mock(ICmsTopicService.class);
-        receipts = mock(AuthorWriteReceiptService.class);
         templateController = mock(ApiTemplateController.class);
         topicController = mock(ApiTopicController.class);
         ReflectionTestUtils.setField(controller, "configService", config);
         ReflectionTestUtils.setField(controller, "creatorTemplateService", creatorService);
         ReflectionTestUtils.setField(controller, "cmsTopicService", topicService);
-        ReflectionTestUtils.setField(controller, "authorWriteReceipts", receipts);
         ReflectionTestUtils.setField(controller, "templateController", templateController);
         ReflectionTestUtils.setField(controller, "topicController", topicController);
-        when(receipts.execute(anyLong(), anyString(), anyString(), any(), any())).thenAnswer(inv -> {
+        when(creatorService.inWriteTransaction(any())).thenAnswer(inv -> {
             @SuppressWarnings("unchecked")
-            Supplier<AjaxResult> write = (Supplier<AjaxResult>) inv.getArgument(4);
+            Supplier<AjaxResult> write = (Supplier<AjaxResult>) inv.getArgument(0);
             return write.get();
         });
     }
@@ -113,7 +109,7 @@ class ApiCreatorMiniTemplateTest {
         assertEquals(404, r.get(AjaxResult.CODE_TAG));
         AjaxResult walk = controller.walkSave(null);
         assertEquals(404, walk.get(AjaxResult.CODE_TAG));
-        verifyNoInteractions(creatorService, templateController, topicController, receipts);
+        verifyNoInteractions(creatorService, templateController, topicController);
     }
 
     @Test
@@ -126,7 +122,7 @@ class ApiCreatorMiniTemplateTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> data = (Map<String, Object>) r.get(AjaxResult.DATA_TAG);
         assertTrue(String.valueOf(data.get("issues")).contains("STOPS_COUNT"));
-        verifyNoInteractions(templateController, topicController, receipts);
+        verifyNoInteractions(templateController, topicController, creatorService);
 
         AjaxResult dry = controller.miniValidate(bad);
         assertEquals(200, dry.get(AjaxResult.CODE_TAG));
@@ -150,7 +146,8 @@ class ApiCreatorMiniTemplateTest {
         AjaxResult r = controller.miniSubmit(request());
 
         assertEquals(200, r.get(AjaxResult.CODE_TAG), String.valueOf(r));
-        verify(receipts).execute(eq(ME), eq("MINI_TEMPLATE_SUBMIT"), eq("mt-test-000001"), any(), any());
+        verify(creatorService).lineageByRequest(ME, "mt-test-000001");
+        verify(creatorService).inWriteTransaction(any());
         ArgumentCaptor<CmsTemplatePublishRequest> drafts = ArgumentCaptor.forClass(CmsTemplatePublishRequest.class);
         verify(templateController, times(3)).draft(drafts.capture());
         assertEquals(Integer.valueOf(1), drafts.getAllValues().get(0).getValidationMethod());
@@ -198,5 +195,22 @@ class ApiCreatorMiniTemplateTest {
         verify(topicController, never()).createTopicV2(any());
         verify(topicController, never()).updateTopicV2(any(TopicUpdateDTO.class));
         verify(creatorService, never()).recordMiniTemplate(anyLong(), anyLong(), any());
+    }
+
+    @Test
+    void sameRequestIdReplaysTheOriginalTopicWithoutWriting() {
+        flag("true");
+        CreatorTemplateLineage prior = new CreatorTemplateLineage();
+        prior.setTopicId(7002L);
+        prior.setOrigin(CreatorTemplateLineage.ORIGIN_BUILDER);
+        when(creatorService.lineageByRequest(ME, "mt-test-000001")).thenReturn(prior);
+        AjaxResult r = controller.miniSubmit(request());
+        assertEquals(200, r.get(AjaxResult.CODE_TAG));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) r.get(AjaxResult.DATA_TAG);
+        assertEquals(7002L, data.get("topicId"));
+        assertEquals(true, data.get("replayed"));
+        verify(creatorService, never()).inWriteTransaction(any());
+        verifyNoInteractions(templateController, topicController);
     }
 }

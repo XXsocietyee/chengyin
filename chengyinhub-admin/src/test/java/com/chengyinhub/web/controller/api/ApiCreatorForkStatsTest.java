@@ -1,7 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
 import com.chengyinhub.business.creator.CreatorTemplateService;
-import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
+import com.chengyinhub.business.creator.domain.CreatorTemplateLineage;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.system.service.ISysConfigService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,7 +11,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,6 +20,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -31,22 +31,14 @@ class ApiCreatorForkStatsTest {
     private ApiCreatorCenterController controller;
     private ISysConfigService config;
     private CreatorTemplateService service;
-    private AuthorWriteReceiptService receipts;
 
     @BeforeEach
     void setUp() {
         controller = spy(new ApiCreatorCenterController());
         config = mock(ISysConfigService.class);
         service = mock(CreatorTemplateService.class);
-        receipts = mock(AuthorWriteReceiptService.class);
         ReflectionTestUtils.setField(controller, "configService", config);
         ReflectionTestUtils.setField(controller, "creatorTemplateService", service);
-        ReflectionTestUtils.setField(controller, "authorWriteReceipts", receipts);
-        when(receipts.execute(anyLong(), anyString(), anyString(), any(), any())).thenAnswer(inv -> {
-            @SuppressWarnings("unchecked")
-            Supplier<AjaxResult> write = (Supplier<AjaxResult>) inv.getArgument(4);
-            return write.get();
-        });
     }
 
     private void login(Long memberId) {
@@ -91,6 +83,16 @@ class ApiCreatorForkStatsTest {
         when(service.fork(34L, 7002L, "110100", "fork-0001")).thenReturn(Collections.singletonMap("topicId", 7105L));
         AjaxResult r = controller.fork(body("sourceTopicId", 7002, "targetCityCode", "110100", "requestId", "fork-0001"));
         assertEquals(200, r.get(AjaxResult.CODE_TAG));
-        verify(receipts).execute(eq(34L), eq("MINI_TEMPLATE_FORK"), eq("fork-0001"), any(), any());
+        verify(service).lineageByRequest(34L, "fork-0001");
+
+        CreatorTemplateLineage prior = new CreatorTemplateLineage();
+        prior.setTopicId(7105L);
+        when(service.lineageByRequest(34L, "fork-0002")).thenReturn(prior);
+        AjaxResult replay = controller.fork(body("sourceTopicId", 7002, "targetCityCode", "110100", "requestId", "fork-0002"));
+        assertEquals(200, replay.get(AjaxResult.CODE_TAG));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> data = (Map<String, Object>) replay.get(AjaxResult.DATA_TAG);
+        assertEquals(true, data.get("replayed"));
+        verify(service, never()).fork(eq(34L), eq(7002L), eq("110100"), eq("fork-0002"));
     }
 }

@@ -42,6 +42,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where topic_id = #{topicId}
     </select>
 
+    <select id="selectByMemberRequest" resultMap="LineageResult">
+        select <include refid="lineageColumns"/>
+        from creator_template_lineage
+        where member_id = #{memberId} and request_id = #{requestId}
+    </select>
+
     <update id="updateAllowFork">
         update creator_template_lineage
         set allow_fork = #{allowFork}, update_time = now()

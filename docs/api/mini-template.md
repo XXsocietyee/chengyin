@@ -17,7 +17,7 @@ Prototype: chein-app `proto/bets-clubs-creators` → `proto/pages/zz-bets-clubs/
 | Times | ISO-8601 UTC with zone, e.g. `"2026-12-19T03:04:05Z"`. |
 | Coordinates | Requests carry `coordSystem` = `WGS84` (iOS default) / `GCJ02` / `BD09`. Our own stored geometry (walk drafts) is WGS-84 with a `coord_system` column. Topic stops go through the existing node chain, which stores GCJ-02 inside mainland China and WGS-84 elsewhere (GCJ-02 ≡ WGS-84 outside China); the server converts exactly once at the boundary. |
 | Region | No WeChat-only assumption: `openid` is optional. Without an openid the existing chain sends media to manual review (`MEDIA_UNCHECKED`) instead of the WeChat media check. |
-| Idempotency | Write endpoints take `requestId` (`[A-Za-z0-9._:-]{8,64}`). Same id + same body replays the first result (`data.writeReceipt.state`); same id + different body → `409 原请求号对应的内容不一致`. Backed by the existing `app_author_write_receipt` table. |
+| Idempotency | `submit` (new template) and `fork` take `requestId` (`[A-Za-z0-9._:-]{8,64}`). The source of truth is the unique key `creator_template_lineage(member_id, request_id)`: a retry with the same id returns `{"topicId", "replayed": true, "lineage"}` without writing; a concurrent duplicate loses on the unique key and gets `409 原请求结果待确认` with everything rolled back. (The shared `app_author_write_receipt` service is restricted to an allow-listed set of callers by the trusted architecture verifier, so this lane does not use it.) |
 | Guardrails | No reward for sharing or forking. Forks never copy the author's cover/gallery photos, merchant deals, ticket types, collaborators or income. Walk tracks need their own location-history consent and can be deleted. |
 
 Shared error codes
@@ -118,8 +118,7 @@ Response (`data`):
   "reviewState": "PENDING",
   "published": false,
   "stops": [{"index":0,"templateId":88101},{"index":1,"templateId":88102},{"index":2,"templateId":88103},{"index":3,"templateId":88104}],
-  "lineage": {"origin":"BUILDER","allowForks":true,"forkedFromTopicId":null,"forkedFromRevisionId":null,"rootTopicId":7002,"depth":0},
-  "writeReceipt": {"operation":"MINI_TEMPLATE_SUBMIT","requestId":"mt-7f3c2a9e-01","state":"COMPLETED"}
+  "lineage": {"origin":"BUILDER","allowForks":true,"forkedFromTopicId":null,"forkedFromRevisionId":null,"rootTopicId":7002,"depth":0}
 }
 ```
 
@@ -127,7 +126,8 @@ Response (`data`):
 (`已提交审核` → prototype "under review" timeline; a later rejection shows as the existing topic review reason →
 `state=rejected`). Errors from any existing gate (content safety, quota, cover, chapter-flow validation) are returned
 as-is with `data.stage` = `TEMPLATE` (with `data.stopIndex`) or `TOPIC`. Because the whole submit runs inside one
-write-receipt transaction, a failure leaves no half-created stop drafts.
+transaction, a failure leaves no half-created stop drafts. Edits (`topicId` set) are not replayed; re-sending an edit
+re-applies it.
 
 Prototype: `mini-template?state=preview` → publish; `submitted`; `rejected` (resubmit); `from-walk` (`trackDraftId`
 set → origin `WALK`, the walk draft is marked converted); `from-fork` (topic created by §3, then edited here).
@@ -167,7 +167,6 @@ Prototype: the consent sheet on `walk-record?state=normal`; `no-consent` when no
 
 ```json
 {
-  "requestId": "walk-save-0001",
   "name": "周六外滩",
   "coordSystem": "WGS84",
   "durationS": 1260,
@@ -177,7 +176,7 @@ Prototype: the consent sheet on `walk-record?state=normal`; `no-consent` when no
 ```
 
 Requires current consent (`403 请先同意记录行走轨迹`). `points` 2–20 000; `stops` 0–5 (dropped with "drop a stop
-here"). Response `data`:
+here"). Not deduplicated: a retry after a lost response saves a second draft (delete it with §2.6). Response `data`:
 `{"trackDraftId":501,"pointCount":2380,"storedPointCount":214,"distanceM":1834,"durationS":1260,"stops":1}`.
 `distanceM` is computed server-side from the submitted points.
 Prototype: `walk-record?state=recording|paused|finished`.
@@ -215,7 +214,7 @@ Copies the **currently published revision** (`cms_topic_content_revision`) of a 
 by the caller through the existing adoption copy (`copyCmsTopic`, copyType 2 = chapters + nodes + story; never ticket
 types or collaborators), with `bindingIntent=NEW_CITY` when `targetCityCode` differs from the source city
 (else `SAME_CITY`). The author's cover and gallery are cleared; the forker uploads their own cover before submitting.
-Writes `creator_template_lineage` with `forked_from_topic_id`, `forked_from_revision_id`, `root_topic_id`, `depth`.
+Same `requestId` → replay (see §0). Writes `creator_template_lineage` with `forked_from_topic_id`, `forked_from_revision_id`, `root_topic_id`, `depth`.
 
 Errors: `404 模板不存在` (not a published mini template), `403 作者关闭了复刻` (allowForks=false),
 `400 不能复刻自己的模板`, `400 来源尚无可采用的真实发布修订`, copy-chain messages as-is.
@@ -224,8 +223,7 @@ Response `data`:
 
 ```json
 {"topicId":7105,"forkedFromTopicId":7002,"forkedFromRevisionId":3301,"rootTopicId":7002,"depth":1,
- "cityCode":"110100","bindingIntent":"NEW_CITY","pendingRebindSlotKeys":["n1","n2","n3","n4"],
- "writeReceipt":{"operation":"MINI_TEMPLATE_FORK","requestId":"fork-0001","state":"COMPLETED"}}
+ "cityCode":"110100","bindingIntent":"NEW_CITY","pendingRebindSlotKeys":["n1","n2","n3","n4"]}
 ```
 
 Stops are rebound to the new city with the existing `POST /api/template/topic-template/binding`, then submitted with

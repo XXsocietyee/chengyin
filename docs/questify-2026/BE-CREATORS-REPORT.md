@@ -42,8 +42,11 @@ idempotency and the prototype page/state it serves.
   3 options / 2 photo / 4 scan; same content-safety gate) and one story-flow chapter through
   `ApiTopicController.createTopicV2` / `updateTopicV2` (quota, cover rule, content safety, review state, publication
   and the `cms_topic_content_revision` row are all decided there). A unit test feeds the compiled chapter to the
-  existing `ChapterFlowCompiler`. The whole submit runs inside the existing `app_author_write_receipt` transaction,
-  so a failed stop or topic leaves nothing behind.
+  existing `ChapterFlowCompiler`. The whole submit runs in one transaction
+  (`CreatorTemplateService.inWriteTransaction`), so a failed stop or topic leaves nothing behind. Idempotency is the
+  unique key `creator_template_lineage(member_id, request_id)` (same id → replay). The shared author write-receipt
+  service was tried first, but the trusted compiled-reference verifier allows only listed callers
+  (`EXACT_STORAGE_PORT_CONSUMER`), so it is not used.
 - **Fork** = existing adoption copy `copyCmsTopic` (copyType 2) pinned to the source's current published revision
   (`sourceContentRevisionId`), `NEW_CITY` binding intent for another city; rebinding stops uses the existing
   `/api/template/topic-template/binding`. Author cover/gallery are cleared; ticket types, collaborators, merchant
@@ -80,7 +83,7 @@ Deploy order: migration first, then the jar (the new `TrackDraftMapper` reads th
 - Region-neutral: no openid requirement in new APIs (the existing chain falls back to manual media review without
   one); times returned as ISO-8601 UTC; coordinates accepted as WGS84/GCJ02/BD09 and converted once.
 - Write endpoints are owner-scoped (`WHERE member_id` in every new UPDATE; lineage edits require ownership);
-  idempotency through `requestId` + the existing receipt table, and the lineage primary key.
+  idempotency through `requestId` + the lineage unique key `(member_id, request_id)` and the lineage primary key.
 
 ## Tests (run only in CI, per repo rules)
 

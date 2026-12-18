@@ -13,6 +13,9 @@ public interface CreatorTemplateLineageMapper {
 
     CreatorTemplateLineage selectByTopicId(@Param("topicId") Long topicId);
 
+    /** 幂等重放:uk_creator_lineage_request(member_id, request_id)。 */
+    CreatorTemplateLineage selectByMemberRequest(@Param("memberId") Long memberId, @Param("requestId") String requestId);
+
     int updateAllowFork(@Param("topicId") Long topicId, @Param("memberId") Long memberId,
                         @Param("allowFork") int allowFork);
 
