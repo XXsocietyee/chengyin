@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS recap_member_setting (
 
 INSERT INTO sys_config (config_name, config_key, config_value, config_type, create_by, create_time, remark)
 SELECT '功能开关-回顾故事', 'feature.flag.recapStories', 'false', 'N', 'admin', NOW(),
-       '本局回顾 / 本周城市日记 / 年度报告 /api/recap/** ,默认关'
+       '本局回顾 / 本周城市日记 / 年度报告 /api/recap 下全部接口,默认关'
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_config WHERE config_key = 'feature.flag.recapStories');
 
 INSERT INTO sys_job
