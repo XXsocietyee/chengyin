@@ -138,7 +138,7 @@ function carolSlots(carol, city) {
   const list = toList(carol && carol.bag).map((it) => ({ id: it.id, name: it.name, carol: true, delay: it.delay, content: it.line, disabledReason: it.hint || '',
     effectText: it.kind === 'key' ? '钥匙' : '收藏', slotCost: 1, from: it.from || '路上', canDiscard: it.kind !== 'key', canUse: false }));
   if (carol) {   // 2026-12-18:每条圣诞颂歌路线都配相机拍 5 棵圣诞树
-    list.unshift({ id: 'sh-camera', name: '胶片相机', art: SH_CAMERA_ART, content: '在这一带看到圣诞树就取出来拍，集齐 5 棵、走完全程，即可参加千元抽奖（1 月 3 日后抽出 1 位）。',
+    list.unshift({ id: 'sh-camera', name: '胶片相机', art: SH_CAMERA_ART, content: '在这一带看到圣诞树就取出来拍，集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城瘾」参加千元抽奖（1 月 3 日抽出 1 位）。',
       disabledReason: '', effectText: '拍圣诞树', slotCost: 0, from: '开局配发', canDiscard: false, canUse: true });
   }
   return list;

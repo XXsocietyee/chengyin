@@ -235,12 +235,12 @@ Component({
       C.req(claimApi, { routeSessionId: info.routeSessionId }, true).then(r => {
         if (this._gone || this.data.info.runKey !== info.runKey) return;
         this.setData({ busy: false });
-        if (this.data.treeMode && r._err === undefined && r.alreadyEntered) { this.setData({ code: '已参加' }); toast('你已参加过千元抽奖，每人一次'); return; }
+        if (this.data.treeMode && r._err === undefined && r.alreadyEntered) { this.setData({ code: '已参加' }); toast('你已领过抽奖凭证，每人一次'); return; }
         if (r._err !== undefined || !r.code || String(r.routeSessionId) !== String(info.routeSessionId) || String(r.topicId) !== String(info.topicId)) {
-          toast(r._err || (this.data.treeMode ? '抽奖登记暂未成功，请稍后重试' : '领取码暂未取到，请稍后重试'));
+          toast(r._err || (this.data.treeMode ? '凭证暂未取到，请稍后重试' : '领取码暂未取到，请稍后重试'));
           return;
         }
-        if (this.data.treeMode) toast('已参加千元抽奖，1 月 3 日后开奖');
+        if (this.data.treeMode) toast('凭证已生成，截图本页私信小红书「城瘾」');
         this.setData({ code: r.code, redeemed: r.redeemed === true });
       });
     },

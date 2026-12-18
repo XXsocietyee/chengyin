@@ -112,7 +112,7 @@
         </view>
         <view class="ce-x__meta"><text>{{meta}}</text><text wx:if="{{km}}">{{km}} 公里</text></view>
       </view>
-      <text wx:if="{{treeMode}}" class="ce-x__rule">集齐 5 棵、走完全程，即可参加千元抽奖（1 月 3 日后抽出 1 位）</text>
+      <text wx:if="{{treeMode}}" class="ce-x__rule">集齐 5 棵、走完全程，截图圣诞树合集，小红书私信「城瘾」参加千元抽奖（1 月 3 日抽出 1 位）</text>
       <view wx:if="{{locked}}" class="ce-x__go is-locked" aria-disabled="true">
         <view class="ce-x__l"><cy-icon name="lock" size="30" /><text>{{treeMode ? (treeLeft ? '还差 ' + treeLeft + ' 棵' : '正在点亮') : (left ? '还差 ' + left + ' 件' : '正在点亮')}}</text></view>
       </view>
@@ -120,8 +120,8 @@
         <button class="ce-x__go ce-nudge {{pop ? 'is-pop' : ''}}" open-type="share" aria-label="分享给朋友" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">分享给朋友</button>
         <view class="ce-x__row">
           <view class="ce-x__action ce-nudge" catchtap="share" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">保存图片</view>
-          <view wx:if="{{!code}}" class="ce-x__action ce-nudge" catchtap="claim" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '请稍候' : (treeMode ? '参加千元抽奖' : '查看领取码')}}</view>
-          <text wx:else class="ce-receipt" user-select>{{treeMode ? (code === '已参加' ? '已参加千元抽奖' : '已参加抽奖 · 凭证 ' + code) : ((redeemed ? '已领取' : '领取码') + ' ' + code)}}</text>
+          <view wx:if="{{!code}}" class="ce-x__action ce-nudge" catchtap="claim" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{busy ? '请稍候' : (treeMode ? '领取抽奖凭证' : '查看领取码')}}</view>
+          <text wx:else class="ce-receipt" user-select>{{treeMode ? (code === '已参加' ? '你已领过抽奖凭证（每人一次）' : '抽奖凭证 ' + code + ' · 截图本页，小红书私信「城瘾」') : ((redeemed ? '已领取' : '领取码') + ' ' + code)}}</text>
         </view>
       </block>
       <view class="ce-x__done ce-nudge" catchtap="closeGift" aria-role="button" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80">{{code || locked ? '知道了' : (treeMode ? '稍后再说' : '先不领')}}</view>
