@@ -61,7 +61,7 @@ and `repeat_signup_v1`); `DataRetentionCleanupTask` (diagnostics retention); the
 
 ## Tests
 
-- #416 unit tests: `AnalyticsAttributionTest`, `PlatformMetricsServiceImplTest`, `PlatformMetricsControllerTest`, plus
+- #416 unit tests: `AnalyticsAttributionTest`, `AnalyticsQuestifyMetricsTest`, `PlatformMetricsControllerTest`, plus
   new cases in `ApiAnalyticsControllerTest`, `AnalyticsEventServiceImplTest` and `NpcFeatureFlagsTest`.
   Real-MySQL IT: `PlatformMetricsViewsMySqlIT`. It runs both migrations against the production baseline DDL and covers
   test-account exclusion (including retroactive marks), multi-seat orders, full-refund invalidation, free orders,

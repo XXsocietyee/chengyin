@@ -47,4 +47,21 @@ public interface BizFunnelDailyMapper {
             @Param("from") Date from, @Param("to") Date to, @Param("byDay") boolean byDay);
 
     List<Map<String, Object>> selectRouteVisitorUndatedCompletions(@Param("topicId") Long topicId);
+
+    // ===== be-platform B06 Questify 指标(只读 v_qm_* 视图) =====
+
+    /** 当前被排除(测试/内部)的会员数,按类型分组:account_type, member_count。 */
+    List<Map<String, Object>> countQmExcludedMembers();
+
+    /** 二报成熟队列;[from, toExclusive) 为 cohort_date 范围(yyyy-MM-dd)。 */
+    List<Map<String, Object>> selectQmSecondSignupCohorts(@Param("from") String from,
+                                                         @Param("toExclusive") String toExclusive);
+
+    /** 二次完赛成熟队列;同上。 */
+    List<Map<String, Object>> selectQmSecondCompletionCohorts(@Param("from") String from,
+                                                             @Param("toExclusive") String toExclusive);
+
+    /** 窗口内真实开局 / 完赛 / 退款(已审核通过)按日计数:stat_date, metric, fact_count, member_count。 */
+    List<Map<String, Object>> selectQmDailyFacts(@Param("from") String from,
+                                                 @Param("toExclusive") String toExclusive);
 }

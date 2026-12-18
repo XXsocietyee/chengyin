@@ -1,12 +1,5 @@
-package com.chengyinhub.business.service.impl;
+package com.chengyinhub.business.service.support;
 
-import com.chengyinhub.business.mapper.PlatformMetricsMapper;
-import com.chengyinhub.business.service.IPlatformMetricsService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -18,87 +11,23 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * be-platform B06 指标汇总。所有数都来自 v_qm_* 视图(服务端事实、已排除测试/内部账号);
- * 本类只做窗口切片与透视,不另写口径。公式见 docs/questify-2026/METRICS.md。
+ * be-platform B06:Questify 指标(questify_metrics_v1)报表的纯透视函数,无 IO。
+ * 数据全部来自 v_qm_* 视图(服务端事实、已排除测试/内部账号);这里只做窗口切片与透视,不另写口径。
+ * 公式见 docs/questify-2026/METRICS.md。
  */
-@Service
-public class PlatformMetricsServiceImpl implements IPlatformMetricsService {
-    static final List<Integer> WINDOWS = List.of(7, 28, 56);
-    static final String TIME_ZONE = "Asia/Shanghai";
+public final class QuestifyMetricsReport {
+    public static final String METRIC_VERSION = "questify_metrics_v1";
+    public static final String TIME_ZONE = "Asia/Shanghai";
+    public static final List<Integer> WINDOWS = List.of(7, 28, 56);
 
-    @Autowired
-    private PlatformMetricsMapper platformMetricsMapper;
+    public static final int ACCOUNT_REAL = 0;
+    public static final int ACCOUNT_TEST = 1;
+    public static final int ACCOUNT_INTERNAL = 2;
 
-    /** 数据截止时刻;单测替换为固定时钟。 */
-    private Clock clock = Clock.systemUTC();
-
-    @Override
-    public boolean isExcludedMember(Long memberId) {
-        if (memberId == null || memberId <= 0) return false;
-        try {
-            Integer type = platformMetricsMapper.selectTestAccountType(memberId);
-            return type != null && type != ACCOUNT_REAL;
-        } catch (RuntimeException unreadable) {
-            // 列尚未落库或读失败:事件快照记 0,视图按会员标记实时排除,不会把测试数据算进指标。
-            return false;
-        }
-    }
-
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public int markTestAccount(Long memberId, int type) {
-        if (memberId == null || memberId <= 0) {
-            throw new IllegalArgumentException("会员ID不合法");
-        }
-        if (type != ACCOUNT_REAL && type != ACCOUNT_TEST && type != ACCOUNT_INTERNAL) {
-            throw new IllegalArgumentException("账号类型只能是 0(真实)/1(测试)/2(内部)");
-        }
-        Integer previous = platformMetricsMapper.selectTestAccountType(memberId);
-        if (previous == null) {
-            throw new IllegalArgumentException("会员不存在");
-        }
-        if (previous != type) {
-            platformMetricsMapper.updateTestAccountType(memberId, type);
-        }
-        return previous;
-    }
-
-    @Override
-    public Map<String, Object> questifyMetrics(LocalDate startDate, LocalDate endDate) {
-        String from = startDate.toString();
-        String toExclusive = endDate.plusDays(1).toString();
-        List<Map<String, Object>> daily;
-        List<Map<String, Object>> signupCohorts;
-        List<Map<String, Object>> completionCohorts;
-        List<Map<String, Object>> excluded;
-        try {
-            daily = platformMetricsMapper.selectDailyFacts(from, toExclusive);
-            signupCohorts = platformMetricsMapper.selectSecondSignupCohorts(from, toExclusive);
-            completionCohorts = platformMetricsMapper.selectSecondCompletionCohorts(from, toExclusive);
-            excluded = platformMetricsMapper.countExcludedMembers();
-        } catch (RuntimeException failure) {
-            throw new IllegalStateException("指标视图读取失败", failure);
-        }
-        if (daily == null || signupCohorts == null || completionCohorts == null || excluded == null) {
-            throw new IllegalStateException("指标视图读取失败");
-        }
-        Instant asOf = clock.instant().truncatedTo(ChronoUnit.SECONDS);
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("metricVersion", METRIC_VERSION);
-        data.put("asOf", asOf.toString());
-        data.put("timeZone", TIME_ZONE);
-        data.put("startDate", startDate.toString());
-        data.put("endDate", endDate.toString());
-        data.put("isTest", false);
-        data.put("daily", pivotDaily(daily));
-        data.put("secondSignup", cohortBlock(signupCohorts, true, startDate, endDate, asOf));
-        data.put("secondCompletion", cohortBlock(completionCohorts, false, startDate, endDate, asOf));
-        data.put("exclusions", exclusions(excluded));
-        return data;
-    }
+    private QuestifyMetricsReport() { }
 
     /** 按日透视真实开局 / 完赛 / 退款;查询成功但无事实的日子不出行(真空),不补 0 行。 */
-    static List<Map<String, Object>> pivotDaily(List<Map<String, Object>> facts) {
+    public static List<Map<String, Object>> pivotDaily(List<Map<String, Object>> facts) {
         Map<String, Map<String, Object>> rows = new TreeMap<>();
         for (Map<String, Object> fact : facts) {
             String statDate = String.valueOf(column(fact, "stat_date"));
@@ -130,7 +59,7 @@ public class PlatformMetricsServiceImpl implements IPlatformMetricsService {
      * 某窗口的成熟 cohort 日 = cohort_date + days + 1 天 ≤ 截止时刻(与视图同一判据)。
      * 分母为 0 ⇒ 无成熟样本(rate=null),不是 0%。
      */
-    static Map<String, Object> cohortBlock(List<Map<String, Object>> rows, boolean withPricing,
+    public static Map<String, Object> cohortBlock(List<Map<String, Object>> rows, boolean withPricing,
                                            LocalDate startDate, LocalDate endDate, Instant asOf) {
         List<Map<String, Object>> cohorts = new ArrayList<>();
         Map<Integer, long[]> totals = new TreeMap<>();
@@ -181,7 +110,7 @@ public class PlatformMetricsServiceImpl implements IPlatformMetricsService {
         return block;
     }
 
-    static Map<String, Object> exclusions(List<Map<String, Object>> rows) {
+    public static Map<String, Object> exclusions(List<Map<String, Object>> rows) {
         long test = 0;
         long internal = 0;
         for (Map<String, Object> row : rows) {

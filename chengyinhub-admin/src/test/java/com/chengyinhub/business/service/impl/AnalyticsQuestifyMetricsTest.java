@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.impl;
 
-import com.chengyinhub.business.mapper.PlatformMetricsMapper;
+import com.chengyinhub.business.mapper.BizFunnelDailyMapper;
+import com.chengyinhub.business.mapper.UmsMemberMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -27,17 +28,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-class PlatformMetricsServiceImplTest {
-    private PlatformMetricsMapper mapper;
-    private PlatformMetricsServiceImpl service;
+/** be-platform B06:AnalyticsEventServiceImpl 的 Questify 指标汇总与测试账号标记。 */
+class AnalyticsQuestifyMetricsTest {
+    private BizFunnelDailyMapper funnel;
+    private UmsMemberMapper members;
+    private AnalyticsEventServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        mapper = mock(PlatformMetricsMapper.class);
-        service = new PlatformMetricsServiceImpl();
-        ReflectionTestUtils.setField(service, "platformMetricsMapper", mapper);
+        funnel = mock(BizFunnelDailyMapper.class);
+        members = mock(UmsMemberMapper.class);
+        service = new AnalyticsEventServiceImpl();
+        ReflectionTestUtils.setField(service, "bizFunnelDailyMapper", funnel);
+        ReflectionTestUtils.setField(service, "umsMemberMapper", members);
         // 2026-03-01 04:00 UTC = 2026-03-01 12:00 Asia/Shanghai
-        ReflectionTestUtils.setField(service, "clock",
+        ReflectionTestUtils.setField(service, "metricsClock",
                 Clock.fixed(Instant.parse("2026-03-01T04:00:00Z"), ZoneOffset.UTC));
     }
 
@@ -49,9 +54,9 @@ class PlatformMetricsServiceImplTest {
 
     @Test
     void excludedMemberReadsFlagAndFailsOpenToViewExclusion() {
-        when(mapper.selectTestAccountType(1L)).thenReturn(1);
-        when(mapper.selectTestAccountType(2L)).thenReturn(0);
-        when(mapper.selectTestAccountType(3L)).thenThrow(new RuntimeException("Unknown column"));
+        when(members.selectTestAccountType(1L)).thenReturn(1);
+        when(members.selectTestAccountType(2L)).thenReturn(0);
+        when(members.selectTestAccountType(3L)).thenThrow(new RuntimeException("Unknown column"));
         assertTrue(service.isExcludedMember(1L));
         assertFalse(service.isExcludedMember(2L));
         assertFalse(service.isExcludedMember(3L));
@@ -62,41 +67,41 @@ class PlatformMetricsServiceImplTest {
     void markTestAccountValidatesAndOnlyWritesOnChange() {
         assertThrows(IllegalArgumentException.class, () -> service.markTestAccount(null, 1));
         assertThrows(IllegalArgumentException.class, () -> service.markTestAccount(5L, 3));
-        when(mapper.selectTestAccountType(9L)).thenReturn(null);
+        when(members.selectTestAccountType(9L)).thenReturn(null);
         assertThrows(IllegalArgumentException.class, () -> service.markTestAccount(9L, 1));
-        verify(mapper, never()).updateTestAccountType(anyLong(), anyInt());
+        verify(members, never()).updateTestAccountType(anyLong(), anyInt());
 
-        when(mapper.selectTestAccountType(7L)).thenReturn(0);
+        when(members.selectTestAccountType(7L)).thenReturn(0);
         assertEquals(0, service.markTestAccount(7L, 2));
-        verify(mapper).updateTestAccountType(7L, 2);
+        verify(members).updateTestAccountType(7L, 2);
 
-        when(mapper.selectTestAccountType(8L)).thenReturn(1);
+        when(members.selectTestAccountType(8L)).thenReturn(1);
         assertEquals(1, service.markTestAccount(8L, 1));
-        verify(mapper, never()).updateTestAccountType(8L, 1);
+        verify(members, never()).updateTestAccountType(8L, 1);
     }
 
     @Test
     void readFailureIsAnErrorNotZero() {
-        when(mapper.selectDailyFacts("2026-01-01", "2026-01-31")).thenThrow(new RuntimeException("view missing"));
+        when(funnel.selectQmDailyFacts("2026-01-01", "2026-01-31")).thenThrow(new RuntimeException("view missing"));
         assertThrows(IllegalStateException.class,
                 () -> service.questifyMetrics(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-30")));
     }
 
     @Test
     void reportCarriesVersionAsOfDailyPivotCohortsAndExclusions() {
-        when(mapper.selectDailyFacts("2026-01-01", "2026-01-11")).thenReturn(List.of(
+        when(funnel.selectQmDailyFacts("2026-01-01", "2026-01-11")).thenReturn(List.of(
                 row("stat_date", Date.valueOf("2026-01-02"), "metric", "real_start", "fact_count", 5L, "member_count", 4L),
                 row("stat_date", Date.valueOf("2026-01-02"), "metric", "completion", "fact_count", 2L, "member_count", 2L),
                 row("STAT_DATE", Date.valueOf("2026-01-03"), "METRIC", "refund", "FACT_COUNT", 1L, "MEMBER_COUNT", 1L)));
-        when(mapper.selectSecondSignupCohorts("2026-01-01", "2026-01-11")).thenReturn(List.of(
+        when(funnel.selectQmSecondSignupCohorts("2026-01-01", "2026-01-11")).thenReturn(List.of(
                 row("cohort_date", Date.valueOf("2026-01-01"), "window_days", 7L, "first_pricing", "PAID",
                         "denominator", 10L, "numerator", new BigDecimal("3")),
                 row("cohort_date", Date.valueOf("2026-01-02"), "window_days", 7L, "first_pricing", "FREE",
                         "denominator", 10L, "numerator", new BigDecimal("1")),
                 row("cohort_date", Date.valueOf("2026-01-01"), "window_days", 28L, "first_pricing", "PAID",
                         "denominator", 10L, "numerator", new BigDecimal("4"))));
-        when(mapper.selectSecondCompletionCohorts("2026-01-01", "2026-01-11")).thenReturn(List.of());
-        when(mapper.countExcludedMembers()).thenReturn(List.of(
+        when(funnel.selectQmSecondCompletionCohorts("2026-01-01", "2026-01-11")).thenReturn(List.of());
+        when(funnel.countQmExcludedMembers()).thenReturn(List.of(
                 row("account_type", 1, "member_count", 3L), row("account_type", 2, "member_count", 2L)));
 
         Map<String, Object> data = service.questifyMetrics(LocalDate.parse("2026-01-01"), LocalDate.parse("2026-01-10"));
@@ -120,11 +125,11 @@ class PlatformMetricsServiceImplTest {
         assertEquals(20L, w7.get("denominator"));
         assertEquals(4L, w7.get("numerator"));
         assertEquals(new BigDecimal("0.2000"), w7.get("rate"));
-        assertEquals(true, w7.get("mature"), "today 2026-03-01 - 8 days >= 2026-01-10, whole range mature");
+        assertEquals(true, w7.get("mature"), "2026-03-01 - 8 天 ≥ 2026-01-10,整段成熟");
         Map<?, ?> w56 = (Map<?, ?>) windows.get(2);
         assertEquals(56, w56.get("days"));
         assertEquals(0L, w56.get("denominator"));
-        assertNull(w56.get("rate"), "no mature sample is unknown, not 0%");
+        assertNull(w56.get("rate"), "无成熟样本是未知,不是 0%");
         assertEquals(false, w56.get("mature"));
         assertEquals(3L, w56.get("matureCohortDays"), "2026-03-01 - 57 天 = 2026-01-03,只有 01-01..01-03 成熟");
         assertEquals(3, ((List<?>) signup.get("cohorts")).size());

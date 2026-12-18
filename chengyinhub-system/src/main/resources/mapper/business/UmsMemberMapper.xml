@@ -473,4 +473,13 @@
         where id = #{id}
     </update>
 
+    <!-- be-platform B06:指标测试/内部账号标记(列由 migration_20261219_platform_metrics.sql 添加) -->
+    <select id="selectTestAccountType" resultType="java.lang.Integer">
+        select test_account_type from ums_member where id = #{memberId}
+    </select>
+
+    <update id="updateTestAccountType">
+        update ums_member set test_account_type = #{type} where id = #{memberId}
+    </update>
+
 </mapper>

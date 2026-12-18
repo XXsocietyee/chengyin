@@ -307,11 +307,11 @@ class AnalyticsEventServiceImplTest {
     @Test
     void flagOnWritesAttributionAndRealAccountSnapshot() {
         ReplayFixture f = new ReplayFixture();
-        com.chengyinhub.business.service.IPlatformMetricsService metrics =
-                mock(com.chengyinhub.business.service.IPlatformMetricsService.class);
-        when(metrics.isExcludedMember(1001L)).thenReturn(false);
+        com.chengyinhub.business.mapper.UmsMemberMapper members =
+                mock(com.chengyinhub.business.mapper.UmsMemberMapper.class);
+        when(members.selectTestAccountType(1001L)).thenReturn(0);
         ReflectionTestUtils.setField(f.service, "platformMetricsFeatureGate", gate(true));
-        ReflectionTestUtils.setField(f.service, "platformMetricsService", metrics);
+        ReflectionTestUtils.setField(f.service, "umsMemberMapper", members);
         AnalyticsBatchDTO batch = attributed(f, "on");
         batch.getEvents().get(0).setEntryChannel("share_link");
 
@@ -329,11 +329,11 @@ class AnalyticsEventServiceImplTest {
     @Test
     void markedAccountOrTestBuildIsSnapshottedAsTestAndClientCannotLaunderIt() {
         ReplayFixture marked = new ReplayFixture();
-        com.chengyinhub.business.service.IPlatformMetricsService metrics =
-                mock(com.chengyinhub.business.service.IPlatformMetricsService.class);
-        when(metrics.isExcludedMember(1001L)).thenReturn(true);
+        com.chengyinhub.business.mapper.UmsMemberMapper members =
+                mock(com.chengyinhub.business.mapper.UmsMemberMapper.class);
+        when(members.selectTestAccountType(1001L)).thenReturn(1);
         ReflectionTestUtils.setField(marked.service, "platformMetricsFeatureGate", gate(true));
-        ReflectionTestUtils.setField(marked.service, "platformMetricsService", metrics);
+        ReflectionTestUtils.setField(marked.service, "umsMemberMapper", members);
         AnalyticsBatchDTO batch = attributed(marked, "marked");
         batch.setTestBuild(false);
         marked.service.recordBatch(1001L, batch);

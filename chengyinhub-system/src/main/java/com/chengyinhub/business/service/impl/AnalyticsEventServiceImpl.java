@@ -65,8 +65,12 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
     @Autowired(required = false)
     private com.chengyinhub.business.service.support.PlatformMetricsFeatureGate platformMetricsFeatureGate;
 
+    /** be-platform B06:测试/内部账号标记读写走 ums_member 的既有 mapper。 */
     @Autowired(required = false)
-    private com.chengyinhub.business.service.IPlatformMetricsService platformMetricsService;
+    private com.chengyinhub.business.mapper.UmsMemberMapper umsMemberMapper;
+
+    /** Questify 指标的截止时刻(UTC);单测替换为固定时钟。 */
+    private Clock metricsClock = Clock.systemUTC();
 
     /** 数据截止时刻；单测替换为固定时钟。 */
     private Clock clock = Clock.system(ANALYTICS_ZONE);
@@ -90,7 +94,7 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
         // 测试快照只增不减:测试包或被标记的账号 ⇒ 1;客户端不能把已标记账号的事件报成真实。
         Integer testSnapshot = !attribution ? null
                 : (Boolean.TRUE.equals(request.getTestBuild())
-                    || (platformMetricsService != null && platformMetricsService.isExcludedMember(memberId))) ? 1 : 0;
+                    || isExcludedMember(memberId)) ? 1 : 0;
         int accepted = 0;
         for (AnalyticsEventDTO item : request.getEvents()) {
             Date occurredAt = item.getOccurredAt() == null ? new Date() : item.getOccurredAt();
@@ -137,6 +141,73 @@ public class AnalyticsEventServiceImpl implements IAnalyticsEventService {
             accepted++;
         }
         return accepted;
+    }
+
+    /** 会员是否被标为测试/内部账号;会员不存在或读失败按 false,事件快照记 0,视图按会员标记实时兜底排除。 */
+    boolean isExcludedMember(Long memberId) {
+        if (memberId == null || memberId <= 0 || umsMemberMapper == null) return false;
+        try {
+            Integer type = umsMemberMapper.selectTestAccountType(memberId);
+            return type != null && type != com.chengyinhub.business.service.support.QuestifyMetricsReport.ACCOUNT_REAL;
+        } catch (RuntimeException unreadable) {
+            return false;
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int markTestAccount(Long memberId, int type) {
+        if (memberId == null || memberId <= 0) {
+            throw new IllegalArgumentException("会员ID不合法");
+        }
+        if (type < com.chengyinhub.business.service.support.QuestifyMetricsReport.ACCOUNT_REAL
+                || type > com.chengyinhub.business.service.support.QuestifyMetricsReport.ACCOUNT_INTERNAL) {
+            throw new IllegalArgumentException("账号类型只能是 0(真实)/1(测试)/2(内部)");
+        }
+        Integer previous = umsMemberMapper.selectTestAccountType(memberId);
+        if (previous == null) {
+            throw new IllegalArgumentException("会员不存在");
+        }
+        if (previous != type) {
+            umsMemberMapper.updateTestAccountType(memberId, type);
+        }
+        return previous;
+    }
+
+    @Override
+    public Map<String, Object> questifyMetrics(LocalDate startDate, LocalDate endDate) {
+        String from = startDate.toString();
+        String toExclusive = endDate.plusDays(1).toString();
+        List<Map<String, Object>> daily;
+        List<Map<String, Object>> signupCohorts;
+        List<Map<String, Object>> completionCohorts;
+        List<Map<String, Object>> excluded;
+        try {
+            daily = bizFunnelDailyMapper.selectQmDailyFacts(from, toExclusive);
+            signupCohorts = bizFunnelDailyMapper.selectQmSecondSignupCohorts(from, toExclusive);
+            completionCohorts = bizFunnelDailyMapper.selectQmSecondCompletionCohorts(from, toExclusive);
+            excluded = bizFunnelDailyMapper.countQmExcludedMembers();
+        } catch (RuntimeException failure) {
+            throw new IllegalStateException("指标视图读取失败", failure);
+        }
+        if (daily == null || signupCohorts == null || completionCohorts == null || excluded == null) {
+            throw new IllegalStateException("指标视图读取失败");
+        }
+        Instant asOf = metricsClock.instant().truncatedTo(ChronoUnit.SECONDS);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("metricVersion", com.chengyinhub.business.service.support.QuestifyMetricsReport.METRIC_VERSION);
+        data.put("asOf", asOf.toString());
+        data.put("timeZone", com.chengyinhub.business.service.support.QuestifyMetricsReport.TIME_ZONE);
+        data.put("startDate", startDate.toString());
+        data.put("endDate", endDate.toString());
+        data.put("isTest", false);
+        data.put("daily", com.chengyinhub.business.service.support.QuestifyMetricsReport.pivotDaily(daily));
+        data.put("secondSignup", com.chengyinhub.business.service.support.QuestifyMetricsReport
+                .cohortBlock(signupCohorts, true, startDate, endDate, asOf));
+        data.put("secondCompletion", com.chengyinhub.business.service.support.QuestifyMetricsReport
+                .cohortBlock(completionCohorts, false, startDate, endDate, asOf));
+        data.put("exclusions", com.chengyinhub.business.service.support.QuestifyMetricsReport.exclusions(excluded));
+        return data;
     }
 
     /** 归因字段已由接口层校验;这里只做同一口径的归一,单条事件的入口渠道覆盖整批默认值。 */

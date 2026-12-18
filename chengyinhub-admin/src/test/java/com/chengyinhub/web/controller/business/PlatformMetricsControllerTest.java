@@ -1,6 +1,6 @@
 package com.chengyinhub.web.controller.business;
 
-import com.chengyinhub.business.service.IPlatformMetricsService;
+import com.chengyinhub.business.service.IAnalyticsEventService;
 import com.chengyinhub.business.service.support.PlatformMetricsFeatureGate;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,16 +21,16 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PlatformMetricsControllerTest {
-    private IPlatformMetricsService service;
+    private IAnalyticsEventService service;
     private PlatformMetricsFeatureGate gate;
     private PlatformMetricsController controller;
 
     @BeforeEach
     void setUp() {
-        service = mock(IPlatformMetricsService.class);
+        service = mock(IAnalyticsEventService.class);
         gate = mock(PlatformMetricsFeatureGate.class);
         controller = new PlatformMetricsController();
-        ReflectionTestUtils.setField(controller, "platformMetricsService", service);
+        ReflectionTestUtils.setField(controller, "analyticsEventService", service);
         ReflectionTestUtils.setField(controller, "platformMetricsFeatureGate", gate);
         ReflectionTestUtils.setField(controller, "clock",
                 Clock.fixed(Instant.parse("2026-12-18T04:00:00Z"), ZoneId.of("Asia/Shanghai")));

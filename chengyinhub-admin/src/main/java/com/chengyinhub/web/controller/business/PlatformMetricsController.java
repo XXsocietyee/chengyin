@@ -1,6 +1,6 @@
 package com.chengyinhub.web.controller.business;
 
-import com.chengyinhub.business.service.IPlatformMetricsService;
+import com.chengyinhub.business.service.IAnalyticsEventService;
 import com.chengyinhub.business.service.support.PlatformMetricsFeatureGate;
 import com.chengyinhub.common.annotation.Log;
 import com.chengyinhub.common.core.controller.BaseController;
@@ -35,7 +35,7 @@ public class PlatformMetricsController extends BaseController {
     static final String DISABLED = "平台指标未开启";
 
     @Autowired
-    private IPlatformMetricsService platformMetricsService;
+    private IAnalyticsEventService analyticsEventService;
 
     @Autowired
     private PlatformMetricsFeatureGate platformMetricsFeatureGate;
@@ -55,7 +55,7 @@ public class PlatformMetricsController extends BaseController {
         }
         LocalDate[] range = (LocalDate[]) window;
         try {
-            return success(platformMetricsService.questifyMetrics(range[0], range[1]));
+            return success(analyticsEventService.questifyMetrics(range[0], range[1]));
         } catch (IllegalStateException unavailable) {
             // 视图读不到 ⇒ 明确报错;不得把未知数据当成 0 展示。
             return error(unavailable.getMessage());
@@ -76,7 +76,7 @@ public class PlatformMetricsController extends BaseController {
             return error("参数不合法:memberId 必填,type 只能是 0/1/2");
         }
         try {
-            int previous = platformMetricsService.markTestAccount(memberId, type.intValue());
+            int previous = analyticsEventService.markTestAccount(memberId, type.intValue());
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("memberId", memberId);
             data.put("previousType", previous);
