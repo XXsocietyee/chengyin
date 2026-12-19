@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "dependencies": {
+    "20261219_platform_metrics": ["p3_platform_foundation", "zz_20260921_historical_schema_forward_fix", "20260823_topic_route_graph", "p3_phase_c_web_rules_refund", "refund_manual_fallback_20260714"],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "20261118_family_ticket": ["perk_ledger_20260716"],

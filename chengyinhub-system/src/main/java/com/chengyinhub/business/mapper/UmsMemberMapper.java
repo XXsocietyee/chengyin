@@ -223,4 +223,10 @@ public interface UmsMemberMapper
     /** 昵称按数据库唯一键同口径（trim + 大小写不敏感）检查；excludeMemberId 用于本人改资料。 */
     int countActiveNickname(@Param("nickname") String nickname,
                             @Param("excludeMemberId") Long excludeMemberId);
+
+    /** be-platform B06:会员的指标排除标记(0真实 1测试 2内部);会员不存在返回 null。 */
+    Integer selectTestAccountType(@Param("memberId") Long memberId);
+
+    /** be-platform B06:只改 test_account_type 一列;返回受影响行数。 */
+    int updateTestAccountType(@Param("memberId") Long memberId, @Param("type") int type);
 }

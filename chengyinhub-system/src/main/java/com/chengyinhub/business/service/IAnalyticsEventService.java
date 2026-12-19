@@ -36,4 +36,17 @@ public interface IAnalyticsEventService {
 
     /** 同一份报告的 CSV（UTF-8 BOM），内容与 {@link #routeVisitorReport} 完全同源。 */
     String routeVisitorReportCsv(Long topicId, LocalDate startDate, LocalDate endDate);
+
+    /**
+     * be-platform B06:设置会员的指标排除标记。type 只允许 0 真实 / 1 测试 / 2 内部;会员不存在抛 {@link IllegalArgumentException}。
+     *
+     * @return 标记前的值
+     */
+    int markTestAccount(Long memberId, int type);
+
+    /**
+     * be-platform B06:Questify 指标(questify_metrics_v1)汇总,窗口 [startDate, endDate] 含首尾,按库时区自然日。
+     * 读取失败抛 {@link IllegalStateException},调用方报错,不得展示成 0。
+     */
+    Map<String, Object> questifyMetrics(LocalDate startDate, LocalDate endDate);
 }

@@ -136,4 +136,66 @@ public class BizEventLog extends BaseEntity {
     public void setOccurredAt(Date occurredAt) {
         this.occurredAt = occurredAt;
     }
+
+    // be-platform B06 归因字段(可选;feature.flag.platformMetrics 打开时才落库)。
+    /** 客户端平台 */
+    private String platform;
+    /** 客户端版本号 */
+    private String appVersion;
+    /** 发行区域 */
+    private String region;
+    /** 内容修订号 */
+    private Integer revisionNo;
+    /** 入口渠道码 */
+    private String entryChannel;
+    /** 写入时快照:1=测试/内部账号或测试包 */
+    private Integer isTestAccount;
+
+    public String getPlatform() {
+        return platform;
+    }
+
+    public void setPlatform(String platform) {
+        this.platform = platform;
+    }
+
+    public String getAppVersion() {
+        return appVersion;
+    }
+
+    public void setAppVersion(String appVersion) {
+        this.appVersion = appVersion;
+    }
+
+    public String getRegion() {
+        return region;
+    }
+
+    public void setRegion(String region) {
+        this.region = region;
+    }
+
+    public Integer getRevisionNo() {
+        return revisionNo;
+    }
+
+    public void setRevisionNo(Integer revisionNo) {
+        this.revisionNo = revisionNo;
+    }
+
+    public String getEntryChannel() {
+        return entryChannel;
+    }
+
+    public void setEntryChannel(String entryChannel) {
+        this.entryChannel = entryChannel;
+    }
+
+    public Integer getIsTestAccount() {
+        return isTestAccount;
+    }
+
+    public void setIsTestAccount(Integer isTestAccount) {
+        this.isTestAccount = isTestAccount;
+    }
 }

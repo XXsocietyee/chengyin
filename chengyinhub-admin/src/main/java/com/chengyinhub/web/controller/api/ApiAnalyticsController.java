@@ -3,6 +3,7 @@ package com.chengyinhub.web.controller.api;
 import com.chengyinhub.business.domain.dto.AnalyticsBatchDTO;
 import com.chengyinhub.business.domain.dto.AnalyticsEventDTO;
 import com.chengyinhub.business.service.IAnalyticsEventService;
+import com.chengyinhub.business.service.support.AnalyticsAttribution;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.annotation.RateLimiter;
@@ -230,12 +231,30 @@ public class ApiAnalyticsController extends BaseController {
         if (request.getEvents().size() > MAX_BATCH_SIZE) {
             return "单次最多上报50条事件";
         }
+        // be-platform B06 归因字段:可选,非法整批拒绝;归一后写回请求,服务层不再二次判断。
+        request.setPlatform(AnalyticsAttribution.normalizePlatform(request.getPlatform()));
+        request.setAppVersion(AnalyticsAttribution.normalizeAppVersion(request.getAppVersion()));
+        request.setRegion(AnalyticsAttribution.normalizeRegion(request.getRegion()));
+        request.setEntryChannel(AnalyticsAttribution.normalizeEntryChannel(request.getEntryChannel()));
+        String attributionError = AnalyticsAttribution.validate(request.getPlatform(), request.getAppVersion(),
+                request.getRegion(), request.getEntryChannel());
+        if (attributionError != null) {
+            return attributionError;
+        }
         for (AnalyticsEventDTO item : request.getEvents()) {
             if (item == null || StringUtils.isBlank(item.getEventName())) {
                 return "事件名称不能为空";
             }
             if (!ALLOWED_EVENTS.contains(item.getEventName())) {
                 return "不支持的埋点事件：" + item.getEventName();
+            }
+            item.setEntryChannel(AnalyticsAttribution.normalizeEntryChannel(item.getEntryChannel()));
+            String itemAttributionError = AnalyticsAttribution.validate(null, null, null, item.getEntryChannel());
+            if (itemAttributionError == null) {
+                itemAttributionError = AnalyticsAttribution.validateRevisionNo(item.getRevisionNo());
+            }
+            if (itemAttributionError != null) {
+                return itemAttributionError;
             }
             if (StringUtils.isBlank(item.getIdempotencyKey())) {
                 return item.getEventName().startsWith("community_post_")
