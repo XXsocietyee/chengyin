@@ -53,7 +53,25 @@ Notes per feature:
 
 ## 3. CI status
 
-_Updated at the end of the run; see §3a below._
+Final state at 02:55 UTC (GitHub CI, `ci.yml` + Funds MySQL IT). All four PRs are drafts with no merge conflict; "blocked" only
+because they are drafts awaiting review.
+
+| PR | Head | Result | Notes |
+|---|---|---|---|
+| #438 support-tickets | `eeeacdcd` | **green** (31 success, 3 skipped) | Backend tests (incl. `CmsSupportTicketReadTest`, `ApiSupportTicketReadControllerTest`, `NpcFeatureFlagsTest`), Fast gates incl. architecture, migration safety/layout, secret scan, mini, Funds IT |
+| #440 usage-records | `016aaa1a` | **green** (31 / 3) | Backend tests incl. `ConsentUsageRecordReadTest`, `ApiComplianceUsageRecordsControllerTest` |
+| #441 club-notify-level | `3f53fba4` | green **except the architecture owner step** | Backend tests (incl. `ClubNotifyDefaultServiceTest`, `ApiClubNotifyLevelControllerTest`), migration safety/layout, mini, Funds IT green. Fast gates red only on `NEW_UNOWNED_BOUNDARY` for the 3 new classes (reproduced with pinned verifier `bf2c50fa`; nothing else found), and "Mini program static checks" is red only because it rolls up `fast_gates`. Proposed `owners.json` entries are in the PR body and a PR comment. |
+| #442 map-public-layers | `d3935a50` | **green** (31 / 3) | Backend tests incl. `ApiMapPublicLayersTest`, `ApiMapControllerSecurityContractTest` |
+
+What failed during the run and how it was handled:
+
+- **Migration safety gate** on #438 / #440 first heads: the PR bodies lacked a 「## 影响分类」 section with ③. Bodies were fixed;
+  the gate reads the body from the push event, so it re-ran green on the next real commit (bad-input responses moved from 500 to 400 to
+  match the other two features).
+- **Funds MySQL IT** on #438 first head: Maven Central returned "absent" for the Spring Boot / Jackson BOMs (same commit graph passed on
+  #440 minutes later). One re-run: green.
+- **Mini impacted tests** shard 4 on #441 and shard 3 on #440: `actions/checkout` timed out reaching github.com (300 s), before any
+  test ran. One re-run each: green.
 
 ## 4. Rows not built, and why
 
