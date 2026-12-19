@@ -293,6 +293,7 @@ public class MerchantAggregateReadServiceImpl implements IMerchantAggregateReadS
         item.put("topicId", invite.getTopicId());
         item.put("partnerType", partner.type);
         item.put("status", invite.getStatus());
+        item.put("state", com.chengyinhub.business.domain.CoopInviteState.nameOf(invite.getStatus()));
 
         Map<String, Object> contact = new LinkedHashMap<>();
         if ("merchant".equals(partner.type)) {

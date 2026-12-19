@@ -81,7 +81,8 @@ public class CoopInviteServiceImpl implements ICoopInviteService {
 
 
     private static final Logger logger = LoggerFactory.getLogger(CoopInviteServiceImpl.class);
-    private static final long PENDING_INVITE_TTL_MILLIS = 48L * 60L * 60L * 1000L;
+    /** 业主 2026-12-19 #44:待确认邀约 72h 过期(原 48h)。与 CoopInviteMapper.xml / CoopInviteRequestReceiptMapper.xml 的 INTERVAL 72 HOUR 同值。 */
+    public static final long PENDING_INVITE_TTL_MILLIS = com.chengyinhub.business.domain.CoopInviteState.PENDING_TTL_HOURS * 60L * 60L * 1000L;
 
     @Autowired
     private CoopInviteMapper coopInviteMapper;
@@ -896,6 +897,7 @@ public class CoopInviteServiceImpl implements ICoopInviteService {
         row.put("topicId", invite.getTopicId());
         row.put("nodeId", invite.getNodeId());
         row.put("status", invite.getStatus());
+        row.put("state", com.chengyinhub.business.domain.CoopInviteState.nameOf(invite.getStatus()));
         row.put("message", invite.getMessage());
         row.put("handleReason", invite.getHandleReason());
         row.put("expireTime", invite.getExpireTime());
