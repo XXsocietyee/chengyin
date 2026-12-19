@@ -185,6 +185,9 @@ MYBATIS_ITS=(
   # BE-13 交付元数据:真 mapper XML 读 cms_topic_template_meta / 章节投入 / topic_sale_snapshot,
   #   并证明商家节点数据层可见性闸仍把未审节点挡在公开交付摘要之外。不点名 = CI 永远跑不到这条边界。
   TopicDeliveryMetadataMySqlIT
+  # 城市大富翁(决策 #60):真 migration + 测试种子 + 真 mapper XML + 真事务代理,覆盖租金/风化/色组/d20/收购/
+  #   赛季/过路费/路线/反小号/位置速度守卫/幂等与并发账本。类上门控 CHENGYIN_MYBATIS_IT=1。
+  MonopolyGameMySqlIT
 )
 IFS=, ; IT_LIST="${MYBATIS_ITS[*]}" ; unset IFS
 # ⚠️ 必须带 -am:上面那句 `mvn clean test` 不 install 兄弟模块,

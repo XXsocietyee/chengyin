@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.monopoly.MonopolySeasonMapper">
+
+    <sql id="seasonCols">
+        id AS id, season_no AS seasonNo, starts_at AS startsAt, ends_at AS endsAt, status AS status, settled_at AS settledAt
+    </sql>
+
+    <select id="selectActiveSeason" resultType="com.chengyinhub.business.domain.monopoly.MonopolySeason">
+        SELECT <include refid="seasonCols"/> FROM monopoly_season WHERE status = 'ACTIVE' ORDER BY season_no DESC LIMIT 1
+    </select>
+
+    <select id="selectLatestSeason" resultType="com.chengyinhub.business.domain.monopoly.MonopolySeason">
+        SELECT <include refid="seasonCols"/> FROM monopoly_season ORDER BY season_no DESC LIMIT 1
+    </select>
+
+    <select id="selectSeasonForUpdate" resultType="com.chengyinhub.business.domain.monopoly.MonopolySeason"
+            useCache="false" flushCache="true">
+        SELECT <include refid="seasonCols"/> FROM monopoly_season WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insertSeason" parameterType="com.chengyinhub.business.domain.monopoly.MonopolySeason"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO monopoly_season(season_no, starts_at, ends_at, status)
+        VALUES (#{seasonNo}, #{startsAt}, #{endsAt}, 'ACTIVE')
+    </insert>
+
+    <update id="markSettled">
+        UPDATE monopoly_season SET status = 'SETTLED', settled_at = #{at} WHERE id = #{id} AND status = 'ACTIVE'
+    </update>
+
+    <insert id="insertResultIgnore">
+        INSERT IGNORE INTO monopoly_season_result(season_id, member_id, shops_held, sets_completed, reputation_level,
+                                                  goals_met, prize_coins)
+        VALUES (#{seasonId}, #{memberId}, #{shopsHeld}, #{setsCompleted}, #{reputationLevel}, #{goalsMet}, #{prizeCoins})
+    </insert>
+
+    <insert id="insertTollIgnore">
+        INSERT IGNORE INTO monopoly_city_toll(member_id, week_code, shops_count, amount_due, amount_paid)
+        VALUES (#{memberId}, #{weekCode}, #{shopsCount}, #{amountDue}, #{amountPaid})
+    </insert>
+
+    <select id="selectTolls" resultType="java.util.LinkedHashMap">
+        SELECT week_code AS weekCode, shops_count AS shopsCount, amount_due AS amountDue, amount_paid AS amountPaid,
+               create_time AS createTime
+        FROM monopoly_city_toll WHERE member_id = #{memberId} ORDER BY week_code DESC LIMIT #{limit}
+    </select>
+</mapper>

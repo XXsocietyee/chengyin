@@ -191,6 +191,9 @@ EXPLICIT_AUXILIARY_SQL = {
     # GameplayReskinMySqlIT独占库：复用真实票/场次DDL补商业策略依赖，不属于生产迁移。
     "chengyinhub-admin/src/test/resources/it-schema/gameplay-reskin-commercial-it-schema.sql":
         "TEST_FIXTURE",
+    # 城市大富翁(决策 #60):测试 VPS 测试库与 MonopolyGameMySqlIT 用的上海一个街区种子,生产不执行。
+    "chengyinhub-admin/src/test/resources/it-schema/city-monopoly-shanghai-seed.sql":
+        "TEST_FIXTURE",
     # 发布迁移包的只读预检：与 chengyinhub-admin/sql/_precheck_* 同档 —— 全是 SELECT，runner 不执行、不进台账；
     # 由 ci/release_migration_rehearsal.py 逐句校验只含 SELECT 并在一次性 MySQL 上回读。
     "docs/delivery/release-closeout-20261022/release-migration-precheck.sql": "AUXILIARY_NOT_EXECUTED",

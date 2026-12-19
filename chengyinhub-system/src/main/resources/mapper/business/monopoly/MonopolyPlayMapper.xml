@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.monopoly.MonopolyPlayMapper">
+
+    <sql id="fixCols">
+        id AS id, member_id AS memberId, shop_id AS shopId, shop_lat AS shopLat, shop_lng AS shopLng,
+        distance_m AS distanceM, accuracy_m AS accuracyM, accepted AS accepted, reason_code AS reasonCode,
+        device_id AS deviceId, create_time AS createTime
+    </sql>
+
+    <insert id="insertVisit" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyVisit"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_visit(member_id, shop_id, holder_member_id, kind, visit_no, rent_paid, reputation_gain,
+                                   photo_url, anonymous, visit_date, create_time)
+        VALUES (#{memberId}, #{shopId}, #{holderMemberId}, #{kind}, #{visitNo}, #{rentPaid}, #{reputationGain},
+                #{photoUrl}, #{anonymous}, #{visitDate}, #{createTime})
+    </insert>
+
+    <select id="countVisits" resultType="int">
+        SELECT COUNT(*) FROM monopoly_visit WHERE member_id = #{memberId} AND shop_id = #{shopId} AND kind = #{kind}
+    </select>
+
+    <select id="selectCheckinCounts" resultType="java.util.LinkedHashMap">
+        SELECT shop_id AS shopId, COUNT(*) AS cnt FROM monopoly_visit
+        WHERE member_id = #{memberId} AND kind = 'CHECKIN' AND shop_id IN
+        <foreach collection="shopIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+        GROUP BY shop_id
+    </select>
+
+    <select id="countVisitOn" resultType="int">
+        SELECT COUNT(*) FROM monopoly_visit
+        WHERE member_id = #{memberId} AND shop_id = #{shopId} AND kind = #{kind} AND visit_date = #{day}
+    </select>
+
+    <select id="selectMarksOnHolder" resultType="java.util.LinkedHashMap">
+        SELECT v.id AS visitId, v.shop_id AS shopId, s.name AS shopName,
+               CASE WHEN v.anonymous = 1 THEN NULL ELSE v.member_id END AS visitorMemberId,
+               v.anonymous AS anonymous, v.rent_paid AS rentPaid, v.visit_date AS visitDate
+        FROM monopoly_visit v JOIN monopoly_shop s ON s.id = v.shop_id
+        WHERE v.holder_member_id = #{holderId} AND v.kind = 'CHECKIN'
+        ORDER BY v.id DESC LIMIT #{limit}
+    </select>
+
+    <insert id="insertDeed" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyDeed"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_deed(member_id, shop_id, visit_id, district_id, category, shop_name, photo_url, visit_no)
+        VALUES (#{memberId}, #{shopId}, #{visitId}, #{districtId}, #{category}, #{shopName}, #{photoUrl}, #{visitNo})
+    </insert>
+
+    <select id="selectDeeds" resultType="com.chengyinhub.business.domain.monopoly.MonopolyDeed">
+        SELECT id AS id, member_id AS memberId, shop_id AS shopId, visit_id AS visitId, district_id AS districtId,
+               category AS category, shop_name AS shopName, photo_url AS photoUrl, visit_no AS visitNo,
+               create_time AS createTime
+        FROM monopoly_deed WHERE member_id = #{memberId} ORDER BY district_id, id
+    </select>
+
+    <insert id="insertPresence" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyPresence"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_presence(member_id, shop_id, kind, status, started_at)
+        VALUES (#{memberId}, #{shopId}, #{kind}, 'OPEN', #{startedAt})
+    </insert>
+
+    <select id="selectOpenPresence" resultType="com.chengyinhub.business.domain.monopoly.MonopolyPresence">
+        SELECT id AS id, member_id AS memberId, shop_id AS shopId, kind AS kind, status AS status,
+               started_at AS startedAt, done_at AS doneAt
+        FROM monopoly_presence
+        WHERE member_id = #{memberId} AND shop_id = #{shopId} AND kind = #{kind} AND status = 'OPEN'
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <update id="closePresences">
+        UPDATE monopoly_presence SET status = #{status}, done_at = #{at}
+        WHERE member_id = #{memberId} AND shop_id = #{shopId} AND kind = #{kind} AND status = 'OPEN'
+    </update>
+
+    <insert id="insertFix" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyFix"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_location_fix(member_id, shop_id, shop_lat, shop_lng, distance_m, accuracy_m, accepted,
+                                          reason_code, device_id, create_time)
+        VALUES (#{memberId}, #{shopId}, #{shopLat}, #{shopLng}, #{distanceM}, #{accuracyM}, #{accepted},
+                #{reasonCode}, #{deviceId}, #{createTime})
+    </insert>
+
+    <!-- 节流参照:被评估过的判定(放行或速度/窗口拒绝);节流拒绝本身与围栏外不算。 -->
+    <select id="selectLastEvaluatedFix" resultType="com.chengyinhub.business.domain.monopoly.MonopolyFix">
+        SELECT <include refid="fixCols"/> FROM monopoly_location_fix
+        WHERE member_id = #{memberId} AND (accepted = 1 OR reason_code IN ('ARRIVE_GUARD_SPEED', 'ARRIVE_GUARD_WINDOW_DISTANCE'))
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="selectLastAcceptedFix" resultType="com.chengyinhub.business.domain.monopoly.MonopolyFix">
+        SELECT <include refid="fixCols"/> FROM monopoly_location_fix
+        WHERE member_id = #{memberId} AND accepted = 1 ORDER BY id DESC LIMIT 1
+    </select>
+
+    <select id="selectAcceptedFixesSince" resultType="com.chengyinhub.business.domain.monopoly.MonopolyFix">
+        SELECT <include refid="fixCols"/> FROM monopoly_location_fix
+        WHERE member_id = #{memberId} AND accepted = 1 AND create_time &gt;= #{since} ORDER BY id
+    </select>
+
+    <select id="countDeviceLink" resultType="int">
+        SELECT COUNT(*) FROM monopoly_device_link WHERE device_id = #{deviceId} AND member_id = #{memberId}
+    </select>
+
+    <select id="countDeviceMembersSince" resultType="int">
+        SELECT COUNT(*) FROM monopoly_device_link WHERE device_id = #{deviceId} AND last_seen &gt;= #{since}
+    </select>
+
+    <insert id="upsertDeviceLink">
+        INSERT INTO monopoly_device_link(device_id, member_id, first_seen, last_seen)
+        VALUES (#{deviceId}, #{memberId}, #{now}, #{now})
+        ON DUPLICATE KEY UPDATE last_seen = #{now}
+    </insert>
+
+    <select id="countSharedDevices" resultType="int">
+        SELECT COUNT(*) FROM monopoly_device_link a JOIN monopoly_device_link b ON a.device_id = b.device_id
+        WHERE a.member_id = #{a} AND b.member_id = #{b}
+    </select>
+
+    <select id="selectRoute" resultType="com.chengyinhub.business.domain.monopoly.MonopolyRoute">
+        SELECT member_id AS memberId, route_date AS routeDate, own_shop_id AS ownShopId, rival_shop_id AS rivalShopId,
+               empty_shop_id AS emptyShopId, own_done AS ownDone, rival_done AS rivalDone, empty_done AS emptyDone,
+               bonus_granted AS bonusGranted
+        FROM monopoly_daily_route WHERE member_id = #{memberId} AND route_date = #{day}
+    </select>
+
+    <insert id="insertRouteIgnore" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyRoute">
+        INSERT IGNORE INTO monopoly_daily_route(member_id, route_date, own_shop_id, rival_shop_id, empty_shop_id)
+        VALUES (#{memberId}, #{routeDate}, #{ownShopId}, #{rivalShopId}, #{emptyShopId})
+    </insert>
+
+    <update id="markRouteDone">
+        UPDATE monopoly_daily_route SET
+        <choose>
+            <when test="slot == 'OWN'">own_done = 1</when>
+            <when test="slot == 'RIVAL'">rival_done = 1</when>
+            <otherwise>empty_done = 1</otherwise>
+        </choose>
+        WHERE member_id = #{memberId} AND route_date = #{day}
+    </update>
+
+    <update id="markRouteBonus">
+        UPDATE monopoly_daily_route SET bonus_granted = 1
+        WHERE member_id = #{memberId} AND route_date = #{day} AND bonus_granted = 0
+          AND own_done = 1 AND rival_done = 1 AND empty_done = 1
+    </update>
+
+    <select id="countChanceDraws" resultType="int">
+        SELECT COUNT(*) FROM monopoly_chance_draw WHERE member_id = #{memberId} AND draw_date = #{day}
+    </select>
+
+    <insert id="insertChanceDraw">
+        INSERT INTO monopoly_chance_draw(member_id, draw_date, draw_no, card_code, reward)
+        VALUES (#{memberId}, #{day}, #{drawNo}, #{cardCode}, #{reward})
+    </insert>
+</mapper>

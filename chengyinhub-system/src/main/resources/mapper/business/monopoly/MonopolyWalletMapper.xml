@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.monopoly.MonopolyWalletMapper">
+
+    <sql id="walletCols">
+        member_id AS memberId, coins AS coins, reputation AS reputation, title AS title,
+        show_status AS showStatus, version AS version
+    </sql>
+
+    <sql id="ledgerCols">
+        id AS id, member_id AS memberId, delta AS delta, balance_after AS balanceAfter, reason AS reason,
+        ref_type AS refType, ref_id AS refId, ledger_key AS ledgerKey, create_time AS createTime
+    </sql>
+
+    <select id="selectWallet" resultType="com.chengyinhub.business.domain.monopoly.MonopolyWallet">
+        SELECT <include refid="walletCols"/> FROM monopoly_wallet WHERE member_id = #{memberId}
+    </select>
+
+    <select id="selectWalletForUpdate" resultType="com.chengyinhub.business.domain.monopoly.MonopolyWallet"
+            useCache="false" flushCache="true">
+        SELECT <include refid="walletCols"/> FROM monopoly_wallet WHERE member_id = #{memberId} FOR UPDATE
+    </select>
+
+    <insert id="insertWalletIgnore">
+        INSERT IGNORE INTO monopoly_wallet(member_id, coins, reputation) VALUES (#{memberId}, 0, 0)
+    </insert>
+
+    <update id="applyCoins">
+        UPDATE monopoly_wallet SET coins = coins + #{delta}, version = version + 1, update_time = NOW()
+        WHERE member_id = #{memberId} AND coins + #{delta} &gt;= 0
+    </update>
+
+    <update id="applyReputation">
+        UPDATE monopoly_wallet SET reputation = GREATEST(0, reputation + #{delta}), version = version + 1,
+               update_time = NOW()
+        WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updateShowStatus">
+        UPDATE monopoly_wallet SET show_status = #{showStatus}, update_time = NOW() WHERE member_id = #{memberId}
+    </update>
+
+    <update id="updateTitle">
+        UPDATE monopoly_wallet SET title = #{title}, update_time = NOW() WHERE member_id = #{memberId}
+    </update>
+
+    <select id="selectWalletMemberIds" resultType="java.lang.Long">
+        SELECT member_id FROM monopoly_wallet WHERE member_id &gt; #{afterId} ORDER BY member_id LIMIT #{limit}
+    </select>
+
+    <select id="selectLedgerByKey" resultType="com.chengyinhub.business.domain.monopoly.MonopolyLedgerEntry">
+        SELECT <include refid="ledgerCols"/> FROM monopoly_coin_ledger WHERE ledger_key = #{ledgerKey}
+    </select>
+
+    <insert id="insertLedger" parameterType="com.chengyinhub.business.domain.monopoly.MonopolyLedgerEntry"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO monopoly_coin_ledger(member_id, delta, balance_after, reason, ref_type, ref_id, ledger_key)
+        VALUES (#{memberId}, #{delta}, #{balanceAfter}, #{reason}, #{refType}, #{refId}, #{ledgerKey})
+    </insert>
+
+    <select id="selectLedger" resultType="com.chengyinhub.business.domain.monopoly.MonopolyLedgerEntry">
+        SELECT <include refid="ledgerCols"/> FROM monopoly_coin_ledger
+        WHERE member_id = #{memberId}
+        <if test="beforeId != null"> AND id &lt; #{beforeId}</if>
+        ORDER BY id DESC LIMIT #{limit}
+    </select>
+
+    <select id="countReputationKey" resultType="int">
+        SELECT COUNT(*) FROM monopoly_reputation_log WHERE log_key = #{logKey}
+    </select>
+
+    <insert id="insertReputationLog">
+        INSERT INTO monopoly_reputation_log(member_id, delta, reputation_after, reason, ref_id, log_key)
+        VALUES (#{memberId}, #{delta}, #{after}, #{reason}, #{refId}, #{logKey})
+    </insert>
+
+    <insert id="insertRequestIgnore">
+        INSERT IGNORE INTO monopoly_request(member_id, request_id, action) VALUES (#{memberId}, #{requestId}, #{action})
+    </insert>
+
+    <select id="selectRequest" resultType="java.util.LinkedHashMap">
+        SELECT action AS action, response_json AS responseJson FROM monopoly_request
+        WHERE member_id = #{memberId} AND request_id = #{requestId}
+    </select>
+
+    <update id="updateRequestResponse">
+        UPDATE monopoly_request SET response_json = #{responseJson}
+        WHERE member_id = #{memberId} AND request_id = #{requestId}
+    </update>
+</mapper>
