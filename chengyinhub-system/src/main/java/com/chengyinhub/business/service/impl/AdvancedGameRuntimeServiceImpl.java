@@ -3117,6 +3117,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("submitted", st.path("submitted").asBoolean(false));
             value.put("tier", st.path("tier").asText(""));
             if (st.path("attempts").asInt(0) > 0 && st.path("guess").isNumber()) value.put("guess", st.path("guess").asDouble());
+            // routes16:还能接着猜的错估带作者写的 fail.reply(判定写进 lastFeedback),没写不下发
+            putText(value, "lastFeedback", st);
             // P-09:收摊(猜中或次数用完)之后才给真值与作者的揭示,之前一个字都不给。
             if (st.path("submitted").asBoolean(false)) {
                 value.put("guess", st.path("guess").asDouble());

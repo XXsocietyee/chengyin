@@ -1510,6 +1510,23 @@ class AdvancedGameRuntimeServiceImplTest {
         assertEquals("约 5.4 米。", after.get("reveal"));
     }
 
+    /* routes16(爷爷的画 st7 tpl 9914047):错估还能接着猜时,作者写的 fail.reply 随猜数字视图下发(lastFeedback)。 */
+    @Test
+    void estimateWrongGuessWithTriesLeftShowsTheAuthoredFailReplyInTheView() {
+        String config = "{\"schemaVersion\":1,\"estimate\":{\"enabled\":true,\"title\":\"画里一共几扇窗？\","
+                + "\"min\":1,\"max\":50,\"answer\":12,\"tolerance\":0,\"xp\":10,\"maxTries\":3},"
+                + "\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\"},\"fail\":{\"reply\":\"再数数阁楼那一排\"}}}";
+        GameRuntimeSession session = runningSession(config, "{}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
+        when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
+        Map<String, Object> wrong = playKit(service.act(MEMBER_ID, 51L, 0, "est-fb-wrong", "SUBMIT_ESTIMATE",
+                Collections.singletonMap("value", 40)), "estimate");
+        assertEquals("再数数阁楼那一排", wrong.get("lastFeedback"));
+        assertEquals(Boolean.FALSE, wrong.get("submitted"));
+        assertFalse(wrong.containsKey("answer"), "没收摊不给真值");
+    }
+
     @Test
     void flipCoinRejectsWhenNotEnabled() {
         GameRuntimeSession session = runningSession(randomOnlyConfig(), "{\"draws\":[]}");
