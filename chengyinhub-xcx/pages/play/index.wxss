@@ -1704,7 +1704,7 @@ page { background: var(--cy-color-bg-page); }
 .pv-ending__go{ margin:64rpx 0 calc(env(safe-area-inset-bottom) + 48rpx); height:104rpx; border-radius:var(--cy-radius-pill); display:flex; align-items:center; justify-content:center; /* ds-ok 胶囊按钮 */
   background:#FFFFFF; color:#0A0A0A; font-size:32rpx; font-weight:700; } /* ds-ok 白药丸墨字 */
 .life-arc{ margin-top:72rpx; padding-top:40rpx; border-top:1rpx solid rgba(255,255,255,.16); } /* ds-ok 档案与结局之间一道发丝 */
-.life-arc__h{ display:block; font-size:22rpx; letter-spacing:6rpx; color:rgba(255,255,255,.55); } /* ds-ok 眉标 */
+.life-arc__h{ display:block; font-size:26rpx; letter-spacing:6rpx; color:rgba(255,255,255,.8); } /* ds-ok 眉标;routes16 K12:结局黑底 + 主色泛光上 .55 / 22rpx 几乎看不见 */
 .life-arc__id{ display:flex; align-items:center; gap:28rpx; margin-top:28rpx; }
 .life-arc__ava{ flex:none; width:112rpx; height:112rpx; border-radius:50%; }
 .life-arc__rows{ flex:1; min-width:0; }

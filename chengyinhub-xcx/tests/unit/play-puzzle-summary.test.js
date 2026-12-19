@@ -14,7 +14,16 @@ test('完赛解谜分只汇总服务端持久化的谜题表现', () => {
     { done: false, puzzleScore: 70, completionMode: 'SOLVED' },
   ])
 
-  assert.deepEqual(summary, { score: 140, count: 3, revealedCount: 1 })
+  assert.deepEqual(summary, { score: 140, count: 3, revealedCount: 1, skippedCount: 0 })
+})
+
+test('routes16 K11:跳过的站(服务端记 0 分)不算解过的题,只跳过时章节卡不出「本章得分 0」', () => {
+  const summary = summarizePuzzleScores([
+    { done: true },
+    { done: true, puzzleScore: 0, completionMode: 'SKIPPED' },
+    { done: true },
+  ])
+  assert.deepEqual(summary, { score: 0, count: 0, revealedCount: 0, skippedCount: 1 })
 })
 
 test('玩家端提示和看答案必须走服务端事实接口', () => {

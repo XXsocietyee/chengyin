@@ -15,8 +15,11 @@ test('故事页返回守卫:条件包含返回钮的全部条件,且确认框 / 
   assert.ok(back, '.rd-back 仍走 openLeaveConfirm')
   const guard = wxml.match(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="openLeaveConfirm" \/>/)
   assert.ok(guard, '有一枚 bind:back=openLeaveConfirm 的 cy-back-guard')
-  assert.ok(guard[1].startsWith(back[1].trim()), '守卫条件 = 返回钮条件 + 让位条件')
-  ;['!leavePop.show', '!leavePop.leaving', '!sceneCurrent', '!hero.show', '!chapStory.show', '!shopNpc.show'].forEach((c) => assert.ok(guard[1].includes(c), c))
+  // routes16 真机(安卓返回键在地图 / 站点卡 / 内嵌站上直接退回票夹):守卫不再只认故事流(chapterFull && lookOn),整页都先问;
+  // 返回钮自己的让位条件仍全部在守卫里,另外让位给站点卡、结局、加载中
+  assert.doesNotMatch(guard[1], /chapterFull|lookOn/)
+  ;['!isPreview', '!storyMap', '!chapterGate.show', '!album.show', '!heroBox.show', "screen !== 'gamePlay'"].forEach((c) => { assert.ok(back[1].includes(c), c); assert.ok(guard[1].includes(c), c) })
+  ;['!leavePop.show', '!leavePop.leaving', '!sceneCurrent', '!hero.show', '!chapStory.show', '!shopNpc.show', '!playKit.show', '!(advancedPlay.show && !advancedPlay.inline)', '!sheet.show', '!showFinish', '!loading'].forEach((c) => assert.ok(guard[1].includes(c), c))
   assert.doesNotMatch(guard[1], /\.length/)
 })
 

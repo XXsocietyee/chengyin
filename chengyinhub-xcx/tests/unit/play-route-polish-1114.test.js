@@ -90,7 +90,7 @@ test('B4 decline persists for this run, reopening does not prompt/read GPS, new 
   const { p } = page(); p.requestPlayLocation(); assert.equal(modals.length, 1);
   modals[0].success({ confirm: false });
   const reopened = page().p; reopened.requestPlayLocation();
-  assert.equal(modals.length, 1); assert.equal(reopened._playLocationDeclined, true); assert.equal(reopened.data.locAsked, true);
+  assert.equal(modals.length, 1); assert.equal(reopened._playLocationDeclined, true); assert.equal(reopened.data.locAsked, false);   // routes16 N2:这条路线没有合作商家站 = 现场没有站点码,不给「扫码到达」兜底(有站点码时见 carol-start-location-1214)
   page('102').p.requestPlayLocation(); assert.equal(modals.length, 2);
   let setting = 0; wx.getSetting = () => { setting++; };
   reopened.onEnableLocation(); assert.equal(setting, 1);

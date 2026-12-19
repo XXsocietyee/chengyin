@@ -49,6 +49,7 @@ for (const mode of [1, 2]) test('entering a playable located game never asks for
   assert.equal(h.locations.length, 0, 'no SDK location on entry');
   assert.equal(h.page._runStarted, undefined, 'entry must not start the game or its clock');
   // 点「我已到达」→ _locateThen:这时才问,一句理由,取消键说明扫的是站点码
+  h.page.data.merchantCount = 1;   // routes16 N2:「扫站点码」只给现场有站点码(有合作商家站)的路线
   h.page._locateThen(() => {});
   assert.equal(h.dialogs.length, 1); assert.equal(h.dialogs[0].title, '开启定位');
   assert.doesNotMatch(h.dialogs[0].content, /\n/); assert.ok(h.dialogs[0].content.length <= 24, h.dialogs[0].content);

@@ -38,7 +38,7 @@ test('无站章:后面的章已有站走完,本机没「读过」记录也不拉
 test('章首路线清单与到站半屏同一个站号;没有真定位不报距离', () => {
   assert.match(read('pages/play/utils/flow-walk.js'), /n: n\.placeNum != null \? \(Number\(n\.placeNum\) \|\| ''\) : i >= 0 \? i \+ 1 : 0/);
   const js = read('pages/play/index.js');
-  assert.match(js, /if \(!node\.lat \|\| !node\.lng \|\| !this\._loc\) return '';/);
+  assert.match(js, /if \(!node\.lat \|\| !node\.lng \|\| !this\._loc \|\| \(typeof this\._deskStart === 'function' && this\._deskStart\(\)\)\) return '';/);   // routes16 真机:桌面完成也不报距离
   assert.doesNotMatch(js, /if \(last && last\.lat && last\.lng\) dm = this\.haversine\(last\.lat, last\.lng/);
 });
 

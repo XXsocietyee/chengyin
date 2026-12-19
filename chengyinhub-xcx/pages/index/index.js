@@ -1396,7 +1396,7 @@ Page({
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断
-  goTickets() { wx.navigateTo({ url: '/subpackageMember/signup/index' }); }, // 1.06 业主:首页「我的票夹」进真正的票夹,不进主题选择页
+  goTickets() { if (this._goT) return; this._goT = 1; wx.navigateTo({ url: '/subpackageMember/signup/index', fail: () => cyToast('网络不好，再点一次'), complete: () => { this._goT = 0; } }); }, // 1.06 业主:首页「我的票夹」进真正的票夹,不进主题选择页
   goTopic: function (e) {
     wx.navigateTo({
       url: '/pages/topic/index/index?id=' + e.currentTarget.dataset.id,

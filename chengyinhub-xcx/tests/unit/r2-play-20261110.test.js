@@ -180,7 +180,7 @@ test('a1-v3-21 定位一局只问一次;系统拒绝时给「怎么打开」并�
   const toasts = []
   global.wx = { showToast: (o) => toasts.push(o.title), showModal: (o) => shown.push(o), openSetting: (o) => { opened.push(1); o.success({ authSetting: { 'scope.userLocation': true } }) } }
   try {
-    const page = Object.assign({ data: { gpsOk: false }, setData(p) { Object.assign(this.data, p) } }, once.methods())
+    const page = Object.assign({ data: { gpsOk: false, merchantCount: 1 }, setData(p) { Object.assign(this.data, p) } }, once.methods())
     page.requestPlayLocation = function () { relocated.push(this._locSilent) }
     assert.equal(page._locationAskedOnce(), false, '第一次放行弹说明')
     assert.equal(page.data.locAsked, true)

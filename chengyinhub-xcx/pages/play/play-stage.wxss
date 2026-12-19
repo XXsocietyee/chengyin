@@ -122,8 +122,7 @@
 .pv-ending--run .pv-ending__k, .pv-ending--run .pv-ending__title, .pv-ending--run .pv-ending__copy { opacity: 0; transform: translateY(36rpx); transition: opacity var(--cy-motion-read-fade) ease, transform var(--cy-motion-read-rise) cubic-bezier(.16,1,.3,1); }
 .pv-ending--run .pv-ending__k { transition-delay: var(--cy-motion-read-fade); } .pv-ending--run .pv-ending__title { transition-delay: calc(var(--cy-motion-read-fade) + var(--cy-motion-read-stagger)); } .pv-ending--run .pv-ending__copy { transition-delay: calc(var(--cy-motion-read-fade) + 2 * var(--cy-motion-read-stagger)); }
 .pv-ending--in .pv-ending__k, .pv-ending--in .pv-ending__title, .pv-ending--in .pv-ending__copy { opacity: 1; transform: none; }
-.pv-ending--run .pv-ending__go { background: var(--lk-ink, #FFFFFF); color: #072B15; } /* ds-ok 原型 .runend .gb--primary:白药丸上的字取泛绿底色 */
-.look--paper.look-palette--yellow .pv-ending--run .pv-ending__go, .look--paper.look-palette--white .pv-ending--run .pv-ending__go { background: #FFFFFF; color: #072B15; } /* ds-ok 浅纸本:结局底仍是黑,按钮不能取深色墨 */
+.pv-ending--run .pv-ending__go { background: #FFFFFF; color: #072B15; } /* ds-ok 原型 .runend .gb--primary:白药丸上的字取泛绿底色。routes16 K12:结局底总是黑 + 22% 主色,纸本牛皮纸 / 星尘白的 --lk-ink 是深墨,不能拿来当药丸底 —— 每个外观都用白药丸 */
 .pv-ending--reduced .pv-ending__glow, .pv-ending--reduced .pv-ending__k, .pv-ending--reduced .pv-ending__title, .pv-ending--reduced .pv-ending__copy { transition: none; opacity: 1; transform: none; }
 .pv-ending--reduced .pv-ending__ring { display: none; }
 /* 本局完成 · 路线徽章(2026-11-22 业主):有徽章时整屏的泛色 / 光晕 / 光环从成功绿换成这条路线外观的主色(纸本红 = 金、牛皮纸 = 朱红、夜城 = 霓虹),
@@ -148,6 +147,7 @@
 .look--stardust .lk-popwrap--branch, .look--stardust .lk-popwrap--branch .bp__b { --gk-pop-card: #101218; } /* ds-ok 原型 --gk-pop */
 .look--stardust.look-palette--white .lk-popwrap--branch, .look--stardust.look-palette--white .lk-popwrap--branch .bp__b { --gk-pop-card: #FAFAFC; } /* ds-ok 原型 stardust·white --gk-pop */
 .look--stardust.look-palette--xmas .lk-popwrap--branch, .look--stardust.look-palette--xmas .lk-popwrap--branch .bp__b { --gk-pop-card: #0C1430; } /* ds-ok 原型 stardust·xmas --gk-pop */
+.look--paper .lk-popwrap--branch .bp__b, .look--survival .lk-popwrap--branch .bp__b { --gk-pop-card: var(--lk-pop); } /* routes16 K12:纸本 / 末世的岔路卡取本外观的弹层底(纸本牛皮纸 = #C2A27A),不落回深色默认卡 */
 .bp { position: relative; width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
 .bp__b { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; }
 /* 弹层里不要故事流 .chfull__kit 的上下留白(那 ~75px 底距 + 判定圈左右外扩 12rpx 撑出的横向滚动条,就是卡下面那道细线);

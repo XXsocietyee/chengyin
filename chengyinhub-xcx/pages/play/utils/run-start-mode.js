@@ -62,24 +62,28 @@ function methods() {
       return !!choice && choice.startMode === DESK;
     },
     _startModeParams() { return arriveParams(this._chosenStartMode()); },
-    /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹 */
-    _offerStartModes() {
+    /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹。
+     *  resume = 被拦下的那个动作(如站点卡「开始任务」→ startGame);选好方式后直接接着做,不退回站点卡让玩家再点一次(routes16 真机) */
+    _offerStartModes(resume) {
       if (!this._startModesAvailable()) return false;
+      this._startModeResume = typeof resume === 'function' ? resume : null;
       this._startModeChoices = startChoices(this._altStations);
       this.setData({ startModeSheetShow: true, startModeSheetItems: this._startModeChoices.map((c) => c.label) });
       return true;
     },
-    onStartModeCancel() { this._startModeChoices = null; this.setData({ startModeSheetShow: false }); },
+    onStartModeCancel() { this._startModeChoices = null; this._startModeResume = null; this.setData({ startModeSheetShow: false }); },
     onStartModeSelect(e) {
       const picked = (this._startModeChoices || [])[Number(e && e.detail && e.detail.index)];
+      const resume = this._startModeResume;
       this._startModeChoices = null;
+      this._startModeResume = null;
       this.setData({ startModeSheetShow: false });
       if (!picked || !this._startModesAvailable()) return;
       const sessionKey = this._sessionKey();
       const go = () => {
         if (sessionKey !== this._sessionKey()) return;
         this._startChoice = Object.assign({ sessionKey }, arriveParams(picked));
-        this.onArriveTap();
+        if (resume) resume(); else this.onArriveTap();
       };
       if (picked.startMode !== DESK) { go(); return; }
       cyModal.show({ title: DESK_LABEL, content: DESK_NOTE, confirmText: '开始', cancelText: '再想想',

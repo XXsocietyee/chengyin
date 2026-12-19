@@ -31,8 +31,9 @@ test('漫游:intro swiper 不绑 current;切 tab 与回首页时 introCardIdx �
 
 test('圣诞颂歌:站点卡与「更多」不出扫码到达,其它主题照旧', () => {
   const wxml = read('pages/play/index.wxml');
-  assert.match(wxml, /<view class="drow" wx:if="\{\{mode!=2 && !carol\}\}" bindtap="onScanArriveFromTools"/);
-  assert.match(wxml, /\{\{arrivalGuard\.message\}\}<text class="sheet-note-action" wx:if="\{\{!carol\}\}" bindtap="onScanArrive"/);
+  // routes16 N2:其它主题也只在现场有站点码(有合作商家站)时才给
+  assert.match(wxml, /<view class="drow" wx:if="\{\{mode!=2 && !carol && merchantCount > 0\}\}" bindtap="onScanArriveFromTools"/);
+  assert.match(wxml, /\{\{arrivalGuard\.message\}\}<text class="sheet-note-action" wx:if="\{\{!carol && merchantCount > 0\}\}" bindtap="onScanArrive"/);
   assert.match(wxml, /gpsLowAcc\}\}">\{\{carol \? '定位精度不足' : gpsHint\}\}<\/view>/);
   const js = read('pages/play/index.js');
   assert.equal((js.match(/carol: xmasPlay\.isCarol\(d\.topicId\)/g) || []).length, 2, '两条加载路径都写 carol');

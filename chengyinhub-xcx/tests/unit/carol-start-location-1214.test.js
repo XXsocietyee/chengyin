@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 const CAROL = 9920001, OTHER = 31;
 
-function harness(topicId) {
+function harness(topicId, nodeExtra) {
   const requests = [], dialogs = [], toasts = [], scans = [], arrived = [];
   let locate = null;
   let definition;
@@ -41,7 +41,7 @@ function harness(topicId) {
     const pending = requests.splice(0);
     assert.equal(pending[0].url, '/api/play/nodes');
     pending[0].success({ code: 200, data: { registered: true, playable: true, topicId, mode: 1,
-      chapters: [{ chapterId: 1, name: '第一章' }], nodes: [{ nodeId: 11, latitude: 31.2, longitude: 121.4 }] } });
+      chapters: [{ chapterId: 1, name: '第一章' }], nodes: [Object.assign({ nodeId: 11, latitude: 31.2, longitude: 121.4 }, nodeExtra)] } });
     await new Promise((resolve) => setImmediate(resolve));
     return page.data.nodes.find((n) => String(n.nodeId) === '11');
   }
@@ -83,6 +83,7 @@ test('圣诞颂歌:主动开定位时取消键是「暂不开启」,点了不开
 
 test('其它路线照旧:首站开局问定位,取消键「扫站点码」并打开扫码,超出 300 米拦下', async () => {
   const h = harness(OTHER); const node = await h.load();
+  h.page.data.merchantCount = 1;   // routes16 N2:有合作商家站 = 现场有站点码(真页面由 rebuild 数出来,这里 rebuild 是桩)
   h.page.data.nextNode = { nodeId: 11 };
   assert.equal(h.page._startGate(node, () => {}), true);
   assert.equal(h.dialogs.length, 1);
@@ -129,4 +130,18 @@ test('手机定位关的弹窗本页只弹一次,之后改轻提示', () => {
   assert.equal(ps.failKind({ errMsg: 'getLocation:fail auth denied' }), 'denied');
   assert.equal(ps.freeStart(9921501), true);
   assert.equal(ps.freeStart(9920002), false);
+});
+
+test('routes16 N2:没有站点码的城市路线(无合作商家站)照旧问定位,但取消键是「暂不开启」,不打开扫码、站点卡不给扫码兜底', async () => {
+  const h = harness(OTHER); const node = await h.load();
+  h.page.data.nextNode = { nodeId: 11 };
+  assert.equal(h.page.data.merchantCount, 0);
+  assert.equal(h.page._startGate(node, () => {}), true);
+  assert.equal(h.dialogs[0].cancelText, '暂不开启');
+  assert.equal(h.page.data.locAsked, false);
+  h.dialogs[0].success({ confirm: false });
+  assert.equal(h.scans.length, 0);
+  h.page._offerStartModes = () => false;   // 已开局 / 无替代开局时才落到轻提示
+  h.page._locationDeclinedToast();
+  assert.equal(h.toasts.at(-1), '定位未开启');
 });
