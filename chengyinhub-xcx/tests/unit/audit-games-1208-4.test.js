@@ -27,8 +27,13 @@ test('听音题答对后音频停(原型 music p.stop())', () => {
   assert.match(read(KIT + 'playkit-qa/index.js'), /if \(this\.data\.playing\) \{ this\.setData\(\{ playing: false \}\); this\.triggerEvent\('audio', \{ playing: false \}\); \}/);
 });
 
-test('选项题卡里「要个提示」→ 宿主 hint → 页面开提示弹层(原型 hints.js .hintlnk)', () => {
-  assert.match(read(KIT + 'playkit-qa/index.wxml'), /class="qa__hint" wx:if="\{\{hintOn && mode === 'pick' && !passed && !finished\}\}" bindtap="onHint"/);
+test('卡里「要个提示」→ 宿主 hint → 页面开提示弹层(原型 hints.js .hintlnk;真机 1219 N3:文字题 / 排序 / 连线 / 分类 / 猜词也有)', () => {
+  assert.match(read(KIT + 'playkit-qa/index.wxml'), /class="qa__hint" wx:if="\{\{hintOn && !passed && !finished\}\}" bindtap="onHint"/);
+  for (const k of ['playkit-sort', 'playkit-match', 'playkit-classify', 'playkit-hangman']) {
+    assert.match(read(KIT + k + '/index.wxml'), /class="gk-hint" wx:if="\{\{hintOn && [^"]*\}\}" bindtap="onHint"/, k);
+    assert.match(read(KIT + k + '/index.js'), /onHint\(\) \{ this\.triggerEvent\('hint'\); \}/, k);
+  }
+  assert.equal((read(KIT + 'playkit/index.wxml').match(/hint-on="\{\{hintOn\}\}" bind:hint="onHint"/g) || []).length, 5);
   assert.match(read(KIT + 'playkit/index.wxml'), /hint-on="\{\{hintOn\}\}" bind:hint="onHint"/);
   assert.match(read(KIT + 'playkit/index.js'), /onHint\(\) \{ this\._emit\('hint'\); \}/);
   assert.match(read('pages/play/index.js'), /case 'hint': this\.openHelpPanel\(\); return;/);
@@ -40,10 +45,10 @@ test('以物换物判对那句「换到了 目标」(原型 barter api.ok)', () 
   assert.match(read(KIT + 'playkit-barter/index.js'), /stage\.win\(goal \? '换到了' \+ goal : ''\)/);
 });
 
-test('分类:放下最后一张就交;判错整副收回重分(原型 classify next())', () => {
+test('分类:放下最后一张就交;判错保留放法(真机 1219 K5,不再整副收回)', () => {
   const js = read(KIT + 'playkit-classify/index.js');
   assert.match(js, /if \(canSubmit\(this\.data\.placed, this\.data\.total\)\) \{ this\.onSubmit\(\); return; \}/);
-  assert.match(js, /this\.setData\(\{ placed: 0, stack: stackOf\(rows\), binRows: binView\(this\.data\.bins, rows\) \}\);/);
+  assert.doesNotMatch(js, /this\.setData\(\{ placed: 0, stack: stackOf\(rows\), binRows: binView\(this\.data\.bins, rows\) \}\);/);
 });
 
 test('分支走到终点:不盖判定屏,下面一颗「就这样」(原型 branch x.end)', () => {

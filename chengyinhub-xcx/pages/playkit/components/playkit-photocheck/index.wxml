@@ -75,9 +75,9 @@
           <text wx:elif="{{inline}}">{{judging ? (recordOnly ? '保存中…' : '审核中…') : (pendingPath || sending ? '提交' : '重新提交')}}</text>
           <text wx:else>{{pendingPath || sending || (judging && sentPath) ? '提交' : '重新提交'}}</text>
         </view>
-        <view class="pc__lnk pc__lnk--r" wx:if="{{recordOnly && skipOffer && !passed && !judging}}" bindtap="onTextConfirm"
+        <view class="pc__lnk pc__lnk--r" wx:if="{{(allowSkip || recordOnly && skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-rm="{{reducedMotion ? 1 : 0}}"
-              aria-role="button" aria-label="跳过拍照" hover-class="pc--press" hover-stay-time="80">跳过拍照</view>
+              aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-stay-time="80">不拍照，继续</view>
       </view>
       <view class="pc__cont pk-in" wx:if="{{passed && !inline}}" bindtap="onClose"
             bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}"
@@ -95,8 +95,8 @@
         <view wx:if="{{!pendingPath && !resubmit && !judging && !sending}}" class="pc__shutter-i"></view>
         <text wx:else>{{pendingPath || sending || (judging && sentPath) ? '提交' : '重新提交'}}</text>
       </view>
-      <view class="pc__round" wx:if="{{(!cameraOnly && !judging && !busy && !resubmit && !pendingPath) || (recordOnly && skipOffer && !judging)}}" bindtap="onMore"
-            aria-role="button" aria-label="更多：从相册选{{recordOnly && skipOffer ? '、跳过拍照' : ''}}" hover-class="pc--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
+      <view class="pc__round" wx:if="{{(!cameraOnly && !judging && !busy && !resubmit && !pendingPath) || ((allowSkip || recordOnly && skipOffer) && !judging)}}" bindtap="onMore"
+            aria-role="button" aria-label="更多：从相册选{{(allowSkip || recordOnly && skipOffer) ? '、不拍照继续' : ''}}" hover-class="pc--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
       <view class="pc__round pc__round--ghost" wx:else aria-hidden="true"></view>
     </view>
   </view>

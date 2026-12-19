@@ -58,6 +58,9 @@ Component({
     attempts: { type: Number, value: 0 },
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
+    failureSeq: { type: Number, value: 0 },   // 提交确定失败(网络 / 被拒):页面加一,放开防重提交锁(N2)
+    hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
+    feedback: { type: String, value: '' },   // 服务端判错时带回的这一站失败回复(lastFeedback)
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
@@ -75,6 +78,7 @@ Component({
     cooldownPct: 0,
   },
   observers: {
+    failureSeq(value) { if (value && !this.data.passed) releaseSubmit(this); },
     'show, items, bins': function (show, items, bins) { items = toList(items); bins = toList(bins);
       if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.won) this.setData({ won: false }); return; }
       // 服务端回流会把同值的题面数组再赋一遍:题面没变就不重置台面(与停表 / typein 的签名同口径)
@@ -110,18 +114,11 @@ Component({
       if (!isNew) { if (seen == null) startCooldown(this, this.data.mistakeCooldownSec); return; }
       clearTimeout(this._fadeT);
       this.setData({ verdict: 'no', fbFade: false, fbSeq: this.data.fbSeq + 1 });
-      gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
+      // 真机 1219:判错那句不再淡掉,留到下一次判定
       // 判错:重震一下 + 红波(原型 vibrate(60) + ditherWave 红);不逐条标红 —— 服务端只给整体对错
       gkResult.judge(this, true);
       startCooldown(this, this.data.mistakeCooldownSec);
-      // 原型 classify:分错了整副牌收回、从第一张重新分(cur = 0,put 清空);箱子上的数不清(原型 em 计数不归零,这里随小标签一起清)。
-      // 第一张照原型 next() 的 .cls__item.in 从上面落进来(dropIn)
-      const rows = (this._rows || []).map((r) => Object.assign({}, r, { bin: '' }));
-      this._rows = rows;
-      const pre = !this.data.reducedMotion;
-      if (pre) this.setData({ cardPre: true });   // 先落起点(看不见),再换牌,下一拍放开
-      this.setData({ placed: 0, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
-      if (pre) { clearTimeout(this._dropT); this._dropT = setTimeout(() => this.setData({ cardPre: false }), 30); }
+      // 真机 1219(K5):分错了不再整副收回 —— 放法留着,玩家点小标签拿回来改,再按「分好了」
     },
   },
   // L02-157 / L02-159: 卸载时清掉守卫与演出定时器
@@ -179,6 +176,7 @@ Component({
       this._submitted = true;
       this.triggerEvent('submit', { placement: placement });
     },
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

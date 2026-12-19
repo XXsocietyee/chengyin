@@ -16,6 +16,7 @@
 
     <textarea class="gin gin--ta" value="{{text}}" maxlength="{{maxLength}}" disabled="{{done}}"
               placeholder="写一句…" placeholder-class="gin__ph" bindinput="onInput"
+              cursor-spacing="140" adjust-position="{{true}}" confirm-type="done" bindconfirm="onSubmit"
               aria-label="{{prompt || title || '写下你的留言'}}"></textarea>
 
     <!-- 原型:留下之后短句与按钮还在,750ms 后随整张卡一起收(.gk-won);整屏不收,所以整屏照旧记下即撤 -->

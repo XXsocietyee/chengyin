@@ -5,7 +5,7 @@
 <proto-pop show="{{helpPanel.show}}" look="{{lookClass}}" kicker="提示" title="{{helpPanel.title || ''}}" acts="{{[{ text: '回去答题', value: 1 }]}}" reduced-motion="{{reducedMotion}}" bind:action="closeHelpPanel" bind:close="closeHelpPanel">
   <scroll-view class="hl__scroll" scroll-y enhanced show-scrollbar="{{false}}"><view class="hl">
     <view wx:for="{{helpPanel.rows}}" wx:key="level" class="hl__row {{item.state === 'review' ? 'is-open' : ((item.state === 'free' || item.state === 'cost') ? 'is-next' : 'is-off')}}"
-          data-level="{{item.level}}" data-charge="{{item.state === 'free' ? '1' : ''}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="hl__row--on" hover-stay-time="80">
+          data-level="{{item.level}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="hl__row--on" hover-stay-time="80">
       <view class="hl__h"><text class="hl__hb">{{item.label}}</text><text class="hl__hs" wx:if="{{helpPanel.busyLevel !== item.level && helpPanel.doneLevel !== item.level}}">{{item.pending ? '继续核对' : (item.state === 'review' ? '已解锁' : (item.state === 'cost' ? '−' + item.action : item.action))}}</text><view wx:else class="hl__mm cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view></view>
       <text class="hl__p {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType !== 'IMAGE' && helpPanel.doneLevel !== item.level}}" user-select>{{item.content}}</text>
       <image class="hl__img {{item.fresh ? 'cy-rise-in' : ''}}" wx:if="{{item.content && item.contentType === 'IMAGE' && helpPanel.doneLevel !== item.level}}" src="{{item.content}}" mode="widthFix" aria-role="img" aria-label="图片提示" />
@@ -15,7 +15,7 @@
     </view>
     <view class="hl__charge" wx:if="{{helpPanel.charge && helpPanel.charge.active}}" aria-live="polite">
       <view class="hl__orb" bindtap="tapHintChargeOrb" aria-role="button" aria-label="轻点信号球充能，当前进度 {{helpPanel.charge.progress}}%" hover-class="hl__orb--on" hover-stay-time="60" style="--c:{{helpPanel.charge.progress * 3.6}}deg"><view class="hl__orb-i"></view></view>
-      <view class="hl__charge-t"><text>{{helpPanel.charge.prompt || '不想花分？点六下给它充能，也能解锁下一条。'}}</text><text class="hl__lnk hl__lnk--sm" bindtap="cancelHintCharge" aria-role="button" aria-label="取消充能" hover-class="hl__lnk--on" hover-stay-time="80">取消</text></view>
+      <view class="hl__charge-t"><text>{{helpPanel.charge.prompt || '不想花分？点六下给它充能，也能解锁下一条。'}}</text><text class="hl__charge-n">{{helpPanel.charge.taps}} / {{helpPanel.charge.target}}</text><text class="hl__lnk hl__lnk--sm" bindtap="cancelHintCharge" aria-role="button" aria-label="取消充能" hover-class="hl__lnk--on" hover-stay-time="80">取消</text></view>
     </view>
     <text class="hl__err" wx:if="{{helpPanel.notice}}">{{helpPanel.notice}}</text>
     <view class="hl__score" bindtap="toggleHelpReceipt" aria-role="button" aria-label="分数明细" hover-class="hl__row--on" hover-stay-time="80"><text class="hl__score-k">分数明细</text><view class="phl__chev {{helpPanel.receiptOpen ? 'is-open' : ''}}"></view></view>

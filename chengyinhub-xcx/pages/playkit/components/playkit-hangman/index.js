@@ -96,6 +96,7 @@ Component({
     howto: { type: String, value: '' },
     referenceUrl: { type: String, value: '' },   // CG-10-D-3:看不清时的资料图(内容配了才有)        // CG-01-P2-5:本站填格说明(服务端没给就用通用一句)
     failureSeq: { type: Number, value: 0 },
+    hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: { won: false, doneWord: '', groups: [], active: -1, pop: -1, typedText: '', focused: false, cursor: 0, blankCount: 0, overLimit: false, submitting: false, verdict: '', canSubmit: false,
@@ -112,9 +113,8 @@ Component({
     verdict(value) {
       if (value !== 'no') return;
       clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
+      // 真机 1219:判错那句不再 2.2s 淡掉 —— 留到玩家下一次动手(改字 / 点字 / 清空,见 _dropErr)
       this.setData({ errOn: true, errFade: false, errSeq: (this.data.errSeq || 0) + 1, shake: 0 });
-      this._errT1 = setTimeout(() => this.setData({ errFade: true }), 2200);
-      this._errT2 = setTimeout(() => this.setData({ errOn: false, errFade: false }), 2700);
       if (this.data.reducedMotion) return;
       // 原型 shake2 .4s 的五段(每段 80ms,ease):-7 → 6 → -4 → 2 → 0px。本组件不加关键帧(l-kits 门禁),逐段切类走 transition;先回 0 一拍,连错两次也重抖
       const step = (k) => {
@@ -218,6 +218,19 @@ Component({
   },
   lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT); } },
   methods: {
+    /** 玩家又动手了:判错那一块收掉 */
+    _dropErr() { if (this.data.errOn) this.setData({ errOn: false, errFade: false }); },
+    onHint() { this.triggerEvent('hint'); },
+    /** 判错后那颗「清空重填」:字母池 = 全部退回;键盘 = 清掉补的字(预填格不动),再把键盘叫出来 */
+    onClearAll() {
+      if (this.data.solved || this.data.submitting) return;
+      this._dropErr();
+      if (this.data.poolOn) { if (this.data.canClear) this.onClearPool(); return; }
+      const slots = toList(this.data.slots);
+      this._typed = distribute(slots, initialText(slots));
+      this.setData({ typedText: initialText(slots), groups: groupCells(paintCells(slots, this._typed)), verdict: '', overLimit: false,
+        canSubmit: false, active: cellAt(slots, 0), cursor: 0, focused: true });
+    },
     onToggleHowto() { this.setData({ howtoOpen: !this.data.howtoOpen }); },
     onOpenReference() {
       const url = this.data.referenceUrl;
@@ -280,6 +293,7 @@ Component({
       const k = Number(e.currentTarget.dataset.k);
       const res = letterPool.fill(this._pool || letterPool.empty(), toList(this.data.slots), toList(this.data.pool), k, this._poolOpts());
       if (res.slot < 0) return;
+      this._dropErr();
       this._pool = res.state;
       this._paintPool('', this.data.active, res.slot);
       this._popPool(res.slot);
@@ -296,6 +310,7 @@ Component({
     /** 清空:放进去的字全部退回候选区。 */
     onClearPool() {
       if (this.data.solved || !this.data.poolOn || !this.data.canClear) return;
+      this._dropErr();
       this._pool = letterPool.clear(this._pool || letterPool.empty());
       this._paintPool('', this.data.active, -1);
     },
@@ -309,6 +324,7 @@ Component({
         const i = Number(e.currentTarget.dataset.i);
         const next = letterPool.giveBack(this._pool || letterPool.empty(), i);
         if (next === this._pool) return;
+        this._dropErr();
         this._pool = next;
         this._paintPool('', this.data.active, -1);
         return;
@@ -335,6 +351,7 @@ Component({
       let popped = -1;
       for (const key of Object.keys(typed)) { if (typed[key] !== prev[key]) popped = Number(key); }
       this._typed = typed;
+      this._dropErr();
       const cells = paintCells(slots, typed);
       const filled = Object.keys(typed).length;
       this.setData({

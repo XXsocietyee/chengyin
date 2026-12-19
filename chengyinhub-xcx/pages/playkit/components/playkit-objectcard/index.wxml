@@ -43,9 +43,12 @@
         <view class="oc__shutter-in"></view>
       </view>
       <view class="oc__bar-cell oc__bar-cell--r">
-        <view wx:if="{{phase !== 'taken'}}" class="oc__round" bindtap="onMore" aria-role="button" aria-label="更多：从相册选" hover-class="oc__btn--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
+        <view wx:if="{{phase !== 'taken'}}" class="oc__round" bindtap="onMore" aria-role="button" aria-label="更多：从相册选{{allowSkip || skipOffer ? '、不拍照继续' : ''}}" hover-class="oc__btn--press" hover-stay-time="80"><cy-icon name="more" size="40" /></view>
       </view>
     </view>
+
+    <view class="oc__skip" wx:if="{{(allowSkip || skipOffer) && !passed && (phase === 'cam' || phase === 'taken' || phase === 'retry')}}" bindtap="onSkip"
+          aria-role="button" aria-label="不拍照，继续" hover-class="oc__btn--press" hover-stay-time="80">不拍照，继续</view>
 
     <image wx:if="{{objSrc}}" class="oc__obj" src="{{objSrc}}" mode="aspectFit" aria-role="img" aria-label="{{cardView.title}}" />
     <view class="oc__pdot {{formOn ? 'is-on' : ''}}"></view>
@@ -96,4 +99,5 @@
     <text class="pcw__t">生成藏品卡</text>
   </view>
 </view>
-<cy-option-sheet show="{{moreShow}}" title="拍照" items="{{moreItems}}" immediate bind:select="onMoreSelect" bind:cancel="onMoreCancel" />
+<!-- 真机 1219:取景层 .oc 在 z-index 899,底部菜单(800)原来压在它底下 ——「⋯」点了看不见。宿主抬到弹窗层 -->
+<cy-option-sheet style="position:relative;z-index:var(--cy-z-modal)" show="{{moreShow}}" title="拍照" items="{{moreItems}}" immediate bind:select="onMoreSelect" bind:cancel="onMoreCancel" />

@@ -252,6 +252,7 @@ Component({
       clearTimeout(this._fbT1); clearTimeout(this._fbT2);
       if (this.data.fbFade || this.data.fbGone) this.setData({ fbFade: false, fbGone: false });
       if (passed || !(attempts > 0) || !feedback) return;
+      if (this.data.mode === 'type') return;   // 文字题判错那句不定时淡掉:留到下一次输入(真机 1219:淡掉后屏上什么都不剩)
       this._fbT1 = setTimeout(() => this.setData({ fbFade: true }), 2200);
       this._fbT2 = setTimeout(() => this.setData({ fbGone: true }), 2700);
     },
@@ -590,11 +591,19 @@ Component({
       this._paintQaPool();
     },
 
+    /* 真机 1219 P0(红米 Note 13 Pro+,爷爷的画 st7):每个按键都 setData 回写 value,安卓上输入框随之重渲染、键盘收起,
+       拼音组合态也被打断。输入值只记在 data 里不回推视图(原生框自己持有),只有按钮亮灭 / 描红 / 判错那句变了才 setData。 */
     onInput(e) {
       if (this.data.passed || this.data.finished || this.data.submitted) return;
       const typed = String(e.detail.value || '');
-      this.setData({ typed, typeWrong: false, selectAll: -1, ctaDisabled: !typed.trim() });
-    },   // P-10:下一次输入即清掉描红
+      this.data.typed = typed;
+      const off = !typed.trim();
+      const dropFb = !!this.data.feedback && !this.data.fbGone;   // 判错那句留到玩家再动手
+      // P-10:下一次输入即清掉描红。只有按钮亮灭 / 描红 / 判错那句真要变时才 setData,平时按键不碰视图
+      if (this.data.ctaDisabled !== off || this.data.typeWrong || this.data.selectAll !== -1 || dropFb) {
+        this.setData({ ctaDisabled: off, typeWrong: false, selectAll: -1, fbGone: this.data.fbGone || dropFb });
+      }
+    },
     onHint() { this.triggerEvent('hint'); },
     onToggleAudio() {
       this.setData({ playing: !this.data.playing });
@@ -728,6 +737,7 @@ Component({
       }
       if (!String(this.data.typed || '').trim()) return;
       this._submittedText = this.data.typed;
+      if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') wx.hideKeyboard({ fail() {} });   // 收起键盘,判定那句不被盖住
       this.setData({ submitted: true, ctaDisabled: true });
       this.triggerEvent('submit', { mode: 'type', input: this.data.typed });
     },

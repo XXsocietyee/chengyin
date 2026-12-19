@@ -324,6 +324,9 @@ function buildProfile(seg) {
  *  receipt = 本次回包带的 objectCard(契约 §10.2「判过 → 当场看到卡」)。它**不是**玩法配置,
  *  是这一趟铸出来的那张卡的回执:铸成功才有,老模板 / 判不过 / 铸卡炸了都不带 —— 那时 card=null,
  *  这一屏与今天逐字相同。映射在 utils/object-card.js,与藏品册那一页共用。 */
+/** 真机 1219(K5):排序 / 连线 / 分类判错可重来时服务端带回的这一站失败回复(lastFeedback);判对 / 没有时为空串 */
+function failReply(seg) { return seg.passed ? '' : tidyText(seg.lastFeedback || ''); }
+
 function buildPhotoCheck(seg, receipt, placeName) {
   const card = toCard(receipt);
   return {
@@ -371,6 +374,8 @@ function buildPhotoCheck(seg, receipt, placeName) {
        相机被拒可文字确认继续(textConfirmed)。mode 空 / CARD 时为 false,这一屏与今天相同 */
     recordOnly: String(seg.mode || '').toUpperCase() === PHOTO_RECORD_MODE,
     textConfirmed: seg.textConfirmed === true,
+    /* 真机 1219(K1 / N8):作者开了 allowSkip(服务端投影)才在取景栏给「不拍照，继续」;缺省 false = 与今天相同 */
+    allowSkip: seg.allowSkip === true,
   };
 }
 
@@ -854,6 +859,7 @@ function pickPlayKit(view, now) {
       // 服务端记的上一次提交顺序:排对之后重进 / 静默回来,台面按它摆,不回到题面的打乱序(实走 A14 复核)
       lastOrder: Array.isArray(seg.lastOrder) ? seg.lastOrder : [],
       failureSeq: 0,
+      feedback: failReply(seg),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
@@ -922,6 +928,7 @@ function pickPlayKit(view, now) {
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
       failureSeq: 0,
+      feedback: failReply(seg),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
@@ -933,6 +940,8 @@ function pickPlayKit(view, now) {
       attempts: seg.attempts || 0,
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
+      failureSeq: 0,   // N2:提交确定失败时页面加一,放开分类的防重提交锁
+      feedback: failReply(seg),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }

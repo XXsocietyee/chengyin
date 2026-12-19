@@ -74,7 +74,7 @@ function mount(rel) {
 
 /** 组件声明的属性都该被喂。show 是分发器自己的开合;reducedMotion 由 behavior 注入。 */
 // inline 与 show 一样由分发器自己的属性喂(故事流内嵌),不来自 kit.*
-const NOT_FED = new Set(['show', 'reducedMotion', 'inline'])
+const NOT_FED = new Set(['show', 'reducedMotion', 'inline', 'hintOn' /* 真机 1219 N3:「要个提示」由分发器自己的 hintOn(页面 helpHere.on 算)喂,不走 kit.* —— 同问答 */])
 
 const SHELLS = [
   { type: 'sort', rel: 'pages/playkit/components/playkit-sort/index.js' },

@@ -348,6 +348,7 @@ const BUILDERS = {
     frameUrl: txt(c.frameUrl), frameOpacity: Math.max(0, Math.min(100, num(c.frameOpacity, 40))),
     mode: txt(c.mode), cardTitle: txt(c.cardTitle), cardStyle: txt(c.cardStyle) || 'foil',
     card: null, place: '', photoFailSeq: 0,
+    allowSkip: c.allowSkip === true,   // 真机 1219:与玩家页同口径,作者开了才出「不拍照，继续」
     // 试玩没有真实会话，快门只提示，不拍照或提交判定。
     preview: true, limitSeconds: 0,
   }),

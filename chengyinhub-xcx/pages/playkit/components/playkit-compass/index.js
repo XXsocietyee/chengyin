@@ -30,8 +30,10 @@ const OK_TEXT = '对准了，就是这个方向';   // 原型 api.ok(msg)
 const WON_TEXT = '罗盘对准';               // 原型 api.ok(…, result)
 
 const TICK_MS = 100;
-const FIRST_FRAME_MS = 3000;
-const FRAME_GAP_MS = 500;
+/* 真机 1219(K2):安卓手持不动时罗盘回调会被限频到 1s 上下,原来 500ms 没来一帧就判「读不到」、永久转手动。
+   首帧从开读(runAt)起算,不从开局倒数前算 —— 倒数本身就要 3 秒,原来第一帧一到就已经超时。 */
+const FIRST_FRAME_MS = 5000;
+const FRAME_GAP_MS = 1500;
 const EMA_ALPHA = 0.35;
 const EMA_SNAP_DEG = 45;
 const GRACE_MS = 350;
@@ -125,7 +127,8 @@ Component({
       this._closed = false;
       // 原型没有「开始」:卡一出来就读罗盘;第一帧先摆手动盘面,不露端正的 N/E/S/W
       if (!this.data.done && !this.data.manual) this._enterManual();
-      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.manual) this.onStart({ auto: true }); });
+      // 真机 1219:上一行刚把 manual 置真,这里原来又要求 !manual —— 卡一出来从不自动读罗盘,只剩「读不到方向」
+      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.noData) this.onStart({ auto: true }); });
     },
     done(v) { if (v) this._abort(); },
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
@@ -250,7 +253,7 @@ Component({
           return;
         }
         const now = Date.now();
-        const gap = now - (attempt.lastFrame === null ? attempt.startedAt : attempt.lastFrame);
+        const gap = now - (attempt.lastFrame === null ? (attempt.runAt || attempt.startedAt) : attempt.lastFrame);
         if (gap >= (attempt.lastFrame === null ? FIRST_FRAME_MS : FRAME_GAP_MS)) { this._failed(attempt); return; }
         const rawDirection = ((res.direction % 360) + 360) % 360;
         const direction = smoothHeading(rawDirection, this._heading);
@@ -301,6 +304,7 @@ Component({
       attempt.unalignedSince = null;
       this.setData({ phase: 'run', aligned: false, noData: false,
         hasHeading: false, lowAccuracy: false, driftHint: false });
+      this._armWatchdog(attempt, FIRST_FRAME_MS);   // 首帧看门狗从开读这一刻重新起算
       this._timer = setInterval(() => { if (this._current(attempt)) this._tick(); }, TICK_MS);
       // 罗盘不计时,开表只为领服务端这一次的挑战身份;开表那一刻手里的号是上一次的,不算
       attempt.attemptAtRun = this.data.attemptId;
@@ -321,7 +325,7 @@ Component({
       if (!this._current(attempt) || this._sent || attempt.phase !== 'run' || this.data.phase !== 'run') return;
       const now = Date.now();
       if (attempt.lastFrame === null) {
-        if (now - attempt.startedAt >= FIRST_FRAME_MS) this._failed(attempt);
+        if (now - (attempt.runAt || attempt.startedAt) >= FIRST_FRAME_MS) this._failed(attempt);
         return;
       }
       if (!this._fresh(attempt)) { this._failed(attempt); return; }
