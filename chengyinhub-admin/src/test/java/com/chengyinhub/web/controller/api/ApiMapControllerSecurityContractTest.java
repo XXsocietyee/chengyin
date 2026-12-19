@@ -132,4 +132,29 @@ class ApiMapControllerSecurityContractTest {
         assertTrue(((Map<?, ?>) limited.get(AjaxResult.DATA_TAG)).isEmpty(), "额度用完回空,不再打供应商");
         verify(geocodeService, times(1)).locateAddress("闵行区都市路 1 号", "上海");
     }
+
+    /** routes-v11 map-public-layers:登录必需,开关关时不查。 */
+    @Test
+    void publicLayersRequiresSignInAndFlag() {
+        com.chengyinhub.business.service.IApiMapService mapService = mock(com.chengyinhub.business.service.IApiMapService.class);
+        ApiMapController signedOut = new ApiMapController() {
+            @Override
+            public Long getAppUserId() { throw new IllegalStateException("no session"); }
+        };
+        ReflectionTestUtils.setField(signedOut, "apiMapService", mapService);
+        assertEquals(401, signedOut.publicLayers(new java.util.HashMap<>()).get(AjaxResult.CODE_TAG));
+
+        ApiMapController signedIn = new ApiMapController() {
+            @Override
+            public Long getAppUserId() { return 7L; }
+        };
+        ReflectionTestUtils.setField(signedIn, "apiMapService", mapService);
+        when(mapService.publicLayersEnabled()).thenReturn(false);
+        assertEquals(403, signedIn.publicLayers(new java.util.HashMap<>()).get(AjaxResult.CODE_TAG));
+        verify(mapService, times(0)).publicLayers(org.mockito.ArgumentMatchers.any());
+
+        when(mapService.publicLayersEnabled()).thenReturn(true);
+        when(mapService.publicLayers(org.mockito.ArgumentMatchers.any())).thenThrow(new IllegalArgumentException("图层不合法"));
+        assertEquals(400, signedIn.publicLayers(new java.util.HashMap<>()).get(AjaxResult.CODE_TAG));
+    }
 }

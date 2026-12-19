@@ -18,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -203,5 +204,25 @@ public class ApiMapController extends BaseController {
         fallback.put("manualInputRequired", true);
         fallback.put("reason", reason);
         return AjaxResult.success(fallback);
+    }
+
+    @PostMapping(value = "/public-layers", consumes = "application/json")
+    @RateLimiter(time = 60, count = 60, limitType = LimitType.IP)
+    @Operation(summary = "地图公开图层(GCJ-02 包围盒,登录可读)")
+    public AjaxResult publicLayers(@RequestBody(required = false) Map<String, Object> body) {
+        try {
+            Long uid = getAppUserId();
+            if (uid == null || uid <= 0) return AjaxResult.error(401, "请先登录");
+        } catch (Exception e) {
+            return AjaxResult.error(401, "请先登录");
+        }
+        if (!apiMapService.publicLayersEnabled()) {
+            return AjaxResult.error(403, "功能未开放");
+        }
+        try {
+            return AjaxResult.success(apiMapService.publicLayers(body));
+        } catch (IllegalArgumentException e) {
+            return AjaxResult.error(400, e.getMessage());
+        }
     }
 }

@@ -28,4 +28,13 @@ public interface ApiMapMapper {
                                          @Param("limit") int limit,
                                          @Param("status") Integer status,
                                          @Param("auditStatus") Integer auditStatus);
+
+    /**
+     * routes-v11 map-public-layers:包围盒内对玩家公开的门店(审核通过、账号启用、未删除、有定位),
+     * 按 id 升序 keyset(afterId=0 从头),最多 limit 条。没有任何时间戳的行不返回(没有可见性版本就不发布)。
+     */
+    List<com.chengyinhub.business.domain.vo.MapStoreLayerVO> selectPublicStoresInBox(
+            @Param("minLat") java.math.BigDecimal minLat, @Param("maxLat") java.math.BigDecimal maxLat,
+            @Param("minLng") java.math.BigDecimal minLng, @Param("maxLng") java.math.BigDecimal maxLng,
+            @Param("afterId") long afterId, @Param("limit") int limit);
 }
