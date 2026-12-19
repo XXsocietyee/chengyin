@@ -2628,12 +2628,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     private void submitPhotoRecord(JsonNode config, ObjectNode state, Map<String, Object> payload, Long memberId) {
         JsonNode cfg = config.get("photoCheck");
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启拍照审核");
-        if (!recordPhotoMode(cfg)) throw new IllegalArgumentException("这一站拍照需要审核");
         ObjectNode node = state.with("photoCheck");
         if (node.path("passed").asBoolean(false)) throw new IllegalStateException("这一张已经过了");
         String imageUrl = text(payload, "imageUrl");
         Object confirm = payload == null ? null : payload.get("textConfirmed");
         boolean textConfirmed = Boolean.TRUE.equals(confirm) || "true".equalsIgnoreCase(String.valueOf(confirm));
+        // 1.06 安卓走查(业主选 A):审核站拒了照片模型处理同意,可以不拍照继续;不交照片、不算核验、不计入集树
+        if (!recordPhotoMode(cfg) && (!textConfirmed || !imageUrl.isEmpty())) throw new IllegalArgumentException("这一站拍照需要审核");
         if (imageUrl.length() > 512) throw new IllegalArgumentException("照片地址不能超过 512 字");
         if (imageUrl.isEmpty() && !textConfirmed) throw new IllegalArgumentException("请先拍一张，或确认不拍继续");
         if (!imageUrl.isEmpty()) {
@@ -3562,7 +3563,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("flagged", st.path("flagged").asBoolean(false));
             value.put("degraded", st.path("degraded").asBoolean(false));
             putText(value, "lastUrl", st);
-            if (recordPhotoMode(cfg)) value.put("textConfirmed", st.path("textConfirmed").asBoolean(false));
+            if (recordPhotoMode(cfg) || st.path("textConfirmed").asBoolean(false)) value.put("textConfirmed", st.path("textConfirmed").asBoolean(false));
             putText(value, "lastReason", st);
             value.put("lastConfidence", st.path("lastConfidence").asInt(0));
             // C1:只有视觉模型当场真判 PASS 才算「照片已核验」;降级与次数用尽兜底放行不算。
