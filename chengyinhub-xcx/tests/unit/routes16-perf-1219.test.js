@@ -39,7 +39,7 @@ test('P0-2 GCJ-02 站点落到 WGS-84 烘图清单上:一站对一站;不换算�
   const C = RF.layoutFromCoords(gcj);
   assert.deepEqual(gcj.map((c) => RF.stopIndexFor(C, c[0], c[1])), C.stopPts.map((p, i) => i));
   // flat-map 的定位进度同一套换算
-  const FM = require('../../pages/play/utils/flat-map.js');
+  const FM = require('../../pages/playkit/utils/flat-map.js')(RF);
   const mid = L.stopPts[1]; const q = pxToWgs(L, mid.x, mid.y); const g = wgsToGcj(q[0], q[1]);
   assert.ok(FM.progressFromGps(L, 0, g[1], g[0]) > 0.9, '站在第 1 段终点 → 进度接近 1');
 });
@@ -108,35 +108,74 @@ test('P0-2 / KNOWN 11 站号按站编,读数「x / N 站」N = 站数;章间进�
   assert.equal((pf.match(/layout: this\._flyLayoutFor\(L\)/g) || []).length, 2, '开场与章间都带 first');
 });
 
-test('P0-1 开场每拍的变量不写在根节点:平面 / 标记 / 浮层各写各的;路线亮起交给 CSS 过渡;白光只在扫过时挂', () => {
+test('P0-1 第二轮:相机 / 标记 / 光圈 / 旗布各一次 this.animate(50ms 取样);逻辑层只发离散状态;跳过 = clearAnimation + 终帧', () => {
   const wxml = read('pages/play/components/route-fly/index.wxml');
   assert.match(wxml, /<view class="op [^"]*" style="--glow:\{\{glow\}\};\{\{persp\}\}"/);
-  assert.doesNotMatch(wxml.split('\n')[2], /\{\{vars\}\}/);
-  assert.match(wxml, /<view class="m3__plane" style="\{\{plane\}\}\{\{pvars\}\}"/);
-  assert.match(wxml, /<view class="mks" wx:if="\{\{ready\}\}" style="\{\{mvars\}\}">/);
-  assert.match(wxml, /<view class="m3__sw" wx:if="\{\{sweepOn\}\}" style="\{\{swv\}\}">/);
   assert.match(wxml, /<view class="m3__lit \{\{litMode\}\}">/);
+  assert.match(wxml, /<view class="m3__sw \{\{litMode\}\}" wx:if="\{\{!leg\}\}">/);
+  for (const id of ['mkm', 'mks', 'mkf', 'mkfc', 'mk{{index}}', 'mkr{{index}}']) assert.ok(wxml.includes('id="' + id + '"'), id);
+  assert.match(wxml, /class="op2__black \{\{blackOff \? 'off' : ''\}\}"/);
+  assert.match(wxml, /class="m3__haze \{\{hazeOn \? 'on' : ''\}\}"/);
   const css = read('pages/play/components/route-fly/index.wxss');
-  // 亮线用 transform 过渡滑进(只合成、不重排;仓库 keyframes 只减不增)
   assert.match(css, /\.m3__lit\.go \.seg__in \{ transform:none; transition:transform var\(--lt\) linear var\(--ld\); \}/);
-  assert.match(css, /\.m3__lit\.byd \.seg__in \{ transition:none; transform:translateX\(calc\(clamp\(/);
   assert.doesNotMatch(css, /@keyframes/);
-  const src = read('pages/play/components/route-fly/index.js');
-  assert.match(src, /const TICK = 33;/);
+  assert.match(css, /\.op2__black \{[^}]*transition:opacity 1\.2s var\(--cy-ease-standard, ease\);/);
+  // camMatrix 与投影同一个相机(透视前):平面点 → (x, y) 一致
   const L = RF.layoutFromManifest(MAN);
-  const fly = mountFly({ layout: L });
-  // 每段的亮起时刻 = 时间线上走到这段的时刻(从 T_LOAD 起跑)
-  const tl = fly._tl; const g = fly.data.segs[Math.floor(fly.data.segs.length / 2)];
-  assert.equal(g.ld, Math.round(tl.timeAtD(g.c) - RF.T_LOAD));
-  assert.ok(fly.data.segs.every((s) => s.ln === 0), '开场每段都会亮');
-  // 平面变量只在缩放跨档时变:骑行中段 --s 不变、也不写 --d
-  fly._litByD = false; fly._safeRender(tl.rideEnd - 1500); const a = fly.data.pvars;
-  fly._safeRender(tl.rideEnd - 1400); assert.equal(fly.data.pvars, a);
-  assert.doesNotMatch(a, /--d:/);
-  assert.equal(fly.data.sweepOn, false);
-  fly._safeRender(tl.tweenEnd + 400); assert.equal(fly.data.sweepOn, true); assert.match(fly.data.swv, /--sk1:/);
-  // 跳过 / 对照截图:改按 --d 落定
-  fly.seek(tl.rideEnd); assert.equal(fly.data.litMode, 'byd'); assert.match(fly.data.pvars, /--d:/);
+  const tl0 = RF.timeline(L, { W: 390, H: 844 }); const c = tl0.frameAt(tl0.rideEnd - 1000).cam; const m = RF.camMatrix(c); const q = L.stopPts[2];
+  const X = m[0] * q.x + m[4] * q.y + m[12]; const Y = m[1] * q.x + m[5] * q.y + m[13]; const Z = m[2] * q.x + m[6] * q.y + m[14];
+  const D = 1.5 * 844; const k = D / (D - Z); const p = RF.project(c, q, 390, 844, 0.6);
+  assert.ok(Math.abs(195 + X * k - p.x) < 0.05 && Math.abs(0.6 * 844 + Y * k - p.y) < 0.05, JSON.stringify([X, Y, Z, p]));
+
+  const timers = []; const realST = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  try {
+    const fly = mountFly({ layout: Object.assign({}, L, { first: 1 }) });
+    const calls = []; const cleared = []; const sets = [];
+    fly.animate = (sel, kf, dur) => calls.push({ sel, kf, dur });
+    fly.clearAnimation = (sel) => cleared.push(sel);
+    const sd = fly.setData; fly.setData = function (o, cb) { sets.push(Object.keys(o)); return sd.call(this, o, cb); };
+    fly.play();
+    const tl = fly._tl; const dur = tl.T_END - RF.T_LOAD;
+    const cam = calls.filter((x) => x.sel === '.m3__cam');
+    assert.equal(cam.length, 1, '相机一次');
+    assert.equal(cam[0].dur, dur);
+    assert.ok(cam[0].kf.length > dur / 60 && cam[0].kf.length < dur / 40, '约 50ms 一帧:' + cam[0].kf.length);
+    assert.equal(cam[0].kf[0].offset, 0); assert.equal(cam[0].kf[cam[0].kf.length - 1].offset, 1);
+    assert.equal(cam[0].kf[0].matrix3d.length, 16);
+    const pins = fly.data.pins.length;
+    for (const sel of ['#mks', '#mkf', '#mkm', '#mkfc']) assert.equal(calls.filter((x) => x.sel === sel).length, 1, sel);
+    for (let i = 0; i < pins; i++) { assert.equal(calls.filter((x) => x.sel === '#mk' + i).length, 1); assert.equal(calls.filter((x) => x.sel === '#mkr' + i).length, 1); }
+    assert.equal(calls.length, 4 + 1 + 2 * pins, '只在起跑时调一轮');
+    assert.equal(fly.data.litMode, 'go');
+    // 跑几拍离散循环:不再发相机 / 标记
+    sets.length = 0;
+    for (let n = 0; n < 40; n++) { fly._t0 -= 50; timers.pop().fn(); }
+    assert.ok(!sets.some((keys) => keys.includes('cam') || keys.includes('mvars') || keys.includes('vars')), JSON.stringify(sets.slice(0, 3)));
+    assert.ok(sets.length < 40, '状态没变的拍不发:' + sets.length);
+    assert.equal(fly.data.blackOff, true); assert.equal(fly.data.cloudGo, true); assert.equal(fly.data.hazeOn, true);
+    // 点地图:收掉动画、静态落到终帧,卡浮上
+    fly.onSkip();
+    assert.ok(cleared.includes('.m3__cam') && cleared.includes('#mk0'), '清掉动画');
+    assert.notEqual(fly.data.cam, ''); assert.equal(fly.data.litMode, 'byd');
+    assert.equal(fly.data.lvN, fly.data.pinsN); assert.equal(fly.data.cardOn, true);
+    // 没有 this.animate 的基础库:退回逐帧写相机
+    const old = mountFly({ layout: L }); old.play();
+    timers.pop().fn();
+    assert.notEqual(old.data.cam, '');
+    // 减弱动效:不起动画,直接终帧
+    const rm = mountFly({ layout: L, reducedMotion: true }); const rc = []; rm.animate = (s2) => rc.push(s2); rm.play();
+    assert.equal(rc.length, 0); assert.equal(rm.data.cardOn, true);
+    // 章间同一条路
+    const leg = mountFly({ layout: Object.assign({}, L, { first: 1 }), card: { leg: true, a: 2, b: 3, meters: 200, minutes: 3 } });
+    const lc = []; leg.animate = (s2, kf, d) => lc.push({ s2, d }); leg.clearAnimation = () => {}; leg.play();
+    assert.equal(lc.find((x) => x.s2 === '.m3__cam').d, leg._tl.T_END);
+    assert.ok(lc.some((x) => x.s2 === '.m3eta__bar'), '章间进度条');
+  } finally { global.setTimeout = realST; }
+  // 白光:每段排好延时 / 时长
+  const fly2 = mountFly({ layout: L });
+  const g = fly2.data.segs[Math.floor(fly2.data.segs.length / 2)];
+  assert.equal(g.sd, Math.round(fly2._tl.sweepAt(g.c) - RF.T_LOAD)); assert.ok(g.st > 0);
+  assert.equal(g.ld, Math.round(fly2._tl.timeAtD(g.c) - RF.T_LOAD));
 });
 
 test('P1-7 镜头朝向夹在 ±90°:开场与章间都不会把烘图街名转到倒立', () => {
@@ -151,9 +190,19 @@ test('P1-7 镜头朝向夹在 ±90°:开场与章间都不会把烘图街名转�
   assert.equal(RF.upright(0.3), 0.3);
 });
 
+/** 按小程序的 require 载入 play-fly(带 require.async:分包里的 flat-map / fly-geo 按需取) */
+function loadPlayFly() {
+  const file = path.join(ROOT, 'pages/play/utils/play-fly.js'); const dir = path.dirname(file);
+  const req = (p) => require(path.resolve(dir, p));
+  req.async = (p) => Promise.resolve().then(() => req(p));
+  const module = { exports: {} };
+  // eslint-disable-next-line no-new-func
+  new Function('module', 'exports', 'require', fs.readFileSync(file, 'utf8'))(module, module.exports, req);
+  return module.exports;
+}
 function flyPage(nodes, extra) {
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }) };
-  const PF = require('../../pages/play/utils/play-fly.js');
+  const PF = loadPlayFly();
   const page = Object.assign({ data: Object.assign({ nodes, storyIntro: { brief: true, show: false, bg: 'data:image/jpeg;base64,AAAA' }, chapterCards: [], topicName: 't' }, extra), _look: {}, _topicMeta: {} }, PF.methods());
   page.setData = function (o) { for (const k of Object.keys(o)) { if (k.indexOf('.') > 0) { const [a, b] = k.split('.'); this.data[a] = Object.assign({}, this.data[a], { [b]: o[k] }); } else this.data[k] = o[k]; } };
   return page;
@@ -173,7 +222,21 @@ test('真机 12-19:路线卡「N 个玩法」= 实际用到的玩法种类(读�
   assert.equal(page.data.routeFly.layout.first, 1);
 });
 
-test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度、不写「0 米」', () => {
+test('真机 12-19 第二轮「3 个玩法」:服务端投影把 hintChallenge / timer 写在玩法前面,不算玩法;有玩法站读不出种类就不写数', () => {
+  // 爷爷的画(restored 9914001)11 站:qa photoCheck sort hangman match compass estimate classify qa note branch,公开投影的键序 = schemaVersion, present, hintChallenge, timer, 玩法
+  const kinds = ['qa', 'photoCheck', 'sort', 'hangman', 'match', 'compass', 'estimate', 'classify', 'qa', 'note', 'branch'];
+  const proj = (k) => ({ schemaVersion: 2, present: 'page', hintChallenge: { enabled: true, kind: 'TAPS' }, timer: { enabled: true }, leaderboard: { enabled: true }, [k]: { enabled: true } });
+  const nodes = kinds.map((k, i) => ({ nodeId: i + 1, vm: 0, hasTemplate: true, hasAdvanced: true, advancedConfig: proj(k), lng: 120.16 + i * 0.001, lat: 30.24 }));
+  const count = (ns) => { const page = flyPage(ns); page._flyLayout = RF.layoutFromCoords(ns.map((n) => [n.lng, n.lat])); page._flyStart(() => {}); return page.data.routeFly.card.stats.find((x) => x.k === '个玩法'); };
+  assert.deepEqual(count(nodes), { v: '10', k: '个玩法' });
+  // 有一站是玩法站、配置还没带下来:不写一个错的数
+  const partial = nodes.map((n, i) => (i === 3 ? Object.assign({}, n, { advancedConfig: null, hasAdvanced: false, hasTemplate: false, gameTitle: '城隍阁' }) : n));   // normNode:配置没下发 → hasTemplate 也是 false,只剩模板标题
+  assert.equal(count(partial), undefined);
+  // 到点即完成的站不算,也不挡
+  assert.deepEqual(count(nodes.concat([{ nodeId: 99, vm: 0, hasTemplate: false, lng: 120.2, lat: 30.24 }])), { v: '10', k: '个玩法' });
+});
+
+test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度、不写「0 米」', async () => {
   const nodes = [1, 2, 3, 4].map((i) => ({ nodeId: i, name: i + ' · 站' + i, lat: 31.21 + i * 0.001, lng: 121.43 + i * 0.001 }));
   const page = flyPage(nodes, { nextNode: nodes[2], fmPlayer: null });
   page._flyLayout = RF.layoutFromCoords(nodes.map((n) => [n.lng, n.lat]));
@@ -181,7 +244,7 @@ test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度�
   page._storyTop = 5000; page._storyScrollH = 5200;
   assert.equal(page._flatProgress(page._flyLayout, 1), 0, '读到正文末尾也不算走到');
   page._flatImage = (cb) => cb(null);
-  page.openMapPopup();
+  page.openMapPopup(); await new Promise((r) => setImmediate(r));
   const info = page.data.mapPopup.info;
   assert.deepEqual([info.si, info.fix, info.p, info.stop.num, info.stop.name], [1, false, 0, 3, '站3']);
   assert.ok(info.stop.m > 0, '这一段量得出长度');
@@ -190,7 +253,7 @@ test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度�
   delete require.cache[require.resolve('../../pages/play/components/map-popup/index.js')];
   require('../../pages/play/components/map-popup/index.js');
   global.wx.createOffscreenCanvas = () => ({ getContext: () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } }), toDataURL: () => 'data:image/png;base64,AA' });
-  const c = Object.assign({ data: Object.assign({}, def.data, { info }), setData(o) { Object.assign(this.data, o); } }, def.methods);
+  const c = Object.assign({ data: Object.assign({}, def.data, { info }), setData(o) { Object.assign(this.data, o); }, _FM: require('../../pages/playkit/utils/flat-map.js')(RF) }, def.methods);
   c._draw(null);
   assert.equal(c.data.turn, '前往下一站'); assert.equal(c.data.left, '');
   assert.doesNotMatch(c.data.turn + c.data.eta, /0 米/);
@@ -202,15 +265,17 @@ test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度�
   assert.match(mp, /owner\._flatImage\(cb\)/);
 });
 
-test('P0-4b 雷达只在定位 / 这一段变了才重画,≥ 3 秒一次;滚动正文不触发', () => {
+test('P0-4b 雷达只在定位 / 这一段变了才重画,≥ 3 秒一次;滚动正文不触发', async () => {
   const nodes = [1, 2, 3].map((i) => ({ nodeId: i, lat: 31.21 + i * 0.001, lng: 121.43 + i * 0.001 }));
   const page = flyPage(nodes, { nextNode: nodes[1], navMap: true, fmPlayer: null });
   const L = RF.layoutFromCoords(nodes.map((n) => [n.lng, n.lat])); L.img = { dark: 'x' }; page._flyLayout = L;
   let draws = 0; page._flatImage = () => { draws++; };
-  page._radarPaint(true); assert.equal(draws, 1);
-  page._radarAt = 0; page._storyTop = 900; page._radarPaint(); assert.equal(draws, 1, '只滚了正文');
-  page.data.fmPlayer = { lat: 31.2115, lng: 121.4315 }; page._radarPaint(); assert.equal(draws, 2, '有了定位');
-  page.data.fmPlayer = { lat: 31.2125, lng: 121.4325 }; page._radarPaint(); assert.equal(draws, 2, '3 秒内不再画');
+  const tick = () => new Promise((r) => setImmediate(r));
+  page._radarPaint(true); await tick(); assert.equal(draws, 1);
+  page._radarAt = 0; page._storyTop = 900; page._radarPaint(); await tick(); assert.equal(draws, 1, '只滚了正文');
+  page.data.fmPlayer = { lat: 31.2115, lng: 121.4315 }; page._radarPaint(); await tick(); assert.equal(draws, 2, '有了定位');
+  page.data.fmPlayer = { lat: 31.2125, lng: 121.4325 }; page._radarPaint(); await tick(); assert.equal(draws, 2, '3 秒内不再画');
+  assert.match(read('pages/play/utils/play-fly.js'), /require\.async\('\.\.\/\.\.\/playkit\/utils\/flat-map\.js'\)/, '平面图在 playkit 分包按需取');
 });
 
 test('P0-4a 阅读面:出了屏的章节图清掉 3D transform;列表缓存,陀螺仪帧不再全页查询', () => {

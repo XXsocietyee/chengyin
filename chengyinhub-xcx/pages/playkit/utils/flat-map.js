@@ -2,7 +2,9 @@
 // 底图 = 开场飞越同一张烘好的原型矢量地图(utils/route-fly.js 布局,z17 像素);画在离屏 2d 画布上导出成图片,
 // 页面只放 <image>(开发者工具里画布同层渲染会压在弹层上面)。只在位置 / 进度变了时重画。
 'use strict';
-const RF = require('./route-fly.js');
+// routes16-1219 perf 第二轮:从 pages/play/utils 挪到 playkit 分包(雷达 / 导航弹层都是异步画的,按需 require.async),
+// 不占 pages/play 体积。分包不能同步 require pages/play 的文件,所以做成工厂:调用方把 utils/route-fly.js 递进来。
+module.exports = function flatMap(RF) {
 
 const MAPKIND = {
   light: { bg: '#F3F1EC', route: '#1D7BF5', routeC: '#0E5CC4', pin: '#FF3B30', me: '#1D7BF5' }, /* ds-ok 原型 MAPKIND.light */
@@ -123,4 +125,5 @@ function render(W, H, dpr, fn) {
   try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
 }
 
-module.exports = { draw, pinScreen, legState, progressFromGps, radarView, popupView, render, MAPKIND };
+return { draw, pinScreen, legState, progressFromGps, radarView, popupView, render, MAPKIND };
+};

@@ -28,7 +28,7 @@ test('站号永远在头像上面:「我」先画,起点 / 站点 / 终点后画
 test('章间路线卡 = 标准弹层材质(.op2__pop 外观皮),贴底升起;一主一次按钮;没有自制关闭钮', () => {
   assert.doesNotMatch(WXML.replace(/<!--[\s\S]*?-->/g, ''), /rcard/, '旧的平面 .rcard 不再用');
   assert.doesNotMatch(CSS.replace(/\/\*[\s\S]*?\*\//g, ''), /\.rcard/);
-  assert.match(WXML, /<view class="op2__popw op2__popw--leg" wx:if="\{\{leg && legOn\}\}" style="\{\{vars\}\}">\s*<view class="op2__pop is-leg \{\{cardOut \? 'out' : ''\}\}" style="\{\{tear \? '--tear:' \+ tear : ''\}\}">/);
+  assert.match(WXML, /<view class="op2__popw op2__popw--leg \{\{legUp \|\| reducedMotion \? 'up' : ''\}\}" wx:if="\{\{leg && legOn\}\}">\s*<view class="op2__pop is-leg \{\{cardOut \? 'out' : ''\}\}" style="\{\{tear \? '--tear:' \+ tear : ''\}\}">/);
   assert.match(WXML, /<view class="op2__go lg__go"[^>]*bindtap="onGo"[^>]*>\{\{legGo\}\}<\/view>/, '主按钮 = 开场卡同款 op2__go(按外观的主按钮 + 液体按压)');
   assert.match(WXML, /<view class="op2__go lg__go2" wx:if="\{\{legNav\}\}" bindtap="onNav"[^>]*>腾讯地图<\/view>/, '次按钮');
   assert.doesNotMatch(WXML.slice(WXML.indexOf('op2__popw--leg'), WXML.indexOf('op2__popw {{cardOn')), /✕|×|close/, '无关闭控件');
@@ -41,6 +41,6 @@ test('章间路线卡 = 标准弹层材质(.op2__pop 外观皮),贴底升起;一
 
 test('纸本章间卡同样生成毛边与印字边(legOn 也触发 _tear)', () => {
   const js = read('pages/play/components/route-fly/index.js');
-  assert.match(js, /legOn\(on\) \{ if \(on\) this\._tear\(\); \}/);
+  assert.match(js, /legOn\(on\) \{ if \(on\) \{ this\._tear\(\); this\._rise\(\); \} \}/);
   assert.match(js, /_tear\(\) \{\s*if \(this\.data\.look !== 'paper' \|\| this\._tearAsked\) return;/);
 });

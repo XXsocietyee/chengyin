@@ -240,7 +240,9 @@ function timeline(L, opt) {
     st.done = t >= cardAt + 900;
     return st;
   }
-  return { frameAt, ov, T_END: cardAt + 900, cardAt, rideEnd, tweenEnd, f, timeAtD: (q) => cacheTime(cache, rideStart, q) };
+  // 白光扫过时,光头走到距离 q 的时刻(组件按段排过渡延时用)
+  const sweepAt = (q) => { let lo = 0; let hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (lerp(-0.02, 1.08, io3(m)) * total < q) lo = m; else hi = m; } return tweenEnd + hi * SWEEP; };
+  return { frameAt, ov, T_END: cardAt + 900, cardAt, rideEnd, tweenEnd, T_BLACK, f, band: 0.07 * total, sweepAt, timeAtD: (q) => cacheTime(cache, rideStart, q) };
 }
 /** 走到距离 q 的时刻;走不到 null */
 function cacheTime(cache, t0, q) {
@@ -403,6 +405,16 @@ function camCss(c) {
   return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
 }
 
+/** 相机 → matrix3d 的 16 个数(列主序;= camCss 的 rotateX · rotate · scale · translate),给 this.animate 用 */
+function camMatrix(c) {
+  const t = c.tilt * Math.PI / 180; const ct = Math.cos(t); const st = Math.sin(t);
+  const cr = Math.cos(c.rot) * c.s; const sr = Math.sin(c.rot) * c.s;
+  const tx = -c.x; const ty = -c.y;
+  // 行:x' = cr·X − sr·Y;y' = ct·(sr·X + cr·Y);z' = st·(sr·X + cr·Y)(X = x + tx, Y = y + ty)
+  const r0 = [cr, -sr, 0, cr * tx - sr * ty]; const r1 = [ct * sr, ct * cr, -st, ct * (sr * tx + cr * ty)]; const r2 = [st * sr, st * cr, ct, st * (sr * tx + cr * ty)];
+  return [r0[0], r1[0], r2[0], 0, r0[1], r1[1], r2[1], 0, r0[2], r1[2], r2[2], 0, r0[3], r1[3], r2[3], 1].map((v) => +v.toFixed(6));
+}
+
 /** 平面上一点 → 屏幕(与 camCss 同一相机:透视 1.5×屏高、消失点 = 跟随点 50% / top)。原型 vmap.js 的站钉 / 起点 / 终点 / 我
  *  是 MapLibre Marker:屏幕上的 DOM,按投影点定位、远近同大、不会被地面挡。到了视点背后返回 null。 */
 function project(c, q, W, H, top) {
@@ -414,4 +426,4 @@ function project(c, q, W, H, top) {
   return { x: W / 2 + (x * cr - y * sr) * k, y: top * H + yr * Math.cos(t) * k };
 }
 
-module.exports = { layoutPx, upright, project, flagWave, bumpScale, cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };
+module.exports = { camMatrix, layoutPx, upright, project, flagWave, bumpScale, cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };
