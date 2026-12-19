@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS `im_dm_request` (
   KEY `idx_im_dm_request_recipient` (`recipient_id`, `status`, `create_time`),
   KEY `idx_im_dm_request_requester` (`requester_id`, `create_time`),
   CONSTRAINT `chk_im_dm_request_status` CHECK (`status` IN ('PENDING', 'ACCEPTED', 'DECLINED'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='私信消息请求';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='私信消息请求';
 
 -- 2. 群消息编辑/撤回留痕：原文只留给审核，不回给用户。
 CREATE TABLE IF NOT EXISTS `im_message_revision` (
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `im_message_revision` (
   KEY `idx_im_message_revision_conversation` (`conversation_id`, `create_time`),
   CONSTRAINT `chk_im_message_revision_action` CHECK (`action` IN ('EDIT', 'RECALL')),
   CONSTRAINT `chk_im_message_revision_role` CHECK (`actor_role` IN ('SENDER', 'ADMIN'))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='IM 消息编辑/撤回审计';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 消息编辑/撤回审计';
 
 -- 3. 群置顶消息（管理员操作，每群上限由服务端常量控制）。
 CREATE TABLE IF NOT EXISTS `im_message_pin` (
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS `im_message_pin` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_im_message_pin` (`conversation_id`, `message_id`),
   KEY `idx_im_message_pin_conversation` (`conversation_id`, `create_time`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='IM 群置顶消息';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 群置顶消息';
 
 -- 4. 群设置：慢速模式间隔（秒，0=关闭），管理员设置，服务端发送时强制。
 CREATE TABLE IF NOT EXISTS `im_group_setting` (
@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS `im_group_setting` (
   `update_time` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   PRIMARY KEY (`conversation_id`),
   CONSTRAINT `chk_im_group_setting_slow_mode` CHECK (`slow_mode_seconds` BETWEEN 0 AND 3600)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='IM 群设置';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='IM 群设置';
 
 -- 5. 慢速模式与群内按发送者搜索都按 (会话, 发送者) 取最新消息。
 SET @im_sender_idx_exists := (
