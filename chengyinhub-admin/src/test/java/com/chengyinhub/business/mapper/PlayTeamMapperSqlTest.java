@@ -98,6 +98,55 @@ class PlayTeamMapperSqlTest {
         assertFalse(sql.contains("play_team "), sql);
     }
 
+    @Test
+    void pickupTeamsDissolveAfterGameEndWhileOtherModesKeepTheirExpiry() throws Exception {
+        java.util.Map<String, Object> p = new java.util.HashMap<>();
+        p.put("teamId", 1L);
+        p.put("now", new Date());
+        p.put("limit", 10);
+        for (String statement : new String[]{"selectExpiredTeamIds", "endExpiredTeam"}) {
+            String sql = sql(statement, p);
+            assertTrue(sql.contains("t.join_mode = 3 and (activity.end_date is null or activity.end_date <= ?)"), sql);
+            assertTrue(sql.contains("(t.join_mode is null or t.join_mode <> 3) and ("), sql);
+            assertGameLifecycleDeadline(sql);
+        }
+    }
+
+    @Test
+    void confirmedReportAlsoRemovesPickupTeamFromPublicListing() throws Exception {
+        String sql = sql("hideFromPublic", Collections.singletonMap("teamId", 1L));
+        assertTrue(sql.contains("set join_mode = 1"), sql);
+        assertTrue(sql.contains("join_mode in (2, 3)"), sql);
+    }
+
+    @Test
+    void pickupListIsGameScopedAndNeverLeaksInviteCodes() throws Exception {
+        java.util.Map<String, Object> p = new java.util.HashMap<>();
+        p.put("activityId", 10L);
+        p.put("viewerMemberId", 8L);
+        p.put("limit", 50);
+        String sql = sql("selectPickupTeams", p);
+        assertTrue(sql.contains("t.owner_type = 2 and t.owner_id = ?"), sql);
+        assertTrue(sql.contains("t.join_mode = 3"), sql);
+        assertTrue(sql.contains("t.status in (0, 1)"), sql);
+        assertTrue(sql.contains("null as invite_code"), sql);
+        assertFalse(sql.contains("t.invite_code"), sql);
+        assertTrue(sql.contains("review.status in (0, 3)"), sql);
+        assertTrue(sql.contains("im_block"), sql);
+    }
+
+    @Test
+    void oneTeamPerGameCountsEveryModeOfThatActivity() throws Exception {
+        java.util.Map<String, Object> p = new java.util.HashMap<>();
+        p.put("memberId", 8L);
+        p.put("activityId", 10L);
+        String sql = sql("selectActiveTeamIdsInActivity", p);
+        assertTrue(sql.contains("m.status = 1"), sql);
+        assertTrue(sql.contains("t.owner_type = 2 and t.owner_id = ?"), sql);
+        assertTrue(sql.contains("t.status in (0, 1, 2)"), sql);
+        assertFalse(sql.contains("join_mode"), sql);
+    }
+
     private void assertGameLifecycleDeadline(String sql) {
         assertTrue(sql.contains("left join cms_activity activity"), sql);
         assertTrue(sql.contains("left join cms_topic topic"), sql);

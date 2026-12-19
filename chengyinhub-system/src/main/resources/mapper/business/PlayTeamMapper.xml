@@ -129,9 +129,10 @@
         where status = 0 and apply_expire_time &lt;= #{now}
     </update>
 
-    <!-- 举报成立:改回邀请制退出公开地图;不解散、不动已加入成员。 -->
+    <!-- 举报成立:改回邀请制退出公开地图 / 找队友列表;不解散、不动已加入成员。
+         找队友队(3)改回 1 后按普通队伍的到期口径结束。 -->
     <update id="hideFromPublic">
-        update play_team set join_mode = 1, update_time = now() where id = #{teamId} and join_mode = 2
+        update play_team set join_mode = 1, update_time = now() where id = #{teamId} and join_mode in (2, 3)
     </update>
 
     <!-- 未结审核单(0 待审 / 3 升级)= 审核中:不出现在附近队伍、不接受新申请。 -->
@@ -331,6 +332,8 @@
         order by t.status asc, t.create_time desc
     </select>
 
+    <!-- 找队友(join_mode=3):expire_time 仍是开场时间(招募截止);队伍与群聊在场次 end_date 之后才结束。
+         end_date 缺失时退回普通队伍口径,开场即结束(文档化兜底)。其它组队方式的到期条件不变。 -->
     <select id="selectExpiredTeamIds" resultType="long">
         select t.id
         from play_team t
@@ -341,8 +344,11 @@
           and t.expire_time is not null
           and t.expire_time &lt;= #{now}
           and (
-            (game.id is null and topic.game_module_config_json is null)
-            or activity.end_date &lt;= #{now}
+            (t.join_mode = 3 and (activity.end_date is null or activity.end_date &lt;= #{now}))
+            or ((t.join_mode is null or t.join_mode &lt;&gt; 3) and (
+              (game.id is null and topic.game_module_config_json is null)
+              or activity.end_date &lt;= #{now}
+            ))
           )
         order by t.expire_time asc, t.id asc
         limit #{limit}
@@ -358,8 +364,53 @@
           and t.status in (0, 1)
           and t.expire_time &lt;= #{now}
           and (
-            (game.id is null and topic.game_module_config_json is null)
-            or activity.end_date &lt;= #{now}
+            (t.join_mode = 3 and (activity.end_date is null or activity.end_date &lt;= #{now}))
+            or ((t.join_mode is null or t.join_mode &lt;&gt; 3) and (
+              (game.id is null and topic.game_module_config_json is null)
+              or activity.end_date &lt;= #{now}
+            ))
           )
     </update>
+
+    <!-- ================= 找队友(join_mode=3) ================= -->
+
+    <!-- 同一人入队判定按人串行:一人一场一队的计数与写入在同一行锁下完成。 -->
+    <select id="lockMemberRow" resultType="java.lang.Long" useCache="false" flushCache="true">
+        select id from ums_member where id = #{memberId} for update
+    </select>
+
+    <!-- 本人在这一场(任意组队方式)仍有效的队伍:已入队且队伍未结束/未解散。 -->
+    <select id="selectActiveTeamIdsInActivity" resultType="long">
+        select t.id
+        from play_team t
+        join play_team_member m on m.team_id = t.id and m.member_id = #{memberId} and m.status = 1
+        where t.owner_type = 2 and t.owner_id = #{activityId} and t.status in (0, 1, 2)
+        order by t.id asc
+    </select>
+
+    <!-- 本场找队友队伍:招募中或已满(都展示,已满置灰);审核中、与观看者互相拉黑的队伍不出。不带邀请码。 -->
+    <select id="selectPickupTeams" resultMap="PlayTeamResult">
+        select t.id, t.owner_type, t.owner_id, t.leader_member_id, null as invite_code, t.title, t.join_mode,
+               t.max_members, t.joined_count, t.status, t.expire_time, t.create_time, t.update_time
+        from play_team t
+        where t.owner_type = 2 and t.owner_id = #{activityId} and t.join_mode = 3 and t.status in (0, 1)
+          and not exists (select 1 from audit_task review
+                          where review.biz_type = 'TEAM' and review.biz_id = t.id and review.status in (0, 3))
+          and not exists (select 1 from im_block block
+                          where (block.member_id = #{viewerMemberId} and block.blocked_member_id = t.leader_member_id)
+                             or (block.member_id = t.leader_member_id and block.blocked_member_id = #{viewerMemberId}))
+        order by t.status asc, t.create_time desc, t.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectActiveMembersOfTeams" resultMap="PlayTeamMemberResult">
+        select m.id, m.team_id, m.member_id, m.role, m.status, null as apply_message, null as apply_expire_time,
+               m.create_time, m.update_time,
+               u.nickname as member_name, u.avatar as member_avatar
+        from play_team_member m
+        left join ums_member u on u.id = m.member_id
+        where m.status = 1 and m.team_id in
+        <foreach collection="teamIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        order by m.team_id asc, m.role desc, m.create_time asc, m.id asc
+    </select>
 </mapper>
