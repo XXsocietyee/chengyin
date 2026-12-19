@@ -39,6 +39,7 @@ public class HttpExternalGameLinkMetadataFetcher implements ExternalGameLinkMeta
     private final ExternalGameLinkPolicy policy;
     private final HttpClient client;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public HttpExternalGameLinkMetadataFetcher(
             @org.springframework.beans.factory.annotation.Value("${chengyin.external-game.link.allowed-hosts:}") String allowedHosts) {
         this(ExternalGameLinkPolicy.fromConfig(allowedHosts));
