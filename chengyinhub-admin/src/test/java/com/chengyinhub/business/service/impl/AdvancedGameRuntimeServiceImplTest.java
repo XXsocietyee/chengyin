@@ -3827,6 +3827,47 @@ class AdvancedGameRuntimeServiceImplTest {
     }
 
     @Test
+    void realSizesTravelWithTheModelAfterScanAndStayHiddenBefore() {
+        String cfg = arScanConfig("\"arMode\":\"MARKER\",\"markerUrl\":\"https://cdn.chengyinhub.com/painting.jpg\","
+                + "\"modelUrl\":\"https://cdn.chengyinhub.com/kettle.reality\",\"markerWidthCm\":21.5,\"modelSizeCm\":40");
+        GameRuntimeSession before = runningSession(cfg, "{}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(before);
+        Map<String, Object> hidden = playKit(service.state(MEMBER_ID, 51L), "scan");
+        assertFalse(hidden.containsKey("markerWidthCm"), "尺寸与模型同一条扫前保密口径");
+        assertFalse(hidden.containsKey("modelSizeCm"));
+
+        stubNodeCheckinCode("NODE-CODE");
+        when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("code", "NODE-CODE");
+        Map<String, Object> scan = playKit(service.act(MEMBER_ID, 51L, 0, "scan-size", "SUBMIT_SCAN", payload), "scan");
+
+        assertEquals("https://cdn.chengyinhub.com/kettle.reality", scan.get("modelUrl"));
+        assertEquals(21.5, ((Number) scan.get("markerWidthCm")).doubleValue());
+        assertEquals(40, ((Number) scan.get("modelSizeCm")).intValue());
+    }
+
+    @Test
+    void oldArConfigsWithoutSizesKeepTheirResponseShape() {
+        // 存量配置没有尺寸:不下发这两个键(客户端读作 null → ARKit 估算 / 默认适配);越界的历史脏值同样不下发
+        stubNodeCheckinCode("NODE-CODE");
+        GameRuntimeSession session = runningSession(arScanConfig(
+                "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/cat.glb\",\"modelSizeCm\":9000"), "{}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
+        when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("code", "NODE-CODE");
+
+        Map<String, Object> scan = playKit(service.act(MEMBER_ID, 51L, 0, "scan-old", "SUBMIT_SCAN", payload), "scan");
+
+        assertEquals("https://cdn.chengyinhub.com/cat.glb", scan.get("modelUrl"));
+        assertFalse(scan.containsKey("markerWidthCm"));
+        assertFalse(scan.containsKey("modelSizeCm"), "越界的历史值不下发");
+    }
+
+    @Test
     void overlayWithoutArModeReadsAsNoneSoOldConfigsKeepTheScreenOverlay() {
         // 存量显形配置没有 arMode:扫完回包里明确给 NONE,客户端照旧走屏幕叠加,不去试 AR
         stubNodeCheckinCode("NODE-CODE");

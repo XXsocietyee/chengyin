@@ -67,10 +67,10 @@ public class AppMediaAssetService {
     @Transactional
     public Map<String,Object> stage(Long memberId,String objectKey) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
-        if(memberId==null || memberId<=0 || objectKey==null || !objectKey.matches("upload/[0-9a-f]{32}\\.(mp3|m4a|aac|wav|glb|usdz|mp4|jpg|jpeg|png|gif)"))
+        if(memberId==null || memberId<=0 || objectKey==null || !objectKey.matches("upload/[0-9a-f]{32}\\.(mp3|m4a|aac|wav|glb|usdz|reality|mp4|jpg|jpeg|png|gif)"))
             throw new ServiceException("媒体归属或文件来源无效");
         Map<String,Object> row=new LinkedHashMap<>(); row.put("memberId",memberId);row.put("objectKey",objectKey);
-        row.put("mediaType",objectKey.endsWith(".mp4")?"VIDEO":(objectKey.endsWith(".glb")||objectKey.endsWith(".usdz"))?"MODEL3D":objectKey.matches(".*\\.(jpg|jpeg|png|gif)")?"IMAGE":"AUDIO");row.put("version",0);row.put("reviewState","HOLD");
+        row.put("mediaType",objectKey.endsWith(".mp4")?"VIDEO":(objectKey.endsWith(".glb")||objectKey.endsWith(".usdz")||objectKey.endsWith(".reality"))?"MODEL3D":objectKey.matches(".*\\.(jpg|jpeg|png|gif)")?"IMAGE":"AUDIO");row.put("version",0);row.put("reviewState","HOLD");
         if(mapper.insert(row)!=1 || !(row.get("id") instanceof Number))throw new ServiceException("媒体审核记录保存失败");
         submit(row);
         return publicStatus(row);
@@ -209,7 +209,7 @@ public class AppMediaAssetService {
             return base.getScheme()+"://"+base.getRawAuthority()+path;
         } catch(IllegalArgumentException e) {throw new ServiceException("图片发布地址未配置或无效，请联系管理员");}
     }
-    /** 微信 media_check_async 只有音频/图片能力；视频与 GLB/USDZ 保留真实人工审核，不伪造机审通过。 */
+    /** 微信 media_check_async 只有音频/图片能力；视频与 GLB/USDZ/Reality 保留真实人工审核，不伪造机审通过。 */
     public int machineCheckType(Long id) {
         Map<String,Object> row=mapper.select(id);
         return row==null ? 0 : "AUDIO".equals(row.get("mediaType")) ? 1 : "IMAGE".equals(row.get("mediaType")) ? 2 : 0;

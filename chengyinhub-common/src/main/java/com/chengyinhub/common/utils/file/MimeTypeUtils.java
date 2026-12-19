@@ -30,6 +30,8 @@ public class MimeTypeUtils
         ALLOWED_CONTENT_TYPES.put("glb", new String[] { "model/gltf-binary", "application/octet-stream" });
         // 2026-12-19 收藏品 / 显形档 App 端主格式:USDZ(iOS UTType 报 model/vnd.usdz+zip,文件 App 有时报 octet-stream 或 zip)
         ALLOWED_CONTENT_TYPES.put("usdz", new String[] { "model/vnd.usdz+zip", "model/usd", "application/zip", "application/octet-stream" });
+        // 2026-12-19 显形档:Reality Composer 的 .reality(同为 zip 容器);系统无标准 MIME,多报 octet-stream / zip
+        ALLOWED_CONTENT_TYPES.put("reality", new String[] { "model/vnd.reality", "application/zip", "application/octet-stream" });
     }
 
     public static final String IMAGE_PNG = "image/png";
@@ -201,6 +203,10 @@ public class MimeTypeUtils
         {
             return isUsdzHeader(header, length);
         }
+        if ("reality".equals(normalized))
+        {
+            return isRealityHeader(header, length);
+        }
         if ("mp3".equals(normalized))
         {
             return startsAscii(header, length, "ID3") || (startsWith(header, length, 0xFF) && length > 1 && (header[1] & 0xE0) == 0xE0);
@@ -266,6 +272,36 @@ public class MimeTypeUtils
             return false;
         }
         return name.endsWith(".usdc") || name.endsWith(".usda") || name.endsWith(".usd");
+    }
+
+    /**
+     * .reality = Reality Composer 导出的 zip 容器(内部布局 Apple 未公开,不像 USDZ 那样要求首条目是 USD 场景)。
+     * 只认:本地文件头 PK 03 04、未加密、压缩方式 stored(0) 或 deflate(8)、首条目名非空且不含目录穿越。
+     * 不是 zip 一律拒绝(宁可拒收,不放过);内容真伪仍由媒体人工审核兜底。
+     */
+    static boolean isRealityHeader(byte[] header, int length)
+    {
+        if (!startsWith(header, length, 0x50, 0x4B, 0x03, 0x04) || length < 30)
+        {
+            return false;
+        }
+        int flags = (header[6] & 0xFF) | ((header[7] & 0xFF) << 8);
+        if ((flags & 0x0001) != 0)
+        {
+            return false;
+        }
+        int compression = (header[8] & 0xFF) | ((header[9] & 0xFF) << 8);
+        if (compression != 0 && compression != 8)
+        {
+            return false;
+        }
+        int nameLength = (header[26] & 0xFF) | ((header[27] & 0xFF) << 8);
+        if (nameLength < 1 || 30 + nameLength > length)
+        {
+            return false;
+        }
+        String name = new String(header, 30, nameLength, java.nio.charset.StandardCharsets.US_ASCII);
+        return !name.contains("..") && !name.startsWith("/") && !name.contains("\\") && name.indexOf('\0') < 0;
     }
 
     private static boolean startsWithActiveMarkup(byte[] bytes, int length)

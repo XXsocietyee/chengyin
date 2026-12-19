@@ -90,6 +90,41 @@ class FileUploadUtilsSecurityTest
                 new MockMultipartFile("file", "kettle.usdz", "model/vnd.usdz+zip", truncated), AppUploadService.OSS_EXTENSIONS));
     }
 
+    /** 2026-12-19:.reality 与 USDZ 同一条上传通道 —— 必须是未加密的 zip(stored/deflate),首条目名不越界。 */
+    @Test
+    void realityRequiresAPlainZipContainer()
+    {
+        byte[] stored = usdzHeader(0, "assets/scene.compiled");
+        byte[] deflated = usdzHeader(8, "manifest.json");
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", stored), AppUploadService.OSS_EXTENSIONS));
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/zip", deflated), AppUploadService.OSS_EXTENSIONS));
+        assertDoesNotThrow(() -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "model/vnd.reality", stored), AppUploadService.OSS_EXTENSIONS));
+        // 负控:MIME 不对 / 加密 / 未知压缩方式 / 目录穿越 / 绝对路径 / 不是 zip / 主动内容 / 双扩展名 / 文件名越出读取窗口
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "text/html", stored), AppUploadService.OSS_EXTENSIONS));
+        byte[] encrypted = stored.clone();
+        encrypted[6] = 1;
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", encrypted), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", usdzHeader(12, "a.bin")), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", usdzHeader(0, "../evil")), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", usdzHeader(0, "/etc/passwd")), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", new byte[] {'g','l','T','F', 2,0,0,0, 20,0,0,0, 0,0,0,0}), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", "<html><script>x</script>".getBytes()), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.html.reality", "application/octet-stream", stored), AppUploadService.OSS_EXTENSIONS));
+        assertThrows(InvalidExtensionException.class, () -> FileUploadUtils.assertAllowedStrict(
+                new MockMultipartFile("file", "teapot.reality", "application/octet-stream", java.util.Arrays.copyOf(stored, 34)), AppUploadService.OSS_EXTENSIONS));
+    }
+
     /** zip 本地文件头(30 字节定长部分 + 文件名 + 一点数据),compression 0 = stored。 */
     private static byte[] usdzHeader(int compression, String firstEntry)
     {

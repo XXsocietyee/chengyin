@@ -179,7 +179,7 @@ public class AppMediaReferenceGuard {
                 throw new ServiceException("媒体存储事实不可用", 422);
             return key;
         }
-        if (!key.matches("upload/[0-9a-f]{32}\\.(jpg|jpeg|png|gif|mp3|m4a|aac|wav|glb|usdz|mp4)"))
+        if (!key.matches("upload/[0-9a-f]{32}\\.(jpg|jpeg|png|gif|mp3|m4a|aac|wav|glb|usdz|reality|mp4)"))
             throw new ServiceException("媒体存储事实不可用", 422);
         return FileOssUploadUtils.generateShortLivedPresignedUrl(key, 300);
     }
@@ -207,7 +207,7 @@ public class AppMediaReferenceGuard {
             rawPath = rawPath.substring(rawPath.indexOf("/profile/upload/"));
         }
         if (rawPath != null && rawPath.matches(LOCAL_IMAGE)) return rawPath;
-        if (rawPath == null || !rawPath.matches("/upload/[0-9a-f]{32}\\.(jpg|jpeg|png|gif|mp3|m4a|aac|wav|glb|usdz|mp4)")) return null;
+        if (rawPath == null || !rawPath.matches("/upload/[0-9a-f]{32}\\.(jpg|jpeg|png|gif|mp3|m4a|aac|wav|glb|usdz|reality|mp4)")) return null;
         return rawPath.substring(1);
     }
 

@@ -1760,7 +1760,7 @@ public class AdvancedGameConfigValidator {
         }
         /* 3D 模型(2026-09-23 用户定:有模型用模型,没模型退回立牌)。只在开了 AR 时有三维空间可放;
            OSS 签名地址带查询串,认 .glb 看路径。长度放到 1024:签名地址比普通图链长。
-           2026-12-19:App 端 AR 以 USDZ 为主格式(RealityKit 原生),.usdz 与 .glb 都收;小程序仍只用 .glb。 */
+           2026-12-19:App 端 AR 以 USDZ 为主格式(RealityKit 原生),.usdz / .reality / .glb 都收;小程序仍只用 .glb。 */
         optionalMediaUrl(scan, "modelUrl", 1024, "3D 模型地址不能超过 1024 字", "3D 模型地址必须是 https 链接或站内路径");
         String modelUrl = scan.path("modelUrl").asText("").trim();
         if (!modelUrl.isEmpty()) {
@@ -1768,11 +1768,29 @@ public class AdvancedGameConfigValidator {
                 throw new IllegalArgumentException("开了 AR 才能放 3D 模型");
             }
             String modelPath = modelUrl.split("[?#]", 2)[0].toLowerCase(java.util.Locale.ROOT);
-            if (!modelPath.endsWith(".glb") && !modelPath.endsWith(".usdz")) {
-                throw new IllegalArgumentException("3D 模型只支持 .usdz 或 .glb");
+            if (!modelPath.endsWith(".glb") && !modelPath.endsWith(".usdz") && !modelPath.endsWith(".reality")) {
+                throw new IllegalArgumentException("3D 模型只支持 .usdz、.reality 或 .glb");
             }
         }
+        /* 2026-12-19 owner 批:App 端创作者填的真实尺寸(厘米),扫完随 modelUrl 下发给玩家。
+           识别图实物宽 3–300 cm(ARKit 定比例用,不填就让 ARKit 估);模型最长边 1–800 cm(不填 = 默认适配)。
+           都是可选数字,空值当没填;不跟 arMode 绑死 —— 存量草稿切换 AR 方式时不至于整份存不了。 */
+        optionalCm(scan, "markerWidthCm", 3d, 300d, "识别图实际宽度须为 3 至 300 厘米");
+        optionalCm(scan, "modelSizeCm", 1d, 800d, "3D 模型尺寸须为 1 至 800 厘米");
         validateXp(scan, "扫码");
+    }
+
+    /** 可选厘米数:缺省 / null 当没填(顺手摘掉 null);填了就必须是 [min, max] 内的有限数字。 */
+    private void optionalCm(JsonNode section, String field, double min, double max, String message) {
+        JsonNode value = section.get(field);
+        if (value == null) return;
+        if (value.isNull()) {
+            ((ObjectNode) section).remove(field);
+            return;
+        }
+        if (!value.isNumber() || !Double.isFinite(value.asDouble()) || value.asDouble() < min || value.asDouble() > max) {
+            throw new IllegalArgumentException(message);
+        }
     }
 
     // ==================== R3 三个新玩法:排序 / 连线 / 分类 ====================
