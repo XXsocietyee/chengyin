@@ -9,26 +9,33 @@ const RF = require('./route-fly.js');
 const FV = require('./fly-video.js');   // 开场飞越视频(原型预渲染,owner 2026-12-10 方案 1)
 const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
-const FM = require('./flat-map.js');
 const flowWalk = require('./flow-walk.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
-const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules'];
-/** 一站的玩法种类:advancedConfig 里第一个开着的玩法键,没有就按校验方式(真机 12-19「2 个玩法」) */
+// 不是玩法的配置段(服务端投影先写 hintChallenge,再 timer / leaderboard / multiplayer…;每站都开着):不能算成玩法(真机 12-19 第二轮「3 个玩法」)
+const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules', 'hintChallenge', 'backgroundMusic', 'present', 'timer', 'leaderboard', 'multiplayer'];
+/** 一站的玩法种类:advancedConfig 里开着的玩法键;到点即完成的站 ''; 是玩法站但读不出种类 → null(总数不写,不写错的) */
 function kitOf(n) {
   if (!n) return '';
   let adv = n.adv || n.advancedConfig;
   if (!adv && n.advancedConfigJson) { try { adv = JSON.parse(n.advancedConfigJson); } catch (e) { adv = null; } }
   const k = adv && typeof adv === 'object' ? Object.keys(adv).find((x) => NOT_KIT.indexOf(x) < 0 && adv[x] && typeof adv[x] === 'object' && adv[x].enabled) : '';
-  if (k) return k;
-  if (n.previewKit && n.previewKit.type) return String(n.previewKit.type);
-  return n.hasTemplate || n.vm ? 'vm' + (n.vm || 0) : '';
+  if (k) return String(k).toLowerCase();
+  if (n.previewKit && n.previewKit.type) return String(n.previewKit.type).toLowerCase();
+  const vm = Number(n.vm) || 0;
+  if (!adv && vm >= 1 && vm <= 6 && vm !== 5) return 'vm' + vm;   // 老式答题 / 拍照 / 扫码等
+  return n.hasTemplate || n.hasAdvanced || n.gameTitle ? null : '';   // gameTitle:服务端有模板就下发(配置没带下来时也在)
 }
 /** 清单坐标核对(GCJ → WGS、过期判断)在 playkit 分包里,按需取一次 */
 let geoP = null;
 function flyGeo() {
   try { return geoP || (geoP = require.async('../../playkit/utils/fly-geo.js').catch((e) => { geoP = null; throw e; })); } catch (e) { return Promise.reject(e); }
+}
+/** 平面路线图(雷达 / 导航弹层)在 playkit 分包:按需取一次,取到前雷达不画、进度按 0 */
+let fmP = null; let FMc = null;
+function flatMap() {
+  try { return fmP || (fmP = require.async('../../playkit/utils/flat-map.js').then((f) => (FMc = f(RF))).catch((e) => { fmP = null; throw e; })); } catch (e) { return Promise.reject(e); }
 }
 const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
 function nodeLL(n) {
@@ -164,7 +171,8 @@ function methods() {
       const look = this._look || {};
       const nodes = this.data.nodes || [];
       const chs = (this.data.chapterCards || []).filter((c) => c && !c.opening && !c.ending).map((c, i) => ({ no: CN[i] || String(i + 1), name: c.title || c.name || '', n: nodes.filter((n) => String(n.chapterId) === String(c.id)).length }));
-      const games = new Set(nodes.map(kitOf).filter(Boolean)).size;   // 原型 kitKey:每站玩法种类去重
+      const kits = nodes.map(kitOf);
+      const games = kits.indexOf(null) >= 0 ? 0 : new Set(kits.filter(Boolean)).size;   // 原型 kitKey:每站玩法种类去重;有站读不出就不写数
       const meta = this._topicMeta || {};
       const stats = [{ v: String(this._routeKm() || ''), k: '公里' }, meta.totalTime ? { v: String(Math.round(meta.totalTime / 60)), k: '分钟' } : null, { v: String(nodes.length), k: '站' }, games ? { v: String(games), k: '个玩法' } : null].filter(Boolean);
       const story = look.story || {};
@@ -339,7 +347,7 @@ function methods() {
     /** 这一段走了几成:只认真实定位,没有就是 0(KNOWN 9) */
     _flatProgress(L, si) {
       const pl = this.data.fmPlayer;
-      const g = pl && pl.lat ? FM.progressFromGps(L, si, Number(pl.lat), Number(pl.lng)) : null;
+      const g = pl && pl.lat && FMc ? FMc.progressFromGps(L, si, Number(pl.lat), Number(pl.lng)) : null;
       return g != null ? g : 0;
     },
     /** 左上雷达(原型 storyHud radar):烘图底图上画这一段、下一站、我;位置 / 进度变了才重画(≤ 2 次 / 秒) */
@@ -351,13 +359,12 @@ function methods() {
       const si = this._flatLeg(); const fix = this._flatFix(); const pl = this.data.fmPlayer;
       const key = si + ':' + (fix ? Math.round(Number(pl.lat) * 2e4) + ',' + Math.round(Number(pl.lng) * 2e4) : '-');
       if (!force && key === this._radarKey) return; this._radarAt = now; this._radarKey = key;
-      const p = fix ? this._flatProgress(L, si) : 0;
-      this._flatImage((img) => {
-        const r = FM.radarView(L, si, p); const kind = this._flyKind();
+      flatMap().then((FM) => this._flatImage((img) => {
+        const r = FM.radarView(L, si, fix ? this._flatProgress(L, si) : 0); const kind = this._flyKind();
         if (!fix) r.o.player = null;
         const url = FM.render(132, 132, 2, (ctx) => FM.draw(ctx, 132, 132, L, img, kind, r.view, r.o));
         if (url) this.setData({ radarImg: url, radarNorth: +(r.view.rot * 180 / Math.PI).toFixed(1) });
-      });
+      }), () => { this._radarKey = ''; });
     },
     /** 点雷达 → 导航弹层(原型 mapPopup) */
     openMapPopup() {
@@ -369,10 +376,11 @@ function methods() {
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
       const fix = this._flatFix();
-      this._flatImage(() => {
+      const show = () => this._flatImage(() => {
         this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, fix, p: fix ? this._flatProgress(L, si) : 0, full,
           stop: { num: ni + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
       });
+      if (FMc || !fix) show(); else flatMap().then(show, show);   // 有定位才要平面图算进度
     },
     closeMapPopup() { this.setData({ 'mapPopup.show': false }); },
     openMapFull() { this.setData({ 'mapPopup.show': false }); this.openStoryMap(); },
