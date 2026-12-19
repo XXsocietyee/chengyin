@@ -358,3 +358,12 @@ test('真机 12-19 第三轮:底图没在等待时限里到 —— 这一程不�
   const wxml = read('pages/play/components/route-fly/index.wxml');
   assert.match(wxml, /<image class="m3__img" src="\{\{src\}\}" wx:if="\{\{src\}\}" hidden="\{\{imgHold\}\}"/);   // hidden = display:none:不解码、不上传纹理
 });
+
+test('第四轮:章节图 / 证据图不常驻 will-change(每张图 2 个常驻合成层,前几章全铺时越读越多);证据图平铺,封面只在屏内由 wxs 写 3D', () => {
+  const css = read('pages/play/index.wxss');
+  const rules = css.split('\n').filter((l) => /\.hero(__img)?\b/.test(l) && /\{/.test(l));
+  rules.forEach((l) => assert.doesNotMatch(l, /will-change/, l.slice(0, 80)));
+  assert.match(css, /\.chfull\.is-proto \.hero\.hero--fit \{ transform-style: flat; \}/);
+  // 封面:出屏清 transform(不留 3D 层),这一条是去掉 will-change 后层数有界的前提
+  assert.match(read('pages/play/utils/wxs/story-lines.wxs'), /if \(st\.on\) \{ st\.on = 0; hs\[j\]\.setStyle\(\{ transform: '' \}\); if \(ps\[j\]\) ps\[j\]\.setStyle\(\{ transform: '' \}\); \}/);
+});
