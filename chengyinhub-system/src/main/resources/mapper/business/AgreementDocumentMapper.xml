@@ -28,4 +28,14 @@
         where status = 1
         order by doc_type asc, publish_time desc, id desc
     </select>
+
+    <select id="selectByTypeAndVersion" resultMap="AgreementDocumentResult">
+        <include refid="selectAgreementDocument"/>
+        where doc_type = #{docType} and version = #{version}
+        limit 1
+    </select>
+
+    <select id="countByType" resultType="int">
+        select count(1) from agreement_doc where doc_type = #{docType}
+    </select>
 </mapper>
