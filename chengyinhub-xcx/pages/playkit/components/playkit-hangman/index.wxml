@@ -47,7 +47,7 @@
       <block wx:elif="{{!solved}}">
         <!-- 系统键盘的接收框就在格子下面:不设 maxlength 免截断中文拼音组合态,最终字数由 JS 校验 -->
         <input class="hm__in {{verdict === 'no' || overLimit ? 'is-wrong' : ''}}" value="{{typedText}}" focus="{{focused}}" cursor="{{cursor}}"
-               bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" confirm-type="done" bindconfirm="onSubmit"
+               bindinput="onInput" bindfocus="onFocus" bindblur="onBlur" confirm-type="done" bindconfirm="onSubmit" cursor-spacing="140" adjust-position="{{true}}"
                aria-label="逐字猜词输入框" />
         <view class="hm__err hm__err--limit is-show" wx:if="{{overLimit}}" aria-live="polite">最多填 {{blankCount}} 个字</view>
       </block>
@@ -65,9 +65,11 @@
       <view class="hm__res hm__res--bad pk-in {{errFade ? 'hm__res--fade' : ''}}" wx:if="{{!solved && errOn}}">
         <cy-gk-mark class="hm__res-m" ok="{{false}}" size="big" />
         <view class="hm__err is-show" aria-live="polite">{{wrongShown || '还不对，再看看题面'}}</view>
+        <view class="hm__again" wx:if="{{!submitting}}" bindtap="onClearAll" aria-role="button" aria-label="清空重填" hover-class="hm__clear--press" hover-stay-time="80">清空重填</view>
       </view>
       </block>
 
+      <view class="gk-hint" wx:if="{{hintOn && !solved}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
       <!-- 判对(原型 hangman api.ok):56px 点阵 ✓ 与「补全了：…」;VERDICT 1210-6 起卡不收,字格留着 -->
       <view class="hm__res pk-in" wx:if="{{solved}}">
         <cy-gk-mark class="hm__res-m" ok="{{true}}" size="big" />

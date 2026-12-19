@@ -26,8 +26,9 @@
   flex: 1;
   min-width: 0;
   font-size: var(--cy-type-body);
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; }
+  /* 真机 1219(K7):卡高已按字长(下方第二轮规则 height:auto);带数字 / 拉丁字母的长条目不断行会横着溢到邻卡,强制可断 */
+  overflow-wrap: anywhere;
+  word-break: break-all; }
 
 .ma__card.is-sel .ma__anchor { background: var(--ink); opacity: 1; }
 /* 锚点:贴在卡片内侧边上的小实心点(不是空心圈 —— 空心圈读起来像单选框)。连上了染成这一对的颜色,线就从它画出去 */

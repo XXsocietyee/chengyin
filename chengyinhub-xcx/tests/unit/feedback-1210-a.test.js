@@ -131,7 +131,7 @@ test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原�
   const def = load(KIT + 'playkit-qa/index.js');
   const t = timers();
   try {
-    const c = inst(def, { fbFade: false, fbGone: false });
+    const c = inst(def, { fbFade: false, fbGone: false, mode: 'pick' });
     def.observers['feedback, attempts, passed'].call(c, '不是这首，再听听。', 1, false);
     t.run(2200); assert.equal(c.data.fbFade, true); assert.equal(c.data.fbGone, false);
     t.run(2700); assert.equal(c.data.fbGone, true);
@@ -139,12 +139,16 @@ test('playkit-qa:判定那一句按「第几次判 / 判对」换键重建(原�
     assert.equal(c.data.fbGone, false, '第二次判错那一句回来');
     def.observers['feedback, attempts, passed'].call(c, '对。', 2, true);
     t.run(9999); assert.equal(c.data.fbFade, false, '判对那一句一直留着');
+    // 真机 1219:文字题判错那句不定时淡掉,留到玩家再输入(onInput 收掉)
+    const ty = inst(def, { fbFade: false, fbGone: false, mode: 'type' });
+    def.observers['feedback, attempts, passed'].call(ty, '不对，再想想', 1, false);
+    t.run(9999); assert.equal(ty.data.fbFade, false); assert.equal(ty.data.fbGone, false);
   } finally { t.restore(); }
 });
 
 /* ---------- 逐字猜词 ---------- */
 
-test('逐字猜词:判错那一块自己活满 2.7s(改字不再立刻收),每判错一次换键重建;填进去的字按原型 shake2 五段抖(每段 80ms)', () => {
+test('逐字猜词:判错那一块留到玩家再动手(真机 1219,不再 2.7s 自己收),每判错一次换键重建;填进去的字按原型 shake2 五段抖(每段 80ms)', () => {
   const def = load(KIT + 'playkit-hangman/index.js');
   const t = timers();
   try {
@@ -161,8 +165,8 @@ test('逐字猜词:判错那一块自己活满 2.7s(改字不再立刻收),每�
     // 玩家接着改字:verdict 回到 '',那一块不跟着没
     def.observers.verdict.call(c, '');
     assert.equal(c.data.errOn, true);
-    t.run(2200); assert.equal(c.data.errFade, true);
-    t.run(2700); assert.equal(c.data.errOn, false); assert.equal(c.data.errFade, false);
+    t.run(5000); assert.equal(c.data.errFade, false); assert.equal(c.data.errOn, true, '不再定时收');
+    c._dropErr(); assert.equal(c.data.errOn, false, '玩家改字 / 点字 / 清空时才收');
     // 又判错:新的一块(errSeq 换值 → 节点重建,✗ 与入场重播),又抖一遍
     seen.length = 0;
     def.observers.verdict.call(c, 'no');

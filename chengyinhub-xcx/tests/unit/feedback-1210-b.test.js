@@ -73,7 +73,7 @@ function receipt(def, c, attempts, passed) { Object.assign(c.data, { attempts, p
 
 /* ---------------- 排序 ---------------- */
 
-test('排序:每一次新的判错都重播 —— 重震 + 红波 + ✗ 重建(fbSeq 换键),2.2s 淡、2.7s 收', () => {
+test('排序:每一次新的判错都重播 —— 重震 + 红波 + ✗ 重建(fbSeq 换键);判错那句留着不淡(真机 1219)', () => {
   const t = env();
   try {
     const def = load('playkit-sort');
@@ -88,13 +88,11 @@ test('排序:每一次新的判错都重播 —— 重震 + 红波 + ✗ 重建(
     receipt(def, c, 2, false);
     assert.equal(c.data.fbSeq, 2, '第二次判错 ✗ 一行重建');
     assert.deepEqual(t.vib, ['heavy', 'heavy']); assert.equal(c.stage.nudges, 2, '第二次判错红波再扫一遍');
-    t.advance(2199); assert.equal(c.data.fbFade, false);
-    t.advance(1); assert.equal(c.data.fbFade, true);
-    t.advance(500); assert.equal(c.data.verdict, '');
+    t.advance(5000); assert.equal(c.data.fbFade, false); assert.equal(c.data.verdict, 'no', '真机 1219:判错那句留到下一次判定');
   } finally { t.restore(); }
 });
 
-test('排序:挪一行不提前撤掉判错那一行(原型 paint 只重画列表,api.bad 的定时器照走)', () => {
+test('排序:挪一行不撤掉判错那一行(原型 paint 只重画列表)', () => {
   const t = env();
   try {
     const def = load('playkit-sort');
@@ -104,8 +102,7 @@ test('排序:挪一行不提前撤掉判错那一行(原型 paint 只重画列�
     c.onMove({ currentTarget: { dataset: { i: 0, d: 'down' } } });
     assert.equal(c.data.rows[0].id, 'b');
     assert.equal(c.data.verdict, 'no', '挪了之后 ✗ 一行还在');
-    t.advance(2200); assert.equal(c.data.fbFade, true);
-    t.advance(500); assert.equal(c.data.verdict, '');
+    t.advance(5000); assert.equal(c.data.fbFade, false); assert.equal(c.data.verdict, 'no', '真机 1219:不再定时淡掉');
   } finally { t.restore(); }
 });
 
@@ -159,13 +156,13 @@ test('连线:改线不提前撤掉判错那一行;回流同值不重播', () => 
     t.advance(1000);
     receipt(def, c, 1, false);
     assert.equal(c.stage.nudges, 1); assert.deepEqual(t.vib, ['heavy']);
-    t.advance(1700); assert.equal(c.data.verdict, '');
+    t.advance(1700); assert.equal(c.data.verdict, 'no', '真机 1219:判错那句不再定时淡掉');
   } finally { t.restore(); }
 });
 
 /* ---------------- 分类 ---------------- */
 
-test('分类:判错整副收回,第一张照原型 dropIn 从上面落进来;回流同值不再收回玩家正在重分的牌', () => {
+test('分类:判错保留放法(真机 1219 K5),点小标签拿回再分;回流同值不动玩家正在改的牌', () => {
   const t = env();
   try {
     const def = load('playkit-classify');
@@ -176,12 +173,11 @@ test('分类:判错整副收回,第一张照原型 dropIn 从上面落进来;回
     t.advance(40);
     c.onDropTop({ currentTarget: { dataset: { b: 'b1' } } });   // 最后一张放下就交
     receipt(def, c, 1, false);
-    assert.equal(c.data.verdict, 'no'); assert.equal(c.data.placed, 0); assert.equal(c.data.cardPre, true);
+    assert.equal(c.data.verdict, 'no'); assert.equal(c.data.placed, 2, '判错不收牌'); assert.equal(c.data.stack.length, 0);
     assert.deepEqual(t.vib, ['heavy']); assert.equal(c.stage.nudges, 1);
-    t.advance(30); assert.equal(c.data.cardPre, false);
-    c.onDropTop({ currentTarget: { dataset: { b: 'b2' } } });
+    c.onTakeBack({ currentTarget: { dataset: { i: 1 } } });
     assert.equal(c.data.placed, 1);
-    assert.equal(c.data.verdict, 'no', '放下一张不提前撤掉 ✗ 一行');
+    assert.equal(c.data.verdict, 'no', '拿回一张不撤掉 ✗ 一行');
     receipt(def, c, 1, false);   // 回流
     assert.equal(c.data.placed, 1, '回流不收牌'); assert.equal(c.stage.nudges, 1);
   } finally { t.restore(); }

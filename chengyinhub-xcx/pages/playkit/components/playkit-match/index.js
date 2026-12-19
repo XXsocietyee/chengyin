@@ -81,6 +81,8 @@ Component({
     passed: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
     failureSeq: { type: Number, value: 0 },
+    hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」(同问答,分发器转 hint)
+    feedback: { type: String, value: '' },   // 服务端判错时带回的这一站失败回复(lastFeedback);有就写它、不淡掉
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
@@ -141,8 +143,7 @@ Component({
         return;
       }
       clearTimeout(this._fadeT);
-      this.setData({ verdict: 'no', submitting: false, fbFade: false, fbSeq: this.data.fbSeq + 1 });
-      gkResult.fadeBad(this, 'no');   // 原型 api.bad:2.2s 淡、2.7s 收
+      this.setData({ verdict: 'no', submitting: false, fbFade: false, fbSeq: this.data.fbSeq + 1 });   // 真机 1219:判错那句不再淡掉,留到下一次判定
       // 判错:重震一下 + 红波(原型 vibrate(60) + ditherWave 红);不逐条标红 —— 服务端只给整体对错
       gkResult.judge(this, true);
       startCooldown(this, this.data.mistakeCooldownSec);
@@ -176,6 +177,7 @@ Component({
         selectedSide: side,
         leftRows, rightRows,
         total: l.length,
+        verdict: this.data.verdict === 'inc' ? '' : this.data.verdict,
       }, () => this._measureLines(fresh));
     },
 
@@ -260,8 +262,7 @@ Component({
       if (!canSubmit(this._pairedCount || 0, this.data.total)) {
         if (!(this.data.total > 0)) return;
         clearTimeout(this._fadeT);
-        this.setData({ verdict: 'inc', fbFade: false, fbSeq: this.data.fbSeq + 1 });
-        gkResult.fadeBad(this, 'inc');
+        this.setData({ verdict: 'inc', fbFade: false, fbSeq: this.data.fbSeq + 1 });   // 留着,连上下一条时才撤(_paintPairs)
         gkResult.judge(this, true);   // 原型 api.bad('还有没连上的'):一样 vibrate(60) + 红波,每点一次都重来
         return;
       }
@@ -270,6 +271,7 @@ Component({
       this._submitted = true;
       this.triggerEvent('submit', { pairs: (this._pairs || []).map((p) => [p[0], p[1]]) });
     },
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

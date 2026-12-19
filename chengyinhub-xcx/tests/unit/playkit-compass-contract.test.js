@@ -239,11 +239,11 @@ test('后台限频那一帧不许白赚保持时长(dt 夹 0.1s)', () => {
   assert.ok(vm._held <= 0.11, '一帧最多记 0.1 秒，实际:' + vm._held);
 });
 
-test('设备不报方向:3 秒后明说没数据,不装忙也不判输', () => {
+test('设备不报方向:5 秒后明说没数据,不装忙也不判输(真机 1219 K2:首帧 3s → 5s)', () => {
   const vm = load();
   vm.onStart();
-  advance(vm, 29, 100, true, false);
-  assert.equal(vm.data.noData, false, '不到 3 秒先别急着下结论');
+  advance(vm, 49, 100, true, false);
+  assert.equal(vm.data.noData, false, '不到 5 秒先别急着下结论');
   advance(vm, 1, 100, true, false);
   assert.equal(vm.data.noData, true);
   // r7 评审(原型):读不到方向时落到手动盘面(按钮 / 拖动,只看不交),失败由 toast 明说

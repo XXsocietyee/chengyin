@@ -82,7 +82,18 @@ Component({
       if (!show) { this._startedFor = ''; this._requestEpoch = (this._requestEpoch || 0) + 1; if (this.clearLockTimer) this.clearLockTimer(); this.stopTimer(); this.stopDrawAudio(); this.stopBackgroundMusic(); }
     }
   },
-  lifetimes: { detached() { this._detached = true; this._requestEpoch = (this._requestEpoch || 0) + 1; if (this.clearLockTimer) this.clearLockTimer(); this.stopTimer(); this.destroyDrawAudio(); this.stopBackgroundMusic(); } },
+  lifetimes: {
+    /* 真机 1219(K14):断网时交的答案停在「还没送到」,网回来了也没人管。订阅全局网络状态,断网 → 联网那一下自动重发一次原请求
+       (同一幂等键、同一期望版本,重复无害);照片没有原请求可重放时回读核对一次。只在这一次转好时触发,失败了不连发。 */
+    attached() {
+      const n = app && app.networkStatus;
+      if (n) this._offNet = n.subscribe((o) => {
+        if (this._netOff && !o && this.data.unknown && !this.data.acting && !this.data.readingBack) this.data.originalRetryable ? this.resubmitOriginal() : this.resolveUnknown();
+        this._netOff = o;
+      });
+    },
+    detached() { if (this._offNet) this._offNet(); this._detached = true; this._requestEpoch = (this._requestEpoch || 0) + 1; if (this.clearLockTimer) this.clearLockTimer(); this.stopTimer(); this.destroyDrawAudio(); this.stopBackgroundMusic(); },
+  },
   pageLifetimes: { hide() { this.stopDrawAudio(); } },
   methods: {
     sessionRequestContext() {
@@ -442,7 +453,7 @@ Component({
       if (Date.now() - started >= LOCAL_LOCK_MS) { this.expireLocalLock(); return; }
       this.setData({
         readingBack: false, acting: false, unknown: true, originalRetryable: true,
-        unknownText: '原请求未核对送达，可再核对或重新提交原请求',
+        unknownText: '网络断了，答案还没送到',
       });
       this.armLockExpiry(started);
     },

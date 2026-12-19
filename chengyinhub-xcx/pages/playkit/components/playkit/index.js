@@ -120,7 +120,8 @@ Component({
     onMicDenied() { this._emit('micdenied'); },
     /* P-23 罗盘读不出方向:失败次数报给服务端记;够了之后「跳过这一站」也由服务端判 */
     onReadFail(e) { this._emit('readfail', e && e.detail); },
-    onSkip() { this._emit('skip'); },
+    /* 真机 1219(K1):拍物成卡的「不拍照，继续」抛 skip —— 拍照站走既有的文字确认(页面 photocheck:textconfirm = SUBMIT_PHOTO_RECORD {textConfirmed:true}) */
+    onSkip() { this._emit((this.data.kit || {}).type === 'photocheck' ? 'textconfirm' : 'skip'); },
     onStart() { this._emit('start'); },
     onFinish() { this._emit('finish'); },
     onShoot(e) { this._emit('shoot', e && e.detail); },

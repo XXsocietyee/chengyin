@@ -54,6 +54,8 @@ Component({
     finished: { type: Boolean, value: false },
     lastCorrect: { type: Boolean, value: false },
     failureSeq: { type: Number, value: 0 },
+    hintOn: { type: Boolean, value: false },   // 这一站有提示阶梯:卡里出「要个提示」(同问答,分发器转 hint)
+    feedback: { type: String, value: '' },   // 服务端判错时带回的这一站失败回复(lastFeedback);有就写它、不淡掉
     mistakeCooldownSec: { type: Number, value: 0 },
   },
   data: {
@@ -115,8 +117,7 @@ Component({
       }
       clearTimeout(this._fadeT);
       this.setData({ verdict: 'no', submitting: false, fbFade: false, fbSeq: this.data.fbSeq + 1 });
-      // 原型 api.bad:2.2s 淡、2.7s 收;次数用完那句要留着
-      if (!this.data.finished) gkResult.fadeBad(this, 'no');
+      // 真机 1219:判错那句(作者的失败回复 / 兜底句)不再 2.2s 淡掉,留到下一次判定
       // 判错:重震一下 + 红波(原型 vibrate(60) + ditherWave 红);不逐行标红 —— 服务端只给整体对错
       gkResult.judge(this, true);
       if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
@@ -151,6 +152,7 @@ Component({
       this._submittedOrder = this.data.rows.map((r) => r.id);
       this.triggerEvent('submit', { order: this._submittedOrder });
     },
+    onHint() { this.triggerEvent('hint'); },
     onClose() { this._configSignature = ''; this.triggerEvent('close'); },
   },
 });

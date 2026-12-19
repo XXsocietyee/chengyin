@@ -9072,6 +9072,7 @@ Page({
       || (action === 'SUBMIT_HANGMAN' && kit.type === 'hangman' && !kit.solved)
       || (action === 'SUBMIT_SORT' && kit.type === 'sort' && !kit.finished && !kit.passed)
       || (action === 'SUBMIT_MATCH' && kit.type === 'match' && !kit.passed)
+      || (action === 'SUBMIT_CLASSIFY' && kit.type === 'classify' && !kit.passed)
       || (action === 'SUBMIT_ESTIMATE' && kit.type === 'estimate' && !kit.submitted)
       || (action === 'SUBMIT_PRICE_PAIR' && kit.type === 'pricepair' && !kit.finished && !kit.passed)
       || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)

@@ -73,8 +73,10 @@ test('排序 / 连线 / 分类判错那句 2.2s 淡、2.7s 收(原型 api.bad)',
     assert.equal(comp.data.verdict, '');
     assert.equal(comp.data.fbFade, false);
   } finally { global.setTimeout = realSetTimeout; }
+  // 真机 1219(K5):排序 / 连线 / 分类判错那句(作者的失败回复或兜底句)不再定时淡掉,留到下一次判定 —— 三个组件都不再调 fadeBad
   for (const k of ['playkit-sort', 'playkit-match', 'playkit-classify']) {
-    assert.match(read(KIT + k + '/index.js'), /gkResult\.fadeBad\(this, '(no|inc)'\)/, k);
+    assert.doesNotMatch(read(KIT + k + '/index.js'), /gkResult\.fadeBad\(/, k);
+    assert.match(read(KIT + k + '/index.wxml'), /\(feedback \|\| /, k + ' 有作者回复就写作者回复');
   }
 });
 

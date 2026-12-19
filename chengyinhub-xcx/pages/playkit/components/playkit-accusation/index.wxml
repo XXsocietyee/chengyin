@@ -34,7 +34,7 @@
       <!-- 线索板:板图(作者配)+ 已获得线索的便签(服务端 view.clues),点便签看详情 -->
       <view class="ac__board pk-in" wx:if="{{boardImg || pinCount}}" aria-role="group" aria-label="{{boardAlt || '线索板'}}">
         <image wx:if="{{boardImg}}" class="ac__board-img" src="{{boardImg}}" mode="aspectFill" aria-hidden="true" />
-        <view class="ac__pin" wx:for="{{pins}}" wx:key="id" style="left:{{item.x}}rpx;top:{{item.y}}rpx;--rot:{{item.rot}}deg"
+        <view class="ac__pin" wx:for="{{pins}}" wx:key="id" style="left:{{item.x}}%;top:{{item.y}}rpx;--rot:{{item.rot}}deg"
               data-i="{{index}}" bindtap="onOpenClue" bindtouchstart="{{press.down}}" data-off="1" data-origin="1" aria-role="button" aria-label="线索：{{item.name}}" hover-class="ac__pin--press" hover-stay-time="80"><view class="ac__pin-t">{{item.name}}</view></view>
       </view>
       <view class="ac__intro" wx:for="{{introList}}" wx:key="index" wx:if="{{item.kind === 'text'}}">{{item.text}}</view>

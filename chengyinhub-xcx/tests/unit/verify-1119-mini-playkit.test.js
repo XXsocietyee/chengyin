@@ -163,6 +163,12 @@ test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续
   for (const [k, fn] of Object.entries(def.methods)) judged[k] = fn.bind(judged)
   judged.onTextConfirm()
   assert.deepEqual(judged.events, [])
+  // 真机 1219:审核站作者开了 allowSkip → 文字确认这条路放开(服务端 SUBMIT_PHOTO_RECORD 收 textConfirmed)
+  judged.setData({ allowSkip: true })
+  judged.onTextConfirm()
+  assert.equal(shown.length, 2)
+  shown[1].success({ confirm: true })
+  assert.deepEqual(judged.events, [['textconfirm', undefined]])
 
   inst.events.length = 0
   // camera-r7b:取景卡里的实时相机拍(takePhoto);重拍回到实时取景,再按快门才拍
@@ -181,7 +187,8 @@ test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续
   } finally { global.wx = prevWx }
   assert.deepEqual(inst.events, [['shoot', { tempFilePath: 'wxfile://a.jpg', size: undefined }]])
   // 2026-12-07 业主:与 HTML 原型一致(kitsC)—— 底栏右格单独一条「跳过拍照」(.pv__bar .lnk2),不再跟在重拍后面当 elif;亮出条件不变
-  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /wx:if="\{\{recordOnly && skipOffer && !passed && !judging\}\}" bindtap="onTextConfirm"/)
+  // 真机 1219(K1 / N8):作者开了 allowSkip 的审核站同样亮出(不只只记录站被拒相机)
+  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /wx:if="\{\{\(allowSkip \|\| recordOnly && skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/)
   if (saved) require.cache[modalPath] = saved; else delete require.cache[modalPath]
 })
 

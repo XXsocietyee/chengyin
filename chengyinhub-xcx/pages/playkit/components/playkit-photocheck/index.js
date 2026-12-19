@@ -80,6 +80,8 @@ Component({
     recordOnly: { type: Boolean, value: false },
     // 只记录站上本局是文字确认继续的(服务端 state.photoCheck.textConfirmed),不是拍了照
     textConfirmed: { type: Boolean, value: false },
+    // 真机 1219(K1 / N8):作者开了 allowSkip 的审核站也给「不拍照，继续」(同一条 textconfirm,服务端收 textConfirmed)
+    allowSkip: { type: Boolean, value: false },
     // 2026-12-07:服务端回执里的 AI 参考分 { score, comment, note };没给就是 null,屏上不出分(不造占位分)
     aiScore: { type: Object, value: null },
     // camera-r7b:旧版拍照题 / 站点照片凭证 / 到场拍照的宿主没有自己的上传 —— 提交时组件照原路 app.chooseImage(paths 直传、不裁剪)上传,抛 uploaded {urls}
@@ -317,7 +319,7 @@ Component({
     onMore() {
       const d = this.data, acts = [];
       if (!d.cameraOnly && !d.judging && !d.busy && !d.resubmit && !d.pendingPath) acts.push(['从相册选', 'onPickAlbum']);
-      if (d.recordOnly && d.skipOffer && !d.passed && !d.judging) acts.push(['跳过拍照', 'onTextConfirm']);
+      if ((d.allowSkip || (d.recordOnly && d.skipOffer)) && !d.passed && !d.judging) acts.push(['不拍照，继续', 'onTextConfirm']);
       if (!acts.length) return;
       this._moreActs = acts;
       this.setData({ moreShow: true, moreItems: acts.map((a) => a[0]) });
@@ -379,7 +381,7 @@ Component({
     },
     /** 「不拍照，继续」:文字确认后页面发 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端记这一站没拍、照常完成。 */
     onTextConfirm() {
-      if (!this.data.recordOnly || this.data.busy || this.data.judging || this.data.passed) return;
+      if (!(this.data.allowSkip || this.data.recordOnly) || this.data.busy || this.data.judging || this.data.passed) return;
       cyModal.show({
         title: '不拍照，继续？',
         content: '这一站不留照片，直接往下走。',

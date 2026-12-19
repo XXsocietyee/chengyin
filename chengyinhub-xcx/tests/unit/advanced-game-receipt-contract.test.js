@@ -154,7 +154,7 @@ test('★负控：响应丢失 ⇒ unknown，不得写成失败，也不得放�
   assert.equal(game.data.unknown, true, 'unknown 必须置位');
   assert.equal(game.data.error, '', 'unknown 不能被写成 error —— 那是在对用户说「失败了」');
   assert.equal(game.data.originalRetryable, true);
-  assert.match(game.data.unknownText, /重新提交原请求/);
+  assert.match(game.data.unknownText, /答案还没送到/);   // 真机 1219(K14):不再说「原请求未核对送达」
   assert.doesNotMatch(game.data.unknownText, /勿重复提交/);
 
   const before = game.calls.length;
@@ -213,7 +213,7 @@ test('回读本身也失败 ⇒ 保持 unknown 锁定，不猜结论', async () 
   assert.equal(game.data.unknown, true, '没送达仍停在原请求，等玩家决定');
   assert.equal(game.data.readingBack, false, '要能再点一次原请求');
   assert.equal(game.data.originalRetryable, true);
-  assert.match(game.data.unknownText, /重新提交原请求/);
+  assert.match(game.data.unknownText, /答案还没送到/);   // 真机 1219(K14):不再说「原请求未核对送达」
   assert.equal(game.calls.filter(call => call.method === 'POST').length, 1, '回读失败不得自动再发');
 });
 
@@ -266,7 +266,7 @@ test('网关 502 与再次 404 都不自动连发', async () => {
   await flush();
   assert.equal(game.calls.filter(call => call.method === 'POST').length, 2);
   const wxml = require('node:fs').readFileSync(require.resolve('../../pages/play/components/advanced-game/index.wxml'), 'utf8');
-  assert.match(wxml, /bindtap="resubmitOriginal">重新提交原请求/);
+  assert.match(wxml, /variant="primary" disabled="\{\{readingBack \|\| acting\}\}" bindtap="resubmitOriginal">再发一次/);   // 真机 1219:主按钮,不再像禁用
 });
 
 test('本地锁到期只解除锁定，不自动重发', async () => {
@@ -991,4 +991,33 @@ test('共享高级动作 A UNKNOWN 切 B 及 A→B→A 不得用当前 token 重
     appStub.getUserID = () => 7; appStub._loginEpoch++;
     assert.equal(await game.resolveUnknown(), false); assert.equal(game.calls.length, count);
   } finally { appStub.getUserID = () => 7; delete appStub._loginEpoch; }
+});
+
+test('真机 1219(K14):断网 → 联网那一下自动重发一次原请求(同一幂等键 / 版本);只在转好时触发,不连发', async () => {
+  const listeners = [];
+  appStub.networkStatus = { subscribe(fn) { listeners.push(fn); fn(false); return () => listeners.splice(listeners.indexOf(fn), 1); } };
+  try {
+    const game = createGame([
+      { err: new Error('timeout') },
+      { res: { code: 404, data: { intentNotExecuted: true } } },
+      okAction(4),
+    ]);
+    definition.lifetimes.attached.call(game);
+    await game.action('DRAW', { pick: 1 });
+    await flush(); await flush();
+    assert.equal(game.data.originalRetryable, true);
+    const first = game.calls[0].data;
+    listeners[0](false);   // 一直在线:不算「转好」,不发
+    assert.equal(game.calls.filter(call => call.method === 'POST').length, 1);
+    listeners[0](true);    // 断网
+    listeners[0](false);   // 联网
+    await flush();
+    const posts = game.calls.filter(call => call.method === 'POST');
+    assert.equal(posts.length, 2);
+    assert.equal(posts[1].data.idempotencyKey, first.idempotencyKey);
+    assert.equal(posts[1].data.version, first.version);
+    assert.equal(game.data.unknown, false);
+    definition.lifetimes.detached.call(game);
+    assert.equal(listeners.length, 0, '卸载时退订');
+  } finally { delete appStub.networkStatus; }
 });
