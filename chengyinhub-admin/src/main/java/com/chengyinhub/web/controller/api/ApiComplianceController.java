@@ -10,6 +10,7 @@ import com.chengyinhub.common.utils.ip.IpUtils;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -153,6 +154,71 @@ public class ApiComplianceController extends BaseController {
             return success();
         }
         return success(consentData(latest));
+    }
+
+    @Operation(summary = "本人协议同意记录(app_launch,只读)")
+    @GetMapping("/usage-records")
+    public AjaxResult usageRecords(HttpServletRequest request) {
+        Long memberId = signedInMember();
+        if (memberId == null) {
+            return AjaxResult.error(401, "请先登录");
+        }
+        if (!consentRecordService.usageRecordsEnabled()) {
+            return AjaxResult.error(403, "功能未开放");
+        }
+        String before = request.getParameter("beforeId");
+        long beforeId = 0L;
+        if (before != null) {
+            beforeId = parsePositive(before);
+            if (beforeId <= 0) {
+                return AjaxResult.error(400, "分页游标不合法");
+            }
+        }
+        try {
+            return success(consentRecordService.usageRecordPage(memberId, beforeId));
+        } catch (RuntimeException e) {
+            return error("同意记录暂不可用");
+        }
+    }
+
+    @Operation(summary = "本人一条协议同意记录及当时文档(只读)")
+    @GetMapping("/usage-records/request")
+    public AjaxResult usageRecordOriginal(HttpServletRequest request) {
+        Long memberId = signedInMember();
+        if (memberId == null) {
+            return AjaxResult.error(401, "请先登录");
+        }
+        if (!consentRecordService.usageRecordsEnabled()) {
+            return AjaxResult.error(403, "功能未开放");
+        }
+        String requestId = request.getParameter("requestId");
+        if (StringUtils.isBlank(requestId) || requestId.length() > 64 || requestId.chars().anyMatch(Character::isISOControl)) {
+            return AjaxResult.error(400, "请求标识不合法");
+        }
+        Map<String, Object> view;
+        try {
+            view = consentRecordService.usageRecordOriginal(memberId, requestId);
+        } catch (RuntimeException e) {
+            return error("同意记录暂不可用");
+        }
+        return view == null ? AjaxResult.error(404, "记录不存在") : success(view);
+    }
+
+    private Long signedInMember() {
+        try {
+            Long id = getAppUserId();
+            return id != null && id > 0 ? id : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 十进制正整数且无前导零;否则 0。 */
+    static long parsePositive(String text) {
+        if (text == null || !text.matches("[1-9][0-9]{0,17}")) {
+            return 0L;
+        }
+        return Long.parseLong(text);
     }
 
     private static Map<String, Object> consentData(ConsentRecord latest) {
