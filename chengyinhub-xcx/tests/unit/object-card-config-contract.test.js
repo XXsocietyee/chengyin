@@ -113,9 +113,6 @@ const OUT_OF_PROJECTION = {
   // CG-ALL-12(#866):后端投影的是 photoCheck.mode(=RECORD,与 CARD 同一个键),不另起 photoMode;
   // recordOnly 由 mode 派生,mode 本身照常搬运。缺失即 false,这一屏与今天相同
   recordOnly: 'CG-ALL-12:由 photoCheck.mode === RECORD 派生的「只记录」;缺失即 false',
-  // 真机 1219(K1 / N8):allowSkip 由后端车道(r16-fix-backend)在 photoCheck 视图里投影;本分支后端还没投影,缺失即 false。
-  // ⚠️ 合并后端车道后这一条要删掉(那时它在投影里,按「搬运」对账)
-  allowSkip: '真机 1219:作者 photoCheck.allowSkip 的投影(后端车道补);缺失即 false,不出「不拍照，继续」',
 }
 
 test('照片提交阶段与审核中来自页面本地状态，服务端段字段不能注入', () => {
