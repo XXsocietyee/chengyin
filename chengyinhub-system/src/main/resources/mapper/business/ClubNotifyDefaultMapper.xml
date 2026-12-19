@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- routes-v11 club-notify-level:俱乐部默认通知级别(迁移 migration_20261219_club_notify_level.sql)。 -->
+<mapper namespace="com.chengyinhub.business.mapper.ClubNotifyDefaultMapper">
+    <resultMap id="ClubNotifyDefaultResult" type="com.chengyinhub.business.domain.ClubNotifyDefault">
+        <id property="clubId" column="club_id"/>
+        <result property="level" column="level"/>
+        <result property="version" column="version"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="ClubNotifyDefaultRequestResult" type="com.chengyinhub.business.domain.ClubNotifyDefaultRequest">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="requestId" column="request_id"/>
+        <result property="clubId" column="club_id"/>
+        <result property="level" column="level"/>
+        <result property="baseVersion" column="base_version"/>
+        <result property="status" column="status"/>
+        <result property="resultVersion" column="result_version"/>
+        <result property="rejectionCode" column="rejection_code"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="selectByClubId" resultMap="ClubNotifyDefaultResult" useCache="false" flushCache="true">
+        select club_id, level, version, update_by, update_time from club_notify_default where club_id = #{clubId}
+    </select>
+
+    <select id="selectByClubIdForUpdate" resultMap="ClubNotifyDefaultResult" useCache="false" flushCache="true">
+        select club_id, level, version, update_by, update_time from club_notify_default where club_id = #{clubId} for update
+    </select>
+
+    <insert id="insertFirst">
+        insert into club_notify_default (club_id, level, version, update_by, create_time, update_time)
+        values (#{clubId}, #{level}, 1, #{updateBy}, now(), now())
+    </insert>
+
+    <update id="updateIfVersion">
+        update club_notify_default
+        set level = #{level}, version = version + 1, update_by = #{updateBy}, update_time = now()
+        where club_id = #{clubId} and version = #{expectedVersion}
+    </update>
+
+    <select id="selectRequest" resultMap="ClubNotifyDefaultRequestResult" useCache="false" flushCache="true">
+        select id, member_id, request_id, club_id, level, base_version, status, result_version, rejection_code, create_time
+        from club_notify_default_request
+        where member_id = #{memberId} and request_id = #{requestId}
+    </select>
+
+    <insert id="insertRequest" parameterType="com.chengyinhub.business.domain.ClubNotifyDefaultRequest"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into club_notify_default_request
+        (member_id, request_id, club_id, level, base_version, status, result_version, rejection_code, create_time)
+        values (#{memberId}, #{requestId}, #{clubId}, #{level}, #{baseVersion}, #{status}, #{resultVersion}, #{rejectionCode}, now())
+    </insert>
+</mapper>
