@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.appleauth.mapper.UmsMemberAppleTokenMapper">
+    <resultMap id="AppleTokenResult" type="com.chengyinhub.business.appleauth.UmsMemberAppleToken">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="appleSub" column="apple_sub"/>
+        <result property="refreshTokenEnc" column="refresh_token_enc"/>
+        <result property="source" column="source"/>
+        <result property="revokeStatus" column="revoke_status"/>
+        <result property="revokeAttempts" column="revoke_attempts"/>
+        <result property="nextRevokeAt" column="next_revoke_at"/>
+        <result property="lastRevokeError" column="last_revoke_error"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="revokedAt" column="revoked_at"/>
+    </resultMap>
+
+    <insert id="upsertToken" parameterType="com.chengyinhub.business.appleauth.UmsMemberAppleToken">
+        insert into ums_member_apple_token
+          (member_id, apple_sub, refresh_token_enc, source, revoke_status, revoke_attempts, created_at, updated_at)
+        values
+          (#{memberId}, #{appleSub}, #{refreshTokenEnc}, #{source}, 'NONE', 0, #{createdAt}, #{createdAt})
+        on duplicate key update
+          apple_sub = values(apple_sub),
+          refresh_token_enc = values(refresh_token_enc),
+          source = values(source),
+          revoke_status = 'NONE',
+          revoke_attempts = 0,
+          next_revoke_at = null,
+          last_revoke_error = null,
+          revoked_at = null,
+          updated_at = values(updated_at)
+    </insert>
+
+    <select id="selectDueRevocations" resultMap="AppleTokenResult">
+        select t.id, t.member_id, t.apple_sub, t.refresh_token_enc, t.source, t.revoke_status, t.revoke_attempts,
+               t.next_revoke_at, t.last_revoke_error, t.created_at, t.updated_at, t.revoked_at
+        from ums_member_apple_token t
+        join ums_member m on m.id = t.member_id
+        where m.del_flag = 2
+          and t.refresh_token_enc is not null
+          and t.revoke_status in ('NONE', 'PENDING')
+          and t.revoke_attempts &lt; #{maxAttempts}
+          and (t.next_revoke_at is null or t.next_revoke_at &lt;= #{now})
+        order by t.id
+        limit #{limit}
+    </select>
+
+    <update id="markRevoked">
+        update ums_member_apple_token
+        set revoke_status = 'REVOKED',
+            refresh_token_enc = null,
+            apple_sub = null,
+            revoke_attempts = revoke_attempts + 1,
+            last_revoke_error = #{note},
+            next_revoke_at = null,
+            revoked_at = #{now},
+            updated_at = #{now}
+        where id = #{id}
+          and revoke_status in ('NONE', 'PENDING')
+    </update>
+
+    <update id="markRevokeAttemptFailed">
+        update ums_member_apple_token
+        set revoke_status = <choose><when test="terminal">'FAILED'</when><otherwise>'PENDING'</otherwise></choose>,
+            revoke_attempts = revoke_attempts + 1,
+            last_revoke_error = #{error},
+            next_revoke_at = #{nextAt},
+            updated_at = #{now}
+        where id = #{id}
+          and revoke_status in ('NONE', 'PENDING')
+    </update>
+</mapper>
