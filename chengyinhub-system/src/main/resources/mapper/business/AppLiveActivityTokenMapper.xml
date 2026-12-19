@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.chengyinhub.business.mapper.AppLiveActivityTokenMapper">
+
+    <resultMap type="AppLiveActivityToken" id="AppLiveActivityTokenResult">
+        <result property="id"             column="id"              />
+        <result property="memberId"       column="member_id"       />
+        <result property="scope"          column="scope"           />
+        <result property="attributesType" column="attributes_type" />
+        <result property="planKey"        column="plan_key"        />
+        <result property="activityId"     column="activity_id"     />
+        <result property="environment"    column="environment"     />
+        <result property="bundleId"       column="bundle_id"       />
+        <result property="locale"         column="locale"          />
+        <result property="token"          column="token"           />
+        <result property="status"         column="status"          />
+    </resultMap>
+
+    <insert id="upsert" parameterType="AppLiveActivityToken">
+        insert into app_live_activity_token (member_id, scope, attributes_type, plan_key, activity_id, environment, bundle_id,
+                                             locale, token, status, create_time, update_time)
+        values (#{memberId}, #{scope}, #{attributesType}, #{planKey}, #{activityId}, #{environment}, #{bundleId},
+                #{locale}, #{token}, 'ACTIVE', utc_timestamp(), utc_timestamp())
+        on duplicate key update token = values(token), locale = values(locale), status = 'ACTIVE', update_time = utc_timestamp()
+    </insert>
+
+    <select id="selectOne" parameterType="AppLiveActivityToken" resultMap="AppLiveActivityTokenResult">
+        select id, member_id, scope, attributes_type, plan_key, activity_id, environment, bundle_id, locale, token, status
+        from app_live_activity_token
+        where member_id = #{memberId} and scope = #{scope} and attributes_type = #{attributesType}
+          and plan_key = #{planKey} and activity_id = #{activityId}
+          and environment = #{environment} and bundle_id = #{bundleId}
+        limit 1
+    </select>
+
+    <update id="endActivity">
+        update app_live_activity_token set status = 'ENDED', update_time = utc_timestamp()
+        where member_id = #{memberId} and scope = 'ACTIVITY' and attributes_type = #{attributesType}
+          and plan_key = #{planKey} and environment = #{environment} and bundle_id = #{bundleId}
+          and status = 'ACTIVE'
+          <if test="activityId != null and activityId != ''">and activity_id = #{activityId}</if>
+    </update>
+
+    <select id="countActiveByMember" resultType="java.lang.Integer">
+        select count(1) from app_live_activity_token where member_id = #{memberId} and status = 'ACTIVE'
+    </select>
+
+</mapper>
