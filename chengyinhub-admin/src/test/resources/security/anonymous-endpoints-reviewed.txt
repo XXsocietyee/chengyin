@@ -3,6 +3,7 @@
 # until someone reviews it and adds a line here. Note text after " | " is ignored by the test.
 GET /api/agreement/get  ApiAgreementController#get | public service status / feature flags / user agreement text
 GET /api/agreement/versions  ApiAgreementController#versions | public service status / feature flags / user agreement text
+GET /api/club/event/invite/*  ApiClubEventRsvpController#invite | be-clubs share-link landing (flag clubRsvp): 128-bit link token is the credential; no coordinates/contacts/member ids; members-only clubs and topics hidden; IP rate-limited
 GET /api/content-sec/callback  ApiContentSecurityController#verify | payment/content-security/IAP callback: caller is WeChat/Apple; handler verifies signature or token before acting
 GET /api/status  ApiServiceStatusController#get | public service status / feature flags / user agreement text
 GET /api/v1/community/capabilities  ApiCommunityPostController#capabilities | public content read for guests (catalogue, detail, reviews, community feeds)
@@ -13,6 +14,7 @@ GET /api/v1/community/posts/*/comments  ApiCommunityPostController#comments | pu
 POST /api/activity/info  ApiActivityController#activityInfo | public content read for guests (catalogue, detail, reviews, community feeds)
 POST /api/betagame/info  ApiBetaGameController#betaGameInfo | public content read for guests (catalogue, detail, reviews, community feeds)
 POST /api/club/detail  ApiClubController#detail | guest browsing of public clubs (owner decision 2026-11-05); guest gate in handler
+POST /api/club/event/invite/*/rsvp  ApiClubEventRsvpController#guestRsvp | be-clubs guest reply via share link (flag clubRsvp): token required, members-only clubs refused, name checked by sensitive-word library, contact stored only for this event, idempotent per contact, IP rate-limited 10/min
 POST /api/club/leaderboard  ApiClubController#leaderboard | guest browsing of public clubs (owner decision 2026-11-05); guest gate in handler
 POST /api/club/list  ApiClubController#list | guest browsing of public clubs (owner decision 2026-11-05); guest gate in handler
 POST /api/club/members  ApiClubController#members | guest browsing of public clubs (owner decision 2026-11-05); guest gate in handler

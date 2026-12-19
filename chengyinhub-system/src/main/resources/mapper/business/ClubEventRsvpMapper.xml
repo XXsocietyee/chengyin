@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.ClubEventRsvpMapper">
+
+    <resultMap id="RsvpResult" type="com.chengyinhub.business.domain.clubloop.ClubEventRsvp">
+        <id property="id" column="id"/>
+        <result property="activityId" column="activity_id"/>
+        <result property="clubId" column="club_id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="response" column="response"/>
+        <result property="source" column="source"/>
+        <result property="shareLinkId" column="share_link_id"/>
+        <result property="guestName" column="guest_name"/>
+        <result property="guestContactType" column="guest_contact_type"/>
+        <result property="guestContact" column="guest_contact"/>
+        <result property="version" column="version"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="nickname" column="nickname"/>
+        <result property="avatar" column="avatar"/>
+    </resultMap>
+
+    <resultMap id="ShareLinkResult" type="com.chengyinhub.business.domain.clubloop.ClubEventShareLink">
+        <id property="id" column="id"/>
+        <result property="activityId" column="activity_id"/>
+        <result property="token" column="token"/>
+        <result property="createdByMemberId" column="created_by_member_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="revokedAt" column="revoked_at"/>
+    </resultMap>
+
+    <resultMap id="PhotoResult" type="com.chengyinhub.business.domain.clubloop.ClubEventPhoto">
+        <id property="id" column="id"/>
+        <result property="activityId" column="activity_id"/>
+        <result property="clubId" column="club_id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="mediaAssetId" column="media_asset_id"/>
+        <result property="state" column="state"/>
+        <result property="hiddenByMemberId" column="hidden_by_member_id"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="nickname" column="nickname"/>
+        <result property="avatar" column="avatar"/>
+    </resultMap>
+
+    <select id="selectMemberRsvp" resultMap="RsvpResult">
+        select id, activity_id, club_id, member_id, response, source, share_link_id, version, create_time, update_time
+        from club_event_rsvp
+        where activity_id = #{activityId} and member_id = #{memberId}
+    </select>
+
+    <insert id="upsertMemberRsvp" parameterType="com.chengyinhub.business.domain.clubloop.ClubEventRsvp">
+        insert into club_event_rsvp (activity_id, club_id, member_id, response, source, share_link_id, version,
+                                     create_time, update_time)
+        values (#{activityId}, #{clubId}, #{memberId}, #{response}, 'APP', #{shareLinkId}, 0, #{createTime}, #{updateTime})
+        on duplicate key update
+            version = if(response = values(response), version, version + 1),
+            update_time = if(response = values(response), update_time, values(update_time)),
+            response = values(response)
+    </insert>
+
+    <insert id="upsertGuestRsvp" parameterType="com.chengyinhub.business.domain.clubloop.ClubEventRsvp">
+        insert into club_event_rsvp (activity_id, club_id, member_id, response, source, share_link_id, guest_name,
+                                     guest_contact_type, guest_contact, guest_key, version, create_time, update_time)
+        values (#{activityId}, #{clubId}, null, #{response}, 'LINK', #{shareLinkId}, #{guestName},
+                #{guestContactType}, #{guestContact}, #{guestKey}, 0, #{createTime}, #{updateTime})
+        on duplicate key update
+            version = version + 1,
+            update_time = values(update_time),
+            guest_name = values(guest_name),
+            response = values(response)
+    </insert>
+
+    <select id="countByResponse" resultType="java.util.HashMap">
+        select response as response, count(1) as total
+        from club_event_rsvp
+        where activity_id = #{activityId}
+        group by response
+    </select>
+
+    <select id="selectGoingFaces" resultMap="RsvpResult">
+        select r.id, r.activity_id, r.club_id, r.member_id, r.response, r.source, r.create_time, r.update_time,
+               m.nickname, m.avatar
+        from club_event_rsvp r
+        join ums_member m on m.id = r.member_id and m.del_flag = 0
+        where r.activity_id = #{activityId} and r.response = 'GOING' and r.member_id is not null
+        order by r.update_time asc, r.id asc
+        limit #{limit}
+    </select>
+
+    <select id="selectGuests" resultMap="RsvpResult">
+        select r.id, r.activity_id, r.club_id, r.member_id, r.response, r.source, r.guest_name, r.create_time,
+               r.update_time, m.nickname, m.avatar
+        from club_event_rsvp r
+        left join ums_member m on m.id = r.member_id and m.del_flag = 0
+        where r.activity_id = #{activityId} and r.response = #{response}
+        <if test="beforeId != null">and r.id &lt; #{beforeId}</if>
+        order by r.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectShareLinkByOwner" resultMap="ShareLinkResult">
+        select id, activity_id, token, created_by_member_id, create_time, revoked_at
+        from club_event_share_link
+        where activity_id = #{activityId} and created_by_member_id = #{memberId}
+    </select>
+
+    <select id="selectShareLinkByToken" resultMap="ShareLinkResult">
+        select id, activity_id, token, created_by_member_id, create_time, revoked_at
+        from club_event_share_link
+        where token = #{token}
+    </select>
+
+    <insert id="insertShareLink" parameterType="com.chengyinhub.business.domain.clubloop.ClubEventShareLink"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into club_event_share_link (activity_id, token, created_by_member_id, create_time)
+        values (#{activityId}, #{token}, #{createdByMemberId}, #{createTime})
+    </insert>
+
+    <update id="rotateShareLink">
+        update club_event_share_link
+        set token = #{token}, create_time = #{now}, revoked_at = null
+        where id = #{id} and created_by_member_id = #{memberId}
+    </update>
+
+    <!--
+      公开可见口径与 ClubCalendarMapper.selectClubSessionsInRange 一致:父主题在架,且过
+      CmsTopicMapper.clubMemberOnlyGate(仅俱乐部成员可见的主题,非成员看不到它的场次)。
+      子查询别名必须叫 cms_topic;viewerMemberId 为空 = 免登录访客。
+    -->
+    <select id="countVisibleActivity" resultType="int">
+        select count(1)
+        from cms_activity a
+        where a.id = #{activityId}
+          and (a.topic_id is null or a.topic_id = 0 or exists (
+              select 1 from cms_topic cms_topic
+              where cms_topic.id = a.topic_id and cms_topic.del_flag = 0
+                and cms_topic.status = 1 and cms_topic.user_status = 1
+                and <include refid="com.chengyinhub.business.mapper.CmsTopicMapper.clubMemberOnlyGate"/>
+          ))
+    </select>
+
+    <select id="selectEventTimezone" resultType="java.lang.String">
+        select s.timezone
+        from club_event_occurrence o
+        join club_event_series s on s.id = o.series_id
+        where o.activity_id = #{activityId}
+        limit 1
+    </select>
+
+    <select id="countCheckin" resultType="int">
+        select count(1) from club_lead_checkin where activity_id = #{activityId} and member_id = #{memberId}
+    </select>
+
+    <insert id="insertPhoto" parameterType="com.chengyinhub.business.domain.clubloop.ClubEventPhoto"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into club_event_photo (activity_id, club_id, member_id, media_asset_id, state, create_time, update_time)
+        values (#{activityId}, #{clubId}, #{memberId}, #{mediaAssetId}, 'VISIBLE', #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="selectPhoto" resultMap="PhotoResult">
+        select id, activity_id, club_id, member_id, media_asset_id, state, hidden_by_member_id, create_time, update_time
+        from club_event_photo
+        where id = #{id}
+    </select>
+
+    <select id="selectWall" resultMap="PhotoResult">
+        select p.id, p.activity_id, p.club_id, p.member_id, p.media_asset_id, p.state, p.create_time, p.update_time,
+               m.nickname, m.avatar
+        from club_event_photo p
+        join app_media_asset a on a.id = p.media_asset_id and a.review_state = 'APPROVED'
+        left join ums_member m on m.id = p.member_id and m.del_flag = 0
+        where p.activity_id = #{activityId} and p.state = 'VISIBLE'
+        <if test="beforeId != null">and p.id &lt; #{beforeId}</if>
+        order by p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="countWall" resultType="int">
+        select count(1)
+        from club_event_photo p
+        join app_media_asset a on a.id = p.media_asset_id and a.review_state = 'APPROVED'
+        where p.activity_id = #{activityId} and p.state = 'VISIBLE'
+    </select>
+
+    <select id="countMemberPhotos" resultType="int">
+        select count(1) from club_event_photo
+        where activity_id = #{activityId} and member_id = #{memberId} and state &lt;&gt; 'DELETED'
+    </select>
+
+    <update id="deleteOwnPhoto">
+        update club_event_photo
+        set state = 'DELETED', update_time = #{now}
+        where id = #{id} and member_id = #{memberId} and state &lt;&gt; 'DELETED'
+    </update>
+
+    <update id="hidePhoto">
+        update club_event_photo
+        set state = 'HIDDEN', hidden_by_member_id = #{actorId}, update_time = #{now}
+        where id = #{id} and activity_id = #{activityId} and state = 'VISIBLE'
+    </update>
+</mapper>
