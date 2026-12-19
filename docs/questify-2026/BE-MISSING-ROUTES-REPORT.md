@@ -52,3 +52,8 @@ This lane did not edit `ci.yml`.
 Fixes made during CI: fake APNs tokens in tests/docs tripped gitleaks `generic-api-key` (replaced with non-secret-looking
 values; branch history rewritten so the literal never appears); new migrations needed entries in
 `ci/migration-dependencies.json`; `PlayerMessagePunctuationTest` requires full-width punctuation in player-facing messages.
+
+## 6. Update 2026-12-19
+
+- Root landed the registration as #439 (closing #429) and repinned the verifier in #443. After merging master into #414 / #417, **Fast gates, migration safety, migration layout and secret scan are green on both**. The local source gate also reports 0 findings.
+- **Backend tests are red on master too** (`8026a0c96`). All unit tests (≈20,176) and ITs (481) pass. The post-build compiled-ports check then returns `UNKNOWN` (exit 2), because #439 registered classes from several 12-18 lanes (`BP_*`, `BC_*`, `PL_*`, `CT_*`, `BM_*`) and most of those classes are not on master yet. Nothing on #414 / #417 can fix this. Root needs to either land the lane PRs first, or let compiled-ports skip registered types that aren't on master yet.
