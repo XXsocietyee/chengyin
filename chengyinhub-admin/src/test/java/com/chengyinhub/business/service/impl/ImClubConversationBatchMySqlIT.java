@@ -43,7 +43,7 @@ class ImClubConversationBatchMySqlIT
                 new ClassPathResource("mapper/business/ClubMemberMapper.xml"));
         var session=new SqlSessionTemplate(factory.getObject());configuration=session.getSqlSessionFactory().getConfiguration();
         members=session.getMapper(ImConversationMemberMapper.class);
-        service=new ImServiceImpl();ReflectionTestUtils.setField(service,"memberMapper",members);
+        service=new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));ReflectionTestUtils.setField(service,"memberMapper",members);
         ReflectionTestUtils.setField(service,"clubMapper",session.getMapper(ClubMapper.class));
         ReflectionTestUtils.setField(service,"clubMemberMapper",session.getMapper(ClubMemberMapper.class));
     }

@@ -106,6 +106,9 @@ MYBATIS_ITS=(
   CityDirectorConsoleMySqlIT
   HangoutAuditLockMyBatisIT
   ImSendIdempotencyMybatisIntegrationTest
+  # 2026-12-19 业主 #46/#47:私信消息请求端到端(真 ImServiceImpl→闸事务链)、关系 SQL、编辑/撤回窗口按库时钟、
+  #   慢速模式剩余秒、群内搜索转义与可见性、置顶唯一键、群管理员 SQL。不点名 = 没人跑这些真库边界。
+  ImDmGateGroupExtrasMyBatisIT
   # R9-02 迟到下注竞态:两个真事务交错(结算等锁定读、锁定读拒已结算),Mock 单测测不到
   PredictLateBetRaceMySqlIT
   # 结算事务兜底:结算中途中断必须整轮回滚(走 @Transactional 真代理),负控=去掉事务边界留孤儿注

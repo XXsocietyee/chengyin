@@ -28,6 +28,7 @@ import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.domain.ImConversation;
 import com.chengyinhub.business.domain.ImConversationMember;
 import com.chengyinhub.business.domain.ImMessage;
+import com.chengyinhub.business.domain.ImSendClearance;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.RoamHangout;
 import com.chengyinhub.business.domain.PlayTeamMember;
@@ -47,6 +48,7 @@ import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.business.mapper.RoamHangoutMapper;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IClubParticipationGuard;
+import com.chengyinhub.business.service.IImSendPolicyService;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.ISystemNotificationIntentService;
 import com.chengyinhub.business.service.IUmsMemberService;
@@ -95,6 +97,10 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private PlayTeamMapper playTeamMapper;
     @Autowired
     private RoamHangoutMapper roamHangoutMapper;
+    /** 12-19 #46/#47：私信权限闸 + 群慢速模式。@Lazy 只为避免装配期环，不是可选依赖。 */
+    @Autowired
+    @Lazy
+    private IImSendPolicyService sendPolicy;
 
     private String singleBizKey(Long a, Long b)
     {
@@ -126,6 +132,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             return out;
         }
         Map<Long, ClubConversationSummary> clubs = listClubSummaries(mine, memberId);
+        Map<Long, Map<String, Object>> dmRequests = sendPolicy.describeConversations(memberId, singleConversationIds(mine));
         for (ConversationSummary m : mine)
         {
             ImConversation c = m.getConversation();
@@ -149,12 +156,14 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             }
             row.put("lastMsgType", latest == null ? null : latest.getMsgType());
             // 摘要取当前读者可见的最新消息，路线卡按读者当前权限投影，不回显会话行里的旧名称。
-            row.put("lastMsgText", latest == null ? "" : Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())
+            row.put("lastMsgText", latest == null ? "" : Integer.valueOf(ImMessage.STATUS_RECALLED).equals(latest.getStatus())
+                    ? RECALLED_SUMMARY : Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())
                     ? "[图片]" : projectRouteMessage(latest, memberId).getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
             row.put("unread", m.getUnreadCount());
             row.put("muted", m.getMuted() == null ? 0 : m.getMuted());
             row.put("counterparty", clubId == null ? summaryCounterparty(m, memberId) : clubSummaryCounterparty(c, club));
+            row.put("dmRequest", dmRequests == null ? null : dmRequests.get(c.getId()));
             out.add(row);
         }
         out.sort((left, right) -> {
@@ -172,6 +181,20 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             return Long.compare(bId, aId);
         });
         return out;
+    }
+
+    /** 撤回消息在会话列表里的摘要。 */
+    static final String RECALLED_SUMMARY = "[消息已撤回]";
+
+    private static List<Long> singleConversationIds(List<ConversationSummary> summaries)
+    {
+        List<Long> ids = new ArrayList<>();
+        for (ConversationSummary summary : summaries)
+        {
+            ImConversation c = summary.getConversation();
+            if (c != null && Integer.valueOf(ImConversation.TYPE_SINGLE).equals(c.getType())) ids.add(c.getId());
+        }
+        return ids;
     }
 
     private Map<Long, ClubConversationSummary> listClubSummaries(List<ConversationSummary> summaries, Long memberId)
@@ -448,6 +471,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         }
         res.put("blocked", otherId != null && blockMapper.existsBetween(memberId, otherId) > 0);
         res.put("blockedByMe", otherId != null && blockMapper.selectOne(memberId, otherId) != null);
+        // 12-19 #46：单聊的消息请求状态（无请求/已接受为 null），客户端据此显示接受/拒绝条或等待提示。
+        res.put("dmRequest", otherId == null ? null : sendPolicy.describeConversation(memberId, conversationId));
         return res;
     }
 
@@ -483,6 +508,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             throw new ServiceException("对方暂不可联系");
         }
+        // 12-19 #46：未成年收件人只接受同俱乐部成员开启单聊（拉黑已在上面优先判定）。
+        sendPolicy.checkStartSingle(memberId, targetMemberId);
         String key = singleBizKey(memberId, targetMemberId);
         ImConversation c = conversationMapper.selectByTypeAndBizKey(ImConversation.TYPE_SINGLE, key);
         if (c == null)
@@ -933,6 +960,10 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             }
         }
 
+        // 12-19 #46/#47：重试回读之后、内容审核之前过发送权限闸（私信规则 / 群慢速模式），
+        // 仍在会话行锁内，第一条消息请求的判定与登记不会被并发绕过。
+        ImSendClearance clearance = sendPolicy.checkSend(conv, memberId, receiverId, type, content);
+
         String openid = openidOf(memberId);
         int checkStatus = 1;
         String traceId = null;
@@ -1012,6 +1043,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             // send 已有 REQUIRED 事务：登记失败抛出，IM insert 与会话副作用一并回滚。
             throw new ServiceException("图片审核任务登记失败，请稍后重试");
         }
+        sendPolicy.afterSend(clearance, msg);
 
         String summary = type == ImMessage.MSG_TEXT ? content
                 : (type == ImMessage.MSG_IMAGE ? "[图片]"
