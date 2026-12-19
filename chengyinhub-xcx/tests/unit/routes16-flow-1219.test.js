@@ -57,3 +57,57 @@ test('K16b 类型告警:shellHead 给 null、proto-pop 标题给空串', () => {
   assert.match(w, /shell-head="\{\{playKit\.head \|\| null\}\}"/)
   assert.match(w, /kicker="出发前" title="\{\{briefGreet\.name \|\| ''\}\}"/)
 })
+
+// ---- 真机二轮(红米 Note 13 Pro+,0d8d22b4)----
+
+test('F-R2-1 桌面完成整局不报距离:开局后(已有完成站,开局方式不再可选)仍认本局 DESK;服务端记的 DESK 同样', () => {
+  const rsm = require('../../pages/play/utils/run-start-mode.js')
+  const page = Object.assign({ data: { mode: 1, nodes: [{ done: true }] }, _sessionKey: () => 's1', _startLocationNeeded: () => false }, rsm.methods())
+  page._startChoice = { sessionKey: 's1', startMode: 'DESK' }
+  assert.equal(page._startModesAvailable(), false)
+  assert.equal(page._deskStart(), true, '后面的站也按桌面完成')
+  assert.deepEqual(page._startModeParams(), {}, '开局参数只在开局那一下带')
+  page._startChoice = { sessionKey: 'old', startMode: 'DESK' }
+  assert.equal(page._deskStart(), false, '换局作废')
+  page._noteRunStart({ runStartMode: 'desk' })
+  assert.equal(page._deskStart(), true, '重进页面读 /nodes 的 runStartMode')
+  page._noteRunStart({})
+  page._startChoice = { sessionKey: 's1', startMode: 'ALT', altStationId: '9' }
+  assert.equal(page._deskStart(), false)
+})
+
+test('F-R2-2 / F-R2-3 正文证据图收在栏内不裁不倾斜;章末「轻点」行压在图上面', () => {
+  const w = read('pages/play/index.wxml')
+  const heroes = w.match(/<view wx:elif="\{\{item\.kind === 'image' && lookOn\}\}" class="hero hero--fit"[^>]*><image class="chfull__cover hero__img"[^>]*mode="widthFix"/g) || []
+  assert.equal(heroes.length, 2, '当前章与前几章两处')
+  assert.match(w, /item\.kind === 'cover'[^>]*><image class="chfull__cover hero__img"[^>]*mode="\{\{lookOn \? 'aspectFill'/, '章首封面照旧')
+  const css = read('pages/play/index.wxss')
+  assert.match(css, /\.chfull\.is-proto \.hero\.hero--fit \{ margin: 12rpx 0 65rpx; \} \.chfull\.is-proto \.hero--fit \.hero__img \{ height: auto; transform: none; -webkit-mask-image: none; mask-image: none; \}/)
+  assert.match(read('pages/play/utils/wxs/story-lines.wxs'), /if \(hs\[j\]\.hasClass && hs\[j\]\.hasClass\('hero--fit'\)\) continue;/)
+  assert.match(w, /class="nxd" style="position:relative;z-index:2;margin:var\(--cy-space-8\) var\(--cy-space-6\) 0" catchtap="onStoryDone"/)
+})
+
+test('F-R2-4 猜数字只在整屏时改顶栏;内嵌时罗盘 / 圆钮不跳进胶囊行', () => {
+  const w = read('pages/play/index.wxml')
+  const FS = 'advancedPlay.show && playKit.kit && playKit.show && !playKit.card'
+  assert.ok(w.includes("{{" + FS + " && playKit.kit.type === 'estimate' ? 'is-kitq' : ''}}"))
+  assert.ok(w.includes("style=\"{{" + FS + " && playKit.kit.type === 'estimate' ? 'padding-top:' + chrome.kitTop"))
+  assert.ok(w.includes("<view class=\"fx-story__kitq\" wx:if=\"{{" + FS + " && playKit.kit.type === 'estimate' && playKit.kit.title}}\">"))
+  assert.doesNotMatch(w, /\{\{advancedPlay\.show && playKit\.kit\.type === 'estimate'/)
+})
+
+test('F-R2-5 开场飞越没片子给 {},不给 null', () => {
+  const fly = read('pages/play/utils/play-fly.js')
+  assert.match(fly, /video: \(L\.video && FV\.clip\(this\._flyVideoBase, this\.data\.topicId, look\)\) \|\| \{\},/)
+  assert.doesNotMatch(fly, /video: L\.video \? [^\n]*: null/)
+})
+
+test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', () => {
+  const js = read('pages/play/index.js')
+  const hits = js.match(/topicDesc: String\(d\.topicDesc \|\| ''\)\.replace\(\/\^\\s\*【\[\^】\]\*】\\s\*\/, ''\),/g) || []
+  assert.equal(hits.length, 2)
+  const strip = (s) => String(s || '').replace(/^\s*【[^】]*】\s*/, '')
+  assert.equal(strip('【★★ 电影剧情 · 含吴山登山步道 · 单人独立可通关】 一幅画,三代人。'), '一幅画,三代人。')
+  assert.equal(strip('一幅画【不剥】'), '一幅画【不剥】')
+  assert.equal(strip(null), '')
+})

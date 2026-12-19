@@ -58,6 +58,7 @@ function heroes(ins, fresh) {
   for (var j = 0; j < hs.length; j++) {
     var hr = hs[j].getBoundingClientRect();
     var st = hs[j].getState ? hs[j].getState() : {};
+    if (hs[j].hasClass && hs[j].hasClass('hero--fit')) continue;   // routes16 二轮:正文证据图整张收在栏内,不倾斜、不放大
     if (!hr || !hr.height || hr.top > FX.bTop + H || hr.top + hr.height < FX.bTop) {
       if (st.on) { st.on = 0; hs[j].setStyle({ transform: '' }); if (ps[j]) ps[j].setStyle({ transform: '' }); }
       continue;

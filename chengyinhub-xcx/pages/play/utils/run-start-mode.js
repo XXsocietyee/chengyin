@@ -57,9 +57,11 @@ function methods() {
       if (!choice || choice.sessionKey !== this._sessionKey() || !this._startModesAvailable()) return null;
       return choice;
     },
+    /** 整局是不是桌面完成:服务端记的 DESK,或本局选过 DESK(开局后 _startModesAvailable 变假,不能再走 _chosenStartMode,否则后面的站又报距离 — routes16 真机二轮) */
     _deskStart() {
-      const choice = this._chosenStartMode();
-      return !!choice && choice.startMode === DESK;
+      if (this._runStartMode === DESK) return true;
+      const choice = this._startChoice;
+      return !!choice && choice.startMode === DESK && choice.sessionKey === this._sessionKey();
     },
     _startModeParams() { return arriveParams(this._chosenStartMode()); },
     /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹。

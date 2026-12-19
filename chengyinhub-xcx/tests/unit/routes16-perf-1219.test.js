@@ -61,7 +61,7 @@ test('P0-2 清单过期守卫:站数不对、各站离烘图站太远、好几�
 
 test('P0-3 只有清单写了片子才请求;出发前就预取底图', () => {
   const src = read('pages/play/utils/play-fly.js');
-  assert.match(src, /video: L\.video \? FV\.clip\(/);
+  assert.match(src, /video: \(L\.video && FV\.clip\(/);   // routes16 flow 二轮:没片子给 {}(属性是 Object)
   assert.match(src, /if \(this\._flyImg && wx\.getImageInfo\) wx\.getImageInfo\(\{ src: this\._flyImg, fail\(\) \{\} \}\);/);
   assert.equal(RF.layoutFromManifest(Object.assign({}, MAN, { video: true })).video, true);
   assert.equal(RF.layoutFromManifest(MAN).video, null);
@@ -218,7 +218,7 @@ test('真机 12-19:路线卡「N 个玩法」= 实际用到的玩法种类(读�
   const stats = page.data.routeFly.card.stats;
   assert.deepEqual(stats.find((s) => s.k === '个玩法'), { v: '6', k: '个玩法' });
   assert.equal(page.data.storyIntro.bg, '', 'P2-9:出发前页收起后放掉整屏背景 data-URL');
-  assert.equal(page.data.routeFly.video, null, '清单没写片子:不请求');
+  assert.deepEqual(page.data.routeFly.video, {}, '清单没写片子:不请求(给 {},属性是 Object,null 会报类型告警)');
   assert.equal(page.data.routeFly.layout.first, 1);
 });
 
