@@ -109,7 +109,7 @@ test('章间骑行不走视频;页面只给开场传片子;截图脚本 FLY_BASE
   const leg = mount({ card: { leg: true, a: 1, b: 2 } });
   assert.equal(leg.inst.data.vmode, '');
   // code-perf P0-3:清单写了有片子(layout.video)才请求;16 条路线的片子都 404,不再白等 2.5s 黑幕
-  assert.match(read('pages/play/utils/play-fly.js'), /video: L\.video \? FV\.clip\(this\._flyVideoBase, this\.data\.topicId, look\) : null/);
+  assert.match(read('pages/play/utils/play-fly.js'), /video: \(L\.video && FV\.clip\(this\._flyVideoBase, this\.data\.topicId, look\)\) \|\| \{\},/);
   // 2026-12-10 lead DevTools:页面数据里有 routeFly.video,但 <cy-route-fly> 没绑 video 属性 → 组件拿到 null,一帧片子 / 首帧图都没出
   assert.match(read('pages/play/index.wxml'), /<cy-route-fly id="routeFly"[^>]* video="\{\{routeFly\.video\}\}"/);
   assert.match(read('pages/play/index.js'), /that\._flyVideoBase = d\.flyBase \|\| '';/);

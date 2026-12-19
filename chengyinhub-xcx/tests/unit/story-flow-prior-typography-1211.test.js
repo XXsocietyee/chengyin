@@ -83,5 +83,5 @@ test('WXML:前几章的完成卡 / 图片 / 分割线都包在 .chprior__w 里(�
   const block = wxml.slice(at, wxml.indexOf('<view class="chprior__cur"', at))
   assert.match(block, /<view wx:if="\{\{item\.kind !== 'text'\}\}" class="chprior__w \{\{item\.kind === 'image' && lookOn \? 'chprior__w--hero' : ''\}\}">/)
   assert.match(block, /<view wx:if="\{\{item\.kind === 'stopdone'\}\}" class="nxd"/)
-  assert.match(block, /class="hero"[^>]*><image class="chfull__cover hero__img"/)
+  assert.match(block, /class="hero hero--fit"[^>]*><image class="chfull__cover hero__img"/)
 })
