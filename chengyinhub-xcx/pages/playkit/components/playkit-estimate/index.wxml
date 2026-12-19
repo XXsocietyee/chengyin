@@ -14,13 +14,13 @@
     <view class="est" aria-role="text" aria-label="{{curText}}{{unit}}">
       <text class="est__v">{{curText}}</text><text class="est__u" wx:if="{{unit}}">{{unit}}</text>
     </view>
-    <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮,轨上没有「已滑过」的填色 —— gameskin.css 把 range 设成 appearance:none):
-         画出来的轨和钮在下面,原生 slider 透明盖在上面只收手势。交过之后原型只是 r.disabled,样子不变 -->
-    <view class="est__r">
+    <!-- 滑条(原型 .est__r:深色胶囊轨 + 亮色圆钮,轨上没有「已滑过」的填色 —— gameskin.css 把 range 设成 appearance:none)。
+         真机 1219 R3:以前是透明原生 slider 盖在上面收手势,红米上故事流内嵌时它一下都收不到(拖、点都不动)。
+         现在手势自己在轨上接:按下就跳到手指那一格、横拖跟手;catchtouchmove 让拖滑条时故事流不跟着滚。交过之后 locked 不再接 -->
+    <view class="est__r" bindtouchstart="onTrackStart" catchtouchmove="onTrackMove" bindtouchend="onTrackEnd" bindtouchcancel="onTrackEnd"
+          aria-role="slider" aria-label="估一个数，左右拖动" aria-valuemin="{{min}}" aria-valuemax="{{max}}" aria-valuenow="{{curText}}" aria-disabled="{{locked}}">
       <view class="est__track"></view>
       <view class="est__thumb" style="left:calc((100% - 54rpx) * {{ratio}})"></view>
-      <slider class="est__native" min="0" max="{{lastIndex}}" step="1" value="{{index}}" disabled="{{locked}}"
-              block-size="28" bindchanging="onSlide" bindchange="onSlide" aria-label="估一个数，左右拖动" />
     </view>
 
     <!-- 原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块):内嵌 750ms 后随 gk-won 一起收掉,整屏留在结果块上面;交过就不再接点按 -->

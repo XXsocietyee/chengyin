@@ -239,16 +239,17 @@ test('后台限频那一帧不许白赚保持时长(dt 夹 0.1s)', () => {
   assert.ok(vm._held <= 0.11, '一帧最多记 0.1 秒，实际:' + vm._held);
 });
 
-test('设备不报方向:5 秒后明说没数据,不装忙也不判输(真机 1219 K2:首帧 3s → 5s)', () => {
+test('罗盘开成功了不报方向:不说读不到,留在「正在读方向… 转一转手机」,不判输(真机 1219 R3:安卓放着不动只在变化时回调)', () => {
   const vm = load();
   vm.onStart();
   advance(vm, 49, 100, true, false);
-  assert.equal(vm.data.noData, false, '不到 5 秒先别急着下结论');
+  assert.equal(vm.data.waiting, false, '不到 5 秒先别催');
   advance(vm, 1, 100, true, false);
-  assert.equal(vm.data.noData, true);
-  // r7 评审(原型):读不到方向时落到手动盘面(按钮 / 拖动,只看不交),失败由 toast 明说
-  assert.equal(vm.data.manual, true, '手动盘面接手');
-  assert.match(sourceOf(), /cyToast\('方向读取失败，请重试或退出'\)/, '这句必须真的弹出来(死数据闸)');
+  assert.equal(vm.data.noData, false, 'startCompass 成功过就不说「这台手机读不到方向」');
+  assert.equal(vm.data.waiting, true);
+  assert.equal(vm.data.phase, 'run', '接着读,读数一到照常接');
+  assert.match(WXML, /正在读方向…\{\{waiting \? ' 转一转手机' : ''\}\}/);
+  assert.match(sourceOf(), /cyToast\('方向读取失败，请重试或退出'\)/, 'startCompass 自己失败时仍明说');
   assert.equal(vm.events.filter((e) => e && e.name === 'submit').length, 0);
   assert.equal(vm.stageCalls.find((c) => Array.isArray(c) && c[0] === 'fail'), undefined,
     '设备没罗盘不是玩家的错，不判负');

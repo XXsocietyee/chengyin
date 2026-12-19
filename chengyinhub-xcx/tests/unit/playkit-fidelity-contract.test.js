@@ -132,7 +132,8 @@ test('猜数字照原型:大数字 + 单位 + 滑条,一格一个数', () => {
   const m = wxml('playkit-estimate')
   const j = js('playkit-estimate')
   assert.ok(/span <= 2000\) return 1/.test(j), '常见量程必须一格一个数，不许跳格')
-  assert.ok(m.includes('<slider') && m.includes('class="est__v"'), '大数字 + 原生 slider 收手势')
+  // 真机 1219 R3:透明原生 slider 在红米上收不到手势,手势改在 .est__r 上自己接
+  assert.ok(m.includes('aria-role="slider"') && m.includes('bindtouchstart="onTrackStart"') && m.includes('class="est__v"'), '大数字 + 轨上自己接手势')
   assert.ok(s.includes('font-size: var(--cy-play-display-xl);'), '数字 54px → HUD 读数档')
   assert.equal(/<input/.test(m), false, '这一屏不是打字输入')
 })

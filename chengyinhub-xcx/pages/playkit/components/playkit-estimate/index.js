@@ -109,6 +109,27 @@ function nearestIndex(ticks, value) {
   return best;
 }
 
+/** 手指横坐标 → 最近的一格(真机 1219 R3:滑条手势自己接,不再靠透明原生 slider)。
+ *  rect 是轨(.est__r)的 boundingClientRect;钮宽 thumbW:钮心在 left + thumbW/2 到 right - thumbW/2 之间走,
+ *  和 wxml 里 left:calc((100% - 54rpx) * ratio) 同一把尺。轨外夹到两头。 */
+function xToIndex(x, rect, lastIndex, thumbW) {
+  const last = Math.max(0, Math.floor(Number(lastIndex) || 0));
+  const w = rect ? Number(rect.width) : 0;
+  const px = Number(x);
+  if (!last || !(w > 0) || !Number.isFinite(px)) return 0;
+  const tw = Math.max(0, Math.min(w, Number(thumbW) || 0));
+  const travel = w - tw;
+  if (!(travel > 0)) return 0;
+  const r = (px - (Number(rect.left) || 0) - tw / 2) / travel;
+  return Math.round(Math.max(0, Math.min(1, r)) * last);
+}
+
+function touchX(e) {
+  const t = (e && ((e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]))) || null;
+  if (!t) return NaN;
+  return Number(t.clientX != null ? t.clientX : t.pageX);
+}
+
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
 function stageWave(comp, bad) { gkResult.judge(comp, bad); }
 
@@ -136,7 +157,6 @@ Component({
     hintOn: { type: Boolean, value: false },
   },
   data: {
-    index: 0,
     lastIndex: 0,
     ratio: 0,
     curText: '0',
@@ -177,11 +197,13 @@ Component({
       if (result && this._ticks) this._paint(nearestIndex(this._ticks, guess));
     },
     'show, min, max': function (show, min, max) {
-      if (!show) { this._begunSig = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._begunSig = null; this._rect = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       const ticks = buildTicks(min, max);
       const sig = min + ':' + max;
       /* 真机 1219 R2(K-R2-1):页面每回写一次 kit,这条观察器都会再跑(同值也跑)。以前每次都把滑钮拽回开局 / 上次的数,
          页面回写得勤(回执、提示面板、failureSeq)时滑条像是冻住了。同一量程只在第一次摆位,之后留在玩家拖到的地方。 */
+      // 轨的位置每次打开重量一次(第一下按下时量:开场动画还在走的时候量出来是歪的),量过就缓存
+      if (this._paintSig !== sig) this._rect = null;
       const keep = this._paintSig === sig && !!this._ticks && !this.data.result;
       this._paintSig = sig;
       this._ticks = ticks;
@@ -206,6 +228,7 @@ Component({
     _retryLine: retryLine,
     _usedTries: usedTries,
     _okLine: okLine,
+    _xToIndex: xToIndex,
 
     /** 大数字 + 滑钮位置一起跟着当前格走。 */
     _paint(i) {
@@ -213,7 +236,7 @@ Component({
       const last = Math.max(0, t.length - 1);
       const k = Math.max(0, Math.min(last, Number(i) || 0));
       this._index = k;
-      this.setData({ index: k, ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
+      this.setData({ ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
     },
 
     onSlide(e) {
@@ -223,6 +246,41 @@ Component({
       if (this.data.locked) { this._paint(this._index); return; }
       this._paint(i);
       if (!this.data.moved) this.setData({ moved: true });
+    },
+
+    /** 量一次轨和钮(boundingClientRect),缓存到 this._rect;量回来再把这一下手势补上 */
+    _measure() {
+      if (this._measuring) return;
+      this._measuring = true;
+      this.createSelectorQuery().select('.est__r').boundingClientRect().select('.est__thumb').boundingClientRect().exec((res) => {
+        this._measuring = false;
+        const r = res && res[0];
+        if (!r || !(r.width > 0)) return;
+        this._rect = { left: r.left, width: r.width };
+        this._thumbW = (res[1] && res[1].width) || 0;
+        if (Number.isFinite(this._lastX)) this._slideTo(this._lastX);
+      });
+    },
+    _slideTo(x) {
+      if (this.data.locked || !this._rect || !Number.isFinite(x)) return;
+      this.onSlide({ detail: { value: xToIndex(x, this._rect, this.data.lastIndex, this._thumbW) } });
+    },
+    // 按在轨上 = 跳到那一格;横拖跟手;松手落在最后一格。locked(交过)一律不接
+    onTrackStart(e) {
+      if (this.data.locked || !this._ticks) return;
+      this._lastX = touchX(e);
+      if (this._rect) this._slideTo(this._lastX); else this._measure();
+    },
+    onTrackMove(e) {
+      if (this.data.locked || !this._ticks) return;
+      this._lastX = touchX(e);
+      this._slideTo(this._lastX);
+    },
+    onTrackEnd(e) {
+      if (this.data.locked || !this._ticks) return;
+      const x = touchX(e);
+      if (Number.isFinite(x)) this._lastX = x;
+      this._slideTo(this._lastX);
     },
 
     onSubmit() {
