@@ -273,6 +273,52 @@ class ApiPlayGpsGeofenceValidationTest
     }
 
     @Test
+    void arrivalStoresClientSignalsWithoutChangingCompletion() {
+        com.chengyinhub.business.service.support.ArriveLocationReadingRecorder recorder =
+                mock(com.chengyinhub.business.service.support.ArriveLocationReadingRecorder.class);
+        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "arriveLocationReadingRecorder", recorder);
+        org.springframework.mock.web.MockHttpServletRequest request = new org.springframework.mock.web.MockHttpServletRequest();
+        request.setParameter("isSimulated", "true");
+        request.setParameter("coord_system", "gcj-02");
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+                new org.springframework.web.context.request.ServletRequestAttributes(request));
+        try {
+            AjaxResult result = arrive(NODE_LNG, NODE_LAT);
+
+            assertEquals(200, result.get("code"));
+            verify(recorder).record(eq(PLAYER), any(), any(), eq(NODE), eq(15d), org.mockito.ArgumentMatchers.isNull(),
+                    eq(new com.chengyinhub.business.service.support.ArrivalClientSignals(true, "GCJ02")));
+            verify(progressionService).onNodeDone(PLAYER);
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+    }
+
+    @Test
+    void legacyArrivalRecordsAccuracyWithoutClientSignals() {
+        com.chengyinhub.business.service.support.ArriveLocationReadingRecorder recorder =
+                mock(com.chengyinhub.business.service.support.ArriveLocationReadingRecorder.class);
+        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "arriveLocationReadingRecorder", recorder);
+
+        AjaxResult result = arrive(NODE_LNG, NODE_LAT);
+
+        assertEquals(200, result.get("code"));
+        verify(recorder).record(eq(PLAYER), any(), any(), eq(NODE), eq(15d), org.mockito.ArgumentMatchers.isNull(),
+                eq(com.chengyinhub.business.service.support.ArrivalClientSignals.NONE));
+    }
+
+    @Test
+    void arrivalWithoutLocationIsNotRecorded() {
+        com.chengyinhub.business.service.support.ArriveLocationReadingRecorder recorder =
+                mock(com.chengyinhub.business.service.support.ArriveLocationReadingRecorder.class);
+        com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "arriveLocationReadingRecorder", recorder);
+
+        arrive(null, null);
+
+        verify(recorder, never()).record(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     void ordinaryArrivalProjectsFrozenReadingWithoutChangingCompletion() {
         freezeOrdinaryArrivalReading();
         AjaxResult result = arrive(NODE_LNG, NODE_LAT);

@@ -152,6 +152,7 @@
     "orient_session_lifecycle_20261022": ["20260823_topic_route_graph"],
     "orient_scoring_20261022": ["20260823_topic_route_graph"],
     "play_arrive_guard_log_20261022": [],
+    "20261218_play_arrive_reading": [],
     "member_visited_poi_poi_key_20261022": ["member_visited_poi"],
     "member_visited_poi_poi_key_backfill_20261022": ["member_visited_poi_poi_key_20261022", "roam"],
     "20261022_location_guard_switch_seed": [],
