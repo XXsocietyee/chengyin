@@ -9,6 +9,7 @@ const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
 const paperFont = require('./paper-font.js');
+const PF = require('./perf-flags.js');   // 阅读面效果构建期开关(textfx / bgfx)
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
 const TYPED_MAX = 400;
 const FLY_HOLD_MS = 700;
@@ -107,6 +108,7 @@ function methods() {
       }
       // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
       if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
+      if (PF.has('bgfx')) return;   // 只留静帧背景图,远景画布不逐帧画
       const tg = this._tiltCb && this._tiltRaw ? this._tiltRaw : null;   // motion-depth 1/4:星场跟手机倾(tilt.js 的目标,画布自己插)
       const sky = pw.fam === 'survival' ? pw.weather : '', live = !!sky && this._wxLive(ctx, W, H, sky, true);   // WEATHER-LIVE 1211:末世也只画会动的一层(云、雨雪、闪电、雾),天色仍是静帧 —— 不透明的整张天在开发者工具里压住正文和顶栏;画不了才是原来的静帧闪电
       protoWorld.tilt(pw, tg ? tg.x : 0, tg ? tg.y : 0);
@@ -130,7 +132,7 @@ function methods() {
       this._look = look;
       this._lookKey = JSON.stringify(look);
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
-      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
+      this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: PF.has('bgfx') ? '' : cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: PF.has('wfx') ? '' : protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
       this._applyMapLook(look);
       this._syncCityFrame();
@@ -198,6 +200,7 @@ function methods() {
       const kind = protoWorld.particlesFor(look, this._chapterWeather());
       if (kind === ((this.data || {}).wfxKind || '')) return;
       this._wxKind = '';
+      if (PF.has('wfx')) return;
       this.setData({ wfxKind: kind, wfxDots: protoWorld.dotsFor(kind) });
     },
     /** 雷暴打闪:字跟着亮一下(远景画布已经整屏闪过);同一道闪只照一次。 */
@@ -212,7 +215,7 @@ function methods() {
     _textFx(item, i) {
       const look = this._look;
       if (i === 0) { this._textSeq = -1; this._textChars = 0; }   // 每章从第一段重新数(轮换只数正文段;逐字总量也从头数)
-      if (!look || look.legacy || !item || item.kind !== 'text' || !item.text) return {};
+      if (!look || look.legacy || !item || item.kind !== 'text' || !item.text || PF.has('textfx')) return {};
       this._textSeq = (this._textSeq == null ? -1 : this._textSeq) + 1;
       const st = String(look.style || '').toUpperCase(), follow = !look.textFx && LOOK_FX[st];
       const fx = follow || themeLook.textFxFor(look, this._textSeq);
