@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 public interface ArModelImportMapper {
     int insertImport(ArModelImport row);
     ArModelImport selectImportById(Long id);
+    ArModelImport selectImportByRequest(@Param("ownerMemberId") Long ownerMemberId, @Param("requestId") String requestId);
     List<ArModelImport> selectImportsByOwner(@Param("ownerMemberId") Long ownerMemberId,
                                              @Param("beforeId") Long beforeId, @Param("limit") int limit);
     int insertVariant(ArModelVariant row);

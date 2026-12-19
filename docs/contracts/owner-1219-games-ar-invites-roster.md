@@ -103,7 +103,7 @@ Variant `status`: `READY | PENDING | UNSUPPORTED | FAILED | TOO_LARGE`. Import `
 Import response `data`: `importId, sourceFormat, sourceName, sourceBytes, sha256, faceCount, faceCountVerified, note, status,
 variants[{target, format, status, bytes, faceCount, reason}], createTime`. Invalid files → `400` with a code
 (`UNSUPPORTED_FORMAT`, `FILE_TOO_LARGE`, `TOO_MANY_FACES`, `EXTERNAL_RESOURCES`, `MALFORMED_MODEL`, …); nothing is stored.
-Idempotent per owner + `requestId` + same file (receipt `AR_MODEL_IMPORT`). Files live in OSS as private,
+Idempotent per owner + `requestId` (unique key on `app_ar_model_import`): the same file replays the original result; a different file under the same `requestId` returns `409`. Files live in OSS as private,
 content-addressed objects `ar_model/{sha256}.{ext}`.
 
 ---

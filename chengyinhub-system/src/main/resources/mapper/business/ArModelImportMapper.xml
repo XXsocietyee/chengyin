@@ -47,6 +47,11 @@
     SELECT <include refid="importCols"/> FROM app_ar_model_import WHERE id = #{id}
   </select>
 
+  <select id="selectImportByRequest" resultMap="importRow">
+    SELECT <include refid="importCols"/> FROM app_ar_model_import
+    WHERE owner_member_id = #{ownerMemberId} AND request_id = #{requestId}
+  </select>
+
   <select id="selectImportsByOwner" resultMap="importRow">
     SELECT <include refid="importCols"/> FROM app_ar_model_import
     WHERE owner_member_id = #{ownerMemberId}

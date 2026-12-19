@@ -3,7 +3,6 @@ package com.chengyinhub.business.service.support.armodel;
 import com.chengyinhub.business.domain.ArModelImport;
 import com.chengyinhub.business.domain.ArModelVariant;
 import com.chengyinhub.business.mapper.ArModelImportMapper;
-import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.exception.ServiceException;
 import java.security.MessageDigest;
@@ -23,31 +22,32 @@ import org.springframework.stereotype.Service;
  * 需要转换的置 PENDING,由 {@code arModelConvertTask.run()} 调 {@link ArModelConverter} 转换并复核(面数、体积)。
  * 转换器没配置时 PENDING 原样等待，不伪造成功，也不判失败。
  *
- * <p>写入复用 {@link AuthorWriteReceiptService}:同作者同 requestId 同文件只导入一次。
+ * <p>幂等:app_ar_model_import 的唯一键 (owner_member_id, request_id) —— 同作者同 requestId 同文件重放拿回原结果，
+ * 同 requestId 换文件 409。不借用 AuthorWriteReceiptService(那是冻结了消费者清单的存储端口)。
  */
 @Service
 public class ArModelImportService {
-    public static final String OPERATION = "AR_MODEL_IMPORT";
     public static final int MAX_ATTEMPTS = 3;
     public static final int SIGNED_URL_SECONDS = 600;
 
     private final ArModelImportMapper mapper;
-    private final AuthorWriteReceiptService receipts;
     private final ArModelStorage storage;
     private final ArModelConverter converter;
 
-    public ArModelImportService(ArModelImportMapper mapper, AuthorWriteReceiptService receipts,
-                                ArModelStorage storage, ArModelConverter converter) {
+    public ArModelImportService(ArModelImportMapper mapper, ArModelStorage storage, ArModelConverter converter) {
         this.mapper = mapper;
-        this.receipts = receipts;
         this.storage = storage;
         this.converter = converter;
     }
 
     // ---------------------------------------------------------------- author
 
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public AjaxResult importModel(Long owner, String requestId, String fileName, byte[] data) {
         requireOwner(owner);
+        if (requestId == null || !requestId.matches("[A-Za-z0-9._:-]{8,64}")) {
+            throw new ServiceException("requestId 无效(8–64 位字母数字或 ._:-)", 400);
+        }
         String name = safeName(fileName);
         ArModelInspector.Inspection inspection;
         try {
@@ -56,29 +56,41 @@ public class ArModelImportService {
             throw new ServiceException(rejected.getMessage() + "(" + rejected.getCode() + ")", 400);
         }
         String sha = sha256(data);
-        Map<String, Object> input = new LinkedHashMap<>();
-        input.put("sha256", sha);
-        input.put("fileName", name);
-        return receipts.execute(owner, OPERATION, requestId, input, () -> {
-            ArModelFormat format = inspection.format();
-            String sourceKey = objectKey(sha, format);
-            storage.put(sourceKey, data, format.contentType());
-            ArModelImport row = new ArModelImport();
-            row.setOwnerMemberId(owner);
-            row.setRequestId(requestId);
-            row.setSourceFormat(format.name());
-            row.setSourceName(name);
-            row.setSourceBytes(inspection.bytes());
-            row.setSourceSha256(sha);
-            row.setSourceObjectKey(sourceKey);
-            row.setFaceCount(inspection.faces());
-            row.setNote(inspection.note());
+        ArModelImport existing = mapper.selectImportByRequest(owner, requestId);
+        if (existing != null) return replay(existing, sha);
+        ArModelFormat format = inspection.format();
+        String sourceKey = objectKey(sha, format);
+        storage.put(sourceKey, data, format.contentType());
+        ArModelImport row = new ArModelImport();
+        row.setOwnerMemberId(owner);
+        row.setRequestId(requestId);
+        row.setSourceFormat(format.name());
+        row.setSourceName(name);
+        row.setSourceBytes(inspection.bytes());
+        row.setSourceSha256(sha);
+        row.setSourceObjectKey(sourceKey);
+        row.setFaceCount(inspection.faces());
+        row.setNote(inspection.note());
+        try {
             if (mapper.insertImport(row) != 1 || row.getId() == null) throw new IllegalStateException("模型导入写入失败");
-            for (ArModelVariant variant : plan(row, format, inspection)) {
-                if (mapper.insertVariant(variant) != 1) throw new IllegalStateException("模型版本写入失败");
-            }
-            return AjaxResult.success("已导入", fact(mapper.selectImportById(row.getId())));
-        });
+        } catch (org.springframework.dao.DuplicateKeyException concurrent) {
+            // 同号并发:另一请求已落库(内容寻址对象 key 相同，重复写入无害)。回读原结果。
+            ArModelImport winner = mapper.selectImportByRequest(owner, requestId);
+            if (winner == null) throw concurrent;
+            return replay(winner, sha);
+        }
+        for (ArModelVariant variant : plan(row, format, inspection)) {
+            if (mapper.insertVariant(variant) != 1) throw new IllegalStateException("模型版本写入失败");
+        }
+        return AjaxResult.success("已导入", fact(mapper.selectImportById(row.getId())));
+    }
+
+    /** 同号重放:同一文件拿回原结果;换了文件 409,不覆盖。 */
+    private AjaxResult replay(ArModelImport existing, String sha) {
+        if (!sha.equals(existing.getSourceSha256())) {
+            return new AjaxResult(409, "该 requestId 已用于另一个文件，请换一个 requestId");
+        }
+        return AjaxResult.success("已导入", fact(existing));
     }
 
     public Map<String, Object> detail(Long owner, Long importId) {

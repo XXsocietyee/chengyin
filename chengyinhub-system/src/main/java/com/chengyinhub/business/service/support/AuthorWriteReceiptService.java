@@ -24,7 +24,7 @@ public class AuthorWriteReceiptService {
             "TEMPLATE_PUBLISH", "TEMPLATE_DRAFT", "TEMPLATE_PRESET_DRAFT", "NPC_CHAT_DELETE", "TOPIC_TEMPLATE_USE",
             "CLUB_ADMISSION_JOIN", "CLUB_ADMISSION_APPLY", "CLUB_ADMISSION_LEAVE",
             "EXTERNAL_GAME_SUBMIT", "EXTERNAL_GAME_RESUBMIT", "EXTERNAL_GAME_CANCEL",
-            "EXTERNAL_GAME_LINK_SUBMIT", "EXTERNAL_GAME_LINK_RESUBMIT", "AR_MODEL_IMPORT");
+            "EXTERNAL_GAME_LINK_SUBMIT", "EXTERNAL_GAME_LINK_RESUBMIT");
     private final AuthorWriteReceiptMapper mapper;
     private final TransactionTemplate transaction;
 

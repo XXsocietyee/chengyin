@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import com.chengyinhub.business.domain.ArModelImport;
 import com.chengyinhub.business.domain.ArModelVariant;
 import com.chengyinhub.business.mapper.ArModelImportMapper;
-import com.chengyinhub.business.service.support.AuthorWriteReceiptService;
 import com.chengyinhub.business.service.support.armodel.ArModelConverter;
 import com.chengyinhub.business.service.support.armodel.ArModelFormat;
 import com.chengyinhub.business.service.support.armodel.ArModelImportService;
@@ -99,10 +98,11 @@ class ArModelImportServiceTest {
             for (ArModelVariant v : variants) if (v.getId().equals(call.getArgument(0))) v.setAttempts(v.getAttempts() + 1);
             return 1;
         });
-        AuthorWriteReceiptService receipts = mock(AuthorWriteReceiptService.class);
-        when(receipts.execute(anyLong(), anyString(), anyString(), any(), any())).thenAnswer(call -> {
-            Supplier<AjaxResult> write = call.getArgument(4);
-            return write.get();
+        when(mapper.selectImportByRequest(anyLong(), anyString())).thenAnswer(call -> {
+            for (ArModelImport row : imports.values()) {
+                if (row.getOwnerMemberId().equals(call.getArgument(0)) && row.getRequestId().equals(call.getArgument(1))) return row;
+            }
+            return null;
         });
         ArModelStorage storage = new ArModelStorage() {
             @Override public void put(String key, byte[] bytes, String contentType) {
@@ -113,7 +113,7 @@ class ArModelImportServiceTest {
             @Override public String signedUrl(String key, int seconds) { return "https://oss.example/" + key + "?ttl=" + seconds; }
         };
         converter = new FakeConverter();
-        service = new ArModelImportService(mapper, receipts, storage, converter);
+        service = new ArModelImportService(mapper, storage, converter);
     }
 
     private ArModelVariant variant(String target) {
@@ -152,6 +152,22 @@ class ArModelImportServiceTest {
         assertEquals("REALITY", variant(ArModelVariant.TARGET_IOS).getFormat());
         assertEquals(ArModelVariant.UNSUPPORTED, variant(ArModelVariant.TARGET_MINI_PROGRAM).getStatus());
         assertEquals("REALITY_IOS_ONLY", variant(ArModelVariant.TARGET_MINI_PROGRAM).getReason());
+    }
+
+    @Test
+    void sameRequestReplaysAndADifferentFileUnderTheSameRequestIsRejected() {
+        byte[] glb = ArModelFixtures.glb(9, 0);
+        AjaxResult first = service.importModel(7L, "req-idem-0001", "chair.glb", glb);
+        AjaxResult replay = service.importModel(7L, "req-idem-0001", "chair.glb", glb);
+        assertEquals(200, replay.get("code"));
+        assertEquals(((Map<?, ?>) first.get("data")).get("importId"), ((Map<?, ?>) replay.get("data")).get("importId"));
+        assertEquals(1, imports.size());
+        assertEquals(2, variants.size(), "重放不重复写版本");
+        AjaxResult other = service.importModel(7L, "req-idem-0001", "stool.glb", ArModelFixtures.glb(30, 0));
+        assertEquals(409, other.get("code"));
+        assertEquals(1, imports.size());
+        assertEquals(Integer.valueOf(400), assertThrows(ServiceException.class,
+                () -> service.importModel(7L, "short", "chair.glb", glb)).getCode(), "requestId 须 8–64 位");
     }
 
     @Test
