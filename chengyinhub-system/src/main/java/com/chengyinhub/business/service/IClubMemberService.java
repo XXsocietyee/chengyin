@@ -79,6 +79,18 @@ public interface IClubMemberService
     public boolean isTopicOwner(Long topicId, Long clubId, Long memberId);
 
     /**
+     * 业主 2026-12-19 #30 / #43:场次级玩家票核销资格 —— 承接俱乐部的主理人<b>或管理员</b>都可以核销。
+     *
+     * <p>返回该俱乐部主理人的 memberId(核销事实与结算仍记在主理人名下，口径与主理人自己扫码一致);
+     * 不具备资格返回 null。实际扫码的人(主理人或管理员)由调用方作为 actor 写入核销审计
+     * ({@code business_audit_event.actor_member_id / actor_role_code})。
+     * 管理员资格 = {@link #canGovernClub(Long, Long)};核销不授予名册个人资料(见 ClubRosterPrivacy)。
+     */
+    default Long topicTicketRedeemerOwner(Long topicId, Long clubId, Long memberId) {
+        return isTopicOwner(topicId, clubId, memberId) ? memberId : null;
+    }
+
+    /**
      * C-12(2026-11-02 拍板默认):导演台与结束权的场次级判据。
      * 发布俱乐部主理人(isTopicOwner)之外,执行俱乐部(有生效 club 合作单)的主理人也能导演**自己俱乐部的场次**;
      * clubId 必须取场次 cms_activity.club_id。资金动作仍用 isTopicOwner,不走这里。

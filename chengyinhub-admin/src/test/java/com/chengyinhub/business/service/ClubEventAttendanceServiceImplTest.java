@@ -84,13 +84,23 @@ class ClubEventAttendanceServiceImplTest {
         verify(access).require(ACTOR, CLUB, ACTIVITY, ClubPermission.EVENT_CHECKIN);
     }
 
-    /** 2026-11-02 用户:本场领队(执行方)在名册上看到完整号码;没有号码权限的核销员一个号码都拿不到。 */
+    /** 业主 2026-12-19 #30(覆盖 11-02 领队可见):名册号码只给主理人;领队、核销员一个号码都拿不到。 */
     @Test
-    void rosterGivesFullPhoneOnlyToPhoneReaders() {
+    void rosterGivesFullPhoneOnlyToTheClubOwner() {
+        Map<String, Object> leadView = row(51L, "城瘾用户", NOW, null, 0);
+        leadView.put("phone", "13812345621");
+        when(mapper.selectPaidRoster(ACTIVITY)).thenReturn(Collections.singletonList(leadView));
+        when(mapper.selectWaitlistRoster(ACTIVITY)).thenReturn(Collections.emptyList());
+        Map<String, Object> asLead = service.roster(ACTOR, CLUB, ACTIVITY);
+        assertEquals(false, asLead.get("phoneIncluded"), "领队(非主理人)不得拿到名册号码");
+        assertEquals(false, ((Map<?, ?>) ((List<?>) asLead.get("arrived")).get(0)).containsKey("phone"));
+
         Map<String, Object> lead = row(51L, "城瘾用户", NOW, null, 0);
         lead.put("phone", "13812345621");
         when(mapper.selectPaidRoster(ACTIVITY)).thenReturn(Collections.singletonList(lead));
-        when(mapper.selectWaitlistRoster(ACTIVITY)).thenReturn(Collections.emptyList());
+        when(access.require(ACTOR, CLUB, ACTIVITY, ClubPermission.EVENT_CHECKIN))
+                .thenReturn(new ClubAccessContext(ACTOR, CLUB, ACTOR, ACTIVITY,
+                        Collections.singleton(ClubRoleCode.CLUB_OWNER)));
         Map<String, Object> roster = service.roster(ACTOR, CLUB, ACTIVITY);
         assertEquals(true, roster.get("phoneIncluded"));
         assertEquals("13812345621", ((Map<?, ?>) ((List<?>) roster.get("arrived")).get(0)).get("phone"));
@@ -115,6 +125,10 @@ class ClubEventAttendanceServiceImplTest {
         Map<String, Object> nick = row(54L, "阿舟", null, null, 0);
         when(mapper.selectPaidRoster(ACTIVITY)).thenReturn(Arrays.asList(named, unnamed, nick));
         when(mapper.selectWaitlistRoster(ACTIVITY)).thenReturn(Collections.emptyList());
+        // 业主 12-19 #30:实名只给主理人 —— 本用例以主理人身份读。
+        when(access.require(ACTOR, CLUB, ACTIVITY, ClubPermission.EVENT_CHECKIN))
+                .thenReturn(new ClubAccessContext(ACTOR, CLUB, ACTOR, ACTIVITY,
+                        Collections.singleton(ClubRoleCode.CLUB_OWNER)));
 
         Map<String, Object> roster = service.roster(ACTOR, CLUB, ACTIVITY);
 
@@ -361,5 +375,23 @@ class ClubEventAttendanceServiceImplTest {
         request.setExpectedVersion(0);
         request.setRequestId(requestId);
         return request;
+    }
+
+    /** 业主 2026-12-19 #30:非主理人读名册看不到报名实名(只有昵称兜底),也拿不到证件号列。 */
+    @Test
+    void rosterHidesSignupRealNameAndIdFromNonOwners() {
+        Map<String, Object> named = row(51L, "阿舟", NOW, null, 0);
+        named.put("realNameStored", "周晓舟");
+        named.put("idCard", "110101199001011234");
+        when(mapper.selectPaidRoster(ACTIVITY)).thenReturn(Collections.singletonList(named));
+        when(mapper.selectWaitlistRoster(ACTIVITY)).thenReturn(Collections.emptyList());
+
+        Map<String, Object> roster = service.roster(ACTOR, CLUB, ACTIVITY);
+
+        Map<?, ?> arrivedRow = (Map<?, ?>) ((List<?>) roster.get("arrived")).get(0);
+        assertEquals("阿舟", arrivedRow.get("displayName"));
+        assertEquals(false, arrivedRow.containsKey("realNameStored"));
+        assertEquals(false, arrivedRow.containsKey("idCard"));
+        assertEquals(false, String.valueOf(roster).contains("周晓舟"));
     }
 }

@@ -111,6 +111,37 @@ class RegistrationSeatServiceTest {
         verify(seats, times(1)).markVerified(any()); verify(audits, times(1)).insertBusinessAuditEvent(any());
     }
 
+    /** 业主 2026-12-19 #43:俱乐部管理员可核销席位;席位与结算记在主理人名下，审计写明管理员本人。 */
+    @Test void clubAdminRedeemsSeatAndTheAuditNamesTheAdmin() {
+        Long admin = 91L;
+        when(clubs.topicTicketRedeemerOwner(41L, 71L, admin)).thenReturn(81L);
+        when(orders.verifyAndSettleForGroupActivity(order, 81L, 61L, admin, "CLUB_ADMIN")).thenAnswer(call -> {
+            order.setVerificationStatus(1);
+            CoopGroupMemberVerify group = new CoopGroupMemberVerify(); group.setRegistrationId(31L); group.setTopicId(41L); group.setActivityId(61L);
+            group.setVerifierMemberId(81L); group.setVerifyTime(new Date()); binding.set(group); return true;
+        });
+        service.prepareOwnedSeat(31L, 51L, 1);
+
+        RegistrationSeatService.Receipt receipt = service.redeemGroupSeat(31L, 1, 61L, admin);
+
+        assertFalse(receipt.replayed());
+        assertEquals(81L, receipt.verifierMemberId(), "席位核销人记主理人(结算口径不变)");
+        verify(orders).verifyAndSettleForGroupActivity(order, 81L, 61L, admin, "CLUB_ADMIN");
+        verify(orders, never()).verifyAndSettleForGroupActivity(any(), any(), any());
+        org.mockito.ArgumentCaptor<com.chengyinhub.business.domain.BusinessAuditEvent> audit =
+                org.mockito.ArgumentCaptor.forClass(com.chengyinhub.business.domain.BusinessAuditEvent.class);
+        verify(audits).insertBusinessAuditEvent(audit.capture());
+        assertEquals(admin, audit.getValue().getActorMemberId(), "审计必须写明实际扫码的管理员");
+        assertEquals("CLUB_ADMIN", audit.getValue().getActorRoleCode());
+        assertEquals(81L, audit.getValue().getOwnerMemberId());
+    }
+    @Test void plainMemberOrOtherClubAdminCannotRedeemASeat() {
+        service.prepareOwnedSeat(31L, 51L, 1);
+        assertEquals(Integer.valueOf(403), assertThrowsExactly(ServiceException.class,
+                () -> service.redeemGroupSeat(31L, 1, 61L, 92L)).getCode());
+        verify(seats, never()).markVerified(any()); verifyNoInteractions(audits);
+    }
+
     @Test void alreadyVerifiedOrderWithoutSeatEvidenceIsNeverExpanded() {
         order.setVerificationStatus(1);
         ServiceException refusal = assertThrowsExactly(ServiceException.class, () -> service.prepareOwnedSeat(31L, 51L, 1));

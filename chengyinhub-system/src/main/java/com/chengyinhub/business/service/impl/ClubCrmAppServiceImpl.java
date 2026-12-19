@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.impl;
 import com.alibaba.fastjson2.JSON;
 import com.chengyinhub.business.access.club.ClubAccessContext;
 import com.chengyinhub.business.access.club.ClubPermission;
+import com.chengyinhub.business.access.club.ClubRosterPrivacy;
 import com.chengyinhub.business.access.club.IClubAccessService;
 import com.chengyinhub.business.domain.Club;
 import com.chengyinhub.business.domain.vo.ClubCustomerVO;
@@ -32,6 +33,9 @@ import java.util.Map;
  *      EVENT_CHECKIN(核销员)两条都没有 ⇒ 拿到的是替代说明,不是号码 —— 与 R1「核销员默认
  *      看不到完整手机号」一致。
  *
+ * ★★ 业主 2026-12-19 #30 覆盖下面两条手机号口径:名册个人资料(手机号、报名实名、证件号)只给主理人,
+ *   判据唯一来源 {@link com.chengyinhub.business.access.club.ClubRosterPrivacy};副主理人/管理员/领队/核销员
+ *   拿到的是替代说明与昵称。下面是历史口径，仅作沿革。
  * ★ 手机号(2026-11-02 用户改口径):主理人、副主理人(ClubPermission.CUSTOMER_PHONE_READ)看到完整号码
  *   并可拨打 —— 游戏中要能联系玩家;其余有 MEMBER_LIST_READ 的岗位仍是 PiiCryptoService.maskPhone 脱敏串,
  *   没权限的看到一句替代说明。判定全在服务端,前端只照显示。号码只经 phoneText 出口,不写日志。
@@ -80,8 +84,10 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         long offsetLong = (long) (num - 1) * size;
         if (offsetLong > Integer.MAX_VALUE) throw new ServiceException("页码过大");
         int offset = (int) offsetLong;
-        boolean canSeePhone = hasPermission(principalMemberId, clubId, ClubPermission.MEMBER_LIST_READ);
-        boolean canSeeFullPhone = hasPermission(principalMemberId, clubId, ClubPermission.CUSTOMER_PHONE_READ);
+        // 业主 12-19 #30:手机号/实名只给主理人，其余岗位拿替代说明与昵称。
+        boolean ownerViewer = ClubRosterPrivacy.canReadPersonalData(club, principalMemberId);
+        boolean canSeePhone = ownerViewer;
+        boolean canSeeFullPhone = ownerViewer;
 
         List<ClubCustomerVO.RawCustomer> raws =
                 clubCrmMapper.selectClubCustomers(club.getId(), normalizedFilter(filter), trimmed(keyword), offset, size);
@@ -101,8 +107,8 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
             ClubCustomerVO.Profile profile = profiles.get(raw.getMemberId());
             ClubCustomerVO.Row row = new ClubCustomerVO.Row();
             row.setMemberId(raw.getMemberId());
-            row.setDisplayName(participantDisplayName(raw.getParticipantName(), raw.getDisplayName(), raw.getMemberId(),
-                    raw.getLastInteractionTime()));
+            row.setDisplayName(participantDisplayName(ownerViewer ? raw.getParticipantName() : null,
+                    raw.getDisplayName(), raw.getMemberId(), raw.getLastInteractionTime()));
             row.setAvatar(raw.getAvatar());
             row.setVerifiedCount(nullToZero(raw.getVerifiedCount()));
             row.setPendingCount(nullToZero(raw.getPendingCount()));
@@ -132,14 +138,16 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         ClubCustomerVO.RawCustomer raw = clubCrmMapper.selectClubCustomerSummary(club.getId(), customerMemberId);
         if (raw == null) throw new ServiceException("这位客户没有在本俱乐部的成交记录");
 
-        boolean canSeePhone = hasPermission(principalMemberId, clubId, ClubPermission.MEMBER_LIST_READ);
-        boolean canSeeFullPhone = hasPermission(principalMemberId, clubId, ClubPermission.CUSTOMER_PHONE_READ);
+        // 业主 12-19 #30:手机号/实名只给主理人，其余岗位拿替代说明与昵称。
+        boolean ownerViewer = ClubRosterPrivacy.canReadPersonalData(club, principalMemberId);
+        boolean canSeePhone = ownerViewer;
+        boolean canSeeFullPhone = ownerViewer;
         boolean canSeeAmount = hasPermission(principalMemberId, clubId, ClubPermission.FINANCE_READ);
 
         ClubCustomerVO.Summary summary = new ClubCustomerVO.Summary();
         summary.setMemberId(raw.getMemberId());
-        summary.setDisplayName(participantDisplayName(raw.getParticipantName(), raw.getDisplayName(), raw.getMemberId(),
-                raw.getLastInteractionTime()));
+        summary.setDisplayName(participantDisplayName(ownerViewer ? raw.getParticipantName() : null,
+                raw.getDisplayName(), raw.getMemberId(), raw.getLastInteractionTime()));
         summary.setAvatar(raw.getAvatar());
         summary.setPhoneText(phoneText(raw.getPhone(), canSeeFullPhone, canSeePhone));
         summary.setPhoneCallable(canSeeFullPhone && isCallable(raw.getPhone()));
@@ -201,9 +209,9 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         boolean governs = clubMemberService.canGovernClub(club, principalMemberId);
         boolean checksIn = hasPermission(principalMemberId, clubId, ClubPermission.EVENT_CHECKIN);
         if (!governs && !checksIn) throw new ServiceException("当前岗位没有客户查看权限");
-        boolean canSeePhone = hasPermission(principalMemberId, clubId, ClubPermission.MEMBER_LIST_READ);
-        boolean clubFullPhone = hasPermission(principalMemberId, clubId, ClubPermission.CUSTOMER_PHONE_READ);
-        Map<Long, Boolean> sessionFullPhone = new java.util.HashMap<>();
+        // 业主 12-19 #30:名册个人资料只给主理人;本场领队/核销员的号码开关不再放出号码。
+        boolean ownerViewer = ClubRosterPrivacy.canReadPersonalData(club, principalMemberId);
+        boolean canSeePhone = ownerViewer;
 
         List<ClubCustomerVO.RawTopicRow> raws = clubCrmMapper.selectTopicCustomers(clubId, topicId);
         String wanted = normalizedTopicFilter(filter);
@@ -236,10 +244,11 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
             }
             ClubCustomerVO.TopicRow row = new ClubCustomerVO.TopicRow();
             row.setKey("reg-" + raw.getRegistrationId());
-            row.setDisplayName(participantDisplayName(raw.getParticipantName(), raw.getDisplayName(), raw.getMemberId()));
+            row.setDisplayName(participantDisplayName(ownerViewer ? raw.getParticipantName() : null,
+                    raw.getDisplayName(), raw.getMemberId()));
             row.setAvatar(raw.getAvatar());
             row.setOrderNo(raw.getOrderNo());
-            boolean fullPhone = clubFullPhone || sessionPhoneReader(principalMemberId, clubId, raw.getSessionId(), sessionFullPhone);
+            boolean fullPhone = ownerViewer;
             row.setPhoneText(phoneText(raw.getPhone(), fullPhone, canSeePhone));
             row.setPhoneCallable(fullPhone && isCallable(raw.getPhone()));
             row.setStatusCode(statusCode);
@@ -347,7 +356,8 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         boolean governs = clubMemberService.canGovernClub(club, principalMemberId);
         boolean checksIn = hasPermission(principalMemberId, clubId, ClubPermission.EVENT_CHECKIN);
         if (!governs && !checksIn) throw new ServiceException("当前岗位没有核销查看权限");
-        boolean canSeePhone = hasPermission(principalMemberId, clubId, ClubPermission.MEMBER_LIST_READ);
+        boolean ownerViewer = ClubRosterPrivacy.canReadPersonalData(club, principalMemberId);
+        boolean canSeePhone = ownerViewer;
 
         ClubCustomerVO.RawCheckinRow raw = clubCrmMapper.selectCheckinDetail(clubId, registrationId);
         if (raw == null) throw new ServiceException("这条核销记录不存在，或不属于本俱乐部");
@@ -369,10 +379,9 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         String statusCode = topicStatusCode(probe);
 
         ClubCustomerVO.CheckinDetail out = new ClubCustomerVO.CheckinDetail();
-        out.setDisplayName(participantDisplayName(raw.getParticipantName(), raw.getDisplayName(), null));
+        out.setDisplayName(participantDisplayName(ownerViewer ? raw.getParticipantName() : null, raw.getDisplayName(), null));
         out.setAvatar(raw.getAvatar());
-        boolean fullPhone = hasPermission(principalMemberId, clubId, ClubPermission.CUSTOMER_PHONE_READ)
-                || sessionPhoneReader(principalMemberId, clubId, raw.getSessionId(), new java.util.HashMap<>());
+        boolean fullPhone = ownerViewer;
         out.setPhoneText(phoneText(raw.getPhone(), fullPhone, canSeePhone));
         out.setPhoneVisible(canSeePhone || fullPhone);
         out.setPhoneCallable(fullPhone && isCallable(raw.getPhone()));
@@ -422,22 +431,6 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
             throw new ServiceException("当前岗位没有客户查看权限", com.chengyinhub.common.constant.HttpStatus.FORBIDDEN);
         }
         return club;
-    }
-
-    /** 本场作用域的号码权限(本场领队 / 勾了开关的核销员)。场次不属于本俱乐部等一律按无权处理。 */
-    private boolean sessionPhoneReader(Long principalMemberId, Long clubId, Long sessionId, Map<Long, Boolean> cache) {
-        if (sessionId == null || sessionId <= 0) return false;
-        Boolean known = cache.get(sessionId);
-        if (known != null) return known;
-        boolean granted;
-        try {
-            ClubAccessContext access = clubAccessService.resolve(principalMemberId, clubId, sessionId);
-            granted = access != null && access.hasPermission(ClubPermission.CUSTOMER_PHONE_READ);
-        } catch (ServiceException outOfScope) {
-            granted = false;
-        }
-        cache.put(sessionId, granted);
-        return granted;
     }
 
     private boolean hasPermission(Long principalMemberId, Long clubId, String permission) {
@@ -502,7 +495,8 @@ public class ClubCrmAppServiceImpl implements IClubCrmAppService {
         Map<Long, String> out = new LinkedHashMap<>();
         if (viewerMemberId == null || clubId == null || memberIds == null || memberIds.isEmpty()) return out;
         Club club = clubService.selectClubById(clubId);
-        if (club == null || !clubMemberService.canGovernClub(club, viewerMemberId)) return out;
+        // 业主 12-19 #30:报名实名属名册个人资料，只给主理人(管理员看昵称)。
+        if (!ClubRosterPrivacy.canReadPersonalData(club, viewerMemberId)) return out;
         List<Map<String, Object>> rows = clubCrmMapper.selectSignupNames(clubId, memberIds);
         if (rows == null) return out;
         for (Map<String, Object> row : rows) {

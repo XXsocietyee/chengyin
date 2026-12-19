@@ -1989,8 +1989,11 @@ public class ApiClubController extends BaseController {
                     safe.setAvatar(registration.getAvatar());
                     // 第十二轮 k3(p3 N4):名册只给能治理本俱乐部的人,用报名时填写的姓名(C-05 同口径),
                     // 没填才回落昵称;默认昵称带报名时刻,不再出现三个一样的「城瘾用户」。
+                    // 业主 2026-12-19 #30:报名实名只给主理人，管理员看昵称。
                     safe.setNickname(com.chengyinhub.business.util.OrganiserPersonName.pick(
-                            com.chengyinhub.business.util.OrganiserPersonName.decryptSignupName(registration.getRealName()),
+                            com.chengyinhub.business.access.club.ClubRosterPrivacy.canReadPersonalData(club, memberId)
+                                    ? com.chengyinhub.business.util.OrganiserPersonName.decryptSignupName(registration.getRealName())
+                                    : null,
                             registration.getNickname(), registration.getMemberId(), registration.getCreateTime(), "报名"));
                     safe.setPaymentStatus(registration.getPaymentStatus());
                     safe.setVerificationStatus(registration.getVerificationStatus());

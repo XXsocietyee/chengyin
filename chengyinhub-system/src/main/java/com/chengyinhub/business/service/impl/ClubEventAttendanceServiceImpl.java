@@ -46,10 +46,11 @@ public class ClubEventAttendanceServiceImpl implements IClubEventAttendanceServi
         List<Map<String, Object>> noShow = new ArrayList<>();
         // 2026-11-02 用户:主理人、副主理人、本场领队(执行方)与勾了「可见客户手机号」的核销员
         // 在本场名册上看到完整号码并可拨打;其余岗位名册上仍没有号码。判定只看服务端权限。
-        boolean phoneReader = access.hasPermission(ClubPermission.CUSTOMER_PHONE_READ);
+        // 业主 2026-12-19 #30 覆盖上一条:名册个人资料(手机号、报名实名)只给俱乐部主理人。
+        boolean phoneReader = com.chengyinhub.business.access.club.ClubRosterPrivacy.canReadPersonalData(access);
         for (Map<String, Object> raw : safeMaps(mapper.selectPaidRoster(activityId))) {
             Object phone = raw == null ? null : raw.get("phone");
-            Map<String, Object> row = sanitizeRosterRow(raw);
+            Map<String, Object> row = sanitizeRosterRow(raw, phoneReader);
             if (phoneReader && phone instanceof String && ((String) phone).trim().matches("1\\d{10}")) {
                 row.put("phone", ((String) phone).trim());
             }
@@ -63,7 +64,7 @@ public class ClubEventAttendanceServiceImpl implements IClubEventAttendanceServi
         }
         List<Map<String, Object>> waitlist = new ArrayList<>();
         for (Map<String, Object> raw : safeMaps(mapper.selectWaitlistRoster(activityId))) {
-            waitlist.add(sanitizeRosterRow(raw));
+            waitlist.add(sanitizeRosterRow(raw, phoneReader));
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("clubId", clubId);
@@ -215,7 +216,7 @@ public class ClubEventAttendanceServiceImpl implements IClubEventAttendanceServi
         return window;
     }
 
-    private Map<String, Object> sanitizeRosterRow(Map<String, Object> raw) {
+    private Map<String, Object> sanitizeRosterRow(Map<String, Object> raw, boolean ownerViewer) {
         if (raw == null || !positive(longValue(raw.get("memberId")))) throw conflict("名册成员状态不完整");
         Map<String, Object> row = new LinkedHashMap<>(raw);
         row.remove("phone");
@@ -224,8 +225,10 @@ public class ClubEventAttendanceServiceImpl implements IClubEventAttendanceServi
         // C-05:名册行以报名时填写的姓名示人(带队现场按名单点人);没填姓名时退回昵称,
         // 默认昵称「城瘾用户」分不出人时带报名时刻。密文只在服务端解,不下发。
         Object stored = row.remove("realNameStored");
+        row.remove("idCard");
+        row.remove("idNumber");
         String realName = null;
-        if (stored instanceof String && !((String) stored).trim().isEmpty()) {
+        if (ownerViewer && stored instanceof String && !((String) stored).trim().isEmpty()) {
             try {
                 com.chengyinhub.business.security.PiiCryptoService pii =
                         com.chengyinhub.business.security.PiiCryptoService.getInstance();

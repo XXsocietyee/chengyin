@@ -143,6 +143,16 @@ public class ClubMemberServiceImpl implements IClubMemberService
     }
 
     @Override
+    public Long topicTicketRedeemerOwner(Long topicId, Long clubId, Long memberId) {
+        if (topicId == null || clubId == null || memberId == null) return null;
+        if (isTopicOwner(topicId, clubId, memberId)) return memberId;
+        Club club = clubMapper.selectClubById(clubId);
+        if (club == null || club.getMemberId() == null || !canGovernClub(club, memberId)) return null;
+        // 管理员核销:承接资格仍按主理人判(同一条 isTopicOwner),不因管理员身份放宽主题归属。
+        return isTopicOwner(topicId, clubId, club.getMemberId()) ? club.getMemberId() : null;
+    }
+
+    @Override
     public boolean isSessionDirector(Long topicId, Long clubId, Long memberId) {
         if (isTopicOwner(topicId, clubId, memberId)) return true;
         if (topicId == null || clubId == null || memberId == null) return false;

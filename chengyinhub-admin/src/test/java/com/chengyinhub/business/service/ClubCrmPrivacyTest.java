@@ -121,9 +121,9 @@ class ClubCrmPrivacyTest {
         return new ObjectMapper().writeValueAsString(value);
     }
 
-    /** 2026-11-02 用户:主理人 / 副主理人看完整号码并可拨打(游戏中要能联系玩家);运营等其余岗位仍是脱敏串。 */
+    /** 业主 2026-12-19 #30(覆盖 11-02 口径):只有主理人看完整号码;副主理人、运营连脱敏号也拿不到。 */
     @Test
-    void 主理人与副主理人看完整号码可拨打运营仍是脱敏串() throws Exception {
+    void 只有主理人看号码副主理人与运营只拿替代说明() throws Exception {
         when(mapper.selectClubCustomers(eq(CLUB), anyString(), anyString(), any(), anyInt()))
                 .thenReturn(Collections.singletonList(rawCustomer()));
         when(mapper.selectProfiles(CLUB)).thenReturn(Collections.<ClubCustomerVO.Profile>emptyList());
@@ -137,16 +137,19 @@ class ClubCrmPrivacyTest {
         Long coOwner = 12L;
         when(memberService.canGovernClub(any(Club.class), eq(coOwner))).thenReturn(true);
         when(accessService.resolve(eq(coOwner), eq(CLUB), any())).thenReturn(context(coOwner, ClubRoleCode.CLUB_CO_OWNER));
-        assertEquals(PLAIN_PHONE, service.listCustomers(coOwner, CLUB, "all", "").getItems().get(0).getPhoneText());
+        ClubCustomerVO.ListPage coOwnerPage = service.listCustomers(coOwner, CLUB, "all", "");
+        assertEquals(ClubCrmAppServiceImpl.PHONE_UNAVAILABLE_TEXT, coOwnerPage.getItems().get(0).getPhoneText());
+        assertFalse(coOwnerPage.getItems().get(0).isPhoneCallable());
 
         Long operator = 13L;
         when(memberService.canGovernClub(any(Club.class), eq(operator))).thenReturn(true);
         when(accessService.resolve(eq(operator), eq(CLUB), any())).thenReturn(context(operator, ClubRoleCode.CLUB_OPERATOR));
         ClubCustomerVO.ListPage masked = service.listCustomers(operator, CLUB, "all", "");
-        assertEquals(MASKED_PHONE, masked.getItems().get(0).getPhoneText());
+        assertEquals(ClubCrmAppServiceImpl.PHONE_UNAVAILABLE_TEXT, masked.getItems().get(0).getPhoneText());
         assertFalse(masked.getItems().get(0).isPhoneCallable());
         String body = json(masked);
         assertFalse(body.contains(PLAIN_PHONE), "运营的列表回包里出现了完整手机号:" + body);
+        assertFalse(body.contains(MASKED_PHONE), "运营的列表回包里出现了脱敏手机号:" + body);
     }
 
     @Test
@@ -183,7 +186,8 @@ class ClubCrmPrivacyTest {
 
         ClubCustomerVO.Detail denied = service.customerDetail(admin, CLUB, CUSTOMER);
         assertNull(denied.getSummary().getPaidAmount(), "没有 FINANCE_READ 时金额必须缺席,给 0 是假事实");
-        assertEquals(MASKED_PHONE, denied.getSummary().getPhoneText(), "legacy 管理员有 MEMBER_LIST_READ,看得到脱敏号");
+        assertEquals(ClubCrmAppServiceImpl.PHONE_UNAVAILABLE_TEXT, denied.getSummary().getPhoneText(),
+                "业主 12-19 #30:管理员看不到号码(连脱敏号也不给)");
 
         assertFalse(denied.getSummary().isPhoneCallable(), "legacy 管理员没有 CUSTOMER_PHONE_READ,不给拨号");
         assertFalse(json(denied).contains(PLAIN_PHONE));
@@ -385,9 +389,32 @@ class ClubCrmPrivacyTest {
         assertEquals("周一鸣", service.customerDetail(OWNER, CLUB, CUSTOMER).getSummary().getDisplayName());
     }
 
-    /** 2026-11-02 用户:核销员默认看不到号码;主理人给他勾了「可见客户手机号」后,只在那一场看到完整号码。 */
+    /** 业主 2026-12-19 #30:报名实名只给主理人;管理员看到的是昵称兜底，回包里不出现实名。 */
     @Test
-    void checkinStaffSeesFullPhoneOnlyForTheSessionWithTheToggle() {
+    void adminNeverSeesSignupRealName() throws Exception {
+        ClubCustomerVO.RawCustomer raw = rawCustomer();
+        raw.setDisplayName("小周");
+        raw.setParticipantName("周一鸣");
+        Long admin = 11L;
+        when(memberService.canGovernClub(any(Club.class), eq(admin))).thenReturn(true);
+        when(accessService.resolve(eq(admin), eq(CLUB), any())).thenReturn(context(admin, ClubRoleCode.CLUB_LEGACY_ADMIN));
+        when(mapper.selectClubCustomers(eq(CLUB), anyString(), anyString(), any(), anyInt()))
+                .thenReturn(Collections.singletonList(raw));
+        when(mapper.selectProfiles(CLUB)).thenReturn(Collections.<ClubCustomerVO.Profile>emptyList());
+        ClubCustomerVO.ListPage page = service.listCustomers(admin, CLUB, "all", "");
+        assertEquals("小周", page.getItems().get(0).getDisplayName());
+        assertFalse(json(page).contains("周一鸣"), "管理员回包里出现了报名实名");
+        when(mapper.selectClubCustomerSummary(CLUB, CUSTOMER)).thenReturn(raw);
+        when(mapper.selectClubCustomerRecords(eq(CLUB), eq(CUSTOMER), anyInt()))
+                .thenReturn(Collections.<ClubCustomerVO.Record>emptyList());
+        assertFalse(json(service.customerDetail(admin, CLUB, CUSTOMER)).contains("周一鸣"));
+        assertTrue(service.signupNamesForOrganiser(admin, CLUB, Collections.singletonList(CUSTOMER)).isEmpty(),
+                "成员名单的实名映射也只给主理人");
+    }
+
+    /** 业主 2026-12-19 #30(覆盖 11-02 的场次开关):核销员即使被勾了「可见客户手机号」也看不到号码。 */
+    @Test
+    void checkinStaffNeverSeesPhoneEvenWithTheLegacySessionToggle() {
         Long session = 501L;
         when(mapper.selectTopicCustomers(CLUB, TOPIC)).thenReturn(Collections.singletonList(rawTopicRow()));
         when(accessService.resolve(CHECKIN, CLUB, null)).thenReturn(context(CHECKIN, ClubRoleCode.EVENT_CHECKIN));
@@ -401,8 +428,8 @@ class ClubCrmPrivacyTest {
                 Collections.singleton(ClubRoleCode.EVENT_CHECKIN), Collections.<com.chengyinhub.business.access.club.ClubEventAccess>emptyList(),
                 Collections.singleton(com.chengyinhub.business.access.club.ClubPermission.CUSTOMER_PHONE_READ)));
         ClubCustomerVO.TopicRow on = service.topicCustomers(CHECKIN, CLUB, TOPIC, "all").getSessions().get(0).getRows().get(0);
-        assertEquals(PLAIN_PHONE, on.getPhoneText());
-        assertTrue(on.isPhoneCallable());
+        assertEquals(ClubCrmAppServiceImpl.PHONE_UNAVAILABLE_TEXT, on.getPhoneText());
+        assertFalse(on.isPhoneCallable());
     }
 
     /** F-W1-08:客户列表与详情不再把所有人显示成默认昵称「城瘾用户」。 */

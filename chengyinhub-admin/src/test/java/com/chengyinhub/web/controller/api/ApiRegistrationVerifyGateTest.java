@@ -37,6 +37,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -587,8 +588,9 @@ class ApiRegistrationVerifyGateTest {
 
         AjaxResult result = controller.scanQrCode("topic", CODE, GROUP_ACTIVITY);
 
-        assertEquals("仅俱乐部主理人可核销玩家票", result.get("msg"));
-        verify(cmsTopicMapper).selectCmsTopicById(TOPIC);
+        assertEquals("仅俱乐部主理人或管理员可核销玩家票", result.get("msg"));
+        // 12-19 起管理员资格也按同一主题行判，主题行会被读到不止一次;要证明的是读了且拒了。
+        verify(cmsTopicMapper, org.mockito.Mockito.atLeastOnce()).selectCmsTopicById(TOPIC);
         verify(regSvc, never()).verifyAndSettleForGroupActivity(any(), anyLong(), anyLong());
         verify(regSvc, never()).verifyAndSettle(any(), anyLong(), any(), any());
         verify(regSvc, never()).verifyAndSettleForOwnStation(any(), anyLong(), anyLong(), any());
@@ -608,8 +610,9 @@ class ApiRegistrationVerifyGateTest {
 
         AjaxResult result = controller.scanQrCode("topic", CODE, GROUP_ACTIVITY);
 
-        assertEquals("仅俱乐部主理人可核销玩家票", result.get("msg"));
-        verify(cmsTopicMapper).selectCmsTopicById(TOPIC);
+        assertEquals("仅俱乐部主理人或管理员可核销玩家票", result.get("msg"));
+        // 12-19 起管理员资格也按同一主题行判，主题行会被读到不止一次;要证明的是读了且拒了。
+        verify(cmsTopicMapper, org.mockito.Mockito.atLeastOnce()).selectCmsTopicById(TOPIC);
         verify(regSvc, never()).verifyAndSettleForGroupActivity(any(), anyLong(), anyLong());
         verify(regSvc, never()).verifyAndSettle(any(), anyLong(), any(), any());
         verify(regSvc, never()).verifyAndSettleForOwnStation(any(), anyLong(), anyLong(), any());
@@ -705,19 +708,42 @@ class ApiRegistrationVerifyGateTest {
         verify(regSvc, never()).verifyAndSettleForGroupActivity(any(), anyLong(), anyLong());
     }
 
-    /** 管理员可出示团码，但核销玩家票会触发团场结算，必须收窄到主理人。 */
+    /**
+     * 业主 2026-12-19 #30 / #43(覆盖原「管理员不能核销玩家票」):管理员可以核销;
+     * 核销事实与结算仍记在主理人名下，扫码的管理员作为 actor(CLUB_ADMIN)写进核销审计。
+     */
     @Test
-    void organizerAdmin_cannotVerifyPlayerTicketOrTriggerSettlement() {
+    void organizerAdmin_canVerifyPlayerTicket_andAuditNamesTheAdmin() {
         givenNoWinnerRow();
         givenOrganizerClub();
         when(clubMapper.selectClubById(CLUB)).thenReturn(clubOwnedBy(ORGANIZER));   // 主理人是别人
         when(clubMemberMapper.selectByClubAndMember(CLUB, MEMBER)).thenReturn(clubMember(1, 1));
         givenGroupActivity(CLUB);
+        when(regSvc.verifyAndSettleForGroupActivity(any(), anyLong(), anyLong(), anyLong(), any())).thenReturn(true);
 
         AjaxResult r = controller.scanQrCode("topic", CODE, GROUP_ACTIVITY);
 
-        assertEquals("仅俱乐部主理人可核销玩家票", r.get("msg"));
+        assertEquals("核销成功", r.get("msg"));
+        verify(regSvc).verifyAndSettleForGroupActivity(any(), org.mockito.ArgumentMatchers.eq(ORGANIZER),
+                org.mockito.ArgumentMatchers.eq(GROUP_ACTIVITY), org.mockito.ArgumentMatchers.eq(MEMBER),
+                org.mockito.ArgumentMatchers.eq("CLUB_ADMIN"));
         verify(regSvc, never()).verifyAndSettleForGroupActivity(any(), anyLong(), anyLong());
+    }
+
+    /** 管理员身份只在本俱乐部生效:别的俱乐部的管理员不能核销本场。 */
+    @Test
+    void adminOfAnotherClub_cannotVerifyPlayerTicket() {
+        givenNoWinnerRow();
+        givenOrganizerClub();
+        when(clubMapper.selectClubById(CLUB)).thenReturn(clubOwnedBy(ORGANIZER));
+        when(clubMemberMapper.selectByClubAndMember(CLUB, MEMBER)).thenReturn(null);
+        givenGroupActivity(CLUB);
+
+        AjaxResult r = controller.scanQrCode("topic", CODE, GROUP_ACTIVITY);
+
+        assertNotEquals("核销成功", r.get("msg"));
+        verify(regSvc, never()).verifyAndSettleForGroupActivity(any(), anyLong(), anyLong());
+        verify(regSvc, never()).verifyAndSettleForGroupActivity(any(), anyLong(), anyLong(), anyLong(), any());
     }
 
     /** 普通成员(role=0)不是管理员 ⇒ 拒。这是新入口的越权面,漏了就是全团任意成员能核销。 */

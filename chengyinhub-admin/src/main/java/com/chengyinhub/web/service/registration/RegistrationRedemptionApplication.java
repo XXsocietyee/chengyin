@@ -919,9 +919,10 @@ public class RegistrationRedemptionApplication {
                     Long topicId = cmsRegistration.getOwnerId();
                     boolean hasOrganizer = topicHasOrganizer(topicId);
                     boolean isOrganizerMember = hasOrganizer && isTopicOrganizer(topicId, memberId);
-                    boolean isOrganizer = hasOrganizer && clubMemberService.isTopicOwner(topicId, memberId);
+                    boolean isOrganizer = hasOrganizer && (clubMemberService.isTopicOwner(topicId, memberId)
+                            || clubAdminRedeemerOwner(topicId, activityId, memberId) != null);
                     if (isOrganizerMember && !isOrganizer) {
-                        return notRedeemed("仅俱乐部主理人可核销玩家票");
+                        return notRedeemed("仅俱乐部主理人或管理员可核销玩家票");
                     }
 
                     Long merchantOwnerMemberId = null;
@@ -987,9 +988,13 @@ public class RegistrationRedemptionApplication {
                                 return AjaxResult.error("请选择带队场次后再核销");
                             }
                             CmsActivity groupActivity = activityService.selectCmsActivityById(activityId);
-                            if (!isActiveOrganizerActivity(groupActivity, topicId)
-                                    || !clubMemberService.isTopicOwner(topicId,
-                                    groupActivity.getClubId(), memberId)) {
+                            // 业主 12-19 #43:主理人或管理员都可核销;核销事实记在主理人名下,
+                            // 扫码人(管理员)作为 actor 写入核销审计。
+                            Long redeemerOwner = !isActiveOrganizerActivity(groupActivity, topicId) ? null
+                                    : clubMemberService.isTopicOwner(topicId, groupActivity.getClubId(), memberId)
+                                    ? memberId
+                                    : clubMemberService.topicTicketRedeemerOwner(topicId, groupActivity.getClubId(), memberId);
+                            if (redeemerOwner == null) {
                                 return AjaxResult.error("该带队场次不可核销");
                             }
                             if (cmsRegistration.getOrderNum() != null && cmsRegistration.getOrderNum() > 1) {
@@ -997,8 +1002,11 @@ public class RegistrationRedemptionApplication {
                             }
                             // 规则 1：同主题不同 activity 是不同团。核销事务里必须把报名单绑定当前场次，
                             // 结算只认这条事实，绝不再从 topic + 核销人猜归属。
-                            verified = registrationService.verifyAndSettleForGroupActivity(cmsRegistration,
-                                    memberId, activityId);
+                            verified = redeemerOwner.equals(memberId)
+                                    ? registrationService.verifyAndSettleForGroupActivity(cmsRegistration,
+                                    memberId, activityId)
+                                    : registrationService.verifyAndSettleForGroupActivity(cmsRegistration,
+                                    redeemerOwner, activityId, memberId, CLUB_ADMIN_ROLE);
                         } else {
                             if (isWinner) {
                                 // 走到这里必然只有一个中标行(多个的在上面就返回候选让商家选了)。
@@ -1143,6 +1151,18 @@ public class RegistrationRedemptionApplication {
     }
 
     /** 带队玩家核销只能落到当前主题下仍有效、且明确归属某承接俱乐部的场次。 */
+    /** 业主 12-19 #43:管理员核销时写进核销审计的岗位码。 */
+    public static final String CLUB_ADMIN_ROLE = "CLUB_ADMIN";
+
+    /** 指定带队场次下，memberId 作为俱乐部管理员可核销时返回主理人 id;否则 null。 */
+    private Long clubAdminRedeemerOwner(Long topicId, Long activityId, Long memberId) {
+        if (activityId == null || activityId <= 0 || topicId == null) return null;
+        CmsActivity activity = activityService.selectCmsActivityById(activityId);
+        if (!isActiveOrganizerActivity(activity, topicId)) return null;
+        Long owner = clubMemberService.topicTicketRedeemerOwner(topicId, activity.getClubId(), memberId);
+        return owner == null || owner.equals(memberId) ? null : owner;
+    }
+
     private boolean isActiveOrganizerActivity(CmsActivity activity, Long topicId) {
         return activity != null && topicId != null && topicId.equals(activity.getTopicId())
                 && activity.getClubId() != null && activity.getClubId() > 0
