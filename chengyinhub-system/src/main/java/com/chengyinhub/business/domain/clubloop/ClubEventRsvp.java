@@ -1,0 +1,67 @@
+package com.chengyinhub.business.domain.clubloop;
+
+import java.util.Date;
+
+/** 俱乐部活动回复(意向,非报名)。member_id 与 guest_key 恰有其一。 */
+public class ClubEventRsvp {
+    public static final String GOING = "GOING";
+    public static final String INTERESTED = "INTERESTED";
+    public static final String CANT = "CANT";
+    public static final String SOURCE_APP = "APP";
+    public static final String SOURCE_LINK = "LINK";
+
+    private Long id;
+    private Long activityId;
+    private Long clubId;
+    private Long memberId;
+    private String response;
+    private String source;
+    private Long shareLinkId;
+    private String guestName;
+    private String guestContactType;
+    private String guestContact;
+    private String guestKey;
+    private Integer version;
+    private Date createTime;
+    private Date updateTime;
+    /** 只读:联表出的昵称与头像(免登录回复为空)。 */
+    private String nickname;
+    private String avatar;
+
+    public static boolean validResponse(String response) {
+        return GOING.equals(response) || INTERESTED.equals(response) || CANT.equals(response);
+    }
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public Long getActivityId() { return activityId; }
+    public void setActivityId(Long activityId) { this.activityId = activityId; }
+    public Long getClubId() { return clubId; }
+    public void setClubId(Long clubId) { this.clubId = clubId; }
+    public Long getMemberId() { return memberId; }
+    public void setMemberId(Long memberId) { this.memberId = memberId; }
+    public String getResponse() { return response; }
+    public void setResponse(String response) { this.response = response; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
+    public Long getShareLinkId() { return shareLinkId; }
+    public void setShareLinkId(Long shareLinkId) { this.shareLinkId = shareLinkId; }
+    public String getGuestName() { return guestName; }
+    public void setGuestName(String guestName) { this.guestName = guestName; }
+    public String getGuestContactType() { return guestContactType; }
+    public void setGuestContactType(String guestContactType) { this.guestContactType = guestContactType; }
+    public String getGuestContact() { return guestContact; }
+    public void setGuestContact(String guestContact) { this.guestContact = guestContact; }
+    public String getGuestKey() { return guestKey; }
+    public void setGuestKey(String guestKey) { this.guestKey = guestKey; }
+    public Integer getVersion() { return version; }
+    public void setVersion(Integer version) { this.version = version; }
+    public Date getCreateTime() { return createTime; }
+    public void setCreateTime(Date createTime) { this.createTime = createTime; }
+    public Date getUpdateTime() { return updateTime; }
+    public void setUpdateTime(Date updateTime) { this.updateTime = updateTime; }
+    public String getNickname() { return nickname; }
+    public void setNickname(String nickname) { this.nickname = nickname; }
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
+}
