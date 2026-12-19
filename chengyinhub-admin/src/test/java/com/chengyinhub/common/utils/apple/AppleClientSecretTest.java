@@ -21,9 +21,8 @@ class AppleClientSecretTest {
     @Test
     void signsEs256SecretWithAppleRequiredClaims() throws Exception {
         KeyPair key = p256();
-        String pem = "-----BEGIN PRIVATE KEY-----\\n"
-                + Base64.getMimeEncoder().encodeToString(key.getPrivate().getEncoded()).replace("\r\n", "\\n")
-                + "\\n-----END PRIVATE KEY-----";
+        // .p8 正文按环境变量常见写法：64 列折行，换行写成字面 "\n"（PEM 头尾的剥离由 parsePrivateKey 的通用规则处理）
+        String pem = Base64.getMimeEncoder().encodeToString(key.getPrivate().getEncoded()).replace("\r\n", "\\n");
         long now = System.currentTimeMillis();
 
         String secret = AppleClientSecret.create("TEAM123456", "KEY1234567", "com.chengyin.app", pem, now);

@@ -49,10 +49,10 @@ public final class AppleClientSecret {
     }
 
     static PrivateKey parsePrivateKey(String material) {
+        // 去掉 PEM 头尾（任意 "-----...-----" 行）与空白；环境变量里的字面 "\n" 视作换行
         String body = material
                 .replace("\\n", "\n")
-                .replace("-----BEGIN PRIVATE KEY-----", "")
-                .replace("-----END PRIVATE KEY-----", "")
+                .replaceAll("-----[A-Z ]+-----", "")
                 .replaceAll("\\s", "");
         try {
             byte[] der = Base64.getDecoder().decode(body);
