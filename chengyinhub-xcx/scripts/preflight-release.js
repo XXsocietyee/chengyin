@@ -31,7 +31,7 @@ function walk(dir, out) {
 const files = walk(ROOT, []);
 const rel = (p) => path.relative(ROOT, p);
 
-// —— 1. release 必须固定生产；develop/trial 自 2026-08-25 起回落生产（无门禁，见下方 INFO）——
+// —— 1. release 必须固定生产；develop/trial 未配置时必须是 TEST(B07)——
 const appJs = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 const runtimeConfigModule = require(path.join(ROOT, 'utils/config.js'));
 const configuredSite = runtimeConfigModule.apiBaseUrl;
@@ -46,17 +46,12 @@ if (!/siteBaseUrl\s*:\s*runtimeConfig\.apiBaseUrl/.test(appJs)) {
   add('block', `apiBaseUrl 非 HTTPS:${String(configuredSite)}`);
 } else if (releaseRuntime.apiBaseUrl !== configuredSite) {
   add('block', 'release 环境未固定正式 HTTPS');
+} else if (developRuntime.apiBaseUrl === configuredSite || stagingRuntime.apiBaseUrl === configuredSite) {
+  // B07:不带 ext 配置的开发版/体验版必须连不到生产。
+  add('block', 'develop/trial 未配置时指向生产 —— 非 release 构建必须默认 TEST');
 } else {
-  // 2026-08-25 用户裁决撤销 develop/staging 的 fail-closed（见 utils/config.js）。
-  // ⚠️ 这里**没有**针对 develop/staging 的门禁，而且加不出来:不传 ext 配置时
-  // resolveRuntimeConfig('develop'/'trial') 的 apiBaseUrl 恒等于上面已校验过的
-  // API_BASE_URL 常量 —— 任何基于它的断言都是恒真的,变不了红,写了只会冒充「已把关」。
-  // 真实风险(开发版/体验版的写请求落生产库)只有后端鉴权能拦，本脚本拦不住，
-  // 故如实报出来而不是假装守着。
-  // 2026-09-15 用户拍板删除运行时生产写闸(X01):原先那条 productionWritesAllowed
-  // 断言只服务该闸且恒真,随闸一并删除。
   add('info', `release 固定 ${configuredSite}`);
-  add('info', 'develop/trial 未配 ext.json 测试服时回落生产 HTTPS —— 其写请求会真落生产库,本脚本无门禁');
+  add('info', `develop/trial 默认 ${developRuntime.apiBaseUrl};连生产需 ext.json apiEnvironments.useProduction: true`);
 }
 
 // —— 2. 源码里明文 http:// / localhost(排除注释行、协议注释)——
