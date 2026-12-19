@@ -43,7 +43,16 @@ iOS（chein-app#488）：`Tests/CoreTests/AppleLoginNonceTests.swift`（nonce �
    `bfabfbaa8bc9e9f770c8fc97e744d2e0d09c350f:chengyinhub-admin/src/test/java/com/chengyinhub/common/utils/apple/AppleClientSecretTest.java:private-key:24`
 （若合并方式是 squash，master 上的提交本身不含该字面量。）
 
-其余检查与架构门禁结果见第 6 节（CI 跑完后补写）。
+PR #436 头 `186cd35d` 的 GitHub CI（run 50428706737，失败作业已按规则重跑一次）：
+- 绿：Backend tests（20206 个用例，含全部新增/更新单测）、Fast gates（含架构门禁 source 检查）、Funds MySQL IT、Migration layout gate、Mini impacted tests 1–20、Detect changed areas 等 26 项。
+- 修过的红：`BackgroundJobsDisabledTest` 3 例（mock 进上下文的 `AppleTokenService` 被字段注入）→ 改构造注入后通过。
+- 红 `Secret scan (gitleaks)`：见上，等负责人选修法。
+- 取消 `Migration safety gate`：两次都在 GitHub 连接超时（runner 侧 `git-remote-https` 挂起，`Connection timed out after 300000 ms`）时被作业超时杀掉；本 PR 相关的「迁移声明门」与「依赖声明门」在日志中已通过。属基础设施问题，重跑额度已用完，需在网络恢复后再触发一次。
+- 红 `Mini program static checks`：只是汇总上面两项的 lane 结果（`CI lane failed: …`），无独立失败。
+
+架构门禁：source 检查通过，没有要求新增边界登记，所以**不需要改 owners.json**。新表 `ums_member_apple_token` 只有新 namespace `UmsMemberAppleTokenMapper`（system 模块）一个写入口；审计复用既有 `BusinessAuditEventMapper.insertBusinessAuditEvent`，未新增写语句。
+
+iOS chein-app#488：`cheinui-compile.yml` 已在 `crit/apple-nonce` 上触发（run 50427453013）。结果见本节末。
 
 ## 5. 未包含 / 发现的缺口
 
