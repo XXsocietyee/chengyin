@@ -122,6 +122,7 @@ test('N2:服务端把猜数字这一局重开 ⇒ 解锁,「就这个数」能�
   observe(config, ctx, 'submitted', false, '', 0, 0, '', '米')
   assert.equal(ctx.data.result, null)
   assert.equal(ctx.data.locked, false)
+  ctx.data.moved = true   // 真机 1219 R2:拖过滑条才让交(开局不再停在量程正中)
   ctx.onSubmit()
   assert.equal(events.length, 1)
   assert.deepEqual(events[0].detail, { guess: 2 })

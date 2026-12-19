@@ -130,3 +130,89 @@ test('K7 / K4 / N7 / K12:便签按百分比不出板;连线条目可断行;证�
   assert.match(read(KIT + 'playkit-classify/index.wxss'), /min-height: 88rpx;/);
   assert.match(read(KIT + 'gk-mark/index.wxss'), /\.gkm--ok \.gkm__g \{ background-image: none; background-color: var\(--lk-a, #34C759\)/);
 });
+
+/* ===== 真机 1219 第二轮(device-round2.md · kits 车道) ===== */
+
+function estimate(props) {
+  const def = load(KIT + 'playkit-estimate/index.js');
+  const events = [];
+  const c = inst(def, Object.assign({ show: true, min: 1100, max: 1250, unit: '年', guess: 0, feedback: '', reducedMotion: true }, props));
+  c.triggerEvent = (n, d) => events.push({ n, d });
+  return { def, c, events, show() { def.observers['show, min, max'].call(c, true, c.data.min, c.data.max); } };
+}
+
+test('K-R2-1:猜数字开局停在量程下限,没拖过不让交;页面回写 kit 不再把滑钮拽回去', () => {
+  const e = estimate();
+  e.show();
+  assert.equal(e.c.data.curText, '1100', '不再停在量程正中(答案常在中间,不动就判中)');
+  e.c.onSubmit();
+  assert.equal(e.events.length, 0, '没拖过不交');
+  e.c.onSlide({ detail: { value: 75 } });
+  e.show(); e.show();   // 页面每回写一次 kit 观察器都会再跑
+  assert.equal(e.c.data.curText, '1175', '滑钮留在玩家拖到的地方');
+  e.c.onSubmit();
+  assert.deepEqual(e.events[0], { n: 'submit', d: { guess: 1175 } });
+  assert.match(read(KIT + 'playkit-estimate/index.wxml'), /data-off="\{\{\(submitting \|\| locked \|\| !moved\) \? 1 : 0\}\}"/);
+});
+
+test('K-R2-1:猜错 ⇒ ✗ + 站点失败回复(lastFeedback),不淡;滑条与「就猜这个」照常可用', () => {
+  const e = estimate({ feedback: '再往前推几年' });
+  e.show();
+  e.c.onSlide({ detail: { value: 75 } });
+  e.c.onSubmit();
+  e.c.data.attempts = 1; e.c.data.tier = 'CLOSE'; e.c.data.guess = 1175;
+  e.def.observers['submitted, tier, guess, answer, reveal, unit, attempts'].call(e.c, false, 'CLOSE', 1175, 0, '', '年', 1);
+  assert.deepEqual([e.c.data.gres.ok, e.c.data.gres.t], [false, '再往前推几年']);
+  assert.equal(e.c._gresFade, undefined, '失败回复不再 2.2 秒淡掉');
+  assert.equal(e.c.data.locked, false);
+  assert.equal(e.c.data.submitting, false);
+  e.c.onSlide({ detail: { value: 50 } });
+  e.c.onSubmit();
+  assert.deepEqual(e.events[1], { n: 'submit', d: { guess: 1150 } });
+  // 服务端没写失败回复时退回档位那句
+  const f = estimate();
+  f.show(); f.c.onSlide({ detail: { value: 10 } }); f.c.onSubmit();
+  f.def.observers['submitted, tier, guess, answer, reveal, unit, attempts'].call(f.c, false, 'MISS', 1110, 0, '', '年', 1);
+  assert.equal(f.c.data.gres.t, '差得有点远');
+  // 视图把 lastFeedback 交给 kit.feedback,分发器接上
+  const { pickPlayKit } = require('../../pages/play/utils/playkit-view.js');
+  const kit = pickPlayKit({ sessionId: 's', version: 1, playKit: { estimate: { question: 'q', min: 1100, max: 1250, attempts: 1, tier: 'CLOSE', guess: 1175, lastFeedback: '再往前推几年' } } });
+  assert.equal(kit.feedback, '再往前推几年');
+  assert.match(new RegExp('<cy-playkit-estimate[\\s\\S]*?/>').exec(read(KIT + 'playkit/index.wxml'))[0], /feedback="\{\{kit\.feedback\}\}" hint-on="\{\{hintOn\}\}" bind:hint="onHint"/);
+});
+
+test('K-R2-1:交了没回音不再一直锁着;被拒(failureSeq)当场说一句;卡里有「要个提示」', () => {
+  const real = global.setTimeout, timers = [];
+  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  try {
+    const e = estimate();
+    e.show(); e.c.onSlide({ detail: { value: 3 } }); e.c.onSubmit();
+    assert.equal(e.c.data.submitting, true);
+    timers.find((t) => t.ms === 10000).fn();
+    assert.equal(e.c.data.submitting, false, '10 秒没回执把按钮还给玩家');
+    e.c.onSubmit();
+    e.def.observers.failureSeq.call(e.c, 1);
+    assert.deepEqual([e.c.data.submitting, e.c.data.gres.ok, e.c.data.gres.t], [false, false, '没交上，再点一次']);
+  } finally { global.setTimeout = real; }
+  assert.match(read(KIT + 'playkit-estimate/index.wxml'), /class="gk-hint" wx:if="\{\{hintOn && !result\}\}" bindtap="onHint"/);
+});
+
+test('K-R2-2:罗盘读到过方向以后不再说「读不到方向」—— 静默时停在最后的朝向,提示转一转', () => {
+  const js = read(KIT + 'playkit-compass/index.js');
+  assert.match(js, /if \(attempt\.lastFrame === null && gap >= FIRST_FRAME_MS\) \{ this\._failed\(attempt\); return; \}/);
+  assert.match(js, /this\.setData\(\{ noData: !this\._everHeading \}\);/);
+  assert.doesNotMatch(js, /if \(!this\._fresh\(attempt\)\) \{ this\._failed\(attempt\); return; \}/);
+  assert.match(read(KIT + 'playkit-compass/index.wxml'), /\{\{stale \? '转一转手机' : \(aligned \?/);
+});
+
+test('K-R2-3:判错后把卡底推到渐隐与右下圆钮之上(160rpx + 16px),排完再看一次', () => {
+  const def = load(KIT + 'play-stage/index.js');
+  assert.equal(def.methods._revealDelta({ bottom: 700 }, { bottom: 667 }, 96), 129);
+  assert.equal(def.methods._revealDelta({ bottom: 500 }, { bottom: 667 }, 96), 0);
+  assert.match(read(KIT + 'play-stage/index.js'), /this\._revealT2 = setTimeout\(\(\) => \{ this\._revealT2 = null; this\._reveal\(\); \}, 450\);/);
+});
+
+test('K-R2-4 / K-R2-5:整屏玩法底边让出右下圆钮;罗盘站「边走边听」收成右下角圆钮,不压罗盘盘面', () => {
+  assert.match(read('pages/playkit/style/gk-kit.wxss'), /42rpx calc\(168rpx \+ env\(safe-area-inset-bottom\)\)\)/);
+  assert.match(read('pages/play/index.wxml'), /<cy-walk-player [^>]*min="\{\{walkPill\.min \|\| playKit\.kit\.type === 'compass' && !playKit\.kit\.done\}\}"/);
+});

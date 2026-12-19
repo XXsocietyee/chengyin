@@ -417,6 +417,7 @@ test('(f) hangman / sort / match / estimate / pricePair / predict / hidden / mix
     show: true, min: 0, max: 100,
   });
   try {
+    es.onSlide({ detail: { value: 10 } });   // 真机 1219 R2:开局停在下限,拖过才让交
     es.onSubmit(); es.onSubmit();
     assert.equal(es.events.length, 1);
     assert.equal(es.data.submitting, true);

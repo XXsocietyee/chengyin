@@ -25,8 +25,8 @@
 
     <!-- 原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块):内嵌 750ms 后随 gk-won 一起收掉,整屏留在结果块上面;交过就不再接点按 -->
     <view class="acts">
-      <view class="sbtn2 pri {{submitting ? 'sbtn2--off' : ''}}" bindtap="onSubmit"
-            aria-role="button" aria-label="就猜这个" aria-disabled="{{submitting || locked}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(submitting || locked) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就猜这个</view>
+      <view class="sbtn2 pri {{submitting || !moved ? 'sbtn2--off' : ''}}" bindtap="onSubmit"
+            aria-role="button" aria-label="就猜这个" aria-disabled="{{submitting || locked || !moved}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(submitting || locked || !moved) ? 1 : 0}}" hover-class="{{locked || !moved ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就猜这个</view>
     </view>
 
     <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
@@ -35,5 +35,6 @@
       <view class="gres__t es__reveal" wx:if="{{gres.ok && result.reveal}}">{{result.reveal}}</view>
       <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
     </view>
+    <view class="gk-hint" wx:if="{{hintOn && !result}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
   </view>
 </cy-play-stage>
