@@ -42,11 +42,12 @@ for(const direction of [null,false,true,'', '0',[],{},NaN,Infinity,undefined])te
 test('no sample shows no fake zero degrees, first sample timeout enables retry',()=>{
   const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{hasHeading && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(5000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
+/* 真机 1219 R2(K-R2-2):读到过方向之后手机放着不动(安卓不再回调)不判「读不到」—— 留着最后的朝向、提示转一转;静默那段不算保持 */
 test('single direction sample cannot complete a hold, and stale _finish cannot bypass sampling',()=>{
-  const h=host();h.kit.onStart();h.sample(0);h.tick(1500);assert.equal(results(h).length,0);   /* 真机 1219 K2:帧间看门狗 1.5s(原 .5s) */assert.equal(h.kit.data.hasHeading,false);assert.equal(h.handlers.size,0);h.kit._finish();assert.equal(results(h).length,0);
+  const h=host();h.kit.onStart();h.sample(0);h.tick(1500);assert.equal(results(h).length,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.stale,true);assert.equal(h.handlers.size,1,'读到过方向:不收监听,等下一帧');h.tick(20000);assert.equal(h.kit.data.noData,false,'放多久都不说「读不到方向」');assert.equal(results(h).length,0);h.kit._finish();assert.equal(results(h).length,0);
 });
 test('late direction after a missed watchdog gap cannot revive hold',()=>{
-  const h=host();h.kit.onStart();h.sample(0);h.jump(1500);h.sample(0);assert.equal(h.handlers.size,0);assert.equal(results(h).length,0);
+  const h=host();h.kit.onStart();h.continuous(5,0);h.jump(1500);h.sample(0);assert.equal(h.kit._held,0,'停过之后保持从头算');assert.equal(results(h).length,0);h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1,'接着读够了照常交');
 });
 // FXA:罗盘开表只为领 C1 挑战身份 —— 每次真正开跑报一次 start;服务端没新发号时提交仍只带 bearing
 test('continuous valid zero samples submit actual zero with nonzero target and exactly one start event',()=>{

@@ -108,6 +108,7 @@ Component({
     needleDeg: 0,        // 目标圆点的连续转角(目标 - 朝向),transform 用它
     aligned: false,
     noData: false,
+    stale: false,   // 读到过方向、这会儿没新读数(手机放着不动):留着最后的朝向,提示转一转
     roseDeg: 0,          // 方位字反转角(连续轨道,同上)
     hasHeading: false,   // 拿到过朝向才画目标圆点,没朝向时它的位置是假的
     lowAccuracy: false,
@@ -194,13 +195,13 @@ Component({
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
         stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
-        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false, manual: false,
+        aligned: false, noData: false, stale: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false, manual: false,
       });
     },
     _failed(attempt, unsupported) {
       if (!this._current(attempt) || attempt.phase === 'reporting' || attempt.phase === 'done') return;
       this._abort();
-      this.setData({ noData: true });
+      this.setData({ noData: !this._everHeading });   // K-R2-2:这张卡上读到过方向就不说「读不到」,停在「正在读方向…」
       this._enterManual();
       // 卡一出来自动读的那次失败不弹(弹出来会压住左转 / 右转):盘面已交给手动,两颗按钮亮起来就是信号;玩家自己点的重试才明说
       if (!attempt.auto) cyToast('方向读取失败，请重试或退出');
@@ -229,7 +230,7 @@ Component({
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
       this._spinStop();
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, stale: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
       // 原型一打开就是转过去的表盘 + 目标点 +「朝向 N° · 按住左转 / 右转…」:第一帧罗盘读数到之前先摆手动盘面(只看不交),读数一到 _tick 收掉 manual
       this._enterManual();
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
@@ -254,7 +255,9 @@ Component({
         }
         const now = Date.now();
         const gap = now - (attempt.lastFrame === null ? (attempt.runAt || attempt.startedAt) : attempt.lastFrame);
-        if (gap >= (attempt.lastFrame === null ? FIRST_FRAME_MS : FRAME_GAP_MS)) { this._failed(attempt); return; }
+        // 真机 1219 R2(K-R2-2):安卓手机放着不动就不再回调;读到过方向之后停了一会儿再来的那一帧照常收,不判「读不到」
+        if (attempt.lastFrame === null && gap >= FIRST_FRAME_MS) { this._failed(attempt); return; }
+        if (attempt.lastFrame !== null && gap >= FRAME_GAP_MS) { this._held = 0; attempt.lastAligned = false; attempt.unalignedSince = null; }   // 停过之后保持从头算:静默那段不算「保持住」
         const rawDirection = ((res.direction % 360) + 360) % 360;
         const direction = smoothHeading(rawDirection, this._heading);
         const tol = this._tolerance();
@@ -277,9 +280,10 @@ Component({
           this._held = 0;
           attempt.unalignedSince = null;
         }
-        attempt.lastFrame = now; attempt.lastAligned = aligned; attempt.frames += 1;
+        attempt.lastFrame = now; attempt.lastAligned = aligned; attempt.frames += 1; this._everHeading = true;
         this._heading = direction; this._lowAccuracy = isLowAccuracy(res.accuracy);
-        this._armWatchdog(attempt, FRAME_GAP_MS);
+        if (this._watchdog) { clearTimeout(this._watchdog); this._watchdog = null; }   // 有过读数:之后的静默只提示「转一转手机」,不再判失败
+        if (this.data.stale) this.setData({ stale: false });
       };
       this._cb = cb; this._listening = true;
       this._armWatchdog(attempt, FIRST_FRAME_MS);
@@ -302,7 +306,7 @@ Component({
       attempt.runAt = Date.now();
       attempt.driftNotified = false;
       attempt.unalignedSince = null;
-      this.setData({ phase: 'run', aligned: false, noData: false,
+      this.setData({ phase: 'run', aligned: false, noData: false, stale: false,
         hasHeading: false, lowAccuracy: false, driftHint: false });
       this._armWatchdog(attempt, FIRST_FRAME_MS);   // 首帧看门狗从开读这一刻重新起算
       this._timer = setInterval(() => { if (this._current(attempt)) this._tick(); }, TICK_MS);
@@ -328,7 +332,9 @@ Component({
         if (now - (attempt.runAt || attempt.startedAt) >= FIRST_FRAME_MS) this._failed(attempt);
         return;
       }
-      if (!this._fresh(attempt)) { this._failed(attempt); return; }
+      // 读到过方向:停在最后那个朝向上,提示转一转(K-R2-2);保持只认真读数,静默不累计
+      const stale = !this._fresh(attempt);
+      if (stale !== !!this.data.stale) this.setData({ stale });
       if (attempt.unalignedSince !== null && now - attempt.unalignedSince >= GRACE_MS) {
         this._held = 0;
         attempt.unalignedSince = null;

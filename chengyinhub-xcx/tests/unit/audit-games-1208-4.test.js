@@ -29,11 +29,11 @@ test('听音题答对后音频停(原型 music p.stop())', () => {
 
 test('卡里「要个提示」→ 宿主 hint → 页面开提示弹层(原型 hints.js .hintlnk;真机 1219 N3:文字题 / 排序 / 连线 / 分类 / 猜词也有)', () => {
   assert.match(read(KIT + 'playkit-qa/index.wxml'), /class="qa__hint" wx:if="\{\{hintOn && !passed && !finished\}\}" bindtap="onHint"/);
-  for (const k of ['playkit-sort', 'playkit-match', 'playkit-classify', 'playkit-hangman']) {
+  for (const k of ['playkit-sort', 'playkit-match', 'playkit-classify', 'playkit-hangman', 'playkit-estimate']) {   // 真机 1219 R2:猜数字也有
     assert.match(read(KIT + k + '/index.wxml'), /class="gk-hint" wx:if="\{\{hintOn && [^"]*\}\}" bindtap="onHint"/, k);
     assert.match(read(KIT + k + '/index.js'), /onHint\(\) \{ this\.triggerEvent\('hint'\); \}/, k);
   }
-  assert.equal((read(KIT + 'playkit/index.wxml').match(/hint-on="\{\{hintOn\}\}" bind:hint="onHint"/g) || []).length, 5);
+  assert.equal((read(KIT + 'playkit/index.wxml').match(/hint-on="\{\{hintOn\}\}" bind:hint="onHint"/g) || []).length, 6);
   assert.match(read(KIT + 'playkit/index.wxml'), /hint-on="\{\{hintOn\}\}" bind:hint="onHint"/);
   assert.match(read(KIT + 'playkit/index.js'), /onHint\(\) \{ this\._emit\('hint'\); \}/);
   assert.match(read('pages/play/index.js'), /case 'hint': this\.openHelpPanel\(\); return;/);

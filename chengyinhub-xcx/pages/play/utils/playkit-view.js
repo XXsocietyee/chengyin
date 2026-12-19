@@ -839,6 +839,7 @@ function pickPlayKit(view, now) {
       reveal: seg.submitted ? (seg.reveal || '') : '',
       // 第十二轮 k8 N2:没过的终局屏也给出你猜的数和真值(不带结果反馈时那一行本来就有)
       ...(base.terminal ? { terminalDetail: estimateTerminalDetail(seg) } : {}),
+      feedback: failReply(seg),
       failureSeq: 0,
     });
   }

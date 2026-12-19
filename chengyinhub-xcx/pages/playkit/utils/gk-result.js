@@ -82,6 +82,7 @@ function bad(comp, text, opts) {
   if (!(opts && opts.silent)) { hapticBad(comp); wave(comp, true); }
   if (comp.data && comp.data.gres) comp.setData({ gres: null });   // 原型 games.js:77 旧的 .gres.bad 先 remove 再 append
   comp.setData({ gres: { ok: false, t: String(text || ''), quiet, fade: false } });
+  if (opts && opts.stay) return;   // 真机 1219:站点的失败回复留到下一次作答,不淡
   comp._gresFade = setTimeout(() => { comp._gresFade = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ 'gres.fade': true }); }, ms(FADE_MS));
   comp._gresDrop = setTimeout(() => { comp._gresDrop = null; if (comp.data.gres && !comp.data.gres.ok) comp.setData({ gres: null }); }, ms(DROP_MS));
 }

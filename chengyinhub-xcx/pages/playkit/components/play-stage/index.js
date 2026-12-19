@@ -110,11 +110,19 @@ function pixelRatio() {
 
 /** 卡底要往上推多少(px):卡底 + 16px 留白超出滚动区底边的那一截;在可见范围里 = 0。纯函数,供单测 */
 const REVEAL_GAP = 16;
-function revealDelta(card, view) {
+/* 真机 1219 R2(K-R2-3):故事流底边有 135rpx 渐隐,右下角还压着圆形听故事钮 —— 只让 16px 的话判错那句正好落在渐隐里,像在一屏之外。
+   让出 160rpx(与 cy-playkit .pk-tail 同值)再加 16px。 */
+const REVEAL_TAIL_RPX = 160;
+function revealDelta(card, view, gap) {
   if (!card || !view) return 0;
   const bottom = Number(card.bottom), viewBottom = Number(view.bottom);
   if (!(bottom > 0) || !(viewBottom > 0)) return 0;
-  return Math.max(0, Math.round(bottom + REVEAL_GAP - viewBottom));
+  return Math.max(0, Math.round(bottom + (gap > 0 ? gap : REVEAL_GAP) - viewBottom));
+}
+function revealGap() {
+  let w = 375;
+  try { const info = typeof wx.getWindowInfo === 'function' ? wx.getWindowInfo() : wx.getSystemInfoSync(); if (info && info.windowWidth > 0) w = info.windowWidth; } catch (e) { /* 按 375 宽 */ }
+  return REVEAL_GAP + Math.round(REVEAL_TAIL_RPX * w / 750);
 }
 
 const RCPT_CHECK_MS = 160;
@@ -284,7 +292,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -550,9 +558,12 @@ Component({
     /** 原型 gameApi.ok / bad 追加结果行后 60ms:r.scrollIntoView({ block: 'nearest' })(games.js:75)。
         内嵌卡判定之后,卡底(判定那一行在卡的最后)落在故事滚动区可见范围下面,就把故事往上推到正好露出卡底;
         在可见范围里不动。卡比一屏还高时同样对齐卡底(那一行就在那儿)。不在故事流里(编辑预览等)查不到滚动区,不动。 */
+    _revealDelta: revealDelta,   // 纯算法出口,供单测
     _revealSoon() {
-      clearTimeout(this._revealT);
+      clearTimeout(this._revealT); clearTimeout(this._revealT2);
       this._revealT = setTimeout(() => { this._revealT = null; this._reveal(); }, 80);
+      // 结果行带入场(pk-in)、反馈句晚一拍才到:排完再看一次,已露出就不动
+      this._revealT2 = setTimeout(() => { this._revealT2 = null; this._reveal(); }, 450);
     },
     _reveal() {
       if (!this.data.show || typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
@@ -563,7 +574,7 @@ Component({
         if (!view || !view.node || typeof view.node.scrollTo !== 'function') return;
         q.exec((r) => {
           const card = r && r[0];
-          const delta = revealDelta(card, view);
+          const delta = revealDelta(card, view, revealGap());
           if (delta > 0) view.node.scrollTo({ top: (Number(view.scrollTop) || 0) + delta, animated: !this.data.reducedMotion });
         });
       });
