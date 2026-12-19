@@ -20,7 +20,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import com.chengyinhub.business.service.support.armodel.ArModelImportService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,36 +45,66 @@ public class ExternalGameService {
     private final AuthorWriteReceiptService receipts;
     private final ExternalGameSigner signer;
     private final Function<Long, Long> templateOwner;
+    private final ExternalGameLinkPolicy linkPolicy;
+    private final ExternalGameLinkMetadataFetcher metadataFetcher;
+    /** AR_SCENE + AR_MODEL 来源用;未接线(旧构造器/测试)时为 null,AR 模型来源一律拒绝。 */
+    private final ArModelImportService arModels;
 
     @Autowired
     public ExternalGameService(ExternalGameSubmissionMapper mapper, AuthorWriteReceiptService receipts,
-                               ExternalGameSigner signer, ICmsMemberTemplateService templates) {
+                               ExternalGameSigner signer, ICmsMemberTemplateService templates,
+                               ExternalGameLinkMetadataFetcher metadataFetcher, ArModelImportService arModels,
+                               @Value("${chengyin.external-game.link.allowed-hosts:}") String allowedHosts) {
         this(mapper, receipts, signer, id -> {
             CmsMemberTemplate template = templates.selectCmsMemberTemplateById(id);
             return template == null || !Integer.valueOf(0).equals(template.getDelFlag()) ? null : template.getMemberId();
-        });
+        }, ExternalGameLinkPolicy.fromConfig(allowedHosts), metadataFetcher, arModels);
     }
 
     public ExternalGameService(ExternalGameSubmissionMapper mapper, AuthorWriteReceiptService receipts,
                                ExternalGameSigner signer, Function<Long, Long> templateOwner) {
+        this(mapper, receipts, signer, templateOwner, ExternalGameLinkPolicy.defaults(),
+                link -> ExternalGameLinkMetadata.unavailable("NOT_CONFIGURED"), null);
+    }
+
+    public ExternalGameService(ExternalGameSubmissionMapper mapper, AuthorWriteReceiptService receipts,
+                               ExternalGameSigner signer, Function<Long, Long> templateOwner,
+                               ExternalGameLinkPolicy linkPolicy, ExternalGameLinkMetadataFetcher metadataFetcher,
+                               ArModelImportService arModels) {
         this.mapper = mapper;
         this.receipts = receipts;
         this.signer = signer;
         this.templateOwner = templateOwner;
+        this.linkPolicy = linkPolicy;
+        this.metadataFetcher = metadataFetcher;
+        this.arModels = arModels;
     }
+
+    /** 链接 / AR 模型投稿参数(JSON body)。gameId 可空(按链接推导);name/summary 可空(取抓到的元数据)。 */
+    public record LinkSubmission(String url, String gameKind, String gameId, String name, String summary,
+                                 String contentRating, Long arModelId) { }
 
     // ---------------------------------------------------------------- author writes
 
     public AjaxResult submit(Long author, String requestId, String monetization, byte[] archive) {
+        return submit(author, requestId, monetization, archive, null);
+    }
+
+    /** 上传游戏包;gameKind 可为 HTML_PACKAGE(默认)或 STORY_GAME(Twine/Ink 等导出的 H5 包)。 */
+    public AjaxResult submit(Long author, String requestId, String monetization, byte[] archive, String gameKind) {
         requireAuthor(author);
         requireMonetization(monetization);
+        ExternalGameKind kind = requireKind(gameKind, ExternalGameKind.Source.PACKAGE);
         ExternalGamePackageValidator.Parsed parsed = validate(archive);
-        Map<String, Object> input = Map.of("archiveSha256", parsed.archiveSha256());
+        Map<String, Object> input = kind == ExternalGameKind.HTML_PACKAGE
+                ? Map.of("archiveSha256", parsed.archiveSha256())
+                : Map.of("archiveSha256", parsed.archiveSha256(), "gameKind", kind.name());
         return receipts.execute(author, "EXTERNAL_GAME_SUBMIT", requestId, input, () -> {
             if (mapper.countOtherAuthors(parsed.gameId(), author) > 0) {
                 return new AjaxResult(409, "游戏标识已被其他作者占用");
             }
             ExternalGameSubmission row = rowFrom(parsed, author);
+            row.setGameKind(kind.name());
             row.setStatus(ExternalGameSubmission.PENDING);
             if (mapper.insert(row) != 1 || mapper.insertArchive(row.getId(), new String(archive, StandardCharsets.UTF_8)) != 1) {
                 throw new IllegalStateException("投稿写入失败");
@@ -94,7 +126,11 @@ public class ExternalGameService {
                     && !ExternalGameSubmission.CANCELLED.equals(current.getStatus())) {
                 return new AjaxResult(409, "只有被拒或已撤回的投稿可以重新提交");
             }
+            if (sourceOf(current) != ExternalGameKind.Source.PACKAGE) {
+                return new AjaxResult(409, "链接/AR 模型投稿请用 resubmit-link 重新提交");
+            }
             ExternalGameSubmission row = rowFrom(parsed, author);
+            row.setGameKind(current.getGameKind());
             row.setId(submissionId);
             if (mapper.updateResubmitted(row) != 1
                     || mapper.replaceArchive(submissionId, new String(archive, StandardCharsets.UTF_8)) != 1) {
@@ -102,6 +138,158 @@ public class ExternalGameService {
             }
             return AjaxResult.success("已重新提交审核", submissionFact(mapper.selectById(submissionId)));
         });
+    }
+
+    // ---------------------------------------------------------------- link / AR model writes (业主 12-19 #50 #51)
+
+    /** 链接外部游戏(https + 白名单主机 + 元数据抓取 + 沙箱声明),或把已导入的 AR 模型发成 AR 场景。 */
+    public AjaxResult submitLink(Long author, String requestId, LinkSubmission request) {
+        requireAuthor(author);
+        PreparedLink link = prepareLink(author, request);
+        return receipts.execute(author, "EXTERNAL_GAME_LINK_SUBMIT", requestId, link.receiptInput(), () -> {
+            if (mapper.countOtherAuthors(link.row().getGameId(), author) > 0) {
+                return new AjaxResult(409, "游戏标识已被其他作者占用");
+            }
+            ExternalGameSubmission row = link.row();
+            row.setStatus(ExternalGameSubmission.PENDING);
+            if (mapper.insert(row) != 1) throw new IllegalStateException("投稿写入失败");
+            return AjaxResult.success("已提交审核", submissionFact(mapper.selectById(row.getId())));
+        });
+    }
+
+    public AjaxResult resubmitLink(Long author, Long submissionId, String requestId, LinkSubmission request) {
+        requireAuthor(author);
+        PreparedLink link = prepareLink(author, request);
+        Map<String, Object> input = new LinkedHashMap<>(link.receiptInput());
+        input.put("submissionId", String.valueOf(submissionId));
+        return receipts.execute(author, "EXTERNAL_GAME_LINK_RESUBMIT", requestId, input, () -> {
+            ExternalGameSubmission current = owned(author, submissionId, true);
+            if (current == null) return new AjaxResult(404, "投稿不存在");
+            if (sourceOf(current) == ExternalGameKind.Source.PACKAGE) {
+                return new AjaxResult(409, "游戏包投稿请用 resubmit 上传新包");
+            }
+            if (!link.row().getGameId().equals(current.getGameId())) return new AjaxResult(400, "重新提交不能更换游戏标识");
+            if (!ExternalGameSubmission.REJECTED.equals(current.getStatus())
+                    && !ExternalGameSubmission.CANCELLED.equals(current.getStatus())) {
+                return new AjaxResult(409, "只有被拒或已撤回的投稿可以重新提交");
+            }
+            ExternalGameSubmission row = link.row();
+            row.setId(submissionId);
+            if (mapper.updateResubmitted(row) != 1) return new AjaxResult(409, "投稿状态已变化，请刷新");
+            return AjaxResult.success("已重新提交审核", submissionFact(mapper.selectById(submissionId)));
+        });
+    }
+
+    private record PreparedLink(ExternalGameSubmission row, Map<String, Object> receiptInput) { }
+
+    private PreparedLink prepareLink(Long author, LinkSubmission request) {
+        if (request == null) throw new ServiceException("投稿参数无效", 400);
+        ExternalGameKind.Source source = request.arModelId() != null ? ExternalGameKind.Source.AR_MODEL
+                : ExternalGameKind.Source.LINK;
+        ExternalGameKind kind = requireKind(request.gameKind(), source);
+        String url = null, host = null, identity;
+        ExternalGameLinkMetadata metadata = null;
+        if (source == ExternalGameKind.Source.LINK) {
+            ExternalGameLinkPolicy.Accepted accepted;
+            try {
+                accepted = linkPolicy.check(request.url());
+            } catch (ExternalGameLinkPolicy.Rejected rejected) {
+                throw new ServiceException(rejected.getMessage() + "(" + rejected.getCode() + ")", 400);
+            }
+            url = accepted.url();
+            host = accepted.host();
+            identity = url;
+            metadata = metadataFetcher.fetch(accepted);
+            if (metadata == null) metadata = ExternalGameLinkMetadata.unavailable("NO_RESULT");
+        } else {
+            if (request.url() != null && !request.url().isBlank()) {
+                throw new ServiceException("AR 模型场景不需要链接(二选一)", 400);
+            }
+            if (arModels == null) throw new ServiceException("AR 模型服务不可用", 503);
+            Long owner = arModels.ownerOf(request.arModelId());
+            if (owner == null) throw new ServiceException("AR 模型不存在", 404);
+            if (!owner.equals(author)) throw new ServiceException("只能使用自己导入的 AR 模型", 403);
+            identity = "ar_model:" + request.arModelId();
+        }
+        String gameId = request.gameId() == null || request.gameId().isBlank()
+                ? "link-" + sha256Hex(identity).substring(0, 16) : request.gameId().trim();
+        if (!ExternalGamePackageValidator.isValidPackageId(gameId)) {
+            throw new ServiceException("游戏标识无效，须为 3–64 位小写字母、数字、点、下划线或连字符", 400);
+        }
+        String name = firstNonBlank(request.name(), metadata == null ? null : metadata.title());
+        if (name == null || name.codePointCount(0, name.length()) > 80) {
+            throw new ServiceException("游戏名称不能为空且不能超过 80 个字符", 400);
+        }
+        String summary = firstNonBlank(request.summary(), metadata == null ? null : metadata.description());
+        if (summary != null && summary.codePointCount(0, summary.length()) > 2000) {
+            throw new ServiceException("简介最多 2000 字", 400);
+        }
+        String rating = request.contentRating() == null || request.contentRating().isBlank() ? "4+" : request.contentRating().trim();
+        if (!ExternalGamePackageValidator.CONTENT_RATINGS.contains(rating)) {
+            throw new ServiceException("内容分级无效，仅支持 4+、9+、12+、17+", 400);
+        }
+        String digest = sha256Hex(identity);
+        ExternalGameSubmission row = new ExternalGameSubmission();
+        row.setAuthorMemberId(author);
+        row.setGameId(gameId);
+        row.setVersion("1.0.0");
+        row.setName(name);
+        row.setSummary(summary);
+        row.setContentRating(rating);
+        row.setEntry(source == ExternalGameKind.Source.LINK ? "link" : "ar-model");
+        row.setPermissionsJson("[]");
+        row.setAllowedDomainsJson(JSON.toJSONString(host == null ? List.of() : List.of(host)));
+        row.setPackageSha256(digest);
+        row.setArchiveSha256(digest);
+        row.setPackageBytes(0);
+        row.setFileCount(0);
+        row.setReviewDueAt(new Date(System.currentTimeMillis() + REVIEW_WINDOW_MS));
+        row.setSourceKind(source.name());
+        row.setGameKind(kind.name());
+        row.setLinkUrl(url);
+        row.setLinkHost(host);
+        row.setArModelId(source == ExternalGameKind.Source.AR_MODEL ? request.arModelId() : null);
+        row.setSandboxJson(JSON.toJSONString(ExternalGameSandbox.forKind(kind, source)));
+        row.setLinkMetadataJson(metadata == null ? null : JSON.toJSONString(metadata.toMap(), JSONWriter.Feature.WriteMapNullValue));
+        Map<String, Object> input = new LinkedHashMap<>();
+        input.put("identity", identity);
+        input.put("gameKind", kind.name());
+        input.put("gameId", gameId);
+        input.put("name", name);
+        input.put("contentRating", rating);
+        if (summary != null) input.put("summary", summary);
+        return new PreparedLink(row, input);
+    }
+
+    /** 种类目录:每种收哪些来源、用什么容器、默认沙箱，以及链接白名单。 */
+    public Map<String, Object> kinds() {
+        List<Map<String, Object>> kinds = new ArrayList<>();
+        for (ExternalGameKind kind : ExternalGameKind.values()) {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("gameKind", kind.name());
+            row.put("runtime", kind.runtime().name());
+            List<String> sources = new ArrayList<>();
+            for (ExternalGameKind.Source source : kind.sources()) sources.add(source.name());
+            row.put("sources", sources);
+            row.put("sandbox", ExternalGameSandbox.forKind(kind, kind.sources().iterator().next()));
+            kinds.add(row);
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("kinds", kinds);
+        data.put("linkSchemes", List.of("https"));
+        data.put("linkAllowedHosts", linkPolicy.describe());
+        data.put("monetization", MONETIZATION);
+        return data;
+    }
+
+    /** 已发布 AR 模型场景:按端取模型短时地址(target=IOS|MINI_PROGRAM)。 */
+    public Map<String, Object> catalogArModel(String gameId, String target) {
+        ExternalGameSubmission row = published(gameId);
+        if (sourceOf(row) != ExternalGameKind.Source.AR_MODEL || row.getArModelId() == null) {
+            throw new ServiceException("该游戏不是 AR 模型场景", 409);
+        }
+        if (arModels == null) throw new ServiceException("AR 模型服务不可用", 503);
+        return arModels.publishedVariantUrl(row.getArModelId(), target);
     }
 
     public AjaxResult cancel(Long author, Long submissionId, String requestId) {
@@ -201,6 +389,9 @@ public class ExternalGameService {
     public byte[] packageBytes(String gameId, Long version) {
         ExternalGameSubmission row = published(gameId);
         if (version != null && !version.equals(row.getId())) throw new ServiceException("该版本已不在目录中", 410);
+        if (sourceOf(row) != ExternalGameKind.Source.PACKAGE) {
+            throw new ServiceException("链接/AR 模型游戏没有游戏包，请按 launch 打开", 409);
+        }
         String archive = mapper.selectArchive(row.getId());
         if (archive == null) throw new ServiceException("游戏包不存在", 404);
         JSONObject root = JSON.parseObject(archive);
@@ -326,6 +517,11 @@ public class ExternalGameService {
         fact.put("templateId", row.getTemplateId());
         fact.put("reviewDueAt", row.getReviewDueAt() == null ? null : Instant.ofEpochMilli(row.getReviewDueAt().getTime()).toString());
         fact.put("monetization", MONETIZATION);
+        putKindFacts(fact, row);
+        fact.put("linkUrl", row.getLinkUrl());
+        fact.put("linkHost", row.getLinkHost());
+        fact.put("arModelId", row.getArModelId() == null ? null : String.valueOf(row.getArModelId()));
+        fact.put("linkMetadata", row.getLinkMetadataJson() == null ? null : JSON.parseObject(row.getLinkMetadataJson()));
         return fact;
     }
 
@@ -345,9 +541,70 @@ public class ExternalGameService {
         fact.put("packageBytes", row.getPackageBytes());
         fact.put("fileCount", row.getFileCount());
         fact.put("templateId", row.getTemplateId());
-        fact.put("downloadPath", "/api/external-game/catalog/" + row.getGameId() + "/package?v=" + row.getId());
+        ExternalGameKind.Source source = sourceOf(row);
+        fact.put("downloadPath", source == ExternalGameKind.Source.PACKAGE
+                ? "/api/external-game/catalog/" + row.getGameId() + "/package?v=" + row.getId() : null);
         fact.put("downloadExpiresAt", null);
+        putKindFacts(fact, row);
+        Map<String, Object> launch = new LinkedHashMap<>();
+        launch.put("type", source.name());
+        if (source == ExternalGameKind.Source.LINK) {
+            launch.put("url", row.getLinkUrl());
+            com.alibaba.fastjson2.JSONObject meta = row.getLinkMetadataJson() == null ? null : JSON.parseObject(row.getLinkMetadataJson());
+            launch.put("embeddable", meta == null ? null : meta.get("embeddable"));
+            fact.put("coverUrl", meta == null ? null : meta.get("imageUrl"));
+        } else if (source == ExternalGameKind.Source.AR_MODEL) {
+            launch.put("arModelPath", "/api/external-game/catalog/" + row.getGameId() + "/ar-model?target=");
+            launch.put("variants", arModels == null || row.getArModelId() == null ? List.of() : arModels.variantFacts(row.getArModelId()));
+        } else {
+            launch.put("downloadPath", fact.get("downloadPath"));
+        }
+        fact.put("launch", launch);
         return fact;
+    }
+
+    private static void putKindFacts(Map<String, Object> fact, ExternalGameSubmission row) {
+        ExternalGameKind kind = kindOf(row);
+        fact.put("sourceKind", sourceOf(row).name());
+        fact.put("gameKind", kind.name());
+        fact.put("runtime", kind.runtime().name());
+        fact.put("sandbox", row.getSandboxJson() == null
+                ? ExternalGameSandbox.forKind(kind, sourceOf(row)) : JSON.parseObject(row.getSandboxJson()));
+    }
+
+    static ExternalGameKind.Source sourceOf(ExternalGameSubmission row) {
+        if (row == null || row.getSourceKind() == null) return ExternalGameKind.Source.PACKAGE;
+        try { return ExternalGameKind.Source.valueOf(row.getSourceKind()); }
+        catch (IllegalArgumentException e) { return ExternalGameKind.Source.PACKAGE; }
+    }
+
+    static ExternalGameKind kindOf(ExternalGameSubmission row) {
+        ExternalGameKind kind = row == null ? null : ExternalGameKind.parse(row.getGameKind(), sourceOf(row));
+        return kind == null ? ExternalGameKind.HTML_PACKAGE : kind;
+    }
+
+    private static ExternalGameKind requireKind(String value, ExternalGameKind.Source source) {
+        ExternalGameKind kind = ExternalGameKind.parse(value, source);
+        if (kind == null) throw new ServiceException("游戏种类无效", 400);
+        if (!kind.accepts(source)) {
+            throw new ServiceException("游戏种类 " + kind.name() + " 不支持来源 " + source.name(), 400);
+        }
+        return kind;
+    }
+
+    private static String firstNonBlank(String a, String b) {
+        if (a != null && !a.trim().isEmpty()) return a.trim();
+        if (b != null && !b.trim().isEmpty()) return b.trim();
+        return null;
+    }
+
+    private static String sha256Hex(String text) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static String canonicalOf(JSONObject manifest) {

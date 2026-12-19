@@ -27,22 +27,33 @@
     <result property="reviewDueAt" column="review_due_at"/>
     <result property="createTime" column="create_time"/>
     <result property="updateTime" column="update_time"/>
+    <result property="sourceKind" column="source_kind"/>
+    <result property="gameKind" column="game_kind"/>
+    <result property="linkUrl" column="link_url"/>
+    <result property="linkHost" column="link_host"/>
+    <result property="sandboxJson" column="sandbox_json"/>
+    <result property="linkMetadataJson" column="link_metadata_json"/>
+    <result property="arModelId" column="ar_model_id"/>
   </resultMap>
 
   <sql id="cols">
     id, author_member_id, game_id, version, name, author_name, summary, content_rating, entry,
     permissions_json, allowed_domains_json, package_sha256, archive_sha256, package_bytes, file_count,
     status, reject_reason, reviewer, reviewed_at, published, published_at, template_id, review_due_at,
-    create_time, update_time
+    create_time, update_time, source_kind, game_kind, link_url, link_host, sandbox_json, link_metadata_json,
+    ar_model_id
   </sql>
 
   <insert id="insert" useGeneratedKeys="true" keyProperty="id">
     INSERT INTO app_external_game_submission (author_member_id, game_id, version, name, author_name, summary,
       content_rating, entry, permissions_json, allowed_domains_json, package_sha256, archive_sha256, package_bytes,
-      file_count, status, published, template_id, review_due_at, create_time, update_time)
+      file_count, status, published, template_id, review_due_at, create_time, update_time,
+      source_kind, game_kind, link_url, link_host, sandbox_json, link_metadata_json, ar_model_id)
     VALUES (#{authorMemberId}, #{gameId}, #{version}, #{name}, #{authorName}, #{summary}, #{contentRating}, #{entry},
       #{permissionsJson}, #{allowedDomainsJson}, #{packageSha256}, #{archiveSha256}, #{packageBytes}, #{fileCount},
-      #{status}, 0, #{templateId}, #{reviewDueAt}, NOW(), NOW())
+      #{status}, 0, #{templateId}, #{reviewDueAt}, NOW(), NOW(),
+      COALESCE(#{sourceKind}, 'PACKAGE'), COALESCE(#{gameKind}, 'HTML_PACKAGE'), #{linkUrl}, #{linkHost},
+      #{sandboxJson}, #{linkMetadataJson}, #{arModelId})
   </insert>
 
   <insert id="insertArchive">
@@ -106,7 +117,10 @@
         allowed_domains_json = #{allowedDomainsJson}, package_sha256 = #{packageSha256},
         archive_sha256 = #{archiveSha256}, package_bytes = #{packageBytes}, file_count = #{fileCount},
         status = 'PENDING', reject_reason = NULL, reviewer = NULL, reviewed_at = NULL,
-        published = 0, published_at = NULL, review_due_at = #{reviewDueAt}, update_time = NOW()
+        published = 0, published_at = NULL, review_due_at = #{reviewDueAt}, update_time = NOW(),
+        source_kind = COALESCE(#{sourceKind}, 'PACKAGE'), game_kind = COALESCE(#{gameKind}, 'HTML_PACKAGE'),
+        link_url = #{linkUrl}, link_host = #{linkHost}, sandbox_json = #{sandboxJson},
+        link_metadata_json = #{linkMetadataJson}, ar_model_id = #{arModelId}
     WHERE id = #{id} AND author_member_id = #{authorMemberId} AND status IN ('REJECTED', 'CANCELLED')
   </update>
 
