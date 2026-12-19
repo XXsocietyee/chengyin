@@ -57,7 +57,7 @@ Component({
   },
   data: {
     attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
-    vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0,
+    vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0, imgHold: false,
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
@@ -209,6 +209,8 @@ Component({
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
         if (this._begun) return; this._begun = true;
+        // 第三轮:底图没按时到就这一程不显示(不半路解码上传),终帧再显示
+        if (this.data.img && !this._imgReady && !this.data.imgHold) this.setData({ imgHold: true });
         this._ms = motionScale();
         const t0 = this._leg ? 0 : RF.T_LOAD;
         this._t0 = Date.now() - t0 * this._ms;
@@ -265,9 +267,14 @@ Component({
       this._litD();
       try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
       if (anim) this._clearAnim();
+      if (this.data.imgHold) this.setData({ imgHold: false });
     },
     /** 烘好的底图加载失败:换成现画的街区,照常开飞 */
-    onImgErr() { this._imgFail = true; this._street(); this.onImgLoad(); },
+    onImgErr() {
+      const s = this.data.src || ''; const q = s.indexOf('?x-oss-process');
+      if (q > 0) { this.setData({ src: s.slice(0, q) }); return; }   // 现缩不可用:退回原图一次
+      this._imgFail = true; this._street(); this.onImgLoad();
+    },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
       try {

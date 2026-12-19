@@ -250,8 +250,8 @@ test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度�
   assert.ok(info.stop.m > 0, '这一段量得出长度');
   // 弹层:没有定位不写米数
   let def; global.Component = (d) => { def = d; };
-  delete require.cache[require.resolve('../../pages/play/components/map-popup/index.js')];
-  require('../../pages/play/components/map-popup/index.js');
+  delete require.cache[require.resolve('../../pages/playkit/components/map-popup/index.js')];
+  require('../../pages/playkit/components/map-popup/index.js');
   global.wx.createOffscreenCanvas = () => ({ getContext: () => new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } }), toDataURL: () => 'data:image/png;base64,AA' });
   const c = Object.assign({ data: Object.assign({}, def.data, { info }), setData(o) { Object.assign(this.data, o); }, _FM: require('../../pages/playkit/utils/flat-map.js')(RF) }, def.methods);
   c._draw(null);
@@ -260,9 +260,17 @@ test('P1-6 / KNOWN 9:这一段 = 进下一站的那段;没有定位不估进度�
   c.data.info = Object.assign({}, info, { fix: true, p: 0.5 });
   c._draw(null); assert.match(c.data.left, /^\d+ 米$/); assert.notEqual(c.data.left, '0 米');
   // 底图向页面要(不再有模块级 IMGS 缓存)
-  const mp = read('pages/play/components/map-popup/index.js');
+  const mp = read('pages/playkit/components/map-popup/index.js');
   assert.doesNotMatch(mp, /IMGS/);
   assert.match(mp, /owner\._flatImage\(cb\)/);
+  // 第三轮:弹层在 playkit 分包(pages/play 体积),route-fly.js 向页面 _flyRF() 要;_paint 照常画
+  const p2 = Object.assign({ data: Object.assign({}, def.data, { info }), setData(o) { Object.assign(this.data, o); }, selectOwnerComponent: () => page }, def.methods);
+  p2._paint(); await new Promise((r) => setImmediate(r)); await new Promise((r) => setImmediate(r));
+  assert.ok(p2._FM && p2.data.turn === '前往下一站', String(p2._err || ''));
+  assert.equal(page._flyRF(), require('../../pages/play/utils/route-fly.js'));
+  const pj = JSON.parse(read('pages/play/index.json'));
+  assert.equal(pj.usingComponents['cy-map-popup'], '/pages/playkit/components/map-popup/index');
+  assert.equal(pj.componentPlaceholder['cy-map-popup'], 'cy-kit-hold');
 });
 
 test('P0-4b 雷达只在定位 / 这一段变了才重画,≥ 3 秒一次;滚动正文不触发', async () => {
@@ -309,4 +317,44 @@ test('P0-4c / P1-5 / P2-8:离页放底图;盖住只藏不卸;粒子停', () => {
   assert.ok(wxml.includes('kind="{{reducedMotion || ' + cover), '盖住时漂浮物停');
   assert.match(read('pages/play/flow.wxss'), /\.chfull\.is-covered\{ visibility:hidden; pointer-events:none; \}/);
   assert.match(read('pages/play/utils/flow-walk.js'), /const from = box\.scrollTop < 1 && this\._storyTop > 0 \? this\._storyTop : box\.scrollTop/);
+});
+
+test('真机 12-19 第三轮:3D 底图贴图长边 ≤ 2048、平面图 ≤ 1024(OSS 现缩);重烘清单带 iw/ih 就用原图;现缩失败退回原图', async () => {
+  const P = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
+  global.wx = { getWindowInfo: () => ({ pixelRatio: 2.75 }) };
+  const L = RF.layoutFromManifest(MAN);   // 9914301:1948×1654,pr 1.848 → 原图 3600×3056
+  assert.equal(GEO.capped(P + 'a.jpg', L, P), P + 'a.jpg?x-oss-process=image/resize,l_2048');
+  assert.equal(GEO.capped(P + 'a.webp', L, P, true), P + 'a.webp?x-oss-process=image/resize,l_1024');
+  const small = RF.layoutFromManifest(Object.assign({}, MAN, { pr: 1.05, iw: 2048, ih: 1739 }));   // rebake.py 写回的清单
+  assert.deepEqual([small.pr, small.iw, small.ih], [1.05, 2048, 1739]);
+  assert.equal(GEO.capped(P + 'a.jpg', small, P), P + 'a.jpg', '重烘后已在上限内:不再走图片处理');
+  assert.equal(GEO.capped('http://127.0.0.1:8765/oss/maps/a.jpg', L, P), 'http://127.0.0.1:8765/oss/maps/a.jpg', '截图脚本的本地清单不动');
+  assert.equal(GEO.capped(P + 'a.jpg?x=1', L, P), P + 'a.jpg?x=1');
+  // 进页取清单:<image> 与预取同一个封顶地址;没有平面图时雷达 / 导航弹层用 3D 底图缩到 1024,不再整张原图常驻
+  const page = flyPage([], { topicId: '9914301' });
+  const got = [];
+  global.wx = { getWindowInfo: () => ({ pixelRatio: 3 }), getImageInfo: (o) => got.push(o.src), request: (o) => o.success({ statusCode: 200, data: Object.assign({}, MAN, { img: { dark: '9914301-dark.jpg', light: '9914301-light.jpg' } }) }) };
+  page._flyPrep();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.match(page._flyImg, /9914301-(dark|light)\.jpg\?x-oss-process=image\/resize,l_2048$/);
+  assert.deepEqual(got, [page._flyImg]);
+  assert.match(page._flyFlat, /9914301-(dark|light)\.jpg\?x-oss-process=image\/resize,l_1024$/);
+  // 组件:现缩地址出错先退回原图一次,再错才换现画街区
+  const fly = mountFly({ img: P + 'x.jpg?x-oss-process=image/resize,l_2048' });
+  fly.data.src = fly.data.img; fly.onImgErr();
+  assert.equal(fly.data.src, P + 'x.jpg'); assert.ok(!fly._imgFail);
+  fly.onImgErr(); assert.ok(fly._imgFail);
+});
+
+test('真机 12-19 第三轮:底图没在等待时限里到 —— 这一程不显示它(不半路解码上传),落到终帧再显示', () => {
+  const L = RF.layoutFromManifest(MAN);
+  const fly = mountFly({ layout: L, img: 'https://x/9914301-dark.jpg' });
+  fly._try && fly._try();
+  assert.equal(fly.data.imgHold, false);
+  fly.play(); if (fly._begin) fly._begin();   // 等待时限到:照常起跑
+  assert.equal(fly.data.imgHold, true);
+  fly.onSkip();
+  assert.equal(fly.data.imgHold, false);
+  const wxml = read('pages/play/components/route-fly/index.wxml');
+  assert.match(wxml, /<image class="m3__img" src="\{\{src\}\}" wx:if="\{\{src\}\}" hidden="\{\{imgHold\}\}"/);   // hidden = display:none:不解码、不上传纹理
 });

@@ -194,13 +194,13 @@ test('P2 导航弹层的下一站脉冲圈(原型 drawMarks big:1.3s 线性,半�
   const p = FM.pinScreen(L, 342, 440, r.view, 2);
   const want = (() => { const v = r.view; const dx = (L.stopPts[2].x - v.x) * v.s; const dy = (L.stopPts[2].y - v.y) * v.s; return { x: 171 + dx * Math.cos(v.rot) - dy * Math.sin(v.rot), y: 220 + dx * Math.sin(v.rot) + dy * Math.cos(v.rot) }; })();
   assert.ok(Math.abs(p.x - want.x) < 0.1 && Math.abs(p.y - want.y) < 0.1);
-  const wxml = read('pages/play/components/map-popup/index.wxml');
+  const wxml = read('pages/playkit/components/map-popup/index.wxml');
   assert.match(wxml, /<image class="mapv__img"[^>]*\/><view class="mapv__pulse mapv__pulse--\{\{info\.kind\}\}" wx:if="\{\{pulse\}\}" style="left:\{\{pulse\.x\}\}%;top:\{\{pulse\.y\}\}%" aria-hidden="true"><\/view>/);
-  const css = read('pages/play/components/map-popup/index.wxss');
+  const css = read('pages/playkit/components/map-popup/index.wxss');
   assert.match(css, /animation: mpPulse calc\(1\.3s \* var\(--ms, 1\)\) linear infinite;/);
   assert.match(css, /@keyframes mpPulse \{ from \{ background-size: 42rpx 42rpx; opacity: 1; \} to \{ background-size: 127rpx 127rpx; opacity: 0; \} \}/);
   assert.match(css, /\.is-rm \.mapv__pulse \{ animation: none; \}/);
-  assert.match(read('pages/play/components/map-popup/index.js'), /pulse: pct\(FM\.pinScreen\(L, MW, MH, r\.view, v\.si \+ 1\)\)/);
+  assert.match(read('pages/playkit/components/map-popup/index.js'), /pulse: pct\(FM\.pinScreen\(L, MW, MH, r\.view, v\.si \+ 1\)\)/);
   assert.doesNotMatch(read('pages/roam/index.wxss'), /@keyframes r-go\b/, '换出来的关键帧名额:漫游页没人用的 r-go');
 });
 

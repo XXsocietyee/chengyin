@@ -51,7 +51,7 @@ function layoutFromManifest(m) {
   const path = m.path.map((p) => ({ x: p[0], y: p[1] }));
   const cum = withCum(path);
   const stopPts = (m.stops || []).map((s) => ({ x: s[0], y: s[1], k: clamp(s[2] | 0, 0, path.length - 1) }));
-  return { W: m.W, H: m.H, path, cum, stopPts, total: cum[cum.length - 1], km: m.km, x0: m.x0, y0: m.y0, z: m.z || Z, img: m.img || null, bounds: m.bounds || null, video: m.video || null, baked: true };
+  return { W: m.W, H: m.H, path, cum, stopPts, total: cum[cum.length - 1], km: m.km, x0: m.x0, y0: m.y0, z: m.z || Z, pr: m.pr || 0, iw: m.iw || 0, ih: m.ih || 0, img: m.img || null, bounds: m.bounds || null, video: m.video || null, baked: true };
 }
 /** ② 站点经纬度([[lng, lat]...],起点 + 各站)→ 布局(原型 vmCustomLayout);stops 默认每个点一站 */
 function layoutFromCoords(coords) {
