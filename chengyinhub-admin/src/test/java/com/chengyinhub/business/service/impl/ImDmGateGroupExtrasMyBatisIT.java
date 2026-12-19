@@ -178,8 +178,13 @@ class ImDmGateGroupExtrasMyBatisIT {
     void cleanup() {
         String database = MybatisItDatabase.databaseName(SUITE);
         assertTrue(database.startsWith("chengyin_mybatis_im_dm_group_extras"));
-        db.execute("drop database `" + database + "`");
-        assertEquals(0, db.queryForObject("select count(*) from information_schema.schemata where schema_name=?",
+        // 删库后不能再经由指向该库的连接回读：用不带库名的服务器级连接删库并确认清理。
+        JdbcTemplate server = new JdbcTemplate(new DriverManagerDataSource(
+                "jdbc:mysql://" + MybatisItDatabase.host() + ":" + MybatisItDatabase.port()
+                        + "/?useSSL=false&allowPublicKeyRetrieval=true",
+                MybatisItDatabase.user(), MybatisItDatabase.password()));
+        server.execute("drop database `" + database + "`");
+        assertEquals(0, server.queryForObject("select count(*) from information_schema.schemata where schema_name=?",
                 Integer.class, database));
     }
 
@@ -316,7 +321,7 @@ class ImDmGateGroupExtrasMyBatisIT {
         assertEquals(0, messages.recallBySender(old, 1L, "{\"recalled\":true}", 5 * 60));
         assertEquals(1, messages.recallByAdmin(old, 200L, "{\"recalled\":true}"));
         assertEquals(0, messages.recallByAdmin(old, 200L, "{\"recalled\":true}"), "重复撤回 0 行");
-        Map<String, Object> recalled = db.queryForMap("select status, content from im_message where id=?", old);
+        Map<String, Object> recalled = db.queryForMap("select status + 0 as status, content from im_message where id=?", old);
         assertEquals(1, ((Number) recalled.get("status")).intValue());
         assertEquals("", recalled.get("content"));
         assertEquals(1, messages.recallBySender(fresh, 1L, "{\"recalled\":true}", 5 * 60));
