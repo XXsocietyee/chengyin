@@ -7,7 +7,7 @@
 //    风约半秒散掉后继续落;末世的雪片、雨丝匀速落。全在字下面那层(.wfx),不盖字。每帧 requestAnimationFrame 写 transform。
 // 减弱动态(data-rm = 1)时三件都不做。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
-var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0, gx: 0, gy: 0, bTop: 0, bH: 0 };
+var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0, gx: 0, gy: 0, bTop: 0, bH: 0, hs: null, ps: null, hAt: 0 };
 // 陀螺仪:tx / ty = 逻辑层节流写来的目标(原型 TILT),gx / gy 每帧往它插 0.06(原型 fx.js tickGrav 的 GR)
 var TL = { tx: 0, ty: 0, on: false, tok: 0 };
 
@@ -28,26 +28,41 @@ function lines(host, ins, star) {
     if (!r || !r.height) continue;
     var y = r.top - box.top + r.height / 2;
     if (star) {
+      // P0-4a:一屏以外清样式一次
+      var pst = el.getState ? el.getState() : {};
+      if (y < -H || y > H * 2) {
+        if (!pst.off) { pst.off = 1; el.setStyle({ opacity: '', transform: '' }); }
+        continue;
+      }
+      pst.off = 0;
       var t = clamp((y - H * 0.56) / (H * 0.36), 0, 1), u = clamp((H * 0.3 - y) / (H * 0.2), 0, 1);
       var o = (1 - t * t) * (1 - u * 0.92);
       // 章节图那一段只跟着变淡:位移和缩放交给下面的倾斜(原型里 heroTilt 每帧盖掉 onScroll 给图写的 transform)
       if (hero) el.setStyle({ opacity: o.toFixed(2) });
-      else el.setStyle({ opacity: o.toFixed(2), transform: 'translate3d(0,' + (t * 34 - u * 14).toFixed(1) + 'px,0) scale(' + (1 - t * 0.1 - u * 0.05).toFixed(3) + ')' });
+      else el.setStyle({ opacity: o.toFixed(2), transform: t === 0 && u === 0 ? '' : 'translate3d(0,' + (t * 34 - u * 14).toFixed(1) + 'px,0) scale(' + (1 - t * 0.1 - u * 0.05).toFixed(3) + ')' });
     }
   }
   FX.bTop = box.top; FX.bH = H;
-  heroes(ins);
+  heroes(ins, true);
 }
 
 // 章节图:在屏上偏下时上沿往后仰、偏上时往前倾(±3°),图在框里反向挪一点,像隔着窗看;
 // 手机怎么拿也一起算(陀螺仪 gx / gy,由 tilt 观察器写入):rotateX 多 gy·-5°、rotateY gx·6°,图反向挪 gx·-10 / gy·-8 px(原型 fx.js heroTilt)
-function heroes(ins) {
+// P0-4a:出屏的图清 transform(不留 3D 层);列表缓存,滚动时每秒最多重查一次
+function heroes(ins, fresh) {
   var H = FX.bH;
   if (!H) return;
-  var hs = ins.selectAllComponents('.hero'), ps = ins.selectAllComponents('.hero__img');
+  var now = getDate().getTime();
+  if (!FX.hs || ((fresh || !FX.hs.length) && now - FX.hAt > 1000)) { FX.hs = ins.selectAllComponents('.hero'); FX.ps = ins.selectAllComponents('.hero__img'); FX.hAt = now; }
+  var hs = FX.hs, ps = FX.ps;
   for (var j = 0; j < hs.length; j++) {
     var hr = hs[j].getBoundingClientRect();
-    if (!hr || !hr.height || hr.top > FX.bTop + H || hr.top + hr.height < FX.bTop) continue;
+    var st = hs[j].getState ? hs[j].getState() : {};
+    if (!hr || !hr.height || hr.top > FX.bTop + H || hr.top + hr.height < FX.bTop) {
+      if (st.on) { st.on = 0; hs[j].setStyle({ transform: '' }); if (ps[j]) ps[j].setStyle({ transform: '' }); }
+      continue;
+    }
+    st.on = 1;
     var k = clamp((hr.top + hr.height / 2 - FX.bTop - H / 2) / H, -1, 1);
     hs[j].setStyle({ transform: 'perspective(900px) rotateX(' + (FX.gy * -5 + k * -3).toFixed(2) + 'deg) rotateY(' + (FX.gx * 6).toFixed(2) + 'deg)' });
     if (ps[j]) ps[j].setStyle({ transform: 'scale(1.08) translate3d(' + (FX.gx * -10).toFixed(1) + 'px,' + (FX.gy * -8 + k * 10).toFixed(1) + 'px,0)' });
@@ -189,7 +204,7 @@ function start(owner) {
 /** change:kind —— .wfx 挂上 / 外观换了 / 减弱动态开关变了。nv = 'star' | 'xmas' | 'snow' | 'rain' | 'pour' | ''。 */
 function drift(nv, ov, owner, ins) {
   var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
-  FX.on = false; FX.tok += 1; FX.P = null; FX.W = 0; FX.wind = 0; FX.lastTop = -1;
+  FX.on = false; FX.tok += 1; FX.P = null; FX.W = 0; FX.wind = 0; FX.lastTop = -1; FX.hs = null; FX.ps = null;
   FX.kind = ds.rm == 1 ? '' : (nv || '');
   if (FX.kind) start(owner);
 }

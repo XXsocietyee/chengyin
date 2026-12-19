@@ -15,12 +15,20 @@ const flowWalk = require('./flow-walk.js');
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
 const NOT_KIT = ['schemaVersion', 'mistakeCooldownSec', 'hintLadder', 'outcomeRules'];
-/** 一站的玩法种类(高级配置里第一个玩法键;没有就按校验方式) */
+/** 一站的玩法种类:advancedConfig 里第一个开着的玩法键,没有就按校验方式(真机 12-19「2 个玩法」) */
 function kitOf(n) {
-  let adv = n && n.adv;
-  if (!adv && n && n.advancedConfigJson) { try { adv = JSON.parse(n.advancedConfigJson); } catch (e) { adv = null; } }
-  const k = adv && typeof adv === 'object' ? Object.keys(adv).find((x) => NOT_KIT.indexOf(x) < 0 && adv[x]) : '';
-  return k || (n && n.gameKind) || '';
+  if (!n) return '';
+  let adv = n.adv || n.advancedConfig;
+  if (!adv && n.advancedConfigJson) { try { adv = JSON.parse(n.advancedConfigJson); } catch (e) { adv = null; } }
+  const k = adv && typeof adv === 'object' ? Object.keys(adv).find((x) => NOT_KIT.indexOf(x) < 0 && adv[x] && typeof adv[x] === 'object' && adv[x].enabled) : '';
+  if (k) return k;
+  if (n.previewKit && n.previewKit.type) return String(n.previewKit.type);
+  return n.hasTemplate || n.vm ? 'vm' + (n.vm || 0) : '';
+}
+/** 清单坐标核对(GCJ → WGS、过期判断)在 playkit 分包里,按需取一次 */
+let geoP = null;
+function flyGeo() {
+  try { return geoP || (geoP = require.async('../../playkit/utils/fly-geo.js').catch((e) => { geoP = null; throw e; })); } catch (e) { return Promise.reject(e); }
 }
 const stripNo = (s) => String(s || '').replace(/^\s*\d+\s*[·.、]\s*/, '');
 function nodeLL(n) {
@@ -88,9 +96,22 @@ function methods() {
             // 退到现算时把原因记在 _flyWhy,探针能直接读
             const L = RF.layoutFromManifest(res && res.statusCode === 200 ? res.data : null);
             if (!L) { this._flyWhy = 'manifest ' + (res && res.statusCode); fallback(); return; }
-            this._flyLayout = L; this._flyImg = L.img ? base + L.img[this._flyKind()] : '';
-            this._flyFlat = L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : this._flyImg;   // 原型雷达 / 导航弹层用的平面图(web/assets/map)
-            this._flyPatchKm(); ready();
+            const nodes = this.data.nodes || [];
+            const co = nodes.map((n) => { const q = nodeLL(n); return q ? [q.lng, q.lat] : null; }).filter(Boolean);
+            const take = (G) => {
+              if (this._flyFor !== id) return;
+              // code-perf P0-2:GCJ 站点 → WGS 清单(L.dll);清单过期 → 站点现算
+              if (G) {
+                L.dll = G.offset(co.length ? co : L.bounds ? [[(L.bounds[0] + L.bounds[2]) / 2, (L.bounds[1] + L.bounds[3]) / 2]] : []);
+                if (nodes.length && !G.fits(L, nodes.length, co)) { this._flyWhy = 'manifest stale'; fallback(); return; }
+              }
+              this._flyLayout = L; this._flyImg = L.img ? base + L.img[this._flyKind()] : '';
+              // code-perf P0-3:预取底图
+              if (this._flyImg && wx.getImageInfo) wx.getImageInfo({ src: this._flyImg, fail() {} });
+              this._flyFlat = L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : this._flyImg;   // 原型雷达 / 导航弹层用的平面图(web/assets/map)
+              this._flyPatchKm(); ready();
+            };
+            flyGeo().then(take, () => take(null));
           },
           fail: (e) => { this._flyWhy = e && e.errMsg; fallback(); },
         });
@@ -135,6 +156,8 @@ function methods() {
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
     _flyStart(done) {
       const si = this.data.storyIntro || {};
+      // code-perf P2-9
+      if (si.bg && !si.show) this.setData({ 'storyIntro.bg': '' });
       const L = this._flyLayout;
       if (this.data.carol) return false;
       if (!si.brief || !L || !L.path || L.path.length < 2) return false;
@@ -147,11 +170,17 @@ function methods() {
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;
-      this.setData({ routeFly: { show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
-        video: FV.clip(this._flyVideoBase, this.data.topicId, look),   // <FLY_BASE><topicId>-<外观>.mp4 → -default.mp4;片子不行 route-fly 自己退回动画
+        // code-perf P0-3:清单声明了片子才请求
+        video: L.video ? FV.clip(this._flyVideoBase, this.data.topicId, look) : null,
         card: { city: meta.city || '', name: this.data.topicName || '', stats, chs } } });
       return true;
+    },
+    /** first = 1:stopPts[0] 就是第 1 站 */
+    _flyLayoutFor(L) {
+      const n = (this.data.nodes || []).length;
+      return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0 });
     },
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
@@ -274,7 +303,7 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: L, img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         card: {
           leg: true, a, b, meters, minutes, etaName: name.slice(0, 10), head: (this.data.topicName || '') + ' · 第' + cn + '章',   /* 原型 vmLeg .tophd__t */
@@ -296,45 +325,53 @@ function methods() {
         img.onload = () => { rec.ready = true; cb(img); }; img.onerror = () => cb(null); img.src = this._flyFlat;
       } catch (e) { cb(null); }
     },
-    /** 这一段:下一站在 stopPts 里的序号 - 1(stopPts[0] 是起点,第 i 站 = stopPts[i + 1]) */
-    _flatLeg() {
+    _flatNext() {
       const nodes = this.data.nodes || []; const next = this.data.nextNode;
       const i = next ? nodes.findIndex((n) => String(n.nodeId) === String(next.nodeId)) : -1;
-      return Math.max(0, i < 0 ? 0 : i);
+      return Math.max(0, i);
     },
-    /** 这一段走了几成:有定位就投到线上,没有就按本章读到几成(原型 S._readP) */
+    /** 进下一站那段的起点序号(下一站 = stopPts[si + 1];code-perf P1-6) */
+    _flatLeg() {
+      const L = this._flyLayout; const nodes = this.data.nodes || [];
+      return Math.max(0, this._flatNext() - (L && L.stopPts && L.stopPts.length === nodes.length ? 1 : 0));
+    },
+    _flatFix() { const pl = this.data.fmPlayer; return !!(pl && pl.lat); },
+    /** 这一段走了几成:只认真实定位,没有就是 0(KNOWN 9) */
     _flatProgress(L, si) {
       const pl = this.data.fmPlayer;
       const g = pl && pl.lat ? FM.progressFromGps(L, si, Number(pl.lat), Number(pl.lng)) : null;
-      if (g != null) return g;
-      const top = this._storyTop || 0; const max = Math.max(1, (this._storyScrollH || 0) - (this._winH || 700));
-      return Math.max(0, Math.min(1, top / max));
+      return g != null ? g : 0;
     },
     /** 左上雷达(原型 storyHud radar):烘图底图上画这一段、下一站、我;位置 / 进度变了才重画(≤ 2 次 / 秒) */
     _radarPaint(force) {
       const L = this._flyLayout;
       if (!this.data.navMap || !L || !L.img) { if (this.data.radarImg && !this.data.navMap) this.setData({ radarImg: '' }); return; }
-      const now = Date.now(); if (!force && now - (this._radarAt || 0) < 500) return; this._radarAt = now;
-      const si = this._flatLeg(); const p = this._flatProgress(L, si); const key = si + ':' + p.toFixed(3);
-      if (!force && key === this._radarKey) return; this._radarKey = key;
+      // code-perf P0-4b:定位(约 5 m)或这一段变了才重画,≤ 1 次 / 3 秒
+      const now = Date.now(); if (!force && now - (this._radarAt || 0) < 3000) return;
+      const si = this._flatLeg(); const fix = this._flatFix(); const pl = this.data.fmPlayer;
+      const key = si + ':' + (fix ? Math.round(Number(pl.lat) * 2e4) + ',' + Math.round(Number(pl.lng) * 2e4) : '-');
+      if (!force && key === this._radarKey) return; this._radarAt = now; this._radarKey = key;
+      const p = fix ? this._flatProgress(L, si) : 0;
       this._flatImage((img) => {
         const r = FM.radarView(L, si, p); const kind = this._flyKind();
+        if (!fix) r.o.player = null;
         const url = FM.render(132, 132, 2, (ctx) => FM.draw(ctx, 132, 132, L, img, kind, r.view, r.o));
         if (url) this.setData({ radarImg: url, radarNorth: +(r.view.rot * 180 / Math.PI).toFixed(1) });
       });
     },
     /** 点雷达 → 导航弹层(原型 mapPopup) */
     openMapPopup() {
-      const L = this._flyLayout; const si = this._flatLeg(); const node = (this.data.nodes || [])[si];
+      const L = this._flyLayout; const si = this._flatLeg(); const ni = this._flatNext(); const node = (this.data.nodes || [])[ni];
       if (!node) { this.openStoryMap(); return; }
       if (!(Number(node.lat || node.latitude) && Number(node.lng || node.longitude))) { this.openStoryMap(); return; }
       const full = (this.data.fmNodes || []).some((n) => n.lat && n.lng);
-      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, si, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
+      if (!L || !L.path) { this.setData({ mapPopup: { show: true, info: mapPopupPlain(node, ni, typeof this._distText === 'function' ? this._distText(node) : '') } }); return; }   // 没有路线:只写站名和距离
       const lat0 = L.bounds ? (L.bounds[1] + L.bounds[3]) / 2 : 31; const mpp = !L.bounds && L.km ? L.km * 1000 / L.total : 156543.03 * Math.cos(lat0 * Math.PI / 180) / Math.pow(2, L.z || 17);
       const FMm = Math.round((RF.routeDist(L, si + 1) - RF.routeDist(L, si)) * mpp);
+      const fix = this._flatFix();
       this._flatImage(() => {
-        this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, p: this._flatProgress(L, si), full,
-          stop: { num: si + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
+        this.setData({ mapPopup: { show: true, info: { layout: L, imgSrc: L.img ? this._flyFlat : '', kind: this._flyKind(), si, fix, p: fix ? this._flatProgress(L, si) : 0, full,
+          stop: { num: ni + 1, name: String(node.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''), address: node.address || '', lat: node.lat || node.latitude, lng: node.lng || node.longitude, gcj: true, m: FMm, min: Math.max(1, Math.round(FMm / 70)) } } } });
       });
     },
     closeMapPopup() { this.setData({ 'mapPopup.show': false }); },

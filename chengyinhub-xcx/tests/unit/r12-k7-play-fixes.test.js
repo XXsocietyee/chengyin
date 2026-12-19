@@ -35,9 +35,9 @@ function observe(config, ctx, needle, ...args) {
   config.observers[key].call(ctx, ...args)
 }
 
-test('N4:r5 检定开着时故事流层不被 hidden 藏掉', () => {
+test('N4:r5 检定开着时故事流层不被盖住(is-covered)', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-  const line = wxml.split('\n').find((l) => l.includes('<view class="chfull ') && l.includes('hidden='))
+  const line = wxml.split('\n').find((l) => l.includes('<view class="chfull ') && l.includes('is-covered'))
   assert.ok(line, '找得到故事流外层')
   assert.match(line, /advancedPlay\.show && !playKit\.kit && !\(journeyCheck\.show && journeyCheck\.present === 'inline'\)/)
 })
