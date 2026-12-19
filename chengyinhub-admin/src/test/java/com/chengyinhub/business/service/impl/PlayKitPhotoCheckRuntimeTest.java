@@ -734,6 +734,7 @@ class PlayKitPhotoCheckRuntimeTest {
     void 结果分支站_没过但还有机会时留在本站重拍_用完后兜底放行并按通过结算() {
         session = running(R5_PASS_CONFIG);
         arm();
+        armR5Evidence();
         modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"没拍到庙门\"}");
 
         Map<String, Object> first = act("r5-retry-1");
@@ -755,6 +756,7 @@ class PlayKitPhotoCheckRuntimeTest {
         assertEquals("COMPLETED", third.get("status"));
         assertEquals("PASS", decision().path("outcome").asText(), "走作者写的「通过之后」");
         assertEquals("继续", ((Map<?, ?>) third.get("outcomeFeedback")).get("reply"));
+        assertEquals(3, r5EvidenceChecks.size(), "每一次重拍都是新动作,各自核对上传归属,不被上一次的结果卡住");
     }
 
     /* K1:全黑照片 / 审核超时第一次就被放行。降级也要等机会用完。 */
@@ -762,6 +764,7 @@ class PlayKitPhotoCheckRuntimeTest {
     void 结果分支站_第一次降级不放行_机会用完才兜底放行() {
         session = running(R5_PASS_CONFIG);
         arm();
+        armR5Evidence();
         modelHasNoKey();
 
         Map<String, Object> first = act("r5-degraded-1");
@@ -782,6 +785,7 @@ class PlayKitPhotoCheckRuntimeTest {
     void 结果分支站_兜底不是pass时机会用完才判没过() {
         session = running(R5_RETAKE_CONFIG);
         arm();
+        armR5Evidence();
         modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"不满足\"}");
         assertEquals("RUNNING", act("r5-reject-1").get("status"));
         assertEquals("RUNNING", act("r5-reject-2").get("status"));
@@ -796,6 +800,7 @@ class PlayKitPhotoCheckRuntimeTest {
     void 结果分支站_还有机会时拍过就按通过结算() {
         session = running(R5_PASS_CONFIG);
         arm();
+        armR5Evidence();
         modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"偏了\"}");
         act("r5-then-pass-1");
         modelSays("{\"pass\":true,\"confidence\":90,\"reason\":\"拍到了\"}");
@@ -911,6 +916,20 @@ class PlayKitPhotoCheckRuntimeTest {
         verify(photoIntents, never()).markApplied(anyLong(), anyString(), anyLong());
         verify(sessionMapper, never()).updateStateCas(any());
         verify(attemptMapper, never()).insertPlayAttemptLog(any());
+    }
+
+    /**
+     * 按结果分支的站交照片前,actPhoto 先在任何事务之外核对上传归属(photoEvidenceVerifier,生产里是 OSS HEAD)。
+     * 单测没有 OSS 环境:换成只记账的核对,并断言每一次提交都真核过(与 AdvancedGameRuntimeServiceImplTest 的 r5 拍照同口径)。
+     */
+    private final java.util.List<String> r5EvidenceChecks = new java.util.ArrayList<>();
+
+    private void armR5Evidence() {
+        ReflectionTestUtils.setField(service, "photoEvidenceVerifier",
+                (java.util.function.BiConsumer<String, Long>) (url, member) -> {
+                    assertEquals(MEMBER_ID, member);
+                    r5EvidenceChecks.add(url);
+                });
     }
 
     private void arm() {
