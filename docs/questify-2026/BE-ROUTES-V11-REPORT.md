@@ -73,6 +73,17 @@ What failed during the run and how it was handled:
 - **Mini impacted tests** shard 4 on #441 and shard 3 on #440: `actions/checkout` timed out reaching github.com (300 s), before any
   test ran. One re-run each: green.
 
+
+### 3a. After the owner's master merge (04:30–05:15 UTC)
+
+The owner merged master into all four branches after #439/#443 repinned the architecture verifier to `ab0c282e`. On the new
+heads (#438 `8d2c606b`, #440 `942646e4`, #441 `1d6ac24b`, #442 `c72ea3db`) every test still passes, but **Backend tests** exits 2 on
+"Check private Mapper compiled references" (`gate.py compiled-ports`, verdict `UNKNOWN`, 39 `OWNER_SOURCE_ROWS_MISSING`). The new
+`owners.json` registers ~40 classes from other lanes (e.g. `ApiAppDiagnosticsController`, `CreatorTemplateService`) that do not exist
+on master. **Master's own run is red the same way** (run 50443075209). Base issue: commented once on each PR; clears when those
+lanes land or the verifier is repinned to owner rows that match master. #441 additionally still needs its own three classes
+registered (`NEW_UNOWNED_BOUNDARY`; reproduced against `ab0c282e`, unchanged).
+
 ## 4. Rows not built, and why
 
 ### Excluded by the brief — friend graph (29 rows, product decision)
