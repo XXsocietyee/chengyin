@@ -5,7 +5,7 @@
  *   才 setData 一个 "x,y" 目标;视图层 story-lines.wxs 每帧往它插 0.06(原型 GR),倾章节图、挪各层背景、给漂浮物侧向重力。
  *   减弱动态 / 没有外观 / 切后台 / 离开故事流时不听。
  */
-const TILT_MS = 100
+const TILT_MS = 250
 const clamp = (v) => (v < -1 ? -1 : v > 1 ? 1 : v)
 
 /** 一次读数 → 目标倾角(原型 fx.js:5 TILT:gamma/25、(beta-50)/25,夹在 -1..1)。
@@ -13,7 +13,7 @@ const clamp = (v) => (v < -1 ? -1 : v > 1 ? 1 : v)
 function target(res) {
   return { x: clamp((Number(res && res.gamma) || 0) / 25), y: clamp(((Number(res && res.beta) || 50) - 50) / 25) }
 }
-const fmt = (g) => g.x.toFixed(2) + ',' + g.y.toFixed(2)
+const fmt = (g) => g.x.toFixed(1) + ',' + g.y.toFixed(1)
 
 const methods = {
   _tiltStart() {
@@ -40,7 +40,7 @@ const methods = {
     try { wx.stopDeviceMotionListening({ fail: () => {} }) } catch (e) {}
     this._tiltCb = null
     this._tiltRaw = null
-    if (this.data.tilt && this.data.tilt !== '0.00,0.00' && !this._playDisposed) this.setData({ tilt: '' })
+    if (this.data.tilt && this.data.tilt !== '0.0,0.0' && !this._playDisposed) this.setData({ tilt: '' })
   },
 }
 

@@ -3,7 +3,7 @@
 //   → 盘旋下降同时沿路线走(倾斜 56°)→ 逐站点亮、数字跳一下 → 终点旗摆一下 → 拉回全线、白光扫过 → 介绍卡。
 //   章间:镜头从当前站贴着路开到下一站,米数和分钟一路倒数,再升起路线卡。
 // 底图 = 原型自己的深 / 浅色矢量地图烘成的图(OSS maps/<topicId>-<kind>.jpg);路线、站点、我、终点旗都在同一张平面上,
-// 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
+// 整个平面只用 CSS 3D 移动。code-perf P0-1:变量不写根节点(会继承、整棵子树每帧重算),各写各的节点;路线亮起走 CSS 动画;--s 分档;33ms 一拍。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
 const FV = require('../../utils/fly-video.js');   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
@@ -11,7 +11,9 @@ const CF = require('../../utils/confetti.js');   // 开场彩纸(原型 celebrat
 const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
-const TICK = 16;
+const TICK = 33;
+/** --s 按约 12% 分档 */
+const sQ = (s) => +Math.exp(Math.round(Math.log(Math.max(0.01, s)) / 0.12) * 0.12).toFixed(4);
 // 投影(r7 motion):原型开场 / 章间走的是 vmap.js 的 MapLibre 相机,不是 games.css 那个 820px 的栅格版。MapLibre 视场 36.87°
 // → 相机到画面中心的距离 = 1.5 × 屏高;跟随点(开场 60%、章间 52%,VMap top)就是消失点。同一相机下并排对照见 docs/handoff/proto-parity-1208/GATES-motion.md。
 const PERSP_K = 1.5;
@@ -50,7 +52,7 @@ Component({
     video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', swv: '', sweepOn: false, litMode: '', flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
     vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0,
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
@@ -107,12 +109,24 @@ Component({
       this._tl = leg
         ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
         : RF.timeline(L, { W, H });
-      const segs = RF.segments(L, 6);
       const pts = L.stopPts;
-      const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 }));
+      // KNOWN 11:站号按站编;stopPts[0] 是第 1 站时 first = 1
+      const first = L.first ? 1 : 0; this._first = first;
+      const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 + first }));
       this._pts = pts;
+      // 每段亮起的延时 / 时长取自时间线(开场从 T_LOAD 起跑)
+      const ms = motionScale(); const t0 = leg ? 0 : RF.T_LOAD; const tl = this._tl;
+      const segs = RF.segments(L, 6).map((g) => {
+        const a = tl.timeAtD ? tl.timeAtD(g.c) : null; const b = tl.timeAtD ? tl.timeAtD(g.c + g.len) : null;
+        if (a == null) return Object.assign(g, { ln: 1, ld: 0, lt: 0 });
+        const e = b == null ? a : b;
+        return Object.assign(g, { ln: 0, ld: Math.max(0, Math.round((a - t0) * ms)), lt: Math.max(0, Math.round((e - a) * ms)) });
+      });
+      // 章间进终点站:旗子按下一站标红
+      const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
-        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;', segs, pins, pinsN: pins.length, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;', segs, pins, pinsN: pins.length + 1 + first, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
@@ -171,6 +185,7 @@ Component({
     /** 终帧(原型飞完:关数停在 N / N,900ms 后淡出;全线俯视、各站点亮)。返回这一帧的 CSS 变量,卡片的变量接在后面覆盖 */
     _endFrame() {
       if (!this._tl) return (this._endVars = '');
+      this._litD();
       this._safeRender(this._tl.T_END);
       return (this._endVars = this.data.vars || '');
     },
@@ -189,11 +204,12 @@ Component({
     },
     play() {
       this._stop();
-      if (this.data.reducedMotion) { this._render(this._tl.frameAt(this._tl.T_END)); return; }
+      if (this.data.reducedMotion) { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
         if (this._begun) return; this._begun = true;
         this._ms = motionScale();
+        if (!this._litByD) this.setData({ litMode: 'go' });
         this._t0 = Date.now() - (this._leg ? 0 : RF.T_LOAD) * this._ms;
         const loop = () => {
           const t = this._now();
@@ -220,7 +236,9 @@ Component({
     },
     onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
-    seek(t) { if (!this._tl) return; this._stop(); this._fxDone = true; /* 对照截图不放彩纸 */ this._safeRender(t); },
+    seek(t) { if (!this._tl) return; this._stop(); this._fxDone = true; /* 对照截图不放彩纸 */ this._litD(); this._safeRender(t); },
+    /** 跳过 / 截图 / 终帧 / 减弱动效:路线按 --d 落定 */
+    _litD() { this._litByD = true; if (this.data.litMode !== 'byd') this.setData({ litMode: 'byd' }); },
     _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
     /** 时间线上的 t(ms):真实流逝 ÷ 慢放倍数 */
     _now() { return (Date.now() - this._t0) / (this._ms || 1); },
@@ -230,8 +248,8 @@ Component({
       if (!this._tl || this.data.cardOn || this.data.legOn) return;
       if (!this._begun) return;
       const t = this._now();
-      if (this._leg) { if (t < this._tl.cardAt) this._seekTo(this._tl.cardAt); return; }
-      if (t < this._tl.rideEnd) this._seekTo(this._tl.rideEnd);
+      if (this._leg) { if (t < this._tl.cardAt) { this._litD(); this._seekTo(this._tl.cardAt); } return; }
+      if (t < this._tl.rideEnd) { this._litD(); this._seekTo(this._tl.rideEnd); }
     },
     onGo() {
       if (this._going) return; this._going = true;
@@ -266,39 +284,48 @@ Component({
       const c = f.cam;
       const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : '') + (p.next ? ' next' : ''));
       const cloud = f.cloud || { o: 0, s: 1 };
-      const vars = ['--s:' + c.s.toFixed(4), '--rot:' + c.rot.toFixed(4) + 'rad', '--tilt:' + c.tilt.toFixed(2) + 'deg', '--d:' + f.d.toFixed(1),
-        '--black:' + f.black, '--haze:' + f.haze, '--lvo:' + f.lv.o.toFixed(3), '--lvy:' + f.lv.y.toFixed(2) + 'px', '--lvb:' + f.lvBump.toFixed(3),
-        '--clo:' + cloud.o, '--cls:' + cloud.s];
+      const pvars = '--s:' + sQ(c.s) + (this._litByD ? ';--d:' + f.d.toFixed(1) : '');
+      // 浮层变量:不在场的阶段不写
+      const vars = ['--black:' + f.black, '--haze:' + f.haze, '--clo:' + cloud.o, '--cls:' + cloud.s];
+      if (!this._leg) vars.push('--lvo:' + f.lv.o.toFixed(3), '--lvy:' + f.lv.y.toFixed(2) + 'px', '--lvb:' + f.lvBump.toFixed(3));
+      if (f.card) {
+        vars.push('--co:' + f.card.o, '--cy:' + f.card.y + 'px', '--cs:' + f.card.sc, '--cb:' + f.card.blur + 'px', '--cscrim:' + f.card.scrim);
+        // 读数四格依次浮上(原型 gkIn .6s,间隔 80ms,ease)
+        for (let i = 0; i < 4; i++) {
+          const k = Math.max(0, Math.min(1, (f.t - this._tl.cardAt - i * 80) / 600)); const e = EASE(k);
+          vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
+        }
+      }
+      if (this._leg) {
+        vars.push('--ry:' + (f.legCard ? f.legCard.y + '%' : '135%'));
+        if (f.eta) vars.push('--eo:' + f.eta.o, '--ey:' + f.eta.y + 'px', '--ek:' + f.eta.k);
+      }
       // 站钉 / 起点 / 终点 / 我 = 原型 MapLibre Marker:屏幕上的 DOM,按投影点定位,远近同大、立在地面之上不会被挡(业主截图:站钉半截埋进地面)
       const W = this._W || 390; const H = this._H || 844; const top = this._top || 0.6;
-      const at = (q, k) => { const s2 = q && RF.project(c, q, W, H, top); vars.push('--x' + k + ':' + (s2 ? s2.x.toFixed(1) : -999) + 'px', '--y' + k + ':' + (s2 ? s2.y.toFixed(1) : -999) + 'px'); };
+      const mv = [];
+      const at = (q, k) => { const s2 = q && RF.project(c, q, W, H, top); mv.push('--x' + k + ':' + (s2 ? s2.x.toFixed(1) : -999) + 'px', '--y' + k + ':' + (s2 ? s2.y.toFixed(1) : -999) + 'px'); };
       const pts = this._pts || [];
-      f.pin.forEach((p, i) => { vars.push('--p' + i + ':' + p.sc, '--rs' + i + ':' + p.rs, '--ro' + i + ':' + p.ro); at(pts[i + 1], i); });
+      f.pin.forEach((p, i) => { mv.push('--p' + i + ':' + p.sc, '--rs' + i + ':' + p.rs, '--ro' + i + ':' + p.ro); at(pts[i + 1], i); });
       at(pts[0], 's'); at(pts[pts.length - 1], 'f'); at(f.me, 'm');
-      if (f.sweep) vars.push('--sk1:' + f.sweep.k.toFixed(1), '--sk0:' + (f.sweep.k - f.sweep.band).toFixed(1), '--sw:1'); else vars.push('--sk1:0', '--sk0:0', '--sw:0');
-      if (f.card) vars.push('--co:' + f.card.o, '--cy:' + f.card.y + 'px', '--cs:' + f.card.sc, '--cb:' + f.card.blur + 'px', '--cscrim:' + f.card.scrim);
-      else vars.push('--co:0', '--cy:30px', '--cs:.96', '--cb:8px', '--cscrim:0');
-      if (f.legCard) vars.push('--ry:' + f.legCard.y + '%'); else vars.push('--ry:135%');
-      if (f.eta) vars.push('--eo:' + f.eta.o, '--ey:' + f.eta.y + 'px', '--ek:' + f.eta.k); else vars.push('--eo:0', '--ey:-14px', '--ek:0');
-      // 终点旗布:原型 m3wave 从旗子亮起那一刻起摆(开场 = 到终点,章间 = 一进屏);用时间线写样式,不新增关键帧
+      // 终点旗布:原型 m3wave 从旗子亮起那一刻起摆(开场 = 到终点,章间 = 一进屏)
       if (f.flag && !this.data.reducedMotion) {
         const w = RF.flagWave(f.t - (this._leg ? 0 : this._tl.rideEnd));
-        vars.push('--fsk:' + w.sk + 'deg', '--fsx:' + w.sx);
-      } else vars.push('--fsk:0deg', '--fsx:1');
-      // 读数四格依次浮上(原型 gkIn .6s,间隔 80ms,ease)
-      for (let i = 0; i < 4; i++) {
-        const k = Math.max(0, Math.min(1, (f.t - this._tl.cardAt - i * 80) / 600)); const e = EASE(k);
-        vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
+        mv.push('--fsk:' + w.sk + 'deg', '--fsx:' + w.sx);
       }
+      const swv = f.sweep ? '--sk1:' + f.sweep.k.toFixed(1) + ';--sk0:' + (f.sweep.k - f.sweep.band).toFixed(1) + ';--sw:1' : '';
       if (this._timer && !this._leg && f.t >= this._tl.tweenEnd) this._celebrate(); // 拉回全线结束 = 原型 celebrate 的时刻
       if (f.lvN > (this._lastBuzz || 0)) { this._lastBuzz = f.lvN; if (this._timer) buzz(); }
       // 到终点:原型 vibrate([10,50,10,50,30]) 随即被 chime(true,0) / 140ms 后 chime(true,.6) 打断,chime = vibrate(10)(业主 12-05 无提示音)→ 两下轻震
       if (this._timer && !this._leg && !this._arrived && f.t >= this._tl.rideEnd) { this._arrived = true; buzz(); setTimeout(buzz, 140 * (this._ms || 1)); }
-      // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff。
-      // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
       const eta = f.eta || { m: 0, min: 1 };
+      const lvN = this._leg ? f.lvN : f.lvN + (this._first || 0) + (f.t >= this._tl.rideEnd ? 1 : 0);
+      // 字面量 setData(动态门禁);状态签名变了才发
+      this.setData({ vars: vars.join(';'), cam: RF.camCss(c), mvars: mv.join(';') });
+      const sig = [pvars, swv, pv.join(','), lvN, !!f.flag, !!f.card, f.black <= 0, !!(f.legCard && f.legCard.on), eta.m, eta.min].join('|');
+      if (sig === this._sig) return;
+      this._sig = sig;
       this.setData({
-        vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff: f.black <= 0,
+        pvars, swv, sweepOn: !!f.sweep, pinState: pv, lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff: f.black <= 0,
         legOn: !!(f.legCard && f.legCard.on), etaM: eta.m, etaMin: eta.min,
       });
     },

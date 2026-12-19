@@ -1316,6 +1316,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
+    this._flatImgObj = null;
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
     this._themeRecordsEpoch = (this._themeRecordsEpoch || 0) + 1;
@@ -2144,7 +2145,7 @@ Page({
 
   /** 分层漂浮粒子。近景那层画在文字上方(第二张 canvas),会遮住字 —— 这是刻意的景深。
    *  视差幅度大于手指位移:k>1 的层跟手跑得比手快,近的才「近」。 */
-  /** 与 index.wxml .chfull 的 hidden 同一条件:故事流还挂着但被别的整屏层盖住。 */
+  /** 与 index.wxml .chfull 的 is-covered 同一条件:故事流还挂着但被别的整屏层盖住。 */
   _chfullCovered() {
     const d = this.data;
     if (!d.chapterFull || (d.chapStory && d.chapStory.show)) return false;
