@@ -76,9 +76,9 @@ class CoopListReadOnlyMybatisIntegrationTest {
    sql(depositMigration.substring(depositMigration.indexOf("ALTER TABLE")));
    sql("insert into coop_invite(id,invite_type,from_type,from_id,to_type,to_id,status,create_time,expire_time,config_deadline) values "
     +"(1,0,'merchant',999,'club',999,0,now(),date_sub(now(),interval 1 hour),null),"
-    +"(2,0,'merchant',999,'club',999,0,date_sub(now(),interval 49 hour),date_add(now(),interval 1 day),null),"
+    +"(2,0,'merchant',999,'club',999,0,date_sub(now(),interval 73 hour),date_add(now(),interval 1 day),null),"
     +"(3,0,'merchant',999,'club',999,0,now(),date_add(now(),interval 1 day),null),"
-    +"(4,2,'merchant',999,'merchant',999,0,date_sub(now(),interval 49 hour),null,null),"
+    +"(4,2,'merchant',999,'merchant',999,0,date_sub(now(),interval 73 hour),null,null),"
     +"(5,0,'merchant',999,'club',999,1,now(),null,date_sub(now(),interval 1 hour))");
    UnpooledDataSource ds=new UnpooledDataSource("com.mysql.cj.jdbc.Driver",base+db+params,MYSQL.user(),MYSQL.password());
    Configuration cfg=new Configuration();cfg.getTypeAliasRegistry().registerAlias("CoopInvite",CoopInvite.class);cfg.setEnvironment(new Environment("probe",new SpringManagedTransactionFactory(),ds));
@@ -114,9 +114,9 @@ class CoopListReadOnlyMybatisIntegrationTest {
    "update coop_invite set create_time=?, expire_time=case id when 1 then ? else date_add(?,interval 1 day) end")){
    for(int i=1;i<=3;i++)p.setTimestamp(i,new Timestamp(now.getTime()));p.executeUpdate();
   }
-  sql("update coop_invite set create_time=date_sub(create_time,interval 48 hour) where id=2");
+  sql("update coop_invite set create_time=date_sub(create_time,interval 72 hour) where id=2");
   sql("update coop_invite set create_time=null,expire_time=null where id=3");
-  sql("update coop_invite set expire_time=null,create_time=date_sub(create_time,interval 49 hour) where id=4");
+  sql("update coop_invite set expire_time=null,create_time=date_sub(create_time,interval 73 hour) where id=4");
   String before=state();CoopInvite q=new CoopInvite();q.setFromId(999L);
   List<CoopInvite> all=mapper.selectCoopInviteListReadOnly(q,now);
   Map<Long,Integer> projected=new TreeMap<>();for(CoopInvite row:all){projected.put(row.getId(),row.getStatus());org.junit.jupiter.api.Assertions.assertNull(row.getUpdateTime());}
