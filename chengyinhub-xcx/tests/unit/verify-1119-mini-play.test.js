@@ -277,6 +277,21 @@ test('CG-ALL-11 开局方式(#866 真名):/nodes 读 altStations / runStartMode,
     assert.deepEqual(page._startModeParams(), { startMode: 'DESK' })
     assert.equal(page._deskStart(), true)
 
+    // routes16 真机:站点卡「开始任务」被开局闸拦下 → 换个方式 → 桌面完成 →「开始」:直接接着开始任务,不退回站点卡
+    session = 'k3'
+    let resumed = 0
+    page._offerStartModes(() => { resumed++ })
+    page.onStartModeSelect({ detail: { index: 1 } })
+    shown[1].success({ confirm: true })
+    assert.equal(resumed, 1)
+    assert.equal(arrived, 2, '接着做被拦下的动作,不另走到达')
+    page._offerStartModes(() => { resumed++ })
+    page.onStartModeCancel()
+    page._offerStartModes()
+    page.onStartModeSelect({ detail: { index: 0 } })
+    assert.equal(resumed, 1, '取消后不残留上一次的动作')
+    assert.equal(arrived, 3)
+
     page.data.nodes = [{ done: true }]
     assert.deepEqual(page._startModeParams(), {}, '已开局不再带')
     assert.equal(page._offerStartModes(), false)
@@ -294,7 +309,7 @@ test('CG-ALL-11 开局方式(#866 真名):/nodes 读 altStations / runStartMode,
   assert.match(js, /that\._noteRunStart\(d\);/)
   assert.match(js, /located \? \{ locationTimestamp: located \} : \{\}, this\._startModeParams\(\)\)\);/)
   assert.match(js, /cancelText: offer \? '换个方式' : '知道了'/)
-  assert.match(js, /if \(!result\.confirm\) \{ if \(offer\) this\._offerStartModes\(\); return; \}/)
+  assert.match(js, /if \(!result\.confirm\) \{ if \(offer\) this\._offerStartModes\(retry\); return; \}/)
   assert.match(read('pages/play/play-help.wxml'), /<cy-option-sheet immediate show="\{\{startModeSheetShow\}\}"[^>]*bind:select="onStartModeSelect" bind:cancel="onStartModeCancel" \/>/)
   const loc = read('pages/play/utils/play-location-once.js')
   assert.match(loc, /if \(typeof this\._chosenStartMode === 'function' && this\._chosenStartMode\(\)\) return false;/)

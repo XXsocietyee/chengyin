@@ -145,5 +145,5 @@ test('票夹:接口一行 → 一张票;展开那张占整高,其余一条;入�
   assert.ok(!app.subPackages.find((s) => s.root === 'pages/topic').pages.includes('tickets/index'), '2026-12-17 业主:主题选择页删除')
   assert.ok(!app.pages.some((p) => /tickets/.test(p)), '主包已满,不进主包')
   assert.match(read('pages/index/index.wxml'), /bindtap="goTickets"/)
-  assert.match(read('pages/index/index.js'), /goTickets\(\) \{ wx\.navigateTo\(\{ url: '\/subpackageMember\/signup\/index' \}\); \}/)   // 1.06 业主:首页「我的票夹」进真正的票夹
+  assert.match(read('pages/index/index.js'), /goTickets\(\) \{ if \(this\._goT\) return; this\._goT = 1; wx\.navigateTo\(\{ url: '\/subpackageMember\/signup\/index', fail: \(\) => cyToast\('网络不好，再点一次'\), complete: \(\) => \{ this\._goT = 0; \} \}\); \}/)   // 1.06 业主:首页「我的票夹」进真正的票夹;routes16 K16a 连点只认一次 + 失败轻提示
 })

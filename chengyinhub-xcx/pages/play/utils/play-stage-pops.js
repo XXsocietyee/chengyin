@@ -210,7 +210,11 @@ function methods() {
       countUp.roll(this, 'sheetShown', this._sheetRollFacts(node), { delay: 260 });
       entryRhythm.play(this, ['.sheet-name', '.sheet-meta', '.sheet-desc', '.sheet-dist', '.sheet-row'], 120);
     },
-    _sheetFacts(node) { return sheetFacts(node, typeof this._distText === 'function' ? this._distText(node) : ''); },
+    _sheetFacts(node) {
+      // routes16 真机:桌面完成不在现场 —— 距离 / 步行整格不出(连上一次的读数也不留),只剩开放时段
+      if (typeof this._deskStart === 'function' && this._deskStart()) return sheetFacts(Object.assign({}, node, { distText: '' }), '');
+      return sheetFacts(node, typeof this._distText === 'function' ? this._distText(node) : '');
+    },
     /** f-play:地点卡开着时定位每一跳都重算距离 / 步行 —— 开卡时算一次的话,走到站上还写着出发时的「1.7km · 22 分钟」。文字没变不 setData */
     _refreshSheetFacts() {
       const sh = this.data.sheet || {};

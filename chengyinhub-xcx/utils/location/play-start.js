@@ -50,7 +50,7 @@ function guide(page, err) {
   if (kind !== 'denied' || page._locGuideShown) { cyToast(kind === 'off' ? OFF_TEXT : TEXT[kind]); return false; }
   page._locGuideShown = true;
   cyModal.show(Object.assign({}, GUIDE, {
-    cancelText: ask(page.data.topicId).cancel,
+    cancelText: page._locAsk().cancel,
     success(r) {
       if (r && r.cancel) { page._scanInstead(); return; }
       if (!r || !r.confirm || typeof wx.openSetting !== 'function') return;

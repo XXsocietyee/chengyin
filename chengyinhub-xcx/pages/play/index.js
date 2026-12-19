@@ -671,7 +671,7 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this);
+    playBoot.boot(this); this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -1298,7 +1298,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
-    if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this);
+    if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
       this._systemUiRestore = null;
@@ -5866,7 +5866,7 @@ Page({
   // ---------- 卡堆半屏(mode2 决策层):居中标题 + 圆角候选行 + 推荐状态 ----------
   // 距离展示文本(卡堆行大字用,如 "320m"/"1.2km");与 scoreCandidates 内部的中文 reason 文案互不影响、各自独立格式化
   _distText(node) {
-    if (!node.lat || !node.lng || !this._loc) return '';
+    if (!node.lat || !node.lng || !this._loc || (typeof this._deskStart === 'function' && this._deskStart())) return '';   // routes16 真机:桌面完成不在现场,左上角 / 地点卡不写「150.3 公里」
     return geo.distanceText(this.haversine(this._loc.latitude, this._loc.longitude, node.lat, node.lng));
   },
   // 章节色:现有 buildJournal 里没有独立的按 chapterId 取色表(labelCol/bodyCol 走的是完成度沉降色阶),
@@ -6106,7 +6106,7 @@ Page({
       fail() {
         if (!current()) { release(); return; }
         release();
-        that.setData({ gpsOk: false, gpsHint: '定位未开启，可扫码到达' });
+        that.setData({ gpsOk: false, gpsHint: that._hasStationCodes() ? '定位未开启，可扫码到达' : '定位未开启' });
       },
       success() {
         if (!current() || !that._watching) { release(); return; }
@@ -8250,16 +8250,18 @@ Page({
     const session = this._sessionKey(), offer = this._startModesAvailable();   // CG-ALL-11:还没开局时可换替代站 / 桌面完成
     cyModal.show({ title: lowAccuracy ? START_ACCURACY_LOW_TEXT : '还没到起点', content: text, confirmText: this._playLocationDeclined ? '开启定位' : '重新定位', cancelText: offer ? '换个方式' : '知道了',
       success: (result) => {
-        if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (offer) this._offerStartModes(); return; }
+        if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return; if (!result.confirm) { if (offer) this._offerStartModes(retry); return; }
         if (this._playLocationDeclined) { this._setPendingStart(retry); this.onEnableLocation(); return; }
-        wx.getLocation({ type: 'gcj02', isHighAccuracy: true,
+        cyLoading.show('正在定位');   // routes16 N3:高精度定位要几秒,点了「重新定位」得看得见在定位,最多等 8 秒
+        wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,
           success: (loc) => {
+            cyLoading.hide();
             if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return;
             const fix = { longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy };   // 精度原样带上,arrive 请求从 _loc 取
             this._loc = arrivalReading.stamp(fix);
             if (typeof retry === 'function') retry();
           },
-          fail: () => { if (this._isPlayAccountCurrent()) this._startRefusal('没有取到定位，请开启定位后重试', retry); } });
+          fail: () => { cyLoading.hide(); if (this._isPlayAccountCurrent()) this._startRefusal('没有取到定位，请开启定位后重试', retry); } });
       } });
   },
   /** 本局还没开局、定位已知且离首站超过开局半径:返回提示文案(用于在出任何「成功」判定之前拦下) */
@@ -8620,7 +8622,7 @@ Page({
     if ((kit.type === 'profile' || kit.type === 'note') && !this.data.isPreview && !this.data.isMock) kit.draftKey = storyResume.draftKey(this._runSessionScope(), active.node.nodeId);
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
-    this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), !!this.data.carol)) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
+    this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol)) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};

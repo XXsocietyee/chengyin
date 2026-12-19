@@ -8,6 +8,7 @@
     "cy-btn": "/components/cy/btn/index",
     "cy-footer-bar": "/components/cy/footer-bar/index",
     "cy-icon": "/components/cy/icon/index",
+    "cy-offline-banner": "/components/cy/offline-banner/index",
     "tools-sheet": "./components/tools-sheet/index",
     "list-sheet": "./components/list-sheet/index",
     "cy-skeleton": "/components/cy/skeleton/index",
