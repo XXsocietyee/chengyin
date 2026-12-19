@@ -568,10 +568,28 @@ class PlayKitPhotoCheckRuntimeTest {
         session = running(CHECK_CONFIG);
         arm();
         Map<String, Object> payload = new HashMap<>();
-        payload.put("textConfirmed", true);
+        payload.put("imageUrl", "/profile/upload/2026/10/12/0123456789abcdef0123456789abcdef.jpg");
         when(attemptMapper.selectByIdempotencyKey("check-record-1")).thenReturn(null);
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> service.act(MEMBER_ID,
                 SESSION_ID, session.getVersion(), "check-record-1", "SUBMIT_PHOTO_RECORD", payload));
+    }
+
+    @Test
+    void 审核站_拒绝照片处理同意后文字确认即完成且不算核验() {
+        session = running(CHECK_CONFIG);
+        arm();
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("textConfirmed", true);
+        when(attemptMapper.selectByIdempotencyKey("check-text-1")).thenReturn(null);
+        Map<String, Object> view = service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "check-text-1",
+                "SUBMIT_PHOTO_RECORD", payload);
+        Map<?, ?> kit = kit(view);
+        assertEquals(true, kit.get("passed"), "拒了同意也能往下走:" + view);
+        assertEquals(true, kit.get("textConfirmed"));
+        assertEquals(false, kit.get("photoVerified"), "没拍照不算核验");
+        verifyNoInteractions(quota);
+        verify(visionService, never()).review(anyLong(), anyString(), anyString());
+        verify(photoIntents, never()).prepare(any());
     }
 
     // ==================== 留念证据步:拍照与主玩法同开(2026-11-23 实走 14 站没存) ====================
