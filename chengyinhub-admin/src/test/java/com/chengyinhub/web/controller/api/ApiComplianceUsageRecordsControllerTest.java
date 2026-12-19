@@ -66,7 +66,7 @@ class ApiComplianceUsageRecordsControllerTest {
         for (String bad : new String[]{"0", "-1", "042", "x"}) {
             MockHttpServletRequest r = new MockHttpServletRequest();
             r.setParameter("beforeId", bad);
-            assertEquals(500, wire(new SignedIn(), s).usageRecords(r).get(AjaxResult.CODE_TAG), bad);
+            assertEquals(400, wire(new SignedIn(), s).usageRecords(r).get(AjaxResult.CODE_TAG), bad);
         }
     }
 
@@ -79,6 +79,6 @@ class ApiComplianceUsageRecordsControllerTest {
         req.setParameter("requestId", "req-9");
         assertEquals(404, wire(new SignedIn(), s).usageRecordOriginal(req).get(AjaxResult.CODE_TAG));
         MockHttpServletRequest blank = new MockHttpServletRequest();
-        assertEquals(500, wire(new SignedIn(), s).usageRecordOriginal(blank).get(AjaxResult.CODE_TAG));
+        assertEquals(400, wire(new SignedIn(), s).usageRecordOriginal(blank).get(AjaxResult.CODE_TAG));
     }
 }

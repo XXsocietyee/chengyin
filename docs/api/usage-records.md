@@ -19,7 +19,7 @@ iOS 调用方（chein-app `origin/native/launch-1217`）：`Core/UsageConsentRea
 
 ## 列表 `GET /api/compliance/usage-records[?beforeId=N]`
 
-`beforeId` 可省；给了就必须是无前导零的正整数，只返回 `id < beforeId`。每页最多 50 条，id 倒序。
+`beforeId` 可省；给了就必须是无前导零的正整数（否则 `{"code":400}`），只返回 `id < beforeId`。每页最多 50 条，id 倒序。
 
 ```json
 {"code":200,"data":{
@@ -57,7 +57,7 @@ iOS 调用方（chein-app `origin/native/launch-1217`）：`Core/UsageConsentRea
   - `UNPUBLISHED` 该版本存在但 `status ≠ 1` 或无 `publish_time`；
   - `INCOMPLETE` 已发布但标题或正文为空；
   - `SOURCE_AVAILABLE` 才带 `title / content / publishedAt`（毫秒）。其他状态不带这三个键，不编造原文。
-- `requestId` 为空、超过 64 字或含控制字符 → `{"code":500}`。
+- `requestId` 为空、超过 64 字或含控制字符 → `{"code":400}`。
 
 ## 现状提示
 

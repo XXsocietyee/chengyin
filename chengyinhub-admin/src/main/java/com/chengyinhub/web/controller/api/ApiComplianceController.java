@@ -171,7 +171,7 @@ public class ApiComplianceController extends BaseController {
         if (before != null) {
             beforeId = parsePositive(before);
             if (beforeId <= 0) {
-                return error("分页游标不合法");
+                return AjaxResult.error(400, "分页游标不合法");
             }
         }
         try {
@@ -193,7 +193,7 @@ public class ApiComplianceController extends BaseController {
         }
         String requestId = request.getParameter("requestId");
         if (StringUtils.isBlank(requestId) || requestId.length() > 64 || requestId.chars().anyMatch(Character::isISOControl)) {
-            return error("请求标识不合法");
+            return AjaxResult.error(400, "请求标识不合法");
         }
         Map<String, Object> view;
         try {
