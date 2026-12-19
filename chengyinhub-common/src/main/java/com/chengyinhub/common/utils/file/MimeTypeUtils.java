@@ -28,6 +28,8 @@ public class MimeTypeUtils
         ALLOWED_CONTENT_TYPES.put("aac", new String[] { "audio/aac", "audio/x-aac" });
         // 显形档 AR 的 3D 模型:微信 wx.uploadFile 传不认识的类型时报 application/octet-stream,真身靠下面的文件头判
         ALLOWED_CONTENT_TYPES.put("glb", new String[] { "model/gltf-binary", "application/octet-stream" });
+        // 2026-12-19 收藏品 / 显形档 App 端主格式:USDZ(iOS UTType 报 model/vnd.usdz+zip,文件 App 有时报 octet-stream 或 zip)
+        ALLOWED_CONTENT_TYPES.put("usdz", new String[] { "model/vnd.usdz+zip", "model/usd", "application/zip", "application/octet-stream" });
     }
 
     public static final String IMAGE_PNG = "image/png";
@@ -141,7 +143,8 @@ public class MimeTypeUtils
         {
             return false;
         }
-        byte[] header = new byte[16];
+        // 128 字节:USDZ 要读 zip 本地文件头里第一个条目的文件名(偏移 30 起),其余类型只看前 16 字节
+        byte[] header = new byte[128];
         int length = 0;
         try
         {
@@ -194,6 +197,10 @@ public class MimeTypeUtils
             return startsAscii(header, length, "glTF") && length >= 8
                     && header[4] == 0x02 && header[5] == 0x00 && header[6] == 0x00 && header[7] == 0x00;
         }
+        if ("usdz".equals(normalized))
+        {
+            return isUsdzHeader(header, length);
+        }
         if ("mp3".equals(normalized))
         {
             return startsAscii(header, length, "ID3") || (startsWith(header, length, 0xFF) && length > 1 && (header[1] & 0xE0) == 0xE0);
@@ -230,6 +237,35 @@ public class MimeTypeUtils
             previous = value;
         }
         return false;
+    }
+
+    /**
+     * USDZ = 不压缩的 zip,且第一个条目必须是 USD 场景(.usdc/.usda/.usd)。
+     * 只认:本地文件头 PK 03 04 + 压缩方式 0(stored) + 首条目名以 .usd[a|c] 结尾、不含目录穿越。
+     * 普通 zip、压缩过的包、首条目是图片的包一律拒绝。
+     */
+    static boolean isUsdzHeader(byte[] header, int length)
+    {
+        if (!startsWith(header, length, 0x50, 0x4B, 0x03, 0x04) || length < 30)
+        {
+            return false;
+        }
+        int compression = (header[8] & 0xFF) | ((header[9] & 0xFF) << 8);
+        if (compression != 0)
+        {
+            return false;
+        }
+        int nameLength = (header[26] & 0xFF) | ((header[27] & 0xFF) << 8);
+        if (nameLength < 5 || 30 + nameLength > length)
+        {
+            return false;
+        }
+        String name = new String(header, 30, nameLength, java.nio.charset.StandardCharsets.US_ASCII).toLowerCase(Locale.ROOT);
+        if (name.contains("..") || name.startsWith("/") || name.contains("\\"))
+        {
+            return false;
+        }
+        return name.endsWith(".usdc") || name.endsWith(".usda") || name.endsWith(".usd");
     }
 
     private static boolean startsWithActiveMarkup(byte[] bytes, int length)
