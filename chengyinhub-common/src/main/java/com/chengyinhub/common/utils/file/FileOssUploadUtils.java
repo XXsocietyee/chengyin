@@ -187,10 +187,26 @@ public class FileOssUploadUtils {
         } finally { client.shutdown(); }
     }
 
+    /** 内容寻址的 AR 模型私有对象(业主 12-19 #51):ar_model/{sha256}.{格式扩展名}。 */
+    public static final String AR_MODEL_OBJECT_KEY_PATTERN = "ar_model/[a-f0-9]{64}\\.(usdz|glb|gltf|reality|obj|fbx|stl)";
+
     private static void requireGeneratedObjectKey(String objectKey) {
-        if (objectKey == null || !objectKey.matches("cast_voice/[a-f0-9]{64}\\.mp3")) {
+        if (objectKey == null || !(objectKey.matches("cast_voice/[a-f0-9]{64}\\.mp3")
+                || objectKey.matches(AR_MODEL_OBJECT_KEY_PATTERN))) {
             throw new IllegalArgumentException("生成对象 key 无效");
         }
+    }
+
+    /** 读回服务端私有对象(AR 模型转换用);同一 key 白名单，读取上限 64 MB。 */
+    public static byte[] getPrivateGeneratedObject(String objectKey) throws IOException {
+        requireGeneratedObjectKey(objectKey);
+        OSSClient client = createOssClient();
+        try (com.aliyun.oss.model.OSSObject object = client.getObject(requiredEnv(OSS_BUCKET_NAME_ENV), objectKey);
+             java.io.InputStream in = object.getObjectContent()) {
+            byte[] bytes = in.readNBytes(64 * 1024 * 1024 + 1);
+            if (bytes.length > 64 * 1024 * 1024) throw new IOException("对象超过读取上限");
+            return bytes;
+        } finally { client.shutdown(); }
     }
 
     public static JSONObject uploadPendingWithOwner(MultipartFile file,String ownerMemberId,String bizType) throws IOException {

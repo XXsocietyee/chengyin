@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.ArModelImportMapper">
+  <resultMap id="importRow" type="com.chengyinhub.business.domain.ArModelImport">
+    <id property="id" column="id"/>
+    <result property="ownerMemberId" column="owner_member_id"/>
+    <result property="requestId" column="request_id"/>
+    <result property="sourceFormat" column="source_format"/>
+    <result property="sourceName" column="source_name"/>
+    <result property="sourceBytes" column="source_bytes"/>
+    <result property="sourceSha256" column="source_sha256"/>
+    <result property="sourceObjectKey" column="source_object_key"/>
+    <result property="faceCount" column="face_count"/>
+    <result property="note" column="note"/>
+    <result property="createTime" column="create_time"/>
+    <result property="updateTime" column="update_time"/>
+  </resultMap>
+  <resultMap id="variantRow" type="com.chengyinhub.business.domain.ArModelVariant">
+    <id property="id" column="id"/>
+    <result property="importId" column="import_id"/>
+    <result property="target" column="target"/>
+    <result property="format" column="format"/>
+    <result property="status" column="status"/>
+    <result property="objectKey" column="object_key"/>
+    <result property="bytes" column="bytes"/>
+    <result property="faceCount" column="face_count"/>
+    <result property="sha256" column="sha256"/>
+    <result property="reason" column="reason"/>
+    <result property="attempts" column="attempts"/>
+    <result property="createTime" column="create_time"/>
+    <result property="updateTime" column="update_time"/>
+  </resultMap>
+
+  <sql id="importCols">id, owner_member_id, request_id, source_format, source_name, source_bytes, source_sha256,
+    source_object_key, face_count, note, create_time, update_time</sql>
+  <sql id="variantCols">id, import_id, target, format, status, object_key, bytes, face_count, sha256, reason,
+    attempts, create_time, update_time</sql>
+
+  <insert id="insertImport" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO app_ar_model_import (owner_member_id, request_id, source_format, source_name, source_bytes,
+      source_sha256, source_object_key, face_count, note, create_time, update_time)
+    VALUES (#{ownerMemberId}, #{requestId}, #{sourceFormat}, #{sourceName}, #{sourceBytes}, #{sourceSha256},
+      #{sourceObjectKey}, #{faceCount}, #{note}, NOW(), NOW())
+  </insert>
+
+  <select id="selectImportById" resultMap="importRow">
+    SELECT <include refid="importCols"/> FROM app_ar_model_import WHERE id = #{id}
+  </select>
+
+  <select id="selectImportsByOwner" resultMap="importRow">
+    SELECT <include refid="importCols"/> FROM app_ar_model_import
+    WHERE owner_member_id = #{ownerMemberId}
+    <if test="beforeId != null"> AND id &lt; #{beforeId}</if>
+    ORDER BY id DESC LIMIT #{limit}
+  </select>
+
+  <insert id="insertVariant" useGeneratedKeys="true" keyProperty="id">
+    INSERT INTO app_ar_model_variant (import_id, target, format, status, object_key, bytes, face_count, sha256,
+      reason, attempts, create_time, update_time)
+    VALUES (#{importId}, #{target}, #{format}, #{status}, #{objectKey}, #{bytes}, #{faceCount}, #{sha256},
+      #{reason}, 0, NOW(), NOW())
+  </insert>
+
+  <select id="selectVariantsByImport" resultMap="variantRow">
+    SELECT <include refid="variantCols"/> FROM app_ar_model_variant WHERE import_id = #{importId} ORDER BY id
+  </select>
+
+  <select id="selectPendingVariants" resultMap="variantRow">
+    SELECT <include refid="variantCols"/> FROM app_ar_model_variant
+    WHERE status = 'PENDING' AND attempts &lt; #{maxAttempts}
+    ORDER BY id LIMIT #{limit}
+  </select>
+
+  <select id="selectVariantForUpdate" resultMap="variantRow" useCache="false" flushCache="true">
+    SELECT <include refid="variantCols"/> FROM app_ar_model_variant WHERE id = #{id} FOR UPDATE
+  </select>
+
+  <update id="updateVariantResult">
+    UPDATE app_ar_model_variant
+    SET status = #{row.status}, object_key = #{row.objectKey}, bytes = #{row.bytes}, face_count = #{row.faceCount},
+        sha256 = #{row.sha256}, reason = #{row.reason}, attempts = attempts + 1, update_time = NOW()
+    WHERE id = #{row.id} AND status = #{expected}
+  </update>
+
+  <update id="bumpVariantAttempt">
+    UPDATE app_ar_model_variant SET attempts = attempts + 1, reason = #{reason}, update_time = NOW()
+    WHERE id = #{id} AND status = 'PENDING'
+  </update>
+</mapper>
