@@ -27,7 +27,7 @@
         SELECT <include refid="columns"/> FROM coop_invite_request_receipt
         WHERE principal_member_id=#{principalMemberId} AND request_id=#{requestId} FOR UPDATE
     </select>
-    <select id="selectTopicInvitesForUpdate" resultType="com.chengyinhub.business.domain.CoopInvite">
+    <select id="selectTopicInvitesForUpdate" resultType="com.chengyinhub.business.domain.CoopInvite" useCache="false" flushCache="true">
         SELECT id, invite_type AS inviteType, to_type AS toType, to_id AS toId, node_id AS nodeId, status
         FROM coop_invite WHERE topic_id=#{topicId} AND del_flag=0 AND
         (status=1 OR (status=0 AND (expire_time IS NULL OR expire_time &gt; #{now})
