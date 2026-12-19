@@ -843,7 +843,9 @@ class MonopolyGameMySqlIT
         MonopolyCommand alt = new MonopolyCommand("req-alt-00002", "shared-device-1", at(cafe, 0, 8d, false),
                 "https://img.example.invalid/alt.jpg", false);
         assertEquals("ALT_ACCOUNT_LINKED", code(() -> game.checkin(V, cafe, alt)));
-        assertEquals(200, coins(A));
+        assertEquals(215, coins(A), "只有自己那张机会卡 ✦15,关联账号的租金一分没到");
+        assertEquals(200, coins(V), "被拒零写入");
+        assertEquals(0, count("SELECT COUNT(*) FROM monopoly_coin_ledger WHERE reason IN ('CHECKIN_RENT','RENT_INCOME')"));
 
         game.drawChance(V, new MonopolyCommand("req-alt-00003", "shared-device-1", null, null, false));
         game.me(W);
