@@ -133,7 +133,7 @@ function methods() {
         const k = pk.kit || {};
         if (k.type === 'photocheck' && k.mode !== 'RECORD' && !k.passed && !k.finished && typeof this._ensurePhotoConsent === 'function') {
           this._ensurePhotoConsent(() => !this._playDisposed).then(() => { if (!this._playDisposed) this.expandPlayKit(); },
-            (err) => { if (!this._playDisposed && err && err.message) cyToast(err.message); });
+            (err) => { if (!this._playDisposed) require('../../../utils/play-boot.js').skipPhoto(this, err); });
           return;
         }
         this.expandPlayKit(); return;

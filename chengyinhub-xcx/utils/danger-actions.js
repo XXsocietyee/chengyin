@@ -1,26 +1,8 @@
 /**
- * 危险动作确认文案 · 单一真源。
- *
- * 为什么集中:确认文案散在 30 多个页面里各写各的,结果是同一类动作(删除/退出/移除)
- * 有的写「确定要删除这个地址吗?」有的什么都不写,连带影响一律不说。集中一处后,
- * 门禁(scripts/danger-confirm-gate.js)才能逐条校验「不可逆的有没有写明不可撤销」。
- *
- * 字段:
- *   irreversible  true = 不可逆。门禁强制 consequences 里必须有一条含「此操作不可撤销」。
- *                 false = 可逆(重新申请/重新上架/重新登录即可),只要求有确认,不强制该文案。
- *   title         弹窗标题,问句。`{name}` 会被 open() 的 params.name 替换。
- *   content       标题下的一句话正文(可选)。参考 Revolut 118「This action is irreversible and
- *                 will cancel all scheduled payments」——把最重的连带影响放这里。
- *   consequences  后果清单,[{ icon, text }]。照 Revolut 185 / Threads 78:三条以内,
- *                 每条一个 icon + 一句人话,讲「会发生什么」而不是「你确定吗」。
- *   confirmText   危险按钮文案,用动词(「解散俱乐部」),不用「确定」。
- *   alt           更轻的替代方案,{ text, hint }。照 Revolut 185 的 Freeze card temporarily:
- *                 能不删就别删的,一定要在同一屏给出退路。没有真替代就别硬造,留空。
- *   done          执行成功后的结果确认卡,{ title, text }。三段式的第三段。
- *                 title/text 与上面几个字段一样支持 `{name}` 占位(2026-09-24 CU-C-71:退出俱乐部的
- *                 回执要按 club.join_policy 分流,回执文案也是策略相关的)。
- *
- * icon 取值必须是 components/cy/icon/icons.wxss 里已有的名字。
+ * 危险动作确认文案 · 单一真源(门禁 scripts/danger-confirm-gate.js 逐条校验)。
+ * 字段:irreversible(true 时 consequences 必含「此操作不可撤销」)· title · content · consequences [{icon,text}] ·
+ * confirmText(动词)· alt {text,hint} · done {title,text};`{name}` 由 open() 的 params.name 替换。
+ * icon 必须是 components/cy/icon/icons.wxss 里已有的名字。
  */
 
 const DANGER_ACTIONS = {
