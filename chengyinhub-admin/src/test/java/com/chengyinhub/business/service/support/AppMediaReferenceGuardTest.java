@@ -52,6 +52,15 @@ class AppMediaReferenceGuardTest {
         assertEquals("",guard.visibleUrl("https://bucket.example/upload/0123456789abcdef0123456789abcdef.usdc",null),
                 "裸 .usdc 不是登记过的上传格式");
     }
+    /** 2026-12-19:.reality 模型同样按存储 key 认回同一条登记 / 审核事实。 */
+    @Test void approvedRealityModelResolvesThroughTheSameRegistry() {
+        String reality = "upload/fedcba9876543210fedcba9876543210.reality";
+        Map<String,Object> row = Map.of("id",8L,"memberId",11L,"objectKey",reality,"reviewState","APPROVED","ownerType","APP");
+        when(mapper.selectByObjectKey(reality)).thenReturn(row);
+        when(assets.approvedUrl(8L)).thenReturn("approved-storage-url");
+        assertEquals("approved-storage-url",guard.visibleUrl("https://bucket.example/"+reality+"?Signature=x",null));
+        assertEquals("media-asset:8",guard.requireAttachment(11L,"https://bucket.example/"+reality,true));
+    }
     @Test void approvedMediaResolvesRealStorageRatherThanReturningExternalReference() {
         state("APPROVED");
         assertEquals("approved-storage-url",guard.visibleUrl("https://foreign.invalid/"+KEY+"?Signature=untrusted",null));

@@ -3266,6 +3266,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                     value.put("arMode", arMode.isEmpty() ? "NONE" : arMode);
                     putText(value, "markerUrl", cfg);
                     putText(value, "modelUrl", cfg);   // 3D 模型:同一条扫前保密口径
+                    // 2026-12-19:创作者填的真实尺寸(厘米),同一条扫前保密口径;没配就不下发(客户端读作 null),
+                    // 存量配置回包形状不变。越界的历史值不下发,客户端退回 ARKit 估算 / 默认适配。
+                    putCm(value, "markerWidthCm", cfg, 3d, 300d);
+                    putCm(value, "modelSizeCm", cfg, 1d, 800d);
                 }
             }
             kit.put("scan", value);
@@ -3800,6 +3804,14 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     private void putText(Map<String, Object> target, String field, JsonNode source) {
         String value = source.path(field).asText("");
         if (!value.isEmpty()) target.put(field, value);
+    }
+
+    /** 显形档尺寸(厘米):只下发 [min, max] 内的有限数字,原样保留整数 / 小数。 */
+    private void putCm(Map<String, Object> target, String field, JsonNode source, double min, double max) {
+        JsonNode value = source.get(field);
+        if (value == null || !value.isNumber()) return;
+        double cm = value.asDouble();
+        if (Double.isFinite(cm) && cm >= min && cm <= max) target.put(field, value.numberValue());
     }
 
     /** 取景轮廓不透明度：越界夹回 0–100。存量的历史配置没走过新校验，这里兜一层。 */

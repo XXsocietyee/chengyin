@@ -1457,7 +1457,7 @@ class AdvancedGameConfigValidatorTest {
                 () -> validator.validateAndNormalize(scanConfig(
                         "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
                                 + "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/cat.fbx\"")));
-        assertEquals("3D 模型只支持 .usdz 或 .glb", notGlb.getMessage());
+        assertEquals("3D 模型只支持 .usdz、.reality 或 .glb", notGlb.getMessage());
         IllegalArgumentException http = assertThrows(IllegalArgumentException.class,
                 () -> validator.validateAndNormalize(scanConfig(
                         "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
@@ -1476,7 +1476,52 @@ class AdvancedGameConfigValidatorTest {
                 () -> validator.validateAndNormalize(scanConfig(
                         "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
                                 + "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/kettle.zip?x=.usdz\"")));
-        assertEquals("3D 模型只支持 .usdz 或 .glb", zip.getMessage(), "认的是路径,查询串里写 .usdz 不算");
+        assertEquals("3D 模型只支持 .usdz、.reality 或 .glb", zip.getMessage(), "认的是路径,查询串里写 .usdz 不算");
+    }
+
+    /** 2026-12-19 owner 批:Reality Composer 的 .reality 与 USDZ 同等对待(按路径认,大小写不敏感)。 */
+    @Test
+    void scanModelAcceptsRealityLikeUsdz() throws Exception {
+        JsonNode ok = objectMapper.readTree(validator.validateAndNormalize(scanConfig(
+                "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
+                        + "\"arMode\":\"MARKER\",\"markerUrl\":\"https://cdn.chengyinhub.com/m.jpg\","
+                        + "\"modelUrl\":\"https://cdn.chengyinhub.com/teapot.Reality?Expires=1&Signature=x\"")));
+        assertEquals("https://cdn.chengyinhub.com/teapot.Reality?Expires=1&Signature=x", ok.path("scan").path("modelUrl").asText());
+        IllegalArgumentException query = assertThrows(IllegalArgumentException.class,
+                () -> validator.validateAndNormalize(scanConfig(
+                        "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
+                                + "\"arMode\":\"PLANE\",\"modelUrl\":\"https://cdn.chengyinhub.com/x.zip?f=.reality\"")));
+        assertEquals("3D 模型只支持 .usdz、.reality 或 .glb", query.getMessage());
+    }
+
+    /** 2026-12-19:识别图实物宽 3–300 cm、模型最长边 1–800 cm,边界值收,出界 / 非数字拒,null 当没填。 */
+    @Test
+    void scanRealSizesAreValidatedInCentimetres() throws Exception {
+        String base = "\"kind\":\"OVERLAY\",\"overlayUrl\":\"https://cdn.chengyinhub.com/a.png\","
+                + "\"arMode\":\"MARKER\",\"markerUrl\":\"https://cdn.chengyinhub.com/m.jpg\","
+                + "\"modelUrl\":\"https://cdn.chengyinhub.com/k.usdz\",";
+        JsonNode low = objectMapper.readTree(validator.validateAndNormalize(scanConfig(base + "\"markerWidthCm\":3,\"modelSizeCm\":1")));
+        assertEquals(3, low.path("scan").path("markerWidthCm").asInt());
+        assertEquals(1, low.path("scan").path("modelSizeCm").asInt());
+        JsonNode high = objectMapper.readTree(validator.validateAndNormalize(scanConfig(base + "\"markerWidthCm\":300,\"modelSizeCm\":800")));
+        assertEquals(300, high.path("scan").path("markerWidthCm").asInt());
+        assertEquals(800, high.path("scan").path("modelSizeCm").asInt());
+        JsonNode decimal = objectMapper.readTree(validator.validateAndNormalize(scanConfig(base + "\"markerWidthCm\":21.5,\"modelSizeCm\":42.5")));
+        assertEquals(21.5, decimal.path("scan").path("markerWidthCm").asDouble());
+        JsonNode nulls = objectMapper.readTree(validator.validateAndNormalize(scanConfig(base + "\"markerWidthCm\":null,\"modelSizeCm\":null")));
+        assertFalse(nulls.path("scan").has("markerWidthCm"), "null 当没填,不落库");
+        assertFalse(nulls.path("scan").has("modelSizeCm"));
+
+        for (String bad : new String[] {"2.9", "300.5", "0", "-5", "\"30\"", "true"}) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> validator.validateAndNormalize(scanConfig(base + "\"markerWidthCm\":" + bad)), bad);
+            assertEquals("识别图实际宽度须为 3 至 300 厘米", e.getMessage(), bad);
+        }
+        for (String bad : new String[] {"0.5", "800.1", "0", "\"big\"", "[1]"}) {
+            IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                    () -> validator.validateAndNormalize(scanConfig(base + "\"modelSizeCm\":" + bad)), bad);
+            assertEquals("3D 模型尺寸须为 1 至 800 厘米", e.getMessage(), bad);
+        }
     }
 
     @Test
