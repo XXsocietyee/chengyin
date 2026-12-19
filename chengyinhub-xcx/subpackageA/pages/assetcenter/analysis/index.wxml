@@ -31,5 +31,10 @@
       </view>
       <text class="an-none" wx:if="{{!sources.length}}">这个月还没有收入</text>
     </view>
+    <view class="an-card cy-fade-in" wx:else>
+      <text class="an-sec">提现规则</text>
+      <view class="an-rule" wx:for="{{rules}}" wx:key="k"><text class="an-rule__k">{{item.k}}</text><text class="an-rule__v">{{item.v}}</text></view>
+      <button class="an-cs" open-type="contact" hover-class="cy-pressed" aria-label="联系客服提现">联系客服提现</button>
+    </view>
   </block>
 </view>

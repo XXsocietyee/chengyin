@@ -2,6 +2,7 @@
 const app = getApp()
 const earningsView = require('../../../utils/earnings-view.js')
 const roleGuard = require('../../../../utils/roleGuard.js')
+const { WITHDRAW_RULES } = require('../../../../utils/withdraw-cs.js')
 const { isLoginRequired, retryLogin } = require('../../../../utils/session/login-reload.js')
 
 function asWithdraw(rows) {
@@ -20,6 +21,7 @@ Page({
     series: [],
     current: { label: '', totalText: '0.00' },
     sources: [],
+    rules: WITHDRAW_RULES,
   },
   onLoad(options) {
     // PG-037:没带 theme 参数的商家入口按身份兜底(同 earnings)
