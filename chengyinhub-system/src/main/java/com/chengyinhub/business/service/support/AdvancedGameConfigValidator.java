@@ -1695,6 +1695,36 @@ public class AdvancedGameConfigValidator {
     }
 
     /**
+     * routes16 K3(2026-12-19 真机):问答题面让玩家去听(「点击上方播放键」「听完林岚的语音」),却没配 audioUrl,
+     * 客户端没有播放器可画,玩家对着一句做不到的指示。保存/发布时拒掉。
+     *
+     * <p>只认「让玩家去听」的说法(播放、听这段、听完、聆听、听/点开/打开…音频/录音/语音),
+     * 不认单独出现的「语音」「录音」:「阿岚语音里提到的哪一处」说的是前面剧情里的语音,不是让人现在去听。
+     *
+     * <p>与 {@link #assertAnswerPolicy(String)} 同理,刻意**不**放进 {@link #validateAndNormalize(String)}:
+     * 那份校验在开局时也跑,已上线的这类站(如 9915132)会被直接卡死;运行期照常,作者侧在这里拒。
+     */
+    static final Pattern QA_AUDIO_CUE =
+            Pattern.compile("播放|听这段|听完|聆听|(听|点开|打开)[^，。？！；,.?!;]{0,8}(音频|录音|语音)");
+
+    public void assertQaAudio(String rawJson) {
+        if (StringUtils.isBlank(rawJson)) return;
+        final JsonNode root;
+        try {
+            root = objectMapper.readTree(rawJson);
+        } catch (Exception unusableConfig) {
+            return;   // JSON 本身坏了由 validateAndNormalize 统一报错
+        }
+        if (root == null || !root.isObject()) return;
+        JsonNode qa = root.get("qa");
+        if (!enabled(qa) || !qa.path("audioUrl").asText("").trim().isEmpty()) return;
+        String text = qa.path("title").asText("") + "\n" + qa.path("lead").asText("");
+        if (QA_AUDIO_CUE.matcher(text).find()) {
+            throw new IllegalArgumentException("问答题面让玩家听音频，但没有配音频：请上传音频，或改写题面");
+        }
+    }
+
+    /**
      * 扫码参与:最轻的一种,扫完立刻回一条,不出题也不判定。
      *
      * <p>★ 二维码内容**不在这儿配** —— 它绑在路线层(节点的 checkin_code)。

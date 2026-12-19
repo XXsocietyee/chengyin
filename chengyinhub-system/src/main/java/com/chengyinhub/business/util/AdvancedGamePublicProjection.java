@@ -853,6 +853,8 @@ public final class AdvancedGamePublicProjection {
         value.put("minConfidence", source.path("minConfidence").asInt(60));
         value.put("maxTries", source.path("maxTries").asInt(0));
         value.put("fallback", source.path("fallback").asText("retake"));
+        // routes16 K1/N8:作者勾了「允许跳过」,不拍照也能走;与罗盘公开面同一个键
+        value.put("allowSkip", source.path("allowSkip").asBoolean(false));
         /* 拍物成卡(立体藏品卡契约 §2.1):这里是**白名单逐字段 copy**,漏一行就等于
            mode / 卡名 / 样式在这条链路上不存在 —— 采用别人模板时商家配的是藏品卡,
            落到自己店里成了普通拍照审核,而且两边都不报错。 */

@@ -730,6 +730,8 @@ final class TopicRoutePublicationCompiler {
         // BE-08:别名政策是 secret 且改变判定,发布前再核一次形状 —— 存量行若绕过保存入口
         // 被直接写坏,不能带着它上线;只查这一段,不改其它段的旧兼容校验。
         for(Map.Entry<Long,String> entry:publicationProbe.configs().entrySet())authorValidator.assertAnswerPolicy(entry.getValue());
+        // routes16 K3:问答让玩家听音频却没配音频,发布前拒(运行期不拒,已上线的站照常能玩)
+        for(Map.Entry<Long,String> entry:publicationProbe.configs().entrySet())authorValidator.assertQaAudio(entry.getValue());
         assertCheckStationsEnabled(topic, liveNodes, publicationProbe);
         String compiled = compileTemplateRules(topic);
         ObjectNode authoredDefinition=ThemeRuntimeConfig.parseDraft(topic.getThemeRuntimeConfigJson());

@@ -280,5 +280,100 @@ class AdvancedActionJudgementTest {
         assertEquals("FAIL",judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photoOnly,rejected).path("outcome").asText(),"单开拍照仍由拍照结算");
     }
 
+    // ==================== routes16(2026-12-19 真机) ====================
+
+    /* K5:排序 / 连线 / 分类答错还能重来时,作者写在 outcomeRules.fail.reply 的那句随本局状态回给玩家;答对清掉。 */
+    @Test void sortMatchClassifyWrongAttemptsCarryTheAuthoredFailReplyAndClearItOnPass() throws Exception {
+        String rules=",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\"},\"fail\":{\"reply\":\"东门左侧没有 1642 牌\"}}";
+        JsonNode sort=json.readTree("{\"sort\":{\"enabled\":true,\"items\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"answerOrder\":[\"a\",\"b\"]}"+rules+"}");
+        Plan wrongSort=judge().evaluate(Action.SUBMIT_SORT,new Input(sort,json.createObjectNode(),Map.of("order",List.of("b","a")),0,7L));
+        assertEquals("东门左侧没有 1642 牌",wrongSort.state().path("sort").path("lastFeedback").asText());
+        assertNull(judge().serverGameplayDecision("SUBMIT_SORT",sort,wrongSort.state()),"还能重排,不结算");
+        Plan rightSort=judge().evaluate(Action.SUBMIT_SORT,new Input(sort,wrongSort.state(),Map.of("order",List.of("a","b")),0,7L));
+        assertFalse(rightSort.state().path("sort").has("lastFeedback"),"答对清掉上一次的错答反馈");
+
+        JsonNode match=json.readTree("{\"match\":{\"enabled\":true,\"left\":[{\"id\":\"l1\"},{\"id\":\"l2\"}],\"right\":[{\"id\":\"r1\"},{\"id\":\"r2\"}],"
+                +"\"pairs\":[[\"l1\",\"r1\"],[\"l2\",\"r2\"]]}"+rules+"}");
+        Plan wrongMatch=judge().evaluate(Action.SUBMIT_MATCH,new Input(match,json.createObjectNode(),
+                Map.of("pairs",List.of(List.of("l1","r2"),List.of("l2","r1"))),0,7L));
+        assertEquals("东门左侧没有 1642 牌",wrongMatch.state().path("match").path("lastFeedback").asText());
+        Plan rightMatch=judge().evaluate(Action.SUBMIT_MATCH,new Input(match,wrongMatch.state(),
+                Map.of("pairs",List.of(List.of("l1","r1"),List.of("l2","r2"))),0,7L));
+        assertFalse(rightMatch.state().path("match").has("lastFeedback"));
+
+        JsonNode classify=json.readTree("{\"classify\":{\"enabled\":true,\"bins\":[{\"id\":\"x\"},{\"id\":\"y\"}],\"items\":[{\"id\":\"i1\"},{\"id\":\"i2\"}],"
+                +"\"answer\":{\"i1\":\"x\",\"i2\":\"y\"}}"+rules+"}");
+        Plan wrongClassify=judge().evaluate(Action.SUBMIT_CLASSIFY,new Input(classify,json.createObjectNode(),
+                Map.of("placement",Map.of("i1","y","i2","x")),0,7L));
+        assertEquals("东门左侧没有 1642 牌",wrongClassify.state().path("classify").path("lastFeedback").asText());
+        Plan rightClassify=judge().evaluate(Action.SUBMIT_CLASSIFY,new Input(classify,wrongClassify.state(),
+                Map.of("placement",Map.of("i1","x","i2","y")),0,7L));
+        assertFalse(rightClassify.state().path("classify").has("lastFeedback"));
+
+        JsonNode noReply=json.readTree("{\"sort\":{\"enabled\":true,\"items\":[{\"id\":\"a\"},{\"id\":\"b\"}],\"answerOrder\":[\"a\",\"b\"]}}");
+        Plan silent=judge().evaluate(Action.SUBMIT_SORT,new Input(noReply,json.createObjectNode(),Map.of("order",List.of("b","a")),0,7L));
+        assertFalse(silent.state().path("sort").has("lastFeedback"),"作者没写 fail.reply 时不编一句,由客户端兜底");
+    }
+
+    /* N1:按结果分支的拍照站,RETRY / 还有机会的 DEGRADED 不结算;机会用完的 FALLBACK_PASS(不论降级与否)按通过结算。 */
+    @Test void photoRetryDoesNotSettleAndAnyFallbackPassSettlesAsPass() throws Exception {
+        JsonNode photo=json.readTree("{\"photoCheck\":{\"enabled\":true,\"fallback\":\"pass\",\"maxTries\":3},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}");
+        ObjectNode retry=json.createObjectNode();retry.putObject("photoCheck").put("verdict","RETRY").put("passed",false).put("tries",1);
+        assertNull(judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photo,retry));
+        ObjectNode degraded=json.createObjectNode();degraded.putObject("photoCheck").put("verdict","DEGRADED").put("degraded",true).put("passed",false);
+        assertNull(judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photo,degraded),"第一次降级不放行");
+        ObjectNode usedUp=json.createObjectNode();usedUp.putObject("photoCheck").put("verdict","FALLBACK_PASS").put("degraded",false).put("passed",true);
+        assertEquals("PASS",judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photo,usedUp).path("outcome").asText());
+        ObjectNode degradedUsedUp=json.createObjectNode();degradedUsedUp.putObject("photoCheck").put("verdict","FALLBACK_PASS").put("degraded",true).put("passed",true);
+        assertEquals("PASS",judge().serverGameplayDecision("SUBMIT_PHOTO_CHECK",photo,degradedUsedUp).path("outcome").asText());
+    }
+
+    /* K2 + K1:作者允许跳过的罗盘与拍照站当场能跳;拍照只认作者授权,且作证据步时不许跳。 */
+    @Test void authorGrantSkipsAtOnceAndPhotoSkipNeedsTheAuthorAndTheMainSlot() throws Exception {
+        JsonNode compass=json.readTree("{\"compass\":{\"enabled\":true,\"allowSkip\":true}}");
+        assertTrue(AdvancedActionJudgement.canSkip(compass,json.createObjectNode(),"compass",7L),"不用先读失败两次");
+        Plan skipped=judge().evaluate(Action.SKIP_SENSOR_STATION,new Input(compass,json.createObjectNode(),Map.of("game","compass"),0,7L));
+        assertEquals("AUTHOR",skipped.state().path("compass").path("skipVia").asText());
+        assertEquals("SKIPPED",judge().serverGameplayDecision("SKIP_SENSOR_STATION",compass,skipped.state()).path("outcome").asText());
+
+        JsonNode photo=json.readTree("{\"photoCheck\":{\"enabled\":true,\"allowSkip\":true}}");
+        ObjectNode fresh=json.createObjectNode();
+        assertTrue(AdvancedActionJudgement.canSkip(photo,fresh,"photoCheck",7L));
+        Plan photoSkip=judge().evaluate(Action.SKIP_SENSOR_STATION,new Input(photo,fresh,Map.of("game","photoCheck"),0,7L));
+        assertTrue(photoSkip.state().path("photoCheck").path("skipped").asBoolean());
+        assertEquals("photoCheck",AdvancedActionJudgement.skippedSensorSection(photoSkip.state()));
+        assertTrue(AdvancedActionJudgement.mechanicsReady(photo,photoSkip.state()),"跳过的拍照站算走完");
+        assertFalse(AdvancedActionJudgement.canSkip(photo,photoSkip.state(),"photoCheck",7L));
+        ObjectNode passed=json.createObjectNode();passed.putObject("photoCheck").put("passed",true);
+        assertFalse(AdvancedActionJudgement.canSkip(photo,passed,"photoCheck",7L),"拍过了不再许跳");
+
+        JsonNode notAllowed=json.readTree("{\"photoCheck\":{\"enabled\":true}}");
+        ObjectNode released=json.createObjectNode();released.putObject("photoCheck").put("soloNoLead",true).putObject("failedReads").put("7",5);
+        assertNull(AdvancedActionJudgement.skipGrant(notAllowed,released,"photoCheck",7L),"拍照不走自玩 / 队长放行那套");
+        assertThrows(IllegalStateException.class,()->judge().evaluate(Action.SKIP_SENSOR_STATION,
+                new Input(notAllowed,json.createObjectNode(),Map.of("game","photoCheck"),0,7L)));
+
+        JsonNode evidence=json.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"A\"},\"photoCheck\":{\"enabled\":true,\"allowSkip\":true}}");
+        assertFalse(AdvancedActionJudgement.canSkip(evidence,json.createObjectNode(),"photoCheck",7L),"证据步跳过会把主玩法一起结算掉");
+        assertThrows(IllegalStateException.class,()->judge().evaluate(Action.SKIP_SENSOR_STATION,
+                new Input(evidence,json.createObjectNode(),Map.of("game","photoCheck"),0,7L)));
+
+        JsonNode led=json.readTree("{\"compass\":{\"enabled\":true}}");
+        ObjectNode leader=json.createObjectNode();leader.putObject("compass").putObject("releasedFor").putObject("7");
+        assertFalse(AdvancedActionJudgement.canSkip(led,leader,"compass",7L),"队长放行仍要本人读失败两次");
+    }
+
+    /* K2:作者授权的跳过摆「通过之后」那句(去路);自玩 / 队长放行的跳过不冒充作者的话。 */
+    @Test void onlyAnAuthorSkipShowsThePassReply() throws Exception {
+        JsonNode config=json.readTree("{\"compass\":{\"enabled\":true,\"allowSkip\":true},\"outcomeRules\":{\"version\":1,"
+                +"\"pass\":{\"reply\":\"顺着罗盘往南走三十来步\"},\"fail\":{\"reply\":\"再转转\"}}}");
+        ObjectNode author=json.createObjectNode();author.putObject("compass").put("done",true).put("skipped",true).put("skipVia","AUTHOR");
+        author.putObject("gameplayDecision").put("outcome","SKIPPED");
+        Map<String,Object> shown=AdvancedGameRuntimeServiceImpl.authoredOutcomeFeedback(config,author);
+        assertEquals("PASS",shown.get("outcome"));assertEquals("顺着罗盘往南走三十来步",shown.get("reply"));assertEquals(true,shown.get("skipped"));
+        ObjectNode solo=author.deepCopy();((ObjectNode)solo.get("compass")).put("skipVia","SOLO");
+        assertNull(AdvancedGameRuntimeServiceImpl.authoredOutcomeFeedback(config,solo));
+    }
+
     private AdvancedActionJudgement judge() {return new AdvancedActionJudgement(json,()->new Date(100_000),bound->0,()->42);}
 }

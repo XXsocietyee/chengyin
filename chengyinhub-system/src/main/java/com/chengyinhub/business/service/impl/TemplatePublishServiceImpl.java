@@ -1435,6 +1435,8 @@ public class TemplatePublishServiceImpl implements ITemplatePublishService {
         // BE-08:答案别名政策必须在写库前拒掉坏形状;validateAndNormalize 同时服务运行期,
         // 不能在那里抛,否则一条坏政策会把玩家卡死在答题页。
         advancedGameConfigValidator.assertAnswerPolicy(raw);
+        // routes16 K3:题面让玩家听音频却没配音频,同理只在作者侧拒
+        advancedGameConfigValidator.assertQaAudio(raw);
         String normalized = advancedGameConfigValidator.validateAndNormalize(raw);
         return normalized == null ? "" : normalized;
     }

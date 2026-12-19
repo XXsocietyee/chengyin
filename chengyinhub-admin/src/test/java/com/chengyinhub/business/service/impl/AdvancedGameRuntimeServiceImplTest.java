@@ -2099,6 +2099,27 @@ class AdvancedGameRuntimeServiceImplTest {
         assertEquals(1, ((Number) sort.get("attempts")).intValue());
     }
 
+    /* routes16 K5:答错还能重排时,作者写在 outcomeRules.fail.reply 的那句随视图下发(lastFeedback);没写不出这个键。 */
+    @Test
+    void sortWrongAttemptShowsTheAuthoredFailReplyInTheView() {
+        String withRules = sortConfig().replace("\"maxAttempts\":2,", "")
+                .replaceFirst("}}$", "},\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\"},\"fail\":{\"reply\":\"浓缩最苦,摩卡居中\"}}}");
+        GameRuntimeSession session = runningSession(withRules, "{}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
+        when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
+        Map<String, Object> sort = playKit(service.act(MEMBER_ID, 51L, 0, "sort-fb-wrong", "SUBMIT_SORT",
+                orderPayload("a", "c", "b")), "sort");
+        assertEquals("浓缩最苦,摩卡居中", sort.get("lastFeedback"));
+        assertEquals(Boolean.FALSE, sort.get("finished"));
+
+        GameRuntimeSession plain = runningSession(sortConfig(), "{}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(plain);
+        Map<String, Object> silent = playKit(service.act(MEMBER_ID, 51L, 0, "sort-fb-plain", "SUBMIT_SORT",
+                orderPayload("a", "c", "b")), "sort");
+        assertFalse(silent.containsKey("lastFeedback"), "作者没写 fail.reply 时不编一句");
+    }
+
     @Test
     void sortFinishesTheRoundOnceAttemptsRunOut() {
         GameRuntimeSession session = runningSession(sortConfig(), "{}");
@@ -2411,7 +2432,7 @@ class AdvancedGameRuntimeServiceImplTest {
         com.fasterxml.jackson.databind.ObjectMapper json=new com.fasterxml.jackson.databind.ObjectMapper();com.fasterxml.jackson.databind.node.ObjectNode config=json.createObjectNode().put("schemaVersion",1);Map<String,Object> payload=new LinkedHashMap<>();String action;
         if("SHOT".equals(mode)){config.putObject("qa").put("enabled",true).put("mode","SHOT");action="SUBMIT_QA";}
         else if("ALBUM".equals(mode)){config.putObject("album").put("enabled",true);action="SUBMIT_ALBUM";payload.put("imageUrls",Arrays.asList("first","second"));}
-        else{config.putObject("photoCheck").put("enabled",true).put("mode","CARD".equals(mode)?"CARD":"").put("maxTries",1).put("minConfidence",60);if(!"DEGRADED_REJECT".equals(mode))config.with("photoCheck").put("fallback","pass");action="SUBMIT_PHOTO_CHECK";com.chengyinhub.business.service.ai.PhotoCheckVisionService vision=mock(com.chengyinhub.business.service.ai.PhotoCheckVisionService.class);when(vision.review(any(),any(),any())).thenReturn(mode.startsWith("DEGRADED")?com.chengyinhub.business.service.ai.PhotoCheckVisionResult.degraded("unavailable"):com.chengyinhub.business.service.ai.PhotoCheckVisionResult.concluded(!"REJECT".equals(mode),90,"review"));AdvancedActionTestFixtures.photos(service, () -> vision.review(MEMBER_ID, "unit-photo", "unit-requirement"));}
+        else{config.putObject("photoCheck").put("enabled",true).put("mode","CARD".equals(mode)?"CARD":"").put("maxTries",1).put("minConfidence",60);if(!"DEGRADED_REJECT".equals(mode)&&!"REJECT".equals(mode))config.with("photoCheck").put("fallback","pass");action="SUBMIT_PHOTO_CHECK";com.chengyinhub.business.service.ai.PhotoCheckVisionService vision=mock(com.chengyinhub.business.service.ai.PhotoCheckVisionService.class);when(vision.review(any(),any(),any())).thenReturn(mode.startsWith("DEGRADED")?com.chengyinhub.business.service.ai.PhotoCheckVisionResult.degraded("unavailable"):com.chengyinhub.business.service.ai.PhotoCheckVisionResult.concluded(!"REJECT".equals(mode),90,"review"));AdvancedActionTestFixtures.photos(service, () -> vision.review(MEMBER_ID, "unit-photo", "unit-requirement"));}
         config.putObject("outcomeRules").put("version",1).putObject("pass");if(!"ALBUM".equals(mode))config.with("outcomeRules").putObject("fail");if(!"ALBUM".equals(mode))payload.put("imageUrl","first");
         java.util.List<String> checked=new ArrayList<>();ReflectionTestUtils.setField(service,"photoEvidenceVerifier",(java.util.function.BiConsumer<String,Long>)(url,member)->{assertEquals(MEMBER_ID,member);checked.add(url);});
         ITopicRouteRuntimeService route=mock(ITopicRouteRuntimeService.class);ReflectionTestUtils.setField(service,"topicRouteRuntimeService",route);when(route.genericPlayer(any(),any(),any())).thenReturn(true);when(route.canPlay(any(),any(),any(),any())).thenReturn(true);when(route.gameplayInstance(any(),any(),any(),any())).thenReturn("quest:r5");when(route.nodeRuntimeConfig(any(),any(),any(),any())).thenReturn(config);
@@ -2420,6 +2441,7 @@ class AdvancedGameRuntimeServiceImplTest {
         /* R11 g1 F3(业主 2026-11-04「一站不能把玩家留住」):审核通道不可用且机会(maxTries=1)用完,记成没过、走「没通过之后」,
            不再停在这一站;仍不算通过(passed=false)。原先这里钉的是「降级一律不出结论、停在原地」。 */
         /* 2026-11-13 走查:作者配了 fallback=pass 时,审核通道不可用 = 兜底放行(FALLBACK_PASS,不是 AI 通过)。 */
+        /* routes16 N1:REJECT 这一档不配 fallback=pass(配了的话机会用完是兜底放行,见 PlayKitPhotoCheckRuntimeTest),钉的是终局没过。 */
         if("DEGRADED".equals(mode)){org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("PASS",decision.getValue().path("outcome").asText());com.fasterxml.jackson.databind.JsonNode photo=json.readTree(session.getStateJson()).path("photoCheck");assertTrue(photo.path("passed").asBoolean());assertEquals("FALLBACK_PASS",photo.path("verdict").asText());assertTrue(photo.path("flagged").asBoolean());assertTrue(photo.path("degraded").asBoolean());}
         else if("DEGRADED_REJECT".equals(mode)){org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("FAIL",decision.getValue().path("outcome").asText());assertFalse(json.readTree(session.getStateJson()).path("photoCheck").path("passed").asBoolean());}
         else{org.mockito.ArgumentCaptor<com.fasterxml.jackson.databind.JsonNode> decision=org.mockito.ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);verify(route).recordGameplayOutcome(any(),any(),any(),any(),any(),any(),decision.capture(),any());assertEquals("REJECT".equals(mode)?"FAIL":"PASS",decision.getValue().path("outcome").asText());}
@@ -3504,27 +3526,24 @@ class AdvancedGameRuntimeServiceImplTest {
         return payload;
     }
 
+    /* routes16 K2(2026-12-19 真机):作者允许跳过的站当场就能跳,不再要先读失败两次(以前「已经看到它了」要点三下)。
+       队长放行 / 自玩仍按两次门槛,见 anotherMembersFailedReadsDoNotOpenTheSkipForMe 与 SoloSensorSkipTest。 */
     @Test
-    void compassSkipNeedsTwoOwnFailedReadsThenCompletesWithZeroPoints() throws Exception {
+    void compassAuthorSkipWorksAtOnceThenCompletesWithZeroPoints() throws Exception {
         GameRuntimeSession session = runningSession(compassConfigSkippable(true), "{}");
         when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
         when(sessionMapper.updateStateCas(any())).thenReturn(1);
         when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
 
+        assertEquals(Boolean.TRUE, playKit(service.state(MEMBER_ID, 51L), "compass").get("canSkip"), "作者允许跳过:不必先读失败");
         Map<String, Object> first = service.act(MEMBER_ID, 51L, 0, "cp-fail-1", "REPORT_SENSOR_FAILURE", compassGame());
         assertEquals(1, ((Number) playKit(first, "compass").get("failedReads")).intValue());
-        assertEquals(Boolean.FALSE, playKit(first, "compass").get("canSkip"), "一次失败还不许跳");
-        IllegalStateException early = assertThrows(IllegalStateException.class,
-                () -> service.act(MEMBER_ID, 51L, 1, "cp-skip-early", "SKIP_SENSOR_STATION", compassGame()));
-        assertEquals("读取失败两次后才能跳过这一站", early.getMessage());
-
-        Map<String, Object> second = service.act(MEMBER_ID, 51L, 1, "cp-fail-2", "REPORT_SENSOR_FAILURE", compassGame());
-        assertEquals(Boolean.TRUE, playKit(second, "compass").get("canSkip"));
+        assertEquals(Boolean.TRUE, playKit(first, "compass").get("canSkip"));
         when(sessionMapper.selectPlayerSessionsByTopic(ACTIVITY_ID, TOPIC_ID, MEMBER_ID)).thenReturn(Collections.singletonList(session));
         assertTrue(service.pendingSensorSkips(ACTIVITY_ID, TOPIC_ID, Collections.singleton(MEMBER_ID)).isEmpty(),
                 "作者允许跳过的站成员自己能跳,不列给队长");
 
-        Map<String, Object> skipped = service.act(MEMBER_ID, 51L, 2, "cp-skip", "SKIP_SENSOR_STATION", compassGame());
+        Map<String, Object> skipped = service.act(MEMBER_ID, 51L, 1, "cp-skip", "SKIP_SENSOR_STATION", compassGame());
         Map<String, Object> cp = playKit(skipped, "compass");
         assertEquals(Boolean.TRUE, cp.get("done"));
         assertEquals(Boolean.TRUE, cp.get("skipped"));
@@ -3597,9 +3616,9 @@ class AdvancedGameRuntimeServiceImplTest {
 
     @Test
     void anotherMembersFailedReadsDoNotOpenTheSkipForMe() {
-        // 队伍局里失败次数按人记:队友读不出方向,不替我攒跳过的门槛
-        GameRuntimeSession session = runningSession(compassConfigSkippable(true),
-                "{\"compass\":{\"failedReads\":{\"8\":2}}}");
+        // 队伍局里失败次数按人记:队友读不出方向,不替我攒跳过的门槛(队长放行的这一档仍要本人读失败两次)
+        GameRuntimeSession session = runningSession(compassConfigSkippable(false),
+                "{\"compass\":{\"failedReads\":{\"8\":2},\"releasedFor\":{\"" + MEMBER_ID + "\":{\"by\":1}}}}");
         when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
         when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
 

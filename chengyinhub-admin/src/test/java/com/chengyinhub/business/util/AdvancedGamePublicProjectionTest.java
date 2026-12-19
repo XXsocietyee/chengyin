@@ -21,6 +21,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AdvancedGamePublicProjectionTest {
 
+    /** routes16 K1/N8:作者勾了「允许跳过」的拍照站,公开面要带上 allowSkip(与罗盘同一个键),没勾为 false。 */
+    @Test
+    void photoCheckProjectsTheAuthorAllowSkip() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.JsonNode on = json.readTree(AdvancedGamePublicProjection.safeConfigJson(
+                "{\"schemaVersion\":1,\"photoCheck\":{\"enabled\":true,\"title\":\"拍庙门\",\"maxTries\":3,\"fallback\":\"pass\",\"allowSkip\":true}}"))
+                .path("photoCheck");
+        assertTrue(on.path("allowSkip").asBoolean());
+        com.fasterxml.jackson.databind.JsonNode off = json.readTree(AdvancedGamePublicProjection.safeConfigJson(
+                "{\"schemaVersion\":1,\"photoCheck\":{\"enabled\":true,\"title\":\"拍庙门\",\"maxTries\":3}}"))
+                .path("photoCheck");
+        assertTrue(off.has("allowSkip"));
+        assertFalse(off.path("allowSkip").asBoolean());
+    }
+
     @Test
     void backgroundMusicReachesPlayersOnlyWithItsPublicFields() throws Exception {
         String raw = "{\"schemaVersion\":1,\"backgroundMusic\":{\"title\":\"老城茶馆\","
