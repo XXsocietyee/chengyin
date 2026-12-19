@@ -2,6 +2,8 @@
 
 ## Summary
 
+> **Update 2026-12-19:** the owner dropped Local Legend (④). #422 is closed unmerged and its branch is kept. Its sections below are kept for reference only. Its owners (`BC_LEGEND*`) were already registered on master in #439, so that registration now has no code behind it.
+
 This lane builds the backend for the club-loop prototype pages: `club-event`, `club-calendar`, `meetup-checkin`, `station-legend` plus the `poi-detail` row, and `pickup-teams` (chein-app `proto/bets-clubs-creators`, `proto/pages/zz-bets-clubs/*`). There are five draft PRs to `master`, one per feature. Each feature has:
 
 - its own migration
@@ -16,7 +18,7 @@ Nothing ran on any database, and nothing was pushed to master or deployed.
 | ① | RSVP, invite landing page, photo wall | #418 | `feature/club-loop-rsvp` | `clubRsvp` | `docs/api/club-loop-rsvp.md` |
 | ② | Club calendar: ICS feed and JSON list (stacked on #418) | #428 | `feature/club-loop-calendar` | `clubCalendarFeed` | `docs/api/club-loop-calendar.md` |
 | ③ | Meetup check-in, "attended in person" stamp, medals | #426 | `feature/club-loop-checkin` | `clubMeetupCheckin` | `docs/api/club-loop-checkin.md` |
-| ④ | Local Legend (常客) | #422 | `feature/club-loop-legend` | `localLegend` | `docs/api/club-loop-legend.md` |
+| ④ | Local Legend (常客) — **dropped by owner 2026-12-19; #422 closed, branch kept** | #422 | `feature/club-loop-legend` | `localLegend` | `docs/api/club-loop-legend.md` (on that branch) |
 | ⑤ | Pick-up teams | #419 | `feature/club-loop-pickup` | `pickupTeams` | `docs/api/club-loop-pickup.md` |
 
 ## CI status (when this report was written)
