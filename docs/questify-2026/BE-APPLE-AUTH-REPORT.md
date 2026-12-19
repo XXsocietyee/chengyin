@@ -24,7 +24,7 @@ iOS：分支 `crit/apple-nonce`（自 `origin/native/launch-1217` 24e16020），
 更新：`AccountDeregistrationJobTest`（顺序、撤销失败不外抛、批次异常仍撤销）、`BackgroundJobsDisabledTest`（新构造参数）、`UpgradeAuthorizationBoundaryTest`（新匿名路径）、`chengyinhub-xcx/tests/unit/get-auth-matrix-contract.test.js`（权限矩阵登记新路径，本地 `node --test` 55/55 通过）。
 按 AGENTS.md 不在本地跑 Java；Java 结果以 PR #436 的 GitHub CI 为准（见第 4 节）。
 
-iOS（chein-app#488）：`Tests/CoreTests/AppleLoginNonceTests.swift`（nonce 读取、404/坏包/离线回退、登录字段、协调器一次性使用、路由授权）。本机无 macOS，未跑；编译检查见第 4 节。
+iOS（chein-app#488）：`Tests/CoreTests/AppleLoginNonceTests.swift`（nonce 读取、404/坏包/离线回退、登录字段、协调器一次性使用、路由授权）。本机无 macOS，未跑；App 目标编译检查通过（第 4 节）。
 
 ## 3. iOS 改动
 
@@ -52,7 +52,7 @@ PR #436 头 `186cd35d` 的 GitHub CI（run 50428706737，失败作业已按规�
 
 架构门禁：source 检查通过，没有要求新增边界登记，所以**不需要改 owners.json**。新表 `ums_member_apple_token` 只有新 namespace `UmsMemberAppleTokenMapper`（system 模块）一个写入口；审计复用既有 `BusinessAuditEventMapper.insertBusinessAuditEvent`，未新增写语句。
 
-iOS chein-app#488：`cheinui-compile.yml` 已在 `crit/apple-nonce` 上触发（run 50427453013）。结果见本节末。
+iOS chein-app#488：`gh workflow run cheinui-compile.yml --ref crit/apple-nonce` 等价的 REST dispatch 已触发（run 50427453013），**编译通过（success）**。iOS 单测（含新 `AppleLoginNonceTests`）不在该 workflow 内，未跑。
 
 ## 5. 未包含 / 发现的缺口
 
