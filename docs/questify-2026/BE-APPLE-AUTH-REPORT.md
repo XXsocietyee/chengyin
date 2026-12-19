@@ -37,7 +37,7 @@ iOS（chein-app#488）：`Tests/CoreTests/AppleLoginNonceTests.swift`（nonce �
 
 后端 PR #436 已修：secret-file-gate（去掉 PEM 头尾字面量，改为通用剥离规则）、迁移依赖声明、PR 正文「影响分类 ③」、小程序权限矩阵契约。
 
-**仍红：`Secret scan (gitleaks)`**。原因：本分支早期提交 `bfabfbaa` 的测试里有 `-----BEGIN PRIVATE KEY-----` 字面量包裹测试运行时现生成的 P-256 key（无固定或真实密钥），gitleaks 扫 PR 全部提交历史。当前源码已无该字面量。两种修法都被本次运行的 auto mode 拦下，需负责人选一：
+**仍红：`Secret scan (gitleaks)`**。原因：本分支早期提交 `bfabfbaa` 的测试里有 PEM 私钥头尾字面量包裹测试运行时现生成的 P-256 key（无固定或真实密钥），gitleaks 扫 PR 全部提交历史。当前源码已无该字面量。两种修法都被本次运行的 auto mode 拦下，需负责人选一：
 1. 允许把本分支压成一个提交后 `--force-with-lease` 推送（仅本 PR 分支，自己的提交）；或
 2. 在 `.gitleaksignore` 按仓库既有「PR 分支历史的精确指纹」惯例加一行：
    `bfabfbaa8bc9e9f770c8fc97e744d2e0d09c350f:chengyinhub-admin/src/test/java/com/chengyinhub/common/utils/apple/AppleClientSecretTest.java:private-key:24`
