@@ -198,7 +198,7 @@ Component({
         verdict = passed ? '这次没能审，先往下走' : '这次没能审，再拍一张';
         verdictKind = '';
         if (!passed) reason = tidyText(String(lastReason || '').trim());
-      } else if (passed && this.data.recordOnly) {
+      } else if (passed && (this.data.recordOnly || this.data.textConfirmed)) {   // 拒了照片处理同意、文字确认继续的审核站同一句
         // 只记录:没有对错,拍了就是记下了;没拍、文字确认继续的另说一句
         verdict = this.data.textConfirmed ? '没拍照，已继续' : '已记录';
         verdictKind = 'ok';
