@@ -9,17 +9,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 class CmsSupportTicketServiceTest {
 
     @Test
     void createsValidTicketAndNormalizesUnknownType() {
         List<CmsSupportTicket> inserted = new ArrayList<>();
-        CmsSupportTicketMapper mapper = ticket -> {
+        CmsSupportTicketMapper mapper = mock(CmsSupportTicketMapper.class);
+        when(mapper.insertCmsSupportTicket(any())).thenAnswer(inv -> {
+            CmsSupportTicket ticket = inv.getArgument(0);
             ticket.setId(1L);
             inserted.add(ticket);
             return 1;
-        };
+        });
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
         ReflectionTestUtils.setField(service, "ticketMapper", mapper);
 
@@ -35,7 +40,7 @@ class CmsSupportTicketServiceTest {
     @Test
     void rejectsBlankContactOrContent() {
         CmsSupportTicketServiceImpl service = new CmsSupportTicketServiceImpl();
-        ReflectionTestUtils.setField(service, "ticketMapper", (CmsSupportTicketMapper) t -> 1);
+        ReflectionTestUtils.setField(service, "ticketMapper", mock(CmsSupportTicketMapper.class));
 
         assertThrows(IllegalArgumentException.class,
                 () -> service.createTicket(1L, "refund", "  ", "", "问题内容", "127.0.0.1"));
