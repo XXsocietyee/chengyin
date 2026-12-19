@@ -7,7 +7,6 @@ import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.service.impl.AlarmService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -33,16 +32,22 @@ public class AppleTokenService {
     private static final long BASE_BACKOFF_MS = 5L * 60 * 1000;
     private static final long MAX_BACKOFF_MS = 24L * 60 * 60 * 1000;
 
-    @Autowired
-    private UmsMemberAppleTokenMapper tokenMapper;
-    @Autowired
-    private AppleSignInClient appleClient;
-    @Autowired
-    private PiiCryptoService piiCryptoService;
-    @Autowired
-    private BusinessAuditEventMapper auditMapper;
-    @Autowired
-    private AlarmService alarmService;
+    private final UmsMemberAppleTokenMapper tokenMapper;
+    private final AppleSignInClient appleClient;
+    private final PiiCryptoService piiCryptoService;
+    private final BusinessAuditEventMapper auditMapper;
+    private final AlarmService alarmService;
+
+    /** 构造注入:被 mock 进上下文(如 BackgroundJobsDisabledTest)时不会再触发字段注入。 */
+    public AppleTokenService(UmsMemberAppleTokenMapper tokenMapper, AppleSignInClient appleClient,
+                             PiiCryptoService piiCryptoService, BusinessAuditEventMapper auditMapper,
+                             AlarmService alarmService) {
+        this.tokenMapper = tokenMapper;
+        this.appleClient = appleClient;
+        this.piiCryptoService = piiCryptoService;
+        this.auditMapper = auditMapper;
+        this.alarmService = alarmService;
+    }
 
     /**
      * 用 authorizationCode 换 refresh_token 并加密保存。best-effort：永不抛出。

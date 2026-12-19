@@ -8,7 +8,6 @@ import com.chengyinhub.business.service.impl.AlarmService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Collections;
 import java.util.Date;
@@ -36,16 +35,11 @@ class AppleTokenServiceTest {
     private final AlarmService alarm = mock(AlarmService.class);
     private final PiiCryptoService pii = new PiiCryptoService(
             java.util.Base64.getEncoder().encodeToString(new byte[32]), "hmac");
-    private final AppleTokenService service = new AppleTokenService();
+    private final AppleTokenService service = new AppleTokenService(mapper, apple, pii, audit, alarm);
     private final Date now = new Date(1_800_000_000_000L);
 
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(service, "tokenMapper", mapper);
-        ReflectionTestUtils.setField(service, "appleClient", apple);
-        ReflectionTestUtils.setField(service, "piiCryptoService", pii);
-        ReflectionTestUtils.setField(service, "auditMapper", audit);
-        ReflectionTestUtils.setField(service, "alarmService", alarm);
         when(apple.isConfigured()).thenReturn(true);
     }
 
