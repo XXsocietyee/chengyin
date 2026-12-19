@@ -1,0 +1,34 @@
+diff --git a/ci/architecture/owners.json b/ci/architecture/owners.json
+index a4d2debe1..7684a2c7b 100644
+--- a/ci/architecture/owners.json
++++ b/ci/architecture/owners.json
+@@ -2307,9 +2307,29 @@
+         "members": ["com.chengyinhub.business.mapper.CmsPromoCodeMapper"],
+         "forbidden_backrefs": ["com.chengyinhub.business.service.ICmsPromoCodeService", "com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"],
+         "allowed_consumers": ["com.chengyinhub.business.service.impl.CmsPromoCodeServiceImpl"]
++      },
++      {
++        "id": "BC_CHECKIN",
++        "module": "chengyinhub-system",
++        "members": ["com.chengyinhub.business.service.support.ClubMeetupCheckinFlow"],
++        "forbidden_backrefs": ["com.chengyinhub.web.controller.api.ApiClubLeadController"]
++      },
++      {
++        "id": "BC_CHECKIN_RULES",
++        "module": "chengyinhub-system",
++        "members": [
++          "com.chengyinhub.business.service.support.ClubMeetupCheckinPolicy",
++          "com.chengyinhub.business.service.support.ClubAttendanceMedals",
++          "com.chengyinhub.business.service.impl.ClubMeetupCheckinFeatureGate"
++        ],
++        "forbidden_backrefs": [
++          "com.chengyinhub.business.service.support.ClubMeetupCheckinFlow",
++          "com.chengyinhub.web.controller.api.ApiClubLeadController"
++        ]
+       }
+     ],
+     "allowed_directions": [
++      ["BC_CHECKIN", "BC_CHECKIN_RULES"],
+       ["M_AUTHOR_WRITE_RECEIPT_API", "M_AUTHOR_WRITE_RECEIPT"],
+       ["M_AUTHOR_WRITE_RECEIPT", "M_AUTHOR_WRITE_RECEIPT_STORAGE"],
+       ["CR_EXTERNAL_GAME_API", "CR_EXTERNAL_GAME"],
