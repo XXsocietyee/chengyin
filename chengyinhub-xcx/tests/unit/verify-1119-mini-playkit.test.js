@@ -105,8 +105,8 @@ test('CG-ALL-12 只记录拍照(#866):读 photoCheck.mode=RECORD,提交走 SUBMI
   assert.equal(serverAction('photocheck', 'textconfirm'), 'SUBMIT_PHOTO_RECORD')
   assert.deepEqual(serverPayload('photocheck', 'textconfirm', {}), { textConfirmed: true })
   assert.equal(serverAction('photocheck', 'skip'), '')
-  // 运行期视图(AdvancedGameRuntimeServiceImpl 只记录站才 put textConfirmed)同段下发
-  assert.match(runtime, /if \(recordPhotoMode\(cfg\)\) value\.put\("textConfirmed", st\.path\("textConfirmed"\)\.asBoolean\(false\)\);/)
+  // 运行期视图:只记录站,或审核站拒了同意文字确认继续(1.06 业主选 A),才 put textConfirmed
+  assert.match(runtime, /if \(recordPhotoMode\(cfg\) \|\| st\.path\("textConfirmed"\)\.asBoolean\(false\)\) value\.put\("textConfirmed", st\.path\("textConfirmed"\)\.asBoolean\(false\)\);/)
   const confirmed = pickPlayKit({ sessionId: 's1', version: 1, playKit: { photoCheck: { title: '留念', mode: 'RECORD', passed: true, textConfirmed: true } } }, now)
   assert.equal(confirmed.textConfirmed, true)
   assert.equal(kit.textConfirmed, false)
