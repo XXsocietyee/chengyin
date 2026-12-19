@@ -104,4 +104,11 @@ function mins(m) { return m < 60 ? m + ' 分钟' : Math.floor(m / 60) + ' 小时
 function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
 function areaPicked(p) { try { const m = wx.getStorageSync('cy_carol_area_name_v1') || {}; return m[(p._routeState || {}).sessionId] || m['t' + (p.data || {}).topicId] || ''; } catch (e) { return ''; } }
 
-module.exports = { leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };
+// 拒了照片处理同意:不拍照继续
+function skipPhoto(page, err) {
+  const m = (err && err.message) || '';
+  if (!/拒绝/.test(m)) { if (m) require('./toast.js')(m); return; }
+  require('./modal.js').show({ title: '不拍照，继续？', content: '这一站不留照片，不计入收集。', confirmText: '继续', cancelText: '再想想',
+    success: (r) => { if (r && r.confirm && !page._playDisposed) page._submitPlayKitAction('textconfirm', {}); } });
+}
+module.exports = { skipPhoto, leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };
