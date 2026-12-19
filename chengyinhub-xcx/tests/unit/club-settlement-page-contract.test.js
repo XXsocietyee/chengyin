@@ -258,7 +258,7 @@ test('提现改弹客服会话说明:不跳银行卡表单、不自己发提现�
   assert.equal(modals[0].title, '联系平台客服提现')
   assert.equal(modals[0].content, withdrawCs.WITHDRAW_CS_TIP)
   assert.doesNotMatch(modals[0].content, /\d{8,}|客服微信号/)
-  assert.equal(modals[0].confirmText, '知道了')
+  assert.equal(modals[0].confirmText, undefined) // 12-19 业主:不要「知道了」,主按钮就是联系客服
   assert.equal(modals[0].showCancel, false)
 })
 

@@ -44,6 +44,5 @@
 <cy-sheet show="{{quotaShow}}" title="可提现额度" handle bind:close="closeQuota">
   <view class="an-quota">
     <text class="an-quota__p" wx:for="{{quotaDetail}}" wx:key="*this">{{item}}</text>
-    <view class="an-quota__ok" bindtap="closeQuota" aria-role="button" aria-label="知道了" hover-class="cy-pressed" hover-stay-time="80">知道了</view>
   </view>
 </cy-sheet>

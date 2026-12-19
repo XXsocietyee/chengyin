@@ -24,17 +24,18 @@
 }
 /* CU-C-56/58/M-49:原位校验提示,跟输入框同列 */
 .mh__error { display: block; }
-/* contact:客服会话按钮,与弹窗次按钮同一组 token */
-.mh__contact {
+/* contact:客服会话按钮 = 弹窗主按钮 */
+.mh__editable .mh__contact {
   width: 100%;
   min-height: var(--cy-btn-h);
   margin: 0;
   padding: 0 var(--cy-space-3);
   box-sizing: border-box;
-  border-radius: var(--cy-radius-sm);
-  background: var(--cy-comp-btn-secondary-bg);
-  color: var(--cy-comp-btn-secondary-fg);
-  font-size: var(--cy-font-body);
+  border-radius: var(--cy-radius-lg);
+  background: var(--cy-btn-solid-bg);
+  color: var(--cy-btn-solid-fg);
+  font-size: var(--cy-type-button);
+  font-weight: 700;
   line-height: var(--cy-btn-h);
 }
 .mh__contact::after { border: none; }
