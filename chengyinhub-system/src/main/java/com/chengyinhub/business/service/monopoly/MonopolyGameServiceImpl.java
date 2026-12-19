@@ -119,7 +119,7 @@ public class MonopolyGameServiceImpl implements IMonopolyGameService
             v.put("distanceM", Math.round(d));
             items.add(v);
         }
-        items.sort(Comparator.comparingLong(v -> (Long) v.get("distanceM")));
+        items.sort(Comparator.comparingLong((Map<String, Object> v) -> (Long) v.get("distanceM")));
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("radiusM", Math.round(radius));
         m.put("shops", items);
