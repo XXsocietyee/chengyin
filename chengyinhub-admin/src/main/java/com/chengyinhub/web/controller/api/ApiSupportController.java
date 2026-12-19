@@ -65,7 +65,7 @@ public class ApiSupportController extends BaseController {
         }
         Long cursor = nonNegative(body, "cursor");
         if (cursor == null) {
-            return error("分页游标不合法");
+            return AjaxResult.error(400, "分页游标不合法");
         }
         return success(supportTicketService.listOwnTickets(memberId, cursor));
     }
@@ -85,7 +85,7 @@ public class ApiSupportController extends BaseController {
         Long eventCursor = body != null && body.containsKey("event_cursor") ? nonNegative(body, "event_cursor") : null;
         if (!(no instanceof String) || !TICKET_NO.matcher((String) no).matches() || cursor == null
                 || (body.containsKey("event_cursor") && (eventCursor == null || cursor != 0))) {
-            return error("请求参数不合法");
+            return AjaxResult.error(400, "请求参数不合法");
         }
         Map<String, Object> detail = supportTicketService.ownTicketDetail(memberId, (String) no, cursor, eventCursor);
         if (detail == null) {

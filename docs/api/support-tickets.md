@@ -26,7 +26,7 @@ iOS 调用方（chein-app `origin/native/launch-1217`）：`Core/SupportTicketRe
 {"cursor": 0}
 ```
 
-`cursor` 为 JSON 非负整数；0 = 第一页，否则只返回 `id < cursor` 的工单（keyset，id 倒序）。
+`cursor` 为 JSON 非负整数（否则 `{"code":400}`）；0 = 第一页，否则只返回 `id < cursor` 的工单（keyset，id 倒序）。
 
 响应 `data`：
 

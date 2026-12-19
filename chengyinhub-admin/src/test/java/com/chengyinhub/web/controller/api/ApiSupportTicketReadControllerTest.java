@@ -74,8 +74,8 @@ class ApiSupportTicketReadControllerTest {
     void rejectsNonIntegerCursor() {
         ICmsSupportTicketService s = mock(ICmsSupportTicketService.class);
         when(s.ticketReadEnabled()).thenReturn(true);
-        assertEquals(500, wire(new SignedIn(), s).myTickets(body("cursor", "0")).get(AjaxResult.CODE_TAG));
-        assertEquals(500, wire(new SignedIn(), s).myTickets(body("cursor", -1)).get(AjaxResult.CODE_TAG));
+        assertEquals(400, wire(new SignedIn(), s).myTickets(body("cursor", "0")).get(AjaxResult.CODE_TAG));
+        assertEquals(400, wire(new SignedIn(), s).myTickets(body("cursor", -1)).get(AjaxResult.CODE_TAG));
         verify(s, never()).listOwnTickets(any(), anyLong());
     }
 
@@ -96,9 +96,9 @@ class ApiSupportTicketReadControllerTest {
         AjaxResult r = wire(new SignedIn(), s).myTicketDetail(
                 body("ticket_no", "CK20261219-000001", "cursor", 0, "event_cursor", 5));
         assertEquals(200, r.get(AjaxResult.CODE_TAG));
-        assertEquals(500, wire(new SignedIn(), s).myTicketDetail(
+        assertEquals(400, wire(new SignedIn(), s).myTicketDetail(
                 body("ticket_no", "CK20261219-000001", "cursor", 2, "event_cursor", 5)).get(AjaxResult.CODE_TAG));
-        assertEquals(500, wire(new SignedIn(), s).myTicketDetail(
+        assertEquals(400, wire(new SignedIn(), s).myTicketDetail(
                 body("ticket_no", "bad no!", "cursor", 0)).get(AjaxResult.CODE_TAG));
     }
 }
