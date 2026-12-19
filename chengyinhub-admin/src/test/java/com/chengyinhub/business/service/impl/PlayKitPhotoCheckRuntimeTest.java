@@ -722,6 +722,170 @@ class PlayKitPhotoCheckRuntimeTest {
         verify(attemptMapper, never()).insertPlayAttemptLog(any());
     }
 
+    // ==================== routes16(2026-12-19 真机):按结果分支的拍照站 ====================
+
+    /** 线上 34 个拍照站的形状:outcomeRules v1 + fallback=pass + maxTries=3 + allowSkip。 */
+    private static final String R5_PASS_CONFIG = CHECK_CONFIG.replace("\"fallback\":\"retake\"", "\"fallback\":\"pass\",\"allowSkip\":true")
+            .replaceFirst("}}$", "}" + OUTCOME_RULES + "}");
+    private static final String R5_RETAKE_CONFIG = CHECK_CONFIG.replaceFirst("}}$", "}" + OUTCOME_RULES + "}");
+
+    /* N1:以前第一次没过就 REJECT,整站判没过、通过那句(下一条线索)丢了。机会没用完要留在本站重拍。 */
+    @Test
+    void 结果分支站_没过但还有机会时留在本站重拍_用完后兜底放行并按通过结算() {
+        session = running(R5_PASS_CONFIG);
+        arm();
+        armR5Evidence();
+        modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"没拍到庙门\"}");
+
+        Map<String, Object> first = act("r5-retry-1");
+        assertEquals("RUNNING", first.get("status"), "还有两次机会,不结算:" + first);
+        assertEquals(false, kit(first).get("passed"));
+        assertEquals("RETRY", kit(first).get("verdict"));
+        assertEquals(1, kit(first).get("tries"));
+        assertTrue(decision().isMissingNode(), "没结算就不写 gameplayDecision");
+        assertFalse(first.containsKey("outcomeFeedback"), "还没判出结果,作者的话一个字都不给");
+
+        assertEquals("RUNNING", act("r5-retry-2").get("status"));
+        Map<String, Object> third = act("r5-retry-3");
+        Map<?, ?> kit = kit(third);
+        assertEquals(true, kit.get("passed"), "机会用完 + fallback=pass:兜底放行:" + third);
+        assertEquals("FALLBACK_PASS", kit.get("verdict"));
+        assertEquals(true, kit.get("flagged"));
+        assertEquals(false, kit.get("photoVerified"), "兜底放行不算核验");
+        assertEquals(0, third.get("score"), "兜底放行不发 xp");
+        assertEquals("COMPLETED", third.get("status"));
+        assertEquals("PASS", decision().path("outcome").asText(), "走作者写的「通过之后」");
+        assertEquals("继续", ((Map<?, ?>) third.get("outcomeFeedback")).get("reply"));
+        assertEquals(3, r5EvidenceChecks.size(), "每一次重拍都是新动作,各自核对上传归属,不被上一次的结果卡住");
+    }
+
+    /* K1:全黑照片 / 审核超时第一次就被放行。降级也要等机会用完。 */
+    @Test
+    void 结果分支站_第一次降级不放行_机会用完才兜底放行() {
+        session = running(R5_PASS_CONFIG);
+        arm();
+        armR5Evidence();
+        modelHasNoKey();
+
+        Map<String, Object> first = act("r5-degraded-1");
+        assertEquals(false, kit(first).get("passed"), "第一次降级不能就算过:" + first);
+        assertEquals(true, kit(first).get("degraded"));
+        assertEquals("RUNNING", first.get("status"));
+        assertTrue(decision().isMissingNode());
+
+        act("r5-degraded-2");
+        Map<String, Object> third = act("r5-degraded-3");
+        assertEquals(true, kit(third).get("passed"));
+        assertEquals("FALLBACK_PASS", kit(third).get("verdict"));
+        assertEquals("COMPLETED", third.get("status"));
+        assertEquals("PASS", decision().path("outcome").asText());
+    }
+
+    @Test
+    void 结果分支站_兜底不是pass时机会用完才判没过() {
+        session = running(R5_RETAKE_CONFIG);
+        arm();
+        armR5Evidence();
+        modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"不满足\"}");
+        assertEquals("RUNNING", act("r5-reject-1").get("status"));
+        assertEquals("RUNNING", act("r5-reject-2").get("status"));
+        Map<String, Object> third = act("r5-reject-3");
+        assertEquals("REJECT", kit(third).get("verdict"));
+        assertEquals(false, kit(third).get("passed"));
+        assertEquals("FAILED", third.get("status"));
+        assertEquals("FAIL", decision().path("outcome").asText());
+    }
+
+    @Test
+    void 结果分支站_还有机会时拍过就按通过结算() {
+        session = running(R5_PASS_CONFIG);
+        arm();
+        armR5Evidence();
+        modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"偏了\"}");
+        act("r5-then-pass-1");
+        modelSays("{\"pass\":true,\"confidence\":90,\"reason\":\"拍到了\"}");
+        Map<String, Object> second = act("r5-then-pass-2");
+        assertEquals("PASS", kit(second).get("verdict"));
+        assertEquals("COMPLETED", second.get("status"));
+        assertEquals("PASS", decision().path("outcome").asText());
+    }
+
+    /* K1/N8:作者勾了 allowSkip(fail 文案写着「或跳过」),不拍照也能当场跳过,并摆出作者写的通过那句。 */
+    @Test
+    void 作者允许跳过的拍照站_不拍照当场跳过_0分并摆通过那句() {
+        session = running(R5_PASS_CONFIG);
+        arm();
+        when(attemptMapper.selectByIdempotencyKey(anyString())).thenReturn(null);
+        Map<?, ?> before = kit(service.state(MEMBER_ID, SESSION_ID));
+        assertEquals(true, before.get("allowSkip"));
+        assertEquals(true, before.get("canSkip"), "作者允许:不用先拍失败");
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("game", "photoCheck");
+        Map<String, Object> view = service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "photo-skip-1",
+                "SKIP_SENSOR_STATION", payload);
+        Map<?, ?> kit = kit(view);
+        assertEquals("COMPLETED", view.get("status"), "跳过即走完这一站:" + view);
+        assertEquals(false, kit.get("canSkip"), "跳过之后不再许跳");
+        assertTrue(session.getStateJson().contains("\"skipped\":true"), session.getStateJson());
+        assertEquals(false, kit.get("photoVerified"));
+        assertEquals(0, view.get("score"), "跳过不发 xp");
+        assertEquals(true, view.get("readyForBase"));
+        assertEquals("SKIPPED", decision().path("outcome").asText(), "结算仍是跳过");
+        Map<?, ?> feedback = (Map<?, ?>) view.get("outcomeFeedback");
+        assertEquals("PASS", feedback.get("outcome"), "作者授权的跳过摆通过那句(去路),不是「这一站已跳过」");
+        assertEquals("继续", feedback.get("reply"));
+        assertEquals(true, feedback.get("skipped"));
+        assertTrue(session.getStateJson().contains("\"skipVia\":\"AUTHOR\""), session.getStateJson());
+        verifyNoInteractions(quota);
+        verify(visionService, never()).review(anyLong(), anyString(), anyString());
+        verify(photoIntents, never()).prepare(any());
+    }
+
+    @Test
+    void 作者没允许跳过的拍照站_不能跳() {
+        session = running(R5_RETAKE_CONFIG);
+        arm();
+        when(attemptMapper.selectByIdempotencyKey(anyString())).thenReturn(null);
+        assertEquals(false, kit(service.state(MEMBER_ID, SESSION_ID)).get("canSkip"));
+        assertEquals(false, kit(service.state(MEMBER_ID, SESSION_ID)).get("allowSkip"));
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("game", "photoCheck");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> service.act(MEMBER_ID, SESSION_ID,
+                session.getVersion(), "photo-skip-off", "SKIP_SENSOR_STATION", payload));
+        verify(sessionMapper, never()).updateStateCas(any());
+    }
+
+    /** 拍照只是另一个主玩法之后的证据步时不许跳:跳过会把主玩法一起结算掉。 */
+    @Test
+    void 证据步拍照不能跳过() {
+        session = running(COMBINED_CONFIG.replace("\"mode\":\"RECORD\",", "\"mode\":\"RECORD\",\"allowSkip\":true,"));
+        arm();
+        when(attemptMapper.selectByIdempotencyKey(anyString())).thenReturn(null);
+        assertEquals(false, kit(service.state(MEMBER_ID, SESSION_ID)).get("canSkip"));
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("game", "photoCheck");
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalStateException.class, () -> service.act(MEMBER_ID, SESSION_ID,
+                session.getVersion(), "evidence-skip", "SKIP_SENSOR_STATION", payload));
+    }
+
+    /* 所有路线:审核站(含按结果分支的站)拒了照片处理同意,文字确认「不拍照，继续」照常结算通过。 */
+    @Test
+    void 结果分支审核站_文字确认不拍照继续即按通过结算() {
+        session = running(R5_PASS_CONFIG);
+        arm();
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("textConfirmed", true);
+        when(attemptMapper.selectByIdempotencyKey("r5-text-1")).thenReturn(null);
+        Map<String, Object> view = service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "r5-text-1",
+                "SUBMIT_PHOTO_RECORD", payload);
+        assertEquals("COMPLETED", view.get("status"), "" + view);
+        assertEquals(true, kit(view).get("textConfirmed"));
+        assertEquals(false, kit(view).get("photoVerified"));
+        assertEquals("PASS", decision().path("outcome").asText());
+        verifyNoInteractions(quota);
+    }
+
     private com.fasterxml.jackson.databind.JsonNode decision() {
         try {
             return new com.fasterxml.jackson.databind.ObjectMapper().readTree(session.getStateJson()).path("gameplayDecision");
@@ -752,6 +916,20 @@ class PlayKitPhotoCheckRuntimeTest {
         verify(photoIntents, never()).markApplied(anyLong(), anyString(), anyLong());
         verify(sessionMapper, never()).updateStateCas(any());
         verify(attemptMapper, never()).insertPlayAttemptLog(any());
+    }
+
+    /**
+     * 按结果分支的站交照片前,actPhoto 先在任何事务之外核对上传归属(photoEvidenceVerifier,生产里是 OSS HEAD)。
+     * 单测没有 OSS 环境:换成只记账的核对,并断言每一次提交都真核过(与 AdvancedGameRuntimeServiceImplTest 的 r5 拍照同口径)。
+     */
+    private final java.util.List<String> r5EvidenceChecks = new java.util.ArrayList<>();
+
+    private void armR5Evidence() {
+        ReflectionTestUtils.setField(service, "photoEvidenceVerifier",
+                (java.util.function.BiConsumer<String, Long>) (url, member) -> {
+                    assertEquals(MEMBER_ID, member);
+                    r5EvidenceChecks.add(url);
+                });
     }
 
     private void arm() {

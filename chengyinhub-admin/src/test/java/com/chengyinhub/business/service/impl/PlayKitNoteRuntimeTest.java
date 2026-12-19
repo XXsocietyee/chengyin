@@ -180,6 +180,52 @@ class PlayKitNoteRuntimeTest {
         assertThrows(IllegalArgumentException.class, () -> act(session, "note-off", "留一句"));
     }
 
+    /* routes16 N5:按字数(码点)算,与输入框 maxlength 同口径 —— 39 字 + 一个表情是 40 字,不是 41。 */
+    @Test
+    void 留言字数按码点算_表情算一个字() {
+        GameRuntimeSession session = running(NOTE_CONFIG, "{}");
+        arm(session);
+        when(playNoteMapper.insert(any())).thenReturn(1);
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 39; i++) text.append('字');
+        text.append("\uD83D\uDE00");   // 😀:UTF-16 两个单元,一个字
+        assertEquals(41, text.length());
+        Map<String, Object> view = act(session, "note-emoji", text.toString());
+        assertEquals(true, ((Map<?, ?>) ((Map<?, ?>) view.get("playKit")).get("note")).get("done"));
+
+        GameRuntimeSession other = running(NOTE_CONFIG, "{}");
+        arm(other);
+        assertThrows(IllegalArgumentException.class, () -> act(other, "note-emoji-long", text + "字"), "41 个字仍然超长");
+    }
+
+    /* routes16 N5:留言会展示给后来的玩家,与作品命名同走微信内容安全;拦下不落库。 */
+    @Test
+    void 留言先过内容安全_拦下不落库() {
+        com.chengyinhub.business.service.IWxContentSecurityService security =
+                mock(com.chengyinhub.business.service.IWxContentSecurityService.class);
+        com.chengyinhub.business.mapper.UmsMemberMapper members = mock(com.chengyinhub.business.mapper.UmsMemberMapper.class);
+        com.chengyinhub.business.domain.UmsMember member = new com.chengyinhub.business.domain.UmsMember();
+        member.setWxOpenId("openid-7");
+        when(members.selectUmsMemberById(MEMBER_ID)).thenReturn(member);
+        ReflectionTestUtils.setField(service, "wxContentSecurityService", security);
+        ReflectionTestUtils.setField(service, "umsMemberMapper", members);
+        when(security.checkText("违规的话", "openid-7")).thenReturn("内容含违规信息");
+        when(security.checkText("审不了", "openid-7")).thenReturn(com.chengyinhub.business.service.IWxContentSecurityService.MSG_BUSY);
+
+        GameRuntimeSession session = running(NOTE_CONFIG, "{}");
+        arm(session);
+        IllegalArgumentException blocked = assertThrows(IllegalArgumentException.class, () -> act(session, "note-sec-1", "违规的话"));
+        assertEquals("这句话不能留下，换一句", blocked.getMessage());
+        IllegalArgumentException busy = assertThrows(IllegalArgumentException.class, () -> act(session, "note-sec-2", "审不了"));
+        assertEquals(com.chengyinhub.business.service.IWxContentSecurityService.MSG_BUSY, busy.getMessage(), "审不了不说成违规");
+        verify(playNoteMapper, org.mockito.Mockito.never()).insert(any());
+
+        when(playNoteMapper.insert(any())).thenReturn(1);
+        act(session, "note-sec-3", "天是灰的");
+        verify(security).checkText("天是灰的", "openid-7");
+        verify(playNoteMapper).insert(any());
+    }
+
     // ==================== 脚手架 ====================
 
     private static PlayNote note(Long memberId, String content, long atMs) {

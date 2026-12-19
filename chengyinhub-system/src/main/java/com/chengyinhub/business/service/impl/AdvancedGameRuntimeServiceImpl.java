@@ -2698,6 +2698,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         node.put("lastUrl", imageUrl);
 
         boolean fallbackPass = !r5 && "pass".equals(cfg.path("fallback").asText("retake"));
+        // routes16 N1/K1:按结果分支的站,机会(maxTries,校验器要求 1..10)用完之前一律留在本站重拍
+        boolean triesUsed = tries >= Math.max(1, cfg.path("maxTries").asInt(1));
 
         if (review.isDegraded()) {
             node.put("degraded", true);
@@ -2705,12 +2707,16 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             node.put("flagged", true);
             node.put("lastReason", review.getReason());
             node.put("lastConfidence", 0);
-            if (r5 && "pass".equals(cfg.path("fallback").asText(""))) {
+            if (r5 && "pass".equals(cfg.path("fallback").asText("")) && triesUsed) {
                 /* 2026-11-13 走查:按结果分支的站也要认作者配的 fallback=pass —— 审核通道不可用就放行这一站,
                    记成 FALLBACK_PASS(兜底放行,不是 AI 通过:photoVerified=false ⇒ 奖励封顶、不发本段 xp、不铸卡)。
+                   routes16 K1(2026-12-19 真机):第一次降级(超时/黑图读不出)就放行 = 全黑照片能过;
+                   现在要等机会用完才放行,之前是 DEGRADED(不结算,留在本站重拍)。
                    fallback 为 reject/缺省时仍按下面原口径:机会用完记没过。 */
                 node.put("passed", true);
                 node.put("verdict", "FALLBACK_PASS");
+            } else if (r5 && "pass".equals(cfg.path("fallback").asText(""))) {
+                node.put("passed", false);
             } else if (fallbackPass) {
                 node.put("passed", true);
             } else if (tries >= Math.max(1, cfg.path("maxTries").asInt(1))) {
@@ -2737,7 +2743,19 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             session.setScore(value(session.getScore()) + cfg.path("xp").asInt(0));
             return "CARD".equals(cfg.path("mode").asText("")) ? new CardMintRequest(imageUrl, cfg) : null;
         }
-        if(r5){node.put("passed",false);node.put("verdict","REJECT");return null;}
+        if (r5) {
+            /* routes16 N1(2026-12-19):以前第一次没过就记 REJECT,整站判没过,maxTries 与作者写的「重拍…或跳过」从不生效。
+               机会没用完记 RETRY(不结算,serverGameplayDecision 返回 null,留在本站重拍);
+               用完后 fallback=pass 兜底放行(FALLBACK_PASS,不铸卡、不发 xp),否则才是终局 REJECT。 */
+            node.put("passed", false);
+            if (!triesUsed) node.put("verdict", "RETRY");
+            else if ("pass".equals(cfg.path("fallback").asText(""))) {
+                node.put("passed", true);
+                node.put("flagged", true);
+                node.put("verdict", "FALLBACK_PASS");
+            } else node.put("verdict", "REJECT");
+            return null;
+        }
         if (tries >= cfg.path("maxTries").asInt(1) && fallbackPass) {
             node.put("passed", true);
             node.put("flagged", true);
@@ -2783,11 +2801,23 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         String content = text(payload, "text");
         int maxLength = cfg.path("maxLength").asInt(40);
         if (content.isEmpty()) throw new IllegalArgumentException("先写一句再留下");
-        if (content.length() > maxLength) {
+        // routes16 N5:按字数(码点)算,与输入框 maxlength 同口径 —— 以前 length() 把一个表情算两个字,39 字 + 表情被拒
+        if (content.codePointCount(0, content.length()) > maxLength) {
             throw new IllegalArgumentException("留言不能超过 " + maxLength + " 字");
         }
         if (playNoteMapper == null) throw new IllegalStateException("留言通道不可用");
-        // 审核本轮只做长度 + 预设短句两道,机审不接(契约 §2.4,待裁决)
+        /* routes16 N5(2026-12-19):留言会展示给后来的玩家(showPrevious),是 UGC,与作品命名(submitDiyName)
+           同走微信内容安全 msgSecCheck;返回非 null 即拦截(含审不了时 fail-close)。
+           生产里 wxContentSecurityService 是必注入的;手工拼装的单测没注入时跳过这一道。 */
+        if (wxContentSecurityService != null) {
+            com.chengyinhub.business.domain.UmsMember member =
+                    umsMemberMapper == null ? null : umsMemberMapper.selectUmsMemberById(memberId);
+            String blocked = wxContentSecurityService.checkText(content, member == null ? null : member.getWxOpenId());
+            if (StringUtils.isNotBlank(blocked)) {
+                throw new IllegalArgumentException(IWxContentSecurityService.isDetectionUnavailable(blocked)
+                        ? blocked : "这句话不能留下，换一句");
+            }
+        }
 
         PlayNote note = new PlayNote();
         note.setTopicId(session.getTopicId());
@@ -3292,6 +3322,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
+            putText(value, "lastFeedback", st);
             List<String> lastOrder = new ArrayList<>();
             for (JsonNode one : st.path("lastOrder")) lastOrder.add(one.asText(""));
             value.put("lastOrder", lastOrder);
@@ -3324,6 +3356,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
+            putText(value, "lastFeedback", st);
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("match", value);
         }
@@ -3353,6 +3387,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("finished", st.path("finished").asBoolean(false));
             value.put("passed", st.path("passed").asBoolean(false));
             value.put("lastCorrect", st.path("lastCorrect").asBoolean(false));
+            // routes16 K5:答错还能重来时作者写的 fail.reply(判定写进 lastFeedback),没写不下发
+            putText(value, "lastFeedback", st);
             putExperienceMetadata(value, cfg, actorMemberId, false);
             kit.put("classify", value);
         }
@@ -3551,6 +3587,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             value.put("minConfidence", cfg.path("minConfidence").asInt(60));
             value.put("maxTries", cfg.path("maxTries").asInt(0));
             value.put("fallback", cfg.path("fallback").asText("retake"));
+            // routes16 K1/N8:作者允许不拍照跳过;canSkip 只在拍照是唯一主玩法且还没拍过/跳过时为真。
+            // 不另投 skipped:跳过即本局 COMPLETED,客户端照完成态演(object-card-config-contract 三表全等)
+            value.put("allowSkip", cfg.path("allowSkip").asBoolean(false));
+            value.put("canSkip", AdvancedActionJudgement.canSkip(config, state, "photoCheck", actorMemberId));
             /* 拍物成卡(立体藏品卡契约 §2.4):这三个键必须投影 —— 漏一个,组件收到空值、
                静默退回普通拍照审核,不报错也不打日志。putText 只写非空,所以老模板(mode 空)
                的回包与今天逐字相同。cardStyle 的默认值由客户端兜(foil),两边口径一致。 */
@@ -4028,6 +4068,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     static Map<String, Object> authoredOutcomeFeedback(JsonNode config, JsonNode state) {
         if (config == null || !config.path("outcomeRules").isObject()) return null;
         String outcome = state == null ? "" : state.path("gameplayDecision").path("outcome").asText("");
+        /* routes16 K2(2026-12-19 真机):作者允许跳过的站(罗盘 / 拍照……)跳过后,以前只显示「这一站已跳过」,
+           作者写在「通过之后」里的去路(如「顺着罗盘往南走三十来步…」)从没出现。作者授权的跳过照通过那句摆,
+           带 skipped 标记;结算仍是 SKIPPED(0 分、不发这一段 xp),这里只换展示的话。 */
+        boolean authorSkip = "SKIPPED".equals(outcome) && authorSkipped(state);
+        if (authorSkip) outcome = "PASS";
         if (!"PASS".equals(outcome) && !"FAIL".equals(outcome)) return null;
         JsonNode row = config.path("outcomeRules").path("PASS".equals(outcome) ? "pass" : "fail");
         String reply = row.path("reply").isTextual() ? row.path("reply").asText().trim() : "";
@@ -4038,7 +4083,14 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         value.put("outcome", outcome);
         value.put("reply", reply);
         value.put("images", images);
+        if (authorSkip) value.put("skipped", true);
         return value;
+    }
+
+    /** 被跳过的那一段是凭作者授权(skipVia=AUTHOR)跳的。 */
+    private static boolean authorSkipped(JsonNode state) {
+        String game = AdvancedActionJudgement.skippedSensorSection(state);
+        return game != null && "AUTHOR".equals(state.path(game).path("skipVia").asText(""));
     }
 
     private ObjectNode checkView(GameRuntimeSession session,ObjectNode state,Long memberId) {

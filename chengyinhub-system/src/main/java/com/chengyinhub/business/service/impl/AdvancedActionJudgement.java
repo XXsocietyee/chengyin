@@ -178,6 +178,13 @@ public final class AdvancedActionJudgement {
                 : com.chengyinhub.business.service.support.AnswerNormalizer::equivalent;
     }
 
+    /**
+     * routes16 K1/N8(2026-12-19):拍照站作者勾了 allowSkip(fail 文案写着「或跳过」)时,
+     * 不拍照也能走 SKIP_SENSOR_STATION 跳过。只认作者授权(AUTHOR),不进队长放行 / 自玩两次失败那套,
+     * 也只在拍照本身就是这一站唯一主玩法时可跳(作证据步时跳过会把主玩法一起结算掉)。
+     */
+    static final String AUTHOR_SKIP_PHOTO = "photoCheck";
+
     /** 本人连续读取失败几次后才许跳过 */
     static final int SKIP_AFTER_FAILED_READS = 2;
     /** 失败次数只为跨过门槛,封顶免得刷成大数 */
@@ -312,7 +319,8 @@ public final class AdvancedActionJudgement {
         if (enabled(config.get("profile"))
                 && !state.path("profile").path("done").asBoolean(false)) return false;
         if (enabled(config.get("photoCheck"))
-                && !state.path("photoCheck").path("passed").asBoolean(false)) return false;
+                && !state.path("photoCheck").path("passed").asBoolean(false)
+                && !state.path("photoCheck").path("skipped").asBoolean(false)) return false;
         if (enabled(config.get("note"))
                 && !state.path("note").path("done").asBoolean(false)) return false;
         if (enabled(config.get("typeIn"))
@@ -394,7 +402,8 @@ public final class AdvancedActionJudgement {
         else if ("DRAW".equals(action)) { kit = "random"; passed = state.path("draws").size() >= config.path(kit).path("drawCount").asInt() ? Boolean.TRUE : null; }
         if("SUBMIT_CHECK".equals(action)){kit="check";passed=state.path("check").path("success").asBoolean();}
         if ("SUBMIT_ALBUM".equals(action)) passed=state.path("album").path("done").asBoolean()?Boolean.TRUE:null;
-        if ("SUBMIT_PHOTO_CHECK".equals(action))passed="PASS".equals(state.path("photoCheck").path("verdict").asText())||degradedFallbackPass(state)?Boolean.TRUE:"REJECT".equals(state.path("photoCheck").path("verdict").asText())?Boolean.FALSE:null;
+        // routes16 N1:RETRY / DEGRADED(还有机会)不结算;机会用完的 FALLBACK_PASS(降级或没达标,作者配 fallback=pass)按通过结算
+        if ("SUBMIT_PHOTO_CHECK".equals(action))passed="PASS".equals(state.path("photoCheck").path("verdict").asText())||fallbackPassed(state)?Boolean.TRUE:"REJECT".equals(state.path("photoCheck").path("verdict").asText())?Boolean.FALSE:null;
         if ("SUBMIT_PHOTO_RECORD".equals(action)) passed="RECORDED".equals(state.path("photoCheck").path("verdict").asText())?Boolean.TRUE:null;
         if ("SUBMIT_PROFILE".equals(action)) passed=state.path("profile").path("done").asBoolean()?Boolean.TRUE:null;
         if ("SUBMIT_NOTE".equals(action)) passed=state.path("note").path("done").asBoolean()?Boolean.TRUE:null;
@@ -483,6 +492,12 @@ public final class AdvancedActionJudgement {
     private static boolean degradedFallbackPass(JsonNode state) {
         JsonNode photo = state.path("photoCheck");
         return "FALLBACK_PASS".equals(photo.path("verdict").asText("")) && photo.path("degraded").asBoolean(false);
+    }
+
+    /** 兜底放行已落成 passed=true(降级或次数用完没达标,作者配 fallback=pass):按结果分支的站结算成通过,走作者写的「通过之后」。 */
+    private static boolean fallbackPassed(JsonNode state) {
+        JsonNode photo = state.path("photoCheck");
+        return "FALLBACK_PASS".equals(photo.path("verdict").asText("")) && photo.path("passed").asBoolean(false);
     }
 
     private static Boolean flag(ObjectNode state, String kit, String field) {
@@ -1001,6 +1016,7 @@ public final class AdvancedActionJudgement {
         node.put("lastCorrect", correct);
         ArrayNode lastOrder = node.putArray("lastOrder");
         for (String id : order) lastOrder.add(id);
+        putFailReply(config, node, correct);
         if (correct) {
             node.put("finished", true);
             node.put("passed", true);
@@ -1014,6 +1030,17 @@ public final class AdvancedActionJudgement {
             node.put("passed", false);
         }
         return null;
+    }
+
+    /**
+     * routes16 K5(2026-12-19):排序 / 连线 / 分类答错还能重来时,以前什么都不回,作者写在
+     * outcomeRules.fail.reply 里的那句(哪里不对)从没到过玩家。与 submitMixer 同口径:
+     * 答错写 lastFeedback = fail.reply(作者没写就不写),答对清掉。
+     */
+    static void putFailReply(JsonNode config, ObjectNode node, boolean correct) {
+        String reply = correct ? "" : config.path("outcomeRules").path("fail").path("reply").asText("").trim();
+        if (reply.isEmpty()) node.remove("lastFeedback");
+        else node.put("lastFeedback", reply);
     }
 
     /**
@@ -1109,6 +1136,7 @@ public final class AdvancedActionJudgement {
 
         node.put("attempts", node.path("attempts").asInt(0) + 1);
         node.put("lastCorrect", correct);
+        putFailReply(config, node, correct);
         if (correct) {
             node.put("finished", true);
             node.put("passed", true);
@@ -1168,6 +1196,7 @@ public final class AdvancedActionJudgement {
 
         node.put("attempts", node.path("attempts").asInt(0) + 1);
         node.put("lastCorrect", correct);
+        putFailReply(config, node, correct);
         if (correct) {
             node.put("finished", true);
             node.put("passed", true);
@@ -1624,6 +1653,11 @@ public final class AdvancedActionJudgement {
     private static String skippableSection(JsonNode config, Map<String, Object> payload) {
         Object raw = payload == null ? null : payload.get("game");
         String game = raw == null ? "" : String.valueOf(raw).trim();
+        if (AUTHOR_SKIP_PHOTO.equals(game)) {
+            if (!enabled(config.get(game))) throw new IllegalArgumentException("本站没有这个玩法");
+            if (!photoSkipAuthored(config)) throw new IllegalStateException("这一站不允许跳过");
+            return game;
+        }
         if (!SKIPPABLE_SENSOR_SECTIONS.contains(game)) throw new IllegalArgumentException("这一项不支持跳过");
         if (!enabled(config.get(game))) throw new IllegalArgumentException("本站没有这个玩法");
         return game;
@@ -1637,6 +1671,7 @@ public final class AdvancedActionJudgement {
     /** 本人能否跳过:作者勾了「允许跳过」或队长现场放行了本人,且本人已连续读取失败够次数。 */
     static String skipGrant(JsonNode config, JsonNode state, String game, Long memberId) {
         if (memberId == null) return null;
+        if (AUTHOR_SKIP_PHOTO.equals(game)) return photoSkipAuthored(config) ? "AUTHOR" : null;
         if (config.path(game).path("allowSkip").asBoolean(false)) return "AUTHOR";
         if (state.path(game).path("releasedFor").has(String.valueOf(memberId))) return "LEADER";
         // 第十一轮 h5:自玩通行证没有队长能放行,读不出方向两次后本人可跳(0 分、不发这一段 xp),不困在这一站。
@@ -1644,14 +1679,24 @@ public final class AdvancedActionJudgement {
     }
 
     static boolean canSkip(JsonNode config, JsonNode state, String game, Long memberId) {
-        return !sensorSectionFinished(state, game)
-                && skipGrant(config, state, game, memberId) != null
-                && failedReads(state, game, memberId) >= SKIP_AFTER_FAILED_READS;
+        if (sensorSectionFinished(state, game)) return false;
+        String grant = skipGrant(config, state, game, memberId);
+        // routes16 K2:作者已允许跳过就当场能跳 —— 以前也要先读失败两次,真机上「已经看到它了」要点三下
+        if ("AUTHOR".equals(grant)) return true;
+        return grant != null && failedReads(state, game, memberId) >= SKIP_AFTER_FAILED_READS;
+    }
+
+    /** 拍照站可跳:作者勾了 allowSkip,且拍照就是这一站的主玩法(不是另一个主玩法之后的证据步)。 */
+    static boolean photoSkipAuthored(JsonNode config) {
+        return config != null && enabled(config.get(AUTHOR_SKIP_PHOTO))
+                && config.path(AUTHOR_SKIP_PHOTO).path("allowSkip").asBoolean(false)
+                && !com.chengyinhub.business.service.support.GameplayOutcomeRules.isEvidenceStep(config, AUTHOR_SKIP_PHOTO);
     }
 
     /** 被跳过的那一段(没有 = null) */
     static String skippedSensorSection(JsonNode state) {
         for (String game : SKIPPABLE_SENSOR_SECTIONS) if (state.path(game).path("skipped").asBoolean(false)) return game;
+        if (state.path(AUTHOR_SKIP_PHOTO).path("skipped").asBoolean(false)) return AUTHOR_SKIP_PHOTO;
         return null;
     }
 
@@ -1663,6 +1708,7 @@ public final class AdvancedActionJudgement {
         JsonNode node = state.path(game);
         if (node.path("done").asBoolean(false) || node.path("skipped").asBoolean(false)) return true;
         if ("steps".equals(game)) return node.path("reached").asBoolean(false);
+        if (AUTHOR_SKIP_PHOTO.equals(game)) return node.path("passed").asBoolean(false);
         return !"compass".equals(game) && node.path("submitted").asBoolean(false);
     }
 
@@ -1700,10 +1746,11 @@ public final class AdvancedActionJudgement {
             if (node.path("skipped").asBoolean(false)) return;   // 重放:已经跳过了
             throw new IllegalStateException("这一站已经完成了");
         }
-        if (failedReads(state, game, memberId) < SKIP_AFTER_FAILED_READS) {
+        String grant = skipGrant(config, state, game, memberId);
+        // routes16 K2:作者允许跳过的站不再要求先读失败两次;队长放行 / 自玩仍按两次门槛
+        if (!"AUTHOR".equals(grant) && failedReads(state, game, memberId) < SKIP_AFTER_FAILED_READS) {
             throw new IllegalStateException("读取失败两次后才能跳过这一站");
         }
-        String grant = skipGrant(config, state, game, memberId);
         if (grant == null) throw new IllegalStateException("这一站不允许跳过");
         node.put("done", true);
         node.put("skipped", true);
