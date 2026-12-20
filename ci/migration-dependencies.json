@@ -2,6 +2,10 @@
   "schemaVersion": 1,
   "dependencies": {
     "studio_crew": [],
+    "studio_publisher": [],
+    "studio_retest": [],
+    "studio_signal_report": [],
+    "studio_submission": [],
     "studio_journey": ["studio_release_stage"],
     "studio_revision": ["studio_submission"],
     "studio_metrics_snapshot": [],

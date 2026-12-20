@@ -72,7 +72,7 @@ class StudioTrialMapperMySqlIT {
         assertEquals(1, session.getMapper(StudioSubmissionMapper.class).insert(11L, id.toString(),
                 UUID.randomUUID().toString(), UUID.randomUUID().toString(), 1, document, digest, UUID.randomUUID().toString()));
         assertThrows(ServiceException.class, () -> service.result(11, id));
-        tx.execute(t -> judge.decide(21, new StudioSubmissionReviewService.Decision(
+        tx.execute(t -> judge.decide(21L, new StudioSubmissionReviewService.Decision(
                 id.toString(), digest, UUID.randomUUID().toString(), "APPROVED", null)));
         assertEquals("NONE", service.result(11, id).stage());
         assertThrows(ServiceException.class, () -> service.result(12, id));
