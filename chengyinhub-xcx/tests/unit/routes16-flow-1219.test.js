@@ -203,7 +203,7 @@ test('F-R4 站点卡、弹层玩法、老任务页都有返回守卫:站点卡�
 })
 
 test('F-R4 构建号:app.js onLaunch 装完更新管理器后打印一行固定字面量(console 门禁只许固定标签)', () => {
-  assert.match(read('app.js'), /onLaunch\(e\) \{\n    installUpdateManager\(this, wx\);\n    console\.info\('\[build\] 1\.06z22'\);/)
+  assert.match(read('app.js'), /onLaunch\(e\) \{\n    installUpdateManager\(this, wx\);\n    console\.info\('\[build\] 1\.06z[0-9]+'\);/)
 })
 
 // ---- 五轮 ----
