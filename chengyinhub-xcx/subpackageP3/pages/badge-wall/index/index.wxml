@@ -65,7 +65,7 @@
     retry="{{wallAuthRequired ? '登录' : '重试'}}" bind:retry="retryWall" />
 
   <!-- 详情 veil + sheet(无图勋章点开的兜底详情);外观照玩家场景弹窗 cy-scene-sheet(标题行只放标题与叉) -->
-  <cover-view class="bw-veil {{sheetOn ? 'on' : ''}}" bindtap="closeSheet" catchtouchmove="noop" hover-class="cy-pressed" hover-stay-time="80"></cover-view>
+  <cover-view class="bw-veil {{sheetOn ? 'on' : ''}}" hidden="{{!sheetOn && !veilOut}}" bindtap="closeSheet" catchtouchmove="noop" hover-class="cy-pressed" hover-stay-time="80"></cover-view>
   <cover-view class="bw-sheet {{sheetOn ? 'on' : ''}}">
     <cover-view class="bw-sh-hd">
       <cover-view class="bw-sh-name">{{sheet.name}}</cover-view>

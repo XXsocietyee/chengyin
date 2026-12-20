@@ -320,6 +320,7 @@ Page({
     if (this.data.reducedMotion !== reducedMotion) this.setData({ reducedMotion }); this._navigating = false; // 返回时兜底清跳转锁
     this._startKenBurns();
     if (this.data.selfPlayCheckoutShow) this._fillCheckoutProfile(); // 从参与人信息/个人资料回来(R11 j3 F8)
+    if (!this._unknownPolling) this._recheckPayment(); // z23
     this._later(100, () => this.calculateScreenHeights());
   },
 

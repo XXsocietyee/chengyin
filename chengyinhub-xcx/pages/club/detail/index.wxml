@@ -775,6 +775,7 @@
             <view class="member-info" catchtap="goMemberProfile" data-member-id="{{item.memberId}}" aria-role="button" hover-class="cy-pressed" hover-stay-time="80">
               <view class="member-name">{{item.nickname || '城瘾玩家'}}<text wx:if="{{item.isOwner}}" class="member-owner">主理人</text><text wx:elif="{{item.role == 1}}" class="member-admin">管理员</text></view>
               <view class="member-meta"><text wx:if="{{item.levelId != null && item.levelId > 0}}">Lv.{{item.levelId}} · </text><text>公开资料</text><cy-icon class="member-meta-arrow" name="arrow-right" size="20" /><text wx:if="{{item.isOwner}}"> · 创建俱乐部</text><text wx:elif="{{item.joinTime}}"> · 加入 {{item.joinTime}}</text></view>
+              <view wx:if="{{item.joinMessage}}" class="member-meta">申请留言：{{item.joinMessage}}</view>
             </view>
             <view class="member-actions" wx:if="{{item.memberId != club.memberId && (club.isOwner || club.viewerIsAdmin || canManageRoles || canManageMembers)}}">
               <view class="member-role-btn" wx:if="{{club.isOwner || canManageRoles}}" catchtap="goMemberRoles" data-member-id="{{item.memberId}}" aria-role="button" aria-label="管理 {{item.nickname || '该成员'}} 的权限" hover-class="cy-pressed" hover-stay-time="80">权限</view>
@@ -1087,4 +1088,5 @@
 <cy-danger-confirm id="dcPost" bind:confirm="onConfirmDeletePost" />
 <cy-danger-confirm id="dcComment" bind:confirm="onConfirmDeleteComment" />
 <cy-danger-confirm id="dcQuit" bind:confirm="onConfirmQuit" bind:alt="onQuitAlt" />
+<cy-danger-confirm id="dcMember" bind:confirm="onConfirmRemoveMember" />
 

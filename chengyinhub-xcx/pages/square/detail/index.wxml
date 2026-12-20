@@ -179,7 +179,7 @@
 
   <!--新加评论-->
   <view class="comment-submit-feedback" wx:if="{{commentSubmitError}}">
-    <cy-inline-error kind="{{commentSubmitErrorKind}}" title="{{commentSubmitError}}" action="重试" bind:action="retryCommentSubmit" />
+    <cy-inline-error kind="{{commentSubmitErrorKind}}" title="{{commentSubmitError}}" action="{{commentSubmitErrorKind == 'refused' ? '' : '重试'}}" bind:action="retryCommentSubmit" />
   </view>
   <view class="david_kong"></view>
   <view class="david_npl" wx:if="{{popShow==false}}">
@@ -209,7 +209,7 @@
 
   <!-- 评论弹窗 -->
   <cy-sheet inset show="{{popShow}}" title="回复评论" bind:close="popClose">
-    <cy-inline-error wx:if="{{replySubmitError}}" kind="{{replySubmitErrorKind}}" title="{{replySubmitError}}" action="重试" bind:action="retryReplySubmit" />
+    <cy-inline-error wx:if="{{replySubmitError}}" kind="{{replySubmitErrorKind}}" title="{{replySubmitError}}" action="{{replySubmitErrorKind == 'refused' ? '' : '重试'}}" bind:action="retryReplySubmit" />
     <view class="reply-sheet__info flex-cb">
       <view class="user flex-ac">
         <image lazy-load="true" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" />

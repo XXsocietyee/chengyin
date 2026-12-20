@@ -43,7 +43,8 @@ function hasCoords(poi) {
 
 function normalizePoi(poi) {
   poi = poi || {};
-  return { name: poi.name, address: poi.address, longitude: poi.longitude, latitude: poi.latitude };
+  var a = poi.address;
+  return { name: poi.name, address: a && a.replace ? a.replace(/^(\S{2,4}?市)\1/, '$1') : a, longitude: poi.longitude, latitude: poi.latitude };
 }
 
 // 位置权限被拒时的“去设置”引导(原各页重复的 showLocationPermissionGuide)。

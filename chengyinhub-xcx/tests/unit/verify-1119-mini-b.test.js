@@ -81,13 +81,11 @@ test('MC-021:合作中心列表非空时刷新失败轻提示,不再无声', () 
   assert.equal((js.match(/this\._toastRefreshFailed\('events'\)/g) || []).length, 2)
 })
 
-test('MC-029:俱乐部详情切后台/卸载时冲刷待发的移出成员请求,且只发一次', () => {
+test('MC-029 → z22:移出成员改为先确认,切后台/卸载不再有待发的移出请求', () => {
   const js = read('pages/club/detail/index.js')
-  assert.match(js, /onHide\(\) \{[^\n]*const pending = this\._pendingRemoval; this\._pendingRemoval = null; if \(typeof pending === 'function'\) pending\(\);/)
-  assert.match(js, /onUnload\(\) \{[^\n]*if \(typeof pendingRemoval === 'function'\) pendingRemoval\(\);/)
+  assert.doesNotMatch(js, /_pendingRemoval/)
   const rm = js.slice(js.indexOf('  removeMember(e) {'), js.indexOf('  _doRemoveMember('))
-  assert.match(rm, /if \(done\) return;\s*done = true;/)
-  assert.match(rm, /onUndo\(\) \{ done = true;/)
+  assert.match(rm, /dc\.open\('club\.member\.remove'/)
 })
 
 test('MC-024:商家首页章节回退名不再拼原始编号', () => {

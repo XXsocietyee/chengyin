@@ -34,6 +34,7 @@
   <!-- ===== 开场屏(四步之前,Figma G0) ===== -->
   <view class="intro {{morphing ? 'intro--out' : 'cy-rise-in'}}"
         wx:if="{{bootstrapState === 'ready' && submitState !== 'success' && (introMode || morphing)}}">
+    <image class="cc-hero" src="../images/club_apply_hero.jpg" mode="aspectFill" aria-hidden="true" />
     <view class="intro__title">建一个俱乐部</view>
     <view class="intro-cta"><cy-btn variant="primary" accessibilityLabel="开始创建" bindtap="startForm">开始创建</cy-btn></view>
   </view>

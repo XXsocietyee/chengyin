@@ -69,6 +69,8 @@ module.exports = async function submitProgress(env) {
   try {
     check();
     if (!owner) throw { code: 401, msg: '请先登录' };
+    const closed = f => f.file_url || f.longitude || f.latitude || f.address;
+    if (closed(input)) throw { code: 409, msg: '请先移除暂未开放的附件或地点，内容已保留' };
     try { ctx = wxApi.getStorageSync(intent.storageKey(scope, owner)); }
     catch (_) { throw { code: 507, msg: '上次提交记录无法读取，未继续提交' }; }
     let rejected = false, comparisonInput = null;
@@ -78,12 +80,12 @@ module.exports = async function submitProgress(env) {
       if (String(ctx.memberId) !== owner || !intent.isIntentKey(ctx.key) || !ctx.input) throw { code: 409, msg: '原提交来源不一致，请先确认' };
       comparisonInput = clone(ctx.input);
       if (createdDraft && !input.id) delete comparisonInput.id;
-      // r16 B19/Q10: another post's intent never blocks this one; it moves to :previous
+      // r16 B19/Q10: other post's intent never blocks; -> :previous
       const otherPost = String(ctx.input.id || '') !== String(input.id || '')
         && !(createdDraft && (!input.id || String(input.id) === String(ctx.draftId)));
       const otherNewPost = !rejected && !input.id && !ctx.input.id && JSON.stringify(comparisonInput) !== JSON.stringify(input)
         && (!env.form.request_id || env.form.request_id !== ctx.wireKey);
-      if (otherPost || otherNewPost) {
+      if (otherPost || otherNewPost || ctx.status === 'prepared' && !ctx.acked && !ctx.draftId && !ctx.createWasSent && !Object.keys(ctx.registrations || {}).length) {
         intent.discard(wxApi, scope, owner, ctx.key);
         let left; try { left = wxApi.getStorageSync(intent.storageKey(scope, owner)); } catch (_) { left = true; }
         if (left) throw { code: 507, msg: '上次提交记录未能清理，未继续提交' };
@@ -118,7 +120,7 @@ module.exports = async function submitProgress(env) {
       freshPartial = false;
     }
     const form = ctx.input;
-    if (form.file_url || form.longitude || form.latitude || form.address) throw { code: 409, msg: '请先移除暂未开放的附件或地点，内容已保留' };
+    if (closed(form)) throw { code: 409, msg: '请先移除暂未开放的附件或地点，内容已保留' };
     if (ctx.patchBody) {
       const latest = await read(form.id);
       if (latest.post.version === ctx.patchBody.expectedVersion + 1 && same(latest, ctx.patchBody)) {
@@ -137,7 +139,7 @@ module.exports = async function submitProgress(env) {
         let document; try { document = JSON.parse(guideline.content_json); } catch (_) { document = guideline.contentJson || guideline.content_json; }
         if (!guideline.id || !document || !Array.isArray(document.rules) || !document.rules.length
           || document.rules.some(rule => !rule || typeof rule.title !== 'string' || !rule.title.trim())) throw { code: 503, msg: '社区规范不完整，暂不能提交' };
-        // r16 B13: ask once per guideline version
+        // r16 B13: once per version
         let seen = ''; try { seen = String(wxApi.getStorageSync(GUIDELINE_SEEN_PREFIX + owner) || ''); } catch (_) {}
         if (seen !== String(guideline.id)) {
           await modal({ title: guideline.title || '社区规范', content: (guideline.summary || '') + '\n' + document.rules.map((r, i) => (i + 1) + '. ' + r.title).join('\n'), confirmText: '同意发布' }, task);
@@ -205,7 +207,7 @@ module.exports = async function submitProgress(env) {
     }
     if (!ctx.draftId) {
       if (ctx.createWasSent) {
-        // r16 Q10: page by nextCursor (hasMore may be absent)
+        // r16 Q10: page by nextCursor
         const matches = [];
         let cursor = null, complete = false;
         for (let n = 0; n < 20 && !complete; n++) {

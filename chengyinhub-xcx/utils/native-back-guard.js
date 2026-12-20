@@ -37,7 +37,7 @@ function setGuard(vm, on, cb) {
 }
 
 // 1.06 真机(安卓 vConsole 实录「<page-container>: Only one instance can exist」后整页点不动):
-// 换顶时先撤旧守卫,等渲染层回执后再挂新守卫,同一时刻最多一个 page-container
+// 换顶先撤旧守卫,回执后再等一拍(z23)才挂新的
 let syncSeq = 0
 function sync() {
   const seq = ++syncSeq
@@ -48,7 +48,7 @@ function sync() {
   const arm = () => { if (seq === syncSeq && want && stack.indexOf(want) >= 0) setGuard(want, true) }
   if (!off.length) { arm(); return }
   let left = off.length
-  off.forEach((vm) => setGuard(vm, false, () => { left -= 1; if (!left) arm() }))
+  off.forEach((vm) => setGuard(vm, false, () => { left -= 1; if (!left) setTimeout(arm, LEAVE_SETTLE_MS) }))
 }
 
 function register(vm) {

@@ -141,14 +141,13 @@ test('④ toast.undo:没宿主时直接提交并给普通提示', () => {
   assert.deepEqual(native, ['已取消置顶'])
 })
 
-test('④ 三个可撤销动作都走 toast.undo,请求只在 onCommit 里', () => {
+test('④ 取消置顶/删草稿走 toast.undo,请求只在 onCommit 里;移出成员改为先确认(z22)', () => {
   const detail = read('pages/club/detail/index.js')
+  // z22(2026-12-20)业主要求:移出成员与其它危险动作一样先走三段式确认,不再是提示条撤销
   const rm = detail.slice(detail.indexOf('  removeMember(e) {'), detail.indexOf('  _doRemoveMember('))
-  assert.match(rm, /cyToast\.undo\(/)
-  assert.doesNotMatch(rm, /remove-member/, '撤销窗口内不许发请求')
-  assert.match(rm, /onCommit: commit,/)
-  assert.match(rm, /const commit = \(\) => \{[\s\S]*?that\._doRemoveMember\(memberId\);/, 'MC-029:提交只发一次,切后台也能冲刷')
-  assert.doesNotMatch(read('pages/club/detail/index.wxml'), /id="dcMember"/)
+  assert.doesNotMatch(rm, /cyToast\.undo\(|remove-member/, '确认前不发请求、不走撤销条')
+  assert.match(rm, /dc\.open\('club\.member\.remove'/)
+  assert.match(read('pages/club/detail/index.wxml'), /<cy-danger-confirm id="dcMember" bind:confirm="onConfirmRemoveMember" \/>/)
 
   // 2026-11-24 L10-039:俱乐部 tab 的成员管理面板从未能打开,removeClubMember 随之删除;移出成员只在俱乐部详情
   assert.doesNotMatch(read('pages/talent/list/index.js'), /removeClubMember|remove-member/)

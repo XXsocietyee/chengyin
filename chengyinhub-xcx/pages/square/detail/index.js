@@ -254,7 +254,7 @@ Page({
         } else {
           that.setData({
             commentSubmitError: app.getRequestErrorMessage(res, '评论失败，请稍后重试'),
-            commentSubmitErrorKind: 'data'
+            commentSubmitErrorKind: res.code == 403 ? 'refused' : 'data'
           });
           that._restorePendingComment();
         }
@@ -334,7 +334,7 @@ Page({
         } else {
           that.setData({
             replySubmitError: app.getRequestErrorMessage(res, '回复失败，请稍后重试'),
-            replySubmitErrorKind: 'data'
+            replySubmitErrorKind: res.code == 403 ? 'refused' : 'data'
           });
           that._restorePendingComment();
         }

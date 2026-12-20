@@ -29,7 +29,8 @@ test('编辑器:票种区有「亲子票」模板按钮,亲子票才出年龄段
   assert.match(wxml, /data-field="childAgeMax"/)
   const js = read('pages/publish/fabu/index.js')
   assert.match(js, /Object\.assign\(ticketData, familyTicket\.familyFields\(et\)\)/)
-  assert.match(js, /return familyTicket\.familyBlockReason\(et\);/)
+  // z22:缺项改为全部列出,亲子构成仍是票种拦截原因之一
+  assert.match(js, /familyTicket\.familyBlockReason\(et\)\]\)\.filter\(Boolean\)/)
 })
 
 test('承接方权益卡:PERK 档有「接受亲子票」开关与儿童份说明,随入驻一起提交', () => {

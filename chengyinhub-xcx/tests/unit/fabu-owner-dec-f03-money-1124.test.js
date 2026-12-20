@@ -101,7 +101,7 @@ test('L03-006 城市定向:打开编辑器不填票价 → 保存被拦、栏内
   assert.equal(page.data.canSaveTicket, false)
   page.onSaveTicketDisabledTap()
   assert.equal(page.data.ticketPriceError, '请填写票价')
-  assert.equal(toasts.at(-1), '请填写票价')
+  assert.equal(toasts.at(-1), '还差：请填写票价', 'z22:置灰点按列出全部缺项')
   page.saveTicket()
   assert.equal(page.data.formData.tickets.length, 0, '空价票没有被当成 0 元存进列表')
 

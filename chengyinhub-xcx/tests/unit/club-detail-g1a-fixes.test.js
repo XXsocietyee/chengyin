@@ -471,7 +471,8 @@ test('CU-C-89 承接阶段的文案不点名单个项目', () => {
 test('CU-C-91 成员行的加入时间不留裸横杠,主理人说的是创建俱乐部', () => {
   const wxml = readDetailWxml();
   assert.doesNotMatch(wxml, /joinTime \|\| '-'/, '空时间印成「-」看起来像加载失败');
-  const ownerRows = wxml.split('\n').filter((row) => row.indexOf('member-meta') >= 0);
+  // z22(e):「申请留言」行也用 member-meta 样式,但不是加入时间行
+  const ownerRows = wxml.split('\n').filter((row) => row.indexOf('member-meta') >= 0 && row.indexOf('item.joinMessage') < 0);
   assert.ok(ownerRows.length >= 2, '概览与管理弹窗各有一行成员信息');
   ownerRows.forEach((row) => {
     assert.match(row, /wx:if="\{\{item\.isOwner\}\}"> · 创建俱乐部</, '主理人的身份要说明，不留空白');

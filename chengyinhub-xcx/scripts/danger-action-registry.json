@@ -47,8 +47,8 @@
       "endpoint": "/api/club/remove-member",
       "file": "pages/club/detail/index.js",
       "irreversible": true,
-      "guard": "undo",
-      "reason": "对方可以重新申请,但成员身份与加入时间不保留;2026-10-23 业主定改为提示条撤销:请求在 4 秒撤销窗口过后才发,撤销 = 请求没发"
+      "confirmKey": "club.member.remove",
+      "reason": "对方可以重新申请,但成员身份与加入时间不保留;z22(2026-12-20)业主要求与其它危险动作一样先确认,替代 2026-10-23 的提示条撤销"
     },
     {
       "endpoint": "/api/merchant/aftercare/respond",

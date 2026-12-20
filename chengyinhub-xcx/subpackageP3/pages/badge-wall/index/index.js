@@ -251,6 +251,7 @@ Page({
     if (this._ringTimer) clearTimeout(this._ringTimer);
     if (this._flyTimer) clearTimeout(this._flyTimer);
     if (this._focusTimer) clearTimeout(this._focusTimer);
+    clearTimeout(this._veilT);
     this._loadRequestId = (this._loadRequestId || 0) + 1;
   },
 
@@ -391,20 +392,22 @@ Page({
     this.setData({
       sheetOn: true,
       sheet: {
-        style: b.style || 'glow', iconUrl: b.iconUrl || '', rarity: b.rarity || 0, pinId: pinIdOf(b), glyph: b.glyph || '', monogram: b.monogram || '', monoTone: b.monoTone || 0, locked: !!b.locked,
+        style: b.style || 'glow', iconUrl: b.iconUrl || '', rarity: b.rarity || 0, pinId: pinIdOf(b), glyph: b.glyph || '', locked: !!b.locked,
         name: b.name,
         rarZh: b.tierZh || meta.zh,
         rarColor: b.rarity === 4 ? 'var(--cy-color-status-danger)' : meta.css,
         desc: b.desc || '',
         time: b.locked ? '未点亮' : (b.time || '—'),
-        source: b.source || '',
         cond: b.cond || ''
       }
     });
   },
   closeSheet() {
     if (!this.data.sheetOn) return;
-    this.setData({ sheetOn: false });
+    // z23:cover-view 不认 pointer-events,收起后遮罩要真隐藏,否则 z-index 40 挡住整页点击
+    this.setData({ sheetOn: false, veilOut: true });
+    clearTimeout(this._veilT);
+    this._veilT = setTimeout(() => this.setData({ veilOut: false }), 250);
   },
 
   /** x-fix2 M-2:单枚图片加载失败(地址签不出 / 404)只把这一枚降级,不报整页错 */

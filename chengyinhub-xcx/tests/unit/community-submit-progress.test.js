@@ -300,3 +300,27 @@ for (const stable of [true,false]) test('unknown media registration reuses exact
   assert.deepEqual(replay.data,original);assert.deepEqual(b.calls.find(c=>c.url.endsWith('/posts')&&c.method==='POST').data.mediaIds,[12]);
   assert.equal(b.calls.some(c=>/uploadOSS/.test(c.url)),false);
 });
+
+// z22(真机 p73s/p75s):带地点被拒后,删掉地点再发不能再弹「先确认上次提交」并重放带地点的原稿
+test('z22: a closed-feature refusal stores no intent; removing the location then publishes the current draft', async () => {
+  const h = harness();
+  const refused = await h.request({ ...form, address: '上海市黄浦区人民大道185号', longitude: 121.47, latitude: 31.23 });
+  assert.equal(refused.code, 409);
+  assert.match(refused.msg, /暂未开放的附件或地点/);
+  assert.equal(intentSize(h.store), 0, 'nothing pending after a client-side refusal');
+  assert.equal(h.calls.length, 0, 'nothing was sent');
+  const ok = await h.request(form);
+  assert.equal(ok.code, 200);
+  assert.ok(!h.dialogs.some(d => d.title === '先确认上次提交'), 'no stale-confirm dialog');
+  assert.equal(h.calls.find(c => c.method === 'POST' && c.url === '/api/v1/community/posts').data.body, form.contents);
+});
+
+test('z22: a prepared intent that never sent anything does not block a later different post', async () => {
+  const h = harness({ failBeforeWrite: 'GET /api/v1/community/guidelines/active' });
+  const first = await h.request({ ...form, contents: '第一次' });
+  assert.notEqual(first.code, 200);
+  const ok = await h.request({ ...form, contents: '改过的正文' });
+  assert.equal(ok.code, 200);
+  assert.ok(!h.dialogs.some(d => d.title === '先确认上次提交'));
+  assert.equal(h.calls.find(c => c.method === 'POST' && c.url === '/api/v1/community/posts').data.body, '改过的正文');
+});
