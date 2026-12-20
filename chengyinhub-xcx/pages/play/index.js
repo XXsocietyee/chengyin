@@ -539,7 +539,7 @@ Page({
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事;开头的【★★ 电影剧情 · …】营销标签在两处 setData 里剥掉(routes16 二轮)
-    seatTiles: [], storyGate: false, storyUnlocked: 0, storyTotal: 0, feText: feVisit.viewText(), storyOffline: false, storyExpired: false, visitBusyId: null, packOpen: false, packShake: false, packBurst: false,
+    seatTiles: [], storyGate: false, storyUnlocked: 0, storyTotal: 0, feText: feVisit.viewText(), storyOffline: false, storyExpired: false, visitBusyId: null, packOpen: false, dealFly: 0, dealLand: 0, packShake: false, packBurst: false,
     // 点卡 hero 层:show 挂节点,open 驱动过渡(先 show 再下一帧 open,过渡才有起点)
     hero: { show: false, open: false, node: null, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false },
     // 店铺分身对话(自由探索卡片详情 → 点店铺卡)。started 一旦为真,居中的大字问候让位给消息流。
@@ -1636,17 +1636,11 @@ Page({
     if (d.packOpen) return;
     if (!(d.packShake || d.packDim || d.packTear || d.packBurst || d.packSink
           || d.packGrab || d.packSnap || d.packTorn || d.tearPct > 0 || d.headIn)) return;
-    const cleared = d.seatTiles.map((t) => {
-      const rest = Object.assign({}, t);
-      delete rest.fly;
-      delete rest.land;
-      return rest;
-    });
     this.setData({
       packShake: false, packDim: false, packTear: false, packBurst: false,
       packSink: false, packGrab: false, packSnap: false, packTorn: false, headIn: false,
       tearPct: 0, tearSealStyle: '', tearMouthStyle: '',
-      blastRays: [], blastShards: [], seatTiles: cleared,
+      blastRays: [], blastShards: [], dealFly: 0, dealLand: 0,
     });
     this._tearActive = false;
     this._dragMoved = false;
@@ -1695,8 +1689,8 @@ Page({
 
     this._packTimers.push(setTimeout(() => {
       this._dealTiles();
-      this.setData({ headIn: true });          // 通行证头跟第一张卡一起出来
-      this.setData({ packSink: true });   // 爆完立刻自由落体坠出画面,把屏幕正中让给卡片
+      // 通行证头跟第一张卡一起出来;爆完立刻自由落体坠出画面,把屏幕正中让给卡片(z25 两次 setData 合一)
+      this.setData({ headIn: true, packSink: true });
       // 最后一张落地之后才置 packOpen:它同时是「包已移除」和「兜底 is-dealt」,
       // 早置会把还在飞的卡强行拍到落点。
       const n = this.data.seatTiles.length || 1;
@@ -1786,14 +1780,12 @@ Page({
     return schedule;
   },
 
-  /** 只翻第 i 张卡的某个动画标志位。
-   *  ⚠️ 刻意整表重建、而不是 setData({['seatTiles[i].flag']: true}):
-   *  动态 setData 键让 UI-GATE-0 的 U4 无法静态核对顶层字段消费,而那道棘轮
-   *  (u4Dynamic ≤ 65)只减不增 —— 新增一条就是给别人留一笔还不掉的债。
-   *  这里最多 6 个小对象,整表重建的开销可以忽略。 */
+  /** 发牌是按下标顺序逐张的 ⇒ 第 i 张起飞/落地 = 计数推进到 i+1。
+   *  z25(官方 setData 性能指引「只传发生变化的数据」):原来每拍整表重建 seatTiles(6 张 × 2 拍 = 12 次整表),
+   *  现在每拍只传一个数字;WXML 用 index < dealFly / dealLand 判类名。 */
   _markTile(i, flag) {
-    const nextTiles = this.data.seatTiles.map((t, idx) => (idx === i ? { ...t, [flag]: true } : t));
-    this.setData({ seatTiles: nextTiles });
+    if (flag === 'fly') { if (i + 1 > this.data.dealFly) this.setData({ dealFly: i + 1 }); }
+    else if (i + 1 > this.data.dealLand) this.setData({ dealLand: i + 1 });
   },
 
   /** 已核销环:等分**间断条**,一家一条,核销一家亮一条。
@@ -2740,7 +2732,7 @@ Page({
     if (!node || this.data.hero.show) return;
     const tile = (this.data.seatTiles || [])[idx];
     // 发牌播放中不开:此刻量到的是半空中的矩形
-    if (tile && tile.fly && !tile.land && !this.data.packOpen) return;
+    if (tile && idx < this.data.dealFly && !(idx < this.data.dealLand) && !this.data.packOpen) return;
     const that = this;
     wx.createSelectorQuery().selectAll('.fx-tile').boundingClientRect().exec((r) => {
       const from = r && r[0] && r[0][idx];

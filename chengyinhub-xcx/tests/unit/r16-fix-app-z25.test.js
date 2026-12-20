@@ -45,3 +45,16 @@ test('z25(g) order detail shows 优惠 from discount_amount between 票价 and �
   assert.ok(card.indexOf('showDiscount') < card.indexOf('showPointPay'));
   assert.match(read('subpackageMember/components/cy/scene-member-order-detail/index.js'), /showDiscount: Number\(info\.discountAmount\) > 0,/);
 });
+
+test('z25(b) real-name section follows the ticket being edited, not the unsaved unpriced default ticket', () => {
+  const js = read('pages/publish/fabu/index.js');
+  const fn = js.slice(js.indexOf('  syncIdentityReady() {'), js.indexOf('  _identityReady() {'));
+  assert.match(fn, /const fd = this\.data\.formData, et = this\.data\.showTicketEditor && this\.data\.editingTicket;/);
+  assert.match(fn, /if \(et\) \{ if \(et\.editIndex >= 0\) tickets\[et\.editIndex\] = et; else tickets\.push\(et\); \}/);
+  assert.match(fn, /publisherIdentity\.topicRequiresIdentity\(et \? Object\.assign\(\{\}, fd, \{ tickets \}\) : fd\)/);
+  assert.match(js, /'editingTicket\.price': value, ticketPriceError: '' \}, \(\) => \{ this\.refreshTicketSaveState\(\); this\.syncIdentityReady\(\); \}\)/);
+  assert.match(js, /showTicketEditor: false, canSaveTicket: false \}, \(\) => this\.syncIdentityReady\(\)\)/);
+  // publish gate still uses the saved form (same fail-closed rule as the server)
+  const ready = js.slice(js.indexOf('  _identityReady() {'), js.indexOf('  onIdentityFieldInput('));
+  assert.match(ready, /topicRequiresIdentity\(this\.data\.formData\)/);
+});

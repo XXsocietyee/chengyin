@@ -27,8 +27,10 @@ Page({
     if (this._hidden || this._unloaded || this._profileLoginPending) return;
     const epoch = this._profileEpoch || 0, owner = session.memberId(app), token = authorization();
     this._profileLoginPending = true;
-    // 2026-11-14：我的显式登录先显示原隐私弹窗，缓存同意也不跳过这一步。
-    const consent = new Promise(resolve => { this._profileConsentResolve = resolve; this.showPrivacyGate(); });
+    // z25 Q46(业主):启动时已同意当前版本(usage-consent 同一版本号)就不在登录时再问;没同意过才弹原隐私弹窗。
+    const usage = app.getUsageConsent && app.getUsageConsent();
+    const consent = usage && typeof usage.granted === 'function' && usage.granted() ? Promise.resolve(true)
+      : new Promise(resolve => { this._profileConsentResolve = resolve; this.showPrivacyGate(); });
     return consent.then(agreed => {
       if (!agreed) return;
       if (this._hidden || this._unloaded || epoch !== (this._profileEpoch || 0)

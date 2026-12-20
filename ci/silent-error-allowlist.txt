@@ -110,6 +110,7 @@ chengyinhub-xcx/pages/club/detail/index.js 6  # 2026-09-10 设置弹窗五处 + 
 chengyinhub-xcx/pages/club/detail/index.js 1  # 2026-10-22 W10a:期次空原因读取失败落中性空态「暂时无法确认原因」+ 重新加载,有页内承接,通用 toast 会双弹(2026-10-27 P-14:俱乐部活动月历整体删除,月历场次那一处随之撤掉,2→1)
 chengyinhub-xcx/pages/club/detail/index.js 1  # 2026-10-22 业主「入会欢迎语」:设置 → 开放设置里保存欢迎语失败(含送检拒绝 / 迁移未落库)落 openSettingErrorKey=welcomeNote,由该行下的 cy-inline-error 带原因与「重试」承接;通用 toast 会双弹
 chengyinhub-xcx/pages/club/detail/index.js 1  # 2026-10-30 帖文第三轮 头像「+」关注:先把同作者帖子的「+」收起,失败回滚角标并用 cyToast 原样显示后端提示(网络失败写「网络错误，请重试」);通用 toast 会双弹
+chengyinhub-xcx/pages/club/detail/index.js 2  # 2026-12-19 r16 B28(2de42e95)退出俱乐部「只关掉群聊提醒」:/api/im/conversations 找本俱乐部群会话、/api/im/mute 设免打扰;两步的非 200(原样显示后端 msg)与网络失败都由 onQuitAlt 的 done() 精确 cyToast 收尾并释放 _muteBusy,通用 toast 会双弹
 chengyinhub-xcx/utils/post-feed-actions.js 2  # 2026-10-30 帖文第三轮 发现页点赞与「+」关注:先改卡面,业务失败或网络失败都回滚卡面并由页面传入的 toast 原样显示后端提示;请求层通用 toast 会双弹
 chengyinhub-xcx/pages/club/event-ops/index.js 11  # 2026-08-25 活动运营:权限/系列/名册/取消状态失败落 errorText / seriesError / rosterError / cancellationError,写操作落当前表单错误;通用 toast 会双弹(2026-09-10 补记:场次取消提交与取消后的独立状态回读是两处,册子只记了一处)
 chengyinhub-xcx/pages/club/governance/index.js 4  # 2026-08-25 治理页:权限、案件、成员与封禁失败统一落页面 errorText 状态并可重试;通用 toast 会双弹

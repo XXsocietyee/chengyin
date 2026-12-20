@@ -67,11 +67,16 @@ test('normal host login is single-flight and refusal retains guest entry', async
   assert.equal(h.page.data.profileMounts.length, 1); assert.equal(h.requests.length, 0)
   assert.equal(JSON.stringify(h.page.data).includes('Bearer new'), false)
 })
-test('cached consent still shows the My privacy step; hide before agreement cannot authenticate', async () => {
+test('without current-version consent the My privacy step shows; hide before agreement cannot authenticate', async () => {
   const h=host();h.page.onShow();h.page.loginToRead();
   assert.equal(h.page.data.privacyGateShow,true);assert.equal(h.logins.length,0);
   h.page.onHide();h.page.onPrivacyGateSettled({detail:{event:'agree'}});await flush();
   assert.equal(h.logins.length,0);assert.equal(h.page.data.profileMounts.length,0);
+});
+test('z25 Q46: consent already given at launch (same version) is not asked again at login', async () => {
+  const h=host();h.app.getUsageConsent=()=>({ensure:()=>Promise.resolve(),granted:()=>true});
+  h.page.onShow();h.page.loginToRead();await flush();
+  assert.equal(h.page.data.privacyGateShow,false,'no second privacy sheet');assert.equal(h.logins.length,1,'goes straight to login');
 });
 test('host hide/unload and old account login completions cannot mount a stale profile', async () => {
   for (const end of ['onHide', 'onUnload']) {
