@@ -24,6 +24,7 @@
   flex-direction: column;
   box-sizing: border-box;
   overflow-y: var(--gkb-ov, auto);
+  min-height: var(--gkb-minh, auto);
   -webkit-overflow-scrolling: touch;
   padding: var(--gkb-pad, var(--pk-top, 208rpx) 42rpx calc(168rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px;真机 1219 R2:底边让出右下角圆形播放钮(50rpx + 92rpx + 26rpx),最后一行反馈滚得上来 */
   border-radius: var(--gkb-r, 0);
@@ -146,7 +147,7 @@
 /* 结果行入场 = 原型 .gres{animation:gkIn .4s both}:.4s ease,上移 12px + 6px 糊 + 淡入(复用 pk-in,变量换值,不加关键帧)。
    填充只要 backwards:pk-in 默认 both,末帧 opacity:1 会一直压着同一节点上的 .gres--fade,判错那行就不会在 2.2s 淡掉,
    2.7s 直接消失(FEEDBACK 1210,Chromium 实测)。末帧值与静态值相同,换成 backwards 落定时没有跳变。 */
-.gres.pk-in, .gk-res.pk-in { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; } /* ds-ok 原型 gkIn 12px / 6px */
+.gres.pk-in, .gk-res.pk-in { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; animation-name: var(--gres-an, pk-in); } /* ds-ok 原型 gkIn 12px / 6px;--gres-an 由台面 st--sky 给 none */
 .gres__t {
   max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
   margin: 4rpx 16rpx 12rpx;
