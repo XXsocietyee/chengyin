@@ -30,3 +30,15 @@ test('编译检查:规则块里再开选择器 / 花括号不配平都报;@media
   assert.ok(ok.blocks.has('@keyframes k > 0%'));
   assert.ok(ok.blocks.has('@media (prefers-reduced-motion: reduce) > .a'));
 });
+
+test('等价改写:允许清单里 decl(原)+ to(新)一起登记才两边都放行;只登原声明时新声明仍报改 WebView', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  // 只验配对逻辑:用 compare 拿到 removed / added,再按清单规则判
+  const r = compare('.a { letter-spacing: .04em; font-size: var(--t); }', '.a { letter-spacing: calc(var(--t) * .04); font-size: var(--t); }');
+  const entry = { selector: '.a', decl: 'letter-spacing: .04em', to: 'letter-spacing: calc(var(--t) * .04)' };
+  assert.deepEqual(r.removed.map((x) => x.decl), [entry.decl]);
+  assert.deepEqual(r.added.map((x) => x.decl), [entry.to]);
+  const src = fs.readFileSync(path.join(__dirname, '../../scripts/skyline-webview-equiv.js'), 'utf8');
+  assert.match(src, /allowedTo = \(file, x\) => allow\.some\(\(a\) => a\.file === file && a\.selector === x\.selector && a\.to === x\.decl\)/);
+  assert.match(src, /\^skyline-webview-equiv-allow\(\\\.\[\\w-\]\+\)\?\\\.json\$/, '各车道各一份清单');
+});

@@ -7,7 +7,8 @@
  *      带门的选择器只在 Skyline 生效,随便加;
  *   ③ 编译检查:花括号配平;普通规则块里不能再开选择器(只有 @media / @supports / @keyframes 等能嵌套)。
  * 用法:node scripts/skyline-webview-equiv.js [--base <ref>] [files…](不给文件 = 与基线相比改过的全部 .wxss)
- * 允许清单:scripts/skyline-webview-equiv-allow.json = [{ file, selector, decl, reason }](decl 写「prop: value」,与本工具输出一致)
+ * 允许清单:scripts/skyline-webview-equiv-allow.json = [{ file, selector, decl, to?, reason }](decl / to 写「prop: value」,与本工具输出一致;
+ *   等价改写写 to = 新声明,两边一起放行;纯新增(无门选择器)写 decl = 新声明)
  * 零依赖,只用 git 读基线。 */
 const fs = require('fs');
 const path = require('path');
@@ -74,9 +75,9 @@ function changedFiles(ref) {
 }
 
 function loadAllow() {
-  const p = path.join(__dirname, 'skyline-webview-equiv-allow.json');
-  if (!fs.existsSync(p)) return [];
-  const list = JSON.parse(fs.readFileSync(p, 'utf8'));
+  // 各车道各一份,免得合并冲突:skyline-webview-equiv-allow.json + skyline-webview-equiv-allow.<lane>.json
+  const files = fs.readdirSync(__dirname).filter((f) => /^skyline-webview-equiv-allow(\.[\w-]+)?\.json$/.test(f));
+  const list = [].concat(...files.map((f) => JSON.parse(fs.readFileSync(path.join(__dirname, f), 'utf8'))));
   list.forEach((a, i) => { if (!a.file || !a.selector || !a.decl || !String(a.reason || '').trim()) throw new Error('允许清单第 ' + i + ' 条缺 file / selector / decl / reason'); });
   return list;
 }
@@ -103,7 +104,9 @@ function main() {
   const bi = args.indexOf('--base'); if (bi >= 0) { ref = args[bi + 1]; args.splice(bi, 2); }
   const files = args.length ? args : changedFiles(ref);
   const allow = loadAllow();
+  // decl = 被删 / 被改的原声明;to = 同值替换后的新声明(等价改写时两边一起登记,只登一边仍报)
   const allowed = (file, x) => allow.some((a) => a.file === file && a.selector === x.selector && a.decl === x.decl);
+  const allowedTo = (file, x) => allow.some((a) => a.file === file && a.selector === x.selector && a.to === x.decl);
   let bad = 0; let ok = 0; const used = new Set();
   for (const rel of files) {
     const abs = path.join(ROOT, rel);
@@ -112,7 +115,7 @@ function main() {
     const issues = [];
     r.errors.forEach((e) => issues.push('编译:' + e));
     r.removed.forEach((x) => { if (allowed(rel, x)) { used.add(rel + '|' + x.selector + '|' + x.decl); ok++; } else issues.push(`删了「${x.selector} { ${x.decl} }」`); });
-    r.added.forEach((x) => { if (allowed(rel, x)) { used.add(rel + '|' + x.selector + '|' + x.decl); ok++; } else issues.push(`无 Skyline 门的选择器新增 / 改写「${x.selector} { ${x.decl} }」(会改 WebView)`); });
+    r.added.forEach((x) => { if (allowedTo(rel, x) || allowed(rel, x)) { used.add(rel + '|' + x.selector + '|' + x.decl); ok++; } else issues.push(`无 Skyline 门的选择器新增 / 改写「${x.selector} { ${x.decl} }」(会改 WebView)`); });
     if (issues.length) { bad += issues.length; console.log(`✗ ${rel}`); issues.forEach((t) => console.log('    ' + t)); }
     else console.log(`✓ ${rel}`);
   }
