@@ -6,7 +6,7 @@
  *   setData ≤ 20 次/秒、单次 ≤ 256KB;WXML 节点 < 1000、深度 < 30、子节点 ≤ 60;
  *   图片像素面积 ≤ 显示面积 × dpr²;同域并发图片请求 ≤ 6;滚动回调里不 setData;不用连续 setData 驱动动画。
  * 运行时才知道的(真实节点数、每秒 setData 次数)见 fix-reports/perf-trace.md 的真机步骤。
- * 用法:node scripts/perf-audit-play.js [--json]
+ * 用法:node scripts/perf-audit-play.js [--json] [--chapters DIR](DIR = 章节块流导出 <topicId>.json,如 artifacts/routes16-1219/chapters)
  */
 const fs = require('fs');
 const path = require('path');
@@ -49,6 +49,25 @@ function routeFly() {
   return rows;
 }
 
+/** 正文:读到最后一章时 chapterPrior(前几章全铺)+ 当前章 的节点数与 setData 体积(真实构建函数 story-continuous.chapterItems,全部站视作已完成) */
+function story(dir) {
+  const SC = require(path.join(ROOT, 'pages/play/utils/story-continuous.js'));
+  const PER = { text: 2, image: 3, divider: 2, stopdone: 2 + 17 };   // index.wxml:.chprior__w/.chprior__p 外层 + 内容;完成卡 nxdBody 模板 17 个元素
+  const rows = [];
+  for (const f of fs.readdirSync(dir).filter((x) => /^\d+\.json$/.test(x)).sort()) {
+    const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const chs = (j.chapters || []).map((c) => ({ id: c.chapter_id, blocks: c.blocks || [] }));
+    const nodes = []; chs.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node') nodes.push({ nodeId: b.nodeId || b.node_id || b.key, done: true, name: '站', result: '完成' }); }));
+    chs.forEach((c) => c.blocks.forEach((b) => { if (b.type === 'node' && !b.nodeId) b.nodeId = b.node_id || b.key; }));
+    let items = []; const per = [];
+    for (const c of chs) { let it = []; try { it = SC.chapterItems(c, nodes, {}, {}); } catch (e) { it = []; } per.push(it.length); items = items.concat(it); }
+    const nodesN = items.reduce((a, it) => a + (PER[it.kind] || 3), 0) + chs.length * 3;
+    const imgs = items.filter((it) => it.kind === 'image').length;
+    rows.push({ id: f.replace('.json', ''), chapters: chs.length, items: items.length, imgs, nodes: nodesN, priorKB: +(Buffer.byteLength(JSON.stringify(items)) / KB).toFixed(1), perChapter: per.join('/') });
+  }
+  return rows;
+}
+
 function main() {
   const play = wxmlStats(read('pages/play/index.wxml'));
   const fly = wxmlStats(read('pages/play/components/route-fly/index.wxml'));
@@ -70,11 +89,18 @@ function main() {
   findings.push({ rule: '不用连续 setData 驱动动画', where: 'route-fly 相机 / 标记', value: /this\._animate\(t0\)/.test(read('pages/play/components/route-fly/index.js')) ? 'this.animate 关键帧(视图层插值)' : '逐帧 setData', pass: true });
   findings.push({ rule: '图片像素 ≤ 显示 × dpr²', where: '飞越底图', value: rf.map((r) => r.img).filter((v, i, a) => a.indexOf(v) === i).slice(0, 4).join(', ') + '…(平面显示 ≈ W×H×1.25 布局 px)', pass: rf.every((r) => r.imgMP <= 4.3) });
   findings.push({ rule: '同域并发图片 ≤ 6', where: '正文证据图', value: 'lazy-load + 离屏两屏外卸载(第六轮);一屏内同时可见通常 ≤ 3', pass: true });
-  if (process.argv.includes('--json')) { console.log(JSON.stringify({ play, fly, routes: rf, findings }, null, 1)); return; }
+  const ci = process.argv.indexOf('--chapters'); const st = ci > 0 ? story(process.argv[ci + 1]) : [];
+  if (st.length) {
+    const mx = st.reduce((a, r) => (r.nodes > a.nodes ? r : a), st[0]); const mk = st.reduce((a, r) => (r.priorKB > a.priorKB ? r : a), st[0]);
+    findings.push({ rule: 'WXML 节点 < 1000', where: '正文读到最后一章(前几章全铺 + 当前章,只算正文层;页面外壳 / 背景 / HUD 另计)', value: 'max ' + mx.nodes + '(' + mx.id + ')/ median ' + st.map((r) => r.nodes).sort((a, b) => a - b)[st.length >> 1], pass: mx.nodes < 1000 });
+    findings.push({ rule: 'setData 单次 ≤ 256KB', where: 'chapterPrior 一次下发(_syncPrior)', value: 'max ' + mk.priorKB + 'KB(' + mk.id + ')', pass: mk.priorKB <= 256 });
+  }
+  if (process.argv.includes('--json')) { console.log(JSON.stringify({ play, fly, routes: rf, story: st, findings }, null, 1)); return; }
   console.log('| 阈值 | 位置 | 数值 | 结论 |\n|---|---|---|---|');
   for (const f of findings) console.log('| ' + f.rule + ' | ' + f.where + ' | ' + f.value + ' | ' + (f.pass ? '通过' : '**超**') + ' |');
   console.log('\n| 路线 | 路径点 | 段 | 平面节点 | layout KB | segs KB | 底图 | 视频 |\n|---|---|---|---|---|---|---|---|');
   for (const r of rf) console.log('| ' + [r.id, r.path, r.segs, r.nodes, r.layoutKB, r.segsKB, r.img, r.video ? '有' : '-'].join(' | ') + ' |');
+  if (st.length) { console.log('\n| 路线 | 章 | 正文项(各章) | 图 | 正文节点(估) | chapterPrior KB |\n|---|---|---|---|---|---|'); for (const r of st) console.log('| ' + [r.id, r.chapters, r.items + '(' + r.perChapter + ')', r.imgs, r.nodes, r.priorKB].join(' | ') + ' |'); }
 }
 
 main();
