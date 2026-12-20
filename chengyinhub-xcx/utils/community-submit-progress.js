@@ -137,7 +137,7 @@ module.exports = async function submitProgress(env) {
         let document; try { document = JSON.parse(guideline.content_json); } catch (_) { document = guideline.contentJson || guideline.content_json; }
         if (!guideline.id || !document || !Array.isArray(document.rules) || !document.rules.length
           || document.rules.some(rule => !rule || typeof rule.title !== 'string' || !rule.title.trim())) throw { code: 503, msg: '社区规范不完整，暂不能提交' };
-        // r16 B13: ask once per guideline version
+        // r16 B13: once per version
         let seen = ''; try { seen = String(wxApi.getStorageSync(GUIDELINE_SEEN_PREFIX + owner) || ''); } catch (_) {}
         if (seen !== String(guideline.id)) {
           await modal({ title: guideline.title || '社区规范', content: (guideline.summary || '') + '\n' + document.rules.map((r, i) => (i + 1) + '. ' + r.title).join('\n'), confirmText: '同意发布' }, task);
@@ -205,7 +205,7 @@ module.exports = async function submitProgress(env) {
     }
     if (!ctx.draftId) {
       if (ctx.createWasSent) {
-        // r16 Q10: page by nextCursor (hasMore may be absent)
+        // r16 Q10: page by nextCursor
         const matches = [];
         let cursor = null, complete = false;
         for (let n = 0; n < 20 && !complete; n++) {

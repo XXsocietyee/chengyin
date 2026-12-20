@@ -1473,6 +1473,8 @@ Page({
       [on(d.storyPreviewPop), () => this.closeStoryPreviewPop()],
       [!!d.storySheet, () => this.closeStorySheet()],
       [on(d.storyEditor), () => this.closeStoryEditor()],
+      // z22:票种编辑器是页内展开块,原来不在表里 ⇒ 物理返回直接离开编辑器,这张票填到一半的内容静默丢失
+      [!!d.showTicketEditor, () => this._closeTicketEditorGuarded()],
     ];
     return rows.filter((row) => row[0]).map((row) => ({ close: row[1], selfGuarded: !!row[2] }));
   },
@@ -5660,7 +5662,7 @@ Page({
           childAgeMax: ticket.childAgeMax == null ? '' : ticket.childAgeMax
         },
         ticketPriceError: ''
-      }, () => { this.refreshTicketSaveState(); this._revealTicketEditor(); });
+      }, () => { this._ticketEditorBase = JSON.stringify(this.data.editingTicket); this.refreshTicketSaveState(); this._revealTicketEditor(); });
     } else {
       this.setData({
         showTicketEditor: true,
@@ -5689,7 +5691,7 @@ Page({
           childAgeMax: ''
         },
         ticketPriceError: ''
-      }, () => { this.refreshTicketSaveState(); this._revealTicketEditor(); });
+      }, () => { this._ticketEditorBase = JSON.stringify(this.data.editingTicket); this.refreshTicketSaveState(); this._revealTicketEditor(); });
     }
   },
 
@@ -5728,6 +5730,12 @@ Page({
   closeTicketEditor() {
     this.setData({ showTicketEditor: false, canSaveTicket: false });
   },
+  // 返回键关票种编辑器:改过没保存先问,没改直接关
+  _closeTicketEditorGuarded() {
+    if (JSON.stringify(this.data.editingTicket) === this._ticketEditorBase) { this.closeTicketEditor(); return; }
+    modal.show({ title: '这张票还没保存', content: '返回会丢掉这张票的修改。', confirmText: '放弃修改', cancelText: '继续编辑',
+      success: (r) => { if (r.confirm) this.closeTicketEditor(); } });
+  },
 
   refreshTicketSaveState() {
     const canSaveTicket = !this._ticketSaveBlockReason();
@@ -5737,17 +5745,15 @@ Page({
   // 一张票填没填全的唯一判据(保存票种的可用态、发布确认页的「已配置 N 种票单」都用它)。
   // CU-C-168:之前「已配置」只数数组长度,一张集合时间/地点全空的默认票既能以缺项身份
   // 出现在「还差什么」里,又能同时被算进「自动检查已通过」—— 同一张空票既红又绿。
-  _ticketBlockReason(ticket) {
+  // z22:全部缺项按原顺序列出(名称 → 时间 → 集合地点 → 票价 → 亲子构成),第一条即原来的拦截原因
+  _ticketBlockReasons(ticket) {
     const et = ticket || {};
-    if (!(et.name || '').trim()) return '请填写票种名称';
-    const issue = cityOrientationScheduleIssues(et)[0]
-      || freeExplorationValidityScheduleIssues(et)[0] || freeExplorationSaleScheduleIssues(et)[0];
-    if (issue) return issue.message;
-    if (Number(et.mode) === 1 && !nonEmpty(et.meetingPoint)) return '请选择集合地点';
-    const priceReason = this._ticketPriceReason(et);
-    if (priceReason) return priceReason;
-    return familyTicket.familyBlockReason(et);
+    return [!(et.name || '').trim() && '请填写票种名称'].concat(cityOrientationScheduleIssues(et),
+      freeExplorationValidityScheduleIssues(et), freeExplorationSaleScheduleIssues(et)).map((x) => (x && x.message) || x)
+      .concat([Number(et.mode) === 1 && !nonEmpty(et.meetingPoint) && '请选择集合地点', this._ticketPriceReason(et),
+        familyTicket.familyBlockReason(et)]).filter(Boolean);
   },
+  _ticketBlockReason(ticket) { return this._ticketBlockReasons(ticket)[0] || ''; },
 
   // 票价这一栏的拦截原因('' = 没问题)。只有自由探索能开售前定价(留空);城市定向空价必须补上。
   // L03-050:填了的价与活动发布同一套检查(数字、最多两位小数、不超过 99999.99),'.' 不会变成 0。
@@ -5767,12 +5773,16 @@ Page({
   },
 
   // 置灰的「保存票种」被点 → 报同一条原因,别静默按不动。
+  // z22:列出全部缺项(名称 / 时间 / 集合地点 / 票价 / 亲子构成 / 库存),不再只报第一条
   onSaveTicketDisabledTap() {
     const reason = this._ticketSaveBlockReason();
     if (!reason) return;
+    const et = this.data.editingTicket || {};
+    const priceReason = this._ticketPriceReason(et);
     // 票价的问题报在票价栏内(与活动发布一致),其余照旧弹提示
-    if (reason === this._ticketPriceReason(this.data.editingTicket)) this.setData({ ticketPriceError: reason });
-    cyToast(reason);
+    if (priceReason) this.setData({ ticketPriceError: priceReason });
+    const all = this._ticketBlockReasons(et);
+    cyToast('还差：' + (all.indexOf(reason) < 0 ? [reason].concat(all) : all).join('；'));
   },
 
   // 保存票种（新增 or 覆盖）
@@ -7843,7 +7853,11 @@ Page({
 
     // L03-060(业主 2026-11-24 默认 A):改过和没改过的票按同一份字段清单上送(_ticketPayload),
     // 不再把编辑回填带来的 totalInventory 等服务端字段原样透传;服务端库存只读 totalStock。
-    const formattedTickets = this.data.formData.tickets.map(ticket => ({
+    // z22:草稿不要求票种填完。从没存过云端(无 id)、城市定向又没定价的票不随草稿上送 ——
+    // 后端票价 @NotNull 会让整份草稿 400;已存过的票(有 id)照常上送,避免更新时被当成删除。
+    const draftTickets = draft && productType === 1
+      ? this.data.formData.tickets.filter(t => t.id || !(t.price === '' || t.price == null)) : this.data.formData.tickets;
+    const formattedTickets = draftTickets.map(ticket => ({
       ...this._ticketPayload(ticket),
       mode: productType,
       // 开售前定价:空价上送 null,后端只对自由探索放行,锁价时把终价写回这张票。
@@ -8495,7 +8509,7 @@ Page({
     const reason = res.unknown
       ? (res.stage === 'publish'
         ? (res.msg ? res.msg + '；回读时仍是草稿，改好后重试会先查询真实状态' : '网络中断，暂时确认不了是否已发布；稍后重试会先查询真实状态') // 服务端说了拒绝原因就先给原因,别说成网络中断
-        : creating ? '网络中断，暂时确认不了是否已保存；已保留原请求和内容，请勿另建草稿'
+        : creating ? (res.msg ? res.msg + '；' : '网络中断，') + '暂时确认不了是否已保存；已保留原请求和内容，请勿另建草稿'
           : (res.msg ? res.msg + '；' : '') + '暂时确认不了原保存结果；重试只核对原主题，当前修改仍在本机')
       : res.networkError ? '网络暂时不可用，当前内容仍在本机，请重试'
         : (res.msg || '保存失败，当前内容已保留，请重试');
