@@ -25,6 +25,8 @@ const cyToast = require('../../../../utils/toast.js');
 // C1:罗盘方位是本机自报,奖励上限只听服务端;有服务端发的挑战身份就随方位一起交
 const { withAttempt, freshAttempt, rewardNote } = require('../../utils/sensor-contract.js');
 const gkResult = require('../../utils/gk-result.js');
+// 真机 1219 R4:罗盘开关和顶栏雷达共用一个计数 —— 谁 stop 都不再掐掉另一个的读数,另一个开着时不再撞「already started」
+const compassRef = require('../../utils/compass-ref.js');
 
 const OK_TEXT = '对准了，就是这个方向';   // 原型 api.ok(msg)
 const WON_TEXT = '罗盘对准';               // 原型 api.ok(…, result)
@@ -183,7 +185,7 @@ Component({
       if (!this._listening) return;
       this._listening = false;
       try { if (cb && wx.offCompassChange) wx.offCompassChange(cb); } catch (e) { /* invalidated callback is inert */ }
-      try { if (wx.stopCompass) wx.stopCompass({ fail() {} }); } catch (e) { /* best effort after callback invalidation */ }
+      if (this._compassOn) { this._compassOn = false; compassRef.stop(wx); }
     },
     _abort() {
       if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; }
@@ -202,6 +204,7 @@ Component({
     },
     _failed(attempt, unsupported) {
       if (!this._current(attempt) || attempt.phase === 'reporting' || attempt.phase === 'done') return;
+      if (attempt.frames > 0) return;   // 真机 1219 R4:读数来过就是开起来了,不管 startCompass 怎么回
       this._abort();
       this.setData({ noData: !this._everHeading });   // K-R2-2:这张卡上读到过方向就不说「读不到」,停在「正在读方向…」
       this._enterManual();
@@ -209,6 +212,13 @@ Component({
       if (!attempt.auto) cyToast('方向读取失败，请重试或退出');
       // P-23:失败次数由服务端记,够两次后它才会给出「跳过这一站」
       this.triggerEvent('readfail', unsupported ? { unsupported: true } : {});
+    },
+    /* 真机 1219 R4:startCompass 回 fail 不立刻判读不到 —— 有的机型罗盘已被别处(顶栏雷达)开着时回 fail 或不回,读数其实照来。
+       等一小会儿:有读数就照常开读(cb 里把读数当成功),没有才判失败 */
+    _startFail(attempt) {
+      if (!this._current(attempt) || attempt.frames > 0) return;
+      attempt.succeeded = false;
+      this._armWatchdog(attempt, FRAME_GAP_MS);
     },
     _armWatchdog(attempt, ms) {
       if (this._watchdog) clearTimeout(this._watchdog);
@@ -263,6 +273,12 @@ Component({
         if (this._current(attempt) && attempt.phase === 'preparing') this._runAttempt(attempt);
       };
       const cb = (res) => {
+        if (!this._current(attempt)) return;
+        // 真机 1219 R4:收到有效读数就是罗盘开起来了 —— startCompass 回没回成功(另一处开着时可能回 fail 或不回)都照常开读
+        if ((attempt.phase === 'starting' || attempt.phase === 'preparing') && res && typeof res.direction === 'number' && Number.isFinite(res.direction)) {
+          attempt.succeeded = true; attempt.startReturned = true;
+          if (attempt.phase === 'starting') accept(); else this._runAttempt(attempt);
+        }
         if (!this._current(attempt) || attempt.phase !== 'run') return;
         if (!res || typeof res.direction !== 'number' || !Number.isFinite(res.direction)) {
           attempt.lastAligned = false; this._held = 0;
@@ -298,16 +314,17 @@ Component({
         attempt.lastFrame = now; attempt.lastAligned = aligned; attempt.frames += 1; this._everHeading = true;
         this._heading = direction; this._lowAccuracy = isLowAccuracy(res.accuracy);
         if (this._watchdog) { clearTimeout(this._watchdog); this._watchdog = null; }   // 有过读数:之后的静默只提示「转一转手机」,不再判失败
-        if (this.data.stale || this.data.waiting) this.setData({ stale: false, waiting: false });
+        if (this.data.stale || this.data.waiting || this.data.noData) this.setData({ stale: false, waiting: false, noData: false });
       };
       this._cb = cb; this._listening = true;
       this._armWatchdog(attempt, FIRST_FRAME_MS);
       try {
         wx.onCompassChange(cb);
         if (!this._current(attempt)) return;
-        wx.startCompass({
-          success: () => { attempt.succeeded = true; accept(); },
-          fail: () => this._failed(attempt),
+        this._compassOn = true;
+        compassRef.start(wx, {
+          success: () => { if (attempt.frames === 0 || !attempt.succeeded) { attempt.succeeded = true; accept(); } },
+          fail: () => this._startFail(attempt),
         });
         attempt.startReturned = true;
       } catch (error) { this._failed(attempt); return; }
