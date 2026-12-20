@@ -110,6 +110,19 @@ public class ContentSafetyRecheckServiceImpl implements IContentSafetyRecheckSer
     }
 
     @Override
+    public boolean refreshIfPending(String bizType, Long bizId, Long memberId, String text, List<String> mediaUrls) {
+        if (bizType == null || bizId == null) return false;
+        ContentSafetyRecheck open = mapper.selectPendingByBiz(bizType, bizId);
+        if (open == null) return false;
+        String media = mediaUrls == null || mediaUrls.isEmpty() ? null : JSON.toJSONString(mediaUrls);
+        Integer business = open.getBusinessReview() == null ? 0 : open.getBusinessReview();
+        boolean refreshed = mapper.refreshPending(open.getId(), memberId, text, media, business,
+                new Date(clock.millis())) == 1;
+        if (refreshed) log.info("[内容复检] 内容被改写,待复检行换成新内容 bizType={} bizId={}", bizType, bizId);
+        return refreshed;
+    }
+
+    @Override
     public int runDue() {
         Date now = new Date(clock.millis());
         List<ContentSafetyRecheck> due = mapper.selectDue(now, Math.max(1, batchLimit));
@@ -151,8 +164,23 @@ public class ContentSafetyRecheckServiceImpl implements IContentSafetyRecheckSer
             log.info("[内容复检] 内容安全通过,业务审批仍待人工 bizType={} bizId={}", row.getBizType(), row.getBizId());
             return;
         }
+        if (changedSinceCheck(row)) {
+            // 送检期间作者改写了内容(refreshIfPending 已换文本并清零次数):这次 PASS 只对旧文本有效,
+            // 不能拿它去批准审核单发布新内容;本行保持 pending,下一轮检测新内容。
+            log.info("[内容复检] 检测期间内容已改写,本轮不发布 bizType={} bizId={}", row.getBizType(), row.getBizId());
+            return;
+        }
         submitMedia(row, openid);
         decide(row, now, true, null, ContentSafetyRecheck.STATE_PASSED, "PASS");
+    }
+
+    private boolean changedSinceCheck(ContentSafetyRecheck row) {
+        ContentSafetyRecheck fresh = mapper.selectRecheckById(row.getId());
+        if (fresh == null) return false; // 老测试/替身 mapper 不返回行时维持原行为
+        return !Integer.valueOf(ContentSafetyRecheck.STATE_PENDING).equals(fresh.getState())
+                || !java.util.Objects.equals(row.getTextBody(), fresh.getTextBody())
+                || !java.util.Objects.equals(row.getMediaJson(), fresh.getMediaJson())
+                || !java.util.Objects.equals(row.getAttemptCount(), fresh.getAttemptCount());
     }
 
     Outcome check(ContentSafetyRecheck row, String openid, String[] code) {

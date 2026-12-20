@@ -143,6 +143,8 @@ class CommunityPostServiceImplTest {
         secondMedia.put("id", 42L);
         secondMedia.put("object_key", "upload/ffffffffffffffffffffffffffffffff.png");
         when(mapper.selectMediaForSafety(7L)).thenReturn(Arrays.asList(firstMedia, secondMedia));
+        // 待审帖改写也要先过同步机审(routes16 P1);这里只看审核单刷新,门禁放行。
+        when(safetyGate.decide(any())).thenReturn(SafetyDecision.pass());
         service.edit(9L, 7L, request);
         verify(mapper).detachMedia(eq(7L), eq(9L), eq(Arrays.asList(41L, 42L)), any());
 
@@ -159,6 +161,70 @@ class CommunityPostServiceImplTest {
                             && request.getBody().equals(saved.getBody());
                 }));
         verify(mapper).upsertSearchDocument(eq(7L), eq("HIDDEN"), any());
+    }
+
+    /**
+     * routes16 P1(合规,真机 member 100096):待审帖改写成微信官方测试串后被公开。改写待审/限流/隐藏帖
+     * 必须先过同步机审:命中 → 整次编辑回滚,不写正文、不建单、不刷新复检。
+     */
+    @Test
+    void editingAnInReviewPostWithRiskyTextIsRejectedBeforeAnythingIsWritten() {
+        for (String lifecycle : Arrays.asList("CHECKING", "LIMITED", "HIDDEN")) {
+            setUp();
+            CommunityPost current = draft(7L, 9L, 3);
+            current.setLifecycle(lifecycle);
+            when(mapper.selectByIdForUpdate(7L)).thenReturn(current);
+            when(mapper.selectActiveGuideline()).thenReturn(Collections.<String, Object>singletonMap("id", 5L));
+            when(mapper.countGuidelineAck(9L, 5L)).thenReturn(1);
+            when(mapper.selectMemberWxOpenId(9L)).thenReturn("openid-9");
+            when(safetyGate.decide(any())).thenReturn(SafetyDecision.block("TEXT_RISK"));
+            com.chengyinhub.business.service.IContentSafetyRecheckService rechecks =
+                    mock(com.chengyinhub.business.service.IContentSafetyRecheckService.class);
+            service.setRecheckService(rechecks);
+            CommunityPostRequests.Upsert request = validUpsert();
+            request.setBody("特3456书yuuo莞6543李zxcz蒜7782法fgnv级");
+            request.setExpectedVersion(3);
+
+            ServiceException e = assertThrows(ServiceException.class, () -> service.edit(9L, 7L, request));
+
+            assertEquals(Integer.valueOf(400), e.getCode(), lifecycle);
+            ArgumentCaptor<PublishSafetyRequest> sent = ArgumentCaptor.forClass(PublishSafetyRequest.class);
+            verify(safetyGate).decide(sent.capture());
+            assertEquals("openid-9", sent.getValue().getOpenid(), "带作者 openid 送检");
+            assertTrue(sent.getValue().getText().contains(request.getBody()), "检的是改写后的新正文");
+            assertNull(sent.getValue().getContentId(), "只要文本裁决:门禁不建单、不进复检队");
+            verify(mapper, never()).updateContentCas(any(), anyInt(), anyString(), any());
+            IAuditTaskService audits = (IAuditTaskService) org.springframework.test.util.ReflectionTestUtils
+                    .getField(service, "auditTaskService");
+            verify(audits, never()).submitSafetyHold(anyString(), anyLong(), anyLong(), anyString(), anyString());
+            verify(rechecks, never()).refreshIfPending(anyString(), anyLong(), anyLong(), anyString(), any());
+        }
+    }
+
+    /** 机审放行的改写仍转 CHECKING 待审(不在这里直接公开),并把待复检行换成新正文,复检不能拿旧文本放行新内容。 */
+    @Test
+    void editingACheckingPostRefreshesThePendingRecheckWithTheNewText() {
+        CommunityPost checking = draft(7L, 9L, 3);
+        checking.setLifecycle("CHECKING");
+        when(mapper.selectByIdForUpdate(7L)).thenReturn(checking);
+        when(mapper.selectById(7L, 9L)).thenReturn(checking);
+        when(mapper.selectActiveGuideline()).thenReturn(Collections.<String, Object>singletonMap("id", 5L));
+        when(mapper.countGuidelineAck(9L, 5L)).thenReturn(1);
+        when(mapper.updateContentCas(any(), eq(3), eq("CHECKING"), any())).thenReturn(1);
+        when(safetyGate.decide(any())).thenReturn(SafetyDecision.hold("TEXT_REVIEW", null));
+        com.chengyinhub.business.service.IContentSafetyRecheckService rechecks =
+                mock(com.chengyinhub.business.service.IContentSafetyRecheckService.class);
+        service.setRecheckService(rechecks);
+        CommunityPostRequests.Upsert request = validUpsert();
+        request.setBody("改写后的新正文");
+        request.setExpectedVersion(3);
+
+        service.edit(9L, 7L, request);
+
+        verify(mapper).updateContentCas(any(), eq(3), eq("CHECKING"), any());
+        verify(rechecks).refreshIfPending(eq(AuditTask.BIZ_COMMUNITY_POST), eq(7L), eq(9L),
+                eq("改写后的新正文"), any());
+        verify(mapper, never()).upsertSearchDocument(eq(7L), eq("VISIBLE"), any());
     }
 
     @Test

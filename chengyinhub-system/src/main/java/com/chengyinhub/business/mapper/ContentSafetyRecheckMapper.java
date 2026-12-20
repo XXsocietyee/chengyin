@@ -11,6 +11,9 @@ public interface ContentSafetyRecheckMapper {
 
     ContentSafetyRecheck selectPendingByBiz(@Param("bizType") String bizType, @Param("bizId") Long bizId);
 
+    /** 自动发布前按 id 重读:确认送检的就是当前待复检内容(期间被作者改写/刷新则不放行)。 */
+    ContentSafetyRecheck selectRecheckById(@Param("id") Long id);
+
     int insertRecheck(ContentSafetyRecheck row);
 
     /** 同一内容再次进队(作者又改了一版):换成最新文本/图片,次数清零,立即可跑。 */

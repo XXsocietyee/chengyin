@@ -242,6 +242,7 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             // 87014 命中违规；其余非 0 错误码容错放行并告警
             if (errcode == 87014)
             {
+                log.info("[内容安全] msgSecCheck errcode=87014 traceId={} contentLength={}", resp.get("trace_id"), content.length());
                 return "内容包含违规信息，请修改后重试";
             }
             if (errcode != 0)
@@ -268,6 +269,11 @@ public class WxContentSecurityServiceImpl implements IWxContentSecurityService
             }
             Map<String, Object> r = JSON.parseObject(JSON.toJSONString(resultObj));
             String suggest = Convert.toStr(r.get("suggest"), "");
+            // routes16 P1(合规):每次 msgSecCheck 裁决都留一行可追溯记录(suggest/label/trace_id,不记正文与 openid)。
+            // 原来 pass 一个字都不记,线上帖文出了问题,日志里分不清「送检了微信判 pass」还是「根本没送检」。
+            // trace_id 是微信「唯一请求标识」(官方文档返回参数),可拿去找微信核对单次判定。
+            log.info("[内容安全] msgSecCheck suggest={} label={} traceId={} scene=3 contentLength={}",
+                    suggest, r.get("label"), resp.get("trace_id"), content.length());
             if ("pass".equalsIgnoreCase(suggest)) return null;
             if ("risky".equalsIgnoreCase(suggest))
             {
