@@ -70,7 +70,7 @@ test('种类角标:正式全部 kit.type 都归到原型六类之一,qa 拍照�
 
 test('gameskin.wxss:token 从外观变量派生、六枚角标齐全、不新增 @keyframes,只由台面引入', () => {
   const css = read('pages/playkit/style/gameskin.wxss')
-  for (const k of ['qa', 'reason', 'play', 'challenge', 'luck', 'scan']) assert.match(css, new RegExp('\\.gk-badge--' + k + ' \\.gk-badge__i \\{ -webkit-mask-image: url\\("data:image/svg\\+xml,'))
+  for (const k of ['qa', 'reason', 'play', 'challenge', 'luck', 'scan']) assert.match(css, new RegExp('\\.gk-badge--' + k + ' \\.gk-badge__i \\{ --gkb: url\\("data:image/svg\\+xml,'))
   assert.match(css, /--gk-hi: var\(--lk-a, var\(--accent\)\)/)
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes|transition:\s*all/)
   assert.ok(Buffer.byteLength(css) < 7000, 'gameskin 控制在 7 KB 内')
