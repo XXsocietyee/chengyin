@@ -564,3 +564,79 @@ test('R6 留言:交上去回 400「这一句已经留下了」(重玩 / 第二�
   assert.match(page, /if \(action === 'SUBMIT_NOTE' && game && !game\.data\.unknown && typeof game\.refreshState === 'function'\) game\.refreshState\(\);/);
   assert.match(read(KIT + 'playkit/index.wxml'), /draft-key="\{\{kit\.draftKey\}\}" failure-seq="\{\{kit\.failureSeq\}\}"/);
 });
+
+/* ===== z22 ===== */
+test('BUG-19:纪念卡在星尘每个色板上字都读得清 —— 白色板卡面取外观弹层面 --lk-pop,其余色板定值黑面配浅字', () => {
+  const tokens = read('pages/play/look-tokens.wxss');
+  const css = read(KIT + 'chapter-flip/index.wxss');
+  const hex = (h) => [0, 2, 4].map((i) => parseInt(h.slice(1 + i, 3 + i), 16));
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const tok = (pal, k) => new RegExp('\\.look--stardust\\.look-palette--' + pal + '[^{]*\\{[^}]*--' + k + ':(#[0-9A-Fa-f]{6})').exec(tokens)[1];
+  assert.match(css, /\.cf--pal-white\.cf--v-pyramid \.cfs__face, \.cf--pal-white\.cf--v-knit \.cfs__face \{ background: var\(--lk-pop, #D5D6D9\); \}/);
+  const pop = tok('white', 'lk-pop');
+  for (const k of ['lk-ink', 'lk-mute', 'lk-a']) assert.ok(ratio(pop, tok('white', k)) >= 4.5, '星尘·白 ' + k + ' on ' + pop);
+  // 其余色板:定值黑面(radial #1D1F26 → #08080A,取较亮的一头)上的浅字
+  for (const pal of ['default', 'blue', 'red', 'yellow', 'xmas']) {
+    for (const k of ['lk-ink', 'lk-mute', 'lk-a']) assert.ok(ratio('#1D1F26', tok(pal, k)) >= 4.5, '星尘·' + pal + ' ' + k);
+  }
+  // 色板落到根上
+  const def = load(KIT + 'chapter-flip/index.js');
+  const c = inst(def, {});
+  def.properties.look.observer.call(c, { style: 'STARDUST', palette: 'WHITE' });
+  assert.equal(c.data.palCls, 'cf--pal-white');
+  assert.match(read(KIT + 'chapter-flip/index.wxml'), /class="cf cf--\{\{mode\}\} cf--v-\{\{variant\}\} \{\{palCls\}\}/);
+});
+
+test('BUG-20:调音台推子往上推 = 指认这一轨(以前一拖 tap 就不触发,什么都不发生);手抖 / 往下不算;静音键看得见', () => {
+  const def = load(KIT + 'playkit-mixer/index.js');
+  const events = [];
+  const c = inst(def, { rows: [{ id: 'v', label: 'V 人声', state: '' }, { id: 'g', label: 'G 吉他', state: '' }], locked: false, submitting: false, cooldownLeft: 0 });
+  c.triggerEvent = (n, d) => events.push([n, d]);
+  c._stopAudio = () => {};
+  const ev = (id, y, end) => ({ currentTarget: { dataset: { id } }, [end ? 'changedTouches' : 'touches']: [{ clientY: y }] });
+  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('v', 290, true));
+  assert.equal(events.length, 0, '手抖 10px 不算');
+  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('v', 340, true));
+  assert.equal(events.length, 0, '往下拉不算');
+  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('g', 200, true));
+  assert.equal(events.length, 0, '换了一列不算');
+  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('v', 250, true));
+  assert.deepEqual(events, [['submit', { trackId: 'v', unmuted: ['v'] }]], '推上去 = 指认,交的形状不变');
+  const wxml = read(KIT + 'playkit-mixer/index.wxml');
+  assert.match(wxml, /class="mx__fz" data-id="\{\{item\.id\}\}" capture-bind:touchstart="onFaderStart" capture-bind:touchend="onFaderEnd" catchtouchmove="onFaderMove"/);
+  assert.match(wxml, /class="mx__m \{\{selectedId === item\.id \|\| item\.state === 'yes' \? 'is-on' : ''\}\}" aria-hidden="true">M</);
+  assert.doesNotMatch(wxml, /movable-view/, 'Skyline:不用 movable-view');
+});
+
+test('BUG-8 第二轮(z22 抢稿 st2 排序):判错那一块一出现 / 换了一句就推卡底进可见范围 —— 排序 / 连线 / 分类 / 逐字猜词 / 猜数字;同一句只推一回', () => {
+  const G = require('../../pages/playkit/utils/gk-result.js');
+  const mk = (def, data) => { let n = 0; const c = inst(def, data); c.selectComponent = () => ({ _revealSoon() { n += 1; }, nudge() {}, ring() {} }); return { c, count: () => n }; };
+  for (const k of ['sort', 'match', 'classify']) {
+    const def = load(KIT + 'playkit-' + k + '/index.js');
+    const { c, count } = mk(def, {});
+    const obs = def.observers['verdict, fbSeq, feedback'];
+    obs.call(c, 'no', 1, '');
+    assert.equal(count(), 1, k + ' 判错就推');
+    obs.call(c, 'no', 1, '');
+    assert.equal(count(), 1, k + ' 同值回写不再推');
+    obs.call(c, 'no', 1, '时序乱了一格');
+    assert.equal(count(), 2, k + ' 作者回复晚一拍到再推');
+    obs.call(c, 'no', 2, '时序乱了一格');
+    assert.equal(count(), 3, k + ' 又错一次再推');
+    obs.call(c, 'ok', 3, '');
+    assert.equal(count(), 3, k + ' 判对不推');
+  }
+  const hm = load(KIT + 'playkit-hangman/index.js');
+  const h = mk(hm, { errOn: false, errSeq: 0, wrongShown: '', reducedMotion: true });
+  hm.observers.verdict.call(h.c, 'no');
+  assert.equal(h.count(), 1, '判错就推');
+  hm.observers.wrongFeedback.call(h.c, '还差一个字');
+  assert.equal(h.count(), 2, '回复晚到再推');
+  hm.observers.wrongFeedback.call(h.c, '还差一个字');
+  assert.equal(h.count(), 2, '同一句不再推');
+  // 走 gkResult.bad 的(猜数字等):每一次判错句都推
+  const e = mk({ methods: {}, data: {} }, {});
+  G.bad(e.c, '差一点', { stay: true, silent: true }); G.bad(e.c, '差一点', { stay: true, silent: true });
+  assert.equal(e.count(), 2);
+});

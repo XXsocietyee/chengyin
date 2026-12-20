@@ -161,6 +161,8 @@
 .cf--reduced .cfs__top, .cf--reduced .cfs__wrap, .cf--reduced .cfs__acts .cfs__btn:nth-child(n) { transform: none; transition: opacity calc(.3s*var(--ms,1)); transition-delay: 0s; }
 /* 每种外观一种卡面(原型 [data-look=*] .sc__face / .sc__foil;组件样式隔离,按根节点 cf--v-* 分。星尘 = 星尘与圣诞;纸本 = brush;末世 = fog;城市 = board) */
 .cf--v-pyramid .cfs__face, .cf--v-knit .cfs__face { background: radial-gradient(120% 80% at 50% 0%, #1D1F26, #08080A); } /* ds-ok 原型定值 */
+/* 1219 R6 BUG-19(陌生同学):星尘·白的字是深色(--lk-ink #111318),压在上面那张定值黑面上看不见。白色板的卡面取本外观的弹层面 --lk-pop,字仍读外观的字色 */
+.cf--pal-white.cf--v-pyramid .cfs__face, .cf--pal-white.cf--v-knit .cfs__face { background: var(--lk-pop, #D5D6D9); } /* ds-ok 外观目录 星尘·白 --lk-pop */
 .cf--v-brush .cfs__face { background: var(--lk-card, #F4EEE0); border-radius: 12rpx; } /* ds-ok 原型定值 */
 .cf--v-brush .cfs__foil { opacity: .7; mix-blend-mode: soft-light; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); background-size: 250% 250%; } /* ds-ok 原型 games.css:293 纸本斜光 */
 .cf--v-brush .cfs__t { font-family: var(--lk-fd, serif); }

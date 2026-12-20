@@ -115,6 +115,7 @@ Component({
       clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT);
       // 真机 1219:判错那句不再 2.2s 淡掉 —— 留到玩家下一次动手(改字 / 点字 / 清空,见 _dropErr)
       this.setData({ errOn: true, errFade: false, errSeq: (this.data.errSeq || 0) + 1, shake: 0 });
+      this._revealErr();   // 1219 R6 BUG-8:判错那一块一出现就推进可见范围
       if (this.data.reducedMotion) return;
       // 原型 shake2 .4s 的五段(每段 80ms,ease):-7 → 6 → -4 → 2 → 0px。本组件不加关键帧(l-kits 门禁),逐段切类走 transition;先回 0 一拍,连错两次也重抖
       const step = (k) => {
@@ -133,6 +134,7 @@ Component({
     wrongFeedback(value) {
       const wrongShown = stripLeadingHandMark(value);
       if (wrongShown !== this.data.wrongShown) this.setData({ wrongShown });
+      this._revealErr();   // 作者回复晚一拍到:再推一次(同一句不重复)
     },
     failureSeq: function (value) {
       if (!value || this.data.solved) return;
@@ -219,6 +221,8 @@ Component({
   lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT); } },
   methods: {
     /** 玩家又动手了:判错那一块收掉 */
+    /** 1219 R6 BUG-8:判错那一块(✗ + 回复 + 清空重填)在时推卡底进可见范围;同一次判错同一句只推一回 */
+    _revealErr() { if (this.data.errOn) gkResult.reveal(this, this.data.errSeq + '|' + (this.data.wrongShown || '')); },
     _dropErr() { if (this.data.errOn) this.setData({ errOn: false, errFade: false }); },
     onHint() { this.triggerEvent('hint'); },
     /** 判错后那颗「清空重填」:字母池 = 全部退回;键盘 = 清掉补的字(预填格不动),再把键盘叫出来 */
