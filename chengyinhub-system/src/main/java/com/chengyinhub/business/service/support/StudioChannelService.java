@@ -52,7 +52,8 @@ public class StudioChannelService {
 
     public record Answer(Long teamId, UUID roomId, Integer revision, UUID requestId, String answer) {}
     public record View(String roomId, int revision, int scene, String game, String prompt, List<String> options,
-                       String clue, boolean waiting, boolean finished, String feedback, String field) {}
+                       String clue, boolean waiting, boolean finished, String feedback, String field,
+                       String directorA, String directorB) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -102,6 +103,7 @@ public class StudioChannelService {
         room.set("story", story);
         room.set("players", JSON.valueToTree(players));
         room.putObject("receipts");
+        prepareBoard(room);
         if (old == null) {
             if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key, room.toString(), TTL))) throw conflict();
         } else {
@@ -187,9 +189,12 @@ public class StudioChannelService {
             case "quiz", "find", "partners" -> options.get(0).equals(answer);
             case "order" -> String.join("\n", options).equals(answer);
             case "fork" -> options.contains(answer);
+            // These receipts identify local interactions in a rehearsal, not proof of
+            // playback, location or a verified score. Site answers stay server-judged.
             case "field" -> "site".equals(stage.path("items").asText())
-                    ? acceptsSite(stage, answer) : "continue".equals(answer);
-            case "shake", "scratch" -> "continue".equals(answer);
+                    ? acceptsSite(stage, answer) : ("field:" + stage.path("items").asText()).equals(answer);
+            case "scratch" -> "reveal:scratch".equals(answer);
+            case "shake" -> "continue".equals(answer);
             default -> false;
         };
         if (!valid) throw new ServiceException("再核对一下线索", 422);
@@ -207,6 +212,24 @@ public class StudioChannelService {
             room.put("index", room.path("index").asInt() + 1);
         } while (!finished(room) && !"both".equals(stage(room).path("route").asText())
                 && !room.path("route").asText().equals(stage(room).path("route").asText()));
+        prepareBoard(room);
+    }
+
+    // Shuffle once per scene. Both roles, retries and refreshes see the same card positions.
+    private static void prepareBoard(ObjectNode room) {
+        room.remove("board");
+        JsonNode scene = stage(room);
+        String game = scene.path("game").asText();
+        if (!List.of("quiz", "find", "order", "partners", "fork").contains(game)) return;
+        List<String> values = choices(scene);
+        List<String> board = new ArrayList<>(values);
+        if ("find".equals(game)) {
+            // Same nine cells as the local studio. Never duplicate the first (target) card.
+            while (board.size() < 9) board.add(values.get(1 + board.size() % (values.size() - 1)));
+        }
+        if (!"fork".equals(game)) Collections.shuffle(board);
+        if ("order".equals(game) && board.equals(values)) Collections.rotate(board, -1);
+        room.set("board", JSON.valueToTree(board));
     }
 
     private static boolean acceptsSite(JsonNode stage, String answer) {
@@ -223,20 +246,21 @@ public class StudioChannelService {
         JsonNode s = stage(room);
         String game = s.path("game").asText();
         List<String> options = new ArrayList<>();
-        if (List.of("quiz", "find", "order", "partners", "fork").contains(game)) {
-            options.addAll(choices(s));
-            if (!"fork".equals(game)) Collections.shuffle(options);
-        }
+        // Rooms that predate board persistence remain playable until their existing TTL expires.
+        if (!room.has("board")) prepareBoard(room);
+        for (JsonNode item : room.path("board")) options.add(item.asText());
+        String field = "field".equals(game) ? s.path("items").asText() : "";
+        boolean director = "director".equals(field);
         String clue = "partners".equals(game) ? s.path(roleA(room, member) ? "clueA" : "clueB").asText() : "";
-        if ("field".equals(game) && "site".equals(s.path("items").asText())) {
+        if ("site".equals(field)) {
             var lines = StudioPreviewService.lines(s.path("clueB").asText());
-            clue = s.path("clueA").asText() + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
+            clue = StudioPreviewService.lines(s.path("clueA").asText()).getFirst() + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
         }
         if ("scratch".equals(game)) clue = s.path("items").asText();
         boolean waiting = room.has("partner") && roleA(room, member) == roleA(room, Long.valueOf(room.path("partner").asText()));
         return new View(room.path("roomId").asText(), room.path("revision").asInt(),
                 finished(room) ? 0 : room.path("index").asInt() + 1, game, s.path("prompt").asText(),
                 options, clue, waiting, finished(room), room.path("feedback").asText(),
-                "field".equals(game) ? s.path("items").asText() : "");
+                field, director ? s.path("clueA").asText() : "", director ? s.path("clueB").asText() : "");
     }
 }

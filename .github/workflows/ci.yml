@@ -589,6 +589,31 @@ jobs:
           CHENGYIN_TEST_MYSQL_PORT: ${{ env.IT_PORT }}
           CHENGYIN_TEST_MYSQL_USER: root
           CHENGYIN_TEST_MYSQL_PASSWORD: root
+      - name: Verify Studio sessions and revisions on a disposable Redis
+        if: github.event_name == 'workflow_dispatch' && inputs.validation_scope == 'selected' && needs.changes.outputs.backend_full == 'true'
+        env:
+          CHENGYIN_STUDIO_REDIS_IT: '1'
+          CHENGYIN_AI_REDIS_IT_HOST: 127.0.0.1
+          CHENGYIN_AI_REDIS_IT_DATABASE: '15'
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          cid=$(docker run -d --memory 128m -p 127.0.0.1::6379 redis:7.4-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499)
+          trap 'docker rm -fv "$cid" >/dev/null' EXIT
+          endpoint=$(docker port "$cid" 6379/tcp)
+          [[ "$endpoint" =~ ^127[.]0[.]0[.]1:([0-9]+)$ ]]
+          export CHENGYIN_AI_REDIS_IT_PORT="${BASH_REMATCH[1]}"
+          for i in {1..30}; do
+            if [[ "$(docker exec "$cid" redis-cli ping)" == PONG ]]; then break; fi
+            sleep 1
+          done
+          test "$(docker exec "$cid" redis-cli ping)" = PONG
+          mvn -B -pl chengyinhub-admin -am -Dtest=StudioVaultRedisIT -Dsurefire.failIfNoSpecifiedTests=false test
+          python3 - <<'PYIT'
+          from xml.etree import ElementTree as ET
+          report = ET.parse('chengyinhub-admin/target/surefire-reports/TEST-com.chengyinhub.business.service.support.StudioVaultRedisIT.xml').getroot()
+          assert int(report.attrib['tests']) >= 2 and all(report.attrib[k] == '0' for k in ('errors','failures','skipped')), report.attrib
+          PYIT
       - name: Record backend test report identity
         if: always()
         run: |

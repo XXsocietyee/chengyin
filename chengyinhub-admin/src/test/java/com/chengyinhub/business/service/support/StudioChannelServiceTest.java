@@ -312,6 +312,71 @@ class StudioChannelServiceTest {
         assertTrue(service.answer(B, answer(start, "３")).finished());
     }
 
+    @Test void bothPlayersReadBackOneBoardAndTheSameFinalPayoffAfterTheSecondRoleAnswers() {
+        var board = scene("find", "椅子\n船票\n铅笔\n棉线\n望远镜");
+        var together = scene("partners", "同意\n拒绝").put("clueA", "甲方依据")
+                .put("clueB", "乙方依据").put("payoff", "候鸟回来了");
+        View captain = service.start(CAPTAIN, TEAM, START, story(board, together));
+        View other = service.state(B, TEAM);
+        assertEquals(captain, other);
+        assertEquals(9, other.options().size());
+        assertEquals(1, java.util.Collections.frequency(other.options(), "椅子"));
+        for (String label : List.of("船票", "铅笔", "棉线", "望远镜")) {
+            assertEquals(2, java.util.Collections.frequency(other.options(), label));
+        }
+        denied(422, () -> service.answer(B, answer(other, "铅笔")));
+        assertEquals(captain, service.state(CAPTAIN, TEAM));
+        View leaderClue = service.answer(CAPTAIN, answer(captain, "椅子"));
+        assertEquals("甲方依据", leaderClue.clue());
+        assertFalse(leaderClue.toString().contains("乙方依据"));
+        assertTrue(service.answer(CAPTAIN, answer(leaderClue, "同意")).waiting());
+        View partnerClue = service.state(B, TEAM);
+        assertFalse(partnerClue.waiting());
+        assertEquals("乙方依据", partnerClue.clue());
+        assertFalse(partnerClue.toString().contains("甲方依据"));
+        View finished = service.answer(B, answer(partnerClue, "同意"));
+        assertTrue(finished.finished());
+        assertEquals("候鸟回来了", finished.feedback());
+        assertEquals(finished, service.state(CAPTAIN, TEAM));
+        assertEquals(finished, service.state(B, TEAM));
+    }
+
+    @Test void localInteractionReceiptsAreScopedAndDirectorNeverGetsTheSiteAnswer() {
+        var site = scene("field", "site").put("clueA", "上海 地标")
+                .put("clueB", "档案证据\n答案：保密词|别名");
+        var director = scene("field", "director").put("clueA", "人物").put("clueB", "物件");
+        var sound = scene("field", "sound").put("clueA", "未使用").put("clueB", "勿投影");
+        View scratch = service.start(CAPTAIN, TEAM, START, story(scene("scratch", "暗号"),
+                director, sound, scene("field", "beacon"), scene("field", "filter"), site));
+        assertEquals("暗号", scratch.clue());
+        denied(422, () -> service.answer(B, answer(scratch, "continue")));
+        View first = service.answer(B, answer(scratch, "reveal:scratch"));
+        assertEquals("人物", first.directorA());
+        assertEquals("物件", first.directorB());
+        assertEquals("", first.clue());
+        assertFalse(first.toString().contains("保密词"));
+        denied(422, () -> service.answer(B, answer(first, "field:sound")));
+        View next = service.answer(CAPTAIN, answer(first, "field:director"));
+        for (String key : List.of("sound", "beacon", "filter")) {
+            View current = next;
+            assertEquals(key, current.field());
+            assertEquals("", current.directorA());
+            assertEquals("", current.directorB());
+            assertFalse(current.toString().contains("勿投影"));
+            denied(422, () -> service.answer(B, answer(current, "continue")));
+            next = service.answer(B, answer(current, "field:" + key));
+        }
+        View place = service.state(CAPTAIN, TEAM);
+        assertEquals(next, place);
+        assertEquals("上海 地标\n档案证据", place.clue());
+        assertFalse(place.toString().contains("保密词"));
+        assertFalse(place.toString().contains("别名"));
+        denied(422, () -> service.answer(B, answer(place, "field:site")));
+        View end = service.answer(CAPTAIN, answer(place, "别名"));
+        assertTrue(end.finished());
+        assertEquals(end, service.state(B, TEAM));
+    }
+
     @Test void disbandedTeamLosesAccessEvenWhenCachedChannelSaysYes() {
         View start = service.start(CAPTAIN, TEAM, START, paired());
         teams.selectPlayTeamById(TEAM).setStatus(PlayTeam.STATUS_DISBANDED);
