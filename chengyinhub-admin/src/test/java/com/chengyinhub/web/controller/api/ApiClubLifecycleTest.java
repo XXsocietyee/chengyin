@@ -74,6 +74,7 @@ class ApiClubLifecycleTest {
         ReflectionTestUtils.setField(controller, "capabilityService", capabilityService);
         ReflectionTestUtils.setField(controller, "umsMemberService", org.mockito.Mockito.mock(com.chengyinhub.business.service.IUmsMemberService.class));
         ReflectionTestUtils.setField(controller, "wxContentSecurityService", org.mockito.Mockito.mock(com.chengyinhub.business.service.IWxContentSecurityService.class));
+        ReflectionTestUtils.setField(controller, "mmsMerchantService", org.mockito.Mockito.mock(com.chengyinhub.business.service.IMmsMerchantService.class));
     }
 
     private Club activeClub() {

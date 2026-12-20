@@ -98,6 +98,11 @@ public class ApiMerchantOperatorController extends BaseController {
                     summary.put("logo", application.getLogo());
                     summary.put("status", application.getStatus());
                     summary.put("accountStatus", application.getAccountStatus());
+                    // routes16 B24:驳回(未删除)时把平台写的驳回原因一起回,商家各页能直接说「未通过 · 原因」并引导改资料重交
+                    if ("REJECTED".equals(applicationState)) {
+                        String reason = application.getReson() == null ? "" : application.getReson().trim();
+                        none.put("rejectReason", reason);
+                    }
                     none.put("roleCode", MerchantRoleCode.MERCHANT_OWNER);
                     none.put("applicationState", applicationState);
                     none.put("merchant", summary);

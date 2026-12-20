@@ -315,6 +315,29 @@ class AdvancedActionJudgementTest {
         assertFalse(silent.state().path("sort").has("lastFeedback"),"作者没写 fail.reply 时不编一句,由客户端兜底");
     }
 
+    /* routes16(爷爷的画 st7 tpl 9914047):猜数字错估还能接着猜时同样回 fail.reply;猜中清掉,次数用完收摊也清掉。 */
+    @Test void wrongEstimateWithTriesLeftCarriesTheAuthoredFailReplyAndClearsItOnHitOrWhenUsedUp() throws Exception {
+        String rules=",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\"},\"fail\":{\"reply\":\"再数数画里的窗格\"}}}";
+        JsonNode open=json.readTree("{\"estimate\":{\"enabled\":true,\"min\":0,\"max\":1000,\"answer\":480,\"tolerance\":50,\"xp\":100}"+rules);
+        Plan miss=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(open,json.createObjectNode(),Map.of("value",900),0,7L));
+        assertEquals("再数数画里的窗格",miss.state().path("estimate").path("lastFeedback").asText());
+        assertNull(judge().serverGameplayDecision("SUBMIT_ESTIMATE",open,miss.state()),"还能接着猜,不结算");
+        Plan close=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(open,miss.state(),Map.of("value",600),0,7L));
+        assertEquals("再数数画里的窗格",close.state().path("estimate").path("lastFeedback").asText(),"接近也是没猜中");
+        Plan hit=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(open,close.state(),Map.of("value",470),0,7L));
+        assertFalse(hit.state().path("estimate").has("lastFeedback"),"猜中清掉上一次的错估反馈");
+
+        JsonNode two=json.readTree("{\"estimate\":{\"enabled\":true,\"min\":0,\"max\":1000,\"answer\":480,\"tolerance\":50,\"xp\":100,\"maxTries\":2}"+rules);
+        Plan first=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(two,json.createObjectNode(),Map.of("value",900),0,7L));
+        assertEquals("再数数画里的窗格",first.state().path("estimate").path("lastFeedback").asText());
+        Plan last=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(two,first.state(),Map.of("value",900),0,7L));
+        assertFalse(last.state().path("estimate").has("lastFeedback"),"次数用完收摊由结算回执说话,不再挂重猜提示");
+
+        JsonNode silent=json.readTree("{\"estimate\":{\"enabled\":true,\"min\":0,\"max\":1000,\"answer\":480,\"tolerance\":50,\"xp\":100}}");
+        Plan quiet=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(silent,json.createObjectNode(),Map.of("value",900),0,7L));
+        assertFalse(quiet.state().path("estimate").has("lastFeedback"),"作者没写 fail.reply 时不编一句");
+    }
+
     /* N1:按结果分支的拍照站,RETRY / 还有机会的 DEGRADED 不结算;机会用完的 FALLBACK_PASS(不论降级与否)按通过结算。 */
     @Test void photoRetryDoesNotSettleAndAnyFallbackPassSettlesAsPass() throws Exception {
         JsonNode photo=json.readTree("{\"photoCheck\":{\"enabled\":true,\"fallback\":\"pass\",\"maxTries\":3},\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{}}}");

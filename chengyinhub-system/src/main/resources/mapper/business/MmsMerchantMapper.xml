@@ -162,6 +162,22 @@
         for update
     </select>
 
+    <!-- routes16 B22/B24:「算商户」= 未删除且待审/已通过;驳回或已删除的入驻行不算(可当主理人、可重新入驻) -->
+    <sql id="merchantIdentityRows">
+        select count(*)
+        from mms_merchant
+        where member_id = #{id} and del_flag = 0 and status in (0, 1)
+    </sql>
+
+    <select id="countMerchantIdentityRowsByMemberId" parameterType="Long" resultType="int">
+        <include refid="merchantIdentityRows"/>
+    </select>
+
+    <select id="countMerchantIdentityRowsByMemberIdForUpdate" parameterType="Long" resultType="int">
+        <include refid="merchantIdentityRows"/>
+        for update
+    </select>
+
     <select id="selectMmsMerchantByIdForUpdate" parameterType="Long" resultMap="MmsMerchantResult">
         <include refid="selectMmsMerchantVo"/>
         where id = #{id}

@@ -29,7 +29,7 @@ import static org.mockito.Mockito.when;
 
 /**
  * ROUND10 j6 F2:关掉微信支付面板后的单(payment_status=1)要能取消并放回票,
- * 但真在付款的单(USERPAYING / SUCCESS / 查不清)不能被取消。
+ * 但已付(SUCCESS)/ 查不清 / 微信不确认关单的单不能被取消(B8 起 USERPAYING 与对账同口径先关微信单)。
  * 旧行为:/api/registration/cancel 直接走 cancelUnpaidIfActive(只收 0/3),一律「该报名状态已变化,无法取消」。
  */
 class RegistrationCancelPayingOrderTest {
@@ -118,14 +118,29 @@ class RegistrationCancelPayingOrderTest {
         verify(gateway, never()).closePaymentAttempt(anyString(), anyString());
     }
 
+    /** B8:USERPAYING 也还没付成,与过期对账同口径先关微信单;微信确认关掉(回查 CLOSED)才本地关并放票。 */
     @Test
-    void userStillPayingCannotBeCancelled() {
+    void userPayingAttemptIsClosedAtWechatFirstThenLocally() {
+        CmsRegistration r = paying();
+        when(gateway.queryOrderStatus(NO)).thenReturn(facts("USERPAYING"));
+        when(gateway.closePaymentAttempt(NO, WX)).thenReturn(true);
+        when(registrations.settleClosedPayingOne(r, WX, EntitlementInvalidReason.ORGANIZER_CANCEL, "u", 3))
+                .thenReturn(true);
+        assertTrue(checkout.cancelUnpaid(MEMBER, REG, "u"));
+        InOrder order = inOrder(gateway, registrations);
+        order.verify(gateway).closePaymentAttempt(NO, WX);
+        order.verify(registrations).settleClosedPayingOne(r, WX, EntitlementInvalidReason.ORGANIZER_CANCEL, "u", 3);
+    }
+
+    /** 钱恰在此刻付成:微信不确认关单,照旧「确认中」,本地不动。 */
+    @Test
+    void userPayingAttemptThatWechatWillNotCloseStaysAlone() {
         paying();
         when(gateway.queryOrderStatus(NO)).thenReturn(facts("USERPAYING"));
+        when(gateway.closePaymentAttempt(NO, WX)).thenReturn(false);
         RegistrationCheckoutException e = assertThrows(RegistrationCheckoutException.class,
                 () -> checkout.cancelUnpaid(MEMBER, REG, "u"));
         assertEquals(409, e.getCode());
-        verify(gateway, never()).closePaymentAttempt(anyString(), anyString());
         verify(registrations, never()).settleClosedPayingOne(any(), anyString(), anyString(), anyString(), anyInt());
     }
 

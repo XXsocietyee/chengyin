@@ -139,6 +139,28 @@ class ApiClubPublicRosterJoinPolicyTest {
         assertEquals(500, leaderboard().get("code"));
     }
 
+    /** routes16 B20(P1):关了公开可见的团,拿着 id 直接加入 / 申请一律拒,与详情同一道闸;回执带 joinable=false。 */
+    @Test
+    void hiddenClubCannotBeJoinedOrAppliedToByIdFromOutside() {
+        Club hidden = club();
+        hidden.setPublicVisible(0);
+        when(clubService.selectClubById(CLUB_ID)).thenReturn(hidden);
+        when(memberService.selectMembershipRecord(CLUB_ID, VIEWER_ID)).thenReturn(null);
+        for (int policy : new int[]{0, 1}) {
+            when(clubService.selectJoinPolicy(CLUB_ID)).thenReturn(policy);
+            Club body = new Club();
+            body.setId(CLUB_ID);
+            body.setJoinMessage("朋友推荐来的");
+            AjaxResult refused = controller.join(body);
+            assertEquals("这个俱乐部只对成员开放", refused.get("msg"));
+            assertEquals(Boolean.FALSE, refused.get("joinable"));
+        }
+        verify(memberService, never()).requestJoin(anyLong(), anyLong(), any());
+        Club probe = new Club();
+        probe.setId(CLUB_ID);
+        assertEquals(Boolean.FALSE, controller.detail(probe).get("joinable"), "详情的拒绝回执同样不提供加入");
+    }
+
     @Test
     void merchantCanJoinClub() {
         when(capabilityService.hasCapability(VIEWER_ID, MemberCapability.CAP_MERCHANT)).thenReturn(true);

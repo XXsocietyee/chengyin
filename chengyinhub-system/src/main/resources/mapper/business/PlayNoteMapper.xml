@@ -18,6 +18,13 @@
         values (#{topicId}, #{nodeId}, #{memberId}, #{content}, #{delFlag}, #{createTime})
     </insert>
 
+    <!-- 新开的一局再留一句:一人一站仍只有一行(uk_member_node),用新的一句覆盖本人那一行(连同已删的一并复活) -->
+    <update id="replaceOwnNote" parameterType="com.chengyinhub.business.domain.PlayNote">
+        update play_note
+        set content=#{content}, topic_id=#{topicId}, del_flag=0, create_time=#{createTime}
+        where member_id=#{memberId} and node_id=#{nodeId}
+    </update>
+
     <select id="selectRecentByNode" resultMap="PlayNoteResult">
         select id, topic_id, node_id, member_id, content, del_flag, create_time
         from play_note

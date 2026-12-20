@@ -16,6 +16,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           AND target_member.status = 1
           AND target_member.del_flag = 0
           AND target_member.id != inviter.id
+          AND target_member.create_time &gt;= #{createdAfter}
           AND (target_member.invite_user_id IS NULL
                OR TRIM(target_member.invite_user_id) = '')
     </update>

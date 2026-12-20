@@ -67,6 +67,10 @@ public class ClubPost extends BaseEntity
     @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
     private Long beforeId;
 
+    /** 仅发帖入参(routes16 B27):客户端每次发布意图一个 requestId,回执丢了重试同一个 —— 服务端按 (俱乐部, 发帖人, requestId) 去重 */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY)
+    private String requestId;
+
     /** 置顶时间 */
     private Date pinnedAt;
 
@@ -151,6 +155,9 @@ public class ClubPost extends BaseEntity
     public void setBeforeId(Long beforeId) { this.beforeId = beforeId; }
     public Date getPinnedAt() { return pinnedAt; }
     public void setPinnedAt(Date pinnedAt) { this.pinnedAt = pinnedAt; }
+    public String getRequestId() { return requestId; }
+    public void setRequestId(String requestId) { this.requestId = requestId; }
+
     public Integer getVersion() { return version; }
     public void setVersion(Integer version) { this.version = version; }
     public String getNickname() { return nickname; }

@@ -242,7 +242,39 @@ class ClubOperationBenefitTest {
             assertEquals(ratio.signum() > 0, quote.getRefundableNow());
         } else {
             org.junit.jupiter.api.Assertions.assertNull(quote.getRefundPercentNow(), "下单没冻结快照时报价不另说比例");
+            // routes16 B7:履约窗算不出 ⇒ 退款时转人工,报价如实说「不支持自助退款」,不再全是 null
+            assertEquals(Boolean.FALSE, quote.getRefundableNow());
+            assertEquals(com.chengyinhub.business.util.RefundPolicy.SELF_PLAY_PASS_MANUAL_RULE_TEXT,
+                    quote.getDelivery().getRefundRule());
         }
+    }
+
+    /** routes16 B7:主题有履约窗时,结算页拿到三档规则句与此刻可退比例(与下单冻结同一口钟)。 */
+    @Test
+    void selfPlayQuoteStatesTheRefundRuleForTheTicket() {
+        Fixture fixture = fixture(2L, true);
+        CmsTopic topic = selfPlayTopic(504L);
+        topic.setSelfPlayPrice(new BigDecimal("9.90"));
+        topic.setProductType(com.chengyinhub.common.constant.ProductType.ORIENTEERING);
+        long now = System.currentTimeMillis();
+        topic.setStartDate(new java.util.Date(now + 5 * 86_400_000L));
+        topic.setEndDate(new java.util.Date(now + 15 * 86_400_000L));
+        when(fixture.topicMapper.selectCmsTopicById(504L)).thenReturn(topic);
+        when(fixture.productRoleService.isPlatformOwned(504L)).thenReturn(true);
+
+        RegistrationQuoteResult quote = fixture.service.quoteRegistration(MEMBER_ID, 1, 504L, null, null, 0);
+        assertEquals(com.chengyinhub.business.util.RefundPolicy.SELF_PLAY_PASS_REFUND_RULE_TEXT,
+                quote.getDelivery().getRefundRule());
+        assertEquals(Boolean.TRUE, quote.getRefundableNow());
+        assertEquals(Integer.valueOf(100), quote.getRefundPercentNow());
+        org.junit.jupiter.api.Assertions.assertNotNull(quote.getRefundDeadline());
+
+        topic.setStartDate(new java.util.Date(now - 2 * 86_400_000L));
+        RegistrationQuoteResult started = fixture.service.quoteRegistration(MEMBER_ID, 1, 504L, null, null, 0);
+        assertEquals(com.chengyinhub.business.util.RefundPolicy.SELF_PLAY_PASS_STARTED_RULE_TEXT,
+                started.getDelivery().getRefundRule());
+        assertEquals(Boolean.FALSE, started.getRefundableNow());
+        assertEquals(Integer.valueOf(0), started.getRefundPercentNow());
     }
 
     private CmsTopic selfPlayTopic(Long topicId) {

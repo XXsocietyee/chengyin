@@ -489,7 +489,7 @@ public class EcommercePartnerPaymentAdapter {
         if (order == null || !switches.spMchid().equals(order.spMchid()) || !subMchid.equals(order.subMchid())
                 || !wxNo.equals(order.outTradeNo()) || order.spAppid() == null || order.spAppid().isBlank()
                 || order.tradeState() == null || order.totalFen() == null || order.totalFen() <= 0
-                || !"CNY".equals(order.currency()))
+                || !WechatPaymentSdkGateway.queriedCurrencyAcceptable(order.tradeState(), order.currency()))
             throw new IllegalStateException("微信原单身份或金额事实缺失/不符");
         if (("SUCCESS".equals(order.tradeState()) || "REFUND".equals(order.tradeState()))
                 && (!matches(order.transactionId(), ID) || !"JSAPI".equals(order.tradeType())))

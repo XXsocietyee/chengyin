@@ -6,7 +6,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
+import com.fasterxml.jackson.databind.JsonMappingException;
+import com.fasterxml.jackson.databind.exc.PropertyBindingException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -40,6 +43,8 @@ public class GlobalExceptionHandler
 
     /** 未预期的系统异常返回给用户的稳定文案(判据真源 = {@link UserSafeMessage},与自己 try/catch 的控制器共用)。 */
     private static final String GENERIC_SYSTEM_ERROR_MSG = UserSafeMessage.GENERIC;
+    /** App 接口里链接参数(id)格式不对时给玩家的话(B31) */
+    static final String INVALID_LINK_MSG = "链接无效";
 
     /** Missing routes/resources are expected 404s, not application failures. */
     @ExceptionHandler({NoHandlerFoundException.class, NoResourceFoundException.class})
@@ -160,6 +165,13 @@ public class GlobalExceptionHandler
     public AjaxResult handleMethodArgumentTypeMismatchException(MethodArgumentTypeMismatchException e, HttpServletRequest request)
     {
         String requestURI = request.getRequestURI();
+        if (isAppApi(requestURI))
+        {
+            // 模拟器 Round 2 B31:小程序把 id=<script> / 空串 / 超出 Long 的链接参数原样回给玩家,
+            // 玩家看到「请求参数类型不匹配，参数[id]…」。App 接口一律回「链接无效」,细节只进日志;后台(RuoYi UI)仍回原文。
+            log.warn("请求参数类型不匹配'{}',参数[{}]", requestURI, e.getName());
+            return AjaxResult.error(HttpStatus.BAD_REQUEST, INVALID_LINK_MSG);
+        }
         String value = Convert.toStr(e.getValue());
         if (StringUtils.isNotEmpty(value))
         {
@@ -170,6 +182,43 @@ public class GlobalExceptionHandler
         String typeName = e.getRequiredType() == null ? "" : e.getRequiredType().getSimpleName();
         return AjaxResult.error(userSafeMessage(String.format("请求参数类型不匹配，参数[%s]要求类型为：'%s'，但输入值为：'%s'",
                 e.getName(), typeName, value)));
+    }
+
+    /**
+     * 请求体读不出来。App 接口里 id 字段(id / xxxId)写成非数字或超出 Long(B31:超长俱乐部 id)时回「链接无效」;
+     * 其它读不出来的请求体照旧走通用分支。
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public AjaxResult handleHttpMessageNotReadable(HttpMessageNotReadableException e, HttpServletRequest request)
+    {
+        String requestURI = request.getRequestURI();
+        if (isAppApi(requestURI) && malformedIdField(e))
+        {
+            log.warn("请求体 id 字段格式无效'{}':{}", requestURI, e.getMostSpecificCause().getClass().getSimpleName());
+            return AjaxResult.error(HttpStatus.BAD_REQUEST, INVALID_LINK_MSG);
+        }
+        return handleRuntimeException(e, request);
+    }
+
+    private static boolean isAppApi(String requestURI)
+    {
+        return requestURI != null && requestURI.startsWith("/api/");
+    }
+
+    private static boolean malformedIdField(HttpMessageNotReadableException e)
+    {
+        for (Throwable t = e.getCause(); t != null; t = t.getCause())
+        {
+            // 多出来的字段(UnrecognizedPropertyException 等)不是「值写坏了」,不算链接无效
+            if (t instanceof PropertyBindingException) return false;
+            if (t instanceof JsonMappingException mapping && !mapping.getPath().isEmpty())
+            {
+                String field = mapping.getPath().get(mapping.getPath().size() - 1).getFieldName();
+                return field != null && (field.equals("id") || field.endsWith("Id"));
+            }
+            if (t.getCause() == t) break;
+        }
+        return false;
     }
 
     /**

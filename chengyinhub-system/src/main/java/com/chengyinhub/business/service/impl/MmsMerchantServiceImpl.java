@@ -94,6 +94,12 @@ public class MmsMerchantServiceImpl implements IMmsMerchantService
         return mmsMerchantMapper.selectMmsMerchantByMemberId(id);
     }
 
+    @Override
+    public boolean holdsMerchantIdentity(Long memberId)
+    {
+        return memberId != null && mmsMerchantMapper.countMerchantIdentityRowsByMemberId(memberId) > 0;
+    }
+
 
     /**
      * 查询商家列表

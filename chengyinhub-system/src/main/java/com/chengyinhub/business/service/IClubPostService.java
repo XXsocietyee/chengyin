@@ -10,6 +10,9 @@ import com.chengyinhub.business.domain.dto.ClubPostUpdateResult;
  */
 public interface IClubPostService
 {
+    /** 俱乐部动态正文上限(字)。发帖 / 改帖的服务端闸与详情下发的 postMaxLength 共用这一处(routes16 B21)。 */
+    int CONTENT_MAX_CHARS = 300;
+
     public ClubPost selectClubPostById(Long id);
 
     /** 在调用方事务内锁定动态，写入前复核删除状态。 */

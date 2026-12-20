@@ -118,7 +118,20 @@ class ApiMerchantInfoAccessTest {
             assertEquals(MerchantRoleCode.MERCHANT_OWNER, data.get("roleCode"));
             java.util.Map<?, ?> summary = (java.util.Map<?, ?>) data.get("merchant");
             assertEquals(11L, summary.get("id")); assertNull(summary.get("phone")); assertNull(summary.get("businessLicense"));
+            assertEquals("REJECTED".equals(expected[i]), data.containsKey("rejectReason"), "只有驳回态回驳回原因");
         }
+    }
+
+    /** routes16 B24:驳回(未删除)的本人申请回 REJECTED + 平台写的驳回原因。 */
+    @Test
+    void rejectedOwnApplicationCarriesTheRejectReason() {
+        ApiMerchantOperatorController accessController = accessController();
+        MmsMerchant owner = merchant(11L, PRINCIPAL, 2L, 0L, 0);
+        owner.setReson(" 营业执照照片看不清 ");
+        when(merchantService.selectMmsMerchantByMemberId(PRINCIPAL)).thenReturn(owner);
+        java.util.Map<?, ?> data = (java.util.Map<?, ?>) accessController.accessMe().get("data");
+        assertEquals("REJECTED", data.get("applicationState"));
+        assertEquals("营业执照照片看不清", data.get("rejectReason"));
     }
 
     @Test

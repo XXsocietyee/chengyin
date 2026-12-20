@@ -55,6 +55,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class MemberPrivacyMyBatisIT {
 
     private static final String MEMBER_TABLE = "p13b_member_privacy_member";
+    /**
+     * insertMember 一律写 create_time 2026-07-24 12:00:00:新号窗口起点在它之前 = 新号,在它之后 = 老账号(B3)。
+     * 前后各留一天:JVM 时区与连接 serverTimezone(GMT+8)不同时 Timestamp 会平移数小时。
+     */
+    private static final java.util.Date SEEDED_BEFORE = java.sql.Timestamp.valueOf("2026-07-23 12:00:00");
+    private static final java.util.Date SEEDED_AFTER = java.sql.Timestamp.valueOf("2026-07-25 12:00:00");
     private static final String ADDRESS_TABLE = "p13b_member_privacy_address";
     private static final String CATEGORY_TABLE = "p13b_member_privacy_category";
     // RUN-13:PublicMemberMapper 的 level_id 改 join player_growth(coalesce 兜底 1),影子表同建。
@@ -377,10 +383,11 @@ class MemberPrivacyMyBatisIT {
             insertMember(session, 2005L, 1L, 2, null, "已删除邀请人");
 
             MemberInvitationMapper mapper = session.getMapper(MemberInvitationMapper.class);
-            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 1001L), "禁止自邀请");
-            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 9999L), "不存在 inviter 必须 0-row");
-            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 2004L), "禁用 inviter 必须 0-row");
-            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 2005L), "已删 inviter 必须 0-row");
+            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 1001L, SEEDED_BEFORE), "禁止自邀请");
+            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 9999L, SEEDED_BEFORE), "不存在 inviter 必须 0-row");
+            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 2004L, SEEDED_BEFORE), "禁用 inviter 必须 0-row");
+            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 2005L, SEEDED_BEFORE), "已删 inviter 必须 0-row");
+            assertEquals(0, mapper.bindInviterIfAbsent(1001L, 2002L, SEEDED_AFTER), "窗口之前注册的老账号必须 0-row(B3)");
         }
 
         CountDownLatch ready = new CountDownLatch(2);
@@ -401,7 +408,7 @@ class MemberPrivacyMyBatisIT {
                 assertTrue("2002".equals(inviter) || "2003".equals(inviter));
                 long otherInviter = "2002".equals(inviter) ? 2003L : 2002L;
                 assertEquals(0, session.getMapper(MemberInvitationMapper.class)
-                        .bindInviterIfAbsent(1001L, otherInviter), "成功后禁止改绑");
+                        .bindInviterIfAbsent(1001L, otherInviter, SEEDED_BEFORE), "成功后禁止改绑");
             }
         } finally {
             executor.shutdownNow();
@@ -414,7 +421,7 @@ class MemberPrivacyMyBatisIT {
             ready.countDown();
             start.await();
             return session.getMapper(MemberInvitationMapper.class)
-                    .bindInviterIfAbsent(1001L, inviterId);
+                    .bindInviterIfAbsent(1001L, inviterId, SEEDED_BEFORE);
         }
     }
 

@@ -166,6 +166,11 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
                 }
                 Map<String,Object> result = JSON.convertValue(archived, new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){});
                 result.put("code",result.get("endingId"));
+                // routes16 Q5:结局徽章冻在 result.story.badge 里,顶层没有 —— 与进行中的局同一个位置(badge)回给结算页。
+                if (!result.containsKey("badge") && result.get("story") instanceof Map) {
+                    Object storyBadge = ((Map<?, ?>) result.get("story")).get("badge");
+                    if (storyBadge != null) result.put("badge", storyBadge);
+                }
                 // 角色 Cast v1:结算页同样带本局信任(老局没有 = 空对象)。
                 if (!result.containsKey("trust")) result.put("trust", new LinkedHashMap<String, Integer>(frozenState.getTrust()));
                 return result;
@@ -586,6 +591,7 @@ public class PlayJourneyStoryServiceImpl implements IPlayJourneyStoryService {
             return null;
         }
         Map<String, Object> row = new LinkedHashMap<String, Object>();
+        if (StringUtils.isNotEmpty(badge.getId())) row.put("id", badge.getId());
         row.put("title", badge.getTitle());
         return row;
     }

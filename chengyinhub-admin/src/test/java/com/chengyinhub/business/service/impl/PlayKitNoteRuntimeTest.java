@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -142,22 +143,68 @@ class PlayKitNoteRuntimeTest {
         assertThrows(IllegalStateException.class, () -> act(session, "note-again", "再留一句"));
     }
 
+    /**
+     * P2(2026-12-19 更正):「已留下」按人 + 站记 —— 上一局留过的人,新的一局开局就是 adopted。
+     * 这一局再留任何一句都要 200:覆盖本人那一行(一人一站一行),不插新行,也不再发 xp。
+     */
     @Test
-    void 负控_同一站同一个人不能留第二句() {
-        // 2026-11-18:上一局已留过的人不再报错卡住 —— 第二句仍然存不进去(唯一键),本局按原来那句「已留下」完成。
+    void 新的一局再留一句_覆盖本人那一行并成功() {
+        GameRuntimeSession session = running(NOTE_CONFIG,
+                "{\"note\":{\"done\":true,\"adopted\":true,\"text\":\"我先留的\"}}");
+        arm(session);
+        when(playNoteMapper.replaceOwnNote(any())).thenReturn(1);
+
+        Map<String, Object> view = act(session, "note-new-run", "换了一句");
+
+        ArgumentCaptor<PlayNote> captor = ArgumentCaptor.forClass(PlayNote.class);
+        verify(playNoteMapper).replaceOwnNote(captor.capture());
+        assertEquals("换了一句", captor.getValue().getContent());
+        assertEquals(MEMBER_ID, captor.getValue().getMemberId());
+        assertEquals(NODE_ID, captor.getValue().getNodeId());
+        verify(playNoteMapper, never()).insert(any());
+        Map<?, ?> kit = (Map<?, ?>) ((Map<?, ?>) view.get("playKit")).get("note");
+        assertEquals(true, kit.get("done"));
+        assertEquals(0, view.get("score"), "这一站的 xp 上一局已发,覆盖不再发");
+        ArgumentCaptor<GameRuntimeSession> saved = ArgumentCaptor.forClass(GameRuntimeSession.class);
+        verify(sessionMapper).updateStateCas(saved.capture());
+        assertTrue(saved.getValue().getStateJson().contains("换了一句"));
+    }
+
+    @Test
+    void 新的一局再留的一句也要过内容安全_过长同样拒() {
+        GameRuntimeSession session = running(NOTE_CONFIG,
+                "{\"note\":{\"done\":true,\"adopted\":true,\"text\":\"我先留的\"}}");
+        arm(session);
+        assertThrows(IllegalArgumentException.class, () -> act(session, "note-long", "字".repeat(41)));
+        verify(playNoteMapper, never()).replaceOwnNote(any());
+    }
+
+    @Test
+    void 同一局同一句重发_幂等成功() {
+        GameRuntimeSession session = running(NOTE_CONFIG, "{\"note\":{\"done\":true,\"text\":\"我先留的\"}}");
+        arm(session);
+
+        act(session, "note-same", "我先留的");
+
+        verify(playNoteMapper, never()).insert(any());
+    }
+
+    @Test
+    void 开局没接到上次那句_插入撞唯一键也按覆盖成功() {
+        // 2026-12-19 更正:撞 uk_member_node = 本人在这一站已有一行 → 用这一局的新一句覆盖,本局照常完成。
         GameRuntimeSession session = running(NOTE_CONFIG, "{}");
         arm(session);
         when(playNoteMapper.insert(any())).thenThrow(new DuplicateKeyException("uk_member_node"));
-        PlayNote original = new PlayNote();
-        original.setMemberId(MEMBER_ID); original.setNodeId(session.getNodeId()); original.setContent("原来那句");
-        when(playNoteMapper.selectRecentByNode(eq(session.getNodeId()), anyInt())).thenReturn(List.of(original));
+        when(playNoteMapper.replaceOwnNote(any())).thenReturn(1);
 
         act(session, "note-dup", "又一句");
 
+        verify(playNoteMapper).replaceOwnNote(any());
         ArgumentCaptor<GameRuntimeSession> saved = ArgumentCaptor.forClass(GameRuntimeSession.class);
         verify(sessionMapper).updateStateCas(saved.capture());
         assertTrue(saved.getValue().getStateJson().contains("\"done\":true"));
-        assertTrue(saved.getValue().getStateJson().contains("原来那句"), "记的是原来那句,第二句没有存下");
+        assertTrue(saved.getValue().getStateJson().contains("又一句"), "记的是这一局的新一句");
+        assertEquals(0, saved.getValue().getScore(), "覆盖不发 xp");
     }
 
     @Test
