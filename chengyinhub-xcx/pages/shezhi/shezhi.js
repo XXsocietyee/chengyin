@@ -25,6 +25,7 @@ Page({
     // PR10 F-L5C-06:社区读闸关(含开关拉取失败)时「我的收藏」只剩主题,副标题不再提帖文
     invoiceOn: false,
     isMerchantView: false,
+    roleReady: false,
     settingsTheme: 'player',
     statusBarHeight: app.globalData.statusBarHeight || 44,
     navBarHeight: app.globalData.navBarHeight || 44,
@@ -113,6 +114,7 @@ Page({
   onUnload() { this._unloaded = true; this._userInfoEpoch = (this._userInfoEpoch || 0) + 1; merchantTheme.merchantPageRestore(); },
 
   syncViewStateAndTheme() {
+    if (Number(app.getUserID && app.getUserID()) > 0) roleGuard.load(() => { this._roleLoaded = true; if (!this._unloaded) this.updateViewState(); });
     const isMerchantView = this.updateViewState();
     if (isMerchantView) merchantTheme.merchantPageShow();
     else merchantTheme.merchantPageRestore();
@@ -127,9 +129,12 @@ Page({
     });
     // 能力模型:club 是能力不是默认视角,用 isClubLeader 代替 role==='club' 判等
     const isClubView = roleGuard.isClubLeader();
+    // z25:能力快照到手前不出「成为主理人/商家」两行(原先先出后消失)
+    const roleReady = !(Number(app.getUserID && app.getUserID()) > 0) || roleGuard.hasSnapshot() || this._roleLoaded === true;
     this.setData({
       isMerchantView,
       isClubView,
+      roleReady,
       settingsTheme: isMerchantView ? 'merchant' : 'player'
     });
     return isMerchantView;

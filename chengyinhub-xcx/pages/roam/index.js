@@ -5752,7 +5752,7 @@ Page({
      卡上列出每个人的地盘 %;点地图上某个人的头像才是 f-other 那张个人半屏。
      原来这一行直接开了「最近一个人」的半屏 —— 跳过了「这一片有谁」这一层。 */
   openNearestRunner() {
-    if (!this.data.presenceVisible) { this.openRoamSettings(); return; }
+    if (!this.data.presenceVisible) { cyToast('开启位置分享后可看到附近的人'); this.openRoamSettings(); return; } // z25
     if (!(this._runners || []).length) { cyToast('这会儿附近没人在走'); return; }
     this.closeScene();
     this.openMultiView();

@@ -117,7 +117,7 @@ function loadSettings() {
         '../../utils/motion.js': require('../../utils/motion.js'),
         '../../utils/motion-preference.js': require('../../utils/motion-preference.js'),
         '../../utils/identity/identity-policy.js': { isMerchantView: () => false },
-        '../../utils/roleGuard.js': { isClubLeader: () => true, clear() {} },
+        '../../utils/roleGuard.js': { isClubLeader: () => true, hasSnapshot: () => true, load() {}, clear() {} },
         '../../utils/merchant-theme.js': { merchantPageShow() {}, merchantPageRestore() {} },
         '../../utils/scene-registry.js': { getScene: () => ({}) },
         '../../utils/roam-player-memory.js': require('../../utils/roam-player-memory.js'),

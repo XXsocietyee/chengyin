@@ -16,7 +16,7 @@ function load(candidate = source) {
   }, require(id) {
     if (id.includes('im-send-recovery')) return require('../../subpackageB/shared/utils/im-send-recovery.js');
     if (id.includes('identity-policy')) return require('../../utils/identity/identity-policy.js');
-    if (id.includes('roleGuard')) return { isClubLeader: () => app.globalData.role === 'club', clear() {} };
+    if (id.includes('roleGuard')) return { isClubLeader: () => app.globalData.role === 'club', hasSnapshot: () => true, load() {}, clear() {} };
     if (id.includes('merchant-theme')) return { merchantPageShow() {}, merchantPageRestore() {} };
     if (id.includes('roam-player-memory')) return { clearStorageForLogout: () => true };
     return {};
