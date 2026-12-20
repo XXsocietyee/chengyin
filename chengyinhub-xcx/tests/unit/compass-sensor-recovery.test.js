@@ -37,10 +37,25 @@ test('async success gates real stage; async failure cleans exact listener and pe
   const h=host({asyncStart:true});h.kit.onStart();assert.equal(h.stageCalls.length,0);h.starts[0].fail();assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);h.kit.onStart();h.starts[1].success();assert.equal(h.stageCalls.length,1);h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
 for(const direction of [null,false,true,'', '0',[],{},NaN,Infinity,undefined])test(`invalid heading ${String(direction)} does not become zero`,()=>{
-  const h=host();h.kit.onStart();h.sample(direction);h.tick(5000);   /* 真机 1219 K2:首帧上限 5s(原 3s) */assert.equal(h.kit.data.hasHeading,false);assert.equal(results(h).length,0);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);
+  /* 真机 1219 R3:罗盘开成功了只是没有有效读数 ⇒ 不收监听、不说读不到,停在「正在读方向… 转一转手机」 */
+  const h=host();h.kit.onStart();h.sample(direction);h.tick(5000);assert.equal(h.kit.data.hasHeading,false);assert.equal(results(h).length,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.waiting,true);assert.equal(h.handlers.size,1);
 });
 test('no sample shows no fake zero degrees, first sample timeout enables retry',()=>{
-  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{hasHeading && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(5000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{hasHeading && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(5000);assert.equal(h.kit.data.phase,'run','开成功了没读数:接着读');assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.waiting,true);assert.equal(h.handlers.size,1);assert.equal(h.events.filter(e=>e.name==='readfail').length,1,'仍报一次,服务端累计跳过门槛');h.tick(20000);assert.equal(h.events.filter(e=>e.name==='readfail'&&!(e.detail&&e.detail.drift)).length,1,'只报一次');assert.equal(h.kit.data.noData,false);h.continuous();assert.equal(h.kit.data.waiting,false);assert.equal(h.events.filter(e=>e.name==='submit').length,1,'第一帧晚到照常收、照常交');
+});
+/* 真机 1219 R3(夜巡 st5 内嵌罗盘):台面在故事流里没回 run ⇒ 以前每一帧都被丢、5 秒后「这台手机读不到方向」。startCompass 成功就开读 */
+test('inline stage that never emits run: frames are accepted as soon as startCompass succeeds',()=>{
+  const h=host({asyncStart:true});h.stage.triggerEvent=()=>{};h.kit.onStart();assert.notEqual(h.kit.data.phase,'run','还没开成功不开读');
+  h.starts[0].success();assert.equal(h.kit.data.phase,'run','开成功就开读,不等台面那一声');assert.equal(h.events.filter(e=>e.name==='start').length,1);
+  h.continuous(15,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.hasHeading,true);assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+});
+test('a late run event after the self-start does not restart the attempt',()=>{
+  const h=host();let fire;h.stage.triggerEvent=(name,detail)=>{if(name==='run')fire=()=>h.kit.onRun({detail,currentTarget:{dataset:{stageKey:h.kit.data.stageKeys[0]}}});};h.kit.onStart();
+  h.sample(0);h.tick(100);h.sample(0);h.tick(100);const held=h.kit._held;fire();assert.equal(h.kit._held,held,'晚到的 run 不清零');assert.equal(h.events.filter(e=>e.name==='start').length,1);
+});
+test('startCompass itself failing still says 读不到方向',()=>{
+  const h=host({syncFail:true});h.kit.onStart();assert.equal(h.kit.data.noData,true);assert.equal(h.kit.data.waiting,false);
+  const g=host({asyncStart:true});g.kit.onStart();g.tick(5000);assert.equal(g.kit.data.noData,true,'startCompass 悬着不回 = 没开起来');
 });
 /* 真机 1219 R2(K-R2-2):读到过方向之后手机放着不动(安卓不再回调)不判「读不到」—— 留着最后的朝向、提示转一转;静默那段不算保持 */
 test('single direction sample cannot complete a hold, and stale _finish cannot bypass sampling',()=>{
