@@ -116,10 +116,71 @@ class GlobalExceptionHandlerErrorMappingTest {
         org.springframework.web.method.annotation.MethodArgumentTypeMismatchException e =
                 new org.springframework.web.method.annotation.MethodArgumentTypeMismatchException(
                         "abc", java.lang.Long.class, "age", null, null);
-        AjaxResult res = handler.handleMethodArgumentTypeMismatchException(e, request());
+        // 后台(RuoYi UI)路径保留原文案;App 接口见 appApiTypeMismatch_saysTheLinkIsInvalid
+        AjaxResult res = handler.handleMethodArgumentTypeMismatchException(e, new MockHttpServletRequest("GET", "/system/user/list"));
         String msg = msgOf(res);
         assertEquals(false, msg.contains("java.lang.Long"), "不得暴露全限定类型名,实际:" + msg);
         assertEquals(true, msg.contains("'Long'"), "应保留简单类型名,实际:" + msg);
+    }
+
+    /** 模拟器 Round 2 B31:小程序帖子链接 id=<script> / 空串,App 接口回「链接无效」,不回 Spring 的参数类型原文。 */
+    @Test
+    void appApiTypeMismatch_saysTheLinkIsInvalid() {
+        for (String raw : new String[] {"", "<script>", "99999999999999999999"}) {
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException e =
+                    new org.springframework.web.method.annotation.MethodArgumentTypeMismatchException(
+                            raw, java.lang.Long.class, "id", null, new NumberFormatException(raw));
+            AjaxResult res = handler.handleMethodArgumentTypeMismatchException(e,
+                    new MockHttpServletRequest("GET", "/api/v1/community/posts/" + raw));
+            assertEquals("链接无效", msgOf(res));
+            assertEquals(Integer.valueOf(HttpStatus.BAD_REQUEST), res.get("code"));
+        }
+    }
+
+    /** B31:请求体里超出 Long 的俱乐部 id(原来落到通用分支成了「系统繁忙」)也回「链接无效」;别的读不出来的体照旧收敛。 */
+    @Test
+    void appApiBodyWithMalformedId_saysTheLinkIsInvalid() throws Exception {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        org.springframework.mock.web.MockHttpServletRequest clubDetail = new MockHttpServletRequest("POST", "/api/club/detail");
+        for (String body : new String[] {"{\"id\":99999999999999999999}", "{\"id\":\"<script>\"}", "{\"clubId\":\"abc\"}"}) {
+            Exception parse = org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
+                    () -> json.readValue(body, IdBody.class));
+            org.springframework.http.converter.HttpMessageNotReadableException e =
+                    new org.springframework.http.converter.HttpMessageNotReadableException("JSON parse error", parse, new org.springframework.mock.http.MockHttpInputMessage(new byte[0]));
+            AjaxResult res = handler.handleHttpMessageNotReadable(e, clubDetail);
+            assertEquals("链接无效", msgOf(res), body);
+        }
+        Exception other = org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
+                () -> json.readValue("{\"name\":[1]}", IdBody.class));
+        AjaxResult res = handler.handleHttpMessageNotReadable(
+                new org.springframework.http.converter.HttpMessageNotReadableException("JSON parse error: " + other.getMessage(), other, new org.springframework.mock.http.MockHttpInputMessage(new byte[0])), clubDetail);
+        assertEquals("系统繁忙，请稍后重试", msgOf(res), "非 id 字段的格式错误不改口径");
+        com.fasterxml.jackson.databind.ObjectMapper strict = new com.fasterxml.jackson.databind.ObjectMapper()
+                .enable(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
+        Exception unknown = org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
+                () -> strict.readValue("{\"memberId\":1}", IdBody.class));
+        AjaxResult extra = handler.handleHttpMessageNotReadable(
+                new org.springframework.http.converter.HttpMessageNotReadableException("JSON parse error: " + unknown.getMessage(), unknown,
+                        new org.springframework.mock.http.MockHttpInputMessage(new byte[0])), clubDetail);
+        assertEquals("系统繁忙，请稍后重试", msgOf(extra), "多出来的 xxxId 字段不是链接无效");
+        AjaxResult admin = handler.handleHttpMessageNotReadable(
+                adminParseError(json),
+                new MockHttpServletRequest("POST", "/system/club/edit"));
+        assertEquals("系统繁忙，请稍后重试", msgOf(admin), "后台路径不改口径");
+    }
+
+    private static org.springframework.http.converter.HttpMessageNotReadableException adminParseError(
+            com.fasterxml.jackson.databind.ObjectMapper json) {
+        Exception parse = org.junit.jupiter.api.Assertions.assertThrows(Exception.class,
+                () -> json.readValue("{\"id\":\"x\"}", IdBody.class));
+        return new org.springframework.http.converter.HttpMessageNotReadableException(
+                "JSON parse error: " + parse.getMessage(), parse, new org.springframework.mock.http.MockHttpInputMessage(new byte[0]));
+    }
+
+    static class IdBody {
+        public Long id;
+        public Long clubId;
+        public String name;
     }
 
     @Test
