@@ -128,3 +128,12 @@ test('em 字距(官方 WXSS 表 em ×)在同条规则字号已知处换成等值
   assert.match(read('pages/playkit/components/map-popup/index.wxss'), /\.mpv--paper \.sbtn2 \{ border-radius: 4rpx; font-weight: 700; letter-spacing: 7\.2rpx;/);
   assert.match(read('pages/playkit/components/proto-sheets/index.wxss'), /\.ps--cyber \.ps__ok \{ border-radius: 19rpx; letter-spacing: 1\.2rpx;/);
 });
+
+test('外观字距 token 改成无单位系数,用的地方 calc(本元素字号 × 系数)(= 原 em,Skyline 不支持 em)', () => {
+  const looks = noComments(read('pages/playkit/style/gk-looks.wxss'));
+  assert.doesNotMatch(looks, /-ls:\s*[-.\d]+em/);
+  assert.match(read('pages/play/flow.wxss'), /--gk-k-ls: \.24;/);
+  assert.match(read('pages/playkit/components/playkit-silentorder/index.wxss'), /letter-spacing: calc\(23rpx \* var\(--gk-k-ls, \.12\)\)/);
+  assert.match(read('pages/playkit/components/playkit-stopwatch/index.wxss'), /letter-spacing: calc\(var\(--cy-play-display-2xl\) \* var\(--gk-num-ls, -\.03\)\)/);
+  assert.match(read('pages/playkit/components/playkit-random/index.wxss'), /letter-spacing: calc\(var\(--cy-type-sheet-title\) \* var\(--gk-rd-seal-ls, \.5\)\)/);
+});

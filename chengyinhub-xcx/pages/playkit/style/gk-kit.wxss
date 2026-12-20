@@ -75,7 +75,7 @@
   font-weight: 600;
   line-height: 1.2;
   font-family: var(--gk-k-font, inherit);   /* 纸本宋体 / 末世等宽(gk-looks.wxss 按外观给) */
-  letter-spacing: var(--gk-k-ls, .04em);   /* 纸本 .24em(以 物 换 物)/ 末世 .12em */
+  letter-spacing: calc(var(--cy-type-label) * var(--gk-k-ls, .04));   /* 纸本 .24em(以 物 换 物)/ 末世 .12em */
   color: var(--gk-mute);
 }
 .gk__k::before { content: var(--gk-k-mark, none); display: var(--gk-k-mark-d, none); flex: none; width: var(--gk-k-s, 0); height: var(--gk-k-s, 0); border-radius: var(--gk-k-r, 0); background: var(--gk-k-bg, transparent); }
@@ -92,7 +92,7 @@
 }
 /* 各玩法自己命名的题目也是原型 .gk__t:纸本换楷体、常规字重(r7 P1)。类名写两遍只为压过组件自己那条(它在 @import 之后) */
 .bt__title.bt__title, .cf__prompt.cf__prompt, .so__prompt.so__prompt, .ma__prompt.ma__prompt, .br__q.br__q, .hm__q.hm__q, .qa__q.qa__q, .ac__q.ac__q { font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 700); }
-.dn__k.dn__k { font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, .04em); }   /* 作品命名的眉标 = 原型 .gk__k */
+.dn__k.dn__k { font-family: var(--gk-k-font, inherit); letter-spacing: calc(var(--cy-type-label) * var(--gk-k-ls, .04)); }   /* 作品命名的眉标 = 原型 .gk__k */
 .gk .sub {
   margin: 12rpx 0 20rpx;
   font-size: var(--cy-type-body);

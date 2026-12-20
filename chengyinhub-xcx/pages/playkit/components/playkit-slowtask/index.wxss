@@ -75,7 +75,7 @@
   --cy-comp-btn-primary-fg: var(--gk-on, var(--cy-color-action-primary-fg));
 }
 /* 眉标 / 题目照原型 .gk__k / .gk__t 的外观字(纸本宋体字距 .24em、楷体常规字重;别的外观原值) */
-.sl .pk-eyebrow { font-family: var(--gk-k-font, inherit); letter-spacing: var(--gk-k-ls, 3rpx); }
+.sl .pk-eyebrow { font-family: var(--gk-k-font, inherit); letter-spacing: calc(var(--cy-type-label) * var(--gk-k-ls, .125)); }
 .sl .pk-title { font-family: var(--gk-t-font, inherit); font-weight: var(--gk-t-w, 900); }
 
 /* r7 内嵌卡(gk-selfcard.wxss):卡里的字读外观 × 配色的 --gk-*(原型 moregames.css .mg-sl* 在 .gk--inline 里),主钮上距 16px */
