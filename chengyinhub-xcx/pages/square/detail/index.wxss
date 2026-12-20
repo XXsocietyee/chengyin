@@ -192,6 +192,7 @@ page{
 .detail .comment-like::after { border: none; }
 .detail .comment-like.is-on { color: var(--cy-color-status-danger); }
 .detail .comment-like text { font-size: var(--cy-font-label); }
+.detail .item-reply-to { color: var(--cy-color-text-tertiary); }
 
 /* 评论弹窗 */
 .reply-sheet__info {

@@ -22,6 +22,20 @@ const { remixTopicTemplate } = require('../utils/topic-template-remix.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const { buildSquareShare } = require('../utils/square-share.js');
+// r16 B17:回复行标出回复的是谁(服务端只给 parentId,昵称从已加载的评论里取;父评论不在本页时只写「回复评论」)
+function withReplyLabels(rows, known) {
+  const byId = Object.create(null);
+  (known || []).forEach(row => { if (row && row.id != null) byId[String(row.id)] = row; });
+  (rows || []).forEach(row => {
+    const pid = row && row.parentId;
+    if (!row) return;
+    if (!pid || String(pid) === '0') { row.replyLabel = ''; return; }
+    const parent = byId[String(pid)];
+    const name = parent && !(parent.deletedPlaceholder === true || parent.lifecycle === 'DELETED') ? (parent.memberNickname || '城瘾玩家') : '';
+    row.replyLabel = name ? '回复 ' + name : '回复评论';
+  });
+  return rows;
+}
 const GONE_POST_MSG = /^(内容不存在|已删除|审核中|数据不存在|参数不合规|帖文不存在)/;
 
 Page({
@@ -1209,6 +1223,7 @@ Page({
               newlist[i]['formattedCreateTime'] = that.formatTimeDifference(newlist[i]['createTime']);
             } 
           }
+          withReplyLabels(newlist, (refresh || pageNum === 1) ? newlist : (that.data.list || []).concat(newlist));
 
           if (refresh || pageNum === 1) {
             that._communityCommentsVersion = feedVersion;
@@ -1284,6 +1299,7 @@ Page({
       parentId: replyId || 0,
       formattedCreateTime: '刚刚',
     };
+    withReplyLabels([row], this.data.list || []);
     const oldLen = (this.data.list || []).length;
     this.setData(Object.assign({
       commentsState: 'ready',
