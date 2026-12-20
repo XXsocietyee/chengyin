@@ -180,6 +180,55 @@ class ClubPostServiceImplLifecycleTest {
         assertEquals(Exception.class, annotation.rollbackFor()[0]);
     }
 
+    /* routes16 B27(2026-12-19 模拟器):回执丢了,客户端拿同一个 requestId 重发 —— 回原帖,不发第二条;
+       同一 requestId 配不同正文 = 冲突;不带 requestId 照旧每次都发。 */
+    @Test
+    void retryWithTheSameRequestIdReturnsTheOriginalPostInsteadOfASecondOne() {
+        com.chengyinhub.business.mapper.BusinessAuditEventMapper audit =
+                mock(com.chengyinhub.business.mapper.BusinessAuditEventMapper.class);
+        ReflectionTestUtils.setField(service, "businessAuditEventMapper", audit);
+        Club club = new Club();
+        club.setId(CLUB_ID);
+        club.setMemberId(MEMBER_ID);
+        when(clubMapper.selectClubByIdForUpdate(CLUB_ID)).thenReturn(club);
+        when(clubPostMapper.insertClubPost(any())).thenAnswer(invocation -> {
+            ((ClubPost) invocation.getArgument(0)).setId(808L);
+            return 1;
+        });
+        org.mockito.ArgumentCaptor<com.chengyinhub.business.domain.BusinessAuditEvent> receipt =
+                org.mockito.ArgumentCaptor.forClass(com.chengyinhub.business.domain.BusinessAuditEvent.class);
+        when(audit.insertBusinessAuditEvent(receipt.capture())).thenReturn(1);
+
+        ClubPost first = post();
+        first.setRequestId("intent-1");
+        assertEquals(1, service.insertClubPostInActiveClub(first, MEMBER_ID));
+        assertEquals(808L, first.getId());
+        assertEquals("CLUB_POST_CREATE", receipt.getValue().getAction());
+        assertEquals("intent-1", receipt.getValue().getRequestId());
+        assertEquals(808L, receipt.getValue().getTargetId());
+
+        when(audit.selectByDomainActionRequestForUpdate("CLUB", CLUB_ID, "CLUB_POST_CREATE", "intent-1"))
+                .thenReturn(receipt.getValue());
+        ClubPost retry = post();
+        retry.setRequestId("intent-1");
+        assertEquals(1, service.insertClubPostInActiveClub(retry, MEMBER_ID));
+        assertEquals(808L, retry.getId(), "重放回原帖 id");
+        verify(clubPostMapper, org.mockito.Mockito.times(1)).insertClubPost(any());
+
+        ClubPost reused = post();
+        reused.setRequestId("intent-1");
+        reused.setContent("换了一句");
+        ServiceException conflict = assertThrows(ServiceException.class,
+                () -> service.insertClubPostInActiveClub(reused, MEMBER_ID));
+        assertEquals(Integer.valueOf(409), conflict.getCode());
+        verify(clubPostMapper, org.mockito.Mockito.times(1)).insertClubPost(any());
+
+        ClubPost plain = post();
+        assertEquals(1, service.insertClubPostInActiveClub(plain, MEMBER_ID));
+        verify(clubPostMapper, org.mockito.Mockito.times(2)).insertClubPost(any());
+        verify(audit, org.mockito.Mockito.times(1)).insertBusinessAuditEvent(any());
+    }
+
     private ClubPost post() {
         ClubPost post = new ClubPost();
         post.setClubId(CLUB_ID);

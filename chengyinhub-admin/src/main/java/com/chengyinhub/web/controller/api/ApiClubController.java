@@ -2631,6 +2631,7 @@ public class ApiClubController extends BaseController {
         post.setRefType(refType);
         post.setRefId(refId);
         post.setType(body.getType() != null ? body.getType() : 0);
+        post.setRequestId(body.getRequestId()); // B27:同一 requestId 重试回原帖,不发第二条
         try {
             clubPostService.insertClubPostInActiveClub(post, memberId);
         } catch (IllegalStateException | IllegalArgumentException e) {
@@ -2638,7 +2639,8 @@ public class ApiClubController extends BaseController {
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
         }
-        return AjaxResult.success("已发布");
+        // 首发与重放回同一个帖子 id
+        return AjaxResult.success("已发布").put("postId", post.getId());
     }
 
     @Operation(summary = "编辑动态并保留公开历史")

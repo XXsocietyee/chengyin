@@ -44,6 +44,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ClubPostServiceImpl implements IClubPostService
 {
+    private static final String CREATE_ACTION = "CLUB_POST_CREATE";
     private static final String UPDATE_ACTION = "CLUB_POST_UPDATE";
     private static final String PIN_ACTION = "CLUB_POST_PIN";
     private static final String UNPIN_ACTION = "CLUB_POST_UNPIN";
@@ -118,6 +119,26 @@ public class ClubPostServiceImpl implements IClubPostService
         {
             throw new IllegalStateException("俱乐部不存在或已解散");
         }
+        // routes16 B27:回执丢了、客户端拿同一个 requestId 重试 —— 已经发过就回原帖,不再发第二条。
+        // 俱乐部行已 FOR UPDATE,同一俱乐部的发帖串行,同一 requestId 的并发重试不会各插一条。
+        String requestId = clubPost.getRequestId() == null ? "" : clubPost.getRequestId().trim();
+        if (requestId.length() > 64) throw badRequest("requestId 不能超过64字");
+        String createFingerprint = requestId.isEmpty() ? null : createFingerprint(memberId, clubPost);
+        if (!requestId.isEmpty())
+        {
+            BusinessAuditEvent receipt = businessAuditEventMapper.selectByDomainActionRequestForUpdate(
+                    "CLUB", clubPost.getClubId(), CREATE_ACTION, requestId);
+            if (receipt != null)
+            {
+                boolean exact = memberId.equals(receipt.getActorMemberId())
+                        && "CLUB_POST".equals(receipt.getTargetType())
+                        && receipt.getTargetId() != null
+                        && (REQUEST_FINGERPRINT_PREFIX + createFingerprint).equals(receipt.getReason());
+                if (!exact) throw conflict("requestId 已用于其他动态");
+                clubPost.setId(receipt.getTargetId());
+                return 1;
+            }
+        }
         boolean isOwner = club.getMemberId() != null && club.getMemberId().equals(memberId);
         ClubMember membership = isOwner ? null
                 : clubMemberMapper.selectByClubAndMember(clubPost.getClubId(), memberId);
@@ -148,6 +169,10 @@ public class ClubPostServiceImpl implements IClubPostService
         {
             clubPostMediaReviewService.enqueueUpdatedMedia(
                     clubPost.getId(), 0, memberId, clubPost.getImages().trim());
+        }
+        if (!requestId.isEmpty())
+        {
+            recordCreateReceipt(club, memberId, clubPost, requestId, createFingerprint);
         }
         return rows;
     }
@@ -444,6 +469,56 @@ public class ClubPostServiceImpl implements IClubPostService
             }
         } catch (DuplicateKeyException e) {
             throw conflict("requestId 已用于其他请求");
+        }
+    }
+
+    /** B27 发帖回执:与编辑 / 置顶同一张 business_audit_event,(域, 俱乐部, 动作, requestId) 唯一。 */
+    private void recordCreateReceipt(Club club, Long memberId, ClubPost post, String requestId, String fingerprint) {
+        BusinessAuditEvent event = new BusinessAuditEvent();
+        event.setDomainType("CLUB");
+        event.setDomainId(post.getClubId());
+        event.setOwnerMemberId(club.getMemberId());
+        event.setActorMemberId(memberId);
+        event.setActorRoleCode(memberId.equals(club.getMemberId()) ? "OWNER" : "MEMBER");
+        event.setAction(CREATE_ACTION);
+        event.setTargetType("CLUB_POST");
+        event.setTargetId(post.getId());
+        event.setRelationId(post.getId());
+        event.setBeforeJson("{}");
+        event.setAfterJson("{\"version\":0}");
+        event.setReason(REQUEST_FINGERPRINT_PREFIX + fingerprint);
+        event.setRequestId(requestId);
+        event.setCreateTime(new Date());
+        try {
+            if (businessAuditEventMapper.insertBusinessAuditEvent(event) != 1) {
+                throw conflict("业务审计写入失败");
+            }
+        } catch (DuplicateKeyException e) {
+            throw conflict("requestId 已用于其他请求");
+        }
+    }
+
+    private String createFingerprint(Long memberId, ClubPost post) {
+        StringBuilder source = new StringBuilder();
+        appendFingerprintPart(source, CREATE_ACTION);
+        appendFingerprintPart(source, memberId);
+        appendFingerprintPart(source, post.getClubId());
+        appendFingerprintPart(source, post.getType() == null ? 0 : post.getType());
+        appendFingerprintPart(source, nullToEmpty(post.getContent()).trim());
+        appendFingerprintPart(source, nullToEmpty(post.getImages()).trim());
+        appendFingerprintPart(source, post.getRefType());
+        appendFingerprintPart(source, post.getRefId());
+        return sha256(source.toString());
+    }
+
+    private static String sha256(String source) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(source.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(64);
+            for (byte value : digest) hex.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+            return hex.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
         }
     }
 
