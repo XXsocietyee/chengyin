@@ -183,3 +183,25 @@ test('F-R3-3 旅程手记:没有可读全文的「第 N 站 · 已抵达」行�
   assert.match(w, /hover-class="\{\{item\.shut \? 'none' : 'cy-pressed'\}\}"/)
   assert.match(w, /<view class="darr jkv__go" wx:if="\{\{!item\.shut\}\}"><\/view>/)
 })
+
+// ---- 四轮(安卓返回键:站点卡 / 题里直接退回票夹)----
+
+test('F-R4 站点卡、弹层玩法、老任务页都有返回守卫:站点卡按返回 = 关卡,玩法里按返回 = 关回故事;整页「回到主题列表？」照旧给它们让位', () => {
+  const w = read('pages/play/index.wxml')
+  const guards = [...w.matchAll(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="(\w+)" \/>/g)].map((m) => ({ cond: m[1], back: m[2] }))
+  const by = (back) => guards.find((g) => g.back === back)
+  assert.ok(by('closeSheet'), '站点卡')
+  assert.equal(by('closeSheet').cond, "sheet.show && !playKit.show && !advancedPlay.show && screen !== 'gamePlay'")
+  assert.equal(by('onAdvancedClose').cond, "advancedPlay.show && !advancedPlay.inline && !playKit.show && screen !== 'gamePlay'")
+  assert.equal(by('closeGame').cond, "screen === 'gamePlay'")
+  // 整页守卫让位的每一种「别的层开着」,现在都有人接:站点卡 / 弹层玩法 / 老任务页 / 整屏玩法
+  const leave = by('openLeaveConfirm').cond
+  ;['!sheet.show', '!(advancedPlay.show && !advancedPlay.inline)', "screen !== 'gamePlay'", '!playKit.show'].forEach((c) => assert.ok(leave.includes(c), c))
+  assert.equal(by('onGameStageBack').cond, "playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')")
+  const js = read('pages/play/index.js')
+  ;['closeSheet', 'onAdvancedClose', 'closeGame'].forEach((m) => assert.match(js, new RegExp('\\n  ' + m + '\\(')))
+})
+
+test('F-R4 构建号:app.js onLaunch 装完更新管理器后打印一行固定字面量(console 门禁只许固定标签)', () => {
+  assert.match(read('app.js'), /onLaunch\(e\) \{\n    installUpdateManager\(this, wx\);\n    console\.info\('\[build\] 1\.06z22'\);/)
+})
