@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioRetestMapper">
+    <!-- Same owner and public node rules as PublisherInsightsMapper.nodes. A plan remains
+         addressable when a valid node falls outside the ten most active nodes. -->
+    <sql id="visible">
+        <include refid="com.chengyinhub.business.mapper.PublisherInsightsMapper.ownedPublication"/>
+        and n.status = 1 and (n.merchant_member_id is null or n.node_audit_status = 1)
+        and not exists (
+            select 1 from merchant_chapter_offer w
+            where w.chapter_id = n.chapter_id and w.merchant_id = n.merchant_member_id
+              and w.status = 0 and w.withdraw_reason is not null and trim(w.withdraw_reason) != '')
+    </sql>
+    <sql id="writeScope">
+        from cms_topic t join cms_topic_node n on n.topic_id = t.id
+        where t.id = #{plan.topicId} and n.id = #{plan.nodeId} and <include refid="visible"/>
+    </sql>
+    <select id="read" useCache="false" resultType="com.chengyinhub.business.mapper.StudioRetestMapper$Plan">
+        select t.id as topicId, n.id as nodeId, coalesce(p.revision, 0) as revision,
+               coalesce(p.observation, '') as observation, coalesce(p.planned_change, '') as `change`,
+               coalesce(p.target_version, '') as targetVersion, coalesce(p.criterion, '') as criterion,
+               coalesce(p.resolved, 0) as resolved
+        from cms_topic t join cms_topic_node n on n.topic_id = t.id
+        left join studio_retest_plan p on p.member_id = t.member_id and p.topic_id = t.id and p.node_id = n.id
+        where t.id = #{topicId} and n.id = #{nodeId} and <include refid="visible"/>
+        <if test="lock">for update</if>
+    </select>
+    <select id="receipt" useCache="false" resultType="string">
+        select request_hash from studio_retest_receipt where member_id = #{memberId} and request_id = #{request}
+    </select>
+    <insert id="remember">
+        insert into studio_retest_receipt(member_id, request_id, request_hash) values (#{memberId}, #{request}, #{hash})
+    </insert>
+    <insert id="insert">
+        insert into studio_retest_plan
+            (member_id, topic_id, node_id, revision, observation, planned_change, target_version, criterion, resolved, updated_at)
+        select t.member_id, t.id, n.id, 1, #{plan.observation}, #{plan.change}, #{plan.targetVersion},
+               #{plan.criterion}, #{plan.resolved}, current_timestamp(3)
+        <include refid="writeScope"/> and #{plan.revision} = 1
+    </insert>
+    <update id="update">
+        update studio_retest_plan
+        set revision = revision + 1, observation = #{plan.observation}, planned_change = #{plan.change},
+            target_version = #{plan.targetVersion}, criterion = #{plan.criterion}, resolved = #{plan.resolved},
+            updated_at = current_timestamp(3)
+        where member_id = #{memberId} and topic_id = #{plan.topicId} and node_id = #{plan.nodeId}
+          and revision = #{plan.revision} - 1 and exists (select 1 <include refid="writeScope"/>)
+    </update>
+</mapper>

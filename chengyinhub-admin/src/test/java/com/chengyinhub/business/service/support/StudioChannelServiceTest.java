@@ -6,8 +6,10 @@ import static org.mockito.Mockito.*;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.support.StudioChannelService.Answer;
+import com.chengyinhub.business.service.support.StudioChannelService.Mute;
 import com.chengyinhub.business.service.support.StudioChannelService.View;
 import com.chengyinhub.business.service.support.StudioChannelService.Signal;
 import com.chengyinhub.business.service.support.StudioChannelService.Peer;
@@ -40,7 +42,7 @@ class StudioChannelServiceTest {
     private final StringRedisTemplate redis = mock(StringRedisTemplate.class);
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
-    private final StudioChannelService service = new StudioChannelService(new StudioPreviewService(), teams, channels, redis);
+    private final StudioChannelService service = new StudioChannelService(new StudioPreviewService(), teams, channels, redis, mock(StudioReleaseRunMapper.class), mock(StudioSiteBindingService.class));
     private final Map<String, String> rooms = new ConcurrentHashMap<>();
     private final Set<Long> active = ConcurrentHashMap.newKeySet();
     private volatile CyclicBarrier simultaneousSaves;
@@ -129,6 +131,9 @@ class StudioChannelServiceTest {
         Signal call = signal(leader, partner.mySlot(), "help");
         View sent = service.signal(CAPTAIN, call);
         assertEquals(leader.revision(), sent.revision());
+        assertEquals(48, leader.remainingSignals());
+        assertEquals(47, sent.remainingSignals());
+        assertEquals(48, service.state(B, TEAM).remainingSignals());
         assertFalse(sent.waiting());
         assertEquals(leader.clue(), sent.clue());
         assertEquals(1, sent.signals().size());
@@ -166,6 +171,60 @@ class StudioChannelServiceTest {
         assertTrue(service.state(C, TEAM).signals().isEmpty());
     }
 
+    @Test void muteIsPrivateDoesNotAdvanceGameAndNeverBackfillsSuppressedEvents() {
+        View a = service.start(CAPTAIN, TEAM, START, paired());
+        View b = service.state(B, TEAM);
+        var room = UUID.fromString(a.roomId());
+        var first = service.signal(CAPTAIN, signal(a, b.mySlot(), "help")).signals().getFirst();
+        var mute = new Mute(TEAM, room, a.mySlot(), true, 0, UUID.randomUUID());
+        View quiet = service.mute(B, mute);
+        assertEquals(1, quiet.muteRevision());
+        assertEquals(b.revision(), quiet.revision());
+        assertEquals(List.of(a.mySlot()), quiet.mutedSlots());
+        assertTrue(quiet.signals().isEmpty());
+        assertEquals(quiet, service.mute(B, mute));
+        assertEquals(quiet, service.mute(B, new Mute(TEAM, room, a.mySlot(), true, 1, UUID.randomUUID())));
+        assertEquals(0, service.state(CAPTAIN, TEAM).muteRevision());
+        assertTrue(service.state(C, TEAM).mutedSlots().isEmpty());
+        denied(409, () -> service.mute(B, new Mute(TEAM, room, a.mySlot(), false, 0, mute.requestId())));
+        denied(404, () -> service.mute(B, new Mute(TEAM, room, b.mySlot(), true, 1, UUID.randomUUID())));
+        denied(404, () -> service.mute(B, new Mute(TEAM, room, 999, true, 1, UUID.randomUUID())));
+        denied(409, () -> service.mute(B, new Mute(TEAM, UUID.randomUUID(), a.mySlot(), true, 1, UUID.randomUUID())));
+        var hidden = service.signal(CAPTAIN, signal(a, b.mySlot(), "ready")).signals().getLast();
+        assertTrue(service.state(B, TEAM).signals().isEmpty());
+        var reply = service.signal(C, signal(a, b.mySlot(), "hint")).signals().getFirst();
+        assertEquals(List.of(reply), service.state(B, TEAM).signals());
+        var resumed = service.mute(B, new Mute(TEAM, room, a.mySlot(), false, 1, UUID.randomUUID()));
+        assertEquals(2, resumed.muteRevision());
+        assertEquals(List.of(first, reply), resumed.signals());
+        denied(409, () -> service.mute(B, mute));
+        denied(404, () -> service.receivedSignal(B, TEAM, room, UUID.fromString(hidden.id()), true));
+    }
+
+    @Test void reportEvidenceRequiresActualRecipientLiveRosterAndExactRoom() {
+        View a = service.start(CAPTAIN, TEAM, START, paired());
+        View other = service.start(CAPTAIN, OTHER, START, paired());
+        var input = signal(a, service.state(B, TEAM).mySlot(), "help");
+        var line = service.signal(CAPTAIN, input).signals().getFirst();
+        UUID id = UUID.fromString(line.id()), room = input.roomId();
+        var proof = service.receivedSignal(B, TEAM, room, id, true);
+        assertEquals(CAPTAIN, proof.sender());
+        assertEquals("help", proof.kind());
+        assertEquals(1, proof.scene());
+        denied(404, () -> service.receivedSignal(CAPTAIN, TEAM, room, id, true));
+        denied(404, () -> service.receivedSignal(C, TEAM, room, id, false));
+        denied(404, () -> service.receivedSignal(B, TEAM, room, input.requestId(), true));
+        denied(409, () -> service.receivedSignal(B, OTHER, room, id, true));
+        denied(404, () -> service.receivedSignal(B, OTHER, UUID.fromString(other.roomId()), id, true));
+        active.remove(B);
+        denied(404, () -> service.receivedSignal(B, TEAM, room, id, false));
+        active.add(B);
+        var waiting = service.answer(CAPTAIN, answer(a, "蓝三"));
+        assertTrue(service.answer(B, answer(waiting, "蓝三")).finished());
+        service.start(CAPTAIN, TEAM, UUID.randomUUID(), paired());
+        denied(409, () -> service.receivedSignal(B, TEAM, room, id, true));
+    }
+
     @Test void signalsRespectMembershipBlocksRoomIsolationAndReplacement() {
         View a = service.start(CAPTAIN, TEAM, START, paired());
         View other = service.start(CAPTAIN, OTHER, START, paired());
@@ -194,6 +253,7 @@ class StudioChannelServiceTest {
         denied(404, () -> service.signal(LATE, signal(a, a.mySlot(), "ready")));
         View changed = service.state(CAPTAIN, TEAM);
         assertTrue(changed.signals().isEmpty());
+        assertEquals(47, changed.remainingSignals());
         assertEquals(List.of(new Peer(service.state(C, TEAM).mySlot(), "B")), changed.peers());
         active.add(B);
         assertEquals(sent, service.signal(CAPTAIN, thank));
@@ -304,6 +364,48 @@ class StudioChannelServiceTest {
         sameBoard(result, service.answer(B, contribution));
     }
 
+    @Test void remainingOriginalPartnerCanTakeOverBeforeCaptainAnswersButABlockIsNotADeparture() {
+        View start = service.start(CAPTAIN, TEAM, START, paired());
+        View first = service.answer(B, answer(start, "蓝三"));
+        when(channels.isBlockedBetween(C, B)).thenReturn(true);
+        View blocked = service.state(C, TEAM);
+        assertFalse(blocked.peers().stream().anyMatch(peer -> peer.slot() == first.mySlot()));
+        assertTrue(blocked.waiting());
+        denied(409, () -> service.answer(C, answer(blocked, "蓝三")));
+
+        active.remove(B);
+        View takeover = service.state(C, TEAM);
+        assertFalse(takeover.waiting());
+        assertEquals(start.roomId(), takeover.roomId());
+        assertEquals(first.revision(), takeover.revision());
+        assertEquals(first.clue(), takeover.clue());
+        denied(422, () -> service.answer(C, answer(takeover, "红三")));
+        assertEquals(takeover, service.state(C, TEAM));
+        verify(redis, times(1)).execute(anyScript(), anyList(), anyString(), anyString());
+
+        Answer claim = answer(takeover, "蓝三");
+        View pending = service.answer(C, claim);
+        assertEquals(takeover.revision() + 1, pending.revision());
+        assertTrue(pending.waiting());
+        assertFalse(pending.finished());
+        assertEquals(pending, service.answer(C, claim));
+        denied(409, () -> service.answer(C, answer(pending, "蓝三")));
+        assertTrue(service.answer(CAPTAIN, answer(pending, "蓝三")).finished());
+    }
+
+    @Test void captainContributionStaysValidWhenAPartnerLeavesAndCannotReplaceTheOtherRole() {
+        View start = service.start(CAPTAIN, TEAM, START, paired());
+        View first = service.answer(CAPTAIN, answer(start, "蓝三"));
+        active.remove(B);
+        active.add(LATE);
+        assertTrue(service.state(CAPTAIN, TEAM).waiting());
+        denied(409, () -> service.answer(CAPTAIN, answer(first, "蓝三")));
+        denied(404, () -> service.answer(LATE, answer(first, "蓝三")));
+        View other = service.state(C, TEAM);
+        assertFalse(other.waiting());
+        assertTrue(service.answer(C, answer(other, "蓝三")).finished());
+    }
+
     @Test void revokedPlayersCannotReadReplayOrCompleteAndLateJoinersCannotAcquireClues() {
         View initial = service.start(CAPTAIN, TEAM, START, paired());
         denied(404, () -> service.state(LATE, TEAM));
@@ -356,6 +458,15 @@ class StudioChannelServiceTest {
         assertEquals(2, end.revision());
         sameBoard(end, service.answer(B, correct));
         denied(409, () -> service.answer(B, answer(end, "continue")));
+    }
+
+    @Test void onlyAnExplicitForkMayRecommendAndOnlyAnExistingChoiceAdvances() {
+        byte[] doc = story(scene("fork", "问人\n查档").put("clueA", "studio.directed.v1"),
+                scene("shake", "").put("route", "first"), scene("shake", "").put("route", "second"));
+        View view = service.start(CAPTAIN, TEAM, START, doc);
+        assertEquals("studio.directed.v1", view.clue());
+        denied(422, () -> service.answer(CAPTAIN, answer(view, "AI 自动通过")));
+        assertEquals(3, service.answer(CAPTAIN, answer(view, "查档")).scene());
     }
 
     @Test void parallelTeamsBranchIndependentlyAndRejoinWithoutCrossRoomWrites() {

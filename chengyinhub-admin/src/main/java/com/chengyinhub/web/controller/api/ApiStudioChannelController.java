@@ -59,6 +59,12 @@ public class ApiStudioChannelController extends BaseController {
         return invoke(response, member -> games.signal(member, input));
     }
 
+    @PostMapping(path = "/mute", consumes = "application/json")
+    @RateLimiter(time = 60, count = 12, limitType = LimitType.MEMBER)
+    public AjaxResult mute(@RequestBody StudioChannelService.Mute input, HttpServletResponse response) {
+        return invoke(response, member -> games.mute(member, input));
+    }
+
     private AjaxResult invoke(HttpServletResponse response, Function<Long, StudioChannelService.View> call) {
         response.setHeader("Cache-Control", "private, no-store");
         try {

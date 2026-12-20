@@ -40,3 +40,32 @@ UTF-8，单文件最大 512 KiB。POST 剧本使用 application/vnd.chein.studio
 测试范围包括逐场预检、跨账号拒绝、TEST 开关、双分支、重复提交、有效成员、线索隔离、版本冲突和 Redis 原子写。选定后端 CI 使用一次性 Redis，IT 同时验证双连接并发与过期。真实 Redis 集成测试中的队伍与成员为受控测试替身。它不能替代经过真实登录、数据库、授权链、频道成员变动的 HTTP 验收。
 
 上线前需在单独 TEST 环境使用队长、队友和局外人重做登录、建队、提交、切换账号、退队、重连、内容更新、过期和删除。以接口返回的真实编号和服务端独立读回为证。设备互动的完成信号只适合排练，不能换取积分、门票、签名发行包或正式进度。
+
+## 2026-12-20 受邀试局扩展（候选源码，尚未构建）
+
+仅用隔离 TEST 库。新建库按 ci/migration-dependencies.json 排序，先有 migration_studio_submission.sql，再建 migration_studio_submission_default.sql、migration_studio_site_binding.sql 与 migration_studio_release_stage.sql。migration_studio_retest.sql、migration_studio_signal_report.sql 分别维护节点复测和信号举报。不要向生产应用迁移。前一批 HTTP 证据不覆盖这些表。
+
+以下会员路由仍相对 /api/studio。只接受现有会话身份，拒绝客户端指定作者。除预检外，新增写入使用 JSON，重试保留原请求及幂等号，冲突后重新读取，禁止把旧请求放进新局。作者稿含答案，审核原文不可进日志或公开缓存。
+
+| 目的 | 路由 | 约束 |
+| --- | --- | --- |
+| 检查能力 | POST preview | 新增 requiredGames，每个键带版本、输入、判定、设备、替代方式、频道最低人数。16 项内置适配，未将历史原生玩法全部开放给作者 |
+| 冻结送审 | POST submissions/submit，GET submissions/status，POST submissions/withdraw | 仅从本人 vaultId、projectId、version 读取，按原始 UTF-8 计算摘要。仅待审可撤回，审核记录独立于临时库 |
+| 送审历史 | GET submissions/history，GET submissions/compare | beforeId 倒序分页。比较两个本人 submissionId，参数 referenceId 和 candidateId，返回结构差异场号，不返回正文 |
+| 发布与下架 | GET releases/mine，GET releases/info，POST releases/listing | 按本人已核准版本查询。变更提交 submissionId、expectedRevision、listed。审核通过默认不发布 |
+| 版本回退 | GET 和 POST releases/default | 读取用 submissionId，切换增加 expectedRevision、requestId、reason。同作者、同云稿世代、同项目内的已上架版本才可选，保留每次切换的操作者和理由 |
+| 邀请 | POST releases/launch，POST releases/launch-default | 分别收 submissionId 或 inviteId，另带 teamId、requestId。队长经现有频道授权开局，已开的房间保留具体版本。默认版本下架不会偷偷回落到另一版 |
+| 场次统计 | GET releases/journey | 本人 submissionId，按匿名房间和实际场序归并，进入与通过分别计数。合作第一人作答不算全队已过。未被选中的分支没有记录 |
+| 站点 | GET sites/landmarks，GET sites/status，POST sites/bind | 已审版本真实场号。作者选择 archiveOnly 或 candidate。已核验后可用 closures 追加闭场日期。按北京时间处理跨夜和闭场。目录变化、过期、未核验均退回档案 |
+| 互动 | POST channel/signal，POST channel/mute | 仅同局有效席位。静音使用独立 expectedRevision，交流不推进谜题。感谢星无财产价值 |
+| 举报 | GET 和 POST channel/report | teamId、roomId、signalId 限本人收到的信号。写入还需 requestId 和 SPAM、HARASSMENT、INAPPROPRIATE 三选一。只记处理结果，不修改 IM 禁言、身份或钱包 |
+| 主题数据 | GET publisher/topics，GET publisher/metrics | 既有 CMS 本人发布主题，按 topicId 跨版本统计。与工作室版本统计分开 |
+| 复测 | GET retest/plan，POST retest/save | 既有发布主题和有效节点，topicId、nodeId，写入再带 expectedRevision、requestId、observation、change、targetVersion、criterion。只记录汇总，不写入原始聊天或个人信息 |
+
+审核端走 /business/studio 下的 submission-review、site-binding、signal-review。三个队列都用 GET queue。版本和站点用 GET detail 读取原始待审资料。版本和举报用 POST decide，站点用 POST review。沿用已有后台审核权限，不能让 App 会员代审。审核、核验与分发是三个步骤。
+
+## 受控场景签名
+
+TEST 实例可设置 chengyin.studio.signing-key-file，指向该环境单独保管的 Ed25519 PKCS#8 DER 文件。App 的 DEBUG 测试进程独立注入 STUDIO_TEST_SIGNING_PUBLIC_KEY（原始 32 字节公钥的 Base64）。两端配置均不写仓库。启用时先结束旧的未签名演练或另开隔离队伍。只配置一端会被 App 拒绝。两端都未配置时仅保留标明未签名的排练。
+
+仅已审邀请局按当前局号、修订号、版本和场次编译。签名信封覆盖 theme.json 和 release.txt 的摘要，QuestRuntime 对照当前题面和上一场反馈。选项、个人线索、地点实时可用性和裁定仍由已认证频道控制，签名不证明这些值、真实到访或真实完成。不得以 TEST 送审自增编号查正式 CMS。Redis 房间变更与 MySQL 指标非同一原子事务，重试原请求可按锁版路径补记，异常中断后的独立对账仍须验证。

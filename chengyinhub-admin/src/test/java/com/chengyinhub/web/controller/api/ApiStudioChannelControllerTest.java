@@ -27,6 +27,7 @@ class ApiStudioChannelControllerTest {
         assertEquals(401, guest.answer(null, response).get("code"));
         assertEquals(401, guest.state(2L, response).get("code"));
         assertEquals(401, guest.signal(null, response).get("code"));
+        assertEquals(401, guest.mute(null, response).get("code"));
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
         verifyNoInteractions(games);
     }

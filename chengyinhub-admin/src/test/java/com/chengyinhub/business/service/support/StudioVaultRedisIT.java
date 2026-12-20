@@ -10,6 +10,7 @@ import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.impl.TeamTrailServiceImpl;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.support.StudioChannelService.Answer;
@@ -170,7 +171,7 @@ class StudioVaultRedisIT {
                 "clueA":"红线断了","clueB":"一号停用"}]}}
                 """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         UUID start = UUID.randomUUID();
-        var service = new StudioChannelService(new StudioPreviewService(), teams, channels, raw);
+        var service = new StudioChannelService(new StudioPreviewService(), teams, channels, raw, mock(StudioReleaseRunMapper.class), mock(StudioSiteBindingService.class));
         var initial = service.start(captain, teamId, start, document);
         try {
             UUID room = UUID.fromString(initial.roomId());
@@ -186,7 +187,7 @@ class StudioVaultRedisIT {
             assertTrue(raw.getExpire(key, TimeUnit.SECONDS) <= 60);
             Answer a = new Answer(teamId, room, 0, UUID.randomUUID(), "蓝三");
             Answer b = new Answer(teamId, room, 0, UUID.randomUUID(), "蓝三");
-            var competing = new StudioChannelService(new StudioPreviewService(), teams, channels, concurrentWriters(key));
+            var competing = new StudioChannelService(new StudioPreviewService(), teams, channels, concurrentWriters(key), mock(StudioReleaseRunMapper.class), mock(StudioSiteBindingService.class));
             boolean captainWon;
             try (var pool = Executors.newFixedThreadPool(2)) {
                 var left = pool.submit(() -> tryAnswer(competing, captain, a));
@@ -199,7 +200,7 @@ class StudioVaultRedisIT {
             var anotherConnection = connect();
             try {
                 var resumed = new StudioChannelService(new StudioPreviewService(), teams, channels,
-                        new StringRedisTemplate(anotherConnection));
+                        new StringRedisTemplate(anotherConnection), mock(StudioReleaseRunMapper.class), mock(StudioSiteBindingService.class));
                 var pending = resumed.state(first, teamId);
                 assertEquals(initial.roomId(), pending.roomId());
                 assertEquals(1, pending.revision());

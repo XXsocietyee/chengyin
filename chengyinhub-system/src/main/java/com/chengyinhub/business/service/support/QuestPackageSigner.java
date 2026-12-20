@@ -87,6 +87,11 @@ public final class QuestPackageSigner {
             capabilities.add(name + "@" + version);
         }
         addAssets(manifest.putArray("assets"), release, frozen, List.copyOf(files));
+        return seal(key, manifest);
+    }
+
+    // Shared only by trusted compilers. Neither accepts a manifest over HTTP.
+    static byte[] seal(PrivateKey key, ObjectNode manifest) throws IOException, GeneralSecurityException {
         byte[] bytes = JSON.writeValueAsBytes(manifest);
         require(bytes.length <= 256 * 1024, "manifest size");
         Signature signature = Signature.getInstance("Ed25519");
