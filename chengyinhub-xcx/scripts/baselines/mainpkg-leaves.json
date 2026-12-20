@@ -102,16 +102,6 @@
       "sourceBlob": "61a2ba30de56b317449773ceaa0230daa798d0e4"
     },
     {
-      "from": "images/icon_sjt.png",
-      "to": "subpackageMember/images/icon_sjt.png",
-      "sourceBlob": "133afaaecea8a0a02021dad6e62989c39c536814"
-    },
-    {
-      "from": "images/icon_sjt_h.png",
-      "to": "subpackageMember/images/icon_sjt_h.png",
-      "sourceBlob": "523bb08fcd59d2c6cc69754bc780a80a6d98869b"
-    },
-    {
       "from": "images/icon_tag_check.svg",
       "to": "pages/publish/images/icon_tag_check.svg",
       "sourceBlob": "139417df8d156926610a580130abb52c53749d0b"
@@ -120,16 +110,6 @@
       "from": "images/icon_ticket_empty.svg",
       "to": "subpackageMember/images/icon_ticket_empty.svg",
       "sourceBlob": "51345a001d1757ec247e28aab2a8e734b33e9014"
-    },
-    {
-      "from": "images/icon_xjt.png",
-      "to": "subpackageMember/images/icon_xjt.png",
-      "sourceBlob": "6de41f0efdcd1a46923bf7e5d85711839208a984"
-    },
-    {
-      "from": "images/icon_xjt_h.png",
-      "to": "subpackageMember/images/icon_xjt_h.png",
-      "sourceBlob": "48a443131e65409217c275fd5a19b20eccc53e5f"
     },
     {
       "from": "images/merchant/reviews/icon-star-filled.svg",
@@ -1085,6 +1065,26 @@
       "from": "utils/walking-sync.js",
       "to": "pages/play/utils/walking-sync.js",
       "sourceBlob": "a986587aba80332b14e7ea5faf637f485aa8f6f6"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.js",
+      "to": "pages/club/club-direct-ledger/index.js",
+      "sourceBlob": "aff89479db8933efdc5257decbad347ef380288c"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.json",
+      "to": "pages/club/club-direct-ledger/index.json",
+      "sourceBlob": "6ec63a312f3867c86feb4f2f8e50384095fbc906"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.wxml",
+      "to": "pages/club/club-direct-ledger/index.wxml",
+      "sourceBlob": "df202f22c7107fe7c761d6298d1cb0d1ab4f49f3"
+    },
+    {
+      "from": "components/cy/club-direct-ledger/index.wxss",
+      "to": "pages/club/club-direct-ledger/index.wxss",
+      "sourceBlob": "e8685b279ba43e6de530b69ab9f00dc754570b3b"
     }
   ]
 }

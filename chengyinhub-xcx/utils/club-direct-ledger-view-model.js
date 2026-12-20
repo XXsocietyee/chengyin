@@ -1,4 +1,4 @@
-const moneyFormat = require('../../../utils/money-format.js')
+const moneyFormat = require('./money-format.js')
 const STATUS = {
   OPEN: '待结清', SETTLED: '已结清', VOID: '核销已撤销',
   REFUND_DUE: '待退回', REFUNDED: '已退回',
