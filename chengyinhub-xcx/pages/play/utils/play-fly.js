@@ -10,6 +10,8 @@ const FV = require('./fly-video.js');   // 开场飞越视频(原型预渲染,ow
 const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
 const flowWalk = require('./flow-walk.js');
+const chapterFlip = require('./chapter-flip-data.js');
+const storyResume = require('./story-resume.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
@@ -245,11 +247,28 @@ function methods() {
       if (this._legOrd == null || ord !== this._legOrd + 1 || ord < 1) return false;
       const L = this._layoutNow();
       if (!L) return false;
-      if (this._legStart(L) !== true) return false;
+      // routes16 五轮:上一章完成屏先放,点了再起章间骑行(原来是骑行 → 路线卡 → 章门里才出「第 N 章完成」)
+      const go = () => this._legStart(L) === true;
+      if (!this._chapterEndFirst(() => { if (!go()) this._revealChapterAfterLeg(); }) && !go()) return false;
       this._legHold = true;
       this._legReveal = () => this._revealChapterAfterLeg();
       return true;
     },
+    /** routes16 五轮(真机:ch2→ch3 先出地图 + 开始第三章卡、再出「第 2 章完成」;ch1→ch2 完成屏整个没出):
+     *  换进新的一章时,先单独放上一章的「第 N 章完成」,点了再 then()(章间骑行 / 章节门)。章门被跳过(已看过 / 本章已开局)时也照放。
+     *  每章只放一次,记进本局存档(ends),重进不重播、不卡在一屏没有提示的完成页上;本章已经有完成的站(老存档)不补放。返回 true = 已放,then 在点过之后调 */
+    _chapterEndFirst(then) {
+      const ch = this.data.chapter || {}, key = String(ch.id), scope = this._runSessionScope(), ends = storyResume.read(scope).ends || [], seen = this._endsShown = this._endsShown || {};
+      if (!ch.id || ch.opening || ch.ending || this.data.isPreview || this.data.isMock || seen[key] || ends.indexOf(key) >= 0) return false;
+      seen[key] = 1;
+      storyResume.patch(scope, { ends: ends.concat(key) });
+      const flip = !(this.data.nodes || []).some((n) => n.done && String(n.chapterId) === key) && chapterFlip.buildGateFlip({ cards: (this.data.chapterCards || []).filter((c) => c && !c.opening), chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, elapsed: this._gateElapsed() });
+      if (!flip || !flip.endInfo) return false;
+      this._chapterEndThen = then;
+      this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
+      return true;
+    },
+    _gateLook() { return this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null; },
     /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
     _revealChapterAfterLeg() {
       // 2026-12-10 业主:路线卡 → 章门也是一次换屏,走外观转场(盖住路段骑行 → 起章门 → 揭开)

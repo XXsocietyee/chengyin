@@ -4979,7 +4979,7 @@ Page({
   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
-    if (!chapter.id || chapter.ending) return;   // 结局章不弹开场门:它不是路线的第 N 章
+    if (!chapter.id || chapter.ending) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
     const gateScope = JSON.stringify(this._runSessionScope());
     if (this._chapterGateScope !== gateScope) {
       this._chapterGateScope = gateScope; this._seenChapterGates = new Set(); this._booted = false;
@@ -4997,10 +4997,10 @@ Page({
     const cards = (this.data.chapterCards || []).filter(card => !card.opening);
     const index = cards.findIndex(card => String(card.id) === String(chapter.id));
     this._pendingChapterGateKey = key;
-    const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' });   // E2 书页式章首
+    const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' }); flip.endInfo = null;   // E2 书页式章首;routes16 五轮:上一章完成屏由 _chapterEndFirst 单独先放,门里不再带
     const held = !chapter.opening && this._leadHolds(chapter.id);   // P-08:先停在「等待放行」屏,放行后才放翻转门
     this.setData({ chapterGate: Object.assign({ show: true, held, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
-      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
+      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this._gateLook() }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
     // 2026-11-11 D-46 业主「点了才能进」:取代 2026-09-24「停一下自己进正文」,章节门只在玩家点按时前进,不再计时兜底
   },
   /** 开局「开机」:黑场里一条白线横向展开再收细,暖光亮起后整层淡出,露出第一道开场门。 */
@@ -5040,7 +5040,7 @@ Page({
       && !this._leadHolds(chapterId)) { this._chapterHoldAway = ''; this.openChapterFull(); }
   },
   continueChapterGate() {
-    if (this._chapterReadCursor) return;
+    if (this._chapterReadCursor) return; if (this.data.chapterGate.endOnly) return this.setData({ chapterGate: { show: false } }, this._chapterEndThen);   // routes16 五轮:只放了「第 N 章完成」那一屏
     // P-08:等待放行屏上不会有 continue;这里只是兜底,仍被挡着就留在等待屏上
     if (this.data.chapterGate.held) {
       if (this._leadHolds((this.data.chapter || {}).id)) return;
@@ -7219,7 +7219,7 @@ Page({
     }
     this.stopAudio(); if (this._storyNarration) this._storyNarration.stop();   // 业主 12-13:开始玩法时旁白停下
     const node = this.data.sheet.node;
-    if (!node) return;
+    if (!node || node.ahead) return;   // routes16 五轮:线性路线还没轮到的站不开玩法(卡上写「先完成」)
     if (typeof this._stageEvent === 'function') this._stageEvent('stage_enter', node.nodeId);   // CG-01-P2-9
     if (this._startGate(node, () => this.startGame())) return;   // 开局定位 / 300 米在打开首站玩法之前判,不让玩家答完才被拒
     if (Number(this.data.mode) === 2 && !this.data.isPreview && !this.data.isMock
@@ -10704,7 +10704,7 @@ Page({
     const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
       topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
-      right: this._right, ending: end.title || end.name, take: story.keep, mark: story.mark,
+      right: Math.max(this._right || 0, this.data.nodes.filter((n) => n.puzzleScore >= 100).length), ending:   /* routes16 五轮:「一次答对」= 解开且没用提示的站(满分 100 只有 SOLVED 无提示才给;玩法站也落,重进还在;服务端不存答错次数) */ end.title || end.name, take: story.keep, mark: story.mark,
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },

@@ -88,7 +88,7 @@
       </view>
       <view class="cf__stats2 cf__d" wx:if="{{endCard.reward}}">奖励 · {{endCard.reward}}</view>
       <!-- 2026-11-24 业主:不留按钮,整屏点一下继续(根节点 onTap);下一站名留成一行字。1.06 安卓走查:放在正文块外会落到状态栏底下 -->
-      <view class="cf__next cf__d" wx:if="{{endCard.next}}">下一站 · {{endCard.next}}</view>
+      <view class="cf__next cf__d" wx:if="{{endCard.next}}">轻点 · 去下一站 {{endCard.next}}</view>
     </view>
   </view>
   <!-- 章节开始 / 通关的文字:方块章节号(开场)或三棱锥 → 城瘾标志(通关)在画布上,这里只有逐字解码的章眉 / 章名 / 说明 / 数据 -->

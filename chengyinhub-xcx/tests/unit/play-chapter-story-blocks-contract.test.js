@@ -1662,12 +1662,23 @@ test('章节翻转:进第二章时带上第一章完成页与三面;通关只在
   ])
   page.data.chapterCards = [{ id: 51, title: '提篮桥' }, { id: 52, title: '延伸 · 四个小任务' }]
   page.showChapterGate()
+  // routes16 五轮:先单独放「第 1 章完成」(endOnly),点了才放第二章的开场门(门里不再带完成页)
+  const end = page.data.chapterGate
+  assert.equal(end.show, true)
+  assert.equal(end.endOnly, true)
+  assert.equal(end.endInfo.number, '01')
+  page.continueChapterGate()
   const gate = page.data.chapterGate
   assert.equal(gate.show, true)
+  assert.ok(!gate.endOnly)
   assert.equal(gate.number, 2)
-  assert.equal(gate.endInfo.number, '01')
+  assert.equal(gate.endInfo, null, '完成页已经单独放过')
   assert.equal(gate.info.desc, '舟山路一带。', '说明只取第一句')
   assert.equal(gate.faces.length, 3)
+  page.data.chapterGate = { show: false }
+  page._seenChapterGates = new Set()
+  page.showChapterGate()
+  assert.ok(!page.data.chapterGate.endOnly, '同一章的完成页只放一次')
 
   let saved = 0
   page.saveFinishCard = () => { saved++ }

@@ -610,7 +610,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
 <!-- 开局「开机」:黑场 → 白线横扫 → 暖光 → 淡出,压在第一道开场门上面,只放一次 -->
 <view class="st-boot st-boot--{{bootStage}}" wx:if="{{bootStage}}" aria-hidden="true"><view class="st-boot__warm"></view><view class="st-boot__line"></view></view>
-<!-- r7:原型章节门压在世界底图上(城市 = 街景)。经门的 slot 垫进去:与出发前同一张图(出发前也不压暗)、同一行署名,样式就是页面这两个类 --><cy-chapter-flip wx:if="{{chapterFull && chapterGate.show && !chapterGate.held}}" mode="gate" auto-go="{{carol && !chapterGate.endInfo && chapterGate.info.number - 0 <= 1}}" faces="{{chapterGate.faces}}" end-info="{{chapterGate.endInfo}}" info="{{chapterGate.info}}" look="{{chapterGate.look}}" reduced-motion="{{reducedMotion}}" bind:continue="continueChapterGate"><block wx:if="{{lookCity}}"><image class="look-city" src="{{lookCity}}" mode="aspectFill"/><text class="st-intro__credit">{{lookCityCredit}}</text></block></cy-chapter-flip>
+<!-- r7:原型章节门压在世界底图上(城市 = 街景)。经门的 slot 垫进去:与出发前同一张图(出发前也不压暗)、同一行署名,样式就是页面这两个类 --><cy-chapter-flip wx:if="{{chapterFull && chapterGate.show && !chapterGate.held}}" mode="gate" auto-go="{{carol && !chapterGate.endInfo && chapterGate.info.number - 0 <= 1}}" faces="{{chapterGate.faces}}" end-info="{{chapterGate.endInfo}}" end-only="{{!!chapterGate.endOnly}}" info="{{chapterGate.info}}" look="{{chapterGate.look}}" reduced-motion="{{reducedMotion}}" bind:continue="continueChapterGate"><block wx:if="{{lookCity}}"><image class="look-city" src="{{lookCity}}" mode="aspectFill"/><text class="st-intro__credit">{{lookCityCredit}}</text></block></cy-chapter-flip>
 <!-- P-08 第四轮(业主):带领场本章还没放行 → 不放翻转门,上方「等待放行」、屏幕中间集合屏同款三点等待(减弱动态时静止)。
      这一屏没有真实动作,所以不放按钮。队长放行后换回正常的章节翻转门,播完照常进正文。 -->
 <view class="chhold {{reducedMotion ? 'chhold--still' : ''}}" wx:if="{{chapterFull && chapterGate.show && chapterGate.held && !chapterGate.away}}" aria-role="status" aria-label="等待放行">
@@ -1148,6 +1148,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <text class="pr">+{{sheet.node.points}} 分</text>
       </view>
       <cy-btn variant="primary" style="margin-top:var(--cy-space-3-5)" bindtap="continueNext">{{sheet.continueText}}</cy-btn>
+    </block>
+    <!-- routes16 五轮:线性路线还没轮到的站 → 先完成当前站 -->
+    <block wx:elif="{{sheet.node.ahead}}">
+      <view class="post-row"><text class="pl">先完成：{{sheet.node.ahead}}</text></view>
+      <cy-btn variant="primary" style="margin-top:var(--cy-space-3-5)" bindtap="continueNext">去这一站</cy-btn><!-- 线性路线的下一站就是当前站:收卡、地图移过去 -->
     </block>
     <!-- 有节点玩法 → 开始任务 -->
     <block wx:elif="{{sheet.node.hasGame}}">
@@ -1749,10 +1754,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-back-guard show="{{!!sceneCurrent}}" bind:back="onProtoSheetClose" />
 <cy-back-guard show="{{chapterFull && storyMap && !sceneCurrent}}" bind:back="closeStoryMap" /><!-- 1.06 安卓真机:地图开着按返回 = 收起地图,不退出整局 -->
 <!-- AU-B7(2026-12-08 kitsB):整屏玩法 / 整屏检定开着时,安卓物理返回与 iOS 侧滑先落在玩法上(等于点它左上角的退出),不把整个游玩页弹出去 -->
-<cy-back-guard show="{{sheet.show && !playKit.show && !advancedPlay.show && screen !== 'gamePlay'}}" bind:back="closeSheet" /><cy-back-guard show="{{advancedPlay.show && !advancedPlay.inline && !playKit.show && screen !== 'gamePlay'}}" bind:back="onAdvancedClose" /><cy-back-guard show="{{screen === 'gamePlay'}}" bind:back="closeGame" /><!-- routes16 四轮(安卓真机:站点卡 / 题里按返回直接退回票夹):手写的站点卡、弹层玩法、老任务页都没有自带守卫,整页守卫又给它们让位 ⇒ 没人接返回键。站点卡 = 关卡;玩法 = 关回故事 -->
+<cy-back-guard show="{{sheet.show}}" bind:back="closeSheet" /><cy-back-guard show="{{advancedPlay.show && !advancedPlay.inline && !playKit.show && screen !== 'gamePlay'}}" bind:back="onAdvancedClose" /><cy-back-guard show="{{screen === 'gamePlay'}}" bind:back="closeGame" /><!-- routes16 四轮(安卓真机:站点卡 / 题里按返回直接退回票夹):手写的站点卡、弹层玩法、老任务页都没有自带守卫,整页守卫又给它们让位 ⇒ 没人接返回键。站点卡 = 关卡;玩法 = 关回故事 -->
 <cy-back-guard show="{{playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')}}" bind:back="onGameStageBack" /><!-- 岔路弹窗开着时系统返回 = 点卡外「先不选，回到故事」 -->
 <!-- AUDIT-SYSTEM:故事页的侧滑 / 安卓返回键与左上返回钮同一出口 —— 先问「回到主题列表？」(原型 core.js leaveConfirm 是唯一出口)。条件 = .rd-back 显示条件 + 别的守卫 / 弹窗都没开。 -->
-<cy-back-guard show="{{!loading && !isPreview && !storyMap && !chapterGate.show && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !routeFly.show && !sheet.show && !showFinish}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」 -->
+<cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层 -->
+<cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
 <!-- L01-123:12 个场景原来各抄一份 dim / 半屏 / 抓手 / 关闭 / 标题外壳;现在一个宿主一份外壳,里面按 sceneCurrent.id 挂对应场景 -->
 <view class="play-scene-host" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>

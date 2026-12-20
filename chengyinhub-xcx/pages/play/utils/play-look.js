@@ -303,7 +303,13 @@ function methods() {
       const show = (from) => { this._heroFrom = from || null; this.setData({ heroBox: { show: true, on: false, url: ds.hero, cap: String(ds.cap || '') } }); };
       if (typeof wx === 'undefined' || !wx.createSelectorQuery) { show(null); return true; }
       const y = e && e.detail && Number(e.detail.y);   // proto/read-r7:正文里不止一张图,从点中的那一张长出来
-      wx.createSelectorQuery().selectAll('.hero').boundingClientRect().exec((res) => { const rs = (res && res[0]) || []; show(rs.find((r) => r && y >= r.top && y <= r.bottom) || rs[0]); });
+      wx.createSelectorQuery().selectAll('.hero').boundingClientRect().exec((res) => {
+        const rs = (res && res[0]) || [], hit = rs.find((r) => r && y >= r.top && y <= r.bottom);
+        // routes16 五轮(安卓真机:从票夹重进、恢复滚动后点章末「轻点 · 去下一站」却打开了上面那张证据图):恢复滚动后渲染层的点中目标会停在旧位置。
+        // 点的那一处其实没有任何图 = 目标过期:不开大图,按章末那一行走(没到章末 onStoryDone 自己不动)
+        if (!hit && y === y && rs.length) return this.onStoryDone();   // y === y:有点按坐标(不是 NaN)
+        show(hit || rs[0]);
+      });
       return true;
     },
     onHeroPicLoad() {

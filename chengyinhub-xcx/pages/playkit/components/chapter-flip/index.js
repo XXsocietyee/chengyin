@@ -74,6 +74,7 @@ Component({
     autoGo: { type: Boolean, value: false },       // 1.06 圣诞颂歌第一章:开场屏放完自己进正文,不等点
     faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
+    endOnly: { type: Boolean, value: false },      // routes16 五轮:只放「上一章完成」;点了交回页面(先放章间路线卡,再放下一章开场)
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
     reducedMotion: { type: Boolean, value: false },
     look: { type: Object, value: null },            // l-icons:{ style, palette, legacy },圆点章节号 / 章节印的颜色
@@ -287,6 +288,7 @@ Component({
     onTap() {
       if (this.data.mode === 'finale') { this._skipFinale(); return; }
       if (this.data.mode !== 'gate') return;
+      if (this._stage === 'end' && this.data.endOnly) { this._continue(); return; }
       if (this._stage === 'end') { (this._timers || []).forEach(clearTimeout); this._timers = []; this._dissolve(); return; }
       if (this._stage === 'dissolve') return;
       if (this._stage === 'knit') { this._knitLeave(); return; }

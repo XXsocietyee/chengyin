@@ -211,9 +211,13 @@ function methods() {
       entryRhythm.play(this, ['.sheet-name', '.sheet-meta', '.sheet-desc', '.sheet-dist', '.sheet-row'], 120);
     },
     _sheetFacts(node) {
+      // routes16 五轮(模拟器 末日寒冬 LINEAR):线性路线里还没轮到的站,卡上写「先完成：当前站」+ 去那一站,不给开始玩法
+      //   (提前做完服务端也只在走到时才计入,当下 HUD 不动、像没记上)
+      const rs = this._routeState || {}, cur = rs.routeMode === 'LINEAR' && !node.done && rs.currentNodeId != null && String(rs.currentNodeId) !== String(node.nodeId) && (this.data.nodes || []).find((n) => String(n.nodeId) === String(rs.currentNodeId) && !n.done);
+      const ahead = { ahead: cur ? cur.name || '当前站' : '' };
       // routes16 真机:桌面完成不在现场 —— 距离 / 步行整格不出(连上一次的读数也不留),只剩开放时段
-      if (typeof this._deskStart === 'function' && this._deskStart()) return sheetFacts(Object.assign({}, node, { distText: '' }), '');
-      return sheetFacts(node, typeof this._distText === 'function' ? this._distText(node) : '');
+      if (typeof this._deskStart === 'function' && this._deskStart()) return Object.assign(sheetFacts(Object.assign({}, node, { distText: '' }), ''), ahead);
+      return Object.assign(sheetFacts(node, typeof this._distText === 'function' ? this._distText(node) : ''), ahead);
     },
     /** f-play:地点卡开着时定位每一跳都重算距离 / 步行 —— 开卡时算一次的话,走到站上还写着出发时的「1.7km · 22 分钟」。文字没变不 setData */
     _refreshSheetFacts() {
