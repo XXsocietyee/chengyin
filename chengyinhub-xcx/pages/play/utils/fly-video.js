@@ -7,7 +7,7 @@
 
 const OSS_FLY = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/fly/';
 const WAIT_MS = 2500;      // 这么久还没开播 → 退回动画
-const MAX_MS = 25000;      // 片子 8–14s;卡住不动的兜底,到点当作播完
+const MAX_MS = 9000;       // 片子 ≤ 6s(WP-D 重渲);卡住不动的兜底,到点当作播完
 
 function lookKey(look) {
   const s = String((look && look.style) || '').trim().toLowerCase();

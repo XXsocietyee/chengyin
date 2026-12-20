@@ -52,6 +52,7 @@ Component({
       clearTimeout(this._timer);
       const c = this._canvas;
       if (c && c.cancelAnimationFrame) c.cancelAnimationFrame(this._raf); else clearTimeout(this._raf);
+      (this._off || []).concat(c || []).forEach((o) => { o.width = o.height = 0; });   // 位图在原生堆,缩到 0 立刻放(同 chapter-flip._free)
       this._off = null; this._imgs = {}; this._ctx = null; this._canvas = null;
     },
   },
