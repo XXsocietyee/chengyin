@@ -23,3 +23,13 @@ test('r16 B17:回复行写「回复 xxx」,回复按钮有可见文字与样式'
   withReplyLabels(rows, rows);
   assert.deepEqual(rows.map(r => r.replyLabel), ['', '回复 小王', '回复评论', '回复评论', '']);
 });
+
+test('r16 B31:畸形帖文 id / 俱乐部 id 不发请求,直接「链接无效」', () => {
+  assert.match(js, /const idValid = \/\^\[1-9\]\[0-9\]\{0,18\}\$\/\.test\(rawId\)/);
+  assert.match(js, /detailState: id \? 'loading' : \(rawId \? 'invalid' : 'missing-param'\)/);
+  assert.ok(js.includes("if (/参数类型不匹配|参数\\[/.test(String(res.msg || ''))) { that.setData({ detailState: 'invalid'"), '服务端参数类型原文改成「链接无效」');
+  assert.match(wxml, /wx:elif="\{\{detailState === 'invalid'\}\}">\s*<cy-empty[^>]*title="链接无效"/);
+  const club = fs.readFileSync(path.join(ROOT, 'pages/club/detail/index.js'), 'utf8');
+  assert.match(club, /const id = \/\^\[1-9\]\[0-9\]\{0,15\}\$\/\.test\(rawId\) && Number\.isSafeInteger\(Number\(rawId\)\) \? Number\(rawId\) : null;/);
+  assert.match(club, /if \(rawId\) \{ this\.setData\(\{ detailLoaded: true, clubGoneText: '链接无效' \}\); return; \}/);
+});

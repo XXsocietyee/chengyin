@@ -52,7 +52,7 @@ Page({
     userId: 0,
     avatar: '',
     // 详情主体的四态:无 id / 加载 / 错误 / 空数据不能再共用一张空壳。
-    detailState: 'loading', // loading | ready | error | empty | missing-param | closed
+    detailState: 'loading', // loading | ready | error | empty | missing-param | invalid | gone | closed
     avatarPopShow: false,   // 点头像的 T5 胶囊
     avatarPopAnchor: null,
     avatarPopItems: [],
@@ -387,12 +387,15 @@ Page({
     this._accountEpoch = (this._accountEpoch || 0) + 1;
     var that = this
     options = options || {}
-    const id = options.id || ''
+    const rawId = String(options.id == null ? '' : options.id).trim()
+    // r16 B31:畸形 id(非正整数/超长)不发请求,直接给「链接无效」,不把服务端的参数类型原文露给用户
+    const idValid = /^[1-9][0-9]{0,18}$/.test(rawId)
+    const id = idValid ? rawId : ''
     that.setData({
       id: id,
       userId: app.getUserID(),
       avatar: app.getAvatar(),
-      detailState: id ? 'loading' : 'missing-param',
+      detailState: id ? 'loading' : (rawId ? 'invalid' : 'missing-param'),
       detailError: ''
     })
 
@@ -1063,6 +1066,7 @@ Page({
         if (res.code != "200") {
           // 第十二轮 k2(p1 N-4):帖文不存在 / 已删 / 审核中是分享链接的常态,给「链接已失效 · 返回」,不是加载失败
           if (GONE_POST_MSG.test(String(res.msg || ''))) { that.setData({ detailState: 'gone', detailError: '' }); return; }
+          if (/参数类型不匹配|参数\[/.test(String(res.msg || ''))) { that.setData({ detailState: 'invalid', detailError: '' }); return; }
           that.setData({
             detailState: 'error',
             detailError: res.msg || '服务暂时无法提供这条动态',

@@ -16,6 +16,9 @@
   <view class="detail-state" wx:elif="{{detailState === 'gone'}}">
     <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="链接已失效" cta="返回" bind:cta="goBack" />
   </view>
+  <view class="detail-state" wx:elif="{{detailState === 'invalid'}}">
+    <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="链接无效" cta="返回" bind:cta="goBack" />
+  </view>
   <view class="detail-state" wx:elif="{{detailState === 'missing-param'}}">
     <cy-empty class="fill-slot" fill="{{true}}" size="lg" kind="missing-param" title="没有找到这条帖文" cta="返回上一页" bind:cta="goBack" />
   </view>

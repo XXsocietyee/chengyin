@@ -908,7 +908,9 @@ Page({
     // 逻辑层→视图层传输,传过去没人用 —— U4 判的正是这个。
     this._topics = [];
     this._leaderboardSort = 'composite';
-    const id = opt && opt.id ? Number(opt.id) : null;
+    // r16 B31:id 必须是安全范围内的正整数;畸形/超长的 id 不发请求,直接说「链接无效」(不再露服务端原文或「系统繁忙」)
+    const rawId = opt && opt.id != null ? String(opt.id).trim() : '';
+    const id = /^[1-9][0-9]{0,15}$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
     // 走查 v2 R05(业主 2026-10-30):从主题工作台「主页」进来先落「概览」
     this._requestedTab = opt && (opt.tab === 'manage' || opt.tab === 'overview') ? opt.tab : '';
     this._requestedPostId = opt && opt.postId ? String(opt.postId) : '';
@@ -925,6 +927,7 @@ Page({
       if (opt.scan === '1') wx.nextTick(() => this.startClubScan());
       return;
     }
+    if (rawId) { this.setData({ detailLoaded: true, clubGoneText: '链接无效' }); return; }
     // owner 入口(承接原 club/index 管理台):无 id → 解析我拥有的俱乐部
     if (opt && opt.owner) { this._ownerEntry = true; this.resolveOwnerEntry(); return; }
     // j6 F3:无 id 的旧链接给原因,不留空白(返回走常驻导航栏返回)
