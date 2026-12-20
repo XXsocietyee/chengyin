@@ -183,3 +183,5 @@
 
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):fill-mode 一律按 forwards,结果行入场停在 opacity 1、--fade 淡不掉 → 不做入场 */
 .k--sky .ti__res.pk-in { animation: none; }
+.k--sky .terminal__input { display: flex; flex-wrap: wrap; align-items: center; } /* Skyline 无 inline 布局:三段 text 会一段一行、空 text 光标在 text 嵌套里没尺寸(DevTools 实测)→ 输入行改 flex 行,光标作块 */
+.k--sky .terminal__cursor { display: block; flex: none; }
