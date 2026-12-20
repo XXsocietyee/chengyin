@@ -95,3 +95,7 @@
 .dn__cta--res { padding-top: 23rpx; }                                /* ds-ok 原型 .gres .sbtn2 12px */
 .dn__go--next { font-size: 30rpx; }                                  /* ds-ok 原型 .gres 里的「继续」15.5px */
 .dn__go { clip-path: var(--gk-clip, none); }
+
+/* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
+   多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
+.k--sky.dn--card.dn--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }

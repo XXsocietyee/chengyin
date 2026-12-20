@@ -157,32 +157,9 @@
 }
 /* 按钮行:原型 .cp__btns(居中,上距 12px,间距 10px)+ .cp__btn(min-width 110px / 48px / 圆角 24 / 600 15px,
    gameskin.css 74:控件底 --gk-tile、墨色字)。罗盘在读时(非 manual)这两颗压暗 */
-.cp__btns {
-  display: flex;
-  justify-content: center;
-  gap: 19rpx;                                      /* ds-ok 原型 10px */
-}                                                  /* 上距 12px 由前一块的下距给(见 .cp__s) */
 .cp__s--foot { margin: 12rpx 0 0; }                /* 链接下面的补充一句 */
-.cp__btn {
-  box-sizing: border-box;
-  min-width: 212rpx;                               /* ds-ok 原型 110px */
-  height: 92rpx;                                   /* ds-ok 原型 48px */
-  padding: 0 38rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--gk-btn-r, 46rpx);           /* ds-ok 原型 24px;纸本 / 末世按外观收方 */
-  background: var(--gk-tile);
-  color: var(--gk-ink);
-  font-size: var(--cy-type-body);                  /* 原型 15px,最近的全站档 */
-  font-weight: 600;
-  line-height: 1;
-  transition: transform .15s ease, opacity .2s ease;
-}
-.cp__btn--off { opacity: .45; }
 /* ◀ ▶:边框画的三角(同弹球 .bl__tri),大小照 15px 字形,与字隔一个空格 */
-.cp__tri { width: 0; height: 0; border-top: 10rpx solid transparent; border-bottom: 10rpx solid transparent; } /* ds-ok 字形 ◀ ▶ */
-.cp__tri--l { border-right: 17rpx solid currentColor; margin-right: 8rpx; }   /* ds-ok */
-.cp__tri--r { border-left: 17rpx solid currentColor; margin-left: 8rpx; }     /* ds-ok */
-.cp__btn--press { transform: scale(.97); opacity: .88; }
-.cp--rm .cp__btn { transition: none; }
+
+/* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
+   多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
+.k--sky.cp::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }

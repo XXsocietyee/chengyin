@@ -300,5 +300,179 @@
     "selector": ".jc__verdict--big",
     "decl": "font-weight: 900",
     "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btns",
+    "decl": "display: flex",
+    "reason": "死规则:class「cp__btns」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btns",
+    "decl": "justify-content: center",
+    "reason": "死规则:class「cp__btns」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btns",
+    "decl": "gap: 19rpx",
+    "reason": "死规则:class「cp__btns」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "box-sizing: border-box",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "min-width: 212rpx",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "height: 92rpx",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "padding: 0 38rpx",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "display: flex",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "align-items: center",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "justify-content: center",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "border-radius: var(--gk-btn-r, 46rpx)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "background: var(--gk-tile)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "color: var(--gk-ink)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "font-weight: 600",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "line-height: 1",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn",
+    "decl": "transition: transform .15s ease, opacity .2s ease",
+    "reason": "死规则:class「cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn--off",
+    "decl": "opacity: .45",
+    "reason": "死规则:class「cp__btn--off」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "width: 0",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "height: 0",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "border-top: 10rpx solid transparent",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri",
+    "decl": "border-bottom: 10rpx solid transparent",
+    "reason": "死规则:class「cp__tri」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--l",
+    "decl": "border-right: 17rpx solid currentColor",
+    "reason": "死规则:class「cp__tri--l」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--l",
+    "decl": "margin-right: 8rpx",
+    "reason": "死规则:class「cp__tri--l」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--r",
+    "decl": "border-left: 17rpx solid currentColor",
+    "reason": "死规则:class「cp__tri--r」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__tri--r",
+    "decl": "margin-left: 8rpx",
+    "reason": "死规则:class「cp__tri--r」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn--press",
+    "decl": "transform: scale(.97)",
+    "reason": "死规则:class「cp__btn--press」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp__btn--press",
+    "decl": "opacity: .88",
+    "reason": "死规则:class「cp__btn--press」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp--rm .cp__btn",
+    "decl": "transition: none",
+    "reason": "死规则:class「cp--rm .cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
   }
 ]

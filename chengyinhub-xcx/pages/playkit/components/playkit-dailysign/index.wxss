@@ -201,3 +201,7 @@
 
 /* 票停稳之前没有刮层画布:同色(#C9CDD3,= cy-scratch cover-color)的一块灰底盖着签文位置,字透明只占高(lead 12-11 画布跟不住出纸位移) */
 .ds__poem--coat { background: #C9CDD3; color: transparent; min-height: 96rpx; } /* ds-ok 与刮层同色 */
+
+/* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
+   多层写法在 Skyline 整条不认 → 只给出纸那张票留一层阴影;机身阴影 / 拉丝 / 锯齿纸边在 Skyline 不画(不另补,体积不涨)。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
+.k--sky .ds__slip { box-shadow: 0 27rpx 54rpx -12rpx rgba(0, 0, 0, .4); }

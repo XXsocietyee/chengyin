@@ -120,3 +120,8 @@
 
 /* 点硬币也抛:按下只减淡一点,不动别的 */
 .cf--press { opacity: .96; }
+
+/* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
+   多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
+.k--sky.cf::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }
+.k--sky .cf__disc { background: #b4bac3; }

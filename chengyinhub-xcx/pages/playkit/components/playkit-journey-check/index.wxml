@@ -9,7 +9,7 @@
      卡里的主按钮是原型 .sbtn2.pri(共用 .g-btn.gk-btn);页面底部那份整屏检定照旧用 .g-btn(没有外观的老主题里 --gk-hi 落到皮肤强调色,不拿它当主按钮色)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" card-type="journeycheck" card-inline="{{inline}}" bind:back="onClose">
-  <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}}">
+  <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}} {{_sky?'k--sky':''}}">
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
     <view class="jc__t" wx:if="{{inline && title && !won}}">{{title}}</view>
     <view class="jc__won" wx:if="{{inline && won}}">{{won}}</view>
