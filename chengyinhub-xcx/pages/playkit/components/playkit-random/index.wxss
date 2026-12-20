@@ -60,7 +60,7 @@
   -webkit-backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));   /* 原型星尘 blur(16px) saturate(1.4):叠在下面那张牌的「城印」透上来是糊的,不是清楚的字 */
   backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));
 }
-.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: var(--gk-rd-seal-ls, 22rpx); }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
+.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: calc(var(--cy-type-sheet-title) * var(--gk-rd-seal-ls, .5)); }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
 /* 正面:先转过去 180°(原型 .rd2__front rotateY(180deg)) */
 .dk__front {
   transform: rotateY(180deg);

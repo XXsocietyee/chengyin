@@ -43,11 +43,12 @@
   align-items: center;
   justify-content: center;
   border-radius: 44rpx;                    /* ds-ok 正好是这个高度的胶囊 */
-  box-shadow: inset 0 0 0 2rpx currentColor;
+  box-shadow: inset 0 0 0 2rpx var(--ink);
   font-size: var(--cy-type-body);
   font-weight: 700;
   color: var(--ink);
 }
+.hm .lp__clear { box-shadow: inset 0 0 0 2rpx var(--gk-ink); } /* 猜字(hangman)把字色换成 --gk-ink,描边跟着换 */
 .lp__clear.is-off { color: var(--sub); }
 /* 打字题字符池的答案格:与逐字猜词的 .hm__cell 同色同描边;点已填格要退回,命中区按 44px 给足 */
 .lp__slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 14rpx; margin-top: var(--cy-space-4); }   /* ds-ok 与 .hm__word-row 同距 */

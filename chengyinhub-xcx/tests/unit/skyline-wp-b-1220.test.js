@@ -94,3 +94,72 @@ test("图标遮罩都带不加前缀的 mask,图形放进变量只写一份(WebV
     for (const b of noComments(read(f)).match(/\{[^{}]*\}/g) || []) if (/-webkit-mask(-image)?\s*:\s*(url|var)/.test(b)) assert.match(b, /(^|[;\s{])mask(-image)?\s*:/, f + " " + b.slice(0, 80));
   }
 });
+
+// DevTools Skyline 实测(2026-12-20):content:none(字面量或 var)不生效,伪元素照画;mask-composite 抠环不生效,整块渐变铺满。display:none / display:var() 生效。
+// --gk-i-mark 是选项序号字(counter),关掉时 Skyline 只多一个空框,在居中圆盒里看不见,不配 display
+test('playkit 共用样式里靠 content:var(--x, none) 关掉的伪元素都配了 display:var(--x-d, none)', () => {
+  for (const f of ['pages/playkit/style/gk-kit.wxss', 'pages/playkit/style/gk-selfcard.wxss', 'pages/playkit/style/gk-eyebrow.wxss', 'pages/playkit/style/gk-frame.wxss']) {
+    for (const b of noComments(read(f)).match(/::(?:before|after)\s*\{[^}]*\}/g) || []) {
+      const m = /content:\s*var\((--[\w-]+),\s*none\)/.exec(b);
+      if (m && m[1] !== '--gk-i-mark') assert.match(b, new RegExp('display: var\\(' + m[1] + '-d, none\\)'), f + ' ' + b.slice(0, 60));
+    }
+  }
+  const looks = read('pages/playkit/style/gk-looks.wxss');
+  for (const v of ['gki-edge', 'gki-strip', 'gk-k-mark']) assert.match(looks, new RegExp('--' + v + ': ""; --' + v + '-d: block;'));
+});
+
+test('台面在 Skyline 上挂 st--sky,关掉虹彩发丝边与判定圈(抠环靠 mask-composite)', () => {
+  assert.match(read('pages/playkit/components/play-stage/index.wxml'), /\{\{_sky \? 'st--sky' : ''\}\}/);
+  const s = read('pages/playkit/components/play-stage/index.wxss');
+  assert.match(s, /\.st\.st--sky\.st--sky \{ --gki-edge-d: none; --gks-edge-d: none;/);
+  assert.match(s, /\.st--sky \.gk-ring \{ display: none; \}/);
+  assert.match(read('pages/playkit/style/gk-frame.wxss'), /content: ""; display: var\(--gks-edge-d, block\);/);
+});
+
+test('Skyline 填充一律 forwards:台面里结果行不做入场,判错淡出才压得住;背包飞入卡父级是 flex,inline-flex 换 flex', () => {
+  assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.st--sky \.st__rcpt\.pk-in \{ animation: none; \}/);
+  assert.match(read('pages/playkit/components/proto-bag/index.wxss'), /\.pb-fly__card \{ position: relative; display: flex;/);
+});
+
+test('em 字距(官方 WXSS 表 em ×)在同条规则字号已知处换成等值:calc(字号变量 × 系数) 或 30rpx 按钮的 rpx', () => {
+  const fr = read('pages/playkit/style/gk-frame.wxss');
+  assert.match(fr, /font-size: var\(--gk-fs-k\); font-weight: 600; line-height: 1\.2; letter-spacing: calc\(var\(--gk-fs-k\) \* \.04\);/);
+  assert.match(read('pages/playkit/style/gk-selfcard.wxss'), /font-size: var\(--cy-type-section-title\); letter-spacing: calc\(var\(--cy-type-section-title\) \* -\.005\);/);
+  assert.match(read('pages/playkit/components/map-popup/index.wxss'), /\.mpv--paper \.sbtn2 \{ border-radius: 4rpx; font-weight: 700; letter-spacing: 7\.2rpx;/);
+  assert.match(read('pages/playkit/components/proto-sheets/index.wxss'), /\.ps--cyber \.ps__ok \{ border-radius: 19rpx; letter-spacing: 1\.2rpx;/);
+});
+
+test('外观字距 token 改成无单位系数,用的地方 calc(本元素字号 × 系数)(= 原 em,Skyline 不支持 em)', () => {
+  const looks = noComments(read('pages/playkit/style/gk-looks.wxss'));
+  assert.doesNotMatch(looks, /-ls:\s*[-.\d]+em/);
+  assert.match(read('pages/play/flow.wxss'), /--gk-k-ls: \.24;/);
+  assert.match(read('pages/playkit/components/playkit-silentorder/index.wxss'), /letter-spacing: calc\(23rpx \* var\(--gk-k-ls, \.12\)\)/);
+  assert.match(read('pages/playkit/components/playkit-stopwatch/index.wxss'), /letter-spacing: calc\(var\(--cy-play-display-2xl\) \* var\(--gk-num-ls, -\.03\)\)/);
+  assert.match(read('pages/playkit/components/playkit-random/index.wxss'), /letter-spacing: calc\(var\(--cy-type-sheet-title\) \* var\(--gk-rd-seal-ls, \.5\)\)/);
+});
+
+test('Skyline 整屏玩法列能滚:台面主体在 _sky && fullIn 时换 scroll-view,st--skyfull 让列进正常流、按钮 fixed;WebView 仍是原 view', () => {
+  const w = read('pages/playkit/components/play-stage/index.wxml');
+  assert.match(w, /<scroll-view wx:if="\{\{_sky && fullIn\}\}" class="st__body" scroll-y type="list"><slot><\/slot><\/scroll-view><view wx:else class="st__body"><slot><\/slot><\/view>/);
+  assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.st\.st--skyfull \{ --pk-col-pos: relative; --pk-col-overflow: visible; --pk-col-minh: 100vh; --gkb-pos: relative; --gkb-ov: visible; --gkb-minh: 100vh; --pk-btn-pos: fixed; \}/);
+  assert.match(read('pages/playkit/style/play-surface.wxss'), /min-height: var\(--pk-col-minh, auto\);/);
+  assert.match(read('pages/playkit/style/gk-kit.wxss'), /min-height: var\(--gkb-minh, auto\);/);
+});
+
+test('玩法里的结果行经 --gres-an 关入场(样式隔离:台面选择器够不到玩法节点);错答冷却条过渡经 --pk-cd-rm 还回;末世卡 Skyline 只留一层背景', () => {
+  assert.match(read('pages/playkit/style/gk-kit.wxss'), /animation-fill-mode: backwards; animation-name: var\(--gres-an, pk-in\);/);
+  const s = read('pages/playkit/components/play-stage/index.wxss');
+  assert.match(s, /--gres-an: none; --pk-cd-rm: transform 1s linear;/);
+  assert.doesNotMatch(s, /\.st--sky \.gres\.pk-in/);
+  assert.match(s, /\.st\.st--sky\.gk-look--survival\.gk-card \{ background-image: radial-gradient\(60% 40% at 90% 100%, rgba\(0,0,0,\.18\), transparent\); \}/);
+  assert.match(read('pages/playkit/style/play-surface.wxss'), /@media \(prefers-reduced-motion: reduce\) \{ \.pk-cd__fill \{ transition: var\(--pk-cd-rm, none\); \} \}/);
+});
+
+test('清单脚本:门控规则(.st--sky / .play--sky)不计;已核条目读 scripts/skyline-allow.json(每组写证据);inline-flex 与 rgba(var()) 里的逗号不误报', () => {
+  const src = read('scripts/skyline-inventory.js');
+  assert.match(src, /const SKY_GATE = \/\\\.\(\?:st\|play\)--sky\\b\//);
+  assert.match(src, /inline\(\?!-\)/);
+  assert.match(src, /keep: \(m\) => topLevelComma\(m\[1\]\)/);
+  const allow = JSON.parse(read('scripts/skyline-allow.json'));
+  for (const g of allow.groups) { assert.ok(g.evidence && g.evidence.length > 20, g.what); assert.ok(g.at.length, g.what); }
+});

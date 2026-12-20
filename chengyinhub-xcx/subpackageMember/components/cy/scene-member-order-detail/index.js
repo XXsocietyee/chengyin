@@ -318,6 +318,7 @@ Component({
       productTitle: '',
       orderQty: 1,
       showPointPay: false,
+      showDiscount: false,
       showWechatPay: false,
       paymentTimeText: '',
       participateDateText: '',
@@ -1166,6 +1167,7 @@ Component({
               productTitle: productTitle,
               orderQty: qty,
               showPointPay: !isNaN(pointAmt) && pointAmt > 0,
+              showDiscount: Number(info.discountAmount) > 0, // z25:优惠码/折扣价让利(订单 discount_amount)
               showWechatPay: !isNaN(wechatAmt) && wechatAmt > 0,
               paymentTimeText: toDisplayTime(info.paymentTime),
               participateDateText: toDisplayTime(info.participateDate) || (info.participateDate || ''),

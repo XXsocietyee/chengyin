@@ -54,7 +54,7 @@ const WXML_RULES = [
 
 /** WXSS:按官方属性 / 选择器表 */
 const WXSS_RULES = [
-  { re: /display\s*:\s*(inline-block|inline|grid|inline-grid|table[\w-]*|contents|list-item)\b/g, what: (m) => 'display:' + m[1], doc: 'wxss', fix: '只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block' },
+  { re: /display\s*:\s*(inline-block|inline(?!-)|grid|inline-grid|table[\w-]*|contents|list-item)\b/g, what: (m) => 'display:' + m[1], doc: 'wxss', fix: '只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block' },
   { re: /position\s*:\s*sticky/g, what: () => 'position:sticky', doc: 'wxss', fix: 'sticky-header / sticky-section' },
   { re: /overflow(-[xy])?\s*:\s*(auto|scroll)/g, what: (m) => 'overflow' + (m[1] || '') + ':' + m[2], doc: 'wxss', fix: 'scroll 不支持,只能 scroll-view' },
   { re: /overflow-[xy]\s*:/g, what: () => 'overflow-x/y 单独设置', doc: 'wxss', fix: '不支持单独设置 → overflow:hidden' },
@@ -64,7 +64,7 @@ const WXSS_RULES = [
   { re: /:nth-(?:child|of-type|last-child)\(/g, what: (m) => m[0].slice(0, -1), doc: 'wxss', fix: ':nth-child 需微信 8.0.50(Skyline 1.3.3);of-type 不支持 → 类名', soft: true },
   { re: /:(not|only-child|empty)\(/g, what: (m) => ':' + m[1], doc: 'wxss', fix: '需微信 8.0.49(Skyline 1.3.0)', soft: true },
   { re: /background(?:-image)?\s*:[^;{}]*(?:url\([^)]*\)|gradient\([^;{}]*?\))\s*,\s*(?:url\(|[a-z-]*gradient\()/g, what: () => '多张背景图', doc: 'wxss', fix: '不支持多张图片 → 叠一层子 view / ::before' },
-  { re: /box-shadow\s*:[^;{}]*\)\s*,|box-shadow\s*:[^;{}(]*,\s*[^;{}]*;/g, what: () => '多个 box-shadow 叠加', doc: 'wxss', fix: '不支持多个叠加 → 保留主阴影 / 子层' },
+  { re: /box-shadow\s*:([^;{}]*)/g, keep: (m) => topLevelComma(m[1]), what: () => '多个 box-shadow 叠加', doc: 'wxss', fix: '不支持多个叠加 → 保留主阴影 / 子层' },
   { re: /(?:^|[;{\s])(-webkit-)?(backdrop-filter|filter)\s*:\s*[a-z-]+\([^)]*\)\s+[a-z-]+\(/g, what: (m) => m[2] + ' 多个函数', doc: 'wxss', fix: '不支持 multi function → 只留一个(blur)' },
   { re: /drop-shadow\(/g, what: () => 'filter: drop-shadow', doc: 'wxss', fix: '不支持 → box-shadow / 图里自带' },
   { re: /\d(?:\.\d+)?em\b/g, what: () => 'em 单位', doc: 'wxss', fix: '× → rpx / px' },
@@ -89,12 +89,31 @@ const JS_RULES = [
   { re: /\bwx\.createAnimation\(/g, what: 'wx.createAnimation(animation 属性)', doc: 'worklet', fix: 'CSS 过渡 / worklet' },
 ];
 
+/** 括号外的逗号(rgba(var(--x), .1) 里的逗号不算多个阴影) */
+function topLevelComma(v) { let d = 0; for (const ch of v) { if (ch === "(") d++; else if (ch === ")") d--; else if (ch === "," && d === 0) return true; } return false; }
+
+/** 只在 Skyline 生效的门控规则(台面 .st--sky / 玩家页 .play--sky,由 this.renderer === skyline 挂上)不算待改:它们本身就是 Skyline 的写法 */
+const SKY_GATE = /\.(?:st|play)--sky\b/;
+function selectorAt(code, idx) { const open = code.lastIndexOf("{", idx); if (open < 0 || code.lastIndexOf("}", idx) > open) return ""; return code.slice(Math.max(code.lastIndexOf("}", open), code.lastIndexOf("{", open - 1)) + 1, open); }
+
+/** 已核过的条目(scripts/skyline-allow.json):每条写清证据(DevTools Skyline 实测截图 / 门控规则 / 官方文档),计入 ok,不计入待改 */
+const ALLOW = (() => { try { return JSON.parse(read("scripts/skyline-allow.json")).groups || []; } catch (e) { return []; } })();
+function allowOf(item, lineText) {
+  for (const g of ALLOW) {
+    if (g.what !== item.what) continue;
+    for (const at of g.at) { const i = at.indexOf(":"); if (at.slice(0, i) === item.file && lineText.includes(at.slice(i + 1))) return g.evidence; }
+  }
+  return "";
+}
+
 function scanFile(rel, rules, kind, out) {
   const src = read(rel);
   const code = kind === 'wxss' ? src.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')) : kind === 'wxml' ? src.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' ')) : src;
   for (const r of rules) {
     r.re.lastIndex = 0; let m;
     while ((m = r.re.exec(code))) {
+      if (r.keep && !r.keep(m)) continue;
+      if (kind === 'wxss' && SKY_GATE.test(selectorAt(code, m.index))) continue;
       out.push({ file: rel, line: lineOf(code, m.index), kind, what: typeof r.what === 'function' ? r.what(m) : r.what, doc: DOC[r.doc], fix: r.fix, soft: !!r.soft, info: !!r.info });
       if (m[0].length === 0) r.re.lastIndex++;
     }
@@ -155,11 +174,13 @@ function main() {
   files.js.forEach((f) => scanFile(f, JS_RULES, 'js', out));
   // 内联 <wxs module> 里的同类调用
   files.wxml.forEach((f) => { const s = read(f); const re = /<wxs module="[^"]+">([\s\S]*?)<\/wxs>/g; let mm; while ((mm = re.exec(s))) { for (const r of WXS_RULES) { r.re.lastIndex = 0; let k; while ((k = r.re.exec(mm[1]))) out.push({ file: f, line: lineOf(s, mm.index + mm[0].indexOf(mm[1]) + k.index), kind: 'wxs', what: r.what + '(内联 wxs)', doc: DOC[r.doc], fix: r.fix }); } } });
-  out.forEach((r) => { r.wp = wp(r.file); });
+  out.forEach((r) => { r.wp = wp(r.file); const ev = allowOf(r, read(r.file).split("\n")[r.line - 1] || ""); if (ev) r.ok = ev; });
   if (process.argv.includes('--json')) { console.log(JSON.stringify({ components: comps, files, items: out }, null, 1)); return; }
   const by = {}; out.forEach((r) => { const k = r.wp + '|' + r.what; (by[k] = by[k] || []).push(r); });
   console.log('components:', comps.length, 'files:', Object.values(files).reduce((a, b) => a + b.length, 0), 'items:', out.length);
-  Object.keys(by).sort().forEach((k) => console.log(k, by[k].length));
+  Object.keys(by).sort().forEach((k) => { const ok = by[k].filter((r) => r.ok).length; console.log(k, by[k].length + (ok ? ' (ok ' + ok + ')' : '')); });
+  const must = out.filter((r) => !r.soft && !r.info && !r.ok && !/^WXS/.test(r.what));
+  console.log('must-change(非 WXS、非 soft/info、未核过):', must.length, 'ok(skyline-allow.json):', out.filter((r) => r.ok).length);
 }
 
 main();

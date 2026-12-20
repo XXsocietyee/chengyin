@@ -91,6 +91,6 @@ test('r7b 章节门:原型 .gate(z60 不透明)1s 淡入盖住 .tophd —— 试
 
 test('r7b 整屏玩法:有外观时深色题皮(qadark,拍照打卡等)不再改返回钮颜色,墨色只跟台面 --gk-ink', () => {
   const css = read('pages/playkit/components/play-stage/index.wxss')
-  assert.match(css, /\.skin-qadark:not\(\.st--verdict\):not\(\.st--look\) \.st__back \{ color:/)
+  assert.match(css, /\.skin-qadark:not\(\.st--verdict\):not\(\.st--look\) \.st__back \{ --cyb-ink:/)
   assert.doesNotMatch(css, /\.skin-qadark:not\(\.st--verdict\) \.st__back \{/)
 })
