@@ -141,6 +141,16 @@ const methods = {
     if (readOnly || d.isPreview || chap.ending || chap.id == null || chap.id === '') return []
     return priorView(d.chapterCards, chap.id, d.nodes, { history: this._historyNodes, vars: this._storyVars || null, mine: mineMap(this._runSessionScope()) })
   },
+  /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */
+  _imgSleep(on) { if (!!this.data.imgOff !== !!on) this.setData({ imgOff: !!on }) },
+  /** routes16 perf 第六轮:story-lines.wxs 报来某张正文图离屏远 / 回来了 → 卸 / 装(far);量到的高度留作框的最小高(卸图 / 离页时版面不塌) */
+  _imgFar(o) {
+    const p = o && o.p
+    if (!/^chapter(Paras\[\d+\]|Prior\[\d+\]\.items\[\d+\])$/.test(p || '')) return
+    const d = { [p + '.far']: !!o.far }
+    if (o.h > 0) d[p + '.h'] = o.h
+    this.setData(d)
+  },
   /** 只在前几章真变了才下发(每完成一站都会重铺当前章;前几章不变就不重传、不打乱收起状态) */
   _syncPrior(readOnly) {
     const next = this._priorChapters(readOnly)

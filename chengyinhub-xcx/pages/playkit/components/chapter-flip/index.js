@@ -112,7 +112,7 @@ Component({
         else this._paint(Date.now());
       });
     },
-    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
+    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); this._free(); },
   },
   methods: {
     noop() {},
@@ -123,6 +123,16 @@ Component({
       if (this._cv && this._raf) this._cv.cancelAnimationFrame(this._raf);
       this._raf = 0;
       clearTimeout(this._slowT); this._slowT = 0;
+    },
+    /** routes16 perf 第六轮:卸载时把画布缩到 0、图解掉、数组放掉 —— 原来只清定时器,整屏画布 / 每章封面原图 / 离屏卡面要等 GC 才还(原生内存一直涨) */
+    _free() {
+      const z = (c) => { try { if (c && c.width) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
+      const un = (im) => { try { if (im) im.src = ''; } catch (e) { /* 已释放 */ } };
+      z(this._cv); (this._art || []).forEach((a) => z(a && a.canvas));
+      (this._covers || []).forEach(un); un(this._logo);
+      (this._sprites || []).forEach((list) => (list || []).forEach((sp) => un(sp && sp.img)));
+      this._cv = null; this._ctx = null; this._logo = null;
+      this._art = []; this._covers = []; this._sprites = []; this._stars = []; this._tiles = []; this._dust = []; this._fine = [];
     },
     _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : ms)); },
 

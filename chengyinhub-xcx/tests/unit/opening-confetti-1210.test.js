@@ -1,5 +1,5 @@
 // proto/motion-confetti-1210:开场彩纸(原型 prototype/web/mp.html celebrate(fx, glow),themeOpening / op2 拉回全线后、介绍卡之前)。
-// 粒子物理在 pages/play/utils/confetti.js(canvas-confetti 的 randomPhysics / updateFetti 搬过来,不引库);
+// 粒子物理在 pages/playkit/utils/confetti.js(第六轮从 pages/play 挪过去,route-fly 按需 require.async)(canvas-confetti 的 randomPhysics / updateFetti 搬过来,不引库);
 // route-fly 在拉回全线结束(tweenEnd)放一次,开场视频播完出卡时由 cardOn 补放;减弱动效、章间、对照截图不放。
 const assert = require('node:assert/strict')
 const test = require('node:test')
@@ -9,7 +9,7 @@ const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
-const CF = require('../../pages/play/utils/confetti.js')
+const CF = require('../../pages/playkit/utils/confetti.js')
 
 function seeded(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296 } }
 function fakeCtx() {
@@ -81,14 +81,14 @@ function loadRouteFly(props) {
   const calls = { queries: 0 }
   const ctx = { Component: (d) => { def = d }, getApp: () => ({ globalData: {} }), console, Date, Math, JSON, Number, String, Object, Array, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     wx: { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844, pixelRatio: 2 }), nextTick: (f) => f(), vibrateShort() {} },
-    require: (p) => {
+    require: Object.assign((p) => {
       if (p.endsWith('confetti.js')) return CF
       if (p.endsWith('motion-scale.js')) return require('../../utils/motion-scale.js')
       if (p.endsWith('route-fly.js')) return require('../../pages/play/utils/route-fly.js')
       if (p.endsWith('deckle.js')) return {}
       if (p.endsWith('fly-video.js')) return require('../../pages/play/utils/fly-video.js')
       throw new Error('unexpected require ' + p)
-    } }
+    }, { async: (p) => { assert.ok(p.endsWith('/playkit/utils/confetti.js'), p); return { then(f) { f(CF); return { catch() {} } } } } }) }
   vm.runInNewContext(read('pages/play/components/route-fly/index.js'), ctx)
   const inst = Object.assign({}, def.methods, {
     data: Object.assign({}, def.data, { glow: '#5AB8FF', reducedMotion: false, card: { city: 'c' }, look: 'stardust' }, props),

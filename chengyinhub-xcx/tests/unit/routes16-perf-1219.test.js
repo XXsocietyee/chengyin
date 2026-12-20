@@ -62,7 +62,8 @@ test('P0-2 清单过期守卫:站数不对、各站离烘图站太远、好几�
 test('P0-3 只有清单写了片子才请求;出发前就预取底图', () => {
   const src = read('pages/play/utils/play-fly.js');
   assert.match(src, /video: \(L\.video && FV\.clip\(/);   // routes16 flow 二轮:没片子给 {}(属性是 Object)
-  assert.match(src, /if \(this\._flyImg && wx\.getImageInfo\) wx\.getImageInfo\(\{ src: this\._flyImg, fail\(\) \{\} \}\);/);
+  assert.match(src, /if \(want && wx\.getImageInfo\) wx\.getImageInfo\(\{ src: want, success: \(r\) => \{ if \(this\._flyImg === want && r && r\.path\) this\._flyLocal = r\.path; \}/);   // 第六轮:开飞用预取的本地文件
+  assert.equal((src.match(/img: this\._flyLocal \|\| this\._flyImg \|\| '',/g) || []).length, 2);
   assert.equal(RF.layoutFromManifest(Object.assign({}, MAN, { video: true })).video, true);
   assert.equal(RF.layoutFromManifest(MAN).video, null);
 });
@@ -400,4 +401,59 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
     assert.ok(sawSweep && sawCur);
     assert.equal(lastLit, n, '骑完全线亮');
   } finally { global.setTimeout = realST; }
+});
+
+test('perf 第六轮:离屏正文图卸载(wxs 报两屏外 / 一屏半内,逻辑层只认章节路径)、离页全卸回来再装、框留量到的高度', () => {
+  const SC = require('../../pages/play/utils/story-continuous.js');
+  const sets = []; const page = Object.assign({ data: {}, setData(o) { sets.push(o); Object.assign(this.data, o); } }, SC.methods);
+  page._imgFar({ p: 'chapterPrior[1].items[3]', far: 1, h: 412 });
+  assert.deepEqual(sets.pop(), { 'chapterPrior[1].items[3].far': true, 'chapterPrior[1].items[3].h': 412 });
+  page._imgFar({ p: 'chapterParas[7]', far: 0, h: 0 });
+  assert.deepEqual(sets.pop(), { 'chapterParas[7].far': false });
+  page._imgFar({ p: 'storyIntro.bg', far: 1 }); page._imgFar({ p: 'chapterParas[1].url', far: 1 });
+  assert.equal(sets.length, 0, '别的路径不写');
+  page._imgSleep(true); assert.equal(page.data.imgOff, true); page._imgSleep(true); assert.equal(sets.length, 1, '没变不发');
+  page._imgSleep(false); assert.equal(page.data.imgOff, false);
+  const wxml = read('pages/play/index.wxml');
+  assert.equal((wxml.match(/src="\{\{img\.fit\(imgOff \|\| item\.far \? '' : item\.url, imgCtx, 'hero', true\)\}\}"/g) || []).length, 2);
+  assert.match(wxml, /data-p="chapterPrior\[\{\{ci\}\}\]\.items\[\{\{index\}\}\]" data-far="\{\{item\.far \? 1 : 0\}\}" data-h="\{\{item\.h \|\| 0\}\}" style="\{\{item\.h \? 'min-height:' \+ item\.h \+ 'px' : ''\}\}"/);
+  assert.match(wxml, /data-p="chapterParas\[\{\{index\}\}\]" data-far=/);
+  assert.match(wxml, /wx:for="\{\{chapterPrior\}\}" wx:for-item="c" wx:for-index="ci"/);
+  const wxs = read('pages/play/utils/wxs/story-lines.wxs');
+  assert.match(wxs, /want = d > H \* 2 \? 1 : \(d < H \* 1\.5 \? 0 : cur\)/);
+  assert.match(wxs, /if \(host\.getBoundingClientRect\) farImgs\(host, ins\);/);
+  const js = read('pages/play/index.js');
+  assert.match(js, /if \(leaving && this\._imgSleep\) this\._imgSleep\(true\);/);
+  assert.match(js, /if \(this\.data\.chapterFull\) this\._tiltStart\(\); if \(this\._imgSleep\) this\._imgSleep\(false\);/);
+  assert.match(js, /imgCtx: Object\.assign\(imageUrl\.wxsContext\(\), \{ dpr: Math\.min\(2, imageUrl\.wxsContext\(\)\.dpr\) \}\)/);
+});
+
+test('perf 第六轮:卸载还内存 —— 模块不再挂住旧页、画布缩 0、翻牌组件画布 / 封面解掉、面朝下监听真能关', () => {
+  const FW = require('../../pages/play/utils/flow-walk.js');
+  let hits = 0; const a = { _maybeLeg() { hits++; } }; const b = {};
+  FW.attachRide(a); FW.detachRide(b); FW.notifyRide(); assert.equal(hits, 1, '别的页卸载不放');
+  FW.detachRide(a); FW.notifyRide(); assert.equal(hits, 1, '本页卸载后模块不再挂着它');
+  const js = read('pages/play/index.js');
+  assert.match(js, /this\._flatImgObj = null; if \(this\._flyFree\) this\._flyFree\(\);/);
+  assert.match(js, /const cv = res\[0\]\.node, dpr = 2; this\._routeCv = cv;/);
+  const PFm = loadPlayFly();
+  const cv = { width: 300, height: 200 }; const rc = { width: 3000, height: 4000 }; const img = { src: 'x' };
+  const page = Object.assign({ _flatImgObj: { img, cv }, _routeCv: rc }, PFm.methods());
+  page._flyFree();
+  assert.deepEqual([cv.width, cv.height, rc.width, rc.height, img.src, page._flatImgObj, page._routeCv], [0, 0, 0, 0, '', null, null]);
+  const look = read('pages/play/utils/play-look.js');
+  assert.match(look, /this\._faceDownAccel = holdAccelerometer\(wx, onAccel\);/);
+  assert.doesNotMatch(look, /wx\.onAccelerometerChange\(onAccel\)/);
+  const cf = read('pages/playkit/components/chapter-flip/index.js');
+  assert.match(cf, /detached\(\) \{[^\n]*this\._free\(\); \}/);
+  assert.match(cf, /z\(this\._cv\); \(this\._art \|\| \[\]\)\.forEach\(\(a\) => z\(a && a\.canvas\)\);/);
+});
+
+test('perf 第六轮:开飞不黑屏 —— 用预取的本地底图、最多等 1.2s;本地文件坏了退回网络地址;彩纸搬去 playkit 按需载入', () => {
+  const src = read('pages/play/components/route-fly/index.js');
+  assert.match(src, /setTimeout\(begin, \(this\._leg \? 1000 : 1200\) \* motionScale\(\)\)/);
+  assert.match(src, /if \(r && s !== r && !\/\^https\?:\/\.test\(s\)\) \{ this\.setData\(\{ src: r \}\); return; \}/);
+  assert.match(src, /require\.async\('\.\.\/\.\.\/\.\.\/playkit\/utils\/confetti\.js'\)/);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'pages/play/utils/confetti.js')));
+  assert.match(read('pages/play/utils/play-fly.js'), /remote: this\._flyImg \|\| '' \}\);/);
 });
