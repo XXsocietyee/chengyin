@@ -283,7 +283,7 @@ test('活跃一局切后台:音乐停、回前台续上,语音讲解继续;离�
 test('m3:语音出错不把原生 errMsg 弹给玩家;面板仍留「点此重试」', () => {
   const src = read('pages/play/index.js')
   assert.ok(!/const msg = \(err && err\.errMsg\)/.test(src), '不再取原生 errMsg 当提示')
-  assert.ok(/audioError: msg \}\);\s*cyToast\('这段音频放不出来/.test(src))
+  assert.ok(/audioError: msg \}\);\s*\/\/ z23:不弹 toast/.test(src))   // routes16 z23:旁白 / 结局章静默,面板「点此重试」照旧
 })
 
 test('m3:配乐出错最多重试两次(3s/8s),重试用同一个播放器,之后才收掉', () => {

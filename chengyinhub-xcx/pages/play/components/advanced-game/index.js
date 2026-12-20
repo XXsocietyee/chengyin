@@ -754,8 +754,9 @@ Component({
     },
     stopTimer() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
     continueBase() {
-      if (!canContinue(this.data.state)) return;
+      if (!canContinue(this.data.state)) return false;
       this.triggerEvent('ready', { nodeId: (this.data.node || {}).nodeId });
+      return true;   // z23:页面的过关屏返回据此判断是否已接走
     },
     close() { this.triggerEvent('close'); },
     // 遮罩 catchtouchmove 吃掉滑动,弹层打开时底下页面不跟着滚
