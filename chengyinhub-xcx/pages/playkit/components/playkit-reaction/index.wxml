@@ -5,7 +5,7 @@
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" self-result="{{gres.ok === true}}" bind:back="onClose" bind:verdict="onVerdict">
   <view class="rk-sc">
-  <view class="rk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'rk--rm' : ''}}">
+  <view class="rk{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'rk--rm' : ''}}">
     <view class="rk__k">变色就点</view>
     <view class="rk__t">{{kicker || '屏幕一变色就点'}}</view>
     <view class="rx {{phase === 'go' ? 'rx--go' : ''}}" bindtap="onTap"

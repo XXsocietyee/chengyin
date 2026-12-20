@@ -39,7 +39,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._rm = readReducedMotion(); if (this._rm) this.setData({ reducedMotion: true }); },
+    attached() { this._rm = readReducedMotion(); if (this._rm || this.renderer === 'skyline') this.setData({ reducedMotion: this._rm, _sky: this.renderer === 'skyline' }); },
     detached() { this._detached = true; this._abort(); },
   },
   pageLifetimes: {

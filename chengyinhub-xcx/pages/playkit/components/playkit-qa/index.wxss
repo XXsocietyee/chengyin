@@ -17,7 +17,7 @@
   font-size: var(--cy-type-sheet-title); /* ds-ok 原型 .nx__play .gk__t 22px(sheet-title 是 44rpx,多 1px 会改折行);仍跟系统字号缩放 */
   font-weight: 700;
   line-height: 1.5;
-  letter-spacing: -.005em;
+  letter-spacing: calc(var(--cy-type-sheet-title) * -.005);
   margin-bottom: 35rpx;
   color: var(--gk-ink);
 }
@@ -336,7 +336,7 @@
 .qa--in .qs__frame--inline + .qa__shot-note { text-align: center; }
 .qs__shot { width: 100%; height: 100%; display: block; }
 .qs__tag { position: absolute; left: 50%; bottom: 32rpx; z-index: 2; transform: translateX(-50%); padding: 8rpx 24rpx; border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; letter-spacing: .08em; }
+  background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; letter-spacing: calc(var(--cy-type-label) * .08); }
 .qs__corners { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 30%; pointer-events: none; }
 .qs__cn { position: absolute; width: 44rpx; height: 44rpx; border-color: var(--cy-color-action-primary-fg-on-dark); border-style: solid; border-width: 0; }
 .qs__cn--tl { left: 0; top: 0; border-left-width: 4rpx; border-top-width: 4rpx; border-top-left-radius: var(--cy-radius-sm); }
@@ -397,7 +397,7 @@
  * 原来 .g-col 的 24rpx 列距 + .qa__body 的 26rpx 行距 + 按钮 48rpx 叠在这些距离上,整张卡比原型高出一截。整屏档不动。 */
 .qa--in { gap: 0; }
 /* 内嵌卡的题干(games-r4 实拍对照):主车道的原型参考图是 tryGame 的内嵌卡,题干是 .gk__t —— 18px / 1.4 / 下距 14px(games.css:4),不是站点卡里 .nx__play 的 22px;整屏仍是 22px */
-.qa--in .qa__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }
+.qa--in .qa__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); margin-bottom: 27rpx; }
 .qa--in .qa__body { gap: 0; justify-content: flex-start; }
 .qa--in .qa__media, .qa--in .qa__ref, .qa--in .qa__tb, .qa--in .pk-cd, .qa--in .qa__shot-note, .qa--in .lp__slots { margin-bottom: 26rpx; }
 .qa--in .qa__lead { margin: 12rpx 0 19rpx; }                         /* ds-ok 原型 .sub 6px 0 10px */
@@ -416,3 +416,8 @@
 .qa__hint--press { opacity: .6; }
 
 /* 真机 1219 R6(抢稿 st9):选项这一段不再跟着玩家页的卡中段高度压矮内滚 —— 三个选项只露两个、第三个藏在「确认」下面。卡高了就让故事流滚 */
+
+/* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):content:none 不生效、mask-composite 不抠 → 答对行彩虹边铺满;aspect-ratio 不认 → 图片格没高度,用底内距(按包含块宽);宽度里的 max() 算成 0 → 单值 + 已有 min-width:100% */
+.k--sky .qa__opt.is-right::before, .k--sky .qa__opt.is-right::after { display: none; }
+.k--sky .qa__pic { height: 0; padding-bottom: calc((50% - 12rpx) * 1.1); }
+.k--sky .qa__grid-in { width: calc(var(--qa-cols, 3) * 160rpx + 88rpx); }

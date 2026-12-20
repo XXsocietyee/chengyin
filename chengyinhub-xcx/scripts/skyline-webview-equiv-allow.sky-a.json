@@ -1,0 +1,744 @@
+[
+ {
+  "file": "pages/playkit/components/playkit-mixer/index.wxss",
+  "selector": ".mx__m",
+  "decl": "box-shadow: inset 0 0 0 2rpx currentColor",
+  "to": "box-shadow: inset 0 0 0 2rpx var(--gk-ink)",
+  "reason": "同值:currentColor = 本规则 color: var(--gk-ink);唯一改色的 .mx__m.is-on 同时 box-shadow:none"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".gk-look--paper .mc__k",
+  "decl": "letter-spacing: .24em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .24)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".gk-look--survival .mc__k, .gk-look--cyber .mc__k",
+  "decl": "letter-spacing: .12em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .12)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__title",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(42rpx * var(--cy-type-scale, 1) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__tri",
+  "decl": "border-color: transparent transparent transparent currentColor",
+  "to": "border-color: transparent transparent transparent var(--mc-on)",
+  "reason": "同值:currentColor 继承自父 .mc__play 的 color: var(--mc-on)(唯一给它设色的规则),--mc-on 在两层之间没有重定义"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__pause-bar",
+  "decl": "background: currentColor",
+  "to": "background: var(--mc-on)",
+  "reason": "同值:currentColor 继承自父 .mc__play 的 color: var(--mc-on)(唯一给它设色的规则),--mc-on 在两层之间没有重定义"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qs__tag",
+  "decl": "letter-spacing: .08em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .08)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+  "selector": ".qt__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+  "selector": ".qt__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+  "selector": ".qt__n",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-type-data-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-reaction/index.wxss",
+  "selector": ".rk__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-reaction/index.wxss",
+  "selector": ".rk__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-shout/index.wxss",
+  "selector": ".sh__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-shout/index.wxss",
+  "selector": ".sh__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-sort/index.wxss",
+  "selector": ".so__prompt",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-steps/index.wxss",
+  "selector": ".sp__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-steps/index.wxss",
+  "selector": ".sp__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-steps/index.wxss",
+  "selector": ".sp__n",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-type-data-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-stopwatch/index.wxss",
+  "selector": ".sw__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-stopwatch/index.wxss",
+  "selector": ".sw__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-stopwatch/index.wxss",
+  "selector": ".swt",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-play-display-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-typein/index.wxss",
+  "selector": ".ti__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-typein/index.wxss",
+  "selector": ".ti__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-typein/index.wxss",
+  "selector": ".ti__line",
+  "decl": "letter-spacing: .06em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * .06)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-walk/index.wxss",
+  "selector": ".wk__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-walk/index.wxss",
+  "selector": ".wk__n",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-type-data-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa__q",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+  "reason": "同值:.qa__q 字号 var(--cy-type-sheet-title),em 换成同 token × 同系数;内嵌另设字号的那档见下一条"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa--in .qa__q",
+  "decl": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值补写:内嵌 .qa--in .qa__q 字号是 var(--cy-type-section-title),原来 -.005em 按它算;这条 (0,2,0) 盖住 .qa__q 的 calc,计算值与改前相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "position: absolute",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "left: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "right: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "top: 22%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "bottom: 18%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "pointer-events: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "background: linear-gradient(#fff, #fff) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 4rpx 42rpx no-repeat",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "opacity: .85",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "transition: opacity .3s ease",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c.is-off",
+  "decl": "opacity: 0",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc--reduced .oc__c",
+  "decl": "transition: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "position: absolute",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "left: 50%",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "bottom: 31rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "transform: translateX(-50%)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "padding: 12rpx 23rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "border-radius: var(--cy-radius-pill)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "background: rgba(0, 0, 0, .55)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "color: var(--cy-color-action-primary-fg-on-dark)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "font-size: var(--cy-type-label)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "font-weight: 600",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "line-height: 1",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "letter-spacing: .06em",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "position: absolute",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "left: 38rpx",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "right: 127rpx",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "top: 35rpx",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "z-index: 2",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "font-size: var(--cy-type-section-title)",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "font-weight: 700",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "line-height: 1.4",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "color: var(--cy-color-action-primary-fg-on-dark)",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "text-shadow: 0 2rpx 16rpx rgba(0, 0, 0, .5)",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "position: absolute",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "right: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "top: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "z-index: 3",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "width: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "height: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "border-radius: 50%",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "display: flex",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "align-items: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "justify-content: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "background: rgba(0, 0, 0, .42)",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "color: var(--cy-color-action-primary-fg-on-dark)",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__again",
+  "decl": "width: 146rpx",
+  "reason": "死规则:全仓 wxml / js / wxs 无 oc__again / oc--press 引用,匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__again",
+  "decl": "padding: 0",
+  "reason": "死规则:全仓 wxml / js / wxs 无 oc__again / oc--press 引用,匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc--press",
+  "decl": "opacity: 0.7",
+  "reason": "死规则:全仓 wxml / js / wxs 无 oc__again / oc--press 引用,匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "position: absolute",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "left: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "right: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "top: 22%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "bottom: 18%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "pointer-events: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "--pc-cn: #fff",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "background: linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 4rpx 42rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 4rpx 42rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 4rpx 42rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 4rpx 42rpx no-repeat",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "opacity: .85",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "transition: opacity .3s",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__pv.is-taken .pc__c",
+  "decl": "opacity: 0",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pk--reduced .pc__c",
+  "decl": "transition: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "position: absolute",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "left: 50%",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "bottom: 31rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "z-index: 2",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "transform: translateX(-50%)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "padding: 12rpx 23rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "border-radius: 27rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "background: rgba(0, 0, 0, .55)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "color: #fff",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "font-size: var(--cy-type-label)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "font-weight: 600",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "line-height: 1",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "letter-spacing: .06em",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "white-space: nowrap",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "position: absolute",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "right: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "top: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "z-index: 3",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "width: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "height: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "border-radius: 50%",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "display: flex",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "align-items: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "justify-content: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "background: rgba(0, 0, 0, .42)",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "color: #fff",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x.pc--press, .pk--reduced .pc--press",
+  "decl": "opacity: .72",
+  "reason": "选择器列表拆掉死的半边 .pc__x.pc--press(✕ 节点模板不画);活的 .pk--reduced .pc--press 原样单列,见下一条"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pk--reduced .pc--press",
+  "decl": "opacity: .72",
+  "reason": "同一声明从「.pc__x.pc--press, .pk--reduced .pc--press」列表里原样拆出,.pk--reduced .pc--press 的匹配与值都不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-sort/index.wxss",
+  "selector": ".so__label",
+  "decl": "-webkit-line-clamp: 2",
+  "reason": "无效声明:-webkit-line-clamp / -webkit-box-orient 只在 display:-webkit-box 下起作用;.so__label 从没设 -webkit-box,后一条同名规则还写了 display:block / overflow:visible,删掉计算后的排版不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-sort/index.wxss",
+  "selector": ".so__label",
+  "decl": "-webkit-box-orient: vertical",
+  "reason": "无效声明:-webkit-line-clamp / -webkit-box-orient 只在 display:-webkit-box 下起作用;.so__label 从没设 -webkit-box,后一条同名规则还写了 display:block / overflow:visible,删掉计算后的排版不变"
+ }
+]
