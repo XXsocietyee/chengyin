@@ -574,11 +574,11 @@ test('L01-060 切后台与卸载走同一份收尾:停定位、停轮询、作�
     const page = realPage(h.definition, { topicId: 31 }, [hook, '_suspendForeground']);
     global.getCurrentPages = () => [page];
     const calls = [];
-    for (const m of ['_stopTracking', '_stopThemePoll', '_stopLeadPoll', '_stopStoryDust', '_stopNpcFigure', '_clearPackTimers', 'suspendOrientLifecycle'])
+    for (const m of ['_stopTracking', '_stopThemePoll', '_stopLeadPoll', '_stopStoryDust', '_stopNpcFigure', '_clearPackTimers'])
       page[m] = () => calls.push(m);
     page._playLoadEpoch = 3;
     page[hook]();
-    assert.deepEqual(calls.sort(), ['_clearPackTimers', '_stopLeadPoll', '_stopNpcFigure', '_stopStoryDust', '_stopThemePoll', '_stopTracking', 'suspendOrientLifecycle'], hook);
+    assert.deepEqual(calls.sort(), ['_clearPackTimers', '_stopLeadPoll', '_stopNpcFigure', '_stopStoryDust', '_stopThemePoll', '_stopTracking'], hook);
     assert.equal(page._playLoadEpoch, 4); assert.equal(page._themeHidden, true);
   }
 });

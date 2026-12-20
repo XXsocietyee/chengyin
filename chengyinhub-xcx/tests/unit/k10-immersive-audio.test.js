@@ -268,7 +268,7 @@ test('拍照扫码玩法做完沿可信收尾，通用局回任务结算，不�
 // 音乐(InnerAudioContext)没有悬浮窗,活跃一局切后台也停,回前台 resumeAll 续上。语音讲解(_audio)照 D-77 继续放。
 test('活跃一局切后台:音乐停、回前台续上,语音讲解继续;离开或已结束时都暂停', () => {
   const {page,audios}=loadPlay();
-  for (const name of ['_flushAnswerRight','suspendOrientLifecycle','_stopTopbar','_stopThemePoll','_stopZeroHpTimer','_stopStoryDust','_clearPackTimers','_stopShopNpcVoice','_stopLeadPoll','_pauseSessionClock','_persistRunSession']) page[name]=()=>{};
+  for (const name of ['_flushAnswerRight','_stopTopbar','_stopThemePoll','_stopZeroHpTimer','_stopStoryDust','_clearPackTimers','_stopShopNpcVoice','_stopLeadPoll','_pauseSessionClock','_persistRunSession']) page[name]=()=>{};
   page._syncStationBgm({audioUrl:'https://x.test/upload/loop.mp3'});
   const music=audios[0]; page.initAudio(); page._audio.play();
   page._runStarted=true; page.onHide();

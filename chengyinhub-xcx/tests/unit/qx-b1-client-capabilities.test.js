@@ -65,9 +65,6 @@ test('能力不足的确定拒绝给出可执行提示;其他错误不冒充', (
 })
 
 test('准备/开赛与高级玩法开局都带声明;能力拒绝不当成结果未知', () => {
-  const orient = read('pages/play/utils/orient-lifecycle.js')
-  assert.match(orient, /action === 'prepare' \|\| action === 'start'\) Object\.assign\(payload, clientCapabilities\.declaration\(\)\)/)
-  assert.match(orient, /clientCapabilities\.UNSUPPORTED\]\.includes\(body\.err\)/)
   const advanced = read('pages/play/components/advanced-game/index.js')
   assert.match(advanced, /\/api\/play\/advanced\/start', 'POST', Object\.assign\(\{\}, scope, clientCapabilities\.declaration\(\)\)\)/)
 })

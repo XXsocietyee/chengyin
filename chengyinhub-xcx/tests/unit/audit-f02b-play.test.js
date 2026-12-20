@@ -63,20 +63,6 @@ test('L02-079: opening the hint panel prunes this player\'s pending ids from oth
   assert.deepEqual(Object.keys(store['play-help-pending:v1']).sort(), ['u|run9|n1|use|1', 'v|old|n1|use|1']);
 });
 
-test('L02-062: opening the orient sheet sends one path setData, not the whole object twice', () => {
-  global.getApp = () => ({ getUserID: () => '9', getAuthorization: () => 'a' });
-  global.wx = { getStorageSync: () => undefined, setStorageSync() {}, removeStorageSync() {}, showModal() {} };
-  const lifecycle = require('../../pages/play/utils/orient-lifecycle.js');
-  const page = Object.assign({ data: Object.assign(JSON.parse(JSON.stringify(lifecycle.data)), { topicId: '17', activityId: 0, mode: 1 }) },
-    lifecycle.methods(() => new Promise(() => {})));
-  const patches = [];
-  page.setData = (p) => patches.push(p);
-  page.openOrientLifecycle();
-  assert.equal(patches.length, 1);
-  assert.ok(Object.keys(patches[0]).every((k) => k.startsWith('orientLifecycle.')));
-  assert.equal(patches[0]['orientLifecycle.open'], true);
-});
-
 test('L02-065: an unchanged free-explore snapshot is not rewritten on every reload', () => {
   let writes = 0; const store = {};
   global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { writes += 1; store[k] = v; } };

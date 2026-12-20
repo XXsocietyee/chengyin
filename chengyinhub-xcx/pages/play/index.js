@@ -38,7 +38,6 @@ const { classifyVerificationOutcome, createVerificationWorkflow } = require('../
 const { routeColorForKey, ROUTE_BORDER_COLOR } = require('../../utils/play-visual-tokens.js');
 const { getPlayMapState, getPlayRouteNodeState } = require('../../utils/play-state-contract.js');
 const gameSessionClient = require('../../utils/game-session-client.js');
-const orientLifecycle = require('./utils/orient-lifecycle.js');
 const arrivalGuardView = require('./utils/arrival-guard-view.js');
 const arrivalReading = require('./utils/arrival-reading.js');
 const playHelpPanel = require('./utils/play-help-panel.js');
@@ -429,21 +428,6 @@ Page({
   ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req),
   ...journeyCheckRecovery.methods(req),
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
-  ...orientLifecycle.methods((url, method, data) => {
-    const header = { 'content-type': 'application/x-www-form-urlencoded' };
-    switch (url) {
-      case '/api/play/orient/session/current': return req('/api/play/orient/session/current', method, data, header, true);
-      case '/api/play/orient/session/prepare': return req('/api/play/orient/session/prepare', method, data, header, true);
-      case '/api/play/orient/session/start': return req('/api/play/orient/session/start', method, data, header, true);
-      case '/api/play/orient/session/abandon': return req('/api/play/orient/session/abandon', method, data, header, true);
-      case '/api/play/orient/session/receipt': return req('/api/play/orient/session/receipt', method, data, header, true);
-    }
-    const task = /^\/api\/play\/orient\/session\/task\/([1-9][0-9]*)\/result$/.exec(url);
-    if (task) return req('/api/play/orient/session/task/' + task[1] + '/result', method, data, header, true);
-    const score = /^\/api\/orient\/scoring\/session\/([1-9][0-9]*)$/.exec(url);
-    if (score) return req('/api/orient/scoring/session/' + score[1], method, data, header, true);
-    throw new Error('Unknown orient lifecycle endpoint');
-  }),
   ...r5PlayerRuntime.methods(),
   closeR5Verdict() {
     const ending = this._afterR5Verdict; this._afterR5Verdict = null;
@@ -482,7 +466,7 @@ Page({
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: null,
     guardAppealView: null,
     communityPostWrite: false,
@@ -1279,7 +1263,7 @@ Page({
   _suspendForeground() {
     if (this._trail) this._trail.persist();
     if (this._teamTrail) this._teamTrail.pause();
-    this.suspendOrientLifecycle(); this._stopTopbar(); if (this._stopFlow) this._stopFlow();
+    this._stopTopbar(); if (this._stopFlow) this._stopFlow();
     this._leadArrivalEpoch = (this._leadArrivalEpoch || 0) + 1; this._leadArriving = false;
     this._playLoadEpoch = (this._playLoadEpoch || 0) + 1;
     this._runRestoreEpoch = (this._runRestoreEpoch || 0) + 1;   // 在途的服务端恢复不再回写
