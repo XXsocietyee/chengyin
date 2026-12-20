@@ -24,7 +24,7 @@
   text-align: left;
 }
 /* 没有外观类(半屏 / 编辑页试玩 / 老主题):角标的三色从 --mc-* 来。带外观类时这三个由 gk-looks.wxss 的外观 × 配色表给,不能再指回 --mc-*(会成环)。 */
-.mc:not(.mc--look) {
+.mc.mc--nolook {
   --gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12)); /* ds-ok 无外观时角标底 = 原型灰 12% */
   --gk-hi: var(--mc-hi);
   --gk-on: var(--mc-on);
@@ -195,3 +195,5 @@
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):content:none 不生效、mask-composite 不抠 → 发丝边整块铺成彩虹;斜纹条只在外观给了 --gki-strip-d 时画 */
 .k--sky.mc--look::after { display: none; }
 .k--sky.mc--look::before { display: var(--gki-strip-d, none); }
+.k--sky.gk-look--cyber .mc__k { display: flex; align-items: center; } /* Skyline 无 inline 布局:inline-flex 方点会单独占一行(DevTools 实测)→ 眉标改 flex 行 */
+.k--sky.gk-look--cyber .mc__k::before { display: block; flex: none; }

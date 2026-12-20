@@ -86,7 +86,7 @@ test('pop-cam-1210:底栏 —— 左右 22px、离底 28px + 安全区、行高 
     assert.strictEqual(decl(lnk, 'text-decoration'), 'underline', k.name + ' 文字链下划线');
     assert.ok(px(decl(lnk, 'min-height')) >= 44, k.name + ' 文字链热区 ≥ 44px(门禁要 88rpx)');
   });
-  assert.match(KITS[0].css, /\.pc:not\(\.pc--inline\) \.pc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
+  assert.match(KITS[0].css, /\.pc\.pc--full \.pc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
   assert.match(KITS[1].css, /\.oc__bar--cam \.oc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
 });
 

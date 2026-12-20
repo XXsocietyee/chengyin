@@ -102,6 +102,8 @@ function main() {
   const args = process.argv.slice(2);
   let ref = 'r16-z25';
   const bi = args.indexOf('--base'); if (bi >= 0) { ref = args[bi + 1]; args.splice(bi, 2); }
+  // 基线取与该分支的分叉点:r16-z25 往前走了(别的车道合进来)也只比本分支自己的改动
+  try { ref = execFileSync('git', ['-C', REPO, 'merge-base', 'HEAD', ref], { encoding: 'utf8' }).trim() || ref; } catch (e) { /* 没有共同祖先就按原 ref */ }
   const files = args.length ? args : changedFiles(ref);
   const allow = loadAllow();
   // decl = 被删 / 被改的原声明;to = 同值替换后的新声明(等价改写时两边一起登记,只登一边仍报)
@@ -119,7 +121,9 @@ function main() {
     if (issues.length) { bad += issues.length; console.log(`✗ ${rel}`); issues.forEach((t) => console.log('    ' + t)); }
     else console.log(`✓ ${rel}`);
   }
-  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl));
+  // 「没用上」= 基线里还有这条原声明、这次却没删 / 没改(条目写偏了);基线里早就没有的(前一批已落地)不算
+  const baseHas = (a) => { const t = baseText(ref, a.file); if (t == null) return false; return (parse(t).blocks.get(a.selector) || []).includes(a.decl); };
+  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl) && baseHas(a));
   stale.forEach((a) => console.log(`! 允许清单里这条没用上(删掉或改准):${a.file} 「${a.selector} { ${a.decl} }」`));
   console.log(`SKYLINE-WEBVIEW-EQUIV ${bad || stale.length ? 'FAIL' : 'PASS'}: ${files.length} 个文件,${ok} 处按清单放行,${bad} 处问题,${stale.length} 条清单未用`);
   process.exit(bad || stale.length ? 1 : 0);

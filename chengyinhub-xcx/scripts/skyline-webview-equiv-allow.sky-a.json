@@ -740,5 +740,521 @@
   "selector": ".so__label",
   "decl": "-webkit-box-orient: vertical",
   "reason": "无效声明:-webkit-line-clamp / -webkit-box-orient 只在 display:-webkit-box 下起作用;.so__label 从没设 -webkit-box,后一条同名规则还写了 display:block / overflow:visible,删掉计算后的排版不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__lnk",
+  "decl": "color: rgba(255, 255, 255, .88)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__lnk--r",
+  "decl": "color: var(--gk-ink, var(--ink))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__shutter",
+  "decl": "box-shadow: inset 0 0 0 8rpx #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__shutter-i",
+  "decl": "background: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai",
+  "decl": "color: rgba(255, 255, 255, .85)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__reason",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai-n",
+  "decl": "border-radius: 19rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai-n",
+  "decl": "background: rgba(255, 255, 255, .18)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai-n",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pv",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__dim",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "padding: 0 56rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "z-index: 5",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline):not(.pc--passed) .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__pop",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "box-sizing: border-box",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "padding: 48rpx 56rpx 64rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "background: #101012",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "justify-content: flex-end",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__lnk",
+  "decl": "color: rgba(255, 255, 255, .88)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__lnk--r",
+  "decl": "color: var(--gk-ink, var(--ink))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__shutter",
+  "decl": "box-shadow: inset 0 0 0 8rpx #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__shutter-i",
+  "decl": "background: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai",
+  "decl": "color: rgba(255, 255, 255, .85)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__reason",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai-n",
+  "decl": "border-radius: 19rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai-n",
+  "decl": "background: rgba(255, 255, 255, .18)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai-n",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pv",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__dim",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "padding: 0 56rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "z-index: 5",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--np .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__verdict.pc__verdict--w, .pc.pc--full .pc__tries",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__verdict.pc__verdict--w, .pc.pc--full .pc__tries",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__pop",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "box-sizing: border-box",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "padding: 48rpx 56rpx 64rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "background: #101012",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "justify-content: flex-end",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt:nth-child(2)",
+  "decl": "transition-delay: .05s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt:nth-child(3)",
+  "decl": "transition-delay: .1s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt:nth-child(4)",
+  "decl": "transition-delay: .15s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt.pd__o1",
+  "decl": "transition-delay: .05s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt.pd__o2",
+  "decl": "transition-delay: .1s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt.pd__o3",
+  "decl": "transition-delay: .15s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc:not(.mc--look)",
+  "decl": "--gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc:not(.mc--look)",
+  "decl": "--gk-hi: var(--mc-hi)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc:not(.mc--look)",
+  "decl": "--gk-on: var(--mc-on)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc.mc--nolook",
+  "decl": "--gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc.mc--nolook",
+  "decl": "--gk-hi: var(--mc-hi)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc.mc--nolook",
+  "decl": "--gk-on: var(--mc-on)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt:not(.is-right), .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):选项 state 是单个词,模板在 state 不是 is-right 时恰好挂 qa__opt--nr(popPhase 只取 is-pop / is-back,别处不加 is-right),.qa__opt.qa__opt--nr 与 .qa__opt:not(.is-right) 命中同一批节点;列表里其余选择器原样,特异性同为 (0,4,0)"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt.qa__opt--nr, .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):选项 state 是单个词,模板在 state 不是 is-right 时恰好挂 qa__opt--nr(popPhase 只取 is-pop / is-back,别处不加 is-right),.qa__opt.qa__opt--nr 与 .qa__opt:not(.is-right) 命中同一批节点;列表里其余选择器原样,特异性同为 (0,4,0)"
  }
 ]
