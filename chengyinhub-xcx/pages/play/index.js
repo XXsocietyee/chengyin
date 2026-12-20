@@ -694,7 +694,7 @@ Page({
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
-      imgCtx: imageUrl.wxsContext(),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit)
+      imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: Math.min(2, imageUrl.wxsContext().dpr) }),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);routes16 perf 第六轮:游玩页按 ≤2 倍出图(1080→750 宽,解码内存约减半)
       chrome: kitHeadChrome(resolveMenuChrome(win, menu), win, menu),
       activityId: options.activityId || '',
       topicId: options.topicId || '',
@@ -863,7 +863,7 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
-    if (this.data.chapterFull) this._tiltStart();   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
+    if (this.data.chapterFull) this._tiltStart(); if (this._imgSleep) this._imgSleep(false);   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
     if (this.data.navMap) this._startHeading(); /* 地图档回到前台继续跟朝向 */
     // L01-014:访客在本页(或从本页去的登录页)第一次登录,先认作首次绑定,下面整页重读。
@@ -1316,7 +1316,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
-    this._flatImgObj = null;
+    this._flatImgObj = null; if (this._flyFree) this._flyFree();   // routes16 perf 第六轮
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
     this._themeRecordsEpoch = (this._themeRecordsEpoch || 0) + 1;
@@ -1358,7 +1358,7 @@ Page({
     if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
     this._storyAt = null;
     const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
-    const leaving = stack.length && stack[stack.length - 1] !== this;
+    const leaving = stack.length && stack[stack.length - 1] !== this; if (leaving && this._imgSleep) this._imgSleep(true);   // routes16 perf 第六轮:离开本页先卸正文图
     this._playReloadOnShow = { at: Date.now(), leftPage: !!leaving, interrupted: loadInterrupted };
     /* D-68/D-77(业主 2026-11-11):切后台不暂停、不静音 —— 计时继续走墙钟,局内音频继续放。
        只有「没开局 / 已卸载 / 真的离开本页 / 预览 / Mock」才停音频并停表;
@@ -10287,7 +10287,7 @@ Page({
         wx.createSelectorQuery().select('#routecv').fields({ node: true }).exec((res) => {
           if (!current()) return;
           if (!res || !res[0] || !res[0].node) { fail(); return; }
-          const cv = res[0].node, dpr = 2;
+          const cv = res[0].node, dpr = 2; this._routeCv = cv;
           cv.width = routeCard.W * dpr; cv.height = routeCard.H * dpr;
           const g = cv.getContext('2d'); g.scale(dpr, dpr);
           const base = cv.createImage();

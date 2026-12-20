@@ -215,6 +215,23 @@ function drift(nv, ov, owner, ins) {
   if (FX.kind) start(owner);
 }
 
+// routes16 perf 第六轮:正文证据图离屏两屏外就卸掉(逻辑层 _imgFar 把 src 置空,框按量到的高度留着),回到一屏半内再装;减弱动态也做
+var IM = { at: 0, list: null };
+function farImgs(host, ins) {
+  var now = getDate().getTime();
+  if (!IM.list || now - IM.at > 1000) { IM.list = ins.selectAllComponents('.hero--fit'); IM.at = now; }
+  var box = host.getBoundingClientRect(), H = box.height || 1;
+  for (var i = 0; i < IM.list.length; i++) {
+    var el = IM.list[i], ds = el.getDataset() || {}, r = el.getBoundingClientRect(), st = el.getState();
+    if (!ds.p || !r) continue;
+    var d = r.top > box.top + H ? r.top - box.top - H : (r.top + r.height < box.top ? box.top - r.top - r.height : 0);
+    var cur = ds.far == 1 ? 1 : 0, want = d > H * 2 ? 1 : (d < H * 1.5 ? 0 : cur);
+    if (want === cur) { st.req = -1; if (!cur && !st.hs && r.height > 1 && !ds.h) { st.hs = 1; ins.callMethod('_imgFar', { p: ds.p, far: 0, h: Math.round(r.height) }); } continue; }
+    if (st.req === want || (want && r.height < 1)) continue;
+    st.req = want;
+    ins.callMethod('_imgFar', { p: ds.p, far: want, h: Math.round(r.height) });
+  }
+}
 function scroll(e, ins) {
   var host = e.instance, ds = host.getDataset() || {}, top = e.detail.scrollTop || 0;
   PF = ds.pf || '';
@@ -228,6 +245,7 @@ function scroll(e, ins) {
     }
     if (FX.kind && !FX.on && !off('wfx')) start(ins);
   }
+  if (host.getBoundingClientRect) farImgs(host, ins);
   ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } });
 }
 /** change:tilt —— 逻辑层节流写来的 "x,y"(-1..1,tilt.js);空 = 不听 / 减弱动态。设目标,每帧插过去:

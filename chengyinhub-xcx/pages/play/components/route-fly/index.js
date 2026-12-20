@@ -10,7 +10,8 @@
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
 const FV = require('../../utils/fly-video.js');   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
-const CF = require('../../utils/confetti.js');   // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次
+// 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
+let CF = null; try { require.async('../../../playkit/utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
 const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
@@ -230,7 +231,7 @@ Component({
         loop();
       };
       this._begin = begin;
-      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, (this._leg ? 2000 : 2500) * motionScale());
+      if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, (this._leg ? 1000 : 1200) * motionScale());   // 第六轮:最多等 1.2s 就开飞,不让黑幕干等
     },
     /** 起跑:从 t0 到 T_END 每 SAMPLE 取一帧,相机 / 标记 / 光圈 / 旗布 / 章间进度条各一次 this.animate(视图层自己插值,逻辑层不再逐帧发) */
     _animate(t0) {
@@ -276,7 +277,8 @@ Component({
     },
     /** 烘好的底图加载失败:换成现画的街区,照常开飞 */
     onImgErr() {
-      const s = this.data.src || ''; const q = s.indexOf('?x-oss-process');
+      const s = this.data.src || ''; const q = s.indexOf('?x-oss-process'); const r = this._L && this._L.remote;
+      if (r && s !== r && !/^https?:/.test(s)) { this.setData({ src: r }); return; }   // 本地预取文件失效:退回网络地址
       if (q > 0) { this.setData({ src: s.slice(0, q) }); return; }   // 现缩不可用:退回原图一次
       this._imgFail = true; this._street(); this.onImgLoad();
     },
@@ -317,7 +319,7 @@ Component({
     },
     /** 开场彩纸(原型 celebrate):只放一次;章间、减弱动效、对照截图不放。画布按需挂上,放完卸掉 */
     _celebrate() {
-      if (this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion) return;
+      if (!CF || this._fxDone || this._leg || (this.data.card && this.data.card.leg) || this.data.reducedMotion) return;
       this._fxDone = true;
       this.setData({ fx: true }, () => this.createSelectorQuery().select('#flyFx').fields({ node: true, size: true }).exec((res) => {
         const r = res && res[0]; const cv = r && r.node; if (!cv || !r.width || this._fxOff) { this.setData({ fx: false }); return; }

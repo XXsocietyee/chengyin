@@ -88,7 +88,7 @@ function methods() {
       flowWalk.attachRide(this);
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
-      this._flyFor = id; this._flyLayout = null; this._flyImg = '';
+      this._flyFor = id; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
       const base = this._flyBase || OSS_MAPS;
       const ready = () => { if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
       // 预览(截图脚本)直接递来本地的同一份清单:开发者工具校验域名时 wx.request 到不了 127.0.0.1,不再退到现算布局
@@ -114,7 +114,8 @@ function methods() {
               }
               this._flyLayout = L; const raw = L.img ? base + L.img[this._flyKind()] : ''; const cap = (u, f) => (G && G.capped ? G.capped(u, L, OSS_MAPS, f) : u); this._flyImg = cap(raw);
               // code-perf P0-3:预取底图(与 <image> 同一地址);第三轮:贴图封顶(fly-geo.js capped)
-              if (this._flyImg && wx.getImageInfo) wx.getImageInfo({ src: this._flyImg, fail() {} });
+              const want = this._flyImg;   // 第六轮:开飞直接用预取下来的本地文件(<image> 不再重下一遍,黑屏 1.5–2s 的主因)
+              if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => { if (this._flyImg === want && r && r.path) this._flyLocal = r.path; }, fail() {} });
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
               this._flyPatchKm(); ready();
             };
@@ -130,6 +131,13 @@ function methods() {
       if (!km || !si || !si.brief || !Array.isArray(si.stats)) return;
       const i = si.stats.findIndex((s) => s.k === '公里');
       if (i >= 0 && si.stats[i].v !== String(km)) this.setData({ ['storyIntro.stats[' + i + '].v']: String(km) });
+    },
+    /** routes16 perf 第六轮(卸载):画布缩到 0、图解掉,放掉模块里挂着的本页 —— 原生内存不用等 GC */
+    _flyFree() {
+      flowWalk.detachRide(this);
+      const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
+      const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
+      z(this._routeCv); this._flatImgObj = null; this._routeCv = null;
     },
     /** 原型 kindForLook:浅色外观用浅底图 */
     _flyKind() { const c = LC.colorsFor(this._look); return LC.luminance(c.bg) > LC.luminance(c.ink) ? 'light' : 'dark'; },
@@ -178,7 +186,7 @@ function methods() {
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;
-      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
@@ -188,7 +196,7 @@ function methods() {
     /** first = 1:stopPts[0] 就是第 1 站 */
     _flyLayoutFor(L) {
       const n = (this.data.nodes || []).length;
-      return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0 });
+      return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0, remote: this._flyImg || '' });
     },
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
@@ -311,7 +319,7 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: this._flyLayoutFor(L), img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         card: {
           leg: true, a, b, meters, minutes, etaName: name.slice(0, 10), head: (this.data.topicName || '') + ' · 第' + cn + '章',   /* 原型 vmLeg .tophd__t */
