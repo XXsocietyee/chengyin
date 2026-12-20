@@ -16,6 +16,7 @@ const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
 const TICK = 33;
+const SKY = 150;   // Skyline:逻辑层写帧间隔(ms),视图层 transition 补间
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
 /** --s 按约 24% 分档(perf 第五轮:每换一档全条路线重画,档少一半;线宽误差 ±12%) */
@@ -211,8 +212,7 @@ Component({
     },
     play() {
       this._stop();
-      // Skyline:this.animate 只在 WebView 有效(官方 view/animation.html),逐帧 setData 退路过重 → 与减弱动效同样落终帧出卡;有开场视频时 attached 已先播视频
-      if (this.data.reducedMotion || this.renderer === 'skyline') { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
+      if (this.data.reducedMotion) { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
         if (this._begun) return; this._begun = true;
@@ -221,13 +221,15 @@ Component({
         this._ms = motionScale();
         const t0 = this._leg ? 0 : RF.T_LOAD;
         this._t0 = Date.now() - t0 * this._ms;
-        this._anim = typeof this.animate === 'function' && this._animate(t0);
-        if (!this._litByD) this.setData({ litMode: 'go' });
+        // Skyline 不支持组件 animate(官方 migration/compatibility.html):每 SKY ms 写一帧,CSS transition 补间(.m3--sky)
+        const sky = this.renderer === 'skyline';
+        this._anim = !sky && typeof this.animate === 'function' && this._animate(t0);
+        if (!this._litByD) this.setData({ litMode: 'go', sky });
         const loop = () => {
           const t = this._now();
           if (t >= this._tl.T_END) { this._settle(this._tl.T_END); return; }
           if (this._anim) this._state(this._tl.frameAt(t)); else this._safeRender(t);
-          this._timer = setTimeout(loop, this._anim ? STATE_MS : TICK);
+          this._timer = setTimeout(loop, this._anim ? STATE_MS : sky ? SKY : TICK);
         };
         loop();
       };
@@ -262,7 +264,6 @@ Component({
       } catch (e) { this._clearAnim(); return false; }
     },
     _clearAnim() {
-      if (typeof this.clearAnimation !== 'function') return;
       const sels = ['.m3__cam', '#mkfc', '.m3eta__bar', '.m3lv__b', '#mks', '#mkf', '#mkm'];
       (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i));
       sels.forEach((sel) => { try { this.clearAnimation(sel); } catch (e) { /* 节点不在 */ } });

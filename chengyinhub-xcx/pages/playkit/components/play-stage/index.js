@@ -15,7 +15,7 @@ const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
 const kitKind = require('../../utils/kit-kind.js');
 const ditherWave = require('../../utils/dither-wave.js');
-const { ms } = require('../../utils/motion-scale.js');
+const { ms, noAnim } = require('../../utils/motion-scale.js');
 
 /** 剩余 / 总时长 → 条还剩多长。总时长缺失时画满,不能读成「已超时」。 */
 function limitPercent(leftSeconds, totalSeconds) {
@@ -487,9 +487,9 @@ Component({
       if (typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;
       const seq = (this._waveSeq = (this._waveSeq || 0) + 1);
       this._stopWave();
-      if (typeof this.animate === 'function') {
+      if (!noAnim(this)) {
         const w = ditherWave.wobble(!!bad);
-        try { this.animate('.st__body', w.frames, w.duration, () => { if (typeof this.clearAnimation === 'function') this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
+        try { this.animate('.st__body', w.frames, w.duration, () => { this.clearAnimation('.st__body', { scale: true }); }); } catch (e) { /* 老基础库没有 animate:只少这一下弹 */ }
       }
       /* VERDICT 1210-9(lead b14:画布只露出「Canvas」占位、从没出过点):
          在组件自己的作用域里查(this.createSelectorQuery),节点 / 尺寸与屏上位置分两条取;节点还没好(刚挂上、尺寸 0)隔一拍再查一次;

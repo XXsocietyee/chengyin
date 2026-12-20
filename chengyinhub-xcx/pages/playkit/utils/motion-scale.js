@@ -12,4 +12,7 @@ function motionScale() {
 /** 时长(ms)× 慢放倍数 */
 function ms(n) { return n * motionScale(); }
 
-module.exports = { motionScale, ms };
+/** 不能用组件 animate:基础库没有,或 Skyline(官方 migration/compatibility.html:暂不支持组件 animate 动画接口) */
+const noAnim = (c) => typeof c.animate !== 'function' || c.renderer === 'skyline';
+
+module.exports = { motionScale, ms, noAnim };

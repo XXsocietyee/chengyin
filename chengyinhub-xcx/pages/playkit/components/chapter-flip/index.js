@@ -19,7 +19,7 @@ const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面�
 const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文
 const G = require('../../utils/flip-gates.js');   // xfer-20261207:每种外观一道章节门 + 通关纪念卡(原型 gates.js / paper.js / finale.js)
 const flipData = require('../../utils/chapter-flip-data.js');
-const { motionScale, ms: msScaled } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放   // motion-gates-1210:章节门的计时、过渡、三棱锥转面也乘它
+const { motionScale, ms: msScaled, noAnim } = require('../../utils/motion-scale.js');   // motion-finale-1210 慢放   // motion-gates-1210:章节门的计时、过渡、三棱锥转面也乘它
 const { toList } = require('../../utils/kit-list.js');
 
 const AW = 360, AH = 378;                 // 面图分辨率(与 250×262 的面同比例)
@@ -633,7 +633,7 @@ Component({
         this._knitAuto = setTimeout(() => this._knitLeave(), rm ? K.holdReduced : K.hold);
       };
       this.setData({ knit: { fabric: K.fabric, band: K.band, title: tt.title, sub: tt.sub, t: false, go: false }, knitIn: true }, () => {
-        if (rm || !canAnimate(this)) { shown(); return; }
+        if (rm || noAnim(this)) { shown(); return; }
         const ease = 'cubic-bezier(.2,.8,.2,1)';
         this.animate('.cf__knit', [{ offset: 0, rotateX: -88, opacity: 0.2, ease }, { offset: 0.78, rotateX: 8, opacity: 1, ease }, { offset: 1, rotateX: 0, opacity: 1 }], K.up, shown);
       });
@@ -643,7 +643,7 @@ Component({
       this._knitGone = true; clearTimeout(this._knitAuto);
       this.setData({ 'knit.t': false, 'knit.go': false });
       const done = () => { if (this._gone) return; this._knitDone = true; this._stage = ''; this._toStart(false); };
-      if (this.data.reducedMotion || !canAnimate(this)) { done(); return; }
+      if (this.data.reducedMotion || noAnim(this)) { done(); return; }
       this.animate('.cf__knit', [{ offset: 0, rotateX: 0, opacity: 1, ease: 'cubic-bezier(.6,0,.8,.4)' }, { offset: 1, rotateX: 80, opacity: 0 }], G.KNIT.away, done);
     },
     onKnitGo() { this._knitLeave(); },
@@ -681,7 +681,7 @@ Component({
           this._at(() => {
             if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
             // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
-            if (!canAnimate(this)) { this.setData({ 'gp.press': true }); return; }
+            if (noAnim(this)) { this.setData({ 'gp.press': true }); return; }
             const ease = 'cubic-bezier(.3,1.5,.5,1)';
             this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], msScaled(420), () => { if (!this._gone) this.setData({ 'gp.press': true }); });
           }, msScaled(T.seal));
