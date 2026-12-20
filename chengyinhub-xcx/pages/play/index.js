@@ -5343,7 +5343,7 @@ Page({
 
   /** 站点配图兜底链的上下文:章节图按 chapterId 查,路线封面取主题 imgUrl。/nodes 每次回包都刷新。 */
   _noteStationImageContext(d) {
-    this._stationImageCtx = { chapters: stationImage.chapterImagesById(d && d.chapters), topicCover: (d && d.topicCover) || '' };
+    this._stationImageCtx = { chapters: stationImage.chapterImagesById(d && d.chapters), topicCover: (d && d.topicCover) || '' }; if (this._syncCityFrame) this._syncCityFrame();   // routes16 E2 §3:夜城底图先用路线自己的图
   },
 
   /** photo:站点图链首个可用图(空串 = 纹理底);gamePhoto:玩法封面(模板 storyImg)→ 同一条站点链。 */

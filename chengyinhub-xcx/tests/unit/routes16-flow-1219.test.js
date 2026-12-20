@@ -377,3 +377,22 @@ test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也
   } finally { delete global.wx; delete global.getApp }
   assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(this\.data\.helpPanel\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(\); \}\); return; \}/)
 })
+
+test('P2 内容车道 E2 §3 方案 A:夜城路线有自己的章节图 / 封面就铺自己的,东京模型只兜底,CC 署名与东京循环片只跟东京图', () => {
+  const cityBg = require('../../pages/play/utils/city-bg.js')
+  const look = require('../../pages/play/utils/play-look.js')
+  const ctx = { chapters: { 31: ['media-asset:1', 'https://x/ch1_gate.jpg'], 32: [] }, topicCover: 'https://x/cover_card.jpg' }
+  assert.equal(cityBg.ownBgFor(ctx, 31), 'https://x/ch1_gate.jpg', '本章章节图(跳过 media-asset 引用)')
+  assert.equal(cityBg.ownBgFor(ctx, 32), 'https://x/cover_card.jpg', '本章没图 → 路线封面')
+  assert.equal(cityBg.ownBgFor({ chapters: {}, topicCover: 'media-asset:756' }, 1), '', '都没有 → 交给东京兜底')
+  const page = Object.assign({}, look.methods(), { data: { chapter: { id: 31 }, chapterCards: [], lookCity: '', lookCityCredit: cityBg.CREDIT, lookCityVideo: 'v' }, setData(p) { Object.assign(this.data, p) } })
+  page._look = { style: 'CYBER', palette: 'DEFAULT' }
+  page._stationImageCtx = ctx
+  page._syncCityFrame()
+  assert.deepEqual([page.data.lookCity, page.data.lookCityCredit, page.data.lookCityVideo], ['https://x/ch1_gate.jpg', '', ''], '自己的图:无署名、无东京片')
+  page._stationImageCtx = { chapters: {}, topicCover: '' }
+  page._syncCityFrame()
+  assert.match(page.data.lookCity, /city-default-0\.jpg$/, '兜底东京静帧')
+  assert.equal(page.data.lookCityCredit, cityBg.CREDIT, '东京图在屏才挂署名')
+  assert.match(read('pages/play/index.js'), /topicCover: \(d && d\.topicCover\) \|\| '' \}; if \(this\._syncCityFrame\) this\._syncCityFrame\(\);/, '每次 /nodes 记下配图上下文就重算底图')
+})

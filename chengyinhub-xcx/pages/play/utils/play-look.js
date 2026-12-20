@@ -138,13 +138,16 @@ function methods() {
       this._applyMapLook(look);
       this._syncCityFrame();
     },
-    onCityVideoError() { if (this.data.lookCityVideo) this.setData({ lookCityVideo: '' }); },
-    /** 城市静帧按章轮换(第 i 章取 i % 3 帧) */
+    onCityVideoError() { this._cityVideoFailed = true; if (this.data.lookCityVideo) this.setData({ lookCityVideo: '' }); },
+    /** 城市静帧按章轮换(第 i 章取 i % 3 帧)。routes16 E2 §3:路线有自己的章节图 / 封面就铺自己的(霓虹的罩层 / 配色照旧),
+     *  东京静帧只做兜底;东京循环片与 CC 署名只跟东京图出现 */
     _syncCityFrame() {
       const look = this._look, d = this.data || {};
       if (!look || look.legacy || look.style !== 'CYBER') return;
-      const url = cityBg.cityBgFor(look, cityBg.frameForChapter(d.chapterCards, (d.chapter || {}).id));
-      if (url !== d.lookCity) this.setData({ lookCity: url });
+      const own = cityBg.ownBgFor(this._stationImageCtx, (d.chapter || {}).id);
+      const url = own || cityBg.cityBgFor(look, cityBg.frameForChapter(d.chapterCards, (d.chapter || {}).id));
+      const patch = { lookCity: url, lookCityCredit: own ? '' : cityBg.CREDIT, lookCityVideo: own || this._cityVideoFailed || PF.has('bgfx') ? '' : cityBg.cityVideoFor(look) };
+      if (Object.keys(patch).some((k) => patch[k] !== d[k])) this.setData(patch);
     },
     /** 故事地图飞入:铺好(全景)后停一拍,平移到下一站再拉近一级;平面 */
     _mapFlyIn() {
