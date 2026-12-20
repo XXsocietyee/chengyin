@@ -10,6 +10,8 @@ const app = getApp();
 const { reader, sameReader } = require('../../../../utils/user-character.js');
 const presencePrivacy = require('../../../../utils/roam-presence-privacy.js');
 const bgTracker = require('../../../../utils/location/bg-tracker.js');
+const { currentLocationConsent } = require('../../../../utils/roam-recovery.js');
+const { VERSIONS } = require('../../../../utils/compliance/usage-consent.js');
 
 Component({
   options: { multipleSlots: true },
@@ -18,7 +20,11 @@ Component({
     theme: { type: String, value: 'player' },
   },
   data: {
-    submitting: false, submitError: '', presenceError: '',
+    submitting: false, submitError: '', presenceError: '', roamConsent: '',
+  },
+  // z25 ACC-08:打开时读漫游定位同意现状(与漫游页同一接口与判定),撤回后显示未同意
+  observers: {
+    show(v) { if (v) this.readRoamConsent(); },
   },
   lifetimes: {
     attached() { this._privacyHidden = false; this.setData({ submitting: false }); },
@@ -46,6 +52,15 @@ Component({
       // 提交中不让关:撤回请求在途时关掉弹窗,用户看不到成功/失败结果
       if (this.data.submitting) return;
       this.triggerEvent('close');
+    },
+
+    readRoamConsent() {
+      if (!(Number(app.getUserID && app.getUserID()) > 0)) { this.setData({ roamConsent: '' }); return; }
+      const current = this.privacyActionCurrent();
+      app.sendRequest({ url: '/api/compliance/consents/latest', method: 'POST', hideLoading: true,
+        data: JSON.stringify({ docType: 'privacy_policy', scene: 'roam_location' }), header: { 'Content-Type': 'application/json' },
+        success: (res) => { if (current() && Number(res && res.code) === 200) this.setData({ roamConsent: currentLocationConsent(res, VERSIONS.privacy_policy) ? 'on' : 'off' }); },
+        fail: () => {} });
     },
 
     openOwnMedia() {
@@ -102,7 +117,7 @@ Component({
         const message = this._roamStopFailed ? '系统停止定位未确认，请再次点击撤回按钮重试'
           : !recorded ? '本机漫游已停，记录待确认' : '';
         this.setData({ submitError: message });
-        if (!message) toast('已撤回漫游定位同意');
+        if (!message) { toast('已撤回漫游定位同意'); this.setData({ roamConsent: 'off' }); }
       }).finally(() => {
         if (current()) this.setData({ submitting: false });
       });
