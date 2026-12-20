@@ -23,11 +23,22 @@ const LEAVE_SETTLE_MS = 60
 
 // Skyline 真机(Q44):故事页按返回键无反应,vConsole 里查不到任何 page-container 记录(本模块原来不打日志)。
 // page-container 在 Skyline「基本支持」(skyline/component.html);事件 beforeleave「离开前触发」/ afterleave「离开后触发」(component/page-container.html)。
-// Skyline 下 beforeleave 也走 onLeave(_nbgWanted 去重,先到的那个生效);开发 / 体验版打 [page-container] 日志定位真机走到哪一步。WebView 不变
+// Skyline 下 beforeleave 也走 onLeave(_nbgWanted 去重,先到的那个生效)。开发 / 体验版:控制台只打固定标签(no-sensitive-console 门禁),
+// 明细(组件 / 页栈深度)按时间记进本地存储 page-container-diag 最近 20 条,真机 vConsole「Storage」可看。WebView 不变
+const DIAG_KEY = 'page-container-diag'
+const DIAG_LOG = {
+  arm: () => console.info('[page-container] arm'),
+  beforeleave: () => console.info('[page-container] beforeleave'),
+  afterleave: () => console.info('[page-container] afterleave'),
+  page: () => console.info('[page-container] leave → 当作离页'),
+  back: () => console.info('[page-container] leave → 返回键'),
+}
 let diagOn = null
-function diag(...a) {
+function diag(tag, detail) {
   if (diagOn === null) { try { diagOn = wx.getAccountInfoSync().miniProgram.envVersion !== 'release' } catch (_) { diagOn = false } }
-  if (diagOn) console.info('[page-container]', ...a)
+  if (!diagOn) return
+  if (DIAG_LOG[tag]) DIAG_LOG[tag]()
+  try { const list = wx.getStorageSync(DIAG_KEY) || []; list.push([Date.now() % 100000, tag, detail || '']); wx.setStorageSync(DIAG_KEY, list.slice(-20)) } catch (_) { /* 诊断用 */ }
 }
 const SUSPEND_MS = 800
 
@@ -40,7 +51,7 @@ function pageDepth() {
 }
 
 function setGuard(vm, on, cb) {
-  if (on && !vm.data._backGuard) diag('arm', vm.is || '', 'depth=' + pageDepth())
+  if (on && !vm.data._backGuard) diag('arm', (vm.is || '') + ' depth=' + pageDepth())
   vm._nbgWanted = on
   if (vm._nbgDead || vm.data._backGuard === on) { if (cb) cb(); return }
   vm.setData({ _backGuard: on }, cb)
@@ -81,15 +92,15 @@ function unregister(vm) {
 }
 
 function onLeave(vm, via) {
-  diag(via || 'afterleave', vm.is || '', 'wanted=' + !!vm._nbgWanted, 'hidden=' + !!vm._nbgPageHidden, 'depth=' + pageDepth() + '/' + vm._nbgDepth)
+  diag(via || 'afterleave', (vm.is || '') + ' wanted=' + !!vm._nbgWanted + ' hidden=' + !!vm._nbgPageHidden + ' depth=' + pageDepth() + '/' + vm._nbgDepth)
   if (!vm._nbgWanted) return          // ② 程序收起
   vm._nbgWanted = false
   setTimeout(() => {
     if (stack.indexOf(vm) < 0 || vm._nbgDead) return
     // ③ 离页 / 选图:不是返回键。守卫记成已撤,页面回来时 show 再挂
-    if (vm._nbgPageHidden || pageDepth() > vm._nbgDepth) { diag('leave → 当作离页,不算返回', vm.is || ''); setGuard(vm, false); return }
+    if (vm._nbgPageHidden || pageDepth() > vm._nbgDepth) { diag('page', vm.is || ''); setGuard(vm, false); return }
     setGuard(vm, false, () => {
-      diag('leave → 返回键', vm.is || '')
+      diag('back', vm.is || '')
       if (typeof vm._onNativeBack === 'function') vm._onNativeBack()
       // 宿主没关掉它(脏数据确认、表单不许关)⇒ 重新挂上,下一次返回仍先落在弹层上
       setTimeout(() => { if (stack.indexOf(vm) >= 0) sync() }, 0)

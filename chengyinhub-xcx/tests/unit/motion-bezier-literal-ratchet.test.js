@@ -30,7 +30,7 @@ const SOURCE_OF_TRUTH = 'style/tokens.wxss'
  * 2026-12-13 xmas-end-card:圣诞颂歌收尾开场卡换成业主 Figma 设计,新动效全读 --cy-spring-soft / --cy-ease-standard / --cy-spring-bouncy,旧开场的手写曲线随之减少;588 → 587。
  * 2026-12-14 积分页移除足迹行，手写曲线从 578 减至 577。
  */
-const CEILING = 575   // 1.06 阅读面画布循环删掉少 2 条; 会员积分改版移除旧徽章行曲线； 业主 12-14 旧圣诞卡删掉少 2 条;圣诞寻树选路线的毛衣翻板删掉再少 2 条;2026-12-14 边走边听那一屏(cy-walk-mode)不可达删除少 1 条;圣诞城市路线图镜头 / 树 / 起点改读 --cy-ease-standard 再少 3 条
+const CEILING = 574   // r16-z25 合并后实测 574,按棘轮收紧;1.06 阅读面画布循环删掉少 2 条; 会员积分改版移除旧徽章行曲线； 业主 12-14 旧圣诞卡删掉少 2 条;圣诞寻树选路线的毛衣翻板删掉再少 2 条;2026-12-14 边走边听那一屏(cy-walk-mode)不可达删除少 1 条;圣诞城市路线图镜头 / 树 / 起点改读 --cy-ease-standard 再少 3 条
 
 function walk(dir, acc = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

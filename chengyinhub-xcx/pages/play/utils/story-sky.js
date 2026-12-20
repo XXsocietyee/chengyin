@@ -96,24 +96,26 @@ const methods = {
     if (sky) { this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) }); this._skyDiag(); }
   },
   /** 开发 / 体验版 + Skyline:真机 vConsole「for-list data … got type undefined」计到 14783、疑似渲染循环,开发者工具 Skyline 不转发这条告警。
-   *  这里记两件事,各只报一次:setData 写进 undefined 的键(wx:for 拿到 undefined 的来源);3 秒内 setData 超过 90 次时最勤的键 */
+   *  这里记两件事,各只报一次:setData 写进 undefined 的键(wx:for 拿到 undefined 的来源);3 秒内 setData 超过 90 次时最勤的键。
+   *  控制台只打固定标签(no-sensitive-console 门禁),键名记进本地存储 sky-diag,真机 vConsole「Storage」可看 */
   _skyDiag() {
     let env = 'release';
     try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 拿不到按正式版 */ }
     if (env === 'release' || this._skyDiagOn) return;
     this._skyDiagOn = true;
-    const orig = this.setData, seen = {};
+    const orig = this.setData, seen = {}, rec = { undef: [], hot: null };
+    const save = () => { try { wx.setStorageSync('sky-diag', rec); } catch (e) { /* 诊断用 */ } };
     let n = 0, keys = {}, t0 = Date.now(), loud = false;
     this.setData = function (d, cb) {
       Object.keys(d || {}).forEach((k) => {
         const kk = k.replace(/\[\d+\]/g, '[]');
-        if (d[k] === undefined && !seen[kk]) { seen[kk] = 1; console.warn('[sky-diag] setData 写入 undefined:', k); }
+        if (d[k] === undefined && !seen[kk]) { seen[kk] = 1; rec.undef.push(k); save(); console.warn('[sky-diag] setData 写入 undefined(键名见 Storage sky-diag)'); }
         keys[kk] = (keys[kk] || 0) + 1;
       });
       n += 1;
       const now = Date.now();
       if (now - t0 >= 3000) {
-        if (n > 90 && !loud) { loud = true; console.warn('[sky-diag] 3 秒 setData ' + n + ' 次,最勤:', JSON.stringify(Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 8))); }
+        if (n > 90 && !loud) { loud = true; rec.hot = { n, keys: Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 8) }; save(); console.warn('[sky-diag] 3 秒 setData 超过 90 次(最勤的键见 Storage sky-diag)'); }
         n = 0; keys = {}; t0 = now;
       }
       return orig.call(this, d, cb);

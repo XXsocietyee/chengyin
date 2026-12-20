@@ -349,7 +349,8 @@ test('Skyline 返回守卫:原生 page-container 只在 WebView 挂,Skyline 走 
   }
   const g = read('utils/native-back-guard.js');
   assert.match(g, /function onBeforeLeave\(vm\) \{\n  if \(vm\.renderer !== 'skyline'\) return\n  onLeave\(vm, 'beforeleave'\)\n\}/);
-  assert.match(g, /console\.info\('\[page-container\]', \.\.\.a\)/);
+  assert.match(g, /beforeleave: \(\) => console\.info\('\[page-container\] beforeleave'\)/);
+  assert.match(g, /wx\.setStorageSync\(DIAG_KEY, list\.slice\(-20\)\)/);
   assert.match(g, /envVersion !== 'release'/);
   for (const c of ['back-guard', 'date-sheet', 'modal', 'publish-sheet', 'scene-sheet', 'sheet']) {
     assert.match(read('components/cy/' + c + '/index.wxml'), /bind:beforeleave="_onBackGuardBefore" bind:afterleave="_onBackGuardLeave"/, c);
@@ -366,13 +367,15 @@ test('Skyline 诊断:开发 / 体验版记 setData 写入 undefined 的键与 3 
   const warns = [], prevWarn = console.warn; console.warn = (...a) => warns.push(a.join(' '));
   try {
     for (const env of ['release', 'trial']) {
-      global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }) };
+      const store = {};
+      global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }), setStorageSync: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)); } };
       const page = Object.assign({ data: {}, setData(d) { Object.assign(this.data, d); } }, sky.methods);
       const before = page.setData;
       page._skyDiag();
       if (env === 'release') { assert.equal(page.setData, before, '正式版不包'); continue; }
       page.setData({ 'list[3].rows': undefined, ok: 1 }); page.setData({ 'list[5].rows': undefined });
-      assert.equal(warns.filter((w) => /写入 undefined: list\[3\]\.rows/.test(w)).length, 1);
+      assert.deepEqual(store['sky-diag'].undef, ['list[3].rows'], '键名进存储,控制台只打固定标签');
+      assert.equal(warns.filter((w) => /写入 undefined/.test(w)).length, 1);
       assert.equal(warns.length, 1, '同一类键只报一次');
       assert.equal(page.data.ok, 1, '原 setData 照常');
     }
