@@ -1,0 +1,816 @@
+# pages/play → Skyline 不兼容清单(全量 file:line)
+
+由 `node chengyinhub-xcx/scripts/skyline-inventory.js --json` 生成(r16-perf-skyline Step 1,2026-12-20)。规则与链接取自官方文档;工作包划分与说明见 `/Users/arlan/Downloads/chengyin/artifacts/routes16-1219/briefs/skyline-inventory.md`。范围:pages/play + 递归 usingComponents 的 132 个组件(562 个文件)。
+
+### WP-A · 必改(官方表明确不支持 / 行为不同)
+- **@media (prefers-reduced-motion: reduce){**(1)→ 只支持 DarkMode 媒体查询 → JS 判断窗口加类 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 2291
+- **WXS requestAnimationFrame 逐帧写样式**(5)→ worklet(UI 线程)/ CSS 动画 — [framework/runtime/skyline/worklet.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/worklet.html)
+  - `pages/play/utils/wxs/story-lines.wxs`: 118, 185, 200, 207, 267
+- **WXS 同步读布局 getBoundingClientRect**(9)→ Skyline 下 WXS 在 AppService,询问页面信息变异步 → worklet:onscrollupdate + applyAnimatedStyle;WebView 保留 WXS — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `pages/play/utils/wxs/story-lines.wxs`: 26, 31, 63, 85, 86, 191, 223, 225, 259
+- **WXS 选节点**(8)→ 可用,但每帧选节点的开销在 AppService 上更大 → worklet — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `pages/play/utils/wxs/story-lines.wxs`: 27, 60, 79, 108, 180, 191, 222
+- **WXS 选节点(内联 wxs)**(4)→ 可用,但每帧选节点的开销在 AppService 上更大 → worklet — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `pages/play/index.wxml`: 56, 57, 90, 101
+- **animation-fill-mode none/backwards**(1)→ 暂未支持,表现均为 forwards — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1983
+- **backdrop-filter 多个函数**(10)→ 不支持 multi function → 只留一个(blur) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/story-sheet/index.wxss`: 159, 172
+  - `pages/play/look-tokens.wxss`: 78, 83, 109
+- **canvas(完全支持)**(3)→ 支持,但开发者工具不能调(DevTools 报「暂未支持 Skyline 下的 canvas 组件调试」)→ 真机验 — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `pages/play/index.wxml`: 994, 1441, 1665
+- **currentColor**(3)→ × → 写死颜色 / CSS 变量 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/cy-back.wxss`: 7
+  - `pages/play/play-overlays.wxss`: 75
+  - `pages/play/play-topbar.wxss`: 25
+- **display:grid**(4)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1285, 1837
+  - `pages/play/play-help.wxss`: 16
+  - `pages/play/theme-backpack.wxss`: 114
+- **display:inline**(5)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 2244
+  - `pages/play/look-tokens.wxss`: 66
+  - `pages/play/play-overlays.wxss`: 10, 11
+  - `pages/play/theme-backpack.wxss`: 30
+- **display:inline-block**(3)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 717, 1999
+  - `pages/play/play-overlays.wxss`: 55
+- **display:table**(2)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 461, 467
+- **em 单位**(56)→ × → rpx / px — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/cast-play.wxss`: 7, 8, 16, 54, 61
+  - `pages/play/components/story-sheet/index.wxss`: 178
+  - `pages/play/flow.wxss`: 45, 75, 85
+  - `pages/play/index.wxss`: 295, 473, 477, 1527, 1530, 1880, 1894, 1895, 2046, 2273, 2280, 2297, 2298, 2301, 2321, 2347, 2353, 2363, 2365, 2374, 2377, 2400, 2407, 2413, 2414, 2415, 2486, 2509
+  - `pages/play/look-tokens.wxss`: 17, 24, 30, 36, 62, 69, 70, 103, 136
+  - `pages/play/play-overlays.wxss`: 26, 31
+- **filter 多个函数**(6)→ 不支持 multi function → 只留一个(blur) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 474, 476, 844, 1040, 1362, 2428
+- **filter: drop-shadow**(1)→ 不支持 → box-shadow / 图里自带 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/look-tokens.wxss`: 101
+- **overflow-x/y 单独设置**(5)→ 不支持单独设置 → overflow:hidden — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 127, 199, 656, 1714
+  - `pages/play/play-overlays.wxss`: 69
+- **overflow-x:auto**(1)→ scroll 不支持,只能 scroll-view — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1714
+- **overflow-y:auto**(4)→ scroll 不支持,只能 scroll-view — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 127, 199, 656
+  - `pages/play/play-overlays.wxss`: 69
+- **position:sticky**(1)→ sticky-header / sticky-section — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 691
+- **scroll-view 没写 type**(14)→ Skyline 需显式 type="list"(按直接子节点按需渲染;列表项加 list-item 共享样式) — [component/scroll-view.html](https://developers.weixin.qq.com/miniprogram/dev/component/scroll-view.html)
+  - `pages/play/components/story-sheet/index.wxml`: 15
+  - `pages/play/index.wxml`: 252, 542, 660, 852, 952, 1000, 1247, 1429, 1586, 1647
+  - `pages/play/play-help.wxml`: 6
+  - `pages/play/play-overlays.wxml`: 26
+  - `pages/play/theme-backpack.wxml`: 88
+- **video(基本支持)**(2)→ 基本支持;开发者工具不能调,真机验;投屏不支持 — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `pages/play/index.wxml`: 2049, 2093
+- **伪元素 ::-webkit-scrollbar**(1)→ 只支持 ::before / ::after — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/story-sheet/index.wxss`: 100
+- **多个 box-shadow 叠加**(24)→ 不支持多个叠加 → 保留主阴影 / 子层 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/story-sheet/index.wxss`: 159, 173, 177
+  - `pages/play/index.wxss`: 474, 491, 1649, 2333, 2334, 2335, 2368, 2397, 2564, 2567
+  - `pages/play/look-tokens.wxss`: 79, 84, 92, 94, 102, 110, 115, 125, 133, 134
+  - `pages/play/play-topbar.wxss`: 6
+- **多张背景图**(8)→ 不支持多张图片 → 叠一层子 view / ::before — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 751, 1917, 1920, 2251, 2440
+  - `pages/play/look-tokens.wxss`: 90, 117, 120
+- **属性选择器 [attr]**(26)→ × → 换类名 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 430, 578, 580, 581, 602, 605, 606, 607, 610, 611, 615, 616, 618, 620, 1977
+  - `pages/play/look-tokens.wxss`: 11, 12
+  - `pages/play/proto-rows.wxss`: 22, 23, 24, 25, 26, 27, 28, 29, 30
+
+### WP-A · 核对(版本门槛 / 表里没列 / 混排 / 层叠)
+- **-webkit-line-clamp**(3)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1669, 1786, 2243
+- **:not**(26)→ 需微信 8.0.49(Skyline 1.3.0) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 15, 461, 477, 1629, 1663, 2325, 2360, 2363, 2364, 2369, 2371, 2373, 2505, 2508, 2570
+  - `pages/play/look-tokens.wxss`: 51
+  - `pages/play/proto-rows.wxss`: 37
+  - `pages/play/theme-backpack.wxss`: 119
+- **:nth-child**(14)→ :nth-child 需微信 8.0.50(Skyline 1.3.3);of-type 不支持 → 类名 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 290, 291, 1984, 1985, 1986, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1994, 1995
+- **aspect-ratio**(3)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 689, 2420
+  - `pages/play/theme-backpack.wxss`: 118
+- **backface-visibility**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1377
+- **clip-path**(23)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/cy-back.wxss`: 6
+  - `pages/play/index.wxss`: 1857, 2043, 2044, 2052, 2053, 2056, 2075, 2076, 2078, 2376, 2502
+  - `pages/play/look-tokens.wxss`: 54, 55, 62, 66, 81, 107, 122, 124, 131, 135, 136
+- **float**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/cast-play.wxss`: 13
+- **inset**(28)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/cast-play.wxss`: 32
+  - `pages/play/components/story-sheet/index.wxss`: 13, 19
+  - `pages/play/index.wxss`: 133, 199, 237, 247, 254, 274, 294, 305, 374, 421, 424, 426, 511, 524, 655, 677, 679, 685, 686, 1050, 1822, 1828, 2085, 2131, 2278
+- **mix-blend-mode**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1885
+- **perspective**(2)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1348, 1568
+- **transform-style**(4)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/index.wxss`: 1365, 1369, 2422, 2427
+- **view 内裸文字与子元素混排**(263)→ Skyline 没有 inline 布局:文字包进 <text>,与图混排用 <span> — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `pages/play/cast-play.wxml`: 4, 10, 22, 28, 31
+  - `pages/play/components/story-sheet/index.wxml`: 4, 12, 17, 21
+  - `pages/play/index.wxml`: 10, 12, 18, 23, 62, 85, 96, 101, 109, 116, 124, 126, 128, 142, 152, 174, 176, 179, 180, 183, 197, 220, 230, 234, 244, 246, 248, 253, 257, 258, 259, 260, 261, 274, 277, 286, 291, 302, 307, 312, 320, 325, 329, 331, 332, 341, 342, 348, 357, 364, 367, 368, 370, 371, 373, 376, 386, 393, 402, 411, 417, 428, 436, 451, 457, 465, 471, 484, 490, 518, 521, 537, 542, 543, 565, 589, 598, 604, 632, 639, 644, 655, 681, 695, 698, 711, 734, 741, 744, 748, 753, 764, 770, 779, 785, 787, 791, 793, 797, 823, 827, 837, 839, 844, 848, 868, 870, 883, 892, 909, 915, 921, 928, 936, 947, 989, 991, 992, 994, 1009, 1018, 1023, 1028, 1036, 1041, 1045, 1051, 1055, 1057, 1086, 1092, 1096, 1099, 1113, 1119, 1131, 1160, 1162, 1166, 1173, 1217, 1228, 1230, 1274, 1280, 1290, 1292, 1304, 1306, 1308, 1327, 1329, 1332, 1338, 1357, 1381, 1388, 1401, 1404, 1416, 1427, 1436, 1446, 1454, 1459, 1465, 1467, 1478, 1484, 1486, 1517, 1519, 1542, 1545, 1555, 1557, 1568, 1570, 1600, 1604, 1630, 1653, 1663, 1689, 1691, 1745, 1747, 1750, 1756, 1764, 1766, 1769, 1790, 1836, 1923, 1925, 1928, 1933, 1998, 2008
+  - `pages/play/play-help.wxml`: 6, 9, 16
+  - `pages/play/play-overlays.wxml`: 6, 12, 24
+  - `pages/play/play-topbar.wxml`: 4, 15, 17, 19, 21, 30, 33, 41
+  - `pages/play/theme-backpack.wxml`: 20, 22, 24, 38, 43, 44, 50, 51, 56, 57, 61, 63, 69, 70, 76, 81, 89, 94
+  - `pages/play/theme-plan-list.wxml`: 6, 8, 19
+  - `pages/play/theme-plan-sheet.wxml`: 2, 10, 15
+  - `pages/play/theme-player-ops.wxml`: 2, 9, 12, 23
+- **z-index 用量**(10)→ 不支持层叠上下文,只对兄弟节点生效;scroll-view 直接子节点上不生效 → 覆盖层改成兄弟 / root-portal — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/cast-play.wxss`: ×1
+  - `pages/play/components/story-sheet/index.wxss`: ×8
+  - `pages/play/cy-back.wxss`: ×1
+  - `pages/play/flow.wxss`: ×1
+  - `pages/play/index.wxss`: ×118
+  - `pages/play/look-tokens.wxss`: ×4
+  - `pages/play/play-help.wxss`: ×1
+  - `pages/play/play-overlays.wxss`: ×3
+  - `pages/play/play-topbar.wxss`: ×4
+  - `pages/play/theme-backpack.wxss`: ×2
+
+### WP-B · 必改(官方表明确不支持 / 行为不同)
+- **@media (prefers-reduced-motion: reduce)**(4)→ 只支持 DarkMode 媒体查询 → JS 判断窗口加类 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/style/play-surface.wxss`: 165
+  - `style/morph-mark.wxss`: 66
+  - `style/motion-entry.wxss`: 17
+  - `style/reduced-motion.wxss`: 2
+- **WXS getComputedStyle**(3)→ 同上(异步) — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `utils/wxs/fit.wxs`: 72
+  - `utils/wxs/gesture.wxs`: 159, 508
+- **WXS requestAnimationFrame 逐帧写样式**(48)→ worklet(UI 线程)/ CSS 动画 — [framework/runtime/skyline/worklet.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/worklet.html)
+  - `components/cy/tabs/indicator.wxs`: 69, 81, 93, 115, 126
+  - `components/proto-pop/morph.wxs`: 87, 95, 172, 191, 196, 211, 244, 253, 263
+  - `pages/playkit/components/playkit-photocheck/pop.wxs`: 43, 55, 96, 111, 133, 139
+  - `pages/playkit/components/walk-player/water.wxs`: 41, 60
+  - `pages/playkit/utils/wxs/gate-prism.wxs`: 43, 61
+  - `pages/playkit/utils/wxs/press.wxs`: 31, 38
+  - `pages/playkit/utils/wxs/wash.wxs`: 24, 36, 61, 62, 70, 87
+  - `utils/wxs/fit.wxs`: 184, 204, 243, 258, 259, 272, 434, 441, 513, 514, 539
+  - `utils/wxs/gesture.wxs`: 261, 606, 617
+  - `utils/wxs/press.wxs`: 77, 85
+- **WXS 同步读布局 getBoundingClientRect**(11)→ Skyline 下 WXS 在 AppService,询问页面信息变异步 → worklet:onscrollupdate + applyAnimatedStyle;WebView 保留 WXS — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `components/cy/tabs/indicator.wxs`: 29, 76
+  - `components/proto-pop/morph.wxs`: 50
+  - `pages/playkit/utils/wxs/press.wxs`: 47
+  - `utils/wxs/fit.wxs`: 68, 326
+  - `utils/wxs/gesture.wxs`: 155, 189, 190, 522
+  - `utils/wxs/press.wxs`: 54
+- **WXS 选节点**(45)→ 可用,但每帧选节点的开销在 AppService 上更大 → worklet — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `components/cy/tabs/indicator.wxs`: 27, 101
+  - `components/proto-pop/morph.wxs`: 312, 333, 334, 348, 349
+  - `pages/playkit/components/walk-player/water.wxs`: 47, 48, 49
+  - `pages/playkit/utils/wxs/gate-prism.wxs`: 24, 30
+  - `pages/playkit/utils/wxs/wash.wxs`: 17, 43, 78
+  - `utils/wxs/fit.wxs`: 89, 103, 111, 139, 225, 260, 321, 322
+  - `utils/wxs/gesture.wxs`: 287, 362, 368, 370, 372, 401, 403, 518, 519, 533, 554, 559, 562, 564, 570, 574, 577, 579, 581, 590, 685
+  - `utils/wxs/press.wxs`: 91
+- **animation-fill-mode none/backwards**(13)→ 暂未支持,表现均为 forwards — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/playkit-ballshake/index.wxss`: 189
+  - `pages/playkit/components/playkit-barter/index.wxss`: 161
+  - `pages/playkit/components/playkit-countdown/index.wxss`: 141
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 201
+  - `pages/playkit/components/playkit-hangman/index.wxss`: 154
+  - `pages/playkit/components/playkit-journey-check/index.wxss`: 239
+  - `pages/playkit/components/playkit-quiethold/index.wxss`: 195
+  - `pages/playkit/components/playkit-reaction/index.wxss`: 111
+  - `pages/playkit/components/playkit-shout/index.wxss`: 176
+  - `pages/playkit/components/playkit-steps/index.wxss`: 160
+  - `pages/playkit/components/playkit-stopwatch/index.wxss`: 140
+  - `pages/playkit/components/playkit-typein/index.wxss`: 182
+  - `pages/playkit/style/gk-kit.wxss`: 149
+- **backdrop-filter 多个函数**(16)→ 不支持 multi function → 只留一个(blur) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/proto-pop/index.wxss`: 48, 76
+  - `components/proto-pop/sheet/index.wxss`: 39, 61
+  - `pages/play/components/advanced-game/index.wxss`: 69, 70
+  - `pages/playkit/components/playkit-random/index.wxss`: 60, 61, 73, 74
+- **canvas(完全支持)**(9)→ 支持,但开发者工具不能调(DevTools 报「暂未支持 Skyline 下的 canvas 组件调试」)→ 真机验 — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `components/cy/free-map/index.wxml`: 45
+  - `pages/play/components/cy/dot-qr/index.wxml`: 3
+  - `pages/playkit/components/carol-item/index.wxml`: 5
+  - `pages/playkit/components/playkit-coinflip/index.wxml`: 17
+  - `pages/playkit/components/playkit-diceroll/index.wxml`: 29, 70, 103
+  - `pages/playkit/components/playkit-journey-check/index.wxml`: 43
+  - `pages/playkit/components/playkit-objectcard/index.wxml`: 12
+- **currentColor**(43)→ × → 写死颜色 / CSS 变量 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/btn/index.wxss`: 108
+  - `components/cy/icon/icons.wxss`: 81
+  - `components/cy/icon/index.wxss`: 13
+  - `components/cy/modal/index.wxss`: 208, 209
+  - `components/cy/nav-bar/index.wxss`: 68
+  - `components/cy/offline-banner/index.wxss`: 32
+  - `components/cy/result-sheet/index.wxss`: 98, 106, 107
+  - `components/proto-pop/index.wxss`: 33
+  - `components/proto-pop/sheet/index.wxss`: 18
+  - `pages/playkit/components/carol-item/index.wxss`: 9
+  - `pages/playkit/components/playkit-ballshake/index.wxss`: 103, 104, 106, 107
+  - `pages/playkit/components/playkit-barter/index.wxss`: 44, 56
+  - `pages/playkit/components/playkit-branch/index.wxss`: 43
+  - `pages/playkit/components/playkit-compass/index.wxss`: 185, 186
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 63
+  - `pages/playkit/components/playkit-mixer/index.wxss`: 7
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 104, 113
+  - `pages/playkit/components/playkit-quiethold/index.wxss`: 154
+  - `pages/playkit/components/playkit-shout/index.wxss`: 118
+  - `pages/playkit/components/playkit-walk/index.wxss`: 141
+  - `pages/playkit/components/proto-sheets/index.wxss`: 38, 41
+  - `pages/playkit/components/walk-player/index.wxss`: 47, 48
+  - `pages/playkit/style/cy-back.wxss`: 7
+  - `pages/playkit/style/letter-pool.wxss`: 46
+  - `pages/playkit/style/play-surface.wxss`: 69
+  - `style/morph-mark.wxss`: 13, 22, 36, 37, 56
+  - `style/proto-icons.wxss`: 48
+- **display:contents**(2)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/btn/index.wxss`: 103
+  - `pages/playkit/components/playkit-hangman/index.wxss`: 136
+- **display:grid**(14)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/skeleton/index.wxss`: 237
+  - `pages/playkit/components/playkit-bingo/index.wxss`: 6
+  - `pages/playkit/components/playkit-classify/index.wxss`: 18
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 102
+  - `pages/playkit/components/playkit-mixer/index.wxss`: 9
+  - `pages/playkit/components/playkit-objectcard/index.wxss`: 64
+  - `pages/playkit/components/playkit-photocheck/index.wxss`: 88
+  - `pages/playkit/components/playkit-pricepair/index.wxss`: 5
+  - `pages/playkit/components/proto-bag/index.wxss`: 15, 16, 93, 121
+  - `pages/playkit/components/proto-sheets/index.wxss`: 39
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss`: 14
+- **display:inline**(24)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/avatar/index.wxss`: 3
+  - `components/cy/badge/index.wxss`: 2, 5
+  - `components/cy/icon/index.wxss`: 4
+  - `components/cy/tabs/index.wxss`: 179, 262
+  - `components/cy/toast/index.wxss`: 7
+  - `components/proto-pop/index.wxss`: 92
+  - `pages/play/components/scene-roam-discover/index.wxss`: 9
+  - `pages/play/components/xmas-finale/stop/index.wxss`: 31, 32
+  - `pages/playkit/components/playkit-barter/index.wxss`: 134, 147
+  - `pages/playkit/components/playkit-classify/index.wxss`: 29
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 116, 163
+  - `pages/playkit/components/playkit-hangman/index.wxss`: 164
+  - `pages/playkit/components/proto-bag/index.wxss`: 32, 131
+  - `pages/playkit/style/playkit.wxss`: 59
+  - `subpackageMember/components/cy/scene-game-coupon-wallet/index.wxss`: 20, 33
+  - `subpackageMember/components/cy/scene-roam-poi-detail/index.wxss`: 42
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss`: 28
+- **display:inline-block**(9)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/avatar/index.wxss`: 1
+  - `pages/play/components/xmas-finale/stop/index.wxss`: 14
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 136
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 49
+  - `pages/playkit/components/playkit-qa/index.wxss`: 25
+  - `pages/playkit/components/playkit-typein/index.wxss`: 162
+  - `style/proto-sheet.wxss`: 133, 136
+  - `subpackageMember/components/cy/scene-roam-poi-detail/index.wxss`: 47
+- **em 单位**(106)→ × → rpx / px — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/loading-mask/index.wxss`: 26
+  - `components/proto-pop/index.wxss`: 22, 27, 53, 54, 67, 71, 79, 92, 93, 96
+  - `components/proto-pop/sheet/index.wxss`: 27, 45, 54, 71, 85, 88
+  - `pages/play/components/list-sheet/index.wxss`: 22, 28
+  - `pages/play/components/play-verdict/index.wxss`: 63
+  - `pages/play/components/xmas-finale/stop/index.wxss`: 13, 14
+  - `pages/playkit/components/map-popup/index.wxss`: 36, 42
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 109, 130
+  - `pages/playkit/components/playkit-ballshake/index.wxss`: 30, 38
+  - `pages/playkit/components/playkit-barter/index.wxss`: 112, 115
+  - `pages/playkit/components/playkit-blindtaste/index.wxss`: 101
+  - `pages/playkit/components/playkit-branch/index.wxss`: 68, 104
+  - `pages/playkit/components/playkit-classify/index.wxss`: 48, 51
+  - `pages/playkit/components/playkit-coinflip/index.wxss`: 107
+  - `pages/playkit/components/playkit-countdown/index.wxss`: 31, 40
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 48, 52, 78, 125
+  - `pages/playkit/components/playkit-diyname/index.wxss`: 26
+  - `pages/playkit/components/playkit-estimate/index.wxss`: 18
+  - `pages/playkit/components/playkit-hangman/index.wxss`: 55, 91
+  - `pages/playkit/components/playkit-journey-check/index.wxss`: 16, 36
+  - `pages/playkit/components/playkit-match/index.wxss`: 75
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 46, 47, 67, 75
+  - `pages/playkit/components/playkit-objectcard/index.wxss`: 50
+  - `pages/playkit/components/playkit-photocheck/index.wxss`: 63
+  - `pages/playkit/components/playkit-qa/index.wxss`: 20, 339
+  - `pages/playkit/components/playkit-quiethold/index.wxss`: 26, 38, 85
+  - `pages/playkit/components/playkit-random/index.wxss`: 63
+  - `pages/playkit/components/playkit-reaction/index.wxss`: 31, 39, 52
+  - `pages/playkit/components/playkit-shout/index.wxss`: 26, 38
+  - `pages/playkit/components/playkit-silentorder/index.wxss`: 8, 9
+  - `pages/playkit/components/playkit-sort/index.wxss`: 43
+  - `pages/playkit/components/playkit-steps/index.wxss`: 26, 38, 84
+  - `pages/playkit/components/playkit-stopwatch/index.wxss`: 31, 39, 53, 137
+  - `pages/playkit/components/playkit-typein/index.wxss`: 25, 37, 52
+  - `pages/playkit/components/playkit-walk/index.wxss`: 29, 72
+  - `pages/playkit/components/proto-bag/index.wxss`: 42, 43, 135
+  - `pages/playkit/components/proto-sheets/index.wxss`: 28, 31, 35
+  - `pages/playkit/style/gk-eyebrow.wxss`: 4, 9
+  - `pages/playkit/style/gk-frame.wxss`: 40, 43, 44, 45
+  - `pages/playkit/style/gk-kit.wxss`: 78, 89, 95, 312, 316
+  - `pages/playkit/style/gk-looks.wxss`: 13, 69, 70, 71, 77, 78
+  - `subpackageRoam/components/cy/scene-roam-history/index.wxss`: 9
+- **filter 多个函数**(9)→ 不支持 multi function → 只留一个(blur) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/playkit-photocheck/index.wxss`: 42
+  - `pages/playkit/components/playkit-qa/index.wxss`: 200, 201, 202, 203
+  - `pages/playkit/components/proto-bag/index.wxss`: 40, 50
+  - `pages/playkit/components/proto-sheets/index.wxss`: 55
+  - `pages/playkit/style/gk-frame.wxss`: 30
+- **filter: drop-shadow**(6)→ 不支持 → box-shadow / 图里自带 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/proto-bag/index.wxss`: 36, 60, 65, 99, 117, 153
+- **overflow-x/y 单独设置**(25)→ 不支持单独设置 → overflow:hidden — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/scene-sheet/index.wxss`: 227
+  - `components/cy/sheet/index.wxss`: 302, 323
+  - `components/proto-pop/index.wxss`: 24, 42
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 40, 67, 171
+  - `pages/playkit/components/playkit-ballshake/index.wxss`: 14
+  - `pages/playkit/components/playkit-countdown/index.wxss`: 14
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 119, 121
+  - `pages/playkit/components/playkit-journey-check/index.wxss`: 11, 244
+  - `pages/playkit/components/playkit-quiethold/index.wxss`: 14
+  - `pages/playkit/components/playkit-reaction/index.wxss`: 14
+  - `pages/playkit/components/playkit-shout/index.wxss`: 14
+  - `pages/playkit/components/playkit-steps/index.wxss`: 14
+  - `pages/playkit/components/playkit-stopwatch/index.wxss`: 14
+  - `pages/playkit/components/playkit-typein/index.wxss`: 13
+  - `pages/playkit/components/playkit-walk/index.wxss`: 13
+  - `pages/playkit/style/gk-kit.wxss`: 26
+  - `pages/playkit/style/play-surface.wxss`: 87
+  - `style/proto-sheet.wxss`: 30
+  - `subpackageRoam/components/cy/scene-roam-history/index.wxss`: 17
+- **overflow-y:auto**(12)→ scroll 不支持,只能 scroll-view — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/scene-sheet/index.wxss`: 227
+  - `components/cy/sheet/index.wxss`: 302, 323
+  - `components/proto-pop/index.wxss`: 24, 42
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 40, 67, 171
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 119
+  - `pages/playkit/components/playkit-journey-check/index.wxss`: 11
+  - `style/proto-sheet.wxss`: 30
+  - `subpackageRoam/components/cy/scene-roam-history/index.wxss`: 17
+- **overflow:auto**(1)→ scroll 不支持,只能 scroll-view — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/playkit-typein/index.wxss`: 156
+- **position:sticky**(3)→ sticky-header / sticky-section — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/tabs/index.wxss`: 28
+  - `pages/playkit/components/playkit-qa/index.wxss`: 309
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss`: 32
+- **scroll-view 没写 type**(12)→ Skyline 需显式 type="list"(按直接子节点按需渲染;列表项加 list-item 共享样式) — [component/scroll-view.html](https://developers.weixin.qq.com/miniprogram/dev/component/scroll-view.html)
+  - `components/cy/dropdown/index.wxml`: 18
+  - `components/cy/map-address-search/index.wxml`: 33
+  - `components/cy/modal/index.wxml`: 17
+  - `components/cy/sheet/index.wxml`: 53
+  - `components/cy/tabs/index.wxml`: 18, 32
+  - `components/proto-pop/sheet/index.wxml`: 5
+  - `pages/play/components/advanced-game/index.wxml`: 6
+  - `pages/play/components/scene-roam-discover/index.wxml`: 3
+  - `pages/playkit/components/playkit-qa/index.wxml`: 87
+  - `pages/playkit/components/proto-bag/index.wxml`: 48
+  - `subpackageMember/components/cy/scene-roam-poi-detail/index.wxml`: 16
+- **setData 驱动的循环动画**(2)→ worklet shared + applyAnimatedStyle / CSS 动画 — [framework/runtime/skyline/worklet.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/worklet.html)
+  - `pages/play/components/scene-qr-ticket/index.js`: 107, 182
+- **伪元素 ::-webkit-scrollbar**(1)→ 只支持 ::before / ::after — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/proto-pop/sheet/index.wxss`: 21
+- **全局页面滚动**(2)→ Skyline 不提供全局滚动 → scroll-view — [framework/runtime/skyline/migration/best-practice.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/migration/best-practice.html)
+  - `components/cy/nav-bar/index.js`: 10
+  - `subpackageMember/components/cy/scene-play-activity-detail/index.js`: 392
+- **多个 box-shadow 叠加**(55)→ 不支持多个叠加 → 保留主阴影 / 子层 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/proto-pop/index.wxss`: 49, 56, 57, 58, 77, 83, 91
+  - `components/proto-pop/sheet/index.wxss`: 40, 44, 62, 70, 82
+  - `pages/play/components/advanced-game/index.wxss`: 69
+  - `pages/play/components/list-sheet/index.wxss`: 20, 25
+  - `pages/playkit/components/map-popup/index.wxss`: 33, 34, 39
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 86
+  - `pages/playkit/components/playkit-coinflip/index.wxss`: 24
+  - `pages/playkit/components/playkit-compass/index.wxss`: 23
+  - `pages/playkit/components/playkit-dailysign/index.wxss`: 45, 60, 76, 110
+  - `pages/playkit/components/playkit-diceroll/index.wxss`: 42, 112
+  - `pages/playkit/components/playkit-diyname/index.wxss`: 94
+  - `pages/playkit/components/playkit-hangman/index.wxss`: 94, 164
+  - `pages/playkit/components/playkit-hidden/index.wxss`: 35, 42
+  - `pages/playkit/components/playkit-journey-check/index.wxss`: 29
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 53
+  - `pages/playkit/components/playkit-qa/index.wxss`: 351
+  - `pages/playkit/components/playkit-random/index.wxss`: 58, 71
+  - `pages/playkit/components/playkit-scan/index.wxss`: 26, 94
+  - `pages/playkit/components/playkit-slowtask/index.wxss`: 90
+  - `pages/playkit/components/playkit-typein/index.wxss`: 170, 173
+  - `pages/playkit/components/proto-bag/index.wxss`: 47, 57, 58, 94, 101
+  - `pages/playkit/components/proto-sheets/index.wxss`: 26, 53, 75
+  - `pages/playkit/style/gk-frame.wxss`: 31
+  - `pages/playkit/style/gk-kit.wxss`: 258, 274
+  - `pages/playkit/style/play-surface.wxss`: 66
+  - `pages/playkit/style/wash-circle.wxss`: 25
+- **多张背景图**(6)→ 不支持多张图片 → 叠一层子 view / ::before — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/proto-pop/index.wxss`: 63
+  - `pages/playkit/components/playkit-coinflip/index.wxss`: 81
+  - `pages/playkit/components/playkit-dailysign/index.wxss`: 51
+  - `pages/playkit/components/proto-bag/index.wxss`: 71
+  - `pages/playkit/style/gk-frame.wxss`: 32
+  - `subpackageRoam/components/cy/route-thumb/index.wxss`: 2
+
+### WP-B · 核对(版本门槛 / 表里没列 / 混排 / 层叠)
+- **-webkit-line-clamp**(4)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/playkit-qa/index.wxss`: 145
+  - `pages/playkit/components/playkit-random/index.wxss`: 87
+  - `pages/playkit/components/playkit-sort/index.wxss`: 24
+  - `pages/playkit/style/gk-kit.wxss`: 290
+- **:not**(72)→ 需微信 8.0.49(Skyline 1.3.0) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/empty/index.wxss`: 4
+  - `components/cy/free-map/index.wxss`: 3, 4, 5
+  - `components/cy/map-address-search/index.wxss`: 2, 3, 4, 5, 6
+  - `components/cy/modal-host/index.wxss`: 4
+  - `components/cy/modal/index.wxss`: 7
+  - `components/cy/option-sheet/index.wxss`: 8
+  - `components/cy/privacy-gate/index.wxss`: 7, 8
+  - `components/cy/qr-voucher/index.wxss`: 8, 9, 10
+  - `components/cy/scene-sheet/index.wxss`: 3, 4
+  - `components/cy/sheet/index.wxss`: 313
+  - `pages/play/components/advanced-game/index.wxss`: 64
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 27
+  - `pages/playkit/components/playkit-photocheck/index.wxss`: 81, 82, 83, 84, 85, 86, 87, 148, 149, 161, 163, 164, 165, 166, 167
+  - `pages/playkit/components/playkit-qa/index.wxss`: 142
+  - `pages/playkit/style/gk-kit.wxss`: 275, 277
+  - `style/reduced-motion.wxss`: 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84
+  - `subpackageMember/components/cy/scene-play-activity-detail/index.wxss`: 43
+  - `subpackageMember/components/cy/scene-roam-poi-detail/index.wxss`: 2, 3
+  - `subpackageRoam/components/cy/scene-qr-group-code/index.wxss`: 3
+  - `subpackageRoam/components/cy/scene-roam-history/index.wxss`: 3, 4
+  - `subpackageRoam/components/cy/scene-roam-session/index.wxss`: 3, 4, 5
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss`: 3, 4, 5
+  - `subpackageRoam/components/cy/scene-roam-task-list/index.wxss`: 2, 3
+- **:nth-child**(11)→ :nth-child 需微信 8.0.50(Skyline 1.3.3);of-type 不支持 → 类名 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/result-sheet/index.wxss`: 74, 75, 76, 77, 78, 79, 80, 81
+  - `pages/playkit/components/playkit-predict/index.wxss`: 35, 36, 37
+- **aspect-ratio**(6)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/playkit-album/index.wxss`: 13
+  - `pages/playkit/components/playkit-bingo/index.wxss`: 13
+  - `pages/playkit/components/playkit-pricepair/index.wxss`: 8
+  - `pages/playkit/components/playkit-qa/index.wxss`: 225
+  - `pages/playkit/components/proto-bag/index.wxss`: 94
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss`: 15
+- **backface-visibility**(2)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 31
+  - `pages/playkit/components/playkit-random/index.wxss`: 46
+- **background-clip**(2)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/map-popup/index.wxss`: 23
+  - `pages/playkit/components/playkit-quiethold/index.wxss`: 64
+- **caret-color**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/map-address-search/index.wxss`: 50
+- **clip-path**(39)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/btn/index.wxss`: 126, 131, 146
+  - `pages/play/components/play-verdict/index.wxss`: 72
+  - `pages/play/components/xmas-finale/stop/index.wxss`: 9, 10, 11
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 86, 109, 110, 131, 138, 148, 160, 171, 175, 199, 202
+  - `pages/playkit/components/playkit-barter/index.wxss`: 155
+  - `pages/playkit/components/playkit-diyname/index.wxss`: 97
+  - `pages/playkit/components/playkit-hangman/index.wxss`: 94, 100, 103
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 186
+  - `pages/playkit/components/playkit-qa/index.wxss`: 227
+  - `pages/playkit/components/proto-bag/index.wxss`: 61
+  - `pages/playkit/components/walk-player/index.wxss`: 48
+  - `pages/playkit/style/cy-back.wxss`: 6
+  - `pages/playkit/style/gk-kit.wxss`: 115, 355, 376
+  - `pages/playkit/style/letter-pool.wxss`: 24, 63
+  - `pages/playkit/style/play-surface.wxss`: 148
+  - `pages/playkit/style/wash-circle.wxss`: 6, 7, 9, 27
+  - `subpackageRoam/components/cy/scene-roam-session/index.wxss`: 40
+- **inset**(28)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/btn/index.wxss`: 43
+  - `components/cy/dropdown/index.wxss`: 17, 57
+  - `components/cy/free-map/index.wxss`: 1, 6
+  - `components/cy/loading-mask/index.wxss`: 7
+  - `components/cy/modal/index.wxss`: 10, 18
+  - `components/cy/offline-banner/index.wxss`: 31
+  - `components/cy/scene-sheet/index.wxss`: 13, 25
+  - `components/cy/sheet/index.wxss`: 7, 17, 543
+  - `components/proto-pop/index.wxss`: 33
+  - `pages/play/components/advanced-game/index.wxss`: 5
+  - `pages/playkit/components/cy/spin-card/index.wxss`: 31, 45, 78, 122
+  - `pages/playkit/components/playkit-typein/index.wxss`: 154, 155
+  - `pages/playkit/components/walk-player/index.wxss`: 15, 58
+  - `style/photo-card.wxss`: 4
+  - `subpackageMember/components/cy/scene-play-activity-detail/index.wxss`: 6, 7, 8
+- **mix-blend-mode**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/proto-bag/index.wxss`: 41
+- **perspective**(3)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/cy/spin-card/index.wxss`: 17
+  - `pages/playkit/components/playkit-accusation/index.wxss`: 27
+  - `pages/playkit/components/playkit-random/index.wxss`: 14
+- **transform-style**(2)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/cy/spin-card/index.wxss`: 24
+  - `pages/playkit/components/playkit-random/index.wxss`: 23
+- **vertical-align**(7)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/avatar/index.wxss`: 1
+  - `components/cy/icon/index.wxss`: 6
+  - `components/cy/tabs/index.wxss`: 188
+  - `pages/playkit/components/playkit-barter/index.wxss`: 134
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: 49
+  - `pages/playkit/components/playkit-qa/index.wxss`: 26
+  - `pages/playkit/components/playkit-typein/index.wxss`: 162
+- **view 内裸文字与子元素混排**(510)→ Skyline 没有 inline 布局:文字包进 <text>,与图混排用 <span> — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `components/cy/avatar/index.wxml`: 1
+  - `components/cy/badge/index.wxml`: 1
+  - `components/cy/btn/index.wxml`: 6
+  - `components/cy/dropdown/index.wxml`: 16
+  - `components/cy/empty/index.wxml`: 3, 7, 12
+  - `components/cy/error/index.wxml`: 3, 12, 14, 21, 28, 30
+  - `components/cy/footer-bar/index.wxml`: 1
+  - `components/cy/free-map/index.wxml`: 49, 51, 53
+  - `components/cy/inline-error/index.wxml`: 1, 7
+  - `components/cy/loading-mask/index.wxml`: 1
+  - `components/cy/map-address-search/index.wxml`: 11, 25, 34
+  - `components/cy/merchant-card/index.wxml`: 1, 2, 5, 10, 17, 20
+  - `components/cy/modal/index.wxml`: 3, 8, 23, 32, 42
+  - `components/cy/nav-bar/index.wxml`: 1, 11
+  - `components/cy/offline-banner/index.wxml`: 1, 7
+  - `components/cy/option-sheet/index.wxml`: 3
+  - `components/cy/page-title/index.wxml`: 2
+  - `components/cy/privacy-gate/index.wxml`: 20
+  - `components/cy/qr-voucher/index.wxml`: 2, 12, 15, 17, 19, 39
+  - `components/cy/result-sheet/index.wxml`: 4, 16, 22, 29, 41, 55
+  - `components/cy/scene-sheet/index.wxml`: 3, 13, 19
+  - `components/cy/sheet/index.wxml`: 4, 13, 29, 48
+  - `components/cy/skeleton/index.wxml`: 3, 8, 10, 12, 20, 25, 32, 36, 42, 49, 51, 57, 60, 67, 78, 85, 87, 89, 95, 100, 102, 107, 115, 120, 122, 125, 134, 138, 144, 149
+  - `components/cy/tabs/index.wxml`: 5, 16, 27, 33, 49, 60
+  - `components/proto-pop/index.wxml`: 3
+  - `components/proto-pop/sheet/index.wxml`: 2
+  - `pages/play/components/advanced-game/index.wxml`: 2, 4, 7, 10
+  - `pages/play/components/ai-score-card/index.wxml`: 6
+  - `pages/play/components/cy/theme-records/index.wxml`: 4, 34, 36
+  - `pages/play/components/list-sheet/index.wxml`: 4
+  - `pages/play/components/play-verdict/index.wxml`: 7, 19, 24
+  - `pages/play/components/role-card/index.wxml`: 3, 5
+  - `pages/play/components/scene-qr-ticket/index.wxml`: 10
+  - `pages/play/components/scene-roam-discover/index.wxml`: 8
+  - `pages/play/components/xmas-finale/stop/index.wxml`: 3, 7
+  - `pages/playkit/components/carol-item/index.wxml`: 3
+  - `pages/playkit/components/cy/spin-card/index.wxml`: 3, 17
+  - `pages/playkit/components/map-popup/index.wxml`: 5, 7, 10
+  - `pages/playkit/components/play-calibrate/index.wxml`: 3
+  - `pages/playkit/components/playkit-accusation/index.wxml`: 10, 16, 20, 35, 40, 45, 52, 54, 56, 61, 69, 76, 84, 90, 92, 101, 103, 105
+  - `pages/playkit/components/playkit-album/index.wxml`: 6, 12, 18, 22, 31, 38, 42
+  - `pages/playkit/components/playkit-ballshake/index.wxml`: 11, 14, 20, 22, 24, 26, 35, 41, 48
+  - `pages/playkit/components/playkit-barter/index.wxml`: 7, 18, 26, 51, 55
+  - `pages/playkit/components/playkit-bingo/index.wxml`: 8, 10, 12, 22, 26
+  - `pages/playkit/components/playkit-blindtaste/btns.wxml`: 3
+  - `pages/playkit/components/playkit-blindtaste/index.wxml`: 7, 9, 21, 30, 46, 56
+  - `pages/playkit/components/playkit-branch/index.wxml`: 9, 24, 33
+  - `pages/playkit/components/playkit-classify/index.wxml`: 7, 20, 35, 39
+  - `pages/playkit/components/playkit-coinflip/index.wxml`: 9, 11, 15, 22, 35
+  - `pages/playkit/components/playkit-compare/index.wxml`: 7, 12, 17, 25, 31, 46
+  - `pages/playkit/components/playkit-compass/index.wxml`: 13, 15, 27, 34, 36, 38, 45, 49, 54
+  - `pages/playkit/components/playkit-countdown/index.wxml`: 8, 11, 19, 27
+  - `pages/playkit/components/playkit-dailysign/index.wxml`: 4, 10, 16, 18, 20, 27, 34, 39, 46, 52, 72
+  - `pages/playkit/components/playkit-diceroll/index.wxml`: 9, 12, 20, 34, 37, 39, 64, 67, 72, 87, 92, 100, 105, 114, 118, 123
+  - `pages/playkit/components/playkit-diyname/body.wxml`: 4, 6, 8, 20, 28
+  - `pages/playkit/components/playkit-estimate/index.wxml`: 8, 10, 12, 22, 32, 35
+  - `pages/playkit/components/playkit-hangman/index.wxml`: 8, 13, 18, 35, 66, 73
+  - `pages/playkit/components/playkit-hidden/index.wxml`: 8, 10, 16, 29
+  - `pages/playkit/components/playkit-journey-check/index.wxml`: 13, 15, 18, 26, 31, 41, 47, 51, 60, 73, 88, 92, 105, 114
+  - `pages/playkit/components/playkit-match/index.wxml`: 7, 11, 18, 29, 36, 44, 48, 55
+  - `pages/playkit/components/playkit-mixer/index.wxml`: 7, 9, 11, 19, 34, 37
+  - `pages/playkit/components/playkit-musiccorner/body.wxml`: 4, 7, 10, 16, 19, 38
+  - `pages/playkit/components/playkit-note/index.wxml`: 6, 8, 10, 32
+  - `pages/playkit/components/playkit-objectcard/index.wxml`: 10, 16, 22, 25, 32, 40, 45, 50, 55, 58, 63, 69, 71, 77, 81, 96
+  - `pages/playkit/components/playkit-photocheck/index.wxml`: 17, 39, 42, 44, 50, 65, 88, 113
+  - `pages/playkit/components/playkit-predict/index.wxml`: 7, 9, 12, 22, 35
+  - `pages/playkit/components/playkit-pricepair/index.wxml`: 8, 10, 12, 15, 24
+  - `pages/playkit/components/playkit-profile/index.wxml`: 7, 9, 11, 28, 41
+  - `pages/playkit/components/playkit-qa/index.wxml`: 15, 18, 25, 28, 53, 77, 88, 93, 115, 122, 124, 125, 132, 139, 141, 150, 152, 153, 156, 161, 169, 175, 177, 185, 191, 197, 202, 218
+  - `pages/playkit/components/playkit-quiethold/index.wxml`: 12, 15, 17, 30, 32, 35, 42
+  - `pages/playkit/components/playkit-random/index.wxml`: 6, 8, 11, 17, 23, 27
+  - `pages/playkit/components/playkit-reaction/index.wxml`: 7, 10, 17
+  - `pages/playkit/components/playkit-scan/index.wxml`: 12, 14, 23, 40, 67, 69, 73, 86, 88, 105, 109, 118
+  - `pages/playkit/components/playkit-shout/index.wxml`: 13, 16, 19, 31, 33, 36, 43
+  - `pages/playkit/components/playkit-silentorder/body.wxml`: 7, 9, 16, 25
+  - `pages/playkit/components/playkit-silentorder/index.wxml`: 5
+  - `pages/playkit/components/playkit-slowtask/body.wxml`: 2, 9, 13, 18, 22, 33, 35
+  - `pages/playkit/components/playkit-slowtask/index.wxml`: 5
+  - `pages/playkit/components/playkit-sort/index.wxml`: 7, 11, 18, 30, 34, 47
+  - `pages/playkit/components/playkit-steps/index.wxml`: 9, 12, 15, 22, 30
+  - `pages/playkit/components/playkit-stopwatch/index.wxml`: 8, 11, 17, 21
+  - `pages/playkit/components/playkit-timewindow/body.wxml`: 3, 5, 7, 16
+  - `pages/playkit/components/playkit-typein/index.wxml`: 13, 17, 20, 36, 39, 63
+  - `pages/playkit/components/playkit-walk/index.wxml`: 7, 12, 21, 30
+  - `pages/playkit/components/proto-bag/index.wxml`: 4, 7, 10, 14, 21, 37, 49, 52, 55, 59, 66, 80, 86, 104, 110, 116
+  - `pages/playkit/components/proto-sheets/index.wxml`: 3, 35, 44
+  - `pages/playkit/components/walk-player/index.wxml`: 5, 8, 9, 10, 12, 14
+  - `subpackageMember/components/cy/scene-game-coupon-wallet/index.wxml`: 1, 8
+  - `subpackageMember/components/cy/scene-play-activity-detail/index.wxml`: 12, 15, 48, 65, 80, 105, 110, 139, 140, 147
+  - `subpackageMember/components/cy/scene-roam-poi-detail/index.wxml`: 20, 27, 31, 84
+  - `subpackageRoam/components/cy/route-thumb/index.wxml`: 11, 13
+  - `subpackageRoam/components/cy/scene-roam-history/index.wxml`: 3, 5, 7, 18, 32, 40, 44, 53, 67
+  - `subpackageRoam/components/cy/scene-roam-session/index.wxml`: 2, 3, 9, 21, 27, 32, 47, 49, 53, 58, 61, 70
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxml`: 9, 32, 34
+  - `subpackageRoam/components/cy/scene-roam-task-list/index.wxml`: 13, 14
+  - `subpackageRoam/components/cy/slide-confirm/index.wxml`: 11, 13, 15, 17
+- **z-index 用量**(48)→ 不支持层叠上下文,只对兄弟节点生效;scroll-view 直接子节点上不生效 → 覆盖层改成兄弟 / root-portal — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/badge/index.wxss`: ×1
+  - `components/cy/dropdown/index.wxss`: ×2
+  - `components/cy/footer-bar/index.wxss`: ×1
+  - `components/cy/free-map/index.wxss`: ×2
+  - `components/cy/loading-mask/index.wxss`: ×1
+  - `components/cy/map-address-search/index.wxss`: ×6
+  - `components/cy/modal/index.wxss`: ×5
+  - `components/cy/nav-bar/index.wxss`: ×1
+  - `components/cy/scene-sheet/index.wxss`: ×3
+  - `components/cy/sheet/index.wxss`: ×7
+  - `components/cy/skeleton/index.wxss`: ×1
+  - `components/cy/tabs/index.wxss`: ×4
+  - `components/cy/toast/index.wxss`: ×1
+  - `components/proto-pop/index.wxss`: ×8
+  - `components/proto-pop/sheet/index.wxss`: ×6
+  - `pages/play/components/advanced-game/index.wxss`: ×2
+  - `pages/play/components/play-verdict/index.wxss`: ×2
+  - `pages/play/components/xmas-finale/stop/index.wxss`: ×1
+  - `pages/playkit/components/cy/spin-card/index.wxss`: ×1
+  - `pages/playkit/components/play-calibrate/index.wxss`: ×1
+  - `pages/playkit/components/playkit-accusation/index.wxss`: ×6
+  - `pages/playkit/components/playkit-album/index.wxss`: ×1
+  - `pages/playkit/components/playkit-blindtaste/index.wxss`: ×2
+  - `pages/playkit/components/playkit-dailysign/index.wxss`: ×6
+  - `pages/playkit/components/playkit-diyname/index.wxss`: ×1
+  - `pages/playkit/components/playkit-journey-check/index.wxss`: ×1
+  - `pages/playkit/components/playkit-match/index.wxss`: ×2
+  - `pages/playkit/components/playkit-musiccorner/index.wxss`: ×1
+  - `pages/playkit/components/playkit-objectcard/index.wxss`: ×14
+  - `pages/playkit/components/playkit-photocheck/index.wxss`: ×8
+  - `pages/playkit/components/playkit-qa/index.wxss`: ×5
+  - `pages/playkit/components/playkit-random/index.wxss`: ×6
+  - `pages/playkit/components/playkit-scan/index.wxss`: ×9
+  - `pages/playkit/components/proto-bag/index.wxss`: ×5
+  - `pages/playkit/components/proto-sheets/index.wxss`: ×2
+  - `pages/playkit/components/walk-player/index.wxss`: ×1
+  - `pages/playkit/style/cy-back.wxss`: ×1
+  - `pages/playkit/style/gk-frame.wxss`: ×2
+  - `pages/playkit/style/gk-kit.wxss`: ×1
+  - `pages/playkit/style/play-surface.wxss`: ×1
+  - `pages/playkit/style/wash-circle.wxss`: ×1
+  - `style/fade-in.wxss`: ×1
+  - `style/nav-fade.wxss`: ×1
+  - `style/proto-sheet.wxss`: ×6
+  - `subpackageMember/components/cy/scene-play-activity-detail/index.wxss`: ×1
+  - `subpackageMember/components/cy/scene-roam-poi-detail/index.wxss`: ×2
+  - `subpackageRoam/components/cy/scene-roam-history/index.wxss`: ×1
+  - `subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss`: ×1
+
+### WP-C · 必改(官方表明确不支持 / 行为不同)
+- **WXS requestAnimationFrame 逐帧写样式**(8)→ worklet(UI 线程)/ CSS 动画 — [framework/runtime/skyline/worklet.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/worklet.html)
+  - `pages/play/components/play-companion/hop.wxs`: 32, 47, 115, 171, 182
+  - `pages/play/utils/wxs/chapter-dissolve.wxs`: 41
+  - `pages/playkit/components/chapter-flip/card.wxs`: 75, 82
+- **WXS 同步读布局 getBoundingClientRect**(3)→ Skyline 下 WXS 在 AppService,询问页面信息变异步 → worklet:onscrollupdate + applyAnimatedStyle;WebView 保留 WXS — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `pages/play/utils/wxs/chapter-dissolve.wxs`: 25, 28
+  - `pages/playkit/components/chapter-flip/card.wxs`: 119
+- **WXS 选节点**(15)→ 可用,但每帧选节点的开销在 AppService 上更大 → worklet — [framework/runtime/skyline/introduction.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html)
+  - `pages/play/components/play-companion/hop.wxs`: 111, 124, 125, 126, 127, 128, 129, 130, 143, 160
+  - `pages/play/utils/wxs/chapter-dissolve.wxs`: 10, 24
+  - `pages/playkit/components/chapter-flip/card.wxs`: 45, 50, 54
+- **animation-fill-mode none/backwards**(1)→ 暂未支持,表现均为 forwards — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/play-stage/index.wxss`: 223
+- **backdrop-filter 多个函数**(8)→ 不支持 multi function → 只留一个(blur) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/route-fly/index.wxss`: 100, 115
+  - `pages/playkit/components/chapter-flip/index.wxss`: 168
+  - `pages/playkit/components/xmas-finale/index.wxss`: 87
+- **canvas(完全支持)**(7)→ 支持,但开发者工具不能调(DevTools 报「暂未支持 Skyline 下的 canvas 组件调试」)→ 真机验 — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `pages/play/components/route-fly/index.wxml`: 36
+  - `pages/playkit/components/carol-end/index.wxml`: 129
+  - `pages/playkit/components/chapter-flip/index.wxml`: 16
+  - `pages/playkit/components/play-stage/index.wxml`: 53
+  - `pages/playkit/components/scratch/index.wxml`: 8
+  - `pages/playkit/components/xmas-finale/index.wxml`: 5, 92
+- **currentColor**(5)→ × → 写死颜色 / CSS 变量 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/route-fly/index.wxss`: 144
+  - `pages/playkit/components/carol-film/index.wxss`: 4, 16
+  - `pages/playkit/components/chapter-flip/index.wxss`: 85, 273
+- **display:grid**(4)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/carol-end/index.wxss`: 33, 93
+  - `pages/playkit/components/chapter-flip/index.wxss`: 134
+  - `pages/playkit/components/medal-screen/index.wxss`: 46
+- **display:inline**(2)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/play-stage.wxss`: 50, 162
+- **display:inline-block**(2)→ 只支持 none / flex / block(inline-block 只在 text 嵌套里)→ flex / block — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/cy-illus/index.wxss`: 6
+  - `pages/play/components/route-fly/index.wxss`: 79
+- **em 单位**(44)→ × → rpx / px — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/route-fly/index.wxss`: 33, 55, 86, 112, 130
+  - `pages/play/play-stage.wxss`: 50, 66, 98
+  - `pages/playkit/components/carol-end/index.wxss`: 16, 25, 38, 45
+  - `pages/playkit/components/carol-film/index.wxss`: 10, 11, 13
+  - `pages/playkit/components/carol-pick/index.wxss`: 4
+  - `pages/playkit/components/chapter-flip/index.wxss`: 7, 15, 16, 58, 59, 61, 64, 67, 83, 84, 103, 119, 131, 180, 188, 262, 266, 270, 303, 337
+  - `pages/playkit/components/play-stage/index.wxss`: 189
+  - `pages/playkit/components/xmas-finale/index.wxss`: 27, 93, 96, 113, 116
+- **filter 多个函数**(2)→ 不支持 multi function → 只留一个(blur) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/chapter-flip/index.wxss`: 310
+  - `pages/playkit/components/play-stage/index.wxss`: 160
+- **filter: drop-shadow**(1)→ 不支持 → box-shadow / 图里自带 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/route-fly/index.wxss`: 43
+- **overflow-x/y 单独设置**(4)→ 不支持单独设置 → overflow:hidden — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/play-stage.wxss`: 55, 152
+  - `pages/playkit/components/chapter-flip/index.wxss`: 41
+- **overflow-y:auto**(2)→ scroll 不支持,只能 scroll-view — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/play-stage.wxss`: 55, 152
+- **scroll-view 没写 type**(5)→ Skyline 需显式 type="list"(按直接子节点按需渲染;列表项加 list-item 共享样式) — [component/scroll-view.html](https://developers.weixin.qq.com/miniprogram/dev/component/scroll-view.html)
+  - `pages/play/play-stage.wxml`: 7
+  - `pages/playkit/components/carol-end/index.wxml`: 21
+  - `pages/playkit/components/chapter-flip/index.wxml`: 164, 180
+  - `pages/playkit/components/xmas-finale/index.wxml`: 78
+- **video(基本支持)**(2)→ 基本支持;开发者工具不能调,真机验;投屏不支持 — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `pages/play/components/route-fly/index.wxml`: 29
+  - `pages/playkit/components/carol-film/index.wxml`: 4
+- **伪元素 ::-webkit-scrollbar**(2)→ 只支持 ::before / ::after — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/play-stage.wxss`: 156
+  - `pages/playkit/components/chapter-flip/index.wxss`: 260
+- **多个 box-shadow 叠加**(20)→ 不支持多个叠加 → 保留主阴影 / 子层 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/chapter-dissolve/index.wxss`: 14, 24, 25
+  - `pages/play/components/look-transition/index.wxss`: 68, 76
+  - `pages/play/components/route-fly/index.wxss`: 32, 36, 46, 100, 101, 115, 125, 129
+  - `pages/playkit/components/carol-end/index.wxss`: 88
+  - `pages/playkit/components/chapter-flip/index.wxss`: 301, 323
+  - `pages/playkit/components/xmas-finale/index.wxss`: 36, 68, 115, 120
+- **多张背景图**(6)→ 不支持多张图片 → 叠一层子 view / ::before — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/finish-medals/index.wxss`: 11
+  - `pages/play/components/look-transition/index.wxss`: 64
+  - `pages/play/components/route-fly/index.wxss`: 121, 122, 124
+  - `pages/playkit/components/chapter-flip/index.wxss`: 324
+
+### WP-C · 核对(版本门槛 / 表里没列 / 混排 / 层叠)
+- **-webkit-line-clamp**(3)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/play-stage.wxss`: 73, 100
+  - `pages/playkit/components/xmas-finale/index.wxss`: 38
+- **-webkit-text-stroke**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/chapter-flip/index.wxss`: 220
+- **:not**(9)→ 需微信 8.0.49(Skyline 1.3.0) — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/chapter-flip/index.wxss`: 209, 211, 213
+  - `pages/playkit/components/play-stage/index.wxss`: 49
+  - `pages/playkit/components/xmas-finale/index.wxss`: 3, 141
+- **:nth-child**(3)→ :nth-child 需微信 8.0.50(Skyline 1.3.3);of-type 不支持 → 类名 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/chapter-flip/index.wxss`: 158, 159, 161
+- **aspect-ratio**(2)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/playkit/components/carol-end/index.wxss`: 36, 79
+- **backface-visibility**(4)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/look-transition/index.wxss`: 36
+  - `pages/playkit/components/chapter-flip/index.wxss`: 94, 125, 202
+- **clip-path**(27)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/cy-illus/index.wxss`: 21, 29, 31, 90, 91, 218
+  - `pages/play/components/finish-medals/index.wxss`: 10, 16
+  - `pages/play/play-stage.wxss`: 40, 42, 50, 108, 134, 137, 162
+  - `pages/playkit/components/chapter-flip/index.wxss`: 66, 202, 220, 221
+  - `pages/playkit/components/medal-screen/index.wxss`: 16, 23, 25, 57
+  - `pages/playkit/components/play-stage/index.wxss`: 130, 213
+  - `pages/playkit/components/xmas-finale/index.wxss`: 20, 21
+- **inset**(10)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/celebrate/index.wxss`: 4, 11
+  - `pages/play/components/fragment/index.wxss`: 1
+  - `pages/playkit/components/carol-end/index.wxss`: 20
+  - `pages/playkit/components/carol-film/index.wxss`: 1, 2
+  - `pages/playkit/components/chapter-flip/index.wxss`: 3, 9, 47, 74
+- **mix-blend-mode**(6)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/finish-medals/index.wxss`: 15
+  - `pages/playkit/components/chapter-flip/index.wxss`: 149, 165, 229, 230
+  - `pages/playkit/components/play-stage/index.wxss`: 146
+- **object-fit**(1)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/play-stage.wxss`: 48
+- **perspective**(6)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/look-transition/index.wxss`: 6, 35
+  - `pages/play/components/route-fly/index.wxss`: 4
+  - `pages/playkit/components/chapter-flip/index.wxss`: 92, 121, 198
+- **transform-style**(5)→ 官方属性表未列出(Skyline 不认 → 忽略)→ 逐条换写法 / 真机核对 — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `pages/play/components/route-fly/index.wxss`: 6, 7
+  - `pages/playkit/components/chapter-flip/index.wxss`: 124, 201, 202
+- **view 内裸文字与子元素混排**(116)→ Skyline 没有 inline 布局:文字包进 <text>,与图混排用 <span> — [framework/runtime/skyline/component.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/component.html)
+  - `pages/play/components/chapter-dissolve/index.wxml`: 1
+  - `pages/play/components/cy-illus/index.wxml`: 1
+  - `pages/play/components/finish-medals/index.wxml`: 3, 5, 16
+  - `pages/play/components/fragment/index.wxml`: 1, 4
+  - `pages/play/components/look-transition/index.wxml`: 1, 3, 5, 11
+  - `pages/play/components/play-companion/index.wxml`: 7, 9, 12, 20
+  - `pages/play/components/route-fly/index.wxml`: 3, 6, 8, 15, 17, 19, 21, 32, 37, 42, 50
+  - `pages/play/play-stage.wxml`: 4, 11, 15, 25
+  - `pages/playkit/components/carol-arrive/index.wxml`: 3, 6, 8, 12
+  - `pages/playkit/components/carol-end/index.wxml`: 6, 17, 22, 27, 40, 48, 57, 63, 80, 85, 90, 98, 115, 121
+  - `pages/playkit/components/carol-film/index.wxml`: 1, 13
+  - `pages/playkit/components/carol-trees/index.wxml`: 3, 13, 39, 52
+  - `pages/playkit/components/chapter-flip/index.wxml`: 3, 6, 11, 24, 30, 34, 41, 46, 49, 51, 62, 66, 70, 77, 83, 85, 89, 97, 103, 105, 112, 121, 131, 132, 138, 140, 143, 146, 147, 150, 154, 156, 161, 165, 166, 173, 177, 181
+  - `pages/playkit/components/medal-screen/index.wxml`: 4, 7, 10, 25, 29, 37
+  - `pages/playkit/components/play-stage/index.wxml`: 9, 17, 18, 22, 47, 51, 60
+  - `pages/playkit/components/scratch/index.wxml`: 13
+  - `pages/playkit/components/xmas-finale/index.wxml`: 2, 7, 20, 27, 48, 53, 56, 69, 72, 75
+- **z-index 用量**(15)→ 不支持层叠上下文,只对兄弟节点生效;scroll-view 直接子节点上不生效 → 覆盖层改成兄弟 / root-portal — [framework/runtime/skyline/wxss.html](https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+  - `components/cy/celebrate/index.wxss`: ×1
+  - `pages/play/components/chapter-dissolve/index.wxss`: ×1
+  - `pages/play/components/fragment/index.wxss`: ×1
+  - `pages/play/components/look-transition/index.wxss`: ×1
+  - `pages/play/components/play-companion/index.wxss`: ×4
+  - `pages/play/components/route-fly/index.wxss`: ×15
+  - `pages/play/play-stage.wxss`: ×6
+  - `pages/playkit/components/carol-end/index.wxss`: ×3
+  - `pages/playkit/components/carol-film/index.wxss`: ×1
+  - `pages/playkit/components/chapter-flip/index.wxss`: ×13
+  - `pages/playkit/components/medal-screen/index.wxss`: ×7
+  - `pages/playkit/components/play-countin/index.wxss`: ×1
+  - `pages/playkit/components/play-stage/index.wxss`: ×14
+  - `pages/playkit/components/scratch/index.wxss`: ×2
+  - `pages/playkit/components/xmas-finale/index.wxss`: ×8

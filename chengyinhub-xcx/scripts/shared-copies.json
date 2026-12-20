@@ -74,6 +74,17 @@
       "copies": [
         "pages/playkit/utils"
       ]
+    },
+    {
+      "name": "compass-ref",
+      "note": "罗盘开关计数:游玩页顶栏雷达(pages/play)与罗盘玩法卡(pages/playkit)共用;分包之间不能同步 require(原来 play-topbar 跨包 require,playkit 还没下载时整页报 module is not defined),计数挂在 wx 对象上,两份共享",
+      "source": "pages/playkit/utils",
+      "files": [
+        "compass-ref.js"
+      ],
+      "copies": [
+        "pages/play/utils"
+      ]
     }
   ]
 }
