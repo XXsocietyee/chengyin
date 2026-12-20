@@ -82,3 +82,14 @@ test('cy-sheet:Skyline 不挂屏外进场类(否则等 1.5s 兜底才出现),打
   assert.match(s, /_springIn: this\.renderer !== 'skyline' && \(!this\.data\.anchorSelector \|\| this\.data\.reducedMotion === true\)/);
   assert.match(s, /if \(!this\.data\._render \|\| this\.renderer === 'skyline'\) this\.setData\(\{ _pageOn: this\._clampPage\(p\) \}\)/);
 });
+
+// DevTools Skyline 实测:只写 -webkit-mask / -webkit-mask-image 的规则遮罩不生效,底色铺满成实心方块(顶栏背包钮);不带前缀的 mask / mask-image(含 var())正常。
+test("图标遮罩都带不加前缀的 mask,图形放进变量只写一份(WebView 仍读 -webkit-)", () => {
+  assert.match(read("pages/play/play-topbar.wxss"), /\.ptb-bag\{[^}]*--m:url\([^}]*-webkit-mask:var\(--m\) center\/contain no-repeat; mask:var\(--m\) center\/contain no-repeat;/);
+  assert.match(read("pages/play/play-overlays.wxss"), /\.ccp__ic\{[^}]*-webkit-mask:var\(--m\) center\/100% 100% no-repeat;mask:var\(--m\) center\/100% 100% no-repeat\}/);
+  assert.match(read("pages/playkit/style/gameskin.wxss"), /\.gk-badge__i \{[^}]*-webkit-mask-image: var\(--gkb\); mask-image: var\(--gkb\);/);
+  assert.match(read("pages/playkit/components/gk-mark/index.wxss"), /\.gkm__g \{[^}]*-webkit-mask-image: var\(--gkm\); mask-image: var\(--gkm\); \}/);
+  for (const f of ["pages/play/play-topbar.wxss", "pages/play/play-overlays.wxss", "pages/playkit/style/gameskin.wxss", "pages/playkit/components/gk-mark/index.wxss", "components/cy/icon/index.wxss"]) {
+    for (const b of noComments(read(f)).match(/\{[^{}]*\}/g) || []) if (/-webkit-mask(-image)?\s*:\s*(url|var)/.test(b)) assert.match(b, /(^|[;\s{])mask(-image)?\s*:/, f + " " + b.slice(0, 80));
+  }
+});
