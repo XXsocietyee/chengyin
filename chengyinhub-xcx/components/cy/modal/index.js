@@ -1,6 +1,6 @@
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const exitMotion = require('../../../behaviors/exit-motion.js');
-const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
+const { withNativeBackGuard, onBackGuardLeave, onBackGuardBefore } = require('../../../utils/native-back-guard.js');
 const { contentFit, popupRelations } = require('../../../behaviors/content-fit.js');
 
 /* G-2(2026-10-27):物理返回 = 取消(同 wx.showModal 的安卓返回);执行中或没有取消出口的提示只吞掉返回键。 */
@@ -37,6 +37,7 @@ Component(withNativeBackGuard({
   methods: {
     // G-2 返回守卫 page-container 的 afterleave(判定逻辑在 utils/native-back-guard.js)
     _onBackGuardLeave() { onBackGuardLeave(this); },
+    _onBackGuardBefore() { onBackGuardBefore(this); },   // Skyline:beforeleave 也接(native-back-guard.js)
     noop() {},   // catchtouchmove 吃掉遮罩下页面的滚动
     // 两道锁分开写:_closing 是退场期间拒绝重复触发(sheet-modal-exit-motion-contract 逐字断言这一行),
     // loading 是请求在途期间拒绝重复提交 —— 危险动作点两次会发两次删除请求。

@@ -93,7 +93,31 @@ const methods = {
   _skyBoot() {
     const sky = skyOn(this);
     this._sky = sky;
-    if (sky) this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) });
+    if (sky) { this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) }); this._skyDiag(); }
+  },
+  /** 开发 / 体验版 + Skyline:真机 vConsole「for-list data … got type undefined」计到 14783、疑似渲染循环,开发者工具 Skyline 不转发这条告警。
+   *  这里记两件事,各只报一次:setData 写进 undefined 的键(wx:for 拿到 undefined 的来源);3 秒内 setData 超过 90 次时最勤的键 */
+  _skyDiag() {
+    let env = 'release';
+    try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 拿不到按正式版 */ }
+    if (env === 'release' || this._skyDiagOn) return;
+    this._skyDiagOn = true;
+    const orig = this.setData, seen = {};
+    let n = 0, keys = {}, t0 = Date.now(), loud = false;
+    this.setData = function (d, cb) {
+      Object.keys(d || {}).forEach((k) => {
+        const kk = k.replace(/\[\d+\]/g, '[]');
+        if (d[k] === undefined && !seen[kk]) { seen[kk] = 1; console.warn('[sky-diag] setData 写入 undefined:', k); }
+        keys[kk] = (keys[kk] || 0) + 1;
+      });
+      n += 1;
+      const now = Date.now();
+      if (now - t0 >= 3000) {
+        if (n > 90 && !loud) { loud = true; console.warn('[sky-diag] 3 秒 setData ' + n + ' 次,最勤:', JSON.stringify(Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 8))); }
+        n = 0; keys = {}; t0 = now;
+      }
+      return orig.call(this, d, cb);
+    };
   },
   /** 外观换了(play-look _applyLook 设完 lookClass 后):图标颜色跟着换 */
   _skyIco() {

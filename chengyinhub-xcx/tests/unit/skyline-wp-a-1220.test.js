@@ -328,3 +328,53 @@ test('Skyline 页面级浮层:z-index 在 .play--sky 下写 token 同值字面�
   assert.match(wxss, new RegExp('\\.play--sky \\.psheet--confirm\\{ z-index:' + (z('sheet') + 1) + '; \\}'));
   assert.match(read('pages/play/play-stage.wxss'), /\.lk-popwrap \{ position: fixed;[^}]*z-index: var\(--cy-z-modal\);/, 'WebView 源规则不动');
 });
+
+// Skyline 第三轮(真机 Q44 站卡点了不出 / 返回键无反应 / 出发页三行;runner R5 st1「Only one instance」)
+test('Skyline 浮层:absolute 页面层改 fixed(fixed 兄弟总压在 absolute 之上);min()/max() 宽高换同值单值', () => {
+  const wxss = read('pages/play/index.wxss');
+  assert.match(wxss, /\.play--sky \.mask, \.play--sky \.sheet, \.play--sky \.full, \.play--sky \.voucher, \.play--sky \.woo, \.play--sky \.finmask, \.play--sky \.finsheet\{ position:fixed; \}/);
+  assert.match(wxss, /\.play--sky \.sheet\{ min-height:var\(--cy-comp-sheet-half\); max-height:var\(--cy-comp-sheet-full\); \}\n\.play--sky \.sheet\.sheet--game\{ min-height:100vh; max-height:none; \}/, '站卡全屏档在后,特异性更高仍是 100vh');
+  assert.match(wxss, /\.play--sky \.chfull__pad:first-child\{ height:440rpx; \}/);
+  assert.match(wxss, /\.chfull\{[^}]*--chfull-fade-end:340rpx;/, '440rpx = max(440rpx, 340rpx + space-6) 的前提');
+  assert.match(read('style/tokens.wxss'), /--cy-space-6: 64rpx;/);
+  assert.match(wxss, /\.sheet\{ position:absolute;/, 'WebView 源规则不动');
+});
+
+test('Skyline 返回守卫:原生 page-container 只在 WebView 挂,Skyline 走 cy-back-guard 排队;beforeleave 也接、开发版打日志', () => {
+  const wxml = read('pages/play/index.wxml');
+  for (const [cond, h] of [['mode==2 && !chapStory.show && !shopNpc.show && hero.show', 'onHeroNativeBack'], ['!shopNpc.show && chapStory.show', 'onStoryNativeBack'], ['shopNpc.show', 'onShopNpcNativeBack']]) {
+    const esc = cond.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    assert.match(wxml, new RegExp('<page-container wx:if="\\{\\{!sky && ' + esc + '\\}\\}"[^>]*bind:afterleave="' + h + '" />'));
+    assert.match(wxml, new RegExp('<cy-back-guard wx:if="\\{\\{sky\\}\\}" show="\\{\\{' + esc + '\\}\\}" bind:back="' + h + '" />'));
+  }
+  const g = read('utils/native-back-guard.js');
+  assert.match(g, /function onBeforeLeave\(vm\) \{\n  if \(vm\.renderer !== 'skyline'\) return\n  onLeave\(vm, 'beforeleave'\)\n\}/);
+  assert.match(g, /console\.info\('\[page-container\]', \.\.\.a\)/);
+  assert.match(g, /envVersion !== 'release'/);
+  for (const c of ['back-guard', 'date-sheet', 'modal', 'publish-sheet', 'scene-sheet', 'sheet']) {
+    assert.match(read('components/cy/' + c + '/index.wxml'), /bind:beforeleave="_onBackGuardBefore" bind:afterleave="_onBackGuardLeave"/, c);
+    assert.match(read('components/cy/' + c + '/index.js'), /_onBackGuardBefore\(\) \{ onBackGuardBefore\(this\); \}/, c);
+  }
+});
+
+test('出发页「这条线有 N 个视角」:三段 text 包进一个 text(Skyline 没有 inline 布局,view 里并排的 text 各占一行)', () => {
+  assert.match(read('pages/play/index.wxml'), /<view class="st-intro__pov"[^>]*><text><text>这条线有 <\/text><text class="st-intro__povb">\{\{storyIntro\.pov\.n\}\}<\/text><text>：\{\{storyIntro\.pov\.names\}\}。合起来才能破案。<\/text><\/text><\/view>/);
+});
+
+test('Skyline 诊断:开发 / 体验版记 setData 写入 undefined 的键与 3 秒 >90 次的最勤键;正式版不挂', () => {
+  const sky = require('../../pages/play/utils/story-sky.js');
+  const warns = [], prevWarn = console.warn; console.warn = (...a) => warns.push(a.join(' '));
+  try {
+    for (const env of ['release', 'trial']) {
+      global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }) };
+      const page = Object.assign({ data: {}, setData(d) { Object.assign(this.data, d); } }, sky.methods);
+      const before = page.setData;
+      page._skyDiag();
+      if (env === 'release') { assert.equal(page.setData, before, '正式版不包'); continue; }
+      page.setData({ 'list[3].rows': undefined, ok: 1 }); page.setData({ 'list[5].rows': undefined });
+      assert.equal(warns.filter((w) => /写入 undefined: list\[3\]\.rows/.test(w)).length, 1);
+      assert.equal(warns.length, 1, '同一类键只报一次');
+      assert.equal(page.data.ok, 1, '原 setData 照常');
+    }
+  } finally { console.warn = prevWarn; delete global.wx; }
+});

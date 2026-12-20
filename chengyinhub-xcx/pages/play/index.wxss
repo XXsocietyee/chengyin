@@ -2483,6 +2483,16 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .tbp{ z-index:799; }
 .play--sky .pdim--confirm{ z-index:800; }
 .play--sky .psheet--confirm{ z-index:801; }
+/* Skyline 第三轮(真机 Q44 站卡点了不出):fixed 兄弟总画在 absolute 兄弟之上,z-index 再大也不行(开发者工具 Skyline 实测:站卡 .sheet z109 量得 390×844、
+   故事层 .chfull 是 fixed z106,站卡整张不上屏;改 fixed 即上屏)。.play 铺满视口且不滚,fixed 与 absolute 落点相同 */
+.play--sky .mask, .play--sky .sheet, .play--sky .full, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet{ position:fixed; }
+/* min() / max() 写在宽高上 Skyline 算成 0(实测:探店日站卡 max-height:min(…) → 高 0;换成单值即 670px)。按 token 取同值单值(80vh / 60vh 两档;
+   --chfull-fade-end 恒 340rpx,max(440rpx, 340rpx + space-6 64rpx) 恒为 440rpx) */
+.play--sky .sheet{ min-height:var(--cy-comp-sheet-half); max-height:var(--cy-comp-sheet-full); }
+.play--sky .sheet.sheet--game{ min-height:100vh; max-height:none; }
+.play--sky .finsheet, .play--sky .gp2, .play--sky .psheet--full{ height:var(--cy-comp-sheet-full); max-height:var(--cy-comp-sheet-full); }
+.play--sky .psheet, .play--sky .psheet--half, .play--sky .psheet--drw{ max-height:var(--cy-comp-sheet-full); }
+.play--sky .chfull__pad:first-child{ height:440rpx; }
 /* Skyline:mask-image 抠不出 SVG 形(实测整块填色成方块),图标改用预上色 SVG 背景图(颜色随外观,story-sky.js icoVars 下发 --sky-bag / --sky-back)。只挂在 .play--sky 下,WebView 不变 */
 .play--sky .ptb-bag, .play--sky .cyb::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-size:contain; background-repeat:no-repeat; background-position:center; }
 .play--sky .ptb-bag{ background-image:var(--sky-bag); }

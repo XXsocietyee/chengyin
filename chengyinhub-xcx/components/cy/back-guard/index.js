@@ -1,4 +1,4 @@
-const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
+const { withNativeBackGuard, onBackGuardLeave, onBackGuardBefore } = require('../../../utils/native-back-guard.js');
 
 /* cy-back-guard · 给手写浮层用的返回守卫(G-2,2026-10-27)
  * 共享弹层(cy-sheet / cy-scene-sheet / cy-modal …)已自带守卫;roam / play 的 psheet 这类手写浮层
@@ -12,5 +12,6 @@ Component(withNativeBackGuard({
   },
   methods: {
     _onBackGuardLeave() { onBackGuardLeave(this); },
+    _onBackGuardBefore() { onBackGuardBefore(this); },   // Skyline:beforeleave 也接(native-back-guard.js)
   },
 }, (vm) => vm.triggerEvent('back')));
