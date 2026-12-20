@@ -185,5 +185,11 @@ function view(state, slots, pool, opts) {
   return { cells, rows, filled: filledCount(state), complete: complete(state, slots) };
 }
 
-module.exports = { PER_ROW, empty, fillable, blankSlots, shufflePool, poolChars, sync, fill, giveBack, clear, complete,
+/** 1219 R6 BUG-18:上一版画出来的顺序与这一版是同一组字(只是种子变了)就沿用上一版,不重洗;字变了(提示去掉干扰字)用新的 */
+function keepOrder(prev, next) {
+  if (!Array.isArray(prev) || prev.length !== next.length) return next;
+  return prev.slice().sort().join('\u0001') === next.slice().sort().join('\u0001') ? prev : next;
+}
+
+module.exports = { keepOrder, PER_ROW, empty, fillable, blankSlots, shufflePool, poolChars, sync, fill, giveBack, clear, complete,
   hangmanPayload, joined, view, filledCount };

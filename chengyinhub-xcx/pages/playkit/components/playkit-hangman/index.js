@@ -267,7 +267,9 @@ Component({
     },
     /** 字母池重画。字段写死成字面量(不拼 patch):动态 setData 门禁核不出写了哪些顶层字段。 */
     _paintPool(verdict, active, pop) {
-      const v = letterPool.view(this._pool || letterPool.empty(), toList(this.data.slots), toList(this.data.pool), this._poolOpts());
+      // 1219 R6 BUG-18:画过就钉住候选字顺序(种子带题目,题目晚到会换序),画和点都按它
+      this._poolShown = letterPool.keepOrder(this._poolShown, letterPool.poolChars(toList(this.data.pool), this._poolOpts()));
+      const v = letterPool.view(this._pool || letterPool.empty(), toList(this.data.slots), this._poolShown, null);
       this.setData({
         poolOn: true,
         groups: groupCells(v.cells),
@@ -291,7 +293,8 @@ Component({
     onPickPool(e) {
       if (this.data.solved || !this.data.poolOn) return;
       const k = Number(e.currentTarget.dataset.k);
-      const res = letterPool.fill(this._pool || letterPool.empty(), toList(this.data.slots), toList(this.data.pool), k, this._poolOpts());
+      const shown = this._poolShown;
+      const res = letterPool.fill(this._pool || letterPool.empty(), toList(this.data.slots), shown || toList(this.data.pool), k, shown ? null : this._poolOpts());
       if (res.slot < 0) return;
       this._dropErr();
       this._pool = res.state;

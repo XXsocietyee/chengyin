@@ -19,7 +19,7 @@ const mediaDenied = require('../../utils/media-denied.js');
 const { tidyText } = require('../../utils/keep-numerals.js');
 // C1:核验说明只认服务端 photoVerified=true;兜底放行另有一句,不说「这张过了」
 const { PHOTO_VERIFIED_NOTE, PHOTO_FALLBACK_VERDICT, rewardNote } = require('../../utils/sensor-contract.js');
-const cyModal = require('../../../../utils/modal.js');
+const { darkFrame, canCheck } = require('../../utils/dark-frame.js');   // 1219 R6 BUG-15:与识物卡同一道本机快检
 const liveCam = require('../../utils/live-cam.js');
 
 /* 2026-12-08 kitsB(原型 games.js KIT.photoCheck):
@@ -92,6 +92,7 @@ Component({
   data: {
     moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
     busy: false,
+    darkNote: false,   // 1219 R6 BUG-15:「太暗了，再拍一张」常驻到下一张
     uploadFail: '',
     resubmit: false,
     triesLabel: '',
@@ -382,13 +383,9 @@ Component({
     /** 「不拍照，继续」:文字确认后页面发 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端记这一站没拍、照常完成。 */
     onTextConfirm() {
       if (!(this.data.allowSkip || this.data.recordOnly) || this.data.busy || this.data.judging || this.data.passed) return;
-      cyModal.show({
-        title: '不拍照，继续？',
-        content: '这一站不留照片，直接往下走。',
-        confirmText: '继续',
-        cancelText: '再试试拍照',
-        success: (res) => { if (res && res.confirm) this.triggerEvent('textconfirm'); },
-      });
+      // 1219 R6 BUG-16:以前先弹「不拍照，继续？」确认框 —— 框画在页面上、压着原生相机,安卓上点哪都被相机吃掉,玩家卡死只能返回。
+      // 照识物卡:链接字本身就说清了,点了就走
+      this.triggerEvent('textconfirm');
     },
 
     /** 取景卡里的实时相机按快门:连着两次拍不上(相机被占 / 机型不兼容,都不触发 binderror)就收掉相机,留占位与「从相册选」。 */
@@ -422,6 +419,18 @@ Component({
         if (!aborted) cyToast('没拿到照片');
         return;
       }
+      // 1219 R6 BUG-15:全黑 / 一片纯色先在本机拦下(同识物卡),那一句常驻到下一张
+      if (this.data.darkNote) this.setData({ darkNote: false });
+      if (!canCheck()) { this._keepShot(tempFilePath, size); return; }
+      this.setData({ busy: true });
+      darkFrame(tempFilePath).then((dark) => {
+        if (!this.data.show) return;
+        if (dark) { this.setData({ busy: false, darkNote: true }); return; }
+        this.setData({ busy: false });
+        this._keepShot(tempFilePath, size);
+      });
+    },
+    _keepShot(tempFilePath, size) {
       // CG-ALL-29:先预览,不上传;玩家点「提交这张」才交出去
       this._pendingSize = size;
       // 拍下那一下:轻震 + 照片闪亮缩回(原型 take:vibrate(12) + .pv.taken img 的 pvSnap .45s)

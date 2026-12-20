@@ -559,7 +559,10 @@ Component({
       const spec = this._poolSpec();
       if (!spec) return;
       const state = this._qaPool || letterPool.empty();
-      const v = letterPool.view(state, spec.slots, spec.chars, spec.opts);
+      // 1219 R6 BUG-18:洗牌种子带题目,题目晚一拍到时点字按新种子算,第 k 个就不是屏上那个字(点下面一行填进上面那个)。
+      // 画过就钉住这一版顺序(字没变就不重洗),画和点都按它
+      this._qaPoolShown = letterPool.keepOrder(this._qaPoolShown, letterPool.poolChars(spec.chars, spec.opts));
+      const v = letterPool.view(state, spec.slots, this._qaPoolShown, null);
       const done = this.data.passed || this.data.finished;
       const next = done ? -1 : (v.cells.find((c) => !c.ch) || { i: -1 }).i;
       this.setData({
@@ -575,7 +578,8 @@ Component({
       if (!this.data.poolOn || this.data.passed || this.data.finished || this.data.submitted) return;
       const spec = this._poolSpec();
       if (!spec) return;
-      const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, spec.chars, Number(e.currentTarget.dataset.k), spec.opts);
+      const shown = this._qaPoolShown;
+      const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, shown || spec.chars, Number(e.currentTarget.dataset.k), shown ? null : spec.opts);
       if (res.slot < 0) return;
       this._qaPool = res.state;
       this.setData({ typeWrong: false });

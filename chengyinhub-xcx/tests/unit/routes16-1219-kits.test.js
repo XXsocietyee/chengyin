@@ -498,3 +498,69 @@ test('R6 BUG-11:冷却走完、判错句还在时冷却条留空位(看不见),�
     assert.match(read(KIT + 'playkit-' + k + '/index.wxml'), /class="pk-cd \{\{cooldownLeft > 0 \? '' : 'is-idle'\}\}" wx:if="\{\{cooldownLeft > 0 \|\| verdict === 'no' && mistakeCooldownSec > 0\}\}"/, k);
   }
 });
+
+/* ===== 1219 R6 补二(z21) ===== */
+test('R6 BUG-18:字符池画过就钉住顺序 —— 洗牌种子(带题目)晚一拍变了,点第 k 个仍是屏上那个字,不重洗', () => {
+  const LP = require('../../pages/playkit/utils/letter-pool.js');
+  const chars = ['官', '吏', '调', '匠', '提', '甲', '窑', '司'];
+  const a = LP.poolChars(chars, { shuffle: true, seed: 's:n:' });
+  const b = LP.poolChars(chars, { shuffle: true, seed: 's:n:城砖侧面层层刻着名字' });
+  assert.notDeepEqual(a, b, '前提:题目一到种子就换了顺序');
+  assert.equal(LP.keepOrder(a, b), a, '同一组字沿用画出来的那版');
+  assert.deepEqual(LP.keepOrder(a, chars.slice(0, 7)), chars.slice(0, 7), '字变了(提示去掉干扰字)用新的');
+  // 按画出来的顺序填:点第 7 个(屏上的「司」)填进去的就是「司」
+  const slots = LP.blankSlots(2);
+  const k = a.indexOf('司');
+  const res = LP.fill(LP.empty(), slots, a, k, null);
+  assert.equal(res.state.picks[0], '司');
+  const qa = read(KIT + 'playkit-qa/index.js');
+  assert.match(qa, /this\._qaPoolShown = letterPool\.keepOrder\(this\._qaPoolShown, letterPool\.poolChars\(spec\.chars, spec\.opts\)\);\n      const v = letterPool\.view\(state, spec\.slots, this\._qaPoolShown, null\);/);
+  assert.match(qa, /letterPool\.fill\(this\._qaPool \|\| letterPool\.empty\(\), spec\.slots, shown \|\| spec\.chars, Number\(e\.currentTarget\.dataset\.k\), shown \? null : spec\.opts\)/);
+  const hm = read(KIT + 'playkit-hangman/index.js');
+  assert.match(hm, /this\._poolShown = letterPool\.keepOrder\(this\._poolShown,/);
+  assert.match(hm, /shown \|\| toList\(this\.data\.pool\), k, shown \? null : this\._poolOpts\(\)\)/);
+});
+
+test('R6 BUG-16 / 15:拍照审核「不拍照，继续」不再弹压在相机上的确认框(安卓点不动);整屏取景常驻这条链接;有太暗快检', () => {
+  const def = load(KIT + 'playkit-photocheck/index.js');
+  const events = [];
+  const c = inst(def, { allowSkip: true, busy: false, judging: false, passed: false });
+  c.triggerEvent = (n) => events.push(n);
+  c.onTextConfirm();
+  assert.deepEqual(events, ['textconfirm'], '点了就走,不经确认框');
+  const js = read(KIT + 'playkit-photocheck/index.js');
+  assert.doesNotMatch(js, /cyModal|再试试拍照/);
+  assert.match(js, /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
+  assert.match(js, /if \(dark\) \{ this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
+  const wxml = read(KIT + 'playkit-photocheck/index.wxml');
+  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| recordOnly && skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
+  assert.match(wxml, />太暗了，再拍一张</);
+  // 识物卡与拍照审核同一道快检
+  assert.match(read(KIT + 'playkit-objectcard/index.js'), /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
+  const DF = require('../../pages/playkit/utils/dark-frame.js');
+  const px = (n, f) => { const d = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { const v = f(i); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } return d; };
+  assert.equal(DF.isDarkFrame(DF.frameStats(px(1024, () => 3))), true);
+  assert.equal(DF.isDarkFrame(DF.frameStats(px(1024, (i) => (i % 7) * 30 + 20))), false);
+});
+
+test('R6 留言:交上去回 400「这一句已经留下了」(重玩 / 第二张票)—— 页面回读,done 到了摆通过,说是上次那句', () => {
+  const def = load(KIT + 'playkit-note/index.js');
+  const c = inst(def, { show: true, done: false, mine: '', draftKey: '' });
+  const obs = def.observers['show, done, mine, maxLength'];
+  c.data.text = '我来过'; c.triggerEvent = () => {};
+  c.onSubmit();
+  def.observers.failureSeq.call(c, 1);
+  c.data.done = true; c.data.mine = '上次那句';
+  obs.call(c, true, true, '上次那句', 60);
+  assert.deepEqual([c.data.gres.ok, c.data.gres.t], [true, '这一句你上次已经留下了']);
+  assert.equal(c.data.text, '上次那句');
+  // 正常留下:默认那句
+  const d = inst(def, { show: true, done: false, mine: '', draftKey: '' });
+  d.triggerEvent = () => {}; d.data.text = '一句'; d.onSubmit();
+  obs.call(d, true, true, '一句', 60);
+  assert.equal(d.data.gres.t, '留在了这里，下一个人会看到');
+  const page = read('pages/play/index.js');
+  assert.match(page, /\|\| \(action === 'SUBMIT_NOTE' && kit\.type === 'note' && !kit\.done\);/);
+  assert.match(page, /if \(action === 'SUBMIT_NOTE' && game && !game\.data\.unknown && typeof game\.refreshState === 'function'\) game\.refreshState\(\);/);
+  assert.match(read(KIT + 'playkit/index.wxml'), /draft-key="\{\{kit\.draftKey\}\}" failure-seq="\{\{kit\.failureSeq\}\}"/);
+});
