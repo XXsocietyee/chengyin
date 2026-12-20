@@ -444,3 +444,57 @@ test('R6c:U+2060 只连 2–8 个字的汉字数字串,更长的一串照常能�
   assert.equal(read('pages/play/utils/keep-numerals.js').includes('MAX_JOIN = 8'), true);
   assert.equal(read('pages/playkit/utils/keep-numerals.js').includes('MAX_JOIN = 8'), true);
 });
+
+test('R6 BUG-13:岔路弹窗 / 结局卡底与字在每个外观每个色板上都读得清(对比 ≥ 4.5)', () => {
+  const flow = read('pages/play/flow.wxss');
+  const stage = read('pages/play/play-stage.wxss');
+  const hex = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  // 纸本 / 末世 / 2077:卡底 = --gk-card
+  assert.match(stage, /\.look--paper \.lk-popwrap--branch \.bp__b, \.look--survival \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: var\(--gk-card\); /);
+  let n = 0;
+  for (const m of flow.matchAll(/\.look--(paper|survival|cyber)(?:\.look-palette--(\w+))?[^{]*\{ --gk-card: (#[0-9A-Fa-f]{6});[^}]*--gk-ink: (#[0-9A-Fa-f]{6});[^}]*--gk-mute: (#[0-9A-Fa-f]{6});/g)) {
+    const [, look, pal, card, ink, mute] = m;
+    assert.ok(ratio(hex(card), hex(ink)) >= 4.5, look + '·' + (pal || 'default') + ' 题目 / 选项');
+    assert.ok(ratio(hex(card), hex(mute)) >= 4.5, look + '·' + (pal || 'default') + ' 分支正文(--gk-mute)');
+    n += 1;
+  }
+  assert.ok(n >= 15, '纸本 / 末世 / 2077 各色板都核过:' + n);
+  // 星尘(黑 / 白 / 圣诞):卡底是 play-stage 里给的 --gk-pop-card
+  const ink = (pal) => new RegExp('\\.look--stardust' + (pal ? '\\.look-palette--' + pal : '') + '[^{]*\\{ --gk-card:[^}]*--gk-ink: (#[0-9A-Fa-f]{6})').exec(flow)[1];
+  const pop = (sel) => new RegExp(sel + ' \\.lk-popwrap--branch, [^{]*\\{ --gk-pop-card: (#[0-9A-Fa-f]{6}); \\}').exec(stage)[1];
+  assert.ok(ratio(hex(pop('\\.look--stardust')), hex(ink(''))) >= 4.5, '星尘·黑');
+  assert.ok(ratio(hex(pop('\\.look--stardust\\.look-palette--white')), hex(ink('white'))) >= 4.5, '星尘·白');
+  assert.ok(ratio(hex(pop('\\.look--stardust\\.look-palette--xmas')), hex(ink('xmas'))) >= 4.5, '星尘·圣诞');
+});
+
+test('R6 BUG-8:判错推卡不跟动效走 —— 减弱动态时 nudge 也把卡底推进可见范围;回复晚到再看一次', () => {
+  const def = load(KIT + 'play-stage/index.js');
+  let reveals = 0;
+  const c = inst(def, { show: true, reducedMotion: true, card: true });
+  c._revealSoon = () => { reveals += 1; };
+  c.nudge();
+  assert.equal(reveals, 1, '减弱动态也推');
+  const plain = inst(def, { show: true, reducedMotion: true, card: false, cardInline: false });
+  plain._revealSoon = () => { reveals += 1; };
+  plain.nudge();
+  assert.equal(reveals, 1, '不是内嵌卡不推');
+  assert.match(read(KIT + 'play-stage/index.js'), /this\._revealT3 = setTimeout\(\(\) => \{ this\._revealT3 = null; this\._reveal\(\); \}, 1100\);/);
+  assert.match(read(KIT + 'play-stage/index.js'), /clearTimeout\(this\._revealT3\); this\._clearReceipt\(true\);/);
+});
+
+test('R6 BUG-10:分类牌堆按两行字留位,一行 / 两行的卡换着来分类箱不跳', () => {
+  const css = read(KIT + 'playkit-classify/index.wxss');
+  assert.match(css, /\.cf__stack \{ font-size: var\(--cy-type-section-title\); min-height: calc\(62rpx \+ 2\.8em\); \}/);
+  assert.match(css, /\.cf__card-t \{ line-height: 1\.4; \}/);
+  assert.match(css, /\.cf__card \{[^}]*padding: 31rpx 42rpx;/, '留位里的 62rpx 就是卡的上下内距');
+});
+
+test('R6 BUG-11:冷却走完、判错句还在时冷却条留空位(看不见),「清空重填」与「要个提示」不往上跳;没配冷却不留', () => {
+  assert.match(read('pages/playkit/style/play-surface.wxss'), /\.pk-cd\.is-idle \{ visibility: hidden; \}/);
+  assert.match(read(KIT + 'playkit-hangman/index.wxml'), /class="pk-cd \{\{cooldownLeft > 0 \? '' : 'is-idle'\}\}" wx:if="\{\{!solved && \(cooldownLeft > 0 \|\| errOn && mistakeCooldownSec > 0\)\}\}"/);
+  for (const k of ['sort', 'match', 'classify']) {
+    assert.match(read(KIT + 'playkit-' + k + '/index.wxml'), /class="pk-cd \{\{cooldownLeft > 0 \? '' : 'is-idle'\}\}" wx:if="\{\{cooldownLeft > 0 \|\| verdict === 'no' && mistakeCooldownSec > 0\}\}"/, k);
+  }
+});

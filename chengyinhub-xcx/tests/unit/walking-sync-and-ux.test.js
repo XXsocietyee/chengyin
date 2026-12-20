@@ -284,7 +284,7 @@ test('Wave4: playkit-view 透传 view 根 mistakeCooldownSec 与 branch.faceDown
     const wxml = read(`pages/playkit/components/${comp}/index.wxml`);
     assert.match(js, /mistake-cooldown\.js/, `${comp} 须接入 mistake-cooldown.js`);
     assert.match(js, /mistakeCooldownSec:\s*\{\s*type:\s*Number/, `${comp} 须声明 mistakeCooldownSec 属性`);
-    assert.match(wxml, /class="pk-cd"/, `${comp} 须渲染冷却条`);
+    assert.match(wxml, /class="pk-cd[" ]/, `${comp} 须渲染冷却条`);   // 1219 R6:hangman 的条子带 is-idle 占位类
   }
 
   const branchKit = pickPlayKit({

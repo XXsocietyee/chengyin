@@ -292,7 +292,7 @@ Component({
         }
       } catch (e) { /* 读不到就用默认 44,不让一次读取失败把整屏顶掉 */ }
     },
-    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
+    detached() { clearTimeout(this._chromaT); clearTimeout(this._revealT); clearTimeout(this._revealT2); clearTimeout(this._revealT3); this._clearReceipt(true); if (this._pkHost && this._pkHost._pkStage === this) this._pkHost._pkStage = null; this._stopWave(); this._stopAll(); this._stopServerDeadline(); this._clearEnter(); if (this._flashT) { clearTimeout(this._flashT); this._flashT = null; } if (this._ringT) { clearTimeout(this._ringT); this._ringT = null; } },
   },
   pageLifetimes: { hide() { this._stopTick(); this._stopServerDeadline(); },
     show() {
@@ -444,7 +444,9 @@ Component({
     /** 答错时玩法会调 stage.nudge()。2026-10-29 业主不要整屏抖动;2026-11-24 业主:答错轻轻闪一下红可以。
         挂上即亮、下一拍摘掉,靠过渡淡出(不加 keyframes);减弱动态不闪,判错的信息仍在那一行的红上。 */
     nudge() {
-      if (this.data.reducedMotion) return;
+      // 1219 R6 BUG-8:判错的结果行推进可见范围不跟动效走 —— 以前推卡只在 ring() 里,减弱动态时这里直接 return,
+      // 判错的 ✗ 与回复永远停在屏底下面
+      if (this.data.reducedMotion) { this._revealInline(); return; }
       if (this._flashT) clearTimeout(this._flashT);
       this.setData({ flash: true });
       this._flashT = setTimeout(() => { this._flashT = null; this.setData({ flash: false }); }, 60);
@@ -460,8 +462,7 @@ Component({
       this._ringAt = now; this._ringBad = !!bad;
       this.wave(bad);
       // 原型 .dring 只在内嵌卡外(.gk--full>.dring{display:none});自画卡的内嵌玩法也圈(VERDICT 1210-7)
-      const inl = this.data.card || this.data.cardInline || cardOfHost(this).inline;
-      if (inl) this._revealSoon();
+      const inl = this._revealInline();
       if (!inl || this.data.reducedMotion) return;
       if (!this.data.card && !this.data.ringHost) this.setData({ ringHost: true });
       if (this._ringT) clearTimeout(this._ringT);
@@ -559,11 +560,20 @@ Component({
         内嵌卡判定之后,卡底(判定那一行在卡的最后)落在故事滚动区可见范围下面,就把故事往上推到正好露出卡底;
         在可见范围里不动。卡比一屏还高时同样对齐卡底(那一行就在那儿)。不在故事流里(编辑预览等)查不到滚动区,不动。 */
     _revealDelta: revealDelta,   // 纯算法出口,供单测
+    /** 内嵌卡就排一次推卡;返回是不是内嵌 */
+    _revealInline() {
+      const inl = !!(this.data.card || this.data.cardInline || cardOfHost(this).inline);
+      if (inl) this._revealSoon();
+      return inl;
+    },
     _revealSoon() {
       clearTimeout(this._revealT); clearTimeout(this._revealT2);
       this._revealT = setTimeout(() => { this._revealT = null; this._reveal(); }, 80);
       // 结果行带入场(pk-in)、反馈句晚一拍才到:排完再看一次,已露出就不动
       this._revealT2 = setTimeout(() => { this._revealT2 = null; this._reveal(); }, 450);
+      // 1219 R6 BUG-8:站点失败回复可能比 ✗ 晚一次回写才到,再看一次(已露出就不动)
+      clearTimeout(this._revealT3);
+      this._revealT3 = setTimeout(() => { this._revealT3 = null; this._reveal(); }, 1100);
     },
     _reveal() {
       if (!this.data.show || typeof wx === 'undefined' || typeof wx.createSelectorQuery !== 'function') return;

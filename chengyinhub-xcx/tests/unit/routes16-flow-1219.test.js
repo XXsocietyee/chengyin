@@ -19,7 +19,7 @@ test('K12 结局「继续」每个外观都是白药丸;本局档案眉标提亮
   const css = read('pages/play/play-stage.wxss')
   assert.match(css, /\.pv-ending--run \.pv-ending__go \{ background: #FFFFFF; color: #072B15; \}/)
   assert.doesNotMatch(css, /pv-ending__go \{ background: var\(--lk-ink/)
-  assert.match(css, /\.look--paper \.lk-popwrap--branch \.bp__b, \.look--survival \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: var\(--lk-pop\); \}/)
+  assert.match(css, /\.look--paper \.lk-popwrap--branch \.bp__b, \.look--survival \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: var\(--gk-card\); /)   // 1219 R6 BUG-13:取玩法卡底,与玩法墨色成对
   assert.match(read('pages/play/index.wxss'), /\.life-arc__h\{ display:block; font-size:26rpx; letter-spacing:6rpx; color:rgba\(255,255,255,\.8\); \}/)
 })
 
