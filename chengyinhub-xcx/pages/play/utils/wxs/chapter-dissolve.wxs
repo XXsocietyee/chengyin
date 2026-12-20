@@ -13,19 +13,31 @@ function all(owner) {
   return out;
 }
 
-function lift(nv, ov, owner, ins) {
+// Skyline 量布局只给回调(WXS 响应事件),拿齐再跑;换了值就作废
+function rect(el, cb) { return el && el.getBoundingClientRect ? el.getBoundingClientRect(cb) : null; }
+
+var TOK = 0;
+function lift(nv, ov, owner) {
   if (!owner) return;
+  var tok = ++TOK;
   if (!nv || !nv.on) {
     if (!ov || !ov.on) return;
     var back = all(owner);
     for (var b = 0; b < back.length; b++) back[b].setStyle({});
     return;
   }
-  var host = owner.selectComponent('.chfull__scroll');
-  var box = host && host.getBoundingClientRect ? host.getBoundingClientRect() : null;
-  var list = all(owner), vis = [];
+  var host = owner.selectComponent('.chfull__scroll'), list = all(owner), box = rect(host);
+  var rs = list.map(function (el) { return rect(el); });
+  if (box || !host || !host.getBoundingClientRect) return play(owner, nv, box, list, rs);
+  var left = list.length + 1, fin = function () { if (!--left && tok === TOK) play(owner, nv, box, list, rs); };
+  rect(host, function (r) { box = r; fin(); });
+  list.forEach(function (el, k) { rect(el, function (r) { rs[k] = r; fin(); }); });
+}
+
+function play(owner, nv, box, list, rs) {
+  var vis = [];
   for (var i = 0; i < list.length; i++) {
-    var r = list[i].getBoundingClientRect ? list[i].getBoundingClientRect() : null;
+    var r = rs[i];
     if (!r || !r.height) continue;
     if (box && (r.top + r.height <= box.top || r.top >= box.top + box.height)) continue;
     vis.push({ el: list[i], top: r.top });

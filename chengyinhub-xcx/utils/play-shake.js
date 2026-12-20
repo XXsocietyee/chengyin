@@ -81,4 +81,4 @@ function holdAccelerometer(api, listener, onFail) {
   return release;
 }
 
-module.exports = { magnitude, createShakeDetector, holdAccelerometer, SHAKE_MAG, SHAKE_GAP_MS };
+module.exports = { magnitude, createShakeDetector, holdAccelerometer };

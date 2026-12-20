@@ -24,7 +24,7 @@ const DECK_STRIPS = true;
 const DECK_NUDGE_KEY = 'wallet_peek_nudged';
 // 换票后这段时间里落到卡上的 tap 不算点(拖动 / 弹簧尾巴上的那一下)
 const DECK_TAP_QUIET_MS = 350;
-function myAvatar() { try { return typeof app.getAvatar === 'function' ? (app.getAvatar() || '') : ''; } catch (e) { return ''; } } function walletOwner() { return typeof app.getUserID === 'function' ? String(app.getUserID() || '') : ''; }
+function walletOwner() { return typeof app.getUserID === 'function' ? String(app.getUserID() || '') : ''; }
 function exactRegistrationId(value) {
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0 ? String(value) : '';
   if (typeof value !== 'string' || !/^\d+$/.test(value)) return '';
