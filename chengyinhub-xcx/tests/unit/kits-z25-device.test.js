@@ -81,3 +81,19 @@ test('z25 (d) 纪念卡封面加载失败依次换候选图(章封面 / 站点�
   assert.equal((wxml.match(/wx:if="\{\{item\.wImg && !imgBad\[item\.wKey\]\}\}"[^\n]*binderror="onCardImgErr"/g) || []).length, 2);
   assert.match(read('subpackageMember/signup/index.js'), /onCardImgErr\(e\) \{[^\n]*\['imgBad\.' \+ k\]: true/);
 });
+
+test('z25 (e) 开场飞越终帧至少铺满整屏:横向短路线的底图比屏矮时放大并把中心夹在图内,上下不再露黑', () => {
+  const RF = require('../../pages/play/utils/route-fly.js');
+  // 横向路线:底图 1400×700,屏 390×844
+  const path = [{ x: 120, y: 350 }, { x: 700, y: 360 }, { x: 1280, y: 340 }];
+  const L = { W: 1400, H: 700, path, cum: [0, 580, 1160], total: 1160, stopPts: [path[0], path[1], path[2]], first: 0 };
+  const W = 390, H = 844;
+  const ov = RF.timeline(L, { W, H }).ov;
+  assert.ok(L.H * ov.s >= H - 0.5, '底图高 × 缩放 ≥ 屏高');
+  assert.ok(L.W * ov.s >= W - 0.5);
+  assert.ok(ov.y - H / 2 / ov.s >= -0.5 && ov.y + H / 2 / ov.s <= L.H + 0.5, '上下边不出图');
+  // 竖向长路线本来就铺满的不变小
+  const tall = { W: 600, H: 2400, path: [{ x: 300, y: 100 }, { x: 300, y: 2300 }], cum: [0, 2200], total: 2200, stopPts: [{ x: 300, y: 100 }, { x: 300, y: 2300 }], first: 0 };
+  const ov2 = RF.timeline(tall, { W, H }).ov;
+  assert.ok(ov2.s >= Math.max(W / tall.W, H / tall.H));
+});
