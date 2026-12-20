@@ -5,122 +5,93 @@
 //   (worklet 动画接口仅 Skyline 可用;repeat 次数为负值时一直循环;spring 配置 stiffness / damping / velocity)
 // · 待机:一个线性走 3600s 的时间值 t(repeat -1 循环),各部件的 updater 用与 hop.wxs 相同的公式算 transform。
 // · 被戳:y / s / r 三个共享变量各起一次 spring(刚度 300、阻尼 20,同 hop.wxs 的 K / C),初速度同 hop.wxs 的冲量。
-// 减少动态效果:不起跳、各部件留在静止位(同 hop.wxs)。
-const K = 300;
-const C = 20;
+// 减少动态效果:不起跳、各部件留在静止位(同 hop.wxs)。代码按包体棘轮写得紧(注释不计入 est)。
 const REST = 'translate3d(0,0,0) rotate(0deg) scale(1,1)';
-const LOOP_S = 3600;
 const PARTS = ['bob', 'tail', 'eyes', 'ear', 'pend', 'hand-h', 'hand-m', 'needle', 'eq0', 'eq1', 'eq2', 'eq3', 'eq4'];
-const EQ_DELAY = [0, 0.06, 0.12, 0.03, 0];
 
-function dec(v) { 'worklet'; return Math.round(v * 1000) / 1000; }
-function blinkY(t) { 'worklet'; const u = (t % 4.6) / 4.6; if (u < 0.93) return 1; if (u < 0.95) return 1 - (u - 0.93) / 0.02 * 0.9; return 0.1 + (u - 0.95) / 0.05 * 0.9; }
-function tailDeg(t) { 'worklet'; return -7 * (1 - Math.cos(2 * Math.PI * t / 2.4)); }
-function pendDeg(t) { 'worklet'; return -14 * Math.cos(Math.PI * t / 1.6); }
-function earDeg(t) { 'worklet'; const u = (t % 5) / 5; if (u < 0.9) return 0; if (u < 0.93) return (u - 0.9) / 0.03 * 12; return 12 - (u - 0.93) / 0.07 * 12; }
-function spinDeg(t, period) { 'worklet'; return (t % period) / period * 360; }
-function needleDeg(t, period) { 'worklet'; return -5 - 35 * Math.cos(Math.PI * t / period); }
-function eqScale(t, delay) { 'worklet'; if (t < delay) return 1; return 0.95 - 0.65 * Math.cos(Math.PI * (t - delay) / 0.2); }
-function nodTf(t) {
-  'worklet';
-  const phase = 2 * Math.PI * t / 3.2;
-  const k = (1 - Math.cos(phase)) / 2;
-  return 'translate3d(0,' + dec(-3 * k) + 'px,0) rotate(' + dec(Math.sin(phase) * 1.5) + 'deg) scale(1,' + dec(1 + 0.01 * k) + ')';
-}
-
-/** 某个部件此刻的 transform(st = { kind, happy, rm, needle }:needle 为真表示电表有指针层) */
+/** 某个部件在 t 秒的 transform;st = { kind, happy, rm, needle(电表有指针层) }。公式逐条同 hop.wxs */
 function partTf(part, t, st) {
   'worklet';
+  const d = (v) => Math.round(v * 1000) / 1000;
+  const P = Math.PI;
+  const rot = (v) => 'rotate(' + d(v) + 'deg)';
+  const k = st.kind;
+  const h = st.happy;
   if (st.rm) return REST;
-  const kind = st.kind;
-  const happy = st.happy;
   if (part === 'bob') {
-    if (!kind || happy || kind === 'cat' || kind === 'clock' || (kind === 'meter' && st.needle)) return REST;
-    return nodTf(t);
+    if (!k || h || k === 'cat' || k === 'clock' || (k === 'meter' && st.needle)) return REST;
+    const ph = 2 * P * t / 3.2;
+    const q = (1 - Math.cos(ph)) / 2; // idle 3.2s 上浮 3px + ±1.5° 点头
+    return 'translate3d(0,' + d(-3 * q) + 'px,0) rotate(' + d(Math.sin(ph) * 1.5) + 'deg) scale(1,' + d(1 + 0.01 * q) + ')';
   }
-  if (kind === 'cat') {
-    if (part === 'tail') return 'rotate(' + dec(tailDeg(t)) + 'deg)';
-    if (part === 'eyes') return 'scaleY(' + dec(blinkY(t)) + ')';
-    if (part === 'ear') return 'rotate(' + dec(earDeg(t)) + 'deg)';
-    return REST;
-  }
-  if (kind === 'clock') {
-    if (part === 'pend') return 'rotate(' + dec(pendDeg(t)) + 'deg)';
-    if (part === 'hand-h') return 'rotate(' + dec(spinDeg(t, 90)) + 'deg)';
-    if (part === 'hand-m') return 'rotate(' + dec(spinDeg(t, happy ? 1.4 : 12)) + 'deg)';
-    return REST;
-  }
-  if (kind === 'meter') {
-    if (part === 'needle') return 'rotate(' + dec(needleDeg(t, happy ? 0.25 : 2.6)) + 'deg)';
-    if (happy && part.indexOf('eq') === 0) return 'scaleY(' + dec(eqScale(t, EQ_DELAY[+part.slice(2)] || 0)) + ')';
+  if (k === 'cat') {
+    let u;
+    if (part === 'tail') return rot(-7 * (1 - Math.cos(2 * P * t / 2.4)));
+    if (part === 'eyes') { u = (t % 4.6) / 4.6; return 'scaleY(' + d(u < 0.93 ? 1 : u < 0.95 ? 1 - (u - 0.93) / 0.02 * 0.9 : 0.1 + (u - 0.95) / 0.05 * 0.9) + ')'; }
+    if (part === 'ear') { u = (t % 5) / 5; return rot(u < 0.9 ? 0 : u < 0.93 ? (u - 0.9) / 0.03 * 12 : 12 - (u - 0.93) / 0.07 * 12); }
+  } else if (k === 'clock') {
+    if (part === 'pend') return rot(-14 * Math.cos(P * t / 1.6));
+    if (part === 'hand-h') return rot((t % 90) / 90 * 360);
+    if (part === 'hand-m') { const T = h ? 1.4 : 12; return rot((t % T) / T * 360); }
+  } else if (k === 'meter') {
+    if (part === 'needle') return rot(-5 - 35 * Math.cos(P * t / (h ? 0.25 : 2.6)));
+    if (h && part[1] === 'q') { const dl = [0, 0.06, 0.12, 0.03, 0][+part[2]]; return 'scaleY(' + d(t < dl ? 1 : 0.95 - 0.65 * Math.cos(P * (t - dl) / 0.2)) + ')'; }
   }
   return REST;
 }
 
-function actorTf(y, r, s) {
-  'worklet';
-  return 'translate3d(0,' + (Math.round(y * 10) / 10) + 'px,0) rotate(' + (Math.round(r * 10) / 10) + 'deg) scale(' + (Math.round((2 - s) * 1000) / 1000) + ',' + (Math.round(s * 1000) / 1000) + ')';
-}
-
-/** 第 n 连戳的冲量(同 hop.wxs run):vy px/s、vs 每秒、vr deg/s */
+/** 第 n 连戳的冲量(同 hop.wxs run):vy px/s、vs、vr deg/s */
 function pokeImpulse(key) {
   const n = (key % 8) || 1;
-  const side = Math.floor(key / 8) % 2 ? 1 : -1;
-  if (n <= 1) return { vy: -520, vs: -1.6, vr: 0 };
-  if (n === 2) return { vy: -640, vs: -1.2, vr: side * 260 };
-  if (n < 5) return { vy: -300, vs: 0, vr: side * 520 };
-  return { vy: -200, vs: 0, vr: 0 };
+  const sd = Math.floor(key / 8) % 2 ? 1 : -1;
+  return n < 2 ? { vy: -520, vs: -1.6, vr: 0 } : n < 3 ? { vy: -640, vs: -1.2, vr: sd * 260 } : n < 5 ? { vy: -300, vs: 0, vr: sd * 520 } : { vy: -200, vs: 0, vr: 0 };
 }
 
-function isSky(comp) {
-  return !!(comp && comp.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && typeof comp.applyAnimatedStyle === 'function');
+/** 组件 attached 时调一次;不是 Skyline 返回 null(组件照旧走 hop.wxs) */
+function create(c) {
+  const w = typeof wx !== 'undefined' && wx.worklet;
+  if (!c || c.renderer !== 'skyline' || !w || !c.applyAnimatedStyle) return null;
+  const S = w.shared;
+  return { w, t: S(0), st: S({ kind: '', happy: false, rm: false, needle: false }), y: S(0), s: S(1), r: S(0), ids: {} };
 }
 
-/** 建共享变量(组件 attached 时调一次);不是 Skyline 返回 null,组件照旧走 hop.wxs */
-function create(comp) {
-  if (!isSky(comp)) return null;
-  const w = wx.worklet;
-  return { w, t: w.shared(0), st: w.shared({ kind: '', happy: false, rm: false, needle: false }), y: w.shared(0), s: w.shared(1), r: w.shared(0), ids: {}, looping: false };
-}
-
-/** 节点(wx:if 挂上 / 换层)之后重新绑定 updater;state 变化只改共享变量,不重绑 */
-function bind(comp, h) {
+/** 节点(wx:if 挂上 / 换层)之后重绑 updater;状态变化只改共享变量 */
+function bind(c, h) {
   if (!h) return;
-  Object.keys(h.ids).forEach((sel) => { try { comp.clearAnimatedStyle(sel, h.ids[sel]); } catch (e) { /* 节点已拆 */ } });
+  for (const sel in h.ids) try { c.clearAnimatedStyle(sel, h.ids[sel]); } catch (e) { /* 节点已拆 */ }
   h.ids = {};
-  const keep = (sel) => (res) => { if (res && res.styleId != null) (h.ids[sel] = h.ids[sel] || []).push(res.styleId); };
   const { t, st, y, s, r } = h;
-  comp.applyAnimatedStyle('.cpn__actor', () => { 'worklet'; return { transform: actorTf(y.value, r.value, s.value) }; }, { immediate: true }, keep('.cpn__actor'));
-  PARTS.forEach((part) => {
-    const sel = part === 'bob' ? '.cpn__bob' : '.cpn__piv--' + part;
-    comp.applyAnimatedStyle(sel, () => { 'worklet'; return { transform: partTf(part, t.value, st.value) }; }, { immediate: true }, keep(sel));
+  const on = (sel, fn) => c.applyAnimatedStyle(sel, fn, { immediate: true }, (res) => { (h.ids[sel] = h.ids[sel] || []).push(res.styleId); });
+  on('.cpn__actor', () => {
+    'worklet';
+    const f = (v, n) => Math.round(v * n) / n;
+    return { transform: 'translate3d(0,' + f(y.value, 10) + 'px,0) rotate(' + f(r.value, 10) + 'deg) scale(' + f(2 - s.value, 1000) + ',' + f(s.value, 1000) + ')' };
   });
+  PARTS.forEach((p) => on(p === 'bob' ? '.cpn__bob' : '.cpn__piv--' + p, () => { 'worklet'; return { transform: partTf(p, t.value, st.value) }; }));
 }
 
 function setState(h, next) { if (h) h.st.value = Object.assign({}, h.st.value, next); }
 
 function startIdle(h) {
-  if (!h || h.looping) return;
-  const w = h.w;
-  h.looping = true;
+  if (!h || h.on) return;
+  h.on = 1;
   h.t.value = 0;
-  h.t.value = w.repeat(w.timing(LOOP_S, { duration: LOOP_S * 1000, easing: w.Easing.linear }), -1, false);
+  h.t.value = h.w.repeat(h.w.timing(3600, { duration: 3600000, easing: h.w.Easing.linear }), -1, false);
 }
 
 function stopIdle(h) {
-  if (!h || !h.looping) return;
-  h.looping = false;
+  if (!h || !h.on) return;
+  h.on = 0;
   try { h.w.cancelAnimation(h.t); } catch (e) { /* 已停 */ }
 }
 
 function poke(h, key) {
   if (!h || h.st.value.rm) return;
-  const w = h.w;
-  const imp = pokeImpulse(key);
-  const cfg = (v) => ({ stiffness: K, damping: C, mass: 1, velocity: v });
-  h.y.value = w.spring(0, cfg(imp.vy));
-  h.s.value = w.spring(1, cfg(imp.vs));
-  h.r.value = w.spring(0, cfg(imp.vr));
+  const i = pokeImpulse(key);
+  const sp = (to, v) => h.w.spring(to, { stiffness: 300, damping: 20, mass: 1, velocity: v });
+  h.y.value = sp(0, i.vy);
+  h.s.value = sp(1, i.vs);
+  h.r.value = sp(0, i.vr);
 }
 
-module.exports = { create, bind, setState, startIdle, stopIdle, poke, isSky, partTf, actorTf, pokeImpulse, REST, PARTS };
+module.exports = { create, bind, setState, startIdle, stopIdle, poke, partTf, pokeImpulse, REST };
