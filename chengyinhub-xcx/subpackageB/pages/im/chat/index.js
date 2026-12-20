@@ -4,7 +4,7 @@ const { isRecordList, isBizOk } = require('../../../../utils/response-shape.js')
 const { decodeDisplayText } = require('../../../../utils/display-text.js');
 const { showPermissionGuide } = require('../../../../utils/location/location-manager.js');
 const { auditDetailUrl, shapeAuditDetail, shouldLoadAuditDetail, isRetryableAuditError } = require('./audit-detail.js');
-const { reportNoticeRows, makeReadRequestId } = require('./report-notices.js');
+const { reportNoticeRows, governanceNoticeRows, makeReadRequestId } = require('./report-notices.js');
 const systemCard = require('./system-card-target.js');
 const roleGuard = require('../../../../utils/roleGuard.js');
 function openAddress() { return require('../../../../utils/open-address.js') }
@@ -45,6 +45,8 @@ Page({
     // 城瘾小助手(系统会话)顶部的「我的举报」入口:有举报进度通知才出现,读不到也照常给入口
     reportEntry: false,
     reportUnread: 0,
+    govEntry: null,   // z25:自己帖文 / 评论 / 账号的处置、审核结果、申诉结论(最新一条的一句话)
+    govUnread: 0,
     plusSheetShow: false,
     moreSheetShow: false,
     // CU-C-120:系统通知(type=2)没有可交流的对象,举报/拉黑的目标也是空的 ⇒ 面板只留真能做的隐藏会话。
@@ -208,14 +210,17 @@ Page({
       success(res) {
         if (epoch !== that._reportEntryEpoch) return;
         const rows = isBizOk(res) && res.data ? reportNoticeRows(res.data.items) : null;
+        const gov = isBizOk(res) && res.data ? governanceNoticeRows(res.data.items) : null;
         that._reportUnreadIds = (rows || []).filter(function (r) { return r.unread; }).map(function (r) { return r.notificationId; });
+        that._govUnreadIds = (gov || []).filter(function (r) { return r.unread; }).map(function (r) { return r.notificationId; });
         // 读不到(rows 为 null)也给入口:「我的举报」页自己有加载失败态
-        that.setData({ reportEntry: !rows || rows.length > 0, reportUnread: that._reportUnreadIds.length });
+        that.setData({ reportEntry: !rows || rows.length > 0, reportUnread: that._reportUnreadIds.length,
+          govEntry: gov && gov.length ? { title: gov[0].title } : null, govUnread: that._govUnreadIds.length });
       },
       fail() {
         if (epoch !== that._reportEntryEpoch) return;
-        that._reportUnreadIds = [];
-        that.setData({ reportEntry: true, reportUnread: 0 });
+        that._reportUnreadIds = []; that._govUnreadIds = [];
+        that.setData({ reportEntry: true, reportUnread: 0, govEntry: null, govUnread: 0 });
       },
     });
   },
@@ -223,19 +228,31 @@ Page({
   openReportMine() {
     if (this._navigating) return;
     this._navigating = true;
-    const that = this;
     wx.navigateTo({ url: '/subpackageMember/report-mine/index', complete: () => { this._navigating = false; } });
+    this._markCommunityRead('_reportUnreadIds', 'reportUnread');
+  },
+
+  // z25:处置 / 审核 / 申诉通知 → 设置 › 帖文处置与申诉(同一份处置记录与申诉入口)
+  openPostGovernance() {
+    if (this._navigating) return;
+    this._navigating = true;
+    wx.navigateTo({ url: '/pages/shezhi/shezhi?open=governance', complete: () => { this._navigating = false; } });
+    this._markCommunityRead('_govUnreadIds', 'govUnread');
+  },
+
+  _markCommunityRead(idsKey, countKey) {
+    const that = this;
     // 进入即标已读:仍按条 POST。这一条成功才从当前未读里拿掉并降角标;
     // 失败或在途留下。列表换过之后,已经不在未读里的 id 不被迟到的成功改掉。
     if (!this._reportReadInflight) this._reportReadInflight = {};
     const inflight = this._reportReadInflight;
-    (this._reportUnreadIds || []).forEach(function (id) {
+    (this[idsKey] || []).forEach(function (id) {
       if (!id || inflight[id]) return;
       inflight[id] = 1;
       const release = function (ok) {
         if (that._reportReadInflight) delete that._reportReadInflight[id];
         if (!ok) return;
-        const current = that._reportUnreadIds || [];
+        const current = that[idsKey] || [];
         const next = [];
         let removed = false;
         for (let i = 0; i < current.length; i += 1) {
@@ -243,8 +260,9 @@ Page({
           next.push(current[i]);
         }
         if (!removed) return;
-        that._reportUnreadIds = next;
-        that.setData({ reportUnread: next.length });
+        that[idsKey] = next;
+        if (countKey === 'govUnread') that.setData({ govUnread: next.length });
+        else that.setData({ reportUnread: next.length });
       };
       app.sendRequest({
         url: '/api/v1/community/notifications/' + id + '/read',
