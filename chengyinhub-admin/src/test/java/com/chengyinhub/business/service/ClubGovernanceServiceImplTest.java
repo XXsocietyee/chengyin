@@ -83,6 +83,8 @@ class ClubGovernanceServiceImplTest {
     private BusinessAuditEventMapper audits;
     private ClubGovernanceServiceImpl service;
 
+    private com.chengyinhub.business.service.support.CommittedBusinessNotice notice;
+
     @BeforeEach
     void setUp() {
         access = mock(IClubAccessService.class);
@@ -116,6 +118,7 @@ class ClubGovernanceServiceImplTest {
         ReflectionTestUtils.setField(service, "merchantAccessService", merchantAccessService);
         ReflectionTestUtils.setField(service, "clubGovernanceMapper", governance);
         ReflectionTestUtils.setField(service, "businessAuditEventMapper", audits);
+        ReflectionTestUtils.setField(service, "businessNotice", notice = org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
 
         when(access.require(OWNER, CLUB, null, ClubPermission.MEMBER_MANAGE)).thenReturn(ownerAccess());
         when(access.require(CO_OWNER, CLUB, null, ClubPermission.MEMBER_MANAGE)).thenReturn(coOwnerAccess());
@@ -179,6 +182,11 @@ class ClubGovernanceServiceImplTest {
         assertFalse(payload.contains("phone"));
         assertFalse(payload.contains("openid"));
         assertFalse(payload.contains("token"));
+        // z25:被封禁的成员收到「你已被移出俱乐部」,带期限与原因,提交后发
+        ArgumentCaptor<String> text = ArgumentCaptor.forClass(String.class);
+        verify(notice).sendAfterCommit(eq(TARGET), eq("你已被移出俱乐部"), text.capture(), eq("club-member-ban"), eq(81L));
+        assertTrue(text.getValue().contains("线下骚扰其他参与者"));
+        assertTrue(text.getValue().contains("，至 "));
     }
 
     @Test
@@ -338,6 +346,7 @@ class ClubGovernanceServiceImplTest {
         verify(audits).insertBusinessAuditEvent(audit.capture());
         assertEquals("CLUB_MEMBER_UNBANNED", audit.getValue().getAction());
         assertEquals("unban-req-1", audit.getValue().getRequestId());
+        verify(notice).sendAfterCommit(eq(TARGET), eq("俱乐部封禁已解除"), any(), eq("club-member-unban"), eq(81L));
     }
 
     @Test

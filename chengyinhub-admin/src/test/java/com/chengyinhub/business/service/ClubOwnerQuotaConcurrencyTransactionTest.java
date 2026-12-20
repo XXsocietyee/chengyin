@@ -242,6 +242,7 @@ class ClubOwnerQuotaConcurrencyTransactionTest {
         ReflectionTestUtils.setField(target, "merchantAccessService", merchantAccess);
         ReflectionTestUtils.setField(target, "clubGovernanceMapper", governance);
         ReflectionTestUtils.setField(target, "businessAuditEventMapper", audits);
+        ReflectionTestUtils.setField(target, "businessNotice", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
         return transactionalProxy(target, ClubGovernanceService.class);
     }
 

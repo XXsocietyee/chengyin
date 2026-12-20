@@ -55,10 +55,12 @@ class ClubAdminCapTest {
     private final ClubMemberMapper clubMemberMapper = mock(ClubMemberMapper.class);
     private final ClubMapper clubMapper = mock(ClubMapper.class);
     private final ClubMemberServiceImpl svc = new ClubMemberServiceImpl();
+    private final com.chengyinhub.business.service.support.CommittedBusinessNotice notice = org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class);
 
     ClubAdminCapTest() {
         ReflectionTestUtils.setField(svc, "clubMemberMapper", clubMemberMapper);
         ReflectionTestUtils.setField(svc, "clubMapper", clubMapper);
+        ReflectionTestUtils.setField(svc, "businessNotice", notice);   // z25 角色通知
         Club active = new Club();
         active.setId(CLUB);
         when(clubMapper.selectClubByIdForUpdate(CLUB)).thenReturn(active);
@@ -74,6 +76,19 @@ class ClubAdminCapTest {
     }
 
     /** 已有 0 个管理员 ⇒ 第 1 个放行。 */
+    /** z25:本人收到角色变化通知;已经不是运营的降级不发 */
+    @Test
+    void roleChangeNotifiesTheMember() {
+        givenMember(0);
+        when(clubMemberMapper.countAdminsByClub(CLUB)).thenReturn(0);
+        assertTrue(svc.setMemberRoleWithAdminCap(CLUB, MEMBER, 1));
+        verify(notice).sendAfterCommit(eq(MEMBER), eq("你已成为俱乐部运营"), any(), eq("club-member-role"), any());
+        assertTrue(svc.setMemberRoleWithAdminCap(CLUB, MEMBER, 0));
+        verify(notice).sendAfterCommit(eq(MEMBER), eq("你已不再是俱乐部运营"), any(), eq("club-member-role"), any());
+        assertTrue(svc.setMemberRoleWithAdminCap(CLUB, MEMBER, 0));
+        verify(notice, org.mockito.Mockito.times(1)).sendAfterCommit(eq(MEMBER), eq("你已不再是俱乐部运营"), any(), any(), any());
+    }
+
     @Test
     void firstAdmin_allowed() {
         givenMember(0);

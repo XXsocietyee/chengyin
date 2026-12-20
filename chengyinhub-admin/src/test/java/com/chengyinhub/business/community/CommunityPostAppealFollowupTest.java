@@ -64,6 +64,7 @@ class CommunityPostAppealFollowupTest {
         ObjectProvider<IImService> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(im);
         service.setImServiceProvider(provider);
+        when(im.enqueueSystemNotification(anyLong(), anyInt(), anyString(), anyString(), anyString())).thenReturn(1L);
         when(mapper.insertOutbox(anyString(), anyLong(), anyString(), anyString(), any())).thenReturn(1);
         when(mapper.insertTypedOutbox(anyString(), anyString(), anyLong(), anyString(), anyString(), any())).thenReturn(1);
         CommunityPost removed = new CommunityPost();
@@ -202,6 +203,19 @@ class CommunityPostAppealFollowupTest {
         service.reviewAppeal(REVIEWER, 61L, review);
 
         verify(mapper).reviewAppealCas(eq(61L), eq("UPHELD"), eq("维持原处理"), eq(REVIEWER), eq(1), any());
+        // z25:申诉结论也进城瘾小助手(站内消息原意图,键按处置 + 收件人),消息角标计数
+        ArgumentCaptor<String> card = ArgumentCaptor.forClass(String.class);
+        verify(im).enqueueSystemNotification(eq(AUTHOR), eq(ImMessage.MSG_CARD), eq("申诉复核结果：维持原处理"),
+                card.capture(), eq("cgov:APPEAL_UPHELD:e31:" + AUTHOR));
+        assertTrue(card.getValue().contains("COMMUNITY_GOVERNANCE"));
+    }
+
+    /** z25:提交申诉只发「申诉已受理」(sendSystem),不再多一条重复的站内消息 */
+    @Test
+    void appealSubmissionIsNotMirroredTwice() {
+        enforcement("REVIEW_REJECTED", null);
+        submitAndCaptureDueMinutes();
+        verify(im, never()).enqueueSystemNotification(anyLong(), anyInt(), anyString(), anyString(), anyString());
     }
 
     @Test

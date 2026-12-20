@@ -200,6 +200,7 @@ class ClubJoinGovernanceMySqlIT {
                 sql.getMapper(BusinessAuditEventMapper.class));
         ReflectionTestUtils.setField(governanceTarget, "clubParticipationGuard", guard);
         ReflectionTestUtils.setField(governanceTarget, "cmsActivityMapper", mock(CmsActivityMapper.class));
+        ReflectionTestUtils.setField(governanceTarget, "businessNotice", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
         ReflectionTestUtils.setField(governanceTarget, "imService", mock(IImService.class));
         ReflectionTestUtils.setField(governanceTarget, "clubMembershipService", mock(IClubMembershipService.class));
         ReflectionTestUtils.setField(governanceTarget, "clubRoleAssignmentService", mock(IClubRoleAssignmentService.class));

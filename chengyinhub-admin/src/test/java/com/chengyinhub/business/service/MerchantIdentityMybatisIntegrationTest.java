@@ -164,6 +164,7 @@ class MerchantIdentityMybatisIntegrationTest {
         ReflectionTestUtils.setField(transferTarget,"capabilityService",capabilities);
         ReflectionTestUtils.setField(transferTarget,"merchantAccessService",mock(IMerchantAccessService.class));
         ReflectionTestUtils.setField(transferTarget,"businessAuditEventMapper",audits);
+        ReflectionTestUtils.setField(transferTarget, "businessNotice", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
         governance = (ClubGovernanceService) proxy(transferTarget);
         MerchantClaimMapper claimMapper = mock(MerchantClaimMapper.class);
         claimFacts = claimMapper;

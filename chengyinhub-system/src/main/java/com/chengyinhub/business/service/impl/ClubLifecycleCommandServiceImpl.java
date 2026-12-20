@@ -26,6 +26,7 @@ public class ClubLifecycleCommandServiceImpl implements IClubLifecycleCommandSer
     @Autowired private IClubMemberService clubMemberService;
     @Autowired private IClubMembershipService clubMembershipService;
     @Autowired private IClubAccessService clubAccessService;
+    @Autowired private com.chengyinhub.business.service.support.CommittedBusinessNotice businessNotice;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -38,6 +39,10 @@ public class ClubLifecycleCommandServiceImpl implements IClubLifecycleCommandSer
         if (rows > 0) {
             result.setMembershipAccessEnd(clubMembershipService.handleMemberAccessEnded(
                     clubId, memberId, "MEMBER_REMOVED", requestId));
+            // z25:被管理者移出的成员原来收不到通知
+            Club club = clubService.selectClubById(clubId);
+            businessNotice.sendAfterCommit(memberId, "你已被移出俱乐部",
+                    "俱乐部「" + (club == null ? "" : club.getName()) + "」已将你移出。", "club-member-remove", clubId);
         }
         return result;
     }
