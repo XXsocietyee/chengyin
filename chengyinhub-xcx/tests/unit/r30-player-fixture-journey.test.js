@@ -150,7 +150,9 @@ test('synthetic two-chapter journey: fresh choice, duplicate guard, saved resume
   assert.equal(p.data.chapter.id, 101, 'read first chapter tail before switching');
   assert.equal(p.data.chapterParas.some(row => row.text === '原收尾101'), true);
   await p.continueChapterStory();
+  assert.equal(p.data.chapterGate.endOnly, true, 'routes16 五轮:先单放「第 1 章完成」');
   p.continueChapterGate();
+  p.continueChapterGate();   // 再过第二章开场门
   assert.equal(p.data.chapter.id, 202);
   p._saveReadingPos(p.data.chapterParas.find(row => row.kind === 'game'));
   assert.equal(storyResume.read(f.scope).trails['101'], true);

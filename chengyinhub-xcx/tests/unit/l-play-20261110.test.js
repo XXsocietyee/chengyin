@@ -116,7 +116,7 @@ test('过场组件 WXML / WXSS:完成整屏、读下去、插图;章节门跟 --
   // 2026-11-24 业主:不留按钮 —— 「读下去」/「下一站」不再画成钮,整屏点一下(根节点 bindtap="onTap");下一站名留一行字
   assert.doesNotMatch(w, /class="cf__btn"/)
   assert.match(w, /^<view class="cf cf--\{\{mode\}\}[^>]*bindtap="onTap"/)
-  assert.match(w, /<view class="cf__next cf__d" wx:if="\{\{endCard\.next\}\}">下一站 · \{\{endCard\.next\}\}<\/view>/)
+  assert.match(w, /<view class="cf__next cf__d" wx:if="\{\{endCard\.next\}\}">轻点 · 去下一站 \{\{endCard\.next\}\}<\/view>/)
   assert.doesNotMatch(w, /cf__badge|cf__tick|cf__rows/, 'r2-finish 的卡片结构已退场')
   const css = read('pages/playkit/components/chapter-flip/index.wxss')
   assert.match(css, /\.cf--gate \{ background: var\(--lk-bg, #1F1F21\); color: var\(--lk-ink, #F5F5F2\); \}/)

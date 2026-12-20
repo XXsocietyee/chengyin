@@ -147,6 +147,12 @@ function methods() {
         if (this._locAsked) return false;   // 问过没开:走扫码到达
         this._locateThen(resume); return true;
       }
+      if (!this._loc && !this._firstFixTried && typeof wx.getLocation === 'function') {
+        this._firstFixTried = true; cyLoading.show('正在定位');
+        const go = (loc) => { cyLoading.hide(); if (loc) this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); resume(); };
+        wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000, success: go, fail: () => go(null) });
+        return true;
+      }   // routes16 五轮(模拟器):定位开着但还没拿到第一次读数,_startTooFar 判不了 → 先取一次再开玩法,不让答完才「还没到起点」
       if (isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(resume); return true; }
       const tooFar = this._startTooFar(node);
       if (tooFar) { this._startRefusal(tooFar, resume); return true; }

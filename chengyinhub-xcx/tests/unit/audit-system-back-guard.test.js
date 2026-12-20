@@ -18,8 +18,11 @@ test('故事页返回守卫:条件包含返回钮的全部条件,且确认框 / 
   // routes16 真机(安卓返回键在地图 / 站点卡 / 内嵌站上直接退回票夹):守卫不再只认故事流(chapterFull && lookOn),整页都先问;
   // 返回钮自己的让位条件仍全部在守卫里,另外让位给站点卡、结局、加载中
   assert.doesNotMatch(guard[1], /chapterFull|lookOn/)
-  ;['!isPreview', '!storyMap', '!chapterGate.show', '!album.show', '!heroBox.show', "screen !== 'gamePlay'"].forEach((c) => { assert.ok(back[1].includes(c), c); assert.ok(guard[1].includes(c), c) })
-  ;['!leavePop.show', '!leavePop.leaving', '!sceneCurrent', '!hero.show', '!chapStory.show', '!shopNpc.show', '!playKit.show', '!(advancedPlay.show && !advancedPlay.inline)', '!sheet.show', '!showFinish', '!loading'].forEach((c) => assert.ok(guard[1].includes(c), c))
+  ;['!isPreview', '!storyMap', '!album.show', '!heroBox.show', "screen !== 'gamePlay'"].forEach((c) => { assert.ok(back[1].includes(c), c); assert.ok(guard[1].includes(c), c) })
+  // routes16 五轮:章节封面 / 章节门、路线飞越卡、结算页没有自带守卫 —— 整页守卫不再给它们让位(返回钮仍不在章门上出)
+  assert.ok(back[1].includes('!chapterGate.show'))
+  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!guard[1].includes(c), c))
+  ;['!leavePop.show', '!leavePop.leaving', '!sceneCurrent', '!hero.show', '!chapStory.show', '!shopNpc.show', '!playKit.show', '!(advancedPlay.show && !advancedPlay.inline)', '!sheet.show', '!loading'].forEach((c) => assert.ok(guard[1].includes(c), c))
   assert.doesNotMatch(guard[1], /\.length/)
 })
 
