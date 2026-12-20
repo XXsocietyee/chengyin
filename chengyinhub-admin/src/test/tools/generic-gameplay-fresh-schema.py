@@ -38,6 +38,12 @@ def plan_file(path, migration=False, data_only=False):
     template_backfill = migration and path == ROOT / 'chengyinhub-admin/sql/migration_20261112_template_market_status.sql'
     if template_backfill and digest != 'e9f1d2824bda50d70661549056fabbb91fc72ff4866d75f0f6a1a9ceb839dbda':
         raise ValueError('Template status migration changed; review fixture policy')
+    # The frozen schema contains preset_* but the i18n reader and DDL both use cms_preset_*.
+    # Only on an empty fixture create the missing empty shapes. Do not infer a live rename,
+    # duplicate rows, skip ALTERs or claim that this validates the production upgrade.
+    i18n = migration and path == ROOT / 'chengyinhub-admin/sql/migration_content_i18n_20261209.sql'
+    if i18n and digest != 'ece76fd0ce3e40e17691b074e6affde49bc641b9227800e51a782a2ba3667ffe':
+        raise ValueError('i18n migration changed; review empty fixture prerequisites')
     # Include quoted DDL used by SET/PREPARE and MySQL executable comments.
     persistent = any(re.search(r'''(?is)(?:^\s*(?:/\*!\d+\s*)?|['"])\s*(?:CREATE\s+(?!TEMPORARY\b)|ALTER\s+|DROP\s+(?!TEMPORARY\b)|RENAME\s+)''', executable_statement(s)) for s in parts)
     if data_only and persistent:
@@ -64,6 +70,11 @@ def plan_file(path, migration=False, data_only=False):
                 raise ValueError('Production-qualified SQL: ' + str(path))
             if migration and re.search(r'''(?i)['"](?:UPDATE|DELETE|INSERT|REPLACE|TRUNCATE)\s''', sql):
                 raise ValueError('Dynamic data cleanup needs explicit local policy: ' + str(path))
+            if i18n:
+                preset = re.match(r'^ALTER TABLE cms_(preset_route_node|preset_route|preset_theme_style)\s+ADD COLUMN i18n\b', sql)
+                if preset:
+                    name = preset.group(1)
+                    applied.append(f'CREATE TABLE cms_{name} LIKE {name}')
             applied.append(sql)
     return {'path': str(path.relative_to(ROOT)), 'apply': applied, 'skipped': skipped,
             'assertions': assertions,

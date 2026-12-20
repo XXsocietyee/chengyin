@@ -1016,6 +1016,19 @@ class HttpReceiptTest(unittest.TestCase):
         self.assertIn('MODIFY COLUMN status', ddl)
         self.assertNotIn('UPDATE cms_template_library', ddl)
 
+    def test_i18n_fixture_keeps_all_alters_and_only_clones_empty_preset_shapes(self):
+        spec = importlib.util.spec_from_file_location('i18n_schema', TOOLS / 'generic-gameplay-fresh-schema.py')
+        module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+        path = module.ROOT / 'chengyinhub-admin/sql/migration_content_i18n_20261209.sql'
+        ddl = module.plan_file(path, migration=True)['apply']
+        names = ['preset_route', 'preset_route_node', 'preset_theme_style']
+        self.assertEqual([f'CREATE TABLE cms_{name} LIKE {name}' for name in names],
+                         [sql for sql in ddl if sql.startswith('CREATE TABLE')])
+        self.assertEqual(8, sum(sql.startswith('ALTER TABLE') for sql in ddl))
+        for name in names:
+            i = ddl.index(f'CREATE TABLE cms_{name} LIKE {name}')
+            self.assertTrue(ddl[i+1].startswith(f'ALTER TABLE cms_{name} '))
+
     def test_existing_baseline_quartz_tables_and_foreign_keys_are_not_replayed(self):
         spec = importlib.util.spec_from_file_location('quartz_schema', TOOLS / 'generic-gameplay-fresh-schema.py')
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
