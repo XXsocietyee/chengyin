@@ -532,6 +532,39 @@ class PlayJourneyStoryServiceImplTest {
         assertEquals("过客", ((Map<?, ?>) fallbackView.get("badge")).get("title"));
     }
 
+    /* routes16 Q5:每个结局各配一枚徽章(带 id)。进行中的局与已归档的局都在顶层 badge 回走到的那一枚,不只藏在 result.story 里。 */
+    @Test
+    void endingBadgeFollowsTheReachedEndingAndSurvivesTheArchivedResult() throws Exception {
+        String story = "{\"schemaVersion\":1,\"ending\":{\"endings\":["
+                + "{\"code\":\"e3_decoy\",\"title\":\"江边空饵\",\"when\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.decoy\"}]},"
+                + "{\"code\":\"e1_an\",\"title\":\"中缝里的一个安字\",\"fallback\":true}],"
+                + "\"badges\":[{\"id\":\"badge_decoy\",\"when\":[{\"op\":\"HAS_TAG\",\"value\":\"tag.decoy\"}],\"title\":\"把灰鹭留在江边\"},"
+                + "{\"id\":\"badge_an\",\"title\":\"中缝里的一个安字\",\"fallback\":true}]}}";
+        TopicRouteEngine.State decoy = new TopicRouteEngine.State();
+        decoy.setStatus("ACTIVE");
+        decoy.getTags().add("tag.decoy");
+        Map<String, Object> frozen = service.freezeEnding(TOPIC, story, decoy, null);
+        assertEquals("e3_decoy", frozen.get("code"));
+        Map<?, ?> badge = (Map<?, ?>) frozen.get("badge");
+        assertEquals("badge_decoy", badge.get("id"));
+        assertEquals("把灰鹭留在江边", badge.get("title"));
+
+        TopicRouteEngine.State plain = new TopicRouteEngine.State();
+        plain.setStatus("ACTIVE");
+        Map<?, ?> other = (Map<?, ?>) service.freezeEnding(TOPIC, story, plain, null).get("badge");
+        assertEquals("badge_an", other.get("id"), "走到另一个结局,徽章也换成那一枚");
+
+        // 已归档的局:徽章冻在 result.story.badge,读口要在顶层同样给 badge
+        decoy.getThemeRuntime().putObject("result").put("endingId", "e3_decoy").put("title", "江边空饵")
+                .set("story", objectMapper.valueToTree(frozen));
+        when(sessionMapper.selectMemberTopicSessions(MEMBER, TOPIC)).thenReturn(Collections.singletonList(
+                session(TopicRouteSession.STATUS_COMPLETED, objectMapper.writeValueAsString(decoy))));
+        Map<String, Object> archived = service.ending(MEMBER, TOPIC);
+        assertEquals("e3_decoy", archived.get("code"));
+        assertEquals("把灰鹭留在江边", ((Map<?, ?>) archived.get("badge")).get("title"));
+        assertEquals("badge_decoy", ((Map<?, ?>) archived.get("badge")).get("id"));
+    }
+
     @Test
     void endingFoundCountsHeldOptionalClues() throws Exception {
         when(sessionMapper.selectMemberTopicSessions(MEMBER, TOPIC)).thenReturn(java.util.Collections.singletonList(session(
