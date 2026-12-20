@@ -130,6 +130,41 @@ class ApiRegistrationRefundProjectionTest {
         assertEquals("可全额退款，原路退回(预计1-3个工作日)", row.getRefundInfo().reason, "有现金的单文案不变");
     }
 
+    /** routes16 B9:¥0 自玩单读不到履约窗时,不给「退款履约窗缺失，需人工核实」,给中性状态;收费单保持转人工。 */
+    @Test
+    void zeroPaidOrderWithoutAFulfillmentWindowGetsANeutralRefundState() {
+        com.chengyinhub.web.service.registration.RegistrationQueryApplication application =
+                new com.chengyinhub.web.service.registration.RegistrationQueryApplication();
+        com.chengyinhub.business.domain.CmsTopic openTopic = new com.chengyinhub.business.domain.CmsTopic();
+        com.chengyinhub.business.util.RefundPolicy.Verdict missing =
+                com.chengyinhub.business.util.RefundPolicy.evaluateTopicFulfillmentWindow(
+                        2, 0, openTopic, null, new java.util.Date());
+        assertEquals(true, missing.manualReview, "前提:无履约窗 ⇒ 转人工那一档");
+
+        com.chengyinhub.business.domain.CmsRegistration free = new com.chengyinhub.business.domain.CmsRegistration();
+        free.setId(149L);
+        free.setOwnerType(1L);
+        free.setPaymentStatus(2);
+        free.setPayableAmount(java.math.BigDecimal.ZERO);
+        free.setWechatPaymentAmount(java.math.BigDecimal.ZERO);
+        free.setPointUsed(0L);
+        ReflectionTestUtils.invokeMethod(application, "attachRefundVerdict", free, missing);
+        assertEquals(false, free.getRefundInfo().refundable);
+        assertEquals(false, free.getRefundInfo().manualReview);
+        assertEquals("免费报名，无需退款", free.getRefundInfo().reason);
+
+        com.chengyinhub.business.domain.CmsRegistration paid = new com.chengyinhub.business.domain.CmsRegistration();
+        paid.setId(150L);
+        paid.setOwnerType(1L);
+        paid.setPaymentStatus(2);
+        paid.setPayableAmount(new java.math.BigDecimal("9.90"));
+        paid.setWechatPaymentAmount(new java.math.BigDecimal("9.90"));
+        paid.setPointUsed(0L);
+        ReflectionTestUtils.invokeMethod(application, "attachRefundVerdict", paid, missing);
+        assertEquals("退款履约窗缺失，需人工核实，请联系客服", paid.getRefundInfo().reason, "收费单真缺窗仍转人工");
+        assertEquals(true, paid.getRefundInfo().manualReview);
+    }
+
     @Test
     void keepsLatestRefundForEachRegistrationAndScopesItToCurrentMember() {
         IRefundService refundService = mock(IRefundService.class);

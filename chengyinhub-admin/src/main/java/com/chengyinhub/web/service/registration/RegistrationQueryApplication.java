@@ -759,6 +759,12 @@ public class RegistrationQueryApplication {
             verdict = new com.chengyinhub.business.util.RefundPolicy.Verdict(false, "兑换码领取，不涉及付款",
                     null, false);
         }
+        // routes16 B9:¥0 单(单张单、实付 0、没用积分)没有钱可退。退款判定里的不可退/转人工原因
+        // (如「退款履约窗缺失，需人工核实」)是收费单的口径,免费单给中性状态,也不进转人工日志。
+        if (verdict != null && !verdict.refundable && isZeroPaidSingleOrder(registration)) {
+            verdict = new com.chengyinhub.business.util.RefundPolicy.Verdict(false, "免费报名，无需退款",
+                    null, false);
+        }
         if (verdict != null && verdict.manualReview) {
             logger.warn("[退款转人工] registrationId={} ownerType={} ownerId={} reason={}",
                     registration.getId(), registration.getOwnerType(), registration.getOwnerId(),
@@ -782,6 +788,18 @@ public class RegistrationQueryApplication {
         // 新下单路径单票也带 parent_order_no(rig 2026-11-04 实测),父单号非空的由 attachSoleTicketCancelAmounts 按整页一次查张数补。
         registration.setCancelRefundAmount(StringUtils.isEmpty(registration.getParentOrderNo())
                 ? cancelCash(registration, verdict) : null);
+    }
+
+    /** 已支付的单张单(无父单号)实付 0 元且没用积分;金额缺失不下「零元」结论。 */
+    private static boolean isZeroPaidSingleOrder(CmsRegistration registration) {
+        if (!Integer.valueOf(2).equals(registration.getPaymentStatus())
+                || StringUtils.isNotEmpty(registration.getParentOrderNo())) {
+            return false;
+        }
+        java.math.BigDecimal cash = registration.getWechatPaymentAmount() != null
+                ? registration.getWechatPaymentAmount() : registration.getPayableAmount();
+        return cash != null && cash.signum() <= 0
+                && (registration.getPointUsed() == null || registration.getPointUsed() <= 0);
     }
 
     private static java.math.BigDecimal cancelCash(CmsRegistration registration,
