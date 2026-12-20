@@ -28,6 +28,12 @@
       <view wx:if="{{reportUnread}}" class="sys-entry__badge">{{reportUnread > 99 ? '99+' : reportUnread}}</view>
       <cy-icon name="chevron-right" size="32" />
     </view>
+    <view wx:if="{{type == 2 && govEntry}}" class="sys-entry" bindtap="openPostGovernance" hover-class="cy-pressed-bg" hover-stay-time="80"
+          aria-role="button" aria-label="帖文处置与申诉，{{govEntry.title}}{{govUnread ? '，' + govUnread + ' 条未读' : ''}}">
+      <text class="sys-entry__title">{{govEntry.title}}</text>
+      <view wx:if="{{govUnread}}" class="sys-entry__badge">{{govUnread > 99 ? '99+' : govUnread}}</view>
+      <cy-icon name="chevron-right" size="32" />
+    </view>
     <cy-inline-error load-failure wx:if="{{loadMoreError}}" class="load-more-error" kind="network"
                      title="更早消息没有加载" sub="{{loadMoreError}}" action="重试"
                      bind:action="retryLoadMore" />

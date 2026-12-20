@@ -53,6 +53,7 @@ Page({
     this.syncViewStateAndTheme();
     this.getUserData();
     if (options && options.scene) this.openScene(options.scene, { id: options.id });
+    if (options && options.open === 'governance') this.openPostGovernance();   // z25:城瘾小助手里的处置 / 申诉通知直达
   },
 
   onShow() {
