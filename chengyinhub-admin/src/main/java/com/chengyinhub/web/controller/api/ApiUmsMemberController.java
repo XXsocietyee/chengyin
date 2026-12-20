@@ -51,6 +51,8 @@ public class ApiUmsMemberController extends BaseController {
     private static final String ADDRESS_UNAVAILABLE = "地址不存在或不可用";
     private static final String MEMBER_UNAVAILABLE = "用户不存在或不可用";
     private static final String INVITATION_FAILED = "邀请关系设置失败";
+    /** 个人介绍上限,与资料页输入框 maxlength 同值(pages/gerenziliao textarea maxlength=140)。 */
+    static final int INTRODUCTION_MAX_CHARS = 140;
 
     @Autowired
     private IUmsMemberService umsMemberService;
@@ -668,6 +670,13 @@ public class ApiUmsMemberController extends BaseController {
                 && request.getCaseIntroducton() == null && request.getWebsite() == null
                 && request.getWorkAddress() == null && request.getTagIds() == null && request.getHeroBg() == null) {
             return new AjaxResult(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST, "没有可更新的资料");
+        }
+        // B25(theme-pass 1219 模拟器):资料页个人介绍框上限 140 字,服务端此前不卡,绕过输入框能存 339 字。
+        // 按码点数(一个表情算 1 个字,与输入框口径一致或更宽),超了就拒,不悄悄截断;空串照旧允许(清空介绍)。
+        if (request.getIntroduction() != null
+                && request.getIntroduction().codePointCount(0, request.getIntroduction().length()) > INTRODUCTION_MAX_CHARS) {
+            return new AjaxResult(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST,
+                    "个人介绍最多 " + INTRODUCTION_MAX_CHARS + " 字");
         }
         // T8:部分更新 —— 没传 name(如首页城市回写只带 workAddress)就不校验、不修改昵称;
         // 传了(含空串)照旧校验,App 现有调用行为不变。其余字段 mapper 本就按 null 跳过。
