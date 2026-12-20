@@ -23,10 +23,11 @@ function now() {
   return 0;
 }
 
-function rectOf(owner, sel) {
+// Skyline 只回调:存本轮,重试帧用
+function rectOf(owner, sel, st) {
   var el = owner.selectComponent(sel);
   if (!el) return null;
-  var r = el.getBoundingClientRect();
+  var r = el.getBoundingClientRect(function (x) { if (x) st.rc[sel] = x; }) || st.rc[sel];
   if (!r || !(r.width > 0)) return null;
   return r;
 }
@@ -42,11 +43,11 @@ function render(ind, st) {
 }
 
 function targetEdges(owner, ds, st) {
-  var host = rectOf(owner, ds.host);
-  var item = rectOf(owner, '.cy-tabs__item--on');
+  var host = rectOf(owner, ds.host, st);
+  var item = rectOf(owner, '.cy-tabs__item--on', st);
   if (!host || !item) return null;
   if (ds.mode === 'full') return [item.left - host.left, item.right - host.left];
-  var anchor = (ds.anchor && rectOf(owner, '.cy-tabs__item--on ' + ds.anchor)) || item;
+  var anchor = (ds.anchor && rectOf(owner, '.cy-tabs__item--on ' + ds.anchor, st)) || item;
   var c = anchor.left + anchor.width / 2 - host.left;
   return [c - st.base / 2, c + st.base / 2];
 }
@@ -73,7 +74,7 @@ function place(owner, ind, st, tries) {
   var ds = ind.getDataset();
   if (!st.base) {
     ind.setStyle({ transform: 'none' });
-    var own = ind.getBoundingClientRect();
+    var own = ind.getBoundingClientRect(function (x) { if (x) st.rc.own = x; }) || st.rc.own;
     if (own && own.width > 0) st.base = own.width;
   }
   var e = st.base ? targetEdges(owner, ds, st) : null;
@@ -121,7 +122,7 @@ function onChange(newVal, oldVal, owner, ind) {
   if (!ind || !owner) return;
   var st = ind.getState();
   if (st.gen === undefined) st.gen = 0;
-  st.gen += 1;
+  st.gen += 1; st.rc = {};
   var gen = st.gen;
   owner.requestAnimationFrame(function () {
     if (gen !== st.gen) return;
