@@ -253,7 +253,10 @@ public class GlobalExceptionHandler
     {
         log.error(e.getMessage(), e);
         String message = e.getAllErrors().get(0).getDefaultMessage();
-        return AjaxResult.error(message);
+        // routes16 z22:参数校验失败发生在进入控制器方法之前,什么都不可能已提交 —— 回业务码 400,
+        // 别用 500(客户端把 500 当「结果待确认」)。与 Spring DefaultHandlerExceptionResolver 对
+        // MethodArgumentNotValidException / HandlerMethodValidationException 的默认 400 一致。
+        return AjaxResult.error(HttpStatus.BAD_REQUEST, message);
     }
 
     /**
@@ -263,8 +266,10 @@ public class GlobalExceptionHandler
     public Object handleMethodArgumentNotValidException(MethodArgumentNotValidException e)
     {
         log.error(e.getMessage(), e);
-        String message = e.getBindingResult().getFieldError().getDefaultMessage();
-        return AjaxResult.error(message);
+        String message = e.getBindingResult().getFieldError() != null
+                ? e.getBindingResult().getFieldError().getDefaultMessage()
+                : e.getBindingResult().getAllErrors().get(0).getDefaultMessage();
+        return AjaxResult.error(HttpStatus.BAD_REQUEST, message);
     }
 
     /**
