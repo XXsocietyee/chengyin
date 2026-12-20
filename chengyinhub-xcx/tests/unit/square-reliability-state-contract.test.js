@@ -226,7 +226,8 @@ test('广场详情页把恢复状态和按钮忙碌语义呈现在界面上', ()
     '提交态必须能被读屏念出来(原来挂在已删按钮的 accessibility-label 上)')
   assert.match(detailWxml, /<input[^>]*bindconfirm="addComment"[^>]*confirm-type="send"/s,
     '删掉发送键后，评论提交只剩键盘发送键这一条路，它必须还在')
-  assert.match(detailWxml, /<cy-inline-error[^>]*action="重试"[^>]*bind:action="retryCommentSubmit"/s,
+  // z23:服务端明确拒绝(403 当前账号暂不可回复)不给无用的重试,其余失败照旧原位重试
+  assert.match(detailWxml, /<cy-inline-error[^>]*action="\{\{commentSubmitErrorKind == 'refused' \? '' : '重试'\}\}"[^>]*bind:action="retryCommentSubmit"/s,
     '提交失败仍要有原位重试入口')
   assert.match(detailWxml, /<cy-inline-error[^>]*wx:if="\{\{replySubmitError\}\}"[^>]*bind:action="retryReplySubmit"/s)
 })
