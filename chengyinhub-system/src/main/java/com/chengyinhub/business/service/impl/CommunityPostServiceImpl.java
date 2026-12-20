@@ -553,12 +553,18 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     @Override
     public Map<String, Object> drafts(Long memberId, Long cursor, Integer limit) {
         requirePrincipal(memberId);
-        List<CommunityPost> rows = mapper.selectAuthorDrafts(memberId, cursor, boundedLimit(limit));
+        // limit 默认 20、上限 50(与其它帖文列表同一个 boundedLimit);多取一条判断 hasMore,实际用的 limit 一并回给客户端
+        int bounded = boundedLimit(limit);
+        List<CommunityPost> rows = mapper.selectAuthorDrafts(memberId, cursor, bounded + 1);
+        boolean hasMore = rows.size() > bounded;
+        if (hasMore) rows = new ArrayList<>(rows.subList(0, bounded));
         List<Map<String, Object>> items = new ArrayList<>();
         for (CommunityPost post : rows) items.add(hydrate(post, memberId));
         Map<String, Object> result = new HashMap<>();
         result.put("items", items);
-        result.put("nextCursor", rows.isEmpty() ? null : rows.get(rows.size() - 1).getId());
+        result.put("hasMore", hasMore);
+        result.put("nextCursor", hasMore ? rows.get(rows.size() - 1).getId() : null);
+        result.put("limit", bounded);
         return result;
     }
 

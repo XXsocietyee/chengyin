@@ -192,6 +192,7 @@
         SELECT topic_code FROM community_post_topic WHERE post_id=#{postId} ORDER BY topic_code
     </select>
 
+    <!-- 草稿箱:还能接着改的稿(草稿 / 审核中 / 限流 / 隐藏)。被审核下架(REMOVED)的不算草稿,仍在「我的帖文」里带状态显示。 -->
     <select id="selectAuthorDrafts" resultMap="CommunityPostResult">
       <bind name="viewerId" value="authorId"/>
       SELECT <include refid="publicColumns"/>,<include refid="ownerColumns"/>,
@@ -201,7 +202,7 @@
                WHERE pa.post_id=p.id AND pa.member_id=#{authorId} AND pa.action_type='BOOKMARK') THEN 1 ELSE 0 END viewer_bookmarked,
              'DRAFTS' feed_source,'AUTHOR_WORKSPACE' reason_code
       FROM community_post p LEFT JOIN ums_member m ON m.id=p.author_id
-      WHERE p.author_id=#{authorId} AND p.lifecycle IN ('DRAFT','CHECKING','LIMITED','HIDDEN','REMOVED')
+      WHERE p.author_id=#{authorId} AND p.lifecycle IN ('DRAFT','CHECKING','LIMITED','HIDDEN')
         AND (#{cursor} IS NULL OR p.id&lt;#{cursor}) ORDER BY p.id DESC LIMIT #{limit}
     </select>
 
