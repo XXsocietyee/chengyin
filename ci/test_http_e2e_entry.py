@@ -1200,7 +1200,7 @@ class FailureDiagnosticTest(unittest.TestCase):
                     self.assertEqual(['UNKNOWN'], result)
                     self.assertNotIn(marker, json.dumps(result))
                 count += 1
-        self.assertEqual(41, count)
+        self.assertEqual(51, count)
         self.assertEqual(['PUBLISHER_IDENTITY_MISSING'],
                          fixed_http_failure_categories('{"msg":"请先登记实名信息(姓名与身份证号),再发布"}'))
 
