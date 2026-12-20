@@ -3720,8 +3720,30 @@ Page({
   onConfirmQuit() { this._doQuit(); },
 
   /** 退出俱乐部的更轻替代:留在俱乐部,只关掉群消息提醒。 */
+  // r16 B28:真的把本俱乐部群聊设成免打扰(/api/im/conversations 找 counterparty.clubId 对得上的群会话 → /api/im/mute),不再只弹一句提示
   onQuitAlt() {
-    cyToast('在群聊右上角可以关掉消息提醒', { duration: 2600 });
+    if (this._muteBusy) return;
+    const that = this, clubId = String(this.data.clubId || (this.data.club && this.data.club.id) || '');
+    if (!clubId) return;
+    this._muteBusy = true;
+    const done = (msg) => { that._muteBusy = false; cyToast(msg); };
+    app.sendRequest({
+      url: '/api/im/conversations', method: 'POST', hideLoading: true, silentError: true,
+      success(res) {
+        const rows = res && res.code == '200' && Array.isArray(res.data) ? res.data : null;
+        if (!rows) { done((res && res.msg) || '群聊提醒没有关掉，请重试'); return; }
+        const row = rows.find(r => r && r.counterparty && String(r.counterparty.clubId) === clubId && r.conversationId != null);
+        if (!row) { done('这个俱乐部还没有群聊'); return; }
+        if (Number(row.muted) === 1) { done('群聊提醒已经是关闭的'); return; }
+        app.sendRequest({
+          url: '/api/im/mute', method: 'POST', hideLoading: true, silentError: true,
+          data: { conversation_id: row.conversationId, muted: 1 },
+          success(r) { done(r && r.code == '200' ? '已关掉群聊提醒' : ((r && r.msg) || '群聊提醒没有关掉，请重试')); },
+          fail() { done('网络异常，请重试'); },
+        });
+      },
+      fail() { done('网络异常，请重试'); },
+    });
   },
 
   goBack() { wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }); } }); },
