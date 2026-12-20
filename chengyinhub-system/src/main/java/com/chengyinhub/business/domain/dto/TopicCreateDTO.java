@@ -3,6 +3,8 @@ package com.chengyinhub.business.domain.dto;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.ConvertGroup;
+import jakarta.validation.groups.Default;
 
 import java.io.Serializable;
 import java.time.LocalDate;
@@ -60,7 +62,8 @@ public class TopicCreateDTO implements Serializable {
     private List<Long> collaboratorIds; // 合作者用户ID列表
     @Schema(description = "主题票务列表")
     @Valid
-    private List<ActivityTicketRequest> tickets; // 票务信息列表
+    @ConvertGroup(from = Default.class, to = ActivityTicketRequest.TopicTicketChecks.class)
+    private List<ActivityTicketRequest> tickets; // 票务信息列表(routes16:存草稿时票价可空,发布闸在服务端)
 
     /** 主题地点路线模式；空值兼容为 LINEAR。 */
     private String routeMode;
