@@ -94,3 +94,24 @@ test("图标遮罩都带不加前缀的 mask,图形放进变量只写一份(WebV
     for (const b of noComments(read(f)).match(/\{[^{}]*\}/g) || []) if (/-webkit-mask(-image)?\s*:\s*(url|var)/.test(b)) assert.match(b, /(^|[;\s{])mask(-image)?\s*:/, f + " " + b.slice(0, 80));
   }
 });
+
+// DevTools Skyline 实测(2026-12-20):content:none(字面量或 var)不生效,伪元素照画;mask-composite 抠环不生效,整块渐变铺满。display:none / display:var() 生效。
+// --gk-i-mark 是选项序号字(counter),关掉时 Skyline 只多一个空框,在居中圆盒里看不见,不配 display
+test('playkit 共用样式里靠 content:var(--x, none) 关掉的伪元素都配了 display:var(--x-d, none)', () => {
+  for (const f of ['pages/playkit/style/gk-kit.wxss', 'pages/playkit/style/gk-selfcard.wxss', 'pages/playkit/style/gk-eyebrow.wxss', 'pages/playkit/style/gk-frame.wxss']) {
+    for (const b of noComments(read(f)).match(/::(?:before|after)\s*\{[^}]*\}/g) || []) {
+      const m = /content:\s*var\((--[\w-]+),\s*none\)/.exec(b);
+      if (m && m[1] !== '--gk-i-mark') assert.match(b, new RegExp('display: var\\(' + m[1] + '-d, none\\)'), f + ' ' + b.slice(0, 60));
+    }
+  }
+  const looks = read('pages/playkit/style/gk-looks.wxss');
+  for (const v of ['gki-edge', 'gki-strip', 'gk-k-mark']) assert.match(looks, new RegExp('--' + v + ': ""; --' + v + '-d: block;'));
+});
+
+test('台面在 Skyline 上挂 st--sky,关掉虹彩发丝边与判定圈(抠环靠 mask-composite)', () => {
+  assert.match(read('pages/playkit/components/play-stage/index.wxml'), /\{\{_sky \? 'st--sky' : ''\}\}/);
+  const s = read('pages/playkit/components/play-stage/index.wxss');
+  assert.match(s, /\.st\.st--sky\.st--sky \{ --gki-edge-d: none; --gks-edge-d: none; \}/);
+  assert.match(s, /\.st--sky \.gk-ring \{ display: none; \}/);
+  assert.match(read('pages/playkit/style/gk-frame.wxss'), /content: ""; display: var\(--gks-edge-d, block\);/);
+});

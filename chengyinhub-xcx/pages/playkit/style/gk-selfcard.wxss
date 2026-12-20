@@ -19,12 +19,12 @@
   text-shadow: none;
 }
 .gks--card::after {
-  content: var(--gki-edge, none); position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
+  content: var(--gki-edge, none); display: var(--gki-edge-d, none); position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
   opacity: var(--gki-edge-o, 1); filter: var(--gki-edge-f, none);
   background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box; /* ds-ok 原型星尘虹彩发丝边 */
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; /* ds-ok 遮罩色 */
 }
-.gks--card::before { content: var(--gki-strip, none); position: absolute; left: 35rpx; right: 115rpx; top: 0; height: 10rpx; opacity: .85; pointer-events: none; background: repeating-linear-gradient(-45deg, var(--gk-hi) 0 13rpx, transparent 13rpx 27rpx); } /* 原型末世警示斜纹 18 / 60 / 5px */
+.gks--card::before { content: var(--gki-strip, none); display: var(--gki-strip-d, none); position: absolute; left: 35rpx; right: 115rpx; top: 0; height: 10rpx; opacity: .85; pointer-events: none; background: repeating-linear-gradient(-45deg, var(--gk-hi) 0 13rpx, transparent 13rpx 27rpx); } /* 原型末世警示斜纹 18 / 60 / 5px */
 .gks--card > .gk__ic.gk-badge { display: flex; top: 27rpx; right: 27rpx; }   /* ds-ok 原型 .gk__ic 14px */
 .gks--card .gk__t { margin-bottom: 0; padding-bottom: 0; font-size: var(--cy-type-section-title); }   /* 原型 .gk--inline .gk__t 18px;下距由各玩法自己的正文给 */
 .gks--card .sbtn2 { width: 100%; }

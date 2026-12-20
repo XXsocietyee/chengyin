@@ -237,3 +237,6 @@
 /* 最后一段收回(原型 dchroma 60% → 100% = 240ms,dchromaBad 30% → 100% = 315ms),摘类前先退干净 */
 .st--chroma-ok-end .st__body { text-shadow: none; transition: text-shadow .24s ease-out; }
 .st--chroma-bad-end .st__body { text-shadow: none; transition: text-shadow .315s ease-out; }
+/* Skyline 没有 mask-composite:虹彩发丝边 / 判定圈抠不出环,整块渐变铺满卡面 → 不画(st--sky 只在 Skyline 挂)。content:none 在 Skyline 不生效,只能 display:none */
+.st.st--sky.st--sky { --gki-edge-d: none; --gks-edge-d: none; }
+.st--sky .gk-ring { display: none; }

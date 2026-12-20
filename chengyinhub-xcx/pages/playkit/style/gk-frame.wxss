@@ -22,7 +22,7 @@
 /* 星尘:一圈 1px 发丝边(原型 .gk--inline::after / .gentry::after,padding-box 抠出环)。入口卡类名 .gk-entry */
 .gk-look--stardust.st.gk-card::after,
 .gk-look--stardust.gk-entry::after {
-  content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
+  content: ""; display: var(--gks-edge-d, block); position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
   background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box; /* ds-ok 原型虹彩边 */
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; /* ds-ok 遮罩色 */
 }
