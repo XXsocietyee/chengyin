@@ -68,6 +68,7 @@ class FreezeGameHttpE2eIT {
     private final Map<String, JsonNode> templateConfigs = new LinkedHashMap<>();
     private final Map<String, Long> nodes = new LinkedHashMap<>();
     private final List<Long> chapterIds = new ArrayList<>();
+    private final Map<String, Integer> chapterByKey = new LinkedHashMap<>();
     private final Map<String, String> plans = new LinkedHashMap<>();
     private final Map<String, String> questKeys = new LinkedHashMap<>();
 
@@ -174,10 +175,14 @@ class FreezeGameHttpE2eIT {
         success(post("/api/topic/v2/update", topic, author));
         // 4) 重新打开：结构、绑定、配给、章节设置都已持久化（V2 保存会重建站点 ID，绑定/额外节点随之重映射）
         JsonNode reopened = success(form("/api/topic/edit-detail", topicId, author));
-        chapterIds.clear();
+        chapterIds.clear(); chapterByKey.clear();
         for (int c = 0; c < layout.size(); c++) {
             JsonNode chapter = reopened.path("chapters").get(c); chapterIds.add(chapter.path("id").asLong());
-            for (int n = 0; n < layout.get(c).path("nodes").size(); n++) nodes.put(layout.get(c).path("nodes").get(n).path(0).asText(), chapter.path("cmsTopicNodeList").get(n).path("id").asLong());
+            for (int n = 0; n < layout.get(c).path("nodes").size(); n++) {
+                String key = layout.get(c).path("nodes").get(n).path(0).asText();
+                nodes.put(key, chapter.path("cmsTopicNodeList").get(n).path("id").asLong());
+                chapterByKey.put(key, c);
+            }
         }
         evidence.with("authoring").put("idsRemappedOnSave", true);
         JsonNode saved = json.readTree(reopened.path("themeRuntimeConfig").asText());
@@ -224,6 +229,7 @@ class FreezeGameHttpE2eIT {
     }
     private final class Run {
         final String label; long activityId; final List<Team> teams = new ArrayList<>(); int request;
+        int openedChapter; // START 只开放第一章，所有队伍共用本场放行进度。
         Run(String label) { this.label = label; }
         Team t(int i) { return teams.get(i); }
     }
@@ -279,6 +285,14 @@ class FreezeGameHttpE2eIT {
         success(cmd(run, author, "ARRIVAL_CONFIRM", confirm));
     }
     private long advancedSession(Run run, Team team, String key) {
+        int target = chapterByKey.get(key);
+        while (run.openedChapter < target) {
+            long next = chapterIds.get(run.openedChapter + 1);
+            staff(run, "UNLOCK_CHAPTER", json.createObjectNode().put("chapterId", next));
+            JsonNode club = success(get("/api/game/session/view?activityId=" + run.activityId + "&perspective=CLUB", author));
+            assertEquals(next, club.path("currentChapterId").asLong(), "主理人放行后须回读到下一章");
+            run.openedChapter++;
+        }
         JsonNode opened = success(post("/api/play/advanced/start", json.createObjectNode().put("topicId", topicId).put("nodeId", nodes.get(key))
                 .put("activityId", run.activityId).put("teamId", team.id), team.captain));
         return opened.path("sessionId").asLong();

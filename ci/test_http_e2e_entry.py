@@ -57,6 +57,7 @@ FIXED_HTTP_MESSAGE_SOURCES = {
         '检定难度档位无效': 'CHECK_TIER_INVALID',
     },
     'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/GameSessionRuntimeServiceImpl.java': {
+        '本章还没开启,等队长放行': 'GAME_CHAPTER_LOCKED',
         '本局权威版本已更新，请刷新': 'GAME_AUTHORITY_CONFLICT',
         '本局权威版本已更新': 'GAME_AUTHORITY_CONFLICT',
         '本队已完成最后章节，资产与回执可继续查看': 'GAME_ROUTE_FINISHED',
@@ -1200,7 +1201,7 @@ class FailureDiagnosticTest(unittest.TestCase):
                     self.assertEqual(['UNKNOWN'], result)
                     self.assertNotIn(marker, json.dumps(result))
                 count += 1
-        self.assertEqual(51, count)
+        self.assertEqual(52, count)
         self.assertEqual(['PUBLISHER_IDENTITY_MISSING'],
                          fixed_http_failure_categories('{"msg":"请先登记实名信息(姓名与身份证号),再发布"}'))
 
