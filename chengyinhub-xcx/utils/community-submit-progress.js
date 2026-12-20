@@ -78,9 +78,7 @@ module.exports = async function submitProgress(env) {
       if (String(ctx.memberId) !== owner || !intent.isIntentKey(ctx.key) || !ctx.input) throw { code: 409, msg: '原提交来源不一致，请先确认' };
       comparisonInput = clone(ctx.input);
       if (createdDraft && !input.id) delete comparisonInput.id;
-      // r16 B19 / Q10:本机进度只属于它自己那一篇。另一篇的修改记录、或一条输入不同的旧新建记录,
-      // 都不能挡住当前这一篇:旧记录挪到 :previous 痕迹位(不静默丢),本次按新意图开始。
-      // 改帖带 expectedVersion、新帖带新的 clientRequestId,服务端都不会因此重复写。
+      // r16 B19/Q10: another post's intent never blocks this one; it moves to :previous
       const otherPost = String(ctx.input.id || '') !== String(input.id || '')
         && !(createdDraft && (!input.id || String(input.id) === String(ctx.draftId)));
       const otherNewPost = !rejected && !input.id && !ctx.input.id && JSON.stringify(comparisonInput) !== JSON.stringify(input)
@@ -139,10 +137,9 @@ module.exports = async function submitProgress(env) {
         let document; try { document = JSON.parse(guideline.content_json); } catch (_) { document = guideline.contentJson || guideline.content_json; }
         if (!guideline.id || !document || !Array.isArray(document.rules) || !document.rules.length
           || document.rules.some(rule => !rule || typeof rule.title !== 'string' || !rule.title.trim())) throw { code: 503, msg: '社区规范不完整，暂不能提交' };
-        // r16 B13:同一版规范本机本人确认过就不再每次发帖/改帖都弹;规范换版(id 变)才再弹
-        let seenVersion = '';
-        try { seenVersion = String(wxApi.getStorageSync(GUIDELINE_SEEN_PREFIX + owner) || ''); } catch (_) { seenVersion = ''; }
-        if (seenVersion !== String(guideline.id)) {
+        // r16 B13: ask once per guideline version
+        let seen = ''; try { seen = String(wxApi.getStorageSync(GUIDELINE_SEEN_PREFIX + owner) || ''); } catch (_) {}
+        if (seen !== String(guideline.id)) {
           await modal({ title: guideline.title || '社区规范', content: (guideline.summary || '') + '\n' + document.rules.map((r, i) => (i + 1) + '. ' + r.title).join('\n'), confirmText: '同意发布' }, task);
         }
         save({ guideline: { id: guideline.id }, ackBody: { guidelineVersionId: guideline.id, requestId: requestId(), scene: 'PUBLISH' } });
@@ -208,16 +205,17 @@ module.exports = async function submitProgress(env) {
     }
     if (!ctx.draftId) {
       if (ctx.createWasSent) {
-        // r16 Q10:草稿列表回 { items, nextCursor }(没有 hasMore,单页也不一定给满 limit),按游标翻到底再按 clientRequestId 认
+        // r16 Q10: page by nextCursor (hasMore may be absent)
         const matches = [];
         let cursor = null, complete = false;
-        for (let pageNo = 0; pageNo < 20 && !complete; pageNo += 1) {
+        for (let n = 0; n < 20 && !complete; n++) {
           const page = await call('/drafts', 'GET', cursor == null ? { limit: 100 } : { limit: 100, cursor }, task);
           if (!page || !Array.isArray(page.items)) break;
           page.items.forEach(b => { if (b && b.post && b.post.clientRequestId === ctx.wireKey) matches.push(b); });
           const next = page.nextCursor;
-          if (page.hasMore === false || (page.hasMore !== true && (next === null || next === undefined || next === ''))) complete = true;
-          else if (next === null || next === undefined || next === '' || String(next) === String(cursor)) break;
+          const end = next == null || next === '';
+          if (page.hasMore === false || (page.hasMore !== true && end)) complete = true;
+          else if (end || String(next) === String(cursor)) break;
           else cursor = next;
         }
         if (!complete && !matches.length) throw { code: 409, msg: '原草稿尚未唯一确认，请先到我的帖文确认' };
