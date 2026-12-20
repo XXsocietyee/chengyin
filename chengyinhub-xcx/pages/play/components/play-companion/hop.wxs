@@ -7,6 +7,7 @@
 //     spinH 12s/90s、needle 2.6s、eq 0.2s、idle 3.2s、nod)。没有嘴型。
 //     部件节点由页面叠好(figures.js 切出的矢量);这里只 setStyle(transform)。
 // 减少动态效果:什么都不动(换图和那句话照常)。小数写成 0.5,微信上传才编得过。
+// Skyline(data-sky=1):这里不动,改由 ./hop-sky.js 的 worklet 驱动(WXS 在 Skyline 上跑在 AppService,每帧 setStyle 要跨线程)。
 // 宿主:<view class="cpn__actor" change:key="{{hop.run}}" key="{{pokeKey}}" change:pose="{{hop.pose}}" pose="{{info.kind}}" data-rm data-kind data-happy>
 var K = 300;
 var C = 20;
@@ -37,6 +38,7 @@ function run(nv, ov, owner, ins) {
   if (!ins || !(nv > 0)) return;
   var ds = ins.getDataset();
   if (ds.rm == 1) return;
+  if (ds.sky == 1) return;
   var n = (nv % 8) || 1;
   var st = ins.getState();
   if (st.y === undefined) { st.y = 0; st.vy = 0; st.s = 1; st.vs = 0; st.r = 0; st.vr = 0; }
@@ -117,6 +119,7 @@ function idleTick(ins, owner) {
   }
   st.miss = 0;
   var ds = ins.getDataset() || {};
+  if (ds.sky == 1) { st.idling = false; return; }
   var rm = ds.rm == 1;
   var happy = ds.happy == 1;
   var kind = ds.kind || '';

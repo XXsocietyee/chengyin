@@ -399,7 +399,7 @@ test('陪伴待机切片:右耳、时分针、电表针和均衡条从原 SVG �
   assert.doesNotMatch(css, /@keyframes|transition:\s*all/);
   assert.doesNotMatch(css, /transition:[^;{}]*(?:width|height|top|left|margin)/);
   const js = read('pages/play/components/play-companion/index.js');
-  assert.match(js, /this\.setData\(\{ parts: pose\.parts, showParts: pose\.showParts \}\)/);
+  assert.match(js, /this\.setData\(\{ parts: pose\.parts, showParts: pose\.showParts \}(, \(\) => this\._skyRebind\(\))?\)/);   // skyline WP-C:回调里重绑 worklet(非 Skyline 什么都不做)
   assert.doesNotMatch(js, /Object\.assign|setData\(\s*[A-Za-z_]/);
   const vm = mount('../../pages/play/components/play-companion/index.js', {});
   vm.setProps({ show: true, info: c.companionOf(9914301), reducedMotion: true });

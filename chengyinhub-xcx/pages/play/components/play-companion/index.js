@@ -12,6 +12,8 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const motion = require('../../../../utils/motion.js');
 const { pokeLine, pokeHaptic, TAP_WINDOW_MS, HAPPY_MS } = require('../../utils/play-companion.js');
 const { figureUri, partUris } = require('./figures.js');
+// Skyline:待机 / 被戳改由 worklet 驱动(./hop-sky.js);WebView 照旧 ./hop.wxs
+const sky = require('./hop-sky.js');
 
 Component({
   behaviors: [reducedMotionBehavior],
@@ -30,12 +32,15 @@ Component({
     // 猫 / 大钟 / 电表待机用的矢量层(figures.partUris);showParts 为假时(减少动态效果,或这种角色不需要拆层)留着整张静帧
     parts: null,
     showParts: false,
+    // Skyline 渲染时为真:hop.wxs 见到 data-sky=1 不再起 rAF,动作交给 hop-sky.js(worklet)
+    sky: false,
   },
   observers: {
     'show, info': function (show, info) {
       clearTimeout(this._poseTimer);
       const pose = this._partState();
       if (!show || !info) {
+        sky.stopIdle(this._sky);
         this._syncParts(pose);
         return;
       }
@@ -51,12 +56,16 @@ Component({
         figureSrc: figureSrc,
         parts: pose.parts,
         showParts: pose.showParts,
-      });
+      }, () => this._skyRebind());
     },
-    reducedMotion: function () { this._syncParts(this._partState()); },
+    reducedMotion: function (rm) { this._syncParts(this._partState()); sky.setState(this._sky, { rm: rm === true }); },
   },
   lifetimes: {
-    detached() { clearTimeout(this._poseTimer); },
+    attached() {
+      this._sky = sky.create(this);
+      if (this._sky) this.setData({ sky: true });
+    },
+    detached() { clearTimeout(this._poseTimer); sky.stopIdle(this._sky); },
   },
   methods: {
     /** 猫 / 大钟 / 电表在非减少动态效果时用矢量层待机;主题还没到或切不开就保持现状 */
@@ -73,7 +82,17 @@ Component({
     },
     _syncParts(pose) {
       if (!pose.changed) return;
-      this.setData({ parts: pose.parts, showParts: pose.showParts });
+      this.setData({ parts: pose.parts, showParts: pose.showParts }, () => this._skyRebind());
+    },
+    /** Skyline:节点挂上 / 换层后重绑 worklet 样式,并同步角色状态;非 Skyline 什么都不做 */
+    _skyRebind() {
+      const h = this._sky;
+      if (!h) return;
+      const d = this.data;
+      if (!d.show || !d.info) { sky.stopIdle(h); return; }
+      sky.setState(h, { kind: d.info.kind || '', happy: !!d.happy, rm: d.reducedMotion === true, needle: !!(d.showParts && d.parts && d.parts.needle) });
+      sky.bind(this, h);
+      sky.startIdle(h);
     },
     /** 戳一下(按钮语义,不是滑动):1.8 秒内再戳算连戳 */
     onPoke() {
@@ -86,13 +105,16 @@ Component({
       const line = pokeLine(info, n, this._seq || 0);
       if (n <= 2) this._seq = (this._seq || 0) + 1;
       motion.haptic({ reducedMotion: this.data.reducedMotion, type: pokeHaptic(n) });
-      this.setData({ pokeKey: (Math.floor(this.data.pokeKey / 8) + 1) * 8 + Math.min(n, 7), happy: true, line: line || this.data.line });
+      const pokeKey = (Math.floor(this.data.pokeKey / 8) + 1) * 8 + Math.min(n, 7);
+      this.setData({ pokeKey, happy: true, line: line || this.data.line });
+      sky.setState(this._sky, { happy: true });
+      sky.poke(this._sky, pokeKey);
       clearTimeout(this._poseTimer);
-      this._poseTimer = setTimeout(() => { if (this.data.happy) this.setData({ happy: false }); }, HAPPY_MS);
+      this._poseTimer = setTimeout(() => { if (this.data.happy) this.setData({ happy: false }); sky.setState(this._sky, { happy: false }); }, HAPPY_MS);
     },
     /** 静帧没加载出来(还没传 OSS / 断网):这一局改画 2D 矢量角色 */
     onImgError() {
-      if (!this.data.figure) this.setData({ figure: true });
+      if (!this.data.figure) this.setData({ figure: true }, () => this._skyRebind());
     },
     onClose() { this.triggerEvent('close'); },
     noop() {},
