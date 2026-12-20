@@ -250,4 +250,40 @@ class GlobalExceptionHandlerErrorMappingTest {
         assertEquals(Integer.valueOf(HttpStatus.ERROR), res.get("code"));
         assertEquals("答案不正确", msgOf(res));
     }
+
+    /** routes16 z22:参数校验失败在进控制器前,不可能已提交 —— 业务码 400(客户端判定为确定失败),不是 500「结果待确认」。 */
+    @Test
+    void beanValidationFailureIsBusinessCode400WithTheFieldMessage() throws Exception {
+        org.springframework.validation.BeanPropertyBindingResult binding =
+                new org.springframework.validation.BeanPropertyBindingResult(new Object(), "dto");
+        binding.addError(new org.springframework.validation.FieldError("dto", "tickets[0].price", "价格不能为空"));
+        org.springframework.core.MethodParameter parameter = new org.springframework.core.MethodParameter(
+                GlobalExceptionHandlerErrorMappingTest.class.getDeclaredMethod("validatedEndpoint", Object.class), 0);
+
+        Object res = handler.handleMethodArgumentNotValidException(
+                new org.springframework.web.bind.MethodArgumentNotValidException(parameter, binding));
+        assertEquals(Integer.valueOf(HttpStatus.BAD_REQUEST), ((AjaxResult) res).get("code"));
+        assertEquals("价格不能为空", msgOf((AjaxResult) res));
+
+        AjaxResult bind = handler.handleBindException(new org.springframework.validation.BindException(binding));
+        assertEquals(Integer.valueOf(HttpStatus.BAD_REQUEST), bind.get("code"));
+        assertEquals("价格不能为空", msgOf(bind));
+    }
+
+    @Test
+    void beanValidationGlobalErrorWithoutFieldIsStill400NotACrash() throws Exception {
+        org.springframework.validation.BeanPropertyBindingResult binding =
+                new org.springframework.validation.BeanPropertyBindingResult(new Object(), "dto");
+        binding.addError(new org.springframework.validation.ObjectError("dto", "票务结束时间必须晚于开始时间"));
+        org.springframework.core.MethodParameter parameter = new org.springframework.core.MethodParameter(
+                GlobalExceptionHandlerErrorMappingTest.class.getDeclaredMethod("validatedEndpoint", Object.class), 0);
+
+        Object res = handler.handleMethodArgumentNotValidException(
+                new org.springframework.web.bind.MethodArgumentNotValidException(parameter, binding));
+        assertEquals(Integer.valueOf(HttpStatus.BAD_REQUEST), ((AjaxResult) res).get("code"));
+        assertEquals("票务结束时间必须晚于开始时间", msgOf((AjaxResult) res));
+    }
+
+    @SuppressWarnings("unused")
+    private static void validatedEndpoint(Object dto) { }
 }

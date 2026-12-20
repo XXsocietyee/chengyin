@@ -131,6 +131,14 @@
         order by cm.join_time asc, cm.id asc
     </select>
 
+    <!-- routes16 z22:成员管理给主理人/管理员看入会留言;只取在册且留言非空的行(调用方已过 canGovernClub) -->
+    <select id="selectActiveJoinMessages" parameterType="Long" resultMap="ClubMemberResult">
+        select cm.member_id, cm.join_message
+        from club_member cm
+        where cm.club_id = #{clubId} and cm.status = 1 and cm.del_flag = 0
+          and cm.join_message is not null and trim(cm.join_message) &lt;&gt; ''
+    </select>
+
     <select id="countPendingByClub" resultType="int">
         select count(1) from club_member
         where club_id = #{clubId} and status = 0 and del_flag = 0

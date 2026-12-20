@@ -218,9 +218,35 @@ public class ClubServiceImpl implements IClubService
         profile.setTags(null);
         profile.setDelFlag(0);
         profile.setCreateTime(DateUtils.getNowDate());
-        if (clubLeaderMapper.insertClubLeader(profile) != 1)
+        // routes16 P1(100096):uk_club_leader_member(member_id) 一人一行,软删的旧档也占着键 ——
+        // 直接 insert 撞唯一键,冒成 500「系统繁忙」。会员行已锁(lockActiveMember),这里连同已删除行锁读,
+        // 有旧行就整行复活成这次申请(MySQL 8.0 Ref 17.7.2.4 Locking Reads,SELECT ... FOR UPDATE)。
+        ClubLeader earlier = clubLeaderMapper.selectAnyClubLeaderByMemberIdForUpdate(memberId);
+        if (earlier != null && earlier.getId() != null && !Integer.valueOf(0).equals(earlier.getDelFlag()))
         {
-            throw new ServiceException("主理人身份建立失败，请重试", HttpStatus.CONFLICT);
+            profile.setId(earlier.getId());
+            if (clubLeaderMapper.reviveClubLeader(profile) != 1)
+            {
+                throw new ServiceException("主理人身份建立失败，请重试", HttpStatus.CONFLICT);
+            }
+            return profile;
+        }
+        if (earlier != null)
+        {
+            // 未删除的行却没被 selectClubLeaderByMemberId 读到 = 刚被并发建好:按已有档案提示,不再 insert
+            throw new ServiceException("你已提交过主理人资料，请刷新后查看", HttpStatus.CONFLICT);
+        }
+        try
+        {
+            if (clubLeaderMapper.insertClubLeader(profile) != 1)
+            {
+                throw new ServiceException("主理人身份建立失败，请重试", HttpStatus.CONFLICT);
+            }
+        }
+        catch (DuplicateKeyException e)
+        {
+            // Spring DuplicateKeyException:违反主键/唯一约束。不让原始唯一键错误冒成「系统繁忙」
+            throw new ServiceException("你已提交过主理人资料，请刷新后查看", HttpStatus.CONFLICT);
         }
         return profile;
     }

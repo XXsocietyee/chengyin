@@ -51,6 +51,9 @@ public interface ClubMemberMapper
 
     public List<ClubMember> selectPendingByClub(Long clubId);
 
+    /** 在册成员里留言非空的 member_id / join_message(成员管理给主理人/管理员看) */
+    public List<ClubMember> selectActiveJoinMessages(Long clubId);
+
     public int countPendingByClub(Long clubId);
 
     /** 退出：物理删除关系行 */
