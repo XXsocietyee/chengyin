@@ -3,13 +3,15 @@ const view = require('../../utils/journey-view.js')
 const { memberId } = require('../../../utils/session/login-reload.js')
 const { isTrustedAssetUrl } = require('../../../utils/config.js')
 const toast = require('../../../utils/toast.js')
+const modal = require('../../../utils/modal.js')
+const { ALBUM_SAVE, classifyAlbumSaveError } = require('../../../utils/album-save-outcome.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
 const app = getApp()
 
 Page({
   data: {
     state: 'loading', stateKind: 'loading', stateTitle: '加载中', stateCta: '', promo: null, rule: '',
-    panel: '', tab: 0, earned: '', qr: '', qrBusy: false, saving: false, me: '', tabs: ['邀请', '成交', '链接', '收益', '规则']
+    panel: '', tab: 0, earned: '', qr: '', qrBusy: false, saving: false, privacyGateShow: false, me: '', tabs: ['邀请', '成交', '链接', '收益', '规则']
   },
   onLoad() { this.load() },
   onShow() {
@@ -17,6 +19,8 @@ Page({
     if (this._owner !== memberId(app)) this.load()
   },
   onHide() { this._hidden = true },
+  showPrivacyGate() { this.setData({ privacyGateShow: true }) },
+  onPrivacyGateSettled() { this.setData({ privacyGateShow: false }) },
   onUnload() { this._gone = true },
   onPullDownRefresh() { this.load().finally(() => wx.stopPullDownRefresh()) },
   _current(epoch) {
@@ -81,7 +85,7 @@ Page({
     const { qr, saving, me } = this.data
     const epoch = this._epoch
     if (saving || !qr || !this._current(epoch)) return
-    if (typeof wx.createOffscreenCanvas !== 'function' || !wx.showShareImageMenu) { toast('请更新微信后保存海报'); return }
+    if (typeof wx.createOffscreenCanvas !== 'function' || !wx.saveImageToPhotosAlbum) { toast('请更新微信后保存海报'); return }
     this.setData({ saving: true })
     const current = () => this._current(epoch) && this.data.panel === 'poster' && !this._hidden && this.data.qr === qr
     try {
@@ -119,7 +123,12 @@ Page({
       ctx.fillText(me + '邀请你加入城瘾', 350, 432, 645)
       ctx.drawImage(code, 177, 476, 346, 346)
       const result = await new Promise((resolve, reject) => wx.canvasToTempFilePath({ canvas, fileType: 'png', success: resolve, fail: reject }))
-      if (current()) wx.showShareImageMenu({ path: result.tempFilePath })
+      // z24: 保存海报=存相册(wx.saveImageToPhotosAlbum,需 scope.writePhotosAlbum),不是分享菜单
+      if (current()) wx.saveImageToPhotosAlbum({ filePath: result.tempFilePath, success: () => toast('已保存到相册'), fail: e => {
+        const k = classifyAlbumSaveError(e)
+        if (k === ALBUM_SAVE.DENIED) modal.show({ title: '需要相册权限', content: '在设置里允许保存到相册后重试。', confirmText: '去设置', cancelText: '取消', success: m => { if (m.confirm) wx.openSetting({}) } })
+        else if (k === ALBUM_SAVE.FAILED) toast('保存失败，请重试')
+      } })
     } catch (e) { if (current()) toast('海报未生成，请重试') }
     finally { if (this._current(epoch)) this.setData({ saving: false }) }
   }

@@ -140,7 +140,7 @@ test('邀请卡：首屏与海报同一张卡，不再引用 3D 头像；入场�
   }
 })
 
-test('邀请海报导出本人码与邀请卡，生成 PNG 后切号不得打开分享菜单', async () => {
+test('邀请海报导出本人码与邀请卡，生成 PNG 后存相册，切号后不得保存', async () => {
   const h = mount(invite)
   await loadPromo(h, [active])
   show(h.p, 'poster')
@@ -163,7 +163,7 @@ test('邀请海报导出本人码与邀请卡，生成 PNG 后切号不得打开
     exec(cb) { cb([{ backgroundColor:'black' }, { backgroundColor:'white', color:'black' }]) }
   })
   wx.canvasToTempFilePath = opts => { finish = opts }
-  wx.showShareImageMenu = opts => shares.push(opts.path)
+  wx.saveImageToPhotosAlbum = opts => shares.push(opts.filePath)
   for (const change of [false, true]) {
     const pending = h.p.savePoster()
     await flush()
