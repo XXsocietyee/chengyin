@@ -630,12 +630,16 @@ Page({
     const hasInviter = wx.getStorageSync('has_inviter');
     const currentUserId = app.getUserID();
     
+    // r16 B33:邀请人参数必须是会员数字 id 或完整签名的个人邀请码(p1.*),其余(拼错/被改/别的参数)一律不发 setInviter;
+    // 只给新号绑定由服务端判(注册 24 小时内,MemberInvitationServiceImpl.BIND_WINDOW_HOURS),登录回执里没有新号标记
+    const rawInviter = String(inviterId == null ? '' : inviterId).trim();
+    if (!/^[1-9][0-9]{0,18}$/.test(rawInviter) && !/^p1\.[1-9a-z][0-9a-z]{0,12}\.[A-Za-z0-9_-]{12}$/.test(rawInviter)) return;
     // 分享 path 的 id 是字符串,归一化后才能判出「点自己的卡片」
-    if (currentUserId && !hasInviter && String(inviterId) !== String(currentUserId)) {
+    if (currentUserId && !hasInviter && String(inviterId).trim() !== String(currentUserId)) {
       app.sendRequest({
         url: '/api/user/setInviter',
         method: "POST",
-        data: { inviter_id: inviterId },
+        data: { inviter_id: String(inviterId).trim() },
         success: function (res) {
           if (res.code == "200" && String(currentUserId) === String(app.getUserID())) {
             wx.setStorageSync('has_inviter', true);
