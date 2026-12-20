@@ -304,3 +304,18 @@ test('R3 P0:不再有透明原生 slider;轨上 touchstart / catchtouchmove / to
   assert.match(r, /aria-disabled="\{\{locked\}\}"/);
   assert.doesNotMatch(read(KIT + 'playkit-estimate/index.wxss'), /est__native/);
 });
+
+/* ===== 1219 R5(模拟器跑路线):章节门 TypeError「undefined is not iterable」(drawDust ← _drawVariant ← _paint) ===== */
+test('R5:尘场没生成前是 null,drawDust 拿到没有粒子的尘场不抛、返回 false 让调用方收掉', () => {
+  const G = require('../../pages/playkit/utils/flip-gates.js');
+  const ctx = { beginPath() {}, arc() {}, fill() {} };
+  assert.doesNotThrow(() => G.drawDust(ctx, [], 0));
+  assert.equal(G.drawDust(ctx, [], 0), false);
+  assert.equal(G.drawDust(ctx, null, 0), false);
+  assert.equal(G.drawDust(ctx, {}, 0), false);
+  const f = G.dustField(390, 844, 1600, 0, 1);
+  assert.equal(G.drawDust(ctx, f, 16), true, '生成过的尘场照常画');
+  const js = read(KIT + 'chapter-flip/index.js');
+  assert.match(js, /this\._dust = null; this\._fine = \[\];/);
+  assert.doesNotMatch(js, /this\._dust = \[\]/);
+});

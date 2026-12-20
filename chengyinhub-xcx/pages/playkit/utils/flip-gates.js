@@ -167,6 +167,7 @@ function dustField(W, H, ms, t0, sc) {
 }
 /** 画一帧;过了 ms + 6000 返回 false(不再画) */
 function drawDust(ctx, f, now) {
+  if (!f || !Array.isArray(f.P)) return false;   /* 1219 R5:还没生成的尘场(旧值 [])不画,调用方收掉 */
   const k = f.k || 1, dt = Math.min(0.05, Math.max(0, (now - f.last) / 1000 / k)), t = (now - f.t0) / k, pull = t < f.ms ? 1 : 0.12, G3 = 160000 * f.S * f.S * f.S;
   f.last = now;
   for (const p of f.P) {
