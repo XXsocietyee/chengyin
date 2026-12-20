@@ -27,7 +27,7 @@
   font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;                           /* 原型 .5px @12.5px */
+  letter-spacing: calc(var(--cy-type-label) * .04);                           /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
   margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
 }
@@ -35,7 +35,7 @@
   font-size: var(--cy-type-sheet-title);           /* 原型 .gk--full>.gk__t 22px */
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;                         /* 原型 -.11px @22px */
+  letter-spacing: calc(var(--cy-type-sheet-title) * -.005);                         /* 原型 -.11px @22px */
   padding: 0 58rpx 35rpx 0;                        /* ds-ok 原型 0 30px 18px 0 */
   margin-bottom: auto;
 }
@@ -98,13 +98,13 @@
 .bl__btns--off .bl__btn--press { transform: none; }
 .bl--rm .bl__btn, .bl--rm .bl__btn--press { transition: none; transform: none; }
 /* 三角用边框画:字符箭头是伪图标(全站图标门禁)。大小照 17px 字形(原型截图里约 13×14px) */
-.bl__tri { width: 0; height: 0; }
+.bl__tri { width: 0; height: 0; --c: var(--gk-ink, var(--pk-embed-ink, var(--ink))); }   /* Skyline 不认 currentColor(skyline/wxss.html):三角直接取方向键的字色 */
 .bl__tri--l, .bl__tri--r { border-top: 14rpx solid transparent; border-bottom: 14rpx solid transparent; } /* ds-ok 字形 ◀ ▶ */
-.bl__tri--l { border-right: 24rpx solid currentColor; }   /* ds-ok */
-.bl__tri--r { border-left: 24rpx solid currentColor; }    /* ds-ok */
+.bl__tri--l { border-right: 24rpx solid var(--c); }   /* ds-ok */
+.bl__tri--r { border-left: 24rpx solid var(--c); }    /* ds-ok */
 .bl__tri--u, .bl__tri--d { border-left: 14rpx solid transparent; border-right: 14rpx solid transparent; } /* ds-ok 字形 ▲ ▼ */
-.bl__tri--u { border-bottom: 24rpx solid currentColor; }  /* ds-ok */
-.bl__tri--d { border-top: 24rpx solid currentColor; }     /* ds-ok */
+.bl__tri--u { border-bottom: 24rpx solid var(--c); }  /* ds-ok */
+.bl__tri--d { border-top: 24rpx solid var(--c); }     /* ds-ok */
 
 /* 主按钮跟在方向键后面顺排(不压在方向键上);跑起来让位给方向键。
    仍是全玩法共用的那一颗 .g-btn,样子照原型 .sbtn2.pri:50px 高整宽胶囊、高亮底 + 底色字(与倒计时同一颗) */
@@ -187,3 +187,5 @@
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .bl__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+/* Skyline 的 animation-fill-mode 一律按 forwards(官方 skyline/wxss.html),入场终态会压住 --fade 淡出;Skyline 下结果行不播入场 */
+.is-sky .bl__res.pk-in { animation: none; }

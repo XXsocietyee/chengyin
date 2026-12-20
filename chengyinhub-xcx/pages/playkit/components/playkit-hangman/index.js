@@ -218,7 +218,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT); } },
+  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); }, detached() { clearCooldown(this); this._clearPop(); clearTimeout(this._wonT); clearTimeout(this._errT1); clearTimeout(this._errT2); clearTimeout(this._shakeT); } },
   methods: {
     /** 玩家又动手了:判错那一块收掉 */
     /** 1219 R6 BUG-8:判错那一块(✗ + 回复 + 清空重填)在时推卡底进可见范围;同一次判错同一句只推一回 */

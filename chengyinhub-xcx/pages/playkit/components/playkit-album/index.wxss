@@ -28,3 +28,6 @@
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
+/* Skyline 官方属性表没有 aspect-ratio(skyline/wxss.html)→ 照片框高度会塌成 0;改用宽度百分比的下内距撑 3:4,图绝对铺满。WebView 不挂 is-sky */
+.is-sky .al { position: relative; padding-bottom: 133.333%; }
+.is-sky .al__img { position: absolute; left: 0; top: 0; }

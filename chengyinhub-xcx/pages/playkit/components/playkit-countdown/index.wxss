@@ -28,7 +28,7 @@
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;                  /* 原型 .5px @12.5px */
+  letter-spacing: calc(var(--cy-type-label) * .04);                  /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--sub));
   margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
@@ -37,7 +37,7 @@
   font-size: var(--cy-type-sheet-title); /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;
+  letter-spacing: calc(var(--cy-type-sheet-title) * -.005);
   color: var(--gk-ink, var(--ink));
   margin-bottom: auto;
   padding: 0 58rpx 35rpx 0;               /* ds-ok 原型 0 30px 18px 0 */
@@ -139,3 +139,5 @@
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .oc__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+/* Skyline 的 animation-fill-mode 一律按 forwards(官方 skyline/wxss.html),入场终态会压住 --fade 淡出;Skyline 下结果行不播入场 */
+.is-sky .oc__res.pk-in { animation: none; }

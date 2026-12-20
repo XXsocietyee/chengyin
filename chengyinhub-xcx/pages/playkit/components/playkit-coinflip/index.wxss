@@ -104,7 +104,7 @@
   font-size: var(--cy-type-display);
   font-weight: 900;
   line-height: 1.25;
-  letter-spacing: -.01em;
+  letter-spacing: calc(var(--cy-type-display) * -.01);
   transition: transform .5s cubic-bezier(.2, 1.2, .3, 1), opacity .5s cubic-bezier(.2, 1.2, .3, 1);   /* 原型 d3-pop */
 }
 .cf--land .cf__big { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */
@@ -120,3 +120,6 @@
 
 /* 点硬币也抛:按下只减淡一点,不动别的 */
 .cf--press { opacity: .96; }
+/* Skyline(官方 skyline/wxss.html):背景不支持多层、不支持多个 box-shadow 叠加 → 静态银币只留一层线性渐变,收起绿圈只留实线那一圈。WebView 不挂 is-sky */
+.is-sky .cf__disc { background: linear-gradient(150deg, #eef1f4, #949ba6 55%, #dadee4); }
+.is-sky.cf::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }
