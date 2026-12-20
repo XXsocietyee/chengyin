@@ -280,7 +280,7 @@ function methods() {
      *  玩法过关那一下(onAdvancedReady):一次就过(attempts ≤ 1、没有判错重来、没用提示)记进本局存档 firsts,重进还在 */
     _noteFirstTry(node) {
       const k = this._kit() || {};
-      if (Number(k.attempts) > 1 || k.failureSeq > 0 || (node.usedHints || []).length) return;
+      if (k.type === 'branch' || k.skipped === true || Number(k.attempts) > 1 || k.failureSeq > 0 || (node.usedHints || []).length) return;   // z25:分支是选剧情不是答题(选错走纠正段也不算判错),跳过放行的也不算
       const scope = this._runSessionScope(), f = storyResume.read(scope).firsts || [], id = String(node.nodeId);
       if (f.indexOf(id) < 0) storyResume.patch(scope, { firsts: f.concat(id) });
     },

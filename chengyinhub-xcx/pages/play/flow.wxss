@@ -6,6 +6,10 @@
 .flow-needle__tip{ margin-top:6rpx; width:0; height:0; border-style:solid; border-width:0 10rpx 22rpx; border-color:transparent transparent var(--lk-a, var(--cy-color-brand)); }
 .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
 .compass__dial.is-here .compass__n, .compass__dial.is-here .compass__dot{ opacity:0; }
+/* z25 R5 V15:到站后表盘只剩一块底色(浅色外观上像空圈),中间补一枚勾 */
+.compass__ok{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; align-items:center; justify-content:center; color:var(--lk-on-a, #0B0B0C); } /* ds-ok 同出发按钮字色回落 */
+/* 原型外观的玻璃底(.chfull.is-proto .compass__dial,权重更高)把到站底色盖掉了 → 到站时同样换成强调色 */
+.chfull.is-proto .compass__dial.is-here, .play.look--paper.look-palette--red .chfull.is-proto .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
 .compass__dist.flow-here{ color:var(--lk-a, var(--cy-color-brand)); font-weight:700; }
 .play--reduced-motion .flow-needle{ transition:none; }
 

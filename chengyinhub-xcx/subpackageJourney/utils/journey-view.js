@@ -97,6 +97,13 @@ function reportView(data) {
   };
   // CG-07-P2-2:结算总览把辅助完成(跳过 / 看过答案)的节点单独数出来,与自己解出的区分开
   view.assistedCount = list(data.nodes).filter(record).filter(node => node.completionMode === 'SKIPPED' || node.completionMode === 'REVEALED').length;
+  // z25 真机:罗盘站点「已经看到它了」是服务端放行的跳过(P-23,记 SKIPPED),整局就成了「辅助完成」,
+  // 玩家只看到这四个字、以为被冤枉。把是哪种辅助、几站写进同一个标签(口径不变,仍以服务端 completionKind 为准)
+  if (data.completionKind === 'ASSISTED_COMPLETION') {
+    const skipped = list(data.nodes).filter(record).filter(node => node.completionMode === 'SKIPPED').length;
+    const revealed = list(data.nodes).filter(record).filter(node => node.completionMode === 'REVEALED').length;
+    view.result += (skipped ? ' · ' + skipped + ' 站跳过' : '') + (revealed ? ' · ' + revealed + ' 站看过答案' : '');
+  }
   // CG-ALL-11:桌面完成 / 替代站开局的局,结算总览标出来;正常开局(null)不出
   view.startModeText = RUN_START_MODE_LABEL[data.runStartMode] || '';
   view.photoUrls = view.nodes.map(node => node.photoUrl).filter(Boolean);

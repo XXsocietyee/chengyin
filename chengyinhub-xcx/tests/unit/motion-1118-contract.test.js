@@ -339,7 +339,7 @@ test('motion-1118 ⑤:路线详情头图与票卡封面——占位色先于照�
   assert.match(css, /\.topic \.det1\.dt \.bgt-swiper \{ position: absolute;/)
   assert.match(css, /\.topic--reduced \.cy-img-fade \{ transition: none; \}/)
   const sw = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.wxml'), 'utf8')
-  assert.match(sw, /<view class="wc__im cy-img-ph" wx:if="\{\{item\.wImg\}\}"><image [^>]*class="cy-img-fade \{\{imgOn\[item\.wKey\]/)
+  assert.match(sw, /<view class="wc__im cy-img-ph" wx:if="\{\{item\.wImg(?: && !imgBad\[item\.wKey\])?\}\}"><image [^>]*class="cy-img-fade \{\{imgOn\[item\.wKey\]/)
   const scss = fs.readFileSync(path.join(ROOT, 'subpackageMember/signup/index.wxss'), 'utf8')
   assert.match(scss, /\.wc__im \{ position: absolute;[^}]*top: 288rpx; bottom: 27rpx;/, '封面框定位与卡同体,随卡一起滑入')
   assert.match(scss, /\.signup--reduced \.cy-img-fade \{ transition: none; \}/)

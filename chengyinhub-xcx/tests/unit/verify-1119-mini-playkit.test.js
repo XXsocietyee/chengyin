@@ -63,7 +63,7 @@ test('CG-07-P2-2 结算总览单独数出辅助完成(跳过 / 看过答案)的�
   const v = require('../../subpackageJourney/utils/journey-view.js')
   const r = v.reportView({ runState: 'COMPLETED', completionKind: 'ASSISTED_COMPLETION', completedNodes: 3, totalNodes: 3,
     nodes: [{ nodeId: 1, completionMode: 'SKIPPED' }, { nodeId: 2, completionMode: 'REVEALED' }, { nodeId: 3, completionMode: 'SOLVED' }] })
-  assert.equal(r.result, '辅助完成')
+  assert.equal(r.result, '辅助完成 · 1 站跳过 · 1 站看过答案')   // z25:写明是哪种辅助、几站
   assert.equal(r.assistedCount, 2)
   assert.deepEqual(r.nodes.map((n) => n.mode), ['已跳过', '看过答案', ''])
   assert.equal(v.reportView({ runState: 'COMPLETED', completionKind: 'LEGITIMATE_COMPLETION' }).assistedCount, 0)

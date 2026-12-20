@@ -27,7 +27,7 @@ test('P7 辅助完成与已结束分开；名次只用服务端 rank，口径为
     completedNodes: 2, totalNodes: 0, elapsedSeconds: 3725, score: { state: 'SCORED', score: 410, penalties: 190 },
     rank: { scope: 'quest', scopeId: 3, qualified: true, rank: 2, score: 2 },
     nodes: [{ nodeId: 1, name: 'A', completionMode: 'SKIPPED', scored: true, score: 0 }, { nodeId: 2, name: 'B', scored: false, score: null }] });
-  assert.equal(r.result, '辅助完成');
+  assert.equal(r.result, '辅助完成 · 1 站跳过');   // z25:写明是哪种辅助、几站
   assert.equal(r.win, false);
   assert.equal(r.nodesText, '2/?');
   assert.equal(r.elapsedText, '1:02:05');

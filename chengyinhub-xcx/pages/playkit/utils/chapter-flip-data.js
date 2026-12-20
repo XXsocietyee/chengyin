@@ -164,6 +164,11 @@ function finaleCover(topicCover, b, list, nodes) {
     .concat((nodes || []).map((n) => firstImg(n && n.imgUrl)));
   return pick.find(Boolean) || '';
 }
+/** z25 冒牌货:封面图加载失败时纪念卡依次换下一张(章封面 / 站点图),不直接落成黑卡 */
+function finaleCovers(topicCover, b, list, nodes) {
+  const pick = [firstImg(topicCover), b && b.cover].concat((list || []).slice().reverse().map((c) => firstImg(c && c.cover)), (nodes || []).map((n) => firstImg(n && n.imgUrl)));
+  return pick.filter((u, i) => u && pick.indexOf(u) === i).slice(1, 6);
+}
 
 function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, minutes, right, ending, take, mark, doneCount, elapsed, score, puzzle, date, companion, line, note, achievements, keeps, collection, bars }) {
   const list = (cards || []).filter((c) => c && !c.opening);
@@ -184,6 +189,7 @@ function buildFinale({ cards, nodes, topicCover, topicName, topicId, city, km, m
   const day = d.getFullYear() + '.' + pad2(d.getMonth() + 1) + '.' + pad2(d.getDate()), at = asText(city);
   const card = {
     cover: finaleCover(topicCover, b, list, nodes),
+    covers: finaleCovers(topicCover, b, list, nodes),
     kicker: at ? at + ' · ' + day : day,
     ending: asText(ending).replace(/^结局\s*·\s*/, '') || '完成',
     take: asText(take) || '收下《' + (topicName || '主题通关') + '》的纪念',
