@@ -122,7 +122,9 @@ public class ContentSafetyGateImpl implements IContentSafetyGate {
             return unsure(req, pre, "DETECT_DISABLED", "NORMAL");
         }
 
-        // 6) 纯文本通过(或无内容)→ PASS
+        // 6) 纯文本通过(或无内容)→ PASS。留一行记录:HOLD/BLOCK 本就有日志,PASS 原来没有,公开内容无从追溯。
+        logger.info("UGC门禁 PASS contentType={} id={} textChecked={}", req.getContentType(), req.getContentId(),
+                hasText && enabled);
         return SafetyDecision.pass();
     }
 

@@ -90,6 +90,50 @@ class ContentSafetyRecheckServiceImplTest {
         return dto.getValue();
     }
 
+    /**
+     * routes16 P1(合规):复检拿旧文本判 PASS 时,作者已把内容改写(refreshIfPending 换了文本)。
+     * 这次 PASS 不能去批准审核单 —— 那会把没检测过的新内容公开。本行留 pending,下一轮检新内容。
+     */
+    @Test
+    void passOnTextThatWasRewrittenMeanwhileDoesNotPublish() {
+        ContentSafetyRecheck stale = row(AuditTask.BIZ_COMMUNITY_POST, "旧的正常文本", 1, 0);
+        when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(stale));
+        when(wx.checkText("旧的正常文本", "openid-author")).thenReturn(null);
+        ContentSafetyRecheck fresh = row(AuditTask.BIZ_COMMUNITY_POST, "特3456书yuuo莞6543李zxcz蒜7782法fgnv级", 0, 0);
+        when(mapper.selectRecheckById(55L)).thenReturn(fresh);
+
+        service.runDue();
+
+        verify(audits, never()).review(anyLong(), anyLong(), any());
+        verify(mapper, never()).finish(anyLong(), anyInt(), anyInt(), any(), any());
+    }
+
+    @Test
+    void unchangedRowStillPublishesAfterTheReRead() {
+        ContentSafetyRecheck same = row(AuditTask.BIZ_COMMUNITY_POST, "ok", 1, 0);
+        when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(same));
+        when(wx.checkText("ok", "openid-author")).thenReturn(null);
+        when(mapper.selectRecheckById(55L)).thenReturn(row(AuditTask.BIZ_COMMUNITY_POST, "ok", 1, 0));
+
+        service.runDue();
+
+        assertEquals(AuditTask.STATUS_APPROVED, reviewed().getStatus());
+    }
+
+    @Test
+    void refreshIfPendingOnlyRewritesAnExistingRowAndNeverCreatesOne() {
+        ContentSafetyRecheck open = row(AuditTask.BIZ_COMMUNITY_POST, "旧", 2, 1);
+        when(mapper.selectPendingByBiz(AuditTask.BIZ_COMMUNITY_POST, 31L)).thenReturn(open);
+        when(mapper.refreshPending(eq(55L), eq(7L), eq("新"), isNull(), eq(1), any())).thenReturn(1);
+
+        assertTrue(service.refreshIfPending(AuditTask.BIZ_COMMUNITY_POST, 31L, 7L, "新", Collections.emptyList()));
+        verify(mapper).refreshPending(eq(55L), eq(7L), eq("新"), isNull(), eq(1), any());
+
+        when(mapper.selectPendingByBiz(AuditTask.BIZ_COMMUNITY_POST, 32L)).thenReturn(null);
+        assertFalse(service.refreshIfPending(AuditTask.BIZ_COMMUNITY_POST, 32L, 7L, "新", Collections.emptyList()));
+        verify(mapper, never()).insertRecheck(any());
+    }
+
     @Test
     void passingRecheckPublishesThroughTheExistingReviewPathAsSystem() {
         when(mapper.selectDue(any(), anyInt())).thenReturn(Collections.singletonList(row(AuditTask.BIZ_TOPIC, "ok", 2, 0)));

@@ -32,6 +32,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         ORDER BY id DESC LIMIT 1
     </select>
 
+    <select id="selectRecheckById" resultMap="RecheckResult">
+        SELECT <include refid="cols"/> FROM content_safety_recheck WHERE id = #{id}
+    </select>
+
     <insert id="insertRecheck" parameterType="com.chengyinhub.business.domain.ContentSafetyRecheck"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO content_safety_recheck

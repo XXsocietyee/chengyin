@@ -15,6 +15,7 @@ import com.chengyinhub.business.service.ICommunityPostService;
 import com.chengyinhub.business.service.ICommunityMediaReceiptService;
 import com.chengyinhub.business.service.IContentSafetyGate;
 import com.chengyinhub.business.service.IWxContentSecurityService;
+import com.chengyinhub.business.service.IContentSafetyRecheckService;
 import com.chengyinhub.business.service.support.CommunityPostLifecyclePolicy;
 import com.chengyinhub.business.service.support.CommunityReportPolicy;
 import com.chengyinhub.common.exception.ServiceException;
@@ -77,6 +78,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
     private final CommunityTrustService communityTrustService;
     private final ICommunityMediaReceiptService mediaReceiptService;
     private ObjectProvider<IWxContentSecurityService> wxContentSecurityProvider;
+    private IContentSafetyRecheckService recheckService;
     private ObjectProvider<com.chengyinhub.business.service.IImService> imServiceProvider;
     /** 申诉处理时限：与举报首响 SLA 同口径，标准 24 小时；紧急原因(CommunityReportPolicy)15 分钟。 */
     private static final long APPEAL_STANDARD_DUE_MINUTES = 24 * 60L;
@@ -91,6 +93,28 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         this.auditTaskService = auditTaskService;
         this.communityTrustService = communityTrustService;
         this.mediaReceiptService = mediaReceiptService;
+    }
+
+    /** 门禁 HOLD 后的自动复检队列;可选注入,老测试直接 new 时为空。 */
+    @Autowired(required = false)
+    public void setRecheckService(IContentSafetyRecheckService recheckService) {
+        this.recheckService = recheckService;
+    }
+
+    private static String postSafetyText(CommunityPost post) {
+        return ((post.getTitle() == null ? "" : post.getTitle() + "\n")
+                + (post.getBody() == null ? "" : post.getBody())).trim();
+    }
+
+    /** 帖文在待复检期间被改写:把待复检行换成新内容,复检检的必须是将要公开的那一版。 */
+    private void refreshPendingRecheck(Long postId, Long memberId, String text, List<Map<String, Object>> mediaRows) {
+        if (recheckService == null) return;
+        List<String> mediaUrls = new ArrayList<>();
+        for (Map<String, Object> row : mediaForRead(mediaRows)) {
+            Object url = value(row, "derived_object_key");
+            if (url != null && !blank(url.toString())) mediaUrls.add(url.toString());
+        }
+        recheckService.refreshIfPending(AuditTask.BIZ_COMMUNITY_POST, postId, memberId, text, mediaUrls);
     }
 
     /** 图片异步机审(WxContentSecurityServiceImpl 反向依赖本服务,setter 注入 ObjectProvider 懒取破环)。 */
@@ -284,10 +308,29 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
             outbox(postId, "POST_EDITED", payload("version", expectedVersion + 1), now);
             return detail(memberId, postId);
         }
+        boolean toChecking = CommunityPost.LIFECYCLE_CHECKING.equals(decision.getLifecycle());
+        if (toChecking) {
+            // routes16 P1(合规):待审/限流/隐藏中的帖文改写后同样要先过同步机审。原来这条路不送检,
+            // 而且门禁 HOLD 时进队的自动复检行还留着改写前的旧文本 —— 复检拿旧文本判 PASS,
+            // 就经审核口把改写后的新正文自动发布(全程没有一次针对新正文的 msgSecCheck)。
+            // 这里只要文本裁决:contentId 置空,门禁不建单、不进队;命中 → 整次编辑回滚,原帖照旧。
+            // 不命中/审不了 → 照旧转 CHECKING 待审(fail-closed,不在这里直接公开)。
+            PublishSafetyRequest textOnly = new PublishSafetyRequest();
+            textOnly.setContentType(AuditTask.BIZ_COMMUNITY_POST);
+            textOnly.setMemberId(memberId);
+            textOnly.setOpenid(mapper.selectMemberWxOpenId(memberId));
+            textOnly.setText(postSafetyText(replacement));
+            textOnly.setMediaUrls(Collections.<String>emptyList());
+            textOnly.setReviewMode(PublishSafetyRequest.ReviewMode.PRE_REVIEW.name());
+            SafetyDecision textDecision = safetyGate.decide(textOnly);
+            if (textDecision == null || textDecision.isBlock()) {
+                throw error("内容未通过安全检查，请修改后重试", 400);
+            }
+        }
         if (mapper.updateContentCas(replacement, expectedVersion, decision.getLifecycle(), now) != 1) stale();
         replaceRelations(replacement, request, now);
         mapper.upsertSearchDocument(postId, "HIDDEN", now);
-        if (CommunityPost.LIFECYCLE_CHECKING.equals(decision.getLifecycle())) {
+        if (toChecking) {
             replacement.setVersion(decision.getVersion());
             replacement.setLifecycle(decision.getLifecycle());
             Map<String, Object> snapshot = new LinkedHashMap<>();
@@ -295,6 +338,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
             snapshot.put("media", mapper.selectMediaForSafety(postId));
             auditTaskService.submitSafetyHold(AuditTask.BIZ_COMMUNITY_POST, postId, memberId,
                     "EDIT_REVIEW", auditSnapshotForRead(json(snapshot)));
+            refreshPendingRecheck(postId, memberId, postSafetyText(replacement), mapper.selectMediaForSafety(postId));
         }
         outbox(postId, "POST_EDITED", payload("version", expectedVersion + 1), now);
         return detail(memberId, postId);

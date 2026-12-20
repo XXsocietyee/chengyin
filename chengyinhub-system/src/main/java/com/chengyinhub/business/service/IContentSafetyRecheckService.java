@@ -31,6 +31,13 @@ public interface IContentSafetyRecheckService {
     /** 按门禁请求进队:先审 + 结构化商业字段 = 业务审批仍需人工。 */
     void enqueue(PublishSafetyRequest request, Long contentId);
 
+    /**
+     * 内容还在待复检时被作者改写:只把已有的待复检行换成最新文本/图片(次数清零、立即可跑),不新建行。
+     * 不刷新的话,复检会拿改写前的旧文本判 PASS,再经审核口把改写后的、没检测过的新内容自动发布。
+     * @return true = 有待复检行且已刷新
+     */
+    boolean refreshIfPending(String bizType, Long bizId, Long memberId, String text, List<String> mediaUrls);
+
     /** 定时任务入口:处理到期行,单轮有上限。返回本轮处理行数。 */
     int runDue();
 }
