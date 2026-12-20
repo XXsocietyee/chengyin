@@ -23,7 +23,7 @@
   gap: var(--cy-space-4);
   color: var(--cy-text-title);
   font-size: var(--cy-font-body);
-  letter-spacing: .04em;
+  letter-spacing: calc(var(--cy-font-body) * .04);
 }
 .lm__spinner {
   width: 64rpx;

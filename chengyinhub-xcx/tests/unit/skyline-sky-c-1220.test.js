@@ -1,0 +1,38 @@
+'use strict';
+// sky-r2 sky-c(components/cy/**):pages/play 切 Skyline 时共用组件的改法,WebView 看起来不变。
+// 官方:https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html(mask-image 单张;无 em;overflow 只能 hidden/visible,滚动只能 scroll-view)
+// 实测(docs/delivery/skyline-evidence/sky-c-1220-probe.md):Skyline 上元素自己只要带 animation-* 声明 mask 就失效成实心方块;
+// app.wxss 的 prefers-reduced-motion 块在 Skyline 上无条件生效,给每个 view 写 animation-duration —— 所以取形挪到 ::before(view 选择器不命中伪元素)。
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '../..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const rule = (css, sel) => { const i = css.indexOf(sel + ' {'); assert.ok(i >= 0, sel); return css.slice(i, css.indexOf('}', i)); };
+
+test('cy-icon:遮罩与取色在 .cyi::before 上,.cyi 自己不带 mask(否则 Skyline 上被全局 animation-duration 打成方块)', () => {
+  const css = read('components/cy/icon/index.wxss').replace(/\/\*[\s\S]*?\*\//g, '');
+  const host = rule(css, '.cyi');
+  assert.doesNotMatch(host, /mask|background-color/);
+  const before = rule(css, '.cyi::before');
+  assert.match(before, /content: "";/);
+  assert.match(before, /display: block; width: 100%; height: 100%;/);
+  assert.match(before, /background-color: currentColor;/);
+  // Skyline 读不带前缀的展开属性(官方表只有 mask-image 等,无简写);WebView 读 -webkit-mask 简写,四项同值
+  assert.match(before, /-webkit-mask: var\(--cyi-m\) center \/ contain no-repeat;/);
+  assert.match(before, /mask-image: var\(--cyi-m\); mask-repeat: no-repeat; mask-position: center; mask-size: contain;/);
+});
+
+test('cy-sheet 正文:滚动只交给 scroll-view,样式里不再写 overflow-y:auto', () => {
+  const css = read('components/cy/sheet/index.wxss');
+  assert.doesNotMatch(css, /overflow-y\s*:\s*auto/);
+  assert.match(read('components/cy/sheet/index.wxml'), /<scroll-view class="sh__body" scroll-y\b[^>]*type="list"/);
+});
+
+test('loading-mask 字距:em 换成按本规则字号折算(Skyline 无 em)', () => {
+  const css = read('components/cy/loading-mask/index.wxss');
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /\d(?:\.\d+)?em\b/);
+  assert.match(css, /font-size: var\(--cy-font-body\);\n  letter-spacing: calc\(var\(--cy-font-body\) \* \.04\);/);
+});
