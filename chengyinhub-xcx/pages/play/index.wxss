@@ -711,10 +711,10 @@ page { background: var(--cy-color-bg-page); }
 .finish-route-recommendation__action{ flex:none; min-height:88rpx; display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:var(--cy-space-1); color:var(--cy-color-text-primary); font-size:var(--cy-type-caption); font-weight:650; }
 
 /* 完成卡照片邮票行(finsheet 内;类名沿用 finish-stamps,与合同/master 同名) */
-.finish-stamps{ width:100%; box-sizing:border-box; padding:0 var(--cy-space-3) var(--cy-space-3-5); white-space:nowrap; }
+.finish-stamps{ width:100%; box-sizing:border-box; padding:0 var(--cy-space-3) var(--cy-space-3-5); white-space:nowrap; display:flex; flex-direction:row; align-items:flex-start; } /* Skyline 横向 scroll-view:enable-flex + row(scroll-view 文档);inline-block 只在 text 里可用(skyline/wxss) */
 .finish-photos-title{ margin:var(--cy-space-4) var(--cy-space-3) var(--cy-space-2); font-size:var(--cy-type-caption);
   font-weight:700; color:var(--cy-color-text-secondary); }
-.finish-stamp{ position:relative; display:inline-block; width:136rpx; height:136rpx; margin-right:16rpx; overflow:hidden; border:1rpx solid var(--cy-color-play-line); border-radius:28rpx; background:var(--cy-color-bg-surface-subtle); } /* ds-ok master 邮票行原样搬入 */
+.finish-stamp{ position:relative; display:block; flex-shrink:0; width:136rpx; height:136rpx; margin-right:16rpx; overflow:hidden; border:1rpx solid var(--cy-color-play-line); border-radius:28rpx; background:var(--cy-color-bg-surface-subtle); } /* ds-ok master 邮票行原样搬入 */
 .finish-stamp image{ width:100%; height:100%; }
 .finish-stamp__mark{ position:absolute; right:8rpx; bottom:8rpx; width:40rpx; height:40rpx; display:flex; align-items:center; justify-content:center; color:var(--cy-color-action-primary-fg); background:var(--cy-color-action-primary-bg); border-radius:var(--cy-radius-pill); }
 .finish-journal-entry{ margin:var(--cy-space-3) var(--cy-space-3) 0; padding:var(--cy-space-3); display:flex; align-items:center;
@@ -2530,9 +2530,10 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--go .ch-cin__hide,
 .chfull.ch-cin--go .ch-route,
 .chfull.ch-cin--go .chfull__runfoot { opacity: 1; transform: none; transition: opacity 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.16s + var(--cin-i, 8) * 0.04s), transform 1s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.16s + var(--cin-i, 8) * 0.04s); }
-.chfull.ch-cin--arm .ch-cin__in,
-.chfull.ch-cin--on .ch-cin__in,
-.chfull.ch-cin--go .ch-cin__in { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
+.chfull.ch-cin--arm .ch-li,
+.chfull.ch-cin--on .ch-li,
+.chfull.ch-cin--go .ch-li { transition: transform 1.25s cubic-bezier(0.65, 0, 0.2, 1); }
+.chfull.ch-cin .ch-li { transform: translateY(var(--ch-shift)); } /* Skyline:正文每行是 scroll-view type="list" 的直接子节点;整块位移由每行一起带 */
 .chfull.ch-cin .ch-cin__keep { opacity: 1; transform: none; filter: none; transition: none; }
 .chfull.ch-cin .chh { opacity: 0; transform: translateY(19rpx); transition: none; }
 .chfull.ch-cin--arm .chh,
@@ -2549,7 +2550,7 @@ page { background: var(--cy-color-bg-page); }
 .chfull.ch-cin--go .fx-story__hd { opacity: 1; transition: opacity 0.9s 0.45s; }
 .rd-back.is-cin { opacity: 0; transition: none; }
 .rd-back.is-cin-go { opacity: 1; transition: opacity 0.9s 0.45s, transform .12s; }
-.play--reduced-motion .chfull.ch-cin .ch-cin__in,
+.play--reduced-motion .chfull.ch-cin .ch-li,
 .play--reduced-motion .chfull.ch-cin .ch-cin__hide,
 .play--reduced-motion .chfull.ch-cin .ch-route,
 .play--reduced-motion .chfull.ch-cin .chfull__runfoot,

@@ -184,7 +184,7 @@ const PLAY_STORY_CARD = Object.freeze({
 // 接入文档见 components/cy/free-map/DARK_MAP.md。
 const { playerMapStyle, configured: mapStyleConfigured } = require('../../utils/map-style.js');
 const MAP_DARK = playerMapStyle();
-const kitCard = require('./utils/story-kit-card.js');
+const kitCard = require('./utils/story-kit-card.js'); const { alignRows } = require('./utils/story-rows.js');   // Skyline 列表按需渲染:行几何按 id 对回下标
 const storyScene = require('./utils/story-scene.js'); const themeLook = require('./utils/theme-look.js'); const lookFx = require('./utils/look-fx.js'); const protoWorld = require('./utils/proto-world.js'); /* 主题画面风格:风格层粒子 + 转场 + 故事字体 */
 const lifeArchive = require('./utils/life-archive.js');
 const playBoot = require('../../utils/play-boot.js');   // 1.06 分批渲染 / 分包等待 / 体验版自报(放主包,省 pages/play 体积)
@@ -2086,7 +2086,7 @@ Page({
       .select('.st-scroll').boundingClientRect()
       .selectAll('.st-line').boundingClientRect()
       .exec((r) => {
-        const box = r && r[0], list = (r && r[1]) || [];
+        const box = r && r[0], list = alignRows(lines, (r && r[1]) || [], chapterFull);
         if (!box || !list.length) return;
         if (chapterFull !== that.data.chapterFull
           || lines !== (chapterFull ? that.data.chapterParas : that.data.chapStory.lines)

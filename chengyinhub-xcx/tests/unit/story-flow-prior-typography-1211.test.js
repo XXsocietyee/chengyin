@@ -79,8 +79,8 @@ test('显形 / 动效类不并列到前几章:前几章永远落定', () => {
 
 test('WXML:前几章的完成卡 / 图片 / 分割线都包在 .chprior__w 里(同当前章 .chfull__para--wide);外观主题的图用同一个 hero 框', () => {
   const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8')
-  const at = wxml.indexOf('<view class="chprior"')
-  const block = wxml.slice(at, wxml.indexOf('<view class="chprior__cur"', at))
+  const at = wxml.indexOf('<view class="chprior ch-li" list-item')
+  const block = wxml.slice(at, wxml.indexOf('<view class="chprior__cur ch-li"', at))
   assert.match(block, /<view wx:if="\{\{item\.kind !== 'text'\}\}" class="chprior__w \{\{item\.kind === 'image' && lookOn \? 'chprior__w--hero' : ''\}\}">/)
   assert.match(block, /<view wx:if="\{\{item\.kind === 'stopdone'\}\}" class="nxd"/)
   assert.match(block, /class="hero hero--fit"[^>]*><image class="chfull__cover hero__img"/)

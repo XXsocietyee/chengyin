@@ -85,7 +85,7 @@
 
 <!-- qx-b4 §26.1 合作局共享帮助:层级三态(免费 / 消耗积分 / 不可用),已解锁重看不扣;跳过二次确认,不放成功动画 -->
 <!-- a1-v3-21 提示统一是居中弹窗(同 play-help.wxml 的 .phl-pop);内容与行为不变 -->
-<view class="phl-pop" wx:if="{{!!coopHelp}}"><view class="phl-pop-mask" bindtap="closeCoopHelp" catchtouchmove="noop" hover-class="none" aria-role="button" aria-label="关闭提示"></view><scroll-view class="phl-pop__card" scroll-y enhanced show-scrollbar="{{false}}">
+<view class="phl-pop" wx:if="{{!!coopHelp}}"><view class="phl-pop-mask" bindtap="closeCoopHelp" catchtouchmove="noop" hover-class="none" aria-role="button" aria-label="关闭提示"></view><scroll-view class="phl-pop__card" scroll-y enhanced show-scrollbar="{{false}}" type="list">
 <view class="tb-sheet"><view class="tb-close" bindtap="closeCoopHelp" aria-label="关闭面板" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"><cy-icon name="close-sm" size="32" /></view>
 <view class="ch-hd"><text class="ch-title">提示</text><text class="ch-free" wx:if="{{coopHelp.freeText}}">{{coopHelp.freeText}}</text></view>
 <view class="ch-row" wx:for="{{coopHelp.rows}}" wx:key="level"><text class="ch-name">{{item.title}}</text><view class="tb-button tb-button--small {{item.state === 'off' || coopHelp.busyLevel != null ? 'is-busy' : ''}} {{item.state === 'unlocked' ? 'tb-button--muted' : ''}}" data-level="{{item.level}}" bindtap="useCoopHelp" aria-disabled="{{item.state === 'off'}}" aria-busy="{{coopHelp.busyLevel === item.level}}" aria-label="{{item.title}} {{item.actionText}}" hover-class="cy-pressed" hover-stay-time="80" aria-role="button">{{coopHelp.busyLevel === item.level ? '处理中…' : item.actionText}}</view></view>
