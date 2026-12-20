@@ -92,7 +92,9 @@ class E01_06Test {
                 "club_event_notification_campaign", "club_event_notification_delivery", "club_event_notification_outbox")) createTable(migration, table);
         try (java.sql.Connection connection = dataSource.getConnection()) {
             com.chengyinhub.business.it.ItSchema.applyMigrations(connection,
-                    "sql/migration_club_host_reservation_20261109.sql");
+                    "sql/migration_club_host_reservation_20261109.sql",
+                    // OmsTicketMapper 读写 adult_count 等亲子票列（F12）；照生产 migration 叠加，不手写列。
+                    "sql/migration_20261118_family_ticket.sql");
         }
         // This suite requires PROCESS permission so blocked SQL is observed, not inferred from thread timing.
         independent().queryForObject("select count(*) from information_schema.innodb_trx", Integer.class);
