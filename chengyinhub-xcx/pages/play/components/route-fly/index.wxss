@@ -4,6 +4,7 @@
 .m3 { position:absolute; z-index:0; left:0; top:0; right:0; bottom:0; overflow:hidden; perspective:var(--pd, 1266px); perspective-origin:50% 60%; background:#0b1220; } /* ds-ok 原型 vmap.js VMap:MapLibre 视场 36.87° → 透视距离 1.5×屏高(--pd 由 index.js 按屏高写),消失点 = 跟随点 50% 60%;VMPAL.dark.bg */
 .m3--light .m3 { background:#eeeeec; } /* ds-ok 原型 VMPAL.light.bg */
 .m3__cam { position:absolute; left:50%; top:60%; width:0; height:0; transform-style:preserve-3d; transform-origin:0 0; } /* ds-ok 原型 games.css:336 left 50% top 60% */
+.m3--sky .m3__cam, .m3--sky .mk { transition:transform .15s linear; } /* ds-ok Skyline 飞越:逻辑层 150ms 一帧,线性补间 */
 .m3__plane { position:absolute; left:0; top:0; transform-style:preserve-3d; } /* ds-ok 原型定值 */
 .m3__img { position:absolute; left:0; top:0; width:100%; height:100%; } /* ds-ok 原型定值 */
 /* 路线:每段一条,灯亮到哪由 --d(沿线屏素)裁;线宽按 1/s 换算成屏幕上的定宽(原型 MapLibre line-width) */

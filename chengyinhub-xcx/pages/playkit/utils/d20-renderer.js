@@ -76,7 +76,7 @@ const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
 const rgb = (c, a) => 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a == null ? 1 : a) + ')';
 // 慢放(MOTION-GAMES):渲染时钟除以 getApp().globalData.motionScale,整段蓄力 / 掷出 / 落定 / 翻硬币同倍放慢
-const { motionScale } = require('./motion-scale.js');
+const { motionScale, noAnim } = require('./motion-scale.js');
 const clock = () => Date.now() / motionScale();
 const ROLL_MS = 220 * Math.PI;
 const SETTLE_MS = 1150;
@@ -491,11 +491,11 @@ function thudFrames() {
 }
 /** 在组件的画布节点上播一次压扁回弹;基础库没有 this.animate 时返回 false,调用方落回 wxss 的类切换 */
 function playThud(component, selector) {
-  if (!component || typeof component.animate !== 'function') return false;
+  if (!component || noAnim(component)) return false;
   try {
     const t = thudFrames();
     component.animate(selector, t.frames, t.duration, () => {
-      if (typeof component.clearAnimation === 'function') component.clearAnimation(selector, { scale: true });
+      component.clearAnimation(selector, { scale: true });
     });
     return true;
   } catch (error) { return false; }
@@ -509,5 +509,5 @@ module.exports = {
   createD6Renderer, createCoinRenderer, meshD6, meshCoin, orientSolid,
   paletteOf, PALETTE_FIELDS, ROLL_MS,
   /** 时长 × 慢放倍数,给骰子 / 硬币组件的停拍用(组件不另 require motion-scale) */
-  slowMs: (n) => n * motionScale(), SETTLE_MS, COIN_FLIP_MS, thudFrames, playThud,
+  slowMs: (n) => n * motionScale(), SETTLE_MS, COIN_FLIP_MS, thudFrames, playThud, noAnim,
 };

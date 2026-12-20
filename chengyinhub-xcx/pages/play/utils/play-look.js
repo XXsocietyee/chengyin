@@ -316,7 +316,7 @@ function methods() {
     onHeroPicLoad() {
       const box = this.data.heroBox || {};
       if (!box.show || box.on) return;
-      const from = this._heroFrom, still = !!this.data.reducedMotion || !from || !from.width || typeof this.animate !== 'function' || typeof wx === 'undefined' || !wx.createSelectorQuery;
+      const from = this._heroFrom, still = !!this.data.reducedMotion || !from || !from.width || typeof this.animate !== 'function' || this.renderer === 'skyline' || typeof wx === 'undefined' || !wx.createSelectorQuery;
       if (still) { this.setData({ 'heroBox.on': true }); return; }
       wx.createSelectorQuery().select('.lbx__img').boundingClientRect().exec((res) => {
         const to = res && res[0];
@@ -330,7 +330,7 @@ function methods() {
         }));
         this.setData({ 'heroBox.on': true });
         this.animate('.lbx__img', frames, Math.round((last + 1) * 1000 / 60), () => {
-          if (!pageGone(this) && typeof this.clearAnimation === 'function') this.clearAnimation('.lbx__img', { translateX: true, translateY: true, scale: true }, () => {});
+          if (!pageGone(this)) this.clearAnimation('.lbx__img', { translateX: true, translateY: true, scale: true }, () => {});
         });
       });
     },

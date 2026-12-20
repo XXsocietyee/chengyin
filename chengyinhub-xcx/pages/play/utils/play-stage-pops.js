@@ -208,7 +208,7 @@ function methods() {
     _sheetRollInit(node) { return countUp.init(this._sheetRollFacts(node), this.data.reducedMotion === true); },
     _sheetRoll(node) {
       countUp.roll(this, 'sheetShown', this._sheetRollFacts(node), { delay: 260 });
-      entryRhythm.play(this, ['.sheet-name', '.sheet-meta', '.sheet-desc', '.sheet-dist', '.sheet-row'], 120);
+      if (this.renderer !== 'skyline') entryRhythm.play(this, ['.sheet-name', '.sheet-meta', '.sheet-desc', '.sheet-dist', '.sheet-row'], 120);
     },
     _sheetFacts(node) {
       // routes16 五轮(模拟器 末日寒冬 LINEAR):线性路线里还没轮到的站,卡上写「先完成：当前站」+ 去那一站,不给开始玩法

@@ -4,6 +4,7 @@
  *   · 星尘:6–10 颗外观色小点缓缓上飘,每颗 ≤10% 不透明度;
  *   · 光芒(只通关):强调色放射光,极低不透明度,缓慢转。
  * 全部走 this.animate,没有新增 @keyframes;减少动态效果 / 应用内「动态效果」关闭时一概不起。 */
+const { noAnim } = require('../../utils/motion-scale.js');
 const HALO_HALF_MS = 1500;
 const SPARKLES = 8;
 const SPARK_MAX_OPACITY = 0.1;
@@ -25,7 +26,7 @@ function sparkFrames(i) {
 
 /* cx / cy:光晕中心(px)。rays:通关才有放射光。 */
 function start(comp, opts) {
-  if (!comp || comp._gone || comp.data.reducedMotion || typeof comp.animate !== 'function') return;
+  if (!comp || comp._gone || comp.data.reducedMotion || noAnim(comp)) return;
   const o = opts || {};
   const cx = Number(o.cx) || 0, cy = Number(o.cy) || 0;
   const sparks = [];

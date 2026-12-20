@@ -37,8 +37,24 @@ test('WP-C 组件不再用 display:grid / inline-block(Skyline 只有 none / fle
   assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cfs__st \{[^}]*width: calc\(\(100% - 36rpx\) \/ 4\)/);
 });
 
-test('路线飞越:Skyline 下 this.animate 不可用(仅 WebView),与减弱动效同样直接落终帧出卡;开场视频照旧先播', () => {
+test('路线飞越:Skyline 不支持组件 animate(migration/compatibility.html),改每 150ms 写一帧 + CSS transition 补间;开场视频照旧先播', () => {
   const js = read('pages/play/components/route-fly/index.js');
-  assert.match(js, /if \(this\.data\.reducedMotion \|\| this\.renderer === 'skyline'\) \{ this\._litD\(\); this\._render\(this\._tl\.frameAt\(this\._tl\.T_END\)\); return; \}/);
+  assert.match(js, /if \(this\.data\.reducedMotion\) \{ this\._litD\(\); this\._render\(this\._tl\.frameAt\(this\._tl\.T_END\)\); return; \}/);
+  assert.match(js, /this\._anim = !sky && typeof this\.animate === 'function' && this\._animate\(t0\);/);
+  assert.match(js, /setTimeout\(loop, this\._anim \? STATE_MS : sky \? SKY : TICK\)/);
+  assert.match(read('pages/play/components/route-fly/index.wxss'), /\.m3--sky \.m3__cam, \.m3--sky \.mk \{ transition:transform \.15s linear; \}/);
   assert.match(js, /if \(v && v\.srcs && v\.srcs\.length && !\(this\.data\.card && this\.data\.card\.leg\)\) \{ this\._vid = v; this\._vStart\(0\); \}/);
+});
+
+test('pages/play + pages/playkit 每处 animate 调用都先判 Skyline(真机 z23:unimplemented: ComponentInstance#animate 抛错卡死章首)', () => {
+  const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(d + '/' + e.name) : /\.js$/.test(e.name) ? [d + '/' + e.name] : []));
+  const files = walk('pages/play').concat(walk('pages/playkit')).filter((f) => /\b\w+\.animate\(/.test(read(f).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')));
+  assert.ok(files.length >= 10, files.join());
+  // route-fly 的 _animate / _bump 只在 this._anim(非 Skyline 才置真)时走到
+  files.forEach((f) => assert.match(read(f), /renderer [!=]== 'skyline'|noAnim\(/, f));
+  assert.match(read('pages/playkit/utils/motion-scale.js'), /const noAnim = \(c\) => typeof c\.animate !== 'function' \|\| c\.renderer === 'skyline';/);
+  const ms = require(path.join(ROOT, 'pages/playkit/utils/motion-scale.js'));
+  assert.equal(ms.noAnim({ animate() {}, renderer: 'skyline' }), true);
+  assert.equal(ms.noAnim({ animate() {}, renderer: 'webview' }), false);
+  assert.equal(ms.noAnim({}), true);
 });

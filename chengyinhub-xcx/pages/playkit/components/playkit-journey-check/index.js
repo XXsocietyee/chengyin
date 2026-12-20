@@ -10,7 +10,7 @@ const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js')
 const replayMotionBehavior = require('../../behaviors/replay-motion.js');
 const motion = require('../../../../utils/motion.js');
 const judgeHaptic = require('../../utils/judge-haptic.js');
-const { createD20Renderer, PALETTE_FIELDS, playThud, slowMs } = require('../../utils/d20-renderer.js');
+const { createD20Renderer, PALETTE_FIELDS, playThud, slowMs, noAnim } = require('../../utils/d20-renderer.js');
 /* 类数组归一(与 utils/to-list.js 同一份;本组件在单测沙箱里的 require 只放行几个模块) */
 function toList(v) { if (Array.isArray(v)) return v; if (!v || typeof v !== 'object') return []; return Object.keys(v).filter((k) => /^\d+$/.test(k)).map(Number).sort((a, b) => a - b).map((k) => v[k]); }
 // 慢放(MOTION-GAMES):getApp().globalData.motionScale
@@ -220,10 +220,10 @@ Component({
     },
     /** 天然 1:骰子哆嗦一下(原型 .d3-stage.is-fumble .d3-cv);播完把内联样式清掉,不挡下一次落定的压扁回弹 */
     _shudder() {
-      if (typeof this.animate !== 'function') return;
+      if (noAnim(this)) return;
       try {
         this.animate('#jcCanvas', SHUDDER, SHUDDER_MS, () => {
-          if (typeof this.clearAnimation === 'function') this.clearAnimation('#jcCanvas', () => {});
+          this.clearAnimation('#jcCanvas', () => {});
         });
       } catch (error) { /* 动不了就不动:只是演出 */ }
     },
