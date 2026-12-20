@@ -7179,19 +7179,11 @@ Page({
 
   // P-4(V-25):票务页底部「预览」—— 票务页还有没填的,滚到第一项并报还差几项;
   // 都填完就打开剧情预览(原发布确认那一层)。这一步不烧 AI 预检次数,预检在「完成」时跑。
+  // r16 B23:「预览」只是看成品 —— 草稿没填日期 / 发布者实名也能预览;缺项照样进预览的阻断清单,
+  // 「完成」置灰并说出缺什么,实名没填齐时「完成」把人送回实名分区(confirmPublishCheck)。闸只在发布上。
   openStoryPreview() {
     this.syncIdentityReady();
-    const bag = this._buildValidationBag();
-    const errors = bag.errors || {};
-    const missing = this._ticketMissing(bag);
-    this.setData({ ticketMissing: missing });
-    const first = Object.keys(errors).find((key) => ISSUE_PAGE2_ANCHORS.indexOf(this._anchorForErrorKey(key)) >= 0);
-    if (first) {
-      this.focusValidationError({ [first]: errors[first] });
-      cyToast('还有 ' + missing.total + ' 项未填');
-      return;
-    }
-    if (missing.identity) { this._backToIdentity(''); return; }
+    this.setData({ ticketMissing: this._ticketMissing(this._buildValidationBag()) });
     // CU-C-168:这一步没跑内容安全预检,第二个参数照实说(预检在「完成」时才跑)
     this._showPublishCheck([], '内容安全预检还没跑');
   },
