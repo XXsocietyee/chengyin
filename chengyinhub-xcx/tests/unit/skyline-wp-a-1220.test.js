@@ -104,3 +104,10 @@ test('完成卡照片行:横向 scroll-view 按文档 enable-flex + row,邮票�
   assert.match(css, /\.finish-stamps\{[^}]*display:flex; flex-direction:row;/);
   assert.match(css, /\.finish-stamp\{ position:relative; display:block; flex-shrink:0;/);
 });
+
+test('WP-A 样式不用 inset 简写(Skyline 属性表没有 inset:position:fixed 的 .chfull / 弹层幕布会量成 0×0),展开成四边', () => {
+  const files = ['pages/play/index.wxss', 'pages/play/cast-play.wxss', 'pages/play/components/story-sheet/index.wxss', 'pages/play/flow.wxss', 'pages/play/look-tokens.wxss', 'pages/play/play-overlays.wxss', 'pages/play/theme-backpack.wxss', 'pages/play/play-help.wxss', 'pages/play/play-topbar.wxss', 'pages/play/proto-rows.wxss', 'pages/play/cy-back.wxss'];
+  const hits = files.filter((f) => /(^|[{;\s])inset\s*:/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')));
+  assert.deepEqual(hits, []);
+  assert.match(read('pages/play/index.wxss'), /\.chfull\{position:fixed;top:0; right:0; bottom:0; left:0;z-index:106;/);
+});

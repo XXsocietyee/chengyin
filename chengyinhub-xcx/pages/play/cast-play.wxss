@@ -29,7 +29,7 @@
 .castend__tick{ width:36rpx; height:8rpx; border-radius:4rpx; background:var(--cy-color-border-strong); } /* ds-ok 信任勾 18×4px 细条 */
 
 /* —— C 起名 / E1 登场人物:整屏深色,一屏一件事 —— */
-.cstart{ position:fixed; inset:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:calc(var(--cy-space-8) * 2) var(--cy-space-6) calc(env(safe-area-inset-bottom) + var(--cy-space-6)); background:var(--cy-color-bg-page); color:var(--cy-color-text-primary); opacity:0; transition:opacity var(--cy-motion-read-rise, 180ms) var(--cy-ease-out, ease-out); }
+.cstart{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:var(--cy-z-modal); display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box; padding:calc(var(--cy-space-8) * 2) var(--cy-space-6) calc(env(safe-area-inset-bottom) + var(--cy-space-6)); background:var(--cy-color-bg-page); color:var(--cy-color-text-primary); opacity:0; transition:opacity var(--cy-motion-read-rise, 180ms) var(--cy-ease-out, ease-out); }
 .cstart.is-in{ opacity:1; }
 .play--reduced-motion .cstart{ transition:none; opacity:1; }
 .cstart__q{ font-size:var(--cy-type-page-title); font-weight:600; line-height:1.35; }

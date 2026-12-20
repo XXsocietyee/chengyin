@@ -33,7 +33,7 @@ test('版式顺序:地图在最上,然后标题、大数字、成就、城市探
   assert.match(sheet, /wx:if="\{\{reviewElapsed\}\}"[^>]*><text class="fst__v">\{\{reviewElapsed\}\}/, '用时是真读数,没有就整格不出')
   assert.match(sheet, /wx:if="\{\{finishPuzzleCount\}\}"/, '没有解谜题不出解谜分 0')
   assert.match(sheet, /wx:if="\{\{mode != 2 && finishScore > 0\}\}"/, '探索值拿不到不写 0')
-  assert.match(wxss, /\.finsheet\{ position:fixed; inset:0;/, '整屏')
+  assert.match(wxss, /\.finsheet\{ position:fixed; top:0; right:0; bottom:0; left:0;/, '整屏')
   assert.match(wxss, /--cy-color-play-story-page:#000000;/, '深色')
   assert.match(wxss, /\.finsheet \.finsheet__cta\{ position:fixed;/, '按钮固定在底部')
 })

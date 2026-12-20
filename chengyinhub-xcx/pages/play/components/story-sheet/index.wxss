@@ -10,13 +10,13 @@
 
 .sts {
   position: fixed;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   z-index: 320;   /* 高于 play 内各叙事层,低于 cy-qr-voucher(210 以上另算) */
 }
 
 .sts__scrim {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   background: var(--cy-color-overlay);
   opacity: 0;
   animation: sts-dim 360ms cubic-bezier(0.32, 0.72, 0, 1) both;
