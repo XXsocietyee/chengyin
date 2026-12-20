@@ -65,7 +65,7 @@
   background: rgba(0, 0, 0, 0.42);
   border-color: rgba(255, 255, 255, 0.14);
 }
-.nav__back-icon { color: currentColor; }
+.nav__back-icon { color: inherit; }
 /* 中标题:左右留固定 gutter,右侧 action 变宽也不挤偏标题 */
 .nav__title {
   position: absolute;

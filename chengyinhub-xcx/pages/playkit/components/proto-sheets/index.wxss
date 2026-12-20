@@ -32,7 +32,7 @@
 
 /* 这一趟(原型 games.css .rc__*) */
 .rc__score { position: relative; display: flex; align-items: baseline; gap: 15rpx; padding-bottom: 27rpx; margin: 12rpx 0 27rpx; } /* ds-ok 原型 gap 8 / 下 14 / 6px 0 14px */
-.rc__n { font-weight: 800; font-size: 108rpx; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } /* ds-ok 原型 56px */
+.rc__n { font-weight: 800; font-size: 108rpx; line-height: 1; letter-spacing: -2.16rpx; font-variant-numeric: tabular-nums; } /* ds-ok 原型 56px */
 .rc__u { font-weight: 600; font-size: 29rpx; line-height: 1; color: var(--tsh-mute); } /* ds-ok 原型 15px */
 .rc__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 12rpx; border-radius: 6rpx; overflow: hidden; background: rgba(127,127,127,.22); } /* ds-ok 原型 6px */
 .rc__fill { height: 100%; border-radius: 6rpx; background: var(--lk-a, currentColor); } /* ds-ok 原型分数条;12-10 业主:不用彩色渐变,随外观主色 */

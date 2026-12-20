@@ -7,7 +7,7 @@ Component({
     titleAlign: { type: String, value: 'center' },
     back:     { type: Boolean, value: true },
     overlay:  { type: Boolean, value: false },  // hero 详情页首屏透明
-    scrolled: { type: Boolean, value: false },  // 页面 onPageScroll 驱动:滚过 hero → 实底
+    scrolled: { type: Boolean, value: false },  // 宿主按页面滚动驱动:滚过 hero → 实底
     pill:     { type: Boolean, value: false },  // hero 页返回钮套玻璃胶囊(封面大图上可见)
     customBack:{ type: Boolean, value: false }, // 返回逻辑由页面 bind:back 接管(不走组件内建 navigateBack)
     tint:     { type: String, value: '' },      // '' 随主题;'dark'/'light' 强制 nav 文字色(浅/暗 hero 与页面主题解耦)

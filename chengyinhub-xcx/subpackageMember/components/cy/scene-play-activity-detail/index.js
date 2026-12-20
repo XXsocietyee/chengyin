@@ -382,6 +382,7 @@ Component({
     onSignupDisabledTap() {
       if (this.data.canConfirmSignup || this.data.noTicketText || !this.data.tickets.length) return
       this.setData({ ticketsAttention: true })
+      if (this.renderer === 'skyline') return // Skyline 没有全局滚动(官方 best-practice「使用局部滚动」),红线即提示
       const query = this.createSelectorQuery()
       query.select('.ticket-list').boundingClientRect()
       query.selectViewport().scrollOffset()
