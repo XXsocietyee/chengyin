@@ -30,11 +30,14 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.function.Executable;
 import org.mybatis.spring.SqlSessionFactoryBean;
 import org.mybatis.spring.SqlSessionTemplate;
+import org.springframework.aop.framework.ProxyFactory;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -89,13 +92,23 @@ class StudioDirectoryMySqlIT {
         cms = session.getMapper(StudioCmsProjectionMapper.class);
         works = session.getMapper(StudioDirectoryMapper.class);
         var preview = new StudioPreviewService();
-        var projection = new StudioCmsProjectionService(cms, mock(ICmsTopicService.class), mock(ICmsActivityService.class),
-                preview, mock(SettlementDebtLedger.class));
+        var projection = transactional(new StudioCmsProjectionService(cms, mock(ICmsTopicService.class),
+                mock(ICmsActivityService.class), preview, mock(SettlementDebtLedger.class)));
         var channel = mock(StudioChannelService.class);
         when(channel.signingEnabled()).thenReturn(true);
-        directory = new StudioDirectoryService(works, releases, publisher, publicReviews, projection, preview, channel);
+        directory = transactional(new StudioDirectoryService(works, releases, publisher, publicReviews,
+                projection, preview, channel));
         accountSchema();
         privateCmsSchema();
+    }
+
+    // Exercise the real REQUIRED boundary between the directory and CMS, including rollback-only propagation.
+    private <T> T transactional(T target) {
+        var proxy = new ProxyFactory(target);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(tx.getTransactionManager(), new AnnotationTransactionAttributeSource()));
+        @SuppressWarnings("unchecked") T bean = (T) proxy.getProxy();
+        return bean;
     }
 
     private void accountSchema() {
@@ -351,6 +364,18 @@ class StudioDirectoryMySqlIT {
         assertEquals(20, history.items().size());
         assertEquals(2, history.nextBeforeRevision());
         assertEquals(1, directory.history(owner, drafts.getFirst().id(), history.nextBeforeRevision()).items().getFirst().revision());
+        // A row can still pass the SQL joins but fail the strict scene identity check. The other
+        // nineteen cards, pagination and author views must commit normally through both Spring proxies.
+        Draft stale = drafts.getLast();
+        assertEquals(1, db.update("update cms_topic_node set name='changed' where topic_id=?", stale.topicId()));
+        var withoutStale = directory.browse(305, null, region);
+        assertEquals(first.items().subList(1, 20), withoutStale.items());
+        assertEquals(first.nextBeforeId(), withoutStale.nextBeforeId());
+        assertFalse(directory.status(owner, stale.id()).visible());
+        assertFalse(directory.history(owner, stale.id(), null).items().getFirst().visible());
+        assertEquals(1, db.update("update cms_topic_node set name=? where topic_id=?",
+                StudioCmsMetadata.label(1), stale.topicId()));
+        assertEquals(first, directory.browse(305, null, region));
         db.update("update studio_submission set document=? where submission_id=?", "{", drafts.getLast().id().toString());
         var filtered = write(() -> directory.browse(305, null, region));
         assertEquals(19, filtered.items().size());

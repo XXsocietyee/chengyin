@@ -69,19 +69,32 @@ public class StudioCmsProjectionService {
         return checked(owner, key(owner, submission, digest), digest);
     }
 
+    /** A stale card is an ordinary catalog miss, not a rollback of the entire directory page. */
+    @Transactional(readOnly = true)
+    public Projection findVisible(long owner, UUID submission, String digest) {
+        return validated(projections.read(owner, key(owner, submission, digest), digest));
+    }
+
     private Projection checked(long owner, String id, String digest) {
         var rows = projections.read(owner, id, digest);
         if (rows == null || rows.isEmpty()) throw unavailable();
+        Projection result = validated(rows);
+        if (result == null) throw changed();
+        return result;
+    }
+
+    private static Projection validated(List<StudioCmsProjectionMapper.Row> rows) {
+        if (rows == null || rows.isEmpty()) return null;
         var first = rows.get(0);
         if (rows.size() > 128 || first.sceneCount() != rows.size()
-                || first.topicId() <= 0 || first.activityId() <= 0) throw changed();
+                || first.topicId() <= 0 || first.activityId() <= 0) return null;
         var nodes = new ArrayList<Long>(rows.size());
         var seen = new HashSet<Long>();
         for (var row : rows) {
             if (row.topicId() != first.topicId() || row.activityId() != first.activityId()
                     || row.sceneCount() != rows.size() || row.sceneNo() != nodes.size() + 1
                     || !StudioCmsMetadata.label(row.sceneNo()).equals(row.nodeName())
-                    || row.nodeId() <= 0 || !seen.add(row.nodeId())) throw changed();
+                    || row.nodeId() <= 0 || !seen.add(row.nodeId())) return null;
             nodes.add(row.nodeId());
         }
         return new Projection(first.topicId(), first.activityId(), nodes);

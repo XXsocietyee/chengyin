@@ -272,6 +272,22 @@ class StudioLoginHttpIT {
         assertFalse(joined.hasNonNull("code"));
         assertEquals(2, get(status, captain).path("count").asInt());
         assertEquals(2, post(crew + "join", partner, invite, 200).path("count").asInt());
+        String im = "/api/im/";
+        var summary = get(im + "ingame/summary?scope=team&team_id=" + team, partner);
+        assertEquals(conversation, summary.path("conversationId").asLong());
+        assertEquals("team_" + team, summary.path("bizKey").asText());
+        var resolved = form(im + "ingame/resolve", partner, "scope=team&team_id=" + team, 200);
+        assertEquals(conversation, resolved.path("conversationId").asLong());
+        String target = "conversation_id=" + conversation;
+        String note = target + "&msg_type=1&content=blue+bridge&client_message_id=" + UUID.randomUUID();
+        long messageId = form(im + "send", captain, note, 200).path("id").asLong();
+        assertTrue(messageId > 0);
+        assertEquals(messageId, form(im + "send", captain, note, 200).path("id").asLong());
+        var history = form(im + "messages", partner, target, 200).path("list");
+        assertTrue(history.isArray());
+        assertEquals(1, history.findValues("id").stream().filter(v -> v.asLong() == messageId).count());
+        assertTrue(history.findValuesAsText("content").contains("blue bridge"));
+
 
         // Short rehearsal using two original scenes from the same import users receive.
         JsonNode source;
@@ -362,11 +378,19 @@ class StudioLoginHttpIT {
         assertTrue(post(crew + "leave", partner, Map.of("teamId", team), 200).path("left").asBoolean());
         request(HttpMethod.GET, state, partner, null, null, 404);
         request(HttpMethod.GET, pair + a, partner, null, null, 404);
+        assertFalse(get(im + "ingame/summary?scope=team&team_id=" + team, partner).path("exists").asBoolean(true));
+        form(im + "ingame/resolve", partner, "scope=team&team_id=" + team, 404);
+        form(im + "send", partner, target + "&msg_type=1&content=left&client_message_id=" + UUID.randomUUID(), 403);
         post(crew + "join", partner, invite, 404);
         assertEquals(1, get(status, captain).path("count").asInt());
         post(crew + "leave", captain, Map.of("teamId", team), 200);
         request(HttpMethod.GET, state, captain, null, null, 404);
         request(HttpMethod.GET, status, captain, null, null, 404);
+    }
+
+    private JsonNode form(String path, String token, String fields, int code) throws IOException {
+        return request(HttpMethod.POST, path, token, MediaType.APPLICATION_FORM_URLENCODED,
+                fields.getBytes(StandardCharsets.UTF_8), code).path("data");
     }
 
     private JsonNode get(String path, String token) throws IOException {
