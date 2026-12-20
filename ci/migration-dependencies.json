@@ -1,6 +1,17 @@
 {
   "schemaVersion": 1,
   "dependencies": {
+    "20261219_device_push_token": [],
+    "20261219_live_activity_token": [],
+    "20261219_club_loop_pickup": [],
+    "20261219_mini_template": ["m8_track_draft"],
+    "20261219_club_loop_legend": ["roam", "city_merchant_node", "roam_shop_visit_20260716", "20261012_roam_claim_fingerprints"],
+    "20261219_platform_diagnostics": [],
+    "20261219_passport": [],
+    "20261219_collectible": [],
+    "20261219_club_loop_calendar": [],
+    "20261219_club_loop_rsvp": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
+    "20261219_recap": [],
     "20261210_external_game": ["topic_source_menu_20260722", "20261101_author_write_receipt"],
     "content_i18n_20261209": ["p3_phase_b_player_world_creator"],
     "20261118_family_ticket": ["perk_ledger_20260716"],

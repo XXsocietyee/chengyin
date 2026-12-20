@@ -58,7 +58,18 @@ public class ApiConfigController extends BaseController {
             "roamDemoPois",       // 小程序 utils/roam-demo-gate.js 读(开发版演示种子门)
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
-            "merchantDeskProducts" // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "devicePushToken",     // 服务端 DevicePushTokenService 读;iOS 据此决定是否 registerForRemoteNotifications,默认关
+            "liveActivityToken",   // 服务端 LiveActivityTokenService 读;iOS 据此决定是否上报 Live Activity 令牌,默认关
+            "pickupTeams",         // 服务端 PlayTeamPickupFeatureGate(找队友三个端点)+ 找队友入口,默认关
+            "miniTemplate",        // be-creators:/api/creator/mini-template|walk|fork|stats 端点闸 + App 入口,默认关
+            "localLegend",         // 两端都读(LocalLegendFeatureGate + 常客页/据点卡常客行),默认关
+            "appDiagnostics",      // 服务端 AppDiagnosticsFeatureGate 读(POST /api/app/diagnostics);App 据此决定是否上传 MetricKit
+            "passportSets",        // 服务端 PassportFeatureGate 读(/api/passport 下全部接口),护照 2.0 季节印章,默认关
+            "collectibles",        // 两端都读(CollectibleFeatureGate 端点闸 + App 扫码收藏品入口),bet ② 默认关
+            "clubRsvp",           // be-clubs:ClubRsvpFeatureGate(活动回复/分享落地页/照片墙)+ App 活动页,默认关
+            "clubCalendarFeed",    // be-clubs:ClubCalendarFeedFeatureGate(日历订阅 ICS + 列表)+ App 俱乐部日历,默认关
+            "recapStories"        // 服务端 RecapFeatureGate 读(/api/recap 下全部接口与 recapSnapshotTask),回顾故事,默认关
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")

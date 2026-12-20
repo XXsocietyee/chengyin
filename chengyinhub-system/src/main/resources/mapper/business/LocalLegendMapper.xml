@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  常客(Local Legend)。
+  到访真源:roam_shop_visit.source_type = 1(roam_poi 据点)。该行由 POST /api/roam/shop/visit 写入:
+  需位置授权、按据点真坐标做到点校验、每会话每据点一行。一天最多算一次 = count(distinct 到访日)。
+  到访日 = cast(visited_at as date):visited_at 是 DATETIME 墙钟,连接串 serverTimezone=GMT+8,即 Asia/Shanghai 日。
+  原始行被定位保留策略擦除(source_id 置空)或会话被删后自然不再计入。
+  ⚠️ 列一律别名成 camelCase(下划线转驼峰未开启)。
+-->
+<mapper namespace="com.chengyinhub.business.mapper.LocalLegendMapper">
+
+    <!-- 地点过滤:STATION = 该据点;MERCHANT = 该商家名下 type=2 的全部据点 -->
+    <sql id="placeVisitFilter">
+        <choose>
+            <when test="placeType == 'MERCHANT'">
+                and v.source_id in (select p.id from roam_poi p where p.merchant_id = #{placeId} and p.type = 2)
+            </when>
+            <otherwise>
+                and v.source_id = #{placeId}
+            </otherwise>
+        </choose>
+    </sql>
+
+    <!-- 计入条件:未注销;没有偏好行 = 参与;退出者不计;重新加入者只从 counted_from 起计 -->
+    <sql id="countedVisitor">
+        and m.del_flag = 0
+        and (pref.member_id is null
+             or (pref.opted_out = 0 and (pref.counted_from is null or v.visited_at &gt;= pref.counted_from)))
+    </sql>
+
+    <select id="selectStationCandidates" resultType="java.lang.Long">
+        select c.place_id from (
+            select v.source_id as place_id from roam_shop_visit v
+            where v.source_type = 1 and v.source_id is not null and v.source_id &gt; #{afterId}
+              and v.visited_at &gt;= #{windowStart} and v.visited_at &lt; #{windowEnd}
+            union
+            select b.place_id from local_legend_board b
+            where b.place_type = 'STATION' and b.place_id &gt; #{afterId}
+        ) c
+        where not exists (select 1 from local_legend_board d
+                          where d.place_type = 'STATION' and d.place_id = c.place_id
+                            and d.computed_for_date = #{forDate})
+        order by c.place_id
+        limit #{limit}
+    </select>
+
+    <select id="selectMerchantCandidates" resultType="java.lang.Long">
+        select c.place_id from (
+            select p.merchant_id as place_id from roam_shop_visit v
+            join roam_poi p on p.id = v.source_id and p.type = 2
+            where v.source_type = 1 and p.merchant_id is not null and p.merchant_id &gt; #{afterId}
+              and v.visited_at &gt;= #{windowStart} and v.visited_at &lt; #{windowEnd}
+            union
+            select b.place_id from local_legend_board b
+            where b.place_type = 'MERCHANT' and b.place_id &gt; #{afterId}
+        ) c
+        where not exists (select 1 from local_legend_board d
+                          where d.place_type = 'MERCHANT' and d.place_id = c.place_id
+                            and d.computed_for_date = #{forDate})
+        order by c.place_id
+        limit #{limit}
+    </select>
+
+    <!-- 排名:不同到访日多者在前;同次数时最后计入日更早(= 更早达到该次数)者在前;再按 member_id 定序,结果确定 -->
+    <select id="selectPlaceAggregates" resultType="com.chengyinhub.business.domain.vo.LocalLegendBoardRow">
+        select v.member_id as memberId,
+               count(distinct cast(v.visited_at as date)) as visitDays,
+               max(cast(v.visited_at as date)) as lastVisitDay
+        from roam_shop_visit v
+        join ums_member m on m.id = v.member_id
+        left join local_legend_preference pref on pref.member_id = v.member_id
+        where v.source_type = 1
+          and v.visited_at &gt;= #{windowStart} and v.visited_at &lt; #{windowEnd}
+          <include refid="placeVisitFilter" />
+          <include refid="countedVisitor" />
+        group by v.member_id
+        order by visitDays desc, lastVisitDay asc, memberId asc
+        limit #{limit}
+    </select>
+
+    <delete id="deleteBoard">
+        delete from local_legend_board where place_type = #{placeType} and place_id = #{placeId}
+    </delete>
+
+    <insert id="insertBoardRows">
+        insert into local_legend_board
+            (place_type, place_id, rank_no, member_id, visit_days, last_visit_day, computed_for_date, computed_at)
+        values
+        <foreach collection="rows" item="r" separator=",">
+            (#{r.placeType}, #{r.placeId}, #{r.rankNo}, #{r.memberId}, #{r.visitDays}, #{r.lastVisitDay},
+             #{r.computedForDate}, #{r.computedAt})
+        </foreach>
+    </insert>
+
+    <select id="selectVisibleBoard" resultType="com.chengyinhub.business.domain.vo.LocalLegendBoardRow">
+        select b.place_type as placeType, b.place_id as placeId, b.rank_no as rankNo, b.member_id as memberId,
+               b.visit_days as visitDays, b.last_visit_day as lastVisitDay,
+               b.computed_for_date as computedForDate, b.computed_at as computedAt,
+               m.nickname as nickname, m.avatar as avatar
+        from local_legend_board b
+        join ums_member m on m.id = b.member_id and m.del_flag = 0
+        left join local_legend_preference pref on pref.member_id = b.member_id
+        where b.place_type = #{placeType} and b.place_id = #{placeId}
+          and (pref.member_id is null or pref.opted_out = 0)
+        order by b.rank_no asc
+        limit #{limit}
+    </select>
+
+    <select id="selectMemberVisitDays" resultType="java.time.LocalDate">
+        select distinct cast(v.visited_at as date) as visitDay
+        from roam_shop_visit v
+        where v.source_type = 1 and v.member_id = #{memberId}
+          and v.visited_at &gt;= #{since} and v.visited_at &lt; #{until}
+          <include refid="placeVisitFilter" />
+        order by visitDay asc
+    </select>
+
+    <select id="countPlaceVisitors" resultType="int">
+        select count(distinct v.member_id)
+        from roam_shop_visit v
+        join ums_member m on m.id = v.member_id
+        left join local_legend_preference pref on pref.member_id = v.member_id
+        where v.source_type = 1
+          and v.visited_at &gt;= #{windowStart} and v.visited_at &lt; #{windowEnd}
+          <include refid="placeVisitFilter" />
+          <include refid="countedVisitor" />
+    </select>
+
+    <!-- 审核口径与 RoamMapper.cityNodeContentApproved 逐字一致;挂商家的据点要求商家仍有效(与游客侧详情同口径) -->
+    <select id="selectStationPlace" resultType="com.chengyinhub.business.domain.vo.LocalLegendPlace">
+        select 'STATION' as placeType, p.id as placeId, p.name as name, p.cover_img as coverImg,
+               case when p.type = 2 then p.merchant_id end as merchantId,
+               case when p.type = 2 then mm.name end as merchantName,
+               p.create_time as openedAt
+        from roam_poi p
+        left join mms_merchant mm on mm.id = p.merchant_id
+        where p.id = #{poiId} and p.status = 1
+          and (p.application_type is null or p.application_type = 2
+               or (p.application_type in (1, 3) and p.audit_status = 1))
+          and (p.merchant_id is null
+               or (mm.id is not null and mm.status = 1 and mm.account_status = 1 and mm.del_flag = 0))
+    </select>
+
+    <select id="selectMerchantPlace" resultType="com.chengyinhub.business.domain.vo.LocalLegendPlace">
+        select 'MERCHANT' as placeType, mm.id as placeId, mm.name as name, mm.cover_image as coverImg,
+               mm.id as merchantId, mm.name as merchantName,
+               (select min(p.create_time) from roam_poi p
+                 where p.merchant_id = mm.id and p.type = 2 and p.status = 1) as openedAt
+        from mms_merchant mm
+        where mm.id = #{merchantId} and mm.status = 1 and mm.account_status = 1 and mm.del_flag = 0
+          and exists (select 1 from roam_poi p where p.merchant_id = mm.id and p.type = 2 and p.status = 1)
+    </select>
+
+    <select id="selectPreference" resultType="com.chengyinhub.business.domain.LocalLegendPreference">
+        select member_id as memberId, opted_out as optedOut, counted_from as countedFrom, update_time as updateTime
+        from local_legend_preference where member_id = #{memberId}
+    </select>
+
+    <insert id="upsertOptOut">
+        insert into local_legend_preference (member_id, opted_out, counted_from, update_time)
+        values (#{memberId}, 1, null, #{now})
+        on duplicate key update opted_out = 1, update_time = values(update_time)
+    </insert>
+
+    <update id="optIn">
+        update local_legend_preference
+        set opted_out = 0, counted_from = #{countedFrom}, update_time = #{now}
+        where member_id = #{memberId} and opted_out = 1
+    </update>
+
+    <select id="selectActivePerk" resultType="com.chengyinhub.business.domain.LocalLegendPerk">
+        select k.id as id, k.place_type as placeType, k.place_id as placeId, k.merchant_id as merchantId,
+               k.perk_text as perkText, k.monthly_limit as monthlyLimit, k.status as status,
+               k.updated_by_member_id as updatedByMemberId, k.create_time as createTime, k.update_time as updateTime,
+               mm.name as merchantName
+        from local_legend_perk k
+        join mms_merchant mm on mm.id = k.merchant_id
+        where k.place_type = #{placeType} and k.place_id = #{placeId} and k.status = 1
+          and mm.status = 1 and mm.account_status = 1 and mm.del_flag = 0
+          and ((k.place_type = 'MERCHANT' and k.place_id = k.merchant_id)
+               or (k.place_type = 'STATION' and exists (select 1 from roam_poi p
+                    where p.id = k.place_id and p.type = 2 and p.merchant_id = k.merchant_id)))
+    </select>
+
+    <select id="countOwnedStation" resultType="int">
+        select count(*) from roam_poi where id = #{poiId} and merchant_id = #{merchantId} and type = 2
+    </select>
+
+    <insert id="upsertPerk" parameterType="com.chengyinhub.business.domain.LocalLegendPerk">
+        insert into local_legend_perk
+            (place_type, place_id, merchant_id, perk_text, monthly_limit, status, updated_by_member_id,
+             create_time, update_time)
+        values
+            (#{placeType}, #{placeId}, #{merchantId}, #{perkText}, #{monthlyLimit}, 1, #{updatedByMemberId},
+             #{createTime}, #{updateTime})
+        on duplicate key update
+            merchant_id = values(merchant_id), perk_text = values(perk_text),
+            monthly_limit = values(monthly_limit), status = 1,
+            updated_by_member_id = values(updated_by_member_id), update_time = values(update_time)
+    </insert>
+
+    <update id="removePerk">
+        update local_legend_perk set status = 0, update_time = #{now}
+        where place_type = #{placeType} and place_id = #{placeId} and merchant_id = #{merchantId} and status = 1
+    </update>
+</mapper>

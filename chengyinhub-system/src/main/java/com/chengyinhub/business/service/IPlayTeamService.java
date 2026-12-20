@@ -61,6 +61,19 @@ public interface IPlayTeamService {
      */
     Map<String, Object> inviteQrcode(Long teamId, Long memberId);
 
+    /**
+     * 找队友:在一场(activity)上发起 join_mode=3 的公开队伍,人数 2–4(默认取主题上限,最多 4)。
+     * 只有持本场已付报名的人可发起;一人一场一队;招募到开场为止。
+     */
+    PlayTeam createPickup(Long memberId, Long activityId, String title, Integer maxMembers);
+    /**
+     * 找队友即时加入(不经队长审批)。需持本场票、已完成身份验证、本场尚无其它队伍、开场前。
+     * 已在这一队时幂等返回 alreadyJoined=true。返回 teamId/joinedCount/maxMembers/alreadyJoined。
+     */
+    Map<String, Object> joinPickup(Long teamId, Long memberId);
+    /** 本场找队友队伍列表(仅持票者可见队伍)+ 观看者状态(hasTicket/verified/myTeamId/canCreate)。 */
+    Map<String, Object> pickupList(Long activityId, Long viewerMemberId);
+
     /** 带机器可读 errorCode 的业务拒绝;小程序按 errorCode 分支,不解析文案。 */
     class TeamRejection extends IllegalStateException {
         private static final long serialVersionUID = 1L;

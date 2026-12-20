@@ -19,6 +19,18 @@ public class TrackDraft {
     private Integer status;
     private Date createdAt;
     private Date updatedAt;
+    /** polyline / waypoint 坐标系;以走代编恒为 WGS84,旧 M8 行为 null(migration_20261219_mini_template) */
+    private String coordSystem;
+    /** WALK = 创作者以走代编(受独立定位授权约束,只能走 /api/creator/walk/**);旧 M8 行为 null */
+    private String source;
+
+    public static final String SOURCE_WALK = "WALK";
+
+    public boolean isWalk() { return SOURCE_WALK.equals(source); }
+    public String getCoordSystem() { return coordSystem; }
+    public void setCoordSystem(String coordSystem) { this.coordSystem = coordSystem; }
+    public String getSource() { return source; }
+    public void setSource(String source) { this.source = source; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

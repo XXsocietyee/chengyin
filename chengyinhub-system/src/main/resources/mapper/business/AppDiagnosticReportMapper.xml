@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.AppDiagnosticReportMapper">
+
+    <insert id="insertIgnore" parameterType="com.chengyinhub.business.domain.AppDiagnosticReport">
+        insert ignore into app_diagnostic_report
+            (payload_sha256, platform, app_version, os_version, device_model, region, test_build,
+             crash_count, hang_count, cpu_exception_count, disk_write_exception_count, app_launch_count,
+             time_begin_utc, time_end_utc, payload_bytes, payload_json, received_at_utc, create_time)
+        values
+            (#{payloadSha256}, #{platform}, #{appVersion}, #{osVersion}, #{deviceModel}, #{region}, #{testBuild},
+             #{crashCount}, #{hangCount}, #{cpuExceptionCount}, #{diskWriteExceptionCount}, #{appLaunchCount},
+             #{timeBeginUtc}, #{timeEndUtc}, #{payloadBytes}, #{payloadJson}, #{receivedAtUtc}, now())
+    </insert>
+
+    <!-- 留存清理锚点用服务端 create_time(客户端 timeStamp 不可信);走 idx_app_diagnostic_create_time。 -->
+    <delete id="deleteReportsBefore">
+        delete from app_diagnostic_report
+        where create_time &lt; #{cutoff}
+        limit #{limit}
+    </delete>
+</mapper>

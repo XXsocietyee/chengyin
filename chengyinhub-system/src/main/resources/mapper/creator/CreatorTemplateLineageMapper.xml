@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.creator.mapper.CreatorTemplateLineageMapper">
+
+    <!-- 迷你模板血缘(migration_20261219_mini_template.sql)。只存血缘与开关,不存内容副本。 -->
+    <resultMap id="LineageResult" type="com.chengyinhub.business.creator.domain.CreatorTemplateLineage">
+        <result property="topicId"              column="topic_id"/>
+        <result property="memberId"             column="member_id"/>
+        <result property="origin"               column="origin"/>
+        <result property="allowFork"            column="allow_fork"/>
+        <result property="difficulty"           column="difficulty"/>
+        <result property="forkedFromTopicId"    column="forked_from_topic_id"/>
+        <result property="forkedFromRevisionId" column="forked_from_revision_id"/>
+        <result property="rootTopicId"          column="root_topic_id"/>
+        <result property="depth"                column="depth"/>
+        <result property="trackDraftId"         column="track_draft_id"/>
+        <result property="requestId"            column="request_id"/>
+        <result property="createTime"           column="create_time"/>
+        <result property="updateTime"           column="update_time"/>
+    </resultMap>
+
+    <sql id="lineageColumns">
+        topic_id, member_id, origin, allow_fork, difficulty, forked_from_topic_id, forked_from_revision_id,
+        root_topic_id, depth, track_draft_id, request_id, create_time, update_time
+    </sql>
+
+    <!-- 主键 topic_id 兜底:同一主题只能有一行血缘,重复写必然 duplicate key,不会静默改写来源。 -->
+    <insert id="insertLineage" parameterType="com.chengyinhub.business.creator.domain.CreatorTemplateLineage">
+        insert into creator_template_lineage
+            (topic_id, member_id, origin, allow_fork, difficulty, forked_from_topic_id, forked_from_revision_id,
+             root_topic_id, depth, track_draft_id, request_id, create_time, update_time)
+        values
+            (#{topicId}, #{memberId}, #{origin}, #{allowFork}, #{difficulty}, #{forkedFromTopicId}, #{forkedFromRevisionId},
+             #{rootTopicId}, #{depth}, #{trackDraftId}, #{requestId}, #{createTime}, #{updateTime})
+    </insert>
+
+    <select id="selectByTopicId" resultMap="LineageResult">
+        select <include refid="lineageColumns"/>
+        from creator_template_lineage
+        where topic_id = #{topicId}
+    </select>
+
+    <select id="selectByMemberRequest" resultMap="LineageResult">
+        select <include refid="lineageColumns"/>
+        from creator_template_lineage
+        where member_id = #{memberId} and request_id = #{requestId}
+    </select>
+
+    <update id="updateAllowFork">
+        update creator_template_lineage
+        set allow_fork = #{allowFork}, update_time = now()
+        where topic_id = #{topicId} and member_id = #{memberId}
+    </update>
+
+    <update id="updateDifficulty">
+        update creator_template_lineage
+        set difficulty = #{difficulty}, update_time = now()
+        where topic_id = #{topicId} and member_id = #{memberId}
+    </update>
+
+</mapper>
