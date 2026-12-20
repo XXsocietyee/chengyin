@@ -48,8 +48,8 @@
         and a.template_id is null and a.longitude is null and a.latitude is null
         and c.topic_id = t.id and c.sort_id = 1 and c.recruit_enabled = 0
         and c.description is null and c.blocks is null
-        and binary t.name = binary json_unquote(json_extract(s.document, '$.story.title'))
-        and binary a.name = binary t.name and binary c.name = binary t.name
+        and cast(t.name as binary) = cast(json_unquote(json_extract(s.document, '$.story.title')) as binary)
+        and cast(a.name as binary) = cast(t.name as binary) and cast(c.name as binary) = cast(t.name as binary)
         and not exists (select 1 from cms_topic_chapter extra where extra.topic_id = t.id and extra.id != c.id)
         and not exists (select 1 from cms_activity extra where extra.topic_id = t.id and extra.id != a.id)
         and not exists (select 1 from oms_ticket k where k.owner_type = 1 and k.owner_id = t.id)
@@ -99,7 +99,7 @@
           and (select count(*) from studio_cms_projection_node all_links
                where all_links.submission_id = p.submission_id) = p.scene_count
           and m.scene_no = n.sort_id and m.scene_no between 1 and p.scene_count
-          and binary m.scene_id = binary <include refid="sceneIdentity"/>
+          and cast(m.scene_id as binary) = cast(<include refid="sceneIdentity"/> as binary)
           and coalesce(n.template_id, 0) = 0 and n.merchant_member_id is null
           and n.status = 1 and n.description is null and n.address is null
           and n.latitude is null and n.longitude is null and n.img_url is null

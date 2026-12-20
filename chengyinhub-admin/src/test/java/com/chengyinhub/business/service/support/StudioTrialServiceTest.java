@@ -47,7 +47,7 @@ class StudioTrialServiceTest {
     }
     private static byte[] body(Object v) { return (v instanceof String s ? s : json(v)).getBytes(UTF_8); }
     private static Review review(int proof, int x, int y, int z) {
-        return new Review(List.of(x, y, 10, 10, 10, 10, 10, 10, 10, z), h(proof));
+        return new Review(List.of(x, y, 10, 10, 10, 10, 10, 10, 10, z).stream().map(BigDecimal::valueOf).toList(), h(proof));
     }
     private static Instrument measure(Protocol p, int n, String value) {
         return new Instrument(p.name(), p.protocolDigest(), p.minimumSample(), n, p.minimum(),
@@ -210,6 +210,9 @@ class StudioTrialServiceTest {
         assertEquals("PENDING", assess(EDGE).status());
         reject(400, this::seal);
         attrition = h(41);
+        assertEquals("PENDING", assess(EDGE).status());
+        reject(400, this::seal);
+        groups.set(11, team(11, groups.get(11).players(), false));
         sealed("PASS");
     }
 
@@ -238,7 +241,14 @@ class StudioTrialServiceTest {
         assertFalse(service().status(A, ID).needsReconciliation());
         assertEquals("PENDING", assess(gap).status());
         reject(400, this::seal);
+        reconciliation = gap.proof();
+        reject(400, this::seal);
         reconciliation = h(43);
+        attrition = reconciliation;
+        reject(400, this::seal);
+        attrition = groups.getFirst().proof();
+        reject(400, this::seal);
+        attrition = null;
         sealed("PASS");
         assertFalse(service().status(ORG, ID).needsReconciliation());
     }
@@ -247,6 +257,13 @@ class StudioTrialServiceTest {
         ready(review(3, 10, 7, 10));
         reconciliation = h(44);
         assertEquals(0, d("95.5").compareTo(sealed("FAIL").reviews().getFirst()));
+    }
+
+    @Test void twoDecimalBallotsAreCountedWithoutRoundingUp() {
+        var dimensions = new ArrayList<>(EDGE.dimensions());
+        dimensions.set(9, d("7.99"));
+        ready(new Review(dimensions, h(3)));
+        assertEquals(0, d("94.99").compareTo(sealed("FAIL").reviews().getFirst()));
     }
 
     @Test void highSecondScoreCannotOffsetFirstReview() {
@@ -258,6 +275,11 @@ class StudioTrialServiceTest {
         ready(EDGE);
         groups.set(12, team(12, groups.get(12).players(), true));
         attrition = h(45);
+        assertEquals("PENDING", assess(EDGE).status());
+        reject(400, this::seal);
+        Team lost = groups.get(12);
+        groups.set(12, new Team(lost.slot(), lost.players(), lost.completed(), lost.explainsPlace(),
+                lost.explainsPartner(), false, false, lost.proof()));
         sealed("FAIL");
     }
 
@@ -282,7 +304,7 @@ class StudioTrialServiceTest {
         for (String bad : List.of("", "null", "{", s + "{}", s + " ".repeat(65537),
                 s.replace(flag, flag + "," + flag), s.replace(flag + ",", ""),
                 s.replace("true", "\"true\""), s.replace("true", "null"),
-                s.replace("[8,", "[8.0,"), s.replace("[8,", "[\"8\","),
+                s.replace("[8,", "[8.001,"), s.replace("[8,", "[\"8\","),
                 s.replace("[8,", "[123456789012345678901234567890123,"),
                 s.replace(h(1), "a".repeat(257)), s.replace(h(1), "INVALID"),
                 s.replace("[8,", "[".repeat(12) + "8" + "]".repeat(11) + ","))) {

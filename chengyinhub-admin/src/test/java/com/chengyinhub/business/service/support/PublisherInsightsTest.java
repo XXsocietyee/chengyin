@@ -215,6 +215,60 @@ class PublisherInsightsTest {
         assertEquals(404, controller(7L).metrics(1L, new MockHttpServletResponse()).get("code"));
     }
 
+    @Test void withdrawalRemovesOnlyTheMatchingMerchantChapterFromSealedWeeksAndFreshQueries() throws Exception {
+        db.execute("insert into cms_topic_node values (10,1,1,'主办',null,null,3),"
+                + "(11,1,1,'已审商家',9,1,3),(12,1,1,'另一章',9,1,4),(13,1,1,'另一商家',8,1,3)");
+        db.execute("insert into merchant_chapter_offer values (3,9,0,'  '),(3,9,1,'仍在供给')");
+        var monday = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        long end = monday.atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC);
+        db.execute("insert into play_attempt_log values(1,11,1,0,'',42,from_unixtime(" + (end - 3600) + "))");
+        var before = service.metrics(7L, 1L);
+        assertTrue(before.weeks().stream().allMatch(w -> w.nodes().size() == 4));
+        var frozen = snapshots.read(7, "topic:1", monday.minusWeeks(1));
+        assertNotNull(frozen);
+        db.execute("insert into merchant_chapter_offer values (3,9,0,'商家退出')");
+        session.clearCache();
+        var after = service.metrics(7L, 1L);
+        var visible = List.of(10L, 12L, 13L);
+        assertEquals(visible, after.nodes().stream().map(PublisherInsightsMapper.VisibleNode::nodeId).toList());
+        for (var week : after.weeks())
+            assertEquals(visible, week.nodes().stream().map(PublisherInsightsService.NodeReport::nodeId).toList());
+        assertEquals(visible, mapper.samples(7, 1, end - 7 * 86400, end).stream()
+                .map(PublisherInsightsMapper.NodeSample::nodeId).toList());
+        assertTrue(mapper.nodes(7, 1).isEmpty());
+        assertEquals(frozen, snapshots.read(7, "topic:1", monday.minusWeeks(1)));
+    }
+
+    @Test void allSupportedNodesSealTogetherWithoutReopeningEarlierTenNodeSnapshot() throws Exception {
+        var monday = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        int limit = TopicSizeLimits.MAX_NODES;
+        for (int id = 1; id <= limit; id++)
+            db.execute("insert into cms_topic_node values(" + id + ",1,1,'门',null,null,1)");
+        var old = new PublisherInsightsService.Week(monday.minusWeeks(2).toString(), Band.NONE, Band.NONE,
+                Share.NONE, Band.NONE, Stars.NONE, java.util.stream.LongStream.rangeClosed(1, 10)
+                    .mapToObj(n -> new PublisherInsightsService.NodeReport(n, Share.NONE, Share.NONE)).toList());
+        String snapshot = new ObjectMapper().writeValueAsString(old);
+        snapshots.seal(7, "topic:1", monday.minusWeeks(2), snapshot);
+        long timestamp = monday.minusWeeks(1).atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC) + 3600;
+        db.execute("insert into play_attempt_log values(1," + limit + ",1,0,'',42,from_unixtime(" + timestamp + "))");
+        var report = service.metrics(7L, 1L);
+        assertEquals(limit, report.nodes().size());
+        var latest = report.weeks().getFirst();
+        assertEquals(limit, latest.nodes().size());
+        assertEquals(limit, latest.nodes().getLast().nodeId());
+        assertEquals(Share.PENDING, latest.nodes().getLast().wrong());
+        assertEquals(old, report.weeks().get(1));
+        assertEquals(snapshot, snapshots.read(7, "topic:1", monday.minusWeeks(2)));
+        db.execute("update cms_topic_node set status=0 where id=11");
+        session.clearCache();
+        var filtered = service.metrics(7L, 1L);
+        assertEquals(limit - 1, filtered.nodes().size());
+        assertTrue(filtered.weeks().stream().flatMap(w -> w.nodes().stream()).noneMatch(n -> n.nodeId() == 11));
+        assertTrue(mapper.visibleNodes(8, 1).isEmpty());
+    }
+
     @Test void suppressSmallBucketsAndTheirComplements() {
         assertEquals(Band.NONE, StudioMetrics.band(0));
         assertEquals(Band.PENDING, StudioMetrics.band(4));

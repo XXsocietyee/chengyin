@@ -63,16 +63,25 @@
         where t.id = #{topicId} and <include refid="ownedPublication"/>
     </select>
 
+    <!-- One public-node rule for sealing, re-reading, exact internal totals and CMS retest plans. -->
+    <sql id="publicNode">
+        n.status = 1 and (n.merchant_member_id is null or n.node_audit_status = 1)
+        and not exists (
+            select 1 from merchant_chapter_offer withdrawn
+            where withdrawn.chapter_id = n.chapter_id
+              and withdrawn.merchant_id = n.merchant_member_id
+              and withdrawn.status = 0
+              and withdrawn.withdraw_reason is not null
+              and trim(withdrawn.withdraw_reason) != '')
+    </sql>
     <sql id="visibleNodeSet">
         select n.id as nodeId, coalesce(n.name, '') as title
-        from cms_topic t join cms_topic_node n on n.topic_id = t.id and n.status = 1
+        from cms_topic t join cms_topic_node n on n.topic_id = t.id
         where t.id = #{topicId} and <include refid="ownedPublication"/>
-          and (n.merchant_member_id is null or n.node_audit_status = 1)
-          and not exists (
-              select 1 from merchant_chapter_offer w
-              where w.chapter_id = n.chapter_id and w.merchant_id = n.merchant_member_id
-                and w.status = 0 and w.withdraw_reason is not null and trim(w.withdraw_reason) != '')
-        order by n.id limit 10
+          and <include refid="publicNode"/>
+        <!-- Use the same full, bounded, owner-visible set for both sampling and display. -->
+        <bind name="nodeLimit" value="@com.chengyinhub.business.service.support.TopicSizeLimits@MAX_NODES"/>
+        order by n.id limit #{nodeLimit}
     </sql>
     <select id="visibleNodes" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$VisibleNode">
         <include refid="visibleNodeSet"/>
@@ -133,15 +142,10 @@
                count(case when l.attempt_type = 1 and l.result = 0 then 1 end) as wrongCount,
                count(case when l.attempt_type = 5 then 1 end) as hintCount
         from cms_topic t
-        join cms_topic_node n on n.topic_id = t.id and n.status = 1
+        join cms_topic_node n on n.topic_id = t.id
         join play_attempt_log l on l.topic_id = t.id and l.node_id = n.id
         where t.id = #{topicId} and <include refid="ownedPublication"/>
-          and (n.merchant_member_id is null or n.node_audit_status = 1)
-          and not exists (
-              select 1 from merchant_chapter_offer withdrawn
-              where withdrawn.chapter_id = n.chapter_id and withdrawn.merchant_id = n.merchant_member_id
-                and withdrawn.status = 0 and withdrawn.withdraw_reason is not null
-                and trim(withdrawn.withdraw_reason) != '')
+          and <include refid="publicNode"/>
           and ((l.attempt_type = 1 and l.result in (0, 1)) or (l.attempt_type = 5 and l.result in (1, 2)))
         group by n.id, n.name
         order by wrongCount desc, hintCount desc, n.id asc

@@ -39,6 +39,7 @@ class StudioStationCompilerTest {
                     entry.path("sha256").asText());
         }
         var theme = json.readTree(bytes);
+        assertEquals(view.hint(), theme.path("hint").asText(""));
         assertEquals(view.publication().topicId(), theme.path("topicId").asLong());
         assertEquals(view.publication(), json.treeToValue(theme.path("publication"), StudioChannelService.Reference.class));
         assertEquals("s" + (view.revision() + 1), theme.path("contentVersion").asText());
@@ -108,9 +109,9 @@ class StudioStationCompilerTest {
         var room = json.createObjectNode().put("roomId", UUID.randomUUID().toString())
                 .put("index", 0).put("revision", 2).put("feedback", "arrived");
         var scenes = room.putObject("story").put("style", "paper").putArray("scenes");
-        scenes.addObject().put("game", "partners").put("prompt", "open")
-                .put("items", "secret").put("payoff", "future").put("clueA", "private");
-        scenes.addObject().put("game", "shake").put("prompt", "unvisited");
+        var current = scenes.addObject().put("game", "partners").put("prompt", "open")
+                .put("items", "secret").put("payoff", "future").put("clueA", "private").put("hint", "一起找");
+        scenes.addObject().put("game", "shake").put("prompt", "unvisited").put("hint", "unvisited hint");
         assertThrows(ServiceException.class, () -> compiler.issue(room));
         room.put("release", UUID.randomUUID().toString()).put("approvedId", 123);
         var pack = compiler.issue(room);
@@ -131,8 +132,12 @@ class StudioStationCompilerTest {
         assertEquals("open", station.get("before").asText());
         assertEquals("arrived", station.get("after").asText());
         assertEquals("game.studiopartners@1", station.get("task").asText());
+        assertEquals("一起找", json.readTree(pack.theme()).path("hint").asText());
         assertFalse(new String(pack.theme(), UTF_8).matches(".*(secret|future|private|unvisited).*"));
+        current.put("hint", "private");
+        assertFalse(json.readTree(compiler.issue(room).theme()).has("hint"));
         room.put("index", 2).put("revision", 4);
+        assertFalse(json.readTree(compiler.issue(room).theme()).has("hint"));
         assertEquals("game.studioend@1", json.readTree(compiler.issue(room).theme())
                 .at("/chapters/0/stations/0/task").asText());
     }

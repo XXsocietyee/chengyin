@@ -52,6 +52,10 @@ class StudioCrewServiceTest {
         when(teams.selectPlayTeamById(TEAM)).thenReturn(crew);
         when(teams.countActiveMembers(TEAM)).thenAnswer(call -> crew.getJoinedCount());
         when(teams.insertPlayTeamMember(any())).thenReturn(1);
+        // A missing MyBatis scalar is null, not Mockito's boxed Long default of zero.
+        when(crews.created(anyLong(), anyString())).thenReturn(null);
+        when(crews.currentTeam(anyLong(), any())).thenReturn(null);
+        when(crews.lookup(anyString())).thenReturn(null);
         when(crews.lookup(CODE)).thenReturn(TEAM);
         when(crews.leaderCode(TEAM, LEADER)).thenReturn(CODE);
         for (long member : List.of(LEADER, PLAYER)) {

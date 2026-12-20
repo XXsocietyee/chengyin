@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 public final class StudioTrialRules {
     private StudioTrialRules() {}
 
-    public record Review(List<Integer> dimensions, String proof) {}
+    public record Review(List<BigDecimal> dimensions, String proof) {}
     public record Team(String slot, List<UUID> players, Boolean completed, Boolean explainsPlace, Boolean explainsPartner, Boolean nextDay, Boolean lost, String proof) {}
     public record Instrument(String name, String protocolDigest, int minimumSample, int actualSample, BigDecimal minimum, BigDecimal maximum, BigDecimal result, String proof) {}
     public record Evidence(String digest, List<Review> reviews, List<Team> groups, List<Instrument> instruments, String reconciliation, String attritionReview, int blockers) {}
@@ -44,6 +44,8 @@ public final class StudioTrialRules {
                 (n, i) -> a.instrument(i));
         a.digest(input.reconciliation(), "RECONCILIATION", a.reconciliation);
         a.digest(input.attritionReview(), "ATTRITION_REVIEW", a.attrition);
+        // A review of missing follow-up explains the gap. It cannot supply a player's response.
+        if (a.attrition) a.missing("FOLLOW_UP");
         a.rounds();
         return a.report();
     }
@@ -79,7 +81,7 @@ public final class StudioTrialRules {
         private final Set<String> slots = new HashSet<>();
         private final Set<UUID> players = new HashSet<>();
         private final Set<String> instruments = new HashSet<>();
-        private final Integer[] first = new Integer[10];
+        private final BigDecimal[] first = new BigDecimal[10];
         private final BigDecimal[] reviews = new BigDecimal[2];
         private final BigDecimal[] surveys = new BigDecimal[2];
         private final int[][] misses = new int[2][4];
@@ -131,26 +133,26 @@ public final class StudioTrialRules {
 
         private void review(int index, Review r) {
             digest(r.proof(), "REVIEW_PROOF", true);
-            Integer[] values = new Integer[10];
-            read(r.dimensions(), 10, Integer.class, "DIMENSIONS", (n, value) -> {
-                if (value < 0 || value > 10) {
+            BigDecimal[] values = new BigDecimal[10];
+            read(r.dimensions(), 10, BigDecimal.class, "DIMENSIONS", (n, value) -> {
+                if (value.scale() < 0 || value.scale() > 2 || value.signum() < 0 || value.compareTo(BigDecimal.TEN) > 0) {
                     invalid("DIMENSIONS");
                     return;
                 }
                 values[n] = value;
-                if (n < 2 && value < 8) fail("KEY_DIMENSION");
+                if (n < 2 && value.compareTo(BigDecimal.valueOf(8)) < 0) fail("KEY_DIMENSION");
                 if (index == 0) first[n] = value;
-                else if (first[n] != null && Math.abs(first[n] - value) >= 3)
+                else if (first[n] != null && first[n].subtract(value).abs().compareTo(BigDecimal.valueOf(3)) >= 0)
                     reconciliation = true;
             });
             if (r.dimensions() == null || r.dimensions().size() != 10) return;
-            int total = 0;
+            BigDecimal total = BigDecimal.ZERO;
             for (int n = 0; n < values.length; n++) {
                 if (values[n] == null) return;
-                total += WEIGHTS[n] * values[n];
+                total = total.add(values[n].multiply(BigDecimal.valueOf(WEIGHTS[n], 1)));
             }
-            reviews[index] = BigDecimal.valueOf(total, 1).setScale(2);
-            if (total < 950) fail("REVIEW_SCORE");
+            reviews[index] = total.setScale(2, RoundingMode.DOWN);
+            if (total.compareTo(TARGET) < 0) fail("REVIEW_SCORE");
         }
 
         private void team(Team t) {
@@ -249,7 +251,7 @@ public final class StudioTrialRules {
         }
 
         private Report report() {
-            String status = invalid ? "INVALID" : failed ? "FAIL" : pending ? "PENDING" : "PASS";
+            String status = invalid ? "INVALID" : attrition ? "PENDING" : failed ? "FAIL" : pending ? "PENDING" : "PASS";
             return new Report(status, List.copyOf(reasons), scores(reviews), scores(surveys));
         }
     }

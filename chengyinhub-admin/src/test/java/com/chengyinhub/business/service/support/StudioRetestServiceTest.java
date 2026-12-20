@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.mapper.PublisherInsightsMapper;
 import com.chengyinhub.business.mapper.StudioRetestMapper;
 import com.chengyinhub.business.mapper.StudioRetestMapper.Plan;
+import com.chengyinhub.business.mapper.StudioRetestMapper.ReleasePlan;
 import com.chengyinhub.business.service.support.StudioRetestService.Save;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.web.controller.api.ApiStudioRetestController;
@@ -64,6 +65,18 @@ class StudioRetestServiceTest {
                     planned_change varchar(600), target_version varchar(128), criterion varchar(600),
                     resolved tinyint, updated_at timestamp, primary key(member_id,topic_id,node_id))
                 """);
+        db.execute("""
+                create table studio_submission(
+                    owner_id bigint, submission_id char(36) primary key, digest char(64), document varchar(2048),
+                    status varchar(16), reviewer_id bigint, reviewed_at timestamp)
+                """);
+        db.execute("""
+                create table studio_release_retest(
+                    owner_id bigint, submission_id char(36), digest char(64), scene int, revision int,
+                    observation varchar(300), planned_change varchar(300), target_version varchar(64),
+                    criterion varchar(300), resolved tinyint, updated_at timestamp,
+                    primary key(owner_id,submission_id,digest,scene))
+                """);
         db.execute("create table studio_retest_receipt(member_id bigint, request_id char(36), request_hash char(64),"
                 + "primary key(member_id, request_id))");
         db.execute("insert into cms_topic(id,member_id) values(1,7),(2,8)");
@@ -83,7 +96,7 @@ class StudioRetestServiceTest {
 
     @Test void emptyReadHasNoSideEffectsAndWireContainsOnlyThePlan() throws Exception {
         var response = new MockHttpServletResponse();
-        var empty = api(7L).plan(1L, 10L, response);
+        var empty = api(7L).plan(1L, 10L, null, null, null, response);
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
         assertEquals(new Plan(1, 10, 0, "", "", "", "", false), empty.get("data"));
         try (var result = db.executeQuery("select count(*) from studio_retest_plan")) {
@@ -96,6 +109,77 @@ class StudioRetestServiceTest {
         assertEquals(1, wire.path("revision").asInt());
         assertEquals(input.change(), wire.path("change").textValue());
         assertFalse(wire.has("requestId") || wire.has("memberId") || wire.has("requestHash"));
+    }
+
+    private final String document = "{\"story\":{\"scenes\":[{\"answer\":\"PRIVATE\"},{}]}}";
+    private final String digest = CanonicalDigest.sha256Hex(document);
+
+    private UUID approved() throws Exception {
+        UUID id = UUID.randomUUID();
+        db.execute("insert into studio_submission values(7,'" + id + "','" + digest + "','" + document
+                + "','APPROVED',9,current_timestamp)");
+        return id;
+    }
+
+    private Save release(UUID id, int scene, int revision, UUID request) {
+        return new Save(null, null, revision, request, "提示使用频繁", "提前展示地图图例", "p2",
+                "新人能在首次尝试时看懂", revision > 0, id, digest, scene);
+    }
+
+    @Test void approvedSceneWritesRoundTripIndependentlyFromCmsAndOtherEditions() throws Exception {
+        UUID id = approved(), other = approved(), request = UUID.randomUUID();
+        var response = new MockHttpServletResponse();
+        var empty = api(7L).plan(null, null, id, digest, 2, response);
+        assertEquals("private, no-store", response.getHeader("Cache-Control"));
+        assertEquals(new ReleasePlan(id.toString(), digest, 2, 0, "", "", "", "", false), empty.get("data"));
+        Save input = release(id, 2, 0, request);
+        var json = new ObjectMapper();
+        var wire = json.valueToTree(api(7L).save(json.readValue(json.writeValueAsBytes(input), Save.class), response).get("data"));
+        assertEquals(9, wire.size());
+        assertFalse(wire.toString().contains("PRIVATE") || wire.has("ownerId") || wire.has("topicId"));
+        ReleasePlan first = service.releasePlan(7L, id, digest, 2);
+        assertEquals(1, first.revision());
+        assertEquals(json.valueToTree(first), wire);
+        assertEquals(first, service.saveRelease(7L, input));
+        assertEquals(0, service.releasePlan(7L, id, digest, 1).revision());
+        assertEquals(0, service.releasePlan(7L, other, digest, 2).revision());
+        assertEquals(0, service.plan(7L, 1L, 10L).revision());
+        denied(409, () -> service.saveRelease(7L, release(id, 1, 0, request)));
+        denied(409, () -> service.saveRelease(7L, release(other, 2, 0, request)));
+        denied(409, () -> service.save(7L, save(10, 0, request, false)));
+        denied(409, () -> service.saveRelease(7L, release(id, 2, 0, UUID.randomUUID())));
+        ReleasePlan next = service.saveRelease(7L, release(id, 2, 1, UUID.randomUUID()));
+        assertEquals(2, next.revision());
+        assertTrue(next.resolved());
+        assertEquals(next, service.saveRelease(7L, input));
+        assertEquals(next, service.releasePlan(7L, id, digest, 2));
+        assertEquals(0, mapper.updateRelease(8, next));
+    }
+
+    @Test void releaseCannotMixScopesReplayAfterRevocationOrReadNonexistentScenes() throws Exception {
+        UUID id = approved();
+        Save input = release(id, 1, 0, UUID.randomUUID());
+        var response = new MockHttpServletResponse();
+        assertEquals(400, api(7L).plan(1L, 10L, id, digest, 1, response).get("code"));
+        var mixed = new Save(1L, 10L, 0, UUID.randomUUID(), "观察", "修改", "v2", "验证", false, id, digest, 1);
+        assertEquals(400, api(7L).save(mixed, response).get("code"));
+        denied(400, () -> service.save(7L, mixed));
+        denied(400, () -> service.saveRelease(7L, new Save(null, null, 0, UUID.randomUUID(),
+                "私信原文", "改进", "p2", "完成", false, id, digest, 1)));
+        denied(401, () -> service.saveRelease(null, input));
+        denied(404, () -> service.saveRelease(8L, input));
+        denied(404, () -> service.releasePlan(8L, id, digest, 1));
+        denied(404, () -> service.releasePlan(7L, id, "b".repeat(64), 1));
+        denied(404, () -> service.releasePlan(7L, id, digest, 3));
+        denied(400, () -> service.releasePlan(7L, id, digest, 129));
+        denied(400, () -> service.releasePlan(7L, id, digest, 0));
+        service.saveRelease(7L, input);
+        db.execute("update studio_submission set status='REJECTED'");
+        denied(404, () -> service.saveRelease(7L, input));
+        denied(404, () -> service.releasePlan(7L, id, digest, 1));
+        db.execute("update studio_submission set status='APPROVED', document='{}'");
+        denied(404, () -> service.saveRelease(7L, input));
+        denied(404, () -> service.releasePlan(7L, id, digest, 1));
     }
 
     @Test void revisionsAndBoundRequestIdsPreventStaleOverwrites() {
@@ -116,7 +200,7 @@ class StudioRetestServiceTest {
     }
 
     @Test void otherAccountWrongTopicInactiveMerchantAndRevocationCannotReadOrReplay() throws Exception {
-        assertEquals(401, api(null).plan(1L, 10L, new MockHttpServletResponse()).get("code"));
+        assertEquals(401, api(null).plan(1L, 10L, null, null, null, new MockHttpServletResponse()).get("code"));
         assertEquals(401, api(0L).save(save(10, 0, UUID.randomUUID(), false),
                 new MockHttpServletResponse()).get("code"));
         var input = save(11, 0, UUID.randomUUID(), false);

@@ -62,11 +62,12 @@ public class PublisherInsightsService {
         });
         // A cached report is never proof that a topic or a merchant node is still visible.
         var visible = mapper.visibleNodes(memberId, topicId);
+        var visibleIds = visible.stream().map(VisibleNode::nodeId).collect(java.util.stream.Collectors.toSet());
         var current = mapper.owned(memberId, topicId);
         if (current == null) throw new ServiceException("主题不可用", 404);
         var filtered = weeks.stream().map(w -> new Week(w.weekStart(), w.participants(), w.players(), w.completion(),
                 w.reviewers(), w.rating(), w.nodes().stream()
-                .filter(n -> visible.stream().anyMatch(v -> v.nodeId() == n.nodeId())).toList())).toList();
+                .filter(n -> visibleIds.contains(n.nodeId())).toList())).toList();
         return new Metrics(topicId, current.title(), visible, filtered);
     }
 

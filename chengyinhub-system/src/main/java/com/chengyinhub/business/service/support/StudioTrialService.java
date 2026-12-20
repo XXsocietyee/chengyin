@@ -122,6 +122,8 @@ public class StudioTrialService {
         List<Review> scores = List.of(read(first, Review.class), read(second, Review.class));
         Set<String> proofs = new HashSet<>();
         proofs.add(input.auditProof());
+        if (input.reconciliation() != null && !proofs.add(input.reconciliation())) throw invalid();
+        if (input.attritionReview() != null && !proofs.add(input.attritionReview())) throw invalid();
         for (Review vote : scores) if (!proofs.add(vote.proof())) throw invalid();
         for (Team t : input.groups()) {
             if (!StudioTrialRules.validTeam(t) || !proofs.add(t.proof())) throw invalid();

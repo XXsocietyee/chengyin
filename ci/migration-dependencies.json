@@ -15,6 +15,7 @@
     "studio_crew": [],
     "studio_publisher": [],
     "studio_retest": [],
+    "studio_release_retest": ["studio_submission", "studio_retest"],
     "studio_signal_report": [],
     "studio_submission": [],
     "studio_journey": ["studio_release_stage"],

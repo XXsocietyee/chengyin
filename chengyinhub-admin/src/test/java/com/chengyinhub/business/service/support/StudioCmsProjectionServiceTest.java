@@ -40,6 +40,7 @@ class StudioCmsProjectionServiceTest {
 
     private void approve() {
         when(mappings.approvedForUpdate(9, id, digest)).thenReturn(DOCUMENT);
+        when(mappings.boundTopicForUpdate(9, id)).thenReturn(null);
         when(topics.createTopicV2(any(), eq(9L), anyString())).thenReturn(42L);
         when(activities.insertCmsActivity(any())).thenAnswer(call -> {
             CmsActivity activity = call.getArgument(0);
@@ -121,6 +122,7 @@ class StudioCmsProjectionServiceTest {
         approve();
         when(mappings.bindNodes(9, id, digest)).thenReturn(2);
         assertThrows(ServiceException.class, () -> service.ensure(9, submission, digest));
+        verify(mappings).bindNodes(9, id, digest);
         verify(mappings, never()).read(anyLong(), anyString(), anyString());
     }
 
@@ -128,6 +130,7 @@ class StudioCmsProjectionServiceTest {
         approve();
         doThrow(new ServiceException("当前不可发布")).when(debts).requireNoOverdueDebt(9L);
         assertThrows(ServiceException.class, () -> service.ensure(9, submission, digest));
+        verify(debts).requireNoOverdueDebt(9L);
         verifyNoInteractions(topics, activities);
     }
 }

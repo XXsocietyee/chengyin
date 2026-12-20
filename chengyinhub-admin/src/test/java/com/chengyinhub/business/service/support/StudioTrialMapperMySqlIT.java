@@ -97,7 +97,7 @@ class StudioTrialMapperMySqlIT {
         var ready = new CyclicBarrier(2);
         try (var pool = Executors.newFixedThreadPool(2)) {
             var writes = List.of(22, 23).stream().map(actor -> pool.submit(() -> {
-                var vote = new Review(List.of(7, 6, 7, 5, 6, 8, 7, 8, 4, 8), CanonicalDigest.sha256Hex("fixture-" + actor));
+                var vote = new Review(List.of(7, 6, 7, 5, 6, 8, 7, 8, 4, 8).stream().map(BigDecimal::valueOf).toList(), CanonicalDigest.sha256Hex("fixture-" + actor));
                 byte[] data = json.writeValueAsBytes(new Ballot(id, digest, plan.registration(), true, vote));
                 ready.await(10, TimeUnit.SECONDS);
                 return tx.execute(t -> service.review(actor, data));
