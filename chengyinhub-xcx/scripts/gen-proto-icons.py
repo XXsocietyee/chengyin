@@ -17,10 +17,7 @@ path data 逐字搬,一笔不改;只做两件事:
 import io, json, re, sys, urllib.parse, pathlib
 
 WANT = [
-    ('filter2',  'DIC.filter2',  '#8A93A0', '抽屉「查找附近好玩的」'),
     ('people2',  'DIC.people2',  '#8A93A0', '抽屉「附近正在走的人」/ 玩法说明第三行'),
-    ('flagtask', 'DIC.flagtask', '#8A93A0', '抽屉「任务」'),
-    ('medal',    'DIC.medal',    '#8A93A0', '抽屉「勋章」'),
     ('gift',     'DIC.gift',     '#8A93A0', '抽屉「奖励」'),
     ('track',    'DIC.track',    '#8A93A0', '抽屉「记录」/ 设置「后台持续定位」/ 玩法说明第一行'),
     ('stamp',    'DIC.stamp',    '#8A93A0', '抽屉「集邮册」/ 设置「清空本机缓存」/ 玩法说明第二行'),
@@ -37,11 +34,9 @@ WANT = [
     ('more',     'IC.more',      '#1A1A1A', '三键左「更多」—— 白底圆钮上是深色'),
     ('cam',      'IC.cam',       '#1A1A1A', '三键右「拍照」'),
     ('play',     'IC.play',      '#FFFFFF', '三键中「继续」—— 绿底圆钮上是白色'),
-    ('qr',       'IC.qr',        '#1A1A1A', '三键左「核销」—— 白底圆钮上是深色'),
     ('scan',     'IC.scan',      'currentColor', '「扫码」—— 跟宿主文字色走(2026-11-09 V3-19 业主「扫码没有icon」:烤死 #1A1A1A 在暗面上看不见)'),
     ('scan2',    'IC.scan',      '#8A93A0', '同一枚扫码,出现在抽屉行里是灰色'),
     ('pause',    'LIT.pause',    '#FFFFFF', '三键中「暂停」—— 橙底圆钮上是白色'),
-    ('expand',   'LIT.expand',   '#7A8496', '读数卡右上那枚展开钮(原型 dcard 里的 EX)'),
 ]
 
 # 2026-11-09 V3-30 业主「icon 普遍偏右下角…里面没有居中的感觉」:逐枚渲染量了 alpha 外接框,

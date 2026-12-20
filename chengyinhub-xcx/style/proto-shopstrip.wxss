@@ -27,10 +27,8 @@
 .poi__title{ display:flex; align-items:baseline; gap:2rpx; }
 .poi__name{ font-size:27rpx; font-weight:800; color:#111111; line-height:1.25; /* ds-ok 原型 .poicard__t 14px 800 */
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.poi__tpl{ flex:none; font-size:21rpx; font-weight:600; color:#8A8A8E; } /* ds-ok 原型 .poicard__t span 11px 600 */
 .poi__addr{ margin-top:8rpx; font-size:21rpx; line-height:1.3; color:#6B7280; /* ds-ok 原型 .poicard__a 11px / 上 4px */
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.poi__dot{ width:15rpx; height:15rpx; border-radius:var(--cy-radius-pill); flex:none; } /* ds-ok 原型 8px */
 /* 原型 .poicard__foot:margin-top:auto 把这一行压到卡底,动作在左、头像在右 */
 .poi__last{ margin-top:auto; display:flex; align-items:center; gap:15rpx; min-width:0; } /* ds-ok 原型 gap:8px */
 /* 视觉高度照抄原型 30px = 58rpx;命中区用透明 ::after 撑到 88rpx(X12)——
