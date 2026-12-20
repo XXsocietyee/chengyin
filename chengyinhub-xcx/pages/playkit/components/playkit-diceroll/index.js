@@ -200,7 +200,7 @@ Component({
   lifetimes: {
     /* 摇一摇就扔。与抛硬币共用同一个识别器 —— 各写一份的话阈值迟早不一样,
        而阈值不一样意味着同一个动作在两屏里一个认一个不认。 */
-    attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); this._shake = createShakeDetector(() => this.onRoll()); },
+    attached() { this._shake = createShakeDetector(() => this.onRoll()); },
     ready() { this._d20Mounted = true; this._mountD20(); this._mountD6(); },
     detached() { this._d20Mounted = false; this._destroyD20(); this._destroyD6(); this._stop(); this._offShake(); this._stopHold(); this._stopResult(); clearTimeout(this._rollGuard); clearTimeout(this._landTimer); },
   },

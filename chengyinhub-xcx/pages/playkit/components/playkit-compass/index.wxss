@@ -34,7 +34,8 @@
 .cp__mark { margin: 8rpx 0 19rpx; }                     /* ds-ok 原型 .gmark--d 4px 0 10px */
 /* 收起(原型 .gk.gk-won):只留眉题、「罗盘对准」、结果行。按类名收(组件 wxss 里不靠标签选择器);
    原型是块布局(相邻外距折叠),这里是 flex 列不折叠,所以「罗盘对准」自己不带外距,下面各块的间距也按折叠后的值只写一边 */
-.cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift { display: none; }
+.cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__btns,
+.cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift { display: none; }
 .cp .gk-won__a { margin: 0; }
 
 /* 表盘 240px:淡灰径向底,对准时外圈一道 3px 绿(原型 .cp.on box-shadow)—— 用一层圆环淡入,只过渡 opacity */
@@ -156,6 +157,11 @@
 }
 /* 按钮行:原型 .cp__btns(居中,上距 12px,间距 10px)+ .cp__btn(min-width 110px / 48px / 圆角 24 / 600 15px,
    gameskin.css 74:控件底 --gk-tile、墨色字)。罗盘在读时(非 manual)这两颗压暗 */
+.cp__btns {
+  display: flex;
+  justify-content: center;
+  gap: 19rpx;                                      /* ds-ok 原型 10px */
+}                                                  /* 上距 12px 由前一块的下距给(见 .cp__s) */
 .cp__s--foot { margin: 12rpx 0 0; }                /* 链接下面的补充一句 */
 .cp__btn {
   box-sizing: border-box;
@@ -173,7 +179,10 @@
   line-height: 1;
   transition: transform .15s ease, opacity .2s ease;
 }
+.cp__btn--off { opacity: .45; }
 /* ◀ ▶:边框画的三角(同弹球 .bl__tri),大小照 15px 字形,与字隔一个空格 */
+.cp__tri { width: 0; height: 0; border-top: 10rpx solid transparent; border-bottom: 10rpx solid transparent; } /* ds-ok 字形 ◀ ▶ */
+.cp__tri--l { border-right: 17rpx solid currentColor; margin-right: 8rpx; }   /* ds-ok */
+.cp__tri--r { border-left: 17rpx solid currentColor; margin-left: 8rpx; }     /* ds-ok */
+.cp__btn--press { transform: scale(.97); opacity: .88; }
 .cp--rm .cp__btn { transition: none; }
-/* Skyline 不支持多个 box-shadow 叠加(官方 skyline/wxss.html):收起绿圈只留实线那一圈。WebView 不挂 is-sky */
-.is-sky.cp::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }

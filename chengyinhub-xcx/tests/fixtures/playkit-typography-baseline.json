@@ -41,6 +41,16 @@
         ".br__opt",
         0,
         34.0
+      ],
+      [
+        ".br__k",
+        0,
+        24.0
+      ],
+      [
+        ".br__end",
+        0,
+        23.0
       ]
     ],
     "pages/playkit/components/playkit-classify/index.wxss": [

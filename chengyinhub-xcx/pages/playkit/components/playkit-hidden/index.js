@@ -67,7 +67,7 @@ Component({
     failureSeq: { type: Number, value: 0 },
   },
   data: { rings: [], foundCount: 0, scene: '', submitting: false, won: false, gres: null },
-  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); }, detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
+  lifetimes: { detached() { gkResult.clearTimers(this); this._clearRingTimers(); } },
   observers: {
     failureSeq: function (value) {
       if (!value || !this.data.submitting) return;

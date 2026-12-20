@@ -48,6 +48,3 @@
 
 /* 结果记号:点阵显出的 ✓ / ✗(gk-mark = 原型 ditherCheck / ditherCross),外距同原型 .gmark--d 4px 0 10px */
 .gres__m { margin: 8rpx 0 19rpx; } /* ds-ok 原型 4px 0 10px */
-/* Skyline 官方属性表没有 aspect-ratio(skyline/wxss.html):格子高度改由宽度百分比的下内距撑成正方形,字绝对居中。WebView 不挂 is-sky */
-.is-sky .bg__c { height: 0; padding: 0 0 calc(33.33% - 10rpx); }
-.is-sky .bg__t { position: absolute; left: 12rpx; right: 12rpx; top: 50%; transform: translateY(-50%); }

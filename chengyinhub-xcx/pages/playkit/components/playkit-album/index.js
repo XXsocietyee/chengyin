@@ -39,7 +39,7 @@ Component({
     uploadFailure: { type: String, value: '' },
   },
   data: { cur: 0, count: 0, imgIn: true, gres: null, shotOpen: false },
-  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); }, detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
+  lifetimes: { detached() { clearTimeout(this._doneTimer); clearTimeout(this._inTimer); this._clearSeen(); gkResult.clearTimers(this); } },  // L02-158
   methods: {
     _clearSeen() { if (this._seenTimer) { clearTimeout(this._seenTimer); this._seenTimer = null; } },
     /** 换到第 i 张:先摘掉淡入(回到起点),下一拍装回 —— 过渡把新图带进来 */

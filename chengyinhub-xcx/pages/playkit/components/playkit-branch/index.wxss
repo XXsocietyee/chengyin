@@ -36,21 +36,41 @@
   transition: background .2s ease, color .2s ease, transform .15s ease;
 }
 
+.br__k {
+  flex: none;
+  width: 44rpx; height: 44rpx;
+  border-radius: 50%;
+  border: 2rpx solid currentColor;
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  font-family: var(--cy-font-numeric);
+  font-size: var(--cy-type-label);
+  font-weight: 600;
+  opacity: .6;
+}
+.br__opt.is-on .br__k { opacity: 1; }
 .br__t { flex: 1; min-width: 0; }
 
 
 .br__press { opacity: .88; }
 
+.br__end {
+  font-size: var(--cy-type-caption);
+  font-weight: 900;
+  letter-spacing: 6rpx;
+  opacity: .5;
+}
 
 /* ===== 2026-12-07 原型 games.js branch(popShell .gk--pop:标题 .gk__t / 正文 .gk__p / 选项 .opt / 「确认」)→ 正式,kitsA 车道 =====
  * 题 18px/700 左对齐;正文 15px/1.7 次要色、下距 12px;选项与选项问答同一种控件底圆角行 + 左边圆圈(选中 = 高亮底 + 粗环);
  * 走到终点:正文就是结局,下面一颗「就这样」(主钮)。 */
 .br { color: var(--gk-ink); }
-.br__q { font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; } /* ds-ok 原型 .gk__t */
+.br__q { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; } /* ds-ok 原型 .gk__t */
 .br__story { flex: none; display: block; line-height: 1.7; color: var(--gk-mute); margin-bottom: 23rpx; } /* ds-ok 原型 .gk__p 15px/1.7 · 12px */
 .br__opt.is-on { background: var(--gk-hi); color: var(--gk-on); font-weight: 600; box-shadow: var(--gk-sel-sh, none); }
 .br__opt.is-on .gk-opt__i { box-shadow: inset 0 0 0 12rpx var(--gk-on); } /* ds-ok 原型 6px 粗环 */
 .br__opt.is-off { opacity: 1; }
+.br__end { display: none; }
 .br__opt { min-height: 108rpx; padding: 23rpx 31rpx; gap: 23rpx; line-height: 1.45; border-bottom: 0; border-radius: var(--gk-tr); background: var(--gk-tile); color: var(--gk-ink); box-shadow: var(--gk-opt-sh, none); } /* 原型 .opt 56px / 12 16 / 15px/1.45 */
 .br__opt--first { border-top: 0; }
 
@@ -81,5 +101,5 @@
 .br__ghost.is-off { opacity: .45; }
 .br__gg { width: 96rpx; height: 96rpx; line-height: 96rpx; border-radius: 50%; text-align: center; font-size: var(--cy-type-sheet-title); color: #262626; background: #D9B76A; } /* ds-ok 收尾页香槟金 / 炭黑 */
 .br__gy { font-family: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", serif; font-size: var(--cy-type-data-xl); font-weight: 300; line-height: 1; letter-spacing: 8rpx; color: #D9B76A; } /* ds-ok 收尾页 2027 写法 */
-.br__gn { font-size: var(--cy-type-body); font-weight: 600; letter-spacing: calc(var(--cy-type-body) * .06); color: #FFFFFF; } /* ds-ok */
+.br__gn { font-size: var(--cy-type-body); font-weight: 600; letter-spacing: .06em; color: #FFFFFF; } /* ds-ok */
 .br--reduced .br__ghost { transition: none; }

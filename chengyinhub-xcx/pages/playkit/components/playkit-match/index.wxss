@@ -10,13 +10,18 @@
 .ma__col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .ma__gutter { flex: none; }
 .ma__card {
+  height: 112rpx;
   display: flex;
   align-items: center;
   gap: 16rpx;
+  padding: 0 20rpx 0 24rpx;
   box-sizing: border-box;
+  border-radius: var(--gk-tr);
+  background: rgba(var(--gk-ink-rgb, 242,242,240), .08);
   position: relative;
   box-shadow: var(--cy-depth-rest);
 }
+.ma__card--r { padding: 0 24rpx 0 20rpx; }
 .ma__t {
   flex: 1;
   min-width: 0;
@@ -59,13 +64,15 @@
 .ma__anchor.is-right, .ma__line.is-right { background: var(--cy-color-status-success); border-color: transparent; }
 .ma__fb {
   font-size: var(--cy-type-body); }
+.ma__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 成功色软底,与 --ok 同源 */
+.ma__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 .ma--reduced .ma__line, .ma--reduced .ma__anchor { transition: none; }
 
 /* ===== 2026-12-07 原型 games.js match(.mt / .mt__c / .mt__i + gameskin.css)→ 正式,kitsA 车道 =====
  * 两列等宽、列距 56px;条目 ≥46px、内距 8/10、圆角 14px、墨色 8% 底、14px/500 居中;选中 = 高亮底;连上的条目一圈 2px 高亮描边;
  * 连线是高亮色 2.5px。行距 10px,两列同一行高。 */
 .ma { color: var(--gk-ink); }
-.ma__prompt { font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
+.ma__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
 .ma__cols { margin-top: 27rpx; align-items: stretch; }                /* ds-ok 原型 14px;两列拉成一样高 */
 .ma__col { gap: 19rpx; align-self: stretch; }                        /* ds-ok 原型 10px */
 .ma__gutter { width: 108rpx; }                                       /* ds-ok 原型 grid gap 56px */

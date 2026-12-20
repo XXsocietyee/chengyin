@@ -201,10 +201,3 @@
 
 /* 票停稳之前没有刮层画布:同色(#C9CDD3,= cy-scratch cover-color)的一块灰底盖着签文位置,字透明只占高(lead 12-11 画布跟不住出纸位移) */
 .ds__poem--coat { background: #C9CDD3; color: transparent; min-height: 96rpx; } /* ds-ok 与刮层同色 */
-/* Skyline(官方 skyline/wxss.html):背景不支持多层、box-shadow 不支持多个叠加 → 机身只留主阴影、拉丝层、锯齿 / 撕口(多层背景拼的)不画、纸头是一道白边。WebView 不挂 is-sky */
-.is-sky .ds__printer { box-shadow: 0 35rpx 58rpx -19rpx rgba(0, 0, 0, .5); }
-.is-sky .ds__sheen, .is-sky .ds__slot { box-shadow: inset 0 6rpx 10rpx rgba(0, 0, 0, .9); }
-.is-sky .ds__stub { height: 4rpx; background: #FFFFFF; }
-.is-sky .ds__screw { box-shadow: none; }
-.is-sky .ds__slip { box-shadow: 0 27rpx 54rpx -12rpx rgba(0, 0, 0, .4); }
-.is-sky .ds__slip::after, .is-sky .ds__slip::before { display: none; }

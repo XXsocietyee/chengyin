@@ -15,7 +15,7 @@
   font-size: var(--cy-play-display-xl);   /* 原型 .est__v 54px → HUD 读数档 56px */
   font-weight: 800;
   line-height: 1;
-  letter-spacing: calc(var(--cy-play-display-xl) * -.03);
+  letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
   color: var(--gk-ink);
 }

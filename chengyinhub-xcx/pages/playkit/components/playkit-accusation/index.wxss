@@ -63,7 +63,7 @@
   bottom: var(--pk-btn-bottom, calc(env(safe-area-inset-bottom) + 60rpx)); z-index: 5;
   display: flex; align-items: center; }
 .ac__bar .ac__go { position: static; flex: 1.4; margin-top: 0; }   /* 业主 12-10「两个按钮高度不一样」:.g-btn 的 --pk-btn-mt 在内嵌卡里又加一遍,指认按钮比「再想想」低一截;外边距只给底栏 */
-.ac__ghost { flex: 1; display: flex; align-items: center; justify-content: center; box-sizing: border-box; }   /* ds-ok 与玩法屏主按钮同一胶囊 */
+.ac__ghost { flex: 1; display: flex; align-items: center; justify-content: center; height: 112rpx; border-radius: 56rpx; box-sizing: border-box; border: 2rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2); font-size: var(--cy-type-button); }   /* ds-ok 与玩法屏主按钮同一胶囊 */
 .ac--full { overflow-y: auto; padding-bottom: calc(env(safe-area-inset-bottom) + 200rpx); }
 .ac__q, .ac__board, .ac__intro, .ac__deck, .ac__err { flex-shrink: 0; }
 .ac__bar--full { left: 0; right: 0; bottom: 0; padding: 24rpx 40rpx calc(env(safe-area-inset-bottom) + 60rpx); background: var(--bg); }
@@ -78,13 +78,13 @@
 .ac__end-art { position: relative; }   /* ds-ok 原型 22px */
 .ac__glow { position: absolute; left: -35%; top: -35%; width: 170%; height: 170%; border-radius: 50%; background: radial-gradient(closest-side, rgba(var(--lk-a-rgb, 205, 255, 113), .45), transparent 70%); transform: scale(1); transition: transform 1300ms ease-in-out, opacity 1300ms ease-in-out; pointer-events: none; }   /* ds-ok 原型 .mg-ac__glow,只过渡 transform / opacity */
 .ac__end.is-on .ac__glow { transform: scale(1.25); opacity: .6; }
-.ac__vt, .ac__vs, .ac__end-img { opacity: 0; transform: translateY(38rpx); transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }   /* ds-ok 原型 rise,translateY 20px */
+.ac__vt, .ac__vs, .ac__end-img, .ac__end-btn { opacity: 0; transform: translateY(38rpx); transition: opacity .6s cubic-bezier(.16, 1, .3, 1), transform .6s cubic-bezier(.16, 1, .3, 1); }   /* ds-ok 原型 rise,translateY 20px */
 .ac__vt { line-height: 1.2; transition-delay: 500ms; }   /* ds-ok 原型 30px */
 
 .ac__vs { line-height: 1.7; transition-delay: 800ms; }
 .ac__end-img { width: 100%; height: 320rpx; margin-top: 24rpx; border-radius: var(--lk-r, var(--cy-radius-lg)); transition-delay: 800ms; }
-.ac__end-btn { display: flex; align-items: center; justify-content: center; align-self: stretch; background: var(--lk-a, #FFF); color: var(--lk-bg, #111114); }   /* ds-ok 与玩法主按钮 .g-btn 同色同影(原先字取 --bg,内嵌时 --bg 透明 → 按钮没字) */
-.ac__end.is-on .ac__vt, .ac__end.is-on .ac__vs, .ac__end.is-on .ac__end-img { opacity: 1; transform: none; }
+.ac__end-btn { display: flex; align-items: center; justify-content: center; align-self: stretch; height: 112rpx; margin-top: 56rpx; border-radius: var(--lk-rb, 56rpx); clip-path: var(--lk-cut, none); background: var(--lk-a, #FFF); color: var(--lk-bg, #111114); box-shadow: inset 0 0 0 2rpx rgba(0, 0, 0, .10), 0 16rpx 40rpx rgba(0, 0, 0, .14); font-size: var(--cy-type-button); font-weight: 800; transition-delay: 1300ms; }   /* ds-ok 与玩法主按钮 .g-btn 同色同影(原先字取 --bg,内嵌时 --bg 透明 → 按钮没字) */
+.ac__end.is-on .ac__vt, .ac__end.is-on .ac__vs, .ac__end.is-on .ac__end-img, .ac__end.is-on .ac__end-btn { opacity: 1; transform: none; }
 
 /* 确认 / 线索:居中弹窗(原型 .gm-pop .card--center),底、圆角、切角读外观 */
 .ac-cf { position: fixed; left: 0; right: 0; top: 0; bottom: 0; z-index: var(--cy-z-modal); display: flex; align-items: flex-start; padding: 38rpx; }   /* ds-ok 原型 .mg-popw 四边 20px;面板 margin:auto 居中,放不下贴上沿 */
@@ -106,8 +106,8 @@
 .ac-cf__ava-img { width: 100%; height: 100%; }
 .ac-cf__title { line-height: 1.3; }   /* ds-ok 原型 .kend .kt 24px */
 .ac-cf__sub { line-height: 1.6; }
-.ac-cf__btn { align-self: stretch; display: flex; align-items: center; justify-content: center; }   /* ds-ok 原型 .gb 50px */
-.ac-cf__ghost { align-self: stretch; display: flex; align-items: center; justify-content: center; }   /* ds-ok 原型 .gb--ghost */
+.ac-cf__btn { align-self: stretch; display: flex; align-items: center; justify-content: center; height: 100rpx; margin-top: 28rpx; border-radius: var(--lk-rb, 50rpx); clip-path: var(--lk-cut, none); font-size: var(--cy-type-button); letter-spacing: .04em; }   /* ds-ok 原型 .gb 50px */
+.ac-cf__ghost { align-self: stretch; display: flex; align-items: center; justify-content: center; height: 100rpx; margin-top: 24rpx; border-radius: var(--lk-rb, 50rpx); clip-path: var(--lk-cut, none); border: 1rpx solid rgba(var(--lk-ink-rgb, 255, 255, 255), .2); font-size: var(--cy-type-button); }   /* ds-ok 原型 .gb--ghost */
 .ac-cf__text { display: flex; align-items: center; justify-content: center; font-weight: 500; }
 .ac-cl__panel { align-items: stretch; text-align: left; }
 
@@ -117,7 +117,7 @@
 
 /* 减少动态效果:不翻、不升、不缩放,直接终态 */
 .ac--reduced .ac__fcard, .ac--reduced .ac__err, .ac--reduced .ac__pin, .ac--reduced .ac__dot, .ac--reduced .ac__glow,
-.ac--reduced .ac__vt, .ac--reduced .ac__vs, .ac--reduced .ac__end-img { transition: none; }
+.ac--reduced .ac__vt, .ac--reduced .ac__vs, .ac--reduced .ac__end-img, .ac--reduced .ac__end-btn { transition: none; }
 .ac--reduced .ac__fcard.is-out, .ac--reduced .ac__fcard.is-in { transform: none; }
 .ac--reduced .ac__glow { transform: none; }
 .ac--reduced .ac__vt, .ac--reduced .ac__vs, .ac--reduced .ac__end-img, .ac--reduced .ac__end-btn { opacity: 1; transform: none; }
@@ -127,15 +127,15 @@
  * 原型这一套没有任何描边:板、便签、嫌疑人卡、弹窗都只靠底色和投影分层(业主规则:弹窗不要边框)。
  * 颜色读玩法卡皮肤 --gk-*(台面给,跟外观走),弹层底读 --lk-pop;中性灰底(127,127,127)是原型写死的。 */
 .ac { color: var(--gk-ink, var(--ink)); }
-.ac__q { font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: calc(var(--cy-type-section-title) * -.005); line-height: 1.4; text-align: left; padding-right: 58rpx; } /* ds-ok 原型 .gk__t 18px/700 左对齐 */
-.ac__board { margin-top: 27rpx; border: 0; background: rgba(127, 127, 127, .12); } /* ds-ok 原型 .mg-ac__board;题目下 14px */
+.ac__q { font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: -.005em; line-height: 1.4; text-align: left; padding-right: 58rpx; } /* ds-ok 原型 .gk__t 18px/700 左对齐 */
+.ac__board { margin-top: 27rpx; border: 0; background: rgba(127, 127, 127, .12); clip-path: none; } /* ds-ok 原型 .mg-ac__board;题目下 14px */
 .ac__pin { min-height: 54rpx; box-sizing: border-box; border: 0; font-family: inherit; font-size: var(--cy-type-caption); font-weight: 500; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 28px / 12px/500 */
 .ac__pin.ac__pin--press { transform: rotate(var(--rot, 0deg)) scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .ac__intro { margin-top: 23rpx; font-family: inherit; font-size: var(--cy-type-body); line-height: 1.7; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12px / 14px */
 .ac__err { min-height: 35rpx; margin-top: 15rpx; font-size: var(--cy-type-label); line-height: 1.4; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 18px / 8px / 13px;字是墨色,红只在底上 */
 .ac__err-t { display: inline-flex; padding: 10rpx 23rpx; border-radius: 23rpx; background: rgba(255, 59, 48, .18); } /* ds-ok 原型 .mg-ac__err span 5px 12px / 12px */
 .ac__deck { height: 635rpx; margin-top: 15rpx; }                     /* ds-ok 原型 330px / 8px */
-.ac__fcard { border: 0; border-radius: 38rpx; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 20px,底 --popc */
+.ac__fcard { border: 0; border-radius: 38rpx; clip-path: none; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 20px,底 --popc */
 .ac__cov--none { background: rgba(127, 127, 127, .16); font-size: var(--cy-type-data-2xl); line-height: 1; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 40px/800 */
 .ac__fbody { padding: 62rpx 27rpx 104rpx; }                          /* ds-ok 原型 32px 14px 54px */
 .ac__av { left: 27rpx; top: 154rpx; width: 92rpx; height: 92rpx; box-sizing: border-box; border: 4rpx solid var(--lk-pop, var(--cy-comp-sheet-player-bg)); background: var(--gk-card, var(--soft)); color: var(--gk-ink, var(--ink)); font-family: inherit; font-size: var(--cy-type-section-title); line-height: 1; } /* ds-ok 原型 14 / 80 / 48px / 20px */
@@ -145,11 +145,11 @@
 .ac__ctl { left: 27rpx; right: 19rpx; bottom: 19rpx; }               /* ds-ok 原型 14 / 10 / 10px */
 .ac__dot { background: rgba(127, 127, 127, .5); }                    /* ds-ok 原型 .mg-ac__dots i */
 .ac__dot.is-on { background: var(--gk-ink, var(--ink)); }
-.ac__arrow { width: 88rpx; height: 88rpx; background: var(--gk-ink, var(--ink)); color: var(--gk-on, var(--bg)); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* 原型 .mg-ac__arrow:墨色圆钮 */
+.ac__arrow { width: 88rpx; height: 88rpx; clip-path: none; background: var(--gk-ink, var(--ink)); color: var(--gk-on, var(--bg)); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* 原型 .mg-ac__arrow:墨色圆钮 */
 .ac__arrow.ac__arrow--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 /* 底栏两颗(原型 .acts .sbtn2):50px 胶囊、间距 10px、上 14px;「再想想」控件底,「指认 X」高亮底宽 1.4 份 */
 .ac__bar { gap: 19rpx; margin-top: var(--pk-btn-mt, 27rpx); }
-.ac__ghost, .ac__bar .ac__go { height: 96rpx; min-height: 88rpx; padding: 0 23rpx; border: 0; border-radius: var(--gk-btn-r, 48rpx); font-size: var(--cy-type-body); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 50px / 14px */
+.ac__ghost, .ac__bar .ac__go { height: 96rpx; min-height: 88rpx; padding: 0 23rpx; border: 0; border-radius: var(--gk-btn-r, 48rpx); font-size: var(--cy-type-body); box-shadow: none; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 50px / 14px */
 .ac__ghost { background: var(--gk-tile, rgba(127, 127, 127, .14)); color: var(--gk-ink, var(--ink)); font-weight: 600; } /* ds-ok 原型 .sbtn2 */
 .ac__bar .ac__go { background: var(--gk-hi, #FFF); color: var(--gk-on, #111114); font-weight: 700; box-shadow: var(--gk-sel-sh, none); } /* ds-ok 无外观兜底 */
 .ac__ghost.ac__liq--press, .ac__bar .ac__go.ac__liq--press, .ac-cf__text.ac__liq--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
@@ -157,7 +157,7 @@
 .ac-cf__text { transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }
 /* 结论(原型 .mg-ac__end):112px 点阵记号、30px/900 大字(对错都是墨色)、15px 结局段、继续 */
 .ac__end { padding: 0 27rpx; color: var(--gk-ink, var(--ink)); }     /* ds-ok 原型 14px */
-.ac--inline .ac__end { min-height: 865rpx; border-radius: 0; background: transparent; } /* ds-ok 原型 450px,卡面透出来 */
+.ac--inline .ac__end { min-height: 865rpx; border-radius: 0; clip-path: none; background: transparent; } /* ds-ok 原型 450px,卡面透出来 */
 .ac__mk { width: 215rpx; height: 215rpx; }                           /* ds-ok 原型 mark(ok,112) */
 .ac__mk-i { display: block; width: 108rpx; height: 108rpx; transform: scale(1.99); transform-origin: 0 0; } /* 56px 记号放大到 112px,点阵格子跟着放大(原型 cell = s/18) */
 .ac__vt { font-family: inherit; font-size: var(--cy-type-page-title); font-weight: 900; letter-spacing: 4rpx; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 30px / 2px */
@@ -168,16 +168,18 @@
 .ac__vb .ac__end-btn { height: 96rpx; margin-top: 0; opacity: 1; transform: none; border-radius: var(--gk-btn-r, 48rpx); background: var(--gk-hi, #FFF); color: var(--gk-on, #111114); box-shadow: var(--gk-sel-sh, none); font-size: var(--cy-type-body); font-weight: 700; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 .sbtn2.pri 50px;无外观兜底 */
 /* 居中弹窗(原型 .mg-popw / .mg-pop):罩 50% 黑 .3s;面板只淡入 .2s,不缩放、不位移、没有描边 */
 .ac-cf__mask { background: rgba(0, 0, 0, .5); transition: opacity calc(.3s * var(--ms, 1)); } /* ds-ok 原型 .mg-popw.on */
-.ac-cf__panel { padding: 38rpx 35rpx 31rpx; border: 0; border-radius: 54rpx; box-shadow: 0 46rpx 92rpx rgba(0, 0, 0, .4); overflow-y: auto; transform: none; transition: opacity .2s; } /* ds-ok 原型 20 18 16 / 28px / 0 24 48 */
+.ac-cf__panel { padding: 38rpx 35rpx 31rpx; border: 0; border-radius: 54rpx; clip-path: none; box-shadow: 0 46rpx 92rpx rgba(0, 0, 0, .4); overflow-y: auto; transform: none; transition: opacity .2s; } /* ds-ok 原型 20 18 16 / 28px / 0 24 48 */
 .ac-cf__ava { width: 123rpx; height: 123rpx; margin-bottom: 19rpx; background: rgba(127, 127, 127, .2); font-family: inherit; font-size: var(--cy-type-sheet-title); font-weight: 700; line-height: 1; } /* ds-ok 原型 64px / 26px */
 .ac-cf__title { font-family: inherit; font-size: var(--cy-type-sheet-title); font-weight: 800; letter-spacing: normal; } /* ds-ok 原型 22px */
-.ac-cf__sub { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); }
-.ac-cf__btn, .ac-cf__ghost { flex: none; height: 96rpx; margin-top: 27rpx; border: 0; border-radius: var(--gk-btn-r, 48rpx); font-size: var(--cy-type-body); letter-spacing: 0; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 .mg-pop .sbtn2 14px / 50px */
+.ac-cf__sub { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); color: var(--gk-mute, var(--cy-comp-sheet-player-text-secondary)); }
+.ac-cf__btn, .ac-cf__ghost { flex: none; height: 96rpx; margin-top: 27rpx; border: 0; border-radius: var(--gk-btn-r, 48rpx); clip-path: none; font-size: var(--cy-type-body); letter-spacing: 0; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 .mg-pop .sbtn2 14px / 50px */
+.ac-cf__btn { font-weight: 700; } /* ds-ok 无外观兜底 */
+.ac-cf__ghost { font-weight: 600; } /* ds-ok 原型 .sbtn2 */
 .ac-cf__text { min-height: 88rpx; margin-top: 4rpx; padding: 0 35rpx; font-size: var(--cy-type-body); }
 .ac-cl__h { margin-bottom: 19rpx; font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: normal; line-height: 1.3; } /* ds-ok 原型 18px */
 .ac-cl__img { height: 308rpx; border-radius: 31rpx; }                /* ds-ok 原型 160px / 16px */
 .ac-cl__t { margin-top: 23rpx; font-family: inherit; font-size: var(--cy-type-card-title); line-height: 1.4; } /* ds-ok 原型 16px */
-.ac-cl__p { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); }
+.ac-cl__p { margin-top: 12rpx; font-family: inherit; font-size: var(--cy-type-body); color: var(--gk-mute, var(--sub)); }
 .ac--reduced .ac__pin, .ac--reduced .ac__arrow, .ac--reduced .ac__ghost, .ac--reduced .ac__go, .ac--reduced .ac__vb, .ac--reduced .ac__end-btn { transition: none; }
 .ac--reduced .ac__vb { opacity: 1; transform: none; }
 
@@ -208,6 +210,3 @@
 .ac__fcard.is-on.ac__fcard--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .ac--reduced .ac__fcard.is-on.ac__fcard--press { transform: none; }
 .ac--reduced .gk-badge, .ac--reduced .gk-badge__i { transition: none; }   /* 角标的减弱动态跟根上的开关,不在角标上再挂一次 pk--reduced */
-/* Skyline(官方 skyline/wxss.html:display 只有 none/flex/block,overflow 不能单写 y):错句胶囊改由父级 flex 居中;证词区不能滚就裁切,不溢出压到圆点 / 箭头上。WebView 不挂 is-sky,原样 */
-.is-sky .ac__err { display: flex; justify-content: center; }
-.is-sky .ac__fbody { overflow: hidden; }
