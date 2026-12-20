@@ -137,6 +137,7 @@ class FreezeGameHttpE2eIT {
         topic.put("journeyRules", rules().toString());
         ObjectNode theme = themeBase(); theme.set("templateBindings", bindings);
         topic.put("themeRuntimeConfig", theme.toString());
+        topic.put("imgUrl", mediaFixture.approvedImage(context, database, authorId));
         topicId = success(post("/api/topic/v2/create", topic, author)).path("topicId").asLong(); assertTrue(topicId > 0);
         // 3) 读回真实章节/站点 ID，再在章节设置里写完成要求、互斥、额外节点、首章初始物资与章末配给
         JsonNode read = success(form("/api/topic/edit-detail", topicId, author));

@@ -37,7 +37,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** 跨主题复用原寒冬模板，作者发布与三支双人队的玩法均走真实 HTTP；仅场次/报名使用既有本地夹具。 */
 @org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate
-@SpringBootTest(classes = RuoYiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@org.springframework.test.context.ActiveProfiles({"druid", "studio-test"})
+@SpringBootTest(classes = RuoYiApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "chengyin.studio.preview-enabled=true")
 @ContextConfiguration(initializers = GenericGameplayHttpE2eIT.LocalInitializer.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
@@ -112,6 +114,7 @@ class FreezeReuseThemeHttpE2eIT {
             ObjectNode row = chapters.addObject().put("name", chapter.path("name").asText()).put("schemaVersion", 1);
             row.putArray("nodes"); row.putArray("blocks").addObject().put("type", "text").put("content", chapter.path("name").asText());
         }
+        topic.put("imgUrl", mediaFixture.approvedImage(context, database, authorId));
         topicId = success(post("/api/topic/v2/create", topic, author)).path("topicId").asLong(); assertTrue(topicId > 0);
         ObjectNode registration = json.createObjectNode().put("topicId", topicId);
         registration.putArray("keys").addObject().put("stateKey", STAMINA).put("keyType", "counter").put("scope", "run").put("label", "体力").put("initialValue", 20).put("minValue", 0).put("maxValue", 30);
@@ -205,9 +208,68 @@ class FreezeReuseThemeHttpE2eIT {
         database.update("INSERT INTO coop_order(topic_id,from_id,to_id,to_type,status,del_flag,create_time) VALUES(?,?,?,'club',0,0,NOW())", topicId, authorId, clubId);
     }
 
+    private void assertPublisherAndChannel(Team team, Team outsider) throws Exception {
+        String publisher = "/api/studio/publisher/";
+        JsonNode list = success(get(publisher + "topics", author)).path("topics");
+        assertEquals(1, list.size());
+        long published = list.get(0).path("topicId").asLong();
+        assertEquals(topicId, published);
+        String metrics = publisher + "metrics?topicId=" + published;
+        JsonNode totals = success(get(metrics, author));
+        assertEquals(6, totals.path("participantCount").asInt(-1));
+        assertEquals(0, totals.path("ratingCount").asInt(-1));
+        JsonNode denied = get(metrics, team.captain);
+        assertEquals(404, denied.path("code").asInt());
+        assertFalse(denied.hasNonNull("data"));
+
+        String channel = "/api/studio/channel/";
+        String state = channel + "state?teamId=" + team.id;
+        byte[] document;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio-platform.json")) {
+            document = Objects.requireNonNull(stream).readAllBytes();
+        }
+        HttpHeaders headers = new HttpHeaders();
+        headers.putAll(team.captain);
+        headers.setContentType(MediaType.parseMediaType("application/vnd.chein.studio+json"));
+        JsonNode room = success(http.exchange(channel + "start?teamId=" + team.id + "&requestId=" + UUID.randomUUID(),
+                HttpMethod.POST, new HttpEntity<>(document, headers), JsonNode.class).getBody());
+        assertEquals(404, get(state, outsider.captain).path("code").asInt());
+        JsonNode peer = success(get(state, team.member));
+        assertEquals(room.path("roomId"), peer.path("roomId"));
+        int slot = peer.path("mySlot").asInt();
+        assertTrue(slot > 0 && slot != room.path("mySlot").asInt());
+        ObjectNode interaction = json.createObjectNode().put("teamId", team.id).put("roomId", room.path("roomId").asText())
+                .put("revision", room.path("revision").asInt()).put("requestId", UUID.randomUUID().toString())
+                .put("toSlot", slot).put("kind", "thanks");
+        success(post(channel + "signal", interaction, team.captain));
+        success(post(channel + "signal", interaction, team.captain));
+        JsonNode signals = success(get(state, team.member)).path("signals");
+        assertEquals(1, signals.size());
+        assertEquals("thanks", signals.get(0).path("kind").asText());
+        for (String step : List.of("reveal:scratch", "field:director", "field:sound")) {
+            room = studioAnswer(team, room, team.captain, step);
+        }
+        assertEquals("partners", room.path("game").asText());
+        peer = success(get(state, team.member));
+        assertNotEquals(room.path("clue"), peer.path("clue"));
+        String answer = json.readTree(document).path("story").path("scenes").get(3).path("items").asText().lines().findFirst().orElseThrow();
+        assertTrue(studioAnswer(team, room, team.captain, answer).path("waiting").asBoolean());
+        peer = success(get(state, team.member));
+        assertEquals(4, peer.path("scene").asInt());
+        assertEquals(5, studioAnswer(team, peer, team.member, answer).path("scene").asInt());
+        assertEquals(5, success(get(state, team.captain)).path("scene").asInt());
+    }
+
+    private JsonNode studioAnswer(Team team, JsonNode room, HttpHeaders headers, String answer) {
+        return success(post("/api/studio/channel/answer", json.createObjectNode().put("teamId", team.id)
+                .put("roomId", room.path("roomId").asText()).put("revision", room.path("revision").asInt())
+                .put("requestId", UUID.randomUUID().toString()).put("answer", answer), headers));
+    }
+
     @Test @Order(2) void threeDoubleTeamsReuseRewardsArrivalPublicCluesAndMajorityEnding() throws Exception {
         assertEquals(8, questKeys.size(), "作者测试须先完成发布");
         Run run = open("REUSE"); Team a = run.t(0), b = run.t(1), c = run.t(2);
+        assertPublisherAndChannel(a, b);
         for (Team team : run.teams) {
             doQuest(run, team, "a3f", 1, null);
             assertEquals(3, count(player(run, team), "water"), "本站任选奖励发放新主题淡水");
