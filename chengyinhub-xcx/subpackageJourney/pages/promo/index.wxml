@@ -1,3 +1,4 @@
+<template name="iv-card"><view class="iv-card {{skin}}"><image class="iv-mark" src="/images/cy_logo_mark.png" mode="aspectFit" /><view class="iv-chip"></view><text class="iv-name">{{me}}</text></view></template>
 <view class="theme-dark jn iv">
   <cy-toast id="cy-toast" />
   <cy-nav-bar plain>
@@ -7,10 +8,7 @@
   <cy-empty wx:if="{{state !== 'ready'}}" kind="{{stateKind}}" title="{{stateTitle}}" cta="{{stateCta}}" bind:cta="onStateCta" fill size="lg" />
   <block wx:else>
     <view wx:if="{{rule}}" class="iv-headline cy-fade-in">赚取 {{rule}} 积分</view>
-    <view class="iv-hero cy-fade-in {{lifted ? 'iv-up' : ''}}" aria-hidden="true">
-      <image wx:for="{{portraits}}" wx:key="*this" src="{{art}}av{{item}}.png" mode="aspectFit" class="iv-pic iv-pic-{{item}}" data-pic="{{item}}" bindload="floatPortraits" bindtransitionend="floatPortraits" />
-      <image src="{{art}}gift.png" mode="aspectFit" class="iv-pic iv-gift" />
-    </view>
+    <view class="iv-hero cy-fade-in" aria-hidden="true"><template is="iv-card" data="{{me, skin: flat ? '' : 'iv-tilt'}}" /></view>
     <view class="iv-steps cy-fade-in">
       <view class="iv-step"><text class="iv-index">1</text><view>分享邀请链接<view class="iv-sub">将邀请链接分享给好友。</view></view></view>
       <view class="iv-step"><text class="iv-index">2</text><view>好友完成首购<view class="iv-sub">好友通过你的链接加入城瘾并首次购买。</view></view></view>
@@ -67,7 +65,7 @@
       </block>
       <block wx:elif="{{panel === 'poster'}}">
         <view class="iv-poster">
-          <view class="iv-tiles" aria-hidden="true"><image wx:for="{{portraits}}" wx:key="*this" class="iv-tile iv-tile-{{item}}" src="{{art}}av{{item}}.png" mode="aspectFit" /></view>
+          <view aria-hidden="true"><template is="iv-card" data="{{me: '', skin: 'iv-mini'}}" /></view>
           <view class="iv-paper">
             <view class="iv-logo"><image mode="aspectFit" src="/images/cy_logo_mark.png" /></view>
             <view class="iv-message">{{me}}邀请你加入城瘾</view>

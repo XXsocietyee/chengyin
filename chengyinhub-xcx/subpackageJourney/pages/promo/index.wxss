@@ -4,15 +4,16 @@
 .iv-head { --cy-font-page-title:var(--iv-display); --cy-page-x:42rpx; --cy-space-5:0px; --cy-space-2:0px; }
 .iv-headline { padding:0 42rpx; font-size:var(--iv-display); font-weight:800; line-height:1.2; letter-spacing:-2rpx; }
 .iv-bell { width:88rpx; height:88rpx; background:var(--iv-panel); border-radius:50%; display:flex; align-items:center; justify-content:center; }
-.iv-hero { position:relative; height:420rpx; margin:5rpx 0 14rpx; }
-.iv-pic { position:absolute; width:224rpx; height:254rpx; top:35rpx; }
-.iv-up .iv-pic-1, .iv-up .iv-pic-3 { transform:translateY(-16rpx); }
-.iv-up .iv-pic-2 { transform:translateY(14rpx); }
-.iv-pic-1 { transition:transform 2s ease-in-out; width:300rpx; height:326rpx; left:225rpx; top:68rpx; }
-.iv-pic-2 { transition:transform 1.75s ease-in-out .12s; left:115rpx; filter:brightness(.85); }
-.iv-pic-3 { transition:transform 1.6s ease-in-out .4s; left:408rpx; filter:brightness(.85); }
-@media (prefers-reduced-motion: reduce) { .iv-hero .iv-pic { transform:none; transition:none; } }
-.iv-gift { width:103rpx; height:110rpx; left:530rpx; top:35rpx; }
+.iv-hero { padding:36rpx 0 40rpx 42rpx; overflow:hidden; }
+.iv-card { position:relative; width:750rpx; height:473rpx; border-radius:var(--cy-radius-xl); background:var(--cy-color-home-upcoming-accent); color:var(--cy-bg-page); transition:transform .56s var(--cy-ease-out); }
+/* 入场只走一次：就绪后摘掉 .iv-tilt，卡上移并回正（transition，不新增 @keyframes）；应用内减少动态时不挂 .iv-tilt，系统级由 app.wxss 全局规则把时长压到 0。 */
+.iv-tilt { transform:perspective(1400rpx) translateY(40rpx) rotateX(16deg); }
+.iv-mark { position:absolute; left:48rpx; top:44rpx; width:84rpx; height:84rpx; }
+.iv-chip { position:absolute; right:20rpx; top:50%; width:100rpx; height:76rpx; margin-top:-38rpx; border-radius:var(--cy-radius-sm); background:var(--iv-ink); overflow:hidden; }
+.iv-chip::before, .iv-chip::after { content:''; position:absolute; border:2rpx solid var(--cy-color-text-tertiary); }
+.iv-chip::before { left:-2rpx; right:-2rpx; top:24rpx; bottom:24rpx; }
+.iv-chip::after { left:30rpx; right:30rpx; top:14rpx; bottom:14rpx; border-radius:10rpx; background:var(--iv-ink); }
+.iv-name { position:absolute; left:48rpx; bottom:44rpx; max-width:60%; letter-spacing:6rpx; opacity:.72; }
 .iv-steps { margin:0 42rpx; background:var(--iv-panel); border-radius:var(--cy-radius-2xl); padding:44rpx 33rpx; }
 .iv-step { display:flex; gap:27rpx; font-size:var(--cy-type-body); font-weight:600; line-height:1.5; }
 .iv-step + .iv-step { margin-top:40rpx; }
@@ -27,15 +28,11 @@
 .iv-summary { display:flex; justify-content:space-between; padding:30rpx; font-weight:600; }
 .iv-rules { font-size:var(--cy-type-body); line-height:2.7; }
 .iv-poster { background:var(--cy-color-home-upcoming-accent); border-radius:var(--cy-radius-2xl); overflow:hidden; margin-bottom:50rpx; text-align:center; color:var(--cy-bg-page); }
-.iv-tiles { height:310rpx; position:relative; }
-.iv-tile { position:absolute; width:190rpx; height:210rpx; border-radius:var(--cy-radius-xl); top:70rpx; background:var(--cy-bg-page); }
-.iv-tile-2 { left:16%; transform:rotate(-9deg); }
-.iv-tile-3 { right:16%; transform:rotate(9deg); }
-.iv-tile-1 { left:50%; transform:translateX(-50%); height:232rpx; top:47rpx; }
+.iv-mini { width:auto; height:310rpx; margin-right:-42rpx; }
 .iv-paper { position:relative; background:var(--iv-ink); border-radius:50% 50% 0 0 / 13% 13% 0 0; padding:100rpx 25rpx 34rpx; margin-top:-30rpx; }
 .iv-logo { position:absolute; top:-7rpx; left:50%; width:108rpx; height:108rpx; transform:translateX(-50%); display:flex; align-items:center; justify-content:center; border-radius:var(--cy-radius-lg); background:var(--iv-ink); }
 .iv-logo image { filter:brightness(0); width:64rpx; height:64rpx; }
-.iv-message { font-size:var(--cy-type-section-title); font-weight:700; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.iv-message, .iv-name { font-size:var(--cy-type-section-title); font-weight:700; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .iv-qr { width:322rpx; height:322rpx; margin-top:30rpx; }
 .iv-save { margin-top:18rpx; background:var(--cy-color-bg-surface-subtle); color:var(--iv-ink); }
 .iv-cta::after { border:0; }
