@@ -224,8 +224,14 @@ public class StudioChannelService {
         List<String> values = choices(scene);
         List<String> board = new ArrayList<>(values);
         if ("find".equals(game)) {
-            // Same nine cells as the local studio. Never duplicate the first (target) card.
-            while (board.size() < 9) board.add(values.get(1 + board.size() % (values.size() - 1)));
+            // Keep exactly one unpaired card even when the author uses all eight options.
+            board.clear();
+            board.add(values.getFirst());
+            for (int i = 0; i < Math.max(4, values.size() - 1); i++) {
+                String item = values.get(1 + i % (values.size() - 1));
+                board.add(item);
+                board.add(item);
+            }
         }
         if (!"fork".equals(game)) Collections.shuffle(board);
         if ("order".equals(game) && board.equals(values)) Collections.rotate(board, -1);

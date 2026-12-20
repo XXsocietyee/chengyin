@@ -430,4 +430,20 @@ class StudioChannelServiceTest {
             assertEquals(path == 0 ? "月台亮起" : "列车启程", service.state(CAPTAIN, TEAM).feedback());
         }
     }
+
+    @Test void everySupportedFindSizePreservesAllCardsAndHasOnlyOneUnpairedTarget() {
+        for (int size = 2; size <= 8; size++) {
+            var options = java.util.stream.IntStream.rangeClosed(1, size).mapToObj(String::valueOf).toList();
+            var trial = service.start(CAPTAIN, TEAM, UUID.randomUUID(), story(scene("find", String.join("\n", options))));
+            var board = service.state(B, TEAM).options();
+            assertEquals(trial.options(), board);
+            assertEquals(Math.max(9, size * 2 - 1), board.size());
+            assertEquals(Set.copyOf(options), Set.copyOf(board));
+            assertEquals(1, java.util.Collections.frequency(board, "1"));
+            for (var distractor : options.subList(1, size)) {
+                assertEquals(0, java.util.Collections.frequency(board, distractor) % 2);
+            }
+            assertTrue(service.answer(B, answer(trial, "1")).finished());
+        }
+    }
 }
