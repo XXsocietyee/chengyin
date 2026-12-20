@@ -474,5 +474,185 @@
     "selector": ".cp--rm .cp__btn",
     "decl": "transition: none",
     "reason": "死规则:class「cp--rm .cp__btn」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "background-color: currentColor",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-image: var(--bt-m)",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-image: var(--bt-m)",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-position: center",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-position: center",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "-webkit-mask-size: contain",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic",
+    "decl": "mask-size: contain",
+    "reason": "sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph",
+    "decl": "background-color: transparent",
+    "reason": "挪形状后元素本身不再填色 / 不带 mask,这两条(透明底 / mask:none)不再需要;字形圈的 ::before 由 .bt-ic--glyph::before{display:none} 关掉,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph",
+    "decl": "-webkit-mask-image: none",
+    "reason": "挪形状后元素本身不再填色 / 不带 mask,这两条(透明底 / mask:none)不再需要;字形圈的 ::before 由 .bt-ic--glyph::before{display:none} 关掉,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph",
+    "decl": "mask-image: none",
+    "reason": "挪形状后元素本身不再填色 / 不带 mask,这两条(透明底 / mask:none)不再需要;字形圈的 ::before 由 .bt-ic--glyph::before{display:none} 关掉,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__thing .bt-ic",
+    "decl": "background: var(--gk-on)",
+    "reason": "填色随形状挪到 .bt__thing .bt-ic::before;字形圈(无 mask)原来就是整圈 gk-on 底,改由 .bt__thing .bt-ic--glyph 保留(同权重 0,2,0),WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "content: \"\"",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "display: block",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "width: 100%",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "height: 100%",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "background-color: currentColor",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-image: var(--bt-m)",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-image: var(--bt-m)",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-position: center",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-position: center",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "-webkit-mask-size: contain",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic::before",
+    "decl": "mask-size: contain",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt-ic--glyph::before",
+    "decl": "display: none",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__thing .bt-ic::before, .bt__thing .bt-ic--glyph",
+    "decl": "background: var(--gk-on)",
+    "reason": "新增(无门):sky-c 根因配方:Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),形状与填色从 .bt-ic 挪到 .bt-ic::before(block,100%×100%,继承同一 color,无内距 / 边框),view 选择器碰不到伪元素;WebView 同区域同色同形"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__btns, .cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift",
+    "decl": "display: none",
+    "reason": "选择器列表里删掉死的一项「.cp.gk--won > .cp__btns」(转向钮 2026-12-10 起已从 wxml 删掉,匹配不到任何节点);其余各项与声明不变,WebView 不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift",
+    "decl": "display: none",
+    "reason": "同上(列表改写后的新键)"
   }
 ]
