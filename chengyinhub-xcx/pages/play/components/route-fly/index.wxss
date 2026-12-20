@@ -12,14 +12,16 @@
 .m3--light .seg--base { background-image:radial-gradient(circle closest-side, rgba(20,24,32,.34) 0, rgba(20,24,32,.34) 90%, rgba(20,24,32,0) 100%); } /* ds-ok 原型 VMPAL.light.base */
 .seg--lit { height:calc(26px / var(--s)); margin-top:calc(-13px / var(--s)); margin-left:calc(-3px / var(--s)); transform-origin:calc(3px / var(--s)) 50%; overflow:hidden; border-radius:0; width:calc(var(--len) * 1px + 6px / var(--s)); } /* ds-ok 原型定值 */
 .m3__lit, .m3__sw { position:absolute; left:0; top:0; } /* ds-ok 定位容器 */
+.m3__rt { position:absolute; left:0; top:0; width:100%; height:100%; transform:translateZ(0); } /* ds-ok perf 第五轮:整条路线自成一层,换线宽档 / 亮一段只重画路线,不连底图一起重栅格 */
 .m3__lit .seg__in { transform:translateX(-101%); } /* ds-ok 没走到:亮线整段藏在本段左边(裁掉) */
-.m3__lit.go .seg__in { transform:none; transition:transform var(--lt) linear var(--ld); } /* ds-ok P0-1:亮线按时间线算好的延时 / 时长从左滑进,线头就是走到的位置;不用每帧 setData,也不重排 */
+.m3__lit.go .on .seg__in { transform:none; } /* ds-ok perf 第五轮:走过的段静态亮 */
+.m3__lit.go .cur .seg__in { transform:none; transition:transform var(--lt) linear; } /* ds-ok 线头所在段(状态循环每 50ms 挪一次)按本段时长滑进;同时只有这一段在播 */
 .m3__lit.byd .seg__in { transition:none; transform:translateX(calc(clamp(0px, calc((var(--d) - var(--c)) * 1px + 6px / var(--s)), calc(var(--len) * 1px + 6px / var(--s))) - var(--len) * 1px - 6px / var(--s))); } /* ds-ok 跳过 / 截图 / 终帧:按 --d 落定 */
 .seg__in { position:absolute; left:0; top:calc(10px / var(--s)); height:calc(6px / var(--s)); width:calc(var(--len) * 1px + 6px / var(--s)); border-radius:999px; background:var(--glow); box-shadow:0 0 calc(5px / var(--s)) 0 var(--glowa, rgba(90,184,255,.65)); } /* ds-ok 原型 route-glow:宽 16、line-blur 9、.65 —— MapLibre 的 blur 在线宽之内往里虚(总宽仍 16,一层柔光);box-shadow 往外长,所以只给 5 的模糊、不外扩:6 + 2×5 = 16(r9:之前 3 外扩 + 9 模糊 ≈ 30 宽,开发者工具里成了一团糊) */
 .m3--light .seg__in { box-shadow:none; } /* ds-ok 原型定值 */
 .seg--sweep { height:calc(8px / var(--s)); margin-top:calc(-4px / var(--s)); width:calc(var(--len) * 1px); transform-origin:0 50%; overflow:hidden; } /* ds-ok 白光:本段只是裁切框 */
 .sw__in { position:absolute; left:0; top:0; height:100%; width:var(--bw, 40px); background-image:linear-gradient(90deg, rgba(255,255,255,0) 0, var(--glow) 86%, #ffffff 100%); transform:translateX(-100%); } /* ds-ok 原型 route-sweep(vmGrad band):尾部透明 → 主色,头上一点白;光带整条在框左边藏着 */
-.m3__sw.go .sw__in { transform:translateX(calc(var(--len) * 1px)); transition:transform var(--st) linear var(--sd); } /* ds-ok P0-1:光带按时间线排好的延时从段头扫到段尾,不逐帧写 */
+.m3__sw.go .sw .sw__in { transform:translateX(calc(var(--len) * 1px)); transition:transform var(--st) linear; } /* ds-ok P0-1:光带按时间线排好的延时从段头扫到段尾,不逐帧写 */
 /* 标记 = 原型 MapLibre Marker(.m3__mk>*:bottom 0、translateX(-50%),vmap 下 --rot/--tilt/--s 都是缺省 → 不倾、不缩):
    屏幕层上一个 0×0 的点,index.js 每帧把投影后的屏幕坐标写进 translate;子元素底边落在点上再按 --mb 上下挪。
    在雾 / 暗角(z1)之下,与原型 .vm .m3__haze{z-index:1} 同层序。层级靠 WXML 先后:站点 / 终点后画,盖在「我」上面 */

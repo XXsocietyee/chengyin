@@ -117,7 +117,7 @@ test('P0-1 第二轮:相机 / 标记 / 光圈 / 旗布各一次 this.animate(50m
   assert.match(wxml, /class="op2__black \{\{blackOff \? 'off' : ''\}\}"/);
   assert.match(wxml, /class="m3__haze \{\{hazeOn \? 'on' : ''\}\}"/);
   const css = read('pages/play/components/route-fly/index.wxss');
-  assert.match(css, /\.m3__lit\.go \.seg__in \{ transform:none; transition:transform var\(--lt\) linear var\(--ld\); \}/);
+  assert.match(css, /\.m3__lit\.go \.cur \.seg__in \{ transform:none; transition:transform var\(--lt\) linear; \}/);   // perf 第五轮:只有线头所在段在播
   assert.doesNotMatch(css, /@keyframes/);
   assert.match(css, /\.op2__black \{[^}]*transition:opacity 1\.2s var\(--cy-ease-standard, ease\);/);
   // camMatrix 与投影同一个相机(透视前):平面点 → (x, y) 一致
@@ -174,8 +174,9 @@ test('P0-1 第二轮:相机 / 标记 / 光圈 / 旗布各一次 this.animate(50m
   // 白光:每段排好延时 / 时长
   const fly2 = mountFly({ layout: L });
   const g = fly2.data.segs[Math.floor(fly2.data.segs.length / 2)];
-  assert.equal(g.sd, Math.round(fly2._tl.sweepAt(g.c) - RF.T_LOAD)); assert.ok(g.st > 0);
-  assert.equal(g.ld, Math.round(fly2._tl.timeAtD(g.c) - RF.T_LOAD));
+  const gs = fly2._segs[Math.floor(fly2.data.segs.length / 2)];
+  assert.equal(gs.sa, fly2._tl.sweepAt(g.c)); assert.ok(g.st > 0);
+  assert.equal(g.lt, Math.round(fly2._tl.timeAtD(g.c + g.len) - fly2._tl.timeAtD(g.c)));
 });
 
 test('P1-7 镜头朝向夹在 ±90°:开场与章间都不会把烘图街名转到倒立', () => {
@@ -366,4 +367,37 @@ test('第四轮:章节图 / 证据图不常驻 will-change(每张图 2 个常驻
   assert.match(css, /\.chfull\.is-proto \.hero\.hero--fit \{ transform-style: flat; \}/);
   // 封面:出屏清 transform(不留 3D 层),这一条是去掉 will-change 后层数有界的前提
   assert.match(read('pages/play/utils/wxs/story-lines.wxs'), /if \(st\.on\) \{ st\.on = 0; hs\[j\]\.setStyle\(\{ transform: '' \}\); if \(ps\[j\]\) ps\[j\]\.setStyle\(\{ transform: '' \}\); \}/);
+});
+
+test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百个待播动画 = 几百个常驻合成层);同一时刻只有线头一段 + 白光几段在播,直路短段合并', () => {
+  const L = RF.layoutFromManifest(MAN);
+  const raw = RF.segments(L, 6); const sg = RF.segments(L, 6, 0.6);
+  assert.ok(sg.length * 2 < raw.length, raw.length + ' → ' + sg.length);
+  for (let i = 1; i < sg.length; i++) assert.ok(sg[i].c > sg[i - 1].c);
+  // 往返的直路不能并成一段(回头)
+  const back = { path: [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 20, y: 0 }, { x: 5, y: 0 }], cum: [0, 10, 20, 35] };
+  assert.equal(RF.segments(back, 6, 0.6).length, 2);
+  const wxml = read('pages/play/components/route-fly/index.wxml'); const css = read('pages/play/components/route-fly/index.wxss');
+  assert.doesNotMatch(wxml, /--ld:|--sd:/);
+  assert.doesNotMatch(css, /var\(--ld\)|var\(--sd\)/);
+  assert.match(wxml, /<view class="m3__rt"><view class="seg seg--base"/);
+  assert.match(css, /\.m3__rt \{[^}]*transform:translateZ\(0\);/);
+  const timers = []; const realST = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  try {
+    const fly = mountFly({ layout: Object.assign({}, L, { first: 1 }) });
+    fly.animate = () => {}; fly.clearAnimation = () => {}; fly._fxDone = true;
+    fly.play();
+    const n = fly.data.segs.length; let lastLit = 0; let sawSweep = false; let sawCur = false;
+    for (let k = 0; k < 2000 && fly._anim; k++) {
+      const next = timers.pop(); if (!next) break;
+      fly._t0 -= 50; next.fn();
+      const d = fly.data;
+      assert.ok(d.litN >= lastLit, '亮段只增不减'); lastLit = d.litN;
+      assert.ok(d.litCur === -1 || d.litCur === d.litN, '线头段 = 第一段没亮完的');
+      assert.ok(d.swB - d.swA <= Math.ceil(n / 3), '白光同时 ' + (d.swB - d.swA) + ' / ' + n);
+      if (d.swB > d.swA) sawSweep = true; if (d.litCur >= 0) sawCur = true;
+    }
+    assert.ok(sawSweep && sawCur);
+    assert.equal(lastLit, n, '骑完全线亮');
+  } finally { global.setTimeout = realST; }
 });

@@ -17,8 +17,8 @@ const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本�
 const TICK = 33;
 const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
 const STATE_MS = 50; // 离散状态循环
-/** --s 按约 12% 分档 */
-const sQ = (s) => +Math.exp(Math.round(Math.log(Math.max(0.01, s)) / 0.12) * 0.12).toFixed(4);
+/** --s 按约 24% 分档(perf 第五轮:每换一档全条路线重画,档少一半;线宽误差 ±12%) */
+const sQ = (s) => +Math.exp(Math.round(Math.log(Math.max(0.01, s)) / 0.24) * 0.24).toFixed(4);
 // 投影(r7 motion):原型开场 / 章间走的是 vmap.js 的 MapLibre 相机,不是 games.css 那个 820px 的栅格版。MapLibre 视场 36.87°
 // → 相机到画面中心的距离 = 1.5 × 屏高;跟随点(开场 60%、章间 52%,VMap top)就是消失点。同一相机下并排对照见 docs/handoff/proto-parity-1208/GATES-motion.md。
 const PERSP_K = 1.5;
@@ -119,23 +119,28 @@ Component({
       const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 + first }));
       this._pts = pts;
       // 每段亮起的延时 / 时长取自时间线(开场从 T_LOAD 起跑)
-      const ms = motionScale(); const t0 = leg ? 0 : RF.T_LOAD; const tl = this._tl;
-      const segs = RF.segments(L, 6).map((g) => {
+      const ms = motionScale(); const tl = this._tl;
+      // perf 第五轮:亮线 / 白光不再起跑时给每段挂一条带延时的过渡(几百个待播动画 = 几百个合成层常驻 3D 平面);
+      //   _state 每 50ms 只给线头所在段挂 cur、白光经过的几段挂 sw(各自 --lt / --st 一次滑完),走过的段 on 静态亮
+      const segs = RF.segments(L, 6, 0.6).map((g) => {
         const a = tl.timeAtD ? tl.timeAtD(g.c) : null; const b = tl.timeAtD ? tl.timeAtD(g.c + g.len) : null;
-        if (a == null) return Object.assign(g, { ln: 1, ld: 0, lt: 0 });
-        const e = b == null ? a : b;
-        return Object.assign(g, { ln: 0, ld: Math.max(0, Math.round((a - t0) * ms)), lt: Math.max(0, Math.round((e - a) * ms)) });
+        if (a == null) return Object.assign(g, { ln: 1, lt: 0 });
+        return Object.assign(g, { ln: 0, lt: Math.max(0, Math.round(((b == null ? a : b) - a) * ms)) });
       });
-      // 白光:每段的光带(宽 band)从段头扫到段尾的时刻(开场才有)
-      if (!leg && tl.sweepAt) segs.forEach((g) => { const a = tl.sweepAt(g.c); g.sd = Math.max(0, Math.round((a - t0) * ms)); g.st = Math.max(1, Math.round((tl.sweepAt(g.c + g.len + tl.band) - a) * ms)); });
+      // 白光:每段的光带(宽 band)从段头扫到段尾的时刻(开场才有;sa / sb = 时间线 ms)
+      if (!leg && tl.sweepAt) segs.forEach((g) => { g.sa = tl.sweepAt(g.c); g.sb = tl.sweepAt(g.c + g.len + tl.band); g.st = Math.max(1, Math.round((g.sb - g.sa) * ms)); });
+      this._segs = segs; this._sig = '';
       // 章间进终点站:旗子按下一站标红
       const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
-        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, pins, pinsN: pins.length + 1 + first, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinsN: pins.length + 1 + first, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
         flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
+        // perf 第五轮诊断:飞越平面上的路线节点数(控制台只许固定文案:分档打;确数在 getApp().globalData.flyNodes)
+        try { this.createSelectorQuery().selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
+          if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
         if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
         if (this._autoplay !== false) this.play();
@@ -347,6 +352,10 @@ Component({
       const tl = this._tl; const t = f.t; const leg = this._leg;
       const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : '') + (p.next ? ' next' : ''));
       const pvars = '--s:' + sQ(f.cam.s) + (this._litByD ? ';--d:' + f.d.toFixed(1) : '');
+      const sg = this._segs || []; let litN = 0; let swA = 0; let swB = 0;
+      while (litN < sg.length && sg[litN].c + sg[litN].len <= f.d + 0.1) litN++;
+      const litCur = litN < sg.length && f.d > sg[litN].c ? litN : -1;
+      if (!leg && sg.length && sg[0].sa != null) { while (swA < sg.length && t >= sg[swA].sb + 60) swA++; swB = swA; while (swB < sg.length && t >= sg[swB].sa) swB++; }
       const lvN = leg ? f.lvN : f.lvN + (this._first || 0) + (t >= tl.rideEnd ? 1 : 0);
       const eta = f.eta || { m: 0, min: 1 };
       const live = !!this._timer || this._anim;
@@ -365,11 +374,11 @@ Component({
       const lvOn = !leg && t >= tl.T_BLACK && t < tl.rideEnd + 900;
       const etaOn = !!(f.eta && f.eta.o > 0 && t < tl.cardAt);
       const legOn = !!(f.legCard && f.legCard.on);
-      const sig = [pvars, pv.join(','), lvN, !!f.flag, !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn, legOn, eta.m, eta.min].join('|');
+      const sig = [pvars, litN, litCur, swA, swB, pv.join(','), lvN, !!f.flag, !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn, legOn, eta.m, eta.min].join('|');
       if (sig === this._sig) return;
       this._sig = sig;
       this.setData({
-        pvars, pinState: pv, lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn,
+        pvars, litN, litCur, swA, swB, pinState: pv, lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn,
         legOn, etaM: eta.m, etaMin: eta.min,
       });
     },
