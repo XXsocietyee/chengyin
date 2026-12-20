@@ -322,7 +322,7 @@ test('F-R5f 首站开局闸:定位开着但还没拿到第一次读数 → 先�
   try {
     const api = require(modPath).methods()
     let resumed = 0
-    const page = Object.assign({}, api, { data: { mode: 1, gpsOk: true, nodes: [] }, _freeStart: () => false, _startLocationNeeded: () => true, _isStoryGame: () => false, _startTooFar: () => '', _questArrivalCandidates: () => [], _nodeById: () => null })
+    const page = Object.assign({}, api, { data: { mode: 1, gpsOk: true, nodes: [] }, _freeStart: () => false, _startLocationNeeded: () => true, _isStoryGame: () => false, _startTooFar: () => '', _questArrivalCandidates: () => [], _nodeById: () => null, _sessionKey: () => 'k1' })
     const node = { nodeId: 1, lat: 30, lng: 120 }
     assert.equal(page._startGate(node, () => resumed++), true, '拦下,先取读数')
     assert.deepEqual(shown, ['正在定位'])
@@ -352,7 +352,7 @@ test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重
   assert.match(js, /this\._loc = arrivalReading\.stamp\(fix\); this\._updateNear\(\);/, '还没到起点 → 重新定位')
   const src = read('pages/play/utils/play-location-once.js')
   assert.match(src, /this\._updateNear\(\); done\(\);/, '开局读数过期重取')
-  assert.match(src, /this\._updateNear\(\); \} resume\(\); \};/, '首次读数')
+  assert.match(src, /this\._firstFixTried = key; this\._freshStartFix\(resume\);/, '首次读数(cloud-3 P2:同走开局重取,上一条已核 _updateNear)')
 })
 
 test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也认本站 —— 读本站阶梯、开面板前按本站重读、跳过不发空 nodeId', async () => {

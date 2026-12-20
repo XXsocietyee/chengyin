@@ -39,13 +39,14 @@ test('DEVICE P0:文字题每敲一个字不再回写 value / 不再绑 focus —
   const def = load(KIT + 'playkit-qa/index.js');
   const c = inst(def, { mode: 'type', typed: '', ctaDisabled: true });
   c.onInput({ detail: { value: '绍' } });
-  assert.equal(c.data.typed, '绍');
+  assert.equal(c._typed, '绍', '按键只记在实例上');
+  assert.equal(c.data.typed, '', 'cloud-3 P2:不直接改 this.data');
   assert.deepEqual(c.writes.flat().filter((k) => k === 'typed'), [], '按键不 setData typed');
   const before = c.writes.length;
   c.onInput({ detail: { value: '绍兴' } });
   c.onInput({ detail: { value: '绍兴二' } });
   assert.equal(c.writes.length, before, '按钮已亮、没有描红时,继续打字一次 setData 都不发');
-  assert.equal(c.data.typed, '绍兴二');
+  assert.equal(c._typed, '绍兴二');
   // 答错后那句留到下一次输入
   const w = inst(def, { mode: 'type', typed: '绍兴', ctaDisabled: false, typeWrong: true, feedback: '不对', fbGone: false });
   w.onInput({ detail: { value: '绍兴二' } });
