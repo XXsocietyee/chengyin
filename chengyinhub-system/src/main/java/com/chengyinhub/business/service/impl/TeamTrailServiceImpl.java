@@ -96,8 +96,7 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
         String ptsKey = PTS + activityId;
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("available", true);
-        String raw = redisCache.getCacheMapValue(OPT + activityId, field);
-        boolean share = raw == null ? defaultShare : "1".equals(raw);
+        boolean share = sharingEnabled(activityId, field);
         out.put("share", share);
         if (finished || !share) {
             redisCache.deleteCacheMapValue(ptsKey, field);
@@ -105,6 +104,8 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
             return out;
         }
         long now = System.currentTimeMillis();
+        List<Map<String, Object>> visibleTeams = teams(memberId, activityId, now);
+        if (visibleTeams == null) return unavailable();
         JSONObject mine = parse(redisCache.getCacheMapValue(ptsKey, field));
         JSONArray kept = mine == null ? new JSONArray() : mine.getJSONArray("p");
         if (kept == null) kept = new JSONArray();
@@ -113,16 +114,27 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
         row.put("p", kept);
         row.put("d", done == null ? 0 : Math.max(0, Math.min(999, done)));
         row.put("t", now);
+        // 名单查询期间可能已撤回分享，不能把 consent 删除的轨迹写回来或返回其他队伍。
+        if (!sharingEnabled(activityId, field)) {
+            out.put("share", false);
+            out.put("teams", Collections.emptyList());
+            return out;
+        }
         redisCache.setCacheMapValue(ptsKey, field, row.toJSONString());
         redisCache.expire(ptsKey, ttl, TimeUnit.MILLISECONDS);
-        out.put("teams", teams(memberId, activityId, now));
+        out.put("teams", visibleTeams);
         return out;
     }
 
-    /** 同场其他队伍:每队一条线(最近上报的队员),进度取队内最大。自己的队不回。 */
+    private boolean sharingEnabled(Long activityId, String field) {
+        String raw = redisCache.getCacheMapValue(OPT + activityId, field);
+        return raw == null ? defaultShare : "1".equals(raw);
+    }
+
+    /** 同场其他队伍:每队一条线(最近上报的队员),进度取队内最大。本人已不在本场名单时返回 null。 */
     List<Map<String, Object>> teams(Long memberId, Long activityId, long now) {
         Map<String, Object> all = redisCache.getCacheMap(PTS + activityId);
-        if (all == null || all.isEmpty()) return Collections.emptyList();
+        if (all == null) all = Collections.emptyMap();
         Map<String, Object> opts = redisCache.getCacheMap(OPT + activityId);
         Map<Long, JSONObject> rows = new HashMap<>();
         for (Map.Entry<String, Object> e : all.entrySet()) {
@@ -137,7 +149,7 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
         }
         if (!rows.containsKey(memberId)) rows.put(memberId, new JSONObject());
         List<Map<String, Object>> people = playTeamMapper.selectTrailParticipants(activityId, new ArrayList<>(rows.keySet()));
-        if (people == null || people.isEmpty()) return Collections.emptyList();
+        if (people == null || people.isEmpty()) return null;
         String myGroup = null;
         Map<String, Map<String, Object>> groups = new LinkedHashMap<>();
         Map<String, Long> latest = new HashMap<>();
@@ -168,7 +180,9 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
                 g.put("ago", Math.max(0L, (now - t) / 1000L));
             }
         }
-        if (myGroup != null) groups.remove(myGroup);
+        // 初次校验后可能已退场。无队伍的在场玩家也有独立分组。
+        if (myGroup == null) return null;
+        groups.remove(myGroup);
         List<Map<String, Object>> out = new ArrayList<>(groups.values());
         out.removeIf(g -> !(g.get("pts") instanceof JSONArray) || ((JSONArray) g.get("pts")).isEmpty());
         out.sort((a, b) -> String.valueOf(a.get("key")).compareTo(String.valueOf(b.get("key"))));

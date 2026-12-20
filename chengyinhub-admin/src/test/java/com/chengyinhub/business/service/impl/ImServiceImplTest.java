@@ -321,6 +321,37 @@ class ImServiceImplTest {
     }
 
     @Test
+    void teamChannelReadDoesNotCreateOrRevealInactiveConversations() {
+        ImServiceImpl service = service();
+        Map<String, Object> absent = Map.of("exists", false);
+        assertEquals(absent, service.readTeamChannel(8L, 31L));
+        ImConversation channel = groupConv(100L, "team_31");
+        channel.setStatus(0);
+        when(conversationMapper.selectByTypeAndBizKey(ImConversation.TYPE_GROUP, "team_31")).thenReturn(channel);
+        ImConversationMember mine = member(8L);
+        mine.setDeleted(0);
+        mine.setUnreadCount(4);
+        when(memberMapper.selectByConvAndMember(100L, 8L)).thenReturn(mine);
+        PlayTeam team = new PlayTeam();
+        team.setId(31L);
+        team.setStatus(PlayTeam.STATUS_STARTED);
+        when(playTeamMapper.selectPlayTeamById(31L)).thenReturn(team);
+        assertEquals(absent, service.readTeamChannel(8L, 31L));
+        when(playTeamMapper.selectActiveMember(31L, 8L)).thenReturn(new PlayTeamMember());
+        Map<String, Object> facts = service.readTeamChannel(8L, 31L);
+        assertEquals(100L, facts.get("conversationId"));
+        assertEquals("team_31", facts.get("bizKey"));
+        assertEquals(4, facts.get("unread"));
+        assertFalse(facts.containsKey("lastMsgText"));
+        team.setStatus(PlayTeam.STATUS_ENDED);
+        assertEquals(absent, service.readTeamChannel(8L, 31L));
+        team.setStatus(PlayTeam.STATUS_STARTED);
+        mine.setDeleted(1);
+        assertEquals(absent, service.readTeamChannel(8L, 31L));
+        verify(conversationMapper, never()).insertImConversation(any());
+    }
+
+    @Test
     void teamGroupUsesActiveTeamMembersAsAuthorizationTruth() {
         ImServiceImpl service = service();
         PlayTeam team = new PlayTeam();

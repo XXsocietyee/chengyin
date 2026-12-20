@@ -43,6 +43,7 @@ class TeamTrailServiceImplTest {
     private final Map<Long, Set<Long>> paid = new HashMap<>();
     /** memberId → 本场队伍 id */
     private final Map<Long, Long> teamOf = new HashMap<>();
+    private final PlayTeamMapper teams = mock(PlayTeamMapper.class);
     private TeamTrailServiceImpl service;
     private CmsTopic topic;
     private CmsActivity activity;
@@ -85,7 +86,6 @@ class TeamTrailServiceImplTest {
         CmsTopicMapper topics = mock(CmsTopicMapper.class);
         when(topics.selectCmsTopicById(7L)).thenAnswer(inv -> topic);
 
-        PlayTeamMapper teams = mock(PlayTeamMapper.class);
         when(teams.hasPaidRegistration(any(), eq(2), any())).thenAnswer(inv ->
                 paid.getOrDefault(inv.<Long>getArgument(2), new HashSet<>()).contains(inv.<Long>getArgument(0)) ? 1 : 0);
         when(teams.selectTrailParticipants(any(), any())).thenAnswer(inv -> {
@@ -226,6 +226,42 @@ class TeamTrailServiceImplTest {
         Map<String, Object> out = service.sync(5L, 10L, walk(31.20, 5), 1, false);
         assertEquals(false, out.get("available"));
         assertNull(out.get("teams"));
+    }
+
+    @Test
+    void leavingBetweenRegistrationCheckAndParticipantLookupBlocksTrailSync() {
+        service.sync(3L, 10L, walk(31.20, 5), 1, false);
+        when(teams.hasPaidRegistration(1L, 2, 10L)).thenAnswer(inv -> {
+            paid.get(10L).remove(1L); // 初查通过，查询同场名单前已退出
+            return 1;
+        });
+
+        Map<String, Object> out = service.sync(1L, 10L, walk(31.22, 2), 1, false);
+
+        assertEquals(Map.of("available", false), out);
+        Map<String, Object> points = hashes.get(TeamTrailServiceImpl.PTS + 10L);
+        assertTrue(points.containsKey("3"));
+        assertFalse(points.containsKey("1"));
+    }
+
+    @Test
+    void withdrawingConsentDuringParticipantLookupDoesNotRestoreDeletedTrail() {
+        service.sync(3L, 10L, walk(31.20, 5), 1, false);
+        service.sync(1L, 10L, walk(31.22, 5), 1, false);
+        Map<String, Object> points = hashes.get(TeamTrailServiceImpl.PTS + 10L);
+        assertTrue(points.containsKey("1"));
+        doAnswer(inv -> {
+            service.consent(1L, 10L, false);
+            return List.of(Map.of("memberId", 1L, "teamId", 100L),
+                    Map.of("memberId", 3L, "teamId", 200L));
+        }).when(teams).selectTrailParticipants(eq(10L), any());
+
+        Map<String, Object> out = service.sync(1L, 10L, walk(31.23, 2), 1, false);
+
+        assertEquals(false, out.get("share"));
+        assertTrue(teams(out).isEmpty());
+        assertFalse(points.containsKey("1"));
+        assertTrue(points.containsKey("3"));
     }
 
     @Test

@@ -1059,11 +1059,73 @@ class GenericRouteRuntimeServiceTest {
     private void zeroHp(String policy, ObjectNode config) throws Exception {
         ObjectNode snapshot=(ObjectNode)json.readTree(session.getModuleConfigSnapshotJson());
         ObjectNode survival=((ObjectNode)snapshot.path("themeConfig").path("gameplayRuntime")).putObject("survival").put("zeroHpPolicy",policy);
-        if(config!=null)survival.set("WAIT".equals(policy)?"zeroWait":"zeroChallenge",config);
+        if (config != null) survival.set("WAIT".equals(policy) ? "zeroWait" : "STEPS".equals(policy) ? "zeroSteps" : "zeroChallenge", config);
         session.setModuleConfigSnapshotJson(snapshot.toString());
         TopicRouteEngine.State state=json.readValue(owner.getVariablesJson(),TopicRouteEngine.State.class);state.getVariables().put("sys.hp",0);
         if(config!=null)new GameplaySurvivalEngine().syncZeroHp(snapshot,JourneyRules.parse(snapshot.path("journeyRules").toString()),state,now[0]);
         owner.setVariablesJson(json.writeValueAsString(state));
+    }
+
+    private GameSessionCommand playerCommand(String request, String action) {
+        GameSessionCommand command = new GameSessionCommand();
+        command.setActivityId(70L);
+        command.setExpectedRevision(session.getRevision());
+        command.setAuthorityEpoch(1);
+        command.setRequestId(request);
+        command.setAction(action);
+        return command;
+    }
+
+    private void assertExitedZeroHpRejected(GameSessionCommand command) {
+        String before = owner.getVariablesJson();
+        int revision = session.getRevision();
+        GameSessionException failure = assertThrows(GameSessionException.class,
+                () -> service.command(GameActorContext.player(7L), command));
+        assertEquals("GAME_TEAM_EXITED", failure.getErrorCode());
+        assertEquals(before, owner.getVariablesJson());
+        assertEquals(revision, session.getRevision());
+        verify(mapper, never()).updateStoryStateCas(any());
+        verify(mapper, never()).completeReceipt(any());
+    }
+
+    @Test void exitedTeamCanReplayZeroHpSyncButCannotRecoverAfterDeadline() throws Exception {
+        chapterGame(false);
+        ReflectionTestUtils.setField(service, "clock", (AdvancedGameClock) () -> new Date(now[0]));
+        zeroHp("WAIT", json.createObjectNode().put("minutes", 1).put("limit", 1).put("restoreTo", 5));
+        GameSessionCommand original = playerCommand("before-exit", "ZERO_HP_SYNC");
+        GameCommandReceiptView first = service.command(GameActorContext.player(7L), original);
+        assertEquals("APPLIED", first.getOutcome());
+
+        when(mapper.isActiveTeam(70L, 90L)).thenReturn(1);
+        runAction("exit", "STAFF_TEAM_EXIT", Collections.singletonMap("teamId", 90L));
+        clearInvocations(mapper);
+        now[0] += 61000;
+        GameCommandReceiptView replay = service.command(GameActorContext.player(7L), original);
+        assertTrue(replay.isReplayed());
+        assertEquals(first.getReceiptId(), replay.getReceiptId());
+        assertEquals(first.getResult(), replay.getResult());
+        assertExitedZeroHpRejected(playerCommand("after-exit", "ZERO_HP_SYNC"));
+        assertEquals(0, stored().path("variables").path("sys.hp").asInt());
+    }
+
+    @Test void exitedTeamCannotSubmitZeroHpStepsEvenForCurrentEpisode() throws Exception {
+        chapterGame(false);
+        zeroHp("STEPS", json.createObjectNode().put("steps", 100).put("limit", 1).put("restoreTo", 5));
+        VerifiedWeRunService weRun = mock(VerifiedWeRunService.class);
+        ReflectionTestUtils.setField(service, "verifiedWeRunService", weRun);
+        when(mapper.isActiveTeam(70L, 90L)).thenReturn(1);
+        GameSessionCommand exit = playerCommand("exit", "TEAM_EXIT");
+        exit.getPayload().put("teamId", 90L);
+        exit.getPayload().put("reason", "主动退出");
+        service.command(GameActorContext.player(7L), exit);
+        clearInvocations(mapper);
+
+        GameSessionCommand steps = playerCommand("after-exit", "ZERO_HP_STEPS");
+        String episode = stored().path("themeRuntime").path("zeroHp").path("episodeId").asText();
+        assertFalse(episode.isEmpty());
+        steps.getPayload().put("weRun", Collections.singletonMap("episodeId", episode));
+        assertExitedZeroHpRejected(steps);
+        verifyNoInteractions(weRun);
     }
 
     @Test void runPauseFreezesZeroHpTimerAndResumeShiftsTheDeadline() throws Exception {

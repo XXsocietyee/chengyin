@@ -1,6 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
 import com.chengyinhub.business.service.support.externalgame.ExternalGameService;
+import com.chengyinhub.business.service.support.externalgame.ExternalGameSessionService;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
@@ -30,8 +31,27 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/external-game")
 public class ApiExternalGameController extends BaseController {
     private final ExternalGameService service;
+    private final ExternalGameSessionService sessions;
 
-    public ApiExternalGameController(ExternalGameService service) { this.service = service; }
+    public ApiExternalGameController(ExternalGameService service, ExternalGameSessionService sessions) {
+        this.service = service;
+        this.sessions = sessions;
+    }
+
+    @Operation(summary = "开启已发布免费游戏的独立试玩，不结算站点或奖励")
+    @PostMapping("/sessions/start")
+    @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)
+    public AjaxResult startSession(@RequestBody(required = false) ExternalGameSessionService.StartRequest request) {
+        return call(() -> success(sessions.start(principal(), request)));
+    }
+
+    @Operation(summary = "按玩家和会话确认同一份试玩回执")
+    @PostMapping("/sessions/{sessionId}/result")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult sessionResult(@PathVariable("sessionId") String sessionId,
+                                    @RequestBody(required = false) ExternalGameSessionService.ResultRequest request) {
+        return call(() -> success(sessions.result(principal(), sessionId, request)));
+    }
 
     public record CancelRequest(String requestId) { }
     public record TemplateLinkRequest(Long templateId) { }

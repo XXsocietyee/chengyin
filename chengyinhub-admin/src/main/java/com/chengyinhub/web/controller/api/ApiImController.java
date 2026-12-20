@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,6 +30,37 @@ public class ApiImController extends BaseController
 {
     @Autowired
     private IImService imService;
+
+    @Operation(summary = "打开已有的队伍群聊")
+    @PostMapping("/ingame/resolve")
+    public AjaxResult resolveGameChannel(@RequestParam("scope") String scope,
+                                        @RequestParam(value = "team_id", required = false) Long teamId)
+    {
+        return teamChannel(scope, teamId, true);
+    }
+
+    @Operation(summary = "查询队伍会话状态，不创建会话")
+    @GetMapping("/ingame/summary")
+    public AjaxResult gameChannelSummary(@RequestParam("scope") String scope,
+                                        @RequestParam(value = "team_id", required = false) Long teamId)
+    {
+        return teamChannel(scope, teamId, false);
+    }
+
+    private AjaxResult teamChannel(String scope, Long teamId, boolean resolve)
+    {
+        if (!"team".equals(scope)) return new AjaxResult(400, "暂不支持该会话范围");
+        try
+        {
+            Map<String, Object> facts = imService.readTeamChannel(getAppUserId(), teamId);
+            if (resolve && !Boolean.TRUE.equals(facts.get("exists"))) return new AjaxResult(404, "群聊不可用");
+            return AjaxResult.success(facts);
+        }
+        catch (ServiceException e)
+        {
+            return new AjaxResult(e.getCode() == null ? 500 : e.getCode(), e.getMessage());
+        }
+    }
 
     @Operation(summary = "我的会话列表")
     @PostMapping("/conversations")

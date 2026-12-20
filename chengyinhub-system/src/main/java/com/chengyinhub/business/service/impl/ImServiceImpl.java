@@ -636,6 +636,31 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     }
 
     @Override
+    public Map<String, Object> readTeamChannel(Long memberId, Long teamId)
+    {
+        if (memberId == null || memberId <= 0) throw new ServiceException("请先登录", 401);
+        if (teamId == null || teamId <= 0) throw new ServiceException("队伍编号无效", 400);
+        Map<String, Object> absent = Map.of("exists", false);
+        String key = "team_" + teamId;
+        ImConversation channel = conversationMapper.selectByTypeAndBizKey(ImConversation.TYPE_GROUP, key);
+        if (channel == null || !Integer.valueOf(0).equals(channel.getStatus())
+                || !Integer.valueOf(ImConversation.TYPE_GROUP).equals(channel.getType())
+                || !key.equals(channel.getBizKey()) || channel.getId() == null) return absent;
+        ImConversationMember mine = memberMapper.selectByConvAndMember(channel.getId(), memberId);
+        if (mine == null || !Integer.valueOf(0).equals(mine.getDeleted())) return absent;
+        PlayTeam team = playTeamMapper.selectPlayTeamById(teamId);
+        if (team == null || !teamId.equals(team.getId()) || !hasActiveGroupAccess(channel, memberId, false))
+            return absent;
+        // 不读原始消息。内容可见性仍由 /messages 按当前身份投影。
+        return Map.of("exists", true, "conversationId", channel.getId(), "type", ImConversation.TYPE_GROUP,
+                "scope", "team", "bizKey", key, "teamId", teamId,
+                "title", team.getTitle() == null || team.getTitle().isBlank() ? "玩家队伍" : team.getTitle(),
+                "memberCount", team.getJoinedCount() == null ? 0 : team.getJoinedCount(),
+                "unread", mine.getUnreadCount() == null ? 0 : mine.getUnreadCount(),
+                "muted", Integer.valueOf(1).equals(mine.getMuted()) ? 1 : 0);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public Long getOrCreateTeamGroup(Long teamId, Long requesterId)
     {

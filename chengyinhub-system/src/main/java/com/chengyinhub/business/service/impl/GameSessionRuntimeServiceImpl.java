@@ -1690,8 +1690,14 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
     }
 
     private ActionResult routeZeroHpSync(GameActorContext actor,CmsActivity activity,GameSession session,GameSessionCommand command) {
-        requireSessionStatus(session,GameSession.RUNNING);requireOnlineRun(runControl(session));
-        PlayerScope player=requirePlayer(actor,activity);GameStoryState owner=requireRouteOwner(session,player.teamId);TopicRouteEngine.State state=routeOwnerState(owner);requireNaturalPlayOpen(session,state);
+        requireSessionStatus(session, GameSession.RUNNING);
+        JsonNode run = runControl(session);
+        requireOnlineRun(run);
+        PlayerScope player = requirePlayer(actor, activity);
+        if (run.path("exitedTeams").has(String.valueOf(player.teamId))) throw error("GAME_TEAM_EXITED", "本队已退出本局");
+        GameStoryState owner = requireRouteOwner(session, player.teamId);
+        TopicRouteEngine.State state = routeOwnerState(owner);
+        requireNaturalPlayOpen(session, state);
         if("ZERO_HP_STEPS".equals(command.getAction())) {
             runPayload(command,"weRun");JsonNode cipher=objectMapper.valueToTree(command.getPayload().get("weRun"));
             if(!cipher.path("episodeId").isTextual() || cipher.path("episodeId").asText().isEmpty() || cipher.path("episodeId").asText().length()>128)throw error("GAME_BAD_REQUEST","请指定当前归零实例");

@@ -70,6 +70,9 @@ public interface IImService
     /** 关局 / 隐藏局后关闭群聊,历史消息保留。 */
     void closeHangoutGroup(Long hangoutId);
 
+    /** 只读现有队伍会话。未加入、已结束、未建群均返回 exists=false。 */
+    Map<String, Object> readTeamChannel(Long memberId, Long teamId);
+
     /** 获取/创建玩家队伍群会话(bizKey=team_<id>)，成员真源为 play_team_member。 */
     Long getOrCreateTeamGroup(Long teamId, Long requesterId);
 
