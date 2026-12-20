@@ -149,6 +149,7 @@ Component({
     },
   },
   lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); },
     detached() { this._detached = true; this._abort(); this._spinStop(); gkResult.clearTimers(this); },
   },
   // 切后台停表:罗盘事件在后台会被限频,回来那一帧的间隔可能好几秒 ——

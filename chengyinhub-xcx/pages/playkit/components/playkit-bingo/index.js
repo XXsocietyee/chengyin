@@ -53,7 +53,7 @@ Component({
     limitSeconds: { type: Number, value: 0 },
   },
   data: { cells: [], panel: null, gres: null, gkWon: '', gkFlash: false },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); }, detached() { gkResult.clearTimers(this); } },
   observers: {
     'show, labels, cellSpecs, filledPositions': function (show, labels) { labels = toList(labels);
       const filledPositions = toList(this.data.filledPositions);

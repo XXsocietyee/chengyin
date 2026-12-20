@@ -185,10 +185,11 @@ function assertDeviation(readSource = file => fs.readFileSync(path.join(ROOT, fi
   // 2026-11-24 F02 业主默认 L02-147:分支剧情永远不显示的反馈块 .br__fb / .br__fb-h 删除,再去掉 2 处
   // 2026-12-07 抽卡改点按扇面(业主「按钮,不要滑动」),牌堆下方「换一张 / 就这张」两颗手势提示按钮 .dk__actbtn 删除,再去掉 1 处
   // 2026-12-07 合入:互动组用 kitsB 基线,问答/挑战组用 kitsA/kitsC 基线,两边删掉的旧字号都不留
-  assert.equal(count, 77, '基线 77 处不能缩小')
+  // 2026-12-20 Skyline cloud-7:分支剧情 .br__k / .br__end 在 wxml 里没有节点(死样式,.br__k 还带 Skyline 不认的 currentColor),删除,再去掉 2 处
+  assert.equal(count, 75, '基线 75 处不能缩小')
 }
 
-test('77 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
+test('75 处字号相对原稿的偏差不超过 4px（375px / scale=1）', () => {
   assertDeviation()
 })
 

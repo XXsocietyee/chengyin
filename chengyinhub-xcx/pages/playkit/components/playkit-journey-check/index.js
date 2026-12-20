@@ -187,6 +187,7 @@ Component({
     },
   },
   lifetimes: {
+    attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); },
     ready() { this._dieMounted = true; this._mountDie(); },
     detached() {
       this._dieMounted = false;

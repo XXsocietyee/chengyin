@@ -110,7 +110,7 @@ Component({
   lifetimes: {
     /* 摇一摇就抛:这一屏在原型里**一个按钮都没有**。
        ⚠️ 传感器要跟着显隐开关:一直开着的话玩家退出这一关之后走两步还在抛。 */
-    attached() { this._shake = createShakeDetector(() => this.onFlip()); },
+    attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); this._shake = createShakeDetector(() => this.onFlip()); },
     ready() { this._coinMounted = true; this._mountCoin(); },
     detached() { this._coinMounted = false; this._destroyCoin(); this._stop(); this._offShake(); this._stopFlipGuard(); this._stopResult(); gkResult.clearTimers(this); },
   },

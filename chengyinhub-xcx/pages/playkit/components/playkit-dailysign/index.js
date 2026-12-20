@@ -93,8 +93,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() {
-    },
+    attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); },
     detached() { this._clearTimers(); releaseSubmit(this); },
   },
   methods: {

@@ -35,7 +35,6 @@
   box-sizing: border-box;
   transition: transform var(--cy-motion-standard) var(--cy-ease-spring-soft, cubic-bezier(.34, 1.3, .64, 1)), background-color var(--cy-motion-standard) ease, border-color var(--cy-motion-standard) ease, color var(--cy-motion-standard) ease;
 }
-.hm__cell.is-given { background: var(--lk-ctl, rgba(var(--lk-ink-rgb, 255, 255, 255), .14)); }   /* ds-ok 原型 .tile.pre 深一档 */
 .hm__cell.is-active { border-color: var(--lk-a, var(--ink)); }       /* 当前格只留后文的高亮环,不再上抬 */
 /* 每填一格弹一下(原型 tilePop 50% scale 1.18):组件把 pop 指到那一格 220ms,过渡来回就是那一下,不用关键帧 */
 .hm__cell.is-pop { transform: scale(1.18); }
@@ -52,7 +51,7 @@
   text-align: center;
   font-size: var(--cy-type-card-title);   /* ds-ok 原型 18px */
   font-weight: 600;
-  letter-spacing: .3em;
+  letter-spacing: calc(var(--cy-type-card-title) * .3);
   transition: border-color var(--cy-motion-fast) ease;
 }
 .hm__in.is-wrong { border-color: var(--cy-color-status-danger); }
@@ -88,26 +87,24 @@
  * 候选字 46px 方键、圆角 12px、墨色 7% 底、19px/600,间距 8px 居中折行。判错:56px 点阵 ✗ + 一句灰字;判对:✓ + 「补全了：…」。 */
 .hm { color: var(--gk-ink); }
 .hm__stage { align-items: stretch; padding-bottom: 0; }
-.hm__q { font-family: inherit; font-weight: 700; letter-spacing: -.005em; line-height: 1.5; text-align: left; color: var(--gk-ink); margin-bottom: 35rpx; } /* 内嵌 .nx__play .gk__t:1.5 / 下距 18px */
+.hm__q { font-family: inherit; font-weight: 700; letter-spacing: calc(var(--cy-type-sheet-title) * -.005); line-height: 1.5; text-align: left; color: var(--gk-ink); margin-bottom: 35rpx; } /* 内嵌 .nx__play .gk__t:1.5 / 下距 18px */
 .hm__board { margin: 12rpx 0 35rpx; gap: 19rpx; justify-content: center; } /* ds-ok 原型 .hm 6px 0 18px / 10px */
 .hm__word-row { gap: 19rpx; }                                        /* ds-ok 原型 10px */
-.hm__cell { width: 100rpx; height: 115rpx; line-height: 115rpx; border: 0; border-radius: 27rpx; clip-path: none; font-family: inherit; font-weight: 600; color: var(--gk-ink); background: rgba(var(--gk-ink-rgb, 242,242,240), .09); box-shadow: inset 0 -4rpx 0 rgba(var(--gk-ink-rgb, 242,242,240), .45); } /* ds-ok 原型 .hm__s 52×60 / 14px / 9% / 2px 45% */
+.hm__cell { width: 100rpx; height: 115rpx; line-height: 115rpx; border: 0; border-radius: 27rpx; font-family: inherit; font-weight: 600; color: var(--gk-ink); background: rgba(var(--gk-ink-rgb, 242,242,240), .09); box-shadow: inset 0 -4rpx 0 rgba(var(--gk-ink-rgb, 242,242,240), .45); } /* ds-ok 原型 .hm__s 52×60 / 14px / 9% / 2px 45% */
 .hm__cell.is-given, .hm__cell.is-typed { background: var(--gk-hi); color: var(--gk-on); box-shadow: none; }
 .hm__cell.is-active { box-shadow: inset 0 0 0 4rpx var(--gk-hi); }
 .hm__cell.is-ok { box-shadow: none; }
 .hm .lp__grid { max-width: none; margin-top: 0; gap: 15rpx; }        /* ds-ok 原型 .hm__pool gap 8px */
-.hm .lp__row { gap: 15rpx; }
 .hm .lp__key { flex: none; width: 88rpx; max-width: none; height: 88rpx; line-height: 88rpx; border: 0; border-radius: 23rpx; clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); font-family: inherit; font-weight: 600; color: var(--gk-ink); } /* ds-ok 原型 .hm__k 46px / 12px / 7% / 19px */
 .hm .lp__key.is-used { opacity: .25; background: rgba(var(--gk-ink-rgb, 242,242,240), .07); } /* 原型 .hm__k:disabled */
 .hm .lp__clear { border-radius: var(--gk-btn-r, 48rpx); color: var(--gk-ink); } /* ds-ok 原型 .sbtn2 胶囊 */
-.hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); clip-path: none; background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
+.hm__in { width: 100%; height: 100rpx; border: 0; border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .08); font-family: inherit; color: var(--gk-ink); } /* ds-ok 原型 .gin 52px */
 .hm__in.is-wrong { box-shadow: inset 0 0 0 3rpx var(--cy-color-status-danger); }
 .hm__res { display: flex; flex-direction: column; align-items: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 .gres 16px */
 .hm__res--fade { opacity: 0; }
 .hm__res-m { margin: 8rpx 0 19rpx; }                                 /* ds-ok 原型 .gmark--d */
-.hm__err { min-height: 0; margin-top: 0; transform: none; font-weight: 500; line-height: 1.6; text-align: center; }
-.hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
-.hm__won-a { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); margin: 4rpx 0 8rpx; text-align: left; } /* ds-ok 原型 .gk-won__a 18px */
+.hm__err { min-height: 0; margin-top: 0; transform: none; line-height: 1.6; text-align: center; }
+.hm__fb { margin-top: 0; font-family: inherit; letter-spacing: 0; line-height: 1.6; }
 .hm--won .hm__q, .hm--won .hm__board, .hm--won .hm__how { display: none; }
 
 /* ===== 2026-12-08 原型逐值补齐(kitsA) =====
@@ -133,7 +130,6 @@
 .hm__cell { font-size: var(--cy-type-display); }    /* 原型 .hm__s 26px */
 .hm__cell.is-ok { background: var(--gk-hi); color: var(--gk-on); transition-delay: 0s; }   /* 原型补全后格子就是 .hm__s.on(高亮底),不另染绿、不逐格延时 */
 .hm .lp__grid { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.hm .lp__row { display: contents; }
 .hm .lp__key { font-size: var(--cy-type-section-title); }   /* 原型 .hm__k 19px */
 .g-btn.gk-btn { margin-top: 35rpx; }                                 /* ds-ok 原型 .acts 18px */
 .hm__res { align-self: stretch; }
@@ -146,7 +142,7 @@
 .hm .lp__clear.hm__clear { align-self: center; min-width: 0; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-3); box-shadow: none; background: transparent; font-size: var(--cy-type-caption); font-weight: 500; color: var(--gk-mute); text-decoration: underline; opacity: 1; transition: opacity var(--cy-motion-fast) ease; }
 .hm .lp__clear.hm__clear--press { opacity: .6; }
 /* 内嵌卡的题干:同 playkit-qa —— 原型内嵌卡 .gk__t 18px / 1.4 / 下距 14px(games-r4 实拍对照) */
-.hm--inline .hm__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); line-height: 1.4; margin-bottom: 27rpx; }
+.hm--inline .hm__q { font-family: var(--gk-t-font, inherit); font-size: var(--cy-type-section-title); letter-spacing: calc(var(--cy-type-section-title) * -.005); line-height: 1.4; margin-bottom: 27rpx; }
 
 /* ===== FEEDBACK 1210-A ===== */
 /* 判错那一块:.pk-in 的 both 会把末帧 opacity:1 一直压着,2.2s 的淡出永远不显(lead 12-10 Chromium 实测)→ 只留起帧(backwards);
@@ -161,4 +157,6 @@
 .hm__board--sh4 .hm__cell.is-typed { transform: translateX(4rpx); }   /* ds-ok 原型 2px */
 .hm__board--sh5 .hm__cell.is-typed { transform: none; }
 /* 真机 1219:判错后错字还在格子里 —— 判错那一块里给一颗看得见的「清空重填」(描边胶囊,44px 点按区) */
-.hm__again { display: inline-flex; align-items: center; justify-content: center; min-height: 88rpx; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); color: var(--gk-ink); font-size: var(--cy-type-body); font-weight: 600; }
+.hm__again { display: flex; align-items: center; justify-content: center; min-height: 88rpx; margin-top: var(--cy-space-2); padding: 0 var(--cy-space-4); border-radius: var(--gk-btn-r, 48rpx); box-shadow: inset 0 0 0 2rpx rgba(var(--gk-ink-rgb, 242,242,240), .4); color: var(--gk-ink); font-size: var(--cy-type-body); font-weight: 600; }
+/* Skyline 的 animation-fill-mode 一律按 forwards(官方 skyline/wxss.html),入场终态会压住 --fade 淡出;Skyline 下判错块不播入场 */
+.is-sky .hm__res.pk-in { animation: none; }

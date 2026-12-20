@@ -110,7 +110,7 @@ Component({
       }
     },
   },
-  lifetimes: { detached() { clearCooldown(this); gkResult.clearTimers(this); } },
+  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); }, detached() { clearCooldown(this); gkResult.clearTimers(this); } },
   methods: {
     _render(order) {
       const v = plan.view(config(this.data), order, receipt(this.data));
