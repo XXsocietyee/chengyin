@@ -103,10 +103,17 @@ function overview(L, W, H) {
 }
 
 /** 画线用的段:每段 ≥ 6 屏素,带累计距离(灯亮到哪由 CSS 按 --d 自己裁) */
-function segments(L, minLen) {
+/** i→k 之间的点都离弦 ≤ tol 且一路向前(不回头) */
+function straight(p, i, k, tol) {
+  const a = p[i]; const dx = p[k].x - a.x; const dy = p[k].y - a.y; const l = Math.hypot(dx, dy); let last = 0;
+  for (let m = i + 1; m < k && l; m++) { const u = p[m].x - a.x; const v = p[m].y - a.y; const t = (u * dx + v * dy) / l; if (Math.abs(u * dy - v * dx) / l > tol || t < last || t > l) return false; last = t; }
+  return l > 0;
+}
+function segments(L, minLen, tol) {
   const out = []; const p = L.path; let i = 0; minLen = minLen || 6;
   while (i < p.length - 1) {
     let j = i + 1; while (j < p.length - 1 && L.cum[j] - L.cum[i] < minLen) j++;
+    while (tol && j < p.length - 1 && straight(p, i, j + 1, tol)) j++;   // perf 第五轮:直路上的短段并成一段(节点少一半以上)
     const a = p[i]; const b = p[j]; const len = L.cum[j] - L.cum[i];
     out.push({ x: +a.x.toFixed(1), y: +a.y.toFixed(1), len: +len.toFixed(1), ang: +(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI).toFixed(2), c: +L.cum[i].toFixed(1) });
     i = j;
