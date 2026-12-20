@@ -45,10 +45,9 @@ test('em 字距换成同值 rpx / calc(字号 × 系数),字号逐条核对', ()
 test('Skyline 分支:is-sky 类与 sky-a 同一写法;长列表 scroll-view;多背景只留一层;彩虹边关掉', () => {
   const w = read('components/proto-pop/index.wxml'), css = read('components/proto-pop/index.wxss')
   assert.match(w, /pal--\{\{_pal\}\} \{\{_sky \? 'is-sky' : ''\}\} \{\{_in \? 'is-on' : ''\}\}/)
-  assert.match(w, /<view wx:if="\{\{_has\}\}" class="pp__acts">\s*<scroll-view wx:if="\{\{_sky && list\}\}" class="pp__sv" scroll-y type="list"[^>]*><view class="pp__svin"><include src="\.\/acts\.wxml" \/><\/view><\/scroll-view>\s*<block wx:else>/)
-  // Skyline 分支的 acts.wxml 与 WebView 分支原行逐字相同
-  const row = (t) => t.match(/<view wx:for="\{\{_acts\}\}"[^\n]*<\/view>/)[0]
-  assert.equal(row(read('components/proto-pop/acts.wxml')), row(w))
+  assert.match(w, /<view wx:if="\{\{_has\}\}" class="pp__acts">\s*<scroll-view wx:if="\{\{_sky && list\}\}" class="pp__sv" scroll-y type="list"[^>]*><view class="pp__svin"><include src="acts\.wxml" \/><\/view><\/scroll-view>\s*<block wx:else><include src="acts\.wxml" \/><\/block>/)
+  assert.equal((read('components/proto-pop/acts.wxml').match(/wx:for="\{\{_acts\}\}"/g) || []).length, 1, '动作行只有 acts.wxml 一份,两分支共用')
+  assert.doesNotMatch(w, /wx:for="\{\{_acts\}\}"/)
   assert.match(css, /\.is-sky \.pp__sv \{ max-height: 62vh; \}/)
   assert.match(css, /\.is-sky \.pp--paper::before \{ background-image: var\(--lkp-paper, none\); background-size: 692rpx 692rpx; \}/)
   assert.match(css, /\.is-sky \.pp--cyber \{ background: linear-gradient\(180deg, #1C1D22, #131418\); \}/)
