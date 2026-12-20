@@ -518,6 +518,7 @@ function buildNote(seg) {
     previous: (seg.previous || []).map((p) => Object.assign({}, p, { at: noteAt(p && p.at) })),
     mine: typeof seg.mine === 'string' ? seg.mine : (seg.mine && typeof seg.mine.text === 'string' ? seg.mine.text : ''),
     done: !!seg.done,
+    failureSeq: 0,   // 1219 R6:留言被拒(重玩时这一站已留过)由页面加一,组件据此把回读到的 done 说成「上次已经留下了」
   };
 }
 

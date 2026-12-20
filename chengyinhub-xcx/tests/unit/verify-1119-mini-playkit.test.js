@@ -135,7 +135,7 @@ test('CG-ALL-12 只记录拍照(#866):读 photoCheck.mode=RECORD,提交走 SUBMI
   assert.match(page, /actionName === 'SUBMIT_PHOTO_CHECK' \|\| actionName === 'SUBMIT_PHOTO_RECORD'\) this\._trackPhotoJudging/)
 })
 
-test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续」,文字确认后才发 textconfirm;拍完先预览,可重拍', () => {
+test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续」,点了就发 textconfirm(不再弹确认框);拍完先预览,可重拍', () => {
   const shown = []
   const modalPath = require.resolve(path.join(ROOT, 'utils/modal.js'))
   const saved = require.cache[modalPath]
@@ -150,10 +150,9 @@ test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续
   global.wx = { authorize: (o) => o.fail({ errMsg: 'authorize:fail auth deny' }), vibrateShort() {} }
   try { inst.onShoot() } finally { global.wx = prevWx }
   assert.equal(inst.data.skipOffer, true)
+  // 1219 R6 BUG-16:不再弹确认框(压在原生相机上,安卓点不动)—— 链接字已说清,点了就发
   inst.onTextConfirm()
-  assert.equal(shown.length, 1)
-  assert.deepEqual(inst.events, [], '没确认不发')
-  shown[0].success({ confirm: true })
+  assert.equal(shown.length, 0, '不弹确认框')
   assert.deepEqual(inst.events, [['textconfirm', undefined]])
 
   // 判定站(非只记录)相机被拒:不给文字确认这条路
@@ -166,8 +165,7 @@ test('CG-ALL-12 / CG-ALL-29 只记录站相机被拒:亮出「不拍照，继续
   // 真机 1219:审核站作者开了 allowSkip → 文字确认这条路放开(服务端 SUBMIT_PHOTO_RECORD 收 textConfirmed)
   judged.setData({ allowSkip: true })
   judged.onTextConfirm()
-  assert.equal(shown.length, 2)
-  shown[1].success({ confirm: true })
+  assert.equal(shown.length, 0)
   assert.deepEqual(judged.events, [['textconfirm', undefined]])
 
   inst.events.length = 0

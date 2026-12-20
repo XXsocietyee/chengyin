@@ -23,6 +23,8 @@ Component({
     done: { type: Boolean, value: false },
     // 写了一半的那句存哪(页面给;空 = 不存)。中途退出重进还在(2026-09-24)
     draftKey: { type: String, value: '' },
+    // 1219 R6:页面每确定失败一次加一。留言被拒后服务端回读成「已留过」(重玩 / 第二张票时这一站本来就留过)= 不是失败
+    failureSeq: { type: Number, value: 0 },
   },
   data: { presetList: [], prevList: [],
     text: '',
@@ -35,6 +37,7 @@ Component({
   observers: {
     previous(v) { this.setData({ prevList: toList(v) }); },   /* 渲染用归一后的副本 prevList(不写回被监听的 previous:那是自触发 observer) */
     presets(v) { this.setData({ presetList: toList(v) }); },   /* 渲染用归一后的副本 presetList(不写回被监听的 presets:那是自触发 observer) */
+    failureSeq(value) { if (value && !this.data.done) this._dupMaybe = true; },
     'show, done, mine, maxLength': function (show, done, mine, maxLength) {
       // L02-040: 这一层收起时立刻落盘。只等停手的话，关掉再打开会读到少几个字的旧稿
       if (!show) {
@@ -44,8 +47,11 @@ Component({
       }
       if (done) { kitDraft.drop(this); kitDraft.clear(this.data.draftKey); }
       // 原型 api.ok:服务端记下之后绿勾 + 一句 + 继续(重进看到已留过的不再震)
-      if (done) gkResult.ok(this, '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
+      // 1219 R6(9914001 st10 等):交上去回 400「这一句已经留下了」= 这一站上次已经留过(服务端开局时认领了旧的那句),
+      // 页面回读后 done 到了:当成留下了,摆通过那一行,说清是上次那句
+      if (done) gkResult.ok(this, this._dupMaybe ? '这一句你上次已经留下了' : '留在了这里，下一个人会看到', { silent: !this._submitted, won: '留言' });
       else gkResult.reset(this);
+      if (done) this._dupMaybe = false;
       this._submitted = false;
       const text = done ? String(mine || '') : String(kitDraft.read(this.data.draftKey).text || '');
       this.setData({
@@ -81,6 +87,7 @@ Component({
         return;
       }   // 原型 api.bad('写一句再留下')
       // 留言提交不可撤销 —— 与作答同一档触感
+      this._submitted = true;
       this.triggerEvent('submit', { text: String(this.data.text || '').trim() });   // 原型 ta.value.trim()
     },
     onClose() {

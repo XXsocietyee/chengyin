@@ -9094,10 +9094,13 @@ Page({
       || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
       || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
       || (action === 'DRAW' && kit.type === 'random')
-      || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed);
+      || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed)
+      || (action === 'SUBMIT_NOTE' && kit.type === 'note' && !kit.done);
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');
       if (game && !game.data.unknown) this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 });
+      // 1219 R6:留言回 400「这一句已经留下了」时本地视图是旧的(服务端开局认领了上次那句)—— 回读一次,done 到了卡就摆通过
+      if (action === 'SUBMIT_NOTE' && game && !game.data.unknown && typeof game.refreshState === 'function') game.refreshState();
     }
     if (!this._isPlayAccountCurrent() || !this.data.advancedPlay || !this.data.advancedPlay.show) return;
     if (action !== 'START_CHALLENGE' && action !== 'SUBMIT_PHOTO_CHECK' && action !== 'SUBMIT_PHOTO_RECORD') return;
