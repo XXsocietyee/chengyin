@@ -197,7 +197,7 @@ function methods() {
       const first = won[0];
       const d = this.data || {};
       // 主视觉:这条路线自己的徽章(主题通关徽章 → 本局夺到的站点奖牌),没有才回落通用成功插图;探店日没有主题徽章口径,与完成页一致
-      const medal = pickEndingMedal({ allDone: !!d.allDone && d.mode !== 2, reward: this._themeReward, won: this._wonMedals, nodes: d.nodes, theme: d.mode !== 2 ? themeMedals(d.themeBag) : [] });
+      const medal = pickEndingMedal({ ending: d.mode !== 2 ? this._endingBadge : null, allDone: !!d.allDone && d.mode !== 2, reward: this._themeReward, won: this._wonMedals, nodes: d.nodes, theme: d.mode !== 2 ? themeMedals(d.themeBag) : [] });
       // 2026-11-23:名字跟主视觉是同一枚 —— 主视觉是路线自己的勋章时也写出勋章名(原来只有夺到站点奖牌才写名字,主题勋章只有一枚图)
       const named = medal || first;
       return { reward: named ? { name: named.name, img: named.img || '', count: Math.max(won.length, 1) } : null, medal };

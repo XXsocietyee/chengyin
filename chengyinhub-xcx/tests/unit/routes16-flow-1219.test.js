@@ -432,3 +432,48 @@ test('z22 onAdvancedClose 行为:玩完的会话 → continueBase,不关弹层;�
   assert.deepEqual(run({ readyForBase: true }), { cont: 1, closed: undefined })
   assert.deepEqual(run({ readyForBase: false }), { cont: 0, closed: 'closed' })
 })
+
+test('结局徽章(后端 b0ec90aa /journey/ending data.badge):排在主题勋章前,结局卡 / 完成页 / 路线卡都取它;没有就照旧', () => {
+  const FM = require('../../pages/play/utils/finish-medals.js')
+  const reward = { finishMedalName: '城门守夜人', finishMedalImg: 'https://x/theme.png' }
+  const theme = [{ id: 'b-dawn', name: '破晓', img: 'https://x/dawn.png' }]
+  const a = FM.buildFinishMedals({ ending: { id: 'b-dawn', title: '破晓' }, allDone: true, reward, theme, nodes: [] })
+  assert.deepEqual(a.map((m) => [m.key, m.name, m.img, m.sub]), [['ending', '破晓', 'https://x/dawn.png', '结局徽章'], ['theme', '城门守夜人', 'https://x/theme.png', '通关 · 主题徽章']], '结局徽章在前,同 id 借图,不重复列')
+  const b = FM.buildFinishMedals({ ending: { title: '长夜' }, allDone: true, reward, theme: [], nodes: [] })
+  assert.deepEqual([b[0].name, b[0].img, b[0].glyph], ['长夜', '', 'flag'], '只有名字:字形')
+  assert.equal(FM.buildFinishMedals({ ending: { title: '城门守夜人' }, allDone: true, reward, nodes: [] }).length, 1, '与主题勋章同名不重复')
+  assert.equal(FM.pickEndingMedal({ ending: null, allDone: true, reward, nodes: [] }).name, '城门守夜人', '缺省回落主题勋章')
+  assert.equal(FM.pickEndingMedal({ ending: { title: ' ' }, allDone: true, reward, nodes: [] }).name, '城门守夜人', '空标题当没有')
+  const js = read('pages/play/index.js')
+  assert.match(js, /this\._lifeEndingReadSequence \|\| 0\) \+ 1; this\._endingBadge = null;/, '每次读结局先清')
+  assert.match(js, /this\._castEnding\(d\); this\._endingBadge = \(d && d\.badge\) \|\| null;/)
+  assert.match(js, /buildFinishMedals\(\{ ending: isShopDay \? null : this\._endingBadge,/)
+  assert.match(js, /const rawMedalImg = medals\[0\] \? medals\[0\]\.img \|\| '' :/, '路线卡:名字和图是同一枚')
+  assert.match(read('pages/play/utils/play-stage-pops.js'), /pickEndingMedal\(\{ ending: d\.mode !== 2 \? this\._endingBadge : null,/)
+})
+
+test('P1 跳过这一关成功(skipped=true):玩法站也收起玩法与面板、先读路线状态、再走过关同一个 onComplete;老任务页照旧重读', async () => {
+  const help = require('../../pages/play/utils/play-help-panel.js')
+  const calls = []
+  const page = Object.assign({}, help.methods(() => Promise.resolve({})), {
+    data: { nodes: [{ nodeId: 9913322, done: false }], advancedPlay: { show: true, node: { nodeId: 9913322 } }, playKit: { show: true, kit: {} }, helpPanel: { show: true }, isPreview: false },
+    setData(p) { Object.assign(this.data, p); calls.push(['set', Object.keys(p).sort().join(',')]) },
+    refreshRouteState() { calls.push(['route']); return Promise.resolve(true) },
+    onComplete(id, d) { calls.push(['complete', id, d.completionMode, d.puzzleScore, d.helpReceipt]) },
+    loadData() { calls.push(['load']) } })
+  await page._helpSkipDone(9913322, { skipped: true, helpReceipt: { x: 1 } })
+  assert.deepEqual(calls, [['set', 'advancedPlay,helpPanel.show,playKit'], ['route'], ['complete', 9913322, 'SKIPPED', 0, undefined]])
+  assert.equal(page.data.advancedPlay.show, false)
+  calls.length = 0
+  page.refreshRouteState = () => Promise.reject(new Error('net'))
+  page.data.advancedPlay = { show: false, node: null }
+  await page._helpSkipDone(9913322, {})
+  assert.deepEqual(calls.map((c) => c[0]), ['set', 'load'], '读不到 → 整页重读')
+  calls.length = 0
+  page.data.nodes[0].done = true
+  await page._helpSkipDone(9913322, {})
+  assert.deepEqual(calls, [], '已完成不重复收尾')
+  const js = read('pages/play/index.js')
+  assert.match(js, /onHelpSkipped\(nodeId, data\) \{\n.*\n    if \(String\(\(this\.data\.game \|\| \{\}\)\.nodeId\) !== String\(nodeId\)\) return this\._helpSkipDone\(nodeId, data\);/)
+  assert.match(read('pages/play/utils/play-help-panel.js'), /if \(typeof this\.onHelpSkipped === 'function'\) this\.onHelpSkipped\(c\.nodeId, body\.data\);/)
+})

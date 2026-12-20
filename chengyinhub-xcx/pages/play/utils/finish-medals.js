@@ -6,6 +6,8 @@
       名字 + 图由作者配,拿到后只在背包视图(/theme 的 contents / result.catalog)里 —— 原来这里只认 ①②,它们从没上过完成页。
       opts.theme = themeMedals(themeBag);legacy_ 前缀的是 ①② 的兼容副本,不重复列。
    ① 没配图(reward.finishMedalImg 空)时借同名勋章的图:先 ③ 再站点模板(nodes[].medalName 同名的 medalImg);都没有才回落字形。
+   ⓪ 结局徽章(routes16,后端 b0ec90aa):/api/play/journey/ending 的 data.badge = { id?, title },按走到的结局给 —— 业主要不同结局不同徽章,
+      所以排在最前(结局卡 / 完成页 / 路线卡都取第一枚);只有名字没有图,图借 ③ 同 id / 同名的勋章,再借站点模板同名;没有就字形。缺省时照旧。
    没有就返回空数组,完成页整块不出。 */
 /** 背包视图里这一局真拿到的主题勋章:[{ id, name, img }]。contents = 手里有的;result = 结局快照(catalog × acquired)。 */
 function themeMedals(view) {
@@ -33,7 +35,14 @@ function buildFinishMedals(opts) {
   theme.forEach((m) => { if (m && m.name && m.img && !artByName[m.name]) artByName[m.name] = m.img; });
   (o.nodes || []).forEach((n) => { if (n && n.medalName && n.medalImg && !artByName[n.medalName]) artByName[n.medalName] = n.medalImg; });
   const listed = {};
-  if (o.allDone && reward.finishMedalName) {
+  const ending = o.ending && typeof o.ending.title === 'string' && o.ending.title.trim() ? o.ending : null;
+  if (ending) {
+    const name = ending.title.trim();
+    const byId = ending.id != null && String(ending.id) !== '' ? theme.find((m) => m && String(m.id) === String(ending.id) && m.img) : null;
+    listed[name] = true;
+    out.push({ key: 'ending', name, img: (byId && byId.img) || artByName[name] || '', sub: '结局徽章', glyph: 'flag' });
+  }
+  if (o.allDone && reward.finishMedalName && !listed[String(reward.finishMedalName)]) {
     const name = String(reward.finishMedalName);
     listed[name] = true;
     out.push({ key: 'theme', name, img: reward.finishMedalImg || artByName[name] || '', sub: '通关 · 主题徽章', glyph: 'flag' });
