@@ -35,6 +35,9 @@ public interface IClubMemberService
 
     public List<ClubMember> selectClubMemberList(ClubMember clubMember);
 
+    /** 在册成员(status=1)里仍留着入会留言的那些行:只含 memberId / joinMessage。仅供能管理本俱乐部的人看,调用方先过 canGovernClub。 */
+    public List<ClubMember> selectActiveJoinMessages(Long clubId);
+
     public List<Long> selectClubIdsByMember(Long memberId);
 
     public int countByClub(Long clubId);

@@ -13,6 +13,12 @@ public interface ClubLeaderMapper
     /** 按会员ID取主理人档案(一人一档) */
     public ClubLeader selectClubLeaderByMemberId(Long memberId);
 
+    /** 按会员锁读主理人行,含已软删的旧行(uk_club_leader_member 一人一行) */
+    public ClubLeader selectAnyClubLeaderByMemberIdForUpdate(Long memberId);
+
+    /** 复活该会员软删的旧行(只改 del_flag != 0 的行) */
+    public int reviveClubLeader(ClubLeader clubLeader);
+
     public List<ClubLeader> selectClubLeaderList(ClubLeader clubLeader);
 
     public int insertClubLeader(ClubLeader clubLeader);

@@ -2367,12 +2367,17 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
         Collections.sort(result);
         return result;
     }
+    // MySQL Connector/J 默认 tinyInt1isBit=true:TINYINT(1)(如 community_erasure_job.legal_hold)在 resultType="map"
+    // 里回来的是 java.lang.Boolean,不是数字(Connector/J Reference 6.5 Java, JDBC, and MySQL Types)。
+    // 按 true→1 / false→0 读,别再拿 "false" 去 parse —— routes16 sys_job 135 每分钟 NumberFormatException。
     private static Long number(Object value) {
         if (value == null) return null;
+        if (value instanceof Boolean) return ((Boolean) value) ? 1L : 0L;
         return value instanceof Number ? Long.valueOf(((Number) value).longValue()) : Long.valueOf(value.toString());
     }
     private static Integer integer(Object value) {
         if (value == null) return null;
+        if (value instanceof Boolean) return ((Boolean) value) ? 1 : 0;
         return value instanceof Number ? Integer.valueOf(((Number) value).intValue()) : Integer.valueOf(value.toString());
     }
     private static Object value(Map<String, Object> map, String key) {

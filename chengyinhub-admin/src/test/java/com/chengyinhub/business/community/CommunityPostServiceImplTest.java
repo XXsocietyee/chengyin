@@ -1592,6 +1592,46 @@ class CommunityPostServiceImplTest {
         verify(mapper).completeErasureJob(eq(31L), any());
     }
 
+    /**
+     * routes16 P1(生产 sys_job 135):legal_hold 是 TINYINT(1),Connector/J 默认 tinyInt1isBit=true,
+     * resultType="map" 回来的是 Boolean.FALSE;integer() 拿 "false" 去 parse,每分钟 NumberFormatException,删帖擦除停摆。
+     */
+    @Test
+    void erasureJobWithBooleanLegalHoldFalseIsErasedNotCrashed() {
+        Map<String, Object> job = new HashMap<>();
+        job.put("id", 32L);
+        job.put("post_id", 8L);
+        job.put("trigger_type", "POST_DELETE");
+        job.put("legal_hold", Boolean.FALSE);
+        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Collections.singletonList(job));
+        when(mapper.claimErasureJob(eq(32L), any())).thenReturn(1);
+
+        Map<String, Integer> result = service.runMaintenance(20);
+
+        verify(mapper).deletePostSearchDocument(8L);
+        verify(mapper).deletePostNotifications(8L);
+        verify(mapper).eraseDueMedia(eq(8L), any());
+        verify(mapper).completeErasureJob(eq(32L), any());
+        assertEquals(1, result.get("erasures"));
+    }
+
+    @Test
+    void erasureJobWithBooleanLegalHoldTrueIsBlockedNotErased() {
+        Map<String, Object> job = new HashMap<>();
+        job.put("id", 33L);
+        job.put("post_id", 9L);
+        job.put("trigger_type", "POST_DELETE");
+        job.put("legal_hold", Boolean.TRUE);
+        when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Collections.singletonList(job));
+        when(mapper.claimErasureJob(eq(33L), any())).thenReturn(1);
+
+        service.runMaintenance(20);
+
+        verify(mapper).retryErasureJob(eq(33L), eq("BLOCKED_LEGAL_HOLD"), eq("LEGAL_HOLD"), any(), any());
+        verify(mapper, never()).deletePostSearchDocument(9L);
+        verify(mapper, never()).completeErasureJob(eq(33L), any());
+    }
+
     @Test
     void completedOwnDeletedCreateReceiptReturnsOnlyTerminalFlag() {
         CommunityPostRequests.Upsert request = validUpsert();

@@ -268,6 +268,14 @@ public class ClubMemberServiceImpl implements IClubMemberService
     }
 
     @Override
+    public List<ClubMember> selectActiveJoinMessages(Long clubId)
+    {
+        if (clubId == null) return java.util.Collections.emptyList();
+        List<ClubMember> rows = clubMemberMapper.selectActiveJoinMessages(clubId);
+        return rows == null ? java.util.Collections.<ClubMember>emptyList() : rows;
+    }
+
+    @Override
     public List<Long> selectClubIdsByMember(Long memberId)
     {
         return clubMemberMapper.selectClubIdsByMember(memberId);
