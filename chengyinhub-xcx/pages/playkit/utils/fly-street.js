@@ -37,6 +37,7 @@ function bake(L, kind, opt) {
     x.strokeStyle = m > 1 ? c.casing : c[g]; x.lineWidth = ROAD[g] * m;
     x.beginPath(); pts.forEach((p, i) => (i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]))); x.stroke();
   }));
-  try { return cv.toDataURL('image/jpeg', 0.74) || ''; } catch (e) { return ''; }
+  let u = ''; try { u = cv.toDataURL('image/jpeg', 0.74) || ''; } catch (e) { u = ''; }
+  if (!(opt && opt.canvas)) cv.width = cv.height = 0; return u;   // BUG-17:自己建的画布导完缩到 0
 }
 module.exports = { bake, PAL };

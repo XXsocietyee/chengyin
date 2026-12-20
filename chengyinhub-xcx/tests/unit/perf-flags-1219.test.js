@@ -47,7 +47,6 @@ test('每一项在调用处都有闸', () => {
   assert.match(read('pages/play/utils/tilt.js'), /if \(PF\.has\('tilt'\)\) return\n/);
   const look = read('pages/play/utils/play-look.js');
   assert.match(look, /PF\.has\('textfx'\)\) return \{\};/);
-  assert.match(look, /if \(PF\.has\('bgfx'\)\) return;/);
   assert.match(look, /lookCityVideo: PF\.has\('bgfx'\) \? '' : cityBg\.cityVideoFor\(look\)/);
   assert.match(look, /wfxKind: PF\.has\('wfx'\) \? '' : protoWorld\.particlesFor/);
   assert.match(look, /if \(PF\.has\('wfx'\)\) return;\n\s*this\.setData\(\{ wfxKind: kind/);

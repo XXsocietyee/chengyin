@@ -274,7 +274,8 @@ Component({
             return entry.ctx.measureText(String(text)).width;
           }, !!photo);
           that._drawSignPoster(entry, poster, photo);
-          return that._exportSignCanvas(entry.cv);
+          // BUG-17:导出后画布缩到 0、照片解掉(原生位图不等 GC)
+          return that._exportSignCanvas(entry.cv).then((path) => { entry.cv.width = entry.cv.height = 0; if (photo) photo.src = ''; return path; });
         });
       });
     },

@@ -356,4 +356,7 @@ function dotsFor(kind) {
   return out;
 }
 
-module.exports = { handles, particlesFor, dotsFor, create, set, tilt, depthOf, DEPTH, draw, backdrop, WEATHER_OF, WX, PAPER };
+/** BUG-17:离屏层缩到 0(原生位图不等 GC) */
+function free(w) { if (w) ['neb', 'bgc', 'glass'].forEach((k) => { const c = w[k]; if (c) { try { c.width = c.height = 0; } catch (e) { /* 已释放 */ } w[k] = null; } }); }
+
+module.exports = { free, handles, particlesFor, dotsFor, create, set, tilt, depthOf, DEPTH, draw, backdrop, WEATHER_OF, WX, PAPER };

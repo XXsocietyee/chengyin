@@ -655,7 +655,7 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this); this._skyBoot(); this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
+    playBoot.boot(this); this._skyBoot(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -10291,7 +10291,7 @@ Page({
                   im.src = src;
                 }));
               };
-              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); this.setData({ 'routeCard.ready': true }); };
+              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); [img, base, medalImg].forEach((i) => { if (i) { i.onload = i.onerror = null; i.src = ''; } }); this.setData({ 'routeCard.ready': true }); };   // BUG-17:画上卡就把解出的图放掉
               if (!codeUrl && !full.medalImg) { draw(null, null); return; }
               Promise.all([loadCvImg(codeUrl), loadCvImg(full.medalImg)]).then(([cImg, mImg]) => draw(cImg, mImg));
             });

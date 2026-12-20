@@ -27,6 +27,7 @@ function darkFrame(path) {
       img.onload = () => {
         clearTimeout(timer);
         try { ctx.drawImage(img, 0, 0, DARK_SIDE, DARK_SIDE); resolve(isDarkFrame(frameStats(ctx.getImageData(0, 0, DARK_SIDE, DARK_SIDE).data))); } catch (e) { resolve(false); }
+        img.src = ''; canvas.width = canvas.height = 0;   // BUG-17:整张相机原图解在原生堆,判完就放
       };
       img.onerror = () => { clearTimeout(timer); resolve(false); };
       img.src = path;

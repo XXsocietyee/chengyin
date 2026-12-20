@@ -20,7 +20,7 @@ Component({
   },
   lifetimes: {
     ready() { this._ready = true; this._load(this.data.src) },
-    detached() { this._stop(); this._epoch = (this._epoch || 0) + 1 },
+    detached() { this._stop(); this._epoch = (this._epoch || 0) + 1; const l = this._logo; if (l) l.width = l.height = 0; this._logo = this._cv = this._ctx = null },
   },
   pageLifetimes: {
     hide() { this._stop() },
@@ -61,6 +61,7 @@ Component({
           x.drawImage(img, 0, 0, w, h)
           let m = null
           try { m = matrixFromPixels(x.getImageData(0, 0, w, h).data, w, h) } catch (_) { m = null }
+          off.width = off.height = 0; img.src = '' // BUG-17:取样完就放掉原生位图
           if (!m) return this._fail()
           this._m = m
           this._mount(epoch)

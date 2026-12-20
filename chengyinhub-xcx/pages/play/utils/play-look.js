@@ -79,53 +79,7 @@ function methods() {
       if (this._flyPrep) this._flyPrep();
       return Object.assign(base, this._briefExtra ? this._briefExtra(look, base) : {});
     },
-    /** parity-20261207 阅读面背景按原型 World(utils/proto-world.js):静的一层导成 .chfull 背景图,动的一层每帧画在远景画布上。
-     *  p = 读到本章几成,v = 这一帧滚了多少(原型 World.set)。index.js 的滚动每帧都进到这里。
-     *  末世照片在静帧里,阅读进度变了就重新烘一张(照片 oy = -40 - p·40);星尘速度在 draw 里用 v。 */
-    _protoWorldFrame(ctx, cv, W, H) {
-      this._winH = H; if (this._radarPaint) this._radarPaint();   // parity2 左上雷达跟着读的进度走(≤ 2 次 / 秒)
-      const cw = this._chapterWeather();
-      const key = this._lookKey + '|' + ((this.data.chapter || {}).cover || '') + '|' + cw;
-      const bakeOf = (pw) => {
-        if (this._pworld !== pw) return;
-        ctx.clearRect(0, 0, W, H);
-        if (protoWorld.backdrop(pw, ctx) === false) return;
-        let url = ''; try { url = cv.toDataURL('image/jpeg', 0.8); } catch (e) { url = ''; }
-        ctx.clearRect(0, 0, W, H);
-        pw._bakedP = pw.p || 0; pw._bakeAt = Date.now();
-        if (url) this.setData({ worldBg: url });
-      };
-      if (!this._pworld || this._pworld.key !== key) {
-        const pw = protoWorld.create(this._look, W, H, { img: (this.data.chapter || {}).cover || this.data.topicCover, canvas: cv, weather: cw }); pw.key = key; this._pworld = pw;
-        pw.onImg = () => bakeOf(pw); bakeOf(pw);
-      }
-      const pw = this._pworld;
-      const top = this._storyTop || 0, max = Math.max(1, (this._storyScrollH || 0) - H);
-      protoWorld.set(pw, top / max, this._pworldTop == null ? 0 : top - this._pworldTop);
-      this._pworldTop = top;
-      if (pw.fam === 'survival' && pw.img) {
-        const now = Date.now();
-        if (Math.abs((pw.p || 0) - (pw._bakedP || 0)) >= 0.04 && (!pw._bakeAt || now - pw._bakeAt >= 200)) bakeOf(pw);
-      }
-      // 画布在开发者工具里压在所有层之上:背包 / 工具抽屉 / 弹层开着时不画动的那层(背景图照旧)
-      if (this.data.themeBackpackOpen || this.data.sessionToolsOpen || this.data.playKit.show || this.data.chapterGate.show) return;
-      if (PF.has('bgfx')) return;   // 只留静帧背景图,远景画布不逐帧画
-      const tg = this._tiltCb && this._tiltRaw ? this._tiltRaw : null;   // motion-depth 1/4:星场跟手机倾(tilt.js 的目标,画布自己插)
-      const sky = pw.fam === 'survival' ? pw.weather : '', live = !!sky && this._wxLive(ctx, W, H, sky, true);   // WEATHER-LIVE 1211:末世也只画会动的一层(云、雨雪、闪电、雾),天色仍是静帧 —— 不透明的整张天在开发者工具里压住正文和顶栏;画不了才是原来的静帧闪电
-      protoWorld.tilt(pw, tg ? tg.x : 0, tg ? tg.y : 0);
-      protoWorld.draw(pw, ctx, Date.now(), !!this.data.reducedMotion || live);   // 活天气在画:原来那道闪电停着(dt = 0)
-      if (!live && pw.litAt) this._lookLightUp(pw.litAt);
-      if (!sky) this._wxLive(ctx, W, H);
-      this._syncChapterWx(Date.now());   // 章节天气换了就换一批漂浮物;位置由 wxs/story-lines.wxs 每帧写
-    },
-    /** WEATHER-LIVE 1211:活天气(pages/playkit/utils/weather-live.js,按需异步载入,不占本包体积)画在远景画布上;画了返回 true。 */
-    _wxLive(ctx, W, H, sky, over) {
-      const L = this._wxl || (this._wxl = {});
-      if (!L.p && require.async) L.p = require.async('../../playkit/utils/weather-live.js').then((m) => { L.m = m; }, () => console.warn('[weather-live] load failed'));
-      return !!L.m && L.m.frame(this, L, ctx, W, H, sky, over);
-    },
-    /** 不走原型 World 的风格(城市)设了天气:同一层活天气 */
-    _fallWx(ctx, W, H) { this._wxLive(ctx, W, H); this._syncChapterWx(Date.now()); },
+    // BUG-17 2026-12-20:远景画布逐帧(_protoWorldFrame / _wxLive / _fallWx)早已没有调用方(index.wxml 无远景画布),删掉;playkit 活天气模块随之不再随包
     /** 读不懂的值回落默认(星尘 + 光圈 + 手写),老主题外观不变。 */
     _applyLook(raw) {
       // 没配过风格的老主题:标 legacy,星尘的新银河不套上去,原来的浮尘与场景光照旧
