@@ -51,7 +51,6 @@
    复用分档 token 的「面板压自身遮罩」写法(与 components.wxss 的 .cy-mask/.cy-sheet
    同构):遮罩=--cy-z-sheet,面板=+1。
    ⚠️ 不改分档天花板,也不动原型半屏自己的 60/70 基数。 */
-.pdim--confirm{ z-index:var(--cy-z-sheet); }
 .psheet--confirm{ z-index:calc(var(--cy-z-sheet) + 1); }
 .psheet__grab{ width:77rpx; height:8rpx; border-radius:4rpx; margin:19rpx auto 0; background:var(--cy-color-sheet-handle); } /* ds-ok 原型 .grab 40×4 / radius 2 / 上 10px;V3-18 抓手随弹层提亮 */
 /* 抓杆有几处是可点的(点它收起半屏),而它本身只有 4px 高 —— 视觉照原型不动,
@@ -96,7 +95,6 @@
 .dsw-i{ position:absolute; top:6rpx; left:6rpx; width:38rpx; height:38rpx; border-radius:50%; background:#8A93A0; transition:transform .18s var(--cy-ease-out), background .18s var(--cy-ease-out); } /* ds-ok 原型 .dsw i 20px #8A93A0 / top-left 3px */
 .dsw.is-on{ background:var(--cy-comp-switch-on); } /* 2026-11-09 V3-20 业主「我们所有的开关都应该是绿色的」:原型白轨 → 开关绿 token */
 .dsw.is-on .dsw-i{ transform:translateX(35rpx); background:#FFFFFF; } /* ds-ok 原型 translateX(18px);V3-20 绿轨上白滑块(同 cy-switch) */
-
 
 /* ══ 原型半屏正文里那几件共用的(h1 / h2 / sub / mini / kv / avs / btnRow)══════════
    1px = 1.923rpx;颜色取原型 --t1 #fff / --t2 #8A93A0 / --t3 #5B6472。 */
