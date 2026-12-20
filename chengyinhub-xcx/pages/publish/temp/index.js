@@ -36,7 +36,7 @@ const { advancedFieldPatch } = require('./form-patch.js');
 const publishIssueTarget = require('../utils/publish/publish-issue-target.js');
 const templateAuthorFields = require('../utils/publish/template-author-fields.js');
 const merchantAccessPolicy = require('../../../utils/merchant-access-policy.js');
-const { formatDurationMinutes, gameTemplateCover } = require('../../../utils/template-display.js');
+const { gameTemplateCover } = require('../../../utils/template-display.js');
 const { resolveCategoryIcon } = require('../../../utils/category-icon.js');
 const { loadStoryFont, handParas } = require('../utils/publish/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../../utils/config.js');
 const { splitRuleSteps } = require('../../../utils/rule-steps.js');
@@ -51,13 +51,6 @@ const storyCast = require('../utils/publish/story-cast.js'); // 选择类选项�
 // 2026-11-19 主人定稿的页面顺序(玩法 → 玩法设置 → 封面名字 / 模板信息 → 高级设置):置灰按钮点了停在**页面上第一处**缺项
 const PUBLISH_ERROR_ORDER = ['finish', 'advanced', 'title', 'description', 'players', 'duration', 'categoryIds',
   'interactionType', 'voice', 'reward'];
-
-function durationWithUnit(value) {
-  const raw = String(value == null ? '' : value).trim();
-  if (!raw) return '';
-  if (/小时|hour/i.test(raw)) return raw;
-  return formatDurationMinutes(raw);
-}
 
 
 function editorMemberId() {
