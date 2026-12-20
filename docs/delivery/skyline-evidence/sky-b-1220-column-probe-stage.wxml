@@ -1,0 +1,1 @@
+<view class="st {{sky ? 'st--sky' : ''}}"><scroll-view wx:if="{{sky}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view></view>

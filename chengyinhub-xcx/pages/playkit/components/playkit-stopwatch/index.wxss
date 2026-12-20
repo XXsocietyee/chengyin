@@ -132,7 +132,7 @@
 .sw__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
 .sw--rm .sw__res, .sw--rm .sw__go, .sw--rm .sw__go--press { transition: none; transform: none; }
 
-.swt { font-family: var(--gk-num-font, inherit); letter-spacing: var(--gk-num-ls, -3.96rpx); } /* 原型末世 / 城市的读数用等宽字;字距兜底 = 原型 -2.16px @72px(-.03em,Skyline 不认 em 换成 rpx);上面 .swt 里同名两条被这条覆盖,已删 */
+.swt { font-family: var(--gk-num-font, inherit); letter-spacing: calc(var(--cy-play-display-2xl) * var(--gk-num-ls, -.03)); } /* 原型末世 / 城市的读数用等宽字 */
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .sw__res.pk-in { animation-duration: .4s; animation-timing-function: ease; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

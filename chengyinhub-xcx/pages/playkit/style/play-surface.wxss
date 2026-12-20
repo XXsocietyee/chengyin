@@ -66,7 +66,7 @@
   box-shadow: inset 0 0 0 2rpx rgba(0, 0, 0, .10), 0 16rpx 40rpx rgba(0, 0, 0, .14);
 }
 /* 2026-09-24 用户走查:半透明的白实底在黑底上是一块发闷的灰,像坏了 —— 未激活改成描边胶囊、字跟皮肤的次要色 */
-.g-btn--disabled { background: transparent; color: var(--sub); box-shadow: inset 0 0 0 2rpx currentColor; }
+.g-btn--disabled { background: transparent; color: var(--sub); box-shadow: inset 0 0 0 2rpx var(--sub); }
 .g-btn--press { opacity: .88; }
 
 /* 玩法内容区:整屏那一列。
@@ -85,6 +85,7 @@
   /* 上边距由 stage 用真实状态栏高算,通过 --pk-top 传进来(CSS 变量能穿组件边界);
      兜底 120rpx 是「没有 stage 也不至于顶到胶囊上」。整屏留出底部 200rpx 让位给绝对定位 .g-btn 并可纵滚,小屏不叠压。 */
   overflow-y: var(--pk-col-overflow, auto);
+  min-height: var(--pk-col-minh, auto);   /* Skyline 整屏由台面 st--skyfull 给一屏高 */
   -webkit-overflow-scrolling: touch;
   padding: var(--pk-col-pad, var(--pk-top, 120rpx) 40rpx calc(env(safe-area-inset-bottom) + 200rpx));   /* ds-ok */
   box-sizing: border-box;
@@ -162,6 +163,6 @@
 .skin-qa .pk-cd__bar, .skin-estimate .pk-cd__bar, .skin-bingo .pk-cd__bar, .skin-draw .pk-cd__bar, .skin-glass .pk-cd__bar { background: var(--pk-cd-bar, rgba(123, 18, 18, .14)); } /* ds-ok 浅色皮肤冷却槽 */
 .skin-qa .pk-cd__fill, .skin-estimate .pk-cd__fill, .skin-bingo .pk-cd__fill, .skin-draw .pk-cd__fill, .skin-glass .pk-cd__fill { background: var(--pk-cd-fill, #7B1212); } /* ds-ok 浅色皮肤冷却进度条 */
 .pk--reduced .pk-cd__fill { transition: none; }
-@media (prefers-reduced-motion: reduce) { .pk-cd__fill { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pk-cd__fill { transition: var(--pk-cd-rm, none); } } /* Skyline 不认条件、媒体查询恒生效:台面 st--sky 经 --pk-cd-rm 还回原过渡 */
 /* 2026-12-08 kitsB r2:整屏玩法的底边距 —— 原型 .gk--full 是「离屏幕底 40px」(390×844 画框,不另加安全区);之前写成 安全区 + 40px,
    有底部横条的机型上内容整体高了 34px。各玩法现在写 max(77rpx, 安全区 + 12rpx):有横条的机型 = 原型的 40px,横条更高的机型仍让开它。 */

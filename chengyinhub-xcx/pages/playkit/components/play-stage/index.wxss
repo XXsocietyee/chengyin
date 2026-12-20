@@ -46,7 +46,7 @@
 .st--verdict .st__back,
 .st--verdict .st__limit-t,
 .st--verdict .st__limit-n { color: var(--cy-color-play-accent); }
-.skin-qadark:not(.st--verdict):not(.st--look) .st__back { color: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
+.skin-qadark:not(.st--verdict):not(.st--look) .st__back { --cyb-ink: var(--pk-embed-back, var(--cy-color-play-accent)); }  /* 浅色纸面外观下读外观墨色(look-tokens.wxss),不再是白叉压在浅底上 */
 .st--verdict .st__limit-bar { background: var(--cy-color-home-upcoming-desc); }
 .st--verdict .st__limit-fill { background: var(--cy-color-play-accent); }
 
@@ -237,3 +237,12 @@
 /* 最后一段收回(原型 dchroma 60% → 100% = 240ms,dchromaBad 30% → 100% = 315ms),摘类前先退干净 */
 .st--chroma-ok-end .st__body { text-shadow: none; transition: text-shadow .24s ease-out; }
 .st--chroma-bad-end .st__body { text-shadow: none; transition: text-shadow .315s ease-out; }
+/* Skyline 没有 mask-composite:虹彩发丝边 / 判定圈抠不出环,整块渐变铺满卡面 → 不画(st--sky 只在 Skyline 挂)。content:none 在 Skyline 不生效,只能 display:none */
+.st.st--sky.st--sky { --gki-edge-d: none; --gks-edge-d: none; --gres-an: none; --pk-cd-rm: transform 1s linear; }
+/* Skyline 整屏:overflow-y 只有 hidden/visible、只能 scroll-view 滚 → 台面主体换 scroll-view,玩法列进正常流(至少一屏高),底部按钮 fixed 贴窗口底(同 WebView 整屏 absolute 的位置) */
+.st.st--skyfull { --pk-col-pos: relative; --pk-col-overflow: visible; --pk-col-minh: 100vh; --gkb-pos: relative; --gkb-ov: visible; --gkb-minh: 100vh; --pk-btn-pos: fixed; }
+/* Skyline 有多张背景图就整条不画(实测):末世卡只留主暗角一层 */
+.st.st--sky.gk-look--survival.gk-card { background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent); }
+.st--sky .gk-ring { display: none; }
+/* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场(玩法里的 .gres / .gk-res 走 --gres-an,样式隔离下台面选择器够不到) */
+.st--sky .st__rcpt.pk-in { animation: none; }
