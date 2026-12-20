@@ -13,7 +13,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
 test('城市眉标 .1em 在末世 / 城市共用规则之后(层叠取后者)', () => {
   const css = read('pages/playkit/style/gk-frame.wxss')
   const shared = css.indexOf('.gk-look--survival .gk-k, .gk-look--cyber .gk-k {')
-  const cyber = css.indexOf('.gk-look--cyber .gk-k { letter-spacing: .1em; }')
+  const cyber = css.indexOf('.gk-look--cyber .gk-k { letter-spacing: calc(var(--gk-fs-k) * .1); }')
   assert.ok(shared >= 0 && cyber > shared)
 })
 

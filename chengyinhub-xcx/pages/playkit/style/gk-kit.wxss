@@ -86,7 +86,7 @@
   font-size: var(--gkb-t, var(--cy-type-sheet-title));
   font-weight: var(--gk-t-w, 700);          /* 纸本 400:原型文楷不合成粗体 */
   line-height: 1.4;
-  letter-spacing: -.005em;
+  letter-spacing: calc(var(--gkb-t, var(--cy-type-sheet-title)) * -.005);
   color: var(--gk-ink);
   font-family: var(--gk-t-font, inherit);
 }
@@ -309,11 +309,11 @@
  * 卡框 / 眉标 / 判定圈在 gk-frame.wxss(只由 play-stage 引入)。没有新 @keyframes:「弹回」是类切换 + transition(transform)。 */
 
 /* 题 / 引子 / 段落 */
-.gk-t { font-size: var(--gk-fs-t); font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; text-align: left; } /* ds-ok 原型 30px / 14px */
+.gk-t { font-size: var(--gk-fs-t); font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--gk-fs-t) * -.005); color: var(--gk-ink); padding-right: 58rpx; margin-bottom: 27rpx; text-align: left; } /* ds-ok 原型 30px / 14px */
 .gk-t { text-wrap: balance; } /* AUDIT-SYSTEM:原型 games.css:4 .gk__t 标题折行均衡(不支持的内核忽略) */
 .gk-p { font-size: var(--gk-fs-opt); line-height: 1.7; color: var(--gk-mute); margin-bottom: 23rpx; text-align: left; } /* ds-ok 原型 .gk__p 15px/1.7 */
 .gk-sub { font-size: var(--gk-fs-sub); line-height: 1.55; color: var(--gk-mute); margin: 12rpx 0 19rpx; text-align: left; } /* ds-ok 原型 .sub 6px 0 10px */
-.gk-sh { font-size: var(--gk-fs-sh); font-weight: 600; line-height: 1; letter-spacing: .16em; color: var(--gk-mute); margin: 15rpx 0; } /* ds-ok 原型 .sh__h 8px 0 */
+.gk-sh { font-size: var(--gk-fs-sh); font-weight: 600; line-height: 1; letter-spacing: calc(var(--gk-fs-sh) * .16); color: var(--gk-mute); margin: 15rpx 0; } /* ds-ok 原型 .sh__h 8px 0 */
 
 /* ---------- 选项 ---------- */
 .gk-opts { display: flex; flex-direction: column; gap: 19rpx; margin: 8rpx 0 4rpx; width: 100%; counter-reset: gkop; } /* ds-ok 原型 10px / 4px 0 2px */

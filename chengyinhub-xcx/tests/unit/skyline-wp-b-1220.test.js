@@ -120,3 +120,11 @@ test('Skyline 填充一律 forwards:台面里结果行不做入场,判错淡出�
   assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.st--sky \.gres\.pk-in, \.st--sky \.gk-res\.pk-in, \.st--sky \.st__rcpt\.pk-in \{ animation: none; \}/);
   assert.match(read('pages/playkit/components/proto-bag/index.wxss'), /\.pb-fly__card \{ position: relative; display: flex;/);
 });
+
+test('em 字距(官方 WXSS 表 em ×)在同条规则字号已知处换成等值:calc(字号变量 × 系数) 或 30rpx 按钮的 rpx', () => {
+  const fr = read('pages/playkit/style/gk-frame.wxss');
+  assert.match(fr, /font-size: var\(--gk-fs-k\); font-weight: 600; line-height: 1\.2; letter-spacing: calc\(var\(--gk-fs-k\) \* \.04\);/);
+  assert.match(read('pages/playkit/style/gk-selfcard.wxss'), /font-size: var\(--cy-type-section-title\); letter-spacing: calc\(var\(--cy-type-section-title\) \* -\.005\);/);
+  assert.match(read('pages/playkit/components/map-popup/index.wxss'), /\.mpv--paper \.sbtn2 \{ border-radius: 4rpx; font-weight: 700; letter-spacing: 7\.2rpx;/);
+  assert.match(read('pages/playkit/components/proto-sheets/index.wxss'), /\.ps--cyber \.ps__ok \{ border-radius: 19rpx; letter-spacing: 1\.2rpx;/);
+});

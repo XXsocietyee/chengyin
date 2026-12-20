@@ -25,10 +25,10 @@
 .ps__ok { flex: 1; height: 96rpx; display: flex; align-items: center; justify-content: center; border-radius: 999rpx; font-weight: 600; font-size: 30rpx; line-height: 1; /* ds-ok 原型 .sbtn2 50 / 15.5px */
   background: #FFFFFF; color: #0B0B10; box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,180,255,.55), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,90,60,.5), 0 15rpx 42rpx rgba(0,0,0,.28); } /* ds-ok 原型 popskin 星尘 .sh .sbtn2.pri */
 .ps__ok--on { opacity: .72; }
-.ps--paper .ps__ok { border-radius: 4rpx; box-shadow: none; letter-spacing: .24em; font-weight: 700; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; /* ds-ok 原型 popskin 纸本:印字按钮 */
+.ps--paper .ps__ok { border-radius: 4rpx; box-shadow: none; letter-spacing: 7.2rpx; font-weight: 700; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; /* ds-ok 原型 popskin 纸本:印字按钮 */
   background-color: var(--lk-a, #9E3B2B); background-image: var(--lkp-speck, none); background-size: 269rpx 135rpx; color: var(--lkp-lbl, #FBF6EC); } /* ds-ok 印泥红 + 漏墨斑 */
 .ps--survival .ps__ok { background: var(--lkp-go, #FFFFFF); color: var(--lkp-go-ink, #14202B); box-shadow: 0 15rpx 38rpx rgba(0,0,0,.2); } /* ds-ok 原型 popskin 末世 */
-.ps--cyber .ps__ok { border-radius: 19rpx; letter-spacing: .04em; box-shadow: none; background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok 原型 popskin 城市 */
+.ps--cyber .ps__ok { border-radius: 19rpx; letter-spacing: 1.2rpx; box-shadow: none; background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok 原型 popskin 城市 */
 
 /* 这一趟(原型 games.css .rc__*) */
 .rc__score { position: relative; display: flex; align-items: baseline; gap: 15rpx; padding-bottom: 27rpx; margin: 12rpx 0 27rpx; } /* ds-ok 原型 gap 8 / 下 14 / 6px 0 14px */
