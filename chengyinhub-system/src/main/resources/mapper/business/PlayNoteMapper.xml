@@ -18,10 +18,11 @@
         values (#{topicId}, #{nodeId}, #{memberId}, #{content}, #{delFlag}, #{createTime})
     </insert>
 
-    <!-- 新开的一局再留一句:一人一站仍只有一行(uk_member_node),用新的一句覆盖本人那一行(连同已删的一并复活) -->
+    <!-- 新开的一局再留一句:一人一站仍只有一行(uk_member_node),用新的一句覆盖本人那一行(连同已删的一并复活);
+         del_flag 跟这一句走:0 公开,2 仅本人可见(无小程序 openid、只过了自建词库) -->
     <update id="replaceOwnNote" parameterType="com.chengyinhub.business.domain.PlayNote">
         update play_note
-        set content=#{content}, topic_id=#{topicId}, del_flag=0, create_time=#{createTime}
+        set content=#{content}, topic_id=#{topicId}, del_flag=#{delFlag}, create_time=#{createTime}
         where member_id=#{memberId} and node_id=#{nodeId}
     </update>
 
@@ -31,5 +32,13 @@
         where node_id=#{nodeId} and del_flag=0
         order by create_time desc, id desc
         limit #{limit}
+    </select>
+
+    <!-- 本人在这一站那一行(公开或仅本人可见);平台删除的(1)不算 -->
+    <select id="selectOwnNote" resultMap="PlayNoteResult">
+        select id, topic_id, node_id, member_id, content, del_flag, create_time
+        from play_note
+        where node_id=#{nodeId} and member_id=#{memberId} and del_flag in (0, 2)
+        limit 1
     </select>
 </mapper>

@@ -315,6 +315,43 @@ class AdvancedActionJudgementTest {
         assertFalse(silent.state().path("sort").has("lastFeedback"),"作者没写 fail.reply 时不编一句,由客户端兜底");
     }
 
+    /* routes16 cloud-2 F4:还能重来时,点出答案的 fail.reply 只回通用句;没点出的照旧;收摊后的揭示不受影响。 */
+    @Test void failReplyThatGivesAwayTheAnswerIsReplacedByAGenericLineWhileRetriesRemain() throws Exception {
+        String leak=",\"outcomeRules\":{\"version\":1,\"pass\":{},\"fail\":{\"reply\":\"%s\"}}";
+        JsonNode estimate=json.readTree("{\"estimate\":{\"enabled\":true,\"min\":0,\"max\":3000,\"answer\":1937,\"tolerance\":0,\"xp\":10}"
+                +String.format(leak,"答案是 1937 年")+"}");
+        Plan miss=judge().evaluate(Action.SUBMIT_ESTIMATE,new Input(estimate,json.createObjectNode(),Map.of("value",1900),0,7L));
+        assertEquals("还不对，再试一次",miss.state().path("estimate").path("lastFeedback").asText());
+
+        JsonNode sort=json.readTree("{\"sort\":{\"enabled\":true,\"items\":[{\"id\":\"a\",\"label\":\"钟楼\"},{\"id\":\"b\",\"label\":\"鼓楼\"}],"
+                +"\"answerOrder\":[\"a\",\"b\"],\"maxAttempts\":2}"+String.format(leak,"先钟楼后鼓楼")+"}");
+        Plan firstSort=judge().evaluate(Action.SUBMIT_SORT,new Input(sort,json.createObjectNode(),Map.of("order",List.of("b","a")),0,7L));
+        assertEquals("还不对，再试一次",firstSort.state().path("sort").path("lastFeedback").asText());
+        Plan lastSort=judge().evaluate(Action.SUBMIT_SORT,new Input(sort,firstSort.state(),Map.of("order",List.of("b","a")),0,7L));
+        assertEquals("先钟楼后鼓楼",lastSort.state().path("sort").path("lastFeedback").asText(),"次数用完收摊后作者原句照旧");
+
+        JsonNode match=json.readTree("{\"match\":{\"enabled\":true,\"left\":[{\"id\":\"l1\",\"label\":\"北门\"},{\"id\":\"l2\",\"label\":\"南门\"}],"
+                +"\"right\":[{\"id\":\"r1\",\"label\":\"石狮\"},{\"id\":\"r2\",\"label\":\"铜钟\"}],\"pairs\":[[\"l1\",\"r1\"],[\"l2\",\"r2\"]]}"
+                +String.format(leak,"北门对的是石狮")+"}");
+        Plan wrongMatch=judge().evaluate(Action.SUBMIT_MATCH,new Input(match,json.createObjectNode(),
+                Map.of("pairs",List.of(List.of("l1","r2"),List.of("l2","r1"))),0,7L));
+        assertEquals("还不对，再试一次",wrongMatch.state().path("match").path("lastFeedback").asText());
+
+        JsonNode classify=json.readTree("{\"classify\":{\"enabled\":true,\"bins\":[{\"id\":\"x\",\"label\":\"明代\"},{\"id\":\"y\",\"label\":\"清代\"}],"
+                +"\"items\":[{\"id\":\"i1\",\"label\":\"城墙\"},{\"id\":\"i2\",\"label\":\"牌坊\"}],\"answer\":{\"i1\":\"x\",\"i2\":\"y\"}}"
+                +String.format(leak,"城墙是明代的")+"}");
+        Plan wrongClassify=judge().evaluate(Action.SUBMIT_CLASSIFY,new Input(classify,json.createObjectNode(),
+                Map.of("placement",Map.of("i1","y","i2","x")),0,7L));
+        assertEquals("还不对，再试一次",wrongClassify.state().path("classify").path("lastFeedback").asText());
+
+        JsonNode hint=json.readTree("{\"classify\":{\"enabled\":true,\"bins\":[{\"id\":\"x\",\"label\":\"明代\"},{\"id\":\"y\",\"label\":\"清代\"}],"
+                +"\"items\":[{\"id\":\"i1\",\"label\":\"城墙\"},{\"id\":\"i2\",\"label\":\"牌坊\"}],\"answer\":{\"i1\":\"x\",\"i2\":\"y\"}}"
+                +String.format(leak,"看看砖上的年号")+"}");
+        Plan hinted=judge().evaluate(Action.SUBMIT_CLASSIFY,new Input(hint,json.createObjectNode(),
+                Map.of("placement",Map.of("i1","y","i2","x")),0,7L));
+        assertEquals("看看砖上的年号",hinted.state().path("classify").path("lastFeedback").asText(),"没点出答案的提示照旧下发");
+    }
+
     /* routes16(爷爷的画 st7 tpl 9914047):猜数字错估还能接着猜时同样回 fail.reply;猜中清掉,次数用完收摊也清掉。 */
     @Test void wrongEstimateWithTriesLeftCarriesTheAuthoredFailReplyAndClearsItOnHitOrWhenUsedUp() throws Exception {
         String rules=",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\"},\"fail\":{\"reply\":\"再数数画里的窗格\"}}}";

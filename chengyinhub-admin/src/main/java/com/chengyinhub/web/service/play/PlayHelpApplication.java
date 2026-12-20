@@ -496,7 +496,10 @@ public class PlayHelpApplication {
         // 路线协调器拒「缺少 routeActionId 或 expectedRouteVersion」,控制器又把它吞成「帮助规则暂不可用」——
         // 旅程局里的每一站都跳不过去。跳过是服务端发起的推进:动作号由请求号派生(同号重发按路线动作回放),
         // 期望版本取本次读到的原局版本(推进时在行锁下再比一次,被并发改过就照常回冲突)。
-        String routeActionId = HELP_SKIP_ROUTE_ACTION_PREFIX + requestId.trim();
+        // routes16 cloud-2 F3:动作号改由「这一局 + 这一站」派生,不再用请求号 —— 跳过成功后换一个 requestId
+        // 重发(清了本地存储 / 换设备),原来查不到动作、拿新版本再推一次,撞「结果节点不是当前节点」回 409;
+        // 现在任何请求号都按同一个路线动作回放。每局每站最多跳一次,所以这个键足够唯一。
+        String routeActionId = HELP_SKIP_ROUTE_ACTION_PREFIX + resolved.session.getId() + ":" + resolved.nodeId;
         Map<String, Object> progress = playNodeCompletionApplication.advanceProgress(
                 resolved.memberId, resolved.node, resolved.session.getActivityId(), null,
                 com.chengyinhub.business.util.PuzzleScorePolicy.skippedScore(),
