@@ -7,7 +7,8 @@ const css = fs.readFileSync(path.join(__dirname, '../../pages/square/components/
 test('r16 B15:图片格一行四格按列宽均分,删除 × 绝对定位在格子右上角', () => {
   assert.match(css, /\.cmp-pic \{[^}]*width: calc\(\(100% - 3 \* var\(--cy-space-2\)\) \/ 4\);[^}]*padding-top: calc\(\(100% - 3 \* var\(--cy-space-2\)\) \/ 4\);/);
   assert.match(css, /\.cmp-pic-img \{[^}]*position: absolute;[^}]*width: 100%;[^}]*height: 100%;/);
-  assert.match(css, /\.cmp-pic \.cmp-chip-x \{[^}]*position: absolute;[^}]*top: var\(--cy-space-1\);[^}]*right: var\(--cy-space-1\);/);
+  // z22:改为单类 .cmp-pic-x(后代选择器真机未生效)
+  assert.match(css, /\.cmp-pic-x \{[^}]*position: absolute;[^}]*top: var\(--cy-space-1\);[^}]*right: var\(--cy-space-1\);/);
 });
 
 test('r16 B21:俱乐部模式计数显示 /300,超长在提交前拦下并提示', () => {

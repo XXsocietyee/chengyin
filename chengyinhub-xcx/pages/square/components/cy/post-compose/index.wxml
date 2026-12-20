@@ -48,7 +48,7 @@
             <view class="cmp-preview-pics" wx:if="{{picList.length}}">
             <view class="cmp-pic" wx:for="{{picList}}" wx:key="index">
               <image class="cmp-pic-img" src="{{item}}" mode="aspectFill" />
-              <view class="cmp-chip-x" catchtap="onClearPic" data-inx="{{index}}" aria-role="button" aria-label="删除这张图片" hover-class="cy-pressed" hover-stay-time="80">
+              <view class="cmp-chip-x cmp-pic-x" catchtap="onClearPic" data-inx="{{index}}" aria-role="button" aria-label="删除这张图片" hover-class="cy-pressed" hover-stay-time="80">
                 <cy-icon name="close-sm" size="24" />
               </view>
             </view>
@@ -83,7 +83,7 @@
               <cy-icon name="image" size="44" />
             </view>
             <!-- 俱乐部帖没有地点字段;关联走「带上一次游玩记录」(宿主页选择器) -->
-            <view class="cmp-tool" wx:if="{{!clubId}}" bindtap="onPickLocation" aria-role="button" aria-label="添加地点" hover-class="cy-pressed" hover-stay-time="80">
+            <view class="cmp-tool" wx:if="{{!clubId && locationOpen}}" bindtap="onPickLocation" aria-role="button" aria-label="添加地点" hover-class="cy-pressed" hover-stay-time="80">
               <cy-icon name="pin" size="44" />
             </view>
             <view class="cmp-tool" wx:if="{{!clubId}}" bindtap="onOpenActivityPicker" aria-role="button" aria-label="选择活动" hover-class="cy-pressed" hover-stay-time="80">

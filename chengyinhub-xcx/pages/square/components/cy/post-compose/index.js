@@ -153,6 +153,8 @@ Component({
 
   data: {
     sheetStyle: '',          // 面板顶让开胶囊,见 sheetTopStyle()
+    // z22 G-08:地点功能关闭中(提交闸 community-submit-progress 一律拒),服务端 capabilities 也没有地点开关;开放时由服务端下发再打开
+    locationOpen: false,
     draftsSheetStyle: '',    // T4 上层(草稿)的位置,比本层再低 22pt
     avatar: '',
     nickname: '',

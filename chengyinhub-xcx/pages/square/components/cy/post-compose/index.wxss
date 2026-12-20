@@ -243,14 +243,7 @@
   border-radius: var(--cy-radius-md);
   background: var(--cy-color-bg-surface-subtle);
 }
-.cmp-pic .cmp-chip-x {
-  position: absolute;
-  top: var(--cy-space-1);
-  right: var(--cy-space-1);
-  border-radius: 50%;
-  background: var(--cy-color-overlay);
-  color: var(--cy-color-text-primary);
-}
+
 /* 俱乐部模式(P-20):公告开关行,搬自原俱乐部页内嵌输入框的 .post-kind-toggle */
 .cmp-announce {
   display: flex;
@@ -323,3 +316,12 @@
 .cmp-announce { transition: var(--cy-tr-press); }
 .cmp-count { font-variant-numeric: tabular-nums; }
 .cmp-count--over { color: var(--cy-color-status-danger); }
+/* z22:删图 × 用单类、排在 .cmp-chip-x 之后,不靠后代选择器(真机 p73s 落到格子下方) */
+.cmp-pic-x {
+  position: absolute;
+  top: var(--cy-space-1);
+  right: var(--cy-space-1);
+  border-radius: 50%;
+  background: var(--cy-color-overlay);
+  color: var(--cy-color-text-primary);
+}

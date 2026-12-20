@@ -92,6 +92,7 @@ Page({
    */
   loadFeed() {
     if (this._feedLoading) return;
+    this._feedSeen = app.globalData.squareListDirtyVersion || 0;
     const that = this;
     const hasSnapshot = ['ready', 'empty', 'stale-error'].indexOf(this.data.feedState) >= 0;
     const ctx = { requestId: (this._feedRequestId || 0) + 1, hasSnapshot: hasSnapshot, loadMore: false };
@@ -148,6 +149,7 @@ Page({
     this.setData({ composerOpen: false });
     this.loadFeed();
   },
+  markSquareListDirty() { this._feedSeen = -1; },
 
   // r2-store 通票入口卡:玩家视角、已登录、服务端有在售通票才出;读失败就不出,不占位。每次进页只读一次。
   loadStoreCard() {
@@ -485,6 +487,7 @@ Page({
       if (!this._feedLoading) this.loadFeed();
     }
     else if (this.data.feedLoginRequired && app.getUserID() && this.data.activeTopTab === 'feed' && !this._feedLoading) this.loadFeed();
+    else if (this.data.activeTopTab === 'feed' && this._feedSeen != null && this._feedSeen !== (app.globalData.squareListDirtyVersion || 0)) this.loadFeed();
     if (this._skipInitialShow) this._skipInitialShow = false;
     else if (this._clubHomeStale()) this.loadClubHome();
     if (this._imUnreadStale()) this.loadImUnread();

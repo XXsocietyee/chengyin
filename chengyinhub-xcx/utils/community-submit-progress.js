@@ -69,6 +69,8 @@ module.exports = async function submitProgress(env) {
   try {
     check();
     if (!owner) throw { code: 401, msg: '请先登录' };
+    const closed = f => f.file_url || f.longitude || f.latitude || f.address;
+    if (closed(input)) throw { code: 409, msg: '请先移除暂未开放的附件或地点，内容已保留' };
     try { ctx = wxApi.getStorageSync(intent.storageKey(scope, owner)); }
     catch (_) { throw { code: 507, msg: '上次提交记录无法读取，未继续提交' }; }
     let rejected = false, comparisonInput = null;
@@ -83,7 +85,7 @@ module.exports = async function submitProgress(env) {
         && !(createdDraft && (!input.id || String(input.id) === String(ctx.draftId)));
       const otherNewPost = !rejected && !input.id && !ctx.input.id && JSON.stringify(comparisonInput) !== JSON.stringify(input)
         && (!env.form.request_id || env.form.request_id !== ctx.wireKey);
-      if (otherPost || otherNewPost) {
+      if (otherPost || otherNewPost || ctx.status === 'prepared' && !ctx.acked && !ctx.draftId && !ctx.createWasSent && !Object.keys(ctx.registrations || {}).length) {
         intent.discard(wxApi, scope, owner, ctx.key);
         let left; try { left = wxApi.getStorageSync(intent.storageKey(scope, owner)); } catch (_) { left = true; }
         if (left) throw { code: 507, msg: '上次提交记录未能清理，未继续提交' };
@@ -118,7 +120,7 @@ module.exports = async function submitProgress(env) {
       freshPartial = false;
     }
     const form = ctx.input;
-    if (form.file_url || form.longitude || form.latitude || form.address) throw { code: 409, msg: '请先移除暂未开放的附件或地点，内容已保留' };
+    if (closed(form)) throw { code: 409, msg: '请先移除暂未开放的附件或地点，内容已保留' };
     if (ctx.patchBody) {
       const latest = await read(form.id);
       if (latest.post.version === ctx.patchBody.expectedVersion + 1 && same(latest, ctx.patchBody)) {
