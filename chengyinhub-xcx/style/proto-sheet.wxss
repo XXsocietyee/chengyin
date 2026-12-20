@@ -35,6 +35,10 @@
 /* 半屏档:原型给这几屏设的 top 大致就是七成屏高 */
 .psheet--full{ --cy-motion-sheet-in:var(--cy-motion-sheet-full-in); --cy-motion-sheet-out:var(--cy-motion-sheet-full-out); height:min(var(--cy-comp-sheet-full), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); }
 .psheet--half{ max-height:min(var(--cy-comp-sheet-full), var(--cy-psheet-max-h, var(--cy-comp-sheet-max-height))); }
+/* Skyline:min() 宽高算 0 → 80vh;正文进 .psheet__sv 滚 */
+.is-sky .psheet{ display:flex; flex-direction:column; max-height:var(--cy-comp-sheet-full); }
+.is-sky .psheet--full{ height:var(--cy-comp-sheet-full); }
+.psheet__sv{ flex:1; min-height:0; }
 /* ⚠️ 满屏档**不要**再给它让胶囊带。上面的 max-height 已经是
      calc(100vh - --cy-safe-top - 顶部留白),半屏是贴底的 ⇒ 它的上沿本来就落在胶囊下面。
    2026-09-11 实拍抓到:这里原来还叠了一层 padding-top:var(--cy-safe-top),
@@ -102,8 +106,6 @@
 .psub{ display:block; margin:12rpx 0 0; font-size:var(--cy-type-label); color:#8A93A0; } /* ds-ok 原型 .sub 13px --t2 / 上 6px */
 .pmini{ display:block; font-size:var(--cy-type-caption); color:#5B6472; } /* ds-ok 原型 .mini 11px --t3 */
 /* 头像堆(原型 .avs:30px 圆、2px 黑描边、左叠 -8px) */
-.avsrow{ display:flex; align-items:center; gap:19rpx; margin-top:31rpx; } /* ds-ok 原型 .row gap 10px / 上 16px */
-.avsrow--loose{ margin-top:27rpx; }
 .avs{ display:flex; }
 .avs__i{ margin-left:-15rpx; } /* ds-ok 原型 .avs img margin-left:-8px */
 .avs__i:first-child{ margin-left:0; }
@@ -111,9 +113,7 @@
 .btnrow{ display:flex; gap:19rpx; margin-top:35rpx; } /* ds-ok 原型 .row gap 10px + btnRow 上 18px */
 .btn2{ display:flex; align-items:center; justify-content:center; height:88rpx; border-radius:var(--cy-comp-bottom-btn-radius); font-size:var(--cy-type-button); font-weight:700; } /* ds-ok 原型 .btn 46px/15px/700;46px=88rpx 正好压住 44pt 命中区 */
 .btn2--w{ flex:2; background:#FFFFFF; color:#111111; } /* ds-ok 原型 .btn.w */
-.btn2--s{ flex:1; background:#1A1A1A; color:#FFFFFF; } /* ds-ok 原型 .btn.s */
 .btn2--d{ flex:1; background:#1A1A1A; color:#F87171; } /* ds-ok 原型 .btn.d(危险动作那一档) */
-.btn2--narrow{ flex:0 0 162rpx; } /* ds-ok 原型 btnRow 里 f:'0 0 84px' 那一档 */
 .btn2.is-busy{ opacity:.6; }
 
 /* ══ 原型 topicSheet:图带浮在弹窗上沿外面,弹窗里是 tag/eyebrow/标题/介绍/三格 ══

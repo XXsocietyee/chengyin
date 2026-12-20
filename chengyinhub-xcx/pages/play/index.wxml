@@ -448,7 +448,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="drow" wx:if="{{mode!=2}}" bindtap="openBoardFromTools" aria-role="button" aria-label="同行者榜" hover-class="cy-pressed" hover-stay-time="80" data-t="c8"><view class="dic pic pic--team"></view><view class="dcopy"><text class="dt">同路的人</text><text class="ds">正在走这条线的人 · 打个招呼</text></view><text class="dv" wx:if="{{sessStats.rank}}">第 {{sessStats.rank}} 名</text><view class="darr"></view></view>
         <!-- 扫码到达:原来在底栏,底栏转移后这里是它唯一的入口(对账发现漏了才补上)。 -->
         <view class="drow" wx:if="{{mode!=2 && !carol && merchantCount > 0}}" bindtap="onScanArriveFromTools" aria-role="button" aria-label="扫码到达" hover-class="cy-pressed" hover-stay-time="80" data-t="l2">
-          <view class="dic pic pic--scan"></view>
+          <view class="dic pic pic--scan{{sky ? '2' : ''}}"></view>
           <view class="dcopy"><text class="dt">扫码到达</text><text class="ds">到站后扫现场的码</text></view>
           <view class="darr"></view>
         </view>
@@ -1764,24 +1764,14 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 <cy-back-guard show="{{heroBox.show}}" bind:back="closeHeroPic" /><cy-back-guard show="{{album.show}}" bind:back="closeAlbum" /><cy-back-guard show="{{showFinish && finale.show}}" bind:back="closeFinale" /><!-- routes16 五轮:大图 / 相册也没有自带守卫,按返回 = 关这一层;BUG-21:纪念卡(z320)同理,返回 = 收起纪念卡回结算(整页守卫的确认框 z135 压在它下面,看不见) -->
 <cy-back-guard show="{{!loading && !isPreview && !storyMap && !(advancedPlay.show && !advancedPlay.inline) && !album.show && !heroBox.show && screen !== 'gamePlay' && !playKit.show && !leavePop.show && !leavePop.leaving && !sceneCurrent && !hero.show && !chapStory.show && !shopNpc.show && !themeBackpackOpen && !sheet.show && !(showFinish && finale.show)}}" bind:back="openLeaveConfirm" /><!-- routes16 真机:不只故事流 —— 地图、站点卡收起后、故事里正开着的内嵌站、没外观的路线,安卓返回键也先问「回到主题列表？」;五轮:章节封面 / 章节门、路线飞越卡、结算页也不再让位(它们没有自带守卫,确认框 z135 压在它们上面) -->
 <!-- L01-123:12 个场景原来各抄一份 dim / 半屏 / 抓手 / 关闭 / 标题外壳;现在一个宿主一份外壳,里面按 sceneCurrent.id 挂对应场景 -->
-<view class="play-scene-host" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
+<view class="play-scene-host {{sky ? 'is-sky' : ''}}" wx:if="{{sceneCurrent && psheetScene.has(sceneCurrent.id)}}" catchtouchmove="blockSceneTouch">
 <view class="pdim {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" bindtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"></view>
 <view class="psheet psheet--{{sceneCurrent.variant}} {{sceneIn ? 'is-in' : ''}} {{reducedMotion ? 'is-reduced' : ''}}" catchtap="noop">
   <view class="psheet__grab"></view>
   <view class="sheet__x" catchtap="onProtoSheetClose" aria-role="button" aria-label="关闭{{sceneCurrent.title}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="27" /></view>
   <text class="ph1">{{sceneCurrent.title}}</text>
-    <cy-scene-play-activity-detail wx:if="{{sceneCurrent.id === 'play-activity-detail'}}" activity-id="{{sceneCurrent.params.id}}" bind:close="closeScene" />
-    <cy-scene-roam-task-list wx:elif="{{sceneCurrent.id === 'roam-task-list'}}" bind:close="closeScene" bind:official="openOfficialEvent" />
-    <cy-scene-roam-poi-detail wx:elif="{{sceneCurrent.id === 'roam-poi-detail'}}" poi-id="{{sceneCurrent.params.poiId}}" bind:open="openChildScene" bind:close="closeScene" bind:citystamp="openCityStamp" bind:titlechange="onPoiTitle" />
-    <cy-scene-roam-discover wx:elif="{{sceneCurrent.id === 'roam-discover'}}" bind:open="openChildScene" bind:close="closeScene" />
-    <cy-scene-roam-history wx:elif="{{sceneCurrent.id === 'roam-history'}}" bind:open="openChildScene" bind:close="closeScene" />
-    <cy-scene-roam-session wx:elif="{{sceneCurrent.id === 'roam-session'}}" ts="{{sceneCurrent.params.ts}}" bind:share="onSceneSessionShare" bind:close="closeScene" />
-    <cy-scene-game-coupon-wallet wx:elif="{{sceneCurrent.id === 'game-coupon-wallet'}}" bind:open="openChildScene" bind:close="closeScene" />
-    <cy-scene-qr-coupon wx:elif="{{sceneCurrent.id === 'qr-coupon'}}" coupon-history-id="{{sceneCurrent.params.couponHistoryId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
-    <cy-scene-qr-group-code wx:elif="{{sceneCurrent.id === 'qr-group-code'}}" activity-id="{{sceneCurrent.params.activityId}}" topic-id="{{sceneCurrent.params.topicId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
-    <cy-scene-qr-citynode wx:elif="{{sceneCurrent.id === 'qr-citynode'}}" poi-id="{{sceneCurrent.params.poiId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
-    <cy-scene-qr-ticket wx:elif="{{sceneCurrent.id === 'qr-ticket'}}" registration-id="{{sceneCurrent.params.registrationId}}" title="{{sceneCurrent.params.title}}" until="{{sceneCurrent.params.until}}" cover="{{topicCover}}" bind:close="backScene" bind:redeemed="onTicketRedeemed" />
-    <cy-scene-roam-stamp-album wx:elif="{{sceneCurrent.id === 'roam-stamp-album'}}" bind:camera="openStampCameraFromScene" bind:close="closeScene" />
+  <scroll-view wx:if="{{sky}}" class="psheet__sv" scroll-y type="list" show-scrollbar="{{false}}"><include src="play-scenes.wxml" /></scroll-view>
+  <block wx:else><include src="play-scenes.wxml" /></block>
 </view>
 </view>
 <cy-modal show="{{sceneConfirm.show}}" title="放弃未保存修改？" content="关闭后，本次修改不会保留。" confirm-text="放弃修改" cancel-text="继续编辑" danger bind:confirm="confirmSceneDiscard" bind:cancel="cancelSceneDiscard" />
