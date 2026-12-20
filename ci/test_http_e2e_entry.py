@@ -27,6 +27,18 @@ DIAGNOSTICS = {'generic-only': 'GenericGameplayHttpE2eIT', 'studio-login': STUDI
 def reviewed_count(simple):
     return 1 if simple in (COMBINATION_SUITE, STUDIO_SUITE) else EXPECTED[simple]
 FIXED_HTTP_MESSAGE_SOURCES = {
+    'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/AdvancedActionJudgement.java': {
+        '请提交排好的顺序': 'ADVANCED_SORT_TYPE',
+        '排好的顺序必须包含全部待排项': 'ADVANCED_SORT_COUNT',
+        '排好的顺序里有不存在的待排项': 'ADVANCED_SORT_ID',
+        '排好的顺序不能重复引用同一项': 'ADVANCED_SORT_DUPLICATE',
+        '请提交连好的线': 'ADVANCED_MATCH_TYPE',
+        '连线必须覆盖左侧全部条目': 'ADVANCED_MATCH_COUNT',
+        '每条连线必须是 [左 id, 右 id] 两个值': 'ADVANCED_MATCH_PAIR',
+        '连线里有不存在的左侧条目': 'ADVANCED_MATCH_LEFT',
+        '连线里有不存在的右侧条目': 'ADVANCED_MATCH_RIGHT',
+        '请从这几个选项里选': 'ADVANCED_QA_MULTI',
+    },
     'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/AdvancedGameRuntimeServiceImpl.java': {
         '该玩法不属于当前共享局': 'ADVANCED_SHARED_SCOPE_MISMATCH',
         '该玩法不属于当前任务实例': 'ADVANCED_TASK_INSTANCE_MISMATCH',

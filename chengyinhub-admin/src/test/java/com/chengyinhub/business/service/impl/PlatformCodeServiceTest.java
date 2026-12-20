@@ -83,7 +83,7 @@ class PlatformCodeServiceTest {
 
     /** 码行“库内状态”；markRedeemed/markRevoked 以条件更新语义修改它。 */
     private final AtomicReference<Integer> voucherStatus = new AtomicReference<>(ChannelVoucher.STATUS_ACTIVE);
-    private final List<MarketingCodeGrant> stored = Collections.synchronizedList(new ArrayList<>());
+    private final List<MarketingCodeGrant> stored = new java.util.concurrent.CopyOnWriteArrayList<>();
     private ChannelVoucher template;
     private String code;
 

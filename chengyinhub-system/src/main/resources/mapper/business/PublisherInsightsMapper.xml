@@ -66,9 +66,10 @@
         where t.id = #{topicId} and <include refid="ownedPublication"/>
           and (n.merchant_member_id is null or n.node_audit_status = 1)
           and not exists (
-              select 1 from merchant_chapter_offer w
-              where w.chapter_id = n.chapter_id and w.merchant_id = n.merchant_member_id
-                and w.status = 0 and trim(w.withdraw_reason) != '')
+              select 1 from merchant_chapter_offer withdrawn
+              where withdrawn.chapter_id = n.chapter_id and withdrawn.merchant_id = n.merchant_member_id
+                and withdrawn.status = 0 and withdrawn.withdraw_reason is not null
+                and trim(withdrawn.withdraw_reason) != '')
           and ((l.attempt_type = 1 and l.result in (0, 1)) or (l.attempt_type = 5 and l.result in (1, 2)))
         group by n.id, n.name
         order by wrongCount desc, hintCount desc, n.id asc
