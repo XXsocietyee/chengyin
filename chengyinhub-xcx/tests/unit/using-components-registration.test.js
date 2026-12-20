@@ -13,6 +13,10 @@ const BUILTIN = new Set([
   'picker-view', 'picker-view-column', 'keyboard-accessory', 'voip-room',
   'ad-custom', 'official-account', 'navigation-bar', 'page-meta',
   'checkbox-group', 'radio-group',
+  // Skyline 内置手势 / 布局组件(developers.weixin.qq.com skyline/gesture.html、component.html),不走 usingComponents
+  'tap-gesture-handler', 'pan-gesture-handler', 'long-press-gesture-handler', 'scale-gesture-handler',
+  'force-press-gesture-handler', 'horizontal-drag-gesture-handler', 'vertical-drag-gesture-handler', 'double-tap-gesture-handler',
+  'grid-view', 'list-view', 'sticky-header', 'sticky-section', 'open-container',
 ])
 
 function walk(dir, out = []) {

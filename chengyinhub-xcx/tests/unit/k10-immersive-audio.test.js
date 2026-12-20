@@ -398,7 +398,7 @@ test('一个「音频」开关按账号写进本机(play.audioOn.<账号>),旁�
   page.toggleSound()
   assert.deepEqual(saved, [['play.audioOn.9', true], ['play.audioOn.9', false]])
   const js = read('pages/play/index.js')
-  const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
+  const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 3400)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,/)
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleSound" aria-role="switch" aria-checked="\{\{themeBgmOn\}\}" aria-label="音频"/, '一个声音开关在设置抽屉里')
