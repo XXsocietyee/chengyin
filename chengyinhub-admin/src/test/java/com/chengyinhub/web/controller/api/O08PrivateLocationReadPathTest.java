@@ -390,6 +390,8 @@ class O08PrivateLocationReadPathTest {
             com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "cmsTopicService", mock(ICmsTopicService.class));
             com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "umsMemberService",
                     mock(com.chengyinhub.business.service.IUmsMemberService.class));
+            com.chengyinhub.web.controller.api.PlayNodeAccessTestFixtures.setField(controller, "mmsMerchantService",
+                    mock(com.chengyinhub.business.service.IMmsMerchantService.class));
             when(clubService.selectClubsByMemberId(VIEWER)).thenReturn(Collections.emptyList());
             when(memberService.selectClubIdsByMember(VIEWER)).thenReturn(Collections.emptyList());
         }

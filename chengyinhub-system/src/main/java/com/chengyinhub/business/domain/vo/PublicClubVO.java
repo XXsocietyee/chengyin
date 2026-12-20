@@ -50,6 +50,8 @@ public class PublicClubVO {
     private String memberDiscountPriceText;
     /** MC-055:查看者在本团是否有治理能力(只供前端决定入口出不出,真闸仍在各写接口上)。游客/取不到为 false。 */
     private Boolean viewerCanGovern = false;
+    /** routes16 B21:俱乐部动态正文上限(字),发帖框按它限长计数;真闸在 /api/club/post/create、/post/update。 */
+    private Integer postMaxLength = com.chengyinhub.business.service.IClubPostService.CONTENT_MAX_CHARS;
 
     public static PublicClubVO from(Club club) {
         PublicClubVO vo = new PublicClubVO();
@@ -133,4 +135,5 @@ public class PublicClubVO {
     public String getMemberDiscountPriceText() { return memberDiscountPriceText; }
     public Boolean getViewerCanGovern() { return viewerCanGovern; }
     public void setViewerCanGovern(Boolean viewerCanGovern) { this.viewerCanGovern = viewerCanGovern; }
+    public Integer getPostMaxLength() { return postMaxLength; }
 }

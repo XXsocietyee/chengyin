@@ -137,6 +137,22 @@ class ClubPostServiceImplLifecycleTest {
         assertEquals(1, service.insertClubPostInActiveClub(post, MEMBER_ID));
     }
 
+    /** routes16 B21:详情下发的 postMaxLength 与发帖闸同一个数,客户端发帖框按它限长(不再显示 /8000)。 */
+    @Test
+    void clubDetailAdvertisesTheSameBodyLimitTheServerEnforces() {
+        assertEquals(300, com.chengyinhub.business.service.IClubPostService.CONTENT_MAX_CHARS);
+        Club club = new Club();
+        club.setId(CLUB_ID);
+        assertEquals(com.chengyinhub.business.service.IClubPostService.CONTENT_MAX_CHARS,
+                com.chengyinhub.business.domain.vo.PublicClubVO.from(club).getPostMaxLength());
+        club.setMemberId(MEMBER_ID);
+        when(clubMapper.selectClubByIdForUpdate(CLUB_ID)).thenReturn(club);
+        ClubPost post = post();
+        post.setContent(new String(new char[301]).replace('\0', '文'));
+        ServiceException tooLong = assertThrows(ServiceException.class, () -> service.insertClubPostInActiveClub(post, MEMBER_ID));
+        assertEquals("动态正文不能超过300字", tooLong.getMessage());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"content", "images", "blank"})
     void bothCreatePathsRejectInvalidContentBeforePersistence(String invalid) {

@@ -685,7 +685,7 @@ public class ApiClubController extends BaseController {
         if (club == null) return error("俱乐部不存在");
         // 稿 M「俱乐部公开可见」关掉之后:非成员不但搜不到,连详情也打不开。
         // ⚠️ 只藏列表不挡详情等于没挡 —— 链接分享出去照样能进。
-        if (!canViewClub(club)) return error("这个俱乐部只对成员开放");
+        if (!canViewClub(club)) return hiddenClubRefusal();
         attachClubDisplay(club); // 带出主理人等级/标签
         club.setMemberCount(effectiveMemberCount(club)); // 口径统一(含主理人)
         // 该俱乐部办的经典定向团数(按 club_id)
@@ -997,6 +997,12 @@ public class ApiClubController extends BaseController {
         if (club == null || club.getStatus() == null || club.getStatus() != 1L) {
             return error("俱乐部不存在或未开放");
         }
+        // routes16 B20(2026-12-19 模拟器,P1):关了「公开可见」的团,拿着 id / 链接也不能直接加入或申请 ——
+        // 与详情页同一道可见闸(主理人与在册成员才看得见)。本产品没有俱乐部成员邀请码,
+        // 所以非公开团只认已在册的人;要收新人,主理人先把「公开可见」打开。
+        if (!clubVisibleTo(club, memberId)) {
+            return hiddenClubRefusal();
+        }
         if (expectedAction != null
                 && isPublicJoinClub(club) != ClubAdmissionReceiptService.JOIN.equals(expectedAction)) {
             return new AjaxResult(HttpStatus.CONFLICT, "俱乐部入会方式已变化，请刷新后重试");
@@ -1119,6 +1125,20 @@ public class ApiClubController extends BaseController {
         if (club.getPublicVisible() == null || !Integer.valueOf(0).equals(club.getPublicVisible())) return true;
         Long viewer;
         try { viewer = currentMemberId(); } catch (Exception notLoggedIn) { return false; }
+        return clubVisibleTo(club, viewer);
+    }
+
+    /** routes16 B20:非公开团的「只对成员开放」回执带 joinable=false,客户端据此收起「加入」按钮。 */
+    private AjaxResult hiddenClubRefusal() {
+        AjaxResult refused = error("这个俱乐部只对成员开放");
+        refused.put("joinable", false);
+        return refused;
+    }
+
+    /** 同 canViewClub,但访问者已由调用方确定(入会写路径用,不再二次读登录态)。 */
+    private boolean clubVisibleTo(Club club, Long viewer) {
+        if (club == null) return false;
+        if (club.getPublicVisible() == null || !Integer.valueOf(0).equals(club.getPublicVisible())) return true;
         if (viewer == null) return false;
         if (OwnershipUtils.isOwner(club.getMemberId(), viewer)) return true;
         try {
@@ -1500,7 +1520,8 @@ public class ApiClubController extends BaseController {
         // 主理人态(身份互斥):商家不可创建;玩家/主理人可建至上限
         ClubLeader leader = clubLeaderService.selectClubLeaderByMemberId(memberId);
         boolean isClubLeader = capabilityService.hasCapability(memberId, MemberCapability.CAP_CLUB_LEADER);
-        boolean merchant = isMerchant(memberId);
+        // routes16 B22:与 become-leader 的服务端闸同口径 —— 待审/已通过的入驻行也算商户;驳回或已删除的不算
+        boolean merchant = isMerchant(memberId) || mmsMerchantService.holdsMerchantIdentity(memberId);
         Map<String, Object> leaderStatus = new HashMap<>();
         leaderStatus.put("isClubLeader", isClubLeader);
         leaderStatus.put("ownedCount", owned.size());

@@ -93,7 +93,7 @@ class ClubServiceOwnerQuotaTest {
 
     @Test
     void activeMerchantOwnerCannotCreateEvenWithLegacyActiveLeaderProfile() {
-        when(merchantMapper.countMmsMerchantRowsByMemberIdForUpdate(MEMBER_ID)).thenReturn(1);
+        when(merchantMapper.countMerchantIdentityRowsByMemberIdForUpdate(MEMBER_ID)).thenReturn(1);
 
         ServiceException error = assertThrows(
                 ServiceException.class, () -> service.insertClubWithinOwnerQuota(club(), 2));
@@ -105,7 +105,7 @@ class ClubServiceOwnerQuotaTest {
 
     @Test
     void pendingMerchantApplicationCannotCreateEvenWithLegacyActiveLeaderProfile() {
-        when(merchantMapper.countMmsMerchantRowsByMemberIdForUpdate(MEMBER_ID)).thenReturn(1);
+        when(merchantMapper.countMerchantIdentityRowsByMemberIdForUpdate(MEMBER_ID)).thenReturn(1);
 
         ServiceException error = assertThrows(
                 ServiceException.class, () -> service.insertClubWithinOwnerQuota(club(), 2));
@@ -115,16 +115,22 @@ class ClubServiceOwnerQuotaTest {
         verify(clubMapper, never()).insertClub(any());
     }
 
+    /**
+     * routes16 B22(2026-12-19 模拟器):入驻被驳回 / 已删除的账号不算商户 —— 只剩驳回行(老口径数全部行=1)
+     * 时照样能建俱乐部;闸只数「未删除且待审/已通过」的行(SQL 见 MmsMerchantMapper.merchantIdentityRows)。
+     * 之后若重新入驻,商家生效时还有「先移交全部俱乐部」那道闸。
+     */
     @Test
-    void rejectedReopenableMerchantApplicationCannotCreateWithLegacyLeaderProfile() {
+    void rejectedOrDeletedMerchantApplicationNoLongerBlocksClubCreation() {
         when(merchantMapper.countMmsMerchantRowsByMemberIdForUpdate(MEMBER_ID)).thenReturn(1);
+        when(merchantMapper.countMerchantIdentityRowsByMemberIdForUpdate(MEMBER_ID)).thenReturn(0);
+        Club club = club();
 
-        ServiceException error = assertThrows(
-                ServiceException.class, () -> service.insertClubWithinOwnerQuota(club(), 2));
+        assertEquals(1, service.insertClubWithinOwnerQuota(club, 2));
 
-        assertEquals(409, error.getCode());
-        verify(clubMapper, never()).selectOwnedClubIdsForUpdate(MEMBER_ID);
-        verify(clubMapper, never()).insertClub(any());
+        verify(merchantMapper).countMerchantIdentityRowsByMemberIdForUpdate(MEMBER_ID);
+        verify(merchantMapper, never()).countMmsMerchantRowsByMemberIdForUpdate(MEMBER_ID);
+        verify(clubMapper).insertClub(club);
     }
 
     @Test

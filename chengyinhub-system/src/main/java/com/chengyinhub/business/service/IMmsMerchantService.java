@@ -24,6 +24,9 @@ public interface IMmsMerchantService
 
     public MmsMerchant selectMmsMerchantByMemberId(Long id);
 
+    /** 是否持有商户身份(未删除且待审/已通过的入驻行);驳回或已删除不算。与成为主理人的服务端闸同一口径。 */
+    public boolean holdsMerchantIdentity(Long memberId);
+
 
     /**
      * 查询商家列表
