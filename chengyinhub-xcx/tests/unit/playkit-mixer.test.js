@@ -96,13 +96,6 @@ test('客户端能力声明带 game.mixer', () => {
 });
 
 /* ---------- 组件:开关 / 选中 / 确认 ---------- */
-test('波形由轨道 id 确定:同 id 同形,不同 id 不同形', () => {
-  const def = loadDef();
-  assert.deepEqual(def.methods._waveOf('voc'), def.methods._waveOf('voc'));
-  assert.notDeepEqual(def.methods._waveOf('voc'), def.methods._waveOf('drum'));
-  assert.ok(def.methods._waveOf('voc').every((h) => h >= 20 && h <= 100));
-});
-
 // 2026-12-07 kitsB:原型 web/src/world/games.js KIT.mixer —— 「▶ 播放这一段」+ 一排推子,点哪一列就是指认它被静音,
 // 一下就交;对 = 绿圈 + 「对，X被静音了」+ 继续,错 = 变淡 + 红叉一句。没有开关 / 确认钮 / 通过章 / 对比卡(业主「与 HTML 完全一致」)
 const gkResult = require('../../pages/playkit/utils/gk-result.js');

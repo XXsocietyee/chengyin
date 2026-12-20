@@ -154,8 +154,8 @@
 /* 1219 R6 BUG-11:冷却走完、判错句还在时条子留着位置但看不见 —— 下面的按钮不往上跳 */
 .pk-cd.is-idle { visibility: hidden; }
 .pk-cd { width: 100%; margin-top: 16rpx; padding: 14rpx 20rpx; box-sizing: border-box; border-radius: 14rpx; background: var(--pk-cd-bg, rgba(255, 92, 92, .12)); border: 1rpx solid var(--pk-cd-border, rgba(255, 92, 92, .28)); } /* ds-ok 错答微冷却提示条 */
-.pk-cd__t { display: block; font-size: var(--cy-type-caption); font-weight: 600; color: var(--pk-cd-fg, #FFD2D2); font-variant-numeric: tabular-nums; } /* ds-ok 错答微冷却文字 */
-.pk-cd__bar { margin-top: 10rpx; height: 6rpx; border-radius: 999rpx; background: var(--pk-cd-bar, rgba(255, 255, 255, .14)); overflow: hidden; } /* ds-ok 错答冷却槽 */
+.pk-cd__t { display: block; font-size: var(--cy-type-caption); font-weight: 600; color: var(--pk-cd-fg, var(--gk-ink, #FFD2D2)); font-variant-numeric: tabular-nums; } /* ds-ok 错答微冷却文字 */
+.pk-cd__bar { margin-top: 10rpx; height: 6rpx; border-radius: 999rpx; background: var(--pk-cd-bar, rgba(var(--gk-ink-rgb, 255, 255, 255), .14)); overflow: hidden; } /* ds-ok 错答冷却槽 */
 .pk-cd__fill { width: 100%; height: 100%; border-radius: 999rpx; background: var(--pk-cd-fill, #FF7676); transform-origin: left center; transition: transform 1s linear; } /* ds-ok 错答冷却进度 */
 .skin-qa .pk-cd, .skin-estimate .pk-cd, .skin-bingo .pk-cd, .skin-draw .pk-cd, .skin-glass .pk-cd { background: var(--pk-cd-bg, rgba(123, 18, 18, .08)); border-color: var(--pk-cd-border, rgba(123, 18, 18, .28)); } /* ds-ok 浅色皮肤错答微冷却底 */
 .skin-qa .pk-cd__t, .skin-estimate .pk-cd__t, .skin-bingo .pk-cd__t, .skin-draw .pk-cd__t, .skin-glass .pk-cd__t { color: var(--pk-cd-fg, #7B1212); } /* ds-ok 浅色皮肤户外高对比深红(>=7:1) */
