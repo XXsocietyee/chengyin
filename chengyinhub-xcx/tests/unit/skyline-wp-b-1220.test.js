@@ -87,8 +87,11 @@ test('cy-sheet:Skyline 不挂屏外进场类(否则等 1.5s 兜底才出现),打
 test("图标遮罩都带不加前缀的 mask,图形放进变量只写一份(WebView 仍读 -webkit-)", () => {
   // z24:.ptb-bag 用展开属性(Skyline 属性表只列 mask-image,没有 mask 简写;CSS 变量 ✓,skyline/wxss.html)
   assert.match(read("pages/play/play-topbar.wxss"), /\.ptb-bag\{[^}]*--m:url\([^}]*-webkit-mask-image:var\(--m\); mask-image:var\(--m\); -webkit-mask-position:center; mask-position:center; -webkit-mask-size:contain; mask-size:contain; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat;/);
-  assert.match(read("pages/play/play-overlays.wxss"), /\.ccp__ic\{[^}]*-webkit-mask:var\(--m\) center\/100% 100% no-repeat;mask:var\(--m\) center\/100% 100% no-repeat\}/);
-  assert.match(read("pages/playkit/style/gameskin.wxss"), /\.gk-badge__i \{[^}]*-webkit-mask-image: var\(--gkb\); mask-image: var\(--gkb\);/);
+  assert.match(read("pages/play/play-overlays.wxss"), /\.ccp__ic::before\{[^}]*-webkit-mask:var\(--m\) center\/100% 100% no-repeat;mask:var\(--m\) center\/100% 100% no-repeat\}/);
+  assert.match(read("pages/playkit/style/gameskin.wxss"), /\.gk-badge__i::before \{[^}]*-webkit-mask-image: var\(--gkb\); mask-image: var\(--gkb\);/);
+  // 12-20 sky-c:Skyline 元素带 animation-* 声明(app.wxss 减弱动态块按标签写到 view)即丢遮罩;图形在 ::before,元素本身不铺底色
+  assert.doesNotMatch(read("pages/play/play-overlays.wxss"), /\.ccp__ic\{[^}]*background/);
+  assert.doesNotMatch(read("pages/playkit/style/gameskin.wxss"), /\.gk-badge__i \{[^}]*(background|mask)/);
   assert.match(read("pages/playkit/components/gk-mark/index.wxss"), /\.gkm__g \{[^}]*-webkit-mask-image: var\(--gkm\); mask-image: var\(--gkm\); \}/);
   for (const f of ["pages/play/play-topbar.wxss", "pages/play/play-overlays.wxss", "pages/playkit/style/gameskin.wxss", "pages/playkit/components/gk-mark/index.wxss", "components/cy/icon/index.wxss"]) {
     for (const b of noComments(read(f)).match(/\{[^{}]*\}/g) || []) if (/-webkit-mask(-image)?\s*:\s*(url|var)/.test(b)) assert.match(b, /(^|[;\s{])mask(-image)?\s*:/, f + " " + b.slice(0, 80));
