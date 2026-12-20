@@ -115,3 +115,8 @@ test('台面在 Skyline 上挂 st--sky,关掉虹彩发丝边与判定圈(抠环�
   assert.match(s, /\.st--sky \.gk-ring \{ display: none; \}/);
   assert.match(read('pages/playkit/style/gk-frame.wxss'), /content: ""; display: var\(--gks-edge-d, block\);/);
 });
+
+test('Skyline 填充一律 forwards:台面里结果行不做入场,判错淡出才压得住;背包飞入卡父级是 flex,inline-flex 换 flex', () => {
+  assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.st--sky \.gres\.pk-in, \.st--sky \.gk-res\.pk-in, \.st--sky \.st__rcpt\.pk-in \{ animation: none; \}/);
+  assert.match(read('pages/playkit/components/proto-bag/index.wxss'), /\.pb-fly__card \{ position: relative; display: flex;/);
+});

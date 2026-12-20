@@ -131,7 +131,7 @@
 
 /* 收藏飞入:落下 → 盖印 → 缩向背包。只动 transform / opacity。 */
 .pb-fly { position: fixed; left: 0; top: 0; right: 0; height: 100%; z-index: 140; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.pb-fly__card { position: relative; display: inline-flex; opacity: 0; transform: translateY(-115rpx) rotate(-8deg) scale(2.16); transition: transform 0.72s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.36s linear; }
+.pb-fly__card { position: relative; display: flex; opacity: 0; transform: translateY(-115rpx) rotate(-8deg) scale(2.16); transition: transform 0.72s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.36s linear; }
 .pb-fly__card.is-drop { opacity: 0; transform: translateY(-115rpx) rotate(-8deg) scale(2.16); transition: none; }
 .pb-fly__card.is-in, .pb-fly__card.is-marked { opacity: 1; transform: translateY(0) rotate(-3deg) scale(1.6); }
 .pb-fly__card.is-tobag { opacity: 0; transform: var(--fly-to, translateY(-480px) rotate(11deg) scale(0.14)); transition: transform 0.62s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.2s linear 0.42s; }

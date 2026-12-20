@@ -240,3 +240,5 @@
 /* Skyline 没有 mask-composite:虹彩发丝边 / 判定圈抠不出环,整块渐变铺满卡面 → 不画(st--sky 只在 Skyline 挂)。content:none 在 Skyline 不生效,只能 display:none */
 .st.st--sky.st--sky { --gki-edge-d: none; --gks-edge-d: none; }
 .st--sky .gk-ring { display: none; }
+/* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场 */
+.st--sky .gres.pk-in, .st--sky .gk-res.pk-in, .st--sky .st__rcpt.pk-in { animation: none; }
