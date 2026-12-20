@@ -467,9 +467,9 @@ Page({
     throw new Error('Unknown play help endpoint');
   }),
   /** UG-08:跳过已由服务端结算(0 分 + 辅助完成)。不放庆祝、不走 onComplete,收起任务页后重读服务端进度。 */
-  onHelpSkipped(nodeId) {
+  onHelpSkipped(nodeId, data) {
     this._stageEvent('stage_skip', nodeId); this._stageEvent('assisted_complete', nodeId, { via: 'skip' });   // CG-01-P2-9
-    if (String((this.data.game || {}).nodeId) !== String(nodeId)) return;
+    if (String((this.data.game || {}).nodeId) !== String(nodeId)) return this._helpSkipDone(nodeId, data);   // routes16 P1:玩法站跳过成功 = 与过关同一条收尾
     this.setData({ screen: '', 'helpPanel.show': false });
     this.loadData();
   },
@@ -5343,7 +5343,7 @@ Page({
 
   /** 站点配图兜底链的上下文:章节图按 chapterId 查,路线封面取主题 imgUrl。/nodes 每次回包都刷新。 */
   _noteStationImageContext(d) {
-    this._stationImageCtx = { chapters: stationImage.chapterImagesById(d && d.chapters), topicCover: (d && d.topicCover) || '' };
+    this._stationImageCtx = { chapters: stationImage.chapterImagesById(d && d.chapters), topicCover: (d && d.topicCover) || '' }; if (this._syncCityFrame) this._syncCityFrame();   // routes16 E2 §3:夜城底图先用路线自己的图
   },
 
   /** photo:站点图链首个可用图(空串 = 纹理底);gamePhoto:玩法封面(模板 storyImg)→ 同一条站点链。 */
@@ -7349,7 +7349,7 @@ Page({
     this._panelBgm = true;
     this._syncStationBgm(music);
   },
-  onAdvancedClose() {
+  onAdvancedClose() { const ag = this.data.advancedPlay.show && this.data.advancedPlay.node && Number(this.data.advancedPlay.node.nodeId) !== this._themeChallengeNodeId && !this.data.isPreview && this._advancedGameComponent(); if (ag && canContinue(ag.data.state)) { ag.continueBase(); return; }   // routes16 z22 P1/P2:过关屏按返回 / 关 = 「继续故事」(同一条 ready → 到达收尾),计数与站点卡不再像被重置
     this._advancedReadyIntent = null;
     this._panelBgm = false;
     this._stopStationBgm();
@@ -9600,14 +9600,14 @@ Page({
     if (!this._isPlayAccountCurrent()) return;
     const params = { topicId: this.data.topicId, activityId: this.data.activityId || 0 };
     const routeSessionId = String((this._routeState || {}).sessionId || '');
-    const sequence = this._lifeEndingReadSequence = (this._lifeEndingReadSequence || 0) + 1;
+    const sequence = this._lifeEndingReadSequence = (this._lifeEndingReadSequence || 0) + 1; this._endingBadge = null;   // routes16 结局徽章:每次读结局先清,读不到不沿用上一局
     const isCurrent = () => this._isPlayAccountCurrent() && sequence === this._lifeEndingReadSequence
       && params.topicId === this.data.topicId && params.activityId === (this.data.activityId || 0)
       && routeSessionId === String((this._routeState || {}).sessionId || '');
     const finish = () => { if (isCurrent()) { this._lifeEndingPendingScope = ''; next(); } };
     req('/api/play/journey/ending', 'GET', params, undefined, true).then((res) => {
       if (!isCurrent()) return;
-      const d = res && (res.code == 200 || res.code == '200') ? res.data : null; if (this._castEnding) this._castEnding(d);   // E6:服务端信任 → 「他们怎么看你」
+      const d = res && (res.code == 200 || res.code == '200') ? res.data : null; if (this._castEnding) this._castEnding(d); this._endingBadge = (d && d.badge) || null;   // E6:服务端信任 → 「他们怎么看你」;后端 b0ec90aa 结局徽章 {id?, title}
       if (!res || !(res.code == 200 || res.code == '200')) { finish(); return; }
       // 没配结局的路线也给同一张「本局完成」卡(标题取主题名,档案取本局走过的站),不是只有故事路线才有
       const ending = d && d.title ? d : { code: '', title: this.data.topicName || '本局完成', summary: '' };
@@ -9709,7 +9709,7 @@ Page({
     const finishStamps = isShopDay
       ? this.data.nodes.filter((n) => n.done).map((n) => ({ nodeId: n.nodeId, name: n.name })) : [];
     const puzzleSummary = summarizePuzzleScores(this.data.nodes);
-    this._finishMedals = this.data.nodes.filter((n) => n.medalName || n.medalImg).length; this.setData({ finishMedalList: buildFinishMedals({ allDone: !!this.data.allDone && !isShopDay, reward: this._themeReward, won: this._wonMedals, nodes: this.data.nodes, theme: isShopDay ? [] : themeMedals(this.data.themeBag) }) });
+    this._finishMedals = this.data.nodes.filter((n) => n.medalName || n.medalImg).length; this.setData({ finishMedalList: buildFinishMedals({ ending: isShopDay ? null : this._endingBadge, allDone: !!this.data.allDone && !isShopDay, reward: this._themeReward, won: this._wonMedals, nodes: this.data.nodes, theme: isShopDay ? [] : themeMedals(this.data.themeBag) }) });
     // ⚠️ 别在这里加「通关奖励已发放」行:后端对 FREE_COLLECT 不下发 themeReward(B5 剥离),
     //    前端拿不到真数据,写了就是恒空的死 UI。奖励到账明细归修C后端(grantOnce 结果上凭证面)。
     const earnedXp = (this.data.nodes || []).reduce(function (sum, node) {
@@ -10217,7 +10217,7 @@ Page({
     const ordered = this._reviewOrderedNodes();
     const medals = this.data.finishMedalList || [];
     const medalName = (medals[0] && medals[0].name) || (this._themeReward && this._themeReward.finishMedalName) || '';
-    const rawMedalImg = (medals[0] && medals[0].img) || (this._themeReward && (this._themeReward.finishMedalImg || this._themeReward.medalImg)) || '';
+    const rawMedalImg = medals[0] ? medals[0].img || '' : (this._themeReward && (this._themeReward.finishMedalImg || this._themeReward.medalImg)) || '';   // 名字是哪一枚(结局徽章优先),图就只取那一枚的,不借主题勋章的图
     const medalImg = rawMedalImg ? (app.getImgUrl ? app.getImgUrl(rawMedalImg) : secureOwnMedia(rawMedalImg)) : '';
     const life = this._lifeEndingMeta || {};
     const castRows = (this.data.cast && this.data.cast.ending && this.data.cast.ending.rows) || [];
