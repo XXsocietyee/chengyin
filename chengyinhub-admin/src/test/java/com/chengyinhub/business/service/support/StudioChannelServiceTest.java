@@ -383,4 +383,51 @@ class StudioChannelServiceTest {
         denied(404, () -> service.state(B, TEAM));
         denied(404, () -> service.answer(CAPTAIN, answer(start, "蓝三")));
     }
+
+    // Public synthetic contract twin. No unreleased story text or real venue answers.
+    @Test void twoDifferentEndingsSurviveFourteenSceneRehearsalAndReconnect() {
+        var pairs = scene("partners", "红\n蓝\n黄").put("clueA", "不选蓝").put("clueB", "不选黄");
+        var station = scene("field", "site").put("clueA", "虚构车站").put("clueB", "首尾各有一铃。\n答案：二|2");
+        var script = story(
+                scene("scratch", "检票员留下了半张票"),
+                scene("field", "director").put("clueA", "检票员去向").put("clueB", "票孔的位置"),
+                scene("field", "sound"), pairs, station, station.deepCopy().put("id", UUID.randomUUID().toString()),
+                scene("field", "beacon"), scene("field", "filter"), scene("quiz", "左\n右\n中"),
+                scene("fork", "下车\n留下"),
+                scene("find", "星\n钟\n表\n环\n树").put("route", "first"),
+                pairs.deepCopy().put("id", UUID.randomUUID().toString()).put("route", "first").put("payoff", "月台亮起"),
+                scene("order", "甲\n乙\n丙\n丁").put("route", "second"),
+                scene("quiz", "日\n月\n风\n雨").put("route", "second").put("payoff", "列车启程"));
+        var report = new StudioPreviewService().inspect(script);
+        assertTrue(report.playable());
+        assertEquals(2, report.paths().size());
+        String lastRoom = null;
+        for (int path = 0; path < 2; path++) {
+            View v = service.start(CAPTAIN, TEAM, UUID.randomUUID(), script);
+            assertNotEquals(lastRoom, v.roomId());
+            lastRoom = v.roomId();
+            var visited = new java.util.ArrayList<Integer>();
+            for (String action : List.of("reveal:scratch", "field:director", "field:sound", "红", "二", "2",
+                    "field:beacon", "field:filter", "左", path == 0 ? "下车" : "留下",
+                    path == 0 ? "星" : "甲\n乙\n丙\n丁", path == 0 ? "红" : "日")) {
+                assertFalse(v.finished());
+                visited.add(v.scene());
+                if ("partners".equals(v.game())) {
+                    var first = service.answer(CAPTAIN, answer(v, action));
+                    assertTrue(first.waiting());
+                    v = service.state(B, TEAM);
+                    assertEquals(first.revision(), v.revision());
+                    assertFalse(v.waiting());
+                    assertNotEquals(first.clue(), v.clue());
+                }
+                var attempt = answer(v, action);
+                v = service.answer(B, attempt);
+                assertEquals(v.revision(), service.answer(B, attempt).revision());
+                assertEquals(v.revision(), service.state(CAPTAIN, TEAM).revision());
+            }
+            assertEquals(report.paths().get(path).scenes(), visited);
+            assertTrue(v.finished());
+            assertEquals(path == 0 ? "月台亮起" : "列车启程", service.state(CAPTAIN, TEAM).feedback());
+        }
+    }
 }

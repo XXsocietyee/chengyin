@@ -31,6 +31,7 @@ class StudioPreviewServiceTest {
 
     private static void rejected(StudioPreviewService.Report report, String code) {
         assertFalse(report.playable());
+        assertTrue(report.suggestions().isEmpty());
         assertTrue(report.paths().isEmpty());
         assertTrue(report.issues().stream().anyMatch(issue -> code.equals(issue.code())), report.toString());
     }
@@ -125,5 +126,69 @@ class StudioPreviewServiceTest {
         var tooMany = story(scenes);
         ((com.fasterxml.jackson.databind.node.ArrayNode) tooMany.path("story").path("scenes")).add(scene("shake", "", "both"));
         rejected(inspect(tooMany), "COUNT");
+    }
+
+    @Test void supportsOnlyTheFourStudioLooksWithoutChangingTheRoute() {
+        var doc = story(scene("shake", "", "both"));
+        var body = (ObjectNode) doc.get("story");
+        var original = inspect(doc);
+        assertTrue(original.playable());
+        for (String style : List.of("paper", "cyber", "stardust", "survival")) {
+            body.put("style", style);
+            assertEquals(original, inspect(doc));
+        }
+        body.put("style", "unregistered");
+        rejected(inspect(doc), "STYLE");
+    }
+
+    private static List<String> advice(StudioPreviewService.Report report) {
+        assertTrue(report.playable(), report.toString());
+        assertTrue(report.issues().isEmpty());
+        assertFalse(report.paths().isEmpty());
+        return report.suggestions().stream().map(issue -> issue.scene() + ":" + issue.code()).toList();
+    }
+
+    @Test void suggestionsIdentifyConcreteEditingOpportunitiesWithoutBlockingOrEchoingSecrets() {
+        var doc = story(scene("quiz", "专属选项\n乙\n丙\n丁\n戊\n己", "both")
+                        .put("prompt", "请选择正确答案。").put("hint", ""),
+                scene("partners", "甲\n乙", "both").put("clueA", "秘密线索").put("clueB", " 秘密线索 "),
+                scene("field", "director", "both").put("clueA", "观察门锁").put("clueB", "观察门锁"),
+                scene("field", "site", "both").put("clueA", "示例城")
+                        .put("clueB", "虚构档案\n待补充。\n答案：闸门背面|背面").put("hint", "答案是闸门背面。"),
+                scene("order", "甲\n乙\n丙\n丁", "both").put("hint", " ").put("payoff", "完成！"));
+        var report = inspect(doc);
+        assertEquals(List.of("1:OPENING", "1:MISSING_HINT", "2:TEAM_REQUIRED", "2:SAME_CLUES",
+                "3:SAME_DIRECTION", "4:SITE_FALLBACK", "4:ANSWER_VISIBLE", "5:MISSING_HINT", "5:PAYOFF"), advice(report));
+        assertEquals(List.of(new StudioPreviewService.Path("both", List.of(1, 2, 3, 4, 5))), report.paths());
+        String result = JSON.valueToTree(report).toString();
+        assertFalse(result.contains("闸门背面"));
+        assertFalse(result.contains("秘密线索"));
+        assertFalse(result.contains("示例城"));
+        assertTrue(report.suggestions().getLast().message().contains("结尾"));
+        assertEquals(report, inspect(doc));
+    }
+
+    @Test void routeLengthCountsOnlyExclusiveScenesAndDoesNotAssumeElapsedTime() {
+        var report = inspect(story(scene("shake", "", "both"), scene("fork", "甲\n乙", "both"),
+                scene("shake", "", "first"), scene("shake", "", "second"), scene("shake", "", "first"),
+                scene("shake", "", "both"), scene("shake", "", "first"), scene("shake", "", "both")));
+        assertEquals(List.of("2:ROUTE_LENGTH"), advice(report));
+        assertTrue(report.suggestions().getFirst().message().contains("3 和 1"));
+        assertEquals(List.of(1, 2, 3, 5, 6, 7, 8), report.paths().getFirst().scenes());
+        assertEquals(List.of(1, 2, 4, 6, 8), report.paths().getLast().scenes());
+        var balanced = inspect(story(scene("fork", "甲\n乙", "both"), scene("shake", "", "first"),
+                scene("shake", "", "second"), scene("shake", "", "first")));
+        assertTrue(advice(balanced).isEmpty());
+    }
+
+    @Test void hintsCanMentionOptionsWithoutBeingFlaggedAsDirectAnswers() {
+        var quiz = scene("quiz", "甲\n乙", "both").put("prompt", "甲和乙，谁能先靠岸？").put("hint", "看看甲船的帆。");
+        var site = scene("field", "site", "both").put("clueA", "示例城")
+                .put("clueB", "虚构档案\n甲连乙，乙连丙。\n答案：三|3").put("hint", "从首尾两点开始数。");
+        var order = scene("order", "离岸\n抵岸", "both").put("hint", "记得先离岸。");
+        assertTrue(advice(inspect(story(quiz, site, order))).isEmpty());
+        quiz.put("hint", "正确答案：甲");
+        order.put("hint", "离岸\n抵岸");
+        assertEquals(List.of("1:ANSWER_VISIBLE", "3:ANSWER_VISIBLE"), advice(inspect(story(quiz, site, order))));
     }
 }

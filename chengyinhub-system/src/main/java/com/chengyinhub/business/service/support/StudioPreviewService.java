@@ -48,7 +48,7 @@ public class StudioPreviewService {
 
     public record Issue(int scene, String code, String message) {}
     public record Path(String route, List<Integer> scenes) {}
-    public record Report(boolean playable, List<Issue> issues, List<Path> paths) {}
+    public record Report(boolean playable, List<Issue> issues, List<Path> paths, List<Issue> suggestions) {}
 
     public Report inspect(byte[] document) {
         if (document == null || document.length == 0 || document.length > MAX_BYTES) {
@@ -70,7 +70,7 @@ public class StudioPreviewService {
                 || !story.path("style").isTextual() || !scenes.isArray()) {
             return invalid("STORY", "主题只能包含标题、风格和场景");
         }
-        if (!Set.of("paper", "cyber").contains(story.get("style").textValue())) {
+        if (!Set.of("paper", "cyber", "stardust", "survival").contains(story.get("style").textValue())) {
             return invalid("STYLE", "不支持此主题风格");
         }
         String title = story.get("title").textValue();
@@ -111,10 +111,101 @@ public class StudioPreviewService {
         if (fork != 0 && branches.size() != 2) {
             issues.add(new Issue(fork, "EMPTY_ROUTE", "两条分支都需要专属场景"));
         }
-        if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of());
+        if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of(), List.of());
         List<Path> paths = fork == 0 ? List.of(new Path("both", List.copyOf(first)))
                 : List.of(new Path("first", List.copyOf(first)), new Path("second", List.copyOf(second)));
-        return new Report(true, List.of(), paths);
+        return new Report(true, List.of(), paths, suggestions(scenes, fork, paths));
+    }
+
+    // Run only after validation. These are editing prompts, never scores or publication gates.
+    private static List<Issue> suggestions(JsonNode scenes, int fork, List<Path> paths) {
+        List<Issue> advice = new ArrayList<>();
+        boolean partnerNotice = false;
+        for (int i = 0; i < scenes.size(); i++) {
+            int number = i + 1;
+            JsonNode node = scenes.get(i);
+            String game = node.get("game").textValue();
+            String items = node.get("items").textValue();
+            String prompt = node.get("prompt").textValue();
+            String hint = node.get("hint").textValue();
+            String payoff = node.get("payoff").textValue();
+            String a = node.get("clueA").textValue(), b = node.get("clueB").textValue();
+            if (i == 0 && Set.of("请选择正确答案", "选择正确答案", "点击继续", "开始游戏", "待补充").contains(shortText(prompt))) {
+                advice.add(new Issue(number, "OPENING", "开场只有操作指令或占位文字。请交代玩家是谁、为什么要做第一件事。"));
+            }
+            if (number == fork) {
+                int shared = 0;
+                for (JsonNode stage : scenes) if ("both".equals(stage.get("route").textValue())) shared++;
+                int first = paths.getFirst().scenes().size() - shared;
+                int second = paths.getLast().scenes().size() - shared;
+                if (Math.abs(first - second) >= 2 && Math.max(first, second) >= 2 * Math.min(first, second)) {
+                    advice.add(new Issue(number, "ROUTE_LENGTH", "两条路线各有 " + first + " 和 " + second
+                            + " 个专属场景。请分别试玩计时，确认长短差异符合设计。"));
+                }
+            }
+            if ("partners".equals(game)) {
+                if (!partnerNotice) {
+                    partnerNotice = true;
+                    advice.add(new Issue(number, "TEAM_REQUIRED", "频道合作题需要队长和另一名队员。开局前说明分工，单人可在本机轮读。"));
+                }
+                if (lines(a).equals(lines(b))) {
+                    advice.add(new Issue(number, "SAME_CLUES", "两位玩家拿到相同的线索。可让一人掌握位置，另一人掌握顺序，交换后再作答。"));
+                }
+            }
+            if ("field".equals(game) && "director".equals(items) && lines(a).equals(lines(b))) {
+                advice.add(new Issue(number, "SAME_DIRECTION", "人物线和物证线提示相同。可以分别引导玩家追问人物和核对实物。"));
+            }
+            if ("field".equals(game) && "site".equals(items)) {
+                List<String> archive = lines(b);
+                List<String> evidence = archive.subList(0, archive.size() - 1);
+                if (evidence.stream().allMatch(line -> Set.of("档案", "虚构档案", "待补充", "待核实", "暂无",
+                        "无", "见现场", "请到现场", "请现场观察", "需到现场").contains(shortText(line)))) {
+                    advice.add(new Issue(number, "SITE_FALLBACK", "闭场档案只有标签、占位或到场指令。请补入在室内也能独立推理的文字证据。"));
+                }
+                String aliases = archive.getLast().split("[:：]", 2)[1];
+                String inPrompt = explicitValue(prompt), inHint = explicitValue(hint);
+                String inEvidence = evidence.size() == 1 ? shortText(evidence.getFirst()) : "";
+                if (Arrays.stream(aliases.split("[|｜]")).map(StudioPreviewService::trim)
+                        .anyMatch(answer -> answer.equalsIgnoreCase(inPrompt) || answer.equalsIgnoreCase(inHint)
+                                || answer.equalsIgnoreCase(inEvidence))) {
+                    advice.add(leak(number));
+                }
+            } else if (Set.of("quiz", "find", "partners", "order").contains(game)) {
+                List<String> options = lines(items);
+                boolean order = "order".equals(game);
+                if (trim(hint).isEmpty() && options.size() >= (order ? 4 : 6)) {
+                    advice.add(new Issue(number, "MISSING_HINT", "本场有 " + options.size()
+                            + " 个选项，尚未设置提示。可以提示先找哪条证据，避免直接给出答案。"));
+                }
+                if ((!order && (explicitValue(prompt).equalsIgnoreCase(options.getFirst())
+                        || explicitValue(hint).equalsIgnoreCase(options.getFirst())))
+                        || (order && lines(hint).equals(options))) advice.add(leak(number));
+            }
+            if (trim(prompt).equals(trim(payoff)) || Set.of("完成", "通过", "成功", "答对了", "正确", "待补充").contains(shortText(payoff))) {
+                boolean ending = paths.stream().anyMatch(path -> path.scenes().getLast() == number);
+                advice.add(new Issue(number, "PAYOFF", ending
+                        ? "结尾只重复任务或给出通用回应。请写出玩家的行动怎样改变了人物的处境。"
+                        : "回应只重复任务或给出通用结果。请说明刚才发现了什么，下一步为什么要继续。"));
+            }
+        }
+        return List.copyOf(advice);
+    }
+
+    private static Issue leak(int scene) {
+        return new Issue(scene, "ANSWER_VISIBLE", "题面、提示或档案可能直接给出了答案。请改成可供观察或推理的证据。");
+    }
+
+    private static String shortText(String value) {
+        return trim(value).replaceFirst("[。！？.!?]$", "");
+    }
+
+    private static String explicitValue(String visible) {
+        String text = Normalizer.normalize(shortText(visible), Normalizer.Form.NFC);
+        for (String marker : List.of("答案是", "答案为", "答案：", "答案:")) {
+            int start = text.indexOf(marker);
+            if (start >= 0) return trim(text.substring(start + marker.length()));
+        }
+        return text;
     }
 
     private static Issue validateScene(JsonNode node, int number, Set<UUID> ids) {
@@ -200,6 +291,6 @@ public class StudioPreviewService {
     }
 
     private static Report invalid(String code, String message) {
-        return new Report(false, List.of(new Issue(0, code, message)), List.of());
+        return new Report(false, List.of(new Issue(0, code, message)), List.of(), List.of());
     }
 }
