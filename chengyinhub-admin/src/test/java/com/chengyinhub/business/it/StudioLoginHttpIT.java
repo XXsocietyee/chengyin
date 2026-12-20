@@ -87,6 +87,15 @@ class StudioLoginHttpIT {
         assertTrue(report.path("playable").asBoolean());
         assertEquals(2, report.path("paths").size());
 
+        assertEquals(14, report.path("complexity").path("scenes").asInt());
+        String publisher = "/api/studio/publisher/";
+        request(HttpMethod.GET, publisher + "topics", null, null, null, 401);
+        JsonNode page = request(HttpMethod.GET, publisher + "topics", owner, null, null, 200).path("data");
+        assertTrue(page.path("topics").isArray());
+        assertTrue(page.path("topics").isEmpty());
+        assertFalse(page.path("hasMore").asBoolean(true));
+        request(HttpMethod.GET, publisher + "metrics?topicId=9223372036854775807", owner, null, null, 404);
+
         UUID mine = openEmpty(owner);
         UUID theirs = openEmpty(other);
         assertFalse(mine.equals(theirs));

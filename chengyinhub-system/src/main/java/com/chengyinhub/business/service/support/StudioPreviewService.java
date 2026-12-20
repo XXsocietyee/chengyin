@@ -48,7 +48,8 @@ public class StudioPreviewService {
 
     public record Issue(int scene, String code, String message) {}
     public record Path(String route, List<Integer> scenes) {}
-    public record Report(boolean playable, List<Issue> issues, List<Path> paths, List<Issue> suggestions) {}
+    public record Report(boolean playable, List<Issue> issues, List<Path> paths, List<Issue> suggestions,
+                         StudioComplexity.Profile complexity) {}
 
     public Report inspect(byte[] document) {
         if (document == null || document.length == 0 || document.length > MAX_BYTES) {
@@ -111,10 +112,11 @@ public class StudioPreviewService {
         if (fork != 0 && branches.size() != 2) {
             issues.add(new Issue(fork, "EMPTY_ROUTE", "两条分支都需要专属场景"));
         }
-        if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of(), List.of());
+        if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of(), List.of(), null);
         List<Path> paths = fork == 0 ? List.of(new Path("both", List.copyOf(first)))
                 : List.of(new Path("first", List.copyOf(first)), new Path("second", List.copyOf(second)));
-        return new Report(true, List.of(), paths, suggestions(scenes, fork, paths));
+        return new Report(true, List.of(), paths, suggestions(scenes, fork, paths),
+                StudioComplexity.describe(scenes, paths));
     }
 
     // Run only after validation. These are editing prompts, never scores or publication gates.
@@ -159,9 +161,11 @@ public class StudioPreviewService {
                 List<String> archive = lines(b);
                 List<String> evidence = archive.subList(0, archive.size() - 1);
                 if (evidence.stream().allMatch(line -> Set.of("档案", "虚构档案", "待补充", "待核实", "暂无",
-                        "无", "见现场", "请到现场", "请现场观察", "需到现场").contains(shortText(line)))) {
+                        "无", "见现场", "请到现场", "请现场观察", "需到现场", "以现场为准", "见上图", "见附件",
+                        "进馆后查看", "请扫描现场二维码").contains(shortText(line)))) {
                     advice.add(new Issue(number, "SITE_FALLBACK", "闭场档案只有标签、占位或到场指令。请补入在室内也能独立推理的文字证据。"));
                 }
+                siteAdvice(advice, number, a, prompt, hint);
                 String aliases = archive.getLast().split("[:：]", 2)[1];
                 String inPrompt = explicitValue(prompt), inHint = explicitValue(hint);
                 String inEvidence = evidence.size() == 1 ? shortText(evidence.getFirst()) : "";
@@ -189,6 +193,44 @@ public class StudioPreviewService {
             }
         }
         return List.copyOf(advice);
+    }
+
+    // Mirror StudioSitePuzzle.allowsVisit. These are editing checks only: a name and
+    // author-written instructions never prove a route is open, accessible or safe.
+    private static void siteAdvice(List<Issue> advice, int scene, String place, String prompt, String hint) {
+        String label = Normalizer.normalize(place, Normalizer.Form.NFKC).toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[\\p{Z}\\p{Cc}\\p{Cf}]", "");
+        String instructions = prompt + "\n" + hint;
+        if (label.isEmpty() || mentions(label, "虚构", "仅查档", "只查档", "仅室内", "示例城", "示例地点", "示例站点",
+                "虚拟地点", "待绑定", "待核实", "未核验", "占位", "测试地点",
+                "fictional", "archiveonly", "archive-only", "placeholder", "examplesite")) {
+            if (!(label.startsWith("虚构") || label.startsWith("仅查档"))
+                    || mentions(instructions, "必须到场", "请前往现场", "仅限现场", "必须到现场")) {
+                advice.add(new Issue(scene, "SITE_ARCHIVE_ONLY",
+                        "此地点带有虚构、仅查档或未绑定标记。请按室内档案设计，移除要求到场的指令。"));
+            }
+            return;
+        }
+        boolean alternative = mentions(instructions, "查档", "室内档案", "改读档案", "替代证据");
+        if (!mentions(instructions, "开放时间", "开放时段", "开放日", "营业时间", "全天开放")
+                || !mentions(instructions, "观察点", "站在", "停稳", "安全站位", "公共区域")) {
+            advice.add(new Issue(scene, "SITE_REVIEW",
+                    "请实走复核开放时段和公共观察点，在题面说明从哪里看、何时改用查档。地点名称不能证明现场可用。"));
+        }
+        if (mentions(instructions, "爬楼", "上楼梯", "沿台阶", "登顶", "跨过门槛", "走上天桥", "必须上楼")
+                && !mentions(instructions, "无障碍", "坡道", "电梯", "平路") && !alternative) {
+            advice.add(new Issue(scene, "SITE_ACCESS",
+                    "任务可能需要跨越高差。请核实无障碍路线，或在出发前明确可直接查档完成的方式。"));
+        }
+        if (mentions(instructions, "日照", "阳光下", "影子", "倒影", "日落时", "天黑后", "晴天", "雨后", "夕阳")
+                && !(alternative && mentions(instructions, "看不清", "不可见", "下雨", "雨天", "天气", "光线不足"))) {
+            advice.add(new Issue(scene, "SITE_WEATHER",
+                    "证据可能受天气或光线影响。请写明看不清时如何转为查档，并让室内玩家独立推理同一答案。"));
+        }
+    }
+
+    private static boolean mentions(String text, String... markers) {
+        return Arrays.stream(markers).anyMatch(text::contains);
     }
 
     private static Issue leak(int scene) {
@@ -291,6 +333,6 @@ public class StudioPreviewService {
     }
 
     private static Report invalid(String code, String message) {
-        return new Report(false, List.of(new Issue(0, code, message)), List.of(), List.of());
+        return new Report(false, List.of(new Issue(0, code, message)), List.of(), List.of(), null);
     }
 }

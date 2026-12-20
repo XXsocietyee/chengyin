@@ -178,6 +178,12 @@ class StudioVaultRedisIT {
             assertEquals(Boolean.TRUE, raw.expire(key, 60, TimeUnit.SECONDS));
             assertEquals("红线断了", initial.clue());
             assertEquals("一号停用", service.state(partner, teamId).clue());
+            var help = new StudioChannelService.Signal(teamId, room, 0, UUID.randomUUID(),
+                    service.state(partner, teamId).mySlot(), "help");
+            var sent = service.signal(captain, help);
+            assertEquals(1, sent.signals().size());
+            assertEquals(0, sent.revision());
+            assertTrue(raw.getExpire(key, TimeUnit.SECONDS) <= 60);
             Answer a = new Answer(teamId, room, 0, UUID.randomUUID(), "蓝三");
             Answer b = new Answer(teamId, room, 0, UUID.randomUUID(), "蓝三");
             var competing = new StudioChannelService(new StudioPreviewService(), teams, channels, concurrentWriters(key));
@@ -209,13 +215,23 @@ class StudioVaultRedisIT {
                 assertTrue(completed.finished());
                 assertEquals(2, completed.revision());
                 assertEquals("灯亮了", completed.feedback());
-                assertEquals(completed, service.state(captain, teamId));
-                assertEquals(completed, service.state(partner, teamId));
+                var leader = service.state(captain, teamId);
+                var teammate = service.state(partner, teamId);
+                assertNotEquals(leader.mySlot(), teammate.mySlot());
+                assertEquals(leader.peers().getFirst().slot(), teammate.mySlot());
+                assertEquals(teammate.peers().getFirst().slot(), leader.mySlot());
+                assertTrue(leader.finished() && teammate.finished());
+                assertEquals(completed.feedback(), leader.feedback());
+                assertEquals(completed.feedback(), teammate.feedback());
+                assertEquals(sent.signals(), leader.signals());
+                assertEquals(sent.signals(), teammate.signals());
+                assertEquals(leader, resumed.signal(captain, help));
                 assertEquals(completed, service.answer(second, fresh));
-                assertEquals(completed, resumed.start(captain, teamId, start, document));
+                assertEquals(leader, resumed.start(captain, teamId, start, document));
                 assertDeadlineAndExpire(key);
                 assertEquals(404, assertThrows(ServiceException.class, () -> resumed.state(first, teamId)).getCode());
                 assertEquals(404, assertThrows(ServiceException.class, () -> service.answer(second, fresh)).getCode());
+                assertEquals(404, assertThrows(ServiceException.class, () -> service.signal(captain, help)).getCode());
                 assertEquals(Boolean.FALSE, raw.hasKey(key));
             } finally {
                 anotherConnection.destroy();

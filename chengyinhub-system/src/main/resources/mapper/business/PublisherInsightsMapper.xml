@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.PublisherInsightsMapper">
+    <!-- Same publishing member as My Projects. No club delegation, reseller or co-host scope. -->
+    <sql id="ownedPublication">
+        t.member_id = #{memberId} and t.del_flag = 0 and t.is_draft = 0 and t.is_template = 0
+        and t.status = 1 and t.user_status = 1 and coalesce(t.check_status, 0) != 2
+        and (t.club_id is null or t.club_id = 0 or exists (
+            select 1 from club c where c.id = t.club_id and c.del_flag = 0))
+    </sql>
+
+    <select id="topics" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$Topic">
+        select t.id as topicId, coalesce(t.name, '') as title
+        from cms_topic t
+        where <include refid="ownedPublication"/>
+        <if test="beforeTopicId != null">and t.id &lt; #{beforeTopicId}</if>
+        order by t.id desc limit #{limit}
+    </select>
+
+    <!-- Reduce each fact family separately before joining. No payment amount, answer or player leaves SQL. -->
+    <select id="totals" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$Totals">
+        select t.id as topicId, coalesce(t.name, '') as title,
+               participation.participantCount, gameplay.playerCount, gameplay.runCount,
+               gameplay.completedRunCount, reviews.ratingCount, reviews.averageRating
+        from cms_topic t
+        cross join (
+            <!-- PlayerNodeProgressMapper.countPlayersByTopicId: progress or a successful registration. -->
+            select count(*) as participantCount from (
+                select p.member_id from player_node_progress p
+                where p.topic_id = #{topicId} and p.del_flag = 0 and p.member_id &gt; 0
+                union
+                select r.member_id from cms_registration r
+                left join cms_activity a on r.owner_type = 2 and a.id = r.owner_id
+                where r.member_id &gt; 0 and r.payment_status = 2 and r.registration_status = 2
+                  and ((r.owner_type = 1 and (r.owner_id = #{topicId} or r.topic_id = #{topicId}))
+                       or (r.owner_type = 2 and a.topic_id = #{topicId}))
+            ) participants
+        ) participation
+        cross join (
+            <!-- TopicRouteSession.STATUS_COMPLETED is 1. ENDED (2) stays in the denominator. -->
+            select count(distinct s.member_id) as playerCount, count(*) as runCount,
+                   count(case when s.status = 1 then 1 end) as completedRunCount
+            from topic_route_session s where s.topic_id = #{topicId} and s.member_id &gt; 0
+        ) gameplay
+        cross join (
+            <!-- Match public topic + activity root reviews. Only scored rows count toward either measure. -->
+            select count(*) as ratingCount, round(avg(c.rating), 1) as averageRating
+            from ums_comment c
+            left join cms_activity a on c.owner_type = 2 and a.id = c.owner_id and a.del_flag = 0
+            where c.del_flag = 0 and c.status = 1 and (c.reply_id is null or c.reply_id = 0)
+              and c.rating between 1 and 5
+              and ((c.owner_type = 1 and c.owner_id = #{topicId}) or (c.owner_type = 2 and a.topic_id = #{topicId}))
+        ) reviews
+        where t.id = #{topicId} and <include refid="ownedPublication"/>
+    </select>
+
+    <!-- Follow CmsTopicMapper.selectPublicNodeCountsByTopicIds for withdrawn merchant nodes. -->
+    <select id="nodes" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$Node">
+        select n.id as nodeId, coalesce(n.name, '') as title,
+               count(case when l.attempt_type = 1 then 1 end) as answerCount,
+               count(case when l.attempt_type = 1 and l.result = 0 then 1 end) as wrongCount,
+               count(case when l.attempt_type = 5 then 1 end) as hintCount
+        from cms_topic t
+        join cms_topic_node n on n.topic_id = t.id and n.status = 1
+        join play_attempt_log l on l.topic_id = t.id and l.node_id = n.id
+        where t.id = #{topicId} and <include refid="ownedPublication"/>
+          and (n.merchant_member_id is null or n.node_audit_status = 1)
+          and not exists (
+              select 1 from merchant_chapter_offer w
+              where w.chapter_id = n.chapter_id and w.merchant_id = n.merchant_member_id
+                and w.status = 0 and trim(w.withdraw_reason) != '')
+          and ((l.attempt_type = 1 and l.result in (0, 1)) or (l.attempt_type = 5 and l.result in (1, 2)))
+        group by n.id, n.name
+        order by wrongCount desc, hintCount desc, n.id asc
+        limit 10
+    </select>
+</mapper>
