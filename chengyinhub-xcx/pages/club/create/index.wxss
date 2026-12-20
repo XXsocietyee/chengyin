@@ -21,7 +21,6 @@
   flex: 1;
   height: 8rpx;
   border-radius: var(--cy-radius-pill);
-  background: transparent;
   border: 2rpx solid var(--cy-border-line); /* ds-ok: 未激活白线描边,无对应强度 token */
   box-sizing: border-box;
 }
@@ -154,29 +153,29 @@
 }
 
 /* 输入 */
-/* 空态/已填态各用专用 token,由字段值驱动(采纳 master #1001,两态不可分是 DESIGN.md 明令禁止的) */
+/* 空态/已填态各用专用 token,由字段值驱动(采纳 master #1001,两态不可分是 DESIGN.md 明令禁止的)
+ * z22(真机 c82s):原 --cy-color-input-bg-* 在 page{} 就地求值成深色,.theme-merchant 管不到,浅色页已填框成深灰底黑字;改用日间块整组重声明的 --cy-color-input-idle/filled-bg 与 --cy-color-input-text(同 club/detail 的 .post-edit-input)。
+ * 抵消新增字节:删掉被 .cc-input--field(margin-top:0)盖住的三条死 margin 规则(本页每个输入都带 --field,且不相邻)及随之失效的 --field 归零;
+ * .cc-seg 的 transparent 底总被 .cc-progress .cc-seg 覆盖(段只出现在进度条里),一并删 */
 .cc-input {
   height: 96rpx;
-  background: var(--cy-color-input-bg-empty);
+  background: var(--cy-color-input-idle-bg);
   transition: background var(--cy-motion-fast) var(--cy-ease-out);
   border-radius: var(--cy-radius-md);
   padding: 0 var(--cy-space-3-5);
   font-size: var(--cy-font-body);
-  color: var(--cy-text-title);
-  margin-top: 56rpx; /* ds-ok: 现在所有 .cc-input 都同时带 .cc-input--field(margin-top:0)覆盖,这条已不生效,留作 --field 类之外的兜底值 */
+  color: var(--cy-color-input-text);
 }
-.cc-input.is-filled { background: var(--cy-color-input-bg-filled); }
-.cc-input + .cc-input { margin-top: var(--cy-space-2-5); }
-.cc-textarea.is-filled { background: var(--cy-color-input-bg-filled); }
+.cc-input.is-filled { background: var(--cy-color-input-filled-bg); }
+.cc-textarea.is-filled { background: var(--cy-color-input-filled-bg); }
 .cc-textarea {
   width: 100%;
   height: 180rpx;
-  background: var(--cy-color-input-bg-empty);
+  background: var(--cy-color-input-idle-bg);
   border-radius: var(--cy-radius-md);
   padding: 24rpx var(--cy-space-3-5);
   font-size: var(--cy-font-body);
-  color: var(--cy-text-title);
-  margin-top: var(--cy-space-2-5);
+  color: var(--cy-color-input-text);
   box-sizing: border-box;
 }
 
@@ -184,11 +183,9 @@
 .cc-field { margin-top: var(--cy-space-5); }
 .cc-field-label { display: block; font-size: var(--cy-font-label); color: var(--cy-text-secondary); margin-bottom: var(--cy-space-1-5); }
 .cc-req { color: var(--cy-danger); margin-left: 4rpx; } /* ds-ok: 4rpx 星号贴字像素级微调,非排版间距 */
-.cc-input--field { margin-top: 0; }
 /* C-14:名称被占用时,输入框下方红 * + 原因 */
 .cc-field-err { display: flex; align-items: baseline; gap: var(--cy-space-1); margin-top: var(--cy-space-1-5); font-size: var(--cy-font-label); line-height: var(--cy-leading-normal); color: var(--cy-danger); }
 .cc-field-err .cc-req { margin-left: 0; }
-.cc-field .cc-input--field + .cc-input--field { margin-top: 0; }
 
 /* 底部 CTA */
 .cc-bottom {
@@ -208,7 +205,7 @@
 .cc-navright { display: flex; align-items: center; height: 88rpx; padding-right: var(--cy-space-2); }
 .cc-stepcount { font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
 .cc-head { margin-bottom: var(--cy-space-5); }
-.cc-count { margin-top: var(--cy-space-4); font-size: var(--cy-font-label); color: var(--cy-text-secondary); }
+.cc-count { margin-top: var(--cy-space-4); font-size: var(--cy-font-label); color: var(--cy-text-secondary); font-variant-numeric: tabular-nums; }
 
 /* ⚠️ .cc-opt.sel 的「整卡翻白底黑字」是 2026-08-08 用户裁决,2026-09-06 复核时用户再次确认
  * 「不是白描边」—— G1 稿画的是深卡+白描边+实心点,这里**有意不跟稿**。别再来对齐。 */
@@ -225,7 +222,10 @@
 /* 第十轮 f3 第 5 项:开场屏要点行撤掉后,标题与按钮之间留出原来要点区的呼吸 */
 .intro__title + .intro-cta { margin-top: var(--cy-space-6); }
 
+/* z22(真机 c50bs):开场屏上 3/4 空白。主理人申请/商家入驻开场都有主图,建团漏了;复用同分包 club_apply_hero.jpg,不加新图。
+ * aspectFill 保比例裁切铺满(developers.weixin.qq.com/miniprogram/dev/component/image.html) */
+.cc-hero { flex: 1; min-height: 0; width: 100%; margin-bottom: var(--cy-space-6); border-radius: var(--cy-radius-lg); }
+
 /* 细节打磨二期 L1/L5/L7 */
 .cc-cover { transition: var(--cy-tr-press); }
 .cc-logo { transition: var(--cy-tr-press); }
-.cc-count { font-variant-numeric: tabular-nums; }

@@ -90,14 +90,16 @@ test('负控:删掉任一保留字段必须判红', () => {
 test('输入框空态与已填态各用专用 token，并由字段值驱动', () => {
   // 2026-09-06:申请页版式以本轮裁决为准,输入框类名是 .field__box(建团仍是 .cc-input)。
   // 保护点不变 —— 两态各用专用 token 且由字段值驱动。
-  for (const [label, wxss, wxml, sel] of [
-    ['建团页', CREATE_WXSS, CREATE_WXML, 'cc-input'],
-    ['申请页', APPLY_WXSS, APPLY_WXML, 'field__box'],
+  // z22(真机 c82s):建团页挂 .theme-merchant(浅色),input-bg-* 在 page{} 已求值成深色、类作用域管不到,
+  // 所以建团页用日间块整组重声明的 input-idle-bg / input-filled-bg;申请页是 .theme-dark,仍用 input-bg-*。
+  for (const [label, wxss, wxml, sel, empty, filled] of [
+    ['建团页', CREATE_WXSS, CREATE_WXML, 'cc-input', 'input-idle-bg', 'input-filled-bg'],
+    ['申请页', APPLY_WXSS, APPLY_WXML, 'field__box', 'input-bg-empty', 'input-bg-filled'],
   ]) {
-    assert.match(wxss, new RegExp(`^\\.${sel} \\{[^}]*background:\\s*var\\(--cy-color-input-bg-empty\\)`, 'ms'),
-      `${label}输入框空态必须用 input-bg-empty`)
-    assert.match(wxss, new RegExp(`^\\.${sel}\\.is-filled \\{[^}]*background:\\s*var\\(--cy-color-input-bg-filled\\)`, 'ms'),
-      `${label}输入框已填态必须用 input-bg-filled`)
+    assert.match(wxss, new RegExp(`^\\.${sel} \\{[^}]*background:\\s*var\\(--cy-color-${empty}\\)`, 'ms'),
+      `${label}输入框空态必须用 ${empty}`)
+    assert.match(wxss, new RegExp(`^\\.${sel}\\.is-filled \\{[^}]*background:\\s*var\\(--cy-color-${filled}\\)`, 'ms'),
+      `${label}输入框已填态必须用 ${filled}`)
     assert.match(wxml, new RegExp(`class="${sel}[^"]*\\{\\{\\s*\\w+ \\? 'is-filled' : ''\\s*\\}\\}`),
       `${label}已填态必须由字段值驱动，不能是死类名`)
   }
