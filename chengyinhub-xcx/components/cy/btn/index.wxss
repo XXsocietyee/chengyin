@@ -113,6 +113,9 @@
   animation: cy-btn-spin var(--cy-motion-spinner-cycle) linear infinite;
 }
 @keyframes cy-btn-spin { to { transform: rotate(360deg); } }
+/* Skyline 丢异色 border 的圆角:sk = 半高裁切 + ::before 整圆(sky-c-1220-probe.md) */
+.btn__spinner.sk { height: calc(var(--cy-space-3-5) / 2); margin-bottom: calc(var(--cy-space-3-5) / 2); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; }
+.btn__spinner.sk::before { content: ""; display: block; height: var(--cy-space-3-5); box-sizing: border-box; border: 4rpx solid currentColor; border-radius: 50%; }
 
 .btn--reduced-motion .btn__spinner { animation: none; }
 .btn--reduced-motion { transition: none; }

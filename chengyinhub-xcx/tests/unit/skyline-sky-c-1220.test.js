@@ -36,3 +36,13 @@ test('loading-mask 字距:em 换成按本规则字号折算(Skyline 无 em)', ()
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /\d(?:\.\d+)?em\b/);
   assert.match(css, /font-size: var\(--cy-font-body\);\n  letter-spacing: calc\(var\(--cy-font-body\) \* \.04\);/);
 });
+
+test('转圈:四边异色的 border 在 Skyline 上丢 border-radius → 只在 _sky 时挂 sk,半高裁切盒 + ::before 同色整圆;WebView 不挂', () => {
+  for (const [c, sel] of [['btn', 'btn__spinner'], ['modal', 'mo__spinner'], ['loading-mask', 'lm__spinner']]) {
+    assert.match(read(`components/cy/${c}/index.wxml`), new RegExp(`class="${sel} \\{\\{_sky \\? 'sk' : ''\\}\\}"`), c);
+    const css = read(`components/cy/${c}/index.wxss`);
+    assert.match(css, new RegExp(`\\.${sel}\\.sk \\{ height: calc\\((?:var\\([^)]+\\)|\\w+) / 2\\); margin-bottom: calc\\((?:var\\([^)]+\\)|\\w+) / 2\\); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; \\}`), c);
+    assert.match(css, new RegExp(`\\.${sel}\\.sk::before \\{ content: ""; display: block; height: [^;]+; box-sizing: border-box; border: \\S+ solid [^;]+; border-radius: 50%; \\}`), c);
+  }
+  assert.match(read('behaviors/reduced-motion.js'), /if \(this\.renderer === 'skyline'\) this\.setData\(\{ _sky: true \}\)/);
+});

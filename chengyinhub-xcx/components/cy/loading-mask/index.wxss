@@ -35,6 +35,8 @@
 }
 .lm.lm--reduced-motion .lm__spinner { animation: none; }
 @keyframes lm-spin { to { transform: rotate(360deg); } }
+.lm__spinner.sk { height: calc(64rpx / 2); margin-bottom: calc(64rpx / 2); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; }
+.lm__spinner.sk::before { content: ""; display: block; height: 64rpx; box-sizing: border-box; border: 3rpx solid var(--cy-text-title); border-radius: 50%; }
 
 /* G-10(2026-10-27):商家视角遮罩浅色雾面、面板白底黑字。组件 isolated 读不到 .theme-merchant,就地镜像 tokens 商家值。 */
 .lm.lm--light {
