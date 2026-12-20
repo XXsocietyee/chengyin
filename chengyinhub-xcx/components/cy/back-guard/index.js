@@ -9,6 +9,8 @@ Component(withNativeBackGuard({
     // G-2:页面已有自己的 page-container 覆盖这个弹层时传 false 让位(一页只能有一个容器)
     backGuard: { type: Boolean, value: true },
     show: { type: Boolean, value: false },
+    // z26:同时亮着时 priority 大的先接返回(默认 0 = 按登记先后)
+    priority: { type: Number, value: 0 },
   },
   methods: {
     _onBackGuardLeave() { onBackGuardLeave(this); },

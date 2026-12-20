@@ -14,7 +14,7 @@ const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 test('z25 判定屏按返回 = closeR5Verdict(与点屏同一条),守卫在判定屏之后挂', () => {
   const wxml = read('pages/play/index.wxml');
   const verdict = wxml.indexOf('<cy-play-verdict ');
-  const guard = wxml.indexOf('<cy-back-guard show="{{r5Verdict.show}}" bind:back="closeR5Verdict" />');
+  const guard = wxml.indexOf('<cy-back-guard show="{{r5Verdict.show}}" priority="{{1}}" bind:back="closeR5Verdict" />');
   assert.ok(verdict > 0 && guard > verdict, '判定屏要有自己的返回守卫');
   assert.doesNotMatch(read('pages/play/components/play-verdict/index.wxml'), /page-container|cy-back-guard/, '组件自身不另挂容器');
   const js = read('pages/play/index.js');
