@@ -284,10 +284,10 @@ function methods() {
       const scope = this._runSessionScope(), f = storyResume.read(scope).firsts || [], id = String(node.nodeId);
       if (f.indexOf(id) < 0) storyResume.patch(scope, { firsts: f.concat(id) });
     },
-    /** 一次答对 = 玩法站一次过关(firsts)∪ 服务端满分站(老答题页 SOLVED 无提示 = 100) */
+    /** 一次答对 = 玩法站一次过关(firsts)∪ 服务端满分站(老答题页 SOLVED 无提示 = 100);跳过的站(帮助面板 / 传感器站,记 SKIPPED)不算(cloud-3 P2) */
     _firstTryCount() {
       const f = storyResume.read(this._runSessionScope()).firsts || [];
-      return (this.data.nodes || []).filter((n) => n.puzzleScore >= 100 || f.indexOf(String(n.nodeId)) >= 0).length;
+      return (this.data.nodes || []).filter((n) => !n.skipped && !/^SKIPPED$/i.test(n.completionMode) && (n.puzzleScore >= 100 || f.indexOf(String(n.nodeId)) >= 0)).length;
     },
     _gateLook() { return this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null; },
     /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
