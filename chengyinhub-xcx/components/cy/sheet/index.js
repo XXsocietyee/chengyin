@@ -17,11 +17,10 @@ const app = getApp();
  * 不许随手关(maskClosable=false)或有脏输入时,过了阈值也只弹回 —— 和点遮罩同一条闸,脏输入照样上报 requestclose。
  * 正文 scroll-view 不起拖,内容照常滚动。
  *
- * ——— 弹簧(sheet-spring,2026-12-05 业主批准原型 §6) ———
- * 升起不再播 keyframes:挂载时根上带 sh--spring-in(面板在屏外、遮罩透明),量完档位后发 _springCmd 'o…',
- * 视图层(gesture.wxs sheetSpring)用 k260 / c26 / m1 的解析解弹簧逐帧把面板拉上来,遮罩透明度跟着位置走,
- * 途中可被手指接住、甩回去。停稳后回调 _onSpringSettled 摘掉进场类,再发 's…' 让视图层撤掉行内值。
- * 减动效:只淡入 150ms,不位移、不震。morph 进场(传了 anchor-selector)不走弹簧,原样保留。
+ * ——— 弹簧(sheet-spring,业主 12-05 原型 §6) ———
+ * 挂载带 sh--spring-in(面板屏外、遮罩透明),量完档位发 _springCmd 'o…',gesture.wxs sheetSpring(k260/c26/m1)逐帧拉上来,
+ * 途中可接住;停稳回调 _onSpringSettled 摘类、发 's…' 撤行内值。减动效只淡入 150ms;morph(anchor-selector)不走弹簧。
+ * Skyline:不挂进场类、page 直接落位(WXS 的 rAF 不回调,等不到停稳)。
  * 松手:每次真拖拽结束(吸附 / 甩关 / 被拦)震一下轻触觉,拖拽途中不震。 */
 const DISMISS_FALLBACK_MS = 400; // 宿主没接这次关闭时,多久把落下去的面板拉回来
 const DRAG_OUT_EXIT_MS = 360;    // 甩关的临界阻尼弹簧落到屏外要的时长(k260 临界:~350ms 落进 1% 以内)
@@ -128,7 +127,7 @@ Component(withNativeBackGuard({
     'float, pages, variant'() { this._syncFloat(); },
     // 关着的时候宿主改了 page:下次打开直接停在那一页(打开着的由视图层接手 pgto)
     page(p) {
-      if (!this.data._render) this.setData({ _pageOn: this._clampPage(p) });
+      if (!this.data._render || this.renderer === 'skyline') this.setData({ _pageOn: this._clampPage(p) });
     },
     // 宿主改 expanded(按钮):开着就交给视图层用弹簧长过去;关着就直接记下
     expanded(v) {
@@ -232,7 +231,7 @@ Component(withNativeBackGuard({
       const paging = { _pageOn: this._clampPage(this.data.page), _grown: false, expanded: false };
       this._exitMs = LEVEL_EXIT_MS[lv || 'half'];
       // morph 进场保留原样(从触发元素长出来);减动效下 morph 也改走弹簧通道的 150ms 淡入
-      const spring = { _springIn: !this.data.anchorSelector || this.data.reducedMotion === true, _springCmd: '' };
+      const spring = { _springIn: this.renderer !== 'skyline' && (!this.data.anchorSelector || this.data.reducedMotion === true), _springCmd: '' };
       return Object.assign(lv ? { _lv: lv, _measuring: false } : { _lv: '', _measuring: !this.data.reducedMotion }, spring, paging);
     },
     _afterEnter() {

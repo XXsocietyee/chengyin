@@ -15,7 +15,7 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose" style="{{inline ? '' : '--pk-back-display:none;--pk-stage-bg:transparent;--pk-world-display:none;--pk-fullin-o:1;--pk-fullin-t:none'}}">
   <view class="pc {{inline ? 'pc--inline' : ''}} {{passed && card ? 'pc--card' : ''}} {{passed ? 'pc--passed' : ''}} {{leaving ? 'pc--leaving' : ''}} {{washed ? 'pc--washed' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}" style="--pc-top:{{viewfinderTop}}px">
     <view class="pc__dim" aria-hidden="true"></view>
-    <view class="pc__pop" change:go="{{pop.drop}}" go="{{!show || inline ? 0 : (leaving ? 2 : 1)}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-role="dialog" aria-label="拍照">
+    <view class="pc__pop" change:go="{{pop.drop}}" go="{{!show || inline ? 0 : (leaving ? 2 : 1)}}" data-rm="{{reducedMotion || _sky ? 1 : 0}}" aria-role="dialog" aria-label="拍照">
       <view class="pc__pv {{judging ? 'is-washing' : ''}} {{pendingPath || sentPath || (aim ? '' : lastUrl) ? 'is-taken' : ''}}">
         <!-- 2026-12-09 proto/camera-r7:原型取景卡里是满框实景 —— 卡落稳后挂微信原生相机(同层渲染,括号 / 标题 / ✕ / 胶囊照旧压在上面);
              开发者工具、权限被拒、相机报错时回落到占位图标(liveCam = false,见 utils/live-cam.js)。这是本组件唯一的一台相机。
@@ -24,7 +24,7 @@
                 aria-role="img" aria-label="实时取景"></camera>
         <view class="pc__img" wx:if="{{pendingPath || sentPath || (aim ? '' : lastUrl)}}">
           <image class="pc__shot" src="{{pendingPath || sentPath || lastUrl}}" mode="aspectFill"
-                 change:snap="{{pop.snap}}" snap="{{snapSeq}}" data-ms="{{washed ? 600 : 450}}" data-y2="{{washed ? 1.1 : 1.2}}" data-rm="{{reducedMotion ? 1 : 0}}"
+                 change:snap="{{pop.snap}}" snap="{{snapSeq}}" data-ms="{{washed ? 600 : 450}}" data-y2="{{washed ? 1.1 : 1.2}}" data-rm="{{reducedMotion || _sky ? 1 : 0}}"
                  aria-role="img" aria-label="{{pendingPath ? '刚拍的照片，还没提交' : '提交的照片'}}" />
         </view>
         <cy-icon wx:if="{{!(liveCam && !passed) && !(pendingPath || sentPath || (aim ? '' : lastUrl))}}" class="pc__ph" name="camera" size="72" />

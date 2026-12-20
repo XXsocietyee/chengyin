@@ -60,3 +60,25 @@ test('原来靠 overflow-y:auto 滚的弹层正文改成 scroll-view(Skyline 上
   assert.match(read('components/cy/scene-sheet/index.wxml'), /<scroll-view class="ss__body" scroll-y type="list"><slot><\/slot><\/scroll-view>/);
   assert.doesNotMatch(noComments(read('components/proto-pop/index.wxss')), /\.pp__b \{[^}]*overflow/);
 });
+
+// DevTools Skyline 实测:WXS 的 requestAnimationFrame 回调不触发,getBoundingClientRect / selectAllComponents 不返回。
+// 先画「起点」再等 rAF 收尾的节点会停在起点(屏外 / 透明),所以 Skyline 上走它们自带的减动效直达分支。
+test('Skyline 标记:减动效 behavior 只在 Skyline 上 setData _sky(WebView 不多一次渲染)', () => {
+  const b = read('behaviors/reduced-motion.js');
+  assert.match(b, /data: \{ _sky: false \}/);
+  assert.match(b, /attached\(\) \{\n\s+if \(this\.renderer === 'skyline'\) this\.setData\(\{ _sky: true \}\)/);
+});
+
+test('靠 WXS 收尾、起点不可见的三处节点在 Skyline 上直接落终态', () => {
+  assert.match(read('components/proto-pop/sheet/index.wxml'), /change:cmd="\{\{mo\.sheetCmd\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky\}\}"/, '底部卡内容等 shm-in 才显形');
+  assert.match(read('components/proto-pop/index.wxml'), /change:cmd="\{\{mo\.popCmd\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky\}\}"/);
+  const pc = read('pages/playkit/components/playkit-photocheck/index.wxml');
+  assert.match(pc, /change:go="\{\{pop\.drop\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky \? 1 : 0\}\}"/, '取景卡先画在 -105% 再等 rAF 落下');
+  assert.match(pc, /change:snap="\{\{pop\.snap\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky \? 1 : 0\}\}"/, '快门闪白先画 brightness(2.2) 再等 rAF 收');
+});
+
+test('cy-sheet:Skyline 不挂屏外进场类(否则等 1.5s 兜底才出现),打开着改 page 直接落位(等不到 _onPageSettled)', () => {
+  const s = read('components/cy/sheet/index.js');
+  assert.match(s, /_springIn: this\.renderer !== 'skyline' && \(!this\.data\.anchorSelector \|\| this\.data\.reducedMotion === true\)/);
+  assert.match(s, /if \(!this\.data\._render \|\| this\.renderer === 'skyline'\) this\.setData\(\{ _pageOn: this\._clampPage\(p\) \}\)/);
+});
