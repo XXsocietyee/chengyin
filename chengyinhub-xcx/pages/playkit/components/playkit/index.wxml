@@ -260,7 +260,7 @@
 <cy-playkit-note wx:elif="{{kit.type === 'note'}}"
   show="{{show}}" title="{{kit.title}}" prompt="{{kit.prompt}}" max-length="{{kit.maxLength}}"
   presets="{{kit.presets}}" previous="{{kit.previous}}" mine="{{kit.mine}}" done="{{kit.done}}"
-  draft-key="{{kit.draftKey}}"
+  draft-key="{{kit.draftKey}}" failure-seq="{{kit.failureSeq}}"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-typein wx:elif="{{kit.type === 'typein'}}"

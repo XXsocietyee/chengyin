@@ -1,5 +1,5 @@
 'use strict'
-// 圣诞照片卡的本机存档(从 xmas-play.js 拆出:通关过场组件在 pages/playkit 异步分包,只用到这几行,playkit 放副本见 scripts/shared-copies.json)。
+// 圣诞照片卡的本机存档(从 xmas-play.js 拆出:通关过场组件在 pages/playkit 异步分包,用到这几行和 xmas-end.js(它只在 playkit),playkit 放副本见 scripts/shared-copies.json)。
 const CARDS_KEY = 'cy_xmas_cards_v1';
 const MAX_CARDS = 40;
 
@@ -15,4 +15,11 @@ function saveCard(rec, s) {
   return list;
 }
 
-module.exports = { CARDS_KEY, MAX_CARDS, store, readCards, saveCard };
+/** 玩家本人拍的照片(节点 picUrl,一节点可能是逗号分隔的多张),按站序 */
+function ownPhotos(nodes) {
+  const out = [];
+  (nodes || []).forEach((n) => { if (n && n.picUrl) String(n.picUrl).split(',').map((s) => s.trim()).filter(Boolean).forEach((u) => out.push(u)); });
+  return out;
+}
+
+module.exports = { CARDS_KEY, MAX_CARDS, store, readCards, saveCard, ownPhotos };

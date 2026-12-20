@@ -65,11 +65,10 @@
     },
     {
       "name": "xmas-finale-utils",
-      "note": "圣诞通关过场组件异步分包到 pages/playkit(pages/play 体积闸),它用到的游玩页工具在 playkit 放副本",
+      "note": "圣诞通关过场组件异步分包到 pages/playkit(pages/play 体积闸),它和游玩页都用的照片卡存档 / 票夹落点在 playkit 放副本;xmas-end.js 只有过场用,只放在 playkit",
       "source": "pages/play/utils",
       "files": [
         "xmas-cards.js",
-        "xmas-end.js",
         "ticket-wallet-url.js"
       ],
       "copies": [

@@ -35,12 +35,7 @@ function yearFor(date, now) {
   return mo >= 7 ? y + 1 : y;
 }
 
-/** 玩家本人拍的照片(节点 picUrl,一节点可能是逗号分隔的多张),按站序 */
-function ownPhotos(nodes) {
-  const out = [];
-  (nodes || []).forEach((n) => { if (n && n.picUrl) String(n.picUrl).split(',').map((s) => s.trim()).filter(Boolean).forEach((u) => out.push(u)); });
-  return out;
-}
+const { ownPhotos } = require('./xmas-cards.js');   // 游玩页 xmas-play 也用它,放在两包都有的 xmas-cards.js
 
 /** 一屏放得下的方阵边长(rpx):屏高 - 卡离顶 - 安全区 - 其余部件,夹在 [MIN_RPX, CARD_RPX];不随照片张数变 */
 function fitSize(screen) {

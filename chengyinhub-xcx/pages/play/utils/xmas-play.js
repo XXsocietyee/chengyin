@@ -8,7 +8,6 @@ const playBoot = require('../../../utils/play-boot.js');
 // 认主题:look.palette === 'XMAS'(looks 线接通后);接通前用 31 个主题 id 兜底(xmas-topics.js,生成物)。
 const toast = require('../../../utils/toast.js');
 const TOPICS = require('./xmas-topics.js');
-const XE = require('./xmas-end.js');
 const gate = require('../../../utils/xmas-gate.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
@@ -92,7 +91,7 @@ function dateLabel(d) {
   return t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
 }
 
-const { store, readCards, saveCard } = require('./xmas-cards.js');   // 照片卡存档拆到 xmas-cards.js(playkit 的通关过场也用)
+const { store, readCards, saveCard, ownPhotos } = require('./xmas-cards.js');   // 照片卡存档拆到 xmas-cards.js(playkit 的通关过场也用)
 /** 这一局已经发过卡:沿用同一编号与领取码(重进完成页不换号)。 */
 function cardForRun(runKey, s) { return runKey ? readCards(s).find((c) => c && c.runKey === runKey) || null : null; }
 
@@ -126,7 +125,7 @@ function finaleModel(page, now) {
     night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: playBoot.areaPicked(page) || (info ? info.routeName : String(d.topicName || '')),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
-    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, photos: XE.ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
+    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, photos: ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
 }
 
