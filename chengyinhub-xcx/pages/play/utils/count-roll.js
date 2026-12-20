@@ -26,7 +26,7 @@ function roll(page, key, facts, options) {
     ks.forEach((k) => { o[k] = frame(facts[k], elapsed); });
     put(o);
     if (elapsed >= DURATION) { clearInterval(timers[key]); timers[key] = null; }
-  }, 40);
+  }, 50);   // 官方性能评分:setData ≤ 20 次/秒(audits/performance.html)
 }
 
 function clear(page) {

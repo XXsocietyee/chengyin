@@ -1,8 +1,8 @@
 /* 章节翻转过场:业主 2026-10-28 定稿原型(claude.ai/artifact/KKQJxLNAL3JSb5pYDF1xtb)的定值,390 宽稿按 1.923rpx/px 移植。
    l-play 2026-11-10:章节门(开场 / 完成)跟主题外观 --lk-*(qx-base look-tokens.wxss),没有外观时回落原型深色;通关仍是原型深色。 */
-.cf { position: fixed; inset: 0; z-index: 130; background: #1F1F21; color: #F5F5F2; --cf-ink: #F5F5F2; opacity: 1; transition: opacity .32s ease; } /* ds-ok 原型定值 */
+.cf { position: fixed; inset: 0; z-index: 130; background: #1F1F21; color: #F5F5F2; opacity: 1; transition: opacity .32s ease; } /* ds-ok 原型定值 */
 .cf__hold { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-.cf--gate { background: var(--lk-bg, #1F1F21); color: var(--lk-ink, #F5F5F2); --cf-ink: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
+.cf--gate { background: var(--lk-bg, #1F1F21); color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
 .cf--gate .cf__k, .cf--gate .cf__d, .cf--gate .cf__sk { color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
 .cf--gate .cf__t { font-family: var(--lk-fd, inherit); letter-spacing: var(--lk-ls, 2rpx); }
 .cf.is-out { opacity: 0; }
@@ -27,7 +27,7 @@
 .cf__pill--s { background: #2C2C2E; color: #F5F5F2; } /* ds-ok 原型定值 */
 .cf__pill--p { background: #E9C47C; color: #111111; } /* ds-ok 原型定值 */
 .cf-pressed { opacity: .8; }
-.cf--finale { z-index: 320; background: var(--lk-bg, #1F1F21); color: var(--lk-ink, #F5F5F2); --cf-ink: var(--lk-ink, #F5F5F2); } /* ds-ok x-fix4 N-11:通关卡跟主题外观,不再是固定灰;回落原型定值 */
+.cf--finale { z-index: 320; background: var(--lk-bg, #1F1F21); color: var(--lk-ink, #F5F5F2); } /* ds-ok x-fix4 N-11:通关卡跟主题外观,不再是固定灰;回落原型定值 */
 .cf--finale .cf__k, .cf--finale .cf__d, .cf--finale .cf__sk { color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
 /* x-fix5 R3-9:不依赖 WebGL 的版面兜底 —— 标题/说明在容器内折行、数据行折行居中、不贴到卡边,文案区不压到底部按钮 */
 .cf--finale .cf__t, .cf--finale .cf__d, .cf--finale .cf__k { max-width: 100%; white-space: normal; word-break: break-all; }
@@ -82,7 +82,8 @@
 .cf--reduced .cf__book { transition: none; }
 .cf__book-k { font-size: 22rpx; letter-spacing: 13.2rpx; padding-left: 13.2rpx; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 同 .cf__k 回落值;padding 抵掉末字字距,居中不偏 */
 .cf__book-t { margin-top: 28rpx; font-size: 64rpx; font-weight: 600; line-height: 1.3; letter-spacing: 3.84rpx; font-family: var(--lk-fd, inherit); } /* ds-ok 契约 E2 章首大标题 */
-.cf__book-rule { margin-top: 40rpx; width: 56rpx; height: 1px; background: var(--cf-ink); opacity: .4; } /* --cf-ink 与 .cf 字色同值(Skyline 不支持 currentColor) */
+.cf__book-rule { margin-top: 40rpx; width: 56rpx; height: 1px; background: #F5F5F2; opacity: .4; } /* ds-ok = .cf 字色(Skyline 不支持 currentColor) */
+.cf--gate .cf__book-rule, .cf--finale .cf__book-rule { background: var(--lk-ink, #F5F5F2); } /* ds-ok = .cf--gate / .cf--finale 字色 */
 
 /* ===== xfer-20261207 每种外观一道章节门(gates.js)与通关纪念卡(card.wxs)。只用 transform / opacity / 画布,不加关键帧 ===== */
 /* 纸本门:页面就是本档那张纸 */
@@ -132,7 +133,7 @@
 .cfs__t { margin: 15rpx 0 8rpx; font-size: 54rpx; line-height: 1.15; font-weight: 800; } /* ds-ok 原型定值 */
 .cfs__e { font-size: 26rpx; line-height: 1.4; font-weight: 500; color: var(--lk-a, #FFCF7A); } /* ds-ok 原型定值 */
 .cfs__stats { display: flex; flex-wrap: wrap; gap: 12rpx; margin-top: 31rpx; font-size: 23rpx; line-height: 1; font-weight: 500; color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
-.cfs__st { display: flex; flex-direction: column; flex: none; width: calc((100% - 36rpx) / 4); min-width: 0; box-sizing: border-box; } /* Skyline 只支持 display none/flex/block:原 grid 等分列 → flex 换行 + 每格定宽(同列数、同间距),WebView 看起来一样 */
+.cfs__st { display: flex; flex-direction: column; width: calc((100% - 36rpx) / 4); } /* Skyline 只支持 display none/flex/block:原 grid 等分列 → flex 换行 + 每格定宽(同列数、同间距),WebView 看起来一样 */
 .cfs__sv { display: block; margin-bottom: 10rpx; font-size: 33rpx; line-height: 1; font-weight: 700; color: var(--lk-ink, #F3EFE6); font-variant-numeric: tabular-nums; } /* ds-ok 原型定值 */
 .cfs__sl { display: block; }
 .cfs__no { position: absolute; right: 38rpx; top: 450rpx; font-size: 20rpx; line-height: 1; font-weight: 700; font-family: var(--lk-fm, monospace); color: var(--lk-mute, rgba(243,239,230,.6)); } /* ds-ok 原型定值 */
@@ -257,7 +258,6 @@
 .cf--v-brush .cfs__sheet { border-radius: 0; } /* ds-ok */
 .cfs__grab { flex: none; width: 69rpx; height: 10rpx; margin: 15rpx auto 0; border-radius: 6rpx; background: var(--lk-ink, #F3EFE6); opacity: .18; } /* ds-ok 原型 .sh__g */
 .cfs__shb { box-sizing: border-box; max-height: calc(100vh - 240rpx); padding: 31rpx 42rpx calc(58rpx + env(safe-area-inset-bottom)); }
-.cfs__shb::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 .cfs__shtop { display: flex; align-items: center; justify-content: space-between; height: 58rpx; margin-bottom: 15rpx; }
 .cfs__shk, .cfs__shl { font-size: 23rpx; line-height: 1; font-weight: 600; letter-spacing: 3.68rpx; color: var(--lk-mute, rgba(235,236,245,.76)); } /* ds-ok 原型 .sh__k / .sh__h */
 .cfs__shl { margin: 15rpx 0; }

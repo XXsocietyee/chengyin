@@ -24,6 +24,6 @@
 <view class="lk-popwrap lk-popwrap--branch" wx:if="{{playKit.show && playKit.pop}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{playKit.kit.title || '岔路'}}">
   <view class="lk-pop-mask bp__mask" bindtap="closePlayKit" hover-class="none" aria-role="button" aria-label="先不选，回到故事"></view>
   <view class="bp">
-    <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" class="bp__b chfull__kit kit-tapsurface" catchtap="onKitAreaTap" aria-label="{{playKit.kit.title || '岔路'}}"><cy-playkit kit="{{playKit.kit}}" show="{{true}}" inline="{{true}}" bind:kitaction="onPlayKitAction" /></scroll-view><!-- 1.06 iPhone 走查:终点「就这样」只抛 verdicttap,弹窗里没人接 —— 与故事流 kitblk 同一出口:玩完点卡内任意处回故事 -->
+    <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" class="bp__b chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" aria-label="{{playKit.kit.title || '岔路'}}"><cy-playkit kit="{{playKit.kit}}" show="{{true}}" inline="{{true}}" bind:kitaction="onPlayKitAction" /></scroll-view><!-- 1.06 iPhone 走查:终点「就这样」只抛 verdicttap,弹窗里没人接 —— 与故事流 kitblk 同一出口:玩完点卡内任意处回故事 -->
   </view>
 </view>
