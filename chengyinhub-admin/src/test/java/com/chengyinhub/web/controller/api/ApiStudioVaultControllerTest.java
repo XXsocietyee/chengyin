@@ -70,6 +70,7 @@ class ApiStudioVaultControllerTest {
         var copy = new StudioVaultService.Copy(project, 1, "private");
         when(vaults.read(17L, vault, project, 1)).thenReturn(copy);
         assertEquals(copy, api.read(vault, project, 1, response).get("data"));
+        verify(vaults).read(17L, vault, project, 1);
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
         request.setContent(new byte[StudioPreviewService.MAX_BYTES + 1]);
         assertEquals(413, api.save(vault, project, 1, operation, request, response).get("code"));
