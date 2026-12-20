@@ -167,7 +167,7 @@ function methods() {
           let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; }
           if (url && this.data.storyIntro && this.data.storyIntro.show) this.setData({ 'storyIntro.bg': url });
         };
-        pw.onImg = bake; setTimeout(bake, 60);   // storyIntro 还没落(_introBrief 在 setData 之前调)
+        setTimeout(() => { bake(); cv.width = cv.height = 0; protoWorld.free(pw); }, 60);   // storyIntro 还没落(_introBrief 在 setData 之前调);BUG-17:烘完即缩到 0
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */

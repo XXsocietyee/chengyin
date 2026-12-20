@@ -122,7 +122,8 @@ function pinScreen(L, W, H, view, k) {
 function render(W, H, dpr, fn) {
   const cv = wx.createOffscreenCanvas({ type: '2d', width: Math.round(W * dpr), height: Math.round(H * dpr) });
   const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr); fn(ctx, cv);
-  try { return cv.toDataURL('image/png'); } catch (e) { return ''; }
+  let u = ''; try { u = cv.toDataURL('image/png'); } catch (e) { u = ''; }
+  cv.width = cv.height = 0; return u;   // BUG-17:导完就缩到 0,原生位图不等 GC(雷达 ≤ 3 s 一张)
 }
 
 return { draw, pinScreen, legState, progressFromGps, radarView, popupView, render, MAPKIND };

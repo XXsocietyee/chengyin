@@ -324,20 +324,10 @@ test('1.06 业主真机:阅读面不挂 2d 画布(iOS 同层画布吃掉上下�
   assert.equal(WL.FRAME_MS, 30); assert.equal(WL.MAX_DPR, 2)
 })
 
-test('play-look:没载到模型就回落到原来的静帧闪电;载到了末世走活天气,城市等也有 _fallWx', () => {
-  const calls = [];
+test('BUG-17:远景画布逐帧已无调用方,play-look 不再留 _protoWorldFrame / _wxLive / _fallWx(活天气 1.06 起不画,见上条);原来的闪电在 dt = 0 时仍什么都不画', () => {
   const page = fakePage({});
-  assert.equal(typeof page._fallWx, 'function', '城市等不走原型 World 的风格:粒子循环里调的 _fallWx 存在');
-  assert.equal(page._wxLive(fakeCtx(), W, H, 'storm'), false, '没载到');
-  page._wxl = { p: 1, m: { frame: (pg, L, ctx, w, h, sky) => { calls.push(sky); return true; } } };
-  assert.equal(page._wxLive(fakeCtx(), W, H, 'storm'), true);
-  page._syncChapterWx = () => {};
-  page._fallWx(fakeCtx(), W, H);
-  assert.deepEqual(calls, ['storm', undefined]);
-  const src = read('pages/play/utils/play-look.js');
-  assert.match(src, /live = !!sky && this\._wxLive\(ctx, W, H, sky, true\);/, '末世只借天气种类,不铺整张不透明的天(开发者工具里画布压在正文之上)');
-  assert.match(src, /protoWorld\.draw\(pw, ctx, Date\.now\(\), !!this\.data\.reducedMotion \|\| live\);/, '活天气在画时原来那道闪电不走');
-  assert.match(src, /if \(!live && pw\.litAt\) this\._lookLightUp\(pw\.litAt\);/, '两处 litAt 不轮流照字');
+  ['_protoWorldFrame', '_wxLive', '_fallWx'].forEach((k) => assert.equal(typeof page[k], 'undefined', k));
+  assert.doesNotMatch(read('pages/play/utils/play-look.js'), /weather-live\.js/, 'weather-live 不再随包');
   // 原来的闪电在 dt = 0 时什么都不画、不排下一道
   const pw = protoWorld.create(themeLook.normalizeLook({ style: 'SURVIVAL' }), W, H, {}), c = fakeCtx();
   for (let now = 1000; now < 30000; now += 33) protoWorld.draw(pw, c, now, true);

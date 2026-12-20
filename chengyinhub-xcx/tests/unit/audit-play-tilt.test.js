@@ -135,7 +135,7 @@ test('画布星场:倾角是相机目标,每帧插 0.06,camX = gx·150(原型 wo
   proto.draw(w, c, 1016, true)
   assert.equal(w.gx, 0); assert.equal(w.gy, 0)
   assert.match(read('pages/play/utils/proto-world.js'), /const camX = \(w\.gx \|\| 0\) \* 150, camY = \(w\.gy \|\| 0\) \* 100 - w\.p \* 120/)
-  assert.match(read('pages/play/utils/play-look.js'), /protoWorld\.tilt\(pw, tg \? tg\.x : 0, tg \? tg\.y : 0\);\n\s+protoWorld\.draw\(pw/)
+  // BUG-17 2026-12-20:play-look 的远景画布逐帧已无调用方(阅读面不挂画布,1.06 业主真机)并删除;proto-world 的倾角算法照旧
 })
 
 test('视图层:漂浮物侧向重力 GR.x * 14(原型 fx.js:44);模板把节流后的倾角交给观察器', () => {

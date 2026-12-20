@@ -119,6 +119,8 @@ function spaced(ctx, str, x, y, gap) {
 }
 
 const PH = H - 70;   /* 照片区:下留 70px */
+/** BUG-17:导出后画布缩到 0、解出的图放掉(原生位图不等 GC) */
+const shut = (cv, ims) => (p) => { cv.width = cv.height = 0; ims.forEach((i) => { if (i) i.src = ''; }); return p; };
 
 /** 照片先在画布上按海报的裁切(cover,center 30%)裁好、转黑白提对比,出一张临时图。
  *  卡片直接显示这张图(不依赖 <image> 上的 CSS filter),「保存图片」也画它。失败 resolve ''。 */
@@ -132,7 +134,7 @@ function monoPhoto(src, scale) {
     const s = Math.max((W * k) / photo.width, (PH * k) / photo.height), dw = photo.width * s, dh = photo.height * s;
     ctx.drawImage(photo, (W * k - dw) * 0.5, (PH * k - dh) * 0.3, dw, dh);
     monochrome(ctx, 0, 0, W * k, PH * k);
-    return new Promise((resolve) => wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => resolve(r.tempFilePath), fail: () => resolve('') }));
+    return new Promise((resolve) => wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => resolve(r.tempFilePath), fail: () => resolve('') })).then(shut(canvas, [photo]));
   }).catch(() => '');
 }
 
@@ -178,7 +180,7 @@ function paint(model) {
       ctx.fillStyle = PAPER; roundRect(ctx, W - 16 - 50, H - 16 - 50, 50, 50, 4); ctx.fill();
       ctx.drawImage(qr, W - 16 - 46, H - 16 - 46, 42, 42);
     }
-    return new Promise((resolve) => wx.canvasToTempFilePath({ canvas, fileType: 'png', success: (r) => resolve(r.tempFilePath), fail: () => resolve('') }));
+    return new Promise((resolve) => wx.canvasToTempFilePath({ canvas, fileType: 'png', success: (r) => resolve(r.tempFilePath), fail: () => resolve('') })).then(shut(canvas, [photo, qr]));
   }).catch(() => '');
 }
 
