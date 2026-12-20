@@ -30,7 +30,7 @@
 /* 按下(2026-12-14 业主「两颗按钮点了没有反应」):手指一落就盖一层自己的字色 —— 浅字的玻璃键提亮,深字的实心键压暗;形状的一缩仍是 press.wxs 的弹簧。
    按下态留 320ms(hover-stay-time),盖过弹窗收回的 250ms:点完弹窗就关,这一下也看得见。 */
 .pp__go { position: relative; }
-.pp__go::after, .pp__x::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity var(--cy-motion-crossfade) var(--cy-ease-out); }
+.pp__go::after, .pp__x::before { content: ""; position: absolute; top:0; right:0; bottom:0; left:0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity var(--cy-motion-crossfade) var(--cy-ease-out); }
 .pp__go--on::after, .pp__x--on::before { opacity: .18; transition-duration: var(--cy-motion-press); }
 /* 减少动态效果:按下只压暗 */
 .ppw.is-rm .pp__x--on,

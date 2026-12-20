@@ -125,7 +125,7 @@ test('三模式与自由探索过场均使用真实腾讯原生地图', () => {
   assert.ok((playWxml.match(/<free-map\b/g) || []).length >= 1, '完成页路径回放仍应使用 free-map')
   assert.match(roamWxml, /<free-map\b[^>]*scene="explore"/s)
   assert.doesNotMatch(playWxml, /free-map-grid/)
-  assert.match(mapWxss, /:host\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*width:\s*100%;[^}]*height:\s*100%;/s)
+  assert.match(mapWxss, /:host\s*\{[^}]*position:\s*absolute;[^}]*(?:inset:\s*0;|top:\s*0;\s*right:\s*0;\s*bottom:\s*0;\s*left:\s*0;)[^}]*width:\s*100%;[^}]*height:\s*100%;/s)
 })
 
 // 2026-08-04 用户裁决:未探区几乎不透。L05-039 起只剩 screen 一条渲染路径(旧 overlay/poly 降级生产不可达已删),

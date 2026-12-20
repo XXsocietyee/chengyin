@@ -452,7 +452,7 @@ test('proto-pop 按钮:手指一落就有按下态(不等 50ms),留到弹窗收�
   assert.match(tpl, /hover-class="\{\{item\.disabled \? 'none' : 'pp__go--on'\}\}" hover-start-time="0" hover-stay-time="320"/)
   assert.match(tpl, /hover-class="pp__x--on" hover-start-time="0" hover-stay-time="320"/)
   const css = read('components/proto-pop/index.wxss')
-  assert.match(css, /\.pp__go::after, \.pp__x::before \{ content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity var\(--cy-motion-crossfade\) var\(--cy-ease-out\); \}/)
+  assert.match(css, /\.pp__go::after, \.pp__x::before \{ content: ""; position: absolute; (?:inset: 0;|top:0; right:0; bottom:0; left:0;) border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity var\(--cy-motion-crossfade\) var\(--cy-ease-out\); \}/)
   assert.match(css, /\.pp__go--on::after, \.pp__x--on::before \{ opacity: \.18; transition-duration: var\(--cy-motion-press\); \}/)
   assert.ok(320 >= 250, '按下态盖过弹窗收回的 250ms(index.js OUT_MS)')
   assert.match(read('components/proto-pop/index.js'), /const OUT_MS = 250;/)

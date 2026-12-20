@@ -2468,6 +2468,16 @@ page { background: var(--cy-color-bg-page); }
 .st-intro--brief .st-intro__go{ font-weight:700; } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__line{ max-width:577rpx; } /* ds-ok 原型定值 */
 .st-intro__top{ position:fixed; z-index:122; } /* 样子见 ./cy-back.wxss .cyb-t(原型 .tophd__t) */
+/* Skyline:fixed 节点嵌在 fixed 的 .st-intro 里不上屏(开发者工具 Skyline 实测量得到尺寸但不画;真机 sk8s 返回钮 / 标题缺失)。.st-intro 本身铺满视口(fixed 0/0/0/0、无 transform),改相对它绝对定位,WebView 位置不变 */
+.st-intro .play-back, .st-intro .st-intro__top{ position:absolute; }
+/* Skyline:章节门 / 通关卡组件宿主是 .chfull(z-index:106)的兄弟,z-index 只对兄弟节点生效(skyline/wxss.html),门里 .cf 的 130 / 320 压不过阅读面和顶栏(真机 skc*:HUD 画在章节门上)。
+   照 .route-fly:宿主 fixed 铺满 + 层级,组件根节点在 Skyline 下改 absolute(cf--sky)。只在 data.sky 时挂类,WebView 不变 */
+.cf-host{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:130; display:block; }
+.cf-host--fin{ z-index:320; }
+/* Skyline:mask-image 抠不出 SVG 形(实测整块填色成方块),图标改用预上色 SVG 背景图(颜色随外观,story-sky.js icoVars 下发 --sky-bag / --sky-back)。只挂在 .play--sky 下,WebView 不变 */
+.play--sky .ptb-bag, .play--sky .cyb::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-size:contain; background-repeat:no-repeat; background-position:center; }
+.play--sky .ptb-bag{ background-image:var(--sky-bag); }
+.play--sky .cyb::after{ background-image:var(--sky-back); }
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型 .brief__pov b */
 /* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */

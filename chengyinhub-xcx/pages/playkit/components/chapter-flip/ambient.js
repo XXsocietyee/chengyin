@@ -25,7 +25,7 @@ function sparkFrames(i) {
 
 /* cx / cy:光晕中心(px)。rays:通关才有放射光。 */
 function start(comp, opts) {
-  if (!comp || comp._gone || comp.data.reducedMotion || typeof comp.animate !== 'function') return;
+  if (!comp || comp._gone || comp.data.reducedMotion || typeof comp.animate !== 'function' || comp.renderer === 'skyline') return;   // Skyline 无 this.animate(framework/view/animation.html),氛围层不出
   const o = opts || {};
   const cx = Number(o.cx) || 0, cy = Number(o.cy) || 0;
   const sparks = [];

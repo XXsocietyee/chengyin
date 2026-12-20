@@ -100,7 +100,7 @@ test('WXSS:整屏一张不透明的底(没有接缝);只用过渡与既有曲线
   const css = read(DIR + 'index.wxss')
   const xm = css.slice(css.indexOf('/* 2026-12-14 业主「这一页不好'))
   assert.ok(xm.length > 500)
-  assert.match(css, /\.cf__end \{ position: absolute; inset: 0;/, '完成屏本来就铺满整屏')
+  assert.match(css, /\.cf__end \{ position: absolute; (?:inset: 0;|top:0; right:0; bottom:0; left:0;)/, '完成屏本来就铺满整屏')
   assert.match(xm, /\.cf__end--xm \{ overflow: hidden; background: #001028; \}/, '自己带整屏底色,不靠门的底色与外观底色拼')
   assert.match(xm, /\.cf__end--xm \.cf__cover \{[^}]*height: calc\(100% \+ 240rpx\);[^}]*filter: blur\(64rpx\)/, '本章插画虚化铺满(不再是顶上 660rpx 一截)')
   assert.match(xm, /\.cf__end--xm \.cf__fade \{ height: auto; bottom: 0;/, '罩子也铺满')

@@ -179,3 +179,96 @@ test('story-sky:只在 this.renderer === skyline 时开;按量到的高度给每
   assert.match(read('pages/play/index.wxml'), /data-sky="\{\{sky \? 1 : 0\}\}" worklet:onscrollupdate="skyScroll"/);
   assert.doesNotMatch(read('pages/play/index.wxss'), /wfx-sky|wfx--sky/, '不新增关键帧(motion-property-ratchet)');
 });
+
+// ---- 2026-12-20 真机 Skyline 走查(Redmi,z23):章节门死路 / 出发前返回钮与标题缺失 / HUD 压门 / 背包方块 ----
+// 文档:关键帧动画 this.animate「仅 WebView 渲染引擎支持」https://developers.weixin.qq.com/miniprogram/dev/framework/view/animation.html
+//       z-index「只对兄弟节点生效」、mask-image「不支持多张图片」https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html
+//       this.renderer 判断实际渲染后端 https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/migration/
+const CF = 'pages/playkit/components/chapter-flip/';
+
+test('pages/play 可达的 WXSS 里没有 inset 简写(Skyline 属性表没有;.cf 实测 0×0,章首与「开始阅读」被推出屏外)', () => {
+  const files = ['pages/playkit/components/chapter-flip/index.wxss', 'components/cy/sheet/index.wxss', 'components/cy/modal/index.wxss', 'components/proto-pop/index.wxss', 'pages/playkit/components/carol-film/index.wxss', 'pages/playkit/components/walk-player/index.wxss'];
+  for (const f of files) assert.equal(/(^|[{;\s])inset\s*:/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')), false, f);
+});
+
+test('章节门:Skyline 下不调 this.animate,走原有的无动画分支(印章 / 出发 / 氛围层直接落定)', () => {
+  const js = read(CF + 'index.js'), amb = read(CF + 'ambient.js');
+  assert.match(js, /const canAnimate = \(c\) => typeof c\.animate === 'function' && c\.renderer !== 'skyline';/);
+  assert.equal(/typeof this\.animate !== 'function'/.test(js), false, '三处 animate 都改走 canAnimate');
+  assert.match(js, /if \(!canAnimate\(this\)\) \{ this\.setData\(\{ 'gp\.press': true \}\); return; \}/);
+  assert.match(amb, /typeof comp\.animate !== 'function' \|\| comp\.renderer === 'skyline'\) return;/);
+  assert.match(read('pages/play/utils/menu-open.js'), /ctx\.renderer === 'skyline'\) return false;/);
+  assert.match(read('pages/play/utils/game-shell.js'), /this\.renderer === 'skyline'\) return;/);
+});
+
+test('章节门:拿不到画布(或 1.5s 不回)也照样淡入、出章首与「开始阅读」,只起一次', () => {
+  // 行为:画布查询回 [null] → 走 _noCanvas,只起一次,门照常 _gate,is-pre 撤掉
+  let def = null; const prevC = global.Component, prevWx = global.wx;
+  global.Component = (d) => { def = d; };
+  global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), getSystemInfoSync: () => ({}) };
+  try {
+    delete require.cache[require.resolve('../../' + CF + 'index.js')];
+    require('../../' + CF + 'index.js');
+    const timers = [];
+    const self = Object.assign({}, def.methods, {
+      data: Object.assign({}, def.data, { mode: 'gate', pre: true, look: null }),
+      setData(p) { Object.assign(this.data, p); },
+      createSelectorQuery() { const q = { select: () => q, fields: () => q, exec: (cb) => cb([null]) }; return q; },
+    });
+    let gates = 0; self._gate = () => { gates++; };
+    const realST = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push([fn, ms]); return timers.length; };
+    try { def.lifetimes.ready.call(self); self._noCanvas(); } finally { global.setTimeout = realST; }
+    assert.equal(self._booted, true);
+    assert.equal(gates, 1, '只起一次');
+    timers.filter(([, ms]) => ms === 30).forEach(([fn]) => fn());
+    assert.equal(self.data.pre, false, '门淡入(撤掉 is-pre 的 opacity:0)');
+  } finally { global.Component = prevC; global.wx = prevWx; }
+  const js = read(CF + 'index.js');
+  assert.match(js, /if \(!item \|\| !item\.node\) \{ this\._noCanvas\(\); return; \}/);
+  assert.match(js, /setTimeout\(\(\) => \{ if \(!this\._gone && !this\._booted\) this\._noCanvas\(\); \}, NO_CANVAS_MS\)/);
+  const body = js.slice(js.indexOf('    _noCanvas() {'), js.indexOf('    _clear() {'));
+  assert.match(body, /if \(this\._booted\) return;\s*this\._booted = true;/);
+  assert.match(body, /setData\(\{ pre: false \}\)/);
+  assert.match(body, /this\._gate\(\)/);
+  assert.match(js, /if \(!this\.data\.endCard\.xm && this\._ctx\) \{ this\._spawnFineDust\(\); this\._scatter\(\); \}/);
+});
+
+test('章节门 / 通关卡:Skyline 下宿主 fixed 铺满给层级、组件根改 absolute;WebView 不挂这两个类', () => {
+  const wxml = read('pages/play/index.wxml'), wxss = read('pages/play/index.wxss');
+  assert.match(wxml, /look="\{\{chapterGate\.look\}\}" class="\{\{sky \? 'cf-host' : ''\}\}"/);
+  assert.match(wxml, /card="\{\{finale\.card\}\}" class="\{\{sky \? 'cf-host cf-host--fin' : ''\}\}"/);
+  assert.match(wxss, /\.cf-host\{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:130; display:block; \}/);
+  assert.match(wxss, /\.cf-host--fin\{ z-index:320; \}/);
+  assert.match(read(CF + 'index.wxml'), /\{\{sky \? 'cf--sky' : ''\}\}"/);
+  assert.match(read(CF + 'index.wxss'), /\.cf\.cf--sky \{ position: absolute; \}/);
+  assert.match(read(CF + 'index.js'), /if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
+});
+
+test('出发前:返回钮与标题相对铺满视口的 .st-intro 绝对定位(fixed 套 fixed 在 Skyline 不上屏)', () => {
+  assert.match(read('pages/play/index.wxss'), /\.st-intro \.play-back, \.st-intro \.st-intro__top\{ position:absolute; \}/);
+});
+
+test('图标:mask 简写拆成展开属性(三份 cy-back 逐字相同);Skyline 下改预上色 SVG 背景图,颜色随外观', () => {
+  const a = read('pages/play/cy-back.wxss');
+  assert.equal(a, read('pages/playkit/style/cy-back.wxss'));
+  assert.equal(a, read('subpackageJourney/pages/xmas/cy-back.wxss'));
+  assert.equal(/(^|[\s;{])(-webkit-)?mask:/.test(a), false);
+  assert.equal(/\.ptb-bag\{[^}]*-webkit-mask:/.test(read('pages/play/play-topbar.wxss')), false);
+  const wxss = read('pages/play/index.wxss');
+  assert.match(wxss, /\.play--sky \.ptb-bag\{ background-image:var\(--sky-bag\); \}/);
+  assert.match(wxss, /\.play--sky \.cyb::after\{ background-image:var\(--sky-back\); \}/);
+  assert.match(read('pages/play/index.wxml'), /\{\{sky \? 'play--sky' : ''\}\}" style="[^"]*px\);\{\{skyIco\}\}--mk:\{\{mk \|\| 1\}\}"/);
+  const sky = require('../../pages/play/utils/story-sky.js');
+  assert.equal(sky.inkOf('look--paper story-font--kai look-palette--default'), 'EEE6D2');
+  assert.equal(sky.inkOf('look--survival look-palette--white'), '14202B');
+  assert.equal(sky.inkOf(''), 'F2F2F0');
+  const v = sky.icoVars('look--cyber look-palette--yellow');
+  assert.match(v, /^--sky-bag:url\("data:image\/svg\+xml,[^"]+"\);--sky-back:url\("data:image\/svg\+xml,[^"]+"\);$/);
+  assert.ok(decodeURIComponent(v).includes("stroke='#FFEBDD'"));
+  // 颜色表与 look-tokens.wxss 同值
+  const tok = read('pages/play/look-tokens.wxss');
+  for (const [look, pal, hex] of [['paper', 'blue', '2A1E12'], ['stardust', 'xmas', 'F4F6FC'], ['cyber', 'white', 'FFFFFF']]) {
+    assert.match(tok, new RegExp('\\.look--' + look + '\\.look-palette--' + pal + '[^{]*\\{[^}]*--lk-ink:#' + hex + ';'));
+    assert.equal(sky.inkOf('look--' + look + ' look-palette--' + pal), hex);
+  }
+});

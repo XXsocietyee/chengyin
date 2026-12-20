@@ -10,6 +10,10 @@
 // finale:文字全部隐去 → 三棱锥越转越快、停在金色面 → 炸成碎片 + 银色方块波 → 方块拼成银色城瘾标志 → 才出主题名、合计与按钮。
 const E = require('./engine');
 const ambient = require('./ambient.js');
+// Skyline 不支持 this.animate(关键帧动画「仅 WebView 渲染引擎支持」,framework/view/animation.html;调用即抛 unimplemented)。
+// 走原有的无动画分支:内容 / 按钮直接落到终态,不等动画回调;Skyline 版动效由 WP-C 换 worklet
+const NO_CANVAS_MS = 1500;
+const canAnimate = (c) => typeof c.animate === 'function' && c.renderer !== 'skyline';
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文
@@ -87,18 +91,24 @@ Component({
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1, palCls: '' },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1, palCls: '', sky: false },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     // motion-gates-1210:减少动态效果也走这一下淡入(只剩淡入,门内不动);--ms = 慢放倍数,WXSS 里的过渡时长乘它
     attached() {
+      // Skyline:根节点改相对宿主绝对定位(宿主由页面铺满并给层级,同 route-fly);WebView 不加类,版式不变
+      if (this.renderer === 'skyline') this.setData({ sky: true });
       const v = G.variantFor(this.data.look);
       if (this.data.mode === 'gate' && v !== 'dots') this.setData({ variant: v, pre: true, ms: motionScale() });
     },
     ready() {
+      // 画布查询在 Skyline 开发者工具里不回调;1.5s 没回就按无画布起门,门与「开始阅读」不等画布
+      (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone && !this._booted) this._noCanvas(); }, NO_CANVAS_MS));
       this.createSelectorQuery().select('#cf').fields({ node: true, size: true }).exec((res) => {
         const item = res && res[0];
-        if (this._gone || !item || !item.node) return;
+        if (this._gone || this._booted) return;
+        if (!item || !item.node) { this._noCanvas(); return; }
+        this._booted = true;
         const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
         const dpr = Math.min(2, Number(info.pixelRatio) || 2);
         const W = item.width, H = item.height, cv = item.node;
@@ -122,6 +132,20 @@ Component({
   },
   methods: {
     noop() {},
+    /** 画布节点拿不到(Skyline 下开发者工具不支持 canvas、或真机画布初始化失败)时:门照样淡入,章首文字与「开始阅读」照常出,只是没有画布上的粒子 / 章节号。
+     *  原先这里直接 return,.cf--gate.is-pre 的 opacity:0 永远不撤,整屏透明层盖住页面、点不出去(死路)。 */
+    _noCanvas() {
+      if (this._booted) return;
+      this._booted = true;
+      const info = (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()) || {};
+      const W = Number(info.windowWidth) || 390, H = Number(info.windowHeight) || 844;
+      this._W = W; this._H = H; this._S = W / 390; this._cx = W / 2; this._cy = H * 0.333; this._t0 = Date.now();
+      this._safeB = info.safeArea && info.screenHeight ? Math.max(0, info.screenHeight - info.safeArea.bottom) : 0;
+      this._v = G.variantFor(this.data.look);
+      if (this._v !== 'dots') this.setData({ variant: this._v });
+      if (this.data.pre) (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) this.setData({ pre: false }); }, 30));
+      try { if (this.data.mode === 'finale') this._finale(); else this._gate(); } catch (e) { this.setData({ cta: true }); }
+    },
     _clear() {
       (this._timers || []).forEach(clearTimeout); this._timers = [];
       clearInterval(this._decodeTimer); this._decodeTimer = 0;
@@ -331,7 +355,7 @@ Component({
       this._stage = 'dissolve';
       const go = () => { this._stage = 'end-done'; this.setData({ endCard: null, endOut: false, endStats: [] }); this._toStart(true); };
       if (this.data.reducedMotion) { go(); return; }
-      if (!this.data.endCard.xm) { this._spawnFineDust(); this._scatter(); }   // 圣诞:没有顶部照片和圆点章节号可吹散,整屏淡出、花环收回
+      if (!this.data.endCard.xm && this._ctx) { this._spawnFineDust(); this._scatter(); }   // 没有画布(_noCanvas)就只淡出   // 圣诞:没有顶部照片和圆点章节号可吹散,整屏淡出、花环收回
       this.setData({ endOut: true });
       this._at(go, RM.READ_TRANSITION_MS);   // 原 1100
     },
@@ -609,7 +633,7 @@ Component({
         this._knitAuto = setTimeout(() => this._knitLeave(), rm ? K.holdReduced : K.hold);
       };
       this.setData({ knit: { fabric: K.fabric, band: K.band, title: tt.title, sub: tt.sub, t: false, go: false }, knitIn: true }, () => {
-        if (rm || typeof this.animate !== 'function') { shown(); return; }
+        if (rm || !canAnimate(this)) { shown(); return; }
         const ease = 'cubic-bezier(.2,.8,.2,1)';
         this.animate('.cf__knit', [{ offset: 0, rotateX: -88, opacity: 0.2, ease }, { offset: 0.78, rotateX: 8, opacity: 1, ease }, { offset: 1, rotateX: 0, opacity: 1 }], K.up, shown);
       });
@@ -619,7 +643,7 @@ Component({
       this._knitGone = true; clearTimeout(this._knitAuto);
       this.setData({ 'knit.t': false, 'knit.go': false });
       const done = () => { if (this._gone) return; this._knitDone = true; this._stage = ''; this._toStart(false); };
-      if (this.data.reducedMotion || typeof this.animate !== 'function') { done(); return; }
+      if (this.data.reducedMotion || !canAnimate(this)) { done(); return; }
       this.animate('.cf__knit', [{ offset: 0, rotateX: 0, opacity: 1, ease: 'cubic-bezier(.6,0,.8,.4)' }, { offset: 1, rotateX: 80, opacity: 0 }], G.KNIT.away, done);
     },
     onKnitGo() { this._knitLeave(); },
@@ -657,7 +681,7 @@ Component({
           this._at(() => {
             if (!this._gone && wx.vibrateShort) wx.vibrateShort({ type: 'light' });
             // 原型 @keyframes press .42s cubic-bezier(.3,1.5,.5,1):放大 1.5 / -6° → 60% 处压到 .96 / -3° → 落定 1 / -3°、.95
-            if (typeof this.animate !== 'function') { this.setData({ 'gp.press': true }); return; }
+            if (!canAnimate(this)) { this.setData({ 'gp.press': true }); return; }
             const ease = 'cubic-bezier(.3,1.5,.5,1)';
             this.animate('.gp__seal', [{ offset: 0, opacity: 0, scale: [1.5, 1.5], rotate: -6, ease }, { offset: 0.6, opacity: 1, scale: [0.96, 0.96], rotate: -3, ease }, { offset: 1, opacity: 0.95, scale: [1, 1], rotate: -3 }], msScaled(420), () => { if (!this._gone) this.setData({ 'gp.press': true }); });
           }, msScaled(T.seal));

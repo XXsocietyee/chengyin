@@ -151,8 +151,8 @@
 .pk--reduced .ti__fade { transition: none; }
 
 /* 终端固定暗面与白字，不随父主题翻转。 */
-.terminal { position:absolute; inset:0; display:flex; flex-direction:column; background:var(--cy-color-play-terminal-page); color:var(--cy-color-play-accent); font-family:Menlo,Consolas,monospace; }
-.terminal::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 0 2rpx,transparent 2rpx 6rpx); }
+.terminal { position:absolute; top:0; right:0; bottom:0; left:0; display:flex; flex-direction:column; background:var(--cy-color-play-terminal-page); color:var(--cy-color-play-accent); font-family:Menlo,Consolas,monospace; }
+.terminal::after { content:""; position:absolute; top:0; right:0; bottom:0; left:0; pointer-events:none; background:repeating-linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 0 2rpx,transparent 2rpx 6rpx); }
 .terminal__screen { flex:1; min-height:0; padding:calc(var(--pk-top) + 24rpx) 44rpx 24rpx; overflow:auto; }
 .terminal__log { white-space:pre-wrap; font-size:var(--cy-type-label); line-height:1.8; color:var(--cy-color-play-terminal-log); }
 .terminal__prompt { margin-top:52rpx; font-size:var(--cy-type-body); }

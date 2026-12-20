@@ -28,7 +28,7 @@
 
 .sc__face {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   overflow: hidden;              /* 裁切下沉到这里:三层都在这扇窗里让位 */
   border-radius: var(--cy-radius-xl);
   background-color: var(--cy-color-play-surface-solid);
@@ -42,7 +42,7 @@
 
 .sc__photo {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   width: 100%;
   height: 100%;
   /* scale 1.08 是给让位留的余量:不放大,倾斜时窗口边缘就会露出底色。 */
@@ -75,7 +75,7 @@
    不然静态档(不支持加速度计 / 减弱动效)看着就是一张被裁了圆角的照片。 */
 .sc__sheen {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   pointer-events: none;
   background: linear-gradient(160deg, var(--cy-comp-card-highlight) 0, transparent 46%);
   border-radius: var(--cy-radius-xl);
@@ -119,7 +119,7 @@
 /* 图挂了:卡壳还在,名字还在,只是不假装照片在路上。 */
 .sc__ph {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   display: flex;
   flex-direction: column;
   align-items: center;

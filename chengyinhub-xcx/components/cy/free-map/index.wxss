@@ -1,9 +1,9 @@
-:host { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+:host { display: block; position: absolute; top:0; right:0; bottom:0; left:0; width: 100%; height: 100%; }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .fmap-btn.fmap-btn--flush:not(.cy-pressed),
 .fmap-btn:not(.cy-pressed),
 .fmap-exit-hit:not(.cy-pressed) { transition: var(--cy-tr-release); }
-.fmap-wrap { position: absolute; inset: 0; }
+.fmap-wrap { position: absolute; top:0; right:0; bottom:0; left:0; }
 .fmap { width: 100%; height: 100%; }
 /* 浮动退出钮 = 「退出」文字胶囊(2026-07-29 复核裁决,恢复显式标签)。
    ⚠️ 别再把它收成裸箭头:全站裸 chevron 的语义是「返回上一页」,而这一颗按下去是
