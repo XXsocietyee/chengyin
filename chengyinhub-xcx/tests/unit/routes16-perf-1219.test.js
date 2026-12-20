@@ -405,10 +405,12 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
 
 test('perf 第六轮:离屏正文图卸载(wxs 报两屏外 / 一屏半内,逻辑层只认章节路径)、离页全卸回来再装、框留量到的高度', () => {
   const SC = require('../../pages/play/utils/story-continuous.js');
-  const sets = []; const page = Object.assign({ data: {}, setData(o) { sets.push(o); Object.assign(this.data, o); } }, SC.methods);
-  page._imgFar({ p: 'chapterPrior[1].items[3]', far: 1, h: 412 });
+  const img = (u) => ({ kind: 'image', url: u }); const txt = { kind: 'text', text: 'x' };
+  const prior = [{ items: [] }, { items: [txt, txt, txt, img('a.jpg')] }]; const paras = [txt, txt, txt, txt, txt, txt, txt, img('b.jpg')];
+  const sets = []; const page = Object.assign({ data: { chapterPrior: prior, chapterParas: paras }, setData(o) { sets.push(o); if ("imgOff" in o) this.data.imgOff = o.imgOff; } }, SC.methods);
+  page._imgFar({ p: 'chapterPrior[1].items[3]', u: 'a.jpg', far: 1, h: 412 });
   assert.deepEqual(sets.pop(), { 'chapterPrior[1].items[3].far': true, 'chapterPrior[1].items[3].h': 412 });
-  page._imgFar({ p: 'chapterParas[7]', far: 0, h: 0 });
+  page._imgFar({ p: 'chapterParas[7]', u: 'b.jpg', far: 0, h: 0 });
   assert.deepEqual(sets.pop(), { 'chapterParas[7].far': false });
   page._imgFar({ p: 'storyIntro.bg', far: 1 }); page._imgFar({ p: 'chapterParas[1].url', far: 1 });
   assert.equal(sets.length, 0, '别的路径不写');
@@ -416,8 +418,8 @@ test('perf 第六轮:离屏正文图卸载(wxs 报两屏外 / 一屏半内,逻�
   page._imgSleep(false); assert.equal(page.data.imgOff, false);
   const wxml = read('pages/play/index.wxml');
   assert.equal((wxml.match(/src="\{\{img\.fit\(imgOff \|\| item\.far \? '' : item\.url, imgCtx, 'hero', true\)\}\}"/g) || []).length, 2);
-  assert.match(wxml, /data-p="chapterPrior\[\{\{ci\}\}\]\.items\[\{\{index\}\}\]" data-far="\{\{item\.far \? 1 : 0\}\}" data-h="\{\{item\.h \|\| 0\}\}" style="\{\{item\.h \? 'min-height:' \+ item\.h \+ 'px' : ''\}\}"/);
-  assert.match(wxml, /data-p="chapterParas\[\{\{index\}\}\]" data-far=/);
+  assert.match(wxml, /data-p="chapterPrior\[\{\{ci\}\}\]\.items\[\{\{index\}\}\]" data-u="\{\{item\.url\}\}" data-far="\{\{item\.far \? 1 : 0\}\}" data-h="\{\{item\.h \|\| 0\}\}" style="\{\{item\.h \? 'min-height:' \+ item\.h \+ 'px' : ''\}\}"/);
+  assert.match(wxml, /data-p="chapterParas\[\{\{index\}\}\]" data-u="\{\{item\.url\}\}" data-far=/);
   assert.match(wxml, /wx:for="\{\{chapterPrior\}\}" wx:for-item="c" wx:for-index="ci"/);
   const wxs = read('pages/play/utils/wxs/story-lines.wxs');
   assert.match(wxs, /want = d > H \* 2 \? 1 : \(d < H \* 1\.5 \? 0 : cur\)/);
@@ -456,4 +458,40 @@ test('perf 第六轮:开飞不黑屏 —— 用预取的本地底图、最多等
   assert.match(src, /require\.async\('\.\.\/\.\.\/\.\.\/playkit\/utils\/confetti\.js'\)/);
   assert.ok(!fs.existsSync(path.join(ROOT, 'pages/play/utils/confetti.js')));
   assert.match(read('pages/play/utils/play-fly.js'), /remote: this\._flyImg \|\| '' \}\);/);
+});
+
+/** 按微信 setData 的路径语义写入(下标越界会把数组撑长,中间补 undefined 空位) */
+function applyPaths(data, o) {
+  for (const k of Object.keys(o)) {
+    const keys = k.replace(/\[(\d+)\]/g, '.$1').split('.'); let t = data;
+    for (let i = 0; i < keys.length - 1; i++) { if (t[keys[i]] == null) t[keys[i]] = /^\d+$/.test(keys[i + 1]) ? [] : {}; t = t[keys[i]]; }
+    t[keys[keys.length - 1]] = o[k];
+  }
+}
+
+test('z22 回归:离屏卸图的旧路径(整章重铺后条目变少 / 换位)不写,chapterParas / chapterPrior[].items 不出 undefined 空位', () => {
+  const SC = require('../../pages/play/utils/story-continuous.js');
+  const img = (u) => ({ kind: 'image', url: u }); const txt = (t) => ({ kind: 'text', text: t });
+  const page = Object.assign({ data: { chapterParas: [txt('a'), img('x.jpg'), txt('b')], chapterPrior: [{ items: [img('p.jpg')] }] }, setData(o) { applyPaths(this.data, o); } }, SC.methods);
+  // wxs 1 秒内缓存的旧节点:重铺前这一章有 12 段,第 11 段是图;重铺后只剩 3 段
+  page._imgFar({ p: 'chapterParas[11]', u: 'old.jpg', far: 1, h: 300 });
+  page._imgFar({ p: 'chapterPrior[0].items[4]', u: 'p.jpg', far: 1, h: 300 });
+  page._imgFar({ p: 'chapterPrior[3].items[0]', u: 'p.jpg', far: 1, h: 300 });
+  // 换位:同一下标此刻是文字 / 另一张图
+  page._imgFar({ p: 'chapterParas[0]', u: 'x.jpg', far: 1, h: 300 });
+  page._imgFar({ p: 'chapterParas[1]', u: 'y.jpg', far: 1, h: 300 });
+  assert.equal(page.data.chapterParas.length, 3);
+  assert.equal(page.data.chapterPrior.length, 1);
+  assert.equal(page.data.chapterPrior[0].items.length, 1);
+  const all = page.data.chapterParas.concat(...page.data.chapterPrior.map((c) => c.items || []));
+  assert.doesNotThrow(() => all.find((p) => p.kind === 'stopdone'));
+  assert.ok(all.every((p) => p && !('far' in p)), '旧路径一个都没写进去');
+  // 路径上就是这张图:照常卸 / 装
+  page._imgFar({ p: 'chapterParas[1]', u: 'x.jpg', far: 1, h: 300 });
+  assert.equal(page.data.chapterParas[1].far, true); assert.equal(page.data.chapterParas[1].h, 300);
+  page._imgFar({ p: 'chapterPrior[0].items[0]', u: 'p.jpg', far: 1, h: 0 });
+  assert.equal(page.data.chapterPrior[0].items[0].far, true);
+  assert.equal(page.data.chapterParas.length, 3);
+  const wxs = read('pages/play/utils/wxs/story-lines.wxs');
+  assert.equal((wxs.match(/ins\.callMethod\('_imgFar', \{ p: ds\.p, u: ds\.u,/g) || []).length, 2, 'wxs 两处都带上图址');
 });
