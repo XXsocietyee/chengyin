@@ -1,5 +1,6 @@
 package com.chengyinhub.web.service.play;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.domain.vo.SpoilerAccessSnapshot;
 import java.util.ArrayList;
 import java.util.Date;
@@ -34,6 +35,9 @@ import static com.chengyinhub.common.core.domain.AjaxResult.error;
 /** Entry command orchestration for legacy mixed GETs; projection stages never initialize runtime state. */
 @Service
 public class PlayEntryApplication {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     private static final Logger logger = LoggerFactory.getLogger(PlayEntryApplication.class);
     @Autowired
     private com.chengyinhub.business.access.club.ClubEventLeadResolver clubEventLeadResolver;
@@ -106,6 +110,8 @@ public class PlayEntryApplication {
             if (activity == null || activity.getTopicId() == null) return error("活动或主题不存在");
             tId = activity.getTopicId();
             progActId = activityId;
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(tId, progActId, null))
+                return error("活动或主题不存在");
             timeErr = playNodeContext.activityTimeError(activity);
             registered = playCompletionFacts.isRegistered(memberId, activityId);
             clubId = activity.getClubId();
@@ -123,6 +129,8 @@ public class PlayEntryApplication {
         } else {
             tId = topicId;
             progActId = 0L;
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(tId, progActId, null))
+                return error("活动或主题不存在");
             CmsRegistration pass = playCompletionFacts.validSelfPlayPass(memberId, tId);
             // 已开局的本局：通行证开局时有效即可打完，节点列表照常下发。
             if (pass == null && topicRouteRuntimeService != null && topicRouteRuntimeService.hasRunningSession(memberId, tId, 0L)) {

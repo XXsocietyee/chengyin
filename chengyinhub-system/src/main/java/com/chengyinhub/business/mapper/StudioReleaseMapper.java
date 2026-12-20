@@ -8,6 +8,13 @@ public interface StudioReleaseMapper {
                  boolean listed, long runs, long completed) {}
     record Stage(int scene, long entered, long passed) {}
     List<Stage> journey(@Param("owner") long owner, @Param("submission") String submission);
+    record Batch(int scenes, long rooms, long completed) {}
+    Batch batch(@Param("owner") long owner, @Param("submission") String submission,
+                @Param("start") long start, @Param("end") long end);
+    record Metrics(int scene, long entered, long passed, long judged, long wrong, long timed, long slow,
+                   long reporting, long exits, long helped, long deep) {}
+    List<Metrics> stages(@Param("owner") long owner, @Param("submission") String submission,
+                       @Param("start") long start, @Param("end") long end);
     record Approved(String document, String digest) {}
     record Pointer(String inviteId, String submissionId, int version, int revision, boolean listed, String reason) {}
     record Switch(String submissionId, int revision, String reason) {}

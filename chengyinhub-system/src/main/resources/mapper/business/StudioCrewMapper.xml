@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioCrewMapper">
+    <select id="lockActiveAccount" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{member} and status=1 and del_flag=0 for update
+    </select>
+    <select id="created" resultType="long" useCache="false">
+        select team_id from studio_crew where leader_member_id=#{member} and request_id=#{request}
+    </select>
+    <sql id="membership">
+        from play_team_member m
+        join play_team t on t.id=m.team_id and t.owner_type=90 and t.owner_id=-t.leader_member_id
+        join studio_crew c on c.team_id=t.id and c.leader_member_id=t.leader_member_id
+        join play_team_member captain on captain.team_id=t.id and captain.member_id=t.leader_member_id
+            and captain.status=1 and captain.role=1
+        join ums_member u on u.id=m.member_id and u.status=1 and u.del_flag=0
+        join ums_member leader on leader.id=t.leader_member_id and leader.status=1 and leader.del_flag=0
+        where m.member_id=#{member} and m.status=1 and t.status in (0,1) and t.join_mode=1
+            and t.expire_time &gt; #{now}
+    </sql>
+    <select id="currentTeam" resultType="long" useCache="false" flushCache="true">
+        select t.id <include refid="membership"/>
+    </select>
+    <select id="allowed" resultType="boolean" useCache="false" flushCache="true">
+        select exists(select 1 <include refid="membership"/> and t.id=#{team})
+    </select>
+    <select id="lookup" resultType="long" useCache="false">
+        select team_id from studio_crew where join_code=#{code}
+    </select>
+    <select id="leaderCode" resultType="string" useCache="false">
+        select join_code from studio_crew where team_id=#{team} and leader_member_id=#{member}
+    </select>
+    <!-- A hidden inbox entry can still identify the caller's own team for leave. No IM restore or messages. -->
+    <select id="hiddenConversation" resultType="long" useCache="false">
+        select c.id from im_conversation c
+        join im_conversation_member m on m.conversation_id=c.id and m.member_id=#{member} and m.deleted=1
+        where c.type=4 and c.status=0 and c.biz_key=concat('team_', #{team})
+    </select>
+    <insert id="bind">
+        insert into studio_crew(team_id,leader_member_id,request_id,join_code)
+        select id, leader_member_id, #{request}, #{code} from play_team
+        where id=#{team} and owner_type=90 and owner_id=-#{member} and leader_member_id=#{member}
+            and join_mode=1 and status=0
+    </insert>
+</mapper>

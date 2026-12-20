@@ -44,6 +44,7 @@ import com.chengyinhub.business.mapper.ImMessageMapper;
 import com.chengyinhub.business.mapper.ImNotificationIntentMapper;
 import com.chengyinhub.business.mapper.ImPollMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.service.support.StudioCrewService;
 import com.chengyinhub.business.mapper.RoamHangoutMapper;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IClubParticipationGuard;
@@ -93,6 +94,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private ClubMemberMapper clubMemberMapper;
     @Autowired
     private PlayTeamMapper playTeamMapper;
+    @Autowired(required = false)
+    private StudioCrewService studioCrews;
     @Autowired
     private RoamHangoutMapper roamHangoutMapper;
 
@@ -666,7 +669,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     {
         if (teamId == null || teamId <= 0) throw new RuntimeException("队伍不存在");
         PlayTeam team = playTeamMapper.selectPlayTeamByIdForUpdate(teamId);
-        if (team == null || Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
+        if (team == null || !crewPermits(team, requesterId)
+                || Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
                 || Integer.valueOf(PlayTeam.STATUS_ENDED).equals(team.getStatus()))
         {
             throw new RuntimeException("队伍已结束，群聊不可用");
@@ -696,6 +700,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             {
                 if (activeMember != null && activeMember.getMemberId() != null)
                 {
+                    // Only the new player opts into a rehearsal chat. Never unhide another player's inbox.
+                    if (StudioCrewService.isCrew(team) && !requesterId.equals(activeMember.getMemberId())) continue;
                     ensureMember(conversation.getId(), activeMember.getMemberId(),
                             Integer.valueOf(1).equals(activeMember.getRole()) ? 1 : 0);
                 }
@@ -1147,6 +1153,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             throw new ServiceException("已退出群聊，无权操作投票", 403);
         }
+        // Polls retain historical audiences after departure. A short-lived rehearsal never grants that access.
+        if (studioCrews != null && StudioCrewService.isCrew(teamOfBizKey(conversation.getBizKey())))
+            throw new ServiceException("临时试玩队不支持长期投票", 403);
     }
 
     @Override
@@ -1163,6 +1172,11 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         }
     }
 
+    private boolean crewPermits(PlayTeam team, Long memberId)
+    {
+        return !StudioCrewService.isCrew(team) || (studioCrews != null && studioCrews.permits(team, memberId));
+    }
+
     /** 群聊权限以实时俱乐部/队伍关系为真源；IM 成员行只能作为会话索引，不能独立授权。 */
     private boolean hasActiveGroupAccess(ImConversation conversation, Long memberId, boolean forUpdate)
     {
@@ -1176,6 +1190,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             PlayTeam team = forUpdate ? playTeamMapper.selectPlayTeamByIdForUpdate(teamId)
                     : playTeamMapper.selectPlayTeamById(teamId);
             return team != null && memberId != null
+                    && crewPermits(team, memberId)
                     && !Integer.valueOf(PlayTeam.STATUS_ENDED).equals(team.getStatus())
                     && !Integer.valueOf(PlayTeam.STATUS_DISBANDED).equals(team.getStatus())
                     && playTeamMapper.selectActiveMember(teamId, memberId) != null;

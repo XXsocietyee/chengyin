@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 /** Owns self-host activity shell and existing ticket-service coordination; joins the original caller transaction. */
 @Service
 public class TopicSelfHostActivityService {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
     private static final Logger logger = LoggerFactory.getLogger(TopicSelfHostActivityService.class);
     @Autowired
     private CmsTopicMapper cmsTopicMapper;
@@ -39,6 +41,7 @@ public class TopicSelfHostActivityService {
             ensureSelfHostActivityShell(fresh, topicId, memberId, username);
             return;
         }
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectTopic(topicId);
         for (CmsActivity activity : activities) {
             assertSoldActivityTimeLocationUntouched(fresh, activity);
             CmsActivity patch = new CmsActivity();
@@ -59,6 +62,7 @@ public class TopicSelfHostActivityService {
     }
 
     public void ensureSelfHostActivityShell(CmsTopic fresh, Long topicId, Long memberId, String username) {
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectTopic(topicId);
         if (fresh == null) {
             return;
         }

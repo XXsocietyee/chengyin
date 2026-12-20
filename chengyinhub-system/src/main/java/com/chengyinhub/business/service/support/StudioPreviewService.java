@@ -103,8 +103,7 @@ public class StudioPreviewService {
         List<Issue> issues = new ArrayList<>();
         Set<UUID> ids = new HashSet<>();
         Set<String> branches = new HashSet<>();
-        List<Integer> first = new ArrayList<>(), second = new ArrayList<>();
-        int fork = 0;
+        int fork = 0, count = 0;
         for (int i = 0; i < scenes.size(); i++) {
             JsonNode node = scenes.get(i);
             int number = i + 1;
@@ -115,31 +114,56 @@ public class StudioPreviewService {
             }
             String route = node.get("route").textValue();
             if ("fork".equals(node.get("game").textValue())) {
-                if (fork != 0 || !"both".equals(route)) {
-                    issues.add(new Issue(number, "FORK", "只能在共同路线安排一次分支选择"));
+                if (!"both".equals(route) || count >= 4) {
+                    issues.add(new Issue(number, "FORK", "分支选择只能放在共同路线，最多安排四次"));
+                } else if (fork != 0 && branches.size() != 2) {
+                    issues.add(new Issue(number, "FORK", "请先为上一处分支的两条路线各安排至少一个专属场景"));
                 } else {
                     fork = number;
+                    count++;
+                    branches.clear();
                 }
+                continue;
             }
             if (!"both".equals(route)) {
                 if (fork == 0) issues.add(new Issue(number, "EARLY_ROUTE", "请先安排分支选择"));
                 branches.add(route);
             }
-            if (!"second".equals(route)) first.add(number);
-            if (!"first".equals(route)) second.add(number);
         }
         if (fork != 0 && branches.size() != 2) {
             issues.add(new Issue(fork, "EMPTY_ROUTE", "两条分支都需要专属场景"));
         }
         if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of(), List.of(), null);
-        List<Path> paths = fork == 0 ? List.of(new Path("both", List.copyOf(first)))
-                : List.of(new Path("first", List.copyOf(first)), new Path("second", List.copyOf(second)));
-        return new Report(true, List.of(), paths, suggestions(scenes, fork, paths),
+        List<Path> paths = paths(scenes, count);
+        return new Report(true, List.of(), paths, suggestions(scenes, paths),
                 StudioComplexity.describe(scenes, paths));
     }
 
+    // A common scene rejoins both paths without clearing the current choice.
+    // Enumerate earlier choices first, retaining original 1-based scene ordinals.
+    private static List<Path> paths(JsonNode scenes, int forks) {
+        List<Path> paths = new ArrayList<>();
+        for (int mask = 0; mask < (1 << forks); mask++) {
+            List<Integer> visited = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            String selected = "both";
+            for (int i = 0; i < scenes.size(); i++) {
+                JsonNode scene = scenes.get(i);
+                String route = scene.path("route").asText();
+                if ("both".equals(route) || route.equals(selected)) visited.add(i + 1);
+                if ("fork".equals(scene.path("game").asText())) {
+                    int bit = forks - names.size() - 1;
+                    selected = (mask & (1 << bit)) == 0 ? "first" : "second";
+                    names.add(selected);
+                }
+            }
+            paths.add(new Path(names.isEmpty() ? "both" : String.join("/", names), List.copyOf(visited)));
+        }
+        return List.copyOf(paths);
+    }
+
     // Run only after validation. These are editing prompts, never scores or publication gates.
-    private static List<Issue> suggestions(JsonNode scenes, int fork, List<Path> paths) {
+    private static List<Issue> suggestions(JsonNode scenes, List<Path> paths) {
         List<Issue> advice = new ArrayList<>();
         boolean partnerNotice = false;
         for (int i = 0; i < scenes.size(); i++) {
@@ -154,11 +178,15 @@ public class StudioPreviewService {
             if (i == 0 && Set.of("请选择正确答案", "选择正确答案", "点击继续", "开始游戏", "待补充").contains(shortText(prompt))) {
                 advice.add(new Issue(number, "OPENING", "开场只有操作指令或占位文字。请交代玩家是谁、为什么要做第一件事。"));
             }
-            if (number == fork) {
-                int shared = 0;
-                for (JsonNode stage : scenes) if ("both".equals(stage.get("route").textValue())) shared++;
-                int first = paths.getFirst().scenes().size() - shared;
-                int second = paths.getLast().scenes().size() - shared;
+            if ("fork".equals(game)) {
+                int first = 0, second = 0;
+                for (int j = i + 1; j < scenes.size(); j++) {
+                    JsonNode stage = scenes.get(j);
+                    if ("fork".equals(stage.path("game").asText())) break;
+                    String route = stage.path("route").asText();
+                    if ("first".equals(route)) first++;
+                    if ("second".equals(route)) second++;
+                }
                 if (Math.abs(first - second) >= 2 && Math.max(first, second) >= 2 * Math.min(first, second)) {
                     advice.add(new Issue(number, "ROUTE_LENGTH", "两条路线各有 " + first + " 和 " + second
                             + " 个专属场景。请分别试玩计时，确认长短差异符合设计。"));
@@ -299,6 +327,19 @@ public class StudioPreviewService {
         String a = trim(node.get("clueA").textValue()), b = trim(node.get("clueB").textValue());
         return switch (game) {
             case "shake" -> null;
+            case "kit" -> {
+                String issue = StudioKitRules.issue(items, node.path("clueA").asText(), node.path("clueB").asText());
+                if (issue != null) yield new Issue(number, "KIT", issue);
+                String payoff = node.path("payoff").asText();
+                int reserve = switch (items) {
+                    case "branch", "profile" -> 301;
+                    case "coinFlip", "diceRoll", "random" -> 81;
+                    default -> 0;
+                };
+                if (payoff.codePointCount(0, payoff.length()) + reserve > 4096)
+                    yield new Issue(number, "LENGTH", "请为选择带来的后果预留回应字数");
+                yield null;
+            }
             case "scratch" -> trim(items).isEmpty() ? new Issue(number, "SCRATCH", "请填写刮开的内容") : null;
             case "field" -> {
                 if (!StudioCapability.supports("field." + items)) yield new Issue(number, "FIELD", "不支持此场景互动");

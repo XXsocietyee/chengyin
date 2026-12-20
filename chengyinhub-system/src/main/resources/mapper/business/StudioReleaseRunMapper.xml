@@ -18,6 +18,31 @@
         where submission_id = #{submission} and status = 'APPROVED' and listed_at is not null
         on duplicate key update room_id = #{room}
     </insert>
+    <!-- The unique room key alone is insufficient: a duplicate from another version must fail closed. -->
+    <select id="lockedRelease" resultType="string" useCache="false" flushCache="true">
+        select r.submission_id
+        from studio_release_run r
+        where r.room_id = #{room}
+          and exists (select 1 from studio_submission s where s.submission_id = r.submission_id
+                      and s.digest = #{digest} and s.status = 'APPROVED')
+        for update
+    </select>
+    <insert id="restore">
+        insert into studio_release_run (submission_id, room_id, started_at)
+        select submission_id, #{room}, from_unixtime(#{opened} / 1000.0)
+        from studio_submission
+        where submission_id = #{submission} and digest = #{digest} and status = 'APPROVED'
+        on duplicate key update room_id = #{room}
+    </insert>
+    <insert id="passed">
+        insert into studio_release_stage (room_id, scene, passed) values
+        <foreach collection="scenes" item="scene" separator=",">(#{room}, #{scene}, 1)</foreach>
+        on duplicate key update passed = 1
+    </insert>
+    <update id="completeAt">
+        update studio_release_run set completed_at = greatest(started_at, from_unixtime(#{completed} / 1000.0))
+        where submission_id = #{submission} and room_id = #{room} and completed_at is null
+    </update>
     <insert id="stage">
         insert into studio_release_stage (room_id, scene, passed)
         values (#{room}, #{scene}, #{passed})
@@ -26,5 +51,44 @@
     <update id="finish">
         update studio_release_run set completed_at = current_timestamp(3)
         where room_id = #{room} and completed_at is null
+    </update>
+    <!-- Call after lockedRelease + stage. An older receipt must never undo a later attempt,
+         overwrite an elapsed band or erase a voluntarily reported fact. -->
+    <insert id="measures">
+        insert into studio_journey_stage (room_id, scene, errors, elapsed_band) values
+        <foreach collection="rows" item="row" separator=",">
+            (#{room}, #{row.scene}, #{row.errors,jdbcType=INTEGER}, #{row.elapsed,jdbcType=INTEGER})
+        </foreach>
+        on duplicate key update
+            errors = case when errors is null then values(errors)
+                          else greatest(errors, coalesce(values(errors), 0)) end,
+            elapsed_band = coalesce(elapsed_band, values(elapsed_band))
+    </insert>
+    <!-- Player views expose the edition only. Resolve its historical binding server-side
+         without using the current pointer or returning a private invitation identifier. -->
+    <select id="publishedRelease" useCache="false" resultType="string">
+        select r.submission_id from studio_release_run r
+        join studio_submission s on s.submission_id = r.submission_id and s.status = 'APPROVED'
+        join studio_public_change c on c.submission_id = s.submission_id and c.owner_id = s.owner_id
+            and c.digest = s.digest and c.rollout &gt; 0
+        where r.room_id = #{room} and c.work_id = #{work} and c.revision = #{revision} and c.edition_id = #{edition}
+    </select>
+    <sql id="currentObservedStage">
+        studio_journey_stage j
+        join studio_release_stage p on p.room_id = j.room_id and p.scene = j.scene
+        join studio_release_run r on r.room_id = p.room_id
+        join studio_submission s on s.submission_id = r.submission_id
+    </sql>
+    <sql id="scope">
+        s.status = 'APPROVED' and r.submission_id = #{release} and r.room_id = #{room}
+        and r.completed_at is null and p.scene = #{scene} and p.passed = 0
+    </sql>
+    <select id="observedStage" resultType="integer" useCache="false" flushCache="true">
+        select j.scene from <include refid="currentObservedStage"/> where <include refid="scope"/> for update
+    </select>
+    <update id="report">
+        update <include refid="currentObservedStage"/>
+        set j.hint_level = greatest(j.hint_level, #{hint}), j.exit_intent = greatest(j.exit_intent, #{exit})
+        where <include refid="scope"/>
     </update>
 </mapper>

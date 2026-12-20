@@ -83,6 +83,26 @@ public class StudioVaultService {
         String key = key(member);
         if (vaultId == null || projectId == null) throw missing();
         Vault vault = load(redis.opsForValue().get(key), member, vaultId);
+        return copy(vault, projectId, version);
+    }
+
+    static boolean temporaryVersion(int version) { return version > 0 && version <= MAX_VERSIONS; }
+
+    // Read the draft and the old project's tombstone from one owner-bound generation.
+    // Neither checking nor recovering a submission ever opens or extends the vault.
+    Copy readForRevision(Long member, UUID vaultId, UUID projectId, int version,
+                         UUID baseVault, UUID baseProject, int baseVersion) {
+        if (vaultId == null || projectId == null || !temporaryVersion(version)) throw bad();
+        Vault vault = load(redis.opsForValue().get(key(member)), member, vaultId);
+        if (vault.id().equals(baseVault) && baseVersion < MAX_VERSIONS) {
+            Entry prior = vault.projects().get(baseProject);
+            if (prior == null || !prior.head().deleted())
+                throw new ServiceException("原项目仍可继续保存，请从原项目提交新版", 409);
+        }
+        return copy(vault, projectId, version);
+    }
+
+    private Copy copy(Vault vault, UUID projectId, int version) {
         Entry entry = vault.projects().get(projectId);
         if (entry == null || entry.head().deleted() || version < 1 || version > entry.versions().size()) throw missing();
         String source = entry.versions().get(version - 1);

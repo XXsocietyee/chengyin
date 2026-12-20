@@ -70,6 +70,9 @@ class FreezeReuseThemeHttpE2eIT {
     @BeforeAll void loadExistingPermissionFixture() throws Exception {
         GenericGameplayHttpE2eIT.configureRequestSerialization(http, json);
         GenericGameplayHttpE2eIT.assertContentSecurityFixture(context);
+        try (var connection = Objects.requireNonNull(database.getDataSource()).getConnection()) {
+            ItSchema.applyMigrations(connection, "sql/migration_studio_metrics_snapshot.sql");
+        }
         for (String file : new String[]{"sql/migration_p1_rbac_permission_defaults.sql", "sql/migration_m1_permission_full.sql", "sql/migration_p1_rbac_permission_defaults.sql"})
             for (String statement : ItSchema.splitStatements(new String(Files.readAllBytes(Paths.get(file)), StandardCharsets.UTF_8))) {
                 String sql = statement.replaceAll("(?m)^\\s*--.*$", "").trim();
@@ -217,8 +220,15 @@ class FreezeReuseThemeHttpE2eIT {
         assertEquals(topicId, published);
         String metrics = publisher + "metrics?topicId=" + published;
         JsonNode totals = success(get(metrics, author));
-        assertEquals(6, totals.path("participantCount").asInt(-1));
-        assertEquals(0, totals.path("ratingCount").asInt(-1));
+        var exact = context.getBean(com.chengyinhub.business.mapper.PublisherInsightsMapper.class)
+                .totals(authorId, published);
+        assertEquals(6, exact.participantCount());
+        assertEquals(0, exact.ratingCount());
+        assertFalse(totals.has("participantCount"));
+        assertFalse(totals.has("ratingCount"));
+        assertEquals(4, totals.path("weeks").size());
+        assertEquals("NONE", totals.path("weeks").get(0).path("reviewers").asText());
+        assertEquals(totals, success(get(metrics, author)));
         JsonNode denied = get(metrics, team.captain);
         assertEquals(404, denied.path("code").asInt());
         assertFalse(denied.hasNonNull("data"));

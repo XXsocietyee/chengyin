@@ -34,6 +34,18 @@ public class ApiStudioSubmissionController extends BaseController {
                 body.version(), body.requestId()));
     }
 
+    @GetMapping("/copy")
+    @RateLimiter(time = 60, count = 12, limitType = LimitType.MEMBER)
+    public AjaxResult copy(@RequestParam UUID submissionId, HttpServletResponse response) {
+        return call(response, member -> submissions.copy(member, submissionId));
+    }
+
+    @PostMapping(path = "/revise", consumes = "application/json")
+    @RateLimiter(time = 60, count = 8, limitType = LimitType.MEMBER)
+    public AjaxResult revise(@RequestBody StudioSubmissionService.Revise body, HttpServletResponse response) {
+        return call(response, member -> submissions.revise(member, body));
+    }
+
     @GetMapping("/history")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult history(@RequestParam(required = false) Long beforeId, HttpServletResponse response) {

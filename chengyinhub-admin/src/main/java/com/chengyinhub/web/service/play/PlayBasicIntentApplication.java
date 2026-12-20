@@ -1,5 +1,6 @@
 package com.chengyinhub.web.service.play;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -25,6 +26,9 @@ import org.springframework.stereotype.Service;
 /** Original basic-command identity, authorization, locking and atomic terminal receipts. */
 @Service
 public class PlayBasicIntentApplication {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
 
     @Autowired
     private ICmsActivityService cmsActivityService;
@@ -58,6 +62,10 @@ public class PlayBasicIntentApplication {
             CmsTopicNode node = cmsTopicNodeService.selectCmsTopicNodeById(scope.nodeId);
             if (node == null || node.getTopicId() == null) { scope.denied = PlayCommandErrorContract.rejected("节点不存在", PlayCommandErrorContract.NODE_NOT_FOUND); return scope; }
             scope.topicId = node.getTopicId();
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(scope.topicId, scope.activityId, scope.nodeId)) {
+                scope.denied = PlayCommandErrorContract.rejected("节点不存在", PlayCommandErrorContract.INTENT_SCOPE_DENIED);
+                return scope;
+            }
             if (scope.activityId > 0) {
                 CmsActivity activity = cmsActivityService.selectCmsActivityById(scope.activityId);
                 if (activity == null || !scope.topicId.equals(activity.getTopicId())) { scope.denied = PlayCommandErrorContract.rejected("该节点不属于本次活动", PlayCommandErrorContract.INTENT_SCOPE_DENIED); return scope; }

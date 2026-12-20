@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.domain.CmsTopicNode;
 import com.chengyinhub.business.mapper.GameSessionRuntimeMapper;
 import com.chengyinhub.business.service.IChapterMerchantNodeService;
@@ -21,6 +22,9 @@ import java.util.concurrent.TimeUnit;
 /** 游戏打卡一次性码：签名保真 + Redis 消费一次 + 短 TTL。 */
 @Service
 public class PlayCheckinCodeServiceImpl implements IPlayCheckinCodeService {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
 
     private static final Logger logger = LoggerFactory.getLogger(PlayCheckinCodeServiceImpl.class);
 
@@ -53,6 +57,7 @@ public class PlayCheckinCodeServiceImpl implements IPlayCheckinCodeService {
     @Override
     public Issued issue(Long merchantMemberId, Long nodeId) {
         CmsTopicNode node = resolveIssuableNode(merchantMemberId, nodeId);
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectCheckinNode(node.getTopicId(), node.getId());
         String code = VerifyDynCodeUtil.issue(node.getId(), TYPE, System.currentTimeMillis(),
                 TTL_MS, ThreadLocalRandom.current().nextLong(), dynSecret);
         redis.setCacheObject(LIVE_KEY_PREFIX + node.getId(), code, TTL_SECONDS, TimeUnit.SECONDS);

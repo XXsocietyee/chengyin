@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.time.Duration;
+import java.time.Instant;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,6 +48,7 @@ public class StudioChannelService {
     private final IImService channels;
     private final StringRedisTemplate redis;
     private final StudioReleaseRunMapper runs;
+    private final StudioReleaseJournal journal;
     private final StudioSiteBindingService sites;
     private StudioStationCompiler compiler;
 
@@ -60,6 +62,7 @@ public class StudioChannelService {
                                 StudioSiteBindingService sites) {
         this.sites = sites;
         this.runs = runs;
+        this.journal = new StudioReleaseJournal(redis, runs);
         this.previews = previews;
         this.teams = teams;
         this.channels = channels;
@@ -72,12 +75,15 @@ public class StudioChannelService {
     record SignalEvidence(long sender, String kind, int scene, long sentAt) {}
     public record Peer(int slot, String role) {}
     public record Interaction(String id, int fromSlot, int toSlot, String kind, int scene) {}
+    record PublicEdition(String workId, int revision, String editionId, long topicId, long activityId, List<Long> nodes) {}
+    public record Reference(String workId, int revision, long topicId, long activityId, Long nodeId) {}
     public record View(String roomId, int revision, int scene, String game, String prompt, List<String> options,
                        String clue, boolean waiting, boolean finished, String feedback, String field,
                        String directorA, String directorB, int mySlot, List<Peer> peers,
                        List<Interaction> signals, int remainingSignals, String releaseId,
                        StudioStationCompiler.Pack stationPack, List<Integer> mutedSlots, int muteRevision,
-                       StudioSiteBindingService.PublicVisit visit) {}
+                       StudioSiteBindingService.PublicVisit visit, String lastAnswerRequestId,
+                       StudioKitRules.Board kit, Reference publication, String style) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -88,6 +94,7 @@ public class StudioChannelService {
         if (teamId == null || teamId <= 0) throw unavailable();
         PlayTeam team = lock ? teams.selectPlayTeamByIdForUpdate(teamId) : teams.selectPlayTeamById(teamId);
         if (team == null || !teamId.equals(team.getId()) || team.getLeaderMemberId() == null
+                || (StudioCrewService.isCrew(team) && !StudioCrewService.live(team))
                 || team.getStatus() == null || team.getStatus() < PlayTeam.STATUS_RECRUITING
                 || team.getStatus() > PlayTeam.STATUS_STARTED
                 || !Boolean.TRUE.equals(channels.readTeamChannel(member, teamId).get("exists"))) throw unavailable();
@@ -96,11 +103,53 @@ public class StudioChannelService {
 
     @Transactional(rollbackFor = Exception.class)
     public View start(Long member, Long teamId, UUID requestId, byte[] bytes) {
-        return startRelease(member, teamId, requestId, bytes, null);
+        return startRelease(member, teamId, requestId, bytes, null, null);
+    }
+
+    boolean signingEnabled() { return compiler != null; }
+
+    // A public edition must never give the reader the private submission/invite identifier.
+    static String playerRelease(JsonNode room) {
+        return room.has("publicEdition") ? room.at("/publicEdition/editionId").textValue() : room.path("release").textValue();
+    }
+
+    static Reference reference(JsonNode room) {
+        if (!room.has("publicEdition")) return null;
+        var p = room.path("publicEdition");
+        int index = room.path("index").asInt();
+        var nodes = p.path("nodes");
+        if (nodes.size() != room.at("/story/scenes").size() || index < 0 || index > nodes.size()) throw conflict();
+        return new Reference(p.path("workId").asText(), p.path("revision").asInt(), p.path("topicId").asLong(),
+                p.path("activityId").asLong(), index == nodes.size() ? null : nodes.path(index).longValue());
+    }
+
+    View resumePublic(Long member, Long teamId, UUID request, UUID workId, int revision) {
+        PlayTeam team = requireAccess(member, teamId, false);
+        if (!member.equals(team.getLeaderMemberId())) throw unavailable();
+        String raw = redis.opsForValue().get(key(teamId));
+        if (raw == null) return null;
+        ObjectNode room = read(raw);
+        if (!request.toString().equals(room.path("start").asText())) return null;
+        var ref = reference(room);
+        if (ref == null || !workId.toString().equals(ref.workId()) || revision != ref.revision()) throw conflict();
+        verifyRoster(member, room, team);
+        if (canOpenReplacement(room, team, activePlayers(teamId))) throw unavailable();
+        journal.recoverRoom(room);
+        return project(room, member);
+    }
+
+    View startPublic(Long member, Long teamId, UUID requestId, byte[] bytes, UUID release, PublicEdition edition) {
+        if (release == null || edition == null || compiler == null) throw unavailable();
+        return open(member, teamId, requestId, bytes, release, null, edition);
     }
 
     // The release path is called from StudioReleaseService under the locked publication row.
-    View startRelease(Long member, Long teamId, UUID requestId, byte[] bytes, UUID release) {
+    View startRelease(Long member, Long teamId, UUID requestId, byte[] bytes, UUID release, UUID invite) {
+        return open(member, teamId, requestId, bytes, release, invite, null);
+    }
+
+    private View open(Long member, Long teamId, UUID requestId, byte[] bytes, UUID release, UUID invite,
+                      PublicEdition edition) {
         String source = release == null ? "" : release.toString();
         if (requestId == null || !previews.inspect(bytes).playable()) throw new ServiceException("请先检查剧本", 400);
         PlayTeam team = requireAccess(member, teamId, true);
@@ -118,12 +167,15 @@ public class StudioChannelService {
             if (!replace) verifyRoster(member, last, team);
             boolean replay = requestId.toString().equals(last.path("start").asText());
             if (replay) {
-                if (replace) throw conflict();
-                if (!story.equals(last.get("story")) || !source.equals(last.path("release").asText(""))) throw conflict();
-                if (release != null) {
-                    runs.opened(source, last.path("roomId").asText());
-                    reconcileJourney(last);
-                }
+                if (replace || (edition != null) != last.has("publicEdition")
+                        || (invite != null && !last.has("invite"))
+                        || (edition != null && !edition.equals(JSON.convertValue(last.path("publicEdition"), PublicEdition.class)))) throw conflict();
+                // A default invite may have moved. Replay the original board, never the new target.
+                if (invite != null && last.has("invite")) {
+                    if (!invite.toString().equals(last.path("invite").asText())) throw conflict();
+                } else if (!story.equals(last.get("story")) || !source.equals(last.path("release").asText("")))
+                    throw conflict();
+                if (last.has("release")) journal.recoverRoom(last);
                 return project(last, member);
             }
             if ((!replace && !finished(last)) || last.path("starts").has(requestId.toString())) throw conflict();
@@ -138,6 +190,9 @@ public class StudioChannelService {
                 .put("roomId", UUID.randomUUID().toString()).put("index", 0).put("revision", 0).put("route", "both");
         if (release != null) {
             room.put("release", source);
+            if (edition != null) room.set("publicEdition", JSON.valueToTree(edition));
+            room.put("openedAt", System.currentTimeMillis());
+            if (invite != null) room.put("invite", invite.toString());
             room.put("digest", CanonicalDigest.sha256Hex(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)));
             if (compiler != null) {
                 Long approved = runs.approvedId(source, room.path("digest").asText());
@@ -145,20 +200,44 @@ public class StudioChannelService {
                 room.put("approvedId", approved);
             }
             runs.opened(source, room.path("roomId").asText());
+            journal.bind(source, room.path("roomId").asText(), room.path("digest").asText());
             runs.stage(room.path("roomId").asText(), 1, false);
         }
         room.set("story", story);
         room.set("players", JSON.valueToTree(players));
         room.putObject("receipts");
         prepareBoard(room);
-        if (old == null) {
+        View view = project(room, member);
+        if (release != null) {
+            journal.write(key, old, room, true);
+        } else if (old == null) {
             if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key, room.toString(), TTL))) throw conflict();
         } else {
             save(key, old, room);
         }
+        return view;
+    }
+
+    // A delisted code cannot open a room. A lost response can still be retrieved by
+    // the existing captain with this exact request, roster, room and invitation.
+    View resumeRelease(Long member, Long teamId, UUID request, UUID release, UUID invite) {
+        PlayTeam team = requireAccess(member, teamId, true);
+        if (!member.equals(team.getLeaderMemberId())) throw unavailable();
+        ObjectNode room = read(redis.opsForValue().get(key(teamId)));
+        verifyRoster(member, room, team);
+        if (room.has("publicEdition") || !room.has("release") || !request.toString().equals(room.path("start").asText())
+                || (invite != null ? !invite.toString().equals(room.path("invite").asText())
+                        : release == null || !release.toString().equals(room.path("release").asText()))) throw unavailable();
+        List<Long> players = activePlayers(teamId);
+        if (!players.contains(member) || canOpenReplacement(room, team, players)) throw unavailable();
+        journal.recoverRoom(room);
         return project(room, member);
     }
 
+    boolean recoverVersion(String release) { return journal.recoverVersion(release); }
+    void settleForSeal(String release) { journal.settleForSeal(release); }
+
+    @Transactional(rollbackFor = Exception.class)
     public View state(Long member, Long teamId) {
         PlayTeam team = requireAccess(member, teamId, false);
         ObjectNode room = read(redis.opsForValue().get(key(teamId)));
@@ -167,6 +246,7 @@ public class StudioChannelService {
         // This read never mutates the old room. A returning original partner can still resume it.
         if (member.equals(team.getLeaderMemberId()) && "partners".equals(stage(room).path("game").asText())
                 && canOpenReplacement(room, team, activePlayers(teamId))) throw unavailable();
+        if (room.has("release")) journal.recoverRoom(room);
         return project(room, member);
     }
 
@@ -185,7 +265,7 @@ public class StudioChannelService {
         ObjectNode receipts = (ObjectNode)room.path("receipts");
         if (receipts.has(id)) {
             if (!digest.equals(receipts.path(id).asText())) throw conflict();
-            if (room.has("release")) reconcileJourney(room);
+            if (room.has("release")) journal.recoverRoom(room);
             return project(room, member);
         }
         if (input.revision() != room.path("revision").asInt() || finished(room)) throw conflict();
@@ -198,29 +278,31 @@ public class StudioChannelService {
                 room.remove("partner");
         }
         int index = room.path("index").asInt();
-        apply(room, stage, member, input.answer());
+        if (room.has("release")) journal.recoverRoom(room);
+        StudioJourneyFacts.checkRetry(room, id, digest);
+        try {
+            apply(room, stage, member, input.answer());
+        } catch (ServiceException wrong) {
+            if (room.has("release") && Integer.valueOf(422).equals(wrong.getCode()))
+                journal.rejected(key, old, read(old), id, digest, input.answer());
+            throw wrong;
+        }
         receipts.put(id, digest);
+        room.withObject("/lastAnswers").put(member.toString(), input.requestId().toString());
         room.put("revision", input.revision() + 1);
+        View view = project(room, member);
         if (room.has("release") && room.path("index").asInt() != index) {
             String idRoom = input.roomId().toString();
+            StudioJourneyFacts.advanced(room, index, System.currentTimeMillis());
+            journal.bind(room.path("release").asText(), idRoom, room.path("digest").asText());
             runs.stage(idRoom, index + 1, true);
             if (finished(room)) runs.finish(idRoom);
             else runs.stage(idRoom, room.path("index").asInt() + 1, false);
+            journal.write(key, old, room, false);
+        } else {
+            save(key, old, room);
         }
-        save(key, old, room);
-        return project(room, member);
-    }
-
-    // Retry after an ambiguous DB acknowledgement. A fork can only be chosen once.
-    private void reconcileJourney(ObjectNode room) {
-        String id = room.path("roomId").asText();
-        int current = room.path("index").asInt();
-        for (int i = 0; i < current; i++) {
-            String route = room.path("story").path("scenes").path(i).path("route").asText();
-            if ("both".equals(route) || room.path("route").asText().equals(route)) runs.stage(id, i + 1, true);
-        }
-        if (finished(room)) runs.finish(id);
-        else runs.stage(id, current + 1, false);
+        return view;
     }
 
     // A signal stays inside this rehearsal. Never publish it to the group IM history,
@@ -380,7 +462,13 @@ public class StudioChannelService {
         answer = Normalizer.normalize(answer, Normalizer.Form.NFC);
         String game = stage.path("game").asText();
         List<String> options = choices(stage);
+        String feedback = stage.path("payoff").asText();
         boolean valid = switch (game) {
+            case "kit" -> {
+                String consequence = solveKit(room, stage, answer);
+                if (!consequence.isEmpty()) feedback += "\n" + consequence;
+                yield true;
+            }
             case "quiz", "find", "partners" -> options.get(0).equals(answer);
             case "order" -> String.join("\n", options).equals(answer);
             case "fork" -> options.contains(answer);
@@ -401,8 +489,16 @@ public class StudioChannelService {
             if (roleA(room, member) == roleA(room, Long.valueOf(room.path("partner").asText()))) throw conflict();
             room.remove("partner");
         }
-        if ("fork".equals(game)) room.put("route", options.indexOf(answer) == 0 ? "first" : "second");
-        room.put("feedback", stage.path("payoff").asText());
+        if ("fork".equals(game)) {
+            String choice = options.indexOf(answer) == 0 ? "first" : "second";
+            var history = room.withArray("forkChoices");
+            if (history.isEmpty() && !"both".equals(room.path("route").asText("both")))
+                history.add(room.path("route").asText());
+            if (history.size() >= 4) throw conflict();
+            history.add(choice);
+            room.put("route", choice);
+        }
+        room.put("feedback", feedback);
         do {
             room.put("index", room.path("index").asInt() + 1);
         } while (!finished(room) && !"both".equals(stage(room).path("route").asText())
@@ -410,11 +506,58 @@ public class StudioChannelService {
         prepareBoard(room);
     }
 
+    private static StudioKitRules.Board kitBoard(ObjectNode room) {
+        if (!room.hasNonNull("kit")) throw conflict();
+        try {
+            return JSON.treeToValue(room.get("kit"), StudioKitRules.Board.class);
+        } catch (IOException malformed) {
+            throw conflict();
+        }
+    }
+
+    // The client supplies only its choices and a nonce. Never reconstruct a board from the answer.
+    private static String solveKit(ObjectNode room, JsonNode stage, String answer) {
+        if (!answer.startsWith("kit1:")) throw new ServiceException("互动格式错误", 400);
+        var board = kitBoard(room);
+        JsonNode payload;
+        try {
+            payload = JSON.reader().with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                    .with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+                    .readTree(answer.substring(5));
+        } catch (IOException malformed) {
+            throw new ServiceException("互动格式错误", 400);
+        }
+        if (payload == null || !payload.isObject() || payload.size() != 2 || !payload.path("challengeId").isTextual()
+                || !payload.path("values").isArray() || payload.path("values").isEmpty()
+                || payload.path("values").size() > 16)
+            throw new ServiceException("互动格式错误", 400);
+        if (!board.challengeId().toString().equalsIgnoreCase(payload.path("challengeId").textValue())
+                || !board.kind().equals(stage.path("items").asText())) throw conflict();
+        List<String> values = new ArrayList<>();
+        for (var value : payload.path("values")) {
+            if (!value.isTextual() || value.textValue().isBlank() || value.textValue().codePoints().count() > 80
+                    || value.textValue().codePoints().anyMatch(c -> Character.isISOControl(c)
+                    || Character.getType(c) == Character.SURROGATE)) throw new ServiceException("互动格式错误", 400);
+            values.add(value.textValue());
+        }
+        String b = stage.path("clueB").asText();
+        if (!StudioKitRules.accepts(board, stage.path("clueA").asText(), b, values, Instant.now()))
+            throw new ServiceException("再核对一下线索", 422);
+        return StudioKitRules.consequence(board, b, values);
+    }
+
     // Shuffle once per scene. Both roles, retries and refreshes see the same card positions.
     private static void prepareBoard(ObjectNode room) {
         room.remove("board");
+        room.remove("kit");
         JsonNode scene = stage(room);
         String game = scene.path("game").asText();
+        if ("kit".equals(game)) {
+            room.set("kit", JSON.valueToTree(StudioKitRules.open(scene.path("items").asText(),
+                    scene.path("clueA").asText(), scene.path("clueB").asText(), scene.path("prompt").asText(),
+                    UUID.randomUUID(), Instant.now())));
+            return;
+        }
         if (!List.of("quiz", "find", "order", "partners", "fork").contains(game)) return;
         List<String> values = choices(scene);
         List<String> board = new ArrayList<>(values);
@@ -469,6 +612,38 @@ public class StudioChannelService {
         return new Roster(mine, List.copyOf(peers), waiting);
     }
 
+    // Reuse this room’s immutable seats without projecting its story, player IDs or private answers.
+    StudioCompanionService.Actor companionActor(Long member, Long teamId, UUID roomId, Integer slot) {
+        PlayTeam team = requireAccess(member, teamId, true);
+        ObjectNode room = read(redis.opsForValue().get(key(teamId)));
+        verifyRoster(member, room, team);
+        if (roomId == null || !roomId.toString().equals(room.path("roomId").asText())) throw conflict();
+        JsonNode players = room.path("players");
+        if (slot == null || slot < 1 || slot > players.size()) throw unavailable();
+        long other = players.path(slot - 1).asLong();
+        int mine = 0;
+        for (int i = 0; i < players.size(); i++) if (players.path(i).asLong() == member) mine = i + 1;
+        if (mine == 0 || other <= 0 || other == member || muted(room, mine, slot) || muted(room, slot, mine)
+                || !Boolean.TRUE.equals(channels.readTeamChannel(other, teamId).get("exists"))
+                || channels.isBlockedBetween(member, other)) throw unavailable();
+
+        // A reactivated membership uses the same row id, but a new update_time.
+        int low = Math.min(mine, slot), high = Math.max(mine, slot);
+        String left = null, right = null;
+        for (PlayTeamMember active : teams.selectActiveMembers(teamId)) {
+            if (!teamId.equals(active.getTeamId()) || !Integer.valueOf(PlayTeamMember.STATUS_JOINED).equals(active.getStatus())
+                    || active.getMemberId() == null || active.getId() == null || active.getUpdateTime() == null) continue;
+            String version = active.getId() + ":" + active.getUpdateTime().getTime();
+            if (active.getMemberId() == players.path(low - 1).asLong()) left = version;
+            if (active.getMemberId() == players.path(high - 1).asLong()) right = version;
+        }
+        if (left == null || right == null) throw unavailable();
+        int a = room.path("mutes").path(String.valueOf(low)).path("revision").asInt();
+        int b = room.path("mutes").path(String.valueOf(high)).path("revision").asInt();
+        String scope = CanonicalDigest.sha256Hex(roomId + ":" + low + ":" + high + ":" + left + ":" + right + ":" + a + ":" + b);
+        return new StudioCompanionService.Actor(key(teamId), mine, roleA(room, other) ? "A" : "B", scope, a, b);
+    }
+
     private static int remainingSignals(ObjectNode room, int slot) {
         int remaining = SIGNALS_PER_PLAYER;
         for (JsonNode event : room.path("signals")) {
@@ -496,11 +671,12 @@ public class StudioChannelService {
     }
 
     private View project(ObjectNode room, Long member, Roster roster) {
+        if (room.has("publicEdition") && compiler == null) throw unavailable();
         JsonNode s = stage(room);
         String game = s.path("game").asText();
         List<String> options = new ArrayList<>();
         // Rooms that predate board persistence remain playable until their existing TTL expires.
-        if (!room.has("board")) prepareBoard(room);
+        if (!room.has("board") && !"kit".equals(game)) prepareBoard(room);
         for (JsonNode item : room.path("board")) options.add(item.asText());
         String field = "field".equals(game) ? s.path("items").asText() : "";
         boolean director = "director".equals(field);
@@ -525,8 +701,10 @@ public class StudioChannelService {
                 options, clue, roster.waiting(), finished(room), room.path("feedback").asText(),
                 field, director ? s.path("clueA").asText() : "", director ? s.path("clueB").asText() : "",
                 roster.mySlot(), roster.peers(), visibleSignals(room, roster), remainingSignals(room, roster.mySlot()),
-                room.path("release").textValue(), compiler == null || !room.has("release") ? null : compiler.issue(room),
+                playerRelease(room), compiler == null || !room.has("release") ? null : compiler.issue(room),
                 roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
-                room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit);
+                room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
+                room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,
+                reference(room), room.path("story").path("style").asText());
     }
 }

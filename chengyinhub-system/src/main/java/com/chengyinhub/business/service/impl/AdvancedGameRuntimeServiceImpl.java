@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.domain.CmsMemberTemplate;
 import com.chengyinhub.business.domain.CmsRegistration;
@@ -105,6 +106,9 @@ import static com.chengyinhub.business.service.impl.AdvancedActionJudgement.valu
 /** 计时、随机、分支、排行与多人轮次都收口在这一深模块。 */
 @Service
 public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeService {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     /** 礼品对可玩资格的影响（只读自玩域）；缺失即启动失败，不让礼品行退化成可玩。 */
     @org.springframework.beans.factory.annotation.Autowired
     private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
@@ -1603,6 +1607,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     private GameInput requireInput(Long memberId, Long activityId, Long topicId, Long nodeId,boolean newUse) {
         if (memberId == null || memberId <= 0 || topicId == null || topicId <= 0
                 || nodeId == null || nodeId <= 0) throw new IllegalArgumentException("参数有误");
+        if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(topicId, activityId, nodeId))
+            throw new IllegalArgumentException("节点不属于该主题");
         CmsTopicNode node = nodeMapper.selectCmsTopicNodeById(nodeId);
         if (node == null || !topicId.equals(node.getTopicId())) throw new IllegalArgumentException("节点不属于该主题");
         long actId = activityId == null ? 0L : activityId;

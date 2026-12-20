@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
@@ -96,6 +97,36 @@ class StudioLoginHttpIT {
         assertFalse(page.path("hasMore").asBoolean(true));
         request(HttpMethod.GET, publisher + "metrics?topicId=9223372036854775807", owner, null, null, 404);
 
+        String directory = "/api/studio/directory/";
+        request(HttpMethod.GET, "/api/studio/catalog", null, null, null, 401);
+        var catalog = request(HttpMethod.GET, "/api/studio/catalog", owner, null, null, 200).path("data");
+        assertEquals(58, catalog.size());
+        var keys = new java.util.HashSet<String>();
+        for (var item : catalog) {
+            assertTrue(keys.add(item.path("key").textValue()));
+            assertEquals(1, item.path("version").asInt());
+        }
+        assertEquals(42, keys.stream().filter(k -> k.startsWith("kit.")).count());
+        request(HttpMethod.GET, publisher + "status", null, null, null, 401);
+        JsonNode grant = request(HttpMethod.GET, publisher + "status", owner, null, null, 200).path("data");
+        assertEquals("NONE", grant.path("status").asText());
+        assertFalse(grant.path("identityRegistered").asBoolean(true));
+        byte[] apply = JSON.writeValueAsBytes(java.util.Map.of("requestId", UUID.randomUUID(),
+                "accepted", true, "expectedGrantId", 0));
+        request(HttpMethod.POST, publisher + "apply", owner, MediaType.APPLICATION_JSON, apply, 403);
+        assertEquals(grant, request(HttpMethod.GET, publisher + "status", owner, null, null, 200).path("data"));
+        request(HttpMethod.GET, directory + "list?region=CN", null, null, null, 401);
+        request(HttpMethod.GET, directory + "list?region=invalid", owner, null, null, 400);
+        for (var sample : List.of("studio-lowtide", "studio-wintergarden")) {
+            try (var stream = getClass().getResourceAsStream("/fixtures/" + sample + ".json")) {
+                assertNotNull(stream);
+                var inspected = request(HttpMethod.POST, PREVIEW, owner, DOCUMENT, stream.readAllBytes(), 200).path("data");
+                assertTrue(inspected.path("playable").asBoolean(), sample);
+                assertEquals(4, inspected.path("paths").size());
+                assertEquals(24, inspected.path("complexity").path("scenes").asInt());
+                assertEquals(20, inspected.path("paths").get(0).path("scenes").size());
+            }
+        }
         UUID mine = openEmpty(owner);
         UUID theirs = openEmpty(other);
         assertFalse(mine.equals(theirs));
@@ -103,6 +134,7 @@ class StudioLoginHttpIT {
         String key = "?vaultId=" + mine + "&projectId=" + project;
         String write = VAULT + "save" + key + "&expectedRevision=0&requestId=" + UUID.randomUUID();
         JsonNode saved = request(HttpMethod.POST, write, owner, DOCUMENT, document, 200).path("data");
+        long canWrite = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(3100);
         assertEquals(1, saved.path("revision").asInt());
         assertEquals(1, saved.path("currentVersion").asInt());
         assertTrue(project.toString().equalsIgnoreCase(saved.path("projectId").asText()));
@@ -128,6 +160,11 @@ class StudioLoginHttpIT {
         JsonNode pending = request(HttpMethod.POST, review + "submit", owner, MediaType.APPLICATION_JSON, submit, 200).path("data");
         UUID submission = UUID.fromString(pending.path("submissionId").asText());
         assertEquals("PENDING", pending.path("status").asText());
+        for (String actor : List.of(owner, other)) {
+            request(HttpMethod.GET, directory + "status?submissionId=" + submission, actor, null, null, 404);
+            request(HttpMethod.GET, directory + "history?submissionId=" + submission, actor, null, null, 404);
+            request(HttpMethod.GET, "/api/studio/public-review/status?submissionId=" + submission, actor, null, null, 404);
+        }
         assertEquals(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(document)),
                 pending.path("digest").asText());
         assertFalse(pending.has("document") || pending.has("ownerId"));
@@ -157,12 +194,187 @@ class StudioLoginHttpIT {
             assertEquals("WITHDRAWN", result.path("status").asText());
         }
         assertEquals("WITHDRAWN", request(HttpMethod.GET, status, owner, null, null, 200).at("/data/status").asText());
+        String manuscript = review + "copy?submissionId=" + submission;
+        request(HttpMethod.GET, manuscript, null, null, null, 401);
+        request(HttpMethod.GET, manuscript, other, null, null, 404);
+        var original = get(manuscript, owner);
+        assertTrue(original.path("document").asText().equals(new String(document, StandardCharsets.UTF_8)));
+        assertEquals(pending.path("digest"), original.path("digest"));
+        assertFalse(original.has("reviewerId") || original.has("ownerId"));
+        request(HttpMethod.GET, "/api/studio/trial/status?submissionId=" + submission, owner, null, null, 403);
+        byte[] revision;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio-wintergarden.json")) {
+            assertNotNull(stream);
+            revision = stream.readAllBytes();
+        }
+        UUID newProject = UUID.randomUUID();
+        String save = VAULT + "save?vaultId=" + mine + "&projectId=" + newProject + "&expectedRevision=0&requestId=" + UUID.randomUUID();
+        // Respect the actual vault cooldown. Do not change its clock or clear any counter.
+        java.util.concurrent.TimeUnit.NANOSECONDS.sleep(Math.max(0, canWrite - System.nanoTime()));
+        request(HttpMethod.POST, save, owner, DOCUMENT, revision, 200);
+        String newDigest = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(revision));
+        var next = Map.of("baseId", submission, "baseDigest", original.path("digest").asText(), "vaultId", mine,
+                "projectId", newProject, "version", 1, "digest", newDigest, "requestId", UUID.randomUUID());
+        post(review + "revise", other, next, 404);
+        var updated = post(review + "revise", owner, next, 200);
+        assertEquals("PENDING", updated.path("status").asText());
+        assertEquals(2, updated.path("version").asInt());
+        assertEquals(newDigest, updated.path("digest").asText());
+        assertEquals(updated, post(review + "revise", owner, next, 200));
+        assertEquals(updated, get(review + "status" + key + "&version=2", owner));
+        assertEquals("WITHDRAWN", get(status, owner).path("status").asText());
+        var stale = new java.util.HashMap<String, Object>(next);
+        stale.put("requestId", UUID.randomUUID());
+        post(review + "revise", owner, stale, 409);
+    }
+
+    @Autowired private org.springframework.context.ApplicationContext projectionContext;
+
+    @Test void approvedInputComponentCreatesPrivateCmsProjectionAndRollsBack() throws IOException {
+        JsonNode author = login("10000000009");
+        byte[] document;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio-platform.json")) {
+            assertNotNull(stream);
+            document = stream.readAllBytes();
+        }
+        JsonNode report = request(HttpMethod.POST, PREVIEW, author.path("token").asText(),
+                DOCUMENT, document, 200).path("data");
+        assertTrue(report.path("playable").asBoolean());
+        StudioCmsProjectionProbe.verify(projectionContext, author.path("data").path("id").asLong(), document);
     }
 
     private UUID openEmpty(String token) throws IOException {
         JsonNode index = request(HttpMethod.POST, VAULT + "open", token, null, null, 200).path("data");
         assertTrue(index.path("projects").isArray() && index.path("projects").isEmpty());
         return UUID.fromString(index.path("vaultId").asText());
+    }
+
+    @Test void twoAccountsJoinFreeTrialCooperateAndLoseAccessOnExit() throws Exception {
+        String crew = "/api/studio/crew/";
+        String channel = "/api/studio/channel/";
+        String captain = login("10000000003").path("token").asText();
+        String partner = login("10000000004").path("token").asText();
+        var creation = Map.of("requestId", UUID.randomUUID());
+        post(crew + "create", null, creation, 401);
+        JsonNode issued = post(crew + "create", captain, creation, 200);
+        long team = issued.path("teamId").asLong(), conversation = issued.path("conversationId").asLong();
+        assertTrue(team > 0 && conversation > 0 && issued.path("leader").asBoolean());
+        assertEquals(team, post(crew + "create", captain, creation, 200).path("teamId").asLong());
+        assertEquals(team, get(crew + "status?teamId=0", captain).path("teamId").asLong());
+        String status = crew + "status?teamId=" + team;
+        request(HttpMethod.GET, status, partner, null, null, 404);
+        var invite = Map.of("code", issued.path("code").asText());
+        assertTrue(invite.get("code").matches("[2-9A-HJ-NP-Z]{10}"));
+        var joined = post(crew + "join", partner, invite, 200);
+        assertEquals(team, joined.path("teamId").asLong());
+        assertEquals(conversation, joined.path("conversationId").asLong());
+        assertFalse(joined.path("leader").asBoolean(true));
+        assertFalse(joined.hasNonNull("code"));
+        assertEquals(2, get(status, captain).path("count").asInt());
+        assertEquals(2, post(crew + "join", partner, invite, 200).path("count").asInt());
+
+        // Short rehearsal using two original scenes from the same import users receive.
+        JsonNode source;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio-lowtide.json")) {
+            assertNotNull(stream);
+            source = JSON.readTree(stream);
+        }
+        var story = (com.fasterxml.jackson.databind.node.ObjectNode) source.path("story");
+        var kit = story.path("scenes").get(0);
+        var puzzle = story.path("scenes").get(5);
+        story.putArray("scenes").add(kit).add(puzzle);
+        String start = channel + "start?teamId=" + team + "&requestId=" + UUID.randomUUID();
+        String state = channel + "state?teamId=" + team;
+        byte[] document = JSON.writeValueAsBytes(source);
+        request(HttpMethod.POST, start, partner, DOCUMENT, document, 404);
+        var opened = request(HttpMethod.POST, start, captain, DOCUMENT, document, 200).path("data");
+        var room = UUID.fromString(opened.path("roomId").asText());
+        var leaderView = get(state, captain);
+        var peerView = get(state, partner);
+        assertEquals(room.toString(), peerView.path("roomId").asText());
+        assertEquals("paper", peerView.path("style").asText());
+        assertEquals(leaderView.path("style"), peerView.path("style"));
+        int a = leaderView.path("mySlot").asInt(), b = peerView.path("mySlot").asInt();
+        assertTrue(a > 0 && b > 0 && a != b);
+        assertEquals(b, leaderView.path("peers").get(0).path("slot").asInt());
+        assertEquals("trueFalse", leaderView.path("kit").path("kind").asText());
+        assertFalse(leaderView.path("kit").has("clueB"));
+        int revision = leaderView.path("revision").asInt(-1);
+        assertEquals(0, revision);
+        var challenge = UUID.fromString(leaderView.path("kit").path("challengeId").asText());
+        String correct = kit.path("clueB").asText();
+        int choice = leaderView.path("kit").path("cards").get(0).asText().equals(correct) ? 0 : 1;
+        String answer = "kit1:" + JSON.writeValueAsString(Map.of("challengeId", challenge,
+                "values", List.of(Integer.toString(choice))));
+        String wrong = "kit1:" + JSON.writeValueAsString(Map.of("challengeId", challenge,
+                "values", List.of(Integer.toString(1 - choice))));
+        post(channel + "answer", captain, Map.of("teamId", team, "roomId", room, "revision", revision,
+                "requestId", UUID.randomUUID(), "answer", wrong), 422);
+        assertEquals(revision, get(state, captain).path("revision").asInt(-1));
+        UUID sent = UUID.randomUUID();
+        var move = Map.of("teamId", team, "roomId", room, "revision", revision, "requestId", sent, "answer", answer);
+        post(channel + "answer", captain, move, 200);
+        assertEquals(sent.toString(), post(channel + "answer", captain, move, 200).path("lastAnswerRequestId").asText());
+        leaderView = get(state, captain);
+        peerView = get(state, partner);
+        assertEquals("partners", leaderView.path("game").asText());
+        assertEquals(puzzle.path("clueA").asText(), leaderView.path("clue").asText());
+        assertEquals(puzzle.path("clueB").asText(), peerView.path("clue").asText());
+        assertFalse(leaderView.toString().contains(puzzle.path("clueB").asText()));
+        assertFalse(peerView.toString().contains(puzzle.path("clueA").asText()));
+        revision = leaderView.path("revision").asInt();
+        var greeting = Map.of("teamId", team, "roomId", room, "revision", revision, "requestId", UUID.randomUUID(),
+                "kind", "thanks", "toSlot", b);
+        post(channel + "signal", captain, greeting, 200);
+        post(channel + "signal", captain, greeting, 200);
+        var received = get(state, partner);
+        assertEquals(revision, received.path("revision").asInt());
+        assertEquals(1, received.path("signals").size());
+        assertEquals("thanks", received.path("signals").get(0).path("kind").asText());
+
+        String pair = "/api/studio/companion/state?teamId=" + team + "&roomId=" + room + "&slot=";
+        var pairing = get(pair + b, captain);
+        var act = "/api/studio/companion/act";
+        var offer = Map.of("teamId", team, "roomId", room, "slot", b, "scope", pairing.path("scope").asText(),
+                "expectedRevision", pairing.path("revision").asInt(), "feature", "ROLE", "action", "OFFER");
+        post(act, captain, offer, 200);
+        var pending = get(pair + a, partner);
+        assertEquals("RECEIVED", pending.path("role").asText());
+        post(act, partner, Map.of("teamId", team, "roomId", room, "slot", a, "scope", pending.path("scope").asText(),
+                "expectedRevision", pending.path("revision").asInt(), "feature", "ROLE", "action", "ACCEPT"), 200);
+        assertEquals("MUTUAL", get(pair + b, captain).path("role").asText());
+        post(act, captain, offer, 409);
+
+        String solution = puzzle.path("items").asText().lines().findFirst().orElseThrow();
+        var first = Map.of("teamId", team, "roomId", room, "revision", revision,
+                "requestId", UUID.randomUUID(), "answer", solution);
+        post(channel + "answer", captain, first, 200);
+        var waiting = get(state, captain);
+        assertTrue(waiting.path("waiting").asBoolean());
+        assertFalse(waiting.path("finished").asBoolean(true));
+        int secondRevision = waiting.path("revision").asInt();
+        var second = Map.of("teamId", team, "roomId", room, "revision", secondRevision,
+                "requestId", UUID.randomUUID(), "answer", solution);
+        post(channel + "answer", captain, second, 409);
+        post(channel + "answer", partner, second, 200);
+        assertTrue(get(state, captain).path("finished").asBoolean());
+        assertTrue(get(state, partner).path("finished").asBoolean());
+        assertTrue(post(crew + "leave", partner, Map.of("teamId", team), 200).path("left").asBoolean());
+        request(HttpMethod.GET, state, partner, null, null, 404);
+        request(HttpMethod.GET, pair + a, partner, null, null, 404);
+        post(crew + "join", partner, invite, 404);
+        assertEquals(1, get(status, captain).path("count").asInt());
+        post(crew + "leave", captain, Map.of("teamId", team), 200);
+        request(HttpMethod.GET, state, captain, null, null, 404);
+        request(HttpMethod.GET, status, captain, null, null, 404);
+    }
+
+    private JsonNode get(String path, String token) throws IOException {
+        return request(HttpMethod.GET, path, token, null, null, 200).path("data");
+    }
+
+    private JsonNode post(String path, String token, Object body, int code) throws IOException {
+        return request(HttpMethod.POST, path, token, MediaType.APPLICATION_JSON, JSON.writeValueAsBytes(body), code).path("data");
     }
 
     private JsonNode login(String phone) throws IOException {

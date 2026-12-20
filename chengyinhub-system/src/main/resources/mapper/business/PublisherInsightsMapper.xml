@@ -17,6 +17,78 @@
         order by t.id desc limit #{limit}
     </select>
 
+    <select id="owned" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$Topic">
+        select t.id as topicId, coalesce(t.name, '') as title
+        from cms_topic t where t.id = #{topicId} and <include refid="ownedPublication"/>
+    </select>
+
+    <!-- Independent people within a fixed week. Repeated sessions, attempts and ratings cannot
+         meet the sample floor. UNIX boundaries convert to the database session's local timestamps. -->
+    <select id="population" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$Population">
+        select participation.participants, gameplay.players, gameplay.finishers,
+               reviews.reviewers, reviews.averageStars
+        from cms_topic t
+        cross join (
+            select count(*) as participants from (
+                select p.member_id from player_node_progress p
+                where p.topic_id = #{topicId} and p.del_flag = 0 and p.member_id &gt; 0
+                  and p.create_time &gt;= from_unixtime(#{start}) and p.create_time &lt; from_unixtime(#{end})
+                union
+                select r.member_id from cms_registration r
+                left join cms_activity a on r.owner_type = 2 and a.id = r.owner_id
+                where r.member_id &gt; 0 and r.payment_status = 2 and r.registration_status = 2
+                  and r.create_time &gt;= from_unixtime(#{start}) and r.create_time &lt; from_unixtime(#{end})
+                  and ((r.owner_type = 1 and (r.owner_id = #{topicId} or r.topic_id = #{topicId}))
+                       or (r.owner_type = 2 and a.topic_id = #{topicId}))
+            ) participants
+        ) participation
+        cross join (
+            select count(distinct s.member_id) as players,
+                   count(distinct case when s.status = 1 and s.completed_at &lt; from_unixtime(#{end})
+                         then s.member_id end) as finishers
+            from topic_route_session s where s.topic_id = #{topicId} and s.member_id &gt; 0
+              and s.create_time &gt;= from_unixtime(#{start}) and s.create_time &lt; from_unixtime(#{end})
+        ) gameplay
+        cross join (
+            select count(*) as reviewers, avg(person.stars) as averageStars from (
+                select c.member_id, avg(c.rating) as stars from ums_comment c
+                left join cms_activity a on c.owner_type = 2 and a.id = c.owner_id and a.del_flag = 0
+                where c.del_flag = 0 and c.status = 1 and (c.reply_id is null or c.reply_id = 0)
+                  and c.rating between 1 and 5 and c.member_id &gt; 0
+                  and c.create_time &gt;= from_unixtime(#{start}) and c.create_time &lt; from_unixtime(#{end})
+                  and ((c.owner_type = 1 and c.owner_id = #{topicId}) or (c.owner_type = 2 and a.topic_id = #{topicId}))
+                group by c.member_id
+            ) person
+        ) reviews
+        where t.id = #{topicId} and <include refid="ownedPublication"/>
+    </select>
+
+    <sql id="visibleNodeSet">
+        select n.id as nodeId, coalesce(n.name, '') as title
+        from cms_topic t join cms_topic_node n on n.topic_id = t.id and n.status = 1
+        where t.id = #{topicId} and <include refid="ownedPublication"/>
+          and (n.merchant_member_id is null or n.node_audit_status = 1)
+          and not exists (
+              select 1 from merchant_chapter_offer w
+              where w.chapter_id = n.chapter_id and w.merchant_id = n.merchant_member_id
+                and w.status = 0 and w.withdraw_reason is not null and trim(w.withdraw_reason) != '')
+        order by n.id limit 10
+    </sql>
+    <select id="visibleNodes" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$VisibleNode">
+        <include refid="visibleNodeSet"/>
+    </select>
+    <select id="samples" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$NodeSample">
+        select n.nodeId, count(distinct l.member_id) as actors,
+               count(distinct case when l.attempt_type = 1 then l.member_id end) as respondents,
+               count(distinct case when l.attempt_type = 1 and l.result = 0 then l.member_id end) as errors,
+               count(distinct case when l.attempt_type = 5 then l.member_id end) as helped
+        from (<include refid="visibleNodeSet"/>) n
+        left join play_attempt_log l on l.topic_id = #{topicId} and l.node_id = n.nodeId and l.member_id &gt; 0
+          and l.created_at &gt;= from_unixtime(#{start}) and l.created_at &lt; from_unixtime(#{end})
+          and ((l.attempt_type = 1 and l.result in (0, 1)) or (l.attempt_type = 5 and l.result in (1, 2)))
+        group by n.nodeId order by n.nodeId
+    </select>
+
     <!-- Reduce each fact family separately before joining. No payment amount, answer or player leaves SQL. -->
     <select id="totals" useCache="false" resultType="com.chengyinhub.business.mapper.PublisherInsightsMapper$Totals">
         select t.id as topicId, coalesce(t.name, '') as title,

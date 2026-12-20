@@ -62,6 +62,48 @@ class StudioPreviewServiceTest {
         rejected(inspect(story(fork.put("route", "second"), left, right)), "FORK");
     }
 
+    @Test void eachForkResetsOnlyItsOwnSegmentAndSharedScenesKeepTheirOriginalNumbers() {
+        var doc = story(scene("fork", "甲\n乙", "both"), scene("shake", "", "first"),
+                scene("shake", "", "both"), scene("shake", "", "second"),
+                scene("fork", "东\n西", "both").put("clueA", "studio.directed.v1"),
+                scene("shake", "", "second"), scene("shake", "", "first"), scene("shake", "", "both"));
+        var report = inspect(doc);
+        assertTrue(report.playable(), report.toString());
+        assertEquals(List.of(
+                new StudioPreviewService.Path("first/first", List.of(1,2,3,5,7,8)),
+                new StudioPreviewService.Path("first/second", List.of(1,2,3,5,6,8)),
+                new StudioPreviewService.Path("second/first", List.of(1,3,4,5,7,8)),
+                new StudioPreviewService.Path("second/second", List.of(1,3,4,5,6,8))), report.paths());
+        assertEquals(report.paths().stream().map(StudioPreviewService.Path::route).toList(),
+                report.complexity().paths().stream().map(StudioComplexity.Path::route).toList());
+        ((ObjectNode)doc.at("/story/scenes/6")).put("route", "both");
+        rejected(inspect(doc), "EMPTY_ROUTE");
+    }
+
+    @Test void segmentAdviceDoesNotCancelOppositeImbalancesAndFifthForkIsRejected() {
+        var doc = story();
+        var scenes = (com.fasterxml.jackson.databind.node.ArrayNode)doc.at("/story/scenes");
+        for (int segment = 0; segment < 5; segment++) {
+            scenes.add(scene("fork", "甲\n乙", "both"));
+            scenes.add(scene("shake", "", "first"));
+            scenes.add(scene("shake", "", "second"));
+            if (segment < 2) {
+                String longer = segment == 0 ? "first" : "second";
+                scenes.add(scene("shake", "", longer));
+                scenes.add(scene("shake", "", longer));
+            }
+            if (segment == 3) {
+                var report = inspect(doc);
+                assertEquals(16, report.paths().size());
+                assertEquals("first/first/first/first", report.paths().getFirst().route());
+                assertEquals("second/second/second/second", report.paths().getLast().route());
+                assertEquals(List.of(1, 6), report.suggestions().stream().filter(i -> "ROUTE_LENGTH".equals(i.code()))
+                        .map(StudioPreviewService.Issue::scene).toList());
+            }
+        }
+        rejected(inspect(doc), "FORK");
+    }
+
     @Test void requiresNativeActionKeysAndUsableFieldEvidence() {
         var site = scene("field", "site", "both").put("clueA", "示例城 虚构码头")
                 .put("clueB", "虚构档案\r\n甲连乙，乙连丙。\r\n答案：三|３｜三座");

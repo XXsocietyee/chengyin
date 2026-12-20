@@ -17,6 +17,9 @@ import java.util.List;
 /** Shared current-node admission. Transaction boundaries remain with each original caller. */
 @Service
 public class PlayNodeAccessService {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     private static final Logger logger = LoggerFactory.getLogger(PlayNodeAccessService.class);
     private final ICmsActivityService cmsActivityService;
     private final CmsActivityMapper currentPlayActivityMapper;
@@ -286,6 +289,10 @@ public class PlayNodeAccessService {
             CmsActivity activity = cmsActivityService.selectCmsActivityById(actId);
             if (activity == null || activity.getTopicId() == null) { c.error = error("活动不存在"); return c; }
             if (!activity.getTopicId().equals(node.getTopicId())) { c.error = error("该节点不属于本次活动"); return c; }
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(node.getTopicId(), actId, node.getId())) {
+                c.error = new Failure(403, "当前内容不支持此操作");
+                return c;
+            }
             CmsRegistration ticket;
             try { ticket=com.chengyinhub.business.service.support.CurrentPlayRegistration.require(
                     currentPlayActivityMapper,cmsRegistrationMapper,memberId,2L,actId,registrationId,new Date(),false,giftPlayEligibility,seatRecipientEligibility); }
@@ -308,6 +315,10 @@ public class PlayNodeAccessService {
         Long tId;
         try { tId = Long.valueOf(topicId); } catch (Exception e) { c.error = error("参数有误"); return c; }
         if (node.getTopicId() == null || !node.getTopicId().equals(tId)) { c.error = error("该节点不属于本主题"); return c; }
+        if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(tId, 0L, node.getId())) {
+            c.error = new Failure(403, "当前内容不支持此操作");
+            return c;
+        }
         CmsRegistration pass;
         // 已开局的自玩路线：通行证开局时有效即可打完本局(中途到期不打断)；未开局仍需有效通行证。
         // 「已开局」由路线运行时判定：有进行中的路线局，或不建局的普通线性路线已记过节点进度。

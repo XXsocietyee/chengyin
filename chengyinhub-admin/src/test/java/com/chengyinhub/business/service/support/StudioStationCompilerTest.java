@@ -1,17 +1,98 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
+import java.security.PublicKey;
 import java.security.Signature;
 import java.util.HexFormat;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StudioStationCompilerTest {
+    static JsonNode verifyStation(PublicKey key, StudioChannelService.View view) throws Exception {
+        var json = new ObjectMapper();
+        var envelope = json.readTree(view.stationPack().envelope());
+        var signature = Signature.getInstance("Ed25519");
+        signature.initVerify(key);
+        byte[] manifestBytes = envelope.get("manifest").binaryValue();
+        signature.update(manifestBytes);
+        assertTrue(signature.verify(envelope.get("signature").binaryValue()));
+        var manifest = json.readTree(manifestBytes);
+        assertEquals("studio." + view.roomId(), manifest.path("id").asText());
+        assertEquals("1.0." + view.revision(), manifest.path("semver").asText());
+        assertEquals("studio.test.v1", manifest.path("signer").asText());
+        assertTrue(manifest.path("previewPack").asBoolean());
+        assertEquals(2, manifest.path("assets").size());
+        byte[] bytes = view.stationPack().theme();
+        var content = List.of(bytes, view.releaseId().getBytes(UTF_8));
+        for (int i = 0; i < content.size(); i++) {
+            var entry = manifest.path("assets").get(i);
+            assertEquals(List.of("theme.json", "release.txt").get(i), entry.path("path").asText());
+            assertEquals(content.get(i).length, entry.path("size").asInt());
+            assertEquals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(content.get(i))),
+                    entry.path("sha256").asText());
+        }
+        var theme = json.readTree(bytes);
+        assertEquals(view.publication().topicId(), theme.path("topicId").asLong());
+        assertEquals(view.publication(), json.treeToValue(theme.path("publication"), StudioChannelService.Reference.class));
+        assertEquals("s" + (view.revision() + 1), theme.path("contentVersion").asText());
+        assertEquals(1, theme.path("chapters").size());
+        assertEquals(1, theme.at("/chapters/0/stations").size());
+        var station = theme.at("/chapters/0/stations/0");
+        if (!view.finished()) assertEquals(view.scene(), station.path("nodeId").asInt());
+        assertEquals(view.prompt(), station.path("before").asText());
+        assertEquals(view.feedback(), station.path("after").asText());
+        assertEquals(station.path("task").asText(), manifest.at("/capabilities/1").asText());
+        return theme;
+    }
+
+    @Test void malformedPublicBindingsAndPrivateBoardDataAreNeverSigned() throws Exception {
+        var compiler = new StudioStationCompiler(KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPrivate());
+        var json = new ObjectMapper();
+        UUID source = UUID.randomUUID(), edition = UUID.randomUUID(), work = UUID.randomUUID();
+        var room = json.createObjectNode().put("roomId", UUID.randomUUID().toString())
+                .put("release", source.toString()).put("approvedId", 71).put("index", 0).put("revision", 0);
+        var scenes = room.putObject("story").put("style", "cyber").putArray("scenes");
+        scenes.addObject().put("game", "kit").put("items", "typeIn").put("prompt", "公开题面")
+                .put("clueA", "").put("clueB", "密钥字");
+        scenes.addObject().put("game", "shake").put("prompt", "下一场提示");
+        var binding = room.putObject("publicEdition").put("workId", work.toString()).put("revision", 3)
+                .put("editionId", edition.toString()).put("topicId", 90).put("activityId", 170);
+        binding.putArray("nodes").add(240).add(90);
+        var board = room.putObject("kit").put("kind", "typeIn").put("number", 0).put("prompt", "公开题面")
+                .put("challengeId", UUID.randomUUID().toString());
+        board.putArray("cards");
+        var theme = json.readTree(compiler.issue(room).theme());
+        assertEquals(board, theme.path("kit"));
+        assertEquals(240, theme.at("/publication/nodeId").asInt());
+        assertFalse(theme.toString().contains(source.toString()));
+        assertFalse(theme.toString().contains("密钥字"));
+        board.putArray("cards").add("密钥字");
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+        board.putArray("cards");
+        board.remove("number");
+        board.put("answer", "密钥字");
+        assertEquals(5, board.size());
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+        board.remove("answer");
+        board.put("number", 0);
+        compiler.issue(room);
+        binding.put("editionId", source.toString());
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+        binding.put("editionId", edition.toString()).put("activityId", 0);
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+        binding.put("activityId", 170).putArray("nodes").add(240).add(240);
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+        binding.putArray("nodes").add(240).add("90");
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+    }
+
     @Test void rehearsalCapabilitiesSeparateLocalReceiptsAndServerChecks() {
         var list = StudioCapability.required(java.util.Set.of("field.site", "field.tape", "partners"));
         assertEquals("archive", list.get(0).fallback());

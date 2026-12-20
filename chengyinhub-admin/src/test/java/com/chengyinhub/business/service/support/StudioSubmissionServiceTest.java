@@ -4,6 +4,8 @@ import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper.Totals;
 import com.chengyinhub.business.mapper.StudioSubmissionMapper;
 import com.chengyinhub.business.mapper.StudioSubmissionMapper.Row;
+import com.chengyinhub.business.service.support.StudioSubmissionService.Receipt;
+import com.chengyinhub.business.service.support.StudioSubmissionService.Revise;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.security.MessageDigest;
@@ -11,6 +13,11 @@ import java.sql.Statement;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
 import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.apache.ibatis.io.Resources;
@@ -23,9 +30,17 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+import org.mybatis.spring.SqlSessionFactoryBean;
+import org.mybatis.spring.SqlSessionTemplate;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.RedisScript;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,13 +52,14 @@ class StudioSubmissionServiceTest {
     private final UUID vault = UUID.randomUUID(), project = UUID.randomUUID(), request = UUID.randomUUID();
     private final String document = new String(StudioVaultServiceTest.document("夜航 🌙"), UTF_8) + " \r\n";
     private final StudioVaultService vaults = mock(StudioVaultService.class);
+    private UnpooledDataSource source;
     private SqlSession session;
     private Statement db;
     private StudioSubmissionMapper mapper;
     private StudioSubmissionService service;
 
     @BeforeEach void setup() throws Exception {
-        var source = new UnpooledDataSource("org.h2.Driver",
+        source = new UnpooledDataSource("org.h2.Driver",
                 "jdbc:h2:mem:submission_" + System.nanoTime() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE", "sa", "");
         var config = new Configuration(new Environment("test", new JdbcTransactionFactory(), source));
         for (Class<?> type : new Class<?>[]{StudioSubmissionMapper.class, StudioReleaseRunMapper.class}) {
@@ -57,6 +73,13 @@ class StudioSubmissionServiceTest {
         mapper = session.getMapper(StudioSubmissionMapper.class);
         service = new StudioSubmissionService(vaults, mapper, new StudioPreviewService());
         db = session.getConnection().createStatement();
+        db.execute("create table ums_member(id bigint primary key, status int, del_flag int)");
+        db.execute("insert into ums_member values(18,1,0),(19,1,0)");
+        db.execute("""
+            create table studio_revision(
+                owner_id bigint not null, request_id varchar(36) not null, base_submission_id varchar(36) not null unique,
+                submission_id varchar(36) not null unique, intent_hash varchar(64) not null, primary key(owner_id, request_id))
+            """);
         db.execute("""
             create table studio_submission(
                 submission_id varchar(36) primary key, owner_id bigint not null,
@@ -161,6 +184,7 @@ class StudioSubmissionServiceTest {
 
     @Test void concurrentInsertReturnsWinnerAndConcurrentDecisionBlocksWithdrawal() {
         var race = mock(StudioSubmissionMapper.class);
+        when(race.lockOwner(OWNER)).thenReturn(OWNER);
         service = new StudioSubmissionService(vaults, race, new StudioPreviewService());
         String id = UUID.randomUUID().toString(), digest = CanonicalDigest.sha256Hex(document);
         Row pending = new Row(id, vault.toString(), project.toString(), 1, "PENDING", digest, null);
@@ -200,6 +224,181 @@ class StudioSubmissionServiceTest {
         assertEquals(new Totals(2, 1), runs.totals(OWNER, id));
         assertEquals(new Totals(0, 0), runs.totals(OTHER, id));
         assertEquals(new Totals(0, 0), runs.totals(OWNER, UUID.randomUUID().toString()));
+    }
+
+    private static Revise revision(Receipt base, UUID sourceVault, UUID sourceProject, int version,
+                                   String document, UUID request) {
+        return new Revise(base.submissionId(), base.digest(), sourceVault, sourceProject, version,
+                CanonicalDigest.sha256Hex(document), request);
+    }
+
+    @Test void copyIsExactAndOwnerOnlyAndRejectsBadHashOrUnplayableOriginal() throws Exception {
+        var original = service.submit(OWNER, vault, project, 1, request);
+        UUID id = original.submissionId();
+        denied(401, () -> service.copy(null, id));
+        denied(404, () -> service.copy(OTHER, id));
+        denied(400, () -> service.copy(OWNER, null));
+        var copy = service.copy(OWNER, id);
+        assertEquals(id, copy.submissionId());
+        assertEquals(document, copy.document());
+        assertEquals(original.digest(), copy.digest());
+        var json = new ObjectMapper().valueToTree(copy);
+        assertEquals(6, json.size());
+        assertFalse(json.has("ownerId") || json.has("reviewerId") || json.has("feedback") || json.has("requestId"));
+        db.executeUpdate("update studio_submission set document='{}'");
+        session.clearCache();
+        denied(409, () -> service.copy(OWNER, id));
+        db.executeUpdate("update studio_submission set digest='" + CanonicalDigest.sha256Hex("{}") + "'");
+        session.clearCache();
+        denied(409, () -> service.copy(OWNER, id));
+    }
+
+    @Test void expiredVaultAllowsSameNamedProjectButOnlyExplicitParentOwnsTheLineage() throws Exception {
+        var parent = service.submit(OWNER, vault, project, 1, request);
+        db.executeUpdate("update studio_submission set status='APPROVED', listed_at=current_timestamp");
+        session.clearCache();
+        UUID current = UUID.randomUUID(), revisionId = UUID.randomUUID();
+        String text = new String(StudioVaultServiceTest.document("续航 🌙"), UTF_8) + "\r\n";
+        when(vaults.readForRevision(OWNER, current, project, 1, vault, project, 1))
+                .thenReturn(new StudioVaultService.Copy(project, 1, text))
+                .thenThrow(new ServiceException("已过期", 404));
+        var input = revision(parent, current, project, 1, text, revisionId);
+        var submitted = service.revise(OWNER, input);
+        assertEquals(vault, submitted.vaultId());
+        assertEquals(project, submitted.projectId());
+        assertEquals(2, submitted.version());
+        assertEquals("PENDING", submitted.status());
+        assertNull(submitted.feedback());
+        assertEquals(text, service.copy(OWNER, submitted.submissionId()).document());
+        assertEquals(submitted, service.status(OWNER, vault, project, 2));
+        denied(404, () -> service.status(OWNER, current, project, 2));
+        denied(404, () -> service.revise(OTHER, input));
+        denied(409, () -> service.revise(OWNER, revision(parent, current, project, 1, text, UUID.randomUUID())));
+        denied(409, () -> service.revise(OWNER, revision(parent, current, project, 2, text, revisionId)));
+        denied(409, () -> service.submit(OWNER, vault, project, 2, revisionId));
+        denied(409, () -> service.withdraw(OWNER, submitted.submissionId(), revisionId));
+        db.executeUpdate("update studio_submission set status='REJECTED',feedback='再检查' where version=2");
+        session.clearCache();
+        assertEquals("REJECTED", service.revise(OWNER, input).status());
+        verify(vaults, times(1)).readForRevision(OWNER, current, project, 1, vault, project, 1);
+        try (var rows = db.executeQuery("select status,listed_at from studio_submission order by version")) {
+            assertTrue(rows.next());
+            assertEquals("APPROVED", rows.getString(1));
+            assertNotNull(rows.getTimestamp(2));
+            assertTrue(rows.next());
+            assertNull(rows.getTimestamp(2));
+            assertFalse(rows.next());
+        }
+    }
+
+    @Test void malformedChangedOrDuplicateDocumentsAndConsumedRequestIdsCannotAppend() {
+        var parent = service.submit(OWNER, vault, project, 1, request);
+        UUID current = UUID.randomUUID(), next = UUID.randomUUID(), intent = UUID.randomUUID();
+        String edited = new String(StudioVaultServiceTest.document("续作"), UTF_8);
+        var input = revision(parent, current, next, 1, edited, intent);
+        denied(401, () -> service.revise(null, input));
+        denied(400, () -> service.revise(OWNER, revision(parent, current, next, 7, edited, intent)));
+        denied(400, () -> service.submit(OWNER, vault, project, 7, intent));
+        denied(409, () -> service.revise(OWNER, revision(parent, current, next, 1, edited, request)));
+        denied(409, () -> service.revise(OWNER, new Revise(parent.submissionId(), "0".repeat(64),
+                current, next, 1, input.digest(), intent)));
+        verify(vaults, never()).readForRevision(anyLong(), any(), any(), anyInt(), any(), any(), anyInt());
+        when(vaults.readForRevision(OWNER, current, next, 1, vault, project, 1))
+                .thenReturn(new StudioVaultService.Copy(next, 1, document),
+                        new StudioVaultService.Copy(next, 1, document + " "),
+                        new StudioVaultService.Copy(next, 1, document))
+                .thenThrow(new ServiceException("已过期", 404));
+        denied(409, () -> service.revise(OWNER, revision(parent, current, next, 1, document, intent)));
+        denied(409, () -> service.revise(OWNER, revision(parent, current, next, 1, document + " ", intent)));
+        denied(409, () -> service.revise(OWNER, input));
+        denied(404, () -> service.revise(OWNER, input));
+        denied(404, () -> service.status(OWNER, vault, project, 2));
+    }
+
+    @Test @SuppressWarnings("unchecked")
+    void activeSourceRequiresOriginalWorkflowUntilDeleteOrSixthVersion() {
+        // Real vault serialization, tombstones and generation checks, with a single owner in-memory Redis transport.
+        var redis = mock(StringRedisTemplate.class);
+        ValueOperations<String, String> values = mock(ValueOperations.class);
+        var stored = new java.util.HashMap<String, String>();
+        when(redis.opsForValue()).thenReturn(values);
+        when(values.get(anyString())).thenAnswer(c -> stored.get(c.getArgument(0, String.class)));
+        when(values.setIfAbsent(anyString(), anyString(), any(java.time.Duration.class))).thenAnswer(c ->
+                stored.putIfAbsent(c.getArgument(0, String.class), c.getArgument(1, String.class)) == null);
+        when(redis.execute(org.mockito.ArgumentMatchers.<RedisScript<Long>>any(), anyList(), anyString(), anyString()))
+                .thenAnswer(c -> {
+                    List<String> keys = c.getArgument(1);
+                    return stored.replace(keys.getFirst(), c.getArgument(2, String.class),
+                            c.getArgument(3, String.class)) ? 1L : 0L;
+                });
+        var now = new AtomicLong(10000);
+        var live = new StudioVaultService(new StudioPreviewService(), redis, now::get);
+        service = new StudioSubmissionService(live, mapper, new StudioPreviewService());
+        UUID generation = live.open(OWNER).vaultId(), alternate = UUID.randomUUID(), full = UUID.randomUUID();
+        live.save(OWNER, new StudioVaultService.Change(generation, project, 0, UUID.randomUUID()), document.getBytes(UTF_8));
+        var parent = service.submit(OWNER, generation, project, 1, request);
+        now.addAndGet(3000);
+        byte[] text = StudioVaultServiceTest.document("续作一");
+        live.save(OWNER, new StudioVaultService.Change(generation, alternate, 0, UUID.randomUUID()), text);
+        var input = revision(parent, generation, alternate, 1, new String(text, UTF_8), UUID.randomUUID());
+        denied(409, () -> service.revise(OWNER, input));
+        live.delete(OWNER, new StudioVaultService.Change(generation, project, 1, UUID.randomUUID()));
+        assertEquals(2, service.revise(OWNER, input).version());
+        for (int i = 0; i < 6; i++) {
+            now.addAndGet(3000);
+            live.save(OWNER, new StudioVaultService.Change(generation, full, i, UUID.randomUUID()),
+                    StudioVaultServiceTest.document("原稿 " + (i + 1)));
+        }
+        var sixth = service.submit(OWNER, generation, full, 6, UUID.randomUUID());
+        var seventh = service.revise(OWNER, revision(sixth, generation, alternate, 1,
+                new String(text, UTF_8), UUID.randomUUID()));
+        assertEquals(7, seventh.version());
+        assertEquals(seventh, service.status(OWNER, generation, full, 7));
+        assertEquals(7, service.copy(OWNER, seventh.submissionId()).version());
+        denied(404, () -> live.read(OWNER, generation, full, 7));
+        now.addAndGet(java.time.Duration.ofDays(1).toMillis());
+        denied(404, () -> live.read(OWNER, generation, alternate, 1));
+        assertEquals(2, service.revise(OWNER, input).version());
+    }
+
+    @Test void competingParentsSerializeAndRevisionFailureRollsBackThePendingCopy() throws Exception {
+        var base = service.submit(OWNER, vault, project, 1, request);
+        UUID next = UUID.randomUUID();
+        String edited = new String(StudioVaultServiceTest.document("海灯"), UTF_8);
+        var factory = new SqlSessionFactoryBean();
+        factory.setDataSource(source);
+        factory.setMapperLocations(new ClassPathResource("mapper/business/StudioSubmissionMapper.xml"));
+        var sql = new SqlSessionTemplate(factory.getObject()).getMapper(StudioSubmissionMapper.class);
+        var writer = new StudioSubmissionService(vaults, sql, new StudioPreviewService());
+        var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
+        when(vaults.readForRevision(OWNER, next, project, 1, vault, project, 1))
+                .thenReturn(new StudioVaultService.Copy(project, 1, edited));
+        var barrier = new CyclicBarrier(2);
+        java.util.concurrent.Callable<Integer> competing = () -> {
+            barrier.await(5, TimeUnit.SECONDS);
+            try {
+                tx.execute(s -> writer.revise(OWNER,
+                        revision(base, next, project, 1, edited, UUID.randomUUID())));
+                return 200;
+            } catch (ServiceException stale) { return stale.getCode(); }
+        };
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(competing);
+            var other = executor.submit(competing);
+            assertEquals(List.of(200, 409), java.util.stream.Stream.of(
+                    first.get(10, TimeUnit.SECONDS), other.get(10, TimeUnit.SECONDS)).sorted().toList());
+        }
+        var winner = writer.status(OWNER, vault, project, 2);
+        when(vaults.readForRevision(OWNER, next, project, 2, vault, project, 2))
+                .thenReturn(new StudioVaultService.Copy(project, 2, document));
+        // Reject the receipt insert at the SQL boundary after inserting the new PENDING row.
+        UUID blocked = UUID.randomUUID();
+        db.execute("alter table studio_revision add constraint reject_probe check (request_id != '" + blocked + "')");
+        var third = revision(winner, next, project, 2, document, blocked);
+        assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> tx.execute(s -> writer.revise(OWNER, third)));
+        denied(404, () -> writer.status(OWNER, vault, project, 3));
+        assertNull(sql.revision(OWNER, blocked.toString()));
     }
 
     @Test void bothTestSwitchesRequiredAndProductionExplicitlyExcluded() {

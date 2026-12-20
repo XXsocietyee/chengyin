@@ -11,6 +11,7 @@ import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.service.support.StudioCrewService;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.INotifyService;
@@ -154,7 +155,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         String normalizedCode = normalizeInviteCode(inviteCode);
         PlayTeam team = normalizedCode == null ? requireTeam(teamId, false)
                 : teamMapper.selectPlayTeamByInviteCode(normalizedCode);
-        if (team == null) throw new IllegalArgumentException("邀请已失效");
+        if (team == null || StudioCrewService.isCrew(team)) throw new IllegalArgumentException("邀请已失效");
         if (normalizedCode != null && !inviteAvailable(team)) throw new IllegalArgumentException("邀请已失效");
         teamId = team.getId();
         PlayTeamMember activeMembership = viewerMemberId != null && viewerMemberId > 0
@@ -209,7 +210,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         if (normalizedCode == null) throw new IllegalArgumentException("邀请链接已升级，请让队长重新分享");
         PlayTeam observed = teamMapper.selectPlayTeamByInviteCode(normalizedCode);
         // 邀请码不可解析(撤销/换码)与队伍已过招募期必须能区分:前者要重新要链接,后者要换队。
-        if (observed == null) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
+        if (observed == null || StudioCrewService.isCrew(observed)) throw new TeamRejection("INVITE_REVOKED", "邀请已失效");
         if (!inviteAvailable(observed)) throw new TeamRejection("INVITE_EXPIRED", "邀请已失效");
         Long teamId = observed.getId();
         if (memberId.equals(observed.getLeaderMemberId())) {
@@ -362,7 +363,9 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
     @Override
     public List<PlayTeam> my(Long memberId) {
         requireMember(memberId);
-        return teamMapper.selectMyTeams(memberId);
+        List<PlayTeam> mine = teamMapper.selectMyTeams(memberId);
+        if (mine == null || mine.stream().noneMatch(StudioCrewService::isCrew)) return mine;
+        return mine.stream().filter(team -> !StudioCrewService.isCrew(team)).toList();
     }
 
     @Override
@@ -679,7 +682,7 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         if (teamId == null || teamId <= 0) throw new IllegalArgumentException("队伍参数有误");
         PlayTeam team = forUpdate ? teamMapper.selectPlayTeamByIdForUpdate(teamId)
                 : teamMapper.selectPlayTeamById(teamId);
-        if (team == null) throw new IllegalArgumentException("队伍不存在");
+        if (team == null || StudioCrewService.isCrew(team)) throw new IllegalArgumentException("队伍不存在");
         return team;
     }
 

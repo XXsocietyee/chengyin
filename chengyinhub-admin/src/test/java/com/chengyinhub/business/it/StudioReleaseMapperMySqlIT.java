@@ -1,6 +1,8 @@
 package com.chengyinhub.business.it;
 
+import com.chengyinhub.business.mapper.StudioMetricsSnapshotMapper;
 import com.chengyinhub.business.mapper.StudioReleaseMapper;
+import com.chengyinhub.business.service.support.StudioMetrics;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.mapper.StudioSubmissionMapper;
 import com.chengyinhub.business.mapper.StudioSubmissionReviewMapper;
@@ -43,6 +45,7 @@ class StudioReleaseMapperMySqlIT {
     private StudioReleaseRunMapper runs;
     private final StudioChannelService channel = mock(StudioChannelService.class);
     private StudioReleaseService service;
+    private StudioMetricsSnapshotMapper snapshots;
 
     @BeforeAll void schema() throws Exception {
         String host = System.getenv("CHENGYIN_MYBATIS_IT_HOST");
@@ -52,7 +55,8 @@ class StudioReleaseMapperMySqlIT {
                 MybatisItDatabase.user(), MybatisItDatabase.password());
         try (var connection = source.getConnection()) {
             ItSchema.applyMigrations(connection, "sql/migration_studio_submission.sql",
-                    "sql/migration_studio_submission_default.sql", "sql/migration_studio_release_stage.sql");
+                    "sql/migration_studio_submission_default.sql", "sql/migration_studio_release_stage.sql",
+                    "sql/migration_studio_metrics_snapshot.sql", "sql/migration_studio_journey.sql");
         }
         db = new JdbcTemplate(source);
         transactions = new TransactionTemplate(new DataSourceTransactionManager(source));
@@ -61,13 +65,15 @@ class StudioReleaseMapperMySqlIT {
         factory.setMapperLocations(new ClassPathResource("mapper/business/StudioSubmissionMapper.xml"),
                 new ClassPathResource("mapper/business/StudioSubmissionReviewMapper.xml"),
                 new ClassPathResource("mapper/business/StudioReleaseMapper.xml"),
+                new ClassPathResource("mapper/business/StudioMetricsSnapshotMapper.xml"),
                 new ClassPathResource("mapper/business/StudioReleaseRunMapper.xml"));
         var session = new SqlSessionTemplate(factory.getObject());
         submissions = session.getMapper(StudioSubmissionMapper.class);
         reviews = session.getMapper(StudioSubmissionReviewMapper.class);
         releases = session.getMapper(StudioReleaseMapper.class);
         runs = session.getMapper(StudioReleaseRunMapper.class);
-        service = new StudioReleaseService(releases, channel);
+        snapshots = session.getMapper(StudioMetricsSnapshotMapper.class);
+        service = new StudioReleaseService(releases, channel, snapshots);
     }
 
     private UUID submit(long owner, String decision) {
@@ -99,11 +105,11 @@ class StudioReleaseMapperMySqlIT {
         }
         var first = service.mine(owner, null);
         assertTrue(first.hasMore());
-        assertEquals(ids.subList(0, 20), first.items().stream().map(StudioReleaseMapper.Entry::submissionId).toList());
+        assertEquals(ids.subList(0, 20), first.items().stream().map(StudioReleaseService.Metadata::submissionId).toList());
         assertEquals("渡口 🌙", first.items().getFirst().title());
         var last = service.mine(owner, first.items().getLast().id());
         assertFalse(last.hasMore());
-        assertEquals(List.of(ids.getLast()), last.items().stream().map(StudioReleaseMapper.Entry::submissionId).toList());
+        assertEquals(List.of(ids.getLast()), last.items().stream().map(StudioReleaseService.Metadata::submissionId).toList());
         assertEquals(foreign.toString(), service.mine(711, null).items().getFirst().submissionId());
     }
 
@@ -128,12 +134,15 @@ class StudioReleaseMapperMySqlIT {
         runs.stage(room, 1, true);
         runs.stage(room, 1, false);
         runs.stage(room, 3, false);
-        var journey = service.journey(owner, submission);
+        var journey = transactions.execute(tx -> service.journey(owner, submission));
+        assertNotNull(journey);
+        assertEquals(4, journey.weeks().size());
+        assertTrue(journey.weeks().stream().allMatch(w -> w.rooms() == StudioMetrics.Band.NONE));
         assertEquals(java.util.List.of(new StudioReleaseMapper.Stage(1, 1, 1),
-                new StudioReleaseMapper.Stage(3, 1, 0)), journey.stages());
+                new StudioReleaseMapper.Stage(3, 1, 0)), releases.journey(owner, id));
         assertTrue(releases.journey(owner + 1, id).isEmpty());
-        assertEquals(1L, service.info(owner, submission).runs());
-        assertEquals(0L, service.info(owner, submission).completed());
+        assertEquals(1L, releases.info(owner, id).runs());
+        assertEquals(0L, releases.info(owner, id).completed());
         var hidden = transactions.execute(tx -> service.listing(owner, submission, 1, false));
         assertNotNull(hidden);
         assertFalse(hidden.listed());
@@ -142,11 +151,49 @@ class StudioReleaseMapperMySqlIT {
         assertEquals(0, runs.opened(id, UUID.randomUUID().toString()));
         assertEquals(1, runs.finish(room));
         assertEquals(0, runs.finish(room));
-        assertEquals(1L, service.info(owner, submission).completed());
+        assertEquals(1L, releases.info(owner, id).completed());
         assertEquals(new StudioReleaseRunMapper.Totals(0, 0), runs.totals(721, id));
         assertEquals(new StudioReleaseRunMapper.Totals(1, 1), runs.totals(owner, id));
         assertEquals(409, assertThrows(ServiceException.class,
                 () -> transactions.execute(tx -> service.listing(owner, submission, 0, true))).getCode());
+    }
+
+    @Test void lostSqlCommitCanBeRepairedAfterDelistingWithoutMovingRoomsOrRegressingStages() {
+        long owner = 721;
+        String id = submit(owner, "APPROVED").toString();
+        String other = submit(owner + 1, "APPROVED").toString();
+        String room = UUID.randomUUID().toString();
+        assertEquals(1, releases.change(owner, id, 0, true));
+        transactions.executeWithoutResult(tx -> {
+            assertEquals(1, runs.opened(id, room));
+            assertEquals(id, runs.lockedRelease(room, DIGEST));
+            runs.stage(room, 1, false);
+            tx.setRollbackOnly();
+        });
+        assertEquals(0, runs.totals(owner, id).runs());
+        assertEquals(1, releases.change(owner, id, 1, false));
+        long opened = System.currentTimeMillis() - 10000;
+        assertEquals(0, runs.restore(id, room, "f".repeat(64), opened));
+        assertNull(runs.lockedRelease(room, DIGEST));
+        for (int retry = 0; retry < 2; retry++) {
+            transactions.executeWithoutResult(tx -> {
+                runs.restore(id, room, DIGEST, opened);
+                assertEquals(id, runs.lockedRelease(room, DIGEST));
+                runs.passed(room, List.of(1, 3));
+                runs.stage(room, 1, false);
+                runs.completeAt(id, room, opened + 3000);
+            });
+        }
+        assertEquals(new StudioReleaseRunMapper.Totals(1, 1), runs.totals(owner, id));
+        assertEquals(List.of(new StudioReleaseMapper.Stage(1, 1, 1), new StudioReleaseMapper.Stage(3, 1, 1)),
+                releases.journey(owner, id));
+        runs.restore(other, room, DIGEST, opened);
+        assertEquals(id, runs.lockedRelease(room, DIGEST));
+        assertEquals(0, runs.completeAt(other, room, opened + 1000));
+        assertEquals(new StudioReleaseRunMapper.Totals(0, 0), runs.totals(owner + 1, other));
+        assertEquals(3000000L, db.queryForObject(
+                "select timestampdiff(microsecond, started_at, completed_at) from studio_release_run where room_id=?",
+                Long.class, room));
     }
 
     @Test void oneStableInviteAdvancesAndRollsBackOnlyWithinTheApprovedOwnersProject() {
@@ -197,7 +244,154 @@ class StudioReleaseMapperMySqlIT {
                 Integer.class, invite, owner));
     }
 
+    @Test void versionWeekIsSealedAcrossRelistingAndLowSamplesNeverExposeRoomCounts() throws Exception {
+        long owner = 740;
+        UUID submission = submit(owner, "APPROVED");
+        String id = submission.toString();
+        assertEquals(1, releases.change(owner, id, 0, true));
+        var monday = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        long end = monday.atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC);
+        List<String> rooms = new ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            String room = UUID.randomUUID().toString();
+            rooms.add(room);
+            assertEquals(1, runs.opened(id, room));
+            long epoch = end - (i < 10 ? 2 : 9) * 86400;
+            db.update("update studio_release_run set started_at=from_unixtime(?) where submission_id=? and room_id=?",
+                    epoch, id, room);
+            if (i < 5) runs.finish(room);
+            runs.stage(room, 1, i < 9);
+        }
+        var journey = transactions.execute(tx -> service.journey(owner, submission));
+        assertNotNull(journey);
+        var last = journey.weeks().getFirst();
+        assertEquals(StudioMetrics.Band.TEN, last.rooms());
+        assertEquals(StudioMetrics.Share.MEDIUM, last.completion());
+        assertEquals(1, last.stages().size());
+        assertEquals(StudioMetrics.Share.PENDING, last.stages().getFirst().pass());
+        assertEquals(StudioMetrics.Band.PENDING, journey.weeks().get(1).rooms());
+        assertEquals(StudioMetrics.Share.PENDING, journey.weeks().get(1).completion());
+        assertEquals(StudioMetrics.Band.NONE, journey.weeks().getLast().rooms());
+        String wire = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(journey);
+        for (String privateKey : List.of("entered", "passed", "runs", "completed", "roomId", rooms.getFirst()))
+            assertFalse(wire.contains(privateKey));
+        assertEquals(1, releases.change(owner, id, 1, false));
+        assertEquals(1, runs.finish(rooms.getLast()));
+        assertEquals(new StudioReleaseRunMapper.Totals(11, 6), runs.totals(owner, id));
+        assertEquals(journey, transactions.execute(tx -> service.journey(owner, submission)));
+        assertEquals(1, releases.change(owner, id, 2, true));
+        assertEquals(journey, transactions.execute(tx -> service.journey(owner, submission)));
+        assertEquals(404, assertThrows(ServiceException.class, () -> service.journey(741, submission)).getCode());
+        assertEquals(4, db.queryForObject("select count(*) from studio_metrics_snapshot where owner_id=?",
+                Integer.class, owner));
+    }
+
+    @Test void roomFactsAreMonotonicAndPublishedOnlyInIndependentCohorts() {
+        long owner = 780;
+        String text = DOCUMENT.replace("\"shake\"", "\"quiz\"").replace("\"items\":\"\"", "\"items\":\"甲\\n乙\"");
+        String hash = CanonicalDigest.sha256Hex(text), id = UUID.randomUUID().toString();
+        assertEquals(1, submissions.insert(owner, id, UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(), 1, text, hash, UUID.randomUUID().toString()));
+        assertEquals(1, reviews.decide(900L, UUID.randomUUID().toString(), id, hash, "APPROVED", null));
+        assertEquals(1, releases.change(owner, id, 0, true));
+        long end = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                .atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC);
+        for (int i = 0; i < 10; i++) {
+            String room = UUID.randomUUID().toString();
+            assertEquals(1, runs.opened(id, room));
+            db.update("update studio_release_run set started_at=from_unixtime(?) where submission_id=? and room_id=?",
+                    end - 86400, id, room);
+            runs.stage(room, 1, false);
+            assertNull(runs.observedStage(id, room, 1)); // legacy or not instrumented
+            runs.measures(room, List.of(new StudioReleaseRunMapper.Measure(1, 0, null)));
+            assertEquals(1, runs.observedStage(id, room, 1));
+            String other = UUID.randomUUID().toString();
+            assertNull(runs.observedStage(other, room, 1));
+            assertNull(runs.observedStage(id, room, 2));
+            assertEquals(0, runs.report(other, room, 1, 2, 1));
+            assertEquals(0, runs.report(id, room, 2, 2, 1));
+            runs.report(id, room, 1, i < 5 ? 2 : 1, 0);
+            runs.report(id, room, 1, 1, 0);
+            if (i == 0) {
+                runs.report(id, room, 1, 0, 1);
+                runs.report(id, room, 1, 0, 1);
+            }
+            runs.stage(room, 1, true);
+            runs.measures(room, List.of(new StudioReleaseRunMapper.Measure(1, i < 5 ? 3 : 0, i == 9 ? 2 : 1)));
+            runs.measures(room, List.of(new StudioReleaseRunMapper.Measure(1, 0, null)));
+            assertNull(runs.observedStage(id, room, 1));
+            assertEquals(0, runs.report(id, room, 1, 0, 1));
+            runs.finish(room);
+        }
+        var exact = releases.stages(owner, id, end - 604800, end);
+        assertEquals(List.of(new StudioReleaseMapper.Metrics(1, 10, 10, 10, 5, 10, 1, 10, 1, 10, 5)), exact);
+        assertTrue(releases.stages(owner + 1, id, end - 604800, end).isEmpty());
+        var report = transactions.execute(tx -> service.journey(owner, UUID.fromString(id)));
+        assertNotNull(report);
+        var stage = report.weeks().getFirst().stages().getFirst();
+        assertEquals(StudioMetrics.Share.MEDIUM, stage.wrong());
+        assertEquals(StudioMetrics.Share.MEDIUM, stage.reportedDeepHint());
+        assertEquals(StudioMetrics.Share.PENDING, stage.reportedExit());
+        assertEquals(StudioMetrics.Share.PENDING, stage.slow());
+    }
+
+    @Test @SuppressWarnings("unchecked")
+    void firstSealRepairsAllSixPendingRoomsAndRollsBackWhenASeventhAppears() throws Exception {
+        long owner = 781;
+        UUID submission = submit(owner, "APPROVED");
+        String id = submission.toString(), key = "studio:pending:v1:" + id;
+        long end = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+                .atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC);
+        var redis = mock(org.springframework.data.redis.core.StringRedisTemplate.class);
+        org.springframework.data.redis.core.HashOperations<String, String, String> pending =
+                mock(org.springframework.data.redis.core.HashOperations.class);
+        when(redis.<String, String>opsForHash()).thenReturn(pending);
+        var channelWithJournal = new StudioChannelService(null, null, null, redis, runs, null);
+        var reports = new StudioReleaseService(releases, channelWithJournal, snapshots);
+        var facts = new java.util.LinkedHashMap<String, String>();
+        var json = new com.fasterxml.jackson.databind.ObjectMapper();
+        for (int i = 0; i < 7; i++) {
+            String room = UUID.randomUUID().toString();
+            facts.put(room, json.writeValueAsString(java.util.Map.of(
+                    "room", room, "release", id, "digest", DIGEST, "opened", (end - 86400) * 1000,
+                    "completed", 0L, "current", 1, "passed", List.of())));
+        }
+        var initial = new java.util.LinkedHashMap<>(facts);
+        initial.remove(initial.keySet().iterator().next());
+        when(pending.entries(key)).thenReturn(initial).thenReturn(facts);
+        assertEquals(409, assertThrows(ServiceException.class,
+                () -> transactions.execute(tx -> reports.journey(owner, submission))).getCode());
+        assertEquals(new StudioReleaseRunMapper.Totals(0, 0), runs.totals(owner, id));
+        assertEquals(0, db.queryForObject("select count(*) from studio_metrics_snapshot where owner_id=?",
+                Integer.class, owner));
+        var report = transactions.execute(tx -> reports.journey(owner, submission));
+        assertNotNull(report);
+        assertEquals(StudioMetrics.Band.FIVE, report.weeks().getFirst().rooms());
+        assertEquals(new StudioReleaseRunMapper.Totals(7, 0), runs.totals(owner, id));
+        assertEquals(4, db.queryForObject("select count(*) from studio_metrics_snapshot where owner_id=?",
+                Integer.class, owner));
+        assertEquals(report, transactions.execute(tx -> reports.journey(owner, submission)));
+        verify(pending, times(4)).entries(key); // two reads per first seal, none for a frozen replay
+    }
+
+    @Test void brokenJsonDoesNotHideTheOwnerDelistingActionOrLeakItToAnotherAccount() {
+        UUID submission = submit(750, "APPROVED");
+        String id = submission.toString();
+        assertEquals(1, releases.change(750, id, 0, true));
+        assertEquals(1, db.update("update studio_submission set document=? where submission_id=? and owner_id=?",
+                "{", id, 750));
+        assertEquals("内容待复核", service.mine(750, null).items().getFirst().title());
+        assertEquals(404, assertThrows(ServiceException.class, () -> service.info(751, submission)).getCode());
+        assertEquals(404, assertThrows(ServiceException.class, () -> service.journey(750, submission)).getCode());
+        assertFalse(service.listing(750, submission, 1, false).listed());
+        assertNull(releases.listedForUpdate(id));
+    }
+
     @Test void changedReviewedBytesCannotStartEvenWhenTheDocumentRemainsValidJson() {
+        clearInvocations(channel);
         UUID submission = submit(730, "APPROVED");
         assertEquals(1, releases.change(730, submission.toString(), 0, true));
         assertEquals(1, db.update("update studio_submission set document=? where submission_id=? and owner_id=?",
@@ -206,6 +400,6 @@ class StudioReleaseMapperMySqlIT {
                 service.launch(740, submission, 820L, UUID.randomUUID())));
         assertEquals(404, error.getCode());
         verifyNoInteractions(channel);
-        assertEquals(0L, service.info(730, submission).runs());
+        assertEquals(0L, releases.info(730, submission.toString()).runs());
     }
 }

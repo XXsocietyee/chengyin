@@ -5,6 +5,37 @@
         submission_id as submissionId, vault_id as vaultId, project_id as projectId, version,
         status, digest, feedback
     </sql>
+    <!-- Serialize the owner's submit, revise and withdraw requests, including a previously empty project. -->
+    <select id="lockOwner" resultType="long" flushCache="true" useCache="false">
+        select id from ums_member where id=#{owner} and status=1 and del_flag=0 for update
+    </select>
+    <select id="snapshot" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionMapper$Snapshot">
+        select s.submission_id as submissionId, s.vault_id as vaultId, s.project_id as projectId,
+               s.version, s.digest, s.document
+        from studio_submission s join ums_member u on u.id=s.owner_id and u.status=1 and u.del_flag=0
+        where s.owner_id=#{owner} and s.submission_id=#{submission}
+    </select>
+    <select id="newest" resultType="string" useCache="false">
+        select submission_id from studio_submission
+        where owner_id=#{owner} and vault_id=#{vault} and project_id=#{project}
+        order by version desc limit 1 for update
+    </select>
+    <select id="revision" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionMapper$Revision">
+        select submission_id as submissionId, intent_hash as intentHash from studio_revision
+        where owner_id=#{owner} and request_id=#{request}
+    </select>
+    <select id="revised" resultType="boolean" useCache="false">
+        select exists(select 1 from studio_revision where owner_id=#{owner} and submission_id=#{submission})
+    </select>
+    <insert id="recordRevision">
+        insert into studio_revision(owner_id,request_id,base_submission_id,submission_id,intent_hash)
+        select c.owner_id,c.submit_request_id,p.submission_id,c.submission_id,#{hash}
+        from studio_submission c join studio_submission p
+            on p.owner_id=c.owner_id and p.vault_id=c.vault_id and p.project_id=c.project_id
+            and p.version+1=c.version and p.digest!=c.digest
+        where c.owner_id=#{owner} and c.submission_id=#{submission} and p.submission_id=#{base}
+            and c.submit_request_id=#{request} and c.status='PENDING'
+    </insert>
     <select id="layoutSource" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionMapper$LayoutSource">
         select document, digest from studio_submission where owner_id = #{owner} and submission_id = #{submission}
     </select>

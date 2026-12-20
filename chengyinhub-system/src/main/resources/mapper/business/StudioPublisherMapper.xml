@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioPublisherMapper">
+    <select id="member" resultType="long" useCache="false" flushCache="true">
+        SELECT id FROM ums_member WHERE id = #{member} AND status = 1 AND del_flag = 0
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <!-- MemberIdentityService registers these in one transaction. Never select names, ID cards or blind indexes. -->
+    <sql id="consent">
+        c.member_id = i.member_id AND c.doc_type = 'publisher_identity'
+        AND c.doc_version = 'v1' AND c.scene = i.source AND c.event_type = 'AGREE'
+        AND c.id = (SELECT MAX(last_event.id) FROM consent_record last_event
+                    WHERE last_event.member_id = i.member_id AND last_event.doc_type = 'publisher_identity')
+        AND i.consent_time IS NOT NULL AND i.consent_time &lt;= CURRENT_TIMESTAMP(3)
+    </sql>
+    <select id="identity" resultType="com.chengyinhub.business.mapper.StudioPublisherMapper$Identity"
+            useCache="false" flushCache="true">
+        SELECT i.id, c.id AS consentId, COALESCE(i.update_time,i.consent_time) AS changedAt
+        FROM ums_member_identity i JOIN consent_record c ON <include refid="consent"/>
+        WHERE i.member_id = #{member}
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="latest" resultType="com.chengyinhub.business.mapper.StudioPublisherMapper$Grant"
+            useCache="false" flushCache="true">
+        SELECT g.id, g.member_id AS memberId, g.identity_id AS identityId, g.consent_id AS consentId,
+               g.identity_changed_at AS identityChangedAt,
+               CASE WHEN g.status = 'ACTIVE' AND g.expires_at &lt;= CURRENT_TIMESTAMP(3)
+                    THEN 'EXPIRED' ELSE g.status END AS status, g.reason,
+               g.applied_at AS appliedAt, g.expires_at AS expiresAt
+        FROM studio_publisher_grant g WHERE g.member_id = #{member} ORDER BY g.id DESC LIMIT 1
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <sql id="identityBinding">
+        i.member_id = g.member_id AND i.id = g.identity_id
+        AND COALESCE(i.update_time,i.consent_time) = g.identity_changed_at
+    </sql>
+    <select id="active" resultType="long" useCache="false" flushCache="true">
+        SELECT g.id FROM studio_publisher_grant g
+        JOIN ums_member m ON m.id = g.member_id AND m.status = 1 AND m.del_flag = 0
+        JOIN ums_member_identity i ON <include refid="identityBinding"/>
+        JOIN consent_record c ON <include refid="consent"/> AND c.id = g.consent_id
+        WHERE g.member_id = #{member} AND g.status = 'ACTIVE' AND g.expires_at > CURRENT_TIMESTAMP(3)
+          AND g.terms_version = 'studio-free-v1'
+          AND NOT EXISTS (SELECT 1 FROM studio_publisher_grant newer WHERE newer.member_id = g.member_id AND newer.id > g.id)
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="owner" resultType="long" useCache="false">
+        SELECT member_id FROM studio_publisher_grant WHERE id = #{grant}
+    </select>
+
+    <!-- sys_user and ums_member are separate identity spaces. Fail closed on missing contacts.
+         Acting for this applicant or sharing the registered identity is also a conflict. -->
+    <sql id="independentScope">
+        u.user_id = #{reviewer} AND u.status = '0' AND u.del_flag = '0'
+        AND TRIM(u.phonenumber) REGEXP '^(0086|[+]86|86)?1[3-9][0-9]{9}$'
+        AND TRIM(m.phone) REGEXP '^(0086|[+]86|86)?1[3-9][0-9]{9}$'
+        AND RIGHT(TRIM(u.phonenumber),11) &lt;> RIGHT(TRIM(m.phone),11)
+        AND NOT EXISTS (
+            SELECT 1 FROM official_event_operator_authorization a
+            WHERE a.active_sys_user_id = u.user_id AND a.status = 'ACTIVE' AND a.member_id = m.id)
+        AND NOT EXISTS (
+            SELECT 1 FROM ums_member x
+            JOIN ums_member_identity xi ON xi.member_id = x.id
+            JOIN ums_member_identity mi ON mi.member_id = m.id AND mi.id_card_hash = xi.id_card_hash
+            WHERE x.phone = RIGHT(TRIM(u.phonenumber),11))
+    </sql>
+    <select id="independent" resultType="long" useCache="false" flushCache="true">
+        SELECT u.user_id FROM sys_user u JOIN ums_member m ON m.id = #{member}
+        WHERE <include refid="independentScope"/> FOR UPDATE
+    </select>
+    <insert id="apply">
+        INSERT INTO studio_publisher_grant
+            (member_id, identity_id, identity_changed_at, consent_id, terms_version, status, applied_at)
+        SELECT m.id, #{identity.id}, #{identity.changedAt}, #{identity.consentId}, 'studio-free-v1',
+               'PENDING', CURRENT_TIMESTAMP(3)
+        FROM ums_member m WHERE m.id = #{member} AND m.status = 1 AND m.del_flag = 0
+          AND TRIM(m.phone) REGEXP '^(0086|[+]86|86)?1[3-9][0-9]{9}$'
+    </insert>
+    <update id="transition">
+        UPDATE studio_publisher_grant
+        SET status = #{next}, reason = #{reason}
+        <if test="next == 'ACTIVE'">, expires_at = TIMESTAMPADD(DAY, 30, CURRENT_TIMESTAMP(3))</if>
+        WHERE id = #{grant} AND member_id = #{member} AND status = #{expected}
+          AND ((status = 'PENDING' AND #{next} IN ('ACTIVE','REJECTED','WITHDRAWN'))
+            OR (status = 'ACTIVE' AND #{next} = 'REVOKED' AND expires_at > CURRENT_TIMESTAMP(3)))
+    </update>
+    <select id="receipt" resultType="com.chengyinhub.business.mapper.StudioPublisherMapper$Receipt" useCache="false">
+        SELECT grant_id AS grantId, intent_hash AS intentHash FROM studio_publisher_audit
+        WHERE actor_type = #{actorType} AND actor_id = #{actor} AND request_id = #{request}
+    </select>
+    <insert id="log">
+        INSERT INTO studio_publisher_audit
+            (grant_id, actor_type, actor_id, request_id, intent_hash, operation, result_status, reason, created_at)
+        SELECT id, #{actorType}, #{actor}, #{request}, #{hash}, #{operation}, #{result}, #{reason}, CURRENT_TIMESTAMP(3)
+        FROM studio_publisher_grant WHERE id = #{grant} AND member_id = #{member} AND status = #{result}
+    </insert>
+    <select id="queue" resultType="com.chengyinhub.business.mapper.StudioPublisherMapper$Ticket" useCache="false">
+        SELECT g.id AS grantId, g.status, g.applied_at AS appliedAt, g.expires_at AS expiresAt,
+               (c.id IS NOT NULL AND m.status = 1 AND m.del_flag = 0) AS registered
+        FROM studio_publisher_grant g JOIN ums_member m ON m.id = g.member_id
+        JOIN sys_user u ON u.user_id = #{reviewer}
+        LEFT JOIN ums_member_identity i ON <include refid="identityBinding"/>
+        LEFT JOIN consent_record c ON <include refid="consent"/> AND c.id = g.consent_id
+        WHERE <include refid="independentScope"/> AND g.status = #{status}
+          AND (g.status = 'PENDING' OR g.expires_at > CURRENT_TIMESTAMP(3))
+        <if test="before != null">AND g.id &lt; #{before}</if>
+        ORDER BY g.id DESC LIMIT 21
+    </select>
+    <select id="audit" resultType="com.chengyinhub.business.mapper.StudioPublisherMapper$Event" useCache="false">
+        SELECT actor_type AS actorType, operation, result_status AS resultStatus, reason, created_at AS createdAt
+        FROM studio_publisher_audit WHERE grant_id = #{grant}
+        UNION ALL
+        SELECT 'SYSTEM', 'EXPIRE', 'EXPIRED', '', expires_at FROM studio_publisher_grant
+        WHERE id = #{grant} AND status = 'ACTIVE' AND expires_at &lt;= CURRENT_TIMESTAMP(3)
+        ORDER BY createdAt
+    </select>
+</mapper>

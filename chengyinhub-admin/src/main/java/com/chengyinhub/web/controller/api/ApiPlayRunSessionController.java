@@ -1,5 +1,6 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.mapper.PlayerRunSessionMapper;
 import com.chengyinhub.business.service.ICmsActivityService;
@@ -26,6 +27,9 @@ import java.util.Collections;
 @Tag(name = "玩家进行中的游戏会话")
 @RequestMapping("/api/play/run-session")
 public class ApiPlayRunSessionController extends BaseController {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
 
     /** 与客户端 MAX_PAUSED_SECONDS 同值:一次步行行程不可能按周计。 */
     static final int MAX_PAUSED_SECONDS = 7 * 24 * 3600;
@@ -69,6 +73,8 @@ public class ApiPlayRunSessionController extends BaseController {
         } else {
             return error("参数有误");
         }
+        if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(scopeTopicId, actId, null))
+            return error("活动或主题不存在");
         long stamped = serverNowMillis();
         runSessionMapper.upsertPaused(memberId, actId, scopeTopicId, elapsedSeconds, stamped);
         return success(Collections.singletonMap("savedAt", stamped));

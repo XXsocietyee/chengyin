@@ -608,11 +608,12 @@ jobs:
             sleep 1
           done
           test "$(docker exec "$cid" redis-cli ping)" = PONG
-          mvn -B -pl chengyinhub-admin -am -Dtest=StudioVaultRedisIT -Dsurefire.failIfNoSpecifiedTests=false test
+          mvn -B -pl chengyinhub-admin -am -Dtest=StudioVaultRedisIT,StudioCompanionRedisIT,StudioJourneyRedisIT -Dsurefire.failIfNoSpecifiedTests=false test
           python3 - <<'PYIT'
           from xml.etree import ElementTree as ET
-          report = ET.parse('chengyinhub-admin/target/surefire-reports/TEST-com.chengyinhub.business.service.support.StudioVaultRedisIT.xml').getroot()
-          assert int(report.attrib['tests']) >= 3 and all(report.attrib[k] == '0' for k in ('errors','failures','skipped')), report.attrib
+          for suite, minimum in [('StudioVaultRedisIT', 5), ('StudioCompanionRedisIT', 1), ('StudioJourneyRedisIT', 1)]:
+              report = ET.parse(f'chengyinhub-admin/target/surefire-reports/TEST-com.chengyinhub.business.service.support.{suite}.xml').getroot()
+              assert int(report.attrib['tests']) >= minimum and all(report.attrib[k] == '0' for k in ('errors','failures','skipped')), report.attrib
           PYIT
       - name: Record backend test report identity
         if: always()

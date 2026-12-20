@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.common.annotation.CriticalPath;
 import com.chengyinhub.common.observability.CriticalPathCode;
 import com.chengyinhub.business.domain.CmsMemberTemplate;
@@ -65,6 +66,9 @@ import java.util.Set;
  */
 @Service
 public class AuditTaskServiceImpl implements IAuditTaskService {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
 
     public static final String REJECT_REASON_REQUIRED = "拒绝理由不能为空";
     public static final int REVERT_WINDOW_MINUTES = 10;
@@ -812,6 +816,16 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
         AuditTask task = auditTaskMapper.selectAuditTaskById(taskId);
         if (task == null) {
             throw new IllegalArgumentException("审核任务不存在");
+        }
+        // Ordinary CMS review cannot publish a Studio identity. Reports keep their separate safety path.
+        if (studioProjectionGuard != null && !SOURCE_REPORT.equals(task.getSourceType())) {
+            if (AuditTask.BIZ_ACTIVITY.equals(task.getBizType())) {
+                studioProjectionGuard.rejectActivity(task.getBizId());
+            } else if (AuditTask.BIZ_TOPIC.equals(task.getBizType())
+                    || AuditTask.BIZ_TOPIC_PROJECT_REVIEW.equals(task.getBizType())
+                    || AuditTask.BIZ_TOPIC_SALE_REVIEW.equals(task.getBizType())) {
+                studioProjectionGuard.rejectTopic(task.getBizId());
+            }
         }
         // Paid license precedes the template/task locks, matching installation and refund ordering.
         if (AuditTask.STATUS_APPROVED.equals(request.getStatus()) && !SOURCE_REPORT.equals(task.getSourceType())
@@ -2283,6 +2297,9 @@ public class AuditTaskServiceImpl implements IAuditTaskService {
                     cmsTopicServiceProvider.getObject().ensureSelfHostActivityShell(bizId);
                 }
             } else if (AuditTask.BIZ_ACTIVITY.equals(bizType)) {
+                // Dismissing a report must not turn a private Studio activity into an approved public one.
+                if (up && SOURCE_REPORT.equals(task.getSourceType()) && studioProjectionGuard != null
+                        && studioProjectionGuard.isProjectedActivity(bizId)) return;
                 // 主办上下架只翻 publish_status，status 仍为 1。已过审且主办已下架时，后续通过不能重新上架；
                 // 首次过审（status 还不是 1，含尚无活动行）仍上架。驳回一律下架。
                 CmsActivity current = cmsActivityMapper.selectCmsActivityById(bizId);

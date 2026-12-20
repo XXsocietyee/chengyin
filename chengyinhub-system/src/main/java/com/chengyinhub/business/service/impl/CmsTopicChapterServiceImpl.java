@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -46,6 +47,9 @@ import com.chengyinhub.system.service.ISysCategoryService;
 @Service
 public class CmsTopicChapterServiceImpl implements ICmsTopicChapterService
 {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     private static final Logger log = LoggerFactory.getLogger(CmsTopicChapterServiceImpl.class);
 
     @Autowired
@@ -111,6 +115,7 @@ public class CmsTopicChapterServiceImpl implements ICmsTopicChapterService
             throw new IllegalStateException(CommercialTopicPolicy.FREE_TO_COMMERCIAL_REJECTED);
         }
         if (owner) {
+            if (studioProjectionGuard != null) studioProjectionGuard.rejectTopic(topic.getId());
             // 与通用编辑同一套招商配置校验：不能关掉已有申请或供给的章节(否则退回旧中标闸)，
             // 打开时核对自由探索、品类、档位与名额。先锁主题行，与商家申请串行。
             cmsTopicMapper.selectCmsTopicByIdForUpdate(topic.getId());
@@ -163,6 +168,7 @@ public class CmsTopicChapterServiceImpl implements ICmsTopicChapterService
     @Override
     public int finishChapterAsOwner(Long chapterId, Long memberId)
     {
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectChapter(chapterId);
         return cmsTopicChapterMapper.finishChapterIfOwned(chapterId, memberId);
     }
 

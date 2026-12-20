@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.common.annotation.DeadlockRetry;
 import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.business.service.support.TopicRouteSessionScope;
@@ -98,6 +99,9 @@ import java.util.regex.Pattern;
 /** 主题地点路线深模块：快照、权限、幂等、CAS 与状态投影集中在此。 */
 @Service
 public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     private static final String DEFAULT_INSTANCE = "default";
     private static final ObjectMapper JSON = new ObjectMapper();
     private final com.chengyinhub.business.service.support.GameplayTaskEngine gameplayTasks = new com.chengyinhub.business.service.support.GameplayTaskEngine();
@@ -1890,6 +1894,8 @@ public class TopicRouteRuntimeServiceImpl implements ITopicRouteRuntimeService {
     /** The original scope/registration facts, without invoking the legacy shared snapshot refresh path. */
     private Scope currentScope(Long memberId, Long topicId, Long activityId, boolean newUse) {
         if (memberId == null || memberId <= 0L || topicId == null || topicId <= 0L) throw new IllegalArgumentException("参数有误");
+        if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(topicId, activityId, null))
+            throw new IllegalArgumentException("主题不存在");
         CmsTopic topic = topicMapper.selectCmsTopicById(topicId);
         if (topic == null || Integer.valueOf(2).equals(topic.getDelFlag())) throw new IllegalArgumentException("主题不存在");
         long actId = activityId == null ? 0L : activityId;
