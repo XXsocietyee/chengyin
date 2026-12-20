@@ -37,15 +37,15 @@
     <view wx:elif="{{noData && !done}}" class="cp__s">这台手机读不到方向</view>
     <view wx:elif="{{!done}}" class="cp__s">正在读方向…{{waiting ? ' 转一转手机' : ''}}</view>
 
-    <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
-    <view wx:if="{{phase === 'run' && driftHint && !noData}}" class="cp__drift">
-      <text class="cp__drift-t">磁场不稳定？{{canSkip ? '可跳过此站' : '可稍后重试或退出'}}</text>
-    </view>
-
     <!-- 原型 .cp__skip「已经看到它了」:跳过由服务端放行(P-23:读取失败两次 + 作者允许或队长放行) -->
     <view wx:if="{{!done}}" class="cp__skip" bindtap="onSkip"
           aria-role="button" aria-label="跳过这一站"
           hover-class="cp__skip--press" hover-stay-time="80">已经看到它了</view>
+    <!-- 真机 1219 R6:读数提醒排在「已经看到它了」下面 —— 排在上面时 20 秒冒出来把链接往下推 14px,正落在手指下面,第一下点空 -->
+    <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
+    <view wx:if="{{phase === 'run' && driftHint && !noData}}" class="cp__drift">
+      <text class="cp__drift-t">磁场不稳定？{{canSkip ? '可跳过此站' : '可稍后重试或退出'}}</text>
+    </view>
     <view wx:if="{{rewardNote}}" class="cp__s cp__s--foot">{{rewardNote}}</view>
 
     <!-- 原型 api.ok('对准了，就是这个方向'):服务端记下这一站对准(done)才出;点阵勾 + 一句 + 「继续」 -->

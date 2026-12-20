@@ -52,7 +52,8 @@
         <view class="hm__err hm__err--limit is-show" wx:if="{{overLimit}}" aria-live="polite">最多填 {{blankCount}} 个字</view>
       </block>
 
-      <view class="pk-cd" wx:if="{{!solved && cooldownLeft > 0}}" aria-live="polite">
+      <!-- 1219 R6 BUG-11:冷却走完条子不撤,判错那一块还在时留空位(看不见),「清空重填」不往上跳、下一下不点到「要个提示」 -->
+      <view class="pk-cd {{cooldownLeft > 0 ? '' : 'is-idle'}}" wx:if="{{!solved && (cooldownLeft > 0 || errOn && mistakeCooldownSec > 0)}}" aria-live="polite" aria-hidden="{{!(cooldownLeft > 0)}}">
         <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
         <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
       </view>

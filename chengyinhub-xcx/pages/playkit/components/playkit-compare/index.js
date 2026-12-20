@@ -62,7 +62,9 @@ Component({
       this._seenAttempts = Number(this.data.attempts) || 0;   // FEEDBACK 1210-B:开局 / 重进时已有的次数只是旧状态,不是「刚判」
       // 交过就按服务端记的上一次标法摆(重进页面也在);没交过从空白开始
       const sides = paint(left, right, this.data.attempts > 0 ? toList(this.data.lastMarked) : []);
-      const verdict = this.data.attempts > 0 ? (this.data.passed ? 'ok' : (this.data.finished ? 'no' : '')) : '';
+      // 1219 R6(模拟器 9915101 st5):判错还没用完次数时这里原来给 '' —— 交完卡被重建 / 题面回流后这一行把判错吞了,
+      // 没配作者回复的站一句反馈都没有。交过没对就是「还没标对，再对照一遍」(用完次数另一句),改了标法才撤
+      const verdict = this.data.attempts > 0 ? (this.data.passed ? 'ok' : 'no') : '';
       this._clearWon();
       // 一打开就是标对过的旧视图:直接是收起的样子,不等 750ms
       this.setData({ sides, markedCount: markedIds(sides).length, verdict, won: false });

@@ -37,7 +37,7 @@
       <view class="cf__fb {{verdict === 'ok' ? 'is-ok' : 'is-no'}}">{{verdict === 'ok' ? '全部分对' : (feedback || '还有分错的，点小标签拿回来再分')}}</view>
     </view></view></block>
     <view class="gk-hint" wx:if="{{hintOn && !passed}}" bindtap="onHint" aria-role="button" aria-label="要个提示" hover-class="gk-hint--press" hover-stay-time="80">要个提示</view>
-    <view class="pk-cd" wx:if="{{cooldownLeft > 0}}" aria-live="polite">
+    <view class="pk-cd {{cooldownLeft > 0 ? '' : 'is-idle'}}" wx:if="{{cooldownLeft > 0 || verdict === 'no' && mistakeCooldownSec > 0}}" aria-live="polite" aria-hidden="{{!(cooldownLeft > 0)}}">
       <text class="pk-cd__t">线索核对冷却中，{{cooldownLeft}} 秒后可再次提交</text>
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>

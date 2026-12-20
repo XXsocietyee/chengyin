@@ -143,7 +143,7 @@ Component({
       this._tiles = []; this._sparks = []; this._shards = []; this._waves = []; this._confetti = [];
       this._rot = 0; this._turn = null; this._scene = { a: 0, k: 0.86, from: 0, t0: 0, show: false };
       this._shineT = 0; this._flash = 0; this._flare = 0; this._shakeT = 0; this._confettiUntil = 0;
-      this._art = []; this._sprites = []; this._dust = []; this._fine = []; this._covers = [];
+      this._art = []; this._sprites = []; this._dust = null; this._fine = []; this._covers = [];   /* 1219 R5:尘场没生成前是 null —— [] 是真值,门模式第一帧就拿它去画(undefined is not iterable) */
       this._dotShineT = 0;
     },
     _off(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); },

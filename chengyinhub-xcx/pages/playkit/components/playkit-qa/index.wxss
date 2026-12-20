@@ -415,5 +415,4 @@
 .qa__hint { display: flex; align-items: center; justify-content: center; align-self: center; min-height: 88rpx; margin: 27rpx auto 0; padding: 0 19rpx; color: var(--gk-mute); font-size: var(--cy-type-body); font-weight: 600; line-height: 1; text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 原型 14.5px / 44px / 14px / 4px */
 .qa__hint--press { opacity: .6; }
 
-/* 故事流里卡高过「顶栏下沿 → 底部渐隐」时,玩家页给 --kit-fit-max(utils/kit-aim.js):选项这一段(.qa__opts)压矮、在里面滚,题目与「确认」不动 */
-.qa__opts { max-height: var(--kit-fit-max, none); overflow-y: var(--kit-fit-ov, visible); }   /* 没压时 visible:不裁选项的发丝边 / 判定圈 */
+/* 真机 1219 R6(抢稿 st9):选项这一段不再跟着玩家页的卡中段高度压矮内滚 —— 三个选项只露两个、第三个藏在「确认」下面。卡高了就让故事流滚 */

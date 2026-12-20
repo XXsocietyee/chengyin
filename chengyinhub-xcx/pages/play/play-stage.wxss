@@ -147,7 +147,7 @@
 .look--stardust .lk-popwrap--branch, .look--stardust .lk-popwrap--branch .bp__b { --gk-pop-card: #101218; } /* ds-ok 原型 --gk-pop */
 .look--stardust.look-palette--white .lk-popwrap--branch, .look--stardust.look-palette--white .lk-popwrap--branch .bp__b { --gk-pop-card: #FAFAFC; } /* ds-ok 原型 stardust·white --gk-pop */
 .look--stardust.look-palette--xmas .lk-popwrap--branch, .look--stardust.look-palette--xmas .lk-popwrap--branch .bp__b { --gk-pop-card: #0C1430; } /* ds-ok 原型 stardust·xmas --gk-pop */
-.look--paper .lk-popwrap--branch .bp__b, .look--survival .lk-popwrap--branch .bp__b { --gk-pop-card: var(--lk-pop); } /* routes16 K12:纸本 / 末世的岔路卡取本外观的弹层底(纸本牛皮纸 = #C2A27A),不落回深色默认卡 */
+.look--paper .lk-popwrap--branch .bp__b, .look--survival .lk-popwrap--branch .bp__b { --gk-pop-card: var(--gk-card); } /* 1219 R6 BUG-13:岔路卡底取玩法卡底 --gk-card(各色板都不透明、与 --gk-ink 成对)。以前取 --lk-pop:纸本·乌金笺是深灰 #302C28,字却是玩法墨色深棕,看不见 */
 .bp { position: relative; width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
 .bp__b { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; }
 /* 弹层里不要故事流 .chfull__kit 的上下留白(那 ~75px 底距 + 判定圈左右外扩 12rpx 撑出的横向滚动条,就是卡下面那道细线);

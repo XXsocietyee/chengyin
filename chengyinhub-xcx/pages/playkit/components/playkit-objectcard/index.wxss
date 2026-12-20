@@ -157,3 +157,7 @@
 .oc__skip { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx); z-index: 3;
   min-height: 88rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; white-space: nowrap;
   font-size: var(--cy-type-body); font-weight: 600; color: rgba(255, 255, 255, .88); text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 同 .oc__bar--cam .oc__lnk 白 .88 */
+/* 真机 1219 R6:太暗那一句常驻在快门栏上方(有「不拍照，继续」时再往上一行),下一张开拍才收 */
+.oc__dark { position: absolute; left: 20rpx; right: 20rpx; bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 24rpx); z-index: 3; padding: 0 56rpx;
+  text-align: center; font-size: var(--cy-type-body); font-weight: 600; line-height: 1.4; color: #f5b95f; text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, .6); } /* ds-ok 同罗盘提醒黄,压在实景上加一层影 */
+.oc__dark--up { bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx + 88rpx + 8rpx); }
