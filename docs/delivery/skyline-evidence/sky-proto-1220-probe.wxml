@@ -1,0 +1,17 @@
+<view class="root">
+  <view class="g"><view class="bk"><view class="sq b3"></view></view><text class="l">1 backdrop blur+saturate+brightness</text></view>
+  <view class="g"><view class="c bd1"></view><text class="l">2 border no colour, var unset → color red</text></view>
+  <view class="g"><view class="c bd2"></view><text class="l">3 border-color var set → green</text></view>
+  <view class="g"><view class="sq ov"></view><text class="l">4 ::after var(--c) red .5</text></view>
+  <view class="g par"><view class="sq ov inh"></view><text class="l">5 --c:inherit → blue</text></view>
+  <view class="g"><view class="pb"></view><text class="l">6 ::before 1 bg layer var</text></view>
+  <view class="g"><view class="md"></view><text class="l">7 @media reduce → red?</text></view>
+  <view class="g"><view class="bd1 chk"></view><text class="l">8 check border-right/bottom no colour</text></view>
+  <view class="g"><view class="c cc1"></view><text class="l">12 border currentColor → red?</text></view>
+  <view class="g"><view class="sq cc2"></view><text class="l">13 bg currentColor → red?</text></view>
+  <view class="g"><view class="cc3"><view class="c cc3i"></view></view><text class="l">14 parent color red, child border currentColor</text></view>
+  <view class="g"><view class="sq ov2"></view><text class="l">15 pri sets --c only (ghost none) → parent blue</text></view>
+  <view class="w"><text class="ls ls1">ABCDEF</text><text class="ls ls2">ABCDEF</text><text class="l">9 calc(var×.5) vs 13.5rpx (should match)</text></view>
+  <view class="w"><scroll-view class="sv" id="sv" scroll-y type="list"><view class="svin"><view class="row" wx:for="{{rows}}" wx:key="*this"><text>row {{item}}</text></view></view></scroll-view><text class="l">10 scroll-view max-height 200rpx</text></view>
+  <view class="w"><view class="ps" id="ps"><view class="grab"></view><text class="h">title</text><scroll-view class="psv" id="psv" scroll-y type="list"><view class="row" wx:for="{{rows}}" wx:key="*this"><text>s {{item}}</text></view></scroll-view></view><text class="l">11 flex col max-height 300rpx + sv flex:1</text></view>
+</view>

@@ -32,6 +32,9 @@
 .sh__h2 { display: block; margin: 0 0 15rpx; font-weight: 700; font-size: 40rpx; line-height: 1.38; } /* ds-ok */
 .sh__h2 { text-wrap: balance; } /* AUDIT-SYSTEM:原型 v4.css:57 .sh h2 */
 .sh__list { display: flex; flex-direction: column; }
+/* Skyline 多背景只留一层 */
+.is-sky .sh--paper::before { background-image: var(--lkp-paper, none); background-size: 692rpx 692rpx; } /* ds-ok */
+.is-sky .sh--cyber { background: linear-gradient(180deg, #1C1D22, #131418); } /* ds-ok */
 
 /* ---------- 星尘:清透液态玻璃(底部卡 .46)+ 色散边 ---------- */
 .sh--stardust { color: #FFFFFF; --tsh-mute: var(--lkp-mute, rgba(235,236,245,.76)); --tsh-ink-rgb: 255,255,255; /* ds-ok */
@@ -42,7 +45,7 @@
   background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg); /* ds-ok */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; } /* ds-ok */
 .sh--stardust .sh__x { background: rgba(255,255,255,.1); color: #FFFFFF; box-shadow: inset 2rpx 2rpx 2rpx -1rpx rgba(0,214,255,.6), inset -2rpx -2rpx 2rpx -1rpx rgba(255,110,70,.55); } /* ds-ok */
-.sh--stardust .sh__h2 { font-weight: 600; letter-spacing: .01em; } /* ds-ok */
+.sh--stardust .sh__h2 { font-weight: 600; letter-spacing: .4rpx; } /* ds-ok */
 
 /* ---------- 纸本:一张本档真纸,毛边(--tear),下面一团托起的影子 ---------- */
 .sh--paper { background: transparent; box-shadow: none; border-radius: 0; isolation: isolate; color: var(--lk-ink, #EEE6D2); --tsh-mute: var(--lk-mute, #BDB299); } /* ds-ok */
@@ -51,7 +54,7 @@
   -webkit-mask: var(--tear, none) 0 0 / 100% 100% no-repeat; mask: var(--tear, none) 0 0 / 100% 100% no-repeat; } /* ds-ok */
 .sh--paper::after { content: ""; position: absolute; left: 12rpx; right: 12rpx; top: 12rpx; height: 60%; z-index: -2; pointer-events: none; border-radius: 23rpx; background: var(--lkp-lift, rgba(40,24,6,.34)); filter: blur(31rpx); } /* ds-ok */
 .sh--paper .sh__g { border-radius: 0; height: 4rpx; width: 88rpx; } /* ds-ok */
-.sh--paper .sh__k { letter-spacing: .3em; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
+.sh--paper .sh__k { letter-spacing: 6.9rpx; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
 .sh--paper .sh__h2 { font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; } /* ds-ok */
 .sh--paper .sh__x { background: rgba(var(--lk-ink-rgb, 238,230,210), .08); color: var(--lk-ink, #EEE6D2); } /* ds-ok */
 
@@ -68,7 +71,7 @@
 .sh--cyber { color: #F4F5F7; --tsh-mute: #A9AEB8; --tsh-ink-rgb: 244,245,247; border-radius: 42rpx; /* ds-ok */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #1C1D22, #131418); /* ds-ok */
   box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok */
-.sh--cyber .sh__k { letter-spacing: .12em; color: var(--lk-a, #F3E600); font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
+.sh--cyber .sh__k { letter-spacing: 2.76rpx; color: var(--lk-a, #F3E600); font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 .sh--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
 
 /* 带切换的卡(背包)与其他底部卡同一离边(原型 8px) */
@@ -82,10 +85,10 @@
 .sh--neutral.shl--stardust .sh__x { box-shadow: inset 2rpx 2rpx 2rpx -1rpx rgba(0,214,255,.6), inset -2rpx -2rpx 2rpx -1rpx rgba(255,110,70,.55); } /* ds-ok */
 .sh--neutral.shl--paper .sh__x { background: rgba(var(--tsh-ink-rgb), .08); } /* ds-ok */
 .sh--neutral.shl--paper .sh__g { border-radius: 0; height: 4rpx; width: 88rpx; } /* ds-ok */
-.sh--neutral.shl--paper .sh__k { letter-spacing: .3em; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
+.sh--neutral.shl--paper .sh__k { letter-spacing: 6.9rpx; font-family: "Songti SC", "Noto Serif SC", serif; } /* ds-ok */
 .sh--neutral.shl--survival .sh__x { background: rgba(242,245,244,.16); } /* ds-ok */
 .sh--neutral.shl--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
-.sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: .12em; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
+.sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: 2.76rpx; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 
 /* Skyline 彩虹边 */
 .is-sky .sh--stardust::after { display: none; }

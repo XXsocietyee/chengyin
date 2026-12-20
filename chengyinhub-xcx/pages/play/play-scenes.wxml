@@ -1,0 +1,13 @@
+<!-- .play-scene-host 正文;Skyline 宿主包 scroll-view -->
+<cy-scene-play-activity-detail wx:if="{{sceneCurrent.id === 'play-activity-detail'}}" activity-id="{{sceneCurrent.params.id}}" bind:close="closeScene" />
+<cy-scene-roam-task-list wx:elif="{{sceneCurrent.id === 'roam-task-list'}}" bind:close="closeScene" bind:official="openOfficialEvent" />
+<cy-scene-roam-poi-detail wx:elif="{{sceneCurrent.id === 'roam-poi-detail'}}" poi-id="{{sceneCurrent.params.poiId}}" bind:open="openChildScene" bind:close="closeScene" bind:citystamp="openCityStamp" bind:titlechange="onPoiTitle" />
+<cy-scene-roam-discover wx:elif="{{sceneCurrent.id === 'roam-discover'}}" bind:open="openChildScene" bind:close="closeScene" />
+<cy-scene-roam-history wx:elif="{{sceneCurrent.id === 'roam-history'}}" bind:open="openChildScene" bind:close="closeScene" />
+<cy-scene-roam-session wx:elif="{{sceneCurrent.id === 'roam-session'}}" ts="{{sceneCurrent.params.ts}}" bind:share="onSceneSessionShare" bind:close="closeScene" />
+<cy-scene-game-coupon-wallet wx:elif="{{sceneCurrent.id === 'game-coupon-wallet'}}" bind:open="openChildScene" bind:close="closeScene" />
+<cy-scene-qr-coupon wx:elif="{{sceneCurrent.id === 'qr-coupon'}}" coupon-history-id="{{sceneCurrent.params.couponHistoryId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
+<cy-scene-qr-group-code wx:elif="{{sceneCurrent.id === 'qr-group-code'}}" activity-id="{{sceneCurrent.params.activityId}}" topic-id="{{sceneCurrent.params.topicId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
+<cy-scene-qr-citynode wx:elif="{{sceneCurrent.id === 'qr-citynode'}}" poi-id="{{sceneCurrent.params.poiId}}" name="{{sceneCurrent.params.name}}" bind:close="backScene" />
+<cy-scene-qr-ticket wx:elif="{{sceneCurrent.id === 'qr-ticket'}}" registration-id="{{sceneCurrent.params.registrationId}}" title="{{sceneCurrent.params.title}}" until="{{sceneCurrent.params.until}}" cover="{{topicCover}}" bind:close="backScene" bind:redeemed="onTicketRedeemed" />
+<cy-scene-roam-stamp-album wx:elif="{{sceneCurrent.id === 'roam-stamp-album'}}" bind:camera="openStampCameraFromScene" bind:close="closeScene" />
