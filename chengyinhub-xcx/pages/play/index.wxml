@@ -1407,12 +1407,12 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <block wx:for="{{journalCards}}" wx:key="key">
     <view class="sheet-meta" wx:if="{{item.chapterHead}}">{{item.chapterHead}}</view>
     <view class="jkv {{item.locked ? 'is-locked' : ''}}"
-          data-id="{{item.nodeId}}" data-step="{{item.label}}" bindtap="{{item.locked ? 'noop' : 'openStory'}}"
-          aria-role="{{item.locked ? 'text' : 'button'}}" aria-label="{{item.locked ? item.label : ('展开' + item.label)}}"
-          hover-class="{{item.locked ? 'none' : 'cy-pressed'}}" hover-stay-time="80">
+          data-id="{{item.nodeId}}" data-step="{{item.label}}" bindtap="{{item.shut ? 'noop' : 'openStory'}}"
+          aria-role="{{item.shut ? 'text' : 'button'}}" aria-label="{{item.shut ? item.label : ('展开' + item.label)}}"
+          hover-class="{{item.shut ? 'none' : 'cy-pressed'}}" hover-stay-time="80">
       <text class="jkv__k">{{item.kvK}}</text>
       <view class="jkv__copy"><text class="jkv__t">{{item.kvT}}</text><text class="jkv__s">{{item.kvS}}</text></view>
-      <view class="darr jkv__go" wx:if="{{!item.locked}}"></view>
+      <view class="darr jkv__go" wx:if="{{!item.shut}}"></view>
     </view>
     </block>
   </view>

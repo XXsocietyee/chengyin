@@ -111,3 +111,75 @@ test('F-R2-6 开场页简介剥掉开头的【…】营销标签,其余保留', 
   assert.equal(strip('一幅画【不剥】'), '一幅画【不剥】')
   assert.equal(strip(null), '')
 })
+
+// ---- 三轮(1.06z20)----
+
+test('F-R3-1 P0 拒了定位(暂不开启)、没选开局方式:玩完首站后的到达改成桌面完成发出去,不再卡在 0/N', () => {
+  const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
+  const toasts = []
+  const undo = [stub('utils/toast.js', (t) => toasts.push(t)), stub('utils/modal.js', { show() {} })]
+  const modPath = path.join(ROOT, 'pages/play/utils/run-start-mode.js')
+  delete require.cache[modPath]
+  const rsm = require(modPath)
+  const locOnce = { isStaleFix: () => false }
+  // 真的 onArriveTap 源码(index.js),只换掉它用到的模块变量
+  const src = read('pages/play/index.js')
+  const body = src.slice(src.indexOf('  onArriveTap() {'), src.indexOf('\n  onScanArrive() {'))
+  const onArriveTap = new Function('locOnce', 'return ({' + body.replace(/,\s*$/, '') + '}).onArriveTap')(locOnce)
+  try {
+    const sent = []
+    let located = 0, offered = 0
+    const make = (codes) => Object.assign({
+      data: Object.assign({ mode: 1, isPreview: false, isMock: false, gpsOk: false, nodes: [{ nodeId: 1, done: false, lat: 30, lng: 120 }] }, rsm.data),
+      setData(p) { Object.assign(this.data, p) },
+      _sessionKey: () => 'k1',
+      _playLocationDeclined: true,
+      _hasStationCodes: () => codes,
+      _startLocationNeeded() { return !this.data.nodes.some((n) => n.done) },
+      _arriveTarget() { return this.data.nodes[0] },
+      _isStoryGame: () => false,
+      _startTooFar: () => '150.3 公里',
+      _startRefusal() { offered++ },
+      _locateThen() { located++ },
+      arrive(id) { sent.push({ id, params: this._startModeParams() }) },
+      onArriveTap,
+    }, rsm.methods())
+
+    const page = make(false)
+    page.onArriveTap()
+    assert.deepEqual(sent, [{ id: 1, params: { startMode: 'DESK' } }], '到达带 startMode=DESK(服务端 DESK 开局不要定位)')
+    assert.equal(located, 0, '不再落进「开启定位」死循环')
+    assert.equal(offered, 0, '不按「离起点太远」拦')
+    assert.equal(page._deskStart(), true, '之后整局按桌面完成(不报距离)')
+    assert.equal(toasts.length, 1)
+    assert.match(toasts[0], /桌面完成.*只得探索值与徽章/, '告诉玩家奖励口径')
+
+    const scan = make(true)   // 有站点码:照旧走扫码到达,不悄悄降成桌面完成
+    scan.onArriveTap()
+    assert.equal(located, 1)
+    assert.equal(sent.length, 1)
+    assert.equal(scan._deskStart(), false)
+
+    const asked = make(false)   // 还没拒(没问过 / 开着定位等):不改
+    asked._playLocationDeclined = false
+    asked.onArriveTap()
+    assert.equal(located, 2)
+    assert.equal(asked._deskStart(), false)
+  } finally { undo.forEach((u) => u()); delete require.cache[modPath] }
+})
+
+test('F-R3-2 首页「我的票夹」冷启动第一下就有反馈:先出加载(带遮罩),成功 / 失败都收;开屏淡出时先卸视频层(原生层不认 pointer-events)', () => {
+  const js = read('pages/index/index.js')
+  assert.match(js, /goTickets\(\) \{ if \(this\._goT\) return; this\._goT = 1; cyLoading\.show\(\); const end = \(\) => \{ this\._goT = 0; cyLoading\.hide\(\); \}; wx\.navigateTo\(\{ url: '\/subpackageMember\/signup\/index', success: end, fail: \(\) => \{ end\(\); cyToast\('网络不好，再点一次'\); \} \}\); \}/)
+  assert.match(js, /else this\.setData\(\{ splashOut: true, splashVideo: false \}\);/)
+})
+
+test('F-R3-3 旅程手记:没有可读全文的「第 N 站 · 已抵达」行不给箭头、不接点按;有全文的照旧打开', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /seg\.shut = !!seg\.locked \|\| !paras\.join\(''\)\.trim\(\); return seg;/)
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /bindtap="\{\{item\.shut \? 'noop' : 'openStory'\}\}"/)
+  assert.match(w, /aria-role="\{\{item\.shut \? 'text' : 'button'\}\}" aria-label="\{\{item\.shut \? item\.label :/)
+  assert.match(w, /hover-class="\{\{item\.shut \? 'none' : 'cy-pressed'\}\}"/)
+  assert.match(w, /<view class="darr jkv__go" wx:if="\{\{!item\.shut\}\}"><\/view>/)
+})

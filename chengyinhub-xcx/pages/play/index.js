@@ -6855,7 +6855,7 @@ Page({
     if (!node) return;
     if (this._arrivalWriteUnknown) { this._arrivalUnknownPrompt(); return; }
     // 开局闸(业主 2026-11-13):只看本局是否已开局,与首站是否用高级玩法无关——解开玩法不等于人在起点。
-    const needsLocation = this._startLocationNeeded() && !this._deskStart();   // CG-ALL-11:选了桌面完成就不要定位
+    const needsLocation = this._startLocationNeeded() && !this._deskStart() && !this._declinedDesk();   // CG-ALL-11:选了桌面完成就不要定位;routes16 三轮:拒了定位、没码可扫 = 桌面完成
     if (!this.data.gpsOk && !this._isStoryGame(node) && needsLocation) { this._locateThen(() => this.onArriveTap()); return; }   // a1-v3-21 问过不再弹说明;授权后接着到达
     if (needsLocation && this.data.gpsOk && !this._isStoryGame(node) && locOnce.isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(() => this.onArriveTap()); return; }
     const tooFar = this._chosenStartMode() ? '' : this._startTooFar(node);   // 选了替代站 / 桌面完成:距离由服务端按替代站判
@@ -9524,7 +9524,7 @@ Page({
       seg.kvK = parts.length > 1 ? parts[0] : (seg.label === n.name ? '未到' : parts[0] || '');   // x-fix2 P-9:节点名不再塞进左格
       seg.kvT = history ? history.name || '' : parts.length > 1 ? parts.slice(1).join(' · ') : (n.name || '');
       seg.kvS = String((seg.paras && seg.paras[0]) || '').slice(0, 40);
-      return seg;
+      seg.shut = !!seg.locked || !paras.join('').trim(); return seg;   // routes16 三轮:锁住的、或没有可读全文的(openStory 会直接返回)都不给箭头、不接点按
     });
     /* 规则16 历史履约:普通下架的已完成站以只读卡片续在手记末尾(完成时间序);
        不参与上面的主线 order/focus/locked 计算,也没有任何挑战/发奖入口。 */
