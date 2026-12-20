@@ -6,9 +6,15 @@ const path = require('node:path');
 const A = require('../../pages/play/utils/play-accuracy.js');
 
 const src = fs.readFileSync(path.join(__dirname, '../../pages/play/index.js'), 'utf8');
+// routes16 五轮:50 米点亮抽成 play-location-once 的 _updateNear(一次性取位也调);夹具从同一份生产源码取
+const onceSrc = fs.readFileSync(path.join(__dirname, '../../pages/play/utils/play-location-once.js'), 'utf8');
+function updateNearFrom(once) {
+  const body = once.slice(once.indexOf('    _updateNear() {'), once.indexOf('\n    /** 1.05 carol-taps A1'));
+  return new Function('playAccuracy', 'ARRIVAL_RADIUS_METERS', 'return {' + body + '}')(A, require('../../pages/play/utils/arrival-radius.js').ARRIVAL_RADIUS_METERS)._updateNear;
+}
 const wxml = fs.readFileSync(path.join(__dirname, '../../pages/play/index.wxml'), 'utf8');
 
-function locationHandler(source, node, questArrival = false, ready = false) {
+function locationHandler(source, node, questArrival = false, ready = false, once = onceSrc) {
   const start = source.indexOf('that._playLocationHandler = (loc) => {');
   const end = source.indexOf('\n        wx.onLocationChange', start);
   assert.ok(start >= 0 && end > start, 'exercise the production location callback');
@@ -17,17 +23,18 @@ function locationHandler(source, node, questArrival = false, ready = false) {
     data: { nextNode: node, nodes: [node], nav: { active: false }, storyDistText: '' },
     _noteLocAccuracy() {}, _distText: () => '', _questArrivalCandidates: () => [],
     _questAwaitsArrival: () => questArrival, haversine: () => 0,
-    arrive: (...args) => arrivals.push(args), setData(patch) { Object.assign(this.data, patch); } };
+    arrive: (...args) => arrivals.push(args), setData(patch) { Object.assign(this.data, patch); },
+    _nodeById: () => null, _updateNear: updateNearFrom(once) };
   new Function('that', 'playAccuracy', 'current', 'release', 'arrivalReading', 'ARRIVAL_RADIUS_METERS', source.slice(start, end))(page, A, () => true, () => {},
     require('../../pages/play/utils/arrival-reading.js'), require('../../pages/play/utils/arrival-radius.js').ARRIVAL_RADIUS_METERS);
   return { page, arrivals };
 }
 
-function checkArrivalAccuracy(source) {
+function checkArrivalAccuracy(source, once = onceSrc) {
   for (const accuracy of [0, 80, 80.1, undefined, null, '', NaN, -1, '30']) {
     for (const vm of [0, 5]) for (const advanced of [false, true]) for (const quest of [false, true]) {
       const node = { nodeId: 12, lat: 31, lng: 121, vm, hasAdvanced: advanced, done: false };
-      const { page, arrivals } = locationHandler(source, node, quest);
+      const { page, arrivals } = locationHandler(source, node, quest, false, once);
       page._playLocationHandler({ latitude: 31, longitude: 121, accuracy });
       // F08:50 米内只点亮「我已到达」,永远不自动到达
       assert.equal(arrivals.length, 0);
@@ -36,7 +43,7 @@ function checkArrivalAccuracy(source) {
     }
     for (const vm of [1, 2, 3, 4, 8, 9, 10]) for (const ready of [false, true]) {
       const node = { nodeId: 12, lat: 31, lng: 121, vm, hasAdvanced: true, done: false };
-      const { page, arrivals } = locationHandler(source, node, false, ready);
+      const { page, arrivals } = locationHandler(source, node, false, ready, once);
       page._playLocationHandler({ latitude: 31, longitude: 121, accuracy });
       assert.equal(arrivals.length, 0);
       assert.equal(page.data.nearNodeId === 12, A.canAutoArrive(accuracy) && vm >= 8 && ready);
@@ -95,7 +102,7 @@ test('O-01 删空精度放行:靠近点亮只在精度已知且 ≤80m 时出,�
   assert.equal(A.canAutoArrive(80.1), false);
   for (const v of [undefined, null, '', NaN, -1, '30']) assert.equal(A.canAutoArrive(v), false, String(v));
   checkArrivalAccuracy(src);
-  assert.throws(() => checkArrivalAccuracy(src.replace(' && playAccuracy.canAutoArrive(loc.accuracy)', '')),
+  assert.throws(() => checkArrivalAccuracy(src, onceSrc.replace(' || !playAccuracy.canAutoArrive(loc.accuracy)', '')),
     'removing the accuracy guard must fail this behavior check');
   // 定位来源(含开局 300m 闸的开局定位)都把 accuracy 原样带进 _loc,arrive 请求从 _loc 取
   const locWrites = src.match(/_loc = arrivalReading\.stamp\(\{ longitude: loc\.longitude, latitude: loc\.latitude, accuracy: loc\.accuracy \}\)/g) || [];
