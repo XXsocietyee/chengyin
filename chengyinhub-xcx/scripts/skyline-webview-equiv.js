@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+'use strict';
+/* skyline-webview-equiv.js —— Skyline 样式改动不许动 WebView(REDO-KITS-BRIEF 规则 1–3,2026-12-20)。
+ * 对每个改过的 .wxss,和基线(默认 r16-z25)逐选择器比较声明:
+ *   ① 删掉的 `prop: value` 必须在同一选择器里原样还在(同值换写法 / 挪位置都算在),否则须在允许清单里写明理由;
+ *   ② 不带 Skyline 门(.k--sky / .st--sky / .play--sky / .is-sky)的选择器里新增 / 改写的声明同样会改 WebView,也须进允许清单;
+ *      带门的选择器只在 Skyline 生效,随便加;
+ *   ③ 编译检查:花括号配平;普通规则块里不能再开选择器(只有 @media / @supports / @keyframes 等能嵌套)。
+ * 用法:node scripts/skyline-webview-equiv.js [--base <ref>] [files…](不给文件 = 与基线相比改过的全部 .wxss)
+ * 允许清单:scripts/skyline-webview-equiv-allow.json = [{ file, selector, decl, reason }](decl 写「prop: value」,与本工具输出一致)
+ * 零依赖,只用 git 读基线。 */
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const REPO = path.resolve(ROOT, '..');
+const GATE = /\.(k--sky|st--sky|play--sky|is-sky)\b/;
+const NESTING_AT = /^@(media|supports|keyframes|-webkit-keyframes|document|container|layer)\b/i;
+
+function stripComments(src) { return src.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')); }
+
+/** 解析成 { blocks: Map<selectorKey, decl[]>, errors: string[] };selectorKey 带外层 @ 规则路径 */
+function parse(src) {
+  const s = stripComments(src);
+  const blocks = new Map(); const errors = [];
+  const stack = [];   // { kind: 'at' | 'rule', key }
+  let buf = ''; let line = 1; let startLine = 1;
+  const push = (key, decl) => { if (!blocks.has(key)) blocks.set(key, []); blocks.get(key).push(decl); };
+  const pathKey = () => stack.filter((x) => x.kind === 'at').map((x) => x.key).join(' > ');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '\n') line++;
+    if (c === '{') {
+      const head = buf.trim().replace(/\s+/g, ' '); buf = '';
+      const top = stack[stack.length - 1];
+      if (top && top.kind === 'rule') errors.push(`line ${line}: 规则块「${top.key}」里又开了「${head}」(选择器插进了未闭合的块)`);
+      if (NESTING_AT.test(head)) {
+        stack.push({ kind: 'at', key: head });
+      } else {
+        const outer = pathKey();
+        stack.push({ kind: 'rule', key: (outer ? outer + ' > ' : '') + head.split(',').map((x) => x.trim()).join(', ') });
+      }
+      startLine = line;
+    } else if (c === '}') {
+      const top = stack.pop();
+      if (!top) { errors.push(`line ${line}: 多余的「}」`); buf = ''; continue; }
+      if (top.kind === 'rule') addDecls(top.key, buf);
+      buf = '';
+    } else if (c === ';' && stack.length && stack[stack.length - 1].kind === 'rule') {
+      addDecls(stack[stack.length - 1].key, buf + ';'); buf = '';
+    } else buf += c;
+  }
+  if (stack.length) errors.push(`文件结束时还有 ${stack.length} 个块没闭合(最后一个「${stack[stack.length - 1].key}」,约第 ${startLine} 行起)`);
+  function addDecls(key, text) {
+    text.split(';').forEach((d) => {
+      const t = d.trim(); if (!t) return;
+      const k = t.indexOf(':'); if (k < 0) { errors.push(`「${key}」里有不是声明的内容:${t.slice(0, 60)}`); return; }
+      const prop = t.slice(0, k).trim().toLowerCase(); const val = t.slice(k + 1).trim().replace(/\s+/g, ' ');
+      push(key, prop + ': ' + val);
+    });
+  }
+  return { blocks, errors };
+}
+
+function baseText(ref, rel) {
+  try { return execFileSync('git', ['-C', REPO, 'show', ref + ':chengyinhub-xcx/' + rel], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); }
+  catch (e) { return null; }   // 新文件
+}
+
+function changedFiles(ref) {
+  const out = execFileSync('git', ['-C', REPO, 'diff', '--name-only', ref, '--', 'chengyinhub-xcx'], { encoding: 'utf8' });
+  return out.split('\n').filter((f) => f.endsWith('.wxss')).map((f) => f.replace(/^chengyinhub-xcx\//, ''));
+}
+
+function loadAllow() {
+  const p = path.join(__dirname, 'skyline-webview-equiv-allow.json');
+  if (!fs.existsSync(p)) return [];
+  const list = JSON.parse(fs.readFileSync(p, 'utf8'));
+  list.forEach((a, i) => { if (!a.file || !a.selector || !a.decl || !String(a.reason || '').trim()) throw new Error('允许清单第 ' + i + ' 条缺 file / selector / decl / reason'); });
+  return list;
+}
+
+/** 返回 { removed:[{selector,decl}], added:[{selector,decl}], errors } —— added 只列不带 Skyline 门的选择器 */
+function compare(baseSrc, newSrc) {
+  const a = baseSrc == null ? { blocks: new Map(), errors: [] } : parse(baseSrc);
+  const b = parse(newSrc);
+  const removed = []; const added = [];
+  const count = (arr) => arr.reduce((m, d) => m.set(d, (m.get(d) || 0) + 1), new Map());
+  const keys = new Set([...a.blocks.keys(), ...b.blocks.keys()]);
+  for (const key of keys) {
+    const ca = count(a.blocks.get(key) || []); const cb = count(b.blocks.get(key) || []);
+    for (const [d, n] of ca) { const m = cb.get(d) || 0; for (let i = m; i < n; i++) removed.push({ selector: key, decl: d }); }
+    if (GATE.test(key)) continue;
+    for (const [d, n] of cb) { const m = ca.get(d) || 0; for (let i = m; i < n; i++) added.push({ selector: key, decl: d }); }
+  }
+  return { removed, added, errors: b.errors };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  let ref = 'r16-z25';
+  const bi = args.indexOf('--base'); if (bi >= 0) { ref = args[bi + 1]; args.splice(bi, 2); }
+  const files = args.length ? args : changedFiles(ref);
+  const allow = loadAllow();
+  const allowed = (file, x) => allow.some((a) => a.file === file && a.selector === x.selector && a.decl === x.decl);
+  let bad = 0; let ok = 0; const used = new Set();
+  for (const rel of files) {
+    const abs = path.join(ROOT, rel);
+    if (!fs.existsSync(abs)) { console.log(`✗ ${rel}: 文件被删了(不许)`); bad++; continue; }
+    const r = compare(baseText(ref, rel), fs.readFileSync(abs, 'utf8'));
+    const issues = [];
+    r.errors.forEach((e) => issues.push('编译:' + e));
+    r.removed.forEach((x) => { if (allowed(rel, x)) { used.add(rel + '|' + x.selector + '|' + x.decl); ok++; } else issues.push(`删了「${x.selector} { ${x.decl} }」`); });
+    r.added.forEach((x) => { if (allowed(rel, x)) { used.add(rel + '|' + x.selector + '|' + x.decl); ok++; } else issues.push(`无 Skyline 门的选择器新增 / 改写「${x.selector} { ${x.decl} }」(会改 WebView)`); });
+    if (issues.length) { bad += issues.length; console.log(`✗ ${rel}`); issues.forEach((t) => console.log('    ' + t)); }
+    else console.log(`✓ ${rel}`);
+  }
+  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl));
+  stale.forEach((a) => console.log(`! 允许清单里这条没用上(删掉或改准):${a.file} 「${a.selector} { ${a.decl} }」`));
+  console.log(`SKYLINE-WEBVIEW-EQUIV ${bad || stale.length ? 'FAIL' : 'PASS'}: ${files.length} 个文件,${ok} 处按清单放行,${bad} 处问题,${stale.length} 条清单未用`);
+  process.exit(bad || stale.length ? 1 : 0);
+}
+
+if (require.main === module) main();
+module.exports = { parse, compare, GATE };
