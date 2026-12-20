@@ -33,9 +33,11 @@ test('cy-sheet：bottom+footer 固定头尾且只滚正文', () => {
   );
   assert.match(
     wxss,
-    /\.sh--bottom\.sh--has-footer \.sh__body\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s,
-    '只有正文可以滚动',
+    /\.sh--bottom\.sh--has-footer \.sh__body\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/s,
+    '正文吃满头尾之间的高度',
   );
+  // 只有正文可以滚动:滚动交给正文那个 scroll-view(Skyline 不支持 overflow:auto / 单设 overflow-y,只能 scroll-view —— 官方 skyline/wxss.html)
+  assert.match(read('components/cy/sheet/index.wxml'), /<scroll-view class="sh__body" scroll-y\b/);
   assert.match(
     wxss,
     /\.sh--bottom\.sh--has-footer \.sh__footer\s*\{[^}]*flex:\s*none;[^}]*background:\s*var\(--cy-comp-sheet-bg\);/s,

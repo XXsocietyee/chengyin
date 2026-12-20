@@ -102,6 +102,40 @@
       "at": [
         "pages/playkit/components/carol-film/index.wxml:<video class=\"film__v"
       ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "2026-12-20 DevTools Skyline 实测(3.18.2 / 3.7.3):cy-icon 的 background-color: currentColor 随父级 color 取色、遮罩正常(docs/delivery/skyline-evidence/sky-c-1220-mask-variants.png 第 1 行);颜色由调用方给,组件内写不死。按钮转圈的 border 色随 5 个变体的字色(sky-c-1220-avatar-btn.png 第 4 行颜色正确)。modal / result-sheet 的转圈与勾、offline-banner 信号圈同理取组件内自己声明的字色(未逐个截图,依据同一实测:Skyline 上 currentColor 能取到 color);icons.wxss 那条是 data URI 里的 SVG 文本(遮罩只取 alpha)。真机再看",
+      "at": [
+        "components/cy/icon/index.wxss:background-color: currentColor;",
+        "components/cy/btn/index.wxss:border: 4rpx solid currentColor;",
+        "components/cy/icon/icons.wxss:.cyi--zoom-out { --c",
+        "components/cy/modal/index.wxss:border-top-color: currentColor;",
+        "components/cy/modal/index.wxss:border-right-color: currentColor;",
+        "components/cy/offline-banner/index.wxss:border: 2rpx solid currentColor;",
+        "components/cy/result-sheet/index.wxss:background: currentColor;"
+      ]
+    },
+    {
+      "what": "display:inline-block",
+      "evidence": "2026-12-20 DevTools Skyline 实测:cy-avatar 的 :host inline-block 在 flex / block 父级下与 WebView 同画(docs/delivery/skyline-evidence/sky-c-1220-avatar-btn.png 第 1–2 行);内层 .av 才是 flex 盒,宿主只包一层。WebView 有行内基线,改 flex 会动 WebView 的高度,故不改",
+      "at": [
+        "components/cy/avatar/index.wxss::host { display: inline-block;"
+      ]
+    },
+    {
+      "what": "display:contents",
+      "evidence": "同一条规则先写 display:flex(同款居中、换行、gap)再写 display:contents;Skyline 不认 contents 时留前一条 flex,DevTools Skyline 实测按钮文字居中、版式不变(docs/delivery/skyline-evidence/sky-c-1220-avatar-btn.png 第 3–5 行)",
+      "at": [
+        "components/cy/btn/index.wxss:.btn__label { display: flex;"
+      ]
+    },
+    {
+      "what": "position:sticky",
+      "evidence": ".cy-tabs--sticky 只在 sticky 属性为真时挂上;pages/play 闭包里唯一用到 cy-tabs 的 subpackageRoam scene-roam-stamp-album 不传 sticky(rg '<cy-tabs[^>]*sticky' 无结果),Skyline 上这条不生效",
+      "at": [
+        "components/cy/tabs/index.wxss:position: sticky;"
+      ]
     }
   ]
 }
