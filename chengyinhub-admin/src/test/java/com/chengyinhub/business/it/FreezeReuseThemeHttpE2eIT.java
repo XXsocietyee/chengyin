@@ -112,6 +112,7 @@ class FreezeReuseThemeHttpE2eIT {
             ObjectNode row = chapters.addObject().put("name", chapter.path("name").asText()).put("schemaVersion", 1);
             row.putArray("nodes"); row.putArray("blocks").addObject().put("type", "text").put("content", chapter.path("name").asText());
         }
+        topic.put("imgUrl", mediaFixture.approvedImage(context, database, authorId));
         topicId = success(post("/api/topic/v2/create", topic, author)).path("topicId").asLong(); assertTrue(topicId > 0);
         ObjectNode registration = json.createObjectNode().put("topicId", topicId);
         registration.putArray("keys").addObject().put("stateKey", STAMINA).put("keyType", "counter").put("scope", "run").put("label", "体力").put("initialValue", 20).put("minValue", 0).put("maxValue", 30);
