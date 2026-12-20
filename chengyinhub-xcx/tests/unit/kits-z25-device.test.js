@@ -28,3 +28,13 @@ test('z25 (a) 分支只有一条(纠正段):不画可勾的选项,直接一颗�
   vm.onPick({ currentTarget: { dataset: { i: 0 } } });
   assert.deepEqual(events, [['choose', { index: 0, optionId: 'o1' }]]);
 });
+
+test('z25 (b) 记录页「辅助完成」写明原因:罗盘「已经看到它了」是服务端放行的跳过(SKIPPED),标签带「N 站跳过」;已通关不变', () => {
+  const v = require('../../subpackageJourney/utils/journey-view.js');
+  const nodes = [{ nodeId: 1, completionMode: 'SOLVED' }, { nodeId: 2, completionMode: 'SKIPPED' }];
+  assert.equal(v.reportView({ runState: 'COMPLETED', completionKind: 'ASSISTED_COMPLETION', nodes }).result, '辅助完成 · 1 站跳过');
+  assert.equal(v.reportView({ runState: 'COMPLETED', completionKind: 'LEGITIMATE_COMPLETION', nodes: [nodes[0]] }).result, '已通关');
+  // 服务端口径:任一节点 REVEALED / SKIPPED 即辅助;罗盘跳过写 SKIPPED(PlayNodeCompletionApplication sensorStationSkipped)
+  const app = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayerRunReportApplication.java'), 'utf8');
+  assert.match(app, /COMPLETION_REVEALED\.equals\(completionMode\)\s*\|\| PuzzleScorePolicy\.COMPLETION_SKIPPED\.equals\(completionMode\)\) \{\s*assisted = true;/);
+});
