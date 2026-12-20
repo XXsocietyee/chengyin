@@ -5728,7 +5728,7 @@ Page({
   },
 
   closeTicketEditor() {
-    this.setData({ showTicketEditor: false, canSaveTicket: false });
+    this.setData({ showTicketEditor: false, canSaveTicket: false }, () => this.syncIdentityReady());
   },
   // 返回键关票种编辑器:改过没保存先问,没改直接关
   _closeTicketEditorGuarded() {
@@ -5857,7 +5857,7 @@ Page({
       // L03-050:与活动发布同一个输入规整(只留数字、一个小数点、最多两位小数),保留字符串;
       // 数值化留到 saveTicket。改价即清掉栏内报错。
       value = priceInput.typingPrice(value);
-      this.setData({ 'editingTicket.price': value, ticketPriceError: '' }, () => this.refreshTicketSaveState());
+      this.setData({ 'editingTicket.price': value, ticketPriceError: '' }, () => { this.refreshTicketSaveState(); this.syncIdentityReady(); });
       return;
     } else if (field === 'totalStock' || field === 'teamSize') {
       // L03-171 业主默认 A:输入中保留数字串(可删空,空库存保存时按占位 100);数值化留到 saveTicket
@@ -7264,7 +7264,11 @@ Page({
 
   // 要不要实名驱动票务页那一区显不显示;规则仍然只有 utils/publisher-identity.js 一份
   syncIdentityReady() {
-    const required = publisherIdentity.topicRequiresIdentity(this.data.formData);
+    // z25:票种编辑器开着时按「保存后」的票单判断显隐,不让未保存的空价默认票把 ¥0 也显示成要实名
+    const fd = this.data.formData, et = this.data.showTicketEditor && this.data.editingTicket;
+    const tickets = et ? (fd.tickets || []).slice() : null;
+    if (et) { if (et.editIndex >= 0) tickets[et.editIndex] = et; else tickets.push(et); }
+    const required = publisherIdentity.topicRequiresIdentity(et ? Object.assign({}, fd, { tickets }) : fd);
     if (required !== this.data.identityRequired) this.setData({ identityRequired: required });
   },
 
