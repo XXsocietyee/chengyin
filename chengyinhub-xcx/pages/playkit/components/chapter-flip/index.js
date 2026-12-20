@@ -784,7 +784,8 @@ Component({
     onSouvenirCoverErr() {
       const v = this.data.souvenir;
       if (!v) return;
-      this.setData({ 'souvenir.cover': v.bg && v.bg !== v.cover ? v.bg : '' });
+      const next = (this._coverAlts || []).shift();   // z25:换下一张候选图,都失败才落底图 / 无图
+      this.setData({ 'souvenir.cover': next || (v.bg && v.bg !== v.cover ? v.bg : '') });
     },
     _souvenirOn() { return !!(this.data.card && this.data.look && !this.data.look.legacy && this.data.look.style); },
     _showSouvenir() {
@@ -802,6 +803,7 @@ Component({
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
+      this._coverAlts = arr(c.covers).slice();
       this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, ms: motionScale(), gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });

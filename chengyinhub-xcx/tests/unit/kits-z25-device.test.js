@@ -53,3 +53,31 @@ test('z25 (c) 一次答对:分支站(选剧情,选错走纠正段)与跳过放�
   fn.call(page({ type: 'note', attempts: 1, failureSeq: 0 }), { nodeId: 10 });
   assert.deepEqual(store.firsts, ['10']);
 });
+
+test('z25 (d) 纪念卡封面加载失败依次换候选图(章封面 / 站点图),都不行才落底图;票夹卡面加载失败落插画,不停在黑块', () => {
+  const data = require('../../pages/play/utils/chapter-flip-data.js');
+  const card = data.buildFinale({ cards: [{ id: 1, title: '一章', cover: 'https://cdn/ch1.jpg' }], nodes: [{ nodeId: 7, done: true, imgUrl: 'https://cdn/n7.jpg' }],
+    topicCover: 'https://cdn/topic.jpg', topicName: '冒牌货', topicId: 9914501 });
+  const c = card.card || card;
+  assert.equal(c.cover, 'https://cdn/topic.jpg');
+  assert.deepEqual(c.covers, ['https://cdn/ch1.jpg', 'https://cdn/n7.jpg']);
+  // 组件:onSouvenirCoverErr 依次换
+  let def;
+  global.Component = (d) => { def = d; };
+  global.Behavior = (b) => b;
+  global.wx = { getWindowInfo: () => ({ windowWidth: 375, windowHeight: 812 }), getSystemInfoSync: () => ({}) };
+  const file = path.join(ROOT, 'pages/playkit/components/chapter-flip/index.js');
+  delete require.cache[file];
+  require(file);
+  const vm = { data: { souvenir: { cover: 'https://cdn/topic.jpg', bg: '' } }, _coverAlts: ['https://cdn/ch1.jpg'],
+    setData(p) { for (const k in p) { if (k === 'souvenir.cover') this.data.souvenir.cover = p[k]; } } };
+  def.methods.onSouvenirCoverErr.call(vm);
+  assert.equal(vm.data.souvenir.cover, 'https://cdn/ch1.jpg');
+  def.methods.onSouvenirCoverErr.call(vm);
+  assert.equal(vm.data.souvenir.cover, '', '候选用完、没有底图 → 无图态');
+  assert.match(read('pages/playkit/components/chapter-flip/index.js'), /this\._coverAlts = arr\(c\.covers\)\.slice\(\);/);
+  // 票夹
+  const wxml = read('subpackageMember/signup/index.wxml');
+  assert.equal((wxml.match(/wx:if="\{\{item\.wImg && !imgBad\[item\.wKey\]\}\}"[^\n]*binderror="onCardImgErr"/g) || []).length, 2);
+  assert.match(read('subpackageMember/signup/index.js'), /onCardImgErr\(e\) \{[^\n]*\['imgBad\.' \+ k\]: true/);
+});
