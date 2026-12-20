@@ -111,3 +111,71 @@ test('WP-A 样式不用 inset 简写(Skyline 属性表没有 inset:position:fixe
   assert.deepEqual(hits, []);
   assert.match(read('pages/play/index.wxss'), /\.chfull\{position:fixed;top:0; right:0; bottom:0; left:0;z-index:106;/);
 });
+
+/* ---------- 阅读面效果的 Skyline 路径(story-lines.wxs 留给 WebView;Skyline 走 worklet / CSS 关键帧) ---------- */
+function loadLines() {
+  const module = { exports: {} };
+  new Function('module', 'getDate', read('pages/play/utils/wxs/story-lines.wxs'))(module, () => new Date());
+  return module.exports;
+}
+
+test('story-lines.wxs:data-sky=1 时 scroll 只转发 onChapterScroll,不读布局;drift / tilt 不起逐帧循环', () => {
+  const w = loadLines();
+  const calls = []; let layoutReads = 0, rafs = 0;
+  const host = { getDataset: () => ({ sky: 1, rm: 0, star: 1, pf: '' }), getBoundingClientRect() { layoutReads++; return undefined; } };
+  const ins = { selectAllComponents() { layoutReads++; return []; }, callMethod: (n, a) => calls.push([n, a]), requestAnimationFrame: () => { rafs++; } };
+  w.scroll({ instance: host, detail: { scrollTop: 120, scrollHeight: 900 } }, ins);
+  assert.deepEqual(calls, [['onChapterScroll', { detail: { scrollTop: 120, scrollHeight: 900 } }]]);
+  assert.equal(layoutReads, 0, 'Skyline 上 WXS 询问页面信息是异步的:一个都不读');
+  const owner = { requestAnimationFrame: () => { rafs++; }, selectAllComponents: () => [] };
+  w.drift('star', '', owner, { getDataset: () => ({ sky: 1 }) });
+  w.tilt('0.5,0.2', '', owner, { getDataset: () => ({ sky: 1 }), getBoundingClientRect() { layoutReads++; } });
+  assert.equal(rafs, 0); assert.equal(layoutReads, 0);
+  // WebView(data-sky=0)照旧走原路径(负控:同一事件会读布局)
+  const wv = { getDataset: () => ({ sky: 0, rm: 0, star: 1, pf: '' }), getBoundingClientRect() { layoutReads++; return { top: 0, height: 800 }; } };
+  w.scroll({ instance: wv, detail: { scrollTop: 10, scrollHeight: 900 } }, ins);
+  assert.ok(layoutReads > 0);
+});
+
+test('story-sky 漂浮物:一个共享时钟 + 每颗 applyAnimatedStyle,终速 / 斜率与 WXS stepDots 一致;不新增关键帧,WebView 不挂', () => {
+  const sky = require('../../pages/play/utils/story-sky.js');
+  assert.deepEqual(sky.dotSpec('star', 1), { v: 36, sx: 0, rot: '' });
+  assert.equal(sky.dotSpec('xmas', 0).v, 6); assert.equal(sky.dotSpec('snow', 0.5).v, 48);
+  assert.deepEqual(sky.dotSpec('rain', 1), { v: 900, sx: -0.16, rot: ' rotate(9deg)' });
+  assert.equal(sky.dotSpec('pour', 0).sx, -0.5); assert.equal(sky.dotSpec('', 1), null);
+  const clock = { value: 0 };
+  const up = sky.dotUpdater(clock, 800, 400, 100, -0.5, ' rotate(27deg)');
+  assert.equal(up().transform, 'translate3d(-208.0px,400.0px,0) translate(-50%,-50%) rotate(27deg)');
+  clock.value = 5; assert.equal(up().transform.split(' translate(')[0], 'translate3d(-42.0px,68.0px,0)', '落出下沿从上沿 -16 回来:(400+16+500) % (800+32) - 16 = 68;横移 -0.5·(68+16)');
+});
+test('story-sky:只在 this.renderer === skyline 时开;按量到的高度给每层挂一次 applyAnimatedStyle,updater 与 WXS surfaces / place 同式', () => {
+  const sky = require('../../pages/play/utils/story-sky.js');
+  const shared = (v) => ({ value: v });
+  const applied = [];
+  global.wx = { worklet: { shared, timing: (to) => to, Easing: { out: (f) => f, quad: 1 } } };
+  try {
+    const page = Object.assign({ renderer: 'webview', data: { chapterFull: true, reducedMotion: false }, setData(d) { Object.assign(this.data, d); } }, sky.methods);
+    page._skyBoot(); assert.equal(page._sky, false); assert.equal(page.data.sky, undefined, 'WebView 不写 sky');
+    page.renderer = 'skyline'; page.applyAnimatedStyle = (sel, fn) => applied.push([sel, fn]);
+    const rects = { '.chfull__scroll': { height: 800 }, '#pw-sheet': { id: 'pw-sheet', height: 2400, dataset: { loop: '1', tx: '-4', ty: '-4' } }, '#pw-city': { id: 'pw-city', height: 1000, dataset: { k: '0.08', tx: '-22', ty: '-18' } }, '#pw-bg': { id: 'pw-bg', height: 900, dataset: { tx: '-7.5', ty: '-5' } } };
+    page.createSelectorQuery = () => { const sels = []; const q = { select: (s) => { sels.push(s); return { boundingClientRect: () => q, fields: () => q }; }, exec: (cb) => cb(sels.map((s) => rects[s] || null)) }; return q; };
+    page._skyBoot(); assert.equal(page._sky, true); assert.equal(page.data.sky, true);
+    page._skyBind();
+    assert.deepEqual(applied.map((a) => a[0]).sort(), ['#pw-bg', '#pw-city', '#pw-sheet']);
+    page._skyBind(); assert.equal(applied.length, 3, '高度没变不重挂');
+    const fn = (sel) => applied.find((a) => a[0] === sel)[1];
+    page._skyTop.value = 2000; page._skyGx.value = 0.5; page._skyGy.value = -1;
+    assert.equal(fn('#pw-sheet')().transform, 'translate3d(-2.0px,-396.0px,0)', '纸:首尾相接,2000 % 1600 = 400;倾斜 gx·-4 / gy·-4');
+    assert.equal(fn('#pw-city')().transform, 'translate3d(-11.0px,-142.0px,0)', '街景:2000·0.08 = 160(span 200 以内不封顶);gy·-18 = 18 → 18 - 160');
+    assert.equal(fn('#pw-bg')().transform, 'translate3d(-3.8px,5.0px,0)', '星云层只吃倾斜');
+    page._skyTilt('0.3,-0.2'); assert.equal(page._skyGx.value, 0.3); assert.equal(page._skyGy.value, -0.2);
+    page._skyTilt(''); assert.equal(page._skyGx.value, 0);
+    page._skyReset(); page._skyBind(); assert.equal(applied.length, 6, '外观换了重挂');
+    page.data.reducedMotion = true; page._skyReset(); page._skyBind(); assert.equal(applied.length, 6, '减弱动态不做');
+  } finally { delete global.wx; }
+  assert.match(read('pages/play/utils/tilt.js'), /if \(this\._skyTilt\) this\._skyTilt\(s\)/);
+  assert.match(read('pages/play/index.js'), /playBoot\.boot\(this\); this\._skyBoot\(\);/);
+  assert.match(read('pages/play/utils/story-sky.js'), /skyScroll\(e\) \{\n    'worklet';/);
+  assert.match(read('pages/play/index.wxml'), /data-sky="\{\{sky \? 1 : 0\}\}" worklet:onscrollupdate="skyScroll"/);
+  assert.doesNotMatch(read('pages/play/index.wxss'), /wfx-sky|wfx--sky/, '不新增关键帧(motion-property-ratchet)');
+});

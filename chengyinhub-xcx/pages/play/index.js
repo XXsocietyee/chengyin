@@ -50,7 +50,7 @@ const playHistory = require('./utils/play-history.js');
 const { reportBlocksParseFailure } = require('./utils/chapter-blocks-health.js');   // P1-021 块流回落埋点
 const bgmFade = require('./utils/bgm-fade.js');
 const audioSession = require('./utils/audio-session.js');       // 音频打断/恢复 + 长音频不熄屏
-const storyNarration = require('./utils/story-narration.js'); const tiltKit = require('./utils/tilt.js'); const perfFlags = require('./utils/perf-flags.js');   // AUDIT-PLAY 2.3/5.2 陀螺仪   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
+const storyNarration = require('./utils/story-narration.js'); const tiltKit = require('./utils/tilt.js'); const storySky = require('./utils/story-sky.js'); const perfFlags = require('./utils/perf-flags.js');   // AUDIT-PLAY 2.3/5.2 陀螺仪   // 章节配音(归「旁白」):读到带 voice 的正文段 / 章节卡就念那一段
 const walkingSync = require('./utils/walking-sync.js');     // Wave2: 步行同步走廊叙事 + 静音键穿透 + 闪避压低
 const { cooldownSecondsFor } = require('./utils/mistake-cooldown.js'); // Wave2: 错答分级微冷却
 const { refusalState } = require('./utils/business-refusal.js'); // F4 P0-1: 业务拒绝走整屏状态,不画答错
@@ -478,11 +478,11 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: null,
     guardAppealView: null,
     communityPostWrite: false,
@@ -671,7 +671,7 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this); this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
+    playBoot.boot(this); this._skyBoot(); this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -4914,6 +4914,7 @@ Page({
       // 城市定向改成打开即故事流后,这条路径每次进页面都会走到,不守住就会在卸载后抛。
       if (typeof wx.createSelectorQuery !== 'function') return;
       this._settleStory();
+      this._skyBind();   // Skyline:背景层跟字 / 倾斜的 worklet(story-sky.js;WebView 不做)
       this._startStoryDust();   // 内部先停旧粒子(不动状态栏)
     }, 120);
   },
