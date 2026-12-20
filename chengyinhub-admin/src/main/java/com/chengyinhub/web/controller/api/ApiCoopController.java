@@ -1290,12 +1290,21 @@ public class ApiCoopController extends BaseController {
         return AjaxResult.success(coopComplaintService.listMine(memberId));
     }
 
+    /** 投诉原因上限(cms 投诉表 reason 列宽,投诉页输入框同为 500) */
+    static final int COMPLAINT_REASON_MAX_CHARS = 500;
+
     @Operation(summary = "玩家投诉(建客诉工单;平台受理即冻结该主题结算放款)")
     @PostMapping("/complaint/report")
     public AjaxResult complaintReport(@RequestBody com.chengyinhub.business.domain.CoopComplaint body) {
         Long memberId;
         try { memberId = currentMemberId(); } catch (Exception e) { return error("请先登录"); }
         if (body == null || body.getTopicId() == null) return error("缺少主题");
+        // routes16 B29:原因列 500 字,超长原来一路落库才炸成「系统繁忙」;与投诉页 maxlength=500 同一口径,按字符(码点)数
+        if (body.getReason() != null
+                && body.getReason().codePointCount(0, body.getReason().length()) > COMPLAINT_REASON_MAX_CHARS) {
+            return AjaxResult.error(com.chengyinhub.common.constant.HttpStatus.BAD_REQUEST,
+                    "投诉内容最多 " + COMPLAINT_REASON_MAX_CHARS + " 字");
+        }
         Long topicId = body.getTopicId();
         // 参与校验:投诉人须是该主题报名参与者;否则任意人可对任意主题投诉刷冻结结算(IDOR/资损)。
         // ★ 判据不在这里手写(2026-08-18):选择源与受理口各写一份必然漂 —— 上一版这里比的是

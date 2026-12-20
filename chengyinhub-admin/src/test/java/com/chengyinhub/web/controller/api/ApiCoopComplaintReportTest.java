@@ -96,6 +96,27 @@ class ApiCoopComplaintReportTest {
         assertNull(safe.getHandlerId());
     }
 
+    /** routes16 B29:超过 500 字回长度提示(400),不再落库炸成「系统繁忙」;正好 500 字(含 emoji 按一个字)照收。 */
+    @Test
+    void reasonOverFiveHundredCharactersGetsALengthMessageAndExactlyFiveHundredIsAccepted() {
+        Fixture fixture = fixture();
+        when(fixture.registrationService.selectComplainableTopics(MEMBER_ID))
+                .thenReturn(Collections.singletonList(complainable(TOPIC_ID)));
+        when(fixture.complaintService.create(any())).thenReturn(702L);
+
+        CoopComplaint tooLong = body(TOPIC_ID);
+        tooLong.setReason("长".repeat(501));
+        AjaxResult refused = fixture.controller.complaintReport(tooLong);
+        assertEquals(400, refused.get("code"));
+        assertEquals("投诉内容最多 500 字", refused.get("msg"));
+        verify(fixture.complaintService, never()).create(any());
+
+        CoopComplaint exact = body(TOPIC_ID);
+        exact.setReason("长".repeat(499) + "😀");
+        assertEquals(200, fixture.controller.complaintReport(exact).get("code"));
+        verify(fixture.complaintService).create(any());
+    }
+
     /** ★ 不在集合里的主题一律拒:这是 IDOR / 非参与者刷冻结结算的唯一入口闸。 */
     @Test
     void topicOutsideTheComplainableSetIsRejected() {
