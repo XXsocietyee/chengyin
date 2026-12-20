@@ -41,6 +41,9 @@ function waveOf(id, count) {
 }
 
 /** 服务端轨道 → 本地行。on = 当前是否打开(开局按配置的 muted 取反);h = 推钮高度(原型 --h:30% + 17% × 序号)。 */
+/** 推子往上推过这么多 px 才算「推上去了」(小于它是手抖,交给 tap 判轻触) */
+const FADER_PUSH_PX = 24;
+
 function rowsOf(tracks) {
   return (Array.isArray(tracks) ? tracks : []).map((t, i) => ({
     id: String(t && t.id || ''),
@@ -176,6 +179,24 @@ Component({
       this._stopAudio();
       this.setData({ selectedId: id, submitting: true });
       this.triggerEvent('submit', { trackId: id, unmuted: [id] });
+    },
+    /* 1219 R6 BUG-20(乐队重聚 st6):推子能拖却什么都不发生 —— 真机上手指拖过推子 tap 不触发,而指认只挂在 tap 上。
+       把推子往上推 = 把这一轨打开 = 指认它是被静音的那一轨。
+       只在按下 / 松手两拍读坐标:用捕获阶段 capture-bind(与 press.wxs 占着的 bindtouchstart 同一节点共存,文档示例即此写法),
+       拖的过程不 setData(Skyline 友好)。
+       文档:https://developers.weixin.qq.com/miniprogram/dev/framework/component-framework/event-binding.html(事件的捕获阶段,基础库 1.5.0+)
+             https://developers.weixin.qq.com/miniprogram/dev/framework/view/tap.html(触摸与点击事件均冒泡,catch 阻止冒泡) */
+    onFaderStart(e) {
+      const t = e && e.touches && e.touches[0];
+      this._fader = t ? { id: e.currentTarget.dataset.id, y: Number(t.clientY) } : null;
+    },
+    onFaderMove() {},   // catchtouchmove 只为不让故事流跟着滚;拖的过程不画(不 setData)
+    onFaderEnd(e) {
+      const start = this._fader;
+      this._fader = null;
+      const t = e && e.changedTouches && e.changedTouches[0];
+      if (!start || !t || start.id !== e.currentTarget.dataset.id) return;
+      if (Number(t.clientY) - start.y <= -FADER_PUSH_PX) this.onPick(e);
     },
     /* 「▶ 播放这一段」:放少了一轨的那段(复原前);过了之后放复原后的。
        再点一下是从头再放(原型 play():先停掉在响的再重放),不是停 —— 离开 / 收起时才停。 */

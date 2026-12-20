@@ -71,6 +71,10 @@ Component({
     won: false,         // 内嵌判对后收起(原型 gk-won):只留眉标、「排序全对」和结果块
   },
   observers: {
+    // 1219 R6 BUG-8:判错那一块(✗ + 作者回复 / 兜底句 + 冷却条)一出现 / 换了一句就推进可见范围(同 QA,判定时那一下不够:回复与冷却条可能晚一拍到)
+    'verdict, fbSeq, feedback': function (verdict, fbSeq, feedback) {
+      if (verdict === 'no' || verdict === 'inc') gkResult.reveal(this, verdict + '|' + fbSeq + '|' + (feedback || ''));
+    },
     failureSeq: function (value) {
       if (!value || this.data.passed || this.data.finished || !this.data.submitting) return;
       this.setData({ submitting: false });

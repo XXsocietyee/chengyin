@@ -21,7 +21,10 @@
             data-id="{{item.id}}" bindtap="onPick"
             aria-role="button" aria-label="被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
             bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(locked || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">
-        <view class="mx__f" aria-hidden="true"><view class="mx__k" style="bottom:{{item.h}}%"></view></view>
+        <!-- 1219 R6 BUG-20:静音键看得见(原型只有推子,点推子 / 轨名才算指认,真机上看不出来);指认的那一轨亮起 -->
+        <view class="mx__m {{selectedId === item.id || item.state === 'yes' ? 'is-on' : ''}}" aria-hidden="true">M</view>
+        <!-- 推子这一条(整列宽)按住往上推 = 指认;在这条上拖不带着故事流滚(只这一条,别处照常滚) -->
+        <view class="mx__fz" data-id="{{item.id}}" capture-bind:touchstart="onFaderStart" capture-bind:touchend="onFaderEnd" catchtouchmove="onFaderMove" aria-hidden="true"><view class="mx__f"><view class="mx__k" style="bottom:{{item.h}}%"></view></view></view>
         <text class="mx__l">{{item.label}}</text>
       </view>
     </view>

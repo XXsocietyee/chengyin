@@ -102,6 +102,10 @@ Component({
     fbSeq: 0,             // 每一次新的判定(含「还有没连上的」)+1:结果块按它换键重建,✗ 与那一行重播(原型 api.bad 先删旧行再追加)
   },
   observers: {
+    // 1219 R6 BUG-8:判错那一块(✗ + 作者回复 / 兜底句 + 冷却条)一出现 / 换了一句就推进可见范围(同 QA,判定时那一下不够:回复与冷却条可能晚一拍到)
+    'verdict, fbSeq, feedback': function (verdict, fbSeq, feedback) {
+      if (verdict === 'no' || verdict === 'inc') gkResult.reveal(this, verdict + '|' + fbSeq + '|' + (feedback || ''));
+    },
     failureSeq: function (value) {
       if (!value || this.data.passed || !this.data.submitting) return;
       this.setData({ submitting: false });

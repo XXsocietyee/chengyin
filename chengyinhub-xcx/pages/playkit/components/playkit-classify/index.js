@@ -78,6 +78,10 @@ Component({
     cooldownPct: 0,
   },
   observers: {
+    // 1219 R6 BUG-8:判错那一块(✗ + 作者回复 / 兜底句 + 冷却条)一出现 / 换了一句就推进可见范围(同 QA,判定时那一下不够:回复与冷却条可能晚一拍到)
+    'verdict, fbSeq, feedback': function (verdict, fbSeq, feedback) {
+      if (verdict === 'no' || verdict === 'inc') gkResult.reveal(this, verdict + '|' + fbSeq + '|' + (feedback || ''));
+    },
     failureSeq(value) { if (value && !this.data.passed) releaseSubmit(this); },
     'show, items, bins': function (show, items, bins) { items = toList(items); bins = toList(bins);
       if (!show) { this._configSignature = ''; this._clearWon(); if (this.data.won) this.setData({ won: false }); return; }
