@@ -49,7 +49,8 @@ test('V3-18 玩家弹层底 = 抬升灰 #1C1C1E 94%,抓手提亮;手写黑底弹
 
 test('V3-19 扫码图标跟宿主文字色走(mask + currentColor),不再烤死 #1A1A1A', () => {
   const icons = read('style/proto-icons.wxss')
-  const line = icons.split('\n').find((l) => l.startsWith('.pic--scan{'))
+  // sky-d 1220:遮罩挪到 ::before(Skyline 带 animation-* 的节点遮罩失效,伪元素不被 view 选择器命中;WebView 逐像素同)
+  const line = icons.split('\n').find((l) => l.startsWith('.pic--scan::before{'))
   assert.ok(line, '缺 .pic--scan')
   assert.match(line, /background-color:currentColor;/)
   assert.match(line, /-webkit-mask:url\("data:image\/svg\+xml,/)
@@ -60,8 +61,7 @@ test('V3-19 扫码图标跟宿主文字色走(mask + currentColor),不再烤死 
   assert.match(gen, /\('scan',\s*'IC\.scan',\s*'currentColor'/)
   assert.match(gen, /masked = color == 'currentColor'/)
   // 唯一使用处在暗色抽屉行,行的 color 是灰
-  // Skyline 下 -webkit-mask 画成方块 → 同一处换预上色同色的 pic--scan2(sky-d 1220);WebView 仍是 mask 版
-  assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan\{\{sky \? '2' : ''\}\}"/)
+  assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan"/)
   assert.match(rule(read('style/proto-sheet.wxss'), '.dic'), /color:#8A93A0/)
 })
 

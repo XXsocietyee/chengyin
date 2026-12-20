@@ -92,7 +92,8 @@ def main(path):
         lines.append('/* %s(原型 %s) */' % (note, src))
         if masked:
             url = 'url("data:image/svg+xml,%s")' % enc
-            lines.append('.pic--%s{ background-color:currentColor; -webkit-mask:%s center/100%% 100%% no-repeat; mask:%s center/100%% 100%% no-repeat; }' % (cls, url, url))
+            # 遮罩画在 ::before 上:Skyline 下凡是带 animation-* 声明的节点(app.wxss 减弱动态块对所有 view 写)遮罩失效、整块填色;view 选择器不命中伪元素(sky-c 1220 实测,WebView 逐像素同)
+            lines.append('.pic--%s::before{ content:""; display:block; width:100%%; height:100%%; background-color:currentColor; -webkit-mask:%s center/100%% 100%% no-repeat; mask:%s center/100%% 100%% no-repeat; }' % (cls, url, url))
         else:
             lines.append('.pic--%s{ background-image:url("data:image/svg+xml,%s"); }' % (cls, enc))
     out = pathlib.Path(__file__).resolve().parent.parent / 'style' / 'proto-icons.wxss'

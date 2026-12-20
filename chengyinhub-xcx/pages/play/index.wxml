@@ -448,7 +448,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="drow" wx:if="{{mode!=2}}" bindtap="openBoardFromTools" aria-role="button" aria-label="同行者榜" hover-class="cy-pressed" hover-stay-time="80" data-t="c8"><view class="dic pic pic--team"></view><view class="dcopy"><text class="dt">同路的人</text><text class="ds">正在走这条线的人 · 打个招呼</text></view><text class="dv" wx:if="{{sessStats.rank}}">第 {{sessStats.rank}} 名</text><view class="darr"></view></view>
         <!-- 扫码到达:原来在底栏,底栏转移后这里是它唯一的入口(对账发现漏了才补上)。 -->
         <view class="drow" wx:if="{{mode!=2 && !carol && merchantCount > 0}}" bindtap="onScanArriveFromTools" aria-role="button" aria-label="扫码到达" hover-class="cy-pressed" hover-stay-time="80" data-t="l2">
-          <view class="dic pic pic--scan{{sky ? '2' : ''}}"></view>
+          <view class="dic pic pic--scan"></view>
           <view class="dcopy"><text class="dt">扫码到达</text><text class="ds">到站后扫现场的码</text></view>
           <view class="darr"></view>
         </view>

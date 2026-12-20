@@ -156,9 +156,9 @@
     },
     {
       "what": "currentColor",
-      "evidence": "WebView 不变;play 唯一使用处(工具抽屉「扫码到达」)Skyline 下换成预上色同形同色的 .pic--scan2(-webkit-mask 在 Skyline 画成方块:sky-b-1220-webkit-mask-square.png)。currentColor 本身 Skyline 同画(探针第 12–14 格)",
+      "evidence": "遮罩与 currentColor 填色画在 .pic--scan::before 上:Skyline 下 app.wxss 减弱动态块给所有 view 写 animation-*,带 animation-* 的节点遮罩失效整块填色,伪元素不被 view 选择器命中(sky-c 1220 实测,WebView 逐像素同,见 PROGRESS.md sky-c 段)。currentColor 本身 Skyline 同画(sky-d 探针第 12–14 格)",
       "at": [
-        "style/proto-icons.wxss:.pic--scan{ background-color:currentColor;"
+        "style/proto-icons.wxss:.pic--scan::before{"
       ]
     },
     {

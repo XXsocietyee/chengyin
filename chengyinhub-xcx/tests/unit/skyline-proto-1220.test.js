@@ -70,12 +70,13 @@ test('play 场景半屏:宿主挂 is-sky;min() 高度在 Skyline 换 80vh 单值
   assert.doesNotMatch(css.match(/\.is-sky[^\n]*/g).join('\n'), /min\(|max\(/)
 })
 
-test('扫码图标:Skyline 用预上色的 pic--scan2(同图同色),WebView 仍是 mask 版', () => {
+test('扫码图标:遮罩画在 ::before 上(Skyline 下 view 带 animation-* 遮罩失效);生成器同口径', () => {
   const icons = read('style/proto-icons.wxss')
-  const scan2 = icons.split('\n').find((l) => l.startsWith('.pic--scan2{'))
-  assert.match(scan2, /stroke='%238A93A0'/)
-  assert.match(read('style/proto-sheet.wxss'), /\.dic\{[^}]*color:#8A93A0/)
-  assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan\{\{sky \? '2' : ''\}\}"/)
+  const line = icons.split('\n').find((l) => l.startsWith('.pic--scan::before{'))
+  assert.match(line, /^\.pic--scan::before\{ content:""; display:block; width:100%; height:100%; background-color:currentColor; -webkit-mask:url\(/)
+  assert.ok(!icons.split('\n').some((l) => l.startsWith('.pic--scan{')), '宿主节点本身不再挂遮罩')
+  assert.match(read('scripts/gen-proto-icons.py'), /\.pic--%s::before\{ content:""; display:block; width:100%%; height:100%%; background-color:currentColor;/)
+  assert.match(read('pages/play/index.wxml'), /class="dic pic pic--scan"/)
 })
 
 test('删掉的死规则真的没人用(图标五枚、头像行、两档按钮、商家卡两条)', () => {
