@@ -479,6 +479,15 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where member_id = #{memberId} and del_flag = 0
           and cancel_time is null
           and (end_date is null or end_date &gt; now())
+          <!-- 仅隔离 TEST 的工作室活动壳不占普通配额。其他环境不引用工作室表。 -->
+          <if test="excludeStudioDrafts">
+              and not exists (
+                  select 1 from studio_cms_projection p
+                  where p.activity_id = cms_activity.id and p.owner_id = cms_activity.member_id
+                    and p.topic_id = cms_activity.topic_id and cms_activity.club_id is null
+                    and cms_activity.status = 0 and cms_activity.publish_status = 0
+              )
+          </if>
           <!-- 2026-11-05 业主:俱乐部开的场次(挂主题、且场次或主题属于俱乐部)不占「同时 3 个活动」名额(j6 N7);
                商家与俱乐部自己发布的活动(不挂主题)、商家主题的自办场次照常计数 -->
           and not (

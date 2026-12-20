@@ -2,10 +2,14 @@ package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.StudioRetestMapper;
 import com.chengyinhub.business.mapper.StudioRetestMapper.Plan;
+import com.chengyinhub.business.mapper.StudioRetestMapper.ReleasePlan;
 import com.chengyinhub.business.service.safety.SensitiveTextNormalizer;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import java.text.Normalizer;
 import java.util.UUID;
+import java.util.function.IntSupplier;
 import java.util.regex.Pattern;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -20,7 +24,17 @@ import org.springframework.transaction.annotation.Transactional;
 @ConditionalOnProperty(name = "chengyin.studio.preview-enabled", havingValue = "true")
 public class StudioRetestService {
     public record Save(Long topicId, Long nodeId, Integer expectedRevision, UUID requestId,
-                       String observation, String change, String targetVersion, String criterion, Boolean resolved) {}
+                       String observation, String change, String targetVersion, String criterion, Boolean resolved,
+                       UUID submissionId, String digest, Integer scene) {
+        public Save(Long topicId, Long nodeId, Integer expectedRevision, UUID requestId,
+                    String observation, String change, String targetVersion, String criterion, Boolean resolved) {
+            this(topicId, nodeId, expectedRevision, requestId, observation, change, targetVersion, criterion,
+                    resolved, null, null, null);
+        }
+        public boolean release() { return submissionId != null || digest != null || scene != null; }
+    }
+
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private static final Pattern PERSONAL = Pattern.compile(
             "1[3-9][0-9]{9}|[0-9]{15,}|聊天记录|私信|私聊|微信号|身份证号|手机号|电话号码|银行卡号|"
@@ -39,41 +53,93 @@ public class StudioRetestService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Plan save(Long member, Save input) {
-        if (input == null) throw invalid();
+        if (input == null || input.release()) throw invalid();
         requireScope(member, input.topicId(), input.nodeId());
+        Save clean = validate(input);
+        Plan next = new Plan(input.topicId(), input.nodeId(), input.expectedRevision() + 1,
+                clean.observation(), clean.change(), clean.targetVersion(), clean.criterion(), clean.resolved());
+        // Preserve the original CMS receipt format, including outstanding retries.
+        String hash = fingerprint(input.topicId().toString(), input.nodeId().toString(), clean);
+        Plan current = visible(member, input.topicId(), input.nodeId(), true);
+        return write(member, clean, current.revision(), hash,
+                () -> current.revision() == 0 ? mapper.insert(member, next) : mapper.update(member, next))
+                ? next : current;
+    }
+
+    public ReleasePlan releasePlan(Long member, UUID submission, String digest, Integer scene) {
+        return approved(member, submission, digest, scene, false);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReleasePlan saveRelease(Long member, Save input) {
+        if (input == null || input.topicId() != null || input.nodeId() != null) throw invalid();
+        requireMember(member);
+        Save clean = validate(input);
+        ReleasePlan current = approved(member, input.submissionId(), input.digest(), input.scene(), true);
+        ReleasePlan next = new ReleasePlan(current.submissionId(), current.digest(), current.scene(),
+                clean.expectedRevision() + 1, clean.observation(), clean.change(), clean.targetVersion(),
+                clean.criterion(), clean.resolved());
+        String hash = fingerprint("release:" + current.submissionId() + ":" + current.digest(),
+                Integer.toString(current.scene()), clean);
+        return write(member, clean, current.revision(), hash,
+                () -> current.revision() == 0 ? mapper.insertRelease(member, next) : mapper.updateRelease(member, next))
+                ? next : current;
+    }
+
+    private ReleasePlan approved(Long member, UUID submission, String digest, Integer scene, boolean lock) {
+        requireMember(member);
+        if (submission == null || digest == null || !digest.matches("[0-9a-f]{64}")
+                || scene == null || scene < 1 || scene > 128) throw invalid();
+        String id = submission.toString();
+        // The approval is immutable. Lock it before checking receipts, even on the first write.
+        String document = mapper.approvedDocument(member, id, digest, lock);
+        if (document == null || !CanonicalDigest.sha256Hex(document).equals(digest)) throw unavailable();
+        try {
+            var scenes = JSON.readTree(document).path("story").path("scenes");
+            if (!scenes.isArray() || scenes.size() > 128 || scene > scenes.size()
+                    || !scenes.get(scene - 1).isObject()) throw unavailable();
+        } catch (JsonProcessingException malformed) {
+            throw unavailable();
+        }
+        ReleasePlan plan = mapper.readRelease(member, id, digest, scene);
+        if (plan == null || !id.equals(plan.submissionId()) || !digest.equals(plan.digest()) || plan.scene() != scene)
+            throw unavailable();
+        return plan;
+    }
+
+    private static Save validate(Save input) {
         if (input.expectedRevision() == null || input.expectedRevision() < 0
                 || input.expectedRevision() == Integer.MAX_VALUE || input.requestId() == null || input.resolved() == null)
             throw invalid();
-        Plan next = new Plan(input.topicId(), input.nodeId(), input.expectedRevision() + 1,
+        return new Save(input.topicId(), input.nodeId(), input.expectedRevision(), input.requestId(),
                 text(input.observation(), 300), text(input.change(), 300), text(input.targetVersion(), 64),
-                text(input.criterion(), 300), input.resolved());
-        String hash = CanonicalDigest.sha256Hex(CanonicalDigest.join(input.topicId().toString(), input.nodeId().toString(),
-                input.expectedRevision().toString(), next.observation(), next.change(), next.targetVersion(),
-                next.criterion(), input.resolved().toString()));
-        String request = input.requestId().toString();
+                text(input.criterion(), 300), input.resolved(), input.submissionId(), input.digest(), input.scene());
+    }
 
-        // Lock the real node even on a first write. Recheck scope before replaying any receipt.
-        Plan current = visible(member, input.topicId(), input.nodeId(), true);
+    private static String fingerprint(String subject, String node, Save clean) {
+        return CanonicalDigest.sha256Hex(CanonicalDigest.join(subject, node, clean.expectedRevision().toString(),
+                clean.observation(), clean.change(), clean.targetVersion(), clean.criterion(), clean.resolved().toString()));
+    }
+
+    private boolean write(long member, Save input, int revision, String hash, IntSupplier persist) {
+        String request = input.requestId().toString();
         String prior = mapper.receipt(member, request);
         if (prior != null) {
-            if (!prior.equals(hash)) throw conflict();
-            // A late retry never overwrites or displays an older plan.
-            return current;
+            if (!prior.equals(hash) || revision <= input.expectedRevision()) throw conflict();
+            return false;
         }
-        if (current.revision() != input.expectedRevision()) throw conflict();
+        if (revision != input.expectedRevision()) throw conflict();
         try {
-            if (mapper.remember(member, request, hash) != 1) throw conflict();
-            int written = current.revision() == 0 ? mapper.insert(member, next) : mapper.update(member, next);
-            if (written != 1) throw conflict();
+            if (mapper.remember(member, request, hash) != 1 || persist.getAsInt() != 1) throw conflict();
         } catch (DuplicateKeyException reused) {
             throw conflict();
         }
-        return next;
+        return true;
     }
 
     private Plan visible(long member, long topicId, long nodeId, boolean lock) {
         Plan row = mapper.read(member, topicId, nodeId, lock);
-        if (row == null) throw new ServiceException("主题或关卡不可用", 404);
+        if (row == null) throw unavailable();
         return row;
     }
 
@@ -92,10 +158,15 @@ public class StudioRetestService {
     }
 
     private static void requireScope(Long member, Long topicId, Long nodeId) {
-        if (member == null || member <= 0) throw new ServiceException("请先登录", 401);
+        requireMember(member);
         if (topicId == null || topicId <= 0 || nodeId == null || nodeId <= 0) throw invalid();
     }
 
+    private static void requireMember(Long member) {
+        if (member == null || member <= 0) throw new ServiceException("请先登录", 401);
+    }
+
+    private static ServiceException unavailable() { return new ServiceException("主题或关卡不可用", 404); }
     private static ServiceException invalid() { return new ServiceException("请检查复测计划参数和文字长度", 400); }
     private static ServiceException conflict() { return new ServiceException("复测计划或请求已变化，请刷新后重试", 409); }
 }

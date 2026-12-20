@@ -1348,7 +1348,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
 
     @Override
     public int selectActivityQuotaUsedByMemberId(Long memberId){
-        return cmsActivityMapper.selectActivityQuotaUsedByMemberId(memberId);
+        return cmsActivityMapper.selectActivityQuotaUsedByMemberId(memberId, studioProjectionGuard != null);
     }
     /**
      * 活动发布

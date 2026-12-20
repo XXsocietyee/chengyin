@@ -136,7 +136,8 @@ class StudioSubmissionServiceTest {
         assertTrue(result.changedScenes().isEmpty());
         denied(404, () -> service.compare(OTHER, first.submissionId(), second.submissionId()));
         denied(400, () -> service.compare(OWNER, first.submissionId(), first.submissionId()));
-        db.executeUpdate("update studio_submission set digest='broken'");
+        assertEquals(2, db.executeUpdate("update studio_submission set digest='broken'"));
+        session.clearCache(); // The direct JDBC mutation bypasses the first-level MyBatis cache.
         denied(409, () -> service.compare(OWNER, first.submissionId(), second.submissionId()));
     }
 

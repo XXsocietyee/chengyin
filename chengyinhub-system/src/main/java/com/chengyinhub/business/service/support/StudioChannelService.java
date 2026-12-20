@@ -83,7 +83,7 @@ public class StudioChannelService {
                        List<Interaction> signals, int remainingSignals, String releaseId,
                        StudioStationCompiler.Pack stationPack, List<Integer> mutedSlots, int muteRevision,
                        StudioSiteBindingService.PublicVisit visit, String lastAnswerRequestId,
-                       StudioKitRules.Board kit, Reference publication, String style) {}
+                       StudioKitRules.Board kit, Reference publication, String style, String hint) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -670,6 +670,53 @@ public class StudioChannelService {
         return project(room, member, roster(room, member));
     }
 
+    // Project the current author's public hint only, never a fallback from the solution,
+    // another scene, or a role. Withhold obvious copied keys even on unreviewed rehearsals.
+    static String publicHint(JsonNode scene) {
+        String hint = scene.path("hint").asText("");
+        if (!scene.path("hint").isTextual() || hint.isBlank() || hint.codePointCount(0, hint.length()) > 4096
+                || StudioPreviewService.unsafe(hint)) return "";
+        String text = compact(hint);
+        if (text.contains("答案:") || text.contains("答案是") || text.contains("答案为")) return "";
+        String game = scene.path("game").asText(), items = scene.path("items").asText();
+        var keys = new ArrayList<String>();
+        switch (game) {
+            case "partners" -> {
+                keys.addAll(StudioPreviewService.lines(scene.path("clueA").asText()));
+                keys.addAll(StudioPreviewService.lines(scene.path("clueB").asText()));
+                choices(scene).stream().findFirst().ifPresent(keys::add);
+            }
+            case "quiz", "find" -> choices(scene).stream().findFirst().ifPresent(keys::add);
+            case "order", "scratch" -> keys.add(items);
+            case "field" -> {
+                if ("site".equals(items)) {
+                    var lines = StudioPreviewService.lines(scene.path("clueB").asText());
+                    if (lines.isEmpty()) return "";
+                    String[] key = lines.getLast().split("[:：]", 2);
+                    if (key.length != 2) return "";
+                    Collections.addAll(keys, key[1].split("[|｜]"));
+                }
+            }
+            case "kit" -> {
+                String secret = scene.path("clueB").asText();
+                if ("scan".equals(items)) keys.add(secret.split("[|｜]", 2)[0]);
+                else if (Set.of("qa", "typeIn", "hangman", "predict", "blindTaste", "musicCorner",
+                        "trueFalse", "imageGuess", "hiddenObject", "mixer", "compare", "pricePair", "barter")
+                        .contains(items)) keys.add(secret);
+                if (Set.of("sort", "silentOrder", "scratchCard").contains(items))
+                    keys.add(scene.path("clueA").asText());
+            }
+            default -> { }
+        }
+        return keys.stream().map(StudioChannelService::compact).filter(s -> !s.isEmpty())
+                .anyMatch(text::contains) ? "" : hint;
+    }
+
+    private static String compact(String value) {
+        return Normalizer.normalize(value, Normalizer.Form.NFKC).replaceAll("(?U)\\s+", "")
+                .toLowerCase(java.util.Locale.ROOT);
+    }
+
     private View project(ObjectNode room, Long member, Roster roster) {
         if (room.has("publicEdition") && compiler == null) throw unavailable();
         JsonNode s = stage(room);
@@ -705,6 +752,6 @@ public class StudioChannelService {
                 roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
                 room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
                 room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,
-                reference(room), room.path("story").path("style").asText());
+                reference(room), room.path("story").path("style").asText(), publicHint(s));
     }
 }

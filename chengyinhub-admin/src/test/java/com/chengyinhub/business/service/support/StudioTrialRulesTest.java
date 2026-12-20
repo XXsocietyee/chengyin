@@ -20,7 +20,7 @@ class StudioTrialRulesTest {
     private int blockers;
 
     private static Review review(int a, int b, int c, int last) {
-        return new Review(List.of(a, b, c, 10, 10, 10, 10, 10, 10, last), H);
+        return new Review(List.of(a, b, c, 10, 10, 10, 10, 10, 10, last).stream().map(BigDecimal::valueOf).toList(), H);
     }
 
     private static Team team(int round, int g, Boolean done, Boolean place,
@@ -83,6 +83,22 @@ class StudioTrialRulesTest {
     }
 
     @Test
+    void exactDecimalScoresDoNotRoundUpOrMaskAKeyDimension() {
+        var scores = new ArrayList<>(review(8, 10, 10, 8).dimensions());
+        scores.set(9, new BigDecimal("7.99"));
+        reviews.set(0, new Review(scores, H));
+        assertEquals(new BigDecimal("94.99"), expect("FAIL").reviews().get(0));
+        scores.set(9, new BigDecimal("8.00"));
+        assertEquals(new BigDecimal("95.00"), expect("PASS").reviews().get(0));
+        scores.set(9, new BigDecimal("9.75"));
+        assertEquals(new BigDecimal("95.87"), expect("PASS").reviews().get(0));
+        scores.set(0, new BigDecimal("7.99"));
+        assertTrue(expect("FAIL").reasons().contains("FAILED_KEY_DIMENSION"));
+        scores.set(0, new BigDecimal("8.001"));
+        expect("INVALID");
+    }
+
+    @Test
     void reconciliationUsesEachDimensionIncludingLast() {
         reviews.set(1, review(10, 10, 8, 10));
         expect("PASS");
@@ -100,16 +116,17 @@ class StudioTrialRulesTest {
     @Test
     void reviewShapeAndMissingValues() {
         assertFalse(validReview(null));
-        reviews.set(0, new Review(List.of(10, 10), H));
+        reviews.set(0, new Review(List.of(10, 10).stream().map(BigDecimal::valueOf).toList(), H));
         expect("PENDING");
-        reviews.set(0, new Review(Arrays.asList(10, 10, null, 10, 10, 10, 10, 10, 10, 10), H));
+        reviews.set(0, new Review(Arrays.asList(10, 10, null, 10, 10, 10, 10, 10, 10, 10).stream()
+                .map(v -> v == null ? null : BigDecimal.valueOf(v)).toList(), H));
         assertFalse(validReview(reviews.get(0)));
         expect("PENDING");
         reviews.set(0, review(10, 10, 11, 10));
         expect("INVALID");
         reviews.set(0, review(10, 10, -1, 10));
         expect("INVALID");
-        reviews.set(0, new Review(List.of(10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10), H));
+        reviews.set(0, new Review(List.of(10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10).stream().map(BigDecimal::valueOf).toList(), H));
         expect("INVALID");
     }
 
@@ -174,7 +191,7 @@ class StudioTrialRulesTest {
         assertTrue(validTeam(groups.get(0)));
         expect("PENDING");
         attrition = H;
-        expect("PASS");
+        assertTrue(expect("PENDING").reasons().contains("MISSING_FOLLOW_UP"));
         groups.set(0, team(1, 1, true, true, null, true, true));
         assertFalse(validTeam(groups.get(0)));
         expect("INVALID");

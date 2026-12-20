@@ -117,6 +117,8 @@ public final class StudioStationCompiler {
         var theme = JSON.createObjectNode().put("topicId", publication == null ? approvedId : publication.topicId()).put("style", style)
                 .put("contentVersion", "s" + (revision + 1));
         if (publication != null) theme.set("publication", JSON.valueToTree(publication));
+        String hint = StudioChannelService.publicHint(scene);
+        if (!hint.isEmpty()) theme.put("hint", hint);
         var assets = theme.putArray("fieldAssets");
         if (type.equals("fielddial")) {
             assets.addObject().put("id", "dial").put("sha256", "8d206ac4da196fc1f33df1b0421a2b19270cf10d158441c47f2864d83cb82c03")
@@ -136,7 +138,7 @@ public final class StudioStationCompiler {
                 .put("nodeId", index + 1).put("task", task).put("before", scene.path("prompt").asText())
                 .put("after", room.path("feedback").asText());
         station.putObject("trigger").put("triggerMode", "manual").put("nonSequential", false);
-        // Omit answer lists, hints, branch graph, candidate places and private role data.
+        // Omit answer lists, branch graph, candidate places and private role data.
         String id = "studio." + uuid(room.path("roomId"));
         var manifest = JSON.createObjectNode().put("id", id).put("semver", "1.0." + revision)
                 .put("schemaVersion", 1).put("minAppVersion", "0.1.0").put("ageRating", "17+")

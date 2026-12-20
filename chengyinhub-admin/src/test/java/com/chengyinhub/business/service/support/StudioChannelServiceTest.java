@@ -110,16 +110,43 @@ class StudioChannelServiceTest {
         assertEquals(code, assertThrows(ServiceException.class, action).getCode());
     }
 
-    private static void sameBoard(View expected, View actual) {
+    private static void sameBoard(View expected, View actual, Answer expectedLast, Answer actualLast) {
+        // Board data is shared. Acknowledgements belong to the requesting member alone.
+        assertEquals(expectedLast == null ? null : expectedLast.requestId().toString(), expected.lastAnswerRequestId());
+        assertEquals(actualLast == null ? null : actualLast.requestId().toString(), actual.lastAnswerRequestId());
         ObjectNode left = JSON.valueToTree(expected);
         ObjectNode right = JSON.valueToTree(actual);
-        left.remove(List.of("mySlot", "peers"));
-        right.remove(List.of("mySlot", "peers"));
+        var personal = List.of("mySlot", "peers", "lastAnswerRequestId");
+        left.remove(personal);
+        right.remove(personal);
         assertEquals(left, right);
     }
 
     private static Signal signal(View room, int target, String kind) {
         return new Signal(TEAM, UUID.fromString(room.roomId()), room.revision(), UUID.randomUUID(), target, kind);
+    }
+
+    @Test void currentAuthorHintIsSharedButPrivateRolesAndAnswerKeysAreNeverFallbacks() {
+        var shared = scene("partners", "蓝三\n红三").put("clueA", "甲的私页").put("clueB", "乙的私页")
+                .put("hint", "各自排除一种颜色");
+        var next = scene("shake", "").put("hint", "轻点三次");
+        View leader = service.start(CAPTAIN, TEAM, START, story(shared, next));
+        assertEquals("各自排除一种颜色", leader.hint());
+        assertEquals(leader.hint(), service.state(B, TEAM).hint());
+        assertFalse(leader.toString().contains("轻点三次"));
+        var waiting = service.answer(CAPTAIN, answer(leader, "蓝三"));
+        assertEquals(leader.hint(), waiting.hint());
+        View advanced = service.answer(B, answer(waiting, "蓝三"));
+        assertEquals("轻点三次", advanced.hint());
+        assertEquals("", service.answer(B, answer(advanced, "continue")).hint());
+        for (String leak : List.of("甲的私页", "先读乙的私页", "选择蓝三", "答案是某物", "x".repeat(4097)))
+            assertEquals("", StudioChannelService.publicHint(shared.put("hint", leak)));
+        var site = scene("field", "site").put("clueB", "档案证据\n答案：保密词|别名");
+        assertEquals("", StudioChannelService.publicHint(site.put("hint", "输入别 名")));
+        var kit = scene("kit", "typeIn").put("clueB", "1234");
+        assertEquals("", StudioChannelService.publicHint(kit.put("hint", "填１２３４")));
+        String maximum = "🌙".repeat(4096);
+        assertEquals(maximum, StudioChannelService.publicHint(kit.put("hint", maximum)));
     }
 
     @Test void onlyBothPartiesSeeFixedMessagesAndThePuzzleStillNeedsBothPrivateRoles() {
@@ -361,7 +388,7 @@ class StudioChannelServiceTest {
         assertEquals("灯亮了", result.feedback());
         assertEquals("", result.clue());
         assertTrue(result.options().isEmpty());
-        sameBoard(result, service.answer(B, contribution));
+        sameBoard(result, service.answer(B, contribution), contribution, contribution);
     }
 
     @Test void remainingOriginalPartnerCanTakeOverBeforeCaptainAnswersButABlockIsNotADeparture() {
@@ -453,10 +480,11 @@ class StudioChannelServiceTest {
         denied(409, () -> service.answer(C, correct));
         denied(409, () -> service.answer(B, answer(initial, "甲\n乙")));
         denied(422, () -> service.answer(B, answer(second, "乙\n甲")));
-        View end = service.answer(C, answer(second, "甲\n乙"));
+        Answer finalAnswer = answer(second, "甲\n乙");
+        View end = service.answer(C, finalAnswer);
         assertTrue(end.finished());
         assertEquals(2, end.revision());
-        sameBoard(end, service.answer(B, correct));
+        sameBoard(end, service.answer(B, correct), finalAnswer, correct);
         denied(409, () -> service.answer(B, answer(end, "continue")));
     }
 
@@ -503,10 +531,11 @@ class StudioChannelServiceTest {
         assertEquals(0, second.revision());
         denied(409, () -> service.answer(CAPTAIN, old));
         denied(409, () -> service.start(CAPTAIN, TEAM, START, doc));
-        View secondEnd = service.answer(CAPTAIN, answer(second, "continue"));
+        Answer latest = answer(second, "continue");
+        View secondEnd = service.answer(CAPTAIN, latest);
         denied(409, () -> service.start(CAPTAIN, TEAM, START, doc));
         denied(409, () -> service.answer(CAPTAIN, old));
-        sameBoard(secondEnd, service.state(B, TEAM));
+        sameBoard(secondEnd, service.state(B, TEAM), latest, null);
         assertEquals(secondEnd, service.start(CAPTAIN, TEAM, next, doc));
     }
 
@@ -599,11 +628,12 @@ class StudioChannelServiceTest {
 
     @Test void changedRosterCannotResetAPlayableNonCooperativeStage() {
         View old = service.start(CAPTAIN, TEAM, START, story(scene("shake", ""), scene("quiz", "甲\n乙")));
-        View next = service.answer(CAPTAIN, answer(old, "continue"));
+        Answer advance = answer(old, "continue");
+        View next = service.answer(CAPTAIN, advance);
         active.removeAll(List.of(B, C));
         active.add(LATE);
         denied(409, () -> service.start(CAPTAIN, TEAM, UUID.randomUUID(), paired()));
-        sameBoard(next, service.state(CAPTAIN, TEAM));
+        sameBoard(next, service.state(CAPTAIN, TEAM), advance, advance);
         assertTrue(service.answer(CAPTAIN, answer(next, "甲")).finished());
     }
 
@@ -701,7 +731,7 @@ class StudioChannelServiceTest {
                 .put("clueB", "乙方依据").put("payoff", "候鸟回来了");
         View captain = service.start(CAPTAIN, TEAM, START, story(board, together));
         View other = service.state(B, TEAM);
-        sameBoard(captain, other);
+        sameBoard(captain, other, null, null);
         assertEquals(9, other.options().size());
         assertEquals(1, java.util.Collections.frequency(other.options(), "椅子"));
         for (String label : List.of("船票", "铅笔", "棉线", "望远镜")) {
@@ -712,15 +742,17 @@ class StudioChannelServiceTest {
         View leaderClue = service.answer(CAPTAIN, answer(captain, "椅子"));
         assertEquals("甲方依据", leaderClue.clue());
         assertFalse(leaderClue.toString().contains("乙方依据"));
-        assertTrue(service.answer(CAPTAIN, answer(leaderClue, "同意")).waiting());
+        Answer lead = answer(leaderClue, "同意");
+        assertTrue(service.answer(CAPTAIN, lead).waiting());
         View partnerClue = service.state(B, TEAM);
         assertFalse(partnerClue.waiting());
         assertEquals("乙方依据", partnerClue.clue());
         assertFalse(partnerClue.toString().contains("甲方依据"));
-        View finished = service.answer(B, answer(partnerClue, "同意"));
+        Answer follow = answer(partnerClue, "同意");
+        View finished = service.answer(B, follow);
         assertTrue(finished.finished());
         assertEquals("候鸟回来了", finished.feedback());
-        sameBoard(finished, service.state(CAPTAIN, TEAM));
+        sameBoard(finished, service.state(CAPTAIN, TEAM), follow, lead);
         assertEquals(finished, service.state(B, TEAM));
     }
 
@@ -739,7 +771,9 @@ class StudioChannelServiceTest {
         assertEquals("", first.clue());
         assertFalse(first.toString().contains("保密词"));
         denied(422, () -> service.answer(B, answer(first, "field:sound")));
-        View next = service.answer(CAPTAIN, answer(first, "field:director"));
+        Answer choice = answer(first, "field:director");
+        View next = service.answer(CAPTAIN, choice);
+        Answer last = null;
         for (String key : List.of("sound", "beacon", "filter")) {
             View current = next;
             assertEquals(key, current.field());
@@ -747,17 +781,19 @@ class StudioChannelServiceTest {
             assertEquals("", current.directorB());
             assertFalse(current.toString().contains("勿投影"));
             denied(422, () -> service.answer(B, answer(current, "continue")));
-            next = service.answer(B, answer(current, "field:" + key));
+            last = answer(current, "field:" + key);
+            next = service.answer(B, last);
         }
         View place = service.state(CAPTAIN, TEAM);
-        sameBoard(next, place);
+        sameBoard(next, place, last, choice);
         assertEquals("上海 地标\n档案证据", place.clue());
         assertFalse(place.toString().contains("保密词"));
         assertFalse(place.toString().contains("别名"));
         denied(422, () -> service.answer(B, answer(place, "field:site")));
-        View end = service.answer(CAPTAIN, answer(place, "别名"));
+        Answer siteAnswer = answer(place, "别名");
+        View end = service.answer(CAPTAIN, siteAnswer);
         assertTrue(end.finished());
-        sameBoard(end, service.state(B, TEAM));
+        sameBoard(end, service.state(B, TEAM), siteAnswer, last);
     }
 
     @Test void disbandedTeamLosesAccessEvenWhenCachedChannelSaysYes() {

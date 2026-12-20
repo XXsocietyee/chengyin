@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.chengyinhub.business.mapper.StudioRetestMapper">
-    <!-- Same owner and public node rules as PublisherInsightsMapper.nodes. A plan remains
-         addressable when a valid node falls outside the ten most active nodes. -->
+    <!-- CMS scopes never include Studio draft projections. -->
     <sql id="visible">
         <include refid="com.chengyinhub.business.mapper.PublisherInsightsMapper.ownedPublication"/>
-        and n.status = 1 and (n.merchant_member_id is null or n.node_audit_status = 1)
-        and not exists (
-            select 1 from merchant_chapter_offer w
-            where w.chapter_id = n.chapter_id and w.merchant_id = n.merchant_member_id
-              and w.status = 0 and w.withdraw_reason is not null and trim(w.withdraw_reason) != '')
+        and <include refid="com.chengyinhub.business.mapper.PublisherInsightsMapper.publicNode"/>
     </sql>
     <sql id="writeScope">
         from cms_topic t join cms_topic_node n on n.topic_id = t.id
@@ -45,5 +40,45 @@
             updated_at = current_timestamp(3)
         where member_id = #{memberId} and topic_id = #{plan.topicId} and node_id = #{plan.nodeId}
           and revision = #{plan.revision} - 1 and exists (select 1 <include refid="writeScope"/>)
+    </update>
+    <sql id="approved">
+        s.owner_id = #{memberId} and s.status = 'APPROVED'
+        and s.reviewer_id is not null and s.reviewed_at is not null
+    </sql>
+    <select id="approvedDocument" useCache="false" flushCache="true" resultType="string">
+        select s.document from studio_submission s where <include refid="approved"/>
+          and s.submission_id = #{submission} and s.digest = #{digest}
+        <if test="lock">for update</if>
+    </select>
+    <select id="readRelease" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioRetestMapper$ReleasePlan">
+        select s.submission_id as submissionId, s.digest, #{scene} as scene,
+               coalesce(p.revision, 0) as revision, coalesce(p.observation, '') as observation,
+               coalesce(p.planned_change, '') as `change`, coalesce(p.target_version, '') as targetVersion,
+               coalesce(p.criterion, '') as criterion, coalesce(p.resolved, 0) as resolved
+        from studio_submission s left join studio_release_retest p
+          on p.owner_id = s.owner_id and p.submission_id = s.submission_id and p.digest = s.digest and p.scene = #{scene}
+        where <include refid="approved"/> and s.submission_id = #{submission} and s.digest = #{digest}
+    </select>
+    <sql id="releaseSource">
+        from studio_submission s where <include refid="approved"/>
+          and s.submission_id = #{plan.submissionId} and s.digest = #{plan.digest}
+    </sql>
+    <insert id="insertRelease">
+        insert into studio_release_retest
+            (owner_id, submission_id, digest, scene, revision, observation, planned_change, target_version,
+             criterion, resolved, updated_at)
+        select s.owner_id, s.submission_id, s.digest, #{plan.scene}, 1, #{plan.observation}, #{plan.change},
+               #{plan.targetVersion}, #{plan.criterion}, #{plan.resolved}, current_timestamp(3)
+        <include refid="releaseSource"/> and #{plan.revision} = 1
+    </insert>
+    <update id="updateRelease">
+        update studio_release_retest
+        set revision = revision + 1, observation = #{plan.observation}, planned_change = #{plan.change},
+            target_version = #{plan.targetVersion}, criterion = #{plan.criterion}, resolved = #{plan.resolved},
+            updated_at = current_timestamp(3)
+        where owner_id = #{memberId} and submission_id = #{plan.submissionId} and digest = #{plan.digest}
+          and scene = #{plan.scene} and revision = #{plan.revision} - 1
+          and exists (select 1 <include refid="releaseSource"/>)
     </update>
 </mapper>

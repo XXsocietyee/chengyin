@@ -7,6 +7,7 @@ import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.exception.ServiceException;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -28,14 +29,20 @@ public class ApiStudioRetestController extends BaseController {
 
     @GetMapping("/plan")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
-    public AjaxResult plan(@RequestParam Long topicId, @RequestParam Long nodeId, HttpServletResponse response) {
-        return call(response, member -> plans.plan(member, topicId, nodeId));
+    public AjaxResult plan(@RequestParam(required = false) Long topicId, @RequestParam(required = false) Long nodeId,
+                           @RequestParam(required = false) UUID submissionId, @RequestParam(required = false) String digest,
+                           @RequestParam(required = false) Integer scene, HttpServletResponse response) {
+        return call(response, member -> {
+            if (submissionId == null && digest == null && scene == null) return plans.plan(member, topicId, nodeId);
+            if (topicId != null || nodeId != null) throw new ServiceException("请只选择一种复测对象", 400);
+            return plans.releasePlan(member, submissionId, digest, scene);
+        });
     }
 
     @PostMapping(path = "/save", consumes = "application/json")
     @RateLimiter(time = 60, count = 12, limitType = LimitType.MEMBER)
     public AjaxResult save(@RequestBody StudioRetestService.Save input, HttpServletResponse response) {
-        return call(response, member -> plans.save(member, input));
+        return call(response, member -> input.release() ? plans.saveRelease(member, input) : plans.save(member, input));
     }
 
     private AjaxResult call(HttpServletResponse response, Function<Long, ?> action) {

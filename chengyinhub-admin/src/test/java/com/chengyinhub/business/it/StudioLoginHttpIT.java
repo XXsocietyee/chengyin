@@ -280,14 +280,14 @@ class StudioLoginHttpIT {
         assertEquals(conversation, resolved.path("conversationId").asLong());
         String target = "conversation_id=" + conversation;
         String note = target + "&msg_type=1&content=blue+bridge&client_message_id=" + UUID.randomUUID();
-        long messageId = form(im + "send", captain, note, 200).path("id").asLong();
-        assertTrue(messageId > 0);
-        assertEquals(messageId, form(im + "send", captain, note, 200).path("id").asLong());
-        var history = form(im + "messages", partner, target, 200).path("list");
-        assertTrue(history.isArray());
-        assertEquals(1, history.findValues("id").stream().filter(v -> v.asLong() == messageId).count());
-        assertTrue(history.findValuesAsText("content").contains("blue bridge"));
-
+        // An SMS-only account has no WeChat moderation identity. Never publish unchecked text.
+        JsonNode held = request(HttpMethod.POST, im + "send", captain,
+                MediaType.APPLICATION_FORM_URLENCODED, note.getBytes(StandardCharsets.UTF_8), 500);
+        assertEquals(com.chengyinhub.business.service.IWxContentSecurityService.MSG_UNAVAILABLE,
+                held.path("msg").asText());
+        var initial = form(im + "messages", partner, target, 200).path("list");
+        assertTrue(initial.isArray());
+        assertFalse(initial.findValuesAsText("content").contains("blue bridge"));
 
         // Short rehearsal using two original scenes from the same import users receive.
         JsonNode source;

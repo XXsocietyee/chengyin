@@ -3,8 +3,10 @@ package com.chengyinhub.business.service.support;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.it.ItSchema;
 import com.chengyinhub.business.it.MybatisItDatabase;
+import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.StudioCmsProjectionMapper;
 import com.chengyinhub.business.mapper.StudioDirectoryMapper;
 import com.chengyinhub.business.mapper.StudioPublicReviewMapper;
@@ -14,6 +16,7 @@ import com.chengyinhub.business.mapper.StudioSubmissionMapper;
 import com.chengyinhub.business.mapper.StudioSubmissionReviewMapper;
 import com.chengyinhub.business.service.ICmsActivityService;
 import com.chengyinhub.business.service.ICmsTopicService;
+import com.chengyinhub.business.service.impl.CmsActivityServiceImpl;
 import com.chengyinhub.business.service.support.StudioDirectoryService.Listing;
 import com.chengyinhub.business.service.support.StudioDirectoryService.Pointer;
 import com.chengyinhub.common.exception.ServiceException;
@@ -35,6 +38,7 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
@@ -55,6 +59,7 @@ class StudioDirectoryMySqlIT {
     private StudioSubmissionMapper submissions;
     private StudioReleaseMapper releases;
     private StudioCmsProjectionMapper cms;
+    private CmsActivityMapper activities;
     private StudioDirectoryMapper works;
     private static final long ADMIN = 901;
     private long sequence = 41000;
@@ -75,7 +80,9 @@ class StudioDirectoryMySqlIT {
         tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         var factory = new SqlSessionFactoryBean();
         factory.setDataSource(source);
-        factory.setMapperLocations(new ClassPathResource("mapper/business/StudioSubmissionMapper.xml"),
+        factory.setTypeAliases(CmsActivity.class);
+        factory.setMapperLocations(new ClassPathResource("mapper/business/CmsActivityMapper.xml"),
+                new ClassPathResource("mapper/business/StudioSubmissionMapper.xml"),
                 new ClassPathResource("mapper/business/StudioSubmissionReviewMapper.xml"),
                 new ClassPathResource("mapper/business/StudioPublisherMapper.xml"),
                 new ClassPathResource("mapper/business/StudioPublicReviewMapper.xml"),
@@ -83,6 +90,7 @@ class StudioDirectoryMySqlIT {
                 new ClassPathResource("mapper/business/StudioCmsProjectionMapper.xml"),
                 new ClassPathResource("mapper/business/StudioDirectoryMapper.xml"));
         var session = new SqlSessionTemplate(factory.getObject());
+        activities = session.getMapper(CmsActivityMapper.class);
         submissions = session.getMapper(StudioSubmissionMapper.class);
         rehearsal = new StudioSubmissionReviewService(session.getMapper(StudioSubmissionReviewMapper.class));
         var accounts = session.getMapper(StudioPublisherMapper.class);
@@ -330,6 +338,28 @@ class StudioDirectoryMySqlIT {
         denied(404, () -> change(work, review, 1, 100, region));
         assertEquals(1, directory.status(owner, work.id()).revision());
         assertFalse(change(work, review, 1, 0, region).visible());
+    }
+
+    @Test void onlyBoundPrivateActivitiesAreExcludedFromOrdinaryQuotaWithStudioEnabled() {
+        long owner = 105;
+        UUID project = UUID.randomUUID();
+        var first = draft(owner, project, 1);
+        var second = draft(owner, project, 2);
+        var third = draft(owner, project, 3);
+        db.update("insert into cms_activity(id,member_id,status,publish_status) values (?,?,0,0),(?,?,1,1)",
+                sequence++, owner, sequence++, owner);
+        var service = new CmsActivityServiceImpl();
+        ReflectionTestUtils.setField(service, "cmsActivityMapper", activities);
+        assertEquals(5, service.selectActivityQuotaUsedByMemberId(owner));
+        ReflectionTestUtils.setField(service, "studioProjectionGuard", new StudioProjectionGuard(cms));
+        assertEquals(2, service.selectActivityQuotaUsedByMemberId(owner));
+        assertEquals(5, service.selectCmsActivityNumByMemberId(owner));
+        // No quota exemption for another owner, another topic, or a published ordinary activity.
+        assertEquals(1, db.update("update cms_activity set member_id=106 where topic_id=?", first.topicId()));
+        assertEquals(1, service.selectActivityQuotaUsedByMemberId(106L));
+        assertEquals(1, db.update("update cms_activity set topic_id=? where topic_id=?", first.topicId(), second.topicId()));
+        assertEquals(1, db.update("update cms_activity set status=1,publish_status=1 where topic_id=?", third.topicId()));
+        assertEquals(4, service.selectActivityQuotaUsedByMemberId(owner));
     }
 
     @Test void catalogAndHistorySeekWithLookaheadHideCorruptionAndPreserveRegionIsolation() {
