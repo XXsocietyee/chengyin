@@ -220,6 +220,8 @@ Component({
     hide() { this._hidden = true; this._haltMotion() },
   },
   methods: {
+    // r16 R3-7:空态给出路 —— 去邀请好友页(分享链接 / 海报)
+    goInvite() { wx.navigateTo({ url: '/subpackageJourney/pages/promo/index' }); },
     load(reset) {
       if (this._detached) return
       const owner = memberId(app)

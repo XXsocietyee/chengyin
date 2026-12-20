@@ -192,6 +192,7 @@ page{
 .detail .comment-like::after { border: none; }
 .detail .comment-like.is-on { color: var(--cy-color-status-danger); }
 .detail .comment-like text { font-size: var(--cy-font-label); }
+.detail .item-reply-to { color: var(--cy-color-text-tertiary); }
 
 /* 评论弹窗 */
 .reply-sheet__info {
@@ -358,6 +359,8 @@ page { background: var(--cy-bg-page); }
 /* 图标与计数间距 6pt=12rpx;两个动作之间 18pt=36rpx */
 .detail.theme-dark .actions .act-ico { margin-right: var(--cy-space-1-5); }
 .detail.theme-dark .actions .act { min-height: 88rpx; display: flex; align-items: center; margin-right: var(--cy-space-4); }
+.detail.theme-dark .actions .act { position: relative; }
+.detail.theme-dark .actions .act::after { content: ''; position: absolute; top: 0; bottom: 0; left: -16rpx; right: -16rpx; } /* r16 R3-8 hit area */
 .detail.theme-dark .actions .act text { font-size: var(--pc-type-meta); color: currentColor; }
 .detail.theme-dark .actions .act--like.is-on { color: var(--cy-color-status-danger); }
 .detail.theme-dark .actions .act--favorite.is-on { color: var(--cy-color-text-primary); }

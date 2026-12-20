@@ -169,7 +169,7 @@ button.rv-ava--btn::after { border: 0; }
 .rv-row--stack { flex-direction: column; align-items: stretch; gap: var(--cy-space-1); padding-top: var(--cy-space-3); padding-bottom: var(--cy-space-3); }
 .rv-row__line { display: flex; align-items: center; justify-content: space-between; }
 .rv-row__intro { font-size: var(--cy-font-label); line-height: var(--cy-leading-normal); color: var(--cy-text-secondary);
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; word-break: break-word; }
 .rv-thumbs { flex: 1; display: flex; justify-content: flex-end; gap: var(--cy-space-1-5); }
 .rv-thumb { width: 64rpx; height: 64rpx; border-radius: var(--cy-radius-sm); }
 .rv-chips { flex: 1; min-width: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--cy-space-1-5); }

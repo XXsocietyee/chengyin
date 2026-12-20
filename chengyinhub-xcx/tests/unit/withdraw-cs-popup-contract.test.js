@@ -211,7 +211,7 @@ test('弹窗合同:只说明走小程序客服,不展示个人微信号', () => 
   assert.equal(calls.modals.length, 1, '必须弹一次')
   const opts = calls.modals[0]
   assert.equal(opts.title, '联系平台客服提现')
-  assert.equal(opts.confirmText, '知道了')
+  assert.equal(opts.confirmText, undefined) // 12-19 业主:不要「知道了」,主按钮就是联系客服
   assert.equal(opts.showCancel, false)
   assert.equal(opts.content, api.WITHDRAW_CS_TIP)
   assert.equal(api.WITHDRAW_CS_WECHAT_ID, undefined)

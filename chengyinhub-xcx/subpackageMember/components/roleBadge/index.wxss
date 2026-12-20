@@ -5,7 +5,7 @@
   height: 32rpx;
   padding: 0 var(--cy-legacy-14);
   border-radius: 10rpx;
-  font-size: 18rpx;
+  font-size: var(--cy-type-micro);
   font-weight: 700;
   line-height: 1;
   color: var(--cy-text-inverse);

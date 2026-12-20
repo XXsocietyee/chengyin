@@ -17,6 +17,7 @@ const { resolveMenuChrome } = require('../../../../../utils/nav-safe-area.js');
 const { pickLocation } = require('../../../../../utils/location/location-manager.js');
 
 const MAX_LEN = 8000;
+const CLUB_POST_MAX_LEN = 300;
 const MAX_PICS = 6;
 // 2026-10-27 P-20 owner:俱乐部发帖也走这一个全屏发帖弹窗(club-id 非空即俱乐部模式)。
 // 俱乐部帖沿用原俱乐部页的上限与接口:最多 9 张图、可以只发图、可带一条游玩记录、管理员可发公告。
@@ -128,7 +129,9 @@ function sheetTopStyle(extraPt) {
   var top = resolveMenuChrome(win, mb).sheetTop + (extraPt || 0);
   // 2026-10-27 P-20 owner:发帖是全屏弹窗 —— 还原 10-23 统一 80% 档之前的「面板顶 = 胶囊底」,
   // 只对发帖与草稿这两层把 full 档抬到整屏,上限仍由胶囊实测(--cy-comp-sheet-max-h)封顶。
-  return '--cy-comp-sheet-max-h: calc(100vh - ' + Math.round(top) + 'px); --cy-comp-sheet-full: 100vh;';
+  // r16 B15:cy-sheet 外层 .sh 底部还垫了 安全区 + --cy-space-3,不减掉的话面板顶会顶进胶囊行(草稿图标落在胶囊下)
+  const inset = ' - env(safe-area-inset-bottom) - var(--cy-space-3)';
+  return '--cy-comp-sheet-max-h: calc(100vh - ' + Math.round(top) + 'px' + inset + '); --cy-comp-sheet-full: calc(100vh' + inset + ');';
 }
 
 Component({
@@ -667,6 +670,11 @@ Component({
         cyToast(that.data.clubId ? '说点什么，或加张图' : '请输入内容');
         return;
       }
+      // r16 B21:俱乐部动态正文服务端上限 300 字(ClubPostServiceImpl#validateContent),提交前就拦住并说清
+      if (that.data.clubId && content.length > CLUB_POST_MAX_LEN) {
+        cyToast('俱乐部动态正文不能超过 ' + CLUB_POST_MAX_LEN + ' 字，当前 ' + content.length + ' 字');
+        return;
+      }
       if (that._submitting) return;
       that._submitting = true;
       that.setData({ submitting: true });
@@ -710,7 +718,7 @@ Component({
         hideLoading: true,
         silentError: true,
         url: '/api/creativesquare/action',
-        intentScope: 'square:compose',
+        intentScope: editing ? 'square:compose:edit:' + editing : 'square:compose',
         current: () => that.isCurrentPublish(pending),
         method: 'POST',
         data: payload,
@@ -736,6 +744,15 @@ Component({
             pending.settled = true;
             if (!keepOpen && pending.memberId) {
               proEditorDraft.removeDraft(wx, draftIdentity(pending.memberId, that.data.clubId), { memberId: pending.memberId });
+            } else if (pending.memberId) {
+              // r16 B14:编辑器留着新输入时,草稿槽里若还是刚发出去的那段正文,也要清掉,下次打开不再预填已发布内容
+              try {
+                const identity = draftIdentity(pending.memberId, that.data.clubId);
+                const saved = proEditorDraft.loadDraft(wx, identity, { memberId: pending.memberId });
+                const savedText = saved && saved.status === 'ready' && saved.envelope && saved.envelope.formData
+                  ? String(saved.envelope.formData.contents || '').trim() : '';
+                if (savedText && savedText === String(payload.contents || '').trim()) proEditorDraft.removeDraft(wx, identity, { memberId: pending.memberId });
+              } catch (e) {}
             }
           }
           if (res.data && res.data.lifecycle !== 'PUBLISHED') cyToast('已提交审核，审核通过后公开显示');

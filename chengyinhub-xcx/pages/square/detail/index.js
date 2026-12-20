@@ -22,6 +22,20 @@ const { remixTopicTemplate } = require('../utils/topic-template-remix.js');
 const { isRecordList } = require('../../../utils/response-shape.js');
 const mediaPreview = require('../../../utils/media-preview.js');
 const { buildSquareShare } = require('../utils/square-share.js');
+// r16 B17:回复行标出回复的是谁(服务端只给 parentId,昵称从已加载的评论里取;父评论不在本页时只写「回复评论」)
+function withReplyLabels(rows, known) {
+  const byId = Object.create(null);
+  (known || []).forEach(row => { if (row && row.id != null) byId[String(row.id)] = row; });
+  (rows || []).forEach(row => {
+    const pid = row && row.parentId;
+    if (!row) return;
+    if (!pid || String(pid) === '0') { row.replyLabel = ''; return; }
+    const parent = byId[String(pid)];
+    const name = parent && !(parent.deletedPlaceholder === true || parent.lifecycle === 'DELETED') ? (parent.memberNickname || '城瘾玩家') : '';
+    row.replyLabel = name ? '回复 ' + name : '回复评论';
+  });
+  return rows;
+}
 const GONE_POST_MSG = /^(内容不存在|已删除|审核中|数据不存在|参数不合规|帖文不存在)/;
 
 Page({
@@ -38,7 +52,7 @@ Page({
     userId: 0,
     avatar: '',
     // 详情主体的四态:无 id / 加载 / 错误 / 空数据不能再共用一张空壳。
-    detailState: 'loading', // loading | ready | error | empty | missing-param | closed
+    detailState: 'loading', // loading | ready | error | empty | missing-param | invalid | gone | closed
     avatarPopShow: false,   // 点头像的 T5 胶囊
     avatarPopAnchor: null,
     avatarPopItems: [],
@@ -373,12 +387,15 @@ Page({
     this._accountEpoch = (this._accountEpoch || 0) + 1;
     var that = this
     options = options || {}
-    const id = options.id || ''
+    const rawId = String(options.id == null ? '' : options.id).trim()
+    // r16 B31:畸形 id(非正整数/超长)不发请求,直接给「链接无效」,不把服务端的参数类型原文露给用户
+    const idValid = /^[1-9][0-9]{0,18}$/.test(rawId)
+    const id = idValid ? rawId : ''
     that.setData({
       id: id,
       userId: app.getUserID(),
       avatar: app.getAvatar(),
-      detailState: id ? 'loading' : 'missing-param',
+      detailState: id ? 'loading' : (rawId ? 'invalid' : 'missing-param'),
       detailError: ''
     })
 
@@ -1049,6 +1066,7 @@ Page({
         if (res.code != "200") {
           // 第十二轮 k2(p1 N-4):帖文不存在 / 已删 / 审核中是分享链接的常态,给「链接已失效 · 返回」,不是加载失败
           if (GONE_POST_MSG.test(String(res.msg || ''))) { that.setData({ detailState: 'gone', detailError: '' }); return; }
+          if (/参数类型不匹配|参数\[/.test(String(res.msg || ''))) { that.setData({ detailState: 'invalid', detailError: '' }); return; }
           that.setData({
             detailState: 'error',
             detailError: res.msg || '服务暂时无法提供这条动态',
@@ -1209,6 +1227,7 @@ Page({
               newlist[i]['formattedCreateTime'] = that.formatTimeDifference(newlist[i]['createTime']);
             } 
           }
+          withReplyLabels(newlist, (refresh || pageNum === 1) ? newlist : (that.data.list || []).concat(newlist));
 
           if (refresh || pageNum === 1) {
             that._communityCommentsVersion = feedVersion;
@@ -1284,6 +1303,7 @@ Page({
       parentId: replyId || 0,
       formattedCreateTime: '刚刚',
     };
+    withReplyLabels([row], this.data.list || []);
     const oldLen = (this.data.list || []).length;
     this.setData(Object.assign({
       commentsState: 'ready',

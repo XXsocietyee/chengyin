@@ -256,21 +256,26 @@ test('P0: square/detail gives no-id, loading, error and empty data distinct visi
   missing.page.onLoad({})
   assert.equal(missing.requests.length, 0, '没有 id 时不得向详情/评论接口发空请求')
   assert.equal(missing.page.data.detailState, 'missing-param')
+  // r16 B31:帖文 id 只认正整数;畸形 id 不发请求,给「链接无效」
+  const invalid = loadPage('pages/square/detail/index.js')
+  invalid.page.onLoad({ id: 'post-1' })
+  assert.equal(invalid.requests.length, 0)
+  assert.equal(invalid.page.data.detailState, 'invalid')
 
   const failed = loadPage('pages/square/detail/index.js')
-  failed.page.onLoad({ id: 'post-1' })
+  failed.page.onLoad({ id: '1' })
   const detailRequest = failed.requests.find((request) => request.url === '/api/creativesquare/info')
   assert.ok(detailRequest, '有 id 时必须请求动态详情')
   detailRequest.fail()
   assert.equal(failed.page.data.detailState, 'error')
 
   const empty = loadPage('pages/square/detail/index.js')
-  empty.page.onLoad({ id: 'post-empty' })
+  empty.page.onLoad({ id: '3' })
   empty.requests.find((request) => request.url === '/api/creativesquare/info').success({ code: '200', data: {} })
   assert.equal(empty.page.data.detailState, 'empty')
 
   const ready = loadPage('pages/square/detail/index.js')
-  ready.page.onLoad({ id: 'post-2' })
+  ready.page.onLoad({ id: '2' })
   ready.requests.find((request) => request.url === '/api/creativesquare/info').success({
     code: '200',
     data: { id: 2, memberNickname: '正常内容', pics: '' },

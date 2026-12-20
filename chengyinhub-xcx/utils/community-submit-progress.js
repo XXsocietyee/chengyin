@@ -1,6 +1,7 @@
 const intent = require('./publish/publish-intent.js');
 const { decodeDisplayText } = require('./display-text.js');
 const clone = value => JSON.parse(JSON.stringify(value));
+const GUIDELINE_SEEN_PREFIX = 'community_guideline_seen_v1:';
 const field = (row, a, b) => row[a] !== undefined ? row[a] : row[b];
 
 module.exports = async function submitProgress(env) {
@@ -70,14 +71,26 @@ module.exports = async function submitProgress(env) {
     if (!owner) throw { code: 401, msg: '请先登录' };
     try { ctx = wxApi.getStorageSync(intent.storageKey(scope, owner)); }
     catch (_) { throw { code: 507, msg: '上次提交记录无法读取，未继续提交' }; }
+    let rejected = false, comparisonInput = null;
     if (ctx) {
-      const rejected = ctx.status === 'rejected' && (ctx.rejectionCode === 400 || ctx.rejectionCode === 409 && ctx.rejectedPhase === 'ack');
+      rejected = ctx.status === 'rejected' && (ctx.rejectionCode === 400 || ctx.rejectionCode === 409 && ctx.rejectedPhase === 'ack');
       const createdDraft = ctx.createdAsNew && ctx.draftId;
-      if (String(ctx.memberId) !== owner || !intent.isIntentKey(ctx.key) || !ctx.input
-        || (String(ctx.input.id || '') !== String(input.id || '')
-          && !(createdDraft && (!input.id || String(input.id) === String(ctx.draftId))))) throw { code: 409, msg: '原提交来源不一致，请先确认' };
-      const comparisonInput = clone(ctx.input);
+      if (String(ctx.memberId) !== owner || !intent.isIntentKey(ctx.key) || !ctx.input) throw { code: 409, msg: '原提交来源不一致，请先确认' };
+      comparisonInput = clone(ctx.input);
       if (createdDraft && !input.id) delete comparisonInput.id;
+      // r16 B19/Q10: another post's intent never blocks this one; it moves to :previous
+      const otherPost = String(ctx.input.id || '') !== String(input.id || '')
+        && !(createdDraft && (!input.id || String(input.id) === String(ctx.draftId)));
+      const otherNewPost = !rejected && !input.id && !ctx.input.id && JSON.stringify(comparisonInput) !== JSON.stringify(input)
+        && (!env.form.request_id || env.form.request_id !== ctx.wireKey);
+      if (otherPost || otherNewPost) {
+        intent.discard(wxApi, scope, owner, ctx.key);
+        let left; try { left = wxApi.getStorageSync(intent.storageKey(scope, owner)); } catch (_) { left = true; }
+        if (left) throw { code: 507, msg: '上次提交记录未能清理，未继续提交' };
+        ctx = null;
+      }
+    }
+    if (ctx) {
       wasUnknown = !rejected && (ctx.status === 'unknown' || ctx.status === 'sending');
       unknownPhase = ctx.writePhase;
       if (rejected) {
@@ -124,10 +137,17 @@ module.exports = async function submitProgress(env) {
         let document; try { document = JSON.parse(guideline.content_json); } catch (_) { document = guideline.contentJson || guideline.content_json; }
         if (!guideline.id || !document || !Array.isArray(document.rules) || !document.rules.length
           || document.rules.some(rule => !rule || typeof rule.title !== 'string' || !rule.title.trim())) throw { code: 503, msg: '社区规范不完整，暂不能提交' };
-        await modal({ title: guideline.title || '社区规范', content: (guideline.summary || '') + '\n' + document.rules.map((r, i) => (i + 1) + '. ' + r.title).join('\n'), confirmText: '同意发布' }, task);
+        // r16 B13: ask once per guideline version
+        let seen = ''; try { seen = String(wxApi.getStorageSync(GUIDELINE_SEEN_PREFIX + owner) || ''); } catch (_) {}
+        if (seen !== String(guideline.id)) {
+          await modal({ title: guideline.title || '社区规范', content: (guideline.summary || '') + '\n' + document.rules.map((r, i) => (i + 1) + '. ' + r.title).join('\n'), confirmText: '同意发布' }, task);
+        }
         save({ guideline: { id: guideline.id }, ackBody: { guidelineVersionId: guideline.id, requestId: requestId(), scene: 'PUBLISH' } });
       }
-      if (!ctx.acked) { await write('ack', '/guidelines/ack', 'POST', ctx.ackBody); save({ acked: true, status: 'prepared', writePhase: null }); attemptWrote = false; if (unknownPhase === 'ack') wasUnknown = false; }
+      if (!ctx.acked) {
+        await write('ack', '/guidelines/ack', 'POST', ctx.ackBody); save({ acked: true, status: 'prepared', writePhase: null }); attemptWrote = false; if (unknownPhase === 'ack') wasUnknown = false;
+        try { wxApi.setStorageSync(GUIDELINE_SEEN_PREFIX + owner, String(ctx.guideline.id)); } catch (_) {}
+      }
       const previous = form.id ? await read(form.id) : null;
       if (previous && !['DRAFT', 'CHECKING', 'PUBLISHED', 'LIMITED', 'HIDDEN'].includes(previous.post.lifecycle)) throw { code: 409, msg: '当前帖文不可编辑' };
       const original = previous && previous.post, mediaIds = [];
@@ -185,9 +205,20 @@ module.exports = async function submitProgress(env) {
     }
     if (!ctx.draftId) {
       if (ctx.createWasSent) {
-        const page = await call('/drafts', 'GET', { limit: 100 }, task);
-        if (!page || !Array.isArray(page.items) || page.hasMore !== false) throw { code: 409, msg: '原草稿尚未唯一确认，请先到我的帖文确认' };
-        const matches = page.items.filter(b => b && b.post && b.post.clientRequestId === ctx.wireKey);
+        // r16 Q10: page by nextCursor (hasMore may be absent)
+        const matches = [];
+        let cursor = null, complete = false;
+        for (let n = 0; n < 20 && !complete; n++) {
+          const page = await call('/drafts', 'GET', cursor == null ? { limit: 100 } : { limit: 100, cursor }, task);
+          if (!page || !Array.isArray(page.items)) break;
+          page.items.forEach(b => { if (b && b.post && b.post.clientRequestId === ctx.wireKey) matches.push(b); });
+          const next = page.nextCursor;
+          const end = next == null || next === '';
+          if (page.hasMore === false || (page.hasMore !== true && end)) complete = true;
+          else if (end || String(next) === String(cursor)) break;
+          else cursor = next;
+        }
+        if (!complete && !matches.length) throw { code: 409, msg: '原草稿尚未唯一确认，请先到我的帖文确认' };
         if (matches.length > 1) throw { code: 409, msg: '原提交结果不唯一，请先确认' };
         if (matches.length) { owned(matches[0]); save({ draftId: matches[0].post.id }); }
         else { await modal({ title: '原提交尚未确认', content: '暂未查到草稿，是否重试？', confirmText: '原样重试', cancelText: '取消' }, task); check(); }

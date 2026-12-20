@@ -257,3 +257,16 @@ test('扫码热启动与相册进入只消费一次，普通回前台和不完�
   await flush();
   assert.equal(setInviterRequest(bad), undefined);
 });
+
+// r16 B33:邀请人参数不是会员数字 id、也不是完整签名的个人邀请码时,不发 setInviter
+test('r16 B33:畸形邀请人参数不发 setInviter', async () => {
+  for (const inviter of ['abc', '42abc', '0', '-1', '1 OR 1=1', 'p1.16.short']) {
+    const ctx = setupPage({ storage: {} });
+    ctx.page.onLoad({ inviter });
+    ctx.storage.user_id = 7;
+    ctx.landLogin();
+    await flush();
+    ctx.page.retryPendingInviter();
+    assert.equal(setInviterRequest(ctx), undefined, inviter);
+  }
+});

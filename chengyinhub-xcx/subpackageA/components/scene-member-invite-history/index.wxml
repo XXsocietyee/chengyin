@@ -40,7 +40,7 @@
     title="{{authRequired ? '登录后查看邀请记录' : accessDenied ? '当前身份不能查看邀请记录' : '邀请记录加载失败'}}" retry="{{authRequired ? '登录' : '重试'}}" bind:retry="retry" class="cy-fade-in" />
   <view wx:elif="{{empty && compact}}" class="ir-group-head cy-fade-in"><text>已加入</text><text>0 人</text></view>
   <cy-empty wx:elif="{{empty}}" fill size="lg" kind="empty"
-    title="还没有人接受你的邀请" class="cy-fade-in" />
+    title="还没有人接受你的邀请" cta="去邀请" bind:cta="goInvite" class="cy-fade-in" />
 
   <block wx:else>
     <view class="ir-group cy-fade-in" wx:for="{{groups}}" wx:for-item="group" wx:key="label">

@@ -1065,6 +1065,7 @@ page { background: var(--cy-bg-page); }
   background: transparent;
 }
 .ov-head-link::after { border: 0; }
+.ov-head-link { min-width: var(--cy-btn-h); justify-content: flex-end; } /* r16 R3-8 hit width */
 .ov-head-link-ico { flex: none; }
 /* 下拉三角:图标集里没有向下 chevron,把 slide-arrow(向右 chevron)转 90° —— 
    仓库规约禁止拿 ▾ 这种字符当图标。 */
@@ -1104,7 +1105,7 @@ page { background: var(--cy-bg-page); }
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ov-strip-role { font-size: 18rpx; } /* ds-ok: Figma 9px 角色标,micro(20rpx) 之下的一次性例外 */
+.ov-strip-role { font-size: var(--cy-type-micro); } /* ds-ok: Figma 9px 角色标,micro(20rpx) 之下的一次性例外 */
 .ov-strip-role--owner { color: var(--cy-color-status-warning); }
 .ov-strip-role--admin { color: var(--cy-color-text-tertiary); }
 

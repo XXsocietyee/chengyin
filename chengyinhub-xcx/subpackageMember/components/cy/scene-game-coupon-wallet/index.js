@@ -91,6 +91,8 @@ Component({
     hide() { this._hidden = true; this._refreshOnShow = true; this._loadSeq = (this._loadSeq || 0) + 1 },
   },
   methods: {
+    // r16 R3-7:没有优惠券时去模板页挑主题
+    goBrowse() { wx.switchTab({ url: '/pages/template/index' }); },
     load() {
       if (this._detached || this._hidden) return
       // 账号切换/重进时的读取代际 + owner 快照:旧账号在途回包不得覆盖当前列表。
