@@ -101,14 +101,8 @@
 /* ══ 原型半屏正文里那几件共用的(h1 / h2 / sub / mini / kv / avs / btnRow)══════════
    1px = 1.923rpx;颜色取原型 --t1 #fff / --t2 #8A93A0 / --t3 #5B6472。 */
 .pbody{ display:flex; flex-direction:column; }
-.ph2{ display:block; margin:27rpx 0 0; font-size:var(--cy-type-sheet-title); font-weight:700; color:#FFFFFF; } /* ds-ok 原型 .h2 26px/700 / 上 14px */
 .psub{ display:block; margin:12rpx 0 0; font-size:var(--cy-type-label); color:#8A93A0; } /* ds-ok 原型 .sub 13px --t2 / 上 6px */
 .pmini{ display:block; font-size:var(--cy-type-caption); color:#5B6472; } /* ds-ok 原型 .mini 11px --t3 */
-/* 键值行(原型 .kv 里的 .k / .v 那一路) */
-.kvlist{ margin-top:27rpx; }
-.kv2{ display:flex; align-items:center; padding:23rpx 0; border-bottom:2rpx solid rgba(255,255,255,.07); font-size:var(--cy-type-body); } /* ds-ok 原型 .kv 12px 0 / 1px 白 7% / 14px */
-.kv2__k{ flex:none; width:123rpx; font-size:var(--cy-type-label); color:#5B6472; } /* ds-ok 原型 .kv .k 13px --t3 / 宽 64px */
-.kv2__v{ flex:1; min-width:0; color:#FFFFFF; } /* ds-ok 原型 .kv .v */
 /* 头像堆(原型 .avs:30px 圆、2px 黑描边、左叠 -8px) */
 .avsrow{ display:flex; align-items:center; gap:19rpx; margin-top:31rpx; } /* ds-ok 原型 .row gap 10px / 上 16px */
 .avsrow--loose{ margin-top:27rpx; }

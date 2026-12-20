@@ -193,10 +193,11 @@ test('pages/play 可达的 WXSS 里没有 inset 简写(Skyline 属性表没有;.
 
 test('章节门:Skyline 下不调 this.animate,走原有的无动画分支(印章 / 出发 / 氛围层直接落定)', () => {
   const js = read(CF + 'index.js'), amb = read(CF + 'ambient.js');
-  assert.match(js, /const canAnimate = \(c\) => typeof c\.animate === 'function' && c\.renderer !== 'skyline';/);
-  assert.equal(/typeof this\.animate !== 'function'/.test(js), false, '三处 animate 都改走 canAnimate');
-  assert.match(js, /if \(!canAnimate\(this\)\) \{ this\.setData\(\{ 'gp\.press': true \}\); return; \}/);
-  assert.match(amb, /typeof comp\.animate !== 'function' \|\| comp\.renderer === 'skyline'\) return;/);
+  // z24 合并后共用 motion-scale.js 的 noAnim(= 没有 animate 或 renderer === 'skyline'),行为与原 canAnimate 取反相同
+  assert.match(read('pages/playkit/utils/motion-scale.js'), /const noAnim = \(c\) => typeof c\.animate !== 'function' \|\| c\.renderer === 'skyline';/);
+  assert.equal(/typeof this\.animate !== 'function'/.test(js), false, '三处 animate 都改走 noAnim');
+  assert.match(js, /if \(noAnim\(this\)\) \{ this\.setData\(\{ 'gp\.press': true \}\); return; \}/);
+  assert.match(amb, /noAnim\(comp\)\) return;/);
   assert.match(read('pages/play/utils/menu-open.js'), /ctx\.renderer === 'skyline'\) return false;/);
   assert.match(read('pages/play/utils/game-shell.js'), /this\.renderer === 'skyline'\) return;/);
 });

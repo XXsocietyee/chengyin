@@ -139,68 +139,6 @@
    .pop-model —— 那条是全站遗留的深色玻璃(rgba(10,9,13,.85) + color:#fff),
    改它会波及所有还在用 .pop-model 的页面,所以照章节设置的先例在本页就地覆盖。 */
 
-.chapter-merchant-config {
-  margin-top: var(--cy-space-3-5);
-  --cy-comp-card-pad: var(--cy-space-3);
-  --cy-comp-card-radius: var(--cy-radius-md);
-}
-
-.chapter-merchant-config--muted {
-  color: var(--cy-color-text-secondary);
-  font-size: var(--cy-type-caption);
-  line-height: 1.6;
-}
-
-.chapter-merchant-config__heading {
-  margin-bottom: var(--cy-space-3);
-}
-
-.chapter-merchant-config__title,
-.chapter-merchant-config__label {
-  display: block;
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-type-label);
-  font-weight: 700;
-}
-
-.chapter-merchant-config__hint,
-.chapter-merchant-config__helper {
-  display: block;
-  margin-top: var(--cy-space-1);
-  color: var(--cy-color-text-tertiary);
-  font-size: var(--cy-type-caption);
-  line-height: 1.5;
-}
-
-.chapter-merchant-config__field {
-  margin-top: var(--cy-space-3);
-}
-
-.chapter-merchant-config__input {
-  width: 100%;
-  height: 76rpx;
-  margin-top: var(--cy-legacy-14);
-  padding: 0 var(--cy-legacy-18);
-  box-sizing: border-box;
-  border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-sm);
-  background: var(--cy-color-bg-surface);
-  color: var(--cy-color-text-primary);
-  font-size: var(--cy-type-body);
-}
-
-.chapter-merchant-config__required {
-  display: flex;
-  min-height: 76rpx;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cy-space-2-5);
-  padding: 0 var(--cy-legacy-18);
-  border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-sm);
-  background: var(--cy-color-bg-surface);
-}
-
 .chapter-terms-options {
   display: flex;
   gap: var(--cy-legacy-14);
