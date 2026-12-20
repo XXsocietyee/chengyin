@@ -105,7 +105,13 @@ Page({
     return null;
   },
 
-  onUnload() { this._gone = true; this._unloaded = true; this._clearTimers(); },
+  onUnload() { this._gone = true; this._unloaded = true; this._clearTimers(); this._freeCard(); },
+  /** BUG-17b:分享卡画布(×dpr)与解出的勋章 / 字标图在逻辑层原生堆,页面卸了不等 GC */
+  _freeCard() {
+    [this._medalCache, this._logo].forEach((im) => { try { if (im) { im.onload = im.onerror = null; im.src = ''; } } catch (e) { /* 已释放 */ } });
+    try { if (this._cv) { this._cv.width = 0; this._cv.height = 0; } } catch (e) { /* 已释放 */ }
+    this._medalCache = this._logo = this._cv = null;
+  },
   _clearTimers() { (this._timers || []).forEach(clearTimeout); this._timers = []; },
   _later(fn, ms) {
     if (typeof setTimeout !== 'function') { fn(); return; }

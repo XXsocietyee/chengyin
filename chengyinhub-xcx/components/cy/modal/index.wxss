@@ -209,7 +209,8 @@
   border-right-color: currentColor;
   animation: mo-spin 720ms linear infinite;
 }
-.mo__btn-copy--hidden { visibility: hidden; }
+.mo__spinner.sk { height: calc(32rpx / 2); margin-bottom: calc(32rpx / 2); border: 0; border-radius: 0; overflow: hidden; transform-origin: 50% 100%; }
+.mo__spinner.sk::before { content: ""; display: block; height: 32rpx; box-sizing: border-box; border: 4rpx solid currentColor; border-radius: 50%; }
 .mo--reduced-motion .mo__spinner { animation-duration: 2400ms; }
 @keyframes mo-spin {
   from { transform: rotate(0deg); }

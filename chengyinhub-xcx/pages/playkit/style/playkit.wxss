@@ -105,38 +105,12 @@
   border: 2rpx solid var(--cy-color-play-accent-soft);
   color: var(--cy-color-text-primary);
 }
-.pk-steps__no {
-  position: absolute;
-  top: -6rpx;
-  right: -6rpx;
-  min-width: 28rpx;
-  height: 28rpx;
-  padding: 0 6rpx;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-text-primary);
-  color: var(--cy-color-action-primary-fg);
-  font-size: var(--cy-type-micro);
-  font-weight: 900;
-  line-height: 1;
-}
 .pk-steps__label {
   font-size: var(--cy-type-label);
   color: var(--cy-color-text-secondary);
   text-align: center;
 }
 /* 步骤之间的连接线:让「① → ② → ③」的顺序不靠数字硬认 */
-.pk-steps__link {
-  flex: none;
-  align-self: flex-start;
-  width: 24rpx;
-  height: 2rpx;
-  margin-top: 38rpx;
-  background: var(--cy-color-play-accent-soft);
-}
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):半屏玩法在故事流里原位渲染 —— 没有面板底色、圆角和把手,
    左右边距跟故事流正文一致;颜色走 DS token,故事流那层(.chfull[class*="atmosphere--"])已把它们换成章节配色。 */

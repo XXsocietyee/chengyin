@@ -7,7 +7,9 @@ const path = require('node:path')
 const vm = require('node:vm')
 
 const ROOT = path.resolve(__dirname, '../..')
-const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+// sky-d 1220:proto-pop 的动作行挪进 acts.wxml(<include>,Skyline 长列表包 scroll-view),读弹窗 wxml 时把 include 一起读
+const readRaw = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8')
+const read = (p) => readRaw(p) + (p === 'components/proto-pop/index.wxml' ? readRaw('components/proto-pop/acts.wxml') : '')
 
 function loadWxs(rel, clock) {
   const module = { exports: {} }

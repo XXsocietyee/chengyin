@@ -7,7 +7,9 @@ const path = require('node:path')
 const test = require('node:test')
 const vm = require('node:vm')
 const ROOT = path.resolve(__dirname, '../..')
-const read = rel => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+// sky-d 1220:play 场景宿主正文挪进 play-scenes.wxml(<include>,Skyline 包 scroll-view),读宿主时把 include 一起读
+const readRaw = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8')
+const read = (rel) => readRaw(rel) + (rel === 'pages/play/index.wxml' ? readRaw('pages/play/play-scenes.wxml') : '')
 const FILE = path.join(ROOT, 'pages/play/components/scene-qr-ticket/index.js')
 
 function mount(props) {

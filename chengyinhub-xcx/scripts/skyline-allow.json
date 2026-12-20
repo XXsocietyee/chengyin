@@ -102,6 +102,127 @@
       "at": [
         "pages/playkit/components/carol-film/index.wxml:<video class=\"film__v"
       ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "2026-12-20 DevTools Skyline 实测(3.18.2 / 3.7.3):cy-icon 的 background-color: currentColor 随父级 color 取色、遮罩正常(docs/delivery/skyline-evidence/sky-c-1220-mask-variants.png 第 1 行);颜色由调用方给,组件内写不死。按钮转圈的 border 色随 5 个变体的字色(sky-c-1220-avatar-btn.png 第 4 行颜色正确)。modal / result-sheet 的转圈与勾、offline-banner 信号圈同理取组件内自己声明的字色(未逐个截图,依据同一实测:Skyline 上 currentColor 能取到 color);icons.wxss 那条是 data URI 里的 SVG 文本(遮罩只取 alpha)。真机再看",
+      "at": [
+        "components/cy/icon/index.wxss:background-color: currentColor;",
+        "components/cy/btn/index.wxss:border: 4rpx solid currentColor;",
+        "components/cy/icon/icons.wxss:.cyi--zoom-out { --c",
+        "components/cy/modal/index.wxss:border-top-color: currentColor;",
+        "components/cy/modal/index.wxss:border-right-color: currentColor;",
+        "components/cy/offline-banner/index.wxss:border: 2rpx solid currentColor;",
+        "components/cy/result-sheet/index.wxss:background: currentColor;"
+      ]
+    },
+    {
+      "what": "display:inline-block",
+      "evidence": "2026-12-20 DevTools Skyline 实测:cy-avatar 的 :host inline-block 在 flex / block 父级下与 WebView 同画(docs/delivery/skyline-evidence/sky-c-1220-avatar-btn.png 第 1–2 行);内层 .av 才是 flex 盒,宿主只包一层。WebView 有行内基线,改 flex 会动 WebView 的高度,故不改",
+      "at": [
+        "components/cy/avatar/index.wxss::host { display: inline-block;"
+      ]
+    },
+    {
+      "what": "display:contents",
+      "evidence": "同一条规则先写 display:flex(同款居中、换行、gap)再写 display:contents;Skyline 不认 contents 时留前一条 flex,DevTools Skyline 实测按钮文字居中、版式不变(docs/delivery/skyline-evidence/sky-c-1220-avatar-btn.png 第 3–5 行)",
+      "at": [
+        "components/cy/btn/index.wxss:.btn__label { display: flex;"
+      ]
+    },
+    {
+      "what": "position:sticky",
+      "evidence": ".cy-tabs--sticky 只在 sticky 属性为真时挂上;pages/play 闭包里唯一用到 cy-tabs 的 subpackageRoam scene-roam-stamp-album 不传 sticky(rg '<cy-tabs[^>]*sticky' 无结果),Skyline 上这条不生效",
+      "at": [
+        "components/cy/tabs/index.wxss:position: sticky;"
+      ]
+    },
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "2026-12-20 sky-d:本组件写法 = 内阴影对 + 外投影 / 内阴影对 / 内描边条 + 外投影,与 sky-b 探针 t2/t4/t1(sky-b-1220-styles-skyline.png 第 1–5 格)同构,Skyline 与 WebView 同画;真机再看",
+      "at": [
+        "components/proto-pop/index.wxss:box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4)",
+        "components/proto-pop/index.wxss:.pp--stardust .pp__x {",
+        "components/proto-pop/index.wxss:.pp--stardust .pp__go {",
+        "components/proto-pop/index.wxss:.pp--stardust .pp__go--pri {",
+        "components/proto-pop/index.wxss:box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a",
+        "components/proto-pop/index.wxss:.pp--survival .pp__go {",
+        "components/proto-pop/index.wxss:box-shadow: inset 13rpx 0 0 var(--lk-a",
+        "components/proto-pop/sheet/index.wxss:box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4)",
+        "components/proto-pop/sheet/index.wxss:.sh--stardust .sh__x {",
+        "components/proto-pop/sheet/index.wxss:box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a",
+        "components/proto-pop/sheet/index.wxss:box-shadow: inset 0 10rpx 0 var(--lk-a",
+        "components/proto-pop/sheet/index.wxss:.sh--neutral.shl--stardust .sh__x {"
+      ]
+    },
+    {
+      "what": "backdrop-filter 多个函数",
+      "evidence": "2026-12-20 sky-d 探针第 1 格:blur(23rpx) saturate(1.7) brightness(.86) 三函数 Skyline 与 WebView 同画(docs/delivery/skyline-evidence/sky-proto-1220-probe-skyline.png / -webview.png);blur+saturate 两函数见 sky-b 第 10 格;真机再看",
+      "at": [
+        "components/proto-pop/index.wxss:-webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86)",
+        "components/proto-pop/index.wxss:-webkit-backdrop-filter: blur(42rpx) saturate(1.5)",
+        "components/proto-pop/sheet/index.wxss:-webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86)",
+        "components/proto-pop/sheet/index.wxss:-webkit-backdrop-filter: blur(42rpx) saturate(1.5)"
+      ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": "WebView 原写法不变;Skyline 下切换章节长列表走 <scroll-view wx:if=\"{{_sky && list}}\" class=\"pp__sv\" type=\"list\">(.is-sky .pp__sv max-height 62vh)、play 场景半屏正文走 .psheet__sv(宿主 is-sky)。探针第 10/11 格:max-height 与 flex:1 的 scroll-view 在 Skyline 有界可滚(docs/delivery/skyline-evidence/sky-proto-1220-probe-skyline.png / -webview.png)",
+      "at": [
+        "components/proto-pop/index.wxss:.pp--list .pp__acts {",
+        "style/proto-sheet.wxss:max-height:min(var(--cy-comp-sheet-full)"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "同上一条:WebView 写法不变,Skyline 用 scroll-view(.pp__sv / .psheet__sv)滚动",
+      "at": [
+        "components/proto-pop/index.wxss:.pp--list .pp__acts {",
+        "style/proto-sheet.wxss:max-height:min(var(--cy-comp-sheet-full)"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "Skyline 遇多张背景整条不画(sky-b 第 11 格);.is-sky .pp--paper::before / .sh--paper::before 只留纸纹一层、.is-sky .pp--cyber / .sh--cyber 只留底色渐变(探针第 6 格:::before 单层 var 背景 Skyline 正常),WebView 多层不变",
+      "at": [
+        "components/proto-pop/index.wxss:background-image: linear-gradient(180deg, transparent calc(50% - 19rpx)"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "遮罩与 currentColor 填色画在 .pic--scan::before 上:Skyline 下 app.wxss 减弱动态块给所有 view 写 animation-*,带 animation-* 的节点遮罩失效整块填色,伪元素不被 view 选择器命中(sky-c 1220 实测,WebView 逐像素同,见 PROGRESS.md sky-c 段)。currentColor 本身 Skyline 同画(sky-d 探针第 12–14 格)",
+      "at": [
+        "style/proto-icons.wxss:.pic--scan::before{"
+      ]
+    },
+    {
+      "what": "@media (prefers-reduced-motion: reduce)",
+      "evidence": "Skyline 不判条件、媒体查询恒生效(sky-b 实测 + sky-d 探针第 7 格)。motion-entry 只停 .cy-fly-in,pages/play 与 playkit 不用该类 → 本范围无影响;morph-mark 在 play 唯一使用处(提示弹窗 .hl)Skyline 下勾 / 转圈照常出现、没有弹簧过渡与脉冲圈(= 减弱动态),功能不变;reduced-motion.wxss 供 components/cy/* 用(sky-c 范围),Skyline 下这些组件 = 减弱动态的静态样子,待 lead 定是否逐组件门控",
+      "at": [
+        "style/morph-mark.wxss:@media (prefers-reduced-motion: reduce) {",
+        "style/motion-entry.wxss:@media (prefers-reduced-motion: reduce) { .cy-fly-in",
+        "style/reduced-motion.wxss:@media (prefers-reduced-motion: reduce) {"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "2026-12-20 sky-d 探针第 12–14 格:border / background 写 currentColor、以及子节点继承父 color 后写 currentColor,Skyline 与 WebView 同画(docs/delivery/skyline-evidence/sky-proto-1220-probe-skyline.png / -webview.png);注意 Skyline 下边框省略颜色画黑(第 2/8 格),所以不改成省略写法。文档属性表未列,真机再看",
+      "at": [
+        "components/proto-pop/index.wxss:.pp__go::after, .pp__x::before {",
+        "components/proto-pop/sheet/index.wxss:.sh__g {",
+        "style/morph-mark.wxss:color: var(--cy-mm-fg, currentColor);",
+        "style/morph-mark.wxss:border: 4rpx solid currentColor;",
+        "style/morph-mark.wxss:border-right: 5rpx solid currentColor;",
+        "style/morph-mark.wxss:border-bottom: 5rpx solid currentColor;",
+        "style/morph-mark.wxss:border: 3rpx solid currentColor;"
+      ]
+    },
+    {
+      "what": "伪元素 ::-webkit-scrollbar",
+      "evidence": "WebView 隐藏滚动条的写法不变;该 scroll-view 已 enhanced + show-scrollbar=\"{{false}}\"(component/scroll-view.html:show-scrollbar 同时开启 enhanced 后生效),Skyline 忽略伪元素也不出滚动条",
+      "at": [
+        "components/proto-pop/sheet/index.wxss:.sh__b::-webkit-scrollbar {"
+      ]
     }
   ]
 }

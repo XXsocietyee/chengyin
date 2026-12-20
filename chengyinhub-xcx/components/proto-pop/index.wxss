@@ -24,7 +24,7 @@
 .pp__b { display: block; max-height: 538rpx; text-align: left; white-space: pre-line; font-size: 28rpx; line-height: 1.8; opacity: .88; /* ds-ok */
   font-family: "Noto Serif SC", "Songti SC", serif; } /* ds-ok */
 .pp__acts { display: flex; gap: 15rpx; margin-top: 31rpx; } /* ds-ok */
-.pp__go { flex: 1; min-width: 0; height: 96rpx; display: flex; align-items: center; justify-content: center; gap: 15rpx; font-weight: 700; font-size: 27rpx; line-height: 1; letter-spacing: .06em; border: none; outline: none; /* ds-ok */
+.pp__go { flex: 1; min-width: 0; height: 96rpx; display: flex; align-items: center; justify-content: center; gap: 15rpx; font-weight: 700; --pp-fs: 27rpx; font-size: var(--pp-fs); line-height: 1; letter-spacing: calc(var(--pp-fs) * .06); border: none; outline: none; /* ds-ok */
   border-radius: 48rpx; background: var(--lk-ink, #F2F2F0); color: var(--lk-bg, #0A0A0A); } /* ds-ok */
 .pp__go--ghost { background: rgba(127,127,127,.18); color: inherit; } /* ds-ok */
 /* 按下(2026-12-14 业主「两颗按钮点了没有反应」):手指一落就盖一层自己的字色 —— 浅字的玻璃键提亮,深字的实心键压暗;形状的一缩仍是 press.wxs 的弹簧。
@@ -40,7 +40,12 @@
 .pp__go.is-off { opacity: .4; }
 /* 原型 .pop--list */
 .pp--list .pp__acts { flex-direction: column; align-items: stretch; gap: 15rpx; max-height: 62vh; overflow-y: auto; } /* ds-ok */
-.pp--list .pp__go { flex: none; width: 100%; box-sizing: border-box; height: 92rpx; padding: 0 35rpx; justify-content: space-between; text-align: left; font-size: 29rpx; } /* ds-ok */
+.pp--list .pp__go { flex: none; width: 100%; box-sizing: border-box; height: 92rpx; padding: 0 35rpx; justify-content: space-between; text-align: left; --pp-fs: 29rpx; font-size: 29rpx; } /* ds-ok */
+/* Skyline(.is-sky):列表滚动容器;多背景只留一层 */
+.is-sky .pp__sv { max-height: 62vh; }
+.pp__svin { display: flex; flex-direction: column; gap: 15rpx; }
+.is-sky .pp--paper::before { background-image: var(--lkp-paper, none); background-size: 692rpx 692rpx; } /* ds-ok */
+.is-sky .pp--cyber { background: linear-gradient(180deg, #1C1D22, #131418); } /* ds-ok */
 
 /* ---------- 星尘:清透液态玻璃,星野透得过来,不被配色染色;边缘是真玻璃的色散 ---------- */
 .pp--stardust { color: #FFFFFF; border-radius: 65rpx; /* ds-ok */
@@ -50,8 +55,8 @@
 .pp--stardust::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; border-radius: inherit; padding: 2.4rpx; pointer-events: none; opacity: .9; filter: blur(.7rpx); /* ds-ok */
   background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg); /* ds-ok */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; } /* ds-ok */
-.pp--stardust .pp__k { color: rgba(235,236,245,.8); opacity: 1; letter-spacing: .2em; } /* ds-ok */
-.pp--stardust .pp__t { font-weight: 600; letter-spacing: .01em; } /* ds-ok */
+.pp--stardust .pp__k { color: rgba(235,236,245,.8); opacity: 1; letter-spacing: 4.6rpx; } /* ds-ok */
+.pp--stardust .pp__t { font-weight: 600; letter-spacing: .42rpx; } /* ds-ok */
 .pp--stardust .pp__b { opacity: 1; color: rgba(255,255,255,.92); } /* ds-ok */
 .pp--stardust .pp__x { background: rgba(255,255,255,.1); color: #FFFFFF; box-shadow: inset 2rpx 2rpx 2rpx -1rpx rgba(0,214,255,.6), inset -2rpx -2rpx 2rpx -1rpx rgba(255,110,70,.55); } /* ds-ok */
 .pp--stardust .pp__go { border-radius: 999rpx; background: rgba(255,255,255,.1); color: #FFFFFF; box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,214,255,.65), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,110,70,.6); } /* ds-ok */
@@ -68,7 +73,7 @@
 .pp--paper .pp__t { font-weight: 700; font-size: 44rpx; font-family: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; } /* ds-ok */
 .pp--paper .pp__b { opacity: 1; } /* ds-ok */
 .pp--paper .pp__x { background: rgba(var(--lk-ink-rgb, 238,230,210), .08); color: var(--lk-ink, #EEE6D2); } /* ds-ok */
-.pp--paper .pp__go { border-radius: 4rpx; background: rgba(var(--lk-ink-rgb, 238,230,210), .09); color: var(--lk-ink, #EEE6D2); letter-spacing: .24em; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok */
+.pp--paper .pp__go { border-radius: 4rpx; background: rgba(var(--lk-ink-rgb, 238,230,210), .09); color: var(--lk-ink, #EEE6D2); letter-spacing: calc(var(--pp-fs) * .24); font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok */
 .pp--paper .pp__go--pri { background-color: var(--lk-a, #D9A93F); color: var(--lkp-lbl, #FBF6EC); background-image: var(--lkp-speck, none); background-size: 269rpx 135rpx; } /* ds-ok */
 
 /* ---------- 末世:每种天气一块磨砂天气玻璃,玻璃上有凝水 ---------- */
@@ -76,7 +81,7 @@
   -webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5); /* ds-ok */
   box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a, rgba(0,214,255,.42)), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-b, rgba(255,110,70,.38)), 0 54rpx 135rpx var(--lkp-drop, rgba(0,0,0,.34)); } /* ds-ok */
 .pp--survival::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 0; border-radius: inherit; pointer-events: none; background-image: var(--lkp-fleck, none); background-size: var(--lkp-fleck-size, auto); } /* ds-ok */
-.pp--survival .pp__k { color: var(--lkp-mute, rgba(255,255,255,.88)); opacity: 1; letter-spacing: .2em; } /* ds-ok */
+.pp--survival .pp__k { color: var(--lkp-mute, rgba(255,255,255,.88)); opacity: 1; letter-spacing: 4.6rpx; } /* ds-ok */
 .pp--survival .pp__t { font-weight: 600; } /* ds-ok */
 .pp--survival .pp__b { opacity: 1; font-family: inherit; } /* ds-ok */
 .pp--survival .pp__x { background: rgba(var(--lkp-ink-rgb, 255,255,255), .16); color: var(--lkp-ink, #FFFFFF); } /* ds-ok */
@@ -93,7 +98,7 @@
 .pp--cyber .pp__t { font-size: 44rpx; line-height: 1.3; letter-spacing: .22rpx; margin: 23rpx 0 15rpx; } /* ds-ok */
 .pp--cyber .pp__b { opacity: 1; font-family: inherit; } /* ds-ok */
 .pp--cyber .pp__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
-.pp--cyber .pp__go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: .04em; } /* ds-ok */
+.pp--cyber .pp__go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: calc(var(--pp-fs) * .04); } /* ds-ok */
 .pp--cyber .pp__go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */
 
 /* Skyline 彩虹边 */

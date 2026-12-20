@@ -1,0 +1,37 @@
+.root{padding:90px 12px 20px;background:#6b6f78;display:flex;flex-wrap:wrap}
+.g{width:50%;height:60px;display:flex;align-items:center}
+.w{width:100%;display:flex;align-items:center;margin-top:8px}
+.l{font-size:10px;color:#fff;margin-left:8px;width:100px}
+.c{width:40px;height:40px;border-radius:50%;flex:none;box-sizing:border-box}
+.sq{width:40px;height:40px;border-radius:8px;flex:none;position:relative}
+.bk{padding:5px;background:linear-gradient(90deg,#f33,#3c3,#33f)}
+.b3{background:rgba(12,13,20,.3);backdrop-filter:blur(23rpx) saturate(1.7) brightness(.86);-webkit-backdrop-filter:blur(23rpx) saturate(1.7) brightness(.86)}
+.bd1{color:#f33;border:6rpx solid;border-color:var(--unset-x)}
+.bd2{color:#f33;--mm:#3c3;border:6rpx solid;border-color:var(--mm)}
+.ov{background:#fff;color:#000;--c:#f33}
+.ov::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:var(--c);opacity:.5}
+.par{--c:#33f}
+.inh{--c:inherit}
+.pb{width:40px;height:40px;position:relative;background-color:#2A2724;--pat:linear-gradient(45deg,#c96 25%,transparent 25%)}
+.pb::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background-image:var(--pat,none);background-size:20px 20px}
+.md{width:40px;height:40px;background:#3c3}
+@media (prefers-reduced-motion: reduce){.md{background:#f33}}
+.chk{width:12px;height:24px;border:none;border-right:5rpx solid;border-bottom:5rpx solid;border-color:var(--unset-x);transform:rotate(45deg);margin-left:14px}
+.ls{display:block;color:#fff;font-size:27rpx;width:150px}
+.ls1{--fs:27rpx;font-size:var(--fs);letter-spacing:calc(var(--fs) * .5)}
+.ls2{letter-spacing:13.5rpx}
+.sv{width:160px;max-height:200rpx;background:#333}
+.svin{display:flex;flex-direction:column;gap:6rpx}
+.row{height:60rpx;background:#555;color:#fff;font-size:22rpx}
+.ps{width:160px;max-height:300rpx;display:flex;flex-direction:column;background:#222}
+.grab{width:40rpx;height:8rpx;margin:10rpx auto 0;background:#888}
+.h{display:block;color:#fff;font-size:24rpx;margin-top:10rpx}
+.psv{flex:1;min-height:0}
+.cc1{color:#f33;border:6rpx solid currentColor}
+.cc2{color:#f33;background:currentColor}
+.cc3{color:#f33}
+.cc3i{border:6rpx solid currentColor}
+.par2{--c:#33f}
+.ov2{background:#fff;color:#000}
+.ov2::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;border-radius:inherit;background:var(--c);opacity:.5}
+.root{--c:#33f}
