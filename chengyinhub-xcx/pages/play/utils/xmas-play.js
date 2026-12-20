@@ -12,9 +12,8 @@ const XE = require('./xmas-end.js');
 const gate = require('../../../utils/xmas-gate.js');
 
 const RESUME_KEY = 'cy_xmas_last_run';
-const CARDS_KEY = 'cy_xmas_cards_v1';
+const { CARDS_KEY } = require('./xmas-cards.js');
 const COL_KEY = 'cy_xmas_col_v1';   // 图鉴(原型 XCOL):城id:树短名 → 时间戳;城市面板「已点亮 / 总数」读它
-const MAX_CARDS = 40;
 /* 领取码对应的实物奖品:业主还没定(原型写的是「圣诞限定明信片一套 · 活动合作门店 · 12 月 31 日前」)。
    定之前不写奖品,卡上只留编号与领取码,避免承诺一个不存在的礼物。 */
 const PRIZE = null;
@@ -93,17 +92,7 @@ function dateLabel(d) {
   return t.getFullYear() + '.' + String(t.getMonth() + 1).padStart(2, '0') + '.' + String(t.getDate()).padStart(2, '0');
 }
 
-function store(s) { return s || (typeof wx !== 'undefined' ? wx : null); }
-function readCards(s) {
-  try { const a = store(s).getStorageSync(CARDS_KEY); return Array.isArray(a) ? a : []; } catch (e) { return []; }
-}
-/** 同一局(runKey)只存一张;最新的在最前;最多 40 张。 */
-function saveCard(rec, s) {
-  if (!rec || !rec.no) return readCards(s);
-  const list = [rec].concat(readCards(s).filter((c) => c && c.no !== rec.no && (!rec.runKey || c.runKey !== rec.runKey))).slice(0, MAX_CARDS);
-  try { store(s).setStorageSync(CARDS_KEY, list); } catch (e) { /* 存不上就只在这一次看得到 */ }
-  return list;
-}
+const { store, readCards, saveCard } = require('./xmas-cards.js');   // 照片卡存档拆到 xmas-cards.js(playkit 的通关过场也用)
 /** 这一局已经发过卡:沿用同一编号与领取码(重进完成页不换号)。 */
 function cardForRun(runKey, s) { return runKey ? readCards(s).find((c) => c && c.runKey === runKey) || null : null; }
 

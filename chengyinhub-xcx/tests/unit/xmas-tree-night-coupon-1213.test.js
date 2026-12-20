@@ -48,11 +48,11 @@ test('收尾页读数:城市数只算点亮过的,同选比例按结局方向;�
   const wxml = read('pages/playkit/components/xmas-wish/index.wxml')
   assert.match(wxml, /wx:if="\{\{!pulseFailed && \(pulse\.lit \|\| pulse\.same\)\}\}"/)
   // 完成时弹窗(proto-sheet)里放 playkit 的这块,componentPlaceholder 引用,不占 pages/play 体积;收尾页本身不加东西
-  const fin = JSON.parse(read('pages/play/components/xmas-finale/index.json'))
+  const fin = JSON.parse(read('pages/playkit/components/xmas-finale/index.json'))
   assert.equal(fin.usingComponents['cy-xmas-wish'], '/pages/playkit/components/xmas-wish/index')
   assert.equal(fin.componentPlaceholder['cy-xmas-wish'], 'view')
   // 12-14 第五版:「树下留一句」挪到结尾三页之后(carol-end 留一句),这块只在 21:00 以后走完时弹「钟敲十二下」
-  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-xmas-wish wx:if="\{\{stage === 'done' && info\.night\}\}" id="xmasWish"/)
+  assert.match(read('pages/playkit/components/xmas-finale/index.wxml'), /<cy-xmas-wish wx:if="\{\{stage === 'done' && info\.night\}\}" id="xmasWish"/)
   assert.match(wxml, /^<proto-sheet wx:if="\{\{show\}\}"[^>]*kicker="钟敲十二下"[^>]*bind:close="close">/)
   assert.match(read('pages/playkit/components/xmas-wish/index.js'), /attached\(\) \{ this\._pulse\(\); this\._t = setTimeout\(\(\) => this\.setData\(\{ show: true \}\)/)
   assert.doesNotMatch(wxml, /catchtap="send"/)
@@ -99,7 +99,7 @@ test('新人 1 元券:我的页领取 / 复制,结算页自动填入但不覆盖
 })
 
 test('收尾开场卡 = 业主 Figma 7 号图(花环 / Merry Christmas / 礼物),不再是红底剪纸球;深蓝底', () => {
-  const wxml = read('pages/play/components/xmas-finale/index.wxml'), js = read('pages/play/components/xmas-finale/index.js'), css = read('pages/play/components/xmas-finale/index.wxss')
+  const wxml = read('pages/playkit/components/xmas-finale/index.wxml'), js = read('pages/playkit/components/xmas-finale/index.js'), css = read('pages/playkit/components/xmas-finale/index.wxss')
   assert.match(wxml, /class="xcc__g [^"]*" src="\{\{art\}\}garland\.png"/)
   assert.match(wxml, /src="\{\{art\}\}word\.svg"/)
   assert.match(wxml, /src="\{\{art\}\}gifts\.png"/)

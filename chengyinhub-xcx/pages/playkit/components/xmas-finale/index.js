@@ -9,7 +9,7 @@
 // 我的圣诞卡是压在完成面板上的玻璃底板(原型 listSheet);图鉴一行去本城的图鉴。
 // 减少动态效果:不摆、不翻、不下雪,色带和卡直接是终态。雪画布在字和按钮下面。
 const { ticketWalletUrl } = require('../../utils/ticket-wallet-url.js');
-const XP = require('../../utils/xmas-play.js');
+const XP = { isCarol: require('../../../../utils/xmas-gate.js').isCarol, readCards: require('../../utils/xmas-cards.js').readCards, saveCard: require('../../utils/xmas-cards.js').saveCard };
 const XE = require('../../utils/xmas-end.js');
 const toast = require('../../../../utils/toast.js');
 const { haptic } = require('../../../../utils/motion.js');

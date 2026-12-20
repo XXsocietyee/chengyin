@@ -4,7 +4,14 @@
     {
       "name": "cy-illus",
       "source": "pages/play/components/cy-illus",
-      "files": ["art.js", "art-b.js", "index.js", "index.json", "index.wxml", "index.wxss"],
+      "files": [
+        "art.js",
+        "art-b.js",
+        "index.js",
+        "index.json",
+        "index.wxml",
+        "index.wxss"
+      ],
       "rebaseRelativeRequires": true,
       "copies": [
         "subpackageMember/components/cy-illus",
@@ -15,22 +22,59 @@
     {
       "name": "playkit-utils",
       "source": "pages/play/utils",
-      "files": ["keep-numerals.js", "sensor-contract.js", "playkit-steps.js", "playkit-questo.js"],
-      "replace": [["/pages/play/", "/pages/playkit/"]],
-      "copies": ["pages/playkit/utils"]
+      "files": [
+        "keep-numerals.js",
+        "sensor-contract.js",
+        "playkit-steps.js",
+        "playkit-questo.js"
+      ],
+      "replace": [
+        [
+          "/pages/play/",
+          "/pages/playkit/"
+        ]
+      ],
+      "copies": [
+        "pages/playkit/utils"
+      ]
     },
     {
       "name": "circle-theme",
       "source": "pages/play/utils",
-      "files": ["circle-theme.js"],
-      "copies": ["pages/topic/utils"]
+      "files": [
+        "circle-theme.js"
+      ],
+      "copies": [
+        "pages/topic/utils"
+      ]
     },
     {
       "name": "chapter-flip-utils",
       "note": "章节门 / 通关纪念卡组件异步分包到 pages/playkit(pages/play 体积闸),它用到的游玩页工具在 playkit 放副本",
       "source": "pages/play/utils",
-      "files": ["look-colors.js", "reading-motion.js", "chapter-flip-data.js", "play-puzzle-summary.js", "flip-gates.js"],
-      "copies": ["pages/playkit/utils"]
+      "files": [
+        "look-colors.js",
+        "reading-motion.js",
+        "chapter-flip-data.js",
+        "play-puzzle-summary.js",
+        "flip-gates.js"
+      ],
+      "copies": [
+        "pages/playkit/utils"
+      ]
+    },
+    {
+      "name": "xmas-finale-utils",
+      "note": "圣诞通关过场组件异步分包到 pages/playkit(pages/play 体积闸),它用到的游玩页工具在 playkit 放副本",
+      "source": "pages/play/utils",
+      "files": [
+        "xmas-cards.js",
+        "xmas-end.js",
+        "ticket-wallet-url.js"
+      ],
+      "copies": [
+        "pages/playkit/utils"
+      ]
     }
   ]
 }

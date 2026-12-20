@@ -142,8 +142,8 @@ test('挂钩只占已有行:index.js / index.wxml 行数不变的单行挂钩,�
   const wxml = fs.readFileSync(path.join(XCX, 'pages/play/index.wxml'), 'utf8')
   assert.ok(wxml.indexOf('<xmas-finale wx:if="{{showFinish && xmasFinale.show}}"') > 0)
   const json = JSON.parse(fs.readFileSync(path.join(XCX, 'pages/play/index.json'), 'utf8'))
-  assert.equal(json.usingComponents['xmas-finale'], '/pages/play/components/xmas-finale/index')
-  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/index.wxss'), 'utf8')
+  assert.equal(json.usingComponents['xmas-finale'], '/pages/playkit/components/xmas-finale/index')
+  const css = fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/city/index.wxss'), 'utf8') + fs.readFileSync(path.join(XCX, 'subpackageJourney/pages/xmas/index.wxss'), 'utf8')
   assert.doesNotMatch(css, /@keyframes|transition:\s*all|transition:[^;]*\b(height|width|top|left|margin|padding)\b/)
 })
 
@@ -194,9 +194,9 @@ test('站卡:节点字段拼出原型 xnx(标签分类、机位、徽章编号);
 // 2026-12-08 proto/xmas:按渲染出来的原型对齐收尾 —— 彩球 88px、±2° 每颗提前 0.7s、花环淡出卡淡入(不翻)、
 // 我的圣诞卡是压在完成面板上的玻璃底板(listSheet)、图鉴一行读「已点亮 / 总数」并打开本城图鉴。
 test('收尾对齐原型:彩球尺寸与摆动、淡入淡出、我的圣诞卡底板、图鉴读数', () => {
-  const css = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxss'), 'utf8')
-  const wxml = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.wxml'), 'utf8')
-  const js = fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8')
+  const css = fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.wxss'), 'utf8')
+  const wxml = fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.wxml'), 'utf8')
+  const js = fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.js'), 'utf8')
   assert.match(css, /\.xbau__ball \{ width: 169rpx; height: 169rpx;/)
   assert.match(css, /\.xbau\.out \{ opacity: 0; \}/)
   assert.doesNotMatch(css, /rotateX/)
@@ -257,5 +257,5 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   assert.match(stopJs, /'stop\.done': function/); assert.match(stopJs, /was !== false \|\| !done/); assert.match(stopJs, /\}, 2600\)/)
   assert.match(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/stop/index.wxml'), 'utf8'), /获得徽章 · \{\{stop\.badgeGot\}\} \/ \{\{stop\.badgeTotal\}\}/)
   // 业主 12-14:旧的单张圣诞卡(含「发给朋友」)删掉,收尾页的圣诞照片卡是唯一纪念
-  assert.doesNotMatch(fs.readFileSync(path.join(XCX, 'pages/play/components/xmas-finale/index.js'), 'utf8'), /shareCard|_openCard/)
+  assert.doesNotMatch(fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.js'), 'utf8'), /shareCard|_openCard/)
 })

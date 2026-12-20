@@ -138,9 +138,9 @@ test('拾得卡:弹出就记拾到(没处理 = 放进背包),丢下再记丢下;
 })
 
 test('单页收尾在 xmas-finale 里(不加新路由):本局拾得 → 留一句 → 礼物 → 金字 → 已完成', () => {
-  const fin = read('pages/play/components/xmas-finale/index.js')
+  const fin = read('pages/playkit/components/xmas-finale/index.js')
   assert.match(fin, /this\._later\(\(\) => this\._pages\(\), 420\)/)
-  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /<cy-carol-end wx:if="\{\{stage === 'pages'\}\}"[^>]*bind:done="keepCard"/)
+  assert.match(read('pages/playkit/components/xmas-finale/index.wxml'), /<cy-carol-end wx:if="\{\{stage === 'pages'\}\}"[^>]*bind:done="keepCard"/)
   const end = read('pages/playkit/components/carol-end/index.wxml')
   assert.match(end, /pg === 'summary'/)
   assert.match(end, /结束游戏/)
@@ -183,7 +183,7 @@ test('#8 拾得 / 丢下回包带序号,先发后到的旧回包不盖新的', (
 })
 
 test('#3 重进走完的局:只圣诞颂歌、一局只放一次(本机按局记);没有排程直接收尾页;结尾时不弹拾得;分享前重读六件', () => {
-  const fin = read('pages/play/components/xmas-finale/index.js')
+  const fin = read('pages/playkit/components/xmas-finale/index.js')
   assert.match(fin, /if \(!XP\.isCarol\(String\(info\.runKey\)\.split\(':'\)\[0\]\) \|\| seen\[info\.runKey\]\) \{ this\.keepCard\(\); return; \}/)
   assert.match(fin, /wx\.setStorageSync\(K, seen\)/)
   const end = read('pages/playkit/components/carol-end/index.js')
@@ -358,7 +358,7 @@ test('拾得卡在场时，退出确认和钟声排队去重；退出确认收�
 })
 
 test('夜间提示先退出，才打开一次照片卡；不与收藏卡重叠', () => {
-  const c = carolComponent('play/components/xmas-finale')
+  const c = carolComponent('playkit/components/xmas-finale')
   c.data.stage = 'done'
   const tasks = []
   c._later = fn => tasks.push(fn)
@@ -375,14 +375,14 @@ test('夜间提示先退出，才打开一次照片卡；不与收藏卡重叠',
 })
 
 test('关闭夜间提示后，打开再关闭照片卡不重复挂载或上报', () => {
-  const c = carolComponent('play/components/xmas-finale')
+  const c = carolComponent('playkit/components/xmas-finale')
   Object.assign(c.data, { stage: 'done', reducedMotion: true, info: { night: true } })
   c._buzz = () => {}
   c.selectComponent = () => ({ data: { show: false } })
   c.openLottery()
   c.closeLottery()
   assert.ok(!c.data.lotShow && c.data.nightSeen)
-  assert.match(read('pages/play/components/xmas-finale/index.wxml'), /!lotShow && !nightSeen/)
+  assert.match(read('pages/playkit/components/xmas-finale/index.wxml'), /!lotShow && !nightSeen/)
 })
 
 test('过时或已响过的钟声不阻塞后面的退出确认，圣诞混音不再另起钟声音轨', () => {
@@ -507,7 +507,7 @@ test('金字只在礼物收起后播放一次，完成票可回原票夹，跨�
     assert.equal(c.data.pg, 'ticket')
     c.wallet()
     c._clear()
-    const fin = carolComponent('play/components/xmas-finale')
+    const fin = carolComponent('playkit/components/xmas-finale')
     fin.data.info = { topicId: '9920001' }
     global.wx = { navigateBack() { calls.push('back') }, redirectTo({url}) { calls.push(url) } }
     global.getCurrentPages = () => [{ route: 'subpackageMember/signup/index' }, { route: 'pages/play/index' }]

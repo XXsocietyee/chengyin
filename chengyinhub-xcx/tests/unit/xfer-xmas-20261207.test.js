@@ -72,7 +72,7 @@ test('烘图路线有 44px 热区，加载失败会抛出；样式不加关键�
   const css = [
     'subpackageJourney/pages/xmas/index.wxss',
     'subpackageJourney/pages/xmas/city/index.wxss',
-    'pages/play/components/xmas-finale/index.wxss',
+    'pages/playkit/components/xmas-finale/index.wxss',
     'subpackageJourney/components/xmas-map/index.wxss',
   ].map(read).join('\n')
   assert.doesNotMatch(css, /@keyframes/)

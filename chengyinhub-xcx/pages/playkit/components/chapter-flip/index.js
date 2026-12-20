@@ -133,7 +133,7 @@ Component({
       (this._covers || []).forEach(un); un(this._logo);
       (this._sprites || []).forEach((list) => (list || []).forEach((sp) => un(sp && sp.img)));
       this._cv = null; this._ctx = null; this._logo = null;
-      this._art = []; this._covers = []; this._sprites = []; this._stars = []; this._tiles = []; this._dust = []; this._fine = [];
+      this._art = []; this._covers = []; this._sprites = []; this._stars = []; this._tiles = []; this._dust = null; this._fine = [];
     },
     _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : ms)); },
 
