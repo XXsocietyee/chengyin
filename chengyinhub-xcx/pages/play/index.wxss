@@ -1489,7 +1489,6 @@ page { background: var(--cy-color-bg-page); }
   background:var(--cy-color-bg-page); opacity:0; transition:opacity .26s ease; }
 .fx-story.is-open{ opacity:1; }
 .fx-story__dust{ position:absolute; left:0; right:0; top:0; bottom:0; width:100%; height:100%; z-index:0; }   /* parity-20261207:远景画布现在画整张原型背景(不透明),压到正文(.chfull__stage z1)/ 顶栏之下 */
-.fx-story__dust--front{ z-index:3; pointer-events:none; }   /* 近景粒子压在字上,遮挡出景深 */
 /* 顶栏要有自己的渐隐:正文是从它底下滚过去的,不压住就会把章节名和返回钮糊掉(实拍抓到) */
 .fx-story__hd{ position:absolute; left:0; right:0; top:0; z-index:4; box-sizing:border-box;
   display:flex; align-items:center; gap:var(--cy-space-3);
@@ -2480,17 +2479,14 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .rolecard{ z-index:901; }
 .play--sky .corridor-cue{ z-index:850; }
 .play--sky .fd-ritual{ z-index:950; }
-.play--sky .tbp{ z-index:799; }
 .play--sky .pdim--confirm{ z-index:800; }
 .play--sky .psheet--confirm{ z-index:801; }
-/* Skyline 第三轮(真机 Q44 站卡点了不出):fixed 兄弟总画在 absolute 兄弟之上,z-index 再大也不行(开发者工具 Skyline 实测:站卡 .sheet z109 量得 390×844、
-   故事层 .chfull 是 fixed z106,站卡整张不上屏;改 fixed 即上屏)。.play 铺满视口且不滚,fixed 与 absolute 落点相同 */
+/* Skyline:fixed 兄弟总压在 absolute 之上(z-index 无效,站卡被 .chfull 盖住);.play 铺满不滚,改 fixed 落点不变 */
 .play--sky .mask, .play--sky .sheet, .play--sky .full, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet{ position:fixed; }
-/* min() / max() 写在宽高上 Skyline 算成 0(实测:探店日站卡 max-height:min(…) → 高 0;换成单值即 670px)。按 token 取同值单值(80vh / 60vh 两档;
-   --chfull-fade-end 恒 340rpx,max(440rpx, 340rpx + space-6 64rpx) 恒为 440rpx) */
+/* Skyline:宽高里的 min()/max() 算成 0,换同值(fade-end 恒 340rpx → 440rpx) */
 .play--sky .sheet{ min-height:var(--cy-comp-sheet-half); max-height:var(--cy-comp-sheet-full); }
 .play--sky .sheet.sheet--game{ min-height:100vh; max-height:none; }
-.play--sky .finsheet, .play--sky .gp2, .play--sky .psheet--full{ height:var(--cy-comp-sheet-full); max-height:var(--cy-comp-sheet-full); }
+.play--sky .gp2, .play--sky .psheet--full{ height:var(--cy-comp-sheet-full); max-height:var(--cy-comp-sheet-full); }
 .play--sky .psheet, .play--sky .psheet--half, .play--sky .psheet--drw{ max-height:var(--cy-comp-sheet-full); }
 .play--sky .chfull__pad:first-child{ height:440rpx; }
 /* Skyline:mask-image 抠不出 SVG 形(实测整块填色成方块),图标改用预上色 SVG 背景图(颜色随外观,story-sky.js icoVars 下发 --sky-bag / --sky-back)。只挂在 .play--sky 下,WebView 不变 */

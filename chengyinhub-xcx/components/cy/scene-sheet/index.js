@@ -3,7 +3,7 @@ const { resolveMenuChrome, cachedWindowInfo } = require('../../../utils/nav-safe
 const exitMotion = require('../../../behaviors/exit-motion.js');
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const sheetDepth = require('../../../behaviors/sheet-depth.js');
-const { withNativeBackGuard, onBackGuardLeave, onBackGuardBefore } = require('../../../utils/native-back-guard.js');
+const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
 
 /* 2026-10-23 业主定:场景弹窗也要退场动画(原来 wx:if 直连 show,关闭瞬间消失),并按档位定速、
  * 参与 exit-motion 的交接(同一时刻只有一个弹层在动)。half 档 300 / 250,full 档 340 / 280,
@@ -76,7 +76,6 @@ Component(withNativeBackGuard({
   methods: {
     // G-2 返回守卫 page-container 的 afterleave(判定逻辑在 utils/native-back-guard.js)
     _onBackGuardLeave() { onBackGuardLeave(this); },
-    _onBackGuardBefore() { onBackGuardBefore(this); },   // Skyline:beforeleave 也接(native-back-guard.js)
     // exit-motion 钩子:挂载时落在起点态,渲染完成后置 _in 让 transition 起跑
     _enterData() {
       // page 档与 full 同速(wxss 里 .ss--page 也换成 full 档时长)

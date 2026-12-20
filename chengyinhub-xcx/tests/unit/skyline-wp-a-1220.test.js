@@ -324,7 +324,6 @@ test('Skyline 页面级浮层:z-index 在 .play--sky 下写 token 同值字面�
   assert.match(wxss, new RegExp('\\.play--sky \\.lk-popwrap, \\.play--sky \\.phl-pop, \\.play--sky \\.cstart, \\.play--sky \\.rolemask, \\.play--sky \\.chapter-video\\{ z-index:' + z('modal') + '; \\}'));
   assert.match(wxss, new RegExp('\\.play--sky \\.corridor-cue\\{ z-index:' + z('popover') + '; \\}'));
   assert.match(wxss, new RegExp('\\.play--sky \\.fd-ritual\\{ z-index:' + z('toast') + '; \\}'));
-  assert.match(wxss, new RegExp('\\.play--sky \\.tbp\\{ z-index:' + (z('sheet') - 1) + '; \\}'));
   assert.match(wxss, new RegExp('\\.play--sky \\.psheet--confirm\\{ z-index:' + (z('sheet') + 1) + '; \\}'));
   assert.match(read('pages/play/play-stage.wxss'), /\.lk-popwrap \{ position: fixed;[^}]*z-index: var\(--cy-z-modal\);/, 'WebView 源规则不动');
 });
@@ -350,9 +349,8 @@ test('Skyline 返回守卫:原生 page-container 只在 WebView 挂,Skyline 走 
   const g = read('utils/native-back-guard.js');
   assert.match(g, /function onBeforeLeave\(vm\) \{\n  if \(vm\.renderer !== 'skyline'\) return\n  onLeave\(vm, 'beforeleave'\)\n\}/);
   assert.match(g, /beforeleave: \(\) => console\.info\('\[page-container\] beforeleave'\)/);
-  assert.match(g, /wx\.setStorageSync\(DIAG_KEY, list\.slice\(-20\)\)/);
   assert.match(g, /envVersion !== 'release'/);
-  for (const c of ['back-guard', 'date-sheet', 'modal', 'publish-sheet', 'scene-sheet', 'sheet']) {
+  for (const c of ['back-guard']) {   // 故事页 / 游玩页浮层的返回都经 cy-back-guard;共享弹层守卫不动(体积)
     assert.match(read('components/cy/' + c + '/index.wxml'), /bind:beforeleave="_onBackGuardBefore" bind:afterleave="_onBackGuardLeave"/, c);
     assert.match(read('components/cy/' + c + '/index.js'), /_onBackGuardBefore\(\) \{ onBackGuardBefore\(this\); \}/, c);
   }
@@ -374,10 +372,35 @@ test('Skyline 诊断:开发 / 体验版记 setData 写入 undefined 的键与 3 
       page._skyDiag();
       if (env === 'release') { assert.equal(page.setData, before, '正式版不包'); continue; }
       page.setData({ 'list[3].rows': undefined, ok: 1 }); page.setData({ 'list[5].rows': undefined });
-      assert.deepEqual(store['sky-diag'].undef, ['list[3].rows'], '键名进存储,控制台只打固定标签');
-      assert.equal(warns.filter((w) => /写入 undefined/.test(w)).length, 1);
+      assert.deepEqual(store['sky-diag'].undef, ['list[].rows'], '键名(下标归一)进存储,控制台只打固定标签');
+      assert.equal(warns.filter((w) => /\[sky-diag\] undefined/.test(w)).length, 1);
       assert.equal(warns.length, 1, '同一类键只报一次');
       assert.equal(page.data.ok, 1, '原 setData 照常');
     }
   } finally { console.warn = prevWarn; delete global.wx; }
+});
+
+// Skyline 第四轮(外观):色散边(mask-composite)整块铺成彩虹、content:none 不生效只能 display:none;三棱锥门平卡;完成页不被 80vh 覆盖
+test('Skyline 外观:星尘色散边在 Skyline 下 display:none(游玩工具半屏 / 弹窗 / 路线卡 / 剧情卡),WebView 不挂类', () => {
+  for (const [wxml, wxss, cls, rule] of [
+    ['components/proto-pop/sheet/index.wxml', 'components/proto-pop/sheet/index.wxss', "{{_sky ? 'is-sky' : ''}}", '.is-sky .sh--stardust::after { display: none; }'],
+    ['components/proto-pop/index.wxml', 'components/proto-pop/index.wxss', "{{_sky ? 'is-sky' : ''}}", '.is-sky .pp--stardust::after { display: none; }'],
+    ['pages/play/components/route-fly/index.wxml', 'pages/play/components/route-fly/index.wxss', "{{sky ? 'op--sky' : ''}}", '.op.op--sky .op2__pop::after { display: none; }'],
+    ['pages/play/components/story-sheet/index.wxml', 'pages/play/components/story-sheet/index.wxss', "{{sky ? 'sts--sky' : ''}}", '.sts--sky .sts__panel--stardust::after { display: none; }'],
+  ]) {
+    assert.ok(read(wxml).includes(cls), wxml);
+    assert.ok(read(wxss).includes(rule), wxss);
+  }
+  assert.match(read('pages/play/components/route-fly/index.js'), /attached\(\) \{\n      if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
+  assert.match(read('pages/play/components/story-sheet/index.js'), /if \(this\.renderer === 'skyline'\) this\.setData\(\{ sky: true \}\);/);
+});
+
+test('Skyline 三棱锥门:只留正对那一面平放、不转(prism 不下发);没画布也起;完成页整屏不被 80vh 覆盖', () => {
+  const js = read(CF + 'index.js'), css = read(CF + 'index.wxss');
+  assert.match(js, /if \(this\.data\.sky\) \{ const f = pyr\.faces\[ci % 3\]; pyr\.faces = \[\{ i: 0, img: f\.img, style: f\.style\.replace\(\/transform:\[\^;\]\*;\/, ''\) \}\]; \}/);
+  assert.match(js, /prism: this\.data\.sky \? null : G\.prismMotion\(/);
+  assert.match(js, /if \(info\.number && \(this\._ctx \|\| this\._v === 'pyramid'\)\) this\._gateIntro\(info\);/);
+  assert.match(css, /\.cf--sky \.cfp__sh, \.cf--sky \.cfp__ln \{ display: none; \}/);
+  const wxss = read('pages/play/index.wxss');
+  assert.doesNotMatch(wxss, /\.play--sky \.finsheet,/, '完成页是整屏(.finsheet 后一条 100vh),Skyline 不再压成 80vh');
 });

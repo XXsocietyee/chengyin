@@ -344,3 +344,8 @@
 .cf__end--xm .cf__sl { color: rgba(251,244,230,.62); } /* ds-ok 纸白六成 */
 .cf__end--xm .cf__stats2 { gap: 76rpx; margin-top: 44rpx; }
 .cf--reduced .cf__xg, .cf--reduced .cf__xb-glow, .cf--reduced .cf__xb-o, .cf--reduced .cf__xb-s, .cf--reduced .cf__end--xm .cf__ek, .cf--reduced .cf__end--xm .cf__et, .cf--reduced .cf__end--xm .cf__eb, .cf--reduced .cf__end--xm .cf__stats2 { transition: none; }
+
+/* Skyline:没有 clip-path / preserve-3d,mask-image 也抠不出形(实测),三棱锥改成正对那一面的平卡(圆角),不转不压暗 */
+.cf--sky .cfp__rot { transform: translateY(490rpx); }
+.cf--sky .cfp__f { overflow: hidden; border-radius: 24rpx; }
+.cf--sky .cfp__sh, .cf--sky .cfp__ln { display: none; }

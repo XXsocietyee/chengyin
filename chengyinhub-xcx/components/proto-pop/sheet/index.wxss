@@ -86,3 +86,6 @@
 .sh--neutral.shl--survival .sh__x { background: rgba(242,245,244,.16); } /* ds-ok */
 .sh--neutral.shl--cyber .sh__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
 .sh--neutral.shl--cyber .sh__k { color: #FFFFFF; letter-spacing: .12em; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
+
+/* Skyline 彩虹边 */
+.is-sky .sh--stardust::after { display: none; }

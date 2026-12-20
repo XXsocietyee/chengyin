@@ -2,7 +2,7 @@
 const toast = require('../../../utils/toast.js');
 const reducedMotionBehavior = require('../../../behaviors/reduced-motion.js');
 const exitMotion = require('../../../behaviors/exit-motion.js');
-const { withNativeBackGuard, onBackGuardLeave, onBackGuardBefore } = require('../../../utils/native-back-guard.js');
+const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
 
 /* G-2(2026-10-27):物理返回 = 底部「返回」关闭菜单(V3-44 起只有一级卡片)。 */
 function onNativeBack(vm) {
@@ -46,7 +46,6 @@ Component(withNativeBackGuard({
   methods: {
     // G-2 返回守卫 page-container 的 afterleave(判定逻辑在 utils/native-back-guard.js)
     _onBackGuardLeave() { onBackGuardLeave(this); },
-    _onBackGuardBefore() { onBackGuardBefore(this); },   // Skyline:beforeleave 也接(native-back-guard.js)
     onClose() { this.triggerEvent('close'); },
     onMask() { this.triggerEvent('close'); },
     noop() {},

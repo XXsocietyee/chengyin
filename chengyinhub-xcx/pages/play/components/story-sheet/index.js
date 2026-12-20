@@ -32,9 +32,9 @@ Component({
     look: { type: String, value: '' },
   },
   // panelTop / closeTop 为 null 时不下发内联 style,由 WXSS 里的兜底值接住(见 index.wxss)
-  data: { paras: [], panelTop: null, closeTop: null, on: false, ready: false, dim: false, cmd: '', kind: 'base', pal: 'default', radRpx: 65, tear: '' },
+  data: { sky: false, paras: [], panelTop: null, closeTop: null, on: false, ready: false, dim: false, cmd: '', kind: 'base', pal: 'default', radRpx: 65, tear: '' },
   lifetimes: {
-    attached() { this._attached = true; this._layout(); if (this.data.show) this._open(); },
+    attached() { this._attached = true; if (this.renderer === 'skyline') this.setData({ sky: true }); this._layout(); if (this.data.show) this._open(); },
     detached() { this._attached = false; this._seq = (this._seq || 0) + 1; if (this._outT) clearTimeout(this._outT); if (this._tearT) clearTimeout(this._tearT); this._outT = this._tearT = null; },
   },
   observers: {

@@ -4,7 +4,7 @@ const morphEntrance = require('../../../behaviors/morph-entrance.js');
 const sheetDepth = require('../../../behaviors/sheet-depth.js');
 const { contentFit, popupRelations } = require('../../../behaviors/content-fit.js');
 const { resolveMenuChrome, cachedWindowInfo } = require('../../../utils/nav-safe-area.js');
-const { withNativeBackGuard, onBackGuardLeave, onBackGuardBefore } = require('../../../utils/native-back-guard.js');
+const { withNativeBackGuard, onBackGuardLeave } = require('../../../utils/native-back-guard.js');
 const { haptic } = require('../../../utils/motion.js');
 const app = getApp();
 
@@ -164,7 +164,6 @@ Component(withNativeBackGuard({
   methods: {
     // G-2 返回守卫 page-container 的 afterleave(判定逻辑在 utils/native-back-guard.js)
     _onBackGuardLeave() { onBackGuardLeave(this); },
-    _onBackGuardBefore() { onBackGuardBefore(this); },   // Skyline:beforeleave 也接(native-back-guard.js)
     /* 内部步骤返回 —— 只退一步,不是退出任务,所以单独发 back,不发 requestclose */
     onBack() {
       if (this.data._closing) return;

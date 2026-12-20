@@ -177,3 +177,6 @@
 .sts--look .sts__panel--cyber { color: #F4F5F7; --sts-mute: #A9AEB8; background: linear-gradient(180deg, #1C1D22, #131418); box-shadow: inset 0 10rpx 0 var(--lk-a, #F3E600), 0 58rpx 154rpx rgba(0,0,0,.5); } /* ds-ok 原型 popskin.css 城市 */
 .sts--look .sts__panel--cyber .sts__step { color: var(--lk-a, #F3E600); letter-spacing: .12em; font-family: Menlo, "SF Mono", ui-monospace, monospace; } /* ds-ok */
 
+
+/* Skyline:mask-composite 无效,色散边铺成彩虹 */
+.sts--sky .sts__panel--stardust::after { display: none; }

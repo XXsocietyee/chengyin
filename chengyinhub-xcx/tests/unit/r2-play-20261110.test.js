@@ -135,7 +135,7 @@ test('a1-v3-06 / 规则 1:游玩页半屏不再用纯黑页底当面,背包页�
   for (const f of ['pages/play/theme-backpack.wxml', 'pages/play/theme-player-ops.wxml', 'pages/play/theme-plan-sheet.wxml']) {
     assert.doesNotMatch(read(f), /--cy-comp-sheet-role-glass:var\(--cy-comp-sheet-player-page\)/, f)
   }
-  assert.match(read('pages/play/theme-backpack.wxss'), /\.tbp\{[^}]*background:var\(--cy-comp-sheet-player-bg\)/)
+  assert.doesNotMatch(read('pages/play/theme-backpack.wxss'), /\.tbp\{/, '整屏背包页 12-04 已撤(背包是 proto-bag 底部卡),死样式删掉')
 })
 
 test('a1-v3-21 / c4-ug-05:提示是居中弹窗(关闭右上);背包是底部弹窗(#44 起,右上关闭);城市定向站点整屏打开', () => {

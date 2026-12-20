@@ -12,6 +12,6 @@ Component(withNativeBackGuard({
   },
   methods: {
     _onBackGuardLeave() { onBackGuardLeave(this); },
-    _onBackGuardBefore() { onBackGuardBefore(this); },   // Skyline:beforeleave 也接(native-back-guard.js)
+    _onBackGuardBefore() { onBackGuardBefore(this); },
   },
 }, (vm) => vm.triggerEvent('back')));

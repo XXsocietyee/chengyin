@@ -95,3 +95,6 @@
 .pp--cyber .pp__x { background: #262830; color: #F4F5F7; border-radius: 19rpx; } /* ds-ok */
 .pp--cyber .pp__go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: .04em; } /* ds-ok */
 .pp--cyber .pp__go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */
+
+/* Skyline 彩虹边 */
+.is-sky .pp--stardust::after { display: none; }

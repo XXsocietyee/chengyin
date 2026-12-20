@@ -95,29 +95,23 @@ const methods = {
     this._sky = sky;
     if (sky) { this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) }); this._skyDiag(); }
   },
-  /** 开发 / 体验版 + Skyline:真机 vConsole「for-list data … got type undefined」计到 14783、疑似渲染循环,开发者工具 Skyline 不转发这条告警。
-   *  这里记两件事,各只报一次:setData 写进 undefined 的键(wx:for 拿到 undefined 的来源);3 秒内 setData 超过 90 次时最勤的键。
-   *  控制台只打固定标签(no-sensitive-console 门禁),键名记进本地存储 sky-diag,真机 vConsole「Storage」可看 */
+  /** 开发版 Skyline:setData 写入 undefined 的键、3 秒 >90 次的最勤键进 Storage sky-diag(真机 for-list undefined) */
   _skyDiag() {
     let env = 'release';
-    try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 拿不到按正式版 */ }
+    try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 正式版 */ }
     if (env === 'release' || this._skyDiagOn) return;
     this._skyDiagOn = true;
-    const orig = this.setData, seen = {}, rec = { undef: [], hot: null };
-    const save = () => { try { wx.setStorageSync('sky-diag', rec); } catch (e) { /* 诊断用 */ } };
-    let n = 0, keys = {}, t0 = Date.now(), loud = false;
+    const orig = this.setData, rec = { undef: [], hot: null };
+    let n = 0, keys = {}, t0 = Date.now();
+    const save = () => { try { wx.setStorageSync('sky-diag', rec); } catch (e) { /* 诊断 */ } };
     this.setData = function (d, cb) {
-      Object.keys(d || {}).forEach((k) => {
+      for (const k in d) {
         const kk = k.replace(/\[\d+\]/g, '[]');
-        if (d[k] === undefined && !seen[kk]) { seen[kk] = 1; rec.undef.push(k); save(); console.warn('[sky-diag] setData 写入 undefined(键名见 Storage sky-diag)'); }
+        if (d[k] === undefined && rec.undef.indexOf(kk) < 0) { rec.undef.push(kk); save(); console.warn('[sky-diag] undefined'); }
         keys[kk] = (keys[kk] || 0) + 1;
-      });
-      n += 1;
-      const now = Date.now();
-      if (now - t0 >= 3000) {
-        if (n > 90 && !loud) { loud = true; rec.hot = { n, keys: Object.entries(keys).sort((a, b) => b[1] - a[1]).slice(0, 8) }; save(); console.warn('[sky-diag] 3 秒 setData 超过 90 次(最勤的键见 Storage sky-diag)'); }
-        n = 0; keys = {}; t0 = now;
       }
+      if (++n > 90 && !rec.hot) { rec.hot = Object.entries(keys).sort((x, y) => y[1] - x[1]).slice(0, 8); save(); console.warn('[sky-diag] busy'); }
+      if (Date.now() - t0 > 3000) { n = 0; keys = {}; t0 = Date.now(); }
       return orig.call(this, d, cb);
     };
   },

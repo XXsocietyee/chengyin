@@ -21,24 +21,12 @@
  */
 const LEAVE_SETTLE_MS = 60
 
-// Skyline 真机(Q44):故事页按返回键无反应,vConsole 里查不到任何 page-container 记录(本模块原来不打日志)。
-// page-container 在 Skyline「基本支持」(skyline/component.html);事件 beforeleave「离开前触发」/ afterleave「离开后触发」(component/page-container.html)。
-// Skyline 下 beforeleave 也走 onLeave(_nbgWanted 去重,先到的那个生效)。开发 / 体验版:控制台只打固定标签(no-sensitive-console 门禁),
-// 明细(组件 / 页栈深度)按时间记进本地存储 page-container-diag 最近 20 条,真机 vConsole「Storage」可看。WebView 不变
-const DIAG_KEY = 'page-container-diag'
-const DIAG_LOG = {
-  arm: () => console.info('[page-container] arm'),
-  beforeleave: () => console.info('[page-container] beforeleave'),
-  afterleave: () => console.info('[page-container] afterleave'),
-  page: () => console.info('[page-container] leave → 当作离页'),
-  back: () => console.info('[page-container] leave → 返回键'),
-}
-let diagOn = null
-function diag(tag, detail) {
-  if (diagOn === null) { try { diagOn = wx.getAccountInfoSync().miniProgram.envVersion !== 'release' } catch (_) { diagOn = false } }
-  if (!diagOn) return
-  if (DIAG_LOG[tag]) DIAG_LOG[tag]()
-  try { const list = wx.getStorageSync(DIAG_KEY) || []; list.push([Date.now() % 100000, tag, detail || '']); wx.setStorageSync(DIAG_KEY, list.slice(-20)) } catch (_) { /* 诊断用 */ }
+// Skyline 返回键无反应(真机 Q44):beforeleave 也接;开发版打固定标签
+const PCD = { beforeleave: () => console.info('[page-container] beforeleave'), afterleave: () => console.info('[page-container] afterleave'), back: () => console.info('[page-container] back') }
+let pcdOn = null
+function diag(tag) {
+  if (pcdOn === null) { try { pcdOn = wx.getAccountInfoSync().miniProgram.envVersion !== 'release' } catch (_) { pcdOn = false } }
+  if (pcdOn && PCD[tag]) PCD[tag]()
 }
 const SUSPEND_MS = 800
 
@@ -51,7 +39,6 @@ function pageDepth() {
 }
 
 function setGuard(vm, on, cb) {
-  if (on && !vm.data._backGuard) diag('arm', (vm.is || '') + ' depth=' + pageDepth())
   vm._nbgWanted = on
   if (vm._nbgDead || vm.data._backGuard === on) { if (cb) cb(); return }
   vm.setData({ _backGuard: on }, cb)
@@ -92,15 +79,15 @@ function unregister(vm) {
 }
 
 function onLeave(vm, via) {
-  diag(via || 'afterleave', (vm.is || '') + ' wanted=' + !!vm._nbgWanted + ' hidden=' + !!vm._nbgPageHidden + ' depth=' + pageDepth() + '/' + vm._nbgDepth)
+  diag(via || 'afterleave')
   if (!vm._nbgWanted) return          // ② 程序收起
   vm._nbgWanted = false
   setTimeout(() => {
     if (stack.indexOf(vm) < 0 || vm._nbgDead) return
     // ③ 离页 / 选图:不是返回键。守卫记成已撤,页面回来时 show 再挂
-    if (vm._nbgPageHidden || pageDepth() > vm._nbgDepth) { diag('page', vm.is || ''); setGuard(vm, false); return }
+    if (vm._nbgPageHidden || pageDepth() > vm._nbgDepth) { setGuard(vm, false); return }
     setGuard(vm, false, () => {
-      diag('back', vm.is || '')
+      diag('back')
       if (typeof vm._onNativeBack === 'function') vm._onNativeBack()
       // 宿主没关掉它(脏数据确认、表单不许关)⇒ 重新挂上,下一次返回仍先落在弹层上
       setTimeout(() => { if (stack.indexOf(vm) >= 0) sync() }, 0)
@@ -108,7 +95,6 @@ function onLeave(vm, via) {
   }, LEAVE_SETTLE_MS)
 }
 
-/** Skyline 下 beforeleave 也算(真机 afterleave 疑似不来);WebView 只认 afterleave,原路不变 */
 function onBeforeLeave(vm) {
   if (vm.renderer !== 'skyline') return
   onLeave(vm, 'beforeleave')
