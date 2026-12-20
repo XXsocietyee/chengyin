@@ -321,7 +321,7 @@ Component({
               x.fillStyle = '#111111'; x.textAlign = 'left'; x.font = '600 ' + Math.round(12 * S) + 'px sans-serif'; /* ds-ok 同 --xp-ink */
               x.fillText('抽奖凭证 ' + ticket + (nick ? ' · ' + nick : ''), P * S, (MY + 20) * S);
             }
-            wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.9, success: (r) => { this._img = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject });
+            wx.canvasToTempFilePath({ canvas: cv, fileType: 'jpg', quality: 0.9, success: (r) => { this._img = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject, complete: () => { [logo].concat(ims).forEach((im) => { if (im) im.src = ''; }); cv.width = cv.height = 0; } });   // BUG-17b:导出后放照片解码与画布
           }).catch(reject);
         });
       }).then((p) => { this.setData({ busy: false }); return p; }, (e) => { this.setData({ busy: false }); throw e; });
