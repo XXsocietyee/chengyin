@@ -120,11 +120,11 @@
              整块挂在 deckStrips 一个开关上,要撤只改 index.js 的 DECK_STRIPS。 -->
         <block wx:if="{{deckStrips && ticketList.length > 1}}">
           <view class="wl-strip wl-strip--l" aria-hidden="true"><view class="wl-strip__in wl-strip__in--l">
-            <view class="wl-strip__mir"><block wx:for="{{ticketList}}" wx:key="wKey" wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}"><template is="deck-mirror" data="{{item, index, imgOn}}" /></block></view>
+            <view class="wl-strip__mir"><block wx:for="{{ticketList}}" wx:key="wKey" wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}"><template is="deck-mirror" data="{{item, index, imgOn, imgBad}}" /></block></view>
             <view class="wl-strip__glass"></view><view class="wl-strip__hi"></view><view class="wl-strip__edge"></view>
           </view></view>
           <view class="wl-strip wl-strip--r" aria-hidden="true"><view class="wl-strip__in wl-strip__in--r">
-            <view class="wl-strip__mir"><block wx:for="{{ticketList}}" wx:key="wKey" wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}"><template is="deck-mirror" data="{{item, index, imgOn}}" /></block></view>
+            <view class="wl-strip__mir"><block wx:for="{{ticketList}}" wx:key="wKey" wx:if="{{dk.role(index, currentSwiperTicket, ticketList.length)}}"><template is="deck-mirror" data="{{item, index, imgOn, imgBad}}" /></block></view>
             <view class="wl-strip__glass"></view><view class="wl-strip__hi"></view><view class="wl-strip__edge"></view>
           </view></view>
         </block>
