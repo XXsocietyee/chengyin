@@ -789,7 +789,28 @@ public class ApiClubController extends BaseController {
         }
         if (memberId == null) return AjaxResult.success(guestMemberRows(list));
         applyOrganiserNames(club, memberId, list);
+        applyOrganiserJoinMessages(club, memberId, list);
         return AjaxResult.success(list);
+    }
+
+    /**
+     * routes16 z22(业主):成员管理里主理人/管理员能看到成员当初的入会留言。
+     * 名单查询本身不带 join_message(普通成员也用这个接口),只对能管理本俱乐部的人另查一次补上;
+     * 普通成员与游客的名单不变。没有留言的成员不带这个字段。
+     */
+    void applyOrganiserJoinMessages(Club club, Long viewerMemberId, List<ClubMember> list) {
+        if (club == null || list == null || list.isEmpty()
+                || !clubMemberService.canGovernClub(club, viewerMemberId)) return;
+        java.util.Map<Long, String> messages = new HashMap<>();
+        for (ClubMember row : clubMemberService.selectActiveJoinMessages(club.getId())) {
+            if (row != null && row.getMemberId() != null && StringUtils.isNotBlank(row.getJoinMessage())) {
+                messages.put(row.getMemberId(), row.getJoinMessage());
+            }
+        }
+        if (messages.isEmpty()) return;
+        for (ClubMember cm : list) {
+            if (cm != null && cm.getMemberId() != null) cm.setJoinMessage(messages.get(cm.getMemberId()));
+        }
     }
 
     /** 已登录会员 id;未登录(游客)回 null。 */
