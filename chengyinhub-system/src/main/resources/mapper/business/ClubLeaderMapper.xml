@@ -64,6 +64,26 @@
         where member_id = #{memberId} and del_flag = 0 limit 1
     </select>
 
+    <!-- routes16:uk_club_leader_member(member_id) 一人一行,软删的旧行也占着这个键。
+         建档前连同已删除行一起按会员锁读(InnoDB locking read, SELECT ... FOR UPDATE),有旧行就复活而不是再 insert。 -->
+    <select id="selectAnyClubLeaderByMemberIdForUpdate" parameterType="Long" resultMap="ClubLeaderResult">
+        <include refid="selectClubLeaderVo"/>
+        where member_id = #{memberId} limit 1 for update
+    </select>
+
+    <!-- 复活软删的旧档:资料整行按这次申请重写(没填的字段清空,不沿用旧档),等级/标签/审核信息归零,status/del_flag 回到正常申请的结果 -->
+    <update id="reviveClubLeader" parameterType="ClubLeader">
+        update club_leader set
+            leader_name = #{leaderName}, phone = #{phone}, identity = #{identity}, co_founders = #{coFounders},
+            has_experience = #{hasExperience}, experience = #{experience},
+            max_event_size = #{maxEventSize}, avg_event_size = #{avgEventSize},
+            can_design_route = #{canDesignRoute}, can_design_task = #{canDesignTask}, can_npc = #{canNpc},
+            can_merchant_coop = #{canMerchantCoop}, has_guide_cert = #{hasGuideCert}, cert_images = #{certImages},
+            level = #{level}, tags = #{tags}, audit_by = null, audit_time = null, remark = null,
+            status = #{status}, del_flag = 0, create_time = #{createTime}, update_time = #{createTime}
+        where id = #{id} and member_id = #{memberId} and del_flag != 0
+    </update>
+
     <insert id="insertClubLeader" parameterType="ClubLeader" useGeneratedKeys="true" keyProperty="id">
         insert into club_leader
         <trim prefix="(" suffix=")" suffixOverrides=",">

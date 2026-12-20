@@ -7,6 +7,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.groups.Default;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -16,26 +17,35 @@ import java.util.Objects;
 @Schema(description = "活动票务请求参数")
 public class ActivityTicketRequest implements Serializable {
 
+    /**
+     * 主题票(TopicCreateDTO.tickets 经 @ConvertGroup 换成本组)的 Bean Validation 组:
+     * 保留「已填字段的合法性」,不含 price 的 @NotNull —— 草稿可以先不填票价,
+     * 发布时由 CmsTopicServiceImpl.saveTickets 按产品类型把关(自由探索可留空待锁价,其余「请填写票价」)。
+     * 活动票(CmsActivityPublishRequest)仍走 Default 组,票价照旧必填。
+     * Hibernate Validator Reference 5.5 Group conversion。
+     */
+    public interface TopicTicketChecks {}
+
     @Schema(description = "已有票种ID（更新时传入；已删除的票种会被忽略并新建）")
     private Long id;
 
     @Schema(description = "票务名称",  example = "早鸟票")
-    @NotBlank(message = "票务名称不能为空")
+    @NotBlank(message = "票务名称不能为空", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
     private String name;
 
     @Schema(description = "价格",  example = "199.00")
     @NotNull(message = "价格不能为空")
-    @DecimalMin(value = "0.00", message = "票务价格不能为负数")
+    @DecimalMin(value = "0.00", message = "票务价格不能为负数", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
     private BigDecimal price;
 
     @Schema(description = "票种履约/集合开始时间", example = "2024-06-01 09:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    @NotNull(message = "票种履约开始时间不能为空")
+    @NotNull(message = "票种履约开始时间不能为空", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
     private Date startTime;
 
     @Schema(description = "票种履约结束时间（排他上界）",  example = "2025-08-15 09:00:00")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
-    @NotNull(message = "票种履约结束时间不能为空")
+    @NotNull(message = "票种履约结束时间不能为空", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
     private Date endTime;
 
     @Schema(description = "售票开始时间（发布页填写；购票闸未接）", example = "2025-08-01 00:00:00")
@@ -47,8 +57,8 @@ public class ActivityTicketRequest implements Serializable {
     private Date saleEndTime;
 
     @Schema(description = "总库存数量", example = "1000")
-    @NotNull(message = "总库存不能为空")
-    @Min(value = 0, message = "票务总库存不能为负数")
+    @NotNull(message = "总库存不能为空", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
+    @Min(value = 0, message = "票务总库存不能为负数", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
     private Integer totalStock;
 
     @Schema(description = "票务描述", example = "早鸟优惠，限量抢购")
@@ -218,7 +228,7 @@ public class ActivityTicketRequest implements Serializable {
     public Integer getNeedAudit() { return needAudit; }
     public void setNeedAudit(Integer needAudit) { this.needAudit = needAudit; }
 
-    @AssertTrue(message = "票务结束时间必须晚于开始时间")
+    @AssertTrue(message = "票务结束时间必须晚于开始时间", groups = {Default.class, ActivityTicketRequest.TopicTicketChecks.class})
     public boolean isTicketTimeWindowValid() {
         return startTime == null || endTime == null || endTime.after(startTime);
     }
