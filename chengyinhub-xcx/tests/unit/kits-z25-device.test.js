@@ -106,3 +106,17 @@ test('z25 (f) 出发前页铺照片时上半屏压渐暗(白字可读),白底外
   assert.match(wxss, /\.look-palette--white \.st-intro--city::before\{ display:none; \}/);
   assert.match(wxss, /\.st-intro__body, \.st-intro__go\{ position:relative; \}/, '文字块在遮罩上面');
 });
+
+test('R5 V15 到站罗盘不再是空圈:原型外观的玻璃底不再盖掉到站色,中间补一枚勾;故事流里内嵌玩法开着时章节页返回钮仍在', () => {
+  const wxml = read('pages/play/index.wxml');
+  assert.match(wxml, /<view class="compass__ok" wx:if="\{\{flowCompass\.state === 'here'\}\}" aria-hidden="true"><cy-icon name="check" size="32" \/><\/view>/);
+  const flow = read('pages/play/flow.wxss');
+  assert.match(flow, /\.chfull\.is-proto \.compass__dial\.is-here, \.play\.look--paper\.look-palette--red \.chfull\.is-proto \.compass__dial\.is-here\{ background:var\(--lk-a/);
+  assert.match(flow, /\.compass__ok\{[^}]*color:var\(--lk-on-a, #0B0B0C\)/);
+  // 返回钮:只给弹层玩法让位,内嵌玩法(advancedPlay.inline)时保留,点了走 openLeaveConfirm(过关屏 = 继续故事)
+  assert.match(wxml, /class="rd-back[^"]*"[^>]*wx:if="\{\{[^}]*!\(advancedPlay\.show && !advancedPlay\.inline\)[^}]*\}\}"[^>]*bindtap="openLeaveConfirm"/);
+});
+
+test('R5 V21 拍照入口卡标题跟外观正文色(浅色外观上不再白字白底)', () => {
+  assert.match(read('pages/play/index.wxss'), /\.chfull__camcard \.chfull__fsentry-title\{ color:var\(--lk-ink, #FFFFFF\); \}/);
+});
