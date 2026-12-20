@@ -384,6 +384,8 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
   assert.match(wxml, /<view class="m3__rt"><view class="seg seg--base"/);
   assert.match(css, /\.m3__rt \{[^}]*transform:translateZ\(0\);/);
   const timers = []; const realST = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  // 虚拟时钟:组件按 Date.now() 取时间线时间;每一拍只推进 50ms,不掺真实流逝(整套并跑时机器忙,真实时间会把一拍撑大,白光窗口偶尔多算一段)
+  const realNow = Date.now; let vnow = realNow(); Date.now = () => vnow;
   try {
     const fly = mountFly({ layout: Object.assign({}, L, { first: 1 }) });
     fly.animate = () => {}; fly.clearAnimation = () => {}; fly._fxDone = true;
@@ -391,7 +393,7 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
     const n = fly.data.segs.length; let lastLit = 0; let sawSweep = false; let sawCur = false;
     for (let k = 0; k < 2000 && fly._anim; k++) {
       const next = timers.pop(); if (!next) break;
-      fly._t0 -= 50; next.fn();
+      vnow += 50; next.fn();
       const d = fly.data;
       assert.ok(d.litN >= lastLit, '亮段只增不减'); lastLit = d.litN;
       assert.ok(d.litCur === -1 || d.litCur === d.litN, '线头段 = 第一段没亮完的');
@@ -400,7 +402,7 @@ test('perf 第五轮:路线不再起跑时给每段挂带延时的过渡(几百�
     }
     assert.ok(sawSweep && sawCur);
     assert.equal(lastLit, n, '骑完全线亮');
-  } finally { global.setTimeout = realST; }
+  } finally { global.setTimeout = realST; Date.now = realNow; }
 });
 
 test('perf 第六轮:离屏正文图卸载(wxs 报两屏外 / 一屏半内,逻辑层只认章节路径)、离页全卸回来再装、框留量到的高度', () => {
