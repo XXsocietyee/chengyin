@@ -17,7 +17,7 @@
   font-size: var(--cy-type-sheet-title); /* ds-ok 原型 .nx__play .gk__t 22px(sheet-title 是 44rpx,多 1px 会改折行);仍跟系统字号缩放 */
   font-weight: 700;
   line-height: 1.5;
-  letter-spacing: -.005em;
+  letter-spacing: -.22rpx;
   margin-bottom: 35rpx;
   color: var(--gk-ink);
 }
@@ -139,8 +139,9 @@
 .qa--won .qa__opt.is-dim, .qa--won .qa__lead, .qa--won .qa__player { display: none; }
 /* 内嵌收起(原型 .gk.gk-won>*:not(.gk__k):not(.opts):not(.gres):not(.gk-won__a){display:none}):题、输入框 / 字格、没答对的选项、附件都收掉,
    只剩眉标(台面画)+ 答对的那一行(文字题是 .qa__won-a 一行答案)+ 判定那一句。高度直接收,不过渡(布局属性)。 */
-.qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt:not(.is-right), .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref { display: none; }
+.qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt, .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref { display: none; }
 .qa__won-a { margin: 4rpx 0 8rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); text-align: left; } /* ds-ok 原型 .gk-won__a 2px 0 4px;18px ≈ section-title */
+.qa--in.qa--won .qa__opt.is-right { display: flex; }   /* 原 .qa__opt:not(.is-right)(Skyline :not 要 8.0.49 起):全收再放回答对那行,display 同 .gk-opt */
 .qa--in.qa--won .qa__fb { margin-top: 19rpx; font-size: var(--cy-type-body); line-height: 1.6; } /* ds-ok 原型 .gk-won .gres 10px;.gres__t 15px / 1.6 */
 .qa--in.qa--won .qa__fb-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } /* 原型 .gk-won .gres__t 两行截断:只截那一句,56px 记号不算进行数 */
 .qa__opt-k { display: none; font-size: var(--cy-type-label); }
@@ -197,10 +198,11 @@
 .qa__cta--burn { animation: qa-burn 1.5s ease-in forwards; }
 @keyframes qa-burn {
   0%   { opacity: 1; filter: none; }
-  22%  { opacity: 1; filter: brightness(1.25) sepia(.45) saturate(3) hue-rotate(-12deg); }
-  55%  { opacity: .85; filter: blur(1rpx) brightness(1.6) sepia(.85) saturate(6) hue-rotate(-18deg); }
-  80%  { opacity: .45; filter: blur(6rpx) brightness(1.9) sepia(1) saturate(7) hue-rotate(-20deg); }
-  100% { opacity: 0; filter: blur(18rpx) brightness(2.1) sepia(1) saturate(8) hue-rotate(-22deg); }
+  /* Skyline filter 只认一个函数(skyline/wxss.html):每帧先写一条单函数,不认后一条就用它(烧穿退成提亮 + 糊 + 淡出);WebView 取后一条,不变 */
+  22%  { opacity: 1; filter: brightness(1.25); filter: brightness(1.25) sepia(.45) saturate(3) hue-rotate(-12deg); }
+  55%  { opacity: .85; filter: blur(1rpx); filter: blur(1rpx) brightness(1.6) sepia(.85) saturate(6) hue-rotate(-18deg); }
+  80%  { opacity: .45; filter: blur(6rpx); filter: blur(6rpx) brightness(1.9) sepia(1) saturate(7) hue-rotate(-20deg); }
+  100% { opacity: 0; filter: blur(18rpx); filter: blur(18rpx) brightness(2.1) sepia(1) saturate(8) hue-rotate(-22deg); }
 }
 .qa--reduced.qa--burning .qa__q,
 .qa--reduced.qa--burning .qa__body { animation: none; }
@@ -222,7 +224,8 @@
 .qa__pic {
   position: relative;
   width: calc(50% - 12rpx);               /* ds-ok 两列,列距 24rpx */
-  aspect-ratio: 1 / 1.1;                  /* ds-ok 原型 .imgopts--bare .imgopt */
+  height: 0;
+  padding-bottom: calc((50% - 12rpx) * 1.1);   /* ds-ok 原型 .imgopts--bare .imgopt 1 : 1.1;Skyline 不认 aspect-ratio,底内距按包含块宽度算(子层全是 absolute) */
   border-radius: var(--lk-r, var(--cy-radius-lg));
   clip-path: var(--lk-cut, none);
   overflow: hidden;
@@ -336,7 +339,7 @@
 .qa--in .qs__frame--inline + .qa__shot-note { text-align: center; }
 .qs__shot { width: 100%; height: 100%; display: block; }
 .qs__tag { position: absolute; left: 50%; bottom: 32rpx; z-index: 2; transform: translateX(-50%); padding: 8rpx 24rpx; border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; letter-spacing: .08em; }
+  background: var(--cy-color-overlay); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; letter-spacing: 1.92rpx; }
 .qs__corners { position: absolute; left: 14%; right: 14%; top: 22%; bottom: 30%; pointer-events: none; }
 .qs__cn { position: absolute; width: 44rpx; height: 44rpx; border-color: var(--cy-color-action-primary-fg-on-dark); border-style: solid; border-width: 0; }
 .qs__cn--tl { left: 0; top: 0; border-left-width: 4rpx; border-top-width: 4rpx; border-top-left-radius: var(--cy-radius-sm); }
@@ -348,7 +351,7 @@
 .qs__side { flex: 1; min-width: 0; display: flex; justify-content: flex-start; }
 .qs__bar .g-btn { position: relative; left: auto; right: auto; bottom: auto; margin-top: 0; flex: none; min-width: 280rpx; padding: 0 var(--cy-space-5); box-sizing: border-box; }
 .qs__bar .g-btn.qs__shutter { min-width: 0; width: 144rpx; height: 144rpx; padding: 0; border-radius: 50%; color: transparent; overflow: hidden;
-  background: var(--cy-color-action-primary-fg-on-dark); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx rgba(0, 0, 0, .3); } /* ds-ok 外圈光环与投影是装饰(原型 .pv__shutter) */
+  background: var(--cy-color-action-primary-fg-on-dark); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28); box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx rgba(0, 0, 0, .3); } /* Skyline 不支持多个 box-shadow:先写外圈一层,不认后一条就留它 */ /* ds-ok 外圈光环与投影是装饰(原型 .pv__shutter) */
 .qs__lnk { min-height: 88rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; color: var(--ink); }
 /* 2026-12-08 kitsB:原型 qaShot 的审核中与拍照审核同一层(games.css .gwash + dither.js liquidWash)—— 从「提交」往外长的圆 + 点纹 + 转圈,逐字同 playkit-photocheck/index.wxss 的 .pcw*(wash.wxs circle 档切类) */
 
@@ -416,3 +419,6 @@
 .qa__hint--press { opacity: .6; }
 
 /* 真机 1219 R6(抢稿 st9):选项这一段不再跟着玩家页的卡中段高度压矮内滚 —— 三个选项只露两个、第三个藏在「确认」下面。卡高了就让故事流滚 */
+/* Skyline(根节点 qa--sky):官方 WXSS 支持表(developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)没有 mask-composite,
+   答对那行的彩虹发丝边会铺成整块彩虹盖在选项上 → 不画。WebView 不挂这个类 */
+.qa--sky .qa__opt.is-right::before { content: none; }

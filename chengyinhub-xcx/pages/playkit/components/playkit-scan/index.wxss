@@ -23,6 +23,7 @@
   position: absolute;
   left: -35rpx; right: -35rpx; top: -38rpx; bottom: -38rpx;   /* ds-ok 台面卡内距 38rpx 35rpx(gk-frame.wxss) */
   border-radius: var(--gk-r);
+  box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9);   /* ds-ok Skyline 不支持多个 box-shadow(skyline/wxss.html):先写绿圈一层,不认后一条就留它 */
   box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba(52, 199, 89, .55);   /* ds-ok 原型 gkFlash 峰值 3px / 40px */
   opacity: 0;
   transition: opacity .68s ease-out;
@@ -89,9 +90,10 @@
 }
 .sc__bub--playing .sc__play {
   width: 18rpx; height: 22rpx;
-  border: 0;
+  box-sizing: border-box;
+  border: solid var(--gk-card);             /* 两侧 6rpx 卡面色压出中间那根条:原两层 inset 阴影(Skyline 不支持多个 box-shadow)换成同宽左右边框,盒子与像素不变 */
+  border-width: 0 6rpx;
   background: var(--gk-ink);                /* ds-ok 播放中改成暂停条,必须跟气泡字同色 */
-  box-shadow: inset 6rpx 0 0 var(--gk-card), inset -6rpx 0 0 var(--gk-card);
 }
 .sc__wave { flex: 1; display: flex; align-items: center; gap: 6rpx; }
 .sc__wave-b { width: 6rpx; border-radius: 4rpx; background: var(--gk-ink); opacity: .55; } /* ds-ok 波形条 2px,跟气泡字同色 */

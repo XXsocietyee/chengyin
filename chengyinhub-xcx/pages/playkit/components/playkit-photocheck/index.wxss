@@ -39,28 +39,18 @@
    里层 image 留给 pop.wxs 的 snap 写「闪亮缩回」 */
 .pc__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transition: filter .5s, transform .6s cubic-bezier(.2, .8, .2, 1); }
 .pc__shot { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.pc__pv.is-washing .pc__img { transform: scale(1.25); filter: blur(14px) saturate(1.2); }
+.pc__pv.is-washing .pc__img { transform: scale(1.25); filter: blur(14px); filter: blur(14px) saturate(1.2); } /* Skyline filter 只认一个函数(skyline/wxss.html):不认第二条就留前一条 blur;WebView 取后一条不变 */
 .pk--reduced .pc__img { transition: none; }
 .pc__ph { color: var(--cy-color-action-primary-fg-on-dark); opacity: .18; }
 /* 2026-12-09 proto/camera-r7:实时相机铺满取景卡(原型 .pv img 满框 cover);圆角由 .pc__pop 的 overflow:hidden 裁 */
 .pc__cam { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; }
 /* 取景轮廓(S1)浮在实时画面上,竖向居中占 58%(原整屏取景层同一比例) */
 .pc__outline { position: absolute; left: 0; top: 21%; width: 100%; height: 58%; pointer-events: none; }
-/* 四角括号:一层八段渐变,臂长 22px、粗 2px,inset 22% 12% 18%(.pvpop__card .pv__c);拍下后不再画 */
-.pc__c { position: absolute; left: 12%; right: 12%; top: 22%; bottom: 18%; pointer-events: none;
-  --pc-cn: #fff; /* ds-ok 原型 .pv__c 纯白 */
-  background:
-    linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 4rpx 42rpx no-repeat,
-    linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 4rpx 42rpx no-repeat,
-    linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 4rpx 42rpx no-repeat,
-    linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 4rpx 42rpx no-repeat;
-  opacity: .85; transition: opacity .3s; } /* ds-ok 原型 .pv__c .85,拍下后 .3s 淡出 */
-.pc__pv.is-taken .pc__c { opacity: 0; }
-.pk--reduced .pc__c { transition: none; }
+/* 四角括号(.pc__c)已删:业主 12-11 起模板不再画(proto-camera-r7 测试);八段渐变又是 Skyline 不支持的多张背景图(skyline/wxss.html) */
 /* 底部胶囊「取景中 / 已拍下」(.pv__tag:bottom 16px,6px 12px,12.5px/600,.06em,rgba(0,0,0,.55) 白字) */
 .pc__tag { position: absolute; left: 50%; bottom: 31rpx; z-index: 2; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: 27rpx; /* ds-ok 原型 14px 圆角 */
   background: rgba(0, 0, 0, .55); color: #fff; /* ds-ok 原型 .pv__tag */
-  font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; white-space: nowrap; }
+  font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: 1.44rpx; white-space: nowrap; }
 /* 标题压在卡左上(.pvpop__ttl:top 18 left 20 right 66,18px/700,白字带投影) */
 .pc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
   color: #fff; text-shadow: 0 2rpx 15rpx rgba(0, 0, 0, .5); } /* ds-ok 原型 .pvpop__ttl 白字与投影 */
@@ -78,13 +68,13 @@
 .pc.pk--reduced .pc__box.pe { transition: none; }
 .pc--inline .pc__box { position: relative; padding: 28rpx 0 0; }
 .pc__sub { margin: 0 0 27rpx; font-size: var(--cy-type-body); line-height: 1.55; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 .sub 14px/1.55,下留 14px;色是外观的 --gk-mute(量到的 rgb(154,160,170)) */
-.pc:not(.pc--inline) .pc__lnk { color: rgba(255, 255, 255, .88); } /* ds-ok 原型 .pv__bar .lnk */
-.pc:not(.pc--inline) .pc__lnk--r { color: var(--gk-ink, var(--ink)); } /* 原型 .sbtn2.lnk2 跟外观墨色 */
-.pc:not(.pc--inline) .pc__shutter { box-shadow: inset 0 0 0 8rpx #fff; } /* ds-ok 原型 .pv__shutter 4px 白圈 */
-.pc:not(.pc--inline) .pc__shutter-i { background: #fff; } /* ds-ok 原型 .pv__shutter i */
-.pc:not(.pc--inline) .pc__ai { color: rgba(255, 255, 255, .85); } /* ds-ok 原型 .aicard */
-.pc:not(.pc--inline) .pc__reason { color: #fff; } /* ds-ok 原型 .pvpop__box .gres / .gres__t 白字 */
-.pc:not(.pc--inline) .pc__ai-n { border-radius: 19rpx; background: rgba(255, 255, 255, .18); color: #fff; } /* ds-ok 原型 .aicard b 10px */
+.pc.pc--full .pc__lnk { color: rgba(255, 255, 255, .88); } /* ds-ok 原型 .pv__bar .lnk */
+.pc.pc--full .pc__lnk--r { color: var(--gk-ink, var(--ink)); } /* 原型 .sbtn2.lnk2 跟外观墨色 */
+.pc.pc--full .pc__shutter { box-shadow: inset 0 0 0 8rpx #fff; } /* ds-ok 原型 .pv__shutter 4px 白圈 */
+.pc.pc--full .pc__shutter-i { background: #fff; } /* ds-ok 原型 .pv__shutter i */
+.pc.pc--full .pc__ai { color: rgba(255, 255, 255, .85); } /* ds-ok 原型 .aicard */
+.pc.pc--full .pc__reason { color: #fff; } /* ds-ok 原型 .pvpop__box .gres / .gres__t 白字 */
+.pc.pc--full .pc__ai-n { border-radius: 19rpx; background: rgba(255, 255, 255, .18); color: #fff; } /* ds-ok 原型 .aicard b 10px */
 .pc__bar { display: flex; align-items: center; gap: 19rpx; min-height: 162rpx; } /* ds-ok 原型 .pv__bar 84px 高、10px 间距 */
 .pc__side { flex: 1; display: flex; }
 .pc__side--r { justify-content: flex-end; }
@@ -146,9 +136,10 @@
   color: var(--sub);
 }
 
+/* Skyline :not 要 8.0.49 起(skyline/wxss.html):整屏 = 根节点挂 pc--full(原 :not(.pc--inline)),未过 = pc--np(原 :not(.pc--passed)),特异性不变 */
 /* 业主 12-11(参考 IMG_1907):整屏取景 —— 题目在上,下方一张大圆角实景卡占屏高约六成,三颗钮压在卡底。内嵌(pc--inline)不变。 */
-.pc:not(.pc--inline) .pc__pop { top: auto; bottom: calc(20rpx + env(safe-area-inset-bottom)); left: 20rpx; right: 20rpx; height: 62vh; border-radius: 72rpx; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
-.pc:not(.pc--inline) .pc__pv { border-radius: 72rpx; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
+.pc.pc--full .pc__pop { top: auto; bottom: calc(20rpx + env(safe-area-inset-bottom)); left: 20rpx; right: 20rpx; height: 62vh; border-radius: 72rpx; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
+.pc.pc--full .pc__pv { border-radius: 72rpx; } /* ds-ok 整屏取景恒为深色遮罩上的白字 / 参考 IMG_1907 72rpx 大圆角 */
 .pc__fbar { position: absolute; left: 20rpx; right: 20rpx; bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx); z-index: 5; padding: 0 56rpx;
   display: flex; align-items: center; justify-content: space-between; }
 .pc__round { width: 104rpx; height: 104rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; /* ds-ok 参考 IMG_1907 深色圆钮白图标 */
@@ -160,13 +151,13 @@
 .pc__fbar .pc__go { min-width: 220rpx; }
 .pc__round-t { font-size: var(--cy-type-label); font-weight: 600; }
 /* 业主 12-12:取景是弹窗 —— 后面就是原来的页面,不压暗、不写字 */
-.pc:not(.pc--inline) .pc__dim { display: none; }
+.pc.pc--full .pc__dim { display: none; }
 /* 业主 12-12:结果不写在故事上 —— 判定 / 理由 / 继续 都压在实景卡底部(卡是深色,白字);拍照中排在快门上方 */
-.pc:not(.pc--inline) .pc__box { top: auto; bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx); left: 20rpx; right: 20rpx; padding: 0 56rpx; z-index: 5; text-align: center; color: #fff; } /* ds-ok 深色实景卡上的白字 */
-.pc:not(.pc--inline):not(.pc--passed) .pc__box { bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx); }
-.pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries { color: #fff; text-align: center; } /* ds-ok 同上 */
-.pc:not(.pc--inline).pc--card .pc__pop { display: none; }
-.pc:not(.pc--inline).pc--card .pc__box { top: auto; height: 62vh; box-sizing: border-box; padding: 48rpx 56rpx 64rpx; border-radius: 72rpx; background: #101012; justify-content: flex-end; } /* ds-ok 藏品卡结果落在同一张深色卡里 */
+.pc.pc--full .pc__box { top: auto; bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx); left: 20rpx; right: 20rpx; padding: 0 56rpx; z-index: 5; text-align: center; color: #fff; } /* ds-ok 深色实景卡上的白字 */
+.pc.pc--full.pc--np .pc__box { bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx); }
+.pc.pc--full .pc__verdict, .pc.pc--full .pc__tries { color: #fff; text-align: center; } .pc.pc--full .pc__verdict.pc__verdict--no { color: var(--cy-color-status-danger); } /* ds-ok 同上 */
+.pc.pc--full.pc--card .pc__pop { display: none; }
+.pc.pc--full.pc--card .pc__box { top: auto; height: 62vh; box-sizing: border-box; padding: 48rpx 56rpx 64rpx; border-radius: 72rpx; background: #101012; justify-content: flex-end; } /* ds-ok 藏品卡结果落在同一张深色卡里 */
 
 /* 1219 R6 BUG-15:整屏取景的「不拍照，继续」常驻在快门栏上方(同识物卡 .oc__skip);太暗那一句(同 .oc__dark)在它上面 */
 .pc__skip { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx); z-index: 5;

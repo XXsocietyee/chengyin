@@ -126,7 +126,8 @@ Component({
       else done();
     },
   },
-  lifetimes: { detached() { this._clear(); gkResult.clearTimers(this); } },
+  /* Skyline(this.renderer):根节点挂 rd--sky,牌面阴影 / 背景糊换成 Skyline 认的单层写法(index.wxss 末尾);WebView 不挂 */
+  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: true }); }, detached() { this._clear(); gkResult.clearTimers(this); } },
   methods: {
 
     _clear() {
