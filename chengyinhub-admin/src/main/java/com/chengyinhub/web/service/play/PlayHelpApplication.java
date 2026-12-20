@@ -55,6 +55,9 @@ import java.util.Set;
 @Service
 public class PlayHelpApplication {
 
+    /** 跳过推进路线时的服务端动作号前缀(请求号最多 64 位,合计不超过路线动作号上限 96)。 */
+    static final String HELP_SKIP_ROUTE_ACTION_PREFIX = "help-skip:";
+
     static final String ACTION_HELP = "HELP";
     static final String ACTION_SKIP = "SKIP";
 
@@ -489,12 +492,17 @@ public class PlayHelpApplication {
         Map<String, Object> sessionView = advancedGameRuntimeService.skip(resolved.memberId,
                 resolved.session.getActivityId(), resolved.session.getTopicId(), resolved.nodeId, requestId.trim());
         PlayOriginalRun originalRun = new PlayOriginalRun(resolved.session, resolved.session.getId(), null, null);
+        // P1(2026-12-19 9913401 局 83):原局(旅程/分支)推进必须带路线动作号与期望版本,原来这里传 null,
+        // 路线协调器拒「缺少 routeActionId 或 expectedRouteVersion」,控制器又把它吞成「帮助规则暂不可用」——
+        // 旅程局里的每一站都跳不过去。跳过是服务端发起的推进:动作号由请求号派生(同号重发按路线动作回放),
+        // 期望版本取本次读到的原局版本(推进时在行锁下再比一次,被并发改过就照常回冲突)。
+        String routeActionId = HELP_SKIP_ROUTE_ACTION_PREFIX + requestId.trim();
         Map<String, Object> progress = playNodeCompletionApplication.advanceProgress(
                 resolved.memberId, resolved.node, resolved.session.getActivityId(), null,
                 com.chengyinhub.business.util.PuzzleScorePolicy.skippedScore(),
                 com.chengyinhub.business.util.PuzzleScorePolicy.COMPLETION_SKIPPED,
                 com.chengyinhub.common.constant.RewardPolicy.XP_BADGE_ONLY,
-                null, null, null, null, originalRun);
+                routeActionId, resolved.session.getVersion(), null, null, originalRun);
         Map<String, Object> result = new java.util.LinkedHashMap<>();
         result.put("skipped", true);
         result.put("score", com.chengyinhub.business.util.PuzzleScorePolicy.skippedScore());
