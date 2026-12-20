@@ -11,6 +11,7 @@ const HEADING_STEP = 4;                 // 朝向变化小于这个角度不 set
 
 const { chinaParts } = require('../../../utils/datetime.js');
 const PF = require('./perf-flags.js');   // radar / hud 构建期开关
+const compassRef = require('../../playkit/utils/compass-ref.js');   // 真机 1219 R4:和罗盘玩法卡共用开关,谁关都不掐另一个
 function bearing(from, to) {
   const r = Math.PI / 180, y = Math.sin((to.lng - from.lng) * r) * Math.cos(to.lat * r);
   const x = Math.cos(from.lat * r) * Math.sin(to.lat * r) - Math.sin(from.lat * r) * Math.cos(to.lat * r) * Math.cos((to.lng - from.lng) * r);
@@ -78,11 +79,12 @@ function methods(req) {
         this.setData({ navHeading: dir, navRim: rimPointer(this.data.fmPlayer, this.data.nextNode, dir) });
       };
       wx.onCompassChange(this._headingCb);
-      try { wx.startCompass({ fail: () => {} }); } catch (e) {}
+      try { compassRef.start(wx); } catch (e) {}
     },
     _stopHeading() {
       if (!this._headingCb) return;
-      try { wx.offCompassChange && wx.offCompassChange(this._headingCb); wx.stopCompass({ fail: () => {} }); } catch (e) {}
+      try { wx.offCompassChange && wx.offCompassChange(this._headingCb); } catch (e) {}
+      compassRef.stop(wx);
       this._headingCb = null;
     },
     _refreshNavRim() {
