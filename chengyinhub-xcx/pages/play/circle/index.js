@@ -378,15 +378,6 @@ Page({
     this.setData({ ['answerDrafts.' + stage]: e.detail.value })
   },
 
-  toggleKeyword(e) {
-    const stage = e.currentTarget.dataset.stage
-    const value = e.currentTarget.dataset.value
-    const current = String(this.data.answerDrafts[stage] || '').split(',').filter(Boolean)
-    const index = current.indexOf(value)
-    if (index >= 0) current.splice(index, 1)
-    else if (current.length < 4) current.push(value)
-    this.setData({ ['answerDrafts.' + stage]: current.join(',') })
-  },
 
   chooseAnswer(e) {
     const stage = e.currentTarget.dataset.stage

@@ -304,13 +304,6 @@ function lookupChapterCopy(chapter, chapterIndex, topicId) {
   return hit ? { name: hit.name, description: hit.description, topicId: tid } : null;
 }
 
-function applyChapterCopy(chapter, chapterIndex, topicId) {
-  const copy = lookupChapterCopy(chapter, chapterIndex, topicId);
-  if (!copy) return chapter;
-  chapter.name = copy.name;
-  chapter.description = copy.description;
-  return chapter;
-}
 
 module.exports = {
   VOICE_PROFILES,
@@ -320,5 +313,4 @@ module.exports = {
   TOPICS_COVERED,
   lookupTopicIntro,
   lookupChapterCopy,
-  applyChapterCopy,
 };

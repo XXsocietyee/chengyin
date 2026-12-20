@@ -136,18 +136,6 @@ Page({
     this.setData({ team, members: [], joined: false, leader: false, joinModeSaving: false,
       board: null, boardRanks: [], rankingState: '', invitePh: 0, inviteCopied: false });
   },
-  _writeCurrent(context) {
-    if (this._hidden || this._disposed || context.teamId !== this.teamId) return false;
-    if (!sameReader(app, context.reader)) {
-      if (this._readContext && (this._readContext.reader.id !== context.reader.id
-          || this._readContext.reader.token !== context.reader.token)) return false;
-      this._resetReads();
-      this._clearMembership();
-      this.setData({ team: null });
-      return false;
-    }
-    return true;
-  },
   _readCurrent(context) {
     if (this._hidden || this._disposed || context.epoch !== this._readEpoch
         || context.teamId !== this.teamId) return false;

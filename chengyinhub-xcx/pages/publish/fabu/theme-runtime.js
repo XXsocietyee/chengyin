@@ -427,7 +427,6 @@ const methods = {
       .concat(allowances.map(a => ({ label: '额外节点 · 与「' + a.members.join('、') + '」共用（' + scope + '共一次）', value: a.slot })));
     return { storyNodeRoles: roles, storyRoleOptions: options };
   },
-  _storyNodeRoles(c) { return this._storyRolePatch(c).storyNodeRoles; },
   onStoryNodeRole(e) {
     const nodeId = Number(e.currentTarget.dataset.nodeid), option = this.data.storyRoleOptions[Number(e.detail.value)];
     const index = (this.data.formData.chapters || []).findIndex(ch => (ch.nodes || []).some(node => Number(node.id) === nodeId));
