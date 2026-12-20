@@ -2059,9 +2059,14 @@ class ProfileTest(unittest.TestCase):
             root=pathlib.Path(d)
             for name in ['mvn','java','mysql','redis-server','redis-cli','python3','rg']:
                 p=root/name;p.write_text('#!/bin/sh\necho HEAVY >&2\nexit 97\n');p.chmod(0o700)
-            for system,settings,expected in [('Linux',valid,0),('Darwin',valid,2),('Linux',dict(valid,RUNNER_ENVIRONMENT='self-hosted'),2),('Linux',dict(valid,CHENGYIN_VPS_TEST_RUN='1'),2),('Linux',dict(valid,GITHUB_REPOSITORY='other/repo'),2),('Linux',dict(valid,CHENGYIN_HTTP_E2E_TESTS='OtherTest'),2)]:
+            studio=dict(valid,HTTP_SCOPE='studio-login',GITHUB_EVENT_NAME='workflow_dispatch',CHENGYIN_HTTP_E2E_TESTS=STUDIO_SUITE)
+            for system,settings,expected in [('Linux',studio,0),
+                                             ('Linux',dict(studio,HTTP_SCOPE='all-three'),2),
+                                             ('Linux',dict(studio,GITHUB_EVENT_NAME='push'),2),
+                                             ('Linux',dict(studio,CHENGYIN_HTTP_E2E_TESTS='GenericGameplayHttpE2eIT'),2),
+                                             ('Linux',valid,0),('Darwin',valid,2),('Linux',dict(valid,RUNNER_ENVIRONMENT='self-hosted'),2),('Linux',dict(valid,CHENGYIN_VPS_TEST_RUN='1'),2),('Linux',dict(valid,GITHUB_REPOSITORY='other/repo'),2),('Linux',dict(valid,CHENGYIN_HTTP_E2E_TESTS='OtherTest'),2)]:
                 p=root/'uname';p.write_text('#!/bin/sh\necho '+system+'\n');p.chmod(0o700)
-                env={k:v for k,v in os.environ.items() if not k.startswith(('CHENGYIN_','GITHUB_','RUNNER_'))};env.update(settings,PATH=str(root)+':/usr/bin:/bin')
+                env={k:v for k,v in os.environ.items() if k != 'HTTP_SCOPE' and not k.startswith(('CHENGYIN_','GITHUB_','RUNNER_'))};env.update(settings,PATH=str(root)+':/usr/bin:/bin')
                 result=subprocess.run(['/bin/bash',str(TOOLS/'generic-gameplay-http-e2e.sh'),'--check-profile'],env=env,text=True,capture_output=True,timeout=5)
                 self.assertEqual(expected,result.returncode,result.stderr);self.assertNotIn('HEAVY',result.stderr)
 
