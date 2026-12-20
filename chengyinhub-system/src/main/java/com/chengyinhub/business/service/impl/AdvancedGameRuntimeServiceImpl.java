@@ -2798,11 +2798,13 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启留言");
         ObjectNode node = state.with("note");
         String content = text(payload, "text");
-        if (node.path("done").asBoolean(false)) {
-            // P2(2026-12-19):新开的一局(重玩 / 第二张票)开局时已把本人在这一站留过的那句接过来(adopted),
-            // 客户端再交一次留言 = 幂等成功,本局照常走完;同一局同一句重发同理。不再插一行,也不再发 xp。
-            // 只有本局已经留下、又想换一句不同的话才拒。
-            if (node.path("adopted").asBoolean(false) || content.equals(node.path("text").asText(""))) return;
+        // P2(2026-12-19):「已留下」按人 + 站记,不按局 —— 上一局留过的人在新的一局(重玩 / 第二张票)
+        // 开局就被记成 done(adopted),以前任何一句都回 400「这一句已经留下了」。
+        // 现在:接过来的(adopted)本局可以再留一句,走同样的校验后覆盖本人那一行(下面 replaceOwnNote);
+        // 本局自己已经留下的,同一句重发幂等成功,换一句才拒。
+        boolean replacingEarlierRun = node.path("done").asBoolean(false) && node.path("adopted").asBoolean(false);
+        if (node.path("done").asBoolean(false) && !replacingEarlierRun) {
+            if (content.equals(node.path("text").asText(""))) return;
             throw new IllegalStateException("这一句已经留下了");
         }
         int maxLength = cfg.path("maxLength").asInt(40);
@@ -2832,16 +2834,24 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         note.setContent(content);
         note.setDelFlag(0);
         note.setCreateTime(clock.now());
-        try {
-            if (playNoteMapper.insert(note) != 1) throw new IllegalStateException("留言保存失败");
-        } catch (DuplicateKeyException alreadyLeft) {
-            // uk_member_node 撞了 = 这一站这个人已经留过(上一局留下的)。play_note 一人一站只留一句,
-            // 投影也已把那句当作「我的」显示为已留 —— 本局按「已留下」完成,不能把玩家卡在这一站。
-            PlayNote existing = ownNote(session.getNodeId(), memberId);
-            node.put("text", existing == null ? content : existing.getContent());
+        boolean earlierRunLine = replacingEarlierRun;
+        if (!earlierRunLine) {
+            try {
+                if (playNoteMapper.insert(note) != 1) throw new IllegalStateException("留言保存失败");
+            } catch (DuplicateKeyException alreadyLeft) {
+                // uk_member_node 撞了 = 这一站这个人已经留过(上一局留下的,或开局时没接到)—— 同样按覆盖处理。
+                earlierRunLine = true;
+            }
+        }
+        if (earlierRunLine) {
+            // play_note 一人一站一行:新的一局留的这句覆盖本人原来那句;本局照常完成。
+            // 这一站的 xp 上一局已经发过,覆盖不再发,免得重开刷分。
+            if (playNoteMapper.replaceOwnNote(note) != 1) throw new IllegalStateException("留言保存失败");
+            node.put("text", content);
             node.put("at", clock.now().getTime());
             node.put("done", true);
-            node.put("adopted", true);
+            node.put("adopted", false);
+            node.put("replaced", true);
             return;
         }
         node.put("text", content);

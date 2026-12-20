@@ -723,13 +723,16 @@ class AdvancedGameRuntimeServiceImplTest {
     void noteLeftInAnEarlierRunIsAdoptedOnSubmit() throws Exception {
         com.chengyinhub.business.mapper.PlayNoteMapper notes = noteMapper();
         when(notes.insert(any())).thenThrow(new DuplicateKeyException("uk_member_node"));
+        when(notes.replaceOwnNote(any())).thenReturn(1);
         when(notes.selectRecentByNode(eq(NODE_ID), anyInt())).thenReturn(List.of(ownNote()));
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
         com.fasterxml.jackson.databind.node.ObjectNode state = json.createObjectNode();
         ReflectionTestUtils.invokeMethod(service, "submitNote", json.readTree(NOTE_ONLY), state, Map.of("text", "换一句"),
                 runningSession(NOTE_ONLY, "{}"), MEMBER_ID);
         assertTrue(state.path("note").path("done").asBoolean());
-        assertEquals("一路平安", state.path("note").path("text").asText(), "记的是本人原来那句");
+        // 2026-12-19 更正:上一局留过的人这一局再留,新的一句覆盖本人那一行(一人一站一行),不再卡住也不丢这一句
+        assertEquals("换一句", state.path("note").path("text").asText(), "记的是这一局的新一句");
+        verify(notes).replaceOwnNote(any());
     }
 
     /** 已卡住的旧局:到站收尾时发现本人已留过,直接按已留下收尾并写回状态。 */
