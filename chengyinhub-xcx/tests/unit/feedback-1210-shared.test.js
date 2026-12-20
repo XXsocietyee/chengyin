@@ -161,7 +161,7 @@ test('结果行入场 = 原型 gkIn(.4s ease、12px 上移、6px 糊),复用 pk-
   assert.match(css, /\.st__rcpt--fade \{ opacity: 0; \}/);
 });
 
-test('判错那行:任何同时挂 pk-in 与 gres--fade 的结果行,都被 .gres.pk-in 的 backwards 覆盖、或淡出类摘掉动画(否则淡出被末帧压住)', () => {
+test('判错那行:任何同时挂 pk-in 与 gres--fade 的结果行,都被 .gres.pk-in 的 backwards 覆盖(否则淡出被末帧压住)', () => {
   const dir = path.join(ROOT, 'pages/playkit/components');
   const bad = [];
   for (const k of fs.readdirSync(dir)) {
@@ -177,9 +177,7 @@ test('判错那行:任何同时挂 pk-in 与 gres--fade 的结果行,都被 .gre
       const css = fs.existsSync(path.join(dir, k, 'index.wxss')) ? fs.readFileSync(path.join(dir, k, 'index.wxss'), 'utf8') : '';
       const own = (c.match(/[a-z][\w-]*__[\w-]+/g) || []).filter((n) => !/--/.test(n));
       const ok = own.some((n) => new RegExp('\\.' + n + '(\\.pk-in)?[^{]*\\{[^}]*animation-fill-mode: backwards').test(css));
-      // 或者:淡出类自己摘掉动画(Skyline 的 fill 一律按 forwards,backwards 在那边不起作用;cloud-8 reaction / stopwatch 走这条)
-      const kills = (c.match(/[a-z][\w-]*--fade\b/g) || []).some((n) => new RegExp('\\.' + n + '\\s*\\{[^}]*animation: none').test(css));
-      if (!ok && !kills) bad.push(k + ': ' + c.trim());
+      if (!ok) bad.push(k + ': ' + c.trim());
     }
   }
   assert.deepEqual(bad, [], '这些节点淡不掉:' + bad.join(' | '));

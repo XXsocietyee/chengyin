@@ -55,10 +55,12 @@ test('pop-cam-1210:两个组件的取景卡顶边一样高(胶囊底 + 8px 之�
   [PC, OC].forEach((f) => { const js = read(f + '.js'); assert.match(js, /menu\.bottom \+ 8\)/); assert.match(js, /statusBarHeight \+ 52\)/); });
 });
 
-test('pop-cam-1210:胶囊、标题、✕ 的位置照原型(四角括号已撤)', () => {
+test('pop-cam-1210:四角括号、胶囊、标题、✕ 的位置照原型', () => {
   KITS.forEach((k) => {
-    // 四角括号:模板不再画(业主 12-11),八段渐变又是 Skyline 不支持的多张背景图 —— 样式一并删掉,不留死规则
-    assert.ok(!k.css.includes(k.c), k.name + ' 不再留 ' + k.c);
+    const c = rule(k.css, k.c);
+    assert.deepStrictEqual([decl(c, 'left'), decl(c, 'right'), decl(c, 'top'), decl(c, 'bottom')], ['12%', '12%', '22%', '18%'], k.name + ' 括号 inset 22% 12% 18%');
+    assert.ok(/\/ 42rpx 4rpx no-repeat/.test(c) && /\/ 4rpx 42rpx no-repeat/.test(c), k.name + ' 括号臂 22×2px');
+    assert.strictEqual((c.match(/no-repeat/g) || []).length, 8, k.name + ' 四个角各两段');
     const tag = rule(k.css, k.tag);
     near(decl(tag, 'bottom'), 16, k.name + ' 胶囊离卡底');
     assert.strictEqual(decl(tag, 'left'), '50%');
@@ -92,7 +94,7 @@ test('pop-cam-1210:底栏 —— 左右 22px、离底 28px + 安全区、行高 
     assert.strictEqual(decl(lnk, 'text-decoration'), 'underline', k.name + ' 文字链下划线');
     assert.ok(px(decl(lnk, 'min-height')) >= 44, k.name + ' 文字链热区 ≥ 44px(门禁要 88rpx)');
   });
-  assert.match(KITS[0].css, /\.pc\.pc--full \.pc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
+  assert.match(KITS[0].css, /\.pc:not\(\.pc--inline\) \.pc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
   assert.match(KITS[1].css, /\.oc__bar--cam \.oc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
 });
 

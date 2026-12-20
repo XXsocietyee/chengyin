@@ -10,11 +10,11 @@
     <view class="gk__t">{{question}}</view>
 
     <view class="opts {{gkAns}}" wx:if="{{!(closed && !myOptionKey) && !skipped}}">
-      <view class="opt {{item.cls}} pd__o{{index}}" wx:for="{{cards}}" wx:key="key" data-i="{{index}}" bindtap="onPick"
+      <view class="opt {{item.cls}}" wx:for="{{cards}}" wx:key="key" data-i="{{index}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.label}}" aria-selected="{{item.sel}}"
             hover-class="opt--press" hover-stay-time="60">
         <view class="opt__i {{popI === index ? 'pd__i--pop' : ''}}" aria-hidden="true"></view>
-        <view class="pd__l"><text>{{item.label}}<text class="pd__m" wx:if="{{item.meta}}">{{item.meta}}</text></text></view>
+        <view class="pd__l">{{item.label}}<text class="pd__m" wx:if="{{item.meta}}">{{item.meta}}</text></view>
       </view>
     </view>
 

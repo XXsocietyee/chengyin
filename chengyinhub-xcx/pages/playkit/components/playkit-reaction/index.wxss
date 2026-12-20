@@ -11,7 +11,7 @@
   left: 0; right: 0; top: 0; bottom: 0;
   display: flex;
   flex-direction: column-reverse;
-  overflow: var(--pk-col-overflow, auto);
+  overflow-y: var(--pk-col-overflow, auto);
 }
 .rk {
   flex: 1 0 auto;
@@ -28,7 +28,7 @@
   font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .96rpx;                           /* 原型 .5px @12.5px */
+  letter-spacing: .04em;                           /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
   margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
 }
@@ -36,7 +36,7 @@
   font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.22rpx;                         /* 原型 -.11px @22px */
+  letter-spacing: -.005em;                         /* 原型 -.11px @22px */
   padding: 0 58rpx 35rpx 0;                        /* ds-ok 原型 0 30px 18px 0 */
   margin-bottom: auto;
 }
@@ -49,8 +49,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 12rpx;                                      /* Skyline 不认 em(skyline/wxss.html),丢掉下一条后用这条;原型「184 毫秒」中间一个空格 ≈ 6px */
-  gap: .27em;                                      /* WebView 仍按 em(继承字号随宿主),逐像素不变 */
+  gap: 0.27em;                                     /* 原型「184 毫秒」中间是一个空格 */
   background: #8E2B26;                             /* ds-ok 原型 .rx:not(.go) */
   color: #FFFFFF;                                  /* ds-ok 原型 .rx */
   font-weight: 700;
@@ -76,7 +75,7 @@
   margin-top: 31rpx;                               /* ds-ok 原型 .gres 16px */
   transition: opacity .45s ease;
 }
-.rk__res--fade { opacity: 0; animation: none; }   /* Skyline 的填充一律按 forwards(skyline/wxss.html),pk-in 末帧会压住淡出:淡出时摘掉动画;WebView 动画早已走完,等价 */
+.rk__res--fade { opacity: 0; }
 .rk__res-m { margin: 8rpx 0 19rpx; }               /* ds-ok 原型 .gmark--d 4px 0 10px */
 .rx__s {
   max-width: 577rpx;                               /* ds-ok 原型 300px */
@@ -109,4 +108,4 @@
 
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
-.rk__res.pk-in { animation-duration: .4s; animation-timing-function: ease; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+.rk__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

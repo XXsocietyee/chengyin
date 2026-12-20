@@ -68,18 +68,13 @@ function ruleBody(css, sel) {
 /* ---------- 结果行入场 + 淡出(原型 .gres animation:gkIn .4s;.gres.fade opacity 0 / .45s) ---------- */
 const WRAPS = [['steps', 'sp'], ['reaction', 'rk'], ['ballshake', 'bl'], ['quiethold', 'qt'], ['shout', 'sh'], ['countdown', 'oc'], ['stopwatch', 'sw'], ['typein', 'ti']];
 
-const SKY_NOFILL = ['steps', 'reaction', 'quiethold', 'shout', 'stopwatch', 'typein'];
-
 test('自定的结果行:入场是原型 gkIn(.4s ease、上浮 12px、blur 6px),fill 只到 backwards —— 不压住同一节点上的淡出', () => {
   for (const [k, c] of WRAPS) {
     const css = read(KIT + 'playkit-' + k + '/index.wxss');
     const body = ruleBody(css, '.' + c + '__res.pk-in');
     assert.match(body, /animation-duration: \.4s;/, k);
     assert.match(body, /animation-timing-function: ease;/, k);
-    /* Skyline 的 animation-fill-mode 一律按 forwards(skyline/wxss.html):这几个不再写 backwards(pk-in 末帧 = 基础态);
-       淡出在外层 __fade(quiethold / shout / typein),或 __res--fade 同时摘掉动画(reaction / stopwatch),steps 只有判对不淡出 */
-    if (SKY_NOFILL.includes(k)) assert.doesNotMatch(body, /animation-fill-mode/, k);
-    else assert.match(body, /animation-fill-mode: backwards;/, k);
+    assert.match(body, /animation-fill-mode: backwards;/, k);
     assert.match(body, /--pk-in-y: 23rpx;/, k);
     assert.match(body, /--pk-in-f: blur\(6px\);/, k);
     assert.doesNotMatch(body, /animation-name|animation:/, k + ':不改动画名,减弱动态的 .pk--reduced .pk-in { animation: none } 照样关得掉');
@@ -98,7 +93,6 @@ test('抢跑「太早了」/ 没停准「差了 X 秒」:淡出类与 pk-in 在�
     assert.match(wxml, new RegExp('class="' + c + '__res pk-in \\{\\{gres\\.fade \\? \'' + c + '__res--fade\' : \'\'\\}\\}"'), k);
     const css = read(KIT + 'playkit-' + k + '/index.wxss');
     assert.match(ruleBody(css, '.' + c + '__res--fade'), /opacity: 0;/, k);
-    assert.match(ruleBody(css, '.' + c + '__res--fade'), /animation: none;/, k + ':淡出时摘掉 pk-in,Skyline 的 forwards 末帧不再压住 opacity');
     assert.match(ruleBody(css, '.' + c + '__res'), /transition: opacity \.45s ease;/, k);
   }
 });

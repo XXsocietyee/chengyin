@@ -11,7 +11,7 @@
 感官接口 ............ ok
 语言模块 ............ {{passed ? 'ok' : '等待输入'}}</text>
       <view class="terminal__prompt">> 请输入：{{target}}</view>
-      <view class="terminal__input" aria-live="polite"><text><text class="{{mistyped ? 'terminal__bad' : ''}}" space="nbsp">{{typed}}</text><text class="terminal__cursor"></text><text class="terminal__ghost" space="nbsp">{{ghost}}</text></text></view>
+      <view class="terminal__input" aria-live="polite"><text class="{{mistyped ? 'terminal__bad' : ''}}" space="nbsp">{{typed}}</text><text class="terminal__cursor"></text><text class="terminal__ghost" space="nbsp">{{ghost}}</text></view>
       <view class="terminal__message">{{passed ? '输入完成 · 正在启动' : phase === 'arming' ? '正在连接…' : submitting ? '正在确认…' : mistyped ? '输入有误，可退格修改' : attempts > 0 ? '重新输入' : '按下第一个字母开始计时'}}</view>
     </view>
     <view class="terminal__keyboard pe pe--up" aria-label="键盘">

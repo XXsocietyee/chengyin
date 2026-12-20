@@ -350,8 +350,6 @@ Component({
     },
   },
   lifetimes: {
-    /* Skyline(this.renderer):根节点挂 qa--sky,换掉 Skyline 画不了的装饰(index.wxss「Skyline」那段);WebView 不挂 */
-    attached() { if (this.renderer === 'skyline') this.setData({ sky: true }); },
     /* 挂上之后再对一次:选项题打开着、组件里一条选项都没排出来、可属性里明明有 → 用属性重排一遍(重触发上面的观察器) */
     ready() {
       const rows = optionRows(this.data.options);

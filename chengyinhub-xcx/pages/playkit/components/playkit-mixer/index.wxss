@@ -4,7 +4,7 @@
 /* cy-playkit-mixer · 调音台(原型 games.css .mx / .mx__t / .mx__t i::after;gameskin 着色) */
 .mx__acts { margin-top: 7rpx; } /* ds-ok 原型 题目下距 14px 与 .acts 上距 18px 折叠成 18px;这里是 flex 列不折叠,27 + 7 */
 /* 播放 / 停止:边框三角和实心方块,不用字符 */
-.mx__mark { width: 0; height: 0; margin-right: 12rpx; border-style: solid; border-width: 11rpx 0 11rpx 18rpx; border-color: transparent transparent transparent var(--gk-ink); } /* ds-ok 字形三角;Skyline 不认 currentColor(skyline/wxss.html),写成按钮自己的字色 --gk-ink */
+.mx__mark { width: 0; height: 0; margin-right: 12rpx; border-style: solid; border-width: 11rpx 0 11rpx 18rpx; border-color: transparent transparent transparent currentColor; } /* ds-ok 字形三角 */
 .mx {
   display: flex;
   flex-wrap: wrap;
@@ -45,7 +45,7 @@
 .mx__l { font-size: var(--cy-type-label); font-weight: 500; line-height: 1; }
 /* 1219 R6 BUG-20:静音键(调音台通行的 M):平时描边,指认的那一轨填满 */
 .mx__fz { align-self: stretch; display: flex; justify-content: center; }   /* 推子的按压区 = 整列宽,不只 8px 的槽 */
-.mx__m { width: 88rpx; height: 64rpx; line-height: 64rpx; border-radius: 10rpx; text-align: center; font-size: var(--cy-type-label); font-weight: 700; color: var(--gk-ink); box-shadow: inset 0 0 0 2rpx var(--gk-ink); } /* ds-ok 同推钮圆角档 */
+.mx__m { width: 88rpx; height: 64rpx; line-height: 64rpx; border-radius: 10rpx; text-align: center; font-size: var(--cy-type-label); font-weight: 700; color: var(--gk-ink); box-shadow: inset 0 0 0 2rpx currentColor; } /* ds-ok 同推钮圆角档 */
 .mx__m.is-on { background: var(--gk-hi); color: var(--gk-on); box-shadow: none; }
 /* 对:内圈 2px 绿;错:变淡(原型 .mx__t.yes / .no) */
 .mx__t.yes { box-shadow: inset 0 0 0 4rpx var(--gk-mark-ok); }   /* 原型 #34C759(--gk-mark-ok) */
