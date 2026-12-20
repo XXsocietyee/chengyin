@@ -66,7 +66,7 @@
   box-shadow: inset 0 0 0 2rpx rgba(0, 0, 0, .10), 0 16rpx 40rpx rgba(0, 0, 0, .14);
 }
 /* 2026-09-24 用户走查:半透明的白实底在黑底上是一块发闷的灰,像坏了 —— 未激活改成描边胶囊、字跟皮肤的次要色 */
-.g-btn--disabled { background: transparent; color: var(--sub); box-shadow: inset 0 0 0 2rpx currentColor; }
+.g-btn--disabled { background: transparent; color: var(--sub); box-shadow: inset 0 0 0 2rpx var(--sub); }
 .g-btn--press { opacity: .88; }
 
 /* 玩法内容区:整屏那一列。
