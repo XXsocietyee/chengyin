@@ -67,7 +67,9 @@ Component({
   lifetimes: {
     attached() {
       const cls = this.data.inline ? gkLookClass(lookClassOfHost(this)) : '';
-      if (cls !== this.data.gkLook) this.setData({ gkLook: cls });
+      /* Skyline(this.renderer):外观卡多挂 mc--sky,换掉 Skyline 画不了的装饰(index.wxss 末尾);WebView 不挂 */
+      const v = cls && this.renderer === 'skyline' ? cls + ' mc--sky' : cls;
+      if (v !== this.data.gkLook) this.setData({ gkLook: v });
     },
   },
   observers: {

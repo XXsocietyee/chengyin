@@ -11,7 +11,7 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
-  overflow-y: var(--pk-col-overflow, auto);
+  overflow: var(--pk-col-overflow, auto);
   color: var(--gk-ink, var(--ink));
   text-align: left;
 }
@@ -23,7 +23,7 @@
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;
+  letter-spacing: .96rpx;
   color: var(--gk-mute, var(--sub));
   margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
@@ -35,7 +35,7 @@
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;
+  letter-spacing: -.18rpx;
   color: var(--gk-ink, var(--ink));
   margin-bottom: var(--gkb-tmb, auto);
   padding-bottom: var(--gkb-tpb, 35rpx);  /* ds-ok 原型 18px */
@@ -49,7 +49,7 @@
   overflow: hidden;
   background: var(--gk-tile, var(--soft));
   -webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);   /* ds-ok 原型 5px / 3px 分段 */
-  mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);           /* ds-ok 同上 */
+  mask-image: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);     /* ds-ok 同上;Skyline 只认 mask-image 展开属性(skyline/wxss.html) */
 }
 .sh__lvl-i {
   width: 100%;
@@ -173,4 +173,4 @@
 
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
-.sh__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+.sh__res.pk-in { animation-duration: .4s; animation-timing-function: ease; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

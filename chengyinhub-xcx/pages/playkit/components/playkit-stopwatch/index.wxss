@@ -11,7 +11,7 @@
   left: 0; right: 0; top: 0; bottom: 0;
   display: flex;
   flex-direction: column-reverse;
-  overflow-y: var(--pk-col-overflow, auto);
+  overflow: var(--pk-col-overflow, auto);
 }
 .sw {
   flex: 1 0 auto;
@@ -28,7 +28,7 @@
   font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;                           /* 原型 .5px @12.5px */
+  letter-spacing: .96rpx;                           /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
   margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
 }
@@ -36,7 +36,7 @@
   font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px */
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;                         /* 原型 -.11px @22px */
+  letter-spacing: -.22rpx;                         /* 原型 -.11px @22px */
   padding: 0 58rpx 35rpx 0;                        /* ds-ok 原型 0 30px 18px 0 */
   margin-bottom: auto;
 }
@@ -46,11 +46,9 @@
   position: relative;
   flex: none;
   margin: 19rpx 0 50rpx;                           /* ds-ok 原型 10px 0 26px */
-  font-family: var(--gk-num-font, inherit);        /* AUDIT-SYSTEM:原型 .swt 随外观字体,只有末世 / 城市等宽(games.css:173、gameskin.css:157/174) */
   font-size: var(--cy-play-display-2xl);          /* 原型 72px */
   font-weight: 800;
   line-height: 1.1;
-  letter-spacing: -.03em;                          /* 原型 -2.16px @72px */
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -103,7 +101,7 @@
   font-size: var(--cy-type-body);                  /* 原型 .gres__t 14.5px */
   transition: opacity .45s ease;
 }
-.sw__res--fade { opacity: 0; }
+.sw__res--fade { opacity: 0; animation: none; }   /* 同 reaction:Skyline 填充一律 forwards,淡出时摘掉 pk-in */
 .sw__res-m { margin: 8rpx 0 19rpx; }               /* ds-ok 原型 .gmark--d 4px 0 10px */
 .sw__res-t {
   max-width: 577rpx;                               /* ds-ok 原型 300px */
@@ -134,7 +132,7 @@
 .sw__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s ease-out), opacity .2s ease; }
 .sw--rm .sw__res, .sw--rm .sw__go, .sw--rm .sw__go--press { transition: none; transform: none; }
 
-.swt { font-family: var(--gk-num-font, inherit); letter-spacing: var(--gk-num-ls, -.03em); } /* 原型末世 / 城市的读数用等宽字 */
+.swt { font-family: var(--gk-num-font, inherit); letter-spacing: var(--gk-num-ls, -3.96rpx); } /* 原型末世 / 城市的读数用等宽字;字距兜底 = 原型 -2.16px @72px(-.03em,Skyline 不认 em 换成 rpx);上面 .swt 里同名两条被这条覆盖,已删 */
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
-.sw__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+.sw__res.pk-in { animation-duration: .4s; animation-timing-function: ease; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */

@@ -20,9 +20,7 @@
 .so__label {
   flex: 1;
   min-width: 0;
-  font-size: var(--cy-type-body);
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical; }
+  font-size: var(--cy-type-body); }   /* 原两行截断两条已删:下面 .so__label 是 display:block / overflow:visible,从未生效;Skyline 也不认 -webkit-line-clamp */
 /* ↑ / ↓ 换位按钮(原型 .srt__b):两个 88rpx(44px)圆钮,够得着、读屏能点;首行的 ↑ 与末行的 ↓ 置灰 */
 .so__btns { flex: none; display: flex; }
 .so__mv { display: flex; align-items: center; justify-content: center; }   /* ds-ok 暗台面上抬一级 */
@@ -38,7 +36,7 @@
  * 卡题 18px/700;行 ≥56px、内距 6/6/6/14、圆角 14px、控件底;左边序号 15px/800 高亮色、20px 宽;字 14.5px/500;
  * 右边 ↑ / ↓ 两颗 44px 方钮(卡面底、圆角 10px),行距 8px;「确认顺序」是高亮胶囊。 */
 .so { color: var(--gk-ink); }
-.so__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t 30px */
+.so__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.18rpx; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t 30px */
 .so__list { margin-top: 27rpx; display: flex; flex-direction: column; gap: 15rpx; } /* ds-ok 原型 14px / 8px */
 .so__row { height: auto; min-height: 108rpx; margin-bottom: 0; padding: 12rpx 12rpx 12rpx 27rpx; gap: 23rpx; border-radius: 27rpx; background: var(--gk-tile); } /* ds-ok 原型 56px / 6 6 6 14 / 12px / 14px */
 .so__no { width: 38rpx; font-style: normal; font-weight: 800; line-height: 1; color: var(--gk-hi); } /* ds-ok 原型 20px / 行高 1 */

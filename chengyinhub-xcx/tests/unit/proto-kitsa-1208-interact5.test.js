@@ -58,7 +58,8 @@ test('预测:押定之后选项不变淡、「就选它」不撤;选项逐行入
   assert.match(wxml, /aria-disabled="\{\{picked < 0 \|\| committed\}\}"/);
   assert.match(css, /\.pd--pre \.opt \{ opacity: 0; transform: translateY\(31rpx\) scale\(\.97\); transition: none; \}/);
   assert.match(css, /\.pd--in \.opt \{ transition: opacity \.5s cubic-bezier\(\.22, 1\.2, \.36, 1\), transform \.5s cubic-bezier\(\.22, 1\.2, \.36, 1\); \}/);
-  assert.match(css, /\.pd--in \.opt:nth-child\(2\) \{ transition-delay: \.05s; \}/);
+  assert.match(css, /\.pd--in \.opt\.pd__o1 \{ transition-delay: \.05s; \}/);   // Skyline:按序号类,不用 :nth-child
+  assert.match(wxml, /class="opt \{\{item\.cls\}\} pd__o\{\{index\}\}"/);
   assert.match(css, /\.pd \.pd__i--pop \{ transform: scale\(\.6\); transition: none; \}/);
   assert.doesNotMatch(css, /@keyframes/);
 
