@@ -7349,7 +7349,7 @@ Page({
     this._panelBgm = true;
     this._syncStationBgm(music);
   },
-  onAdvancedClose() {
+  onAdvancedClose() { const ag = this.data.advancedPlay.show && this.data.advancedPlay.node && Number(this.data.advancedPlay.node.nodeId) !== this._themeChallengeNodeId && !this.data.isPreview && this._advancedGameComponent(); if (ag && canContinue(ag.data.state)) { ag.continueBase(); return; }   // routes16 z22 P1/P2:过关屏按返回 / 关 = 「继续故事」(同一条 ready → 到达收尾),计数与站点卡不再像被重置
     this._advancedReadyIntent = null;
     this._panelBgm = false;
     this._stopStationBgm();

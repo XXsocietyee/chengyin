@@ -215,7 +215,7 @@ test('F-R5a 整页守卫不再给章节封面 / 章节门、路线飞越卡、�
   assert.equal(by('closeHeroPic').cond, 'heroBox.show')
   assert.equal(by('closeAlbum').cond, 'album.show')
   const leave = by('openLeaveConfirm').cond
-  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!leave.includes(c), c))
+  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!leave.replace('!(showFinish && finale.show)', '').includes(c), c))   // BUG-21:纪念卡有自己的守卫
   assert.match(w, /<proto-pop class="\{\{lookClass\}\}" wx:if="\{\{leavePop\.show \|\| leavePop\.keep\}\}" style="position:relative;z-index:135"/, '确认框 z135 压在章节门 130 / 飞越 133 / 结算 119 之上')
 })
 
@@ -395,4 +395,40 @@ test('P2 内容车道 E2 §3 方案 A:夜城路线有自己的章节图 / 封面
   assert.match(page.data.lookCity, /city-default-0\.jpg$/, '兜底东京静帧')
   assert.equal(page.data.lookCityCredit, cityBg.CREDIT, '东京图在屏才挂署名')
   assert.match(read('pages/play/index.js'), /topicCover: \(d && d\.topicCover\) \|\| '' \}; if \(this\._syncCityFrame\) this\._syncCityFrame\(\);/, '每次 /nodes 记下配图上下文就重算底图')
+})
+
+test('BUG-21 z22 纪念卡:安卓返回 = 收起纪念卡回结算(page-container 守卫),左上补返回钮;整页离开守卫给它让位', () => {
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<cy-back-guard show="\{\{showFinish && finale\.show\}\}" bind:back="closeFinale" \/>/)
+  assert.match(w, /bind:recap="openPSheet" data-k="share" \/><view class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{showFinish && finale\.show\}\}" style="top:\{\{chrome\.backMid\}\}px;z-index:321" bindtap="closeFinale"/, '返回钮压在纪念卡(.cf--finale z320)上')
+  assert.match(w, /!sheet\.show && !\(showFinish && finale\.show\)\}\}" bind:back="openLeaveConfirm"/, '确认框 z135 在纪念卡下面看不见:纪念卡开着时整页守卫让位')
+  assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cf--finale \{ z-index: 320;/)
+})
+
+test('z22 失忆之夜 st1 过关屏按返回:与「继续故事」同一条 continueBase → ready → 到达收尾,不再只关弹层(计数 0/12、站卡又是「开始任务」)', () => {
+  const js = read('pages/play/index.js')
+  const line = js.split('\n').find((l) => l.startsWith('  onAdvancedClose() {'))
+  assert.ok(line, 'onAdvancedClose 仍在原行')
+  assert.match(line, /if \(ag && canContinue\(ag\.data\.state\)\) \{ ag\.continueBase\(\); return; \}/, '玩完了:关 / 返回 = 继续故事')
+  assert.match(line, /Number\(this\.data\.advancedPlay\.node\.nodeId\) !== this\._themeChallengeNodeId && !this\.data\.isPreview/, '挑战玩法 / 预览照旧只关')
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<cy-back-guard show="\{\{advancedPlay\.show && !advancedPlay\.inline && !playKit\.show && screen !== 'gamePlay'\}\}" bind:back="onAdvancedClose" \/>/, '安卓返回走 onAdvancedClose')
+  // 整屏 kit 的返回(closePlayKit / 收回入口卡)本来就在 readyForBase 时 continueStoryGame
+  assert.match(read('pages/play/utils/story-kit-card.js'), /if \(pk\.readyForBase && this\.data\.advancedPlay && this\.data\.advancedPlay\.show\) this\.continueStoryGame\(\);/)
+  assert.match(js, /if \(this\.data\.playKit\.readyForBase\) this\.continueStoryGame\(\);\n      else this\.setData\(\{ advancedPlay: \{ show: false, node: null \}/)
+})
+
+test('z22 onAdvancedClose 行为:玩完的会话 → continueBase,不关弹层;没玩完 → 照旧关', () => {
+  const src = read('pages/play/index.js').split('\n').find((l) => l.startsWith('  onAdvancedClose() {'))
+  const head = src.replace(/^  onAdvancedClose\(\) \{ /, '').replace(/\s*\/\/.*$/, '')
+  const canContinue = require('../../pages/play/utils/playkit-r5-segments.js').canContinue
+  const run = (state) => {
+    let cont = 0
+    const page = { data: { advancedPlay: { show: true, node: { nodeId: 9913921 } }, isPreview: false }, _themeChallengeNodeId: null,
+      _advancedGameComponent: () => ({ data: { state }, continueBase() { cont++ } }) }
+    const closed = new Function('canContinue', 'return function () { ' + head + ' return "closed"; }')(canContinue).call(page)
+    return { cont, closed }
+  }
+  assert.deepEqual(run({ readyForBase: true }), { cont: 1, closed: undefined })
+  assert.deepEqual(run({ readyForBase: false }), { cont: 0, closed: 'closed' })
 })
