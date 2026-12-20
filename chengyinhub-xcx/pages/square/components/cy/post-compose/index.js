@@ -710,7 +710,7 @@ Component({
         hideLoading: true,
         silentError: true,
         url: '/api/creativesquare/action',
-        intentScope: 'square:compose',
+        intentScope: editing ? 'square:compose:edit:' + editing : 'square:compose',
         current: () => that.isCurrentPublish(pending),
         method: 'POST',
         data: payload,
@@ -736,6 +736,15 @@ Component({
             pending.settled = true;
             if (!keepOpen && pending.memberId) {
               proEditorDraft.removeDraft(wx, draftIdentity(pending.memberId, that.data.clubId), { memberId: pending.memberId });
+            } else if (pending.memberId) {
+              // r16 B14:编辑器留着新输入时,草稿槽里若还是刚发出去的那段正文,也要清掉,下次打开不再预填已发布内容
+              try {
+                const identity = draftIdentity(pending.memberId, that.data.clubId);
+                const saved = proEditorDraft.loadDraft(wx, identity, { memberId: pending.memberId });
+                const savedText = saved && saved.status === 'ready' && saved.envelope && saved.envelope.formData
+                  ? String(saved.envelope.formData.contents || '').trim() : '';
+                if (savedText && savedText === String(payload.contents || '').trim()) proEditorDraft.removeDraft(wx, identity, { memberId: pending.memberId });
+              } catch (e) {}
             }
           }
           if (res.data && res.data.lifecycle !== 'PUBLISHED') cyToast('已提交审核，审核通过后公开显示');

@@ -4,6 +4,10 @@ const assert = require('node:assert/strict');
 const { createClient } = require('../../utils/community-post-api');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const copy = value => JSON.parse(JSON.stringify(value));
+// r16 B13:本机记住已确认的社区规范版本(不是提交进度),进度计数不算它
+const intentKeys = store => [...store.keys()].filter(k => !String(k).startsWith('community_guideline_seen_v1:'));
+const intentValues = store => intentKeys(store).map(k => store.get(k));
+const intentSize = store => [...store.keys()].filter(k => !String(k).startsWith('community_guideline_seen_v1:')).length;
 function harness(settings = {}, shared = {}) {
   const store = shared.store || new Map(), state = shared.state || { bundle: null };
   const calls = [], dialogs = []; let owner = '990005', failed = false, rejected = false, writeCount = 0, readFailed = false, advancedGuideline = false;
@@ -23,7 +27,7 @@ function harness(settings = {}, shared = {}) {
       let data;
       if (options.url.endsWith('/guidelines/active')) data = { id: state.guidelineId || 3, title: '真实规范', content_json: '{"rules":[{"title":"真实体验"}]}' };
       else if (options.url.endsWith('/guidelines/ack')) {
-        const pending=[...store.values()].find(value=>value.ackBody);assert.deepEqual(pending.ackBody,options.data,'ACK wire persisted before HTTP');
+        const pending=[...store.values()].find(value=>value.ackBody&&value.status!=='discarded');assert.deepEqual(pending.ackBody,options.data,'ACK wire persisted before HTTP');
         const body=options.data;state.ackByKey=state.ackByKey||{};
         if(body.guidelineVersionId!==(state.guidelineId||3)) return options.success({code:409,msg:'请确认当前有效的社区规范'});
         const alreadyAcked=Object.values(state.ackByKey).includes(body.guidelineVersionId);
@@ -53,7 +57,7 @@ test('actual create persists complete original wire and uses independent draft/p
   assert.equal(result.code, 200); assert.equal(result.data.lifecycle, 'CHECKING');
   assert.deepEqual(h.calls.map(c => c.method + ' ' + c.url), ['GET /api/v1/community/guidelines/active', 'POST /api/v1/community/guidelines/ack',
     'POST /api/v1/community/posts', 'GET /api/v1/community/posts/70', 'POST /api/v1/community/posts/70/publish', 'GET /api/v1/community/posts/70']);
-  assert.equal(h.calls[2].data.clientRequestId, form.request_id); assert.equal(h.store.size, 0);
+  assert.equal(h.calls[2].data.clientRequestId, form.request_id); assert.equal(intentSize(h.store), 0);
 });
 test('cold recovery of committed create finds original owner draft and does not create again', async () => {
   const a = harness({ loseResponse: 'POST /api/v1/community/posts' }); const first = await a.request(form); assert.equal(first.transportFailure, true);
@@ -66,7 +70,7 @@ test('cold recovery of committed create finds original owner draft and does not 
 test('cold recovery of a committed publish reads final state without a second publish', async () => {
   const a = harness({ loseResponse: 'POST /api/v1/community/posts/70/publish' }); await a.request(form);
   const b = harness({}, a); assert.equal((await b.request(form)).code, 200);
-  assert.deepEqual(b.calls.map(c => c.method), ['GET']); assert.equal(b.store.size, 0);
+  assert.deepEqual(b.calls.map(c => c.method), ['GET']); assert.equal(intentSize(b.store), 0);
 });
 test('current owner CHECKING edit preserves references/media and recovers committed CAS without a second PATCH', async () => {
   const a = harness({ loseResponse: 'PATCH /api/v1/community/posts/70' });
@@ -79,29 +83,34 @@ test('current owner CHECKING edit preserves references/media and recovers commit
   const b = harness({}, a); const result = await b.request({ id: 70, contents: '新的正文', data_id: 27, data_type: 1 });
   assert.equal(result.code, 200); assert.equal(result.data.version, 4); assert.deepEqual(b.calls.map(c => c.method), ['GET']);
 });
-test('changed input after unknown confirms original result and marks subsequent input for caller preservation', async () => {
+// r16 Q10(业主 2026-12-19):旧的未确认新建不能挡住一条内容不同的新帖 —— 旧记录挪到 :previous 痕迹位,新帖按自己的请求号提交
+test('changed input after unknown starts a new post and keeps the old intent as a trace', async () => {
   const a = harness({ loseResponse: 'POST /api/v1/community/posts/70/publish' }); await a.request(form);
-  const b = harness({}, a); const result = await b.request({ ...form, contents: '这份新输入不能覆盖旧提交', request_id: 'new-click-key-must-not-replace' });
-  assert.equal(result.code, 200); assert.equal(result.recoveredPrevious, true); assert.equal(result.data.contents, form.contents);
-  assert.equal(b.calls.some(c => c.method !== 'GET'), false); assert.match(b.dialogs[0].content, /本次新输入会保留/);
+  const oldKey = intentKeys(a.store).find(k => !String(k).endsWith(':previous') && !String(k).startsWith('community_guideline_seen_v1:'));
+  const oldWire = copy(a.store.get(oldKey)).wireKey;
+  const b = harness({}, a); const result = await b.request({ ...form, contents: '一条内容不同的新帖', request_id: 'new-click-key-for-new-post' });
+  assert.equal(result.code, 200); assert.notEqual(result.recoveredPrevious, true); assert.equal(result.data.contents, '一条内容不同的新帖');
+  assert.equal(b.calls.some(c => c.url.endsWith('/drafts')), false, '不去确认旧草稿');
+  assert.equal(b.calls.find(c => c.method === 'POST' && c.url.endsWith('/posts')).data.clientRequestId, 'new-click-key-for-new-post');
+  assert.equal(copy(b.store.get(oldKey + ':previous')).wireKey, oldWire);
 });
 test('storage unavailable or authoritative read failure prevents subsequent writes', async () => {
   const storage = harness({ storageFailure: true }); assert.equal((await storage.request(form)).code, 507); assert.equal(storage.calls.length, 0);
   const a = harness({ loseResponse: 'POST /api/v1/community/posts/70/publish' }); await a.request(form);
   const b = harness({ readFails: true }, a); const failed = await b.request(form);
-  assert.equal(failed.transportFailure, true); assert.equal(b.calls.length, 1); assert.equal(b.store.size, 1);
+  assert.equal(failed.transportFailure, true); assert.equal(b.calls.length, 1); assert.equal(intentSize(b.store), 1);
 });
 test('unknown edit with a changed version/effect never overwrites the later authoritative state', async () => {
   const a=harness({loseResponse:'PATCH /api/v1/community/posts/70'});
   a.state.bundle=a.bundle({body:'原文',audience:'PUBLIC',commentPolicy:'EVERYONE',postType:'MOMENT',locationPrecision:'NONE',mediaIds:[],references:[]});
   await a.request({id:70,contents:'同一次编辑'});a.state.bundle.post.version+=1;a.state.bundle.post.body='别处后续修改';
   const b=harness({},a);const result=await b.request({id:70,contents:'同一次编辑'});
-  assert.equal(result.code,409);assert.deepEqual(b.calls.map(c=>c.method),['GET']);assert.equal(b.store.size,1);
+  assert.equal(result.code,409);assert.deepEqual(b.calls.map(c=>c.method),['GET']);assert.equal(intentSize(b.store),1);
 });
 test('mismatched post write response cannot clear the original intent or report publication success', async () => {
   const a=harness({loseResponse:'POST /api/v1/community/posts/70/publish'});await a.request(form);a.state.bundle.post.body='不一致的正文';
   const b=harness({},a);const result=await b.request(form);
-  assert.equal(result.code,409);assert.deepEqual(b.calls.map(c=>c.method),['GET']);assert.equal(b.store.size,1);
+  assert.equal(result.code,409);assert.deepEqual(b.calls.map(c=>c.method),['GET']);assert.equal(intentSize(b.store),1);
 });
 test('cancel changed-input recovery keeps both original server effect and original persisted intent', async () => {
   const a=harness({loseResponse:'POST /api/v1/community/posts/70/publish'});await a.request(form);
@@ -114,8 +123,8 @@ test('explicit deleted-submit terminal preserves intentDiscarded callback and ar
   const h=harness({discardCreated:true});const result=await h.request(form);
   assert.equal(result.code,409);assert.equal(result.intentDiscarded,true);
   assert.equal(h.calls.filter(c=>c.method==='POST' && c.url.endsWith('/posts')).length,1);
-  assert.equal(h.state.bundle,null);assert.equal([...h.store.values()][0].status,'discarded');
-  assert.equal([...h.store.keys()].every(key=>key.endsWith(':previous')),true);
+  assert.equal(h.state.bundle,null);assert.equal(intentValues(h.store)[0].status,'discarded');
+  assert.equal(intentKeys(h.store).every(key=>key.endsWith(':previous')),true);
 });
 
 test('first explicit publish400 keeps the created draft and permits corrected text on that same draft', async () => {
@@ -140,20 +149,27 @@ test('first explicit edit400 permits a corrected CAS edit on the original post',
 });
 test('a prior unknown create retried with400 still retains the original key/body and never creates a new intent', async () => {
   const a=harness({failBeforeWrite:'POST /api/v1/community/posts'});await a.request(form);
-  const original=copy([...a.store.values()][0].createBody);
+  const original=copy(intentValues(a.store)[0].createBody);
   const b=harness({draftsPage:{items:[],hasMore:false},rejectOnce:'POST /api/v1/community/posts'},a);
   assert.equal((await b.request({...form,contents:'不得替换真正未知的内容'})).code,400);
-  assert.deepEqual([...b.store.values()][0].createBody,original);assert.equal([...b.store.values()][0].status,'unknown');
+  assert.deepEqual(intentValues(b.store)[0].createBody,original);assert.equal(intentValues(b.store)[0].status,'unknown');
   assert.deepEqual(b.calls.find(c=>c.method==='POST'&&c.url.endsWith('/posts')).data,original);
 });
-test('a drafts response missing explicit hasMore=false cannot authorize an empty-page retry', async () => {
+// r16 Q10:线上草稿列表只回 { items, nextCursor },没有 hasMore —— nextCursor 为空即到底;游标不前进才算没确认
+test('a drafts response without hasMore but with no nextCursor is the end and permits the confirmed retry', async () => {
   const a=harness({failBeforeWrite:'POST /api/v1/community/posts'});await a.request(form);
-  const b=harness({draftsPage:{items:[]}},a);assert.equal((await b.request(form)).code,409);
+  const b=harness({draftsPage:{items:[],nextCursor:null}},a);assert.equal((await b.request(form)).code,200);
+  assert.equal(b.calls.filter(c=>c.method==='POST'&&c.url.endsWith('/posts')).length,1);
+  assert.match(b.dialogs.find(d=>/原提交尚未确认/.test(d.title||'')).content,/暂未查到草稿/);
+});
+test('a drafts cursor that never advances cannot authorize an empty-page retry', async () => {
+  const a=harness({failBeforeWrite:'POST /api/v1/community/posts'});await a.request(form);
+  const b=harness({draftsPage:{items:[],nextCursor:70}},a);assert.equal((await b.request(form)).code,409);
   assert.equal(b.calls.some(c=>c.method==='POST'),false);
 });
 test('second storage write failure before any HTTP clears only this newly created partial intent and allows retry', async () => {
   const h=harness({storageFailureOnWrite:2});assert.equal((await h.request(form)).code,507);
-  assert.equal(h.calls.length,0);assert.equal(h.store.size,0);
+  assert.equal(h.calls.length,0);assert.equal(intentSize(h.store),0);
   assert.equal((await h.request(form)).code,200);
 });
 
@@ -167,7 +183,7 @@ test('a corrected original draft survives another lost publish response and cold
   const a=harness({rejectOnce:'POST /api/v1/community/posts/70/publish',loseResponse:'POST /api/v1/community/posts/70/publish'});
   assert.equal((await a.request(form)).code,400);const corrected={...form,contents:'保留修正后的草稿正文'};
   assert.equal((await a.request(corrected)).transportFailure,true);
-  assert.equal([...a.store.values()][0].draftId,70);assert.equal([...a.store.values()][0].input.id,70);
+  assert.equal(intentValues(a.store)[0].draftId,70);assert.equal(intentValues(a.store)[0].input.id,70);
   const b=harness({},a);const result=await b.request(corrected);
   assert.equal(result.code,200);assert.equal(result.recoveredPrevious,undefined);assert.equal(b.calls.length,1);assert.equal(b.calls[0].method,'GET');
   assert.equal(a.calls.filter(c=>c.method==='POST'&&c.url.endsWith('/posts')).length,1);assert.equal(b.state.bundle.post.body,corrected.contents);
@@ -187,15 +203,15 @@ test('unknown ACK recovery retains the exact original ACK key and guideline, eve
   const original=copy(a.calls.find(c=>c.url.endsWith('/guidelines/ack')).data);a.state.guidelineId=4;
   const b=harness({},a);assert.equal((await b.request(form)).code,409);
   assert.equal(b.calls.length,1);assert.equal(b.calls[0].url,'/api/v1/community/guidelines/ack');assert.deepEqual(b.calls[0].data,original);
-  assert.deepEqual([...b.store.values()][0].ackBody,original);assert.equal([...b.store.values()][0].status,'unknown');
+  assert.deepEqual(intentValues(b.store)[0].ackBody,original);assert.equal(intentValues(b.store)[0].status,'unknown');
 });
 
 test('confirmed ACK followed by GET failure is not a pending write and a subsequent PATCH400 can still be corrected', async () => {
   const settings={rejectOnce:'POST /api/v1/community/posts/70/publish'};const h=harness(settings);await h.request(form);
   settings.readFailsOnce=true;const corrected={...form,contents:'第一次修正文案'};
-  assert.equal((await h.request(corrected)).transportFailure,true);assert.equal([...h.store.values()][0].status,'prepared');
+  assert.equal((await h.request(corrected)).transportFailure,true);assert.equal(intentValues(h.store)[0].status,'prepared');
   settings.rejectNext='PATCH /api/v1/community/posts/70';assert.equal((await h.request(corrected)).code,400);
-  assert.equal([...h.store.values()][0].status,'rejected');assert.equal([...h.store.values()][0].draftId,70);
+  assert.equal(intentValues(h.store)[0].status,'rejected');assert.equal(intentValues(h.store)[0].draftId,70);
   assert.equal((await h.request({...form,contents:'再次修正文案'})).code,200);assert.equal(h.state.bundle.post.body,'再次修正文案');
   assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.endsWith('/posts')).length,1);
 });
@@ -245,11 +261,11 @@ test('cold unknown edit recovery retains original media IDs and never PATCHes ag
   const input={id:70,contents:'原编辑内容',pics:oldUrl};
   assert.equal((await a.request(input)).transportFailure,true);
   const original=copy(a.calls.find(c=>c.method==='PATCH').data);
-  assert.deepEqual([...a.store.values()][0].mediaSelections,{[oldUrl]:12});
+  assert.deepEqual(intentValues(a.store)[0].mediaSelections,{[oldUrl]:12});
   a.state.bundle.media[0].derived_object_key='https://owned.example/image.png?newer';
   const b=harness({},a);assert.equal((await b.request(input)).code,200);
   assert.deepEqual(b.calls.map(c=>c.method),['GET']);
-  assert.deepEqual(original.mediaIds,[12]);assert.equal(b.store.size,0);
+  assert.deepEqual(original.mediaIds,[12]);assert.equal(intentSize(b.store),0);
 });
 test('a cached media ID removed by the authoritative read fails closed without registration or PATCH', async () => {
   const h=harness(),oldUrl='https://owned.example/deleted.png?old';
