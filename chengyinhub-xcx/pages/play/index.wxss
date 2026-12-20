@@ -875,6 +875,8 @@ page { background: var(--cy-color-bg-page); }
 .fx-pack__seal{ position:absolute; left:0; right:0; overflow:hidden; }
 /* 封口占比按实物定稿:上 12%、下 5%。撕口/袋口片跟着上封口走。 */
 .fx-pack__seal--t{ top:0; height:89rpx; }              /* 741 × 12% */
+/* Skyline 拖拽撕开的位移挂这层(pack-tear-sky.js);与上封口同框 ⇒ 同一 transform-origin,WebView 下它不动 */
+.fx-pack__rip{ position:absolute; left:0; right:0; top:0; height:89rpx; }
 .fx-pack__seal--b{ bottom:0; height:37rpx; }           /* 741 × 5%  */
 /* 内层是整幅图,靠父级 overflow:hidden 只露出该露的那一条 */
 .fx-pack__sealim{ position:absolute; left:0; top:0; width:424rpx; height:741rpx; }

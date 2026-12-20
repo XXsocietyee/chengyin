@@ -52,7 +52,6 @@ function runtime(kind, spec) {
     syncPending() { if (!this.client) return; try { const value = this.client.pendingRequestId ? this.client.pendingRequestId() : this.client.pending ? this.client.pending() : null; this.setData({ pending: Array.isArray(value) ? value.length > 0 : !!value }); } catch (_) { this.setData({ pending: false }); } },
     fresh() { if (this.data.pending) throw new Error('请先恢复原操作，不能提交其他内容'); return requestId(); },
     confirm(task, title) { if (this.data.busy || !this.client) return; const generation = this._generation, who = this._identity; modal.show({ title: title || '确认删除？', content: '此操作会修改你的私人记录。', success: result => { if (result.confirm && this.current(generation, who)) task(); } }); },
-    resetEditor() { if (this.data.pending || this.data.busy) { this.setData({ error: '请先恢复原操作' }); return; } this.setData({ detail: null, message: '', error: '' }); if (spec.reset) spec.reset.call(this); },
     async accepted(result) {
       this.setData({ message: stateName(result.outcome || result.state) });
       if (result.outcome === 'UNKNOWN') return;

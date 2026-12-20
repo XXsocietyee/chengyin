@@ -6053,7 +6053,6 @@ Page({
     const row = (this._entryPlaces || []).find((item) => item && Number(item.id) === Number(id));
     return row ? { lat: Number(row.lat), lng: Number(row.lng) } : null;
   },
-  openEntryActivityList() { wx.navigateTo({ url: '/pages/activity/list/index' }); },
   onEntryCardTap(e) { const d = e.currentTarget.dataset; if (d.kind === 'place') { this.setData({ center: this._placeCenter(d.id) || this.data.center }); this._openEntryPlaceById(d.id); return; } if (d.kind === 'far-topic') { wx.navigateTo({ url: '/pages/topic/index/index?id=' + d.id }); return; } this.openEntryActivity(d.kind, d.id); },
   // P-32:主地图底部横滑卡。队伍 → 队伍详情;活动 / 主题 → 各自详情页(主地图上没有入口弹层宿主,直接去页)
   onLiveCardTap(e) {

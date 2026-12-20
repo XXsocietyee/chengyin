@@ -755,6 +755,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <!-- x-fix2 P-6:卡包首屏只有一个包,也要留一颗返回(预览态有自己的返回) -->
     <view class="play-back cyb cyb--at {{lookClass}}" wx:if="{{!packOpen && !isPreview}}" style="top:{{chrome.backMid}}px" bindtap="goBackDetail" aria-role="button" aria-label="返回" hover-class="cyb--on" hover-stay-time="80"></view>
     <view class="fx-dim {{packDim ? 'is-on' : ''}}"></view>
+    <pan-gesture-handler worklet:ongesture="onPackPan">
     <view class="fx-packwrap" wx:if="{{!packOpen}}" bindtap="openPack" aria-role="button" aria-label="打开卡包"
           bindtouchstart="onPackTouchStart" catchtouchmove="onPackTouchMove"
           bindtouchend="onPackTouchEnd" bindtouchcancel="onPackTouchEnd" hover-class="cy-pressed" hover-stay-time="80">
@@ -787,13 +788,16 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="fx-pack__flap fx-pack__flap--r"></view>
         <!-- 上封口:同一张图只露出顶部 12% 那条。它是**要被整条扯走**的那片,
              所以必须留在 __body 之外 —— body 有 overflow:hidden,放里面扯不出去。 -->
-        <view class="fx-pack__seal fx-pack__seal--t" style="{{tearSealStyle}}">
-          <image class="fx-pack__sealim" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
+        <view class="fx-pack__rip">
+          <view class="fx-pack__seal fx-pack__seal--t" style="{{tearSealStyle}}">
+            <image class="fx-pack__sealim" src="https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/play/pack-foil.png" mode="scaleToFill" />
+          </view>
         </view>
       </view>
       <!-- 碎片在包前面飞:它们是实体不是光 -->
       <view class="fx-shard" wx:if="{{packBurst}}" wx:for="{{blastShards}}" wx:key="id" style="width:{{item.w}}px;height:{{item.h}}px;background:{{item.c}};animation-duration:{{item.dur}}ms;--dx:{{item.dx}}px;--dy:{{item.dy}}px;--srot:{{item.rot}}deg"></view>
     </view>
+    </pan-gesture-handler>
   </scroll-view>
 
   <!-- ═══════ 点卡 → hero 展开层(2026-09-05,参考 cibby · shelf)═══════

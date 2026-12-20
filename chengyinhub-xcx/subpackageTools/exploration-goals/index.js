@@ -23,7 +23,6 @@ function periods() {
 }
 async function refresh() { const v = await this.client.list(null, 20); this._next = v.nextBeforeId; this.setData({ rows: v.items.map(decorate), hasMore: v.hasMore }); }
 Page(runtime('goals', { data: { target: '5', startDate: '', endDate: '', metricIndex: 0, metrics: ['不同路线数', '探索自然日数'], creating: false, periods: [], periodIndex: 1, today: '' }, start() { this.usePeriod(1); this.run(() => refresh.call(this)); }, refresh, retry() { return this.client.retry(); }, methods: {
-  metricChange(e) { if (!this.data.pending && !this.data.busy) this.setData({ metricIndex: Number(e.detail.value) }); },
   pickMetric(e) { if (!this.data.pending && !this.data.busy) this.setData({ metricIndex: Number(e.currentTarget.dataset.value) }); },
   stepTarget(e) { if (this.data.pending || this.data.busy) return; const next = Math.max(1, Math.min(100, (Number(this.data.target) || 1) + Number(e.currentTarget.dataset.delta))); this.setData({ target: String(next) }); },
   usePeriod(index) { const list = periods(); const p = list[index]; this.setData({ periods: list, periodIndex: index, startDate: p.start, endDate: p.end, today: list[2].start }); },

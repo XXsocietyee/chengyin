@@ -4759,14 +4759,6 @@ Page({
     this._realignStoryRouteGraph(previousRouteNodes);
     this.updateAllStatistics(); // 末尾会重画地图
   },
-  moveNodeUp(e) {
-    const ds = e.currentTarget.dataset;
-    this._reorderNode(ds.chapterlid, ds.nodelid, -1);
-  },
-  moveNodeDown(e) {
-    const ds = e.currentTarget.dataset;
-    this._reorderNode(ds.chapterlid, ds.nodelid, 1);
-  },
   // —— movable-view 竖向拖拽重排(手柄门控,上下移按钮仍作兜底)——
   // 按住 .drag-handle 才进入拖拽态(dragNodeLid),其余行 disabled;松手折算 y→目标 index。
   onNodeDragStart(e) {
@@ -5597,19 +5589,6 @@ Page({
     });
   },
 
-  // 隐藏分类选择弹窗
-  hideCategoryModal() {
-    this.setData({
-      showCategoryModal: false
-    });
-  },
-  // 确认分类选择
-  confirmCategorySelect() {
-    this.setData({
-      showCategoryModal: false,
-      'formData.categoryIds': this.data.selectedCategoryIds
-    });
-  },
 
   // 移除分类
   removeCategory(e) {
@@ -6029,40 +6008,7 @@ Page({
     }, () => this.refreshPrimaryActionState());
   },
 
-  // 票务日期选择
-  bindTicketDateChange(e) {
-    const {
-      field,
-      index
-    } = e.currentTarget.dataset;
-    const value = e.detail.value;
 
-    this.setData({
-      [`formData.tickets[${index}].${field}`]: value
-    });
-  },
-
-  // 修改参与人数（加减按钮）
-  changeParticipantCount(e) {
-    const {
-      type,
-      index
-    } = e.currentTarget.dataset;
-    let tickets = [...this.data.formData.tickets];
-    let currentStock = tickets[index].totalStock || 0;
-
-    if (type === 'add') {
-      currentStock += 1;
-    } else if (type === 'subtract' && currentStock > 0) {
-      currentStock -= 1;
-    }
-
-    tickets[index].totalStock = currentStock;
-
-    this.setData({
-      'formData.tickets': tickets
-    });
-  },
 
   // 同步发布到创意广场开关
   onPublishToCreativeChange(e) {

@@ -283,7 +283,6 @@ function methods() {
       if (seen[String(d.topicId || 'sh')]) return;
       if (CAROL_TREES_AUTO_POP) playBoot.scheduleTrees(this);
     },
-    _noOverlayOpen() { return playBoot.noOverlayOpen(this); },
     openCarolTrees() { this.setData({ carolTreesShow: true }); },
     onBagCamera() { playBoot.bagCamera(this); },
 
