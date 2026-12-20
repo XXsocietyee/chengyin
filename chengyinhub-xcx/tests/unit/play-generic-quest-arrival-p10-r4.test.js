@@ -36,7 +36,7 @@ test('任务只差到达:带玩法的站也算「靠近即到达」;其它站、
 })
 
 test('GPS 自动到达:0/5 站带玩法时,玩法通过或任务只差到达才到达', () => {
-  assert.match(SRC, /const arrivesHere = \(\(node\.vm === 0 \|\| node\.vm === 5\) && \(!node\.hasAdvanced \|\| that\._advancedReadyNodeId === node\.nodeId \|\| that\._questAwaitsArrival\(node\.nodeId\)\)\)/)
+  assert.match(require('fs').readFileSync(require('path').join(__dirname, '../../pages/play/utils/play-location-once.js'), 'utf8'), /const arrivesHere = \(\(node\.vm === 0 \|\| node\.vm === 5\) && \(!node\.hasAdvanced \|\| this\._advancedReadyNodeId === node\.nodeId \|\| this\._questAwaitsArrival\(node\.nodeId\)\)\)/)   // routes16 五轮:点亮抽成 _updateNear
 })
 
 test('开局已建局就读一次主题运行时(任务 / 背包),不等第一次到达', () => {

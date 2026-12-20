@@ -77,7 +77,7 @@ test('任务局里还差到达的另一站也在定位自动到达的候选里;�
   page.data.themeBag = {}
   assert.deepEqual(page._questArrivalCandidates(null), [], '没有任务局不加候选')
   const src = fs.readFileSync(path.join(ROOT, 'pages/play/index.js'), 'utf8')
-  assert.match(src, /for \(const node of \[primary\]\.concat\(that\._questArrivalCandidates\(primary\)\)\)/)
+  assert.match(fs.readFileSync(path.join(ROOT, 'pages/play/utils/play-location-once.js'), 'utf8'), /for \(const node of \[primary\]\.concat\(this\._questArrivalCandidates\(primary\)\)\)/)   // routes16 五轮:点亮抽成 _updateNear
 })
 
 function chapterPage(playKitNodeId) {

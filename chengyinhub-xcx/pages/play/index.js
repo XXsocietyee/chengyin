@@ -5929,7 +5929,7 @@ Page({
           type: 'gcj02', isHighAccuracy: true,
           success(loc) {
             if (!current()) return;
-            that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
+            that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); that._updateNear();
             that._locationRequesting = false;
             that.setData({ gpsOk: true, gpsHint: Number(that.data.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启' }, () => {
               if (!current()) return;
@@ -6139,31 +6139,7 @@ Page({
             }
             if (that.data.nav.active) that._updateNav(that._loc);
           }
-          // nav 陪伴态下自动到达也要盯 nav.targetNodeId(玩家可能在导航非推荐站的节点),
-          // 非 nav 时(含 mode1)仍走原 nextNode 逻辑,行为不变。
-          const navTargetNode = that.data.nav.active ? that._nodeById(that.data.nav.targetNodeId) : null;
-          const nx = that.data.nextNode;
-          const primary = navTargetNode || (nx && that.data.nodes.find((n) => n.nodeId === nx.nodeId));
-          /* 第十三轮 m1 P1:互斥组的另一站不是「下一站」,玩家站在那儿也要能到达 —— 任务局里还差到达的站一并盯着 */
-          for (const node of [primary].concat(that._questArrivalCandidates(primary))) {
-          if (node && node.lng && node.lat) {
-            const d = that.haversine(that._loc.latitude, that._loc.longitude, node.lat, node.lng);
-            // 仅"到点即完成(vm0)/GPS到达(vm5)"节点自动到达;答题/拍照/选项/扫码(1/2/3/4)须玩家手动完成,
-            // 否则后端 arrive 闸会拒绝并在每次定位回调刷 toast。
-            // 精度 > 80m 后端必拒(定位精度不足),不发,免得每次定位回调都弹一次拒绝
-            /* 8/9/10 是「玩法过了再到达收尾」(与 onAdvancedReady 同一白名单):玩法已通过就和 0/5 一样靠近即点亮,
-               否则做完玩法人就站在门口,卡片写着「靠近后会自动点亮」却永远不亮(2026-10-27 生产实测)。 */
-            /* 0/5 站若配了玩法(hasAdvanced),也要先过玩法再靠近点亮:否则人一到门口就自动完成,主玩法根本没开
-               (2026-10-30 复核:霍山公园连线被 GPS 到达直接跳过;服务端同样以 ADVANCED_FIRST 拒)。 */
-            const arrivesHere = ((node.vm === 0 || node.vm === 5) && (!node.hasAdvanced || that._advancedReadyNodeId === node.nodeId || that._questAwaitsArrival(node.nodeId)))
-              || ([8, 9, 10].includes(node.vm) && that._advancedReadyNodeId === node.nodeId);
-            // F08:50 米内只点亮「我已到达」,不自动到达 —— 到达必须由玩家自己点
-            if (d <= ARRIVAL_RADIUS_METERS && !node.done && arrivesHere && playAccuracy.canAutoArrive(loc.accuracy)) {
-              if (that.data.nearNodeId !== node.nodeId) that.setData({ nearNodeId: node.nodeId });
-              break;
-            }
-          }
-          }
+          that._updateNear();   // routes16 五轮:50 米「我已到达」点亮抽成 _updateNear,一次性取位(首次读数 / 重新定位 / 开局重取)也调
         };
         wx.onLocationChange(that._playLocationHandler);
         if (typeof that._startTeamTrail === 'function') that._startTeamTrail();
@@ -7178,7 +7154,7 @@ Page({
     wx.getLocation({ type: 'gcj02', isHighAccuracy: true,
       success: (loc) => {
         if (key !== this._sessionKey()) return;
-        this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
+        this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); this._updateNear();
         resume();
       } });
   },
@@ -8260,7 +8236,7 @@ Page({
             cyLoading.hide();
             if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return;
             const fix = { longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy };   // 精度原样带上,arrive 请求从 _loc 取
-            this._loc = arrivalReading.stamp(fix);
+            this._loc = arrivalReading.stamp(fix); this._updateNear();
             if (typeof retry === 'function') retry();
           },
           fail: () => { cyLoading.hide(); if (this._isPlayAccountCurrent()) this._startRefusal('没有取到定位，请开启定位后重试', retry); } });
@@ -8601,7 +8577,7 @@ Page({
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
-    if (!kit) { this.setData({ playKit: { show: false, kit: null } }); return; }
+    if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯
     /* 内嵌(契约 §1.5):不弹整屏那一层 —— 它已经长在故事流里了(见 openChapterFull 的
        kind:'kit' 段)。show 关掉、kit 留着,那一块绑的就是它。整屏 / 缺字段照旧。 */
     if (this.data.isPreview) {

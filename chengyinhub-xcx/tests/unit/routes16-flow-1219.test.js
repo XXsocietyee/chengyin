@@ -322,7 +322,7 @@ test('F-R5f 首站开局闸:定位开着但还没拿到第一次读数 → 先�
   try {
     const api = require(modPath).methods()
     let resumed = 0
-    const page = Object.assign({}, api, { data: { mode: 1, gpsOk: true, nodes: [] }, _freeStart: () => false, _startLocationNeeded: () => true, _isStoryGame: () => false, _startTooFar: () => '' })
+    const page = Object.assign({}, api, { data: { mode: 1, gpsOk: true, nodes: [] }, _freeStart: () => false, _startLocationNeeded: () => true, _isStoryGame: () => false, _startTooFar: () => '', _questArrivalCandidates: () => [], _nodeById: () => null })
     const node = { nodeId: 1, lat: 30, lng: 120 }
     assert.equal(page._startGate(node, () => resumed++), true, '拦下,先取读数')
     assert.deepEqual(shown, ['正在定位'])
@@ -333,4 +333,47 @@ test('F-R5f 首站开局闸:定位开着但还没拿到第一次读数 → 先�
     page._loc = null
     assert.equal(page._startGate(node, () => resumed++), false, '只试一次,不循环')
   } finally { delete global.wx; undo.forEach((u) => u()); delete require.cache[modPath] }
+})
+
+test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重新定位 / 开局重取 / 开启定位)也点亮「我已到达」,不只靠持续定位回调', () => {
+  const once = require('../../pages/play/utils/play-location-once.js').methods()
+  const st1 = { nodeId: 1, lat: 30, lng: 120, vm: 0, done: false }
+  const page = Object.assign({}, once, { data: { nextNode: st1, nodes: [st1], nav: {}, nearNodeId: null }, setData(p) { Object.assign(this.data, p) },
+    _questArrivalCandidates: () => [], _questAwaitsArrival: () => false, _nodeById: () => null, haversine: () => 0 })
+  page._loc = { latitude: 30, longitude: 120, accuracy: 10 }
+  page._updateNear()
+  assert.equal(page.data.nearNodeId, 1)
+  page.data.nearNodeId = null; page._loc.accuracy = undefined; page._updateNear()
+  assert.equal(page.data.nearNodeId, null, '精度不明不点亮(同 O-01)')
+  const js = read('pages/play/index.js')
+  assert.match(js, /that\._updateNear\(\);   \/\/ routes16 五轮/, '持续定位回调')
+  assert.match(js, /accuracy: loc\.accuracy \}\); that\._updateNear\(\);\n            that\._locationRequesting = false;/, '开启定位那一次')
+  assert.match(js, /accuracy: loc\.accuracy \}\); this\._updateNear\(\);\n        resume\(\);/, '强制重取')
+  assert.match(js, /this\._loc = arrivalReading\.stamp\(fix\); this\._updateNear\(\);/, '还没到起点 → 重新定位')
+  const src = read('pages/play/utils/play-location-once.js')
+  assert.match(src, /this\._updateNear\(\); done\(\);/, '开局读数过期重取')
+  assert.match(src, /this\._updateNear\(\); \} resume\(\); \};/, '首次读数')
+})
+
+test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也认本站 —— 读本站阶梯、开面板前按本站重读、跳过不发空 nodeId', async () => {
+  const help = require('../../pages/play/utils/play-help-panel.js')
+  assert.equal(help.helpNodeId({ advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null } }), '9914527', '弹层自己画的玩法')
+  assert.equal(help.helpNodeId({ game: { nodeId: 5 }, advancedPlay: { show: true, node: { nodeId: 9 } }, playKit: { kit: null } }), '5', '老任务页仍优先')
+  const sent = []
+  const send = (url, method, data) => { sent.push({ url, method, data }); return Promise.resolve({ code: 200, data: { runId: '96', nodeId: String(data.nodeId), enabled: true, levels: [{ level: 1, label: '提示一', cost: 0 }], skip: { enabled: true } } }) }
+  global.getApp = () => ({ getUserID: () => '7' })
+  global.wx = { getStorageSync: () => ({}), setStorageSync() {} }
+  try {
+    const page = Object.assign({}, help.methods(send), { _routeState: { sessionId: 96 }, data: Object.assign({}, help.data, { nodes: [{ nodeId: 9914527, name: '留言墙' }],
+      advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null }, game: {} }), setData(p) { Object.assign(this.data, p) } })
+    page.data.helpPanel = Object.assign({}, page.data.helpPanel, { enabled: true, nodeId: '9914526', rows: [] })   // 上一站留下的阶梯
+    await page.openHelpPanel()
+    assert.deepEqual(sent.map((r) => [r.url, r.method, String(r.data.nodeId)]), [['/api/play/help', 'GET', '9914527']], '先按本站重读')
+    assert.equal(page.data.helpPanel.nodeId, '9914527')
+    page.data.advancedPlay = { show: false, node: null }
+    sent.length = 0
+    page._helpSkip()
+    assert.equal(sent.length, 0, '没有本站时不发 nodeId 空串')
+  } finally { delete global.wx; delete global.getApp }
+  assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(this\.data\.helpPanel\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(\); \}\); return; \}/)
 })
