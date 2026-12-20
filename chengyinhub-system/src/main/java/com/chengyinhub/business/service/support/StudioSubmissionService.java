@@ -3,6 +3,9 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.mapper.StudioSubmissionMapper;
 import com.chengyinhub.business.mapper.StudioSubmissionMapper.Row;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -16,8 +19,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("studio-test & !prod & !production")
 @ConditionalOnProperty(name = "chengyin.studio.preview-enabled", havingValue = "true")
 public class StudioSubmissionService {
+    private static final ObjectMapper JSON = new ObjectMapper();
     public record Receipt(UUID submissionId, UUID vaultId, UUID projectId, int version,
                           String status, String digest, String feedback) {}
+    public record Copy(UUID submissionId, UUID vaultId, UUID projectId, int version,
+                       String digest, String document) {}
+    public record Revise(UUID baseId, String baseDigest, UUID vaultId, UUID projectId,
+                         int version, String digest, UUID requestId) {}
 
     private final StudioVaultService vaults;
     private final StudioSubmissionMapper submissions;
@@ -33,7 +41,8 @@ public class StudioSubmissionService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Receipt submit(Long member, UUID vaultId, UUID projectId, int version, UUID requestId) {
         requireSource(member, vaultId, projectId, version);
-        if (requestId == null) throw bad();
+        if (requestId == null || !StudioVaultService.temporaryVersion(version)) throw bad();
+        lockOwner(member);
         String vault = vaultId.toString(), project = projectId.toString(), request = requestId.toString();
         Row existing = previous(member, vault, project, version, request);
         if (existing != null) return receipt(existing);
@@ -53,6 +62,77 @@ public class StudioSubmissionService {
             return receipt(winner);
         }
         return new Receipt(submissionId, vaultId, projectId, version, "PENDING", digest, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Copy copy(Long member, UUID submissionId) {
+        requireMember(member);
+        if (submissionId == null) throw bad();
+        var stored = submissions.snapshot(member, submissionId.toString());
+        if (stored == null) throw new ServiceException("送审版本不可用", 404);
+        if (stored.document() == null || !CanonicalDigest.sha256Hex(stored.document()).equals(stored.digest())
+                || !previews.inspect(stored.document().getBytes(StandardCharsets.UTF_8)).playable())
+            throw new ServiceException("送审原稿校验失败，无法取回", 409);
+        return new Copy(submissionId, UUID.fromString(stored.vaultId()), UUID.fromString(stored.projectId()),
+                stored.version(), stored.digest(), stored.document());
+    }
+
+    /** An explicit parent controls the durable identity. The temporary source supplies only the new bytes. */
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public Receipt revise(Long member, Revise input) {
+        requireMember(member);
+        if (input == null || input.baseId() == null || input.requestId() == null
+                || input.vaultId() == null || input.projectId() == null
+                || !StudioVaultService.temporaryVersion(input.version())
+                || !validDigest(input.baseDigest()) || !validDigest(input.digest())) throw bad();
+        lockOwner(member);
+        String request = input.requestId().toString();
+        String parent = input.baseId().toString();
+        String fingerprint = CanonicalDigest.sha256Hex(CanonicalDigest.join("studio.revise.v1",
+                parent, input.baseDigest(), input.vaultId().toString(), input.projectId().toString(),
+                Integer.toString(input.version()), input.digest()));
+        var prior = submissions.revision(member, request);
+        String submitted = submissions.submitted(member, request);
+        if (prior != null) {
+            // Return the live review status without requiring either vault to survive or this to remain the head.
+            if (!fingerprint.equals(prior.intentHash()) || !prior.submissionId().equals(submitted)) throw conflict();
+            Receipt result = receipt(submissions.byId(member, submitted));
+            if (!input.digest().equals(result.digest())) throw conflict();
+            return result;
+        }
+        if (submitted != null || submissions.withdrawn(member, request) != null) throw conflict();
+        Copy base = copy(member, input.baseId());
+        String vault = base.vaultId().toString(), project = base.projectId().toString();
+        if (!input.baseDigest().equals(base.digest()) || base.version() == Integer.MAX_VALUE
+                || !parent.equals(submissions.newest(member, vault, project))) throw conflict();
+        var source = vaults.readForRevision(member, input.vaultId(), input.projectId(), input.version(),
+                base.vaultId(), base.projectId(), base.version());
+        String document = source.document();
+        String digest = CanonicalDigest.sha256Hex(document);
+        if (!digest.equals(input.digest()) || digest.equals(base.digest()) || sameStory(base.document(), document))
+            throw conflict();
+        UUID submission = UUID.randomUUID();
+        int version = base.version() + 1;
+        try {
+            if (submissions.insert(member, submission.toString(), vault, project, version, document, digest, request) != 1
+                    || submissions.recordRevision(member, request, parent, submission.toString(), fingerprint) != 1)
+                throw conflict();
+        } catch (DuplicateKeyException stale) {
+            throw conflict();
+        }
+        return new Receipt(submission, base.vaultId(), base.projectId(), version, "PENDING", digest, null);
+    }
+
+    private static boolean validDigest(String digest) {
+        return digest != null && digest.matches("[0-9a-f]{64}");
+    }
+
+    private static boolean sameStory(String first, String second) {
+        try {
+            return JSON.readTree(first).equals(JSON.readTree(second));
+        } catch (IOException malformed) {
+            throw conflict();
+        }
     }
 
     public record HistoryPage(java.util.List<StudioSubmissionMapper.History> items, boolean hasMore) {}
@@ -98,8 +178,10 @@ public class StudioSubmissionService {
     public Receipt withdraw(Long member, UUID submissionId, UUID requestId) {
         requireMember(member);
         if (submissionId == null || requestId == null) throw bad();
+        lockOwner(member);
         String id = submissionId.toString(), request = requestId.toString();
         Receipt current = receipt(submissions.byId(member, id));
+        if (submissions.submitted(member, request) != null) throw conflict();
         String previous = submissions.withdrawn(member, request);
         if (previous != null && !id.equals(previous)) throw conflict();
         if ("WITHDRAWN".equals(current.status())) return current;
@@ -118,8 +200,14 @@ public class StudioSubmissionService {
     private Row previous(long member, String vault, String project, int version, String request) {
         String consumed = submissions.submitted(member, request);
         Row row = submissions.bySource(member, vault, project, version);
-        if (consumed != null && (row == null || !consumed.equals(row.submissionId()))) throw conflict();
+        if ((consumed != null && (row == null || !consumed.equals(row.submissionId())))
+                || submissions.withdrawn(member, request) != null
+                || (row != null && submissions.revised(member, row.submissionId()))) throw conflict();
         return row;
+    }
+
+    private void lockOwner(Long member) {
+        if (!member.equals(submissions.lockOwner(member))) throw new ServiceException("会员不可用", 403);
     }
 
     private static Receipt receipt(Row row) {

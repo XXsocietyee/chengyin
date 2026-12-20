@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import com.chengyinhub.business.service.support.FreeExploreFeeAllocator;
@@ -51,6 +52,15 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class CmsActivityServiceImpl implements ICmsActivityService
 {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
+    private void rejectStudioTarget(CmsActivity activity) {
+        if (studioProjectionGuard == null || activity == null) return;
+        studioProjectionGuard.rejectActivity(activity.getId());
+        studioProjectionGuard.rejectTopic(activity.getTopicId());
+    }
+
     private static final Logger logger = LoggerFactory.getLogger(CmsActivityServiceImpl.class);
 
     /** MC-034:主办方钱相关站内信;单元装配未注入时为 null,不影响结算。 */
@@ -1075,6 +1085,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Transactional(rollbackFor = Exception.class)
     public void deleteOwnedActivityIfUnsold(Long activityId, Long ownerMemberId)
     {
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectActivity(activityId);
         CmsActivity locked = cmsActivityMapper.selectCmsActivityByIdForUpdate(activityId);
         if (locked == null || (locked.getDelFlag() != null && locked.getDelFlag() == 2)) {
             throw new ServiceException("活动不存在");
@@ -1184,6 +1195,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Override
     public int insertCmsActivity(CmsActivity cmsActivity)
     {
+        rejectStudioTarget(cmsActivity);
         cmsActivity.setCreateTime(DateUtils.getNowDate());
         return cmsActivityMapper.insertCmsActivity(cmsActivity);
     }
@@ -1197,6 +1209,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Override
     public int updateCmsActivity(CmsActivity cmsActivity)
     {
+        rejectStudioTarget(cmsActivity);
         cmsActivity.setUpdateTime(DateUtils.getNowDate());
         return cmsActivityMapper.updateCmsActivity(cmsActivity);
     }
@@ -1205,6 +1218,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     public int updatePublishStatusIfExpected(Long id, Long ownerMemberId, Long expected, Long next)
     {
         if (id == null || ownerMemberId == null || expected == null || next == null) return 0;
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectActivity(id);
         return cmsActivityMapper.updatePublishStatusIfExpected(id, ownerMemberId, expected, next);
     }
 
@@ -1213,6 +1227,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Transactional(isolation = Isolation.REPEATABLE_READ, rollbackFor = Exception.class)
     public int updateLeadOpsUnlessSold(CmsActivity ops, boolean touchesTimeOrPlace)
     {
+        rejectStudioTarget(ops);
         if (ops == null || ops.getId() == null) {
             return 0;
         }
@@ -1225,6 +1240,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Transactional(rollbackFor = Exception.class)
     public int insertCmsActivityByAdmin(CmsActivity cmsActivity, String username, boolean preReview, String flagReason)
     {
+        if (studioProjectionGuard != null && cmsActivity != null) studioProjectionGuard.rejectTopic(cmsActivity.getTopicId());
         // Gap 12·03 P0-5:审核态/发布态只认 ActivityReviewPolicy + 门禁的裁决,不认请求体;
         // 删除、取消、结算、驳回原因等事实由各自专用流程写,新建时不能夹带。
         cmsActivity.setId(null);
@@ -1258,6 +1274,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Transactional(rollbackFor = Exception.class)
     public int updateCmsActivityByAdmin(CmsActivity editable, String username, boolean preReview, String flagReason)
     {
+        rejectStudioTarget(editable);
         if (editable == null || editable.getId() == null || editable.getId() < 1) {
             throw new ServiceException("参数不合规");
         }
@@ -1307,6 +1324,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Override
     public int deleteCmsActivityByIds(Long[] ids)
     {
+        if (studioProjectionGuard != null && ids != null) for (Long id : ids) studioProjectionGuard.rejectActivity(id);
         return cmsActivityMapper.deleteCmsActivityByIds(ids);
     }
 
@@ -1319,6 +1337,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
     @Override
     public int deleteCmsActivityById(Long id)
     {
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectActivity(id);
         return cmsActivityMapper.deleteCmsActivityById(id);
     }
 
@@ -1457,6 +1476,7 @@ public class CmsActivityServiceImpl implements ICmsActivityService
                 || memberId == null || memberId <= 0) {
             throw new ServiceException("参数不合规");
         }
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectActivity(request.getId());
         CmsActivity editable = toEditableActivity(request);
         editable.setId(request.getId());
         editable.setMemberId(memberId);

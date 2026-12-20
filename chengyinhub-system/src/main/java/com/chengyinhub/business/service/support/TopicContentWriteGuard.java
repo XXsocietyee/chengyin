@@ -23,6 +23,8 @@ import java.util.*;
 /** Existing content eligibility/shape rules, retaining their short-circuit reads. */
 @Component
 public final class TopicContentWriteGuard {
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
     private final CmsTopicMapper cmsTopicMapper;
     private final CmsTopicChapterMapper cmsTopicChapterMapper;
     private final CmsMemberTemplateMapper cmsMemberTemplateMapper;
@@ -50,6 +52,7 @@ public final class TopicContentWriteGuard {
                 || !topicId.equals(cmsTopicMapper.lockTopicContentBudget(topicId))) {
             throw new IllegalStateException("主题不存在或已变化，拒绝修改内容");
         }
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectTopic(topicId);
     }
 
     /** Current reads deliberately do not use player-visible lists or a transaction's old RR read view. */

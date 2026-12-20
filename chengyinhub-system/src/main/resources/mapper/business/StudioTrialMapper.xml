@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioTrialMapper">
+    <select id="approved" resultType="com.chengyinhub.business.mapper.StudioTrialMapper$Source"
+            useCache="false" flushCache="true">
+        SELECT submission_id AS submissionId, owner_id AS owner, digest, document
+        FROM studio_submission WHERE submission_id = #{submission} AND status = 'APPROVED'
+        <if test="owner != null">AND owner_id = #{owner}</if>
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="entries" resultType="com.chengyinhub.business.mapper.StudioTrialMapper$Entry"
+            useCache="false" flushCache="true">
+        SELECT entry_type AS entryType, reviewer_id AS reviewer, input_digest AS inputDigest, summary
+        FROM studio_trial_entry WHERE submission_id = #{source.submissionId}
+          AND owner_id = #{source.owner} AND digest = #{source.digest}
+        ORDER BY entry_type
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="distinctReviewers" resultType="boolean" useCache="false" flushCache="true">
+        SELECT EXISTS (
+            SELECT 1 FROM sys_user a JOIN sys_user b ON a.user_id &lt;> b.user_id
+            WHERE a.user_id = #{first} AND b.user_id = #{second}
+              AND a.status = '0' AND b.status = '0' AND a.del_flag = '0' AND b.del_flag = '0'
+              AND RIGHT(TRIM(a.phonenumber),11) &lt;> RIGHT(TRIM(b.phonenumber),11)
+              AND NOT EXISTS (
+                  SELECT 1 FROM ums_member x JOIN ums_member_identity i ON i.member_id = x.id
+                  JOIN ums_member_identity j ON j.id_card_hash = i.id_card_hash
+                  JOIN ums_member y ON y.id = j.member_id
+                  WHERE RIGHT(TRIM(x.phone),11) = RIGHT(TRIM(a.phonenumber),11)
+                    AND RIGHT(TRIM(y.phone),11) = RIGHT(TRIM(b.phonenumber),11)))
+    </select>
+    <insert id="append">
+        INSERT INTO studio_trial_entry (submission_id, owner_id, digest, entry_type, reviewer_id, input_digest, summary)
+        SELECT submission_id, owner_id, digest, #{entry.entryType}, #{entry.reviewer}, #{entry.inputDigest}, #{entry.summary}
+          FROM studio_submission
+         WHERE owner_id = #{source.owner} AND submission_id = #{source.submissionId}
+           AND digest = #{source.digest} AND status = 'APPROVED'
+    </insert>
+</mapper>

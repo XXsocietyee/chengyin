@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioPublicReviewMapper">
+    <select id="source" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Source"
+            useCache="false" flushCache="true">
+        SELECT submission_id AS submissionId, digest, version, document
+        FROM studio_submission
+        WHERE owner_id = #{owner} AND submission_id = #{submission} AND status = 'APPROVED'
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <sql id="row">
+        SELECT id, owner_id AS owner, submission_id AS submissionId, digest, grant_id AS grantId, status,
+               reason, applied_at AS appliedAt,
+               (materials_authorized = 1 AND privacy_authorized = 1 AND terms_version = 'studio-public-v1') AS authorized
+        FROM studio_public_review
+    </sql>
+    <select id="latest" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Row"
+            useCache="false" flushCache="true">
+        <include refid="row"/>
+        WHERE owner_id = #{owner} AND submission_id = #{submission}
+        ORDER BY id DESC LIMIT 1
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <select id="lookup" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Row"
+            useCache="false" flushCache="true">
+        <include refid="row"/> WHERE id = #{review}
+    </select>
+    <insert id="insert">
+        INSERT INTO studio_public_review (owner_id, submission_id, digest, grant_id, materials_authorized,
+            privacy_authorized, terms_version, status, applied_at)
+        SELECT s.owner_id, s.submission_id, s.digest, g.id, 1, 1, 'studio-public-v1', 'PENDING', CURRENT_TIMESTAMP(3)
+        FROM studio_submission s JOIN studio_publisher_grant g ON g.member_id = s.owner_id AND g.id = #{grant}
+        WHERE s.owner_id = #{owner} AND s.submission_id = #{submission} AND s.digest = #{digest}
+          AND s.status = 'APPROVED' AND g.status = 'ACTIVE' AND g.expires_at > CURRENT_TIMESTAMP(3)
+    </insert>
+    <update id="transition">
+        UPDATE studio_public_review SET status = #{next}, reason = #{reason}
+        WHERE id = #{row.id} AND owner_id = #{row.owner} AND submission_id = #{row.submissionId}
+          AND grant_id = #{row.grantId} AND digest = #{row.digest} AND status = #{row.status}
+          AND ((status = 'PENDING' AND #{next} IN ('APPROVED','REJECTED','WITHDRAWN'))
+               OR (status = 'APPROVED' AND #{next} = 'REVOKED'))
+        <if test="next == 'APPROVED'">
+          AND materials_authorized = 1 AND privacy_authorized = 1 AND terms_version = 'studio-public-v1'
+          AND EXISTS (SELECT 1 FROM studio_publisher_grant g WHERE g.id = #{row.grantId}
+                      AND g.member_id = #{row.owner} AND g.status = 'ACTIVE' AND g.expires_at > CURRENT_TIMESTAMP(3))
+        </if>
+    </update>
+    <select id="receipt" resultType="string" useCache="false">
+        SELECT intent_hash FROM studio_public_review_audit
+        WHERE actor_type = #{domain} AND actor_id = #{actor} AND request_id = #{request}
+    </select>
+    <insert id="log">
+        INSERT INTO studio_public_review_audit
+            (review_id, actor_type, actor_id, request_id, intent_hash, operation, result_status, reason, created_at)
+        SELECT id, #{domain}, #{actor}, #{request}, #{hash}, #{operation}, #{result}, #{reason}, CURRENT_TIMESTAMP(3)
+        FROM studio_public_review WHERE id = #{row.id} AND owner_id = #{row.owner}
+          AND submission_id = #{row.submissionId} AND grant_id = #{row.grantId}
+          AND digest = #{row.digest} AND status = #{result}
+    </insert>
+    <select id="queue" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Ticket" useCache="false">
+        SELECT r.id AS reviewId, r.submission_id AS submissionId, s.version, r.status, r.digest, r.applied_at AS appliedAt
+        FROM studio_public_review r
+        JOIN studio_submission s ON r.submission_id = s.submission_id AND r.owner_id = s.owner_id
+             AND r.digest = s.digest AND s.status = 'APPROVED'
+        JOIN studio_publisher_grant g ON g.id = r.grant_id AND g.member_id = r.owner_id
+        JOIN ums_member m ON m.id = r.owner_id
+        JOIN sys_user u ON u.user_id = #{reviewer}
+        WHERE <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>
+          AND r.status = #{status} AND g.status = 'ACTIVE' AND g.expires_at > CURRENT_TIMESTAMP(3)
+          AND NOT EXISTS (SELECT 1 FROM studio_public_review newer WHERE newer.owner_id = r.owner_id
+                          AND newer.submission_id = r.submission_id AND newer.id > r.id)
+        <if test="before != null">AND r.id &lt; #{before}</if>
+        ORDER BY r.id DESC LIMIT 21
+    </select>
+    <select id="audit" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Event" useCache="false">
+        SELECT actor_type AS actorType, operation, result_status AS resultStatus, reason, created_at AS createdAt
+        FROM studio_public_review_audit WHERE review_id = #{review} ORDER BY id
+    </select>
+</mapper>

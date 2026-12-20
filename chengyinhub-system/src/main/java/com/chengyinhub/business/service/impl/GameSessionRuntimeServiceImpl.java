@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.service.support.NodeJourneySnapshot;
 
 import com.chengyinhub.business.access.club.IClubAccessService;
@@ -107,6 +108,9 @@ import java.util.Set;
 /** 活动级总局、三身份权限、状态与回执的唯一实现。 */
 @Service
 public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     /** 礼品 eligibility（活动域不使用；保持同一受控事实注入以免各入口分叉）。 */
     @org.springframework.beans.factory.annotation.Autowired
     private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
@@ -4718,7 +4722,8 @@ public class GameSessionRuntimeServiceImpl implements IGameSessionRuntimeService
     private CmsActivity requireActivity(Long activityId, boolean rejectCancelled) {
         CmsActivity activity = activityId == null ? null : activityMapper.selectCmsActivityById(activityId);
         if (activity == null || Integer.valueOf(2).equals(activity.getDelFlag())
-                || !Long.valueOf(1L).equals(activity.getStatus()) || activity.getTopicId() == null) {
+                || !Long.valueOf(1L).equals(activity.getStatus()) || activity.getTopicId() == null
+                || (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(activity.getTopicId(), activityId, null))) {
             throw error("GAME_ACTIVITY_UNAVAILABLE", "活动不存在或不可用");
         }
         if (rejectCancelled && activity.getCancelTime() != null) {

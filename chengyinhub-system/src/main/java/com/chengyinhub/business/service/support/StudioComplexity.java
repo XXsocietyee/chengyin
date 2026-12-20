@@ -30,9 +30,12 @@ public final class StudioComplexity {
         }).toList());
     }
 
-    // Ordinary items contain answers. Only a validated field has a type in this slot.
+    // Ordinary items contain answers. Only field and kit have validated type keys in this slot.
     static String type(JsonNode scene) {
         String game = scene.get("game").textValue();
-        return "field".equals(game) ? "field." + scene.get("items").textValue() : game;
+        return switch (game) {
+            case "field", "kit" -> game + "." + scene.get("items").textValue();
+            default -> game;
+        };
     }
 }

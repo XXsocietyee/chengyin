@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.impl;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.exception.TopicPublicationContentException;
 import com.chengyinhub.business.domain.vo.PublicationProblem;
 
@@ -87,6 +88,13 @@ import org.springframework.util.CollectionUtils;
  */
 @Service
 public class CmsTopicServiceImpl implements ICmsTopicService {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
+    private void rejectStudioTopic(Long id) {
+        if (studioProjectionGuard != null) studioProjectionGuard.rejectTopic(id);
+    }
+
 
     /** 主题多人票（owner 2026-11-24）：改自玩价/可售条件后同事务同步；懒取，避免与本类互相依赖。 */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -1924,6 +1932,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateCmsTopic(CmsTopic cmsTopic) {
+        if (cmsTopic != null) rejectStudioTopic(cmsTopic.getId());
         CmsTopic current = cmsTopic == null || cmsTopic.getId() == null
                 ? null : cmsTopicMapper.selectCmsTopicLifecycleById(cmsTopic.getId());
         TopicLifecycleState currentLifecycle = null;
@@ -1966,6 +1975,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (topicId == null || expected == null || target == null) {
             return 0;
         }
+        rejectStudioTopic(topicId);
         if (Integer.valueOf(1).equals(target)) {
             CmsTopic current = cmsTopicMapper.selectCmsTopicByIdForUpdate(topicId);
             if (current == null) return 0;
@@ -2033,6 +2043,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
      */
     @Override
     public int deleteCmsTopicByIds(Long[] ids) {
+        if (ids != null && studioProjectionGuard != null) for (Long id : ids) rejectStudioTopic(id);
         int rows = cmsTopicMapper.deleteCmsTopicByIds(ids);
         if (ids != null) for (Long id : ids) syncSeatProducts(id);
         return rows;
@@ -2046,6 +2057,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
      */
     @Override
     public int deleteCmsTopicById(Long id) {
+        rejectStudioTopic(id);
         int rows = cmsTopicMapper.deleteCmsTopicById(id);
         syncSeatProducts(id);
         return rows;
@@ -2145,6 +2157,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
 
     @Override
     public int updateTopicDraftState(Long id, Integer flag) {
+        rejectStudioTopic(id);
         return cmsTopicMapper.updateTopicDraftState(id, flag);
     }
 
@@ -2161,6 +2174,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long holdUncheckedTopicForReview(Long topicId, Long submitterId) {
+        rejectStudioTopic(topicId);
         if (topicId == null || topicId <= 0L) return null;
         CmsTopic current = cmsTopicMapper.selectCmsTopicById(topicId);
         if (current == null) return null;
@@ -2193,6 +2207,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
 
     @Override
     public int graduateBeta(Long topicId) {
+        rejectStudioTopic(topicId);
         // 竞态安全:仅当前确在 Beta 期(beta_flag=1)才清,重复点击/并发只成功一次
         return cmsTopicMapper.graduateBetaIfBeta(topicId);
     }
@@ -2295,6 +2310,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         CmsTopic topic = supplyReviewService.lockTopic(id);
         if (expectedOwnerId != null && (topic == null || !expectedOwnerId.equals(topic.getMemberId())))
             throw new ServiceException("主题归属已变化，无权提交", 403);
+        rejectStudioTopic(id);
         // F1:已完成的发布意图重试直接回原修订。必须在 freezeAuthorAttributes 之前收口 ——
         // 那条路径会重写属性定义,重放不得产生任何写入(也就不会重复冻结/重复计数)。
         TopicBundleSubmitResultVO replayed = topicPublicationService.replayPublishedRevision(
@@ -2329,6 +2345,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void publishApprovedRouteSnapshot(Long topicId) {
+        rejectStudioTopic(topicId);
         topicPublicationService.publishApprovedRouteSnapshot(topicId);
     }
 
@@ -2443,6 +2460,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int configureCircleCandidates(Long topicId, Long memberId, List<String> candidateCodes) {
+        rejectStudioTopic(topicId);
         if (topicId == null || memberId == null) {
             throw new IllegalStateException("缺少圈层城市实例");
         }
@@ -2510,6 +2528,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Date reviewCircleSupplies(Long topicId, Long memberId) {
+        rejectStudioTopic(topicId);
         if (topicId == null || memberId == null) throw new IllegalStateException("缺少圈层城市实例");
         CmsTopic topic = cmsTopicMapper.selectCmsTopicByIdForUpdate(topicId);
         if (topic == null || StringUtils.isEmpty(topic.getCircleThemeCode())) {
@@ -3016,6 +3035,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (exist.getMemberId() == null || !exist.getMemberId().equals(memberId)) {
             throw new RuntimeException("无权编辑该主题");
         }
+        rejectStudioTopic(topicId);
         boolean hasOpenBundleReview = false;
         if (!chapterFlowV2 && (StringUtils.isNotBlank(dto.getJourneyRules()) || StringUtils.isNotBlank(exist.getJourneyRulesJson()))) {
             exist = cmsTopicMapper.selectCmsTopicByIdForUpdate(topicId);
@@ -3090,6 +3110,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
 
     @Override
     public Long requestContentSafetyRelistReview(Long topicId, Long submitterId) {
+        rejectStudioTopic(topicId);
         return topicPublicationService.requestContentSafetyRelistReview(topicId, submitterId);
     }
 
@@ -3913,6 +3934,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         if (exist.getMemberId() == null || !exist.getMemberId().equals(memberId)) {
             throw new RuntimeException("无权操作该主题");
         }
+        rejectStudioTopic(topicId);
         assertTopicDeletable(topicId);
 
         CmsActivity activityQuery = new CmsActivity();

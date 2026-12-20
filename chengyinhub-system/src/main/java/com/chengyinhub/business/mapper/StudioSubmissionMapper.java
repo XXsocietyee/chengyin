@@ -2,12 +2,21 @@ package com.chengyinhub.business.mapper;
 
 import org.apache.ibatis.annotations.Param;
 
-/** Author operations have no read projection for the review document or reviewer identity. */
+/** Only owner-scoped operations can read the author's original document. No reviewer identity. */
 public interface StudioSubmissionMapper {
     record Row(String submissionId, String vaultId, String projectId, int version,
                String status, String digest, String feedback) {}
 
     record LayoutSource(String document, String digest) {}
+    record Snapshot(String submissionId, String vaultId, String projectId, int version, String digest, String document) {}
+    record Revision(String submissionId, String intentHash) {}
+    Long lockOwner(@Param("owner") long owner);
+    Snapshot snapshot(@Param("owner") long owner, @Param("submission") String submission);
+    String newest(@Param("owner") long owner, @Param("vault") String vault, @Param("project") String project);
+    Revision revision(@Param("owner") long owner, @Param("request") String request);
+    boolean revised(@Param("owner") long owner, @Param("submission") String submission);
+    int recordRevision(@Param("owner") long owner, @Param("request") String request,
+                       @Param("base") String base, @Param("submission") String submission, @Param("hash") String hash);
     LayoutSource layoutSource(@Param("owner") long owner, @Param("submission") String submission);
     record History(long id, String title, String submissionId, String vaultId, String projectId, int version,
                    String status, String digest, String feedback) {}

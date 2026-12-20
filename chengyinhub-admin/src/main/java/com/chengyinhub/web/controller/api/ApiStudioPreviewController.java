@@ -24,6 +24,14 @@ public class ApiStudioPreviewController extends BaseController {
         this.previews = previews;
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/api/studio/catalog")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult catalog() {
+        Long member = getAppUserId();
+        if (member == null || member <= 0) return new AjaxResult(401, "请先登录");
+        return success(com.chengyinhub.business.service.support.StudioCapability.catalog());
+    }
+
     // Read the source document as bounded bytes, including when Content-Length is absent.
     @PostMapping(path = "/api/studio/preview", consumes = "application/vnd.chein.studio+json")
     @RateLimiter(time = 60, count = 10, limitType = LimitType.MEMBER)

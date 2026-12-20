@@ -10,14 +10,25 @@ import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.mapper.StudioCmsProjectionMapper;
+import com.chengyinhub.business.mapper.StudioDirectoryMapper;
+import com.chengyinhub.business.mapper.StudioPublicReviewMapper;
+import com.chengyinhub.business.mapper.StudioPublisherMapper;
+import com.chengyinhub.business.mapper.StudioReleaseMapper;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.impl.TeamTrailServiceImpl;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.support.StudioChannelService.Answer;
+import com.chengyinhub.business.service.support.StudioDirectoryService.Launch;
+import com.chengyinhub.business.service.support.StudioDirectoryService.Listing;
 import com.chengyinhub.business.service.support.StudioVaultService.Change;
 import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.exception.ServiceException;
 import com.chengyinhub.framework.config.RedisConfig;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.nio.charset.StandardCharsets;
+import java.security.KeyPairGenerator;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,6 +36,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import org.apache.ibatis.datasource.unpooled.UnpooledDataSource;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +51,10 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Explicit scratch Redis only. Tests the production Lua with two devices at the same head. */
 @EnabledIfEnvironmentVariable(named = "CHENGYIN_STUDIO_REDIS_IT", matches = "1")
@@ -66,6 +84,75 @@ class StudioVaultRedisIT {
         var factory = new LettuceConnectionFactory(config);
         factory.afterPropertiesSet();
         return factory;
+    }
+
+    @Test @Timeout(45)
+    void releaseJournalSurvivesRollbackAndOlderCommitCannotEraseTheNextBoard() throws Exception {
+        var json = new ObjectMapper();
+        String board = "studio:trial:v1:it-" + UUID.randomUUID();
+        String release = UUID.randomUUID().toString(), id = UUID.randomUUID().toString();
+        String digest = CanonicalDigest.sha256Hex("frozen story");
+        String request = UUID.randomUUID().toString();
+        String pending = "studio:pending:v1:" + release;
+        String marker = "studio:launch:v1:" + CanonicalDigest.sha256Hex(board + ":" + request);
+        var room = json.createObjectNode().put("start", request).put("release", release).put("roomId", id)
+                .put("digest", digest).put("openedAt", System.currentTimeMillis()).put("index", 0)
+                .put("route", "both").put("leader", 11).put("team", 12);
+        var scenes = room.putObject("story").putArray("scenes");
+        for (String route : List.of("both", "first", "second")) {
+            scenes.addObject().put("route", route).put("items", "private answer");
+        }
+        var runs = mock(StudioReleaseRunMapper.class);
+        when(runs.lockedRelease(id, digest)).thenReturn(release);
+        var journal = new StudioReleaseJournal(raw, runs);
+        var facts = raw.<String, String>opsForHash();
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            journal.write(board, null, room, true);
+            assertEquals(room.toString(), raw.opsForValue().get(board));
+            String initial = facts.get(pending, id);
+            assertNotNull(initial);
+            assertFalse(initial.contains("private answer") || initial.contains("leader") || initial.contains("team")
+                    || initial.contains(request));
+            assertTrue(raw.getExpire(pending, TimeUnit.SECONDS) > 600000);
+            TransactionSynchronizationManager.getSynchronizations().forEach(
+                    sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.initSynchronization();
+            assertEquals(initial, facts.get(pending, id));
+            journal.recoverRoom(room);
+            verify(runs).stage(id, 1, false);
+            var stale = TransactionSynchronizationManager.getSynchronizations();
+            TransactionSynchronizationManager.clearSynchronization();
+            TransactionSynchronizationManager.initSynchronization();
+
+            String before = room.toString();
+            room.put("index", 3).put("route", "second");
+            assertTrue(raw.expire(board, 60, TimeUnit.SECONDS));
+            journal.write(board, before, room, false);
+            assertTrue(raw.getExpire(board, TimeUnit.SECONDS) <= 60);
+            String last = facts.get(pending, id);
+            assertNotEquals(initial, last);
+            stale.forEach(TransactionSynchronization::afterCommit);
+            assertEquals(last, facts.get(pending, id));
+            assertEquals(409, assertThrows(ServiceException.class,
+                    () -> journal.write(board, before, room, false)).getCode());
+            // Even if the live room is gone, the author-side bounded repair can recover the final route.
+            assertTrue(raw.delete(board));
+            assertEquals(409, assertThrows(ServiceException.class,
+                    () -> journal.write(board, null, room, true)).getCode());
+            assertTrue(journal.recoverVersion(release));
+            verify(runs).passed(id, List.of(1, 3));
+            verify(runs).completeAt(eq(release), eq(id), anyLong());
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+            assertFalse(raw.hasKey(pending));
+            assertFalse(raw.hasKey(board));
+            assertTrue(raw.hasKey(marker));
+        } finally {
+            if (TransactionSynchronizationManager.isSynchronizationActive())
+                TransactionSynchronizationManager.clearSynchronization();
+            raw.delete(List.of(board, pending, marker));
+        }
     }
 
     private StringRedisTemplate concurrentWriters(String key) {
@@ -139,6 +226,209 @@ class StudioVaultRedisIT {
             assertEquals(409, e.getCode());
             return false;
         }
+    }
+
+    private record PublicCopy(UUID id, String document, long topic, long activity, List<Long> nodes, long review) {
+        String digest() { return CanonicalDigest.sha256Hex(document); }
+        Listing change(int prior, int rollout) {
+            return new Listing(id, digest(), prior, review, rollout, "CN", "试映安排", UUID.randomUUID());
+        }
+    }
+
+    // Real Redis, signing, projection checks and Spring transaction callbacks. The simulated SQL rows below
+    // are the boundary; StudioDirectoryMySqlIT and StudioLoginHttpIT exercise real mapper and CMS writes.
+    @Test @Timeout(45)
+    void signedPublicLaunchPinsTheRoomAcrossReplacementWithdrawalAndExpiry() throws Exception {
+        long teamId = 1000000000000L + Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 8000000000000L);
+        long author = 711, captain = 712, grant = 71;
+        UUID work = UUID.randomUUID(), firstRequest = UUID.randomUUID(), nextRequest = UUID.randomUUID();
+        String key = "studio:trial:v1:" + teamId;
+        String document = """
+                {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
+                  {"id":"%s","game":"kit","items":"typeIn","route":"both","prompt":"写下船名字",
+                   "payoff":"航线已复原","hint":"","clueA":"","clueB":"白鹭号"},
+                  {"id":"%s","game":"field","items":"dial","route":"both","prompt":"校准仪表",
+                   "payoff":"指针回正","hint":"","clueA":"","clueB":""},
+                  {"id":"%s","game":"field","items":"tape","route":"both","prompt":"核对影像",
+                   "payoff":"船已抵达","hint":"","clueA":"","clueB":""}]}}
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var first = new PublicCopy(UUID.randomUUID(), document, 991, 437, List.of(307L, 280L, 605L), 93);
+        var next = new PublicCopy(UUID.randomUUID(), document.replace("白鹭号", "白鸥号"),
+                731, 609, List.of(420L, 604L, 515L), 94);
+        var owned = List.of(key, "studio:pending:v1:" + first.id(), "studio:pending:v1:" + next.id(),
+                "studio:launch:v1:" + CanonicalDigest.sha256Hex(key + ":" + firstRequest),
+                "studio:launch:v1:" + CanonicalDigest.sha256Hex(key + ":" + nextRequest));
+        for (String path : owned) assertEquals(false, raw.hasKey(path), "Refusing a pre-existing key");
+        var tx = new TransactionTemplate(new DataSourceTransactionManager(new UnpooledDataSource(
+                "org.h2.Driver", "jdbc:h2:mem:launch_" + System.nanoTime(), "sa", "")));
+        var teams = mock(PlayTeamMapper.class);
+        var im = mock(IImService.class);
+        var team = new PlayTeam();
+        team.setId(teamId);
+        team.setStatus(PlayTeam.STATUS_RECRUITING);
+        team.setLeaderMemberId(captain);
+        var player = new PlayTeamMember();
+        player.setMemberId(captain);
+        when(teams.selectPlayTeamById(teamId)).thenReturn(team);
+        when(teams.selectPlayTeamByIdForUpdate(teamId)).thenReturn(team);
+        when(teams.selectActiveMembers(teamId)).thenReturn(List.of(player));
+        when(im.readTeamChannel(captain, teamId)).thenReturn(Map.of("exists", true));
+        var runs = mock(StudioReleaseRunMapper.class);
+        var releases = mock(StudioReleaseMapper.class);
+        var accounts = mock(StudioPublisherMapper.class);
+        var approvals = mock(StudioPublicReviewMapper.class);
+        var cms = mock(StudioCmsProjectionMapper.class);
+        var works = mock(StudioDirectoryMapper.class);
+        var preview = new StudioPreviewService();
+        var channel = new StudioChannelService(preview, teams, im, raw, runs, null);
+        var publisher = new StudioPublisherService(accounts);
+        var reviews = new StudioPublicReviewService(approvals, publisher, accounts);
+        var projection = new StudioCmsProjectionService(cms, null, null, preview, null);
+        var directory = new StudioDirectoryService(works, releases, publisher, reviews, projection, preview, channel);
+        var pointer = new AtomicReference<StudioDirectoryMapper.Row>();
+        var expired = new AtomicBoolean();
+        var withdrawn = new AtomicBoolean();
+        when(accounts.member(author, true)).thenReturn(author);
+        when(accounts.active(eq(author), anyBoolean())).thenAnswer(i -> expired.get() ? null : Long.valueOf(grant));
+        when(works.current(eq(work.toString()), anyBoolean())).thenAnswer(i -> pointer.get());
+        when(works.catalog(null, "CN")).thenAnswer(i -> List.of(pointer.get()));
+        when(works.advance(eq(author), eq(work.toString()), anyInt())).thenReturn(1);
+        when(works.append(eq(author), eq(work.toString()), anyString(), eq(grant), anyString(), any()))
+                .thenAnswer(call -> {
+                    StudioDirectoryMapper.Change change = call.getArgument(5);
+                    PublicCopy copy = first.id().toString().equals(change.submissionId()) ? first : next;
+                    pointer.set(new StudioDirectoryMapper.Row(1, work.toString(), author, change.revision(),
+                            call.getArgument(2), change.submissionId(), change.digest(), copy == first ? 1 : 2,
+                            grant, change.reviewId(), change.rollout(), "CN", change.reason(),
+                            copy.topic(), copy.activity(), true, "引航灯", copy.nodes().size()));
+                    return 1;
+                });
+        for (var copy : List.of(first, next)) {
+            String id = copy.id().toString(), digest = copy.digest();
+            int version = copy == first ? 1 : 2;
+            when(works.owned(author, id, true)).thenAnswer(i -> new StudioDirectoryMapper.Work(
+                    1, work.toString(), author, pointer.get() == null ? 0 : pointer.get().revision()));
+            when(approvals.source(eq(author), eq(id), anyBoolean())).thenReturn(
+                    new StudioPublicReviewMapper.Source(id, digest, version, copy.document()));
+            when(approvals.latest(eq(author), eq(id), anyBoolean())).thenAnswer(i ->
+                    new StudioPublicReviewMapper.Row(copy.review(), author, id, digest, grant,
+                            withdrawn.get() ? "WITHDRAWN" : "APPROVED", "", Instant.EPOCH, true));
+            when(releases.listedForUpdate(id)).thenReturn(new StudioReleaseMapper.Approved(copy.document(), digest));
+            when(cms.approvedForUpdate(author, id, digest)).thenReturn(copy.document());
+            when(cms.boundTopicForUpdate(author, id)).thenReturn(copy.topic());
+            when(cms.read(author, id, digest)).thenReturn(java.util.stream.IntStream.range(0, copy.nodes().size())
+                    .mapToObj(n -> new StudioCmsProjectionMapper.Row(copy.topic(), copy.activity(), copy.nodes().size(),
+                            n + 1, copy.nodes().get(n), StudioCmsMetadata.label(n + 1))).toList());
+            when(runs.approvedId(id, digest)).thenReturn(900L + version);
+            when(runs.lockedRelease(anyString(), eq(digest))).thenReturn(id);
+        }
+        var keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        var signer = new StudioStationCompiler(keys.getPrivate());
+        var capabilities = List.of("kit.typeIn@1", "field.dial@1", "field.tape@1");
+        var launch = new Launch(work, 1, teamId, firstRequest, capabilities);
+        var replacement = new Launch(work, 2, teamId, nextRequest, capabilities);
+        try {
+            assertEquals(503, assertThrows(ServiceException.class, () -> directory.launch(captain, launch)).getCode());
+            ReflectionTestUtils.setField(channel, "compiler", signer);
+            assertTrue(tx.execute(s -> directory.change(author, first.change(0, 100))).visible());
+            var card = directory.browse(captain, null, "CN").items().getFirst();
+            assertEquals(first.topic(), card.topicId());
+            assertEquals(first.activity(), card.activityId());
+            assertEquals(409, assertThrows(ServiceException.class, () -> tx.execute(s -> directory.launch(captain,
+                    new Launch(work, 1, teamId, firstRequest, List.of("field.dial@1", "field.tape@1"))))).getCode());
+            assertFalse(raw.hasKey(key));
+            var opened = tx.execute(s -> directory.launch(captain, launch));
+            assertNotNull(opened);
+            assertEquals(pointer.get().editionId(), opened.releaseId());
+            assertNotEquals(first.id().toString(), opened.releaseId());
+            assertEquals(new StudioChannelService.Reference(work.toString(), 1, first.topic(), first.activity(),
+                    first.nodes().getFirst()), opened.publication());
+            var theme = StudioStationCompilerTest.verifyStation(keys.getPublic(), opened);
+            assertEquals("game.studiokittypein@1", theme.at("/chapters/0/stations/0/task").asText());
+            assertEquals(opened.kit().challengeId().toString(), theme.at("/kit/challengeId").asText());
+            assertEquals(5, theme.path("kit").size());
+            var json = new ObjectMapper();
+            for (String hidden : List.of(first.id().toString(), first.digest(), "白鹭号", "校准仪表", "核对影像")) {
+                assertFalse(json.writeValueAsString(opened).contains(hidden));
+                assertFalse(theme.toString().contains(hidden));
+            }
+            UUID room = UUID.fromString(opened.roomId());
+            assertEquals(404, assertThrows(ServiceException.class,
+                    () -> channel.resumeRelease(captain, teamId, firstRequest, first.id(), null)).getCode());
+            ReflectionTestUtils.setField(channel, "compiler", null);
+            assertEquals(404, assertThrows(ServiceException.class, () -> channel.state(captain, teamId)).getCode());
+            ReflectionTestUtils.setField(channel, "compiler", signer);
+            assertTrue(tx.execute(s -> directory.change(author, next.change(1, 100))).visible());
+            var replay = tx.execute(s -> directory.launch(captain, launch));
+            assertEquals(opened.roomId(), replay.roomId());
+            assertArrayEquals(opened.stationPack().theme(), replay.stationPack().theme());
+            assertEquals(409, assertThrows(ServiceException.class, () -> tx.execute(s -> directory.launch(captain,
+                    new Launch(work, 2, teamId, firstRequest, capabilities)))).getCode());
+            assertEquals(409, assertThrows(ServiceException.class,
+                    () -> tx.execute(s -> directory.launch(captain, replacement))).getCode());
+            String challenge = opened.kit().challengeId().toString();
+            String reply = "kit1:" + json.writeValueAsString(Map.of("challengeId", challenge, "values", List.of("白鹭号")));
+            assertEquals(422, assertThrows(ServiceException.class, () -> channel.answer(captain, new Answer(
+                    teamId, room, 0, UUID.randomUUID(), reply.replace("白鹭号", "白鸥号")))).getCode());
+            var dial = tx.execute(s -> channel.answer(captain, new Answer(teamId, room, 0, UUID.randomUUID(), reply)));
+            assertEquals(first.nodes().get(1), dial.publication().nodeId());
+            verifyMedia(StudioStationCompilerTest.verifyStation(keys.getPublic(), dial), "dial", "text/html",
+                    "8d206ac4da196fc1f33df1b0421a2b19270cf10d158441c47f2864d83cb82c03", 1983, 0, "zh-Hans");
+            var tape = tx.execute(s -> channel.answer(captain,
+                    new Answer(teamId, room, 1, UUID.randomUUID(), "field:dial")));
+            assertEquals(first.nodes().get(2), tape.publication().nodeId());
+            verifyMedia(StudioStationCompilerTest.verifyStation(keys.getPublic(), tape), "tape", "video/mp4",
+                    "a73cc13c355b8d8b52ed8da52d8264a8a306723df94bd9d9514a25cd4794ecd8", 15543, 5000, "zxx");
+            var finish = tx.execute(s -> channel.answer(captain,
+                    new Answer(teamId, room, 2, UUID.randomUUID(), "field:tape")));
+            assertTrue(finish.finished());
+            assertNull(finish.publication().nodeId());
+            assertTrue(StudioStationCompilerTest.verifyStation(keys.getPublic(), finish).path("fieldAssets").isEmpty());
+            verify(runs).finish(room.toString());
+
+            expired.set(true);
+            assertTrue(directory.browse(captain, null, "CN").items().isEmpty());
+            assertEquals(403, assertThrows(ServiceException.class,
+                    () -> tx.execute(s -> directory.launch(captain, replacement))).getCode());
+            expired.set(false);
+            var newer = tx.execute(s -> directory.launch(captain, replacement));
+            assertNotEquals(opened.roomId(), newer.roomId());
+            assertNotEquals(opened.releaseId(), newer.releaseId());
+            assertEquals(next.nodes().getFirst(), newer.publication().nodeId());
+            StudioStationCompilerTest.verifyStation(keys.getPublic(), newer);
+            assertEquals(404, assertThrows(ServiceException.class,
+                    () -> tx.execute(s -> directory.launch(captain, launch))).getCode());
+            withdrawn.set(true);
+            assertTrue(directory.browse(captain, null, "CN").items().isEmpty());
+            var newAttempt = new Launch(work, 2, teamId, UUID.randomUUID(), capabilities);
+            assertEquals(403, assertThrows(ServiceException.class,
+                    () -> tx.execute(s -> directory.launch(captain, newAttempt))).getCode());
+            assertFalse(tx.execute(s -> directory.change(author, next.change(2, 0))).visible());
+            assertEquals(newer.roomId(), tx.execute(s -> directory.launch(captain, replacement)).roomId());
+            assertTrue(raw.expire(key, 60, TimeUnit.SECONDS));
+            assertDeadlineAndExpire(key);
+            assertEquals(404, assertThrows(ServiceException.class,
+                    () -> tx.execute(s -> directory.launch(captain, replacement))).getCode());
+            verify(runs, times(2)).opened(anyString(), anyString());
+            assertFalse(raw.hasKey(key));
+        } finally {
+            raw.delete(owned);
+        }
+    }
+
+    private static void verifyMedia(com.fasterxml.jackson.databind.JsonNode theme, String id, String mime,
+                                    String hash, int size, int duration, String language) {
+        assertFalse(theme.has("kit"));
+        assertEquals(1, theme.path("fieldAssets").size());
+        var entry = theme.at("/fieldAssets/0");
+        assertEquals(id, entry.path("id").asText());
+        assertEquals(mime, entry.path("mediaType").asText());
+        assertEquals(hash, entry.path("sha256").asText());
+        assertEquals(size, entry.path("size").asInt());
+        assertEquals(duration, entry.path("durationMs").asInt(-1));
+        assertEquals(language, entry.path("language").asText());
+        assertEquals("chein-original-bundled-v1", entry.path("source").asText());
+        assertFalse(entry.path("accessibility").asText().isBlank());
     }
 
     @Test @Timeout(45)

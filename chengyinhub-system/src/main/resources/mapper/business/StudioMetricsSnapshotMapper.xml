@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioMetricsSnapshotMapper">
+    <select id="read" useCache="false" flushCache="true" resultType="string">
+        select payload from studio_metrics_snapshot
+        where owner_id = #{owner} and subject_key = #{subject} and week_start = #{week}
+    </select>
+    <!-- Concurrent first reads must both return the winning transaction's protected projection. -->
+    <insert id="seal">
+        insert into studio_metrics_snapshot (owner_id, subject_key, week_start, payload)
+        values (#{owner}, #{subject}, #{week}, #{payload})
+        on duplicate key update owner_id = #{owner}
+    </insert>
+</mapper>

@@ -1,6 +1,10 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.PublisherInsightsMapper;
+import com.chengyinhub.business.mapper.StudioMetricsSnapshotMapper;
+import com.chengyinhub.business.service.support.StudioMetrics.Band;
+import com.chengyinhub.business.service.support.StudioMetrics.Share;
+import com.chengyinhub.business.service.support.StudioMetrics.Stars;
 import com.chengyinhub.web.controller.api.ApiPublisherInsightsController;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.sql.Statement;
@@ -29,6 +33,7 @@ class PublisherInsightsTest {
     private Statement db;
     private PublisherInsightsMapper mapper;
     private PublisherInsightsService service;
+    private StudioMetricsSnapshotMapper snapshots;
 
     @BeforeEach void setUp() throws Exception {
         var source = new UnpooledDataSource("org.h2.Driver",
@@ -39,10 +44,17 @@ class PublisherInsightsTest {
         try (var in = Resources.getResourceAsStream(resource)) {
             new XMLMapperBuilder(in, configuration, resource, configuration.getSqlFragments()).parse();
         }
+        String reports = "mapper/business/StudioMetricsSnapshotMapper.xml";
+        try (var in = Resources.getResourceAsStream(reports)) {
+            new XMLMapperBuilder(in, configuration, reports, configuration.getSqlFragments()).parse();
+        }
         session = new SqlSessionFactoryBuilder().build(configuration).openSession(true);
         mapper = session.getMapper(PublisherInsightsMapper.class);
-        service = new PublisherInsightsService(mapper);
+        snapshots = session.getMapper(StudioMetricsSnapshotMapper.class);
+        service = new PublisherInsightsService(mapper, snapshots);
         db = session.getConnection().createStatement();
+        db.execute("create table studio_metrics_snapshot(owner_id bigint, subject_key varchar(120), week_start date,"
+                + "payload text, primary key(owner_id,subject_key,week_start))");
         db.execute("create table cms_topic(id bigint primary key, member_id bigint, name varchar(50),"
                 + "del_flag int default 0, is_draft int default 0, is_template int default 0,"
                 + "status int default 1, user_status int default 1, check_status int default 0, club_id bigint)");
@@ -60,6 +72,14 @@ class PublisherInsightsTest {
                 + "withdraw_reason varchar(50))");
         db.execute("create table play_attempt_log(topic_id bigint, node_id bigint, attempt_type int, result int,"
                 + "wrong_answer varchar(50))");
+        db.execute("alter table player_node_progress add create_time timestamp default current_timestamp");
+        db.execute("alter table cms_registration add create_time timestamp default current_timestamp");
+        db.execute("alter table topic_route_session add create_time timestamp default current_timestamp");
+        db.execute("alter table topic_route_session add completed_at timestamp");
+        db.execute("alter table ums_comment add member_id bigint");
+        db.execute("alter table ums_comment add create_time timestamp default current_timestamp");
+        db.execute("alter table play_attempt_log add member_id bigint");
+        db.execute("alter table play_attempt_log add created_at timestamp default current_timestamp");
         db.execute("insert into cms_topic(id,member_id,name) values (1,7,'车站'),(2,8,'他人的主题')");
     }
 
@@ -105,29 +125,33 @@ class PublisherInsightsTest {
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
         assertEquals(200, payload.get("code"));
         var metrics = assertInstanceOf(PublisherInsightsService.Metrics.class, payload.get("data"));
-        assertEquals(0, metrics.participantCount());
-        assertEquals(0, metrics.runCount());
-        assertEquals(0, metrics.ratingCount());
-        assertNull(metrics.averageRating());
+        var exact = mapper.totals(7, 1);
+        assertEquals(0, exact.participantCount());
+        assertEquals(0, exact.runCount());
+        assertEquals(0, exact.ratingCount());
+        assertNull(exact.averageRating());
+        assertEquals(4, metrics.weeks().size());
+        assertTrue(metrics.weeks().stream().allMatch(w -> w.participants() == Band.NONE
+                && w.players() == Band.NONE && w.completion() == Share.NONE && w.rating() == Stars.NONE));
         assertTrue(metrics.nodes().isEmpty());
     }
 
     @Test void attendanceRunsReviewsAndNodeEventsKeepTheirOwnDenominators() throws Exception {
-        db.execute("insert into player_node_progress values (1,11,0),(1,11,0),(1,12,1),(2,14,0)");
+        db.execute("insert into player_node_progress(topic_id,member_id,del_flag) values (1,11,0),(1,11,0),(1,12,1),(2,14,0)");
         db.execute("insert into cms_activity values (101,1,0),(102,1,1),(103,2,0)");
-        db.execute("insert into cms_registration values (11,1,1,1,2,2),(12,2,101,1,2,2),(13,1,1,1,2,2),"
+        db.execute("insert into cms_registration(member_id,owner_type,owner_id,topic_id,payment_status,registration_status) values (11,1,1,1,2,2),(12,2,101,1,2,2),(13,1,1,1,2,2),"
                 + "(14,2,103,2,2,2),(15,1,1,1,0,2),(16,1,1,1,2,0)");
-        db.execute("insert into topic_route_session values (1,11,1),(1,11,2),(1,12,0),(2,13,1)");
-        db.execute("insert into ums_comment values (1,1,0,1,null,5,'PRIVATE'),(2,101,0,1,0,4,'PRIVATE'),"
+        db.execute("insert into topic_route_session(topic_id,member_id,status) values (1,11,1),(1,11,2),(1,12,0),(2,13,1)");
+        db.execute("insert into ums_comment(owner_type,owner_id,del_flag,status,reply_id,rating,contents) values (1,1,0,1,null,5,'PRIVATE'),(2,101,0,1,0,4,'PRIVATE'),"
                 + "(1,1,0,1,0,0,''),(1,1,0,1,1,2,''),(1,1,1,1,null,1,''),(1,1,0,0,null,1,''),"
                 + "(2,102,0,1,null,1,''),(2,103,0,1,null,1,'')");
         db.execute("insert into cms_topic_node values (10,1,1,'门',null,null,1),(11,1,1,'灯',null,null,1),"
                 + "(12,1,0,'已下架',null,null,1),(13,1,1,'未审',9,0,2),(14,1,1,'已撤回',9,1,3)");
         db.execute("insert into merchant_chapter_offer values (3,9,0,'撤回')");
-        db.execute("insert into play_attempt_log values (1,10,1,0,'PRIVATE'),(1,10,1,1,''),(1,10,1,2,''),"
+        db.execute("insert into play_attempt_log(topic_id,node_id,attempt_type,result,wrong_answer) values (1,10,1,0,'PRIVATE'),(1,10,1,1,''),(1,10,1,2,''),"
                 + "(1,10,5,2,''),(1,11,5,1,''),(1,11,2,0,''),(2,10,1,0,''),(1,12,1,0,''),"
                 + "(1,13,1,0,''),(1,14,1,0,'')");
-        var m = service.metrics(7L, 1L);
+        var m = mapper.totals(7, 1);
         assertEquals(3, m.participantCount());
         assertEquals(2, m.playerCount());
         assertEquals(3, m.runCount());
@@ -135,12 +159,74 @@ class PublisherInsightsTest {
         assertEquals(2, m.ratingCount());
         assertEquals(4.5, m.averageRating().doubleValue());
         assertEquals(List.of(new PublisherInsightsMapper.Node(10, "门", 2, 1, 1),
-                new PublisherInsightsMapper.Node(11, "灯", 0, 0, 1)), m.nodes());
+                new PublisherInsightsMapper.Node(11, "灯", 0, 0, 1)), mapper.nodes(7, 1));
         assertTrue(mapper.nodes(8, 1).isEmpty());
-        String wire = new ObjectMapper().writeValueAsString(m);
-        for (String forbidden : List.of("PRIVATE", "memberId", "wrongAnswer", "contents", "nickname")) {
+        var report = service.metrics(7L, 1L);
+        assertEquals(List.of(10L, 11L), report.nodes().stream().map(PublisherInsightsMapper.VisibleNode::nodeId).toList());
+        String wire = new ObjectMapper().writeValueAsString(report);
+        for (String forbidden : List.of("PRIVATE", "memberId", "wrongAnswer", "contents", "nickname",
+                "participantCount", "completedRunCount", "ratingCount", "averageRating", "answerCount", "wrongCount",
+                "hintCount", "runCount", "playerCount")) {
             assertFalse(wire.contains(forbidden));
         }
+    }
+
+    @Test void fourClosedUtcWeeksAreImmutableAndDoNotUseEventVolumeAsPeople() throws Exception {
+        var monday = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        long end = monday.atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC);
+        long week = 7L * 86400;
+        db.execute("insert into cms_topic_node values (10,1,1,'门',null,null,1),(11,1,1,'灯',null,null,2)");
+        for (int i = 0; i < 10; i++) {
+            // Ten sessions from a single member cannot satisfy the five-person floor.
+            long last = end - week + 3600;
+            db.execute("insert into topic_route_session values (1,20,1,from_unixtime(" + last + "),from_unixtime(" + last + "))");
+            db.execute("insert into play_attempt_log values (1,10,1,0,'',20,from_unixtime(" + last + "))");
+            db.execute("insert into ums_comment values (1,1,0,1,null,5,'',20,from_unixtime(" + last + "))");
+            long earlier = last - week;
+            db.execute("insert into topic_route_session values(1," + (30 + i) + "," + (i < 5 ? 1 : 2)
+                    + ",from_unixtime(" + earlier + "),from_unixtime(" + earlier + "))");
+            db.execute("insert into play_attempt_log values(1,11,1," + (i < 5 ? 0 : 1) + ",'',"
+                    + (30 + i) + ",from_unixtime(" + earlier + "))");
+        }
+        var report = service.metrics(7L, 1L);
+        var last = report.weeks().getFirst();
+        assertEquals(monday.minusWeeks(1).toString(), last.weekStart());
+        assertEquals(Band.PENDING, last.players());
+        assertEquals(Share.PENDING, last.completion());
+        assertEquals(Stars.PENDING, last.rating());
+        assertEquals(Share.PENDING, last.nodes().getFirst().wrong());
+        var earlier = report.weeks().get(1);
+        assertEquals(Band.TEN, earlier.players());
+        assertEquals(Share.MEDIUM, earlier.completion());
+        assertEquals(Share.MEDIUM, earlier.nodes().getLast().wrong());
+        assertEquals(Share.ZERO, earlier.nodes().getLast().hints());
+        db.execute("delete from topic_route_session");
+        db.execute("delete from play_attempt_log");
+        session.clearCache();
+        assertEquals(report, service.metrics(7L, 1L));
+        db.execute("update cms_topic_node set status=0 where id=11");
+        session.clearCache();
+        var after = service.metrics(7L, 1L);
+        assertEquals(1, after.nodes().size());
+        assertTrue(after.weeks().stream().allMatch(w -> w.nodes().size() == 1 && w.nodes().getFirst().nodeId() == 10));
+        db.execute("update cms_topic set status=0 where id=1");
+        session.clearCache();
+        assertEquals(404, controller(7L).metrics(1L, new MockHttpServletResponse()).get("code"));
+    }
+
+    @Test void suppressSmallBucketsAndTheirComplements() {
+        assertEquals(Band.NONE, StudioMetrics.band(0));
+        assertEquals(Band.PENDING, StudioMetrics.band(4));
+        assertEquals(Band.FIVE, StudioMetrics.band(5));
+        assertEquals(Share.NONE, StudioMetrics.share(0, 0));
+        assertEquals(Share.PENDING, StudioMetrics.share(0, 4));
+        assertEquals(Share.ZERO, StudioMetrics.share(0, 5));
+        assertEquals(Share.PENDING, StudioMetrics.share(1, 20));
+        assertEquals(Share.PENDING, StudioMetrics.share(19, 20));
+        assertEquals(Share.PENDING, StudioMetrics.share(20, 20));
+        assertEquals(Share.LOW, StudioMetrics.share(5, 20));
+        assertEquals(Share.HIGH, StudioMetrics.share(15, 20));
     }
 
     @Test void mustOptIntoNonProductionStudioProfile() {
@@ -157,6 +243,7 @@ class PublisherInsightsTest {
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
                     "test", Map.of("chengyin.studio.preview-enabled", String.valueOf(enabled))));
             context.registerBean(PublisherInsightsMapper.class, () -> mapper);
+            context.registerBean(StudioMetricsSnapshotMapper.class, () -> snapshots);
             context.register(PublisherInsightsService.class, ApiPublisherInsightsController.class);
             context.refresh();
             boolean exposed = !context.getBeansOfType(ApiPublisherInsightsController.class).isEmpty();

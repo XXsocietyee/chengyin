@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioDirectoryMapper">
+    <insert id="prepare">
+        insert into studio_public_work(work_id,owner_id,vault_id,project_id)
+        select #{id},owner_id,vault_id,project_id from studio_submission
+        where owner_id=#{owner} and submission_id=#{submission} and status='APPROVED'
+        on duplicate key update revision=studio_public_work.revision
+    </insert>
+    <select id="owned" resultType="com.chengyinhub.business.mapper.StudioDirectoryMapper$Work" useCache="false" flushCache="true">
+        select w.id, w.work_id as workId, w.owner_id as owner, w.revision
+        from studio_submission s join studio_public_work w
+          on w.owner_id=s.owner_id and w.vault_id=s.vault_id and w.project_id=s.project_id
+        where s.submission_id=#{submission} and s.owner_id=#{owner} and s.status='APPROVED'
+        <if test="lock">for update</if>
+    </select>
+    <select id="prior" useCache="false" resultType="com.chengyinhub.business.mapper.StudioDirectoryMapper$Change">
+        select submission_id as submissionId,digest,revision,review_id as reviewId,rollout,region,reason
+        from studio_public_change where owner_id=#{owner} and request_id=#{request}
+    </select>
+    <insert id="append">
+        insert into studio_public_change(work_id,revision,edition_id,owner_id,submission_id,digest,listing_revision,
+            grant_id,review_id,rollout,region,reason,request_id)
+        select w.work_id, w.revision+1, #{edition}, w.owner_id, s.submission_id, s.digest, s.listing_revision,
+            #{grant}, #{action.reviewId}, #{action.rollout}, #{action.region}, #{action.reason}, #{request}
+        from studio_public_work w join studio_submission s
+          on w.owner_id=s.owner_id and w.vault_id=s.vault_id and w.project_id=s.project_id
+        join studio_cms_projection p on p.submission_id=s.submission_id and p.owner_id=s.owner_id and p.digest=s.digest
+        join studio_public_review r on r.id=#{action.reviewId} and r.owner_id=w.owner_id and r.grant_id=#{grant}
+          and r.submission_id=s.submission_id and r.digest=s.digest
+        join studio_publisher_grant g on g.id=r.grant_id and g.member_id=w.owner_id
+        where w.work_id=#{work} and w.owner_id=#{owner} and w.revision+1=#{action.revision}
+          and s.submission_id=#{action.submissionId} and s.digest=#{action.digest} and s.status='APPROVED'
+          and (#{action.rollout}=0 or (s.listed_at is not null and r.status='APPROVED' and g.status='ACTIVE'
+               and g.expires_at &gt; current_timestamp(3)))
+    </insert>
+    <update id="advance">
+        update studio_public_work set revision=revision+1
+        where work_id=#{work} and owner_id=#{owner} and revision=#{revision}
+    </update>
+    <sql id="rows">
+        select w.id, w.work_id as workId, w.owner_id as owner, c.revision, c.edition_id as editionId,
+            s.submission_id as submissionId, s.digest, s.version, c.grant_id as grantId,
+            c.review_id as reviewId, c.rollout, c.region, c.reason, p.topic_id as topicId, p.activity_id as activityId,
+            (s.listed_at is not null and c.listing_revision=s.listing_revision and s.status='APPROVED') as listed,
+            if(json_valid(s.document),json_unquote(json_extract(s.document,'$.story.title')),null) as title, p.scene_count as scenes
+        from studio_public_work w join studio_public_change c on w.work_id=c.work_id and w.owner_id=c.owner_id
+        join studio_submission s on s.submission_id=c.submission_id and s.owner_id=w.owner_id
+            and s.vault_id=w.vault_id and s.project_id=w.project_id and s.digest=c.digest
+        join studio_cms_projection p on p.submission_id=s.submission_id and p.owner_id=s.owner_id and p.digest=s.digest
+    </sql>
+    <select id="current" resultType="com.chengyinhub.business.mapper.StudioDirectoryMapper$Row" useCache="false" flushCache="true">
+        <include refid="rows"/>
+        where w.work_id=#{work} and c.revision=w.revision
+        <if test="lock">for update</if>
+    </select>
+    <select id="catalog" resultType="com.chengyinhub.business.mapper.StudioDirectoryMapper$Row" useCache="false">
+        <include refid="rows"/>
+        where w.revision=c.revision and c.rollout&gt;0 and c.region in ('CN',#{region})
+            and s.status='APPROVED' and s.listed_at is not null and s.listing_revision=c.listing_revision
+        <if test="before != null">and w.id &lt; #{before}</if>
+        order by w.id desc limit 21
+    </select>
+    <select id="history" resultType="com.chengyinhub.business.mapper.StudioDirectoryMapper$Row" useCache="false">
+        <include refid="rows"/>
+        where w.owner_id=#{owner} and w.work_id=#{work}
+        <if test="before != null">and c.revision &lt; #{before}</if>
+        order by c.revision desc limit 21
+    </select>
+</mapper>

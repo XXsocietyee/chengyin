@@ -3,7 +3,9 @@
 <mapper namespace="com.chengyinhub.business.mapper.StudioReleaseMapper">
     <sql id="ownerEntry">
         select s.id, s.submission_id as submissionId,
-               json_unquote(json_extract(s.document, '$.story.title')) as title,
+               case when json_valid(s.document) then
+                   coalesce(nullif(json_unquote(json_extract(s.document, '$.story.title')), ''), '内容待复核')
+                   else '内容待复核' end as title,
                s.version, s.digest, s.listing_revision as revision, (s.listed_at is not null) as listed,
                (select count(*) from studio_release_run r where r.submission_id = s.submission_id) as runs,
                (select count(*) from studio_release_run r where r.submission_id = s.submission_id
@@ -16,6 +18,34 @@
         from studio_submission s join studio_release_run r on r.submission_id = s.submission_id
         join studio_release_stage p on p.room_id = r.room_id
         where s.owner_id = #{owner} and s.submission_id = #{submission} and s.status = 'APPROVED'
+        group by p.scene order by p.scene
+    </select>
+    <!-- A unique room belongs to its opening week only. Stages carry no event timestamps,
+         so stage outcomes reflect the first sealed read of that cohort, never a live counter. -->
+    <select id="batch" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Batch">
+        select case when json_valid(s.document) then coalesce(json_length(s.document, '$.story.scenes'), 0)
+                    else 0 end as scenes,
+               b.rooms, b.completed
+        from studio_submission s cross join (
+            select count(*) as rooms, count(r.completed_at) as completed from studio_release_run r
+            where r.submission_id = #{submission} and r.started_at &gt;= from_unixtime(#{start})
+              and r.started_at &lt; from_unixtime(#{end})
+        ) b
+        where s.owner_id = #{owner} and s.submission_id = #{submission} and s.status = 'APPROVED'
+    </select>
+    <select id="stages" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Metrics">
+        select p.scene, count(*) as entered, sum(p.passed) as passed,
+               count(j.errors) as judged, count(case when j.errors &gt; 0 then 1 end) as wrong,
+               count(j.elapsed_band) as timed, count(case when j.elapsed_band = 2 then 1 end) as slow,
+               count(case when j.exit_intent = 1 or j.hint_level &gt; 0 then 1 end) as reporting,
+               count(case when j.exit_intent = 1 then 1 end) as exits,
+               count(case when j.hint_level &gt; 0 then 1 end) as helped,
+               count(case when j.hint_level = 2 then 1 end) as deep
+        from studio_submission s join studio_release_run r on r.submission_id = s.submission_id
+        join studio_release_stage p on p.room_id = r.room_id
+        left join studio_journey_stage j on j.room_id = p.room_id and j.scene = p.scene
+        where s.owner_id = #{owner} and s.submission_id = #{submission} and s.status = 'APPROVED'
+          and r.started_at &gt;= from_unixtime(#{start}) and r.started_at &lt; from_unixtime(#{end})
         group by p.scene order by p.scene
     </select>
     <select id="mine" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Entry">

@@ -1,5 +1,6 @@
 package com.chengyinhub.web.service.play;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.common.utils.UserSafeMessage;
 
 import java.util.Date;
@@ -40,6 +41,9 @@ import static com.chengyinhub.common.core.domain.AjaxResult.error;
  */
 @Service
 public class PlayContentManifestApplication {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
@@ -87,6 +91,8 @@ public class PlayContentManifestApplication {
             tId = activity.getTopicId();
             progActId = activityId;
             if (topicId != null && topicId > 0L && !topicId.equals(tId)) return error("该主题不属于本次活动");
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(tId, progActId, null))
+                return error("活动或主题不存在");
             // 活动路径的准入与原 /nodes 同源:报名成功=已支付。未报名者读不到清单。
             if (!playCompletionFacts.isRegistered(memberId, activityId))
                 return new AjaxResult(402, "请先报名并完成支付");
@@ -95,6 +101,8 @@ public class PlayContentManifestApplication {
         } else {
             if (topicId == null || topicId <= 0L) return error("参数有误");
             tId = topicId;
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(tId, progActId, null))
+                return error("活动或主题不存在");
             if (playCompletionFacts.validSelfPlayPass(memberId, tId) == null) {
                 // 已开局的自玩局:通行证开局时有效即可打完,与原 /nodes 同一判据。
                 CmsRegistration pass = null;

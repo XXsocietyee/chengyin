@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioCmsProjectionMapper">
+    <select id="existsForTopic" resultType="boolean" useCache="false" flushCache="true">
+        select exists(select 1 from studio_cms_projection where topic_id = #{topicId})
+    </select>
+    <select id="existsForActivity" resultType="boolean" useCache="false" flushCache="true">
+        select exists(select 1 from studio_cms_projection where activity_id = #{activityId})
+    </select>
+    <select id="existsForChapter" resultType="boolean" useCache="false" flushCache="true">
+        select exists(select 1 from studio_cms_projection where chapter_id = #{chapterId})
+    </select>
+    <!-- Match separately by identity domain. A stale or reassigned node is still protected. -->
+    <select id="existsForPlay" resultType="boolean" useCache="false">
+        select exists(select 1 from studio_cms_projection where topic_id = #{topicId})
+            or exists(select 1 from studio_cms_projection where activity_id = #{activityId})
+            or exists(select 1 from studio_cms_projection_node where node_id = #{nodeId})
+    </select>
+
+    <sql id="approval">
+        s.owner_id = #{owner} and s.submission_id = #{submission} and s.digest = #{digest}
+        and s.status = 'APPROVED' and s.reviewer_id is not null and s.reviewed_at is not null
+    </sql>
+    <select id="approvedForUpdate" resultType="string" useCache="false" flushCache="true">
+        select s.document from studio_submission s where <include refid="approval"/> for update
+    </select>
+    <select id="boundTopicForUpdate" resultType="long" useCache="false" flushCache="true">
+        select topic_id from studio_cms_projection
+        where owner_id = #{owner} and submission_id = #{submission} for update
+    </select>
+
+    <!-- An approved Studio version remains an unlisted, unpriced CMS draft. Never inherit a club,
+         merchant, paid self-play or published runtime, including from edits after the first binding. -->
+    <sql id="privateScope">
+        t.member_id = s.owner_id and t.club_id is null and t.topic_type = 2 and t.product_type = 2
+        and t.status = 0 and t.user_status = 0 and t.del_flag = 0 and t.is_draft = 1
+        and t.lifecycle = 0 and t.self_play = 0 and t.open_club_pool = 0 and t.merchant_status = 0
+        and t.config_version = 1 and t.published_config_version = 0
+        <!-- The ordinary CMS creator logs failed content declarations and can still return an ID. -->
+        and exists (select 1 from product_role content_owner where content_owner.topic_id = t.id
+                    and content_owner.slot = 'CONTENT' and content_owner.status = 1
+                    and content_owner.entity_type = 'MEMBER' and content_owner.entity_id = s.owner_id)
+        and t.recruit_deadline is null and t.complete_reward_coupon_id is null
+        and t.start_date is null and t.end_date is null and t.description is null
+        and a.member_id = s.owner_id and a.topic_id = t.id and a.club_id is null
+        and a.status = 0 and a.publish_status = 0 and a.del_flag = 0 and a.cancel_time is null
+        and a.start_date is null and a.end_date is null and a.description is null
+        and a.template_id is null and a.longitude is null and a.latitude is null
+        and c.topic_id = t.id and c.sort_id = 1 and c.recruit_enabled = 0
+        and c.description is null and c.blocks is null
+        and binary t.name = binary json_unquote(json_extract(s.document, '$.story.title'))
+        and binary a.name = binary t.name and binary c.name = binary t.name
+        and not exists (select 1 from cms_topic_chapter extra where extra.topic_id = t.id and extra.id != c.id)
+        and not exists (select 1 from cms_activity extra where extra.topic_id = t.id and extra.id != a.id)
+        and not exists (select 1 from oms_ticket k where k.owner_type = 1 and k.owner_id = t.id)
+        and not exists (select 1 from oms_ticket k where k.owner_type = 2 and k.owner_id = a.id)
+    </sql>
+    <insert id="bind">
+        insert into studio_cms_projection(submission_id, owner_id, digest, topic_id, activity_id, chapter_id, scene_count)
+        select s.submission_id, s.owner_id, s.digest, t.id, a.id, c.id, #{count}
+        from studio_submission s
+        join cms_topic t on t.id = #{topicId}
+        join cms_activity a on a.id = #{activityId}
+        join cms_topic_chapter c on c.topic_id = t.id
+        where <include refid="approval"/> and <include refid="privateScope"/>
+          and json_length(s.document, '$.story.scenes') = #{count}
+          and t.location_count = #{count}
+    </insert>
+
+    <sql id="sceneIdentity">
+        json_unquote(json_extract(s.document, concat('$.story.scenes[', cast(n.sort_id as signed) - 1, '].id')))
+    </sql>
+    <insert id="bindNodes">
+        insert into studio_cms_projection_node(submission_id, scene_no, scene_id, node_id)
+        select p.submission_id, n.sort_id, <include refid="sceneIdentity"/>, n.id
+        from studio_cms_projection p
+        join studio_submission s on s.submission_id = p.submission_id and s.digest = p.digest and s.owner_id = p.owner_id
+        join cms_topic t on t.id = p.topic_id and t.member_id = p.owner_id and t.club_id is null
+        join cms_topic_node n on n.topic_id = p.topic_id and n.chapter_id = p.chapter_id
+        where <include refid="approval"/> and n.sort_id between 1 and p.scene_count
+    </insert>
+
+    <!-- Read actual identities, content and joins, never a list of presumed sequential CMS IDs. -->
+    <select id="read" resultType="com.chengyinhub.business.mapper.StudioCmsProjectionMapper$Row"
+            useCache="false" flushCache="true">
+        select t.id as topicId, a.id as activityId, p.scene_count as sceneCount,
+               m.scene_no as sceneNo, n.id as nodeId, n.name as nodeName
+        from studio_cms_projection p
+        join studio_submission s on s.submission_id = p.submission_id and s.owner_id = p.owner_id and s.digest = p.digest
+        join cms_topic t on t.id = p.topic_id
+        join cms_activity a on a.id = p.activity_id
+        join cms_topic_chapter c on c.id = p.chapter_id
+        join studio_cms_projection_node m on m.submission_id = p.submission_id
+        join cms_topic_node n on n.id = m.node_id and n.topic_id = t.id and n.chapter_id = c.id
+        where <include refid="approval"/> and <include refid="privateScope"/>
+          and sha2(s.document, 256) = s.digest and json_length(s.document, '$.story.scenes') = p.scene_count
+          and t.location_count = p.scene_count and p.scene_count between 1 and 128
+          and (select count(*) from cms_topic_node all_nodes where all_nodes.topic_id = p.topic_id) = p.scene_count
+          and (select count(*) from studio_cms_projection_node all_links
+               where all_links.submission_id = p.submission_id) = p.scene_count
+          and m.scene_no = n.sort_id and m.scene_no between 1 and p.scene_count
+          and binary m.scene_id = binary <include refid="sceneIdentity"/>
+          and coalesce(n.template_id, 0) = 0 and n.merchant_member_id is null
+          and n.status = 1 and n.description is null and n.address is null
+          and n.latitude is null and n.longitude is null and n.img_url is null
+          and n.hook_text is null and n.card_hook_long is null and n.fragment_text is null
+        order by m.scene_no
+    </select>
+</mapper>

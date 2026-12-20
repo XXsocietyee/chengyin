@@ -25,7 +25,7 @@ DIAGNOSTICS = {'generic-only': 'GenericGameplayHttpE2eIT', 'studio-login': STUDI
 
 
 def reviewed_count(simple):
-    return 1 if simple in (COMBINATION_SUITE, STUDIO_SUITE) else EXPECTED[simple]
+    return 3 if simple == STUDIO_SUITE else 1 if simple == COMBINATION_SUITE else EXPECTED[simple]
 FIXED_HTTP_MESSAGE_SOURCES = {
     'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/AdvancedActionJudgement.java': {
         '请提交排好的顺序': 'ADVANCED_SORT_TYPE',
@@ -155,7 +155,7 @@ def reviewed_case_identities(simple):
     source = (ROOT / 'chengyinhub-admin/src/test/java/com/chengyinhub/business/it' / (simple + '.java')).read_text()
     plain = re.findall(r'(?m)^\s*@Test(?:\s+@Order\([1-9][0-9]*\))?\s+void\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(\s*\)', source)
     plain_count = {'GenericGameplayHttpE2eIT': 15, 'FreezeGameHttpE2eIT': 8, 'FreezeReuseThemeHttpE2eIT': 2,
-                   COMBINATION_SUITE: 1, STUDIO_SUITE: 1}
+                   COMBINATION_SUITE: 1, STUDIO_SUITE: 3}
     if len(plain) != plain_count[simple] or len(set(plain)) != len(plain):
         raise ValueError('Reviewed ordinary HTTP test declarations changed')
     aliases = {name: name for name in plain}
@@ -2003,9 +2003,9 @@ class SourceContextAndPartialScopeTest(unittest.TestCase):
             path = pathlib.Path(d) / 'receipt.json'
             path.write_text(json.dumps(MixedSummaryAndCaseFrameTest().passed(STUDIO_SUITE)))
             result = scoped_summary([path], 'a' * 40, 'studio-login')
-            self.assertEqual({STUDIO_SUITE: 1}, result['classes'])
+            self.assertEqual({STUDIO_SUITE: 3}, result['classes'])
             self.assertFalse(result['completeHttpSuiteAccepted'])
-            self.assertEqual(1, len(reviewed_case_identities(STUDIO_SUITE)))
+            self.assertEqual(3, len(reviewed_case_identities(STUDIO_SUITE)))
             for scope in ('generic-only', 'all-three', 'controlled-combination'):
                 with self.assertRaises(ValueError):
                     scoped_summary([path], 'a' * 40, scope)

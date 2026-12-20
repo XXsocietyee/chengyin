@@ -1,5 +1,6 @@
 package com.chengyinhub.web.controller.api;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 import com.chengyinhub.business.access.merchant.IMerchantAccessService;
 import com.chengyinhub.business.access.merchant.MerchantAccessContext;
 import com.chengyinhub.business.access.merchant.MerchantPermission;
@@ -49,6 +50,9 @@ import com.chengyinhub.common.utils.OwnershipUtils;
 @Tag(name = "章节商家点位")
 @RequestMapping("/api/merchant/chapter-node")
 public class ApiChapterMerchantNodeController extends BaseController {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
 
     @Autowired
     private IChapterMerchantNodeService chapterMerchantNodeService;
@@ -185,6 +189,7 @@ public class ApiChapterMerchantNodeController extends BaseController {
             } catch (IllegalStateException denied) {
                 node = assignedStationPosterNode(access.getOwnerMemberId(), nodeId, denied);
             }
+            if (studioProjectionGuard != null) studioProjectionGuard.rejectCheckinNode(node.getTopicId(), node.getId());
         } catch (ServiceException e) {
             return new AjaxResult(e.getCode(), e.getMessage());
         } catch (IllegalStateException e) {

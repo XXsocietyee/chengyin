@@ -1,5 +1,6 @@
 package com.chengyinhub.business.service.support;
 
+import com.chengyinhub.business.mapper.StudioMetricsSnapshotMapper;
 import com.chengyinhub.business.mapper.StudioReleaseMapper;
 import com.chengyinhub.business.mapper.StudioReleaseMapper.Entry;
 import com.chengyinhub.business.mapper.StudioReleaseMapper.Pointer;
@@ -7,6 +8,7 @@ import com.chengyinhub.business.mapper.StudioReleaseMapper.Switch;
 import com.chengyinhub.business.service.safety.SensitiveTextNormalizer;
 import com.chengyinhub.common.exception.ServiceException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,27 +25,89 @@ public class StudioReleaseService {
     private final StudioReleaseMapper versions;
     private final StudioChannelService channel;
 
-    public StudioReleaseService(StudioReleaseMapper versions, StudioChannelService channel) {
+    private final StudioMetricsSnapshotMapper snapshots;
+
+    public StudioReleaseService(StudioReleaseMapper versions, StudioChannelService channel,
+                                StudioMetricsSnapshotMapper snapshots) {
         this.versions = versions;
         this.channel = channel;
+        this.snapshots = snapshots;
     }
 
-    public record Page(List<Entry> items, boolean hasMore) {}
+    // Never serialize the exact accounting Entry through any publisher endpoint.
+    public record Metadata(long id, String submissionId, String title, int version, String digest,
+                           int revision, boolean listed) {
+        static Metadata from(Entry row) {
+            return new Metadata(row.id(), row.submissionId(), row.title(), row.version(), row.digest(),
+                    row.revision(), row.listed());
+        }
+    }
+
+    public record Page(List<Metadata> items, boolean hasMore) {}
 
     public Page mine(long owner, Long before) {
         if (owner <= 0 || (before != null && before <= 0)) throw invalid();
         List<Entry> rows = versions.mine(owner, before);
-        return new Page(List.copyOf(rows.subList(0, Math.min(20, rows.size()))), rows.size() > 20);
+        return new Page(rows.stream().limit(20).map(Metadata::from).toList(), rows.size() > 20);
     }
 
-    public record Journey(UUID submissionId, String digest, List<StudioReleaseMapper.Stage> stages) {}
+    public record SceneReport(int scene, StudioMetrics.Share pass, StudioMetrics.Share wrong,
+                              StudioMetrics.Share slow, StudioMetrics.Share reportedExit,
+                              StudioMetrics.Share reportedDeepHint) {
+        static SceneReport hidden(int scene, StudioMetrics.Share state) {
+            return new SceneReport(scene, state, state, state, state, state);
+        }
 
+        static SceneReport from(StudioReleaseMapper.Metrics m) {
+            return new SceneReport(m.scene(), StudioMetrics.share(m.passed(), m.entered()),
+                    privateShare(m.wrong(), m.judged()), privateShare(m.slow(), m.timed()),
+                    privateShare(m.exits(), m.reporting()), privateShare(m.deep(), m.helped()));
+        }
+
+        // No reporting, a legacy room, an unreached branch and an undersized cell must not
+        // identify the only person who chose a route or opted into client reports.
+        private static StudioMetrics.Share privateShare(long count, long base) {
+            return base == 0 ? StudioMetrics.Share.PENDING : StudioMetrics.share(count, base);
+        }
+    }
+    public record Week(String weekStart, StudioMetrics.Band rooms, StudioMetrics.Share completion,
+                       List<SceneReport> stages) {}
+    public record Journey(UUID submissionId, String digest, List<Week> weeks) {}
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Journey journey(long owner, UUID submission) {
-        var entry = info(owner, submission);
-        return new Journey(submission, entry.digest(), versions.journey(owner, submission.toString()));
+        var entry = owned(owner, submission);
+        String id = submission.toString();
+        var weeks = StudioMetrics.closedWeeks(snapshots, owner, "release:" + id + ":" + entry.digest(),
+                Week.class, () -> channel.settleForSeal(id), window -> {
+                    var batch = versions.batch(owner, id, window.start(), window.end());
+                    if (batch == null || batch.scenes() < 1 || batch.scenes() > 128) throw unavailable();
+                    var stages = new ArrayList<SceneReport>();
+                    // Always return every authored scene. For a populated week no visit and fewer than
+                    // five visits look identical. No branch reach counts or subtractable denominators.
+                    var hidden = batch.rooms() == 0 ? StudioMetrics.Share.NONE : StudioMetrics.Share.PENDING;
+                    for (int scene = 1; scene <= batch.scenes(); scene++) stages.add(SceneReport.hidden(scene, hidden));
+                    if (batch.rooms() >= 5) {
+                        for (var stage : versions.stages(owner, id, window.start(), window.end())) {
+                            if (stage.scene() > 0 && stage.scene() <= batch.scenes() && stage.entered() >= 5
+                                    && stage.entered() <= batch.rooms()) {
+                                stages.set(stage.scene() - 1, SceneReport.from(stage));
+                            }
+                        }
+                    }
+                    return new Week(window.label(), StudioMetrics.band(batch.rooms()),
+                            StudioMetrics.share(batch.completed(), batch.rooms()), stages);
+                });
+        return new Journey(submission, entry.digest(), weeks);
     }
 
-    public Entry info(long owner, UUID submission) {
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public Metadata info(long owner, UUID submission) {
+        Entry row = owned(owner, submission);
+        return Metadata.from(channel.recoverVersion(submission.toString()) ? owned(owner, submission) : row);
+    }
+
+    private Entry owned(long owner, UUID submission) {
         if (owner <= 0 || submission == null) throw invalid();
         Entry row = versions.info(owner, submission.toString());
         if (row == null) throw unavailable();
@@ -51,15 +115,15 @@ public class StudioReleaseService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public Entry listing(long owner, UUID submission, Integer revision, Boolean listed) {
+    public Metadata listing(long owner, UUID submission, Integer revision, Boolean listed) {
         if (owner <= 0 || submission == null || revision == null || revision < 0 || listed == null) throw invalid();
         int changed = versions.change(owner, submission.toString(), revision, listed);
-        Entry row = info(owner, submission);
+        Entry row = owned(owner, submission);
         if (changed == 0 && (row.listed() != listed ||
                 (row.revision() != revision && row.revision() != revision + 1))) {
             throw new ServiceException("发布状态已变化，请刷新", 409);
         }
-        return row;
+        return Metadata.from(row);
     }
 
     public Pointer defaultInvite(long owner, UUID submission) {
@@ -104,9 +168,11 @@ public class StudioReleaseService {
     public StudioChannelService.View launchDefault(long member, UUID invite, Long team, UUID request) {
         if (member <= 0 || invite == null || team == null || team <= 0 || request == null) throw invalid();
         String selected = versions.invitedForUpdate(invite.toString());
-        if (selected == null) throw unavailable();
+        if (selected == null) return channel.resumeRelease(member, team, request, null, invite);
         // Resolve only at start. The channel pins the concrete submission in its existing room.
-        return launch(member, UUID.fromString(selected), team, request);
+        var version = checkedVersion(selected);
+        return channel.startRelease(member, team, request, version.document().getBytes(StandardCharsets.UTF_8),
+                UUID.fromString(selected), invite);
     }
 
     // A share code only identifies the frozen release. The normal team membership,
@@ -114,8 +180,11 @@ public class StudioReleaseService {
     @Transactional(rollbackFor = Exception.class)
     public StudioChannelService.View launch(long member, UUID submission, Long team, UUID request) {
         if (member <= 0 || submission == null || team == null || team <= 0 || request == null) throw invalid();
-        var version = checkedVersion(submission.toString());
-        return channel.startRelease(member, team, request, version.document().getBytes(StandardCharsets.UTF_8), submission);
+        var version = versions.listedForUpdate(submission.toString());
+        if (version == null) return channel.resumeRelease(member, team, request, submission, null);
+        if (!CanonicalDigest.sha256Hex(version.document()).equals(version.digest())) throw unavailable();
+        return channel.startRelease(member, team, request, version.document().getBytes(StandardCharsets.UTF_8),
+                submission, null);
     }
 
     private StudioReleaseMapper.Approved checkedVersion(String id) {

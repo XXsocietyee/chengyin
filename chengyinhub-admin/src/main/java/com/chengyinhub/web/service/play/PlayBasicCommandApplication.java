@@ -1,5 +1,6 @@
 package com.chengyinhub.web.service.play;
 
+import com.chengyinhub.business.service.support.StudioProjectionGuard;
 
 import com.chengyinhub.common.utils.GeoDistanceUtils;
 
@@ -48,6 +49,9 @@ import com.chengyinhub.web.service.play.PlayNodeContext.PlayCtx;
 /** SCAN, ANSWER, GPS and sensor command orchestration. */
 @Service
 public class PlayBasicCommandApplication {
+    @Autowired(required = false)
+    private StudioProjectionGuard studioProjectionGuard;
+
     // 业主 2026-11-13:只在开局时做一次 300 米定位校验(ArrivalPolicy.START_RADIUS_METERS),
     // 开局之后各站到点不再要求定位;逐站 50m 围栏(D-69)已退出站点判定。
     private static final Logger logger = LoggerFactory.getLogger(PlayBasicCommandApplication.class);
@@ -154,7 +158,11 @@ public class PlayBasicCommandApplication {
             }
             node = nodeList.get(0);
         }
-        if (!String.valueOf(node.getId()).equals(intendedNodeId)) return PlayCommandErrorContract.rejected(wrongNodeScanMessage(node, intendedNodeId), PlayCommandErrorContract.SCAN_CODE_NODE_MISMATCH);
+        if (!String.valueOf(node.getId()).equals(intendedNodeId)) {
+            if (studioProjectionGuard != null && studioProjectionGuard.blocksPlay(node.getTopicId(), null, node.getId()))
+                return PlayCommandErrorContract.rejected("无效的打卡码", PlayCommandErrorContract.SCAN_CODE_INVALID);
+            return PlayCommandErrorContract.rejected(wrongNodeScanMessage(node, intendedNodeId), PlayCommandErrorContract.SCAN_CODE_NODE_MISMATCH);
+        }
         // 规则16:普通下架/停用节点停止新发现,旧码/旧链接不得再产生新完成;
         // 已正式完成者的幂等重试仍走原回执(与 photo 同口径,§7-2)
         if (playNodeContext.isDelistedNode(node) && !playNodeContext.hasCompletedNodeFact(memberId, activityId, node)) {

@@ -1,15 +1,18 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.PublisherInsightsMapper;
-import com.chengyinhub.business.mapper.PublisherInsightsMapper.Node;
+import com.chengyinhub.business.mapper.PublisherInsightsMapper.VisibleNode;
+import com.chengyinhub.business.mapper.StudioMetricsSnapshotMapper;
 import com.chengyinhub.business.mapper.PublisherInsightsMapper.Topic;
 import com.chengyinhub.common.exception.ServiceException;
-import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+
+import static com.chengyinhub.business.service.support.StudioMetrics.*;
 
 @Service
 @Profile("studio-test & !prod & !production")
@@ -17,12 +20,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class PublisherInsightsService {
     private static final int PAGE_SIZE = 20;
     private final PublisherInsightsMapper mapper;
+    private final StudioMetricsSnapshotMapper snapshots;
 
-    public PublisherInsightsService(PublisherInsightsMapper mapper) { this.mapper = mapper; }
+    public PublisherInsightsService(PublisherInsightsMapper mapper, StudioMetricsSnapshotMapper snapshots) {
+        this.mapper = mapper;
+        this.snapshots = snapshots;
+    }
 
     public record Page(List<Topic> topics, boolean hasMore) {}
-    public record Metrics(long topicId, String title, long participantCount, long playerCount, long runCount,
-                          long completedRunCount, long ratingCount, BigDecimal averageRating, List<Node> nodes) {}
+    public record NodeReport(long nodeId, Share wrong, Share hints) {}
+    public record Week(String weekStart, Band participants, Band players, Share completion, Band reviewers,
+                       Stars rating, List<NodeReport> nodes) {}
+    public record Metrics(long topicId, String title, List<VisibleNode> nodes, List<Week> weeks) {}
 
     public Page topics(Long memberId, Long beforeTopicId) {
         requireMember(memberId);
@@ -32,14 +41,33 @@ public class PublisherInsightsService {
         return new Page(List.copyOf(more ? rows.subList(0, PAGE_SIZE) : rows), more);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Metrics metrics(Long memberId, Long topicId) {
         requireMember(memberId);
         if (topicId == null || topicId <= 0) throw new ServiceException("主题编号无效", 400);
-        var row = mapper.totals(memberId, topicId);
+        var row = mapper.owned(memberId, topicId);
         if (row == null) throw new ServiceException("主题不可用", 404);
-        return new Metrics(row.topicId(), row.title(), row.participantCount(), row.playerCount(), row.runCount(),
-                row.completedRunCount(), row.ratingCount(), row.averageRating(), mapper.nodes(memberId, topicId));
+        var weeks = closedWeeks(snapshots, memberId, "topic:" + topicId, Week.class, window -> {
+            var p = mapper.population(memberId, topicId, window.start(), window.end());
+            if (p == null) throw new ServiceException("主题不可用", 404);
+            var samples = mapper.samples(memberId, topicId, window.start(), window.end());
+            boolean activity = p.participants() > 0 || p.players() > 0 || samples.stream().anyMatch(n -> n.actors() > 0);
+            var results = samples.stream()
+                    .map(n -> new NodeReport(n.nodeId(),
+                            activity && n.respondents() == 0 ? Share.PENDING : share(n.errors(), n.respondents()),
+                            activity && n.actors() == 0 ? Share.PENDING : share(n.helped(), n.actors())))
+                    .toList();
+            return new Week(window.label(), band(p.participants()), band(p.players()), share(p.finishers(), p.players()),
+                    band(p.reviewers()), stars(p.reviewers(), p.averageStars()), results);
+        });
+        // A cached report is never proof that a topic or a merchant node is still visible.
+        var visible = mapper.visibleNodes(memberId, topicId);
+        var current = mapper.owned(memberId, topicId);
+        if (current == null) throw new ServiceException("主题不可用", 404);
+        var filtered = weeks.stream().map(w -> new Week(w.weekStart(), w.participants(), w.players(), w.completion(),
+                w.reviewers(), w.rating(), w.nodes().stream()
+                .filter(n -> visible.stream().anyMatch(v -> v.nodeId() == n.nodeId())).toList())).toList();
+        return new Metrics(topicId, current.title(), visible, filtered);
     }
 
     private static void requireMember(Long member) {
