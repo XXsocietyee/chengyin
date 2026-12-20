@@ -88,7 +88,7 @@ const GRADIENT_OK = {
   'pages/playkit/components/proto-sheets/index.wxss': /^\.cb__fade/,
   'pages/playkit/components/chapter-flip/index.wxss': /^\s*(\.cf__|\.cf--|\.cfp__|\.keep--|background: repeating)/,
   // map-open 1210:下一站的脉冲圈 = 单色 2px 硬边圆环(原型 flatmap drawMarks pulse),用渐变色标只是为了让描边在放大时保持 2px,看上去没有渐变
-  'pages/play/components/map-popup/index.wxss': /^\.mapv__pulse(--light)? \{/,
+  'pages/playkit/components/map-popup/index.wxss': /^\.mapv__pulse(--light)? \{/,
 }
 
 function colourful(s) {

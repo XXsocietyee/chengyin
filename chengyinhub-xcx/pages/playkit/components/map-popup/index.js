@@ -1,11 +1,15 @@
 // 导航弹层(原型 web/src/world/core.js mapPopup,parity2 2026-12-07):点左上雷达打开。
 //   导航 · 第 N 站 / 转向箭头 + 「x 米后左转 · 进入 某路」/ 平面路线图(点一下在「跟随」与「全段」间切换)/ 剩余米数 + 约几分钟 /
 //   「导航去这里」(wx.openLocation,节点坐标已是 GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(playkit/utils/flat-map.js 画成图片)。
-const RF = require('../../utils/route-fly.js');
-/** 平面路线图在 playkit 分包(perf 第二轮,不占 pages/play 体积):按需取一次 */
-let fmP = null;
-function flatMap() {
-  try { return fmP || (fmP = require.async('../../../playkit/utils/flat-map.js').then((f) => f(RF)).catch((e) => { fmP = null; throw e; })); } catch (e) { return Promise.reject(e); }
+// perf 第三轮:整个弹层搬进 playkit 分包(页面 componentPlaceholder 占位);route-fly.js 在 pages/play,由页面 _flyRF() 递来
+const flatMapOf = require('../../utils/flat-map.js');
+let FMc = null;
+function flatMap(comp) {
+  if (FMc) return Promise.resolve(FMc);
+  let owner = null;
+  try { owner = comp.selectOwnerComponent ? comp.selectOwnerComponent() : null; } catch (e) { owner = null; }
+  const RF = owner && typeof owner._flyRF === 'function' ? owner._flyRF() : null;
+  return RF ? Promise.resolve(FMc = flatMapOf(RF)) : Promise.reject(new Error('no route-fly'));
 }
 const { haptic } = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
@@ -62,7 +66,7 @@ Component({
         left: m > 0 ? m + ' 米' : '', eta: (m > 0 ? '约 ' + Math.max(1, st.min || 1) + ' 分钟 · ' : '') + (st.name || ''),
       });
     },
-    _paint() { flatMap().then((FM) => { this._FM = FM; loadImg(this, this.data.info.imgSrc, (img) => { try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); }, (e) => { this._err = String(e && e.message || e); }); },
+    _paint() { flatMap(this).then((FM) => { this._FM = FM; loadImg(this, this.data.info.imgSrc, (img) => { try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); }, (e) => { this._err = String(e && e.message || e); }); },
     _draw(img) {
       const v = this.data.info; const L = v.layout; const st = v.stop || {}; const FM = this._FM;
       const r = FM.popupView(L, v.si, v.p, this.data.follow, MW, MH, String(st.name || '').slice(0, 12));

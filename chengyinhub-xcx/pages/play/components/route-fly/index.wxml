@@ -4,7 +4,7 @@
   <view class="m3" bindtouchend="onSkip">
     <view class="m3__cam" style="{{cam}}">
       <view class="m3__plane" style="{{plane}}{{pvars}}" wx:if="{{ready}}">
-        <image class="m3__img" src="{{src}}" wx:if="{{src}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgErr" />
+        <image class="m3__img" src="{{src}}" wx:if="{{src}}" hidden="{{imgHold}}" mode="scaleToFill" bindload="onImgLoad" binderror="onImgErr" />
         <view class="seg seg--base" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};transform:rotate({{item.ang}}deg)"></view>
         <view class="m3__lit {{litMode}}"><view class="seg seg--lit" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};--ld:{{item.ld}}ms;--lt:{{item.lt}}ms;transform:rotate({{item.ang}}deg)"><view class="seg__in" style="{{item.ln ? 'transition:none;transform:translateX(-101%)' : ''}}"></view></view></view>
         <view class="m3__sw {{litMode}}" wx:if="{{!leg}}"><view class="seg seg--sweep" wx:for="{{segs}}" wx:key="c" style="left:{{item.x}}px;top:{{item.y}}px;--len:{{item.len}};--c:{{item.c}};--sd:{{item.sd}}ms;--st:{{item.st}}ms;transform:rotate({{item.ang}}deg)"><view class="sw__in"></view></view></view>

@@ -6,6 +6,7 @@
  *   减弱动态 / 没有外观 / 切后台 / 离开故事流时不听。
  */
 const TILT_MS = 250
+const PF = require('./perf-flags.js')
 const clamp = (v) => (v < -1 ? -1 : v > 1 ? 1 : v)
 
 /** 一次读数 → 目标倾角(原型 fx.js:5 TILT:gamma/25、(beta-50)/25,夹在 -1..1)。
@@ -18,6 +19,7 @@ const fmt = (g) => g.x.toFixed(1) + ',' + g.y.toFixed(1)
 const methods = {
   _tiltStart() {
     if (this.data.reducedMotion || !this.data.lookOn || !this.data.chapterFull || this.data.carol) return
+    if (PF.has('tilt')) return
     if (typeof wx === 'undefined' || typeof wx.onDeviceMotionChange !== 'function' || typeof wx.startDeviceMotionListening !== 'function') return
     // 已在听:只再开一次传感器(章节门 chapter-flip 收起时会 stopDeviceMotionListening,回到阅读面要重新开)
     if (this._tiltCb) { wx.startDeviceMotionListening({ interval: 'ui', fail: () => {} }); return }

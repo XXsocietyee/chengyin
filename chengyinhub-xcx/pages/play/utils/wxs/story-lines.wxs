@@ -10,6 +10,9 @@ var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
 var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0, gx: 0, gy: 0, bTop: 0, bH: 0, hs: null, ps: null, hAt: 0 };
 // 陀螺仪:tx / ty = 逻辑层节流写来的目标(原型 TILT),gx / gy 每帧往它插 0.06(原型 fx.js tickGrav 的 GR)
 var TL = { tx: 0, ty: 0, on: false, tok: 0 };
+// 构建期开关(utils/perf-flags.js → 滚动层 data-pf = ',hero,lines,'):名字在里面就跳过那一项
+var PF = '';
+function off(n) { return PF.indexOf(',' + n + ',') >= 0; }
 
 function rnd() {
   FX.seed = (FX.seed * 9301 + 49297) % 233280;
@@ -19,6 +22,7 @@ function rnd() {
 /* ---------- 1) 逐段渐隐 + 章节图倾斜 ---------- */
 function lines(host, ins, star) {
   if (!host.getBoundingClientRect) return;
+  if (!star && off('hero')) return;
   var box = host.getBoundingClientRect(), H = box.height || 1;
   var list = ins.selectAllComponents('.chfull__para');
   for (var i = 0; i < list.length; i++) {
@@ -51,7 +55,7 @@ function lines(host, ins, star) {
 // P0-4a:出屏的图清 transform(不留 3D 层);列表缓存,滚动时每秒最多重查一次
 function heroes(ins, fresh) {
   var H = FX.bH;
-  if (!H) return;
+  if (!H || off('hero')) return;
   var now = getDate().getTime();
   if (!FX.hs || ((fresh || !FX.hs.length) && now - FX.hAt > 1000)) { FX.hs = ins.selectAllComponents('.hero'); FX.ps = ins.selectAllComponents('.hero__img'); FX.hAt = now; }
   var hs = FX.hs, ps = FX.ps;
@@ -100,6 +104,7 @@ function place(el, st, ds) {
   el.setStyle({ transform: 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)' });
 }
 function layers(ins) {
+  if (off('bgfx')) return;
   var list = ins.selectAllComponents('.pw-tilt');
   for (var i = 0; list && i < list.length; i++) place(list[i], list[i].getState(), list[i].getDataset() || {});
 }
@@ -212,15 +217,16 @@ function drift(nv, ov, owner, ins) {
 
 function scroll(e, ins) {
   var host = e.instance, ds = host.getDataset() || {}, top = e.detail.scrollTop || 0;
+  PF = ds.pf || '';
   if (ds.rm != 1) {
-    lines(host, ins, !!ds.star);
-    surfaces(host, ins, top);
+    lines(host, ins, !!ds.star && !off('lines'));
+    if (!off('bgfx')) surfaces(host, ins, top);
     // 往下读 = 字往上走:这一下位移变成一阵往上的风(星尘 9、圣诞 3.5),只对会被风带起的两种生效
     if (FX.kind === 'star' || FX.kind === 'xmas') {
       if (FX.lastTop >= 0) FX.wind += -(top - FX.lastTop) * (FX.kind === 'xmas' ? 3.5 : 9);
       FX.lastTop = top;
     }
-    if (FX.kind && !FX.on) start(ins);
+    if (FX.kind && !FX.on && !off('wfx')) start(ins);
   }
   ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } });
 }
@@ -228,6 +234,7 @@ function scroll(e, ins) {
  *  漂浮物的侧向重力、章节图、背景各层都读插过的 gx / gy。减弱动态当场归零。 */
 function tilt(nv, ov, owner, ins) {
   var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
+  if (ds.pf) PF = ds.pf;
   var a = (nv || '').split(',');
   TL.tx = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[0] * 1 || 0, -1, 1);
   TL.ty = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[1] * 1 || 0, -1, 1);

@@ -112,10 +112,10 @@ function methods() {
                 L.dll = G.offset(co.length ? co : L.bounds ? [[(L.bounds[0] + L.bounds[2]) / 2, (L.bounds[1] + L.bounds[3]) / 2]] : []);
                 if (nodes.length && !G.fits(L, nodes.length, co)) { this._flyWhy = 'manifest stale'; fallback(); return; }
               }
-              this._flyLayout = L; this._flyImg = L.img ? base + L.img[this._flyKind()] : '';
-              // code-perf P0-3:预取底图
+              this._flyLayout = L; const raw = L.img ? base + L.img[this._flyKind()] : ''; const cap = (u, f) => (G && G.capped ? G.capped(u, L, OSS_MAPS, f) : u); this._flyImg = cap(raw);
+              // code-perf P0-3:预取底图(与 <image> 同一地址);第三轮:贴图封顶(fly-geo.js capped)
               if (this._flyImg && wx.getImageInfo) wx.getImageInfo({ src: this._flyImg, fail() {} });
-              this._flyFlat = L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : this._flyImg;   // 原型雷达 / 导航弹层用的平面图(web/assets/map)
+              this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
               this._flyPatchKm(); ready();
             };
             flyGeo().then(take, () => take(null));
@@ -321,6 +321,8 @@ function methods() {
       } });
       return true;
     },
+    /** 导航弹层(playkit 分包)不能同步 require 本包的 route-fly.js:向页面要 */
+    _flyRF() { return RF; },
     /** 对照截图(scripts/_mp2.js):飞越停在 t */
     flySeek(t) { const c = this.selectComponent('#routeFly'); if (c) c.seek(t); },
     /** 底图图片(离屏画布能画的 Image),取一次缓存 */
@@ -330,7 +332,9 @@ function methods() {
       try {
         const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); const img = cv.createImage();
         const rec = { src: this._flyFlat, img, ready: false, cv }; this._flatImgObj = rec;
-        img.onload = () => { rec.ready = true; cb(img); }; img.onerror = () => cb(null); img.src = this._flyFlat;
+        img.onload = () => { rec.ready = true; cb(img); };
+        img.onerror = () => { const q = img.src.indexOf('?x-oss'); if (q > 0) { img.src = img.src.slice(0, q); return; } cb(null); };   // 现缩不可用:退回原图
+        img.src = this._flyFlat;
       } catch (e) { cb(null); }
     },
     _flatNext() {

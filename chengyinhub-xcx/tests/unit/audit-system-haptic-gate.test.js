@@ -35,7 +35,7 @@ test('改过的几处都带上 reducedMotion', () => {
   const calls = js.match(/motion\.haptic\(\{[^}]*\}\)/g) || []
   assert.ok(calls.length >= 10)
   calls.forEach((c) => assert.match(c, /reducedMotion:/, c))
-  const mp = fs.readFileSync(path.join(ROOT, 'pages/play/components/map-popup/index.js'), 'utf8')
+  const mp = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/map-popup/index.js'), 'utf8')
   assert.match(mp, /onNavigate\(\) \{[\s\S]{0,400}haptic\(\{ type: 'light', reducedMotion: this\.data\.reducedMotion \}\)/)
 })
 
@@ -46,8 +46,8 @@ test('map-popup「导航去这里」:减弱动态不震、正常时轻震一下'
   global.Component = (d) => { def = d }
   global.Behavior = (b) => b
   try {
-    delete require.cache[require.resolve('../../pages/play/components/map-popup/index.js')]
-    require('../../pages/play/components/map-popup/index.js')
+    delete require.cache[require.resolve('../../pages/playkit/components/map-popup/index.js')]
+    require('../../pages/playkit/components/map-popup/index.js')
     const run = (rm) => def.methods.onNavigate.call({ data: { reducedMotion: rm, info: { stop: { lat: 31.2, lng: 121.4, gcj: true } } } })
     run(true)
     assert.deepEqual(buzz, [])

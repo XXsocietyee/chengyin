@@ -16,6 +16,7 @@
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js')
 const { bearing, meters } = require('./play-topbar.js')
 const { buildPlayRoute } = require('../../../utils/play-ui-contract.js')
+const PF = require('./perf-flags.js')   // hud 构建期开关
 // 慢放钩子 getApp().globalData.motionScale(MOTION-POP 车道;线上恒为 1)
 const msc = () => { let s = 1; try { s = Number(getApp().globalData.motionScale) } catch (e) {} return s > 0 && s <= 50 ? s : 1 }
 
@@ -263,6 +264,7 @@ function methods() {
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
+      if (PF.has('hud') && this.data.chapterFull) return   // 读的时候不刷罗盘 / 距离读数
       const next = compassView(this._loc, this.data.nextNode, 0)
       const cur = this.data.flowCompass || {}
       if (next.text !== cur.text || next.state !== cur.state || next.needle !== cur.needle) this.setData({ flowCompass: next })
