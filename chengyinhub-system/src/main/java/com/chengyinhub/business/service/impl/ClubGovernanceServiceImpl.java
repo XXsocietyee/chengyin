@@ -60,6 +60,7 @@ public class ClubGovernanceServiceImpl implements ClubGovernanceService {
     @Autowired private IMerchantAccessService merchantAccessService;
     @Autowired private ClubGovernanceMapper clubGovernanceMapper;
     @Autowired private BusinessAuditEventMapper businessAuditEventMapper;
+    @Autowired private com.chengyinhub.business.service.support.CommittedBusinessNotice businessNotice;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -134,6 +135,12 @@ public class ClubGovernanceServiceImpl implements ClubGovernanceService {
         audit(access, "CLUB_MEMBER_BANNED", row, null,
                 stateJson(ClubGovernanceBan.STATUS_ACTIVE, expiresAt),
                 normalizedReason, normalizedRequestId);
+        // z25:被封禁的成员原来收不到任何通知;提交后经 notifyOfficialBroadcast 进城瘾小助手
+        businessNotice.sendAfterCommit(targetMemberId, "你已被移出俱乐部",
+                "俱乐部「" + locked.getName() + "」已将你移出并暂停参与"
+                        + (expiresAt == null ? "" : "，至 " + new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm").format(expiresAt))
+                        + "。原因：" + normalizedReason,
+                "club-member-ban", row.getId());
         return row;
     }
 
@@ -170,6 +177,9 @@ public class ClubGovernanceServiceImpl implements ClubGovernanceService {
                 stateJson(ClubGovernanceBan.STATUS_ACTIVE, row.getExpiresAt()),
                 stateJson(ClubGovernanceBan.STATUS_UNBANNED, row.getExpiresAt()),
                 normalizedReason, normalizedRequestId);
+        businessNotice.sendAfterCommit(row.getTargetMemberId(), "俱乐部封禁已解除",
+                "俱乐部「" + locked.getName() + "」已解除对你的封禁，可以重新申请加入。",
+                "club-member-unban", row.getId());
     }
 
     @Override

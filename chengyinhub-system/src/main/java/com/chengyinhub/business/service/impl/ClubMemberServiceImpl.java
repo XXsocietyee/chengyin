@@ -189,8 +189,11 @@ public class ClubMemberServiceImpl implements IClubMemberService
             return true;   // 成员不存在由上游先校验,这里不重复报错
         }
         if (role != 1) {   // 降级不受上限约束
+            boolean wasAdmin = Integer.valueOf(1).equals(cm.getRole());
             cm.setRole(0);
             clubMemberMapper.updateClubMember(cm);
+            if (wasAdmin) businessNotice.sendAfterCommit(memberId, "你已不再是俱乐部运营",
+                    "俱乐部「" + club.getName() + "」已取消你的运营身份。", "club-member-role", cm.getId());
             return true;
         }
         if (Integer.valueOf(1).equals(cm.getRole())) {
@@ -207,6 +210,9 @@ public class ClubMemberServiceImpl implements IClubMemberService
         }
         cm.setRole(1);
         clubMemberMapper.updateClubMember(cm);
+        // z25:角色变化原来不通知本人
+        businessNotice.sendAfterCommit(memberId, "你已成为俱乐部运营",
+                "俱乐部「" + club.getName() + "」已将你设为运营。", "club-member-role", cm.getId());
         return true;
     }
 

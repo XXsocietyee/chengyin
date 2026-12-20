@@ -2290,6 +2290,43 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
                 "NOTIFICATION_REQUESTED", json(notification), now) != 1) {
             throw error("通知事件保存失败", 500);
         }
+        if ("SYSTEM_GOVERNANCE".equals(type)) mirrorGovernanceToInbox(recipientId, postId, action, "p" + postId);
+    }
+
+    /**
+     * z25 真机:治理通知只写 community_notification,消息页与角标都看不到(账号停用、下架、申诉结论)。
+     * 同一事务再写一条站内消息原意图(与 notifyImageTakedown 同一通道),ImNotificationDeliveryTask 投递进城瘾小助手。
+     * 键按处置 / 帖文确定,重放同键同内容只记一次。规范更新是全员广播、申诉受理与图片下架已有自己的系统消息,不在表里。
+     */
+    private static final Map<String, String> GOVERNANCE_INBOX_TITLES = Map.ofEntries(
+            Map.entry("APPROVED", "帖文审核通过"), Map.entry("REMOVED", "帖文未通过审核"),
+            Map.entry("LABEL", "帖文被加上提示标签"), Map.entry("DOWNRANK", "帖文推荐范围受限"),
+            Map.entry("SEARCH_EXCLUDE", "帖文暂不进入搜索"), Map.entry("INTERACTION_LIMIT", "帖文互动受限"),
+            Map.entry("HIDE_PENDING_REVIEW", "帖文已暂时隐藏，等待复核"), Map.entry("REMOVE", "帖文已被下架"),
+            Map.entry("WARNING", "你收到一次社区警告"), Map.entry("POST_RATE_LIMIT", "账号发帖频率受限"),
+            Map.entry("COMMENT_TIMEOUT", "账号暂时不能评论"), Map.entry("READ_ONLY", "账号暂为只读"),
+            Map.entry("TEMP_SUSPEND", "账号被临时停用"), Map.entry("PERMANENT_BAN", "账号已被停用"),
+            Map.entry("COMMENT_REMOVE", "你的评论已被下架"),
+            Map.entry("APPEAL_UPHELD", "申诉复核结果：维持原处理"), Map.entry("APPEAL_REVERSED", "申诉复核结果：已撤销原处理"));
+
+    private void mirrorGovernanceToInbox(Long recipientId, Long postId, String action, String ref) {
+        String title = GOVERNANCE_INBOX_TITLES.get(action);
+        if (title == null || !positive(recipientId)) return;
+        com.chengyinhub.business.service.IImService im = imServiceProvider == null ? null : imServiceProvider.getIfAvailable();
+        if (im == null) {
+            log.warn("[社区治理] 系统消息服务不可用，站内通知未写入: action={} ref={}", action, ref);
+            return;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("bizType", "COMMUNITY_GOVERNANCE");
+        result.put("action", action);
+        result.put("postId", postId);
+        result.put("followUp", "详情与申诉：设置 › 帖文处置与申诉");
+        String card = com.chengyinhub.business.service.support.SystemNoticeCard.json(title, title + "。", result);
+        if (im.enqueueSystemNotification(recipientId, com.chengyinhub.business.domain.ImMessage.MSG_CARD, title, card,
+                "cgov:" + action + ":" + ref + ":" + recipientId) == null) {
+            throw error("治理站内通知保存失败", 500);
+        }
     }
 
     private void notifyGovernance(Long recipientId, Long postId, Long actorId, String action,
@@ -2308,6 +2345,7 @@ public class CommunityPostServiceImpl implements ICommunityPostService {
                 "NOTIFICATION_REQUESTED", json(notification), now) != 1) {
             throw error("通知事件保存失败", 500);
         }
+        mirrorGovernanceToInbox(recipientId, postId, action, enforcementId == null ? "p" + postId : "e" + enforcementId);
     }
 
     private void deliverNotificationOutbox(Map<String, Object> row, Date now) {

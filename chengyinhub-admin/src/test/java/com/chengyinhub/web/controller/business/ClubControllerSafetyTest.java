@@ -57,6 +57,7 @@ class ClubControllerSafetyTest {
         controller = new ClubController();
         ReflectionTestUtils.setField(controller, "clubService", clubService);
         ReflectionTestUtils.setField(controller, "clubLeaderService", clubLeaderService);
+        ReflectionTestUtils.setField(controller, "businessNotice", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
         ReflectionTestUtils.setField(controller, "clubMemberService", clubMemberService);
         ReflectionTestUtils.setField(controller, "clubMembershipService", clubMembershipService);
         ReflectionTestUtils.setField(controller, "clubRoleAssignmentService", clubRoleAssignmentService);
