@@ -9,6 +9,14 @@ import java.util.Date;
  * 所以走这张表(见 migration_20260917_play_note.sql)。同一个人同一站只留一句(uk_member_node)。
  */
 public class PlayNote {
+    /** del_flag:0 = 正常,后来的人读得到。 */
+    public static final int DEL_FLAG_VISIBLE = 0;
+    /**
+     * del_flag:2 = 仅本人可见。没有小程序 openid 的账号(手机号 / Apple / App 登录)调不了 msgSecCheck v2
+     * (openid 必填),只过了自建敏感词库,这句不进别人的 previous(routes16 cloud-2 F1)。1 仍是平台删除。
+     */
+    public static final int DEL_FLAG_PRIVATE = 2;
+
     private Long id;
     private Long topicId;
     private Long nodeId;

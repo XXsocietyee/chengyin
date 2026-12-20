@@ -600,7 +600,8 @@ public class ClubPostServiceImpl implements IClubPostService
         String normalizedContent = content == null ? "" : content.trim();
         String normalizedImages = images == null ? "" : images.trim();
         if (normalizedContent.isEmpty() && normalizedImages.isEmpty()) throw badRequest("动态内容不能为空");
-        if (normalizedContent.length() > CONTENT_MAX_CHARS) throw badRequest("动态正文不能超过" + CONTENT_MAX_CHARS + "字");
+        // routes16 cloud-2 F5:按字(码点)算,与下发的 postMaxLength 和个人介绍 / 投诉 / 主题名同口径;一个表情不再算两个字
+        if (normalizedContent.codePointCount(0, normalizedContent.length()) > CONTENT_MAX_CHARS) throw badRequest("动态正文不能超过" + CONTENT_MAX_CHARS + "字");
         if (normalizedImages.length() > 2000) throw badRequest("动态图片参数过长");
     }
 

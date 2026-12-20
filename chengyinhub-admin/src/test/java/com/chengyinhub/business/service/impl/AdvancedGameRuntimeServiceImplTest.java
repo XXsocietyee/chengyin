@@ -2130,7 +2130,8 @@ class AdvancedGameRuntimeServiceImplTest {
         when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
         Map<String, Object> sort = playKit(service.act(MEMBER_ID, 51L, 0, "sort-fb-wrong", "SUBMIT_SORT",
                 orderPayload("a", "c", "b")), "sort");
-        assertEquals("浓缩最苦,摩卡居中", sort.get("lastFeedback"));
+        // routes16 cloud-2 F4:这句点出了两项的名字(等于给出顺序),还能重排时只回通用句
+        assertEquals("还不对，再试一次", sort.get("lastFeedback"));
         assertEquals(Boolean.FALSE, sort.get("finished"));
 
         GameRuntimeSession plain = runningSession(sortConfig(), "{}");

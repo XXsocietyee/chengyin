@@ -36,6 +36,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -709,7 +710,28 @@ class PlayHelpApplicationTest {
 
         verify(completionApplication).advanceProgress(eq(MEMBER), any(), any(), any(),
                 eq(PuzzleScorePolicy.skippedScore()), eq(PuzzleScorePolicy.COMPLETION_SKIPPED),
-                eq(RewardPolicy.XP_BADGE_ONLY), eq("help-skip:req-route"), eq(7), any(), any(), any());
+                eq(RewardPolicy.XP_BADGE_ONLY), eq("help-skip:" + RUN + ":" + NODE), eq(7), any(), any(), any());
+    }
+
+    /** routes16 cloud-2 F3:跳过成功后换一个 requestId 重发,路线动作号不变 → 协调器按同一动作回放,不再 409。 */
+    @Test
+    void skipRetriedWithANewRequestIdUsesTheSameRouteAction() {
+        TopicRouteSession run = session(0, LADDER_WITH_SKIP);
+        run.setVersion(7);
+        when(sessionMapper.selectAccessibleById(RUN, MEMBER)).thenReturn(run);
+        CmsTopicNode node = node(TOPIC);
+        when(nodeMapper.selectCmsTopicNodeById(NODE)).thenReturn(node);
+        when(playNodeContext.resolveCtx(MEMBER, null, String.valueOf(TOPIC), node)).thenReturn(ctx());
+        when(runtimeService.skip(eq(MEMBER), any(), eq(TOPIC), eq(NODE), any()))
+                .thenReturn(Map.of("status", "COMPLETED"));
+        when(completionApplication.advanceProgress(anyLong(), any(), any(), any(), anyInt(), any(), any(),
+                any(), any(), any(), any(), any())).thenReturn(Map.of("firstTime", true));
+
+        application.skip(MEMBER, String.valueOf(RUN), String.valueOf(NODE), "req-a");
+        application.skip(MEMBER, String.valueOf(RUN), String.valueOf(NODE), "req-b");
+
+        verify(completionApplication, times(2)).advanceProgress(eq(MEMBER), any(), any(), any(), anyInt(), any(),
+                any(), eq("help-skip:" + RUN + ":" + NODE), any(), any(), any(), any());
     }
 
     @Test

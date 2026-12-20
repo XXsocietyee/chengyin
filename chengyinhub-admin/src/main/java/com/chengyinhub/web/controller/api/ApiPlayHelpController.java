@@ -7,6 +7,7 @@ import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.enums.LimitType;
 import com.chengyinhub.common.utils.StringUtils;
+import com.chengyinhub.common.utils.UserSafeMessage;
 import com.chengyinhub.web.service.play.PlayHelpApplication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -180,19 +181,26 @@ public class ApiPlayHelpController extends BaseController {
             return AjaxResult.error(400, helpRefusal.getMessage()).put("reasonCode", helpRefusal.code());
         }
         if (refused instanceof IllegalArgumentException || refused instanceof IllegalStateException) {
-            return AjaxResult.error(400, refused.getMessage());
+            return AjaxResult.error(400, UserSafeMessage.of(refused.getMessage(), HELP_UNAVAILABLE));
         }
-        // 完成链 / 路线推进的业务拒绝(ServiceException)本身就是给玩家看的话,照原文回,
+        // 完成链 / 路线推进的业务拒绝(ServiceException)本身就是给玩家看的话,回业务原句,
         // 不再吞成「帮助规则暂不可用」——那样客户端只能一直显示「结果待确认」。
+        // routes16 cloud-2 F2:与 GlobalExceptionHandler.handleServiceException 同口径 —— 先过 UserSafeMessage,
+        // 路线冲突回执(getData = 当前路线世界)随包带回;code 只回 4xx,不把 5xx 当成拒绝原样转出去。
         if (refused instanceof com.chengyinhub.common.exception.ServiceException business
                 && StringUtils.isNotBlank(business.getMessage())) {
             logger.warn("Play help {} refused run={} node={}: {}", operation, runId, nodeId, business.getMessage());
             Integer code = business.getCode();
-            return AjaxResult.error(code == null || code < 400 ? 409 : code, business.getMessage());
+            int status = code == null || code < 400 || code >= 500 ? 409 : code;
+            String message = UserSafeMessage.of(business.getMessage(), HELP_UNAVAILABLE);
+            return business.getData() == null ? AjaxResult.error(status, message)
+                    : new AjaxResult(status, message, business.getData());
         }
         logger.error("Play help {} failed run={} node={}", operation, runId, nodeId, refused);
-        return error("帮助规则暂不可用，请稍后重试");
+        return error(HELP_UNAVAILABLE);
     }
+
+    private static final String HELP_UNAVAILABLE = "帮助规则暂不可用，请稍后重试";
 
     private Long currentMemberId() {
         try {

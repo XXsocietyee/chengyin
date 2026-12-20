@@ -153,6 +153,25 @@ class ClubPostServiceImplLifecycleTest {
         assertEquals("动态正文不能超过300字", tooLong.getMessage());
     }
 
+    /** routes16 cloud-2 F5:290 个汉字 + 10 个表情 = 300 字(UTF-16 是 310),按字算能发;301 字照旧拒。 */
+    @Test
+    void bodyLimitCountsCharactersNotUtf16Units() {
+        Club club = new Club();
+        club.setId(CLUB_ID);
+        club.setMemberId(MEMBER_ID);
+        when(clubMapper.selectClubByIdForUpdate(CLUB_ID)).thenReturn(club);
+        when(clubPostMapper.insertClubPost(any())).thenReturn(1);
+        String body = "文".repeat(290) + "\uD83D\uDE00".repeat(10);
+        assertEquals(310, body.length());
+        ClubPost post = post();
+        post.setContent(body);
+        assertEquals(1, service.insertClubPostInActiveClub(post, MEMBER_ID));
+
+        ClubPost over = post();
+        over.setContent(body + "文");
+        assertThrows(ServiceException.class, () -> service.insertClubPostInActiveClub(over, MEMBER_ID));
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"content", "images", "blank"})
     void bothCreatePathsRejectInvalidContentBeforePersistence(String invalid) {
