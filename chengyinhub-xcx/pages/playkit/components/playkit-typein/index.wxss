@@ -159,7 +159,7 @@
 .terminal__input { margin-top:20rpx; font-size:var(--cy-type-page-title); letter-spacing:4rpx; min-height:88rpx; word-break:break-all; }
 .terminal__ghost { color:var(--cy-color-play-terminal-ghost); }
 .terminal__bad { color:var(--cy-color-play-terminal-error); }
-.terminal__cursor { display:inline-block; width:28rpx; height:60rpx; margin-left:4rpx; vertical-align:-10rpx; background:var(--cy-color-play-accent); animation:terminal-blink 1s steps(1) infinite; }
+.terminal__cursor { display:inline-flex; width:28rpx; height:60rpx; margin-left:4rpx; vertical-align:-10rpx; background:var(--cy-color-play-accent); animation:terminal-blink 1s steps(1) infinite; }
 
 @keyframes terminal-blink { 50% { opacity:0; } }
 .pk--reduced .terminal__cursor { animation:none; }

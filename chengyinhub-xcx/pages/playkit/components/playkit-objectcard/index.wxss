@@ -59,10 +59,10 @@
   font-size: var(--cy-type-body); line-height: 1.55; color: rgba(255, 255, 255, .82); } /* ds-ok 原型 .pvpop__box .sub 白 .82,压在 rgba(6,8,18,.9) 上 */
 .oc__req--why { bottom: auto; top: calc(4rpx + min(56vh, 904rpx) + 32rpx); color: var(--cy-color-text-secondary); }
 
-/* 底栏(原型 .pv__bar:grid 1fr auto 1fr · 间距 10px · 最小高 84px;左右各一条下划线链接,中间 72px 快门 / 「提交」) */
+/* 底栏(原型 .pv__bar:grid 1fr auto 1fr,Skyline 无 grid → flex 两侧格 flex:1 · 间距 10px · 最小高 84px;左右各一条下划线链接,中间 72px 快门 / 「提交」) */
 .oc__bar { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx); min-height: 162rpx; z-index: 3;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 19rpx; }
-.oc__bar-cell { display: flex; justify-content: flex-start; min-width: 0; }
+  display: flex; align-items: center; gap: 19rpx; }
+.oc__bar-cell { flex: 1; display: flex; justify-content: flex-start; min-width: 0; }
 .oc__bar-cell--r { justify-content: flex-end; }
 .oc__bar--one { display: flex; }
 .oc__bar--one > .sbtn2 { flex: 1; }

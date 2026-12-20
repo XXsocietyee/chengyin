@@ -44,7 +44,7 @@
 
 .poi-action.is-disabled { opacity: .58; }
 .poi-gallery { white-space: nowrap; }
-.poi-gallery__image { width: 220rpx; height: 160rpx; display: inline-block; margin-right: var(--cy-space-2); border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); }
+.poi-gallery__image { width: 220rpx; height: 160rpx; display: inline-flex; margin-right: var(--cy-space-2); border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface-subtle); }
 .poi-story { display: block; color: var(--cy-color-text-secondary); font-size: var(--cy-type-body); line-height: var(--cy-leading-normal); }
 .poi-group { border-radius: var(--cy-radius-lg); background: var(--cy-color-bg-surface-subtle); }
 .poi-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--cy-space-3); padding: var(--cy-space-3); border-bottom: 1rpx solid var(--cy-color-border-subtle); color: var(--cy-color-text-secondary); font-size: var(--cy-type-body); }

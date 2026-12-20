@@ -133,7 +133,7 @@
 .ac__pin.ac__pin--press { transform: rotate(var(--rot, 0deg)) scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .ac__intro { margin-top: 23rpx; font-family: inherit; font-size: var(--cy-type-body); line-height: 1.7; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 12px / 14px */
 .ac__err { min-height: 35rpx; margin-top: 15rpx; font-size: var(--cy-type-label); line-height: 1.4; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 18px / 8px / 13px;字是墨色,红只在底上 */
-.ac__err-t { display: inline-block; padding: 10rpx 23rpx; border-radius: 23rpx; background: rgba(255, 59, 48, .18); } /* ds-ok 原型 .mg-ac__err span 5px 12px / 12px */
+.ac__err-t { display: inline-flex; padding: 10rpx 23rpx; border-radius: 23rpx; background: rgba(255, 59, 48, .18); } /* ds-ok 原型 .mg-ac__err span 5px 12px / 12px */
 .ac__deck { height: 635rpx; margin-top: 15rpx; }                     /* ds-ok 原型 330px / 8px */
 .ac__fcard { border: 0; border-radius: 38rpx; clip-path: none; color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 20px,底 --popc */
 .ac__cov--none { background: rgba(127, 127, 127, .16); font-size: var(--cy-type-data-2xl); line-height: 1; color: var(--gk-mute, var(--sub)); } /* ds-ok 原型 40px/800 */

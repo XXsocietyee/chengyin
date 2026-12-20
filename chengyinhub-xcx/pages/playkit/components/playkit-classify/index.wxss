@@ -15,8 +15,9 @@
 .cf__card.is-back2 { transform: translateY(-40rpx) scale(.84); opacity: .25; }
 .cf__card-n { font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800; color: var(--gk-mute); }
 .cf__card-t { font-size: var(--cy-type-section-title); }
-.cf__bins { display: grid; }
+.cf__bins { display: flex; }
 .cf__bin {
+  flex: 1;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;

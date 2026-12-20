@@ -382,6 +382,7 @@ Component({
     onSignupDisabledTap() {
       if (this.data.canConfirmSignup || this.data.noTicketText || !this.data.tickets.length) return
       this.setData({ ticketsAttention: true })
+      if (this.renderer === 'skyline') return
       const query = this.createSelectorQuery()
       query.select('.ticket-list').boundingClientRect()
       query.selectViewport().scrollOffset()

@@ -7,6 +7,7 @@ module.exports = define({
   properties: {
     reducedMotion: { type: Boolean, value: false },
   },
+  data: { _sky: false },
   observers: {
     reducedMotion(value) {
       if (this._syncingReducedMotion || this._reducedMotionDetached) return
@@ -16,6 +17,7 @@ module.exports = define({
   },
   lifetimes: {
     attached() {
+      if (this.renderer === 'skyline') this.setData({ _sky: true })
       if (typeof this._pageReducedMotion !== 'boolean') this._pageReducedMotion = this.data.reducedMotion === true
       this._unsubscribeReducedMotion = subscribeReducedMotion(() => this._syncReducedMotionPreference())
       this._syncReducedMotionPreference()

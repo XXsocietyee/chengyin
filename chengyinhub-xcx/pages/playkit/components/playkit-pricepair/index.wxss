@@ -2,8 +2,9 @@
 @import "/pages/playkit/style/gk-kit.wxss";
 
 /* cy-playkit-pricepair · 猜图(原型 games.css .pp:两列方图成行,间距 8px,圆角 16px) */
-.pp { display: grid; grid-template-columns: 1fr 1fr; gap: 15rpx; }   /* ds-ok 原型 8px */
+.pp { display: flex; flex-wrap: wrap; gap: 15rpx; }   /* ds-ok 原型 8px */
 .pp__i {
+  box-sizing: border-box; width: calc(49.99% - 7.5rpx);
   position: relative;
   aspect-ratio: 1;
   padding: 0;
