@@ -194,7 +194,6 @@
 /* 原为 📍 emoji 充当图标(DS §9 禁止),改 cy-icon gps;emoji 是模板里写死的、不来自数据,故可换 */
 .pc-gamer-loc { display: inline-flex; align-items: center; gap: var(--cy-space-1); }
 .pc-gamer-slogan { margin-top: var(--cy-legacy-14); font-size: var(--cy-type-label); color: var(--cy-color-text-primary); line-height: 1.45; }
-.pc-edit-link { margin-top: var(--cy-space-1-5); font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); }
 
 /* 三项统计 */
 /* 收进身份卡后,下外边距交给 .pc-idcard 统一给(原来那份会在卡内多出一段空白) */
@@ -274,33 +273,6 @@
 .pc-newbie-btn { flex: none; padding: var(--cy-space-1-5) var(--cy-space-3); border-radius: var(--cy-radius-pill); background: var(--cy-color-text-primary); color: var(--cy-color-bg-page); font-size: var(--cy-font-label); font-weight: 600; }
 .pc-ticket-icon { display: flex; align-items: center; justify-content: center; }
 .pc-btn-press { opacity: 0.88; }
-
-/* 探索值 */
-.pc-exp-row {
-  display: flex; align-items: center; gap: var(--cy-space-1-5); margin-bottom: var(--cy-space-2-5); padding: 0; /* ds-ok: 12rpx/20rpx 无同值 spacing token */
-}
-.pc-exp-badge {
-  width: 44rpx; height: 44rpx; border-radius: 50%; background: var(--cy-color-bg-surface);
-  border: 2rpx solid var(--cy-color-border-strong); font-size: var(--cy-type-caption); font-weight: 700;
-  display: flex; align-items: center; justify-content: center; color: var(--cy-color-brand);
-}
-.pc-exp-label { font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
-.pc-exp-val { font-size: var(--cy-type-card-title); font-weight: 700; margin-left: auto; }
-
-/* 城市身份卡。
-   ⚠️ 这里原本还有一条 .pc-idcard{background:bg-surface;border:...} —— 与上面「首屏身份区」
-   同名、且因为在后面而实际胜出,是首屏那块黑长方块的真正来源(上面那条 bg-elevated 从没生效过)。
-   2026-08-04 按用户「删掉黑色长方块背景」一并去掉;同理原 .pc-merchant .pc-idcard 的
-   透明化补丁(2026-07-31 只治商户那半边)也不再需要 —— 现在两态都不套面板。
-   本组余下的 -head/-lv/-line/-grid/-cell 在 wxml 里已无对应节点(死样式),不属本次范围,未动。 */
-.pc-idcard-head { display: flex; align-items: baseline; gap: var(--cy-space-1-5); }
-.pc-idcard-lv { font-size: var(--cy-type-card-title); font-weight: 700; color: var(--cy-color-brand); }
-.pc-idcard-title { font-size: var(--cy-type-body); font-weight: 700; }
-.pc-idcard-line { height: 2rpx; background: var(--cy-color-border-subtle); margin: var(--cy-space-2-5) 0; }
-.pc-idcard-grid { display: flex; flex-wrap: wrap; }
-.pc-idcell { width: 33.33%; padding: var(--cy-space-1-5) 0; box-sizing: border-box; }
-.pc-idcell-n { display: block; font-size: var(--cy-type-card-title); font-weight: 700; }
-.pc-idcell-l { display: block; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-legacy-4); }
 
 /* 成就 Tab · Xbox 积分 + 本月排名 */
 .pc-gs-row {
@@ -383,21 +355,6 @@
 .pc-player .pc-rank-k { color: var(--cy-color-text-tertiary); }
 .pc-player .pc-compare { background: var(--cy-color-action-secondary-bg); }
 
-/* 勋章墙入口(承接原成就页 Shader 数字装置) */
-.pc-wall {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--cy-space-3-5) 32rpx; margin-bottom: 24rpx;
-  border-radius: var(--cy-radius-md);
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle);
-  transition: transform var(--cy-motion-fast), opacity var(--cy-motion-fast);
-}
-.pc-wall-l { display: flex; flex-direction: column; gap: var(--cy-legacy-6); }
-.pc-wall-t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-primary); }
-.pc-wall-s { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
-/* 「可进入」的指示符必须看得清,故走 secondary 而非 placeholder 档:
-   placeholder 档在商户浅色下压白卡只有 2.56:1,不达 WCAG AA;secondary 为 4.76:1。 */
-.pc-wall-arrow { color: var(--cy-color-text-tertiary); }
-
 /* 按压反馈 —— 微信 view 原生 hover-class;只用 transform+opacity(合成层,不触发重排)。
    Material 有 ripple、iOS 有 highlight,零反馈的可点卡片在三家规范里都不合格。 */
 .pc-tap { opacity: 0.86; transform: scale(0.985); }
@@ -426,32 +383,6 @@
 .pc-sec-left .pc-sec-tit { margin-top: 0; margin-bottom: 0; }
 .pc-sec-badge { display: flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: var(--cy-space-4); height: var(--cy-space-4); padding: 0 var(--cy-space-1); box-sizing: border-box; border-radius: var(--cy-radius-pill); background: var(--cy-color-status-danger); color: var(--cy-color-text-inverse); font-size: var(--cy-type-micro); line-height: 1; }
 
-/* 主题进度行 */
-.pc-theme-list { margin-bottom: var(--cy-space-2-5); }
-.pc-theme {
-  display: flex; align-items: center; gap: var(--cy-legacy-18); padding: var(--cy-legacy-22) var(--cy-space-3); margin-bottom: var(--cy-space-1-5); /* ds-ok: 18rpx/22rpx/12rpx 无同值 spacing token */
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-md);
-}
-.pc-theme-ico { width: var(--cy-legacy-72); height: var(--cy-legacy-72); border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle);
-  display: flex; align-items: center; justify-content: center; font-size: var(--cy-type-section-title); flex-shrink: 0; }
-.pc-theme-main { flex: 1; min-width: 0; }
-.pc-theme-name { font-size: var(--cy-type-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-theme-sub { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-legacy-6); }
-.pc-theme-go { font-size: var(--cy-type-label); color: var(--cy-color-brand); flex-shrink: 0; }
-
-/* AI 推荐卡 */
-.pc-ai {
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-md); padding: var(--cy-space-3) var(--cy-space-3-5); margin-bottom: var(--cy-space-3); /* ds-ok: 28rpx 无同值 spacing token */
-}
-.pc-ai-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--cy-space-1-5); }
-.pc-ai-tag {
-  font-size: var(--cy-type-caption); font-weight: 700; color: var(--cy-color-brand);
-  background: var(--cy-color-brand-soft); padding: var(--cy-legacy-4) var(--cy-legacy-14); border-radius: var(--cy-radius-pill);
-}
-.pc-ai-go { font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
-.pc-ai-line { font-size: var(--cy-type-label); color: var(--cy-color-text-secondary); line-height: 1.55; margin-top: var(--cy-legacy-6); }
-
 /* Tab（紧挨主按钮下方） */
 .pc-tabs { margin-bottom: var(--cy-space-4); }
 /* 2026-10-30 走查:往上滑时 tab 行会落到固定封面的浅色部分上,未选中的灰字几乎看不见;封面保持清晰不压暗(业主 08-04),只给字加一层柔和的投影 */
@@ -469,30 +400,6 @@
 /* 项目 Tab · 区块标题 + 横向滑动卡片(对标关于 pc-sec-head 排版) */
 .pc-hscroll { width: 100%; white-space: nowrap; margin-bottom: var(--cy-space-3); }
 .pc-hscroll-inner { display: inline-flex; gap: var(--cy-space-2-5); padding: 0 0 var(--cy-space-1); /* ds-ok: 20rpx 无同值 spacing token */ }
-/* 描边原为写死的「白 20%」:同一条规则 background 走 var、border 走字面 ⇒ 商家视角
-   白卡配 20% 白描边 = 描边消失(实测 1.00:1)。改跟对照组 .pc-card 同一个 border-subtle */
-.pc-proj-card {
-  display: inline-flex; align-items: center; gap: var(--cy-space-2-5);
-  width: 560rpx; min-height: 176rpx; padding: var(--cy-space-4) var(--cy-space-3-5); box-sizing: border-box; /* ds-ok: 560rpx/176rpx/28rpx 无同值 token */
-  border-radius: var(--cy-radius-md); vertical-align: top; white-space: normal;
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle);
-}
-.pc-proj-card--solo { display: flex; width: auto; margin: 0 0 var(--cy-space-3); min-height: 140rpx; /* ds-ok: 140rpx 无同值 spacing token */ }
-.pc-proj-body { flex: 1; min-width: 0; }
-.pc-proj-title {
-  font-size: var(--cy-type-body); font-weight: 700; color: var(--cy-color-text-primary);
-  line-height: 1.35;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.pc-proj-sub {
-  margin-top: var(--cy-space-1); font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); line-height: 1.45;
-  overflow: hidden; text-overflow: ellipsis; display: -webkit-box;
-  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-}
-.pc-proj-thumb {
-  flex-shrink: 0; width: 128rpx; height: 128rpx; border-radius: var(--cy-radius-sm);
-  background: var(--cy-color-bg-surface-subtle);
-}
 
 /* 我的订单卡 v2(2026-10-22 owner):封面 + 状态章 + 标题/档期/票数 + 下一步按钮。全走语义 token,
    玩家深色 / 商家浅色(theme-merchant)自动跟随,不写字面色。 */
@@ -558,14 +465,6 @@
   margin-top: var(--cy-space-1); font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); line-height: 1.4;
 }
 
-/* 推荐列表 */
-.pc-rec { display: flex; gap: var(--cy-legacy-18); padding: var(--cy-legacy-18) var(--cy-space-3); border-bottom: 1rpx solid var(--cy-color-border-subtle); /* ds-ok: 18rpx/1rpx 无同值 token */ }
-.pc-rec:last-child { border-bottom: none; }
-.pc-rec-cover { width: 112rpx; height: 112rpx; border-radius: var(--cy-radius-sm); flex-shrink: 0; background: var(--cy-color-bg-surface-subtle); }
-.pc-rec-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.pc-rec-name { font-size: var(--cy-type-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-rec-sub { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-legacy-6); }
-
 /* 动态 Feed */
 .pc-feed { margin-top: var(--cy-space-1); }
 /* 帖文第三轮:帖文卡自带左右 16pt,在正文栏里抵掉一层,和发现页同宽(多图能滑到屏幕边) */
@@ -585,61 +484,6 @@
   border-bottom: 1rpx solid var(--cy-color-border-subtle);
 }
 .pc-post:last-child { border-bottom: none; }
-.pc-post-head { display: flex; gap: var(--cy-space-2); align-items: center; }
-.pc-post-meta { flex: 1; }
-.pc-post-name { display: block; font-size: var(--cy-type-label); font-weight: 700; }
-.pc-post-time { display: block; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-space-1); }
-.pc-post-body { margin: var(--cy-space-2) 0 var(--cy-space-1-5); font-size: var(--cy-type-body); line-height: 1.5; color: var(--cy-color-text-secondary); /* ds-ok: 12rpx 无同值 spacing token */ }
-.pc-post-pics { white-space: nowrap; width: 100%; }
-.pc-post-pic { width: 220rpx; height: 220rpx; border-radius: var(--cy-radius-sm); margin-right: var(--cy-space-1-5); display: inline-block; }
-.pc-post-tools { display: flex; align-items: center; gap: var(--cy-space-3); margin-top: var(--cy-space-2); }
-.pc-tool { display: flex; align-items: center; gap: var(--cy-space-1); font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); background: transparent; padding: 0; margin: 0; line-height: 1; }
-.pc-tool-ico { width: 30rpx; height: 30rpx; }
-.pc-tool-share { border: none; }
-.pc-tool-share::after { border: none; }
-.pc-tool.is-on { color: var(--cy-color-text-primary); }
-
-/* 足迹 */
-.pc-fp-filters { display: flex; gap: var(--cy-space-2); margin: var(--cy-space-1) 0 var(--cy-space-2); flex-wrap: wrap; }
-.pc-fp-filter {
-  font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); padding: var(--cy-legacy-10) var(--cy-legacy-22); border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle);
-}
-.pc-fp-filter-on { color: var(--cy-color-text-primary); border-color: var(--cy-color-brand); background: var(--cy-color-brand-soft); }
-.pc-map-wrap { position: relative; height: 420rpx; border-radius: var(--cy-radius-md); overflow: hidden; margin-bottom: var(--cy-space-2-5); }
-.pc-map { width: 100%; height: 100%; }
-.pc-map-overlay {
-  position: absolute; left: var(--cy-space-3); bottom: var(--cy-space-3); padding: var(--cy-space-2) var(--cy-space-2-5); border-radius: var(--cy-radius-sm); /* ds-ok: 20rpx 无同值 spacing token */
-  background: rgba(2,1,4,0.72); backdrop-filter: blur(8rpx); /* ds-ok 压地图的玻璃底 = bg-page @ 72%;小程序无 color-mix(),「token 色 @ alpha」无法表达 */
-}
-.pc-map-city { display: block; font-size: var(--cy-type-body); font-weight: 700; }
-.pc-map-hint { display: block; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-legacy-4); }
-.pc-fp-stats { display: flex; flex-wrap: wrap; gap: var(--cy-space-1-5); margin-bottom: var(--cy-space-2); /* ds-ok: 12rpx 无同值 spacing token */ }
-.pc-fpcell {
-  width: calc(50% - 6rpx); box-sizing: border-box; background: var(--cy-color-bg-surface);
-  border: 2rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-md); padding: var(--cy-legacy-22) var(--cy-space-3); /* ds-ok: 22rpx/6rpx/2rpx 无同值 token */
-}
-.pc-fpcell-n { display: block; font-size: var(--cy-type-card-title); font-weight: 700; }
-.pc-fpcell-l { display: block; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-legacy-4); }
-.pc-replay { text-align: center; font-size: var(--cy-type-label); color: var(--cy-color-brand); padding: var(--cy-space-2) 0 var(--cy-space-1); }
-
-/* 勋章 */
-.pc-medal-grid { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); }
-.pc-medal {
-  width: calc(33.33% - 12rpx); box-sizing: border-box; text-align: center;
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-md); padding: var(--cy-space-2-5) var(--cy-space-1-5);
-}
-/* font-size 在这里是拿字号当 icon 尺寸使,不是字阶语义;废弃 token --cy-font-display(40)无同值目标,
-   取最近的 section-title 36 —— 它撑的是 96rpx 圆盘里的兜底 emoji,4rpx 差无功能影响。此类为死码(只报不删) */
-.pc-medal-disc {
-  width: var(--cy-space-8); height: var(--cy-space-8); border-radius: 50%; margin: 0 auto var(--cy-space-1-5); /* ds-ok: 12rpx 无同值 spacing token */
-  background: var(--cy-color-bg-surface-subtle); display: flex; align-items: center; justify-content: center; overflow: hidden;
-  font-size: var(--cy-type-section-title);
-}
-.pc-medal-disc-ico { width: 100%; height: 100%; }
-.pc-medal-name { display: block; font-size: var(--cy-type-caption); font-weight: 700; line-height: 1.3; }
-.pc-medal-lv { margin-top: var(--cy-legacy-6); font-size: var(--cy-type-caption); color: var(--cy-color-brand); }
-.pc-medal-more { text-align: center; font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); padding: var(--cy-space-3) 0; }
 
 /* 资料 */
 /* 门店 AI 形象卡(npc_profile scope 2 门店分身)。像素素材放大必须关插值,否则 64px 的图拉到 128rpx
@@ -693,7 +537,7 @@
   font-size: var(--cy-type-label); padding: var(--cy-space-1) var(--cy-legacy-18); border-radius: var(--cy-radius-pill); /* ds-ok: 18rpx 无同值 spacing token */
   background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle); color: var(--cy-color-text-secondary);
 }
-.pc-tag--muted { color: var(--cy-color-text-tertiary); }
+
 .pc-tag--add { display: inline-flex; align-items: center; gap: var(--cy-space-1); color: var(--cy-color-text-primary); }
 /* G-8 / M-12(2026-10-27):标签库标签 —— 实底、无灰色描边、比 .pc-tag 小一号,前置图标 */
 .pc-tag--lib {
@@ -703,58 +547,11 @@
 }
 .pc-tag-ico { width: 28rpx; height: 28rpx; flex-shrink: 0; /* ds-ok: 标签内图标与 caption 字号等高 */ }
 .pc-player .pc-tag-ico { filter: invert(1); }
-.pc-info-list { background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-md); overflow: hidden; }
-.pc-info-link { color: var(--cy-color-text-tertiary); }
-
-/* 独立成组的单行 cell(加入时间 / 会员续费):cy-cell 自带 96rpx 行高与左右 32rpx padding */
-.pc-solo-cell { display: block; margin-bottom: var(--cy-space-1); }
 
 /* 底部 sheet 由 cy-sheet 提供(chrome + 遮罩 + 头)。
    2026-09-02:删掉 .pc-sheet-mask / -head / -title / -close 四条 —— 它们是上一轮收编到
    cy-sheet 之后剩下的死码,wxml/js 全仓零引用。留着的代价不是那几行样式,是「这页还有一套
    自造遮罩」的假象:下一个人照着它再写一个 z-index:90 的浮层,就绕过了 z 分档。 */
-
-/* 商家财务卡骨架:wxml 零引用,是拆掉功能后剩下的死码(只报不删) */
-.pc-vcard {
-  position: relative; overflow: hidden; margin-bottom: var(--cy-space-2-5);
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle);
-  border-radius: var(--cy-radius-lg); padding: var(--cy-space-4) var(--cy-legacy-36) var(--cy-legacy-36); /* ds-ok: 36rpx/2rpx 无同值 token */
-}
-.pc-vcard-glow { position: absolute; width: 280rpx; height: 280rpx; border-radius: 50%; filter: blur(70rpx); opacity: 0.45; }
-.pc-vcard-glow--purple { background: #7048E8; top: -120rpx; right: -40rpx; } /* ds-ok 卡背辉光装饰:token 层无辉光表达,取品牌紫深端;非文字、被 blur(70rpx) 打散 */
-.pc-vcard-glow--blue { background: var(--cy-color-brand); bottom: -140rpx; left: -60rpx; }
-.pc-player .pc-vcard-glow--purple { background: var(--cy-color-border-strong); }
-.pc-player .pc-vcard-glow--blue { background: var(--cy-color-text-primary); }
-.pc-vcard-top { position: relative; display: flex; justify-content: space-between; align-items: center; }
-.pc-vcard-pill { font-size: var(--cy-type-label); color: var(--cy-color-text-tertiary); }
-.pc-vcard-link { font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); }
-/* 72rpx 无同值 token;它是金额 ⇒ data-xl(DS:金额 / 里程 / 核心数字)。800 → 700 封顶 */
-.pc-vcard-amount { position: relative; font-size: var(--cy-type-data-xl); font-weight: 700; margin-top: var(--cy-space-1-5); color: var(--cy-color-text-primary); }
-.pc-vcard-stats { position: relative; display: flex; gap: var(--cy-space-5); margin-top: var(--cy-space-2-5); /* ds-ok: 20rpx 无同值 spacing token */ }
-.pc-vcard-stat-v { display: block; font-size: var(--cy-type-body); font-weight: 700; }
-.pc-vcard-stat-v--green { color: var(--cy-color-status-success); }
-.pc-vcard-stat-l { display: block; font-size: var(--cy-type-caption); color: var(--cy-color-text-tertiary); margin-top: var(--cy-legacy-4); }
-
-/* 入口行分组容器:行样式已收编进 cy-cell(DS §3.11),cell 自带左右 32rpx padding,容器不加边距
- * (与已迁移的 pages/shezhi 同一写法);未套 cy-card 的原因见本文件顶部 */
-.pc-menu { padding: var(--cy-legacy-4) 0; margin-bottom: var(--cy-space-1); /* ds-ok: 4rpx 无同值 spacing token */ }
-
-/* P-53(2026-10-27):「探索与更多」不再用黑色图标网格,与「当前权益」同一套 .pc-benefit 列表行;
-   入口行的圆点是中性底 + 主文字色图标(不是「已解锁」的成功绿)。 */
-.pc-benefit-dot--entry { background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-primary); }
-
-/* 成就行 */
-.pc-achv-list { padding: var(--cy-space-1) var(--cy-space-3); }
-.pc-achv { display: flex; align-items: center; gap: var(--cy-legacy-18); padding: var(--cy-legacy-18) 0; border-bottom: 1rpx solid var(--cy-color-border-subtle); }
-.pc-achv:last-child { border-bottom: none; }
-.pc-achv-ico { width: var(--cy-btn-h); height: var(--cy-btn-h); border-radius: var(--cy-radius-md); flex-shrink: 0; background: var(--cy-color-bg-surface-subtle); }
-/* medalImg 缺失时仍保留勋章占位尺寸,以通用 star 表达已获得的勋章。 */
-.pc-achv-ico--fallback { display: flex; align-items: center; justify-content: center; color: var(--cy-color-brand); }
-.pc-achv-main { flex: 1; min-width: 0; }
-.pc-achv-name { font-size: var(--cy-type-body); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* 原是 <text>✓</text> 文本符号充当图标(DS §9 禁止)⇒ cy-icon check;色 = currentColor,故这里只给 color */
-.pc-achv-ok { color: var(--cy-color-brand); flex-shrink: 0; }
-.pc-theme-pct { font-size: var(--cy-type-label); font-weight: 700; color: var(--cy-color-text-tertiary); flex-shrink: 0; }
 
 /* 当前权益。未收编 cy-cell:leading 是承载「解锁/未解锁」状态的实色圆点,
    而 cy-cell 的 icon 只吃图片 src,收编会把状态色弄丢 */
@@ -763,11 +560,7 @@
 .pc-benefit:last-child { border-bottom: none; }
 /* 原为 ✓/锁 文本符号 + 写死的纯白前景:白字压 success 实测夜 2.55:1(需 4.5)= 不可读。
    换 cy-icon check/lock + text-inverse(「紫/白底上的反色字」正是实色块上的前景语义):夜 7.82 / 日 5.34 */
-.pc-benefit-dot {
-  width: 40rpx; height: 40rpx; border-radius: 50%; background: var(--cy-color-status-success); color: var(--cy-color-text-inverse);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.pc-benefit--lock .pc-benefit-dot { background: var(--cy-color-bg-surface-subtle); color: var(--cy-color-text-tertiary); }
+
 .pc-benefit-text { flex: 1; font-size: var(--cy-type-label); color: var(--cy-color-text-primary); }
 .pc-benefit--lock .pc-benefit-text { color: var(--cy-color-text-tertiary); }
 /* 原是 <text>›</text> ⇒ cy-icon arrow-right */
@@ -800,20 +593,6 @@
 /* 探索作品 */
 .pc-works { display: flex; flex-wrap: wrap; gap: var(--cy-space-2); margin-bottom: var(--cy-space-2); padding: 0; }
 .pc-work-pic { width: 150rpx; height: 150rpx; border-radius: var(--cy-radius-sm); background: var(--cy-color-bg-surface-subtle); }
-
-.pc-info-row--solo {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: var(--cy-space-3) var(--cy-space-3-5); margin-bottom: var(--cy-space-1); /* ds-ok: 28rpx 无同值 spacing token */
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-md);
-}
-
-.pc-renew {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 30rpx var(--cy-space-3-5); margin-top: var(--cy-space-2); /* ds-ok: 30rpx/28rpx 无同值 spacing token */
-  background: var(--cy-color-bg-surface); border: 2rpx solid var(--cy-color-border-subtle); border-radius: var(--cy-radius-md);
-}
-.pc-renew-name { font-size: var(--cy-type-body); font-weight: 700; color: var(--cy-color-brand); }
-.pc-renew-arrow { font-size: var(--cy-type-section-title); color: var(--cy-color-text-tertiary); }
 
 /* [P0-2] ③ 选章核销面板 —— 装在 cy-sheet 的 slot 里,条数不设上限
    (wx.showActionSheet 上限 6 项,超了只能截断 = 静默丢选项) */
@@ -943,9 +722,9 @@
 /* --cy-type-data-xl 的语义就是「金额 / 里程 / 核心数字」,DS 里金额只有这一档;
    不拿 card-title 之类按数值凑,那是标题语义(见 memory:token 名对≠语义对)。 */
 .pc-asset__value { font-size: var(--cy-type-data-xl); font-weight: 700; color: var(--cy-color-text-primary); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc-asset__value--empty { color: var(--cy-color-text-tertiary); }
+
 .pc-asset__ico { color: var(--cy-color-text-primary); }
-.pc-asset__yen { font-size: var(--cy-type-label); font-weight: 700; margin-right: 4rpx; } /* ds-ok: 币符与数字的贴合间距 */
+ /* ds-ok: 币符与数字的贴合间距 */
 .pc-asset__arrow { color: var(--cy-color-text-tertiary); flex: none; }
 .pc-team-entry { margin-top: var(--cy-space-3); overflow: hidden; border-radius: var(--cy-radius-md); background: var(--cy-color-bg-surface); }
 
@@ -998,7 +777,7 @@
 
 /* 2026-10-23 页面动效(utils/page-motion.js):容器 --pm-* 置 1 时先隐着,再依次浮上来;静止时无过渡,按压反馈不受影响;减少动态效果时从不触发 */
 .pc-sec-head { filter: opacity(calc(1 - var(--pm-m, 0))); translate: 0 calc(var(--pm-m, 0) * 31rpx); transition: filter var(--pm-m-d, 0s) ease, translate var(--pm-m-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-m-s, 0) * (0ms + min(var(--pmi, 0), 8) * 0ms)), calc(var(--pm-m-s, 0) * (0ms + min(var(--pmi, 0), 8) * 0ms)), 0s, 0s; }
-.pc-proj-card { filter: opacity(calc(1 - var(--pm-m, 0))); translate: 0 calc(var(--pm-m, 0) * 31rpx); transition: filter var(--pm-m-d, 0s) ease, translate var(--pm-m-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-m-s, 0) * (40ms + min(var(--pmi, 0), 8) * 0ms)), calc(var(--pm-m-s, 0) * (40ms + min(var(--pmi, 0), 8) * 0ms)), 0s, 0s; }
+
 .pc-asset { filter: opacity(calc(1 - var(--pm-m, 0))); translate: 0 calc(var(--pm-m, 0) * 31rpx); transition: filter var(--pm-m-d, 0s) ease, translate var(--pm-m-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-m-s, 0) * (80ms + min(var(--pmi, 0), 8) * 0ms)), calc(var(--pm-m-s, 0) * (80ms + min(var(--pmi, 0), 8) * 0ms)), 0s, 0s; }
 .pc-feed { filter: opacity(calc(1 - var(--pm-m, 0))); translate: 0 calc(var(--pm-m, 0) * 31rpx); transition: filter var(--pm-m-d, 0s) ease, translate var(--pm-m-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-m-s, 0) * (0ms + min(var(--pmi, 0), 8) * 0ms)), calc(var(--pm-m-s, 0) * (0ms + min(var(--pmi, 0), 8) * 0ms)), 0s, 0s; }
 .pc-achievement-metrics { filter: opacity(calc(1 - var(--pm-m, 0))); translate: 0 calc(var(--pm-m, 0) * 31rpx); transition: filter var(--pm-m-d, 0s) ease, translate var(--pm-m-d, 0s) cubic-bezier(.2,.82,.2,1), transform var(--cy-motion-press) var(--cy-ease-out), opacity var(--cy-motion-press) var(--cy-ease-out); transition-delay: calc(var(--pm-m-s, 0) * (0ms + min(var(--pmi, 0), 8) * 0ms)), calc(var(--pm-m-s, 0) * (0ms + min(var(--pmi, 0), 8) * 0ms)), 0s, 0s; }
