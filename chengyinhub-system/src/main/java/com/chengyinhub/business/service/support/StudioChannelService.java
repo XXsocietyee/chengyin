@@ -75,6 +75,8 @@ public class StudioChannelService {
         if (requestId == null || !previews.inspect(bytes).playable()) throw new ServiceException("请先检查剧本", 400);
         PlayTeam team = requireAccess(member, teamId, true);
         if (!member.equals(team.getLeaderMemberId())) throw unavailable();
+        List<Long> players = activePlayers(teamId);
+        if (!players.contains(member)) throw unavailable();
         String key = key(teamId);
         JsonNode story = parse(bytes).path("story");
         String old = redis.opsForValue().get(key);
@@ -82,17 +84,17 @@ public class StudioChannelService {
         ObjectNode starts = room.putObject("starts");
         if (old != null) {
             ObjectNode last = read(old);
-            verifyRoster(member, last, team);
-            if (requestId.toString().equals(last.path("start").asText())) {
+            boolean replace = canOpenReplacement(last, team, players);
+            if (!replace) verifyRoster(member, last, team);
+            boolean replay = requestId.toString().equals(last.path("start").asText());
+            if (replay) {
+                if (replace) throw conflict();
                 if (!story.equals(last.get("story"))) throw conflict();
                 return project(last, member);
             }
-            if (!finished(last) || last.path("starts").has(requestId.toString())) throw conflict();
+            if ((!replace && !finished(last)) || last.path("starts").has(requestId.toString())) throw conflict();
             starts.setAll((ObjectNode)last.path("starts"));
         }
-        List<Long> players = teams.selectActiveMembers(teamId).stream().map(PlayTeamMember::getMemberId)
-                .distinct().sorted().toList();
-        if (!players.contains(member)) throw unavailable();
         for (JsonNode stage : story.path("scenes")) {
             if ("partners".equals(stage.path("game").asText()) && players.size() < 2)
                 throw new ServiceException("合作剧本需要两名队员", 409);
@@ -116,6 +118,10 @@ public class StudioChannelService {
         PlayTeam team = requireAccess(member, teamId, false);
         ObjectNode room = read(redis.opsForValue().get(key(teamId)));
         verifyRoster(member, room, team);
+        // The existing client offers the captain a fresh, explicit start on "no accessible room".
+        // This read never mutates the old room. A returning original partner can still resume it.
+        if (member.equals(team.getLeaderMemberId()) && "partners".equals(stage(room).path("game").asText())
+                && canOpenReplacement(room, team, activePlayers(teamId))) throw unavailable();
         return project(room, member);
     }
 
@@ -167,6 +173,30 @@ public class StudioChannelService {
             throw unavailable();
         }
         throw unavailable();
+    }
+
+    private List<Long> activePlayers(Long teamId) {
+        return teams.selectActiveMembers(teamId).stream().map(PlayTeamMember::getMemberId)
+                .distinct().sorted().toList();
+    }
+
+    // Never assign a private role in place. Only an actual leadership handover after departure,
+    // or a cooperative scene with no remaining original partner, can release a blocked start.
+    private boolean canOpenReplacement(ObjectNode room, PlayTeam team, List<Long> players) {
+        long oldLeader = room.path("leader").asLong();
+        long leader = team.getLeaderMemberId();
+        if (team.getId() != room.path("team").asLong() || oldLeader <= 0 || !players.contains(leader)
+                || players.size() < 2 || !room.path("players").isArray()) return false;
+        if (oldLeader != leader) {
+            if (players.contains(oldLeader)) return false;
+        } else {
+            if (!"partners".equals(stage(room).path("game").asText())) return false;
+            for (JsonNode player : room.path("players")) {
+                if (player.asLong() != leader && players.contains(player.asLong())) return false;
+            }
+        }
+        return players.stream().anyMatch(id -> id != leader
+                && Boolean.TRUE.equals(channels.readTeamChannel(id, team.getId()).get("exists")));
     }
 
     private static void verifyRoster(Long member, ObjectNode room, PlayTeam team) {

@@ -256,6 +256,126 @@ class StudioChannelServiceTest {
         denied(404, () -> service.start(B, TEAM, UUID.randomUUID(), paired()));
     }
 
+    @Test void departedLeaderAllowsOnlyTheCurrentCaptainToStartAnIndependentRoom() {
+        byte[] original = paired();
+        View first = service.start(CAPTAIN, TEAM, START, original);
+        Answer oldAnswer = answer(first, "蓝三");
+        service.answer(B, oldAnswer);
+        active.remove(CAPTAIN);
+        teams.selectPlayTeamById(TEAM).setLeaderMemberId(B);
+        denied(404, () -> service.state(B, TEAM));
+        denied(404, () -> service.start(C, TEAM, UUID.randomUUID(), paired()));
+        denied(409, () -> service.start(B, TEAM, START, original));
+
+        UUID fresh = UUID.randomUUID();
+        byte[] next = story(scene("partners", "新线索\n旧线索").put("clueA", "新甲").put("clueB", "新乙"));
+        View restarted = service.start(B, TEAM, fresh, next);
+        assertNotEquals(first.roomId(), restarted.roomId());
+        assertEquals(0, restarted.revision());
+        assertFalse(restarted.waiting());
+        assertEquals("新甲", restarted.clue());
+        assertEquals("新乙", service.state(C, TEAM).clue());
+        active.add(CAPTAIN);
+        denied(404, () -> service.state(CAPTAIN, TEAM));
+        denied(404, () -> service.start(CAPTAIN, TEAM, START, original));
+        denied(409, () -> service.answer(B, oldAnswer));
+        View progress = service.answer(B, answer(restarted, "新线索"));
+        assertTrue(progress.waiting());
+        assertEquals(progress, service.start(B, TEAM, fresh, next));
+        denied(409, () -> service.start(B, TEAM, START, original));
+        assertTrue(service.answer(C, answer(progress, "新线索")).finished());
+        verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
+    }
+
+    @Test void onlyLossOfAllOriginalPartnersAllowsTheExplicitReplacementStart() {
+        active.remove(C);
+        byte[] document = paired();
+        View initial = service.start(CAPTAIN, TEAM, START, document);
+        Answer first = answer(initial, "蓝三");
+        View progress = service.answer(CAPTAIN, first);
+        active.add(LATE);
+        denied(409, () -> service.start(CAPTAIN, TEAM, UUID.randomUUID(), document));
+        assertEquals(progress, service.state(CAPTAIN, TEAM));
+        active.remove(B);
+        denied(404, () -> service.state(CAPTAIN, TEAM));
+        denied(404, () -> service.state(LATE, TEAM));
+        denied(409, () -> service.start(CAPTAIN, TEAM, START, document));
+        // A GET or denied replay must not destroy the old captain's partial contribution.
+        active.add(B);
+        assertEquals(progress, service.state(CAPTAIN, TEAM));
+        active.remove(B);
+
+        UUID fresh = UUID.randomUUID();
+        View replacement = service.start(CAPTAIN, TEAM, fresh, document);
+        assertNotEquals(initial.roomId(), replacement.roomId());
+        assertEquals(0, replacement.revision());
+        assertFalse(replacement.waiting());
+        active.add(B);
+        denied(404, () -> service.state(B, TEAM));
+        denied(409, () -> service.answer(CAPTAIN, first));
+        denied(409, () -> service.start(CAPTAIN, TEAM, START, document));
+        assertEquals(replacement, service.state(CAPTAIN, TEAM));
+        View firstNew = service.answer(LATE, answer(replacement, "蓝三"));
+        assertTrue(firstNew.waiting());
+        assertTrue(service.answer(CAPTAIN, answer(firstNew, "蓝三")).finished());
+        verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
+    }
+
+    @Test void teamChangeWithoutAnAuthorizedPartnerCannotEraseALiveRoom() {
+        active.remove(C);
+        View old = service.start(CAPTAIN, TEAM, START, paired());
+        active.remove(B);
+        denied(409, () -> service.start(CAPTAIN, TEAM, UUID.randomUUID(), paired()));
+        active.add(LATE);
+        when(channels.readTeamChannel(LATE, TEAM)).thenReturn(Map.of("exists", false));
+        denied(409, () -> service.start(CAPTAIN, TEAM, UUID.randomUUID(), paired()));
+        active.add(B);
+        assertEquals(old, service.state(CAPTAIN, TEAM));
+        verify(redis, never()).execute(anyScript(), anyList(), anyString(), anyString());
+    }
+
+    @Test void changedRosterCannotResetAPlayableNonCooperativeStage() {
+        View old = service.start(CAPTAIN, TEAM, START, story(scene("shake", ""), scene("quiz", "甲\n乙")));
+        View next = service.answer(CAPTAIN, answer(old, "continue"));
+        active.removeAll(List.of(B, C));
+        active.add(LATE);
+        denied(409, () -> service.start(CAPTAIN, TEAM, UUID.randomUUID(), paired()));
+        assertEquals(next, service.state(CAPTAIN, TEAM));
+        assertTrue(service.answer(CAPTAIN, answer(next, "甲")).finished());
+    }
+
+    @Test void racingIndependentStartsKeepOnlyTheWinningRoomAndItsReceipts() throws Exception {
+        byte[] document = paired();
+        View old = service.start(CAPTAIN, TEAM, START, document);
+        active.removeAll(List.of(B, C));
+        active.add(LATE);
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        simultaneousSaves = new CyclicBarrier(2);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var left = executor.submit(() -> attemptStart(a, document));
+            var right = executor.submit(() -> attemptStart(b, document));
+            int x = left.get(15, TimeUnit.SECONDS), y = right.get(15, TimeUnit.SECONDS);
+            assertEquals(Set.of(200, 409), Set.copyOf(List.of(x, y)));
+            simultaneousSaves = null;
+            View current = service.state(CAPTAIN, TEAM);
+            assertNotEquals(old.roomId(), current.roomId());
+            View progress = service.answer(CAPTAIN, answer(current, "蓝三"));
+            assertEquals(progress, service.start(CAPTAIN, TEAM, x == 200 ? a : b, document));
+            denied(409, () -> service.start(CAPTAIN, TEAM, x == 409 ? a : b, document));
+            denied(409, () -> service.start(CAPTAIN, TEAM, START, document));
+            assertEquals(progress, service.state(CAPTAIN, TEAM));
+        }
+    }
+
+    private int attemptStart(UUID request, byte[] document) {
+        try {
+            service.start(CAPTAIN, TEAM, request, document);
+            return 200;
+        } catch (ServiceException e) {
+            return e.getCode();
+        }
+    }
+
     @Test void expiredRoomCannotBeResurrectedByReadingOrReplayingAnAnswer() {
         View initial = service.start(CAPTAIN, TEAM, START, story(scene("shake", "")));
         Answer receipt = answer(initial, "continue");
