@@ -7,7 +7,7 @@
 .mo__close:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .mo {
   position: fixed;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   z-index: var(--cy-z-modal);        /* T9:弹窗档(压过 sheet 档) */
   display: flex;
   align-items: center;
@@ -15,7 +15,7 @@
 }
 .mo__mask {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   background: var(--cy-color-overlay);
   animation: mo-fade-in var(--cy-motion-scrim-in) var(--cy-ease-out); /* 遮罩淡入 200ms(2026-12-05 弹簧原型 §5) */
 }

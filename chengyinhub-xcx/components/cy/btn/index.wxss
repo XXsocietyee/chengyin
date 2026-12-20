@@ -40,7 +40,7 @@
 .btn--sm::after {
   content: '';
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   min-height: 88rpx;
 }
 /* xs:sheet/弹窗顶栏文字钮(取消/完成)。配合全局 .cy-btn-inline(host 内联收缩)使用 */

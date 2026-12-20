@@ -1,14 +1,14 @@
 @import "../../../style/reduced-motion.wxss";
 :host {
   position: fixed;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   z-index: var(--cy-z-celebrate);
   pointer-events: none;
 }
 
 .cy-celebrate {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   overflow: hidden;
   pointer-events: none;
 }

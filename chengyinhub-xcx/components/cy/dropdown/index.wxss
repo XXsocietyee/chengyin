@@ -14,7 +14,7 @@
    absolute 面板会被裁掉半截。坐标由 JS 实测锚点后写进 style。 */
 .cdd__layer {
   position: fixed;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   /* 经 root-portal 挂到页面根后必须压过 sheet 档,否则面板落在承接半屏下面。
      CU-C-46:兜底值 900 与 tokens.wxss 的 --cy-z-modal 同值 —— 变量没继承进来时
      z-index 会整条作废,面板落到下方字段后面,看着就是「候选文字糊在字段上」。 */
@@ -54,7 +54,7 @@
    但必须可点收起,否则面板会跟着页面滚走还留在原处。 */
 .cdd__mask {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   background: transparent;
 }
 

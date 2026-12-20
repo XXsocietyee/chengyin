@@ -4,7 +4,7 @@
 :host { display: block; --cy-btn-font-size: var(--cy-type-button); }
 .sh {
   position: fixed;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   z-index: var(--cy-z-sheet);        /* T9:底部面板档 */
   display: flex;
   align-items: flex-end;
@@ -14,7 +14,7 @@
 }
 .sh__mask {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   background: var(--cy-color-overlay);
   /* 2026-12-05 sheet-spring:遮罩不再播淡入关键帧 —— 进场 / 拖拽时透明度由视图层按面板位置逐帧写(gesture.wxs,
      写的同时把行内 transition 置 none);这条 opacity 过渡只给 morph 进场用(见下方 .sh--morph 遮罩),
@@ -540,7 +540,7 @@
 /* 遮罩再压暗一层:透明度拖拽中由视图层写,落定后读 token。下圆角 = 屏幕圆角(视图层从这里量整页圆角) */
 .sh__veil {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   background: var(--cy-color-overlay);
   opacity: 0;
   pointer-events: none;

@@ -115,7 +115,7 @@ function methods() {
     },
     /** 从整屏玩法 / 结果屏回到故事流:故事流淡入(动效 token 的交叉淡切 200ms;减弱动态 = 直接出现) */
     _storyCrossFade() {
-      if (!this.data.chapterFull || this.data.reducedMotion || typeof this.animate !== 'function') return;
+      if (!this.data.chapterFull || this.data.reducedMotion || typeof this.animate !== 'function' || this.renderer === 'skyline') return;   // Skyline 无 this.animate:直接出现
       try {
         this.animate('.chfull', [{ opacity: 0 }, { opacity: 1 }], FADE_MS, () => {
           if (!this._playDisposed && typeof this.clearAnimation === 'function') this.clearAnimation('.chfull', { opacity: true }, () => {});

@@ -2,7 +2,7 @@
    结算、协议这类外壳弹窗(--cy-z-modal 900)反而被游戏面板盖住。
    本组件的形态就是「全屏遮罩 + 底部面板」= --cy-z-sheet(800)的语义,归位到该档;
    模板游戏的视觉可以自由,层级不行。 */
-.ag-mask { position: fixed; inset: 0; z-index: var(--cy-z-sheet); background: var(--cy-color-overlay); }
+.ag-mask { position: fixed; top:0; right:0; bottom:0; left:0; z-index: var(--cy-z-sheet); background: var(--cy-color-overlay); }
 /* 2026-09-18 顶边复查:token 的 env 在模拟器/无刘海机解析为 0 ⇒ 面板顶落进胶囊行。
    宿主(play 页)量到胶囊底后经 --cy-comp-sheet-max-h 传实测上限,拿不到才退 token。 */
 .ag { position: fixed; z-index: calc(var(--cy-z-sheet) + 1); left: 0; right: 0; bottom: 0; height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-max-h, var(--cy-comp-sheet-max-height))); border-radius: var(--cy-comp-sheet-radius) var(--cy-comp-sheet-radius) 0 0; background: var(--cy-bg-page); color: var(--cy-text-title); overflow: hidden; }

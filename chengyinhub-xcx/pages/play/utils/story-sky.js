@@ -16,6 +16,34 @@ const PF = require('./perf-flags.js');
 const LAYERS = [['pw-bg', 0], ['pw-city', 1], ['pw-cityv', 1], ['pw-sheet', 1], ['pw-glass', 1]];
 const TILT_EASE_MS = 450;   // WXS 每帧往目标插 0.06(约 280ms 的指数收敛);这里用一段 ease-out 走过去
 
+// Skyline 下 mask-image 抠不出 SVG 数据 URI 的形(开发者工具 Skyline 实测:背包 / 返回钮整块填色成方块;真机同)。
+// 属性表 mask-image 只写「不支持多张图片」(skyline/wxss.html),实测单张 SVG 也不生效;单张 background-image 的 SVG 正常。
+// 所以 Skyline 下图标改成「预先上色的 SVG 当背景图」:颜色 = 当前外观的 --lk-ink(look-tokens.wxss 同值),由根节点 style 下发 CSS 变量。
+const INK = {
+  stardust: { default: 'F2F2F0', blue: 'F2F4EF', red: 'FFF4F5', yellow: 'FFFBEF', white: '111318', xmas: 'F4F6FC' },
+  paper: { default: 'EEE6D2', blue: '2A1E12', red: '2A2420', yellow: '2E2416', white: '1F1C18' },
+  survival: { default: 'E4E7E9', blue: 'EAF0E6', red: 'F3E3E0', yellow: 'FFF2DC', white: '14202B' },
+  cyber: { default: 'ECEBE4', blue: 'EEF2F6', red: 'FFF1EC', yellow: 'FFEBDD', white: 'FFFFFF' },
+};
+const ICO = {   // 与 play-topbar.wxss .ptb-bag / cy-back.wxss --cyb-m 同一组路径
+  bag: "<path d='M6 9h12l-1 11H7L6 9z' fill='none' stroke='C' stroke-width='1.9' stroke-linejoin='round'/><path d='M9 9V7a3 3 0 016 0v2' fill='none' stroke='C' stroke-width='1.9'/>",
+  back: "<path d='M15 5l-7 7 7 7' fill='none' stroke='C' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/>",
+};
+/** 外观类名 → 字色(无外观 = 返回钮回落色 #F2F2F0) */
+function inkOf(lookClass) {
+  const s = /\blook--(stardust|paper|survival|cyber)\b/.exec(lookClass || ''), p = /\blook-palette--([a-z]+)\b/.exec(lookClass || '');
+  const t = s && INK[s[1]];
+  return (t && (t[p ? p[1] : 'default'] || t.default)) || 'F2F2F0';
+}
+function svgUrl(paths, hex) {
+  return 'url("data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>" + paths.replace(/'C'/g, "'#" + hex + "'") + '</svg>') + '")';
+}
+/** 根节点 style 追加的一段:--sky-bag / --sky-back(index.wxss .play--sky 下的图标规则读它们) */
+function icoVars(lookClass) {
+  const hex = inkOf(lookClass);
+  return '--sky-bag:' + svgUrl(ICO.bag, hex) + ';--sky-back:' + svgUrl(ICO.back, hex) + ';';
+}
+
 function skyOn(page) {
   return !!(page && page.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && typeof page.applyAnimatedStyle === 'function');
 }
@@ -58,7 +86,13 @@ const methods = {
   _skyBoot() {
     const sky = skyOn(this);
     this._sky = sky;
-    if (sky) this.setData({ sky: true });
+    if (sky) this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) });
+  },
+  /** 外观换了(play-look _applyLook 设完 lookClass 后):图标颜色跟着换 */
+  _skyIco() {
+    if (!this._sky) return;
+    const v = icoVars(this.data.lookClass);
+    if (v !== this.data.skyIco) this.setData({ skyIco: v });
   },
   /** worklet:onscrollupdate —— UI 线程上直接写共享变量,不回逻辑层 */
   skyScroll(e) {
@@ -119,4 +153,4 @@ const methods = {
   },
 };
 
-module.exports = { methods, data: { sky: false }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater };
+module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars };

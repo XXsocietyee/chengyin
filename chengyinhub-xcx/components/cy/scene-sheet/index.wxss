@@ -10,7 +10,7 @@
   --cy-bg-subtle: var(--cy-color-bg-surface-subtle);
   --cy-text-placeholder: var(--cy-color-text-tertiary);
   position: fixed;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   z-index: var(--cy-z-sheet);
   display: flex;
   align-items: flex-end;
@@ -22,7 +22,7 @@
 }
 .ss__mask {
   position: absolute;
-  inset: 0;
+  top:0; right:0; bottom:0; left:0;
   background: var(--cy-sheet-overlay);
   /* 遮罩与面板同档同曲线(原来没有淡入,面板还在升遮罩已经全暗) */
   opacity: 0;

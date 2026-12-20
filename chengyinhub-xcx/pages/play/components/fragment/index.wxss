@@ -1,4 +1,4 @@
-.frag-mask { position: fixed; inset: 0; background: rgba(6,4,12,.72); z-index: var(--cy-z-celebrate); /* T9 庆祝层;深紫黑遮罩为庆祝特调 ds-ok */
+.frag-mask { position: fixed; top:0; right:0; bottom:0; left:0; background: rgba(6,4,12,.72); z-index: var(--cy-z-celebrate); /* T9 庆祝层;深紫黑遮罩为庆祝特调 ds-ok */
   display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .2s; }
 .frag-mask--on { opacity: 1; }
 .frag-card { width: 560rpx; padding: 56rpx 44rpx; border-radius: 20rpx;

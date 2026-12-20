@@ -16,7 +16,7 @@ function frames() {
 }
 
 function open(ctx, selector) {
-  if (!ctx || typeof ctx.animate !== 'function') return false;
+  if (!ctx || typeof ctx.animate !== 'function' || ctx.renderer === 'skyline') return false;   // Skyline 无 this.animate(framework/view/animation.html):菜单直接出现
   if ((ctx.data && ctx.data.reducedMotion) || readReducedMotion()) return false;
   ctx.animate(selector || '.tools--corner', frames(), DURATION, () => {
     if (typeof ctx.clearAnimation === 'function') ctx.clearAnimation(selector || '.tools--corner', { opacity: true, scale: true }, () => {});

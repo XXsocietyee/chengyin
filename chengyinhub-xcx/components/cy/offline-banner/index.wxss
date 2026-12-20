@@ -28,7 +28,7 @@
 .offline-banner__signal::after {
   content: '';
   position: absolute;
-  inset: -4rpx;
+  top:-4rpx; right:-4rpx; bottom:-4rpx; left:-4rpx;
   border: 2rpx solid currentColor;
   border-radius: var(--cy-radius-pill);
   animation: offline-signal 2.4s var(--cy-ease-out) infinite;
