@@ -8,7 +8,10 @@
     <scroll-view wx:if="{{body}}" class="pp__b" scroll-y type="list"><text>{{body}}</text></scroll-view>
     <slot />
     <view wx:if="{{_has}}" class="pp__acts">
+      <scroll-view wx:if="{{_sky && list}}" class="pp__sv" scroll-y type="list" show-scrollbar="{{false}}"><view class="pp__svin"><include src="./acts.wxml" /></view></scroll-view>
+      <block wx:else>
       <view wx:for="{{_acts}}" wx:key="text" class="pp__go {{item.ghost ? 'pp__go--ghost' : 'pp__go--pri'}} {{item.disabled ? 'is-off' : ''}}" data-i="{{index}}" data-press-off="{{item.disabled}}" catchtap="onAct" style="{{_rough[index] ? 'clip-path:' + _rough[index] + ';-webkit-clip-path:' + _rough[index] : ''}}" aria-role="button" aria-label="{{item.text}}{{item.note ? '，' + item.note : ''}}" aria-disabled="{{item.disabled}}" hover-class="{{item.disabled ? 'none' : 'pp__go--on'}}" hover-start-time="0" hover-stay-time="320"><text class="pp__go-t">{{item.text}}</text><text wx:if="{{item.note}}" class="pp__go-n">{{item.note}}</text></view>
+      </block>
     </view>
   </view>
 </view>
