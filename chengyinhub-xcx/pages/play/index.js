@@ -1301,7 +1301,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
-    this._flatImgObj = null; if (this._flyFree) this._flyFree();   // routes16 perf 第六轮
+    if (this._flyFree) this._flyFree(); this._flatImgObj = null;   // routes16 perf 第六轮
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
     this._themeRecordsEpoch = (this._themeRecordsEpoch || 0) + 1;
