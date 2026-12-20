@@ -215,7 +215,7 @@ test('F-R5a 整页守卫不再给章节封面 / 章节门、路线飞越卡、�
   assert.equal(by('closeHeroPic').cond, 'heroBox.show')
   assert.equal(by('closeAlbum').cond, 'album.show')
   const leave = by('openLeaveConfirm').cond
-  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!leave.includes(c), c))
+  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!leave.replace('!(showFinish && finale.show)', '').includes(c), c))   // BUG-21:纪念卡有自己的守卫
   assert.match(w, /<proto-pop class="\{\{lookClass\}\}" wx:if="\{\{leavePop\.show \|\| leavePop\.keep\}\}" style="position:relative;z-index:135"/, '确认框 z135 压在章节门 130 / 飞越 133 / 结算 119 之上')
 })
 
@@ -376,4 +376,104 @@ test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也
     assert.equal(sent.length, 0, '没有本站时不发 nodeId 空串')
   } finally { delete global.wx; delete global.getApp }
   assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(this\.data\.helpPanel\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(\); \}\); return; \}/)
+})
+
+test('P2 内容车道 E2 §3 方案 A:夜城路线有自己的章节图 / 封面就铺自己的,东京模型只兜底,CC 署名与东京循环片只跟东京图', () => {
+  const cityBg = require('../../pages/play/utils/city-bg.js')
+  const look = require('../../pages/play/utils/play-look.js')
+  const ctx = { chapters: { 31: ['media-asset:1', 'https://x/ch1_gate.jpg'], 32: [] }, topicCover: 'https://x/cover_card.jpg' }
+  assert.equal(cityBg.ownBgFor(ctx, 31), 'https://x/ch1_gate.jpg', '本章章节图(跳过 media-asset 引用)')
+  assert.equal(cityBg.ownBgFor(ctx, 32), 'https://x/cover_card.jpg', '本章没图 → 路线封面')
+  assert.equal(cityBg.ownBgFor({ chapters: {}, topicCover: 'media-asset:756' }, 1), '', '都没有 → 交给东京兜底')
+  const page = Object.assign({}, look.methods(), { data: { chapter: { id: 31 }, chapterCards: [], lookCity: '', lookCityCredit: cityBg.CREDIT, lookCityVideo: 'v' }, setData(p) { Object.assign(this.data, p) } })
+  page._look = { style: 'CYBER', palette: 'DEFAULT' }
+  page._stationImageCtx = ctx
+  page._syncCityFrame()
+  assert.deepEqual([page.data.lookCity, page.data.lookCityCredit, page.data.lookCityVideo], ['https://x/ch1_gate.jpg', '', ''], '自己的图:无署名、无东京片')
+  page._stationImageCtx = { chapters: {}, topicCover: '' }
+  page._syncCityFrame()
+  assert.match(page.data.lookCity, /city-default-0\.jpg$/, '兜底东京静帧')
+  assert.equal(page.data.lookCityCredit, cityBg.CREDIT, '东京图在屏才挂署名')
+  assert.match(read('pages/play/index.js'), /topicCover: \(d && d\.topicCover\) \|\| '' \}; if \(this\._syncCityFrame\) this\._syncCityFrame\(\);/, '每次 /nodes 记下配图上下文就重算底图')
+})
+
+test('BUG-21 z22 纪念卡:安卓返回 = 收起纪念卡回结算(page-container 守卫),左上补返回钮;整页离开守卫给它让位', () => {
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<cy-back-guard show="\{\{showFinish && finale\.show\}\}" bind:back="closeFinale" \/>/)
+  assert.match(w, /bind:recap="openPSheet" data-k="share" \/><view class="play-back cyb cyb--at \{\{lookClass\}\}" wx:if="\{\{showFinish && finale\.show\}\}" style="top:\{\{chrome\.backMid\}\}px;z-index:321" bindtap="closeFinale"/, '返回钮压在纪念卡(.cf--finale z320)上')
+  assert.match(w, /!sheet\.show && !\(showFinish && finale\.show\)\}\}" bind:back="openLeaveConfirm"/, '确认框 z135 在纪念卡下面看不见:纪念卡开着时整页守卫让位')
+  assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cf--finale \{ z-index: 320;/)
+})
+
+test('z22 失忆之夜 st1 过关屏按返回:与「继续故事」同一条 continueBase → ready → 到达收尾,不再只关弹层(计数 0/12、站卡又是「开始任务」)', () => {
+  const js = read('pages/play/index.js')
+  const line = js.split('\n').find((l) => l.startsWith('  onAdvancedClose() {'))
+  assert.ok(line, 'onAdvancedClose 仍在原行')
+  assert.match(line, /if \(ag && canContinue\(ag\.data\.state\)\) \{ ag\.continueBase\(\); return; \}/, '玩完了:关 / 返回 = 继续故事')
+  assert.match(line, /Number\(this\.data\.advancedPlay\.node\.nodeId\) !== this\._themeChallengeNodeId && !this\.data\.isPreview/, '挑战玩法 / 预览照旧只关')
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /<cy-back-guard show="\{\{advancedPlay\.show && !advancedPlay\.inline && !playKit\.show && screen !== 'gamePlay'\}\}" bind:back="onAdvancedClose" \/>/, '安卓返回走 onAdvancedClose')
+  // 整屏 kit 的返回(closePlayKit / 收回入口卡)本来就在 readyForBase 时 continueStoryGame
+  assert.match(read('pages/play/utils/story-kit-card.js'), /if \(pk\.readyForBase && this\.data\.advancedPlay && this\.data\.advancedPlay\.show\) this\.continueStoryGame\(\);/)
+  assert.match(js, /if \(this\.data\.playKit\.readyForBase\) this\.continueStoryGame\(\);\n      else this\.setData\(\{ advancedPlay: \{ show: false, node: null \}/)
+})
+
+test('z22 onAdvancedClose 行为:玩完的会话 → continueBase,不关弹层;没玩完 → 照旧关', () => {
+  const src = read('pages/play/index.js').split('\n').find((l) => l.startsWith('  onAdvancedClose() {'))
+  const head = src.replace(/^  onAdvancedClose\(\) \{ /, '').replace(/\s*\/\/.*$/, '')
+  const canContinue = require('../../pages/play/utils/playkit-r5-segments.js').canContinue
+  const run = (state) => {
+    let cont = 0
+    const page = { data: { advancedPlay: { show: true, node: { nodeId: 9913921 } }, isPreview: false }, _themeChallengeNodeId: null,
+      _advancedGameComponent: () => ({ data: { state }, continueBase() { cont++ } }) }
+    const closed = new Function('canContinue', 'return function () { ' + head + ' return "closed"; }')(canContinue).call(page)
+    return { cont, closed }
+  }
+  assert.deepEqual(run({ readyForBase: true }), { cont: 1, closed: undefined })
+  assert.deepEqual(run({ readyForBase: false }), { cont: 0, closed: 'closed' })
+})
+
+test('结局徽章(后端 b0ec90aa /journey/ending data.badge):排在主题勋章前,结局卡 / 完成页 / 路线卡都取它;没有就照旧', () => {
+  const FM = require('../../pages/play/utils/finish-medals.js')
+  const reward = { finishMedalName: '城门守夜人', finishMedalImg: 'https://x/theme.png' }
+  const theme = [{ id: 'b-dawn', name: '破晓', img: 'https://x/dawn.png' }]
+  const a = FM.buildFinishMedals({ ending: { id: 'b-dawn', title: '破晓' }, allDone: true, reward, theme, nodes: [] })
+  assert.deepEqual(a.map((m) => [m.key, m.name, m.img, m.sub]), [['ending', '破晓', 'https://x/dawn.png', '结局徽章'], ['theme', '城门守夜人', 'https://x/theme.png', '通关 · 主题徽章']], '结局徽章在前,同 id 借图,不重复列')
+  const b = FM.buildFinishMedals({ ending: { title: '长夜' }, allDone: true, reward, theme: [], nodes: [] })
+  assert.deepEqual([b[0].name, b[0].img, b[0].glyph], ['长夜', '', 'flag'], '只有名字:字形')
+  assert.equal(FM.buildFinishMedals({ ending: { title: '城门守夜人' }, allDone: true, reward, nodes: [] }).length, 1, '与主题勋章同名不重复')
+  assert.equal(FM.pickEndingMedal({ ending: null, allDone: true, reward, nodes: [] }).name, '城门守夜人', '缺省回落主题勋章')
+  assert.equal(FM.pickEndingMedal({ ending: { title: ' ' }, allDone: true, reward, nodes: [] }).name, '城门守夜人', '空标题当没有')
+  const js = read('pages/play/index.js')
+  assert.match(js, /this\._lifeEndingReadSequence \|\| 0\) \+ 1; this\._endingBadge = null;/, '每次读结局先清')
+  assert.match(js, /this\._castEnding\(d\); this\._endingBadge = \(d && d\.badge\) \|\| null;/)
+  assert.match(js, /buildFinishMedals\(\{ ending: isShopDay \? null : this\._endingBadge,/)
+  assert.match(js, /const rawMedalImg = medals\[0\] \? medals\[0\]\.img \|\| '' :/, '路线卡:名字和图是同一枚')
+  assert.match(read('pages/play/utils/play-stage-pops.js'), /pickEndingMedal\(\{ ending: d\.mode !== 2 \? this\._endingBadge : null,/)
+})
+
+test('P1 跳过这一关成功(skipped=true):玩法站也收起玩法与面板、先读路线状态、再走过关同一个 onComplete;老任务页照旧重读', async () => {
+  const help = require('../../pages/play/utils/play-help-panel.js')
+  const calls = []
+  const page = Object.assign({}, help.methods(() => Promise.resolve({})), {
+    data: { nodes: [{ nodeId: 9913322, done: false }], advancedPlay: { show: true, node: { nodeId: 9913322 } }, playKit: { show: true, kit: {} }, helpPanel: { show: true }, isPreview: false },
+    setData(p) { Object.assign(this.data, p); calls.push(['set', Object.keys(p).sort().join(',')]) },
+    refreshRouteState() { calls.push(['route']); return Promise.resolve(true) },
+    onComplete(id, d) { calls.push(['complete', id, d.completionMode, d.puzzleScore, d.helpReceipt]) },
+    loadData() { calls.push(['load']) } })
+  await page._helpSkipDone(9913322, { skipped: true, helpReceipt: { x: 1 } })
+  assert.deepEqual(calls, [['set', 'advancedPlay,helpPanel.show,playKit'], ['route'], ['complete', 9913322, 'SKIPPED', 0, undefined]])
+  assert.equal(page.data.advancedPlay.show, false)
+  calls.length = 0
+  page.refreshRouteState = () => Promise.reject(new Error('net'))
+  page.data.advancedPlay = { show: false, node: null }
+  await page._helpSkipDone(9913322, {})
+  assert.deepEqual(calls.map((c) => c[0]), ['set', 'load'], '读不到 → 整页重读')
+  calls.length = 0
+  page.data.nodes[0].done = true
+  await page._helpSkipDone(9913322, {})
+  assert.deepEqual(calls, [], '已完成不重复收尾')
+  const js = read('pages/play/index.js')
+  assert.match(js, /onHelpSkipped\(nodeId, data\) \{\n.*\n    if \(String\(\(this\.data\.game \|\| \{\}\)\.nodeId\) !== String\(nodeId\)\) return this\._helpSkipDone\(nodeId, data\);/)
+  assert.match(read('pages/play/utils/play-help-panel.js'), /if \(typeof this\.onHelpSkipped === 'function'\) this\.onHelpSkipped\(c\.nodeId, body\.data\);/)
 })

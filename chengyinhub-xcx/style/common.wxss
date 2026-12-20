@@ -89,7 +89,7 @@
 .temp-list .li .item .attr .dd {
   padding: 0 var(--cy-space-1-5);
   height: 29rpx;
-  font-size: 18rpx;
+  font-size: var(--cy-type-micro);
   background: #1a1a1a;
   border-radius: 20rpx;
   margin-left: var(--cy-space-1);
@@ -138,7 +138,7 @@
 }
 
 .temp-list .li .item .item-txt .link {
-  font-size: 17rpx;
+  font-size: var(--cy-type-micro);
   color: var(--cy-color-text-secondary);
   margin-top: var(--cy-legacy-4);
 }

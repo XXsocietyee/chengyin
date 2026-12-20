@@ -33,8 +33,16 @@
     </view>
     <view class="an-card cy-fade-in" wx:else>
       <text class="an-sec">提现规则</text>
-      <view class="an-rule" wx:for="{{rules}}" wx:key="k"><text class="an-rule__k">{{item.k}}</text><text class="an-rule__v">{{item.v}}</text></view>
+      <block wx:for="{{rules}}" wx:key="k">
+        <view wx:if="{{item.info}}" class="an-rule" bindtap="openQuota" aria-role="button" aria-label="{{item.k}} {{item.v}},查看说明" hover-class="cy-pressed" hover-stay-time="80"><text class="an-rule__k">{{item.k}}</text><view class="an-rule__v"><text>{{item.v}}</text><cy-icon name="info" size="32" /></view></view>
+        <view wx:else class="an-rule"><text class="an-rule__k">{{item.k}}</text><view class="an-rule__v"><text>{{item.v}}</text></view></view>
+      </block>
       <button class="an-cs" open-type="contact" hover-class="cy-pressed" aria-label="联系客服提现">联系客服提现</button>
     </view>
   </block>
 </view>
+<cy-sheet show="{{quotaShow}}" title="可提现额度" handle bind:close="closeQuota">
+  <view class="an-quota">
+    <text class="an-quota__p" wx:for="{{quotaDetail}}" wx:key="*this">{{item}}</text>
+  </view>
+</cy-sheet>

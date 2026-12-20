@@ -373,6 +373,18 @@ function methods(send) {
         this._helpSet({ busy: false, skipPending: true, notice: '结果待确认' });
       }).catch(() => { if (this._helpCurrent(c)) this._helpSet({ busy: false, skipPending: true, notice: '结果待确认' }); });
     },
+    /** routes16 P1(prod 会话 130 节点 9913322):跳过回执 skipped=true 时服务端已把本站记完成、current 移到下一站;
+     *  以前只有老任务页会重读,玩法站留着回执、HUD 停在 1/11、故事不往下走。现在收起玩法与面板,先读权威路线状态,
+     *  再走过关同一个 onComplete(HUD / 故事续读 / 下一站),记 SKIPPED · 0 分;读不到就整页重读。 */
+    _helpSkipDone(nodeId, data) {
+      const node = (this.data.nodes || []).find(n => String(n.nodeId) === String(nodeId));
+      if (!node || node.done || this.data.isPreview) return;
+      const open = this.data.advancedPlay && this.data.advancedPlay.node && String(this.data.advancedPlay.node.nodeId) === String(nodeId);
+      this.setData(Object.assign({ 'helpPanel.show': false }, open ? { advancedPlay: { show: false, node: null }, playKit: { show: false, kit: null } } : {}));
+      return Promise.resolve(this.refreshRouteState())
+        .then(() => this.onComplete(nodeId, Object.assign({ completionMode: 'SKIPPED', puzzleScore: 0 }, data, { helpReceipt: undefined })))
+        .catch(() => this.loadData());
+    },
     toggleHelpReceipt() {
       const state = this.data.helpPanel;
       if (state.receiptOpen) { this._helpSet({ receiptOpen: false }); return; }

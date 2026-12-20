@@ -25,7 +25,7 @@ page { background: #000; } /* ds-ok 预览页固定纯黑底(原型 .px) */
 .bk__li { display: flex; gap: 14rpx; align-items: baseline; font-size: 20rpx; line-height: 1.35; color: rgba(255, 255, 255, 0.88); white-space: nowrap; overflow: hidden; } /* ds-ok 原型 .b13 li 10px */
 .bk__no { font-weight: 700; color: rgba(255, 255, 255, 0.45); width: 14rpx; flex-shrink: 0; } /* ds-ok 原型序号色 */
 .bk__tx { overflow: hidden; text-overflow: ellipsis; }
-.bk__ft { margin-top: auto; display: flex; align-items: center; gap: 8rpx; font-size: 19rpx; color: rgba(255, 255, 255, 0.45); } /* ds-ok 原型 .b13 .ft 9.5px */
+.bk__ft { margin-top: auto; display: flex; align-items: center; gap: 8rpx; font-size: var(--cy-type-micro); color: rgba(255, 255, 255, 0.45); } /* ds-ok 原型 .b13 .ft 9.5px */
 .bk__clock { width: 20rpx; height: 20rpx; }
 
 /* ---- 标题 + ✓ 清单 ---- */

@@ -227,16 +227,29 @@
   flex-wrap: wrap;
   gap: var(--cy-space-2);
 }
+/* r16 B15:一行四格按列宽均分(第 4 格不再顶出右缘),删除 × 贴在格子右上角,不再落到格子下面 */
 .cmp-pic {
   position: relative;
-  width: 128rpx;
-  height: 128rpx;
+  width: calc((100% - 3 * var(--cy-space-2)) / 4);
+  height: 0;
+  padding-top: calc((100% - 3 * var(--cy-space-2)) / 4);
 }
 .cmp-pic-img {
-  width: 128rpx;
-  height: 128rpx;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
   border-radius: var(--cy-radius-md);
   background: var(--cy-color-bg-surface-subtle);
+}
+.cmp-pic .cmp-chip-x {
+  position: absolute;
+  top: var(--cy-space-1);
+  right: var(--cy-space-1);
+  border-radius: 50%;
+  background: var(--cy-color-overlay);
+  color: var(--cy-color-text-primary);
 }
 /* 俱乐部模式(P-20):公告开关行,搬自原俱乐部页内嵌输入框的 .post-kind-toggle */
 .cmp-announce {
@@ -309,3 +322,4 @@
 .cmp-tool { transition: var(--cy-tr-press); }
 .cmp-announce { transition: var(--cy-tr-press); }
 .cmp-count { font-variant-numeric: tabular-nums; }
+.cmp-count--over { color: var(--cy-color-status-danger); }

@@ -105,7 +105,7 @@
 
       <view class="cmp-foot">
         <image class="cmp-foot-avatar" src="{{avatar || '/images/d_profile.png'}}" mode="aspectFill" />
-        <view class="cmp-count">{{contentLen || 0}}/8000</view>
+        <view class="cmp-count {{clubId && contentLen > 300 ? 'cmp-count--over' : ''}}">{{contentLen || 0}}/{{clubId ? 300 : 8000}}</view>
         <view class="cmp-bar-gap"></view>
         <view class="cmp-send {{canSubmit && !submitting ? '' : 'cmp-send--off'}}" bindtap="onPublish"
               aria-role="button" aria-label="{{editMode ? '保存' : '发布'}}" aria-disabled="{{!canSubmit || submitting}}"

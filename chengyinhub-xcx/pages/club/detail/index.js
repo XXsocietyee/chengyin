@@ -908,7 +908,9 @@ Page({
     // 逻辑层→视图层传输,传过去没人用 —— U4 判的正是这个。
     this._topics = [];
     this._leaderboardSort = 'composite';
-    const id = opt && opt.id ? Number(opt.id) : null;
+    // r16 B31:id 必须是安全范围内的正整数;畸形/超长的 id 不发请求,直接说「链接无效」(不再露服务端原文或「系统繁忙」)
+    const rawId = opt && opt.id != null ? String(opt.id).trim() : '';
+    const id = /^[1-9][0-9]{0,15}$/.test(rawId) && Number.isSafeInteger(Number(rawId)) ? Number(rawId) : null;
     // 走查 v2 R05(业主 2026-10-30):从主题工作台「主页」进来先落「概览」
     this._requestedTab = opt && (opt.tab === 'manage' || opt.tab === 'overview') ? opt.tab : '';
     this._requestedPostId = opt && opt.postId ? String(opt.postId) : '';
@@ -925,6 +927,7 @@ Page({
       if (opt.scan === '1') wx.nextTick(() => this.startClubScan());
       return;
     }
+    if (rawId) { this.setData({ detailLoaded: true, clubGoneText: '链接无效' }); return; }
     // owner 入口(承接原 club/index 管理台):无 id → 解析我拥有的俱乐部
     if (opt && opt.owner) { this._ownerEntry = true; this.resolveOwnerEntry(); return; }
     // j6 F3:无 id 的旧链接给原因,不留空白(返回走常驻导航栏返回)
@@ -3720,8 +3723,30 @@ Page({
   onConfirmQuit() { this._doQuit(); },
 
   /** 退出俱乐部的更轻替代:留在俱乐部,只关掉群消息提醒。 */
+  // r16 B28:真的把本俱乐部群聊设成免打扰(/api/im/conversations 找 counterparty.clubId 对得上的群会话 → /api/im/mute),不再只弹一句提示
   onQuitAlt() {
-    cyToast('在群聊右上角可以关掉消息提醒', { duration: 2600 });
+    if (this._muteBusy) return;
+    const that = this, clubId = String(this.data.clubId || (this.data.club && this.data.club.id) || '');
+    if (!clubId) return;
+    this._muteBusy = true;
+    const done = (msg) => { that._muteBusy = false; cyToast(msg); };
+    app.sendRequest({
+      url: '/api/im/conversations', method: 'POST', hideLoading: true, silentError: true,
+      success(res) {
+        const rows = res && res.code == '200' && Array.isArray(res.data) ? res.data : null;
+        if (!rows) { done((res && res.msg) || '群聊提醒没有关掉，请重试'); return; }
+        const row = rows.find(r => r && r.counterparty && String(r.counterparty.clubId) === clubId && r.conversationId != null);
+        if (!row) { done('这个俱乐部还没有群聊'); return; }
+        if (Number(row.muted) === 1) { done('群聊提醒已经是关闭的'); return; }
+        app.sendRequest({
+          url: '/api/im/mute', method: 'POST', hideLoading: true, silentError: true,
+          data: { conversation_id: row.conversationId, muted: 1 },
+          success(r) { done(r && r.code == '200' ? '已关掉群聊提醒' : ((r && r.msg) || '群聊提醒没有关掉，请重试')); },
+          fail() { done('网络异常，请重试'); },
+        });
+      },
+      fail() { done('网络异常，请重试'); },
+    });
   },
 
   goBack() { wx.navigateBack({ delta: 1, fail() { wx.switchTab({ url: '/pages/talent/list/index' }); } }); },

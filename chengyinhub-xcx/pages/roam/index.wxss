@@ -260,7 +260,7 @@ page{ background:var(--cy-color-bg-page); }
 .topcard .roam-prompt-label{ font-size:23rpx; color:var(--cy-color-text-secondary); margin-top:10rpx; } /* ds-ok 原型 .s 12px / 上 5px */
 /* 眉标 .k */
 .topcard .event-overlay__k,
-.topcard .zc-tag{ font-size:19rpx; font-weight:800; letter-spacing:1rpx; color:var(--cy-color-text-tertiary); text-transform:none; } /* ds-ok 原型 .k 10px 800 .6px */
+.topcard .zc-tag{ font-size: var(--cy-type-micro); font-weight:800; letter-spacing:1rpx; color:var(--cy-color-text-tertiary); text-transform:none; } /* ds-ok 原型 .k 10px 800 .6px */
 /* 关闭 .x —— 白卡上同样纯字形无底,只借浅色前景 */
 .topcard .event-overlay__close-glyph,
 .topcard .pc-close__glyph{ color:var(--cy-color-text-secondary); } /* ds-ok 原型 .x 28px 前景 */
@@ -680,7 +680,7 @@ page{ background:var(--cy-color-bg-page); }
 .intro-card__row{ display:flex; align-items:center; min-width:0; } /* ds-ok 票根正联 */
 .intro-card__title{ flex:1; min-width:0; font-size:36rpx; font-weight:800; line-height:44rpx; letter-spacing:1rpx; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok 票根正联 */
 .intro-card__sub{ font-size:25rpx; line-height:32rpx; color:#4A463F; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok 票根正联 */
-.intro-card__livetx{ margin-top:8rpx; font-size:19rpx; line-height:26rpx; letter-spacing:3rpx; color:#6E695F; font-family:Menlo,Consolas,monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok CITY ROAM 落款(有实时数时显示实时数) */
+.intro-card__livetx{ margin-top:8rpx; font-size: var(--cy-type-micro); line-height:26rpx; letter-spacing:3rpx; color:#6E695F; font-family:Menlo,Consolas,monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } /* ds-ok CITY ROAM 落款(有实时数时显示实时数) */
 .intro-dots{ position:relative; z-index:3; flex:none; height:54rpx; box-sizing:border-box; display:flex; gap:12rpx; align-items:flex-start; justify-content:center; padding-top:19rpx; }
 .intro-dot{ width:12rpx; height:12rpx; border-radius:var(--cy-radius-pill); background:var(--cy-color-border-strong); }
 .intro-dot.is-on{ width:35rpx; background:var(--cy-color-text-primary); }
@@ -732,7 +732,7 @@ page{ background:var(--cy-color-bg-page); }
 
 /* ══ 多人 · 谁点亮了哪块(原型 f-multi 的 topcard + terrlist)══ 1px = 1.923rpx。 */
 .pc-copy{ flex:1; min-width:0; }
-.tk{ display:block; font-size:19rpx; font-weight:800; letter-spacing:1rpx; color:var(--cy-color-text-tertiary); } /* ds-ok 原型 .topcard .k 10px/800/.6px */
+.tk{ display:block; font-size: var(--cy-type-micro); font-weight:800; letter-spacing:1rpx; color:var(--cy-color-text-tertiary); } /* ds-ok 原型 .topcard .k 10px/800/.6px */
 .tt{ display:block; margin-top:12rpx; font-size:31rpx; font-weight:800; color:var(--cy-color-text-primary); } /* ds-ok 原型 .topcard .t 16px/800 / 上 6px */
 .terrlist{ margin-top:23rpx; display:flex; flex-direction:column; gap:19rpx; } /* ds-ok 原型 .terrlist 上 12px / gap 10px */
 .tr{ display:flex; align-items:center; gap:19rpx; }
@@ -824,7 +824,8 @@ page{ background:var(--cy-color-bg-page); }
 .entry-peek { max-height: 50vh; overflow: hidden; }
 .entry-peek.is-fold { height: auto; padding-bottom: var(--cy-space-2); }
 .entry-peek__tabs { display: flex; align-items: center; gap: var(--cy-space-4); min-width: 0; flex: 1; }
-.entry-peek__tab { color: var(--cy-color-text-tertiary); white-space: nowrap; }
+.entry-peek__tab { color: var(--cy-color-text-tertiary); white-space: nowrap; position: relative; display: inline-block; }
+.entry-peek__tab::after { content: ''; position: absolute; left: -12rpx; right: -12rpx; top: 50%; height: 88rpx; transform: translateY(-50%); } /* r16 R3-8 hit area */
 .entry-peek__tab.is-on { color: var(--cy-color-text-primary); }
 .entry-peek__fold { width: 88rpx; height: 88rpx; margin: -26rpx calc(var(--cy-space-3) * -1) -26rpx 0; display: flex; align-items: center; justify-content: center; flex: none; }
 .entry-peek__chev { width: 20rpx; height: 20rpx; border-right: 4rpx solid var(--cy-color-text-secondary); border-bottom: 4rpx solid var(--cy-color-text-secondary); transform: rotate(45deg); margin-top: -8rpx; }

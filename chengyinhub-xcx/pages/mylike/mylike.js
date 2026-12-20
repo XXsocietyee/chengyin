@@ -784,6 +784,9 @@ Page({
   },
 
   // 登录引导「登录」:重登成功后从第一页重读当前页签
+  // r16 R3-7:收藏为空时去发现页看帖文
+  goFeed() { wx.switchTab({ url: '/pages/talent/list/index' }); },
+
   loginFavorites: function() {
     retryLogin(this, app, this.refreshData);
   },

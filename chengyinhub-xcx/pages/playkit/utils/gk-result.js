@@ -75,8 +75,19 @@ function ok(comp, text, opts) {
   if (won) comp._gresWon = setTimeout(() => { comp._gresWon = null; collapseIfInline(comp, won); }, opts && opts.silent ? 0 : ms(WON_MS));
 }
 
+/** 1219 R6 BUG-8:判错那一块(✗ + 回复 + 冷却条)出现 / 换了一句就请台面把卡底推进故事流可见范围(play-stage._revealSoon,
+ *  只滚故事流自己的 scroll-view,不动页面滚动 —— 文档 https://developers.weixin.qq.com/miniprogram/dev/component/scroll-view.html enhanced + ScrollViewContext)。
+ *  同一个 sig 只推一回:页面每回写一次 kit 观察器都会再跑,玩家往上翻故事时不被拽回来。 */
+function reveal(comp, sig) {
+  if (!comp || sig === comp._gkRevealSig) return;
+  comp._gkRevealSig = sig;
+  const stage = typeof comp.selectComponent === 'function' ? comp.selectComponent('#cy-play-stage') : null;
+  if (stage && typeof stage._revealSoon === 'function') stage._revealSoon();
+}
+
 function bad(comp, text, opts) {
   if (!comp) return;
+  reveal(comp, 'bad:' + (comp._gkBadN = (comp._gkBadN || 0) + 1));   // 每一次判错句都是新的一块
   clearTimers(comp);
   const quiet = !!(opts && opts.quiet);
   if (!(opts && opts.silent)) { hapticBad(comp); wave(comp, true); }
@@ -104,4 +115,4 @@ function reset(comp) {
   if (comp && comp.data && (comp.data.gres || comp.data.gkWon)) comp.setData({ gres: null, gkWon: '', gkFlash: false });
 }
 
-module.exports = { ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };
+module.exports = { reveal, ok, bad, fadeBad, judge, reset, clearTimers, wave, slowMs: ms, hapticOk, hapticBad, OK_PATTERN, BAD_PULSE, FADE_MS, DROP_MS, WON_MS };

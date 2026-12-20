@@ -442,12 +442,15 @@ test('★ 预检遇 HTTP 502 → 必须收掉在途遮罩,否则挡死整页', (
  * 2026-10-31 P-4(V-25):实名三格在票务页最后一个分区;票务页「预览」打开剧情预览,右上「完成」才发布。
  * 实名没填齐时「预览」/「完成」都把人送回那一区,不登记、不发主题;登记成功之后同一次点击才走预检 → 发布。 */
 const precheckOf = () => sent.find((request) => request.url === '/api/ai/safety/precheck');
-test('★ 发布者实名没登记 → 不进预览、完成不放行;登记成功那一发之后才预检并发主题', () => {
+test('★ 发布者实名没登记 → 能预览、完成不放行;登记成功那一发之后才预检并发主题', () => {
   const p = makeReadyPage(1);
   p.data.identityRegistered = false;
   sent = [];
   p.openStoryPreview();
-  assert.equal(p.data.publishCheck.show, false, '实名三格没填,预览不打开');
+  // r16 B23:预览不再被实名挡住;「完成」才把人送回实名分区
+  assert.equal(p.data.publishCheck.show, true, '实名三格没填也能打开预览');
+  p.confirmPublishCheck();
+  assert.equal(p.data.publishCheck.show, false, '完成时实名没填齐 → 关预览');
   assert.equal(p.data.editorPage, 2, '送回票务页的实名分区');
   assert.equal(sent.length, 0, '不烧预检、不登记');
 
@@ -533,4 +536,19 @@ test('预检遇 AI 配置缺失 → 通用建议文案、不透出后端报错�
   assert.equal(label.indexOf('管理员'), -1);
   assert.equal(p.data.publishCheck.show, false);
   assert.equal(createdCount(), 1, 'AI 未配置必须还能发布');
+});
+
+// r16 B23:没填日期、没填实名的草稿也能打开预览;缺项留在阻断清单里,「完成」置灰、不发任何请求
+test('r16 B23:缺日期与实名的草稿能预览,完成不放行', () => {
+  const p = makeReadyPage(1);
+  p.data.identityRegistered = false;
+  p.data.startDateTime = ''; p.data.endDateTime = '';
+  Object.assign(p.data.formData, { startDate: '', endDate: '' });
+  sent = [];
+  p.openStoryPreview();
+  assert.equal(p.data.publishCheck.show, true, '草稿也能看成品');
+  assert.ok(p.data.publishCheck.blocking.length > 0, '缺日期仍是阻断项,完成置灰');
+  p.confirmPublishCheck();
+  assert.equal(sent.length, 0, '有阻断项时完成不发任何请求');
+  assert.equal(createdCount(), 0);
 });

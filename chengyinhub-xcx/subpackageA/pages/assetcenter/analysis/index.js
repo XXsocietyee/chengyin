@@ -22,6 +22,8 @@ Page({
     current: { label: '', totalText: '0.00' },
     sources: [],
     rules: WITHDRAW_RULES,
+    quotaDetail: ['「可提现」余额可全部提取，无最低金额。', '活动结束 14 天后转为可提现；客诉补偿到账 48 小时后可提现。'],
+    quotaShow: false,
   },
   onLoad(options) {
     // PG-037:没带 theme 参数的商家入口按身份兜底(同 earnings)
@@ -34,6 +36,8 @@ Page({
   },
   onLogin() { retryLogin(this, app, this.load) },
   goBack() { wx.navigateBack({ fail: () => wx.redirectTo({ url: '/subpackageA/pages/assetcenter/earnings/index' }) }) },
+  openQuota() { this.setData({ quotaShow: true }) },
+  closeQuota() { this.setData({ quotaShow: false }) },
   switchMode(e) {
     const mode = e.currentTarget.dataset.mode
     if (mode === this.data.mode) return

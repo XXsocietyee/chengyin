@@ -1,4 +1,4 @@
-/* cy-modal-host · 只在 editable 时有自己的样式:正文说明 + 一行输入框,其余全交给 cy-modal */
+/* cy-modal-host · editable / contact 正文 */
 :host { display: block; }
 /* cy-press-release: 松手回弹,见 press-release-coverage-contract */
 .mh__contact:not(.cy-pressed) { transition: var(--cy-tr-release); }
@@ -24,19 +24,21 @@
 }
 /* CU-C-56/58/M-49:原位校验提示,跟输入框同列 */
 .mh__error { display: block; }
-/* contact:客服会话按钮,与弹窗次按钮同一组 token */
-.mh__contact {
+/* contact:客服会话按钮 = 弹窗主按钮 */
+.mh__editable .mh__contact {
   width: 100%;
   min-height: var(--cy-btn-h);
   margin: 0;
   padding: 0 var(--cy-space-3);
   box-sizing: border-box;
-  border-radius: var(--cy-radius-sm);
-  background: var(--cy-comp-btn-secondary-bg);
-  color: var(--cy-comp-btn-secondary-fg);
-  font-size: var(--cy-font-body);
+  border-radius: var(--cy-radius-lg);
+  background: var(--cy-btn-solid-bg);
+  color: var(--cy-btn-solid-fg);
+  font-size: var(--cy-type-button);
+  font-weight: 700;
   line-height: var(--cy-btn-h);
 }
 .mh__contact::after { border: none; }
+.mh__row{display:flex;justify-content:space-between;font-weight:600}.mh__k{color:var(--cy-color-text-tertiary);font-weight:400}.mh__note{font-size:var(--cy-type-caption)}
 /* isolated 组件内全局 .cy-pressed 进不来,本地定义一份(同 cy-modal) */
 .cy-pressed { opacity: .92; transform: scale(.97); }

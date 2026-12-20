@@ -200,7 +200,9 @@ test('剧情预览:有阻断项时「完成」置灰且会说话;实名没齐时
   // 实名三格不在预览里:票务页那一区标题右侧红字报还差几项,「预览」/「完成」都把人送回那里
   assert.match(read(ENTRY.fabu.wxml), /wx:if="\{\{ticketMissing\.identity\}\}"[^>]*data-anchor="fieldIdentity"/,
     '实名分区要显示「* 还有 N 项未填」')
-  assert.match(methodBody(read(ENTRY.fabu.js), 'openStoryPreview'), /if \(missing\.identity\) \{ this\._backToIdentity\(''\); return; \}/)
+  // r16 B23:「预览」不再被实名挡住,实名闸只在「完成」(confirmPublishCheck)
+  assert.doesNotMatch(methodBody(read(ENTRY.fabu.js), 'openStoryPreview'), /_backToIdentity/)
+  assert.match(methodBody(read(ENTRY.fabu.js), 'confirmPublishCheck'), /if \(!this\._identityReady\(\)\) \{ this\._backToIdentity\(''\); return; \}/)
 })
 
 // 负控只在内存里改串再验判定,绝不回写源文件(测试进程被杀也不能留下半个页面)

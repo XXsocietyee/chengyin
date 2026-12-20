@@ -21,7 +21,9 @@ test('故事页返回守卫:条件包含返回钮的全部条件,且确认框 / 
   ;['!isPreview', '!storyMap', '!album.show', '!heroBox.show', "screen !== 'gamePlay'"].forEach((c) => { assert.ok(back[1].includes(c), c); assert.ok(guard[1].includes(c), c) })
   // routes16 五轮:章节封面 / 章节门、路线飞越卡、结算页没有自带守卫 —— 整页守卫不再给它们让位(返回钮仍不在章门上出)
   assert.ok(back[1].includes('!chapterGate.show'))
-  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!guard[1].includes(c), c))
+  // BUG-21:只给纪念卡(z320,自带守卫)让位,结算页本身不让
+  assert.ok(guard[1].includes('!(showFinish && finale.show)'))
+  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!guard[1].replace('!(showFinish && finale.show)', '').includes(c), c))
   ;['!leavePop.show', '!leavePop.leaving', '!sceneCurrent', '!hero.show', '!chapStory.show', '!shopNpc.show', '!playKit.show', '!(advancedPlay.show && !advancedPlay.inline)', '!sheet.show', '!loading'].forEach((c) => assert.ok(guard[1].includes(c), c))
   assert.doesNotMatch(guard[1], /\.length/)
 })

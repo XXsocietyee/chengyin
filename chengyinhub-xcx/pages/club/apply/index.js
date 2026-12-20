@@ -429,6 +429,9 @@ Page({
             submitError: '',
             submissionReceipt: { leaderName: d.leaderName },
           });
+        } else if (isMerchantConflict(res)) {
+          // r16 B22:服务端认定这个账号持有商户身份(待审/已通过的入驻行),重试也不会成功 —— 换成「已是商家」说明态,不给重试
+          that.setData({ submitting: false, submitError: '', bootstrapState: 'merchant', merchantActive: false });
         } else {
           that.setData({
             submitting: false,
@@ -489,7 +492,12 @@ function merchantRowOf(res) {
   if (res.code == 403) return { active: false };
   if (res.code != 200 || !res.data || typeof res.data !== 'object') return null;
   if (res.data.active === true) return { active: true };
-  return ['PENDING', 'REJECTED', 'DISABLED', 'ACTIVATING'].indexOf(res.data.applicationState) >= 0 ? { active: false } : null;
+  // r16 B22/B24(与后端同口径):被驳回的入驻申请不算商户,可以当主理人,也可以重新入驻
+  return ['PENDING', 'DISABLED', 'ACTIVATING'].indexOf(res.data.applicationState) >= 0 ? { active: false } : null;
+}
+
+function isMerchantConflict(res) {
+  return !!res && /已注册为商户/.test(String(res.msg || ''));
 }
 
 function isTransportFailure(error) {

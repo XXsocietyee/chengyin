@@ -77,12 +77,17 @@ Component({
     endOnly: { type: Boolean, value: false },      // routes16 五轮:只放「上一章完成」;点了交回页面(先放章间路线卡,再放下一章开场)
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
     reducedMotion: { type: Boolean, value: false },
-    look: { type: Object, value: null },            // l-icons:{ style, palette, legacy },圆点章节号 / 章节印的颜色
+    look: { type: Object, value: null, observer(v) {   // l-icons:{ style, palette, legacy },圆点章节号 / 章节印的颜色
+      // 1219 R6 BUG-19:色板落到根上(cf--pal-white …),纪念卡按本色板的面配本色板的字
+      const pal = String((v && v.palette) || '').toLowerCase().replace(/[^a-z]/g, '');
+      const palCls = pal ? 'cf--pal-' + pal : '';
+      if (palCls !== this.data.palCls) this.setData({ palCls });
+    } },
     card: { type: Object, value: null },            // xfer-20261207 通关纪念卡:{ cover, kicker, chapters:[], photos:[], no }
   },
   data: { ambient: null, copy: null, quiet: false, cta: false, out: false, endCard: null, endIn: false, endOut: false, endStats: [], start: false, startIn: false,
     variant: 'dots', pre: false, knitIn: false, pyr: null, prism: null, pyrIn: false, cap: null, capIn: false, souvenir: null, souvenirOn: false, souvenirIn: false, souvenirBack: false,
-    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1 },
+    gp: null, fogView: null, boardView: null, sheet: null, tilt: '', recap: false, recapOn: false, knit: null, ms: 1, palCls: '' },
   lifetimes: {
     // xfer-gates:有外观的章节门像原型 .gate 一样先透明、再 1s 淡入(.on);老主题圆点门不变
     // motion-gates-1210:减少动态效果也走这一下淡入(只剩淡入,门内不动);--ms = 慢放倍数,WXSS 里的过渡时长乘它

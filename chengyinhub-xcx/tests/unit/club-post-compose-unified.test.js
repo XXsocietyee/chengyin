@@ -106,7 +106,9 @@ test('广场模式不受影响:仍走社区帖并且必须有正文', () => {
 
 test('发帖弹窗是全屏:发帖与草稿两层都把 full 档抬到整屏,上限仍按胶囊实测', () => {
   const js = read('pages/square/components/cy/post-compose/index.js');
-  assert.match(js, /--cy-comp-sheet-max-h: calc\(100vh - ' \+ Math\.round\(top\) \+ 'px\); --cy-comp-sheet-full: 100vh;/);
+  // r16 B15:整屏与上限都扣掉 cy-sheet 外层 .sh 的底部垫高(安全区 + --cy-space-3),面板顶才真正落在胶囊底下
+  assert.match(js, /const inset = ' - env\(safe-area-inset-bottom\) - var\(--cy-space-3\)';/);
+  assert.match(js, /--cy-comp-sheet-max-h: calc\(100vh - ' \+ Math\.round\(top\) \+ 'px' \+ inset \+ '\); --cy-comp-sheet-full: calc\(100vh' \+ inset \+ '\);/);
 });
 
 test('俱乐部页只挂同一个全屏发帖弹窗(广场列表页 2026-10-29 已删),页内不再有 textarea 发帖框', () => {
