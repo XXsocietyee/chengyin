@@ -417,3 +417,30 @@ test('R6 BUG-12(抢稿 st9):三个人物 / 三个选项一个不少 —— 问�
   assert.deepEqual(kit.suspects.map((s) => s.name), ['周砚', '林姐', '阿毛']);
   assert.equal(kit.earlyAllowed, true);
 });
+
+/* ===== 1219 R6 补(模拟器 9915101) ===== */
+test('R6b:时间轴对照判错还没用完次数 —— 卡被重建 / 题面回流后仍是「还没标对，再对照一遍」,不再一句都没有', () => {
+  const def = load(KIT + 'playkit-compare/index.js');
+  const left = { rows: [{ id: 'a', t: '一' }] }, right = { rows: [{ id: 'b', t: '二' }] };
+  const c = inst(def, { show: true, left, right, attempts: 1, passed: false, finished: false, lastMarked: ['a'] });
+  def.observers['show, left, right'].call(c, true, left, right);
+  assert.equal(c.data.verdict, 'no');
+  assert.match(read(KIT + 'playkit-compare/index.wxml'), /'还没标对，再对照一遍'/);
+  const ok = inst(def, { show: true, left, right, attempts: 2, passed: true, finished: true, lastMarked: ['a'] });
+  def.observers['show, left, right'].call(ok, true, left, right);
+  assert.equal(ok.data.verdict, 'ok');
+  const fresh = inst(def, { show: true, left, right, attempts: 0 });
+  def.observers['show, left, right'].call(fresh, true, left, right);
+  assert.equal(fresh.data.verdict, '', '没交过不出');
+});
+
+test('R6c:U+2060 只连 2–8 个字的汉字数字串,更长的一串照常能断;规范源与分包副本一致', () => {
+  const K = require('../../pages/play/utils/keep-numerals.js');
+  const WJ = '⁠';
+  assert.equal(K.keepNumerals('一千二百年'), ['一', '千', '二', '百'].join(WJ) + '年');
+  const long = '一二三四五六七八九十一二';
+  assert.equal(K.keepNumerals(long), long, '超过 8 个字不连');
+  assert.equal(K.keepNumerals('第二页').replace(new RegExp(WJ, 'g'), ''), '第二页', '去掉连接符就是原文');
+  assert.equal(read('pages/play/utils/keep-numerals.js').includes('MAX_JOIN = 8'), true);
+  assert.equal(read('pages/playkit/utils/keep-numerals.js').includes('MAX_JOIN = 8'), true);
+});
