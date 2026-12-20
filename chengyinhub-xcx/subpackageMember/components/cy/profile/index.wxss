@@ -685,6 +685,8 @@
   font-size: var(--cy-type-label);
 }
 .pc-about { padding: var(--cy-space-3) var(--cy-space-3-5); font-size: var(--cy-type-body); line-height: 1.55; color: var(--cy-color-text-secondary); margin-bottom: var(--cy-space-1); /* ds-ok: 28rpx 无同值 spacing token */ }
+/* r16 B25:个人介绍保留换行(view 默认把 \n 折成空格),长串照常折行 */
+.pc-about { white-space: pre-line; word-break: break-word; }
 .pc-tags { display: flex; flex-wrap: wrap; gap: var(--cy-space-1-5); margin-bottom: var(--cy-space-2); padding: 0; /* ds-ok: 12rpx 无同值 spacing token */ }
 .pc-merchant .pc-tags { padding: var(--cy-space-3-5) 0 var(--cy-space-4); }
 .pc-tag {
