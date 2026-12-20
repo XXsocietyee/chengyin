@@ -640,3 +640,23 @@ test('BUG-8 第二轮(z22 抢稿 st2 排序):判错那一块一出现 / 换了�
   G.bad(e.c, '差一点', { stay: true, silent: true }); G.bad(e.c, '差一点', { stay: true, silent: true });
   assert.equal(e.count(), 2);
 });
+
+test('z23 排序判错(抢稿 st2):失败回复排在按钮上面、留到下一次作答;题面回流不吞判错、不打乱玩家的顺序;冷却条字读外观墨色', () => {
+  const wxml = read(KIT + 'playkit-sort/index.wxml');
+  const res = wxml.indexOf("wx:if=\"{{verdict && (!inline || verdict !== 'ok')}}\"");
+  assert.ok(res > 0 && res < wxml.indexOf('class="g-btn gk-btn'), '判错那一块在按钮前(内嵌也是)');
+  assert.match(wxml, /wx:if="\{\{verdict === 'ok' && inline\}\}"/, '按钮后只剩判对');
+  const def = load(KIT + 'playkit-sort/index.js');
+  const items = [{ id: 'a', label: '甲' }, { id: 'b', label: '乙' }, { id: 'c', label: '丙' }];
+  const c = inst(def, { show: true, items, attempts: 1, passed: false, finished: false, lastOrder: [] });
+  const obs = def.observers['show, items'];
+  obs.call(c, true, items);
+  c.data.rows = [c.data.rows[2], c.data.rows[0], c.data.rows[1]];   // 玩家挪过
+  const again = items.map((x) => Object.assign({}, x, { label: x.label + ' ' }));   // 同一组条目换了写法
+  obs.call(c, true, again);
+  assert.deepEqual(c.data.rows.map((r) => r.id), ['c', 'a', 'b'], '顺序留着');
+  assert.equal(c.data.verdict, 'no', '判错那一块留着');
+  const css = read('pages/playkit/style/play-surface.wxss');
+  assert.match(css, /\.pk-cd__t \{[^}]*color: var\(--pk-cd-fg, var\(--gk-ink, #FFD2D2\)\);/);
+  assert.match(css, /\.pk-cd__bar \{[^}]*rgba\(var\(--gk-ink-rgb, 255, 255, 255\), \.14\)/);
+});

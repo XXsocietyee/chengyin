@@ -106,7 +106,7 @@ test('排序:挪一行不撤掉判错那一行(原型 paint 只重画列表)', (
   } finally { t.restore(); }
 });
 
-test('排序:同值回流 / 重进旧视图不重播判错(不震、不扫、不摆 ✗);判对后回流也不再震', () => {
+test('排序:同值回流 / 重进旧视图不重播判错(不震、不扫;✗ 与回复静态留着);判对后回流也不再震', () => {
   const t = env();
   try {
     const def = load('playkit-sort');
@@ -114,7 +114,8 @@ test('排序:同值回流 / 重进旧视图不重播判错(不震、不扫、不
     const c = inst(def, { show: true, items: [{ id: 'a', label: 'A' }], attempts: 2, passed: false, finished: false });
     def.observers['show, items'].call(c, true, c.data.items);
     receipt(def, c, 2, false);
-    assert.equal(c.data.verdict, ''); assert.deepEqual(t.vib, []); assert.equal(c.stage.nudges, 0);
+    // 真机 1219 z23 业主:判错那一块(✗ + 失败回复)留到下一次作答,同问答 —— 重进时静态摆着,但不震、不扫波
+    assert.equal(c.data.verdict, 'no'); assert.deepEqual(t.vib, []); assert.equal(c.stage.nudges, 0);
     // 之后真的再交一次、判对:照常出
     c.onSubmit(); receipt(def, c, 3, true);
     assert.equal(c.data.verdict, 'ok'); assert.deepEqual(c.stage.rings, [false]);

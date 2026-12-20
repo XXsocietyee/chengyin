@@ -89,10 +89,13 @@ Component({
       // 排对过就按服务端的上一次提交顺序摆(重进页面也在);本机缓存只兜底同一会话里服务端还没回来的那一下
       const serverOrder = toList(this.data.lastOrder).length ? toList(this.data.lastOrder) : null;
       const kept = this.data.passed && (serverOrder || passedOrders[signature]);
-      const rows = kept ? kept.map((id) => paint(items).find((r) => r.id === id)).filter(Boolean) : paint(items);
+      // 真机 1219 z23:页面回流把题面换了个写法(同一组条目)时,不把玩家排到一半的顺序打回原样、不把判错那一块吞掉
+      const fresh = paint(items), prev = (this.data.rows || []).map((r) => r.id);
+      const order = kept || (prev.length === fresh.length && fresh.every((r) => prev.indexOf(r.id) >= 0) ? prev : null);
+      const rows = order ? order.map((id) => fresh.find((r) => r.id === id)).filter(Boolean) : fresh;
       this._clearWon();
-      // 一打开就是排对过的旧视图:直接是收起的样子,不等 750ms
-      this.setData({ rows, lastIdx: rows.length - 1, verdict: kept ? 'ok' : '', submitting: false, won: false });
+      // 一打开就是排对过的旧视图:直接是收起的样子,不等 750ms;交过没对 = 判错那一块留着(到下一次作答)
+      this.setData({ rows, lastIdx: rows.length - 1, verdict: kept ? 'ok' : (Number(this.data.attempts) > 0 && !this.data.passed ? 'no' : ''), submitting: false, won: false });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },

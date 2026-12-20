@@ -32,8 +32,6 @@
 .so__row.is-right .so__no { color: var(--cy-color-status-success); }
 .so__fb {
   font-size: var(--cy-type-body); }
-.so__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 同上 */
-.so__fb.is-no { background: var(--cy-color-status-danger-soft); color: var(--cy-color-status-danger); }
 .so--reduced .so__no { transition: none; }
 
 /* ===== 2026-12-07 原型 games.js sort(.srt / .srt__r / .srt__b + gameskin.css)→ 正式,kitsA 车道 =====
@@ -55,8 +53,6 @@
 .so__row.is-right { background: var(--gk-yes); }
 .so__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); transition: opacity .45s; } /* ds-ok 原型 .gres 16px;.gres__t 墨色 */
 .so__fb.is-ok, .so__fb.is-no { background: transparent; color: var(--gk-ink); } /* 原型 .gres__t:对错都是墨色字,颜色只在 ✓ / ✗ 上 */
-.so__fb-m { transition: opacity .45s; }
-.so__fb.is-fade, .so__fb-m.is-fade { opacity: 0; }                  /* 原型 .gres.bad 2.2s 后 .fade */
 .so__fb-m { display: block; margin: 8rpx auto 19rpx; }              /* ds-ok 原型 .gmark--d */
 
 /* ===== 2026-12-08 第二轮:逐值核对原型 390×844 计算样式(games.css .srt* / .gres / .gk-won + gameskin.css),kitsA 车道 =====
