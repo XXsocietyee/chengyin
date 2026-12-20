@@ -161,7 +161,7 @@ class ApiRegistrationRefundProjectionTest {
         paid.setWechatPaymentAmount(new java.math.BigDecimal("9.90"));
         paid.setPointUsed(0L);
         ReflectionTestUtils.invokeMethod(application, "attachRefundVerdict", paid, missing);
-        assertEquals("退款履约窗缺失，需人工核实，请联系客服", paid.getRefundInfo().reason, "收费单真缺窗仍转人工");
+        assertEquals("不支持自助退款，如需退款请联系客服人工处理", paid.getRefundInfo().reason, "收费单真缺窗:用户文案指向客服,仍转人工");
         assertEquals(true, paid.getRefundInfo().manualReview);
     }
 
