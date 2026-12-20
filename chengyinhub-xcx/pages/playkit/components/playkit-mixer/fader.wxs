@@ -1,0 +1,42 @@
+// 调音台推子跟手(真机 1219 z23:推子要能推,推只改这一轨的电平,不算指认;指认只认点 M)。
+// WXS 响应事件:触摸在视图层处理,setStyle 直接改推钮位置,拖的过程不 setData、不回逻辑层。
+// 文档:https://developers.weixin.qq.com/miniprogram/dev/framework/view/interactive-animation.html(基础库 2.4.4+;
+//   getBoundingClientRect 2.14.2+,webview 同步返回,skyline 异步 —— 量不到时按推子槽的设计高度算)。
+// Skyline 上官方更顺的是 pan-gesture-handler(只在 Skyline 生效),游玩页切过去时由 perf 车道换。WXS 只认 ES5。
+var MAX = 86;          // 推钮 28rpx 压在 184rpx 的槽里:底边最多到 86%
+var FALLBACK_H = 92;   // 槽高 184rpx 在 375 宽屏上的 px,量不到时用
+
+function clamp(v) { return v < 0 ? 0 : (v > MAX ? MAX : v); }
+
+/** 纯算法:按下时在 h0%,手指从 y0 移到 y,槽高 H px → 新的 %(往上推变大) */
+function level(h0, y0, y, H) {
+  var h = H > 0 ? H : FALLBACK_H;
+  return clamp(h0 + (y0 - y) / h * 100);
+}
+
+function start(e, owner) {
+  var ins = e.instance;
+  var t = e.touches && e.touches[0];
+  if (!ins || !t) return;
+  var ds = ins.getDataset();
+  var s = ins.getState();
+  if (s.h == null) s.h = ds.h * 1 || 0;
+  s.h0 = s.h; s.y0 = t.clientY; s.H = 0;
+  if (typeof ins.getBoundingClientRect === 'function') {
+    var r = ins.getBoundingClientRect(function (rr) { if (rr && rr.height > 0) s.H = rr.height; });
+    if (r && r.height > 0) s.H = r.height;
+  }
+}
+
+function move(e, owner) {
+  var ins = e.instance;
+  var t = e.touches && e.touches[0];
+  if (!ins || !t || !owner) return;
+  var s = ins.getState();
+  if (s.y0 == null) return;
+  s.h = level(s.h0, s.y0, t.clientY, s.H);
+  var knob = owner.selectComponent('#mxk-' + ins.getDataset().id);
+  if (knob) knob.setStyle({ bottom: s.h.toFixed(1) + '%' });
+}
+
+module.exports = { start: start, move: move, level: level, MAX: MAX };

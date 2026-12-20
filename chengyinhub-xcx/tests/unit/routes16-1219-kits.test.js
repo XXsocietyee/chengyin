@@ -588,25 +588,40 @@ test('BUG-19:纪念卡在星尘每个色板上字都读得清 —— 白色板�
   assert.match(read(KIT + 'chapter-flip/index.wxml'), /class="cf cf--\{\{mode\}\} cf--v-\{\{variant\}\} \{\{palCls\}\}/);
 });
 
-test('BUG-20:调音台推子往上推 = 指认这一轨(以前一拖 tap 就不触发,什么都不发生);手抖 / 往下不算;静音键看得见', () => {
+test('BUG-20 z23:推子跟手只改电平(WXS,拖动不 setData、不交);只有点 M 才指认;M 命中区 ≥44px', () => {
+  const vm = require('vm');
+  const mod = { exports: {} };
+  vm.runInNewContext(read(KIT + 'playkit-mixer/fader.wxs'), { module: mod, getDate: () => new Date() });
+  const F = mod.exports;
+  assert.equal(F.level(30, 300, 254, 92), 80, '往上推 46px(半槽)= +50%');
+  assert.equal(F.level(30, 300, 346, 92), 0, '往下拉夹到 0');
+  assert.equal(F.level(30, 300, 0, 92), F.MAX, '推到顶夹到 MAX(推钮不出槽)');
+  assert.equal(F.level(30, 300, 254, 0), 80, '量不到槽高按设计高度算');
+  // 跟手:按下读位置,移动只 setStyle 推钮
+  const styles = [];
+  const state = {};
+  const strip = { getDataset: () => ({ id: 'v', h: 30 }), getState: () => state, getBoundingClientRect: () => ({ height: 92 }) };
+  const owner = { selectComponent: (sel) => (sel === '#mxk-v' ? { setStyle: (o) => styles.push(o) } : null) };
+  F.start({ instance: strip, touches: [{ clientY: 300 }] }, owner);
+  F.move({ instance: strip, touches: [{ clientY: 254 }] }, owner);
+  assert.equal(JSON.stringify(styles), JSON.stringify([{ bottom: '80.0%' }]));   // vm 里建的对象跨 realm,按值比
+  const wxml = read(KIT + 'playkit-mixer/index.wxml');
+  assert.match(wxml, /<wxs module="fader" src="\.\/fader\.wxs" \/>/);
+  assert.match(wxml, /class="mx__fz" data-id="\{\{item\.id\}\}" data-h="\{\{item\.h\}\}" bindtouchstart="\{\{fader\.start\}\}" catchtouchmove="\{\{fader\.move\}\}"/);
+  assert.match(wxml, /class="mx__k" id="mxk-\{\{item\.id\}\}"/);
+  assert.match(wxml, /class="mx__m [^"]*" data-id="\{\{item\.id\}\}" bindtap="onPick"/, '只有 M 绑着指认');
+  assert.equal((wxml.match(/bindtap="onPick"/g) || []).length, 1, '整列 / 推子 / 轨名都不再指认');
+  assert.doesNotMatch(wxml, /movable-view|onFader/);
+  const js = read(KIT + 'playkit-mixer/index.js');
+  assert.doesNotMatch(js, /onFaderStart|onFaderEnd|FADER_PUSH_PX/, '推子不再交');
+  assert.match(read(KIT + 'playkit-mixer/index.wxss'), /\.mx__m \{ width: 88rpx; height: 64rpx;/);
+  // 点 M 照旧交,形状不变
   const def = load(KIT + 'playkit-mixer/index.js');
   const events = [];
-  const c = inst(def, { rows: [{ id: 'v', label: 'V 人声', state: '' }, { id: 'g', label: 'G 吉他', state: '' }], locked: false, submitting: false, cooldownLeft: 0 });
-  c.triggerEvent = (n, d) => events.push([n, d]);
-  c._stopAudio = () => {};
-  const ev = (id, y, end) => ({ currentTarget: { dataset: { id } }, [end ? 'changedTouches' : 'touches']: [{ clientY: y }] });
-  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('v', 290, true));
-  assert.equal(events.length, 0, '手抖 10px 不算');
-  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('v', 340, true));
-  assert.equal(events.length, 0, '往下拉不算');
-  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('g', 200, true));
-  assert.equal(events.length, 0, '换了一列不算');
-  c.onFaderStart(ev('v', 300)); c.onFaderEnd(ev('v', 250, true));
-  assert.deepEqual(events, [['submit', { trackId: 'v', unmuted: ['v'] }]], '推上去 = 指认,交的形状不变');
-  const wxml = read(KIT + 'playkit-mixer/index.wxml');
-  assert.match(wxml, /class="mx__fz" data-id="\{\{item\.id\}\}" capture-bind:touchstart="onFaderStart" capture-bind:touchend="onFaderEnd" catchtouchmove="onFaderMove"/);
-  assert.match(wxml, /class="mx__m \{\{selectedId === item\.id \|\| item\.state === 'yes' \? 'is-on' : ''\}\}" aria-hidden="true">M</);
-  assert.doesNotMatch(wxml, /movable-view/, 'Skyline:不用 movable-view');
+  const c = inst(def, { rows: [{ id: 'v', label: 'V 人声', state: '' }], locked: false, submitting: false, cooldownLeft: 0 });
+  c.triggerEvent = (n, d) => events.push([n, d]); c._stopAudio = () => {};
+  c.onPick({ currentTarget: { dataset: { id: 'v' } } });
+  assert.deepEqual(events, [['submit', { trackId: 'v', unmuted: ['v'] }]]);
 });
 
 test('BUG-8 第二轮(z22 抢稿 st2 排序):判错那一块一出现 / 换了一句就推卡底进可见范围 —— 排序 / 连线 / 分类 / 逐字猜词 / 猜数字;同一句只推一回', () => {

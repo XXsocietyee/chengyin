@@ -2,6 +2,7 @@
      眉题 + 题目 +「▶ 播放这一段」+ 一排四列推子;点哪一轨就是说「被静音的是它」——
      对了绿圈 +「对，X被静音了」+ 继续;错了那一轨变淡 + 红叉「X一直在响」)。判定在服务端。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
+<wxs module="fader" src="./fader.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{passed ? 0 : attempts}}" bind:back="onClose">
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
@@ -17,14 +18,12 @@
     </view>
 
     <view class="mx">
-      <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id"
-            data-id="{{item.id}}" bindtap="onPick"
-            aria-role="button" aria-label="被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
-            bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(locked || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">
-        <!-- 1219 R6 BUG-20:静音键看得见(原型只有推子,点推子 / 轨名才算指认,真机上看不出来);指认的那一轨亮起 -->
-        <view class="mx__m {{selectedId === item.id || item.state === 'yes' ? 'is-on' : ''}}" aria-hidden="true">M</view>
-        <!-- 推子这一条(整列宽)按住往上推 = 指认;在这条上拖不带着故事流滚(只这一条,别处照常滚) -->
-        <view class="mx__fz" data-id="{{item.id}}" capture-bind:touchstart="onFaderStart" capture-bind:touchend="onFaderEnd" catchtouchmove="onFaderMove" aria-hidden="true"><view class="mx__f"><view class="mx__k" style="bottom:{{item.h}}%"></view></view></view>
+      <!-- 真机 1219 z23:推子跟手(fader.wxs,只改这一轨的电平,不算指认);指认 = 点 M(唯一会交的一下) -->
+      <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id">
+        <view class="mx__m {{selectedId === item.id || item.state === 'yes' ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"
+              aria-role="button" aria-label="静音键：被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
+              bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(locked || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">M</view>
+        <view class="mx__fz" data-id="{{item.id}}" data-h="{{item.h}}" bindtouchstart="{{fader.start}}" catchtouchmove="{{fader.move}}" aria-role="slider" aria-label="{{item.label}}推子"><view class="mx__f"><view class="mx__k" id="mxk-{{item.id}}" style="bottom:{{item.h}}%"></view></view></view>
         <text class="mx__l">{{item.label}}</text>
       </view>
     </view>
