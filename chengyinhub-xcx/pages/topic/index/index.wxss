@@ -1845,7 +1845,7 @@ button::after {
 .topic .route-top { padding: 0; }
 .topic .rmap { height: 346rpx; margin-top: 23rpx; border-radius: 27rpx; overflow: hidden; position: relative; background: #15171b; } /* ds-ok */
 .topic .rmap .route-map { width: 100%; height: 100%; }
-.topic .rmap .route-map-tip { position: absolute; left: 15rpx; bottom: 12rpx; font-size: 19rpx; padding: 4rpx 12rpx; border-radius: 10rpx; background: rgba(0,0,0,.55); color: rgba(255,255,255,.7); } /* ds-ok */
+.topic .rmap .route-map-tip { position: absolute; left: 15rpx; bottom: 12rpx; font-size: var(--cy-type-micro); padding: 4rpx 12rpx; border-radius: 10rpx; background: rgba(0,0,0,.55); color: rgba(255,255,255,.7); } /* ds-ok */
 .topic .route-note { display: flex; gap: 19rpx; align-items: flex-start; margin: 23rpx 0 0; padding: 23rpx 27rpx; border-radius: 27rpx; background: #1C1C1E; font-size: 25rpx; line-height: 1.55; } /* ds-ok */
 .topic .route-note__k { flex: none; margin-top: 2rpx; font-size: 21rpx; font-weight: 700; padding: 6rpx 15rpx; border-radius: 15rpx; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .topic .route-note--city .route-note__k { background: #5B9BFF; color: #000; } /* ds-ok: 固定路线蓝底(业主 12-11:少用橙,城市定向=蓝) */
@@ -1913,7 +1913,7 @@ button::after {
 .hticket__k { display: block; font-size: 21rpx; letter-spacing: 1rpx; color: rgba(255,255,255,.6); } /* ds-ok */
 .hticket__b { display: block; margin-top: 12rpx; font-size: 33rpx; font-weight: 700; line-height: 1.25; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .hticket__p { position: absolute; left: 27rpx; bottom: 23rpx; font-size: 50rpx; font-weight: 800; font-style: italic; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.hticket__u { position: absolute; right: 27rpx; bottom: 31rpx; font-size: 19rpx; color: rgba(255,255,255,.55); } /* ds-ok */
+.hticket__u { position: absolute; right: 27rpx; bottom: 31rpx; font-size: var(--cy-type-micro); color: rgba(255,255,255,.55); } /* ds-ok */
 .hticket__perf { position: absolute; left: 42%; top: 23rpx; bottom: 23rpx; z-index: 3; border-left: 4rpx dashed rgba(255,255,255,.25); } /* ds-ok */
 .hticket__n { position: absolute; left: 42%; z-index: 3; width: 35rpx; height: 35rpx; margin-left: -17rpx; border-radius: 50%; background: #1C1C1E; } /* ds-ok */
 .hticket__n--t { top: -17rpx; } .hticket__n--b { bottom: -17rpx; }

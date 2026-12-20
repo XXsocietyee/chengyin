@@ -16,9 +16,9 @@
   background: linear-gradient(180deg, rgba(0, 0, 0, .7), rgba(0, 0, 0, 0)); } /* ds-ok 压图渐变 */
 .sf__b { transform: rotateY(180deg); padding: 18rpx 16rpx; box-sizing: border-box; display: flex; flex-direction: column; gap: 6rpx;
   background: linear-gradient(160deg, #26282e, #121316); } /* ds-ok v13 卡背 */
-.sf__bk { font-size: 14rpx; letter-spacing: 2rpx; color: var(--cy-color-text-tertiary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.sf__bk { font-size: var(--cy-type-micro); letter-spacing: 2rpx; color: var(--cy-color-text-tertiary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .sf__bt { font-size: 20rpx; font-weight: 700; color: var(--cy-color-text-primary); } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
-.sf__bp { font-size: 15rpx; line-height: 1.5; color: var(--cy-color-text-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
+.sf__bp { font-size: var(--cy-type-micro); line-height: 1.5; color: var(--cy-color-text-secondary); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; } /* ds-ok: v13 动效原型定值,业主 2026-10-23 要求与原型一致 */
 .sf__cap { position: absolute; left: 0; right: 0; bottom: 24rpx; text-align: center; font-size: var(--cy-type-caption);
   color: var(--cy-color-text-secondary); opacity: calc(1 - var(--sf-collapse, 0)); }
 /* v13 进标签飞入:内层包一层,不碰外层的位姿 transform */

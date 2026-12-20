@@ -114,7 +114,7 @@ page { background: var(--cy-comp-sheet-player-page); }
 .mdd__i.on { font-weight: 600; }
 .mdd__i.on::after { content: ''; width: 10rpx; height: 18rpx; margin-left: 15rpx; border-right: 4rpx solid #7CF0A0; border-bottom: 4rpx solid #7CF0A0; transform: translateY(-3rpx) rotate(45deg); } /* ds-ok v13 选中勾 */
 .mdd__n { margin-left: auto; font-size: 21rpx; color: #8E8E93; } /* ds-ok */
-.mdd__hot { font-size: 19rpx; padding: 2rpx 12rpx; border-radius: 12rpx; background: #FF375F; color: #fff; font-weight: 700; } /* ds-ok */
+.mdd__hot { font-size: var(--cy-type-micro); padding: 2rpx 12rpx; border-radius: 12rpx; background: #FF375F; color: #fff; font-weight: 700; } /* ds-ok */
 .mt-badge--team { background: rgba(10,132,255,.18); color: #5AA9FF; } /* ds-ok */
 .mt-badge--place { background: rgba(124,240,160,.16); color: #7CF0A0; } /* ds-ok */
 .mt-badge--shop { background: rgba(255,159,10,.16); color: #FFB547; } /* ds-ok */
