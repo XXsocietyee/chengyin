@@ -354,3 +354,26 @@ test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重
   assert.match(src, /this\._updateNear\(\); done\(\);/, '开局读数过期重取')
   assert.match(src, /this\._updateNear\(\); \} resume\(\); \};/, '首次读数')
 })
+
+test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也认本站 —— 读本站阶梯、开面板前按本站重读、跳过不发空 nodeId', async () => {
+  const help = require('../../pages/play/utils/play-help-panel.js')
+  assert.equal(help.helpNodeId({ advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null } }), '9914527', '弹层自己画的玩法')
+  assert.equal(help.helpNodeId({ game: { nodeId: 5 }, advancedPlay: { show: true, node: { nodeId: 9 } }, playKit: { kit: null } }), '5', '老任务页仍优先')
+  const sent = []
+  const send = (url, method, data) => { sent.push({ url, method, data }); return Promise.resolve({ code: 200, data: { runId: '96', nodeId: String(data.nodeId), enabled: true, levels: [{ level: 1, label: '提示一', cost: 0 }], skip: { enabled: true } } }) }
+  global.getApp = () => ({ getUserID: () => '7' })
+  global.wx = { getStorageSync: () => ({}), setStorageSync() {} }
+  try {
+    const page = Object.assign({}, help.methods(send), { _routeState: { sessionId: 96 }, data: Object.assign({}, help.data, { nodes: [{ nodeId: 9914527, name: '留言墙' }],
+      advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null }, game: {} }), setData(p) { Object.assign(this.data, p) } })
+    page.data.helpPanel = Object.assign({}, page.data.helpPanel, { enabled: true, nodeId: '9914526', rows: [] })   // 上一站留下的阶梯
+    await page.openHelpPanel()
+    assert.deepEqual(sent.map((r) => [r.url, r.method, String(r.data.nodeId)]), [['/api/play/help', 'GET', '9914527']], '先按本站重读')
+    assert.equal(page.data.helpPanel.nodeId, '9914527')
+    page.data.advancedPlay = { show: false, node: null }
+    sent.length = 0
+    page._helpSkip()
+    assert.equal(sent.length, 0, '没有本站时不发 nodeId 空串')
+  } finally { delete global.wx; delete global.getApp }
+  assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(this\.data\.helpPanel\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(\); \}\); return; \}/)
+})
