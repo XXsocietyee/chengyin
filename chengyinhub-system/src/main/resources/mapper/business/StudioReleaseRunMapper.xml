@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioReleaseRunMapper">
+    <select id="approvedId" useCache="false" resultType="long">
+        select id from studio_submission
+        where submission_id = #{submission} and digest = #{digest} and status = 'APPROVED'
+    </select>
+    <!-- Retain the history of a delisted version, without exposing any room to the author. -->
+    <select id="totals" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseRunMapper$Totals">
+        select count(*) as runs, count(r.completed_at) as completed
+        from studio_submission s join studio_release_run r on r.submission_id = s.submission_id
+        where s.owner_id = #{owner} and s.submission_id = #{submission} and s.status = 'APPROVED'
+    </select>
+    <insert id="opened">
+        insert into studio_release_run (submission_id, room_id, started_at)
+        select submission_id, #{room}, current_timestamp(3)
+        from studio_submission
+        where submission_id = #{submission} and status = 'APPROVED' and listed_at is not null
+        on duplicate key update room_id = #{room}
+    </insert>
+    <insert id="stage">
+        insert into studio_release_stage (room_id, scene, passed)
+        values (#{room}, #{scene}, #{passed})
+        on duplicate key update passed = greatest(passed, #{passed})
+    </insert>
+    <update id="finish">
+        update studio_release_run set completed_at = current_timestamp(3)
+        where room_id = #{room} and completed_at is null
+    </update>
+</mapper>

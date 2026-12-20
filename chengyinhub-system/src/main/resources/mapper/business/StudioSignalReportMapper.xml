@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioSignalReportMapper">
+    <select id="receipt" resultType="com.chengyinhub.business.mapper.StudioSignalReportMapper$Receipt">
+        SELECT report_id AS reportId, room_id AS roomId, signal_id AS signalId, reason, status
+        FROM studio_signal_report
+        WHERE reporter_id = #{member} AND team_id = #{team} AND room_id = #{room} AND signal_id = #{signal}
+    </select>
+    <select id="submitted" resultType="string">
+        SELECT report_id FROM studio_signal_report WHERE reporter_id = #{member} AND request_id = #{request}
+    </select>
+    <insert id="insert">
+        INSERT INTO studio_signal_report
+            (report_id, team_id, room_id, signal_id, reporter_id, sender_id, signal_kind,
+             scene, sent_at_ms, reason, status, request_id, reported_at)
+        VALUES (#{receipt.reportId}, #{team}, #{receipt.roomId}, #{receipt.signalId}, #{member},
+                #{sender}, #{kind}, #{scene}, #{sent}, #{receipt.reason}, 'PENDING', #{request}, CURRENT_TIMESTAMP(3))
+    </insert>
+    <sql id="ticket">
+        SELECT id, report_id AS reportId, reason, signal_kind AS kind, scene, sent_at_ms AS sentAt,
+               reported_at AS reportedAt, status FROM studio_signal_report
+    </sql>
+    <select id="queue" resultType="com.chengyinhub.business.mapper.StudioSignalReportMapper$Ticket">
+        <include refid="ticket"/>
+        WHERE status = 'PENDING'
+        <if test="before != null">AND id &lt; #{before}</if>
+        ORDER BY id DESC LIMIT 21
+    </select>
+    <select id="decided" resultType="com.chengyinhub.business.mapper.StudioSignalReportMapper$Ticket">
+        <include refid="ticket"/>
+        WHERE reviewer_id = #{reviewer} AND review_request_id = #{request}
+    </select>
+    <update id="decide">
+        UPDATE studio_signal_report
+        SET reviewer_id = #{reviewer}, review_request_id = #{request}, reviewed_at = CURRENT_TIMESTAMP(3),
+            status = #{status}
+        WHERE report_id = #{report} AND status = 'PENDING'
+    </update>
+</mapper>

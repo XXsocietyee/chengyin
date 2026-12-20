@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper">
+    <!-- Review the immutable submitted copy only. No join to private projects, vaults, or CMS. -->
+    <sql id="pendingScope">
+        status = 'PENDING'
+    </sql>
+    <select id="queue" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper$Entry">
+        select id, submission_id as submissionId, version, submitted_at as submittedAt
+        from studio_submission where <include refid="pendingScope"/>
+        <if test="before != null">and id &lt; #{before}</if>
+        order by id desc limit #{limit}
+    </select>
+    <select id="pending" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper$Detail">
+        select submission_id as submissionId, version, submitted_at as submittedAt, digest, document
+        from studio_submission where submission_id = #{submission} and <include refid="pendingScope"/>
+        <if test="lock">for update</if>
+    </select>
+    <select id="receipt" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper$Receipt">
+        select submission_id as submissionId, digest, status, feedback
+        from studio_submission where reviewer_id = #{reviewer} and review_request_id = #{request}
+          and status in ('APPROVED', 'REJECTED')
+    </select>
+    <update id="decide">
+        update studio_submission
+        set status = #{status}, feedback = #{feedback}, reviewer_id = #{reviewer},
+            review_request_id = #{request}, reviewed_at = current_timestamp(3), updated_at = current_timestamp(3)
+        where submission_id = #{submission} and digest = #{digest} and <include refid="pendingScope"/>
+          and #{status} in ('APPROVED', 'REJECTED')
+    </update>
+</mapper>

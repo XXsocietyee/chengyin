@@ -31,7 +31,7 @@ public final class StudioComplexity {
     }
 
     // Ordinary items contain answers. Only a validated field has a type in this slot.
-    private static String type(JsonNode scene) {
+    static String type(JsonNode scene) {
         String game = scene.get("game").textValue();
         return "field".equals(game) ? "field." + scene.get("items").textValue() : game;
     }

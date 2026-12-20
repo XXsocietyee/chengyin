@@ -1,0 +1,21 @@
+package com.chengyinhub.business.mapper;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import org.apache.ibatis.annotations.Param;
+
+public interface StudioSubmissionReviewMapper {
+    record Entry(long id, String submissionId, int version, LocalDateTime submittedAt) {}
+    record Detail(String submissionId, int version, LocalDateTime submittedAt, String digest, String document) {}
+    record Receipt(String submissionId, String digest, String status, String feedback) {}
+
+    List<Entry> queue(@Param("before") Long before, @Param("limit") int limit);
+
+    Detail pending(@Param("submission") String submission, @Param("lock") boolean lock);
+
+    Receipt receipt(@Param("reviewer") long reviewer, @Param("request") String request);
+
+    int decide(@Param("reviewer") long reviewer, @Param("request") String request,
+               @Param("submission") String submission, @Param("digest") String digest,
+               @Param("status") String status, @Param("feedback") String feedback);
+}

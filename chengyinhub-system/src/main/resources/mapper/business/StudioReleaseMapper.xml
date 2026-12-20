@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioReleaseMapper">
+    <sql id="ownerEntry">
+        select s.id, s.submission_id as submissionId,
+               json_unquote(json_extract(s.document, '$.story.title')) as title,
+               s.version, s.digest, s.listing_revision as revision, (s.listed_at is not null) as listed,
+               (select count(*) from studio_release_run r where r.submission_id = s.submission_id) as runs,
+               (select count(*) from studio_release_run r where r.submission_id = s.submission_id
+                    and r.completed_at is not null) as completed
+        from studio_submission s
+        where s.owner_id = #{owner} and s.status = 'APPROVED'
+    </sql>
+    <select id="journey" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Stage">
+        select p.scene, count(*) as entered, sum(p.passed) as passed
+        from studio_submission s join studio_release_run r on r.submission_id = s.submission_id
+        join studio_release_stage p on p.room_id = r.room_id
+        where s.owner_id = #{owner} and s.submission_id = #{submission} and s.status = 'APPROVED'
+        group by p.scene order by p.scene
+    </select>
+    <select id="mine" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Entry">
+        <include refid="ownerEntry"/>
+        <if test="before != null">and s.id &lt; #{before}</if>
+        order by s.id desc limit 21
+    </select>
+    <select id="info" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Entry">
+        <include refid="ownerEntry"/> and s.submission_id = #{submission}
+    </select>
+    <update id="change">
+        update studio_submission
+        set listed_at = <choose><when test="listed">current_timestamp(3)</when><otherwise>null</otherwise></choose>,
+            listing_revision = listing_revision + 1, updated_at = current_timestamp(3)
+        where submission_id = #{submission} and owner_id = #{owner} and status = 'APPROVED'
+          and listing_revision = #{revision}
+          <choose><when test="listed">and listed_at is null</when><otherwise>and listed_at is not null</otherwise></choose>
+    </update>
+    <select id="listedForUpdate" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Approved">
+        select document, digest from studio_submission
+        where submission_id = #{submission} and status = 'APPROVED' and listed_at is not null for update
+    </select>
+    <sql id="sameProject">
+        s.owner_id = i.owner_id and s.vault_id = i.vault_id and s.project_id = i.project_id
+    </sql>
+    <select id="pointer" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Pointer">
+        select i.invite_id as inviteId, h.submission_id as submissionId, coalesce(h.version, 0) as version,
+               coalesce(i.revision, 0) as revision, (s.listed_at is not null) as listed,
+               coalesce(h.reason, '') as reason
+        from studio_submission a
+        left join studio_release_invite i on i.owner_id = a.owner_id and i.vault_id = a.vault_id
+            and i.project_id = a.project_id
+        left join studio_release_switch h on h.invite_id = i.invite_id and h.revision = i.revision
+            and h.operator_id = a.owner_id
+        left join studio_submission s on s.submission_id = h.submission_id and s.status = 'APPROVED'
+            and <include refid="sameProject"/>
+        where a.owner_id = #{owner} and a.submission_id = #{submission} and a.status = 'APPROVED'
+    </select>
+    <!-- Serialize even concurrent first choices of different versions. The initial row is
+         committed only with the matching first history record and revision advance. -->
+    <insert id="lockProject">
+        insert into studio_release_invite(invite_id, owner_id, vault_id, project_id)
+        select #{invite}, owner_id, vault_id, project_id from studio_submission
+        where owner_id = #{owner} and submission_id = #{submission} and status = 'APPROVED'
+        on duplicate key update revision = studio_release_invite.revision
+    </insert>
+    <select id="priorSwitch" useCache="false" resultType="com.chengyinhub.business.mapper.StudioReleaseMapper$Switch">
+        select submission_id as submissionId, revision, reason from studio_release_switch
+        where operator_id = #{owner} and request_id = #{request}
+    </select>
+    <insert id="recordSwitch">
+        insert into studio_release_switch
+            (invite_id, revision, submission_id, version, operator_id, request_id, reason, changed_at)
+        select i.invite_id, i.revision + 1, s.submission_id, s.version, i.owner_id, #{request}, #{action.reason},
+               current_timestamp(3)
+        from studio_release_invite i join studio_submission s on <include refid="sameProject"/>
+        where i.owner_id = #{owner} and i.invite_id = #{invite} and i.revision + 1 = #{action.revision}
+          and s.submission_id = #{action.submissionId} and s.status = 'APPROVED' and s.listed_at is not null
+    </insert>
+    <update id="advance">
+        update studio_release_invite set revision = revision + 1
+        where owner_id = #{owner} and invite_id = #{invite} and revision = #{revision}
+    </update>
+    <!-- Resolve exactly the selected revision. A delisted target never falls back to an older one. -->
+    <select id="invitedForUpdate" useCache="false" resultType="string">
+        select s.submission_id from studio_release_invite i
+        join studio_release_switch h on h.invite_id = i.invite_id and h.revision = i.revision
+            and h.operator_id = i.owner_id
+        join studio_submission s on s.submission_id = h.submission_id and s.version = h.version
+            and <include refid="sameProject"/>
+        where i.invite_id = #{invite} and s.status = 'APPROVED' and s.listed_at is not null
+        for update
+    </select>
+</mapper>

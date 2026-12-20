@@ -118,11 +118,45 @@ class StudioLoginHttpIT {
         assertEquals(1, copy.path("version").asInt());
         assertTrue(project.toString().equalsIgnoreCase(copy.path("projectId").asText()));
         assertTrue(new String(document, StandardCharsets.UTF_8).equals(copy.path("document").textValue()));
+        String review = "/api/studio/submissions/";
+        String status = review + "status" + key + "&version=1";
+        request(HttpMethod.GET, status, owner, null, null, 404);
+        byte[] submit = JSON.writeValueAsBytes(java.util.Map.of("vaultId", mine, "projectId", project,
+                "version", 1, "requestId", UUID.randomUUID()));
+        request(HttpMethod.POST, review + "submit", null, MediaType.APPLICATION_JSON, submit, 401);
+        request(HttpMethod.POST, review + "submit", other, MediaType.APPLICATION_JSON, submit, 404);
+        JsonNode pending = request(HttpMethod.POST, review + "submit", owner, MediaType.APPLICATION_JSON, submit, 200).path("data");
+        UUID submission = UUID.fromString(pending.path("submissionId").asText());
+        assertEquals("PENDING", pending.path("status").asText());
+        assertEquals(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(document)),
+                pending.path("digest").asText());
+        assertFalse(pending.has("document") || pending.has("ownerId"));
+        assertEquals(pending, request(HttpMethod.POST, review + "submit", owner, MediaType.APPLICATION_JSON, submit, 200).path("data"));
+        request(HttpMethod.GET, status, other, null, null, 404);
+        byte[] withdraw = JSON.writeValueAsBytes(java.util.Map.of("submissionId", submission, "requestId", UUID.randomUUID()));
+        request(HttpMethod.POST, review + "withdraw", other, MediaType.APPLICATION_JSON, withdraw, 404);
+        assertEquals(pending, request(HttpMethod.GET, status, owner, null, null, 200).path("data"));
         JsonNode removed = request(HttpMethod.POST, delete, owner, null, null, 200).path("data");
         assertTrue(removed.path("deleted").asBoolean());
         assertEquals(2, removed.path("revision").asInt());
         request(HttpMethod.GET, read, owner, null, null, 404);
         assertTrue(mine.equals(openEmpty(owner)));
+        // Removing the temporary vault draft does not silently cancel an active review.
+        assertEquals(pending, request(HttpMethod.GET, status, owner, null, null, 200).path("data"));
+        JsonNode history = request(HttpMethod.GET, review + "history", owner, null, null, 200).at("/data/items");
+        assertEquals(1, history.size());
+        assertEquals(submission.toString(), history.get(0).path("submissionId").asText());
+        assertFalse(history.get(0).has("document") || history.get(0).has("ownerId"));
+        assertTrue(request(HttpMethod.GET, review + "history", other, null, null, 200).at("/data/items").isEmpty());
+        request(HttpMethod.GET, "/api/studio/releases/info?submissionId=" + submission, owner, null, null, 404);
+        request(HttpMethod.POST, "/api/studio/releases/listing", owner, MediaType.APPLICATION_JSON,
+                JSON.writeValueAsBytes(java.util.Map.of("submissionId", submission, "expectedRevision", 0, "listed", true)), 404);
+        for (int n = 0; n < 2; n++) {
+            JsonNode result = request(HttpMethod.POST, review + "withdraw", owner,
+                    MediaType.APPLICATION_JSON, withdraw, 200).path("data");
+            assertEquals("WITHDRAWN", result.path("status").asText());
+        }
+        assertEquals("WITHDRAWN", request(HttpMethod.GET, status, owner, null, null, 200).at("/data/status").asText());
     }
 
     private UUID openEmpty(String token) throws IOException {

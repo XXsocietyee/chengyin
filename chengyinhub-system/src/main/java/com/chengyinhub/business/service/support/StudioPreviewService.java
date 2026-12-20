@@ -33,8 +33,6 @@ public class StudioPreviewService {
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     private static final Set<String> SCENE_KEYS = Set.of(
             "id", "game", "prompt", "items", "payoff", "route", "hint", "clueA", "clueB");
-    private static final Set<String> FIELDS = Set.of(
-            "site", "director", "sound", "beacon", "dial", "walk", "filter", "tape", "duet");
     private static final Set<String> ROUTES = Set.of("both", "first", "second");
     // All payload values stay inert plain text, even beyond these checks for obvious embedded content.
     private static final Pattern ACTIVE = Pattern.compile(
@@ -49,7 +47,28 @@ public class StudioPreviewService {
     public record Issue(int scene, String code, String message) {}
     public record Path(String route, List<Integer> scenes) {}
     public record Report(boolean playable, List<Issue> issues, List<Path> paths, List<Issue> suggestions,
-                         StudioComplexity.Profile complexity) {}
+                         StudioComplexity.Profile complexity) {
+        @com.fasterxml.jackson.annotation.JsonProperty("requiredGames")
+        public List<StudioCapability> requiredGames() {
+            return playable && complexity != null ? StudioCapability.required(complexity.interactions().keySet()) : List.of();
+        }
+    }
+
+    List<String> layout(byte[] document) {
+        if (!inspect(document).playable()) throw new com.chengyinhub.common.exception.ServiceException("版本不可比较", 409);
+        try {
+            List<String> result = new java.util.ArrayList<>();
+            for (var scene : JSON.readTree(document).path("story").path("scenes")) {
+                String type = StudioComplexity.type(scene);
+                if ("fork".equals(type) && "studio.directed.v1".equals(scene.path("clueA").asText())
+                        && scene.path("clueB").asText().isEmpty()) type = "fork.directed";
+                result.add(scene.path("route").asText() + "/" + type);
+            }
+            return result;
+        } catch (java.io.IOException malformed) {
+            throw new com.chengyinhub.common.exception.ServiceException("版本不可比较", 409);
+        }
+    }
 
     public Report inspect(byte[] document) {
         if (document == null || document.length == 0 || document.length > MAX_BYTES) {
@@ -282,7 +301,7 @@ public class StudioPreviewService {
             case "shake" -> null;
             case "scratch" -> trim(items).isEmpty() ? new Issue(number, "SCRATCH", "请填写刮开的内容") : null;
             case "field" -> {
-                if (!FIELDS.contains(items)) yield new Issue(number, "FIELD", "不支持此场景互动");
+                if (!StudioCapability.supports("field." + items)) yield new Issue(number, "FIELD", "不支持此场景互动");
                 if ("director".equals(items) && (a.isEmpty() || b.isEmpty())) {
                     yield new Issue(number, "DIRECTOR", "请填写人物线和物证线提示");
                 }
@@ -326,7 +345,7 @@ public class StudioPreviewService {
         return text.replace('\u00A0', ' ').replace('\u2007', ' ').replace('\u202F', ' ').replace('\u0085', '\n').strip();
     }
 
-    private static boolean unsafe(String text) {
+    static boolean unsafe(String text) {
         if (text.codePoints().anyMatch(c -> c == 0 || Character.getType(c) == Character.SURROGATE)) return true;
         String normalized = Normalizer.normalize(text, Normalizer.Form.NFKC);
         return ACTIVE.matcher(normalized).find() || PRIVATE.matcher(normalized).find();

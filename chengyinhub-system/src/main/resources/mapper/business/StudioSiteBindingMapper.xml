@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioSiteBindingMapper">
+    <sql id="approvedJoin">
+        from studio_site_binding b join studio_submission s
+          on s.submission_id = b.submission_id and s.digest = b.digest and s.status = 'APPROVED'
+    </sql>
+    <select id="landmarks" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Source">
+        select submission_id as submissionId, project_id as projectId, version, digest, document, null as sceneId
+        from studio_submission where submission_id = #{submission} and owner_id = #{owner} and status = 'APPROVED'
+    </select>
+    <!-- The authenticated room supplies the immutable document digest. No script on the polling path. -->
+    <select id="visit" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Visit">
+        select b.place_id as placeId, b.place_stamp as placeStamp, b.opens_at as opensAt, b.closes_at as closesAt,
+               b.closed_dates as closedDates, b.revision, b.observation, b.accessible_alternative as accessibleAlternative
+        <include refid="approvedJoin"/>
+        where b.submission_id = #{submission} and b.scene_id = #{scene} and b.digest = #{digest}
+          and b.mode = 'reviewed' and b.reviewer_id is not null and b.basis is not null
+          and b.checked_at &lt;= #{now} and b.valid_until &gt; #{now}
+    </select>
+    <select id="approved" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Source">
+        select submission_id as submissionId, project_id as projectId, version, digest, document, #{scene} as sceneId
+        from studio_submission where submission_id = #{submission} and owner_id = #{owner}
+        and project_id = #{project} and version = #{version} and status = 'APPROVED'
+    </select>
+    <select id="reviewSource" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Source">
+        select s.submission_id as submissionId, s.project_id as projectId, s.version, s.digest, s.document, b.scene_id as sceneId
+        <include refid="approvedJoin"/> where b.binding_id = #{binding}
+    </select>
+    <select id="current" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Binding">
+        select binding_id as bindingId, submission_id as submissionId, scene_id as sceneId, digest, revision, mode,
+               place_id as placeId, place_stamp as placeStamp, observation, accessible_alternative as accessibleAlternative,
+               opens_at as opensAt, closes_at as closesAt, valid_until as validUntil, feedback,
+               request_id as requestId, request_hash as requestHash, closed_dates as closedDates
+        from studio_site_binding where submission_id = #{submission} and scene_id = #{scene}
+    </select>
+    <select id="queue" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Entry">
+        select b.id, b.binding_id as bindingId, b.revision, b.mode, b.valid_until as validUntil
+        <include refid="approvedJoin"/>
+        where b.mode in ('candidate','reviewed')
+        <if test="before != null">and b.id &lt; #{before}</if>
+        order by b.id desc limit #{limit}
+    </select>
+    <insert id="insert">
+        insert into studio_site_binding (binding_id, submission_id, scene_id, digest, revision, mode, place_id, place_stamp,
+            observation, accessible_alternative, opens_at, closes_at, request_id, request_hash, closed_dates)
+        select #{b.bindingId}, submission_id, #{b.sceneId}, digest, 1, #{b.mode}, #{b.placeId}, #{b.placeStamp},
+            #{b.observation}, #{b.accessibleAlternative}, #{b.opensAt}, #{b.closesAt}, #{b.requestId}, #{b.requestHash}, #{b.closedDates}
+        from studio_submission where submission_id = #{b.submissionId} and owner_id = #{owner}
+          and digest = #{b.digest} and status = 'APPROVED' and #{b.mode} in ('candidate','archiveOnly')
+    </insert>
+    <sql id="cas">
+        binding_id = #{b.bindingId} and revision = #{expected} and digest = #{b.digest}
+        and submission_id = #{b.submissionId} and scene_id = #{b.sceneId}
+    </sql>
+    <update id="rebind">
+        update studio_site_binding
+        set revision = revision + 1, mode = #{b.mode}, place_id = #{b.placeId}, place_stamp = #{b.placeStamp},
+            observation = #{b.observation}, accessible_alternative = #{b.accessibleAlternative},
+            opens_at = #{b.opensAt}, closes_at = #{b.closesAt}, request_id = #{b.requestId}, request_hash = #{b.requestHash},
+            closed_dates = #{b.closedDates}, reviewer_id = null, checked_at = null, valid_until = null, basis = null, feedback = null
+        where <include refid="cas"/> and #{b.mode} in ('candidate','archiveOnly')
+          and exists (select 1 from studio_submission where submission_id = #{b.submissionId}
+                      and owner_id = #{owner} and status = 'APPROVED' and digest = #{b.digest})
+    </update>
+    <update id="closeDates">
+        update studio_site_binding
+        set revision = revision + 1, closed_dates = #{b.closedDates}, request_id = #{b.requestId}, request_hash = #{b.requestHash}
+        where <include refid="cas"/> and mode = 'reviewed'
+          and exists (select 1 from studio_submission where submission_id = #{b.submissionId}
+                      and owner_id = #{owner} and status = 'APPROVED' and digest = #{b.digest})
+    </update>
+    <update id="review">
+        update studio_site_binding
+        set revision = revision + 1, mode = #{b.mode}, reviewer_id = #{reviewer}, checked_at = #{checkedAt},
+            valid_until = #{b.validUntil}, basis = #{basis}, feedback = #{b.feedback},
+            request_id = #{b.requestId}, request_hash = #{b.requestHash}
+        where <include refid="cas"/> and mode in ('candidate','reviewed') and #{b.mode} in ('reviewed','suspended')
+          and exists (select 1 from studio_submission where submission_id = #{b.submissionId}
+                      and status = 'APPROVED' and digest = #{b.digest})
+    </update>
+</mapper>

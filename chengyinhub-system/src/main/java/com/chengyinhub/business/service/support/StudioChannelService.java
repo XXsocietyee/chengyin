@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -45,9 +46,20 @@ public class StudioChannelService {
     private final PlayTeamMapper teams;
     private final IImService channels;
     private final StringRedisTemplate redis;
+    private final StudioReleaseRunMapper runs;
+    private final StudioSiteBindingService sites;
+    private StudioStationCompiler compiler;
+
+    @org.springframework.beans.factory.annotation.Value("${chengyin.studio.signing-key-file:}")
+    void configureSigner(String file) {
+        if (!file.isBlank()) compiler = StudioStationCompiler.load(file);
+    }
 
     public StudioChannelService(StudioPreviewService previews, PlayTeamMapper teams,
-                                IImService channels, StringRedisTemplate redis) {
+                                IImService channels, StringRedisTemplate redis, StudioReleaseRunMapper runs,
+                                StudioSiteBindingService sites) {
+        this.sites = sites;
+        this.runs = runs;
         this.previews = previews;
         this.teams = teams;
         this.channels = channels;
@@ -56,12 +68,16 @@ public class StudioChannelService {
 
     public record Answer(Long teamId, UUID roomId, Integer revision, UUID requestId, String answer) {}
     public record Signal(Long teamId, UUID roomId, Integer revision, UUID requestId, Integer toSlot, String kind) {}
+    public record Mute(Long teamId, UUID roomId, Integer slot, Boolean muted, Integer expectedRevision, UUID requestId) {}
+    record SignalEvidence(long sender, String kind, int scene, long sentAt) {}
     public record Peer(int slot, String role) {}
     public record Interaction(String id, int fromSlot, int toSlot, String kind, int scene) {}
     public record View(String roomId, int revision, int scene, String game, String prompt, List<String> options,
                        String clue, boolean waiting, boolean finished, String feedback, String field,
                        String directorA, String directorB, int mySlot, List<Peer> peers,
-                       List<Interaction> signals) {}
+                       List<Interaction> signals, int remainingSignals, String releaseId,
+                       StudioStationCompiler.Pack stationPack, List<Integer> mutedSlots, int muteRevision,
+                       StudioSiteBindingService.PublicVisit visit) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -80,6 +96,12 @@ public class StudioChannelService {
 
     @Transactional(rollbackFor = Exception.class)
     public View start(Long member, Long teamId, UUID requestId, byte[] bytes) {
+        return startRelease(member, teamId, requestId, bytes, null);
+    }
+
+    // The release path is called from StudioReleaseService under the locked publication row.
+    View startRelease(Long member, Long teamId, UUID requestId, byte[] bytes, UUID release) {
+        String source = release == null ? "" : release.toString();
         if (requestId == null || !previews.inspect(bytes).playable()) throw new ServiceException("请先检查剧本", 400);
         PlayTeam team = requireAccess(member, teamId, true);
         if (!member.equals(team.getLeaderMemberId())) throw unavailable();
@@ -97,7 +119,11 @@ public class StudioChannelService {
             boolean replay = requestId.toString().equals(last.path("start").asText());
             if (replay) {
                 if (replace) throw conflict();
-                if (!story.equals(last.get("story"))) throw conflict();
+                if (!story.equals(last.get("story")) || !source.equals(last.path("release").asText(""))) throw conflict();
+                if (release != null) {
+                    runs.opened(source, last.path("roomId").asText());
+                    reconcileJourney(last);
+                }
                 return project(last, member);
             }
             if ((!replace && !finished(last)) || last.path("starts").has(requestId.toString())) throw conflict();
@@ -110,6 +136,17 @@ public class StudioChannelService {
         starts.put(requestId.toString(), true);
         room.put("start", requestId.toString()).put("leader", member).put("team", teamId)
                 .put("roomId", UUID.randomUUID().toString()).put("index", 0).put("revision", 0).put("route", "both");
+        if (release != null) {
+            room.put("release", source);
+            room.put("digest", CanonicalDigest.sha256Hex(new String(bytes, java.nio.charset.StandardCharsets.UTF_8)));
+            if (compiler != null) {
+                Long approved = runs.approvedId(source, room.path("digest").asText());
+                if (approved == null || approved <= 0) throw unavailable();
+                room.put("approvedId", approved);
+            }
+            runs.opened(source, room.path("roomId").asText());
+            runs.stage(room.path("roomId").asText(), 1, false);
+        }
         room.set("story", story);
         room.set("players", JSON.valueToTree(players));
         room.putObject("receipts");
@@ -148,6 +185,7 @@ public class StudioChannelService {
         ObjectNode receipts = (ObjectNode)room.path("receipts");
         if (receipts.has(id)) {
             if (!digest.equals(receipts.path(id).asText())) throw conflict();
+            if (room.has("release")) reconcileJourney(room);
             return project(room, member);
         }
         if (input.revision() != room.path("revision").asInt() || finished(room)) throw conflict();
@@ -159,11 +197,30 @@ public class StudioChannelService {
             if (!Boolean.TRUE.equals(channels.readTeamChannel(Long.valueOf(pending), input.teamId()).get("exists")))
                 room.remove("partner");
         }
+        int index = room.path("index").asInt();
         apply(room, stage, member, input.answer());
         receipts.put(id, digest);
         room.put("revision", input.revision() + 1);
+        if (room.has("release") && room.path("index").asInt() != index) {
+            String idRoom = input.roomId().toString();
+            runs.stage(idRoom, index + 1, true);
+            if (finished(room)) runs.finish(idRoom);
+            else runs.stage(idRoom, room.path("index").asInt() + 1, false);
+        }
         save(key, old, room);
         return project(room, member);
+    }
+
+    // Retry after an ambiguous DB acknowledgement. A fork can only be chosen once.
+    private void reconcileJourney(ObjectNode room) {
+        String id = room.path("roomId").asText();
+        int current = room.path("index").asInt();
+        for (int i = 0; i < current; i++) {
+            String route = room.path("story").path("scenes").path(i).path("route").asText();
+            if ("both".equals(route) || room.path("route").asText().equals(route)) runs.stage(id, i + 1, true);
+        }
+        if (finished(room)) runs.finish(id);
+        else runs.stage(id, current + 1, false);
     }
 
     // A signal stays inside this rehearsal. Never publish it to the group IM history,
@@ -206,9 +263,64 @@ public class StudioChannelService {
         }
         log.putObject(receipt).put("id", UUID.randomUUID().toString()).put("from", roster.mySlot())
                 .put("to", input.toSlot()).put("kind", input.kind()).put("revision", input.revision())
+                .put("suppressed", muted(room, input.toSlot(), roster.mySlot()))
                 .put("scene", finished(room) ? 0 : room.path("index").asInt() + 1).put("at", now);
         save(key, old, room);
         return project(room, member, roster);
+    }
+
+    private static boolean muted(ObjectNode room, int receiver, int sender) {
+        return room.path("mutes").path(String.valueOf(receiver)).path("slots").path(String.valueOf(sender)).asBoolean();
+    }
+
+    // A private room preference is independent of both game progress and IM blocks.
+    @Transactional(rollbackFor = Exception.class)
+    public View mute(Long member, Mute input) {
+        if (input == null || input.roomId() == null || input.slot() == null || input.slot() < 1
+                || input.muted() == null || input.expectedRevision() == null || input.expectedRevision() < 0
+                || input.requestId() == null) throw new ServiceException("免打扰参数无效", 400);
+        PlayTeam team = requireAccess(member, input.teamId(), true);
+        String key = key(input.teamId());
+        String old = redis.opsForValue().get(key);
+        ObjectNode room = read(old);
+        verifyRoster(member, room, team);
+        if (!input.roomId().toString().equals(room.path("roomId").asText())) throw conflict();
+        Roster roster = roster(room, member);
+        if (roster.peers().stream().noneMatch(peer -> peer.slot() == input.slot())) throw unavailable();
+        ObjectNode pref = room.with("mutes").with(String.valueOf(roster.mySlot()));
+        int revision = pref.path("revision").asInt();
+        if (input.requestId().toString().equals(pref.path("request").asText())) {
+            if (pref.path("slot").asInt() != input.slot() || pref.path("value").asBoolean() != input.muted()
+                    || pref.path("expected").asInt() != input.expectedRevision()) throw conflict();
+            return project(room, member, roster);
+        }
+        if (revision != input.expectedRevision()) throw conflict();
+        if (muted(room, roster.mySlot(), input.slot()) == input.muted()) return project(room, member, roster);
+        pref.with("slots").put(input.slot().toString(), input.muted());
+        pref.put("revision", revision + 1).put("request", input.requestId().toString())
+                .put("slot", input.slot()).put("value", input.muted()).put("expected", revision);
+        save(key, old, room);
+        return project(room, member, roster);
+    }
+
+    // Evidence comes from the authenticated recipient's current roster and server log only.
+    // A previously delivered event stays reportable after its sender is muted or departs.
+    SignalEvidence receivedSignal(Long member, Long teamId, UUID roomId, UUID signalId, boolean lock) {
+        if (roomId == null || signalId == null) throw new ServiceException("互动编号无效", 400);
+        PlayTeam team = requireAccess(member, teamId, lock);
+        ObjectNode room = read(redis.opsForValue().get(key(teamId)));
+        verifyRoster(member, room, team);
+        if (!roomId.toString().equals(room.path("roomId").asText())) throw conflict();
+        JsonNode players = room.path("players");
+        for (JsonNode event : room.path("signals")) {
+            if (!signalId.toString().equals(event.path("id").asText()) || event.path("suppressed").asBoolean()) continue;
+            long sender = players.path(event.path("from").asInt() - 1).asLong();
+            long recipient = players.path(event.path("to").asInt() - 1).asLong();
+            if (recipient != member || sender <= 0 || sender == member) throw unavailable();
+            return new SignalEvidence(sender, event.path("kind").asText(), event.path("scene").asInt(),
+                    event.path("at").asLong());
+        }
+        throw unavailable();
     }
 
     private void save(String key, String old, ObjectNode room) {
@@ -333,21 +445,36 @@ public class StudioChannelService {
     private static boolean roleA(ObjectNode room, Long member) { return room.path("leader").asLong() == member; }
     // Slots are positions in the immutable initial roster. A departure leaves a hole;
     // neither late joiners nor members of another room inherit anyone's private history.
-    private record Roster(int mySlot, List<Peer> peers) {}
+    private record Roster(int mySlot, List<Peer> peers, boolean waiting) {}
 
     private Roster roster(ObjectNode room, Long member) {
         int mine = 0, slot = 0;
+        long pending = room.path("partner").asLong();
+        boolean waiting = false;
         List<Peer> peers = new ArrayList<>();
         for (JsonNode player : room.path("players")) {
             slot++;
             long id = player.asLong();
             if (id == member) mine = slot;
-            else if (Boolean.TRUE.equals(channels.readTeamChannel(id, room.path("team").asLong()).get("exists"))
-                    && !channels.isBlockedBetween(member, id))
-                peers.add(new Peer(slot, roleA(room, id) ? "A" : "B"));
+            else {
+                if (!Boolean.TRUE.equals(channels.readTeamChannel(id, room.path("team").asLong()).get("exists")))
+                    continue;
+                if (!channels.isBlockedBetween(member, id)) peers.add(new Peer(slot, roleA(room, id) ? "A" : "B"));
+            }
+            // A block hides a contact, not a valid contribution. A departed contributor
+            // no longer locks the role; answer() rechecks membership under the team lock.
+            if (id == pending && roleA(room, member) == roleA(room, id)) waiting = true;
         }
         if (mine == 0) throw unavailable();
-        return new Roster(mine, List.copyOf(peers));
+        return new Roster(mine, List.copyOf(peers), waiting);
+    }
+
+    private static int remainingSignals(ObjectNode room, int slot) {
+        int remaining = SIGNALS_PER_PLAYER;
+        for (JsonNode event : room.path("signals")) {
+            if (event.path("from").asInt() == slot) remaining--;
+        }
+        return Math.max(0, remaining);
     }
 
     private static List<Interaction> visibleSignals(ObjectNode room, Roster roster) {
@@ -355,6 +482,7 @@ public class StudioChannelService {
         for (JsonNode event : room.path("signals")) {
             int from = event.path("from").asInt(), to = event.path("to").asInt();
             if (from != roster.mySlot() && to != roster.mySlot()) continue;
+            if (to == roster.mySlot() && (event.path("suppressed").asBoolean() || muted(room, to, from))) continue;
             int other = from == roster.mySlot() ? to : from;
             if (roster.peers().stream().noneMatch(peer -> peer.slot() == other)) continue;
             visible.add(new Interaction(event.path("id").asText(), from, to,
@@ -367,7 +495,7 @@ public class StudioChannelService {
         return project(room, member, roster(room, member));
     }
 
-    private static View project(ObjectNode room, Long member, Roster roster) {
+    private View project(ObjectNode room, Long member, Roster roster) {
         JsonNode s = stage(room);
         String game = s.path("game").asText();
         List<String> options = new ArrayList<>();
@@ -377,16 +505,28 @@ public class StudioChannelService {
         String field = "field".equals(game) ? s.path("items").asText() : "";
         boolean director = "director".equals(field);
         String clue = "partners".equals(game) ? s.path(roleA(room, member) ? "clueA" : "clueB").asText() : "";
+        StudioSiteBindingService.PublicVisit visit = null;
         if ("site".equals(field)) {
             var lines = StudioPreviewService.lines(s.path("clueB").asText());
-            clue = StudioPreviewService.lines(s.path("clueA").asText()).getFirst() + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
+            String place = StudioPreviewService.lines(s.path("clueA").asText()).getFirst();
+            if (room.has("release")) {
+                // Re-check on each projection. An expired binding may never send a player to the old landmark.
+                visit = sites.visitInstructions(room.path("release").asText(), s.path("id").asText(),
+                        room.path("digest").asText());
+                place = visit == null ? "仅查档" : visit.landmark();
+            }
+            clue = place + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
         }
+        if ("fork".equals(game) && "studio.directed.v1".equals(s.path("clueA").asText())
+                && s.path("clueB").asText().isEmpty()) clue = "studio.directed.v1";
         if ("scratch".equals(game)) clue = s.path("items").asText();
-        boolean waiting = room.has("partner") && roleA(room, member) == roleA(room, Long.valueOf(room.path("partner").asText()));
         return new View(room.path("roomId").asText(), room.path("revision").asInt(),
                 finished(room) ? 0 : room.path("index").asInt() + 1, game, s.path("prompt").asText(),
-                options, clue, waiting, finished(room), room.path("feedback").asText(),
+                options, clue, roster.waiting(), finished(room), room.path("feedback").asText(),
                 field, director ? s.path("clueA").asText() : "", director ? s.path("clueB").asText() : "",
-                roster.mySlot(), roster.peers(), visibleSignals(room, roster));
+                roster.mySlot(), roster.peers(), visibleSignals(room, roster), remainingSignals(room, roster.mySlot()),
+                room.path("release").textValue(), compiler == null || !room.has("release") ? null : compiler.issue(room),
+                roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
+                room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit);
     }
 }
