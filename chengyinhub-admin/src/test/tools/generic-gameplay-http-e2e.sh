@@ -25,10 +25,13 @@ IFS=',' read -r -a SELECTED <<< "$CHENGYIN_HTTP_E2E_TESTS"
 [[ ${#SELECTED[@]} -gt 0 ]] || exit 2
 SEEN=','
 for CLASS in "${SELECTED[@]}"; do
-  case "$CLASS" in GenericGameplayHttpE2eIT|FreezeGameHttpE2eIT|FreezeReuseThemeHttpE2eIT|CrossDomainCombinedLoadMySqlIT) ;; *) echo 'Unreviewed HTTP test selection.' >&2; exit 2 ;; esac
+  case "$CLASS" in GenericGameplayHttpE2eIT|FreezeGameHttpE2eIT|FreezeReuseThemeHttpE2eIT|CrossDomainCombinedLoadMySqlIT|StudioLoginHttpIT) ;; *) echo 'Unreviewed HTTP test selection.' >&2; exit 2 ;; esac
   [[ "$SEEN" != *",$CLASS,"* ]] || { echo 'Duplicate HTTP test selection.' >&2; exit 2; }
   SEEN="$SEEN$CLASS,"
 done
+if [[ "$SEEN" == *",StudioLoginHttpIT,"* || "${HTTP_SCOPE:-}" == studio-login ]]; then
+  [[ "$CHENGYIN_HTTP_E2E_TESTS" == StudioLoginHttpIT && "${HTTP_SCOPE:-}" == studio-login && "$PROFILE" == github-hosted && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || { echo 'Studio requires its exact manual hosted single-class scope.' >&2; exit 2; }
+fi
 if [[ "$SEEN" == *",CrossDomainCombinedLoadMySqlIT,"* ]]; then
   [[ "$CHENGYIN_HTTP_E2E_TESTS" == CrossDomainCombinedLoadMySqlIT && "${HTTP_SCOPE:-}" == controlled-combination && "$PROFILE" == github-hosted && "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || { echo 'Controlled combination requires its exact manual hosted single-class partial scope.' >&2; exit 2; }
   # Same task's Redis process/database, separate original economic schema and gate.

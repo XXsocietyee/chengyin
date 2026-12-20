@@ -20,10 +20,12 @@ EXPECTED = {'GenericGameplayHttpE2eIT': 26, 'FreezeGameHttpE2eIT': 8,
             'FreezeReuseThemeHttpE2eIT': 2}
 PACKAGE = 'com.chengyinhub.business.it.'
 COMBINATION_SUITE = 'CrossDomainCombinedLoadMySqlIT'
+STUDIO_SUITE = 'StudioLoginHttpIT'
+DIAGNOSTICS = {'generic-only': 'GenericGameplayHttpE2eIT', 'studio-login': STUDIO_SUITE}
 
 
 def reviewed_count(simple):
-    return 1 if simple == COMBINATION_SUITE else EXPECTED[simple]
+    return 1 if simple in (COMBINATION_SUITE, STUDIO_SUITE) else EXPECTED[simple]
 FIXED_HTTP_MESSAGE_SOURCES = {
     'chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/AdvancedGameRuntimeServiceImpl.java': {
         '该玩法不属于当前共享局': 'ADVANCED_SHARED_SCOPE_MISMATCH',
@@ -129,7 +131,7 @@ def suppressed_source_context(text):
 
 def selection(value):
     names = value.split(',')
-    if names == [COMBINATION_SUITE]:
+    if names in ([COMBINATION_SUITE], [STUDIO_SUITE]):
         return names
     if not names or len(names) != len(set(names)) or any(n not in EXPECTED for n in names):
         raise ValueError('Select only the exact reviewed HTTP classes, without duplicates')
@@ -140,7 +142,7 @@ def reviewed_case_identities(simple):
     source = (ROOT / 'chengyinhub-admin/src/test/java/com/chengyinhub/business/it' / (simple + '.java')).read_text()
     plain = re.findall(r'(?m)^\s*@Test(?:\s+@Order\([1-9][0-9]*\))?\s+void\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(\s*\)', source)
     plain_count = {'GenericGameplayHttpE2eIT': 15, 'FreezeGameHttpE2eIT': 8, 'FreezeReuseThemeHttpE2eIT': 2,
-                   COMBINATION_SUITE: 1}
+                   COMBINATION_SUITE: 1, STUDIO_SUITE: 1}
     if len(plain) != plain_count[simple] or len(set(plain)) != len(plain):
         raise ValueError('Reviewed ordinary HTTP test declarations changed')
     aliases = {name: name for name in plain}
@@ -249,15 +251,15 @@ def summarize(paths, source):
             'cleanupAllVerified': True, 'businessAccepted': False, 'migrationAccepted': False}
 
 
-def generic_diagnostic_receipt(paths, source):
+def diagnostic_receipt(paths, source, scope):
     if not isinstance(source, str) or not re.fullmatch('[0-9a-f]{40}', source):
         raise ValueError('Missing exact partial-diagnostic source SHA')
     if len(paths) != 1:
-        raise ValueError('Generic diagnostic scope requires exactly one receipt')
+        raise ValueError('Single-class diagnostic scope requires exactly one receipt')
     receipt = json.loads(paths[0].read_text())
     identity = receipt_identity(receipt, source)
-    if identity['profile'] != 'github-hosted' or identity['classes'] != ['GenericGameplayHttpE2eIT']:
-        raise ValueError('Generic diagnostic scope excludes other class receipts')
+    if identity['profile'] != 'github-hosted' or identity['classes'] != [DIAGNOSTICS[scope]]:
+        raise ValueError('Single-class diagnostic scope excludes other class receipts')
     return receipt
 
 
@@ -296,12 +298,12 @@ def scoped_summary(paths, source, scope):
             return result
         except (OSError, ValueError, TypeError, RuntimeError, KeyError):
             raise ValueError('Missing or invalid controlled same-run observation') from None
-    if scope != 'generic-only':
+    if scope not in DIAGNOSTICS:
         raise ValueError('Unknown HTTP diagnostic scope')
-    receipt = generic_diagnostic_receipt(paths, source)
+    receipt = diagnostic_receipt(paths, source, scope)
     validate_final(receipt, source)
     return {'sourceSha': source, 'state': 'PASS_PARTIAL_DIAGNOSTIC_SCOPE', 'scope': 'PARTIAL_DIAGNOSTIC_SCOPE',
-            'classes': {'GenericGameplayHttpE2eIT': EXPECTED['GenericGameplayHttpE2eIT']}, 'tests': receipt['tests'],
+            'classes': {DIAGNOSTICS[scope]: reviewed_count(DIAGNOSTICS[scope])}, 'tests': receipt['tests'],
             'failures': 0, 'errors': 0, 'skipped': 0, 'cleanupAllVerified': True,
             'businessAccepted': False, 'migrationAccepted': False, 'completeHttpSuiteAccepted': False}
 
@@ -356,7 +358,7 @@ def failure_summary(paths, source):
 
 def reviewed_case_call_frame(simple, canonical, trace, source):
     # Only the existing reviewed Java test layout; unfamiliar layout stays unlocated.
-    if (simple not in EXPECTED and simple != COMBINATION_SUITE) or canonical not in set(reviewed_case_identities(simple).values()):
+    if (simple not in EXPECTED and simple not in (COMBINATION_SUITE, STUDIO_SUITE)) or canonical not in set(reviewed_case_identities(simple).values()):
         return None
     method = canonical.split('(', 1)[0]
     declarations = list(re.finditer(r'(?m)^([ \t]+)(?:@Test(?:\s+@Order\([1-9][0-9]*\))?\s+)?void\s+'
@@ -670,7 +672,7 @@ def cli():
     f.add_argument('--redis-clean', choices=('true', 'false'), required=True)
     s = sub.add_parser('summarize'); s.add_argument('--receipts', type=pathlib.Path, required=True)
     s.add_argument('--source', required=True); s.add_argument('--output', type=pathlib.Path, required=True)
-    s.add_argument('--scope', choices=('all-three', 'generic-only', 'controlled-combination'), default='all-three')
+    s.add_argument('--scope', choices=('all-three', 'generic-only', 'controlled-combination', 'studio-login'), default='all-three')
     a = p.parse_args()
     if a.command == 'summarize':
         paths = list(a.receipts.rglob('receipt.json'))
@@ -689,10 +691,10 @@ def cli():
                 a.output.parent.mkdir(parents=True, exist_ok=True)
                 a.output.write_text(json.dumps(result, indent=2) + '\n')
                 raise ValueError('Controlled combination did not pass its scoped verifier') from None
-            if a.scope == 'generic-only':
-                generic_diagnostic_receipt(paths, a.source)
+            if a.scope in DIAGNOSTICS:
+                diagnostic_receipt(paths, a.source, a.scope)
             result = failure_summary(paths, a.source)
-            if a.scope == 'generic-only':
+            if a.scope in DIAGNOSTICS:
                 result.update(scope='PARTIAL_DIAGNOSTIC_SCOPE', completeHttpSuiteAccepted=False)
             a.output.parent.mkdir(parents=True, exist_ok=True)
             a.output.write_text(json.dumps(result, indent=2) + '\n')
@@ -1057,7 +1059,7 @@ class HttpReceiptTest(unittest.TestCase):
         self.assertIn('  workflow_dispatch:',workflow);self.assertNotIn('  push:',workflow)
         self.assertIn('contents: read',workflow);self.assertNotIn('secrets.',workflow)
         self.assertIn('max-parallel: 20',workflow);self.assertIn('timeout-minutes: 45',workflow)
-        self.assertIn('test_class: ${{ fromJSON(inputs.http_scope == \'controlled-combination\' && \'["CrossDomainCombinedLoadMySqlIT"]\' || inputs.http_scope == \'generic-only\' && \'["GenericGameplayHttpE2eIT"]\' || \'["GenericGameplayHttpE2eIT", "FreezeGameHttpE2eIT", "FreezeReuseThemeHttpE2eIT"]\') }}',workflow)
+        self.assertIn('test_class: ${{ fromJSON(inputs.http_scope == \'controlled-combination\' && \'["CrossDomainCombinedLoadMySqlIT"]\' || inputs.http_scope == \'generic-only\' && \'["GenericGameplayHttpE2eIT"]\' || inputs.http_scope == \'studio-login\' && \'["StudioLoginHttpIT"]\' || \'["GenericGameplayHttpE2eIT", "FreezeGameHttpE2eIT", "FreezeReuseThemeHttpE2eIT"]\') }}',workflow)
         self.assertIn('runs-on: ubuntu-latest',workflow);self.assertNotIn('CHENGYIN_VPS_TEST_RUN:',workflow)
         self.assertIn('mysql:8.0.45@sha256:4af1f8815716546f5b12410f7621f37f93db8dd11a184706ef59111930b8c2ff',workflow)
         self.assertIn('-p 127.0.0.1:33080:3306',workflow)
@@ -1970,6 +1972,20 @@ class SourceContextAndPartialScopeTest(unittest.TestCase):
                     self.assertEqual(['UNKNOWN'], failure['messageCategories'])
                 self.assertNotIn(self.marker, json.dumps(failure) + run.stderr + run.stdout)
 
+    def test_studio_login_is_a_separate_manual_singleton(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = pathlib.Path(d) / 'receipt.json'
+            path.write_text(json.dumps(MixedSummaryAndCaseFrameTest().passed(STUDIO_SUITE)))
+            result = scoped_summary([path], 'a' * 40, 'studio-login')
+            self.assertEqual({STUDIO_SUITE: 1}, result['classes'])
+            self.assertFalse(result['completeHttpSuiteAccepted'])
+            self.assertEqual(1, len(reviewed_case_identities(STUDIO_SUITE)))
+            for scope in ('generic-only', 'all-three', 'controlled-combination'):
+                with self.assertRaises(ValueError):
+                    scoped_summary([path], 'a' * 40, scope)
+            with self.assertRaises(ValueError):
+                selection(STUDIO_SUITE + ',GenericGameplayHttpE2eIT')
+
     def test_generic_scope_is_strict_partial_even_when_twenty_six_cases_pass(self):
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d); path = root / 'receipt.json'
@@ -2011,16 +2027,17 @@ class SourceContextAndPartialScopeTest(unittest.TestCase):
     def test_workflow_choice_is_fixed_default_all_three_and_unknown_scope_stops_before_setup(self):
         workflow = (ROOT / '.github/workflows/gameplay-http-e2e.yml').read_text()
         self.assertRegex(workflow, r'http_scope:\n        description:[^\n]+\n        required: true\n        type: choice\n        default: all-three\n        options:\n          - all-three\n          - generic-only')
-        matrix = re.search(r"test_class: \$\{\{ fromJSON\(inputs.http_scope == 'controlled-combination' && '([^']+)' \|\| inputs.http_scope == 'generic-only' && '([^']+)' \|\| '([^']+)'\) \}\}", workflow)
+        matrix = re.search(r"test_class: \$\{\{ fromJSON\(inputs.http_scope == 'controlled-combination' && '([^']+)' \|\| inputs.http_scope == 'generic-only' && '([^']+)' \|\| inputs.http_scope == 'studio-login' && '([^']+)' \|\| '([^']+)'\) \}\}", workflow)
         self.assertIsNotNone(matrix)
-        self.assertEqual([COMBINATION_SUITE], json.loads(matrix[1])); self.assertEqual(['GenericGameplayHttpE2eIT'], json.loads(matrix[2])); self.assertEqual(list(EXPECTED), json.loads(matrix[3]))
+        self.assertEqual(["StudioLoginHttpIT"], json.loads(matrix[3]))
+        self.assertEqual([COMBINATION_SUITE], json.loads(matrix[1])); self.assertEqual(['GenericGameplayHttpE2eIT'], json.loads(matrix[2])); self.assertEqual(list(EXPECTED), json.loads(matrix[4]))
         self.assertEqual(2, workflow.count("HTTP_SCOPE: ${{ inputs.http_scope || 'all-three' }}"))
         self.assertIn('--scope "$HTTP_SCOPE"', workflow)
         validation = workflow.split('      - name: Validate exact source input\n        run: |\n', 1)[1].split('      - uses:', 1)[0]
-        for scope in ['all-three', 'generic-only', 'controlled-combination', self.marker, 'FreezeGameHttpE2eIT', '']:
+        for scope in ['all-three', 'generic-only', 'controlled-combination', 'studio-login', self.marker, 'FreezeGameHttpE2eIT', '']:
             run = subprocess.run(['bash', '-c', validation], env=dict(os.environ, SOURCE_SHA='a' * 40, HTTP_SCOPE=scope),
                                  capture_output=True, text=True, timeout=5)
-            self.assertEqual(0 if scope in ('all-three', 'generic-only', 'controlled-combination') else 2, run.returncode)
+            self.assertEqual(0 if scope in ('all-three', 'generic-only', 'controlled-combination', 'studio-login') else 2, run.returncode)
         called = workflow.split('  workflow_call:', 1)[1].split('permissions:', 1)[0]
         self.assertNotIn('http_scope:', called)  # Existing reusable caller remains default full HTTP36.
 
