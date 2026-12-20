@@ -128,7 +128,9 @@ function sheetTopStyle(extraPt) {
   var top = resolveMenuChrome(win, mb).sheetTop + (extraPt || 0);
   // 2026-10-27 P-20 owner:发帖是全屏弹窗 —— 还原 10-23 统一 80% 档之前的「面板顶 = 胶囊底」,
   // 只对发帖与草稿这两层把 full 档抬到整屏,上限仍由胶囊实测(--cy-comp-sheet-max-h)封顶。
-  return '--cy-comp-sheet-max-h: calc(100vh - ' + Math.round(top) + 'px); --cy-comp-sheet-full: 100vh;';
+  // r16 B15:cy-sheet 外层 .sh 底部还垫了 安全区 + --cy-space-3,不减掉的话面板顶会顶进胶囊行(草稿图标落在胶囊下)
+  const inset = ' - env(safe-area-inset-bottom) - var(--cy-space-3)';
+  return '--cy-comp-sheet-max-h: calc(100vh - ' + Math.round(top) + 'px' + inset + '); --cy-comp-sheet-full: calc(100vh' + inset + ');';
 }
 
 Component({
