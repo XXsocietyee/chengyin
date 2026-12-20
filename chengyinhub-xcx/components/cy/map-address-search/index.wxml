@@ -30,7 +30,7 @@
              bindinput="onInput" bindconfirm="onConfirm" aria-label="输入地址" />
       <text class="addrbar__c" catchtap="onCancel" aria-role="button" aria-label="取消" hover-class="cy-pressed" hover-stay-time="80">取消</text>
     </view>
-    <scroll-view class="addrlist {{results.length ? '' : 'is-empty'}}" scroll-y enhanced show-scrollbar="{{false}}">
+    <scroll-view class="addrlist {{results.length ? '' : 'is-empty'}}" scroll-y enhanced show-scrollbar="{{false}}" type="list">
       <view wx:for="{{results}}" wx:key="id" class="addrrow" data-i="{{index}}" bindtap="onPick"
             aria-role="button" aria-label="{{item.name}}" hover-class="addrrow--pressed" hover-stay-time="80">
         <!-- 原型 ADDRPIN:19px 水滴针,中间一个白点。四类结果只靠它的颜色分。 -->

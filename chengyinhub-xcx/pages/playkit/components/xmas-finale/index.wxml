@@ -75,7 +75,7 @@
             <view class="xsh__x" bindtap="backToDone" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><view class="xsh__xc"><cy-icon name="close" size="26" /></view></view>
           </view>
           <text class="xsh__h">{{cards.length ? '领奖时出示领取码' : '还没有圣诞卡'}}</text>
-          <scroll-view scroll-y class="xdone__list" enhanced show-scrollbar="{{false}}">
+          <scroll-view type="list" scroll-y class="xdone__list" enhanced show-scrollbar="{{false}}">
             <view wx:for="{{cards}}" wx:key="no" class="xdone__card" aria-label="{{item.city}}{{item.route}}，领取码 {{item.code}}">
               <text class="xdone__n">{{cards.length - index}}</text>
               <view class="xdone__m"><text class="xdone__mt">{{item.city ? item.city + ' · ' : ''}}{{item.route}}</text><text class="xdone__ms">{{item.date}} · {{item.no}}{{item.prize ? ' · ' + item.prize : ''}}</text></view>

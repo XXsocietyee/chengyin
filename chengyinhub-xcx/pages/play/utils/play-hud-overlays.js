@@ -313,10 +313,10 @@ function methods(req, keyFactory) {
           clearInterval(this._scoreCountTimer); this._scoreCountTimer = 0; return;
         }
         step += 1;
-        const done = step >= 16;
-        this.setData({ 'scoreOv.shown': done ? total : String(Math.round(target * step / 16)) });
+        const done = step >= 13;
+        this.setData({ 'scoreOv.shown': done ? total : String(Math.round(target * step / 13)) });
         if (done) { clearInterval(this._scoreCountTimer); this._scoreCountTimer = 0; }
-      }, 40);
+      }, 50);   // 13 × 50ms ≈ 原 16 × 40ms;官方 setData ≤ 20 次/秒(audits/performance.html)
     },
     closeScoreOverlay() { clearInterval(this._scoreCountTimer); this.setData({ 'scoreOv.show': false }); },
     /** 成绩争议(X8):原生带输入框的确认框,理由必填 1–500 字;同一意图复用同一个幂等键。 */

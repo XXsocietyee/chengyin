@@ -6,6 +6,8 @@
 // 3) 字后漂浮物(原型 fx.js attachFX / weather.js):星尘的小点、圣诞的雪按重力往下落,滚动正文时被一阵往上的风带起,
 //    风约半秒散掉后继续落;末世的雪片、雨丝匀速落。全在字下面那层(.wfx),不盖字。每帧 requestAnimationFrame 写 transform。
 // 减弱动态(data-rm = 1)时三件都不做。小数写成 0.5 这种带前导 0 的形式,微信上传才编得过。
+// Skyline(data-sky = 1):WXS 移到 AppService,询问页面信息变异步(skyline/introduction.html),这里只转发 onChapterScroll;
+// 背景跟字 / 倾斜改走 worklet(utils/story-sky.js),漂浮物也改 worklet(共享时钟 + applyAnimatedStyle)。
 var clamp = function (x, a, b) { return x < a ? a : (x > b ? b : x); };
 var FX = { kind: '', P: null, W: 0, H: 0, wind: 0, lastTop: -1, last: 0, on: false, tok: 0, seed: 13, miss: 0, gx: 0, gy: 0, bTop: 0, bH: 0, hs: null, ps: null, hAt: 0 };
 // 陀螺仪:tx / ty = 逻辑层节流写来的目标(原型 TILT),gx / gy 每帧往它插 0.06(原型 fx.js tickGrav 的 GR)
@@ -211,7 +213,7 @@ function start(owner) {
 function drift(nv, ov, owner, ins) {
   var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
   FX.on = false; FX.tok += 1; FX.P = null; FX.W = 0; FX.wind = 0; FX.lastTop = -1; FX.hs = null; FX.ps = null;
-  FX.kind = ds.rm == 1 ? '' : (nv || '');
+  FX.kind = ds.rm == 1 || ds.sky == 1 ? '' : (nv || '');
   if (FX.kind) start(owner);
 }
 
@@ -235,6 +237,7 @@ function farImgs(host, ins) {
 function scroll(e, ins) {
   var host = e.instance, ds = host.getDataset() || {}, top = e.detail.scrollTop || 0;
   PF = ds.pf || '';
+  if (ds.sky == 1) { ins.callMethod('onChapterScroll', { detail: { scrollTop: top, scrollHeight: e.detail.scrollHeight } }); return; }
   if (ds.rm != 1) {
     lines(host, ins, !!ds.star && !off('lines'));
     if (!off('bgfx')) surfaces(host, ins, top);
@@ -253,6 +256,7 @@ function scroll(e, ins) {
 function tilt(nv, ov, owner, ins) {
   var ds = ins && ins.getDataset ? (ins.getDataset() || {}) : {};
   if (ds.pf) PF = ds.pf;
+  if (ds.sky == 1) return;
   var a = (nv || '').split(',');
   TL.tx = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[0] * 1 || 0, -1, 1);
   TL.ty = ds.rm == 1 || a.length < 2 ? 0 : clamp(a[1] * 1 || 0, -1, 1);

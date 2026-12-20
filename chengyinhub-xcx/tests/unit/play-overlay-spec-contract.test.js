@@ -49,9 +49,9 @@ test('游玩页弹窗与全屏说明存在,且和现行 wxml 同一套层名', (
   }
   // 手记仍复用本页弹层，不能另开 inset:0 的整屏幕布。
   assert.doesNotMatch(wxss, /\.journal\{/)
-  assert.match(wxss, /\.woo\{[\s\S]*?inset:0/)
-  assert.match(wxss, /\.voucher\{[\s\S]*?inset:0/)
-  assert.match(wxss, /\.chfull\{[\s\S]*?inset:0/)
+  assert.match(wxss, /\.woo\{[\s\S]*?top:0; right:0; bottom:0; left:0/)   // Skyline 无 inset(skyline/wxss.html 属性表),展开四边同义
+  assert.match(wxss, /\.voucher\{[\s\S]*?top:0; right:0; bottom:0; left:0/)   // Skyline 无 inset(skyline/wxss.html 属性表),展开四边同义
+  assert.match(wxss, /\.chfull\{[\s\S]*?top:0; right:0; bottom:0; left:0/)   // Skyline 无 inset(skyline/wxss.html 属性表),展开四边同义
 })
 
 test('已删的起飞过场/任务启动页/全屏暂停罩/卡堆半屏不得回潮', () => {

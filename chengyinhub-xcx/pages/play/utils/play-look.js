@@ -132,6 +132,7 @@ function methods() {
       const look = Object.assign(themeLook.normalizeLook(raw), raw ? {} : { legacy: true });
       this._look = look;
       this._lookKey = JSON.stringify(look);
+      if (this._skyReset) this._skyReset();   // Skyline:外观换了,背景层节点重建,下次量完重挂 worklet
       // lookOn:选过风格的主题,故事流才铺章节 / 主题配色的底(老主题保持纯黑故事背景)
       this.setData({ mk: motionScale(), lookPlain: look.press === 'PLAIN', lookClass: themeLook.lookClass(look), lookTransition: themeLook.resolveTransition(look), lookOn: !look.legacy, lookCity: cityBg.cityBgFor(look, 0), lookCityVideo: PF.has('bgfx') ? '' : cityBg.cityVideoFor(look), lookCityCredit: cityBg.CREDIT, lookWorld: protoWorld.handles(look), lookDepth: protoWorld.depthOf(look), lookSheet: !look.legacy && String(look.style).toUpperCase() === 'PAPER', lookGlass: !look.legacy && String(look.style).toUpperCase() === 'SURVIVAL', worldBg: '', wfxKind: PF.has('wfx') ? '' : protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather), wfxDots: protoWorld.dotsFor(protoWorld.particlesFor(look, themeLook.chapterLook(look, 0).weather)), lookStar: !look.legacy && String(look.style).toUpperCase() === 'STARDUST' && String(look.palette || '').toUpperCase() !== 'XMAS' && !this.data.reducedMotion });   // parity-20261207 lookWorld:阅读面背景走原型 World(utils/proto-world.js)   // xfer-20261207 城市街景静帧(OSS)
       paperFont.ensurePaperFont(this.data.lookClass);   // 纸本外观:载文楷(原型 games.css:812),失败回落系统楷体
@@ -205,7 +206,7 @@ function methods() {
       if (kind === ((this.data || {}).wfxKind || '')) return;
       this._wxKind = '';
       if (PF.has('wfx')) return;
-      this.setData({ wfxKind: kind, wfxDots: protoWorld.dotsFor(kind) });
+      this.setData({ wfxKind: kind, wfxDots: protoWorld.dotsFor(kind) }, () => { if (this._skyDots) this._skyDots(); });   // Skyline:漂浮物 worklet 重挂(story-sky.js)
     },
     /** 雷暴打闪:字跟着亮一下(远景画布已经整屏闪过);同一道闪只照一次。 */
     _lookLightUp(flashAt) {

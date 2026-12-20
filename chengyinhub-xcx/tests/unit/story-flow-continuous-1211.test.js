@@ -295,15 +295,15 @@ test('重进落点:目标段落落在顶栏 / 罗盘之下(contentTop + 48,至�
 
 test('WXML:前几章不带 .chfull__para / .st-line / .chh(下标对齐与入场测量只认当前章);当前章有落点;包体不超', () => {
   const wxml = read('pages/play/index.wxml')
-  const at = wxml.indexOf('<view class="chprior"')
-  const end = wxml.indexOf('<view class="chprior__cur"')
+  const at = wxml.indexOf('<view class="chprior ch-li" list-item')   // Skyline WP-A:前几章按「章名行 / 每项一行 / 章尾空档」铺成 scroll-view type="list" 的直接子节点
+  const end = wxml.indexOf('<view class="chprior__cur ch-li"')
   assert.ok(at > 0 && end > at)
   const block = wxml.slice(at, end)
   assert.doesNotMatch(block, /chfull__para|st-line|class="chh"/)
   assert.match(block, /catchtap="onDoneStopTap"/)
   assert.match(block, /lazy-load="true"/)
   assert.match(wxml, /id="chapter-cur"/)
-  assert.ok(wxml.indexOf('<view class="chfull__pad"></view><view class="chprior"') > 0, '.chfull__pad 仍是第一个子节点')
+  assert.ok(wxml.indexOf('<view class="chfull__pad"></view><block wx:for="{{chapterPrior}}"') > 0, '.chfull__pad 仍是第一个子节点')
   const wxss = read('pages/play/flow.wxss')
   assert.match(wxss, /\.chfull\.ch-cin \.chprior\{ opacity:0; \}/, '章首入场时前几章不露')
 })

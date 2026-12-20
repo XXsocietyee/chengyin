@@ -3,11 +3,12 @@
 
 /* cy-playkit-bingo · 九宫格(原型 games.css .bg / .bg__c + gameskin.css 编号角标) */
 .bg {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 15rpx;   /* ds-ok 原型 .bg gap 8px */
 }
 .bg__c {
+  width: calc(33.33% - 10rpx);
   position: relative;
   box-sizing: border-box;
   aspect-ratio: 1;

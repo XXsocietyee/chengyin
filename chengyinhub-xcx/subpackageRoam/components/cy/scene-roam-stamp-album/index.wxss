@@ -11,7 +11,8 @@
 .album-body { position: relative; min-height: 100%; box-sizing: border-box; padding-bottom: 38rpx; color: #FFFFFF; } /* ds-ok 原型 .sheet 正文,底 20px */
 .album-sub { display: block; margin: 12rpx 0 0; font-size: 25rpx; color: #8A93A0; } /* ds-ok 原型 .sub 13px / --t2 */
 
-.stkgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15rpx; margin-top: 27rpx; } /* ds-ok 原型 .stkgrid gap 8px / 上 14px */
+.stkcell { box-sizing: border-box; width: calc(33.33% - 10rpx); }
+.stkgrid { display: flex; flex-wrap: wrap; gap: 15rpx; margin-top: 27rpx; } /* ds-ok 原型 .stkgrid gap 8px / 上 14px */
 .stkcell { position: relative; aspect-ratio: 1; border-radius: 23rpx; overflow: hidden; background: #141A22; } /* ds-ok 原型 .stkcell radius 12 / #141A22 */
 .stkcell__img { width: 100%; height: 100%; display: block; }
 /* 票面底部那一行:原型压的是地名,现码压的是投票人写的那一句(≤30 字,机审过)。 */

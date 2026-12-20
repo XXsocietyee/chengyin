@@ -1,4 +1,6 @@
 {
+  "renderer": "skyline",
+  "componentFramework": "glass-easel",
   "navigationStyle": "custom",
   "navigationBarTextStyle": "white",
   "backgroundColor": "#000000",

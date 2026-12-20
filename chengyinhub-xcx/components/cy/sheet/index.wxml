@@ -50,10 +50,8 @@
     </view>
 
     <!-- 正文是弹窗内唯一滚动区:长内容在里面滚,滚到头也不会把手势传给底下的页面(整层 catchtouchmove) -->
-    <scroll-view class="sh__body" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}"><slot></slot>
-      <!-- 分页(pages>1,业主 2026-12-05「带切换的弹窗」):页面在卡片里横向切换,跟手 1:1;切到一半卡片高度就在两页高度的一半。
-           几何与弹簧在视图层(utils/wxs/fit.wxs pg*),和「高度跟内容走」共用上沿组与背景壳。宿主用 page 驱动(页签 / 按钮),
-           滑动换页后发 pagechange。命名 slot:page0 … page5。 -->
+    <scroll-view class="sh__body" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}" type="list"><slot></slot>
+      <!-- 分页(pages>1,业主 12-05):横向跟手换页,几何在 fit.wxs pg*;page 驱动,换页发 pagechange;slot page0…page5 -->
       <view class="sh__pager" wx:if="{{pages > 1}}"
             bindtouchstart="{{ft.pgStart}}" bindtouchmove="{{ft.pgMove}}" bindtouchend="{{ft.pgEnd}}" bindtouchcancel="{{ft.pgEnd}}"
             change:pgto="{{ft.pgTo}}" pgto="{{page}}" change:pgon="{{ft.pgOn}}" pgon="{{_pageOn}}"

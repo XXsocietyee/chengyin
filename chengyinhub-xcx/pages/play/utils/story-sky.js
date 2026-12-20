@@ -1,0 +1,122 @@
+'use strict';
+// Skyline 下阅读面「背景跟着字走 + 手机倾斜的景深」(Skyline 迁移 WP-A,2026-12-20)。
+// WebView 仍由 story-lines.wxs 在视图层做(bindscroll + 每帧 requestAnimationFrame + 同步 getBoundingClientRect);
+// Skyline 把 WXS 移到 AppService,询问页面信息变异步,逐帧写样式也绕一趟线程 —— 官方给的替代是 worklet:
+//   scroll-view 的 worklet:onscrollupdate 在 UI 线程写共享变量,applyAnimatedStyle 的 updater 跟着它重算 transform。
+// 文档:https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/introduction.html(WXS 询问页面信息变异步 → worklet)
+//       https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/worklet.html(shared / applyAnimatedStyle / timing)
+//       https://developers.weixin.qq.com/miniprogram/dev/component/scroll-view.html(worklet:onscrollupdate)
+//       https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/migration/(this.renderer 判断实际渲染后端)
+// 公式与 story-lines.wxs surfaces / place 相同:位移 = 跟字滚的 -o(o = scrollTop × data-k,data-loop=1 首尾相接,否则走到头停住)
+// + 手机倾斜 gx·data-tx / gy·data-ty。减弱动态、构建期关掉 bgfx 时不做(同 WXS)。
+// 字后漂浮物(WXS frame / stepDots 每帧 rAF)同理:一个匀速走的共享时钟,每颗 applyAnimatedStyle 按终速算位置(不另加关键帧)。
+const PF = require('./perf-flags.js');
+
+// 背景各层(index.wxml 里的 id):move = 带 .pw-move(跟字滚),否则只吃倾斜(.pw-tilt)
+const LAYERS = [['pw-bg', 0], ['pw-city', 1], ['pw-cityv', 1], ['pw-sheet', 1], ['pw-glass', 1]];
+const TILT_EASE_MS = 450;   // WXS 每帧往目标插 0.06(约 280ms 的指数收敛);这里用一段 ease-out 走过去
+
+function skyOn(page) {
+  return !!(page && page.renderer === 'skyline' && typeof wx !== 'undefined' && wx.worklet && typeof page.applyAnimatedStyle === 'function');
+}
+
+/** 漂浮物终速 px/s 与斜率(story-lines.wxs stepDots:星尘 10+26z、圣诞 6+10z、雪 18+60z、雨 380+520z、雷暴 620+1000z;雨 x 每下落 1 走 -0.16、雷暴 -0.5) */
+function dotSpec(kind, z) {
+  z = Number(z) || 0;
+  if (kind === 'star') return { v: 10 + z * 26, sx: 0, rot: '' };
+  if (kind === 'xmas') return { v: 6 + z * 10, sx: 0, rot: '' };
+  if (kind === 'snow') return { v: 18 + z * 60, sx: 0, rot: '' };
+  if (kind === 'rain') return { v: 380 + z * 520, sx: -0.16, rot: ' rotate(9deg)' };
+  if (kind === 'pour') return { v: 620 + z * 1000, sx: -0.5, rot: ' rotate(27deg)' };
+  return null;
+}
+/** 一颗:从初始高度 y0 匀速落,出了下沿从上沿 -16px 回来(同 WXS);雨丝按斜率横移 */
+function dotUpdater(clock, H, y0, v, sx, rot) {
+  return () => {
+    'worklet';
+    const span = H + 32;
+    const y = (((y0 + 16 + v * clock.value) % span) + span) % span - 16;
+    return { top: '0px', transform: 'translate3d(' + (sx * (y + 16)).toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(-50%,-50%)' + rot };
+  };
+}
+
+/** updater 工厂:常量在这里定住(worklet 捕获的是序列化副本),共享变量跨线程同步 */
+function layerUpdater(top, gx, gy, k, loop, span, tx, ty) {
+  return () => {
+    'worklet';
+    let o = 0;
+    if (span > 0) {
+      const d = top.value * k;
+      o = loop ? ((d % span) + span) % span : Math.min(Math.max(d, 0), span);
+    }
+    return { transform: 'translate3d(' + (gx.value * tx).toFixed(1) + 'px,' + (gy.value * ty - o).toFixed(1) + 'px,0)' };
+  };
+}
+
+const methods = {
+  /** onLoad:记下实际渲染后端(Skyline 灰度 / 低版本回退 WebView 都看 this.renderer) */
+  _skyBoot() {
+    const sky = skyOn(this);
+    this._sky = sky;
+    if (sky) this.setData({ sky: true });
+  },
+  /** worklet:onscrollupdate —— UI 线程上直接写共享变量,不回逻辑层 */
+  skyScroll(e) {
+    'worklet';
+    if (this._skyTop) this._skyTop.value = e.detail.scrollTop;
+  },
+  /** 量一次各背景层与滚动框的高度,给每层挂 applyAnimatedStyle。外观 / 章节换了、量过的高度变了才重挂。 */
+  _skyBind() {
+    if (!this._sky || this._playDisposed || this.data.reducedMotion || PF.has('bgfx') || !this.data.chapterFull) return;
+    const W = wx.worklet;
+    if (!this._skyTop) { this._skyTop = W.shared(0); this._skyGx = W.shared(0); this._skyGy = W.shared(0); this._skyBound = {}; }
+    const q = this.createSelectorQuery();
+    q.select('.chfull__scroll').boundingClientRect();
+    LAYERS.forEach(([id]) => q.select('#' + id).fields({ id: true, dataset: true, size: true }));
+    q.exec((res) => {
+      const box = res && res[0];
+      if (!box || !box.height || this._playDisposed) return;
+      LAYERS.forEach(([id, move], n) => {
+        const r = res[n + 1];
+        if (!r) { delete this._skyBound[id]; return; }
+        const ds = r.dataset || {};
+        const span = move ? Math.max(0, (r.height || 0) - box.height) : 0;
+        const k = ds.k ? Number(ds.k) : 1, loop = Number(ds.loop) === 1, tx = Number(ds.tx) || 0, ty = Number(ds.ty) || 0;
+        const key = [span, k, loop, tx, ty].join(',');
+        if (this._skyBound[id] === key) return;
+        this._skyBound[id] = key;
+        this.applyAnimatedStyle('#' + id, layerUpdater(this._skyTop, this._skyGx, this._skyGy, k, loop, span, tx, ty));
+      });
+    });
+    this._skyDots();
+  },
+  /** 字后漂浮物:wfxKind / wfxDots 换了(play-look 设完回调)或量完一次时调用。同一种天气只挂一次。 */
+  _skyDots() {
+    if (!this._sky || this._playDisposed || this.data.reducedMotion || PF.has('wfx')) return;
+    const kind = this.data.wfxKind || '', dots = this.data.wfxDots || [];
+    if (!kind || !dots.length || this._skyDotsKey === kind + ':' + dots.length) return;
+    const W = wx.worklet;
+    if (!this._skyClock) { this._skyClock = W.shared(0); this._skyClock.value = W.timing(1e6, { duration: 1e9, easing: W.Easing.linear }); }   // 秒
+    const win = (wx.getWindowInfo && wx.getWindowInfo()) || {}, H = win.windowHeight || 844;
+    this._skyDotsKey = kind + ':' + dots.length;
+    dots.forEach((d, i) => {
+      const sp = dotSpec(kind, d.z);
+      if (sp) this.applyAnimatedStyle('#wfx-' + i, dotUpdater(this._skyClock, H, (Number(d.y) || 0) / 100 * H, sp.v, sp.sx, sp.rot));
+    });
+  },
+  /** 外观换了:层节点重建,下次 _skyBind 全部重挂 */
+  _skyReset() { if (this._skyBound) this._skyBound = {}; this._skyDotsKey = ''; },
+  /** tilt.js 每次写目标 "x,y"(已按 0.1 取整)时调用;空 / 减弱动态 = 归零 */
+  _skyTilt(s) {
+    if (!this._sky || !this._skyGx) return;
+    const a = String(s || '').split(',');
+    const x = a.length < 2 ? 0 : Math.max(-1, Math.min(1, Number(a[0]) || 0));
+    const y = a.length < 2 ? 0 : Math.max(-1, Math.min(1, Number(a[1]) || 0));
+    if (this.data.reducedMotion) { this._skyGx.value = x; this._skyGy.value = y; return; }
+    const { timing, Easing } = wx.worklet;
+    this._skyGx.value = timing(x, { duration: TILT_EASE_MS, easing: Easing.out(Easing.quad) });
+    this._skyGy.value = timing(y, { duration: TILT_EASE_MS, easing: Easing.out(Easing.quad) });
+  },
+};
+
+module.exports = { methods, data: { sky: false }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater };

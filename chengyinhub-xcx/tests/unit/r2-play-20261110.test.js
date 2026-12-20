@@ -116,7 +116,7 @@ test('a1-v3-15 延伸任务:入口行带旗标与计数徽章;半屏每站一张
 test('a1-v3-16 背包:装载空格是灰方块;随身物品一行三格(原型 .bag2__grid),空格灰方块至少两行', () => {
   // 2026-12-07 cloud-bag:业主「和 HTML 一样」取代 11-10 的「一行两格」—— 原型 .bag2__grid 一行三格,空格仍是灰方块
   const css = read('pages/playkit/components/proto-bag/index.wxss')
-  assert.match(css, /\.pb-grid \{ display: grid; grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/)
+  assert.match(css, /\.pb-grid \{ display: flex; flex-wrap: wrap;/); assert.match(css, /\.pb-slot \{ box-sizing: border-box; width: calc\(33\.33% - 12\.67rpx\)/)
   assert.match(css, /\.pb-slot \{[^}]*background: rgba\(var\(--pb-grey\), \.1\)/)
   assert.match(read('pages/playkit/components/proto-bag/index.wxml'), /<view wx:for="\{\{empties\}\}" wx:key="\*this" class="pb-slot" aria-hidden="true"><\/view>/)
   assert.deepEqual(require('../../pages/playkit/components/proto-bag/index.js').slotModel([], 0), [0, 1, 2, 3, 4, 5])

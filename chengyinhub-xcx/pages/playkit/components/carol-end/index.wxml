@@ -18,7 +18,7 @@
   </view>
   <block wx:else>
     <view wx:if="{{at && pg !== 'summary'}}" class="ce-back ce-nudge" style="top:{{navTop}}px" bindtap="back" aria-role="button" aria-label="上一步" hover-class="{{reducedMotion ? 'ce-down' : 'none'}}" hover-stay-time="80"><cy-icon name="back" size="32" /></view>
-    <scroll-view scroll-y enhanced show-scrollbar="{{false}}" class="ce-track {{moving ? 'out' : ''}}" style="top:{{navTop + 44}}px" scroll-into-view="{{'ce-' + pg}}">
+    <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" class="ce-track {{moving ? 'out' : ''}}" style="top:{{navTop + 44}}px" scroll-into-view="{{'ce-' + pg}}">
       <view class="ce-in" id="ce-{{pg}}">
         <block wx:if="{{pg === 'items'}}">
           <view wx:if="{{info.endingShort}}" class="ce-badge"><text class="ce-k">{{info.endingShort}}</text><text wx:if="{{info.endingKey}}">{{info.endingKey === 'future' ? '2027 年的一盏灯' : '2026 年的一页'}}</text></view>

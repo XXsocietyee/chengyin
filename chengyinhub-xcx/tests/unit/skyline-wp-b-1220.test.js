@@ -1,0 +1,84 @@
+'use strict';
+/* Skyline WP-B(2026-12-20):共享组件 / 玩法组件按官方 Skyline 文档改写,WebView 表现不变。
+ * 文档:https://developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html(display 只有 none/flex/block、不支持属性选择器、媒体查询只支持 DarkMode)
+ *       https://developers.weixin.qq.com/miniprogram/dev/component/scroll-view.html(Skyline 需显式 type)
+ * DevTools Skyline(基础库 3.18.2)实测:grid → block 竖排;overflow-y:auto → visible 不能滚;
+ */
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '../..');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+const noComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '');
+
+const GRID_FREE = [
+  'components/cy/skeleton/index.wxss',
+  'pages/playkit/components/playkit-bingo/index.wxss',
+  'pages/playkit/components/playkit-classify/index.wxss',
+  'pages/playkit/components/playkit-diceroll/index.wxss',
+  'pages/playkit/components/playkit-mixer/index.wxss',
+  'pages/playkit/components/playkit-objectcard/index.wxss',
+  'pages/playkit/components/playkit-photocheck/index.wxss',
+  'pages/playkit/components/playkit-pricepair/index.wxss',
+  'pages/playkit/components/proto-bag/index.wxss',
+  'pages/playkit/components/proto-sheets/index.wxss',
+  'subpackageRoam/components/cy/scene-roam-stamp-album/index.wxss',
+];
+
+test('WP-B 组件不再用 display:grid(Skyline 只有 none / flex / block)', () => {
+  for (const f of GRID_FREE) assert.doesNotMatch(noComments(read(f)), /display:\s*grid|grid-(template|column|row)/, f);
+});
+
+test('等分列换成 flex 换行:一格宽 = (100% − 间距和) / 列数,留 0.01% 防取整折行', () => {
+  assert.match(read('pages/playkit/components/playkit-bingo/index.wxss'), /\.bg__c \{[^}]*width: calc\(33\.33% - 10rpx\)/);
+  assert.match(read('pages/playkit/components/playkit-mixer/index.wxss'), /\.mx__t \{[^}]*width: calc\(24\.99% - 11\.25rpx\)/);
+  assert.match(read('pages/playkit/components/proto-bag/index.wxss'), /\.pb-slot \{ box-sizing: border-box; width: calc\(33\.33% - 12\.67rpx\)/);
+});
+
+test('拍照底栏 1fr auto 1fr:两侧格各 flex:1,快门 / 提交在中间,左右缺一个也不挪位', () => {
+  const w = read('pages/playkit/components/playkit-photocheck/index.wxml');
+  assert.match(w, /<view class="pc__side">[\s\S]*?<\/view>\s*<view class="\{\{!pendingPath[\s\S]*?<view class="pc__side pc__side--r">/);
+  assert.match(read('pages/playkit/components/playkit-photocheck/index.wxss'), /\.pc__side \{ flex: 1; display: flex; \}/);
+});
+
+test('WP-B 的 scroll-view 都写了 type(Skyline 必填)', () => {
+  const files = ['components/cy/tabs/index.wxml', 'components/cy/dropdown/index.wxml', 'components/cy/map-address-search/index.wxml', 'components/cy/modal/index.wxml',
+    'components/cy/sheet/index.wxml', 'components/cy/scene-sheet/index.wxml', 'components/proto-pop/index.wxml', 'components/proto-pop/sheet/index.wxml',
+    'pages/play/components/advanced-game/index.wxml', 'pages/play/components/scene-roam-discover/index.wxml', 'pages/playkit/components/playkit-qa/index.wxml',
+    'pages/playkit/components/proto-bag/index.wxml', 'subpackageMember/components/cy/scene-roam-poi-detail/index.wxml'];
+  for (const f of files) {
+    const tags = read(f).replace(/<!--[\s\S]*?-->/g, '').match(/<scroll-view\b(?:[^>"']|"[^"]*"|'[^']*')*>/g) || [];
+    assert.ok(tags.length, f);
+    for (const t of tags) assert.match(t, /\btype="(list|custom|nested)"/, f + ' ' + t.slice(0, 60));
+  }
+});
+
+test('原来靠 overflow-y:auto 滚的弹层正文改成 scroll-view(Skyline 上 overflow 只有 hidden / visible)', () => {
+  assert.match(read('components/proto-pop/index.wxml'), /<scroll-view wx:if="\{\{body\}\}" class="pp__b" scroll-y type="list"><text>\{\{body\}\}<\/text><\/scroll-view>/);
+  assert.match(read('components/cy/scene-sheet/index.wxml'), /<scroll-view class="ss__body" scroll-y type="list"><slot><\/slot><\/scroll-view>/);
+  assert.doesNotMatch(noComments(read('components/proto-pop/index.wxss')), /\.pp__b \{[^}]*overflow/);
+});
+
+// DevTools Skyline 实测:WXS 的 requestAnimationFrame 回调不触发,getBoundingClientRect / selectAllComponents 不返回。
+// 先画「起点」再等 rAF 收尾的节点会停在起点(屏外 / 透明),所以 Skyline 上走它们自带的减动效直达分支。
+test('Skyline 标记:减动效 behavior 只在 Skyline 上 setData _sky(WebView 不多一次渲染)', () => {
+  const b = read('behaviors/reduced-motion.js');
+  assert.match(b, /data: \{ _sky: false \}/);
+  assert.match(b, /attached\(\) \{\n\s+if \(this\.renderer === 'skyline'\) this\.setData\(\{ _sky: true \}\)/);
+});
+
+test('靠 WXS 收尾、起点不可见的三处节点在 Skyline 上直接落终态', () => {
+  assert.match(read('components/proto-pop/sheet/index.wxml'), /change:cmd="\{\{mo\.sheetCmd\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky\}\}"/, '底部卡内容等 shm-in 才显形');
+  assert.match(read('components/proto-pop/index.wxml'), /change:cmd="\{\{mo\.popCmd\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky\}\}"/);
+  const pc = read('pages/playkit/components/playkit-photocheck/index.wxml');
+  assert.match(pc, /change:go="\{\{pop\.drop\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky \? 1 : 0\}\}"/, '取景卡先画在 -105% 再等 rAF 落下');
+  assert.match(pc, /change:snap="\{\{pop\.snap\}\}"[^>]*data-rm="\{\{reducedMotion \|\| _sky \? 1 : 0\}\}"/, '快门闪白先画 brightness(2.2) 再等 rAF 收');
+});
+
+test('cy-sheet:Skyline 不挂屏外进场类(否则等 1.5s 兜底才出现),打开着改 page 直接落位(等不到 _onPageSettled)', () => {
+  const s = read('components/cy/sheet/index.js');
+  assert.match(s, /_springIn: this\.renderer !== 'skyline' && \(!this\.data\.anchorSelector \|\| this\.data\.reducedMotion === true\)/);
+  assert.match(s, /if \(!this\.data\._render \|\| this\.renderer === 'skyline'\) this\.setData\(\{ _pageOn: this\._clampPage\(p\) \}\)/);
+});

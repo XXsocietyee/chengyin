@@ -224,7 +224,6 @@
   width: 100%;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   box-sizing: border-box;
   padding: 0 var(--cy-comp-sheet-body-pad-x) var(--cy-space-5);
 }

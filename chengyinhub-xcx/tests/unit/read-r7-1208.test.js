@@ -71,9 +71,10 @@ test('r7b:WXML 严格解析——整页标签逐个配对;路线块是 chapterPa
   let route = null
   walk(root, (n) => { if (/class="ch-route ch-route--flow"/.test(n.attrs)) route = n })
   assert.ok(route, '有在流里的路线块')
-  const loop = route.parent
-  assert.equal(loop.tag, 'block')
-  assert.match(loop.attrs, /wx:for="\{\{(?:chapterParas|plim\.head\(chapterParas, paraLimit\))\}\}"/)
+  const loop = route.parent   // Skyline WP-A:每项包一层 .ch-li(scroll-view type="list" 的直接子节点 / list-item),它的父节点才是循环 <block>
+  assert.match(loop.attrs, /class="ch-li" list-item/)
+  assert.equal(loop.parent.tag, 'block')
+  assert.match(loop.parent.attrs, /wx:for="\{\{(?:chapterParas|plim\.head\(chapterParas, paraLimit\))\}\}"/)
   assert.equal(loop.children.indexOf(route), 0, '循环体里路线块排第一')
   const para = loop.children[1]
   assert.equal(para.tag, 'view')

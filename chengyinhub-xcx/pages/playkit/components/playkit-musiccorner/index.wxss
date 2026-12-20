@@ -46,7 +46,7 @@
 .gk-look--paper .mc__k { letter-spacing: .24em; }
 .gk-look--survival .mc__k, .gk-look--cyber .mc__k { font-family: var(--cy-font-numeric); letter-spacing: .12em; }
 .gk-look--survival .mc__k { text-transform: uppercase; }
-.gk-look--cyber .mc__k::before { content: ""; display: inline-block; vertical-align: middle; width: 19rpx; height: 19rpx; margin-right: 12rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点,距字 6px */
+.gk-look--cyber .mc__k::before { content: ""; display: inline-flex; vertical-align: middle; width: 19rpx; height: 19rpx; margin-right: 12rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点,距字 6px */
 .gk-look--paper .mc__ic.gk-badge { border-radius: 6rpx; } /* ds-ok 原型纸本角标 3px */
 .gk-look--survival .mc__ic.gk-badge { border-radius: 12rpx; } /* ds-ok 原型末世角标 6px */
 .gk-look--cyber .mc__ic.gk-badge { border-radius: 17rpx; } /* ds-ok 原型城市角标 9px */

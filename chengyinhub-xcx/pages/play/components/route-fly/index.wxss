@@ -30,7 +30,7 @@
 .mk__c { position:absolute; left:0; bottom:0; transform-origin:0 100%; transform:translate(-50%, calc(var(--mb, 0px) * -1)); } /* ds-ok 原型 .m3__mk>* */
 .m3start { display:flex; flex-direction:column; align-items:center; gap:4px; --mb:-9px; } /* ds-ok 原型定值 */
 .m3start__i { order:2; width:18px; height:18px; border-radius:50%; background:#ffffff; box-shadow:inset 0 0 0 5px var(--glow), 0 2px 6px rgba(0,0,0,.4); } /* ds-ok 原型 .m3start i */
-.m3lab { order:1; padding:3px 8px; border-radius:9px; background:rgba(17,19,24,.82); color:#ffffff; font-weight:700; font-size:11px; line-height:1.2; letter-spacing:.06em; white-space:nowrap; } /* ds-ok 原型 .m3start span */
+.m3lab { order:1; padding:3px 8px; border-radius:9px; background:rgba(17,19,24,.82); color:#ffffff; font-weight:700; font-size:11px; line-height:1.2; letter-spacing:0.66px; white-space:nowrap; } /* ds-ok 原型 .m3start span */
 .m3--light .m3lab { background:#ffffff; color:#111111; box-shadow:0 1px 4px rgba(0,0,0,.18); } /* ds-ok 原型 .m3--light .m3start span */
 .mk--stop .mk__c { --mb:-4px; scale:var(--ps, 1); } /* ds-ok 原型 mp.html:2276-2277「站钉立在线上(底边碰到点)」margin-bottom:-4px;屏幕层上画,整圆永远在地面之上(业主 12-10「数字只显示一半」) */
 .m3pin { display:flex; align-items:center; justify-content:center; width:30px; height:30px; border-radius:50%; background:#5b616b; box-shadow:0 0 0 3px #ffffff, 0 6px 14px rgba(0,0,0,.5); color:#ffffff; font-weight:700; font-size:14px; line-height:1; } /* ds-ok 原型 mp.html:2277 30px / 3px 白圈 / 14px(!important,压过 .m3pass 与下一站的外晕) */
@@ -52,7 +52,7 @@
 .m3--light .m3__haze { background:linear-gradient(#eceae4 0, rgba(236,234,228,.85) 12%, rgba(236,234,228,0) 38%); } /* ds-ok */
 .m3__edge { position:absolute; left:0; top:0; right:0; bottom:0; z-index:1; box-shadow:inset 0 0 70px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
 .m3--light .m3__edge { box-shadow:inset 0 0 60px rgba(0,0,0,.12); } /* ds-ok 原型定值 */
-.vm__attr { position:absolute; right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:.02em; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
+.vm__attr { position:absolute; right:12px; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:2; font-weight:500; font-size:9.5px; line-height:1; letter-spacing:0.19px; color:rgba(255,255,255,.5); } /* ds-ok 原型定值 */
 .m3--light .vm__attr { color:rgba(0,0,0,.45); } /* ds-ok 原型定值 */
 .op2__black { position:absolute; left:0; top:0; right:0; bottom:0; z-index:4; background:#000000; opacity:1; pointer-events:none; transition:opacity 1.2s var(--cy-ease-standard, ease); } /* ds-ok 原型 .op2__black */
 .op2__fx { position:absolute; left:0; top:0; width:100%; height:100%; z-index:3; pointer-events:none; } /* 开场彩纸(原型 .op2__fx):黑幕(4)、路线卡(5)之下 */
@@ -76,14 +76,14 @@
 .mk--flag.next .m3lab { background:#FF3B30; color:#ffffff; } /* ds-ok */
 .m3lv { position:absolute; left:50%; top:104px; z-index:4; transform:translate(-50%, -10px); display:flex; align-items:baseline; gap:2px; padding:8px 16px; border-radius:18px; background:rgba(10,14,22,.78); color:#ffffff; font-weight:500; font-size:14px; line-height:1; opacity:0; pointer-events:none; transition:opacity .3s, transform .4s var(--cy-ease-page-rise, ease-out); }
 .m3lv.on { opacity:1; transform:translate(-50%, 0); } /* ds-ok 原型 .m3lv.on */ /* ds-ok 原型 .m3lv */
-.m3lv__b { display:inline-block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
+.m3lv__b { display:block; font-weight:800; font-size:20px; line-height:1; font-variant-numeric:tabular-nums; color:#5AB8FF; transform:scale(var(--lvb, 1)); } /* ds-ok 原型 .m3lv b */
 /* 路线卡(原型 introCard .op2__popw / .op2__pop;皮肤按外观,原型 popskin.css) */
 .op2__popw { position:absolute; left:0; top:0; right:0; bottom:0; z-index:5; transform:translateZ(1px); display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,var(--cscrim, .28)); transition:background .8s; } /* ds-ok 原型定值 */
 .op2__popw.pre { --co:0; --cy:30px; --cs:.96; --cb:8px; --cscrim:0; } /* ds-ok 原型 introCard 起点:挂上后下一拍去掉,CSS 过渡浮上 */
 .op2__popw.pre .op2__s { opacity:0; transform:translateY(12px); filter:blur(6px); } /* ds-ok 读数四格起点(gkIn) */
 .op2__pop { position:relative; width:100%; box-sizing:border-box; padding:28px 22px 22px; border-radius:32px; display:flex; flex-direction:column; opacity:var(--co, 1); transform:translateY(var(--cy, 0px)) scale(var(--cs, 1)); filter:blur(var(--cb, 0px)); box-shadow:0 40px 90px rgba(0,0,0,.4); transition:opacity .7s, transform .9s var(--cy-ease-page-rise, ease-out), filter .7s; } /* ds-ok 原型定值 */
 .op2__pop.out { opacity:0; transform:scale(.97); transition:opacity .3s, transform .3s; } /* ds-ok 原型定值 */
-.op2__k { font-weight:600; font-size:12px; line-height:1; letter-spacing:.1em; color:var(--pmute); text-align:center; } /* ds-ok 原型定值 */
+.op2__k { font-weight:600; font-size:12px; line-height:1; letter-spacing:1.2px; color:var(--pmute); text-align:center; } /* ds-ok 原型定值 */
 .op2__t { font-weight:700; font-size:28px; line-height:1.2; text-align:center; margin:10px 0 18px; color:var(--pink); } /* ds-ok 原型定值 */
 .op2__stats { display:flex; padding:14px 0; border-top:1px solid rgba(127,127,127,.18); border-bottom:1px solid rgba(127,127,127,.18); } /* ds-ok 原型定值 */
 .op2__s { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; font-weight:500; font-size:12px; line-height:1; color:var(--pmute); transition:opacity .6s, transform .6s, filter .6s; } /* ds-ok 原型定值 */
@@ -109,7 +109,7 @@
 .look-paper.pal-yellow .op2__pop { --rf-paper:url("https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/pop/pop-paper-yellow.jpg"); }
 .look-paper .op2__pop::before { content:""; position:absolute; left:0; top:0; right:0; bottom:0; z-index:-1; pointer-events:none; background-color:var(--lk-card, #EAD8B2); background-image:radial-gradient(130% 120% at 50% 45%, rgba(0,0,0,0) 62%, var(--rf-vig)), var(--rf-paper); background-size:100% 100%, 360px 360px; -webkit-mask:var(--tear, none) 0 0 / 100% 100% no-repeat; mask:var(--tear, none) 0 0 / 100% 100% no-repeat; } /* ds-ok 原型 .op2__pop::before */
 .look-paper .op2__pop::after { content:""; position:absolute; left:10px; right:10px; top:18px; bottom:-8px; z-index:-2; pointer-events:none; border-radius:12px; background:var(--rf-lift); filter:blur(16px); } /* ds-ok 原型 .op2__pop::after inset 18px 10px -8px */
-.look-paper .op2__go { border-radius:2px; background-color:var(--lk-a, #8A2B1C); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .98 0 0 0 0 .96 0 0 0 0 .92 8 0 0 0 -5.9'/%3E%3C/filter%3E%3Crect width='140' height='70' filter='url(%23f)'/%3E%3C/svg%3E"); background-size:140px 70px; color:#FBF6EC; font-family:"Songti SC","STSong","Noto Serif SC",serif; font-weight:700; letter-spacing:.24em; } /* ds-ok 原型 --lbl + psSpeck */
+.look-paper .op2__go { border-radius:2px; background-color:var(--lk-a, #8A2B1C); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .98 0 0 0 0 .96 0 0 0 0 .92 8 0 0 0 -5.9'/%3E%3C/filter%3E%3Crect width='140' height='70' filter='url(%23f)'/%3E%3C/svg%3E"); background-size:140px 70px; color:#FBF6EC; font-family:"Songti SC","STSong","Noto Serif SC",serif; font-weight:700; letter-spacing:3.84px; } /* ds-ok 原型 --lbl + psSpeck */
 .look-paper.pal-default .op2__go { color:#1C1A18; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='70'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .1 0 0 0 0 .09 8 0 0 0 -5.9'/%3E%3C/filter%3E%3Crect width='140' height='70' filter='url(%23f)'/%3E%3C/svg%3E"); } /* ds-ok */
 
 .look-survival .op2__pop { --pink:#ffffff; --pmute:rgba(255,255,255,.88); --wx:rgba(30,38,48,.62); --wxh:rgba(255,255,255,.05); color:#ffffff; border-radius:30px; background:linear-gradient(180deg, var(--wxh), rgba(255,255,255,0) 46%), var(--wx); -webkit-backdrop-filter:blur(22px) saturate(1.5); backdrop-filter:blur(22px) saturate(1.5); box-shadow:inset 1.2px 1.2px 1.5px -.6px rgba(0,214,255,.42), inset -1.2px -1.2px 1.5px -.6px rgba(255,110,70,.38), 0 28px 70px rgba(0,0,0,.34); } /* ds-ok 原型定值 */
@@ -127,7 +127,7 @@
 .look-survival.pal-white .op2__go { background:#1B1F24; color:#ffffff; } /* ds-ok */
 /* 城市:换乘卡,哑光深色卡纸 + 线路色前缘(原型 popskin.css cyber) */
 .look-cyber .op2__pop { --pink:#F4F5F7; --pmute:#A9AEB8; color:#F4F5F7; border-radius:16px; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"), linear-gradient(180deg, #1C1D22, #131418); box-shadow:inset 7px 0 0 var(--lk-a, #F3E600), 0 26px 60px rgba(0,0,0,.55); } /* ds-ok 原型定值 */
-.look-cyber .op2__go { border-radius:10px; background:var(--lk-a, #F3E600); color:#0B0C0F; letter-spacing:.04em; } /* ds-ok */
+.look-cyber .op2__go { border-radius:10px; background:var(--lk-a, #F3E600); color:#0B0C0F; letter-spacing:0.64px; } /* ds-ok */
 /* owner 12-10:头像抬到点上方 40px(原型 22px),到站时不压住 30px 的下一站红点与外圈;立杆随之加长,画在站点下面 */
 /* 章间路线卡 = 标准弹层材质(.op2__pop 的 popskin 外观皮)贴底;升起沿用原型 .rcard translateY(135% → 0) 1.1s(up 类 + 过渡)*/
 .op2__popw--leg { align-items:flex-end; padding:0 8px calc(8px + env(safe-area-inset-bottom)); } /* ds-ok 原型 .sh 左右下各 8px */
@@ -141,7 +141,7 @@
 .op2__v.lg__mb { font-size:28px; } /* ds-ok */
 .lg__ms { font-size:12px; line-height:1; color:var(--pmute); } /* ds-ok */
 .lg__st { display:flex; align-items:center; gap:6px; margin-top:16px; padding-top:14px; border-top:1px solid rgba(127,127,127,.18); font-size:13px; line-height:1.45; color:var(--pmute); } /* ds-ok 与开场卡读数行同一条分隔线 */
-.lg__pin { flex:none; width:9px; height:9px; margin:0 3px 3px; border:1.8px solid currentColor; border-radius:50% 50% 50% 0; transform:rotate(-45deg); } /* ds-ok 图钉:描边水滴(原型 ICON.pin 的轮廓),随文字色 */
+.lg__pin { flex:none; width:9px; height:9px; margin:0 3px 3px; border:1.8px solid var(--pmute); border-radius:50% 50% 50% 0; transform:rotate(-45deg); } /* ds-ok 图钉:描边水滴(原型 ICON.pin 的轮廓),随文字色(= .lg__st 的 var(--pmute);Skyline 不支持 currentColor) */
 .lg__acts { display:flex; gap:10px; margin-top:20px; } /* ds-ok */
 .op2__go.lg__go { flex:1.6; width:auto; min-width:0; } /* ds-ok */
 .op2__pop .op2__go.lg__go2 { flex:1; width:auto; min-width:0; background:rgba(127,127,127,.18); background-image:none; color:var(--pink); box-shadow:none; } /* ds-ok 次按钮:半透明中性底,不抢主按钮 */

@@ -80,8 +80,7 @@ test('pop-cam-1210:底栏 —— 左右 22px、离底 28px + 安全区、行高 
   near(decl(obar, 'left'), 22, '拍物成卡 底栏 left'); near(decl(obar, 'right'), 22, '拍物成卡 底栏 right');
   assert.strictEqual(decl(obar, 'bottom'), 'calc(env(safe-area-inset-bottom) + 54rpx)');
   [['拍照审核', pbar], ['拍物成卡', obar]].forEach(([n, b]) => {
-    assert.strictEqual(decl(b, 'display'), 'grid', n + ' 三栏');
-    assert.match(decl(b, 'grid-template-columns'), /^(minmax\(0, )?1fr\)? auto (minmax\(0, )?1fr\)?$/, n + ' 1fr auto 1fr');
+    assert.strictEqual(decl(b, 'display'), 'flex', n + ' 三栏(Skyline 无 grid:两侧格 flex:1 = 1fr auto 1fr)');
     near(decl(b, 'min-height'), 84, n + ' 行高'); near(decl(b, 'gap'), 10, n + ' 间距');
   });
   near('42rpx', 22, '左右'); near('54rpx', 28, '离底');

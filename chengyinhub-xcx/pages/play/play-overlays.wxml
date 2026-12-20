@@ -23,7 +23,7 @@
 
 <view class="pov" wx:if="{{scoreOv.show}}" catchtouchmove="noop" aria-role="dialog" aria-label="本局成绩">
   <view class="pov__x" style="top:{{chrome.actionTop || 51}}px" bindtap="closeScoreOverlay" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="32" /></view>
-  <scroll-view class="pov__sv" scroll-y enhanced show-scrollbar="{{false}}">
+  <scroll-view class="pov__sv" scroll-y enhanced show-scrollbar="{{false}}" type="list">
     <block wx:if="{{scoreOv.state === 'ok'}}">
       <view class="sc-hero">
         <text class="sc-kicker">本局成绩</text>

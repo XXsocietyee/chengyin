@@ -4,7 +4,7 @@
   <view class="lk-pop-mask" bindtap="closeKitStart" hover-class="none" aria-role="button" aria-label="关闭"></view>
   <view class="lk-pop ks" change:cmd="{{lkmo.popCmd}}" cmd="{{lkMo.cmd}}" data-ms="{{lkMo.ms || 1}}" data-rm="{{reducedMotion}}">
     <view class="ks__h" aria-role="text" aria-label="{{kitStart.station}}{{kitStart.chapter ? ' · ' + kitStart.chapter : ''}}"><view class="ks__hk"><text class="ks__t lk-title">{{kitStart.station || '玩法'}}</text><text class="ks__c lk-dim" wx:if="{{kitStart.chapter}}">{{kitStart.chapter}}</text></view><view class="ks__x" bindtap="closeKitStart" aria-role="button" aria-label="关闭" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close" size="31" /></view></view>
-    <scroll-view class="ks__b" scroll-y enhanced show-scrollbar="{{false}}">
+    <scroll-view type="list" class="ks__b" scroll-y enhanced show-scrollbar="{{false}}">
       <!-- 封面:站点配图兜底链(站点图 → 章节图 → 路线封面,pages/play/utils/station-image.js);固定高度 + 占位底色,图到了再淡入;一张都没有才放插图 -->
       <view wx:if="{{kitStart.cover}}" class="ks__cov"><image class="ks__cov-img {{kitStart.coverIn ? 'is-in' : ''}} {{reducedMotion ? 'is-still' : ''}}" src="{{img.one(kitStart.cover)}}" mode="aspectFill" bindload="onKitCoverLoad" binderror="onKitCoverError" /></view>
       <view wx:else class="ks__cov ks__cov--illus"><cy-illus name="clue" size="200" reduced-motion="{{reducedMotion}}" /></view>
@@ -24,6 +24,6 @@
 <view class="lk-popwrap lk-popwrap--branch" wx:if="{{playKit.show && playKit.pop}}" catchtouchmove="noop" aria-role="dialog" aria-label="{{playKit.kit.title || '岔路'}}">
   <view class="lk-pop-mask bp__mask" bindtap="closePlayKit" hover-class="none" aria-role="button" aria-label="先不选，回到故事"></view>
   <view class="bp">
-    <view class="bp__b chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" aria-label="{{playKit.kit.title || '岔路'}}"><cy-playkit kit="{{playKit.kit}}" show="{{true}}" inline="{{true}}" bind:kitaction="onPlayKitAction" /></view><!-- 1.06 iPhone 走查:终点「就这样」只抛 verdicttap,弹窗里没人接 —— 与故事流 kitblk 同一出口:玩完点卡内任意处回故事 -->
+    <scroll-view type="list" scroll-y enhanced show-scrollbar="{{false}}" class="bp__b chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" aria-label="{{playKit.kit.title || '岔路'}}"><cy-playkit kit="{{playKit.kit}}" show="{{true}}" inline="{{true}}" bind:kitaction="onPlayKitAction" /></scroll-view><!-- 1.06 iPhone 走查:终点「就这样」只抛 verdicttap,弹窗里没人接 —— 与故事流 kitblk 同一出口:玩完点卡内任意处回故事 -->
   </view>
 </view>

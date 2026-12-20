@@ -32,6 +32,7 @@ const methods = {
       if (now - this._tiltAt < TILT_MS || s === this.data.tilt) return
       this._tiltAt = now
       this.setData({ tilt: s })
+      if (this._skyTilt) this._skyTilt(s)   // Skyline:WXS 不插值,目标交给 worklet 共享变量(story-sky.js)
     }
     wx.onDeviceMotionChange(this._tiltCb)
     wx.startDeviceMotionListening({ interval: 'ui', fail: () => this._tiltStop() })
@@ -43,6 +44,7 @@ const methods = {
     this._tiltCb = null
     this._tiltRaw = null
     if (this.data.tilt && this.data.tilt !== '0.0,0.0' && !this._playDisposed) this.setData({ tilt: '' })
+    if (this._skyTilt) this._skyTilt('')
   },
 }
 

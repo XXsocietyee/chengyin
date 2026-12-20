@@ -70,7 +70,7 @@ test('★变色就点的信号色照原型 .rx:等待红 #8E2B26、变色绿 #34
 test('九宫格照原型:三列编号格,点亮 = 卡面高亮色并微微放大', () => {
   const s = wxss('playkit-bingo')
   const w = fs.readFileSync(path.join(DIR, 'playkit-bingo/index.wxml'), 'utf8')
-  assert.ok(/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(s), '三列')
+  assert.ok(/\.bg \{[^}]*display: flex;[^}]*flex-wrap: wrap;/.test(s) && /\.bg__c \{[^}]*width: calc\(33\.33% - 10rpx\)/.test(s), '三列(Skyline 无 grid:flex 换行,一格 = (100% - 2 × 15rpx) / 3)')
   assert.ok(/\.bg__c\.on \{[^}]*background: var\(--gk-hi\);[^}]*transform: scale\(1\.03\)/.test(s), '点亮是高亮色 + 放大')
   assert.match(w, /class="bg__n"[^>]*>\{\{item\.n\}\}</, '每格左上角有编号')
 })

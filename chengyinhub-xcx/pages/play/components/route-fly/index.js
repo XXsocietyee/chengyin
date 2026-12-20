@@ -211,7 +211,8 @@ Component({
     },
     play() {
       this._stop();
-      if (this.data.reducedMotion) { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
+      // Skyline:this.animate 只在 WebView 有效(官方 view/animation.html),逐帧 setData 退路过重 → 与减弱动效同样落终帧出卡;有开场视频时 attached 已先播视频
+      if (this.data.reducedMotion || this.renderer === 'skyline') { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
         if (this._begun) return; this._begun = true;

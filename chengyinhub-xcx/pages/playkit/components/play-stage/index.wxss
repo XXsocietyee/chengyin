@@ -186,7 +186,7 @@
 .st__head-k { display: flex; align-items: baseline; gap: var(--cy-space-2); min-width: 0; }
 .st__head-k .gk-badge { align-self: center; } /* 2026-12-07 种类角标(style/gameskin.wxss)与站名同一行 */
 .st__head-s, .st__head-c, .st__head-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st__head-s { flex: none; max-width: 100%; font-size: var(--cy-type-caption); font-weight: 700; color: var(--ink); letter-spacing: .02em; }
+.st__head-s { flex: none; max-width: 100%; font-size: var(--cy-type-caption); font-weight: 700; color: var(--ink); letter-spacing: calc(var(--cy-type-caption) * 0.02); }
 .st__head-c { flex: 1; min-width: 0; font-size: var(--cy-type-caption); color: var(--sub); }
 .st__head-l { margin-top: 4rpx; font-size: var(--cy-type-label); line-height: 1.35; color: var(--sub);
   font-family: var(--cy-story-font, 'CyStoryHand', -apple-system, "PingFang SC", "Noto Sans SC", sans-serif); } /* ds-ok 主题选了宋 / 楷 / 黑读 --cy-story-font(index.wxss story-font--*),否则手写 CyStoryHand,与故事流 .cy-story-hand 同字 */

@@ -3,7 +3,7 @@
 <!-- proto/pop-r7b:提示是原型 hints.js hintPop() —— pop({k:'提示', t:站名, extra:.hl, acts:[回去答题]}),同一张按外观换皮的 proto-pop;
      行就是原型 .hl__row 圆角卡(标题 + 右侧扣分 / 已解锁,下一条带付费钮),充能球、分数、两个文字链在下面。处理函数与行数据一字未改。 -->
 <proto-pop show="{{helpPanel.show}}" look="{{lookClass}}" kicker="提示" title="{{helpPanel.title || ''}}" acts="{{[{ text: '回去答题', value: 1 }]}}" reduced-motion="{{reducedMotion}}" bind:action="closeHelpPanel" bind:close="closeHelpPanel">
-  <scroll-view class="hl__scroll" scroll-y enhanced show-scrollbar="{{false}}"><view class="hl">
+  <scroll-view class="hl__scroll" scroll-y enhanced show-scrollbar="{{false}}" type="list"><view class="hl">
     <view wx:for="{{helpPanel.rows}}" wx:key="level" class="hl__row {{item.state === 'review' ? 'is-open' : ((item.state === 'free' || item.state === 'cost') ? 'is-next' : 'is-off')}}"
           data-level="{{item.level}}" bindtap="tapHelpRow" aria-role="button" aria-label="{{item.label}}，{{item.pending ? '结果待确认' : item.action}}" hover-class="hl__row--on" hover-stay-time="80">
       <view class="hl__h"><text class="hl__hb">{{item.label}}</text><text class="hl__hs" wx:if="{{helpPanel.busyLevel !== item.level && helpPanel.doneLevel !== item.level}}">{{item.pending ? '继续核对' : (item.state === 'review' ? '已解锁' : (item.state === 'cost' ? '−' + item.action : item.action))}}</text><view wx:else class="hl__mm cy-mm cy-mm--{{helpPanel.busyLevel === item.level ? 'busy' : 'done'}}" aria-hidden="true"><view class="cy-mm__spin"></view><view class="cy-mm__check"></view></view></view>
