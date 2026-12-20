@@ -117,6 +117,9 @@ function mmss(sec) {
   return Math.floor(t / 60) + ':' + (s < 10 ? '0' + s : String(s));
 }
 
+/** 当前输入:打过字取 _typed(换站清空),否则 data.typed,w 时可退回已提交那句。写回 typed 的值都等于它,三者一致 */
+const typedNow = (vm, w) => (vm._typed != null ? vm._typed : vm.data.typed || (w && vm._submittedText) || '');
+
 Component({
   behaviors: [reducedMotionBehavior, gkAnswer],
   properties: {
@@ -305,7 +308,7 @@ Component({
         if (this.data.submitted) this.setData({ submitted: false });
         return;
       }
-      const kept = String(this.data.typed || this._submittedText || '');
+      const kept = String(typedNow(this, true));
       this.setData({ submitted: false, typed: kept, typeWrong: true, selectAll: kept.length, ctaDisabled: !kept.trim(), fbHead: HEAD_NO, feedback: qaFeedback(this.data.feedbackText || (this.data.authoredOutcome === 'FAIL' ? '' : RETRY_TEXT)) });
       if (this.data.poolOn) this._paintQaPool();   // 字符池:已放的字不清,按钮按「填满没有」重新亮
     },
@@ -339,7 +342,7 @@ Component({
         this._paintQaPool();
         return;
       }
-      const hasText = !!String(this.data.typed || '').trim();
+      const hasText = !!String(typedNow(this)).trim();
       this.setData({ submitted: false, ctaDisabled: !hasText, ctaLabel: hasText ? '重试' : '提交' });
     },
     'show, options, mode, multi, passed, finished, judge, lastOptionId, lastOptionIds, feedbackText, feedbackImages, sessionId, nodeId': function (show, options, mode, multi, passed, finished) {
@@ -371,7 +374,7 @@ Component({
       const identity = JSON.stringify([String(this.data.sessionId || ''), String(this.data.nodeId || '')]);
       const fresh = this._qaIdentity !== identity || this._qaVisible !== !!show;
       this._qaIdentity = identity;
-      if (fresh) this._submittedText = '';
+      if (fresh) { this._submittedText = ''; this._typed = null; }
       if (fresh && this.data.shotPath) this.setData({ shotPath: '' });
       if (fresh) this._markSig = null;   // 换站 / 重进:下一张列表只记底,不弹回、不震
       if (fresh) { this._strikeKey = strikeKey(this.data.sessionId, this.data.nodeId); this._strikes = loadStrikes(this._strikeKey); this._ruleOpen = -1; this._ruleClosed = -1; this._ruleHot = 0; this._lastHotRule = 0; }
@@ -408,8 +411,8 @@ Component({
         picGrid: mode === 'pick' && opts.some(o => !!o.img),
         /* P-10:打字题答错时服务端常不带反馈文案,原来整块反馈不渲染 = 玩家看不出判过了。
            没有文案就写一句固定的「不对」,输入框描红,下一次输入即清。 */
-        typed: passed ? (this.data.acceptedInput || (!fresh && (this._submittedText || this.data.typed)) || '')
-          : ((!fresh && (this.data.typed || this._submittedText)) || ''), feedback: qaFeedback((passed || finished)
+        typed: passed ? (this.data.acceptedInput || (!fresh && (this._submittedText || typedNow(this))) || '')
+          : ((!fresh && typedNow(this, true)) || ''), feedback: qaFeedback((passed || finished)
           ? (this.data.feedbackText || '') : (this.data.attempts > 0
           ? (this.data.feedbackText || (mode === 'type' && this.data.authoredOutcome !== 'FAIL' ? RETRY_TEXT : '')) : '')),
         typeWrong: mode === 'type' && !passed && !finished && this.data.attempts > 0,
@@ -421,7 +424,7 @@ Component({
         triesCap: this.data.judge === false || finished ? 0 : cappedTries(this.data.maxTries, opts.length),
         ctaLabel: passed ? '继续' : (confirmPick ? '确认' : (mode === 'shot' ? '拍一张' : '提交')),
         // 多选一进来一个都没勾,按钮就得是灰的 —— 亮着一颗按不动的按钮比灰着更糟
-        ctaDisabled: !passed && (finished || (mode === 'type' && !String(this.data.typed || '').trim() && !(!fresh && this._submittedText))
+        ctaDisabled: !passed && (finished || (mode === 'type' && !String(typedNow(this, !fresh)).trim())
           || ((isMultiPick || confirmPick) && !opts.some((o) => o.state === 'is-on'))),   // 重建保留了本地选中就别把「确认」灰掉
       });
       this._syncQaPool(fresh);
@@ -438,7 +441,7 @@ Component({
     _wonAnswer() {
       if (this.data.mode !== 'type') return '';
       const cells = (this.data.poolOn && this.data.poolCells) || [];
-      return String(this.data.acceptedInput || this.data.typed || cells.map((c) => c.ch || '').join('') || '').trim();
+      return String(this.data.acceptedInput || typedNow(this) || cells.map((c) => c.ch || '').join('') || '').trim();
     },
     /** 原型 .opt.popback:先缩到 .95(无过渡),下一拍带回弹曲线回到 1 */
     _popRow(i) {
@@ -603,11 +606,11 @@ Component({
     },
 
     /* 真机 1219 P0(红米 Note 13 Pro+,爷爷的画 st7):每个按键都 setData 回写 value,安卓上输入框随之重渲染、键盘收起,
-       拼音组合态也被打断。输入值只记在 data 里不回推视图(原生框自己持有),只有按钮亮灭 / 描红 / 判错那句变了才 setData。 */
+       拼音组合态也被打断。输入值只记在 _typed 不回推视图(原生框自己持有),只有按钮亮灭 / 描红 / 判错那句变了才 setData。 */
     onInput(e) {
       if (this.data.passed || this.data.finished || this.data.submitted) return;
       const typed = String(e.detail.value || '');
-      this.data.typed = typed;
+      this._typed = typed;
       const off = !typed.trim();
       const dropFb = !!this.data.feedback && !this.data.fbGone;   // 判错那句留到玩家再动手
       // P-10:下一次输入即清掉描红。只有按钮亮灭 / 描红 / 判错那句真要变时才 setData,平时按键不碰视图
@@ -746,11 +749,12 @@ Component({
         this.triggerEvent('submit', { mode: 'type', input });
         return;
       }
-      if (!String(this.data.typed || '').trim()) return;
-      this._submittedText = this.data.typed;
+      const text = typedNow(this);
+      if (!String(text).trim()) return;
+      this._submittedText = text;
       if (typeof wx !== 'undefined' && typeof wx.hideKeyboard === 'function') wx.hideKeyboard({ fail() {} });   // 收起键盘,判定那句不被盖住
       this.setData({ submitted: true, ctaDisabled: true });
-      this.triggerEvent('submit', { mode: 'type', input: this.data.typed });
+      this.triggerEvent('submit', { mode: 'type', input: text });
     },
     /** 底栏「从相册选」:与快门同一条提交链,只是选图来源不同 */
     onShotAlbum() {
@@ -828,7 +832,7 @@ Component({
       const answerIndex = this._answerIndex();
       const reveal = this.data.judge !== false && pick && this.data.reveal && (multi ? d.answerIds != null : answerIndex >= 0);
       const revealNow = (exhausted || this.data.finished || this.data.passed) && reveal;
-      const kept = this.data.mode === 'type' ? String(this.data.typed || '') : '';
+      const kept = this.data.mode === 'type' ? String(typedNow(this)) : '';
       // 字段写死成字面量,不拼 patch:动态 setData 门禁核不出写了哪些顶层字段
       this.setData({
         // F02 答错保留输入并全选:玩家直接改,不用重打
