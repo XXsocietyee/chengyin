@@ -104,7 +104,7 @@
   font-size: var(--cy-type-display);
   font-weight: 900;
   line-height: 1.25;
-  letter-spacing: -.01em;
+  letter-spacing: calc(var(--cy-type-display) * -.01);
   transition: transform .5s cubic-bezier(.2, 1.2, .3, 1), opacity .5s cubic-bezier(.2, 1.2, .3, 1);   /* 原型 d3-pop */
 }
 .cf--land .cf__big { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */

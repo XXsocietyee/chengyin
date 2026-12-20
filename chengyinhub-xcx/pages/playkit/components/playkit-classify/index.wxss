@@ -13,7 +13,6 @@
 }
 .cf__card.is-back { transform: translateY(-20rpx) scale(.92); opacity: .5; }
 .cf__card.is-back2 { transform: translateY(-40rpx) scale(.84); opacity: .25; }
-.cf__card-n { font-family: var(--cy-font-numeric); font-size: var(--cy-type-body); font-style: italic; font-weight: 800; color: var(--gk-mute); }
 .cf__card-t { font-size: var(--cy-type-section-title); }
 .cf__bins { display: flex; }
 .cf__bin {
@@ -35,7 +34,6 @@
   font-size: var(--cy-type-caption);
 }
    /* ds-ok 成功色软底,与 --ok 同源 */
-.cf__foot { margin-top: var(--cy-space-3); font-size: var(--cy-type-caption); }
 .cf__fb {
   font-size: var(--cy-type-body); }
 .cf__fb.is-ok { background: rgba(18, 160, 111, .16); color: var(--cy-color-status-success); }   /* ds-ok 同上 */
@@ -46,10 +44,10 @@
  * 后面两张不画(原型一次只亮一张,换下一张时从 .92 弹进来);分类箱按个数等分一行、间距 8px,
  * 每个内距 16/6/12、圆角 16px、墨色 8% 底,名字 14px/600,下面一行计数 12px。放进去的小标签留在箱里(点一下拿回来)。 */
 .cf { color: var(--gk-ink); }
-.cf__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
+.cf__prompt { font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
 .cf__stack { height: auto; margin-top: 12rpx; margin-bottom: 35rpx; display: flex; justify-content: center; align-items: center; } /* ds-ok 原型 6px / 18px */
 /* 1219 R6 BUG-10:一张一行、下一张两行时分类箱跟着跳 ~20px(手指正要点下去)。牌堆按两行字的卡高留位,卡在里面居中,分类箱不再动 */
-.cf__stack { font-size: var(--cy-type-section-title); min-height: calc(62rpx + 2.8em); }
+.cf__stack { font-size: var(--cy-type-section-title); min-height: calc(62rpx + var(--cy-type-section-title) * 2.8); }
 .cf__card-t { line-height: 1.4; }
 .cf__card { position: relative; left: auto; top: auto; width: auto; max-width: 90%; height: auto; margin-left: 0; align-self: center; padding: 31rpx 42rpx; border-radius: 35rpx; background: var(--gk-hi); color: var(--gk-on); box-shadow: 0 27rpx 58rpx rgba(0, 0, 0, .18); display: block; text-align: center; transform: none; opacity: 1; transition: transform .45s cubic-bezier(.3, 1.4, .5, 1), opacity .45s cubic-bezier(.3, 1.4, .5, 1); } /* ds-ok 原型 .cls__item 最宽 90% / 圆角 18px;dropIn .45s */
 .cf__card.is-pre { transform: translateY(-46rpx) scale(.9); opacity: 0; transition: none; } /* ds-ok 原型 dropIn 起点 -24px / .9 */
@@ -63,7 +61,6 @@
 .cf__chips { justify-content: center; }
 .cf__chip { border-radius: var(--gk-tr); background: rgba(var(--gk-ink-rgb, 242,242,240), .14); color: var(--gk-ink); } /* 小标签圆角跟箱子走 --gk-tr */
 .cf__chip.is-right { background: var(--gk-yes); }
-.cf__foot { color: var(--gk-mute); text-align: center; }
 .cf__fb { margin-top: 31rpx; padding: 0 15rpx; border-radius: 0; background: transparent; font-weight: 500; line-height: 1.6; text-align: center; color: var(--gk-ink); } /* ds-ok 原型 .gres */
 .cf__fb.is-ok, .cf__fb.is-no { background: transparent; color: var(--gk-ink); }
 .cf__fb, .cf__fb-m { transition: opacity .45s; }

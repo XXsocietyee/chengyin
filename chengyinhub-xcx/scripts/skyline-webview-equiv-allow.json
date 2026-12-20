@@ -1,1 +1,304 @@
-[]
+[
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac__q",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-ballshake/index.wxss",
+    "selector": ".bl__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-ballshake/index.wxss",
+    "selector": ".bl__t",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-sheet-title) * -.005):本规则 font-size 就是 var(--cy-type-sheet-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__title",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__sh",
+    "decl": "letter-spacing: .16em",
+    "to": "letter-spacing: calc(var(--cy-type-caption) * .16)",
+    "reason": "em → calc(var(--cy-type-caption) * .16):本规则 font-size 就是 var(--cy-type-caption)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-blindtaste/index.wxss",
+    "selector": ".bt__title",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-branch/index.wxss",
+    "selector": ".br__gn",
+    "decl": "letter-spacing: .06em",
+    "to": "letter-spacing: calc(var(--cy-type-body) * .06)",
+    "reason": "em → calc(var(--cy-type-body) * .06):本规则 font-size 就是 var(--cy-type-body)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__prompt",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__stack",
+    "decl": "min-height: calc(62rpx + 2.8em)",
+    "to": "min-height: calc(62rpx + var(--cy-type-section-title) * 2.8)",
+    "reason": "em → var(--cy-type-section-title) * 2.8(同上:本规则 font-size = var(--cy-type-section-title)),计算值相同"
+  },
+  {
+    "file": "pages/playkit/components/playkit-coinflip/index.wxss",
+    "selector": ".cf__big",
+    "decl": "letter-spacing: -.01em",
+    "to": "letter-spacing: calc(var(--cy-type-display) * -.01)",
+    "reason": "em → calc(var(--cy-type-display) * -.01):本规则 font-size 就是 var(--cy-type-display)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-countdown/index.wxss",
+    "selector": ".oc__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-countdown/index.wxss",
+    "selector": ".oc__t",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-sheet-title) * -.005):本规则 font-size 就是 var(--cy-type-sheet-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".dzi__lab",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".d20__kick",
+    "decl": "letter-spacing: .06em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .06)",
+    "reason": "em → calc(var(--cy-type-label) * .06):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diyname/index.wxss",
+    "selector": ".dn__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-estimate/index.wxss",
+    "selector": ".est__v",
+    "decl": "letter-spacing: -.03em",
+    "to": "letter-spacing: calc(var(--cy-play-display-xl) * -.03)",
+    "reason": "em → calc(var(--cy-play-display-xl) * -.03):本规则 font-size 就是 var(--cy-play-display-xl)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__in",
+    "decl": "letter-spacing: .3em",
+    "to": "letter-spacing: calc(var(--cy-type-card-title) * .3)",
+    "reason": "em → calc(var(--cy-type-card-title) * .3):本规则 font-size 就是 var(--cy-type-card-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__k",
+    "decl": "letter-spacing: .04em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+    "reason": "em → calc(var(--cy-type-label) * .04):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__kick",
+    "decl": "letter-spacing: .06em",
+    "to": "letter-spacing: calc(var(--cy-type-label) * .06)",
+    "reason": "em → calc(var(--cy-type-label) * .06):本规则 font-size 就是 var(--cy-type-label)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__prompt",
+    "decl": "letter-spacing: -.005em",
+    "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+    "reason": "em → calc(var(--cy-type-section-title) * -.005):本规则 font-size 就是 var(--cy-type-section-title)(同文件 / gk-kit / play-surface 与同元素其它 class 均不改 font-size),计算值逐字相同;Skyline 文档 em ×"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "margin-top: var(--cy-space-2)",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "font-weight: 700",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "color: var(--gk-mute)",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__wrong",
+    "decl": "text-align: center",
+    "reason": "死规则:class「bt__wrong」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "display: flex",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "align-items: baseline",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "justify-content: space-between",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-barter/index.wxss",
+    "selector": ".bt__meta",
+    "decl": "gap: 12rpx",
+    "reason": "死规则:class「bt__meta」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-family: var(--cy-font-numeric)",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-style: italic",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "font-weight: 800",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__card-n",
+    "decl": "color: var(--gk-mute)",
+    "reason": "死规则:class「cf__card-n」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "color: var(--gk-mute)",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__foot",
+    "decl": "text-align: center",
+    "reason": "死规则:class「cf__foot」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "font-weight: 700",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "line-height: 1.4",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm__won-a",
+    "decl": "text-align: left",
+    "reason": "死规则:class「hm__won-a」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__verdict--big",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__verdict--big",
+    "decl": "font-size: var(--cy-type-sheet-title)",
+    "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc__verdict--big",
+    "decl": "font-weight: 900",
+    "reason": "死规则:class「jc__verdict--big」在本玩法 wxml / js / wxs 与全仓页面代码里都不存在(grep 核过),选择器匹配不到任何节点,删除不改 WebView;抵消 em 等价改写的体积"
+  }
+]

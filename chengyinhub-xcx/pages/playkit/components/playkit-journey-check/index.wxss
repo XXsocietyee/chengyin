@@ -13,7 +13,7 @@
    .g-col 自带的 24rpx 行距会在每两块之间再加一截,整张卡比原型高出 100rpx 上下。归零,间距只认下面各条 margin */
 .jc { gap: 0; }
 /* 卡里的眉标(原型 .gk__k「D20 三档难度」12.5px/600/.04em mute,靠左;右边让出 62rpx 的种类角标)。只有内嵌那份画 */
-.jc__k { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+.jc__k { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04); color: var(--gk-mute, var(--sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
 /* 结算后收起来的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
 .jc__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流),这一列是 flex 不合并,所以这里不再加 */
 /* 卡里:内容在流里、不再自己滚(卡跟着故事流滚);收起后结果区不留 118px 的底 */
@@ -33,7 +33,7 @@
 .pk--reduced.jc--card::after { display: none; }
 
 /* 原型 .d3-kick 600 13px/1.4 .06em mute */
-.jc__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: .06em; color: var(--gk-mute, var(--sub)); }
+.jc__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: calc(var(--cy-type-label) * .06); color: var(--gk-mute, var(--sub)); }
 
 /* 三档(原型 .d3-tiers / .d3-tier + gameskin):亮着的一档 = 强调色底 + 底色字;回执来了之后其余两档淡下去 */
 .jc__tiers { width: 100%; margin-top: 19rpx; display: flex; justify-content: center; gap: 15rpx; }   /* ds-ok 原型 margin-top 10px / gap 8px */
@@ -156,7 +156,6 @@
   font-weight: 700;
   line-height: 1.3;
 }
-.jc__verdict--big { margin-top: var(--cy-space-4); font-size: var(--cy-type-sheet-title); font-weight: 900; }
 .jc__verdict--ok { color: var(--cy-color-status-success); }
 .jc__verdict--no { color: var(--cy-color-status-danger); }
 .jc__hint { margin-top: 12rpx; font-size: var(--cy-type-label); line-height: 1.5; color: var(--gk-mute, var(--sub)); }   /* ds-ok 原型 .d3-hint 13px,margin-top 6px */

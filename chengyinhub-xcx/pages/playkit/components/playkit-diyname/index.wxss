@@ -23,7 +23,7 @@
 .dn__k {
   min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx;   /* ds-ok 原型 .gk__k 16 / 44 / 10px */
   display: flex; align-items: center;
-  font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em;
+  font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04);
   color: var(--gk-mute);
 }
 .dn__top { display: flex; align-items: center; gap: 23rpx; }

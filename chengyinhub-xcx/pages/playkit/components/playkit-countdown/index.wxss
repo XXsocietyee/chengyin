@@ -28,7 +28,7 @@
   font-size: var(--cy-type-label);
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;                  /* 原型 .5px @12.5px */
+  letter-spacing: calc(var(--cy-type-label) * .04);                  /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--sub));
   margin-bottom: 19rpx;                   /* ds-ok 原型 10px */
 }
@@ -37,7 +37,7 @@
   font-size: var(--cy-type-sheet-title); /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;
+  letter-spacing: calc(var(--cy-type-sheet-title) * -.005);
   color: var(--gk-ink, var(--ink));
   margin-bottom: auto;
   padding: 0 58rpx 35rpx 0;               /* ds-ok 原型 0 30px 18px 0 */
