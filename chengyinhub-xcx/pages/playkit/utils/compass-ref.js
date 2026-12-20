@@ -9,6 +9,8 @@ const states = typeof WeakMap === 'function' ? new WeakMap() : null;
 let fallback = null;
 
 function stateOf(w) {
+  // 计数挂在 wx 对象上:pages/play 与 pages/playkit 各有一份本文件(分包之间不能同步 require,scripts/shared-copies.json),两份读写同一个计数
+  try { if (w && typeof w === 'object') { if (!w.__cyCompassRef) w.__cyCompassRef = { n: 0, on: false, wait: null, gen: 0 }; if (w.__cyCompassRef) return w.__cyCompassRef; } } catch (e) { /* wx 不可写:退回本份的表 */ }
   if (!states) return fallback || (fallback = { n: 0, on: false, wait: null, gen: 0 });
   let s = states.get(w);
   if (!s) { s = { n: 0, on: false, wait: null, gen: 0 }; states.set(w, s); }
