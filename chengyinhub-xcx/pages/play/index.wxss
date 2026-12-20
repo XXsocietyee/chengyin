@@ -2295,6 +2295,9 @@ page { background: var(--cy-color-bg-page); }
    有外观的主题开场 = 「出发前」:不铺封面,外观底色 / 纸纹,文字从上方 269rpx 起排;主按钮取外观主色 */
 .st-intro--brief{ background-color:var(--lk-bg, #0A0A0A); background-image:var(--lk-tex, none); padding:0 54rpx calc(env(safe-area-inset-bottom) + 77rpx); } /* ds-ok 回落原型定值 */
 .st-intro--brief .st-intro__body{ justify-content:flex-start; padding-top:269rpx; }
+/* z25 旧物罢工:出发前页铺城市 / 主题照片时,浅色照片上白字读不清 → 文字块所在的上半屏压一层渐暗;白底外观(深色字)不压 */
+.st-intro--city::before{ content:""; position:absolute; left:0; top:0; right:0; height:62%; background:linear-gradient(180deg, rgba(0,0,0,.58), rgba(0,0,0,.36) 55%, rgba(0,0,0,0)); pointer-events:none; } /* ds-ok 照片遮罩定值 */
+.look-palette--white .st-intro--city::before{ display:none; }
 .st-intro--brief .st-intro__k{ font-size:23rpx; font-weight:600; letter-spacing:.22em; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__t{ margin-top:27rpx; font-size:88rpx; font-weight:400; line-height:1.12; letter-spacing:.01em; font-family:var(--lk-fd, inherit); color:var(--lk-ink, #FFFFFF); } /* ds-ok 原型定值 */
 .st-intro--brief .st-intro__t{ text-wrap: balance; } /* AUDIT-SYSTEM:原型 world.css:94 .brief__t */

@@ -97,3 +97,12 @@ test('z25 (e) 开场飞越终帧至少铺满整屏:横向短路线的底图比�
   const ov2 = RF.timeline(tall, { W, H }).ov;
   assert.ok(ov2.s >= Math.max(W / tall.W, H / tall.H));
 });
+
+test('z25 (f) 出发前页铺照片时上半屏压渐暗(白字可读),白底外观不压', () => {
+  const wxml = read('pages/play/index.wxml');
+  assert.match(wxml, /\{\{storyIntro\.brief && lookCity \? ' st-intro--city' : ''\}\}" style="\{\{storyIntro\.sky\}\}\{\{storyIntro\.brief && lookCity \? 'background-image:url\(/);
+  const wxss = read('pages/play/index.wxss');
+  assert.match(wxss, /\.st-intro--city::before\{ content:""; position:absolute; left:0; top:0; right:0; height:62%; background:linear-gradient\(180deg, rgba\(0,0,0,\.58\)/);
+  assert.match(wxss, /\.look-palette--white \.st-intro--city::before\{ display:none; \}/);
+  assert.match(wxss, /\.st-intro__body, \.st-intro__go\{ position:relative; \}/, '文字块在遮罩上面');
+});
