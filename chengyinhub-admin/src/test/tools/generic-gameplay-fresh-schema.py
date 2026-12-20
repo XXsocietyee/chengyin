@@ -32,6 +32,12 @@ def plan_file(path, migration=False, data_only=False):
     if error:
         raise ValueError('Invalid SQL: ' + error)
     parts = split_statements(text)
+    # D90 statements 4–7 are one prepared production data backfill. Keep both
+    # later prepared DDL blocks, but never execute the backfill on fresh fixtures.
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    template_backfill = migration and path == ROOT / 'chengyinhub-admin/sql/migration_20261112_template_market_status.sql'
+    if template_backfill and digest != 'e9f1d2824bda50d70661549056fabbb91fc72ff4866d75f0f6a1a9ceb839dbda':
+        raise ValueError('Template status migration changed; review fixture policy')
     # Include quoted DDL used by SET/PREPARE and MySQL executable comments.
     persistent = any(re.search(r'''(?is)(?:^\s*(?:/\*!\d+\s*)?|['"])\s*(?:CREATE\s+(?!TEMPORARY\b)|ALTER\s+|DROP\s+(?!TEMPORARY\b)|RENAME\s+)''', executable_statement(s)) for s in parts)
     if data_only and persistent:
@@ -40,7 +46,8 @@ def plan_file(path, migration=False, data_only=False):
     for index, statement in enumerate(parts, 1):
         assertion = statement_assertion(statement)  # Unknown metadata fails closed.
         sql = scratch_schema_sql(executable_statement(statement).strip())
-        reason = ('runner assertion requires production readback' if migration and assertion else
+        reason = ('D90 prepared backfill; fixture uses base_seed' if template_backfill and 4 <= index <= 7 else
+                  'runner assertion requires production readback' if migration and assertion else
                   'data-only migration; fixture uses base_seed' if migration and (data_only or not persistent) else
                   'migration backfill/cleanup/seed; fixture uses base_seed' if migration and
                   re.match(r'(?i)\s*(?:INSERT|REPLACE|UPDATE|DELETE|TRUNCATE)\b', sql) else None)
@@ -60,7 +67,7 @@ def plan_file(path, migration=False, data_only=False):
             applied.append(sql)
     return {'path': str(path.relative_to(ROOT)), 'apply': applied, 'skipped': skipped,
             'assertions': assertions,
-            'sourceSha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+            'sourceSha256': digest,
             'transaction': bool(re.search(r'(?im)^\s*--\s*runner:\s*requires=transaction\s*$', text))}
 
 

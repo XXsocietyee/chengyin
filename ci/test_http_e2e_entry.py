@@ -1001,6 +1001,19 @@ class HttpReceiptTest(unittest.TestCase):
             with self.assertRaises(ValueError):summarize(paths,'b'*40)
 
 
+    def test_fresh_template_market_replays_both_ddl_blocks_without_prepared_data_cleanup(self):
+        spec = importlib.util.spec_from_file_location('template_schema', TOOLS / 'generic-gameplay-fresh-schema.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        path = module.ROOT / "chengyinhub-admin/sql/migration_20261112_template_market_status.sql"
+        plan = module.plan_file(path, migration=True)
+        self.assertEqual([4, 5, 6, 7, 8, 17], [s['statement'] for s in plan['skipped']])
+        self.assertEqual(2, plan['apply'].count('EXECUTE template_state_stmt'))
+        ddl = ' '.join(plan['apply'])
+        self.assertIn('DROP COLUMN publish_status', ddl)
+        self.assertIn('MODIFY COLUMN status', ddl)
+        self.assertNotIn('UPDATE cms_template_library', ddl)
+
     def test_existing_baseline_quartz_tables_and_foreign_keys_are_not_replayed(self):
         spec = importlib.util.spec_from_file_location('quartz_schema', TOOLS / 'generic-gameplay-fresh-schema.py')
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
