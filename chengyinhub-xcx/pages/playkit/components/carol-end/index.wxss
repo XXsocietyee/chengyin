@@ -13,7 +13,7 @@
 .ce-gift { display: flex; align-items: center; gap: 18rpx; background: var(--xe-w07); padding: 36rpx; margin-top: 64rpx; box-sizing: border-box; border-radius: var(--xe-r14); width: 100%; font-size: var(--xe-f16); }
 .ce-gift__st { margin-left: auto; color: var(--xe-gold); font-size: var(--xe-f14); }
 .ce-gold, .ce-ticket { width: 100%; height: 100%; background: var(--xe-black); display: flex; justify-content: center; align-items: center; }
-.ce-gold { color: var(--xe-white); font-size: var(--ce-f34); font-weight: 600; letter-spacing: .15em; }
+.ce-gold { color: var(--xe-white); font-size: var(--ce-f34); font-weight: 600; letter-spacing: calc(var(--ce-f34) * 0.15); }
 .ce-merry { opacity: 0; transition: opacity 1.2s ease; }
 .ce-merry.on { opacity: 1; }
 .ce.is-rm .ce-merry { transition: none; }
@@ -22,7 +22,7 @@
 .ce-stub__shade { display: flex; align-items: center; flex-direction: column; justify-content: flex-end; background: linear-gradient(transparent 38%,var(--xe-black)); padding: 48rpx 28rpx; text-align: center; box-sizing: border-box; }
 .ce-stub__shade .ce-p { margin-top: 16rpx; }
 .ce-star { position: absolute; top: 52rpx; right: 64rpx; color: var(--xe-black); font-size: var(--xe-f26); }
-.ce-stamp { align-self: flex-end; transform: rotate(-9deg); color: var(--xe-gold); font-size: var(--xe-f14); padding: 8rpx 16rpx; letter-spacing: .15em; border: 2rpx solid; border-radius: var(--ce-r4); margin-bottom: 64rpx; }
+.ce-stamp { align-self: flex-end; transform: rotate(-9deg); color: var(--xe-gold); font-size: var(--xe-f14); padding: 8rpx 16rpx; letter-spacing: calc(var(--xe-f14) * 0.15); border: 2rpx solid; border-radius: var(--ce-r4); margin-bottom: 64rpx; }
 .ce-ticket.on .ce-stub { transform: none; opacity: 1; }
 .ce-ticket .ce-foot { left: 144rpx; right: 144rpx; }
 .ce-in { display: flex; flex-direction: column; align-items: center; padding: 28rpx 54rpx 56rpx; box-sizing: border-box; text-align: center; }
@@ -30,19 +30,20 @@
 .ce-h { display: block; font-size: var(--xe-f22); line-height: 62rpx; font-weight: 600; }
 .ce-p { display: block; margin-top: 42rpx; font-size: var(--xe-f14); line-height: 46rpx; color: var(--xe-w86); }
 /* 第 1 页:六格 + 读数 */
-.ce-grid { width: 100%; margin-top: 46rpx; display: grid; grid-template-columns: repeat(3, 1fr); gap: 31rpx 19rpx; }
+.ce-grid { width: 100%; margin-top: 46rpx; display: flex; flex-wrap: wrap; gap: 31rpx 19rpx; } /* Skyline 只支持 display none/flex/block:原 grid 等分列 → flex 换行 + 每格定宽(同列数、同间距),WebView 看起来一样 */
+.ce-grid .ce-c { flex: none; width: calc((100% - 38rpx) / 3); box-sizing: border-box; }
 .ce-c { min-height: 88rpx; display: flex; flex-direction: column; align-items: center; min-width: 0; opacity: 0; transform: translateY(19rpx); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); }
 .ce-c.on { opacity: 1; transform: none; }
 .ce-t { width: 100%; aspect-ratio: 1; border-radius: var(--xe-r14); background: var(--xe-w07); display: flex; align-items: center; justify-content: center; overflow: visible; }
 .ce-tw { margin: -15rpx; }
-.ce-n { margin-top: 15rpx; font-size: var(--xp-f12); font-weight: 500; line-height: 1.3; letter-spacing: .04em; color: var(--xe-w60); white-space: nowrap; }
+.ce-n { margin-top: 15rpx; font-size: var(--xp-f12); font-weight: 500; line-height: 1.3; letter-spacing: calc(var(--xp-f12) * 0.04); color: var(--xe-w60); white-space: nowrap; }
 .ce-c.is-got .ce-n { color: var(--xe-gold); }
 .ce-stats { width: 100%; margin-top: 42rpx; padding: 27rpx 0 23rpx; display: flex; border-radius: var(--xe-r14); background: var(--xe-w07); }
 .ce-s { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
 .ce-s__n { font-family: var(--xe-serif); font-size: var(--ce-f34); font-weight: 300; line-height: 1; color: var(--xe-white); font-variant-numeric: tabular-nums; }
 .ce-s__of { font-size: var(--xp-f18); color: var(--xe-w60); }
 .ce-s__k { font-size: var(--xe-f10); font-weight: 500; letter-spacing: 6rpx; color: var(--xe-gold80); }
-.ce-end { margin-top: 27rpx; font-size: var(--ce-f13); color: var(--xe-w60); letter-spacing: .04em; }
+.ce-end { margin-top: 27rpx; font-size: var(--ce-f13); color: var(--xe-w60); letter-spacing: calc(var(--ce-f13) * 0.04); }
 /* 第 2 页:照片方阵(照片卡同一套格子) */
 .ce-ph { width: 100%; margin-top: 46rpx; display: flex; flex-direction: column; gap: 8rpx; }
 .ce-ph__r { display: flex; gap: 8rpx; height: 208rpx; }
@@ -90,9 +91,10 @@
 .ce-x__logo { flex: none; width: 123rpx; height: 62rpx; }
 .ce-x__t { flex: 1; font-size: var(--xp-f18); font-weight: 700; letter-spacing: 6rpx; }
 .ce-x__n { flex: none; font-size: var(--xp-f15); font-weight: 700; font-variant-numeric: tabular-nums; }
-.ce-x__grid { margin-top: 23rpx; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8rpx; }
+.ce-x__grid { margin-top: 23rpx; display: flex; flex-wrap: wrap; gap: 8rpx; } /* Skyline 只支持 display none/flex/block:原 grid 等分列 → flex 换行 + 每格定宽(同列数、同间距),WebView 看起来一样 */
+.ce-x__grid .ce-x__c { flex: none; width: calc((100% - 16rpx) / 3); min-width: 0; box-sizing: border-box; }
 .ce-x__grid--trees { display: flex; flex-wrap: wrap; justify-content: center; }
-.ce-x__c--tree { width: 176rpx; }
+.ce-x__grid .ce-x__c--tree { width: 176rpx; }
 .ce-x__i.is-dim { opacity: .22; filter: grayscale(1); }
 .ce-x__c { height: 169rpx; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: var(--xp-r3); background: #0B0F21; opacity: 0; transform: scale(.92); transition: opacity var(--cy-motion-slow), transform var(--cy-motion-spring-bouncy) var(--cy-ease-spring); } /* ds-ok 同原型分享格底色 */
 .ce-x__c.on { opacity: 1; transform: none; }

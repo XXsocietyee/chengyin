@@ -47,7 +47,7 @@
 .sheet.sheet--game .sheet-cover { position: absolute; left: 0; top: 0; right: 0; bottom: 0; height: auto; }
 .sheet--game .sheet-cover image { object-fit: cover; }
 .sheet.sheet--game .cover-fade { height: 100%; background: linear-gradient(180deg, rgba(0,0,0,.3), transparent 30%, transparent 55%, rgba(0,0,0,.35)); } /* ds-ok 原型 .place--v2 .photo::after */
-.sheet.sheet--game .cover-tag { top: calc(var(--sheet-top, 0px) + 112rpx); bottom: auto; left: 40rpx; height: 56rpx; padding: 0 24rpx; display: inline-flex; align-items: center; gap: 12rpx; border: 0; border-radius: var(--lk-rb, var(--cy-radius-pill)); clip-path: var(--lk-cut); background: var(--lk-ink, #FFFFFF); color: var(--lk-bg, #000000); font-family: var(--lk-fm); font-weight: 700; letter-spacing: .04em; } /* ds-ok 回落玩家黑白 */
+.sheet.sheet--game .cover-tag { top: calc(var(--sheet-top, 0px) + 112rpx); bottom: auto; left: 40rpx; height: 56rpx; padding: 0 24rpx; display: inline-flex; align-items: center; gap: 12rpx; border: 0; border-radius: var(--lk-rb, var(--cy-radius-pill)); clip-path: var(--lk-cut); background: var(--lk-ink, #FFFFFF); color: var(--lk-bg, #000000); font-family: var(--lk-fm); font-weight: 700; letter-spacing: calc(var(--cy-type-label) * 0.04); } /* ds-ok 回落玩家黑白 */
 .sheet.sheet--game .cover-open { top: calc(var(--sheet-top, 0px) + 200rpx); bottom: auto; right: 40rpx; left: auto; } /* 营业态在胶囊下方右侧(左侧是返回钮) */
 .sheet.sheet--game .cover-photos { bottom: auto; top: calc(var(--sheet-top, 0px) + 112rpx); }
 .sheet.sheet--game .cover-stamp { bottom: auto; top: calc(var(--sheet-top, 0px) + 184rpx); right: 40rpx; }
@@ -63,7 +63,7 @@
 .sheet-dist { display: flex; gap: 36rpx; margin: 24rpx 0 8rpx; }
 .sheet.sheet--game .sheet-dist { padding-right: 148rpx; } /* 让开右侧的圆形完成章(92rpx + 右边距 40rpx + 间隙),不压「距离」 */
 .sheet-dist__n { display: block; font-size: 44rpx; font-weight: 700; color: var(--lk-ink, #FFFFFF); } /* ds-ok 回落白 */
-.sheet-dist__k { display: block; margin-top: 2rpx; font-size: 22rpx; letter-spacing: .1em; color: var(--lk-mute, #8A93A0); } /* ds-ok 回落原值 */
+.sheet-dist__k { display: block; margin-top: 2rpx; font-size: 22rpx; letter-spacing: 2.2rpx; color: var(--lk-mute, #8A93A0); } /* ds-ok 回落原值 */
 .sheet-kit { display: flex; align-items: center; gap: 24rpx; margin: 16rpx 0 24rpx; padding: 20rpx; transition: transform var(--cy-motion-press) ease; }
 .sheet-kit--press { transform: scale(.98); }
 .look--stardust .sheet-kit { background: rgba(255,255,255,.08); } /* ds-ok 原型 .glass-panel .kitc */
@@ -95,7 +95,7 @@
 .xd__img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; background: var(--cy-color-play-surface-subtle); }
 .xd__no { font-size: 56rpx; font-weight: 800; font-family: var(--lk-fm); color: var(--lk-ink); } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
 .xd__b { flex: 1; min-height: 0; padding: 24rpx 28rpx 0; display: flex; flex-direction: column; gap: 8rpx; }
-.xd__k { font-size: var(--cy-type-caption); letter-spacing: .22em; font-family: var(--lk-fm); color: var(--lk-mute); }
+.xd__k { font-size: var(--cy-type-caption); letter-spacing: calc(var(--cy-type-caption) * 0.22); font-family: var(--lk-fm); color: var(--lk-mute); }
 .xd__t { font-size: var(--cy-type-section-title); line-height: 1.3; font-weight: 600; font-family: var(--lk-fd); letter-spacing: var(--lk-ls); color: var(--lk-ink); }
 .xd__p { font-size: 26rpx; line-height: 1.6; color: var(--lk-dim); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; } /* ds-ok: 上线波次原型逐值(装饰 / 品牌色块) */
 .xd__i { display: flex; gap: 28rpx; margin-top: auto; font-size: var(--cy-type-label); font-family: var(--lk-fm); color: var(--lk-mute); }
@@ -149,11 +149,11 @@
 .look--stardust.look-palette--xmas .lk-popwrap--branch, .look--stardust.look-palette--xmas .lk-popwrap--branch .bp__b { --gk-pop-card: #0C1430; } /* ds-ok 原型 stardust·xmas --gk-pop */
 .look--paper .lk-popwrap--branch .bp__b, .look--survival .lk-popwrap--branch .bp__b { --gk-pop-card: var(--gk-card); } /* 1219 R6 BUG-13:岔路卡底取玩法卡底 --gk-card(各色板都不透明、与 --gk-ink 成对)。以前取 --lk-pop:纸本·乌金笺是深灰 #302C28,字却是玩法墨色深棕,看不见 */
 .bp { position: relative; width: 100%; max-height: 80%; margin: auto; display: flex; flex-direction: column; }
-.bp__b { flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; box-sizing: border-box; }
+.bp__b { flex: 1; min-height: 0; overflow: hidden; box-sizing: border-box; } /* Skyline:滚动只能用 scroll-view(play-stage.wxml 已换成 scroll-view type="list"),不支持 overflow-x/y 单独设置 */
+.bp__b::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 /* 弹层里不要故事流 .chfull__kit 的上下留白(那 ~75px 底距 + 判定圈左右外扩 12rpx 撑出的横向滚动条,就是卡下面那道细线);
    左右留 12rpx 给判定圈(.gk-ring inset -12rpx)不被裁,再用负外距把卡宽还回去 */
 .lk-popwrap--branch .bp__b.chfull__kit { margin: -12rpx; padding: 12rpx; }
-.bp__b::-webkit-scrollbar { display: none; width: 0; height: 0; background: transparent; }
 /* 岔路弹窗里的分支玩法读外观变量(.chfull__kit 在 index.wxss 里给的是章节配色,这里要压过它) */
 .lk-popwrap--branch .bp__b.chfull__kit { --pk-embed-bg: var(--lk-pop); --pk-embed-ink: var(--lk-ink); --pk-embed-sub: var(--lk-mute); --pk-embed-soft: rgba(var(--lk-ink-rgb), .1); --pk-embed-accent: var(--lk-a); --pk-embed-ok: var(--lk-ok); }
 

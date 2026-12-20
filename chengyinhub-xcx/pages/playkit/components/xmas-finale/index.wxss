@@ -24,7 +24,7 @@
 .xcc__p.on { opacity: 1; transform: none; }
 .xbau__t { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; margin-top: 35rpx; text-align: center; color: var(--xm-paper); opacity: 0; transform: translateY(19rpx); transition: opacity calc(2 * var(--cy-motion-slow)), transform calc(2 * var(--cy-motion-slow)); }
 .xbau__t.on { opacity: 1; transform: none; }
-.xbau__tb { font-size: var(--xm-f21); font-weight: 700; line-height: 1.25; letter-spacing: .04em; }
+.xbau__tb { font-size: var(--xm-f21); font-weight: 700; line-height: 1.25; letter-spacing: calc(var(--xm-f21) * 0.04); }
 .xbau__ts { margin-top: 15rpx; font-size: var(--xm-f14); font-weight: 500; line-height: 1.5; color: var(--xm-paper85); }
 .xbau__snow { position: absolute; left: 0; top: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .xbau__garland { position: absolute; left: 23rpx; right: 23rpx; top: calc(24% - 96rpx); z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 8rpx; }
@@ -90,10 +90,10 @@
 .xsh__g { flex: none; width: 69rpx; height: 10rpx; margin: 15rpx auto 0; border-radius: var(--xm-r3); background: var(--xm-white); opacity: .18; }
 .xsh__b { padding: 31rpx 42rpx calc(58rpx + env(safe-area-inset-bottom)); }
 .xsh__top { position: relative; display: flex; align-items: center; justify-content: space-between; height: 58rpx; margin-bottom: 15rpx; }
-.xsh__k { font-size: var(--xm-f12); font-weight: 600; line-height: 1; letter-spacing: .16em; color: var(--xm-sh-k); }
+.xsh__k { font-size: var(--xm-f12); font-weight: 600; line-height: 1; letter-spacing: calc(var(--xm-f12) * 0.16); color: var(--xm-sh-k); }
 .xsh__x { position: absolute; right: -15rpx; top: -15rpx; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
 .xsh__xc { width: 58rpx; height: 58rpx; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--xm-sh-x); color: var(--xm-white); }
-.xsh__h { display: block; margin-bottom: 15rpx; font-size: var(--xm-f21); font-weight: 600; line-height: 1.38; letter-spacing: .01em; }
+.xsh__h { display: block; margin-bottom: 15rpx; font-size: var(--xm-f21); font-weight: 600; line-height: 1.38; letter-spacing: calc(var(--xm-f21) * 0.01); }
 .xdone__list { max-height: 52vh; }
 .xdone__card { display: flex; align-items: center; gap: 27rpx; padding: 27rpx 0; }
 .xdone__n { flex: none; width: 65rpx; height: 65rpx; line-height: 65rpx; border-radius: var(--xm-r11); text-align: center; background: var(--xm-sh-i); color: var(--xm-white); font-size: var(--xm-f13); font-weight: 600; }
@@ -110,10 +110,10 @@
 /* 业主 12-14:挂球页换成收尾页同一套(炭黑底、香槟金、字母间距的小标);开场卡(Figma)仍在深蓝上 */
 .xbau, .xbau__pg--2 { background: var(--xe-bg); }
 .xbau__tk { margin-bottom: 19rpx; font-size: var(--xe-f10); font-weight: 500; line-height: 1; letter-spacing: 6rpx; color: var(--xe-gold80); }
-.xbau__tb { color: var(--xe-white); font-weight: 600; letter-spacing: .02em; }
+.xbau__tb { color: var(--xe-white); font-weight: 600; letter-spacing: calc(var(--xm-f21) * 0.02); }
 .xbau__ts { color: var(--xe-w60); }
 .xbau__ball { box-shadow: 0 0 0 6rpx var(--xe-gold), 0 19rpx 38rpx var(--xm-sh50); }
-.xbau__cap { color: var(--xe-gold); font-weight: 500; letter-spacing: .04em; }
+.xbau__cap { color: var(--xe-gold); font-weight: 500; letter-spacing: calc(var(--xm-f13) * 0.04); }
 .xbau__go { background: var(--xe-gold); color: var(--xe-bg); font-weight: 600; }
 /* 结局徽章:两个结局各一枚(灯 / 页),压在年份下面 */
 .xe-badge { display: flex; align-items: center; gap: 23rpx; margin: 8rpx 0 35rpx; padding: 19rpx 35rpx 19rpx 19rpx; border-radius: var(--xe-r26); background: var(--xe-w07); }
