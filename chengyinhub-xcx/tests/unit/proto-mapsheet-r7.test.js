@@ -40,15 +40,15 @@ test('烘图没到、路线算得出:照原型画嵌入地图(不是无图卡),�
 }))
 
 test('卡里「全程」收卡后交给页面开全程大地图', () => {
-  const wxml = read('pages/play/components/map-popup/index.wxml')
+  const wxml = read('pages/playkit/components/map-popup/index.wxml')
   assert.match(wxml, /<text class="mapv__lab mapv__all" wx:if="\{\{info\.full\}\}" catchtap="onFull"/)
   assert.match(read('pages/play/index.wxml'), /bind:close="closeMapPopup" bind:full="openMapFull" \/>/)
   let def = null
   const saved = global.Component
   global.Component = (d) => { def = d }
   try {
-    delete require.cache[require.resolve('../../pages/play/components/map-popup/index.js')]
-    require('../../pages/play/components/map-popup/index.js')
+    delete require.cache[require.resolve('../../pages/playkit/components/map-popup/index.js')]
+    require('../../pages/playkit/components/map-popup/index.js')
   } finally { global.Component = saved }
   const ev = []
   const c = Object.assign({ data: Object.assign({}, def.data, { reducedMotion: true }), setData(o) { Object.assign(this.data, o) }, triggerEvent(n) { ev.push(n) } }, def.methods)

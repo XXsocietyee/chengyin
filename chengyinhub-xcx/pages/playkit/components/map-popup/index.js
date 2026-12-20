@@ -1,7 +1,16 @@
 // 导航弹层(原型 web/src/world/core.js mapPopup,parity2 2026-12-07):点左上雷达打开。
 //   导航 · 第 N 站 / 转向箭头 + 「x 米后左转 · 进入 某路」/ 平面路线图(点一下在「跟随」与「全段」间切换)/ 剩余米数 + 约几分钟 /
-//   「导航去这里」(wx.openLocation,节点坐标已是 GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(utils/flat-map.js 画成图片)。
-const FM = require('../../utils/flat-map.js');
+//   「导航去这里」(wx.openLocation,节点坐标已是 GCJ-02)+「好的」。底图 = 开场飞越同一张烘图(playkit/utils/flat-map.js 画成图片)。
+// perf 第三轮:整个弹层搬进 playkit 分包(页面 componentPlaceholder 占位);route-fly.js 在 pages/play,由页面 _flyRF() 递来
+const flatMapOf = require('../../utils/flat-map.js');
+let FMc = null;
+function flatMap(comp) {
+  if (FMc) return Promise.resolve(FMc);
+  let owner = null;
+  try { owner = comp.selectOwnerComponent ? comp.selectOwnerComponent() : null; } catch (e) { owner = null; }
+  const RF = owner && typeof owner._flyRF === 'function' ? owner._flyRF() : null;
+  return RF ? Promise.resolve(FMc = flatMapOf(RF)) : Promise.reject(new Error('no route-fly'));
+}
 const { haptic } = require('../../../../utils/motion.js');
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
 const { motionScale } = require('../../../../utils/motion-scale.js');
@@ -11,21 +20,14 @@ const { lookKind, rough } = require('../../../../components/proto-pop/deckle.js'
 const OUT_MS = 380;   /* 原型 sheet.close:.out 后 380ms 移除 */
 
 const MW = 342; const MH = 440;
-const IMGS = {};
 /** 图上屏幕点 → 百分比(图片按卡宽缩放,342×440 只是画布尺寸) */
 const pct = (p) => (p ? { x: +(p.x / MW * 100).toFixed(2), y: +(p.y / MH * 100).toFixed(2) } : null);
-/** 底图要离屏画布自己 createImage 出来的对象(setData 传不了 Image) */
-function loadImg(src, cb) {
-  if (!src || !wx.createOffscreenCanvas) { cb(null); return; }
-  const rec = IMGS[src];
-  if (rec) { if (rec.ready) cb(rec.img); else rec.wait.push(cb); return; }
-  try {
-    const cv = wx.createOffscreenCanvas({ type: '2d', width: 1, height: 1 }); const img = cv.createImage();
-    const r = IMGS[src] = { img, ready: false, wait: [cb], cv };
-    img.onload = () => { r.ready = true; r.wait.forEach((f) => f(img)); r.wait = []; };
-    img.onerror = () => { r.wait.forEach((f) => f(null)); r.wait = []; delete IMGS[src]; };
-    img.src = src;
-  } catch (e) { cb(null); }
+/** 底图向页面 _flatImage 要(只解一份、离页释放;code-perf P0-4c) */
+function loadImg(comp, src, cb) {
+  if (!src) { cb(null); return; }
+  let owner = null;
+  try { owner = comp.selectOwnerComponent ? comp.selectOwnerComponent() : null; } catch (e) { owner = null; }
+  if (owner && typeof owner._flatImage === 'function') owner._flatImage(cb); else cb(null);
 }
 Component({
   behaviors: [reducedMotionBehavior, pressOriginBehavior],
@@ -64,12 +66,22 @@ Component({
         left: m > 0 ? m + ' 米' : '', eta: (m > 0 ? '约 ' + Math.max(1, st.min || 1) + ' 分钟 · ' : '') + (st.name || ''),
       });
     },
-    _paint() { loadImg(this.data.info.imgSrc, (img) => { try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); },
+    _paint() { flatMap(this).then((FM) => { this._FM = FM; loadImg(this, this.data.info.imgSrc, (img) => { try { this._draw(img); } catch (e) { this._err = String(e && e.message || e); } }); }, (e) => { this._err = String(e && e.message || e); }); },
     _draw(img) {
-      const v = this.data.info; const L = v.layout; const st = v.stop || {};
+      const v = this.data.info; const L = v.layout; const st = v.stop || {}; const FM = this._FM;
       const r = FM.popupView(L, v.si, v.p, this.data.follow, MW, MH, String(st.name || '').slice(0, 12));
       const g = r.g; const k = Math.max(0, Math.min(1, v.p || 0)); const m = Math.max(0, Math.round((st.m || 0) * (1 - k)));
+      if (!v.fix) r.o.player = null;
       const url = FM.render(MW, MH, 2, (ctx) => FM.draw(ctx, MW, MH, L, img, v.kind, r.view, r.o));
+      // KNOWN 9:没有定位不写米数
+      if (!v.fix || m <= 0) {
+        this.setData({
+          map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
+          arr: 's', turn: '前往下一站', sub: st.name || '', left: '',
+          eta: (st.m > 0 ? '约 ' + Math.max(1, st.min || 1) + ' 分钟 · ' : '') + (st.name || ''),
+        });
+        return;
+      }
       this.setData({
         map: url, pulse: pct(FM.pinScreen(L, MW, MH, r.view, v.si + 1)), title: '导航 · 第 ' + (st.num || v.si + 1) + ' 站',
         arr: g.turn === '左转' ? 'l' : g.turn === '右转' ? 'r' : g.turn === '到达' ? 'end' : 's',

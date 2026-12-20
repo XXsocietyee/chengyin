@@ -16,6 +16,7 @@
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js')
 const { bearing, meters } = require('./play-topbar.js')
 const { buildPlayRoute } = require('../../../utils/play-ui-contract.js')
+const PF = require('./perf-flags.js')   // hud 构建期开关
 // 慢放钩子 getApp().globalData.motionScale(MOTION-POP 车道;线上恒为 1)
 const msc = () => { let s = 1; try { s = Number(getApp().globalData.motionScale) } catch (e) {} return s > 0 && s <= 50 ? s : 1 }
 
@@ -263,6 +264,7 @@ function methods() {
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
+      if (PF.has('hud') && this.data.chapterFull) return   // 读的时候不刷罗盘 / 距离读数
       const next = compassView(this._loc, this.data.nextNode, 0)
       const cur = this.data.flowCompass || {}
       if (next.text !== cur.text || next.state !== cur.state || next.needle !== cur.needle) this.setData({ flowCompass: next })
@@ -298,7 +300,9 @@ function methods() {
       this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true }).exec((res) => {
         const box = res && res[0]
         if (!box || !this.data.chapterFull || !box.node || typeof box.node.scrollTo !== 'function') return
-        box.node.scrollTo({ top: box.scrollTop + flowStep(box.width), animated: !this.data.reducedMotion })
+        // KNOWN 13:回到 0 时从 _storyTop 接着带
+        const from = box.scrollTop < 1 && this._storyTop > 0 ? this._storyTop : box.scrollTop
+        box.node.scrollTo({ top: from + flowStep(box.width), animated: !this.data.reducedMotion })
       })
     },
     /** 从票夹播完 opening-v2.mp4 进游玩页:首屏拿到首章混音立刻从 10.1 秒接播,覆盖出发前 / 路线飞越 / 章节门整段,不再等到进正文才起播导致中间断流。 */

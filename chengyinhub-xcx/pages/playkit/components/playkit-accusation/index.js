@@ -16,8 +16,9 @@ const { FRESH_MS, openCmd, closeCmd } = require('../../../../components/proto-po
 const CF_OUT_MS = 360;   // 原型 moregames.js popup() close:liquidClose + 360ms 后移除
 const FLIP_MS = 480;    // = --cy-motion-flip(MOTION.md §2.1);减少动态效果时 10ms
 const OK_AFTER_MS = 1100;   // 原型 end(true):setTimeout(() => api.ok(…), rm() ? 0 : 1100)
-/* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张) */
-const PIN_SLOTS = [[40, 36, -4], [260, 120, 3], [460, 32, -2], [110, 136, 4], [340, 48, -3], [520, 130, 2]];
+/* 便签在板上的位置与倾斜(原型三张:左上 / 中下 / 右上;再多的循环错开,最多画 6 张)。
+   真机 1219(K7):左边距按板宽的百分比(右侧槽 ≤ 62%,便签最宽 34%),原来按固定 rpx,第 3 / 6 张在 375px 卡里被切掉右半 */
+const PIN_SLOTS = [[6, 36, -4], [40, 120, 3], [62, 32, -2], [17, 136, 4], [50, 48, -3], [60, 130, 2]];
 const MAX_PINS = 6;
 
 function withInitials(suspects) {

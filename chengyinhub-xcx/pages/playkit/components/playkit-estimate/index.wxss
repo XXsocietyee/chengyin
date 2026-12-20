@@ -54,12 +54,6 @@
   background: var(--gk-hi);
 }
 .est__thumb::before { left: -10rpx; top: -10rpx; right: -10rpx; bottom: -10rpx; opacity: .28; }   /* 原型 0 0 0 5px color-mix(--gk-hi 28%) */
-.est__native {
-  position: absolute;
-  left: 0; right: 0; top: 0; bottom: 0;
-  margin: 0;
-  opacity: 0;
-}
 .es__reveal { color: var(--gk-mute); }
 
 /* 判定记号(原型 .gmark--d:点阵里显出的 56px 勾 / 叉,外距 4px 0 10px)+ 按压回弹(原型 spring.js LIQ_PRESS:

@@ -9,7 +9,7 @@ const path = require('path');
 const ROOT = path.join(__dirname, '../..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const RF = require('../../pages/play/utils/route-fly.js');
-const FM = require('../../pages/play/utils/flat-map.js');
+const FM = require('../../pages/playkit/utils/flat-map.js')(RF);   // perf 第二轮:挪到 playkit 分包,工厂接 route-fly
 const WXML = read('pages/play/components/route-fly/index.wxml');
 const CSS = read('pages/play/components/route-fly/index.wxss');
 const rule = (css, sel) => (css.split('\n').find((l) => l.startsWith(sel + ' {')) || '');
@@ -70,7 +70,7 @@ test('O8 / O11 / L5 每帧按相机把起点、各站、终点、「我」投到
   const tl = fly._tl;
   for (const t of [tl.rideEnd - 1500, tl.rideEnd + 200, tl.T_END]) {
     fly.seek(t);
-    const v = varsOf(fly.data.vars); const f = tl.frameAt(t); const pts = LAYOUT.stopPts;
+    const v = varsOf(fly.data.mvars); const f = tl.frameAt(t); const pts = LAYOUT.stopPts;   // code-perf P0-1:标记变量只写在 .mks 上
     const chk = (q, k) => { const s = RF.project(f.cam, q, 390, 844, 0.6); assert.equal(v['--x' + k], s ? s.x.toFixed(1) + 'px' : '-999px', k); assert.equal(v['--y' + k], s ? s.y.toFixed(1) + 'px' : '-999px', k); };
     pts.slice(1, -1).forEach((q, i) => chk(q, i));
     chk(pts[0], 's'); chk(pts[pts.length - 1], 'f'); chk(f.me, 'm');
@@ -78,14 +78,14 @@ test('O8 / O11 / L5 每帧按相机把起点、各站、终点、「我」投到
   const leg = mountFly({ card: { leg: true, a: 1, b: 2, meters: 300, minutes: 4, title: '下一站' } });
   leg.seek(1000);
   const f = leg._tl.frameAt(1000); const s = RF.project(f.cam, LAYOUT.stopPts[2], 390, 844, 0.52);
-  assert.equal(varsOf(leg.data.vars)['--x1'], s.x.toFixed(1) + 'px', '章间跟随点 52%');
+  assert.equal(varsOf(leg.data.mvars)['--x1'], s.x.toFixed(1) + 'px', '章间跟随点 52%');
 });
 
 test('O8 模板:标记层在 3D 平面之外、雾与暗角之下;位置只走 translate(缺变量落到屏外,不堆在左上角)', () => {
   const plane = WXML.slice(WXML.indexOf('<view class="m3__plane"'), WXML.indexOf('<view class="mks"'));
   assert.doesNotMatch(plane, /class="mk\b/, '平面里不再有标记');
-  const i = WXML.indexOf('<view class="mks" wx:if="{{ready}}">');
-  assert.ok(i > WXML.indexOf('</view>\n    </view>', WXML.indexOf('m3__plane')) && i < WXML.indexOf('<view class="m3__haze">'), '在相机之后、雾之前');
+  const i = WXML.indexOf('<view class="mks" wx:if="{{ready}}" style="{{mvars}}">');
+  assert.ok(i > WXML.indexOf('</view>\n    </view>', WXML.indexOf('m3__plane')) && i < WXML.indexOf('<view class="m3__haze'), '在相机之后、雾之前');
   assert.match(WXML, /class="mk mk--stop \{\{pinState\[index\]\}\}" wx:for="\{\{pins\}\}" wx:key="n" style="transform:translate\(var\(--x\{\{index\}\},-999px\),var\(--y\{\{index\}\},-999px\)\)/);
   for (const k of ['m', 's', 'f']) assert.ok(WXML.includes('transform:translate(var(--x' + k + ',-999px),var(--y' + k + ',-999px))'), k);
   assert.doesNotMatch(CSS, /rotateX\(var\(--ntilt\)\)|--kk|--is\b/, '不再在 3D 里立广告牌、按深度乘回尺寸');
@@ -133,7 +133,7 @@ test('O12 终点旗:只摆旗布(旗杆不动),m3wave 1s ease-in-out alternate,�
   assert.match(rule(CSS, '.m3flag__c'), /transform-origin:3px 12px; transform:skewY\(var\(--fsk, 0deg\)\) scaleX\(var\(--fsx, 1\)\);/);
   assert.doesNotMatch(rule(CSS, '.m3flag__svg'), /transform/, '旗杆 + 旗布整体不动');
   const fly = mountFly(); fly.seek(fly._tl.rideEnd);
-  assert.equal(varsOf(fly.data.vars)['--fsk'], '-5deg', '到终点那一帧从 -5° 起摆');
+  assert.equal(varsOf(fly.data.mvars)['--fsk'], '-5deg', '到终点那一帧从 -5° 起摆');
 });
 
 test('O14 到终点两下轻震(原型 chime ×2 间隔 140ms);每过一站一下;对照截图 / 减弱动效不震', async () => {
@@ -194,13 +194,13 @@ test('P2 导航弹层的下一站脉冲圈(原型 drawMarks big:1.3s 线性,半�
   const p = FM.pinScreen(L, 342, 440, r.view, 2);
   const want = (() => { const v = r.view; const dx = (L.stopPts[2].x - v.x) * v.s; const dy = (L.stopPts[2].y - v.y) * v.s; return { x: 171 + dx * Math.cos(v.rot) - dy * Math.sin(v.rot), y: 220 + dx * Math.sin(v.rot) + dy * Math.cos(v.rot) }; })();
   assert.ok(Math.abs(p.x - want.x) < 0.1 && Math.abs(p.y - want.y) < 0.1);
-  const wxml = read('pages/play/components/map-popup/index.wxml');
+  const wxml = read('pages/playkit/components/map-popup/index.wxml');
   assert.match(wxml, /<image class="mapv__img"[^>]*\/><view class="mapv__pulse mapv__pulse--\{\{info\.kind\}\}" wx:if="\{\{pulse\}\}" style="left:\{\{pulse\.x\}\}%;top:\{\{pulse\.y\}\}%" aria-hidden="true"><\/view>/);
-  const css = read('pages/play/components/map-popup/index.wxss');
+  const css = read('pages/playkit/components/map-popup/index.wxss');
   assert.match(css, /animation: mpPulse calc\(1\.3s \* var\(--ms, 1\)\) linear infinite;/);
   assert.match(css, /@keyframes mpPulse \{ from \{ background-size: 42rpx 42rpx; opacity: 1; \} to \{ background-size: 127rpx 127rpx; opacity: 0; \} \}/);
   assert.match(css, /\.is-rm \.mapv__pulse \{ animation: none; \}/);
-  assert.match(read('pages/play/components/map-popup/index.js'), /pulse: pct\(FM\.pinScreen\(L, MW, MH, r\.view, v\.si \+ 1\)\)/);
+  assert.match(read('pages/playkit/components/map-popup/index.js'), /pulse: pct\(FM\.pinScreen\(L, MW, MH, r\.view, v\.si \+ 1\)\)/);
   assert.doesNotMatch(read('pages/roam/index.wxss'), /@keyframes r-go\b/, '换出来的关键帧名额:漫游页没人用的 r-go');
 });
 
@@ -268,15 +268,17 @@ test('L6 章间路线:圆返回钮(→ 暂停确认,不直接退页)+「主题 �
 /* ---------- O4c 关数收尾(lead 12-10 DevTools:卡上方停着「0 / 7 关」,一猫三主 / 迟到情书 / 旧物罢工 / 七封信) ---------- */
 test('O4c 飞完关数停在 N / N,到终点 900ms 后淡出;卡一出来关数就不在了(动画、开场视频、15s 兜底三条路都一样)', async () => {
   const pins = LAYOUT.stopPts.length - 2;
+  // KNOWN 11:读数按站数(站钉 + 终点站;stopPts[0] 就是第 1 站时再加 first),不再是「6 / 6 关」对「8 站」
+  const N = pins + 1;
   const tl = RF.timeline(LAYOUT, { W: 390, H: 844 });
   assert.equal(tl.frameAt(tl.rideEnd).lvN, pins);
   assert.equal(tl.frameAt(tl.rideEnd + 899).lv.o, 1, '到终点后 900ms 内还在');
   assert.equal(tl.frameAt(tl.rideEnd + 1200).lv.o, 0, '然后淡出(.3s)');
   assert.ok(tl.rideEnd + 1200 < tl.cardAt, '卡出来之前已经淡完');
-  assert.match(WXML, /<view class="m3lv" wx:if="\{\{!leg && !vmode && !cardOn\}\}"/, '卡在位时不渲染关数');
+  assert.match(WXML, /<view class="m3lv \{\{lvOn \? 'on' : ''\}\}" wx:if="\{\{!leg && !vmode && !cardOn\}\}"/, '卡在位时不渲染关数');
   // 动画路:终帧
   const live = mountFly(); live.seek(live._tl.T_END);
-  assert.equal(live.data.lvN, pins); assert.equal(varsOf(live.data.vars)['--lvo'], '0.000'); assert.ok(live.data.cardOn);
+  assert.equal(live.data.lvN, N); assert.equal(live.data.lvOn, false); assert.ok(live.data.cardOn);
   // 开场视频路:片子播完 → 卡浮上,底下的平面落在终帧(有相机、各站点亮、关数 N / N)
   let def; global.Component = (d) => { def = d; };
   global.wx = { getWindowInfo: () => ({ windowWidth: 390, windowHeight: 844 }), nextTick: (f) => f(), vibrateShort() {}, createVideoContext: () => ({ seek() {}, pause() {} }) };
@@ -289,17 +291,16 @@ test('O4c 飞完关数停在 N / N,到终点 900ms 后淡出;卡一出来关数�
   v.onVPlay(); v.onVEnd(); v._vClear();
   assert.equal(v.data.cardOn, true);
   assert.notEqual(v.data.cam, '', '卡浮上时平面有相机(终帧全线俯视)');
-  assert.equal(v.data.lvN, pins);
+  assert.equal(v.data.lvN, N);
   assert.ok(v.data.pinState.every((x) => /on/.test(x)), '各站点亮');
   assert.equal(v.data.vmode, 'end'); assert.match(WXML, /<block wx:if="\{\{vmode === 'video'\}\}">/, '播完不再停在原生视频 / 首帧图上(片子首帧里烘着「0 / N 关」),露出终帧平面');
-  const vv = varsOf(v.data.vars); assert.ok(Number(vv['--co']) < 0.1, '卡片入场变量(刚开始浮上)覆盖在终帧变量(--co:1)之后'); assert.ok(vv['--x0'], '标记有位置');
+  assert.equal(v.data.cardPre, true, '卡片从入场起点(pre)浮上,终帧平面在底下'); assert.ok(varsOf(v.data.mvars)['--x0'], '标记有位置');
   // 跳过(点地图):原型 skipped → 骑行立即走完,关数写成 N / N,900ms 后淡出
+  // perf 第二轮:跳过 = 收掉动画、直接落到终帧(读数 N / N、路线卡浮上)
   const sk = mountFly(); sk._begun = true; sk._ms = 1; sk._t0 = Date.now() - 1500; sk.onSkip();
-  assert.ok(sk._now() >= sk._tl.rideEnd - 5);
-  sk._safeRender(sk._now()); assert.equal(sk.data.lvN, pins, '跳过后关数 = N / N');
-  sk._safeRender(sk._tl.rideEnd + 1200); assert.equal(varsOf(sk.data.vars)['--lvo'], '0.000', '然后淡出');
+  assert.equal(sk.data.lvN, N, '跳过后关数 = N / N'); assert.equal(sk.data.cardOn, true); assert.equal(sk.data.litMode, 'byd');
   // 减弱动效:直接终帧
-  const rm = mountFly({ reducedMotion: true }); rm.play(); assert.equal(rm.data.lvN, pins); assert.equal(varsOf(rm.data.vars)['--lvo'], '0.000');
+  const rm = mountFly({ reducedMotion: true }); rm.play(); assert.equal(rm.data.lvN, N); assert.equal(rm.data.lvOn, false);
   // 15s 兜底:不再是 vars:''(没有相机的平面 + 「0 / N」),而是终帧
   const realSI = global.setInterval; let tick = null;
   global.setInterval = (fn) => { tick = fn; return 1; };
@@ -307,6 +308,6 @@ test('O4c 飞完关数停在 N / N,到终点 900ms 后淡出;卡一出来关数�
     const w = mountFly(); w._try = () => {};   // 模拟一直没起跑
     w.data.vars = ''; w.data.cam = ''; w.data.cardOn = false;
     for (let i = 0; i < 50; i++) tick();
-    assert.equal(w.data.cardOn, true); assert.notEqual(w.data.cam, ''); assert.equal(w.data.lvN, pins); assert.equal(varsOf(w.data.vars)['--lvo'], '0.000');
+    assert.equal(w.data.cardOn, true); assert.notEqual(w.data.cam, ''); assert.equal(w.data.lvN, N); assert.equal(w.data.lvOn, false);
   } finally { global.setInterval = realSI; }
 });

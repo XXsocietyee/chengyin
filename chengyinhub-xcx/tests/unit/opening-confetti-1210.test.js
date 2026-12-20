@@ -113,12 +113,12 @@ test('组件:放一次;减弱动效 / 章间 / 对照截图不放', () => {
 
   const shot = loadRouteFly().inst
   shot._tl = { frameAt() {} }; shot._safeRender = () => {}
-  shot.seek(99999); shot._celebrate(); assert.equal(shot.sets.length, 0, 'seek 对照截图:不放')
+  shot.seek(99999); shot._celebrate(); assert.equal(shot.sets.filter((d) => 'fx' in d).length, 0, 'seek 对照截图:不放')   // seek 会把路线改成按 --d 落定(litMode),那不是彩纸
 })
 
 test('组件:拉回全线结束(tweenEnd)那一帧放,在路线卡之前', () => {
   const src = read('pages/play/components/route-fly/index.js')
-  assert.match(src, /if \(this\._timer && !this\._leg && f\.t >= this\._tl\.tweenEnd\) this\._celebrate\(\)/)
+  assert.match(src, /if \(live && !leg && t >= tl\.tweenEnd\) this\._celebrate\(\)/)   // perf 第二轮:离散状态循环里判(live = 循环或动画在跑)
   assert.match(src, /scale: MS\.motionScale\(\)/, '慢放走 utils/motion-scale.js')
   assert.match(src, /require\('\.\.\/\.\.\/\.\.\/\.\.\/utils\/motion-scale\.js'\)/)
   const wxml = read('pages/play/components/route-fly/index.wxml')

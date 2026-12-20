@@ -3,7 +3,10 @@
 //   → 盘旋下降同时沿路线走(倾斜 56°)→ 逐站点亮、数字跳一下 → 终点旗摆一下 → 拉回全线、白光扫过 → 介绍卡。
 //   章间:镜头从当前站贴着路开到下一站,米数和分钟一路倒数,再升起路线卡。
 // 底图 = 原型自己的深 / 浅色矢量地图烘成的图(OSS maps/<topicId>-<kind>.jpg);路线、站点、我、终点旗都在同一张平面上,
-// 整个平面只用 CSS 3D(perspective + rotateX + rotate + scale + translate)移动 —— 相机每帧只 setData 一串 CSS 变量。
+// 整个平面只用 CSS 3D 移动。code-perf P0-1(真机 52% → 44.75% 掉帧,第二轮):相机、标记(含站钉弹跳 / 经过光圈)、终点旗布、章间进度条
+//   起跑时按时间线每 50ms 取样,各用一次 this.animate 交给视图层跑;黑幕 / 雾 / 云 / 读数 / 路线卡 / 白光是类开关 + CSS 过渡;
+//   逻辑层只留一个 50ms 的离散循环,状态变了才 setData(站点亮、读数、卡、米数、轻震)。跳过 / 截图 / 减弱动效 / 跑完落静态终帧并 clearAnimation。
+//   基础库没有 this.animate 时退回每 33ms 写相机与标记。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
 const FV = require('../../utils/fly-video.js');   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
@@ -11,13 +14,16 @@ const CF = require('../../utils/confetti.js');   // 开场彩纸(原型 celebrat
 const MS = require('../../../../utils/motion-scale.js');
 const deckle = require('../../../../components/proto-pop/deckle.js'); // 纸本路线卡的毛边 / 印字边,与弹层同一份(主包)
 
-const TICK = 16;
+const TICK = 33;
+const SAMPLE = 50;   // this.animate 取样间隔(ms,时间线时间)
+const STATE_MS = 50; // 离散状态循环
+/** --s 按约 24% 分档(perf 第五轮:每换一档全条路线重画,档少一半;线宽误差 ±12%) */
+const sQ = (s) => +Math.exp(Math.round(Math.log(Math.max(0.01, s)) / 0.24) * 0.24).toFixed(4);
 // 投影(r7 motion):原型开场 / 章间走的是 vmap.js 的 MapLibre 相机,不是 games.css 那个 820px 的栅格版。MapLibre 视场 36.87°
 // → 相机到画面中心的距离 = 1.5 × 屏高;跟随点(开场 60%、章间 52%,VMap top)就是消失点。同一相机下并排对照见 docs/handoff/proto-parity-1208/GATES-motion.md。
 const PERSP_K = 1.5;
 /** 慢放钩子(lane MOTION-POP):getApp().globalData.motionScale = 4 → 时间线慢 4 倍,逐帧对照用 */
 function motionScale() { try { const v = Number(getApp().globalData.motionScale); return v > 0 ? v : 1; } catch (e) { return 1; } }
-const EASE = RF.bezier(0.25, 0.1, 0.25, 1);
 /** 路线飞越的轻震(原型 vibrate(8) / chime = vibrate(10));只在真在播时调,减弱动效不起跑 */
 function buzz() { try { wx.vibrateShort({ type: 'light' }); } catch (e) { /* 不支持震动 */ } }
 /** '#RRGGBB' → rgba(…, a) */
@@ -50,17 +56,17 @@ Component({
     video: { type: Object, value: null },        // 开场视频 { srcs:[本外观, default], posters:[…] }(utils/fly-video.js clip);章间不传
   },
   data: {
-    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
-    vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0,
+    attr: '\u00a9 OpenStreetMap 贡献者', persp: '', ready: false, segs: [], pins: [], plane: '', vars: '', pvars: '', mvars: '', litMode: '', blackOff: false, hazeOn: false, cloudGo: false, lvOn: false, etaOn: false, cardPre: true, legUp: false, flagNext: false, flagLab: '终点', cam: '', lvN: 0, pinState: [], flagOn: false, cardOn: false, cardOut: false, tear: '', rough: '', fx: false,
+    vmode: '', vsrc: '', vposter: '', vshow: false, pinsN: 0, imgHold: false,
     leg: false, legOn: false, etaM: 0, etaMin: 1, etaName: '', legKicker: '', legTitle: '', legAddr: '', legMinText: '', legMetersText: '', legGo: '', legNav: false,
   },
   observers: {
     // proto/home-1208 纸本路线卡(原型 popskin.js tearEdge / psRough):卡一出现就按实际尺寸生成毛边遮罩与按钮印字边
     cardOn(on) {
       if (on) this._celebrate(); // 卡浮上时还没放过就补放(开场视频播完定格后直接出卡;动画路线在拉回结束时已放过)
-      if (on) this._tear();
+      if (on) { this._tear(); this._rise(); }
     },
-    legOn(on) { if (on) this._tear(); },   // owner 12-10:章间路线卡也是标准弹层材质,纸本同样要毛边与印字边
+    legOn(on) { if (on) { this._tear(); this._rise(); } },   // owner 12-10:章间路线卡也是标准弹层材质,纸本同样要毛边与印字边
     layout() { this._try(); },
   },
   lifetimes: {
@@ -82,7 +88,7 @@ Component({
         if (!this._leg && !this._vid && !this.data.cardOn) { this._stop(); this._endFrame(); this.setData({ blackOff: true, cardOn: true }); }
       }, 300);
     },
-    detached() { this._stop(); clearInterval(this._wd); this._vClear(); this._fxOff = true; },
+    detached() { this._stop(); clearInterval(this._wd); this._vClear(); if (this._riseT) clearTimeout(this._riseT); this._fxOff = true; },
   },
   methods: {
     /** 纸本路线卡(开场 / 章间同一套)的毛边遮罩与按钮印字边:卡一出现按实际尺寸生成一次 */
@@ -107,15 +113,34 @@ Component({
       this._tl = leg
         ? RF.legTimeline(L, { W, H, a: card.a, b: card.b, meters: card.meters, minutes: card.minutes, reduced: !!this.data.reducedMotion })
         : RF.timeline(L, { W, H });
-      const segs = RF.segments(L, 6);
       const pts = L.stopPts;
-      const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 }));
+      // KNOWN 11:站号按站编;stopPts[0] 是第 1 站时 first = 1
+      const first = L.first ? 1 : 0; this._first = first;
+      const pins = pts.slice(1, -1).map((p, i) => ({ i, n: i + 1 + first }));
       this._pts = pts;
+      // 每段亮起的延时 / 时长取自时间线(开场从 T_LOAD 起跑)
+      const ms = motionScale(); const tl = this._tl;
+      // perf 第五轮:亮线 / 白光不再起跑时给每段挂一条带延时的过渡(几百个待播动画 = 几百个合成层常驻 3D 平面);
+      //   _state 每 50ms 只给线头所在段挂 cur、白光经过的几段挂 sw(各自 --lt / --st 一次滑完),走过的段 on 静态亮
+      const segs = RF.segments(L, 6, 0.6).map((g) => {
+        const a = tl.timeAtD ? tl.timeAtD(g.c) : null; const b = tl.timeAtD ? tl.timeAtD(g.c + g.len) : null;
+        if (a == null) return Object.assign(g, { ln: 1, lt: 0 });
+        return Object.assign(g, { ln: 0, lt: Math.max(0, Math.round(((b == null ? a : b) - a) * ms)) });
+      });
+      // 白光:每段的光带(宽 band)从段头扫到段尾的时刻(开场才有;sa / sb = 时间线 ms)
+      if (!leg && tl.sweepAt) segs.forEach((g) => { g.sa = tl.sweepAt(g.c); g.sb = tl.sweepAt(g.c + g.len + tl.band); g.st = Math.max(1, Math.round((g.sb - g.sa) * ms)); });
+      this._segs = segs; this._sig = '';
+      // 章间进终点站:旗子按下一站标红
+      const toEnd = leg && this._tl.b === pts.length - 1;
       this.setData({
-        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;', segs, pins, pinsN: pins.length, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px', ready: true,
+        src: this.data.img, persp: '--glowa:' + alpha(this.data.glow, 0.65) + ';--pd:' + Math.round(this._D) + 'px;' + (leg ? '' : '--bw:' + Math.round(tl.band) + 'px;'), segs, litN: 0, litCur: -1, swA: 0, swB: 0, pins, pinsN: pins.length + 1 + first, pinState: pins.map(() => ''), plane: 'width:' + Math.round(L.W) + 'px;height:' + Math.round(L.H) + 'px;', ready: true,
+        flagNext: toEnd, flagLab: toEnd ? '终点 · 第' + (this._tl.b + first) + '站' : '终点',
         leg, etaName: card.etaName || '', legKicker: card.kicker || '', legTitle: card.title || '', legAddr: card.addr || '',
         legMinText: (card.minutes || 1) + ' 分', legMetersText: '步行 · ' + (card.meters || 0) + ' 米', legGo: card.go || '开始', legNav: !!card.nav,
       }, () => {
+        // perf 第五轮诊断:飞越平面上的路线节点数(控制台只许固定文案:分档打;确数在 getApp().globalData.flyNodes)
+        try { this.createSelectorQuery().selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
+          if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
         if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
         if (this._autoplay !== false) this.play();
@@ -167,46 +192,94 @@ Component({
       this._vCard(false);
     },
     onVEnd() { this._vEnd(); },
-    /** 卡片入场:RF.cardFrame 与开场时间线同一条曲线;读数四格依次浮上(gkIn .6s,间隔 80ms) */
-    /** 终帧(原型飞完:关数停在 N / N,900ms 后淡出;全线俯视、各站点亮)。返回这一帧的 CSS 变量,卡片的变量接在后面覆盖 */
+    /** 终帧(原型飞完:关数停在 N / N,900ms 后淡出;全线俯视、各站点亮),静态写出 */
     _endFrame() {
-      if (!this._tl) return (this._endVars = '');
+      if (!this._tl) return;
+      this._litD();
       this._safeRender(this._tl.T_END);
-      return (this._endVars = this.data.vars || '');
     },
+    /** 开场视频播完 / 减弱动效:平面落在终帧,卡按 CSS 过渡浮上(settled = 直接在位) */
     _vCard(settled) {
-      const ms = motionScale(); const t0 = Date.now();
-      const base = this._endVars || this._endFrame();   // 视频停在最后一帧,底下的平面也落在终帧(片子显示不出来时不露没有相机的平面)
-      const step = () => {
-        const dt = settled ? 99999 : (Date.now() - t0) / ms;
-        const c = RF.cardFrame(dt);
-        const vars = ['--co:' + c.o, '--cy:' + c.y + 'px', '--cs:' + c.sc, '--cb:' + c.blur + 'px', '--cscrim:' + c.scrim];
-        for (let i = 0; i < 4; i++) { const e = EASE(Math.max(0, Math.min(1, (dt - i * 80) / 600))); vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px'); }
-        this.setData({ vars: (base ? base + ';' : '') + vars.join(';'), cardOn: true, blackOff: true });
-        if (dt < 900 + 3 * 80) this._ct = setTimeout(step, TICK);
-      };
-      step();
+      this._endFrame();
+      this.setData({ cardOn: true, blackOff: true, cardPre: !settled });
+    },
+    /** 卡挂上后下一拍去掉 pre / 打开 up,CSS 过渡从起点浮上(原型 .op2__popw.on / .rcard) */
+    _rise() {
+      if (this._riseT) clearTimeout(this._riseT);
+      this._riseT = setTimeout(() => { this._riseT = null; this.setData({ cardPre: false, legUp: true }); }, 34);
     },
     play() {
       this._stop();
-      if (this.data.reducedMotion) { this._render(this._tl.frameAt(this._tl.T_END)); return; }
+      if (this.data.reducedMotion) { this._litD(); this._render(this._tl.frameAt(this._tl.T_END)); return; }
       // 开场:地图就绪(或 2.5s)后再把时间线对齐到 T_LOAD,黑幕才开始退。章间:就绪(或 2s)后从 0 起算,350ms 后才开骑。
       const begin = () => {
         if (this._begun) return; this._begun = true;
+        // 第三轮:底图没按时到就这一程不显示(不半路解码上传),终帧再显示
+        if (this.data.img && !this._imgReady && !this.data.imgHold) this.setData({ imgHold: true });
         this._ms = motionScale();
-        this._t0 = Date.now() - (this._leg ? 0 : RF.T_LOAD) * this._ms;
+        const t0 = this._leg ? 0 : RF.T_LOAD;
+        this._t0 = Date.now() - t0 * this._ms;
+        this._anim = typeof this.animate === 'function' && this._animate(t0);
+        if (!this._litByD) this.setData({ litMode: 'go' });
         const loop = () => {
           const t = this._now();
-          this._safeRender(t);
-          if (t < this._tl.T_END) this._timer = setTimeout(loop, TICK);
+          if (t >= this._tl.T_END) { this._settle(this._tl.T_END); return; }
+          if (this._anim) this._state(this._tl.frameAt(t)); else this._safeRender(t);
+          this._timer = setTimeout(loop, this._anim ? STATE_MS : TICK);
         };
         loop();
       };
       this._begin = begin;
       if (!this.data.img || this._imgReady) begin(); else this._timer = setTimeout(begin, (this._leg ? 2000 : 2500) * motionScale());
     },
+    /** 起跑:从 t0 到 T_END 每 SAMPLE 取一帧,相机 / 标记 / 光圈 / 旗布 / 章间进度条各一次 this.animate(视图层自己插值,逻辑层不再逐帧发) */
+    _animate(t0) {
+      const tl = this._tl; const T = tl.T_END; const dur = Math.max(1, (T - t0) * this._ms);
+      const W = this._W || 390; const H = this._H || 844; const top = this._top || 0.6; const pts = this._pts || [];
+      const cam = []; const mk = {}; const ring = []; const flag = []; const bar = [];
+      const push = (k, v) => { (mk[k] || (mk[k] = [])).push(v); };
+      const rm = this.data.reducedMotion;
+      for (let t = t0; ; t = Math.min(T, t + SAMPLE)) {
+        const f = tl.frameAt(t); const c = f.cam; const offset = +((t - t0) / (T - t0 || 1)).toFixed(5);
+        cam.push({ matrix3d: RF.camMatrix(c), offset });
+        const at = (q, sc) => { const p = q && RF.project(c, q, W, H, top); return { matrix: p ? [sc, 0, 0, sc, +p.x.toFixed(1), +p.y.toFixed(1)] : [1, 0, 0, 1, -999, -999], offset }; };
+        f.pin.forEach((p, i) => { push(i, at(pts[i + 1], p.sc)); (ring[i] || (ring[i] = [])).push({ scale: [p.rs, p.rs], opacity: p.ro, offset }); });
+        push('s', at(pts[0], 1)); push('f', at(pts[pts.length - 1], 1)); push('m', at(f.me, 1));
+        const w = f.flag && !rm ? RF.flagWave(t - (this._leg ? 0 : tl.rideEnd)) : { sk: 0, sx: 1 };
+        flag.push({ matrix: [w.sx, +(Math.tan(w.sk * Math.PI / 180) * w.sx).toFixed(4), 0, 1, 0, 0], offset });
+        if (f.eta) bar.push({ scaleX: f.eta.k, offset });
+        if (t >= T) break;
+      }
+      try {
+        this.animate('.m3__cam', cam, dur);
+        Object.keys(mk).forEach((k) => this.animate('#mk' + k, mk[k], dur));
+        ring.forEach((r, i) => this.animate('#mkr' + i, r, dur));
+        this.animate('#mkfc', flag, dur);
+        if (bar.length) this.animate('.m3eta__bar', bar, dur);
+        return true;
+      } catch (e) { this._clearAnim(); return false; }
+    },
+    _clearAnim() {
+      if (typeof this.clearAnimation !== 'function') return;
+      const sels = ['.m3__cam', '#mkfc', '.m3eta__bar', '.m3lv__b', '#mks', '#mkf', '#mkm'];
+      (this.data.pins || []).forEach((p, i) => sels.push('#mk' + i, '#mkr' + i));
+      sels.forEach((sel) => { try { this.clearAnimation(sel); } catch (e) { /* 节点不在 */ } });
+    },
+    /** 落到时间线的 t(静态写出),再把动画收掉:先写静态、回调里清,中间不闪回首帧 */
+    _settle(t) {
+      this._stop();
+      const anim = this._anim; this._anim = false;
+      this._litD();
+      try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
+      if (anim) this._clearAnim();
+      if (this.data.imgHold) this.setData({ imgHold: false });
+    },
     /** 烘好的底图加载失败:换成现画的街区,照常开飞 */
-    onImgErr() { this._imgFail = true; this._street(); this.onImgLoad(); },
+    onImgErr() {
+      const s = this.data.src || ''; const q = s.indexOf('?x-oss-process');
+      if (q > 0) { this.setData({ src: s.slice(0, q) }); return; }   // 现缩不可用:退回原图一次
+      this._imgFail = true; this._street(); this.onImgLoad();
+    },
     /** 现画街区(pages/playkit/utils/fly-street.js,按需异步载入,不占 pages/play 体积) */
     _street() {
       try {
@@ -220,18 +293,17 @@ Component({
     },
     onImgLoad() { this._imgReady = true; if (this._begin && !this._begun) { this._stop(); this._begin(); } },
     /** 对照截图:停在时间线的 t(ms) */
-    seek(t) { if (!this._tl) return; this._stop(); this._fxDone = true; /* 对照截图不放彩纸 */ this._safeRender(t); },
+    seek(t) { if (!this._tl) return; this._fxDone = true; /* 对照截图不放彩纸 */ this._settle(t); },
+    /** 跳过 / 截图 / 终帧 / 减弱动效:路线按 --d 落定 */
+    _litD() { this._litByD = true; if (this.data.litMode !== 'byd') this.setData({ litMode: 'byd' }); },
     _stop() { if (this._timer) clearTimeout(this._timer); this._timer = null; },
     /** 时间线上的 t(ms):真实流逝 ÷ 慢放倍数 */
     _now() { return (Date.now() - this._t0) / (this._ms || 1); },
     _seekTo(t) { this._t0 = Date.now() - t * (this._ms || 1); },
-    /** 点地图:开场跳到骑完,章间跳到路线卡开始升起(原型 skipped) */
+    /** 点地图:收掉动画,直接落到终帧(全线俯视、各站点亮、读数 N / N),路线卡照常浮上 */
     onSkip() {
-      if (!this._tl || this.data.cardOn || this.data.legOn) return;
-      if (!this._begun) return;
-      const t = this._now();
-      if (this._leg) { if (t < this._tl.cardAt) this._seekTo(this._tl.cardAt); return; }
-      if (t < this._tl.rideEnd) this._seekTo(this._tl.rideEnd);
+      if (!this._tl || this.data.cardOn || this.data.legOn || !this._begun) return;
+      this._settle(this._tl.T_END);
     },
     onGo() {
       if (this._going) return; this._going = true;
@@ -262,45 +334,58 @@ Component({
         frame();
       }));
     },
+    /** 静态写出一帧:相机、标记、站钉弹跳 / 光圈、旗布、进度条都写成样式(截图 / 跳过 / 终帧 / 减弱动效,以及没有 this.animate 时的逐帧退路) */
     _render(f) {
       const c = f.cam;
-      const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : '') + (p.next ? ' next' : ''));
-      const cloud = f.cloud || { o: 0, s: 1 };
-      const vars = ['--s:' + c.s.toFixed(4), '--rot:' + c.rot.toFixed(4) + 'rad', '--tilt:' + c.tilt.toFixed(2) + 'deg', '--d:' + f.d.toFixed(1),
-        '--black:' + f.black, '--haze:' + f.haze, '--lvo:' + f.lv.o.toFixed(3), '--lvy:' + f.lv.y.toFixed(2) + 'px', '--lvb:' + f.lvBump.toFixed(3),
-        '--clo:' + cloud.o, '--cls:' + cloud.s];
-      // 站钉 / 起点 / 终点 / 我 = 原型 MapLibre Marker:屏幕上的 DOM,按投影点定位,远近同大、立在地面之上不会被挡(业主截图:站钉半截埋进地面)
       const W = this._W || 390; const H = this._H || 844; const top = this._top || 0.6;
-      const at = (q, k) => { const s2 = q && RF.project(c, q, W, H, top); vars.push('--x' + k + ':' + (s2 ? s2.x.toFixed(1) : -999) + 'px', '--y' + k + ':' + (s2 ? s2.y.toFixed(1) : -999) + 'px'); };
+      const mv = [];
+      const at = (q, k) => { const s2 = q && RF.project(c, q, W, H, top); mv.push('--x' + k + ':' + (s2 ? s2.x.toFixed(1) : -999) + 'px', '--y' + k + ':' + (s2 ? s2.y.toFixed(1) : -999) + 'px'); };
       const pts = this._pts || [];
-      f.pin.forEach((p, i) => { vars.push('--p' + i + ':' + p.sc, '--rs' + i + ':' + p.rs, '--ro' + i + ':' + p.ro); at(pts[i + 1], i); });
+      f.pin.forEach((p, i) => { mv.push('--p' + i + ':' + p.sc, '--rs' + i + ':' + p.rs, '--ro' + i + ':' + p.ro); at(pts[i + 1], i); });
       at(pts[0], 's'); at(pts[pts.length - 1], 'f'); at(f.me, 'm');
-      if (f.sweep) vars.push('--sk1:' + f.sweep.k.toFixed(1), '--sk0:' + (f.sweep.k - f.sweep.band).toFixed(1), '--sw:1'); else vars.push('--sk1:0', '--sk0:0', '--sw:0');
-      if (f.card) vars.push('--co:' + f.card.o, '--cy:' + f.card.y + 'px', '--cs:' + f.card.sc, '--cb:' + f.card.blur + 'px', '--cscrim:' + f.card.scrim);
-      else vars.push('--co:0', '--cy:30px', '--cs:.96', '--cb:8px', '--cscrim:0');
-      if (f.legCard) vars.push('--ry:' + f.legCard.y + '%'); else vars.push('--ry:135%');
-      if (f.eta) vars.push('--eo:' + f.eta.o, '--ey:' + f.eta.y + 'px', '--ek:' + f.eta.k); else vars.push('--eo:0', '--ey:-14px', '--ek:0');
-      // 终点旗布:原型 m3wave 从旗子亮起那一刻起摆(开场 = 到终点,章间 = 一进屏);用时间线写样式,不新增关键帧
-      if (f.flag && !this.data.reducedMotion) {
-        const w = RF.flagWave(f.t - (this._leg ? 0 : this._tl.rideEnd));
-        vars.push('--fsk:' + w.sk + 'deg', '--fsx:' + w.sx);
-      } else vars.push('--fsk:0deg', '--fsx:1');
-      // 读数四格依次浮上(原型 gkIn .6s,间隔 80ms,ease)
-      for (let i = 0; i < 4; i++) {
-        const k = Math.max(0, Math.min(1, (f.t - this._tl.cardAt - i * 80) / 600)); const e = EASE(k);
-        vars.push('--g' + i + 'o:' + e.toFixed(3), '--g' + i + 'y:' + (12 * (1 - e)).toFixed(2) + 'px', '--g' + i + 'b:' + (6 * (1 - e)).toFixed(2) + 'px');
-      }
-      if (this._timer && !this._leg && f.t >= this._tl.tweenEnd) this._celebrate(); // 拉回全线结束 = 原型 celebrate 的时刻
-      if (f.lvN > (this._lastBuzz || 0)) { this._lastBuzz = f.lvN; if (this._timer) buzz(); }
-      // 到终点:原型 vibrate([10,50,10,50,30]) 随即被 chime(true,0) / 140ms 后 chime(true,.6) 打断,chime = vibrate(10)(业主 12-05 无提示音)→ 两下轻震
-      if (this._timer && !this._leg && !this._arrived && f.t >= this._tl.rideEnd) { this._arrived = true; buzz(); setTimeout(buzz, 140 * (this._ms || 1)); }
-      // 每帧一串 CSS 变量 + 相机;站点 / 读数 / 旗 / 卡片的状态很少变,setData 会自己 diff。
-      // 字段写死成字面量:动态 setData 门禁核不出写了哪些顶层字段。
+      if (f.flag && !this.data.reducedMotion) { const w = RF.flagWave(f.t - (this._leg ? 0 : this._tl.rideEnd)); mv.push('--fsk:' + w.sk + 'deg', '--fsx:' + w.sx); }
+      this.setData({ cam: RF.camCss(c), mvars: mv.join(';'), vars: f.eta ? '--ek:' + f.eta.k : '' });
+      this._state(f);
+    },
+    /** 离散状态:站点亮 / 读数 / 旗 / 卡 / 黑幕雾云 / 米数 / 线宽档;签名变了才发。轻震与彩纸也在这里 */
+    _state(f) {
+      const tl = this._tl; const t = f.t; const leg = this._leg;
+      const pv = f.pin.map((p) => (p.on ? 'on' : '') + (p.pass ? ' pass' : '') + (p.next ? ' next' : ''));
+      const pvars = '--s:' + sQ(f.cam.s) + (this._litByD ? ';--d:' + f.d.toFixed(1) : '');
+      const sg = this._segs || []; let litN = 0; let swA = 0; let swB = 0;
+      while (litN < sg.length && sg[litN].c + sg[litN].len <= f.d + 0.1) litN++;
+      const litCur = litN < sg.length && f.d > sg[litN].c ? litN : -1;
+      if (!leg && sg.length && sg[0].sa != null) { while (swA < sg.length && t >= sg[swA].sb + 60) swA++; swB = swA; while (swB < sg.length && t >= sg[swB].sa) swB++; }
+      const lvN = leg ? f.lvN : f.lvN + (this._first || 0) + (t >= tl.rideEnd ? 1 : 0);
       const eta = f.eta || { m: 0, min: 1 };
+      const live = !!this._timer || this._anim;
+      if (live && !leg && t >= tl.tweenEnd) this._celebrate(); // 拉回全线结束 = 原型 celebrate 的时刻
+      if (lvN > (this._lastLv || 0)) {
+        if (live && f.lvN > (this._lastBuzz || 0)) buzz();
+        if (this._anim && this._lastLv) this._bump();
+        this._lastLv = lvN;
+      }
+      this._lastBuzz = Math.max(this._lastBuzz || 0, f.lvN);
+      // 到终点:原型 vibrate([10,50,10,50,30]) 随即被 chime(true,0) / 140ms 后 chime(true,.6) 打断,chime = vibrate(10)(业主 12-05 无提示音)→ 两下轻震
+      if (live && !leg && !this._arrived && t >= tl.rideEnd) { this._arrived = true; buzz(); setTimeout(buzz, 140 * (this._ms || 1)); }
+      const blackOff = leg || t >= tl.T_BLACK;
+      const hazeOn = leg ? f.haze >= 0.999 : t >= tl.T_BLACK && t < tl.rideEnd;
+      const cloudGo = t >= (tl.T_BLACK || 0);
+      const lvOn = !leg && t >= tl.T_BLACK && t < tl.rideEnd + 900;
+      const etaOn = !!(f.eta && f.eta.o > 0 && t < tl.cardAt);
+      const legOn = !!(f.legCard && f.legCard.on);
+      const sig = [pvars, litN, litCur, swA, swB, pv.join(','), lvN, !!f.flag, !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn, legOn, eta.m, eta.min].join('|');
+      if (sig === this._sig) return;
+      this._sig = sig;
       this.setData({
-        vars: vars.join(';'), cam: RF.camCss(c), pinState: pv, lvN: f.lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff: f.black <= 0,
-        legOn: !!(f.legCard && f.legCard.on), etaM: eta.m, etaMin: eta.min,
+        pvars, litN, litCur, swA, swB, pinState: pv, lvN, flagOn: !!f.flag, cardOn: !!f.card, blackOff, hazeOn, cloudGo, lvOn, etaOn,
+        legOn, etaM: eta.m, etaMin: eta.min,
       });
+    },
+    /** 读数跳一下(原型 lvBump .45s,1.5 → 1 带回弹):每过一站取样一次交给视图层 */
+    _bump() {
+      const k = []; for (let i = 0; i <= 9; i++) { const v = RF.bumpScale(i / 9); k.push({ scale: [v, v], offset: +(i / 9).toFixed(3) }); }
+      try { this.animate('.m3lv__b', k, 450 * (this._ms || 1)); } catch (e) { /* 读数已收起 */ }
     },
   },
 });

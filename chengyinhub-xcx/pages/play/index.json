@@ -8,6 +8,7 @@
     "cy-btn": "/components/cy/btn/index",
     "cy-footer-bar": "/components/cy/footer-bar/index",
     "cy-icon": "/components/cy/icon/index",
+    "cy-offline-banner": "/components/cy/offline-banner/index",
     "tools-sheet": "./components/tools-sheet/index",
     "list-sheet": "./components/list-sheet/index",
     "cy-skeleton": "/components/cy/skeleton/index",
@@ -68,11 +69,12 @@
     "proto-sheet": "/components/proto-pop/sheet/index",
     "cy-frames": "/pages/play/components/cy-frames/index",
     "cy-route-fly": "/pages/play/components/route-fly/index",
-    "cy-map-popup": "/pages/play/components/map-popup/index"
+    "cy-map-popup": "/pages/playkit/components/map-popup/index"
   },
   "componentPlaceholder": {
     "cy-medal-screen": "view",
     "cy-chapter-flip": "cy-kit-hold",
+    "cy-map-popup": "cy-kit-hold",
     "cy-walk-player": "view",
     "cy-slide-confirm": "view",
     "proto-bag": "cy-kit-hold",

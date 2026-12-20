@@ -13,7 +13,7 @@ const CASES={
  record:{p:'pages/play/components/list-sheet/index',props:{show:true,kicker:'我的游玩记录',title:'一猫三主',_rows:rows(4),_has:true,ok:'好的'}},
  rewards:{p:'pages/play/components/list-sheet/index',props:{show:true,kicker:'各站奖励',title:'每站完成，得一枚城印',_rows:rows(8),_has:true,ok:'好的'}},
  bag:{p:'pages/playkit/components/proto-bag/index',props:{show:true,sheetOn:true,tabIndex:0,tabs:[{key:'items',label:'物品'},{key:'clues',label:'线索'},{key:'tasks',label:'任务'}],stats:[{key:'hp',name:'生命值',value:5,p:1},{key:'stamina',name:'体力',value:10,p:1},{key:'luck',name:'幸运值',value:3,p:.6}],stamps:{kind:{noun:'星图徽章',unit:'枚'},total:8,rows:[]},counts:{items:0,pending:0,stamps:0,empty:true,pips:true},pips:[0,0,0,0,0,0],empties:[0,1,2,3,4,5],bag:{capacity:6,used:0,items:[]}}},
- map:{p:'pages/play/components/map-popup/index',props:{on:true,title:'导航 · 第 2 站',turn:'120 米后左转',sub:'进入 永嘉路',left:'340 米',eta:'约 5 分钟 · 地方',map:'x.png',arr:'l',rough:[]}},
+ map:{p:'pages/playkit/components/map-popup/index',props:{on:true,title:'导航 · 第 2 站',turn:'120 米后左转',sub:'进入 永嘉路',left:'340 米',eta:'约 5 分钟 · 地方',map:'x.png',arr:'l',rough:[]}},
  record2:{p:'pages/play/components/cy/theme-records/index',props:{historyOpen:true,title:'一猫三主',_hasRows:true,rows:[{sessionId:1,resultTitle:'走完了',sceneName:'永嘉路',endedText:'12-08',hasCard:true}],more:true}},
  rewards2:{p:'pages/play/components/list-sheet/index',props:{show:true,kicker:'各站奖励',title:'每站完成，得一枚城印',_rows:[{a:'✓',t:'永嘉路',d:'城印',r:'已领'},{a:'2',t:'武康路',d:'贴纸',r:'完成后可领'}],_has:true,ok:'好的'}},
  leaveConfirm:{p:'components/proto-pop/index',props:{show:true,_on:true,_in:true,closable:true,kicker:'暂停',title:'回到主题列表？',body:'进度会保存在这一站，回来时从这里继续。',acts:[{text:'留在故事里',ghost:true},{text:'回到主题'}]}},

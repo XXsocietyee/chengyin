@@ -305,6 +305,8 @@
 }
 .qa__pick-h, .qa__radio { flex: none; width: 88rpx; border-left: 1rpx solid var(--soft); box-sizing: border-box; }
 .qa__pick-h { display: flex; align-items: center; justify-content: center; }
+/* 真机 1219(K4):≥4 列时表宽超出卡、要横滑才看得到最右的「选」—— 这一列贴住右边,滑不滑都在 */
+.qa__pick-h, .qa__radio { position: sticky; right: 0; z-index: 1; background: var(--gk-card, var(--lk-bg, transparent)); }
 .qa__radio { min-height: 88rpx; display: flex; align-items: center; justify-content: center; transition: opacity .2s ease; }
 .qa__dot { width: 36rpx; height: 36rpx; border-radius: 50%; border: 3rpx solid var(--sub); box-sizing: border-box; }
 .qa__tr.is-struck .qa__cells { text-decoration: line-through; opacity: .38; }

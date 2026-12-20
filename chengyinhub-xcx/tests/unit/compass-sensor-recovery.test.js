@@ -14,7 +14,7 @@ function host(options={}) {
     startCompass(arg){starts.push(arg);if(options.syncSuccessThenFail){arg.success();arg.fail();}else if(options.syncSuccessThenThrow){arg.success();throw Error('busy');}else if(options.syncFail)arg.fail();else if(options.startThrow)throw Error('start');else if(!options.asyncStart)arg.success();},
   };
   if(options.missingStart)delete wx.startCompass;if(options.missingListen)delete wx.onCompassChange;if(options.missingOff)delete wx.offCompassChange;if(options.missingStop)delete wx.stopCompass;
-  function load(file){let definition;vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{Component:x=>definition=x,require:name=>name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?title=>toasts.push(title):name.endsWith('/gk-result.js')?{ok(){},bad(){},reset(){},clearTimers(){}}/* 2026-12-08 kitsB: 原型 gameApi.ok —— 罗盘 done 后出结果行(utils/gk-result.js),这里只测传感器,给空壳 */:{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */,readReducedMotion:()=>false},wx,Date:{now:()=>now},Math,Number,setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:x=>tasks.delete(x),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:x=>tasks.delete(x)},{filename:file});return definition;}
+  function load(file){let definition;vm.runInNewContext(fs.readFileSync(path.join(ROOT,file+'.js'),'utf8'),{Component:x=>definition=x,require:name=>name.endsWith('/compass-ref.js')?require('../../pages/playkit/utils/compass-ref.js'):name.endsWith('/sensor-contract.js')?require('../../pages/play/utils/sensor-contract.js'):name.endsWith('/toast.js')?title=>toasts.push(title):name.endsWith('/gk-result.js')?{ok(){},bad(){},reset(){},clearTimers(){}}/* 2026-12-08 kitsB: 原型 gameApi.ok —— 罗盘 done 后出结果行(utils/gk-result.js),这里只测传感器,给空壳 */:{haptic() {}, ok() {}, bad() {} /* kitsB 1208:判对 / 判错触感收进 utils/judge-haptic.js */,readReducedMotion:()=>false},wx,Date:{now:()=>now},Math,Number,setTimeout:(fn,ms)=>timer(fn,ms,false),clearTimeout:x=>tasks.delete(x),setInterval:(fn,ms)=>timer(fn,ms,true),clearInterval:x=>tasks.delete(x)},{filename:file});return definition;}
   const def=load(FILE),stageDef=load('pages/playkit/components/play-stage/index');
   function instance(d,props){const data={};for(const [key,value]of Object.entries(d.properties))data[key]=value.value;Object.assign(data,JSON.parse(JSON.stringify(d.data)),props);return Object.assign({data,setData(p,cb){Object.assign(data,p);if(cb)cb();}},d.methods);}
   const kit=instance(def,{show:true,target:0,holdSeconds:1,...options.props});
@@ -31,22 +31,38 @@ for(const kind of ['hide','close','false','detach'])for(const phase of ['startin
   h.starts[0].success();h.starts[0].fail();for(const cb of callbacks)cb({direction:0});for(const fn of timers)fn();old.onCountedIn();old.fail(true);h.tick(10000);assert.equal(results(h).length,0);assert.equal(h.handlers.size,0);
 });
 for(const mode of ['missingStart','missingListen','missingOff','missingStop','syncFail','startThrow','listenThrow','syncSuccessThenFail','syncSuccessThenThrow'])test(`${mode} cannot leave listener/timer or begin stage`,()=>{
-  const h=host({[mode]:true});assert.doesNotThrow(()=>h.kit.onStart());assert.equal(h.stageCalls.length,0);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);assert.equal(results(h).length,0);assert.equal(h.toasts.length,1);
+  const h=host({[mode]:true});assert.doesNotThrow(()=>h.kit.onStart());h.tick(1500)/* 真机 1219 R4:startCompass 回 fail 先等一小会儿读数,没有才判失败 */;assert.equal(h.stageCalls.length,0);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);assert.equal(results(h).length,0);assert.equal(h.toasts.length,1);
 });
 test('async success gates real stage; async failure cleans exact listener and permits retry',()=>{
-  const h=host({asyncStart:true});h.kit.onStart();assert.equal(h.stageCalls.length,0);h.starts[0].fail();assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);h.kit.onStart();h.starts[1].success();assert.equal(h.stageCalls.length,1);h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+  const h=host({asyncStart:true});h.kit.onStart();assert.equal(h.stageCalls.length,0);h.starts[0].fail();h.tick(1500);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);h.kit.onStart();h.starts[1].success();assert.equal(h.stageCalls.length,1);h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
 });
 for(const direction of [null,false,true,'', '0',[],{},NaN,Infinity,undefined])test(`invalid heading ${String(direction)} does not become zero`,()=>{
-  const h=host();h.kit.onStart();h.sample(direction);h.tick(3000);assert.equal(h.kit.data.hasHeading,false);assert.equal(results(h).length,0);assert.equal(h.handlers.size,0);assert.equal(h.tasks.size,0);
+  /* 真机 1219 R3:罗盘开成功了只是没有有效读数 ⇒ 不收监听、不说读不到,停在「正在读方向… 转一转手机」 */
+  const h=host();h.kit.onStart();h.sample(direction);h.tick(5000);assert.equal(h.kit.data.hasHeading,false);assert.equal(results(h).length,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.waiting,true);assert.equal(h.handlers.size,1);
 });
 test('no sample shows no fake zero degrees, first sample timeout enables retry',()=>{
-  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{hasHeading && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(3000);assert.notEqual(h.kit.data.phase,'run');assert.equal(h.handlers.size,0);h.kit.onStart();h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+  const h=host();h.kit.onStart();assert.equal(h.kit.data.hasHeading,false);assert.match(fs.readFileSync(path.join(ROOT,FILE+'.wxml'),'utf8'),/wx:elif="{{hasHeading && !done}}"/ /* r7:读不到方向时手动盘面另走 manual,hasHeading 仍只指真读数 */);h.tick(5000);assert.equal(h.kit.data.phase,'run','开成功了没读数:接着读');assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.waiting,true);assert.equal(h.handlers.size,1);assert.equal(h.events.filter(e=>e.name==='readfail').length,1,'仍报一次,服务端累计跳过门槛');h.tick(20000);assert.equal(h.events.filter(e=>e.name==='readfail'&&!(e.detail&&e.detail.drift)).length,1,'只报一次');assert.equal(h.kit.data.noData,false);h.continuous();assert.equal(h.kit.data.waiting,false);assert.equal(h.events.filter(e=>e.name==='submit').length,1,'第一帧晚到照常收、照常交');
 });
+/* 真机 1219 R3(夜巡 st5 内嵌罗盘):台面在故事流里没回 run ⇒ 以前每一帧都被丢、5 秒后「这台手机读不到方向」。startCompass 成功就开读 */
+test('inline stage that never emits run: frames are accepted as soon as startCompass succeeds',()=>{
+  const h=host({asyncStart:true});h.stage.triggerEvent=()=>{};h.kit.onStart();assert.notEqual(h.kit.data.phase,'run','还没开成功不开读');
+  h.starts[0].success();assert.equal(h.kit.data.phase,'run','开成功就开读,不等台面那一声');assert.equal(h.events.filter(e=>e.name==='start').length,1);
+  h.continuous(15,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.hasHeading,true);assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+});
+test('a late run event after the self-start does not restart the attempt',()=>{
+  const h=host();let fire;h.stage.triggerEvent=(name,detail)=>{if(name==='run')fire=()=>h.kit.onRun({detail,currentTarget:{dataset:{stageKey:h.kit.data.stageKeys[0]}}});};h.kit.onStart();
+  h.sample(0);h.tick(100);h.sample(0);h.tick(100);const held=h.kit._held;fire();assert.equal(h.kit._held,held,'晚到的 run 不清零');assert.equal(h.events.filter(e=>e.name==='start').length,1);
+});
+test('startCompass itself failing still says 读不到方向',()=>{
+  const h=host({syncFail:true});h.kit.onStart();assert.equal(h.kit.data.noData,false,'先等一小会儿读数');h.tick(1500);assert.equal(h.kit.data.noData,true);assert.equal(h.kit.data.waiting,false);
+  const g=host({asyncStart:true});g.kit.onStart();g.tick(5000);assert.equal(g.kit.data.noData,true,'startCompass 悬着不回 = 没开起来');
+});
+/* 真机 1219 R2(K-R2-2):读到过方向之后手机放着不动(安卓不再回调)不判「读不到」—— 留着最后的朝向、提示转一转;静默那段不算保持 */
 test('single direction sample cannot complete a hold, and stale _finish cannot bypass sampling',()=>{
-  const h=host();h.kit.onStart();h.sample(0);h.tick(1000);assert.equal(results(h).length,0);assert.equal(h.kit.data.hasHeading,false);assert.equal(h.handlers.size,0);h.kit._finish();assert.equal(results(h).length,0);
+  const h=host();h.kit.onStart();h.sample(0);h.tick(1500);assert.equal(results(h).length,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.stale,true);assert.equal(h.handlers.size,1,'读到过方向:不收监听,等下一帧');h.tick(20000);assert.equal(h.kit.data.noData,false,'放多久都不说「读不到方向」');assert.equal(results(h).length,0);h.kit._finish();assert.equal(results(h).length,0);
 });
 test('late direction after a missed watchdog gap cannot revive hold',()=>{
-  const h=host();h.kit.onStart();h.sample(0);h.jump(500);h.sample(0);assert.equal(h.handlers.size,0);assert.equal(results(h).length,0);
+  const h=host();h.kit.onStart();h.continuous(5,0);h.jump(1500);h.sample(0);assert.equal(h.kit._held,0,'停过之后保持从头算');assert.equal(results(h).length,0);h.continuous();assert.equal(h.events.filter(e=>e.name==='submit').length,1,'接着读够了照常交');
 });
 // FXA:罗盘开表只为领 C1 挑战身份 —— 每次真正开跑报一次 start;服务端没新发号时提交仍只带 bearing
 test('continuous valid zero samples submit actual zero with nonzero target and exactly one start event',()=>{
@@ -86,4 +102,36 @@ test('compass submits the attemptId issued after this run started, never the sta
   assert.deepEqual(plain(serverPayload('compass','submit',detail)),{bearing:10,attemptId:44});
   const stale=host({props:{target:10,tolerance:15,attemptId:11}});stale.kit.onStart();stale.continuous(16,10);
   assert.deepEqual(plain(stale.events.find(e=>e.name==='submit').detail),{bearing:10},'开跑时手里的旧号不随方位交');
+});
+
+/* 真机 1219 R4(消失的她 st2 内嵌):表盘在转、卡上却一直「这台手机读不到方向」—— 罗盘已被顶栏雷达开着,卡的 startCompass 回 fail / 不回。
+   收到读数就是开起来了;读数来了就清掉读不到;两处共用一个开关,谁关都不掐另一个 */
+test('startCompass fails but frames arrive: reading proceeds, never 读不到方向',()=>{
+  const h=host({asyncStart:true});h.kit.onStart();h.starts[0].fail({errMsg:'startCompass:fail'});h.tick(300);
+  h.continuous(15,0);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.hasHeading,true);assert.equal(h.kit.data.phase==='run'||h.events.some(e=>e.name==='submit'),true);
+  assert.equal(h.events.filter(e=>e.name==='submit').length,1,'对准保持照常交');assert.equal(h.toasts.length,0);assert.equal(h.events.filter(e=>e.name==='readfail').length,0);
+});
+test('startCompass never calls back but frames arrive: reading proceeds',()=>{
+  const h=host({asyncStart:true});h.kit.onStart();assert.notEqual(h.kit.data.phase,'run');
+  h.sample(0);assert.equal(h.kit.data.phase,'run','第一帧读数就开读');h.tick(100);h.continuous(15,0);
+  assert.equal(h.kit.data.noData,false);assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+});
+test('startCompass "already started" fail counts as success',()=>{
+  const h=host({asyncStart:true});h.kit.onStart();h.starts[0].fail({errMsg:'startCompass:fail compass is already started'});
+  h.tick(6000);assert.equal(h.kit.data.noData,false);assert.equal(h.kit.data.waiting,true,'开着只是没读数:转一转');h.continuous(15,0);assert.equal(h.events.filter(e=>e.name==='submit').length,1);
+});
+test('compass-ref: one shared start/stop between the top-bar radar and the kit',()=>{
+  const ref=require('../../pages/playkit/utils/compass-ref.js');const calls=[];let pend=null;
+  const w={startCompass(o){calls.push('start');pend=o;},stopCompass(){calls.push('stop');}};
+  const a=[],b=[];ref.start(w,{success:()=>a.push('ok')});ref.start(w,{success:()=>b.push('ok')});
+  assert.deepEqual(calls,['start'],'第二个用的人不再真开');pend.success();assert.deepEqual([a,b],[['ok'],['ok']]);
+  const c=[];ref.start(w,{success:()=>c.push('ok')});assert.deepEqual(c,['ok'],'已经开着直接回成功');assert.deepEqual(calls,['start']);
+  ref.stop(w);ref.stop(w);assert.deepEqual(calls,['start'],'还有人在用不真关');ref.stop(w);assert.deepEqual(calls,['start','stop']);
+  ref.start(w,{});const late=pend;ref.stop(w);late.success();ref.start(w,{success:()=>calls.push('ok2')});assert.equal(calls.filter(x=>x==='start').length,3,'关过之后旧的成功回调不算数');
+  assert.equal(ref._alreadyOn({errMsg:'startCompass:fail already started'}),true);assert.equal(ref._alreadyOn({errMsg:'startCompass:fail'}),false);
+});
+test('top-bar radar uses the shared switch instead of raw startCompass/stopCompass',()=>{
+  const js=fs.readFileSync(path.join(ROOT,'pages/play/utils/play-topbar.js'),'utf8');
+  assert.doesNotMatch(js,/wx\.startCompass|wx\.stopCompass/);assert.match(js,/compassRef\.start\(wx\)/);assert.match(js,/compassRef\.stop\(wx\)/);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT,FILE+'.js'),'utf8'),/wx\.startCompass\(|wx\.stopCompass\(/);
 });

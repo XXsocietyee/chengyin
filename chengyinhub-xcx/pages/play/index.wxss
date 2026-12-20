@@ -1704,7 +1704,7 @@ page { background: var(--cy-color-bg-page); }
 .pv-ending__go{ margin:64rpx 0 calc(env(safe-area-inset-bottom) + 48rpx); height:104rpx; border-radius:var(--cy-radius-pill); display:flex; align-items:center; justify-content:center; /* ds-ok 胶囊按钮 */
   background:#FFFFFF; color:#0A0A0A; font-size:32rpx; font-weight:700; } /* ds-ok 白药丸墨字 */
 .life-arc{ margin-top:72rpx; padding-top:40rpx; border-top:1rpx solid rgba(255,255,255,.16); } /* ds-ok 档案与结局之间一道发丝 */
-.life-arc__h{ display:block; font-size:22rpx; letter-spacing:6rpx; color:rgba(255,255,255,.55); } /* ds-ok 眉标 */
+.life-arc__h{ display:block; font-size:26rpx; letter-spacing:6rpx; color:rgba(255,255,255,.8); } /* ds-ok 眉标;routes16 K12:结局黑底 + 主色泛光上 .55 / 22rpx 几乎看不见 */
 .life-arc__id{ display:flex; align-items:center; gap:28rpx; margin-top:28rpx; }
 .life-arc__ava{ flex:none; width:112rpx; height:112rpx; border-radius:50%; }
 .life-arc__rows{ flex:1; min-width:0; }
@@ -2419,8 +2419,12 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-proto .chfull__cover, .chfull.is-proto .chfull__img { border-radius: 0; background: transparent; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); } /* ds-ok 原型 .hero img */
 .chfull.is-proto .chfull__cover { height: auto; aspect-ratio: 4 / 3; margin: 0; width: 100%; }
 /* proto-1208 原型 .hero(v4.css / games.css):出血到屏边、18px 圆角框、框里的图略放大留出倾斜时挪动的余量;倾斜由 story-lines.wxs 写 */
-.chfull.is-proto .hero { display: block; margin: 12rpx -58rpx 65rpx; border-radius: 35rpx; overflow: hidden; transform-style: preserve-3d; will-change: transform; } /* ds-ok 原型 .rd .hero 18px */
-.chfull.is-proto .hero__img { display: block; transform: scale(1.08); will-change: transform; }
+.chfull.is-proto .hero { display: block; margin: 12rpx -58rpx 65rpx; border-radius: 35rpx; overflow: hidden; transform-style: preserve-3d; } /* ds-ok 原型 .rd .hero 18px */
+.chfull.is-proto .hero__img { display: block; transform: scale(1.08); }
+.chfull.is-proto .hero.hero--fit { margin: 12rpx 0 65rpx; } .chfull.is-proto .hero--fit .hero__img { height: auto; transform: none; -webkit-mask-image: none; mask-image: none; } /* routes16 真机二轮:正文证据图(图里有字)不出血、不裁、不放大、不渐隐,整张收在栏内;章首封面照旧 */
+/* routes16 perf 第四轮:章节图 / 证据图不再常驻 will-change(每张图 2 个常驻合成层,前几章全铺时越读越多:纸本带图章 22–32 % 掉帧、图形内存 0.88 → 1.49 GB)。
+   封面倾斜由 story-lines.wxs 在屏内才写 3D transform(那时才提层),出屏清掉;证据图从不倾斜,平铺。 */
+.chfull.is-proto .hero.hero--fit { transform-style: flat; }
 .play.look--paper .chfull.is-proto .hero__img { filter: sepia(.25) contrast(1.05); }
 .play--reduced-motion .chfull.is-proto .hero__img { transform: none; }
 /* parity-20261207 字后漂浮物层(原型 fx.js):在纸纹 .look-tex 之上、.chfull__stage(同 z1,DOM 在后)之下,不挡字 */

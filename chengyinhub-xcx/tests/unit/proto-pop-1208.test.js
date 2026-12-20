@@ -123,7 +123,7 @@ test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / �
   const css = read('components/proto-pop/index.wxss')
   assert.match(css, /\.pp--list \.pp__acts \{ flex-direction: column;[^}]*gap: 15rpx/)
   assert.match(css, /\.pp--list \.pp__go \{[^}]*height: 92rpx; padding: 0 35rpx;[^}]*font-size: 29rpx/)
-  for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/sheet/index.wxss', 'pages/play/components/map-popup/index.wxss']) {
+  for (const f of ['components/proto-pop/index.wxss', 'components/proto-pop/sheet/index.wxss', 'pages/playkit/components/map-popup/index.wxss']) {
     // map-open 1210:导航弹层唯一的一组关键帧是下一站的脉冲圈(原型 drawMarks 的 pulse,与按压无关,只动 background-size / opacity)
     const c = read(f).replace(/^@keyframes mpPulse \{[^\n]*$/m, '')
     assert.doesNotMatch(c, /--on \{[^}]*transform: scale/, `${f}:按下不再用 CSS scale 近似(会和弹簧写的 scale 叠乘)`)
@@ -132,7 +132,7 @@ test('弹窗 list 模式(原型 games.css .pop.pop--list)+ 禁用行;弹窗 / �
   // 底部卡的关闭钮不挂弹簧(原型 LIQ_PRESS 不含 .sh__x);主题选了「轻按」(look-press--plain)时各内容委托都不弹
   assert.doesNotMatch(read('components/proto-pop/sheet/index.wxml'), /press\.down/)
   assert.match(read('utils/wxs/press.wxs'), /\('' \+ ds\.pressLook\)\.indexOf\('look-press--plain'\) >= 0\) return;/)
-  for (const [f, prop] of [['components/proto-pop/index', 'look'], ['pages/play/components/map-popup/index', 'look'], ['pages/playkit/components/proto-bag/index', 'lookClass'], ['pages/play/components/tools-sheet/index', 'look']]) {
+  for (const [f, prop] of [['components/proto-pop/index', 'look'], ['pages/playkit/components/map-popup/index', 'look'], ['pages/playkit/components/proto-bag/index', 'lookClass'], ['pages/play/components/tools-sheet/index', 'look']]) {
     assert.ok(read(f + '.wxml').includes('data-press-rm="{{reducedMotion}}" data-press-look="{{' + prop + '}}"'), f)
   }
   // 弹层里按下的控件矩形记到栈顶页(原型 LAST_PRESS 是整页一个)
@@ -176,16 +176,17 @@ test('确认框:页面带主题外观时走原型弹窗材质(只看 lookClass,�
     assert.equal(c.data.look, '', '没有外观的页面照旧')
   } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
   const wxml = read('components/cy/modal-host/index.wxml')
-  assert.match(wxml, /<proto-pop wx:if="\{\{look\}\}" show="\{\{show\}\}" look="\{\{look\}\}"[^>]*modal="\{\{!maskClosable\}\}" bind:action="onPopAction" bind:close="onCancel" \/>\n<cy-modal wx:else /)
+  // routes16 K1:弹窗宿主抬到 --cy-z-modal(900),整屏取景 / 玩法台面(800)上的授权、提示花费、跳过确认不再被压在底下
+  assert.match(wxml, /<proto-pop wx:if="\{\{look\}\}" style="position:relative;z-index:900" show="\{\{show\}\}" look="\{\{look\}\}"[^>]*modal="\{\{!maskClosable\}\}" bind:action="onPopAction" bind:close="onCancel" \/>\n<cy-modal wx:else /)
 })
 
 test('导航弹层 = 原型 mapPopup(中性底部卡,从雷达长出来),不是路线卡;卡里的按钮按本外观', () => {
-  const wxml = read('pages/play/components/map-popup/index.wxml')
+  const wxml = read('pages/playkit/components/map-popup/index.wxml')
   assert.match(wxml, /<proto-sheet show="\{\{on\}\}" out="\{\{out\}\}" look="\{\{look\}\}" neutral light="\{\{light\}\}" kicker="\{\{title\}\}" anchor="\.fx-story__compass"/)
   for (const cls of ['nav2__arr', 'mapv__img', 'mapv__lab', 'nav2__foot', 'sbtn2 pri']) assert.ok(wxml.includes(cls), cls)
   assert.ok(wxml.indexOf('导航去这里') < wxml.indexOf('>好的<'), '原型按钮顺序:导航去这里 · 好的')
   assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /<map\b|rcard/, '不放腾讯 <map>,也不是 vmap 的路线卡')
-  const css = read('pages/play/components/map-popup/index.wxss')
+  const css = read('pages/playkit/components/map-popup/index.wxss')
   for (const k of ['stardust', 'paper', 'survival', 'cyber']) assert.match(css, new RegExp('\\.mpv--' + k + ' \\.sbtn2'), k)
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /\d(px)\b/, '版式一律 rpx(px×750/390)')
   const sheet = read('components/proto-pop/sheet/index.wxss')
@@ -274,21 +275,21 @@ test('r2 背包:顶上恒有三格(生命值 / 体力 / 幸运值);这条线没�
 test('r2 导航弹层:没有烘好的平面图也出(只写站名和定位算得出的距离,不画图、不估);AU-B7 弹层开着时返回键先关这一层', () => {
   const fly = read('pages/play/utils/play-fly.js')
   // mapsheet-r7(REVIEW-r7 #2/#9):原型 mapPopup 总画嵌入地图,所以只有连路线都没有时才退成无图卡;烘图没到也画(底色 + 这一段 + 站针 + 我)
-  assert.match(fly, /if \(!L \|\| !L\.path\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, si,/)
+  assert.match(fly, /if \(!L \|\| !L\.path\) \{ this\.setData\(\{ mapPopup: \{ show: true, info: mapPopupPlain\(node, ni,/)
   assert.match(fly, /imgSrc: L\.img \? this\._flyFlat : ''/)
   let def = null
   const saved = { Component: global.Component, getCurrentPages: global.getCurrentPages }
   global.Component = (d) => { def = d }; global.getCurrentPages = () => []
   try {
-    delete require.cache[require.resolve('../../pages/play/components/map-popup/index.js')]
-    require('../../pages/play/components/map-popup/index.js')
+    delete require.cache[require.resolve('../../pages/playkit/components/map-popup/index.js')]
+    require('../../pages/playkit/components/map-popup/index.js')
     const c = Object.assign({ data: Object.assign({}, def.data), setData(o) { Object.assign(this.data, o) } }, def.methods)
     c._plain({ si: 1, plain: true, stop: { num: 2, name: '老银行', m: 210, min: 3 } })
     assert.deepEqual([c.data.title, c.data.turn, c.data.sub, c.data.left, c.data.eta, c.data.map], ['导航 · 第 2 站', '210 米后到达', '老银行', '210 米', '约 3 分钟 · 老银行', ''])
     c._plain({ si: 0, plain: true, stop: { num: 1, name: '老银行', m: 0, min: 0 } })
     assert.deepEqual([c.data.turn, c.data.left, c.data.eta], ['前往下一站', '', '老银行'], '没有定位:不写距离')
   } finally { global.Component = saved.Component; global.getCurrentPages = saved.getCurrentPages }
-  assert.match(read('pages/play/components/map-popup/index.wxml'), /<view class="mapv" wx:if="\{\{map\}\}"/)
+  assert.match(read('pages/playkit/components/map-popup/index.wxml'), /<view class="mapv" wx:if="\{\{map\}\}"/)
   assert.match(read('components/proto-pop/index.wxml'), /<cy-back-guard show="\{\{show\}\}" back-guard="\{\{backGuard\}\}" bind:back="onBack" \/>/)   // 默认开(backGuard 缺省 true),圣诞颂歌弹窗由页面守卫兜底时关
   assert.match(read('components/proto-pop/index.js'), /backGuard: \{ type: Boolean, value: true \}/)
   assert.match(read('components/proto-pop/sheet/index.wxml'), /<cy-back-guard show="\{\{show && !out\}\}" bind:back="onBack" \/>/)

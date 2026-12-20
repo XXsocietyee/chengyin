@@ -30,7 +30,7 @@ test('顶栏:有外观就一直有背包(原型 storyHud 恒有 bag),进度药�
 
 test('正文块:正文图都是 hero 框可点大图;延伸阅读每行一张卡', () => {
   const wxml = read('pages/play/index.wxml')
-  assert.match(wxml, /wx:elif="\{\{item\.kind === 'image' && lookOn\}\}" class="hero"/)
+  assert.match(wxml, /wx:elif="\{\{item\.kind === 'image' && lookOn\}\}" class="hero hero--fit"/)
   assert.match(wxml, /class="chfull__opt-who" wx:if="\{\{lookOn && item\.who\}\}"/)
   assert.match(read('pages/play/index.js'), /this\.data\.lookOn \? lines\.map\(\(ln\) => \[ln\]\) : \[lines\]/)
   assert.match(read('pages/play/utils/play-look.js'), /selectAll\('\.hero'\)/)

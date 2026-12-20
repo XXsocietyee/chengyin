@@ -63,7 +63,7 @@ test('逐站不再申请定位：到点按钮只在未开局时才要求定位',
   const play = read('pages/play/index.js')
   // 2026-12-14 业主「一开始不需要在第一站附近」:圣诞颂歌(_freeStart)不卡开局,其它路线照旧按「本局有无完成站」
   assert.match(play, /_startLocationNeeded\(\) \{\s*return !this\._freeStart\(\) && !\(this\.data\.nodes \|\| \[\]\)\.some\(\(n\) => n && n\.done\);/)
-  assert.match(play, /const needsLocation = this\._startLocationNeeded\(\) && !this\._deskStart\(\);/)
+  assert.match(play, /const needsLocation = this\._startLocationNeeded\(\) && !this\._deskStart\(\) && !this\._declinedDesk\(\);/)
   assert.doesNotMatch(play, /needsLocation = this\._advancedReadyNodeId/, '首站已解开玩法也要开局定位(2026-11-13 走查 1066km 外通关)')
   assert.doesNotMatch(play, /到这一站 ' \+ ARRIVAL_RADIUS_TEXT/)
 })

@@ -25,7 +25,7 @@
   box-sizing: border-box;
   overflow-y: var(--gkb-ov, auto);
   -webkit-overflow-scrolling: touch;
-  padding: var(--gkb-pad, var(--pk-top, 208rpx) 42rpx calc(77rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
+  padding: var(--gkb-pad, var(--pk-top, 208rpx) 42rpx calc(168rpx + env(safe-area-inset-bottom)));   /* ds-ok 原型 .gk--full 104px 22px 40px;真机 1219 R2:底边让出右下角圆形播放钮(50rpx + 92rpx + 26rpx),最后一行反馈滚得上来 */
   border-radius: var(--gkb-r, 0);
   background-color: var(--gkb-bg, transparent);
   box-shadow: var(--gkb-sh, none);
@@ -383,3 +383,7 @@
 .gk-ans--paper { --gk-i-s: initial; --gk-i-r: 4rpx; --gk-i-bg: initial; --gk-i-fg: initial; --gk-i-fs: initial; --gk-i-sh: initial; --gk-i-mark: initial; --gk-i-sel-sh: inset 0 0 0 4rpx var(--gk-on); --gk-i-sel-bg: initial; --gk-i-sel-fg: initial; }
 .gk-ans--survival { --gk-i-s: 31rpx; --gk-i-r: 0; --gk-i-bg: var(--gk-card); --gk-i-fg: initial; --gk-i-fs: initial; --gk-i-sh: inset 0 0 0 6rpx var(--gk-mute); --gk-i-mark: initial; --gk-i-sel-sh: inset 0 0 0 6rpx var(--gk-on); --gk-i-sel-bg: var(--gk-hi); --gk-i-sel-fg: initial; }
 .gk-ans--cyber { --gk-i-s: 54rpx; --gk-i-r: 13rpx; --gk-i-bg: var(--lk-b, var(--gk-hi)); --gk-i-fg: #0B0B0F; --gk-i-fs: 27rpx; --gk-i-sh: none; --gk-i-mark: counter(gkop, upper-alpha); --gk-i-sel-sh: none; --gk-i-sel-bg: var(--gk-on); --gk-i-sel-fg: var(--gk-hi); } /* ds-ok 原型城市序号盒字色 */
+
+/* 「要个提示」(真机 1219 N3):问答以外的排序 / 连线 / 分类 / 猜词卡里也给一行,值同 playkit-qa 的 .qa__hint(原型 hints.js 14.5px / 44px) */
+.gk-hint { display: flex; align-items: center; justify-content: center; align-self: center; min-height: 88rpx; margin: 27rpx auto 0; padding: 0 19rpx; color: var(--gk-mute); font-size: var(--cy-type-body); font-weight: 600; line-height: 1; text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 原型 14.5px / 44px / 14px / 4px */
+.gk-hint--press { opacity: .6; }

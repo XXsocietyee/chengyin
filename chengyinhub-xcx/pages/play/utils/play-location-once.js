@@ -6,6 +6,7 @@
 // index.js 的 UI 门禁基线按行号登记,这里放方法,index.js 只在原行上挂钩(不增删行)。
 const cyModal = require('../../../utils/modal.js');
 const cyToast = require('../../../utils/toast.js');
+const cyLoading = require('../../../utils/loading.js');
 const arrivalReading = require('./arrival-reading.js');
 const storyResume = require('./story-resume.js');
 const locStart = require('../../../utils/location/play-start.js');
@@ -52,10 +53,10 @@ function methods() {
       }
       if (this._playLocationDeclined) {
         this._locAsked = true;
-        this.setData({ locAsked: !this._freeStart(), gpsOk: false, gpsHint: '定位未开启 · 可扫码完成到达' });
+        this.setData({ locAsked: !this._freeStart() && this._hasStationCodes(), gpsOk: false, gpsHint: this._hasStationCodes() ? '定位未开启 · 可扫码完成到达' : '定位未开启' });
         return true;
       }
-      if (!this._locAsked) { this._locAsked = true; this.setData({ locAsked: !this._freeStart() }); return false; }   // locAsked 只管站点卡的「扫码到达」兜底,圣诞颂歌不给
+      if (!this._locAsked) { this._locAsked = true; this.setData({ locAsked: !this._freeStart() && this._hasStationCodes() }); return false; }   // locAsked 只管站点卡的「扫码到达」兜底,圣诞颂歌不给
       this._recheckLocationSetting();
       return true;
     },
@@ -117,14 +118,16 @@ function methods() {
       if (this._playLocationDeclined) { done(); return; }
       if (!isStaleFix(this._loc, Date.now(), this._staleFixFailedAt) || typeof wx.getLocation !== 'function') { done(); return; }
       const key = this._sessionKey();
+      cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒
       wx.getLocation({
-        type: 'gcj02', isHighAccuracy: true,
+        type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,
         success: (loc) => {
+          cyLoading.hide();
           if (key !== this._sessionKey()) return;
           this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
           done();
         },
-        fail: () => { if (key !== this._sessionKey()) return; this._staleFixFailedAt = Date.now(); done(); },
+        fail: () => { cyLoading.hide(); if (key !== this._sessionKey()) return; this._staleFixFailedAt = Date.now(); done(); },
       });
     },
     /** 首站开局前要不要先问定位。2026-11-23 业主「题目已经打开了,「开启定位」才盖在题上」:原来只看「本局有没有完成站」,
@@ -161,11 +164,11 @@ function methods() {
     _locationDeclinedToast() {
       // CG-ALL-11:本局还没开局时,给「换个方式开局」(替代站 / 桌面完成),而不只是一句提示
       if (typeof this._offerStartModes === 'function' && this._offerStartModes()) return;
-      cyToast(this._freeStart() ? '定位未开启' : '定位未开启，可扫码到达');
+      cyToast(this._freeStart() || !this._hasStationCodes() ? '定位未开启' : '定位未开启，可扫码到达');
     },
     /** 定位说明里点「扫站点码」:有要到的站就直接打开扫码到达(扫的是站点码);到达规则不变 */
     _scanInstead() {
-      if (this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || typeof this.onScanArrive !== 'function') return;
+      if (this._locSilent || this._playDisposed || this._themeHidden || this._freeStart() || !this._hasStationCodes() || typeof this.onScanArrive !== 'function') return;
       const node = typeof this._arriveTarget === 'function' ? this._arriveTarget() : null;
       if (node && !node.done) this.onScanArrive();
     },
@@ -173,7 +176,9 @@ function methods() {
     _locationGuide(err) { return locStart.guide(this, err); },
     /** 圣诞颂歌:开局不卡定位、没有站点码(2026-12-14 业主) */
     _freeStart() { return locStart.freeStart(this.data.topicId); },
-    _locAsk() { return locStart.ask(this.data.topicId); },
+    _locAsk() { const a = locStart.ask(this.data.topicId); if (!this._hasStationCodes()) a.cancel = '暂不开启'; return a; },   // routes16 N2:没有站点码的路线取消键不写「扫站点码」
+    /** routes16 N2:现场有能扫的站点码 = 路线里有合作商家站(店内静态码 / 商家出示的一次性码);城市街面路线没有,不给「扫站点码 / 扫码到达」 */
+    _hasStationCodes() { return Number(this.data.merchantCount) > 0; },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },
   };

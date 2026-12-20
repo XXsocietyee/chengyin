@@ -92,3 +92,7 @@
 .nxd__lk{ flex:none; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
 .nxd__img{ width:96rpx; height:96rpx; border-radius:var(--cy-radius-sm, 12rpx); } /* ds-ok 照片缩略 48px */
 .chprior{ padding-bottom:var(--cy-space-8); } /* 章与章之间空一档,再接下一章章名 */
+.chfull.is-covered{ visibility:hidden; pointer-events:none; } /* KNOWN 13:display:none 会让安卓 scroll-view 回顶 */
+/* routes16 perf 第三轮:阅读面效果构建期开关(utils/perf-flags.js;off 空 = 这两条不生效) */
+.chfull.pf-off-blur view, .chfull.pf-off-blur text, .chfull.pf-off-blur .pw-glass{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+.chfull.pf-off-cards .lk-card, .chfull.pf-off-cards .lk-pop, .chfull.pf-off-cards .nxd, .chfull.pf-off-cards .hero{ box-shadow:none !important; filter:none !important; transform:none !important; }

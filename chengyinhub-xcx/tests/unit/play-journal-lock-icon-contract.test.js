@@ -17,14 +17,16 @@ function assertJournalLockContract(source) {
   const { js, wxml, wxss } = source
   // ① locked 仍是 buildJournal 算出来的语义字段,不是 wxml 现编
   assert.match(js, /seg\.locked = true/, '锁态必须由 buildJournal 判定')
+  // routes16 三轮:不接点按的行 = 锁住的 + 没有可读全文的;锁住的必须在里面
+  assert.match(js, /seg\.shut = !!seg\.locked \|\| /, '锁住的行必须算作不接点按')
   // ② 行整体压暗
   assert.match(wxml, /class="jkv \{\{item\.locked \? 'is-locked' : ''\}\}"/,
     '未点亮的站必须整行压暗')
   assert.match(wxss, /\.jkv\.is-locked\{[^}]*opacity:\.42/, '压暗必须真有样式，不能只挂个类名')
   // ③ 不给展开入口 —— 点它不触发 openStory,右边的 › 也不出
-  assert.match(wxml, /bindtap="\{\{item\.locked \? 'noop' : 'openStory'\}\}"/,
+  assert.match(wxml, /bindtap="\{\{item\.shut \? 'noop' : 'openStory'\}\}"/,
     '未点亮的站点进去就是剧透，不许接 openStory')
-  assert.match(wxml, /class="darr jkv__go" wx:if="\{\{!item\.locked\}\}"/,
+  assert.match(wxml, /class="darr jkv__go" wx:if="\{\{!item\.shut\}\}"/,
     '未点亮的站不该显示可展开的箭头')
 }
 
@@ -39,7 +41,7 @@ test('未点亮的站在手记里压暗且不给展开入口', () => {
   assert.throws(() => assertJournalLockContract({
     js: read('pages/play/index.js'),
     wxml: read('pages/play/index.wxml').replace(
-      /bindtap="\{\{item\.locked \? 'noop' : 'openStory'\}\}"/, 'bindtap="openStory"'),
+      /bindtap="\{\{item\.shut \? 'noop' : 'openStory'\}\}"/, 'bindtap="openStory"'),
     wxss: read('pages/play/index.wxss'),
   }), /不许接 openStory/)
 })

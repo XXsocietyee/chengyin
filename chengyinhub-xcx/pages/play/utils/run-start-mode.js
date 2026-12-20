@@ -5,6 +5,7 @@
 //   · 只用于城市定向(mode 1)且本局还没开局;自由探索、预览不出
 // index.js 的 UI 门禁基线按行号登记,这里放方法,index.js 只在原行上挂钩(不增删行)。
 const cyModal = require('../../../utils/modal.js');
+const cyToast = require('../../../utils/toast.js');
 
 const DESK = 'DESK';
 const ALT = 'ALT';
@@ -57,29 +58,45 @@ function methods() {
       if (!choice || choice.sessionKey !== this._sessionKey() || !this._startModesAvailable()) return null;
       return choice;
     },
+    /** 整局是不是桌面完成:服务端记的 DESK,或本局选过 DESK(开局后 _startModesAvailable 变假,不能再走 _chosenStartMode,否则后面的站又报距离 — routes16 真机二轮) */
     _deskStart() {
-      const choice = this._chosenStartMode();
-      return !!choice && choice.startMode === DESK;
+      if (this._runStartMode === DESK) return true;
+      const choice = this._startChoice;
+      return !!choice && choice.startMode === DESK && choice.sessionKey === this._sessionKey();
     },
     _startModeParams() { return arriveParams(this._chosenStartMode()); },
-    /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹 */
-    _offerStartModes() {
+    /** routes16 三轮 P0:玩家点了「暂不开启」又没选开局方式 → 开局那次到达在端上永远发不出去(缺定位),玩完首站故事卡死在 0/N。
+     *  没有站点码可扫的路线(扫码到达也没有)把拒绝定位当作桌面完成:记下 DESK,到达带 startMode=DESK,服务端照桌面完成开局。
+     *  有站点码的路线不动(还能扫码到达,不悄悄降成只发探索值)。返回 true = 已改成桌面完成 */
+    _declinedDesk() {
+      if (!this._playLocationDeclined || this.data.gpsOk || this._chosenStartMode() || !this._startModesAvailable()
+        || (typeof this._hasStationCodes === 'function' && this._hasStationCodes())) return false;
+      this._startChoice = { sessionKey: this._sessionKey(), startMode: DESK };
+      cyToast('没开定位，本局按桌面完成：' + DESK_NOTE.slice(DESK_NOTE.indexOf('只得')));
+      return true;
+    },
+    /** 开局被拦(太远 / 没定位):弹「换个方式开局」。返回 true = 已弹。
+     *  resume = 被拦下的那个动作(如站点卡「开始任务」→ startGame);选好方式后直接接着做,不退回站点卡让玩家再点一次(routes16 真机) */
+    _offerStartModes(resume) {
       if (!this._startModesAvailable()) return false;
+      this._startModeResume = typeof resume === 'function' ? resume : null;
       this._startModeChoices = startChoices(this._altStations);
       this.setData({ startModeSheetShow: true, startModeSheetItems: this._startModeChoices.map((c) => c.label) });
       return true;
     },
-    onStartModeCancel() { this._startModeChoices = null; this.setData({ startModeSheetShow: false }); },
+    onStartModeCancel() { this._startModeChoices = null; this._startModeResume = null; this.setData({ startModeSheetShow: false }); },
     onStartModeSelect(e) {
       const picked = (this._startModeChoices || [])[Number(e && e.detail && e.detail.index)];
+      const resume = this._startModeResume;
       this._startModeChoices = null;
+      this._startModeResume = null;
       this.setData({ startModeSheetShow: false });
       if (!picked || !this._startModesAvailable()) return;
       const sessionKey = this._sessionKey();
       const go = () => {
         if (sessionKey !== this._sessionKey()) return;
         this._startChoice = Object.assign({ sessionKey }, arriveParams(picked));
-        this.onArriveTap();
+        if (resume) resume(); else this.onArriveTap();
       };
       if (picked.startMode !== DESK) { go(); return; }
       cyModal.show({ title: DESK_LABEL, content: DESK_NOTE, confirmText: '开始', cancelText: '再想想',

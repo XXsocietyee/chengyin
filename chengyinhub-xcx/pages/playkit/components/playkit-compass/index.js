@@ -25,13 +25,17 @@ const cyToast = require('../../../../utils/toast.js');
 // C1:罗盘方位是本机自报,奖励上限只听服务端;有服务端发的挑战身份就随方位一起交
 const { withAttempt, freshAttempt, rewardNote } = require('../../utils/sensor-contract.js');
 const gkResult = require('../../utils/gk-result.js');
+// 真机 1219 R4:罗盘开关和顶栏雷达共用一个计数 —— 谁 stop 都不再掐掉另一个的读数,另一个开着时不再撞「already started」
+const compassRef = require('../../utils/compass-ref.js');
 
 const OK_TEXT = '对准了，就是这个方向';   // 原型 api.ok(msg)
 const WON_TEXT = '罗盘对准';               // 原型 api.ok(…, result)
 
 const TICK_MS = 100;
-const FIRST_FRAME_MS = 3000;
-const FRAME_GAP_MS = 500;
+/* 真机 1219(K2):安卓手持不动时罗盘回调会被限频到 1s 上下,原来 500ms 没来一帧就判「读不到」、永久转手动。
+   首帧从开读(runAt)起算,不从开局倒数前算 —— 倒数本身就要 3 秒,原来第一帧一到就已经超时。 */
+const FIRST_FRAME_MS = 5000;
+const FRAME_GAP_MS = 1500;
 const EMA_ALPHA = 0.35;
 const EMA_SNAP_DEG = 45;
 const GRACE_MS = 350;
@@ -106,6 +110,8 @@ Component({
     needleDeg: 0,        // 目标圆点的连续转角(目标 - 朝向),transform 用它
     aligned: false,
     noData: false,
+    waiting: false, // 罗盘开起来了还没来第一帧(安卓放着不动只在变化时回调):「正在读方向… 转一转手机」,不说读不到
+    stale: false,   // 读到过方向、这会儿没新读数(手机放着不动):留着最后的朝向,提示转一转
     roseDeg: 0,          // 方位字反转角(连续轨道,同上)
     hasHeading: false,   // 拿到过朝向才画目标圆点,没朝向时它的位置是假的
     lowAccuracy: false,
@@ -124,8 +130,10 @@ Component({
       if (!v) { if (!this.data.done) this._sent = false; this._abort(); return; }
       this._closed = false;
       // 原型没有「开始」:卡一出来就读罗盘;第一帧先摆手动盘面,不露端正的 N/E/S/W
-      if (!this.data.done && !this.data.manual) this._enterManual();
-      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.manual) this.onStart({ auto: true }); });
+      // 页面每回写一次 kit 这条都会再跑(同值也跑):已经在读罗盘就别再把盘面拽回手动
+      if (!this.data.done && !this.data.manual && !this._attempt) this._enterManual();
+      // 真机 1219:上一行刚把 manual 置真,这里原来又要求 !manual —— 卡一出来从不自动读罗盘,只剩「读不到方向」
+      if (typeof wx.nextTick === 'function') wx.nextTick(() => { if (this.data.show && !this.data.done && !this._attempt && !this._sent && !this.data.noData) this.onStart({ auto: true }); });
     },
     done(v) { if (v) this._abort(); },
     // 结果行只跟服务端的 done 走(本机保持满了只是把方位交上去,不算数)
@@ -177,7 +185,7 @@ Component({
       if (!this._listening) return;
       this._listening = false;
       try { if (cb && wx.offCompassChange) wx.offCompassChange(cb); } catch (e) { /* invalidated callback is inert */ }
-      try { if (wx.stopCompass) wx.stopCompass({ fail() {} }); } catch (e) { /* best effort after callback invalidation */ }
+      if (this._compassOn) { this._compassOn = false; compassRef.stop(wx); }
     },
     _abort() {
       if (this._skipT) { clearTimeout(this._skipT); this._skipT = null; }
@@ -191,22 +199,41 @@ Component({
       this.setData({
         // L02-035: 只有服务端记下了才停在 done。交出去但没记上，收起后仍是待命，可以再交。
         stageKeys: [this.data.stageKeys[0] + 1], phase: this._sent && this.data.done ? 'done' : 'idle',
-        aligned: false, noData: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false, manual: false,
+        aligned: false, noData: false, waiting: false, stale: false, hasHeading: false, lowAccuracy: false, driftHint: false, reported: false, manual: false,
       });
     },
     _failed(attempt, unsupported) {
       if (!this._current(attempt) || attempt.phase === 'reporting' || attempt.phase === 'done') return;
+      if (attempt.frames > 0) return;   // 真机 1219 R4:读数来过就是开起来了,不管 startCompass 怎么回
       this._abort();
-      this.setData({ noData: true });
+      this.setData({ noData: !this._everHeading });   // K-R2-2:这张卡上读到过方向就不说「读不到」,停在「正在读方向…」
       this._enterManual();
       // 卡一出来自动读的那次失败不弹(弹出来会压住左转 / 右转):盘面已交给手动,两颗按钮亮起来就是信号;玩家自己点的重试才明说
       if (!attempt.auto) cyToast('方向读取失败，请重试或退出');
       // P-23:失败次数由服务端记,够两次后它才会给出「跳过这一站」
       this.triggerEvent('readfail', unsupported ? { unsupported: true } : {});
     },
+    /* 真机 1219 R4:startCompass 回 fail 不立刻判读不到 —— 有的机型罗盘已被别处(顶栏雷达)开着时回 fail 或不回,读数其实照来。
+       等一小会儿:有读数就照常开读(cb 里把读数当成功),没有才判失败 */
+    _startFail(attempt) {
+      if (!this._current(attempt) || attempt.frames > 0) return;
+      attempt.succeeded = false;
+      this._armWatchdog(attempt, FRAME_GAP_MS);
+    },
     _armWatchdog(attempt, ms) {
       if (this._watchdog) clearTimeout(this._watchdog);
-      this._watchdog = setTimeout(() => this._failed(attempt), ms);
+      this._watchdog = setTimeout(() => { this._watchdog = null; this._noFrame(attempt); }, ms);
+    },
+    /* 真机 1219 R3:到点还没有第一帧。startCompass 自己没回成功(失败 / 悬着)才算读不到;
+       开成功了只是还没读数(安卓罗盘只在变化时回调,手机放着不动第一帧可以很久)⇒ 留在「正在读方向… 转一转手机」,
+       卡不收、罗盘不停,读数一到照常接。仍报一次 readfail,服务端照旧累计「跳过这一站」的门槛。 */
+    _noFrame(attempt) {
+      if (!this._current(attempt) || attempt.phase === 'reporting' || attempt.phase === 'done') return;
+      if (!attempt.succeeded) { this._failed(attempt); return; }
+      if (attempt.frames > 0 || attempt.noFrameNotified) return;
+      attempt.noFrameNotified = true;
+      if (!this.data.waiting) this.setData({ waiting: true });
+      this.triggerEvent('readfail', {});
     },
     _fresh(attempt) {
       return this._current(attempt) && typeof attempt.lastFrame === 'number'
@@ -226,7 +253,7 @@ Component({
       this._heading = null; this._held = 0; this._lowAccuracy = false;
       this._prevNeedle = null; this._prevRose = null;
       this._spinStop();
-      this.setData({ phase: 'idle', hasHeading: false, noData: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
+      this.setData({ phase: 'idle', hasHeading: false, noData: false, waiting: false, stale: false, aligned: false, lowAccuracy: false, driftHint: false, reported: false });
       // 原型一打开就是转过去的表盘 + 目标点 +「朝向 N° · 按住左转 / 右转…」:第一帧罗盘读数到之前先摆手动盘面(只看不交),读数一到 _tick 收掉 manual
       this._enterManual();
       if (typeof wx.startCompass !== 'function' || typeof wx.onCompassChange !== 'function'
@@ -241,8 +268,17 @@ Component({
         if (!this._current(attempt) || !attempt.startReturned || !attempt.succeeded || attempt.phase !== 'starting') return;
         attempt.phase = 'preparing';
         stage.begin();
+        // 真机 1219 R3:开表靠台面回一声 run(onRun)。内嵌在故事流里时那一声没回来,phase 停在 preparing,
+        // 每一帧读数都被丢掉、5 秒后判「读不到方向」。罗盘不倒数不校准:startCompass 成功就直接开读,run 晚到了 onRun 自己让开
+        if (this._current(attempt) && attempt.phase === 'preparing') this._runAttempt(attempt);
       };
       const cb = (res) => {
+        if (!this._current(attempt)) return;
+        // 真机 1219 R4:收到有效读数就是罗盘开起来了 —— startCompass 回没回成功(另一处开着时可能回 fail 或不回)都照常开读
+        if ((attempt.phase === 'starting' || attempt.phase === 'preparing') && res && typeof res.direction === 'number' && Number.isFinite(res.direction)) {
+          attempt.succeeded = true; attempt.startReturned = true;
+          if (attempt.phase === 'starting') accept(); else this._runAttempt(attempt);
+        }
         if (!this._current(attempt) || attempt.phase !== 'run') return;
         if (!res || typeof res.direction !== 'number' || !Number.isFinite(res.direction)) {
           attempt.lastAligned = false; this._held = 0;
@@ -250,8 +286,9 @@ Component({
           return;
         }
         const now = Date.now();
-        const gap = now - (attempt.lastFrame === null ? attempt.startedAt : attempt.lastFrame);
-        if (gap >= (attempt.lastFrame === null ? FIRST_FRAME_MS : FRAME_GAP_MS)) { this._failed(attempt); return; }
+        const gap = now - (attempt.lastFrame === null ? (attempt.runAt || attempt.startedAt) : attempt.lastFrame);
+        // 真机 1219 R2 / R3:安卓手机放着不动就不再回调;第一帧来得晚、或停了一会儿再来的那一帧都照常收,不判「读不到」
+        if (attempt.lastFrame !== null && gap >= FRAME_GAP_MS) { this._held = 0; attempt.lastAligned = false; attempt.unalignedSince = null; }   // 停过之后保持从头算:静默那段不算「保持住」
         const rawDirection = ((res.direction % 360) + 360) % 360;
         const direction = smoothHeading(rawDirection, this._heading);
         const tol = this._tolerance();
@@ -274,18 +311,20 @@ Component({
           this._held = 0;
           attempt.unalignedSince = null;
         }
-        attempt.lastFrame = now; attempt.lastAligned = aligned; attempt.frames += 1;
+        attempt.lastFrame = now; attempt.lastAligned = aligned; attempt.frames += 1; this._everHeading = true;
         this._heading = direction; this._lowAccuracy = isLowAccuracy(res.accuracy);
-        this._armWatchdog(attempt, FRAME_GAP_MS);
+        if (this._watchdog) { clearTimeout(this._watchdog); this._watchdog = null; }   // 有过读数:之后的静默只提示「转一转手机」,不再判失败
+        if (this.data.stale || this.data.waiting || this.data.noData) this.setData({ stale: false, waiting: false, noData: false });
       };
       this._cb = cb; this._listening = true;
       this._armWatchdog(attempt, FIRST_FRAME_MS);
       try {
         wx.onCompassChange(cb);
         if (!this._current(attempt)) return;
-        wx.startCompass({
-          success: () => { attempt.succeeded = true; accept(); },
-          fail: () => this._failed(attempt),
+        this._compassOn = true;
+        compassRef.start(wx, {
+          success: () => { if (attempt.frames === 0 || !attempt.succeeded) { attempt.succeeded = true; accept(); } },
+          fail: () => this._startFail(attempt),
         });
         attempt.startReturned = true;
       } catch (error) { this._failed(attempt); return; }
@@ -295,12 +334,17 @@ Component({
     onRun(e) {
       const attempt = this._eventAttempt(e);
       if (!attempt || attempt.phase !== 'preparing' || this._sent || this.data.done) return;
+      this._runAttempt(attempt);
+    },
+    _runAttempt(attempt) {
+      if (!attempt || attempt.phase !== 'preparing' || this._sent || this.data.done) return;
       attempt.phase = 'run';
       attempt.runAt = Date.now();
       attempt.driftNotified = false;
       attempt.unalignedSince = null;
-      this.setData({ phase: 'run', aligned: false, noData: false,
+      this.setData({ phase: 'run', aligned: false, noData: false, stale: false,
         hasHeading: false, lowAccuracy: false, driftHint: false });
+      this._armWatchdog(attempt, FIRST_FRAME_MS);   // 首帧看门狗从开读这一刻重新起算
       this._timer = setInterval(() => { if (this._current(attempt)) this._tick(); }, TICK_MS);
       // 罗盘不计时,开表只为领服务端这一次的挑战身份;开表那一刻手里的号是上一次的,不算
       attempt.attemptAtRun = this.data.attemptId;
@@ -321,10 +365,12 @@ Component({
       if (!this._current(attempt) || this._sent || attempt.phase !== 'run' || this.data.phase !== 'run') return;
       const now = Date.now();
       if (attempt.lastFrame === null) {
-        if (now - attempt.startedAt >= FIRST_FRAME_MS) this._failed(attempt);
+        if (now - (attempt.runAt || attempt.startedAt) >= FIRST_FRAME_MS) this._noFrame(attempt);
         return;
       }
-      if (!this._fresh(attempt)) { this._failed(attempt); return; }
+      // 读到过方向:停在最后那个朝向上,提示转一转(K-R2-2);保持只认真读数,静默不累计
+      const stale = !this._fresh(attempt);
+      if (stale !== !!this.data.stale) this.setData({ stale });
       if (attempt.unalignedSince !== null && now - attempt.unalignedSince >= GRACE_MS) {
         this._held = 0;
         attempt.unalignedSince = null;

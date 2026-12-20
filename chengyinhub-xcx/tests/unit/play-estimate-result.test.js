@@ -113,7 +113,7 @@ test('猜错还能接着猜:红叉回执,滑条与「就猜这个」不锁', () 
   const log = [];
   const c = fakeEstimate(def, log);
   def.observers['show, min, max'].call(c, true, 0, 1000);
-  c._paint(500); c._index = 500;
+  c.onSlide({ detail: { value: 500 } });   // 真机 1219 R2:开局停在下限,拖过才让交
   c.onSubmit();
   def.observers[RECEIPT].call(c, false, 'CLOSE', 600, 0, '', '颗', 1);
   assert.deepEqual(c._retry, { head: '差一点', miss: true });

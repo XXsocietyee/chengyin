@@ -268,7 +268,7 @@ function methods(send) {
       if (row.state !== 'free' && row.state !== 'cost') return;
       const c = this._helpCapture();
       if (row.state === 'free') {
-        if (row.hintChallenge || String(ds.charge || '') === '1') {
+        if (row.hintChallenge) {   // 真机 1219(K6):只有作者配了充能挑战才充能;免费提示一点就开
           this._startHintCharge(row, c);
           return;
         }

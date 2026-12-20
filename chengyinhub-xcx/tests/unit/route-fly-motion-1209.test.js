@@ -63,10 +63,12 @@ test('透视距离按屏高写进 --pd;慢放倍数拉长时间线', () => {
 test('路线样式对原型 vmStyle:光晕总宽 16(6 + 2×5 模糊,不外扩);走完白光是「透明 → 主色 → 白头」渐变,不是整段白', () => {
   const css = read('pages/play/components/route-fly/index.wxss');
   assert.match(css, /\.seg__in \{[^}]*box-shadow:0 0 calc\(5px \/ var\(--s\)\) 0 var\(--glowa/);
-  const sweep = css.split('\n').find((l) => l.startsWith('.seg--sweep'));
+  // perf 第二轮:每段是裁切框,里面一条光带(宽 = 路线 7%)按时间线排好的延时从段头扫到段尾
+  const sweep = css.split('\n').find((l) => l.startsWith('.sw__in'));
   assert.match(sweep, /linear-gradient\(90deg, rgba\(255,255,255,0\) 0, var\(--glow\) 86%, #ffffff 100%\)/);
-  assert.match(sweep, /background-size:calc\(\(var\(--sk1\) - var\(--sk0\)\) \* 1px\) 100%/);
+  assert.match(sweep, /width:var\(--bw, 40px\)/);
   assert.doesNotMatch(sweep, /background:#ffffff/);
+  assert.match(css, /\.m3__sw\.go \.sw \.sw__in \{ transform:translateX\(calc\(var\(--len\) \* 1px\)\); transition:transform var\(--st\) linear; \}/);   // perf 第五轮:只有白光经过的几段挂 sw
   // 底线(未走的虚点)全程都在(原型矢量版 route-base 常显;栅格版 .m3--draw 那套不适用)
   assert.doesNotMatch(read('pages/play/components/route-fly/index.wxml'), /seg--base[^"]*\{\{/);
 });

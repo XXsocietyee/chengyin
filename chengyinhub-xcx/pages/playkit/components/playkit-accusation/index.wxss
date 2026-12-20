@@ -191,7 +191,7 @@
  * ④ 无图首字 40px 接 data-2xl(原先 data-xl 小了 7px)。
  * ⑤ 卡组底部只有「下一位」一颗箭头,圆点靠左(原型 .mg-ac__ctl)。 * 字号:全站门禁(playkit-typography-token-contract)只许 --cy-type-* 且同名规则不重复写字号,所以沿用第一轮接的全站档(与原型差 ≤1px,个别显示字 ≤3px),这里不再逐 rpx 改。 */
 .ac--card { position: relative; padding: 38rpx 35rpx; gap: 0; }      /* ds-ok 原型 .gk--inline 20px 18px */
-.ac__pin { max-width: 231rpx; padding: 12rpx 15rpx; background: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 120px / 6px 8px / 12px,底 --popc = 卡底色 */
+.ac__pin { max-width: 34%; padding: 12rpx 15rpx; background: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); color: var(--gk-ink, var(--ink)); } /* ds-ok 原型 120px / 6px 8px / 12px,底 --popc = 卡底色 */
 .ac__pin::before { top: -8rpx; width: 13rpx; height: 13rpx; margin-left: -6rpx; background: var(--gk-hi, var(--lk-a, var(--accent))); } /* ds-ok 原型图钉 7px,--acc */
 .ac__fcard { background: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); }
 .ac__av { border-color: var(--gk-card, var(--lk-pop, var(--cy-comp-sheet-player-bg))); } /* ds-ok 原型 20px;描边 = 卡底色 */

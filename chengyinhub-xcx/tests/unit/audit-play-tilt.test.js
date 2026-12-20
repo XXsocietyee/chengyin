@@ -22,9 +22,11 @@ function el(rect) {
 }
 
 test('换算与原型同式:gamma/25、(beta-50)/25,夹在 -1..1;平滑交给每帧消费方(原型 tickGrav)', () => {
-  assert.equal(kit.fmt(kit.target({ gamma: 25, beta: 75 })), '1.00,1.00')
-  assert.equal(kit.fmt(kit.target({ gamma: 5, beta: 45 })), '0.20,-0.20')
-  assert.equal(kit.fmt(kit.target({ gamma: 400, beta: -400 })), '1.00,-1.00')
+  // code-perf P0-4d:写给视图层的目标只留一位小数(0.1 死区),手持微动不再一直唤醒 tiltFrame
+  assert.equal(kit.fmt(kit.target({ gamma: 25, beta: 75 })), '1.0,1.0')
+  assert.equal(kit.fmt(kit.target({ gamma: 5, beta: 45 })), '0.2,-0.2')
+  assert.equal(kit.fmt(kit.target({ gamma: 400, beta: -400 })), '1.0,-1.0')
+  assert.equal(kit.TILT_MS, 250)
 })
 
 function fakePage(data) {
@@ -40,16 +42,16 @@ function fakePage(data) {
   return { p, calls }
 }
 
-test('开始听:节流 100ms 才 setData 一次;停:注销回调、关传感器、清掉倾角', (t) => {
+test('开始听:节流 250ms 才 setData 一次;停:注销回调、关传感器、清掉倾角', (t) => {
   t.mock.timers.enable({ apis: ['Date'] })
   const { p, calls } = fakePage()
   p._tiltStart()
   assert.equal(calls.start, 1)
-  calls.on({ gamma: 5, beta: 50 }); assert.equal(p.data.tilt, '0.20,0.00')
-  calls.on({ gamma: 10, beta: 50 }); assert.equal(p.data.tilt, '0.20,0.00', '100ms 内不再写')
+  calls.on({ gamma: 5, beta: 50 }); assert.equal(p.data.tilt, '0.2,0.0')
+  calls.on({ gamma: 10, beta: 50 }); assert.equal(p.data.tilt, '0.2,0.0', '250ms 内不再写')
   assert.deepEqual(p._tiltRaw, { x: 0.4, y: 0 }, '节流期间的读数照样给画布')
-  t.mock.timers.tick(100)
-  calls.on({ gamma: 10, beta: 50 }); assert.equal(p.data.tilt, '0.40,0.00')
+  t.mock.timers.tick(250)
+  calls.on({ gamma: 10, beta: 50 }); assert.equal(p.data.tilt, '0.4,0.0')
   p._tiltStop()
   assert.equal(calls.off, 1); assert.equal(calls.stop, 1); assert.equal(p.data.tilt, ''); assert.equal(p._tiltRaw, null)
   delete global.wx

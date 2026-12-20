@@ -1214,7 +1214,7 @@ Page({
     if (this._splashTimer) { clearTimeout(this._splashTimer); this._splashTimer = null; }
     if (!this.data.splashOn || this.data.splashOut) return;
     if (this.data.reducedMotion) this._finishSplash();
-    else this.setData({ splashOut: true });
+    else this.setData({ splashOut: true, splashVideo: false });
   },
   onSplashFaded(e) { if (this.data.splashOut && e && e.target && e.target.id === 'hxSplash') this._finishSplash(); },
   _finishSplash() {
@@ -1396,7 +1396,7 @@ Page({
 
   onImgFadeLoad(e) { imgFade.onImgFadeLoad.call(this, e) },
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断
-  goTickets() { wx.navigateTo({ url: '/subpackageMember/signup/index' }); }, // 1.06 业主:首页「我的票夹」进真正的票夹,不进主题选择页
+  goTickets() { if (this._goT) return; this._goT = 1; cyLoading.show(); const end = () => { this._goT = 0; cyLoading.hide(); }; wx.navigateTo({ url: '/subpackageMember/signup/index', success: end, fail: () => { end(); cyToast('网络不好，再点一次'); } }); }, // 先给加载
   goTopic: function (e) {
     wx.navigateTo({
       url: '/pages/topic/index/index?id=' + e.currentTarget.dataset.id,

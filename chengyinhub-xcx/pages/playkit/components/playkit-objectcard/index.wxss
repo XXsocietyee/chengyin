@@ -93,19 +93,19 @@
 /* 绿色液体扫屏(原型 .gwash,与拍照审核同一层):整屏盖层、不挡点击;涨的位移由 utils/wxs/wash.wxs 逐帧写 transform */
 .pcw { position: fixed; left: 0; top: 0; width: 100%; height: 100vh; z-index: var(--cy-z-modal); pointer-events: none; overflow: hidden; opacity: 0; }
 .pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
-  background: radial-gradient(120% 90% at 30% 20%, #d7ff8a 0, #a6f04f 38%, #63d13d 72%, #2fae4a 100%); opacity: .92; } /* ds-ok 原型 .gwash__fill 绿 */
+  background: radial-gradient(120% 90% at 30% 20%, rgba(var(--lk-a-rgb, 215, 255, 138), .55) 0, rgba(var(--lk-bg-rgb, 99, 209, 61), .9) 62%, rgba(var(--lk-bg-rgb, 47, 174, 74), 1) 100%); opacity: .94; } /* ds-ok 真机 1219:跟外观走(--lk-bg 底 + --lk-a 光),没有外观时回落原型 .gwash__fill 绿 */
 /* 点阵(原型 .gwash__dots:8px 格的白点,涨满后 .45s 起淡到 .55)与中间那组(原型 .gwash__c:中心在 44%,.5s 后淡入);收的时候不等 */
 .pcw__dots { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx); background-size: 15rpx 15rpx; opacity: 0; transition: opacity .5s ease; } /* ds-ok 原型 .gwash__dots 白点 */
 .pcw__dots.is-on { opacity: .55; transition: opacity .5s ease .45s; }
 .pcw__c { position: absolute; left: 0; right: 0; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 19rpx; opacity: 0; transition: opacity .4s ease; }
 .pcw__c.is-on { opacity: 1; transition: opacity .4s ease .5s; }
 .pcw--reduced .pcw__dots, .pcw--reduced .pcw__c { transition: none; }
-.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-on-light); } /* 强制深字压亮绿,对比 > 9:1 */
+.pcw__t { font-size: var(--cy-type-body); font-weight: 600; color: var(--lk-ink, var(--cy-color-text-on-light)); } /* 外观的正文色压外观底;没有外观时深字压亮绿 */
 
 /* 等判时的小圈(原型 .gwash__spin:26px 圆 + 3px 环,深绿一段,0.8s 一圈匀速;转角由 JS 给一条长 transition,不加关键帧) */
 .oc__spin { box-sizing: content-box; width: 50rpx; height: 50rpx; border-radius: 50%;
-  border: 6rpx solid rgba(11, 42, 16, .2); /* ds-ok 原型 .gwash__spin 环 */
-  border-top-color: #0B2A10; /* ds-ok 原型 .gwash__spin 深绿一段 */
+  border: 6rpx solid rgba(var(--lk-ink-rgb, 11, 42, 16), .2); /* ds-ok 原型 .gwash__spin 环,跟外观正文色 */
+  border-top-color: var(--lk-a, #0B2A10); /* ds-ok 原型 .gwash__spin 深绿一段,跟外观强调色 */
 }
 
 /* 信息态:物品框中心 222pt、250×200pt(与 canvas 里浮上来的终点同一个框,不然交接那一下会跳) */
@@ -152,3 +152,8 @@
 /* 业主 12-12:取景是弹窗 —— 后面就是原来的页面,不铺底、不压暗、不写字 */
 .oc.oc--cam { background: transparent; }
 .oc--cam .oc__dim { display: none; }
+
+/* 真机 1219(K1 / N8):「不拍照，继续」贴在底栏上方居中(下划线链接,44px 点按区) */
+.oc__skip { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx); z-index: 3;
+  min-height: 88rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; white-space: nowrap;
+  font-size: var(--cy-type-body); font-weight: 600; color: rgba(255, 255, 255, .88); text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 同 .oc__bar--cam .oc__lnk 白 .88 */

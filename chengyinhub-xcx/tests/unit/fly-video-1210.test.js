@@ -67,10 +67,11 @@ test('有片子:先播片子,动画不起跑;首帧图垫着,真开播才显出�
   assert.equal(ctx.paused, 1, '停在最后一帧');
   assert.equal(inst.data.vshow, false, 'map-open 1210:播完收起视频,露出终帧平面(原生视频停住会退回 poster:起点 + 「0 / N 关」)');
   assert.equal(inst.data.cardOn, true);
-  // 第一帧在入场起点附近(t0 与第一帧之间可能已过去几毫秒,CI 上实测 --co:0.001)
-  // 同名变量以最后一条为准(map-open 1210:卡片变量接在终帧变量后面覆盖)
-  const v = (k) => parseFloat(([...inst.data.vars.matchAll(new RegExp('--' + k + ':([\\d.]+)', 'g'))].pop() || [])[1]);
-  assert.ok(v('co') < 0.05 && v('cy') > 28 && v('cs') < 0.965, '卡片从原型起点开始浮上:' + inst.data.vars.slice(0, 60));
+  // perf 第二轮:卡片挂上时带 pre(原型入场起点 --co:0 / --cy:30px / --cs:.96),下一拍去掉,CSS 过渡浮上(不再逐帧写卡片变量)
+  assert.equal(inst.data.cardPre, true, '卡片从原型起点开始浮上');
+  const css = read('pages/play/components/route-fly/index.wxss');
+  assert.match(css, /\.op2__popw\.pre \{ --co:0; --cy:30px; --cs:\.96; --cb:8px; --cscrim:0; \}/);
+  assert.match(css, /\.op2__pop \{[^}]*transition:opacity \.7s, transform \.9s var\(--cy-ease-page-rise, ease-out\), filter \.7s;/);
 });
 
 test('出错换 default,再错 / 2.5s 没开播 → 退回动画', () => {
@@ -99,7 +100,8 @@ test('减弱动效:不自动播,拿到时长就跳到最后一帧,卡片直接�
   assert.equal(inst.data.vmode, 'end', 'map-open 1210:不定在原生视频上(会退回首帧图),直接露实时平面的终帧');
   void ctx;
   assert.equal(inst.data.cardOn, true);
-  assert.match(inst.data.vars, /--co:1;--cy:0px;--cs:1;--cb:0px/);
+  assert.equal(inst.data.cardPre, false, '卡片直接在位(不带 pre 起点)');
+  assert.match(read('pages/play/components/route-fly/index.wxml'), /\{\{cardPre && !reducedMotion \? 'pre' : ''\}\}/, '减弱动效从不挂 pre');
   assert.equal(played(), 0);
   const wxml = read('pages/play/components/route-fly/index.wxml');
   assert.match(wxml, /autoplay="\{\{!reducedMotion\}\}"/);
@@ -108,7 +110,8 @@ test('减弱动效:不自动播,拿到时长就跳到最后一帧,卡片直接�
 test('章间骑行不走视频;页面只给开场传片子;截图脚本 FLY_BASE 同 MAP_BASE', () => {
   const leg = mount({ card: { leg: true, a: 1, b: 2 } });
   assert.equal(leg.inst.data.vmode, '');
-  assert.match(read('pages/play/utils/play-fly.js'), /video: FV\.clip\(this\._flyVideoBase, this\.data\.topicId, look\)/);
+  // code-perf P0-3:清单写了有片子(layout.video)才请求;16 条路线的片子都 404,不再白等 2.5s 黑幕
+  assert.match(read('pages/play/utils/play-fly.js'), /video: \(L\.video && FV\.clip\(this\._flyVideoBase, this\.data\.topicId, look\)\) \|\| \{\},/);
   // 2026-12-10 lead DevTools:页面数据里有 routeFly.video,但 <cy-route-fly> 没绑 video 属性 → 组件拿到 null,一帧片子 / 首帧图都没出
   assert.match(read('pages/play/index.wxml'), /<cy-route-fly id="routeFly"[^>]* video="\{\{routeFly\.video\}\}"/);
   assert.match(read('pages/play/index.js'), /that\._flyVideoBase = d\.flyBase \|\| '';/);

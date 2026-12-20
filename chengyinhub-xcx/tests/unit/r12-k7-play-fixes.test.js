@@ -35,9 +35,9 @@ function observe(config, ctx, needle, ...args) {
   config.observers[key].call(ctx, ...args)
 }
 
-test('N4:r5 检定开着时故事流层不被 hidden 藏掉', () => {
+test('N4:r5 检定开着时故事流层不被盖住(is-covered)', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
-  const line = wxml.split('\n').find((l) => l.includes('<view class="chfull ') && l.includes('hidden='))
+  const line = wxml.split('\n').find((l) => l.includes('<view class="chfull ') && l.includes('is-covered'))
   assert.ok(line, '找得到故事流外层')
   assert.match(line, /advancedPlay\.show && !playKit\.kit && !\(journeyCheck\.show && journeyCheck\.present === 'inline'\)/)
 })
@@ -122,6 +122,7 @@ test('N2:服务端把猜数字这一局重开 ⇒ 解锁,「就这个数」能�
   observe(config, ctx, 'submitted', false, '', 0, 0, '', '米')
   assert.equal(ctx.data.result, null)
   assert.equal(ctx.data.locked, false)
+  ctx.data.moved = true   // 真机 1219 R2:拖过滑条才让交(开局不再停在量程正中)
   ctx.onSubmit()
   assert.equal(events.length, 1)
   assert.deepEqual(events[0].detail, { guess: 2 })

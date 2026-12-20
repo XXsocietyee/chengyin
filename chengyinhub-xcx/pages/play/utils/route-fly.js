@@ -11,6 +11,13 @@ const io3 = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 const sm = (x) => x * x * (3 - 2 * x);
 const Z = 17;
+/** 镜头朝向夹在 ±90°,烘图街名不倒立(P1-7) */
+const upright = (r) => clamp(Math.atan2(Math.sin(r), Math.cos(r)), -Math.PI / 2, Math.PI / 2);
+/** GCJ 经纬度 → 布局像素;烘图清单(WGS-84)先减掉 L.dll(play-fly 按 playkit/utils/fly-geo.js 算好,P0-2) */
+function layoutPx(L, lng, lat) {
+  const d = L.dll || [0, 0]; const q = mercPx(L.z || Z, lng - d[0], lat - d[1]);
+  return { x: q.x - L.x0, y: q.y - L.y0 };
+}
 
 function mercPx(z, lng, lat) {
   const n = 256 * Math.pow(2, z); const s = Math.sin(lat * Math.PI / 180);
@@ -44,7 +51,7 @@ function layoutFromManifest(m) {
   const path = m.path.map((p) => ({ x: p[0], y: p[1] }));
   const cum = withCum(path);
   const stopPts = (m.stops || []).map((s) => ({ x: s[0], y: s[1], k: clamp(s[2] | 0, 0, path.length - 1) }));
-  return { W: m.W, H: m.H, path, cum, stopPts, total: cum[cum.length - 1], km: m.km, x0: m.x0, y0: m.y0, z: m.z || Z, img: m.img || null, bounds: m.bounds || null, baked: true };
+  return { W: m.W, H: m.H, path, cum, stopPts, total: cum[cum.length - 1], km: m.km, x0: m.x0, y0: m.y0, z: m.z || Z, pr: m.pr || 0, iw: m.iw || 0, ih: m.ih || 0, img: m.img || null, bounds: m.bounds || null, video: m.video || null, baked: true };
 }
 /** ② 站点经纬度([[lng, lat]...],起点 + 各站)→ 布局(原型 vmCustomLayout);stops 默认每个点一站 */
 function layoutFromCoords(coords) {
@@ -68,7 +75,7 @@ function stopIndexFor(L, lng, lat) {
   if (!L || !L.stopPts || L.stopPts.length < 1 || L.x0 == null || L.y0 == null) return -1;
   const x = Number(lng); const y = Number(lat);
   if (!isFinite(x) || !isFinite(y)) return -1;
-  const q = mercPx(L.z || Z, x, y); const px = q.x - L.x0; const py = q.y - L.y0;
+  const q = layoutPx(L, x, y); const px = q.x; const py = q.y;
   let bi = 0; let bd = Infinity;
   for (let i = 0; i < L.stopPts.length; i++) {
     const p = L.stopPts[i]; const d = (p.x - px) * (p.x - px) + (p.y - py) * (p.y - py);
@@ -96,10 +103,17 @@ function overview(L, W, H) {
 }
 
 /** 画线用的段:每段 ≥ 6 屏素,带累计距离(灯亮到哪由 CSS 按 --d 自己裁) */
-function segments(L, minLen) {
+/** i→k 之间的点都离弦 ≤ tol 且一路向前(不回头) */
+function straight(p, i, k, tol) {
+  const a = p[i]; const dx = p[k].x - a.x; const dy = p[k].y - a.y; const l = Math.hypot(dx, dy); let last = 0;
+  for (let m = i + 1; m < k && l; m++) { const u = p[m].x - a.x; const v = p[m].y - a.y; const t = (u * dx + v * dy) / l; if (Math.abs(u * dy - v * dx) / l > tol || t < last || t > l) return false; last = t; }
+  return l > 0;
+}
+function segments(L, minLen, tol) {
   const out = []; const p = L.path; let i = 0; minLen = minLen || 6;
   while (i < p.length - 1) {
     let j = i + 1; while (j < p.length - 1 && L.cum[j] - L.cum[i] < minLen) j++;
+    while (tol && j < p.length - 1 && straight(p, i, j + 1, tol)) j++;   // perf 第五轮:直路上的短段并成一段(节点少一半以上)
     const a = p[i]; const b = p[j]; const len = L.cum[j] - L.cum[i];
     out.push({ x: +a.x.toFixed(1), y: +a.y.toFixed(1), len: +len.toFixed(1), ang: +(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI).toFixed(2), c: +L.cum[i].toFixed(1) });
     i = j;
@@ -161,7 +175,7 @@ function timeline(L, opt) {
       const ang = turns * (1 - e); const rr = (1 - e) * 110 / Math.max(0.3, s);
       const x = lerp(f.x, p.x, e) + Math.cos(ang) * rr; const y = lerp(f.y, p.y, e) + Math.sin(ang) * rr;
       s = Math.exp(lerp(Math.log(f.s), Math.log(1.25), e)); const tilt = 56 * sm(clamp((k - 0.08) / 0.92, 0, 1));
-      const want = -Math.PI / 2 - heading(L, d); let dr = want - rot; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); rot += dr * (1 - Math.exp(-dt * (k < 1 ? 2.2 : 3)));
+      const want = upright(-Math.PI / 2 - heading(L, d)); const dr = want - rot; rot += dr * (1 - Math.exp(-dt * (k < 1 ? 2.2 : 3)));
       cache.push({ x, y, s, tilt, rot: rot + ang * 0.3 * (1 - e), d, me: p });
       if (uu >= T) break;
     }
@@ -233,7 +247,16 @@ function timeline(L, opt) {
     st.done = t >= cardAt + 900;
     return st;
   }
-  return { frameAt, ov, T_END: cardAt + 900, cardAt, rideEnd, tweenEnd, f };
+  // 白光扫过时,光头走到距离 q 的时刻(组件按段排过渡延时用)
+  const sweepAt = (q) => { let lo = 0; let hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (lerp(-0.02, 1.08, io3(m)) * total < q) lo = m; else hi = m; } return tweenEnd + hi * SWEEP; };
+  return { frameAt, ov, T_END: cardAt + 900, cardAt, rideEnd, tweenEnd, T_BLACK, f, band: 0.07 * total, sweepAt, timeAtD: (q) => cacheTime(cache, rideStart, q) };
+}
+/** 走到距离 q 的时刻;走不到 null */
+function cacheTime(cache, t0, q) {
+  if (!cache.length || cache[cache.length - 1].d < q) return null;
+  let lo = 0; let hi = cache.length - 1;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (cache[m].d >= q) hi = m; else lo = m + 1; }
+  return t0 + lo * STEP;
 }
 /** 路线卡入场(原型 .op2__popw.on .op2__pop:opacity .7s、transform .9s cubic-bezier(.2,.9,.25,1)、blur 8→0;遮罩 .28 ease .8s),dt = 卡出现后多少 ms。
  *  开场时间线和开场视频(播完定格后卡浮上)共用这一条。 */
@@ -294,7 +317,7 @@ function legTimeline(L, opt) {
       eta: { o: 0, y: -14, m: 0, min: 1, k: 1 }, done: true,
     };
   };
-  if (opt.reduced) return { frameAt: settled, T_END: 0, rideEnd: 0, cardAt: 0, a, b };
+  if (opt.reduced) return { frameAt: settled, T_END: 0, rideEnd: 0, cardAt: 0, a, b, timeAtD: () => 0 };
 
   const WAIT = 350;
   const RIDE = clamp((d1 - d0) / 260 * 1000, 1600, 3200);
@@ -304,7 +327,7 @@ function legTimeline(L, opt) {
   const rideEnd = WAIT + RIDE;
   const tweenEnd = rideEnd + TWEEN;
   const T_END = tweenEnd + CARD;
-  const startRot = -Math.PI / 2 - heading(L, d0);
+  const startRot = upright(-Math.PI / 2 - heading(L, d0));
   const start = { x: A.x, y: A.y, s: 1.3, tilt: 55, rot: startRot };
   const dest = { x: Bpt.x, y: Bpt.y + 40 / 1.7, s: 1.7, tilt: 46 };
   const cache = [];
@@ -317,9 +340,8 @@ function legTimeline(L, opt) {
     const e = io3(clamp(uu / Math.max(1, RIDE), 0, 1));
     const d = lerp(d0, d1, e);
     const p = routePos(L, d);
-    const want = -Math.PI / 2 - heading(L, d);
-    let dr = want - rot;
-    dr = Math.atan2(Math.sin(dr), Math.cos(dr));
+    const want = upright(-Math.PI / 2 - heading(L, d));
+    const dr = want - rot;
     rot += dr * (1 - Math.exp(-dt * 3.2));
     cache.push({ x: p.x, y: p.y, rot, d, me: p });
     if (uu >= RIDE) break;
@@ -375,7 +397,7 @@ function legTimeline(L, opt) {
       done: t >= T_END,
     };
   }
-  return { frameAt, T_END, rideEnd, cardAt: tweenEnd, a, b };
+  return { frameAt, T_END, rideEnd, cardAt: tweenEnd, a, b, timeAtD: (q) => (q <= d0 ? 0 : cacheTime(cache, rideStart, q)) };
 }
 
 /** 终点旗布(原型 .m3__mk--flag.on .m3flag__cloth:m3wave 1s ease-in-out infinite alternate,skewY -5°→4°、scaleX .96→1)。
@@ -390,6 +412,16 @@ function camCss(c) {
   return 'transform:rotateX(' + c.tilt.toFixed(2) + 'deg) rotate(' + c.rot.toFixed(4) + 'rad) scale(' + c.s.toFixed(4) + ') translate(' + (-c.x).toFixed(1) + 'px,' + (-c.y).toFixed(1) + 'px)';
 }
 
+/** 相机 → matrix3d 的 16 个数(列主序;= camCss 的 rotateX · rotate · scale · translate),给 this.animate 用 */
+function camMatrix(c) {
+  const t = c.tilt * Math.PI / 180; const ct = Math.cos(t); const st = Math.sin(t);
+  const cr = Math.cos(c.rot) * c.s; const sr = Math.sin(c.rot) * c.s;
+  const tx = -c.x; const ty = -c.y;
+  // 行:x' = cr·X − sr·Y;y' = ct·(sr·X + cr·Y);z' = st·(sr·X + cr·Y)(X = x + tx, Y = y + ty)
+  const r0 = [cr, -sr, 0, cr * tx - sr * ty]; const r1 = [ct * sr, ct * cr, -st, ct * (sr * tx + cr * ty)]; const r2 = [st * sr, st * cr, ct, st * (sr * tx + cr * ty)];
+  return [r0[0], r1[0], r2[0], 0, r0[1], r1[1], r2[1], 0, r0[2], r1[2], r2[2], 0, r0[3], r1[3], r2[3], 1].map((v) => +v.toFixed(6));
+}
+
 /** 平面上一点 → 屏幕(与 camCss 同一相机:透视 1.5×屏高、消失点 = 跟随点 50% / top)。原型 vmap.js 的站钉 / 起点 / 终点 / 我
  *  是 MapLibre Marker:屏幕上的 DOM,按投影点定位、远近同大、不会被地面挡。到了视点背后返回 null。 */
 function project(c, q, W, H, top) {
@@ -401,4 +433,4 @@ function project(c, q, W, H, top) {
   return { x: W / 2 + (x * cr - y * sr) * k, y: top * H + yr * Math.cos(t) * k };
 }
 
-module.exports = { project, flagWave, bumpScale, cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };
+module.exports = { camMatrix, layoutPx, upright, project, flagWave, bumpScale, cardFrame, T_LOAD, layoutFromManifest, layoutFromCoords, routePos, routeDist, stopIndexFor, heading, overview, segments, timeline, legTimeline, camCss, mercPx, io3, bezier };

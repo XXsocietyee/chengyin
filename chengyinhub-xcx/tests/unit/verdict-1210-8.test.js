@@ -61,9 +61,9 @@ test('判错 / 判对后 80ms 量一次:卡底在滚动区下面 → 推上来�
       const st = stage(def);
       st.nudge();
       t.run(80);
-      assert.deepEqual(scrolls, [{ top: 500 + (1060 + 16 - H), animated: true }], 'H=' + H);
+      assert.deepEqual(scrolls, [{ top: 500 + (1060 + 96 - H), animated: true }], 'H=' + H);   // 真机 1219 R2(K-R2-3):让出底部渐隐 + 右下圆钮 160rpx(375 宽 = 80px)+ 16px
       scrolls.length = 0;
-      global.wx = fakeWx({ top: 100, bottom: H - 40 }, { top: 0, bottom: H, scrollTop: 500 }, scrolls);
+      global.wx = fakeWx({ top: 100, bottom: H - 120 }, { top: 0, bottom: H, scrollTop: 500 }, scrolls);
       const st2 = stage(def, { reducedMotion: true });
       st2.ring(false);
       t.run(80);
@@ -83,7 +83,7 @@ test('减弱动态:照样露出,只是不带动画;整屏不量;不在故事流�
     const rm = stage(def, { reducedMotion: true });
     rm.ring(true);
     t.run(80);
-    assert.deepEqual(scrolls, [{ top: 249, animated: false }]);
+    assert.deepEqual(scrolls, [{ top: 329, animated: false }]);   // 900 + 96 − 667
     scrolls.length = 0;
     const full = stage(def, { card: false });
     full.ring(false);

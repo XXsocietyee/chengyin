@@ -14,7 +14,7 @@ test('确认弹窗:原型 pop() 的小标(leaveConfirm k=暂停)经 modal-host �
 
 test('提示:是原型 hintPop —— proto-pop(k=提示, t=站名, 回去答题),行是 .hl__row 卡,处理函数不变', () => {
   const w = read('pages/play/play-help.wxml')
-  assert.match(w, /<proto-pop show="\{\{helpPanel\.show\}\}" look="\{\{lookClass\}\}" kicker="提示" title="\{\{helpPanel\.title\}\}" acts="\{\{\[\{ text: '回去答题', value: 1 \}\]\}\}"[^>]*bind:action="closeHelpPanel" bind:close="closeHelpPanel">/)
+  assert.match(w, /<proto-pop show="\{\{helpPanel\.show\}\}" look="\{\{lookClass\}\}" kicker="提示" title="\{\{helpPanel\.title \|\| ''\}\}" acts="\{\{\[\{ text: '回去答题', value: 1 \}\]\}\}"[^>]*bind:action="closeHelpPanel" bind:close="closeHelpPanel">/)
   const blk = w.slice(w.indexOf('<proto-pop'), w.indexOf('</proto-pop>'))
   for (const h of ['tapHelpRow', 'tapHintChargeOrb', 'cancelHintCharge', 'toggleHelpReceipt', 'tapHelpSkip', 'reportStageIssue']) assert.ok(blk.includes('bindtap="' + h + '"'), h)
   for (const c of ['跳过这一站', '这一站有问题', "'已解锁'", '不想花分？点六下给它充能，也能解锁下一条。']) assert.ok(blk.includes(c), c)

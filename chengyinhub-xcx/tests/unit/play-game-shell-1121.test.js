@@ -105,7 +105,7 @@ test('页面挂钩:会话视图刷新时 playKit 带上抬头;内嵌 / 没 kit �
   assert.equal(state.show, true, '原有字段原样保留')
   assert.equal(api._withShellHead.call(page, { show: false, kit: null }).head, null)
   assert.match(read('pages/play/index.js'), /playKit: this\._withShellHead\(kitCard\.playKitState\(/)
-  assert.match(read('pages/play/index.wxml'), /<cy-playkit id="playKit"[^>]*shell-head="\{\{playKit\.head\}\}"/)
+  assert.match(read('pages/play/index.wxml'), /<cy-playkit id="playKit"[^>]*shell-head="\{\{playKit\.head \|\| null\}\}"/)
 })
 
 test('回到故事流:淡入走 this.animate 的交叉淡切(200ms ≤ 240ms);减弱动态 / 不在故事流不动', () => {

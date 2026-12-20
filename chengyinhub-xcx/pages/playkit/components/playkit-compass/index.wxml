@@ -33,9 +33,9 @@
 
     <view wx:if="{{reported && !done}}" class="g-sub cp__s">这次的方向交上去了</view>
     <view wx:elif="{{done && skipped}}" class="g-sub cp__s">这一站已跳过</view>
-    <view wx:elif="{{hasHeading && !done}}" class="cp__s">朝向 {{heading}}° · {{aligned ? '对准了，保持住' : '慢慢转身，对准目标'}}</view>
-    <view wx:elif="{{manual && !done}}" class="cp__s">这台手机读不到方向</view>
-    <view wx:elif="{{!done}}" class="cp__s">正在读方向…</view>
+    <view wx:elif="{{hasHeading && !done}}" class="cp__s">朝向 {{heading}}° · {{stale ? '转一转手机' : (aligned ? '对准了，保持住' : '慢慢转身，对准目标')}}</view>
+    <view wx:elif="{{noData && !done}}" class="cp__s">这台手机读不到方向</view>
+    <view wx:elif="{{!done}}" class="cp__s">正在读方向…{{waiting ? ' 转一转手机' : ''}}</view>
 
     <view wx:if="{{phase === 'run' && lowAccuracy && !noData}}" class="cp__acc">方向有点飘，离金属远一点，拿手机画个「8」</view>
     <view wx:if="{{phase === 'run' && driftHint && !noData}}" class="cp__drift">

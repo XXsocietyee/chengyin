@@ -93,9 +93,11 @@ function okLine(r) {
   return (TIER_WORD[o.tier] || TIER_WORD.MISS) + (answer !== '' ? '答案是 ' + answer + (o.unit ? ' ' + o.unit : '') : '');
 }
 
-/** 开局停在哪一格:量程正中。停在 0 会让人以为还没开始,停在答案附近是作弊。 */
-function initialIndex(ticks) {
-  return ticks.length ? Math.floor(ticks.length / 2) : 0;
+/** 开局停在哪一格:量程最左(下限)。
+ *  真机 1219 R2(K-R2-1):以前停在量程正中,作者的答案常常就在中间附近(一猫三主 st6 默认 850、答案 773 判中),
+ *  不动滑条直接「就猜这个」就过了。答案不下发,客户端没法挑一个「一定不中」的位置;停在下限,并且没拖过不让交。 */
+function initialIndex() {
+  return 0;
 }
 
 // L02-042
@@ -105,6 +107,27 @@ function nearestIndex(ticks, value) {
   let best = 0;
   ticks.forEach((t, k) => { if (Math.abs(Number(t) - v) < Math.abs(Number(ticks[best]) - v)) best = k; });
   return best;
+}
+
+/** 手指横坐标 → 最近的一格(真机 1219 R3:滑条手势自己接,不再靠透明原生 slider)。
+ *  rect 是轨(.est__r)的 boundingClientRect;钮宽 thumbW:钮心在 left + thumbW/2 到 right - thumbW/2 之间走,
+ *  和 wxml 里 left:calc((100% - 54rpx) * ratio) 同一把尺。轨外夹到两头。 */
+function xToIndex(x, rect, lastIndex, thumbW) {
+  const last = Math.max(0, Math.floor(Number(lastIndex) || 0));
+  const w = rect ? Number(rect.width) : 0;
+  const px = Number(x);
+  if (!last || !(w > 0) || !Number.isFinite(px)) return 0;
+  const tw = Math.max(0, Math.min(w, Number(thumbW) || 0));
+  const travel = w - tw;
+  if (!(travel > 0)) return 0;
+  const r = (px - (Number(rect.left) || 0) - tw / 2) / travel;
+  return Math.round(Math.max(0, Math.min(1, r)) * last);
+}
+
+function touchX(e) {
+  const t = (e && ((e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]))) || null;
+  if (!t) return NaN;
+  return Number(t.clientX != null ? t.clientX : t.pageX);
 }
 
 /** 原型 gameApi:判对 = 彩色抖点波(台面 ring(false)),判错 = 红波(台面 nudge());波由台面画,这里只报一声 */
@@ -129,33 +152,37 @@ Component({
     answer: { type: Number, value: 0 },
     reveal: { type: String, value: '' },
     failureSeq: { type: Number, value: 0 },
+    // 真机 1219 R2:站点作者写的失败回复(服务端 lastFeedback);有就替掉「差一点 / 差得有点远」
+    feedback: { type: String, value: '' },
+    hintOn: { type: Boolean, value: false },
   },
   data: {
-    index: 0,
     lastIndex: 0,
     ratio: 0,
     curText: '0',
     locked: false,
     submitting: false,
+    moved: false,   // 拖过滑条才让交(K-R2-1)
     result: null,
     used: 0,
     gres: null,
     gkWon: '',
     gkFlash: false,
   },
-  lifetimes: { detached() { gkResult.clearTimers(this); } },
+  lifetimes: { detached() { gkResult.clearTimers(this); clearTimeout(this._sendT); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.locked) return;
-      this._pending = false;
+      this._pending = false; clearTimeout(this._sendT);
       if (this.data.submitting) this.setData({ submitting: false });
+      gkResult.bad(this, '没交上，再点一次', { stay: true });   // 被拒的原因写在玩法面板上,故事流里那块面板是藏着的
     },
     'submitted, tier, guess, answer, reveal, unit, attempts': function (submitted, tier, guess, answer, reveal, unit, attempts) {
       const result = resultLine({ submitted, tier, guess, answer, reveal, unit });
       const retry = retryLine({ submitted, tier, attempts });
       // 只认本机刚交上去的那一次回执(重进页面带着旧回执不再震)
       const fresh = !!this._pending && Number(attempts) > (this._seenAttempts || 0);
-      if (fresh) this._pending = false;
+      if (fresh) { this._pending = false; clearTimeout(this._sendT); }
       this._seenAttempts = Number(attempts) > 0 ? Number(attempts) : 0;
       // 第十二轮 k7 N2:服务端把这一局重开了(回执从「交过」回到「没交」)⇒ 解锁,「就猜这个」重新能交
       const reset = !result && !!this.data.result;
@@ -164,20 +191,29 @@ Component({
       // 原型 api.ok / api.bad 每次追加一块新的 .gres:先收掉上一块,行的入场与 ✓ / ✗ 的点阵才会再演一遍(连错 / 错后对)
       if (fresh && this.data.gres) this.setData({ gres: null });
       if (result) { gkResult.ok(this, okLine({ tier, answer, unit }), { silent: !fresh, won: '猜 ' + fmt(guess) + (unit || '') }); if (fresh) stageWave(this, false); }   // 原型 result '猜 ' + r.value + d.unit
-      else if (fresh && retry) { gkResult.bad(this, retry.head); stageWave(this, true); }
+      else if (fresh && retry) { gkResult.bad(this, this.data.feedback || retry.head, { stay: true }); stageWave(this, true); }
       else if (reset) gkResult.reset(this);
       // L02-042
       if (result && this._ticks) this._paint(nearestIndex(this._ticks, guess));
     },
     'show, min, max': function (show, min, max) {
-      if (!show) { this._begunSig = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
+      if (!show) { this._begunSig = null; this._rect = null; if (this.data.submitting) this.setData({ submitting: false }); return; }
       const ticks = buildTicks(min, max);
-      const i = (this.data.result || this._retry) ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks);
+      const sig = min + ':' + max;
+      /* 真机 1219 R2(K-R2-1):页面每回写一次 kit,这条观察器都会再跑(同值也跑)。以前每次都把滑钮拽回开局 / 上次的数,
+         页面回写得勤(回执、提示面板、failureSeq)时滑条像是冻住了。同一量程只在第一次摆位,之后留在玩家拖到的地方。 */
+      // 轨的位置每次打开重量一次(第一下按下时量:开场动画还在走的时候量出来是歪的),量过就缓存
+      if (this._paintSig !== sig) this._rect = null;
+      const keep = this._paintSig === sig && !!this._ticks && !this.data.result;
+      this._paintSig = sig;
       this._ticks = ticks;
       this.setData({ lastIndex: Math.max(0, ticks.length - 1), locked: !!this.data.result, submitting: false });
-      this._paint(i);
+      if (!keep) {
+        const back = !!(this.data.result || this._retry);
+        this._paint(back ? nearestIndex(ticks, this.data.guess) : initialIndex(ticks));
+        if (back !== this.data.moved) this.setData({ moved: back });
+      }
       // L02-036
-      const sig = min + ':' + max;
       if (this._begunSig === sig) return;
       this._begunSig = sig;
       const stage = this.selectComponent('#cy-play-stage');
@@ -192,6 +228,7 @@ Component({
     _retryLine: retryLine,
     _usedTries: usedTries,
     _okLine: okLine,
+    _xToIndex: xToIndex,
 
     /** 大数字 + 滑钮位置一起跟着当前格走。 */
     _paint(i) {
@@ -199,7 +236,7 @@ Component({
       const last = Math.max(0, t.length - 1);
       const k = Math.max(0, Math.min(last, Number(i) || 0));
       this._index = k;
-      this.setData({ index: k, ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
+      this.setData({ ratio: last > 0 ? Number((k / last).toFixed(4)) : 0, curText: String(t[k] == null ? '' : t[k]) });
     },
 
     onSlide(e) {
@@ -208,16 +245,56 @@ Component({
       // L02-042
       if (this.data.locked) { this._paint(this._index); return; }
       this._paint(i);
+      if (!this.data.moved) this.setData({ moved: true });
+    },
+
+    /** 量一次轨和钮(boundingClientRect),缓存到 this._rect;量回来再把这一下手势补上 */
+    _measure() {
+      if (this._measuring) return;
+      this._measuring = true;
+      this.createSelectorQuery().select('.est__r').boundingClientRect().select('.est__thumb').boundingClientRect().exec((res) => {
+        this._measuring = false;
+        const r = res && res[0];
+        if (!r || !(r.width > 0)) return;
+        this._rect = { left: r.left, width: r.width };
+        this._thumbW = (res[1] && res[1].width) || 0;
+        if (Number.isFinite(this._lastX)) this._slideTo(this._lastX);
+      });
+    },
+    _slideTo(x) {
+      if (this.data.locked || !this._rect || !Number.isFinite(x)) return;
+      this.onSlide({ detail: { value: xToIndex(x, this._rect, this.data.lastIndex, this._thumbW) } });
+    },
+    // 按在轨上 = 跳到那一格;横拖跟手;松手落在最后一格。locked(交过)一律不接
+    onTrackStart(e) {
+      if (this.data.locked || !this._ticks) return;
+      this._lastX = touchX(e);
+      if (this._rect) this._slideTo(this._lastX); else this._measure();
+    },
+    onTrackMove(e) {
+      if (this.data.locked || !this._ticks) return;
+      this._lastX = touchX(e);
+      this._slideTo(this._lastX);
+    },
+    onTrackEnd(e) {
+      if (this.data.locked || !this._ticks) return;
+      const x = touchX(e);
+      if (Number.isFinite(x)) this._lastX = x;
+      this._slideTo(this._lastX);
     },
 
     onSubmit() {
-      if (this.data.locked || this.data.submitting) return;
+      if (this.data.locked || this.data.submitting || !this.data.moved) return;
       const guess = (this._ticks || [])[this._index];
       if (guess == null) return;
       this._pending = true;
       this.setData({ submitting: true });
+      // 回执一直不来(网络悬着 / 玩法面板进了待确认而故事流里看不见)就把按钮还给玩家;重复提交由 cy-advanced-game 挡
+      clearTimeout(this._sendT);
+      this._sendT = setTimeout(() => { this._sendT = null; this._pending = false; if (this.data.submitting) this.setData({ submitting: false }); }, 10000);
       this.triggerEvent('submit', { guess });
     },
+    onHint() { this.triggerEvent('hint'); },
 
     onVerdict(e) { this.triggerEvent('verdict', e.detail); },
     // 「继续」与退出同一个出口:宿主收起玩法;故事流里已可继续就接着走(pages/play closePlayKit)

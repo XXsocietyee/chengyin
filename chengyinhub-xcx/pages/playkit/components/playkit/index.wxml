@@ -143,6 +143,7 @@
 <cy-playkit-hangman wx:elif="{{kit.type === 'hangman'}}" inline="{{inline}}"
   show="{{show}}" title="{{kit.title}}" slots="{{kit.slots}}" solved="{{kit.solved}}" display="{{kit.display}}" feedback="{{kit.feedback}}" wrong-feedback="{{kit.wrongFeedback}}"
   input-mode="{{kit.inputMode}}" pool="{{kit.pool}}" howto="{{kit.howto}}" reference-url="{{kit.referenceUrl}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" bind:continue="onContinue" bind:reference="onReference" />
 
 <cy-playkit-accusation wx:elif="{{kit.type === 'accusation'}}" inline="{{inline}}"
@@ -161,6 +162,7 @@
   min="{{kit.min}}" max="{{kit.max}}"
   submitted="{{kit.submitted}}" tier="{{kit.tier}}" guess="{{kit.guess}}" answer="{{kit.answer}}" reveal="{{kit.reveal}}"
   attempts="{{kit.attempts}}" limit-seconds="{{kit.limitSeconds}}" max-tries="{{kit.maxTries}}" failure-seq="{{kit.failureSeq}}"
+  feedback="{{kit.feedback}}" hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:verdict="onVerdict" bind:close="onClose" />
 
 <cy-playkit-pricepair wx:elif="{{kit.type === 'pricepair'}}"
@@ -231,8 +233,8 @@
   show="{{show}}" title="{{kit.title}}" tries="{{kit.tries}}" passed="{{kit.passed}}"
   flagged="{{kit.flagged}}" degraded="{{kit.degraded}}" fallback="{{kit.fallback}}"
   last-reason="{{kit.lastReason}}" card="{{kit.card}}" place="{{kit.place}}"
-  photo-fail-seq="{{kit.photoFailSeq}}" preview="{{kit.preview}}" shot-note="{{kit.shotNote}}"
-  bind:shoot="onShoot" bind:close="onClose" />
+  photo-fail-seq="{{kit.photoFailSeq}}" preview="{{kit.preview}}" shot-note="{{kit.shotNote}}" allow-skip="{{kit.allowSkip}}"
+  bind:shoot="onShoot" bind:skip="onSkip" bind:close="onClose" />
 
 <cy-playkit-photocheck wx:elif="{{kit.type === 'photocheck'}}"
   show="{{show}}" title="{{kit.title}}" shot-note="{{kit.shotNote}}"
@@ -242,7 +244,7 @@
   last-url="{{kit.lastUrl}}" card="{{kit.card}}"
   photo-verified="{{kit.photoVerified}}" reward-ceiling="{{kit.rewardCeiling}}" ai-score="{{kit.aiScore}}"
   frame-url="{{kit.frameUrl}}" frame-opacity="{{kit.frameOpacity}}" inline="{{false}}"
-  photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}"
+  photo-fail-seq="{{kit.photoFailSeq}}" photo-fail-kind="{{kit.photoFailKind}}" judging="{{kit.photoJudging}}" allow-skip="{{kit.allowSkip}}"
   record-only="{{kit.recordOnly}}" text-confirmed="{{kit.textConfirmed}}" camera-only="{{kit.cameraOnly}}"
   bind:shoot="onShoot" bind:resubmit="onResubmit" bind:textconfirm="onTextConfirm" bind:close="onClose" />
 
@@ -274,6 +276,7 @@
   show="{{show}}" prompt="{{kit.prompt}}" items="{{kit.items}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" finished="{{kit.finished}}"
   last-correct="{{kit.lastCorrect}}" last-order="{{kit.lastOrder}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  feedback="{{kit.feedback}}" hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-barter wx:elif="{{kit.type === 'barter'}}" inline="{{inline}}"
@@ -285,6 +288,7 @@
 <cy-playkit-match wx:elif="{{kit.type === 'match'}}" inline="{{inline}}"
   show="{{show}}" prompt="{{kit.prompt}}" left="{{kit.left}}" right="{{kit.right}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}" failure-seq="{{kit.failureSeq}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  feedback="{{kit.feedback}}" hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-compare wx:elif="{{kit.type === 'compare'}}" inline="{{inline}}"
@@ -304,6 +308,7 @@
 <cy-playkit-classify wx:elif="{{kit.type === 'classify'}}"
   show="{{show}}" prompt="{{kit.prompt}}" bins="{{kit.bins}}" items="{{kit.items}}"
   attempts="{{kit.attempts}}" passed="{{kit.passed}}" last-correct="{{kit.lastCorrect}}" mistake-cooldown-sec="{{kit.mistakeCooldownSec}}"
+  failure-seq="{{kit.failureSeq}}" feedback="{{kit.feedback}}" hint-on="{{hintOn}}" bind:hint="onHint"
   bind:submit="onSubmit" bind:close="onClose" />
 
 <cy-playkit-journey-check wx:elif="{{kit.type === 'journeycheck'}}"
@@ -314,3 +319,6 @@
 <cy-playkit-album wx:elif="{{kit.type === 'album'}}" show="{{show}}" title="{{kit.title}}" images="{{kit.images}}"
   completion-enabled="{{kit.completionEnabled}}" done="{{kit.done}}" uploaded="{{kit.uploaded}}" upload-failure="{{kit.uploadFailure}}"
   bind:shoot="onShoot" bind:submit="onSubmit" bind:close="onClose" />
+
+<!-- 真机 1219:故事流右下那颗圆形音频钮(fx-story__aud,距底 272rpx)会压住内嵌玩法最后一行判定;内嵌时在玩法下面留一段,判定那句能滚到钮上方 -->
+<view wx:if="{{inline && show && kit && !kit.terminal}}" class="pk-tail" aria-hidden="true"></view>

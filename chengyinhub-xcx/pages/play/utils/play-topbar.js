@@ -10,6 +10,8 @@ const RIM_METERS = 150;                 // 雷达半径大约覆盖的距离(地
 const HEADING_STEP = 4;                 // 朝向变化小于这个角度不 setData
 
 const { chinaParts } = require('../../../utils/datetime.js');
+const PF = require('./perf-flags.js');   // radar / hud 构建期开关
+const compassRef = require('../../playkit/utils/compass-ref.js');   // 真机 1219 R4:和罗盘玩法卡共用开关,谁关都不掐另一个
 function bearing(from, to) {
   const r = Math.PI / 180, y = Math.sin((to.lng - from.lng) * r) * Math.cos(to.lat * r);
   const x = Math.cos(from.lat * r) * Math.sin(to.lat * r) - Math.sin(from.lat * r) * Math.cos(to.lat * r) * Math.cos((to.lng - from.lng) * r);
@@ -60,6 +62,7 @@ function methods(req) {
     _setNav(on) {
       // proto-1208(lead r2:左上角出现一个大灰盘):有外观的主题,雷达只画原型那张烘好的平面图;图还没有就留在罗盘,不退到原生地图的灰底
       if (on && this.data.lookOn && !(this._flyLayout && this._flyLayout.img)) on = false;
+      if (PF.has('radar')) on = false;
       // AUDIT-SYSTEM(业主 12-09「照原型」):原型 core.js:123 每局 S.nav='compass' 重来,不记在本机
       this.setData({ navMap: on, navRim: on ? rimPointer(this.data.fmPlayer, this.data.nextNode, this.data.navHeading) : null });
       if (on) this._startHeading(); else this._stopHeading();
@@ -67,7 +70,7 @@ function methods(req) {
     },
     // 减少动态效果时地图保持北朝上,不跟朝向转
     _startHeading() {
-      if (this._headingCb || this.data.reducedMotion || typeof wx.onCompassChange !== 'function') return;
+      if (this._headingCb || this.data.reducedMotion || typeof wx.onCompassChange !== 'function' || PF.has('hud')) return;
       this._headingCb = (res) => {
         const dir = Math.round(res && res.direction || 0), now = Date.now();
         const delta = Math.abs(((dir - this.data.navHeading + 540) % 360) - 180);
@@ -76,11 +79,12 @@ function methods(req) {
         this.setData({ navHeading: dir, navRim: rimPointer(this.data.fmPlayer, this.data.nextNode, dir) });
       };
       wx.onCompassChange(this._headingCb);
-      try { wx.startCompass({ fail: () => {} }); } catch (e) {}
+      try { compassRef.start(wx); } catch (e) {}
     },
     _stopHeading() {
       if (!this._headingCb) return;
-      try { wx.offCompassChange && wx.offCompassChange(this._headingCb); wx.stopCompass({ fail: () => {} }); } catch (e) {}
+      try { wx.offCompassChange && wx.offCompassChange(this._headingCb); } catch (e) {}
+      compassRef.stop(wx);
       this._headingCb = null;
     },
     _refreshNavRim() {

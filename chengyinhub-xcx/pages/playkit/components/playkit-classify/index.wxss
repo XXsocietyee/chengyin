@@ -28,7 +28,7 @@
 .cf__chip {
   display: inline-flex;
   align-items: center;
-  min-height: 64rpx;
+  min-height: 88rpx;   /* N7:拿回小标签的唯一入口,点按区 ≥ 44px */
   padding: 14rpx 24rpx;
   box-sizing: border-box;
   font-size: var(--cy-type-caption);

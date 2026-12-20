@@ -97,7 +97,7 @@ test('1.06 业主 21:47 录屏:圣诞颂歌不弹徽章屏 / Woo!、拍照站不
   const js = read('pages/play/index.js');
   assert.match(js, /\} else if \(hasMedalArt && \(medalRank \|\| previewMedal\) && this\.data\.carol\) \{/);
   assert.match(read('pages/play/utils/story-kit-card.js'), /const camFirst = !noAutoCam && !!cam && /);
-  assert.match(js, /this\._castOn\(\), !!this\.data\.carol\)/);
+  assert.match(js, /this\._castOn\(\), true, !!this\.data\.carol\)/);   // routes16 K1:所有路线拍照站都不自己开取景(先点相机卡、先问授权),只许现场拍仍只给圣诞颂歌
   const probe = read('pages/playkit/utils/perf-probe.js');
   assert.match(read('utils/play-boot.js'), /if \(env === 'release' \|\| typeof require\.async !== 'function'\) return;/);
   assert.ok(probe.length > 0);
@@ -132,8 +132,10 @@ test('1.06 iPhone 走查:幽灵选择站(hookText「这一站在故事里」)不
 test('1.06 iPhone 走查:圣诞颂歌拍照站只许现场拍(与寻树同口径),取景层 ⋯ 没东西可选时不出', () => {
   const card = require('../../pages/play/utils/story-kit-card.js')
   const kit = { type: 'photocheck', mode: 'CARD', sessionId: 1 }
-  assert.equal(card.playKitState({}, kit, true, false, false, false, true).kit.cameraOnly, true)
-  assert.notEqual(card.playKitState({}, kit, true, false, false, false, false).kit.cameraOnly, true, '别的主题不受影响')
+  assert.equal(card.playKitState({}, kit, true, false, false, false, true, true).kit.cameraOnly, true)
+  assert.notEqual(card.playKitState({}, kit, true, false, false, false, true, false).kit.cameraOnly, true, '别的主题不受影响')
+  // 12-19 routes16:所有路线拍照站都不自己开取景(先点相机卡 → 先问授权),但只有圣诞颂歌只许现场拍
+  assert.equal(card.playKitState({}, kit, true, false, false, false, true, false).show, false)
   assert.match(read('pages/playkit/components/playkit/index.wxml'), /record-only="\{\{kit\.recordOnly\}\}" text-confirmed="\{\{kit\.textConfirmed\}\}" camera-only="\{\{kit\.cameraOnly\}\}"/)
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxml'), /<view class="pc__round" wx:if="\{\{\(!cameraOnly && !judging/)
 })
