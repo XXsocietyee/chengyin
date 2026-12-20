@@ -44,7 +44,7 @@
                 <text class="v3-hero-mem-loc">· {{city}}</text>
               </cy-dropdown>
             </block>
-            <cy-dropdown wx:if="{{cityManual && !city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
+            <cy-dropdown wx:if="{{!city}}" mode="selector" range="{{manualCityOptions}}" value="{{-1}}" bind:change="onManualCityChange" aria-label="选择城市">
               <text class="v3-hero-mem-loc">· 选择城市</text>
             </cy-dropdown>
           </view>
@@ -54,7 +54,7 @@
               <text class="v3-hero-guest-city__txt">{{city}}</text>
             </cy-dropdown>
           </view>
-          <view wx:elif="{{cityManual}}" class="v3-hero-guest-city flex-ac">
+          <view wx:elif="{{!city}}" class="v3-hero-guest-city flex-ac">
             <cy-dropdown mode="selector" range="{{manualCityOptions}}" value="{{-1}}" panel-width="{{160}}" bind:change="onManualCityChange" aria-label="选择城市">
               <text class="v3-hero-guest-city__txt">选择城市</text>
             </cy-dropdown>
