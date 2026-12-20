@@ -5,26 +5,16 @@ const { isTrustedAssetUrl } = require('../../../utils/config.js')
 const toast = require('../../../utils/toast.js')
 const { readReducedMotion } = require('../../../utils/motion-preference.js')
 const app = getApp()
-const art = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/member-1214/r6/3d/'
-
 
 Page({
   data: {
     state: 'loading', stateKind: 'loading', stateTitle: '加载中', stateCta: '', promo: null, rule: '',
-    panel: '', tab: 0, earned: '', qr: '', qrBusy: false, saving: false, me: '', art, tabs: ['邀请', '成交', '链接', '收益', '规则'],
-    portraits: [2, 3, 1]
+    panel: '', tab: 0, earned: '', qr: '', qrBusy: false, saving: false, me: '', tabs: ['邀请', '成交', '链接', '收益', '规则']
   },
   onLoad() { this.load() },
   onShow() {
     this._hidden = false
-    this._reduce = readReducedMotion(wx, { fresh:true })
-    if (this.data.state === 'ready') this.floatPortraits()
     if (this._owner !== memberId(app)) this.load()
-  },
-  // 只跟随中间头像的 transform 过渡换向，不用帧定时器。
-  floatPortraits(e) {
-    if (this._gone || this._hidden || this._reduce || (e && e.currentTarget.dataset.pic !== 1)) return
-    this.setData({ lifted: !this.data.lifted })
   },
   onHide() { this._hidden = true },
   onUnload() { this._gone = true },
@@ -46,7 +36,9 @@ Page({
         r && Number(r.eventType) === 5 && Number(r.status) === 1 && (r.delFlag == null || Number(r.delFlag) === 0))
       const value = active && active.length === 1 && Number(active[0].value)
       const rule = value > 0 && Number.isFinite(value) ? String(value) : ''
-      this.setData({ state: 'ready', promo, rule, me: (app.getNickname && app.getNickname()) || '我' })
+      this.setData({ state: 'ready', promo, rule, me: (app.getNickname && app.getNickname()) || '我', flat: readReducedMotion(wx) },
+        // 首帧带着倾斜渲染完再放平，入场过渡才有起点；减少动态时一开始就是平的。
+        () => this.setData({ flat: true }))
     })
   },
   _fail(auth) {
@@ -81,7 +73,7 @@ Page({
   onShareAppMessage() {
     const path = '/pages/index/index'
     // 禁止微信默认截图把邀请名单、收益或个人码带出去。
-    const safe = { path, title: '一起探索城瘾', imageUrl: art + 'gift.png' }
+    const safe = { path, title: '一起探索城瘾', imageUrl: 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/member-1214/r6/3d/gift.png' }
     if (!this._current(this._epoch) || this.data.panel !== 'poster') return safe
     return { ...safe, title: this.data.me + '邀请你加入城瘾', path: path + '?inviter=' + encodeURIComponent(this._owner) }
   },
@@ -95,15 +87,17 @@ Page({
     try {
       const canvas = wx.createOffscreenCanvas({ type: '2d', width: 700, height: 870 })
       const ctx = canvas.getContext('2d')
-      const read = src => new Promise((resolve, reject) => wx.getImageInfo({ src, fail: reject, success: r => {
+      const read = src => new Promise((resolve, reject) => {
         const img = canvas.createImage()
         img.onload = () => resolve(img)
         img.onerror = reject
-        img.src = r.path
-      } }))
-      const [code, ...pics] = await Promise.all([qr, ...this.data.portraits.map(n => art + 'av' + n + '.png')].map(read))
+        // 包内图片按绝对路径直接加载（getImageInfo 回的相对路径画布读不到）；网络图先落成本地路径。
+        if (src[0] === '/') img.src = src
+        else wx.getImageInfo({ src, fail: reject, success: r => { img.src = r.path } })
+      })
+      const [code, mark] = await Promise.all([qr, '/images/cy_logo_mark.png'].map(read))
       if (!current()) return
-      // 海报导出与页面共用实测主题色，头像为原创插画。
+      // 海报导出与页面共用实测主题色。
       const [tile, paper] = await new Promise(resolve => {
         const q = wx.createSelectorQuery()
         q.select('.iv-poster').fields({ computedStyle: ['backgroundColor'] })
@@ -113,7 +107,13 @@ Page({
       if (!current()) return
       if (!tile || !tile.backgroundColor || !paper || !paper.backgroundColor || !paper.color) throw new Error('poster colors')
       ctx.fillStyle = tile.backgroundColor; ctx.fillRect(0, 0, 700, 870)
-      pics.forEach((pic, i) => ctx.drawImage(pic, [85, 385, 212][i], [60, 60, 32][i], i === 2 ? 276 : 230, i === 2 ? 276 : 230))
+      // 页眉就是邀请卡卡面：标志在左上，芯片从右缘出血，位置同弹层里的 .iv-mini。
+      ctx.drawImage(mark, 51, 47, 89, 89)
+      ctx.fillStyle = paper.backgroundColor
+      ctx.beginPath(); ctx.moveTo(700, 124); ctx.arcTo(617, 124, 617, 205, 17); ctx.arcTo(617, 205, 700, 205, 17); ctx.lineTo(700, 205); ctx.fill()
+      ctx.strokeStyle = paper.color; ctx.globalAlpha = .35; ctx.strokeRect(616, 149, 90, 31)
+      ctx.globalAlpha = 1; ctx.fillRect(649, 139, 42, 51)
+      ctx.globalAlpha = .35; ctx.strokeRect(649, 139, 42, 51); ctx.globalAlpha = 1
       ctx.fillStyle = paper.backgroundColor; ctx.fillRect(0, 330, 700, 540)
       ctx.fillStyle = paper.color; ctx.textAlign = 'center'; ctx.font = 'bold 42px sans-serif'
       ctx.fillText(me + '邀请你加入城瘾', 350, 432, 645)
