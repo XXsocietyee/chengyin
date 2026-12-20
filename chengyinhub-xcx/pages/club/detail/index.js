@@ -651,7 +651,7 @@ function latestInviteLabel(invites) {
 
 Page({
   // MC-029:切后台可能被系统回收,等不到撤销条到期 —— 未撤销的移出成员此刻就提交(卸载同理)。
-  onHide() { this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false; this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; const pending = this._pendingRemoval; this._pendingRemoval = null; if (typeof pending === 'function') pending(); },
+  onHide() { this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false; this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; },
   // 第九轮 m1-9:路线节点地址一点开地图
   onAddressTap(e) { openAddress().openFromEvent(e); },
   _clubAccessState: 'idle',
@@ -1039,7 +1039,7 @@ Page({
   },
 
   // 页面销毁:作废在途 AI 生成的回调,避免 setData after unload(sendRequest 不可中断)
-  onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; const pendingRemoval = this._pendingRemoval; this._pendingRemoval = null; if (typeof pendingRemoval === 'function') pendingRemoval();
+  onUnload() { this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;
     this._scanDisposed = true; this._scanGeneration = (this._scanGeneration || 0) + 1;
     if (this._scanWorkflow) { this._scanWorkflow.destroy(); this._scanWorkflow = null; }
     if (this._scanLoadingOwners) { this._scanLoadingOwners.forEach(() => loading.hide()); this._scanLoadingOwners.clear(); }
@@ -2933,7 +2933,7 @@ Page({
   goClubRoles() {
     if (!this.data.club || !(this.data.club.isOwner || this.data.canManageRoles)
         || !this.data.clubId) return;
-    if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/club/roles/index?clubId=' + this.data.clubId, complete: () => { this._navigating = false; } });
+    if (this._navigating) return; this._navigating = true; this._returnRefresh = true; wx.navigateTo({ url: '/pages/club/roles/index?clubId=' + this.data.clubId, complete: () => { this._navigating = false; } });
   },
 
   goMemberRoles(e) {
@@ -2942,14 +2942,14 @@ Page({
     const club = this.data.club;
     if (!club || !(club.isOwner || this.data.canManageRoles) || !clubId || !memberId
         || String(memberId) === String(club.memberId)) return;
-    if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/club/roles/index?clubId=' + clubId + '&memberId=' + memberId, complete: () => { this._navigating = false; } });
+    if (this._navigating) return; this._navigating = true; this._returnRefresh = true; wx.navigateTo({ url: '/pages/club/roles/index?clubId=' + clubId + '&memberId=' + memberId, complete: () => { this._navigating = false; } });
   },
 
   goClubGovernance() {
     if (!this.data.club || !(this.data.club.isOwner || this.data.canGovernMembers)
         || !this.data.clubId) return;
     this.closeSettings();
-    if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/club/governance/index?clubId=' + this.data.clubId, complete: () => { this._navigating = false; } });
+    if (this._navigating) return; this._navigating = true; this._returnRefresh = true; wx.navigateTo({ url: '/pages/club/governance/index?clubId=' + this.data.clubId, complete: () => { this._navigating = false; } });
   },
 
   goMemberGovernance(e) {
@@ -2958,7 +2958,7 @@ Page({
     const club = this.data.club;
     if (!club || !(club.isOwner || this.data.canGovernMembers) || !clubId || !memberId
         || String(memberId) === String(club.memberId)) return;
-    if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/pages/club/governance/index?clubId=' + clubId + '&memberId=' + memberId, complete: () => { this._navigating = false; } });
+    if (this._navigating) return; this._navigating = true; this._returnRefresh = true; wx.navigateTo({ url: '/pages/club/governance/index?clubId=' + clubId + '&memberId=' + memberId, complete: () => { this._navigating = false; } });
   },
 
   reportClubMember(e) {
@@ -3673,45 +3673,26 @@ Page({
     });
   },
 
-  // 主理人移除成员
-  // 2026-10-23 业主定:移出成员改成「先移出、提示条里可撤销」—— 行先从列表拿掉,提示条留「撤销」4 秒;
-  // 到期(或被下一条提示顶掉 / 离开页面)才真的发 /api/club/remove-member。撤销 = 请求根本没发,对方不会收到通知。
+  // 主理人移除成员。z22(b):先走标准三段式确认(utils/danger-actions.js 'club.member.remove'),确认后才发请求;
+  // 替代 2026-10-23 的「先移出、提示条撤销」—— 业主 z22 要求移除与其它危险动作一样先确认。
   removeMember(e) {
     if (!this.data.club || !(this.canGovern() || this.data.canManageMembers)) return;
     const memberId = e.currentTarget.dataset.memberId;
     if (!memberId) return;
-    const name = e.currentTarget.dataset.memberName || '这位成员';
-    const that = this;
-    const before = this.data.members || [];
-    this.setData({ members: before.filter((m) => String(m.memberId) !== String(memberId)) });
-    this._flushPendingRemoval();
-    let done = false;
-    const commit = () => {
-      if (done) return;
-      done = true;
-      if (that._pendingRemoval === commit) that._pendingRemoval = null;
-      that._doRemoveMember(memberId);
-    };
-    this._pendingRemoval = commit;
-    cyToast.undo('已将「' + name + '」移出俱乐部', {
-      onUndo() { done = true; if (that._pendingRemoval === commit) that._pendingRemoval = null; that.setData({ members: before }); },
-      onCommit: commit,
-    });
+    const dc = this.selectComponent && this.selectComponent('#dcMember');
+    if (dc) dc.open('club.member.remove', { id: memberId, name: e.currentTarget.dataset.memberName || '这位成员' });
   },
-  _flushPendingRemoval() {
-    const commit = this._pendingRemoval;
-    this._pendingRemoval = null;
-    if (typeof commit === 'function') commit();
-  },
+  onConfirmRemoveMember(e) { this._doRemoveMember(e.detail.params.id); },
   _doRemoveMember(memberId) {
-    const that = this;
+    const that = this, dc = this.selectComponent && this.selectComponent('#dcMember');
+    if (dc) dc.busyOn();
     app.sendRequest({
       url: '/api/club/remove-member', method: 'POST', data: jsonBody({ clubId: that.data.clubId, memberId: memberId }), header: jsonHeader(),
       success(res) {
-        if (res.code == '200') that.loadDetail();
-        else { cyToast((res && res.msg) || '移除失败'); that.loadMembers(); }
+        if (res.code == '200') { if (dc) dc.done(); that.loadDetail(); }
+        else if (dc) dc.failed((res && res.msg) || '移除失败');
       },
-      fail() { cyToast('网络异常，请重试'); that.loadMembers(); },
+      fail() { if (dc) dc.failed('网络异常，请重试'); },
     });
   },
 

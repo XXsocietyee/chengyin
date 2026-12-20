@@ -78,7 +78,7 @@ module.exports = async function submitProgress(env) {
       if (String(ctx.memberId) !== owner || !intent.isIntentKey(ctx.key) || !ctx.input) throw { code: 409, msg: '原提交来源不一致，请先确认' };
       comparisonInput = clone(ctx.input);
       if (createdDraft && !input.id) delete comparisonInput.id;
-      // r16 B19/Q10: another post's intent never blocks this one; it moves to :previous
+      // r16 B19/Q10: other post's intent never blocks; -> :previous
       const otherPost = String(ctx.input.id || '') !== String(input.id || '')
         && !(createdDraft && (!input.id || String(input.id) === String(ctx.draftId)));
       const otherNewPost = !rejected && !input.id && !ctx.input.id && JSON.stringify(comparisonInput) !== JSON.stringify(input)

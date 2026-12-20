@@ -70,6 +70,7 @@
                  右栏只有一个状态标签。早先把它并排放右栏会挤住左侧描述,
                  后来改成右栏竖排两行 —— 那是稿子明确没有的形态,现在归位。 -->
             <text class="row-desc">{{item.sourceText}} · {{item.bannedAtText}} · {{item.expiresText}}{{item.isActive && item.sourceType === 'PLATFORM' ? ' · 仅平台可解封' : ''}}</text>
+            <text class="row-desc">封禁原因：{{item.banReason}}</text>
             <text class="row-desc" wx:if="{{item.unbanReason}}">解封说明：{{item.unbanReason}}</text>
           </view>
           <!-- 右栏:状态恒显示 + 可解封时才出动作。

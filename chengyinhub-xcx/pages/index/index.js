@@ -630,7 +630,7 @@ Page({
     const hasInviter = wx.getStorageSync('has_inviter');
     const currentUserId = app.getUserID();
     
-    // r16 B33: only a numeric id or a signed p1.* code; new-account check is server-side
+    // r16 B33: numeric id or signed p1.* code; newness: server
     const rawInviter = String(inviterId == null ? '' : inviterId).trim();
     if (!/^[1-9][0-9]{0,18}$/.test(rawInviter) && !/^p1\.[1-9a-z][0-9a-z]{0,12}\.[A-Za-z0-9_-]{12}$/.test(rawInviter)) return;
     // 分享 path 的 id 是字符串,归一化后才能判出「点自己的卡片」

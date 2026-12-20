@@ -1,3 +1,4 @@
+const modal = require('../../../utils/modal.js')
 const toast = require('../../../utils/toast.js');
 const app = getApp()
 const { isRecord, isRecordList, bizFailureMessage } = require('../../../utils/response-shape.js')
@@ -411,7 +412,14 @@ Page({
     const payload = { clubId: this.data.clubId, targetMemberId: memberId, roleCode }
     if (role.scopeType === 'EVENT') payload.activityId = this.data.activityId
     if (roleCode === 'EVENT_CHECKIN' && this.data.customerPhoneVisible) payload.customerPhoneVisible = true
-    this.submitAssignment(payload)
+    // z22(b):分配前先确认(同封禁/解封的 modal.show 确认层),确认后才发请求
+    const that = this
+    modal.show({
+      title: '把「' + (role.name || this.data.selectedRoleName) + '」分配给 ' + (this.data.selectedMemberName || '这位成员') + '？',
+      content: '对方立即获得这个范围内的管理权限，之后可以在本页撤销。',
+      confirmText: '分配角色',
+      success(r) { if (r.confirm) that.submitAssignment(payload) },
+    })
   },
 
   submitAssignment(payload) {

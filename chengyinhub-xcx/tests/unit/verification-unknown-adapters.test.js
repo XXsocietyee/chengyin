@@ -95,9 +95,10 @@ test('club lifecycle extraction keeps the real inline or block onHide without ev
   const file = 'pages/club/detail/index.js';
   const source = fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
   // AUDIT-1122 L08-002:onHide 开头多了系统浮层(扫码 / 看大图)标记的转换
-  const inline = "  onHide() { this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false; this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; const pending = this._pendingRemoval; this._pendingRemoval = null; if (typeof pending === 'function') pending(); },";
+  // z22(b):移出成员改为先确认,onHide 不再冲刷待发的移出请求
+  const inline = "  onHide() { this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false; this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1; },";
   const multiline = source.replace(inline,
-    "  onHide() {\n    this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false;\n    this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;\n    const pending = this._pendingRemoval; this._pendingRemoval = null; if (typeof pending === 'function') pending();\n  },");
+    "  onHide() {\n    this._skipShowRefresh = this._overlayPending === true; this._overlayPending = false;\n    this._loginContinuationEpoch = (this._loginContinuationEpoch || 0) + 1;\n  },");
   assert.notEqual(multiline, source, 'real club lifecycle anchor must remain explicit');
   for (const original of [source, multiline]) {
     const h = harness(file, 'submitClubScan', false, undefined, undefined, original);

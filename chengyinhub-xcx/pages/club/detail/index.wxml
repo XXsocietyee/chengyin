@@ -1087,4 +1087,5 @@
 <cy-danger-confirm id="dcPost" bind:confirm="onConfirmDeletePost" />
 <cy-danger-confirm id="dcComment" bind:confirm="onConfirmDeleteComment" />
 <cy-danger-confirm id="dcQuit" bind:confirm="onConfirmQuit" bind:alt="onQuitAlt" />
+<cy-danger-confirm id="dcMember" bind:confirm="onConfirmRemoveMember" />
 
