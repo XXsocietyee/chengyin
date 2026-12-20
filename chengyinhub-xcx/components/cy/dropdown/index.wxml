@@ -15,7 +15,7 @@
            但点外部必须能收起,否则面板会跟着页面一起滚走。 -->
       <view class="cdd__mask" bindtap="onMask" aria-role="button" aria-label="收起选项" hover-class="cdd__mask--press" hover-stay-time="80"></view>
       <view class="cdd__panel {{dropUp ? 'cdd__panel--up' : ''}}" style="{{panelStyle}}" catchtap="noop">
-        <scroll-view class="cdd__scroll" scroll-y="{{true}}" enhanced show-scrollbar="{{false}}" style="max-height:var(--cdd-scroll-height);">
+        <scroll-view class="cdd__scroll" scroll-y="{{true}}" enhanced show-scrollbar="{{false}}" style="max-height:var(--cdd-scroll-height);" type="list">
           <slot wx:if="{{customPanel}}" name="panel" />
           <!-- 说明档(原 columns=2):2026-10-22 主人定稿改为贴着字段弹出的单列菜单,和普通档同一种行,
                不再铺满屏宽排两列卡片。每行 = 勾 + 名称 + 可选一行说明;不可选项置灰、说明位改写原因。 -->

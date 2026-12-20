@@ -19,7 +19,7 @@
       <view class="ss__title">{{title}}</view>
       <view class="ss__close" wx:if="{{closable}}" bindtap="onClose" data-testid="scene-sheet-close" aria-role="button" aria-label="{{closeLabel}}" hover-class="cy-pressed" hover-stay-time="80"><view class="ss__control"><cy-icon name="close-sm" size="44" /></view></view>
     </view>
-    <view class="ss__body"><slot></slot></view>
+    <scroll-view class="ss__body" scroll-y type="list"><slot></slot></scroll-view>
     <view class="ss__footer" wx:if="{{footer}}"><slot name="footer"></slot></view>
   </view>
   </view>

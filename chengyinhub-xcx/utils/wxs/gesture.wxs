@@ -717,8 +717,8 @@ function edgeMove(e, ins) {
     if (Math.abs(dx) < TAP_SLOP && Math.abs(dy) < TAP_SLOP) return;
     // 竖着走或往左 ⇒ 不是返回手势,整段放手
     if (Math.abs(dy) > Math.abs(dx) || dx < 0) { st.ed = null; return; }
+    d.w = measure(e.instance, 'width', d.wf);   // measure first: on Skyline it never returns
     d.on = true;
-    d.w = measure(e.instance, 'width', d.wf);
     st.edSettle = false;
   }
   d.dx = dx > 0 ? dx : 0;

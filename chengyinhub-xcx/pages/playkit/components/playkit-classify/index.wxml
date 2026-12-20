@@ -17,7 +17,7 @@
     </view>
 
     <!-- 分类箱:点它把最上面那张放进去;里面是放进来的小标签,点一下拿回来 -->
-    <view class="cf__bins" style="grid-template-columns:repeat({{binCount || 1}}, 1fr)">
+    <view class="cf__bins">
       <view class="cf__bin" wx:for="{{binRows}}" wx:key="id" wx:for-item="bin"
             data-b="{{bin.id}}" bindtap="onDropTop"
             aria-role="button" aria-label="把这一张放进「{{bin.label}}」，里面已有 {{bin.count}} 条" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" hover-class="cf__bin--press" hover-stay-time="80">

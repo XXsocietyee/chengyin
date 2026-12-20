@@ -234,11 +234,12 @@
 
 /* —— merchant-metric:两列标签 / 主数 / 趋势 —— */
 .sk-metric-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--cy-space-3);
 }
 .sk-metric-card {
+  box-sizing: border-box; width: calc(49.99% - var(--cy-space-3) / 2);
   padding: var(--cy-space-4);
   border-radius: var(--cy-radius-lg);
   background: var(--cy-color-bg-surface);

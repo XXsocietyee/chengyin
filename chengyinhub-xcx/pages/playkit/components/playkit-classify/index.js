@@ -69,7 +69,6 @@ Component({
     verdict: '',          // '' 未判 / 'ok' 通过 / 'no' 判错
     stack: [],
     binRows: [],
-    binCount: 0,        // WXML 不读 .length:分类箱几列看它
     cardPre: false,       // 下一张落进来之前的起点(原型 dropIn);下一拍放开
     fbFade: false,        // 判错那句 2.2s 后淡掉(原型 api.bad)
     fbSeq: 0,             // 每一次新的判定 +1:结果块按它换键重建,✗ 与那一行重播(原型 api.bad 先删旧行再追加)
@@ -91,7 +90,7 @@ Component({
       const rows = paint(items);
       // 逐条归属只喂逻辑(牌堆 / 分类箱由它派生),不直接渲染:放实例字段,不进 data
       this._rows = rows;
-      this.setData({ total: rows.length, placed: 0, verdict: '', fbFade: false, cardPre: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
+      this.setData({ total: rows.length, placed: 0, verdict: '', fbFade: false, cardPre: false, stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
       const stage = this.selectComponent('#cy-play-stage');
       if (stage) stage.begin();
     },
@@ -154,7 +153,7 @@ Component({
       if (!(i >= 0) || i >= (this._rows || []).length) return;
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: '' }) : r));
       this._rows = rows;
-      this.setData({ placed: placedCount(rows), stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
+      this.setData({ placed: placedCount(rows), stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
     },
 
     onPickBin(e) {
@@ -165,7 +164,7 @@ Component({
       const rows = (this._rows || []).map((r, at) => (at === i ? Object.assign({}, r, { bin: bin }) : r));
       // 原型 classify 放一张只换下一张:判错那一行照旧 2.2s 淡、2.7s 收(api.bad 的定时器),不被下一张提前撤掉
       this._rows = rows;
-      this.setData({ placed: placedCount(rows), stack: stackOf(rows), binRows: binView(this.data.bins, rows), binCount: toList(this.data.bins).length });
+      this.setData({ placed: placedCount(rows), stack: stackOf(rows), binRows: binView(this.data.bins, rows) });
     },
 
     onSubmit() {

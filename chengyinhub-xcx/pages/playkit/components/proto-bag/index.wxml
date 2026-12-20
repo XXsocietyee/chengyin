@@ -45,7 +45,7 @@
 
   <view class="pb-sr" wx:if="{{stamps && !stamps.hidden}}">
     <view class="pb-sr__h"><text class="pb-sr__t">{{stamps.kind.noun}}</text><text class="pb-sr__c">{{counts.stamps}} / {{stamps.total}} {{stamps.kind.unit}}</text></view>
-    <scroll-view wx:if="{{counts.stamps > 0}}" class="pb-sr__l" scroll-x enhanced show-scrollbar="{{false}}">
+    <scroll-view wx:if="{{counts.stamps > 0}}" class="pb-sr__l" scroll-x enhanced show-scrollbar="{{false}}" type="list">
       <view class="pb-sr__in">
         <block wx:for="{{stamps.rows}}" wx:key="key">
           <view wx:if="{{stamps.fam === 'stardust'}}" class="tok pb-sr__it" aria-role="img" aria-label="星图徽章：{{item.name}}">

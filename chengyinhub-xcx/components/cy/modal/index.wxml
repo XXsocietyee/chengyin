@@ -14,7 +14,7 @@
           hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="close-sm" size="44" /></view>
     <view class="mo__title" wx:if="{{title}}">{{title}}</view>
     <!-- 正文是卡片里唯一的滚动区(2026-10-23):说明偏长时在这里滚,按钮固定在卡片底部 -->
-    <scroll-view class="mo__content" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}">
+    <scroll-view class="mo__content" scroll-y enhanced show-scrollbar="{{false}}" bounces="{{false}}" type="list">
       <text wx:if="{{content}}">{{content}}</text>
       <slot wx:else></slot>
     </scroll-view>

@@ -62,12 +62,14 @@
 
       <!-- 底栏(原型 .pv__bar):1fr | 快门 / 提交 | 1fr。左:从相册选(拍下后换成 重拍,交出去等判时两颗都在、都压暗);右:跳过拍照(只记录站相机被拒后才有) -->
       <view class="pc__bar" wx:if="{{inline && !passed}}">
+        <view class="pc__side">
         <view class="pc__again {{judging || sending ? 'g-btn--disabled' : ''}}" wx:if="{{pendingPath || sending || (judging && sentPath)}}" bindtap="onRetake"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-off="{{judging || sending ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}"
               aria-role="button" aria-label="重拍" hover-class="pc--press" hover-stay-time="80">重拍</view>
         <view class="pc__lnk" wx:elif="{{!cameraOnly && !judging && !busy && !resubmit}}" bindtap="onPickAlbum"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-rm="{{reducedMotion ? 1 : 0}}"
               aria-role="button" aria-label="从相册选一张" hover-class="pc--press" hover-stay-time="80">从相册选</view>
+        </view>
         <view class="{{!pendingPath && !resubmit && !judging && !sending ? 'pc__shutter' : 'pc__go'}} {{busy || judging || passed ? 'g-btn--disabled' : ''}} {{sending ? 'g-btn--disabled' : ''}}" bindtap="onShoot"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-off="{{busy || judging || sending || passed ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}"
               aria-role="button" aria-label="{{judging ? (recordOnly ? '正在保存' : '正在审核') : (busy || sending ? '正在处理照片' : (pendingPath ? '提交这张' : (resubmit ? '重新提交' : '拍照')))}}" hover-class="pc--press" hover-stay-time="80">
@@ -75,9 +77,9 @@
           <text wx:elif="{{inline}}">{{judging ? (recordOnly ? '保存中…' : '审核中…') : (pendingPath || sending ? '提交' : '重新提交')}}</text>
           <text wx:else>{{pendingPath || sending || (judging && sentPath) ? '提交' : '重新提交'}}</text>
         </view>
-        <view class="pc__lnk pc__lnk--r" wx:if="{{(allowSkip || recordOnly && skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
+        <view class="pc__side pc__side--r"><view class="pc__lnk pc__lnk--r" wx:if="{{(allowSkip || recordOnly && skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
               bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-rm="{{reducedMotion ? 1 : 0}}"
-              aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-stay-time="80">不拍照，继续</view>
+              aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-stay-time="80">不拍照，继续</view></view>
       </view>
       <view class="pc__cont pk-in" wx:if="{{passed && !inline}}" bindtap="onClose"
             bindtouchstart="{{pop.down}}" bindtouchend="{{pop.up}}" bindtouchcancel="{{pop.up}}" data-big="1" data-rm="{{reducedMotion ? 1 : 0}}"

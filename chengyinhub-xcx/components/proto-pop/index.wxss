@@ -21,7 +21,7 @@
 .pp__x::after { content: ""; position: absolute; left: 50%; top: 50%; width: 88rpx; height: 88rpx; transform: translate(-50%, -50%); } /* 点按区 44px */ /* ds-ok */
 .pp__k { display: block; font-weight: 700; font-size: 23rpx; line-height: 1; letter-spacing: .22em; opacity: .7; } /* ds-ok */
 .pp__t { display: block; margin: 19rpx 0; font-weight: 700; font-size: 42rpx; line-height: 1.35; } /* ds-ok */
-.pp__b { display: block; max-height: 538rpx; overflow-y: auto; text-align: left; white-space: pre-line; font-size: 28rpx; line-height: 1.8; opacity: .88; /* ds-ok */
+.pp__b { display: block; max-height: 538rpx; text-align: left; white-space: pre-line; font-size: 28rpx; line-height: 1.8; opacity: .88; /* ds-ok */
   font-family: "Noto Serif SC", "Songti SC", serif; } /* ds-ok */
 .pp__acts { display: flex; gap: 15rpx; margin-top: 31rpx; } /* ds-ok */
 .pp__go { flex: 1; min-width: 0; height: 96rpx; display: flex; align-items: center; justify-content: center; gap: 15rpx; font-weight: 700; font-size: 27rpx; line-height: 1; letter-spacing: .06em; border: none; outline: none; /* ds-ok */

@@ -84,7 +84,7 @@
             <text class="qa__rule-t">{{item.t}}</text>
           </view>
         </view>
-        <scroll-view class="qa__grid" scroll-x="{{tableCols.length >= 4}}" scroll-y="{{!inline}}">
+        <scroll-view class="qa__grid" scroll-x="{{tableCols.length >= 4}}" scroll-y="{{!inline}}" type="list">
           <view class="qa__grid-in" style="--qa-cols:{{tableCols.length}}">
             <view class="qa__tr qa__tr--h" aria-hidden="true">
               <view class="qa__td" wx:for="{{tableCols}}" wx:key="*this">{{item}}</view>
