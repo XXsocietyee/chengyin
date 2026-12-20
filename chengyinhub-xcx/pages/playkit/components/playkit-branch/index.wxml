@@ -15,7 +15,7 @@
         <text class="br__gg" aria-hidden="true">{{item.glyph}}</text><text class="br__gy">{{item.year}}</text><text class="br__gn">{{item.name}}</text>
       </view>
     </view>
-    <view class="br__opts gk-opts {{gkAns}}" wx:elif="{{!isEnd}}">
+    <view class="br__opts gk-opts {{gkAns}}" wx:elif="{{!isEnd && optCount > 1}}">
       <!-- 2026-12-07 原型 branch(popShell + optionList):控件底圆角行 + 左边圆圈,选中 = 高亮底 + 粗环 -->
       <view class="br__opt gk-opt {{index === 0 ? 'br__opt--first' : ''}} {{picked === index || (picked < 0 && chosen === index) ? 'is-on' : (picked >= 0 || !writable ? 'is-off' : '')}} pe pe--right"
             wx:for="{{opts}}" wx:key="id" data-i="{{index}}" bindtap="onPick"
@@ -32,6 +32,9 @@
   <!-- F04:先选、可以换,按这里才算 -->
   <view class="g-btn gk-btn {{chosen < 0 || picked >= 0 || !writable ? 'g-btn--disabled' : ''}}" wx:if="{{!isEnd && optCount > 1}}" bindtap="onConfirm"
         aria-role="button" aria-label="确认" aria-disabled="{{chosen < 0 || picked >= 0 || !writable}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(chosen < 0 || picked >= 0 || !writable) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">确认</view>
+  <!-- z25 真机(震惊体 st11):只有一条的纠正段原来画成一个可勾的选项、没有「确认」,像是还得再选;一条就直接是主按钮,点它即确认 -->
+  <view class="g-btn gk-btn {{picked >= 0 || !writable ? 'g-btn--disabled' : ''}}" wx:if="{{!isEnd && !ghosts && optCount === 1}}" data-i="{{0}}" bindtap="onPick"
+        aria-role="button" aria-label="{{opts[0].t}}" aria-disabled="{{picked >= 0 || !writable}}" hover-class="g-btn--press" hover-stay-time="80">{{opts[0].t}}</view>
   <view class="g-btn gk-btn" wx:if="{{isEnd}}" bindtap="onEndTap"
         aria-role="button" aria-label="就这样" hover-class="g-btn--press" hover-stay-time="80">就这样</view>
 </cy-play-stage>
