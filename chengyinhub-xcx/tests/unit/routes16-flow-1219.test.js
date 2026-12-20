@@ -405,12 +405,13 @@ test('BUG-21 z22 纪念卡:安卓返回 = 收起纪念卡回结算(page-containe
   assert.match(read('pages/playkit/components/chapter-flip/index.wxss'), /\.cf--finale \{ z-index: 320;/)
 })
 
-test('z22 失忆之夜 st1 过关屏按返回:与「继续故事」同一条 continueBase → ready → 到达收尾,不再只关弹层(计数 0/12、站卡又是「开始任务」)', () => {
+test('z22/z23 站点过关屏按返回 = 「继续故事」:弹层守卫(onAdvancedClose)与整页守卫(openLeaveConfirm,内嵌玩法)都先走 _passBackContinue', () => {
   const js = read('pages/play/index.js')
   const line = js.split('\n').find((l) => l.startsWith('  onAdvancedClose() {'))
   assert.ok(line, 'onAdvancedClose 仍在原行')
-  assert.match(line, /if \(ag && canContinue\(ag\.data\.state\)\) \{ ag\.continueBase\(\); return; \}/, '玩完了:关 / 返回 = 继续故事')
-  assert.match(line, /Number\(this\.data\.advancedPlay\.node\.nodeId\) !== this\._themeChallengeNodeId && !this\.data\.isPreview/, '挑战玩法 / 预览照旧只关')
+  assert.match(line, /^  onAdvancedClose\(\) \{ if \(this\._passBackContinue\(\)\) return;/, '玩完了:关 / 返回 = 继续故事')
+  const look = read('pages/play/utils/play-look.js')
+  assert.match(look, /openLeaveConfirm\(\) \{\n      if \(this\._passBackContinue && this\._passBackContinue\(\)\) return;/, '内嵌玩法过关后整页守卫也接走')
   const w = read('pages/play/index.wxml')
   assert.match(w, /<cy-back-guard show="\{\{advancedPlay\.show && !advancedPlay\.inline && !playKit\.show && screen !== 'gamePlay'\}\}" bind:back="onAdvancedClose" \/>/, '安卓返回走 onAdvancedClose')
   // 整屏 kit 的返回(closePlayKit / 收回入口卡)本来就在 readyForBase 时 continueStoryGame
@@ -418,19 +419,42 @@ test('z22 失忆之夜 st1 过关屏按返回:与「继续故事」同一条 con
   assert.match(js, /if \(this\.data\.playKit\.readyForBase\) this\.continueStoryGame\(\);\n      else this\.setData\(\{ advancedPlay: \{ show: false, node: null \}/)
 })
 
-test('z22 onAdvancedClose 行为:玩完的会话 → continueBase,不关弹层;没玩完 → 照旧关', () => {
-  const src = read('pages/play/index.js').split('\n').find((l) => l.startsWith('  onAdvancedClose() {'))
-  const head = src.replace(/^  onAdvancedClose\(\) \{ /, '').replace(/\s*\/\/.*$/, '')
-  const canContinue = require('../../pages/play/utils/playkit-r5-segments.js').canContinue
-  const run = (state) => {
-    let cont = 0
-    const page = { data: { advancedPlay: { show: true, node: { nodeId: 9913921 } }, isPreview: false }, _themeChallengeNodeId: null,
-      _advancedGameComponent: () => ({ data: { state }, continueBase() { cont++ } }) }
-    const closed = new Function('canContinue', 'return function () { ' + head + ' return "closed"; }')(canContinue).call(page)
-    return { cont, closed }
+test('z23 _passBackContinue 行为:内嵌玩法过关 → continueStoryGame;弹层玩法过关 → continueBase(主题挑战 / 试玩由 onAdvancedReady 照常收);没过关 → 不接(照旧关或问一句)', () => {
+  const api = require('../../pages/play/utils/play-look.js').methods()
+  const run = (over = {}) => {
+    const n = { story: 0, base: 0, pop: 0 }
+    const page = Object.assign({
+      data: Object.assign({ advancedPlay: { show: true, node: { nodeId: 9913921 } }, playKit: { show: false, kit: null }, isPreview: false, carol: false, leavePop: {} }, over.data),
+      _themeChallengeNodeId: over.challenge == null ? null : over.challenge,
+      continueStoryGame() { n.story++ },
+      _advancedGameComponent: () => ({ continueBase() { if (!(over.state && over.state.readyForBase)) return false; n.base++; return true } }),
+      setData(p) { if (p['leavePop.show']) n.pop++ },
+    }, api)
+    page.openLeaveConfirm()
+    return n
   }
-  assert.deepEqual(run({ readyForBase: true }), { cont: 1, closed: undefined })
-  assert.deepEqual(run({ readyForBase: false }), { cont: 0, closed: 'closed' })
+  assert.deepEqual(run({ data: { playKit: { kit: { type: 'qa' }, readyForBase: true } } }), { story: 1, base: 0, pop: 0 }, '内嵌玩法过关:同 onStoryTap 的继续故事')
+  assert.deepEqual(run({ data: { playKit: { kit: { type: 'qa' }, readyForBase: false } } }), { story: 0, base: 0, pop: 1 }, '没过关:照旧问「回到主题列表？」')
+  assert.deepEqual(run({ state: { readyForBase: true } }), { story: 0, base: 1, pop: 0 }, '弹层玩法过关:面板底部按钮那一下')
+  assert.deepEqual(run({ state: { readyForBase: false } }), { story: 0, base: 0, pop: 1 })
+  assert.deepEqual(run({ state: { readyForBase: true }, data: { advancedPlay: { show: false, node: null } } }), { story: 0, base: 0, pop: 1 }, '没开玩法:整页返回照旧')
+})
+
+test('z23 结局旁白「这段音频放不出来」:后端签不出名会原样回 media-asset:N —— secureOwnMedia 当没配;旁白放不出来静默', () => {
+  const js = read('pages/play/index.js')
+  const secureOwnMedia = new Function(js.match(/function secureOwnMedia\(url\) \{[\s\S]*?\n\}/)[0] + '; return secureOwnMedia;')()
+  assert.equal(secureOwnMedia('media-asset:1714'), '')
+  assert.equal(secureOwnMedia(null), '')
+  assert.equal(secureOwnMedia('http://chengyin-oss.oss-cn-shanghai.aliyuncs.com/a.mp3?Expires=1'), 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/a.mp3?Expires=1')
+  assert.equal(secureOwnMedia('/profile/end.mp3'), '/profile/end.mp3')
+  assert.match(js, /const url = secureOwnMedia\(this\.data\.chapter && this\.data\.chapter\.audioUrl\);[^\n]*\n    if \(!url \|\| this\.data\.carol\) return;/, '整章旁白(含结局章)')
+  assert.match(js, /audio: secureOwnMedia\(n\.audioUrl\)/, '章节故事卡的旁白钮:没签成地址就不出钮')
+  assert.doesNotMatch(js, /cyToast\('这段音频放不出来/, '旁白 / 结局章放不出来静默(站点讲解面板仍写「播放失败，点此重试」)')
+  const body = js.match(/\n  playChapterAudio\(auto\) \{\n[\s\S]*?\n  \},\n/)[0]
+  const fn = new Function('secureOwnMedia', 'return {' + body + '}.playChapterAudio')(secureOwnMedia)
+  let inits = 0
+  fn.call({ data: { chapter: { id: 1, audioUrl: 'media-asset:1714' }, carol: false, themeBgmOn: true }, initAudio() { inits++ } }, true)
+  assert.equal(inits, 0, '不起播放器')
 })
 
 test('结局徽章(后端 b0ec90aa /journey/ending data.badge):排在主题勋章前,结局卡 / 完成页 / 路线卡都取它;没有就照旧', () => {

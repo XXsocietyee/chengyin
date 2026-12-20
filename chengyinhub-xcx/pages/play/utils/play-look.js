@@ -368,8 +368,17 @@ function methods() {
     },
     /** 「导航去这里」的那一下轻震(原型 core.js openInMaps vibrate(10));三处入口共用。 */
     _navHaptic() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },
+    /** z23 过关屏系统返回 = 继续故事(主题挑战 / 试玩由 onAdvancedReady 照常收);true = 已接走 */
+    _passBackContinue() {
+      const ap = this.data.advancedPlay || {}, pk = this.data.playKit || {};
+      if (!ap.show || !ap.node) return false;
+      if (pk.kit) return !!pk.readyForBase && (this.continueStoryGame(), true);
+      const ag = this._advancedGameComponent();
+      return !!ag && ag.continueBase();
+    },
     /** AU-06 故事页返回(原型 core.js leaveConfirm):先问一句,选「回到主题」才离开;进度本来就按站存着。 */
     openLeaveConfirm() {
+      if (this._passBackContinue && this._passBackContinue()) return;   // z23
       if (this.data.carol && this._queueCarol && this._queueCarol('leave')) return;
       this.setData({ 'leavePop.show': true, 'leavePop.keep': true });
     },

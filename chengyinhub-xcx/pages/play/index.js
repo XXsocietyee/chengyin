@@ -291,9 +291,9 @@ function uuid4() {
 // 照片模型处理单独同意已问过的那一局(账号|主题|路线局),见 SUBMIT_PHOTO_CHECK
 const PHOTO_CONSENT_SCOPE_KEY = 'cy_photo_consent_run_v1';
 
-// 自有域名(OSS / 主站)的签名链接历史上存成 http://;同一签名走 https 可取。与 utils/wxs/img.wxs 的 OWN_HTTP 同口径。
+// 自有域名(OSS / 主站)的签名链接历史上存成 http://;同一签名走 https 可取。与 utils/wxs/img.wxs 的 OWN_HTTP 同口径。routes16 z23:后端签不出名时原样回 media-asset:N(AppMediaOutputConfiguration.visible),那不是地址 → 当没配(''),不交给播放器 / 图片
 function secureOwnMedia(url) {
-  return String(url || '').replace(/^http:\/\/(chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com|www\.chengyinhub\.com)\//i, 'https://$1/');
+  return String(url || '').replace(/^media-asset:.*/, '').replace(/^http:\/\/(chengyin-oss\.oss-cn-shanghai\.aliyuncs\.com|www\.chengyinhub\.com)\//i, 'https://$1/');
 }
 
 function req(url, method, data, header, silentError) {
@@ -2039,7 +2039,7 @@ Page({
       ctx.onPause(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); });
       ctx.onEnded(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });
       ctx.onStop(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });
-      ctx.onError(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); cyToast('这段音频放不出来'); });
+      ctx.onError(() => { audioSession.keepAwake('chapAudio', false); this._duckBgm('chap', false); this.setData({ 'chapStory.playing': false }); });   // z23 静默
       this._chapAudio = ctx;
     }
     this._chapAudio.play();
@@ -4861,7 +4861,7 @@ Page({
   },
 
   playChapterAudio(auto) {
-    const url = this.data.chapter && this.data.chapter.audioUrl;
+    const url = secureOwnMedia(this.data.chapter && this.data.chapter.audioUrl);   // z23:未签名引用当没配
     if (!url || this.data.carol) return;
     if (auto && this.data.themeBgmOn === false) return;   // 章节配乐片段归「背景音乐」:关了不自动播;右上角声音钮仍可点着听
     // 自动播每章只一次:故事流每次重铺(开任务、拍照回来、回前台重读)都会走到这里,
@@ -7350,7 +7350,7 @@ Page({
     this._panelBgm = true;
     this._syncStationBgm(music);
   },
-  onAdvancedClose() { const ag = this.data.advancedPlay.show && this.data.advancedPlay.node && Number(this.data.advancedPlay.node.nodeId) !== this._themeChallengeNodeId && !this.data.isPreview && this._advancedGameComponent(); if (ag && canContinue(ag.data.state)) { ag.continueBase(); return; }   // routes16 z22 P1/P2:过关屏按返回 / 关 = 「继续故事」(同一条 ready → 到达收尾),计数与站点卡不再像被重置
+  onAdvancedClose() { if (this._passBackContinue()) return;   // z22/z23 过关屏返回 = 继续故事
     this._advancedReadyIntent = null;
     this._panelBgm = false;
     this._stopStationBgm();
@@ -10523,7 +10523,7 @@ Page({
       audioSession.keepAwake('guideAudio', false);
       that._duckBgm('guide', false);
       that.setData({ audioPlaying: false, audioLoading: false, audioError: msg });
-      cyToast('这段音频放不出来，点一下再试');
+      // z23:不弹 toast —— 旁白 / 结局章是背景声,静默;站点讲解面板上已有「播放失败，点此重试」
     });
     audio.onWaiting(() => {
       if (!current()) return;
