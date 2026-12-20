@@ -3,7 +3,10 @@
   <cy-access-gate kind="login" />
   <cy-loading-mask id="cy-loading" />
   <cy-modal-host id="cy-modal-host" />
-<cy-nav-bar overlay />
+<cy-nav-bar overlay custom-back bind:back="requestBack" />
+<!-- ACC-19 物理返回/侧滑守卫(同 club/edit):有没保存的资料改动时先问「放弃本次修改」 -->
+<page-container show="{{dirty && !backGuardOff}}" duration="{{0}}" overlay="{{false}}"
+  custom-style="width:0;height:0;background:transparent;pointer-events:none" bind:afterleave="onNativeBackGuard" />
 <view class="profile-nav-spacer" style="height: {{statusBarHeight + navBarHeight}}px;"></view>
 <view class="profile-load-shell" wx:if="{{loading && !loaded}}">
   <cy-skeleton wx:if="{{loading && !loaded}}" type="form-section" count="{{5}}" loading-label="正在读取个人资料" />

@@ -13,6 +13,14 @@ const nicknameCheck = require('./nickname-check.js');
 const { safeUserMessage } = require('../../utils/transport/safe-user-message.js');
 const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
+const modal = require('../../utils/modal.js');
+
+// ACC-19:可编辑字段的一份快照(头像单独自动保存,不算在内)
+function profileSnapshot(data) {
+  const u = (data && data.userInfo) || {};
+  return JSON.stringify([u.name || '', u.introduction || '', u.website || '', u.caseIntroducton || '',
+    u.casePics || '', u.wechat || '', ((data && data.selectedCategoryIds) || []).join(',')]);
+}
 const { avatarSrc } = identitySync;
 
 // 输入停顿多久再问后端:太短每个字都打一枪,太长用户等不到反馈。
@@ -96,6 +104,8 @@ Page({
     categorySheetIds: '',
     categoryList: [],
     canSave: false,
+    dirty: false,
+    backGuardOff: false,
     loading: true,
     refreshing: false,
     loaded: false,
@@ -151,7 +161,7 @@ Page({
       popDavid2: false,
       casePicsList: [...this.data.tempCasePics],
       'userInfo.casePics': casePicsString
-    })
+    }, () => this.refreshSaveState())
   },
 
   //个人微信二维码
@@ -172,7 +182,7 @@ Page({
     this.setData({
       popDavid3: false,
       'userInfo.wechat': this.data.tempWechat
-    })
+    }, () => this.refreshSaveState())
   },
 
   //个人名称
@@ -432,7 +442,7 @@ Page({
       selectedCategoryIds: selectedCategoryIds,
       // 更新 categoryList 数组
       categoryList: selectedCategories || []
-    });
+    }, () => that.refreshSaveState());
 
   },
 
@@ -522,6 +532,7 @@ Page({
       this._profileDeferred = [];
       this._loadedProfileName = undefined;
       this._savedName = undefined;
+      this._savedSnapshot = undefined;
       this._suggestBase = undefined;
       this._suggestCursor = null;
       this.resetNicknameCheck();
@@ -536,7 +547,7 @@ Page({
         categoryList: [],
         categorySheetVisible: false, categorySheetIds: '', popDavid: false,
         popDavid2: false, popDavid3: false, popDavid4: false, loaded: false,
-        canSave: false, saving: false, saveError: '', saveSucceeded: false,
+        canSave: false, dirty: false, saving: false, saveError: '', saveSucceeded: false,
         loading: false, refreshing: false, loadError: '', loadErrorSub: ''
       });
     }
@@ -574,6 +585,40 @@ Page({
   refreshSaveState: function () {
     const canSave = !!(this.data.userInfo.name || '').trim() && !this.data.avatarUploading;
     if (canSave !== this.data.canSave) this.setData({ canSave });
+    // ACC-19:有没保存的改动(与上次读到/存下的资料不同)才挂返回守卫
+    const dirty = this.data.loaded && !this.data.saveSucceeded && this._savedSnapshot != null
+      && profileSnapshot(this.data) !== this._savedSnapshot;
+    if (dirty !== this.data.dirty) this.setData({ dirty });
+  },
+
+  // ACC-19:读到资料 / 保存成功后记下「已保存」的那一版
+  markProfileSaved: function () {
+    this._savedSnapshot = profileSnapshot(this.data);
+    this.refreshSaveState();
+  },
+
+  // ACC-19:导航栏返回 / 物理返回 / 侧滑都先问一次「放弃修改」
+  requestBack: function () {
+    if (this._leaveAsking) return;
+    if (!this.data.dirty) { this.exitPage(); return; }
+    this._leaveAsking = true;
+    modal.show({
+      title: '放弃本次修改？', content: '资料还没保存，返回后改动不会保留',
+      confirmText: '放弃', cancelText: '继续编辑', danger: true,
+      success: (res) => {
+        this._leaveAsking = false;
+        if (res && res.confirm) { this.setData({ dirty: false }, () => this.exitPage()); }
+      },
+      fail: () => { this._leaveAsking = false; },
+    });
+  },
+  // page-container 吃掉了一次物理返回/侧滑:有改动就问;先撤再挂,下一次返回仍会被拦住(同 club/edit)
+  onNativeBackGuard: function () {
+    if (this.data.dirty) this.requestBack();
+    if (this.data.dirty) {
+      this.setData({ backGuardOff: true });
+      setTimeout(() => { if (!this._unloaded) this.setData({ backGuardOff: false }); }, 50);
+    }
   },
 
   retryLoad: function () {
@@ -645,6 +690,7 @@ Page({
               selectedCategoryIds: selectedIds
             });
           }
+          that.markProfileSaved();
           if (that._openCategoryOnLoad) {
             that._openCategoryOnLoad = false;
             that.navigateToCategorySelect();
@@ -743,7 +789,7 @@ Page({
           if (typeof data.avatar === 'string' && data.avatar) app.setAvatar(data.avatar);
           // G-5(2026-10-27):头像/昵称保存成功全局广播,我的页、主页等不必等下次冷启动
           identitySync.publishIdentity('member', { nickname: data.name, avatar: data.avatar });
-          that.setData({ saving: false, saveError: '', saveSucceeded: true });
+          that.setData({ saving: false, saveError: '', saveSucceeded: true }, () => that.markProfileSaved());
           toast.success('资料已保存', { duration: 2000 });
           that.scheduleProfileReturn();
         } else if (res && (res.errorCode === nicknameCheck.ERROR_TAKEN || res.errorCode === nicknameCheck.ERROR_INVALID)) {
