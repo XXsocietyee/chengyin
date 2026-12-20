@@ -164,6 +164,8 @@ public final class RefundPolicy {
     public static final String SELF_PLAY_PASS_STARTED_RULE_TEXT = "主题已开始，购买后不可退";
     /** 主题履约窗算不出(下单不打快照,退款时走「履约窗缺失,转人工」):不自动退,如实说。 */
     public static final String SELF_PLAY_PASS_MANUAL_RULE_TEXT = "购买后不支持自助退款，如有问题请联系客服";
+    /** 已付款但解析不到履约窗(转人工)时订单详情的退款说明;与下单时 {@link #SELF_PLAY_PASS_MANUAL_RULE_TEXT} 同一口径。 */
+    public static final String NO_SELF_SERVICE_REFUND_TEXT = "不支持自助退款，如需退款请联系客服人工处理";
 
     /**
      * routes16 B7:自玩通行证报价侧的退款规则句,与下单冻结的 {@link #snapshotSelfPlayPass} 和退款时的
@@ -388,7 +390,10 @@ public final class RefundPolicy {
         try {
             window = FulfillmentWindowResolver.resolve(topic, ticket);
         } catch (IllegalStateException e) {
-            return new Verdict(false, "退款履约窗缺失，需人工核实，请联系客服", null, true);
+            // routes16 z23:这是给用户看的订单详情文案。原「退款履约窗缺失，需人工核实」是内部口径,
+            // 自玩通行证在下单报价时就已告知「购买后不支持自助退款」;这里只改文案、指向联系客服,
+            // manualReview=true 不变(仍记 [退款转人工]),退款规则不变。
+            return new Verdict(false, NO_SELF_SERVICE_REFUND_TEXT, null, true);
         }
         Date deadline = window.getStartInclusive();
         if (now == null || !now.before(deadline)) {
