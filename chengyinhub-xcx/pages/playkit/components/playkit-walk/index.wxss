@@ -10,7 +10,7 @@
   flex-direction: column;
   box-sizing: border-box;
   padding: var(--pk-col-pad, var(--pk-top, 120rpx) 42rpx max(77rpx, calc(env(safe-area-inset-bottom) + 12rpx)));   /* ds-ok 原型 .gk--full 104px 22px 40px */
-  overflow-y: var(--pk-col-overflow, auto);
+  overflow: var(--pk-col-overflow, auto);
   color: var(--gk-ink, var(--ink));
   text-align: left;
 }
@@ -26,7 +26,7 @@
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;
+  letter-spacing: -.18rpx;
   color: var(--gk-ink, var(--ink));
   margin-bottom: 27rpx;                   /* ds-ok 原型 14px */
 }
@@ -69,7 +69,7 @@
   font-size: var(--cy-type-data-2xl);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -.03em;
+  letter-spacing: -2.52rpx;
   font-variant-numeric: tabular-nums;
   color: var(--gk-ink, var(--ink));
 }

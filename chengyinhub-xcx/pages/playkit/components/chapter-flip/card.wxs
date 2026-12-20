@@ -116,7 +116,8 @@ function start(e, ins) {
 function move(e, ins) {
   var st = ins.getState(), t = e.touches && e.touches[0];
   if (!t || !st.drag) return;
-  var r = e.instance.getBoundingClientRect(), w = (r && r.width) || 300;
+  // Skyline 量布局只给回调:用上一拍记下的,头一拍按指下居中
+  var r = e.instance.getBoundingClientRect(function (b) { if (b) st.box = b; }) || st.box || { left: t.clientX - 150, top: t.clientY - 210 }, w = r.width || 300;
   st.mx = Math.max(0, Math.min(1, (t.clientX - r.left) / w));
   st.my = Math.max(0, Math.min(1, (t.clientY - r.top) / ((r && r.height) || 420)));
   var dx = (t.clientX - st.lx) * 300 / w, tt = now();

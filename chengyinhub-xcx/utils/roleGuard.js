@@ -110,7 +110,6 @@ function usage() { const c = _readStorage(); return (c && c.usage) || {}; }
 // 能力快照(M1):首选取存缓存的 isClubLeader,否则 fallback role==='club'(旧版兼容)
 function isClubLeader() { const c = _readStorage(); if (c && c.isClubLeader === true) return true; return (c && c.role) === 'club'; }
 function ownedClubs() { const c = _readStorage(); return (c && c.ownedClubs) || []; }
-function joinedClubIds() { const c = _readStorage(); return (c && c.joinedClubIds) || []; }
 
 // 是否已拿到权限快照(未拉到 role-info 时为 false,供 fail-closed 判断)。
 function hasSnapshot() { return policy.hasSnapshot(permission()); }

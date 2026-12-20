@@ -9,7 +9,7 @@
                calibrate-label="拿成你打算玩的姿势" calibrate-ms="1200" self-result="{{gres.ok === true}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
   <view class="bl-sc">
-  <view class="bl {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'bl--rm' : ''}}">
+  <view class="bl {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'bl--rm' : ''}} {{sky}}">
     <view class="bl__k">弹球</view>
     <view class="bl__t">{{kicker || '倾斜手机，让球撞够边缘'}}</view>
 

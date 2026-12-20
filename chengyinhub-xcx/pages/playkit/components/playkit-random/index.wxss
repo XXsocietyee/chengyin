@@ -60,7 +60,7 @@
   -webkit-backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));   /* 原型星尘 blur(16px) saturate(1.4):叠在下面那张牌的「城印」透上来是糊的,不是清楚的字 */
   backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));
 }
-.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: var(--gk-rd-seal-ls, .5em); }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
+.dk__seal { font-size: var(--cy-type-sheet-title); font-weight: var(--gk-rd-seal-w, 500); font-family: var(--gk-rd-seal-font, inherit); line-height: 1; letter-spacing: var(--gk-rd-seal-ls, 22rpx); }   /* ds-ok 原型 22px;星尘 500 / .5em,纸本 700 / .3em */
 /* 正面:先转过去 180°(原型 .rd2__front rotateY(180deg)) */
 .dk__front {
   transform: rotateY(180deg);
@@ -98,3 +98,7 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+/* Skyline(根节点 rd--sky):官方 WXSS 支持表(developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)box-shadow 不支持多个叠加、
+   backdrop-filter 不支持多个函数 —— 上面写在 var() 兜底里的三层阴影 / blur + saturate 整条失效,扇面里下面那张的「城印」会清清楚楚透上来。
+   这里只留投影一层 + 单个 blur。3D 翻面不另改:两面本来就带透明度交叉,渲染层压平 3D 时背面也不会盖住正面。WebView 不挂这个类 */
+.rd--sky .dk__face { box-shadow: 0 35rpx 77rpx rgba(0, 0, 0, .45); backdrop-filter: blur(31rpx); }

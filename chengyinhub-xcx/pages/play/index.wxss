@@ -2474,6 +2474,15 @@ page { background: var(--cy-color-bg-page); }
    照 .route-fly:宿主 fixed 铺满 + 层级,组件根节点在 Skyline 下改 absolute(cf--sky)。只在 data.sky 时挂类,WebView 不变 */
 .cf-host{ position:fixed; top:0; right:0; bottom:0; left:0; z-index:130; display:block; }
 .cf-host--fin{ z-index:320; }
+/* Skyline:z-index 写 var(--cy-z-*) 不生效(开发者工具 Skyline 实测:岔路弹窗 .lk-popwrap 量得 390×844 却被后面的 .chfull z106 盖住;改字面 900 即上屏)。
+   页面级浮层在 .play--sky 下写同值字面量(tokens.wxss 分档),WebView 不挂此类、仍读 token */
+.play--sky .preview-back, .play--sky .lk-popwrap, .play--sky .phl-pop, .play--sky .cstart, .play--sky .rolemask, .play--sky .chapter-video{ z-index:900; }
+.play--sky .rolecard{ z-index:901; }
+.play--sky .corridor-cue{ z-index:850; }
+.play--sky .fd-ritual{ z-index:950; }
+.play--sky .tbp{ z-index:799; }
+.play--sky .pdim--confirm{ z-index:800; }
+.play--sky .psheet--confirm{ z-index:801; }
 /* Skyline:mask-image 抠不出 SVG 形(实测整块填色成方块),图标改用预上色 SVG 背景图(颜色随外观,story-sky.js icoVars 下发 --sky-bag / --sky-back)。只挂在 .play--sky 下,WebView 不变 */
 .play--sky .ptb-bag, .play--sky .cyb::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-size:contain; background-repeat:no-repeat; background-position:center; }
 .play--sky .ptb-bag{ background-image:var(--sky-bag); }

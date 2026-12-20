@@ -93,7 +93,7 @@ test('alignRows:几何按 id 对回下标 —— 全量结果与按顺序一致;
   assert.equal(alignRows(lines, noId, true), noId, '认不出 id(老模板)照旧按顺序');
   const story = [{}, {}, {}];
   assert.equal(alignRows(story, [{ id: 'st-line-2', top: 9 }], false)[2].top, 9, '短故事层按 st-line-<下标>');
-  assert.match(read('pages/play/index.js'), /list = alignRows\(lines, \(r && r\[1\]\) \|\| \[\], chapterFull\)/);
+  assert.match(read('pages/play/index.js'), /list = alignRows\(lines, skyIds \? \(r \|\| \[\]\)\.slice\(1\)\.filter\(Boolean\) : \(r && r\[1\]\) \|\| \[\], chapterFull\)/);
   const wxml = read('pages/play/index.wxml');
   assert.equal((wxml.match(/id="st-line-\{\{index\}\}"/g) || []).length, 3, '短故事层三种行都带 id');
 });
@@ -193,10 +193,11 @@ test('pages/play 可达的 WXSS 里没有 inset 简写(Skyline 属性表没有;.
 
 test('章节门:Skyline 下不调 this.animate,走原有的无动画分支(印章 / 出发 / 氛围层直接落定)', () => {
   const js = read(CF + 'index.js'), amb = read(CF + 'ambient.js');
-  assert.match(js, /const canAnimate = \(c\) => typeof c\.animate === 'function' && c\.renderer !== 'skyline';/);
-  assert.equal(/typeof this\.animate !== 'function'/.test(js), false, '三处 animate 都改走 canAnimate');
-  assert.match(js, /if \(!canAnimate\(this\)\) \{ this\.setData\(\{ 'gp\.press': true \}\); return; \}/);
-  assert.match(amb, /typeof comp\.animate !== 'function' \|\| comp\.renderer === 'skyline'\) return;/);
+  // z24 合并后共用 motion-scale.js 的 noAnim(= 没有 animate 或 renderer === 'skyline'),行为与原 canAnimate 取反相同
+  assert.match(read('pages/playkit/utils/motion-scale.js'), /const noAnim = \(c\) => typeof c\.animate !== 'function' \|\| c\.renderer === 'skyline';/);
+  assert.equal(/typeof this\.animate !== 'function'/.test(js), false, '三处 animate 都改走 noAnim');
+  assert.match(js, /if \(noAnim\(this\)\) \{ this\.setData\(\{ 'gp\.press': true \}\); return; \}/);
+  assert.match(amb, /noAnim\(comp\)\) return;/);
   assert.match(read('pages/play/utils/menu-open.js'), /ctx\.renderer === 'skyline'\) return false;/);
   assert.match(read('pages/play/utils/game-shell.js'), /this\.renderer === 'skyline'\) return;/);
 });
@@ -271,4 +272,59 @@ test('图标:mask 简写拆成展开属性(三份 cy-back 逐字相同);Skyline 
     assert.match(tok, new RegExp('\\.look--' + look + '\\.look-palette--' + pal + '[^{]*\\{[^}]*--lk-ink:#' + hex + ';'));
     assert.equal(sky.inkOf('look--' + look + ' look-palette--' + pal), hex);
   }
+});
+
+// Skyline 第二轮(真机 Q42 / runner Q19):scroll-view type="list"「只会渲染在屏节点」,给未渲染列表项量 boundingClientRect 不回调
+// (开发者工具 Skyline 实测 selectAll('.st-line') 永不返回 → 一行都不显形);WXS bindscroll 不进 onChapterScroll(实测 0 次)。
+test('Skyline 正文显形:IntersectionObserver 记在屏行,只按 id 量;滚动经 worklet runOnJS 回逻辑层;WebView 照旧 selectAll', () => {
+  const sky = require('../../pages/play/utils/story-sky.js');
+  assert.equal(sky.LINE_SEL, '.st-line');
+  const settled = [], ios = [];
+  const mkIO = () => { const io = { cb: null, sel: '', relativeToViewport() { return io; }, observe(sel, cb) { io.sel = sel; io.cb = cb; }, disconnect() { io.off = true; } }; ios.push(io); return io; };
+  const page = Object.assign({ data: { chapterFull: true }, _settleStory() { settled.push(1); }, createIntersectionObserver: (o) => { assert.equal(o.observeAll, true); return mkIO(); } }, sky.methods);
+  assert.equal(page._skyLineIds([], true), null, 'WebView(_sky 假)返回 null = 照旧 selectAll');
+  page._sky = true;
+  assert.deepEqual(page._skyLineIds([], true), [], '还没登记:先挂观察器,这一次不量');
+  assert.equal(ios.length, 1); assert.equal(ios[0].sel, '.st-line');
+  ios[0].cb({ id: 'chapter-block-2', intersectionRatio: 1 }); ios[0].cb({ id: 'chapter-game-9', intersectionRatio: 0.3 }); ios[0].cb({ id: 'chapter-block-0', intersectionRatio: 1 });
+  ios[0].cb({ id: 'chapter-block-0', intersectionRatio: 0 });
+  const lines = [{ i: 0 }, { i: 1, nodeId: 9 }, { i: 2 }];
+  assert.deepEqual(page._skyLineIds(lines, true), ['chapter-game-9', 'chapter-block-2'], '按文档顺序;出了视口的去掉');
+  page._skyWatch(); assert.equal(ios[0].off, true, '重新登记先断开旧的'); assert.deepEqual(page._skyLineIds(lines, true), []);
+  page._skyUnwatch(); assert.equal(page._skyIO, null);
+  const calls = []; page.onChapterScroll = (e) => calls.push(e.detail.scrollTop);
+  page._skyScrollJS(320, 4000); assert.deepEqual(calls, [320]);
+  page.data.chapterFull = false; page._skyScrollJS(10); assert.deepEqual(calls, [320], '故事流不在不转');
+  const src = read('pages/play/utils/story-sky.js');
+  assert.match(src, /skyScroll\(e\) \{\n    'worklet';[\s\S]*?if \(runOnJS\) runOnJS\(this\._skyScrollJS\.bind\(this\)\)\(e\.detail\.scrollTop, e\.detail\.scrollHeight\);/);
+  const idx = read('pages/play/index.js');
+  assert.match(idx, /const skyIds = this\._skyLineIds\(lines, chapterFull\);/);
+  assert.match(idx, /if \(skyIds\) skyIds\.forEach\(\(id\) => \{ sq = sq\.select\('#' \+ id\)\.boundingClientRect\(\); \}\); else sq = sq\.selectAll\('\.st-line'\)\.boundingClientRect\(\);/);
+  assert.match(idx, /this\._skyWatch\(\);   \/\/ Skyline:在屏行重新登记/);
+  assert.match(idx, /if \(typeof this\._skyUnwatch === 'function'\) this\._skyUnwatch\(\);   \/\/ Skyline 在屏行观察器/);
+  assert.match(read('pages/play/utils/chapter-dissolve.js'), /if \(page\._sky && page\._skySeen\) \{ cb\(Math\.min\(LINE_CAP, Object\.keys\(page\._skySeen\)\.length\)\); return; \}/);
+  assert.match(read('pages/play/utils/play-look.js'), /if \(seen\) seen\.forEach\(\(id\) => \{ hq = hq\.select\('#' \+ id \+ ' \.hero'\)\.boundingClientRect\(\); \}\); else hq = hq\.selectAll\('\.hero'\)\.boundingClientRect\(\);/);
+});
+
+test('Skyline 漂浮物:.wfx 不在(故事流没开 / wfxOff)就不挂 applyAnimatedStyle(真机「can not find corresponding nodes」)', () => {
+  const sky = require('../../pages/play/utils/story-sky.js');
+  const applied = [];
+  global.wx = { worklet: { shared: (v) => ({ value: v }), timing: (to) => to, Easing: { linear: 1 } }, getWindowInfo: () => ({ windowHeight: 800 }) };
+  try {
+    const page = Object.assign({ _sky: true, applyAnimatedStyle: (s) => applied.push(s), data: { chapterFull: false, wfxKind: 'snow', wfxDots: [{ y: 10, z: 0 }] } }, sky.methods);
+    page._skyDots(); assert.equal(applied.length, 0);
+    page.data.chapterFull = true; page.data.wfxOff = true; page._skyDots(); assert.equal(applied.length, 0);
+    page.data.wfxOff = false; page._skyDots(); assert.deepEqual(applied, ['#wfx-0']);
+  } finally { delete global.wx; }
+});
+
+test('Skyline 页面级浮层:z-index 在 .play--sky 下写 token 同值字面量(var() 不生效,岔路弹窗被 .chfull 盖住);WebView 仍读 token', () => {
+  const wxss = read('pages/play/index.wxss'), tok = read('style/tokens.wxss');
+  const z = (n) => Number(new RegExp('--cy-z-' + n + ':\\s*(\\d+)').exec(tok)[1]);
+  assert.match(wxss, new RegExp('\\.play--sky \\.lk-popwrap, \\.play--sky \\.phl-pop, \\.play--sky \\.cstart, \\.play--sky \\.rolemask, \\.play--sky \\.chapter-video\\{ z-index:' + z('modal') + '; \\}'));
+  assert.match(wxss, new RegExp('\\.play--sky \\.corridor-cue\\{ z-index:' + z('popover') + '; \\}'));
+  assert.match(wxss, new RegExp('\\.play--sky \\.fd-ritual\\{ z-index:' + z('toast') + '; \\}'));
+  assert.match(wxss, new RegExp('\\.play--sky \\.tbp\\{ z-index:' + (z('sheet') - 1) + '; \\}'));
+  assert.match(wxss, new RegExp('\\.play--sky \\.psheet--confirm\\{ z-index:' + (z('sheet') + 1) + '; \\}'));
+  assert.match(read('pages/play/play-stage.wxss'), /\.lk-popwrap \{ position: fixed;[^}]*z-index: var\(--cy-z-modal\);/, 'WebView 源规则不动');
 });

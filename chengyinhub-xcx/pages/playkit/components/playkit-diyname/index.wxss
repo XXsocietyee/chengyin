@@ -23,7 +23,7 @@
 .dn__k {
   min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx;   /* ds-ok 原型 .gk__k 16 / 44 / 10px */
   display: flex; align-items: center;
-  font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em;
+  font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04);
   color: var(--gk-mute);
 }
 .dn__top { display: flex; align-items: center; gap: 23rpx; }
@@ -65,7 +65,7 @@
 .dn__chips.is-lock .dn__chip { opacity: .5; }
 
 /* 存下之后:卡不收(VERDICT 1210-6),下面一句就地结果(.gres--quiet 15.5px / 1.7,居中) */
-.dn__res { margin: 19rpx 15rpx 12rpx; text-align: center; font-size: 30rpx; font-weight: 500; line-height: 1.7; color: var(--gk-ink); } /* ds-ok 原型 .gres--quiet .gres__t 15.5px */
+.dn__res { text-align: center; font-size: 30rpx; font-weight: 500; line-height: 1.7; color: var(--gk-ink); } /* ds-ok 原型 .gres--quiet .gres__t 15.5px */
 
 /* 主钮(原型 .acts 18px 上距 + .sbtn2.pri:50px 胶囊、高亮底、700 14px;没填名字 .55) */
 .dn__cta { padding-top: 35rpx; }
@@ -95,3 +95,5 @@
 .dn__cta--res { padding-top: 23rpx; }                                /* ds-ok 原型 .gres .sbtn2 12px */
 .dn__go--next { font-size: 30rpx; }                                  /* ds-ok 原型 .gres 里的「继续」15.5px */
 .dn__go { clip-path: var(--gk-clip, none); }
+/* Skyline 不支持多个 box-shadow 叠加(官方 skyline/wxss.html):收起绿圈只留实线那一圈。WebView 不挂 is-sky */
+.is-sky.dn--card.dn--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }

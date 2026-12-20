@@ -45,11 +45,11 @@
 .dzi--flash::after { opacity: 1; transition: opacity .22s ease-out; }
 .dz--reduced.dzi::after { display: none; }
 /* 卡里的眉标(原型 .gk__k「掷骰子」12.5px/600/.04em mute,右边让出 62rpx 的种类角标) */
-.dzi__lab { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--gk-mute, var(--pk-embed-sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
+.dzi__lab { align-self: stretch; display: flex; align-items: center; min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--cy-type-label) * .04); color: var(--gk-mute, var(--pk-embed-sub)); text-align: left; }   /* ds-ok 原型 .gk__k 16px / 44px / 10px */
 /* 收起后的那一行(原型 .gk-won__a 700 18px/1.4,margin 2px 0 4px) */
 .dzi__won { align-self: stretch; margin: 0; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; text-align: left; }   /* 原型 margin 2px 0 4px 与上下两块的 10px 外距合并(块流);这一列是 flex 不合并,这里不再加 */
 /* 商家填的标题:原型卡片 .gk__t 18px/700(内嵌靠左,整屏居中) */
-.dz__k, .dzi__k { align-self: stretch; margin-bottom: 27rpx; font-weight: 700; line-height: 1.4; letter-spacing: -.005em; text-align: var(--pk-col-text, center); }   /* ds-ok 原型 .gk__t margin-bottom 14px */
+.dz__k, .dzi__k { align-self: stretch; margin-bottom: 27rpx; font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); text-align: var(--pk-col-text, center); }   /* ds-ok 原型 .gk__t margin-bottom 14px */
 .dzi__k { padding-right: 58rpx; }   /* ds-ok 原型 .gk__t padding-right 30px */
 .dz__k { font-size: var(--cy-type-section-title); }
 .dzi__k { font-size: var(--cy-type-section-title); }
@@ -60,7 +60,7 @@
   position: absolute; left: 0; top: 0; width: 100%; height: 100%;
   color: var(--gk-ink, var(--lk-ink, inherit));                              /* 原型 .d3-cv color:var(--ink):材质 = 外观墨色(没有外观 = 这一屏的字色) */
   border: 0 solid var(--gk-on, var(--lk-bg, var(--pk-embed-bg, #f3f0ee)));  /* ds-ok 原型 border:0 solid var(--bg):记号 = 外观底色(无外观时 = 暖灰地;读回来是透明的话渲染器自己兜底) */
-  outline: 0 solid var(--gk-hi, var(--lk-a, currentColor));   /* 强调色 */
+  outline: 0 solid var(--gk-hi, var(--lk-a));   /* 强调色;都没有时整条失效 → outline-color 初值就是字色,渲染器读不到也退回墨色(Skyline 不认 currentColor) */
   transform-origin: 50% 50%;                                  /* 原型 thud 绕中心压扁 */
   transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);     /* 只给没有 this.animate 的基础库(有的话弹簧由 d20-renderer playThud 播) */
 }
@@ -75,7 +75,7 @@
 .dzi__sum { font-size: var(--cy-type-data-2xl); }
 .dz--land .dz__sum, .dz--land .dzi__sum { transform: translateY(-38rpx) scale(1.18); opacity: 0; transition: none; }   /* ds-ok 原型 d3-pop 起点 -20px */
 /* 原型 .d3-sub 14px/1.55 mute,最宽 22em */
-.dz__sub, .dzi__sub { max-width: 22em; line-height: 1.55; color: var(--gk-mute, var(--pk-embed-sub)); }
+.dz__sub, .dzi__sub { max-width: calc(var(--cy-type-body) * 22); line-height: 1.55; color: var(--gk-mute, var(--pk-embed-sub)); }
 .dz__sub { font-size: var(--cy-type-body); }
 .dzi__sub { font-size: var(--cy-type-body); }
 /* 卡里的主按钮照原型 .sbtn2.pri(50px 胶囊 / 高亮底 / 700);取值与 style/gk-kit.wxss 的 .g-btn.gk-btn 同一组
@@ -121,7 +121,7 @@
 .d20--card .d20__kick, .d20--card .d20__title { padding: 0 85rpx; }
 .d20__content { display: flex; flex-direction: column; align-items: center; width: 100%; flex: none; margin: auto 0; text-align: center; }
 /* 原型 .d3-kick 600 13px/1.4 .06em mute(同 journey-check .jc__kick) */
-.d20__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: .06em; color: var(--gk-mute, var(--sub)); }
+.d20__kick { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.4; letter-spacing: calc(var(--cy-type-label) * .06); color: var(--gk-mute, var(--sub)); }
 .d20__title { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink, var(--ink)); }   /* 原型 .gk__t 18px/700 */
 /* 原型 .d3-meta:普通 / DC / 加值 一行,13px/500 mute,间距 6px 14px */
 .d20__meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 12rpx 27rpx; margin-top: 15rpx; font-size: var(--cy-type-label); font-weight: 500; line-height: 1.4; color: var(--gk-mute, var(--sub)); font-variant-numeric: tabular-nums; }   /* ds-ok 原型 gap 6px 14px / margin-top 8px */
@@ -198,3 +198,6 @@
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);本组件不引 gk-kit.wxss,自己挂(FEEDBACK 1210-d) */
 .gk-res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+/* Skyline(官方 skyline/wxss.html):box-shadow 不支持多个叠加 → 收起绿圈只留实线一圈;animation-fill-mode 一律按 forwards → 结果行不播入场(否则压住 --fade)。WebView 不挂 is-sky */
+.is-sky.dzi::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }
+.is-sky .gk-res.pk-in { animation-name: none; }

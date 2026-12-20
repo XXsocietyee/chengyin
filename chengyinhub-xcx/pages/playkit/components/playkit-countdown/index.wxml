@@ -6,7 +6,7 @@
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="oc-sc">
-  <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}}">
+  <view class="oc {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'oc--reduced' : ''}} {{sky}}">
     <view class="oc__k pe pe--blur">倒计时</view>
     <view class="oc__t pe pe--blur">{{kicker}}</view>
 

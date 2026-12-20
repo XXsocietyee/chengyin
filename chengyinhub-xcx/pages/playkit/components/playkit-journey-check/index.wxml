@@ -9,7 +9,7 @@
      卡里的主按钮是原型 .sbtn2.pri(共用 .g-btn.gk-btn);页面底部那份整屏检定照旧用 .g-btn(没有外观的老主题里 --gk-hi 落到皮肤强调色,不拿它当主按钮色)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" card-type="journeycheck" card-inline="{{inline}}" bind:back="onClose">
-  <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}}">
+  <view class="jc g-col {{inline ? 'jc--card' : ''}} {{won ? 'jc--won' : ''}} {{flash ? 'jc--flash' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}} {{land ? 'jc--land' : ''}} {{sky}}">
     <view class="jc__k" wx:if="{{inline}}">D20 三档难度</view>
     <view class="jc__t" wx:if="{{inline && title && !won}}">{{title}}</view>
     <view class="jc__won" wx:if="{{inline && won}}">{{won}}</view>
@@ -68,8 +68,8 @@
           <text class="jc__die jc__total-n">{{receipt.total}}</text>
           <text class="jc__nat {{receipt.nat === 'CRIT' ? 'is-gold' : ''}}" wx:if="{{natTag}}">{{natTag}}</text>
           <!-- 文档二 L5 p-check:检定明细就是这一行(骰子 / 属性 / 条件修正 / 交易 / 动量),只画一次 -->
-          <view class="jc__line" wx:if="{{landed && receipt.breakdownRows.length}}" aria-label="检定明细"><block wx:for="{{lineRows}}" wx:key="index"><text>{{item.head}}</text><text class="jc__b">{{item.value}}</text></block> = <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></view>
-          <view class="jc__line" wx:else>{{receipt.dice.length === 2 ? '两颗取 ' + receipt.kept + ' · ' : ''}}达成值 <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></view>
+          <view class="jc__line" wx:if="{{landed && receipt.breakdownRows.length}}" aria-label="检定明细"><text><block wx:for="{{lineRows}}" wx:key="index"><text>{{item.head}}</text><text class="jc__b">{{item.value}}</text></block> = <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></text></view>
+          <view class="jc__line" wx:else><text>{{receipt.dice.length === 2 ? '两颗取 ' + receipt.kept + ' · ' : ''}}达成值 <text class="jc__b">{{receipt.total}}</text>{{cmp}}DC <text class="jc__b">{{receipt.dc}}</text></text></view>
           <view class="jc__verdict {{receipt.success ? 'jc__verdict--ok' : 'jc__verdict--no'}}" aria-label="{{receipt.success ? '过线了' : '没过线'}}，{{verdictLine}}">{{verdictLine}}</view>
           <view class="jc__mods" wx:if="{{!receipt.breakdownRows.length && receipt.mods.length}}">
             <view class="jc__mod {{item.applied ? 'is-held' : ''}}" wx:for="{{receipt.mods}}" wx:key="index">

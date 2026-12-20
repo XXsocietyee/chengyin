@@ -180,6 +180,10 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
     @Autowired(required = false)
     private com.chengyinhub.business.mapper.UmsMemberMapper umsMemberMapper;
 
+    /** 无小程序 openid 的留言只过自建敏感词库(routes16 cloud-2 F1);可选注入,老测试直接 new 时为空。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.ISensitiveContentLibrary sensitiveLibrary;
+
     /**
      * 判错扣血的落点(R9-ACTIONS):玩法判错要写本局 state_json,由旅程运行时负责
      * 幂等与 CAS;非旅程主题在那边直接 no-op。测试排空时允许为 null。
@@ -2773,7 +2777,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         if (playNoteMapper == null || nodeId == null || memberId == null) return null;
         List<PlayNote> recent = playNoteMapper.selectRecentByNode(nodeId, 500);
         if (recent != null) for (PlayNote row : recent) if (memberId.equals(row.getMemberId())) return row;
-        return null;
+        return playNoteMapper.selectOwnNote(nodeId, memberId);   // 仅本人可见的那句不在公开列表里
     }
 
     /**
@@ -2817,10 +2821,24 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         /* routes16 N5(2026-12-19):留言会展示给后来的玩家(showPrevious),是 UGC,与作品命名(submitDiyName)
            同走微信内容安全 msgSecCheck;返回非 null 即拦截(含审不了时 fail-close)。
            生产里 wxContentSecurityService 是必注入的;手工拼装的单测没注入时跳过这一道。 */
+        int visibility = PlayNote.DEL_FLAG_VISIBLE;
         if (wxContentSecurityService != null) {
             com.chengyinhub.business.domain.UmsMember member =
                     umsMemberMapper == null ? null : umsMemberMapper.selectUmsMemberById(memberId);
-            String blocked = wxContentSecurityService.checkText(content, member == null ? null : member.getWxOpenId());
+            String openid = member == null ? null : member.getWxOpenId();
+            String blocked;
+            if (StringUtils.isBlank(openid)) {
+                /* routes16 cloud-2 F1(业主决定):手机号 / Apple / App 登录的账号没有小程序 openid,
+                   msgSecCheck v2 的 openid 必填(developers.weixin.qq.com …/sec-check/api_msgseccheck.html),
+                   checkText 对它只会 fail-close,这一站就永远完不成。改为只过自建敏感词库;过了就存成
+                   仅本人可见(不进别人的 previous),本站照常完成,不让玩家卡死。 */
+                blocked = sensitiveLibrary == null ? null
+                        : (sensitiveLibrary.blockingCategory(content, "TEXT_CHECK", null) == null ? null
+                                : com.chengyinhub.business.service.ISensitiveContentLibrary.VIOLATION_MESSAGE);
+                visibility = PlayNote.DEL_FLAG_PRIVATE;
+            } else {
+                blocked = wxContentSecurityService.checkText(content, openid);
+            }
             if (StringUtils.isNotBlank(blocked)) {
                 throw new IllegalArgumentException(IWxContentSecurityService.isDetectionUnavailable(blocked)
                         ? blocked : "这句话不能留下，换一句");
@@ -2832,7 +2850,7 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         note.setNodeId(session.getNodeId());
         note.setMemberId(memberId);
         note.setContent(content);
-        note.setDelFlag(0);
+        note.setDelFlag(visibility);
         note.setCreateTime(clock.now());
         boolean earlierRunLine = replacingEarlierRun;
         if (!earlierRunLine) {
@@ -3667,6 +3685,11 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
                         if (previous.size() < showPrevious) previous.add(noteView(row));
                     }
                 }
+            }
+            if (mine == null && playNoteMapper != null && session != null && session.getNodeId() != null
+                    && actorMemberId != null) {
+                PlayNote own = playNoteMapper.selectOwnNote(session.getNodeId(), actorMemberId);   // 仅本人可见
+                if (own != null) mine = noteView(own);
             }
             value.put("previous", previous);
             if (mine != null) value.put("mine", mine);

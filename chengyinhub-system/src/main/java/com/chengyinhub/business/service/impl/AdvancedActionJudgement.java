@@ -624,7 +624,7 @@ public final class AdvancedActionJudgement {
         node.put("submitted", finished);
         node.put("finished", finished);
         // routes16(爷爷的画 st7):还能接着猜的错估回作者写的 fail.reply;猜中或收摊清掉(收摊由结算回执说话)
-        putFailReply(config, node, finished);
+        putFailReply(config, node, finished, !finished, revealsAnswer("estimate", cfg, failReply(config)));
         int awarded = 0;
         if (finished && !node.path("xpAwarded").asBoolean(false)) {
             awarded = "HIT".equals(tier) ? fullXp : "CLOSE".equals(best) ? fullXp / 2 : 0;
@@ -1018,7 +1018,9 @@ public final class AdvancedActionJudgement {
         node.put("lastCorrect", correct);
         ArrayNode lastOrder = node.putArray("lastOrder");
         for (String id : order) lastOrder.add(id);
-        putFailReply(config, node, correct);
+        int allowedSorts = cfg.path("maxAttempts").asInt(0);
+        putFailReply(config, node, correct, !(allowedSorts > 0 && attempts >= allowedSorts),
+                revealsAnswer("sort", cfg, failReply(config)));
         if (correct) {
             node.put("finished", true);
             node.put("passed", true);
@@ -1039,10 +1041,70 @@ public final class AdvancedActionJudgement {
      * outcomeRules.fail.reply 里的那句(哪里不对)从没到过玩家。与 submitMixer 同口径:
      * 答错写 lastFeedback = fail.reply(作者没写就不写),答对清掉。
      */
-    static void putFailReply(JsonNode config, ObjectNode node, boolean correct) {
-        String reply = correct ? "" : config.path("outcomeRules").path("fail").path("reply").asText("").trim();
+    /**
+     * routes16 cloud-2 F4(业主决定):fail.reply 作者是当「没过之后」的话写的,常见「正确顺序是 A→B→C」
+     * 「答案是 1937」。还能重来时原样下发 = 照着改一次就过。所以还能重来、且这句点出了答案时,
+     * 只回一句通用的 {@link #GENERIC_RETRY_REPLY};收摊后的揭示仍走 authoredOutcomeFeedback。
+     */
+    static void putFailReply(JsonNode config, ObjectNode node, boolean correct, boolean retriesRemain,
+            boolean replyRevealsAnswer) {
+        String reply = correct ? "" : failReply(config);
+        if (!reply.isEmpty() && retriesRemain && replyRevealsAnswer) reply = GENERIC_RETRY_REPLY;
         if (reply.isEmpty()) node.remove("lastFeedback");
         else node.put("lastFeedback", reply);
+    }
+
+    static final String GENERIC_RETRY_REPLY = "还不对，再试一次";
+
+    private static String failReply(JsonNode config) {
+        return config.path("outcomeRules").path("fail").path("reply").asText("").trim();
+    }
+
+    /**
+     * 这句 fail.reply 有没有点出答案:估算 = 写出了真值;排序 = 提到两项及以上的名字(已足够排出相对顺序);
+     * 连线 = 同一对的两边名字都出现;分类 = 某张卡片和它的正确分类名都出现。只看作者配置里的名字,不猜语义。
+     */
+    static boolean revealsAnswer(String kind, JsonNode cfg, String reply) {
+        if (reply == null || reply.isEmpty() || cfg == null) return false;
+        switch (kind) {
+            case "estimate":
+                return cfg.has("answer") && reply.contains(trimNumber(cfg.path("answer").asDouble()));
+            case "sort": {
+                int named = 0;
+                for (JsonNode item : cfg.path("items")) if (mentions(reply, item)) named++;
+                return named >= 2;
+            }
+            case "match": {
+                Map<String, JsonNode> left = byId(cfg.path("left"));
+                Map<String, JsonNode> right = byId(cfg.path("right"));
+                for (JsonNode pair : cfg.path("pairs")) {
+                    if (mentions(reply, left.get(pair.path(0).asText("")))
+                            && mentions(reply, right.get(pair.path(1).asText("")))) return true;
+                }
+                return false;
+            }
+            case "classify": {
+                Map<String, JsonNode> bins = byId(cfg.path("bins"));
+                for (JsonNode item : cfg.path("items")) {
+                    JsonNode bin = bins.get(cfg.path("answer").path(item.path("id").asText("")).asText(""));
+                    if (mentions(reply, item) && mentions(reply, bin)) return true;
+                }
+                return false;
+            }
+            default:
+                return false;
+        }
+    }
+
+    private static boolean mentions(String reply, JsonNode item) {
+        String label = item == null ? "" : item.path("label").asText("").trim();
+        return !label.isEmpty() && reply.contains(label);
+    }
+
+    private static Map<String, JsonNode> byId(JsonNode rows) {
+        Map<String, JsonNode> out = new HashMap<>();
+        for (JsonNode row : rows) out.put(row.path("id").asText(""), row);
+        return out;
     }
 
     /**
@@ -1138,7 +1200,7 @@ public final class AdvancedActionJudgement {
 
         node.put("attempts", node.path("attempts").asInt(0) + 1);
         node.put("lastCorrect", correct);
-        putFailReply(config, node, correct);
+        putFailReply(config, node, correct, true, revealsAnswer("match", cfg, failReply(config)));
         if (correct) {
             node.put("finished", true);
             node.put("passed", true);
@@ -1198,7 +1260,7 @@ public final class AdvancedActionJudgement {
 
         node.put("attempts", node.path("attempts").asInt(0) + 1);
         node.put("lastCorrect", correct);
-        putFailReply(config, node, correct);
+        putFailReply(config, node, correct, true, revealsAnswer("classify", cfg, failReply(config)));
         if (correct) {
             node.put("finished", true);
             node.put("passed", true);

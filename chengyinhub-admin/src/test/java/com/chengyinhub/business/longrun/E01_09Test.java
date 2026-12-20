@@ -89,7 +89,9 @@ class E01_09Test {
                 "club_event_notification_campaign", "club_event_notification_delivery", "club_event_notification_outbox")) createTable(migration, table);
         try (java.sql.Connection connection = dataSource.getConnection()) {
             com.chengyinhub.business.it.ItSchema.applyMigrations(connection,
-                    "sql/migration_club_host_reservation_20261109.sql");
+                    "sql/migration_club_host_reservation_20261109.sql",
+                    // OmsTicketMapper 读写 adult_count 等亲子票列（F12）；照生产 migration 叠加，不手写列。
+                    "sql/migration_20261118_family_ticket.sql");
         }
         Configuration config = new Configuration(new Environment("e01-bind-terminal", new SpringManagedTransactionFactory(), dataSource));
         config.getTypeAliasRegistry().registerAliases("com.chengyinhub.business.domain");

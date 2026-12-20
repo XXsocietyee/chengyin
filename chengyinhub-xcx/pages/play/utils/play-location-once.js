@@ -115,21 +115,21 @@ function methods() {
       if (!this._locAsked) { this.requestPlayLocation(); return; }
       this._recheckLocationSetting(true);
     },
-    /** 开局读数过期就先重取一次再接着做;重取失败照旧用旧读数(服务端再判) */
+    /** 开局读数过期(或还没有首次读数)就先重取一次再接着做;重取失败照旧用旧读数(服务端再判)。回调前换局 / 页面卸载就丢弃 */
     _freshStartFix(done) {
       if (this._playLocationDeclined) { done(); return; }
-      if (!isStaleFix(this._loc, Date.now(), this._staleFixFailedAt) || typeof wx.getLocation !== 'function') { done(); return; }
+      if (this._loc && !isStaleFix(this._loc, Date.now(), this._staleFixFailedAt) || typeof wx.getLocation !== 'function') { done(); return; }
       const key = this._sessionKey();
       cyLoading.show('正在定位');   // routes16 N3:重取期间有反馈,高精度最多等 8 秒
       wx.getLocation({
         type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000,
         success: (loc) => {
           cyLoading.hide();
-          if (key !== this._sessionKey()) return;
+          if (key !== this._sessionKey() || this._playDisposed) return;
           this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
           this._updateNear(); done();
         },
-        fail: () => { cyLoading.hide(); if (key !== this._sessionKey()) return; this._staleFixFailedAt = Date.now(); done(); },
+        fail: () => { cyLoading.hide(); if (key !== this._sessionKey() || this._playDisposed) return; this._staleFixFailedAt = Date.now(); done(); },
       });
     },
     /** 首站开局前要不要先问定位。2026-11-23 业主「题目已经打开了,「开启定位」才盖在题上」:原来只看「本局有没有完成站」,
@@ -149,12 +149,8 @@ function methods() {
         if (this._locAsked) return false;   // 问过没开:走扫码到达
         this._locateThen(resume); return true;
       }
-      if (!this._loc && !this._firstFixTried && typeof wx.getLocation === 'function') {
-        this._firstFixTried = true; cyLoading.show('正在定位');
-        const go = (loc) => { cyLoading.hide(); if (loc) { this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); this._updateNear(); } resume(); };
-        wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000, success: go, fail: () => go(null) });
-        return true;
-      }   // routes16 五轮(模拟器):定位开着但还没拿到第一次读数,_startTooFar 判不了 → 先取一次再开玩法,不让答完才「还没到起点」
+      const key = this._sessionKey();   // cloud-3 P2:首次读数按局只取一次,走 _freshStartFix(核局号 / 页面卸载)
+      if (!this._loc && this._firstFixTried !== key) { this._firstFixTried = key; this._freshStartFix(resume); return true; }   // routes16 五轮(模拟器):定位开着但还没拿到第一次读数,_startTooFar 判不了 → 先取一次再开玩法,不让答完才「还没到起点」
       if (isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(resume); return true; }
       const tooFar = this._startTooFar(node);
       if (tooFar) { this._startRefusal(tooFar, resume); return true; }

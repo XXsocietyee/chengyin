@@ -18,7 +18,6 @@ const KIT_LABELS = {
 };
 const { TYPE_OF } = require('./playkit-view.js');
 const { lkPopIn, lkPopOut } = require('./lk-pop-motion.js');
-const cyToast = require('../../../utils/toast.js');   // 玩法开始卡的开关动效(原型 pop())
 const SEG_OF_TYPE = {};
 Object.keys(TYPE_OF).forEach((seg) => { if (!SEG_OF_TYPE[TYPE_OF[seg]]) SEG_OF_TYPE[TYPE_OF[seg]] = seg; });
 function kitLabel(key) { return KIT_LABELS[key] || KIT_LABELS[SEG_OF_TYPE[key]] || ''; }

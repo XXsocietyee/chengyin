@@ -3,7 +3,7 @@
      0.9s 后「完成卡上的任务后继续」+ 继续)。抽到什么由服务端定:盖着的牌点一下只是请求(draw)。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="none" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}}">
+  <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} rd {{reducedMotion ? 'gk--reduced rd--reduced' : ''}} {{sky ? 'rd--sky' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{gres.ok ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">翻卡</view>
     <view class="gk__t">{{deckName || '翻一张，完成卡上的任务'}}</view>
@@ -15,10 +15,11 @@
         <view class="dk__face dk__back" aria-hidden="true"><text class="dk__seal">城印</text></view>
         <view class="dk__face dk__front">
           <view class="dk__tag">{{item.body ? item.title : '任务'}}</view>
-          <view class="dk__line">{{item.body || item.title}}</view>
+          <view class="dk__line"><text max-lines="6" overflow="ellipsis">{{item.body || item.title}}</text></view>
         </view>
       </view>
     </view>
+    <!-- 任务字:WebView 由 .dk__line 的 -webkit-line-clamp 截 6 行;Skyline 不认它,用 text 的 max-lines / overflow(Skyline text 组件属性,WebView 忽略) -->
     <!-- 原型这行提示翻开之后也留着(结果块排在它下面) -->
     <view class="sub c">点一张翻开</view>
 

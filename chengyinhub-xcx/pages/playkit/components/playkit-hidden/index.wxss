@@ -50,3 +50,6 @@
 .gk .sbtn2--press { opacity: 1; transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
+/* Skyline 不支持多个 box-shadow 叠加(官方 skyline/wxss.html):圈只留白 / 绿那一道,不再用 999px 外扩压暗。WebView 不挂 is-sky */
+.is-sky .hd__ring { box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9); }
+.is-sky .hd__ring--ok { box-shadow: 0 0 0 6rpx var(--gk-mark-ok); }

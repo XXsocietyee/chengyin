@@ -11,9 +11,8 @@
 const E = require('./engine');
 const ambient = require('./ambient.js');
 // Skyline 不支持 this.animate(关键帧动画「仅 WebView 渲染引擎支持」,framework/view/animation.html;调用即抛 unimplemented)。
-// 走原有的无动画分支:内容 / 按钮直接落到终态,不等动画回调;Skyline 版动效由 WP-C 换 worklet
+// 走原有的无动画分支(motion-scale.js noAnim):内容 / 按钮直接落到终态,不等动画回调
 const NO_CANVAS_MS = 1500;
-const canAnimate = (c) => typeof c.animate === 'function' && c.renderer !== 'skyline';
 const LC = require('../../utils/look-colors.js');
 const RM = require('../../utils/reading-motion.js');   // 2026-11-21 阅读面提速:章节门 / 通关的计时都按阅读档
 const AUTO_GO_MS = 4000;   // 1.06:第一章三棱锥升起 + 章名浮现(约 1.1s)后再停一会儿,自动进正文

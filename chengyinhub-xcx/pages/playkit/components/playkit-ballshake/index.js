@@ -116,6 +116,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' });
       this._idleShake = createShakeDetector(() => this._onIdleShake());
       this._runShake = createShakeDetector(() => this._kick(), { gapMs: KICK_GAP_MS });
     },

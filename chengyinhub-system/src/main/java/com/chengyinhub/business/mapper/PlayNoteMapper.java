@@ -16,4 +16,7 @@ public interface PlayNoteMapper {
 
     /** 这一站最近的前几条留言(时间倒序),供 note 段投影 previous / mine。 */
     List<PlayNote> selectRecentByNode(@Param("nodeId") Long nodeId, @Param("limit") int limit);
+
+    /** 本人在这一站那一行(含仅本人可见 del_flag=2);没有返回 null。 */
+    PlayNote selectOwnNote(@Param("nodeId") Long nodeId, @Param("memberId") Long memberId);
 }

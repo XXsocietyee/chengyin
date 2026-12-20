@@ -40,6 +40,28 @@ class ApiPlayHelpControllerRefusalTest {
         assertEquals("原局身份不匹配", result.get(AjaxResult.MSG_TAG));
     }
 
+    /** routes16 cloud-2 F2:与 GlobalExceptionHandler 同口径 —— 技术话术掩码,冲突回执的 data 随包带回,5xx 不原样转出。 */
+    @Test
+    void technicalTextIsMaskedAndTheConflictWorldIsKept() {
+        PlayHelpApplication application = mock(PlayHelpApplication.class);
+        Map<String, Object> world = Map.of("version", 7);
+        when(application.skipAdvanced(any(), any(), any(), any()))
+                .thenThrow(new ServiceException("java.lang.IllegalStateException: 结果节点不是当前节点", 409).setData(world));
+        AjaxResult result = controller(application).skipAdvanced(Map.of("sessionId", "83", "nodeId", "9913426", "requestId", "r2"));
+        assertEquals(409, result.get(AjaxResult.CODE_TAG));
+        assertEquals("帮助规则暂不可用，请稍后重试", result.get(AjaxResult.MSG_TAG));
+        assertEquals(world, result.get(AjaxResult.DATA_TAG));
+    }
+
+    @Test
+    void serverErrorCodeFromTheChainIsReturnedAsAConflict() {
+        PlayHelpApplication application = mock(PlayHelpApplication.class);
+        when(application.skip(any(), any(), any(), any())).thenThrow(new ServiceException("路线已变化，请刷新", 500));
+        AjaxResult result = controller(application).skip(Map.of("runId", "83", "nodeId", "9913426", "requestId", "r1"));
+        assertEquals(409, result.get(AjaxResult.CODE_TAG));
+        assertEquals("路线已变化，请刷新", result.get(AjaxResult.MSG_TAG));
+    }
+
     @Test
     void unexpectedFailureStillGetsTheGenericText() {
         PlayHelpApplication application = mock(PlayHelpApplication.class);

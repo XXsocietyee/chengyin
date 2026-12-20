@@ -11,6 +11,13 @@
 // + 手机倾斜 gx·data-tx / gy·data-ty。减弱动态、构建期关掉 bgfx 时不做(同 WXS)。
 // 字后漂浮物(WXS frame / stepDots 每帧 rAF)同理:一个匀速走的共享时钟,每颗 applyAnimatedStyle 按终速算位置(不另加关键帧)。
 const PF = require('./perf-flags.js');
+const { rowId } = require('./story-rows.js');
+// Skyline:scroll-view type="list"「只会渲染在屏节点」(component/scroll-view.html),给还没渲染的列表项量 boundingClientRect 不回调
+// (开发者工具 Skyline 实测:selectAll('.st-line') 永不返回 → _settleStory 卡住、一行都不显形 = 真机「只有第一段」);
+// WXS 的 bindscroll 也不进 onChapterScroll(实测 0 次)。改为:IntersectionObserver 记住在屏的行,只按 id 量它们;
+// 滚动由 worklet:onscrollupdate 经 runOnJS 交回逻辑层(Skyline 介绍页:WXS 的替代是 worklet)
+const runOnJS = typeof wx !== 'undefined' && wx.worklet ? wx.worklet.runOnJS : null;
+const LINE_SEL = '.st-line';
 
 // 背景各层(index.wxml 里的 id):move = 带 .pw-move(跟字滚),否则只吃倾斜(.pw-tilt)
 const LAYERS = [['pw-bg', 0], ['pw-city', 1], ['pw-cityv', 1], ['pw-sheet', 1], ['pw-glass', 1]];
@@ -98,6 +105,38 @@ const methods = {
   skyScroll(e) {
     'worklet';
     if (this._skyTop) this._skyTop.value = e.detail.scrollTop;
+    if (runOnJS) runOnJS(this._skyScrollJS.bind(this))(e.detail.scrollTop, e.detail.scrollHeight);
+  },
+  /** 逻辑层:等同 WebView 下 story-lines.wxs 转进来的 onChapterScroll */
+  _skyScrollJS(top, h) {
+    if (this._playDisposed || !this.data.chapterFull) return;
+    this.onChapterScroll({ detail: { scrollTop: top || 0, scrollHeight: h } });
+  },
+  /** 记住视口里有哪些 .st-line(列表项进出视口时回调);行变了就落定一次 */
+  _skyWatch() {
+    if (!this._sky || this._playDisposed || typeof this.createIntersectionObserver !== 'function') return;
+    this._skyUnwatch();
+    this._skySeen = {};
+    const io = this.createIntersectionObserver({ observeAll: true, thresholds: [0] });
+    io.relativeToViewport().observe(LINE_SEL, (res) => {
+      if (!res || !res.id || this._playDisposed) return;
+      if (res.intersectionRatio > 0) this._skySeen[res.id] = 1; else delete this._skySeen[res.id];
+      clearTimeout(this._skyWatchT);
+      this._skyWatchT = setTimeout(() => { if (!this._playDisposed) this._settleStory(); }, 60);
+    });
+    this._skyIO = io;
+  },
+  _skyUnwatch() {
+    if (this._skyWatchT) { clearTimeout(this._skyWatchT); this._skyWatchT = 0; }
+    if (this._skyIO) { try { this._skyIO.disconnect(); } catch (e) { /* 已断开 */ } this._skyIO = null; }
+  },
+  /** _settleStory 用:Skyline 下只量在屏的行(按文档顺序,alignRows 按 id 对回下标);WebView 返回 null = 照旧 selectAll */
+  _skyLineIds(lines, chapterFull) {
+    if (!this._sky) return null;
+    if (!this._skyIO) { this._skyWatch(); return []; }
+    const seen = this._skySeen || {}, out = [];
+    (lines || []).forEach((ln, i) => { const id = rowId(ln, i, chapterFull); if (seen[id] && out.indexOf(id) < 0) out.push(id); });
+    return out;
   },
   /** 量一次各背景层与滚动框的高度,给每层挂 applyAnimatedStyle。外观 / 章节换了、量过的高度变了才重挂。 */
   _skyBind() {
@@ -128,7 +167,7 @@ const methods = {
   _skyDots() {
     if (!this._sky || this._playDisposed || this.data.reducedMotion || PF.has('wfx')) return;
     const kind = this.data.wfxKind || '', dots = this.data.wfxDots || [];
-    if (!kind || !dots.length || this._skyDotsKey === kind + ':' + dots.length) return;
+    if (!kind || !dots.length || !this.data.chapterFull || (this.data.wfxOff && kind !== 'star') || this._skyDotsKey === kind + ':' + dots.length) return;   // 同 index.wxml .wfx 的 wx:if:节点不在就不挂(真机「applyAnimatedStyle can not find corresponding nodes」)
     const W = wx.worklet;
     if (!this._skyClock) { this._skyClock = W.shared(0); this._skyClock.value = W.timing(1e6, { duration: 1e9, easing: W.Easing.linear }); }   // 秒
     const win = (wx.getWindowInfo && wx.getWindowInfo()) || {}, H = win.windowHeight || 844;
@@ -153,4 +192,4 @@ const methods = {
   },
 };
 
-module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars };
+module.exports = { methods, data: { sky: false, skyIco: '' }, LAYERS, skyOn, layerUpdater, dotSpec, dotUpdater, inkOf, icoVars, LINE_SEL };

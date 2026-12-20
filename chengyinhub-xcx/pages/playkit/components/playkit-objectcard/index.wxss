@@ -42,12 +42,9 @@
 /* 上沿压暗,题目压得住(原型 .pvpop__card .pv::after 终版) */
 .oc__shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
   background: linear-gradient(rgba(0, 0, 0, .55) 0, rgba(0, 0, 0, 0) 30%); } /* ds-ok 原型压暗渐变 */
-/* 四角取景框(原型 .pv__c:22px × 2px 白角,inset 22% 12% 18%) */
-.oc__c { position: absolute; left: 12%; right: 12%; top: 22%; bottom: 18%; pointer-events: none; background: linear-gradient(#fff, #fff) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 4rpx 42rpx no-repeat; opacity: .85; transition: opacity .3s ease; } /* ds-ok 原型白角 */
-.oc__c.is-off { opacity: 0; }   /* 原型 .pv.taken .pv__c:拍下后四角 .3s 淡掉 */
-.oc--reduced .oc__c { transition: none; }
+/* 四角取景框(.oc__c)已删:模板早已不画(全仓无引用);八段渐变又是 Skyline 不支持的多张背景图(skyline/wxss.html) */
 .oc__tag { position: absolute; left: 50%; bottom: 31rpx; transform: translateX(-50%); padding: 12rpx 23rpx; border-radius: var(--cy-radius-pill);
-  background: rgba(0, 0, 0, .55); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: .06em; } /* ds-ok 原型 .pv__tag 底 */
+  background: rgba(0, 0, 0, .55); color: var(--cy-color-action-primary-fg-on-dark); font-size: var(--cy-type-label); font-weight: 600; line-height: 1; letter-spacing: 1.44rpx; } /* ds-ok 原型 .pv__tag 底 */
 .oc__ttl { position: absolute; left: 38rpx; right: 127rpx; top: 35rpx; z-index: 2; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4;
   color: var(--cy-color-action-primary-fg-on-dark); text-shadow: 0 2rpx 16rpx rgba(0, 0, 0, .5); } /* ds-ok 原型 .pvpop__ttl 字影 */
 .oc__x { position: absolute; right: 23rpx; top: 23rpx; z-index: 3; width: 88rpx; height: 88rpx; border-radius: 50%;
@@ -57,7 +54,6 @@
 /* 取景 / 拍下时这句贴在底栏上方 14px(原型 .pvpop__box .sub:margin 0 0 14px,白 .82);没过 / 收尾的理由照旧在卡下 */
 .oc__req { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx + 162rpx + 27rpx); z-index: 3; text-align: center;
   font-size: var(--cy-type-body); line-height: 1.55; color: rgba(255, 255, 255, .82); } /* ds-ok 原型 .pvpop__box .sub 白 .82,压在 rgba(6,8,18,.9) 上 */
-.oc__req--why { bottom: auto; top: calc(4rpx + min(56vh, 904rpx) + 32rpx); color: var(--cy-color-text-secondary); }
 
 /* 底栏(原型 .pv__bar:grid 1fr auto 1fr,Skyline 无 grid → flex 两侧格 flex:1 · 间距 10px · 最小高 84px;左右各一条下划线链接,中间 72px 快门 / 「提交」) */
 .oc__bar { position: absolute; left: 42rpx; right: 42rpx; bottom: calc(env(safe-area-inset-bottom) + 54rpx); min-height: 162rpx; z-index: 3;
@@ -71,7 +67,6 @@
 .oc__bar--cam .oc__lnk { color: rgba(255, 255, 255, .88); } /* ds-ok 原型 .pv__bar .lnk 白 .88,压在深夜蓝上 */
 /* 拍下后的两颗(原型 .pv__bar .sbtn2:重拍 76px 宽 · 提交 ≥132px · 15.5px 字) */
 .oc__bar .sbtn2 { font-size: var(--cy-type-card-title); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; } /* 原型 15.5px,接全站 16px 档(偏差 ≤1px) */
-.oc__again { width: 146rpx; padding: 0; }
 .oc__go { min-width: 254rpx; }
 .oc__btn--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
 .oc__shutter { flex: none; width: 138rpx; height: 138rpx; border-radius: 50%; box-sizing: border-box; box-shadow: inset 0 0 0 8rpx var(--cy-color-text-primary);
@@ -81,7 +76,6 @@
 .oc__bar--cam .oc__shutter { box-shadow: inset 0 0 0 8rpx #fff; } /* ds-ok 原型快门 4px 白环 */
 .oc__bar--cam .oc__shutter-in { background: #fff; } /* ds-ok 原型快门白芯 56px */
 .oc__shutter.is-busy .oc__shutter-in { transform: scale(0.86); opacity: 0.6; }
-.oc--press { opacity: 0.7; }
 .oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk { transition: none; }
 /* 底栏与栏上那句:取景卡落下时晚 .15s 淡入(原型 .pvpop__box opacity .35s .15s) */
 .oc__box { opacity: 0; }

@@ -22,7 +22,7 @@ const PIN_SLOTS = [[6, 36, -4], [40, 120, 3], [62, 32, -2], [17, 136, 4], [50, 4
 const MAX_PINS = 6;
 
 function withInitials(suspects) {
-  return toList(suspects).map((s) => Object.assign({}, s, { initial: Array.from(String(s.name || ''))[0] || '' }));
+  return toList(suspects).map((s) => Object.assign({}, s, { initial: Array.from(String(s.name || ''))[0] || '', testimony: toList(s.testimony) }));
 }
 
 /** 二次确认文案:必须写明「这是最终指认」(UG-03)。r2 起由本屏自己的确认层展示,不再走系统弹窗。 */
@@ -126,7 +126,7 @@ Component({
       this.setData({ suspects, cur, susCount: suspects.length });
     },
   },
-  lifetimes: { detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); this._clearOk(); this._clearErr(); releaseSubmit(this); } },
+  lifetimes: { attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); }, detached() { this._clearFlip(); this._clearEnd(); this._clearPop(); this._clearOk(); this._clearErr(); releaseSubmit(this); } },
   methods: {
     _animKind: animKind,
     _portalVars: portalVars,

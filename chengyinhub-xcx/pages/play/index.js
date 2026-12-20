@@ -1344,6 +1344,7 @@ Page({
     this._clearCorridorCueTimer();
     this._stopFaceDownRitual();
     if (typeof this._stopHintCharge === 'function') this._stopHintCharge();
+    if (typeof this._skyUnwatch === 'function') this._skyUnwatch();   // Skyline 在屏行观察器(story-sky.js)
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
@@ -2082,11 +2083,11 @@ Page({
     const chapterFull = this.data.chapterFull;
     const lines = this.data.chapterFull ? this.data.chapterParas : this.data.chapStory.lines;
     const dir = this._storyDir === 'down' ? 'down' : 'up';
-    wx.createSelectorQuery().in(this)
-      .select('.st-scroll').boundingClientRect()
-      .selectAll('.st-line').boundingClientRect()
-      .exec((r) => {
-        const box = r && r[0], list = alignRows(lines, (r && r[1]) || [], chapterFull);
+    const skyIds = this._skyLineIds(lines, chapterFull);   // Skyline:列表项按需渲染,只量在屏的行(story-sky.js);WebView = null
+    let sq = wx.createSelectorQuery().in(this).select('.st-scroll').boundingClientRect();
+    if (skyIds) skyIds.forEach((id) => { sq = sq.select('#' + id).boundingClientRect(); }); else sq = sq.selectAll('.st-line').boundingClientRect();
+    sq.exec((r) => {
+        const box = r && r[0], list = alignRows(lines, skyIds ? (r || []).slice(1).filter(Boolean) : (r && r[1]) || [], chapterFull);
         if (!box || !list.length) return;
         if (chapterFull !== that.data.chapterFull
           || lines !== (chapterFull ? that.data.chapterParas : that.data.chapStory.lines)
@@ -4913,6 +4914,7 @@ Page({
       // 这是延时回调:页面有可能已经走掉。那时 selector query 拿不到,量不了也画不了 ——
       // 城市定向改成打开即故事流后,这条路径每次进页面都会走到,不守住就会在卸载后抛。
       if (typeof wx.createSelectorQuery !== 'function') return;
+      this._skyWatch();   // Skyline:在屏行重新登记(story-sky.js;WebView 不做)
       this._settleStory();
       this._skyBind();   // Skyline:背景层跟字 / 倾斜的 worklet(story-sky.js;WebView 不做)
       this._startStoryDust();   // 内部先停旧粒子(不动状态栏)

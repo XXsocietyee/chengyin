@@ -59,7 +59,7 @@ Component({
     },
   },
   lifetimes: {
-    attached() { this._syncLook(); },
+    attached() { if (this.renderer === 'skyline') this.setData({ sky: 'is-sky' }); this._syncLook(); },
     detached() { this._clearWon(); },
   },
   methods: {

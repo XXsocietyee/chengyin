@@ -24,7 +24,7 @@
   text-align: left;
 }
 /* 没有外观类(半屏 / 编辑页试玩 / 老主题):角标的三色从 --mc-* 来。带外观类时这三个由 gk-looks.wxss 的外观 × 配色表给,不能再指回 --mc-*(会成环)。 */
-.mc:not(.mc--look) {
+.mc.mc--nolook {   /* Skyline :not 要 8.0.49 起:无外观时根节点挂 mc--nolook,特异性同原 .mc:not(.mc--look) */
   --gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12)); /* ds-ok 无外观时角标底 = 原型灰 12% */
   --gk-hi: var(--mc-hi);
   --gk-on: var(--mc-on);
@@ -43,8 +43,8 @@
 }
 .mc--look::before { content: var(--gki-strip, none); position: absolute; left: 35rpx; right: 115rpx; top: 0; height: 10rpx; opacity: .85; pointer-events: none; background: repeating-linear-gradient(-45deg, var(--gk-hi) 0 13rpx, transparent 13rpx 27rpx); } /* 原型末世警示斜纹 18 / 60 / 5px */
 /* 眉标 / 角标 / 播放器的逐外观差异(原型 gameskin.css / games.css:551;外观类就在 .mc 自己身上) */
-.gk-look--paper .mc__k { letter-spacing: .24em; }
-.gk-look--survival .mc__k, .gk-look--cyber .mc__k { font-family: var(--cy-font-numeric); letter-spacing: .12em; }
+.gk-look--paper .mc__k { letter-spacing: 5.76rpx; }
+.gk-look--survival .mc__k, .gk-look--cyber .mc__k { font-family: var(--cy-font-numeric); letter-spacing: 2.88rpx; }
 .gk-look--survival .mc__k { text-transform: uppercase; }
 .gk-look--cyber .mc__k::before { content: ""; display: inline-flex; vertical-align: middle; width: 19rpx; height: 19rpx; margin-right: 12rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点,距字 6px */
 .gk-look--paper .mc__ic.gk-badge { border-radius: 6rpx; } /* ds-ok 原型纸本角标 3px */
@@ -64,7 +64,7 @@
   margin-bottom: 19rpx;                                              /* ds-ok 原型 10px */
 }
 /* 眉标(原型 .gk__k):12.5px / 600 / .04em / 次要色 */
-.mc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .04em; color: var(--mc-mute); }
+.mc__k { font-size: var(--cy-type-label); font-weight: 600; line-height: 1.2; letter-spacing: .96rpx; color: var(--mc-mute); }
 /* 题(原型 .nx__play .gk__t):22px / 700 / 1.5,下距 18px,右让 30px */
 .mc__title {
   padding-right: 58rpx;                                              /* ds-ok 原型 30px */
@@ -72,7 +72,7 @@
   font-size: calc(42rpx * var(--cy-type-scale, 1)); /* ds-ok 原型 .nx__play .gk__t 22px(sheet-title 44rpx 多 1px);仍跟系统字号缩放 */
   font-weight: 700;
   line-height: 1.5;
-  letter-spacing: -.005em;
+  letter-spacing: -.21rpx;
   color: var(--mc-ink);
 }
 /* 原型 .mplayer:灰 12% 底、圆角 24px、间距 14px、内距 14 16 12 14、外边距 4 0 16 */
@@ -101,7 +101,7 @@
   transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1));
 }
 .mc__play--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }
-.mc__tri { width: 0; height: 0; margin-left: 10rpx; border-style: solid; border-width: 21rpx 0 21rpx 33rpx; border-color: transparent transparent transparent currentColor; } /* ds-ok 原型 .mpl__play::before 17 × 22px 三角 */
+.mc__tri { width: 0; height: 0; margin-left: 10rpx; border-style: solid; border-width: 21rpx 0 21rpx 33rpx; border-color: transparent transparent transparent var(--mc-on); } /* ds-ok 原型 .mpl__play::before 17 × 22px 三角;Skyline 不认 currentColor,写圆钮自己的字色 */
 .mc__pause {
   display: flex;
   gap: 12rpx;                                                        /* ds-ok 原型两杠间 6px */
@@ -110,7 +110,7 @@
   width: 12rpx;
   height: 38rpx;
   border-radius: 4rpx; /* ds-ok 原型 2px */
-  background: currentColor;
+  background: var(--mc-on);   /* 同圆钮字色(Skyline 不认 currentColor) */
 }
 .mc__b { flex: 1; min-width: 0; }
 .mc__t {
@@ -191,3 +191,8 @@
 .mc__go--press { transform: scale(.975, .96); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)), opacity .2s ease; }
 .mc--reduced .mc__bar, .mc--reduced .mc__play, .mc--reduced .mc__go { transition: none; }
 .mc--reduced .mc__bar--at, .mc--reduced .mc__play--press, .mc--reduced .mc__go--press { transform: none; }
+/* Skyline(根节点 mc--sky,只在外观卡上挂):官方 WXSS 支持表(developers.weixin.qq.com/miniprogram/dev/framework/runtime/skyline/wxss.html)
+   没有 mask-composite / conic-gradient,星尘虹彩发丝边会铺成整块彩虹 → 不画;没有 inline 布局,城市眉标方点改成 flex 行里的块。WebView 不挂这个类,版式不变 */
+.mc--sky.mc--look::after { content: none; }
+.mc--sky.gk-look--cyber .mc__k { display: flex; align-items: center; }
+.mc--sky.gk-look--cyber .mc__k::before { display: block; flex: none; }
