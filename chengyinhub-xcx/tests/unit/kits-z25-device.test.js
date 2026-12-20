@@ -38,3 +38,18 @@ test('z25 (b) 记录页「辅助完成」写明原因:罗盘「已经看到它�
   const app = fs.readFileSync(path.join(ROOT, '../chengyinhub-admin/src/main/java/com/chengyinhub/web/service/play/PlayerRunReportApplication.java'), 'utf8');
   assert.match(app, /COMPLETION_REVEALED\.equals\(completionMode\)\s*\|\| PuzzleScorePolicy\.COMPLETION_SKIPPED\.equals\(completionMode\)\) \{\s*assisted = true;/);
 });
+
+test('z25 (c) 一次答对:分支站(选剧情,选错走纠正段)与跳过放行的站不记进 firsts;答题一次过照记', () => {
+  const src = read('pages/play/utils/play-fly.js');
+  const body = src.slice(src.indexOf('    _noteFirstTry(node) {'), src.indexOf('    /** 一次答对 = '));
+  const noteFirstTry = new Function('storyResume', 'return function ' + body.trim().replace(/,\s*$/, ''));
+  const store = {};
+  const storyResume = { read: () => store, patch: (_s, p) => Object.assign(store, p) };
+  const fn = noteFirstTry(storyResume);
+  const page = (kit) => ({ _kit: () => kit, _runSessionScope: () => ({}) });
+  fn.call(page({ type: 'branch', attempts: 1, failureSeq: 0 }), { nodeId: 11 });
+  fn.call(page({ type: 'compass', skipped: true }), { nodeId: 2 });
+  fn.call(page({ type: 'qa', attempts: 2 }), { nodeId: 3 });
+  fn.call(page({ type: 'note', attempts: 1, failureSeq: 0 }), { nodeId: 10 });
+  assert.deepEqual(store.firsts, ['10']);
+});
