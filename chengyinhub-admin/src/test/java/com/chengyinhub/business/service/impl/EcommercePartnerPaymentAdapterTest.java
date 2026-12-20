@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -333,5 +334,20 @@ class EcommercePartnerPaymentAdapterTest {
         assertTrue(gateway.calls.contains("partnerClose:R-SELLER-1"));
         verify(intents, never()).currentAttemptClosable(anyString(), anyString(), eq(PLATFORM));
         verify(intents, never()).hasAnyAttempt(anyString(), anyString());
+    }
+
+    /** B8:微信对未付 / 已关闭的单不回 amount.currency;关单后的回查仍要能确认 CLOSED。已付单缺币种照旧拒。 */
+    @Test
+    void unpaidOrClosedPartnerOrderWithoutCurrencyIsStillAKnownState() {
+        mapper.trades.add(seller(null));
+        when(intents.currentAttemptClosable("R-SELLER-1", "R-SELLER-1", SUB)).thenReturn(true);
+        gateway.partnerOrder = new EcommercePayGateway.PartnerOrder(SP, SUB, "wx_mini", "R-SELLER-1", null, "CLOSED", null, 6900L, null, null);
+        assertTrue(adapter.closePaymentAttempt("R-SELLER-1", "R-SELLER-1", seller(null)));
+        verify(intents).recordConfirmedClosedAttempt(SUB, "R-SELLER-1");
+        assertTrue(WechatPaymentSdkGateway.queriedCurrencyAcceptable("NOTPAY", null));
+        assertFalse(WechatPaymentSdkGateway.queriedCurrencyAcceptable("NOTPAY", "USD"));
+        assertFalse(WechatPaymentSdkGateway.queriedCurrencyAcceptable("SUCCESS", null));
+        assertFalse(WechatPaymentSdkGateway.queriedCurrencyAcceptable("REFUND", null));
+        assertTrue(WechatPaymentSdkGateway.queriedCurrencyAcceptable("SUCCESS", "CNY"));
     }
 }

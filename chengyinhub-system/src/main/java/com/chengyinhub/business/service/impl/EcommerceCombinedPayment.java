@@ -363,7 +363,8 @@ public class EcommerceCombinedPayment {
             EcommercePayGateway.CombinedSub remote = sub(order, local.getOutTradeNo());
             if (remote == null || !switches.spMchid().equals(remote.mchid()) || !local.getSubMchid().equals(remote.subMchid())
                     || remote.totalFen() == null || remote.totalFen().longValue() != local.getAmountFen()
-                    || !"CNY".equals(remote.currency()) || remote.tradeState() == null)
+                    || remote.tradeState() == null
+                    || !WechatPaymentSdkGateway.queriedCurrencyAcceptable(remote.tradeState(), remote.currency()))
                 throw new IllegalStateException("微信合单子单与冻结子单不符");
             if ("SUCCESS".equals(remote.tradeState()) || "REFUND".equals(remote.tradeState())) {
                 if (!matches(remote.transactionId(), ID) || !"JSAPI".equals(remote.tradeType()))

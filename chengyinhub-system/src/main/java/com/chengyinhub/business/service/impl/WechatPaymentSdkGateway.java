@@ -1179,7 +1179,7 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
                 || original.getAppid() == null || original.getAppid().trim().isEmpty()
                 || original.getTradeState() == null || original.getAmount() == null
                 || original.getAmount().getTotal() == null || original.getAmount().getTotal() <= 0
-                || !"CNY".equals(original.getAmount().getCurrency())) {
+                || !queriedCurrencyAcceptable(original.getTradeState().name(), original.getAmount().getCurrency())) {
             throw new IllegalStateException("微信原单身份或金额事实缺失/不符");
         }
         // 未付款/关闭订单可能尚无交易号和交易类型，不因缺少可选字段改变既有关单策略。
@@ -1203,6 +1203,18 @@ public class WechatPaymentSdkGateway implements WechatPaymentOperations {
             }
         }
         return original;
+    }
+
+    /**
+     * B8(2026-12-19 生产单 150):微信查单对未支付 / 已关闭的单,amount 只回 total 与 payer_currency,不回 currency。
+     * 原来一律要求 currency=CNY,于是每一笔 NOTPAY / CLOSED 查单都被当成「事实缺失」:用户取消回「支付结果确认中」,
+     * 过期对账记成查单失败、永远不关,关单后的回查也确认不了 CLOSED。
+     * 已付 / 已退(SUCCESS / REFUND)仍必须明确是 CNY;其它状态 currency 缺省可以,给了就必须是 CNY
+     *(金额本身仍按 total 与永久冻结意图逐分核对)。
+     */
+    static boolean queriedCurrencyAcceptable(String tradeState, String currency) {
+        if ("SUCCESS".equals(tradeState) || "REFUND".equals(tradeState)) return "CNY".equals(currency);
+        return currency == null || "CNY".equals(currency);
     }
 
     /** 四路首次提交共同入口：先独立提交永久渠道和原请求指纹，UNKNOWN 只能原意图恢复。 */
