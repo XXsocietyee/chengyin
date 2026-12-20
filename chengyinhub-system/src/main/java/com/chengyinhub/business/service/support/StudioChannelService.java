@@ -1,0 +1,242 @@
+package com.chengyinhub.business.service.support;
+
+import com.chengyinhub.business.domain.PlayTeam;
+import com.chengyinhub.business.domain.PlayTeamMember;
+import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.service.IImService;
+import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
+import java.time.Duration;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** An immutable story per team rehearsal. No live scores, location proofs or entitlements. */
+@Service
+@Profile("studio-test & !prod & !production")
+@ConditionalOnProperty(name = "chengyin.studio.preview-enabled", havingValue = "true")
+public class StudioChannelService {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final Duration TTL = Duration.ofHours(2);
+    private static final DefaultRedisScript<Long> CHANGE = new DefaultRedisScript<>("""
+        local current = redis.call('GET', KEYS[1])
+        if not current or current ~= ARGV[1] then return 0 end
+        local ttl = redis.call('PTTL', KEYS[1])
+        if ttl <= 0 then return 0 end
+        redis.call('SET', KEYS[1], ARGV[2], 'PX', ttl)
+        return 1
+        """, Long.class);
+    private final StudioPreviewService previews;
+    private final PlayTeamMapper teams;
+    private final IImService channels;
+    private final StringRedisTemplate redis;
+
+    public StudioChannelService(StudioPreviewService previews, PlayTeamMapper teams,
+                                IImService channels, StringRedisTemplate redis) {
+        this.previews = previews;
+        this.teams = teams;
+        this.channels = channels;
+        this.redis = redis;
+    }
+
+    public record Answer(Long teamId, UUID roomId, Integer revision, UUID requestId, String answer) {}
+    public record View(String roomId, int revision, int scene, String game, String prompt, List<String> options,
+                       String clue, boolean waiting, boolean finished, String feedback, String field) {}
+
+    private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
+    private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
+    private static String key(long team) { return "studio:trial:v1:" + team; }
+
+    private PlayTeam requireAccess(Long member, Long teamId, boolean lock) {
+        if (member == null || member <= 0) throw new ServiceException("请先登录", 401);
+        if (teamId == null || teamId <= 0) throw unavailable();
+        PlayTeam team = lock ? teams.selectPlayTeamByIdForUpdate(teamId) : teams.selectPlayTeamById(teamId);
+        if (team == null || !teamId.equals(team.getId()) || team.getLeaderMemberId() == null
+                || team.getStatus() == null || team.getStatus() < PlayTeam.STATUS_RECRUITING
+                || team.getStatus() > PlayTeam.STATUS_STARTED
+                || !Boolean.TRUE.equals(channels.readTeamChannel(member, teamId).get("exists"))) throw unavailable();
+        return team;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public View start(Long member, Long teamId, UUID requestId, byte[] bytes) {
+        if (requestId == null || !previews.inspect(bytes).playable()) throw new ServiceException("请先检查剧本", 400);
+        PlayTeam team = requireAccess(member, teamId, true);
+        if (!member.equals(team.getLeaderMemberId())) throw unavailable();
+        String key = key(teamId);
+        JsonNode story = parse(bytes).path("story");
+        String old = redis.opsForValue().get(key);
+        ObjectNode room = JSON.createObjectNode();
+        ObjectNode starts = room.putObject("starts");
+        if (old != null) {
+            ObjectNode last = read(old);
+            verifyRoster(member, last, team);
+            if (requestId.toString().equals(last.path("start").asText())) {
+                if (!story.equals(last.get("story"))) throw conflict();
+                return project(last, member);
+            }
+            if (!finished(last) || last.path("starts").has(requestId.toString())) throw conflict();
+            starts.setAll((ObjectNode)last.path("starts"));
+        }
+        List<Long> players = teams.selectActiveMembers(teamId).stream().map(PlayTeamMember::getMemberId)
+                .distinct().sorted().toList();
+        if (!players.contains(member)) throw unavailable();
+        for (JsonNode stage : story.path("scenes")) {
+            if ("partners".equals(stage.path("game").asText()) && players.size() < 2)
+                throw new ServiceException("合作剧本需要两名队员", 409);
+        }
+        starts.put(requestId.toString(), true);
+        room.put("start", requestId.toString()).put("leader", member).put("team", teamId)
+                .put("roomId", UUID.randomUUID().toString()).put("index", 0).put("revision", 0).put("route", "both");
+        room.set("story", story);
+        room.set("players", JSON.valueToTree(players));
+        room.putObject("receipts");
+        if (old == null) {
+            if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key, room.toString(), TTL))) throw conflict();
+        } else {
+            save(key, old, room);
+        }
+        return project(room, member);
+    }
+
+    public View state(Long member, Long teamId) {
+        PlayTeam team = requireAccess(member, teamId, false);
+        ObjectNode room = read(redis.opsForValue().get(key(teamId)));
+        verifyRoster(member, room, team);
+        return project(room, member);
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public View answer(Long member, Answer input) {
+        if (input == null || input.roomId() == null || input.requestId() == null || input.revision() == null
+                || input.answer() == null || input.answer().length() > 8192) throw new ServiceException("操作格式错误", 400);
+        PlayTeam team = requireAccess(member, input.teamId(), true);
+        String key = key(input.teamId());
+        String old = redis.opsForValue().get(key);
+        ObjectNode room = read(old);
+        verifyRoster(member, room, team);
+        if (!input.roomId().toString().equals(room.path("roomId").asText())) throw conflict();
+        String id = member + ":" + input.requestId();
+        String digest = CanonicalDigest.sha256Hex(input.revision() + ":" + input.answer());
+        ObjectNode receipts = (ObjectNode)room.path("receipts");
+        if (receipts.has(id)) {
+            if (!digest.equals(receipts.path(id).asText())) throw conflict();
+            return project(room, member);
+        }
+        if (input.revision() != room.path("revision").asInt() || finished(room)) throw conflict();
+        JsonNode stage = stage(room);
+        String pending = room.path("partner").asText("");
+        if (!pending.isEmpty()) {
+            if (pending.equals(member.toString())) throw conflict();
+            // A departed teammate's partial action cannot complete a cooperative scene.
+            if (!Boolean.TRUE.equals(channels.readTeamChannel(Long.valueOf(pending), input.teamId()).get("exists")))
+                room.remove("partner");
+        }
+        apply(room, stage, member, input.answer());
+        receipts.put(id, digest);
+        room.put("revision", input.revision() + 1);
+        save(key, old, room);
+        return project(room, member);
+    }
+
+    private void save(String key, String old, ObjectNode room) {
+        if (!Long.valueOf(1).equals(redis.execute(CHANGE, List.of(key), old, room.toString()))) throw conflict();
+    }
+
+    private static ObjectNode read(String raw) {
+        if (raw == null) throw unavailable();
+        return parse(raw.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+    private static ObjectNode parse(byte[] raw) {
+        try {
+            if (JSON.readTree(raw) instanceof ObjectNode object) return object;
+        } catch (IOException ignored) {
+            throw unavailable();
+        }
+        throw unavailable();
+    }
+
+    private static void verifyRoster(Long member, ObjectNode room, PlayTeam team) {
+        if (team.getId() != room.path("team").asLong() || team.getLeaderMemberId() != room.path("leader").asLong())
+            throw unavailable();
+        for (JsonNode player : room.path("players")) if (player.asLong() == member) return;
+        throw unavailable();
+    }
+    private static JsonNode stage(ObjectNode room) { return room.path("story").path("scenes").path(room.path("index").asInt()); }
+    private static boolean finished(ObjectNode room) { return stage(room).isMissingNode(); }
+    private static List<String> choices(JsonNode stage) {
+        return StudioPreviewService.lines(stage.path("items").asText());
+    }
+
+    private static void apply(ObjectNode room, JsonNode stage, Long member, String answer) {
+        answer = Normalizer.normalize(answer, Normalizer.Form.NFC);
+        String game = stage.path("game").asText();
+        List<String> options = choices(stage);
+        boolean valid = switch (game) {
+            case "quiz", "find", "partners" -> options.get(0).equals(answer);
+            case "order" -> String.join("\n", options).equals(answer);
+            case "fork" -> options.contains(answer);
+            case "field" -> "site".equals(stage.path("items").asText())
+                    ? acceptsSite(stage, answer) : "continue".equals(answer);
+            case "shake", "scratch" -> "continue".equals(answer);
+            default -> false;
+        };
+        if (!valid) throw new ServiceException("再核对一下线索", 422);
+        if ("partners".equals(game)) {
+            if (!room.has("partner")) {
+                room.put("partner", member.toString());
+                return;
+            }
+            if (roleA(room, member) == roleA(room, Long.valueOf(room.path("partner").asText()))) throw conflict();
+            room.remove("partner");
+        }
+        if ("fork".equals(game)) room.put("route", options.indexOf(answer) == 0 ? "first" : "second");
+        room.put("feedback", stage.path("payoff").asText());
+        do {
+            room.put("index", room.path("index").asInt() + 1);
+        } while (!finished(room) && !"both".equals(stage(room).path("route").asText())
+                && !room.path("route").asText().equals(stage(room).path("route").asText()));
+    }
+
+    private static boolean acceptsSite(JsonNode stage, String answer) {
+        String last = StudioPreviewService.lines(stage.path("clueB").asText()).getLast();
+        String normalized = Normalizer.normalize(answer.strip(), Normalizer.Form.NFKC);
+        for (String alias : last.split("[:：]", 2)[1].split("[|｜]")) {
+            if (normalized.equalsIgnoreCase(Normalizer.normalize(alias.strip(), Normalizer.Form.NFKC))) return true;
+        }
+        return false;
+    }
+
+    private static boolean roleA(ObjectNode room, Long member) { return room.path("leader").asLong() == member; }
+    private static View project(ObjectNode room, Long member) {
+        JsonNode s = stage(room);
+        String game = s.path("game").asText();
+        List<String> options = new ArrayList<>();
+        if (List.of("quiz", "find", "order", "partners", "fork").contains(game)) {
+            options.addAll(choices(s));
+            if (!"fork".equals(game)) Collections.shuffle(options);
+        }
+        String clue = "partners".equals(game) ? s.path(roleA(room, member) ? "clueA" : "clueB").asText() : "";
+        if ("field".equals(game) && "site".equals(s.path("items").asText())) {
+            var lines = StudioPreviewService.lines(s.path("clueB").asText());
+            clue = s.path("clueA").asText() + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
+        }
+        if ("scratch".equals(game)) clue = s.path("items").asText();
+        boolean waiting = room.has("partner") && roleA(room, member) == roleA(room, Long.valueOf(room.path("partner").asText()));
+        return new View(room.path("roomId").asText(), room.path("revision").asInt(),
+                finished(room) ? 0 : room.path("index").asInt() + 1, game, s.path("prompt").asText(),
+                options, clue, waiting, finished(room), room.path("feedback").asText(),
+                "field".equals(game) ? s.path("items").asText() : "");
+    }
+}

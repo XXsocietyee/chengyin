@@ -1,0 +1,205 @@
+package com.chengyinhub.business.service.support;
+
+import com.fasterxml.jackson.core.JsonFactory;
+import com.fasterxml.jackson.core.StreamReadConstraints;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
+
+/**
+ * Structural rehearsal of StudioStory and StudioRun.advance. This is not a game judge:
+ * paths assume each puzzle was solved and do not attest to location, rights or completion.
+ * Only local ordinals and fixed diagnostics leave the validator.
+ */
+@Service
+public class StudioPreviewService {
+    public static final int MAX_BYTES = 512 * 1024;
+    private static final ObjectMapper JSON = new ObjectMapper(JsonFactory.builder()
+            .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(6)
+                    .maxStringLength(8192).maxNameLength(64).maxNumberLength(32).build()).build())
+            .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+    private static final Set<String> SCENE_KEYS = Set.of(
+            "id", "game", "prompt", "items", "payoff", "route", "hint", "clueA", "clueB");
+    private static final Set<String> FIELDS = Set.of(
+            "site", "director", "sound", "beacon", "dial", "walk", "filter", "tape", "duet");
+    private static final Set<String> ROUTES = Set.of("both", "first", "second");
+    // All payload values stay inert plain text, even beyond these checks for obvious embedded content.
+    private static final Pattern ACTIVE = Pattern.compile(
+            "(?i)://|//[a-z0-9]|www[.]|(?:javascript|vbscript|data|file|mailto|tel)\\s*:|"
+            + "<\\s*+(?:/\\s*+)?[a-z]|\\b(?:eval|fetch|alert|require|import|function)\\s*\\(|"
+            + "\\b(?:window|document|webkit)\\s*\\.|=>|\\bfunction\\s+[a-z_$][a-z0-9_$]*\\s*\\(");
+    private static final Pattern PRIVATE = Pattern.compile(
+            "(?i)(?<![0-9])(?:1[3-9][0-9]{9}|[0-9]{17}[0-9x])(?![0-9])|"
+            + "[a-z0-9._+-]@[a-z0-9.-]+\\.[a-z]{2,}|"
+            + "(?:微信号|手机号|身份证号|银行卡号|密码|authorization|access_token)\\s*[:=]");
+
+    public record Issue(int scene, String code, String message) {}
+    public record Path(String route, List<Integer> scenes) {}
+    public record Report(boolean playable, List<Issue> issues, List<Path> paths) {}
+
+    public Report inspect(byte[] document) {
+        if (document == null || document.length == 0 || document.length > MAX_BYTES) {
+            return invalid("SIZE", "文件不能为空或超过 512 KiB");
+        }
+        JsonNode root;
+        try {
+            String utf8 = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(document)).toString();
+            root = JSON.readTree(utf8);
+        } catch (IOException e) {
+            return invalid("JSON", "请提供单个 UTF-8 JSON 文件，不允许重复键");
+        }
+        if (root == null || !root.isObject() || root.size() != 2 || !"chein.studio/1".equals(root.path("format").textValue())) {
+            return invalid("FORMAT", "请使用 chein.studio/1 工作室文件");
+        }
+        JsonNode story = root.path("story");
+        JsonNode scenes = story.path("scenes");
+        if (!story.isObject() || story.size() != 3 || !story.path("title").isTextual()
+                || !story.path("style").isTextual() || !scenes.isArray()) {
+            return invalid("STORY", "主题只能包含标题、风格和场景");
+        }
+        if (!Set.of("paper", "cyber").contains(story.get("style").textValue())) {
+            return invalid("STYLE", "不支持此主题风格");
+        }
+        String title = story.get("title").textValue();
+        if (trim(title).isEmpty() || title.codePointCount(0, title.length()) > 96) {
+            return invalid("TITLE", "标题长度应为 1 至 96 个字符");
+        }
+        if (unsafe(title)) return invalid("TEXT", "请从标题移除链接、脚本或私人联系方式");
+        if (scenes.isEmpty() || scenes.size() > 128) return invalid("COUNT", "需要 1 至 128 个场景");
+
+        List<Issue> issues = new ArrayList<>();
+        Set<UUID> ids = new HashSet<>();
+        Set<String> branches = new HashSet<>();
+        List<Integer> first = new ArrayList<>(), second = new ArrayList<>();
+        int fork = 0;
+        for (int i = 0; i < scenes.size(); i++) {
+            JsonNode node = scenes.get(i);
+            int number = i + 1;
+            Issue issue = validateScene(node, number, ids);
+            if (issue != null) {
+                issues.add(issue);
+                continue;
+            }
+            String route = node.get("route").textValue();
+            if ("fork".equals(node.get("game").textValue())) {
+                if (fork != 0 || !"both".equals(route)) {
+                    issues.add(new Issue(number, "FORK", "只能在共同路线安排一次分支选择"));
+                } else {
+                    fork = number;
+                }
+            }
+            if (!"both".equals(route)) {
+                if (fork == 0) issues.add(new Issue(number, "EARLY_ROUTE", "请先安排分支选择"));
+                branches.add(route);
+            }
+            if (!"second".equals(route)) first.add(number);
+            if (!"first".equals(route)) second.add(number);
+        }
+        if (fork != 0 && branches.size() != 2) {
+            issues.add(new Issue(fork, "EMPTY_ROUTE", "两条分支都需要专属场景"));
+        }
+        if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of());
+        List<Path> paths = fork == 0 ? List.of(new Path("both", List.copyOf(first)))
+                : List.of(new Path("first", List.copyOf(first)), new Path("second", List.copyOf(second)));
+        return new Report(true, List.of(), paths);
+    }
+
+    private static Issue validateScene(JsonNode node, int number, Set<UUID> ids) {
+        if (!node.isObject() || node.size() != SCENE_KEYS.size()
+                || !SCENE_KEYS.stream().allMatch(key -> node.path(key).isTextual())) {
+            return new Issue(number, "SCHEMA", "场景必须使用工作室的九个文本字段");
+        }
+        String rawId = node.get("id").textValue();
+        try {
+            UUID id = UUID.fromString(rawId);
+            if (!id.toString().equalsIgnoreCase(rawId) || !ids.add(id)) {
+                return new Issue(number, "ID", "请使用不重复的标准场景编号");
+            }
+        } catch (IllegalArgumentException e) {
+            return new Issue(number, "ID", "场景编号必须为 UUID");
+        }
+        for (String key : List.of("prompt", "payoff", "items", "hint", "clueA", "clueB")) {
+            String value = node.get(key).textValue();
+            if (value.codePointCount(0, value.length()) > 4096) {
+                return new Issue(number, "LENGTH", "单个文本字段不能超过 4096 个字符");
+            }
+            if (unsafe(value)) return new Issue(number, "TEXT", "请移除链接、脚本或私人联系方式");
+        }
+        if (trim(node.get("prompt").textValue()).isEmpty() || trim(node.get("payoff").textValue()).isEmpty()) {
+            return new Issue(number, "PASSAGE", "请填写剧情和完成后的回应");
+        }
+        if (!ROUTES.contains(node.get("route").textValue())) return new Issue(number, "ROUTE", "路线无效");
+        String game = node.get("game").textValue();
+        String items = node.get("items").textValue();
+        String a = trim(node.get("clueA").textValue()), b = trim(node.get("clueB").textValue());
+        return switch (game) {
+            case "shake" -> null;
+            case "scratch" -> trim(items).isEmpty() ? new Issue(number, "SCRATCH", "请填写刮开的内容") : null;
+            case "field" -> {
+                if (!FIELDS.contains(items)) yield new Issue(number, "FIELD", "不支持此场景互动");
+                if ("director".equals(items) && (a.isEmpty() || b.isEmpty())) {
+                    yield new Issue(number, "DIRECTOR", "请填写人物线和物证线提示");
+                }
+                if ("site".equals(items) && !site(a, b)) {
+                    yield new Issue(number, "SITE", "请填单行地标、闭场档案和末行答案");
+                }
+                yield null;
+            }
+            case "quiz", "find", "order", "fork", "partners" -> {
+                if ("partners".equals(game) && (a.isEmpty() || b.isEmpty())) {
+                    yield new Issue(number, "PARTNERS", "两位玩家各需要一份线索");
+                }
+                List<String> choices = lines(items);
+                int max = "fork".equals(game) ? 2 : 8;
+                if (choices.size() < 2 || choices.size() > max || new HashSet<>(choices).size() != choices.size()) {
+                    yield new Issue(number, "CHOICES", "fork".equals(game) ? "请写两个不同选项" : "请写 2 至 8 个不同选项");
+                }
+                yield null;
+            }
+            default -> new Issue(number, "GAME", "不支持此互动类型");
+        };
+    }
+
+    private static boolean site(String place, String archive) {
+        if (place.isEmpty() || place.split("\\R").length != 1) return false;
+        List<String> lines = lines(archive);
+        if (lines.size() < 2 || lines.subList(0, lines.size() - 1).stream().anyMatch(s -> s.startsWith("答案"))) {
+            return false;
+        }
+        String[] key = lines.getLast().split("[:：]", 2);
+        return key.length == 2 && "答案".equals(trim(key[0]))
+                && Arrays.stream(key[1].split("[|｜]", -1)).noneMatch(s -> trim(s).isEmpty());
+    }
+
+    static List<String> lines(String text) {
+        return Arrays.stream(text.split("\\R")).map(StudioPreviewService::trim).filter(s -> !s.isEmpty())
+                .map(s -> Normalizer.normalize(s, Normalizer.Form.NFC)).toList();
+    }
+
+    private static String trim(String text) {
+        return text.replace('\u00A0', ' ').replace('\u2007', ' ').replace('\u202F', ' ').replace('\u0085', '\n').strip();
+    }
+
+    private static boolean unsafe(String text) {
+        if (text.codePoints().anyMatch(c -> c == 0 || Character.getType(c) == Character.SURROGATE)) return true;
+        String normalized = Normalizer.normalize(text, Normalizer.Form.NFKC);
+        return ACTIVE.matcher(normalized).find() || PRIVATE.matcher(normalized).find();
+    }
+
+    private static Report invalid(String code, String message) {
+        return new Report(false, List.of(new Issue(0, code, message)), List.of());
+    }
+}
