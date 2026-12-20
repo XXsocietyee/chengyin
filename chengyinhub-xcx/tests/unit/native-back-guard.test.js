@@ -41,7 +41,7 @@ function sheetDef(guard, onBack) {
   return guard.withNativeBackGuard({ properties: { show: { type: Boolean, value: false } }, data: {} }, onBack)
 }
 
-test('只有最上层弹层挂守卫;关掉上层后下层重新挂上', () => {
+test('只有最上层弹层挂守卫;关掉上层后下层重新挂上', async () => {
   const pages = { list: [{}] }
   const guard = freshGuard(pages)
   const def = sheetDef(guard, () => {})
@@ -51,9 +51,12 @@ test('只有最上层弹层挂守卫;关掉上层后下层重新挂上', () => {
   assert.equal(a.data._backGuard, true)
   b.set({ show: true })
   assert.equal(a.data._backGuard, false, '叠层时下层让位(一页只能有一个 page-container)')
+  assert.equal(b.data._backGuard, false, 'z23:旧 page-container 退完前不挂新的')
+  await tick(guard.LEAVE_SETTLE_MS + 20)
   assert.equal(b.data._backGuard, true)
   b.set({ show: false })
   assert.equal(b.data._backGuard, false)
+  await tick(guard.LEAVE_SETTLE_MS + 20)
   assert.equal(a.data._backGuard, true, '上层关掉后下层重新接管返回键')
   a.set({ backGuard: false })
   assert.equal(a.data._backGuard, false, 'back-guard=false 让位给页面自己的守卫')
@@ -207,7 +210,7 @@ test('手写 psheet 宿主用 cy-back-guard 一行接入;深链壳退页前先�
   assert.match(read('subpackageMember/components/cy/scene-deep-link/index.wxml'), /back-guard="\{\{sceneStack\.length > 1 \|\| sceneCurrent\.dirty\}\}"/)
 })
 
-test('1.06 真机(安卓 vConsole「<page-container>: Only one instance can exist」后整页点不动):换顶先撤旧守卫,渲染层回执后才挂新守卫', () => {
+test('1.06 真机(安卓 vConsole「<page-container>: Only one instance can exist」后整页点不动):换顶先撤旧守卫,渲染层回执后才挂新守卫', async () => {
   const pages = { list: [{}] }
   const guard = freshGuard(pages)
   const def = sheetDef(guard, () => {})
@@ -223,8 +226,11 @@ test('1.06 真机(安卓 vConsole「<page-container>: Only one instance can exis
   assert.equal(b.data._backGuard, false, '旧守卫撤下的回执没到,新守卫不挂')
   assert.ok(on() <= 1)
   while (pending.length) { pending.shift()(); assert.ok(on() <= 1, '任何时刻最多一个 page-container') }
+  assert.equal(b.data._backGuard, false, 'z23:回执到了也再等一拍,原生容器退完才挂新的')
+  await tick(guard.LEAVE_SETTLE_MS + 20)
   assert.equal(b.data._backGuard, true, '回执到了再挂新守卫')
   b.set({ show: false })
   while (pending.length) { pending.shift()(); assert.ok(on() <= 1) }
+  await tick(guard.LEAVE_SETTLE_MS + 20)
   assert.equal(a.data._backGuard, true, '上层关掉后下层重新挂上')
 })

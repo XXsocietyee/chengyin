@@ -30,3 +30,15 @@ test('z23: 403 comment / reply refusal shows the message without 重试', () => 
     assert.ok(wxml.includes(`action="{{${k}SubmitErrorKind == 'refused' ? '' : '重试'}}"`), k);
   }
 });
+
+test('z23: back guard waits one settle tick after removing the old page-container before mounting the next', () => {
+  const src = read('utils/native-back-guard.js');
+  assert.match(src, /setGuard\(vm, false, \(\) => \{ left -= 1; if \(!left\) setTimeout\(arm, LEAVE_SETTLE_MS\) \}\)/);
+});
+
+test('z23: topic page rechecks an unknown payment when the user comes back', () => {
+  const src = read('pages/topic/index/index.js');
+  const show = src.slice(src.indexOf('  onShow() {'), src.indexOf('  onHide()'));
+  assert.match(show, /if \(!this\._unknownPolling\) this\._recheckPayment\(\);/);
+  assert.match(src, /_recheckPayment\(\) \{\s*const wf = this\._workflow;\s*if \(!wf \|\| wf\.getState\(\) !== 'unknown'\) return;/);
+});
