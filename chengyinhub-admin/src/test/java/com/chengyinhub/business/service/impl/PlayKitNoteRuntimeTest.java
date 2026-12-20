@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -140,6 +141,33 @@ class PlayKitNoteRuntimeTest {
         arm(session);
 
         assertThrows(IllegalStateException.class, () -> act(session, "note-again", "再留一句"));
+    }
+
+    /** P2(2026-12-19):新开的一局开局就接过了本人在这一站留过的那句(adopted),客户端再交 = 幂等成功,不插行、不再给 xp。 */
+    @Test
+    void 新的一局已接过上次那句_再交留言幂等成功() {
+        for (String text : new String[] {"我先留的", "换了一句"}) {
+            GameRuntimeSession session = running(NOTE_CONFIG,
+                    "{\"note\":{\"done\":true,\"adopted\":true,\"text\":\"我先留的\"}}");
+            arm(session);
+
+            Map<String, Object> view = act(session, "note-replay-" + text, text);
+
+            Map<?, ?> kit = (Map<?, ?>) ((Map<?, ?>) view.get("playKit")).get("note");
+            assertEquals(true, kit.get("done"));
+            assertEquals(0, view.get("score"), "接过来的那句不再给 xp");
+        }
+        verify(playNoteMapper, never()).insert(any());
+    }
+
+    @Test
+    void 同一局同一句重发_幂等成功() {
+        GameRuntimeSession session = running(NOTE_CONFIG, "{\"note\":{\"done\":true,\"text\":\"我先留的\"}}");
+        arm(session);
+
+        act(session, "note-same", "我先留的");
+
+        verify(playNoteMapper, never()).insert(any());
     }
 
     @Test

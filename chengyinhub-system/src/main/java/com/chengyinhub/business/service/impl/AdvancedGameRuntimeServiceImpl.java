@@ -2797,8 +2797,14 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
         JsonNode cfg = config.get("note");
         if (!enabled(cfg)) throw new IllegalArgumentException("该玩法未开启留言");
         ObjectNode node = state.with("note");
-        if (node.path("done").asBoolean(false)) throw new IllegalStateException("这一句已经留下了");
         String content = text(payload, "text");
+        if (node.path("done").asBoolean(false)) {
+            // P2(2026-12-19):新开的一局(重玩 / 第二张票)开局时已把本人在这一站留过的那句接过来(adopted),
+            // 客户端再交一次留言 = 幂等成功,本局照常走完;同一局同一句重发同理。不再插一行,也不再发 xp。
+            // 只有本局已经留下、又想换一句不同的话才拒。
+            if (node.path("adopted").asBoolean(false) || content.equals(node.path("text").asText(""))) return;
+            throw new IllegalStateException("这一句已经留下了");
+        }
         int maxLength = cfg.path("maxLength").asInt(40);
         if (content.isEmpty()) throw new IllegalArgumentException("先写一句再留下");
         // routes16 N5:按字数(码点)算,与输入框 maxlength 同口径 —— 以前 length() 把一个表情算两个字,39 字 + 表情被拒
