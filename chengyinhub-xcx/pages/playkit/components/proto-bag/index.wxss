@@ -69,7 +69,8 @@
 .tkt__ln { display: flex; align-items: center; justify-content: center; width: 18rpx; height: 18rpx; border-radius: 50%; background: #0B0C0F; color: var(--pb-acc); font-size: 13rpx; font-weight: 800; line-height: 1; } /* ds-ok 原型线路号 7px */
 .tkt__body { flex: 1; min-height: 0; padding: 7rpx 11rpx 0; text-align: left; }
 .tkt__b { display: block; max-width: 84%; font-size: 22rpx; font-weight: 800; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* ds-ok 原型 11.5px */
-.tkt__mag { flex: none; height: 15rpx; background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 3rpx, transparent 3rpx 6rpx), linear-gradient(180deg, #34343a, #141417); } /* ds-ok 原型磁条 */
+.tkt__mag { position: relative; flex: none; height: 15rpx; background: linear-gradient(180deg, #34343a, #141417); } /* ds-ok 原型磁条(Skyline 不支持多张背景:细纹另起一层) */
+.tkt__mag::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 3rpx, transparent 3rpx 6rpx); } /* ds-ok */
 
 /* 分段页签:选中块在三格之间滑 */
 .pb-tabs { position: relative; display: flex; gap: 12rpx; padding: 8rpx; margin-bottom: 27rpx; border-radius: 31rpx; background: rgba(var(--pb-grey), .14); } /* ds-ok 原型 .bag2__tabs 16px */
