@@ -49,6 +49,7 @@
 
     <view class="oc__skip" wx:if="{{(allowSkip || skipOffer) && !passed && (phase === 'cam' || phase === 'taken' || phase === 'retry')}}" bindtap="onSkip"
           aria-role="button" aria-label="不拍照，继续" hover-class="oc__btn--press" hover-stay-time="80">不拍照，继续</view>
+    <view class="oc__dark {{(allowSkip || skipOffer) && !passed ? 'oc__dark--up' : ''}}" wx:if="{{darkNote && (phase === 'cam' || phase === 'retry')}}" aria-role="status">太暗了，再拍一张</view>
 
     <image wx:if="{{objSrc}}" class="oc__obj" src="{{objSrc}}" mode="aspectFit" aria-role="img" aria-label="{{cardView.title}}" />
     <view class="oc__pdot {{formOn ? 'is-on' : ''}}"></view>

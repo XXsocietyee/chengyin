@@ -252,6 +252,13 @@ Component({
       clearTimeout(this._fbT1); clearTimeout(this._fbT2);
       if (this.data.fbFade || this.data.fbGone) this.setData({ fbFade: false, fbGone: false });
       if (passed || !(attempts > 0) || !feedback) return;
+      // 真机 1219 R6(洋楼怪谈 st2):判错那句排在卡底,一进来(重进已判错 / 冷却中)就压在屏底和右下圆钮下面;
+      // 只有当场判错的那一下(台面 ring)才推过 —— 判错句一出现就让台面把卡底推进可见范围
+      // 页面每回写一次 kit 这条都会再跑(同值也跑):同一句同一次只推一回,玩家往上翻故事时不被拽回来
+      const sig = attempts + '|' + feedback;
+      const stage = sig !== this._revealSig && this.selectComponent('#cy-play-stage');
+      this._revealSig = sig;
+      if (stage && typeof stage._revealSoon === 'function') stage._revealSoon();
       if (this.data.mode === 'type') return;   // 文字题判错那句不定时淡掉:留到下一次输入(真机 1219:淡掉后屏上什么都不剩)
       this._fbT1 = setTimeout(() => this.setData({ fbFade: true }), 2200);
       this._fbT2 = setTimeout(() => this.setData({ fbGone: true }), 2700);

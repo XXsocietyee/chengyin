@@ -133,6 +133,7 @@ Component({
     // 直接绑 card 的话信息卡会在下一次视图到来时凭空消失
     cardView: null,
     spinStyle: '',
+    darkNote: false,     // 真机 1219 R6:「太暗了，再拍一张」留在卡上直到下一张(以前是 toast,一秒就没,还压在「不拍照，继续」上)
     skipOffer: false,    // 这一张没交上去(拒了照片处理同意 / 上传失败)之后也给「不拍照，继续」,不再只能反复重拍
   },
   lifetimes: {
@@ -281,11 +282,11 @@ Component({
     /** 拍下 / 选好一张:先定格在卡里(原型 .pv.taken:「已拍下」+ 重拍 · 提交),点「提交」才交出去。 */
     _shoot(path, size) {
       if (!path) { this.setData({ busy: false }); cyToast('没拿到照片'); return; }
-      this.setData({ busy: true });
+      this.setData({ busy: true, darkNote: false });
       // 真机 1219(K1):全黑 / 几乎一片纯色的一张先在本机拦下(32×32 取平均亮度与起伏),不上传、不让模型兜底放过
       darkFrame(path).then((dark) => {
         if (!this._shown) return;
-        if (dark) { this.setData({ busy: false }); cyToast('太暗了，再拍一张'); return; }
+        if (dark) { this.setData({ busy: false, darkNote: true }); return; }
         this._keep(path, size);
       });
     },

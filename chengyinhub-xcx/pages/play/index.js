@@ -1298,6 +1298,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
@@ -9004,7 +9005,19 @@ Page({
         return;
       }
     }
+    /* 真机 1219 R6:罗盘卡自己会发 start / readfail,那一发还在路上时 game.action 一声不吭丢掉玩家点的「跳过」——
+       「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
+    if (action === 'skip' && (game.data || {}).acting) { this._queueSkip(kit, detail, 0); return; }
     game.action(name, payload);
+  },
+  _queueSkip(kit, detail, n) {
+    clearTimeout(this._skipQT);
+    if (n >= 20) return;
+    this._skipQT = setTimeout(() => {
+      const now = this._kit(), game = this.selectComponent('#advancedGame');
+      if (now.type !== kit.type || String(now.sessionId) !== String(kit.sessionId) || !game) return;
+      if ((game.data || {}).acting) this._queueSkip(kit, detail, n + 1); else this._submitPlayKitAction('skip', detail);
+    }, 250);
   },
 
   /**

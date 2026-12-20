@@ -319,3 +319,101 @@ test('R5:尘场没生成前是 null,drawDust 拿到没有粒子的尘场不抛�
   assert.match(js, /this\._dust = null; this\._fine = \[\];/);
   assert.doesNotMatch(js, /this\._dust = \[\]/);
 });
+
+/* ===== 真机 1219 R6(z21) ===== */
+test('R6a:罗盘读数提醒排在「已经看到它了」下面,20 秒冒出来不再把链接推到手指下面', () => {
+  const wxml = read(KIT + 'playkit-compass/index.wxml');
+  const skip = wxml.indexOf('class="cp__skip"');
+  assert.ok(skip > 0);
+  assert.ok(wxml.indexOf('class="cp__drift"') > skip, '磁场不稳定那句在链接下面');
+  assert.ok(wxml.indexOf('class="cp__acc"') > skip, '方向有点飘那句在链接下面');
+});
+
+test('R6a:另一发动作还在路上时玩家点的「跳过」排队,回来后照发(以前被 game.action 一声不吭丢掉,要点两下)', () => {
+  const real = global.setTimeout, realClear = global.clearTimeout, timers = [];
+  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  global.clearTimeout = () => {};
+  try {
+    const src = read('pages/play/index.js');
+    const body = /\n  _queueSkip\(kit, detail, n\) \{[\s\S]*?\n  \},\n/.exec(src)[0];
+    const page = {};
+    // eslint-disable-next-line no-new-func
+    page._queueSkip = new Function('return ({' + body.trim().replace(/,$/, '') + '})')()._queueSkip;
+    const game = { data: { acting: true } };
+    const sent = [];
+    page._kit = () => ({ type: 'compass', sessionId: 7 });
+    page.selectComponent = () => game;
+    page._submitPlayKitAction = (a, d) => sent.push([a, d]);
+    page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 0);
+    timers.shift().fn();
+    assert.equal(sent.length, 0, '还在 acting 接着等');
+    game.data.acting = false;
+    timers.shift().fn();
+    assert.deepEqual(sent, [['skip', {}]], '那一发回来就把跳过发出去');
+    page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 0);
+    page._kit = () => ({ type: 'qa', sessionId: 8 });
+    timers.shift().fn();
+    assert.equal(sent.length, 1, '换了站不再发');
+    page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 20);
+    assert.equal(timers.length, 0, '最多等 5 秒');
+  } finally { global.setTimeout = real; global.clearTimeout = realClear; }
+  assert.match(read('pages/play/index.js'), /if \(action === 'skip' && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0\); return; \}\n    game\.action\(name, payload\);/);
+});
+
+test('R6b:「太暗了，再拍一张」留在卡上直到下一张开拍(不再是一秒就没的 toast)', () => {
+  const def = load(KIT + 'playkit-objectcard/index.js');
+  const wxml = read(KIT + 'playkit-objectcard/index.wxml');
+  assert.match(wxml, /class="oc__dark [^"]*" wx:if="\{\{darkNote && \(phase === 'cam' \|\| phase === 'retry'\)\}\}" aria-role="status">太暗了，再拍一张</);
+  assert.doesNotMatch(read(KIT + 'playkit-objectcard/index.js'), /cyToast\('太暗了/);
+  assert.equal(def.data.darkNote, false);
+  const js = read(KIT + 'playkit-objectcard/index.js');
+  assert.match(js, /this\.setData\(\{ busy: true, darkNote: false \}\);/, '下一张开拍才收');
+  assert.match(js, /if \(dark\) \{ this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
+  assert.match(read(KIT + 'playkit-objectcard/index.wxss'), /\.oc__dark--up \{ bottom:/, '有「不拍照，继续」时排在它上面,不盖住');
+});
+
+test('R6c:问答判错那句一出现(含重进已判错)就让台面把卡底推进可见范围;同一句只推一回', () => {
+  const def = load(KIT + 'playkit-qa/index.js');
+  let reveals = 0;
+  const c = inst(def, { mode: 'pick', feedback: '对，他是位写出《神曲》的诗人', attempts: 1, passed: false });
+  c.selectComponent = () => ({ _revealSoon() { reveals += 1; } });
+  const obs = def.observers['feedback, attempts, passed'];
+  const real = global.setTimeout; global.setTimeout = () => 0;
+  try {
+    obs.call(c, c.data.feedback, 1, false);
+    assert.equal(reveals, 1);
+    obs.call(c, c.data.feedback, 1, false);   // 页面同值回写
+    assert.equal(reveals, 1, '同一句不再推');
+    obs.call(c, '再想想', 2, false);
+    assert.equal(reveals, 2, '新一次判错再推');
+    obs.call(c, '再想想', 2, true);
+    assert.equal(reveals, 2, '答对不推');
+  } finally { global.setTimeout = real; }
+});
+
+test('R6 BUG-12(抢稿 st9):三个人物 / 三个选项一个不少 —— 问答选项不再压成两行高的内滚,头像解析不到也不丢人', () => {
+  // ① 起因:卡高过一屏时玩家页把问答选项压到 FIT_MIN_PX(120px ≈ 两行 56px 选项)在里面滚,第三个藏在「确认」下面、没有滚动条
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const realWx = global.wx; global.wx = { getWindowInfo: () => ({ windowWidth: 406 }) };
+  const sets = [], sel = [];
+  try {
+    const page = { data: { chapterFull: true, reducedMotion: true, kitFitId: '', kitFitPx: 0 }, setData(p) { sets.push(p); Object.assign(this.data, p); },
+      createSelectorQuery: () => ({ select(s) { sel.push(s); return this; }, fields() { return this; }, boundingClientRect() { return this; },
+        // 三选项问答卡:块比可见区高,中段量不到(问答不再参与压矮)
+        exec(cb) { cb([{ node: { scrollTo() {} }, height: 700, top: 0, scrollTop: 0 }, { top: 120, bottom: 980, paddingBottom: '60px' }, { top: 0 }, null]); } }) };
+    A.liftAction(page, 'chapter-kit-9', Date.now());
+    assert.ok(!sel.some((s) => /qa__opts/.test(s)), '问答选项不进压矮名单');
+    assert.equal(sets.length, 0, '不给 --kit-fit-max');
+  } finally { global.wx = realWx; }
+  assert.doesNotMatch(read(KIT + 'playkit-qa/index.wxss'), /--kit-fit-max/);
+  // ② 客户端不丢选项:三个选项进 optionList 三行
+  const Q = require('../../pages/play/utils/playkit-questo.js');
+  const opts = Q.qaOptions([{ id: 'suspect_zhou', label: '周砚（临时抄稿人）' }, { id: 'suspect_lin', label: '林姐（书店东家）' }, { id: 'suspect_amao', label: '阿毛（夜班卖报童）' }], () => '');
+  assert.equal(opts.length, 3);
+  // ③ 指认页:三个人物,头像(media-asset)解析不到也照样一行
+  const kit = Q.accusationKit({ accusation: { enabled: true, earlyAccuse: { allowed: true }, suspects: [
+    { id: 'suspect_zhou', avatar: 'media-asset:1748' }, { id: 'suspect_lin', avatar: 'media-asset:1747' }, { id: 'suspect_amao', avatar: 'media-asset:1746' }] } },
+  { options: [{ id: 'suspect_zhou', label: '周砚' }, { id: 'suspect_lin', label: '林姐' }, { id: 'suspect_amao', label: '阿毛' }] }, () => '');
+  assert.deepEqual(kit.suspects.map((s) => s.name), ['周砚', '林姐', '阿毛']);
+  assert.equal(kit.earlyAllowed, true);
+});
