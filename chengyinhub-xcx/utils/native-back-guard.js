@@ -60,10 +60,13 @@ function sync() {
   off.forEach((vm) => setGuard(vm, false, () => { left -= 1; if (!left) setTimeout(arm, LEAVE_SETTLE_MS) }))
 }
 
+// z26:后挂 = 最上层只按登记先后;判定屏这类必须压在最上的层给 priority,晚亮起的整页/玩法守卫不再越过它
+const prio = (vm) => Number(vm.data && vm.data.priority) || 0
 function register(vm) {
   if (stack.indexOf(vm) < 0) {
     vm._nbgDepth = pageDepth()
     stack.push(vm)
+    stack.sort((a, b) => prio(a) - prio(b))
   }
   sync()
 }
