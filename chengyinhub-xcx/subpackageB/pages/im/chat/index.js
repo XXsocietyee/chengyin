@@ -538,9 +538,9 @@ Page({
           if (!current() || topicEpoch !== (that._topicEpoch || 0)) return;
           const d = (res && res.code == 200) ? res.data : null;
           // 拉不到 → 记 null,渲染层出泛称降级态「暂不可用」:网络失败同样是 null,不能说成已下架/不公开
-          that.setData({ ['topicCache.' + id]: d || null });
+          that._keepBottom(() => that.setData({ ['topicCache.' + id]: d || null }));
         },
-        fail() { if (current() && topicEpoch === (that._topicEpoch || 0)) that.setData({ ['topicCache.' + id]: null }); },
+        fail() { if (current() && topicEpoch === (that._topicEpoch || 0)) that._keepBottom(() => that.setData({ ['topicCache.' + id]: null })); },
       });
     });
   },
@@ -554,6 +554,8 @@ Page({
       that._scrollTimer = null;
       if (that._hidden || that._disposed) return;
       if (that._isReadContextCurrent(conversationId, memberId)) {
+        // 同值 setData 不会再滚:先清再设,卡片长高后的二次贴底才生效
+        that.setData({ toView: '' });
         that.setData({ toView: 'bottom-anchor' });
       }
     }, 60);
@@ -575,6 +577,22 @@ Page({
       const rect = res && res[0], offset = res && res[1];
       if (rect && offset && offset.scrollHeight - offset.scrollTop - rect.height > NEAR_BOTTOM_PX) return;
       that.scrollBottom();
+    });
+  },
+
+  // r16 R3-4:路线/报名卡现拉回来后整卡变高(封面 + 标题),停在底部的读者要跟着贴底,最后一张卡不再压在底栏下
+  _keepBottom(apply) {
+    const that = this;
+    const query = typeof wx.createSelectorQuery === 'function' ? wx.createSelectorQuery() : null;
+    const probe = query && query.select('.msgs');
+    if (!probe || typeof probe.scrollOffset !== 'function') { apply(); return; }
+    query.select('.msgs').boundingClientRect();
+    query.select('.msgs').scrollOffset();
+    query.exec(function (res) {
+      const rect = res && res[0], offset = res && res[1];
+      const pinned = !(rect && offset) || offset.scrollHeight - offset.scrollTop - rect.height <= NEAR_BOTTOM_PX;
+      apply();
+      if (pinned) that.scrollBottom();
     });
   },
 
