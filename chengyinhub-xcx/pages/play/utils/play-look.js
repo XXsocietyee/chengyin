@@ -9,6 +9,7 @@ const lookColors = require('./look-colors.js');
 const cityBg = require('./city-bg.js');
 const { haptic } = require('../../../utils/motion.js');
 const paperFont = require('./paper-font.js');
+const { holdAccelerometer } = require('../../../utils/play-shake.js');
 const PF = require('./perf-flags.js');   // 阅读面效果构建期开关(textfx / bgfx)
 const { motionScale } = require('../../../utils/motion-scale.js');   // 慢放:页根写 --mk,故事正文的显形时长 × 它
 const TYPED_MAX = 400;
@@ -303,7 +304,13 @@ function methods() {
       const show = (from) => { this._heroFrom = from || null; this.setData({ heroBox: { show: true, on: false, url: ds.hero, cap: String(ds.cap || '') } }); };
       if (typeof wx === 'undefined' || !wx.createSelectorQuery) { show(null); return true; }
       const y = e && e.detail && Number(e.detail.y);   // proto/read-r7:正文里不止一张图,从点中的那一张长出来
-      wx.createSelectorQuery().selectAll('.hero').boundingClientRect().exec((res) => { const rs = (res && res[0]) || []; show(rs.find((r) => r && y >= r.top && y <= r.bottom) || rs[0]); });
+      wx.createSelectorQuery().selectAll('.hero').boundingClientRect().exec((res) => {
+        const rs = (res && res[0]) || [], hit = rs.find((r) => r && y >= r.top && y <= r.bottom);
+        // routes16 五轮(安卓真机:从票夹重进、恢复滚动后点章末「轻点 · 去下一站」却打开了上面那张证据图):恢复滚动后渲染层的点中目标会停在旧位置。
+        // 点的那一处其实没有任何图 = 目标过期:不开大图,按章末那一行走(没到章末 onStoryDone 自己不动)
+        if (!hit && y === y && rs.length) return this.onStoryDone();   // y === y:有点按坐标(不是 NaN)
+        show(hit || rs[0]);
+      });
       return true;
     },
     onHeroPicLoad() {
@@ -351,11 +358,8 @@ function methods() {
         if (down) this._tickFaceDown();
         else if (this._faceDownTimer) { clearInterval(this._faceDownTimer); this._faceDownTimer = null; }
       };
-      this._faceDownAccel = onAccel;
-      try {
-        if (typeof wx.startAccelerometer === 'function') wx.startAccelerometer({ interval: 'normal' });
-        wx.onAccelerometerChange(onAccel);
-      } catch (e) { /* 感应起不来:仍可点「手动开始」 */ }
+      // routes16 perf 第六轮:走共用的引用计数(返回的是释放函数)。原来存的是监听本身,_stopFaceDownRitual 把它当释放调 → 监听和传感器永远不关,闭包挂住整页
+      try { this._faceDownAccel = holdAccelerometer(wx, onAccel); } catch (e) { /* 感应起不来:仍可点「手动开始」 */ }
     },
     /** 「导航去这里」的那一下轻震(原型 core.js openInMaps vibrate(10));三处入口共用。 */
     _navHaptic() { haptic({ type: 'light', reducedMotion: this.data.reducedMotion }); },

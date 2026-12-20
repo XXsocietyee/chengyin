@@ -47,7 +47,7 @@
     "cy-empty": "/components/cy/empty/index",
     "cy-playkit-journey-check": "/pages/playkit/components/playkit-journey-check/index",
     "cy-chapter-flip": "/pages/playkit/components/chapter-flip/index",
-    "xmas-finale": "/pages/play/components/xmas-finale/index", "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
+    "xmas-finale": "/pages/playkit/components/xmas-finale/index", "xmas-stop": "/pages/play/components/xmas-finale/stop/index",
     "cy-inline-error": "/components/cy/inline-error/index",
     "cy-playkit-album": "/pages/playkit/components/playkit-album/index",
     "cy-playkit-photocheck": "/pages/playkit/components/playkit-photocheck/index",
@@ -74,6 +74,7 @@
   "componentPlaceholder": {
     "cy-medal-screen": "view",
     "cy-chapter-flip": "cy-kit-hold",
+    "xmas-finale": "view",
     "cy-map-popup": "cy-kit-hold",
     "cy-walk-player": "view",
     "cy-slide-confirm": "view",

@@ -2692,6 +2692,25 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
         return requested != null && requested == 0 ? 0 : 1;
     }
 
+    /** 主题名称上限,与创作者编辑器名称框 maxlength 同值(pages/publish/fabu textarea maxlength=30)。 */
+    static final int TOPIC_NAME_MAX_CHARS = 30;
+
+    /**
+     * B30(theme-pass 1219 模拟器):创作者主题名此前服务端不卡长度,绕过输入框能存 142 字,卡片上被截断。
+     * 草稿与发布同一道闸(名字是草稿也保留的最小身份);按码点数,一个表情算 1 个字。
+     * 改名时才卡:{@code current} 是库里现有的名字,原样回传(老主题名早于此闸、超过 30 字)不拦,
+     * 否则编辑器每次保存都带 name,老主题会再也存不下。
+     */
+    static void assertTopicNameLength(String name, String current) {
+        if (name == null) return;
+        String trimmed = name.trim();
+        if (current != null && trimmed.equals(current.trim())) return;
+        if (trimmed.codePointCount(0, trimmed.length()) > TOPIC_NAME_MAX_CHARS) {
+            throw TopicPublicationContentException.invalid(PublicationProblem.CODE_SIZE_LIMIT_EXCEEDED,
+                    "name", new IllegalArgumentException("主题名称最多 " + TOPIC_NAME_MAX_CHARS + " 字"));
+        }
+    }
+
     private TopicBundleSubmitResultVO createTopicInternal(TopicCreateDTO dto, Long memberId, String username,
                                                           boolean chapterFlowV2) {
         if (memberId == null || memberId <= 0L) {
@@ -2703,6 +2722,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
             throw TopicPublicationContentException.invalid(PublicationProblem.CODE_TOPIC_NAME_REQUIRED,
                     "name", new IllegalArgumentException("主题名称不能为空"));
         }
+        assertTopicNameLength(dto.getName(), null);
         assertCollaboratorIdShape(dto.getCollaboratorIds());
         // R19-DRAFT2:完整度校验按草稿/发布分流,先在这里定型,后面所有闸都用同一个判据
         // (客户端自称不算,与 R18-DRAFT 的活动壳/送审两道副作用闸同源)。
@@ -3038,6 +3058,7 @@ public class CmsTopicServiceImpl implements ICmsTopicService {
             throw TopicPublicationContentException.invalid(PublicationProblem.CODE_TOPIC_NAME_REQUIRED,
                     "name", new IllegalArgumentException("主题名称不能为空"));
         }
+        assertTopicNameLength(dto.getName(), exist.getName());
         if (!chapterFlowV2) {
             ChapterFlowCompiler.assertNoBlockPayload(dto.getChapters(),
                     "旧版保存接口不接受章节 blocks，请使用 /api/topic/v2/update");

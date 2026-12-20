@@ -694,7 +694,7 @@ Page({
     }
     // L01-055:首帧前的三次 setData 合成一次
     this.setData({
-      imgCtx: imageUrl.wxsContext(),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit)
+      imgCtx: Object.assign(imageUrl.wxsContext(), { dpr: Math.min(2, imageUrl.wxsContext().dpr) }),   // 2026-11-21:站点/章节/剧情/完成页配图按槽位出缩略图(img.wxs fit);routes16 perf 第六轮:游玩页按 ≤2 倍出图(1080→750 宽,解码内存约减半)
       chrome: kitHeadChrome(resolveMenuChrome(win, menu), win, menu),
       activityId: options.activityId || '',
       topicId: options.topicId || '',
@@ -863,7 +863,7 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
-    if (this.data.chapterFull) this._tiltStart();   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
+    if (this.data.chapterFull) this._tiltStart(); if (this._imgSleep) this._imgSleep(false);   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
     if (this.data.navMap) this._startHeading(); /* 地图档回到前台继续跟朝向 */
     // L01-014:访客在本页(或从本页去的登录页)第一次登录,先认作首次绑定,下面整页重读。
@@ -1298,6 +1298,7 @@ Page({
   },
   onRail(e) { require('../../utils/rail-snap.js').on(this, e); },
   onUnload() {
+    if (this._skipQT) { clearTimeout(this._skipQT); this._skipQT = null; }
     if (this._treesT) { clearTimeout(this._treesT); this._treesT = null; } if (this._pp) this._pp.detach(this); if (this._offNet) { this._offNet(); this._offNet = null; }
     if (this._systemUiRestore) {
       this._systemUiRestore.forEach((restore) => { try { restore(); } catch (e) {} });
@@ -1316,7 +1317,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
-    this._flatImgObj = null;
+    this._flatImgObj = null; if (this._flyFree) this._flyFree();   // routes16 perf 第六轮
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
     this._themeRecordsEpoch = (this._themeRecordsEpoch || 0) + 1;
@@ -1358,7 +1359,7 @@ Page({
     if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
     this._storyAt = null;
     const stack = typeof getCurrentPages === 'function' ? getCurrentPages() : [];
-    const leaving = stack.length && stack[stack.length - 1] !== this;
+    const leaving = stack.length && stack[stack.length - 1] !== this; if (leaving && this._imgSleep) this._imgSleep(true);   // routes16 perf 第六轮:离开本页先卸正文图
     this._playReloadOnShow = { at: Date.now(), leftPage: !!leaving, interrupted: loadInterrupted };
     /* D-68/D-77(业主 2026-11-11):切后台不暂停、不静音 —— 计时继续走墙钟,局内音频继续放。
        只有「没开局 / 已卸载 / 真的离开本页 / 预览 / Mock」才停音频并停表;
@@ -4979,7 +4980,7 @@ Page({
   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
-    if (!chapter.id || chapter.ending) return;   // 结局章不弹开场门:它不是路线的第 N 章
+    if (!chapter.id || chapter.ending) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
     const gateScope = JSON.stringify(this._runSessionScope());
     if (this._chapterGateScope !== gateScope) {
       this._chapterGateScope = gateScope; this._seenChapterGates = new Set(); this._booted = false;
@@ -4997,10 +4998,10 @@ Page({
     const cards = (this.data.chapterCards || []).filter(card => !card.opening);
     const index = cards.findIndex(card => String(card.id) === String(chapter.id));
     this._pendingChapterGateKey = key;
-    const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' });   // E2 书页式章首
+    const flip = chapterFlip.buildGateFlip({ cards, chapterId: chapter.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, desc: introLine(chapter.description), elapsed: this._gateElapsed() }); if (chapter.opening) Object.assign(flip, { endInfo: null, info: { kicker: chapter.name === '序章' ? '' : '序章', title: chapter.name || '', desc: introLine(chapter.description), stats: [] } }); if (this._castOn() && !chapter.opening && index >= 0) flip.info = Object.assign({}, flip.info, { book: '第' + (index + 1) + '章' }); flip.endInfo = null;   // E2 书页式章首;routes16 五轮:上一章完成屏由 _chapterEndFirst 单独先放,门里不再带
     const held = !chapter.opening && this._leadHolds(chapter.id);   // P-08:先停在「等待放行」屏,放行后才放翻转门
     this.setData({ chapterGate: Object.assign({ show: true, held, number: chapter.opening ? 0 : (index < 0 ? 1 : index + 1), // 眉标已写「序章 / 第 N 章 / 共 M 章」,副标题再放序数标签就是同一句印两遍(2026-09-22 走查)。
-      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
+      total: Math.max(cards.length, 1), title: chapter.name || '', subtitle: '', look: this._gateLook() }, flip) }, () => this._gateStatusBar());   // l-icons:圆点章节号 / 章节印的颜色跟外观
     // 2026-11-11 D-46 业主「点了才能进」:取代 2026-09-24「停一下自己进正文」,章节门只在玩家点按时前进,不再计时兜底
   },
   /** 开局「开机」:黑场里一条白线横向展开再收细,暖光亮起后整层淡出,露出第一道开场门。 */
@@ -5040,7 +5041,7 @@ Page({
       && !this._leadHolds(chapterId)) { this._chapterHoldAway = ''; this.openChapterFull(); }
   },
   continueChapterGate() {
-    if (this._chapterReadCursor) return;
+    if (this._chapterReadCursor) return; if (this.data.chapterGate.endOnly) return this.setData({ chapterGate: { show: false } }, this._chapterEndThen);   // routes16 五轮:只放了「第 N 章完成」那一屏
     // P-08:等待放行屏上不会有 continue;这里只是兜底,仍被挡着就留在等待屏上
     if (this.data.chapterGate.held) {
       if (this._leadHolds((this.data.chapter || {}).id)) return;
@@ -5928,7 +5929,7 @@ Page({
           type: 'gcj02', isHighAccuracy: true,
           success(loc) {
             if (!current()) return;
-            that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
+            that._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); that._updateNear();
             that._locationRequesting = false;
             that.setData({ gpsOk: true, gpsHint: Number(that.data.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启' }, () => {
               if (!current()) return;
@@ -6138,31 +6139,7 @@ Page({
             }
             if (that.data.nav.active) that._updateNav(that._loc);
           }
-          // nav 陪伴态下自动到达也要盯 nav.targetNodeId(玩家可能在导航非推荐站的节点),
-          // 非 nav 时(含 mode1)仍走原 nextNode 逻辑,行为不变。
-          const navTargetNode = that.data.nav.active ? that._nodeById(that.data.nav.targetNodeId) : null;
-          const nx = that.data.nextNode;
-          const primary = navTargetNode || (nx && that.data.nodes.find((n) => n.nodeId === nx.nodeId));
-          /* 第十三轮 m1 P1:互斥组的另一站不是「下一站」,玩家站在那儿也要能到达 —— 任务局里还差到达的站一并盯着 */
-          for (const node of [primary].concat(that._questArrivalCandidates(primary))) {
-          if (node && node.lng && node.lat) {
-            const d = that.haversine(that._loc.latitude, that._loc.longitude, node.lat, node.lng);
-            // 仅"到点即完成(vm0)/GPS到达(vm5)"节点自动到达;答题/拍照/选项/扫码(1/2/3/4)须玩家手动完成,
-            // 否则后端 arrive 闸会拒绝并在每次定位回调刷 toast。
-            // 精度 > 80m 后端必拒(定位精度不足),不发,免得每次定位回调都弹一次拒绝
-            /* 8/9/10 是「玩法过了再到达收尾」(与 onAdvancedReady 同一白名单):玩法已通过就和 0/5 一样靠近即点亮,
-               否则做完玩法人就站在门口,卡片写着「靠近后会自动点亮」却永远不亮(2026-10-27 生产实测)。 */
-            /* 0/5 站若配了玩法(hasAdvanced),也要先过玩法再靠近点亮:否则人一到门口就自动完成,主玩法根本没开
-               (2026-10-30 复核:霍山公园连线被 GPS 到达直接跳过;服务端同样以 ADVANCED_FIRST 拒)。 */
-            const arrivesHere = ((node.vm === 0 || node.vm === 5) && (!node.hasAdvanced || that._advancedReadyNodeId === node.nodeId || that._questAwaitsArrival(node.nodeId)))
-              || ([8, 9, 10].includes(node.vm) && that._advancedReadyNodeId === node.nodeId);
-            // F08:50 米内只点亮「我已到达」,不自动到达 —— 到达必须由玩家自己点
-            if (d <= ARRIVAL_RADIUS_METERS && !node.done && arrivesHere && playAccuracy.canAutoArrive(loc.accuracy)) {
-              if (that.data.nearNodeId !== node.nodeId) that.setData({ nearNodeId: node.nodeId });
-              break;
-            }
-          }
-          }
+          that._updateNear();   // routes16 五轮:50 米「我已到达」点亮抽成 _updateNear,一次性取位(首次读数 / 重新定位 / 开局重取)也调
         };
         wx.onLocationChange(that._playLocationHandler);
         if (typeof that._startTeamTrail === 'function') that._startTeamTrail();
@@ -7177,7 +7154,7 @@ Page({
     wx.getLocation({ type: 'gcj02', isHighAccuracy: true,
       success: (loc) => {
         if (key !== this._sessionKey()) return;
-        this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
+        this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); this._updateNear();
         resume();
       } });
   },
@@ -7219,7 +7196,7 @@ Page({
     }
     this.stopAudio(); if (this._storyNarration) this._storyNarration.stop();   // 业主 12-13:开始玩法时旁白停下
     const node = this.data.sheet.node;
-    if (!node) return;
+    if (!node || node.ahead) return;   // routes16 五轮:线性路线还没轮到的站不开玩法(卡上写「先完成」)
     if (typeof this._stageEvent === 'function') this._stageEvent('stage_enter', node.nodeId);   // CG-01-P2-9
     if (this._startGate(node, () => this.startGame())) return;   // 开局定位 / 300 米在打开首站玩法之前判,不让玩家答完才被拒
     if (Number(this.data.mode) === 2 && !this.data.isPreview && !this.data.isMock
@@ -7320,7 +7297,7 @@ Page({
       this.refreshThemeBackpack();
       return;
     }
-    const context = { owner: this._boundPlayOwner(), sessionKey: this._sessionKey(),
+    this._noteFirstTry(node); const context = { owner: this._boundPlayOwner(), sessionKey: this._sessionKey(),   // routes16 五轮 BUG-5:玩法站一次过关记进本局存档(纪念卡「一次答对」)
       epoch: this._playLoadEpoch, active, chapter: this.data.chapter,
       component: this._advancedGameComponent() };
     this._advancedReadyIntent = context;
@@ -8259,7 +8236,7 @@ Page({
             cyLoading.hide();
             if (!this._isPlayAccountCurrent() || session !== this._sessionKey()) return;
             const fix = { longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy };   // 精度原样带上,arrive 请求从 _loc 取
-            this._loc = arrivalReading.stamp(fix);
+            this._loc = arrivalReading.stamp(fix); this._updateNear();
             if (typeof retry === 'function') retry();
           },
           fail: () => { cyLoading.hide(); if (this._isPlayAccountCurrent()) this._startRefusal('没有取到定位，请开启定位后重试', retry); } });
@@ -8600,7 +8577,7 @@ Page({
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
-    if (!kit) { this.setData({ playKit: { show: false, kit: null } }); return; }
+    if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯
     /* 内嵌(契约 §1.5):不弹整屏那一层 —— 它已经长在故事流里了(见 openChapterFull 的
        kind:'kit' 段)。show 关掉、kit 留着,那一块绑的就是它。整屏 / 缺字段照旧。 */
     if (this.data.isPreview) {
@@ -9004,7 +8981,19 @@ Page({
         return;
       }
     }
+    /* 真机 1219 R6:罗盘卡自己会发 start / readfail,那一发还在路上时 game.action 一声不吭丢掉玩家点的「跳过」——
+       「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
+    if (action === 'skip' && (game.data || {}).acting) { this._queueSkip(kit, detail, 0); return; }
     game.action(name, payload);
+  },
+  _queueSkip(kit, detail, n) {
+    clearTimeout(this._skipQT);
+    if (n >= 20) return;
+    this._skipQT = setTimeout(() => {
+      const now = this._kit(), game = this.selectComponent('#advancedGame');
+      if (now.type !== kit.type || String(now.sessionId) !== String(kit.sessionId) || !game) return;
+      if ((game.data || {}).acting) this._queueSkip(kit, detail, n + 1); else this._submitPlayKitAction('skip', detail);
+    }, 250);
   },
 
   /**
@@ -9081,10 +9070,13 @@ Page({
       || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
       || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
       || (action === 'DRAW' && kit.type === 'random')
-      || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed);
+      || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed)
+      || (action === 'SUBMIT_NOTE' && kit.type === 'note' && !kit.done);
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');
       if (game && !game.data.unknown) this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 });
+      // 1219 R6:留言回 400「这一句已经留下了」时本地视图是旧的(服务端开局认领了上次那句)—— 回读一次,done 到了卡就摆通过
+      if (action === 'SUBMIT_NOTE' && game && !game.data.unknown && typeof game.refreshState === 'function') game.refreshState();
     }
     if (!this._isPlayAccountCurrent() || !this.data.advancedPlay || !this.data.advancedPlay.show) return;
     if (action !== 'START_CHALLENGE' && action !== 'SUBMIT_PHOTO_CHECK' && action !== 'SUBMIT_PHOTO_RECORD') return;
@@ -10287,7 +10279,7 @@ Page({
         wx.createSelectorQuery().select('#routecv').fields({ node: true }).exec((res) => {
           if (!current()) return;
           if (!res || !res[0] || !res[0].node) { fail(); return; }
-          const cv = res[0].node, dpr = 2;
+          const cv = res[0].node, dpr = 2; this._routeCv = cv;
           cv.width = routeCard.W * dpr; cv.height = routeCard.H * dpr;
           const g = cv.getContext('2d'); g.scale(dpr, dpr);
           const base = cv.createImage();
@@ -10704,7 +10696,7 @@ Page({
     const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
       topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
-      right: this._right, ending: end.title || end.name, take: story.keep, mark: story.mark,
+      right: Math.max(this._right || 0, this._firstTryCount()), ending:   /* routes16 五轮:「一次答对」见 play-fly _firstTryCount */ end.title || end.name, take: story.keep, mark: story.mark,
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },

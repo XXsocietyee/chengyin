@@ -175,7 +175,8 @@ public class ClubServiceImpl implements IClubService
 
     private void requireNoActiveMerchantIdentity(Long memberId)
     {
-        if (mmsMerchantMapper.countMmsMerchantRowsByMemberIdForUpdate(memberId) > 0)
+        // routes16 B22:驳回或已删除的入驻行不算商户(与 access/me 同一口径),只有待审/已通过的未删除行才互斥
+        if (mmsMerchantMapper.countMerchantIdentityRowsByMemberIdForUpdate(memberId) > 0)
         {
             throw new ServiceException("您已注册为商户，一个账户不能同时是商户与俱乐部主理人",
                     HttpStatus.CONFLICT);

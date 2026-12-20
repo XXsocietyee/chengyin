@@ -10,6 +10,8 @@ const cyLoading = require('../../../utils/loading.js');
 const arrivalReading = require('./arrival-reading.js');
 const storyResume = require('./story-resume.js');
 const locStart = require('../../../utils/location/play-start.js');
+const playAccuracy = require('./play-accuracy.js');
+const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js');
 
 /** 开局定位读数超过这个年纪就先重取一次再判 300 米(站着不动的玩家,最近一次定位事件可能是几分钟前) */
 const STALE_FIX_MS = 45000;
@@ -125,7 +127,7 @@ function methods() {
           cyLoading.hide();
           if (key !== this._sessionKey()) return;
           this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy });
-          done();
+          this._updateNear(); done();
         },
         fail: () => { cyLoading.hide(); if (key !== this._sessionKey()) return; this._staleFixFailedAt = Date.now(); done(); },
       });
@@ -147,6 +149,12 @@ function methods() {
         if (this._locAsked) return false;   // 问过没开:走扫码到达
         this._locateThen(resume); return true;
       }
+      if (!this._loc && !this._firstFixTried && typeof wx.getLocation === 'function') {
+        this._firstFixTried = true; cyLoading.show('正在定位');
+        const go = (loc) => { cyLoading.hide(); if (loc) { this._loc = arrivalReading.stamp({ longitude: loc.longitude, latitude: loc.latitude, accuracy: loc.accuracy }); this._updateNear(); } resume(); };
+        wx.getLocation({ type: 'gcj02', isHighAccuracy: true, highAccuracyExpireTime: 8000, success: go, fail: () => go(null) });
+        return true;
+      }   // routes16 五轮(模拟器):定位开着但还没拿到第一次读数,_startTooFar 判不了 → 先取一次再开玩法,不让答完才「还没到起点」
       if (isStaleFix(this._loc, Date.now(), this._staleFixFailedAt)) { this._freshStartFix(resume); return true; }
       const tooFar = this._startTooFar(node);
       if (tooFar) { this._startRefusal(tooFar, resume); return true; }
@@ -179,6 +187,26 @@ function methods() {
     _locAsk() { const a = locStart.ask(this.data.topicId); if (!this._hasStationCodes()) a.cancel = '暂不开启'; return a; },   // routes16 N2:没有站点码的路线取消键不写「扫站点码」
     /** routes16 N2:现场有能扫的站点码 = 路线里有合作商家站(店内静态码 / 商家出示的一次性码);城市街面路线没有,不给「扫站点码 / 扫码到达」 */
     _hasStationCodes() { return Number(this.data.merchantCount) > 0; },
+    /** 50 米内点亮「我已到达」(F08:只点亮,不自动到达)。routes16 五轮(模拟器 9914001:每秒推定位、人在站上,nearNodeId 一直是 null):
+     *  原来只写在持续定位的回调里;一次性取位(首次读数 / 重新定位 / 开局重取 / 开启定位)不算。抽出来,凡是拿到新读数都调。哪些站能点亮照旧 */
+    _updateNear() {
+      const loc = this._loc;
+      if (!loc || !playAccuracy.canAutoArrive(loc.accuracy)) return;
+      // nav 陪伴态下自动到达也要盯 nav.targetNodeId(玩家可能在导航非推荐站的节点);非 nav 时(含 mode1)走 nextNode
+      const nav = this.data.nav || {}, nx = this.data.nextNode, nodes = this.data.nodes || [];
+      const primary = (nav.active && this._nodeById(nav.targetNodeId)) || (nx && nodes.find((n) => n.nodeId === nx.nodeId));
+      /* 第十三轮 m1 P1:互斥组的另一站不是「下一站」,玩家站在那儿也要能到达 —— 任务局里还差到达的站一并盯着 */
+      for (const node of [primary].concat(this._questArrivalCandidates(primary))) {
+        if (!node || !node.lng || !node.lat || node.done) continue;
+        // 只有「到点即完成(vm0)/GPS 到达(vm5)」与「玩法过了再到达收尾(8/9/10)」的站点亮;0/5 配了玩法要先过玩法
+        const arrivesHere = ((node.vm === 0 || node.vm === 5) && (!node.hasAdvanced || this._advancedReadyNodeId === node.nodeId || this._questAwaitsArrival(node.nodeId)))
+          || ([8, 9, 10].includes(node.vm) && this._advancedReadyNodeId === node.nodeId);
+        if (arrivesHere && this.haversine(loc.latitude, loc.longitude, node.lat, node.lng) <= ARRIVAL_RADIUS_METERS) {
+          if (this.data.nearNodeId !== node.nodeId) this.setData({ nearNodeId: node.nodeId });
+          return;
+        }
+      }
+    },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },
   };

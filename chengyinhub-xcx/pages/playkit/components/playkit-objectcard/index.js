@@ -52,39 +52,7 @@ function roundClip(ctx, x, y, w, h, r) {
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-/** 本机快检(真机 1219 K1):把照片缩到 32×32 读一遍亮度。平均亮度很低、或几乎没有起伏(镜头被捂住 / 全黑 / 一片纯色)= 拦下重拍。
- *  读不了(没有离屏画布、图片解不开)一律放行,判定照旧在服务端 —— 这一步只拦明显的空画面,不做内容审核。 */
-const DARK_SIDE = 32;
-function frameStats(data) {
-  let sum = 0, sq = 0;
-  const n = data.length / 4;
-  for (let i = 0; i < data.length; i += 4) {
-    const y = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-    sum += y; sq += y * y;
-  }
-  const mean = n ? sum / n : 255;
-  const sd = n ? Math.sqrt(Math.max(0, sq / n - mean * mean)) : 255;
-  return { mean, sd };
-}
-function isDarkFrame(stats) { return !!stats && (stats.mean < 18 || stats.sd < 4); }
-function darkFrame(path) {
-  return new Promise((resolve) => {
-    try {
-      if (typeof wx === 'undefined' || typeof wx.createOffscreenCanvas !== 'function') { resolve(false); return; }
-      const canvas = wx.createOffscreenCanvas({ type: '2d', width: DARK_SIDE, height: DARK_SIDE });
-      const ctx = canvas && canvas.getContext && canvas.getContext('2d');
-      if (!ctx || typeof canvas.createImage !== 'function') { resolve(false); return; }
-      const img = canvas.createImage();
-      const timer = setTimeout(() => resolve(false), 1500);
-      img.onload = () => {
-        clearTimeout(timer);
-        try { ctx.drawImage(img, 0, 0, DARK_SIDE, DARK_SIDE); resolve(isDarkFrame(frameStats(ctx.getImageData(0, 0, DARK_SIDE, DARK_SIDE).data))); } catch (e) { resolve(false); }
-      };
-      img.onerror = () => { clearTimeout(timer); resolve(false); };
-      img.src = path;
-    } catch (e) { resolve(false); }
-  });
-}
+const { darkFrame, frameStats, isDarkFrame } = require('../../utils/dark-frame.js');   // 本机快检(真机 1219 K1),与拍照审核共用
 const SPIN_STEPS = 600;  // L02-039
 Component({
   properties: {
@@ -133,6 +101,7 @@ Component({
     // 直接绑 card 的话信息卡会在下一次视图到来时凭空消失
     cardView: null,
     spinStyle: '',
+    darkNote: false,     // 真机 1219 R6:「太暗了，再拍一张」留在卡上直到下一张(以前是 toast,一秒就没,还压在「不拍照，继续」上)
     skipOffer: false,    // 这一张没交上去(拒了照片处理同意 / 上传失败)之后也给「不拍照，继续」,不再只能反复重拍
   },
   lifetimes: {
@@ -281,11 +250,11 @@ Component({
     /** 拍下 / 选好一张:先定格在卡里(原型 .pv.taken:「已拍下」+ 重拍 · 提交),点「提交」才交出去。 */
     _shoot(path, size) {
       if (!path) { this.setData({ busy: false }); cyToast('没拿到照片'); return; }
-      this.setData({ busy: true });
+      this.setData({ busy: true, darkNote: false });
       // 真机 1219(K1):全黑 / 几乎一片纯色的一张先在本机拦下(32×32 取平均亮度与起伏),不上传、不让模型兜底放过
       darkFrame(path).then((dark) => {
         if (!this._shown) return;
-        if (dark) { this.setData({ busy: false }); cyToast('太暗了，再拍一张'); return; }
+        if (dark) { this.setData({ busy: false, darkNote: true }); return; }
         this._keep(path, size);
       });
     },

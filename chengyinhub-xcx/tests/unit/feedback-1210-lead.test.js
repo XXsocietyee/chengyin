@@ -61,7 +61,7 @@ test('主按钮露出来:对准之后真的去量、去滚;玩家碰过故事流
   const page = { data: { chapterFull: true, reducedMotion: true }, createSelectorQuery: () => q };
   try {
     A.liftAction(page, 'chapter-kit-77', Date.now());
-    assert.deepEqual(q._f, ['.chfull__scroll', '#kitblk-77', '#chapter-kit-77', '#kitblk-77 >>> .kit-fit-body, #kitblk-77 >>> .qa__opts']);
+    assert.deepEqual(q._f, ['.chfull__scroll', '#kitblk-77', '#chapter-kit-77', '#kitblk-77 >>> .kit-fit-body']);
     assert.equal(calls.length, 1); assert.ok(calls[0].top > 1000); assert.equal(calls[0].animated, false);
     calls.length = 0; page._storyTouchAt = Date.now() + 5;
     A.liftAction(page, 'chapter-kit-77', Date.now());
@@ -151,5 +151,6 @@ test('卡中段压矮的接线:量到中段 → 页面 kitFitId / kitFitPx → �
   assert.match(read('pages/play/index.js'), /kitFitId: '', kitFitPx: 0,/);
   assert.match(read('pages/playkit/components/playkit-journey-check/index.wxml'), /<view class="jc__fit kit-fit-body">\n    <block wx:if="\{\{!\(inline && won\)\}\}">/);
   assert.match(read('pages/playkit/components/playkit-journey-check/index.wxss'), /\.jc__fit\.kit-fit-body \{ max-height: var\(--kit-fit-max, none\); overflow-y: var\(--kit-fit-ov, visible\); \}/);
-  assert.match(read('pages/playkit/components/playkit-qa/index.wxss'), /\.qa__opts \{ max-height: var\(--kit-fit-max, none\); overflow-y: var\(--kit-fit-ov, visible\); \}/);
+  // 真机 1219 R6:问答选项不压(压了第三个选项藏在「确认」下面)
+  assert.doesNotMatch(read('pages/playkit/components/playkit-qa/index.wxss'), /--kit-fit-max/);
 });

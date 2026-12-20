@@ -102,4 +102,22 @@ class ApiUmsMemberPartialUpdateTest {
         assertEquals("media-asset:5", saved.getValue().getAvatar());
         assertEquals("media-asset:6", saved.getValue().getCasePics());
     }
+
+    /** B25:个人介绍按码点最多 140 字(表情算 1 个),超了 400 不写库;正好 140 与清空都照常保存。 */
+    @Test void introductionIsCappedAt140CodePointsServerSide() {
+        UmsMemberUpdateDTO tooLong = new UmsMemberUpdateDTO();
+        tooLong.setIntroduction("介".repeat(141));
+        AjaxResult refused = controller.updateUserInfo(tooLong);
+        assertEquals(400, refused.get(AjaxResult.CODE_TAG));
+        assertEquals("个人介绍最多 140 字", refused.get(AjaxResult.MSG_TAG));
+        verify(members, never()).updateUmsMember(any());
+
+        UmsMemberUpdateDTO emoji = new UmsMemberUpdateDTO();
+        emoji.setIntroduction("😀".repeat(140));
+        assertEquals(200, controller.updateUserInfo(emoji).get(AjaxResult.CODE_TAG), "140 个表情是 280 个 UTF-16 单元,仍按 140 字算");
+
+        UmsMemberUpdateDTO cleared = new UmsMemberUpdateDTO();
+        cleared.setIntroduction("");
+        assertEquals(200, controller.updateUserInfo(cleared).get(AjaxResult.CODE_TAG), "清空介绍照常允许");
+    }
 }

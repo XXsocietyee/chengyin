@@ -253,9 +253,9 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
      * 支付中的单不能凭本地状态直接关(用户可能正在另一处付款),这里复用过期对账
      *(OrderCloseTask.reconcileExpiredPaying)与主办方取消活动的「先查单、后关单」同一条路:
      * <ul>
-     *   <li>NOTPAY / PAYERROR → 先关微信侧原尝试(closePaymentAttempt 关后回查为 CLOSED 才算数),再本地关单;</li>
+     *   <li>NOTPAY / USERPAYING / PAYERROR → 先关微信侧原尝试(closePaymentAttempt 关后回查为 CLOSED 才算数),再本地关单;</li>
      *   <li>CLOSED → 直接本地关单;</li>
-     *   <li>USERPAYING → 用户正在付款,拒绝取消;SUCCESS → 按回调同一条链路补记已支付,拒绝取消;</li>
+     *   <li>SUCCESS → 按回调同一条链路补记已支付,拒绝取消;</li>
      *   <li>查单失败 / 原单不存在 / 单号不符 / 未知态 / 关单未确认 → 拒绝,保持原状,交给过期对账。</li>
      * </ul>
      * 本地关单走 settleClosedPayingOne:锁原订单并核对微信当前尝试仍是刚观察并关闭的那一个;
@@ -307,10 +307,10 @@ public class RegistrationCheckoutServiceImpl implements IRegistrationCheckoutSer
             registrationService.handleWechatPayCallback(facts);
             throw new RegistrationCheckoutException(409, "订单已支付，如需取消请在订单详情申请");
         }
-        if ("USERPAYING".equalsIgnoreCase(state)) {
-            throw new RegistrationCheckoutException(409, "订单正在支付中，请完成支付或稍后再取消");
-        }
-        if ("NOTPAY".equalsIgnoreCase(state) || "PAYERROR".equalsIgnoreCase(state)) {
+        // B8:与过期对账同口径,USERPAYING 也是「还没付成」—— 先关微信单,关单被微信确认(回查 CLOSED)才本地关;
+        // 若钱恰在此刻付成,关单不会被确认,照旧回「确认中」,不会关掉一笔已付的单。
+        if ("NOTPAY".equalsIgnoreCase(state) || "USERPAYING".equalsIgnoreCase(state)
+                || "PAYERROR".equalsIgnoreCase(state)) {
             boolean closed;
             try {
                 closed = wechatPayService.closePaymentAttempt(paying.getRegistrationNo(), wxNo);

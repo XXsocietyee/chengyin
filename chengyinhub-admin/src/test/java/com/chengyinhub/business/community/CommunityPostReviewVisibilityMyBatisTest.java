@@ -91,8 +91,8 @@ class CommunityPostReviewVisibilityMyBatisTest {
                     .collect(Collectors.toMap(CommunityPost::getId, CommunityPost::getLifecycle));
             assertEquals(Map.of(PENDING, "CHECKING", FAILED, "CHECKING", REJECTED, "REMOVED",
                     APPROVED, "PUBLISHED"), own);
-            assertEquals(List.of(REJECTED, FAILED, PENDING), ids(mapper.selectAuthorDrafts(AUTHOR, null, 20)),
-                    "author workspace lists the review states");
+            assertEquals(List.of(FAILED, PENDING), ids(mapper.selectAuthorDrafts(AUTHOR, null, 20)),
+                    "drafts list the posts still in review; a rejected (REMOVED) post stays only in own posts");
             assertEquals(List.of(APPROVED), ids(mapper.selectFeed(feedQuery(AUTHOR, "LATEST"))),
                     "public feed stays public-only even for the author");
         }

@@ -32,6 +32,15 @@ public interface MmsMerchantMapper
     /** 员工邀请接受只需判定是否存在商家记录，避免同一会员多行时触发单行映射异常。 */
     public int countMmsMerchantRowsByMemberIdForUpdate(Long id);
 
+    /**
+     * 「这个账号算不算商户」的唯一口径(routes16 B22/B24):未删除、且待审(0)或已通过(1)的入驻行。
+     * 驳回(2)或已删除的行不算商户 —— 可以当主理人,也可以重新入驻;与 access/me、/merchant/info 同一判定。
+     */
+    public int countMerchantIdentityRowsByMemberId(Long id);
+
+    /** 同一口径的加锁版,供成为主理人等写事务在会员锁之后复核。 */
+    public int countMerchantIdentityRowsByMemberIdForUpdate(Long id);
+
     /** 商家写事务按行主键锁定主体状态；Owner 变更与团队写入共用该线性化点。 */
     public MmsMerchant selectMmsMerchantByIdForUpdate(Long id);
 

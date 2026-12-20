@@ -64,7 +64,7 @@ test('章节开场:选哪一款,章节门就是哪一款(与风格无关)', () =
     // 游玩页传给 chapter-flip 的就是这几项(index.js chapterGate.look)
     assert.equal(gates.variantFor({ style: n.style, palette: n.palette || '', gate: n.gate || '', legacy: false }), want[gate], style + ' + 开场 ' + gate);
   }
-  assert.match(read('pages/play/index.js'), /gate: this\._look\.gate \|\| '', legacy: !!this\._look\.legacy \}/);
+  assert.match(read('pages/play/utils/play-fly.js'), /gate: this\._look\.gate \|\| '', legacy: !!this\._look\.legacy \}/);   // routes16 五轮:外观在 _gateLook
 });
 
 test('弹窗:选哪一款,居中弹窗与工具底卡就用哪一款材质', () => {

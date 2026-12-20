@@ -7,8 +7,8 @@ const path = require('path')
 const XCX = path.resolve(__dirname, '../..')
 const ROOT = path.resolve(XCX, '..')
 const read = (f) => fs.readFileSync(path.join(XCX, f), 'utf8')
-const XE = require('../../pages/play/utils/xmas-end.js')
-const DIR = 'pages/play/components/xmas-finale/'
+const XE = require('../../pages/playkit/utils/xmas-end.js')
+const DIR = 'pages/playkit/components/xmas-finale/'
 
 test('年份按日期:走的那个 12 月的下一年,不写死', () => {
   assert.equal(XE.yearFor('2026.12.24'), 2027)

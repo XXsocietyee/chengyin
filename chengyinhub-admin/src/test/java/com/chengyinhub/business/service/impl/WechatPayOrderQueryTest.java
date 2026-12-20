@@ -62,6 +62,38 @@ class WechatPayOrderQueryTest {
         assertNull(facts.get("trade_type"));
     }
 
+    /**
+     * B8(生产单 150):微信对 NOTPAY / CLOSED 查单的 amount 只回 total 与 payer_currency、不回 currency。
+     * 以前被当成「事实缺失」,用户取消回「支付结果确认中」,过期对账也永远不关。
+     */
+    @Test
+    void unpaidOrClosedQueryWithoutCurrencyIsStillAKnownState() {
+        for (Transaction.TradeStateEnum state : new Transaction.TradeStateEnum[]{
+                Transaction.TradeStateEnum.NOTPAY, Transaction.TradeStateEnum.USERPAYING,
+                Transaction.TradeStateEnum.PAYERROR}) {
+            Transaction t = original();
+            t.setTradeState(state);
+            t.setTradeType(null);
+            t.setTransactionId(null);
+            t.getAmount().setCurrency(null);
+            t.getAmount().setPayerCurrency("CNY");
+            var facts = serviceReturning(t).queryOrderStatus("T1");
+            assertEquals(state.name(), facts.get("trade_state"));
+            assertEquals("T1", facts.get("out_trade_no"));
+            assertEquals("100", facts.get("total"));
+        }
+        Transaction usd = original();
+        usd.setTradeState(Transaction.TradeStateEnum.NOTPAY);
+        usd.setTradeType(null);
+        usd.setTransactionId(null);
+        usd.getAmount().setCurrency("USD");
+        assertThrows(RuntimeException.class, () -> serviceReturning(usd).queryOrderStatus("T1"), "给了币种就必须是 CNY");
+        Transaction paidNoCurrency = original();
+        paidNoCurrency.getAmount().setCurrency(null);
+        assertThrows(RuntimeException.class, () -> serviceReturning(paidNoCurrency).queryOrderStatus("T1"),
+                "已付单仍必须明确 CNY");
+    }
+
     @Test
     void orderNotExistIsMappedToDedicatedException() {
         WechatPayServiceImpl service = serviceFailingWith(404,

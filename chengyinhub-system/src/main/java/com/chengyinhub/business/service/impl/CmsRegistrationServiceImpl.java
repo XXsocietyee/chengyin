@@ -1513,6 +1513,12 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         result.setTerms(selfPlayQuoteTerms(validTo, payAmount.signum() > 0));
         if (payAmount.signum() > 0) {
             RefundPolicy.Snapshot passPolicy = RefundPolicy.snapshotSelfPlayPass(topic);
+            // routes16 B7:结算页要说清这张票能不能退。规则句与下单快照/退款判定同一口径;
+            // 履约窗算不出时下单不打快照、退款转人工 ⇒ 此刻不可自助退,如实说,不留 null。
+            result.getDelivery().setRefundRule(RefundPolicy.selfPlayPassRuleText(passPolicy, new Date()));
+            if (passPolicy == null || passPolicy.deadline == null) {
+                result.setRefundableNow(Boolean.FALSE);
+            }
             if (passPolicy != null && passPolicy.deadline != null) {
                 Date quotedAt = new Date();
                 result.setRefundDeadline(RefundPolicy.sessionRefundDeadline(passPolicy.deadline));

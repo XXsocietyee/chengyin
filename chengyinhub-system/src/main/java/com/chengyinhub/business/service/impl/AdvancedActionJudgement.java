@@ -623,6 +623,8 @@ public final class AdvancedActionJudgement {
         node.put("bestTier", best);
         node.put("submitted", finished);
         node.put("finished", finished);
+        // routes16(爷爷的画 st7):还能接着猜的错估回作者写的 fail.reply;猜中或收摊清掉(收摊由结算回执说话)
+        putFailReply(config, node, finished);
         int awarded = 0;
         if (finished && !node.path("xpAwarded").asBoolean(false)) {
             awarded = "HIT".equals(tier) ? fullXp : "CLOSE".equals(best) ? fullXp / 2 : 0;

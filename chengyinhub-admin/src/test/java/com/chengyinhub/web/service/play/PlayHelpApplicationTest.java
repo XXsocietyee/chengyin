@@ -688,6 +688,30 @@ class PlayHelpApplicationTest {
                 eq(RewardPolicy.XP_BADGE_ONLY), any(), any(), any(), any(), any());
     }
 
+    /**
+     * P1(2026-12-19 9913401 局 83 节点 9913426):旅程 / 分支原局推进要路线动作号与期望版本,
+     * 跳过原来传 null,路线协调器拒绝 → 玩家只看到「帮助规则暂不可用」。现在由请求号派生动作号、带本局版本。
+     */
+    @Test
+    void skipAdvancesTheOriginalRouteWithAServerActionIdAndTheRunVersion() {
+        TopicRouteSession run = session(0, LADDER_WITH_SKIP);
+        run.setVersion(7);
+        when(sessionMapper.selectAccessibleById(RUN, MEMBER)).thenReturn(run);
+        CmsTopicNode node = node(TOPIC);
+        when(nodeMapper.selectCmsTopicNodeById(NODE)).thenReturn(node);
+        when(playNodeContext.resolveCtx(MEMBER, null, String.valueOf(TOPIC), node)).thenReturn(ctx());
+        when(runtimeService.skip(eq(MEMBER), any(), eq(TOPIC), eq(NODE), eq("req-route")))
+                .thenReturn(Map.of("status", "COMPLETED"));
+        when(completionApplication.advanceProgress(anyLong(), any(), any(), any(), anyInt(), any(), any(),
+                any(), any(), any(), any(), any())).thenReturn(Map.of("firstTime", true));
+
+        application.skip(MEMBER, String.valueOf(RUN), String.valueOf(NODE), " req-route ");
+
+        verify(completionApplication).advanceProgress(eq(MEMBER), any(), any(), any(),
+                eq(PuzzleScorePolicy.skippedScore()), eq(PuzzleScorePolicy.COMPLETION_SKIPPED),
+                eq(RewardPolicy.XP_BADGE_ONLY), eq("help-skip:req-route"), eq(7), any(), any(), any());
+    }
+
     @Test
     void unknownActionIsRejected() {
         givenAuthorisedRun(LADDER_ANSWER);

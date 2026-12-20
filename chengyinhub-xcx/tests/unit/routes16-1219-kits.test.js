@@ -304,3 +304,263 @@ test('R3 P0:不再有透明原生 slider;轨上 touchstart / catchtouchmove / to
   assert.match(r, /aria-disabled="\{\{locked\}\}"/);
   assert.doesNotMatch(read(KIT + 'playkit-estimate/index.wxss'), /est__native/);
 });
+
+/* ===== 1219 R5(模拟器跑路线):章节门 TypeError「undefined is not iterable」(drawDust ← _drawVariant ← _paint) ===== */
+test('R5:尘场没生成前是 null,drawDust 拿到没有粒子的尘场不抛、返回 false 让调用方收掉', () => {
+  const G = require('../../pages/playkit/utils/flip-gates.js');
+  const ctx = { beginPath() {}, arc() {}, fill() {} };
+  assert.doesNotThrow(() => G.drawDust(ctx, [], 0));
+  assert.equal(G.drawDust(ctx, [], 0), false);
+  assert.equal(G.drawDust(ctx, null, 0), false);
+  assert.equal(G.drawDust(ctx, {}, 0), false);
+  const f = G.dustField(390, 844, 1600, 0, 1);
+  assert.equal(G.drawDust(ctx, f, 16), true, '生成过的尘场照常画');
+  const js = read(KIT + 'chapter-flip/index.js');
+  assert.match(js, /this\._dust = null; this\._fine = \[\];/);
+  assert.doesNotMatch(js, /this\._dust = \[\]/);
+});
+
+/* ===== 真机 1219 R6(z21) ===== */
+test('R6a:罗盘读数提醒排在「已经看到它了」下面,20 秒冒出来不再把链接推到手指下面', () => {
+  const wxml = read(KIT + 'playkit-compass/index.wxml');
+  const skip = wxml.indexOf('class="cp__skip"');
+  assert.ok(skip > 0);
+  assert.ok(wxml.indexOf('class="cp__drift"') > skip, '磁场不稳定那句在链接下面');
+  assert.ok(wxml.indexOf('class="cp__acc"') > skip, '方向有点飘那句在链接下面');
+});
+
+test('R6a:另一发动作还在路上时玩家点的「跳过」排队,回来后照发(以前被 game.action 一声不吭丢掉,要点两下)', () => {
+  const real = global.setTimeout, realClear = global.clearTimeout, timers = [];
+  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; };
+  global.clearTimeout = () => {};
+  try {
+    const src = read('pages/play/index.js');
+    const body = /\n  _queueSkip\(kit, detail, n\) \{[\s\S]*?\n  \},\n/.exec(src)[0];
+    const page = {};
+    // eslint-disable-next-line no-new-func
+    page._queueSkip = new Function('return ({' + body.trim().replace(/,$/, '') + '})')()._queueSkip;
+    const game = { data: { acting: true } };
+    const sent = [];
+    page._kit = () => ({ type: 'compass', sessionId: 7 });
+    page.selectComponent = () => game;
+    page._submitPlayKitAction = (a, d) => sent.push([a, d]);
+    page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 0);
+    timers.shift().fn();
+    assert.equal(sent.length, 0, '还在 acting 接着等');
+    game.data.acting = false;
+    timers.shift().fn();
+    assert.deepEqual(sent, [['skip', {}]], '那一发回来就把跳过发出去');
+    page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 0);
+    page._kit = () => ({ type: 'qa', sessionId: 8 });
+    timers.shift().fn();
+    assert.equal(sent.length, 1, '换了站不再发');
+    page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 20);
+    assert.equal(timers.length, 0, '最多等 5 秒');
+  } finally { global.setTimeout = real; global.clearTimeout = realClear; }
+  assert.match(read('pages/play/index.js'), /if \(action === 'skip' && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0\); return; \}\n    game\.action\(name, payload\);/);
+});
+
+test('R6b:「太暗了，再拍一张」留在卡上直到下一张开拍(不再是一秒就没的 toast)', () => {
+  const def = load(KIT + 'playkit-objectcard/index.js');
+  const wxml = read(KIT + 'playkit-objectcard/index.wxml');
+  assert.match(wxml, /class="oc__dark [^"]*" wx:if="\{\{darkNote && \(phase === 'cam' \|\| phase === 'retry'\)\}\}" aria-role="status">太暗了，再拍一张</);
+  assert.doesNotMatch(read(KIT + 'playkit-objectcard/index.js'), /cyToast\('太暗了/);
+  assert.equal(def.data.darkNote, false);
+  const js = read(KIT + 'playkit-objectcard/index.js');
+  assert.match(js, /this\.setData\(\{ busy: true, darkNote: false \}\);/, '下一张开拍才收');
+  assert.match(js, /if \(dark\) \{ this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
+  assert.match(read(KIT + 'playkit-objectcard/index.wxss'), /\.oc__dark--up \{ bottom:/, '有「不拍照，继续」时排在它上面,不盖住');
+});
+
+test('R6c:问答判错那句一出现(含重进已判错)就让台面把卡底推进可见范围;同一句只推一回', () => {
+  const def = load(KIT + 'playkit-qa/index.js');
+  let reveals = 0;
+  const c = inst(def, { mode: 'pick', feedback: '对，他是位写出《神曲》的诗人', attempts: 1, passed: false });
+  c.selectComponent = () => ({ _revealSoon() { reveals += 1; } });
+  const obs = def.observers['feedback, attempts, passed'];
+  const real = global.setTimeout; global.setTimeout = () => 0;
+  try {
+    obs.call(c, c.data.feedback, 1, false);
+    assert.equal(reveals, 1);
+    obs.call(c, c.data.feedback, 1, false);   // 页面同值回写
+    assert.equal(reveals, 1, '同一句不再推');
+    obs.call(c, '再想想', 2, false);
+    assert.equal(reveals, 2, '新一次判错再推');
+    obs.call(c, '再想想', 2, true);
+    assert.equal(reveals, 2, '答对不推');
+  } finally { global.setTimeout = real; }
+});
+
+test('R6 BUG-12(抢稿 st9):三个人物 / 三个选项一个不少 —— 问答选项不再压成两行高的内滚,头像解析不到也不丢人', () => {
+  // ① 起因:卡高过一屏时玩家页把问答选项压到 FIT_MIN_PX(120px ≈ 两行 56px 选项)在里面滚,第三个藏在「确认」下面、没有滚动条
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const realWx = global.wx; global.wx = { getWindowInfo: () => ({ windowWidth: 406 }) };
+  const sets = [], sel = [];
+  try {
+    const page = { data: { chapterFull: true, reducedMotion: true, kitFitId: '', kitFitPx: 0 }, setData(p) { sets.push(p); Object.assign(this.data, p); },
+      createSelectorQuery: () => ({ select(s) { sel.push(s); return this; }, fields() { return this; }, boundingClientRect() { return this; },
+        // 三选项问答卡:块比可见区高,中段量不到(问答不再参与压矮)
+        exec(cb) { cb([{ node: { scrollTo() {} }, height: 700, top: 0, scrollTop: 0 }, { top: 120, bottom: 980, paddingBottom: '60px' }, { top: 0 }, null]); } }) };
+    A.liftAction(page, 'chapter-kit-9', Date.now());
+    assert.ok(!sel.some((s) => /qa__opts/.test(s)), '问答选项不进压矮名单');
+    assert.equal(sets.length, 0, '不给 --kit-fit-max');
+  } finally { global.wx = realWx; }
+  assert.doesNotMatch(read(KIT + 'playkit-qa/index.wxss'), /--kit-fit-max/);
+  // ② 客户端不丢选项:三个选项进 optionList 三行
+  const Q = require('../../pages/play/utils/playkit-questo.js');
+  const opts = Q.qaOptions([{ id: 'suspect_zhou', label: '周砚（临时抄稿人）' }, { id: 'suspect_lin', label: '林姐（书店东家）' }, { id: 'suspect_amao', label: '阿毛（夜班卖报童）' }], () => '');
+  assert.equal(opts.length, 3);
+  // ③ 指认页:三个人物,头像(media-asset)解析不到也照样一行
+  const kit = Q.accusationKit({ accusation: { enabled: true, earlyAccuse: { allowed: true }, suspects: [
+    { id: 'suspect_zhou', avatar: 'media-asset:1748' }, { id: 'suspect_lin', avatar: 'media-asset:1747' }, { id: 'suspect_amao', avatar: 'media-asset:1746' }] } },
+  { options: [{ id: 'suspect_zhou', label: '周砚' }, { id: 'suspect_lin', label: '林姐' }, { id: 'suspect_amao', label: '阿毛' }] }, () => '');
+  assert.deepEqual(kit.suspects.map((s) => s.name), ['周砚', '林姐', '阿毛']);
+  assert.equal(kit.earlyAllowed, true);
+});
+
+/* ===== 1219 R6 补(模拟器 9915101) ===== */
+test('R6b:时间轴对照判错还没用完次数 —— 卡被重建 / 题面回流后仍是「还没标对，再对照一遍」,不再一句都没有', () => {
+  const def = load(KIT + 'playkit-compare/index.js');
+  const left = { rows: [{ id: 'a', t: '一' }] }, right = { rows: [{ id: 'b', t: '二' }] };
+  const c = inst(def, { show: true, left, right, attempts: 1, passed: false, finished: false, lastMarked: ['a'] });
+  def.observers['show, left, right'].call(c, true, left, right);
+  assert.equal(c.data.verdict, 'no');
+  assert.match(read(KIT + 'playkit-compare/index.wxml'), /'还没标对，再对照一遍'/);
+  const ok = inst(def, { show: true, left, right, attempts: 2, passed: true, finished: true, lastMarked: ['a'] });
+  def.observers['show, left, right'].call(ok, true, left, right);
+  assert.equal(ok.data.verdict, 'ok');
+  const fresh = inst(def, { show: true, left, right, attempts: 0 });
+  def.observers['show, left, right'].call(fresh, true, left, right);
+  assert.equal(fresh.data.verdict, '', '没交过不出');
+});
+
+test('R6c:U+2060 只连 2–8 个字的汉字数字串,更长的一串照常能断;规范源与分包副本一致', () => {
+  const K = require('../../pages/play/utils/keep-numerals.js');
+  const WJ = '⁠';
+  assert.equal(K.keepNumerals('一千二百年'), ['一', '千', '二', '百'].join(WJ) + '年');
+  const long = '一二三四五六七八九十一二';
+  assert.equal(K.keepNumerals(long), long, '超过 8 个字不连');
+  assert.equal(K.keepNumerals('第二页').replace(new RegExp(WJ, 'g'), ''), '第二页', '去掉连接符就是原文');
+  assert.equal(read('pages/play/utils/keep-numerals.js').includes('MAX_JOIN = 8'), true);
+  assert.equal(read('pages/playkit/utils/keep-numerals.js').includes('MAX_JOIN = 8'), true);
+});
+
+test('R6 BUG-13:岔路弹窗 / 结局卡底与字在每个外观每个色板上都读得清(对比 ≥ 4.5)', () => {
+  const flow = read('pages/play/flow.wxss');
+  const stage = read('pages/play/play-stage.wxss');
+  const hex = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
+  const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  // 纸本 / 末世 / 2077:卡底 = --gk-card
+  assert.match(stage, /\.look--paper \.lk-popwrap--branch \.bp__b, \.look--survival \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: var\(--gk-card\); /);
+  let n = 0;
+  for (const m of flow.matchAll(/\.look--(paper|survival|cyber)(?:\.look-palette--(\w+))?[^{]*\{ --gk-card: (#[0-9A-Fa-f]{6});[^}]*--gk-ink: (#[0-9A-Fa-f]{6});[^}]*--gk-mute: (#[0-9A-Fa-f]{6});/g)) {
+    const [, look, pal, card, ink, mute] = m;
+    assert.ok(ratio(hex(card), hex(ink)) >= 4.5, look + '·' + (pal || 'default') + ' 题目 / 选项');
+    assert.ok(ratio(hex(card), hex(mute)) >= 4.5, look + '·' + (pal || 'default') + ' 分支正文(--gk-mute)');
+    n += 1;
+  }
+  assert.ok(n >= 15, '纸本 / 末世 / 2077 各色板都核过:' + n);
+  // 星尘(黑 / 白 / 圣诞):卡底是 play-stage 里给的 --gk-pop-card
+  const ink = (pal) => new RegExp('\\.look--stardust' + (pal ? '\\.look-palette--' + pal : '') + '[^{]*\\{ --gk-card:[^}]*--gk-ink: (#[0-9A-Fa-f]{6})').exec(flow)[1];
+  const pop = (sel) => new RegExp(sel + ' \\.lk-popwrap--branch, [^{]*\\{ --gk-pop-card: (#[0-9A-Fa-f]{6}); \\}').exec(stage)[1];
+  assert.ok(ratio(hex(pop('\\.look--stardust')), hex(ink(''))) >= 4.5, '星尘·黑');
+  assert.ok(ratio(hex(pop('\\.look--stardust\\.look-palette--white')), hex(ink('white'))) >= 4.5, '星尘·白');
+  assert.ok(ratio(hex(pop('\\.look--stardust\\.look-palette--xmas')), hex(ink('xmas'))) >= 4.5, '星尘·圣诞');
+});
+
+test('R6 BUG-8:判错推卡不跟动效走 —— 减弱动态时 nudge 也把卡底推进可见范围;回复晚到再看一次', () => {
+  const def = load(KIT + 'play-stage/index.js');
+  let reveals = 0;
+  const c = inst(def, { show: true, reducedMotion: true, card: true });
+  c._revealSoon = () => { reveals += 1; };
+  c.nudge();
+  assert.equal(reveals, 1, '减弱动态也推');
+  const plain = inst(def, { show: true, reducedMotion: true, card: false, cardInline: false });
+  plain._revealSoon = () => { reveals += 1; };
+  plain.nudge();
+  assert.equal(reveals, 1, '不是内嵌卡不推');
+  assert.match(read(KIT + 'play-stage/index.js'), /this\._revealT3 = setTimeout\(\(\) => \{ this\._revealT3 = null; this\._reveal\(\); \}, 1100\);/);
+  assert.match(read(KIT + 'play-stage/index.js'), /clearTimeout\(this\._revealT3\); this\._clearReceipt\(true\);/);
+});
+
+test('R6 BUG-10:分类牌堆按两行字留位,一行 / 两行的卡换着来分类箱不跳', () => {
+  const css = read(KIT + 'playkit-classify/index.wxss');
+  assert.match(css, /\.cf__stack \{ font-size: var\(--cy-type-section-title\); min-height: calc\(62rpx \+ 2\.8em\); \}/);
+  assert.match(css, /\.cf__card-t \{ line-height: 1\.4; \}/);
+  assert.match(css, /\.cf__card \{[^}]*padding: 31rpx 42rpx;/, '留位里的 62rpx 就是卡的上下内距');
+});
+
+test('R6 BUG-11:冷却走完、判错句还在时冷却条留空位(看不见),「清空重填」与「要个提示」不往上跳;没配冷却不留', () => {
+  assert.match(read('pages/playkit/style/play-surface.wxss'), /\.pk-cd\.is-idle \{ visibility: hidden; \}/);
+  assert.match(read(KIT + 'playkit-hangman/index.wxml'), /class="pk-cd \{\{cooldownLeft > 0 \? '' : 'is-idle'\}\}" wx:if="\{\{!solved && \(cooldownLeft > 0 \|\| errOn && mistakeCooldownSec > 0\)\}\}"/);
+  for (const k of ['sort', 'match', 'classify']) {
+    assert.match(read(KIT + 'playkit-' + k + '/index.wxml'), /class="pk-cd \{\{cooldownLeft > 0 \? '' : 'is-idle'\}\}" wx:if="\{\{cooldownLeft > 0 \|\| verdict === 'no' && mistakeCooldownSec > 0\}\}"/, k);
+  }
+});
+
+/* ===== 1219 R6 补二(z21) ===== */
+test('R6 BUG-18:字符池画过就钉住顺序 —— 洗牌种子(带题目)晚一拍变了,点第 k 个仍是屏上那个字,不重洗', () => {
+  const LP = require('../../pages/playkit/utils/letter-pool.js');
+  const chars = ['官', '吏', '调', '匠', '提', '甲', '窑', '司'];
+  const a = LP.poolChars(chars, { shuffle: true, seed: 's:n:' });
+  const b = LP.poolChars(chars, { shuffle: true, seed: 's:n:城砖侧面层层刻着名字' });
+  assert.notDeepEqual(a, b, '前提:题目一到种子就换了顺序');
+  assert.equal(LP.keepOrder(a, b), a, '同一组字沿用画出来的那版');
+  assert.deepEqual(LP.keepOrder(a, chars.slice(0, 7)), chars.slice(0, 7), '字变了(提示去掉干扰字)用新的');
+  // 按画出来的顺序填:点第 7 个(屏上的「司」)填进去的就是「司」
+  const slots = LP.blankSlots(2);
+  const k = a.indexOf('司');
+  const res = LP.fill(LP.empty(), slots, a, k, null);
+  assert.equal(res.state.picks[0], '司');
+  const qa = read(KIT + 'playkit-qa/index.js');
+  assert.match(qa, /this\._qaPoolShown = letterPool\.keepOrder\(this\._qaPoolShown, letterPool\.poolChars\(spec\.chars, spec\.opts\)\);\n      const v = letterPool\.view\(state, spec\.slots, this\._qaPoolShown, null\);/);
+  assert.match(qa, /letterPool\.fill\(this\._qaPool \|\| letterPool\.empty\(\), spec\.slots, shown \|\| spec\.chars, Number\(e\.currentTarget\.dataset\.k\), shown \? null : spec\.opts\)/);
+  const hm = read(KIT + 'playkit-hangman/index.js');
+  assert.match(hm, /this\._poolShown = letterPool\.keepOrder\(this\._poolShown,/);
+  assert.match(hm, /shown \|\| toList\(this\.data\.pool\), k, shown \? null : this\._poolOpts\(\)\)/);
+});
+
+test('R6 BUG-16 / 15:拍照审核「不拍照，继续」不再弹压在相机上的确认框(安卓点不动);整屏取景常驻这条链接;有太暗快检', () => {
+  const def = load(KIT + 'playkit-photocheck/index.js');
+  const events = [];
+  const c = inst(def, { allowSkip: true, busy: false, judging: false, passed: false });
+  c.triggerEvent = (n) => events.push(n);
+  c.onTextConfirm();
+  assert.deepEqual(events, ['textconfirm'], '点了就走,不经确认框');
+  const js = read(KIT + 'playkit-photocheck/index.js');
+  assert.doesNotMatch(js, /cyModal|再试试拍照/);
+  assert.match(js, /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
+  assert.match(js, /if \(dark\) \{ this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
+  const wxml = read(KIT + 'playkit-photocheck/index.wxml');
+  assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| recordOnly && skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
+  assert.match(wxml, />太暗了，再拍一张</);
+  // 识物卡与拍照审核同一道快检
+  assert.match(read(KIT + 'playkit-objectcard/index.js'), /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
+  const DF = require('../../pages/playkit/utils/dark-frame.js');
+  const px = (n, f) => { const d = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { const v = f(i); d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; } return d; };
+  assert.equal(DF.isDarkFrame(DF.frameStats(px(1024, () => 3))), true);
+  assert.equal(DF.isDarkFrame(DF.frameStats(px(1024, (i) => (i % 7) * 30 + 20))), false);
+});
+
+test('R6 留言:交上去回 400「这一句已经留下了」(重玩 / 第二张票)—— 页面回读,done 到了摆通过,说是上次那句', () => {
+  const def = load(KIT + 'playkit-note/index.js');
+  const c = inst(def, { show: true, done: false, mine: '', draftKey: '' });
+  const obs = def.observers['show, done, mine, maxLength'];
+  c.data.text = '我来过'; c.triggerEvent = () => {};
+  c.onSubmit();
+  def.observers.failureSeq.call(c, 1);
+  c.data.done = true; c.data.mine = '上次那句';
+  obs.call(c, true, true, '上次那句', 60);
+  assert.deepEqual([c.data.gres.ok, c.data.gres.t], [true, '这一句你上次已经留下了']);
+  assert.equal(c.data.text, '上次那句');
+  // 正常留下:默认那句
+  const d = inst(def, { show: true, done: false, mine: '', draftKey: '' });
+  d.triggerEvent = () => {}; d.data.text = '一句'; d.onSubmit();
+  obs.call(d, true, true, '一句', 60);
+  assert.equal(d.data.gres.t, '留在了这里，下一个人会看到');
+  const page = read('pages/play/index.js');
+  assert.match(page, /\|\| \(action === 'SUBMIT_NOTE' && kit\.type === 'note' && !kit\.done\);/);
+  assert.match(page, /if \(action === 'SUBMIT_NOTE' && game && !game\.data\.unknown && typeof game\.refreshState === 'function'\) game\.refreshState\(\);/);
+  assert.match(read(KIT + 'playkit/index.wxml'), /draft-key="\{\{kit\.draftKey\}\}" failure-seq="\{\{kit\.failureSeq\}\}"/);
+});

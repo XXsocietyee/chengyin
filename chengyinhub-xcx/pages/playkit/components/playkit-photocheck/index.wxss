@@ -165,3 +165,12 @@
 .pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries { color: #fff; text-align: center; } /* ds-ok 同上 */
 .pc:not(.pc--inline).pc--card .pc__pop { display: none; }
 .pc:not(.pc--inline).pc--card .pc__box { top: auto; height: 62vh; box-sizing: border-box; padding: 48rpx 56rpx 64rpx; border-radius: 72rpx; background: #101012; justify-content: flex-end; } /* ds-ok 藏品卡结果落在同一张深色卡里 */
+
+/* 1219 R6 BUG-15:整屏取景的「不拍照，继续」常驻在快门栏上方(同识物卡 .oc__skip);太暗那一句(同 .oc__dark)在它上面 */
+.pc__skip { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx); z-index: 5;
+  min-height: 88rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; white-space: nowrap;
+  font-size: var(--cy-type-body); font-weight: 600; color: rgba(255, 255, 255, .88); text-decoration: underline; text-underline-offset: 8rpx; } /* ds-ok 同 .oc__skip 白 .88 */
+.pc__dark { position: absolute; left: 20rpx; right: 20rpx; bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 24rpx); z-index: 5; padding: 0 56rpx;
+  text-align: center; font-size: var(--cy-type-body); font-weight: 600; line-height: 1.4; color: #f5b95f; text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, .6); } /* ds-ok 同 .oc__dark 提醒黄 */
+.pc__dark--up { bottom: calc(20rpx + env(safe-area-inset-bottom) + 44rpx + 162rpx + 8rpx + 88rpx + 8rpx); }
+.pc__dark.pc__dark--in { position: static; margin-top: 16rpx; padding: 0; text-shadow: none; } /* 内嵌在故事流里:顺排在卡底 */

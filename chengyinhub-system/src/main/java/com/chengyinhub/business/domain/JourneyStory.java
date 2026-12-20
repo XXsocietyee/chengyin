@@ -542,9 +542,14 @@ public class JourneyStory {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Badge {
+        /** 作者给这一枚结局徽章起的 id(如 badge_decoy);老数据没有 = null。 */
+        private String id;
         private JsonNode when;
         private String title;
         private Boolean fallback;
+
+        public String getId() { return id; }
+        public void setId(String id) { this.id = id; }
 
         public JsonNode getWhen() { return when; }
         public void setWhen(JsonNode when) { this.when = when; }

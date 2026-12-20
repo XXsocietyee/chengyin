@@ -69,6 +69,8 @@ function compassView(loc, nextNode, heading) {
 /** 章间骑行挂上的页面。正文已经在屏上时 _maybeLeg 不再补播。 */
 let rideHost = null
 function attachRide(page) { rideHost = page || null }
+/** routes16 perf 第六轮:页面卸载时放掉(原来一直挂到下一个游玩页,整页数据跟着留在内存里) */
+function detachRide(page) { if (rideHost === page) rideHost = null }
 function notifyRide() {
   if (rideHost && typeof rideHost._maybeLeg === 'function') {
     try { rideHost._maybeLeg(true) } catch (e) { /* 骑行层没接上时,章列照常 */ }
@@ -389,5 +391,5 @@ function methods() {
 
 module.exports = {
   data, methods, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, WALK_M_PER_MIN,
+  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, detachRide, notifyRide, WALK_M_PER_MIN,
 }

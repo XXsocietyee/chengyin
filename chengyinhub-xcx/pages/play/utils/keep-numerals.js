@@ -2,8 +2,11 @@
 const RUN = /[〇零一二三四五六七八九十百千万亿两]{2,}/g;
 const WJ = '⁠';
 
+/* 1219 R6:只连 2–8 个字的一串(年份、金额、门牌够用)。更长的一串连起来整串不能断,窄卡大字号会顶出卡边。
+   U+2060 只影响断行:不进比较、不发服务端,反馈字不可选中所以也复制不出去 */
+const MAX_JOIN = 8;
 function keepNumerals(text) {
-  return String(text == null ? '' : text).replace(RUN, (m) => m.split('').join(WJ));
+  return String(text == null ? '' : text).replace(RUN, (m) => (m.length > MAX_JOIN ? m : m.split('').join(WJ)));
 }
 
 /* 判定 / 反馈 / 结果文字:句间连着的多个空格并成一个,再保护汉字数字不断行 */

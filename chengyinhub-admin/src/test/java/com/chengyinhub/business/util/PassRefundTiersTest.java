@@ -131,4 +131,21 @@ class PassRefundTiersTest {
                 RefundPolicyCode.START_24H_100_50_0, START, before(H));
         assertTrue(v.partial());
     }
+
+    /** routes16 B7:结算页的自玩规则句与下单快照/退款判定同一口径;算不出履约窗时如实说不支持自助退。 */
+    @Test
+    void selfPlayPassRuleTextFollowsTheSnapshotClock() {
+        RefundPolicy.Snapshot s = new RefundPolicy.Snapshot(RefundPolicyCode.START_24H_100_50_0,
+                RefundPolicyCode.CURRENT_VERSION, START);
+        assertEquals(RefundPolicy.SELF_PLAY_PASS_REFUND_RULE_TEXT, RefundPolicy.selfPlayPassRuleText(s, before(30 * H)));
+        assertEquals(RefundPolicy.SELF_PLAY_PASS_REFUND_RULE_TEXT, RefundPolicy.selfPlayPassRuleText(s, before(2 * H)));
+        assertEquals(RefundPolicy.SELF_PLAY_PASS_STARTED_RULE_TEXT,
+                RefundPolicy.selfPlayPassRuleText(s, new Date(START.getTime() + H)));
+        assertEquals(RefundPolicy.SELF_PLAY_PASS_MANUAL_RULE_TEXT, RefundPolicy.selfPlayPassRuleText(null, START));
+        // 主题只配了结束日(开始日空)⇒ 下单不打快照 ⇒ 退款时转人工:报价说的就是这一档
+        CmsTopic openStart = new CmsTopic();
+        openStart.setEndDate(END);
+        assertNull(RefundPolicy.snapshotSelfPlayPass(openStart));
+        assertTrue(RefundPolicy.evaluateTopicFulfillmentWindow(2, 0, openStart, null, START).manualReview);
+    }
 }

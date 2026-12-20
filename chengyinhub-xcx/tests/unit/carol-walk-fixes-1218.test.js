@@ -52,7 +52,7 @@ test('终点站拍完不再说「下一站」;上海纪念卡写新路线', () =
 test('业主 B / D / E:一个人走写「你」;收尾页「再玩一次」走通用重玩;罗盘距离垫胶囊', () => {
   const xp = read('pages/play/utils/xmas-play.js');
   assert.match(xp, /model\.who = d\.lead && d\.lead\.exists \? '你们' : '你';/);
-  assert.match(read('pages/play/utils/xmas-end.js'), /'这一晚，' \+ \(i\.who \|\| '你'\) \+ '走过 '/);
+  assert.match(read('pages/playkit/utils/xmas-end.js'), /'这一晚，' \+ \(i\.who \|\| '你'\) \+ '走过 '/);
   assert.match(xp, /onCarolReplay\(\) \{[\s\S]*?replayAllowed: true[\s\S]*?this\.replayThemeSession\(\)/);
   assert.match(read('pages/playkit/components/carol-end/index.wxml'), /wx:if="\{\{info\.replay\}\}"[^>]*bindtap="replay"[^>]*>再玩一次<\/view>/);
   assert.match(read('pages/play/index.wxml'), /bind:replay="onCarolReplay" id="xmasFinale"/);

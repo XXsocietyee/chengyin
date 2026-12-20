@@ -723,13 +723,16 @@ class AdvancedGameRuntimeServiceImplTest {
     void noteLeftInAnEarlierRunIsAdoptedOnSubmit() throws Exception {
         com.chengyinhub.business.mapper.PlayNoteMapper notes = noteMapper();
         when(notes.insert(any())).thenThrow(new DuplicateKeyException("uk_member_node"));
+        when(notes.replaceOwnNote(any())).thenReturn(1);
         when(notes.selectRecentByNode(eq(NODE_ID), anyInt())).thenReturn(List.of(ownNote()));
         com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
         com.fasterxml.jackson.databind.node.ObjectNode state = json.createObjectNode();
         ReflectionTestUtils.invokeMethod(service, "submitNote", json.readTree(NOTE_ONLY), state, Map.of("text", "换一句"),
                 runningSession(NOTE_ONLY, "{}"), MEMBER_ID);
         assertTrue(state.path("note").path("done").asBoolean());
-        assertEquals("一路平安", state.path("note").path("text").asText(), "记的是本人原来那句");
+        // 2026-12-19 更正:上一局留过的人这一局再留,新的一句覆盖本人那一行(一人一站一行),不再卡住也不丢这一句
+        assertEquals("换一句", state.path("note").path("text").asText(), "记的是这一局的新一句");
+        verify(notes).replaceOwnNote(any());
     }
 
     /** 已卡住的旧局:到站收尾时发现本人已留过,直接按已留下收尾并写回状态。 */
@@ -1508,6 +1511,23 @@ class AdvancedGameRuntimeServiceImplTest {
         assertEquals(6.0, ((Number) after.get("guess")).doubleValue());
         assertEquals(5.4, ((Number) after.get("answer")).doubleValue());
         assertEquals("约 5.4 米。", after.get("reveal"));
+    }
+
+    /* routes16(爷爷的画 st7 tpl 9914047):错估还能接着猜时,作者写的 fail.reply 随猜数字视图下发(lastFeedback)。 */
+    @Test
+    void estimateWrongGuessWithTriesLeftShowsTheAuthoredFailReplyInTheView() {
+        String config = "{\"schemaVersion\":1,\"estimate\":{\"enabled\":true,\"title\":\"画里一共几扇窗？\","
+                + "\"min\":1,\"max\":50,\"answer\":12,\"tolerance\":0,\"xp\":10,\"maxTries\":3},"
+                + "\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对了\"},\"fail\":{\"reply\":\"再数数阁楼那一排\"}}}";
+        GameRuntimeSession session = runningSession(config, "{}");
+        when(sessionMapper.selectAccessibleById(51L, MEMBER_ID)).thenReturn(session);
+        when(sessionMapper.updateStateCas(any())).thenReturn(1);
+        when(attemptMapper.selectByIdempotencyKey(any())).thenReturn(null);
+        Map<String, Object> wrong = playKit(service.act(MEMBER_ID, 51L, 0, "est-fb-wrong", "SUBMIT_ESTIMATE",
+                Collections.singletonMap("value", 40)), "estimate");
+        assertEquals("再数数阁楼那一排", wrong.get("lastFeedback"));
+        assertEquals(Boolean.FALSE, wrong.get("submitted"));
+        assertFalse(wrong.containsKey("answer"), "没收摊不给真值");
     }
 
     @Test

@@ -91,7 +91,7 @@ test('_syncStatusBar:页面状态 → 一次微信调用;颜色没变不重复�
   assert.equal((js.match(/setNavigationBarColor/g) || []).length, 0, 'index.js 不再自己改状态栏')
   assert.equal((look.match(/wx\.setNavigationBarColor\(/g) || []).length, 1, '只有 _syncStatusBar 一处调用')
   assert.ok((js.match(/this\._syncStatusBar\(\)/g) || []).length >= 12, '开场页 / 初始状态 / 开机 / 放行 / 相册 / 结局 / 完成页开关都挂了')
-  assert.match(js, /legacy: !!this\._look\.legacy \} : null \}, flip\) \}, \(\) => this\._gateStatusBar\(\)\);/, '章节门挂上就同步')
+  assert.match(js, /look: this\._gateLook\(\) \}, flip\) \}, \(\) => this\._gateStatusBar\(\)\);/, '章节门挂上就同步')
 })
 
 test('开场页:封面满亮度、渐变只在下方文字块后面、不放「城瘾 · 玩法」小标、副标题取墨色', () => {

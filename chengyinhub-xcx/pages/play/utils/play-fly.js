@@ -10,6 +10,8 @@ const FV = require('./fly-video.js');   // 开场飞越视频(原型预渲染,ow
 const protoWorld = require('./proto-world.js');
 const LC = require('./look-colors.js');
 const flowWalk = require('./flow-walk.js');
+const chapterFlip = require('./chapter-flip-data.js');
+const storyResume = require('./story-resume.js');
 
 const OSS_MAPS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/maps/';
 const CN = '一二三四五六七八九十';
@@ -88,7 +90,7 @@ function methods() {
       flowWalk.attachRide(this);
       const id = String(this.data.topicId || '');
       if (!id || this._flyFor === id) return;
-      this._flyFor = id; this._flyLayout = null; this._flyImg = '';
+      this._flyFor = id; this._flyLayout = null; this._flyImg = ''; this._flyLocal = '';
       const base = this._flyBase || OSS_MAPS;
       const ready = () => { if (typeof this._maybeLeg === 'function') this._maybeLeg(); };
       // 预览(截图脚本)直接递来本地的同一份清单:开发者工具校验域名时 wx.request 到不了 127.0.0.1,不再退到现算布局
@@ -114,7 +116,8 @@ function methods() {
               }
               this._flyLayout = L; const raw = L.img ? base + L.img[this._flyKind()] : ''; const cap = (u, f) => (G && G.capped ? G.capped(u, L, OSS_MAPS, f) : u); this._flyImg = cap(raw);
               // code-perf P0-3:预取底图(与 <image> 同一地址);第三轮:贴图封顶(fly-geo.js capped)
-              if (this._flyImg && wx.getImageInfo) wx.getImageInfo({ src: this._flyImg, fail() {} });
+              const want = this._flyImg;   // 第六轮:开飞直接用预取下来的本地文件(<image> 不再重下一遍,黑屏 1.5–2s 的主因)
+              if (want && wx.getImageInfo) wx.getImageInfo({ src: want, success: (r) => { if (this._flyImg === want && r && r.path) this._flyLocal = r.path; }, fail() {} });
               this._flyFlat = cap(L.img && L.img.flat ? base + L.img.flat[this._flyKind()] : raw, true);   // 平面图;没有就用 3D 底图缩到 1024
               this._flyPatchKm(); ready();
             };
@@ -130,6 +133,13 @@ function methods() {
       if (!km || !si || !si.brief || !Array.isArray(si.stats)) return;
       const i = si.stats.findIndex((s) => s.k === '公里');
       if (i >= 0 && si.stats[i].v !== String(km)) this.setData({ ['storyIntro.stats[' + i + '].v']: String(km) });
+    },
+    /** routes16 perf 第六轮(卸载):画布缩到 0、图解掉,放掉模块里挂着的本页 —— 原生内存不用等 GC */
+    _flyFree() {
+      flowWalk.detachRide(this);
+      const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
+      const r = this._flatImgObj; if (r) { try { r.img.src = ''; } catch (e) { /* 已释放 */ } z(r.cv); }
+      z(this._routeCv); this._flatImgObj = null; this._routeCv = null;
     },
     /** 原型 kindForLook:浅色外观用浅底图 */
     _flyKind() { const c = LC.colorsFor(this._look); return LC.luminance(c.bg) > LC.luminance(c.ink) ? 'light' : 'dark'; },
@@ -178,7 +188,7 @@ function methods() {
       const story = look.story || {};
       const c = LC.colorsFor(look);
       this._flyDone = done;
-      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+      this.setData({ routeFly: { show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         // code-perf P0-3:清单声明了片子才请求
         video: (L.video && FV.clip(this._flyVideoBase, this.data.topicId, look)) || {},   // 没有片子给 {}(属性是 Object,给 null 会报类型告警)
@@ -188,7 +198,7 @@ function methods() {
     /** first = 1:stopPts[0] 就是第 1 站 */
     _flyLayoutFor(L) {
       const n = (this.data.nodes || []).length;
-      return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0 });
+      return Object.assign({}, L, { first: n && L.stopPts && L.stopPts.length === n ? 1 : 0, remote: this._flyImg || '' });
     },
     onRouteFlyGo() {
       const done = this._flyDone; this._flyDone = null;
@@ -245,11 +255,41 @@ function methods() {
       if (this._legOrd == null || ord !== this._legOrd + 1 || ord < 1) return false;
       const L = this._layoutNow();
       if (!L) return false;
-      if (this._legStart(L) !== true) return false;
+      // routes16 五轮:上一章完成屏先放,点了再起章间骑行(原来是骑行 → 路线卡 → 章门里才出「第 N 章完成」)
+      const go = () => this._legStart(L) === true;
+      if (!this._chapterEndFirst(() => { if (!go()) this._revealChapterAfterLeg(); }) && !go()) return false;
       this._legHold = true;
       this._legReveal = () => this._revealChapterAfterLeg();
       return true;
     },
+    /** routes16 五轮(真机:ch2→ch3 先出地图 + 开始第三章卡、再出「第 2 章完成」;ch1→ch2 完成屏整个没出):
+     *  换进新的一章时,先单独放上一章的「第 N 章完成」,点了再 then()(章间骑行 / 章节门)。章门被跳过(已看过 / 本章已开局)时也照放。
+     *  每章只放一次,记进本局存档(ends),重进不重播、不卡在一屏没有提示的完成页上;本章已经有完成的站(老存档)不补放。返回 true = 已放,then 在点过之后调 */
+    _chapterEndFirst(then) {
+      const ch = this.data.chapter || {}, key = String(ch.id), scope = this._runSessionScope(), ends = storyResume.read(scope).ends || [], seen = this._endsShown = this._endsShown || {};
+      if (!ch.id || ch.opening || ch.ending || this.data.isPreview || this.data.isMock || seen[key] || ends.indexOf(key) >= 0) return false;
+      seen[key] = 1;
+      storyResume.patch(scope, { ends: ends.concat(key) });
+      const flip = !(this.data.nodes || []).some((n) => n.done && String(n.chapterId) === key) && chapterFlip.buildGateFlip({ cards: (this.data.chapterCards || []).filter((c) => c && !c.opening), chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, elapsed: this._gateElapsed() });
+      if (!flip || !flip.endInfo) return false;
+      this._chapterEndThen = then;
+      this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
+      return true;
+    },
+    /** routes16 五轮 BUG-5(纪念卡总是「0 一次答对」):玩法站经 arrive 收尾,服务端不给 puzzleScore,原来的 _right 只数老答题页、只在内存。
+     *  玩法过关那一下(onAdvancedReady):一次就过(attempts ≤ 1、没有判错重来、没用提示)记进本局存档 firsts,重进还在 */
+    _noteFirstTry(node) {
+      const k = this._kit() || {};
+      if (Number(k.attempts) > 1 || k.failureSeq > 0 || (node.usedHints || []).length) return;
+      const scope = this._runSessionScope(), f = storyResume.read(scope).firsts || [], id = String(node.nodeId);
+      if (f.indexOf(id) < 0) storyResume.patch(scope, { firsts: f.concat(id) });
+    },
+    /** 一次答对 = 玩法站一次过关(firsts)∪ 服务端满分站(老答题页 SOLVED 无提示 = 100) */
+    _firstTryCount() {
+      const f = storyResume.read(this._runSessionScope()).firsts || [];
+      return (this.data.nodes || []).filter((n) => n.puzzleScore >= 100 || f.indexOf(String(n.nodeId)) >= 0).length;
+    },
+    _gateLook() { return this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null; },
     /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
     _revealChapterAfterLeg() {
       // 2026-12-10 业主:路线卡 → 章门也是一次换屏,走外观转场(盖住路段骑行 → 起章门 → 揭开)
@@ -311,7 +351,7 @@ function methods() {
       const c = LC.colorsFor(look);
       const story = look.story || {};
       this.setData({ routeFly: {
-        show: true, layout: this._flyLayoutFor(L), img: this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
+        show: true, layout: this._flyLayoutFor(L), img: this._flyLocal || this._flyImg || '', kind: this._flyKind(), glow: c.a || '#5AB8FF', /* ds-ok 原型 vmColor 兜底 */
         me: (story.guide || '我').slice(0, 1), noClouds: look.intro === 'OFF', look: String(look.style || 'STARDUST').toLowerCase(), pal: String(look.palette || 'DEFAULT').toLowerCase(),
         card: {
           leg: true, a, b, meters, minutes, etaName: name.slice(0, 10), head: (this.data.topicName || '') + ' · 第' + cn + '章',   /* 原型 vmLeg .tophd__t */

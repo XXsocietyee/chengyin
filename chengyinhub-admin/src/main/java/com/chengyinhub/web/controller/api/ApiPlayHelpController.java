@@ -6,6 +6,7 @@ import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
 import com.chengyinhub.common.core.text.Convert;
 import com.chengyinhub.common.enums.LimitType;
+import com.chengyinhub.common.utils.StringUtils;
 import com.chengyinhub.web.service.play.PlayHelpApplication;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -180,6 +181,14 @@ public class ApiPlayHelpController extends BaseController {
         }
         if (refused instanceof IllegalArgumentException || refused instanceof IllegalStateException) {
             return AjaxResult.error(400, refused.getMessage());
+        }
+        // 完成链 / 路线推进的业务拒绝(ServiceException)本身就是给玩家看的话,照原文回,
+        // 不再吞成「帮助规则暂不可用」——那样客户端只能一直显示「结果待确认」。
+        if (refused instanceof com.chengyinhub.common.exception.ServiceException business
+                && StringUtils.isNotBlank(business.getMessage())) {
+            logger.warn("Play help {} refused run={} node={}: {}", operation, runId, nodeId, business.getMessage());
+            Integer code = business.getCode();
+            return AjaxResult.error(code == null || code < 400 ? 409 : code, business.getMessage());
         }
         logger.error("Play help {} failed run={} node={}", operation, runId, nodeId, refused);
         return error("帮助规则暂不可用，请稍后重试");

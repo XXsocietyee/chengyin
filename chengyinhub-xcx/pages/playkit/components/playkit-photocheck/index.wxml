@@ -84,6 +84,10 @@
             aria-role="button" aria-label="继续" hover-class="pc--press" hover-stay-time="80">继续</view>
     </view>
 
+    <!-- 1219 R6 BUG-15:照识物卡,「不拍照，继续」在快门栏上方常驻一条链接(以前藏在 ⋯ 里);太暗那一句再往上一行 -->
+    <view class="pc__skip" wx:if="{{!inline && (allowSkip || recordOnly && skipOffer) && !passed && !judging}}" bindtap="onTextConfirm"
+          aria-role="button" aria-label="不拍照，继续" hover-class="pc--press" hover-stay-time="80">不拍照，继续</view>
+    <view class="pc__dark {{!inline && (allowSkip || recordOnly && skipOffer) ? 'pc__dark--up' : ''}} {{inline ? 'pc__dark--in' : ''}}" wx:if="{{darkNote && !pendingPath && !passed && !judging}}" aria-role="status">太暗了，再拍一张</view>
     <!-- 业主 12-11(参考 IMG_1907):整屏取景 = 下方一张大圆角实景卡,三颗钮压在卡底:左 ‹ 返回(拍下后换 重拍)· 中快门(拍下后换 提交)· 右 ⋯(从相册选 / 跳过拍照) -->
     <view class="pc__fbar" wx:if="{{!inline && !passed}}">
       <view class="pc__round {{judging || sending ? 'g-btn--disabled' : ''}}" wx:if="{{pendingPath || sending || (judging && sentPath)}}" bindtap="onRetake"

@@ -158,6 +158,25 @@ public final class RefundPolicy {
         }
     }
 
+    /** 自玩通行证三档规则句(报价/结算页):钟 = 主题履约窗开始。 */
+    public static final String SELF_PLAY_PASS_REFUND_RULE_TEXT = "开始前 24 小时以上全额退；24 小时内退 50%；开始后不退";
+    /** 主题已开始(三档的钟已过):此刻买就是不可退。 */
+    public static final String SELF_PLAY_PASS_STARTED_RULE_TEXT = "主题已开始，购买后不可退";
+    /** 主题履约窗算不出(下单不打快照,退款时走「履约窗缺失,转人工」):不自动退,如实说。 */
+    public static final String SELF_PLAY_PASS_MANUAL_RULE_TEXT = "购买后不支持自助退款，如有问题请联系客服";
+
+    /**
+     * routes16 B7:自玩通行证报价侧的退款规则句,与下单冻结的 {@link #snapshotSelfPlayPass} 和退款时的
+     * {@link #evaluateTopicFulfillmentWindow} 同一口径。{@code snapshot} 为 null = 履约窗算不出(转人工那一档)。
+     */
+    public static String selfPlayPassRuleText(Snapshot snapshot, Date now) {
+        if (snapshot == null || snapshot.deadline == null) {
+            return SELF_PLAY_PASS_MANUAL_RULE_TEXT;
+        }
+        java.math.BigDecimal ratio = sessionRefundRatioAt(snapshot.deadline, now);
+        return ratio != null && ratio.signum() == 0 ? SELF_PLAY_PASS_STARTED_RULE_TEXT : SELF_PLAY_PASS_REFUND_RULE_TEXT;
+    }
+
     /** 本单是否按通行证三档卖出(下单快照码 + 锚点都在)。 */
     public static boolean isTieredPassSnapshot(String policyCode, Date snapshotAnchor) {
         return snapshotAnchor != null && RefundPolicyCode.START_24H_100_50_0.equals(policyCode);

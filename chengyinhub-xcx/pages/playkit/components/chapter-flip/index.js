@@ -74,6 +74,7 @@ Component({
     autoGo: { type: Boolean, value: false },       // 1.06 圣诞颂歌第一章:开场屏放完自己进正文,不等点
     faces: { type: null, value: [] },              // [{ cover, style:'riso'|'engrave'|'gold', label, photos:[] }],三面
     endInfo: { type: Object, value: null },         // 上一章完成:{ number:'01', kicker, title, stats:[{v,k}] }
+    endOnly: { type: Boolean, value: false },      // routes16 五轮:只放「上一章完成」;点了交回页面(先放章间路线卡,再放下一章开场)
     info: { type: Object, value: {} },              // 这一章 / 通关:{ kicker, title, desc, stats:[{v,k}] }
     reducedMotion: { type: Boolean, value: false },
     look: { type: Object, value: null },            // l-icons:{ style, palette, legacy },圆点章节号 / 章节印的颜色
@@ -112,7 +113,7 @@ Component({
         else this._paint(Date.now());
       });
     },
-    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); },
+    detached() { this._gone = true; this._clear(); this._tiltStop(); (this._ambTimers || []).forEach(clearTimeout); this._free(); },
   },
   methods: {
     noop() {},
@@ -124,6 +125,16 @@ Component({
       this._raf = 0;
       clearTimeout(this._slowT); this._slowT = 0;
     },
+    /** routes16 perf 第六轮:卸载时把画布缩到 0、图解掉、数组放掉 —— 原来只清定时器,整屏画布 / 每章封面原图 / 离屏卡面要等 GC 才还(原生内存一直涨) */
+    _free() {
+      const z = (c) => { try { if (c && c.width) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
+      const un = (im) => { try { if (im) im.src = ''; } catch (e) { /* 已释放 */ } };
+      z(this._cv); (this._art || []).forEach((a) => z(a && a.canvas));
+      (this._covers || []).forEach(un); un(this._logo);
+      (this._sprites || []).forEach((list) => (list || []).forEach((sp) => un(sp && sp.img)));
+      this._cv = null; this._ctx = null; this._logo = null;
+      this._art = []; this._covers = []; this._sprites = []; this._stars = []; this._tiles = []; this._dust = null; this._fine = [];   /* 尘场同 _initWorld:收掉是 null,[] 是真值会被门模式拿去画 */
+    },
     _at(fn, ms) { (this._timers = this._timers || []).push(setTimeout(() => { if (!this._gone) fn(); }, this.data.reducedMotion ? 0 : ms)); },
 
     // ---------- 世界状态 ----------
@@ -133,7 +144,7 @@ Component({
       this._tiles = []; this._sparks = []; this._shards = []; this._waves = []; this._confetti = [];
       this._rot = 0; this._turn = null; this._scene = { a: 0, k: 0.86, from: 0, t0: 0, show: false };
       this._shineT = 0; this._flash = 0; this._flare = 0; this._shakeT = 0; this._confettiUntil = 0;
-      this._art = []; this._sprites = []; this._dust = []; this._fine = []; this._covers = [];
+      this._art = []; this._sprites = []; this._dust = null; this._fine = []; this._covers = [];   /* 1219 R5:尘场没生成前是 null —— [] 是真值,门模式第一帧就拿它去画(undefined is not iterable) */
       this._dotShineT = 0;
     },
     _off(w, h) { return wx.createOffscreenCanvas({ type: '2d', width: w, height: h }); },
@@ -287,6 +298,7 @@ Component({
     onTap() {
       if (this.data.mode === 'finale') { this._skipFinale(); return; }
       if (this.data.mode !== 'gate') return;
+      if (this._stage === 'end' && this.data.endOnly) { this._continue(); return; }
       if (this._stage === 'end') { (this._timers || []).forEach(clearTimeout); this._timers = []; this._dissolve(); return; }
       if (this._stage === 'dissolve') return;
       if (this._stage === 'knit') { this._knitLeave(); return; }

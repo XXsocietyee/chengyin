@@ -28,7 +28,8 @@ function reaimWhenSettled(page, anchor, stillWanted) {
  * 块里的锚点 chapter-kit-<nodeId> 就是「让出顶栏与渐隐」的那条线(对准时它贴在故事流顶,卡顶正好落在顶栏下沿)。
  *   ① 按钮底(块底 − 下内边距)要落在「屏高 − 渐隐 − 8px」之上:不够就往下多滚 ——
  *   ② 但锚点最多滚到故事流顶:卡顶永远不进顶栏(lead 12-10 回归:纸本 D20 卡头被抬到罗盘 / 0/4 / 背包底下)。
- *   ③ 滚到顶了按钮还被压着:把卡中段(检定 .jc__fit.kit-fit-body / 问答 .qa__opts)压矮这一截、在里面滚,卡头与主按钮不动。
+ *   ③ 滚到顶了按钮还被压着:把卡中段(检定 .jc__fit.kit-fit-body)压矮这一截、在里面滚,卡头与主按钮不动。
+ *      问答选项不压(真机 1219 R6:三个选项只露两个,第三个藏在「确认」下面):让故事流滚,选项全露。
  *      页面在玩法组件宿主上给 --kit-fit-max + --kit-fit-ov:auto;没压时 visible,不裁发丝边。 */
 const LIFT_AFTER_MS = 450;          // scroll-into-view 带动画那一段走完
 const FADE_RPX = 135;               // ds-ok 与 index.wxss .chfull.is-proto .chfull__scroll 遮罩 calc(100% - 135rpx) 同值
@@ -68,7 +69,9 @@ function liftAction(page, anchor, t0) {
     .select('.chfull__scroll').fields({ node: true, size: true, scrollOffset: true, rect: true })
     .select('#kitblk-' + id).fields({ rect: true, computedStyle: ['paddingBottom'] })
     .select('#chapter-kit-' + id).boundingClientRect()
-    .select('#kitblk-' + id + ' >>> .kit-fit-body, #kitblk-' + id + ' >>> .qa__opts').boundingClientRect()   // 卡中段:检定 .jc__fit / 问答选项
+    // 卡中段:只压检定 .jc__fit。真机 1219 R6(抢稿 st9):问答选项压矮后第三个选项藏在「确认」下面的内滚里,看着像只有两个 ——
+    // 选项是玩家必须看全的东西,不压,故事流照常往下滚
+    .select('#kitblk-' + id + ' >>> .kit-fit-body').boundingClientRect()
     .exec((res) => {
       const box = res && res[0], blk = res && res[1], anc = res && res[2], body = res && res[3];
       if (!box || !blk || !box.node || typeof box.node.scrollTo !== 'function') return;

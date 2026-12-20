@@ -55,6 +55,25 @@ class ApiUmsMemberControllerInvitationSecurityTest {
         verify(invitationService, never()).bindInviter(any(), any());
     }
 
+    /** B33(theme-pass 1219):首页 ?inviter=abc 之类的坏 id 走真服务也只回同一句「邀请关系设置失败」,不抛、不碰库。 */
+    @Test
+    void malformedOrUnknownInviterIdsGetTheSameQuietRefusalThroughTheRealService() {
+        com.chengyinhub.business.mapper.MemberInvitationMapper mapper =
+                mock(com.chengyinhub.business.mapper.MemberInvitationMapper.class);
+        com.chengyinhub.business.service.impl.MemberInvitationServiceImpl real =
+                new com.chengyinhub.business.service.impl.MemberInvitationServiceImpl();
+        ReflectionTestUtils.setField(real, "memberInvitationMapper", mapper);
+        ReflectionTestUtils.setField(controller, "memberInvitationService", real);
+        ReflectionTestUtils.setField(controller, "playerWxacodeService", mock(IPlayerWxacodeService.class));
+
+        for (String junk : new String[] {"abc", "", "  ", "-1", "0", "99999999999999999999", "<script>", "1' OR 1=1", null}) {
+            AjaxResult result = controller.setInviter(junk);
+            assertEquals(500, result.get(AjaxResult.CODE_TAG), String.valueOf(junk));
+            assertEquals("邀请关系设置失败", result.get(AjaxResult.MSG_TAG), String.valueOf(junk));
+        }
+        verify(mapper, never()).bindInviterIfAbsent(any(), any(), any());
+    }
+
     @Test
     void selfInvitationFailsWithoutWriting() {
         when(invitationService.bindInviter(1001L, "1001")).thenReturn(false);

@@ -252,6 +252,13 @@ Component({
       clearTimeout(this._fbT1); clearTimeout(this._fbT2);
       if (this.data.fbFade || this.data.fbGone) this.setData({ fbFade: false, fbGone: false });
       if (passed || !(attempts > 0) || !feedback) return;
+      // 真机 1219 R6(洋楼怪谈 st2):判错那句排在卡底,一进来(重进已判错 / 冷却中)就压在屏底和右下圆钮下面;
+      // 只有当场判错的那一下(台面 ring)才推过 —— 判错句一出现就让台面把卡底推进可见范围
+      // 页面每回写一次 kit 这条都会再跑(同值也跑):同一句同一次只推一回,玩家往上翻故事时不被拽回来
+      const sig = attempts + '|' + feedback;
+      const stage = sig !== this._revealSig && this.selectComponent('#cy-play-stage');
+      this._revealSig = sig;
+      if (stage && typeof stage._revealSoon === 'function') stage._revealSoon();
       if (this.data.mode === 'type') return;   // 文字题判错那句不定时淡掉:留到下一次输入(真机 1219:淡掉后屏上什么都不剩)
       this._fbT1 = setTimeout(() => this.setData({ fbFade: true }), 2200);
       this._fbT2 = setTimeout(() => this.setData({ fbGone: true }), 2700);
@@ -552,7 +559,10 @@ Component({
       const spec = this._poolSpec();
       if (!spec) return;
       const state = this._qaPool || letterPool.empty();
-      const v = letterPool.view(state, spec.slots, spec.chars, spec.opts);
+      // 1219 R6 BUG-18:洗牌种子带题目,题目晚一拍到时点字按新种子算,第 k 个就不是屏上那个字(点下面一行填进上面那个)。
+      // 画过就钉住这一版顺序(字没变就不重洗),画和点都按它
+      this._qaPoolShown = letterPool.keepOrder(this._qaPoolShown, letterPool.poolChars(spec.chars, spec.opts));
+      const v = letterPool.view(state, spec.slots, this._qaPoolShown, null);
       const done = this.data.passed || this.data.finished;
       const next = done ? -1 : (v.cells.find((c) => !c.ch) || { i: -1 }).i;
       this.setData({
@@ -568,7 +578,8 @@ Component({
       if (!this.data.poolOn || this.data.passed || this.data.finished || this.data.submitted) return;
       const spec = this._poolSpec();
       if (!spec) return;
-      const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, spec.chars, Number(e.currentTarget.dataset.k), spec.opts);
+      const shown = this._qaPoolShown;
+      const res = letterPool.fill(this._qaPool || letterPool.empty(), spec.slots, shown || spec.chars, Number(e.currentTarget.dataset.k), shown ? null : spec.opts);
       if (res.slot < 0) return;
       this._qaPool = res.state;
       this.setData({ typeWrong: false });

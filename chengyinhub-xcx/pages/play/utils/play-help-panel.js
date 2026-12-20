@@ -112,7 +112,9 @@ function chargeLine(use) {
 function helpNodeId(state) {
   const advanced = state && state.advancedPlay;
   if (advanced && advanced.show && advanced.node && state.playKit && state.playKit.kit) return id(advanced.node.nodeId);
-  return id(state && state.game && state.game.nodeId);
+  // routes16 五轮(模拟器 9914501 st7 留言站):玩法开着但没有内嵌 playKit(弹层自己画)、也没有老任务页时,本站就是开着的这个玩法;
+  // 以前落到空串 → 不读阶梯、「跳过这一关」发 nodeId "" 被 400
+  return id(state && state.game && state.game.nodeId) || (advanced && advanced.show && advanced.node ? id(advanced.node.nodeId) : '');
 }
 
 function methods(send) {
@@ -177,8 +179,11 @@ function methods(send) {
       }).catch(() => false);
     },
     openHelpPanel() {
-      if (!this.data.helpPanel.enabled) return;
       const c = this._helpCapture();
+      // routes16 五轮:面板里装的是别的站(或空)的阶梯 → 先按本站重读,读到再开;本站没有阶梯就不开
+      if (!c.nodeId) return;
+      if (String(this.data.helpPanel.nodeId) !== c.nodeId) return this.loadHelpLadder().then((on) => { if (on) this.openHelpPanel(); });
+      if (!this.data.helpPanel.enabled) return;
       // 原型 hintPop:t = 这一站的站名(不是玩法标题)
       const stop = (this.data.nodes || []).find((n) => n && id(n.nodeId) === c.nodeId);
       this._helpSet({ show: true, notice: '', title: (stop && stop.name) || '' });
@@ -279,6 +284,7 @@ function methods(send) {
     },
     _helpUse(row, recovering) {
       const c = this._helpCapture();
+      if (!c.nodeId) return;
       const all = this._helpPendingAll();
       if (!all) { this._helpSet({ notice: '本机存储不可用，暂不提交' }); return; }
       const requestId = all[this._helpPendingKey(c, 'use', row.level)] || newRequestId();
@@ -344,6 +350,7 @@ function methods(send) {
     },
     _helpSkip() {
       const c = this._helpCapture();
+      if (!c.nodeId) return;   // 不发 nodeId 空串(服务端 400「参数有误」)
       const all = this._helpPendingAll();
       if (!all) { this._helpSet({ notice: '本机存储不可用，暂不提交' }); return; }
       const requestId = all[this._helpPendingKey(c, 'skip', 0)] || newRequestId();

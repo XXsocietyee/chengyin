@@ -19,7 +19,7 @@ test('K12 结局「继续」每个外观都是白药丸;本局档案眉标提亮
   const css = read('pages/play/play-stage.wxss')
   assert.match(css, /\.pv-ending--run \.pv-ending__go \{ background: #FFFFFF; color: #072B15; \}/)
   assert.doesNotMatch(css, /pv-ending__go \{ background: var\(--lk-ink/)
-  assert.match(css, /\.look--paper \.lk-popwrap--branch \.bp__b, \.look--survival \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: var\(--lk-pop\); \}/)
+  assert.match(css, /\.look--paper \.lk-popwrap--branch \.bp__b, \.look--survival \.lk-popwrap--branch \.bp__b \{ --gk-pop-card: var\(--gk-card\); /)   // 1219 R6 BUG-13:取玩法卡底,与玩法墨色成对
   assert.match(read('pages/play/index.wxss'), /\.life-arc__h\{ display:block; font-size:26rpx; letter-spacing:6rpx; color:rgba\(255,255,255,\.8\); \}/)
 })
 
@@ -182,4 +182,198 @@ test('F-R3-3 旅程手记:没有可读全文的「第 N 站 · 已抵达」行�
   assert.match(w, /aria-role="\{\{item\.shut \? 'text' : 'button'\}\}" aria-label="\{\{item\.shut \? item\.label :/)
   assert.match(w, /hover-class="\{\{item\.shut \? 'none' : 'cy-pressed'\}\}"/)
   assert.match(w, /<view class="darr jkv__go" wx:if="\{\{!item\.shut\}\}"><\/view>/)
+})
+
+// ---- 四轮(安卓返回键:站点卡 / 题里直接退回票夹)----
+
+test('F-R4 站点卡、弹层玩法、老任务页都有返回守卫:站点卡按返回 = 关卡,玩法里按返回 = 关回故事;整页「回到主题列表？」照旧给它们让位', () => {
+  const w = read('pages/play/index.wxml')
+  const guards = [...w.matchAll(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="(\w+)" \/>/g)].map((m) => ({ cond: m[1], back: m[2] }))
+  const by = (back) => guards.find((g) => g.back === back)
+  assert.ok(by('closeSheet'), '站点卡')
+  assert.equal(by('closeSheet').cond, 'sheet.show', '站点卡先挂;从卡上开的玩法守卫后挂、在最上层,收了玩法再落回卡')
+  assert.equal(by('onAdvancedClose').cond, "advancedPlay.show && !advancedPlay.inline && !playKit.show && screen !== 'gamePlay'")
+  assert.equal(by('closeGame').cond, "screen === 'gamePlay'")
+  // 整页守卫让位的每一种「别的层开着」,现在都有人接:站点卡 / 弹层玩法 / 老任务页 / 整屏玩法
+  const leave = by('openLeaveConfirm').cond
+  ;['!sheet.show', '!(advancedPlay.show && !advancedPlay.inline)', "screen !== 'gamePlay'", '!playKit.show'].forEach((c) => assert.ok(leave.includes(c), c))
+  assert.equal(by('onGameStageBack').cond, "playKit.show || (journeyCheck.show && journeyCheck.present !== 'inline')")
+  const js = read('pages/play/index.js')
+  ;['closeSheet', 'onAdvancedClose', 'closeGame'].forEach((m) => assert.match(js, new RegExp('\\n  ' + m + '\\(')))
+})
+
+test('F-R4 构建号:app.js onLaunch 装完更新管理器后打印一行固定字面量(console 门禁只许固定标签)', () => {
+  assert.match(read('app.js'), /onLaunch\(e\) \{\n    installUpdateManager\(this, wx\);\n    console\.info\('\[build\] 1\.06z22'\);/)
+})
+
+// ---- 五轮 ----
+
+test('F-R5a 整页守卫不再给章节封面 / 章节门、路线飞越卡、结算页让位;大图 / 相册按返回 = 关这一层', () => {
+  const w = read('pages/play/index.wxml')
+  const guards = [...w.matchAll(/<cy-back-guard show="\{\{([^}]*)\}\}" bind:back="(\w+)" \/>/g)].map((m) => ({ cond: m[1], back: m[2] }))
+  const by = (back) => guards.find((g) => g.back === back)
+  assert.equal(by('closeHeroPic').cond, 'heroBox.show')
+  assert.equal(by('closeAlbum').cond, 'album.show')
+  const leave = by('openLeaveConfirm').cond
+  ;['chapterGate', 'routeFly', 'showFinish'].forEach((c) => assert.ok(!leave.includes(c), c))
+  assert.match(w, /<proto-pop class="\{\{lookClass\}\}" wx:if="\{\{leavePop\.show \|\| leavePop\.keep\}\}" style="position:relative;z-index:135"/, '确认框 z135 压在章节门 130 / 飞越 133 / 结算 119 之上')
+})
+
+test('F-R5b 恢复滚动后点中目标过期:点的位置上没有图 → 不开大图,按章末那一行走', () => {
+  const look = require('../../pages/play/utils/play-look.js')
+  const api = look.methods()
+  let rects = []
+  global.wx = { createSelectorQuery: () => ({ selectAll: () => ({ boundingClientRect: () => ({ exec: (cb) => cb([rects]) }) }) }) }
+  try {
+    let done = 0
+    const page = Object.assign({ data: { lookOn: true, heroBox: { show: false } }, setData(p) { Object.assign(this.data, p) }, onStoryDone() { done++ } }, api)
+    const tap = (y) => page.openHeroPic({ target: { dataset: { hero: 'h.jpg' } }, detail: { y } })
+    rects = [{ top: 100, bottom: 400 }]
+    assert.equal(tap(700), true)
+    assert.equal(done, 1, '点的是图下面那一行')
+    assert.equal(page.data.heroBox.show, false)
+    assert.equal(tap(200), true)
+    assert.equal(page.data.heroBox.show, true, '真点在图上照常开大图')
+  } finally { delete global.wx }
+})
+
+test('F-R5c 纪念卡「一次答对」:玩法站一次过关记进本局存档(重进还在)∪ 服务端满分站;判错重来 / 用过提示的不算', () => {
+  const store = {}
+  global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)) }, removeStorageSync: (k) => { delete store[k] } }
+  try {
+    const fly = require('../../pages/play/utils/play-fly.js')
+    let kit = {}
+    const page = Object.assign({}, fly.methods(), { _kit: () => kit, _runSessionScope: () => ({ memberId: '1', topicId: '9', routeSessionId: '77' }),
+      data: { nodes: [{ nodeId: 1 }, { nodeId: 2 }, { nodeId: 3 }, { nodeId: 4, puzzleScore: 100 }, { nodeId: 5, puzzleScore: 70 }] } })
+    kit = { attempts: 1 }; page._noteFirstTry({ nodeId: 1 })
+    kit = {}; page._noteFirstTry({ nodeId: 2 })                       // 分支 / 没有次数的玩法:一次就过
+    kit = { attempts: 2 }; page._noteFirstTry({ nodeId: 3 })          // 判错重来
+    kit = { attempts: 1, failureSeq: 1 }; page._noteFirstTry({ nodeId: 5 })
+    page._noteFirstTry({ nodeId: 1 })
+    assert.equal(page._firstTryCount(), 3, '1、2 一次过关 + 4 满分')
+    const again = Object.assign({}, fly.methods(), { _runSessionScope: page._runSessionScope, data: page.data })
+    assert.equal(again._firstTryCount(), 3, '重进还在')
+  } finally { delete global.wx }
+  const js = read('pages/play/index.js')
+  assert.match(js, /right: Math\.max\(this\._right \|\| 0, this\._firstTryCount\(\)\),/)
+  assert.match(js, /this\._noteFirstTry\(node\); const context = \{ owner: this\._boundPlayOwner\(\)/)
+})
+
+test('BUG-9 故事流里的玩法展开在玩时「边走边听」胶囊收起,不压「确认顺序」;还只是一张入口卡时照旧留着(1.06 安卓)', () => {
+  const w = read('pages/play/index.wxml')
+  const pill = w.match(/<cy-walk-player [^>]*wx:if="\{\{([^}]*)\}\}"/)
+  assert.ok(pill)
+  assert.ok(pill[1].includes('!(playKit.kit && !playKit.card)'))
+  assert.ok(pill[1].includes('!(advancedPlay.show && !playKit.kit && !advancedPlay.inline)'))
+})
+
+test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路线卡)→ 章门;同一章只放一次', () => {
+  const fly = require('../../pages/play/utils/play-fly.js')
+  const api = fly.methods()
+  const order = []
+  const page = Object.assign({}, api, {
+    data: { chapter: { id: 3 }, chapterCards: [{ id: 2, title: '箭头的主人' }, { id: 3, title: '三' }], nodes: [{ nodeId: 1, chapterId: 2, done: true }, { nodeId: 2, chapterId: 3, done: false }], reducedMotion: false, routeFly: { show: false }, storyIntro: { show: false } },
+    setData(p, cb) { Object.assign(this.data, p); if (cb) cb() },
+    _runSessionScope: () => ({ routeSessionId: '' }), _gateElapsed: () => '08:37', _gateStatusBar() {},
+    _chapterOrd: () => 2, _legOrd: 1, _layoutNow: () => ({}), _legStart() { order.push('leg'); return true },
+    _revealChapterAfterLeg() { order.push('gate') },
+  })
+  assert.equal(page._beginChapterLeg(), true)
+  assert.deepEqual(order, [], '先放完成屏,骑行还没起')
+  assert.equal(page.data.chapterGate.endOnly, true)
+  assert.equal(page.data.chapterGate.endInfo.kicker, '第 1 章完成')
+  page._chapterEndThen()
+  assert.deepEqual(order, ['leg'])
+  assert.equal(page._chapterEndFirst(() => {}), false, '同一章不再放')
+  const w = read('pages/play/index.wxml')
+  assert.match(w, /end-only="\{\{!!chapterGate\.endOnly\}\}"/)
+  const cf = read('pages/playkit/components/chapter-flip/index.js')
+  assert.match(cf, /if \(this\._stage === 'end' && this\.data\.endOnly\) \{ this\._continue\(\); return; \}/)
+  assert.match(read('pages/playkit/components/chapter-flip/index.wxml'), />轻点 · 去下一站 \{\{endCard\.next\}\}</, '完成屏写明点一下去哪')
+  assert.match(read('pages/play/index.js'), /if \(this\.data\.chapterGate\.endOnly\) return this\.setData\(\{ chapterGate: \{ show: false \} \}, this\._chapterEndThen\);/)
+})
+
+test('F-R5e 线性路线(末日寒冬 LINEAR):还没轮到的站卡上写「先完成：当前站」+ 去那一站,不给开始玩法;当前站 / 已完成站照旧', () => {
+  const pops = require('../../pages/play/utils/play-stage-pops.js')
+  const api = pops.methods()
+  const nodes = [{ nodeId: 9915136, name: '加油站', done: false }, { nodeId: 9915138, name: '冷库', done: false }, { nodeId: 9915130, name: '旧桥', done: true }]
+  const page = Object.assign({}, api, { data: { nodes }, _routeState: { routeMode: 'LINEAR', currentNodeId: 9915136 }, _distText: () => '' })
+  const later = page._sheetFacts(nodes[1])
+  assert.equal(later.ahead, '加油站')
+  assert.equal(page._sheetFacts(nodes[0]).ahead, '', '当前站')
+  assert.equal(page._sheetFacts(nodes[2]).ahead, '', '已完成站可回看')
+  page._routeState = { routeMode: 'BRANCH_GRAPH', currentNodeId: 9915136 }
+  assert.equal(page._sheetFacts(nodes[1]).ahead, '', '只管线性路线')
+  const w = read('pages/play/index.wxml')
+  const i = w.indexOf('<block wx:elif="{{sheet.node.ahead}}">'), j = w.indexOf('<block wx:elif="{{sheet.node.hasGame}}">')
+  assert.ok(i > 0 && i < j, '先于「开始任务」那一支')
+  assert.match(w.slice(i, j), /先完成：\{\{sheet\.node\.ahead\}\}[\s\S]*bindtap="continueNext">去这一站/, '去这一站 = 收卡、地图移到当前站(线性路线的 nextNode)')
+  assert.match(read('pages/play/index.js'), /const node = this\.data\.sheet\.node;\n    if \(!node \|\| node\.ahead\) return;/)
+})
+
+test('F-R5f 首站开局闸:定位开着但还没拿到第一次读数 → 先取一次(正在定位,最多 8 秒)再开玩法;取不到也只试一次,照旧交服务端判', () => {
+  const stub = (rel, exports) => { const p = require.resolve(path.join(ROOT, rel)); const saved = require.cache[p]; require.cache[p] = { id: p, filename: p, loaded: true, exports }; return () => { if (saved) require.cache[p] = saved; else delete require.cache[p] } }
+  const shown = []
+  const undo = [stub('utils/loading.js', { show: (t) => shown.push(t), hide() {} })]
+  const modPath = path.join(ROOT, 'pages/play/utils/play-location-once.js')
+  delete require.cache[modPath]
+  let fix = null
+  global.wx = { getLocation: (o) => { fix = o } }
+  try {
+    const api = require(modPath).methods()
+    let resumed = 0
+    const page = Object.assign({}, api, { data: { mode: 1, gpsOk: true, nodes: [] }, _freeStart: () => false, _startLocationNeeded: () => true, _isStoryGame: () => false, _startTooFar: () => '', _questArrivalCandidates: () => [], _nodeById: () => null })
+    const node = { nodeId: 1, lat: 30, lng: 120 }
+    assert.equal(page._startGate(node, () => resumed++), true, '拦下,先取读数')
+    assert.deepEqual(shown, ['正在定位'])
+    assert.equal(fix.highAccuracyExpireTime, 8000)
+    fix.success({ longitude: 120, latitude: 30, accuracy: 20 })
+    assert.equal(resumed, 1)
+    assert.ok(page._loc, '记下读数,再判 300 米')
+    page._loc = null
+    assert.equal(page._startGate(node, () => resumed++), false, '只试一次,不循环')
+  } finally { delete global.wx; undo.forEach((u) => u()); delete require.cache[modPath] }
+})
+
+test('P2 模拟器 9914001:人在站上 0 米,一次性取位(首次读数 / 重新定位 / 开局重取 / 开启定位)也点亮「我已到达」,不只靠持续定位回调', () => {
+  const once = require('../../pages/play/utils/play-location-once.js').methods()
+  const st1 = { nodeId: 1, lat: 30, lng: 120, vm: 0, done: false }
+  const page = Object.assign({}, once, { data: { nextNode: st1, nodes: [st1], nav: {}, nearNodeId: null }, setData(p) { Object.assign(this.data, p) },
+    _questArrivalCandidates: () => [], _questAwaitsArrival: () => false, _nodeById: () => null, haversine: () => 0 })
+  page._loc = { latitude: 30, longitude: 120, accuracy: 10 }
+  page._updateNear()
+  assert.equal(page.data.nearNodeId, 1)
+  page.data.nearNodeId = null; page._loc.accuracy = undefined; page._updateNear()
+  assert.equal(page.data.nearNodeId, null, '精度不明不点亮(同 O-01)')
+  const js = read('pages/play/index.js')
+  assert.match(js, /that\._updateNear\(\);   \/\/ routes16 五轮/, '持续定位回调')
+  assert.match(js, /accuracy: loc\.accuracy \}\); that\._updateNear\(\);\n            that\._locationRequesting = false;/, '开启定位那一次')
+  assert.match(js, /accuracy: loc\.accuracy \}\); this\._updateNear\(\);\n        resume\(\);/, '强制重取')
+  assert.match(js, /this\._loc = arrivalReading\.stamp\(fix\); this\._updateNear\(\);/, '还没到起点 → 重新定位')
+  const src = read('pages/play/utils/play-location-once.js')
+  assert.match(src, /this\._updateNear\(\); done\(\);/, '开局读数过期重取')
+  assert.match(src, /this\._updateNear\(\); \} resume\(\); \};/, '首次读数')
+})
+
+test('P2 模拟器 9914501 st7 留言站:玩法开着没有内嵌 playKit 时也认本站 —— 读本站阶梯、开面板前按本站重读、跳过不发空 nodeId', async () => {
+  const help = require('../../pages/play/utils/play-help-panel.js')
+  assert.equal(help.helpNodeId({ advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null } }), '9914527', '弹层自己画的玩法')
+  assert.equal(help.helpNodeId({ game: { nodeId: 5 }, advancedPlay: { show: true, node: { nodeId: 9 } }, playKit: { kit: null } }), '5', '老任务页仍优先')
+  const sent = []
+  const send = (url, method, data) => { sent.push({ url, method, data }); return Promise.resolve({ code: 200, data: { runId: '96', nodeId: String(data.nodeId), enabled: true, levels: [{ level: 1, label: '提示一', cost: 0 }], skip: { enabled: true } } }) }
+  global.getApp = () => ({ getUserID: () => '7' })
+  global.wx = { getStorageSync: () => ({}), setStorageSync() {} }
+  try {
+    const page = Object.assign({}, help.methods(send), { _routeState: { sessionId: 96 }, data: Object.assign({}, help.data, { nodes: [{ nodeId: 9914527, name: '留言墙' }],
+      advancedPlay: { show: true, node: { nodeId: 9914527 } }, playKit: { kit: null }, game: {} }), setData(p) { Object.assign(this.data, p) } })
+    page.data.helpPanel = Object.assign({}, page.data.helpPanel, { enabled: true, nodeId: '9914526', rows: [] })   // 上一站留下的阶梯
+    await page.openHelpPanel()
+    assert.deepEqual(sent.map((r) => [r.url, r.method, String(r.data.nodeId)]), [['/api/play/help', 'GET', '9914527']], '先按本站重读')
+    assert.equal(page.data.helpPanel.nodeId, '9914527')
+    page.data.advancedPlay = { show: false, node: null }
+    sent.length = 0
+    page._helpSkip()
+    assert.equal(sent.length, 0, '没有本站时不发 nodeId 空串')
+  } finally { delete global.wx; delete global.getApp }
+  assert.match(read('pages/play/index.js'), /if \(!kit\) \{ this\.setData\(\{ playKit: \{ show: false, kit: null \} \}, \(\) => \{ if \(!active\.node\.done && !this\.data\.isPreview && String\(this\.data\.helpPanel\.nodeId\) !== String\(active\.node\.nodeId\) && current\(\)\) this\.loadHelpLadder\(\); \}\); return; \}/)
 })
