@@ -226,10 +226,10 @@ function farImgs(host, ins) {
     if (!ds.p || !r) continue;
     var d = r.top > box.top + H ? r.top - box.top - H : (r.top + r.height < box.top ? box.top - r.top - r.height : 0);
     var cur = ds.far == 1 ? 1 : 0, want = d > H * 2 ? 1 : (d < H * 1.5 ? 0 : cur);
-    if (want === cur) { st.req = -1; if (!cur && !st.hs && r.height > 1 && !ds.h) { st.hs = 1; ins.callMethod('_imgFar', { p: ds.p, far: 0, h: Math.round(r.height) }); } continue; }
+    if (want === cur) { st.req = -1; if (!cur && !st.hs && r.height > 1 && !ds.h) { st.hs = 1; ins.callMethod('_imgFar', { p: ds.p, u: ds.u, far: 0, h: Math.round(r.height) }); } continue; }
     if (st.req === want || (want && r.height < 1)) continue;
     st.req = want;
-    ins.callMethod('_imgFar', { p: ds.p, far: want, h: Math.round(r.height) });
+    ins.callMethod('_imgFar', { p: ds.p, u: ds.u, far: want, h: Math.round(r.height) });
   }
 }
 function scroll(e, ins) {

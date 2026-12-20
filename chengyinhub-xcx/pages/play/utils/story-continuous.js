@@ -144,9 +144,15 @@ const methods = {
   /** routes16 perf 第六轮:离开本页(去结算 / 报告 / 商家页,页还在栈里)正文图全卸,回来再装 */
   _imgSleep(on) { if (!!this.data.imgOff !== !!on) this.setData({ imgOff: !!on }) },
   /** routes16 perf 第六轮:story-lines.wxs 报来某张正文图离屏远 / 回来了 → 卸 / 装(far);量到的高度留作框的最小高(卸图 / 离页时版面不塌) */
+  //   WXS 缓存的节点和它的 data-p 可能比数据旧(站完成后整章重铺、条目变少 / 换位):路径上此刻不是同一张图就不写。
+  //   z22 回归:旧路径写到数组末尾之外,setData 会补出 undefined 空位,别处 find((p) => p.kind …) 读空位就抛。
   _imgFar(o) {
     const p = o && o.p
-    if (!/^chapter(Paras\[\d+\]|Prior\[\d+\]\.items\[\d+\])$/.test(p || '')) return
+    const m = /^chapter(?:Paras\[(\d+)\]|Prior\[(\d+)\]\.items\[(\d+)\])$/.exec(p || '')
+    if (!m) return
+    const list = m[1] != null ? this.data.chapterParas : ((this.data.chapterPrior || [])[+m[2]] || {}).items
+    const it = Array.isArray(list) ? list[+(m[1] != null ? m[1] : m[3])] : null
+    if (!it || it.kind !== 'image' || !it.url || it.url !== o.u) return
     const d = { [p + '.far']: !!o.far }
     if (o.h > 0) d[p + '.h'] = o.h
     this.setData(d)
