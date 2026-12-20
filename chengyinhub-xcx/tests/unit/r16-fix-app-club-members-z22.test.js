@@ -113,3 +113,9 @@ test('z22(d) the ban record shows its reason', () => {
   const list = wxml.slice(wxml.indexOf('治理记录'), wxml.indexOf('unbanMember'));
   assert.match(list, /<text class="row-desc">封禁原因：\{\{item\.banReason\}\}<\/text>/);
 });
+
+test('z22(e) owner member list shows the applicant message when the server sends joinMessage', () => {
+  const wxml = read('pages/club/detail/index.wxml');
+  const row = wxml.slice(wxml.indexOf('class="member member--managed'), wxml.indexOf('class="member-actions"'));
+  assert.match(row, /<view wx:if="\{\{item\.joinMessage\}\}" class="member-meta">申请留言：\{\{item\.joinMessage\}\}<\/view>/);
+});
