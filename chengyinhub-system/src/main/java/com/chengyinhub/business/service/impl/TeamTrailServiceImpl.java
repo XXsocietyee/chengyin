@@ -12,6 +12,10 @@ import com.chengyinhub.business.service.ITeamTrailService;
 import com.chengyinhub.common.core.redis.RedisCache;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.data.redis.serializer.GenericToStringSerializer;
+import org.springframework.data.redis.serializer.RedisSerializer;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
@@ -47,6 +51,17 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
     static final long MAX_TTL_MS = 6L * 3600L * 1000L;
     static final long AFTER_END_MS = 3600L * 1000L;
     static final int MAX_TEAMS = 12;
+
+    // Use both original hashes on the existing standalone Redis. A concurrent opt-out
+    // either precedes this operation (no write), or deletes the row after it.
+    private static final DefaultRedisScript<Long> STORE_SHARED = new DefaultRedisScript<>("""
+            local opt = redis.call('HGET', KEYS[1], ARGV[1])
+            if (opt and opt ~= ARGV[2]) or (not opt and ARGV[5] ~= '1') then return 0 end
+            redis.call('HSET', KEYS[2], ARGV[1], ARGV[3])
+            redis.call('PEXPIRE', KEYS[2], ARGV[4])
+            return 1
+            """, Long.class);
+    private static final RedisSerializer<Long> INTEGER = new GenericToStringSerializer<>(Long.class);
 
     @Autowired
     private RedisCache redisCache;
@@ -115,15 +130,27 @@ public class TeamTrailServiceImpl implements ITeamTrailService {
         row.put("d", done == null ? 0 : Math.max(0, Math.min(999, done)));
         row.put("t", now);
         // 名单查询期间可能已撤回分享，不能把 consent 删除的轨迹写回来或返回其他队伍。
-        if (!sharingEnabled(activityId, field)) {
+        if (!storeIfShared(activityId, field, row.toJSONString(), ttl)) {
             out.put("share", false);
             out.put("teams", Collections.emptyList());
             return out;
         }
-        redisCache.setCacheMapValue(ptsKey, field, row.toJSONString());
-        redisCache.expire(ptsKey, ttl, TimeUnit.MILLISECONDS);
         out.put("teams", visibleTeams);
         return out;
+    }
+
+    @SuppressWarnings("unchecked")
+    private boolean storeIfShared(Long activityId, String field, String row, long ttl) {
+        RedisTemplate<String, Object> template = redisCache.redisTemplate;
+        // Field names are plain strings, consent and trail values are JSON-encoded strings.
+        // Supplying already serialized bytes prevents a second JSON encoding of arguments.
+        RedisSerializer<String> fields = (RedisSerializer<String>) template.getHashKeySerializer();
+        RedisSerializer<String> values = (RedisSerializer<String>) template.getHashValueSerializer();
+        Long stored = template.execute(STORE_SHARED, RedisSerializer.byteArray(), INTEGER,
+                List.of(OPT + activityId, PTS + activityId), fields.serialize(field), values.serialize("1"),
+                values.serialize(row), Long.toString(ttl).getBytes(StandardCharsets.US_ASCII),
+                (defaultShare ? "1" : "0").getBytes(StandardCharsets.US_ASCII));
+        return Long.valueOf(1).equals(stored);
     }
 
     private boolean sharingEnabled(Long activityId, String field) {

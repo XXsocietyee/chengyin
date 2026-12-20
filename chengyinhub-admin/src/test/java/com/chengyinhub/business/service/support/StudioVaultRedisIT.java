@@ -3,16 +3,24 @@ package com.chengyinhub.business.service.support;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.chengyinhub.business.domain.CmsActivity;
+import com.chengyinhub.business.domain.CmsTopic;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
+import com.chengyinhub.business.mapper.CmsActivityMapper;
+import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.service.impl.TeamTrailServiceImpl;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.support.StudioChannelService.Answer;
 import com.chengyinhub.business.service.support.StudioVaultService.Change;
+import com.chengyinhub.common.core.redis.RedisCache;
 import com.chengyinhub.common.exception.ServiceException;
+import com.chengyinhub.framework.config.RedisConfig;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -23,8 +31,11 @@ import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.test.util.ReflectionTestUtils;
 
 /** Explicit scratch Redis only. Tests the production Lua with two devices at the same head. */
 @EnabledIfEnvironmentVariable(named = "CHENGYIN_STUDIO_REDIS_IT", matches = "1")
@@ -225,5 +236,101 @@ class StudioVaultRedisIT {
             assertEquals(409, e.getCode());
             return false;
         }
+    }
+
+    @Test @Timeout(45)
+    void trailRevocationWinsAtTheRedisWriteBoundaryUsingExistingHashEncoding() throws Exception {
+        long activityId = 1000000000000L + Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 8000000000000L);
+        String opt = "team_trail:opt:" + activityId, pts = "team_trail:pts:" + activityId;
+        assertEquals(Boolean.FALSE, raw.hasKey(opt));
+        assertEquals(Boolean.FALSE, raw.hasKey(pts));
+        var production = new RedisConfig().redisTemplate(factory);
+        RedisCache cache = new RedisCache();
+        cache.redisTemplate = production;
+        CountDownLatch ready = new CountDownLatch(1), resume = new CountDownLatch(1);
+        RedisTemplate<Object, Object> paused = new RedisTemplate<>() {
+            @Override public <T> T execute(RedisScript<T> script, RedisSerializer<?> argsSerializer,
+                                           RedisSerializer<T> resultSerializer, List<Object> keys, Object... args) {
+                assertEquals(List.of(opt, pts), keys);
+                ready.countDown();
+                try {
+                    assertTrue(resume.await(15, TimeUnit.SECONDS));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(e);
+                }
+                return production.execute(script, argsSerializer, resultSerializer, keys, args);
+            }
+        };
+        paused.setConnectionFactory(factory);
+        paused.setKeySerializer(production.getKeySerializer());
+        paused.setValueSerializer(production.getValueSerializer());
+        paused.setHashKeySerializer(production.getHashKeySerializer());
+        paused.setHashValueSerializer(production.getHashValueSerializer());
+        paused.afterPropertiesSet();
+        RedisCache writer = new RedisCache();
+        writer.redisTemplate = paused;
+        var service = trailService(activityId, cache);
+        var inFlight = trailService(activityId, writer);
+        try {
+            // Seed through the pre-existing RedisCache API, then read both raw and decoded values.
+            cache.setCacheMapValue(opt, "701", "1");
+            cache.setCacheMapValue(opt, "702", "1");
+            cache.expire(opt, 60, TimeUnit.SECONDS);
+            assertEquals("\"1\"", raw.opsForHash().get(opt, "701"));
+            var points = List.of(List.of(31.123456, 121.123456));
+            service.sync(702L, activityId, points, 1, false);
+            var first = service.sync(701L, activityId, points, 1, false);
+            assertEquals(true, first.get("share"));
+            assertEquals(1, ((List<?>) first.get("teams")).size());
+            String decoded = cache.getCacheMapValue(pts, "701");
+            assertTrue(decoded.contains("[31.1235,121.1235]"));
+            assertEquals(com.alibaba.fastjson2.JSON.toJSONString(decoded), raw.opsForHash().get(pts, "701"));
+            assertTrue(raw.getExpire(pts, TimeUnit.SECONDS) > 0);
+            Object other = raw.opsForHash().get(pts, "702");
+            assertNotNull(other);
+            assertEquals(Boolean.TRUE, raw.expire(pts, 60, TimeUnit.SECONDS));
+            try (var worker = Executors.newSingleThreadExecutor()) {
+                var syncing = worker.submit(() -> inFlight.sync(701L, activityId, points, 1, false));
+                try {
+                    assertTrue(ready.await(10, TimeUnit.SECONDS));
+                    assertEquals(false, service.consent(701L, activityId, false).get("share"));
+                    assertNull(raw.opsForHash().get(pts, "701"));
+                } finally {
+                    resume.countDown();
+                }
+                var result = syncing.get(10, TimeUnit.SECONDS);
+                assertEquals(false, result.get("share"));
+                assertEquals(List.of(), result.get("teams"));
+            }
+            assertEquals("\"0\"", raw.opsForHash().get(opt, "701"));
+            assertNull(raw.opsForHash().get(pts, "701"));
+            assertEquals(other, raw.opsForHash().get(pts, "702"));
+            long remaining = raw.getExpire(pts, TimeUnit.MILLISECONDS);
+            assertTrue(remaining > 0 && remaining <= 60000);
+        } finally {
+            raw.opsForHash().delete(opt, "701", "702");
+            raw.opsForHash().delete(pts, "701", "702");
+        }
+    }
+
+    private static TeamTrailServiceImpl trailService(long activityId, RedisCache cache) {
+        CmsActivity activity = new CmsActivity();
+        activity.setId(activityId);
+        activity.setTopicId(77L);
+        var activities = mock(CmsActivityMapper.class);
+        when(activities.selectCmsActivityById(activityId)).thenReturn(activity);
+        var topics = mock(CmsTopicMapper.class);
+        when(topics.selectCmsTopicById(77L)).thenReturn(new CmsTopic());
+        var teams = mock(PlayTeamMapper.class);
+        when(teams.hasPaidRegistration(anyLong(), eq(2), eq(activityId))).thenReturn(1);
+        when(teams.selectTrailParticipants(eq(activityId), any())).thenReturn(List.of(
+                Map.of("memberId", 701L, "teamId", 1L), Map.of("memberId", 702L, "teamId", 2L)));
+        var service = new TeamTrailServiceImpl();
+        ReflectionTestUtils.setField(service, "redisCache", cache);
+        ReflectionTestUtils.setField(service, "activityMapper", activities);
+        ReflectionTestUtils.setField(service, "topicMapper", topics);
+        ReflectionTestUtils.setField(service, "playTeamMapper", teams);
+        return service;
     }
 }

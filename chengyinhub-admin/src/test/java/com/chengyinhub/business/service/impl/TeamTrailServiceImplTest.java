@@ -6,10 +6,16 @@ import com.chengyinhub.business.mapper.CmsActivityMapper;
 import com.chengyinhub.business.mapper.CmsTopicMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.common.core.redis.RedisCache;
+import com.chengyinhub.framework.config.FastJson2JsonRedisSerializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
+import org.springframework.data.redis.serializer.RedisSerializer;
+import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -47,11 +53,40 @@ class TeamTrailServiceImplTest {
     private TeamTrailServiceImpl service;
     private CmsTopic topic;
     private CmsActivity activity;
+    private Runnable beforeStore = () -> {};
+
+    /** Model the Redis script boundary. Use the real serializers for fields and values. */
+    private RedisTemplate<Object, Object> trailTemplate() {
+        var values = new FastJson2JsonRedisSerializer<>(Object.class);
+        RedisTemplate<Object, Object> template = new RedisTemplate<>() {
+            @Override @SuppressWarnings("unchecked")
+            public <T> T execute(RedisScript<T> script, RedisSerializer<?> argsSerializer,
+                                 RedisSerializer<T> resultSerializer, List<Object> keys, Object... args) {
+                assertEquals(RedisSerializer.byteArray(), argsSerializer);
+                String field = new String((byte[]) args[0], StandardCharsets.UTF_8);
+                assertEquals("1", values.deserialize((byte[]) args[1]));
+                String row = (String) values.deserialize((byte[]) args[2]);
+                long millis = Long.parseLong(new String((byte[]) args[3], StandardCharsets.US_ASCII));
+                boolean defaultShare = "1".equals(new String((byte[]) args[4], StandardCharsets.US_ASCII));
+                beforeStore.run();
+                Object opt = hashes.getOrDefault(keys.get(0), Map.of()).get(field);
+                if (opt == null ? !defaultShare : !"1".equals(opt)) return (T) Long.valueOf(0);
+                String key = (String) keys.get(1);
+                hashes.computeIfAbsent(key, unused -> new LinkedHashMap<>()).put(field, row);
+                ttl.put(key, millis);
+                return (T) Long.valueOf(1);
+            }
+        };
+        template.setHashKeySerializer(new StringRedisSerializer());
+        template.setHashValueSerializer(values);
+        return template;
+    }
 
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setUp() {
         RedisCache redis = mock(RedisCache.class);
+        redis.redisTemplate = trailTemplate();
         doAnswer(inv -> { hashes.computeIfAbsent(inv.getArgument(0), k -> new LinkedHashMap<>()).put(inv.getArgument(1), inv.getArgument(2)); return null; })
                 .when(redis).setCacheMapValue(anyString(), anyString(), any());
         when(redis.getCacheMapValue(anyString(), anyString())).thenAnswer(inv -> {
@@ -262,6 +297,36 @@ class TeamTrailServiceImplTest {
         assertTrue(teams(out).isEmpty());
         assertFalse(points.containsKey("1"));
         assertTrue(points.containsKey("3"));
+    }
+
+    @Test
+    void withdrawalAfterBuildingTheNewTrailBlocksBothWriteAndTeamResponse() {
+        service.sync(3L, 10L, walk(31.20, 5), 1, false);
+        service.sync(1L, 10L, walk(31.22, 5), 1, false);
+        String key = TeamTrailServiceImpl.PTS + 10L;
+        Object other = hashes.get(key).get("3");
+        ttl.put(key, 1234L);
+        beforeStore = () -> service.consent(1L, 10L, false);
+
+        var response = service.sync(1L, 10L, walk(31.23, 2), 1, false);
+
+        assertEquals(false, response.get("share"));
+        assertTrue(teams(response).isEmpty());
+        assertFalse(hashes.get(key).containsKey("1"));
+        assertEquals(other, hashes.get(key).get("3"));
+        assertEquals(1234L, ttl.get(key));
+    }
+
+    @Test
+    void missingConsentAtCommitUsesTheConfiguredDefaultButExplicitOffAlwaysWins() {
+        beforeStore = () -> neverChose(10L, 1L);
+        assertEquals(false, service.sync(1L, 10L, walk(31.22, 2), 1, false).get("share"));
+        assertFalse(hashes.containsKey(TeamTrailServiceImpl.PTS + 10L));
+        ReflectionTestUtils.setField(service, "defaultShare", true);
+        assertEquals(true, service.sync(1L, 10L, walk(31.22, 2), 1, false).get("share"));
+        beforeStore = () -> service.consent(1L, 10L, false);
+        assertEquals(false, service.sync(1L, 10L, walk(31.22, 2), 1, false).get("share"));
+        assertFalse(hashes.get(TeamTrailServiceImpl.PTS + 10L).containsKey("1"));
     }
 
     @Test
