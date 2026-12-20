@@ -153,10 +153,11 @@ class ControlledCombinationEntryControls(unittest.TestCase):
 
     def test_workflow_has_one_fixed_partial_choice_and_unchanged_default_matrix(self):
         workflow = (ROOT / '.github/workflows/gameplay-http-e2e.yml').read_text()
-        matrix = re.search(r"test_class: \$\{\{ fromJSON\(inputs.http_scope == 'controlled-combination' && '([^']+)' \|\| inputs.http_scope == 'generic-only' && '([^']+)' \|\| '([^']+)'\) \}\}", workflow)
+        matrix = re.search(r"test_class: \$\{\{ fromJSON\(inputs.http_scope == 'controlled-combination' && '([^']+)' \|\| inputs.http_scope == 'generic-only' && '([^']+)' \|\| inputs.http_scope == 'studio-login' && '([^']+)' \|\| '([^']+)'\) \}\}", workflow)
         self.assertIsNotNone(matrix)
+        self.assertEqual(["StudioLoginHttpIT"], json.loads(matrix[3]))
         self.assertEqual([SUITE], json.loads(matrix[1])); self.assertEqual(['GenericGameplayHttpE2eIT'], json.loads(matrix[2]))
-        self.assertEqual(list(entry.EXPECTED), json.loads(matrix[3]))
+        self.assertEqual(list(entry.EXPECTED), json.loads(matrix[4]))
         self.assertIn('default: all-three', workflow); self.assertIn('max-parallel: 20', workflow)
         self.assertIn('PARTIAL controlled combination', workflow)
         self.assertIn('python3 -I ci/combined_http_budget.py warm-cache', workflow)

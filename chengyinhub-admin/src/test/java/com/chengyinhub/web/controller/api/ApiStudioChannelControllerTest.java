@@ -26,8 +26,17 @@ class ApiStudioChannelControllerTest {
         assertEquals(401, guest.start(2L, UUID.randomUUID(), null, response).get("code"));
         assertEquals(401, guest.answer(null, response).get("code"));
         assertEquals(401, guest.state(2L, response).get("code"));
+        assertEquals(401, guest.signal(null, response).get("code"));
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
         verifyNoInteractions(games);
+    }
+
+    @Test void directedInteractionUsesOnlyTheAuthenticatedMemberAndPreservesConflictCodes() {
+        var input = new StudioChannelService.Signal(2L, UUID.randomUUID(), 4, UUID.randomUUID(), 1, "thanks");
+        when(games.signal(7L, input)).thenThrow(new ServiceException("试局状态已变化，请刷新", 409));
+        assertEquals(409, controller(7L).signal(input, response).get("code"));
+        assertEquals("private, no-store", response.getHeader("Cache-Control"));
+        verify(games).signal(7L, input);
     }
 
     @Test void hiddenLengthUploadIsBoundedAndStateUsesTheSignedInViewer() {

@@ -53,6 +53,12 @@ public class ApiStudioChannelController extends BaseController {
         return invoke(response, member -> games.answer(member, input));
     }
 
+    @PostMapping(path = "/signal", consumes = "application/json")
+    @RateLimiter(time = 60, count = 18, limitType = LimitType.MEMBER)
+    public AjaxResult signal(@RequestBody StudioChannelService.Signal input, HttpServletResponse response) {
+        return invoke(response, member -> games.signal(member, input));
+    }
+
     private AjaxResult invoke(HttpServletResponse response, Function<Long, StudioChannelService.View> call) {
         response.setHeader("Cache-Control", "private, no-store");
         try {

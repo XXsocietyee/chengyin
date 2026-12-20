@@ -158,7 +158,8 @@ class StudioPreviewServiceTest {
                 scene("order", "甲\n乙\n丙\n丁", "both").put("hint", " ").put("payoff", "完成！"));
         var report = inspect(doc);
         assertEquals(List.of("1:OPENING", "1:MISSING_HINT", "2:TEAM_REQUIRED", "2:SAME_CLUES",
-                "3:SAME_DIRECTION", "4:SITE_FALLBACK", "4:ANSWER_VISIBLE", "5:MISSING_HINT", "5:PAYOFF"), advice(report));
+                "3:SAME_DIRECTION", "4:SITE_FALLBACK", "4:SITE_ARCHIVE_ONLY", "4:ANSWER_VISIBLE",
+                "5:MISSING_HINT", "5:PAYOFF"), advice(report));
         assertEquals(List.of(new StudioPreviewService.Path("both", List.of(1, 2, 3, 4, 5))), report.paths());
         String result = JSON.valueToTree(report).toString();
         assertFalse(result.contains("闸门背面"));
@@ -183,12 +184,77 @@ class StudioPreviewServiceTest {
 
     @Test void hintsCanMentionOptionsWithoutBeingFlaggedAsDirectAnswers() {
         var quiz = scene("quiz", "甲\n乙", "both").put("prompt", "甲和乙，谁能先靠岸？").put("hint", "看看甲船的帆。");
-        var site = scene("field", "site", "both").put("clueA", "示例城")
+        var site = scene("field", "site", "both").put("clueA", "仅查档 · 示例城")
                 .put("clueB", "虚构档案\n甲连乙，乙连丙。\n答案：三|3").put("hint", "从首尾两点开始数。");
         var order = scene("order", "离岸\n抵岸", "both").put("hint", "记得先离岸。");
         assertTrue(advice(inspect(story(quiz, site, order))).isEmpty());
         quiz.put("hint", "正确答案：甲");
         order.put("hint", "离岸\n抵岸");
         assertEquals(List.of("1:ANSWER_VISIBLE", "3:ANSWER_VISIBLE"), advice(inspect(story(quiz, site, order))));
+    }
+
+    private static ObjectNode site(String label) {
+        return scene("field", "site", "both").put("clueA", label)
+                .put("clueB", "首尾各刻一枚灯笼。\n答案：两枚|二");
+    }
+
+    @Test void indoorTeachingSitesRemainPlayableAndNeverReceiveTravelAdvice() {
+        for (String label : List.of("虚构车站", "仅查档 · 模型站")) {
+            assertTrue(advice(inspect(story(site(label)))).isEmpty());
+        }
+        for (String label : List.of("示例城 · 虚构渡口", "某城 · 虚 构车站", "某城 · 虚\u200B构地点",
+                "站台（仅查档）", "公园 · 待绑定", "展台 · 未核验", "Station (FICTIONAL)", "Archive only · Pier",
+                "ＰＬＡＣＥＨＯＬＤＥＲ")) {
+            var report = inspect(story(site(label).put("prompt", "沿台阶寻找影子。")));
+            assertEquals(List.of("1:SITE_ARCHIVE_ONLY"), advice(report));
+            assertFalse(report.toString().contains(label));
+        }
+        assertEquals(List.of("1:SITE_ARCHIVE_ONLY"), advice(inspect(story(
+                site("仅查档 · 车站").put("prompt", "必须到场查看。")))));
+    }
+
+    @Test void visibleSiteChecksPointToTheRightSceneWithoutEchoingEvidenceOrGrantingAccess() {
+        var visit = site("广场东侧的钟楼").put("prompt", "沿台阶观察夕阳下的影子。");
+        var report = inspect(story(scene("shake", "", "both"), visit));
+        assertEquals(List.of("2:SITE_REVIEW", "2:SITE_ACCESS", "2:SITE_WEATHER"), advice(report));
+        assertEquals(List.of(new StudioPreviewService.Path("both", List.of(1, 2))), report.paths());
+        for (String content : List.of("钟楼", "首尾各刻", "两枚", "沿台阶")) assertFalse(report.toString().contains(content));
+        visit.put("hint", "先确认开放时间，站在公共区域观察。可走平路，天气不好或看不清时直接查档。");
+        assertTrue(advice(inspect(story(visit))).isEmpty());
+    }
+
+    @Test void archiveWithOnlyAReferenceCannotStandInForIndependentEvidence() {
+        for (String instruction : List.of("见附件", "以现场为准", "请扫描现场二维码", "进馆后查看")) {
+            var report = inspect(story(site("仅查档 · 站台").put("clueB", instruction + "。\n答案：两枚")));
+            assertEquals(List.of("1:SITE_FALLBACK"), advice(report));
+        }
+        rejected(inspect(story(site("虚构车站").put("clueB", "答案：两枚"))), "SITE");
+    }
+
+    @Test void structuralProfileCountsReachableMechanicsWithoutDisclosingContent() throws Exception {
+        try (var input = getClass().getResourceAsStream("/fixtures/studio-platform.json")) {
+            assertNotNull(input);
+            var draft = JSON.readTree(input);
+            var expected = service.inspect(JSON.writeValueAsBytes(draft)).complexity();
+            assertEquals(14, expected.scenes());
+            assertEquals(2, expected.paths().size());
+            assertEquals(List.of(2, 1), expected.paths().stream().map(StudioComplexity.Path::partners).toList());
+            for (var path : expected.paths()) {
+                assertEquals(12, path.scenes());
+                assertEquals(2, path.site());
+                assertEquals(2, path.sound());
+                assertEquals(1, path.space());
+                assertEquals(1, path.director());
+            }
+            var story = (ObjectNode) draft.path("story");
+            story.put("title", "博物馆里的鲸鱼");
+            for (var scene : story.path("scenes")) {
+                ((ObjectNode) scene).put("id", UUID.randomUUID().toString()).put("prompt", "另一段完全不同的对白");
+            }
+            assertEquals(expected, service.inspect(JSON.writeValueAsBytes(draft)).complexity());
+            assertFalse(JSON.writeValueAsString(expected).contains("另一段"));
+            ((ObjectNode)story.path("scenes").get(0)).put("game", "unregistered");
+            assertNull(service.inspect(JSON.writeValueAsBytes(draft)).complexity());
+        }
     }
 }
