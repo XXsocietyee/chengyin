@@ -115,6 +115,21 @@ def fixed_http_failure_categories(text):
             categories.add(fixed.get(json.loads(quoted), 'UNKNOWN'))
         except ValueError:
             categories.add('UNKNOWN')
+    # Only fixed categories. Never emit the SQL, parameters, raw messages or database names.
+    if 'java.sql.SQLException:' in text:
+        for literal, label in (
+                ("doesn't have a default value", 'SQL_MISSING_DEFAULT'),
+                ('Illegal mix of collations', 'SQL_COLLATION'),
+                ('Incorrect string value', 'SQL_CHARSET'),
+                ('Data truncated for column', 'SQL_TRUNCATION'),
+                ('Invalid JSON', 'SQL_JSON'),
+                ('Field ', 'SQL_FIELD'),
+                ('Cannot determine value type', 'SQL_MAPPING'),
+                ('check constraint', 'SQL_CONSTRAINT'),
+                ("You can't specify target table", 'SQL_TARGET_TABLE'),
+                ('Cannot convert', 'SQL_CONVERSION')):
+            if literal in text:
+                categories.add(label)
     return sorted(categories or {'UNKNOWN'})
 
 
@@ -587,6 +602,10 @@ def fixed_startup_exception_types(text):
 def fixed_startup_source_frames(text):
     # Exact C-reviewed source signatures are location hints, never a claim about the deepest cause.
     reviewed = {
+        ("com.chengyinhub.business.service.support.StudioCmsProjectionService", "ensure", "StudioCmsProjectionService.java"): ("STUDIO_CMS_BIND", "chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/StudioCmsProjectionService.java", 0),
+        ("com.chengyinhub.business.service.support.StudioCmsProjectionService", "checked", "StudioCmsProjectionService.java"): ("STUDIO_CMS_MATCH", "chengyinhub-system/src/main/java/com/chengyinhub/business/service/support/StudioCmsProjectionService.java", 0),
+        ("com.chengyinhub.business.service.impl.CmsTopicServiceImpl", "createTopicV2WithReview", "CmsTopicServiceImpl.java"): ("STUDIO_CMS_TOPIC", "chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/CmsTopicServiceImpl.java", 0),
+        ("com.chengyinhub.business.service.impl.CmsActivityServiceImpl", "insertCmsActivity", "CmsActivityServiceImpl.java"): ("STUDIO_CMS_ACTIVITY", "chengyinhub-system/src/main/java/com/chengyinhub/business/service/impl/CmsActivityServiceImpl.java", 0),
         ("com.chengyinhub.business.it.GenericGameplayHttpE2eIT$LocalInitializer", "initialize", "GenericGameplayHttpE2eIT.java"): ("GENERIC_INITIALIZER", "chengyinhub-admin/src/test/java/com/chengyinhub/business/it/GenericGameplayHttpE2eIT.java", 1243),
         ("com.chengyinhub.business.it.GenericGameplayHttpE2eIT", "assertFixtureMapperColumns", "GenericGameplayHttpE2eIT.java"): ("SCHEMA_COLUMN_PREFLIGHT", "chengyinhub-admin/src/test/java/com/chengyinhub/business/it/GenericGameplayHttpE2eIT.java", 1243),
         ("com.chengyinhub.business.it.GenericGameplayHttpE2eIT", "registerContentSecurityFixture", "GenericGameplayHttpE2eIT.java"): ("DYNAMIC_CONTENT_STUB", "chengyinhub-admin/src/test/java/com/chengyinhub/business/it/GenericGameplayHttpE2eIT.java", 1243),
@@ -758,7 +777,7 @@ def cli():
                                 source = (source_dir / (n + '.java')).read_text()
                                 known_cases = reviewed_case_identities(n)
                                 source_lines = {name + '.java': len((source_dir / (name + '.java')).read_text().splitlines())
-                                                for name in (*EXPECTED, COMBINATION_SUITE, 'CombinedCoreHttpWorkload', 'CombinedControlledProviders')}
+                                                for name in (*EXPECTED, COMBINATION_SUITE, 'CombinedCoreHttpWorkload', 'CombinedControlledProviders', 'StudioCmsProjectionProbe')}
                                 cases = failed.findall('testcase')
                                 failure.update(testcaseCount=len(cases), uniqueMethodCount=len({case.get('name') for case in cases}),
                                                failureNodeCount=sum(len(case.findall('failure')) for case in cases),
@@ -1204,6 +1223,14 @@ class FailureDiagnosticTest(unittest.TestCase):
         self.assertEqual(52, count)
         self.assertEqual(['PUBLISHER_IDENTITY_MISSING'],
                          fixed_http_failure_categories('{"msg":"请先登记实名信息(姓名与身份证号),再发布"}'))
+
+    def test_studio_sql_diagnostic_only_includes_reviewed_location_and_category(self):
+        text = ("java.sql.SQLException: Field 'PRIVATE' doesn't have a default value\n"
+                "    at com.chengyinhub.business.service.support.StudioCmsProjectionService.ensure(StudioCmsProjectionService.java:54)\n"
+                "    at not.reviewed.CmsTopicServiceImpl.createTopicV2WithReview(CmsTopicServiceImpl.java:10)")
+        self.assertEqual(['SQL_FIELD', 'SQL_MISSING_DEFAULT'], fixed_http_failure_categories(text))
+        self.assertEqual([{'phase': 'STUDIO_CMS_BIND', 'sourceFrame': 'StudioCmsProjectionService.java:54'}],
+                         fixed_startup_source_frames(text))
 
     def test_fixed_category_parser_does_not_export_other_fields_or_unknown_text(self):
         marker = 'SYNTHETIC_PRIVATE_NEVER_PUBLISH'

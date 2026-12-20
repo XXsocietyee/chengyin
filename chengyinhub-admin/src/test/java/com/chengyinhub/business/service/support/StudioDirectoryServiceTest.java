@@ -56,7 +56,9 @@ class StudioDirectoryServiceTest {
         when(reviews.requireApprovedForUpdate(OWNER, submission, DIGEST, 8)).thenReturn(11L);
         when(reviews.approvedId(OWNER, submission, DIGEST, 8)).thenReturn(11L);
         when(releases.listedForUpdate(submission.toString())).thenReturn(new StudioReleaseMapper.Approved(DOCUMENT, DIGEST));
-        when(cms.read(OWNER, submission, DIGEST)).thenReturn(new StudioCmsProjectionService.Projection(52L, 72L, List.of(135L)));
+        var projection = new StudioCmsProjectionService.Projection(52L, 72L, List.of(135L));
+        when(cms.read(OWNER, submission, DIGEST)).thenReturn(projection);
+        when(cms.findVisible(OWNER, submission, DIGEST)).thenReturn(projection);
     }
 
     private static void denied(int code, Executable block) {

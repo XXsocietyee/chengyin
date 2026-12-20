@@ -211,14 +211,9 @@ public class StudioDirectoryService {
         if (!channels.signingEnabled() || row.rollout() == 0 || !row.listed()
                 || !Objects.equals(reviews.approvedId(row.owner(), UUID.fromString(row.submissionId()),
                     row.digest(), row.grantId()), row.reviewId())) return false;
-        try {
-            var current = cms.read(row.owner(), UUID.fromString(row.submissionId()), row.digest());
-            return row.topicId() == current.topicId() && Objects.equals(current.activityId(), row.activityId())
-                    && current.nodeIds().size() == row.scenes();
-        } catch (ServiceException changed) {
-            if (!Objects.equals(changed.getCode(), 404) && !Objects.equals(changed.getCode(), 409)) throw changed;
-            return false;
-        }
+        var current = cms.findVisible(row.owner(), UUID.fromString(row.submissionId()), row.digest());
+        return current != null && row.topicId() == current.topicId() && Objects.equals(current.activityId(), row.activityId())
+                && current.nodeIds().size() == row.scenes();
     }
 
     private static boolean region(String region) { return region != null && region.matches("CN(?:-[0-9]{6})?"); }
