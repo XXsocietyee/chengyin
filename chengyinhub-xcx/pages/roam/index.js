@@ -7,6 +7,7 @@ const identitySync = require('../../utils/identity-sync.js');
 // 真实腾讯地图 + 地图外屏幕雾;行动揭开城市
 
 const cyModal = require('../../utils/modal.js');
+const { releaseNativeBackGuards } = require('../../utils/native-back-guard.js');
 const cyLoading = require('../../utils/loading.js');
 const cyToast = require('../../utils/toast.js');
 const publishIntent = require('../../utils/publish/publish-intent.js');
@@ -702,6 +703,12 @@ Page({
   /* 原型的 sheet 只有一枚 ✕,它去哪由 sheet(inner, closeTo) 的 closeTo 决定 ——
      有上一层就回上一层,没有就整个收掉。现码把这条判断收在这儿:
      能返回的场景(canBack)走 backScene,否则走 requestSceneClose(脏态确认仍由它管)。 */
+  // BUG-31
+  onRoamNativeBack() {
+    if (this.data.screen !== 'map') return;
+    cyModal.show({ title: '正在漫游', content: '确定退出城瘾？', confirmText: '退出', cancelText: '继续漫游',
+      success: (r) => { if (r.confirm && wx.exitMiniProgram) releaseNativeBackGuards(() => wx.exitMiniProgram({})); } });
+  },
   onProtoSheetClose() {
     const cur = this.data.sceneCurrent;
     if (cur && cur.canBack) this.backScene();
@@ -4861,7 +4868,12 @@ Page({
 
   /* 2026-09-11 用户裁决「不是 canon 了 用原型的」:漫游的拍照不再弹微信原生选图器,
      开的是原型那张取景卡(cy-proto-cam,与组局、集邮册同一件)。 */
-  onTakePhoto() { this.setData({ camOpen: true }); },
+  // z24 相机先过隐私闸与 scope.camera
+  onTakePhoto() {
+    const open = () => { if (!this._unloaded) this.setData({ camOpen: true }); };
+    if (!wx.requirePrivacyAuthorize) { open(); return; }
+    wx.requirePrivacyAuthorize({ success: () => wx.authorize({ scope: 'scope.camera', complete: open }), fail: () => cyToast('同意隐私保护指引后才能拍照') });
+  },
   closeProtoCam() { this.setData({ camOpen: false }); },
   onProtoCamShot(e) {
     const raw = (e && e.detail && e.detail.path) || '';

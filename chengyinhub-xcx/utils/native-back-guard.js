@@ -41,6 +41,7 @@ function setGuard(vm, on, cb) {
 let syncSeq = 0
 function sync() {
   const seq = ++syncSeq
+  if (leaving) return
   const top = stack[stack.length - 1]
   const want = top && !suspended && !top._nbgPageHidden ? top : null
   const off = stack.filter((vm) => vm !== want && vm.data._backGuard)
@@ -59,11 +60,14 @@ function register(vm) {
   sync()
 }
 
+// z24 撤顶也等退完
+let leaving = 0
 function unregister(vm) {
   const i = stack.indexOf(vm)
   if (i >= 0) stack.splice(i, 1)
-  setGuard(vm, false)
-  sync()
+  if (!vm.data._backGuard) { setGuard(vm, false); sync(); return }
+  leaving += 1
+  setGuard(vm, false, () => setTimeout(() => { leaving -= 1; sync() }, LEAVE_SETTLE_MS))
 }
 
 function onLeave(vm) {
@@ -144,6 +148,7 @@ function withNativeBackGuard(definition, onBack) {
 // 单测用
 function _reset() {
   stack.splice(0)
+  leaving = 0
   suspended = false
   if (suspendTimer) { clearTimeout(suspendTimer); suspendTimer = null }
 }

@@ -13,6 +13,7 @@
     "cy-nav-bar": "/components/cy/nav-bar/index",
     "cy-page-title": "/components/cy/page-title/index",
     "cy-empty": "/components/cy/empty/index",
-    "cy-btn": "/components/cy/btn/index"
+    "cy-btn": "/components/cy/btn/index",
+    "cy-privacy-gate": "/components/cy/privacy-gate/index"
   }
 }

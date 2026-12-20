@@ -79,4 +79,5 @@
       </block>
     </cy-sheet>
   </block>
+  <cy-privacy-gate show="{{privacyGateShow}}" bind:settled="onPrivacyGateSettled" />
 </view>

@@ -211,7 +211,7 @@ module.exports = async function submitProgress(env) {
         const matches = [];
         let cursor = null, complete = false;
         for (let n = 0; n < 20 && !complete; n++) {
-          const page = await call('/drafts', 'GET', cursor == null ? { limit: 100 } : { limit: 100, cursor }, task);
+          const page = await call('/drafts', 'GET', cursor == null ? { limit: 50 } : { limit: 50, cursor }, task);
           if (!page || !Array.isArray(page.items)) break;
           page.items.forEach(b => { if (b && b.post && b.post.clientRequestId === ctx.wireKey) matches.push(b); });
           const next = page.nextCursor;
