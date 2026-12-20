@@ -17,6 +17,7 @@ const { resolveMenuChrome } = require('../../../../../utils/nav-safe-area.js');
 const { pickLocation } = require('../../../../../utils/location/location-manager.js');
 
 const MAX_LEN = 8000;
+const CLUB_POST_MAX_LEN = 300;
 const MAX_PICS = 6;
 // 2026-10-27 P-20 owner:俱乐部发帖也走这一个全屏发帖弹窗(club-id 非空即俱乐部模式)。
 // 俱乐部帖沿用原俱乐部页的上限与接口:最多 9 张图、可以只发图、可带一条游玩记录、管理员可发公告。
@@ -667,6 +668,11 @@ Component({
       // 与 canSubmit 同一口径。视觉禁用只是 opacity,真正的闸在这里。
       if (!that.submittable(content, that.data.picList)) {
         cyToast(that.data.clubId ? '说点什么，或加张图' : '请输入内容');
+        return;
+      }
+      // r16 B21:俱乐部动态正文服务端上限 300 字(ClubPostServiceImpl#validateContent),提交前就拦住并说清
+      if (that.data.clubId && content.length > CLUB_POST_MAX_LEN) {
+        cyToast('俱乐部动态正文不能超过 ' + CLUB_POST_MAX_LEN + ' 字，当前 ' + content.length + ' 字');
         return;
       }
       if (that._submitting) return;

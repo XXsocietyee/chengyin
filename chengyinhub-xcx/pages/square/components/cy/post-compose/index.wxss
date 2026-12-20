@@ -322,3 +322,4 @@
 .cmp-tool { transition: var(--cy-tr-press); }
 .cmp-announce { transition: var(--cy-tr-press); }
 .cmp-count { font-variant-numeric: tabular-nums; }
+.cmp-count--over { color: var(--cy-color-status-danger); }
