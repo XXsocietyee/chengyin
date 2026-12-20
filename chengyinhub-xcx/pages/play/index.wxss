@@ -497,6 +497,7 @@ page { background: var(--cy-color-bg-page); }
 /* 故事流玩法入口卡(2026-09-23 用户:原来 196px 的大图卡太高)。压成一行:图标块 · 类型+名字 · 动作药丸。 */
 
 .chfull__fsentry-title{ font-size:32rpx; font-weight:700; line-height:1.4; color:#FFFFFF; } /* ds-ok 玩法名 */
+.chfull__camcard .chfull__fsentry-title{ color:var(--lk-ink, #FFFFFF); } /* ds-ok z25 R5 V21:拍照入口卡是半透明白底,浅色外观上写死的白字看不见 → 跟外观正文色 */
 
 /* ★ 游玩工具抽屉照原型 .sheet.drw 抄(2026-09-09 用户裁决:所有页面与 HTML 一模一样)。1px = 1.923rpx。
  * 行本身(.drow/.dic/.dcopy/.dt/.ds/.dv/.darr/.dsw)在 style/proto-sheet.wxss 里,与漫游抽屉同一份;
