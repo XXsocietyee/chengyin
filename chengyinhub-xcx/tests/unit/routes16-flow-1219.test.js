@@ -237,11 +237,34 @@ test('F-R5b 恢复滚动后点中目标过期:点的位置上没有图 → 不�
   } finally { delete global.wx }
 })
 
-test('F-R5c 纪念卡「一次答对」读站点的服务端事实(满分 100 = 解开且没用提示),玩法站也算,重进还在', () => {
+test('F-R5c 纪念卡「一次答对」:玩法站一次过关记进本局存档(重进还在)∪ 服务端满分站;判错重来 / 用过提示的不算', () => {
+  const store = {}
+  global.wx = { getStorageSync: (k) => store[k], setStorageSync: (k, v) => { store[k] = JSON.parse(JSON.stringify(v)) }, removeStorageSync: (k) => { delete store[k] } }
+  try {
+    const fly = require('../../pages/play/utils/play-fly.js')
+    let kit = {}
+    const page = Object.assign({}, fly.methods(), { _kit: () => kit, _runSessionScope: () => ({ memberId: '1', topicId: '9', routeSessionId: '77' }),
+      data: { nodes: [{ nodeId: 1 }, { nodeId: 2 }, { nodeId: 3 }, { nodeId: 4, puzzleScore: 100 }, { nodeId: 5, puzzleScore: 70 }] } })
+    kit = { attempts: 1 }; page._noteFirstTry({ nodeId: 1 })
+    kit = {}; page._noteFirstTry({ nodeId: 2 })                       // 分支 / 没有次数的玩法:一次就过
+    kit = { attempts: 2 }; page._noteFirstTry({ nodeId: 3 })          // 判错重来
+    kit = { attempts: 1, failureSeq: 1 }; page._noteFirstTry({ nodeId: 5 })
+    page._noteFirstTry({ nodeId: 1 })
+    assert.equal(page._firstTryCount(), 3, '1、2 一次过关 + 4 满分')
+    const again = Object.assign({}, fly.methods(), { _runSessionScope: page._runSessionScope, data: page.data })
+    assert.equal(again._firstTryCount(), 3, '重进还在')
+  } finally { delete global.wx }
   const js = read('pages/play/index.js')
-  assert.match(js, /right: Math\.max\(this\._right \|\| 0, this\.data\.nodes\.filter\(\(n\) => n\.puzzleScore >= 100\)\.length\),/)
-  const nodes = [{ puzzleScore: 100, completionMode: 'SOLVED' }, { puzzleScore: 100, completionMode: 'SOLVED' }, { puzzleScore: 70 }, { puzzleScore: 0, completionMode: 'SKIPPED' }, { puzzleScore: null }, { puzzleScore: 100, completionMode: 'SOLVED' }]
-  assert.equal(nodes.filter((n) => n.puzzleScore >= 100).length, 3)
+  assert.match(js, /right: Math\.max\(this\._right \|\| 0, this\._firstTryCount\(\)\),/)
+  assert.match(js, /this\._noteFirstTry\(node\); const context = \{ owner: this\._boundPlayOwner\(\)/)
+})
+
+test('BUG-9 故事流里的玩法展开在玩时「边走边听」胶囊收起,不压「确认顺序」;还只是一张入口卡时照旧留着(1.06 安卓)', () => {
+  const w = read('pages/play/index.wxml')
+  const pill = w.match(/<cy-walk-player [^>]*wx:if="\{\{([^}]*)\}\}"/)
+  assert.ok(pill)
+  assert.ok(pill[1].includes('!(playKit.kit && !playKit.card)'))
+  assert.ok(pill[1].includes('!(advancedPlay.show && !playKit.kit && !advancedPlay.inline)'))
 })
 
 test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路线卡)→ 章门;同一章只放一次', () => {

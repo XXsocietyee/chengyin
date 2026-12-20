@@ -7320,7 +7320,7 @@ Page({
       this.refreshThemeBackpack();
       return;
     }
-    const context = { owner: this._boundPlayOwner(), sessionKey: this._sessionKey(),
+    this._noteFirstTry(node); const context = { owner: this._boundPlayOwner(), sessionKey: this._sessionKey(),   // routes16 五轮 BUG-5:玩法站一次过关记进本局存档(纪念卡「一次答对」)
       epoch: this._playLoadEpoch, active, chapter: this.data.chapter,
       component: this._advancedGameComponent() };
     this._advancedReadyIntent = context;
@@ -10704,7 +10704,7 @@ Page({
     const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};
     const flip = chapterFlip.buildFinale({
       topicId: this.data.topicId, city: meta.city, km: meta.totalMileage, minutes: sec / 60,
-      right: Math.max(this._right || 0, this.data.nodes.filter((n) => n.puzzleScore >= 100).length), ending:   /* routes16 五轮:「一次答对」= 解开且没用提示的站(满分 100 只有 SOLVED 无提示才给;玩法站也落,重进还在;服务端不存答错次数) */ end.title || end.name, take: story.keep, mark: story.mark,
+      right: Math.max(this._right || 0, this._firstTryCount()), ending:   /* routes16 五轮:「一次答对」见 play-fly _firstTryCount */ end.title || end.name, take: story.keep, mark: story.mark,
       cards: this.data.chapterCards, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName,
       doneCount: this.data.doneCount, elapsed: sec > 0 ? formatElapsed(sec) : '', score: this.data.finishScore,
       puzzle: { score: this.data.finishPuzzleScore, count: this.data.finishPuzzleCount },

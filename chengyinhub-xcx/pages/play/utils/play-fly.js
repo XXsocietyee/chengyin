@@ -268,6 +268,19 @@ function methods() {
       this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
       return true;
     },
+    /** routes16 五轮 BUG-5(纪念卡总是「0 一次答对」):玩法站经 arrive 收尾,服务端不给 puzzleScore,原来的 _right 只数老答题页、只在内存。
+     *  玩法过关那一下(onAdvancedReady):一次就过(attempts ≤ 1、没有判错重来、没用提示)记进本局存档 firsts,重进还在 */
+    _noteFirstTry(node) {
+      const k = this._kit() || {};
+      if (Number(k.attempts) > 1 || k.failureSeq > 0 || (node.usedHints || []).length) return;
+      const scope = this._runSessionScope(), f = storyResume.read(scope).firsts || [], id = String(node.nodeId);
+      if (f.indexOf(id) < 0) storyResume.patch(scope, { firsts: f.concat(id) });
+    },
+    /** 一次答对 = 玩法站一次过关(firsts)∪ 服务端满分站(老答题页 SOLVED 无提示 = 100) */
+    _firstTryCount() {
+      const f = storyResume.read(this._runSessionScope()).firsts || [];
+      return (this.data.nodes || []).filter((n) => n.puzzleScore >= 100 || f.indexOf(String(n.nodeId)) >= 0).length;
+    },
     _gateLook() { return this.data.carol ? { style: 'STARDUST', palette: 'XMAS', gate: 'STARDUST' } : this._look ? { style: this._look.style, palette: this._look.palette || '', gate: this._look.gate || '', legacy: !!this._look.legacy } : null; },
     /** 玩家点了路线卡:收起骑行,再放章节门和居中升起。 */
     _revealChapterAfterLeg() {
