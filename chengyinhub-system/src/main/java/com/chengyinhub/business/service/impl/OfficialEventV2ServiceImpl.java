@@ -1365,9 +1365,11 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
         Date now = new Date();
         for (OfficialEvent listedEvent : active) {
             OfficialEvent event = eventMapper.selectOfficialEventByIdForUpdate(listedEvent.getId());
-            if (!isV2(event)) continue;
+            if (!isV2(event) || event.getStatus() == null) continue;
+            // 候选可能在等锁时已下线或结束。按锁内状态复核 selectActiveForFlow 的范围。
+            int current = event.getStatus();
+            if (current < OfficialEvent.ST_SCHEDULED || current > OfficialEvent.ST_SETTLING) continue;
             int next = statusByTime(event, now);
-            int current = event.getStatus() == null ? OfficialEvent.ST_DRAFT : event.getStatus();
             // 暂停冻结运行中的报名、证据和外部履约，但不能冻结原定结束时间。
             // 到期后仍必须先进入 SETTLING，防止活动永久停在 LIVE + PAUSED。
             if (isPaused(event) && next < OfficialEvent.ST_SETTLING) continue;

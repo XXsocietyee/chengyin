@@ -364,6 +364,47 @@ class OfficialEventV2ServiceTest {
     }
 
     @Test
+    void runLifecycle_候选等锁期间退出自动流转范围不能再开场() {
+        for (Integer status : Arrays.asList(OfficialEvent.ST_OFFLINE, OfficialEvent.ST_ENDED,
+                OfficialEvent.ST_REVIEWED, OfficialEvent.ST_DRAFT, null)) {
+            assertStaleCandidateSkipped(status, "NORMAL", false);
+        }
+    }
+
+    @Test
+    void runLifecycle_锁内新暂停不能开场且已下线不得按到期时间归档() {
+        assertStaleCandidateSkipped(OfficialEvent.ST_SCHEDULED, "PAUSED", false);
+        assertStaleCandidateSkipped(OfficialEvent.ST_OFFLINE, "NORMAL", true);
+    }
+
+    private void assertStaleCandidateSkipped(Integer status, String control, boolean expired) {
+        OfficialEventMapper eventMapper = mock(OfficialEventMapper.class);
+        OfficialEventV2Mapper v2Mapper = mock(OfficialEventV2Mapper.class);
+        OfficialEvent candidate = event("SELF_RUN");
+        candidate.setStatus(expired ? OfficialEvent.ST_SETTLING : OfficialEvent.ST_SCHEDULED);
+        candidate.setControlState("NORMAL");
+        OfficialEvent locked = event("SELF_RUN");
+        locked.setStatus(status);
+        locked.setControlState(control);
+        long now = System.currentTimeMillis();
+        for (OfficialEvent row : Arrays.asList(candidate, locked)) {
+            row.setSignupStart(new Date(now - 240_000));
+            row.setActivityStart(new Date(now - 180_000));
+            row.setActivityEnd(new Date(now + (expired ? -120_000 : 60_000)));
+            row.setSettleTime(new Date(now + (expired ? -60_000 : 120_000)));
+        }
+        when(eventMapper.selectActiveForFlow()).thenReturn(Collections.singletonList(candidate));
+        when(eventMapper.selectOfficialEventByIdForUpdate(7L)).thenReturn(locked);
+
+        service(eventMapper, v2Mapper).runLifecycle();
+
+        verify(eventMapper).selectOfficialEventByIdForUpdate(7L);
+        verify(eventMapper, org.mockito.Mockito.never()).updateOfficialEvent(org.mockito.ArgumentMatchers.any(OfficialEvent.class));
+        org.mockito.Mockito.verifyNoInteractions(v2Mapper);
+        assertEquals(status, locked.getStatus());
+    }
+
+    @Test
     void runLifecycle_live活动先进入待结算再结算() {
         OfficialEventMapper eventMapper = mock(OfficialEventMapper.class);
         OfficialEventV2Mapper v2Mapper = mock(OfficialEventV2Mapper.class);
