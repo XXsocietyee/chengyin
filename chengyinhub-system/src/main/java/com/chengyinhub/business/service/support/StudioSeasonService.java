@@ -131,7 +131,7 @@ public class StudioSeasonService {
         Long before = null;
         if (input.before() != null) {
             before = seasons.cursor(member, input.before().toString());
-            if (before == null) throw missing();
+            if (before == null || before <= 0) throw missing();
         }
         var rows = seasons.history(member, before);
         return new History(rows.stream().limit(20).map(StudioSeasonService::receipt).toList(), rows.size() > 20);

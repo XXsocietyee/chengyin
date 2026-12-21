@@ -61,7 +61,8 @@ class StudioTrialMapperMySqlIT {
         var trials = session.getMapper(StudioTrialMapper.class);
         var accounts = session.getMapper(StudioPublisherMapper.class);
         var service = new StudioTrialService(trials, accounts);
-        var judge = new StudioSubmissionReviewService(session.getMapper(StudioSubmissionReviewMapper.class));
+        var judge = new StudioSubmissionReviewService(session.getMapper(StudioSubmissionReviewMapper.class),
+                org.mockito.Mockito.mock(StudioAdaptationOrigin.class));
         UUID id = UUID.randomUUID();
         String document;
         try (var stream = getClass().getResourceAsStream("/fixtures/studio24/wintergarden.json")) {

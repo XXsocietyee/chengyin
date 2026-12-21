@@ -20,8 +20,11 @@ public class StudioSubmissionReviewService {
     private static final int PAGE_SIZE = 20;
     private final StudioSubmissionReviewMapper mapper;
 
-    public StudioSubmissionReviewService(StudioSubmissionReviewMapper mapper) {
+    private final StudioAdaptationOrigin origins;
+
+    public StudioSubmissionReviewService(StudioSubmissionReviewMapper mapper, StudioAdaptationOrigin origins) {
         this.mapper = mapper;
+        this.origins = origins;
     }
 
     public record QueuePage(List<Entry> items, String nextBeforeId) {}
@@ -35,12 +38,16 @@ public class StudioSubmissionReviewService {
         return new QueuePage(List.copyOf(rows.subList(0, PAGE_SIZE)), Long.toString(rows.get(PAGE_SIZE - 1).id()));
     }
 
-    public Detail detail(Long reviewer, String submissionId) {
+    public record ReviewDetail(String submissionId, int version, java.time.LocalDateTime submittedAt,
+                               String digest, String document, StudioAdaptationService.Credit source) {}
+
+    public ReviewDetail detail(Long reviewer, String submissionId) {
         requireReviewer(reviewer);
         Detail row = mapper.pending(uuid(submissionId), false);
         if (row == null) throw new ServiceException("待审作品不存在", 404);
         verifyDocument(row);
-        return row;
+        return new ReviewDetail(row.submissionId(), row.version(), row.submittedAt(), row.digest(), row.document(),
+                origins.requireSubmission(row.owner(), UUID.fromString(row.submissionId())));
     }
 
     /** 只结束此版本的送审记录。撤回和其他审核员的结论都不能被覆盖。 */
@@ -71,6 +78,8 @@ public class StudioSubmissionReviewService {
         }
         if (pending == null || !expected.digest().equals(pending.digest())) throw conflict();
         verifyDocument(pending);
+        if ("APPROVED".equals(expected.status()))
+            origins.requireSubmission(pending.owner(), UUID.fromString(pending.submissionId()));
         try {
             if (mapper.decide(reviewer, request, submission, expected.digest(), expected.status(), expected.feedback()) != 1) {
                 throw conflict();

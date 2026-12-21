@@ -12,7 +12,7 @@
         order by id desc limit #{limit}
     </select>
     <select id="pending" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSubmissionReviewMapper$Detail">
-        select submission_id as submissionId, version, submitted_at as submittedAt, digest, document
+        select submission_id as submissionId, version, submitted_at as submittedAt, digest, document, owner_id as owner
         from studio_submission where submission_id = #{submission} and <include refid="pendingScope"/>
         <if test="lock">for update</if>
     </select>

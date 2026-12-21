@@ -23,7 +23,7 @@ public class StudioSubmissionService {
     public record Receipt(UUID submissionId, UUID vaultId, UUID projectId, int version,
                           String status, String digest, String feedback) {}
     public record Copy(UUID submissionId, UUID vaultId, UUID projectId, int version,
-                       String digest, String document) {}
+                       String digest, String document, StudioAdaptationService.Origin adaptation) {}
     public record Revise(UUID baseId, String baseDigest, UUID vaultId, UUID projectId,
                          int version, String digest, UUID requestId) {}
 
@@ -31,9 +31,12 @@ public class StudioSubmissionService {
     private final StudioSubmissionMapper submissions;
     private final StudioPreviewService previews;
     private final StudioClipBinding clips;
+    private final StudioAdaptationOrigin origins;
 
     public StudioSubmissionService(StudioVaultService vaults, StudioSubmissionMapper submissions,
-                                   StudioPreviewService previews, StudioClipBinding clips) {
+                                   StudioPreviewService previews, StudioClipBinding clips,
+                                   StudioAdaptationOrigin origins) {
+        this.origins = origins;
         this.clips = clips;
         this.previews = previews;
         this.vaults = vaults;
@@ -47,12 +50,16 @@ public class StudioSubmissionService {
         if (requestId == null || !StudioVaultService.temporaryVersion(version)) throw bad();
         lockOwner(member);
         String vault = vaultId.toString(), project = projectId.toString(), request = requestId.toString();
+        var credit = origins.requireProject(member, projectId);
         Row existing = previous(member, vault, project, version, request);
         if (existing != null) return receipt(existing);
 
         // read() checks owner, vault generation, deletion, exact version and current playability.
         // Preserve whitespace and Unicode exactly, including the final newline of an imported file.
-        String document = vaults.read(member, vaultId, projectId, version).document();
+        var frozen = vaults.read(member, vaultId, projectId, version);
+        if (!projectId.equals(frozen.projectId()) || frozen.version() != version
+                || !new StudioAdaptationService.Origin(projectId,credit).equals(frozen.adaptation())) throw conflict();
+        String document = frozen.document();
         String digest = CanonicalDigest.sha256Hex(document);
         clips.require(member, document);
         UUID submissionId = UUID.randomUUID();
@@ -77,8 +84,10 @@ public class StudioSubmissionService {
         if (stored.document() == null || !CanonicalDigest.sha256Hex(stored.document()).equals(stored.digest())
                 || !previews.inspect(stored.document().getBytes(StandardCharsets.UTF_8)).playable())
             throw new ServiceException("送审原稿校验失败，无法取回", 409);
-        return new Copy(submissionId, UUID.fromString(stored.vaultId()), UUID.fromString(stored.projectId()),
-                stored.version(), stored.digest(), stored.document());
+        UUID project = UUID.fromString(stored.projectId());
+        return new Copy(submissionId, UUID.fromString(stored.vaultId()), project,
+                stored.version(), stored.digest(), stored.document(),
+                new StudioAdaptationService.Origin(project, origins.requireProject(member, project)));
     }
 
     /** An explicit parent controls the durable identity. The temporary source supplies only the new bytes. */
@@ -111,6 +120,13 @@ public class StudioSubmissionService {
                 || !parent.equals(submissions.newest(member, vault, project))) throw conflict();
         var source = vaults.readForRevision(member, input.vaultId(), input.projectId(), input.version(),
                 base.vaultId(), base.projectId(), base.version());
+        // Ordinary revisions can use a different temporary project. An adopted project is
+        // stable across vault generations. Neither endpoint may trade or discard its origin.
+        var credit = origins.requireProject(member, input.projectId());
+        if (!input.projectId().equals(source.projectId()) || source.version() != input.version()
+                || !new StudioAdaptationService.Origin(input.projectId(),credit).equals(source.adaptation())
+                || ((credit != null || base.adaptation().source() != null)
+                    && !base.adaptation().equals(source.adaptation()))) throw conflict();
         String document = source.document();
         String digest = CanonicalDigest.sha256Hex(document);
         if (!digest.equals(input.digest()) || digest.equals(base.digest()) || sameStory(base.document(), document))

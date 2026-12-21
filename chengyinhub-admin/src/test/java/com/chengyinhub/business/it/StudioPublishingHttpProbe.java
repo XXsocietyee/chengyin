@@ -119,6 +119,12 @@ final class StudioPublishingHttpProbe {
 
     // Both allowlisted files have two binary forks. Each of four routes visits 20 scenes,
     // including two partners scenes and nine kit boards (five shared plus two per fork).
+    Map<String, Object> permission(boolean allow, int expected) {
+        return Map.of("workId", pointer.path("workId").asText(), "revision", pointer.path("revision").asInt(),
+                "submissionId", submission, "digest", pointer.path("digest").asText(), "enabled", allow,
+                "expectedRevision", expected, "requestId", UUID.randomUUID());
+    }
+
     private static void checkRehearsal(JsonNode item) {
         int revision = item.required("revision").asInt();
         assertTrue(revision > 0);

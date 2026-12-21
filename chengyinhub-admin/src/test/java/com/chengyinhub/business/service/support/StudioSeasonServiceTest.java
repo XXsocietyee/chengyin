@@ -97,6 +97,8 @@ class StudioSeasonServiceTest {
         assertEquals(old.seasonStart()+7,old.claimedAt());
         assertEquals("DISMISSED",old.appealStatus());
         assertEquals("ORDER",old.reason());
+        when(seasons.cursor(8L,cursor.toString())).thenReturn(null, 0L);
+        fails(404,() -> service.history(8L,new Page(cursor)));
         fails(404,() -> service.history(8L,new Page(cursor)));
         verify(seasons,never()).history(eq(8L),any());
         verifyNoInteractions(verified);
