@@ -297,3 +297,26 @@ test('玩法开始弹窗封面:站点图 → 章节图 → 路线封面(页面 _
   assert.match(wxss, /\.ks__cov-img \{[^}]*opacity: 0;[^}]*transition: opacity var\(--cy-motion-fade-swap\)/)
   assert.match(wxss, /\.ks__cov-img\.is-still \{ opacity: 1; transition: none; \}/)
 })
+
+test('真机 z37 Skyline:show 同值又设一遍(交答案后页面整体回写 playKit)不重放入场;由关到开才放', () => {
+  const def = loadComponent('pages/playkit/components/play-stage/index.js')
+  const stage = instance(def, {}, { selectOwnerComponent: () => ({ data: {}, selectOwnerComponent: () => ({ data: {} }) }) })
+  const timers = []
+  const ot = global.setTimeout, oc = global.clearTimeout
+  global.setTimeout = (fn) => { timers.push(fn); return timers.length }
+  global.clearTimeout = () => {}
+  try {
+    def.observers.show.call(stage, true)
+    assert.equal(stage.data.peGo, 0, '开:入场起点')
+    timers.splice(0).forEach((fn) => fn())
+    assert.equal(stage.data.peGo, 1)
+    assert.equal(stage.data.fullIn, false)
+    def.observers.show.call(stage, true)
+    assert.equal(stage.data.peGo, 1, '同值重设:零件不回到 opacity 0')
+    assert.equal(stage.data.fullIn, false, '同值重设:整屏版式类不切')
+    assert.equal(timers.length, 0, '不重排入场定时器')
+    def.observers.show.call(stage, false)
+    def.observers.show.call(stage, true)
+    assert.equal(stage.data.peGo, 0, '关了再开:照常入场')
+  } finally { global.setTimeout = ot; global.clearTimeout = oc }
+})

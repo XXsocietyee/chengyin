@@ -250,8 +250,12 @@ Component({
       // 没有这一层时纸本整屏玩法落在皮肤缺省的近黑底上,纸本墨色字 / 纸色图框全看不见(FEEDBACK 1210,lead 纸本 找东西 全黑)
       const fullLook = !!(show && c.look && !c.inline && !this.data.cardInline);
       if (fullLook !== this.data.fullLook) this.setData({ fullLook });
+      if (!show || this.data.reducedMotion) { this._entered = false; this._clearEnter(); if (this.data.peGo !== 1 || this.data.peOn || this.data.fullIn) this.setData({ peGo: 1, peOn: 0, fullIn: false }); return; }
+      /* 真机 z37(Skyline):交答案后页面整体回写 playKit,show 同值又设一遍、数据监听照样触发(官方:监听 setData 涉及的字段,值没变也触发),
+         入场整段重放 —— 零件 opacity 回 0、整屏版式类 st--skyfull 切换,整张玩法空白 1–2 秒才回来。入场只在 show 由关到开时放一次 */
+      if (this._entered) return;
+      this._entered = true;
       this._clearEnter();
-      if (!show || this.data.reducedMotion) { if (this.data.peGo !== 1 || this.data.peOn || this.data.fullIn) this.setData({ peGo: 1, peOn: 0, fullIn: false }); return; }
       this.setData({ peGo: 0, peOn: 1, fullIn: !c.inline && !this.data.cardInline });
       // 先让「起点」那一帧落地,再翻到 1 —— 同一帧里设的话过渡没有起点
       this._peT1 = setTimeout(() => this.setData({ peGo: 1 }), 60);
