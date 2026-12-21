@@ -141,9 +141,9 @@ test('外观字距 token 改成无单位系数,用的地方 calc(本元素字号
   assert.match(read('pages/playkit/components/playkit-random/index.wxss'), /letter-spacing: calc\(var\(--cy-type-sheet-title\) \* var\(--gk-rd-seal-ls, \.5\)\)/);
 });
 
-test('Skyline 整屏玩法列能滚:台面主体在 _sky && fullIn 时换 scroll-view,st--skyfull 让列进正常流、按钮 fixed;WebView 仍是原 view', () => {
+test('Skyline 整屏玩法列能滚:台面主体在 skyFull(Skyline 整屏开着)时换 scroll-view,st--skyfull 让列进正常流、按钮 fixed;WebView 仍是原 view', () => {
   const w = read('pages/playkit/components/play-stage/index.wxml');
-  assert.match(w, /<scroll-view wx:if="\{\{_sky && fullIn\}\}" class="st__body" scroll-y type="list"><slot><\/slot><\/scroll-view><view wx:else class="st__body"><slot><\/slot><\/view>/);
+  assert.match(w, /<scroll-view wx:if="\{\{skyFull\}\}" class="st__body" scroll-y type="list"><slot><\/slot><\/scroll-view><view wx:else class="st__body"><slot><\/slot><\/view>/);
   assert.match(read('pages/playkit/components/play-stage/index.wxss'), /\.st\.st--skyfull \{ --pk-col-pos: relative; --pk-col-overflow: visible; --pk-col-minh: 100vh; --gkb-pos: relative; --gkb-ov: visible; --gkb-minh: 100vh; --pk-btn-pos: fixed; \}/);
   assert.match(read('pages/playkit/style/play-surface.wxss'), /min-height: var\(--pk-col-minh, auto\);/);
   assert.match(read('pages/playkit/style/gk-kit.wxss'), /min-height: var\(--gkb-minh, auto\);/);
