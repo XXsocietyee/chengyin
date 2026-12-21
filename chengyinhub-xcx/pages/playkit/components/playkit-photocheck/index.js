@@ -92,6 +92,7 @@ Component({
   data: {
     moreShow: false, moreItems: [],   // 整屏取景右下 ⋯ 的底部菜单
     busy: false,
+    veiled: false,   // 真机 z39 Q84b:页面问照片单独同意时把这一层藏起来(Skyline 上它总压在弹窗上面)
     darkNote: false,   // 1219 R6 BUG-15:「太暗了，再拍一张」常驻到下一张
     uploadFail: '',
     resubmit: false,
@@ -242,7 +243,7 @@ Component({
     },
   },
   methods: {
-    _capsuleSafeTop: capsuleSafeTop,
+    veil(on) { this.setData({ veiled: on }); },
 
     /** 整屏打开时:能用就在取景卡里挂实时相机(卡落稳后才挂);内嵌、开发者工具、权限已拒、相机报过错都不挂,卡里留占位图标。 */
     _armCam(now, tapped) {

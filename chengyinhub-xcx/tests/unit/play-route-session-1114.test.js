@@ -93,3 +93,33 @@ test('u1 fallback share/save returns actual thumbnail and reserves a matching la
   p.paintFinishCard(result => assert.equal(result, '/tmp/footprint.png'));
   assert.match(fs.readFileSync(path.join(root, 'pages/play/index.wxss'), 'utf8'), /is-fallback\{[^}]*aspect-ratio:690 \/ 320/);
 });
+
+// 真机 z39 Q84b:Skyline 上拍照那一层压在「照片模型处理」同意弹窗上面(root-portal 也没用)。问同意期间把拍照组件藏起来(veil,
+// 只动组件自己的数据:迟到的同意结果不许改页面 data —— separate-consent-feature 契约),答完(同意 / 拒绝)都露出;问过的一局不再弹也不藏
+test('Q84b 问照片单独同意时藏起拍照组件,同意或拒绝后都露出;不改页面 data;问过的一局不再藏', async () => {
+  const fsx = require('node:fs'), K = path.join(root, 'pages/playkit/components/');
+  const disp = fsx.readFileSync(K + 'playkit/index.wxml', 'utf8');
+  assert.equal((disp.match(/<cy-playkit-(?:objectcard|photocheck) wx:elif="\{\{[^}]*\}\}" class="pk-photo"/g) || []).length, 3, '三处拍照宿主都挂 pk-photo');
+  assert.match(fsx.readFileSync(K + 'playkit-objectcard/index.wxml', 'utf8'), /<view style="\{\{veiled \? 'display:none' : ''\}\}" class="oc /);
+  assert.match(fsx.readFileSync(K + 'playkit-photocheck/index.wxml', 'utf8'), /<cy-play-stage[^>]*style="\{\{veiled \? 'display:none;' : ''\}\}/);
+  const kits = [{ v: [], veil(on) { this.v.push(on); } }, { v: [], veil(on) { this.v.push(on); } }];
+  const sels = [];
+  const p = page(); p.selectAllComponents = (sel) => { sels.push(sel); return sel.startsWith('#playKit') ? [kits[0]] : [kits[1]]; };
+  let during = null, finish, fail;
+  app.requestSeparateConsent = () => { during = kits.map((k) => k.v.slice(-1)[0]); return new Promise((res, rej) => { finish = res; fail = rej; }); };
+  const before = JSON.stringify(p.data);
+  const ok = p._ensurePhotoConsent(() => true);
+  assert.deepEqual(during, [true, true], '弹窗出来时整屏与故事流里的拍照组件都已藏');
+  assert.deepEqual(sels.slice(0, 2), ['#playKit >>> .pk-photo', '.chfull__kit >>> .pk-photo']);
+  finish(); await ok;
+  assert.deepEqual(kits.map((k) => k.v.slice(-1)[0]), [false, false], '同意后露出');
+  assert.equal(JSON.stringify(p.data), before, '页面 data 一点不动');
+  const n = kits[0].v.length; await p._ensurePhotoConsent(() => true);
+  assert.equal(kits[0].v.length, n, '这一局问过了:不弹、不藏');
+  const q = page(); q._serverRunKey = '903'; q.selectAllComponents = p.selectAllComponents;
+  app.requestSeparateConsent = () => new Promise((res, rej) => { fail = rej; });
+  const no = q._ensurePhotoConsent(() => true);
+  fail(new Error('已拒绝，仅停止此功能'));
+  await assert.rejects(no, /已拒绝/);
+  assert.deepEqual(kits.map((k) => k.v.slice(-1)[0]), [false, false], '拒绝后也露出');
+});

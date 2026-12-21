@@ -6,7 +6,7 @@
      判定全在服务端:这里只拍、只报临时路径(bind:shoot),回来的结果由页面经 kit 属性送回。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <wxs module="wash" src="../../utils/wxs/wash.wxs" />
-<view class="oc {{reducedMotion ? 'oc--reduced' : ''}} {{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' ? 'oc--cam' : ''}}{{_sky ? ' k--sky' : ''}}" wx:if="{{show}}">
+<view style="{{veiled ? 'display:none' : ''}}" class="oc {{reducedMotion ? 'oc--reduced' : ''}} {{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' ? 'oc--cam' : ''}}{{_sky ? ' k--sky' : ''}}" wx:if="{{show}}">
   <view class="oc__dim {{phase === 'cam' || phase === 'taken' || phase === 'proc' ? 'is-on' : ''}}" aria-hidden="true"></view>
   <view class="oc__sheet" style="top:{{topSafe}}px">
     <canvas type="2d" id="ocStage" class="oc__stage"></canvas>
@@ -92,7 +92,7 @@
 </view>
 
 <!-- 绿色液体扫屏(原型 liquidWash '生成藏品卡'):快门之后整屏涨绿等服务端,回执到了淡出。WXS 弹簧,只动 transform / opacity -->
-<view wx:if="{{show}}" class="pcw {{reducedMotion ? 'pcw--reduced' : ''}}" change:on="{{wash.run}}" on="{{phase === 'proc' ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
+<view wx:if="{{show}}" style="{{veiled ? 'display:none' : ''}}" class="pcw {{reducedMotion ? 'pcw--reduced' : ''}}" change:on="{{wash.run}}" on="{{phase === 'proc' ? 1 : 0}}" data-rm="{{reducedMotion ? 1 : 0}}" aria-hidden="true">
   <view class="pcw__fill"></view>
   <view class="pcw__dots {{phase === 'proc' ? 'is-on' : ''}}"></view>
   <view class="pcw__c {{phase === 'proc' ? 'is-on' : ''}}">

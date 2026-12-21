@@ -162,7 +162,6 @@ Component({
     _normalize: normalize,
     _continuous: continuous,
     _signedDelta: signedDelta,
-    _smoothHeading: smoothHeading,
     _isLowAccuracy: isLowAccuracy,
 
     _current(attempt) {

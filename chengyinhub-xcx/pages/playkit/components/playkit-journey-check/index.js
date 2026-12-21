@@ -227,7 +227,6 @@ Component({
         });
       } catch (error) { /* 动不了就不动:只是演出 */ }
     },
-    _trackPct: trackPct,
 
     /* ---------- 三维骰子 ---------- */
     _dieCount(r) { return r && Array.isArray(r.dice) && r.dice.length === 2 ? 2 : ((this.data.advantage || this.data.disadvantage) && !r ? 2 : 1); },
