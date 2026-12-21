@@ -93,7 +93,7 @@ test('② 确认弹窗:最高 half 档,卡片不滚,正文是唯一滚动区', (
   assert.match(card, /max-height:\s*min\(var\(--cy-comp-sheet-half\), var\(--cy-comp-sheet-max-height\)\)/)
   assert.match(card, /display:\s*flex;[\s\S]*flex-direction:\s*column;[\s\S]*overflow:\s*hidden;/)
   assert.doesNotMatch(card, /overflow-y:\s*auto/, '卡片自己滚会把按钮一起滚走')
-  assert.match(read('components/cy/modal/index.wxml'), /<scroll-view class="mo__content" scroll-y/)
+  assert.match(read('components/cy/modal/index.wxml'), /<scroll-view wx:if="\{\{!_sky\}\}" class="mo__content" scroll-y/)   // sky-c 1221:Skyline 正文用 view(scroll-view 自动撑开要 8.0.54+),WebView 仍是唯一滚动区
   assert.match(wxss, /\.mo__close, \.mo__title, \.mo__consq, \.mo__btns \{ flex: none; \}/)
 })
 

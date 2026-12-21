@@ -63,17 +63,6 @@ test('首页四张行动 Banner:揭雾打头,每张一段服务端视频 + 一�
   assert.deepEqual(banners.map((item) => item.hasIntro), [true, false, false, false], '只有第一张带白雾片头')
 })
 
-test('横幅高度:全屏减底栏再留 96px 露出区,小屏不低于 60%', () => {
-  const { homeHeroBannerHeight } = loadBannerContract()
-  // iPhone 13:812 高,底部安全区 34 → 底栏 52+34=86,露出 96 → 630
-  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 812, safeArea: { bottom: 778 } }), 630)
-  // 无安全区的老机型:667 - 52 - 96 = 519
-  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 667, safeArea: { bottom: 667 } }), 519)
-  // 极矮窗口兜底 60%:400 - 52 - 96 = 252 > 240
-  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 400 }), 252)
-  assert.equal(homeHeroBannerHeight({ windowWidth: 375, screenHeight: 300 }), 180)
-})
-
 test('已移除品牌封面绘制分支，左上白色 logo 常驻', () => {
   const wxml = read('pages/index/index.wxml')
   const hero = wxml.slice(wxml.indexOf('id="sec-hero"'), wxml.indexOf('id="sec-reco"'))

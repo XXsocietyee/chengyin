@@ -802,6 +802,21 @@
         "components/proto-pop/palette.wxss:--lkp-fleck:radial-gradient(2.1rpx",
         "components/proto-pop/palette.wxss:--lkp-fleck:radial-gradient(1.9rpx"
       ]
+    },
+    {
+      "what": "min() / max()",
+      "evidence": "WebView 原句保留;Skyline 由根节点 mo--sky / sh--sky / ss--sky(reduced-motion behavior 的 _sky)在文件末尾按档位 token 覆盖。DevTools Skyline 实测 min() 被当成 0、覆盖后卡片 / 面板正常(docs/delivery/skyline-evidence/sky-c-1221-q84b.md)",
+      "at": [
+        "components/cy/modal/index.wxss:max-height: min(var(--cy-comp-sheet-half), var(--cy-comp-she",
+        "components/cy/scene-sheet/index.wxss:max-height: min(var(--cy-comp-sheet-full), var(--cy-comp-she",
+        "components/cy/scene-sheet/index.wxss:height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-m",
+        "components/cy/sheet/index.wxss:max-height: min(var(--cy-comp-sheet-full), var(--cy-comp-she",
+        "components/cy/sheet/index.wxss:height: min(var(--cy-comp-sheet-full), var(--cy-comp-sheet-m",
+        "components/cy/sheet/index.wxss:.sh--fixed-peek .sh__panel { height: min(var(--cy-comp-sheet",
+        "components/cy/sheet/index.wxss:.sh--fixed-half .sh__panel { height: min(var(--cy-comp-sheet",
+        "components/cy/sheet/index.wxss:.sh--fixed-full .sh__panel { height: min(var(--cy-comp-sheet",
+        "components/cy/sheet/index.wxss:--sh-page-h: min(var(--cy-comp-sheet-full), var(--cy-comp-sh"
+      ]
     }
   ]
 }

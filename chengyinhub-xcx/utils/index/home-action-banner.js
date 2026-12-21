@@ -49,21 +49,7 @@ function openHomeActionBanner(wxApi, item) {
   return true;
 }
 
-// 横幅高度:几乎铺满,但在底栏上方留 96px(750 设计稿 192rpx)露出「编辑精选」标题与卡片顶,
-// 玩家一眼知道下面还有内容、可以直接上滑。底栏 = 104rpx + 底部安全区(--cy-tabbar-h)。
-function homeHeroBannerHeight(sys) {
-  const winW = (sys && sys.windowWidth) || 375;
-  const winH = (sys && (sys.screenHeight || sys.windowHeight)) || 812;
-  const safeBottom = sys && sys.safeArea && sys.screenHeight
-    ? Math.max(0, sys.screenHeight - sys.safeArea.bottom) : 0;
-  const rpx = winW / 750;
-  const tabBar = Math.round(104 * rpx + safeBottom);
-  const peek = Math.round(192 * rpx);
-  return Math.max(Math.round(winH * 0.6), winH - tabBar - peek);
-}
-
 module.exports = {
   buildHomeActionBanners,
-  homeHeroBannerHeight,
   openHomeActionBanner,
 };

@@ -40,7 +40,6 @@ const COOP_INVITE_STATUS = Object.freeze({
   label(code, fallback) { const s = stateOf(code); return s ? s.label : (fallback === undefined ? '' : fallback); },
   /** 按 code 下标排好的数组，供保留旧数组导出的模块派生使用。 */
   toArray(field) { return Object.freeze(STATES.map((s) => s[field])); },
-  isKnown(code) { return !!stateOf(code); },
   isTerminal(code) { return !!stateOf(code) && targets(code).length === 0; },
   targets,
   can(from, to) { const t = stateOf(to); return !!t && targets(from).indexOf(t.key) >= 0; },
