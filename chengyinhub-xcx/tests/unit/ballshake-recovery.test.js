@@ -129,7 +129,7 @@ test('explicit retry clears the notice only when a new keyed calibration can beg
 
 test('authoritative challenge completion clears a prior notice without submitting a local score', () => {
   const h = host(); h.run(); const oldFail = h.starts[0].fail; oldFail();
-  assert.match(h.ball.data.localNotice, /未能开始/);
+  assert.match(h.ball.data.localNotice, /方向键/);
   h.ball.data.challenge = { success: true };
   h.ballDef.observers.challenge.call(h.ball, h.ball.data.challenge);
   assert.equal(h.ball.data.localNotice, '');
@@ -170,48 +170,52 @@ for (const kind of ['hide', 'close', 'false']) test(`${kind}: original start con
   assert.equal(writes(h).length, 0);
   assert.equal(h.events.filter(e => e.name === 'start').length, 2);
 });
-for (const option of ['missingStart','missingListen','missingOff','missingStop','startThrow','listenThrow','syncFail']) test(`${option}: no owned listener, timer or verdict survives`, () => {
+// 真机 1219 z24:读不到倾斜不再中断这一局 —— 放掉传感器、倾斜归零,改用方向键推球;仍报一次 readfail(跳过听服务端)
+const buttonsMode = (h) => {
+  assert.equal(h.ball.data.running, true); assert.equal(h.ball._attempt.buttons, true);
+  assert.equal(h.listeners.size, 0); assert.equal(writes(h).length, 0);
+  assert.equal(h.toasts.length, 1); assert.match(h.ball.data.localNotice, /读不到手机倾斜.*方向键/);
+  assert.equal(h.events.filter(e => e.name === 'readfail').length, 1);
+};
+for (const option of ['missingStart','missingListen','missingOff','missingStop','startThrow','listenThrow','syncFail']) test(`${option}: falls back to arrow keys, no listener survives, no verdict`, () => {
   const h = host({ [option]: true });
   assert.doesNotThrow(() => h.run());
-  assert.equal(h.ball.data.running, false);
-  assert.equal(h.listeners.size, 0);
-  assert.equal(h.tasks.size, 0);
-  assert.equal(writes(h).length, 0);
-  assert.equal(h.toasts.length,1);
-  assert.match(h.ball.data.localNotice, /无法读取手机动作|动作读取未能开始/);
-  assert.match(h.ball.data.localNotice, /重新开始会重新校准/);
+  buttonsMode(h);
+  h.interrupt('hide'); assert.equal(h.tasks.size, 0); assert.equal(h.listeners.size, 0);
 });
-test('async start failure clears listener and real deadline; can restart', () => {
+test('async start failure falls back to arrow keys and the arrows move the ball', () => {
   const h = host(); h.run(); h.starts[0].fail();
-  assert.equal(h.listeners.size, 0); assert.equal(h.tasks.size, 0); assert.equal(h.ball.data.running, false);
-  assert.match(h.ball.data.localNotice, /动作读取未能开始/);
-  h.ball.onStart();
-  assert.equal(h.ball.data.localNotice, '');
-  assert.equal(h.stage.data.calibrating, true);
-  assert.equal(h.ball.data.running, false);
-  h.stage.onCalibrated(); h.stage.onCountedIn();
-  assert.equal(h.ball.data.running, true);
+  buttonsMode(h);
+  const x0 = h.ball._x;
+  h.ball.onNudge({ currentTarget: { dataset: { ax: '1', ay: '0' } } }); h.tick(160);
+  assert.ok(h.ball._x > x0 + 5, 'pushed right');
+  assert.notEqual(h.ball.data.ball.x, Math.round(x0));
+  h.starts[0].fail(); assert.equal(h.toasts.length, 1, 'a late duplicate fail is ignored');
 });
-test('first frame watchdog and malformed frames cannot leave a running attempt', () => {
+test('arrows move the ball before the first sensor frame arrives', () => {
+  const h = host(); h.run();
+  const x0 = h.ball._x;
+  h.ball.onNudge({ currentTarget: { dataset: { ax: '-1', ay: '0' } } }); h.tick(160);
+  assert.ok(h.ball._x < x0 - 5); assert.equal(h.ball._attempt.buttons, undefined);
+});
+test('first frame watchdog and malformed frames fall back to arrow keys', () => {
   for (const value of [undefined, {}, {x:true,y:0}, {x:'1',y:0}, {x:NaN,y:0}, {x:0,y:Infinity}, {x:[],y:0}]) {
     const h = host(); h.run(); h.sample(value); h.tick(3500);
-    assert.equal(h.ball.data.running, false); assert.equal(h.listeners.size, 0); assert.equal(h.tasks.size, 0); assert.equal(writes(h).length, 0);
-    assert.match(h.ball.data.localNotice, /动作读取已中断.*重新校准/);
-    h.tick(10000); assert.match(h.ball.data.localNotice, /动作读取已中断/);
+    buttonsMode(h);
+    assert.equal(h.ball._tx, 0); assert.equal(h.ball._ty, 0);
   }
 });
-test('valid zero sample calibrates; stalled stream cannot score through inertia even before watchdog task', () => {
+test('valid zero sample calibrates; a stalled stream drops the tilt and continues on arrow keys', () => {
   const h = host(); h.run(); h.sample({x:0,y:0});
   assert.equal(h.ball._zero.x, 0); assert.equal(h.ball._zero.y, 0);
-  h.sample({x:1,y:1}); h.ball._vx = 1000; h.ball._x = 1000;
+  h.sample({x:1,y:1}); assert.notEqual(h.ball._tx, 0);
   h.jump(3500); h.ball._step();
-  assert.equal(h.ball.data.hits, 0); assert.equal(h.ball.data.running, false); assert.equal(writes(h).length, 0);
-  assert.match(h.ball.data.localNotice, /动作读取已中断.*重新校准/);
+  buttonsMode(h); assert.equal(h.ball._tx, 0); assert.equal(h.ball._ty, 0);
 });
 test('invalid frames do not refresh watchdog after valid stream', () => {
   const h = host(); h.run(); h.sample({x:0,y:0}); h.tick(2000);
   h.sample({x:0,y:'0'}); h.tick(1500);
-  assert.equal(h.ball.data.running, false); assert.equal(h.listeners.size, 0);
+  buttonsMode(h);
 });
 test('normal finite frames score and submit unchanged payload exactly once', () => {
   const h = host({props:{goal:1,challenge:{},sharedChallenge:true}}); h.run(); h.sample({x:0,y:0});
@@ -274,10 +278,10 @@ test('current challenge success/disabled readback cancels active work without su
     h.ball.onStart(); assert.equal(h.events.filter(e=>e.name==='start').length,1);
   }
 });
-test('a frame arriving after an expired gap cannot revive the run before delayed watchdog fires', () => {
+test('a frame arriving after an expired gap does not revive tilt; the run continues on arrow keys', () => {
   for(const first of [true,false]) {
     const h=host(); h.run(); if(!first) h.sample({x:0,y:0}); h.jump(3500); h.sample({x:1,y:1});
-    assert.equal(h.ball.data.running,false); assert.equal(h.listeners.size,0); assert.equal(writes(h).length,0);
+    buttonsMode(h); assert.equal(h.ball._tx,0);
   }
 });
 test('submitted UNKNOWN ignores a late stage failure without forwarding another verdict', () => {
@@ -289,18 +293,19 @@ test('a close blocks a queued start tap until the original entry opens the compo
   const h=host(); h.run(); h.ball.onClose(); h.ball.onStart(); assert.equal(h.ball._attempt,null);
   h.resume('close'); h.run(); assert.equal(h.ball.data.running,true);
 });
-for (const mode of ['manual-before-first-frame', 'three-second-deadline-before-first-frame', 'manual-after-expired-frame', 'stage-before-delayed-watchdog']) test(`${mode}: final submit requires a valid fresh measurement, no failure result`, () => {
+// 真机 1219 z24:方向键也是正经玩法 —— 没有新鲜读数也照常交撞击数(真伪由服务端按经过时间封顶),交一次就停
+for (const mode of ['manual-before-first-frame', 'three-second-deadline-before-first-frame', 'manual-after-expired-frame', 'stage-before-delayed-watchdog']) test(`${mode}: submits the hits once without a fresh measurement`, () => {
   const h = host({props:{seconds:3,challenge:{},sharedChallenge:true}}); h.run();
   if (mode.includes('expired') || mode === 'stage-before-delayed-watchdog') { h.sample({x:0,y:0}); h.jump(3500); }
   if (mode.startsWith('manual')) h.ball.onSubmitHits();
   else if (mode.startsWith('three-second')) h.tick(3060);
   else h.stage.failByTime();
-  assert.equal(writes(h).length,0);
+  const submit = h.events.filter(e => e.name === 'submit');
+  assert.equal(submit.length,1); assert.deepEqual(Object.keys(submit[0].detail),['hits']);
   assert.equal(h.ball.data.running,false);
-  assert.equal(h.ball.data.awaitingResult,false);
+  assert.equal(h.ball.data.awaitingResult,true);
   assert.equal(h.listeners.size,0);
   assert.equal(h.tasks.size,0);
-  assert.equal(h.toasts.length,1);
 });
 
 // DOC2 FXA:弹球同口径 —— 开表后服务端新发的号随撞击数交,旧号/没有号就不带。
@@ -336,4 +341,30 @@ test('local goal reached shows the prototype result row, stops the stage deadlin
   assert.match(wxml, /wx:if="{{gres\.ok}}" catchtap="onContinue"[\s\S]*?>继续</);
   h.ball.onContinue();
   assert.equal(h.ball.data.gres, null); assert.equal(h.events.filter(e => e.name === 'close').length, 1);
+});
+
+// 真机 1219 z24(Q43):官方 wx.onAccelerometerChange「接口调用后会自动开始监听」—— 共用传感器先 start(game)再挂监听;
+// 同步回 fail 时不再挂监听。整局只用方向键也能撞够、交上去。
+test('shared accelerometer starts before it listens; a synchronous fail never registers the listener', () => {
+  const { holdAccelerometer } = require('../../utils/play-shake.js');
+  const calls = [];
+  const api = { startAccelerometer(o) { calls.push('start:' + o.interval); }, onAccelerometerChange() { calls.push('on'); },
+    offAccelerometerChange() { calls.push('off'); }, stopAccelerometer() { calls.push('stop'); } };
+  const release = holdAccelerometer(api, () => {}); release();
+  assert.deepEqual(calls, ['start:game', 'on', 'off', 'stop']);
+  const calls2 = []; let failed = 0;
+  const api2 = { startAccelerometer(o) { calls2.push('start'); o.fail(); }, onAccelerometerChange() { calls2.push('on'); },
+    offAccelerometerChange() {}, stopAccelerometer() { calls2.push('stop'); } };
+  holdAccelerometer(api2, () => {}, () => { failed++; });
+  assert.deepEqual(calls2, ['start', 'stop']); assert.equal(failed, 1);
+});
+test('arrows alone reach the goal after the sensor fails and submit the hits once', () => {
+  const h = host({ props: { goal: 6, timed: false } }); h.run(); h.starts[0].fail();
+  const dirs = [['1','0'],['-1','0'],['0','-1'],['0','1']];
+  for (let i = 0; i < 400 && !h.events.some(e => e.name === 'submit'); i++) {
+    const [ax, ay] = dirs[i % 4]; h.ball.onNudge({ currentTarget: { dataset: { ax, ay } } }); h.tick(300);
+  }
+  const submit = h.events.filter(e => e.name === 'submit');
+  assert.equal(submit.length, 1); assert.ok(submit[0].detail.hits >= 6);
+  assert.equal(h.ball.data.gres.ok, true); assert.equal(h.listeners.size, 0);
 });

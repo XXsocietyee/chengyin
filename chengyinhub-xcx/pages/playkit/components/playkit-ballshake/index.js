@@ -218,11 +218,17 @@ Component({
       return this._current(attempt) && e && e.currentTarget && e.currentTarget.dataset
         && String(e.currentTarget.dataset.stageKey) === String(attempt.key) ? attempt : null;
     },
-    _sensorFailed(attempt, notice = '动作读取已中断，重新开始会重新校准。') {
-      if (!this._current(attempt) || attempt.phase !== 'running') return;
-      this._interrupt(null, notice);
-      cyToast('动作读取中断，请重新开始');
-      // 失败次数由服务端记,够两次后它才会给出「跳过这一站」
+    /* 真机 1219 z24:读不到倾斜(开不起来 / 没读数 / 读数断了)不再中断这一局 —— 放掉传感器、倾斜归零,
+       接着用 ◀ ▲ ▼ ▶ 推球(原型「倾斜手机，或点下面的方向键」,方向键本来就是一条完整的玩法)。
+       撞击数照旧由服务端按真实经过时间封顶复核;读不到仍报 readfail,跳过与否听服务端。 */
+    _sensorFailed(attempt) {
+      if (!this._current(attempt) || attempt.phase !== 'running' || attempt.buttons) return;
+      attempt.buttons = true;
+      if (this._watchdog) clearTimeout(this._watchdog);
+      this._watchdog = null; this._offTilt();
+      this._tx = 0; this._ty = 0; this._zero = null;
+      this.setData({ localNotice: '读不到手机倾斜，用方向键推球。' });
+      cyToast('读不到手机倾斜，改用方向键');
       this.triggerEvent('readfail');
     },
     /* 跳过由服务端判(次数、作者开关或队长放行都在服务端),这里只发请求 */
@@ -236,7 +242,7 @@ Component({
     },
     _armWatchdog(attempt) {
       if (this._watchdog) clearTimeout(this._watchdog);
-      this._watchdog = setTimeout(() => this._sensorFailed(attempt), SENSOR_GAP_MS);
+      this._watchdog = setTimeout(() => this._sensorFailed(attempt), SENSOR_GAP_MS);   // 只在还读着倾斜时看门
     },
 
     _measure() {
@@ -284,10 +290,10 @@ Component({
       this.setData({ hits: 0, running: true });
       if (typeof wx.startAccelerometer !== 'function' || typeof wx.onAccelerometerChange !== 'function'
         || typeof wx.offAccelerometerChange !== 'function' || typeof wx.stopAccelerometer !== 'function') {
-        this._sensorFailed(attempt, '当前无法读取手机动作，重新开始会重新校准。'); return;
+        this._sensorFailed(attempt);
       }
       const listener = (res) => {
-        if (!this._current(attempt) || attempt.phase !== 'running' || !finiteTilt(res)) return;
+        if (!this._current(attempt) || attempt.phase !== 'running' || attempt.buttons || !finiteTilt(res)) return;
         const now = Date.now();
         const previous = attempt.lastFrame === null ? attempt.startedAt : attempt.lastFrame;
         if (now - previous >= SENSOR_GAP_MS) { this._sensorFailed(attempt); return; }
@@ -298,29 +304,31 @@ Component({
         const a = tiltAccel(res, this._zero);
         this._tx = a.gx; this._ty = a.gy;
       };
-      // Own the exact listener before registration/start can call a synchronous failure.
-      this._onTilt = listener; this._tiltOn = true;
-      // L02-031:走共用的 holdAccelerometer(读数只给最上面那个持有者);开不起来就按读不到动作处理,看门狗兜住没有读数
-      const release = holdAccelerometer(wx, listener, () => this._sensorFailed(attempt, '动作读取未能开始，重新开始会重新校准。'));
-      if (!release) { this._tiltOn = false; this._onTilt = null; this._sensorFailed(attempt, '动作读取未能开始，重新开始会重新校准。'); return; }
-      this._tiltRelease = release;
+      if (!attempt.buttons) {
+        // Own the exact listener before registration/start can call a synchronous failure.
+        this._onTilt = listener; this._tiltOn = true;
+        // L02-031:走共用的 holdAccelerometer(读数只给最上面那个持有者);开不起来 = 改用方向键,看门狗兜住没有读数
+        const release = holdAccelerometer(wx, listener, () => this._sensorFailed(attempt));
+        if (!release) { this._tiltOn = false; this._onTilt = null; this._sensorFailed(attempt); }
+        else if (attempt.buttons) release();   // 同步回 fail:已经放过手,这里幂等
+        else this._tiltRelease = release;
+      }
       if (!this._current(attempt)) return;
       /* Preserve the existing server start/submit protocol. No result is sent on interruption. */
       // 开表那一刻手里的号是上一局的;只有这次开表后服务端新发的号才随成绩交
       attempt.attemptAtRun = this.data.attemptId;
       this.triggerEvent('start');
       if (!this._current(attempt)) return;
-      this._armWatchdog(attempt);
+      if (!attempt.buttons) this._armWatchdog(attempt);
       this._timer = setInterval(() => { if (this._current(attempt)) this._step(); }, STEP_MS);
     },
 
     _step() {
       const attempt = this._attempt;
       if (!this._current(attempt) || !this.data.running) return;
-      // Check freshness before physics too: a delayed watchdog must not allow inertial hits.
+      // 读数断了(看门狗还没轮到)也先改用方向键;没读到第一帧时倾斜为 0,方向键照样推得动球
       const previous = attempt.lastFrame === null ? attempt.startedAt : attempt.lastFrame;
-      if (Date.now() - previous >= SENSOR_GAP_MS) { this._sensorFailed(attempt); return; }
-      if (attempt.lastFrame === null) return;
+      if (!attempt.buttons && Date.now() - previous >= SENSOR_GAP_MS) this._sensorFailed(attempt);
       // 原型一帧 = 1/60s;慢放时每一步只走 1/motionScale 帧
       const f = 1 / motionScale();
       const s = (this._w || PROTO_W) / PROTO_W;
@@ -363,9 +371,7 @@ Component({
     _finish(won) {
       const attempt = this._attempt;
       if (!this._current(attempt) || attempt.phase !== 'running' || this._submitted) return;
-      // Every exit, including the stage deadline and manual submit, needs a real fresh sample.
-      if (typeof attempt.lastFrame !== 'number' || !Number.isFinite(attempt.lastFrame)
-        || Date.now() - attempt.lastFrame >= SENSOR_GAP_MS) { this._sensorFailed(attempt); return; }
+      // 方向键也是正经玩法:交的只是撞击数,真伪由服务端按经过时间封顶(上面 ★),不再要求最后一帧是新鲜读数
       this._submitted = true;
       attempt.phase = 'reporting';
       this._stop(); this._offTilt();

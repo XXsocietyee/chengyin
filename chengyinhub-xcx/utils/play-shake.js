@@ -76,7 +76,9 @@ function holdAccelerometer(api, listener, onFail) {
       release();
       if (typeof onFail === 'function') onFail();
     };
-    try { api.onAccelerometerChange(tick); api.startAccelerometer({ interval: 'game', fail: failed }); } catch (e) { release(); return null; }
+    /* 真机 1219 z24:先 start 再挂监听。官方 wx.onAccelerometerChange「接口调用后会自动开始监听」——
+       先挂监听就已按默认频率开了,随后的 startAccelerometer({interval:'game'}) 在安卓上回 fail,整段被当成读不到 */
+    try { api.startAccelerometer({ interval: 'game', fail: failed }); if (hub.tick === tick) api.onAccelerometerChange(tick); } catch (e) { release(); return null; }
   }
   return release;
 }

@@ -78,14 +78,14 @@ function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
 }
 
-test('传感器启停成对:on 在 start 之前挂,放手时 off 与 stop 一起发生', () => {
+test('传感器启停成对:start 在 on 之前(官方 onAccelerometerChange 调用即开始监听),放手时 off 与 stop 一起发生', () => {
   const vm = load();
   vm.data.count = 1;
   vm._startTilt();
-  assert.deepEqual(vm.calls, ['on', 'start']);
+  assert.deepEqual(vm.calls, ['start', 'on']);
   assert.ok(vm.listening(), '回调必须挂上');
   vm._stopTilt();
-  assert.deepEqual(vm.calls, ['on', 'start', 'off', 'stop']);
+  assert.deepEqual(vm.calls, ['start', 'on', 'off', 'stop']);
   assert.ok(!vm.listening(), '放手之后回调必须被摘掉');
 });
 
@@ -116,7 +116,7 @@ test('放手时还有别的持有者:不关传感器,读数回到还握着的那
     assert.equal(typeof releaseOther, 'function');
     vm.data.count = 1;
     vm._startTilt();
-    assert.deepEqual(vm.calls, ['on', 'start'], '第二个持有者不重复开');
+    assert.deepEqual(vm.calls, ['start', 'on'], '第二个持有者不重复开');
     vm.emit({ x: 0.2, y: 0.1 });
     vm.emit({ x: 0.4, y: 0.1 });
     vm._render();
@@ -167,9 +167,9 @@ test('转台态(多帧)不开传感器:拖着转和跟着倾斜两种交互会�
 
     // 帧后到也一样:生成中 → READY,帧从 1 张换成 24 张时,已开的表必须停掉
     late.definition.observers.frames.call(late, ['/upload/window.jpg']);
-    assert.deepEqual(late.calls, ['on', 'start'], '照片卡照常倾斜');
+    assert.deepEqual(late.calls, ['start', 'on'], '照片卡照常倾斜');
     late.definition.observers.frames.call(late, Array.from({ length: 24 }, (_, i) => '/f/' + i + '.webp'));
-    assert.deepEqual(late.calls, ['on', 'start', 'off', 'stop'], '升级成转台时要把表停掉');
+    assert.deepEqual(late.calls, ['start', 'on', 'off', 'stop'], '升级成转台时要把表停掉');
   } finally {
     vm._stopTilt();     // 红的时候表是开着的:不收尾,node --test 会挂在定时器上而不是报失败
     late._stopTilt();
@@ -384,7 +384,7 @@ test('帧晚于挂载到达时必须重判一次开表', () => {
   assert.equal(typeof observer, 'function', 'frames 观察者要在');
   vm.data.count = 0;                       // 挂载那一刻还没有帧
   observer.call(vm, ['/upload/window.jpg']);   // 帧后到
-  assert.deepEqual(vm.calls, ['on', 'start'], '帧到位之后必须把传感器接上，不能留永远不动的卡');
+  assert.deepEqual(vm.calls, ['start', 'on'], '帧到位之后必须把传感器接上，不能留永远不动的卡');
   vm._stopTilt();   // 表真开起来了(这就是结论),不收尾 node --test 会挂在定时器上
 });
 
