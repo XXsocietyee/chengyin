@@ -616,6 +616,8 @@ jobs:
               assert int(report.attrib['tests']) >= minimum and all(report.attrib[k] == '0' for k in ('errors','failures','skipped')), report.attrib
           PYIT
           test -s chengyinhub-admin/target/studio-public-interop.json
+          test -s chengyinhub-admin/target/studio-author-v1.schema.json
+          test -s chengyinhub-admin/target/studio-author-v2.schema.json
       - name: Record backend test report identity
         if: always()
         run: |
@@ -638,6 +640,8 @@ jobs:
             chengyinhub-*/target/surefire-reports/TEST-*.xml
             target/backend-test-identity.json
             chengyinhub-admin/target/studio-public-interop.json
+            chengyinhub-admin/target/studio-author-v1.schema.json
+            chengyinhub-admin/target/studio-author-v2.schema.json
           retention-days: 1
           if-no-files-found: error
       - name: Verify isolated full application startup

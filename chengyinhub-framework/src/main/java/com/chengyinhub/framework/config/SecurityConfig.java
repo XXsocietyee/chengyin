@@ -3,6 +3,7 @@ package com.chengyinhub.framework.config;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import com.chengyinhub.framework.security.matcher.LegacyAntRequestMatcher;
@@ -97,7 +98,7 @@ public class SecurityConfig
      * 访问白名单配置
      */
     @Bean
-    protected SecurityFilterChain filterChain(HttpSecurity httpSecurity) throws Exception
+    protected SecurityFilterChain filterChain(HttpSecurity httpSecurity, Environment environment) throws Exception
     {
         return httpSecurity
             // CSRF禁用，因为不使用session
@@ -114,6 +115,11 @@ public class SecurityConfig
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             // 注解标记允许匿名访问的url
             .authorizeHttpRequests((requests) -> {
+                if (environment.matchesProfiles("studio-test & !prod & !production")
+                        && "true".equalsIgnoreCase(environment.getProperty("chengyin.studio.preview-enabled")))
+                {
+                    requests.requestMatchers(legacyMatchers(HttpMethod.GET, "/api/studio/memory/preview")).permitAll();
+                }
                 permitAllUrl.getUrls().forEach(url -> requests.requestMatchers(legacyMatchers(url)).permitAll());
 
 //                requests

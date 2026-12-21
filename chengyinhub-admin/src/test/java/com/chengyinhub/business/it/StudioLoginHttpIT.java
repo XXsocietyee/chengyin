@@ -624,6 +624,7 @@ class StudioLoginHttpIT {
         assertRegistration(identity, owner, true);
         assertEquals("NONE", registeredStatus("/api/studio/publisher/status", owner).path("status").asText());
 
+        checkAuthorSchemas(owner);
         var first = new StudioPublishingHttpProbe(this::request, owner, captain, reviewer);
         var firstTeam = new StudioPublishedTeamProbe(this::request, captain, partner, pin);
         try (var stream = getClass().getResourceAsStream("/fixtures/studio24/lowtide.json")) {
@@ -631,6 +632,7 @@ class StudioLoginHttpIT {
             var original = stream.readAllBytes();
             firstTeam.play(first.publish(original, null), original, null);
         }
+        var firstCard = verifyCard(captain, partner, firstTeam.finishContext());
         first.checkJourney();
         var roomReport = first.report(partner, captain, firstTeam.reportRoom(), "BROKEN");
         // Separate real per-member request windows and the vault's cross-project cooldown.
@@ -650,6 +652,10 @@ class StudioLoginHttpIT {
         var card = publishing.checkVisible();
         var team = new StudioPublishedTeamProbe(this::request, captain, partner, pin);
         team.play(card, document, firstTeam);
+        // The first room has been replaced, while the first card belongs to the member.
+        assertTrue(firstCard.equals(post("/api/studio/memory/cards", captain,
+                Map.of("cardId", firstCard.path("cardId").asText()), 200).at("/items/0")));
+        checkCardErasure(captain, team.finishContext(), firstCard);
         publishing.checkJourney();
         first.checkJourney();
         team.rejectPriorRoomEvidence();
@@ -671,6 +677,118 @@ class StudioLoginHttpIT {
         currentReport.checkStatus("DISMISSED");
         currentReport.history(roomReport);
         oldReport.history();
+    }
+
+    private void checkAuthorSchemas(String author) throws IOException {
+        String path = PREVIEW + "/schema?version=";
+        request(HttpMethod.GET, path + "2", null, null, null, 401);
+        request(HttpMethod.GET, path + "3", author, null, null, 400);
+        for (int version : List.of(1, 2)) {
+            var schema = get(path + version, author);
+            assertEquals("https://json-schema.org/draft/2020-12/schema", schema.path("$schema").asText());
+            assertEquals("chein.studio/" + version, schema.at("/properties/format/const").asText());
+            assertEquals(59, schema.path("x-chein-capabilities").size());
+            assertEquals(42, schema.at("/$defs/kit/enum").size());
+            assertEquals(version == 2, schema.at("/$defs/scene/properties").has("echo"));
+        }
+    }
+
+    private static final String MEMORY = "/api/studio/memory/";
+
+    private JsonNode verifyCard(String captain, String partner, Map<String, Object> context) throws IOException {
+        for (String action : List.of("cards", "save-card", "share-card", "revoke-card", "remove-card", "preview"))
+            post(MEMORY + action, null, Map.of(), 401);
+        request(HttpMethod.GET, MEMORY + "preview/extra", null, null, null, 401);
+        var html = http.getForEntity(MEMORY + "preview", String.class);
+        assertEquals(200, html.getStatusCode().value());
+        assertTrue(html.getBody().contains("location.hash") && html.getBody().contains("X-Studio-Preview"));
+        assertTrue(html.getHeaders().getFirst("Content-Security-Policy").contains("frame-ancestors 'none'"));
+        assertTrue(html.getHeaders().getCacheControl().contains("no-store"));
+        var status = post("/api/studio/season/status", captain, context, 200);
+        assertTrue(status.path("sites").isArray() && status.path("sites").isEmpty());
+        assertEquals(604800000L, status.path("expiresAt").asLong() - status.path("seasonStart").asLong());
+        assertTrue(post("/api/studio/season/history", captain, Map.of(), 200).path("items").isEmpty());
+        var claim = new java.util.HashMap<>(context);
+        claim.put("sceneId", UUID.randomUUID());
+        claim.put("bindingRevision", 1);
+        claim.put("seasonStart", status.path("seasonStart").asLong());
+        claim.put("requestId", UUID.randomUUID());
+        post("/api/studio/season/claim", captain, claim, 409);
+        post("/api/studio/season/receipt", captain, Map.of("requestId", claim.get("requestId")), 404);
+
+        var save = new java.util.HashMap<>(context);
+        post(MEMORY + "save-card", captain, save, 400);
+        save.put("consent", true);
+        save.put("stages", 1);
+        post(MEMORY + "save-card", captain, save, 400);
+        save.remove("stages");
+        var card = post(MEMORY + "save-card", captain, save, 200).at("/items/0");
+        assertEquals(20, card.path("stages").asInt());
+        assertEquals(2, card.path("partners").asInt());
+        assertEquals(2, card.path("decisions").asInt());
+        assertTrue(card.path("savedAt").asLong() > 0 && !card.hasNonNull("shareExpiresAt"));
+        assertTrue(card.equals(post(MEMORY + "save-card", captain, save, 200).at("/items/0")));
+        assertTrue(card.equals(post(MEMORY + "cards", captain, Map.of(), 200).at("/items/0")));
+        var id = UUID.fromString(card.path("cardId").asText());
+        var read = Map.of("cardId", id);
+        assertNotEquals(context.get("roomId"), id);
+        post(MEMORY + "cards", partner, read, 404);
+        post(MEMORY + "remove-card", partner, read, 404);
+        var issue = Map.of("cardId", id, "expectedVersion", card.path("shareVersion").asText());
+        post(MEMORY + "share-card", partner, issue, 404);
+        var first = post(MEMORY + "share-card", captain, issue, 200);
+        assertTrue(first.at("/items/0/shareExpiresAt").asLong() > card.path("savedAt").asLong());
+        String original = first.path("token").asText();
+        verifyAnonymousCounts(original, 200);
+        post(MEMORY + "share-card", captain, issue, 409);
+        var rotate = Map.of("cardId", id, "expectedVersion", first.at("/items/0/shareVersion").asText());
+        var replacement = post(MEMORY + "share-card", captain, rotate, 200);
+        verifyAnonymousCounts(original, 404);
+        String active = replacement.path("token").asText();
+        verifyAnonymousCounts(active, 200);
+        var listed = post(MEMORY + "cards", captain, read, 200);
+        assertFalse(listed.hasNonNull("token") || listed.toString().contains(active));
+        assertTrue(listed.at("/items/0").equals(replacement.at("/items/0")));
+        var revoke = Map.of("cardId", id, "expectedVersion", replacement.at("/items/0/shareVersion").asText());
+        post(MEMORY + "revoke-card", partner, revoke, 404);
+        var revoked = post(MEMORY + "revoke-card", captain, revoke, 200);
+        assertFalse(revoked.hasNonNull("token") || revoked.at("/items/0").hasNonNull("shareExpiresAt"));
+        verifyAnonymousCounts(active, 404);
+        post(MEMORY + "share-card", captain, revoke, 409);
+        return revoked.at("/items/0");
+    }
+
+    private void verifyAnonymousCounts(String token, int expected) throws IOException {
+        assertTrue(token.matches("[A-Za-z0-9_-]{43}"));
+        var headers = new HttpHeaders();
+        headers.set("X-Studio-Preview", token);
+        var response = http.exchange(MEMORY + "preview", HttpMethod.GET, new HttpEntity<>(headers), byte[].class);
+        assertEquals(expected, response.getStatusCode().value());
+        assertTrue(response.getHeaders().getCacheControl().contains("no-store"));
+        if (expected != 200) return;
+        var body = JSON.readTree(response.getBody());
+        assertEquals(200, body.path("code").asInt());
+        assertEquals(3, body.path("data").size());
+        assertEquals(20, body.at("/data/stages").asInt());
+        assertEquals(2, body.at("/data/partners").asInt());
+        assertEquals(2, body.at("/data/decisions").asInt());
+    }
+
+    private void checkCardErasure(String member, Map<String, Object> context, JsonNode prior) throws IOException {
+        var input = new java.util.HashMap<>(context);
+        input.put("consent", true);
+        var card = post(MEMORY + "save-card", member, input, 200).at("/items/0");
+        String id = card.path("cardId").asText();
+        assertTrue(prior.equals(post(MEMORY + "cards", member, Map.of("beforeCardId", id), 200).at("/items/0")));
+        var link = post(MEMORY + "share-card", member, Map.of("cardId", id,
+                "expectedVersion", card.path("shareVersion").asText()), 200);
+        var target = Map.of("cardId", id);
+        var removed = post(MEMORY + "remove-card", member, target, 200);
+        assertTrue(id.equals(removed.path("removed").asText()));
+        assertTrue(removed.equals(post(MEMORY + "remove-card", member, target, 200)));
+        verifyAnonymousCounts(link.path("token").asText(), 404);
+        post(MEMORY + "cards", member, target, 404);
+        post(MEMORY + "save-card", member, input, 409);
     }
 
     private UUID verifyMemoryIsolation(String captain, String partner, long team, UUID room, int revision) throws IOException {

@@ -31,18 +31,22 @@ public class StudioPreviewService {
                     .maxStringLength(8192).maxNameLength(64).maxNumberLength(32).build()).build())
             .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
-    private static final Set<String> SCENE_KEYS = Set.of(
+    static final String FORMAT_1 = "chein.studio/1", FORMAT_2 = "chein.studio/2";
+    static final Set<String> STYLES = Set.of("paper", "cyber", "stardust", "survival");
+    static final Set<String> SCENE_KEYS = Set.of(
             "id", "game", "prompt", "items", "payoff", "route", "hint", "clueA", "clueB");
-    private static final Set<String> ROUTES = Set.of("both", "first", "second");
+    static final Set<String> ROUTES = Set.of("both", "first", "second");
+    static final String CLIP_KEY = "(?:audio|video):[1-9][0-9]{0,18}:(?:0|[1-9][0-9]{0,18}):[0-9a-f]{64}";
     // All payload values stay inert plain text, even beyond these checks for obvious embedded content.
     private static final Pattern ACTIVE = Pattern.compile(
             "(?i)://|//[a-z0-9]|www[.]|(?:javascript|vbscript|data|file|mailto|tel)\\s*:|"
             + "<\\s*+(?:/\\s*+)?[a-z]|\\b(?:eval|fetch|alert|require|import|function)\\s*\\(|"
             + "\\b(?:window|document|webkit)\\s*\\.|=>|\\bfunction\\s+[a-z_$][a-z0-9_$]*\\s*\\(");
     private static final Pattern ECHO_LINK = Pattern.compile("(?i)https?\\s*:|(?:[a-z0-9-]+\\.)+[a-z]{2,}(?![a-z0-9_])");
+    private static final Pattern CLIP_REFERENCE = Pattern.compile(
+            "(?i)(?:audio|video):[0-9]{1,19}:[0-9]{1,19}:[0-9a-f]{64}");
     private static final Pattern PRIVATE = Pattern.compile(
-            "(?i)(?:audio|video):[0-9]{1,19}:[0-9]{1,19}:[0-9a-f]{64}|"
-            + "(?<![0-9])(?:1[3-9][0-9]{9}|[0-9]{17}[0-9x])(?![0-9])|"
+            "(?i)(?<![0-9])(?:1[3-9][0-9]{9}|[0-9]{17}[0-9x])(?![0-9])|"
             + "[a-z0-9._+-]@[a-z0-9.-]+\\.[a-z]{2,}|"
             + "(?:微信号|手机号|身份证号|银行卡号|密码|authorization|access_token)\\s*[:=]");
 
@@ -86,8 +90,8 @@ public class StudioPreviewService {
             return invalid("JSON", "请提供单个 UTF-8 JSON 文件，不允许重复键");
         }
         if (root == null || !root.isObject() || root.size() != 2) return invalid("FORMAT", "请选择工作室文件");
-        boolean v2 = "chein.studio/2".equals(root.path("format").textValue());
-        if (!v2 && !"chein.studio/1".equals(root.path("format").textValue()))
+        boolean v2 = FORMAT_2.equals(root.path("format").textValue());
+        if (!v2 && !FORMAT_1.equals(root.path("format").textValue()))
             return invalid("FORMAT", "请选择支持的工作室文件");
         JsonNode story = root.path("story");
         JsonNode scenes = story.path("scenes");
@@ -95,15 +99,21 @@ public class StudioPreviewService {
                 || !story.path("style").isTextual() || !scenes.isArray()) {
             return invalid("STORY", "主题只能包含标题、风格和场景");
         }
-        if (!Set.of("paper", "cyber", "stardust", "survival").contains(story.get("style").textValue())) {
+        if (!STYLES.contains(story.get("style").textValue())) {
             return invalid("STYLE", "不支持此主题风格");
         }
         String title = story.get("title").textValue();
         if (trim(title).isEmpty() || title.codePointCount(0, title.length()) > 96) {
             return invalid("TITLE", "标题长度应为 1 至 96 个字符");
         }
-        if (unsafe(title)) return invalid("TEXT", "请从标题移除链接、脚本或私人联系方式");
         if (scenes.isEmpty() || scenes.size() > 128) return invalid("COUNT", "需要 1 至 128 个场景");
+        // A title or earlier scene can repeat a later clip's receipt without the typed prefix.
+        Set<String> receipts = new HashSet<>();
+        for (var scene : scenes) {
+            var ref = clipRef(scene);
+            if (ref != null) receipts.add(ref.receipt());
+        }
+        if (unsafe(title, receipts)) return invalid("TEXT", "请从标题移除音视频引用或回执、链接、脚本和私人联系方式");
 
         List<Issue> issues = new ArrayList<>();
         Set<UUID> ids = new HashSet<>();
@@ -114,7 +124,7 @@ public class StudioPreviewService {
             JsonNode node = scenes.get(i);
             int number = i + 1;
             hasEcho |= node.has("echo");
-            Issue issue = validateScene(scenes, number, ids, v2);
+            Issue issue = validateScene(scenes, number, ids, v2, receipts);
             if (issue != null) {
                 issues.add(issue);
                 continue;
@@ -317,11 +327,11 @@ public class StudioPreviewService {
         return -1;
     }
 
-    private static boolean validEchoLine(String value) {
+    private static boolean validEchoLine(String value, Set<String> receipts) {
         return value != null && !trim(value).isEmpty() && value.codePointCount(0, value.length()) <= 300
                 && value.codePoints().noneMatch(c -> Character.isISOControl(c) || c == 0x061c
                     || c == 0x200e || c == 0x200f || c >= 0x2028 && c <= 0x202e || c >= 0x2066 && c <= 0x2069)
-                && !unsafe(value) && !ECHO_LINK.matcher(Normalizer.normalize(value, Normalizer.Form.NFKC)).find();
+                && !unsafe(value, receipts) && !ECHO_LINK.matcher(Normalizer.normalize(value, Normalizer.Form.NFKC)).find();
     }
 
     static boolean isClip(JsonNode scene) {
@@ -331,7 +341,7 @@ public class StudioPreviewService {
     static StudioClipSource.Ref clipRef(JsonNode scene) {
         if (!isClip(scene)) return null;
         String key = scene.path("clueA").asText();
-        if (!key.matches("(?:audio|video):[1-9][0-9]{0,18}:(?:0|[1-9][0-9]{0,18}):[0-9a-f]{64}")) return null;
+        if (!key.matches(CLIP_KEY)) return null;
         var parts = key.split(":");
         try {
             return new StudioClipSource.Ref(parts[0].toUpperCase(java.util.Locale.ROOT),
@@ -356,7 +366,7 @@ public class StudioPreviewService {
         return isClip(scene) ? prompt + "\n" + scene.path("clueB").asText() : prompt;
     }
 
-    private static Issue validateScene(JsonNode scenes, int number, Set<UUID> ids, boolean v2) {
+    private static Issue validateScene(JsonNode scenes, int number, Set<UUID> ids, boolean v2, Set<String> receipts) {
         var node = scenes.get(number - 1);
         if (!node.isObject() || node.size() != SCENE_KEYS.size() + (v2 && node.has("echo") ? 1 : 0)
                 || !SCENE_KEYS.stream().allMatch(key -> node.path(key).isTextual())) {
@@ -381,7 +391,7 @@ public class StudioPreviewService {
                 if (clipRef(node) == null) return new Issue(number, "CLIP", "请重新选择本人已审音视频");
                 continue;
             }
-            if (unsafe(value)) return new Issue(number, "TEXT", "请移除链接、脚本或私人联系方式");
+            if (unsafe(value, receipts)) return new Issue(number, "TEXT", "请移除音视频引用或回执、链接、脚本和私人联系方式");
         }
         if (trim(node.get("prompt").textValue()).isEmpty() || trim(node.get("payoff").textValue()).isEmpty()) {
             return new Issue(number, "PASSAGE", "请填写剧情和完成后的回应");
@@ -401,9 +411,9 @@ public class StudioPreviewService {
                     || "fork".equals(game) || echoSource(scenes, number - 1) < 0)
                 return new Issue(number, "ECHO_SOURCE", "共同场景只能回应前面已经出现的分支选择");
             String first = echo.path("first").textValue(), second = echo.path("second").textValue();
-            if (!validEchoLine(first) || !validEchoLine(second) || Normalizer.normalize(trim(first), Normalizer.Form.NFC)
+            if (!validEchoLine(first, receipts) || !validEchoLine(second, receipts) || Normalizer.normalize(trim(first), Normalizer.Form.NFC)
                     .equals(Normalizer.normalize(trim(second), Normalizer.Form.NFC)))
-                return new Issue(number, "ECHO_TEXT", "请写两段不同的单行回应，每段最多 300 字，移除链接和私人联系方式");
+                return new Issue(number, "ECHO_TEXT", "请写两段不同的单行回应，每段最多 300 字，移除音视频引用或回执、链接和私人联系方式");
             reserve += 1 + Math.max(first.codePointCount(0, first.length()), second.codePointCount(0, second.length()));
         }
         String payoff = node.get("payoff").textValue();
@@ -468,9 +478,22 @@ public class StudioPreviewService {
     }
 
     static boolean unsafe(String text) {
+        return unsafe(text, Set.of());
+    }
+
+    private static boolean unsafe(String text, Set<String> receipts) {
         if (text.codePoints().anyMatch(c -> c == 0 || Character.getType(c) == Character.SURROGATE)) return true;
         String normalized = Normalizer.normalize(text, Normalizer.Form.NFKC);
-        return ACTIVE.matcher(normalized).find() || PRIVATE.matcher(normalized).find();
+        return ACTIVE.matcher(normalized).find() || PRIVATE.matcher(normalized).find()
+                || containsClip(normalized, receipts) || !normalized.equals(text) && containsClip(text, receipts);
+    }
+
+    private static boolean containsClip(String text, Set<String> receipts) {
+        if (text.length() < 64) return false;
+        if (CLIP_REFERENCE.matcher(text).find()) return true;
+        if (receipts.isEmpty()) return false;
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        return receipts.stream().anyMatch(lower::contains);
     }
 
     private static Report invalid(String code, String message) {

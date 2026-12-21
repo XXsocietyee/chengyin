@@ -51,6 +51,8 @@ MYBATIS_ITS=(
   StudioReleaseMapperMySqlIT
   StudioPublisherMapperMySqlIT
   StudioDirectoryMySqlIT
+  StudioSeasonMySqlIT
+  StudioFinishCardMySqlIT
   StudioTrialMapperMySqlIT
   AuthorWriteReceiptMySqlIT
   WechatMemberRegistrationMySqlIT

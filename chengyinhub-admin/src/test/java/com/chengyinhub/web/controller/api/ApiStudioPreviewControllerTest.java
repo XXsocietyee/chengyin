@@ -1,6 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
 import com.chengyinhub.business.service.support.StudioPreviewService;
+import com.chengyinhub.business.service.support.StudioAuthorSchema;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -38,6 +39,21 @@ class ApiStudioPreviewControllerTest {
     @Test void checksAppMembershipBeforeReadingTheBody() {
         assertEquals(401, controller(null).preview(null).get("code"));
         assertEquals(401, controller(0L).preview(null).get("code"));
+    }
+
+    @Test void authorSchemasRequireMembershipAndAnExplicitCanonicalVersion() {
+        assertEquals(401, controller(null).schema("1").get("code"));
+        assertEquals(401, controller(0L).schema("2").get("code"));
+        assertEquals(401, controller(-2L).schema(null).get("code"));
+        var loggedIn = controller(7L);
+        for (String version : new String[] {null, "", "0", "+1", "02", "1 ", "3", "1,2"}) {
+            assertEquals(400, loggedIn.schema(version).get("code"));
+        }
+        for (int version : new int[] {1, 2}) {
+            var response = loggedIn.schema(String.valueOf(version));
+            assertEquals(200, response.get("code"));
+            assertEquals(StudioAuthorSchema.document(version), response.get("data"));
+        }
     }
 
     @Test void enforcesSizeForDeclaredAndUnknownContentLengths() {

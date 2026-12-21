@@ -1,6 +1,7 @@
 package com.chengyinhub.web.controller.api;
 
 import com.chengyinhub.business.service.support.StudioPreviewService;
+import com.chengyinhub.business.service.support.StudioAuthorSchema;
 import com.chengyinhub.common.annotation.RateLimiter;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
@@ -10,7 +11,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Test-only draft lint. No upload, publication, session, score or completion side effect. */
@@ -24,12 +27,26 @@ public class ApiStudioPreviewController extends BaseController {
         this.previews = previews;
     }
 
-    @org.springframework.web.bind.annotation.GetMapping("/api/studio/catalog")
+    @GetMapping("/api/studio/catalog")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult catalog() {
         Long member = getAppUserId();
         if (member == null || member <= 0) return new AjaxResult(401, "请先登录");
         return success(com.chengyinhub.business.service.support.StudioCapability.catalog());
+    }
+
+    @GetMapping("/api/studio/preview/schema")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult schema(@RequestParam(value = "version", required = false) String version) {
+        Long member;
+        try {
+            member = getAppUserId();
+        } catch (ServiceException e) {
+            member = null;
+        }
+        if (member == null || member <= 0) return new AjaxResult(401, "请先登录");
+        if (!"1".equals(version) && !"2".equals(version)) return new AjaxResult(400, "请选择工作室格式版本 1 或 2");
+        return success(StudioAuthorSchema.document(Integer.parseInt(version)));
     }
 
     // Read the source document as bounded bytes, including when Content-Length is absent.
