@@ -22,16 +22,16 @@ Component({
     waiting: { type: Boolean, value: false },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { show: false, cur: null, kicker: '', acts: [], sky: false },
+  data: { show: false, cur: null, kicker: '', acts: [] },
   observers: {
     ctx(c) { if (c && c.run) this._onCtx(c); },
+    // z46 iPhone Skyline(业主):23f0b8f6 给拾得卡加的 root-portal 之后,卡自己弹出(底下没有底部卡)也点不动 —— 放进背包 / 丢下 / × 都没反应;
+    // root-portal 撤回,留在页面原位(z46 前安卓故事流里点得动)。叠在底部卡上的情形由下面 busy 挡掉:页面开着底部卡 / 弹层时先收着,关了再弹。
     busy(v) { if (v) this._park(); else this._next(); },   // 1.06 走查:章节门后到也压不住拾得卡 —— 先收起,门关了再弹同一张
     blocked(v) { if (!v) this._next(); },
     waiting(v) { if (!v) this._next(); },
   },
   lifetimes: {
-    // Skyline:z-index 只在兄弟间生效,同页里先开的底部卡(proto-sheets 托层 z 330)会吃掉拾得卡按钮的点按(真机 z40 Q85b)→ 整块 root-portal 挂到页根(同 sky-c cy-modal-host / cy-sheet);WebView 不脱离
-    attached() { if (this.renderer === 'skyline') this.setData({ sky: true }); },
     detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); clearTimeout(this._gt); },
   },
   methods: {
