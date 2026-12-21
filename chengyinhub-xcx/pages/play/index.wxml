@@ -30,12 +30,12 @@
   <view class="finsheet__result {{finishResult.win ? 'is-win' : ''}}" wx:if="{{finishResult.label}}">{{finishResult.label}}</view>
 </template>
 <template name="toolsTicketJournal">
-  <view class="drow" bindtap="openTicketFromTools" aria-role="button" aria-label="入场码" hover-class="cy-pressed" hover-stay-time="80" data-t="c5">
+  <view class="drow dt-c5" bindtap="openTicketFromTools" aria-role="button" aria-label="入场码" hover-class="cy-pressed" hover-stay-time="80" data-t="c5">
     <view class="dic pic pic--ticket"></view>
     <view class="dcopy"><text class="dt">{{mode==2 ? '入场码' : '我的权益 · 入场码'}}</text><text class="ds">这条线附带的优惠和入场凭证</text></view>
     <view class="darr"></view>
   </view>
-  <view class="drow" bindtap="openJournalFromTools" aria-role="button" aria-label="旅程手记" hover-class="cy-pressed" hover-stay-time="80" data-t="c4">
+  <view class="drow dt-c4" bindtap="openJournalFromTools" aria-role="button" aria-label="旅程手记" hover-class="cy-pressed" hover-stay-time="80" data-t="c4">
     <view class="dic pic pic--journal"></view>
     <view class="dcopy"><text class="dt">旅程手记</text><text class="ds">照片、留言和路过的站</text></view>
     <view class="darr"></view>
@@ -373,30 +373,30 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- f-play2(2026-11-11):队长自己的几行(扫成员票核销 / 展示整团码 / 解锁下一章节 / 放行这一站 / 整团结算)提到菜单最上面。
              原来排在第 9 行以后,菜单 52vh 正好切在「队伍位置」下沿、又不显示滚动条:队员停在「等待放行」时,队长打开菜单看不到「解锁下一章节」。
              行内容与守卫一字未改,只换位置;不是队长时这几行本来就不渲染,队员的菜单不变。 -->
-        <view class="drow" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadVerifyMemberTicketFromTools" aria-role="button" aria-label="扫成员票核销" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
+        <view class="drow dt-c0" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadVerifyMemberTicketFromTools" aria-role="button" aria-label="扫成员票核销" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
           <view class="dic pic pic--scan2"></view>
           <view class="dcopy"><text class="dt">扫成员票核销</text></view>
           <view class="darr"></view>
         </view>
-        <view class="drow" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadShowGroupCodeFromTools" aria-role="button" aria-label="展示整团码" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
+        <view class="drow dt-c0" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadShowGroupCodeFromTools" aria-role="button" aria-label="展示整团码" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
           <view class="dic pic pic--groupcode"></view>
           <view class="dcopy"><text class="dt">展示整团码</text></view>
           <view class="darr"></view>
         </view>
-        <view class="drow" wx:if="{{lead.exists && lead.isLeader && !lead.directorRun}}" bindtap="leadUnlockFromTools" aria-role="button" aria-label="解锁下一章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
+        <view class="drow dt-c0" wx:if="{{lead.exists && lead.isLeader && !lead.directorRun}}" bindtap="leadUnlockFromTools" aria-role="button" aria-label="解锁下一章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
           <view class="dic pic pic--unlock"></view>
           <view class="dcopy"><text class="dt">解锁下一章节</text></view>
           <view class="darr"></view>
         </view>
         <!-- P-23:成员在罗盘站读取失败两次时,队长可现场放行(成员本人点「跳过这一站」) -->
-        <view class="drow" wx:for="{{lead.isLeader ? lead.skipRequests : []}}" wx:key="key" bindtap="leadReleaseStation"
+        <view class="drow dt-c0" wx:for="{{lead.isLeader ? lead.skipRequests : []}}" wx:key="key" bindtap="leadReleaseStation"
               data-member-id="{{item.memberId}}" data-node-id="{{item.nodeId}}" data-nickname="{{item.nickname}}" data-node-name="{{item.nodeName}}"
               aria-role="button" aria-label="放行这一站" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
           <view class="dic pic pic--unlock"></view>
           <view class="dcopy"><text class="dt">放行这一站</text><text class="ds">{{item.nickname}} · {{item.nodeName}}</text></view>
           <view class="darr"></view>
         </view>
-        <view class="drow" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadSettleFromTools" aria-role="button" aria-label="整团结算" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
+        <view class="drow dt-c0" wx:if="{{lead.exists && lead.isLeader}}" bindtap="leadSettleFromTools" aria-role="button" aria-label="整团结算" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
           <view class="dic pic pic--settle"></view>
           <view class="dcopy"><text class="dt">整团结算</text></view>
           <view class="darr"></view>
@@ -404,7 +404,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- proto/xmas 2026-12-08:圣诞寻树在「更多」里的三行,排在队长行之后(原型 xmasgame.js openTools:今天先到这儿 / 下一棵树 / 本城图鉴),处理在 utils/xmas-play.js --><view class="drow" wx:if="{{wfxKind === 'xmas' && xmasTools}}" bindtap="xmasPause" aria-role="button" aria-label="今天先到这儿，保存进度，改天接着走" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--pause"></view><view class="dcopy"><text class="dt">今天先到这儿</text><text class="ds">保存进度，改天接着走</text></view><view class="darr"></view></view><view class="drow" wx:if="{{wfxKind === 'xmas' && xmasTools}}" bindtap="xmasNextTree" aria-role="button" aria-label="下一棵树：{{xmasTools.next}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--route"></view><view class="dcopy"><text class="dt">下一棵树</text><text class="ds">{{xmasTools.next}}</text></view><view class="darr"></view></view><view class="drow" wx:if="{{wfxKind === 'xmas' && xmasTools && xmasTools.city}}" bindtap="xmasBook" aria-role="button" aria-label="{{xmasTools.city}}图鉴，{{xmasTools.book}}" hover-class="cy-pressed" hover-stay-time="80"><view class="dic pic pic--journal"></view><view class="dcopy"><text class="dt">{{xmasTools.city}}图鉴</text><text class="ds">{{xmasTools.book}}</text></view><view class="darr"></view></view>
 <!-- 文档二 L5 B6/B7/B9:联系主办 / 联系商家,菜单第一行;只给拨打,号码不上屏;没有号码整行不出 -->
         <view class="drow" wx:if="{{playContact}}" bindtap="callPlayContact" aria-role="button" aria-label="{{playContact.label}}" hover-class="cy-pressed" hover-stay-time="80" data-t="l2"><view class="dic"><cy-icon name="phone" size="36" /></view><view class="dcopy"><text class="dt">{{playContact.label}}</text></view><view class="darr"></view></view>
-<view class="drow" bindtap="openPSheet" data-k="record" aria-role="button" aria-label="我的游玩记录" hover-class="cy-pressed" hover-stay-time="80" data-t="c9"><view class="dic"><cy-icon name="clock" size="36" /></view><view class="dcopy"><text class="dt">我的游玩记录</text><text class="ds">用时、站数和答题</text></view><view class="darr"></view></view>
+<view class="drow dt-c9" bindtap="openPSheet" data-k="record" aria-role="button" aria-label="我的游玩记录" hover-class="cy-pressed" hover-stay-time="80" data-t="c9"><view class="dic"><cy-icon name="clock" size="36" /></view><view class="dcopy"><text class="dt">我的游玩记录</text><text class="ds">用时、站数和答题</text></view><view class="darr"></view></view>
         <include src="theme-player-ops-entry.wxml" />
         <view class="drow" wx:if="{{cast.on}}" bindtap="openCastBill" aria-role="button" aria-label="人物表" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">人物表</text><text class="ds">这条线上的人</text></view><view class="darr"></view></view>
         <view class="drow" bindtap="openPSheet" data-k="hints" aria-role="button" aria-label="提示" hover-class="cy-pressed" hover-stay-time="80"><view class="dcopy"><text class="dt">提示</text><text class="ds">{{nextNode && nextNode.name ? nextNode.name : '没有进行中的站'}}</text></view><view class="darr"></view></view>
@@ -445,7 +445,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="drow drow--static" wx:elif="{{sessStats.state === 'loading'}}" aria-role="text" aria-label="正在读取本局用时与得分" data-t="l2"><view class="dic pic pic--route"></view><view class="dcopy"><text class="dt">本局用时 · 当前得分</text></view><text class="dv">…</text></view>
           <view class="drow" wx:else bindtap="loadSessionStats" aria-role="button" aria-label="暂时没有读到，轻点重试" hover-class="cy-pressed" hover-stay-time="80" data-t="l2"><view class="dic pic pic--route"></view><view class="dcopy"><text class="dt">暂时没有读到</text></view><text class="dv">重试</text></view>
         </block>
-        <view class="drow" wx:if="{{mode!=2}}" bindtap="openBoardFromTools" aria-role="button" aria-label="同行者榜" hover-class="cy-pressed" hover-stay-time="80" data-t="c8"><view class="dic pic pic--team"></view><view class="dcopy"><text class="dt">同路的人</text><text class="ds">正在走这条线的人 · 打个招呼</text></view><text class="dv" wx:if="{{sessStats.rank}}">第 {{sessStats.rank}} 名</text><view class="darr"></view></view>
+        <view class="drow dt-c8" wx:if="{{mode!=2}}" bindtap="openBoardFromTools" aria-role="button" aria-label="同行者榜" hover-class="cy-pressed" hover-stay-time="80" data-t="c8"><view class="dic pic pic--team"></view><view class="dcopy"><text class="dt">同路的人</text><text class="ds">正在走这条线的人 · 打个招呼</text></view><text class="dv" wx:if="{{sessStats.rank}}">第 {{sessStats.rank}} 名</text><view class="darr"></view></view>
         <!-- 扫码到达:原来在底栏,底栏转移后这里是它唯一的入口(对账发现漏了才补上)。 -->
         <view class="drow" wx:if="{{mode!=2 && !carol && merchantCount > 0}}" bindtap="onScanArriveFromTools" aria-role="button" aria-label="扫码到达" hover-class="cy-pressed" hover-stay-time="80" data-t="l2">
           <view class="dic pic pic--scan"></view>
@@ -455,7 +455,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 「一局」保留(2026-09-22 用户裁决),从底栏中键转移过来:点=开始/暂停,长按=结束。 -->
         <!-- ⚠️ 计时必须挂 touchstart:onRunHoldStart 自带 180ms「算点击还是长按」的判定,
              接到 bindlongpress 上会叠加微信自己的 350ms,进度要半秒多才开始涨。 -->
-        <view class="drow drow--hold" wx:if="{{mode!=2 && !allDone}}" bindtap="onRunToggleFromTools"
+        <view class="drow dt-c2 drow--hold" wx:if="{{mode!=2 && !allDone}}" bindtap="onRunToggleFromTools"
               bindtouchstart="onRunHoldStart" bindtouchend="onRunHoldEnd" bindtouchcancel="onRunHoldEnd"
               aria-role="button" aria-label="{{runState === 'paused' ? '继续这一局' : '暂停这一局'}}{{runState === 'idle' ? '' : '，长按结束本次'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c2">
           <view class="drow__hold drow__hold--run" wx:if="{{runHoldPct > 0}}"></view>
@@ -464,7 +464,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
           <view class="darr"></view>
         </view>
         <!-- 自由探索在地图模式下的切章节:原来挂在底栏左键上,底栏没了就收到这里。f-play V3-08:城市定向多章时也在这里(走完后回看换章)。 -->
-        <view class="drow" bindtap="openStackOrChaptersFromTools" aria-role="button" aria-label="切换章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c3">
+        <view class="drow dt-c3" bindtap="openStackOrChaptersFromTools" aria-role="button" aria-label="切换章节" hover-class="cy-pressed" hover-stay-time="80" data-t="c3">
           <view class="dic pic pic--route"></view>
           <view class="dcopy"><text class="dt">切换章节</text><text class="ds">{{chapter.idxLabel ? chapter.idxLabel + ' · ' : ''}}共 {{chapterCount || 1}} 章</text></view>
           <view class="darr"></view>
@@ -473,7 +473,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
              无 lead 的普通局什么都不多出来 —— 每行仍由 lead.exists 自己守。 -->
         <!-- 稿「分享实时位置 · 关 ›」→ 队伍位置:右侧值 + 箭头,同形 -->
         <!-- 2026-11-02 业主(P-28):自由探索不带队(lead.freeEntry)时不出「队伍位置」 -->
-        <view class="drow" wx:if="{{lead.exists && !lead.freeEntry}}" bindtap="leadBroadcastFromTools" aria-role="button" aria-label="队伍位置" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
+        <view class="drow dt-c0" wx:if="{{lead.exists && !lead.freeEntry}}" bindtap="leadBroadcastFromTools" aria-role="button" aria-label="队伍位置" hover-class="cy-pressed" hover-stay-time="80" data-t="c0">
           <view class="dic pic pic--team"></view>
           <view class="dcopy"><text class="dt">队伍位置</text></view>
           <text class="dv">{{lead.arrived}}/{{lead.total}}</text>
@@ -482,13 +482,13 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 自由探索(原型 x-tools)。六行逐条照原型:我的权益 / 入场码 / 旅程手记 /
              自动记录足迹。「这个主题是什么」与起始页一起随 PR 1140 退场;队伍工具已提到上面。 -->
         <block wx:if="{{mode==2}}">
-        <view class="drow" bindtap="openRightsFromTools" aria-role="button" aria-label="我的权益" hover-class="cy-pressed" hover-stay-time="80" data-t="c5">
+        <view class="drow dt-c5" bindtap="openRightsFromTools" aria-role="button" aria-label="我的权益" hover-class="cy-pressed" hover-stay-time="80" data-t="c5">
           <view class="dic pic pic--gift"></view>
           <view class="dcopy"><text class="dt">我的权益</text><text class="ds">{{merchantCount}} 家 · 已核销 {{merchantDoneCount}} 家</text></view>
           <view class="darr"></view>
         </view>
         <template is="toolsTicketJournal" data="{{regId, isPreview, isMock, mode}}" />   <!-- L01-125 两种模式共用的「入场码 / 旅程手记」两行 -->
-        <view class="drow {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
+        <view class="drow dt-c6 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
           <view class="dic pic pic--track"></view>
           <view class="dcopy"><text class="dt">自动记录足迹</text><text class="ds">{{gpsOk ? (perkOnlyTopic ? '走过的路会记下来' : '走过的路线画进手记') : '定位没开，路画不出来'}}</text></view>
           <view class="dsw {{gpsOk ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk}}" aria-label="自动记录足迹"><view class="dsw-i"></view></view>
@@ -499,7 +499,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 稿「记录圈数 / 手动记录圈数 · 开关」→ 自动记录足迹。
              它跟着定位权限走,在这一页翻不动 —— 所以定位没开时整行画成失效态(灰、无箭头),
              点它说明为什么还不能用并去要权限,而不是摆一枚点不动的开关让人猜。 -->
-        <view class="drow {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
+        <view class="drow dt-c6 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="自动记录足迹{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c6">
           <view class="dic pic pic--track"></view>
           <view class="dcopy"><text class="dt">自动记录足迹</text><text class="ds">{{gpsOk ? '走过的路线画进手记' : '定位没开，路线画不出来'}}</text></view>
           <view class="dsw {{gpsOk ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk}}" aria-label="自动记录足迹"><view class="dsw-i"></view></view>
@@ -507,7 +507,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <!-- 稿「路线提醒 · 关 ›」→ 到点提醒,同样跟着定位权限走。
              ⚠️ 这一行原来绑的是 onGoTap(前往 / 我到了),标签和动作对不上;那条路径由
              节点半屏的 onSheetGoTap 承担,是它唯一该在的地方,这里只留提醒本身。 -->
-        <view class="drow {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="到点提醒{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c7">
+        <view class="drow dt-c7 {{gpsOk ? '' : 'is-off'}}" bindtap="onLocationRowTap" aria-role="button" aria-label="到点提醒{{gpsOk ? '，已开启' : '，定位未开启'}}" hover-class="cy-pressed" hover-stay-time="80" data-t="c7">
           <view class="dic pic pic--bell"></view>
           <view class="dcopy"><text class="dt">到点提醒</text><text class="ds">{{gpsOk ? (gpsLowAcc ? '定位精度不足 · 可扫码完成' : '快到下一站时轻震一下') : '定位没开，到站提不了醒'}}</text></view>
           <view class="dsw {{gpsOk ? 'is-on' : ''}}" aria-role="switch" aria-checked="{{gpsOk}}" aria-label="到点提醒"><view class="dsw-i"></view></view>

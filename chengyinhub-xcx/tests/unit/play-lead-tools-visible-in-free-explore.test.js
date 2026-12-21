@@ -46,7 +46,7 @@ test('五行领队工具挂在模式分支之外,只由 lead 判', () => {
   const free = freeExploreBranch(drawer);
   for (const [handler, label] of LEAD_ROWS) {
     const row = drawer.match(
-      new RegExp(`<view class="drow"[^>]*wx:if="\\{\\{([^"]+)\\}\\}"[^>]*bindtap="${handler}"`));
+      new RegExp(`<view class="drow(?: dt-c\\d)?"[^>]*wx:if="\\{\\{([^"]+)\\}\\}"[^>]*bindtap="${handler}"`));
     assert.ok(row, `领队行 ${label} 不见了`);
     assert.match(row[1], /lead\.exists/, `${label} 必须自己守 lead.exists`);
     assert.ok(!free.includes(handler),

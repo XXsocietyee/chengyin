@@ -65,7 +65,7 @@ test('A#14: 工具卡「我的游玩记录」排在设置之前(原型 openTools
   const css = read('pages/play/proto-rows.wxss')
   const order = (sel) => Number((css.match(new RegExp(sel.replace(/[.[\]"=]/g, (c) => '\\' + c) + ' \\{ order: (-?\\d+); \\}')) || [])[1])
   const settingsOrder = Number(read('pages/play/components/tools-sheet/index.wxss').match(/\.tsh-row \{ order: (\d+);/)[1])
-  const c9 = order('.tsh-host .drow[data-t="c9"]')
+  const c9 = order('.tsh-host .drow.dt-c9')
   assert.ok(c9 > 0 && c9 < settingsOrder, '在没有 data-t 的行(order 0)之后、设置(order 3)之前')
 })
 

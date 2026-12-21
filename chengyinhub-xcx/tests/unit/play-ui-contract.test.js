@@ -276,7 +276,7 @@ test('游玩工具抽屉:开关是真开关，用不了的行画成失效态，�
   assert.equal((wxml.match(/<text class="dt">设置<\/text>/g) || []).length, 0)
   // 定位驱动的两行翻不动 → 失效态 + 点了要解释,而不是留一枚没反应的开关
   for (const label of ['自动记录足迹', '到点提醒']) {
-    const row = new RegExp('class="drow \\{\\{gpsOk \\? \'\' : \'is-off\'\\}\\}" bindtap="onLocationRowTap"[\\s\\S]{0,400}?' + label)
+    const row = new RegExp('class="drow(?: dt-c\\d)? \\{\\{gpsOk \\? \'\' : \'is-off\'\\}\\}" bindtap="onLocationRowTap"[\\s\\S]{0,400}?' + label)
     assert.match(wxml, row)
   }
   assert.match(js, /onLocationRowTap\(\) \{[\s\S]{0,200}?requestPlayLocation\(\); return; \}[\s\S]{0,120}?cyToast\(/)

@@ -18,16 +18,16 @@
 .tsh-host .tsh-shelf .drow + .drow { border-top: 1rpx solid rgba(127,127,127,.16); } /* ds-ok 原型 .audrow__r 60px / 8 14 / gap 12 */
 .tsh-host .tsh-shelf .drow:last-child { display: none; }
 /* 原型 walk.js openTools(lead r7):只有一列圆角卡,没有带标题的第二段。顺序:(领队行)→ 音乐 / 旁白卡 → 暂停这一局 · 切换章节 · 旅程手记 ·
- * 我的权益 / 入场码 · 自动记录足迹 · 到点提醒 · 同路的人 → 原型没有的真实功能(同样的卡)→ 设置 · 回到主题列表。行上的 data-t 只管顺序。 */
-.tsh-host .drow[data-t="c0"] { order: -10; }
-.tsh-host .drow[data-t="c2"] { order: -8; }
-.tsh-host .drow[data-t="c3"] { order: -7; }
-.tsh-host .drow[data-t="c4"] { order: -6; }
-.tsh-host .drow[data-t="c5"] { order: -5; }
-.tsh-host .drow[data-t="c6"] { order: -4; }
-.tsh-host .drow[data-t="c7"] { order: -3; }
-.tsh-host .drow[data-t="c8"] { order: -2; }
-.tsh-host .drow[data-t="c9"] { order: 2; } /* 原型 openTools:我的游玩记录紧挨在设置(.tsh-row order 3)之前 */
+ * 我的权益 / 入场码 · 自动记录足迹 · 到点提醒 · 同路的人 → 原型没有的真实功能(同样的卡)→ 设置 · 回到主题列表。行上的 dt-cN 类只管顺序(Skyline 不支持属性选择器;data-t 保留作标记)。 */
+.tsh-host .drow.dt-c0 { order: -10; }
+.tsh-host .drow.dt-c2 { order: -8; }
+.tsh-host .drow.dt-c3 { order: -7; }
+.tsh-host .drow.dt-c4 { order: -6; }
+.tsh-host .drow.dt-c5 { order: -5; }
+.tsh-host .drow.dt-c6 { order: -4; }
+.tsh-host .drow.dt-c7 { order: -3; }
+.tsh-host .drow.dt-c8 { order: -2; }
+.tsh-host .drow.dt-c9 { order: 2; } /* 原型 openTools:我的游玩记录紧挨在设置(.tsh-row order 3)之前 */
 /* 大字号:原型 v4.css `.phone.big .ln{font-size:19.5px!important}` —— 正文 19.5px(×750/390 = 37.5rpx),各外观一律压过。
    原型靠 !important 压过纸本楷体等外观字号;这里把选择器写到比各外观正文规则更具体(.play.look--x .chfull.is-proto …),不加 !important。
    页面根挂 play--read-big(onLoad 就从本机偏好读,设置卡里开关当场生效)。 */

@@ -737,6 +737,56 @@
         "pages/playkit/style/wash-circle.wxss:radial-gradient(rgba(255, 255, 255, .6) 2rpx",
         "pages/playkit/components/xmas-finale/index.wxss:.xbau__str {"
       ]
+    },
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "sky-b 2026-12-21 接手 look-tokens:外观材质的叠法都在已测范围 —— 内描边组 + 外投影(探针 t4 + t1;纸本 / 星尘玻璃边)、内阴影对 + 投影(t2;星尘 / 末世 / 雾玻璃、玻璃次按钮)、顶边高光 + 投影(t4 + t1;星尘主按钮)、内暗角 + 投影(t5 内光 + t1;末世卡)、内色条 + 投影(t4 + t1;城市交通卡 / 底部卡色条)。DevTools Skyline 与 WebView 同画(sky-b-1220-styles-skyline.png / -webview.png 第 1–5 格;t5 本身是三层含内阴影);真机再看",
+      "at": [
+        "pages/play/look-tokens.wxss:box-shadow: inset 0 2rpx 0 rgba(var(--lk-ink-rgb), .42)",
+        "pages/play/look-tokens.wxss:box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4), inset -4rpx -4rpx 8rpx -4rpx rgba(255,96,64,.36), inset 2rpx",
+        "pages/play/look-tokens.wxss:.look--stardust .lk-pop .lk-btn--ghost {",
+        "pages/play/look-tokens.wxss:.look--stardust .lk-btn--primary {",
+        "pages/play/look-tokens.wxss:box-shadow: inset 2rpx 2rpx 3rpx -1rpx rgba(0,214,255,.42)",
+        "pages/play/look-tokens.wxss:box-shadow: inset 2rpx 2rpx 3rpx -1rpx rgba(0,170,255,.45)",
+        "pages/play/look-tokens.wxss:.look--survival .lk-card {",
+        "pages/play/look-tokens.wxss:box-shadow: inset 14rpx 0 0 var(--lk-a)",
+        "pages/play/look-tokens.wxss:.look--cyber .sheet-body.lk-pop {"
+      ]
+    },
+    {
+      "what": "backdrop-filter 多个函数",
+      "evidence": "sky-b 2026-12-21:外观玻璃都是 blur 打头的 blur+saturate(+brightness)。两函数(sky-b styles 第 10 格)、三函数(sky-d sky-proto-1220-probe 第 1 格)DevTools Skyline 与 WebView 同画;即使只取第一个函数(sky-a filter 实测)留下的也是 blur;真机再看",
+      "at": [
+        "pages/play/look-tokens.wxss:-webkit-backdrop-filter: blur(44rpx) saturate(1.7);",
+        "pages/play/look-tokens.wxss:-webkit-backdrop-filter: blur(24rpx) saturate(1.7) brightness(.86);",
+        "pages/play/look-tokens.wxss:-webkit-backdrop-filter: blur(44rpx) saturate(1.5);"
+      ]
+    },
+    {
+      "what": "filter: drop-shadow",
+      "evidence": "sky-b 2026-12-21:纸本弹层单个 drop-shadow,DevTools Skyline 与 WebView 同画(sky-b styles 第 9 格);真机再看",
+      "at": [
+        "pages/play/look-tokens.wxss:.look--paper .lk-popwrap .lk-pop {"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "sky-b 2026-12-21:三处都在 ::before 装饰层上 —— 星尘斜向反光 + 3% 噪点、末世凝水点、末世白调两处光斑。Skyline 多层只画最后一层(sky-d-1220-gradient-stops-*)或整条不画(sky-b styles 第 11 格),两种结果都只少反光 / 几颗水点 / 一处光斑;卡面底色和玻璃在元素本身,不受影响。WebView 不变",
+      "at": [
+        "pages/play/look-tokens.wxss:background: linear-gradient(115deg, rgba(var(--lk-ink-rgb), 0) 30%",
+        "pages/play/look-tokens.wxss:background-image: radial-gradient(2.2rpx 3.2rpx at 22% 30%",
+        "pages/play/look-tokens.wxss:.look--survival.look-palette--white .lk-pop::before {"
+      ]
+    },
+    {
+      "what": "em 单位",
+      "evidence": "sky-b 2026-12-21:--lk-ls 是外观字距 token,被 .lk-title、站名 .sheet-name(60rpx)、.xd__t(section-title)等不同字号的标题共用,em 正是要随各自字号走,换不成单一 rpx / calc。em 在 DevTools Skyline 生效且与同值 rpx 逐像素同宽(sky-a kits-probe-skyline-3.png 第 2 组;sky-b / sky-c 也测到);真机再看",
+      "at": [
+        "pages/play/look-tokens.wxss:.look--stardust { --lk-fd:",
+        "pages/play/look-tokens.wxss:.look--paper { --lk-fd:",
+        "pages/play/look-tokens.wxss:.look--survival { --lk-fd:",
+        "pages/play/look-tokens.wxss:.look--cyber { --lk-fd:"
+      ]
     }
   ]
 }
