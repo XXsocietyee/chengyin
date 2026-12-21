@@ -28,7 +28,7 @@
   font-size: var(--cy-type-label);                 /* 原型 .gk__k 12.5px */
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: .04em;                           /* 原型 .5px @12.5px */
+  letter-spacing: calc(var(--cy-type-label) * .04);                           /* 原型 .5px @12.5px */
   color: var(--gk-mute, var(--pk-embed-sub, var(--sub)));
   margin-bottom: 19rpx;                            /* ds-ok 原型 10px */
 }
@@ -36,7 +36,7 @@
   font-size: var(--cy-type-sheet-title);          /* 原型 .gk--full>.gk__t 22px,最近的全站档 */
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;                         /* 原型 -.11px @22px */
+  letter-spacing: calc(var(--cy-type-sheet-title) * -.005);                         /* 原型 -.11px @22px */
   padding: 0 58rpx 35rpx 0;                        /* ds-ok 原型 0 30px 18px 0 */
   margin-bottom: auto;
 }
@@ -109,3 +109,6 @@
 
 /* 结果行入场照原型 .gres 的 gkIn(.4s ease,上浮 12px、blur 6px);backwards:入场后不压住 --fade 的 opacity(FEEDBACK 1210-d) */
 .rk__res.pk-in { animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; --pk-in-y: 23rpx; --pk-in-f: blur(6px); }   /* ds-ok 原型 12px */
+
+/* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):fill-mode 一律按 forwards,结果行入场停在 opacity 1、--fade 淡不掉 → 不做入场 */
+.k--sky .rk__res.pk-in { animation: none; }

@@ -22,7 +22,7 @@ module.exports = {
                calibrate-label="先听一下这儿有多吵" calibrate-ms="2000" self-result
                bind:back="onClose" bind:calibratetick="onSample" bind:calibrated="onCalibrated"
                bind:run="onRun" bind:verdict="onVerdict">
-  <view class="qt qt--{{band}} {{calibration === 'calibrating' ? 'qt--listening' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-busy="{{calibration === 'calibrating'}}">
+  <view class="qt{{_sky ? ' k--sky' : ''}} qt--{{band}} {{calibration === 'calibrating' ? 'qt--listening' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-busy="{{calibration === 'calibrating'}}">
     <view class="qt__k pe pe--blur">安静挑战</view>
     <view wx:if="{{won}}" class="qt__won">{{won}}</view>
     <block wx:else>

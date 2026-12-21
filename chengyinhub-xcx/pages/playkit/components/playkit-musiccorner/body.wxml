@@ -1,7 +1,7 @@
 <!-- 玩法正文:整屏(半屏 cy-sheet)与内嵌(故事流原位)两处 include 同一份,不复制。
      2026-12-08 原型 music.js KIT.musiccorner 一比一:眉标 + 题 + 播放器(圆钮 / 曲名 + 「治愈音乐角」/ 波形即进度 / 两端时间)
      + 居中一句说明 + 「继续」主钮(按过播放才亮)。原型没有波形下面那条进度条,已撤。内嵌时这一块就是原型 .gk--inline 那张卡(--gkb-* 由故事流给)。 -->
-  <view class="mc gk-skin {{gkLook ? 'mc--look ' + gkLook : ''}} {{reducedMotion ? 'mc--reduced' : ''}}">
+  <view class="mc{{_sky ? ' k--sky' : ''}} gk-skin {{gkLook ? 'mc--look ' + gkLook : 'mc--nolook'}} {{reducedMotion ? 'mc--reduced' : ''}}">
     <view class="mc__ic gk-badge gk-badge--qa" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="mc__head">
       <view class="mc__k">{{eyebrow || '治愈音乐角'}}</view>

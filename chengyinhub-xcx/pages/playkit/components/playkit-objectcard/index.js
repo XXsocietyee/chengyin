@@ -116,7 +116,7 @@ Component({
       } catch (e) { /* 拿不到就用默认值 */ }
       this._timers = [];
       this._failSeen = Number(this.data.photoFailSeq) || 0;
-      this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion() });
+      this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion(), _sky: this.renderer === 'skyline' });
       if (this.data.show) this._enter();
     },
     detached() { this._stopAll(); },

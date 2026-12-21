@@ -26,7 +26,7 @@
   font-size: var(--cy-type-section-title);
   font-weight: 700;
   line-height: 1.4;
-  letter-spacing: -.005em;
+  letter-spacing: calc(var(--cy-type-section-title) * -.005);
   color: var(--gk-ink, var(--ink));
   margin-bottom: 27rpx;                   /* ds-ok 原型 14px */
 }
@@ -69,7 +69,7 @@
   font-size: var(--cy-type-data-2xl);
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -.03em;
+  letter-spacing: calc(var(--cy-type-data-2xl) * -.03);
   font-variant-numeric: tabular-nums;
   color: var(--gk-ink, var(--ink));
 }

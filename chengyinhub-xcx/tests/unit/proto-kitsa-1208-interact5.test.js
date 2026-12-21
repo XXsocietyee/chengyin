@@ -58,7 +58,9 @@ test('预测:押定之后选项不变淡、「就选它」不撤;选项逐行入
   assert.match(wxml, /aria-disabled="\{\{picked < 0 \|\| committed\}\}"/);
   assert.match(css, /\.pd--pre \.opt \{ opacity: 0; transform: translateY\(31rpx\) scale\(\.97\); transition: none; \}/);
   assert.match(css, /\.pd--in \.opt \{ transition: opacity \.5s cubic-bezier\(\.22, 1\.2, \.36, 1\), transform \.5s cubic-bezier\(\.22, 1\.2, \.36, 1\); \}/);
-  assert.match(css, /\.pd--in \.opt:nth-child\(2\) \{ transition-delay: \.05s; \}/);
+  // 逐行晚 50ms:Skyline 的 :nth-child 要微信 8.0.50 → wx:for 序号类 pd__o{{index}}(.opts 只有 .opt,第 2 个子节点 = pd__o1,特异性同)
+  assert.match(css, /\.pd--in \.opt\.pd__o1 \{ transition-delay: \.05s; \}/);
+  assert.match(wxml, /class="opt pd__o\{\{index\}\} /);
   assert.match(css, /\.pd \.pd__i--pop \{ transform: scale\(\.6\); transition: none; \}/);
   assert.doesNotMatch(css, /@keyframes/);
 

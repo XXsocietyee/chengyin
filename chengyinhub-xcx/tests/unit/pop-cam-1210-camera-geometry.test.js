@@ -55,21 +55,13 @@ test('pop-cam-1210:两个组件的取景卡顶边一样高(胶囊底 + 8px 之�
   [PC, OC].forEach((f) => { const js = read(f + '.js'); assert.match(js, /menu\.bottom \+ 8\)/); assert.match(js, /statusBarHeight \+ 52\)/); });
 });
 
-test('pop-cam-1210:四角括号、胶囊、标题、✕ 的位置照原型', () => {
+test('pop-cam-1210:四角括号、胶囊、✕ 业主 12-11 起模板不画 —— 样式里也不留死规则;拍照审核的标题照原型', () => {
   KITS.forEach((k) => {
-    const c = rule(k.css, k.c);
-    assert.deepStrictEqual([decl(c, 'left'), decl(c, 'right'), decl(c, 'top'), decl(c, 'bottom')], ['12%', '12%', '22%', '18%'], k.name + ' 括号 inset 22% 12% 18%');
-    assert.ok(/\/ 42rpx 4rpx no-repeat/.test(c) && /\/ 4rpx 42rpx no-repeat/.test(c), k.name + ' 括号臂 22×2px');
-    assert.strictEqual((c.match(/no-repeat/g) || []).length, 8, k.name + ' 四个角各两段');
-    const tag = rule(k.css, k.tag);
-    near(decl(tag, 'bottom'), 16, k.name + ' 胶囊离卡底');
-    assert.strictEqual(decl(tag, 'left'), '50%');
-    const ttl = rule(k.css, k.ttl);
-    near(decl(ttl, 'top'), 18, k.name + ' 标题 top'); near(decl(ttl, 'left'), 20, k.name + ' 标题 left'); near(decl(ttl, 'right'), 66, k.name + ' 标题 right');
-    const x = rule(k.css, k.x);
-    near(decl(x, 'top'), 12, k.name + ' ✕ top'); near(decl(x, 'right'), 12, k.name + ' ✕ right');
-    assert.strictEqual(decl(x, 'border-radius'), '50%');
+    // 八段渐变括号是 Skyline 不支持的多背景;胶囊 / ✕(及拍物成卡的标题)模板早已不画(proto-camera-r7-1208 钉模板)
+    [k.c, k.tag, k.x].concat(k.name === '拍物成卡' ? [k.ttl] : []).forEach((sel) => assert.ok(!k.css.includes(sel), k.name + ' 不再留 ' + sel));
   });
+  const ttl = rule(KITS[0].css, KITS[0].ttl);
+  near(decl(ttl, 'top'), 18, '拍照审核 标题 top'); near(decl(ttl, 'left'), 20, '拍照审核 标题 left'); near(decl(ttl, 'right'), 66, '拍照审核 标题 right');
 });
 
 test('pop-cam-1210:底栏 —— 左右 22px、离底 28px + 安全区、行高 84px、间距 10px;快门 72 / 白圈 4 / 芯 56', () => {
@@ -94,7 +86,7 @@ test('pop-cam-1210:底栏 —— 左右 22px、离底 28px + 安全区、行高 
     assert.strictEqual(decl(lnk, 'text-decoration'), 'underline', k.name + ' 文字链下划线');
     assert.ok(px(decl(lnk, 'min-height')) >= 44, k.name + ' 文字链热区 ≥ 44px(门禁要 88rpx)');
   });
-  assert.match(KITS[0].css, /\.pc:not\(\.pc--inline\) \.pc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
+  assert.match(KITS[0].css, /\.pc\.pc--full \.pc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
   assert.match(KITS[1].css, /\.oc__bar--cam \.oc__shutter \{ box-shadow: inset 0 0 0 8rpx #fff; \}/);
 });
 
