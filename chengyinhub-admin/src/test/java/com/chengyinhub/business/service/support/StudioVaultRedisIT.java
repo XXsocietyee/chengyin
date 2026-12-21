@@ -382,17 +382,20 @@ class StudioVaultRedisIT {
                 """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         var first = new PublicCopy(UUID.randomUUID(), document, 991, 437, List.of(307L, 280L, 605L), 93);
         String receipt = "bc".repeat(32), token = "video:41:3:" + receipt;
+        UUID stop = UUID.randomUUID();
         String clipStory = """
                 {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
                   {"id":"%s","game":"field","items":"clip","route":"both","prompt":"听辨汽笛",
                    "payoff":"已经记录","hint":"","clueA":"%s","clueB":"一声长鸣，随后两声短鸣"},
+                  {"id":"%s","game":"field","items":"site","route":"both","prompt":"观察旧图上的三道纹",
+                   "payoff":"方向已定","hint":"","clueA":"待核验的航标候选","clueB":"岸边图例有三道纹\\n答案：第三座引航灯"},
                   {"id":"%s","game":"kit","items":"typeIn","route":"both","prompt":"写下船名字",
                    "payoff":"航线已复原","hint":"","clueA":"","clueB":"白鸥号"},
                   {"id":"%s","game":"field","items":"tape","route":"both","prompt":"核对影像",
                    "payoff":"船已抵达","hint":"","clueA":"","clueB":""}]}}
-                """.formatted(UUID.randomUUID(), token, UUID.randomUUID(), UUID.randomUUID());
+                """.formatted(UUID.randomUUID(), token, stop, UUID.randomUUID(), UUID.randomUUID());
         var next = new PublicCopy(UUID.randomUUID(), clipStory,
-                731, 609, List.of(420L, 604L, 515L), 94);
+                731, 609, List.of(420L, 421L, 604L, 515L), 94);
         String branchStory = """
                 {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
                   {"id":"%s","game":"fork","items":"守住近灯\\n点亮远灯","route":"both","prompt":"选择一盏引航灯",
@@ -432,7 +435,8 @@ class StudioVaultRedisIT {
         var cms = mock(StudioCmsProjectionMapper.class);
         var works = mock(StudioDirectoryMapper.class);
         var preview = new StudioPreviewService();
-        var channel = new StudioChannelService(preview, teams, im, raw, runs, null);
+        var sites = mock(StudioSiteBindingService.class);
+        var channel = new StudioChannelService(preview, teams, im, raw, runs, sites);
         var publisher = new StudioPublisherService(accounts);
         var reviews = new StudioPublicReviewService(approvals, publisher, accounts, mock(StudioAdaptationOrigin.class));
         var projection = new StudioCmsProjectionService(cms, null, null, preview, null);
@@ -494,7 +498,7 @@ class StudioVaultRedisIT {
         var capabilities = List.of("kit.typeIn@1", "field.dial@1", "field.tape@1");
         var launch = new Launch(work, 1, teamId, firstRequest, capabilities);
         var replacement = new Launch(work, 2, teamId, nextRequest,
-                List.of("kit.typeIn@1", "field.clip@1", "field.tape@1"));
+                List.of("kit.typeIn@1", "field.clip@1", "field.site@1", "field.tape@1"));
         try {
             assertEquals(503, assertThrows(ServiceException.class, () -> directory.launch(captain, launch)).getCode());
             ReflectionTestUtils.setField(channel, "compiler", signer);
@@ -545,7 +549,7 @@ class StudioVaultRedisIT {
             assertNotNull(liveRoom);
             var switched = tx.execute(s -> directory.change(author, next.change(1, 100)));
             assertTrue(switched.visible());
-            assertEquals(new StudioDirectoryMapper.Rehearsal(2, 3, 1, 3, 3, 0, 1), switched.rehearsal());
+            assertEquals(new StudioDirectoryMapper.Rehearsal(2, 4, 1, 4, 4, 0, 1), switched.rehearsal());
             assertTrue(liveRoom.equals(raw.opsForValue().get(key)), "rehearsal modified a live room");
             var replay = tx.execute(s -> directory.launch(captain, launch));
             assertEquals(opened.roomId(), replay.roomId());
@@ -621,6 +625,32 @@ class StudioVaultRedisIT {
                     () -> directory.clip(captain, teamId, clipRoom, newer.revision(), 1, 0));
             verify(files, times(2)).read(author, clipRef, 0);
             withdrawn.set(false);
+
+            // The site source is controlled; the room, on-demand readback and detached packs are real.
+            var basic = new StudioSiteBindingService.PublicVisit("测试航标", "广场", 1, "看纹路", "读图",
+                    null, null, null, 1_900_000_000_000L);
+            var survey = new StudioSiteBindingService.PublicVisit("测试航标", "广场", 2, "看纹路", "读图",
+                    "在安全区域停稳", "使用室内图例", 1_900_000_000_000L);
+            when(sites.visitInstructions(next.id().toString(), stop.toString(), next.digest())).thenReturn(basic);
+            var arriving = tx.execute(s -> channel.answer(captain, new Answer(teamId, clipRoom, 0,
+                    UUID.randomUUID(), "field:clip")));
+            assertEquals(basic, arriving.visit());
+            assertEquals("测试航标\n岸边图例有三道纹", arriving.clue());
+            when(sites.visitInstructions(next.id().toString(), stop.toString(), next.digest())).thenReturn(survey);
+            var inspected = channel.state(captain, teamId);
+            assertEquals(survey, inspected.visit());
+            when(sites.visitInstructions(next.id().toString(), stop.toString(), next.digest())).thenReturn(null);
+            var closed = channel.state(captain, teamId);
+            assertNull(closed.visit());
+            assertEquals("仅查档\n岸边图例有三道纹", closed.clue());
+            var siteViews = List.of(arriving, inspected, closed);
+            for (var view : siteViews) {
+                assertEquals(newer.roomId(), view.roomId());
+                assertEquals(1, view.revision());
+                assertEquals(2, view.scene());
+                assertEquals(next.nodes().get(1), view.publication().nodeId());
+            }
+            assertThrows(ServiceException.class, () -> directory.clip(captain, teamId, clipRoom, 0, 1, 0));
             assertEquals(404, assertThrows(ServiceException.class,
                     () -> tx.execute(s -> directory.launch(captain, launch))).getCode());
             withdrawn.set(true);
@@ -680,11 +710,12 @@ class StudioVaultRedisIT {
             var branchViews = List.of(fork, signal, end);
             var hidden = List.of(first.id().toString(), first.digest(), next.id().toString(), next.digest(),
                     branch.id().toString(), branch.digest(), firstRequest.toString(), nextRequest.toString(),
-                    branchRequest.toString(), "白鹭号", "白鸥号", "青鹭号", "暗线甲", "暗线乙", "辨认旧船名", "近灯留在岸边");
-            // Check both the wire view and the layers hidden by base64 before exporting either vector.
-            for (var group : List.of(views, branchViews, List.of(newer))) {
+                    branchRequest.toString(), "待核验的航标候选", "第三座引航灯", "白鹭号", "白鸥号", "青鹭号", "暗线甲", "暗线乙", "辨认旧船名", "近灯留在岸边");
+            // Check the wire view and layers hidden by base64 before exporting any vector.
+            for (var group : List.of(views, branchViews, List.of(newer), siteViews)) {
                 for (var view : group) {
-                    assertTrue(view.clue().isEmpty() && view.directorA().isEmpty() && view.directorB().isEmpty());
+                    if (!"site".equals(view.field())) assertTrue(view.clue().isEmpty());
+                    assertTrue(view.directorA().isEmpty() && view.directorB().isEmpty());
                     var signedTheme = StudioStationCompilerTest.verifyStation(keys.getPublic(), view);
                     var envelope = json.readTree(view.stationPack().envelope());
                     var manifest = json.readTree(envelope.required("manifest").binaryValue());
@@ -698,7 +729,8 @@ class StudioVaultRedisIT {
             assertEquals(44, encoded.length);
             var vector = json.writeValueAsBytes(Map.of(
                     "publicPin", java.util.Arrays.copyOfRange(encoded, 12, encoded.length),
-                    "proof", signer.signingProof, "views", views, "branchViews", branchViews, "clipView", newer));
+                    "proof", signer.signingProof, "views", views, "branchViews", branchViews, "clipView", newer,
+                    "siteViews", siteViews));
             String material = new String(vector, StandardCharsets.UTF_8);
             for (String secret : hidden) assertFalse(material.contains(secret));
             java.nio.file.Files.write(java.nio.file.Path.of("target", "studio-public-interop.json"), vector);
