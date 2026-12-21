@@ -144,6 +144,9 @@ const methods = {
   _skyScrollJS(top, h) {
     if (this._playDisposed || !this.data.chapterFull) return;
     this.onChapterScroll({ detail: { scrollTop: top || 0, scrollHeight: h } });
+    // 真机 z32 Q65:快滑两屏左右的段一直空白,要等别的东西逼一次重绘 —— 列表项按需渲染 + 快滑时观察器漏报。滑停 160ms 后按当前位置补量一圈行
+    if (this._skyScrollProbeT) clearTimeout(this._skyScrollProbeT);
+    this._skyScrollProbeT = setTimeout(() => { this._skyScrollProbeT = 0; this._skyProbe(top || 0, h || 0); }, 160);
   },
   /** 记住视口里有哪些 .st-line(列表项进出视口时回调);行变了就落定一次 */
   _skyWatch() {
@@ -151,7 +154,7 @@ const methods = {
     this._skyUnwatch();
     this._skySeen = {};
     const io = this.createIntersectionObserver({ observeAll: true, thresholds: [0] });
-    io.relativeToViewport().observe(LINE_SEL, (res) => {
+    io.relativeToViewport({ top: 300, bottom: 300 }).observe(LINE_SEL, (res) => {   // 上下各放 300px:快滑时擦边进屏的行也先登记
       if (!res || !res.id || this._playDisposed) return;
       if (res.intersectionRatio > 0) this._skySeen[res.id] = 1; else delete this._skySeen[res.id];
       clearTimeout(this._skyWatchT);
@@ -169,26 +172,40 @@ const methods = {
     if (this._skyWatchT) { clearTimeout(this._skyWatchT); this._skyWatchT = 0; }
     if (this._skyProbeT) { clearTimeout(this._skyProbeT); this._skyProbeT = 0; }
     if (this._skyProbeT2) { clearTimeout(this._skyProbeT2); this._skyProbeT2 = 0; }
+    if (this._skyScrollProbeT) { clearTimeout(this._skyScrollProbeT); this._skyScrollProbeT = 0; }
     if (this._skyIO) { try { this._skyIO.disconnect(); } catch (e) { /* 已断开 */ } this._skyIO = null; }
   },
-  /** 观察器之外补量在屏行(见 _skyWatch 注释);只在 Skyline 故事流、门与入场都收起时 */
-  _skyProbe() {
+  /** 观察器之外补量在屏行(见 _skyWatch 注释;滑停时也补,见 _skyScrollJS);只在 Skyline 故事流、门与入场都收起时。
+   *  top / h(滑停时传入)= 当前滚动位置:按滚动比例与观察器登记的最远一行两个锚各量一圈(见下);不传 = 从第一段没显形的行起量 12 行 */
+  _skyProbe(top, h) {
     const d = this.data || {};
     if (!this._sky || this._playDisposed || !d.chapterFull || (d.chapterGate && d.chapterGate.show) || d.chEnter) return;
     const lines = d.chapterParas || [];
-    let from = lines.findIndex((ln) => ln && !ln.in);
-    if (from < 0) return;
-    const ids = lines.slice(from, from + 12).map((ln, k) => rowId(ln, from + k, true));
     const seen = this._skySeen || (this._skySeen = {});
+    const pick = [];
+    const add = (a, b) => { for (let i = Math.max(0, a); i < Math.min(lines.length, b); i += 1) if (pick.indexOf(i) < 0) pick.push(i); };
+    if (top != null && h > 0) {
+      // 两个锚:滚动比例(正文前有上一章 / 大图时会偏几行)与观察器登记过的最远一行(快滑时登记可能是旧的),各量一圈,合起来最多 40 行
+      add(Math.round(lines.length * top / h) - 12, Math.round(lines.length * top / h) + 12);
+      let far = -1;
+      lines.forEach((ln, i) => { if (seen[rowId(ln, i, true)]) far = i; });
+      if (far >= 0) add(far - 4, far + 12);
+    } else {
+      const from = lines.findIndex((ln) => ln && !ln.in);
+      if (from < 0) return;
+      add(from, from + 12);
+    }
+    const ids = pick.slice(0, 40).map((i) => rowId(lines[i], i, true));
+    if (!ids.length) return;
     this.createSelectorQuery().select('.chfull__scroll').boundingClientRect().exec((r) => {
       const box = r && r[0];
       if (!box || !box.height || this._playDisposed) return;
-      let added = 0, left = ids.length;
+      let added = 0, left = ids.length;   // added = 量到在屏的行数(新登记或已登记都算:已登记却没显形的也要再落定一次)
       const done = () => { if (--left === 0 && added && !this._playDisposed) this._settleStory(); };
       ids.forEach((id) => {
         this.createSelectorQuery().select('#' + id).boundingClientRect().exec((q) => {
           const rc = q && q[0];
-          if (rc && rc.height && rc.bottom > box.top && rc.top < box.top + box.height && !seen[id]) { seen[id] = 1; added += 1; }
+          if (rc && rc.height && rc.bottom > box.top && rc.top < box.top + box.height) { seen[id] = 1; added += 1; }
           done();
         });
       });
