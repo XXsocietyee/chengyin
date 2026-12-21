@@ -368,3 +368,12 @@ test('真机 z43 Q95b:Skyline 整屏稳态主钮进正常流(不再 fixed:scroll
   assert.match(ps, /margin: var\(--pk-btn-mt, 0\) var\(--pk-btn-mx, 0\) var\(--pk-btn-mb, 0\);/, '缺省只有上边距,与原 margin-top 同值')
   assert.match(ps, /position: var\(--pk-btn-pos, absolute\);/, '整屏缺省(WebView)仍贴底')
 })
+
+test('真机 z44 Q97a:Skyline 整屏滚动时抬头区垫台面底色(st__band,高 = --pk-top,体之上、抬头之下);只在 Skyline 门下', () => {
+  const wxml = read('pages/playkit/components/play-stage/index.wxml')
+  assert.match(wxml, /<\/scroll-view><view wx:else class="st__body"><slot><\/slot><\/view><view wx:if="\{\{skyFull\}\}" class="st__band" aria-hidden="true"><\/view>/)
+  const css = read('pages/playkit/components/play-stage/index.wxss')
+  assert.match(css, /\.st--sky \.st__band \{ position: absolute; left: 0; right: 0; top: 0; height: var\(--pk-top, 120rpx\); z-index: 11; pointer-events: none; background: var\(--pk-stage-bg, var\(--bg\)\); \}/)
+  assert.match(css, /\.st--sky\.st--fulllook \.st__band \{ background: var\(--pk-stage-bg, var\(--lk-bg, var\(--bg\)\)\); \}/)
+  assert.match(css, /\.st__head \{[^}]*z-index: 12;/, '抬头在垫底之上')
+})

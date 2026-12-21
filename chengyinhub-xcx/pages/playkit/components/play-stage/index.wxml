@@ -46,7 +46,7 @@
   <!-- 玩法卡框(2026-12-07 原型 inlineShell):内嵌时眉标写玩法名,右上角种类角标(判对后填满高亮色) -->
   <view class="gk-k" wx:if="{{card && cardLabel}}">{{cardLabel}}</view>
   <view wx:if="{{card && cardKind}}" class="gk-badge gk-badge--card gk-badge--{{cardKind}} {{verdict === 'win' || doneTap || (rcpt && rcpt.ok) ? 'gk-badge--done' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
-  <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view>
+  <scroll-view wx:if="{{skyFull}}" class="st__body" scroll-y type="list"><slot></slot></scroll-view><view wx:else class="st__body"><slot></slot></view><view wx:if="{{skyFull}}" class="st__band" aria-hidden="true"></view><!-- 真机 z44 Q97a:Skyline 整屏滚动时正文从透明的抬头区透出来 —— 抬头区垫一条台面底色(体之上、抬头 / 返回 / 限时之下) -->
   <!-- 回执兜底(VERDICT.md S2) -->
   <view wx:if="{{rcpt}}" class="st__rcpt pk-in {{rcpt.inl ? 'st__rcpt--in' : ''}} {{rcpt.fade ? 'st__rcpt--fade' : ''}}" aria-role="alert" aria-label="{{(rcpt.ok ? '正确' : '不对') + (rcpt.t ? '。' + rcpt.t : '')}}"><cy-gk-mark ok="{{rcpt.ok}}" size="big" /><view class="st__rcpt-t" wx:if="{{rcpt.t}}">{{rcpt.t}}</view></view>
   <view wx:if="{{rowFull}}" class="st__go" aria-role="button" aria-label="继续" hover-class="st__go--press" hover-stay-time="80">继续</view>
