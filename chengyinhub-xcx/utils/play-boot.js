@@ -105,11 +105,11 @@ function mins(m) { return m < 60 ? m + ' 分钟' : m >= 1440 ? Math.floor(m / 14
 function leaveAgain(page) { setTimeout(() => { const ps = getCurrentPages(); if (!page._playDisposed && ps[ps.length - 1] === page) wx.navigateBack(); }, 700); }
 function areaPicked(p) { try { const m = wx.getStorageSync('cy_carol_area_name_v1') || {}; return m[(p._routeState || {}).sessionId] || m['t' + (p.data || {}).topicId] || ''; } catch (e) { return ''; } }
 
-// 拒了照片处理同意:不拍照继续
+// 拒了照片处理同意:不拍照继续;确认框点了「继续」就是继续 —— 服务端记完这一站,故事自己往下走(z27 西安:以前停在卡上要再点「已完成」)
 function skipPhoto(page, err) {
   const m = (err && err.message) || '';
   if (!/拒绝/.test(m)) { if (m) require('./toast.js')(m); return; }
   require('./modal.js').show({ title: '不拍照，继续？', content: '这一站不留照片，不计入收集。', confirmText: '继续', cancelText: '再想想',
-    success: (r) => { if (r && r.confirm && !page._playDisposed) page._submitPlayKitAction('textconfirm', {}); } });
+    success: (r) => { if (!r || !r.confirm || page._playDisposed) return; page._skipPhotoNode = String(((page.data.advancedPlay || {}).node || {}).nodeId || ''); page._submitPlayKitAction('textconfirm', {}); } });
 }
 module.exports = { skipPhoto, leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };

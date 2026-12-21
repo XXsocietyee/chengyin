@@ -4962,7 +4962,7 @@ Page({
   onChapterScroll(e) { this.onStoryScroll(e); if (this._flowScroll) this._flowScroll(e); },
   showChapterGate() {
     const chapter = this.data.chapter || {};
-    if (!chapter.id || chapter.ending) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
+    if (!chapter.id || chapter.ending || (this.data.chapterGate.show && this.data.chapterGate.endOnly)) return; if (this._chapterEndFirst(() => this.showChapterGate())) return;   // z27 西安:完成屏还在屏上时再铺一次(同页重读)不拿下一章的门盖掉它   // 结局章不弹开场门:它不是路线的第 N 章;routes16 五轮:「第 N 章完成」先单独放,点了再放门
     const gateScope = JSON.stringify(this._runSessionScope());
     if (this._chapterGateScope !== gateScope) {
       this._chapterGateScope = gateScope; this._seenChapterGates = new Set(); this._booted = false;
@@ -5185,6 +5185,7 @@ Page({
         nodeCount: c.id != null ? nodes.filter((n) => String(n.chapterId) === String(c.id)).length : nodes.length,   // L01-089 序章 / 纯故事章就是 0 处,不再回落成整条路线
       }));
       that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
+      const shownCard = !first && that.data.chapterFull && !that._afterEndingChapter && !that._chapterReadCursor && chapterCards.find((c) => c.id != null && String(c.id) === String((that.data.chapter || {}).id));
       // 2026-09-22 拆除:此处原先按主题名正则 /^预制人生/ 把整局 redirectTo 到硬编码分包
       // subpackagePrefab。那条换轨让「用玩法模板 + 主题配置做出《预制人生》」永远无法验收 ——
       // 作者配得再对,一取这个名字就被顶掉,看到的仍是写死在 JS 里的那份。
@@ -5201,7 +5202,7 @@ Page({
         // M2 自玩态:顶部状态条"自由探索中 · 有效期至 M/D"
         selfPlay: !!d.selfPlay,
         selfPlayBanner: d.selfPlay ? ('自由探索中 · 有效期至 ' + that._fmtMD(d.expiresAt)) : '',
-        chapter, nodes, total: nodes.length,
+        chapter: shownCard ? that._chapterFromCard(shownCard) : chapter, nodes, total: nodes.length,   // z27 西安:同页重读不把正读着的章换回第 1 章(rebuild 会当成换章、整章重铺落回章首)
         chapterCards,
         doneCount: nodes.filter((n) => n.done).length,
         myRole: null, 'roleCard.show': false,
@@ -8575,7 +8576,8 @@ Page({
     /* 分支走到结局时不自动接着走:结局那段话就是这一站的全部回报,0.9 秒就被翻走等于没看到
        (2026-10-27 生产实测:南京路结案三选一,选完直接跳进附录章节卡)。玩家读完点下面的「继续」。 */
     /* 抛硬币 / 抽卡 / 音乐角 / 相册首屏就「可继续」,但结果本身就是要看的:自动接走会 0.9 秒把抽到的卡翻走(实走 A18)。 */
-    const advanceStory = this.data.chapterFull && this._storyOpenNode && ready && !this.data.playKit.readyForBase
+    const skipped = !!this._skipPhotoNode && this._skipPhotoNode === String(active.node.nodeId); if (skipped && ready) this._skipPhotoNode = '';
+    const advanceStory = this.data.chapterFull && (this._storyOpenNode || skipped) && ready && !this.data.playKit.readyForBase
       && !['branch', 'random', 'musiccorner', 'album', 'coinflip', 'compass', 'scan', 'quiethold', 'shout', 'typein', 'steps', 'diceroll'].includes(kit.type) && !!previous.type && (previous.sessionId == null || kit.sessionId == null || String(previous.sessionId) === String(kit.sessionId)); /* 另外只在这一站的玩法已在屏上、从未就绪变成就绪时接着走;换了局也不翻 */
     // 填了一半的草稿按「账号 + 局 + 站」存本地(建档 / 留言组件自取);试玩不存
     if (kit.type === 'profile') this._profileNodeId = String(active.node.nodeId);

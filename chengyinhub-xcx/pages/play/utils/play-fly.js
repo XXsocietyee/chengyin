@@ -267,11 +267,15 @@ function methods() {
      *  每章只放一次,记进本局存档(ends),重进不重播、不卡在一屏没有提示的完成页上;本章已经有完成的站(老存档)不补放。返回 true = 已放,then 在点过之后调 */
     _chapterEndFirst(then) {
       const ch = this.data.chapter || {}, key = String(ch.id), scope = this._runSessionScope(), ends = storyResume.read(scope).ends || [], seen = this._endsShown = this._endsShown || {};
+      // z27 西安:进页那一刻就已走完的章(换机 / 清缓存 / z27 前的存档没有 ends)不补放完成屏,只放这次来走完的
+      const boot = this._doneAtOpen = this._doneAtOpen || (this.data.nodes || []).filter((n) => n && n.done).map((n) => String(n.nodeId));
       if (!ch.id || ch.opening || ch.ending || this.data.isPreview || this.data.isMock || seen[key] || ends.indexOf(key) >= 0) return false;
-      seen[key] = 1;
-      storyResume.patch(scope, { ends: ends.concat(key) });
-      const flip = !(this.data.nodes || []).some((n) => n.done && String(n.chapterId) === key) && chapterFlip.buildGateFlip({ cards: (this.data.chapterCards || []).filter((c) => c && !c.opening), chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, elapsed: this._gateElapsed() });
+      const cards = (this.data.chapterCards || []).filter((c) => c && !c.opening), at = cards.findIndex((c) => String(c.id) === key);
+      const prev = at > 0 ? (this.data.nodes || []).filter((n) => n && String(n.chapterId) === String(cards[at - 1].id)) : [];
+      const flip = !(prev.length && prev.every((n) => boot.indexOf(String(n.nodeId)) >= 0)) && !(this.data.nodes || []).some((n) => n.done && String(n.chapterId) === key) && chapterFlip.buildGateFlip({ cards, chapterId: ch.id, nodes: this.data.nodes, topicCover: this.data.topicCover, topicName: this.data.topicName, elapsed: this._gateElapsed() });
       if (!flip || !flip.endInfo) return false;
+      seen[key] = 1;   // z27:真放了才记「放过」—— 以前先记再判,没放成的那一次也把这一章的完成屏记掉了
+      storyResume.patch(scope, { ends: ends.concat(key) });
       this._chapterEndThen = then;
       this.setData({ chapterGate: Object.assign(flip, { show: true, endOnly: true, look: this._gateLook() }) }, () => this._gateStatusBar());
       return true;
