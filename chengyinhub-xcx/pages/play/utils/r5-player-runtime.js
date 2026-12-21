@@ -83,7 +83,7 @@ function methods() {
         this._r5CheckView = view;
         const check = checkView(view, this.data.themeBag);
         // 第十二轮 k7 N4:内嵌检定只铺在故事流里;故事流没开(从地图/背包直接进)就改用整屏检定卡,不让这一站什么都不画
-        if (check.present === 'inline' && !this.data.chapterFull) check.present = 'fullscreen';
+        if (check.present === 'inline' && (!this.data.chapterFull || this.data.sky)) check.present = 'fullscreen';
         this.setData({ journeyCheck: check, playKit: { show: false, kit: null } });
         this._r5RefreshBag(view);
         if (check.present === 'inline') { this.openChapterFull(); this._guardInlineCheck(); }

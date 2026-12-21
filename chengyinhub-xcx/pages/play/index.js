@@ -9,7 +9,6 @@ const { keepNumerals, keepMeasure } = require('./utils/keep-numerals.js');
 const cyLoading = require('../../utils/loading.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
-const { kitOpenDiag } = require('./utils/kit-open-diag.js');   // 1221 P0 临时诊断
 const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
 const verdictHold = require('./utils/verdict-hold.js');   // 判对后故事自动接走前,判定至少留多久
 const cyToast = require('../../utils/toast.js');
@@ -272,6 +271,13 @@ function storyGameEntry(n, mood) {
 /** 这一站玩法的呈现方式:真实游玩读服务端投影进节点配置的 present;试玩读草稿预览 kit 上按编辑器默认表算好的那一份 */
 function presentOf(n) {
   return (n && n.advancedConfig && n.advancedConfig.present) || (n && n.previewKit && n.previewKit.present) || '';
+}
+/** Skyline:内嵌改整屏(列表项里的玩法不重画,z35) */
+function skyPresent(present, sky) {
+  return sky && present === 'inline' ? 'fullscreen' : present;
+}
+function skyKit(k, sky) {
+  return k && skyPresent(k.present, sky) !== k.present ? Object.assign({}, k, { present: 'fullscreen' }) : k;
 }
 /** 卡片转到什么角度才该露出侧脊。
  *  正面/背面朝前时侧脊在几何上是零宽,但实测 ry=0 仍会在卡片两侧漏出两条竖条,
@@ -4342,7 +4348,7 @@ Page({
               pushVoices(kitNodeId);
             } else if (n && this._isStoryGame(n)) {
               const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
-              if (presentOf(n) === 'inline') autoNodeId = n.nodeId;
+              if (skyPresent(presentOf(n), this.data.sky) === 'inline') autoNodeId = n.nodeId;
               items.push(entry);
             }
             break;
@@ -6578,7 +6584,7 @@ Page({
     storyResume.patch(this._runSessionScope(), { openNodeId: String(node.nodeId) });
     this._freshStoryGame = String(node.nodeId);
     this._storyOpenNode = true;
-    this._flowInlineOpen = flowWalk.opensInPlace(node, presentOf(node), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen) this.startGame(node); else this._withLookTransition(() => this.startGame(node));   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
+    this._flowInlineOpen = flowWalk.opensInPlace(node, skyPresent(presentOf(node), this.data.sky), this.data.chapterFull) && this._advancedReadyNodeId !== node.nodeId ? String(node.nodeId) : ''; if (this._flowInlineOpen) this.startGame(node); else this._withLookTransition(() => this.startGame(node));   // proto/flow:内嵌玩法就地长出来(原型 playStop),不盖转场、不藏正文
   },
   onSheetGoTap() {
     const node = this.data.sheet.node;
@@ -8558,7 +8564,7 @@ Page({
     const placeName = [this.data.topicName, placeNode && placeNode.name].filter(Boolean).join(' · ');
     view = Object.assign({}, view, { plainOutcome: !((this.data.themeBag || {}).quests || []).length, clueTransform: ((placeNode && placeNode.advancedConfig) || {}).clueTransform }); // 没有通用局:结果反馈没过在本站重来;UG-10 谜面变换模式只在节点公开投影里
     const picked = this.data.isPreview && view.previewKit ? view.previewKit : pickPlayKit(Object.assign({}, view, { placeName }), new Date()); if (picked && picked.type === 'hangman' && placeNode) Object.assign(picked, hangmanStationText(picked, this._solvedPassNode(placeNode, picked.solved === true), stationLabel(playerTitle(placeNode.gameTitle || placeNode.name)))); // 逐字猜词服务端不一定带题面:缺时用本站题干/站名摆在格子上方,解开后才接本站文字反馈
-    const kit = dailySignRevealState(previous, picked);
+    const kit = skyKit(dailySignRevealState(previous, picked), this.data.sky);
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
@@ -8587,7 +8593,6 @@ Page({
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
     this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol)) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
-    kitOpenDiag(this, kit, active.node.nodeId);   // 1221 P0 临时诊断(Skyline 非正式版;夜巡 st4 分类)
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};
@@ -9246,7 +9251,7 @@ Page({
         });
         return;
       }
-      const kit = pickJourneyCheck(r.data);
+      const kit = skyKit(pickJourneyCheck(r.data), this.data.sky);
       if (!kit) return;
       const compass = currentNode.advancedConfig && currentNode.advancedConfig.compass;
       this._compassCheckResume = !kit.blocked && compass && compass.enabled

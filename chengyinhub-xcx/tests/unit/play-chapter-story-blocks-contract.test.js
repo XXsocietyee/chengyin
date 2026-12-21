@@ -1697,3 +1697,57 @@ test('章节翻转:进第二章时带上第一章完成页与三面;通关只在
   assert.equal(page.data.finale.show, false)
   assert.equal(saved, 1)
 })
+
+// 1221 业主决定(真机 z33–z35:Skyline 故事流列表项里内嵌的玩法开出来不重画):Skyline 下内嵌一律改整屏,WebView 照旧内嵌
+test('Skyline:故事流开着、作者配的内嵌玩法改整屏打开,不往故事流里铺玩法块;WebView 不变', () => {
+  const node = { nodeId: 51, name: '分类', hasAdvanced: true, vm: 1, done: false }
+  const view = { nodeId: 51, sessionId: 1, version: 0, present: 'inline',
+    playKit: { qa: { mode: 'TYPE', title: '请输入答案', attempts: 0, finished: false } } }
+  const sky = makePage({ blocks: [{ type: 'node', nodeId: 51, locationRequired: false }] }, [node])
+  sky.data.sky = true
+  sky.openChapterFull()
+  sky._playKitNodeId = 51
+  sky.data.advancedPlay = { show: true, node }
+  sky.onAdvancedSession({ detail: view })
+  assert.equal(sky.data.playKit.kit.present, 'fullscreen')
+  assert.equal(sky.data.playKit.show, true, 'Skyline:整屏台面盖在故事上')
+  assert.equal(sky.data.playKit.card, false)
+  assert.ok(!(sky.data.chapterParas || []).some((p) => p.kind === 'kit'), '故事流里不铺内嵌玩法块')
+  assert.equal(view.present, 'inline', '服务端视图对象不被改写')
+
+  const web = makePage({ blocks: [{ type: 'node', nodeId: 51, locationRequired: false }] }, [node])
+  web.openChapterFull()
+  web._playKitNodeId = 51
+  web.data.advancedPlay = { show: true, node }
+  web.onAdvancedSession({ detail: view })
+  assert.equal(web.data.playKit.kit.present, 'inline')
+  assert.equal(web.data.playKit.show, false, 'WebView:仍在正文位置作答')
+})
+
+test('Skyline 整屏玩法:返回 = 收起回到故事流(没玩完不推进);玩完了返回 = 接着走故事(通关屏 / 继续流程不变)', () => {
+  const node = { nodeId: 51, name: '分类', hasAdvanced: true, vm: 1, done: false }
+  const view = { nodeId: 51, sessionId: 1, version: 0, present: 'inline',
+    playKit: { qa: { mode: 'TYPE', title: '请输入答案', attempts: 0, finished: false } } }
+  const page = makePage({ blocks: [{ type: 'node', nodeId: 51, locationRequired: false }] }, [node])
+  page.data.sky = true
+  page.openChapterFull()
+  page._playKitNodeId = 51
+  page.data.advancedPlay = { show: true, node }
+  page.onAdvancedSession({ detail: view })
+  let continued = 0, reopened = 0
+  page.continueStoryGame = () => { continued++ }
+  const open = page.openChapterFull
+  page.openChapterFull = function () { reopened++; return open.apply(this, arguments) }
+  page.closePlayKit()
+  assert.equal(page.data.playKit.show, false)
+  assert.equal(page.data.advancedPlay.show, false, '没玩完:收起玩法')
+  assert.equal(page.data.chapterFull, true, '回到故事流')
+  assert.equal(continued, 0)
+  assert.ok(reopened >= 1)
+
+  page.data.advancedPlay = { show: true, node }
+  page.onAdvancedSession({ detail: view })
+  page.data.playKit.readyForBase = true
+  page.closePlayKit()
+  assert.equal(continued, 1, '玩完了:接着走故事')
+})

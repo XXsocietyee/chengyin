@@ -20,9 +20,7 @@ function jsFiles(entry) {
 
 // 唯一例外(lead 1220 要的真机可筛日志):开发版 Skyline 诊断打 wx:for 数据源路径。路径只取自 for-src.js 的
 // 冻结字面量清单(代码标识符,不是数据),下面的单测逐条核对清单内容;别的第二参数仍然一律不许。
-const EXCEPTIONS = [{ file: 'pages/play/utils/story-sky.js', line: "if (!Array.isArray(v)) { seen[src] = 1; console.info('[sky-diag] for-undefined', src); }" },
-  // lead 1221 P0 临时:内嵌分类诊断,第二参数只有布尔与固定枚举(skyline-wp-b-1220 单测逐键核对)
-  { file: 'pages/play/utils/kit-open-diag.js', line: "const out = () => { console.info('[sky-diag] kit-open', Object.assign({}, rec)); };" }]
+const EXCEPTIONS = [{ file: 'pages/play/utils/story-sky.js', line: "if (!Array.isArray(v)) { seen[src] = 1; console.info('[sky-diag] for-undefined', src); }" }]
 
 test('for-undefined 诊断的第二参数只来自冻结的标识符路径清单', () => {
   const list = require(path.join(ROOT, 'pages/play/utils/for-src.js'))

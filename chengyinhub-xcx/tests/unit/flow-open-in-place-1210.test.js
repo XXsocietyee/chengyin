@@ -35,7 +35,7 @@ test('seenParas:上一份里已显形的段落认得出;新露出的、没显形
 
 test('开玩的一串:内嵌的站不走外观转场、不置 sheet.show、advancedPlay 带 inline', () => {
   const js = read('pages/play/index.js');
-  assert.match(js, /this\._flowInlineOpen = flowWalk\.opensInPlace\(node, presentOf\(node\), this\.data\.chapterFull\) && this\._advancedReadyNodeId !== node\.nodeId \? String\(node\.nodeId\) : ''; if \(this\._flowInlineOpen\) this\.startGame\(node\); else this\._withLookTransition\(\(\) => this\.startGame\(node\)\);/);
+  assert.match(js, /this\._flowInlineOpen = flowWalk\.opensInPlace\(node, skyPresent\(presentOf\(node\), this\.data\.sky\), this\.data\.chapterFull\) && this\._advancedReadyNodeId !== node\.nodeId \? String\(node\.nodeId\) : ''; if \(this\._flowInlineOpen\) this\.startGame\(node\); else this\._withLookTransition\(\(\) => this\.startGame\(node\)\);/);
   assert.match(js, /'sheet\.show': this\._flowInlineOpen !== String\(nodeOverride\.nodeId\)/);
   assert.match(js, /advancedPlay: \{ show: true, node, inline: this\._flowInlineOpen === String\(node\.nodeId\) \} \}\); this\._flowInlineOpen = '';/);
 });
