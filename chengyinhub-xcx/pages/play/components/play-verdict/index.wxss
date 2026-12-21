@@ -53,6 +53,7 @@
 }
 /* 一句话(原型 .gres__t:500 14.5px/1.6,最宽 300px,墨色) */
 .pv__text {
+  width: calc(100% - 30rpx);              /* Skyline:居中 flex 列里只给 max-width 的字不折行(z27 真机 Q53),给定宽;WebView 折行点与居中不变 */
   max-width: 577rpx;                      /* ds-ok 原型 300px */
   margin: 4rpx 15rpx 12rpx;               /* ds-ok 原型 2px 8px 6px */
   font-size: var(--cy-type-body);

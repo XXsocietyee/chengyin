@@ -74,7 +74,7 @@ test('P-09 第三轮:内嵌玩法块的上内边距至少到故事流顶部渐�
   // AUDIT-1122 L01-127:锚点收进模板 chfullKitAnchor,两种章节块各用一次
   const anchors = wxml.match(/class="chfull__kit-anchor" id="[^"]*" style="[^"]*"/g)
   assert.equal(anchors.length, 1)
-  assert.equal((wxml.match(/<template is="chfullKitAnchor" data="\{\{item, chrome\}\}" \/>/g) || []).length, 2)
+  assert.equal((wxml.match(/<template is="chfullKitAnchor" data="\{\{item, chrome, ka: sky \? \(lookOn \? chrome\.kitAimLk : chrome\.kitAim\) : 0\}\}" \/>/g) || []).length, 2)
   anchors.forEach((k) => assert.match(k, /top:calc\(0px - max\(var\(--chfull-fade-end\), calc\(/))
 })
 
