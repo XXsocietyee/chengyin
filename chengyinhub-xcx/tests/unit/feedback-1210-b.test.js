@@ -92,17 +92,17 @@ test('排序:每一次新的判错都重播 —— 重震 + 红波 + ✗ 重建(
   } finally { t.restore(); }
 });
 
-test('排序:挪一行不撤掉判错那一行(原型 paint 只重画列表)', () => {
+test('排序:判错那一行不定时淡掉,留到玩家动手;一挪就收起,「确认顺序」回到眼前(z25 真机:被挤出屏外)', () => {
   const t = env();
   try {
     const def = load('playkit-sort');
     const c = inst(def, { show: true, items: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], attempts: 0, passed: false, finished: false });
     def.observers['show, items'].call(c, true, c.data.items);
     c.onSubmit(); receipt(def, c, 1, false);
+    t.advance(5000); assert.equal(c.data.fbFade, false); assert.equal(c.data.verdict, 'no', '真机 1219:不再定时淡掉');
     c.onMove({ currentTarget: { dataset: { i: 0, d: 'down' } } });
     assert.equal(c.data.rows[0].id, 'b');
-    assert.equal(c.data.verdict, 'no', '挪了之后 ✗ 一行还在');
-    t.advance(5000); assert.equal(c.data.fbFade, false); assert.equal(c.data.verdict, 'no', '真机 1219:不再定时淡掉');
+    assert.equal(c.data.verdict, '', 'z25:动手改了就收起判错那一块');
   } finally { t.restore(); }
 });
 
@@ -143,7 +143,7 @@ test('连线:没连满点「确认连线」= 原型 api.bad(\'还有没连上的
   } finally { t.restore(); }
 });
 
-test('连线:改线不提前撤掉判错那一行;回流同值不重播', () => {
+test('连线:判错那一行不定时淡掉、回流同值不重播;玩家一改线就收起(z25 真机:「确认连线」被挤出屏外)', () => {
   const t = env();
   try {
     const def = load('playkit-match');
@@ -152,12 +152,12 @@ test('连线:改线不提前撤掉判错那一行;回流同值不重播', () => 
     c._pairedCount = 2; c._pairs = [['a', '1'], ['b', '2']];
     c.onSubmit(); receipt(def, c, 1, false);
     assert.equal(c.data.verdict, 'no'); assert.equal(c.stage.nudges, 1);
-    c._paintPairs([['a', '1']], '', null, null, '', '');
-    assert.equal(c.data.verdict, 'no', '解开一条之后 ✗ 一行还在');
     t.advance(1000);
     receipt(def, c, 1, false);
     assert.equal(c.stage.nudges, 1); assert.deepEqual(t.vib, ['heavy']);
     t.advance(1700); assert.equal(c.data.verdict, 'no', '真机 1219:判错那句不再定时淡掉');
+    c._paintPairs([['a', '1']], '', null, null, '', '');
+    assert.equal(c.data.verdict, '', 'z25:改了线就收起判错那一块');
   } finally { t.restore(); }
 });
 

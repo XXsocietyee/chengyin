@@ -283,3 +283,22 @@ test('★qa 多选回执:多选标记 / 判过没 / 服务端反馈三件都从 
   assert.equal(kit.attempts, 1)
   assert.equal(kit.feedback, '冷萃是冷的。', '服务端把所选项的反馈拼成一段，直接显示')
 })
+
+test('z25 连线:点已配对的卡 = 拆线并留在选中态(高亮);对面已选中一张时一下改连,不再「点了没反应」', () => {
+  const { def, inst } = mount(SHELLS[1].rel)
+  inst.data.left = [{ id: 'l1', label: 'A' }, { id: 'l2', label: 'B' }]
+  inst.data.right = [{ id: 'r1', label: '1' }, { id: 'r2', label: '2' }]
+  def.observers['show, left, right'].call(inst, true, inst.data.left, inst.data.right)
+  inst.onTapLeft({ currentTarget: { dataset: { id: 'l1' } } }); inst.onTapRight({ currentTarget: { dataset: { id: 'r1' } } })
+  inst.onTapLeft({ currentTarget: { dataset: { id: 'l2' } } }); inst.onTapRight({ currentTarget: { dataset: { id: 'r2' } } })
+  assert.equal(inst._pairedCount, 2)
+  // 点已配对的 l1:线拆掉,l1 高亮等着连
+  inst.onTapLeft({ currentTarget: { dataset: { id: 'l1' } } })
+  assert.equal(inst._pairedCount, 1)
+  assert.equal(inst.data.selected, 'l1'); assert.equal(inst.data.selectedSide, 'l')
+  assert.equal(inst.data.leftRows[0].badge, 0)
+  // 再点对面已配对的 r2:l1 直接改连 r2(r2 原来那条 l2-r2 让位)
+  inst.onTapRight({ currentTarget: { dataset: { id: 'r2' } } })
+  assert.equal(JSON.stringify(inst._pairs), JSON.stringify([['l1', 'r2']]))
+  assert.equal(inst.data.selected, '')
+})

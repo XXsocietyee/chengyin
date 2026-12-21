@@ -181,7 +181,8 @@ Component({
         selectedSide: side,
         leftRows, rightRows,
         total: l.length,
-        verdict: this.data.verdict === 'inc' ? '' : this.data.verdict,
+        // z25 真机:判错那一块(✗ + 作者回复)把「确认连线」挤出屏外 —— 玩家一动手改连法就收起,按钮回到眼前(冷却条另算)
+        verdict: this.data.verdict === 'inc' || this.data.verdict === 'no' ? '' : this.data.verdict,
       }, () => this._measureLines(fresh));
     },
 
@@ -212,12 +213,9 @@ Component({
       if (this.data.passed || this.data.verdict === 'ok') return;
       const id = e.currentTarget.dataset.id;
       const row = this.data.leftRows.filter((r) => r.id === id)[0] || {};
-      // 再点已配对的卡 = 取消(设计规格),不是「换个连法」。取消掉自己那张时把选中态一起收掉
-      if (row.badge) {
-        const keepSel = this._selectedSide === 'l' && this.data.selected === id ? '' : this.data.selected;
-        this._unpair((p) => p[0] !== id, keepSel, keepSel ? this._selectedSide : '');
-        return;
-      }
+      // 再点已配对的卡 = 取消(设计规格)。z25 真机:原来取消后什么都不亮、像点了没反应,要再点两下才换得了连法 ——
+      // 现在取消后这张卡留在选中态(高亮);对面已选中一张时直接改连那张,一下换好
+      if (row.badge) { this._relink(id, 'l'); return; }
       // 先点右列再点左列:直接配对
       if (this.data.selected && this._selectedSide === 'r') {
         const rightId = this.data.selected;
@@ -235,11 +233,7 @@ Component({
       if (this.data.passed || this.data.verdict === 'ok') return;
       const id = e.currentTarget.dataset.id;
       const row = this.data.rightRows.filter((r) => r.id === id)[0] || {};
-      if (row.badge) {
-        const keepSel = this._selectedSide === 'r' && this.data.selected === id ? '' : this.data.selected;
-        this._unpair((p) => p[1] !== id, keepSel, keepSel ? this._selectedSide : '');
-        return;
-      }
+      if (row.badge) { this._relink(id, 'r'); return; }
       // 先点左列再点右列:配对
       if (this.data.selected && this._selectedSide === 'l') {
         const leftId = this.data.selected;
@@ -255,8 +249,17 @@ Component({
       this._selectedSide = same ? '' : 'r';
       this.setData({ selected: same ? '' : id, selectedSide: this._selectedSide });
     },
-    _unpair(keep, selected, selectedSide) {
-      this._paintPairs(this._pairs.filter(keep), selected, null, null, '', selectedSide);
+    /** 点了一张已配对的卡:拆掉它那条线;对面正选着一张就直接改连,否则它自己变成选中(高亮,下一下点对面就连上) */
+    _relink(id, side) {
+      const at = side === 'l' ? 0 : 1;
+      const rest = (this._pairs || []).filter((p) => p[at] !== id);
+      const other = this.data.selected && this._selectedSide && this._selectedSide !== side ? this.data.selected : '';
+      if (other) {
+        const pair = side === 'l' ? [id, other] : [other, id];
+        this._paintPairs(rest.filter((p) => p[1 - at] !== other).concat([pair]), '', null, null, pair[0] + '-' + pair[1], '');
+        return;
+      }
+      this._paintPairs(rest, id, null, null, '', side);
     },
 
     onSubmit() {
