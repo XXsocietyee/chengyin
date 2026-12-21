@@ -315,3 +315,20 @@ test('late R5 readback cannot unlock a replaced check; confirmed same check clea
   assert.equal(p.data.journeyCheck.unknown, false);
   assert.equal(p.data.journeyCheck.disabledReason, '');
 });
+
+// 真机 z42 Q91c:拍照站「不拍照，继续」过关后,作者的通过回复还在说那张照片(「周伯瞄了一眼你的照片」)。没拍(textConfirmed 且无照片地址)→ 不提照片的一句
+test('Q91c 不拍照过关:通过回复换成不提照片的一句;拍了照 / 没过 / 别的玩法照旧用作者原话', () => {
+  const author = '第一张街角手账卡贴好了。周伯瞄了一眼你的照片：“没错，走吧。”';
+  const run = (kit, outcome) => {
+    const p = page({ playKit: { show: false, kit } });
+    p._applyR5OutcomeView({ sessionId: 99 });   // 进页第一份视图只记下
+    p._applyR5OutcomeView({ sessionId: 99, lastOutcome: { attemptId: 'advanced:7:1', outcome, settled: true, status: 'SETTLED', reply: author } });
+    return p.data.r5Verdict && p.data.r5Verdict.text;
+  };
+  const skipped = run({ type: 'photocheck', mode: 'CARD', textConfirmed: true, lastUrl: '' }, 'PASS');
+  assert.ok(skipped && !/照片|拍/.test(skipped.replace('没拍照', '')), '不拍照过关不再提那张照片:' + skipped);
+  assert.match(skipped, /没拍照/);
+  assert.equal(run({ type: 'photocheck', mode: 'CARD', textConfirmed: false, lastUrl: 'https://x/1.jpg' }, 'PASS'), author, '拍了照:作者原话');
+  assert.equal(run({ type: 'photocheck', mode: 'CARD', textConfirmed: true, lastUrl: '' }, 'FAIL'), author, '没过:作者原话');
+  assert.equal(run({ type: 'qa', textConfirmed: true }, 'PASS'), author, '别的玩法照旧');
+});
