@@ -65,7 +65,7 @@
 .dn__chips.is-lock .dn__chip { opacity: .5; }
 
 /* 存下之后:卡不收(VERDICT 1210-6),下面一句就地结果(.gres--quiet 15.5px / 1.7,居中) */
-.dn__res { width: calc(100% - 30rpx); margin: 19rpx 15rpx 12rpx; text-align: center; font-size: 30rpx; font-weight: 500; line-height: 1.7; color: var(--gk-ink); } /* ds-ok 原型 .gres--quiet .gres__t 15.5px */
+.dn__res { margin: 19rpx 15rpx 12rpx; text-align: center; font-size: 30rpx; font-weight: 500; line-height: 1.7; color: var(--gk-ink); width: calc(100% - 30rpx); } /* ds-ok 原型 .gres--quiet .gres__t 15.5px */
 
 /* 主钮(原型 .acts 18px 上距 + .sbtn2.pri:50px 胶囊、高亮底、700 14px;没填名字 .55) */
 .dn__cta { padding-top: 35rpx; }
