@@ -140,6 +140,22 @@ function scanInlineText(rel, out) {
   }
 }
 
+/** 渐变色标写 rpx(含 calc 里的):DevTools Skyline 实测 rpx 色标被丢、按无位置均分 → 硬边变软渐变;% / px 正常(docs/delivery/skyline-evidence/sky-d-1220-gradient-stops-*) */
+function scanGradStops(rel, out) {
+  const src = read(rel).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  const re = /gradient\(/g; let m;
+  while ((m = re.exec(src))) {
+    let d = 1, i = re.lastIndex;
+    for (; i < src.length && d; i++) d += src[i] === '(' ? 1 : src[i] === ')' ? -1 : 0;
+    // 只给 WebView 的写法不算:@supports 块(Skyline 整块丢弃,sky-c-1220-probe.md)、同一规则里先写了非 repeating 渐变的 repeating-*(Skyline 丢掉整条 repeating 声明、留前一条)
+    const sup = src.lastIndexOf('@supports', m.index); let sd = 0; if (sup >= 0) for (let k = src.indexOf('{', sup); k >= 0 && k < m.index; k++) sd += src[k] === '{' ? 1 : src[k] === '}' ? -1 : 0;
+    const head = src.slice(src.lastIndexOf('{', m.index), m.index);
+    const wvOnly = sd > 0 || (/repeating-[a-z]+-$/.test(src.slice(m.index - 24, m.index)) && /background\s*:\s*(?:[^;]*\s)?linear-gradient\(/.test(head));
+    if (!wvOnly && /\drpx\b/.test(src.slice(re.lastIndex, i)) && !SKY_GATE.test(selectorAt(src, m.index))) out.push({ file: rel, line: lineOf(src, m.index), kind: 'wxss', what: '渐变色标 rpx', doc: DOC.wxss, fix: 'Skyline 丢 rpx 色标(软渐变)→ 平铺格内 %;repeating-* 不认 → 先写 % 平铺格再写原句,或原句包 @supports' });
+    re.lastIndex = i;
+  }
+}
+
 /** z-index 只对兄弟节点生效、不建层叠上下文;position:fixed 只相对窗口 */
 function scanZ(rel, out) {
   const src = read(rel).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
@@ -169,7 +185,7 @@ function main() {
   while ((m = rq.exec(ij))) { const t = 'pages/play/' + m[1] + '.js'; if (exists(t) && !files.js.includes(t)) files.js.push(t); }
   const out = [];
   files.wxml.forEach((f) => { scanFile(f, WXML_RULES, 'wxml', out); scanScrollViews(f, out); scanInlineText(f, out); });
-  files.wxss.forEach((f) => { scanFile(f, WXSS_RULES, 'wxss', out); scanZ(f, out); });
+  files.wxss.forEach((f) => { scanFile(f, WXSS_RULES, 'wxss', out); scanZ(f, out); scanGradStops(f, out); });
   files.wxs.forEach((f) => scanFile(f, WXS_RULES, 'wxs', out));
   files.js.forEach((f) => scanFile(f, JS_RULES, 'js', out));
   // 内联 <wxs module> 里的同类调用

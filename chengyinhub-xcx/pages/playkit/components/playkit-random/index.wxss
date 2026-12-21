@@ -54,7 +54,7 @@
   background-image: var(--gk-rd-back-img, radial-gradient(120% 80% at 30% 0%, rgba(var(--lk-ink-rgb, 255, 255, 255), .22), transparent 60%));   /* ds-ok 原型高光 */
   background-size: var(--gk-rd-back-size, auto);
   background-position: var(--gk-rd-back-pos, 0 0);
-  background-repeat: no-repeat;
+  background-repeat: var(--gk-rd-back-rep, no-repeat);
   box-shadow: var(--gk-rd-back-sh, inset 0 2rpx 0 rgba(var(--lk-ink-rgb, 255, 255, 255), .35), inset 0 0 0 1rpx rgba(var(--lk-ink-rgb, 255, 255, 255), .22), 0 35rpx 77rpx rgba(0, 0, 0, .45));   /* ds-ok 原型 0 18px 40px */
   color: var(--gk-rd-back-ink, rgba(var(--lk-ink-rgb, 255, 255, 255), .92));   /* ds-ok 原型星尘「城印」rgba(255,255,255,.92);纸本 / 末世给了自己的字色,不再被压成 92% */
   -webkit-backdrop-filter: var(--gk-rd-back-bd, blur(31rpx) saturate(1.4));   /* 原型星尘 blur(16px) saturate(1.4):叠在下面那张牌的「城印」透上来是糊的,不是清楚的字 */

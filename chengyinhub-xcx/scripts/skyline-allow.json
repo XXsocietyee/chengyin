@@ -721,6 +721,22 @@
       "at": [
         "pages/play/index.wxss:min-height:min(var(--cy-comp-sheet-half), var(--cy-psheet-max-h, var"
       ]
+    },
+    {
+      "what": "渐变色标 rpx",
+      "evidence": "渐变遮罩(mask-image linear-gradient)在开发者工具 Skyline 3.18.2 实测整层不生效:rpx / px / % 色标都一样不裁(docs/delivery/skyline-evidence/sky-c-1220-gradstops-*),改色标单位对 Skyline 无用、只会动 WebView 的渐隐长度,保持原样",
+      "at": [
+        "components/cy/sheet/index.wxss:--sh-edge: linear-gradient(",
+        "pages/playkit/components/carol-end/index.wxss:.ce-track {"
+      ]
+    },
+    {
+      "what": "渐变色标 rpx",
+      "evidence": "平铺的 radial-gradient(background-size 小格)在开发者工具 Skyline 3.18.2 实测不平铺:% 色标画成铺满整块的一个大点,显式半径 circle 3rpx 什么都不画,rpx 原样也什么都不画(sky-c-1220-gradstops-radial-tile-skyline.png);没有 WebView 不变又能在 Skyline 画出点阵 / 串珠的写法,保持原样,要换只能整体换图(业主定)",
+      "at": [
+        "pages/playkit/style/wash-circle.wxss:radial-gradient(rgba(255, 255, 255, .6) 2rpx",
+        "pages/playkit/components/xmas-finale/index.wxss:.xbau__str {"
+      ]
     }
   ]
 }
