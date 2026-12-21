@@ -8,6 +8,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +25,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Normal HTTP rehearsal with the two existing SMS sessions and the public author's answer key.
  * The server creates and owns every board, room, revision and seat. No direct service calls.
- * Site puzzles use only the supplied archive. Tape, beacon and dial submit actual puzzle answers.
+ * Site puzzles use only the supplied archive. Tape, beacon, dial, filter and duet submit puzzle answers.
  * Other local actions only exercise their receipts. This does not verify device interaction,
  * on-device AI, sensor data, physical presence, human comprehension or a quality score.
  */
@@ -42,6 +43,8 @@ final class StudioStoryPlayProbe {
 
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CHANNEL = "/api/studio/channel/";
+    private static final Set<String> ORIGINALS = Set.of("kite.json", "lowtide.json", "shadowstage.json", "wintergarden.json");
+    private static final Set<String> STRICT_FIELDS = Set.of("dial", "tape", "beacon", "filter", "duet");
     private static final MediaType DOCUMENT = MediaType.parseMediaType("application/vnd.chein.studio+json");
     private final Http http;
     private final long team;
@@ -50,6 +53,7 @@ final class StudioStoryPlayProbe {
     private final SignedStation signed;
     private final Set<UUID> rooms = new HashSet<>();
     private final Set<UUID> challenges = new HashSet<>();
+    private final Set<String> receiptsRejected = new HashSet<>();
 
     StudioStoryPlayProbe(Http http, long team, String captain, String partner) {
         this(http, team, captain, partner, null);
@@ -66,7 +70,7 @@ final class StudioStoryPlayProbe {
     static Resource[] manuscripts() throws IOException {
         var files = new PathMatchingResourcePatternResolver().getResources("classpath:/fixtures/studio24/*.json");
         var names = java.util.Arrays.stream(files).map(Resource::getFilename).toList();
-        assertTrue(names.containsAll(List.of("lowtide.json", "shadowstage.json", "wintergarden.json")));
+        assertTrue(names.containsAll(ORIGINALS));
         assertEquals(names.size(), new HashSet<>(names).size());
         return files;
     }
@@ -78,11 +82,12 @@ final class StudioStoryPlayProbe {
         int completed = 0;
         for (var story : stories) {
             byte[] document = story.getContentAsByteArray();
+            receiptsRejected.clear();
             for (boolean firstFork : List.of(true, false)) {
                 completed += play(story.getFilename(), document, firstFork, true);
                 completed += play(story.getFilename(), document, firstFork, false);
-                // Two paths use at most 51 of 60 GETs per member. Respect the real window and
-                // keep independent reads by both seats after every half-turn.
+                // 2 * (open + first miss + 22 revisions) + up to 5 bare receipts = 53/60 GETs.
+                // Keep independent reads by both seats after every half-turn.
                 TimeUnit.SECONDS.sleep(61);
             }
         }
@@ -224,19 +229,60 @@ final class StudioStoryPlayProbe {
         assertEquals(20, follow(fixture, document, true, false, opened));
     }
 
-    private int follow(String fixture, byte[] document, boolean firstFork, boolean secondFork, JsonNode opened)
-            throws IOException {
-        JsonNode story = JSON.readTree(document).path("story");
-        JsonNode scenes = story.path("scenes");
+    private record Itinerary(List<Integer> route, List<Integer> forks, List<Integer> partners,
+                             Map<Integer, Integer> echoes) {}
+
+    // Use only the author's rows. A common scene does not clear the selected branch.
+    private static Itinerary itinerary(JsonNode scenes, boolean firstFork, boolean secondFork) {
         assertEquals(24, scenes.size());
-        // Independent authored itineraries: do not infer which scenes ought to be visited
-        // from the server's next scene or its graph implementation.
+        assertEquals("kit", scenes.at("/0/game").textValue());
+        assertEquals("trueFalse", scenes.at("/0/items").textValue());
+        var route = new ArrayList<Integer>();
+        var forks = new ArrayList<Integer>();
+        var partners = new ArrayList<Integer>();
+        var priorForks = new HashMap<UUID, Integer>();
+        var echoes = new HashMap<Integer, Integer>();
+        String selected = null;
+        for (int i = 0; i < scenes.size(); i++) {
+            int number = i + 1;
+            var row = scenes.get(i);
+            String side = row.required("route").textValue();
+            String game = row.required("game").textValue();
+            if (!"both".equals(side)) {
+                assertNotNull(selected);
+                assertTrue("first".equals(side) || "second".equals(side));
+                assertNotEquals("fork", game);
+                assertFalse(row.has("echo"));
+                if (!side.equals(selected)) continue;
+            }
+            route.add(number);
+            if (row.has("echo")) {
+                assertNotEquals("fork", game);
+                Integer source = priorForks.get(UUID.fromString(row.get("echo").required("source").textValue()));
+                assertNotNull(source, "echo must name an earlier common fork");
+                echoes.put(number, source);
+            }
+            if ("partners".equals(game)) partners.add(number);
+            if ("fork".equals(game)) {
+                assertNull(priorForks.put(UUID.fromString(row.required("id").textValue()), number));
+                selected = (forks.isEmpty() ? firstFork : secondFork) ? "first" : "second";
+                forks.add(number);
+            }
+        }
+        assertEquals(2, forks.size());
+        assertEquals(2, partners.size());
+        assertEquals(20, route.size());
+        return new Itinerary(route, forks, partners, echoes);
+    }
+
+    // Retain the four fixed itinerary oracles independently of the generic reader.
+    private static void checkOriginal(String fixture, Itinerary plan, boolean firstFork, boolean secondFork) {
+        boolean earlyFork = "kite.json".equals(fixture);
+        assertEquals(List.of(9, earlyFork ? 17 : 19), plan.forks());
+        assertEquals(List.of(6, earlyFork ? 18 : 17), plan.partners());
+        assertEquals(earlyFork ? Map.of(14, 9, 16, 9, 18, 9, 23, 17, 24, 17) : Map.of(), plan.echoes());
         var route = new ArrayList<>(List.of(1,2,3,4,5,6,7,8,9));
         route.addAll(firstFork ? List.of(10,11) : List.of(12,13));
-        boolean earlyFork = "fork".equals(scenes.at("/16/game").asText());
-        int secondChoice = earlyFork ? 17 : 19;
-        assertEquals("fork", scenes.get(8).path("game").asText());
-        assertEquals("fork", scenes.get(secondChoice - 1).path("game").asText());
         route.addAll(earlyFork ? List.of(14,15,16,17,18) : List.of(14,15,16,17,18,19));
         if (earlyFork) {
             route.addAll(secondFork ? List.of(19,20) : List.of(21,22));
@@ -245,6 +291,18 @@ final class StudioStoryPlayProbe {
             route.addAll(secondFork ? List.of(20,21) : List.of(22,23));
         }
         route.add(24);
+        assertEquals(route, plan.route(), fixture);
+    }
+
+    private int follow(String fixture, byte[] document, boolean firstFork, boolean secondFork, JsonNode opened)
+            throws IOException {
+        JsonNode manuscript = JSON.readTree(document);
+        JsonNode story = manuscript.path("story");
+        JsonNode scenes = story.path("scenes");
+        var plan = itinerary(scenes, firstFork, secondFork);
+        assertEquals(plan.echoes().isEmpty() ? "chein.studio/1" : "chein.studio/2", manuscript.path("format").textValue());
+        if (ORIGINALS.contains(fixture)) checkOriginal(fixture, plan, firstFork, secondFork);
+        var route = plan.route();
         UUID room = UUID.fromString(opened.path("roomId").asText());
         assertTrue(rooms.add(room), "server must issue a fresh room");
         var pair = readBoth(room, 0);
@@ -259,14 +317,11 @@ final class StudioStoryPlayProbe {
             assertTrue(scene.path("game").equals(pair.leader().path("game")));
             assertTrue(scene.path("prompt").equals(pair.leader().path("prompt")));
             boolean lead = (visits % 2 == 0) == secondFork;
-            boolean chooseFirst = number == secondChoice ? secondFork : firstFork;
+            boolean chooseFirst = number == plan.forks().getLast() ? secondFork : firstFork;
             String response = "";
             if (scene.has("echo")) {
                 var echo = scene.get("echo");
-                String source = echo.required("source").asText();
-                boolean fromFirst = source.equalsIgnoreCase(scenes.get(8).required("id").asText());
-                assertTrue(fromFirst || source.equalsIgnoreCase(scenes.get(secondChoice - 1).required("id").asText()));
-                boolean choose = fromFirst ? firstFork : secondFork;
+                boolean choose = plan.echoes().get(number).equals(plan.forks().getFirst()) ? firstFork : secondFork;
                 response = echo.required(choose ? "first" : "second").asText();
                 assertFalse(response.isBlank());
                 for (JsonNode seat : List.of(pair.leader(), pair.peer())) {
@@ -280,13 +335,15 @@ final class StudioStoryPlayProbe {
             if (number == 1) {
                 var view = pair.actor(lead);
                 var deck = board(view.path("kit").path("cards"));
+                assertEquals(2, deck.size());
                 String wrong = kit(view.path("kit"), List.of(String.valueOf(1 - index(deck, scene.path("clueB").asText()))));
                 advance(pair, lead, wrong, false, 422);
             }
             String input = answer(scene, pair, chooseFirst);
-            if (signed == null && firstFork && secondFork && "field".equals(scene.path("game").asText())
-                    && Set.of("dial", "tape", "beacon").contains(scene.path("items").asText())) {
-                advance(pair, lead, "field:" + scene.path("items").asText(), false, 422);
+            String key = scene.path("items").asText();
+            if (signed == null && "field".equals(scene.path("game").asText())
+                    && STRICT_FIELDS.contains(key) && receiptsRejected.add(key)) {
+                advance(pair, lead, "field:" + key, false, 422);
             }
             if ("partners".equals(scene.path("game").asText())) {
                 pair = advance(pair, lead, input, true, 200);
@@ -312,10 +369,10 @@ final class StudioStoryPlayProbe {
         // These are author scene numbers, not turn numbers. Compare the entire object so
         // an extra field (for example an answer or an unchosen branch) also fails the probe.
         var expected = JSON.createObjectNode().put("stages", 20);
-        expected.putArray("partners").add(6).add(earlyFork ? 18 : 17);
+        expected.set("partners", JSON.valueToTree(plan.partners()));
         var decisions = expected.putArray("decisions");
-        for (int fork : List.of(9, secondChoice)) {
-            boolean first = fork == 9 ? firstFork : secondFork;
+        for (int fork : plan.forks()) {
+            boolean first = fork == plan.forks().getFirst() ? firstFork : secondFork;
             var options = scenes.get(fork - 1).path("items").asText().lines().toList();
             decisions.addObject().put("scene", fork).put("route", first ? "first" : "second")
                     .put("text", options.get(first ? 0 : 1));
@@ -458,15 +515,20 @@ final class StudioStoryPlayProbe {
                         assertTrue(instructions.equals(pair.peer().path("clue").asText()));
                         yield archive.getLast().split("[:：]", 2)[1].split("[|｜]", 2)[0].strip();
                     }
-                    case "director" -> "field:director";
+                    case "director", "sound" -> "field:" + key;
+                    case "filter" -> "field:filter:5000"; // Manual 20 + three ten-point steps.
                     case "dial" -> "field:dial:002";
-                    case "tape", "beacon" -> {
-                        int seed;
+                    case "tape", "beacon", "duet" -> {
+                        byte[] digest;
                         try {
-                            seed = Byte.toUnsignedInt(MessageDigest.getInstance("SHA-256")
-                                    .digest(view.required("prompt").textValue().getBytes(StandardCharsets.UTF_8))[0]);
+                            digest = MessageDigest.getInstance("SHA-256")
+                                    .digest(scene.required("prompt").textValue().getBytes(StandardCharsets.UTF_8));
                         } catch (NoSuchAlgorithmException e) {
                             throw new AssertionError(e);
+                        }
+                        int seed = Byte.toUnsignedInt(digest[0]);
+                        if ("duet".equals(key)) {
+                            yield "field:duet:" + (30 + seed % 30) + (60 + Byte.toUnsignedInt(digest[1]) % 30);
                         }
                         yield "tape".equals(key) ? "field:tape:" + "201".charAt(seed % 3)
                                 : "field:beacon:" + List.of("012", "021", "120", "102", "210", "201").get(seed % 6);
