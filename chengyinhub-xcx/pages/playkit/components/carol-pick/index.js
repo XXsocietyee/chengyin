@@ -22,7 +22,7 @@ Component({
     waiting: { type: Boolean, value: false },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { show: false, cur: null, kicker: '', acts: [] },
+  data: { show: false, cur: null, kicker: '', acts: [], sky: false },
   observers: {
     ctx(c) { if (c && c.run) this._onCtx(c); },
     busy(v) { if (v) this._park(); else this._next(); },   // 1.06 走查:章节门后到也压不住拾得卡 —— 先收起,门关了再弹同一张
@@ -30,6 +30,8 @@ Component({
     waiting(v) { if (!v) this._next(); },
   },
   lifetimes: {
+    // Skyline:z-index 只在兄弟间生效,同页里先开的底部卡(proto-sheets 托层 z 330)会吃掉拾得卡按钮的点按(真机 z40 Q85b)→ 整块 root-portal 挂到页根(同 sky-c cy-modal-host / cy-sheet);WebView 不脱离
+    attached() { if (this.renderer === 'skyline') this.setData({ sky: true }); },
     detached() { this._gone = true; clearTimeout(this._t); clearTimeout(this._rt); clearTimeout(this._gt); },
   },
   methods: {
