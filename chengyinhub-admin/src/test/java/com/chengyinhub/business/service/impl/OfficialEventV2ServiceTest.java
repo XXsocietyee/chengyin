@@ -1282,11 +1282,24 @@ class OfficialEventV2ServiceTest {
     }
 
     @Test
+    void signup_状态提前切换仍须等到报名开始() {
+        OfficialEventMapper events = mock(OfficialEventMapper.class);
+        OfficialEventV2Mapper participation = mock(OfficialEventV2Mapper.class);
+        OfficialEvent future = event("SELF_RUN");
+        future.setStatus(OfficialEvent.ST_SIGNUP);
+        when(events.selectOfficialEventByIdForUpdate(7L)).thenReturn(future);
+
+        assertEquals("活动当前不可报名", service(events, participation).signup(7L, 101L));
+        verify(participation, org.mockito.Mockito.never()).insertParticipationIgnore(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void signup_报名限额检查必须先锁定活动行以避免并发超额() {
         OfficialEventMapper eventMapper = mock(OfficialEventMapper.class);
         OfficialEventV2Mapper v2Mapper = mock(OfficialEventV2Mapper.class);
         OfficialEvent signup = event("SELF_RUN");
         signup.setStatus(OfficialEvent.ST_SIGNUP);
+        signup.setSignupStart(new Date(System.currentTimeMillis() - 60_000));
         signup.setSignupLimit(1);
         when(eventMapper.selectOfficialEventByIdForUpdate(7L)).thenReturn(signup);
         when(v2Mapper.selectParticipation(7L, 101L)).thenReturn(null);
@@ -1306,6 +1319,7 @@ class OfficialEventV2ServiceTest {
         OfficialEventV2Mapper v2Mapper = mock(OfficialEventV2Mapper.class);
         OfficialEvent signup = event("REQUIRED_FULFILLMENT");
         signup.setStatus(OfficialEvent.ST_SIGNUP);
+        signup.setSignupStart(new Date(System.currentTimeMillis() - 60_000));
         when(eventMapper.selectOfficialEventByIdForUpdate(7L)).thenReturn(signup);
         when(v2Mapper.selectParticipation(7L, 101L)).thenReturn(null);
         when(v2Mapper.selectRequirementsByEvent(7L)).thenReturn(Collections.singletonList(criticalMerchantRequirement()));
