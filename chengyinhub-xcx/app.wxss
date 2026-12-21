@@ -19,10 +19,13 @@ page {
 /* 无障碍:尊重系统「减弱动态效果」——大动效退化为近瞬时(对齐 ADA / DS 文档3 §B.1/D.2)。
  * 支持该媒体特性的机型生效;不支持则该块自动不匹配,无副作用。 */
 @media (prefers-reduced-motion: reduce) {
+  /* @supports:Skyline 不判媒体条件、此块恒生效(动效全成瞬时、带 animation-* 的遮罩图标成方块),但整块丢弃 @supports;WebView 照常(sky-c-1220-probe.md) */
+  @supports (display: block) {
   view, button, image, text, scroll-view, swiper, cover-view, movable-view {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
   }
 }
 

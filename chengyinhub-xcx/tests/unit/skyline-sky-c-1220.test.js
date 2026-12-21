@@ -46,3 +46,16 @@ test('转圈:四边异色的 border 在 Skyline 上丢 border-radius → 只在 
   }
   assert.match(read('behaviors/reduced-motion.js'), /if \(this\.renderer === 'skyline'\) this\.setData\(\{ _sky: true \}\)/);
 });
+
+test('app.wxss 系统减弱动效块:包一层 @supports,Skyline 整块丢弃(不再把动效打成瞬时、遮罩图标打成方块),WebView 照旧', () => {
+  const css = read('app.wxss');
+  const at = css.indexOf('@media (prefers-reduced-motion: reduce) {');
+  assert.ok(at >= 0);
+  const block = css.slice(at, css.indexOf('\n}\n', at) + 2).replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(block, /^@media \(prefers-reduced-motion: reduce\) \{\s*@supports \(display: block\) \{\s*view, button, image, text, scroll-view, swiper, cover-view, movable-view \{/);
+  // 原来的三条声明一字不改(WebView 系统减弱动效用户仍是近瞬时)
+  for (const d of ['animation-duration: 0.01ms !important;', 'animation-iteration-count: 1 !important;', 'transition-duration: 0.01ms !important;']) assert.ok(block.includes(d), d);
+  // 全文件里没有别的、不带 @supports 的系统减弱动效块
+  assert.equal((css.match(/prefers-reduced-motion/g) || []).length, 1);
+});
+

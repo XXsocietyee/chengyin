@@ -109,11 +109,12 @@ function main() {
   // decl = 被删 / 被改的原声明;to = 同值替换后的新声明(等价改写时两边一起登记,只登一边仍报)
   const allowed = (file, x) => allow.some((a) => a.file === file && a.selector === x.selector && a.decl === x.decl);
   const allowedTo = (file, x) => allow.some((a) => a.file === file && a.selector === x.selector && a.to === x.decl);
-  let bad = 0; let ok = 0; const used = new Set();
+  let bad = 0; let ok = 0; const used = new Set(); const touched = new Set();
   for (const rel of files) {
     const abs = path.join(ROOT, rel);
     if (!fs.existsSync(abs)) { console.log(`✗ ${rel}: 文件被删了(不许)`); bad++; continue; }
     const r = compare(baseText(ref, rel), fs.readFileSync(abs, 'utf8'));
+    r.removed.concat(r.added).forEach((x) => touched.add(rel + '|' + x.selector));
     const issues = [];
     r.errors.forEach((e) => issues.push('编译:' + e));
     r.removed.forEach((x) => { if (allowed(rel, x)) { used.add(rel + '|' + x.selector + '|' + x.decl); ok++; } else issues.push(`删了「${x.selector} { ${x.decl} }」`); });
@@ -121,9 +122,8 @@ function main() {
     if (issues.length) { bad += issues.length; console.log(`✗ ${rel}`); issues.forEach((t) => console.log('    ' + t)); }
     else console.log(`✓ ${rel}`);
   }
-  // 「没用上」= 基线里还有这条原声明、这次却没删 / 没改(条目写偏了);基线里早就没有的(前一批已落地)不算
-  const baseHas = (a) => { const t = baseText(ref, a.file); if (t == null) return false; return (parse(t).blocks.get(a.selector) || []).includes(a.decl); };
-  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl) && baseHas(a));
+  // 「没用上」= 条目写偏了:它的选择器这次确有改动,却一条都没对上。前几批已落地的条目(选择器这次没动)不管
+  const stale = allow.filter((a) => files.includes(a.file) && !used.has(a.file + '|' + a.selector + '|' + a.decl) && touched.has(a.file + '|' + a.selector));
   stale.forEach((a) => console.log(`! 允许清单里这条没用上(删掉或改准):${a.file} 「${a.selector} { ${a.decl} }」`));
   console.log(`SKYLINE-WEBVIEW-EQUIV ${bad || stale.length ? 'FAIL' : 'PASS'}: ${files.length} 个文件,${ok} 处按清单放行,${bad} 处问题,${stale.length} 条清单未用`);
   process.exit(bad || stale.length ? 1 : 0);

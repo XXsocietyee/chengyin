@@ -19,10 +19,10 @@
     <!-- 2026-12-10 业主:不要左转 / 右转按钮,也不拖表盘 —— 只跟手机罗盘走。读不到方向时只说一句,靠「已经看到它了」过站。 -->
     <view class="cp__dial pe pe--up" aria-role="img" aria-label="{{hasHeading ? '朝向 ' + heading + ' 度' : '罗盘'}}">
       <view class="cp__rose" style="transform: rotate({{roseDeg}}deg)">
-        <text class="cp__rl cp__rl--n">N</text>
-        <text class="cp__rl cp__rl--e">E</text>
-        <text class="cp__rl cp__rl--s">S</text>
-        <text class="cp__rl cp__rl--w">W</text>
+        <view class="cp__rl cp__rl--n">N</view>
+        <view class="cp__rl cp__rl--e">E</view>
+        <view class="cp__rl cp__rl--s">S</view>
+        <view class="cp__rl cp__rl--w">W</view>
       </view>
       <view class="cp__needle"></view>
       <view wx:if="{{hasHeading}}" class="cp__arrow" style="transform: rotate({{needleDeg}}deg)">

@@ -2499,6 +2499,18 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .ptb-bag, .play--sky .cyb::after{ background-color:transparent; -webkit-mask-image:none; mask-image:none; background-size:contain; background-repeat:no-repeat; background-position:center; }
 .play--sky .ptb-bag{ background-image:var(--sky-bag); }
 .play--sky .cyb::after{ background-image:var(--sky-back); }
+/* 完成页(R6 结局空白块,DevTools Skyline 实测):基础规则 max-height:min() 在 Skyline 算 0、覆盖用的 max-height:none 不生效 → 整屏 scroll-view 只剩底部内距高,内容全被裁;scroll-view 铺满整屏时它自己的 fixed 子节点(底栏 / 查看成绩 / 继续)被内容层盖住 → 只铺到底栏上沿(WebView 上内容本来就压在不透明底栏下);
+   路线卡 --rc-w:min() 宽高 0;成绩三格是 display:grid(Skyline 只有 none / flex / block)。min(A, B) 拆成 width:A + max-width:B、高按同一对 ×4/3,两边落同一支 */
+.play--sky .finsheet{ max-height:calc(100vh - 200rpx - env(safe-area-inset-bottom)); padding-bottom:0; }
+.play--sky .finsheet--two{ max-height:calc(100vh - 323rpx - env(safe-area-inset-bottom)); }
+.play--sky .finsheet__pad{ display:none; }
+.play--sky .finsheet__routewrap{ width:calc(100vw - 2 * var(--cy-page-x)); max-width:calc((100vh - 900rpx) * 3 / 4); height:calc((100vw - 2 * var(--cy-page-x)) * 4 / 3); max-height:calc(100vh - 900rpx); }
+.play--sky .finsheet--two .finsheet__routewrap{ max-width:calc((100vh - 1023rpx) * 3 / 4); max-height:calc(100vh - 1023rpx); }
+.play--sky .finsheet__routewrap .finsheet__routecv{ width:100%; height:100%; }
+.play--sky .finsheet__routewrap.is-fallback{ width:100%; max-width:none; height:calc((100vw - 2 * var(--cy-page-x)) * 320 / 690); max-height:none; }
+.play--sky .finsheet .finsheet__grid{ display:flex; flex-wrap:wrap; }
+.play--sky .finsheet .fst{ flex:none; width:calc((100% - 30rpx) / 3); }
+.play--sky .finsheet .fst--hero{ width:100%; }
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型 .brief__pov b */
 /* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */
