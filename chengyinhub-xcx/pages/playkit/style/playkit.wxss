@@ -27,23 +27,6 @@
   color: var(--cy-color-text-primary);
 }
 
-/* 说明行(步骤 / 玩法解释) */
-.pk-desc {
-  margin-top: var(--cy-space-2);
-  font-size: var(--cy-type-body);
-  line-height: 1.7;
-  color: var(--cy-color-text-secondary);
-}
-.pk-desc--dim { color: var(--cy-color-text-tertiary); }
-
-/* 玻璃卡:稿里 bg rgba(255,255,255,.06) + border rgba(255,255,255,.14) */
-.pk-card {
-  background: var(--cy-color-play-surface-subtle);
-  border: 2rpx solid var(--cy-color-play-accent-soft);
-  border-radius: var(--cy-radius-lg);
-  box-sizing: border-box;
-}
-
 /* 大数字(倒计时 / 步数 / 功德数):稿里统一 Inter Black Italic */
 .pk-figure {
   font-family: var(--cy-font-numeric);
@@ -84,33 +67,6 @@
   gap: var(--cy-space-1);
   margin-top: var(--cy-space-2-5);
 }
-.pk-steps__item {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cy-space-1);
-}
-/* 序号 + 图标同处一个圆:序号定顺序,图标定动作,两者分开会让这一行读起来像两排东西 */
-.pk-steps__badge {
-  position: relative;
-  width: 76rpx;
-  height: 76rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--cy-radius-pill);
-  background: var(--cy-color-play-surface-subtle);
-  border: 2rpx solid var(--cy-color-play-accent-soft);
-  color: var(--cy-color-text-primary);
-}
-.pk-steps__label {
-  font-size: var(--cy-type-label);
-  color: var(--cy-color-text-secondary);
-  text-align: center;
-}
-/* 步骤之间的连接线:让「① → ② → ③」的顺序不靠数字硬认 */
 
 /* 内嵌档(2026-10-30 所有玩法都内嵌):半屏玩法在故事流里原位渲染 —— 没有面板底色、圆角和把手,
    左右边距跟故事流正文一致;颜色走 DS token,故事流那层(.chfull[class*="atmosphere--"])已把它们换成章节配色。 */

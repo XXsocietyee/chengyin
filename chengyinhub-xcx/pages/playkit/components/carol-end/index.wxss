@@ -66,7 +66,6 @@
 .ce-v.on { opacity: 1; }
 .ce-v__x { position: absolute; right: 23rpx; width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
 .ce-v__xc { width: 62rpx; height: 62rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--xe-w12); color: var(--xe-white); }
-.ce-v__k { margin: 12rpx 0 0; }
 .ce-v__t { margin-top: 15rpx; }
 .ce-v__b { margin-top: 15rpx; }
 /* 留一句(proto-sheet 中性卡里;字色读卡自己的) */
