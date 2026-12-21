@@ -215,7 +215,7 @@ test('请求共用一处:网络失败提示一次,业务拒绝把原话交回', 
 /* ---------- 设计 / 玩法审计修复 2026-12-14 ---------- */
 test('A2 页面忙(章节门 / 开始弹窗 / 站卡 / 离开确认)时拾得卡等着,一次只动一张', () => {
   // 1.06 业主「不要一下子弹一堆」:相机 / 玩法 / 地图 / 选章 / 工具 / 勋章 / 完成页开着时也等
-  assert.match(read('pages/play/index.wxml'), /busy="\{\{chapterGate\.show \|\| kitStart\.show \|\| sheet\.show \|\| leavePop\.show \|\| playKit\.show \|\| advancedPlay\.show \|\| mapPopup\.show \|\| chapterPick\.show \|\| sessionToolsOpen \|\| medal\.show \|\| showFinish \|\| storyMap\}\}"/)
+  assert.match(read('pages/play/index.wxml'), /busy="\{\{chapterGate\.show \|\| kitStart\.show \|\| sheet\.show \|\| leavePop\.show \|\| playKit\.show \|\| advancedPlay\.show \|\| mapPopup\.show \|\| chapterPick\.show \|\| sessionToolsOpen \|\| medal\.show \|\| showFinish \|\| storyMap \|\| pSheet \|\| journeyRewards\.show \|\| carolTreesShow[^"]*\}\}"/)   // z40 Q85b:底部卡开着也算忙
   const js = read('pages/playkit/components/carol-pick/index.js')
   assert.match(js, /busy\(v\) \{ if \(v\) this\._park\(\); else this\._next\(\); \}/)   // 1.06:门后到也先收起拾得卡
   assert.match(js, /if \(this\.data\.busy \|\| this\._saving \|\| this\.data\.show \|\| this\.data\.cur\) return;/)
