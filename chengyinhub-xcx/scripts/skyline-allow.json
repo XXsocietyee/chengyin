@@ -343,6 +343,119 @@
       "at": [
         "subpackageRoam/components/cy/route-thumb/index.wxss:.rc__map { position: relative;"
       ]
+    },
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "sky-b 2026-12-21 接手 pages/play/components:这些都是已实测的叠法 —— 内阴影对 + 外投影(sky-b 探针 t2;星尘 / 末世色散边)、内阴影对(t2 去投影)、外环 + 投影(t1;路线起点 / 站针 / 我)、内描边条 + 投影(t4+t1;城市顶条)、双外环(t3;雷达描边)、两道偏移硬影(t4 外置;转场色带)、光晕 + 小光晕(t5;转场闪电)。DevTools Skyline 与 WebView 同画(sky-b-1220-styles-skyline.png / -webview.png 第 1–5 格);真机再看",
+      "at": [
+        "pages/play/components/advanced-game/index.wxss:.ag--stardust {",
+        "pages/play/components/list-sheet/index.wxss:.ls--stardust .ls-go--pri {",
+        "pages/play/components/list-sheet/index.wxss:.ls--survival .ls-go {",
+        "pages/play/components/look-transition/index.wxss:.lt__band {",
+        "pages/play/components/look-transition/index.wxss:.lt__bolt {",
+        "pages/play/components/route-fly/index.wxss:.m3start__i {",
+        "pages/play/components/route-fly/index.wxss:.m3pin {",
+        "pages/play/components/route-fly/index.wxss:.m3me {",
+        "pages/play/components/route-fly/index.wxss:.look-stardust .op2__pop {",
+        "pages/play/components/route-fly/index.wxss:.look-stardust .op2__go {",
+        "pages/play/components/route-fly/index.wxss:.look-survival .op2__pop {",
+        "pages/play/components/route-fly/index.wxss:.look-survival.pal-white .op2__pop {",
+        "pages/play/components/route-fly/index.wxss:.look-cyber .op2__pop {",
+        "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--stardust {",
+        "pages/play/components/story-sheet/index.wxss:box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a",
+        "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--cyber {",
+        "pages/play/play-topbar.wxss:box-shadow:0 0 0 6rpx #0A0A0A, 0 0 0 8rpx"
+      ]
+    },
+    {
+      "what": "backdrop-filter 多个函数",
+      "evidence": "sky-b 2026-12-21:全是 blur(…) 打头的 blur+saturate(+brightness)。DevTools Skyline 实测两函数(sky-b styles 第 10 格)、三函数(sky-d sky-proto-1220-probe 第 1 格)与 WebView 同画;即使按 sky-a 的 filter 只取第一个函数,留下的也是 blur,玻璃仍是糊的;真机再看",
+      "at": [
+        "pages/play/components/advanced-game/index.wxss:.ag--stardust {",
+        "pages/play/components/advanced-game/index.wxss:.ag--survival {",
+        "pages/play/components/route-fly/index.wxss:.look-stardust .op2__pop {",
+        "pages/play/components/route-fly/index.wxss:.look-survival .op2__pop {",
+        "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--stardust {",
+        "pages/play/components/story-sheet/index.wxss:-webkit-backdrop-filter: blur(42rpx) saturate(1.5); backdrop-filter: blur(42rpx) saturate(1.5);"
+      ]
+    },
+    {
+      "what": "filter: drop-shadow",
+      "evidence": "sky-b 2026-12-21:单个 drop-shadow,DevTools Skyline 与 WebView 同画(sky-b styles 第 9 格);真机再看",
+      "at": [
+        "pages/play/components/route-fly/index.wxss:.m3flag__svg {"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "sky-b 2026-12-21:DevTools Skyline 多层背景只画最后一层(sky-d-1220-gradient-stops-*),或整条不画(sky-b styles 第 11 格)。这几处两种结果都只少装饰:末世雨点 / 白调光斑在 ::before 上,少了只是少几颗雨点或一处光斑,卡面底色在元素本身;转场「调频」少扫描纹,底色由 .lt__panel 基础规则 background: var(--g) 兜住(整条不画时回落到它,只画末层时末层就是 var(--g)),淡入淡出照旧。WebView 不变",
+      "at": [
+        "pages/play/components/route-fly/index.wxss:.look-survival .op2__pop::before {",
+        "pages/play/components/route-fly/index.wxss:.look-survival.pal-blue .op2__pop::before {",
+        "pages/play/components/route-fly/index.wxss:.look-survival.pal-white .op2__pop::before {",
+        "pages/play/components/look-transition/index.wxss:.lt--static .lt__panel {"
+      ]
+    },
+    {
+      "what": "video(基本支持)",
+      "evidence": "官方组件表 video「基本支持」(skyline/component.html),开发者工具不能调;路线飞越短片 binderror=onVErr 出错即收起改走静态飞越,真机再看",
+      "at": [
+        "pages/play/components/route-fly/index.wxml:<video id=\"flyVideo\""
+      ]
+    },
+    {
+      "what": "伪元素 ::-webkit-scrollbar",
+      "evidence": "WebView 隐藏滚动条的写法不变;.sts__scroll 已 enhanced + show-scrollbar=\"{{false}}\"(component/scroll-view.html:show-scrollbar 开 enhanced 后生效),Skyline 忽略伪元素也不出滚动条",
+      "at": [
+        "pages/play/components/story-sheet/index.wxss:.sts__scroll::-webkit-scrollbar {"
+      ]
+    },
+    {
+      "what": "em 单位",
+      "evidence": "sky-b 2026-12-21:.sts__step 本身不写字号(随宿主继承),无法换成同值 calc;em 在 DevTools Skyline 生效且与同值 rpx 逐像素同宽(sky-a kits-probe-skyline-3.png 第 2 组,sky-b / sky-c 也测到);真机再看",
+      "at": [
+        "pages/play/components/story-sheet/index.wxss:.sts--look .sts__panel--cyber .sts__step {"
+      ]
+    },
+    {
+      "what": "display:inline-block",
+      "evidence": "官方 wxss.html:Inline-Block「仅支持在 text 组件里的嵌套结构使用」—— 幽灵标 <text class=\"xnx__ghost\"> 就嵌在 <text class=\"xnx__k\"> 里(xmas-finale/stop/index.wxml);申诉 .sc-dispute 是 WebView 原写法,Skyline 由 .play--sky .sc-foot flex 居中",
+      "at": [
+        "pages/play/components/xmas-finale/stop/index.wxss:.xnx__ghost {",
+        "pages/play/play-overlays.wxss:.sc-dispute{"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "sky-d / sky-c 2026-12-20 DevTools Skyline 实测 currentColor 字面量在 background 上渲染、可继承(sky-proto-1220-probe);.ccp__ic 的遮罩已按 sky-c 移到 ::before;.ptb-bag 在 .play--sky 下另有预着色图路径",
+      "at": [
+        "pages/play/play-overlays.wxss:.ccp__ic{",
+        "pages/play/play-topbar.wxss:.ptb-bag{"
+      ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": "WebView 原写法(卡自身滚)不变;Skyline 由卡内一层 <scroll-view scroll-y=\"{{sky}}\" type=\"list\"> 滚,只在 sky 下给 max-height(= 卡封顶 - 内边距)。sky-d 实测 Skyline scroll-view 配 max-height 与 WebView 同画(PROGRESS.md sky-d 段)",
+      "at": [
+        "pages/play/play-stage.wxss:.sheet.sheet--game .sheet-body {",
+        "pages/play/play-overlays.wxss:.ccp{"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "同上一组 overflow-y:auto:WebView 原写法,Skyline 由卡内 scroll-view 滚",
+      "at": [
+        "pages/play/play-stage.wxss:.sheet.sheet--game .sheet-body {",
+        "pages/play/play-overlays.wxss:.ccp{"
+      ]
+    },
+    {
+      "what": "setData 驱动的循环动画",
+      "evidence": "不是动画:107 行是 4 s 一次的核销状态轮询(网络请求,变了才 toast + 事件);182 行是 1 s 一次的有效期检查,tick() 只在过期 / 将到期时 setData 或重新取码,平时不写数据",
+      "at": [
+        "pages/play/components/scene-qr-ticket/index.js:this._redeemPoll = setInterval(poll, 4000)",
+        "pages/play/components/scene-qr-ticket/index.js:this._timer = setInterval(() => this.tick(), 1000)"
+      ]
     }
   ]
 }

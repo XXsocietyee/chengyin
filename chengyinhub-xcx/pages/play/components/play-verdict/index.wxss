@@ -61,7 +61,7 @@
   line-height: 1.6;
   color: var(--pk-embed-ink, var(--lk-ink, var(--cy-color-text-primary)));
 }
-.pv__remember { margin-top: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--pk-embed-sub, var(--lk-mute, var(--cy-color-text-secondary))); letter-spacing: .04em; }
+.pv__remember { margin-top: var(--cy-space-2); font-size: var(--cy-type-caption); color: var(--pk-embed-sub, var(--lk-mute, var(--cy-color-text-secondary))); letter-spacing: calc(var(--cy-type-caption) * .04); }
 /* 「继续」(原型 .gres .sbtn2.pri.w:整宽 50px 胶囊,高亮底,上距 12px);形状 / 按压跟外观变量(gk-looks.wxss、gameskin.wxss --liq-*) */
 .pv__go {
   box-sizing: border-box;

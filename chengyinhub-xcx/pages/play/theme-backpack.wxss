@@ -24,7 +24,7 @@
 .tb-name{display:block;font-size:var(--cy-type-body);font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .tb-purpose{display:block;font-size:var(--cy-type-label);line-height:1.6;color:var(--cy-comp-sheet-player-muted);margin-top:var(--cy-space-1);overflow-wrap:anywhere}
 .tb-value{flex:none;max-width:35%;text-align:right;font-size:var(--cy-type-body);overflow-wrap:anywhere}
-.tb-value-max{display:inline}
+
 .tb-chevron{color:var(--cy-comp-sheet-player-muted);font-size:var(--cy-type-section-title)}
 .tb-section{display:block;font-size:var(--cy-type-body);font-weight:600;margin:var(--cy-space-5) 0 var(--cy-space-3)}
 /* 第十三轮 m1 P4:本局结束的说明与「通过」结果卡之间留出间距,结果卡自带内边距,不再压在说明那一行上 */
@@ -98,8 +98,8 @@ image.tb-avatar{background:transparent}
 .fx-story__acts > .fx-story__act { position: relative; }
 .pbag-n { position: absolute; right: -6rpx; top: -6rpx; min-width: 33rpx; height: 33rpx; padding: 0 8rpx; box-sizing: border-box; border-radius: 17rpx; background: var(--lk-a, var(--cy-comp-sheet-player-text)); color: var(--lk-bg, var(--cy-comp-sheet-player-page)); font-size: 19rpx; font-weight: 800; line-height: 33rpx; text-align: center; } /* ds-ok 原型 .cb__n 17px / 10px */
 /* 线索页(原型 .bag2__clues):一行两张卡,图 4:3 在上,文字在下;没有线索时同物品页的空态 */
-.pb-clues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 19rpx; }
-.pb-clue { min-width: 0; border-radius: 31rpx; overflow: hidden; background: rgba(127,127,127,.12); padding-bottom: 17rpx; } /* ds-ok 原型 .bag2__clue 16px */
+.pb-clues { display: flex; flex-wrap: wrap; gap: 19rpx; } /* Skyline 无 grid */
+.pb-clue { width: calc(50% - 9.5rpx); min-width: 0; border-radius: 31rpx; overflow: hidden; background: rgba(127,127,127,.12); padding-bottom: 17rpx; } /* ds-ok 原型 .bag2__clue 16px */
 .pb-clue > .tb-name, .pb-clue > .tb-purpose, .pb-clue > .tb-clue-copy { display: block; padding: 17rpx 21rpx 0; font-size: 25rpx; line-height: 1.45; } /* ds-ok 原型 13px / 9px 11px */
 .pb-clue > .tb-name { font-weight: 600; }
 .pb-clue__img { display: block; width: 100%; aspect-ratio: 4 / 3; height: auto; }
