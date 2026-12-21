@@ -76,7 +76,7 @@
    只动 transform(按下 .985,原型 v4.css:20);颜色读外观变量。 */
 .nxd{ margin:0 2rpx; padding:23rpx 31rpx; border-radius:var(--lk-r, 50rpx); background:var(--lk-card, rgba(255,255,255,.045)); text-align:left; transition:transform 200ms ease-out; } /* ds-ok 原型 12px 16px / 26px;左右边距由外层 .chfull__para--wide 给(原型卡边离屏 22px) */
 .nxd--press{ transform:scale(.985); }
-.nxd__k{ display:block; margin-bottom:8rpx; font-size:23rpx; font-weight:600; line-height:1.4; letter-spacing:.08em; color:var(--lk-mute, var(--cy-color-text-secondary)); } /* ds-ok 原型 .nx__k 12px */
+.nxd__k{ display:block; margin-bottom:8rpx; font-size:23rpx; font-weight:600; line-height:1.4; letter-spacing:1.84rpx; color:var(--lk-mute, var(--cy-color-text-secondary)); } /* ds-ok 原型 .nx__k 12px */
 .nxd__r{ display:flex; align-items:center; gap:15rpx; margin-top:23rpx; color:var(--lk-ink, var(--cy-color-text-primary)); }
 .nxd__ok{ flex:none; width:42rpx; height:42rpx; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#34C759; color:#FFFFFF; } /* ds-ok 原型 games.css:841 .nx__ok */
 .nxd__t{ flex:1; min-width:0; font-size:26rpx; font-weight:500; line-height:1.4; } /* ds-ok 原型 .nx__r 13.5px */
@@ -86,7 +86,7 @@
    .chfull__para / .chh / .chfull__para--wide 的同一条规则上(.chprior__p / .chprior__h / .chprior__w 并列),改外观时两边一起变。
    这里只留没有对应当前章规则的部分:无外观主题的章名(当前章在无外观时不出 .chh)、说话人小字。 */
 .chprior__h{ display:flex; flex-direction:column; margin:var(--cy-space-8) var(--cy-space-6) var(--cy-space-6) var(--cy-space-8); }
-.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:.24em; color:var(--lk-a, var(--cy-color-text-secondary)); }
+.chprior__h .chh__k{ font-size:var(--cy-font-xs, 23rpx); font-weight:700; letter-spacing:calc(var(--cy-font-xs, 23rpx) * .24); color:var(--lk-a, var(--cy-color-text-secondary)); }
 .chprior__h .chh__t{ margin-top:var(--cy-space-2); font-size:var(--cy-font-xl, 46rpx); line-height:1.3; font-weight:700; color:var(--lk-ink, var(--cy-color-text-primary)); }
 .chprior__who{ display:block; font-size:var(--cy-font-xs, 23rpx); color:var(--lk-mute, var(--cy-color-text-secondary)); }
 .chprior__cur{ position:relative; height:0; }

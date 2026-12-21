@@ -23,12 +23,12 @@
 .pov__x{position:absolute;left:20rpx;z-index:6;width:88rpx;height:88rpx;border-radius:50%;background:var(--cy-color-play-surface);box-shadow:0 0 0 1rpx var(--cy-color-play-line);display:flex;align-items:center;justify-content:center;color:var(--cy-color-text-primary)}
 .cc-in{animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--d,0) * var(--cy-motion-read-stagger) + var(--cy-motion-read-stagger))}
 .cc-sec{margin:0 32rpx 28rpx;padding:32rpx;border-radius:var(--cy-radius-xl);background:var(--cy-color-play-surface-subtle);box-shadow:inset 0 0 0 2rpx var(--cy-color-border-subtle)}
-.cc-h{margin-bottom:24rpx;font-size:var(--cy-type-label);font-weight:700;letter-spacing:.08em;color:var(--cy-color-text-secondary)}
+.cc-h{margin-bottom:24rpx;font-size:var(--cy-type-label);font-weight:700;letter-spacing:calc(var(--cy-type-label) * .08);color:var(--cy-color-text-secondary)}
 
 
 /* 本局成绩 */
 .sc-hero{position:relative;padding:226rpx 40rpx 50rpx;text-align:center;overflow:hidden;background:var(--cy-color-play-page)}
-.sc-kicker{position:relative;display:block;font-size:var(--cy-type-caption);letter-spacing:.14em;color:var(--cy-color-text-tertiary)}
+.sc-kicker{position:relative;display:block;font-size:var(--cy-type-caption);letter-spacing:calc(var(--cy-type-caption) * .14);color:var(--cy-color-text-tertiary)}
 .sc-pre{position:relative;display:block;margin-top:34rpx;font-size:var(--cy-type-body);color:var(--cy-color-text-secondary)}
 .sc-rank{position:relative;display:flex;align-items:baseline;justify-content:center;gap:12rpx;margin-top:4rpx;animation:floatUp var(--cy-motion-read-rise) cubic-bezier(.3,1.4,.5,1) var(--cy-motion-read-stagger) both}
 .sc-rank__a,.sc-rank__of{font-size:var(--cy-type-sheet-title);font-weight:700;color:var(--cy-color-text-secondary)}
@@ -52,6 +52,7 @@
 .sc-p__t{flex:none;font-size:var(--cy-type-caption);color:var(--cy-color-text-tertiary)}
 .sc-p__s{flex:none;width:84rpx;text-align:right;font-weight:800}
 .sc-foot{padding:12rpx 32rpx 92rpx;text-align:center}
+.play--sky .sc-foot{display:flex;justify-content:center} /* Skyline 顶层 text 无 inline-block */
 .sc-dispute{display:inline-block;padding:16rpx;font-size:var(--cy-type-label);color:var(--cy-color-text-tertiary);text-decoration:underline}
 .pov-skel{margin:0 32rpx 28rpx;border-radius:var(--cy-radius-xl);background:var(--cy-color-skeleton-base);opacity:.7}
 .pov-skel--hero{margin:0 0 28rpx;border-radius:0}

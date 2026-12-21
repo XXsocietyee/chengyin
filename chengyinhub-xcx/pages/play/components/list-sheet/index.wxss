@@ -19,11 +19,11 @@
 .ls--stardust .ls-go { border-radius: 999rpx; background: rgba(255,255,255,.1); color: #FFFFFF; } /* ds-ok popskin.css */
 .ls--stardust .ls-go--pri { background: #FFFFFF; color: #0B0B10; box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,180,255,.55), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,90,60,.5), 0 15rpx 42rpx rgba(0,0,0,.28); } /* ds-ok */
 /* 纸本:印字块(毛边 clip-path),主按钮印泥色 + 漏墨斑 */
-.ls--paper .ls-go { border-radius: 4rpx; background: rgba(var(--lk-ink-rgb, 238,230,210), .09); color: var(--lk-ink, #EEE6D2); letter-spacing: .24em; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok popskin.css 纸本 */
+.ls--paper .ls-go { border-radius: 4rpx; background: rgba(var(--lk-ink-rgb, 238,230,210), .09); color: var(--lk-ink, #EEE6D2); letter-spacing: 7.2rpx; font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok popskin.css 纸本 */
 .ls--paper .ls-go--pri { background-color: var(--lk-a, #D9A93F); color: var(--lkp-lbl, #FBF6EC); background-image: var(--lkp-speck, none); background-size: 269rpx 135rpx; } /* ds-ok */
 /* 末世:天气玻璃胶囊 */
 .ls--survival .ls-go { border-radius: 999rpx; background: rgba(var(--lkp-ink-rgb, 255,255,255), .15); color: var(--lkp-ink, #FFFFFF); box-shadow: inset 2rpx 2rpx 2.3rpx -1rpx rgba(0,214,255,.45), inset -2rpx -2rpx 2.3rpx -1rpx rgba(255,110,70,.4); } /* ds-ok popskin.css 末世 */
 .ls--survival .ls-go--pri { background: var(--lkp-go, #FFFFFF); color: var(--lkp-go-ink, #14202B); box-shadow: 0 15rpx 38rpx rgba(0,0,0,.2); } /* ds-ok */
 /* 城市:交通卡按键,主按钮线路色 */
-.ls--cyber .ls-go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: .04em; } /* ds-ok popskin.css 城市 */
+.ls--cyber .ls-go { border-radius: 19rpx; background: #262830; color: #F4F5F7; letter-spacing: 1.2rpx; } /* ds-ok popskin.css 城市 */
 .ls--cyber .ls-go--pri { background: var(--lk-a, #F3E600); color: #0B0C0F; } /* ds-ok */

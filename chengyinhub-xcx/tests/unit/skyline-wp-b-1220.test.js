@@ -181,3 +181,21 @@ test("Skyline 玩法锚点让出顶栏:kitAim = max(340rpx, contentTop + 120rpx)
   assert.match(wxml, /style="\{\{ka \? 'top:-' \+ ka \+ 'px' : 'top:calc\(0px - max\(var\(--chfull-fade-end\), calc\(' \+ chrome\.contentTop \+ 'px \+ var\(--cy-btn-h\) \+ var\(--cy-space-3\)\), var\(--chfull-kit-top, 0px\)\)\)'\}\}"/);
   assert.equal((wxml.match(/data="\{\{item, chrome, ka: sky \? \(lookOn \? chrome\.kitAimLk : chrome\.kitAim\) : 0\}\}"/g) || []).length, 2);
 });
+
+test('pages/play/components 接手(2026-12-21):em 字距换同值、两处 grid 换 flex、金章单层背景、卡内滚动在 Skyline 走 scroll-view', () => {
+  for (const f of ['pages/play/cast-play.wxss', 'pages/play/flow.wxss', 'pages/play/play-overlays.wxss', 'pages/play/components/list-sheet/index.wxss', 'pages/play/components/play-verdict/index.wxss', 'pages/play/components/xmas-finale/stop/index.wxss']) {
+    assert.doesNotMatch(read(f).replace(/\/\*[\s\S]*?\*\//g, ''), /letter-spacing:\s*[\d.]+em/, f);
+  }
+  assert.match(read('pages/play/play-help.wxss'), /\.hl \{ display: flex; flex-direction: column; row-gap: 19rpx;/);
+  const tb = read('pages/play/theme-backpack.wxss');
+  assert.match(tb, /\.pb-clues \{ display: flex; flex-wrap: wrap; gap: 19rpx; \}/);
+  assert.match(tb, /\.pb-clue \{ width: calc\(50% - 9\.5rpx\);/);
+  const hex = read('pages/play/components/finish-medals/index.wxss');
+  assert.doesNotMatch(hex, /repeating-linear-gradient\(100deg|background-blend-mode/);
+  assert.match(hex, /background: #C9A54E;[^\n]*\n\s*background: conic-gradient\(from 20deg/);
+  const wxml = read('pages/play/index.wxml');
+  assert.match(wxml, /<view class="sheet-body \{\{mode!=2 \? 'lk-pop sheet-glass' : ''\}\}"><scroll-view scroll-y="\{\{sky\}\}" type="list"[^>]*style="\{\{sky && mode!=2 \? 'max-height:calc\(100vh - var\(--sheet-top, 0px\) - 296rpx\)' : ''\}\}">/);
+  const ov = read('pages/play/play-overlays.wxml');
+  assert.match(ov, /class="ccp" style="max-height:[^"]*"><scroll-view scroll-y="\{\{sky\}\}" type="list"/);
+  assert.match(read('pages/play/play-overlays.wxss'), /\.play--sky \.sc-foot\{display:flex;justify-content:center\}/);
+});

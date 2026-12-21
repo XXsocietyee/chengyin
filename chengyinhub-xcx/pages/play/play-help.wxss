@@ -13,7 +13,7 @@
 
 /* proto/pop-r7b:原型 hints.js hintPop 的内容(games.css .hl*),放在按外观换皮的 proto-pop 里;字色随卡面继承,弱字读外观 --lk-mute。px×750/390。 */
 .hl__scroll { max-height: 58vh; margin-top: 12rpx; } /* ds-ok 卡里唯一的滚动区,按钮钉在卡底 */
-.hl { display: grid; row-gap: 19rpx; text-align: left; } /* ds-ok 原型 .hl gap 10 / mt 6 */
+.hl { display: flex; flex-direction: column; row-gap: 19rpx; text-align: left; } /* ds-ok 原型 .hl gap 10 / mt 6 */
 .hl__row { padding: 23rpx 27rpx; border-radius: 35rpx; background: rgba(127,127,127,.12); transition: opacity .2s; } /* ds-ok 原型 .hl__row 12 14 / 圆角 18 / 底 .12 */
 .hl__row.is-off { opacity: .55; } /* ds-ok 原型:还没轮到的层压暗 */
 .hl__row--on { opacity: .72; }

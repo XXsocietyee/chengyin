@@ -1130,7 +1130,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="cover-fade"></view>
     <view class="cover-stamp" wx:if="{{sheet.node.done}}"><cy-icon name="check" size="28" /></view>
   </view>
-  <view class="sheet-body {{mode!=2 ? 'lk-pop sheet-glass' : ''}}">
+  <view class="sheet-body {{mode!=2 ? 'lk-pop sheet-glass' : ''}}"><scroll-view scroll-y="{{sky}}" type="list" enhanced show-scrollbar="{{false}}" style="{{sky && mode!=2 ? 'max-height:calc(100vh - var(--sheet-top, 0px) - 296rpx)' : ''}}"><!-- Skyline 无 overflow 滚动:这层滚;WebView 卡自身滚 -->
     <view class="sheet-grab"></view>
     <view class="sheet-name serif">{{stationTitle.text(sheet.node.name)}}</view>
     <view class="sheet-meta">{{sheet.node.metaLine}}</view>
@@ -1228,7 +1228,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
 
     <!-- 预览态:回到创作器编辑此节点 -->
       <cy-btn variant="ghost" wx:if="{{isPreview}}" style="margin-top:var(--cy-space-2-5)" bindtap="previewEditNode"><cy-icon name="edit" size="28" /><text>编辑此节点</text></cy-btn>
-  </view>
+  </scroll-view></view>
 </view>
 
 <!-- 任务启动页(p02)已删除:故事/规则/材料并进节点详情卡,「开始任务」直接进任务页 -->
