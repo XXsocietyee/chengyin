@@ -165,6 +165,155 @@ class StudioChannelServiceTest {
         return new Signal(TEAM, UUID.fromString(room.roomId()), room.revision(), UUID.randomUUID(), target, kind);
     }
 
+    private static Signal point(View room, int target, String kind, int option) {
+        return new Signal(TEAM, UUID.fromString(room.roomId()), room.revision(), UUID.randomUUID(), target, kind, option);
+    }
+
+    @Test void oldSignalWireStaysCompatibleAndOptionMustBeAnInteger() throws Exception {
+        View a = service.start(CAPTAIN, TEAM, START, paired());
+        Signal legacy = signal(a, service.state(B, TEAM).mySlot(), "help");
+        ObjectNode payload = JSON.valueToTree(legacy);
+        assertFalse(payload.has("option"));
+        assertEquals(legacy, JSON.treeToValue(payload, Signal.class));
+        assertEquals(legacy, JSON.treeToValue(payload.putNull("option"), Signal.class));
+        var old = service.signal(CAPTAIN, legacy).signals().getFirst();
+        assertFalse(JSON.valueToTree(old).has("option"));
+        assertEquals(old, JSON.treeToValue(JSON.valueToTree(old), StudioChannelService.Interaction.class));
+        Signal numbered = JSON.treeToValue(payload.put("option", 1), Signal.class);
+        assertEquals(1, numbered.option());
+        denied(409, () -> service.signal(CAPTAIN, numbered));
+        for (String raw : List.of("\"1\"", "\"\"", "1.5", "true", "[]", "{}", "2147483648")) {
+            payload.set("option", JSON.readTree(raw));
+            assertThrows(java.io.IOException.class, () -> JSON.readValue(payload.toString(), Signal.class));
+        }
+    }
+
+    @Test void optionIsPrivateToOppositeSeatsAndNeverJudgesOrAnswersThePuzzle() {
+        var pair = scene("partners", "蓝三\n红三\n蓝一").put("clueA", "甲的私页").put("clueB", "乙的私页");
+        var next = scene("partners", "东\n西").put("clueA", "甲的下一页").put("clueB", "乙的下一页");
+        View a = service.start(CAPTAIN, TEAM, START, story(pair, next));
+        View b = service.state(B, TEAM), third = service.state(C, TEAM);
+        assertEquals(a.options(), b.options());
+        int position = a.options().indexOf("红三") + 1;
+        Signal proposal = point(a, b.mySlot(), "ready", position);
+        View sent = service.signal(CAPTAIN, proposal);
+        assertEquals(a.revision(), sent.revision());
+        assertFalse(sent.waiting());
+        assertNull(sent.lastAnswerRequestId());
+        assertEquals(47, sent.remainingSignals());
+        assertEquals(sent, service.signal(CAPTAIN, proposal));
+        var event = sent.signals().getFirst();
+        assertEquals(position, event.option());
+        assertEquals(position, JSON.valueToTree(event).path("option").intValue());
+        View received = service.state(B, TEAM);
+        assertEquals(sent.signals(), received.signals());
+        assertEquals("红三", received.options().get(event.option() - 1));
+        assertFalse(received.toString().contains("甲的私页"));
+        assertFalse(sent.toString().contains("乙的私页"));
+        assertEquals(third, service.state(C, TEAM));
+        int other = position == 1 ? 2 : 1;
+        denied(409, () -> service.signal(CAPTAIN, new Signal(TEAM, proposal.roomId(), a.revision(),
+                proposal.requestId(), b.mySlot(), "ready", other)));
+        denied(409, () -> service.signal(CAPTAIN, new Signal(TEAM, proposal.roomId(), a.revision(),
+                proposal.requestId(), b.mySlot(), "ready")));
+        denied(429, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "ready", other)));
+        denied(422, () -> service.answer(B, answer(b, "红三")));
+        View waiting = service.answer(CAPTAIN, answer(a, "蓝三"));
+        assertTrue(waiting.waiting());
+        assertTrue(waiting.discussionEnabled());
+        assertEquals(sent.signals(), waiting.signals());
+        denied(409, () -> service.answer(CAPTAIN, answer(waiting, "蓝三")));
+        denied(409, () -> service.signal(B, point(b, a.mySlot(), "hint", position)));
+        View reply = service.signal(B, point(waiting, a.mySlot(), "help", position));
+        assertEquals(waiting.revision(), reply.revision());
+        assertEquals(2, reply.signals().size());
+        View advanced = service.answer(B, answer(reply, "蓝三"));
+        assertEquals(2, advanced.scene());
+        assertTrue(advanced.signals().isEmpty());
+        assertTrue(service.signal(CAPTAIN, proposal).signals().isEmpty());
+        assertEquals(47, service.state(CAPTAIN, TEAM).remainingSignals());
+        var proof = service.receivedSignal(B, TEAM, proposal.roomId(), UUID.fromString(event.id()), true);
+        assertEquals(1, proof.scene());
+        assertEquals(CAPTAIN, proof.sender());
+        denied(404, () -> service.receivedSignal(C, TEAM, proposal.roomId(), UUID.fromString(event.id()), false));
+    }
+
+    @Test void optionNeedsActualPersistedPartnerBoardAndOppositeActiveRole() throws Exception {
+        View a = service.start(CAPTAIN, TEAM, START, paired());
+        View b = service.state(B, TEAM), third = service.state(C, TEAM);
+        assertTrue(a.discussionEnabled());
+        assertTrue(JSON.valueToTree(b).path("discussionEnabled").booleanValue());
+        denied(400, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "ready", 0)));
+        denied(400, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "hint", 9)));
+        denied(400, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "thanks", 1)));
+        denied(409, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "help", 4)));
+        denied(404, () -> service.signal(B, point(b, third.mySlot(), "hint", 1)));
+        when(channels.isBlockedBetween(B, CAPTAIN)).thenReturn(true);
+        denied(404, () -> service.signal(B, point(b, a.mySlot(), "help", 1)));
+        when(channels.isBlockedBetween(B, CAPTAIN)).thenReturn(false);
+        active.remove(B);
+        denied(404, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "ready", 1)));
+        active.add(B);
+        assertEquals(a, service.state(CAPTAIN, TEAM));
+
+        // Legacy rooms had no persisted board. A temporary shuffle cannot define a shared index.
+        String key = rooms.keySet().iterator().next();
+        ObjectNode room = (ObjectNode) JSON.readTree(rooms.get(key));
+        room.remove("board");
+        rooms.put(key, room.toString());
+        var legacy = service.state(B, TEAM);
+        assertFalse(legacy.discussionEnabled());
+        assertEquals(b.options().size(), legacy.options().size());
+        denied(409, () -> service.signal(CAPTAIN, point(a, b.mySlot(), "ready", 1)));
+        assertEquals(room, JSON.readTree(rooms.get(key)));
+        assertNull(service.signal(B, signal(b, third.mySlot(), "help")).signals().getFirst().option());
+        var waiting = service.answer(CAPTAIN, answer(a, "蓝三"));
+        assertFalse(waiting.discussionEnabled());
+        assertFalse(JSON.readTree(rooms.get(key)).has("board"));
+        assertFalse(service.state(B, TEAM).discussionEnabled());
+
+        rooms.clear();
+        var quiz = service.start(CAPTAIN, TEAM, START, story(scene("quiz", "甲\n乙")));
+        assertFalse(JSON.valueToTree(quiz).has("discussionEnabled"));
+        denied(409, () -> service.signal(CAPTAIN, point(quiz, b.mySlot(), "ready", 1)));
+    }
+
+    @Test void mutedOptionDoesNotBackfillAndAlreadyDeliveredOptionRemainsReportable() {
+        var a = service.start(CAPTAIN, TEAM, START, paired());
+        var b = service.state(B, TEAM);
+        UUID room = UUID.fromString(a.roomId());
+        var first = service.signal(CAPTAIN, point(a, b.mySlot(), "hint", 1)).signals().getFirst();
+        assertTrue(service.mute(B, new Mute(TEAM, room, a.mySlot(), true, 0, UUID.randomUUID())).signals().isEmpty());
+        var hidden = service.signal(CAPTAIN, point(a, b.mySlot(), "ready", 2)).signals().getLast();
+        assertEquals("hint", service.receivedSignal(B, TEAM, room, UUID.fromString(first.id()), true).kind());
+        denied(404, () -> service.receivedSignal(B, TEAM, room, UUID.fromString(hidden.id()), true));
+        var resumed = service.mute(B, new Mute(TEAM, room, a.mySlot(), false, 1, UUID.randomUUID()));
+        assertEquals(List.of(first), resumed.signals());
+        assertTrue(service.state(C, TEAM).signals().isEmpty());
+    }
+
+    @Test void numberedSignalsShareTheSameQuotaAndCannotReuseScrolledOutReceipts() {
+        for (long member = 501; member <= 511; member++) active.add(member);
+        var pair = scene("partners", "甲\n乙\n丙\n丁\n戊\n己\n庚\n辛").put("clueA", "甲私页").put("clueB", "乙私页");
+        View a = service.start(CAPTAIN, TEAM, START, story(pair));
+        assertEquals(13, a.peers().size());
+        Signal first = point(a, a.peers().getFirst().slot(), "ready", 8);
+        for (int i = 0; i < 12; i++) {
+            int target = a.peers().get(i).slot();
+            service.signal(CAPTAIN, i == 0 ? first : point(a, target, "ready", 8));
+            service.signal(CAPTAIN, point(a, target, "hint", 2));
+            service.signal(CAPTAIN, point(a, target, "help", 3));
+            service.signal(CAPTAIN, signal(a, target, "thanks"));
+        }
+        var full = service.state(CAPTAIN, TEAM);
+        assertEquals(24, full.signals().size());
+        assertEquals(0, full.remainingSignals());
+        assertEquals(full, service.signal(CAPTAIN, first));
+        denied(409, () -> service.signal(CAPTAIN, new Signal(TEAM, first.roomId(), first.revision(),
+                first.requestId(), first.toSlot(), first.kind(), 1)));
+        denied(429, () -> service.signal(CAPTAIN, point(a, a.peers().getLast().slot(), "help", 1)));
+    }
+
     @Test void currentAuthorHintIsSharedButPrivateRolesAndAnswerKeysAreNeverFallbacks() {
         var shared = scene("partners", "蓝三\n红三").put("clueA", "甲的私页").put("clueB", "乙的私页")
                 .put("hint", "各自排除一种颜色");
