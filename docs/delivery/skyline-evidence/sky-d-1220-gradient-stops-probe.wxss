@@ -1,0 +1,8 @@
+.root{padding:90px 12px 20px;background:#6b6f78;display:flex;flex-wrap:wrap}
+.g{width:100%;height:120px;display:flex;align-items:center}
+.l{font-size:11px;color:#fff;margin-left:10px}
+.m2,.e1,.e2,.e3{width:200px;height:105px;background-color:#15171C;background-size:64rpx 64rpx}
+.m2{background-image:linear-gradient(rgba(255,255,255,.5) 2rpx, transparent 2rpx),linear-gradient(90deg,rgba(255,255,255,.5) 2rpx, transparent 2rpx)}
+.e1{background-image:linear-gradient(rgba(255,255,255,.5) 3.125%, transparent 3.125%)}
+.e2{background-image:linear-gradient(rgba(255,255,255,.5) 3.125%, transparent 3.125%),linear-gradient(90deg,rgba(255,255,255,.5) 3.125%, transparent 3.125%)}
+.e3{background-image:linear-gradient(90deg,rgba(255,255,255,.5) 1px, transparent 1px)}

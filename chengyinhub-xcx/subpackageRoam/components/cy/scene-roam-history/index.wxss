@@ -6,7 +6,7 @@
 /* 2026-10-31 P-7:全屏深色;总成绩照 NRC 粗斜体大数字 */
 .hs-total { flex: none; padding: 8rpx 32rpx 32rpx; }
 .hs-total__big { display: flex; align-items: baseline; gap: 12rpx; }
-.hs-total__n { font-size: var(--cy-type-data-2xl); line-height: 1; font-weight: 900; font-style: italic; letter-spacing: -.02em; color: var(--cy-color-text-primary); font-variant-numeric: tabular-nums; }
+.hs-total__n { font-size: var(--cy-type-data-2xl); line-height: 1; font-weight: 900; font-style: italic; letter-spacing: calc(var(--cy-type-data-2xl) * -.02); color: var(--cy-color-text-primary); font-variant-numeric: tabular-nums; }
 .hs-total__u { font-size: var(--cy-type-body); font-weight: 600; color: var(--cy-color-text-tertiary); }
 .hs-total__row { display: flex; gap: 56rpx; margin-top: 20rpx; }
 .hs-total__i { display: flex; flex-direction: column; gap: 4rpx; }
