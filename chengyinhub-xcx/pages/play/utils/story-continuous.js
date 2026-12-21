@@ -123,6 +123,7 @@ function kitMine(kit, action, detail) {
   if (typeof d.input === 'string') return { t: d.input }
   if (Array.isArray(d.slots)) return { t: d.slots.join('') }
   if (d.guess != null && action === 'submit') return { t: String(d.guess) }
+  if (action === 'textconfirm') return { t: '', noPhoto: true }   // 真机 z45 Q98a:拍照站「不拍照，继续」—— 完成卡不再写作者那句拍了照的揭示
   return null
 }
 
@@ -130,7 +131,7 @@ function kitMine(kit, action, detail) {
 const methods = {
   /** 提交那一刻记下玩家自己的答案(试玩 / 演示不记) */
   _noteMine(nodeId, v) { if (!this.data.isPreview && !this.data.isMock && v) noteMine(this._runSessionScope(), nodeId, v) },
-  _noteKitMine(kit, action, detail) { if (action === 'submit' || action === 'choose') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail)) },
+  _noteKitMine(kit, action, detail) { if (action === 'textconfirm' && kit) this._noPhotoSession = String(kit.sessionId); if (action === 'submit' || action === 'choose' || action === 'textconfirm') this._noteMine((this.data.advancedPlay && this.data.advancedPlay.node || {}).nodeId, kitMine(kit, action, detail)) },
   /** 旧题卡:选项题记选项文字,填空记原文 */
   _legacyMine(g, answer) { const o = Number(g && g.vm) === 3 && ((g && g.opts) || []).find((x) => x && sameId(x.k, answer)); return o ? { t: String(o.v || o.k || ''), img: o.v ? '' : o.img || '' } : { t: String(answer || '') } },
   _mineFor(nodeId) { return this.data.isPreview ? null : mineMap(this._runSessionScope())[String(nodeId)] || null },

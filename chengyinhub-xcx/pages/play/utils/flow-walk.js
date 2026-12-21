@@ -165,12 +165,13 @@ function doneStopCard(n, nodes, mood, mine) {
   const own = String((mine && mine.t) || '').replace(/\s+/g, ' ').trim()
   const img = !skipped && mine && typeof mine.img === 'string' && /^(https?:|wxfile:|\/)/.test(mine.img) ? mine.img : ''
   const same = !!own && own.toLowerCase() === answer.toLowerCase()
+  const noPhoto = !skipped && !!(mine && mine.noPhoto) && !img   // 真机 z45 Q98a:「不拍照，继续」过的拍照站,作者的揭示多在说那张照片
   return {
     kind: 'stopdone', nodeId: n.nodeId, mood: mood || '',
     k: (n.placeNum != null ? (Number(n.placeNum) > 0 ? '第 ' + Number(n.placeNum) + ' 站 · ' : '') : at >= 0 ? '第 ' + (at + 1) + ' 站 · ' : '') + '已完成',   // 1.06z 复查:与到站半屏、章首清单同一个站号
     name: String(n.name || '').replace(/^\s*\d+\s*[·.、]\s*/, ''),
-    result: skipped ? '已跳过' : clip60(answer) || '已完成',
-    mine: skipped || same ? '' : clip60(own), mineImg: img, ans: !skipped && (own && !same || img) ? clip60(answer) : '', same: !skipped && same,
+    result: skipped ? '已跳过' : noPhoto ? '没拍照，照样算过' : clip60(answer) || '已完成',
+    mine: skipped || same || noPhoto ? '' : clip60(own), mineImg: img, ans: !skipped && !noPhoto && (own && !same || img) ? clip60(answer) : '', same: !skipped && !noPhoto && same,
   }
 }
 

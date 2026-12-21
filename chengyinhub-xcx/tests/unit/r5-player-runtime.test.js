@@ -332,3 +332,34 @@ test('Q91c 不拍照过关:通过回复换成不提照片的一句;拍了照 / �
   assert.equal(run({ type: 'photocheck', mode: 'CARD', textConfirmed: true, lastUrl: '' }, 'FAIL'), author, '没过:作者原话');
   assert.equal(run({ type: 'qa', textConfirmed: true }, 'PASS'), author, '别的玩法照旧');
 });
+
+// 真机 z45 Q98a:① 夜巡 st6「不拍照，继续」后完成卡 / 迟到的通用局回执仍是作者那句拍了照的「存照刚落」;② 分类答错写死「有一条放错了栏」(放错三条也这么说)
+test('Q98a 不拍照:点「不拍照」记一笔 → 完成卡写「没拍照，照样算过」;玩法已收起后才到的通过回执也换成不提照片的一句', () => {
+  const flowWalk = require('../../pages/play/utils/flow-walk.js');
+  const node = { nodeId: 6, name: '6 · 东门外', reveal: '存照刚落，这一角永远是你的。', done: true };
+  const card = flowWalk.doneStopCard(node, [node], '', { t: '', noPhoto: true });
+  assert.equal(card.result, '没拍照，照样算过'); assert.equal(card.ans, ''); assert.equal(card.mine, '');
+  assert.equal(flowWalk.doneStopCard(node, [node], '', { t: '', img: 'https://x/1.jpg' }).result, node.reveal, '拍了照的照旧写揭示');
+  const p = page({ playKit: { show: false, kit: null } });
+  const noted = [];
+  p._noteMine = (id, v) => noted.push([id, v]);
+  p.data.advancedPlay = { node: { nodeId: 6 } };
+  p._noteKitMine({ type: 'photocheck', sessionId: 51 }, 'textconfirm', {});
+  assert.deepEqual(noted, [[6, { t: '', noPhoto: true }]], '点「不拍照」那一下记下');
+  p._applyR5OutcomeView({ sessionId: 99 });
+  p._applyR5OutcomeView({ sessionId: 99, lastOutcome: { attemptId: 'advanced:51:1', outcome: 'PASS', settled: true, status: 'SETTLED', reply: '存照刚落，这一角永远是你的。' } });
+  assert.match(p.data.r5Verdict.text, /没拍照/, '玩法收起后才到的回执:按会话号认出这一局没拍');
+  const other = page({ playKit: { show: false, kit: null } }); other._noPhotoSession = '51';
+  other._applyR5OutcomeView({ sessionId: 99 });
+  other._applyR5OutcomeView({ sessionId: 99, lastOutcome: { attemptId: 'advanced:52:1', outcome: 'PASS', settled: true, status: 'SETTLED', reply: '别的站拍了照' } });
+  assert.equal(other.data.r5Verdict.text, '别的站拍了照', '别的会话照旧');
+});
+
+test('Q98a 分类答错:开头「有一条放错了栏」换成不数条数的「有放错栏的」,作者的提示留着;别的玩法不动', () => {
+  const kit = (seg) => pickPlayKit({ sessionId: 1, version: 1, status: 'RUNNING', playKit: { classify: Object.assign({ prompt: 'p', bins: [], items: [], attempts: 1, passed: false }, seg) } }, new Date());
+  assert.equal(kit({ lastFeedback: '有一条放错了栏。记住梅姑的尺子。' }).feedback, '有放错栏的。记住梅姑的尺子。');
+  assert.equal(kit({ lastFeedback: '有3条放错了。再看看。' }).feedback, '有放错栏的。再看看。');
+  assert.equal(kit({ lastFeedback: '看看墙上有没有。' }).feedback, '看看墙上有没有。', '没数条数的原样');
+  const sort = pickPlayKit({ sessionId: 1, version: 1, status: 'RUNNING', playKit: { sort: { prompt: 'p', items: [], attempts: 1, passed: false, lastFeedback: '有一条放错了栏。' } } }, new Date());
+  assert.equal(sort.feedback, '有一条放错了栏。', '排序不动');
+});
