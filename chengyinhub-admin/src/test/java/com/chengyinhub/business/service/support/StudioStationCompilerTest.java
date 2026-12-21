@@ -40,6 +40,7 @@ class StudioStationCompilerTest {
         }
         var theme = json.readTree(bytes);
         assertEquals(view.hint(), theme.path("hint").asText(""));
+        assertEquals(view.lastRoute(), theme.path("lastRoute").textValue());
         assertEquals(view.publication().topicId(), theme.path("topicId").asLong());
         assertEquals(view.publication(), json.treeToValue(theme.path("publication"), StudioChannelService.Reference.class));
         assertEquals("s" + (view.revision() + 1), theme.path("contentVersion").asText());

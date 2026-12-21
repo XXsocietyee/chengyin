@@ -506,6 +506,17 @@ class StudioVaultRedisIT {
             assertTrue(StudioStationCompilerTest.verifyStation(keys.getPublic(), finish).path("fieldAssets").isEmpty());
             verify(runs).finish(room.toString());
 
+            // Public interop fixture only. This test generated the signer and all four synthetic views.
+            byte[] encoded = keys.getPublic().getEncoded();
+            assertEquals(44, encoded.length);
+            var vector = json.writeValueAsBytes(Map.of(
+                    "publicPin", java.util.Arrays.copyOfRange(encoded, 12, encoded.length),
+                    "proof", signer.signingProof, "views", List.of(opened, dial, tape, finish)));
+            String material = new String(vector, StandardCharsets.UTF_8);
+            for (String hidden : List.of(first.id().toString(), first.digest(), "白鹭号", "白鸥号"))
+                assertFalse(material.contains(hidden));
+            java.nio.file.Files.write(java.nio.file.Path.of("target", "studio-public-interop.json"), vector);
+
             expired.set(true);
             assertTrue(directory.browse(captain, null, "CN").items().isEmpty());
             assertEquals(403, assertThrows(ServiceException.class,
