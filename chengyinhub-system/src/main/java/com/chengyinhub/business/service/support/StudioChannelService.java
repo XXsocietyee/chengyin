@@ -840,6 +840,12 @@ public class StudioChannelService {
         return "first".equals(route) || "second".equals(route) ? route : null;
     }
 
+    static String siteClue(JsonNode scene, String landmark) {
+        var lines = StudioPreviewService.lines(scene.path("clueB").asText());
+        if (lines.size() < 2) throw unavailable();
+        return landmark + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
+    }
+
     // Project the current author's public hint only, never a fallback from the solution,
     // another scene, or a role. Withhold obvious copied keys even on unreviewed rehearsals.
     static String publicHint(JsonNode scene) {
@@ -948,15 +954,14 @@ public class StudioChannelService {
         String clue = "partners".equals(game) ? s.path(roleA(room, member) ? "clueA" : "clueB").asText() : "";
         StudioSiteBindingService.PublicVisit visit = null;
         if ("site".equals(field)) {
-            var lines = StudioPreviewService.lines(s.path("clueB").asText());
             String place = StudioPreviewService.lines(s.path("clueA").asText()).getFirst();
             if (room.has("release")) {
                 // Re-check on each projection. An expired binding may never send a player to the old landmark.
-                visit = sites.visitInstructions(room.path("release").asText(), s.path("id").asText(),
+                visit = compiler == null ? null : sites.visitInstructions(room.path("release").asText(), s.path("id").asText(),
                         room.path("digest").asText());
                 place = visit == null ? "仅查档" : visit.landmark();
             }
-            clue = place + "\n" + String.join("\n", lines.subList(0, lines.size() - 1));
+            clue = siteClue(s, place);
         }
         if ("fork".equals(game) && "studio.directed.v1".equals(s.path("clueA").asText())
                 && s.path("clueB").asText().isEmpty()) clue = "studio.directed.v1";
@@ -966,7 +971,7 @@ public class StudioChannelService {
                 options, clue, roster.waiting(), finished(room), room.path("feedback").asText(),
                 field, director ? s.path("clueA").asText() : "", director ? s.path("clueB").asText() : "",
                 roster.mySlot(), roster.peers(), visibleSignals(room, roster, boardSize), remainingSignals(room, roster.mySlot()),
-                playerRelease(room), compiler == null || !room.has("release") ? null : compiler.issue(room),
+                playerRelease(room), compiler == null || !room.has("release") ? null : compiler.issue(room, visit),
                 roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
                 room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
                 room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,

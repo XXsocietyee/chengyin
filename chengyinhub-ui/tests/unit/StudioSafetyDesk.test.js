@@ -19,10 +19,11 @@ const requestId = '32345678-1234-4234-a234-123456789012'
 const now = 1800000000000
 const limit = 60000
 const plain = value => JSON.parse(JSON.stringify(value))
-const permissions = ['business:audit:review']
+const permissions = ['business:audit:review', 'business:audit:list']
 
 function create(api = {}) {
   const helpers = code.runInNewContext({
+    atob, btoa, setTimeout: api.timer || (() => 1), clearTimeout: () => {},
     studioRead: api.read || (async () => ({ items: [], nextBeforeId: null })),
     studioWrite: api.write || (async () => ({})),
     studioId: api.id || (() => requestId)
@@ -397,6 +398,139 @@ test('确认前重新检查有效期，失效时禁止发送', async () => {
   await desk.submit()
   assert.equal(writes, 0)
   assert.match(desk.notice, /截止时间须晚于当前时间/)
+})
+
+function surveyed(observedAt = Date.now() - 1000) {
+  const task = site()
+  task.row.surveyState = 'PENDING'
+  const photo = { assetId: 24, version: 0, observedAt, receipt: 'a'.repeat(64) }
+  Object.assign(task.detail.binding, {
+    surveyState: 'PENDING', photoAvailable: true,
+    survey: { photo, coordinateSystem: 'GCJ-02', permissionBasis: '测试许可依据', indoorAlternative: '室内替代',
+      safetyNotice: '测试避险说明', residentialDistanceM: 30, residentialBasis: '测试距离依据',
+      publicAccess: true, permanent: true }
+  })
+  return task
+}
+
+const preview = {
+  bindingId: id, revision: 3, receipt: 'a'.repeat(64), previewId: other,
+  thumbnail: 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA'
+}
+
+test('仅复核队列允许过滤后空页，分页仍必须严格前进', async () => {
+  const calls = []
+  const { desk, pageOf } = create({ read: async (route, params) => {
+    calls.push([route, plain(params)])
+    return { items: [], nextBeforeId: params.beforeId ? null : '11' }
+  } })
+  await desk.filterRecheck(true)
+  assert.equal(desk.next, '11')
+  await desk.load('site', [desk.next])
+  assert.deepEqual(calls, [['site-binding/queue', { recheck: true }],
+    ['site-binding/queue', { recheck: true, beforeId: '11' }]])
+  assert.equal(pageOf('site', { items: [{ id: 12 }], nextBeforeId: '10' }, '15', true).next, '10')
+  assert.throws(() => pageOf('site', { items: [], nextBeforeId: '11' }, '11', true))
+  assert.throws(() => pageOf('site', { items: [{ id: 8 }], nextBeforeId: '10' }, '11', true))
+})
+
+test('过期、目录变化或撤销原图不能通过，暂停操作不带预览凭据', () => {
+  const { decision, inspect } = create()
+  const task = surveyed(now)
+  const form = { choice: 'reviewed', basis: '测试依据', feedback: '请更新', until: String(now + 30 * 86400000) }
+  const checked = { task, previewId: other, expires: now + 300000 }
+  assert.throws(() => decision('site', task, form, now))
+  assert.throws(() => decision('site', task, form, now, { ...checked, task: surveyed(now) }))
+  assert.throws(() => decision('site', task, form, checked.expires, checked))
+  assert.throws(() => decision('site', task, { ...form, until: String(+form.until + 1) }, now, checked))
+  assert.equal(decision('site', task, form, now, checked).body.previewId, other)
+  const b = task.detail.binding
+  task.row.surveyState = 'RECHECK'
+  assert.throws(() => inspect('site', task.row, task.detail))
+  b.surveyState = 'RECHECK'
+  b.photoAvailable = false
+  assert.throws(() => decision('site', task, form, now, checked))
+  const suspend = { ...form, choice: 'suspended' }
+  assert.equal('previewId' in decision('site', task, suspend, now, checked).body, false)
+  task.row.mode = b.mode = 'archiveOnly'
+  task.row.validUntil = b.validUntil = now - 1
+  b.checkedAt = now - 2
+  assert.throws(() => decision('site', task, form, now, checked))
+  assert.equal(decision('site', task, suspend, now, checked).body.mode, 'suspended')
+})
+
+test('查看照片须另具权限，拒绝错版、错图、外链、超大或迟到的缩略图', async () => {
+  const waiting = deferred()
+  let calls = 0, response = preview
+  const { desk, component } = create({ write: async () => { calls++; return response } })
+  desk.task = surveyed()
+  await desk.openPhoto()
+  assert.equal(calls, 0)
+  desk.$store.getters.permissions.push('business:mediaReview:query')
+  for (const patch of [{ bindingId: other }, { revision: 4 }, { receipt: 'b'.repeat(64) }, { previewId: 'x' },
+    { thumbnail: 'https://example.invalid/image.webp' }, { thumbnail: preview.thumbnail + 'A'.repeat(700000) }]) {
+    response = { ...preview, ...patch }
+    await desk.openPhoto()
+    assert.equal(desk.photo, null)
+  }
+  response = waiting.promise
+  const operation = desk.openPhoto()
+  desk.$store.getters.permissions.pop()
+  component.watch.canPreview.call(desk, false)
+  desk.$store.getters.permissions.push('business:mediaReview:query')
+  waiting.resolve(preview)
+  await operation
+  assert.equal(desk.photo, null)
+  assert.equal(desk.canApprove, false)
+})
+
+test('勘验须解码、主动确认、同版提交及独立回读，反馈不匹配时只能按原请求重试', async () => {
+  const writes = [], reads = []
+  const { row, detail } = surveyed()
+  const until = Date.now() + limit
+  const result = { ...detail.binding, bindingRevision: 4, mode: 'reviewed', surveyState: 'VERIFIED',
+    checkedAt: Date.now(), validUntil: until, feedback: '测试反馈' }
+  let wrong = true
+  const { desk } = create({
+    write: async (route, body) => {
+      writes.push([route, body])
+      return route === 'site-binding/photo' ? preview : result
+    },
+    read: async (route, params) => {
+      reads.push([route, plain(params)])
+      if (route === 'site-binding/queue') return { items: [] }
+      if (reads.length === 1) return detail
+      return { ...detail, binding: wrong ? { ...result, feedback: '其他记录' } : result }
+    }
+  })
+  desk.$store.getters.permissions.push('business:mediaReview:query')
+  desk.rows = [row]
+  await desk.selectRow(row)
+  assert.doesNotMatch(JSON.stringify(desk.task.facts), /aaaaaaa|data:image/)
+  await desk.openPhoto()
+  assert.deepEqual(plain(writes[0]), ['site-binding/photo', { bindingId: id, expectedRevision: 3 }])
+  desk.form = { choice: 'reviewed', basis: '测试依据', feedback: '测试反馈', until: String(until) }
+  desk.prepare()
+  assert.equal(desk.pending, null)
+  desk.photoLoaded({ target: { src: preview.thumbnail, naturalWidth: 1 } })
+  assert.equal(desk.canApprove, false)
+  desk.confirmed = true
+  desk.prepare()
+  assert.ok(desk.pending)
+  await desk.submit()
+  assert.deepEqual(plain(writes[1]), ['site-binding/review', {
+    bindingId: id, expectedRevision: 3, mode: 'reviewed', basis: '测试依据', validUntil: until,
+    feedback: '测试反馈', previewId: other, requestId
+  }])
+  assert.equal(desk.noticeType, 'warning')
+  assert.ok(desk.pending)
+  wrong = false
+  await desk.submit()
+  assert.strictEqual(writes[1][1], writes[2][1])
+  assert.equal(reads.filter(([route]) => route === 'site-binding/detail').length, 3)
+  assert.equal(desk.noticeType, 'success')
+  assert.equal(desk.photo, null)
+  assert.equal(desk.pending, null)
 })
 
 test('模板写入入口受权限指令限制，禁止原始 HTML、持久化及额外网络通道', () => {

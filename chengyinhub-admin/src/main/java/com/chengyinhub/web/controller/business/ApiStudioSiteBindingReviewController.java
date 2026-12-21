@@ -2,6 +2,7 @@ package com.chengyinhub.web.controller.business;
 
 import com.chengyinhub.business.service.support.StudioSiteBindingService;
 import com.chengyinhub.business.service.support.StudioSiteBindingService.Review;
+import com.chengyinhub.business.service.support.StudioSiteSurvey;
 import com.chengyinhub.common.annotation.Log;
 import com.chengyinhub.common.core.controller.BaseController;
 import com.chengyinhub.common.core.domain.AjaxResult;
@@ -33,8 +34,9 @@ public class ApiStudioSiteBindingReviewController extends BaseController {
 
     @GetMapping("/queue")
     @PreAuthorize(READ)
-    public AjaxResult queue(@RequestParam(required = false) Long beforeId, HttpServletResponse response) {
-        return call(response, reviewer -> sites.queue(reviewer, beforeId));
+    public AjaxResult queue(@RequestParam(required = false) Long beforeId,
+                            @RequestParam(defaultValue = "false") boolean recheck, HttpServletResponse response) {
+        return call(response, reviewer -> sites.queue(reviewer, beforeId, recheck));
     }
 
     @GetMapping("/detail")
@@ -43,8 +45,15 @@ public class ApiStudioSiteBindingReviewController extends BaseController {
         return call(response, reviewer -> sites.detail(reviewer, bindingId));
     }
 
+    @PostMapping(path = "/photo", consumes = "application/json")
+    @PreAuthorize(READ + " and @ss.hasPermi('business:mediaReview:query')")
+    public AjaxResult photo(@RequestBody StudioSiteSurvey.Open request, HttpServletResponse response) {
+        return call(response, reviewer -> sites.photo(reviewer, request));
+    }
+
     @PostMapping(path = "/review", consumes = "application/json")
-    @PreAuthorize(READ + " and @ss.hasPermi('business:audit:review')")
+    @PreAuthorize(READ + " and @ss.hasPermi('business:audit:review')"
+            + " and (#p0.previewId() == null or @ss.hasPermi('business:mediaReview:query'))")
     @Log(title = "工作室现场核验", businessType = BusinessType.UPDATE, isSaveRequestData = false, isSaveResponseData = false)
     public AjaxResult review(@RequestBody Review command, HttpServletResponse response) {
         return call(response, reviewer -> sites.review(reviewer, command));

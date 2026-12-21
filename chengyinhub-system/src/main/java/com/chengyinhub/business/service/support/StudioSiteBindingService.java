@@ -4,7 +4,10 @@ import com.chengyinhub.business.domain.vo.CatalogPlaceVO;
 import com.chengyinhub.business.mapper.RoamMapper;
 import com.chengyinhub.business.mapper.StudioSiteBindingMapper;
 import com.chengyinhub.business.mapper.StudioSiteBindingMapper.Binding;
-import com.chengyinhub.business.mapper.StudioSiteBindingMapper.Entry;
+import com.chengyinhub.business.mapper.StudioPublisherMapper;
+import com.chengyinhub.business.service.impl.AppMediaAssetService;
+import com.chengyinhub.business.service.support.StudioSiteSurvey.Survey;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.chengyinhub.business.mapper.StudioSiteBindingMapper.Source;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -30,6 +33,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Only approved copies can refer to public catalog entries. Never a check-in or routing authority. */
 @Service
@@ -46,12 +50,17 @@ public class StudioSiteBindingService {
     private final StudioPreviewService preview;
     private final Clock clock;
 
+    private final StudioSiteSurvey surveys;
+
     @Autowired
-    public StudioSiteBindingService(StudioSiteBindingMapper mapper, RoamMapper catalog, StudioPreviewService preview) {
-        this(mapper, catalog, preview, Clock.systemUTC());
+    public StudioSiteBindingService(StudioSiteBindingMapper mapper, RoamMapper catalog, StudioPreviewService preview,
+                                    StudioPublisherMapper reviewers, AppMediaAssetService media) {
+        this(mapper, catalog, preview, Clock.systemUTC(), reviewers, (id, key) -> StudioSiteThumbnail.load(media, id, key));
     }
 
-    StudioSiteBindingService(StudioSiteBindingMapper mapper, RoamMapper catalog, StudioPreviewService preview, Clock clock) {
+    StudioSiteBindingService(StudioSiteBindingMapper mapper, RoamMapper catalog, StudioPreviewService preview,
+                             Clock clock, StudioPublisherMapper reviewers, StudioSiteSurvey.Reader reader) {
+        this.surveys = new StudioSiteSurvey(mapper, reviewers, clock, reader);
         this.mapper = mapper;
         this.catalog = catalog;
         this.preview = preview;
@@ -61,17 +70,31 @@ public class StudioSiteBindingService {
     public record Bind(UUID submissionId, UUID projectId, int version, UUID sceneId, UUID requestId,
                        Integer expectedRevision, String mode, Long placeId, String observation,
                        String accessibleAlternative, String opensAt, String closesAt,
-                       @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
-                       List<String> closedDates) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) List<String> closedDates,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Survey survey) {
+        public Bind(UUID submissionId, UUID projectId, int version, UUID sceneId, UUID requestId, Integer expectedRevision,
+                    String mode, Long placeId, String observation, String accessibleAlternative, String opensAt,
+                    String closesAt, List<String> closedDates) {
+            this(submissionId, projectId, version, sceneId, requestId, expectedRevision, mode, placeId,
+                    observation, accessibleAlternative, opensAt, closesAt, closedDates, null);
+        }
+    }
     public record Review(UUID bindingId, UUID requestId, Integer expectedRevision, String mode, String basis,
-                         Long validUntil, String feedback) {}
+                         Long validUntil, String feedback, @JsonInclude(JsonInclude.Include.NON_NULL) UUID previewId) {
+        public Review(UUID bindingId, UUID requestId, Integer expectedRevision, String mode, String basis,
+                      Long validUntil, String feedback) {
+            this(bindingId, requestId, expectedRevision, mode, basis, validUntil, feedback, null);
+        }
+    }
     public record Snapshot(String submissionId, String projectId, int version, String sceneId,
                            String bindingId, int bindingRevision, String mode, boolean canVisit, Long placeId,
                            String observation, String accessibleAlternative, String opensAt, String closesAt,
-                           Long validUntil, String feedback, List<String> closedDates) {}
+                           Long validUntil, String feedback, List<String> closedDates, Survey survey,
+                           String surveyState, Long checkedAt, boolean photoAvailable) {}
     public record Detail(String landmark, String catalogName, String catalogAddress, boolean matchesCatalog,
                          Snapshot binding) {}
-    public record QueuePage(List<Entry> items, String nextBeforeId) {}
+    public record QueueItem(long id, String bindingId, int revision, String mode, Long validUntil, String surveyState) {}
+    public record QueuePage(List<QueueItem> items, String nextBeforeId) {}
     public record Landmark(int number, String sceneId, String landmark) {}
     public record Landmarks(String submissionId, String digest, List<Landmark> sites) {}
 
@@ -144,7 +167,33 @@ public class StudioSiteBindingService {
         return snapshot(source, label, current, place(current));
     }
 
-    public record PublicVisit(String landmark, String address, int revision, String observation, String alternative) {}
+    public StudioSiteSurvey.Page photos(Long owner, Long beforeId) {
+        actor(owner);
+        return surveys.photos(owner, beforeId);
+    }
+
+    public StudioSiteSurvey.Preview photo(Long reviewer, StudioSiteSurvey.Open request) {
+        actor(reviewer);
+        if (request == null || request.bindingId() == null || request.expectedRevision() <= 0) throw invalid();
+        Source source = mapper.reviewSource(request.bindingId().toString());
+        landmark(source);
+        Binding binding = current(source);
+        if (binding == null || !binding.bindingId().equals(request.bindingId().toString())
+                || binding.revision() != request.expectedRevision()) throw conflict();
+        return surveys.preview(reviewer, binding);
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PublicVisit(String landmark, String address, int revision, String observation, String alternative,
+                              String safetyNotice, String indoorAlternative, Long verifiedUntil, Long openUntil) {
+        public PublicVisit(String landmark, String address, int revision, String observation, String alternative,
+                           String safetyNotice, String indoorAlternative, Long verifiedUntil) {
+            this(landmark, address, revision, observation, alternative, safetyNotice, indoorAlternative, verifiedUntil, null);
+        }
+        public PublicVisit(String landmark, String address, int revision, String observation, String alternative) {
+            this(landmark, address, revision, observation, alternative, null, null, null);
+        }
+    }
 
     /** Authorisation, notes, reviewer identity and coordinates stay off the player wire. */
     PublicVisit visitInstructions(String submissionId, String sceneId, String digest) {
@@ -153,21 +202,32 @@ public class StudioSiteBindingService {
             var now = clock.instant();
             var visit = mapper.visit(submissionId.toLowerCase(Locale.ROOT), sceneId.toLowerCase(Locale.ROOT),
                     digest, now.toEpochMilli());
-            if (visit == null || visit.placeId() == null
-                    || !openAt(now, visit.opensAt(), visit.closesAt(), dates(visit.closedDates()))) return null;
+            if (visit == null || visit.placeId() == null) return null;
+            var closed = dates(visit.closedDates());
+            if (!openAt(now, visit.opensAt(), visit.closesAt(), closed)) return null;
             var place = catalog.selectCatalogPlaceById(visit.placeId());
             if (!available(place, visit.placeId()) || !stamp(place).equals(visit.placeStamp())) return null;
+            var evidence = surveys.status(visit.bindingId(), visit.revision(), "reviewed", visit.validUntil());
+            if ("RECHECK".equals(evidence.state())) return null;
+            Survey survey = evidence.survey();
+            long deadline = visitDeadline(now, visit.closesAt(), closed, visit.validUntil());
+            if (deadline <= clock.millis()) return null;
             String name = place.getName().strip();
             return text(name, 128) && name.lines().count() == 1 && !name.contains("\u2028") && !name.contains("\u2029")
                     && text(place.getAddress(), 256) && text(visit.observation(), 300)
                     && text(visit.accessibleAlternative(), 300)
                     ? new PublicVisit(name, place.getAddress().strip(), visit.revision(),
-                            visit.observation(), visit.accessibleAlternative()) : null;
+                            visit.observation(), visit.accessibleAlternative(),
+                            survey == null ? null : survey.safetyNotice(),
+                            survey == null ? null : survey.indoorAlternative(),
+                            survey == null ? null : deadline,
+                            survey == null ? deadline : null) : null;
         } catch (ServiceException | org.springframework.dao.DataAccessException unavailable) {
             return null;
         }
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public Snapshot bind(Long owner, Bind command) {
         if (command == null || command.requestId() == null || command.expectedRevision() == null
                 || command.expectedRevision() < 0) throw invalid();
@@ -185,7 +245,7 @@ public class StudioSiteBindingService {
                 || command.accessibleAlternative() != null || command.opensAt() != null || command.closesAt() != null) {
             throw invalid();
         }
-        if (!candidate && !closures && command.closedDates() != null) throw invalid();
+        if (!candidate && (command.survey() != null || !closures && command.closedDates() != null)) throw invalid();
         var closed = validateDates(command.closedDates());
         Binding previous = current(source);
         String hash = fingerprint(owner, "author", command);
@@ -203,6 +263,7 @@ public class StudioSiteBindingService {
                     previous.accessibleAlternative(), previous.opensAt(), previous.closesAt(), previous.validUntil(),
                     previous.feedback(), command.requestId().toString(), hash, String.join(",", closed));
             if (mapper.closeDates(owner, restricted, previous.revision()) != 1) throw conflict();
+            surveys.archive(restricted, mapper.evidence(previous.bindingId(), previous.revision()));
             return snapshot(source, label, restricted, place(restricted));
         }
         CatalogPlaceVO place = candidate ? catalog.selectCatalogPlaceById(command.placeId()) : null;
@@ -219,18 +280,31 @@ public class StudioSiteBindingService {
         } catch (DuplicateKeyException raced) {
             throw conflict();
         }
+        if (command.survey() != null) surveys.submit(owner, next, command.survey(), place.getCityCode());
         return snapshot(source, label, next, place);
     }
 
     public QueuePage queue(Long reviewer, Long beforeId) {
+        return queue(reviewer, beforeId, false);
+    }
+
+    public QueuePage queue(Long reviewer, Long beforeId, boolean recheck) {
         actor(reviewer);
         if (beforeId != null && beforeId <= 0) throw invalid();
-        List<Entry> rows = mapper.queue(beforeId, 21);
+        var rows = mapper.queue(beforeId, 21);
         long now = clock.millis();
-        var items = rows.stream().limit(20).map(row -> "reviewed".equals(row.mode())
-                && (row.validUntil() == null || row.validUntil() <= now)
-                ? new Entry(row.id(), row.bindingId(), row.revision(), "archiveOnly", row.validUntil()) : row).toList();
-        return new QueuePage(items, rows.size() > 20 ? Long.toString(items.getLast().id()) : null);
+        var items = new ArrayList<QueueItem>();
+        for (var row : rows.stream().limit(20).toList()) {
+            boolean expired = "reviewed".equals(row.mode()) &&
+                    (row.validUntil() == null || row.validUntil() <= now || !catalogCurrent(row.placeId(), row.placeStamp()));
+            var state = surveys.status(row.bindingId(), row.revision(),
+                    expired ? "archiveOnly" : row.mode(), row.validUntil()).state();
+            if ("reviewed".equals(row.mode()) && "RECHECK".equals(state)) expired = true;
+            if (recheck && !expired && !"RECHECK".equals(state)) continue;
+            items.add(new QueueItem(row.id(), row.bindingId(), row.revision(),
+                    expired ? "archiveOnly" : row.mode(), row.validUntil(), state));
+        }
+        return new QueuePage(List.copyOf(items), rows.size() > 20 ? Long.toString(rows.get(19).id()) : null);
     }
 
     public Detail detail(Long reviewer, UUID bindingId) {
@@ -245,6 +319,7 @@ public class StudioSiteBindingService {
                 matches(binding, place), snapshot(source, label, binding, place));
     }
 
+    @Transactional(rollbackFor = Exception.class)
     public Snapshot review(Long reviewer, Review command) {
         actor(reviewer);
         if (command == null || command.bindingId() == null || command.requestId() == null
@@ -269,11 +344,13 @@ public class StudioSiteBindingService {
         } else if (!"suspended".equals(command.mode()) || command.validUntil() != null || command.feedback() == null) {
             throw invalid();
         }
+        var evidence = surveys.check(reviewer, previous, command);
         var next = new Binding(previous.bindingId(), source.submissionId(), source.sceneId(), source.digest(),
                 previous.revision() + 1, command.mode(), previous.placeId(), previous.placeStamp(), previous.observation(),
                 previous.accessibleAlternative(), previous.opensAt(), previous.closesAt(), command.validUntil(),
                 command.feedback(), command.requestId().toString(), hash, previous.closedDates());
         if (mapper.review(reviewer, next, previous.revision(), command.basis(), now) != 1) throw conflict();
+        surveys.archive(next, evidence);
         return snapshot(source, label, next, place);
     }
 
@@ -320,17 +397,21 @@ public class StudioSiteBindingService {
 
     private Snapshot snapshot(Source source, String label, Binding binding, CatalogPlaceVO place) {
         if (binding == null) return new Snapshot(source.submissionId(), source.projectId(), source.version(),
-                source.sceneId(), null, 0, "archiveOnly", false, null, null, null, null, null, null, null, List.of());
+                source.sceneId(), null, 0, "archiveOnly", false, null, null, null, null, null, null, null, List.of(),
+                null, "NONE", null, false);
         String mode = binding.mode();
         var now = clock.instant();
         if (indoor(label) || ("reviewed".equals(mode) && (binding.validUntil() == null
                 || now.toEpochMilli() >= binding.validUntil() || !matches(binding, place)
                 || !window(binding.opensAt(), binding.closesAt())))) mode = "archiveOnly";
+        var evidence = surveys.status(binding.bindingId(), binding.revision(), mode, binding.validUntil());
+        if ("reviewed".equals(mode) && "RECHECK".equals(evidence.state())) mode = "archiveOnly";
         var closed = dates(binding.closedDates());
         boolean open = "reviewed".equals(mode) && openAt(now, binding.opensAt(), binding.closesAt(), closed);
         return new Snapshot(source.submissionId(), source.projectId(), source.version(), source.sceneId(),
                 binding.bindingId(), binding.revision(), mode, open, binding.placeId(), binding.observation(),
-                binding.accessibleAlternative(), binding.opensAt(), binding.closesAt(), binding.validUntil(), binding.feedback(), closed);
+                binding.accessibleAlternative(), binding.opensAt(), binding.closesAt(), binding.validUntil(), binding.feedback(), closed,
+                evidence.survey(), evidence.state(), evidence.checkedAt(), evidence.available());
     }
 
     private static boolean indoor(String label) {
@@ -367,13 +448,22 @@ public class StudioSiteBindingService {
         try {
             var tags = JSON.readTree(place.getTags());
             if (tags == null || !tags.isArray()) return false;
+            boolean catalog = false;
             for (var tag : tags) {
-                if (tag.isTextual() && tag.asText().matches("roam:seed:v1:[a-z0-9-]{1,60}")) return true;
+                if (!tag.isTextual()) continue;
+                if (tag.asText().matches("(?i)roam:(event|activity|notice|announcement)(:.*)?")) return false;
+                if (tag.asText().matches("roam:seed:v1:[a-z0-9-]{1,60}")) catalog = true;
             }
+            return catalog;
         } catch (JsonProcessingException invalidTags) {
             return false;
         }
-        return false;
+    }
+
+    private boolean catalogCurrent(Long id, String expected) {
+        if (id == null) return false;
+        var current = catalog.selectCatalogPlaceById(id);
+        return available(current, id) && stamp(current).equals(expected);
     }
 
     private static boolean matches(Binding binding, CatalogPlaceVO place) {
@@ -385,11 +475,15 @@ public class StudioSiteBindingService {
                 place.getName(), place.getCityCode(), place.getAddress(), String.valueOf(place.getLat()), String.valueOf(place.getLng())));
     }
 
-    private static boolean text(String value, int max) {
+    static boolean text(String value, int max) {
         if (value == null || value.isBlank() || value.codePointCount(0, value.length()) > max
                 || value.codePoints().anyMatch(Character::isISOControl)) return false;
         String normalized = Normalizer.normalize(value, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
-        return !normalized.matches(".*(://|www\\.|[<>@]|1[3-9][0-9]{9}|[0-9]{17}[0-9x]).*");
+        return !SEARCH_INVALID_CHAR.matcher(normalized).find()
+                && !StudioPreviewService.unsafe(normalized)
+                && !normalized.matches(".*(://|www\\.|[<>@]|1[3-9][0-9]{9}|[0-9]{17}[0-9x]"
+                        + "|https?:|(?:经度|纬度|经纬度|latitude|longitude|lng|lat|gps)\\s*[:=]"
+                        + "|[0-9]{1,3}\\.[0-9]{3,}\\s*[,、 ]\\s*-?[0-9]{1,3}\\.[0-9]{3,}).*");
     }
 
     private static List<String> dates(String csv) {
@@ -409,6 +503,18 @@ public class StudioSiteBindingService {
             }
         }
         return result;
+    }
+
+    // A cached signed site projection must never authorize a later opening window.
+    static long visitDeadline(Instant now, String end, List<String> closed, long validUntil) {
+        var local = now.atZone(ZONE);
+        var today = local.toLocalDate();
+        var close = today.atTime(LocalTime.parse(end)).atZone(ZONE);
+        if (!close.isAfter(local)) {
+            var tomorrow = today.plusDays(1);
+            close = closed.contains(tomorrow.toString()) ? tomorrow.atStartOfDay(ZONE) : close.plusDays(1);
+        }
+        return Math.min(close.toInstant().toEpochMilli(), validUntil);
     }
 
     private static boolean openAt(Instant now, String start, String end, List<String> closed) {

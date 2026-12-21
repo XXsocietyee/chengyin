@@ -28,6 +28,12 @@ public class ApiStudioSiteBindingController extends BaseController {
 
     public ApiStudioSiteBindingController(StudioSiteBindingService sites) { this.sites = sites; }
 
+    @GetMapping("/photos")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult photos(@RequestParam(required = false) Long beforeId, HttpServletResponse response) {
+        return call(response, member -> sites.photos(member, beforeId));
+    }
+
     @GetMapping("/landmarks")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult landmarks(@RequestParam UUID submissionId, HttpServletResponse response) {

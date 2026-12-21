@@ -64,6 +64,12 @@ class StudioSiteBindingTest {
                     basis varchar(500), feedback varchar(500), request_id char(36), request_hash char(64),
                     unique(submission_id, scene_id))
                     """);
+            db.execute("""
+                    create table studio_site_survey(binding_id char(36), revision int, owner_id bigint,
+                        place_id bigint, place_stamp char(64), declaration text, mode varchar(16), reviewer_id bigint,
+                        checked_at bigint, valid_until bigint, basis varchar(500), recorded_at bigint,
+                        primary key(binding_id,revision))
+                    """);
         }
         mapper = session.getMapper(StudioSiteBindingMapper.class);
         service = at(0);
@@ -84,7 +90,9 @@ class StudioSiteBindingTest {
 
     private StudioSiteBindingService at(long minutes) {
         return new StudioSiteBindingService(mapper, catalog, new StudioPreviewService(),
-                Clock.offset(clock, Duration.ofMinutes(minutes)));
+                Clock.offset(clock, Duration.ofMinutes(minutes)),
+                mock(com.chengyinhub.business.mapper.StudioPublisherMapper.class),
+                (id, key) -> { throw new AssertionError("No media on the legacy path"); });
     }
 
     private void seed(String label, String status) throws Exception {
@@ -347,6 +355,60 @@ class StudioSiteBindingTest {
             db.executeUpdate("update studio_submission set status='WITHDRAWN'");
         }
         error(404, () -> service.landmarks(7L, submission));
+    }
+
+    @Test void legacyReviewIsNotSurveyProofAndCatalogChangesAreListedForRecheck() throws Exception {
+        seed("钟楼", "APPROVED");
+        var binding = service.bind(7L, candidate(0));
+        var approved = service.review(91L, verify(binding.bindingId(),1));
+        assertEquals("NONE", approved.surveyState());
+        assertNull(approved.survey());
+        assertNull(approved.checkedAt());
+        assertFalse(approved.photoAvailable());
+        var current = service.visitInstructions(submission.toString(),scene.toString(),digest);
+        assertEquals(clock.millis() + Duration.ofHours(1).toMillis(), current.openUntil());
+        assertNull(current.verifiedUntil());
+        assertNull(current.indoorAlternative());
+        assertNull(current.safetyNotice());
+        assertTrue(service.queue(91L,null,true).items().isEmpty());
+        place.setTags("[\"roam:seed:v1:sh-test\",\"roam:notice:expired\"]");
+        assertNull(visit(service));
+        var expired = service.queue(91L,null,true).items().getFirst();
+        assertEquals("archiveOnly", expired.mode());
+        assertEquals("NONE", expired.surveyState());
+        error(409, () -> service.review(91L,verify(binding.bindingId(),2)));
+        error(409, () -> service.photo(91L,new StudioSiteSurvey.Open(UUID.fromString(binding.bindingId()),2)));
+        error(401, () -> service.photos(null, null));
+        error(400, () -> service.photos(7L, 0L));
+    }
+
+    @Test void visitDeadlineCannotOutliveClosingTimeClosedMidnightOrReview() {
+        long now = clock.millis();
+        assertEquals(now + 60000, StudioSiteBindingService.visitDeadline(clock.instant(),"11:01",List.of(),Long.MAX_VALUE));
+        assertEquals(now + 500, StudioSiteBindingService.visitDeadline(clock.instant(),"11:01",List.of(),now+500));
+        Instant evening = Instant.parse("2026-12-20T15:00:00Z");
+        assertEquals(evening.plusSeconds(7200).toEpochMilli(),
+                StudioSiteBindingService.visitDeadline(evening,"01:00",List.of(),Long.MAX_VALUE));
+        assertEquals(evening.plusSeconds(3600).toEpochMilli(),
+                StudioSiteBindingService.visitDeadline(evening,"01:00",List.of("2026-12-21"),Long.MAX_VALUE));
+    }
+
+    @Test void surveyRejectsUntrustedPathsPrivateHintsAndNonStillThumbnailData() {
+        for (String unsafe : List.of("https://example.org", "31.234,121.431", "经度：121.500",
+                "31.2244、121.4545", "data:image/jpeg;base64,xxx"))
+            assertFalse(StudioSiteBindingService.text(unsafe, 200));
+        assertFalse(StudioSiteThumbnail.valid(null));
+        assertFalse(StudioSiteThumbnail.valid(new byte[StudioSiteThumbnail.MAX_BYTES+1]));
+        byte[] original = "RIFFbad!WEBPVP8 not a real rendition".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        assertFalse(StudioSiteThumbnail.valid(original));
+        java.nio.ByteBuffer.wrap(original).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(4,original.length - 8);
+        assertFalse(StudioSiteThumbnail.valid(original));
+        for (String chunk : List.of("EXIF", "XMP ", "ANIM")) {
+            byte[] metadata = ("RIFF....WEBP" + chunk + "....abcd").getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            java.nio.ByteBuffer.wrap(metadata).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                    .putInt(4,metadata.length-8).putInt(16,4);
+            assertFalse(StudioSiteThumbnail.valid(metadata));
+        }
     }
 
     @Test void reviewUsesExactSubmissionAndExpiresAtTheExclusiveBoundary() throws Exception {
