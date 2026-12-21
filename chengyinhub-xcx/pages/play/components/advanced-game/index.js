@@ -211,17 +211,24 @@ Component({
         });
       }
       // §27.2:开局 JSON 带本端真实能力声明;缺必需能力时服务端沿原错误信封拒绝,不在本地删内容或跳关。
-      this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration())).then(res => {
+      /* 真机 z26 Q50:开着的玩法卡头一次偶发「高级玩法启动失败」,点一下重读就好 —— 开局是幂等的(服务端续用已有一局、
+         并发插入撞唯一键时读回那一局),所以一次瞬时失败(断网 / 超时 / 5xx / 登录续期那一下)先安静重试一次(700ms),
+         仍失败才出错误行;确定拒绝(4xx、能力不足 409)不重试。 */
+      const transient = (res) => !res || !(res.httpStatus >= 400 && res.httpStatus < 500);
+      const go = (left) => this.request('/api/play/advanced/start', 'POST', Object.assign({}, scope, clientCapabilities.declaration())).then(res => {
         if (!this.currentRequestContext(context, false)) return;
-        if (isOk(res)) this.hydrate(res.data || {});
-        else this.setData({ error: safeUserMessage(res, '高级玩法启动失败') });
+        if (isOk(res)) return this.hydrate(res.data || {});
+        if (left > 0 && transient(res)) return again(left);
+        this.setData({ error: safeUserMessage(res, '高级玩法启动失败') });
       }).catch((res) => {
         if (!this.currentRequestContext(context, false)) return;
         // 409 能力不足也走 successStatusAbnormal:是确定拒绝,给服务端原话,不说成网络错误。
         const unsupported = clientCapabilities.unsupportedNotice(res);
+        if (!unsupported && left > 0 && transient(res)) return again(left);
         this.setData({ error: unsupported ? safeUserMessage(res, unsupported) : '网络错误，请重试' });
-      })
-        .finally(() => { if (this.currentRequestContext(context, false)) this.setData({ loading: false }); });
+      });
+      const again = (left) => new Promise(r => setTimeout(r, 700)).then(() => (this.currentRequestContext(context, false) ? go(left - 1) : null));
+      go(1).finally(() => { if (this.currentRequestContext(context, false)) this.setData({ loading: false }); });
     },
     /** 把服务端权威视图抛给页面:v5.1 新玩法的壳是独立 sheet,套不进本面板(sheet 套 sheet),
      *  由页面在面板之外渲染。这里只递数据,不替页面决定弹哪个。 */

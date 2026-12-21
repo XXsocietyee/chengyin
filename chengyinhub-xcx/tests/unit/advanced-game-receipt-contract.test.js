@@ -1021,3 +1021,23 @@ test('真机 1219(K14):断网 → 联网那一下自动重发一次原请求(同
     assert.equal(listeners.length, 0, '卸载时退订');
   } finally { delete appStub.networkStatus; }
 });
+
+// 真机 z26 Q50:开局一次瞬时失败(断网 / 5xx)先安静重试一次;确定拒绝(4xx)不重试;连着两次才出错误行
+test('开局瞬时失败安静重试一次,4xx 不重试,两次都失败才出错误行', async () => {
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
+  const fresh = { code: 200, data: { sessionId: 42, version: 1, status: 'RUNNING', draws: [], config: {} } };
+  const mk = (queue) => { const g = createGame(queue, null); g.data.state = null; g.data.topicId = 5; g.data.activityId = 9; g.hydrate = function (s) { this.setData({ state: s }); }; return g; };
+  const net = mk([{ err: new Error('network') }, { res: fresh }]);
+  net.start(); await wait(850);
+  assert.equal(net.calls.length, 2); assert.equal(net.calls[1].url, '/api/play/advanced/start');
+  assert.equal(net.data.error, ''); assert.equal(net.data.state.sessionId, 42); assert.equal(net.data.loading, false);
+  const s5 = mk([{ res: { code: 500, httpStatus: 200, msg: '高级玩法启动失败' } }, { res: fresh }]);
+  s5.start(); await wait(850);
+  assert.equal(s5.calls.length, 2); assert.equal(s5.data.error, '');
+  const denied = mk([{ res: { code: 403, httpStatus: 403, msg: '队伍与本场归属不匹配' } }]);
+  denied.start(); await wait(850);
+  assert.equal(denied.calls.length, 1); assert.ok(denied.data.error);
+  const twice = mk([{ err: new Error('network') }, { err: new Error('network') }]);
+  twice.start(); await wait(850);
+  assert.equal(twice.calls.length, 2); assert.equal(twice.data.error, '网络错误，请重试'); assert.equal(twice.data.loading, false);
+});
