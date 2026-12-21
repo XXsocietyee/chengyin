@@ -115,6 +115,7 @@ class StudioLoginHttpIT {
                 "accepted", true, "expectedGrantId", 0));
         request(HttpMethod.POST, publisher + "apply", owner, MediaType.APPLICATION_JSON, apply, 403);
         assertEquals(grant, request(HttpMethod.GET, publisher + "status", owner, null, null, 200).path("data"));
+        registerAndWithdrawOwnPublisherApplication(publisher, owner, other, grant);
         request(HttpMethod.GET, directory + "list?region=CN", null, null, null, 401);
         request(HttpMethod.GET, directory + "list?region=invalid", owner, null, null, 400);
         for (var sample : List.of("studio-lowtide", "studio-wintergarden")) {
@@ -226,6 +227,81 @@ class StudioLoginHttpIT {
         var stale = new java.util.HashMap<String, Object>(next);
         stale.put("requestId", UUID.randomUUID());
         post(review + "revise", owner, stale, 409);
+    }
+
+    private void registerAndWithdrawOwnPublisherApplication(String publisher, String owner, String other,
+                                                             JsonNode original) throws Exception {
+        // LocalInitializer has already checked the disposable MySQL schema, Redis and loopback fence.
+        assertEquals("github-hosted", System.getenv("RUNNER_ENVIRONMENT"));
+        String identity = "/api/publisher/identity";
+        String status = publisher + "status";
+        assertTrue(original.equals(get(status, other)));
+        assertRegistration(identity, owner, false);
+        assertRegistration(identity, other, false);
+
+        // Follow the existing synthetic registration fixture without an assignable region or sequence.
+        // Only format and explicit consent are tested. No external identity verification or approval.
+        String stem = "0".repeat(6) + java.time.LocalDate.of(2000, 2, 29)
+                .format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE) + "0".repeat(3);
+        String document = "0123456789X".chars().mapToObj(c -> stem + (char) c)
+                .filter(com.chengyinhub.common.utils.IdCardUtils::isValid).findFirst().orElseThrow();
+        var registration = JSON.createObjectNode().put("realName", "测试主理人").put("idCard", document)
+                .put("source", "topic_publish").put("consent", false);
+        // This older controller returns AjaxResult.error (business 500) for a missing consent.
+        JsonNode denied = request(HttpMethod.POST, identity, owner, MediaType.APPLICATION_JSON,
+                JSON.writeValueAsBytes(registration), 500);
+        assertTrue(denied.path("msg").asText().contains("勾选同意"));
+        assertRegistration(identity, owner, false);
+        assertTrue(original.equals(get(status, owner)));
+        JsonNode saved = post(identity, owner, registration.put("consent", true), 200);
+        assertTrue(saved.size() == 1 && saved.path("registered").isBoolean() && saved.path("registered").booleanValue());
+        assertRegistration(identity, owner, true);
+        assertRegistration(identity, other, false);
+
+        // consent_time is DATETIME(0). The status query rejects even a fractional second in the future.
+        JsonNode registered = get(status, owner);
+        for (int retry = 0; retry < 6 && !registered.path("identityRegistered").asBoolean(); retry++) {
+            Thread.sleep(150);
+            registered = get(status, owner);
+        }
+        assertTrue(registered.path("identityRegistered").asBoolean());
+        assertEquals("NONE", registered.path("status").asText());
+        assertEquals(0, registered.path("grantId").asLong(-1));
+        assertTrue(original.equals(get(status, other)));
+
+        var application = JSON.createObjectNode().put("requestId", UUID.randomUUID().toString())
+                .put("expectedGrantId", 0).put("accepted", false);
+        post(publisher + "apply", owner, application, 400);
+        assertTrue(registered.equals(get(status, owner)));
+        application.put("accepted", true);
+        JsonNode pending = post(publisher + "apply", owner, application, 200);
+        long grantId = pending.path("grantId").asLong();
+        assertTrue(grantId > 0 && pending.path("identityRegistered").asBoolean());
+        assertEquals("PENDING", pending.path("status").asText());
+        assertTrue(pending.path("appliedAt").asLong() > 0 && !pending.hasNonNull("expiresAt"));
+        assertTrue(pending.equals(get(status, owner)));
+        assertTrue(pending.equals(post(publisher + "apply", owner, application, 200)));
+
+        var withdraw = Map.of("requestId", UUID.randomUUID(), "grantId", grantId, "expectedStatus", "PENDING");
+        post(publisher + "withdraw", other, withdraw, 404);
+        assertTrue(original.equals(get(status, other)));
+        assertTrue(pending.equals(get(status, owner)));
+        JsonNode withdrawn = post(publisher + "withdraw", owner, withdraw, 200);
+        assertEquals("WITHDRAWN", withdrawn.path("status").asText());
+        assertEquals(grantId, withdrawn.path("grantId").asLong());
+        assertTrue(withdrawn.path("identityRegistered").asBoolean() && !withdrawn.hasNonNull("expiresAt"));
+        assertTrue(withdrawn.equals(get(status, owner)));
+        assertTrue(withdrawn.equals(post(publisher + "withdraw", owner, withdraw, 200)));
+        // A delayed replay of the accepted application must not create another pending application.
+        assertTrue(withdrawn.equals(post(publisher + "apply", owner, application, 200)));
+        assertTrue(withdrawn.equals(get(status, owner)));
+        assertTrue(original.equals(get(status, other)));
+    }
+
+    private void assertRegistration(String identity, String member, boolean expected) throws IOException {
+        JsonNode result = request(HttpMethod.POST, identity + "/status", member, null, null, 200).path("data");
+        assertTrue(result.size() == 1 && result.path("registered").isBoolean());
+        assertEquals(expected, result.path("registered").booleanValue());
     }
 
     @Autowired private org.springframework.context.ApplicationContext projectionContext;

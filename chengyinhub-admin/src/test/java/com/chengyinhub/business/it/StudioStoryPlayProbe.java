@@ -3,6 +3,7 @@ package com.chengyinhub.business.it;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -55,6 +56,127 @@ final class StudioStoryPlayProbe {
         completed += play("wintergarden", true) + play("wintergarden", false);
         assertEquals(80, completed);
         assertEquals(5, rooms.size());
+
+        TimeUnit.SECONDS.sleep(61);
+        playKitBook();
+        assertEquals(6, rooms.size());
+    }
+
+    private void playKitBook() throws IOException, InterruptedException {
+        JsonNode vectors;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio-kit-vectors.json")) {
+            assertNotNull(stream);
+            vectors = JSON.readTree(stream);
+        }
+        assertTrue(vectors.isArray());
+        assertEquals(42, vectors.size());
+        var document = JSON.createObjectNode().put("format", "chein.studio/1");
+        var scenes = document.putObject("story").put("title", "美术馆互动核对册")
+                .put("style", "cyber").putArray("scenes");
+        Set<String> kinds = new HashSet<>();
+        for (var v : vectors) {
+            String kind = v.path("kind").asText();
+            assertTrue(kinds.add(kind), "duplicate kit vector");
+            int n = kinds.size();
+            scenes.addObject().put("id", UUID.randomUUID().toString()).put("game", "kit").put("route", "both")
+                    .put("items", kind).put("prompt", "核对第" + n + "件展品").put("payoff", "已核对第" + n + "件展品")
+                    .put("hint", "").put("clueA", v.get("a").textValue()).put("clueB", v.get("b").textValue());
+        }
+        String start = CHANNEL + "start?teamId=" + team + "&requestId=" + UUID.randomUUID();
+        var opened = http.request(HttpMethod.POST, start, captain, DOCUMENT, JSON.writeValueAsBytes(document), 200).path("data");
+        UUID room = UUID.fromString(opened.path("roomId").asText());
+        assertTrue(rooms.add(room));
+        Pair pair = readBoth(room, 0);
+        assertTrue(opened.equals(pair.leader()));
+        for (int i = 0; i < vectors.size(); i++) {
+            // Each half uses 43/60 GETs and at most 33/45 answers per member, including replays.
+            if (i == 21) {
+                TimeUnit.SECONDS.sleep(61);
+                Pair resumed = readBoth(room, i);
+                assertTrue(pair.equals(resumed), "kit changed while idle");
+                pair = resumed;
+            }
+            boolean lead = i % 2 == 0;
+            JsonNode actor = pair.actor(lead), issued = actor.path("kit"), scene = scenes.get(i);
+            String kind = scene.path("items").asText();
+            assertEquals(i + 1, actor.path("scene").asInt(-1), kind);
+            assertEquals("kit", actor.path("game").asText(), kind);
+            assertTrue(scene.path("prompt").equals(actor.path("prompt")), kind);
+            assertTrue(scene.path("prompt").equals(issued.path("prompt")), kind);
+            assertEquals(kind, issued.path("kind").asText());
+            assertTrue(challenges.add(UUID.fromString(issued.path("challengeId").asText())), kind);
+            assertEquals(5, issued.size(), kind);
+            KitAttempts attempts = attempts(vectors.get(i), issued);
+            pair = advance(pair, lead, kit(issued, attempts.wrong()), false, 422);
+            pair = advance(pair, lead, kit(pair.actor(lead).path("kit"), attempts.correct()), true, 200);
+            String extra = attempts.extra();
+            String expected = scene.path("payoff").asText() + (extra.isEmpty() ? "" : "\n" + extra);
+            assertTrue(expected.equals(pair.leader().path("feedback").asText()), kind);
+            assertEquals(i + 1 == vectors.size(), pair.leader().path("finished").asBoolean(), kind);
+        }
+        assertEquals(42, pair.leader().path("revision").asInt(-1));
+        assertEquals(0, pair.leader().path("scene").asInt(-1));
+        assertFalse(pair.leader().hasNonNull("kit"));
+    }
+
+    private record KitAttempts(List<String> wrong, List<String> correct, String extra) {}
+
+    // Translate the independent contract vectors to the actual issued cards. Never submit
+    // simulated GPS, camera, microphone, motion or measured reaction-time observations.
+    private static KitAttempts attempts(JsonNode v, JsonNode issued) throws InterruptedException {
+        String kind = issued.path("kind").asText();
+        List<String> deck = board(issued.path("cards")), reference = board(v.path("cards"));
+        assertTrue(issued.path("number").isIntegralNumber(), kind);
+        int n = issued.path("number").asInt();
+        if (Set.of("coinFlip", "diceRoll", "random").contains(kind)) {
+            assertTrue(reference.equals(deck) && n >= 0 && n < deck.size(), kind);
+            return new KitAttempts(List.of(String.valueOf((n + 1) % deck.size())),
+                    List.of(String.valueOf(n)), deck.get(n));
+        }
+        assertEquals(v.get("number").asInt(), n, kind);
+        if ("dailySign".equals(kind)) {
+            assertEquals(1, deck.size());
+            LocalDate day = LocalDate.parse(deck.getFirst());
+            return new KitAttempts(List.of("day", day.minusDays(1).toString()), List.of("day", day.toString()), "");
+        }
+        var wrong = board(v.path("fail"));
+        var correct = board(v.path("pass"));
+        if (Set.of("sort", "silentOrder", "match", "hangman").contains(kind)) {
+            assertTrue(deck.size() == reference.size() && deck.containsAll(reference), kind);
+            if ("match".equals(kind)) {
+                int half = deck.size() / 2;
+                assertTrue(reference.subList(0, half).equals(deck.subList(0, half)), kind);
+            }
+            if (!"hangman".equals(kind)) {
+                return new KitAttempts(remap(wrong, reference, deck), remap(correct, reference, deck), "");
+            }
+        } else {
+            assertTrue(reference.equals(deck), kind);
+        }
+        return switch (kind) {
+            case "steps", "walk", "photoCheck", "scan", "compass" -> {
+                assertEquals(2, deck.size());
+                int choice = index(deck, v.get("b").asText().split("\\|", 2)[1]);
+                yield new KitAttempts(List.of("archive", String.valueOf(1 - choice)),
+                        List.of("archive", String.valueOf(choice)), "");
+            }
+            case "reaction", "countdown", "stopwatch" ->
+                    new KitAttempts(List.of("accessible", "3"), List.of("accessible", "4"), "");
+            case "ballShake" -> new KitAttempts(List.of("tap", String.valueOf(n - 1)), List.of("tap", String.valueOf(n)), "");
+            case "quietHold", "slowTask" -> {
+                String mode = "quietHold".equals(kind) ? "hold" : "seconds";
+                long start = System.nanoTime();
+                TimeUnit.SECONDS.sleep(n);
+                long elapsed = TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start);
+                assertTrue(elapsed >= n);
+                yield new KitAttempts(List.of(mode, String.valueOf(n - 1)), List.of(mode, String.valueOf(elapsed)), "");
+            }
+            default -> new KitAttempts(wrong, correct, v.get("extra").asText());
+        };
+    }
+
+    private static List<String> remap(List<String> values, List<String> reference, List<String> deck) {
+        return values.stream().map(value -> String.valueOf(index(deck, reference.get(Integer.parseInt(value))))).toList();
     }
 
     private int play(String fixture, boolean firstThenSecond) throws IOException {
