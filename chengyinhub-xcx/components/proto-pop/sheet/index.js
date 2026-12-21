@@ -72,9 +72,12 @@ Component({
       if (pressed) { cb(pressed); return; }
       const owner = queryOwner(this);
       if (!this.data.anchor || !owner) { cb(null); return; }
+      // 1221 Q77f(Skyline):起点节点未渲染时 boundingClientRect 永不回调,卡就一直不出、只剩遮罩 → 200ms 兜底从缺省起点开;WebView 照旧等
+      let d; const f = (r) => { if (!d) { d = 1; clearTimeout(t); cb(r || null); } };
+      const t = this.renderer === 'skyline' && setTimeout(f, 200);
       owner.createSelectorQuery().selectAll(this.data.anchor).boundingClientRect((list) => {
         const r = (list || []).find((x) => x && x.width > 0 && x.height > 0);
-        cb(r ? { left: r.left, top: r.top, width: r.width, height: r.height } : null);
+        f(r);
       }).exec();
     },
     _deckle(seq) {

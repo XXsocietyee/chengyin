@@ -4318,7 +4318,6 @@ Page({
     const inlineCheck = !readOnly && check.show && !check.blocked && check.present === 'inline'
       && !(checkNode && checkNode.done);
     let kitPlaced = false;
-    let autoNodeId = null;   // 读到的第一个内嵌玩法:不出「进入」,直接铺开(2026-09-24 对照原型)
     // 这一站玩法里发生过的内心声音(咔哒等)接在玩法后面;重铺整章也不能丢
     const pushVoices = (nodeId) => ((this._storyVoices || {})[String(nodeId)] || [])
       .forEach((v) => items.push({ kind: 'voice', who: v.who, color: v.color, text: v.text, mood: curMood, odd: curOdd }));
@@ -4348,7 +4347,6 @@ Page({
               pushVoices(kitNodeId);
             } else if (n && this._isStoryGame(n)) {
               const entry = Object.assign(storyGameEntry(n, curMood), { auto: true });
-              if (skyPresent(presentOf(n), this.data.sky) === 'inline') autoNodeId = n.nodeId;
               items.push(entry);
             }
             break;
