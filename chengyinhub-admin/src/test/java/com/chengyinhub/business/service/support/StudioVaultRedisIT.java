@@ -659,7 +659,20 @@ class StudioVaultRedisIT {
                 assertEquals(sent.signals(), leader.signals());
                 assertEquals(sent.signals(), teammate.signals());
                 assertEquals(leader, resumed.signal(captain, help));
-                assertEquals(completed, service.answer(second, fresh));
+                // Alternate connections after reconnect. Neither retries nor a conflicting payload can
+                // replace the final board, issue another receipt or extend its lease.
+                String sealed = raw.opsForValue().get(key);
+                assertNotNull(sealed);
+                long deadline = raw.getExpire(key, TimeUnit.MILLISECONDS);
+                for (int replay = 0; replay < 100; replay++) {
+                    var reader = (replay & 1) == 0 ? service : resumed;
+                    assertEquals(completed, reader.answer(second, fresh));
+                }
+                var changed = new Answer(teamId, room, 1, fresh.requestId(), "红三");
+                assertEquals(409, assertThrows(ServiceException.class, () -> service.answer(second, changed)).getCode());
+                assertTrue(sealed.equals(raw.opsForValue().get(key)));
+                long left = raw.getExpire(key, TimeUnit.MILLISECONDS);
+                assertTrue(left > 0 && left <= deadline);
                 assertEquals(leader, resumed.start(captain, teamId, start, document));
                 assertDeadlineAndExpire(key);
                 assertEquals(404, assertThrows(ServiceException.class, () -> resumed.state(first, teamId)).getCode());

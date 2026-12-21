@@ -186,6 +186,7 @@ final class StudioPublishingHttpProbe {
             // The approved story is still archive-only. It cannot direct a team outdoors.
             http.request(HttpMethod.POST, API + "sites/search", owner, MediaType.APPLICATION_JSON, search, 422);
         }
+        new StudioTrialHttpProbe(http, owner, other, reviewer).exercise(submission, digest, text);
     }
 
     private void listForInvitations(String digest) throws IOException {
