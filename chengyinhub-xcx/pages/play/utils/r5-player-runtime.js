@@ -1,6 +1,7 @@
 const { checkReceiptView } = require('./playkit-view.js');
 const kitAim = require('./kit-aim.js');
 const { verdictCta } = require('./game-shell.js');
+const NO_PHOTO_PASS = '这一站没拍照，照样算过，故事接着走。';
 
 const CHECK_ACTIONS = { roll: 'ROLL_CHECK', reroll: 'REROLL_CHECK', settle: 'SUBMIT_CHECK' };
 function isR5(view) { return !!view && !!view.config && view.config.outcomeRulesVersion === 1; }
@@ -52,6 +53,12 @@ function methods() {
       const remember = typeof this._castRemember === 'function' ? this._castRemember(view && view.trustChanged) : '';
       return { remember: remember || '', cta: verdictCta(!!this.data.chapterFull) };
     },
+    /** 真机 z42 Q91c:拍照站点了「不拍照，继续」过关时,作者的通过回复多半在说那张照片(「瞄了一眼你的照片」);
+     *  这一站没拍(textConfirmed 且没有照片地址)就换成不提照片的一句。站点没有单独的「不拍照」回复可用,用中性兜底。WebView / Skyline 同。 */
+    _noPhotoReply(text, outcome) {
+      const k = typeof this._kit === 'function' ? this._kit() : null;
+      return outcome === 'PASS' && k && k.type === 'photocheck' && k.textConfirmed === true && !k.lastUrl ? NO_PHOTO_PASS : text;
+    },
     _applyR5OutcomeView(view) {
       const reply = outcomeReply(view), prev = this.data.r5OutcomeReply;
       // 单一结果位按回执 ID 替换，轮询与重进不追加消息或重播弹窗。
@@ -63,7 +70,7 @@ function methods() {
       this._r5OutcomeSeeded = true;
       if (fresh) {
         this._r5VerdictShownId = reply.id;
-        this.setData({ r5Verdict: Object.assign({ show: true, kind: reply.outcome === 'PASS' ? 'win' : 'fail', text: reply.reply, images: reply.images }, this._r5VerdictVoice(view)) });
+        this.setData({ r5Verdict: Object.assign({ show: true, kind: reply.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(reply.reply, reply.outcome), images: reply.images }, this._r5VerdictVoice(view)) });
       }
       if (this._r5CheckView && this.data.journeyCheck.r5) {
         const receipt = checkView(this._r5CheckView, view).receipt;
@@ -165,7 +172,7 @@ function methods() {
       const id = fb ? key + ':' + view.version : '';
       if (!(key in seen) || !fb || seen[key] === id) { seen[key] = id; return; }
       seen[key] = id;
-      this.setData({ r5Verdict: Object.assign({ show: true, kind: fb.outcome === 'PASS' ? 'win' : 'fail', text: fb.reply || '', images: (fb.images || []).slice(0, 3) }, this._r5VerdictVoice(view)) });
+      this.setData({ r5Verdict: Object.assign({ show: true, kind: fb.outcome === 'PASS' ? 'win' : 'fail', text: this._noPhotoReply(fb.reply || '', fb.outcome), images: (fb.images || []).slice(0, 3) }, this._r5VerdictVoice(view)) });
     },
     _r5CheckAction(action) {
       const kit = this.data.journeyCheck;
