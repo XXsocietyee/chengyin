@@ -777,7 +777,7 @@ def cli():
                                 source = (source_dir / (n + '.java')).read_text()
                                 known_cases = reviewed_case_identities(n)
                                 source_lines = {name + '.java': len((source_dir / (name + '.java')).read_text().splitlines())
-                                                for name in (*EXPECTED, COMBINATION_SUITE, 'CombinedCoreHttpWorkload', 'CombinedControlledProviders', 'StudioCmsProjectionProbe', 'StudioStoryPlayProbe')}
+                                                for name in (*EXPECTED, COMBINATION_SUITE, STUDIO_SUITE, 'CombinedCoreHttpWorkload', 'CombinedControlledProviders', 'StudioCmsProjectionProbe', 'StudioStoryPlayProbe')}
                                 cases = failed.findall('testcase')
                                 failure.update(testcaseCount=len(cases), uniqueMethodCount=len({case.get('name') for case in cases}),
                                                failureNodeCount=sum(len(case.findall('failure')) for case in cases),

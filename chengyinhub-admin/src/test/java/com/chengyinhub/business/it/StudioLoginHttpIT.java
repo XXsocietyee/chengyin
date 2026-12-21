@@ -77,7 +77,8 @@ class StudioLoginHttpIT {
         request(HttpMethod.POST, PREVIEW, null, DOCUMENT, document, 401);
         request(HttpMethod.POST, VAULT + "open", null, null, null, 401);
 
-        JsonNode first = login("10000000001");
+        // Same synthetic prefix as StudioPublisherMapperMySqlIT, delivered only to OfflineCarrier.
+        JsonNode first = login("13" + "0".repeat(8) + "1");
         JsonNode second = login("10000000002");
         assertTrue(first.path("data").path("id").asLong() != second.path("data").path("id").asLong());
         String owner = first.path("token").asText();
@@ -227,6 +228,39 @@ class StudioLoginHttpIT {
         var stale = new java.util.HashMap<String, Object>(next);
         stale.put("requestId", UUID.randomUUID());
         post(review + "revise", owner, stale, 409);
+
+        // A different manuscript and project: compare only the server's retained copies.
+        byte[] otherStory;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio-lowtide.json")) {
+            assertNotNull(stream);
+            otherStory = stream.readAllBytes();
+        }
+        UUID separate = UUID.randomUUID();
+        java.util.concurrent.TimeUnit.MILLISECONDS.sleep(3100);
+        JsonNode savedStory = request(HttpMethod.POST, VAULT + "save?vaultId=" + mine + "&projectId=" + separate
+                + "&expectedRevision=0&requestId=" + UUID.randomUUID(), owner, DOCUMENT, otherStory, 200).path("data");
+        assertEquals(separate.toString(), savedStory.path("projectId").asText());
+        assertEquals(1, savedStory.path("currentVersion").asInt());
+        var separateSubmission = post(review + "submit", owner, Map.of("vaultId", mine, "projectId", separate,
+                "version", 1, "requestId", UUID.randomUUID()), 200);
+        UUID reference = UUID.fromString(separateSubmission.path("submissionId").asText());
+        UUID candidate = UUID.fromString(updated.path("submissionId").asText());
+        assertFalse(reference.equals(candidate));
+        String compare = review + "compare?referenceId=" + reference + "&candidateId=";
+        request(HttpMethod.GET, compare + candidate, other, null, null, 404);
+        var same = get(compare + candidate, owner);
+        assertEquals(7, same.size());
+        assertEquals(reference.toString(), same.path("referenceId").asText());
+        assertEquals(candidate.toString(), same.path("candidateId").asText());
+        assertEquals(24, same.path("referenceScenes").asInt());
+        assertEquals(24, same.path("candidateScenes").asInt());
+        assertTrue(same.path("sameLayout").asBoolean());
+        assertFalse(same.path("sameDocument").asBoolean(true));
+        assertTrue(same.path("changedScenes").isArray() && same.path("changedScenes").isEmpty());
+        var changed = get(compare + submission, owner);
+        assertEquals(14, changed.path("candidateScenes").asInt());
+        assertFalse(changed.path("sameLayout").asBoolean(true));
+        assertTrue(changed.path("changedScenes").isArray() && changed.path("changedScenes").size() >= 10);
     }
 
     private void registerAndWithdrawOwnPublisherApplication(String publisher, String owner, String other,
@@ -239,13 +273,7 @@ class StudioLoginHttpIT {
         assertRegistration(identity, owner, false);
         assertRegistration(identity, other, false);
 
-        // Follow the existing synthetic registration fixture without an assignable region or sequence.
-        // Only format and explicit consent are tested. No external identity verification or approval.
-        String stem = "0".repeat(6) + java.time.LocalDate.of(2000, 2, 29)
-                .format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE) + "0".repeat(3);
-        String document = "0123456789X".chars().mapToObj(c -> stem + (char) c)
-                .filter(com.chengyinhub.common.utils.IdCardUtils::isValid).findFirst().orElseThrow();
-        var registration = JSON.createObjectNode().put("realName", "测试主理人").put("idCard", document)
+        var registration = JSON.createObjectNode().put("realName", "测试主理人").put("idCard", syntheticDocument(29))
                 .put("source", "topic_publish").put("consent", false);
         // This older controller returns AjaxResult.error (business 500) for a missing consent.
         JsonNode denied = request(HttpMethod.POST, identity, owner, MediaType.APPLICATION_JSON,
@@ -258,13 +286,7 @@ class StudioLoginHttpIT {
         assertRegistration(identity, owner, true);
         assertRegistration(identity, other, false);
 
-        // consent_time is DATETIME(0). The status query rejects even a fractional second in the future.
-        JsonNode registered = get(status, owner);
-        for (int retry = 0; retry < 6 && !registered.path("identityRegistered").asBoolean(); retry++) {
-            Thread.sleep(150);
-            registered = get(status, owner);
-        }
-        assertTrue(registered.path("identityRegistered").asBoolean());
+        var registered = registeredStatus(status, owner);
         assertEquals("NONE", registered.path("status").asText());
         assertEquals(0, registered.path("grantId").asLong(-1));
         assertTrue(original.equals(get(status, other)));
@@ -296,6 +318,33 @@ class StudioLoginHttpIT {
         assertTrue(withdrawn.equals(post(publisher + "apply", owner, application, 200)));
         assertTrue(withdrawn.equals(get(status, owner)));
         assertTrue(original.equals(get(status, other)));
+
+        // An offline SMS login alone need not meet the stricter publisher phone rule.
+        post(identity, other, registration.put("idCard", syntheticDocument(28)), 200);
+        assertRegistration(identity, other, true);
+        var ineligible = registeredStatus(status, other);
+        post(publisher + "apply", other, application.put("requestId", UUID.randomUUID().toString()), 403);
+        assertTrue(ineligible.equals(get(status, other)));
+    }
+
+    private JsonNode registeredStatus(String status, String member) throws Exception {
+        // consent_time is DATETIME(0). The status query rejects even a fractional second in the future.
+        JsonNode registered = get(status, member);
+        for (int retry = 0; retry < 6 && !registered.path("identityRegistered").asBoolean(); retry++) {
+            Thread.sleep(150);
+            registered = get(status, member);
+        }
+        assertTrue(registered.path("identityRegistered").asBoolean());
+        return registered;
+    }
+
+    private static String syntheticDocument(int day) {
+        // Follow the existing synthetic registration fixture without an assignable region or sequence.
+        // Only format and explicit consent are tested. No external identity verification or approval.
+        String stem = "0".repeat(6) + java.time.LocalDate.of(2000, 2, day)
+                .format(java.time.format.DateTimeFormatter.BASIC_ISO_DATE) + "0".repeat(3);
+        return "0123456789X".chars().mapToObj(c -> stem + (char) c)
+                .filter(com.chengyinhub.common.utils.IdCardUtils::isValid).findFirst().orElseThrow();
     }
 
     private void assertRegistration(String identity, String member, boolean expected) throws IOException {
