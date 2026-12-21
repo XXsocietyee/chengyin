@@ -34,7 +34,7 @@
        台面不再盖判定屏、不再画顶上那行限时条(self-result,计时与到点判负仍归台面)。 -->
   <view class="ti{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{_motionReset ? 'pk--reset' : ''}}">
     <view class="ti__k pe pe--blur">输入挑战</view>
-    <block wx:else>
+    <block>
     <view class="ti__t pe pe--blur" wx:if="{{title}}">{{title}}</view>
     <view class="ti__attempt" wx:if="{{attemptLabel}}">{{attemptLabel}}</view>
 
