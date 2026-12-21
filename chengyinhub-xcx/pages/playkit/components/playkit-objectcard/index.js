@@ -217,8 +217,6 @@ Component({
       const acts = [['从相册选', 'onAlbum']];
       if (this.data.allowSkip || this.data.skipOffer) acts.push(['不拍照，继续', 'onSkip']);
       this._moreActs = acts;
-      /* 真机 z37 Q77d:Skyline 上组件里的底部菜单压不过整屏取景层,点了「⋯」什么都看不见;Skyline 改用官方原生 wx.showActionSheet(永远在最上层),WebView 照旧 */
-      if (this.renderer === 'skyline' && wx.showActionSheet) { wx.showActionSheet({ itemList: acts.map((a) => a[0]), success: (r) => acts[r.tapIndex] && this[acts[r.tapIndex][1]]() }); return; }
       this.setData({ moreShow: true, moreItems: acts.map((a) => a[0]) });
     },
     /** 「不拍照，继续」:不拍、不上传;页面把 photocheck 的 skip 映射成 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端照常完成这一站 */

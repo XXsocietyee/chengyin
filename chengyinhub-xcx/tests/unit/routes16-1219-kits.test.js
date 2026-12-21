@@ -723,18 +723,3 @@ test('Q77d 拍照审核:同一规则 —— 第一张黑照拦,第二张进预�
   } finally { global.wx = prevWx; }
 });
 
-test('Q77d「⋯」:Skyline 走官方原生 wx.showActionSheet(压不过整屏取景的组件菜单不再用),WebView 仍是组件菜单', () => {
-  const sheets = [];
-  const prevWx = global.wx; global.wx = { showActionSheet: (o) => { sheets.push(o.itemList); o.success({ tapIndex: 0 }); } };
-  try {
-    const def = load(KIT + 'playkit-objectcard/index.js');
-    const sky = inst(def, { allowSkip: true, skipOffer: false }); sky.renderer = 'skyline';
-    let album = 0; sky.onAlbum = () => { album += 1; };
-    sky.onMore();
-    assert.deepEqual(sheets, [['从相册选', '不拍照，继续']]); assert.equal(album, 1, '选第一项 = 从相册选');
-    assert.notEqual(sky.data.moreShow, true);
-    const web = inst(def, { allowSkip: false, skipOffer: false }); web.renderer = 'webview';
-    web.onMore();
-    assert.equal(web.data.moreShow, true); assert.deepEqual(web.data.moreItems, ['从相册选']); assert.equal(sheets.length, 1);
-  } finally { global.wx = prevWx; }
-});
