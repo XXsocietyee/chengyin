@@ -9,7 +9,11 @@ const CompressionPlugin = require('compression-webpack-plugin')
 
 const name = process.env.VUE_APP_TITLE || '城瘾小程序管理系统' // 网页标题
 
-const baseUrl = 'http://localhost:8080' // 后端接口
+const studioPort = process.env.NODE_ENV === 'development' && process.env.VUE_APP_STUDIO_TEST_PORT
+if (studioPort && (!['8099', '8132'].includes(studioPort) || process.env.VUE_APP_BASE_API !== '/dev-api')) {
+  throw new Error('工作室联调仅可使用已核实的 TEST 转发端口')
+}
+const baseUrl = studioPort ? 'http://127.0.0.1:' + studioPort : 'http://localhost:8080' // 后端接口
 
 const port = process.env.port || process.env.npm_config_port || 80 // 端口
 
@@ -30,7 +34,7 @@ module.exports = {
   transpileDependencies: ['quill'],
   // webpack-dev-server 相关配置
   devServer: {
-    host: '0.0.0.0',
+    host: studioPort ? '127.0.0.1' : '0.0.0.0',
     port: port,
     open: true,
     proxy: {

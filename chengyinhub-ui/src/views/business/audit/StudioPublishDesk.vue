@@ -1,0 +1,326 @@
+<template>
+  <section class="publish-desk">
+    <p v-if="!allowed">暂无审核权限</p>
+    <template v-else>
+      <el-select v-model="tab" :disabled="saving" @change="load()">
+        <el-option v-for="(m, i) in modes" :key="i" :label="m.label" :value="i" />
+      </el-select>
+      <el-button :disabled="saving" @click="load()">刷新列表</el-button>
+      <template v-if="!task">
+        <el-table v-loading="loading" :data="rows" :empty-text="loaded ? '暂无记录' : '请刷新列表'">
+          <el-table-column label="审核对象" min-width="260">
+            <template slot-scope="s">{{ caption(s.row) }}</template>
+          </el-table-column>
+          <el-table-column label="提交时间" min-width="180">
+            <template slot-scope="s">{{ timeOf(s.row) }}</template>
+          </el-table-column>
+          <el-table-column label="操作" width="100">
+            <template slot-scope="s">
+              <el-button type="text" :disabled="loading" @click="load(s.row)">查看详情</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <el-button :disabled="loading || !trail.length" @click="load(null, trail.slice(0, -1))">上一页</el-button>
+        <el-button :disabled="loading || next === null" @click="load(null, trail.concat(next))">下一页</el-button>
+      </template>
+      <article v-else>
+        <el-button type="text" :disabled="saving" @click="load(null, trail)">返回列表</el-button>
+        <h3>{{ mode.label }}　{{ caption(task.row) }}</h3>
+        <p>提交时间　{{ timeOf(task.row) }}</p>
+        <template v-if="mode.api.key === 'grantId'">
+          <p>实名登记　{{ task.row.registered ? '已登记' : '未登记' }}</p>
+          <p>到期时间　{{ task.row.expiresAt == null ? '未提供' : task.row.expiresAt }}</p>
+        </template>
+        <p v-if="task.digest">送审副本摘要　{{ task.digest }}</p>
+        <template v-if="mode.api.key === 'reviewId'">
+          <p>发布资格编号　{{ task.grantId }}</p>
+          <p>材料使用授权　{{ task.materialsAuthorized ? '已授权' : '未授权' }}</p>
+          <p>隐私授权　{{ task.privacyAuthorized ? '已授权' : '未授权' }}</p>
+        </template>
+        <template v-if="task.text">
+          <h4>送审原稿</h4>
+          <pre>{{ task.text }}</pre>
+        </template>
+        <template v-if="task.events">
+          <h4>审核记录</h4>
+          <pre>{{ task.events }}</pre>
+        </template>
+        <p v-if="pending && !canPass">实名登记或授权条件不足，不能通过。</p>
+        <p>请核对材料真实性，由独立审核员填写{{ pending ? '审核意见' : '撤销理由' }}。</p>
+        <el-input v-model="note" type="textarea" :rows="3" :disabled="!!intent || saving"
+                  autocomplete="off" :placeholder="limit === 200 ? '必填，限200字，不含链接或个人信息' : '必填，限1000字'" />
+        <div v-if="!intent" class="actions">
+          <template v-if="pending">
+            <el-button v-hasPermi="['business:audit:review']" type="primary" :disabled="!canPass" @click="prepare(mode.api.pass)">通过</el-button>
+            <el-button v-hasPermi="['business:audit:review']" type="danger" @click="prepare('REJECTED')">退回</el-button>
+          </template>
+          <el-button v-else v-hasPermi="['business:audit:review']" type="danger" @click="prepare('REVOKED')">撤销</el-button>
+        </div>
+        <div v-else class="actions">
+          <p>{{ attempted ? '提交结果未确认。可按原请求重试，或刷新列表核实。' : '请确认审核对象和意见。' }}</p>
+          <strong>{{ intent.label }}　{{ caption(task.row) }}</strong>
+          <pre>{{ intent.body.feedback || intent.body.reason }}</pre>
+          <el-button v-hasPermi="['business:audit:review']" type="danger" :loading="saving" @click="submit()">
+            {{ attempted ? '重试原请求' : '确认' + intent.label }}
+          </el-button>
+          <el-button v-if="!attempted" :disabled="saving" @click="intent = null">取消</el-button>
+        </div>
+      </article>
+    </template>
+  </section>
+</template>
+
+<script>
+import { studioRead, studioWrite, studioId } from '@/api/business/studioTest'
+
+const first = { key: 'id', pass: 'APPROVED', queue: 'submission-review/queue', detail: 'submission-review/detail', decide: 'submission-review/decide' }
+const author = { key: 'grantId', pass: 'ACTIVE', queue: 'publisher-review/queue', audit: 'publisher-review/audit', decide: 'publisher-review/decide', revoke: 'publisher-review/revoke' }
+const publish = { key: 'reviewId', pass: 'APPROVED', queue: 'public-review/queue', detail: 'public-review/detail', audit: 'public-review/audit', decide: 'public-review/decide', revoke: 'public-review/revoke' }
+const modes = Object.freeze([
+  { label: '作品首审 · 待审', api: first, status: 'PENDING' },
+  { label: '个人发布资格 · 待审', api: author, status: 'PENDING' },
+  { label: '个人发布资格 · 已通过', api: author, status: 'ACTIVE' },
+  { label: '版本公开复审 · 待审', api: publish, status: 'PENDING' },
+  { label: '版本公开复审 · 已通过', api: publish, status: 'APPROVED' }
+])
+const labels = {
+  title: '标题', name: '名称', description: '说明', summary: '简介', scenes: '场次', scene: '场次',
+  body: '正文', text: '文本', content: '内容', narrative: '叙述', options: '选项', choices: '选项',
+  hint: '提示', hints: '提示', prompt: '提示', answer: '答案', roles: '角色', role: '角色',
+  privateText: '角色私有稿', privateDraft: '角色私有稿', script: '稿件', dialogue: '对白',
+  version: '版本', actorType: '操作人类型', operation: '操作', resultStatus: '处理结果',
+  reason: '理由', createdAt: '操作时间', status: '状态', label: '名称', next: '下一步'
+}
+const terms = { ADMIN: '审核员', MEMBER: '作者', APPLY: '申请', DECIDE: '审核', REVOKE: '撤销',
+  WITHDRAW: '撤回', ACTIVE: '已生效', PENDING: '待审', APPROVED: '已通过', REJECTED: '已退回', REVOKED: '已撤销', WITHDRAWN: '已撤回' }
+function check(ok) { if (!ok) throw new Error('审核数据无效') }
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const uuid = v => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
+const digest = v => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v)
+const validTime = v => Number.isFinite(v) || (typeof v === 'string' && !!v.trim())
+const validId = v => typeof v === 'number' ? Number.isSafeInteger(v) && v > 0 :
+  typeof v === 'string' && /^[1-9]\d{0,18}$/.test(v) && (v.length < 19 || v <= '9223372036854775807')
+const smaller = (a, b) => String(a).length !== String(b).length ? String(a).length < String(b).length : String(a) < String(b)
+function pageOf(mode, data, before) {
+  const api = mode.api
+  check(data && Array.isArray(data.items) && (before == null || validId(before)))
+  let last = before
+  const items = data.items.map(r => {
+    check(r && validId(r[api.key]) && (last == null || smaller(r[api.key], last)))
+    last = r[api.key]
+    const { id, submissionId, version, submittedAt, grantId, reviewId, status, appliedAt, expiresAt, registered } = r
+    if (api !== first) check(status === mode.status && validTime(appliedAt))
+    if (api === author) {
+      check(typeof registered === 'boolean' && (expiresAt == null || validTime(expiresAt)))
+      return Object.freeze({ grantId, status, appliedAt, expiresAt, registered })
+    }
+    check(uuid(submissionId) && Number.isSafeInteger(version) && version >= 0)
+    if (api === first) {
+      check(validTime(submittedAt))
+      return Object.freeze({ id, submissionId, version, submittedAt })
+    }
+    check(digest(r.digest))
+    return Object.freeze({ reviewId, submissionId, version, status, digest: r.digest, appliedAt })
+  })
+  if (api !== first) check(typeof data.hasMore === 'boolean')
+  const next = api === first ? data.nextBeforeId : (data.hasMore ? last : null)
+  if (next != null || data.hasMore === true) check(items.length && validId(next) && (before == null || smaller(next, before)))
+  return { items, next: next == null ? null : next }
+}
+function describe(value, key = '', pad = '') {
+  if (value == null) return '未提供'
+  if (typeof value === 'boolean') return value ? '是' : '否'
+  if (typeof value !== 'object') {
+    if (['operation', 'actorType', 'resultStatus', 'status'].includes(key) && Object.prototype.hasOwnProperty.call(terms, value)) return terms[value]
+    return value === '' ? '（空）' : String(value)
+  }
+  return Object.keys(value).map(k => {
+    const v = value[k]
+    const label = Array.isArray(value) ? (key === 'scenes' ? `第${Number(k) + 1}场` : `${Number(k) + 1}.`) :
+      (Object.prototype.hasOwnProperty.call(labels, k) ? labels[k] : k)
+    return pad + label + (v && typeof v === 'object' ? '\n' : '　') + describe(v, k, pad + '  ')
+  }).join('\n') || '（空）'
+}
+function manuscript(raw) {
+  check(typeof raw === 'string' && raw.trim())
+  if (!/^\s*[\[{]/.test(raw)) return raw
+  const doc = JSON.parse(raw)
+  check(doc && Object.keys(doc).length)
+  if (Object.prototype.hasOwnProperty.call(doc, 'scenes')) check(Array.isArray(doc.scenes) && doc.scenes.length)
+  return describe(doc)
+}
+function taskOf(api, row, d, events) {
+  const t = { row }
+  if (api.audit) {
+    check(Array.isArray(events) && (api !== author || events.length))
+    check(events.every(e => e && typeof e === 'object' && !Array.isArray(e) && Object.keys(e).length))
+    t.events = events.length ? describe(events) : ''
+  }
+  if (api !== author) {
+    check(d && d.submissionId === row.submissionId && d.version === row.version && digest(d.digest))
+    if (api === first) check(d.submittedAt === row.submittedAt)
+    else {
+      check(d.reviewId === row.reviewId && d.digest === row.digest && validId(d.grantId))
+      check(typeof d.materialsAuthorized === 'boolean' && typeof d.privacyAuthorized === 'boolean')
+      Object.assign(t, { grantId: d.grantId, materialsAuthorized: d.materialsAuthorized, privacyAuthorized: d.privacyAuthorized })
+    }
+    t.digest = d.digest
+    t.text = manuscript(d.document)
+  }
+  return Object.freeze(t)
+}
+function eligible(api, t) {
+  return api === first || (api === author ? t.row.registered === true : t.materialsAuthorized === true && t.privacyAuthorized === true)
+}
+function validNote(note, initial) {
+  const chars = Array.from(note)
+  if (!note || chars.length > (initial ? 1000 : 200)) return false
+  if (chars.some(c => {
+    const n = c.codePointAt(0)
+    return (n < 32 && !(initial && (n === 10 || n === 13))) || (n >= 127 && n <= 159)
+  })) return false
+  return initial || !/(1[3-9]\d{9}|\d{15,}|身份证号|私信|微信号|https?:|www\.|:\/\/)/i.test(note.normalize('NFKC').replace(/[\s\u200b-\u200d-]/g, ''))
+}
+function makeIntent(mode, task, status, note, requestId) {
+  const api = mode.api
+  const revoke = status === 'REVOKED'
+  check(uuid(requestId) && requestId[14] === '4' && /^[89ab]$/i.test(requestId[19]))
+  check(validNote(note, api === first))
+  check(mode.status === 'PENDING' ? [api.pass, 'REJECTED'].includes(status) : revoke && !!api.revoke)
+  check(status !== api.pass || eligible(api, task))
+  const row = task.row
+  const body = { requestId }
+  if (api === first) Object.assign(body, { submissionId: row.submissionId, digest: task.digest, feedback: note })
+  else {
+    body.reason = note
+    if (api === author) body.grantId = row.grantId
+    else Object.assign(body, { reviewId: row.reviewId, grantId: task.grantId, digest: task.digest })
+  }
+  if (!revoke) body.status = status
+  return Object.freeze({ mode, task, status, body: Object.freeze(body), path: revoke ? api.revoke : api.decide,
+    label: revoke ? '撤销' : status === 'REJECTED' ? '退回' : '通过' })
+}
+function receiptMatches(intent, result) {
+  const b = intent.body
+  if (!result || result.status !== intent.status) return false
+  if (intent.mode.api === first) return result.submissionId === b.submissionId && result.digest === b.digest && result.feedback === b.feedback
+  const key = intent.mode.api.key
+  return result[key] === b[key] && result.reason === b.reason
+}
+
+export default {
+  name: 'StudioPublishDesk',
+  data() {
+    return { modes, tab: 0, rows: [], next: null, trail: [], task: null, note: '', intent: null,
+      loading: false, loaded: false, saving: false, attempted: false, seq: 0, closed: false }
+  },
+  computed: {
+    allowed() {
+      const p = 'business:audit:review'
+      if (this.$auth && typeof this.$auth.hasPermi === 'function') return this.$auth.hasPermi(p) === true
+      const permissions = this.$store && this.$store.getters && this.$store.getters.permissions
+      return Array.isArray(permissions) && permissions.includes(p)
+    },
+    mode() { return this.modes[this.tab] },
+    pending() { return this.mode.status === 'PENDING' },
+    canPass() { return !!this.task && eligible(this.mode.api, this.task) },
+    limit() { return this.mode.api === first ? 1000 : 200 }
+  },
+  watch: {
+    allowed(ok) { if (!ok) this.clear() }
+  },
+  beforeDestroy() { this.closed = true; this.clear() },
+  methods: {
+    caption(r) {
+      if (r.grantId != null) return `资格编号 ${r.grantId}　${r.registered ? '已实名登记' : '未实名登记'}`
+      return `${r.reviewId != null ? '复审编号 ' + r.reviewId + '　' : ''}作品 ${r.submissionId}　第${r.version}版`
+    },
+    timeOf(r) { return r.submittedAt == null ? r.appliedAt : r.submittedAt },
+    clear() {
+      this.seq++
+      Object.assign(this, { rows: [], next: null, trail: [], task: null, note: '', intent: null,
+        loading: false, loaded: false, saving: false, attempted: false })
+    },
+    live(seq) { return !this.closed && this.allowed && seq === this.seq },
+    async read(seq, row) {
+      const mode = this.mode
+      const api = mode.api
+      const before = this.trail[this.trail.length - 1]
+      const params = api === first ? {} : { status: mode.status }
+      if (before != null) { check(validId(before)); params.beforeId = before }
+      const get = async (path, query) => {
+        check(this.live(seq) && this.mode === mode)
+        const data = await studioRead(path, query)
+        check(this.live(seq) && this.mode === mode)
+        return data
+      }
+      const page = pageOf(mode, await get(api.queue, params), before)
+      if (!row) return page
+      check(page.items.some(r => same(r, row)))
+      const query = api === first ? { submissionId: row.submissionId } : { [api.key]: row[api.key] }
+      const d = api.detail ? await get(api.detail, query) : null
+      const events = api.audit ? await get(api.audit, query) : null
+      return taskOf(api, row, d, events)
+    },
+    async load(row = null, trail = []) {
+      if (this.closed || !this.allowed || this.saving || (row && !this.rows.includes(row))) return
+      const cursors = row ? this.trail : trail
+      this.clear()
+      this.trail = cursors.slice()
+      const seq = this.seq
+      this.loading = true
+      try {
+        const data = await this.read(seq, row)
+        if (!this.live(seq)) return
+        if (row) this.task = data
+        else { this.rows = data.items; this.next = data.next; this.loaded = true }
+      } catch (e) {
+        if (this.live(seq)) this.$message.error('无法核实审核数据，请刷新列表。')
+      } finally {
+        if (this.live(seq)) this.loading = false
+      }
+    },
+    prepare(status) {
+      if (!this.live(this.seq) || this.loading || this.saving || !this.task || this.intent) return
+      const note = this.note.trim()
+      if (!validNote(note, this.mode.api === first)) return this.$message.warning(`请填写有效审核意见，限${this.limit}字。`)
+      try {
+        this.intent = makeIntent(this.mode, this.task, status, note, studioId())
+      } catch (e) { this.$message.error('审核条件不足或请求编号生成失败。') }
+    },
+    async submit() {
+      const { intent, seq, task } = this
+      if (!this.live(seq) || this.saving || this.loading || !intent || !task || intent.task !== task || intent.mode !== this.mode) return
+      this.saving = true
+      let sent = false
+      try {
+        const fresh = await this.read(seq, task.row)
+        check(this.live(seq) && this.intent === intent && this.task === task && this.mode === intent.mode && same(fresh, task))
+        sent = true
+        this.attempted = true
+        const result = await studioWrite(intent.path, intent.body)
+        if (!this.live(seq)) return
+        check(receiptMatches(intent, result))
+        this.$message.success('审核结果已确认。')
+        this.saving = false
+        await this.load()
+      } catch (e) {
+        if (!this.live(seq)) return
+        if (!sent) {
+          this.clear()
+          this.$message.error('任务已变化或无法核实，请刷新列表后重新审核。')
+        } else this.$message.error('提交结果未确认，请核实或重试原请求。')
+      } finally {
+        if (this.live(seq)) this.saving = false
+      }
+    }
+  }
+}
+</script>
+
+<style scoped>
+.publish-desk { overflow-wrap: anywhere; }
+.publish-desk .el-select { width: 240px; }
+.publish-desk .el-table, .actions { margin: 14px 0; }
+.publish-desk pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.8; padding: 12px; background: #f5f7fa; }
+</style>

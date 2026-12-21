@@ -5,9 +5,22 @@
       title="统一审核台"
       description="所有内容审核与举报处置共用这一条证据链。业务详情只展示结果，审核决定只在这里写入。"
     >
+      <el-button v-if="studioEnabled" v-hasPermi="['business:audit:list']" @click="studioOpen = true">工作室 TEST</el-button>
       <el-button type="primary" icon="el-icon-upload2" @click="openCommercialSubmit" v-hasPermi="['business:audit:submit']">提交商业审核</el-button>
       <el-button icon="el-icon-refresh" @click="getList">刷新队列</el-button>
     </cy-page-header>
+
+    <el-dialog v-if="studioEnabled && studioOpen" :visible.sync="studioOpen" title="工作室 TEST 功能验证 · 待 UI 设计"
+               width="90%" append-to-body :close-on-click-modal="false">
+      <el-radio-group v-model="studioTab" size="small" aria-label="工作室审核任务">
+        <el-radio-button label="publish">作品与发布权</el-radio-button>
+        <el-radio-button label="safety">场地与队伍安全</el-radio-button>
+        <el-radio-button label="trial">盲测与独立评审</el-radio-button>
+      </el-radio-group>
+      <studio-publish-desk v-if="studioTab === 'publish'" />
+      <studio-safety-desk v-else-if="studioTab === 'safety'" />
+      <studio-trial-desk v-else />
+    </el-dialog>
 
     <section class="audit-overview" aria-label="本页审核概览">
       <button v-for="item in overview" :key="item.key" type="button" class="audit-overview__item" @click="filterByStatus(item.status)">
@@ -265,9 +278,15 @@ const TEAM_STATUS = { 0: '招募中', 1: '已满员', 2: '进行中', 3: '已结
 
 export default {
   name: 'BusinessAuditWorkbench',
-  components: { CyDataTable, CyEntityHeader, CyEntityLink, CyEvidencePanel, CyFilterBar, CyPageHeader, CyStatusTag, CyTimeline },
+  components: {
+    StudioPublishDesk: () => import('./StudioPublishDesk.vue'),
+    StudioSafetyDesk: () => import('./StudioSafetyDesk.vue'),
+    StudioTrialDesk: () => import('./StudioTrialDesk.vue'),
+    CyDataTable, CyEntityHeader, CyEntityLink, CyEvidencePanel, CyFilterBar, CyPageHeader, CyStatusTag, CyTimeline },
   data() {
     return {
+      studioOpen: false,
+      studioTab: 'publish',
       loading: false,
       loadError: '',
       listRequestSeq: 0,
@@ -332,6 +351,10 @@ export default {
     }
   },
   computed: {
+    studioEnabled() {
+      return process.env.NODE_ENV === 'development' && ['8099', '8132'].includes(process.env.VUE_APP_STUDIO_TEST_PORT)
+        && process.env.VUE_APP_BASE_API === '/dev-api' && location.hostname === '127.0.0.1'
+    },
     guardReview() { return this.reviewBizType === 'play_arrive_guard' },
     recoverableReview() { return this.supportsProblems || this.guardReview },
     supportsProblems() {
@@ -404,10 +427,12 @@ export default {
   watch: {
     reviewForm: { deep: true, handler() { if (this.reviewOpen && !this.reviewFrozen) this.saveReviewDraft() } },
     auditReviewer() {
+      this.studioOpen = false
       this.reviewOpen = false; this.reviewForm = { problems: [] }; this.reviewRow = null
       this.reviewCommand = null; this.reviewFrozen = false; this.reviewBusy = false; this.reviewError = ''; this.reviewOwner = ''; this.reviewConfirmed = false; this.reviewWasUnknown = false
     }
   },
+  deactivated() { this.studioOpen = false },
   beforeDestroy() { this.reviewOwner = '' },
   created() {
     if (this.$route.query.bizType) {
