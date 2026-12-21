@@ -100,8 +100,8 @@ test('Q84b 问照片单独同意时藏起拍照组件,同意或拒绝后都露�
   const fsx = require('node:fs'), K = path.join(root, 'pages/playkit/components/');
   const disp = fsx.readFileSync(K + 'playkit/index.wxml', 'utf8');
   assert.equal((disp.match(/<cy-playkit-(?:objectcard|photocheck) wx:elif="\{\{[^}]*\}\}" class="pk-photo"/g) || []).length, 3, '三处拍照宿主都挂 pk-photo');
-  assert.match(fsx.readFileSync(K + 'playkit-objectcard/index.wxml', 'utf8'), /<view style="\{\{veiled \? 'display:none' : ''\}\}" class="oc /);
-  assert.match(fsx.readFileSync(K + 'playkit-photocheck/index.wxml', 'utf8'), /<cy-play-stage[^>]*style="\{\{veiled \? 'display:none;' : ''\}\}/);
+  assert.match(fsx.readFileSync(K + 'playkit-objectcard/index.wxml', 'utf8'), /<view style="\{\{veiled \|\| moreShow \? 'display:none' : ''\}\}" class="oc /);
+  assert.match(fsx.readFileSync(K + 'playkit-photocheck/index.wxml', 'utf8'), /<cy-play-stage[^>]*style="\{\{veiled \|\| moreShow \? 'display:none;' : ''\}\}/);
   const kits = [{ v: [], veil(on) { this.v.push(on); } }, { v: [], veil(on) { this.v.push(on); } }];
   const sels = [];
   const p = page(); p.selectAllComponents = (sel) => { sels.push(sel); return sel.startsWith('#playKit') ? [kits[0]] : [kits[1]]; };
@@ -122,4 +122,28 @@ test('Q84b 问照片单独同意时藏起拍照组件,同意或拒绝后都露�
   fail(new Error('已拒绝，仅停止此功能'));
   await assert.rejects(no, /已拒绝/);
   assert.deepEqual(kits.map((k) => k.v.slice(-1)[0]), [false, false], '拒绝后也露出');
+});
+
+
+// 真机 z41(bz7s):⋯ 菜单在同一块拍照层下面打开(页面变暗、看不到菜单)—— 菜单开着时同样藏起拍照层(同问照片同意时的 veil),关了就露出;camera 挂载条件不动(carol-freeze-keys / skyline-camera-lazy 契约)
+test('z41 ⋯ 菜单开着:识物卡 / 拍照审核的拍照层藏起;取消后回来(真模板表达式)', () => {
+  const fsx = require('node:fs'), K = path.join(root, 'pages/playkit/components/');
+  const evalIn = (expr, data) => new Function(...Object.keys(data), 'return (' + expr + ')')(...Object.values(data));
+  for (const [kit, camData] of [['objectcard', { phase: 'cam', camOn: true, camReady: true, _sky: true, camGo: true }], ['photocheck', { liveCam: true, passed: false }]]) {
+    const wxml = fsx.readFileSync(K + 'playkit-' + kit + '/index.wxml', 'utf8');
+    const styles = [...wxml.matchAll(/style="\{\{(veiled \|\| moreShow \? 'display:none;?' : '')\}\}/g)].map((m) => m[1]);
+    assert.equal(styles.length, 2, kit + ':两层都挂');
+    assert.ok(wxml.indexOf('<cy-option-sheet') > wxml.lastIndexOf('</view>') - 200 || /^<cy-option-sheet/m.test(wxml), kit + ':菜单是顶层兄弟,不在被藏的层里');
+    const def = (() => { let d; const pc = global.Component, pb = global.Behavior; global.Behavior = (b) => b; global.Component = (x) => { d = x; };
+      const f = K + 'playkit-' + kit + '/index.js'; delete require.cache[require.resolve(f)]; try { require(f); } finally { global.Component = pc; global.Behavior = pb; } return d; })();
+    const c = Object.assign({ data: Object.assign({}, def.data, { allowSkip: true, skipOffer: false, veiled: false }, camData) }, def.methods);
+    c.setData = function (p) { Object.assign(this.data, p); };
+    const look = () => ({ layer: styles.map((e) => evalIn(e, c.data)) });
+    assert.deepEqual(look(), { layer: ['', ''] }, kit + ':平时拍照层在');
+    c.onMore();
+    assert.equal(c.data.moreShow, true);
+    assert.ok(look().layer.every((v) => /display:none/.test(v)), kit + ':菜单开着拍照层藏起');
+    c.onMoreCancel();
+    assert.deepEqual(look(), { layer: ['', ''] }, kit + ':取消后回来');
+  }
 });
