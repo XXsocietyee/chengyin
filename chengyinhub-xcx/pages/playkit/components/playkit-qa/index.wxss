@@ -415,3 +415,4 @@
 .k--sky .qa__grid-in { width: calc(var(--qa-cols, 3) * 160rpx + 88rpx); }
 .k--sky .lp__slots,.k--sky .lp__clear,.k--sky .lp__key.is-used{--ink:var(--gk-ink);--soft:var(--gk-tile);--sub:var(--gk-mute)} /* Q77h 字符池随纸卡 */
 .k--sky .lp__clear{align-self:center}
+.k--sky .qa__body{flex:1 0 auto}.k--sky .qa__q{flex-shrink:0} /* Q91c 判错后内容变高,Skyline 不按内容最小高把格 / 字行压扁叠在一起 */

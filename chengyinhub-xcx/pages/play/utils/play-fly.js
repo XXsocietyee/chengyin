@@ -265,10 +265,12 @@ function methods() {
     /** routes16 五轮(真机:ch2→ch3 先出地图 + 开始第三章卡、再出「第 2 章完成」;ch1→ch2 完成屏整个没出):
      *  换进新的一章时,先单独放上一章的「第 N 章完成」,点了再 then()(章间骑行 / 章节门)。章门被跳过(已看过 / 本章已开局)时也照放。
      *  每章只放一次,记进本局存档(ends),重进不重播、不卡在一屏没有提示的完成页上;本章已经有完成的站(老存档)不补放。返回 true = 已放,then 在点过之后调 */
+    /** 进页时已走完的站(Q91c:原来第一次换章才取,那时上一章刚走完也算进去 → 本局第一张「第 N 章完成」被当成老存档跳过);路线首次下发即记 */
+    _bootDone(nodes) { return this._doneAtOpen || (this._doneAtOpen = (nodes || []).filter((n) => n && n.done).map((n) => String(n.nodeId))); },
     _chapterEndFirst(then) {
       const ch = this.data.chapter || {}, key = String(ch.id), scope = this._runSessionScope(), ends = storyResume.read(scope).ends || [], seen = this._endsShown = this._endsShown || {};
       // z27 西安:进页那一刻就已走完的章(换机 / 清缓存 / z27 前的存档没有 ends)不补放完成屏,只放这次来走完的
-      const boot = this._doneAtOpen = this._doneAtOpen || (this.data.nodes || []).filter((n) => n && n.done).map((n) => String(n.nodeId));
+      const boot = this._bootDone(this.data.nodes);
       if (!ch.id || ch.opening || ch.ending || this.data.isPreview || this.data.isMock || seen[key] || ends.indexOf(key) >= 0) return false;
       const cards = (this.data.chapterCards || []).filter((c) => c && !c.opening), at = cards.findIndex((c) => String(c.id) === key);
       const prev = at > 0 ? (this.data.nodes || []).filter((n) => n && String(n.chapterId) === String(cards[at - 1].id)) : [];
