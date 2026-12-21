@@ -47,6 +47,7 @@ mvn -B clean test
 # ⚠️ 不在此清单里的三套 Explore*RealDbIT 连的是 chengyin_explore_it,
 #   由自托管的 ci/funds-mysql-it-gate.sh 负责;CoopServiceRealDbIT 已烂透,见其类注释。
 MYBATIS_ITS=(
+  OfficialEventLifecycleMySqlIT
   StudioReleaseMapperMySqlIT
   StudioPublisherMapperMySqlIT
   StudioDirectoryMySqlIT
