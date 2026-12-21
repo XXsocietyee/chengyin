@@ -135,6 +135,17 @@ final class StudioPublishingHttpProbe {
         assertTrue(digest.equals(approved.path("digest").asText()));
         assertFalse(approved.has("reviewerId") || approved.has("document"));
         checkDocument(get(API + "submissions/copy" + query(), owner), digest, text);
+
+        var landmarks = get(API + "sites/landmarks" + query(), owner);
+        assertEquals(2, landmarks.path("sites").size());
+        for (var site : landmarks.path("sites")) {
+            var search = JSON.writeValueAsBytes(Map.of("submissionId", submission, "projectId", project,
+                    "version", 1, "sceneId", site.path("sceneId").asText(), "city", "SH", "query", "钟楼"));
+            http.request(HttpMethod.POST, API + "sites/search", null, MediaType.APPLICATION_JSON, search, 401);
+            http.request(HttpMethod.POST, API + "sites/search", other, MediaType.APPLICATION_JSON, search, 404);
+            // The approved story is still archive-only. It cannot direct a team outdoors.
+            http.request(HttpMethod.POST, API + "sites/search", owner, MediaType.APPLICATION_JSON, search, 422);
+        }
     }
 
     private void listForInvitations(String digest) throws IOException {

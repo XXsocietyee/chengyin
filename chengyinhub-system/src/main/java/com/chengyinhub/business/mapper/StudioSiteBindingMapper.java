@@ -13,6 +13,11 @@ public interface StudioSiteBindingMapper {
     record Visit(Long placeId, String placeStamp, String opensAt, String closesAt, String closedDates,
                  int revision, String observation, String accessibleAlternative) {}
 
+    List<com.chengyinhub.business.domain.vo.CatalogPlaceVO> search(
+            @Param("city") String city,
+            @Param("query") String query,
+            @Param("afterId") Long afterId,
+            @Param("limit") int limit);
     Source landmarks(@Param("owner") long owner, @Param("submission") String submission);
     Visit visit(@Param("submission") String submission, @Param("scene") String scene,
                 @Param("digest") String digest, @Param("now") long now);

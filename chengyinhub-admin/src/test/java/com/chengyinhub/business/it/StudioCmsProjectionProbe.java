@@ -47,7 +47,7 @@ final class StudioCmsProjectionProbe {
                 assertNotNull(schema);
                 assertTrue(schema.matches("cy_e2e_w1_http_[0-9_]+"));
                 assertEquals(System.getenv("CHENGYIN_HTTP_E2E_DATABASE"), schema);
-                // Sole fixture: the component's approved input. Reviewer 0 is a non-account
+                // The component receives an approved input. Reviewer 0 is a non-account
                 // sentinel in this uncommitted row, never an authenticated reviewer identity.
                 assertEquals(1, db.update("""
                         insert into studio_submission
@@ -57,6 +57,20 @@ final class StudioCmsProjectionProbe {
                                 ?,current_timestamp(3),current_timestamp(3),0,current_timestamp(3))
                         """, id, owner, UUID.randomUUID().toString(), UUID.randomUUID().toString(),
                         document, digest, UUID.randomUUID().toString()));
+
+                var catalog = application.getBean(com.chengyinhub.business.mapper.StudioSiteBindingMapper.class);
+                // A local-to-this-transaction catalog row exercises MySQL name, tag and cursor semantics.
+                String name = "目录校验%_" + id;
+                assertEquals(1, db.update("""
+                        insert into roam_poi(name,type,status,city_code,address,lat,lng,radius_m,tags)
+                        values (?,1,1,'SH','仅作索引核对',31.2304,121.4737,80,'["roam:seed:v1:check"]')
+                        """, name));
+                var matches = catalog.search("SH", "%_" + id, null, 21);
+                assertEquals(1, matches.size());
+                assertEquals(name, matches.getFirst().getName());
+                var place = matches.getFirst().getPoiId();
+                assertTrue(place > 0 && catalog.search("SH", "%_" + id, place, 21).isEmpty());
+                assertTrue(catalog.search("BJ", "%_" + id, null, 21).isEmpty());
 
                 Projection result = projections.ensure(owner, submission, digest);
                 assertTrue(result.topicId() > 0);
@@ -86,6 +100,7 @@ final class StudioCmsProjectionProbe {
         });
 
         assertNotNull(created);
+        assertEquals(0, count(db, "select count(*) from roam_poi where name=?", "目录校验%_" + id));
         assertEquals(0, count(db, "select count(*) from studio_submission where submission_id=?", id));
         assertEquals(0, count(db, "select count(*) from studio_cms_projection where submission_id=?", id));
         assertEquals(0, count(db, "select count(*) from studio_cms_projection_node where submission_id=?", id));
