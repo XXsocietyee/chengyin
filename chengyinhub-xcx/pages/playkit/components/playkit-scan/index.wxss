@@ -57,9 +57,6 @@
 /* 回执(原型 .gres.ok):56px 点阵勾(.gmark--d 4px 0 10px)+ 15px/500 那句话,居中;版式在 gk-kit.wxss(.gres / .gres__t) */
 .sc__mark { margin: 8rpx 0 19rpx; }                     /* ds-ok 原型 .gmark--d 4px 0 10px */
 .sc__reply { color: var(--gk-ink, var(--ink)); }
-/* 收起(原型 .gk.gk-won):只留眉题、「扫码」、回执。按类名收;「扫码」自己不带外距(原型里与上下折叠) */
-.gk.sc.gk--won > .sc__q { display: none; }
-.gk.sc .gk-won__a { margin: 0; }
 
 /* 商家的语音:白底黑字的气泡(三种回复长一个样的话,「回什么」这个选择就白设了) */
 .sc__bub {

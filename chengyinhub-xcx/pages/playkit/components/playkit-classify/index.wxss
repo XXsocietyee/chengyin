@@ -86,9 +86,6 @@
 .cf--in { gap: 0; }
 .cf--in .cf__prompt { margin-bottom: 27rpx; }                        /* ds-ok 原型 .gk__t 14px */
 .g-btn.gk-btn.cf__cta--in { margin-top: 35rpx; }                     /* ds-ok 原型 .acts 18px */
-.cf--in.cf--won .cf__prompt, .cf--in.cf--won .cf__stack, .cf--in.cf--won .cf__bins, .cf--in.cf--won .pk-cd { display: none; } /* 原型 .gk.gk-won>*:not(.gk__k):not(.gres):not(.gk-won__a) */
-.cf__won-a { margin: 4rpx 0 8rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); text-align: left; } /* ds-ok 原型 .gk-won__a 2px 0 4px,18px */
-.cf--in .cf__res--won { margin-top: 19rpx; }                         /* ds-ok 原型 .gk-won .gres 10px */
 /* 真机 z33 Skyline:小标签一行排不下也不折、冲出分类框互相叠 —— 居中 flex 列里的标签行没有定宽,Skyline 不折行(sky-b 同一发现);inline-flex 也不在 Skyline display 表里。
    标签行给定宽并折行,每张标签不超过行宽、字在标签里折。k--sky 只在 renderer === skyline 时挂,WebView 不变 */
 .k--sky .cf__chips { align-self: stretch; width: 100%; flex-wrap: wrap; }

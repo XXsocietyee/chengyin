@@ -100,7 +100,6 @@ Component({
   },
   methods: {
     _paint: paint,          // 纯算法出口,供单测
-    _tints: () => TINTS.slice(),
 
     /* 原型:点一张就交(没有「确认」钮)。判定回来之前不再收第二下。 */
     onPick(e) {

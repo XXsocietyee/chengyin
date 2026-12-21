@@ -5,8 +5,6 @@
                bind:back="onClose">
   <view class="g-col ma {{inline ? 'ma--in' : ''}} {{won ? 'ma--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ma--reduced' : ''}}">
     <view class="ma__prompt pe pe--blur">{{prompt}}</view>
-    <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部连对', '连线全对')) -->
-    <view class="ma__won-a" wx:if="{{won && inline}}">连线全对</view>
 
     <view class="ma__cols">
       <!-- 线画在两列底下那一层,锚点压在线头上 -->

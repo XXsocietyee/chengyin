@@ -71,8 +71,5 @@
 .so--in .so__row.is-right { background: var(--gk-tile); }            /* 原型判对后行不变色:绿在记号和抖点波上 */
 .so--in .so__row.is-right .so__no { color: var(--gk-hi); }
 .g-btn.gk-btn.so__cta--in { margin-top: 35rpx; }                     /* ds-ok 原型 .acts 18px */
-.so--in.so--won .so__prompt, .so--in.so--won .so__list, .so--in.so--won .pk-cd { display: none; } /* 原型 .gk.gk-won>*:not(.gk__k):not(.gres):not(.gk-won__a) */
-.so__won-a { margin: 4rpx 0 8rpx; font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); text-align: left; } /* ds-ok 原型 .gk-won__a 2px 0 4px,18px */
-.so__res--won { margin-top: 19rpx; }                                 /* ds-ok 原型 .gk-won .gres 10px */
 .k--sky .so__res { align-self: stretch; } /* z37 Q77i:居中列里判错句不定宽,Skyline 排一行出屏 */
 .k--sky .so__fb { width: calc(100% - 30rpx); }

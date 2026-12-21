@@ -64,10 +64,6 @@
 .cf__st { display: flex; flex-direction: column; align-items: center; gap: 6rpx; min-width: 120rpx; }
 .cf__sv { font-size: 52rpx; font-weight: 700; font-family: var(--lk-fm, inherit); font-variant-numeric: tabular-nums; color: var(--lk-ink, #F5F5F2); } /* ds-ok 回落原型定值 */
 .cf__sl { font-size: 23rpx; letter-spacing: 3.22rpx; color: var(--lk-mute, rgba(245,245,242,.56)); } /* ds-ok 回落原型定值 */
-/* 底部按钮(开场「读下去」/ 完成「下一站」):外观按钮(--lk-ink 底 --lk-bg 字,圆角 / 切角随外观),按下微缩 */
-.cf__btn { min-height: 100rpx; padding: 0 40rpx; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border-radius: var(--lk-rb, 50rpx); clip-path: var(--lk-cut, none); /* ds-ok 圆角随外观,回落原型药丸 */
-  background: var(--lk-ink, #F5F5F2); color: var(--lk-bg, #1F1F21); font-size: 32rpx; font-weight: 600; letter-spacing: 1.28rpx; transition: transform 80ms ease; } /* ds-ok 回落原型定值 */
-.cf-pressed .cf__btn, .cf__btn.cf-pressed { transform: scale(.97); opacity: 1; }
 /* 减少动态效果:文字直接落位,吹散不做位移 */
 .cf--reduced .cf__copy, .cf--reduced .cf__end { transition: none; opacity: 1; transform: none; }
 .cf--reduced .cf__end.is-out .cf__body { transform: none; filter: none; }

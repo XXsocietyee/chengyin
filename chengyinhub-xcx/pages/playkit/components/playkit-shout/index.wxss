@@ -150,7 +150,6 @@
 }
 .sh__fade { flex: none; transition: opacity .45s ease; }
 .sh__fade--on { opacity: 0; }
-.sh__res--won { margin-top: 19rpx; }       /* ds-ok 原型 .gk-won .gres 10px */
 .sh__res-m { margin: 8rpx 0 19rpx; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
 .sh__res-t {
   max-width: 577rpx;                      /* ds-ok 原型 300px */
@@ -161,14 +160,6 @@
   color: var(--gk-ink, var(--ink));
 }
 .sh .sh__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
-/* 内嵌判对后收成一条(原型 .gk-won):眉标下面一句结果 18px/700 */
-.sh__won {
-  margin: 4rpx 0 8rpx;                    /* ds-ok 原型 .gk-won__a 2px 0 4px */
-  font-size: var(--cy-type-section-title);
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--gk-ink, var(--ink));
-}
 .pk--reduced .sh__fade { transition: none; }
 
 

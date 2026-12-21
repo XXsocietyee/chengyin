@@ -7,7 +7,6 @@
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
   <view class="gk cf {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced cf--reduced' : ''}} {{land ? 'cf--land' : ''}} {{thud ? 'cf--thud' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}}">
     <view class="gk__k pe pe--blur">抛硬币</view>
-    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t cf__k pe pe--blur" wx:if="{{kicker}}">{{kicker}}</view>
 
     <view class="cf__d3">

@@ -206,7 +206,6 @@ Component({
     fbGone: false,
     won: false,
     hasRight: false,
-    wonAnswer: '',   // 原型 gk-won__a:文字题收起后眉标下那一行答案
     okAnswer: '',    // 原型 qaText「答对了：X」那一句里的 X
     // 判过的那一行从 .95 弹回(原型 markIn → .opt.popback):popIdx 行号,popPhase 'is-pop'(缩)→ 'is-back'(弹回)
     popIdx: -1,

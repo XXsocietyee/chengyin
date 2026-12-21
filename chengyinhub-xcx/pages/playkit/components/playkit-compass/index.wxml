@@ -11,7 +11,6 @@
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
   <view class="cp {{aligned || (done && !skipped) ? 'cp--on' : ''}} {{reducedMotion ? 'cp--rm' : ''}} gk {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'gk--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}} {{_sky?'k--sky':''}}">
     <view class="gk__k cp__k pe pe--blur">罗盘指向</view>
-    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t cp__t pe pe--blur">{{kicker || '把手机转向目标方向'}}</view>
 
     <!-- 盘面 = 手机当前朝向:方位字跟着朝向反转(roseDeg),红针永远朝上,目标圆点转到针下就是对准。

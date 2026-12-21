@@ -26,7 +26,6 @@ module.exports = {
                bind:run="onRun" bind:verdict="onVerdict">
   <view class="sh{{_sky ? ' k--sky' : ''}} {{running && loud ? 'sh--on' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}">
     <view class="sh__k pe pe--blur">喊一嗓子</view>
-    <view wx:if="{{won}}" class="sh__won">{{won}}</view>
     <block wx:else>
     <view class="sh__t pe pe--blur">{{kicker}}</view>
     <view class="sh__lvl" aria-hidden="true"><view class="sh__lvl-i" style="transform:scaleX({{q.v(level)}})"></view></view>

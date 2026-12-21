@@ -190,7 +190,6 @@ function createWalkingSync(opts) {
     setBeats,
     reset,
     update,
-    firedIds: () => Array.from(fired),
     count: () => beats.length,
   };
 }

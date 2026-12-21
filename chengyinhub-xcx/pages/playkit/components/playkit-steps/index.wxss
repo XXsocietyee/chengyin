@@ -134,7 +134,6 @@
   text-align: center;
   margin-top: 31rpx;                      /* ds-ok 原型 .gres 16px */
 }
-.sp__res--won { margin-top: 19rpx; }       /* ds-ok 原型 .gk-won .gres 10px */
 .sp__res-m { margin: 8rpx 0 19rpx; }       /* ds-ok 原型 .gmark--d 4px 0 10px */
 .sp__res-t {
   max-width: 577rpx;                      /* ds-ok 原型 300px */
@@ -145,14 +144,6 @@
   color: var(--gk-ink, var(--ink));
 }
 .sp .sp__res .g-btn { align-self: stretch; margin-top: 23rpx; }   /* ds-ok 原型 .gres .sbtn2 12px / 100% */
-/* 内嵌判对后收成一条(原型 .gk-won):眉标下面一句结果 18px/700 */
-.sp__won {
-  margin: 4rpx 0 8rpx;                    /* ds-ok 原型 .gk-won__a 2px 0 4px */
-  font-size: var(--cy-type-section-title);
-  font-weight: 700;
-  line-height: 1.4;
-  color: var(--gk-ink, var(--ink));
-}
 
 .sp__n { font-family: var(--gk-num-font, inherit); } /* 原型末世 / 城市的读数用等宽字 */
 
