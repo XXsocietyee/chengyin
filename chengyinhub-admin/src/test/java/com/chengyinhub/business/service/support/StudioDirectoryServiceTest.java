@@ -177,6 +177,15 @@ class StudioDirectoryServiceTest {
         for (String field : List.of("editionId", "document", "submissionId", "digest", "owner", "grantId", "reviewId", "reason"))
             assertFalse(wire.has(field));
         assertFalse(wire.toString().contains("作者内部说明"));
+        var credit = new StudioAdaptationService.Credit(UUID.randomUUID(), 4, 3);
+        when(reviews.credit(OWNER, submission.toString())).thenReturn(credit);
+        var card = service.browse(PLAYER, first.nextBeforeId(), "CN").items().getFirst();
+        assertEquals(credit, card.source());
+        var linked = new ObjectMapper().valueToTree(card);
+        assertEquals(9, linked.size());
+        assertEquals(3, linked.path("source").size());
+        assertEquals(credit.workId().toString(), linked.at("/source/workId").asText());
+        assertFalse(linked.toString().contains(submission.toString()));
     }
 
     @Test void malformedPublicationAndForeignOwnershipDoNotReachDistribution() {

@@ -27,7 +27,8 @@ class StudioVaultServiceTest {
     @SuppressWarnings("unchecked")
     private final ValueOperations<String, String> values = mock(ValueOperations.class);
     private final AtomicLong now = new AtomicLong(10000);
-    private final StudioVaultService vaults = new StudioVaultService(new StudioPreviewService(), redis, now::get);
+    private final StudioAdaptationOrigin origins = org.mockito.Mockito.mock(StudioAdaptationOrigin.class);
+    private final StudioVaultService vaults = new StudioVaultService(new StudioPreviewService(), redis, now::get, origins);
     private final Map<String, String> stored = new HashMap<>();
     private boolean loseComparisonReply;
     private UUID vault;
@@ -63,6 +64,24 @@ class StudioVaultServiceTest {
         assertEquals(code, assertThrows(ServiceException.class, block).getCode());
     }
 
+    @Test void adoptionIsServerBoundForSaveReadAndReplay() {
+        var credit = new StudioAdaptationService.Credit(UUID.randomUUID(), 4, 2);
+        var marker = new Change(vault, project, 0, UUID.randomUUID(), project);
+        byte[] body = document("新作品");
+        denied(409, () -> vaults.save(MEMBER, marker, body));
+        when(origins.requireProject(MEMBER, project)).thenReturn(credit);
+        denied(409, () -> vaults.save(MEMBER, change(0), body));
+        var result = vaults.save(MEMBER, marker, body);
+        assertEquals(result, vaults.save(MEMBER, marker, body));
+        denied(409, () -> vaults.save(MEMBER, new Change(vault, project, 0, marker.requestId()), body));
+        assertEquals(new StudioAdaptationService.Origin(project, credit),
+                vaults.read(MEMBER, vault, project, 1).adaptation());
+        var other = vaults.open(OTHER);
+        when(origins.requireProject(OTHER,project)).thenThrow(new ServiceException("不可用",404));
+        denied(404, () -> vaults.save(OTHER, new Change(other.vaultId(), project, 0, UUID.randomUUID(), project), body));
+        assertTrue(vaults.open(OTHER).projects().isEmpty());
+    }
+
     @Test void versionHistorySurvivesRollbackAndSavingFromAnOlderVersionAppends() {
         long deadline = vaults.open(MEMBER).expiresAt();
         vaults.save(MEMBER, change(0), document("旧稿"));
@@ -82,7 +101,7 @@ class StudioVaultServiceTest {
         var appended = vaults.save(MEMBER, change(3), document("第三版"));
         assertEquals(3, appended.currentVersion());
         assertEquals(4, appended.revision());
-        var device = new StudioVaultService(new StudioPreviewService(), redis, now::get);
+        var device = new StudioVaultService(new StudioPreviewService(), redis, now::get, origins);
         assertEquals(List.of(appended), device.open(MEMBER).projects());
         assertEquals(deadline, device.open(MEMBER).expiresAt());
         for (int version = 1; version <= 3; version++) {

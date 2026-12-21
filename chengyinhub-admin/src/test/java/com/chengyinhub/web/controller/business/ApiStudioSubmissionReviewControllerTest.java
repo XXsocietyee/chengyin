@@ -1,6 +1,7 @@
 package com.chengyinhub.web.controller.business;
 
 import com.chengyinhub.business.mapper.StudioSubmissionReviewMapper;
+import com.chengyinhub.business.service.support.StudioAdaptationOrigin;
 import com.chengyinhub.business.service.support.StudioSubmissionReviewService;
 import com.chengyinhub.business.service.support.StudioSubmissionReviewService.Decision;
 import com.chengyinhub.common.core.domain.entity.SysUser;
@@ -44,6 +45,7 @@ class ApiStudioSubmissionReviewControllerTest {
                 Map.of("chengyin.studio.preview-enabled", enabled)));
         context.getBeanFactory().registerSingleton("ss", new PermissionService());
         context.getBeanFactory().registerSingleton("reviewMapper", mapper);
+        context.registerBean(StudioAdaptationOrigin.class, () -> mock(StudioAdaptationOrigin.class));
         context.register(MethodSecurity.class, ApiStudioSubmissionReviewController.class, StudioSubmissionReviewService.class);
         context.refresh();
         return context;

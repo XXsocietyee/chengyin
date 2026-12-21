@@ -185,7 +185,7 @@ class StudioVaultRedisIT {
         long member = 1000000000000L + Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 8000000000000L);
         String key = "studio:vault:v1:" + member;
         assertEquals(Boolean.FALSE, raw.hasKey(key), "Refusing a pre-existing key");
-        var service = new StudioVaultService(new StudioPreviewService(), raw);
+        var service = new StudioVaultService(new StudioPreviewService(), raw, mock(StudioAdaptationOrigin.class));
         UUID vault = service.open(member).vaultId();
         try {
             assertTrue(raw.getExpire(key, TimeUnit.SECONDS) > 86000);
@@ -195,7 +195,7 @@ class StudioVaultRedisIT {
             Change left = new Change(vault, project, 0, UUID.randomUUID());
             Change right = new Change(vault, project, 0, UUID.randomUUID());
             var racing = concurrentWriters(key);
-            var contender = new StudioVaultService(new StudioPreviewService(), racing);
+            var contender = new StudioVaultService(new StudioPreviewService(), racing, mock(StudioAdaptationOrigin.class));
             boolean firstWon;
             try (var pool = Executors.newFixedThreadPool(2)) {
                 var a = pool.submit(() -> trySave(contender, member, left, "甲稿"));
@@ -434,7 +434,7 @@ class StudioVaultRedisIT {
         var preview = new StudioPreviewService();
         var channel = new StudioChannelService(preview, teams, im, raw, runs, null);
         var publisher = new StudioPublisherService(accounts);
-        var reviews = new StudioPublicReviewService(approvals, publisher, accounts);
+        var reviews = new StudioPublicReviewService(approvals, publisher, accounts, mock(StudioAdaptationOrigin.class));
         var projection = new StudioCmsProjectionService(cms, null, null, preview, null);
         var files = mock(StudioClipSource.class);
         var originals = mock(StudioSubmissionMapper.class);

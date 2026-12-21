@@ -40,8 +40,12 @@ public class StudioVaultService {
     public record Index(UUID vaultId, long expiresAt, List<Project> projects) {}
     public record Project(UUID projectId, int revision, int currentVersion, int latestVersion,
                           boolean deleted, String title) {}
-    public record Copy(UUID projectId, int version, String document) {}
-    public record Change(UUID vaultId, UUID projectId, int expectedRevision, UUID requestId) {}
+    public record Copy(UUID projectId, int version, String document, StudioAdaptationService.Origin adaptation) {}
+    public record Change(UUID vaultId, UUID projectId, int expectedRevision, UUID requestId, UUID adoptedProjectId) {
+        public Change(UUID vaultId, UUID projectId, int expectedRevision, UUID requestId) {
+            this(vaultId, projectId, expectedRevision, requestId, null);
+        }
+    }
 
     private enum Action { SAVE, RESTORE, DELETE }
     private record Entry(Project head, List<String> versions) {}
@@ -52,13 +56,16 @@ public class StudioVaultService {
     private final StudioPreviewService previews;
     private final StringRedisTemplate redis;
     private final LongSupplier clock;
+    private final StudioAdaptationOrigin origins;
 
     @Autowired
-    public StudioVaultService(StudioPreviewService previews, StringRedisTemplate redis) {
-        this(previews, redis, System::currentTimeMillis);
+    public StudioVaultService(StudioPreviewService previews, StringRedisTemplate redis, StudioAdaptationOrigin origins) {
+        this(previews, redis, System::currentTimeMillis, origins);
     }
 
-    StudioVaultService(StudioPreviewService previews, StringRedisTemplate redis, LongSupplier clock) {
+    StudioVaultService(StudioPreviewService previews, StringRedisTemplate redis, LongSupplier clock,
+                       StudioAdaptationOrigin origins) {
+        this.origins = origins;
         this.previews = previews;
         this.redis = redis;
         this.clock = clock;
@@ -107,7 +114,8 @@ public class StudioVaultService {
         if (entry == null || entry.head().deleted() || version < 1 || version > entry.versions().size()) throw missing();
         String source = entry.versions().get(version - 1);
         validate(source);
-        return new Copy(projectId, version, source);
+        return new Copy(projectId, version, source,
+                new StudioAdaptationService.Origin(projectId, origins.requireProject(vault.owner(), projectId)));
     }
 
     public Project save(Long member, Change input, byte[] bytes) {
@@ -132,6 +140,12 @@ public class StudioVaultService {
         String raw = redis.opsForValue().get(key);
         Vault vault = load(raw, member, input.vaultId());
         UUID id = input.projectId();
+        if (action == Action.SAVE) {
+            var source = origins.requireProject(member, id);
+            // A pre-adoption client must not overwrite a derivative as an ordinary project.
+            if (source == null ? input.adoptedProjectId() != null : !id.equals(input.adoptedProjectId()))
+                throw conflict();
+        }
         String fingerprint = CanonicalDigest.sha256Hex(CanonicalDigest.join(action.name(), id.toString(),
                 String.valueOf(input.expectedRevision()), String.valueOf(version), document));
         Receipt prior = vault.receipts().get(input.requestId());

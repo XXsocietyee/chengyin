@@ -51,6 +51,7 @@ class StudioSubmissionServiceTest {
     private static final long OWNER = 18L, OTHER = 19L;
     private final UUID vault = UUID.randomUUID(), project = UUID.randomUUID(), request = UUID.randomUUID();
     private final String document = new String(StudioVaultServiceTest.document("夜航 🌙"), UTF_8) + " \r\n";
+    private final StudioAdaptationOrigin origins = org.mockito.Mockito.mock(StudioAdaptationOrigin.class);
     private final StudioVaultService vaults = mock(StudioVaultService.class);
     private UnpooledDataSource source;
     private SqlSession session;
@@ -71,7 +72,7 @@ class StudioSubmissionServiceTest {
         }
         session = new SqlSessionFactoryBuilder().build(config).openSession(true);
         mapper = session.getMapper(StudioSubmissionMapper.class);
-        service = new StudioSubmissionService(vaults, mapper, new StudioPreviewService(), mock(StudioClipBinding.class));
+        service = new StudioSubmissionService(vaults, mapper, new StudioPreviewService(), mock(StudioClipBinding.class), origins);
         db = session.getConnection().createStatement();
         db.execute("create table ums_member(id bigint primary key, status int, del_flag int)");
         db.execute("insert into ums_member values(18,1,0),(19,1,0)");
@@ -90,7 +91,11 @@ class StudioSubmissionServiceTest {
                 unique(owner_id,vault_id,project_id,version), unique(owner_id,submit_request_id),
                 unique(owner_id,withdraw_request_id))
             """);
-        when(vaults.read(OWNER, vault, project, 1)).thenReturn(new StudioVaultService.Copy(project, 1, document));
+        when(vaults.read(OWNER, vault, project, 1)).thenReturn(ordinary(project, 1, document));
+    }
+
+    private static StudioVaultService.Copy ordinary(UUID project, int version, String document) {
+        return new StudioVaultService.Copy(project, version, document, new StudioAdaptationService.Origin(project, null));
     }
 
     @AfterEach void close() throws Exception {
@@ -128,7 +133,7 @@ class StudioSubmissionServiceTest {
     @Test void comparesOnlyOwnReviewedCopiesWithoutReturningText() throws Exception {
         var first = service.submit(OWNER, vault, project, 1, request);
         String next = new String(StudioVaultServiceTest.document("林间来信"), UTF_8);
-        when(vaults.read(OWNER, vault, project, 2)).thenReturn(new StudioVaultService.Copy(project, 2, next));
+        when(vaults.read(OWNER, vault, project, 2)).thenReturn(ordinary(project, 2, next));
         var second = service.submit(OWNER, vault, project, 2, UUID.randomUUID());
         var result = service.compare(OWNER, first.submissionId(), second.submissionId());
         assertTrue(result.sameLayout());
@@ -159,7 +164,7 @@ class StudioSubmissionServiceTest {
 
     @Test void withdrawalIsTerminalAndDoesNotChangeAnotherVersion() {
         var first = service.submit(OWNER, vault, project, 1, request);
-        when(vaults.read(OWNER, vault, project, 2)).thenReturn(new StudioVaultService.Copy(project, 2, document + " "));
+        when(vaults.read(OWNER, vault, project, 2)).thenReturn(ordinary(project, 2, document + " "));
         var second = service.submit(OWNER, vault, project, 2, UUID.randomUUID());
         assertNotEquals(first.digest(), second.digest());
         UUID cancel = UUID.randomUUID();
@@ -186,7 +191,7 @@ class StudioSubmissionServiceTest {
     @Test void concurrentInsertReturnsWinnerAndConcurrentDecisionBlocksWithdrawal() {
         var race = mock(StudioSubmissionMapper.class);
         when(race.lockOwner(OWNER)).thenReturn(OWNER);
-        service = new StudioSubmissionService(vaults, race, new StudioPreviewService(), mock(StudioClipBinding.class));
+        service = new StudioSubmissionService(vaults, race, new StudioPreviewService(), mock(StudioClipBinding.class), origins);
         String id = UUID.randomUUID().toString(), digest = CanonicalDigest.sha256Hex(document);
         Row pending = new Row(id, vault.toString(), project.toString(), 1, "PENDING", digest, null);
         Row approved = new Row(id, vault.toString(), project.toString(), 1, "APPROVED", digest, null);
@@ -244,7 +249,9 @@ class StudioSubmissionServiceTest {
         assertEquals(document, copy.document());
         assertEquals(original.digest(), copy.digest());
         var json = new ObjectMapper().valueToTree(copy);
-        assertEquals(6, json.size());
+        assertEquals(7, json.size());
+        assertEquals(project.toString(), json.path("adaptation").path("projectId").asText());
+        assertTrue(json.path("adaptation").path("source").isNull());
         assertFalse(json.has("ownerId") || json.has("reviewerId") || json.has("feedback") || json.has("requestId"));
         db.executeUpdate("update studio_submission set document='{}'");
         session.clearCache();
@@ -254,6 +261,41 @@ class StudioSubmissionServiceTest {
         denied(409, () -> service.copy(OWNER, id));
     }
 
+    @Test void aDerivativeKeepsItsProjectAcrossVaultExpiryAndCannotExchangeCredit() {
+        var credit = new StudioAdaptationService.Credit(UUID.randomUUID(), 1, 2);
+        var binding = new StudioAdaptationService.Origin(project, credit);
+        when(origins.requireProject(OWNER, project)).thenReturn(credit);
+        denied(409, () -> service.submit(OWNER, vault, project, 1, request));
+        when(vaults.read(OWNER, vault, project, 1)).thenReturn(new StudioVaultService.Copy(project, 1, document, binding));
+        var parent = service.submit(OWNER, vault, project, 1, request);
+        assertEquals(binding, service.copy(OWNER, parent.submissionId()).adaptation());
+
+        UUID nextVault = UUID.randomUUID(), other = UUID.randomUUID();
+        String text = new String(StudioVaultServiceTest.document("新风格"), UTF_8);
+        when(vaults.readForRevision(OWNER, nextVault, other, 1, vault, project, 1))
+                .thenReturn(ordinary(other, 1, text),
+                        new StudioVaultService.Copy(other, 1, text, new StudioAdaptationService.Origin(other, credit)));
+        denied(409, () -> service.revise(OWNER, revision(parent, nextVault, other, 1, text, UUID.randomUUID())));
+        when(origins.requireProject(OWNER,other)).thenReturn(credit);
+        denied(409, () -> service.revise(OWNER, revision(parent, nextVault, other, 1, text, UUID.randomUUID())));
+        when(vaults.readForRevision(OWNER, nextVault, project, 1, vault, project, 1))
+                .thenReturn(new StudioVaultService.Copy(project, 1, text, binding));
+        var revised = service.revise(OWNER, revision(parent, nextVault, project, 1, text, UUID.randomUUID()));
+        assertEquals(binding, service.copy(OWNER, revised.submissionId()).adaptation());
+    }
+
+    @Test void anOrdinaryProjectCannotAbsorbAnAdoptedDraft() {
+        var parent = service.submit(OWNER, vault, project, 1, request);
+        UUID nextVault = UUID.randomUUID(), other = UUID.randomUUID();
+        String text = new String(StudioVaultServiceTest.document("新风格"), UTF_8);
+        var credit = new StudioAdaptationService.Credit(UUID.randomUUID(), 2, 1);
+        when(origins.requireProject(OWNER,other)).thenReturn(credit);
+        when(vaults.readForRevision(OWNER, nextVault, other, 1, vault, project, 1))
+                .thenReturn(new StudioVaultService.Copy(other, 1, text, new StudioAdaptationService.Origin(other, credit)));
+        denied(409, () -> service.revise(OWNER, revision(parent, nextVault, other, 1, text, UUID.randomUUID())));
+        assertNull(service.copy(OWNER, parent.submissionId()).adaptation().source());
+    }
+
     @Test void expiredVaultAllowsSameNamedProjectButOnlyExplicitParentOwnsTheLineage() throws Exception {
         var parent = service.submit(OWNER, vault, project, 1, request);
         db.executeUpdate("update studio_submission set status='APPROVED', listed_at=current_timestamp");
@@ -261,7 +303,7 @@ class StudioSubmissionServiceTest {
         UUID current = UUID.randomUUID(), revisionId = UUID.randomUUID();
         String text = new String(StudioVaultServiceTest.document("续航 🌙"), UTF_8) + "\r\n";
         when(vaults.readForRevision(OWNER, current, project, 1, vault, project, 1))
-                .thenReturn(new StudioVaultService.Copy(project, 1, text))
+                .thenReturn(ordinary(project, 1, text))
                 .thenThrow(new ServiceException("已过期", 404));
         var input = revision(parent, current, project, 1, text, revisionId);
         var submitted = service.revise(OWNER, input);
@@ -305,9 +347,9 @@ class StudioSubmissionServiceTest {
                 current, next, 1, input.digest(), intent)));
         verify(vaults, never()).readForRevision(anyLong(), any(), any(), anyInt(), any(), any(), anyInt());
         when(vaults.readForRevision(OWNER, current, next, 1, vault, project, 1))
-                .thenReturn(new StudioVaultService.Copy(next, 1, document),
-                        new StudioVaultService.Copy(next, 1, document + " "),
-                        new StudioVaultService.Copy(next, 1, document))
+                .thenReturn(ordinary(next, 1, document),
+                        ordinary(next, 1, document + " "),
+                        ordinary(next, 1, document))
                 .thenThrow(new ServiceException("已过期", 404));
         denied(409, () -> service.revise(OWNER, revision(parent, current, next, 1, document, intent)));
         denied(409, () -> service.revise(OWNER, revision(parent, current, next, 1, document + " ", intent)));
@@ -333,8 +375,8 @@ class StudioSubmissionServiceTest {
                             c.getArgument(3, String.class)) ? 1L : 0L;
                 });
         var now = new AtomicLong(10000);
-        var live = new StudioVaultService(new StudioPreviewService(), redis, now::get);
-        service = new StudioSubmissionService(live, mapper, new StudioPreviewService(), mock(StudioClipBinding.class));
+        var live = new StudioVaultService(new StudioPreviewService(), redis, now::get, origins);
+        service = new StudioSubmissionService(live, mapper, new StudioPreviewService(), mock(StudioClipBinding.class), origins);
         UUID generation = live.open(OWNER).vaultId(), alternate = UUID.randomUUID(), full = UUID.randomUUID();
         live.save(OWNER, new StudioVaultService.Change(generation, project, 0, UUID.randomUUID()), document.getBytes(UTF_8));
         var parent = service.submit(OWNER, generation, project, 1, request);
@@ -370,10 +412,10 @@ class StudioSubmissionServiceTest {
         factory.setDataSource(source);
         factory.setMapperLocations(new ClassPathResource("mapper/business/StudioSubmissionMapper.xml"));
         var sql = new SqlSessionTemplate(factory.getObject()).getMapper(StudioSubmissionMapper.class);
-        var writer = new StudioSubmissionService(vaults, sql, new StudioPreviewService(), mock(StudioClipBinding.class));
+        var writer = new StudioSubmissionService(vaults, sql, new StudioPreviewService(), mock(StudioClipBinding.class), origins);
         var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
         when(vaults.readForRevision(OWNER, next, project, 1, vault, project, 1))
-                .thenReturn(new StudioVaultService.Copy(project, 1, edited));
+                .thenReturn(ordinary(project, 1, edited));
         var barrier = new CyclicBarrier(2);
         java.util.concurrent.Callable<Integer> competing = () -> {
             barrier.await(5, TimeUnit.SECONDS);
@@ -391,7 +433,7 @@ class StudioSubmissionServiceTest {
         }
         var winner = writer.status(OWNER, vault, project, 2);
         when(vaults.readForRevision(OWNER, next, project, 2, vault, project, 2))
-                .thenReturn(new StudioVaultService.Copy(project, 2, document));
+                .thenReturn(ordinary(project, 2, document));
         // Reject the receipt insert at the SQL boundary after inserting the new PENDING row.
         UUID blocked = UUID.randomUUID();
         db.execute("alter table studio_revision add constraint reject_probe check (request_id != '" + blocked + "')");
@@ -417,6 +459,7 @@ class StudioSubmissionServiceTest {
                     Map.of("chengyin.studio.preview-enabled", Boolean.toString(enabled))));
             context.registerBean(StudioSubmissionMapper.class, () -> mapper);
             context.registerBean(StudioVaultService.class, () -> vaults);
+            context.registerBean(StudioAdaptationOrigin.class, () -> origins);
             context.registerBean(StudioClipBinding.class, () -> mock(StudioClipBinding.class));
             context.register(StudioPreviewService.class, StudioSubmissionService.class);
             context.refresh();

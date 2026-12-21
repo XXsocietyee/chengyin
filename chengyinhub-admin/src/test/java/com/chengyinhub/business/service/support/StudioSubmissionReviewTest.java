@@ -27,6 +27,7 @@ class StudioSubmissionReviewTest {
     private SqlSession session;
     private StudioSubmissionMapper author;
     private StudioSubmissionReviewMapper reviews;
+    private final StudioAdaptationOrigin origins = org.mockito.Mockito.mock(StudioAdaptationOrigin.class);
     private StudioSubmissionReviewService service;
 
     @BeforeEach void setUp() throws Exception {
@@ -55,7 +56,7 @@ class StudioSubmissionReviewTest {
         }
         author = session.getMapper(StudioSubmissionMapper.class);
         reviews = session.getMapper(StudioSubmissionReviewMapper.class);
-        service = new StudioSubmissionReviewService(reviews);
+        service = new StudioSubmissionReviewService(reviews, origins);
     }
 
     @AfterEach void close() {
@@ -90,7 +91,14 @@ class StudioSubmissionReviewTest {
         var fields = StudioSubmissionReviewMapper.Entry.class.getRecordComponents();
         assertEquals(java.util.List.of("id", "submissionId", "version", "submittedAt"),
                 java.util.Arrays.stream(fields).map(java.lang.reflect.RecordComponent::getName).toList());
-        assertEquals(DOCUMENT, service.detail(9L, oldest).document());
+        var credit = new StudioAdaptationService.Credit(UUID.randomUUID(), 2, 1);
+        org.mockito.Mockito.when(origins.requireSubmission(7, UUID.fromString(oldest))).thenReturn(credit);
+        var detail = service.detail(9L, oldest);
+        assertEquals(DOCUMENT, detail.document());
+        assertEquals(credit, detail.source());
+        var fieldsOnWire = new ObjectMapper().findAndRegisterModules().valueToTree(detail);
+        assertFalse(fieldsOnWire.has("owner") || fieldsOnWire.has("projectId") || fieldsOnWire.has("memberId"));
+        assertEquals(3, fieldsOnWire.path("source").size());
         error(404, () -> service.detail(9L, withdrawn));
         error(401, () -> service.queue(null, null));
         error(400, () -> service.queue(9L, -1L));

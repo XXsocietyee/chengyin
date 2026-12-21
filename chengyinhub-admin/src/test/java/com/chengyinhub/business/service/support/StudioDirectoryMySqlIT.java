@@ -7,6 +7,7 @@ import com.chengyinhub.business.domain.CmsActivity;
 import com.chengyinhub.business.it.ItSchema;
 import com.chengyinhub.business.it.MybatisItDatabase;
 import com.chengyinhub.business.mapper.CmsActivityMapper;
+import com.chengyinhub.business.mapper.StudioAdaptationMapper;
 import com.chengyinhub.business.mapper.StudioCmsProjectionMapper;
 import com.chengyinhub.business.mapper.StudioDirectoryMapper;
 import com.chengyinhub.business.mapper.StudioPublicReviewMapper;
@@ -45,7 +46,7 @@ import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Dedicated TEST schema. Uses all five Studio migrations and actual MyBatis writes/readbacks.
+ * Dedicated TEST schema. Uses Studio migrations and actual MyBatis writes/readbacks.
  * Identity and private CMS rows are synthetic fixtures. No live accounts, payments, signing or Redis.
  */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
@@ -75,7 +76,7 @@ class StudioDirectoryMySqlIT {
             ItSchema.applyMigrations(connection, "sql/migration_studio_submission.sql",
                     "sql/migration_studio_publisher.sql", "sql/migration_studio_public_review.sql",
                     "sql/migration_studio_cms_projection.sql", "sql/migration_studio_public_directory.sql",
-                    "sql/migration_studio_public_rehearsal.sql");
+                    "sql/migration_studio_public_rehearsal.sql", "sql/migration_studio_adaptation.sql");
         }
         db = new JdbcTemplate(source);
         tx = new TransactionTemplate(new DataSourceTransactionManager(source));
@@ -90,14 +91,16 @@ class StudioDirectoryMySqlIT {
                 new ClassPathResource("mapper/business/StudioPublicReviewMapper.xml"),
                 new ClassPathResource("mapper/business/StudioReleaseMapper.xml"),
                 new ClassPathResource("mapper/business/StudioCmsProjectionMapper.xml"),
+                new ClassPathResource("mapper/business/StudioAdaptationMapper.xml"),
                 new ClassPathResource("mapper/business/StudioDirectoryMapper.xml"));
         var session = new SqlSessionTemplate(factory.getObject());
         activities = session.getMapper(CmsActivityMapper.class);
         submissions = session.getMapper(StudioSubmissionMapper.class);
-        rehearsal = new StudioSubmissionReviewService(session.getMapper(StudioSubmissionReviewMapper.class));
+        var origins = new StudioAdaptationOrigin(session.getMapper(StudioAdaptationMapper.class));
+        rehearsal = new StudioSubmissionReviewService(session.getMapper(StudioSubmissionReviewMapper.class), origins);
         var accounts = session.getMapper(StudioPublisherMapper.class);
         publisher = new StudioPublisherService(accounts);
-        publicReviews = new StudioPublicReviewService(session.getMapper(StudioPublicReviewMapper.class), publisher, accounts);
+        publicReviews = new StudioPublicReviewService(session.getMapper(StudioPublicReviewMapper.class), publisher, accounts, origins);
         releases = session.getMapper(StudioReleaseMapper.class);
         cms = session.getMapper(StudioCmsProjectionMapper.class);
         works = session.getMapper(StudioDirectoryMapper.class);

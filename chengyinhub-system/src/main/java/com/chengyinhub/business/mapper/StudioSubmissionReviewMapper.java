@@ -6,7 +6,7 @@ import org.apache.ibatis.annotations.Param;
 
 public interface StudioSubmissionReviewMapper {
     record Entry(long id, String submissionId, int version, LocalDateTime submittedAt) {}
-    record Detail(String submissionId, int version, LocalDateTime submittedAt, String digest, String document) {}
+    record Detail(String submissionId, int version, LocalDateTime submittedAt, String digest, String document, long owner) {}
     record Receipt(String submissionId, String digest, String status, String feedback) {}
 
     List<Entry> queue(@Param("before") Long before, @Param("limit") int limit);

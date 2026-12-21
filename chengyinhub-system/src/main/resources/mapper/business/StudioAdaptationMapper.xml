@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioAdaptationMapper">
+    <select id="source" resultType="com.chengyinhub.business.mapper.StudioAdaptationMapper$Source" useCache="false" flushCache="true">
+        select c.work_id as workId,c.revision,s.version,c.owner_id as owner,s.project_id as projectId,
+               c.submission_id as submissionId,c.digest,c.grant_id as grantId,c.review_id as reviewId
+        from studio_public_change c
+        join studio_public_work w on w.work_id=c.work_id and w.owner_id=c.owner_id
+        join studio_submission s on s.owner_id=w.owner_id and s.project_id=w.project_id and s.vault_id=w.vault_id
+            and s.submission_id=c.submission_id and s.digest=c.digest
+        where c.work_id=#{work} and c.revision=#{revision} and c.rollout>0
+        <if test="lock">for update</if>
+    </select>
+    <sql id="event">
+        select actor_id as actor,request_id as requestId,request_hash as requestHash,operation,
+               work_id as workId,revision,version,license_revision as licenseRevision,project_id as projectId,
+               style,layout_keys as layout from studio_adaptation_event
+    </sql>
+    <select id="latest" resultType="com.chengyinhub.business.mapper.StudioAdaptationMapper$Event" useCache="false" flushCache="true">
+        <include refid="event"/>
+        where work_id=#{work} and revision=#{revision} and edit_revision is not null
+        order by edit_revision desc limit 1
+    </select>
+    <select id="prior" resultType="com.chengyinhub.business.mapper.StudioAdaptationMapper$Event" useCache="false" flushCache="true">
+        <include refid="event"/> where actor_id=#{actor} and request_id=#{request}
+    </select>
+    <select id="origin" resultType="com.chengyinhub.business.mapper.StudioAdaptationMapper$Attribution" useCache="false">
+        select actor_id as actor,work_id as workId,revision,version
+        from studio_adaptation_event where project_id=#{project} and operation='ADOPT'
+    </select>
+    <select id="project" resultType="string" useCache="false">
+        select project_id from studio_submission where owner_id=#{owner} and submission_id=#{submission}
+    </select>
+    <insert id="append">
+        insert into studio_adaptation_event(actor_id,request_id,request_hash,operation,work_id,revision,submission_id,
+            digest,review_id,grant_id,version,license_revision,terms,project_id,style,layout_keys)
+        select #{event.actor},#{event.requestId},#{event.requestHash},#{event.operation},c.work_id,c.revision,
+            c.submission_id,c.digest,c.review_id,c.grant_id,#{source.version},#{event.licenseRevision},
+            'free-structure-v1',#{event.projectId},#{event.style},#{event.layout}
+        from studio_public_change c
+        join ums_member m on m.id=#{event.actor} and m.status=1 and m.del_flag=0
+        <if test='event.operation != "WITHDRAW"'>
+            join studio_public_work w on w.work_id=c.work_id and w.owner_id=c.owner_id and w.revision=c.revision
+            join studio_submission s on s.submission_id=c.submission_id and s.owner_id=c.owner_id
+                and s.digest=c.digest and s.status='APPROVED' and s.listed_at is not null and s.listing_revision=c.listing_revision
+            join studio_public_review r on r.id=c.review_id and r.owner_id=c.owner_id and r.grant_id=c.grant_id
+                and r.submission_id=c.submission_id and r.digest=c.digest and r.status='APPROVED'
+            join studio_publisher_grant g on g.id=c.grant_id and g.member_id=c.owner_id
+                and g.status='ACTIVE' and g.expires_at &gt; current_timestamp(3)
+        </if>
+        where c.work_id=#{source.workId} and c.revision=#{source.revision} and c.rollout>0
+            and c.owner_id=#{source.owner} and c.submission_id=#{source.submissionId} and c.digest=#{source.digest}
+            and c.review_id=#{source.reviewId} and c.grant_id=#{source.grantId}
+        <choose>
+            <when test='event.operation == "ADOPT"'>and c.owner_id &lt;&gt; #{event.actor}</when>
+            <otherwise>and c.owner_id=#{event.actor}</otherwise>
+        </choose>
+    </insert>
+</mapper>

@@ -18,6 +18,7 @@
     "studio_trial": ["studio_submission", "studio_public_review"],
     "studio_cms_projection": ["studio_submission"],
     "studio_public_review": ["studio_submission", "studio_publisher"],
+    "studio_adaptation": ["studio_public_directory"],
     "studio_public_directory": ["studio_submission", "studio_cms_projection", "studio_public_review", "studio_publisher"],
     "studio_release_stage": ["studio_submission"],
     "studio_site_binding": ["studio_submission"],

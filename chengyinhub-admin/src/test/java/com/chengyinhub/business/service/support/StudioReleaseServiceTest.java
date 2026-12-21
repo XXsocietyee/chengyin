@@ -195,7 +195,7 @@ class StudioReleaseServiceTest {
         var redis = storage();
         var time = new AtomicLong(1000);
         var previews = new StudioPreviewService();
-        var vaults = new StudioVaultService(previews, redis, time::get);
+        var vaults = new StudioVaultService(previews, redis, time::get, mock(StudioAdaptationOrigin.class));
         UUID vault = vaults.open(OWNER).vaultId(), project = UUID.randomUUID();
         var change = new StudioVaultService.Change(vault, project, 0, UUID.randomUUID());
         vaults.save(OWNER, change, StudioVaultServiceTest.document("渡口"));

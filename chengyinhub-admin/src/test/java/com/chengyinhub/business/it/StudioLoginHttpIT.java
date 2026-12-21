@@ -161,6 +161,8 @@ class StudioLoginHttpIT {
         JsonNode copy = request(HttpMethod.GET, read, owner, null, null, 200).path("data");
         assertEquals(1, copy.path("version").asInt());
         assertTrue(project.toString().equalsIgnoreCase(copy.path("projectId").asText()));
+        assertTrue(project.toString().equalsIgnoreCase(copy.at("/adaptation/projectId").asText()));
+        assertFalse(copy.path("adaptation").hasNonNull("source"));
         assertTrue(new String(document, StandardCharsets.UTF_8).equals(copy.path("document").textValue()));
         String review = "/api/studio/submissions/";
         String status = review + "status" + key + "&version=1";
@@ -633,6 +635,7 @@ class StudioLoginHttpIT {
             firstTeam.play(first.publish(original, null), original, null);
         }
         var firstCard = verifyCard(captain, partner, firstTeam.finishContext());
+        var adopted = verifyAdaptation(first, owner, captain, partner);
         first.checkJourney();
         var roomReport = first.report(partner, captain, firstTeam.reportRoom(), "BROKEN");
         // Separate real per-member request windows and the vault's cross-project cooldown.
@@ -666,6 +669,8 @@ class StudioLoginHttpIT {
         publishing.checkVisible();
         roomReport.decide("REVOKED");
         first.checkRevoked("REVOKED");
+        assertTrue(adopted.equals(post("/api/studio/adaptation/origin", captain,
+                Map.of("projectId", adopted.path("projectId").asText()), 200)));
         publishing.checkVisible();
         team.afterVersionBlock();
         var reinstated = first.appeal(appealReviewer);
@@ -677,6 +682,65 @@ class StudioLoginHttpIT {
         currentReport.checkStatus("DISMISSED");
         currentReport.history(roomReport);
         oldReport.history();
+    }
+
+    private JsonNode verifyAdaptation(StudioPublishingHttpProbe author, String owner, String player, String peer)
+            throws IOException {
+        String path = "/api/studio/adaptation/";
+        var allow = author.permission(true, 0);
+        var query = Map.of("workId", allow.get("workId"), "revision", allow.get("revision"), "region", "CN");
+        post(path + "status", null, query, 401);
+        var closed = post(path + "status", player, query, 200);
+        assertFalse(closed.path("enabled").asBoolean(true));
+        assertFalse(closed.path("mayAdopt").asBoolean(true));
+        assertFalse(closed.has("digest") || closed.has("owner") || closed.has("submissionId"));
+        post(path + "change", peer, allow, 404);
+        var permit = post(path + "change", owner, allow, 200);
+        assertTrue(permit.path("enabled").asBoolean() && !permit.path("mayAdopt").asBoolean(true));
+        assertTrue(permit.equals(post(path + "change", owner, allow, 200)));
+        var open = post(path + "status", player, query, 200);
+        assertTrue(open.path("mayAdopt").asBoolean());
+        int revision = open.path("licenseRevision").asInt();
+        assertEquals(1, revision);
+        var take = new java.util.HashMap<String, Object>(query);
+        take.put("licenseRevision", revision);
+        take.put("requestId", UUID.randomUUID());
+        var template = post(path + "adopt", player, take, 200);
+        assertTrue(template.equals(post(path + "adopt", player, take, 200)));
+        assertEquals(5, template.size());
+        assertEquals(24, template.path("layout").size());
+        for (var item : template.path("layout"))
+            assertTrue(item.asText().matches("(both|first|second)/[A-Za-z0-9.]+(/echo@[0-9]+)?"));
+        assertTrue(template.path("source").equals(open.path("credit")));
+        UUID project = UUID.fromString(template.path("projectId").asText());
+        var lookup = Map.of("projectId", project);
+        post(path + "origin", peer, lookup, 404);
+        var origin = post(path + "origin", player, lookup, 200);
+        assertTrue(origin.path("source").equals(template.path("source")));
+        var stop = post(path + "change", owner, author.permission(false, revision), 200);
+        assertFalse(stop.path("enabled").asBoolean(true));
+        assertTrue(template.equals(post(path + "adopt", player, take, 200)));
+        take.put("requestId", UUID.randomUUID());
+        post(path + "adopt", peer, take, 409);
+        // Supply a separately authored document. The adoption endpoint delivers only the skeleton.
+        byte[] document;
+        try (var resource = getClass().getResourceAsStream("/fixtures/studio24/wintergarden.json")) {
+            assertNotNull(resource);
+            document = resource.readAllBytes();
+        }
+        UUID vault = openEmpty(player);
+        String key = "?vaultId=" + vault + "&projectId=" + project;
+        String save = VAULT + "save" + key + "&expectedRevision=0&requestId=" + UUID.randomUUID();
+        request(HttpMethod.POST, save, player, DOCUMENT, document, 409);
+        request(HttpMethod.POST, save + "&adoptedProjectId=" + project, player, DOCUMENT, document, 200);
+        var stored = get(VAULT + "read" + key + "&version=1", player);
+        assertTrue(stored.path("adaptation").equals(origin));
+        var submission = post("/api/studio/submissions/submit", player, Map.of("vaultId", vault,
+                "projectId", project, "version", 1, "requestId", UUID.randomUUID()), 200);
+        String copy = "/api/studio/submissions/copy?submissionId=" + submission.path("submissionId").asText();
+        request(HttpMethod.GET, copy, peer, null, null, 404);
+        assertTrue(get(copy, player).path("adaptation").equals(origin));
+        return origin;
     }
 
     private void checkAuthorSchemas(String author) throws IOException {

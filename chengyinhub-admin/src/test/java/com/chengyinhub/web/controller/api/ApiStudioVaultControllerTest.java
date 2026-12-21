@@ -3,7 +3,9 @@ package com.chengyinhub.web.controller.api;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.chengyinhub.business.service.support.StudioAdaptationOrigin;
 import com.chengyinhub.business.service.support.StudioPreviewService;
+import com.chengyinhub.business.service.support.StudioAdaptationService;
 import com.chengyinhub.business.service.support.StudioVaultService;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
@@ -40,6 +42,7 @@ class ApiStudioVaultControllerTest {
             context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
                     "vault-test", Map.of("chengyin.studio.preview-enabled", enabled)));
             context.getBeanFactory().registerSingleton("redis", mock(StringRedisTemplate.class));
+            context.registerBean(StudioAdaptationOrigin.class, () -> mock(StudioAdaptationOrigin.class));
             context.register(StudioPreviewService.class, StudioVaultService.class, ApiStudioVaultController.class);
             context.refresh();
             boolean present = !context.getBeansOfType(ApiStudioVaultController.class).isEmpty();
@@ -58,6 +61,23 @@ class ApiStudioVaultControllerTest {
         verifyNoInteractions(vaults);
     }
 
+    @Test void adoptedSaveRequiresASingleMatchingMarker() {
+        var api = controller(17L);
+        var wrong = new MockHttpServletRequest();
+        wrong.addParameter("adoptedProjectId", UUID.randomUUID().toString());
+        assertEquals(400, api.save(vault, project, 0, operation, wrong, response).get("code"));
+        var duplicate = new MockHttpServletRequest();
+        duplicate.addParameter("adoptedProjectId", project.toString(), project.toString());
+        assertEquals(400, api.save(vault, project, 0, operation, duplicate, response).get("code"));
+        verifyNoInteractions(vaults);
+        var save = new MockHttpServletRequest();
+        byte[] bytes = "{}".getBytes(StandardCharsets.UTF_8);
+        save.setContent(bytes);
+        save.addParameter("adoptedProjectId", project.toString().toUpperCase(java.util.Locale.ROOT));
+        api.save(vault, project, 0, operation, save, response);
+        verify(vaults).save(eq(17L), eq(new StudioVaultService.Change(vault, project, 0, operation, project)), eq(bytes));
+    }
+
     @Test void bindsToAuthenticatedMemberAndForbidsCachingPrivateDrafts() {
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addParameter("owner", "42");
@@ -67,7 +87,7 @@ class ApiStudioVaultControllerTest {
         var api = controller(17L);
         api.save(vault, project, 0, operation, request, response);
         verify(vaults).save(eq(17L), eq(expected), eq(bytes));
-        var copy = new StudioVaultService.Copy(project, 1, "private");
+        var copy = new StudioVaultService.Copy(project, 1, "private", new StudioAdaptationService.Origin(project, null));
         when(vaults.read(17L, vault, project, 1)).thenReturn(copy);
         assertEquals(copy, api.read(vault, project, 1, response).get("data"));
         verify(vaults).read(17L, vault, project, 1);

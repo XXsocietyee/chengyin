@@ -52,8 +52,12 @@ public class ApiStudioVaultController extends BaseController {
             if (request.getContentLengthLong() > StudioPreviewService.MAX_BYTES)
                 throw new ServiceException("剧本过大", 413);
             try {
+                String[] marker = request.getParameterValues("adoptedProjectId");
+                if (marker != null && (marker.length != 1 || !projectId.toString().equalsIgnoreCase(marker[0])))
+                    throw new ServiceException("请核对采用项目编号", 400);
                 byte[] bytes = request.getInputStream().readNBytes(StudioPreviewService.MAX_BYTES + 1);
-                return vaults.save(member, new Change(vaultId, projectId, expectedRevision, requestId), bytes);
+                return vaults.save(member, new Change(vaultId, projectId, expectedRevision, requestId,
+                        marker == null ? null : projectId), bytes);
             } catch (IOException e) {
                 throw new ServiceException("剧本读取失败", 400);
             }

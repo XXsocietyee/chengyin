@@ -43,6 +43,7 @@ class StudioPublicReviewServiceTest {
     private JdbcTemplate sql;
     private TransactionTemplate tx;
     private StudioPublisherService publisher;
+    private final StudioAdaptationOrigin origins = org.mockito.Mockito.mock(StudioAdaptationOrigin.class);
     private StudioPublicReviewService service;
     private final UUID submission = UUID.randomUUID();
     private final String document = "{\"story\":\"冻存原文，谜底甲\"}";
@@ -62,7 +63,7 @@ class StudioPublicReviewServiceTest {
         var session = new SqlSessionTemplate(factory.getObject());
         var accounts = session.getMapper(StudioPublisherMapper.class);
         publisher = new StudioPublisherService(accounts);
-        service = new StudioPublicReviewService(session.getMapper(StudioPublicReviewMapper.class), publisher, accounts);
+        service = new StudioPublicReviewService(session.getMapper(StudioPublicReviewMapper.class), publisher, accounts, origins);
         sql.execute("create table ums_member(id bigint primary key, status int, del_flag int, phone varchar(20))");
         sql.execute("create table sys_user(user_id bigint primary key, status char(1), del_flag char(1), phonenumber varchar(20))");
         sql.execute("create table official_event_operator_authorization(active_sys_user_id bigint, member_id bigint, status varchar(12))");
@@ -153,7 +154,14 @@ class StudioPublicReviewServiceTest {
         assertTrue(service.queue(82L, null, "PENDING").items().isEmpty());
         denied(403, () -> write(() -> service.detail(82L, id)));
         denied(403, () -> write(() -> service.decide(82L, approve(id))));
-        assertEquals(document, write(() -> service.detail(REVIEWER, id)).document());
+        var credit = new StudioAdaptationService.Credit(UUID.randomUUID(), 2, 1);
+        org.mockito.Mockito.when(origins.requireSubmission(OWNER, submission)).thenReturn(credit);
+        var detail = write(() -> service.detail(REVIEWER, id));
+        assertEquals(document, detail.document());
+        assertEquals(credit, detail.source());
+        var fields = new ObjectMapper().valueToTree(detail);
+        assertFalse(fields.has("owner") || fields.has("projectId") || fields.has("memberId"));
+        assertEquals(3, fields.path("source").size());
         assertFalse(new ObjectMapper().valueToTree(pending).has("document"));
         var stale = new Decision(id, "0".repeat(64), grant, "APPROVED", "重新核对", UUID.randomUUID());
         denied(409, () -> write(() -> service.decide(REVIEWER, stale)));

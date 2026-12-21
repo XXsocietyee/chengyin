@@ -7,6 +7,7 @@ import com.chengyinhub.business.mapper.StudioDirectoryMapper.Row;
 import com.chengyinhub.business.mapper.StudioReleaseMapper;
 import com.chengyinhub.business.service.safety.SensitiveTextNormalizer;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,7 +57,8 @@ public class StudioDirectoryService {
                           String digest, String region, String reason, Long topicId, Long activityId,
                           Long reviewId, boolean visible, Rehearsal rehearsal) {}
     public record Card(String workId, int revision, int version, String title, int scenes, String region,
-                       long topicId, long activityId) {}
+                       long topicId, long activityId,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) StudioAdaptationService.Credit source) {}
     public record Page(List<Card> items, Long nextBeforeId) {}
     public record History(List<Pointer> items, Integer nextBeforeRevision) {}
     public record Launch(UUID workId, Integer revision, Long teamId, UUID requestId, List<String> capabilities) {}
@@ -158,6 +160,7 @@ public class StudioDirectoryService {
             var version = releases.listedForUpdate(id);
             if (version == null || !input.digest().equals(version.digest())) throw conflict();
             var report = verify(version);
+            reviews.credit(owner, id);
             clips.require(owner, version.document());
             rehearsal = StudioChannelService.rehearse(version.document(), report, action.revision());
             var projection = cms.ensure(owner, input.submissionId(), input.digest());
@@ -186,7 +189,7 @@ public class StudioDirectoryService {
         for (Row row : rows.stream().limit(20).toList()) {
             if (!inBatch(row.workId(), member, row.rollout()) || !visible(row)) continue;
             items.add(new Card(row.workId(), row.revision(), row.version(), row.title(), row.scenes(),
-                    row.region(), row.topicId(), row.activityId()));
+                    row.region(), row.topicId(), row.activityId(), reviews.credit(row.owner(), row.submissionId())));
         }
         return new Page(List.copyOf(items), rows.size() > 20 ? rows.get(19).id() : null);
     }

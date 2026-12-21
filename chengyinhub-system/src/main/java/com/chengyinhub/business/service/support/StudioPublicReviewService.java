@@ -35,15 +35,17 @@ public class StudioPublicReviewService {
     public record Page(List<Ticket> items, boolean hasMore) {}
     public record Detail(long reviewId, String submissionId, long grantId, String digest, int version,
                          String document, boolean materialsAuthorized, boolean privacyAuthorized,
-                         Long appealOf, String priorReason) {}
+                         Long appealOf, String priorReason, StudioAdaptationService.Credit source) {}
     public record Result(long reviewId, String status, String reason) {}
 
     private final StudioPublicReviewMapper mapper;
     private final StudioPublisherService publisher;
     private final StudioPublisherMapper accounts;
+    private final StudioAdaptationOrigin origins;
 
     public StudioPublicReviewService(StudioPublicReviewMapper mapper, StudioPublisherService publisher,
-                                     StudioPublisherMapper accounts) {
+                                     StudioPublisherMapper accounts, StudioAdaptationOrigin origins) {
+        this.origins = origins;
         this.mapper = mapper;
         this.publisher = publisher;
         this.accounts = accounts;
@@ -92,6 +94,7 @@ public class StudioPublicReviewService {
         if (replay("MEMBER", owner, input.requestId(), hash)) return state(owner, input.submissionId(), true);
         if (publisher.requireActiveForUpdate(owner) != input.grantId()) throw forbidden();
         Source copy = source(owner, id, true);
+        origins.requireSubmission(owner,input.submissionId());
         if (!input.digest().equals(copy.digest())) throw conflict();
         Row prior = mapper.latest(owner, id, true);
         if ((prior == null ? 0 : prior.id()) != input.expectedReviewId()) throw conflict();
@@ -141,7 +144,7 @@ public class StudioPublicReviewService {
         var copy = checkedCopy(row);
         return new Detail(row.id(), row.submissionId(), row.grantId(), row.digest(), copy.version(),
                 copy.document(), true, true, appeal == null ? null : appeal.reviewId(),
-                appeal == null ? null : appeal.reason());
+                appeal == null ? null : appeal.reason(), credit(row.owner(), row.submissionId()));
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -183,6 +186,7 @@ public class StudioPublicReviewService {
         if (!revoke) {
             appealFor(row, reviewer);
             checkedCopy(row);
+            if ("APPROVED".equals(input.status())) credit(row.owner(), row.submissionId());
         } else current(row);
         if (mapper.transition(row, input.status(), note) != 1) throw conflict();
         log(row, "ADMIN", reviewer, input.requestId(), hash, revoke ? "REVOKE" : "DECIDE", input.status(), note);
@@ -205,6 +209,10 @@ public class StudioPublicReviewService {
             throw new ServiceException("请交由独立审核员处理", 403);
         // Re-read after the member lock: the applicant may just have withdrawn.
         return mapper.lookup(review);
+    }
+
+    StudioAdaptationService.Credit credit(long owner, String submission) {
+        return origins.requireSubmission(owner, UUID.fromString(submission));
     }
 
     private Source checkedCopy(Row row) {
