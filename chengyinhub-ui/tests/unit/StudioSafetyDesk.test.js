@@ -198,6 +198,9 @@ test('分页使用真实游标，避免长整数精度丢失和重复翻页', ()
   assert.throws(() => pageOf('phrase', { items: [{ id: 5 }], nextBeforeId: 5 }, 5))
   assert.throws(() => pageOf('site', { items: [{ id: 8 }, { id: 8 }] }))
   assert.throws(() => pageOf('phrase', { items: [{ id: 0 }] }))
+  assert.throws(() => pageOf('site', { items: [{ id: 9 }], nextBeforeId: 7 }))
+  assert.throws(() => pageOf('signal', { items: [{ id: 8 }], hasMore: false }, 8))
+  assert.throws(() => pageOf('phrase', { items: [{ id: 8 }, { id: 9 }] }))
 })
 
 test('各队列使用独立路径和参数，上一页恢复原游标', async () => {
