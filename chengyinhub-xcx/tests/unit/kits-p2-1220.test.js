@@ -24,3 +24,12 @@ test('胶囊相机图标:WebView 收起(show=false,组件不卸)时扫码 / 拍�
   // 点阵回到 z29 的 rpx 色标(% 版只在 z31 起出现,与卡死同期;WebView 两种写法同像素)
   assert.match(kit('objectcard', 'wxss'), /\.pcw__dots \{[^}]*radial-gradient\(rgba\(255, 255, 255, \.6\) 2rpx, transparent 3rpx\)/)
 })
+
+test('Skyline 文字定宽(真机 z37 夜巡 st7 猜词判错句不折行):居中列里的回复 / 结局文字在 k--sky 下给 calc(100% - 30rpx),根节点挂 k--sky', () => {
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '')
+  const W = 'width: calc\\(100% - 30rpx\\);'
+  for (const [k, sel] of [['hangman', '\\.k--sky \\.hm__err, \\.k--sky \\.hm__fb'], ['accusation', '\\.k--sky \\.ac__vs'], ['diceroll', '\\.k--sky \\.d20__result'], ['journey-check', '\\.k--sky \\.jc__copy']]) {
+    assert.match(strip(kit(k, 'wxss')), new RegExp(sel + ' \\{ ' + W + ' \\}'), k)
+    assert.match(kit(k, 'wxml'), /\{\{_sky\?'k--sky':''\}\}/, k + ' 根节点挂 k--sky')
+  }
+})

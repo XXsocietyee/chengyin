@@ -7,7 +7,7 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
   <!-- 内嵌(原型 inlineShell .gk--inline):这一块自己就是那张卡 —— 卡面按外观(gk-kit.wxss .gk--inl 读台面给的 --gki-*)、眉标「指认」、右上角种类角标(结案后填满高亮色);
        台面的卡框名单里没有指认(play-stage 归别的车道),所以卡画在玩法自己身上,底栏也排进卡里 -->
-  <view class="g-col ac {{inline ? 'ac--inline ac--card gk--inl' : 'ac--full'}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ac--reduced' : ''}}">
+  <view class="g-col ac {{inline ? 'ac--inline ac--card gk--inl' : 'ac--full'}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'ac--reduced' : ''}} {{_sky?'k--sky':''}}">
     <block wx:if="{{inline}}">
       <view class="gk__ic gk-badge gk-badge--qa {{illus === 'success' ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
       <view class="gk__k">指认</view>

@@ -5,7 +5,7 @@
      F03 字母池(poolOn):不出输入框,格子下面是候选字(每行 7 个,用掉的置灰);点字填进第一个空格,点已填的格退回;填满自动交服务端判(原型 hm__k 点满即判),没有「提交」钮,「清空」是小字链接。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" done-tap="{{solved && !inline}}" back-label="退出" bind:back="onClose">
-  <view class="g-col hm {{won ? 'hm--won' : ''}} {{inline ? 'hm--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'hm--reduced' : ''}}">
+  <view class="g-col hm {{won ? 'hm--won' : ''}} {{inline ? 'hm--inline' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'hm--reduced' : ''}} {{_sky?'k--sky':''}}">
     <view class="hm__stage">
       <view class="hm__q pk-in" wx:if="{{title}}">{{title}}</view>
       <!-- CG-01-P2-5:键盘模式常驻「怎么填」入口;字母池对齐原型 r7(只有格子和候选字),不出「怎么填」,作者给了资料图才留那一行 -->
