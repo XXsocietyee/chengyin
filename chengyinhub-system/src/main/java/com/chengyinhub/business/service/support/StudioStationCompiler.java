@@ -132,6 +132,8 @@ public final class StudioStationCompiler {
         var theme = JSON.createObjectNode().put("topicId", publication == null ? approvedId : publication.topicId()).put("style", style)
                 .put("contentVersion", "s" + (revision + 1));
         if (publication != null) theme.set("publication", JSON.valueToTree(publication));
+        String lastRoute = StudioChannelService.lastRoute(room);
+        if (lastRoute != null) theme.put("lastRoute", lastRoute);
         String hint = StudioChannelService.publicHint(scene);
         if (!hint.isEmpty()) theme.put("hint", hint);
         var assets = theme.putArray("fieldAssets");

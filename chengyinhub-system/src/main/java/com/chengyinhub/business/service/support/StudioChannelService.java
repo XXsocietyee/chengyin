@@ -83,7 +83,7 @@ public class StudioChannelService {
                        List<Interaction> signals, int remainingSignals, String releaseId,
                        StudioStationCompiler.Pack stationPack, List<Integer> mutedSlots, int muteRevision,
                        StudioSiteBindingService.PublicVisit visit, String lastAnswerRequestId,
-                       StudioKitRules.Board kit, Reference publication, String style, String hint) {}
+                       StudioKitRules.Board kit, Reference publication, String style, String hint, String lastRoute) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -672,6 +672,11 @@ public class StudioChannelService {
         return project(room, member, roster(room, member));
     }
 
+    static String lastRoute(JsonNode room) {
+        String route = room.path("route").asText("");
+        return "first".equals(route) || "second".equals(route) ? route : null;
+    }
+
     // Project the current author's public hint only, never a fallback from the solution,
     // another scene, or a role. Withhold obvious copied keys even on unreviewed rehearsals.
     static String publicHint(JsonNode scene) {
@@ -754,6 +759,6 @@ public class StudioChannelService {
                 roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
                 room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
                 room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,
-                reference(room), room.path("story").path("style").asText(), publicHint(s));
+                reference(room), room.path("story").path("style").asText(), publicHint(s), lastRoute(room));
     }
 }
