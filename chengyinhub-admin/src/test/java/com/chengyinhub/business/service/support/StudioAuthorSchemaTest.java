@@ -5,11 +5,14 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StudioAuthorSchemaTest {
@@ -142,19 +145,28 @@ class StudioAuthorSchemaTest {
         }
     }
 
-    @Test void fourSharedManuscriptsMatchTheirDeclaredFormatAndBackendSemantics() throws Exception {
-        for (String name : List.of("kite", "lowtide", "shadowstage", "wintergarden")) {
-            try (var stream = getClass().getResourceAsStream("/fixtures/studio24/" + name + ".json")) {
+    @Test void sharedManuscriptsMatchTheirDeclaredFormatAndBackendSemantics() throws Exception {
+        var originals = Map.of("kite.json", 2, "lowtide.json", 1, "shadowstage.json", 1, "wintergarden.json", 1);
+        var names = new HashSet<String>();
+        var files = new PathMatchingResourcePatternResolver().getResources("classpath:/fixtures/studio24/*.json");
+        for (var file : files) {
+            String name = file.getFilename();
+            assertNotNull(name);
+            assertTrue(names.add(name), name);
+            try (var stream = file.getInputStream()) {
                 assertNotNull(stream);
                 byte[] data = stream.readAllBytes();
                 var result = new StudioPreviewService().inspect(data);
                 assertTrue(result.playable(), name);
                 var doc = JSON.readTree(data);
-                JsonNode schema = JSON.valueToTree(StudioAuthorSchema.document(name.equals("kite") ? 2 : 1));
-                assertEquals(schema.at("/properties/format/const"), doc.path("format"));
-                var scene = schema.at("/$defs/scene");
                 var scenes = doc.at("/story/scenes");
                 assertEquals(24, scenes.size());
+                int version = 1;
+                for (var row : scenes) if (row.has("echo")) version = 2;
+                if (originals.containsKey(name)) assertEquals(originals.get(name).intValue(), version, name);
+                JsonNode schema = JSON.valueToTree(StudioAuthorSchema.document(version));
+                assertEquals(schema.at("/properties/format/const"), doc.path("format"));
+                var scene = schema.at("/$defs/scene");
                 var catalog = strings(schema.path("x-chein-capabilities"));
                 for (var row : scenes) {
                     assertTrue(keys(row).containsAll(strings(scene.path("required"))));
@@ -162,7 +174,43 @@ class StudioAuthorSchemaTest {
                     assertTrue(pattern(scene.at("/properties/id")).matcher(row.get("id").textValue()).find());
                     assertTrue(catalog.contains(StudioComplexity.type(row)));
                 }
+                assertEquals(4, result.paths().size(), name);
+                assertEquals(4, result.complexity().paths().size(), name);
+                for (String first : List.of("first", "second")) {
+                    for (String second : List.of("first", "second")) {
+                        checkPath(scenes, result, first, second);
+                    }
+                }
             }
         }
+        assertTrue(names.containsAll(originals.keySet()));
+    }
+
+    private static void checkPath(JsonNode scenes, StudioPreviewService.Report result, String first, String second) {
+        var expected = new ArrayList<Integer>();
+        int forks = 0, partners = 0, duets = 0;
+        for (int i = 0; i < scenes.size(); i++) {
+            var row = scenes.get(i);
+            String route = row.required("route").textValue();
+            if (!"both".equals(route)) {
+                assertTrue(forks > 0);
+                if (!route.equals(forks == 1 ? first : second)) continue;
+            }
+            expected.add(i + 1);
+            String game = row.required("game").textValue();
+            if ("fork".equals(game)) forks++;
+            if ("partners".equals(game)) partners++;
+            if ("field".equals(game) && "duet".equals(row.get("items").textValue())) duets++;
+        }
+        assertEquals(2, forks);
+        assertEquals(2, partners);
+        assertEquals(20, expected.size());
+        String key = first + "/" + second;
+        assertTrue(result.paths().contains(new StudioPreviewService.Path(key, expected)), key);
+        var path = result.complexity().paths().stream().filter(p -> key.equals(p.route())).findFirst().orElseThrow();
+        assertEquals(expected.size(), path.scenes());
+        assertEquals(partners + duets, path.partners());
+        assertEquals(partners, path.interactions().getOrDefault("partners", 0).intValue());
+        assertEquals(duets, path.interactions().getOrDefault("field.duet", 0).intValue());
     }
 }
