@@ -89,11 +89,18 @@ const LIFT_SOON_MS = [700, 1600];
 function liftSoon(page, anchor) {
   const t0 = Date.now();
   (page._kitLiftSoon || []).forEach(clearTimeout);
-  page._kitLiftSoon = LIFT_SOON_MS.map((ms) => {
-    const fn = () => liftAction(page, anchor, t0);
-    fn.kitLift = true;   // 只量、只滚故事流,不推进剧情(单测据此把它和「自动继续」分开)
-    return setTimeout(fn, ms);
-  });
+  let tries = 0;
+  // 真机 z31(爷爷的画 ch2 罗盘):章首入场(chEnter,最长约 3 秒)途中正文还带着偏移,700 / 1600ms 量出来的位置不准,
+  // 卡停在一半在屏外;与 reaimWhenSettled 同口径,等入场走完再开始那两次
+  const arm = () => {
+    if (page.data && page.data.chEnter && tries++ < 20) { page._kitLiftSoon = [setTimeout(arm, 200)]; return; }
+    page._kitLiftSoon = LIFT_SOON_MS.map((ms) => {
+      const fn = () => liftAction(page, anchor, t0);
+      fn.kitLift = true;   // 只量、只滚故事流,不推进剧情(单测据此把它和「自动继续」分开)
+      return setTimeout(fn, ms);
+    });
+  };
+  arm();
 }
 
 module.exports = { reaimWhenSettled, liftBy, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };

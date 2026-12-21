@@ -186,3 +186,27 @@ test('视图:maxTries / attempts / 上一次估数透传;没收摊不给真值',
   assert.equal(unlimited.maxTries, 0);
   assert.equal(unlimited.attempts, 0);
 });
+
+// 真机 z31(爷爷的画 Q63):故事流惯性还没停时第一下「就猜这个」被拿去停滚动、tap 不派发。外层 capture 自己认「按下抬起没挪」= 点了钮;随后真 tap 再来也只交一次
+test('「就猜这个」:按下抬起没挪动就交(惯性中被吞的那一下),随后的 tap 不重交;挪了 / 按在别处 / 没拖过滑条都不交', () => {
+  const def = loadEstimate();
+  const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'), 'utf8');
+  assert.match(wxml, /<view class="acts" capture-bind:touchstart="onGoDown" capture-bind:touchend="onGoUp">\s*<view class="sbtn2 pri[^"]*" data-go="1" bindtap="onSubmit"/);
+  const mk = (moved) => {
+    const c = Object.assign({ data: Object.assign(JSON.parse(JSON.stringify(def.data)), { moved, locked: false, submitting: false }), events: [] }, def.methods);
+    c.setData = function (p) { Object.assign(this.data, p); };
+    c.triggerEvent = function (n, d) { this.events.push([n, d]); };
+    c._ticks = [1100, 1150, 1200]; c._index = 1;
+    return c;
+  };
+  const down = (c, x, y, go = '1') => c.onGoDown({ target: { dataset: go ? { go } : {} }, touches: [{ clientX: x, clientY: y }] });
+  const up = (c, x, y) => c.onGoUp({ changedTouches: [{ clientX: x, clientY: y }] });
+  const prevT = global.setTimeout; global.setTimeout = () => 0;
+  try {
+    const c = mk(true); down(c, 100, 500); up(c, 104, 503); c.onSubmit();
+    assert.deepEqual(c.events.filter(e => e[0] === 'submit').map(e => e[1].guess), [1150], '交一次,猜的是当前格');
+    const drag = mk(true); down(drag, 100, 500); up(drag, 100, 540); assert.equal(drag.events.length, 0, '竖着挪了 = 在滚,不交');
+    const other = mk(true); down(other, 100, 500, ''); up(other, 100, 500); assert.equal(other.events.length, 0, '按在钮外不交');
+    const idle = mk(false); down(idle, 100, 500); up(idle, 100, 500); assert.equal(idle.events.length, 0, '没拖过滑条不交');
+  } finally { global.setTimeout = prevT; }
+});
