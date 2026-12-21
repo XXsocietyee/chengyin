@@ -167,7 +167,7 @@ if (typeof Component === 'function') Component({
       const items = toList(b.items);
       const cap = Number(b.capacity) || 0, used = carol ? toList(carol.found).length : Number(b.used) || 0;
       const pips = [];
-      if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push(i < used);
+      if (cap > 0 && cap <= 24) for (let i = 0; i < cap; i++) pips.push({ k: i, on: i < used });
       const detail = this.data.detail && items.find((it) => it.id === this.data.detail.id) || null;
       const stamps = stampModel(nodes, lookClass, city);
       const pendingN = toList(b.pendingRows).length;

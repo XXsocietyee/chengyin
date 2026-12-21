@@ -162,7 +162,7 @@ test('背包:圣诞颂歌的六格由 carol 属性占「物品」页,丢弃交�
   const js = read('pages/playkit/components/proto-bag/index.js')
   assert.match(js, /canDiscard: it\.kind !== 'key'/)
   assert.match(js, /this\.triggerEvent\('carol', \{ id: d\.id \}\)/)
-  assert.match(read('pages/play/theme-backpack.wxml'), /carol="\{\{carol \? carolBag : null\}\}" bind:carol="onCarolDrop"/)
+  assert.match(read('pages/play/theme-backpack.wxml'), /carol="\{\{carol && carolBag \|\| null\}\}" bind:carol="onCarolDrop"/)   // Q77e:第一次回包前 carolBag 未定义,递 null 不递 undefined
 })
 
 test('只用 motion token,不手写贝塞尔曲线', () => {
@@ -300,10 +300,11 @@ test('背包计数以发现过为准，丢弃不回退；非圣诞保持原容�
   render({}, '', [], '')
   assert.equal(c.data.counts.found, 2)
   assert.equal(c.data.counts.items, 2)   // 2026-12-18:每条圣诞路线都配胶片相机(拍 5 棵圣诞树)
-  assert.equal(c.data.pips.filter(Boolean).length, 2)
+  assert.equal(c.data.pips.filter((p) => p.on).length, 2)
   c.data.carol = null
   render({ used: 1, capacity: 3 }, '', [], '')
-  assert.deepEqual(c.data.pips, [true, false, false])
+  assert.deepEqual(c.data.pips.map((p) => p.on), [true, false, false])
+  assert.equal(new Set(c.data.pips.map((p) => p.k)).size, 3)   // Q77e:每格独立 wx:key
 })
 
 test('只有确认放进背包才从弹窗中心飞入，减少动态效果时跳过', () => {
