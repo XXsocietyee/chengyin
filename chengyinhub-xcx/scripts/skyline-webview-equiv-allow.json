@@ -915,42 +915,42 @@
     "selector": ".qt__lvl",
     "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
     "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
-    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
   },
   {
     "file": "pages/playkit/components/playkit-quiethold/index.wxss",
     "selector": ".qt__lvl",
     "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
     "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
-    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
   },
   {
     "file": "pages/playkit/components/playkit-shout/index.wxss",
     "selector": ".sh__lvl",
     "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
     "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
-    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
   },
   {
     "file": "pages/playkit/components/playkit-shout/index.wxss",
     "selector": ".sh__lvl",
     "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
     "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
-    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
   },
   {
     "file": "pages/playkit/components/playkit-typein/index.wxss",
     "selector": ".ti__bar",
     "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
     "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
-    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
   },
   {
     "file": "pages/playkit/components/playkit-typein/index.wxss",
     "selector": ".ti__bar",
     "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
     "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
-    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段。Skyline 上不起作用:sky-a 1220 实测渐变遮罩在 Skyline 一律不裁(线性 / 重复、元素 / ::before、带 mask-size + mask-repeat 都一样),分段条在 Skyline 是整条实心 —— 列在 lead 的业主待定单里;这里只是去掉 rpx 色标、保持 WebView 不变"
   },
   {
     "file": "pages/playkit/components/playkit-typein/index.wxss",

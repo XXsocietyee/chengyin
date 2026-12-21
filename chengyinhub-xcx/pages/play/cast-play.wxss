@@ -11,6 +11,7 @@
 /* —— E2 首段首字下沉:约三行高,左浮;这一段改左对齐,首字才贴得住 —— */
 .chfull__para--drop{ text-align:left; }
 .chfull__drop{ float:left; margin:14rpx 18rpx 0 0; font-size:168rpx; line-height:.86; font-weight:600; } /* ds-ok 三行 ≈ 3 × 66rpx */
+.play--sky .chfull__drop{ margin:0; font-size:inherit; line-height:inherit; } /* Skyline 不认 float(skyline/wxss.html 无 float):首字退成同号粗体,免得 168rpx 大字落在行内把首行撑高 */
 
 /* —— E2 页脚:章名 · 第x站 / 共y站,11px,淡。2026-11-21 业主:原来钉在屏底、压在最后一段上;改成跟在章末流里,永远不叠正文 —— */
 .chfull__runfoot{ display:block; margin:var(--cy-space-5) var(--cy-space-6) 0; font-size:24rpx; line-height:1.4; letter-spacing:1.44rpx; text-align:center; color:var(--atmo-muted, var(--cy-color-text-tertiary)); opacity:.8; pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } /* ds-ok 契约页脚,户外清晰 */
