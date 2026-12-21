@@ -244,6 +244,7 @@
 .st.st--skyfull { --pk-col-pos: relative; --pk-col-overflow: visible; --pk-col-minh: 100vh; --gkb-pos: relative; --gkb-ov: visible; --gkb-minh: 100vh; --pk-btn-pos: fixed; }
 /* 真机 z43 Q95b:主钮原是 fixed,稳态在 scroll-view 里 Skyline 不画(连线「确认连线」没了、整局卡住)。主钮进正常流排在内容后面:
    列 / 卡最少一屏减去主钮那一截(112 + 上 24 + 下 60 + 安全区),内容短时主钮落在屏底,内容长时跟在后面、滚得到;列不再给绝对主钮留 200rpx 底边 */
+/* 真机 z44 Q97a:Skyline 整屏滚动时正文从透明的抬头区透出来 —— 抬头区垫一条台面底色;z 11 在体之上(兄弟间按 z)、抬头 / 返回 / 限时(12)之下 */
 .st--sky .st__band { position: absolute; left: 0; right: 0; top: 0; height: var(--pk-top, 120rpx); z-index: 11; pointer-events: none; background: var(--pk-stage-bg, var(--bg)); }
 .st--sky.st--fulllook .st__band { background: var(--pk-stage-bg, var(--lk-bg, var(--bg))); }
 .st--sky.gk-look--paper.st--fulllook .st__band { background: var(--pk-stage-bg, var(--gk-card)); }
