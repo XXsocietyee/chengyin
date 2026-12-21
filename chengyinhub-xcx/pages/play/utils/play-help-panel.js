@@ -22,7 +22,7 @@ const TYPE_LABEL = { TEXT: '文字提示', IMAGE: '图片提示', LETTER: '首�
 const RENDERABLE = ['TEXT', 'IMAGE', 'LETTER', 'DIGIT', 'ANSWER', 'POOL_TRIM'];
 
 const data = { helpPanel: { show: false, enabled: false, nodeId: '',
-  freeLeft: null, rows: [], skip: null, notice: '', receipt: null, receiptOpen: false, receiptError: '', busy: false,
+  freeLeft: null, rows: [], skip: null, notice: '', receipt: { lines: [] }, receiptOpen: false, receiptError: '', busy: false,
   // qx-u3 morph:busyLevel = 正在解锁的那一层(行尾收成转圈),doneLevel = 刚解锁、正在亮勾的那一层
   busyLevel: null, doneLevel: null,
   // 充能解锁提示:免费提示去除冷冰冰的二次确认弹窗,可选摇一摇或轻点光球充能至 100%
@@ -165,7 +165,7 @@ function methods(send) {
     loadHelpLadder() {
       this._helpEpoch = (this._helpEpoch || 0) + 1;
       const c = this._helpCapture();
-      this._helpSet({ show: false, enabled: false, rows: [], skip: null, freeLeft: null, receipt: null, receiptOpen: false,
+      this._helpSet({ show: false, enabled: false, rows: [], skip: null, freeLeft: null, receipt: { lines: [] }, receiptOpen: false,
         notice: '', receiptError: '', busy: false, nodeId: c.nodeId });
       if (this.data.isPreview || this.data.isMock || !c.runId || !c.nodeId) return Promise.resolve(false);
       return send(BASE, 'GET', { runId: c.runId, nodeId: c.nodeId }).then(body => {
@@ -361,7 +361,7 @@ function methods(send) {
         if (ok(body) && body.data && body.data.skipped === true) {
           this._helpForget(c, 'skip', 0);
           this._helpSet({ busy: false, skipPending: false, skip: null,
-            receipt: receiptView(body.data.helpReceipt), receiptOpen: true });
+            receipt: receiptView(body.data.helpReceipt) || { lines: [] }, receiptOpen: true });
           if (typeof this.onHelpSkipped === 'function') this.onHelpSkipped(c.nodeId, body.data);
           return;
         }
@@ -392,9 +392,9 @@ function methods(send) {
       this._helpSet({ receiptOpen: true, receiptError: '' });
       return send(BASE + '/receipt', 'GET', { runId: c.runId, nodeId: c.nodeId }).then(body => {
         if (!this._helpCurrent(c)) return;
-        if (ok(body)) this._helpSet({ receipt: receiptView(body.data) });
-        else this._helpSet({ receipt: null, receiptError: '结算明细暂不可用' });
-      }).catch(() => { if (this._helpCurrent(c)) this._helpSet({ receipt: null, receiptError: '结算明细暂不可用' }); });
+        if (ok(body)) this._helpSet({ receipt: receiptView(body.data) || { lines: [] } });
+        else this._helpSet({ receipt: { lines: [] }, receiptError: '结算明细暂不可用' });
+      }).catch(() => { if (this._helpCurrent(c)) this._helpSet({ receipt: { lines: [] }, receiptError: '结算明细暂不可用' }); });
     },
   };
   return panel;

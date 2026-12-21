@@ -231,12 +231,25 @@ test('1221 P0 开玩法诊断:只在 Skyline 非正式版打,一条固定标签,
     run('trial', false, { type: 'estimate', present: 'inline' }, { top: 10, bottom: 20 });
     assert.equal(logs.length, 0, '正式版 / WebView 不打');
     run('trial', true, { type: 'estimate', present: 'inline', title: '秘密题面', answer: 42 }, null);
+    // Skyline 列表里不在屏:回调永远不来 → 仍有 pending 那一条
+    const before = logs.length; global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: 'trial' } }), getWindowInfo: () => ({ windowHeight: 800 }) };
+    kitOpenDiag({ data: { sky: true }, createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: () => {} }) }) }) }, null, 8, 'r5');
+    assert.equal(logs.length - before, 2, 'open / settled 各一条 pending');
+    logs.splice(before);
   } finally { console.info = origInfo; global.wx = origWx; global.setTimeout = origST; }
-  assert.equal(logs.length, 2);
+  // 每个阶段先打一条 pending(不等量),量到再打 yes/no:open ×2 + settled ×2
+  assert.equal(logs.length, 4);
   assert.equal(logs[0][0], '[sky-diag] kit-open');
-  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, card: true, fullShown: false, blockOnScreen: false });
-  assert.equal(logs[1][1].phase, 'settled');
-  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none'].includes(v));
+  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, card: true, fullShown: false, blockOnScreen: 'pending' });
+  assert.equal(logs[1][1].blockOnScreen, 'no');
+  assert.equal(logs[2][1].phase, 'settled');
+  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none', 'pending', 'yes', 'no'].includes(v));
   const src = read('pages/play/index.js');
   assert.equal((src.match(/kitOpenDiag\(this, /g) || []).length, 4);
+});
+
+test('1221 helpPanel.receipt 缺省是 { lines: [] }(Skyline wx:for 数据源不许 undefined;真机 z30 for-undefined helpPanel.receipt.lines)', () => {
+  const src = read('pages/play/utils/play-help-panel.js');
+  assert.doesNotMatch(src, /receipt: null/);
+  assert.equal((src.match(/receiptView\([^)]*\) \|\| \{ lines: \[\] \}/g) || []).length, 2);
 });
