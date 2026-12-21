@@ -10,7 +10,6 @@ const MERCHANT_ICON_DIR = '/pages/merchant/images/tags/';
 const MEMBER_ICON_DIR = '/subpackageMember/images/tags/';
 // 2026-11-11 f-merchant(G-8 收尾):俱乐部「活动倾向」与快速配置的主题兴趣也从本库取,图标放各自分包。
 const CLUB_ICON_DIR = '/pages/club/images/tags/';
-const PUBLISH_ICON_DIR = '/pages/publish/images/tags/';
 const ICONS = ['baby', 'bike', 'book-open', 'brush', 'camera', 'coffee', 'croissant', 'cup-soda', 'dices',
   'drama', 'flower-2', 'footprints', 'frame', 'game-handle', 'heart-pulse', 'landmark', 'moon', 'music',
   'noodles', 'outdoor', 'parachute', 'paw-print', 'platte', 'ripple', 'scissors', 'sport', 'tennis', 'tent',
@@ -98,4 +97,4 @@ function decorateTags(labels, kind, iconDir) {
     });
 }
 
-module.exports = { MERCHANT_ICON_DIR, MEMBER_ICON_DIR, CLUB_ICON_DIR, PUBLISH_ICON_DIR, ICONS, tagSet, tagLabels, tagIcon, decorateTags };
+module.exports = { MERCHANT_ICON_DIR, MEMBER_ICON_DIR, CLUB_ICON_DIR, ICONS, tagSet, tagLabels, tagIcon, decorateTags };

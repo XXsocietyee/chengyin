@@ -8,6 +8,7 @@ function reaimWhenSettled(page, anchor, stillWanted) {
   clearTimeout(page._kitReaimTimer);
   const t0 = Date.now();
   let tries = 0;
+  const again = page.data.sky ? SKY_AGAIN_MS.slice() : [];   // Skyline(z33 夜巡 st1):屏外段量不到、卡挂载后长高 → 不量,隔这些毫秒再 scroll-into-view
   const tick = () => {
     const cur = page.data.chapterGameAnchor;
     if (page._playDisposed || !page.data.chapterFull || (cur && cur !== anchor)) return;
@@ -18,6 +19,7 @@ function reaimWhenSettled(page, anchor, stillWanted) {
       if (!page._playDisposed && page.data.chapterFull) page.setData({ chapterGameAnchor: anchor });
       // 对准后再看一眼底:主按钮不许停在底部渐隐里 / Home 条底下(lead 12-10 纸本 D20「按住摇骰」被压)
       page._kitLiftTimer = setTimeout(() => liftAction(page, anchor, t0), LIFT_AFTER_MS);
+      if (again.length) page._kitReaimTimer = setTimeout(tick, again.shift());
     });
   };
   page._kitReaimTimer = setTimeout(tick, 200);
@@ -31,6 +33,7 @@ function reaimWhenSettled(page, anchor, stillWanted) {
  *   ③ 滚到顶了按钮还被压着:把卡中段(检定 .jc__fit.kit-fit-body)压矮这一截、在里面滚,卡头与主按钮不动。
  *      问答选项不压(真机 1219 R6:三个选项只露两个,第三个藏在「确认」下面):让故事流滚,选项全露。
  *      页面在玩法组件宿主上给 --kit-fit-max + --kit-fit-ov:auto;没压时 visible,不裁发丝边。 */
+const SKY_AGAIN_MS = [600, 900];
 const LIFT_AFTER_MS = 450;          // scroll-into-view 带动画那一段走完
 const FADE_RPX = 135;               // ds-ok 与 index.wxss .chfull.is-proto .chfull__scroll 遮罩 calc(100% - 135rpx) 同值
 const GAP_PX = 8;
@@ -103,4 +106,4 @@ function liftSoon(page, anchor) {
   arm();
 }
 
-module.exports = { reaimWhenSettled, liftBy, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };
+module.exports = { reaimWhenSettled, SKY_AGAIN_MS, liftBy, liftPlan, fitHeight, liftAction, liftSoon, FADE_RPX, LIFT_SOON_MS, FIT_MIN_PX };

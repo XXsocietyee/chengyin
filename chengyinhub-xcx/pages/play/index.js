@@ -8624,7 +8624,8 @@ Page({
     } else if (inline && this.data.chapterFull && this._kitLiftedFor !== String(this._playKitNodeId)) {
       // 就地开的内嵌玩法(块早已在流里,不对准):也要把主按钮抬出底部渐隐(lead 12-10 纸本 听歌识曲「确认」被压),每站一次
       this._kitLiftedFor = String(this._playKitNodeId);
-      kitAim.liftSoon(this, 'chapter-kit-' + this._playKitNodeId);
+      if (this.data.sky) kitAim.reaimWhenSettled(this, 'chapter-kit-' + this._playKitNodeId, current);
+      else kitAim.liftSoon(this, 'chapter-kit-' + this._playKitNodeId);
     }
   },
 
