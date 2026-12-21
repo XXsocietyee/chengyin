@@ -88,7 +88,7 @@ test('仅显式读取，写按钮受权限限制，原稿使用文本插值', ()
   assert.doesNotMatch(source, /v-html|localStorage|sessionStorage|console\.|dangerouslyUseHTMLString/)
   assert.match(source, /<pre>{{ task\.text }}<\/pre>/)
   const buttons = source.match(/<el-button\b[^>]*@click="(?:prepare|submit)\([^"]*\)"[^>]*>/g)
-  assert.equal(buttons.length, 7)
+  assert.equal(buttons.length, 9)
   for (const button of buttons) assert.match(button, /v-hasPermi="\['business:audit:review'\]"/)
 })
 
@@ -692,7 +692,7 @@ test('举报确认前再读两份回应，任一变化均停止提交', async ()
   }
 })
 
-test('版本举报复用 TEST 请求门禁，仅放行队列读取和决定写入', async () => {
+test('版本举报和挑战异议复用 TEST 请求门禁，仅放行队列读取和决定写入', async () => {
   const transport = fs.readFileSync(path.resolve(__dirname, '../../src/api/business/studioTest.js'), 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export /gm, '')
   const calls = []
@@ -707,12 +707,135 @@ test('版本举报复用 TEST 请求门禁，仅放行队列读取和决定写�
   await assert.rejects(client.studioRead('release-review/decide'))
   await assert.rejects(client.studioWrite('release-review/queue', body))
   await assert.rejects(client.studioRead('release-review/detail'))
+  const decision = { claimId: submissionId, requestId, status: 'UPHELD' }
+  await client.studioRead('season-review/queue', { before: 39 })
+  await client.studioWrite('season-review/decide', decision)
+  await assert.rejects(client.studioRead('season-review/decide'))
+  await assert.rejects(client.studioWrite('season-review/queue', decision))
+  await assert.rejects(client.studioRead('season-review/detail'))
   env.NODE_ENV = 'production'
   await assert.rejects(client.studioWrite('release-review/decide', body))
+  await assert.rejects(client.studioWrite('season-review/decide', decision))
+  await assert.rejects(client.studioRead('season-review/queue'))
   assert.deepEqual(copy(calls), [
     { method: 'get', url: '/business/studio/release-review/queue', params: { before: 48 } },
-    { method: 'post', url: '/business/studio/release-review/decide', data: body, headers: { repeatSubmit: false } }
+    { method: 'post', url: '/business/studio/release-review/decide', data: body, headers: { repeatSubmit: false } },
+    { method: 'get', url: '/business/studio/season-review/queue', params: { before: 39 } },
+    { method: 'post', url: '/business/studio/season-review/decide', data: decision, headers: { repeatSubmit: false } }
   ])
+})
+
+const challenge = { id: 39, claimId: reported.reportId, scene: 6, bindingRevision: 3,
+  seasonStart: 1765000000000, expiresAt: 1765604800000, won: false, firstAt: 1765000000123,
+  claimedAt: 1765000000123, appealedAt: 1765000000456, reason: 'ORDER' }
+function seasonDesk(options = {}) {
+  const desk = setup({ write: (_, { claimId, status }) => ({ claimId, status }), ...options })
+  desk.ctx.$store.getters.permissions.push('business:audit:list')
+  desk.ctx.tab = 6
+  desk.responses['season-review/queue'] = { items: [copy(challenge)], hasMore: false }
+  return desk
+}
+
+test('异议队列只保留原次序证据，按原排位解释同毫秒记录，不显示身份和位置', async () => {
+  const { ctx, reads, responses } = seasonDesk()
+  const queue = responses['season-review/queue']
+  Object.assign(queue.items[0], { member: 7, winner: 5, owner: 2, placeId: 12, location: '不展示' })
+  queue.hasMore = true
+  await ctx.load()
+  const row = ctx.rows[0]
+  assert.deepEqual(copy(row), challenge)
+  assert.equal(ctx.next, challenge.id)
+  assert.equal(ctx.timeLabel, '异议时间')
+  for (const field of [row.claimId, '第6场', '绑定版本 3', '席位取得次序']) assert.ok(ctx.caption(row).includes(field))
+  assert.match(ctx.seasonTime(row.firstAt), /\.123 UTC$/)
+  assert.match(ctx.timeOf(row), /\.456 UTC$/)
+  assert.match(source, /task\.row\.won \? '本次挑战取得席位' : '已有其他挑战先取得席位'/)
+  assert.match(source, /不改变原排位，不发放奖励或现实权益/)
+  queue.items = [{ ...challenge, id: 37, claimId: submissionId, reason: 'ELIGIBILITY', won: true }]
+  queue.hasMore = false
+  await ctx.load(null, [ctx.next])
+  await ctx.load(ctx.rows[0])
+  assert.match(ctx.caption(ctx.task.row), /挑战资格/)
+  assert.deepEqual(reads, [['season-review/queue', {}], ['season-review/queue', { before: 39 }],
+    ['season-review/queue', { before: 39 }]])
+})
+
+test('受理编号、原因、排位和时间证据不完整或游标异常时不开放异议操作', () => {
+  const { ctx, h } = seasonDesk()
+  const page = (items, hasMore = false) => h.pageOf(ctx.mode, { items, hasMore })
+  for (const delta of [{ claimId: 'invalid' }, { reason: 'toString' }, { reason: 'OTHER' }, { won: 'false' },
+    { scene: 0 }, { scene: 129 }, { bindingRevision: 0 }, { seasonStart: 0 }, { expiresAt: challenge.seasonStart },
+    { firstAt: null }, { claimedAt: challenge.firstAt - 1 }, { appealedAt: challenge.claimedAt - 1 }]) {
+    assert.throws(() => page([{ ...challenge, ...delta }]))
+  }
+  assert.throws(() => page([challenge, { ...challenge, id: 35, claimId: challenge.claimId.toUpperCase() }]))
+  assert.throws(() => page([challenge, { ...challenge, id: 42, claimId: submissionId }]))
+  assert.throws(() => page([], true))
+  assert.throws(() => page([challenge], 'true'))
+  assert.throws(() => page(Array.from({ length: 21 }, (_, i) =>
+    ({ ...challenge, id: 40 - i, claimId: submissionId.slice(0, -2) + String(i).padStart(2, '0') }))))
+})
+
+test('异议须独立确认，复读原排位且只提交本单决定，回执对应后显示结论', async () => {
+  for (const [status, label] of [['UPHELD', '异议成立'], ['DISMISSED', '驳回异议']]) {
+    const { ctx, open, reads, writes, messages } = seasonDesk()
+    await open(6)
+    ctx.note = '不应传给服务端'
+    for (const invalid of ['REVOKED', 'APPROVED', 'REJECTED', 'STALE']) {
+      ctx.prepare(invalid)
+      assert.equal(ctx.intent, null)
+    }
+    ctx.prepare(status)
+    assert.equal(ctx.intent.label, label)
+    assert.equal(writes.length, 0)
+    await ctx.submit()
+    assert.deepEqual(copy(writes), [['season-review/decide', { claimId: challenge.claimId, status, requestId }]])
+    assert.deepEqual(reads, Array.from({ length: 4 }, () => ['season-review/queue', {}]))
+    assert.ok(messages.at(-1).includes(challenge.claimId) && messages.at(-1).includes(label))
+    assert.equal(ctx.task, null)
+  }
+})
+
+test('挑战证据漂移、失权或回执不匹配均不宣称成功，重试复用受理编号和原请求', async () => {
+  for (const delta of [{ won: true }, { reason: 'ELIGIBILITY' }, { claimId: submissionId },
+    { bindingRevision: 4 }, { firstAt: challenge.firstAt - 1 }, { appealedAt: challenge.appealedAt + 1 }]) {
+    const { ctx, open, writes, responses } = seasonDesk()
+    await open(6)
+    ctx.prepare('UPHELD')
+    Object.assign(responses['season-review/queue'].items[0], delta)
+    await ctx.submit()
+    assert.equal(writes.length, 0)
+    assert.equal(ctx.task, null)
+  }
+  for (const mismatch of [{ claimId: submissionId }, { status: 'DISMISSED' }]) {
+    const { ctx, open, writes, messages, ids } = seasonDesk({
+      write: (_, body, count) => ({ ...body, ...(count === 1 ? mismatch : {}) })
+    })
+    await open(6)
+    ctx.prepare('UPHELD')
+    await ctx.submit()
+    assert.match(messages.at(-1), /未确认/)
+    ctx.prepare('DISMISSED')
+    await ctx.submit()
+    assert.equal(ids(), 1)
+    assert.equal(writes.length, 2)
+    assert.equal(writes[0][1], writes[1][1])
+    assert.match(messages.at(-1), /异议成立/)
+  }
+  const { ctx, c, reads, open, writes } = seasonDesk()
+  for (const permission of ['business:audit:list', 'business:audit:review']) {
+    ctx.$store.getters.permissions = [permission]
+    await ctx.load()
+    assert.equal(reads.length, 0)
+  }
+  ctx.$store.getters.permissions = ['business:audit:list', 'business:audit:review']
+  await open(6)
+  ctx.prepare('UPHELD')
+  ctx.$store.getters.permissions.pop()
+  await ctx.submit()
+  c.watch.allowed.call(ctx, false)
+  assert.equal(ctx.task, null)
+  assert.equal(writes.length, 0)
 })
 
 test('版本举报以工单游标翻页，限制队列字段、原因和身份信息', async () => {

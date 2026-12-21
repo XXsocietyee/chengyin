@@ -11,7 +11,7 @@
           <el-table-column label="审核对象" min-width="260">
             <template slot-scope="s">{{ caption(s.row) }}</template>
           </el-table-column>
-          <el-table-column :label="reporting ? '举报时间' : '提交时间'" min-width="180">
+          <el-table-column :label="timeLabel" min-width="180">
             <template slot-scope="s">{{ timeOf(s.row) }}</template>
           </el-table-column>
           <el-table-column label="操作" width="100">
@@ -26,7 +26,15 @@
       <article v-else>
         <el-button type="text" :disabled="saving" @click="load(null, trail)">返回列表</el-button>
         <h3>{{ mode.label }}　{{ caption(task.row) }}</h3>
-        <p>{{ reporting ? '举报时间' : '提交时间' }}　{{ timeOf(task.row) }}</p>
+        <p>{{ timeLabel }}　{{ timeOf(task.row) }}</p>
+        <template v-if="seasonReview">
+          <p>本季起止　{{ seasonTime(task.row.seasonStart) }} 至 {{ seasonTime(task.row.expiresAt) }}</p>
+          <p>本季首次取得席位　{{ seasonTime(task.row.firstAt) }}</p>
+          <p>本次挑战登记　{{ seasonTime(task.row.claimedAt) }}</p>
+          <p>原排位　{{ task.row.won ? '本次挑战取得席位' : '已有其他挑战先取得席位' }}</p>
+          <p v-if="task.row.firstAt === task.row.claimedAt">两条记录在同一毫秒，以服务端登记的原排位为准。</p>
+          <p>独立审核只记录异议结论，不改变原排位，不发放奖励或现实权益。</p>
+        </template>
         <template v-if="reporting">
           <p>举报单　{{ task.row.reportId }}　复审编号　{{ task.row.reviewId }}</p>
           <p v-if="task.row.current">请独立复核原稿。撤销仅针对该版公开许可，不撤销作者资格。</p>
@@ -55,14 +63,18 @@
           <h4>审核记录</h4>
           <pre>{{ task.events }}</pre>
         </template>
-        <template v-if="!reporting">
+        <template v-if="!fixedDecision">
           <p v-if="pending && !canPass">实名登记或授权条件不足，不能通过。</p>
           <p>请核对材料真实性，由独立审核员填写{{ pending ? '审核意见' : '撤销理由' }}。</p>
           <el-input v-model="note" type="textarea" :rows="3" :disabled="!!intent || saving"
                     autocomplete="off" :placeholder="limit === 200 ? '必填，限200字，不含链接或个人信息' : '必填，限1000字'" />
         </template>
         <div v-if="!intent" class="actions">
-          <template v-if="reporting">
+          <template v-if="seasonReview">
+            <el-button v-hasPermi="['business:audit:review']" type="primary" @click="prepare('UPHELD')">异议成立</el-button>
+            <el-button v-hasPermi="['business:audit:review']" @click="prepare('DISMISSED')">驳回异议</el-button>
+          </template>
+          <template v-else-if="reporting">
             <template v-if="task.row.current">
               <el-button v-hasPermi="['business:audit:review']" @click="prepare('DISMISSED')">驳回举报</el-button>
               <el-button v-hasPermi="['business:audit:review']" type="danger" @click="prepare('REVOKED')">撤销该版公开许可</el-button>
@@ -77,9 +89,10 @@
         </div>
         <div v-else class="actions">
           <p v-if="attempted">提交结果未确认。可按原请求重试，或刷新列表核实。</p>
+          <p v-else-if="seasonReview">请确认受理编号、原排位证据和异议结论。</p>
           <p v-else>{{ reporting ? '请确认被举报版本和处理决定。' : '请确认审核对象和意见。' }}</p>
           <strong>{{ intent.label }}　{{ caption(task.row) }}</strong>
-          <pre v-if="!reporting">{{ intent.body.feedback || intent.body.reason }}</pre>
+          <pre v-if="!fixedDecision">{{ intent.body.feedback || intent.body.reason }}</pre>
           <el-button v-hasPermi="['business:audit:review']" type="danger" :loading="saving" @click="submit()">
             {{ attempted ? '重试原请求' : '确认' + intent.label }}
           </el-button>
@@ -97,6 +110,8 @@ const first = { key: 'id', pass: 'APPROVED', queue: 'submission-review/queue', d
 const author = { key: 'grantId', pass: 'ACTIVE', queue: 'publisher-review/queue', audit: 'publisher-review/audit', decide: 'publisher-review/decide', revoke: 'publisher-review/revoke' }
 const publish = { key: 'reviewId', pass: 'APPROVED', queue: 'public-review/queue', detail: 'public-review/detail', audit: 'public-review/audit', decide: 'public-review/decide', revoke: 'public-review/revoke' }
 const report = { key: 'id', queue: 'release-review/queue', detail: publish.detail, decide: 'release-review/decide' }
+const season = { key: 'id', queue: 'season-review/queue', decide: 'season-review/decide' }
+const seasonReasons = { ORDER: '席位取得次序', ELIGIBILITY: '挑战资格' }
 const reasons = { UNSAFE_SITE: '地点安全风险', INAPPROPRIATE: '内容不当', PRIVACY: '隐私风险', RIGHTS: '权利争议', BROKEN: '无法游玩' }
 const actions = { DISMISSED: '驳回举报', REVOKED: '撤销该版公开许可', STALE: '归档失效举报' }
 const modes = Object.freeze([
@@ -105,7 +120,8 @@ const modes = Object.freeze([
   { label: '个人发布资格 · 已通过', api: author, status: 'ACTIVE' },
   { label: '版本公开复审 · 待审', api: publish, status: 'PENDING' },
   { label: '版本公开复审 · 已通过', api: publish, status: 'APPROVED' },
-  { label: '公开版本举报 · 待处理', api: report, status: 'PENDING' }
+  { label: '公开版本举报 · 待处理', api: report, status: 'PENDING' },
+  { label: '虚拟地点挑战异议 · 待处理', api: season, status: 'PENDING' }
 ])
 const labels = {
   format: '文件格式', story: '剧本', echo: '选择回应',
@@ -134,6 +150,16 @@ function pageOf(mode, data, before) {
     check(r && validId(r[api.key]) && (last == null || smaller(r[api.key], last)))
     last = r[api.key]
     const { id, submissionId, version, submittedAt, grantId, reviewId, status, appliedAt, expiresAt, registered } = r
+    if (api === season) {
+      const { claimId, scene, bindingRevision, seasonStart, won, firstAt, claimedAt, appealedAt, reason } = r
+      check(uuid(claimId) && typeof won === 'boolean' && Number.isInteger(scene) && scene >= 1 && scene <= 128)
+      check(Number.isSafeInteger(bindingRevision) && bindingRevision > 0)
+      check(typeof reason === 'string' && Object.prototype.hasOwnProperty.call(seasonReasons, reason))
+      check([seasonStart, expiresAt, firstAt, claimedAt, appealedAt].every(v =>
+        Number.isSafeInteger(v) && v > 0 && Number.isFinite(new Date(v).getTime())))
+      check(seasonStart < expiresAt && seasonStart <= firstAt && firstAt <= claimedAt && claimedAt <= appealedAt)
+      return Object.freeze({ id, claimId, scene, bindingRevision, seasonStart, expiresAt, won, firstAt, claimedAt, appealedAt, reason })
+    }
     if (api === report) {
       const { reportId, workId, revision, title, reason, reportedAt, current } = r
       check(uuid(reportId) && uuid(workId) && validId(reviewId) && typeof current === 'boolean')
@@ -158,6 +184,7 @@ function pageOf(mode, data, before) {
   })
   if (api !== first) check(typeof data.hasMore === 'boolean')
   if (api === report) check(items.length <= 20 && new Set(items.map(r => r.reportId)).size === items.length)
+  if (api === season) check(items.length <= 20 && new Set(items.map(r => r.claimId.toLowerCase())).size === items.length)
   const next = api === first ? data.nextBeforeId : (data.hasMore ? last : null)
   if (next != null || data.hasMore === true) check(items.length && validId(next) && (before == null || smaller(next, before)))
   return { items, next: next == null ? null : next }
@@ -256,6 +283,7 @@ function appealOf(d) {
 }
 function taskOf(api, row, d, events) {
   const t = { row }
+  if (api === season) return Object.freeze(t)
   if (api === report) {
     if (!row.current) return Object.freeze(t)
     // The queue pins the original review. Never resolve the work's latest version by title or workId.
@@ -312,6 +340,12 @@ function makeIntent(mode, task, status, note, requestId) {
   const api = mode.api
   const revoke = status === 'REVOKED'
   check(uuid(requestId) && requestId[14] === '4' && /^[89ab]$/i.test(requestId[19]))
+  if (api === season) {
+    const { claimId } = task.row
+    check(uuid(claimId) && (status === 'UPHELD' || status === 'DISMISSED'))
+    return Object.freeze({ mode, task, status, body: Object.freeze({ claimId, status, requestId }),
+      path: api.decide, label: status === 'UPHELD' ? '异议成立' : '驳回异议' })
+  }
   if (api === report) {
     const { reportId, current } = task.row
     check(uuid(reportId) && typeof current === 'boolean')
@@ -337,6 +371,7 @@ function makeIntent(mode, task, status, note, requestId) {
 function receiptMatches(intent, result) {
   const b = intent.body
   if (!result || result.status !== intent.status) return false
+  if (intent.mode.api === season) return result.claimId === b.claimId
   if (intent.mode.api === report) {
     const row = intent.task.row
     return result.reportId === row.reportId && result.workId === row.workId &&
@@ -358,10 +393,13 @@ export default {
       const permissions = this.$store && this.$store.getters && this.$store.getters.permissions
       const can = p => this.$auth && typeof this.$auth.hasPermi === 'function'
         ? this.$auth.hasPermi(p) === true : Array.isArray(permissions) && permissions.includes(p)
-      return can('business:audit:review') && (!this.reporting || can('business:audit:list'))
+      return can('business:audit:review') && (!this.fixedDecision || can('business:audit:list'))
     },
     mode() { return this.modes[this.tab] },
     reporting() { return this.mode.api === report },
+    seasonReview() { return this.mode.api === season },
+    fixedDecision() { return this.reporting || this.seasonReview },
+    timeLabel() { return this.seasonReview ? '异议时间' : this.reporting ? '举报时间' : '提交时间' },
     pending() { return this.mode.status === 'PENDING' },
     canPass() { return !!this.task && eligible(this.mode.api, this.task) },
     limit() { return this.mode.api === first ? 1000 : 200 }
@@ -372,11 +410,14 @@ export default {
   beforeDestroy() { this.closed = true; this.clear() },
   methods: {
     caption(r) {
+      if (r.claimId) return `受理编号 ${r.claimId}　第${r.scene}场　绑定版本 ${r.bindingRevision}　${seasonReasons[r.reason]}`
       if (r.reportId) return `《${r.title}》 第${r.version}版　作品 ${r.workId}　目录修订 ${r.revision}　${reasons[r.reason]}　${r.current ? '待复核' : '已失效'}`
       if (r.grantId != null) return `资格编号 ${r.grantId}　${r.registered ? '已实名登记' : '未实名登记'}`
       return `${r.reviewId != null ? '复审编号 ' + r.reviewId + '　' : ''}作品 ${r.submissionId}　第${r.version}版`
     },
+    seasonTime(value) { return new Date(value).toISOString().replace('T', ' ').replace('Z', ' UTC') },
     timeOf(r) {
+      if (r.claimId) return this.seasonTime(r.appealedAt)
       if (r.reportId) return new Date(r.reportedAt).toLocaleString('zh-CN', { hour12: false })
       return r.submittedAt == null ? r.appliedAt : r.submittedAt
     },
@@ -390,10 +431,10 @@ export default {
       const mode = this.mode
       const api = mode.api
       const before = this.trail[this.trail.length - 1]
-      const params = api === first || api === report ? {} : { status: mode.status }
+      const params = api === first || this.fixedDecision ? {} : { status: mode.status }
       if (before != null) {
         check(validId(before))
-        params[api === report ? 'before' : 'beforeId'] = before
+        params[this.fixedDecision ? 'before' : 'beforeId'] = before
       }
       const get = async (path, query) => {
         check(this.live(seq) && this.mode === mode)
@@ -434,7 +475,7 @@ export default {
     prepare(status) {
       if (!this.live(this.seq) || this.loading || this.saving || !this.task || this.intent) return
       const note = this.note.trim()
-      if (!this.reporting && !validNote(note, this.mode.api === first)) return this.$message.warning(`请填写有效审核意见，限${this.limit}字。`)
+      if (!this.fixedDecision && !validNote(note, this.mode.api === first)) return this.$message.warning(`请填写有效审核意见，限${this.limit}字。`)
       try {
         this.intent = makeIntent(this.mode, this.task, status, note, studioId())
       } catch (e) { this.$message.error('审核条件不足或请求编号生成失败。') }
@@ -453,15 +494,16 @@ export default {
         const result = await studioWrite(intent.path, intent.body)
         if (!this.live(seq)) return
         check(receiptMatches(intent, result))
-        this.$message.success('审核结果已确认。')
+        this.$message.success(this.seasonReview ? `受理编号 ${task.row.claimId}　${intent.label}` : '审核结果已确认。')
         this.saving = false
         await this.load()
       } catch (e) {
         if (!this.live(seq)) return
         if (!sent) {
-          const unresolved = this.reporting && this.attempted
+          const unresolved = this.fixedDecision && this.attempted
+          const record = this.seasonReview ? '原异议' : '原举报单'
           this.clear()
-          this.$message.error(unresolved ? '无法核实原举报单，未重发。请先核对处理记录。' : '任务已变化或无法核实，请刷新列表后重新审核。')
+          this.$message.error(unresolved ? `无法核实${record}，未重发。请先核对处理记录。` : '任务已变化或无法核实，请刷新列表后重新审核。')
         } else this.$message.error('提交结果未确认，请核实或重试原请求。')
       } finally {
         if (this.live(seq)) this.saving = false

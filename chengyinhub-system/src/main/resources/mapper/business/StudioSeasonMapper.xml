@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioSeasonMapper">
+    <sql id="ms">cast(unix_timestamp(current_timestamp(3))*1000 as signed)</sql>
+    <select id="nowMillis" resultType="long" useCache="false" flushCache="true">
+        select <include refid="ms"/>
+    </select>
+    <!-- Bind the exact original scene the team actually passed. A replacement site cannot
+         acquire eligibility from an old playthrough. The submission was verified before this read. -->
+    <select id="eligible" resultType="com.chengyinhub.business.mapper.StudioSeasonMapper$Site"
+            useCache="false" flushCache="true">
+        select p.scene, b.scene_id as sceneId, b.place_id as placeId, b.revision as bindingRevision, b.valid_until as validUntil
+        from studio_release_run r
+        join studio_release_stage p on p.room_id=r.room_id and p.passed=1
+        join studio_submission s on s.submission_id=r.submission_id and s.status='APPROVED'
+        join studio_site_binding b on b.submission_id=s.submission_id and b.digest=s.digest
+        join roam_poi l on l.id=b.place_id and l.status=1 and l.type=1
+            and l.merchant_id is null and l.template_id is null and l.application_type is null
+            and l.tags like '%"roam:seed:v1:%'
+        where r.room_id=#{room} and r.submission_id=#{submission} and s.digest=#{digest}
+          and r.started_at &gt;= from_unixtime(#{start}/1000.0)
+          and r.completed_at &gt;= r.started_at and r.completed_at &lt; from_unixtime(#{end}/1000.0)
+          and r.completed_at &lt;= current_timestamp(3)
+          and b.mode='reviewed' and b.reviewer_id is not null and b.basis is not null
+          and b.checked_at &lt;= unix_timestamp(r.started_at)*1000 and b.valid_until &gt; <include refid="ms"/>
+          and lower(json_unquote(json_extract(s.document,concat('$.story.scenes[',p.scene-1,'].id'))))=lower(b.scene_id)
+          and json_unquote(json_extract(s.document,concat('$.story.scenes[',p.scene-1,'].game')))='field'
+          and json_unquote(json_extract(s.document,concat('$.story.scenes[',p.scene-1,'].items')))='site'
+        <if test="scene != null">and b.scene_id=#{scene}</if>
+        order by p.scene
+        limit 128
+        <if test="scene != null">for update</if>
+    </select>
+
+    <!-- The primary key is the cross-work arbiter. The first claim never changes, including on appeal. -->
+    <insert id="reserve">
+        insert into studio_season_seat(place_id,season_start,first_claim,first_at)
+        select #{e.placeId},#{e.seasonStart},#{e.claimId},<include refid="ms"/>
+        from dual where <include refid="ms"/> &lt; #{e.seasonStart}+604800000
+        on duplicate key update first_claim=first_claim
+    </insert>
+    <insert id="recordClaim">
+        insert into studio_season_claim(claim_id,member_id,request_id,request_hash,room_id,work_id,work_revision,
+            owner_id,scene_id,scene,binding_revision,place_id,season_start,claimed_at)
+        select #{e.claimId},#{e.member},#{e.requestId},#{e.requestHash},#{e.roomId},#{e.workId},#{e.workRevision},
+            #{e.owner},#{e.sceneId},#{e.scene},#{e.bindingRevision},#{e.placeId},#{e.seasonStart},<include refid="ms"/>
+        from dual where <include refid="ms"/> &lt; least(#{e.seasonStart}+604800000,#{validUntil})
+    </insert>
+
+    <sql id="claims">
+        from studio_season_claim c
+        join studio_season_seat t on t.place_id=c.place_id and t.season_start=c.season_start
+        join studio_season_claim w on w.claim_id=t.first_claim and w.place_id=t.place_id and w.season_start=t.season_start
+    </sql>
+    <sql id="row">
+        select c.claim_id as claimId,c.member_id as `member`,c.request_id as requestId,c.request_hash as requestHash,
+            c.room_id as roomId,c.scene_id as sceneId,c.season_start as seasonStart,c.claimed_at as claimedAt,
+            (c.claim_id=t.first_claim) as won,c.owner_id as owner,w.member_id as winner,w.owner_id as winnerOwner,
+            c.reason,c.appeal_request as appealRequest,c.appeal_status as appealStatus,
+            c.reviewer_id as reviewer,c.review_request as reviewRequest
+        <include refid="claims"/>
+    </sql>
+    <select id="prior" resultType="com.chengyinhub.business.mapper.StudioSeasonMapper$Row"
+            useCache="false" flushCache="true">
+        <include refid="row"/> where c.member_id=#{member} and c.request_id=#{request}
+    </select>
+    <select id="cursor" resultType="long" useCache="false">
+        select id from studio_season_claim where member_id=#{member} and claim_id=#{claim}
+    </select>
+    <select id="history" resultType="com.chengyinhub.business.mapper.StudioSeasonMapper$Row" useCache="false">
+        <include refid="row"/> where c.member_id=#{member}
+        <if test="before != null">and c.id &lt; #{before}</if>
+        order by c.id desc limit 21
+    </select>
+    <select id="atPlace" resultType="com.chengyinhub.business.mapper.StudioSeasonMapper$Row"
+            useCache="false" flushCache="true">
+        <include refid="row"/> where c.member_id=#{member} and c.place_id=#{place} and c.season_start=#{start}
+    </select>
+    <select id="byId" resultType="com.chengyinhub.business.mapper.StudioSeasonMapper$Row"
+            useCache="false" flushCache="true">
+        <include refid="row"/> where c.claim_id=#{claim}
+        <if test="member != null">and c.member_id=#{member}</if>
+        <if test="lock">for update</if>
+    </select>
+    <update id="appeal">
+        update studio_season_claim set reason=#{reason},appeal_request=#{request},
+            appealed_at=<include refid="ms"/>,appeal_status='PENDING'
+        where claim_id=#{claim} and member_id=#{member} and appeal_status is null
+    </update>
+    <select id="queue" resultType="com.chengyinhub.business.mapper.StudioSeasonMapper$Ticket" useCache="false">
+        select c.id,c.claim_id as claimId,c.scene,c.binding_revision as bindingRevision,
+            c.season_start as seasonStart,c.season_start+604800000 as expiresAt,(c.claim_id=t.first_claim) as won,
+            t.first_at as firstAt,c.claimed_at as claimedAt,c.appealed_at as appealedAt,c.reason
+        <include refid="claims"/>
+        join sys_user u on u.user_id=#{reviewer}
+        where c.appeal_status='PENDING'
+          and exists (select 1 from ums_member m where m.id=c.member_id
+                and <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>)
+          and exists (select 1 from ums_member m where m.id=w.member_id
+                and <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>)
+          and exists (select 1 from ums_member m where m.id=c.owner_id
+                and <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>)
+          and exists (select 1 from ums_member m where m.id=w.owner_id
+                and <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>)
+        <if test="before != null">and c.id &lt; #{before}</if>
+        order by c.id desc limit 21
+    </select>
+    <update id="decide">
+        update studio_season_claim set appeal_status=#{status},reviewer_id=#{reviewer},
+            review_request=#{request},reviewed_at=<include refid="ms"/>
+        where claim_id=#{claim} and appeal_status='PENDING'
+    </update>
+</mapper>

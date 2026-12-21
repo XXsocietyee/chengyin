@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioFinishCardMapper">
+    <sql id="nowMs">CAST(UNIX_TIMESTAMP(CURRENT_TIMESTAMP(3)) * 1000 AS SIGNED)</sql>
+    <sql id="columns">
+        card_id as cardId, stages, partners, decisions, saved_at as savedAt, share_version as shareVersion,
+        share_expires_at as shareExpiresAt
+    </sql>
+    <select id="prior" resultType="string" useCache="false" flushCache="true">
+        SELECT card_id FROM studio_finish_card WHERE member_id = #{member} AND run_key = #{key}
+    </select>
+    <insert id="insert">
+        INSERT INTO studio_finish_card (member_id, run_key, card_id, stages, partners, decisions, saved_at, share_version)
+        VALUES (#{member}, #{key}, #{card}, #{value.stages}, #{value.partners}, #{value.decisions},
+                <include refid="nowMs"/>, #{version})
+    </insert>
+    <select id="one" resultType="com.chengyinhub.business.mapper.StudioFinishCardMapper$Card"
+            useCache="false" flushCache="true">
+        SELECT <include refid="columns"/> FROM studio_finish_card
+        WHERE member_id = #{member} AND card_id = #{card} AND removed = 0
+    </select>
+    <select id="list" resultType="com.chengyinhub.business.mapper.StudioFinishCardMapper$Card" useCache="false">
+        SELECT <include refid="columns"/> FROM studio_finish_card
+        WHERE member_id = #{member} AND removed = 0
+        <if test="before != null">
+            AND id &lt; (SELECT id FROM studio_finish_card WHERE member_id = #{member} AND card_id = #{before})
+        </if>
+        ORDER BY id DESC LIMIT 21
+    </select>
+    <update id="rotate">
+        UPDATE studio_finish_card
+        SET share_version = #{version}, share_hash = #{hash,jdbcType=VARCHAR}, share_expires_at =
+        <choose>
+            <when test="hash != null"><include refid="nowMs"/> + 86400000</when>
+            <otherwise>NULL</otherwise>
+        </choose>
+        WHERE member_id = #{member} AND card_id = #{card} AND share_version = #{expected} AND removed = 0
+    </update>
+    <select id="preview" resultType="com.chengyinhub.business.mapper.StudioFinishCardMapper$Counts"
+            useCache="false" flushCache="true">
+        SELECT stages, partners, decisions FROM studio_finish_card
+        WHERE share_hash = #{hash} AND removed = 0 AND share_expires_at > <include refid="nowMs"/>
+    </select>
+    <update id="erase">
+        UPDATE studio_finish_card SET removed = 1, share_hash = NULL, share_expires_at = NULL,
+               stages = 0, partners = 0, decisions = 0, saved_at = 0
+        WHERE member_id = #{member} AND card_id = #{card} AND removed = 0
+    </update>
+    <select id="removed" resultType="boolean" useCache="false" flushCache="true">
+        SELECT EXISTS(SELECT 1 FROM studio_finish_card WHERE member_id = #{member} AND card_id = #{card} AND removed = 1)
+    </select>
+</mapper>

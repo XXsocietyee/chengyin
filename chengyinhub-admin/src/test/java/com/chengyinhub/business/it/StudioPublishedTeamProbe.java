@@ -285,6 +285,11 @@ final class StudioPublishedTeamProbe {
         assertTrue(peer.equals(post("memory/read", partner, context, 200)));
     }
 
+    Map<String, Object> finishContext() {
+        assertTrue(captainEnd.path("finished").asBoolean());
+        return Map.of("teamId", team, "roomId", room, "revision", captainEnd.path("revision").asInt());
+    }
+
     Map<String, Object> reportRoom() {
         assertNotNull(partnerEnd);
         assertTrue(room.toString().equals(partnerEnd.path("roomId").asText()));

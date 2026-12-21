@@ -53,6 +53,70 @@ class StudioPreviewServiceTest {
         assertFalse(serialized.contains("一封信"));
     }
 
+    @Test void importedClipReferenceMustNeverBeReusedAsATextField() {
+        String receipt = "ba".repeat(32);
+        String key = "audio:1:0:" + receipt;
+        var field = scene("field", "clip", "both").put("clueA", key).put("clueB", "门响了两下");
+        var valid = inspect(story(field));
+        assertTrue(valid.playable());
+        assertFalse(JSON.valueToTree(valid).toString().contains(receipt));
+        rejected(inspect(story(field.deepCopy().put("items", "director"))), "TEXT");
+        rejected(inspect(story(field.deepCopy().put("game", "partners").put("items", "脚步\n敲门"))), "TEXT");
+        for (String name : List.of("prompt", "items", "payoff", "hint", "clueA", "clueB")) {
+            var result = inspect(story(scene("shake", "", "both").put(name, "前文🔔" + key + "后文")));
+            rejected(result, "TEXT");
+            assertEquals(1, result.issues().getFirst().scene());
+            assertFalse(JSON.valueToTree(result).toString().contains(receipt));
+        }
+        for (String value : List.of(key, key.toUpperCase(java.util.Locale.ROOT), "ｖｉｄｅｏ：１：０：" + receipt, key + "\u0301")) {
+            var doc = story(scene("shake", "", "both"));
+            ((ObjectNode) doc.get("story")).put("title", value);
+            rejected(inspect(doc), "TEXT");
+        }
+        var titled = story(field);
+        ((ObjectNode) titled.get("story")).put("title", receipt);
+        rejected(inspect(titled), "TEXT");
+        for (String name : List.of("prompt", "payoff", "hint", "clueB")) {
+            rejected(inspect(story(field.deepCopy().put(name, "旁白" + receipt))), "TEXT");
+        }
+    }
+
+    @Test void onlyPublicTranscriptAndSelectedEchoSurviveProjection() {
+        String receipt = "ab".repeat(32);
+        String key = "video:" + Long.MAX_VALUE + ":" + Long.MAX_VALUE + ":" + receipt;
+        var fork = scene("fork", "左\n右", "both");
+        var clip = scene("field", "clip", "both").put("prompt", "看窗外").put("payoff", "雨停了")
+                .put("hint", "d".repeat(64)).put("clueA", key).put("clueB", "窗边有两只鸟");
+        var echo = clip.putObject("echo").put("source", fork.path("id").asText())
+                .put("first", "左侧的树").put("second", "右侧的灯");
+        var doc = story(fork, scene("shake", "", "first"), scene("shake", "", "second"), clip)
+                .put("format", "chein.studio/2");
+        var valid = inspect(doc);
+        assertTrue(valid.playable());
+        assertFalse(JSON.valueToTree(valid).toString().contains(receipt));
+        assertEquals("看窗外\n窗边有两只鸟", StudioPreviewService.publicPrompt(clip));
+        var room = JSON.createObjectNode().put("index", 3).put("route", "second");
+        room.set("story", doc.get("story"));
+        room.putArray("forkChoices").add("second");
+        assertEquals("雨停了\n右侧的灯", StudioChannelService.feedback(room, clip));
+
+        fork.put("hint", receipt.toUpperCase(java.util.Locale.ROOT));
+        rejected(inspect(doc), "TEXT");
+        fork.put("hint", "");
+        for (String name : List.of("first", "second")) {
+            String old = echo.get(name).asText();
+            for (String value : List.of(key, receipt)) {
+                echo.put(name, "选择回应 " + value);
+                var result = inspect(doc);
+                rejected(result, "ECHO_TEXT");
+                assertEquals(4, result.issues().getFirst().scene());
+                assertFalse(JSON.valueToTree(result).toString().contains(receipt));
+            }
+            echo.put(name, old);
+        }
+        assertTrue(inspect(doc).playable());
+    }
+
     @Test void rehearsalUsesTheLiveCursorAndRejectsDriftBeforeListing() throws Exception {
         var plain = story(scene("shake", "", "both"));
         assertEquals(new Rehearsal(2, 1, 1, 1, 1, 0, 0),

@@ -90,8 +90,23 @@ public class StudioMemoryService {
         return snapshot(member, input.expectedVersion(), null);
     }
 
-    private Context context(long member, Read input) {
-        if (input.teamId() == null || input.teamId() <= 0 || input.roomId() == null
+    private record Verified(StudioChannelService.View room, List<StudioReleaseRunMapper.MemoryStage> passed) {}
+
+    // Called within the caller's team transaction. Verifies a contribution without reading or saving memory.
+    StudioChannelService.View requireContribution(long member, Read input) {
+        requireMember(member);
+        var verified = verify(member, input);
+        var room = verified.room();
+        var recap = room.recap();
+        if (!room.finished() || recap == null || recap.stages() < 1 || recap.stages() != verified.passed().size()
+                || recap.partners().size() != verified.passed().stream().filter(s -> "partners".equals(s.game())).count()
+                || recap.decisions().size() != verified.passed().stream().filter(s -> "fork".equals(s.game())).count())
+            throw new ServiceException("仅已核对本人参与的公开完局可使用", 409);
+        return room;
+    }
+
+    private Verified verify(long member, Read input) {
+        if (input == null || input.teamId() == null || input.teamId() <= 0 || input.roomId() == null
                 || input.revision() == null || input.revision() < 0) throw invalid();
         if (teams.selectPlayTeamByIdForUpdate(input.teamId()) == null) throw new ServiceException("试局不可用", 404);
         // state rechecks channel access, immutable seats and signing, and repairs a pending run journal.
@@ -102,14 +117,21 @@ public class StudioMemoryService {
         String release = runs.publishedRelease(room.roomId(), ref.workId(), ref.revision(), room.releaseId());
         if (release == null) throw conflict();
 
-        String origin = CanonicalDigest.sha256Hex(member + ":" + ref.workId());
-        if (!room.finished()) return new Context(origin, List.of(), kind(room.game(), room.field()));
+        if (!room.finished()) return new Verified(room, List.of());
         // lastAnswerRequestId is populated only by an accepted answer from this member.
         // It proves participation, not that this player made any particular team choice.
         String answer = room.lastAnswerRequestId();
         if (answer == null || !answer.matches("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"))
-            return new Context(origin, List.of(), null);
-        var passed = runs.completedStages(release, room.roomId());
+            return new Verified(room, List.of());
+        return new Verified(room, runs.completedStages(release, room.roomId()));
+    }
+
+    private Context context(long member, Read input) {
+        var verified = verify(member, input);
+        var room = verified.room();
+        String origin = CanonicalDigest.sha256Hex(member + ":" + room.publication().workId());
+        if (!room.finished()) return new Context(origin, List.of(), kind(room.game(), room.field()));
+        var passed = verified.passed();
         var available = KINDS.stream().filter(k -> passed.stream()
                 .anyMatch(stage -> k.equals(kind(stage.game(), stage.field())))).toList();
         return new Context(origin, available, null);
