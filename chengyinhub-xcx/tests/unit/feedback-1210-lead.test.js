@@ -95,6 +95,22 @@ test('就地开的内嵌玩法(块早在流里、不对准)也抬主按钮:每�
   } finally { global.setTimeout = real; global.clearTimeout = realC; global.wx = realWx; }
 });
 
+// 真机 z31(爷爷的画 ch2 罗盘):章首入场(chEnter)途中量的位置不准、卡一半在屏外 —— liftSoon 等入场走完才排那两次
+test('liftSoon 等章首入场走完再量:chEnter 期间每 200ms 看一眼,落定后才排 700 / 1600', () => {
+  const A = require('../../pages/play/utils/kit-aim.js');
+  const real = global.setTimeout, realC = global.clearTimeout; const q = [];
+  global.setTimeout = (fn, ms) => { q.push([fn, ms]); return q.length; }; global.clearTimeout = () => {};
+  try {
+    const page = { data: { chapterFull: true, chEnter: 'on' } };
+    A.liftSoon(page, 'chapter-kit-5');
+    assert.deepEqual(q.map((x) => x[1]), [200]);
+    q[0][0](); assert.deepEqual(q.map((x) => x[1]), [200, 200]);
+    page.data.chEnter = ''; q[1][0]();
+    assert.deepEqual(q.map((x) => x[1]).slice(2), [700, 1600]);
+    assert.ok(page._kitLiftSoon.length === 2);
+  } finally { global.setTimeout = real; global.clearTimeout = realC; }
+});
+
 test('眉题空串也不只剩城市那颗方点:治愈音乐角 / 沉默点单 / 跨日慢任务 / 盲品 空了就用原型 KIT_LABEL(lead 12-10 cyber-empty-kicker-dot)', () => {
   const K = 'pages/playkit/components/playkit-';
   for (const [f, label] of [['musiccorner/body.wxml', '治愈音乐角'], ['silentorder/body.wxml', '沉默点单'], ['slowtask/body.wxml', '跨日慢任务'], ['blindtaste/index.wxml', '盲品']]) {
