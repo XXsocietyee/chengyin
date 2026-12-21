@@ -320,3 +320,12 @@ test('真机 z37 Skyline:show 同值又设一遍(交答案后页面整体回写 
     assert.equal(stage.data.peGo, 0, '关了再开:照常入场')
   } finally { global.setTimeout = ot; global.clearTimeout = oc }
 })
+
+test('真机 z40 抢稿:站没有站号 / 坐标时,抬头「第N站」取作者写在站名前的序号;站号 / 坐标 / 地点站照旧优先', () => {
+  const g = require(path.join(ROOT, 'pages/play/utils/game-shell.js'))
+  const nodes = [{ nodeId: 3, name: '3 · 99 号与“开天窗”' }, { nodeId: 5, name: '5 · x', placeNum: 7 }, { nodeId: 8, name: '8 · y', placeNodeId: 5 }, { nodeId: 9, name: '无序号' }]
+  assert.equal(g.stationHead(nodes[0], {}, nodes).station, '第3站')
+  assert.equal(g.stationHead(nodes[1], {}, nodes).station, '第7站', 'placeNum 优先')
+  assert.equal(g.stationHead(nodes[2], {}, nodes).station, '第7站', '挂在地点站上:取地点站的号')
+  assert.equal(g.stationHead(nodes[3], {}, nodes).station, '无序号', '没序号:照旧写站名')
+})

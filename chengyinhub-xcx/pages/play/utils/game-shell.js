@@ -42,8 +42,8 @@ function stationIndex(node, nodes) {
   };
   const own = placeOf(node);
   if (own) return own;
-  if (node.placeNodeId == null) return 0;
-  return placeOf(list.find((n) => n && String(n.nodeId) === String(node.placeNodeId)));
+  // 真机 z40 抢稿:站没有站号 / 坐标时抬头只剩站名、丢了「第N站」;作者在站名前写了序号(「3 · …」)就用它
+  return node.placeNodeId && placeOf(list.find((n) => n && String(n.nodeId) === String(node.placeNodeId))) || +(/^\s*(\d+)\s*[·.、]/.exec(node.name) || [])[1] || 0;
 }
 
 /** 抬头两段:station「第N站」(路线全程站序,与地点卡角标同号;认不出就写站名),chapter 章名(小字另起,没有章名退章序「第一章」)。
