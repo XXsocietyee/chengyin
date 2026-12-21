@@ -5,11 +5,11 @@ const path = require('node:path');
 
 const source = fs.readFileSync(path.resolve(__dirname, '../../src/views/business/ailog/index.vue'), 'utf8');
 
-function loadAiLog(listAiLog, getAiLogSnapshot = () => Promise.resolve({ data: null })) {
+function loadAiLog(listAiLog, getAiLogSnapshot = () => Promise.resolve({ data: null }), readAiUsage) {
   const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
-    .replace(/^import \{[^}]+\} from "@\/api\/business\/ailog"$/m, 'const { listAiLog, getAiLogSnapshot } = dependencies;')
+    .replace(/^import \{[^}]+\} from "@\/api\/business\/ailog"$/m, 'const { listAiLog, getAiLogSnapshot, readAiUsage } = dependencies;')
     .replace(/^import (Cy\w+) from .+$/gm, 'const $1 = {};');
-  return new Function('dependencies', script.replace(/export\s+default\s*/, 'return '))({ listAiLog, getAiLogSnapshot });
+  return new Function('dependencies', script.replace(/export\s+default\s*/, 'return '))({ listAiLog, getAiLogSnapshot, readAiUsage });
 }
 
 test('AI 调用审计页以标准页头、渐进筛选和数据表承载定位任务', () => {
@@ -107,4 +107,54 @@ test('AI 审计详情在切换到无快照行时，不保留前一行的加载�
   await Promise.resolve();
   assert.equal(vm.snapshot, null);
   assert.equal(vm.snapshotLoading, false);
+});
+
+test('TEST 用量只查当前对象，换号、改条件后不能回填原结果', async () => {
+  const pending = [];
+  const component = loadAiLog(null, null, query => new Promise(resolve => pending.push({ query, resolve })));
+  const vm = Object.assign(component.data(), component.methods, {
+    usageEnabled: true, $store: { getters: { id: 1 } }
+  });
+  vm.usageForm = { scope: 'TOPIC', id: '901', day: '2026-04-10' };
+  const first = vm.checkUsage();
+  vm.resetUsage();
+  assert.deepEqual(pending[0].query, { scope: 'TOPIC', id: '901', day: '2026-04-10' });
+  pending[0].resolve({ topicAttribution: false });
+  await first;
+  assert.equal(vm.usage, null);
+  vm.usageForm = { scope: 'TOPIC', id: '902', day: '2026-04-11' };
+  const second = vm.checkUsage();
+  vm.$store.getters.id = 2;
+  pending[1].resolve({ topicAttribution: false });
+  await second;
+  assert.equal(vm.usage, null);
+  assert.match(source, /v-if="usageEnabled" v-hasPermi="\['business:ailog:query'\]"/);
+});
+
+test('TEST 用量区分未归因、未知输出和缺失回执，拒绝损坏的汇总', async () => {
+  const logs = { total: 1, inputRejected: 0, cacheHits: 0, otherLocal: 0, knownOutput: 0,
+    unknownOutput: 1, inputTokens: 12, outputTokens: 0, missingInput: 0, missingShopTopic: 0 };
+  const results = [
+    { topicAttribution: false },
+    { topicAttribution: true, logs, receipts: { expected: 1, missing: 1, duplicate: 0, uncertain: 1 } },
+    { topicAttribution: true, logs: { ...logs, total: 0 } }
+  ];
+  const component = loadAiLog(null, null, () => Promise.resolve(results.shift()));
+  const vm = Object.assign(component.data(), component.methods, {
+    usageEnabled: false, $store: { getters: { id: 1 } },
+    usageForm: { scope: 'TOPIC', id: '901', day: '2026-04-10' }
+  });
+  await vm.checkUsage();
+  assert.equal(results.length, 3);
+  vm.usageEnabled = true;
+  await vm.checkUsage();
+  assert.equal(vm.usage.topicAttribution, false);
+  assert.equal(vm.usage.logs, undefined);
+  vm.usageForm.scope = 'MEMBER';
+  await vm.checkUsage();
+  assert.equal(vm.usage.logs.unknownOutput, 1);
+  assert.equal(vm.usage.receipts.missing, 1);
+  await vm.checkUsage();
+  assert.equal(vm.usage, null);
+  assert.ok(vm.usageError);
 });

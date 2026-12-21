@@ -1,11 +1,13 @@
 package com.chengyinhub.business.mapper;
 
+import java.time.LocalDate;
 import java.util.Date;
 import java.util.List;
 
 import org.apache.ibatis.annotations.Param;
 
 import com.chengyinhub.business.domain.AiGenerationLog;
+import com.chengyinhub.business.domain.AiGenerationUsage;
 
 /**
  * AI 生成日志 ai_generation_log
@@ -15,6 +17,13 @@ import com.chengyinhub.business.domain.AiGenerationLog;
 public interface AiGenerationLogMapper
 {
     boolean hasTopicColumn();
+
+    boolean hasUsageReceipts();
+
+    AiGenerationUsage.Logs usageLogs(@Param("member") Long member, @Param("topic") Long topic,
+            @Param("topicColumn") boolean topicColumn, @Param("start") LocalDate start, @Param("end") LocalDate end);
+
+    AiGenerationUsage.Receipts usageReceipts(@Param("member") long member, @Param("originalDay") String originalDay);
 
     int insertAiGenerationLog(AiGenerationLog log);
 

@@ -25,8 +25,9 @@
     </resultMap>
 
     <sql id="selectAiGenerationLogVo">
-        <!-- Mixed-schema rollout: map only the allowlist above, including topic_id when present. -->
-        select l.* from ai_generation_log l
+        select id, member_id, role, biz_type, provider, input_brief, output_brief,
+               safety_flag, latency_ms, token_est, token_in, token_out, trace_id, del_flag, create_time
+        from ai_generation_log
     </sql>
 
     <select id="selectAiGenerationLogList" parameterType="AiGenerationLog" resultMap="AiGenerationLogResult">
@@ -57,6 +58,68 @@
     <select id="hasTopicColumn" resultType="boolean">
         select exists(select 1 from information_schema.columns
             where table_schema = database() and table_name = 'ai_generation_log' and column_name = 'topic_id')
+    </select>
+
+    <select id="hasUsageReceipts" resultType="boolean">
+        select count(*) = 6 from information_schema.columns
+        where table_schema = database() and table_name = 'ai_quota_reservation'
+          and column_name in ('member_id','original_day','biz_type','nonce','state','decision_reason')
+    </select>
+
+    <!-- Closed scopes only. Legacy zero/zero defaults cannot prove a measured output. -->
+    <select id="usageLogs" resultType="com.chengyinhub.business.domain.AiGenerationUsage$Logs">
+        select count(*) as total,
+               count(case when bucket = 'REJECTED' then 1 end) as inputRejected,
+               count(case when bucket = 'CACHE' then 1 end) as cacheHits,
+               count(case when bucket = 'LOCAL' then 1 end) as otherLocal,
+               count(case when bucket = 'KNOWN' then 1 end) as knownOutput,
+               count(case when bucket = 'UNKNOWN' then 1 end) as unknownOutput,
+               coalesce(sum(case when bucket in ('KNOWN','UNKNOWN') and token_in &gt;= 0 then token_in end),0) as inputTokens,
+               coalesce(sum(case when bucket = 'KNOWN' then token_out end),0) as outputTokens,
+               count(case when bucket in ('KNOWN','UNKNOWN') and
+                    (token_in is null or token_in &lt; 0 or (token_in = 0 and token_out = 0)) then 1 end) as missingInput,
+               count(case when biz_type = 'npc_shop_chat' and (topic is null or topic &lt;= 0) then 1 end) as missingShopTopic
+        from (
+            select biz_type, token_in, token_out,
+                <choose><when test="topicColumn">topic_id</when><otherwise>null</otherwise></choose> as topic,
+                case when safety_flag = 1 then 'REJECTED'
+                     when provider = 'cache' then 'CACHE'
+                     when provider is null or trim(provider) in ('','mock') then 'LOCAL'
+                     when token_out &gt; 0 or (token_out = 0 and token_in &gt; 0) then 'KNOWN'
+                     else 'UNKNOWN' end as bucket
+            from ai_generation_log
+            where del_flag = 0 and create_time &gt;= #{start} and create_time &lt; #{end}
+              <choose>
+                  <when test="member != null and member &gt; 0 and topic == null">and member_id = #{member}</when>
+                  <when test="topicColumn and topic != null and topic &gt; 0 and member == null">
+                      and topic_id = #{topic} and biz_type = 'npc_shop_chat'
+                  </when>
+                  <otherwise>and 1 = 0</otherwise>
+              </choose>
+        ) entries
+    </select>
+
+    <!-- Match the original nonce across midnight. Refunds and pre-dispatch failures
+         are not evidence of a received model result. Never assign a missing row to a topic. -->
+    <select id="usageReceipts" resultType="com.chengyinhub.business.domain.AiGenerationUsage$Receipts">
+        select count(case when receipt_state = 'RETAINED' then 1 end) as expected,
+               count(case when receipt_state = 'RETAINED' and matches_found = 0 then 1 end) as missing,
+               count(case when receipt_state = 'RETAINED' and matches_found &gt; 1 then 1 end) as duplicate,
+               count(case when receipt_state = 'UNCERTAIN' then 1 end) as uncertain
+        from (
+            select q.nonce, q.state as receipt_state, count(l.trace_id) as matches_found
+            from ai_quota_reservation q
+            left join ai_generation_log l on l.trace_id = q.nonce and l.member_id = q.member_id
+                and l.biz_type = q.biz_type and l.del_flag = 0 and l.provider is not null
+                and trim(l.provider) not in ('','cache','mock') and l.safety_flag in (0,2)
+            where q.member_id = #{member} and q.original_day = #{originalDay}
+              and q.biz_type in ('merchant_plan','theme_draft','node_generate','chapter_overview','safety_precheck',
+                    'merchant_task_suggest','merchant_insight','template_fill','club_design',
+                    'npc_chat','npc_shop_chat','merchant_npc_chat')
+              and (q.state = 'UNCERTAIN' or (q.state = 'RETAINED'
+                    and q.decision_reason in ('SUCCESS','VALID_PLAYER_DRAFT','OUTPUT_REVIEW_UNKNOWN','OUTPUT_REJECTED')))
+            group by q.nonce, q.state
+        ) evidence
     </select>
 
     <insert id="insertAiGenerationLog" parameterType="AiGenerationLog">
