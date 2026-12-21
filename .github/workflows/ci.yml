@@ -611,10 +611,11 @@ jobs:
           mvn -B -pl chengyinhub-admin -am -Dtest=StudioVaultRedisIT,StudioCompanionRedisIT,StudioJourneyRedisIT -Dsurefire.failIfNoSpecifiedTests=false test
           python3 - <<'PYIT'
           from xml.etree import ElementTree as ET
-          for suite, minimum in [('StudioVaultRedisIT', 5), ('StudioCompanionRedisIT', 1), ('StudioJourneyRedisIT', 1)]:
+          for suite, minimum in [('StudioVaultRedisIT', 6), ('StudioCompanionRedisIT', 1), ('StudioJourneyRedisIT', 1)]:
               report = ET.parse(f'chengyinhub-admin/target/surefire-reports/TEST-com.chengyinhub.business.service.support.{suite}.xml').getroot()
               assert int(report.attrib['tests']) >= minimum and all(report.attrib[k] == '0' for k in ('errors','failures','skipped')), report.attrib
           PYIT
+          test -s chengyinhub-admin/target/studio-public-interop.json
       - name: Record backend test report identity
         if: always()
         run: |
@@ -636,6 +637,7 @@ jobs:
           path: |
             chengyinhub-*/target/surefire-reports/TEST-*.xml
             target/backend-test-identity.json
+            chengyinhub-admin/target/studio-public-interop.json
           retention-days: 1
           if-no-files-found: error
       - name: Verify isolated full application startup
