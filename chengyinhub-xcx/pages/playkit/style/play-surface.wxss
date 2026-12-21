@@ -101,7 +101,7 @@
 .pk-in {
   animation: pk-in var(--cy-motion-fade-swap, 200ms) cubic-bezier(.2, .9, .3, 1) both;   /* 2026-11-21 收进 200ms 档 */
 }
-.pk-in--2, .pk-in--3 { animation-delay: 0s; }               /* 2026-11-21 不再错峰:内容一起到 */
+.pk-in--2 { animation-delay: 0s; }               /* 2026-11-21 不再错峰:内容一起到 */
 /* 减弱动效的开关挂在**每个 kit 组件自己的外层 view** 上(.pk--reduced),不是页面根。
  * 组件都是 styleIsolation:isolated,页面根上的 .cy-motion-reduced 根本选不到组件内部 ——
  * 写成那样是条永不命中的死规则(2026-09-22 实测,已改)。同 playkit-random 的 .dk--reduced 做法。 */

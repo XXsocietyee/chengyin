@@ -1,0 +1,13 @@
+.root { padding: 120rpx 24rpx; background: #445; min-height: 100vh; }
+.g { display: flex; flex-direction: row; align-items: center; margin-bottom: 24rpx; }
+.l { color: #fff; font-size: 22rpx; margin-left: 16rpx; }
+.pst { width: 138rpx; height: 169rpx; background: #faf6ec; -webkit-mask: radial-gradient(circle 4.9rpx at 50% 50%, transparent 97%, #000) -7.7rpx -7.7rpx / 15.4rpx 15.4rpx, linear-gradient(#000, #000) center / calc(100% - 15.4rpx) calc(100% - 15.4rpx) no-repeat; }
+.disc { position: relative; width: 131rpx; height: 131rpx; border-radius: 50%; background: #123; }
+.disc::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: conic-gradient(from 210deg, #0df, #f4a, #fb2, #0df); -webkit-mask: radial-gradient(circle, transparent calc(50% - 1.6rpx), #000 calc(50% - 1.5rpx)); }
+.tkt { width: 180rpx; height: 113rpx; border-radius: 9rpx; background: #EEECE5; -webkit-mask: radial-gradient(circle 7rpx at 91% 64%, transparent 95%, #000 100%); }
+.s1, .s2 { position: relative; width: 240rpx; height: 120rpx; background: #fff; margin-right: 12rpx; }
+.s1::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.5) 0 2rpx, transparent 2rpx 6rpx); }
+.s2::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(0deg, rgba(0,0,0,.5) 33.333%, transparent 33.333%) 0 0 / 100% 6rpx; background: repeating-linear-gradient(0deg, rgba(0,0,0,.5) 0 2rpx, transparent 2rpx 6rpx); }
+.m1, .m2 { position: relative; width: 240rpx; height: 60rpx; background: #222; margin-right: 12rpx; }
+.m1::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.5) 0 3rpx, transparent 3rpx 6rpx); }
+.m2::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: linear-gradient(90deg, rgba(255,255,255,.5) 50%, transparent 50%) 0 0 / 6rpx 100%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.5) 0 3rpx, transparent 3rpx 6rpx); }

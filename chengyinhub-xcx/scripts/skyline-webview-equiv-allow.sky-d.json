@@ -1,0 +1,182 @@
+[
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".pst",
+    "decl": "-webkit-mask: radial-gradient(circle 4.9rpx at 50% 50%, transparent 97%, #000) -7.7rpx -7.7rpx / 15.4rpx 15.4rpx, linear-gradient(#000, #000) center / calc(100% - 15.4rpx) calc(100% - 15.4rpx) no-repeat",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "content: \"\"",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "position: absolute",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "left: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "top: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "right: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "bottom: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "border-radius: 50%",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "pointer-events: none",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg)",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tok__disc::after",
+    "decl": "-webkit-mask: radial-gradient(circle, transparent calc(50% - 1.6rpx), #000 calc(50% - 1.5rpx))",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tkt__c",
+    "decl": "-webkit-mask: radial-gradient(circle 7rpx at 91% 64%, transparent 95%, #000 100%)",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".pst__pic::after",
+    "decl": "background: linear-gradient(0deg, rgba(0,0,0,.05) 33.333%, transparent 33.333%) 0 0 / 100% 6rpx",
+    "reason": "同一规则里紧跟着的原 repeating-linear-gradient background 简写整条覆盖这条,WebView 计算值不变(DevTools WebView 像素对比 0 差:sky-d-1220-mask-probe-webview.png);Skyline 丢整条 repeating 声明、留这条 % 平铺格(sky-c-1220-gradstops-fallback-skyline.png、sky-d-1220-mask-probe-skyline.png)"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": ".tkt__mag::after",
+    "decl": "background: linear-gradient(90deg, rgba(255,255,255,.04) 50%, transparent 50%) 0 0 / 6rpx 100%",
+    "reason": "同一规则里紧跟着的原 repeating-linear-gradient background 简写整条覆盖这条,WebView 计算值不变(DevTools WebView 像素对比 0 差:sky-d-1220-mask-probe-webview.png);Skyline 丢整条 repeating 声明、留这条 % 平铺格(sky-c-1220-gradstops-fallback-skyline.png、sky-d-1220-mask-probe-skyline.png)"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .pst",
+    "decl": "-webkit-mask: radial-gradient(circle 4.9rpx at 50% 50%, transparent 97%, #000) -7.7rpx -7.7rpx / 15.4rpx 15.4rpx, linear-gradient(#000, #000) center / calc(100% - 15.4rpx) calc(100% - 15.4rpx) no-repeat",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "content: \"\"",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "position: absolute",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "left: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "top: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "right: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "bottom: 0",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "border-radius: 50%",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "pointer-events: none",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "background: conic-gradient(from 210deg, rgba(0,220,255,0) 0deg, rgba(0,220,255,.9) 24deg, rgba(80,96,255,.8) 42deg, rgba(190,90,255,.45) 58deg, rgba(0,0,0,0) 80deg, rgba(0,0,0,0) 148deg, rgba(255,176,40,.8) 174deg, rgba(255,70,96,.75) 196deg, rgba(0,0,0,0) 222deg, rgba(0,0,0,0) 288deg, rgba(110,255,190,.6) 318deg, rgba(0,220,255,0) 360deg)",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tok__disc::after",
+    "decl": "-webkit-mask: radial-gradient(circle, transparent calc(50% - 1.6rpx), #000 calc(50% - 1.5rpx))",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/components/proto-bag/index.wxss",
+    "selector": "@supports (display: block) > .tkt__c",
+    "decl": "-webkit-mask: radial-gradient(circle 7rpx at 91% 64%, transparent 95%, #000 100%)",
+    "reason": "原声明原样挪进紧跟其后的 @supports (display: block) 块:同选择器、同特异性、中间无别的规则,WebView 应用 @supports、计算值与层叠不变;Skyline 丢 @supports(docs/delivery/skyline-evidence/sky-c-1220-probe.md),而这里的渐变遮罩 / 显式尺寸小 radial 在 Skyline 本就不生效(sky-d-1220-mask-probe-skyline.png、sky-c-1220-gradstops-radial-tile-skyline.png),星图外圈在 Skyline 会画成整片 conic 盖住徽章图 → 只给 WebView"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-res--bad.gk-res--quiet .gk-res__t",
+    "decl": "color: var(--gk-mute)",
+    "reason": "零引用删除抵体积:全仓 wxml / js / wxs 没有任何地方产出这个类(含 '前缀' + 变量 / {{}} 拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-res--fade",
+    "decl": "opacity: 0",
+    "reason": "零引用删除抵体积:全仓 wxml / js / wxs 没有任何地方产出这个类(含 '前缀' + 变量 / {{}} 拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pk-in--2, .pk-in--3",
+    "decl": "animation-delay: 0s",
+    "reason": "选择器列表去掉零引用的 .pk-in--3(全仓只有 pk-in--2 被用,无拼接产出 pk-in--3),.pk-in--2 声明原样"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pk-in--2",
+    "decl": "animation-delay: 0s",
+    "reason": "同上:.pk-in--2 原声明从「.pk-in--2, .pk-in--3」列表里原样保留"
+  }
+]

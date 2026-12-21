@@ -787,6 +787,21 @@
         "pages/play/look-tokens.wxss:.look--survival { --lk-fd:",
         "pages/play/look-tokens.wxss:.look--cyber { --lk-fd:"
       ]
+    },
+    {
+      "what": "渐变色标 rpx",
+      "evidence": "纸本折痕层只走 WebView:Skyline 上 proto-pop 根节点带 .is-sky,同文件 .is-sky .pp--paper::before 把 background-image 换成单层纸图(特异性更高,skyline-proto-1220.test.js 锁定),这条 rpx 色标在 Skyline 从不参与绘制;折痕卡高随内容变,换 % 会动 WebView",
+      "at": [
+        "components/proto-pop/index.wxss:transparent calc(50% - 19rpx)"
+      ]
+    },
+    {
+      "what": "渐变色标 rpx",
+      "evidence": "这里的 rpx 是 radial-gradient 的椭圆尺寸(2.1rpx 3.1rpx 等),不是色标;显式尺寸的小 radial 在开发者工具 Skyline 3.18.2 实测什么都不画(sky-c-1220-gradstops-radial-tile-skyline.png),且多层背景只画末层(sky-d-1220-gradient-stops-skyline.png),没有 WebView 不变又能在 Skyline 画出水点的写法;Skyline 上这层本就空,保持原样(同 wash-circle 点阵)",
+      "at": [
+        "components/proto-pop/palette.wxss:--lkp-fleck:radial-gradient(2.1rpx",
+        "components/proto-pop/palette.wxss:--lkp-fleck:radial-gradient(1.9rpx"
+      ]
     }
   ]
 }

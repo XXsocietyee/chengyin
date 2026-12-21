@@ -340,8 +340,6 @@
 .gk-res--quiet { margin-top: 35rpx; }                               /* ds-ok 原型 18px */
 .gk-res__t { font-size: var(--gk-fs-res); font-weight: 500; line-height: 1.6; color: var(--gk-ink); margin: 4rpx 15rpx 12rpx; width: calc(100% - 30rpx); max-width: 577rpx; } /* ds-ok 原型 2px 8px 6px / 300px;定宽见 .gres__t */
 .gk-res--quiet .gk-res__t { font-size: var(--gk-fs-res-q); line-height: 1.7; }
-.gk-res--bad.gk-res--quiet .gk-res__t { color: var(--gk-mute); }
-.gk-res--fade { opacity: 0; }
 .gk-res__m { margin: 4rpx 0 19rpx; }                                /* ds-ok 原型 .gmark--d 4px 0 10px */
 /* 纸本把排序行 / 换物出价收成 3px。分类箱、连线、九宫格、输入已读 --gk-tr,纸本那一档就是 6rpx */
 .so .so__row,

@@ -86,7 +86,7 @@ const POP_WXSS = [
 // 允许:外观材质(与 components/proto-pop 同一份 popskin)、收藏品 / 章节门插画、照片压暗。按选择器前缀列。
 const GRADIENT_OK = {
   'pages/play/components/story-sheet/index.wxss': /^\s*(\.sts--look \.sts__panel|-webkit-mask|background)/,
-  'pages/playkit/components/proto-bag/index.wxss': /^\.(tok__|pin__|tkt__)/,
+  'pages/playkit/components/proto-bag/index.wxss': /^(?:@supports \(display: block\) \{ )?\.(tok__|pin__|tkt__)/,
   'pages/playkit/components/proto-sheets/index.wxss': /^\.cb__fade/,
   'pages/playkit/components/chapter-flip/index.wxss': /^\s*(\.cf__|\.cf--|\.cfp__|\.keep--|background: (?:repeating-)?linear)/,   // sky-c 1220:红边改成 % 平铺格(Skyline 不认 repeating-* / rpx 色标)
   // map-open 1210:下一站的脉冲圈 = 单色 2px 硬边圆环(原型 flatmap drawMarks pulse),用渐变色标只是为了让描边在放大时保持 2px,看上去没有渐变

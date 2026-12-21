@@ -89,3 +89,18 @@ test('删掉的死规则真的没人用(图标五枚、头像行、两档按钮�
     assert.doesNotMatch(read('style/proto-sheet.wxss') + read('style/proto-shopstrip.wxss'), new RegExp('\\.' + c + '\\{'))
   }
 })
+
+// sky-d 1220 第二轮:渐变色标 rpx(sky-c 扫描规则)在 proto-pop / proto-bag 清零;WebView 原句一字不改
+test('proto-bag 网纹 / 磁条:先写 % 平铺格、再写原 repeating 句(Skyline 丢整条 repeating 留前一条,WebView 后一条整条覆盖)', () => {
+  const css = read('pages/playkit/components/proto-bag/index.wxss')
+  assert.ok(css.includes('background: linear-gradient(0deg, rgba(0,0,0,.05) 33.333%, transparent 33.333%) 0 0 / 100% 6rpx; background: repeating-linear-gradient(0deg, rgba(0,0,0,.05) 0 2rpx, transparent 2rpx 6rpx);'))
+  assert.ok(css.includes('background: linear-gradient(90deg, rgba(255,255,255,.04) 50%, transparent 50%) 0 0 / 6rpx 100%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 3rpx, transparent 3rpx 6rpx);'))
+})
+
+test('proto-bag 齿孔 / 打孔 / 星图外圈原句只在 @supports 里(Skyline 丢 @supports;渐变遮罩在 Skyline 本就不裁)', () => {
+  const bag = read('pages/playkit/components/proto-bag/index.wxss')
+  assert.ok(bag.includes('@supports (display: block) { .pst { -webkit-mask: radial-gradient(circle 4.9rpx at 50% 50%, transparent 97%, #000) -7.7rpx -7.7rpx / 15.4rpx 15.4rpx, linear-gradient(#000, #000) center / calc(100% - 15.4rpx) calc(100% - 15.4rpx) no-repeat; } }'))
+  assert.ok(bag.includes('@supports (display: block) { .tkt__c { -webkit-mask: radial-gradient(circle 7rpx at 91% 64%, transparent 95%, #000 100%); } }'))
+  assert.match(bag, /^@supports \(display: block\) \{ \.tok__disc::after \{ content: ""; [^\n]*-webkit-mask: radial-gradient\(circle, transparent calc\(50% - 1\.6rpx\), #000 calc\(50% - 1\.5rpx\)\); \} \}/m)
+  assert.doesNotMatch(strip(bag).replace(/@supports \(display: block\) \{[^\n]*/g, ''), /mask:/)
+})
