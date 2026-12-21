@@ -40,7 +40,8 @@ test('WP-C 组件不再用 display:grid / inline-block(Skyline 只有 none / fle
 test('路线飞越:Skyline 不支持组件 animate(migration/compatibility.html),改每 150ms 写一帧 + CSS transition 补间;开场视频照旧先播', () => {
   const js = read('pages/play/components/route-fly/index.js');
   assert.match(js, /if \(this\.data\.reducedMotion\) \{ this\._litD\(\); this\._render\(this\._tl\.frameAt\(this\._tl\.T_END\)\); return; \}/);
-  assert.match(js, /this\._anim = !sky && typeof this\.animate === 'function' && this\._animate\(t0\);/);
+  // sky-d 1220:Skyline 改由 worklet 驱动(fly-sky.js);_animate(this.animate)仍只在非 Skyline 走到,worklet 不可用才退回 150ms 逐帧
+  assert.match(js, /this\._wk = sky \? FS\.start\(this, t0\) : null;\n        this\._anim = sky \? !!this\._wk : typeof this\.animate === 'function' && this\._animate\(t0\);/);
   assert.match(js, /setTimeout\(loop, this\._anim \? STATE_MS : sky \? SKY : TICK\)/);
   assert.match(read('pages/play/components/route-fly/index.wxss'), /\.m3--sky \.m3__cam, \.m3--sky \.mk \{ transition:transform \.15s linear; \}/);
   assert.match(js, /if \(v && v\.srcs && v\.srcs\.length && !\(this\.data\.card && this\.data\.card\.leg\)\) \{ this\._vid = v; this\._vStart\(0\); \}/);

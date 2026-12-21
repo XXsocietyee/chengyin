@@ -694,13 +694,9 @@ function createEngine(opts) {
     stop: function () { S.running = false; S.staticMode = false; if (S.rafId) canvas.cancelAnimationFrame(S.rafId); S.rafId = 0; },
     renderStatic: function () { renderStatic(); },
     destroy: function () { if (disposed) return; disposed = true; this.stop(); ptCache = {}; },
-    setPointer: function (x, y) { S.ptr = { x: x, y: y }; S.hovIdx = hit(x, y); },
-    clearPointer: function () { S.ptr = { x: -9999, y: -9999 }; S.hovIdx = -1; },
     tap: function (x, y) { return hit(x, y); },
     openDetail: function (i) { S.sel = i; S.selT = Date.now(); },
     closeDetail: function () { S.sel = -1; },
-    playUnlock: function (i) { if (!S.unlock) { S.badges[i].locked = true; S.unlock = { idx: i, t0: Date.now() }; } },
-    replayEntrance: function () { S.badges.forEach(function (b, i) { b.appear0 = Date.now() + i * 110; }); },
     getState: function () {
       return { count: S.badges.length, quality: quality, sel: S.sel,
                W: W, H: H, cw: canvas.width, ch: canvas.height,
