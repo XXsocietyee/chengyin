@@ -25,7 +25,22 @@ public final class StudioStationCompiler {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final PrivateKey key;
 
-    StudioStationCompiler(PrivateKey key) { this.key = key; }
+    final String signingProof;
+
+    StudioStationCompiler(PrivateKey key) {
+        this.key = key;
+        // A fixed non-manifest statement, never caller input. A captain can check the installed
+        // pin before creating a room. Every station still requires its own verified signature.
+        try {
+            var signature = java.security.Signature.getInstance("Ed25519");
+            signature.initSign(key);
+            signature.update("chein.studio.test.signer.v1".getBytes(StandardCharsets.UTF_8));
+            signingProof = java.util.Base64.getEncoder().encodeToString(signature.sign());
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("TEST station signing key unavailable", e);
+        }
+    }
+
     public record Pack(byte[] envelope, byte[] theme) {}
 
     static StudioStationCompiler load(String file) {

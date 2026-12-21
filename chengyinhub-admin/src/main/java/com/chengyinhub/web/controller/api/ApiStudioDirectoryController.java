@@ -24,6 +24,12 @@ public class ApiStudioDirectoryController extends BaseController {
         this.directory = directory;
     }
 
+    @GetMapping("/signing")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult signing(HttpServletResponse response) {
+        return call(response, directory::signing);
+    }
+
     @GetMapping("/list")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult list(@RequestParam(required = false) Long beforeId,

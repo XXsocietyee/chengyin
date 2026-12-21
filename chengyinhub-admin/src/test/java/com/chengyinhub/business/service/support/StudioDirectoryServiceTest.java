@@ -196,6 +196,7 @@ class StudioDirectoryServiceTest {
             @Override public Long getAppUserId() { return null; }
         };
         var response = new MockHttpServletResponse();
+        assertEquals(401, guest.signing(response).get("code"));
         assertEquals(401, guest.list(null, "CN", response).get("code"));
         assertEquals(401, guest.status(submission, response).get("code"));
         assertEquals(401, guest.history(submission, null, response).get("code"));
@@ -205,6 +206,8 @@ class StudioDirectoryServiceTest {
         ApiStudioDirectoryController member = new ApiStudioDirectoryController(service) {
             @Override public Long getAppUserId() { return PLAYER; }
         };
+        when(channels.signingProof()).thenReturn("unsigned");
+        assertEquals(new StudioDirectoryService.Signing("unsigned"), member.signing(response).get("data"));
         assertEquals(503, member.list(null, "CN", response).get("code"));
         assertEquals(404, member.status(submission, response).get("code"));
         assertEquals("private, no-store", response.getHeader("Cache-Control"));

@@ -53,6 +53,22 @@ class StudioStationCompilerTest {
         return theme;
     }
 
+    @Test void readinessProvesOnlyTheFixedTestStatementForThisSigner() throws Exception {
+        var generator = KeyPairGenerator.getInstance("Ed25519");
+        var keys = generator.generateKeyPair();
+        var compiler = new StudioStationCompiler(keys.getPrivate());
+        var proof = java.util.Base64.getDecoder().decode(compiler.signingProof);
+        assertEquals(64, proof.length);
+        var verifier = Signature.getInstance("Ed25519");
+        var claim = "chein.studio.test.signer.v1".getBytes(UTF_8);
+        verifier.initVerify(keys.getPublic());
+        verifier.update(claim);
+        assertTrue(verifier.verify(proof));
+        verifier.initVerify(generator.generateKeyPair().getPublic());
+        verifier.update(claim);
+        assertFalse(verifier.verify(proof));
+    }
+
     @Test void malformedPublicBindingsAndPrivateBoardDataAreNeverSigned() throws Exception {
         var compiler = new StudioStationCompiler(KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPrivate());
         var json = new ObjectMapper();

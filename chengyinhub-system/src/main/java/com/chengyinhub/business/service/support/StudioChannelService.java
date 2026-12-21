@@ -108,6 +108,8 @@ public class StudioChannelService {
 
     boolean signingEnabled() { return compiler != null; }
 
+    String signingProof() { return compiler == null ? "unsigned" : compiler.signingProof; }
+
     // A public edition must never give the reader the private submission/invite identifier.
     static String playerRelease(JsonNode room) {
         return room.has("publicEdition") ? room.at("/publicEdition/editionId").textValue() : room.path("release").textValue();
