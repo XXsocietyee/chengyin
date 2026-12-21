@@ -45,6 +45,11 @@
           <p>到期时间　{{ task.row.expiresAt == null ? '未提供' : task.row.expiresAt }}</p>
         </template>
         <p v-if="task.digest">送审副本摘要　{{ task.digest }}</p>
+        <template v-if="task.source">
+          <h4>玩法与路线来源</h4>
+          <p>原作品　{{ task.source.workId }}　公开修订 R{{ task.source.revision }}　送审版 V{{ task.source.version }}</p>
+          <p>原作仅许可免费采用空结构。请另行核对新稿的文字与素材授权，派生作品不能再次授权采用。</p>
+        </template>
         <template v-if="mode.api.key === 'reviewId'">
           <p>发布资格编号　{{ task.grantId }}</p>
           <p>材料使用授权　{{ task.materialsAuthorized ? '已授权' : '未授权' }}</p>
@@ -281,6 +286,19 @@ function appealOf(d) {
   check(typeof d.priorReason === 'string' && d.priorReason.trim() && validNote(d.priorReason, false))
   return { appealOf: d.appealOf, priorReason: d.priorReason }
 }
+// Credit is server-owned metadata. Never derive it from the author's manuscript or an audit note.
+function bindCredit(task, detail) {
+  const credit = detail.source
+  if (credit == null) return
+  check(typeof credit === 'object' && !Array.isArray(credit) && Object.keys(credit).length === 3 &&
+    ['workId', 'revision', 'version'].every(key => owns(credit, key)))
+  const { workId, revision, version } = credit
+  check(uuid(workId) && workId.length === 36 && workId !== '00000000-0000-0000-0000-000000000000')
+  check(workId.toLowerCase() !== detail.submissionId.toLowerCase() &&
+    (!task.row.workId || workId.toLowerCase() !== task.row.workId.toLowerCase()))
+  check([revision, version].every(n => Number.isInteger(n) && n > 0 && n <= 2147483647))
+  task.source = Object.freeze({ workId, revision, version })
+}
 function taskOf(api, row, d, events) {
   const t = { row }
   if (api === season) return Object.freeze(t)
@@ -290,6 +308,7 @@ function taskOf(api, row, d, events) {
     check(d && d.reviewId === row.reviewId && d.version === row.version && uuid(d.submissionId))
     check(validId(d.grantId) && digest(d.digest) && d.materialsAuthorized === true && d.privacyAuthorized === true)
     appealOf(d)
+    bindCredit(t, d)
     check(typeof d.document === 'string' && typeof row.title === 'string')
     Object.assign(t, { digest: d.digest, submissionId: d.submissionId, grantId: d.grantId,
       text: studioText(JSON.parse(d.document), row.title, t) })
@@ -319,6 +338,7 @@ function taskOf(api, row, d, events) {
       } else check(!events.length || events[0].operation === 'APPLY')
       Object.assign(t, { grantId: d.grantId, materialsAuthorized: d.materialsAuthorized, privacyAuthorized: d.privacyAuthorized })
     }
+    bindCredit(t, d)
     t.digest = d.digest
     t.text = manuscript(d.document, t)
   }
