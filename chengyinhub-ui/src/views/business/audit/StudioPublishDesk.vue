@@ -108,6 +108,7 @@ const modes = Object.freeze([
   { label: '公开版本举报 · 待处理', api: report, status: 'PENDING' }
 ])
 const labels = {
+  format: '文件格式', story: '剧本', echo: '选择回应',
   title: '标题', name: '名称', description: '说明', summary: '简介', scenes: '场次', scene: '场次',
   body: '正文', text: '文本', content: '内容', narrative: '叙述', options: '选项', choices: '选项',
   hint: '提示', hints: '提示', prompt: '提示', answer: '答案', roles: '角色', role: '角色',
@@ -175,12 +176,53 @@ function describe(value, key = '', pad = '') {
     return pad + label + (v && typeof v === 'object' ? '\n' : '　') + describe(v, k, pad + '  ')
   }).join('\n') || '（空）'
 }
+const owns = (value, key) => Object.prototype.hasOwnProperty.call(value, key)
+const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) &&
+  Object.keys(value).length === keys.length && keys.every(key => owns(value, key))
+const sceneFields = ['id', 'game', 'prompt', 'items', 'payoff', 'route', 'hint', 'clueA', 'clueB']
+function validEchoLine(text) {
+  if (typeof text !== 'string' || !text.trim() || Array.from(text).length > 300) return false
+  // Reject controls, bidi overrides, line separators and unpaired surrogates without splitting valid pairs.
+  if (/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(text)) return false
+  return !/:\/\/|\/\/[a-z0-9]|(?:https?|javascript|vbscript|data|file|mailto|tel)\s*:|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i.test(text.normalize('NFKC'))
+}
+function studioText(doc, expectedTitle) {
+  check(exact(doc, ['format', 'story']) && exact(doc.story, ['title', 'style', 'scenes']))
+  const { title, style, scenes } = doc.story
+  check(typeof title === 'string' && title.trim() && Array.from(title).length <= 96 && typeof style === 'string')
+  if (expectedTitle !== undefined) check(title === expectedTitle)
+  check(Array.isArray(scenes) && scenes.length > 0 && scenes.length <= 128)
+  const v2 = doc.format === 'chein.studio/2'
+  check(v2 || doc.format === 'chein.studio/1')
+  const ids = new Set()
+  const forks = new Map()
+  let linked = false
+  const displayed = scenes.map((s, i) => {
+    const hasEcho = s && owns(s, 'echo')
+    check(exact(s, hasEcho ? sceneFields.concat('echo') : sceneFields) && sceneFields.every(k => typeof s[k] === 'string'))
+    check(uuid(s.id) && !ids.has(s.id.toLowerCase()))
+    ids.add(s.id.toLowerCase())
+    if (s.game === 'fork' && s.route === 'both') forks.set(s.id.toLowerCase(), i + 1)
+    if (!hasEcho) return s
+    check(v2 && s.route === 'both' && s.game !== 'fork' && exact(s.echo, ['source', 'first', 'second']))
+    const { source, first, second } = s.echo
+    check(uuid(source) && forks.has(source.toLowerCase()))
+    check(validEchoLine(first) && validEchoLine(second) && first.trim().normalize() !== second.trim().normalize())
+    linked = true
+    return { ...s, echo: { '关联分支': '第' + forks.get(source.toLowerCase()) + '场　' + source,
+      '选择第一项后的回应': first, '选择第二项后的回应': second } }
+  })
+  check(linked === v2)
+  const story = { title, style, scenes: displayed }
+  return describe(expectedTitle === undefined ? { format: doc.format, story } : story)
+}
 function manuscript(raw) {
   check(typeof raw === 'string' && raw.trim())
   if (!/^\s*[\[{]/.test(raw)) return raw
   const doc = JSON.parse(raw)
   check(doc && Object.keys(doc).length)
-  if (Object.prototype.hasOwnProperty.call(doc, 'scenes')) check(Array.isArray(doc.scenes) && doc.scenes.length)
+  if (owns(doc, 'format') || (doc.story && owns(doc.story, 'scenes'))) return studioText(doc)
+  if (owns(doc, 'scenes')) check(Array.isArray(doc.scenes) && doc.scenes.length && !doc.scenes.some(s => s && owns(s, 'echo')))
   return describe(doc)
 }
 function appealOf(d) {
@@ -197,15 +239,9 @@ function taskOf(api, row, d, events) {
     check(d && d.reviewId === row.reviewId && d.version === row.version && uuid(d.submissionId))
     check(validId(d.grantId) && digest(d.digest) && d.materialsAuthorized === true && d.privacyAuthorized === true)
     appealOf(d)
-    check(typeof d.document === 'string')
-    const doc = JSON.parse(d.document)
-    const story = doc && doc.story
-    check(story && doc.format === 'chein.studio/1' && story.title === row.title && typeof story.style === 'string')
-    check(Array.isArray(story.scenes) && story.scenes.length > 0 && story.scenes.length <= 128)
-    const fields = ['id', 'game', 'prompt', 'items', 'payoff', 'route', 'hint', 'clueA', 'clueB']
-    check(story.scenes.every(s => s && Object.keys(s).length === fields.length && fields.every(key => typeof s[key] === 'string')))
+    check(typeof d.document === 'string' && typeof row.title === 'string')
     return Object.freeze({ row, digest: d.digest, submissionId: d.submissionId, grantId: d.grantId,
-      text: describe({ title: story.title, style: story.style, scenes: story.scenes }) })
+      text: studioText(JSON.parse(d.document), row.title) })
   }
   if (api.audit) {
     check(Array.isArray(events) && (api !== author || events.length))

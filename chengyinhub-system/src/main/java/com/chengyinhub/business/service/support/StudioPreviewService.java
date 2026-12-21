@@ -39,6 +39,7 @@ public class StudioPreviewService {
             "(?i)://|//[a-z0-9]|www[.]|(?:javascript|vbscript|data|file|mailto|tel)\\s*:|"
             + "<\\s*+(?:/\\s*+)?[a-z]|\\b(?:eval|fetch|alert|require|import|function)\\s*\\(|"
             + "\\b(?:window|document|webkit)\\s*\\.|=>|\\bfunction\\s+[a-z_$][a-z0-9_$]*\\s*\\(");
+    private static final Pattern ECHO_LINK = Pattern.compile("(?i)https?\\s*:|(?:[a-z0-9-]+\\.)+[a-z]{2,}(?![a-z0-9_])");
     private static final Pattern PRIVATE = Pattern.compile(
             "(?i)(?<![0-9])(?:1[3-9][0-9]{9}|[0-9]{17}[0-9x])(?![0-9])|"
             + "[a-z0-9._+-]@[a-z0-9.-]+\\.[a-z]{2,}|"
@@ -58,10 +59,12 @@ public class StudioPreviewService {
         if (!inspect(document).playable()) throw new com.chengyinhub.common.exception.ServiceException("版本不可比较", 409);
         try {
             List<String> result = new java.util.ArrayList<>();
-            for (var scene : JSON.readTree(document).path("story").path("scenes")) {
+            var scenes = JSON.readTree(document).path("story").path("scenes");
+            for (var scene : scenes) {
                 String type = StudioComplexity.type(scene);
                 if ("fork".equals(type) && "studio.directed.v1".equals(scene.path("clueA").asText())
                         && scene.path("clueB").asText().isEmpty()) type = "fork.directed";
+                if (scene.has("echo")) type += "/echo@" + (echoSource(scenes, result.size()) + 1);
                 result.add(scene.path("route").asText() + "/" + type);
             }
             return result;
@@ -81,9 +84,10 @@ public class StudioPreviewService {
         } catch (IOException e) {
             return invalid("JSON", "请提供单个 UTF-8 JSON 文件，不允许重复键");
         }
-        if (root == null || !root.isObject() || root.size() != 2 || !"chein.studio/1".equals(root.path("format").textValue())) {
-            return invalid("FORMAT", "请使用 chein.studio/1 工作室文件");
-        }
+        if (root == null || !root.isObject() || root.size() != 2) return invalid("FORMAT", "请选择工作室文件");
+        boolean v2 = "chein.studio/2".equals(root.path("format").textValue());
+        if (!v2 && !"chein.studio/1".equals(root.path("format").textValue()))
+            return invalid("FORMAT", "请选择支持的工作室文件");
         JsonNode story = root.path("story");
         JsonNode scenes = story.path("scenes");
         if (!story.isObject() || story.size() != 3 || !story.path("title").isTextual()
@@ -104,10 +108,12 @@ public class StudioPreviewService {
         Set<UUID> ids = new HashSet<>();
         Set<String> branches = new HashSet<>();
         int fork = 0, count = 0;
+        boolean hasEcho = false;
         for (int i = 0; i < scenes.size(); i++) {
             JsonNode node = scenes.get(i);
             int number = i + 1;
-            Issue issue = validateScene(node, number, ids);
+            hasEcho |= node.has("echo");
+            Issue issue = validateScene(scenes, number, ids, v2);
             if (issue != null) {
                 issues.add(issue);
                 continue;
@@ -133,6 +139,7 @@ public class StudioPreviewService {
         if (fork != 0 && branches.size() != 2) {
             issues.add(new Issue(fork, "EMPTY_ROUTE", "两条分支都需要专属场景"));
         }
+        if (v2 && !hasEcho) issues.add(new Issue(0, "FORMAT", "未使用选择回应的工作室文件请使用原格式"));
         if (!issues.isEmpty()) return new Report(false, List.copyOf(issues), List.of(), List.of(), null);
         List<Path> paths = paths(scenes, count);
         return new Report(true, List.of(), paths, suggestions(scenes, paths),
@@ -297,8 +304,28 @@ public class StudioPreviewService {
         return text;
     }
 
-    private static Issue validateScene(JsonNode node, int number, Set<UUID> ids) {
-        if (!node.isObject() || node.size() != SCENE_KEYS.size()
+    // Resolve against earlier shared forks, never the current route or an author-provided array index.
+    static int echoSource(JsonNode scenes, int index) {
+        String source = scenes.path(index).path("echo").path("source").textValue();
+        if (source == null || source.length() != 36) return -1;
+        for (int i = 0; i < index; i++) {
+            var scene = scenes.get(i);
+            if ("fork".equals(scene.path("game").textValue()) && "both".equals(scene.path("route").textValue())
+                    && source.equalsIgnoreCase(scene.path("id").textValue())) return i;
+        }
+        return -1;
+    }
+
+    private static boolean validEchoLine(String value) {
+        return value != null && !trim(value).isEmpty() && value.codePointCount(0, value.length()) <= 300
+                && value.codePoints().noneMatch(c -> Character.isISOControl(c) || c == 0x061c
+                    || c == 0x200e || c == 0x200f || c >= 0x2028 && c <= 0x202e || c >= 0x2066 && c <= 0x2069)
+                && !unsafe(value) && !ECHO_LINK.matcher(Normalizer.normalize(value, Normalizer.Form.NFKC)).find();
+    }
+
+    private static Issue validateScene(JsonNode scenes, int number, Set<UUID> ids, boolean v2) {
+        var node = scenes.get(number - 1);
+        if (!node.isObject() || node.size() != SCENE_KEYS.size() + (v2 && node.has("echo") ? 1 : 0)
                 || !SCENE_KEYS.stream().allMatch(key -> node.path(key).isTextual())) {
             return new Issue(number, "SCHEMA", "场景必须使用工作室的九个文本字段");
         }
@@ -325,19 +352,30 @@ public class StudioPreviewService {
         String game = node.get("game").textValue();
         String items = node.get("items").textValue();
         String a = trim(node.get("clueA").textValue()), b = trim(node.get("clueB").textValue());
+        int reserve = "kit".equals(game) ? switch (items) {
+            case "branch", "profile" -> 301;
+            case "coinFlip", "diceRoll", "random" -> 81;
+            default -> 0;
+        } : 0;
+        if (node.has("echo")) {
+            var echo = node.get("echo");
+            if (!echo.isObject() || echo.size() != 3 || !"both".equals(node.get("route").textValue())
+                    || "fork".equals(game) || echoSource(scenes, number - 1) < 0)
+                return new Issue(number, "ECHO_SOURCE", "共同场景只能回应前面已经出现的分支选择");
+            String first = echo.path("first").textValue(), second = echo.path("second").textValue();
+            if (!validEchoLine(first) || !validEchoLine(second) || Normalizer.normalize(trim(first), Normalizer.Form.NFC)
+                    .equals(Normalizer.normalize(trim(second), Normalizer.Form.NFC)))
+                return new Issue(number, "ECHO_TEXT", "请写两段不同的单行回应，每段最多 300 字，移除链接和私人联系方式");
+            reserve += 1 + Math.max(first.codePointCount(0, first.length()), second.codePointCount(0, second.length()));
+        }
+        String payoff = node.get("payoff").textValue();
+        if (payoff.codePointCount(0, payoff.length()) + reserve > 4096)
+            return new Issue(number, "LENGTH", "请为选择带来的后果预留回应字数");
         return switch (game) {
             case "shake" -> null;
             case "kit" -> {
                 String issue = StudioKitRules.issue(items, node.path("clueA").asText(), node.path("clueB").asText());
                 if (issue != null) yield new Issue(number, "KIT", issue);
-                String payoff = node.path("payoff").asText();
-                int reserve = switch (items) {
-                    case "branch", "profile" -> 301;
-                    case "coinFlip", "diceRoll", "random" -> 81;
-                    default -> 0;
-                };
-                if (payoff.codePointCount(0, payoff.length()) + reserve > 4096)
-                    yield new Issue(number, "LENGTH", "请为选择带来的后果预留回应字数");
                 yield null;
             }
             case "scratch" -> trim(items).isEmpty() ? new Issue(number, "SCRATCH", "请填写刮开的内容") : null;

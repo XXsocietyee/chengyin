@@ -469,11 +469,30 @@ public class StudioChannelService {
         return StudioPreviewService.lines(stage.path("items").asText());
     }
 
+    // Only the resolved text enters a view or a signed station. The latest fork can be unrelated.
+    static String feedback(JsonNode room, JsonNode stage) {
+        String payoff = stage.path("payoff").asText();
+        if (!stage.has("echo")) return payoff;
+        var scenes = room.path("story").path("scenes");
+        int index = room.path("index").asInt(-1);
+        int source = StudioPreviewService.echoSource(scenes, index);
+        var history = room.path("forkChoices");
+        if (source < 0 || !history.isArray()) throw conflict();
+        int ordinal = 0;
+        for (int i = 0; i < source; i++)
+            if ("fork".equals(scenes.get(i).path("game").asText())) ordinal++;
+        String choice = history.path(ordinal).textValue();
+        if (!"first".equals(choice) && !"second".equals(choice)) throw conflict();
+        String line = stage.path("echo").path(choice).textValue();
+        if (line == null || line.isBlank()) throw conflict();
+        return payoff + "\n" + line;
+    }
+
     private static void apply(ObjectNode room, JsonNode stage, Long member, String answer) {
         answer = Normalizer.normalize(answer, Normalizer.Form.NFC);
         String game = stage.path("game").asText();
         List<String> options = choices(stage);
-        String feedback = stage.path("payoff").asText();
+        String feedback = feedback(room, stage);
         boolean valid = switch (game) {
             case "kit" -> {
                 String consequence = solveKit(room, stage, answer);
@@ -563,7 +582,7 @@ public class StudioChannelService {
                     case "quiz", "find", "order", "field", "scratch", "shake" -> { }
                     default -> throw conflict();
                 }
-                advance(room, choice, "");
+                advance(room, choice, feedback(room, current));
             }
             room.put("revision", path.scenes().size() + partners.size());
             String expected = choices.isEmpty() ? "both" : String.join("/", choices);
