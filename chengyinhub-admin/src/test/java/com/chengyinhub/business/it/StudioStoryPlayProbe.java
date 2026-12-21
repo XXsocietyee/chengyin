@@ -214,6 +214,7 @@ final class StudioStoryPlayProbe {
         assertTrue(story.path("style").equals(opened.path("style")));
         assertEquals(1, opened.path("scene").asInt(-1));
         int visits = 0;
+        String confirmed = null;
         for (int number : route) {
             JsonNode scene = scenes.get(number - 1);
             assertEquals(number, pair.leader().path("scene").asInt(-1), fixture);
@@ -221,6 +222,8 @@ final class StudioStoryPlayProbe {
             assertTrue(scene.path("prompt").equals(pair.leader().path("prompt")));
             boolean lead = (visits % 2 == 0) == secondFork;
             boolean chooseFirst = number == 19 ? secondFork : firstFork;
+            assertEquals(confirmed, pair.leader().path("lastRoute").textValue());
+            assertEquals(confirmed, pair.peer().path("lastRoute").textValue());
             if (number == 1) {
                 var view = pair.actor(lead);
                 var deck = board(view.path("kit").path("cards"));
@@ -237,6 +240,9 @@ final class StudioStoryPlayProbe {
                 lead = !lead;
             }
             pair = advance(pair, lead, input, "fork".equals(scene.path("game").asText()), 200);
+            if ("fork".equals(scene.path("game").asText())) confirmed = chooseFirst ? "first" : "second";
+            assertEquals(confirmed, pair.leader().path("lastRoute").textValue());
+            assertEquals(confirmed, pair.peer().path("lastRoute").textValue());
             assertFalse(pair.leader().path("waiting").asBoolean(true));
             assertFalse(pair.peer().path("waiting").asBoolean(true));
             assertTrue(expected(scene, chooseFirst).equals(pair.leader().path("feedback").asText()),

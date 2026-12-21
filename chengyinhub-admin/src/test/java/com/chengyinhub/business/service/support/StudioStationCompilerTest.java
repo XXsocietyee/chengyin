@@ -150,6 +150,11 @@ class StudioStationCompilerTest {
         assertEquals("game.studiopartners@1", station.get("task").asText());
         assertEquals("一起找", json.readTree(pack.theme()).path("hint").asText());
         assertFalse(new String(pack.theme(), UTF_8).matches(".*(secret|future|private|unvisited).*"));
+        assertFalse(json.readTree(pack.theme()).has("lastRoute"));
+        room.put("route", "both");
+        assertFalse(json.readTree(compiler.issue(room).theme()).has("lastRoute"));
+        room.put("route", "second");
+        assertEquals("second", json.readTree(compiler.issue(room).theme()).path("lastRoute").asText());
         current.put("hint", "private");
         assertFalse(json.readTree(compiler.issue(room).theme()).has("hint"));
         room.put("index", 2).put("revision", 4);
