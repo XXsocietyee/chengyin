@@ -1256,5 +1256,365 @@
   "selector": ".qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt.qa__opt--nr, .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref",
   "decl": "display: none",
   "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):选项 state 是单个词,模板在 state 不是 is-right 时恰好挂 qa__opt--nr(popPhase 只取 is-pop / is-back,别处不加 is-right),.qa__opt.qa__opt--nr 与 .qa__opt:not(.is-right) 命中同一批节点;列表里其余选择器原样,特异性同为 (0,4,0)"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull[class*=\"atmosphere--\"] .chfull__cap",
+  "decl": "background: linear-gradient(var(--atmo-bg) 70%, transparent)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__right-reveal, .gp2[class*=\"atmosphere--\"] .gp2__right-v",
+  "decl": "color: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__right-frag",
+  "decl": "background: var(--atmo-control)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__right-k",
+  "decl": "color: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull[class*=\"atmosphere--\"]",
+  "decl": "background: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull[class*=\"atmosphere--\"]",
+  "decl": "--cy-color-text-primary: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull[class*=\"atmosphere--\"]",
+  "decl": "--cy-color-text-tertiary: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull[class*=\"atmosphere--\"]",
+  "decl": "transition: background-color .6s ease",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull[class*=\"atmosphere--\"] .fx-story__hd",
+  "decl": "background: linear-gradient(180deg, var(--atmo-bg) 0%, var(--atmo-bg) 62%, transparent 100%)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"]",
+  "decl": "background: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__title, .gp2[class*=\"atmosphere--\"] .gp2__q, .gp2[class*=\"atmosphere--\"] .gp2__opt-v",
+  "decl": "color: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__card",
+  "decl": "background: var(--atmo-card)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__input, .gp2[class*=\"atmosphere--\"] .gp2__opt, .gp2[class*=\"atmosphere--\"] .gp2__qaudio",
+  "decl": "background: var(--atmo-control)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__opt.is-on",
+  "decl": "background: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__opt.is-on .gp2__opt-k, .gp2[class*=\"atmosphere--\"] .gp2__opt.is-on .gp2__opt-v",
+  "decl": "color: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__scorecap, .gp2[class*=\"atmosphere--\"] .gp2__hint",
+  "decl": "color: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2[class*=\"atmosphere--\"] .gp2__ctl-a, .gp2[class*=\"atmosphere--\"] .gp2__ctl-b",
+  "decl": "color: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story[class*=\"atmosphere--\"]",
+  "decl": "background: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story[class*=\"atmosphere--\"]",
+  "decl": "--cy-color-text-primary: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story[class*=\"atmosphere--\"]",
+  "decl": "--cy-color-text-tertiary: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.has-atmo .chfull__cap",
+  "decl": "background: linear-gradient(var(--atmo-bg) 70%, transparent)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__right-reveal, .gp2.has-atmo .gp2__right-v",
+  "decl": "color: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__right-frag",
+  "decl": "background: var(--atmo-control)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__right-k",
+  "decl": "color: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.has-atmo",
+  "decl": "background: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.has-atmo",
+  "decl": "--cy-color-text-primary: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.has-atmo",
+  "decl": "--cy-color-text-tertiary: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.has-atmo",
+  "decl": "transition: background-color .6s ease",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".chfull.has-atmo .fx-story__hd",
+  "decl": "background: linear-gradient(180deg, var(--atmo-bg) 0%, var(--atmo-bg) 62%, transparent 100%)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo",
+  "decl": "background: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__title, .gp2.has-atmo .gp2__q, .gp2.has-atmo .gp2__opt-v",
+  "decl": "color: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__card",
+  "decl": "background: var(--atmo-card)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__input, .gp2.has-atmo .gp2__opt, .gp2.has-atmo .gp2__qaudio",
+  "decl": "background: var(--atmo-control)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__opt.is-on",
+  "decl": "background: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__opt.is-on .gp2__opt-k, .gp2.has-atmo .gp2__opt.is-on .gp2__opt-v",
+  "decl": "color: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__scorecap, .gp2.has-atmo .gp2__hint",
+  "decl": "color: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".gp2.has-atmo .gp2__ctl-a, .gp2.has-atmo .gp2__ctl-b",
+  "decl": "color: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story.has-atmo",
+  "decl": "background: var(--atmo-bg)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story.has-atmo",
+  "decl": "--cy-color-text-primary: var(--atmo-text)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story.has-atmo",
+  "decl": "--cy-color-text-tertiary: var(--atmo-muted)",
+  "reason": "选择器同义换写(Skyline 不支持属性选择器,DevTools 实测 [class*=] 整条不生效):章节氛围类恒为 atmosphere--<档>(utils/chapter-atmosphere.js atmosphereClass,缺省 atmosphere--default),模板在 .chfull / .gp2 上紧跟 {{chapter.atmosphereClass}} 写 {{chapter.atmosphereClass ? ' has-atmo' : ''}}、.fx-story 上与 lookOn 同条件,有氛围类时恰好有 has-atmo;属性选择器与类选择器特异性同为 (0,1,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@media (prefers-reduced-motion: reduce) > .gp2__cd-fill, .fd-ritual__ring",
+  "decl": "transition: none",
+  "reason": "同一条规则原样包进 @supports (display: block):WebView 支持 display:block,@supports 恒真、块内规则照常生效,@supports 不改选择器特异性与层叠顺序;Skyline 不判媒体条件(这条 @media 恒生效),而 @supports 块整块丢弃(sky-c cf9ade30 DevTools Skyline 3.18.2 实测),系统减弱动效只在 WebView 按设置生效"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": "@supports (display: block) > @media (prefers-reduced-motion: reduce) > .gp2__cd-fill, .fd-ritual__ring",
+  "decl": "transition: none",
+  "reason": "同一条规则原样包进 @supports (display: block):WebView 支持 display:block,@supports 恒真、块内规则照常生效,@supports 不改选择器特异性与层叠顺序;Skyline 不判媒体条件(这条 @media 恒生效),而 @supports 块整块丢弃(sky-c cf9ade30 DevTools Skyline 3.18.2 实测),系统减弱动效只在 WebView 按设置生效"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "position: absolute",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "top: 0",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "right: 0",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "bottom: 0",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "left: 0",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "z-index: 120",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "animation: fade .3s ease",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".full",
+  "decl": "overflow-y: auto",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".play--sky .mask, .play--sky .sheet, .play--sky .full, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet",
+  "decl": "position: fixed",
+  "reason": "死规则:.full 在 pages/play 全部 wxml(含 include / import 的模板与组件)里没有任何节点挂这个类(唯一的 full 是 play-stage.wxml 的 data-mode=\"full\" 属性值),JS 也不拼这个类名;删掉匹配不到节点的规则 WebView 不变。.play--sky 那条 fixed 列表只是去掉同一个死类,其余选择器原样"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "position: absolute",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "left: 0",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "right: 0",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "top: 0",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "bottom: 0",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "width: 100%",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "height: 100%",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".fx-story__dust",
+  "decl": "z-index: 0",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/play/index.wxss",
+  "selector": ".play--sky .pdim--confirm",
+  "decl": "z-index: 800",
+  "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
  }
 ]

@@ -331,7 +331,7 @@ test('Skyline 页面级浮层:z-index 在 .play--sky 下写 token 同值字面�
 // Skyline 第三轮(真机 Q44 站卡点了不出 / 返回键无反应 / 出发页三行;runner R5 st1「Only one instance」)
 test('Skyline 浮层:absolute 页面层改 fixed(fixed 兄弟总压在 absolute 之上);min()/max() 宽高换同值单值', () => {
   const wxss = read('pages/play/index.wxss');
-  assert.match(wxss, /\.play--sky \.mask, \.play--sky \.sheet, \.play--sky \.full, \.play--sky \.voucher, \.play--sky \.woo, \.play--sky \.finmask, \.play--sky \.finsheet\{ position:fixed; \}/);
+  assert.match(wxss, /\.play--sky \.mask, \.play--sky \.sheet, \.play--sky \.voucher, \.play--sky \.woo, \.play--sky \.finmask, \.play--sky \.finsheet\{ position:fixed; \}/);
   assert.match(wxss, /\.play--sky \.sheet\{ min-height:var\(--cy-comp-sheet-half\); max-height:var\(--cy-comp-sheet-full\); \}\n\.play--sky \.sheet\.sheet--game\{ min-height:100vh; max-height:none; \}/, '站卡全屏档在后,特异性更高仍是 100vh');
   assert.match(wxss, /\.play--sky \.chfull__pad:first-child\{ height:440rpx; \}/);
   assert.match(wxss, /\.chfull\{[^}]*--chfull-fade-end:340rpx;/, '440rpx = max(440rpx, 340rpx + space-6) 的前提');

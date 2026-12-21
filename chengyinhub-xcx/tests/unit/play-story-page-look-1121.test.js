@@ -32,7 +32,7 @@ test('章节故事流根节点:没有整屏光带类,底色走本路线配色', 
   assert.ok(!/sheen|sweep|beam|light-band|lightband|stage-light/.test(open[0]), '根节点不挂光带类')
   assert.match(open[0], /\{\{chapter\.atmosphereClass\}\}/, '每条路线都铺自己的章节 / 主题配色')
   const css = strip(read('pages/play/index.wxss'))
-  assert.match(css, /\.chfull\[class\*="atmosphere--"\]\{ background:var\(--atmo-bg\);/, '平涂本路线底色')
+  assert.match(css, /\.chfull\.has-atmo\{ background:var\(--atmo-bg\);/, '平涂本路线底色')
   assert.ok(!/\.chfull[^{]*(sheen|sweep|beam|light-band)/.test(css), '故事流没有光带样式')
 })
 

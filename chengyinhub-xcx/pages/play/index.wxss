@@ -196,7 +196,6 @@ page { background: var(--cy-color-bg-page); }
 .post-row .pl{ font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); } .post-row .pr{ font-size: var(--cy-type-card-title); color: var(--cy-color-play-accent); font-weight:500; }
 
 /* ===== full-screen overlays (game / intro / finish / journal) ===== */
-.full{ position:absolute; top:0; right:0; bottom:0; left:0; z-index:120; animation:fade .3s ease; overflow-y:auto; } /* ds-ok Figma 实测(用户裁决字面值) */
 
 .chips{ display:flex; gap:var(--cy-legacy-18); flex-wrap:wrap; } /* ds-ok Figma 实测(用户裁决字面值) */
 .chip{ display:flex; align-items:center; gap:var(--cy-space-1-5); background: var(--play-narr-surface); border:1rpx solid var(--cy-color-border-subtle); /* ds-ok Figma 实测(用户裁决字面值) */
@@ -427,7 +426,7 @@ page { background: var(--cy-color-bg-page); }
 .carol-night.is-dark { opacity: 1; transition: none; }
 /* 渐隐只落在固定遮罩上，滚动正文不逐帧合成。 */
 .chfull__cap{ position:absolute; left:0; right:0; top:0; height:var(--chfull-fade-end); background:linear-gradient(#000 70%, transparent); pointer-events:none; } /* ds-ok 与 .chfull 纯黑故事背景同值 */
-.chfull[class*="atmosphere--"] .chfull__cap{ background:linear-gradient(var(--atmo-bg) 70%, transparent); }
+.chfull.has-atmo .chfull__cap{ background:linear-gradient(var(--atmo-bg) 70%, transparent); }
 
 .chfull__done{margin:var(--cy-space-8) var(--cy-space-6) 0;}
 .chfull__pad{height:calc(440rpx + env(safe-area-inset-bottom));} /* x-fix4 N-1 底部留白含 Home 条安全区 */
@@ -576,10 +575,10 @@ page { background: var(--cy-color-bg-page); }
 .gp2__right-frag{ display:flex; flex-direction:column; gap:6rpx; padding:20rpx 23rpx; border-radius:23rpx; background:#1E2028; } /* ds-ok 同 .gp2__input 底色 */
 .gp2__right-k{ font-size:23rpx; color:#99A1AF; } /* ds-ok 次级字色 */
 .gp2__right-v{ font-size:29rpx; line-height:1.6; color:#FFFFFF; } /* ds-ok 同 .gp2__reveal 字面值 */
-.gp2[class*="atmosphere--"] .gp2__right-reveal,
-.gp2[class*="atmosphere--"] .gp2__right-v{ color:var(--atmo-text); }
-.gp2[class*="atmosphere--"] .gp2__right-frag{ background:var(--atmo-control); }
-.gp2[class*="atmosphere--"] .gp2__right-k{ color:var(--atmo-muted); }
+.gp2.has-atmo .gp2__right-reveal,
+.gp2.has-atmo .gp2__right-v{ color:var(--atmo-text); }
+.gp2.has-atmo .gp2__right-frag{ background:var(--atmo-control); }
+.gp2.has-atmo .gp2__right-k{ color:var(--atmo-muted); }
 .gp2__neterr{ margin-top:23rpx; display:flex; align-items:center; gap:23rpx; }
 .gp2__neterr-t{ flex:1; min-width:0; font-size:25rpx; color:#FF3B30; } /* ds-ok Figma 实测(用户裁决字面值) */
 .gp2__neterr-r{ flex:none; font-size:25rpx; font-weight:700; color:#FFFFFF; text-decoration:underline; } /* ds-ok Figma 实测(用户裁决字面值) */
@@ -600,26 +599,26 @@ page { background: var(--cy-color-bg-page); }
 .atmosphere--white{ --atmo-bg:#F5F6F8; --atmo-card:#FFFFFF; --atmo-control:#EAECF0; --atmo-text:#111318; --atmo-muted:#5B6270; } /* ds-ok 固定章节配色色板;唯一浅底,文字翻黑 */
 /* 故事流也跟章节氛围 / 氛围块走(2026-09-23 整本试玩:此前只有游戏页 .gp2 接了,故事流一律黑底)。
    正文与眉标读的是文字 token,在这一层改指到色板 —— 白底那档因此自动翻成黑字。 */
-.chfull[class*="atmosphere--"]{ background:var(--atmo-bg); --cy-color-text-primary:var(--atmo-text); --cy-color-text-tertiary:var(--atmo-muted);
+.chfull.has-atmo{ background:var(--atmo-bg); --cy-color-text-primary:var(--atmo-text); --cy-color-text-tertiary:var(--atmo-muted);
   transition:background-color .6s ease; } /* ds-ok 过渡时长同原型 cosmos 换景 */
 /* 顶部 / 底部的渐隐原来写死黑色,白底那档会在顶上留一条黑带、标题压在上面看不清 —— 跟着底色走。 */
-.chfull[class*="atmosphere--"] .fx-story__hd{ background:linear-gradient(180deg, var(--atmo-bg) 0%, var(--atmo-bg) 62%, transparent 100%); }
-.gp2[class*="atmosphere--"]{ background:var(--atmo-bg); }
-.gp2[class*="atmosphere--"] .gp2__title,
-.gp2[class*="atmosphere--"] .gp2__q,
-.gp2[class*="atmosphere--"] .gp2__opt-v{ color:var(--atmo-text); }
-.gp2[class*="atmosphere--"] .gp2__card{ background:var(--atmo-card); }
-.gp2[class*="atmosphere--"] .gp2__input,
-.gp2[class*="atmosphere--"] .gp2__opt,
-.gp2[class*="atmosphere--"] .gp2__qaudio{ background:var(--atmo-control); }
+.chfull.has-atmo .fx-story__hd{ background:linear-gradient(180deg, var(--atmo-bg) 0%, var(--atmo-bg) 62%, transparent 100%); }
+.gp2.has-atmo{ background:var(--atmo-bg); }
+.gp2.has-atmo .gp2__title,
+.gp2.has-atmo .gp2__q,
+.gp2.has-atmo .gp2__opt-v{ color:var(--atmo-text); }
+.gp2.has-atmo .gp2__card{ background:var(--atmo-card); }
+.gp2.has-atmo .gp2__input,
+.gp2.has-atmo .gp2__opt,
+.gp2.has-atmo .gp2__qaudio{ background:var(--atmo-control); }
 /* 选中态必须压过氛围底色:上一条比 .gp2__opt.is-on 更具体,选中后整行看不出变化(实走 A21) */
-.gp2[class*="atmosphere--"] .gp2__opt.is-on{ background:var(--atmo-text); }
-.gp2[class*="atmosphere--"] .gp2__opt.is-on .gp2__opt-k,
-.gp2[class*="atmosphere--"] .gp2__opt.is-on .gp2__opt-v{ color:var(--atmo-bg); }
-.gp2[class*="atmosphere--"] .gp2__scorecap,
-.gp2[class*="atmosphere--"] .gp2__hint{ color:var(--atmo-muted); }
-.gp2[class*="atmosphere--"] .gp2__ctl-a,
-.gp2[class*="atmosphere--"] .gp2__ctl-b{ color:var(--atmo-muted); }
+.gp2.has-atmo .gp2__opt.is-on{ background:var(--atmo-text); }
+.gp2.has-atmo .gp2__opt.is-on .gp2__opt-k,
+.gp2.has-atmo .gp2__opt.is-on .gp2__opt-v{ color:var(--atmo-bg); }
+.gp2.has-atmo .gp2__scorecap,
+.gp2.has-atmo .gp2__hint{ color:var(--atmo-muted); }
+.gp2.has-atmo .gp2__ctl-a,
+.gp2.has-atmo .gp2__ctl-b{ color:var(--atmo-muted); }
 /* L01-007 / L01-042:白档是唯一浅底。下面这些字原来写死白色,白档上看不见(玩家连自己输入的答案都读不到);
    只在白档翻到色板,黑 / 蓝 / 红 / 黄四档(深底)观感不动。 */
 .gp2.atmosphere--white .gp2__back,
@@ -1491,7 +1490,6 @@ page { background: var(--cy-color-bg-page); }
 .fx-story{ position:fixed; left:0; right:0; top:0; bottom:0; z-index:106;
   background:var(--cy-color-bg-page); opacity:0; transition:opacity .26s ease; }
 .fx-story.is-open{ opacity:1; }
-.fx-story__dust{ position:absolute; left:0; right:0; top:0; bottom:0; width:100%; height:100%; z-index:0; }   /* parity-20261207:远景画布现在画整张原型背景(不透明),压到正文(.chfull__stage z1)/ 顶栏之下 */
 /* 顶栏要有自己的渐隐:正文是从它底下滚过去的,不压住就会把章节名和返回钮糊掉(实拍抓到) */
 .fx-story__hd{ position:absolute; left:0; right:0; top:0; z-index:4; box-sizing:border-box;
   display:flex; align-items:center; gap:var(--cy-space-3);
@@ -1976,7 +1974,7 @@ page { background: var(--cy-color-bg-page); }
 /* 雷暴打闪时字被照亮一下 */
 .is-lit .chprior__p, .is-lit .cy-story-hand, .is-lit .cy-story-note, .is-lit .chfull__para{ text-shadow:0 0 24rpx rgba(235,240,255,.9), 0 0 4rpx rgba(255,255,255,.9); transition:text-shadow .08s; } /* ds-ok 闪电照亮 */
 /* 自由探索的故事层同样铺章节 / 主题配色的底(只在选过风格的主题上带 atmosphere--*) */
-.fx-story[class*="atmosphere--"]{ background:var(--atmo-bg); --cy-color-text-primary:var(--atmo-text); --cy-color-text-tertiary:var(--atmo-muted); }
+.fx-story.has-atmo{ background:var(--atmo-bg); --cy-color-text-primary:var(--atmo-text); --cy-color-text-tertiary:var(--atmo-muted); }
 /* ===== 细节打磨 2026-11-12 · S4 卡包:斜向流光(位移由 animate 驱动,这里只画光带,不占版面) ===== */
 .fx-pack__sheen{ position:absolute; left:0; top:-10%; width:120rpx; height:120%; pointer-events:none; opacity:0; background:linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.5), rgba(255,255,255,0)); } /* ds-ok 箔面流光 */
 
@@ -2290,7 +2288,7 @@ page { background: var(--cy-color-bg-page); }
 .fd-ritual__btn--p{ background:var(--cy-color-text-primary); color:var(--cy-color-bg-page); border-color:var(--cy-color-text-primary); }
 .fd-ritual__close{ font-size:var(--cy-type-label); color:var(--cy-color-text-tertiary); padding:10rpx 24rpx; }
 .play--reduced-motion .gp2__cd-fill, .play--reduced-motion .fd-ritual__ring{ transition:none; }
-@media (prefers-reduced-motion: reduce){ .gp2__cd-fill, .fd-ritual__ring{ transition:none; } }
+@supports (display: block){ @media (prefers-reduced-motion: reduce){ .gp2__cd-fill, .fd-ritual__ring{ transition:none; } } } /* Skyline 不判媒体条件、整块恒生效;@supports 包层 Skyline 整块丢弃、WebView 照常(sky-c cf9ade30 实测同法) */
 .chfull__kit{ --pk-es-reel-h:860rpx; --pk-es-q-display:none; } /* ds-ok 原内联字面值;单列一条,首条 .chfull__kit 须与发布页预览变量逐条一致 */
 /* parity-20261207 原型 showBrief(world.css .brief__c / .kick / .brief__t / .brief__s / .brief__meta / .brief__first / .brief__acts,390 宽稿 ×1.923rpx):
    有外观的主题开场 = 「出发前」:不铺封面,外观底色 / 纸纹,文字从上方 269rpx 起排;主按钮取外观主色 */
@@ -2485,10 +2483,9 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .rolecard{ z-index:901; }
 .play--sky .corridor-cue{ z-index:850; }
 .play--sky .fd-ritual{ z-index:950; }
-.play--sky .pdim--confirm{ z-index:800; }
 .play--sky .psheet--confirm{ z-index:801; }
 /* Skyline:fixed 兄弟总压在 absolute 之上(z-index 无效,站卡被 .chfull 盖住);.play 铺满不滚,改 fixed 落点不变 */
-.play--sky .mask, .play--sky .sheet, .play--sky .full, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet{ position:fixed; }
+.play--sky .mask, .play--sky .sheet, .play--sky .voucher, .play--sky .woo, .play--sky .finmask, .play--sky .finsheet{ position:fixed; }
 /* Skyline:宽高里的 min()/max() 算成 0,换同值(fade-end 恒 340rpx → 440rpx) */
 .play--sky .sheet{ min-height:var(--cy-comp-sheet-half); max-height:var(--cy-comp-sheet-full); }
 .play--sky .sheet.sheet--game{ min-height:100vh; max-height:none; }
@@ -2511,6 +2508,19 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .finsheet .finsheet__grid{ display:flex; flex-wrap:wrap; }
 .play--sky .finsheet .fst{ flex:none; width:calc((100% - 30rpx) / 3); }
 .play--sky .finsheet .fst--hero{ width:100%; }
+/* 页面壳(sky-a,DevTools Skyline 实测):display:table 不缩、也不靠右 → 聊天气泡放进 flex 列用 align-self 靠右缩到字宽;grid 没有 → flex 两列;
+   多层背景只画最后一层 → 城市阅读列压暗(最后一层只是 .3 底色)合成一层;repeating-linear-gradient 整条不画 → 红格信笺的行线改单段渐变 + 按行高平铺(纯 % 色标才是硬边,calc / rpx 色标实测发虚成色带) */
+.play--sky .chfull.is-chat .ch-li{ display:flex; flex-direction:column; }
+.play--sky .chfull.is-chat .chfull__para{ align-self:flex-end; }
+.play--sky .chfull.is-chat .chfull__para--wide{ align-self:stretch; }
+.play--sky .chfull__reveal{ display:flex; flex-direction:column; align-items:flex-start; }
+.play--sky .chfull__reveal-who{ align-self:stretch; }
+.play--sky .newos__plan{ display:flex; }
+.play--sky .newos__plan-col{ flex:none; width:calc((100% - var(--cy-space-2)) / 2); box-sizing:border-box; }
+.play--sky .look-city__veil{ background:linear-gradient(180deg, rgba(4,6,12,.74), rgba(4,6,12,.54) 20%, rgba(4,6,12,.54) 80%, rgba(4,6,12,.75)); } /* ds-ok = 原三层在阅读列中线的合成值(.3 底 + .34 列压暗;顶 .4 / 底 .45) */
+.play--sky.look--paper.look-palette--red .chprior__p.cy-story-hand, .play--sky.look--paper.look-palette--red .chfull__para.cy-story-hand{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.95em; }
+.play--sky.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play--sky.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.9em; }
+.play--sky.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-note, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-hand, .play--sky.play.look--paper.look-palette--red .chfull.is-proto .chfull__para.cy-story-note{ background-image:linear-gradient(180deg, transparent 96%, rgba(178,46,36,.30) 96%); background-size:100% 1.95em; }
 .st-intro__pov{ margin-top:38rpx; font-size:26rpx; font-weight:500; line-height:1.6; color:var(--lk-mute, rgba(255,255,255,.6)); } /* ds-ok 原型 .brief__pov 13.5px */
 .st-intro__povb{ font-weight:700; color:var(--lk-a, #E9E2D0); } /* ds-ok 原型 .brief__pov b */
 /* audit AU-01 原型 .pop--chr:角色台 270px(world.css:915),气泡 .cbub(world.css:883-888),弹层本身走 proto-pop 按外观换皮 */
