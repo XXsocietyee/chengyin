@@ -8,8 +8,14 @@ import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonToken;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.time.Duration;
@@ -18,6 +24,7 @@ import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -75,11 +82,26 @@ public class StudioChannelService {
     }
 
     public record Answer(Long teamId, UUID roomId, Integer revision, UUID requestId, String answer) {}
-    public record Signal(Long teamId, UUID roomId, Integer revision, UUID requestId, Integer toSlot, String kind) {}
+    public record Signal(Long teamId, UUID roomId, Integer revision, UUID requestId, Integer toSlot, String kind,
+                         @JsonInclude(JsonInclude.Include.NON_NULL)
+                         @JsonDeserialize(using = OptionNumber.class) Integer option) {
+        public Signal(Long teamId, UUID roomId, Integer revision, UUID requestId, Integer toSlot, String kind) {
+            this(teamId, roomId, revision, requestId, toSlot, kind, null);
+        }
+    }
+
+    // Do not let default scalar coercion turn a string, empty input or a fractional number into a vote.
+    public static final class OptionNumber extends JsonDeserializer<Integer> {
+        @Override public Integer deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+            if (!parser.hasToken(JsonToken.VALUE_NUMBER_INT)) throw JsonMappingException.from(parser, "互动选项须为整数");
+            return parser.getIntValue();
+        }
+    }
     public record Mute(Long teamId, UUID roomId, Integer slot, Boolean muted, Integer expectedRevision, UUID requestId) {}
     record SignalEvidence(long sender, String kind, int scene, long sentAt) {}
     public record Peer(int slot, String role) {}
-    public record Interaction(String id, int fromSlot, int toSlot, String kind, int scene) {}
+    public record Interaction(String id, int fromSlot, int toSlot, String kind, int scene,
+                              @JsonInclude(JsonInclude.Include.NON_NULL) Integer option) {}
     record PublicEdition(String workId, int revision, String editionId, long topicId, long activityId, List<Long> nodes) {}
     public record Reference(String workId, int revision, long topicId, long activityId, Long nodeId) {}
     public record Decision(int scene, String route, String text) {}
@@ -92,7 +114,8 @@ public class StudioChannelService {
                        StudioStationCompiler.Pack stationPack, List<Integer> mutedSlots, int muteRevision,
                        StudioSiteBindingService.PublicVisit visit, String lastAnswerRequestId,
                        StudioKitRules.Board kit, Reference publication, String style, String hint, String lastRoute,
-                       @JsonInclude(JsonInclude.Include.NON_NULL) Recap recap) {}
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Recap recap,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean discussionEnabled) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -331,7 +354,8 @@ public class StudioChannelService {
         verifyRoster(member, room, team);
         if (!input.roomId().toString().equals(room.path("roomId").asText())) throw conflict();
         Roster roster = roster(room, member);
-        if (roster.peers().stream().noneMatch(peer -> peer.slot() == input.toSlot())) throw unavailable();
+        Peer target = roster.peers().stream().filter(peer -> peer.slot() == input.toSlot())
+                .findFirst().orElseThrow(StudioChannelService::unavailable);
 
         // Keep receipts for the entire fixed lifetime, even after entries scroll out of view.
         ObjectNode log = room.has("signals") ? (ObjectNode)room.get("signals") : room.putObject("signals");
@@ -339,8 +363,16 @@ public class StudioChannelService {
         JsonNode prior = log.path(receipt);
         if (!prior.isMissingNode()) {
             if (prior.path("revision").asInt() != input.revision() || prior.path("to").asInt() != input.toSlot()
-                    || !input.kind().equals(prior.path("kind").asText())) throw conflict();
+                    || !input.kind().equals(prior.path("kind").asText())
+                    || !Objects.equals(input.option(), prior.hasNonNull("option") ? prior.path("option").intValue() : null))
+                throw conflict();
             return project(room, member, roster);
+        }
+        if (input.option() != null) {
+            if (input.option() < 1 || input.option() > 8 || "thanks".equals(input.kind()))
+                throw new ServiceException("互动选项无效", 400);
+            if (target.role().equals(roleA(room, member) ? "A" : "B")) throw unavailable();
+            if (input.option() > partnerBoardSize(room)) throw conflict();
         }
         if (input.revision() != room.path("revision").asInt() || (finished(room) && !"thanks".equals(input.kind())))
             throw conflict();
@@ -354,10 +386,11 @@ public class StudioChannelService {
                     && now - event.path("at").asLong() < 4000)
                 throw new ServiceException("请稍后再发", 429);
         }
-        log.putObject(receipt).put("id", UUID.randomUUID().toString()).put("from", roster.mySlot())
+        var event = log.putObject(receipt).put("id", UUID.randomUUID().toString()).put("from", roster.mySlot())
                 .put("to", input.toSlot()).put("kind", input.kind()).put("revision", input.revision())
                 .put("suppressed", muted(room, input.toSlot(), roster.mySlot()))
                 .put("scene", finished(room) ? 0 : room.path("index").asInt() + 1).put("at", now);
+        if (input.option() != null) event.put("option", input.option());
         save(key, old, room);
         return project(room, member, roster);
     }
@@ -763,7 +796,19 @@ public class StudioChannelService {
         return Math.max(0, remaining);
     }
 
-    private static List<Interaction> visibleSignals(ObjectNode room, Roster roster) {
+    // Only a persisted permutation of this scene's public choices has stable positions.
+    // Older rooms can render a temporary board, but cannot use it to send option signals.
+    private static int partnerBoardSize(ObjectNode room) {
+        JsonNode scene = stage(room), board = room.path("board");
+        if (!"partners".equals(scene.path("game").asText()) || !board.isArray()
+                || board.size() < 2 || board.size() > 8) return 0;
+        var remaining = new ArrayList<>(choices(scene));
+        if (remaining.size() != board.size()) return 0;
+        for (JsonNode item : board) if (!item.isTextual() || !remaining.remove(item.textValue())) return 0;
+        return board.size();
+    }
+
+    private static List<Interaction> visibleSignals(ObjectNode room, Roster roster, int boardSize) {
         List<Interaction> visible = new ArrayList<>();
         for (JsonNode event : room.path("signals")) {
             int from = event.path("from").asInt(), to = event.path("to").asInt();
@@ -771,8 +816,17 @@ public class StudioChannelService {
             if (to == roster.mySlot() && (event.path("suppressed").asBoolean() || muted(room, to, from))) continue;
             int other = from == roster.mySlot() ? to : from;
             if (roster.peers().stream().noneMatch(peer -> peer.slot() == other)) continue;
+            // The first answer increments the revision without changing the board. Once the
+            // scene changes, retain the receipt for retries and reports, never for player display.
+            Integer option = null;
+            if (event.hasNonNull("option")) {
+                JsonNode number = event.path("option");
+                if (event.path("scene").asInt() != room.path("index").asInt() + 1
+                        || !number.isInt() || number.intValue() < 1 || number.intValue() > boardSize) continue;
+                option = number.intValue();
+            }
             visible.add(new Interaction(event.path("id").asText(), from, to,
-                    event.path("kind").asText(), event.path("scene").asInt()));
+                    event.path("kind").asText(), event.path("scene").asInt(), option));
         }
         return List.copyOf(visible.subList(Math.max(0, visible.size() - VISIBLE_SIGNALS), visible.size()));
     }
@@ -880,9 +934,15 @@ public class StudioChannelService {
         JsonNode s = stage(room);
         String game = s.path("game").asText();
         List<String> options = new ArrayList<>();
+        int boardSize = partnerBoardSize(room);
         // Rooms that predate board persistence remain playable until their existing TTL expires.
-        if (!room.has("board") && !"kit".equals(game)) prepareBoard(room);
-        for (JsonNode item : room.path("board")) options.add(item.asText());
+        // Never save a temporary display order when the first partner answers.
+        ObjectNode display = room;
+        if (!room.has("board") && !"kit".equals(game)) {
+            if ("partners".equals(game)) display = room.deepCopy();
+            prepareBoard(display);
+        }
+        for (JsonNode item : display.path("board")) options.add(item.asText());
         String field = "field".equals(game) ? s.path("items").asText() : "";
         boolean director = "director".equals(field);
         String clue = "partners".equals(game) ? s.path(roleA(room, member) ? "clueA" : "clueB").asText() : "";
@@ -905,11 +965,12 @@ public class StudioChannelService {
                 finished(room) ? 0 : room.path("index").asInt() + 1, game, StudioPreviewService.publicPrompt(s),
                 options, clue, roster.waiting(), finished(room), room.path("feedback").asText(),
                 field, director ? s.path("clueA").asText() : "", director ? s.path("clueB").asText() : "",
-                roster.mySlot(), roster.peers(), visibleSignals(room, roster), remainingSignals(room, roster.mySlot()),
+                roster.mySlot(), roster.peers(), visibleSignals(room, roster, boardSize), remainingSignals(room, roster.mySlot()),
                 playerRelease(room), compiler == null || !room.has("release") ? null : compiler.issue(room),
                 roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
                 room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
                 room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,
-                reference(room), room.path("story").path("style").asText(), publicHint(s), lastRoute(room), recap(room));
+                reference(room), room.path("story").path("style").asText(), publicHint(s), lastRoute(room), recap(room),
+                "partners".equals(game) ? boardSize > 0 : null);
     }
 }

@@ -417,6 +417,7 @@ class StudioSubmissionServiceTest {
                     Map.of("chengyin.studio.preview-enabled", Boolean.toString(enabled))));
             context.registerBean(StudioSubmissionMapper.class, () -> mapper);
             context.registerBean(StudioVaultService.class, () -> vaults);
+            context.registerBean(StudioClipBinding.class, () -> mock(StudioClipBinding.class));
             context.register(StudioPreviewService.class, StudioSubmissionService.class);
             context.refresh();
             return !context.getBeansOfType(StudioSubmissionService.class).isEmpty();

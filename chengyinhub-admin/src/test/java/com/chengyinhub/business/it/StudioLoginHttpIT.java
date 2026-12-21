@@ -524,6 +524,29 @@ class StudioLoginHttpIT {
         assertEquals(1, received.path("signals").size());
         assertEquals("thanks", received.path("signals").get(0).path("kind").asText());
 
+        // Discuss a public candidate, never serialize the other seat's private evidence or advance the answer.
+        assertTrue(leaderView.path("discussionEnabled").asBoolean());
+        assertTrue(peerView.path("discussionEnabled").asBoolean());
+        assertEquals(leaderView.path("options"), peerView.path("options"));
+        assertTrue(leaderView.path("options").size() >= 2);
+        UUID note = UUID.randomUUID();
+        var compare = Map.of("teamId", team, "roomId", room, "revision", revision, "requestId", note,
+                "kind", "hint", "toSlot", b, "option", 1);
+        var sentNote = post(channel + "signal", captain, compare, 200);
+        assertEquals(revision, sentNote.path("revision").asInt(-1));
+        assertEquals(sentNote.path("signals"), post(channel + "signal", captain, compare, 200).path("signals"));
+        post(channel + "signal", captain, Map.of("teamId", team, "roomId", room, "revision", revision, "requestId", note,
+                "kind", "hint", "toSlot", b, "option", 2), 409);
+        var compared = get(state, partner);
+        assertEquals(2, compared.path("signals").size());
+        assertEquals(1, compared.at("/signals/1/option").intValue());
+        assertEquals("hint", compared.at("/signals/1/kind").textValue());
+        assertEquals(sentNote.at("/signals/1/id"), compared.at("/signals/1/id"));
+        assertFalse(compared.toString().contains(puzzle.path("clueA").asText()));
+        var suggestion = Map.of("teamId", team, "roomId", room, "revision", revision, "requestId", UUID.randomUUID(),
+                "kind", "ready", "toSlot", a, "option", 2);
+        assertEquals(revision, post(channel + "signal", partner, suggestion, 200).path("revision").asInt(-1));
+
         String pair = "/api/studio/companion/state?teamId=" + team + "&roomId=" + room + "&slot=";
         var pairing = get(pair + b, captain);
         var act = "/api/studio/companion/act";
@@ -544,6 +567,10 @@ class StudioLoginHttpIT {
         var waiting = get(state, captain);
         assertTrue(waiting.path("waiting").asBoolean());
         assertFalse(waiting.path("finished").asBoolean(true));
+        assertEquals(3, waiting.path("signals").size());
+        assertEquals(2, waiting.at("/signals/2/option").intValue());
+        assertEquals("ready", waiting.at("/signals/2/kind").textValue());
+        assertFalse(waiting.toString().contains(puzzle.path("clueB").asText()));
         int secondRevision = waiting.path("revision").asInt();
         var second = Map.of("teamId", team, "roomId", room, "revision", secondRevision,
                 "requestId", UUID.randomUUID(), "answer", solution);
@@ -552,6 +579,9 @@ class StudioLoginHttpIT {
         assertTrue(get(state, captain).path("finished").asBoolean());
         var finishedRoom = get(state, partner);
         assertTrue(finishedRoom.path("finished").asBoolean());
+        assertEquals(1, finishedRoom.path("signals").size());
+        assertEquals("thanks", finishedRoom.at("/signals/0/kind").textValue());
+        assertEquals(finishedRoom.path("signals"), post(channel + "signal", partner, suggestion, 200).path("signals"));
         var version = verifyMemoryIsolation(captain, partner, team, room, finishedRoom.path("revision").asInt());
         new StudioStoryPlayProbe(this::request, team, captain, partner).exercise(room);
         assertTrue(post(crew + "leave", partner, Map.of("teamId", team), 200).path("left").asBoolean());
