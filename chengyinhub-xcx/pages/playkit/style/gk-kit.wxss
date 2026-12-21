@@ -149,6 +149,7 @@
    2.7s 直接消失(FEEDBACK 1210,Chromium 实测)。末帧值与静态值相同,换成 backwards 落定时没有跳变。 */
 .gres.pk-in, .gk-res.pk-in { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; animation-name: var(--gres-an, pk-in); } /* ds-ok 原型 gkIn 12px / 6px;--gres-an 由台面 st--sky 给 none */
 .gres__t {
+  width: calc(100% - 32rpx); /* Skyline:居中 flex 列里只给 max-width 的字按一行 max-content 排、不折行(z27 真机 Q53);给定宽 = 列宽减两侧外边距,max-width 照旧封顶。WebView 折行点与居中不变 */
   max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
   margin: 4rpx 16rpx 12rpx;
   font-size: var(--cy-type-body);
@@ -342,7 +343,7 @@
 /* ---------- 结果(原型 .gres) ---------- */
 .gk-res { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 31rpx; opacity: 1; transition: opacity .45s ease; } /* ds-ok 原型 16px */
 .gk-res--quiet { margin-top: 35rpx; }                               /* ds-ok 原型 18px */
-.gk-res__t { font-size: var(--gk-fs-res); font-weight: 500; line-height: 1.6; color: var(--gk-ink); margin: 4rpx 15rpx 12rpx; max-width: 577rpx; } /* ds-ok 原型 2px 8px 6px / 300px */
+.gk-res__t { font-size: var(--gk-fs-res); font-weight: 500; line-height: 1.6; color: var(--gk-ink); margin: 4rpx 15rpx 12rpx; width: calc(100% - 30rpx); max-width: 577rpx; } /* ds-ok 原型 2px 8px 6px / 300px;定宽见 .gres__t */
 .gk-res--quiet .gk-res__t { font-size: var(--gk-fs-res-q); line-height: 1.7; }
 .gk-res--bad.gk-res--quiet .gk-res__t { color: var(--gk-mute); }
 .gk-res--fade { opacity: 0; }

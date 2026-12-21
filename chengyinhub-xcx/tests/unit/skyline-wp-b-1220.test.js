@@ -166,3 +166,18 @@ test('清单脚本:门控规则(.st--sky / .play--sky)不计;已核条目读 scr
   const allow = JSON.parse(read('scripts/skyline-allow.json'));
   for (const g of allow.groups) { assert.ok(g.evidence && g.evidence.length > 20, g.what); assert.ok(g.at.length, g.what); }
 });
+
+// z27 真机 Q53(1):Skyline 不认 max(),故事流玩法锚点偏移改用 JS 先算好的 px(只在 sky 下);WebView 仍是原 calc(0px - max(...)) 字串
+test("Skyline 玩法锚点让出顶栏:kitAim = max(340rpx, contentTop + 120rpx),外观页至少 350rpx", () => {
+  const { kitHeadChrome } = require("../../pages/play/utils/kit-head.js");
+  const win = { windowWidth: 390 };
+  const lo = kitHeadChrome({ actionTop: 28, contentTop: 60 }, win, null);
+  assert.equal(lo.kitAim, Math.round(340 * 390 / 750));
+  assert.equal(lo.kitAimLk, Math.round(350 * 390 / 750));
+  const hi = kitHeadChrome({ actionTop: 28, contentTop: 140 }, win, null);
+  assert.equal(hi.kitAim, Math.round(140 + 120 * 390 / 750));
+  assert.equal(hi.kitAimLk, hi.kitAim);
+  const wxml = read("pages/play/index.wxml");
+  assert.match(wxml, /style="\{\{ka \? 'top:-' \+ ka \+ 'px' : 'top:calc\(0px - max\(var\(--chfull-fade-end\), calc\(' \+ chrome\.contentTop \+ 'px \+ var\(--cy-btn-h\) \+ var\(--cy-space-3\)\), var\(--chfull-kit-top, 0px\)\)\)'\}\}"/);
+  assert.equal((wxml.match(/data="\{\{item, chrome, ka: sky \? \(lookOn \? chrome\.kitAimLk : chrome\.kitAim\) : 0\}\}"/g) || []).length, 2);
+});

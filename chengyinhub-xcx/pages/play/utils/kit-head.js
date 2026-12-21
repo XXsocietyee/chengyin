@@ -13,6 +13,11 @@ function kitHeadChrome(chrome, windowInfo, menu) {
   out.backMid = Number.isFinite(top) && height > 0
     ? Math.round(top + height / 2)
     : (Number(out.actionTop) || 0) + 16;
+  // Skyline:WXSS 支持表没有 max() / min()(skyline/wxss.html 类型支持列表只列 calc()),故事流玩法锚点 top:calc(0px - max(…)) 不生效,
+  // 对准时卡顶贴屏顶、题干压在 HUD 下(z27 真机 Q53)。这里按同一式子先算好 px:max(渐隐终点 340rpx, contentTop + 钮高 88 + space-4 32rpx),外观页再取 350rpx(.chfull.is-proto --chfull-kit-top)。WebView 仍走原 CSS。
+  const aim = Math.max(340 * width / 750, (Number(out.contentTop) || 0) + 120 * width / 750);
+  out.kitAim = Math.round(aim);
+  out.kitAimLk = Math.round(Math.max(aim, 350 * width / 750));
   return out;
 }
 

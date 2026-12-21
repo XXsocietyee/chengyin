@@ -222,6 +222,7 @@
 /* 入场 = 原型 .gres gkIn(.4s ease,12px + 6px 糊);只填 backwards,否则末帧 opacity:1 压住 --fade(FEEDBACK 1210) */
 .st__rcpt.pk-in { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation-duration: .4s; animation-timing-function: ease; animation-fill-mode: backwards; } /* ds-ok 原型 gkIn */
 .st__rcpt-t {
+  width: calc(100% - 32rpx); /* Skyline 折行:定宽(同 gk-kit .gres__t) */
   max-width: 577rpx;   /* ds-ok 原型 .gres__t 300px */
   margin: 8rpx 16rpx 12rpx;
   font-size: var(--cy-type-body); font-weight: 500; line-height: 1.6;
