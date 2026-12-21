@@ -970,3 +970,67 @@ test('版本举报须同时具备列表与审核权限，撤权后迟到的原�
   assert.equal(ctx.task, null)
   assert.equal(writes.length, 0)
 })
+
+const credit = { workId: '256a1033-bd53-462c-8837-30a59ee008d1', revision: 9, version: 2 }
+
+test('初审、公开复审与在审举报显示平台的匿名来源，提交动作不带来源', async () => {
+  assert.match(source, /v-if="task\.source"/)
+  for (const field of Object.keys(credit)) assert.ok(source.includes('{{ task.source.' + field + ' }}'))
+  for (const tab of [0, 3, 4, 5]) {
+    const desk = tab === 5 ? reportDesk() : setup()
+    const { ctx, responses, writes } = desk
+    const key = tab === 0 ? 'submission-review/detail' : 'public-review/detail'
+    if (tab === 4) responses['public-review/queue'].items[0].status = 'APPROVED'
+    responses[key].source = copy(credit)
+    await desk.open(tab)
+    assert.deepEqual(copy(ctx.task.source), credit)
+    assert.ok(Object.isFrozen(ctx.task.source))
+    ctx.note = '已核对原作许可与本稿素材'
+    ctx.prepare(tab === 5 ? 'DISMISSED' : tab === 4 ? 'REVOKED' : 'APPROVED')
+    await ctx.submit()
+    assert.equal(writes.length, 1)
+    assert.equal(Object.hasOwn(writes[0][1], 'source'), false)
+    assert.equal(JSON.stringify(writes).includes(credit.workId), false)
+  }
+})
+
+test('历史详情无来源可读，错误编号、超限版本、额外身份或自我引用拒绝加载', async () => {
+  const { h } = setup()
+  for (const make of [
+    value => h.taskOf(h.first, entry, { ...initialDetail, source: value }),
+    value => h.taskOf(h.publish, ticket, { ...publicDetail, source: value }, events)
+  ]) {
+    assert.deepEqual(copy(make(null)), copy(make(undefined)))
+    for (const invalid of [false, '', [], {}, { ...credit, memberId: 9 }, { ...credit, workId: submissionId },
+      { ...credit, workId: '00000000-0000-0000-0000-000000000000' }, { ...credit, workId: '错误编号' },
+      { ...credit, workId: credit.workId + '\n' }]) assert.throws(() => make(invalid))
+    for (const field of ['version', 'revision']) {
+      for (const n of [undefined, null, 0, -1, 0.5, '2', true, 2147483648]) {
+        assert.throws(() => make({ ...credit, [field]: n }))
+      }
+    }
+  }
+  const report = reportDesk()
+  report.responses['public-review/detail'].source = { ...credit, workId: reported.workId.toUpperCase() }
+  await report.open(5)
+  assert.equal(report.ctx.task, null)
+})
+
+test('确认前复读发现来源更换、消失或新增时终止提交', async () => {
+  for (const tab of [0, 3]) {
+    for (const [before, after] of [[credit, { ...credit, version: 3 }], [credit, null], [null, credit]]) {
+      const { ctx, responses, open, writes } = setup()
+      const detail = responses[tab === 0 ? 'submission-review/detail' : 'public-review/detail']
+      detail.source = before
+      await open(tab)
+      ctx.note = '已核对材料'
+      ctx.prepare('APPROVED')
+      assert.ok(ctx.intent)
+      detail.source = after
+      await ctx.submit()
+      assert.equal(writes.length, 0)
+      assert.equal(ctx.task, null)
+      assert.equal(ctx.intent, null)
+    }
+  }
+})
