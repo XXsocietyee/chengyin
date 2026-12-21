@@ -958,5 +958,12 @@
     "decl": "background: repeating-linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 0 2rpx,transparent 2rpx 6rpx)",
     "to": "background: linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 33.333%,transparent 0) 0 100%/100% 6rpx",
     "reason": "重复渐变 → 单块 100%×6rpx 平铺、33.333% = 2rpx,位置 0 100% 从底边起(0deg 重复渐变从底边起算),WebView 同扫描线同相位;Skyline 上 rpx 色标是柔边(sky-d 1220)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".pcw__dots",
+    "decl": "background-image: radial-gradient(rgba(255, 255, 255, .6) 18.856%, transparent 28.284%)",
+    "to": "background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx)",
+    "reason": "P0 Q32 退回 z29 原写法:% 色标版(dd5a2e04)与 z31/z32 模拟器 Skyline 拍照站卡死同期进包,拍物成卡回到 z29 全过时的样子。几何等值(15rpx 方块 farthest-corner 半径 10.607rpx),WebView 同像素"
   }
 ]

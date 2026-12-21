@@ -119,8 +119,9 @@ Component({
         // 收起再打开要重新浮一次,不能停在上一回的终态
         clearTimeout(this._overTimer);
         if (this.data.overIn) this.setData({ overIn: false });
-        // 整屏宿主收起时不卸组件:<camera> 还挂着,微信胶囊里的相机图标就一直亮 —— 收起即卸相机,再打开时下面照常重算 camLive
-        if (this.data.camLive) this.setData({ camLive: false });
+        // 整屏宿主收起时不卸组件:<camera> 还挂着,微信胶囊里的相机图标就一直亮 —— WebView 收起即卸相机,再打开时下面照常重算 camLive。
+        // P0 Q32:Skyline 下收起时不卸原生相机(与拍物成卡同一处理,保持 z29 行为)
+        if (this.renderer !== 'skyline' && this.data.camLive) this.setData({ camLive: false });
         return;
       }
       const kindKey = normalizeKind(kind);

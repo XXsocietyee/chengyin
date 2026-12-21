@@ -83,7 +83,7 @@
 .pcw__fill { position: absolute; left: -12%; right: -12%; top: -12%; bottom: -12%; transform: translate3d(0, 100%, 0);
   background: radial-gradient(120% 90% at 30% 20%, rgba(var(--lk-a-rgb, 215, 255, 138), .55) 0, rgba(var(--lk-bg-rgb, 99, 209, 61), .9) 62%, rgba(var(--lk-bg-rgb, 47, 174, 74), 1) 100%); opacity: .94; } /* ds-ok 真机 1219:跟外观走(--lk-bg 底 + --lk-a 光),没有外观时回落原型 .gwash__fill 绿 */
 /* 点阵(原型 .gwash__dots:8px 格的白点,涨满后 .45s 起淡到 .55)与中间那组(原型 .gwash__c:中心在 44%,.5s 后淡入);收的时候不等 */
-.pcw__dots { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-image: radial-gradient(rgba(255, 255, 255, .6) 18.856%, transparent 28.284%); background-size: 15rpx 15rpx; opacity: 0; transition: opacity .5s ease; } /* ds-ok 原型 .gwash__dots 白点 */
+.pcw__dots { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx); background-size: 15rpx 15rpx; opacity: 0; transition: opacity .5s ease; } /* ds-ok 原型 .gwash__dots 白点 */
 .pcw__dots.is-on { opacity: .55; transition: opacity .5s ease .45s; }
 .pcw__c { position: absolute; left: 0; right: 0; top: 44%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 19rpx; opacity: 0; transition: opacity .4s ease; }
 .pcw__c.is-on { opacity: 1; transition: opacity .4s ease .5s; }
