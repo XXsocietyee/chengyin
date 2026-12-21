@@ -225,11 +225,16 @@ class StudioSiteBindingTest {
 
     @Test void searchPaginatesRawRowsEvenWhenFilteringLeavesAnEmptyPage() throws Exception {
         seed("钟楼", "APPROVED");
-        searchCatalog("""
-                insert into roam_poi (id,name,radius_m)
-                select x*10, '老钟楼', case when x in (1,19,41,60) then 80 else 150 end
-                from system_range(1,60)
-                """);
+        searchCatalog();
+        try (var insert = session.getConnection().prepareStatement(
+                "insert into roam_poi (id,name,radius_m) values (?, '老钟楼', ?)")) {
+            for (int index = 1; index <= 60; index++) {
+                insert.setLong(1, index * 10L);
+                insert.setInt(2, switch (index) { case 1, 19, 41, 60 -> 80; default -> 150; });
+                insert.addBatch();
+            }
+            insert.executeBatch();
+        }
 
         var raw = mapper.search("SH", "钟楼", null, 21);
         assertEquals(21, raw.size());

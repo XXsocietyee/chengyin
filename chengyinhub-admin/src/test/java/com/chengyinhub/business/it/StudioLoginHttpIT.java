@@ -631,6 +631,8 @@ class StudioLoginHttpIT {
         team.afterRevocation();
         roomReport.checkStatus("REVOKED");
         currentReport.checkStatus("DISMISSED");
+        currentReport.history(roomReport);
+        oldReport.history();
     }
 
     private UUID verifyMemoryIsolation(String captain, String partner, long team, UUID room, int revision) throws IOException {

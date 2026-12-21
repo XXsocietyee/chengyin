@@ -5,6 +5,7 @@ import com.chengyinhub.business.mapper.StudioDirectoryMapper;
 import com.chengyinhub.business.mapper.StudioPublisherMapper;
 import com.chengyinhub.business.mapper.StudioReleaseReportMapper;
 import com.chengyinhub.business.mapper.StudioReleaseReportMapper.Case;
+import com.chengyinhub.business.mapper.StudioReleaseReportMapper.HistoryItem;
 import com.chengyinhub.business.mapper.StudioReleaseReportMapper.Receipt;
 import com.chengyinhub.business.mapper.StudioReleaseReportMapper.Target;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
@@ -30,6 +31,7 @@ public class StudioReleaseReportService {
     public record Decision(UUID reportId, String status, UUID requestId) {}
     public record Ticket(long id, String reportId, String workId, int revision, int version, String title,
                          long reviewId, String reason, long reportedAt, boolean current) {}
+    public record History(List<HistoryItem> items, boolean hasMore) {}
     public record Page(List<Ticket> items, boolean hasMore) {}
     private record Edition(String id, String submission) {}
     private static final Set<String> REASONS = Set.of("UNSAFE_SITE", "INAPPROPRIATE", "PRIVACY", "RIGHTS", "BROKEN");
@@ -111,6 +113,15 @@ public class StudioReleaseReportService {
         return receipt;
     }
 
+    // Receipts remain private and readable after the team or public listing is gone.
+    public History history(Long member, UUID before) {
+        requireMember(member);
+        Long cursor = before == null ? null : reports.ownedCursor(member, before.toString());
+        if (before != null && cursor == null) throw missing();
+        var rows = reports.history(member, cursor);
+        return new History(List.copyOf(rows.subList(0, Math.min(20, rows.size()))), rows.size() > 20);
+    }
+
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)
     public Page queue(Long reviewer, Long before) {
         requireReviewer(reviewer);
@@ -170,8 +181,12 @@ public class StudioReleaseReportService {
                         row.digest(), row.grantId()), row.reviewId());
     }
 
-    private static String target(Long member, UUID work, Integer revision) {
+    private static void requireMember(Long member) {
         if (member == null || member <= 0) throw new ServiceException("请先登录", 401);
+    }
+
+    private static String target(Long member, UUID work, Integer revision) {
+        requireMember(member);
         if (work == null || revision == null || revision < 1) throw invalid();
         return work.toString();
     }

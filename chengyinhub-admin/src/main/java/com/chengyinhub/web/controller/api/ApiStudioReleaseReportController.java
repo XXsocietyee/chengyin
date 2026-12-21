@@ -34,6 +34,13 @@ public class ApiStudioReleaseReportController extends BaseController {
         return invoke(response, member -> reports.status(member, workId, revision));
     }
 
+    @GetMapping("/reports")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult history(@RequestParam(value = "before", required = false) UUID before,
+                              HttpServletResponse response) {
+        return invoke(response, member -> reports.history(member, before));
+    }
+
     private AjaxResult invoke(HttpServletResponse response, Function<Long, ?> call) {
         response.setHeader("Cache-Control", "private, no-store");
         try {

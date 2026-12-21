@@ -6,6 +6,15 @@
         FROM studio_release_report
         WHERE reporter_id = #{member} AND work_id = #{work} AND revision = #{revision}
     </select>
+    <select id="ownedCursor" resultType="long" useCache="false">
+        SELECT id FROM studio_release_report WHERE reporter_id = #{member} AND report_id = #{report}
+    </select>
+    <select id="history" resultType="com.chengyinhub.business.mapper.StudioReleaseReportMapper$HistoryItem" useCache="false">
+        SELECT report_id AS reportId, work_id AS workId, revision, reason, status, reported_at_ms AS reportedAt
+        FROM studio_release_report WHERE reporter_id = #{member}
+        <if test="before != null">AND id &lt; #{before}</if>
+        ORDER BY id DESC LIMIT 21
+    </select>
     <select id="submitted" resultType="string" useCache="false">
         SELECT report_id FROM studio_release_report WHERE reporter_id = #{member} AND request_id = #{request}
     </select>
