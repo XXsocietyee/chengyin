@@ -198,6 +198,9 @@ const methods = {
   _landAt(anchor) {
     const fallback = () => this.setData({ chapterGameAnchor: anchor })
     if (typeof this.createSelectorQuery !== 'function') { fallback(); return }
+    // Skyline:故事流 type="list" 里不在屏的段不渲染,boundingClientRect 永不回调(真机 z30/z31「不能立即回调」)→ 直接 scroll-into-view。
+    // 玩法正开着时不抢:内嵌玩法自己对准 chapter-kit-<id>(kit-aim 换了锚点就放弃,这里再设续读锚点会把玩家带回原段落)
+    if (this.data.sky) { if (!(this.data.advancedPlay && this.data.advancedPlay.show)) fallback(); return }
     this.createSelectorQuery().select('.chfull__scroll').fields({ node: true, rect: true, scrollOffset: true }).select('#' + anchor).boundingClientRect().exec((res) => {
       const box = res && res[0]
       const el = res && res[1]

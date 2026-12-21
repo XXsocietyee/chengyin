@@ -542,7 +542,7 @@ Page({
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事;开头的【★★ 电影剧情 · …】营销标签在两处 setData 里剥掉(routes16 二轮)
     seatTiles: [], storyGate: false, storyUnlocked: 0, storyTotal: 0, feText: feVisit.viewText(), storyOffline: false, storyExpired: false, visitBusyId: null, packOpen: false, dealFly: 0, dealLand: 0, packShake: false, packBurst: false,
     // 点卡 hero 层:show 挂节点,open 驱动过渡(先 show 再下一帧 open,过渡才有起点)
-    hero: { show: false, open: false, node: null, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false },
+    hero: { show: false, open: false, node: { gameMeta: [] }, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false },
     // 店铺分身对话(自由探索卡片详情 → 点店铺卡)。started 一旦为真,居中的大字问候让位给消息流。
     shopNpc: { show: false, open: false, name: '', greeting: '', started: false, msgs: [], input: '', thinking: false, thinkPhase: 0, nodeId: 0, ry: 0, recording: false, voiceId: 0 },
     // 章节剧情全屏故事流(自由探索卡片详情 → 点大卡片)。lines 逐行显形,不是整段一次淡入。
@@ -2766,7 +2766,7 @@ Page({
     this.setData({ 'hero.open': false });
     const wait = this.data.reducedMotion ? 0 : HERO_DUR + 40;
     if (this._spinTimer) { clearTimeout(this._spinTimer); this._spinTimer = 0; }
-    this._heroTimer = setTimeout(() => this.setData({ hero: { show: false, open: false, node: null, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false } }), wait);
+    this._heroTimer = setTimeout(() => this.setData({ hero: { show: false, open: false, node: { gameMeta: [] }, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false } }), wait);
   },
   /** 「进店」:hero 是看,商家页是办(扫码/凭证/核销)。跳之前直接收掉 hero,
    *  回来看到的是格子 —— 商家页里状态可能已变,留一张陈旧的 hero 比没有更糟。 */
@@ -2785,7 +2785,7 @@ Page({
     if (this.data.storyExpired) return;   // 票过期的只读集章册:只读章节,不进玩法、不到店
     if (this._heroTimer) clearTimeout(this._heroTimer);
     this._heroScrollNode = null;
-    this.setData({ hero: { show: false, open: false, node: null, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false } });
+    this.setData({ hero: { show: false, open: false, node: { gameMeta: [] }, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false } });
     // F08 / FE-GAPS G1:没有玩法的店不进 startGame —— 直接到这家的权益与核销码(商家页「我已到店」→「出示核销码」)
     if (node && Number(this.data.mode) === 2 && Number(node.merchantId) > 0 && !node.hasGame && !node.hasAdvanced) {
       wx.navigateTo({ url: '/pages/play/merchant/index?nodeId=' + id + '&verify=1' });

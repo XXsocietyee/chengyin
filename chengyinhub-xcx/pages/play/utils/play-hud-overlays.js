@@ -179,7 +179,7 @@ function contact(raw) {
 }
 
 const data = {
-  hudChar: null,          // { state:'loading'|'ok'|'error', ava, attrs }
+  hudChar: { state: '', ava: '', attrs: [] },   // { state:''(不显示)|'loading'|'ok'|'error', ava, attrs };attrs 恒为数组(Skyline wx:for 数据源不许 undefined,真机 z31 for-undefined)
   hudRpg: [],             // 章节结算 RPG 小结三格
   hudTypes: {},           // stateKey → displayType(背包属性行按类型画)
   charOv: { show: false, state: 'loading', view: null },
@@ -200,7 +200,7 @@ function methods(req, keyFactory) {
     loadHudCharacter() {
       const topicId = character.exactId(this.data.topicId);
       const attrs = ((this._routeState || {}).attributes || []).filter(a => !String(a.key || '').startsWith('sys.'));
-      if (!topicId || !attrs.length || !this._overlayLive()) { this.setData({ hudChar: null }); return Promise.resolve(null); }
+      if (!topicId || !attrs.length || !this._overlayLive()) { this.setData({ hudChar: { state: '', ava: '', attrs: [] } }); return Promise.resolve(null); }
       const seq = this._hudSeq = (this._hudSeq || 0) + 1;
       const current = () => this._overlayLive() && seq === this._hudSeq && character.exactId(this.data.topicId) === topicId;
       // L02-012
@@ -210,7 +210,7 @@ function methods(req, keyFactory) {
         const card = res && Number(res.code) === 200 ? character.projectCard(res.data, topicId) : null;
         if (!card) { this.setData({ 'hudChar.state': 'error' }); return null; }
         this._hudCard = card;
-        this.setData({ hudChar: card.attributes.length ? { state: 'ok', ava: initial(this.data.topicName), attrs: hudAttrs(card) } : null,
+        this.setData({ hudChar: card.attributes.length ? { state: 'ok', ava: initial(this.data.topicName), attrs: hudAttrs(card) } : { state: '', ava: '', attrs: [] },
           hudRpg: card.attributes.length ? rpgCells(card) : [],
           hudTypes: card.attributes.reduce((map, row) => Object.assign(map, { [row.stateKey]: row.displayType }), {}) });
         return card;

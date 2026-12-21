@@ -222,7 +222,7 @@ test('1221 P0 开玩法诊断:只在 Skyline 非正式版打,一条固定标签,
     global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }), getWindowInfo: () => ({ windowHeight: 800 }) };
     global.setTimeout = (fn) => fn();
     const page = { data: { sky, chapterFull: true, chapterParas: [{ kind: 'kit', nodeId: 7 }], playKit: { card: true, show: false } },
-      createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: (cb) => cb([rect]) }) }) }) };
+      createSelectorQuery: () => { const q = { select: () => ({ boundingClientRect: () => q }), exec: (cb) => cb([rect, null, null]) }; return q; } };
     kitOpenDiag(page, kit, 7, 'main');
   };
   try {
@@ -233,17 +233,18 @@ test('1221 P0 开玩法诊断:只在 Skyline 非正式版打,一条固定标签,
     run('trial', true, { type: 'estimate', present: 'inline', title: '秘密题面', answer: 42 }, null);
     // Skyline 列表里不在屏:回调永远不来 → 仍有 pending 那一条
     const before = logs.length; global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: 'trial' } }), getWindowInfo: () => ({ windowHeight: 800 }) };
-    kitOpenDiag({ data: { sky: true }, createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: () => {} }) }) }) }, null, 8, 'r5');
+    kitOpenDiag({ data: { sky: true }, createSelectorQuery: () => { const q = { select: () => ({ boundingClientRect: () => q }), exec: () => {} }; return q; } }, null, 8, 'r5');
     assert.equal(logs.length - before, 2, 'open / settled 各一条 pending');
     logs.splice(before);
   } finally { console.info = origInfo; global.wx = origWx; global.setTimeout = origST; }
   // 每个阶段先打一条 pending(不等量),量到再打 yes/no:open ×2 + settled ×2
   assert.equal(logs.length, 4);
   assert.equal(logs[0][0], '[sky-diag] kit-open');
-  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, card: true, fullShown: false, blockOnScreen: 'pending' });
+  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, entryCard: true, fullShown: false, blockOnScreen: 'pending' });
   assert.equal(logs[1][1].blockOnScreen, 'no');
+  assert.equal(logs[1][1].block, 'none'); assert.equal(logs[1][1].stage, 'none'); assert.equal(logs[1][1].card, 'none');
   assert.equal(logs[2][1].phase, 'settled');
-  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none', 'pending', 'yes', 'no'].includes(v));
+  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none', 'pending', 'yes', 'no', 'some', 'zero'].includes(v));
   const src = read('pages/play/index.js');
   assert.equal((src.match(/kitOpenDiag\(this, /g) || []).length, 4);
 });
@@ -252,4 +253,21 @@ test('1221 helpPanel.receipt 缺省是 { lines: [] }(Skyline wx:for 数据源不
   const src = read('pages/play/utils/play-help-panel.js');
   assert.doesNotMatch(src, /receipt: null/);
   assert.equal((src.match(/receiptView\([^)]*\) \|\| \{ lines: \[\] \}/g) || []).length, 2);
+});
+
+test('1221 z31:_landAt 在 Skyline 直接 scroll-into-view(不等永不回调的 boundingClientRect),玩法开着不抢;hero.node / hudChar 缺省带空数组', () => {
+  const sc = require(path.join(ROOT, 'pages/play/utils/story-continuous.js'));
+  const mk = (sky, adv) => { const p = { data: { sky, advancedPlay: { show: adv }, chapterGameAnchor: '' }, set: [], createSelectorQuery: () => ({ select: () => ({ fields: () => ({ select: () => ({ boundingClientRect: () => ({ exec: () => {} }) }) }) }) }) };
+    p.setData = (d) => { p.set.push(d); Object.assign(p.data, d); }; return p; };
+  const a = mk(true, false); sc.methods._landAt.call(a, 'chapter-block-3');
+  assert.deepEqual(a.set, [{ chapterGameAnchor: 'chapter-block-3' }]);
+  const b = mk(true, true); sc.methods._landAt.call(b, 'chapter-block-3');
+  assert.deepEqual(b.set, [], '玩法开着:内嵌玩法自己对准');
+  const c = mk(false, false); sc.methods._landAt.call(c, 'chapter-block-3');
+  assert.deepEqual(c.set, [], 'WebView 仍先量(回调里才滚)');
+  const js = read('pages/play/index.js');
+  assert.doesNotMatch(js, /hero: \{ show: false, open: false, node: null,/);
+  const hud = read('pages/play/utils/play-hud-overlays.js');
+  assert.doesNotMatch(hud, /hudChar: null/);
+  assert.match(read('pages/play/index.wxml'), /class="hud2-line" wx:if="\{\{hudChar\.state && !lookOn\}\}"/);
 });

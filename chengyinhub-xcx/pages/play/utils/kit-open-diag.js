@@ -17,7 +17,7 @@ function kitOpenDiag(page, kit, nodeId, path) {
       hasKitView: !!kit,
       estimate: !!kit && kit.type === 'estimate',
       blockInFlow: (d.chapterParas || []).some((p) => p && p.kind === 'kit' && String(p.nodeId) === id),
-      card: !!(d.playKit && d.playKit.card),
+      entryCard: !!(d.playKit && d.playKit.card),
       fullShown: !!(d.playKit && d.playKit.show && !d.playKit.pop),
       blockOnScreen: 'pending',
     };
@@ -25,9 +25,14 @@ function kitOpenDiag(page, kit, nodeId, path) {
     out();   // 先打:Skyline 列表里不在屏的块 boundingClientRect 永不回调,不能等它
     let h = 0;
     try { h = wx.getWindowInfo().windowHeight; } catch (e) { /* 旧基础库 */ }
-    page.createSelectorQuery().select('#kitblk-' + id).boundingClientRect().exec((res) => {
+    // 块里的台面 .st 与玩法卡 .gk:没有节点 = 'none',高度 0 = 'zero',否则 'some'(z31:块在屏却什么都不画)
+    const size = (x) => (!x ? 'none' : (x.height > 0 && x.width > 0 ? 'some' : 'zero'));
+    page.createSelectorQuery().select('#kitblk-' + id).boundingClientRect()
+      .select('#kitblk-' + id + ' >>> .st').boundingClientRect()
+      .select('#kitblk-' + id + ' >>> .gk').boundingClientRect().exec((res) => {
       const r = res && res[0];
       rec.blockOnScreen = r && r.bottom > 0 && (!h || r.top < h) ? 'yes' : 'no';
+      rec.block = size(r); rec.stage = size(res && res[1]); rec.card = size(res && res[2]);
       out();   // 回调到了才有第二条;没有第二条 = 块没渲染(不在屏)
     });
   };
