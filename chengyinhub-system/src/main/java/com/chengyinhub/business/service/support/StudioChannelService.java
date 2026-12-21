@@ -47,6 +47,15 @@ public class StudioChannelService {
     private static final int VISIBLE_SIGNALS = 24;
     private static final Pattern UNSAFE_RECAP_TEXT = Pattern.compile(
             "[\\p{Cc}\\x{061c}\\x{200e}\\x{200f}\\x{2028}-\\x{202e}\\x{2066}-\\x{2069}]");
+    // Starts share a 24h request namespace with signed releases. Only a new room gets a fresh lease.
+    private static final DefaultRedisScript<Long> OPEN_TRIAL = new DefaultRedisScript<>("""
+        local current = redis.call('GET', KEYS[1])
+        if (not current and ARGV[1] ~= '') or (current and current ~= ARGV[1]) then return 0 end
+        if current and redis.call('PTTL', KEYS[1]) <= 0 then return 0 end
+        if not redis.call('SET', KEYS[2], '1', 'NX', 'EX', 86400) then return 0 end
+        redis.call('SET', KEYS[1], ARGV[2], 'PX', ARGV[3])
+        return 1
+        """, Long.class);
     private static final DefaultRedisScript<Long> CHANGE = new DefaultRedisScript<>("""
         local current = redis.call('GET', KEYS[1])
         if not current or current ~= ARGV[1] then return 0 end
@@ -247,10 +256,11 @@ public class StudioChannelService {
         View view = project(room, member);
         if (release != null) {
             journal.write(key, old, room, true);
-        } else if (old == null) {
-            if (!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent(key, room.toString(), TTL))) throw conflict();
         } else {
-            save(key, old, room);
+            String marker = StudioReleaseJournal.launchKey(key, requestId.toString());
+            Long opened = redis.execute(OPEN_TRIAL, List.of(key, marker),
+                    old == null ? "" : old, room.toString(), Long.toString(TTL.toMillis()));
+            if (!Long.valueOf(1).equals(opened)) throw conflict();
         }
         return view;
     }

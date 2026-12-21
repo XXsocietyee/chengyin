@@ -11,7 +11,6 @@ import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -50,8 +49,15 @@ class StudioGraphChannelTest {
         Map<String, String> boards = new HashMap<>();
         when(redis.opsForValue()).thenReturn(values);
         when(values.get(anyString())).thenAnswer(call -> boards.get(call.getArgument(0, String.class)));
-        when(values.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenAnswer(call ->
-                boards.putIfAbsent(call.getArgument(0, String.class), call.getArgument(1, String.class)) == null);
+        var launches = new java.util.HashSet<String>();
+        when(redis.execute(org.mockito.ArgumentMatchers.<RedisScript<Long>>any(), anyList(), anyString(), anyString(),
+                eq("7200000"))).thenAnswer(call -> {
+            List<String> keys = call.getArgument(1);
+            if (!boards.getOrDefault(keys.getFirst(), "").equals(call.getArgument(2, String.class))
+                    || !launches.add(keys.getLast())) return 0L;
+            boards.put(keys.getFirst(), call.getArgument(3, String.class));
+            return 1L;
+        });
         when(redis.execute(org.mockito.ArgumentMatchers.<RedisScript<Long>>any(), anyList(), anyString(), anyString()))
                 .thenAnswer(call -> {
                     List<String> keys = call.getArgument(1);
