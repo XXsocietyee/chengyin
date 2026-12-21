@@ -147,8 +147,8 @@ Component({
       const to = i + (ds.d === 'up' ? -1 : 1);
       const rows = moveRow(this.data.rows, i, to);
       if (rows === this.data.rows) return;
-      // 原型 sort paint() 只重画列表:判错那一行照旧 2.2s 淡、2.7s 收(api.bad 的定时器),挪一行不把它提前撤掉
-      this.setData({ rows });
+      // z25 真机:判错那一块(✗ + 作者回复)留到下一次判定,把「确认顺序」挤出屏外 —— 玩家一动手挪就收起,按钮回到眼前(冷却条另算)
+      this.setData(this.data.verdict === 'no' ? { rows, verdict: '' } : { rows });
     },
 
     onSubmit() {

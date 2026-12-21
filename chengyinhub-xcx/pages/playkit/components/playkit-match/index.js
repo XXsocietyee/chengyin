@@ -181,7 +181,8 @@ Component({
         selectedSide: side,
         leftRows, rightRows,
         total: l.length,
-        verdict: this.data.verdict === 'inc' ? '' : this.data.verdict,
+        // z25 真机:判错那一块(✗ + 作者回复)把「确认连线」挤出屏外 —— 玩家一动手改连法就收起,按钮回到眼前(冷却条另算)
+        verdict: this.data.verdict === 'inc' || this.data.verdict === 'no' ? '' : this.data.verdict,
       }, () => this._measureLines(fresh));
     },
 
