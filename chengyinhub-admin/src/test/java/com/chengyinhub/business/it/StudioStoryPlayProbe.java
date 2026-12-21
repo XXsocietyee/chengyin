@@ -3,6 +3,9 @@ package com.chengyinhub.business.it;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -21,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Normal HTTP rehearsal with the two existing SMS sessions and the public author's answer key.
  * The server creates and owns every board, room, revision and seat. No direct service calls.
- * Site puzzles use only the supplied archive. Director, tape, beacon, dial, scratch, note and
- * naming exercise their receipt protocols only. This does not verify device interaction,
+ * Site puzzles use only the supplied archive. Tape, beacon and dial submit actual puzzle answers.
+ * Other local actions only exercise their receipts. This does not verify device interaction,
  * on-device AI, sensor data, physical presence, human comprehension or a quality score.
  */
 final class StudioStoryPlayProbe {
@@ -78,7 +81,7 @@ final class StudioStoryPlayProbe {
             for (boolean firstFork : List.of(true, false)) {
                 completed += play(story.getFilename(), document, firstFork, true);
                 completed += play(story.getFilename(), document, firstFork, false);
-                // Two paths use 48 of 60 GETs per member. Respect the real window and
+                // Two paths use at most 51 of 60 GETs per member. Respect the real window and
                 // keep independent reads by both seats after every half-turn.
                 TimeUnit.SECONDS.sleep(61);
             }
@@ -281,6 +284,10 @@ final class StudioStoryPlayProbe {
                 advance(pair, lead, wrong, false, 422);
             }
             String input = answer(scene, pair, chooseFirst);
+            if (signed == null && firstFork && secondFork && "field".equals(scene.path("game").asText())
+                    && Set.of("dial", "tape", "beacon").contains(scene.path("items").asText())) {
+                advance(pair, lead, "field:" + scene.path("items").asText(), false, 422);
+            }
             if ("partners".equals(scene.path("game").asText())) {
                 pair = advance(pair, lead, input, true, 200);
                 assertEquals(number, pair.leader().path("scene").asInt(-1));
@@ -451,7 +458,19 @@ final class StudioStoryPlayProbe {
                         assertTrue(instructions.equals(pair.peer().path("clue").asText()));
                         yield archive.getLast().split("[:：]", 2)[1].split("[|｜]", 2)[0].strip();
                     }
-                    case "director", "tape", "beacon", "dial" -> "field:" + key;
+                    case "director" -> "field:director";
+                    case "dial" -> "field:dial:002";
+                    case "tape", "beacon" -> {
+                        int seed;
+                        try {
+                            seed = Byte.toUnsignedInt(MessageDigest.getInstance("SHA-256")
+                                    .digest(view.required("prompt").textValue().getBytes(StandardCharsets.UTF_8))[0]);
+                        } catch (NoSuchAlgorithmException e) {
+                            throw new AssertionError(e);
+                        }
+                        yield "tape".equals(key) ? "field:tape:" + "201".charAt(seed % 3)
+                                : "field:beacon:" + List.of("012", "021", "120", "102", "210", "201").get(seed % 6);
+                    }
                     default -> throw new AssertionError("no permitted archive or receipt");
                 };
             }

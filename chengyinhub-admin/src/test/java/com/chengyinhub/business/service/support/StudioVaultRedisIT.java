@@ -563,12 +563,12 @@ class StudioVaultRedisIT {
             verifyMedia(StudioStationCompilerTest.verifyStation(keys.getPublic(), dial), "dial", "text/html",
                     "8d206ac4da196fc1f33df1b0421a2b19270cf10d158441c47f2864d83cb82c03", 1983, 0, "zh-Hans");
             var tape = tx.execute(s -> channel.answer(captain,
-                    new Answer(teamId, room, 1, UUID.randomUUID(), "field:dial")));
+                    new Answer(teamId, room, 1, UUID.randomUUID(), "field:dial:002")));
             assertEquals(first.nodes().get(2), tape.publication().nodeId());
             verifyMedia(StudioStationCompilerTest.verifyStation(keys.getPublic(), tape), "tape", "video/mp4",
                     "a73cc13c355b8d8b52ed8da52d8264a8a306723df94bd9d9514a25cd4794ecd8", 15543, 5000, "zxx");
             var finish = tx.execute(s -> channel.answer(captain,
-                    new Answer(teamId, room, 2, UUID.randomUUID(), "field:tape")));
+                    new Answer(teamId, room, 2, UUID.randomUUID(), "field:tape:1")));
             assertTrue(finish.finished());
             assertNull(finish.publication().nodeId());
             for (var active : List.of(opened, dial, tape)) assertNull(active.recap());

@@ -105,3 +105,31 @@ test('Timed out, private and contradictory replies never restore the result', as
     assert.equal(page.timers.size, 0)
   }
 })
+
+test('Opening a different link in the same tab clears the first card and drops stale responses', async () => {
+  const page = tab('')
+  function open(value) {
+    page.location.hash = '#' + value
+    page.events.hashchange()
+    assert.equal(page.location.hash, '')
+  }
+  open(key)
+  await page.reply(0, sample)
+  assert.match(page.counts.textContent, /20/)
+  open('Y'.repeat(43))
+  assert.doesNotMatch(page.counts.textContent, /20/)
+  assert.equal(page.calls[1].options.headers['X-Studio-Preview'], 'Y'.repeat(43))
+  open('X'.repeat(43))
+  assert.ok(page.calls[1].options.signal.aborted)
+  await page.reply(2, { ...sample, stages: 7 })
+  await page.reply(1, sample)
+  assert.match(page.counts.textContent, /完成 7 场/)
+  open('short')
+  page.events.pagehide()
+  page.events.pageshow({ persisted: true })
+  page.events.click()
+  assert.equal(page.calls.length, 3)
+  assert.equal(page.refresh.hidden, true)
+  assert.equal(page.timers.size, 0)
+  assert.match(page.counts.textContent, /完整分享链接/)
+})

@@ -971,6 +971,36 @@ class StudioChannelServiceTest {
         assertEquals(finished, service.state(B, TEAM));
     }
 
+    @Test void fieldPuzzlesRequireActualResultsAndRejectBareNamesWithoutAdvancing() {
+        var view = service.start(CAPTAIN, TEAM, START, story(
+                scene("field", "dial"), scene("field", "tape"), scene("field", "beacon"),
+                scene("field", "duet"), scene("field", "filter"), scene("field", "filter"),
+                scene("field", "beacon").put("prompt", "e\u0301👣开场")));
+        view = checkField(view, "200", "001", "0020", "００２", "002\n", "2".repeat(24) + "002");
+        view = checkField(view, "1", "2", "01", "１", "1:");
+        view = checkField(view, "120", "102", "110", "1200");
+        view = checkField(view, "3867", "6738", "38:67", "3868");
+        view = checkField(view, "4500", "4499", "5501", "NaN", "+4500", "４５００");
+        view = checkField(view, "5500", "05000", "50.0");
+        // The rendered prompt can look identical after NFC, but its UTF-8 bytes seed the board.
+        view = checkField(view, "102", "021");
+        assertTrue(view.finished());
+    }
+
+    private View checkField(View current, String result, String... wrong) {
+        String key = "field:" + current.field();
+        denied(422, () -> service.answer(CAPTAIN, answer(current, key)));
+        denied(422, () -> service.answer(CAPTAIN, answer(current, key + ":")));
+        for (String value : wrong)
+            denied(422, () -> service.answer(CAPTAIN, answer(current, key + ":" + value)));
+        assertEquals(current, service.state(CAPTAIN, TEAM));
+        var valid = answer(current, key + ":" + result);
+        View next = service.answer(CAPTAIN, valid);
+        assertEquals(current.revision() + 1, next.revision());
+        assertEquals(next, service.answer(CAPTAIN, valid));
+        return next;
+    }
+
     @Test void localInteractionReceiptsAreScopedAndDirectorNeverGetsTheSiteAnswer() {
         var site = scene("field", "site").put("clueA", "上海 地标")
                 .put("clueB", "档案证据\n答案：保密词|别名");
@@ -996,7 +1026,12 @@ class StudioChannelServiceTest {
             assertEquals("", current.directorB());
             assertFalse(current.toString().contains("勿投影"));
             denied(422, () -> service.answer(B, answer(current, "continue")));
-            last = answer(current, "field:" + key);
+            last = answer(current, switch (key) {
+                case "sound" -> "field:sound";
+                case "beacon" -> "field:beacon:120";
+                case "filter" -> "field:filter:5000";
+                default -> throw new AssertionError(key);
+            });
             next = service.answer(B, last);
         }
         View place = service.state(CAPTAIN, TEAM);
@@ -1035,7 +1070,7 @@ class StudioChannelServiceTest {
             lastRoom = v.roomId();
             var visited = new java.util.ArrayList<Integer>();
             for (String action : List.of("reveal:scratch", "field:director", "field:sound", "红", "二", "2",
-                    "field:beacon", "field:filter", "左", path == 0 ? "下车" : "留下",
+                    "field:beacon:120", "field:filter:5000", "左", path == 0 ? "下车" : "留下",
                     path == 0 ? "星" : "甲\n乙\n丙\n丁", path == 0 ? "红" : "日")) {
                 assertFalse(v.finished());
                 visited.add(v.scene());

@@ -296,6 +296,19 @@ class StudioTrialServiceTest {
         sealed("FAIL");
     }
 
+    @Test void registeredSiteEvidenceCannotStandInForIndependentResults() {
+        register();
+        reject(400, () -> vote(A, review(30, 10, 10, 10)));
+        assertEquals(0, service().status(ORG, ID).reviewCount());
+        vote(A, EDGE);
+        vote(B, FULL);
+        String site = plan().siteProof();
+        for (String proof : List.of(packet().auditProof(), groups.getFirst().proof(), instruments.getFirst().proof()))
+            reject(400, () -> service().seal(ORG, body(json(packet()).replace(proof, site))));
+        assertNull(owner().assessment());
+        sealed("PASS");
+    }
+
     @Test void malformedAmbiguousAndOversizedJsonCannotWrite() {
         register();
         String s = json(ballot(EDGE));

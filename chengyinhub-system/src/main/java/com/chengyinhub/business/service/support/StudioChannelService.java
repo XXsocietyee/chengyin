@@ -540,6 +540,41 @@ public class StudioChannelService {
         return payoff + "\n" + line;
     }
 
+    // Check puzzle results against the same public question the phone received.
+    // A valid answer cannot establish a physical visit, playback or a particular sensor.
+    private static boolean acceptsField(JsonNode stage, String answer) {
+        String key = stage.path("items").asText();
+        String prefix = "field:" + key;
+        if (Set.of("director", "walk", "sound", "clip").contains(key)) return prefix.equals(answer);
+        if (!answer.startsWith(prefix + ":")) return false;
+        String value = answer.substring(prefix.length() + 1);
+        if ("dial".equals(key)) {
+            if (!value.matches("[012]{1,24}")) return false;
+            int[] angles = {0, 1, 2};
+            for (int i = 0; i < value.length(); i++) {
+                int left = value.charAt(i) - '0';
+                int right = (left + 1) % 3;
+                angles[left] = (angles[left] + 1) % 3;
+                angles[right] = (angles[right] + 1) % 3;
+                if (angles[0] + angles[1] + angles[2] == 0) return i == value.length() - 1;
+            }
+            return false;
+        }
+        if ("filter".equals(key)) {
+            if (!value.matches("[0-9]{4}")) return false;
+            int hundredths = Integer.parseInt(value);
+            return hundredths >= 4500 && hundredths <= 5500;
+        }
+        String seed = CanonicalDigest.sha256Hex(StudioPreviewService.publicPrompt(stage));
+        int first = Integer.parseInt(seed, 0, 2, 16);
+        return switch (key) {
+            case "tape" -> value.equals(List.of("2", "0", "1").get(first % 3));
+            case "beacon" -> value.equals(List.of("012", "021", "120", "102", "210", "201").get(first % 6));
+            case "duet" -> value.equals(Integer.toString(30 + first % 30) + (60 + Integer.parseInt(seed, 2, 4, 16) % 30));
+            default -> false;
+        };
+    }
+
     private static void apply(ObjectNode room, JsonNode stage, Long member, String answer) {
         answer = Normalizer.normalize(answer, Normalizer.Form.NFC);
         String game = stage.path("game").asText();
@@ -554,10 +589,8 @@ public class StudioChannelService {
             case "quiz", "find", "partners" -> options.get(0).equals(answer);
             case "order" -> String.join("\n", options).equals(answer);
             case "fork" -> options.contains(answer);
-            // These receipts identify local interactions in a rehearsal, not proof of
-            // playback, location or a verified score. Site answers stay server-judged.
             case "field" -> "site".equals(stage.path("items").asText())
-                    ? acceptsSite(stage, answer) : ("field:" + stage.path("items").asText()).equals(answer);
+                    ? acceptsSite(stage, answer) : acceptsField(stage, answer);
             case "scratch" -> "reveal:scratch".equals(answer);
             case "shake" -> "continue".equals(answer);
             default -> false;

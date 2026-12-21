@@ -126,19 +126,23 @@ public class ApiStudioMemoryController extends BaseController {
                 (() => {
                     const node = document.getElementById("counts");
                     const refresh = document.getElementById("refresh");
-                    const key = location.hash.slice(1);
-                    history.replaceState(null, "", location.pathname);
-                    if (!/^[A-Za-z0-9_-]{43}$/.test(key)) return;
-                    let active, timer;
+                    let key, active, timer;
+                    function openLink() {
+                        const next = location.hash.slice(1);
+                        key = /^[A-Za-z0-9_-]{43}$/.test(next) ? next : null;
+                        clear();
+                        history.replaceState(null, "", location.pathname);
+                        verify();
+                    }
                     function clear(message = "请重新核对凭证。") {
                         active?.abort();
                         active = null;
                         clearTimeout(timer);
-                        node.textContent = message;
-                        refresh.hidden = false;
+                        node.textContent = key ? message : "请通过完整分享链接打开。";
+                        refresh.hidden = !key;
                     }
                     async function verify() {
-                        if (document.hidden || active) return;
+                        if (!key || document.hidden || active) return;
                         const check = active = new AbortController();
                         refresh.hidden = true;
                         node.textContent = "正在核对凭证…";
@@ -164,9 +168,11 @@ public class ApiStudioMemoryController extends BaseController {
                         }
                     }
                     refresh.addEventListener("click", verify);
+                    addEventListener("hashchange", openLink);
                     addEventListener("pagehide", () => clear());
+                    addEventListener("pageshow", event => { if (event.persisted) verify(); });
                     document.addEventListener("visibilitychange", () => document.hidden ? clear() : verify());
-                    verify();
+                    openLink();
                 })();
                 </script></html>
                 """.formatted(nonce));

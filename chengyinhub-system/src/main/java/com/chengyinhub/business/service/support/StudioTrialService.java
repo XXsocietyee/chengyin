@@ -95,8 +95,9 @@ public class StudioTrialService {
         Ballot input = parse(body, Ballot.class);
         Source source = writable(reviewer, input.submissionId(), input.digest());
         List<Entry> entries = trials.entries(source, true);
-        requirePlan(entries, input.registration());
-        if (!input.independent() || !StudioTrialRules.validReview(input.review())) throw invalid();
+        Plan plan = read(requirePlan(entries, input.registration()), Plan.class);
+        if (!input.independent() || !StudioTrialRules.validReview(input.review())
+                || plan.siteProof().equals(input.review().proof())) throw invalid();
         Entry first = entry(entries, "FIRST");
         boolean second = first != null && first.reviewer() != reviewer;
         if (second) {
@@ -121,7 +122,8 @@ public class StudioTrialService {
         Plan plan = read(registration, Plan.class);
         List<Review> scores = List.of(read(first, Review.class), read(second, Review.class));
         Set<String> proofs = new HashSet<>();
-        proofs.add(input.auditProof());
+        proofs.add(plan.siteProof());
+        if (!proofs.add(input.auditProof())) throw invalid();
         if (input.reconciliation() != null && !proofs.add(input.reconciliation())) throw invalid();
         if (input.attritionReview() != null && !proofs.add(input.attritionReview())) throw invalid();
         for (Review vote : scores) if (!proofs.add(vote.proof())) throw invalid();
