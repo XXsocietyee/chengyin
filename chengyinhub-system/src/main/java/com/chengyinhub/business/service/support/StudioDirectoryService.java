@@ -2,14 +2,17 @@ package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.StudioDirectoryMapper;
 import com.chengyinhub.business.mapper.StudioDirectoryMapper.Change;
+import com.chengyinhub.business.mapper.StudioDirectoryMapper.Rehearsal;
 import com.chengyinhub.business.mapper.StudioDirectoryMapper.Row;
 import com.chengyinhub.business.mapper.StudioReleaseMapper;
 import com.chengyinhub.business.service.safety.SensitiveTextNormalizer;
 import com.chengyinhub.common.exception.ServiceException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -49,7 +52,7 @@ public class StudioDirectoryService {
                           Integer rollout, String region, String reason, UUID requestId) {}
     public record Pointer(String workId, int revision, int version, int rollout, String submissionId,
                           String digest, String region, String reason, Long topicId, Long activityId,
-                          Long reviewId, boolean visible) {}
+                          Long reviewId, boolean visible, Rehearsal rehearsal) {}
     public record Card(String workId, int revision, int version, String title, int scenes, String region,
                        long topicId, long activityId) {}
     public record Page(List<Card> items, Long nextBeforeId) {}
@@ -64,12 +67,23 @@ public class StudioDirectoryService {
     }
 
     private static Pointer empty() {
-        return new Pointer(null, 0, 0, 0, null, "", "CN", "", null, null, null, false);
+        return new Pointer(null, 0, 0, 0, null, "", "CN", "", null, null, null, false, null);
     }
 
-    private static Pointer pointer(Row row, boolean visible) {
+    private static Pointer pointer(Row row, boolean visible, Rehearsal rehearsal) {
         return new Pointer(row.workId(), row.revision(), row.version(), row.rollout(), row.submissionId(),
-                row.digest(), row.region(), row.reason(), row.topicId(), row.activityId(), row.reviewId(), visible);
+                row.digest(), row.region(), row.reason(), row.topicId(), row.activityId(), row.reviewId(), visible, rehearsal);
+    }
+
+    private Map<Integer, Rehearsal> rehearsals(long owner, String work, List<Row> rows) {
+        var revisions = rows.stream().filter(r -> r.rollout() > 0).map(Row::revision).toList();
+        if (revisions.isEmpty()) return Map.of();
+        var result = new HashMap<Integer, Rehearsal>();
+        for (var check : works.rehearsals(owner, work, revisions)) {
+            if (!revisions.contains(check.revision()) || result.putIfAbsent(check.revision(), check) != null)
+                throw conflict();
+        }
+        return result;
     }
 
     private StudioDirectoryMapper.Work project(long owner, UUID submission) {
@@ -84,7 +98,7 @@ public class StudioDirectoryService {
         if (work == null || work.revision() == 0) return empty();
         Row row = works.current(work.workId(), false);
         if (row == null || row.owner() != owner) throw unavailable();
-        return pointer(row, visible(row));
+        return pointer(row, visible(row), rehearsals(owner, work.workId(), List.of(row)).get(row.revision()));
     }
 
     @Transactional(readOnly = true)
@@ -93,8 +107,10 @@ public class StudioDirectoryService {
         var work = project(owner, submission);
         if (work == null) return new History(List.of(), null);
         var rows = works.history(owner, work.workId(), before);
-        return new History(rows.stream().limit(20)
-                .map(r -> pointer(r, work.revision() == r.revision() && visible(r))).toList(),
+        var page = rows.stream().limit(20).toList();
+        var checks = rehearsals(owner, work.workId(), page);
+        return new History(page.stream()
+                .map(r -> pointer(r, work.revision() == r.revision() && visible(r), checks.get(r.revision()))).toList(),
                 rows.size() > 20 ? rows.get(19).revision() : null);
     }
 
@@ -124,6 +140,7 @@ public class StudioDirectoryService {
         }
         if (input.expectedRevision() != work.revision()) throw conflict();
         long grant;
+        Rehearsal rehearsal = null;
         if (input.rollout() == 0) {
             // Expired or withdrawn authors must still be able to turn distribution off.
             var previous = works.current(work.workId(), true);
@@ -138,7 +155,7 @@ public class StudioDirectoryService {
                 throw conflict();
             var version = releases.listedForUpdate(id);
             if (version == null || !input.digest().equals(version.digest())) throw conflict();
-            verify(version);
+            rehearsal = StudioChannelService.rehearse(version.document(), verify(version), action.revision());
             var projection = cms.ensure(owner, input.submissionId(), input.digest());
             if (projection.activityId() == null || projection.topicId() <= 0 || projection.activityId() <= 0)
                 throw conflict();
@@ -146,12 +163,14 @@ public class StudioDirectoryService {
         try {
             if (works.append(owner, work.workId(), UUID.randomUUID().toString(), grant, request, action) != 1
                     || works.advance(owner, work.workId(), work.revision()) != 1) throw conflict();
+            if (rehearsal != null && works.saveRehearsal(owner, work.workId(), request, rehearsal) != 1)
+                throw conflict();
         } catch (DuplicateKeyException concurrent) {
             throw conflict();
         }
         Row after = works.current(work.workId(), false);
         if (after == null || after.revision() != action.revision() || !id.equals(after.submissionId())) throw conflict();
-        return pointer(after, visible(after));
+        return pointer(after, visible(after), rehearsal);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.READ_COMMITTED)

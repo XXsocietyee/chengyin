@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.PlayTeamMember;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
+import com.chengyinhub.business.mapper.StudioDirectoryMapper.Rehearsal;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.common.exception.ServiceException;
@@ -499,8 +500,12 @@ public class StudioChannelService {
             if (roleA(room, member) == roleA(room, Long.valueOf(room.path("partner").asText()))) throw conflict();
             room.remove("partner");
         }
-        if ("fork".equals(game)) {
-            String choice = options.indexOf(answer) == 0 ? "first" : "second";
+        String choice = "fork".equals(game) ? (options.indexOf(answer) == 0 ? "first" : "second") : null;
+        advance(room, choice, feedback);
+    }
+
+    private static void advance(ObjectNode room, String choice, String feedback) {
+        if (choice != null) {
             var history = room.withArray("forkChoices");
             if (history.isEmpty() && !"both".equals(room.path("route").asText("both")))
                 history.add(room.path("route").asText());
@@ -514,6 +519,64 @@ public class StudioChannelService {
         } while (!finished(room) && !"both".equals(stage(room).path("route").asText())
                 && !room.path("route").asText().equals(stage(room).path("route").asText()));
         prepareBoard(room);
+    }
+
+    // The authoring validator enumerates routes independently of the live cursor. Exercise that cursor,
+    // board creation and final recap in memory only. No player, answer, reward or session is created.
+    static Rehearsal rehearse(String document, StudioPreviewService.Report report, int revision) {
+        if (report == null || !report.playable() || report.complexity() == null) throw conflict();
+        var story = read(document).path("story");
+        int scenes = story.path("scenes").size();
+        int forks = report.complexity().interactions().getOrDefault("fork", 0);
+        if (scenes != report.complexity().scenes() || forks > 4 || report.paths().size() != (1 << forks))
+            throw conflict();
+        int visits = 0, cooperative = 0, boards = 0;
+        var coverage = new java.util.BitSet(scenes);
+        for (int mask = 0; mask < report.paths().size(); mask++) {
+            var path = report.paths().get(mask);
+            var room = JSON.createObjectNode().put("index", 0).put("route", "both");
+            room.set("story", story);
+            room.putArray("forkChoices");
+            var partners = new ArrayList<Integer>();
+            var choices = new ArrayList<String>();
+            prepareBoard(room);
+            for (int number : path.scenes()) {
+                if (finished(room) || room.path("index").asInt() + 1 != number) throw conflict();
+                coverage.set(number - 1);
+                var current = stage(room);
+                String choice = null;
+                switch (current.path("game").asText()) {
+                    case "partners" -> partners.add(number);
+                    case "fork" -> {
+                        int bit = forks - choices.size() - 1;
+                        if (bit < 0) throw conflict();
+                        choice = (mask & (1 << bit)) == 0 ? "first" : "second";
+                        choices.add(choice);
+                    }
+                    case "kit" -> {
+                        var board = kitBoard(room);
+                        if (!board.kind().equals(current.path("items").asText())
+                                || !StudioKitRules.compatible(board, current.path("clueA").asText(),
+                                        current.path("clueB").asText())) throw conflict();
+                        boards++;
+                    }
+                    case "quiz", "find", "order", "field", "scratch", "shake" -> { }
+                    default -> throw conflict();
+                }
+                advance(room, choice, "");
+            }
+            room.put("revision", path.scenes().size() + partners.size());
+            String expected = choices.isEmpty() ? "both" : String.join("/", choices);
+            if (!finished(room) || choices.size() != forks || !expected.equals(path.route())
+                    || !StudioReleaseJournal.passed(room).equals(path.scenes())) throw conflict();
+            var end = recap(room);
+            if (end == null || !end.partners().equals(partners) || end.stages() != path.scenes().size()
+                    || !end.decisions().stream().map(Decision::route).toList().equals(choices)) throw conflict();
+            visits += end.stages();
+            cooperative += partners.size();
+        }
+        if (coverage.cardinality() != scenes) throw conflict();
+        return new Rehearsal(revision, scenes, report.paths().size(), visits, visits + cooperative, cooperative, boards);
     }
 
     private static StudioKitRules.Board kitBoard(ObjectNode room) {

@@ -53,6 +53,7 @@ class StudioDirectoryMySqlIT {
     private JdbcTemplate db;
     private TransactionTemplate tx;
     private StudioDirectoryService directory;
+    private StudioDirectoryService failedSave;
     private StudioPublisherService publisher;
     private StudioPublicReviewService publicReviews;
     private StudioSubmissionReviewService rehearsal;
@@ -73,7 +74,8 @@ class StudioDirectoryMySqlIT {
         try (var connection = source.getConnection()) {
             ItSchema.applyMigrations(connection, "sql/migration_studio_submission.sql",
                     "sql/migration_studio_publisher.sql", "sql/migration_studio_public_review.sql",
-                    "sql/migration_studio_cms_projection.sql", "sql/migration_studio_public_directory.sql");
+                    "sql/migration_studio_cms_projection.sql", "sql/migration_studio_public_directory.sql",
+                    "sql/migration_studio_public_rehearsal.sql");
         }
         db = new JdbcTemplate(source);
         tx = new TransactionTemplate(new DataSourceTransactionManager(source));
@@ -105,6 +107,11 @@ class StudioDirectoryMySqlIT {
         var channel = mock(StudioChannelService.class);
         when(channel.signingEnabled()).thenReturn(true);
         directory = transactional(new StudioDirectoryService(works, releases, publisher, publicReviews,
+                projection, preview, channel));
+        // Only this negative control drops the final write. All preceding SQL and the transaction are real.
+        var missing = mock(StudioDirectoryMapper.class, org.mockito.AdditionalAnswers.delegatesTo(works));
+        doReturn(0).when(missing).saveRehearsal(anyLong(), anyString(), anyString(), any());
+        failedSave = transactional(new StudioDirectoryService(missing, releases, publisher, publicReviews,
                 projection, preview, channel));
         accountSchema();
         privateCmsSchema();
@@ -230,6 +237,15 @@ class StudioDirectoryMySqlIT {
         return write(() -> directory.change(draft.owner(), listing(draft, review, revision, rollout, region)));
     }
 
+    private static StudioDirectoryMapper.Rehearsal singleScene(int revision) {
+        return new StudioDirectoryMapper.Rehearsal(revision, 1, 1, 1, 1, 0, 0);
+    }
+
+    private List<Integer> savedRevisions(String work) {
+        return db.queryForList("select revision from studio_public_rehearsal where work_id=? order by revision",
+                Integer.class, work);
+    }
+
     @Test void rehearsalOnlyIsInsufficientAndNewReviewOrGrantNeverRevivesAnOldListing() {
         long owner = 101;
         String region = "CN-110000";
@@ -241,6 +257,8 @@ class StudioDirectoryMySqlIT {
         long prior = review(work, firstGrant, 0);
         var listed = change(work, prior, 0, 100, region);
         assertTrue(listed.visible());
+        assertEquals(singleScene(1), listed.rehearsal());
+        assertEquals(listed, directory.status(owner, work.id()));
         assertNotEquals(work.id().toString(), listed.workId());
         assertEquals(work.topicId(), listed.topicId());
         var current = works.current(listed.workId(), false);
@@ -263,7 +281,12 @@ class StudioDirectoryMySqlIT {
         db.update("update studio_publisher_grant set expires_at=timestampadd(day,-1,current_timestamp) where id=?", nextGrant);
         assertFalse(directory.status(owner, work.id()).visible());
         denied(403, () -> change(work, newest, 3, 100, region));
-        var off = change(work, newest, 3, 0, region);
+        var stop = listing(work, newest, 3, 0, region);
+        var off = write(() -> directory.change(owner, stop));
+        assertNull(off.rehearsal());
+        assertNull(directory.status(owner, work.id()).rehearsal());
+        assertEquals(0, works.saveRehearsal(owner, off.workId(), stop.requestId().toString(), singleScene(4)));
+        assertEquals(List.of(1, 2, 3), savedRevisions(off.workId()));
         assertEquals(4, off.revision());
         assertFalse(off.visible());
         assertEquals(4, directory.history(owner, work.id(), null).items().size());
@@ -283,7 +306,12 @@ class StudioDirectoryMySqlIT {
         denied(404, () -> directory.status(103, a.id()));
         denied(409, () -> change(a, reviewB, 0, 100, region));
         var original = write(() -> directory.change(owner, first));
+        assertEquals(singleScene(1), original.rehearsal());
         assertEquals(original, write(() -> directory.change(owner, first)));
+        assertEquals(List.of(1), savedRevisions(original.workId()));
+        assertTrue(works.rehearsals(103, original.workId(), List.of(1)).isEmpty());
+        assertEquals(0, works.saveRehearsal(103, original.workId(), first.requestId().toString(), singleScene(1)));
+        assertEquals(0, works.saveRehearsal(owner, original.workId(), UUID.randomUUID().toString(), singleScene(1)));
         denied(409, () -> write(() -> directory.change(owner, new Listing(a.id(), a.digest(), 0, reviewA,
                 10, region, first.reason(), first.requestId()))));
         assertEquals(1, releases.change(owner, a.id().toString(), 1, false));
@@ -293,6 +321,8 @@ class StudioDirectoryMySqlIT {
         var second = change(b, reviewB, 1, 100, region);
         assertEquals(original.workId(), second.workId());
         assertEquals(second, write(() -> directory.change(owner, first)));
+        assertEquals(singleScene(2), second.rehearsal());
+        assertEquals(0, works.saveRehearsal(owner, original.workId(), first.requestId().toString(), singleScene(1)));
         assertEquals(2, directory.status(owner, a.id()).version());
         var rollback = change(a, reviewA, 2, 100, region);
         assertTrue(rollback.visible());
@@ -302,6 +332,11 @@ class StudioDirectoryMySqlIT {
         var history = directory.history(owner, b.id(), null);
         assertEquals(List.of(1,1,2,1), history.items().stream().map(Pointer::version).toList());
         assertEquals(List.of(4,3,2,1), history.items().stream().map(Pointer::revision).toList());
+        assertNull(history.items().getFirst().rehearsal());
+        assertEquals(List.of(singleScene(3), singleScene(2), singleScene(1)),
+                history.items().stream().skip(1).map(Pointer::rehearsal).toList());
+        assertEquals(List.of(singleScene(2)), works.rehearsals(owner, original.workId(), List.of(2, 4)));
+        assertEquals(List.of(1, 2, 3), savedRevisions(original.workId()));
         assertTrue(history.items().stream().noneMatch(Pointer::visible));
         assertEquals(4, db.queryForObject("select count(distinct edition_id) from studio_public_change where work_id=?",
                 Integer.class, original.workId()));
@@ -312,12 +347,39 @@ class StudioDirectoryMySqlIT {
         long owner = 103;
         String region = "CN-320000";
         Draft work = draft(owner, UUID.randomUUID(), 1);
-        long review = review(work, grant(owner, 0), 0);
+        long grant = grant(owner, 0);
+        long review = review(work, grant, 0);
         var input = listing(work, review, 0, 100, region);
+        denied(409, () -> failedSave.change(owner, input));
+        assertNull(works.owned(owner, work.id().toString(), false));
+        assertNull(works.prior(owner, input.requestId().toString()));
+
+        // Model the pre-migration write sequence with the same reviewed source and real SQL, then roll it back.
         tx.executeWithoutResult(transaction -> {
-            directory.change(owner, input);
+            String id = work.id().toString(), legacy = UUID.randomUUID().toString();
+            works.prepare(owner, id, legacy);
+            var action = new StudioDirectoryMapper.Change(id, work.digest(), 1, review, 100, region, input.reason());
+            assertEquals(1, works.append(owner, legacy, UUID.randomUUID().toString(), grant,
+                    input.requestId().toString(), action));
+            assertEquals(1, works.advance(owner, legacy, 0));
+            var replay = directory.change(owner, input);
+            assertEquals(1, replay.revision());
+            assertNull(replay.rehearsal());
+            assertEquals(singleScene(2), change(work, review, 1, 100, region).rehearsal());
+            var history = directory.history(owner, work.id(), null).items();
+            assertEquals(2, history.size());
+            assertNull(history.getLast().rehearsal());
+            assertEquals(List.of(2), savedRevisions(legacy));
             transaction.setRollbackOnly();
         });
+        var rolledBack = tx.execute(transaction -> {
+            var inside = directory.change(owner, input);
+            assertEquals(List.of(1), savedRevisions(inside.workId()));
+            transaction.setRollbackOnly();
+            return inside.workId();
+        });
+        assertNotNull(rolledBack);
+        assertTrue(savedRevisions(rolledBack).isEmpty());
         assertEquals(0, directory.status(owner, work.id()).revision());
         assertNull(works.prior(owner, input.requestId().toString()));
         var ready = new CyclicBarrier(2);
@@ -335,6 +397,9 @@ class StudioDirectoryMySqlIT {
                     one.get(15, TimeUnit.SECONDS), two.get(15, TimeUnit.SECONDS)).sorted().toList());
         }
         assertEquals(1, directory.history(owner, work.id(), null).items().size());
+        var winner = directory.status(owner, work.id());
+        assertEquals(singleScene(1), winner.rehearsal());
+        assertEquals(List.of(1), savedRevisions(winner.workId()));
         assertEquals(1, directory.status(owner, work.id()).revision());
         assertEquals(1, db.update("update product_role set entity_id=? where topic_id=?", owner + 1, work.topicId()));
         assertFalse(directory.status(owner, work.id()).visible());
@@ -401,6 +466,7 @@ class StudioDirectoryMySqlIT {
         var history = directory.history(owner, drafts.getFirst().id(), null);
         assertEquals(20, history.items().size());
         assertEquals(2, history.nextBeforeRevision());
+        history.items().forEach(item -> assertEquals(singleScene(item.revision()), item.rehearsal()));
         assertEquals(1, directory.history(owner, drafts.getFirst().id(), history.nextBeforeRevision()).items().getFirst().revision());
         // A row can still pass the SQL joins but fail the strict scene identity check. The other
         // nineteen cards, pagination and author views must commit normally through both Spring proxies.
