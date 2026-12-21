@@ -122,7 +122,8 @@ Component({
     detached() { this._stopAll(); },
   },
   observers: {
-    show(v) { if (v) this._enter(); else this._stopAll(); },
+    // 收起时组件不卸(整屏宿主常驻):取景中的 <camera> 不卸,胶囊相机图标就一直亮 —— 收起即卸;_enter 会把 camOn 置回
+    show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
     photoFailSeq(seq) {
       const n = Number(seq) || 0;
