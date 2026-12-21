@@ -86,7 +86,7 @@ Component({
     camOn: true,
     camSoft: false,      // 2026-12-09 proto/camera-r7:开发者工具 / 权限早已被拒 → 不挂相机,卡里摆占位图标(不是报错那句)
     vfIn: false,         // 取景卡落下来了(原型 .pvpop.on:卡从 -105% 弹簧落下)
-    camGo: false,        // Skyline:玩家按过快门才挂 <camera>(真机 z34 Q73:进站 / 续玩时自动挂相机 → 闪退 / ANR)
+    camGo: false,        // Skyline:按过快门才挂相机(z34 Q73)
     camReady: false,     // 卡落稳才挂原生相机(原生层不跟着 transform 走,落的过程里先是暗底)
     snap: false,         // 拍下那一拍的过曝起点(原型 pvSnap)
     busy: false,
@@ -123,9 +123,7 @@ Component({
     detached() { this._stopAll(); },
   },
   observers: {
-    // 收起时组件不卸(整屏宿主常驻):取景中的 <camera> 不卸,胶囊相机图标就一直亮 —— WebView 收起即卸,_enter 会把 camOn 置回。
-    // P0 Q32(z31/z32 模拟器 Skyline 拍照站卡死应用服务):Skyline 下不在这里卸原生相机,保持 z29 的行为(z29 拍照站全过)
-    // Skyline(真机 z34 Q73):<camera> 只在玩家按快门后挂(camGo),收起即卸;官方 component/camera.html「同一页面只能插入一个 camera 组件」、CameraContext 无释放接口 → 用 wx:if 卸
+    // 收起即卸相机(胶囊图标);Skyline 清 camGo(z34 Q73)
     show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.renderer === 'skyline') { if (this.data.camGo) this.setData({ camGo: false }); } else if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
     photoFailSeq(seq) {
@@ -200,7 +198,7 @@ Component({
       if (this.data.phase === 'retry') { this._openCam(); return; }
       if (this.data.phase !== 'cam') return;
       if (!this.data.camOn) { this.onAlbum(); return; }
-      if (this.data._sky && !this.data.camGo) { this.setData({ camGo: true }); return; }   // Skyline:第一下快门 = 打开相机(此刻才挂 <camera>),再按才拍
+      if (this.data._sky && !this.data.camGo) { this.setData({ camGo: true }); return; }   // Skyline:第一下 = 打开相机
       this.setData({ busy: true });
       wx.createCameraContext(this).takePhoto({
         quality: 'high',

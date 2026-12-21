@@ -247,7 +247,7 @@ Component({
     /** 整屏打开时:能用就在取景卡里挂实时相机(卡落稳后才挂);内嵌、开发者工具、权限已拒、相机报过错都不挂,卡里留占位图标。 */
     _armCam(now, tapped) {
       this._clearCam();
-      // Skyline(真机 z34 Q73:页内 <camera> 进站 / 续玩时自动挂上即闪退 / ANR):只有玩家按快门(_askCam → tapped)才挂,开卡 / 报错重试都不自动挂
+      // Skyline 只在按快门时挂(z34 Q73)
       if (this.data.inline || this._camErr || this.data.liveCam || (this.renderer === 'skyline' && !tapped)) return;
       const seq = (this._camSeq = (this._camSeq || 0) + 1);
       liveCam.checkLiveCam((ok) => {
@@ -398,7 +398,7 @@ Component({
       this._shotT = setTimeout(() => { this._shotT = null; if (this.data.busy) { this.setData({ busy: false }); cyToast('这张没拍上，再按一次'); } }, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; if (this.renderer === 'skyline') { this._clearCam(); this.setData({ liveCam: false, aim: false }); } this._emitShot(res && res.tempImagePath, undefined, false); },   // Skyline 拍完即卸 <camera>(再拍 = 再按快门重挂)
+        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; if (this.renderer === 'skyline') { this._clearCam(); this.setData({ liveCam: false, aim: false }); } this._emitShot(res && res.tempImagePath, undefined, false); },
         fail: () => {
           clearTimeout(this._shotT); this._shotT = null;
           this.setData({ busy: false });

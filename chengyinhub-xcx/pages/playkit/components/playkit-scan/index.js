@@ -119,8 +119,7 @@ Component({
         // 收起再打开要重新浮一次,不能停在上一回的终态
         clearTimeout(this._overTimer);
         if (this.data.overIn) this.setData({ overIn: false });
-        // 整屏宿主收起时不卸组件:<camera> 还挂着,微信胶囊里的相机图标就一直亮 —— WebView 收起即卸相机,再打开时下面照常重算 camLive。
-        // P0 Q32:Skyline 下收起时不卸原生相机(与拍物成卡同一处理,保持 z29 行为)
+        // 收起即卸相机(胶囊图标)
         if (this.renderer !== 'skyline' && this.data.camLive) this.setData({ camLive: false });
         return;
       }
@@ -130,7 +129,7 @@ Component({
         kindKey: kindKey,
         titleText: String(this.data.title || '').trim() || TITLE,
         qrSrc: qrDataUri(String(this.data.title || '').trim() || TITLE),
-        camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // Skyline(真机 z34 Q73):不挂页内 <camera>,走旁路两键(wx.scanCode,系统扫码)
+        camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // Skyline 走 wx.scanCode(z34 Q73)
         overlayW: clampScale(this.properties.overlayScale) + '%',
       });
     },
