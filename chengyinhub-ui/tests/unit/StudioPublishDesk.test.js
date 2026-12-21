@@ -489,6 +489,134 @@ function reportDesk(current = true, options = {}) {
   return desk
 }
 
+function echoStory() {
+  const doc = JSON.parse(original)
+  doc.format = 'chein.studio/2'
+  const [scene] = doc.story.scenes
+  const fork = { ...scene, id: requestId, game: 'fork', prompt: '先去哪一站？' }
+  doc.story.scenes = [
+    scene, fork,
+    { ...scene, id: submissionId, route: 'first' },
+    { ...scene, id: reported.workId, route: 'second' },
+    { ...scene, id: reported.reportId, echo: { source: requestId.toUpperCase(),
+      first: '你在南站留下的明信片到了。', second: '你在北站寄出的信有了回音。' } }
+  ]
+  return doc
+}
+
+test('首审、复审与在架举报均显示回应对应的原始场号，两种选择均为纯文本', async () => {
+  const doc = echoStory()
+  const echo = doc.story.scenes[4].echo
+  echo.first = '🚂'.repeat(300)
+  echo.second = '信上写着 <北站> & {{ 消息 }}'
+  for (const tab of [0, 3, 4, 5]) {
+    const { ctx, open, responses, writes } = tab === 5 ? reportDesk() : setup()
+    if (tab === 4) responses['public-review/queue'].items[0].status = 'APPROVED'
+    responses[tab === 0 ? 'submission-review/detail' : 'public-review/detail'].document = JSON.stringify(doc)
+    await open(tab)
+    assert.ok(ctx.task)
+    const text = ctx.task.text
+    assert.match(text, /第5场[\s\S]*关联分支　第2场/)
+    assert.ok(text.includes('选择第一项后的回应　' + echo.first))
+    assert.ok(text.includes('选择第二项后的回应　' + echo.second))
+    assert.equal(writes.length, 0)
+  }
+})
+
+test('有多次分支时，按场景编号关联较早的选择，不默认取最近一次', () => {
+  const { h } = setup()
+  const doc = echoStory()
+  const scenes = doc.story.scenes
+  const [fork, left, right] = scenes.slice(1, 4)
+  const later = [fork, left, right].map(s => ({ ...s, id: '9' + s.id.slice(1) }))
+  scenes.splice(4, 0, ...later)
+  assert.match(h.manuscript(JSON.stringify(doc)), /第8场[\s\S]*关联分支　第2场/)
+  scenes[7].echo.source = later[0].id
+  assert.match(h.manuscript(JSON.stringify(doc)), /第8场[\s\S]*关联分支　第5场/)
+})
+
+test('工作室文件格式与回应字段严格互认，原稿、场景与回应均不接收额外字段', () => {
+  const { h } = setup()
+  assert.match(h.manuscript(original), /列车开往哪一站/)
+  const render = doc => h.manuscript(JSON.stringify(doc))
+  for (const format of ['chein.studio/1', 'chein.studio/3', '', null, undefined]) {
+    assert.throws(() => render({ ...echoStory(), format }))
+  }
+  for (const mutate of [
+    doc => { doc.secret = 'extra' },
+    doc => { doc.story.privateId = 'extra' },
+    (_, scenes) => { scenes[1].extra = '' },
+    (_, scenes) => { delete scenes[4].echo },
+    (_, scenes) => { delete scenes[4].clueB },
+    (_, scenes) => { scenes[3].hint = null },
+    (_, scenes) => { scenes[4].echo = null },
+    (_, scenes) => { scenes[4].echo = [] },
+    (_, scenes) => { scenes[4].echo.privateId = 'extra' },
+    (_, scenes) => { delete scenes[4].echo.first },
+    (_, scenes) => { scenes[4].echo.second = null },
+    (_, scenes) => { scenes[4].echo.source = 1 }
+  ]) {
+    const doc = echoStory()
+    mutate(doc, doc.story.scenes)
+    assert.throws(() => render(doc))
+  }
+  const old = JSON.parse(original)
+  old.story.scenes[0].echo = null
+  assert.throws(() => render(old))
+})
+
+test('仅允许共同非分支场回应较早的共同分支，同号、错场、指向后文均拒绝', () => {
+  const { h } = setup()
+  for (const mutate of [
+    s => { s[4].route = 'first' },
+    s => { s[4].game = 'fork' },
+    s => { s[1].route = 'second' },
+    s => { s[4].echo.source = s[0].id },
+    s => { s[4].echo.source = s[4].id },
+    s => { s[4].echo.source = 'not-a-uuid' },
+    s => { s[4].echo.source = requestId.replace(/^a/, 'b') },
+    s => { s[2].id = requestId.toUpperCase() },
+    s => { s.unshift(s.pop()) }
+  ]) {
+    const doc = echoStory()
+    mutate(doc.story.scenes)
+    assert.throws(() => h.manuscript(JSON.stringify(doc)))
+  }
+})
+
+test('回应限制按 Unicode 标量核对，格式不符的举报原件不能产生决定', async () => {
+  for (const value of ['', '   ', '🚂'.repeat(301), '甲\n乙', '甲\u0085乙', '甲\u2028乙', '甲\u2029乙',
+    '\u0000', '\ud800', '\u2066甲', '甲\u202e乙', 'https://example.invalid', 'ｗｗｗ．站', 'example.invalid',
+    'mailto:foo', 'file:///test', '　你在北站寄出的信有了回音。 ']) {
+    const { ctx, open, responses, writes } = reportDesk()
+    const doc = echoStory()
+    doc.story.scenes[4].echo.first = value
+    responses['public-review/detail'].document = JSON.stringify(doc)
+    await open(5)
+    assert.equal(ctx.task, null)
+    ctx.prepare('REVOKED')
+    assert.equal(ctx.intent, null)
+    assert.equal(writes.length, 0)
+  }
+})
+
+test('举报确认前再读两份回应，任一变化均停止提交', async () => {
+  for (const option of ['first', 'second']) {
+    const { ctx, open, responses, writes } = reportDesk()
+    const doc = echoStory()
+    const detail = responses['public-review/detail']
+    detail.document = JSON.stringify(doc)
+    await open(5)
+    ctx.prepare('DISMISSED')
+    assert.ok(ctx.intent)
+    doc.story.scenes[4].echo[option] += '新内容'
+    detail.document = JSON.stringify(doc)
+    await ctx.submit()
+    assert.equal(writes.length, 0)
+    assert.equal(ctx.task, null)
+  }
+})
+
 test('版本举报复用 TEST 请求门禁，仅放行队列读取和决定写入', async () => {
   const transport = fs.readFileSync(path.resolve(__dirname, '../../src/api/business/studioTest.js'), 'utf8')
     .replace(/^import .*$/gm, '').replace(/^export /gm, '')

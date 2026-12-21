@@ -72,6 +72,72 @@ class StudioPreviewServiceTest {
         }
     }
 
+    @Test void laterCommonScenesUseTheNamedEarlierChoiceEvenAfterAnotherFork() throws Exception {
+        var first = scene("fork", "找风\n听声", "both");
+        var second = scene("fork", "留在岸上\n随船", "both");
+        var finalScene = scene("shake", "", "both");
+        var echo = finalScene.putObject("echo").put("source", first.get("id").asText().toUpperCase(java.util.Locale.ROOT))
+                .put("first", "风从袖口钻过。").put("second", "汽笛喊了两声。");
+        var doc = story(first, scene("shake", "", "first"), scene("shake", "", "second"), second,
+                scene("shake", "", "first"), scene("shake", "", "second"), finalScene);
+        rejected(inspect(doc), "SCHEMA");
+        doc.put("format", "chein.studio/2");
+        var report = inspect(doc);
+        assertTrue(report.playable(), report.toString());
+        assertFalse(JSON.writeValueAsString(report).contains("袖口"));
+        assertEquals(new Rehearsal(2, 7, 4, 20, 20, 0, 0),
+                StudioChannelService.rehearse(doc.toString(), report, 2));
+        var room = JSON.createObjectNode().put("index", 6).put("route", "second");
+        room.set("story", doc.get("story"));
+        assertThrows(ServiceException.class, () -> StudioChannelService.feedback(room, finalScene));
+        room.putArray("forkChoices").add("first").add("second");
+        assertEquals("纸鹤飞回了家。\n风从袖口钻过。", StudioChannelService.feedback(room, finalScene));
+        var before = service.layout(JSON.writeValueAsBytes(doc));
+        first.put("id", UUID.randomUUID().toString());
+        echo.put("source", first.get("id").asText());
+        assertEquals(before, service.layout(JSON.writeValueAsBytes(doc)));
+        echo.put("source", second.get("id").asText());
+        assertNotEquals(before, service.layout(JSON.writeValueAsBytes(doc)));
+        assertEquals("纸鹤飞回了家。\n汽笛喊了两声。", StudioChannelService.feedback(room, finalScene));
+        room.putArray("forkChoices").add("first").add("both");
+        assertThrows(ServiceException.class, () -> StudioChannelService.feedback(room, finalScene));
+    }
+
+    @Test void rejectsAmbiguousUnsafeOrDanglingChoiceReferencesAtTheirScene() {
+        var fork = scene("fork", "甲\n乙", "both");
+        var last = scene("shake", "", "both");
+        var doc = story(fork, scene("shake", "", "first"), scene("shake", "", "second"), last)
+                .put("format", "chein.studio/2");
+        rejected(inspect(doc), "FORMAT");
+        last.putNull("echo");
+        rejected(inspect(doc), "ECHO_SOURCE");
+        var echo = last.putObject("echo").put("source", last.get("id").asText()).put("first", "Café").put("second", "另一项");
+        rejected(inspect(doc), "ECHO_SOURCE");
+        echo.put("source", fork.get("id").asText()).put("run", "x");
+        rejected(inspect(doc), "ECHO_SOURCE");
+        echo.remove("run");
+        last.put("route", "second");
+        rejected(inspect(doc), "ECHO_SOURCE");
+        last.put("route", "both");
+        for (String bad : List.of("  ", " Cafe\u0301 ", "甲\n乙", "\u202e倒序", "https://invalid.example",
+                "www.invalid.example", "example.org", "x@y.invalid", "鲸".repeat(301))) {
+            echo.put("second", bad);
+            var response = inspect(doc);
+            rejected(response, "ECHO_TEXT");
+            assertEquals(4, response.issues().getFirst().scene());
+        }
+        echo.put("second", "鲸".repeat(300));
+        last.put("payoff", "风".repeat(3795));
+        assertTrue(inspect(doc).playable());
+        last.put("payoff", "风".repeat(3796));
+        rejected(inspect(doc), "LENGTH");
+        last.put("game", "kit").put("items", "branch").put("clueA", "选甲\n选乙").put("clueB", "走甲\n走乙")
+                .put("payoff", "风".repeat(3494));
+        assertTrue(inspect(doc).playable());
+        last.put("payoff", "风".repeat(3495));
+        rejected(inspect(doc), "LENGTH");
+    }
+
     @Test void disallowsUnreachableScenesEmptyBranchesAndDuplicateForks() {
         var fork = scene("fork", "甲\n乙", "both");
         var left = scene("shake", "", "first");

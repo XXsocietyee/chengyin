@@ -230,8 +230,17 @@ final class StudioStoryPlayProbe {
         // from the server's next scene or its graph implementation.
         var route = new ArrayList<>(List.of(1,2,3,4,5,6,7,8,9));
         route.addAll(firstFork ? List.of(10,11) : List.of(12,13));
-        route.addAll(List.of(14,15,16,17,18,19));
-        route.addAll(secondFork ? List.of(20,21) : List.of(22,23));
+        boolean earlyFork = "fork".equals(scenes.at("/16/game").asText());
+        int secondChoice = earlyFork ? 17 : 19;
+        assertEquals("fork", scenes.get(8).path("game").asText());
+        assertEquals("fork", scenes.get(secondChoice - 1).path("game").asText());
+        route.addAll(earlyFork ? List.of(14,15,16,17,18) : List.of(14,15,16,17,18,19));
+        if (earlyFork) {
+            route.addAll(secondFork ? List.of(19,20) : List.of(21,22));
+            route.add(23);
+        } else {
+            route.addAll(secondFork ? List.of(20,21) : List.of(22,23));
+        }
         route.add(24);
         UUID room = UUID.fromString(opened.path("roomId").asText());
         assertTrue(rooms.add(room), "server must issue a fresh room");
@@ -247,7 +256,22 @@ final class StudioStoryPlayProbe {
             assertTrue(scene.path("game").equals(pair.leader().path("game")));
             assertTrue(scene.path("prompt").equals(pair.leader().path("prompt")));
             boolean lead = (visits % 2 == 0) == secondFork;
-            boolean chooseFirst = number == 19 ? secondFork : firstFork;
+            boolean chooseFirst = number == secondChoice ? secondFork : firstFork;
+            String response = "";
+            if (scene.has("echo")) {
+                var echo = scene.get("echo");
+                String source = echo.required("source").asText();
+                boolean fromFirst = source.equalsIgnoreCase(scenes.get(8).required("id").asText());
+                assertTrue(fromFirst || source.equalsIgnoreCase(scenes.get(secondChoice - 1).required("id").asText()));
+                boolean choose = fromFirst ? firstFork : secondFork;
+                response = echo.required(choose ? "first" : "second").asText();
+                assertFalse(response.isBlank());
+                for (JsonNode seat : List.of(pair.leader(), pair.peer())) {
+                    assertFalse(seat.has("echo"));
+                    assertFalse(seat.toString().contains(echo.required("first").toString()));
+                    assertFalse(seat.toString().contains(echo.required("second").toString()));
+                }
+            }
             assertEquals(confirmed, pair.leader().path("lastRoute").textValue());
             assertEquals(confirmed, pair.peer().path("lastRoute").textValue());
             if (number == 1) {
@@ -271,7 +295,7 @@ final class StudioStoryPlayProbe {
             assertEquals(confirmed, pair.peer().path("lastRoute").textValue());
             assertFalse(pair.leader().path("waiting").asBoolean(true));
             assertFalse(pair.peer().path("waiting").asBoolean(true));
-            assertTrue(expected(scene, chooseFirst).equals(pair.leader().path("feedback").asText()),
+            assertTrue(expected(scene, chooseFirst, response).equals(pair.leader().path("feedback").asText()),
                     "incorrect payoff after scene " + number);
             visits++;
             assertEquals(visits == route.size(), pair.leader().path("finished").asBoolean());
@@ -281,9 +305,9 @@ final class StudioStoryPlayProbe {
         // These are author scene numbers, not turn numbers. Compare the entire object so
         // an extra field (for example an answer or an unchosen branch) also fails the probe.
         var expected = JSON.createObjectNode().put("stages", 20);
-        expected.putArray("partners").add(6).add(17);
+        expected.putArray("partners").add(6).add(earlyFork ? 18 : 17);
         var decisions = expected.putArray("decisions");
-        for (int fork : List.of(9, 19)) {
+        for (int fork : List.of(9, secondChoice)) {
             boolean first = fork == 9 ? firstFork : secondFork;
             var options = scenes.get(fork - 1).path("items").asText().lines().toList();
             decisions.addObject().put("scene", fork).put("route", first ? "first" : "second")
@@ -439,8 +463,8 @@ final class StudioStoryPlayProbe {
         };
     }
 
-    private static String expected(JsonNode scene, boolean first) {
-        String payoff = scene.path("payoff").asText();
+    private static String expected(JsonNode scene, boolean first, String response) {
+        String payoff = scene.path("payoff").asText() + (response.isEmpty() ? "" : "\n" + response);
         return switch (scene.path("items").asText()) {
             case "profile", "branch" -> payoff + "\n" + scene.path("clueB").asText().lines().toList().get(first ? 0 : 1);
             default -> payoff;
