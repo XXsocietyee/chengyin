@@ -64,7 +64,7 @@ class StudioTrialMapperMySqlIT {
         var judge = new StudioSubmissionReviewService(session.getMapper(StudioSubmissionReviewMapper.class));
         UUID id = UUID.randomUUID();
         String document;
-        try (var stream = getClass().getResourceAsStream("/fixtures/studio-wintergarden.json")) {
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio24/wintergarden.json")) {
             assertNotNull(stream);
             document = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
         }

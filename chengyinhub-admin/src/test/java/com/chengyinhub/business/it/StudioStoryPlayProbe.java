@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
@@ -47,19 +49,32 @@ final class StudioStoryPlayProbe {
         this.partner = partner;
     }
 
+    static Resource[] manuscripts() throws IOException {
+        var files = new PathMatchingResourcePatternResolver().getResources("classpath:/fixtures/studio24/*.json");
+        var names = java.util.Arrays.stream(files).map(Resource::getFilename).toList();
+        assertTrue(names.containsAll(List.of("lowtide.json", "wintergarden.json")));
+        assertEquals(names.size(), new HashSet<>(names).size());
+        return files;
+    }
+
     void exercise(UUID priorRoom) throws IOException, InterruptedException {
         rooms.add(priorRoom);
-        int completed = play("lowtide", true) + play("lowtide", false);
-        // Per member and per method: two routes use 48/60 GETs, plus the short rehearsal.
-        // Respect the normal window, including both independent reads after each half-turn.
-        TimeUnit.SECONDS.sleep(61);
-        completed += play("wintergarden", true) + play("wintergarden", false);
-        assertEquals(80, completed);
-        assertEquals(5, rooms.size());
-
-        TimeUnit.SECONDS.sleep(61);
+        var stories = manuscripts();
+        int completed = 0;
+        for (var story : stories) {
+            byte[] document = story.getContentAsByteArray();
+            for (boolean firstFork : List.of(true, false)) {
+                completed += play(story.getFilename(), document, firstFork, true);
+                completed += play(story.getFilename(), document, firstFork, false);
+                // Two paths use 48 of 60 GETs per member. Respect the real window and
+                // keep independent reads by both seats after every half-turn.
+                TimeUnit.SECONDS.sleep(61);
+            }
+        }
+        assertEquals(80 * stories.length, completed);
+        assertEquals(1 + 4 * stories.length, rooms.size());
         playKitBook();
-        assertEquals(6, rooms.size());
+        assertEquals(2 + 4 * stories.length, rooms.size());
     }
 
     private void playKitBook() throws IOException, InterruptedException {
@@ -179,20 +194,17 @@ final class StudioStoryPlayProbe {
         return values.stream().map(value -> String.valueOf(index(deck, reference.get(Integer.parseInt(value))))).toList();
     }
 
-    private int play(String fixture, boolean firstThenSecond) throws IOException {
-        byte[] document;
-        try (var stream = getClass().getResourceAsStream("/fixtures/studio-" + fixture + ".json")) {
-            assertNotNull(stream);
-            document = stream.readAllBytes();
-        }
+    private int play(String fixture, byte[] document, boolean firstFork, boolean secondFork) throws IOException {
         JsonNode story = JSON.readTree(document).path("story");
         JsonNode scenes = story.path("scenes");
         assertEquals(24, scenes.size());
         // Independent authored itineraries: do not infer which scenes ought to be visited
         // from the server's next scene or its graph implementation.
-        List<Integer> route = firstThenSecond
-                ? List.of(1,2,3,4,5,6,7,8,9,10,11,14,15,16,17,18,19,22,23,24)
-                : List.of(1,2,3,4,5,6,7,8,9,12,13,14,15,16,17,18,19,20,21,24);
+        var route = new ArrayList<>(List.of(1,2,3,4,5,6,7,8,9));
+        route.addAll(firstFork ? List.of(10,11) : List.of(12,13));
+        route.addAll(List.of(14,15,16,17,18,19));
+        route.addAll(secondFork ? List.of(20,21) : List.of(22,23));
+        route.add(24);
         String start = CHANNEL + "start?teamId=" + team + "&requestId=" + UUID.randomUUID();
         var opened = http.request(HttpMethod.POST, start, captain, DOCUMENT, document, 200).path("data");
         UUID room = UUID.fromString(opened.path("roomId").asText());
@@ -207,8 +219,8 @@ final class StudioStoryPlayProbe {
             assertEquals(number, pair.leader().path("scene").asInt(-1), fixture);
             assertTrue(scene.path("game").equals(pair.leader().path("game")));
             assertTrue(scene.path("prompt").equals(pair.leader().path("prompt")));
-            boolean lead = (visits % 2 == 0) == firstThenSecond;
-            boolean chooseFirst = number == 9 ? firstThenSecond : !firstThenSecond;
+            boolean lead = (visits % 2 == 0) == secondFork;
+            boolean chooseFirst = number == 19 ? secondFork : firstFork;
             if (number == 1) {
                 var view = pair.actor(lead);
                 var deck = board(view.path("kit").path("cards"));
