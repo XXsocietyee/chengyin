@@ -244,6 +244,12 @@
 .st.st--skyfull { --pk-col-pos: relative; --pk-col-overflow: visible; --pk-col-minh: 100vh; --gkb-pos: relative; --gkb-ov: visible; --gkb-minh: 100vh; --pk-btn-pos: fixed; }
 /* Skyline 有多张背景图就整条不画(实测):末世卡只留主暗角一层 */
 .st.st--sky.gk-look--survival.gk-card { background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent); }
+/* 1221 P0(夜巡 st4 分类,末世·黄,真机 z32 Skyline 故事流里卡位空白):内嵌卡框是唯一与能画出来的猜数字(非卡框)不同的路径,
+   而它在台面根上开 backdrop-filter(--gk-bd)—— sky-b 的同画实测只在普通 view 上做过,没在 scroll-view type=list 的列表项里。
+   Skyline 下内嵌卡不开磨砂;末世卡原是半透明磨砂玻璃(--gk-card .5),去掉磨砂后提到 .86 / 白调 .9,故事字不从卡后透出。WebView 不变 */
+.st.st--sky.gk-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.st.st--sky.gk-look--survival.gk-card { background-color: rgba(18, 26, 36, .86); } /* ds-ok 末世磨砂卡 rgba(18,26,36,.5) 的不磨砂版 */
+.st.st--sky.gk-look--survival.gk-pal--white.gk-card { background-color: rgba(255, 255, 255, .9); } /* ds-ok 末世白调卡 .55 的不磨砂版 */
 .st--sky .gk-ring { display: none; }
 /* Skyline 的 animation-fill-mode 一律按 forwards:结果行入场停在 opacity:1,判错那行 --fade 淡不掉 → Skyline 上不做入场(玩法里的 .gres / .gk-res 走 --gres-an,样式隔离下台面选择器够不到) */
 .st--sky .st__rcpt.pk-in { animation: none; }

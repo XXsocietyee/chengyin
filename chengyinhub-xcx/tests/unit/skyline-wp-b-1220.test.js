@@ -237,3 +237,36 @@ test('1221 z31:_landAt 在 Skyline 直接 scroll-into-view(不等永不回调的
   assert.doesNotMatch(hud, /hudChar: null/);
   assert.match(read('pages/play/index.wxml'), /class="hud2-line" wx:if="\{\{hudChar\.state && !lookOn\}\}"/);
 });
+
+test('1221 P0 临时诊断(分类):只在 Skyline 非正式版打,先 pending 再量;记录只有布尔与固定枚举', () => {
+  const { kitOpenDiag } = require(path.join(ROOT, 'pages/play/utils/kit-open-diag.js'));
+  const logs = []; const oi = console.info; const ow = global.wx; const ot = global.setTimeout;
+  const run = (env, sky, rects) => {
+    global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }) };
+    global.setTimeout = (fn) => fn();
+    const q = { select: () => ({ boundingClientRect: () => q }), exec: (cb) => rects && cb(rects) };
+    kitOpenDiag({ data: { sky, chapterFull: true, chapterParas: [{ kind: 'kit', nodeId: 4 }] }, createSelectorQuery: () => q },
+      { type: 'classify', present: 'inline', prompt: '秘密题面', items: [{ label: '答案' }] }, 4);
+  };
+  try {
+    console.info = (...a) => logs.push(a);
+    run('release', true, []); run('trial', false, []);
+    assert.equal(logs.length, 0, '正式版 / WebView 不打');
+    const box = { width: 300, height: 200 };
+    run('trial', true, [box, box, { width: 300, height: 0 }, null, box, box, box]);
+    assert.equal(logs.length, 4);
+    assert.deepEqual(logs[0][1], { phase: 'open', present: 'inline', classify: true, storyOpen: true, blockInFlow: true, measured: 'pending' });
+    assert.deepEqual(logs[1][1], { phase: 'open', present: 'inline', classify: true, storyOpen: true, blockInFlow: true, measured: 'yes', block: 'some', stage: 'some', gcol: 'zero', cfCard: 'none', cfBins: 'some', stageSky: true, cardFrame: true });
+    logs.length = 0; run('trial', true, null);
+    assert.equal(logs.length, 2, '回调永不来:open / settled 各一条 pending');
+  } finally { console.info = oi; global.wx = ow; global.setTimeout = ot; }
+  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'inline', 'fullscreen', 'none', 'pending', 'yes', 'some', 'zero'].includes(v));
+  assert.equal((read('pages/play/index.js').match(/kitOpenDiag\(this, /g) || []).length, 1);
+});
+
+test('1221 P0:Skyline 内嵌卡框不开磨砂,末世卡提不透明度;WebView 规则不动', () => {
+  const css = read('pages/playkit/components/play-stage/index.wxss');
+  assert.match(css, /\.st\.st--sky\.gk-card \{ -webkit-backdrop-filter: none; backdrop-filter: none; \}/);
+  assert.match(css, /\.st\.st--sky\.gk-look--survival\.gk-card \{ background-color: rgba\(18, 26, 36, \.86\); \}/);
+  assert.match(read('pages/playkit/style/gk-frame.wxss'), /-webkit-backdrop-filter: var\(--gk-bd, none\); backdrop-filter: var\(--gk-bd, none\);/);
+});
