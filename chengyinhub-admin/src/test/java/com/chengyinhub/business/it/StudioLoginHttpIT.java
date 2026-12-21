@@ -1,6 +1,8 @@
 package com.chengyinhub.business.it;
 
 import com.chengyinhub.RuoYiApplication;
+import com.chengyinhub.business.service.support.StudioChannelService;
+import com.chengyinhub.business.service.support.StudioStationCompilerTest;
 import com.chengyinhub.framework.web.service.SmsCodeSender;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,7 +12,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
@@ -43,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @ContextConfiguration(initializers = GenericGameplayHttpE2eIT.LocalInitializer.class)
 @Import(StudioLoginHttpIT.OfflineCarrier.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class StudioLoginHttpIT {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final MediaType DOCUMENT = MediaType.parseMediaType("application/vnd.chein.studio+json");
@@ -68,7 +74,7 @@ class StudioLoginHttpIT {
         }
     }
 
-    @Test void anonymousRejectedAndPhoneLoginKeepsStudioVaultsPrivate() throws Exception {
+    @Test @Order(1) void anonymousRejectedAndPhoneLoginKeepsStudioVaultsPrivate() throws Exception {
         byte[] document;
         try (var stream = getClass().getResourceAsStream("/fixtures/studio-platform.json")) {
             assertNotNull(stream);
@@ -356,7 +362,7 @@ class StudioLoginHttpIT {
 
     @Autowired private org.springframework.context.ApplicationContext projectionContext;
 
-    @Test void approvedInputComponentCreatesPrivateCmsProjectionAndRollsBack() throws IOException {
+    @Test @Order(2) void approvedInputComponentCreatesPrivateCmsProjectionAndRollsBack() throws IOException {
         JsonNode author = login("10000000009");
         byte[] document;
         try (var stream = getClass().getResourceAsStream("/fixtures/studio-platform.json")) {
@@ -375,7 +381,7 @@ class StudioLoginHttpIT {
         return UUID.fromString(index.path("vaultId").asText());
     }
 
-    @Test void twoAccountsJoinFreeTrialCooperateAndLoseAccessOnExit() throws Exception {
+    @Test @Order(3) void twoAccountsJoinFreeTrialCooperateAndLoseAccessOnExit() throws Exception {
         String crew = "/api/studio/crew/";
         String channel = "/api/studio/channel/";
         String captain = login("10000000003").path("token").asText();
@@ -563,6 +569,36 @@ class StudioLoginHttpIT {
         post(crew + "leave", captain, Map.of("teamId", team), 200);
         request(HttpMethod.GET, state, captain, null, null, 404);
         request(HttpMethod.GET, status, captain, null, null, 404);
+    }
+
+    // The unsigned controls above must run before configuring the ephemeral TEST signer.
+    @Test @Order(4) void independentReviewPublishesSignedStoryAndRevocationBlocksNewRooms() throws Exception {
+        String reviewer = StudioReviewerFixture.login(projectionContext, this::request);
+        var channel = projectionContext.getBean(StudioChannelService.class);
+        var pin = StudioStationCompilerTest.configureTestSigner(channel);
+        String owner = login("13" + "0".repeat(8) + "5").path("token").asText();
+        String captain = login("10000000006").path("token").asText();
+        String partner = login("10000000007").path("token").asText();
+        assertEquals(4, new java.util.HashSet<>(List.of(owner, captain, partner, reviewer)).size());
+        String identity = "/api/publisher/identity";
+        assertRegistration(identity, owner, false);
+        JsonNode accepted = post(identity, owner, Map.of("realName", "测试创作者", "idCard", syntheticDocument(27),
+                "source", "topic_publish", "consent", true), 200);
+        assertTrue(accepted.path("registered").asBoolean());
+        assertRegistration(identity, owner, true);
+        assertEquals("NONE", registeredStatus("/api/studio/publisher/status", owner).path("status").asText());
+
+        byte[] document;
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio24/shadowstage.json")) {
+            assertNotNull(stream);
+            document = stream.readAllBytes();
+        }
+        var publishing = new StudioPublishingHttpProbe(this::request, owner, captain, reviewer);
+        var card = publishing.publish(document);
+        var team = new StudioPublishedTeamProbe(this::request, captain, partner, pin);
+        team.play(card, document);
+        publishing.revoke();
+        team.afterRevocation();
     }
 
     private UUID verifyMemoryIsolation(String captain, String partner, long team, UUID room, int revision) throws IOException {
