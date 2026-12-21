@@ -9,7 +9,8 @@
 //   基础库没有 this.animate 时退回每 33ms 写相机与标记。
 // 时间线是 t 的纯函数(utils/route-fly.js timeline),seek(t) 给对照截图用。点任意处跳过飞行。无声音,经过站点轻震。
 const RF = require('../../utils/route-fly.js');
-const FV = require('../../utils/fly-video.js');   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
+const FV = require('../../utils/fly-video.js');
+const FS = require('./fly-sky.js');   // Skyline:worklet 在 UI 线程驱动相机与标记(没有 wx.worklet 时退回逐帧 setData)   // 开场飞越视频(原型预渲染);缺 / 慢 / 出错退回下面这套动画
 // 开场彩纸(原型 celebrate):拉回全线后、路线卡之前放一次。第六轮:物理在 playkit(进游玩页即预下载),按需异步载入,不占 pages/play 体积
 let CF = null; try { require.async('../../../playkit/utils/confetti.js').then((m) => { CF = m; }).catch(() => {}); } catch (e) { /* 载不到就不放彩纸 */ }
 const MS = require('../../../../utils/motion-scale.js');
@@ -74,6 +75,7 @@ Component({
   lifetimes: {
     attached() {
       if (this.renderer === 'skyline') this.setData({ sky: true });   // 减动效路径也要有(.op--sky)
+      if (FS.ok(this)) this.setData({ wk: true });   // worklet 驱动时不挂 .m3--sky 的 150ms transition 补间
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
       const v = arrify(this.data.video);
       if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { this._vid = v; this._vStart(0); }
@@ -222,10 +224,11 @@ Component({
         this._ms = motionScale();
         const t0 = this._leg ? 0 : RF.T_LOAD;
         this._t0 = Date.now() - t0 * this._ms;
-        // Skyline 不支持组件 animate(官方 migration/compatibility.html):每 SKY ms 写一帧,CSS transition 补间(.m3--sky)
+        // Skyline 不支持组件 animate(官方 migration/compatibility.html):worklet 在 UI 线程驱动(fly-sky.js);没有 worklet 时每 SKY ms 写一帧,CSS transition 补间(.m3--sky)
         const sky = this.renderer === 'skyline';
-        this._anim = !sky && typeof this.animate === 'function' && this._animate(t0);
-        if (!this._litByD) this.setData({ litMode: 'go', sky });
+        this._wk = sky ? FS.start(this, t0) : null;
+        this._anim = sky ? !!this._wk : typeof this.animate === 'function' && this._animate(t0);
+        if (!this._litByD) this.setData({ litMode: 'go', sky, wk: !!this._wk });
         const loop = () => {
           const t = this._now();
           if (t >= this._tl.T_END) { this._settle(this._tl.T_END); return; }
@@ -275,7 +278,7 @@ Component({
       const anim = this._anim; this._anim = false;
       this._litD();
       try { this._render(this._tl.frameAt(t)); } catch (e) { this.setData({ blackOff: true }); }
-      if (anim) this._clearAnim();
+      if (this._wk) { FS.stop(this._wk, t); this._wk = null; } else if (anim) this._clearAnim();
       if (this.data.imgHold) this.setData({ imgHold: false });
     },
     /** 烘好的底图加载失败:换成现画的街区,照常开飞 */
@@ -367,7 +370,7 @@ Component({
       if (live && !leg && t >= tl.tweenEnd) this._celebrate(); // 拉回全线结束 = 原型 celebrate 的时刻
       if (lvN > (this._lastLv || 0)) {
         if (live && f.lvN > (this._lastBuzz || 0)) buzz();
-        if (this._anim && this._lastLv) this._bump();
+        if (this._anim && !this._wk && this._lastLv) this._bump();
         this._lastLv = lvN;
       }
       this._lastBuzz = Math.max(this._lastBuzz || 0, f.lvN);
