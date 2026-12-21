@@ -337,7 +337,7 @@ test('R6a:另一发动作还在路上时玩家点的「跳过」排队,回来后
   global.clearTimeout = () => {};
   try {
     const src = read('pages/play/index.js');
-    const body = /\n  _queueSkip\(kit, detail, n\) \{[\s\S]*?\n  \},\n/.exec(src)[0];
+    const body = /\n  _queueSkip\(kit, detail, n, action\) \{[\s\S]*?\n  \},\n/.exec(src)[0];
     const page = {};
     // eslint-disable-next-line no-new-func
     page._queueSkip = new Function('return ({' + body.trim().replace(/,$/, '') + '})')()._queueSkip;
@@ -358,8 +358,15 @@ test('R6a:另一发动作还在路上时玩家点的「跳过」排队,回来后
     assert.equal(sent.length, 1, '换了站不再发');
     page._queueSkip({ type: 'compass', sessionId: 7 }, {}, 20);
     assert.equal(timers.length, 0, '最多等 5 秒');
+    // 真机 z37 Q77g:玩家点的「交」同样排队(猜数字「就猜这个」撞上在途的一发不再被静默丢掉)
+    const sent2 = []; page._submitPlayKitAction = (a, d) => sent2.push([a, d]); page._kit = () => ({ type: 'estimate', sessionId: 9 });
+    game.data.acting = true; timers.length = 0;
+    page._queueSkip({ type: 'estimate', sessionId: 9 }, { guess: 4 }, 0, 'submit');
+    timers.shift().fn(); assert.equal(sent2.length, 0, '在途时等');
+    game.data.acting = false; timers.shift().fn();
+    assert.deepEqual(sent2, [['submit', { guess: 4 }]], '回来后照交同一个猜数');
   } finally { global.setTimeout = real; global.clearTimeout = realClear; }
-  assert.match(read('pages/play/index.js'), /if \(action === 'skip' && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0\); return; \}\n    game\.action\(name, payload\);/);
+  assert.match(read('pages/play/index.js'), /if \(\(action === 'skip' \|\| action === 'submit'\) && \(game\.data \|\| \{\}\)\.acting\) \{ this\._queueSkip\(kit, detail, 0, action\); return; \}\n    game\.action\(name, payload\);/);
 });
 
 test('R6b:「太暗了，再拍一张」留在卡上直到下一张开拍(不再是一秒就没的 toast)', () => {

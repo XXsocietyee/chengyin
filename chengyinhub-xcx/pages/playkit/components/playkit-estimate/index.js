@@ -294,10 +294,10 @@ Component({
     },
     /* 真机 z31(爷爷的画):故事流刚滚过(惯性还没停)时第一下「就猜这个」被系统拿去停滚动,tap 不派发,要点第二下。
        在外层 capture 阶段自己认一次「按下抬起没挪动」= 点了这颗钮;正常的 tap 随后再来时 onSubmit 已在 submitting,不会交两次 */
+    // 真机 z37 Q77g:挂在钮自己身上(capture),不再看 e.target.dataset —— Skyline 上 target 可能是钮里的文字节点,认不出就一直落空
     onGoDown(e) {
       const t = e && e.touches && e.touches[0];
-      const ds = (e && e.target && e.target.dataset) || {};
-      this._goTouch = t && ds.go ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
+      this._goTouch = t ? { x: t.clientX, y: t.clientY, at: Date.now() } : null;
     },
     onGoUp(e) {
       const d = this._goTouch, t = e && e.changedTouches && e.changedTouches[0];

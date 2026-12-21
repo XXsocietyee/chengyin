@@ -8974,16 +8974,17 @@ Page({
     }
     /* 真机 1219 R6:罗盘卡自己会发 start / readfail,那一发还在路上时 game.action 一声不吭丢掉玩家点的「跳过」——
        「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
-    if (action === 'skip' && (game.data || {}).acting) { this._queueSkip(kit, detail, 0); return; }
+    // 真机 z37 Q77g:玩家点的「交」同理 —— 猜数字「就猜这个」撞上在途的一发被静默丢掉,组件干等 10 秒(submitting),再点也不理
+    if ((action === 'skip' || action === 'submit') && (game.data || {}).acting) { this._queueSkip(kit, detail, 0, action); return; }
     game.action(name, payload);
   },
-  _queueSkip(kit, detail, n) {
+  _queueSkip(kit, detail, n, action) {
     clearTimeout(this._skipQT);
     if (n >= 20) return;
     this._skipQT = setTimeout(() => {
       const now = this._kit(), game = this.selectComponent('#advancedGame');
       if (now.type !== kit.type || String(now.sessionId) !== String(kit.sessionId) || !game) return;
-      if ((game.data || {}).acting) this._queueSkip(kit, detail, n + 1); else this._submitPlayKitAction('skip', detail);
+      if ((game.data || {}).acting) this._queueSkip(kit, detail, n + 1, action); else this._submitPlayKitAction(action || 'skip', detail);
     }, 250);
   },
 

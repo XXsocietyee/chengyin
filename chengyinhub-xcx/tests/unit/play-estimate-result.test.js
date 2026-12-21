@@ -191,7 +191,8 @@ test('视图:maxTries / attempts / 上一次估数透传;没收摊不给真值',
 test('「就猜这个」:按下抬起没挪动就交(惯性中被吞的那一下),随后的 tap 不重交;挪了 / 按在别处 / 没拖过滑条都不交', () => {
   const def = loadEstimate();
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'), 'utf8');
-  assert.match(wxml, /<view class="acts" capture-bind:touchstart="onGoDown" capture-bind:touchend="onGoUp">\s*<view class="sbtn2 pri[^"]*" data-go="1" bindtap="onSubmit"/);
+  // 真机 z37 Q77g:capture 挂在钮自己身上(不再靠外层 + e.target.dataset;Skyline 上 target 可能是钮里的文字)
+  assert.match(wxml, /<view class="acts">\s*<view class="sbtn2 pri[^"]*" capture-bind:touchstart="onGoDown" capture-bind:touchend="onGoUp" bindtap="onSubmit"/);
   const mk = (moved) => {
     const c = Object.assign({ data: Object.assign(JSON.parse(JSON.stringify(def.data)), { moved, locked: false, submitting: false }), events: [] }, def.methods);
     c.setData = function (p) { Object.assign(this.data, p); };
@@ -199,14 +200,19 @@ test('「就猜这个」:按下抬起没挪动就交(惯性中被吞的那一下
     c._ticks = [1100, 1150, 1200]; c._index = 1;
     return c;
   };
-  const down = (c, x, y, go = '1') => c.onGoDown({ target: { dataset: go ? { go } : {} }, touches: [{ clientX: x, clientY: y }] });
+  const down = (c, x, y) => c.onGoDown({ target: { dataset: {} }, touches: [{ clientX: x, clientY: y }] });   // Skyline:target 是文字节点,没有 dataset
   const up = (c, x, y) => c.onGoUp({ changedTouches: [{ clientX: x, clientY: y }] });
   const prevT = global.setTimeout; global.setTimeout = () => 0;
   try {
     const c = mk(true); down(c, 100, 500); up(c, 104, 503); c.onSubmit();
     assert.deepEqual(c.events.filter(e => e[0] === 'submit').map(e => e[1].guess), [1150], '交一次,猜的是当前格');
     const drag = mk(true); down(drag, 100, 500); up(drag, 100, 540); assert.equal(drag.events.length, 0, '竖着挪了 = 在滚,不交');
-    const other = mk(true); down(other, 100, 500, ''); up(other, 100, 500); assert.equal(other.events.length, 0, '按在钮外不交');
+    // Q77g 原样:拖滑条 → 松手 → 马上点「就猜这个」,第一下就交(拖动的返回缓冲只管返回,不碰点按)
+    const slid = mk(false); slid._rect = { left: 0, width: 300 }; slid._thumbW = 27; slid.data.lastIndex = 2; slid._index = 0;
+    slid.onTrackStart({ touches: [{ clientX: 280 }] }); slid.onTrackMove({ touches: [{ clientX: 290 }] }); slid.onTrackEnd({ changedTouches: [{ clientX: 290 }] });
+    assert.equal(slid.data.moved, true);
+    down(slid, 150, 600); up(slid, 151, 601);
+    assert.deepEqual(slid.events.filter(e => e[0] === 'submit').map(e => e[1].guess), [1200], '拖完第一下就交');
     const idle = mk(false); down(idle, 100, 500); up(idle, 100, 500); assert.equal(idle.events.length, 0, '没拖过滑条不交');
   } finally { global.setTimeout = prevT; }
 });
