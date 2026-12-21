@@ -289,6 +289,47 @@ class StudioLoginHttpIT {
         assertTrue(initial.isArray());
         assertFalse(initial.findValuesAsText("content").contains("blue bridge"));
 
+        String phrases = crew + "phrases";
+        request(HttpMethod.GET, phrases, null, null, null, 401);
+        var catalog = get(phrases, captain).path("items");
+        var compare = catalog.get(0);
+        assertEquals("BUILTIN", compare.path("status").asText());
+        assertEquals("compare-clues", compare.path("id").asText());
+        var suggestion = Map.of("text", "先从岸边的小桥开始吧。", "requestId", UUID.randomUUID());
+        var pendingItems = post(phrases + "/suggest", captain, suggestion, 200).path("items");
+        assertEquals(pendingItems, post(phrases + "/suggest", captain, suggestion, 200).path("items"));
+        assertEquals(catalog.size() + 1, pendingItems.size());
+        var pendingPhrase = pendingItems.get(catalog.size());
+        assertEquals("PENDING", pendingPhrase.path("status").asText());
+        assertEquals(suggestion.get("text"), pendingPhrase.path("text").asText());
+        assertEquals(catalog, get(phrases, partner).path("items"));
+        var rejected = Map.of("teamId", team, "conversationId", conversation, "requestId", UUID.randomUUID(),
+                "phraseId", pendingPhrase.path("id").asText());
+        post(phrases + "/send", captain, rejected, 404);
+        post(phrases + "/send", partner, rejected, 404);
+        var say = Map.of("teamId", team, "conversationId", conversation, "requestId", UUID.randomUUID(),
+                "phraseId", compare.path("id").asText());
+        var changed = new java.util.HashMap<String, Object>(say);
+        changed.put("text", "unreviewed");
+        post(phrases + "/send", captain, changed, 400);
+        long messageId = post(phrases + "/send", captain, say, 200).path("messageId").asLong();
+        assertTrue(messageId > 0);
+        assertEquals(messageId, post(phrases + "/send", captain, say, 200).path("messageId").asLong());
+        changed.remove("text");
+        changed.put("phraseId", catalog.get(1).path("id").asText());
+        post(phrases + "/send", captain, changed, 409);
+        var history = form(im + "messages", partner, target, 200).path("list");
+        int receivedMessages = 0;
+        for (var row : history) {
+            assertNotEquals(suggestion.get("text"), row.path("content").asText());
+            if (row.path("id").asLong() == messageId) {
+                assertEquals(conversation, row.path("conversationId").asLong());
+                assertEquals(compare.path("text").asText(), row.path("content").asText());
+                receivedMessages++;
+            }
+        }
+        assertEquals(1, receivedMessages);
+
         // Short rehearsal using two original scenes from the same import users receive.
         JsonNode source;
         try (var stream = getClass().getResourceAsStream("/fixtures/studio-lowtide.json")) {
@@ -381,6 +422,7 @@ class StudioLoginHttpIT {
         assertFalse(get(im + "ingame/summary?scope=team&team_id=" + team, partner).path("exists").asBoolean(true));
         form(im + "ingame/resolve", partner, "scope=team&team_id=" + team, 404);
         form(im + "send", partner, target + "&msg_type=1&content=left&client_message_id=" + UUID.randomUUID(), 403);
+        post(phrases + "/send", partner, say, 404);
         post(crew + "join", partner, invite, 404);
         assertEquals(1, get(status, captain).path("count").asInt());
         post(crew + "leave", captain, Map.of("teamId", team), 200);

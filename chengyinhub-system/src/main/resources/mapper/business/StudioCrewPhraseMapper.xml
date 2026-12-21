@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioCrewPhraseMapper">
+    <select id="mine" useCache="false" resultType="com.chengyinhub.business.mapper.StudioCrewPhraseMapper$Item">
+        select phrase_id as id,content as text,status from studio_crew_phrase p where owner_id=#{owner}
+        <choose>
+            <when test="rejected">and status='REJECTED' order by p.id desc limit 6</when>
+            <otherwise>and status in ('APPROVED','PENDING') order by p.id desc limit 12</otherwise>
+        </choose>
+    </select>
+    <select id="requested" useCache="false" resultType="string">
+        select digest from studio_crew_phrase where owner_id=#{owner} and submit_request=#{request}
+    </select>
+    <insert id="insert">
+        insert into studio_crew_phrase(phrase_id,owner_id,content,digest,submit_request)
+        values(#{id},#{owner},#{text},#{digest},#{request})
+    </insert>
+    <sql id="ticket">p.id,p.phrase_id as phraseId,p.content as text,p.digest,p.status</sql>
+    <select id="queue" useCache="false" resultType="com.chengyinhub.business.mapper.StudioCrewPhraseMapper$Ticket">
+        select <include refid="ticket"/> from studio_crew_phrase p
+        join ums_member m on m.id=p.owner_id and m.status=1 and m.del_flag=0
+        join sys_user u on u.user_id=#{reviewer}
+        where <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>
+          and p.status=#{status}
+        <if test="before != null">and p.id &lt; #{before}</if>
+        order by p.id desc limit 21
+    </select>
+    <select id="owner" useCache="false" resultType="long">
+        select owner_id from studio_crew_phrase where phrase_id=#{id}
+    </select>
+    <select id="locked" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioCrewPhraseMapper$Ticket">
+        select <include refid="ticket"/> from studio_crew_phrase p
+        where p.owner_id=#{owner} and p.phrase_id=#{id} for update
+    </select>
+    <select id="approved" useCache="false" flushCache="true"
+            resultType="com.chengyinhub.business.mapper.StudioCrewPhraseMapper$Ticket">
+        select <include refid="ticket"/> from studio_crew_phrase p
+        join studio_crew_phrase_audit a on a.phrase_id=p.phrase_id and a.owner_id=p.owner_id
+          and a.digest=p.digest and a.decision='APPROVED'
+        where p.owner_id=#{owner} and p.phrase_id=#{id} and p.status='APPROVED'
+          and not exists(select 1 from studio_crew_phrase_audit r where r.phrase_id=p.phrase_id and r.decision='REJECTED')
+        for update
+    </select>
+    <select id="receipt" useCache="false" resultType="com.chengyinhub.business.mapper.StudioCrewPhraseMapper$Review">
+        select phrase_id as phraseId,digest,decision as status,reason from studio_crew_phrase_audit
+        where reviewer_id=#{reviewer} and request_id=#{request}
+    </select>
+    <update id="transition">
+        update studio_crew_phrase set status=#{input.status}
+        where owner_id=#{owner} and phrase_id=#{input.phraseId} and digest=#{input.digest}
+          and (status='PENDING' or (status='APPROVED' and #{input.status}='REJECTED'))
+    </update>
+    <insert id="audit">
+        insert into studio_crew_phrase_audit(phrase_id,owner_id,digest,reviewer_id,request_id,decision,reason)
+        select phrase_id,owner_id,digest,#{reviewer},#{request},status,#{input.reason}
+        from studio_crew_phrase where owner_id=#{owner} and phrase_id=#{input.phraseId}
+          and digest=#{input.digest} and status=#{input.status}
+    </insert>
+</mapper>
