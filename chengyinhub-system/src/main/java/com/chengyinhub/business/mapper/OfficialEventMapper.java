@@ -27,6 +27,9 @@ public interface OfficialEventMapper
     /** Quartz 状态流转:取仍在生命周期内的活动(status 1..4)。 */
     List<OfficialEvent> selectActiveForFlow();
 
+    /** V1 定时推进仅接受扫描时的状态，防止覆盖并发下线或其他进度。 */
+    int transitionV1Status(@Param("id") Long id, @Param("expected") int expected, @Param("next") int next);
+
     /** 仅 V2 UMS_MEMBER 身份域内，发布者自己发过的活动；禁止用历史裸 sender_account 猜测身份。 */
     List<OfficialEvent> selectBySender(@Param("senderAccount") Long senderAccount);
 

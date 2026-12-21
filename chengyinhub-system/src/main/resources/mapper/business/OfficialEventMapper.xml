@@ -80,6 +80,12 @@
         where status in (1, 2, 3, 4)
     </select>
 
+    <update id="transitionV1Status">
+        update official_event set status = #{next}, update_time = now()
+        where id = #{id} and status = #{expected} and status in (1, 2, 3, 4)
+          and (contract_version = 1 or contract_version is null)
+    </update>
+
     <select id="selectBySender" resultMap="OfficialEventResult">
         <include refid="selectOfficialEventVo"/>
         where sender_account = #{senderAccount} and creator_identity_source = 'UMS_MEMBER'

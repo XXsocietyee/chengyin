@@ -225,6 +225,8 @@ class OfficialEventLifecycleMySqlIT {
         // Simulate a committed moderation takedown on a separate connection between scan and row lock.
         Engine racing = start(() -> assertEquals(1, db.update("update official_event set status=9 where id=2 and status=3")));
         db.update("update official_event set activity_end=now(),settle_time=now() where id=1");
+        assertNotNull(initial.events.signup(1L, PARTICIPANT), "the scheduler has not picked up the cutoff yet");
+        assertEquals(1, initial.events.activeForRoam("城市样本", null).size());
         racing.events.runStatusFlow();
         assertEquals(1, count("select count(*) from official_event where id=1 and status=5"));
         assertEquals(1, count("select count(*) from official_event where id=2 and status=9"));
