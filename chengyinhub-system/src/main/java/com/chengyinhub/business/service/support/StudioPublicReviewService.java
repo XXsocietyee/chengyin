@@ -1,6 +1,7 @@
 package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.StudioPublicReviewMapper;
+import com.chengyinhub.business.mapper.StudioPublicReviewMapper.Appeal;
 import com.chengyinhub.business.mapper.StudioPublicReviewMapper.Event;
 import com.chengyinhub.business.mapper.StudioPublicReviewMapper.Row;
 import com.chengyinhub.business.mapper.StudioPublicReviewMapper.Source;
@@ -25,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 @ConditionalOnProperty(name = "chengyin.studio.preview-enabled", havingValue = "true")
 public class StudioPublicReviewService {
     public record State(long reviewId, String submissionId, String digest, long grantId,
-                        String status, String reason, Long appliedAt) {}
+                        String status, String reason, Long appliedAt, Long appealOf) {}
     public record Apply(UUID submissionId, String digest, Long grantId, Long expectedReviewId,
                         Boolean materialsAuthorized, Boolean privacyAuthorized, UUID requestId) {}
     public record Withdraw(UUID submissionId, Long reviewId, String expectedStatus, UUID requestId) {}
@@ -33,7 +34,8 @@ public class StudioPublicReviewService {
     public record Revoke(Long reviewId, String digest, Long grantId, String reason, UUID requestId) {}
     public record Page(List<Ticket> items, boolean hasMore) {}
     public record Detail(long reviewId, String submissionId, long grantId, String digest, int version,
-                         String document, boolean materialsAuthorized, boolean privacyAuthorized) {}
+                         String document, boolean materialsAuthorized, boolean privacyAuthorized,
+                         Long appealOf, String priorReason) {}
     public record Result(long reviewId, String status, String reason) {}
 
     private final StudioPublicReviewMapper mapper;
@@ -98,7 +100,10 @@ public class StudioPublicReviewService {
         Row created = mapper.latest(owner, id, true);
         if (created == null || created.id() <= input.expectedReviewId() || !created.authorized()
                 || !"PENDING".equals(created.status())) throw conflict();
-        log(created, "MEMBER", owner, input.requestId(), hash, "APPLY", "PENDING", "");
+        // The member cannot choose the ruling or erase the conflict by withdrawing a pending appeal.
+        Appeal priorRuling = mapper.predecessor(created, false);
+        log(created, "MEMBER", owner, input.requestId(), hash, priorRuling == null ? "APPLY" : "APPEAL", "PENDING",
+                priorRuling == null ? "" : "申诉复核原单 #" + priorRuling.reviewId());
         return view(created, created.status());
     }
 
@@ -132,9 +137,11 @@ public class StudioPublicReviewService {
         reviewer(reviewer);
         Row row = scoped(reviewer, reviewId);
         if (!open(row)) throw missing();
+        Appeal appeal = appealFor(row, reviewer);
         var copy = checkedCopy(row);
         return new Detail(row.id(), row.submissionId(), row.grantId(), row.digest(), copy.version(),
-                copy.document(), true, true);
+                copy.document(), true, true, appeal == null ? null : appeal.reviewId(),
+                appeal == null ? null : appeal.reason());
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -173,11 +180,20 @@ public class StudioPublicReviewService {
         if (replay("ADMIN", reviewer, input.requestId(), hash)) return result;
         boolean revoke = "REVOKED".equals(input.status());
         if (!(revoke ? "APPROVED" : "PENDING").equals(row.status())) throw conflict();
-        if (!revoke) checkedCopy(row);
-        else current(row);
+        if (!revoke) {
+            appealFor(row, reviewer);
+            checkedCopy(row);
+        } else current(row);
         if (mapper.transition(row, input.status(), note) != 1) throw conflict();
         log(row, "ADMIN", reviewer, input.requestId(), hash, revoke ? "REVOKE" : "DECIDE", input.status(), note);
         return result;
+    }
+
+    private Appeal appealFor(Row row, long reviewer) {
+        Appeal appeal = mapper.predecessor(row, true);
+        if ("PENDING".equals(row.status()) && appeal != null && appeal.reviewerId() == reviewer)
+            throw new ServiceException("申诉须由其他审核员复核", 403);
+        return appeal;
     }
 
     private Row scoped(long reviewer, long review) {
@@ -207,15 +223,16 @@ public class StudioPublicReviewService {
     private State state(long owner, UUID submission, boolean lock) {
         Source copy = source(owner, submission.toString(), lock);
         Row row = mapper.latest(owner, submission.toString(), lock);
-        if (row == null) return new State(0, copy.submissionId(), copy.digest(), 0, "NONE", "", null);
+        if (row == null) return new State(0, copy.submissionId(), copy.digest(), 0, "NONE", "", null, null);
         boolean outdated = open(row) && (!row.authorized() || !copy.digest().equals(row.digest())
                 || !Objects.equals(publisher.activeGrantId(owner), row.grantId()));
         return view(row, outdated ? "INVALIDATED" : row.status());
     }
 
-    private static State view(Row row, String status) {
+    private State view(Row row, String status) {
+        Appeal appeal = mapper.predecessor(row, true);
         return new State(row.id(), row.submissionId(), row.digest(), row.grantId(), status, row.reason(),
-                row.appliedAt().toEpochMilli());
+                row.appliedAt().toEpochMilli(), appeal == null ? null : appeal.reviewId());
     }
 
     private Source source(long owner, String id, boolean lock) {

@@ -61,7 +61,7 @@ class StudioDirectoryMySqlIT {
     private StudioCmsProjectionMapper cms;
     private CmsActivityMapper activities;
     private StudioDirectoryMapper works;
-    private static final long ADMIN = 901;
+    private static final long ADMIN = 901, SECOND_REVIEWER = 902;
     private long sequence = 41000;
 
     @BeforeAll void schema() throws Exception {
@@ -128,6 +128,7 @@ class StudioDirectoryMySqlIT {
         db.execute("create table consent_record(id bigint primary key, member_id bigint, doc_type varchar(32),"
                 + " doc_version varchar(32), scene varchar(32), event_type varchar(16))");
         db.update("insert into sys_user values(?,'0','0',?)", ADMIN, "13" + "0".repeat(8) + "1");
+        db.update("insert into sys_user values(?,'0','0',?)", SECOND_REVIEWER, "13" + "0".repeat(8) + "2");
         for (long member = 101; member <= 106; member++) {
             db.update("insert into ums_member values(?,1,0,?)", member, "13" + "0".repeat(6) + member);
             db.update("insert into ums_member_identity values(?,?,'topic_publish',CURRENT_TIMESTAMP,null,?)",
@@ -209,8 +210,15 @@ class StudioDirectoryMySqlIT {
     private long review(Draft draft, long grant, long previous) {
         var pending = write(() -> publicReviews.apply(draft.owner(), new StudioPublicReviewService.Apply(
                 draft.id(), draft.digest(), grant, previous, true, true, UUID.randomUUID())));
-        write(() -> publicReviews.decide(ADMIN, new StudioPublicReviewService.Decision(
-                pending.reviewId(), draft.digest(), grant, "APPROVED", "公开原稿已复核", UUID.randomUUID())));
+        var decision = new StudioPublicReviewService.Decision(
+                pending.reviewId(), draft.digest(), grant, "APPROVED", "公开原稿已复核", UUID.randomUUID());
+        if (pending.appealOf() != null) {
+            assertEquals(previous, pending.appealOf());
+            denied(403, () -> write(() -> publicReviews.decide(ADMIN, decision)));
+            write(() -> publicReviews.decide(SECOND_REVIEWER, decision));
+        } else {
+            write(() -> publicReviews.decide(ADMIN, decision));
+        }
         return pending.reviewId();
     }
 

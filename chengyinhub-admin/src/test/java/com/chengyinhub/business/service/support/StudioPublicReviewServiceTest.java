@@ -97,6 +97,7 @@ class StudioPublicReviewServiceTest {
                     reason varchar(200), created_at timestamp(3), unique(actor_type,actor_id,request_id))
                 """);
         String prefix = "13" + "0".repeat(8);
+        sql.update("insert into sys_user values(84,'0','0',?)", prefix+"4");
         sql.update("insert into ums_member values(11,1,0,?),(12,1,0,?),(13,1,0,?)", prefix+"1", prefix+"2", prefix+"3");
         sql.update("insert into sys_user values(81,'0','0',?),(82,'0','0',?),(83,'0','0','')", prefix+"3", "+86"+prefix+"1");
         sql.update("insert into ums_member_identity values(101,11,'topic_publish',CURRENT_TIMESTAMP,null,?)", "a".repeat(64));
@@ -176,11 +177,48 @@ class StudioPublicReviewServiceTest {
                 + " and status='APPROVED' and listed_at is null", Long.class));
         long newer = write(() -> service.apply(OWNER, apply(id))).reviewId();
         assertTrue(newer > id);
-        write(() -> service.decide(REVIEWER, approve(newer)));
+        assertEquals(id, service.status(OWNER, submission).appealOf());
+        assertTrue(service.queue(REVIEWER, null, "PENDING").items().isEmpty());
+        denied(403, () -> write(() -> service.detail(REVIEWER, newer)));
+        denied(403, () -> write(() -> service.decide(REVIEWER, approve(newer))));
+        assertEquals(newer, service.queue(84L, null, "PENDING").items().getFirst().reviewId());
+        var appeal = write(() -> service.detail(84L, newer));
+        assertEquals(id, appeal.appealOf());
+        assertEquals(revoke.reason(), appeal.priorReason());
+        assertEquals("APPEAL", service.audit(84L, newer).getFirst().operation());
+        write(() -> service.decide(84L, approve(newer)));
         assertEquals(newer, service.approvedId(OWNER, submission, digest, grant));
         var cancel = new Withdraw(submission, newer, "APPROVED", UUID.randomUUID());
         assertEquals("REVOKED", write(() -> service.withdraw(OWNER, cancel)).status());
         assertNull(service.approvedId(OWNER, submission, digest, grant));
+        var voluntary = write(() -> service.apply(OWNER, apply(newer)));
+        assertNull(voluntary.appealOf());
+        assertNull(write(() -> service.detail(84L, voluntary.reviewId())).priorReason());
+    }
+
+    @Test void withdrawingAPendingAppealCannotRestoreTheOriginalReviewersAuthority() {
+        long id = write(() -> service.apply(OWNER, apply(0))).reviewId();
+        var negative = new Decision(id, digest, grant, "REJECTED", "需核对授权范围", UUID.randomUUID());
+        write(() -> service.decide(REVIEWER, negative));
+        var retry = apply(id);
+        var first = write(() -> service.apply(OWNER, retry));
+        assertEquals(first, write(() -> service.apply(OWNER, retry)));
+        assertEquals(id, first.appealOf());
+        var cancel = new Withdraw(submission, first.reviewId(), "PENDING", UUID.randomUUID());
+        assertEquals(id, write(() -> service.withdraw(OWNER, cancel)).appealOf());
+        var second = write(() -> service.apply(OWNER, apply(first.reviewId())));
+        assertTrue(second.reviewId() > first.reviewId());
+        assertEquals(id, second.appealOf());
+        assertTrue(service.queue(REVIEWER, null, "PENDING").items().isEmpty());
+        denied(403, () -> write(() -> service.decide(REVIEWER, approve(second.reviewId()))));
+        var other = write(() -> service.detail(84L, second.reviewId()));
+        assertEquals(negative.reason(), other.priorReason());
+        var refusal = new Decision(second.reviewId(), digest, grant, "REJECTED", "复核不予通过", UUID.randomUUID());
+        write(() -> service.decide(84L, refusal));
+        var next = write(() -> service.apply(OWNER, apply(second.reviewId())));
+        assertEquals(second.reviewId(), next.appealOf());
+        denied(403, () -> write(() -> service.detail(84L, next.reviewId())));
+        assertEquals(refusal.reason(), write(() -> service.detail(REVIEWER, next.reviewId())).priorReason());
     }
 
     @Test void pendingRehearsalTamperedDocumentAndRenewedGrantCannotInheritApproval() {

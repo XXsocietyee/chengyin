@@ -41,6 +41,11 @@
           <p>发布资格编号　{{ task.grantId }}</p>
           <p>材料使用授权　{{ task.materialsAuthorized ? '已授权' : '未授权' }}</p>
           <p>隐私授权　{{ task.privacyAuthorized ? '已授权' : '未授权' }}</p>
+          <template v-if="task.appealOf != null">
+            <h4>申诉复核 · 原审核单 {{ task.appealOf }}</h4>
+            <p>原处理理由　{{ task.priorReason }}</p>
+            <p>申诉由原处理人以外的审核员复核。通过后仍需作者手动重新上架，原举报记录保留。</p>
+          </template>
         </template>
         <template v-if="task.text">
           <h4>送审原稿</h4>
@@ -110,7 +115,7 @@ const labels = {
   version: '版本', actorType: '操作人类型', operation: '操作', resultStatus: '处理结果',
   reason: '理由', createdAt: '操作时间', status: '状态', label: '名称', next: '下一步'
 }
-const terms = { ADMIN: '审核员', MEMBER: '作者', APPLY: '申请', DECIDE: '审核', REVOKE: '撤销',
+const terms = { ADMIN: '审核员', MEMBER: '作者', APPLY: '申请', APPEAL: '申诉', DECIDE: '审核', REVOKE: '撤销',
   WITHDRAW: '撤回', ACTIVE: '已生效', PENDING: '待审', APPROVED: '已通过', REJECTED: '已退回', REVOKED: '已撤销', WITHDRAWN: '已撤回' }
 function check(ok) { if (!ok) throw new Error('审核数据无效') }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -178,6 +183,12 @@ function manuscript(raw) {
   if (Object.prototype.hasOwnProperty.call(doc, 'scenes')) check(Array.isArray(doc.scenes) && doc.scenes.length)
   return describe(doc)
 }
+function appealOf(d) {
+  if (d.appealOf == null && d.priorReason == null) return null
+  check(validId(d.appealOf) && smaller(d.appealOf, d.reviewId))
+  check(typeof d.priorReason === 'string' && d.priorReason.trim() && validNote(d.priorReason, false))
+  return { appealOf: d.appealOf, priorReason: d.priorReason }
+}
 function taskOf(api, row, d, events) {
   const t = { row }
   if (api === report) {
@@ -185,6 +196,7 @@ function taskOf(api, row, d, events) {
     // The queue pins the original review. Never resolve the work's latest version by title or workId.
     check(d && d.reviewId === row.reviewId && d.version === row.version && uuid(d.submissionId))
     check(validId(d.grantId) && digest(d.digest) && d.materialsAuthorized === true && d.privacyAuthorized === true)
+    appealOf(d)
     check(typeof d.document === 'string')
     const doc = JSON.parse(d.document)
     const story = doc && doc.story
@@ -198,7 +210,10 @@ function taskOf(api, row, d, events) {
   if (api.audit) {
     check(Array.isArray(events) && (api !== author || events.length))
     check(events.every(e => e && typeof e === 'object' && !Array.isArray(e) && Object.keys(e).length))
-    t.events = events.length ? describe(events) : ''
+    // Never render account identifiers or arbitrary fields from a review audit payload.
+    const history = events.map(({ actorType, operation, resultStatus, reason, createdAt }) =>
+      ({ actorType, operation, resultStatus, reason, createdAt }))
+    t.events = history.length ? describe(history) : ''
   }
   if (api !== author) {
     check(d && d.submissionId === row.submissionId && d.version === row.version && digest(d.digest))
@@ -206,6 +221,14 @@ function taskOf(api, row, d, events) {
     else {
       check(d.reviewId === row.reviewId && d.digest === row.digest && validId(d.grantId))
       check(typeof d.materialsAuthorized === 'boolean' && typeof d.privacyAuthorized === 'boolean')
+      const appeal = appealOf(d)
+      check(!events.slice(1).some(e => e.operation === 'APPEAL'))
+      if (appeal) {
+        const initial = events[0]
+        check(initial && initial.operation === 'APPEAL' && initial.actorType === 'MEMBER' && initial.resultStatus === 'PENDING')
+        check(initial.reason === '申诉复核原单 #' + appeal.appealOf)
+        Object.assign(t, appeal)
+      } else check(!events.length || events[0].operation === 'APPLY')
       Object.assign(t, { grantId: d.grantId, materialsAuthorized: d.materialsAuthorized, privacyAuthorized: d.privacyAuthorized })
     }
     t.digest = d.digest

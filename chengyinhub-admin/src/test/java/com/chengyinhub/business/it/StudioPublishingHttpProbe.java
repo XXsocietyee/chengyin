@@ -235,6 +235,7 @@ final class StudioPublishingHttpProbe {
                 "requestId", UUID.randomUUID()));
         assertTrue(pending.equals(get(status, owner)));
         assertEquals("PENDING", pending.path("status").asText());
+        assertFalse(pending.hasNonNull("appealOf"));
         long review = pending.path("reviewId").asLong();
         assertTrue(review > 0);
         String admin = REVIEW + "public-review/";
@@ -242,6 +243,7 @@ final class StudioPublishingHttpProbe {
         assertTrue(submission.toString().equals(entry.path("submissionId").asText()));
         assertTrue(digest.equals(entry.path("digest").asText()));
         var detail = get(admin + "detail?reviewId=" + review, reviewer);
+        assertFalse(detail.hasNonNull("appealOf") || detail.hasNonNull("priorReason"));
         checkDocument(detail, digest, text);
         assertEquals(review, detail.path("reviewId").asLong());
         assertEquals(grantId, detail.path("grantId").asLong());
@@ -347,10 +349,113 @@ final class StudioPublishingHttpProbe {
         return card;
     }
 
+    /** Reuse only this test's exact withdrawn public version and its existing authorization. */
+    JsonNode appeal(String independent) throws IOException {
+        assertFalse(independent.isBlank() || independent.equals(reviewer));
+        String api = API + "public-review/", admin = REVIEW + "public-review/";
+        var original = get(api + "status" + query(), owner);
+        long previous = pointer.required("reviewId").asLong();
+        String digest = pointer.required("digest").asText();
+        assertEquals("REVOKED", original.path("status").asText());
+        assertEquals(previous, original.path("reviewId").asLong());
+        assertEquals(grantId, original.path("grantId").asLong());
+        assertFalse(original.path("reason").asText().isBlank());
+        assertTrue(digest.equals(original.path("digest").asText()));
+
+        String text;
+        try (var fixture = getClass().getResourceAsStream("/fixtures/studio24/lowtide.json")) {
+            assertNotNull(fixture);
+            text = new String(fixture.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        checkDocument(get(API + "submissions/copy" + query(), owner), digest, text);
+        var apply = Map.of("submissionId", submission, "digest", digest, "grantId", grantId,
+                "expectedReviewId", previous, "materialsAuthorized", true, "privacyAuthorized", true,
+                "requestId", UUID.randomUUID());
+        var pending = post(api + "apply", owner, apply);
+        long appeal = pending.path("reviewId").asLong();
+        assertTrue(appeal > previous);
+        assertEquals("PENDING", pending.path("status").asText());
+        assertEquals(previous, pending.path("appealOf").asLong());
+        assertEquals(grantId, pending.path("grantId").asLong());
+        assertTrue(submission.toString().equals(pending.path("submissionId").asText()));
+        assertTrue(digest.equals(pending.path("digest").asText()));
+        assertTrue(pending.equals(post(api + "apply", owner, apply)));
+        assertTrue(pending.equals(get(api + "status" + query(), owner)));
+        assertNull(cardFor(other));
+
+        var excluded = get(admin + "queue", reviewer);
+        assertTrue(excluded.path("items").isArray() && !excluded.path("hasMore").asBoolean(true));
+        for (var item : excluded.path("items")) assertNotEquals(appeal, item.path("reviewId").asLong());
+        String key = "?reviewId=" + appeal;
+        http.request(HttpMethod.GET, admin + "detail" + key, reviewer, null, null, 403);
+        var ticket = ticket(admin, "reviewId", Long.toString(appeal), independent);
+        assertTrue(submission.toString().equals(ticket.path("submissionId").asText()));
+        assertTrue(digest.equals(ticket.path("digest").asText()));
+        var detail = get(admin + "detail" + key, independent);
+        checkDocument(detail, digest, text);
+        assertEquals(appeal, detail.path("reviewId").asLong());
+        assertEquals(previous, detail.path("appealOf").asLong());
+        assertTrue(original.path("reason").equals(detail.path("priorReason")));
+        assertEquals(grantId, detail.path("grantId").asLong());
+        assertTrue(detail.path("materialsAuthorized").asBoolean() && detail.path("privacyAuthorized").asBoolean());
+        var decision = Map.of("reviewId", appeal, "grantId", grantId, "digest", digest,
+                "status", "APPROVED", "requestId", UUID.randomUUID(), "reason", "独立核对原稿与公开授权后通过测试申诉");
+        http.request(HttpMethod.POST, admin + "decide", reviewer, MediaType.APPLICATION_JSON,
+                JSON.writeValueAsBytes(decision), 403);
+        assertTrue(pending.equals(get(api + "status" + query(), owner)));
+        var trail = get(admin + "audit" + key, independent);
+        assertTrue(trail.isArray() && trail.size() == 1);
+        assertEquals("APPEAL", trail.at("/0/operation").asText());
+        var result = post(admin + "decide", independent, decision);
+        assertEquals("APPROVED", result.path("status").asText());
+        assertEquals(appeal, result.path("reviewId").asLong());
+        var approved = get(api + "status" + query(), owner);
+        assertEquals("APPROVED", approved.path("status").asText());
+        assertEquals(appeal, approved.path("reviewId").asLong());
+        assertEquals(previous, approved.path("appealOf").asLong());
+        var updated = get(admin + "audit" + key, independent);
+        assertEquals(2, updated.size());
+        assertTrue(trail.get(0).equals(updated.get(0)));
+        assertEquals("DECIDE", updated.at("/1/operation").asText());
+        assertEquals("APPROVED", updated.at("/1/resultStatus").asText());
+        return republish(appeal);
+    }
+
+    private JsonNode republish(long appeal) throws IOException {
+        String status = API + "directory/status" + query(), change = API + "directory/change";
+        var hidden = get(status, owner);
+        assertFalse(hidden.path("visible").asBoolean(true));
+        assertTrue(pointer.path("reviewId").equals(hidden.path("reviewId")));
+        assertTrue(pointer.path("revision").equals(hidden.path("revision")));
+        assertNull(cardFor(other));
+        int revision = pointer.path("revision").asInt();
+        var listing = JSON.createObjectNode().put("submissionId", submission.toString())
+                .put("digest", pointer.path("digest").asText()).put("expectedRevision", revision)
+                .put("reviewId", pointer.path("reviewId").asLong()).put("region", "CN").put("rollout", 100)
+                .put("requestId", UUID.randomUUID().toString()).put("reason", "独立复核后重新开放本次测试发行");
+        http.request(HttpMethod.POST, change, owner, MediaType.APPLICATION_JSON, JSON.writeValueAsBytes(listing), 409);
+        assertTrue(hidden.equals(get(status, owner)));
+        listing.put("reviewId", appeal).put("requestId", UUID.randomUUID().toString());
+        var receipt = http.request(HttpMethod.POST, change, owner, MediaType.APPLICATION_JSON,
+                JSON.writeValueAsBytes(listing), 200).path("data");
+        var next = get(status, owner);
+        assertTrue(receipt.equals(next));
+        assertTrue(next.path("visible").asBoolean());
+        assertEquals(appeal, next.path("reviewId").asLong());
+        assertEquals(revision + 1, next.path("revision").asInt());
+        for (String field : List.of("workId", "topicId", "activityId", "digest", "submissionId", "version"))
+            assertTrue(pointer.required(field).equals(next.path(field)), field);
+        var history = get(API + "directory/history" + query(), owner).path("items");
+        assertEquals(2, history.size());
+        assertTrue(next.equals(history.get(0)) && hidden.equals(history.get(1)));
+        pointer = next;
+        return checkVisible();
+    }
+
     void revoke(StudioPublishingHttpProbe prior) throws Exception {
         assertNotNull(pointer);
         assertNotNull(cardFor(other));
-        assertNull(prior.cardFor(other));
+        assertNotNull(prior.cardFor(other));
         JsonNode result = post(REVIEW + "publisher-review/revoke", reviewer, Map.of("grantId", grantId,
                 "requestId", UUID.randomUUID(), "reason", "测试结束，撤销本次免费公开资格"));
         assertEquals("REVOKED", result.path("status").asText());
@@ -358,7 +463,7 @@ final class StudioPublishingHttpProbe {
         assertEquals("REVOKED", revoked.path("status").asText());
         assertEquals(grantId, revoked.path("grantId").asLong());
         checkRevoked("INVALIDATED");
-        prior.checkRevoked("REVOKED");
+        prior.checkRevoked("INVALIDATED");
     }
 
     void checkRevoked(String expectedStatus) throws IOException {
@@ -399,7 +504,11 @@ final class StudioPublishingHttpProbe {
     }
 
     private JsonNode ticket(String admin, String field, String id) throws IOException {
-        JsonNode queue = get(admin + "queue", reviewer);
+        return ticket(admin, field, id, reviewer);
+    }
+
+    private JsonNode ticket(String admin, String field, String id, String operator) throws IOException {
+        JsonNode queue = get(admin + "queue", operator);
         for (var item : queue.path("items")) {
             if (id.equals(item.path(field).asText())) {
                 for (String privateField : List.of("document", "ownerId", "memberId", "phone", "idCard")) {
