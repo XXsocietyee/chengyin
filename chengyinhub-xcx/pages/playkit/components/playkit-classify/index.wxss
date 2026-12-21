@@ -96,7 +96,3 @@
 .k--sky .cf__bins { align-items: flex-start; flex-shrink: 0; }
 .k--sky .cf__bin { flex: 1 1 0; width: 0; min-height: 168rpx; }
 .k--sky .cf__res, .k--sky .cf__stack { flex-shrink: 0; }
-/* 真机 z39 Skyline(Q85a 末日寒冬 st11):整屏下判错句落在 fixed 的「分好了 / N 秒后重试」后面被压住 —— Skyline 整屏台面把主按钮改成 fixed、列进正常流。
-   分类整屏在 Skyline 下让按钮跟在列后面进正常流(判错句在它上面),列不再留一屏高和 200rpx 让位;内嵌档列本来就是 0 内距 / 正常流、按钮是 cf__cta--in,不挂这条。WebView 不变 */
-.k--sky.cf { min-height: 0; padding-bottom: 0; }
-.g-btn.gk-btn.k--sky { position: relative; left: auto; right: auto; bottom: auto; margin: 35rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 60rpx); }

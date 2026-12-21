@@ -1067,5 +1067,47 @@
     "selector": ".dn__res",
     "decl": "margin: 19rpx 15rpx 12rpx",
     "reason": "被同文件后一条 .dn__res { margin: 39rpx 15rpx 12rpx } 盖掉。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".k--sky.cf",
+    "decl": "min-height: 0",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".k--sky.cf",
+    "decl": "padding-bottom: 0",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "position: relative",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "left: auto",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "right: auto",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "bottom: auto",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".g-btn.gk-btn.k--sky",
+    "decl": "margin: 35rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 60rpx)",
+    "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
   }
 ]

@@ -43,7 +43,7 @@
 
   <!-- 原型没有这颗钮:放完最后一张就判。正式版的判定在服务端、一次作答可能有冷却,所以留一颗「分好了」,
        但只在全部分完时才出现 —— 分的过程中卡里和原型一样只有「当前这张 + 分类箱」 -->
-  <view wx:if="{{!passed && placed >= total && total > 0}}" class="g-btn gk-btn {{gkInl ? 'cf__cta--in' : ''}} {{_sky && !gkInl ? 'k--sky' : ''}} {{!(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
+  <view wx:if="{{!passed && placed >= total && total > 0}}" class="g-btn gk-btn {{gkInl ? 'cf__cta--in' : ''}} {{!(cooldownLeft > 0) ? '' : 'g-btn--disabled'}} pe pe--up" bindtap="onSubmit"
         aria-role="button" aria-label="{{cooldownLeft > 0 ? '冷却中 ' + cooldownLeft + ' 秒' : '提交分好的结果'}}" aria-disabled="{{cooldownLeft > 0}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(cooldownLeft > 0) ? 1 : 0}}" hover-class="g-btn--press" hover-stay-time="80">
     {{cooldownLeft > 0 ? cooldownLeft + ' 秒后重试' : '分好了'}}
   </view>

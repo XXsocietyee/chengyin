@@ -42,9 +42,9 @@ test('Skyline 分类框随标签长高(真机 z37 Q77c 末日寒冬 st11 四栏:
   assert.match(kit('classify', 'wxml'), /\{\{_sky\?'k--sky':''\}\}/)
 })
 
-test('Skyline 分类整屏:判错句不再被 fixed 主按钮压住 —— 按钮跟在列后进正常流,列不留一屏高 / 200rpx 让位(真机 z39 Q85a)', () => {
+test('真机 z42 Q91b:分类整屏主按钮不再进正常流(602672f1 退回)—— Skyline 稳态下台面列是绝对定位(st--skyfull 只在入场 2.8s 内),按钮一进流就排到最顶上盖住站名与返回', () => {
   const css = kit('classify', 'wxss').replace(/\/\*[\s\S]*?\*\//g, '')
-  assert.match(css, /\.k--sky\.cf \{ min-height: 0; padding-bottom: 0; \}/)
-  assert.match(css, /\.g-btn\.gk-btn\.k--sky \{ position: relative; left: auto; right: auto; bottom: auto; margin: 35rpx var\(--cy-page-x\) calc\(env\(safe-area-inset-bottom\) \+ 60rpx\); \}/)
-  assert.match(kit('classify', 'wxml'), /class="g-btn gk-btn \{\{gkInl \? 'cf__cta--in' : ''\}\} \{\{_sky && !gkInl \? 'k--sky' : ''\}\} /, '只在整屏档挂(内嵌档按钮本来在流里)')
+  assert.doesNotMatch(css, /\.g-btn\.gk-btn\.k--sky/)
+  assert.doesNotMatch(css, /\.k--sky\.cf \{/)
+  assert.doesNotMatch(kit('classify', 'wxml'), /_sky && !gkInl \? 'k--sky'/)
 })
