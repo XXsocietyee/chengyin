@@ -456,6 +456,134 @@
         "pages/play/components/scene-qr-ticket/index.js:this._redeemPoll = setInterval(poll, 4000)",
         "pages/play/components/scene-qr-ticket/index.js:this._timer = setInterval(() => this.tick(), 1000)"
       ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": "sky-flow 1220:WebView 写法不变;节点已是 <scroll-view class=\"ac__fbody\" scroll-y type=\"list\">(skyline/wxss.html:滚动只能由 scroll-view 实现),Skyline 下由组件滚;头像 .ac__av 移到 scroll-view 外的同一张卡里,包含块仍是 .ac__fcard,WebView 同位置",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac__fbody { flex: 1; min-height: 0; overflow-y: auto; }"
+      ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": "sky-flow 1220:Skyline 不认单独的 overflow-y,同规则前面的 overflow: hidden 生效 → 超出 80% 高时裁掉而不是滚。两个弹窗内容是定长的:确认 = 头像 + 一行名字 + 一行身份 + 两颗钮;线索 = 标题 + 308rpx 图 + 名字 + 一句描述 + 收起,常见屏高的 80% 放得下;极矮屏 + 长描述才会裁,真机再看",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac-cf__panel { padding: 38rpx 35rpx 31rpx; border: 0; borde"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "sky-flow 1220:WebView 写法不变;节点已是 <scroll-view class=\"ac__fbody\" scroll-y type=\"list\">(skyline/wxss.html:滚动只能由 scroll-view 实现),Skyline 下由组件滚;头像 .ac__av 移到 scroll-view 外的同一张卡里,包含块仍是 .ac__fcard,WebView 同位置",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac__fbody { flex: 1; min-height: 0; overflow-y: auto; }"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "sky-flow 1220:与 play-surface 同一变量:WebView 整屏列仍 overflow-y:auto(变量不设,回落);Skyline 整屏台面 st--skyfull 给 --pk-col-overflow: visible,列进 <scroll-view type=\"list\"> 正常流滚动(sky-b-1220-column-scroll-skyline.png);内嵌时本来就是回落值",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac--full { overflow-y: var(--pk-col-overflow, auto); paddin",
+        "pages/playkit/components/playkit-ballshake/index.wxss:overflow-y: var(--pk-col-overflow, auto);",
+        "pages/playkit/components/playkit-countdown/index.wxss:overflow-y: var(--pk-col-overflow, auto);",
+        "pages/playkit/components/playkit-diceroll/index.wxss:.d20 { padding-bottom: calc(env(safe-area-inset-bottom) + va",
+        "pages/playkit/components/playkit-journey-check/index.wxss:.jc { overflow-y: var(--pk-col-overflow, auto); align-items:"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "sky-flow 1220:Skyline 不认单独的 overflow-y,同规则前面的 overflow: hidden 生效 → 超出 80% 高时裁掉而不是滚。两个弹窗内容是定长的:确认 = 头像 + 一行名字 + 一行身份 + 两颗钮;线索 = 标题 + 308rpx 图 + 名字 + 一句描述 + 收起,常见屏高的 80% 放得下;极矮屏 + 长描述才会裁,真机再看",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac-cf__panel { padding: 38rpx 35rpx 31rpx; border: 0; borde"
+      ]
+    },
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "sky-flow 1220:2026-12-20 sky-b DevTools Skyline 实测:外环 + 光晕、外环 + 投影、内阴影对、内描边 + 外投影与 WebView 同画(sky-b-1220-styles-skyline.png / -webview.png 第 1–5 格)。本组同构:判对绿环 + 光晕(coinflip / diceroll / journey-check / diyname,另有 batch 2 的 k--sky 单层兜底)、两道外扩环(hidden 白环 / 判对环 + 1921rpx 透明或压暗外扩)、内描边 + 外投影(accusation 结局钮、dailysign 拉丝面 / 槽 / 螺丝 / 票纸);真机再看",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac__end-btn { display: flex; align-items: center; justify-c",
+        "pages/playkit/components/playkit-coinflip/index.wxss:box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba",
+        "pages/playkit/components/playkit-dailysign/index.wxss:box-shadow: 0 27rpx 54rpx -12rpx rgba(0, 0, 0, .4), 0 2rpx 4",
+        "pages/playkit/components/playkit-dailysign/index.wxss:box-shadow: 0 2rpx 0 rgba(255, 255, 255, .45), inset 0 0 0 2",
+        "pages/playkit/components/playkit-dailysign/index.wxss:box-shadow: 0 35rpx 58rpx -19rpx rgba(0, 0, 0, .5),",
+        "pages/playkit/components/playkit-dailysign/index.wxss:box-shadow: inset 0 6rpx 10rpx rgba(0, 0, 0, .9),",
+        "pages/playkit/components/playkit-diceroll/index.wxss:box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba",
+        "pages/playkit/components/playkit-diyname/index.wxss:.dn--card.dn--flash { box-shadow: 0 0 0 6rpx rgba(52, 199, 8",
+        "pages/playkit/components/playkit-hidden/index.wxss:.hd__ring--ok { box-shadow: 0 0 0 6rpx var(--gk-mark-ok), 0 ",
+        "pages/playkit/components/playkit-hidden/index.wxss:box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .9), 0 0 0 1921rp",
+        "pages/playkit/components/playkit-journey-check/index.wxss:box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx rgba"
+      ]
+    },
+    {
+      "what": "em 单位",
+      "evidence": "sky-flow 1220:字号继承自宿主 / 多类名共用,本规则没有自己的字号可写成同值 calc(batch 1 逐条核过,见 flow.md「Batches」);2026-12-20 sky-a 实测 DevTools Skyline gap:.27em 与等值 rpx 逐像素同宽(kits-probe-skyline-3.png 第 2 组),sky-b / sky-c 也测到 em 生效。letter-spacing ±.005–.04em 即使回落 0 也只差字号的 0.5–4%;diceroll .dz__sub max-width 22em 回落时文字区变宽、仍折行;真机再看",
+      "at": [
+        "pages/playkit/components/playkit-accusation/index.wxss:.ac-cf__btn { align-self: stretch; display: flex; align-item",
+        "pages/playkit/components/playkit-branch/index.wxss:.br__q { font-weight: 700; line-height: 1.4; letter-spacing:",
+        "pages/playkit/components/playkit-diceroll/index.wxss:.dz__k, .dzi__k { align-self: stretch; margin-bottom: 27rpx;",
+        "pages/playkit/components/playkit-diceroll/index.wxss:.dz__sub, .dzi__sub { max-width: 22em; line-height: 1.55; co",
+        "pages/playkit/components/playkit-hangman/index.wxss:.hm__q { font-family: inherit; font-weight: 700; letter-spac"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "sky-flow 1220:2026-12-20 sky-d 探针第 12–14 格:border / background 写 currentColor(含继承父 color)Skyline 与 WebView 同画(docs/delivery/skyline-evidence/sky-proto-1220-probe-*)。本组颜色都写明了(没有「省略边框色画黑」的情况):ballshake 方向三角 border-* 24rpx solid currentColor、barter 图标 ::before 底色(sky-c 遮罩配方)与字形圈 3rpx solid、branch 2rpx solid;diceroll 那条是 outline 宽 0 的回落色,不画;真机再看",
+      "at": [
+        "pages/playkit/components/playkit-ballshake/index.wxss:.bl__tri--d { border-top: 24rpx solid currentColor; }",
+        "pages/playkit/components/playkit-ballshake/index.wxss:.bl__tri--l { border-right: 24rpx solid currentColor; }",
+        "pages/playkit/components/playkit-ballshake/index.wxss:.bl__tri--r { border-left: 24rpx solid currentColor; }",
+        "pages/playkit/components/playkit-ballshake/index.wxss:.bl__tri--u { border-bottom: 24rpx solid currentColor; }",
+        "pages/playkit/components/playkit-barter/index.wxss:background-color: currentColor;",
+        "pages/playkit/components/playkit-barter/index.wxss:border: 3rpx solid currentColor;",
+        "pages/playkit/components/playkit-branch/index.wxss:border: 2rpx solid currentColor;",
+        "pages/playkit/components/playkit-diceroll/index.wxss:outline: 0 solid var(--gk-hi, var(--lk-a, currentColor));"
+      ]
+    },
+    {
+      "what": "animation-fill-mode none/backwards",
+      "evidence": "sky-flow 1220:skyline/wxss.html:none / backwards「表现均为 forwards」。这六处结果块都没有 animation-delay,pk-in 末帧(play-surface.wxss @keyframes pk-in to:transform none; opacity 1; filter none)= 元素静态值(这些节点静态 opacity 1、无 transform / filter),且组件从不给结果块挂淡出类(js / wxml 无 is-fade / fbFade:true,真机 1219 起判错不淡),故 forwards 与 backwards 结束后画面相同;入场动画照常",
+      "at": [
+        "pages/playkit/components/playkit-ballshake/index.wxss:.bl__res.pk-in { animation-duration: .4s; animation-timing-f",
+        "pages/playkit/components/playkit-barter/index.wxss:.bt .gres { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animatio",
+        "pages/playkit/components/playkit-countdown/index.wxss:.oc__res.pk-in { animation-duration: .4s; animation-timing-f",
+        "pages/playkit/components/playkit-diceroll/index.wxss:.gk-res.pk-in { animation-duration: .4s; animation-timing-fu",
+        "pages/playkit/components/playkit-hangman/index.wxss:.hm__res.pk-in { animation-duration: .4s; animation-timing-f",
+        "pages/playkit/components/playkit-journey-check/index.wxss:.gk-res.pk-in { animation-duration: .4s; animation-timing-fu"
+      ]
+    },
+    {
+      "what": "display:inline",
+      "evidence": "sky-flow 1220:Skyline 不认 inline(目标会退成上一条 .bt__goal 的 display:flex 块,一行一个);同文件末尾 .k--sky .bt__goals { display: flex; align-items: center; gap: 0 } 让目标排成可折行的一行(k--sky 只在 Skyline 挂),WebView 仍是行内一句",
+      "at": [
+        "pages/playkit/components/playkit-barter/index.wxss:.bt__goals .bt__goal { display: inline; padding: 0; border-r"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "sky-flow 1220:WebView 三层不变;Skyline 由同文件 .k--sky .cf__disc { background: #b4bac3 } 改成单层(batch 2,k--sky 只在 renderer === skyline 时挂)",
+      "at": [
+        "pages/playkit/components/playkit-coinflip/index.wxss:background:"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "sky-flow 1220:sky-d 1220 实测:多层背景 Skyline 只画最后一层 → 拉丝面只剩「两侧收暗」那层,少了拉丝纹和上亮下暗(降级,不坏版式;单层覆盖为体积撤掉,见 flow.md)。拉丝层的 rpx 色标已改成图块内 %",
+      "at": [
+        "pages/playkit/components/playkit-dailysign/index.wxss:background: linear-gradient(0deg, rgba(255,255,255,.07) 33.3"
+      ]
+    },
+    {
+      "what": "display:contents",
+      "evidence": "sky-flow 1220:Skyline 不认 contents 时 .lp__row 留 letter-pool.wxss 的 display:flex(width 100%、居中、gap 15rpx),字母键按 poolRows 分行居中,不再整组折行;键与点按不变。未在 DevTools 实测,真机再看",
+      "at": [
+        "pages/playkit/components/playkit-hangman/index.wxss:.hm .lp__row { display: contents; }"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "sky-flow 1220:WebView 不变(页面 kit-aim 压矮中段、在块里滚);Skyline 块里不能滚,同文件末尾 .k--sky .jc__fit.kit-fit-body { max-height: none } 不压矮,交给故事流 scroll-view 滚(k--sky 只在 renderer === skyline 时挂)",
+      "at": [
+        "pages/playkit/components/playkit-journey-check/index.wxss:.jc__fit.kit-fit-body { max-height: var(--kit-fit-max, none)"
+      ]
     }
   ]
 }

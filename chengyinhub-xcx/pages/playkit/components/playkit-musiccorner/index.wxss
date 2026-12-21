@@ -194,6 +194,6 @@
 
 /* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):content:none 不生效、mask-composite 不抠 → 发丝边整块铺成彩虹;斜纹条只在外观给了 --gki-strip-d 时画 */
 .k--sky.mc--look::after { display: none; }
-.k--sky.mc--look::before { display: var(--gki-strip-d, none); }
+.k--sky.mc--look::before { display: var(--gki-strip-d, none); background: linear-gradient(-45deg, var(--gk-hi) 24.074%, transparent 0 50%, var(--gk-hi) 0 74.074%, transparent 0) 0 0 / 38.184rpx 38.184rpx; }
 .k--sky.gk-look--cyber .mc__k { display: flex; align-items: center; } /* Skyline 无 inline 布局:inline-flex 方点会单独占一行(DevTools 实测)→ 眉标改 flex 行 */
 .k--sky.gk-look--cyber .mc__k::before { display: block; flex: none; }

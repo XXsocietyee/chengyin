@@ -50,12 +50,12 @@
               hover-class="ac__fcard--press" hover-stay-time="80">
           <image wx:if="{{item.avatar}}" class="ac__cov" src="{{item.avatar}}" mode="aspectFill" aria-hidden="true" />
           <view wx:else class="ac__cov ac__cov--none" aria-hidden="true">{{item.initial}}</view>
-          <view class="ac__fbody">
-            <view class="ac__av" aria-hidden="true">{{item.initial}}</view>
+          <view class="ac__av" aria-hidden="true">{{item.initial}}</view>
+          <scroll-view class="ac__fbody" scroll-y type="list">
             <view class="ac__name">{{item.name}}</view>
             <view class="ac__role" wx:if="{{item.identity}}">{{item.identity}}</view>
             <view class="ac__testi" wx:for="{{item.testimony}}" wx:for-item="t" wx:key="key">「{{t.text}}」</view>
-          </view>
+          </scroll-view>
         </view>
         <!-- 原型 .mg-ac__ctl:圆点 + 右边「下一位」箭头,压在卡组底部。原型的「上一位」靠左右滑;正式版不接滑动(业主 2026-12-07:按钮,不要滑动),所以左边留一枚「上一位」 -->
         <view class="ac__ctl" wx:if="{{susCount > 1}}">

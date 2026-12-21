@@ -48,7 +48,7 @@
 }
 .ds__sheen {
   position: absolute; left: 0; right: 0; top: 0; bottom: 0;
-  background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2rpx, rgba(0,0,0,.05) 2rpx 4rpx, rgba(255,255,255,0) 4rpx 6rpx), /* ds-ok 原型拉丝 */
+  background: linear-gradient(0deg, rgba(255,255,255,.07) 33.333%, rgba(0,0,0,.05) 0 66.667%, rgba(255,255,255,0) 0) 0 100% / 100% 6rpx, /* ds-ok 原型拉丝 */
               linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.24)), /* ds-ok 上亮下暗 */
               linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.2)); /* ds-ok 两侧收暗 */
 }
@@ -65,8 +65,8 @@
 /* 撕完槽里留的一截锯齿纸头:沿用票面渐变,不另加图片 */
 .ds__stub {
   position: absolute; left: 38rpx; right: 38rpx; top: 54rpx; height: 13rpx; /* ds-ok 原型 left/right 20px top 28px 高 7px */
-  background: linear-gradient(-45deg, transparent 8rpx, #FFFFFF 0) 0 100% / 15rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
-              linear-gradient(45deg, transparent 8rpx, #FFFFFF 0) 8rpx 100% / 15rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
+  background: linear-gradient(-45deg, transparent 41.902%, #FFFFFF 0) 0 100% / 15rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
+              linear-gradient(45deg, transparent 41.902%, #FFFFFF 0) 8rpx 100% / 15rpx 12rpx repeat-x, /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
               linear-gradient(#FFFFFF, #FFFFFF) 0 0 / 100% 4rpx no-repeat; /* ds-ok 撕口锯齿回落热敏纸 #FFFFFF */
 }
 /* 四颗埋头螺丝 */
@@ -113,15 +113,15 @@
 .ds__slip::after {
   content: '';
   position: absolute; left: 0; right: 0; bottom: -15rpx; height: 17rpx; /* ds-ok 原型底边 -8px / 9px */
-  background: linear-gradient(-45deg, transparent 12rpx, #FFFFFF 0) 0 0 / 23rpx 17rpx, /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
-              linear-gradient(45deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx; /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
+  background: linear-gradient(-45deg, transparent 42.426%, #FFFFFF 0) 0 0 / 23rpx 17rpx, /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
+              linear-gradient(45deg, transparent 42.426%, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx; /* ds-ok 底边锯齿回落热敏纸 #FFFFFF */
 }
 /* 撕下来之后顶边也是锯齿(撕口) */
 .ds__paper.is-torn .ds__slip::before {
   content: '';
   position: absolute; left: 0; right: 0; top: -15rpx; height: 17rpx; /* ds-ok 原型撕口 -8px / 9px */
-  background: linear-gradient(135deg, transparent 12rpx, #FFFFFF 0) 0 0 / 23rpx 17rpx, /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
-              linear-gradient(225deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx; /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
+  background: linear-gradient(135deg, transparent 42.426%, #FFFFFF 0) 0 0 / 23rpx 17rpx, /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
+              linear-gradient(225deg, transparent 42.426%, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx; /* ds-ok 顶边撕口回落热敏纸 #FFFFFF */
 }
 .ds__row { display: flex; justify-content: space-between; align-items: baseline; }
 .ds__t { font-size: var(--cy-type-body); font-weight: 600; }
