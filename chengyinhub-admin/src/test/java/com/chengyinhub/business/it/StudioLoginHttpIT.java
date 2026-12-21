@@ -119,15 +119,12 @@ class StudioLoginHttpIT {
         registerAndWithdrawOwnPublisherApplication(publisher, owner, other, grant);
         request(HttpMethod.GET, directory + "list?region=CN", null, null, null, 401);
         request(HttpMethod.GET, directory + "list?region=invalid", owner, null, null, 400);
-        for (var sample : List.of("studio-lowtide", "studio-wintergarden")) {
-            try (var stream = getClass().getResourceAsStream("/fixtures/" + sample + ".json")) {
-                assertNotNull(stream);
-                var inspected = request(HttpMethod.POST, PREVIEW, owner, DOCUMENT, stream.readAllBytes(), 200).path("data");
-                assertTrue(inspected.path("playable").asBoolean(), sample);
-                assertEquals(4, inspected.path("paths").size());
-                assertEquals(24, inspected.path("complexity").path("scenes").asInt());
-                assertEquals(20, inspected.path("paths").get(0).path("scenes").size());
-            }
+        for (var sample : StudioStoryPlayProbe.manuscripts()) {
+            var inspected = request(HttpMethod.POST, PREVIEW, owner, DOCUMENT, sample.getContentAsByteArray(), 200).path("data");
+            assertTrue(inspected.path("playable").asBoolean(), sample.getFilename());
+            assertEquals(4, inspected.path("paths").size());
+            assertEquals(24, inspected.path("complexity").path("scenes").asInt());
+            for (var route : inspected.path("paths")) assertEquals(20, route.path("scenes").size());
         }
         UUID mine = openEmpty(owner);
         UUID theirs = openEmpty(other);
@@ -205,7 +202,7 @@ class StudioLoginHttpIT {
         assertFalse(original.has("reviewerId") || original.has("ownerId"));
         request(HttpMethod.GET, "/api/studio/trial/status?submissionId=" + submission, owner, null, null, 403);
         byte[] revision;
-        try (var stream = getClass().getResourceAsStream("/fixtures/studio-wintergarden.json")) {
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio24/wintergarden.json")) {
             assertNotNull(stream);
             revision = stream.readAllBytes();
         }
@@ -231,7 +228,7 @@ class StudioLoginHttpIT {
 
         // A different manuscript and project: compare only the server's retained copies.
         byte[] otherStory;
-        try (var stream = getClass().getResourceAsStream("/fixtures/studio-lowtide.json")) {
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio24/lowtide.json")) {
             assertNotNull(stream);
             otherStory = stream.readAllBytes();
         }
@@ -457,7 +454,7 @@ class StudioLoginHttpIT {
 
         // Short rehearsal using two original scenes from the same import users receive.
         JsonNode source;
-        try (var stream = getClass().getResourceAsStream("/fixtures/studio-lowtide.json")) {
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio24/lowtide.json")) {
             assertNotNull(stream);
             source = JSON.readTree(stream);
         }
