@@ -562,11 +562,11 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view class="life-arc__row" wx:for="{{previewEnding.archive.identity}}" wx:key="label"><text class="life-arc__l">{{item.label}}</text><text class="life-arc__v">{{item.value}}</text></view>
       </view>
     </view>
-    <view class="life-arc__photos" wx:if="{{previewEnding.archive.photos.length}}">
-      <view class="life-arc__photo" wx:for="{{previewEnding.archive.photos}}" wx:key="url">
+    <scroll-view class="life-arc__photos life-arc__photos--sky" wx:if="{{sky && previewEnding.archive.photos.length}}" scroll-x type="list" enhanced show-scrollbar="{{false}}"><view class="life-arc__photo" wx:for="{{previewEnding.archive.photos}}" wx:key="url">
         <image class="life-arc__img" src="{{img.fit(item.url, imgCtx, 'half', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
-        <text class="life-arc__cap">{{item.title}}</text>
-      </view>
+        <text class="life-arc__cap">{{item.title}}</text></view></scroll-view><view class="life-arc__photos" wx:elif="{{previewEnding.archive.photos.length}}"><view class="life-arc__photo" wx:for="{{previewEnding.archive.photos}}" wx:key="url">
+        <image class="life-arc__img" src="{{img.fit(item.url, imgCtx, 'half', true)}}" data-raw="{{item.url}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" lazy-load="true" />
+        <text class="life-arc__cap">{{item.title}}</text></view>
     </view>
     <view class="life-arc__note" wx:for="{{previewEnding.archive.notes}}" wx:key="text">
       <text class="life-arc__quote">“{{item.text}}”</text>
@@ -1635,7 +1635,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
   <view class="finsheet__dock {{allDone && !isPreview && !isMock && topicId ? 'finsheet__dock--two' : ''}}"></view>
   <view class="finsheet__settle" wx:if="{{allDone && !isPreview && !isMock && topicId}}" bindtap="openSettlement" aria-role="button" aria-label="查看成绩" hover-class="cy-pressed" hover-stay-time="80">查看成绩</view>
   <view class="finsheet__cta" bindtap="closeFinish" aria-role="button" aria-label="继续" hover-class="cy-pressed" hover-stay-time="80">继续</view>
-</scroll-view>
+</scroll-view><view class="finsheet__band" wx:if="{{sky && showFinish && routeCard.on && !newLifeOS.show}}" hidden="{{finale.show}}" style="height:{{chrome.contentTop}}px"></view>
 
 <!-- v13 通关勋章页(业主 2026-10-22):整个主题走完时盖在完成面板上面;「查看记录」露出下面的完成面板 -->
 <cy-medal-screen show="{{showFinish && medalScreen.show}}" items="{{medalScreen.items}}" title="{{medalScreen.title}}" sub="{{medalScreen.sub}}"
