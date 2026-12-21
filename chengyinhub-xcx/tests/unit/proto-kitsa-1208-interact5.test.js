@@ -27,7 +27,12 @@ test('猜数字:滑轨没有「已滑过」的填色,圆钮光圈读 --gk-hi;交
   assert.match(css, /\.est__thumb::before, \.est__thumb::after \{[^}]*background: var\(--gk-hi\);/);
   assert.match(css, /\.est__thumb::before \{[^}]*opacity: \.28;/, '原型 0 0 0 5px color-mix(--gk-hi 28%)');
   assert.doesNotMatch(css, /--lk-a-rgb/, '光圈不是外观强调色');
-  assert.match(wxml, /<view class="acts">/);
+  // 真机 z31 Q63:acts 行加了 capture-bind(惯性中被吞的第一下也认),行与钮都还在、都不带 wx:if —— 交过之后「就猜这个」不撤
+  const acts = wxml.match(/<view class="acts"([^>]*)>\s*(<view class="sbtn2 pri[^>]*>)就猜这个<\/view>/);
+  assert.ok(acts, 'acts 行里第一颗就是「就猜这个」');
+  assert.doesNotMatch(acts[1], /wx:if/, 'acts 行不按交没交显隐');
+  assert.doesNotMatch(acts[2], /wx:(?:if|elif)/, '「就猜这个」交过之后不撤');
+  assert.match(acts[2], /bindtap="onSubmit"/);
 });
 
 test('猜图:方图没有底色;按压走独立 scale,点错过的那张也挤得动', () => {
