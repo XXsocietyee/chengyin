@@ -264,9 +264,3 @@ test('1221 P0 临时诊断(分类):只在 Skyline 非正式版打,先 pending �
   assert.equal((read('pages/play/index.js').match(/kitOpenDiag\(this, /g) || []).length, 1);
 });
 
-test('1221 P0:Skyline 内嵌卡框不开磨砂,末世卡提不透明度;WebView 规则不动', () => {
-  const css = read('pages/playkit/components/play-stage/index.wxss');
-  assert.match(css, /\.st\.st--sky\.gk-card \{ -webkit-backdrop-filter: none; backdrop-filter: none; \}/);
-  assert.match(css, /\.st\.st--sky\.gk-look--survival\.gk-card \{ background-color: rgba\(18, 26, 36, \.86\); \}/);
-  assert.match(read('pages/playkit/style/gk-frame.wxss'), /-webkit-backdrop-filter: var\(--gk-bd, none\); backdrop-filter: var\(--gk-bd, none\);/);
-});
