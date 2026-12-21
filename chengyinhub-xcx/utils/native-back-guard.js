@@ -81,12 +81,20 @@ function unregister(vm) {
   setGuard(vm, false, () => setTimeout(() => { leaving -= 1; sync() }, LEAVE_SETTLE_MS))
 }
 
+// 真机 z36 Q76:玩法里横拖(猜数字滑条)从屏幕左缘起手,安卓把它认成返回手势 → 守卫收到「返回」、玩法被关。
+// 拖动中(及松手后一小段)落下的返回只当手势:不交给宿主,守卫照常挂回(page-container 官方:返回时离开的是容器,不是页面)
+const DRAG_SETTLE_MS = 600
+let dragging = false, dragUntil = 0
+function holdBackWhileDragging(on) { dragging = !!on; if (!on) dragUntil = Date.now() + DRAG_SETTLE_MS }
+
 function onLeave(vm, via) {
   diag(via || 'afterleave')
   if (!vm._nbgWanted) return          // ② 程序收起
   vm._nbgWanted = false
+  const fromDrag = dragging || Date.now() < dragUntil
   setTimeout(() => {
     if (stack.indexOf(vm) < 0 || vm._nbgDead) return
+    if (fromDrag) { diag('drag'); setGuard(vm, false, () => setTimeout(() => { if (stack.indexOf(vm) >= 0) sync() }, 0)); return }
     // ③ 离页 / 选图:不是返回键。守卫记成已撤,页面回来时 show 再挂
     if (vm._nbgPageHidden || pageDepth() > vm._nbgDepth) { setGuard(vm, false); return }
     setGuard(vm, false, () => {
@@ -168,7 +176,8 @@ function _reset() {
   stack.splice(0)
   leaving = 0
   suspended = false
+  dragging = false; dragUntil = 0
   if (suspendTimer) { clearTimeout(suspendTimer); suspendTimer = null }
 }
 
-module.exports = { LEAVE_SETTLE_MS, onBackGuardLeave: (vm) => onLeave(vm), onBackGuardBefore: onBeforeLeave, withNativeBackGuard, releaseNativeBackGuards, _stack: stack, _reset }
+module.exports = { LEAVE_SETTLE_MS, onBackGuardLeave: (vm) => onLeave(vm), onBackGuardBefore: onBeforeLeave, withNativeBackGuard, releaseNativeBackGuards, holdBackWhileDragging, _stack: stack, _reset }

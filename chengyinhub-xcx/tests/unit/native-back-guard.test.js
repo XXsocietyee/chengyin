@@ -252,3 +252,39 @@ test('1.06 真机(安卓 vConsole「<page-container>: Only one instance can exis
   await tick(guard.LEAVE_SETTLE_MS + 20)
   assert.equal(a.data._backGuard, true, '上层关掉后下层重新挂上')
 })
+
+// 真机 z36 Q76:猜数字滑条从屏幕左缘起手,安卓认成返回手势 → 玩法被关。拖动中 / 松手后 600ms 内落下的返回只当手势:不交宿主、守卫挂回;过了再按就是真返回
+test('拖动中落下的返回不交宿主、守卫挂回;松手 600ms 后的返回照常交出', async () => {
+  const pages = { list: [{}, {}] }
+  const guard = freshGuard(pages)
+  let backs = 0
+  const def = sheetDef(guard, (vm) => { backs += 1; vm.set({ show: false }) })
+  const vm = mount(def); vm.attach(); vm.set({ show: true })
+  await tick(guard.LEAVE_SETTLE_MS + 20)
+  guard.holdBackWhileDragging(true)
+  vm._onBackGuardLeave()
+  await tick(guard.LEAVE_SETTLE_MS + 40)
+  assert.equal(backs, 0, '拖动里的「返回」不关玩法')
+  assert.equal(vm.data.show, true)
+  assert.equal(vm.data._backGuard, true, '守卫挂回,下一次真返回仍落在它身上')
+  guard.holdBackWhileDragging(false)
+  vm._onBackGuardLeave()
+  await tick(guard.LEAVE_SETTLE_MS + 40)
+  assert.equal(backs, 0, '刚松手那一下仍算手势的尾巴')
+  await tick(620)
+  vm._onBackGuardLeave()
+  await tick(guard.LEAVE_SETTLE_MS + 40)
+  assert.equal(backs, 1, '过了松手缓冲就是真返回')
+  assert.equal(vm.data.show, false)
+})
+
+test('猜数字滑条:按下登记拖动、松手 / 卸载放手;没拖过的卸载不开缓冲窗;故事流入口卡在等开局时摆骨架', () => {
+  const src = read('pages/playkit/components/playkit-estimate/index.js')
+  assert.match(src, /require\('\.\.\/\.\.\/\.\.\/\.\.\/utils\/native-back-guard\.js'\)/)
+  assert.match(src, /onTrackStart\(e\) \{[\s\S]{0,120}this\._drag = true; holdBackWhileDragging\(true\);/)
+  assert.match(src, /_endDrag\(\) \{ if \(this\._drag\) \{ this\._drag = false; holdBackWhileDragging\(false\); \} \}/)
+  assert.match(src, /onTrackEnd\(e\) \{\s*this\._endDrag\(\);/)
+  assert.match(src, /detached\(\) \{ this\._endDrag\(\);/)
+  const page = read('pages/play/index.wxml')
+  assert.match(page, /<cy-skeleton wx:if="\{\{advancedPlay\.inline && advancedPlay\.show && !playKit\.kit && advancedPlay\.node\.nodeId == item\.nodeId\}\}" type="detail" delay="\{\{0\}\}"/)
+})

@@ -13,6 +13,7 @@
 // ★ 判定同样在服务端:客户端只报"我停在哪个数"。
 
 const reducedMotionBehavior = require('../../../../behaviors/reduced-motion.js');
+const { holdBackWhileDragging } = require('../../../../utils/native-back-guard.js');
 const gkInline = require('../../utils/gk-inline.js');
 const gkResult = require('../../utils/gk-result.js');
 
@@ -169,7 +170,7 @@ Component({
     gkWon: '',
     gkFlash: false,
   },
-  lifetimes: { detached() { gkResult.clearTimers(this); clearTimeout(this._sendT); } },
+  lifetimes: { detached() { this._endDrag(); gkResult.clearTimers(this); clearTimeout(this._sendT); } },
   observers: {
     failureSeq: function (value) {
       if (!value || this.data.locked) return;
@@ -268,6 +269,7 @@ Component({
     // 按在轨上 = 跳到那一格;横拖跟手;松手落在最后一格。locked(交过)一律不接
     onTrackStart(e) {
       if (this.data.locked || !this._ticks) return;
+      this._drag = true; holdBackWhileDragging(true);   // 真机 z36 Q76:从左缘起手的拖动别被安卓认成返回把玩法关掉(utils/native-back-guard.js)
       this._lastX = touchX(e);
       if (this._rect) this._slideTo(this._lastX); else this._measure();
     },
@@ -276,7 +278,9 @@ Component({
       this._lastX = touchX(e);
       this._slideTo(this._lastX);
     },
+    _endDrag() { if (this._drag) { this._drag = false; holdBackWhileDragging(false); } },
     onTrackEnd(e) {
+      this._endDrag();
       if (this.data.locked || !this._ticks) return;
       const x = touchX(e);
       if (Number.isFinite(x)) this._lastX = x;
