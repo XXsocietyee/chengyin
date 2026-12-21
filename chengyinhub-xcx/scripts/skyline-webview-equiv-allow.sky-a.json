@@ -1652,5 +1652,17 @@
   "selector": ".xnx",
   "decl": "backdrop-filter: var(--xm-bf, blur(27rpx))",
   "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+ },
+ {
+  "file": "pages/playkit/components/chapter-flip/index.wxss",
+  "selector": ".cf--sky .cf__end",
+  "decl": "background: rgba(var(--lk-bg-rgb, 31,31,33), .74)",
+  "reason": "Skyline 门:cf--sky 只在组件 this.renderer === 'skyline' 时挂在 .cf 根上(同 cfs__back 那条),WebView 不挂、这两条不生效;完成屏在城市外观下加单层压暗(Q97a)"
+ },
+ {
+  "file": "pages/playkit/components/chapter-flip/index.wxss",
+  "selector": ".cf--sky .cf__end--xm",
+  "decl": "background: #001028",
+  "reason": "Skyline 门:cf--sky 只在组件 this.renderer === 'skyline' 时挂在 .cf 根上(同 cfs__back 那条),WebView 不挂、这两条不生效;完成屏在城市外观下加单层压暗(Q97a)"
  }
 ]
