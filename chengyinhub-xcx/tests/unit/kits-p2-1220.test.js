@@ -33,3 +33,11 @@ test('Skyline 文字定宽(真机 z37 夜巡 st7 猜词判错句不折行):居�
     assert.match(kit(k, 'wxml'), /\{\{_sky\?'k--sky':''\}\}/, k + ' 根节点挂 k--sky')
   }
 })
+
+test('Skyline 分类框随标签长高(真机 z37 Q77c 末日寒冬 st11 四栏:框高定死、标签冲出框底、判错句压在上面)', () => {
+  const css = kit('classify', 'wxss').replace(/\/\*[\s\S]*?\*\//g, '')
+  assert.match(css, /\.k--sky \.cf__bins \{ align-items: flex-start; flex-shrink: 0; \}/, '各框按自己内容量高,不靠拉伸')
+  assert.match(css, /\.k--sky \.cf__bin \{ flex: 1 1 0; width: 0; min-height: 168rpx; \}/, '主轴宽先定死再量字;空框留最小高度')
+  assert.match(css, /\.k--sky \.cf__res, \.k--sky \.cf__stack \{ flex-shrink: 0; \}/, '判错块不被压缩、不叠在标签上')
+  assert.match(kit('classify', 'wxml'), /\{\{_sky\?'k--sky':''\}\}/)
+})

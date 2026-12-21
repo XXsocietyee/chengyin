@@ -17,9 +17,9 @@ test('N-1 故事流「继续探索」避开 Home 条:收尾区与底垫都含安
 test('N-6 骰子内嵌块与整屏台面读外观色,不再是暗色外观里的白矩形', () => {
   const w = read('pages/playkit/components/playkit-diceroll/index.wxss')
   const dzi = w.match(/\.dzi \{[^}]+\}/)[0]
-  assert.match(dzi, /background: var\(--pk-embed-bg, radial-gradient/)
   assert.match(dzi, /color: var\(--pk-embed-ink, #2a2540\)/)
-  assert.match(dzi, /border-radius: var\(--pk-qt-radius, 0\)/)
+  // 2026-12-08 kitsB 起内嵌块不再刷底色 / 圆角(台面卡就是那张卡):同文件后一条 .dzi 透明 + 直角,原先被它盖掉的底色 / 圆角已删
+  assert.match(w, /\.dzi \{ position: relative; background: transparent; border-radius: 0; \}/)
   assert.match(w.match(/\.dz \{[^}]+\}/)[0], /background: var\(--pk-embed-bg, radial-gradient/)
   // 2026-11-21 内嵌掷骰按钮并入统一主按钮 .g-btn(原 .dzi__roll 的字色读 --atmo-bg,预览里与底同色看不见)
   assert.doesNotMatch(w, /\.dzi__roll \{/)

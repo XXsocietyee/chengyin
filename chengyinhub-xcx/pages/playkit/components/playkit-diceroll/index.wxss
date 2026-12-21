@@ -29,8 +29,6 @@
   align-items: center;
   text-align: center;
   color: var(--pk-embed-ink, #2a2540);     /* ds-ok 与整屏版同一道具色;主题内读外观墨色 */
-  background: var(--pk-embed-bg, radial-gradient(64% 42% at 50% 42%, #f6eaea 0%, #f3f0ee 58%, #f1f1ef 100%));  /* ds-ok N-6:暗色外观里不再是白矩形 */
-  border-radius: var(--pk-qt-radius, 0);
 }
 .dz, .dzi { color: var(--gk-ink, var(--pk-embed-ink)); }
 /* 2026-12-08 kitsB:内嵌时台面本身已经是原型 .gk--inline 那张卡(gk-frame.wxss .gk-card:内距 / 卡底色 / 圆角 / 虹彩边 / 角标),

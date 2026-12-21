@@ -93,3 +93,9 @@
    标签行给定宽并折行,每张标签不超过行宽、字在标签里折。k--sky 只在 renderer === skyline 时挂,WebView 不变 */
 .k--sky .cf__chips { align-self: stretch; width: 100%; flex-wrap: wrap; }
 .k--sky .cf__chip { display: flex; max-width: 100%; }
+/* 真机 z37 Skyline(末日寒冬 st11 四栏、st1 三栏、夜巡 st4 两栏):分类框高度定死,长标签折行后冲出框底,判错句画在标签上、压住「要个提示」——
+   行内拉伸时先按未折行的高度量了框高,收窄后标签折行变高却不再回量;min-height:0 也让框可被压矮。
+   Skyline 下:各框按自己内容量高(不拉伸),主轴宽先定死(flex 1 1 0 + width 0)再量字,行与判错块不被压缩;空框留最小高度。WebView 不变 */
+.k--sky .cf__bins { align-items: flex-start; flex-shrink: 0; }
+.k--sky .cf__bin { flex: 1 1 0; width: 0; min-height: 168rpx; }
+.k--sky .cf__res, .k--sky .cf__stack { flex-shrink: 0; }

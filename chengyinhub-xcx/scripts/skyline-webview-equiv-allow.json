@@ -836,12 +836,6 @@
     "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
   },
   {
-    "file": "pages/playkit/components/playkit-diyname/index.wxss",
-    "selector": ".dn__res",
-    "decl": "width: calc(100% - 30rpx)",
-    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
-  },
-  {
     "file": "pages/playkit/components/playkit-accusation/index.wxss",
     "selector": ".ac__end--bad .ac__vs",
     "decl": "color: var(--gk-ink, var(--ink))",
@@ -1055,5 +1049,23 @@
     "selector": ".oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter",
     "decl": "transition: none",
     "reason": "原列表「.oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk」去掉已死的 .oc__lnk 一项(见同文件 .oc__lnk 条),另两项选择器与声明原样,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".dzi",
+    "decl": "background: var(--pk-embed-bg, radial-gradient(64% 42% at 50% 42%, #f6eaea 0%, #f3f0ee 58%, #f1f1ef 100%))",
+    "reason": "被同文件后一条 .dzi { background: transparent } 盖掉(2026-12-08 kitsB 起内嵌块不刷底色)。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".dzi",
+    "decl": "border-radius: var(--pk-qt-radius, 0)",
+    "reason": "被同文件后一条 .dzi { border-radius: 0 } 盖掉。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diyname/index.wxss",
+    "selector": ".dn__res",
+    "decl": "margin: 19rpx 15rpx 12rpx",
+    "reason": "被同文件后一条 .dn__res { margin: 39rpx 15rpx 12rpx } 盖掉。同文件同选择器后面还有一条同属性声明(同一上下文、同特异度,后写的恒胜),这条永远被盖掉、删了 WebView 计算值不变;体积抵真机 z37 Q77c 分类框 Skyline 规则(全部包 est 棘轮)"
   }
 ]
