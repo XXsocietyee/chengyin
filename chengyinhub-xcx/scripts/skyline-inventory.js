@@ -48,6 +48,7 @@ const WXML_RULES = [
   { re: /<page-meta\b/g, what: 'page-meta', doc: 'comp', fix: '与全局滚动相关属性不支持' },
   { re: /<navigation-bar\b/g, what: 'navigation-bar', doc: 'comp', fix: 'Skyline 只能自定义导航' },
   { re: /<video\b/g, what: 'video(基本支持)', doc: 'comp', fix: '基本支持;开发者工具不能调,真机验;投屏不支持' },
+  { re: /wx:key="index"/g, what: 'wx:key="index"', doc: 'comp', fix: 'glass-easel 取 item.index(只有 *this 特殊),元素没有 index 字段就全是 "" → 撞 key、真机不重绘(z35 Q74)→ 用元素自带唯一字段,或下标数组 + *this' },
   { re: /<canvas\b/g, what: 'canvas(完全支持)', doc: 'comp', fix: '支持,但开发者工具不能调(DevTools 报「暂未支持 Skyline 下的 canvas 组件调试」)→ 真机验', info: true },
   { re: /<rich-text\b/g, what: 'rich-text', doc: 'comp', fix: '渲染结果可能略不同(样式支持度)', info: true },
 ];

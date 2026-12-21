@@ -802,6 +802,13 @@
         "components/proto-pop/palette.wxss:--lkp-fleck:radial-gradient(2.1rpx",
         "components/proto-pop/palette.wxss:--lkp-fleck:radial-gradient(1.9rpx"
       ]
+    },
+    {
+      "what": "wx:key=\"index\"",
+      "evidence": "行对象自带唯一 index 字段(components/cy/option-sheet/index.js _buildRows:{ label, disabled, index }),glass-easel 按 item.index 取到 0..n-1,不撞 key(取 key 逻辑见 DevTools 自带 glass-easel updateKeys:\"*this\"===键名 ? item : item[键名],null 记为 \"\")",
+      "at": [
+        "components/cy/option-sheet/index.wxml:wx:key=\"index\""
+      ]
     }
   ]
 }
