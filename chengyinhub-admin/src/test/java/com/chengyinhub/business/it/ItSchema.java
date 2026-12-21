@@ -88,7 +88,7 @@ public final class ItSchema {
         return out;
     }
 
-    private static String stripComments(String text) {
+    static String stripComments(String text) {
         StringBuilder out = new StringBuilder();
         for (String line : text.split("\n")) {
             String trimmed = line.trim();

@@ -32,6 +32,11 @@ final class StudioStoryPlayProbe {
                          byte[] body, int expectedCode) throws IOException;
     }
 
+    @FunctionalInterface
+    interface SignedStation {
+        void verify(JsonNode view, boolean captain) throws IOException;
+    }
+
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String CHANNEL = "/api/studio/channel/";
     private static final MediaType DOCUMENT = MediaType.parseMediaType("application/vnd.chein.studio+json");
@@ -39,14 +44,20 @@ final class StudioStoryPlayProbe {
     private final long team;
     private final String captain;
     private final String partner;
+    private final SignedStation signed;
     private final Set<UUID> rooms = new HashSet<>();
     private final Set<UUID> challenges = new HashSet<>();
 
     StudioStoryPlayProbe(Http http, long team, String captain, String partner) {
+        this(http, team, captain, partner, null);
+    }
+
+    StudioStoryPlayProbe(Http http, long team, String captain, String partner, SignedStation signed) {
         this.http = http;
         this.team = team;
         this.captain = captain;
         this.partner = partner;
+        this.signed = signed;
     }
 
     static Resource[] manuscripts() throws IOException {
@@ -58,6 +69,7 @@ final class StudioStoryPlayProbe {
     }
 
     void exercise(UUID priorRoom) throws IOException, InterruptedException {
+        assertNull(signed);
         rooms.add(priorRoom);
         var stories = manuscripts();
         int completed = 0;
@@ -198,6 +210,19 @@ final class StudioStoryPlayProbe {
     }
 
     private int play(String fixture, byte[] document, boolean firstFork, boolean secondFork) throws IOException {
+        String start = CHANNEL + "start?teamId=" + team + "&requestId=" + UUID.randomUUID();
+        var opened = http.request(HttpMethod.POST, start, captain, DOCUMENT, document, 200).path("data");
+        return follow(fixture, document, firstFork, secondFork, opened);
+    }
+
+    void playPublished(byte[] document, JsonNode opened) throws IOException {
+        assertNotNull(signed);
+        // Cross the two forks. The directory already started this specific public room.
+        assertEquals(20, follow("shadowstage.json", document, true, false, opened));
+    }
+
+    private int follow(String fixture, byte[] document, boolean firstFork, boolean secondFork, JsonNode opened)
+            throws IOException {
         JsonNode story = JSON.readTree(document).path("story");
         JsonNode scenes = story.path("scenes");
         assertEquals(24, scenes.size());
@@ -208,8 +233,6 @@ final class StudioStoryPlayProbe {
         route.addAll(List.of(14,15,16,17,18,19));
         route.addAll(secondFork ? List.of(20,21) : List.of(22,23));
         route.add(24);
-        String start = CHANNEL + "start?teamId=" + team + "&requestId=" + UUID.randomUUID();
-        var opened = http.request(HttpMethod.POST, start, captain, DOCUMENT, document, 200).path("data");
         UUID room = UUID.fromString(opened.path("roomId").asText());
         assertTrue(rooms.add(room), "server must issue a fresh room");
         var pair = readBoth(room, 0);
@@ -284,10 +307,14 @@ final class StudioStoryPlayProbe {
         for (var view : List.of(a, b)) {
             assertEquals(view.path("finished").asBoolean(), view.hasNonNull("recap"));
             // /channel/start rehearses an unreviewed manuscript, never a signed release.
-            assertFalse(view.hasNonNull("stationPack"));
+            if (signed == null) assertFalse(view.hasNonNull("stationPack"));
+        }
+        if (signed != null) {
+            signed.verify(a, true);
+            signed.verify(b, false);
         }
         for (String key : List.of("roomId", "revision", "scene", "game", "prompt", "options", "kit",
-                "finished", "feedback", "field", "style", "recap")) {
+                "finished", "feedback", "field", "style", "recap", "stationPack", "releaseId", "publication")) {
             assertTrue(a.path(key).equals(b.path(key)), "different team projections: " + key);
         }
         int left = a.path("mySlot").asInt(), right = b.path("mySlot").asInt();
@@ -390,11 +417,14 @@ final class StudioStoryPlayProbe {
                 assertEquals(key, view.path("field").asText());
                 yield switch (key) {
                     case "site" -> {
-                        assertFalse(view.hasNonNull("visit"));
+                        assertFalse(view.hasNonNull("visit") || pair.peer().hasNonNull("visit"));
                         assertTrue(a.startsWith("仅查档"));
                         List<String> archive = b.lines().toList();
-                        String instructions = a + "\n" + String.join("\n", archive.subList(0, archive.size() - 1));
+                        // A public room must not disclose even the unverified landmark label.
+                        String instructions = (signed == null ? a : "仅查档") + "\n"
+                                + String.join("\n", archive.subList(0, archive.size() - 1));
                         assertTrue(instructions.equals(view.path("clue").asText()));
+                        assertTrue(instructions.equals(pair.peer().path("clue").asText()));
                         yield archive.getLast().split("[:：]", 2)[1].split("[|｜]", 2)[0].strip();
                     }
                     case "director", "tape", "beacon", "dial" -> "field:" + key;

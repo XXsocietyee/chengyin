@@ -1,0 +1,238 @@
+package com.chengyinhub.business.it;
+
+import com.chengyinhub.business.service.support.StudioChannelService;
+import com.chengyinhub.business.service.support.StudioStationCompilerTest;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.PublicKey;
+import java.security.Signature;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Two independently logged-in readers, no author credentials or server-side state injection. */
+final class StudioPublishedTeamProbe {
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String ROOT = "/api/studio/";
+    private static final String LAUNCH = "directory/launch";
+    private final StudioStoryPlayProbe.Http http;
+    private final String captain;
+    private final String partner;
+    private final PublicKey pin;
+    private final Map<Integer, Long> nodes = new HashMap<>();
+    private final UUID start = UUID.randomUUID();
+    private long team;
+    private JsonNode card, scenes, captainEnd, partnerEnd;
+    private UUID room, edition;
+    private List<String> capabilities;
+
+    StudioPublishedTeamProbe(StudioStoryPlayProbe.Http http, String captain, String partner, PublicKey pin) {
+        this.http = http;
+        this.captain = captain;
+        this.partner = partner;
+        this.pin = pin;
+    }
+
+    void play(JsonNode card, byte[] document) throws Exception {
+        assertNotNull(pin);
+        assertFalse(captain.equals(partner));
+        this.card = card.deepCopy();
+        var story = JSON.readTree(document).path("story");
+        scenes = story.path("scenes");
+        assertEquals(24, scenes.size());
+        assertEquals(scenes.size(), card.path("scenes").asInt());
+        assertTrue(story.path("title").equals(card.path("title")));
+        assertTrue(card.path("topicId").asLong() > 0 && card.path("activityId").asLong() > 0);
+        assertTrue(card.path("revision").asInt() > 0);
+        assertFalse(card.has("submissionId") || card.has("digest") || card.has("ownerId"));
+        capabilities = capabilities();
+        var readiness = get("directory/signing", captain, 200);
+        assertTrue(readiness.path("proof").isTextual());
+        Signature signer = Signature.getInstance("Ed25519");
+        signer.initVerify(pin);
+        signer.update("chein.studio.test.signer.v1".getBytes(StandardCharsets.UTF_8));
+        assertTrue(signer.verify(readiness.path("proof").binaryValue()));
+
+        var created = post("crew/create", captain, Map.of("requestId", UUID.randomUUID()), 200);
+        team = created.path("teamId").asLong();
+        assertTrue(team > 0 && created.path("leader").asBoolean() && created.path("conversationId").asLong() > 0);
+        var joined = post("crew/join", partner, Map.of("code", created.path("code").asText()), 200);
+        assertTrue(team == joined.path("teamId").asLong() && !joined.path("leader").asBoolean(true));
+        assertTrue(created.path("conversationId").equals(joined.path("conversationId")));
+        assertFalse(joined.hasNonNull("code"));
+        for (String token : List.of(captain, partner)) {
+            assertEquals(2, get("crew/status?teamId=" + team, token, 200).path("count").asInt());
+        }
+
+        var opened = post(LAUNCH, captain, launch(start), 200);
+        room = UUID.fromString(opened.path("roomId").asText());
+        edition = UUID.fromString(opened.path("releaseId").asText());
+        assertFalse(edition.toString().equals(card.path("workId").asText()));
+        verify(opened, true);
+        assertTrue(opened.equals(post(LAUNCH, captain, launch(start), 200)));
+        new StudioStoryPlayProbe(http, team, captain, partner, this::verify).playPublished(document, opened);
+        assertEquals(20, nodes.size());
+        assertEquals(20, new HashSet<>(nodes.values()).size());
+        captainEnd = end(captain, true);
+        partnerEnd = end(partner, false);
+        assertTrue(captainEnd.path("recap").equals(partnerEnd.path("recap")));
+        assertTrue(captainEnd.path("stationPack").equals(partnerEnd.path("stationPack")));
+        checkPrivateMemory();
+    }
+
+    // Advertise only adapters understood by this probe, including the unchosen routes.
+    private List<String> capabilities() throws IOException {
+        Set<String> catalog = new HashSet<>(), required = new TreeSet<>();
+        for (var entry : get("catalog", captain, 200)) {
+            assertTrue(catalog.add(entry.path("key").asText() + "@" + entry.path("version").asInt()));
+        }
+        for (var scene : scenes) required.add(adapter(scene) + "@1");
+        assertTrue(catalog.containsAll(required));
+        return List.copyOf(required);
+    }
+
+    private static String adapter(JsonNode scene) {
+        String game = scene.path("game").asText();
+        return switch (game) {
+            case "kit", "field" -> game + "." + scene.path("items").asText();
+            default -> game;
+        };
+    }
+
+    private Map<String, Object> launch(UUID request) {
+        return Map.of("teamId", team, "requestId", request, "workId", card.path("workId").asText(),
+                "revision", card.path("revision").asInt(), "capabilities", capabilities);
+    }
+
+    private void verify(JsonNode raw, boolean leader) throws IOException {
+        assertTrue(raw.hasNonNull("stationPack") && raw.hasNonNull("publication"));
+        assertTrue(room.toString().equals(raw.path("roomId").asText()));
+        assertTrue(edition.toString().equals(raw.path("releaseId").asText()));
+        assertFalse(raw.has("submissionId") || raw.has("document") || raw.has("facts") || raw.has("memory"));
+        for (String key : List.of("workId", "revision", "topicId", "activityId")) {
+            assertTrue(card.path(key).equals(raw.path("publication").path(key)), "public reference drift: " + key);
+        }
+        JsonNode theme;
+        try {
+            var view = JSON.treeToValue(raw, StudioChannelService.View.class);
+            theme = StudioStationCompilerTest.verifyStation(pin, view);
+        } catch (Exception invalid) {
+            throw new IOException("Invalid signed HTTP station");
+        }
+        assertFalse(theme.has("submissionId") || theme.has("document") || theme.has("clue"));
+        assertTrue(raw.path("style").asText().toUpperCase(Locale.ROOT).equals(theme.path("style").asText()));
+        var station = theme.at("/chapters/0/stations/0");
+        var node = raw.at("/publication/nodeId");
+        if (raw.path("finished").asBoolean()) {
+            assertTrue(node.isMissingNode() || node.isNull());
+            assertEquals("game.studioend@1", station.path("task").asText());
+            assertFalse(theme.has("kit"));
+            return;
+        }
+        int number = raw.path("scene").asInt();
+        assertTrue(number > 0 && number <= scenes.size() && node.asLong() > 0);
+        assertTrue(nodes.computeIfAbsent(number, k -> node.asLong()) == node.asLong());
+        JsonNode scene = scenes.get(number - 1);
+        String task = "game.studio" + adapter(scene).replace(".", "").toLowerCase(Locale.ROOT) + "@1";
+        assertEquals(task, station.path("task").asText());
+        assertTrue(scene.path("prompt").equals(station.path("before")));
+        if ("kit".equals(scene.path("game").asText())) {
+            assertTrue(raw.hasNonNull("kit") && raw.path("kit").equals(theme.path("kit")));
+        } else {
+            assertFalse(theme.has("kit"));
+        }
+        // The signed payload is shared, the per-seat clue is not. Inspect the decoded bytes too.
+        if ("partners".equals(scene.path("game").asText())) {
+            String a = scene.path("clueA").asText(), b = scene.path("clueB").asText();
+            assertTrue((leader ? a : b).equals(raw.path("clue").asText()));
+            assertFalse(raw.toString().contains(leader ? b : a));
+            assertFalse(theme.toString().contains(a) || theme.toString().contains(b));
+        }
+    }
+
+    private JsonNode end(String token, boolean leader) throws IOException {
+        var result = get("channel/state?teamId=" + team, token, 200);
+        verify(result, leader);
+        assertTrue(result.path("finished").asBoolean() && result.hasNonNull("lastAnswerRequestId"));
+        assertEquals(22, result.path("revision").asInt());
+        assertEquals(0, result.path("scene").asInt(-1));
+        assertEquals(20, result.at("/recap/stages").asInt());
+        return result;
+    }
+
+    private void checkPrivateMemory() throws IOException {
+        var context = Map.of("teamId", team, "roomId", room, "revision", captainEnd.path("revision").asInt());
+        var empty = JSON.createArrayNode();
+        var categories = JSON.createArrayNode().add("COOP").add("FORK").add("ARCHIVE");
+        var initial = post("memory/read", captain, context, 200);
+        var peer = post("memory/read", partner, context, 200);
+        for (var state : List.of(initial, peer)) {
+            assertTrue(categories.equals(state.path("available")) && empty.equals(state.path("facts")));
+            assertTrue(empty.equals(state.path("effects")) && !state.hasNonNull("expiresAt"));
+        }
+        UUID before = UUID.fromString(initial.path("version").asText());
+        assertFalse(before.toString().equals(peer.path("version").asText()));
+        var body = new HashMap<String, Object>(context);
+        body.put("expectedVersion", before);
+        body.put("consent", false);
+        post("memory/remember", captain, body, 400);
+        assertTrue(initial.equals(post("memory/read", captain, context, 200)));
+        body.put("consent", true);
+        var saved = post("memory/remember", captain, body, 200);
+        UUID version = UUID.fromString(saved.path("version").asText());
+        assertFalse(before.equals(version));
+        assertTrue(categories.equals(saved.path("facts")) && saved.path("expiresAt").asLong() > 0);
+        assertTrue(saved.equals(post("memory/read", captain, context, 200)));
+        var personal = post("memory/read", captain, Map.of(), 200);
+        assertTrue(categories.equals(personal.path("facts")) && empty.equals(personal.path("available")));
+        assertTrue(empty.equals(personal.path("effects")) && personal.size() == 5);
+        assertTrue(saved.path("version").equals(personal.path("version")));
+        assertTrue(saved.path("expiresAt").equals(personal.path("expiresAt")));
+        assertTrue(peer.equals(post("memory/read", partner, context, 200)));
+        assertTrue(captainEnd.equals(end(captain, true)));
+        assertTrue(partnerEnd.equals(end(partner, false)));
+        var clear = Map.of("expectedVersion", version);
+        post("memory/clear", partner, clear, 409);
+        var cleared = post("memory/clear", captain, clear, 200);
+        var fresh = UUID.fromString(cleared.path("version").asText());
+        assertFalse(fresh.equals(version) || fresh.equals(before));
+        assertTrue(empty.equals(cleared.path("facts")) && !cleared.hasNonNull("expiresAt"));
+        post("memory/remember", captain, body, 409);
+        assertTrue(cleared.equals(post("memory/read", captain, Map.of(), 200)));
+        assertTrue(peer.equals(post("memory/read", partner, context, 200)));
+    }
+
+    /** Invoke after the operator has revoked the public authorization, without delisting the invitation. */
+    void afterRevocation() throws Exception {
+        assertNotNull(captainEnd);
+        post(LAUNCH, captain, launch(UUID.randomUUID()), 403);
+        assertTrue(captainEnd.equals(post(LAUNCH, captain, launch(start), 200)));
+        assertTrue(captainEnd.equals(end(captain, true)));
+        assertTrue(partnerEnd.equals(end(partner, false)));
+        for (String token : List.of(partner, captain)) {
+            assertTrue(post("crew/leave", token, Map.of("teamId", team), 200).path("left").asBoolean());
+            get("channel/state?teamId=" + team, token, 404);
+            get("crew/status?teamId=" + team, token, 404);
+        }
+    }
+
+    private JsonNode get(String path, String token, int expected) throws IOException {
+        return http.request(HttpMethod.GET, ROOT + path, token, null, null, expected).path("data");
+    }
+
+    private JsonNode post(String path, String token, Object body, int expected) throws IOException {
+        return http.request(HttpMethod.POST, ROOT + path, token, MediaType.APPLICATION_JSON,
+                JSON.writeValueAsBytes(body), expected).path("data");
+    }
+}

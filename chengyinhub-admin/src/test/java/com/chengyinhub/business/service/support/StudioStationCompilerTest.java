@@ -14,8 +14,21 @@ import org.junit.jupiter.api.Test;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
 
-class StudioStationCompilerTest {
-    static JsonNode verifyStation(PublicKey key, StudioChannelService.View view) throws Exception {
+public class StudioStationCompilerTest {
+    /** Load an ephemeral key through the ordinary TEST file loader. Only the public half leaves this helper. */
+    public static PublicKey configureTestSigner(StudioChannelService channel) throws Exception {
+        var pair = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        var file = java.nio.file.Files.createTempFile("studio-login-", ".pk8");
+        try {
+            java.nio.file.Files.write(file, pair.getPrivate().getEncoded());
+            channel.configureSigner(file.toString());
+            return pair.getPublic();
+        } finally {
+            java.nio.file.Files.delete(file);
+        }
+    }
+
+    public static JsonNode verifyStation(PublicKey key, StudioChannelService.View view) throws Exception {
         var json = new ObjectMapper();
         var envelope = json.readTree(view.stationPack().envelope());
         var signature = Signature.getInstance("Ed25519");
