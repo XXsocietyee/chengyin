@@ -33,7 +33,8 @@ function parse(src) {
     const c = s[i];
     if (c === '\n') line++;
     if (c === '{') {
-      const head = buf.trim().replace(/\s+/g, ' '); buf = '';
+      // 顶层 @import / @charset 语句以分号收尾、不开块:别把它们粘进下一个选择器
+      const head = buf.replace(/^\s*@(import|charset)\b[^;]*;/gm, '').trim().replace(/\s+/g, ' '); buf = '';
       const top = stack[stack.length - 1];
       if (top && top.kind === 'rule') errors.push(`line ${line}: 规则块「${top.key}」里又开了「${head}」(选择器插进了未闭合的块)`);
       if (NESTING_AT.test(head)) {

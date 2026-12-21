@@ -162,3 +162,4 @@
    填充只要 backwards:同一节点上还挂着 .gres--fade(2.2s 淡),pk-in 末帧 opacity:1 会压住它 */
 .bt .gres { --pk-in-y: 23rpx; --pk-in-f: blur(6px); animation: pk-in .4s ease backwards; } /* ds-ok 原型 gkIn 12px / 6px */
 .bt--reduced .gres { animation: none; }
+.k--sky .bt__goals { display: flex; align-items: center; gap: 0; }   /* Skyline 不认 inline(目标退成一行一个):改成可折行的 flex 行 */

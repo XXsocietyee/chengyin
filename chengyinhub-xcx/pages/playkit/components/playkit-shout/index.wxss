@@ -48,8 +48,8 @@
   border-radius: 6rpx;                    /* ds-ok 原型 3px */
   overflow: hidden;
   background: var(--gk-tile, var(--soft));
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);   /* ds-ok 原型 5px / 3px 分段 */
-  mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx);           /* ds-ok 同上 */
+  -webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%;   /* ds-ok 原型 5px / 3px 分段 */
+  mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%;           /* ds-ok 同上 */
 }
 .sh__lvl-i {
   width: 100%;

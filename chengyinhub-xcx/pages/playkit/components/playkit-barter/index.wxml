@@ -3,7 +3,7 @@
 <cy-play-stage id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出"
                tries="{{maxTries}}" used="{{attempts}}"
                bind:back="onClose">
-  <view class="g-col bt {{inline ? 'bt--in' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}}">
+  <view class="g-col bt {{inline ? 'bt--in' : ''}} {{reducedMotion ? 'pk--reduced bt--reduced' : ''}} {{_sky?'k--sky':''}}">
     <view class="bt__title pe pe--blur" wx:if="{{title}}">{{title}}</view>
 
     <!-- 原型 .sub「目标：老唱片」:一行灰字。正式版可以有几个目标,顿号隔开;达成 / 服务端确认没达成时才在名字前出 ✓ / ✗(开局和原型一样只有字) -->

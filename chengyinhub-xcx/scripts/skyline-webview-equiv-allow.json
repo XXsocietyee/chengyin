@@ -846,5 +846,117 @@
     "selector": ".ac__end--bad .ac__vs",
     "decl": "color: var(--gk-ink, var(--ink))",
     "reason": "有意的 WebView 改动(lead ADD z27 真机 夜巡):指认失败那段作者说明原是 --gk-mute,深色外观上发灰难读 → 改外观墨色 --gk-ink;成功结局与其他文字不动"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac--full",
+    "decl": "overflow-y: auto",
+    "to": "overflow-y: var(--pk-col-overflow, auto)",
+    "reason": "与 play-surface 列同一变量(--pk-col-overflow 只由台面 .st--skyfull 在 Skyline 整屏时给 visible):WebView 不设该变量 → 回落 auto,与原值同;Skyline 整屏时列进 <scroll-view type=\"list\"> 正常流,由台面滚(sky-b 机制,sky-b-1220-column-scroll-skyline.png)。原先写死 auto 把这个变量盖掉了"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__sheen",
+    "decl": "background: repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2rpx, rgba(0,0,0,.05) 2rpx 4rpx, rgba(255,255,255,0) 4rpx 6rpx), linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.24)), linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.2))",
+    "to": "background: linear-gradient(0deg, rgba(255,255,255,.07) 33.333%, rgba(0,0,0,.05) 0 66.667%, rgba(255,255,255,0) 0) 0 100% / 100% 6rpx, linear-gradient(180deg, rgba(255,255,255,.3), rgba(255,255,255,0) 22%, rgba(0,0,0,0) 60%, rgba(0,0,0,.24)), linear-gradient(90deg, rgba(0,0,0,.2), rgba(0,0,0,0) 8%, rgba(0,0,0,0) 92%, rgba(0,0,0,.2))",
+    "reason": "重复渐变 → 单块 100%×6rpx 平铺、色标 33.333% / 66.667%(= 2rpx / 4rpx),位置 0 100% 从底边起铺(0deg 重复渐变从底边起算),WebView 同条纹同相位;Skyline 只画最后一层,这一层本来在 Skyline 就不出(sky-d 实测),这里是为了去掉 rpx 色标"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__stub",
+    "decl": "background: linear-gradient(-45deg, transparent 8rpx, #FFFFFF 0) 0 100% / 15rpx 12rpx repeat-x, linear-gradient(45deg, transparent 8rpx, #FFFFFF 0) 8rpx 100% / 15rpx 12rpx repeat-x, linear-gradient(#FFFFFF, #FFFFFF) 0 0 / 100% 4rpx no-repeat",
+    "to": "background: linear-gradient(-45deg, transparent 41.902%, #FFFFFF 0) 0 100% / 15rpx 12rpx repeat-x, linear-gradient(45deg, transparent 41.902%, #FFFFFF 0) 8rpx 100% / 15rpx 12rpx repeat-x, linear-gradient(#FFFFFF, #FFFFFF) 0 0 / 100% 4rpx no-repeat",
+    "reason": "rpx 色标 → 图块内 %(sky-d 1220 实测:rpx 色标在 Skyline 画成柔边,% / px 是硬边)。图块尺寸本就是 rpx 定值:45° 族渐变线长 = (w+h)·sin45,15×12 图块 8rpx = 8/19.092 = 41.902%,23×17 图块 12rpx = 12/28.284 = 42.426%,WebView 同一位置、同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__slip::after",
+    "decl": "background: linear-gradient(-45deg, transparent 12rpx, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(45deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "to": "background: linear-gradient(-45deg, transparent 42.426%, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(45deg, transparent 42.426%, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "reason": "rpx 色标 → 图块内 %(sky-d 1220 实测:rpx 色标在 Skyline 画成柔边,% / px 是硬边)。图块尺寸本就是 rpx 定值:45° 族渐变线长 = (w+h)·sin45,15×12 图块 8rpx = 8/19.092 = 41.902%,23×17 图块 12rpx = 12/28.284 = 42.426%,WebView 同一位置、同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-dailysign/index.wxss",
+    "selector": ".ds__paper.is-torn .ds__slip::before",
+    "decl": "background: linear-gradient(135deg, transparent 12rpx, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(225deg, transparent 12rpx, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "to": "background: linear-gradient(135deg, transparent 42.426%, #FFFFFF 0) 0 0 / 23rpx 17rpx, linear-gradient(225deg, transparent 42.426%, #FFFFFF 0) 12rpx 0 / 23rpx 17rpx",
+    "reason": "rpx 色标 → 图块内 %(sky-d 1220 实测:rpx 色标在 Skyline 画成柔边,% / px 是硬边)。图块尺寸本就是 rpx 定值:45° 族渐变线长 = (w+h)·sin45,15×12 图块 8rpx = 8/19.092 = 41.902%,23×17 图块 12rpx = 12/28.284 = 42.426%,WebView 同一位置、同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".d20",
+    "decl": "overflow-y: auto",
+    "to": "overflow-y: var(--pk-col-overflow, auto)",
+    "reason": "与 play-surface 列同一变量(--pk-col-overflow 只由台面 .st--skyfull 在 Skyline 整屏时给 visible):WebView 不设该变量 → 回落 auto,与原值同;Skyline 整屏时列进 <scroll-view type=\"list\"> 正常流,由台面滚(sky-b 机制,sky-b-1220-column-scroll-skyline.png)。原先写死 auto 把这个变量盖掉了"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".d20--card",
+    "decl": "overflow-y: visible",
+    "to": "overflow: visible",
+    "reason": "overflow-y: visible → overflow: visible:.d20 本身不设 overflow-x(初值 visible),内嵌卡 y 也是 visible 时 x 计算值同为 visible,两种写法计算值相同;Skyline 不认单独的 overflow-y"
+  },
+  {
+    "file": "pages/playkit/components/playkit-journey-check/index.wxss",
+    "selector": ".jc",
+    "decl": "overflow-y: auto",
+    "to": "overflow-y: var(--pk-col-overflow, auto)",
+    "reason": "与 play-surface 列同一变量(--pk-col-overflow 只由台面 .st--skyfull 在 Skyline 整屏时给 visible):WebView 不设该变量 → 回落 auto,与原值同;Skyline 整屏时列进 <scroll-view type=\"list\"> 正常流,由台面滚(sky-b 机制,sky-b-1220-column-scroll-skyline.png)。原先写死 auto 把这个变量盖掉了"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".pcw__dots",
+    "decl": "background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx)",
+    "to": "background-image: radial-gradient(rgba(255, 255, 255, .6) 18.856%, transparent 28.284%)",
+    "reason": "radial 默认 ellipse farthest-corner:15rpx 方块里半径 = 7.5·√2 = 10.607rpx,2rpx = 18.856%,3rpx = 28.284%,WebView 同点同柔边;% 色标在 Skyline 不变柔(sky-d 1220)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__lvl",
+    "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__lvl",
+    "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__lvl",
+    "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__lvl",
+    "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__bar",
+    "decl": "-webkit-mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "-webkit-mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__bar",
+    "decl": "mask: repeating-linear-gradient(90deg, #000 0 10rpx, transparent 10rpx 15rpx)",
+    "to": "mask: linear-gradient(90deg, #000 66.667%, transparent 0) 0 0 / 15rpx 100%",
+    "reason": "重复渐变 → 单块 15rpx×100% 平铺(mask 默认 repeat、起点左边框,与重复渐变起点同)、色标 66.667% = 10rpx,WebView 同分段;Skyline 上 rpx 色标是柔边(sky-d 1220)。mask 简写带 位置/尺寸 在 Skyline 待 DevTools 看"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".terminal::after",
+    "decl": "background: repeating-linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 0 2rpx,transparent 2rpx 6rpx)",
+    "to": "background: linear-gradient(0deg,var(--cy-color-play-terminal-scanline) 33.333%,transparent 0) 0 100%/100% 6rpx",
+    "reason": "重复渐变 → 单块 100%×6rpx 平铺、33.333% = 2rpx,位置 0 100% 从底边起(0deg 重复渐变从底边起算),WebView 同扫描线同相位;Skyline 上 rpx 色标是柔边(sky-d 1220)"
   }
 ]

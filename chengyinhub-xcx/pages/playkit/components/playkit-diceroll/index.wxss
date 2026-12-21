@@ -115,9 +115,9 @@
 .dz__retry { display: inline-flex; align-items: center; min-height: 88rpx; padding: 0 var(--cy-space-3); text-decoration: underline; } /* ds-ok: 44px 热区 */
 
 /* ===== D20 自定 DC(原型 KIT.d20 = d20Game 不带三档)===== */
-.d20 { padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-8) + var(--cy-space-8)); overflow-y: auto; }
+.d20 { padding-bottom: calc(env(safe-area-inset-bottom) + var(--cy-space-8) + var(--cy-space-8)); overflow-y: var(--pk-col-overflow, auto); }
 /* 2026-12-08 kitsB:卡里(内嵌)不再给贴底按钮留位 —— 按钮顺排在内容后面,卡的内距在台面;题目两边让开右上角的种类角标 */
-.d20--card { padding-bottom: 0; overflow-y: visible; }
+.d20--card { padding-bottom: 0; overflow: visible; }
 .d20--card .d20__kick, .d20--card .d20__title { padding: 0 85rpx; }
 .d20__content { display: flex; flex-direction: column; align-items: center; width: 100%; flex: none; margin: auto 0; text-align: center; }
 /* 原型 .d3-kick 600 13px/1.4 .06em mute(同 journey-check .jc__kick) */

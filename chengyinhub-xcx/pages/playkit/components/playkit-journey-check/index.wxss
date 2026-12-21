@@ -8,7 +8,7 @@
    过线 / 没过恒为状态绿 / 红(2026-11-24 主人规则,不随外观强调色)。
    2026-12-08 kitsB:字色读卡面 token(--gk-ink / --gk-mute,台面按 外观 × 配色 给;没有外观时它们本来就落回皮肤的 --ink / --sub),
    内嵌时不再读故事流的气氛色 —— 卡里的灰字与原型同一档。 */
-.jc { overflow-y: auto; align-items: center; text-align: center; }   /* 内嵌档默认靠左;检定卡整列居中(原型 .d3) */
+.jc { overflow-y: var(--pk-col-overflow, auto); align-items: center; text-align: center; }   /* 内嵌档默认靠左;检定卡整列居中(原型 .d3) */
 /* 2026-12-08 kitsB:原型 .d3 的各块间距都写在各块自己的 margin 上(三档 10 / 难度线 34 / 台面 0 / 加值 0 / 按钮 14px);
    .g-col 自带的 24rpx 行距会在每两块之间再加一截,整张卡比原型高出 100rpx 上下。归零,间距只认下面各条 margin */
 .jc { gap: 0; }
@@ -245,3 +245,4 @@
 /* Skyline(k--sky 只在 Skyline 挂,behaviors/reduced-motion.js _sky):官方 skyline/wxss.html box-shadow「不支持多个叠加」、background-image「不支持多张图片」,
    多层写法在 Skyline 整条不认 → 只给 Skyline 留最要紧的一层。WebView 原样(scripts/skyline-webview-equiv.js 核过) */
 .k--sky.jc--card::after { box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9); }
+.k--sky .jc__fit.kit-fit-body { max-height: none; }   /* Skyline 不能在块里滚(overflow-y 不认):不压矮,交给页面滚 */
