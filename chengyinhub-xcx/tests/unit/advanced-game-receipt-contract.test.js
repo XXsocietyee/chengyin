@@ -1041,3 +1041,17 @@ test('开局瞬时失败安静重试一次,4xx 不重试,两次都失败才出�
   twice.start(); await wait(850);
   assert.equal(twice.calls.length, 2); assert.equal(twice.data.error, '网络错误，请重试'); assert.equal(twice.data.loading, false);
 });
+
+// 真机 z29(末日寒冬 st16 罗盘):开局回包前这张卡只有站名 + 一行小字,读着像空白 ~4 s。占位写上这一站的玩法名 + 一块卡形底
+test('开局等待中的占位:写这一站的玩法名(与开始卡同一份 kitTypeLabel)+ 卡形底 + 正在准备', () => {
+  const fs = require('node:fs');
+  const wxml = fs.readFileSync(require.resolve('../../pages/play/components/advanced-game/index.wxml'), 'utf8');
+  assert.match(wxml, /class="ag__loading ag__ph" wx:if="{{loading}}"[^>]*aria-role="status"[^>]*>\s*<text class="ag__ph-k" wx:if="{{_kitLabel}}">{{_kitLabel}}<\/text><view class="ag__ph-b"[^>]*><\/view><text>正在准备玩法…<\/text>/);
+  const game = createGame([], null);
+  definition.observers.node.call(game, { nodeId: 16, name: '16 · 终局·撤离调度台', advancedConfig: { compass: { enabled: true } } });
+  assert.equal(game.data._title, '终局·撤离调度台');
+  assert.equal(game.data._kitLabel, require('../../pages/play/utils/play-stage-pops.js').kitTypeLabel({ advancedConfig: { compass: { enabled: true } } }));
+  assert.ok(game.data._kitLabel, '罗盘站认得出玩法名');
+  definition.observers.node.call(game, { nodeId: 17, name: '无玩法配置' });
+  assert.equal(game.data._kitLabel, '', '认不出就不写');
+});

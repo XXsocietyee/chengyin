@@ -3,6 +3,7 @@ const toast = require('../../../../utils/toast.js');
 const { id, integer } = require('../../utils/orient-score-view.js');
 const photoPending = require('../../utils/advanced-photo-pending.js');
 const clientCapabilities = require('../../utils/client-capabilities.js');
+const { kitTypeLabel } = require('../../utils/play-stage-pops.js');
 const app = getApp();
 const { safeUserMessage } = require('../../../../utils/transport/safe-user-message.js');
 const { buildActionKey, buildUnitId } = require('../../utils/play-action-key.js');
@@ -50,6 +51,7 @@ Component({
   data: {
     _kind: 'base',
     _title: '',
+    _kitLabel: '',
     loading: false,
     acting: false,
     error: '',
@@ -72,7 +74,8 @@ Component({
   observers: {
     look(v) { this.setData({ _kind: (/look(?:-pop)?--(stardust|paper|survival|cyber)\b/.exec(v) || [])[1] || 'base' }); },
     // 站名本身带「N · 」编号(官方主题 1 · 东方华尔街…):卡头只要站名
-    node(n) { const t = String((n && (n.gameTitle || n.name)) || ''); this.setData({ _title: t.replace(/^\s*\d+\s*[·.、]\s*/, '') }); },
+    // 真机 z29:开局回包前(实测要几秒)这张卡只有站名 + 一行小字,读着像空白;占位写上这一站的玩法名(与开始卡同一份 kitTypeLabel)
+    node(n) { const t = String((n && (n.gameTitle || n.name)) || ''); this.setData({ _title: t.replace(/^\s*\d+\s*[·.、]\s*/, ''), _kitLabel: kitTypeLabel(n) }); },
     'show,node.nodeId': function (show, nodeId) {
       /* f-play V3-11:同一个打开着的节点只开局一次。父页每次 setData 重新传 node(试玩里会话视图回来就给节点挂新的 previewKit)
          都会触发这里;不判就又 start → hydrate → 回传会话 → 父页再挂 previewKit → 再 start,相册试玩在 rig 里就此死循环、渲染进程崩掉。
