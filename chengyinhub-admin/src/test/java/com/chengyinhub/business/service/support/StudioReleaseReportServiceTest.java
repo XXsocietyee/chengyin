@@ -47,13 +47,14 @@ class StudioReleaseReportServiceTest {
     private final StudioChannelService games = mock(StudioChannelService.class);
     private final StudioReleaseRunMapper runs = mock(StudioReleaseRunMapper.class);
     private Connection db;
+    private JdbcTemplate sql;
     private StudioReleaseReportService service;
 
     @BeforeEach void setup() throws Exception {
         var source = new UnpooledDataSource("org.h2.Driver",
                 "jdbc:h2:mem:release_report_" + System.nanoTime() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE", "sa", "");
         db = source.getConnection();
-        var sql = new JdbcTemplate(source);
+        sql = new JdbcTemplate(source);
         sql.execute("""
                 create table studio_release_report(
                     id bigint auto_increment primary key, report_id char(36) unique, reporter_id bigint,
@@ -83,7 +84,11 @@ class StudioReleaseReportServiceTest {
     @AfterEach void close() throws Exception { if (db != null) db.close(); }
 
     private StudioDirectoryMapper.Row row(int revision, int rollout, boolean listed) {
-        return new StudioDirectoryMapper.Row(1, work.toString(), OWNER, revision, edition, submission.toString(),
+        return row(revision, rollout, listed, edition);
+    }
+
+    private StudioDirectoryMapper.Row row(int revision, int rollout, boolean listed, String editionId) {
+        return new StudioDirectoryMapper.Row(1, work.toString(), OWNER, revision, editionId, submission.toString(),
                 DIGEST, 3, 8, 11, rollout, "CN", "内部备注", 52, 72, listed, "船灯", 1);
     }
 
@@ -128,6 +133,40 @@ class StudioReleaseReportServiceTest {
         verify(reviews, never()).revoke(anyLong(), any());
     }
 
+    @Test void privateHistoryUsesAnOwnedExclusiveCursorAndSurvivesDelisting() {
+        denied(401, () -> service.history(null, null));
+        assertTrue(service.history(PLAYER, null).items().isEmpty());
+        visible();
+        var first = service.report(PLAYER, input);
+        for (int revision = 5; revision <= 24; revision++) {
+            String editionId = UUID.randomUUID().toString();
+            sql.update("insert into studio_public_change values (?,?,?,?,?,?,8,11,100)",
+                    work.toString(), revision, OWNER, editionId, submission.toString(), DIGEST);
+            when(works.current(work.toString(), true)).thenReturn(row(revision, 100, true, editionId));
+            service.report(PLAYER, new Report(work, revision, null, null, "RIGHTS", UUID.randomUUID()));
+        }
+        var other = service.report(PLAYER + 1, new Report(work, 24, null, null, "BROKEN", UUID.randomUUID()));
+        reset(works, games, teams);
+        var page = service.history(PLAYER, null);
+        assertTrue(page.hasMore());
+        assertEquals(20, page.items().size());
+        for (int i = 0; i < 20; i++) assertEquals(24 - i, page.items().get(i).revision());
+        UUID cursor = UUID.fromString(page.items().getLast().reportId());
+        denied(404, () -> service.history(PLAYER + 1, cursor));
+        denied(404, () -> service.history(PLAYER, UUID.fromString(other.reportId())));
+        denied(404, () -> service.history(PLAYER, UUID.randomUUID()));
+        var last = service.history(PLAYER, cursor);
+        assertFalse(last.hasMore());
+        assertEquals(1, last.items().size());
+        assertEquals(first.reportId(), last.items().getFirst().reportId());
+        assertTrue(service.history(PLAYER, UUID.fromString(first.reportId())).items().isEmpty());
+        var wire = new ObjectMapper().valueToTree(last.items().getFirst());
+        assertEquals(6, wire.size());
+        assertTrue(wire.path("reportedAt").asLong() > 0);
+        assertFalse(wire.has("id") || wire.has("reporterId") || wire.has("title"));
+        verifyNoInteractions(works, games, teams);
+    }
+
     @Test void retainedRoomUsesSignedHistoricalEditionAndRealRosterGate() {
         Report playing = new Report(work, 4, TEAM, room, "PRIVACY", UUID.randomUUID());
         denied(404, () -> service.report(PLAYER, playing));
@@ -168,6 +207,7 @@ class StudioReleaseReportServiceTest {
         var receipt = service.decide(ADMIN, action);
         assertEquals("REVOKED", receipt.status());
         assertEquals(receipt, service.status(PLAYER, work, 4));
+        assertEquals("REVOKED", service.history(PLAYER, null).items().getFirst().status());
         assertEquals(receipt, service.decide(ADMIN, action));
         denied(409, () -> service.decide(ADMIN, new Decision(action.reportId(), "DISMISSED", action.requestId())));
         denied(409, () -> service.decide(ADMIN, new Decision(action.reportId(), action.status(), UUID.randomUUID())));
@@ -227,6 +267,7 @@ class StudioReleaseReportServiceTest {
         var response = new MockHttpServletResponse();
         assertEquals(401, guest.report(input, response).get("code"));
         assertEquals(401, guest.status(work, 4, response).get("code"));
+        assertEquals(401, guest.history(null, response).get("code"));
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
         denied(403, () -> service.queue(null, null));
         var controller = ApiStudioReleaseReviewController.class;

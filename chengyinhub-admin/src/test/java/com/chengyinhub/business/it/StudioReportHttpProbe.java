@@ -83,6 +83,27 @@ final class StudioReportHttpProbe {
         get(statusPath, peer, 404);
     }
 
+    void history(StudioReportHttpProbe... older) throws IOException {
+        String path = REPORT + "s";
+        var page = get(path, reporter, 200);
+        assertFalse(page.path("hasMore").asBoolean(true));
+        var items = page.path("items");
+        assertEquals(older.length + 1, items.size());
+        for (int i = 0; i < items.size(); i++) {
+            var row = items.get(i);
+            var expected = i == 0 ? receipt : older[i - 1].receipt;
+            assertEquals(6, row.size());
+            assertTrue(row.path("reportedAt").asLong() > 0);
+            for (String field : List.of("workId", "reportId", "revision", "reason", "status"))
+                assertTrue(expected.path(field).equals(row.path(field)), field);
+        }
+        var next = path + "?before=" + receipt.path("reportId").asText();
+        get(next, peer, 404);
+        var rest = get(next, reporter, 200).path("items");
+        assertEquals(older.length, rest.size());
+        for (int i = 0; i < rest.size(); i++) assertTrue(items.get(i + 1).equals(rest.get(i)));
+    }
+
     private Map<String, Object> decision(String status) {
         return Map.of("reportId", receipt.path("reportId").asText(), "status", status, "requestId", UUID.randomUUID());
     }
