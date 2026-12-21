@@ -22,3 +22,13 @@ Minimal Skyline app: `app.json` renderer skyline + glass-easel + the repo's `ren
 | `sky-c-1220-gate-supports-nested.png` (left Skyline, right WebView) | `@supports` inside `@media` and `@media` inside `@supports` both compile. Skyline drops both, WebView applies both. The real block wrapped in `@supports` leaves an old mask-on-element cy-icon cut on Skyline. |
 | `sky-c-1220-appwxss-supports-skyline.png` | The repo's patched `app.wxss` (`@media (prefers-reduced-motion: reduce) { @supports (display: block) { … } }`) on Skyline: the old mask-on-element cy-icon stays cut. |
 | WebView computed style (automator `element.style`) on a view with `transition: opacity 2s` | Patched file with the DevTools system setting off: `transition-duration 2s` (block inactive). Copy with `reduce` → `no-preference`: `1e-05s` / `1e-05s`. The r16-z25 file with the same swap: `1e-05s` / `1e-05s`. So **on WebView the block applies exactly as before** whenever the media query matches. `@supports` changes no selector specificity, so the `!important` cascade is untouched. |
+
+## Mask on `::before` for the shared icons (gk-badge, `.pic--scan`)
+
+The code for these two landed upstream through sky-b (`5415c786`, gk-badge: fill via `color` + `currentColor` on `::before`) and sky-d (`25cda8cf`, `.pic--scan` and its generator). The probe below ran sky-c's equivalent variant (`background` on `::before`, `transition: inherit`); the mechanism and the WebView/Skyline results are the same.
+
+| Evidence | Result |
+|---|---|
+| `sky-c-1220-page-tag-rule-reaches-components.png` | A page-wxss rule `.rm view { animation-duration: 0.01ms !important; … }` (the shape of pages/play's `.play--reduced-motion view`) **reaches views inside custom components**: the old cy-icon (mask on its own view) and a page-level masked view are filled squares on Skyline; the `::before` cy-icon is cut. So the app.wxss fix alone doesn't cover the in-app reduce-motion setting. |
+| `sky-c-1220-gk-badge-pic-scan-skyline.png` | Under that rule on Skyline: new `gk-badge__i` (mask on `::before`) and new `.pic--scan` cut; the r16-z25 versions are squares. |
+| WebView pixel comparison | gk-badge new vs old, three badges including the done state: PIL diff bbox = None. `.pic--scan` (`sky-c-1220-pic-scan-webview-control.png`, rows on integer pixels): old/old, new/new and old/new all diff = None. A first comparison showed a half-pixel antialias difference that came from fractional row positions in the probe layout, not from the CSS. |

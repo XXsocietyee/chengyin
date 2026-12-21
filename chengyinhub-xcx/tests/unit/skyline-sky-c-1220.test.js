@@ -58,3 +58,4 @@ test('app.wxss 系统减弱动效块:包一层 @supports,Skyline 整块丢弃(�
   // 全文件里没有别的、不带 @supports 的系统减弱动效块
   assert.equal((css.match(/prefers-reduced-motion/g) || []).length, 1);
 });
+
