@@ -158,10 +158,42 @@ const methods = {
       this._skyWatchT = setTimeout(() => { if (!this._playDisposed) this._settleStory(); }, 60);
     });
     this._skyIO = io;
+    // 真机 z29 Q58:首次进章正文空白、开过一次玩法才出字 —— 观察器挂上时行还在章节入场的「居中定格」(位移 / 其余块藏着),
+    // 入场结束(chEnter 清空)只动 transform 不改布局,观察器不再回调,_skySeen 一直是空的;开玩法时 measureChapter 重挂才出字。
+    // 兜底:挂上后 450ms 与入场兜底时长(2.6s)之后各补量一次 —— 门 / 入场还在就跳过;否则从第一段没显形的行起逐行单独量
+    // (每行一条查询:没渲染的行不回调,也不拖住别的行),在屏的记进 _skySeen 再落定。
+    this._skyProbeT = setTimeout(() => this._skyProbe(), 450);
+    this._skyProbeT2 = setTimeout(() => this._skyProbe(), 2800);
   },
   _skyUnwatch() {
     if (this._skyWatchT) { clearTimeout(this._skyWatchT); this._skyWatchT = 0; }
+    if (this._skyProbeT) { clearTimeout(this._skyProbeT); this._skyProbeT = 0; }
+    if (this._skyProbeT2) { clearTimeout(this._skyProbeT2); this._skyProbeT2 = 0; }
     if (this._skyIO) { try { this._skyIO.disconnect(); } catch (e) { /* 已断开 */ } this._skyIO = null; }
+  },
+  /** 观察器之外补量在屏行(见 _skyWatch 注释);只在 Skyline 故事流、门与入场都收起时 */
+  _skyProbe() {
+    const d = this.data || {};
+    if (!this._sky || this._playDisposed || !d.chapterFull || (d.chapterGate && d.chapterGate.show) || d.chEnter) return;
+    const lines = d.chapterParas || [];
+    let from = lines.findIndex((ln) => ln && !ln.in);
+    if (from < 0) return;
+    const ids = lines.slice(from, from + 12).map((ln, k) => rowId(ln, from + k, true));
+    const seen = this._skySeen || (this._skySeen = {});
+    this.createSelectorQuery().select('.chfull__scroll').boundingClientRect().exec((r) => {
+      const box = r && r[0];
+      if (!box || !box.height || this._playDisposed) return;
+      let added = 0, left = ids.length;
+      const done = () => { if (--left === 0 && added && !this._playDisposed) this._settleStory(); };
+      ids.forEach((id) => {
+        this.createSelectorQuery().select('#' + id).boundingClientRect().exec((q) => {
+          const rc = q && q[0];
+          if (rc && rc.height && rc.bottom > box.top && rc.top < box.top + box.height && !seen[id]) { seen[id] = 1; added += 1; }
+          done();
+        });
+      });
+      setTimeout(() => { if (left > 0 && added && !this._playDisposed) { left = -1; this._settleStory(); } }, 300);   // 有行没渲染、永不回调:300ms 后按已量到的落定
+    });
   },
   /** _settleStory 用:Skyline 下只量在屏的行(按文档顺序,alignRows 按 id 对回下标);WebView 返回 null = 照旧 selectAll */
   _skyLineIds(lines, chapterFull) {
