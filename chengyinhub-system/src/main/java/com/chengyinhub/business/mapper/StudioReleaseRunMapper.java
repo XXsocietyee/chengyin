@@ -23,6 +23,8 @@ public interface StudioReleaseRunMapper {
     int measures(@Param("room") String room, @Param("rows") List<Measure> rows);
     String publishedRelease(@Param("room") String room, @Param("work") String work, @Param("revision") int revision,
                             @Param("edition") String edition);
+    record MemoryStage(String game, String field) {}
+    List<MemoryStage> completedStages(@Param("release") String release, @Param("room") String room);
     Integer observedStage(@Param("release") String release, @Param("room") String room, @Param("scene") int scene);
     int report(@Param("release") String release, @Param("room") String room, @Param("scene") int scene,
                @Param("hint") int hint, @Param("exit") int exit);

@@ -219,6 +219,126 @@ class StudioVaultRedisIT {
         }
     }
 
+    // Only the SQL/IM adapters are substitutes. The channel issues a real signed public
+    // projection and both seats answer through the service before any memory is available.
+    @Test @Timeout(45)
+    void privateMemoryUsesOneExpiringVersionAndCannotResurrectAfterClear() throws Exception {
+        long teamId = 1000000000000L + Math.floorMod(UUID.randomUUID().getMostSignificantBits(), 8000000000000L);
+        long a = teamId + 1, b = teamId + 2;
+        UUID release = UUID.randomUUID(), start = UUID.randomUUID(), edition = UUID.randomUUID(), work = UUID.randomUUID();
+        String board = "studio:trial:v1:" + teamId, key = StudioMemoryService.key(a);
+        var owned = List.of(board, key, StudioMemoryService.key(b), "studio:pending:v1:" + release,
+                "studio:launch:v1:" + CanonicalDigest.sha256Hex(board + ":" + start));
+        for (String path : owned) assertEquals(false, raw.hasKey(path), "Refusing a pre-existing key");
+        var teams = mock(PlayTeamMapper.class);
+        var im = mock(IImService.class);
+        var runs = mock(StudioReleaseRunMapper.class);
+        var team = new PlayTeam();
+        team.setId(teamId);
+        team.setStatus(PlayTeam.STATUS_RECRUITING);
+        team.setLeaderMemberId(a);
+        var players = List.of(a, b).stream().map(id -> {
+            var player = new PlayTeamMember();
+            player.setMemberId(id);
+            return player;
+        }).toList();
+        when(teams.selectPlayTeamById(teamId)).thenReturn(team);
+        when(teams.selectPlayTeamByIdForUpdate(teamId)).thenReturn(team);
+        when(teams.selectActiveMembers(teamId)).thenReturn(players);
+        when(im.readTeamChannel(anyLong(), eq(teamId))).thenReturn(Map.of("exists", true));
+        String document = """
+                {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
+                  {"id":"%s","game":"partners","items":"蓝三\\n红三\\n蓝一","route":"both","prompt":"核对航标",
+                   "payoff":"航线重合","hint":"","clueA":"红线断了","clueB":"一号停用"}]}}
+                """.formatted(UUID.randomUUID());
+        String digest = CanonicalDigest.sha256Hex(document);
+        when(runs.approvedId(release.toString(), digest)).thenReturn(81L);
+        when(runs.lockedRelease(anyString(), eq(digest))).thenReturn(release.toString());
+        var channel = new StudioChannelService(new StudioPreviewService(), teams, im, raw, runs, null);
+        var keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        ReflectionTestUtils.setField(channel, "compiler", new StudioStationCompiler(keys.getPrivate()));
+        var memories = new StudioMemoryService(teams, channel, runs, raw);
+        var manage = new StudioMemoryService.Read(null, null, null);
+        var publication = new StudioChannelService.PublicEdition(work.toString(), 1, edition.toString(), 71, 72, List.of(73L));
+        var tx = new TransactionTemplate(new DataSourceTransactionManager(new UnpooledDataSource(
+                "org.h2.Driver", "jdbc:h2:mem:memory_" + System.nanoTime(), "sa", "")));
+        try {
+            var opening = tx.execute(s -> channel.startPublic(a, teamId, start, document.getBytes(StandardCharsets.UTF_8),
+                    release, publication));
+            UUID room = UUID.fromString(opening.roomId());
+            var waiting = tx.execute(s -> channel.answer(a, new Answer(teamId, room, 0, UUID.randomUUID(), "蓝三")));
+            assertFalse(waiting.finished());
+            var closed = tx.execute(s -> channel.answer(b, new Answer(teamId, room, 1, UUID.randomUUID(), "蓝三")));
+            assertTrue(closed.finished());
+            StudioStationCompilerTest.verifyStation(keys.getPublic(), closed);
+            verify(runs).stage(closed.roomId(), 1, true);
+            verify(runs).finish(closed.roomId());
+            when(runs.publishedRelease(closed.roomId(), work.toString(), 1, edition.toString())).thenReturn(release.toString());
+            when(runs.completedStages(release.toString(), closed.roomId()))
+                    .thenReturn(List.of(new StudioReleaseRunMapper.MemoryStage("partners", "")));
+
+            var scope = new StudioMemoryService.Read(teamId, room, closed.revision());
+            var before = memories.read(a, scope);
+            assertEquals(List.of("COOP"), before.available());
+            assertTrue(before.facts().isEmpty());
+            var other = memories.read(b, manage);
+            var save = new StudioMemoryService.Save(teamId, room, closed.revision(), before.version(), true);
+            assertEquals(409, assertThrows(ServiceException.class, () -> memories.remember(b, save)).getCode());
+            String original = raw.opsForValue().get(board);
+            var saved = memories.remember(a, save);
+            assertEquals(before.available(), saved.facts());
+            assertNotEquals(before.version(), saved.version());
+            assertEquals(saved, memories.read(a, scope));
+            assertEquals(other, memories.read(b, manage));
+            assertTrue(original.equals(raw.opsForValue().get(board)));
+            String stored = raw.opsForValue().get(key);
+            for (String hidden : List.of(work.toString(), room.toString(), release.toString(), edition.toString(), "蓝三", "红线断了"))
+                assertFalse(stored.contains(hidden));
+            long remaining = raw.getExpire(key, TimeUnit.MILLISECONDS);
+            assertTrue(remaining > 86000000 && remaining <= 86400000);
+            assertEquals(409, assertThrows(ServiceException.class, () -> memories.remember(a, save)).getCode());
+            var cleared = memories.clear(a, new StudioMemoryService.Clear(saved.version()));
+            assertTrue(cleared.facts().isEmpty());
+            assertNull(cleared.expiresAt());
+            assertEquals(1, new ObjectMapper().readTree(raw.opsForValue().get(key)).size());
+            var delayed = new StudioMemoryService.Save(teamId, room, closed.revision(), saved.version(), true);
+            assertEquals(409, assertThrows(ServiceException.class, () -> memories.remember(a, delayed)).getCode());
+            assertEquals(cleared, memories.read(a, manage));
+
+            var fresh = new StudioMemoryService.Save(teamId, room, closed.revision(), cleared.version(), true);
+            var racing = new StudioMemoryService(teams, channel, runs, concurrentWriters(key));
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var one = pool.submit(() -> tryRemember(racing, a, fresh));
+                var two = pool.submit(() -> tryRemember(racing, a, fresh));
+                assertNotEquals(one.get(15, TimeUnit.SECONDS), two.get(15, TimeUnit.SECONDS));
+            }
+            var winner = memories.read(a, manage);
+            assertEquals(List.of("COOP"), winner.facts());
+            assertTrue(raw.expire(key, 60, TimeUnit.SECONDS));
+            assertEquals(winner, memories.read(a, manage));
+            assertDeadlineAndExpire(key);
+            assertEquals(409, assertThrows(ServiceException.class,
+                    () -> memories.clear(a, new StudioMemoryService.Clear(winner.version()))).getCode());
+            var empty = memories.read(a, manage);
+            assertNotEquals(winner.version(), empty.version());
+            assertTrue(empty.facts().isEmpty());
+            when(teams.selectPlayTeamByIdForUpdate(teamId)).thenReturn(null);
+            assertNotEquals(empty.version(), memories.clear(a, new StudioMemoryService.Clear(empty.version())).version());
+        } finally {
+            raw.delete(owned);
+        }
+    }
+
+    private static boolean tryRemember(StudioMemoryService service, long member, StudioMemoryService.Save input) {
+        try {
+            assertEquals(List.of("COOP"), service.remember(member, input).facts());
+            return true;
+        } catch (ServiceException e) {
+            assertEquals(409, e.getCode());
+            return false;
+        }
+    }
+
     private static boolean trySave(StudioVaultService service, long member, Change change, String title) {
         try {
             return service.save(member, change, StudioVaultServiceTest.document(title)).revision() == 1;

@@ -73,6 +73,18 @@
             and c.digest = s.digest and c.rollout &gt; 0
         where r.room_id = #{room} and c.work_id = #{work} and c.revision = #{revision} and c.edition_id = #{edition}
     </select>
+    <!-- Team outcomes only. Never read the text, choices or unvisited branches into player memory. -->
+    <select id="completedStages" resultType="com.chengyinhub.business.mapper.StudioReleaseRunMapper$MemoryStage"
+            useCache="false" flushCache="true">
+        select json_unquote(json_extract(s.document, concat('$.story.scenes[', p.scene - 1, '].game'))) as game,
+               case when json_unquote(json_extract(s.document, concat('$.story.scenes[', p.scene - 1, '].game'))) = 'field'
+                    then json_unquote(json_extract(s.document, concat('$.story.scenes[', p.scene - 1, '].items')))
+                    else '' end as field
+        from studio_release_run r
+        join studio_submission s on s.submission_id = r.submission_id and s.status = 'APPROVED'
+        join studio_release_stage p on p.room_id = r.room_id and p.passed = 1
+        where r.room_id = #{room} and r.submission_id = #{release} and r.completed_at is not null
+    </select>
     <sql id="currentObservedStage">
         studio_journey_stage j
         join studio_release_stage p on p.room_id = j.room_id and p.scene = j.scene

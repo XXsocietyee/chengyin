@@ -541,9 +541,17 @@ class StudioLoginHttpIT {
         post(channel + "answer", captain, second, 409);
         post(channel + "answer", partner, second, 200);
         assertTrue(get(state, captain).path("finished").asBoolean());
-        assertTrue(get(state, partner).path("finished").asBoolean());
+        var finishedRoom = get(state, partner);
+        assertTrue(finishedRoom.path("finished").asBoolean());
+        var version = verifyMemoryIsolation(captain, partner, team, room, finishedRoom.path("revision").asInt());
         new StudioStoryPlayProbe(this::request, team, captain, partner).exercise(room);
         assertTrue(post(crew + "leave", partner, Map.of("teamId", team), 200).path("left").asBoolean());
+        String memory = "/api/studio/memory/";
+        var deletion = Map.of("expectedVersion", version);
+        var cleared = post(memory + "clear", partner, deletion, 200);
+        assertNotEquals(version, UUID.fromString(cleared.path("version").asText()));
+        assertEquals(cleared, post(memory + "read", partner, Map.of(), 200));
+        post(memory + "clear", partner, deletion, 409);
         request(HttpMethod.GET, state, partner, null, null, 404);
         request(HttpMethod.GET, pair + a, partner, null, null, 404);
         assertFalse(get(im + "ingame/summary?scope=team&team_id=" + team, partner).path("exists").asBoolean(true));
@@ -555,6 +563,35 @@ class StudioLoginHttpIT {
         post(crew + "leave", captain, Map.of("teamId", team), 200);
         request(HttpMethod.GET, state, captain, null, null, 404);
         request(HttpMethod.GET, status, captain, null, null, 404);
+    }
+
+    private UUID verifyMemoryIsolation(String captain, String partner, long team, UUID room, int revision) throws IOException {
+        String memory = "/api/studio/memory/";
+        for (String action : List.of("read", "remember", "clear")) {
+            post(memory + action, null, Map.of(), 401);
+            post(memory + action, partner, Map.of("memberId", 1), 400);
+        }
+        var state = post(memory + "read", partner, Map.of(), 200);
+        var version = UUID.fromString(state.path("version").asText());
+        for (String key : List.of("facts", "available", "effects")) {
+            assertTrue(state.path(key).isArray() && state.path(key).isEmpty());
+        }
+        assertTrue(state.path("expiresAt").isMissingNode() || state.path("expiresAt").isNull());
+        assertNotEquals(version, UUID.fromString(post(memory + "read", captain, Map.of(), 200).path("version").asText()));
+        post(memory + "clear", captain, Map.of("expectedVersion", version), 409);
+        var origin = Map.of("teamId", team, "roomId", room, "revision", revision);
+        // An actual completed private rehearsal must never become a public-work memory.
+        post(memory + "read", partner, origin, 409);
+        var save = new java.util.HashMap<String, Object>(origin);
+        save.put("expectedVersion", version);
+        for (var malformed : List.of("true", 1, false)) {
+            save.put("consent", malformed);
+            post(memory + "remember", partner, save, 400);
+        }
+        save.put("consent", true);
+        post(memory + "remember", partner, save, 409);
+        assertEquals(state, post(memory + "read", partner, Map.of(), 200));
+        return version;
     }
 
     private JsonNode form(String path, String token, String fields, int code) throws IOException {

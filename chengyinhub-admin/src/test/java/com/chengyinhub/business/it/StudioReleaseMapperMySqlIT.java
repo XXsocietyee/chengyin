@@ -287,6 +287,29 @@ class StudioReleaseMapperMySqlIT {
                 Integer.class, owner));
     }
 
+    @Test void memoryUsesOnlyPassedScenesFromTheExactCompletedEditionWithoutAnswerText() throws Exception {
+        var file = new ClassPathResource("fixtures/studio24/lowtide.json");
+        String text = file.getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String hash = CanonicalDigest.sha256Hex(text), id = UUID.randomUUID().toString();
+        assertEquals(1, submissions.insert(792L, id, UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(), 1, text, hash, UUID.randomUUID().toString()));
+        assertEquals(1, reviews.decide(900L, UUID.randomUUID().toString(), id, hash, "APPROVED", null));
+        assertEquals(1, releases.change(792L, id, 0, true));
+        String room = UUID.randomUUID().toString();
+        assertEquals(1, runs.opened(id, room));
+        for (int scene : List.of(5, 6, 9)) runs.stage(room, scene, true);
+        runs.stage(room, 14, false);
+        assertTrue(runs.completedStages(id, room).isEmpty());
+        assertEquals(1, runs.finish(room));
+        var passed = runs.completedStages(id, room);
+        assertEquals(3, passed.size());
+        assertTrue(passed.contains(new StudioReleaseRunMapper.MemoryStage("field", "site")));
+        assertTrue(passed.contains(new StudioReleaseRunMapper.MemoryStage("partners", "")));
+        assertTrue(passed.contains(new StudioReleaseRunMapper.MemoryStage("fork", "")));
+        assertTrue(runs.completedStages(UUID.randomUUID().toString(), room).isEmpty());
+        assertTrue(runs.completedStages(id, UUID.randomUUID().toString()).isEmpty());
+    }
+
     @Test void roomFactsAreMonotonicAndPublishedOnlyInIndependentCohorts() {
         long owner = 780;
         String text = DOCUMENT.replace("\"shake\"", "\"quiz\"").replace("\"items\":\"\"", "\"items\":\"甲\\n乙\"");
