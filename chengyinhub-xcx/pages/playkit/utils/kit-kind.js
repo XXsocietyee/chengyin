@@ -13,8 +13,6 @@ const KIND_OF_TYPE = {};
   ['scan', 'scan'],
 ].forEach(([kind, list]) => list.split(' ').forEach((t) => { KIND_OF_TYPE[t] = kind; }));
 
-const KIND_LABEL = { qa: '问答', reason: '推理', play: '玩一玩', challenge: '挑战', luck: '运气', scan: '扫码' };
-
 /** kit({ type, mode }) → 六类之一;认不出的落到 play(与原型 kindOf 同口径) */
 function kindOf(kit) {
   const type = String((kit && kit.type) || '').toLowerCase();
@@ -22,4 +20,4 @@ function kindOf(kit) {
   return KIND_OF_TYPE[type] || 'play';
 }
 
-module.exports = { KIND_OF_TYPE, KIND_LABEL, kindOf };
+module.exports = { KIND_OF_TYPE, kindOf };

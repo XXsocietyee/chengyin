@@ -5,7 +5,6 @@ const XMAS_BASE = config.baseImgUrl + 'home-banners/xmas/';
 const OSS = 'https://chengyin-oss.oss-cn-shanghai.aliyuncs.com/upload/xfer-20261207/xmas/img/';
 
 // 业主 2026-12-10:圣诞颂歌卖到 1.5;2026-12-13 改到 1.3(多数商场 1.3 撤树)。主题一发布首页就露出圣诞屏(不等 12.15),到 1.3 收起
-const XMAS_FROM = '2026-12-15';
 const XMAS_TO = '2027-01-03';
 
 function ymd(d) {
@@ -226,5 +225,5 @@ function sampleText(ctx, w, h, lines, step) {
 
 module.exports = {
   isXmasOn, CLIPS, ADS, CITIES, CATALOG_URL, citiesFromCatalog, loadRemoteCities, snowFlakes, drawKnit, sampleText, confettiDots,
-  PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_FROM, XMAS_TO,
+  PAC_W, PAC_H, PAC_DOTS, PAC_STEPS, drawPacBase, drawPacSprite, pacStyle, XMAS_TO,
 };

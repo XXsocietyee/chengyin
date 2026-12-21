@@ -17,8 +17,6 @@ const TAB_ROUTES = {
 };
 
 // 第一张片头 5 秒是白雾散开:冷启动首次进首页播一次,之后都从这里起播、循环回这里。
-const HOME_HERO_INTRO_SECONDS = 5;
-
 const HOME_ACTION_BANNERS = [
   { id: 'home-action-fog', key: 'fog', title: '揭开城市迷雾' },
   { id: 'home-action-club', key: 'club', title: '加入感兴趣的俱乐部' },
@@ -65,7 +63,6 @@ function homeHeroBannerHeight(sys) {
 }
 
 module.exports = {
-  HOME_HERO_INTRO_SECONDS,
   buildHomeActionBanners,
   homeHeroBannerHeight,
   openHomeActionBanner,
