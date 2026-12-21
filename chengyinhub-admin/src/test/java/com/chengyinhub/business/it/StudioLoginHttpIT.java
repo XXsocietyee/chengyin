@@ -416,6 +416,7 @@ class StudioLoginHttpIT {
         post(channel + "answer", partner, second, 200);
         assertTrue(get(state, captain).path("finished").asBoolean());
         assertTrue(get(state, partner).path("finished").asBoolean());
+        new StudioStoryPlayProbe(this::request, team, captain, partner).exercise(room);
         assertTrue(post(crew + "leave", partner, Map.of("teamId", team), 200).path("left").asBoolean());
         request(HttpMethod.GET, state, partner, null, null, 404);
         request(HttpMethod.GET, pair + a, partner, null, null, 404);
