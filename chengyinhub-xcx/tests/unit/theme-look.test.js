@@ -220,10 +220,10 @@ test('整流程走查修正(2026-10-30):预览带风格、故事流铺主题底�
   // 故事流根节点:章节故事流 chfull 一律铺本路线的章节 / 主题配色(2026-11-21 业主:别每条路线都同一种底);自由探索 fx-story 仍只给选过风格的主题
   const wxml = read('pages/play/index.wxml')
   assert.equal((wxml.match(/\{\{lookOn \? chapter\.atmosphereClass : ''\}\}/g) || []).length, 1, '自由探索 fx-story 一处')
-  assert.match(wxml, /<view class="chfull [^"]*\{\{chapter\.atmosphereClass\}\}"(?: style="[^"]*")? wx:if="\{\{chapterFull\}\}"/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点多了原型 World 背景图 style
+  assert.match(wxml, /<view class="chfull [^"]*\{\{chapter\.atmosphereClass\}\}\{\{chapter\.atmosphereClass \? ' has-atmo' : ''\}\}\"(?: style="[^"]*")? wx:if="\{\{chapterFull\}\}"/)   // 2026-12-07 parity2:业主「必须和 HTML 原型一模一样」:根节点多了原型 World 背景图 style
   const look = read('pages/play/utils/play-look.js')
   assert.match(look, /lookOn: !look\.legacy/)
-  assert.match(read('pages/play/index.wxss'), /\.fx-story\[class\*="atmosphere--"\]\{ background:var\(--atmo-bg\);/)
+  assert.match(read('pages/play/index.wxss'), /\.fx-story\.has-atmo\{ background:var\(--atmo-bg\);/)
 
   // 浅底状态栏:只在故事流开着时换黑字;封面 / 卡包页仍是深底白字;相册关掉回到故事流的颜色
   // 2026-11-22:浅底判定收到 look-colors.statusBarLight 一处(章节门 / 相册 / 结局都走它),见 play-look-polish-1122.test.js

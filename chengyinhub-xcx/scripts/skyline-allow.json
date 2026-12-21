@@ -584,6 +584,143 @@
       "at": [
         "pages/playkit/components/playkit-journey-check/index.wxss:.jc__fit.kit-fit-body { max-height: var(--kit-fit-max, none)"
       ]
+    },
+    {
+      "what": "display:table",
+      "evidence": "Skyline 不认 table(实测:不缩到字宽、也不靠右,scratchpad shell-p1.png)→ .play--sky 下 .chfull.is-chat .ch-li / .chfull__reveal 改 flex 列,气泡 align-self 靠右 / 靠左缩到字宽(实测 shell2:72.9px / 174.8px 靠右,回复气泡靠左)",
+      "at": [
+        "pages/play/index.wxss:.chfull.is-chat .chfull__para:not(.chfull__para--wide){",
+        "pages/play/index.wxss:.chfull__reveal-b{"
+      ]
+    },
+    {
+      "what": "display:grid",
+      "evidence": ".play--sky 下改写:.newos__plan → flex 两列等宽;.finsheet__grid → flex 换行三格 + 大数字整行(R6(a) 实测 r6f-finish.png)",
+      "at": [
+        "pages/play/index.wxss:.newos__plan{",
+        "pages/play/index.wxss:.finsheet .finsheet__grid{"
+      ]
+    },
+    {
+      "what": "display:inline-block",
+      "evidence": "逐字特效的每个字是 view 里并排的 text;DevTools Skyline 实测五个字同一行依次排开(left 50 → 120.8px,scratchpad tfx.txt),不需要 inline-block 也排成一行",
+      "at": [
+        "pages/play/index.wxss:.tfx__c{"
+      ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": ".finsheet 本身是 <scroll-view scroll-y type=\"list\">,滚动由 scroll-view 做;overflow 声明在 Skyline 不起作用也不影响(R6(a) .play--sky 下已改高度,实测可见全部内容)",
+      "at": [
+        "pages/play/index.wxss:.finsheet{"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "同上:.finsheet 是 scroll-view,overflow-y 只是 WebView 旧写法的残留",
+      "at": [
+        "pages/play/index.wxss:.finsheet{"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "sky-d 2026-12-20 实测 Skyline 多层背景只画最后一层(sky-d-1220-gradient-stops-*)。逐条:封面蒙版 .fx-bg__veil 最后一层就是主压暗(少顶边高光);城市阅读列 .look-city__veil 最后一层只是 .3 底色 → .play--sky 下换成合成的一层(index.wxss .play--sky .look-city__veil);城市扫描线丢、留暗角;.photo-tex 留底色渐变;.pw-glass 留噪点、丢斜向反光。都是材质纹理,文字对比不受影响",
+      "at": [
+        "pages/play/index.wxss:background:",
+        "pages/play/index.wxss:.look--cyber .look-tex {",
+        "pages/play/index.wxss:.look-city__veil {",
+        "pages/play/index.wxss:.photo-tex {",
+        "pages/play/index.wxss:.pw-glass {"
+      ]
+    },
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "DevTools Skyline 实测多层阴影与 WebView 同画:外环 + 光晕、外环 + 投影、左右内描边对(sky-a scratchpad kits-b2e-a.png)、外环 + 投影 / 内阴影对 / 三层环 / 两道内描边 / 外环 + 光晕 + 内光(sky-b-1220-styles-skyline.png 第 1–5 格);官方表写「不支持多个叠加」,真机再看",
+      "at": [
+        "pages/play/index.wxss:.chfull__para.odd2 .chfull__img, .chfull__para.odd2 .chfull__album-img{",
+        "pages/play/index.wxss:box-shadow:0 0 24rpx 6rpx rgba(255,255,255,.45), 0 0 0 16rpx rgba(255,255,255,.04), 0 0 0 ",
+        "pages/play/index.wxss:background:#EEEEEC; box-shadow:0 0 0 4rpx rgba(255,255,255,.85), 0 8rpx 32rpx rgba(0,0,0,.",
+        "pages/play/index.wxss:.chfull.is-proto .radar__disc--big {",
+        "pages/play/index.wxss:.play.look--paper .chfull.is-proto .radar__disc--big {",
+        "pages/play/index.wxss:.play.look--cyber .chfull.is-proto .radar__disc--big {",
+        "pages/play/index.wxss:.play.look--paper .chfull.is-proto .ch-route {",
+        "pages/play/index.wxss:.look--paper .plift, .look--paper.look-palette--default .plift {",
+        "pages/play/index.wxss:.look--paper.look-palette--blue .plift, .look--paper.look-palette--red .plift, .look--pape"
+      ]
+    },
+    {
+      "what": "filter 多个函数",
+      "evidence": "Skyline 多函数 filter 只取第一个(sky-a 2026-12-20 实测,scratchpad kits-probe-skyline-3.png)。这几条第一个函数就是主效果:odd2 saturate、odd3 grayscale、已体验卡 grayscale(少了 brightness .72 的压暗,灰化仍可辨)、锁定卡 blur、纸本头图 sepia;WebView 不变",
+      "at": [
+        "pages/play/index.wxss:.chfull__para.odd2 .chfull__img, .chfull__para.odd2 .chfull__album-img{",
+        "pages/play/index.wxss:.chfull__para.odd3 .chfull__img, .chfull__para.odd3 .chfull__album-img{",
+        "pages/play/index.wxss:.fx-tile.is-done{",
+        "pages/play/index.wxss:.fx-tile.is-locked .fx-tile__im {",
+        "pages/play/index.wxss:.fx-hero__card.is-done{",
+        "pages/play/index.wxss:.play.look--paper .chfull.is-proto .hero__img {"
+      ]
+    },
+    {
+      "what": "em 单位",
+      "evidence": "2026-12-21 sky-a DevTools Skyline(自己的副本,端口 9511)实测 em 与同值 calc / rpx 逐像素相同:letter-spacing .24em vs calc(字号 × .24)、gap .27em vs 16.2rpx、translateY(1.95em) vs calc(34rpx × 1.95)、background-size 1.95em 平铺(scratchpad kits-probe-skyline-3.png / shell-p1.png / lp4.png);sky-b / sky-c / sky-d 同样测到 em 生效。真机再看",
+      "at": [
+        "pages/play/index.wxss:.chhold__t{",
+        "pages/play/index.wxss:.chfull__para.odd2{",
+        "pages/play/index.wxss:.chfull__para.odd3:not(.chfull__para--wide){",
+        "pages/play/index.wxss:opacity:0; transform:translateY(1.95em) scale(.78); filter:blur(22rpx);",
+        "pages/play/index.wxss:.st-line.from-top{",
+        "pages/play/index.wxss:.story-font--hei .cy-story-hand {",
+        "pages/play/index.wxss:.look--paper.look-palette--red .chprior__p.cy-story-hand, .look--paper.look-palette--red .",
+        "pages/play/index.wxss:.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .look--paper.lo",
+        "pages/play/index.wxss:.chfull__para.tfx--fog{",
+        "pages/play/index.wxss:.corridor-cue__spk{",
+        "pages/play/index.wxss:.fd-ritual__k{",
+        "pages/play/index.wxss:.st-intro--brief .st-intro__k{",
+        "pages/play/index.wxss:.st-intro--brief .st-intro__t{",
+        "pages/play/index.wxss:.st-intro__meta{",
+        "pages/play/index.wxss:.chfull.is-proto .compass__dist {",
+        "pages/play/index.wxss:.chfull.is-proto .ch-route__k {",
+        "pages/play/index.wxss:.chfull.is-proto .chh__k {",
+        "pages/play/index.wxss:.play.look--paper .chfull.is-proto .chprior__p, .play.look--paper .chfull.is-proto .chfull",
+        "pages/play/index.wxss:.play.look--paper.look-palette--red .chfull.is-proto .chprior__p.cy-story-hand, .play.look",
+        "pages/play/index.wxss:.play.look--cyber .chfull.is-proto .chprior__p, .play.look--cyber .chfull.is-proto .chfull",
+        "pages/play/index.wxss:.play.look--survival .chfull.is-proto .chprior__p, .play.look--survival .chfull.is-proto .",
+        "pages/play/index.wxss:.chfull.is-proto .chfull__opt-t {",
+        "pages/play/index.wxss:.chfull.is-proto .chfull__opt-who {",
+        "pages/play/index.wxss:.story-font--hand .chfull.is-proto .chprior__p.cy-story-hand, .story-font--hand .chfull.is",
+        "pages/play/index.wxss:.story-font--hand.look--survival .chfull.is-proto .chprior__p.cy-story-hand, .story-font--",
+        "pages/play/index.wxss:.chfull.is-proto .chfull__who {",
+        "pages/play/index.wxss:.st-intro--brief .st-intro__kick{",
+        "pages/play/index.wxss:.st-intro__credit{"
+      ]
+    },
+    {
+      "what": "animation-fill-mode none/backwards",
+      "evidence": "cy-rise-in 末帧 = 静止态(opacity 1、位移 0,style/motion-entry.wxss),且这条无 delay:Skyline 一律按 forwards 与 backwards 画面相同",
+      "at": [
+        "pages/play/index.wxss:.tools--corner .drow{"
+      ]
+    },
+    {
+      "what": "@media (prefers-reduced-motion: reduce){",
+      "evidence": "已包进 @supports (display: block):Skyline 整块丢弃 @supports(sky-c cf9ade30 实测),不再无条件把这两处过渡关掉;WebView 照常按系统设置",
+      "at": [
+        "pages/play/index.wxss:@supports (display: block){"
+      ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": "站点卡在 Skyline 上由卡内 <scroll-view scroll-y=\"{{sky}}\"> 滚动(sky-b a481266d,只在 Skyline 给 max-height),.sheet 自身的 overflow-y 只是 WebView 的滚法;Skyline 下不靠它",
+      "at": [
+        "pages/play/index.wxss:min-height:min(var(--cy-comp-sheet-half), var(--cy-psheet-max-h, var"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "站点卡在 Skyline 上由卡内 <scroll-view scroll-y=\"{{sky}}\"> 滚动(sky-b a481266d,只在 Skyline 给 max-height),.sheet 自身的 overflow-y 只是 WebView 的滚法;Skyline 下不靠它",
+      "at": [
+        "pages/play/index.wxss:min-height:min(var(--cy-comp-sheet-half), var(--cy-psheet-max-h, var"
+      ]
     }
   ]
 }
