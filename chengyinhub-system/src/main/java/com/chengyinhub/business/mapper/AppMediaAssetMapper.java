@@ -17,4 +17,5 @@ public interface AppMediaAssetMapper {
     int retry(@Param("id") Long id,@Param("memberId") Long memberId,@Param("version") Integer version);
 
     int updateProvenance(Map<String,Object> asset);
+    java.util.List<Map<String,Object>> selectStudioClips(@Param("memberId") Long memberId, @Param("id") Long id);
 }

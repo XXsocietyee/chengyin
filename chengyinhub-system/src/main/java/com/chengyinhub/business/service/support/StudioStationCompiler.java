@@ -154,7 +154,7 @@ public final class StudioStationCompiler {
             theme.set("kit", JSON.valueToTree(checkedBoard(room.path("kit"), scene)));
         }
         var station = theme.putArray("chapters").addObject().put("id", 1).putArray("stations").addObject()
-                .put("nodeId", index + 1).put("task", task).put("before", scene.path("prompt").asText())
+                .put("nodeId", index + 1).put("task", task).put("before", StudioPreviewService.publicPrompt(scene))
                 .put("after", room.path("feedback").asText());
         station.putObject("trigger").put("triggerMode", "manual").put("nonSequential", false);
         // Omit answer lists, branch graph, candidate places and private role data.

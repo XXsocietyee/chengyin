@@ -107,12 +107,12 @@ class StudioDirectoryMySqlIT {
         var channel = mock(StudioChannelService.class);
         when(channel.signingEnabled()).thenReturn(true);
         directory = transactional(new StudioDirectoryService(works, releases, publisher, publicReviews,
-                projection, preview, channel));
+                projection, preview, channel, mock(StudioClipBinding.class)));
         // Only this negative control drops the final write. All preceding SQL and the transaction are real.
         var missing = mock(StudioDirectoryMapper.class, org.mockito.AdditionalAnswers.delegatesTo(works));
         doReturn(0).when(missing).saveRehearsal(anyLong(), anyString(), anyString(), any());
         failedSave = transactional(new StudioDirectoryService(missing, releases, publisher, publicReviews,
-                projection, preview, channel));
+                projection, preview, channel, mock(StudioClipBinding.class)));
         accountSchema();
         privateCmsSchema();
     }

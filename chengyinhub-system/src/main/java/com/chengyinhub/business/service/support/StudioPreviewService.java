@@ -41,7 +41,8 @@ public class StudioPreviewService {
             + "\\b(?:window|document|webkit)\\s*\\.|=>|\\bfunction\\s+[a-z_$][a-z0-9_$]*\\s*\\(");
     private static final Pattern ECHO_LINK = Pattern.compile("(?i)https?\\s*:|(?:[a-z0-9-]+\\.)+[a-z]{2,}(?![a-z0-9_])");
     private static final Pattern PRIVATE = Pattern.compile(
-            "(?i)(?<![0-9])(?:1[3-9][0-9]{9}|[0-9]{17}[0-9x])(?![0-9])|"
+            "(?i)(?:audio|video):[0-9]{1,19}:[0-9]{1,19}:[0-9a-f]{64}|"
+            + "(?<![0-9])(?:1[3-9][0-9]{9}|[0-9]{17}[0-9x])(?![0-9])|"
             + "[a-z0-9._+-]@[a-z0-9.-]+\\.[a-z]{2,}|"
             + "(?:微信号|手机号|身份证号|银行卡号|密码|authorization|access_token)\\s*[:=]");
 
@@ -323,6 +324,38 @@ public class StudioPreviewService {
                 && !unsafe(value) && !ECHO_LINK.matcher(Normalizer.normalize(value, Normalizer.Form.NFKC)).find();
     }
 
+    static boolean isClip(JsonNode scene) {
+        return "field".equals(scene.path("game").textValue()) && "clip".equals(scene.path("items").textValue());
+    }
+
+    static StudioClipSource.Ref clipRef(JsonNode scene) {
+        if (!isClip(scene)) return null;
+        String key = scene.path("clueA").asText();
+        if (!key.matches("(?:audio|video):[1-9][0-9]{0,18}:(?:0|[1-9][0-9]{0,18}):[0-9a-f]{64}")) return null;
+        var parts = key.split(":");
+        try {
+            return new StudioClipSource.Ref(parts[0].toUpperCase(java.util.Locale.ROOT),
+                    Long.parseLong(parts[1]), Long.parseLong(parts[2]), parts[3]);
+        } catch (NumberFormatException tooLarge) {
+            return null;
+        }
+    }
+
+    static JsonNode frozenScenes(String document) {
+        try {
+            JsonNode scenes = JSON.readTree(document).at("/story/scenes");
+            if (scenes.isArray() && !scenes.isEmpty() && scenes.size() <= 128) return scenes;
+        } catch (IOException invalid) {
+            // Never return parser output or private manuscript text to the caller.
+        }
+        throw new com.chengyinhub.common.exception.ServiceException("冻结副本无效", 409);
+    }
+
+    static String publicPrompt(JsonNode scene) {
+        String prompt = scene.path("prompt").asText();
+        return isClip(scene) ? prompt + "\n" + scene.path("clueB").asText() : prompt;
+    }
+
     private static Issue validateScene(JsonNode scenes, int number, Set<UUID> ids, boolean v2) {
         var node = scenes.get(number - 1);
         if (!node.isObject() || node.size() != SCENE_KEYS.size() + (v2 && node.has("echo") ? 1 : 0)
@@ -342,6 +375,11 @@ public class StudioPreviewService {
             String value = node.get(key).textValue();
             if (value.codePointCount(0, value.length()) > 4096) {
                 return new Issue(number, "LENGTH", "单个文本字段不能超过 4096 个字符");
+            }
+            // A validated receipt is private structured data, never displayed as player text.
+            if ("clueA".equals(key) && isClip(node)) {
+                if (clipRef(node) == null) return new Issue(number, "CLIP", "请重新选择本人已审音视频");
+                continue;
             }
             if (unsafe(value)) return new Issue(number, "TEXT", "请移除链接、脚本或私人联系方式");
         }
@@ -381,6 +419,11 @@ public class StudioPreviewService {
             case "scratch" -> trim(items).isEmpty() ? new Issue(number, "SCRATCH", "请填写刮开的内容") : null;
             case "field" -> {
                 if (!StudioCapability.supports("field." + items)) yield new Issue(number, "FIELD", "不支持此场景互动");
+                if ("clip".equals(items)) {
+                    String prompt = publicPrompt(node);
+                    if (b.isEmpty() || prompt.codePointCount(0, prompt.length()) > 4096 || unsafe(prompt))
+                        yield new Issue(number, "CLIP", "请写出可独立完成的文字线索，连同剧情不超过 4096 字");
+                }
                 if ("director".equals(items) && (a.isEmpty() || b.isEmpty())) {
                     yield new Issue(number, "DIRECTOR", "请填写人物线和物证线提示");
                 }

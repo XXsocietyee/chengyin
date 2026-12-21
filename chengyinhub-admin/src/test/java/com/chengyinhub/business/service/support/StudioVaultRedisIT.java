@@ -16,6 +16,7 @@ import com.chengyinhub.business.mapper.StudioPublicReviewMapper;
 import com.chengyinhub.business.mapper.StudioPublisherMapper;
 import com.chengyinhub.business.mapper.StudioReleaseMapper;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
+import com.chengyinhub.business.mapper.StudioSubmissionMapper;
 import com.chengyinhub.business.service.impl.TeamTrailServiceImpl;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.support.StudioChannelService.Answer;
@@ -380,7 +381,17 @@ class StudioVaultRedisIT {
                    "payoff":"船已抵达","hint":"","clueA":"","clueB":""}]}}
                 """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
         var first = new PublicCopy(UUID.randomUUID(), document, 991, 437, List.of(307L, 280L, 605L), 93);
-        var next = new PublicCopy(UUID.randomUUID(), document.replace("白鹭号", "白鸥号"),
+        String receipt = "bc".repeat(32), token = "video:41:3:" + receipt;
+        String clipStory = """
+                {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
+                  {"id":"%s","game":"field","items":"clip","route":"both","prompt":"听辨汽笛",
+                   "payoff":"已经记录","hint":"","clueA":"%s","clueB":"一声长鸣，随后两声短鸣"},
+                  {"id":"%s","game":"kit","items":"typeIn","route":"both","prompt":"写下船名字",
+                   "payoff":"航线已复原","hint":"","clueA":"","clueB":"白鸥号"},
+                  {"id":"%s","game":"field","items":"tape","route":"both","prompt":"核对影像",
+                   "payoff":"船已抵达","hint":"","clueA":"","clueB":""}]}}
+                """.formatted(UUID.randomUUID(), token, UUID.randomUUID(), UUID.randomUUID());
+        var next = new PublicCopy(UUID.randomUUID(), clipStory,
                 731, 609, List.of(420L, 604L, 515L), 94);
         String branchStory = """
                 {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
@@ -425,7 +436,10 @@ class StudioVaultRedisIT {
         var publisher = new StudioPublisherService(accounts);
         var reviews = new StudioPublicReviewService(approvals, publisher, accounts);
         var projection = new StudioCmsProjectionService(cms, null, null, preview, null);
-        var directory = new StudioDirectoryService(works, releases, publisher, reviews, projection, preview, channel);
+        var files = mock(StudioClipSource.class);
+        var originals = mock(StudioSubmissionMapper.class);
+        var binding = new StudioClipBinding(files, originals);
+        var directory = new StudioDirectoryService(works, releases, publisher, reviews, projection, preview, channel, binding);
         var pointer = new AtomicReference<StudioDirectoryMapper.Row>();
         var expired = new AtomicBoolean();
         var withdrawn = new AtomicBoolean();
@@ -479,7 +493,8 @@ class StudioVaultRedisIT {
         var signer = new StudioStationCompiler(keys.getPrivate());
         var capabilities = List.of("kit.typeIn@1", "field.dial@1", "field.tape@1");
         var launch = new Launch(work, 1, teamId, firstRequest, capabilities);
-        var replacement = new Launch(work, 2, teamId, nextRequest, capabilities);
+        var replacement = new Launch(work, 2, teamId, nextRequest,
+                List.of("kit.typeIn@1", "field.clip@1", "field.tape@1"));
         try {
             assertEquals(503, assertThrows(ServiceException.class, () -> directory.launch(captain, launch)).getCode());
             ReflectionTestUtils.setField(channel, "compiler", signer);
@@ -572,7 +587,40 @@ class StudioVaultRedisIT {
             assertNotEquals(opened.roomId(), newer.roomId());
             assertNotEquals(opened.releaseId(), newer.releaseId());
             assertEquals(next.nodes().getFirst(), newer.publication().nodeId());
-            StudioStationCompilerTest.verifyStation(keys.getPublic(), newer);
+            var clipTheme = StudioStationCompilerTest.verifyStation(keys.getPublic(), newer);
+            assertEquals("听辨汽笛\n一声长鸣，随后两声短鸣", newer.prompt());
+            assertTrue(newer.clue().isEmpty() && newer.directorA().isEmpty() && newer.directorB().isEmpty());
+            assertFalse(json.writeValueAsString(newer).contains(receipt));
+            assertFalse(clipTheme.toString().contains(receipt));
+            var clipRoom = UUID.fromString(newer.roomId());
+            var clipRef = new StudioClipSource.Ref("VIDEO", 41, 3, receipt);
+            verify(files).require(author, clipRef);
+            when(runs.publishedRelease(newer.roomId(), work.toString(), 2, newer.releaseId()))
+                    .thenReturn(next.id().toString());
+            when(originals.layoutSource(author, next.id().toString()))
+                    .thenReturn(new StudioSubmissionMapper.LayoutSource(clipStory, next.digest()));
+            var sample = new StudioClipSource.Chunk("VIDEO", "mp4", 0, 1, "ae".repeat(32), "AQ==", "");
+            when(files.read(author, clipRef, 0)).thenReturn(sample);
+            for (var stale : List.of(room, UUID.randomUUID())) {
+                assertThrows(ServiceException.class,
+                        () -> directory.clip(captain, teamId, stale, newer.revision(), 1, 0));
+            }
+            assertThrows(ServiceException.class,
+                    () -> directory.clip(author, teamId, clipRoom, newer.revision(), 1, 0));
+            assertThrows(ServiceException.class,
+                    () -> directory.clip(captain, teamId, clipRoom, newer.revision() + 1, 1, 0));
+            assertThrows(ServiceException.class,
+                    () -> directory.clip(captain, teamId, clipRoom, newer.revision(), 2, 0));
+            verify(files, never()).read(anyLong(), any(), anyLong());
+            assertEquals(sample, directory.clip(captain, teamId, clipRoom, newer.revision(), 1, 0));
+            when(files.read(author, clipRef, 0)).thenAnswer(call -> {
+                withdrawn.set(true);
+                return sample;
+            });
+            assertThrows(ServiceException.class,
+                    () -> directory.clip(captain, teamId, clipRoom, newer.revision(), 1, 0));
+            verify(files, times(2)).read(author, clipRef, 0);
+            withdrawn.set(false);
             assertEquals(404, assertThrows(ServiceException.class,
                     () -> tx.execute(s -> directory.launch(captain, launch))).getCode());
             withdrawn.set(true);
@@ -634,7 +682,7 @@ class StudioVaultRedisIT {
                     branch.id().toString(), branch.digest(), firstRequest.toString(), nextRequest.toString(),
                     branchRequest.toString(), "白鹭号", "白鸥号", "青鹭号", "暗线甲", "暗线乙", "辨认旧船名", "近灯留在岸边");
             // Check both the wire view and the layers hidden by base64 before exporting either vector.
-            for (var group : List.of(views, branchViews)) {
+            for (var group : List.of(views, branchViews, List.of(newer))) {
                 for (var view : group) {
                     assertTrue(view.clue().isEmpty() && view.directorA().isEmpty() && view.directorB().isEmpty());
                     var signedTheme = StudioStationCompilerTest.verifyStation(keys.getPublic(), view);
@@ -650,7 +698,7 @@ class StudioVaultRedisIT {
             assertEquals(44, encoded.length);
             var vector = json.writeValueAsBytes(Map.of(
                     "publicPin", java.util.Arrays.copyOfRange(encoded, 12, encoded.length),
-                    "proof", signer.signingProof, "views", views, "branchViews", branchViews));
+                    "proof", signer.signingProof, "views", views, "branchViews", branchViews, "clipView", newer));
             String material = new String(vector, StandardCharsets.UTF_8);
             for (String secret : hidden) assertFalse(material.contains(secret));
             java.nio.file.Files.write(java.nio.file.Path.of("target", "studio-public-interop.json"), vector);

@@ -49,6 +49,7 @@ public record StudioCapability(String key, int version, String input, String res
             item("field.walk", "preset", "local", "map", "indoor"),
             item("field.filter", "preset", "local", "audio", "none"),
             item("field.tape", "preset", "local", "video", "none"),
+            item("field.clip", "archive", "local", "video", "archive"),
             item("field.duet", "preset", "local", "nearby", "none")
     ).stream(), StudioKitRules.kinds().stream().map(StudioCapability::kit))
             .collect(Collectors.toUnmodifiableMap(StudioCapability::key, row -> row));

@@ -66,4 +66,17 @@
    ai_model=#{aiModel},source_created_at=#{sourceCreatedAt},update_time=now()
   where id=#{id} and member_id=#{memberId} and owner_type='APP'
  </update>
+ <select id="selectStudioClips" resultType="java.util.HashMap" useCache="false" flushCache="true">
+  select id,member_id as memberId,object_key as objectKey,media_type as mediaType,version,
+   owner_type as ownerType,storage_type as storageType,review_state as reviewState,safety_rejected as safetyRejected,
+   source_type as sourceType,license_note as licenseNote,attribution,ai_model as aiModel,
+   date_format(source_created_at,'%Y-%m-%d %H:%i:%s') as sourceCreatedAt
+  from app_media_asset
+  where member_id=#{memberId} and owner_type='APP' and storage_type='OSS' and public_url is null
+   and review_state='APPROVED' and safety_rejected=0 and version &gt;= 0 and media_type in ('VIDEO','AUDIO')
+   and source_type in ('original','licensed','ai-generated','public-domain')
+   and license_note is not null and trim(license_note) &lt;&gt; ''
+   <if test="id != null">and id=#{id}</if>
+  order by id desc limit 50
+ </select>
 </mapper>

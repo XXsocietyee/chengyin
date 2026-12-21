@@ -107,7 +107,7 @@ class StudioLoginHttpIT {
         String directory = "/api/studio/directory/";
         request(HttpMethod.GET, "/api/studio/catalog", null, null, null, 401);
         var catalog = request(HttpMethod.GET, "/api/studio/catalog", owner, null, null, 200).path("data");
-        assertEquals(58, catalog.size());
+        assertEquals(59, catalog.size());
         var keys = new java.util.HashSet<String>();
         for (var item : catalog) {
             assertTrue(keys.add(item.path("key").textValue()));
@@ -123,6 +123,9 @@ class StudioLoginHttpIT {
         request(HttpMethod.POST, publisher + "apply", owner, MediaType.APPLICATION_JSON, apply, 403);
         assertEquals(grant, request(HttpMethod.GET, publisher + "status", owner, null, null, 200).path("data"));
         registerAndWithdrawOwnPublisherApplication(publisher, owner, other, grant);
+        request(HttpMethod.GET, directory + "my-clips", null, null, null, 401);
+        request(HttpMethod.GET, directory + "clip?teamId=1&roomId=" + UUID.randomUUID()
+                + "&revision=0&scene=1&offset=0", null, null, null, 401);
         request(HttpMethod.GET, directory + "signing", null, null, null, 401);
         var readiness = get(directory + "signing", owner);
         assertEquals(1, readiness.size());

@@ -37,7 +37,7 @@ class StudioKitContractTest {
         assertTrue(preview.playable(), () -> preview.issues().toString());
         assertEquals(42, preview.requiredGames().size());
         assertTrue(preview.requiredGames().stream().allMatch(k -> k.key().startsWith("kit.") && k.version() == 1));
-        assertEquals(58, StudioCapability.catalog().size());
+        assertEquals(59, StudioCapability.catalog().size());
         assertFalse(StudioCapability.supports("kit.unknown"));
     }
 }

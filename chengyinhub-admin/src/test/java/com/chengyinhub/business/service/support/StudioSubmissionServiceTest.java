@@ -71,7 +71,7 @@ class StudioSubmissionServiceTest {
         }
         session = new SqlSessionFactoryBuilder().build(config).openSession(true);
         mapper = session.getMapper(StudioSubmissionMapper.class);
-        service = new StudioSubmissionService(vaults, mapper, new StudioPreviewService());
+        service = new StudioSubmissionService(vaults, mapper, new StudioPreviewService(), mock(StudioClipBinding.class));
         db = session.getConnection().createStatement();
         db.execute("create table ums_member(id bigint primary key, status int, del_flag int)");
         db.execute("insert into ums_member values(18,1,0),(19,1,0)");
@@ -186,7 +186,7 @@ class StudioSubmissionServiceTest {
     @Test void concurrentInsertReturnsWinnerAndConcurrentDecisionBlocksWithdrawal() {
         var race = mock(StudioSubmissionMapper.class);
         when(race.lockOwner(OWNER)).thenReturn(OWNER);
-        service = new StudioSubmissionService(vaults, race, new StudioPreviewService());
+        service = new StudioSubmissionService(vaults, race, new StudioPreviewService(), mock(StudioClipBinding.class));
         String id = UUID.randomUUID().toString(), digest = CanonicalDigest.sha256Hex(document);
         Row pending = new Row(id, vault.toString(), project.toString(), 1, "PENDING", digest, null);
         Row approved = new Row(id, vault.toString(), project.toString(), 1, "APPROVED", digest, null);
@@ -334,7 +334,7 @@ class StudioSubmissionServiceTest {
                 });
         var now = new AtomicLong(10000);
         var live = new StudioVaultService(new StudioPreviewService(), redis, now::get);
-        service = new StudioSubmissionService(live, mapper, new StudioPreviewService());
+        service = new StudioSubmissionService(live, mapper, new StudioPreviewService(), mock(StudioClipBinding.class));
         UUID generation = live.open(OWNER).vaultId(), alternate = UUID.randomUUID(), full = UUID.randomUUID();
         live.save(OWNER, new StudioVaultService.Change(generation, project, 0, UUID.randomUUID()), document.getBytes(UTF_8));
         var parent = service.submit(OWNER, generation, project, 1, request);
@@ -370,7 +370,7 @@ class StudioSubmissionServiceTest {
         factory.setDataSource(source);
         factory.setMapperLocations(new ClassPathResource("mapper/business/StudioSubmissionMapper.xml"));
         var sql = new SqlSessionTemplate(factory.getObject()).getMapper(StudioSubmissionMapper.class);
-        var writer = new StudioSubmissionService(vaults, sql, new StudioPreviewService());
+        var writer = new StudioSubmissionService(vaults, sql, new StudioPreviewService(), mock(StudioClipBinding.class));
         var tx = new TransactionTemplate(new DataSourceTransactionManager(source));
         when(vaults.readForRevision(OWNER, next, project, 1, vault, project, 1))
                 .thenReturn(new StudioVaultService.Copy(project, 1, edited));

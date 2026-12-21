@@ -504,6 +504,81 @@ function echoStory() {
   return doc
 }
 
+const clipReceipt = '0b'.repeat(32)
+function clipStory(video = false) {
+  const doc = video ? echoStory() : JSON.parse(original)
+  const scene = doc.story.scenes[doc.story.scenes.length - 1]
+  Object.assign(scene, { game: 'field', items: 'clip', prompt: '月台上传来什么？',
+    clueA: (video ? 'video:9223372036854775807:12:' : 'audio:81:0:') + clipReceipt,
+    clueB: '两声短笛\n北站 <候车室> & {{ 消息 }}' })
+  return doc
+}
+
+test('音视频首审、复审和在架举报保留等价文字及分支回应，不展示声明凭据或请求媒体预览', async () => {
+  for (const video of [false, true]) {
+    for (const tab of [0, 3, 4, 5]) {
+      const { ctx, open, reads, responses, writes } = tab === 5 ? reportDesk() : setup()
+      if (tab === 4) responses['public-review/queue'].items[0].status = 'APPROVED'
+      responses[tab === 0 ? 'submission-review/detail' : 'public-review/detail'].document = JSON.stringify(clipStory(video))
+      await open(tab)
+      const text = ctx.task.text
+      assert.ok(text.includes(video ? '素材类型　视频' : '素材类型　音频'))
+      assert.ok(text.includes(video ? '素材编号　9223372036854775807' : '素材编号　81'))
+      assert.ok(text.includes(video ? '素材版本　12' : '素材版本　0'))
+      assert.ok(text.includes('玩家可见的等价文字　两声短笛\n北站 <候车室> & {{ 消息 }}'))
+      if (video) assert.match(text, /第5场[\s\S]*关联分支　第2场/)
+      assert.equal(JSON.stringify(ctx.task).includes(clipReceipt), false)
+      assert.equal(reads.some(([path]) => /clip|media|preview/i.test(path)), false)
+      assert.equal(writes.length, 0)
+    }
+  }
+})
+
+test('音视频审核拒绝非标准引用、溢出、空等价文字与旧格式夹带的凭据', () => {
+  const { h } = setup()
+  const doc = clipStory()
+  const scene = doc.story.scenes[0]
+  const render = () => h.manuscript(JSON.stringify(doc))
+  const key = scene.clueA
+  for (const value of ['VIDEO:1:0:', 'image:1:0:', 'audio:0:0:', 'video:01:0:', 'audio:+1:0:',
+    'audio:1:01:', 'audio:1:-1:', 'video:9223372036854775808:1:', 'audio:1:9223372036854775808:']) {
+    scene.clueA = value + clipReceipt
+    assert.throws(render)
+  }
+  for (const value of [key.toUpperCase(), key.slice(0, -1), key + ':x', key + '\n', '']) {
+    scene.clueA = value
+    assert.throws(render)
+  }
+  scene.clueA = key
+  for (const value of [' \n', key, clipReceipt]) {
+    scene.clueB = value
+    assert.throws(render)
+  }
+  scene.clueB = '🚂'.repeat(4095 - Array.from(scene.prompt).length)
+  assert.ok(render().includes(scene.clueB))
+  scene.clueB += '车'
+  assert.throws(render)
+  assert.throws(() => h.manuscript(JSON.stringify(doc.story)))
+  assert.throws(() => h.manuscript(key))
+})
+
+test('审核提交前仅音视频声明凭据改变也终止，原件不附在提交体内', async () => {
+  for (const changed of [false, true]) {
+    const { ctx, open, responses, writes } = setup()
+    const detail = responses['public-review/detail']
+    detail.document = JSON.stringify(clipStory())
+    await open(3)
+    ctx.note = '已复核等价文字'
+    ctx.prepare('APPROVED')
+    assert.ok(ctx.intent)
+    assert.equal(JSON.stringify(ctx.intent).includes(clipReceipt), false)
+    if (changed) detail.document = detail.document.replace(clipReceipt, 'c'.repeat(64))
+    await ctx.submit()
+    assert.equal(writes.length, changed ? 0 : 1)
+    assert.equal(JSON.stringify(writes).includes(clipReceipt), false)
+  }
+})
+
 test('首审、复审与在架举报均显示回应对应的原始场号，两种选择均为纯文本', async () => {
   const doc = echoStory()
   const echo = doc.story.scenes[4].echo

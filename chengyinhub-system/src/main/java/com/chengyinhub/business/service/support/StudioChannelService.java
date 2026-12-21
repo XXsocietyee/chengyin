@@ -396,6 +396,25 @@ public class StudioChannelService {
         return project(room, member, roster);
     }
 
+    record ClipStage(Reference publication, String edition, String submission, String digest, int scene, JsonNode source) {}
+
+    ClipStage clipStage(long member, Long teamId, UUID roomId, int revision, int scene) {
+        if (roomId == null || revision < 0 || scene < 1 || scene > 128) throw unavailable();
+        PlayTeam team = requireAccess(member, teamId, false);
+        ObjectNode room = read(redis.opsForValue().get(key(teamId)));
+        verifyRoster(member, room, team);
+        Reference ref = reference(room);
+        var source = stage(room);
+        if (ref == null || ref.nodeId() == null || !roomId.toString().equals(room.path("roomId").textValue())
+                || !room.path("revision").isInt() || revision != room.path("revision").intValue()
+                || scene != room.path("index").asInt(-1) + 1 || !StudioPreviewService.isClip(source))
+            throw unavailable();
+        String edition = playerRelease(room);
+        String submission = runs.publishedRelease(roomId.toString(), ref.workId(), ref.revision(), edition);
+        if (submission == null || !submission.equals(room.path("release").textValue())) throw unavailable();
+        return new ClipStage(ref, edition, submission, room.path("digest").asText(), scene, source);
+    }
+
     // Evidence comes from the authenticated recipient's current roster and server log only.
     // A previously delivered event stays reportable after its sender is muted or departs.
     SignalEvidence receivedSignal(Long member, Long teamId, UUID roomId, UUID signalId, boolean lock) {
@@ -883,7 +902,7 @@ public class StudioChannelService {
                 && s.path("clueB").asText().isEmpty()) clue = "studio.directed.v1";
         if ("scratch".equals(game)) clue = s.path("items").asText();
         return new View(room.path("roomId").asText(), room.path("revision").asInt(),
-                finished(room) ? 0 : room.path("index").asInt() + 1, game, s.path("prompt").asText(),
+                finished(room) ? 0 : room.path("index").asInt() + 1, game, StudioPreviewService.publicPrompt(s),
                 options, clue, roster.waiting(), finished(room), room.path("feedback").asText(),
                 field, director ? s.path("clueA").asText() : "", director ? s.path("clueB").asText() : "",
                 roster.mySlot(), roster.peers(), visibleSignals(room, roster), remainingSignals(room, roster.mySlot()),

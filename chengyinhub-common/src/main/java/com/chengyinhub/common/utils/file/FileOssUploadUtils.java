@@ -207,6 +207,81 @@ public class FileOssUploadUtils {
         return upload(file,false,client,bucket,ownerMetadata(ownerMemberId,bizType),false);
     }
 
+    /** Private, single-object reads only. No object identifier or storage URL crosses this boundary. */
+    public record StudioClipRange(long total, String fingerprint, byte[] bytes) {}
+    public static final int STUDIO_CLIP_BLOCK = 256 * 1024;
+    public static final long STUDIO_CLIP_LIMIT = 10 * 1024 * 1024L;
+
+    public static boolean isStudioClipKey(String key) {
+        return key != null && key.matches("upload/[a-f0-9]{32}\\.(mp4|mp3|m4a|aac|wav)");
+    }
+
+    public static StudioClipRange readStudioClip(Long owner, String key, long offset) throws IOException {
+        ClientConfiguration configuration = verificationClientConfiguration();
+        configuration.setMaxErrorRetry(0);
+        OSSClient client = createOssClient(configuration);
+        try {
+            return readStudioClipRange(client, requiredEnv(OSS_BUCKET_NAME_ENV), owner, key, offset);
+        } finally {
+            client.shutdown();
+        }
+    }
+
+    static StudioClipRange readStudioClipRange(OSSClient client, String bucket, Long owner, String key, long offset)
+            throws IOException {
+        if (owner == null || owner <= 0 || !isStudioClipKey(key) || offset < 0 || offset >= STUDIO_CLIP_LIMIT)
+            throw new IOException("素材读取参数无效");
+        String ext = key.substring(key.lastIndexOf('.') + 1);
+        ObjectMetadata head = client.getObjectMetadata(bucket, key);
+        if (head == null || !"Normal".equals(head.getObjectType())
+                || !owner.toString().equals(head.getUserMetadata().get(OWNER_MEMBER_METADATA_KEY))
+                || head.getContentEncoding() != null || head.getContentLength() < 16
+                || head.getContentLength() > STUDIO_CLIP_LIMIT || offset >= head.getContentLength()
+                || head.getETag() == null || !head.getETag().matches("[a-fA-F0-9]{32}"))
+            throw new IOException("素材信息无效");
+        // SDK 3.10.2 derives these two MIME values from the upload key, not the multipart type.
+        String mime = head.getContentType();
+        if (!MimeTypeUtils.isAllowedContentType(ext, mime)
+                && !("m4a".equals(ext) && "audio/mp4a-latm".equalsIgnoreCase(mime))
+                && !("aac".equals(ext) && "application/octet-stream".equalsIgnoreCase(mime)))
+            throw new IOException("素材类型无效");
+        long total = head.getContentLength();
+        int length = (int) Math.min(STUDIO_CLIP_BLOCK, total - offset);
+        // A non-zero seek must also prove the file header, under the very same ETag.
+        byte[] first = studioClipBytes(client, bucket, key, head, 0, offset == 0 ? length : 16);
+        if (!MimeTypeUtils.hasExpectedContent(ext, new java.io.ByteArrayInputStream(first)))
+            throw new IOException("素材内容无效");
+        byte[] bytes = offset == 0 ? first : studioClipBytes(client, bucket, key, head, offset, length);
+        String binding = key + ":" + total + ":" + head.getETag();
+        return new StudioClipRange(total, toLowerHex(sha256Digest().digest(
+                binding.getBytes(java.nio.charset.StandardCharsets.US_ASCII))), bytes);
+    }
+
+    private static byte[] studioClipBytes(OSSClient client, String bucket, String key, ObjectMetadata head,
+                                          long offset, int length) throws IOException {
+        long end = offset + length - 1;
+        GetObjectRequest request = new GetObjectRequest(bucket, key);
+        request.setRange(offset, end);
+        request.setMatchingETagConstraints(List.of("\"" + head.getETag() + "\""));
+        try (OSSObject object = client.getObject(request)) {
+            ObjectMetadata part = object == null ? null : object.getObjectMetadata();
+            String range = "bytes " + offset + "-" + end + "/" + head.getContentLength();
+            if (part == null || part.getContentLength() != length || part.getContentEncoding() != null
+                    || !head.getETag().equals(part.getETag()) || !head.getContentType().equals(part.getContentType())
+                    || !head.getUserMetadata().get(OWNER_MEMBER_METADATA_KEY).equals(
+                            part.getUserMetadata().get(OWNER_MEMBER_METADATA_KEY))
+                    || !range.equals(part.getRawMetadata().get("Content-Range"))) {
+                if (object != null && object.getResponse() != null) object.forcedClose();
+                throw new IOException("素材分段无效");
+            }
+            InputStream input = object.getObjectContent();
+            if (input == null) throw new IOException("素材内容缺失");
+            byte[] bytes = input.readNBytes(length);
+            if (bytes.length != length || input.read() != -1) throw new IOException("素材长度不符");
+            return bytes;
+        }
+    }
+
     private static JSONObject upload(MultipartFile file, boolean aftercareEvidence) throws IOException {
         OSSClient ossClient = createOssClient();
         try {

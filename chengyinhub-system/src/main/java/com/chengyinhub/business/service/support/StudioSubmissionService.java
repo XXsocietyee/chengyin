@@ -30,8 +30,11 @@ public class StudioSubmissionService {
     private final StudioVaultService vaults;
     private final StudioSubmissionMapper submissions;
     private final StudioPreviewService previews;
+    private final StudioClipBinding clips;
 
-    public StudioSubmissionService(StudioVaultService vaults, StudioSubmissionMapper submissions, StudioPreviewService previews) {
+    public StudioSubmissionService(StudioVaultService vaults, StudioSubmissionMapper submissions,
+                                   StudioPreviewService previews, StudioClipBinding clips) {
+        this.clips = clips;
         this.previews = previews;
         this.vaults = vaults;
         this.submissions = submissions;
@@ -51,6 +54,7 @@ public class StudioSubmissionService {
         // Preserve whitespace and Unicode exactly, including the final newline of an imported file.
         String document = vaults.read(member, vaultId, projectId, version).document();
         String digest = CanonicalDigest.sha256Hex(document);
+        clips.require(member, document);
         UUID submissionId = UUID.randomUUID();
         try {
             if (submissions.insert(member, submissionId.toString(), vault, project, version, document, digest, request) != 1)
@@ -111,6 +115,7 @@ public class StudioSubmissionService {
         String digest = CanonicalDigest.sha256Hex(document);
         if (!digest.equals(input.digest()) || digest.equals(base.digest()) || sameStory(base.document(), document))
             throw conflict();
+        clips.require(member, document);
         UUID submission = UUID.randomUUID();
         int version = base.version() + 1;
         try {
