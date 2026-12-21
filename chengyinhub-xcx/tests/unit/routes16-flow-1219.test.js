@@ -275,7 +275,8 @@ test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路�
     data: { chapter: { id: 3 }, chapterCards: [{ id: 2, title: '箭头的主人' }, { id: 3, title: '三' }], nodes: [{ nodeId: 1, chapterId: 2, done: true }, { nodeId: 2, chapterId: 3, done: false }], reducedMotion: false, routeFly: { show: false }, storyIntro: { show: false } },
     setData(p, cb) { Object.assign(this.data, p); if (cb) cb() },
     _runSessionScope: () => ({ routeSessionId: '' }), _gateElapsed: () => '08:37', _gateStatusBar() {},
-    _chapterOrd: () => 2, _legOrd: 1, _layoutNow: () => ({}), _legStart() { order.push('leg'); return true },
+    _chapterOrd: () => 2, _legOrd: 1, _doneAtOpen: [],   // z27:这次进页后才走完上一章
+    _layoutNow: () => ({}), _legStart() { order.push('leg'); return true },
     _revealChapterAfterLeg() { order.push('gate') },
   })
   assert.equal(page._beginChapterLeg(), true)

@@ -1661,6 +1661,7 @@ test('章节翻转:进第二章时带上第一章完成页与三面;通关只在
     { nodeId: 1, chapterId: 51, done: true }, { nodeId: 2, chapterId: 52, done: false },
   ])
   page.data.chapterCards = [{ id: 51, title: '提篮桥' }, { id: 52, title: '延伸 · 四个小任务' }]
+  page._doneAtOpen = []   // z27:这次进页后才走完第一章(进页时已走完的章不补放)
   page.showChapterGate()
   // routes16 五轮:先单独放「第 1 章完成」(endOnly),点了才放第二章的开场门(门里不再带完成页)
   const end = page.data.chapterGate
