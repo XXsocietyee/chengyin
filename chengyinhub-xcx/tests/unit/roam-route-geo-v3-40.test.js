@@ -43,7 +43,8 @@ test('记录卡把 geo 交给地图卡;地图卡是不可拖动缩放的原生 m
   const wxml = read('subpackageRoam/components/cy/route-thumb/index.wxml')
   assert.match(wxml, /<map class="rc__real"[^>]*enable-scroll="\{\{false\}\}" enable-zoom="\{\{false\}\}"/)
   assert.match(wxml, /<view class="rc__hit"><\/view>/)
-  assert.match(wxml, /<view class="rc__map" wx:else>/, '没有坐标仍是原示意图')
+  // sky-d 1220:Skyline 下加 is-sky(网格单层兜底),WebView 不加
+  assert.match(wxml, /<view class="rc__map \{\{_sky \? 'is-sky' : ''\}\}" wx:else>/, '没有坐标仍是原示意图')
 })
 
 test('缩放级按轨迹范围给:短途合理放大不溢出成巨型圆点、长途缩小,限制在 3–15', () => {

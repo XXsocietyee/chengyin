@@ -1,5 +1,7 @@
 /* 地图区:686×360rpx 深灰底 + 淡网格;轨迹亮紫,起点空心、终点白色实心,店铺四色打点 */
 .rc__map { position: relative; width: 686rpx; height: 360rpx; overflow: hidden; background-color: #15171C; background-image: linear-gradient(rgba(255, 255, 255, .035) 2rpx, transparent 2rpx), linear-gradient(90deg, rgba(255, 255, 255, .035) 2rpx, transparent 2rpx); background-size: 64rpx 64rpx; } /* ds-ok P-7 深色地图卡底(业主批准稿) */
+.rc__map.is-sky { background-image: linear-gradient(90deg, rgba(255, 255, 255, .035) 3.125%, transparent 3.125%); } /* ds-ok Skyline:多层背景只画最后一层、rpx 色标画成渐变(sky-d 1220 实测)→ 竖线留本层、横线放 ::before,色标用 %(2/64rpx) */
+.rc__map.is-sky::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: linear-gradient(rgba(255, 255, 255, .035) 3.125%, transparent 3.125%); background-size: 64rpx 64rpx; } /* ds-ok */
 .rc__seg { position: absolute; height: 8rpx; margin-top: -4rpx; border-radius: 4rpx; background: #8C88FF; transform-origin: 0 50%; } /* ds-ok P-7 轨迹亮紫 */
 .rc__poi { position: absolute; width: 18rpx; height: 18rpx; margin: -9rpx 0 0 -9rpx; border-radius: 50%; border: 4rpx solid #15171C; } /* ds-ok P-7 店铺点描边 = 地图底 */
 .rc__poi--0 { background: #8C88FF; } /* ds-ok P-7 店铺四色 */

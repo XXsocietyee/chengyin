@@ -14,7 +14,7 @@ Component({
     // { center:{latitude,longitude}, include:[...], polyline:[...], circles:[...] } | null —— 由 utils/roam-route-geo.js 算好
     geo: { type: Object, value: null },
   },
-  data: { subkey: '', layerStyle: 1, lines: [] },
+  data: { subkey: '', layerStyle: 1, lines: [], _sky: false },
   observers: {
     geo(geo) { this.setData({ lines: mapStyle.toneLines((geo && geo.polyline) || [], this._look().tone) }) },
   },
@@ -22,7 +22,7 @@ Component({
     // layer-style 不能热改,所以 attached 一次读定;缩略图随历史列表重建,下次进来就是新选择
     attached() {
       const l = this._look()
-      this.setData({ subkey: l.subkey, layerStyle: l.layerStyle, lines: mapStyle.toneLines((this.data.geo && this.data.geo.polyline) || [], l.tone) })
+      this.setData({ _sky: this.renderer === 'skyline', subkey: l.subkey, layerStyle: l.layerStyle, lines: mapStyle.toneLines((this.data.geo && this.data.geo.polyline) || [], l.tone) })
     },
   },
   methods: {
