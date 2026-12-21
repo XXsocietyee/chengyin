@@ -3,6 +3,7 @@ package com.chengyinhub.business.service.support;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper.Measure;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
@@ -65,7 +66,8 @@ final class StudioReleaseJournal {
         }
     }
 
-    static Proof proof(ObjectNode room) {
+    // Replay only committed choices. This does not read or advance the accounting clock.
+    static List<Integer> passed(JsonNode room) {
         var scenes = room.path("story").path("scenes");
         int index = room.path("index").asInt();
         var passed = new ArrayList<Integer>();
@@ -87,10 +89,16 @@ final class StudioReleaseJournal {
             }
         }
         if (!legacy && (cursor != history.size() || !selected.equals(room.path("route").asText()))) throw conflict();
+        return List.copyOf(passed);
+    }
+
+    static Proof proof(ObjectNode room) {
+        var passed = passed(room);
+        int index = room.path("index").asInt();
         long now = System.currentTimeMillis();
-        boolean finished = index == scenes.size();
+        boolean finished = index == room.path("story").path("scenes").size();
         return new Proof(room.path("release").asText(), room.path("roomId").asText(), room.path("digest").asText(),
-                room.path("openedAt").asLong(now), finished ? now : 0, List.copyOf(passed), finished ? 0 : index + 1,
+                room.path("openedAt").asLong(now), finished ? now : 0, passed, finished ? 0 : index + 1,
                 StudioJourneyFacts.facts(room, passed, finished ? 0 : index + 1));
     }
 

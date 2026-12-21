@@ -41,6 +41,13 @@ class StudioStationCompilerTest {
         var theme = json.readTree(bytes);
         assertEquals(view.hint(), theme.path("hint").asText(""));
         assertEquals(view.lastRoute(), theme.path("lastRoute").textValue());
+        if (view.finished()) {
+            assertNotNull(view.recap());
+            assertEquals(json.valueToTree(view.recap()), theme.path("recap"));
+        } else {
+            assertNull(view.recap());
+            assertFalse(theme.has("recap"));
+        }
         assertEquals(view.publication().topicId(), theme.path("topicId").asLong());
         assertEquals(view.publication(), json.treeToValue(theme.path("publication"), StudioChannelService.Reference.class));
         assertEquals("s" + (view.revision() + 1), theme.path("contentVersion").asText());
@@ -119,6 +126,76 @@ class StudioStationCompilerTest {
         assertFalse(StudioCapability.supports("field.remoteScript"));
     }
 
+    @Test void signedRecapReplaysEveryForkAndSkipsTheOtherBranches() throws Exception {
+        var keys = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
+        var compiler = new StudioStationCompiler(keys.getPrivate());
+        var json = new ObjectMapper();
+        var room = json.createObjectNode().put("roomId", UUID.randomUUID().toString())
+                .put("release", UUID.randomUUID().toString()).put("approvedId", 17)
+                .put("index", 5).put("revision", 4).put("route", "second");
+        var scenes = room.putObject("story").put("style", "paper").putArray("scenes");
+        scenes.addObject().put("game", "fork").put("route", "both").put("items", "留守\n离开");
+        scenes.addObject().put("game", "partners").put("route", "first").put("items", "答案\n错误")
+                .put("clueA", "私证甲").put("clueB", "私证乙");
+        scenes.addObject().put("game", "shake").put("route", "second");
+        scenes.addObject().put("game", "fork").put("route", "both").put("items", "绕路\n  靠岸  ");
+        scenes.addObject().put("game", "partners").put("route", "first");
+        scenes.addObject().put("game", "shake").put("route", "second").put("prompt", "等待");
+        room.putArray("forkChoices").add("first").add("second");
+        assertFalse(json.readTree(compiler.issue(room).theme()).has("recap"));
+        room.put("index", 6).put("revision", 5);
+        var pack = compiler.issue(room);
+        var envelope = json.readTree(pack.envelope());
+        byte[] manifest = envelope.get("manifest").binaryValue();
+        var verifier = Signature.getInstance("Ed25519");
+        verifier.initVerify(keys.getPublic());
+        verifier.update(manifest);
+        assertTrue(verifier.verify(envelope.get("signature").binaryValue()));
+        assertEquals(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(pack.theme())),
+                json.readTree(manifest).at("/assets/0/sha256").asText());
+        var expected = json.readTree("""
+                {"stages":4,"partners":[2],"decisions":[
+                  {"scene":1,"route":"first","text":"留守"},{"scene":4,"route":"second","text":"靠岸"}]}
+                """);
+        assertEquals(expected, json.readTree(pack.theme()).path("recap"));
+        assertEquals(expected, json.valueToTree(StudioChannelService.recap(room)));
+        room.put("route", "first");
+        assertThrows(ServiceException.class, () -> compiler.issue(room));
+        room.remove("forkChoices");
+        assertFalse(json.readTree(compiler.issue(room).theme()).has("recap"));
+        assertThrows(ServiceException.class, () -> StudioReleaseJournal.proof(room));
+        scenes.remove(5);
+        scenes.remove(4);
+        scenes.remove(3);
+        room.put("index", 3).put("revision", 3);
+        assertEquals(new StudioChannelService.Recap(2, List.of(2),
+                List.of(new StudioChannelService.Decision(1, "first", "留守"))), StudioChannelService.recap(room));
+        room.put("revision", 2);
+        assertNull(StudioChannelService.recap(room));
+    }
+
+    @Test void unsafeLegacyChoiceOmitsOnlyTheOptionalRecapAndStillSignsTheEnding() throws Exception {
+        var compiler = new StudioStationCompiler(KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPrivate());
+        var json = new ObjectMapper();
+        var room = json.createObjectNode().put("roomId", UUID.randomUUID().toString())
+                .put("release", UUID.randomUUID().toString()).put("approvedId", 21)
+                .put("index", 3).put("revision", 2).put("route", "second");
+        var scenes = room.putObject("story").put("style", "paper").putArray("scenes");
+        var fork = scenes.addObject().put("game", "fork").put("route", "both");
+        scenes.addObject().put("game", "shake").put("route", "first");
+        scenes.addObject().put("game", "shake").put("route", "second");
+        for (int cp : new int[]{9, 0x7f, 0x061c, 0x200e, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2066, 0x2069}) {
+            fork.put("items", "留守\n靠" + (char) cp + "岸");
+            assertNull(StudioChannelService.recap(room));
+            var theme = json.readTree(compiler.issue(room).theme());
+            assertFalse(theme.has("recap"));
+            assertEquals("second", theme.path("lastRoute").asText());
+            assertEquals("game.studioend@1", theme.at("/chapters/0/stations/0/task").asText());
+        }
+        fork.put("items", "留" + (char) 0x202e + "守\n靠岸");
+        assertEquals("靠岸", StudioChannelService.recap(room).decisions().getFirst().text());
+    }
+
     @Test void signsOnlyTheCurrentVisibleSceneAndThePreviousConsequence() throws Exception {
         var key = KeyPairGenerator.getInstance("Ed25519").generateKeyPair();
         var compiler = new StudioStationCompiler(key.getPrivate());
@@ -160,6 +237,7 @@ class StudioStationCompilerTest {
         assertFalse(json.readTree(compiler.issue(room).theme()).has("hint"));
         room.put("index", 2).put("revision", 4);
         assertFalse(json.readTree(compiler.issue(room).theme()).has("hint"));
+        assertFalse(json.readTree(compiler.issue(room).theme()).has("recap"));
         assertEquals("game.studioend@1", json.readTree(compiler.issue(room).theme())
                 .at("/chapters/0/stations/0/task").asText());
     }
