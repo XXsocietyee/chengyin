@@ -54,7 +54,9 @@ test('正文 scroll-view 是 type="list",每段 / 每张卡 / 章名 / 前几章
   const loop = find(sv, (n) => n.tag === 'block' && /plim\.head\(chapterParas, paraLimit\)/.test(n.attrs));
   assert.equal(loop.children.length, 1);
   const row = loop.children[0];
-  assert.match(row.attrs, /^\s*class="ch-li" list-item\s*$/);
+  // 1221 真机 z33:内嵌玩法行不开 list-item 样式共享(块开后长高、Skyline 按共享样式不重排,要等别的层盖上来才重画)
+  // 官方:后续版本会按 wx:for 自动启用样式共享 → 玩法行再换一个类,结构上也不算「相似节点」(sky-a 复核)
+  assert.match(row.attrs, /^\s*class="ch-li \{\{item\.kind === 'kit' \|\| item\.kind === 'journeyCheck' \? 'ch-li--kit' : ''\}\}" list-item="\{\{item\.kind !== 'kit' && item\.kind !== 'journeyCheck'\}\}"\s*$/);
   assert.match(sv.attrs, /style="--ch-shift:\{\{chShift\}\}px"/, '章首入场的整块位移:滚动框给变量,每行 .ch-li 自己带');
   const para = row.children.filter((c) => /class="chfull__para /.test(c.attrs));
   assert.equal(para.length, 1);
