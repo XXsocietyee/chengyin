@@ -2,7 +2,7 @@
 chengyinhub-xcx/pages/merchant/citynode/index.js 1  # 2026-10-24 /api/verify/citynode/redeem：业务拒绝、网络/异常回执交原核销workflow，当前页modal明确展示失败或UNKNOWN；写前持久占原账号+据点+玩家，重扫只查原结果；login revision与页面epoch淘汰迟回包，避免全局toast污染新页。
 chengyinhub-xcx/pages/topic/utils/content-report.js 2  # 2026-10-20 举报原因读取和主题提交(2026-11-24 L06-110 删去未接入口的广场模板/个人玩法两处)：业务拒绝及网络失败均由当前页面显式 toast，结束在途状态；关闭通道 toast 避免双弹与换号后的旧响应提示，followup-a1-content-report-entries 覆盖失败和页面/身份失效。
 chengyinhub-xcx/subpackageA/pages/myproject/index.js 2  # 2026-10-20 审核记录读取失败落弹层 error 并 toast，可重试；申诉业务拒绝/网络失败明确 toast 且释放在途，关闭通道 toast 避免双弹，离页/换号后不提示旧结果，followup-a2-audit-appeal-timeline 覆盖失败恢复。
-chengyinhub-xcx/components/cy/club-direct-ledger/index.js 1  # 计酬账目读取失败由 cy-inline-error 显示取回失败并提供重试；旧请求和切号响应被 epoch 拒绝，关闭全局 toast 避免重复提示。
+chengyinhub-xcx/pages/club/club-direct-ledger/index.js 1  # 计酬账目读取失败由 cy-inline-error 显示取回失败并提供重试；旧请求和切号响应被 epoch 拒绝，关闭全局 toast 避免重复提示。
 #
 # 一行一条:<仓库根相对路径> <该行认领的 silentError:true 处数>   # 为什么这里可以静默
 # 同一个文件可以有多行(见下面的棘轮),处数按行相加。
@@ -110,6 +110,7 @@ chengyinhub-xcx/pages/club/detail/index.js 6  # 2026-09-10 设置弹窗五处 + 
 chengyinhub-xcx/pages/club/detail/index.js 1  # 2026-10-22 W10a:期次空原因读取失败落中性空态「暂时无法确认原因」+ 重新加载,有页内承接,通用 toast 会双弹(2026-10-27 P-14:俱乐部活动月历整体删除,月历场次那一处随之撤掉,2→1)
 chengyinhub-xcx/pages/club/detail/index.js 1  # 2026-10-22 业主「入会欢迎语」:设置 → 开放设置里保存欢迎语失败(含送检拒绝 / 迁移未落库)落 openSettingErrorKey=welcomeNote,由该行下的 cy-inline-error 带原因与「重试」承接;通用 toast 会双弹
 chengyinhub-xcx/pages/club/detail/index.js 1  # 2026-10-30 帖文第三轮 头像「+」关注:先把同作者帖子的「+」收起,失败回滚角标并用 cyToast 原样显示后端提示(网络失败写「网络错误，请重试」);通用 toast 会双弹
+chengyinhub-xcx/pages/club/detail/index.js 2  # 2026-12-19 r16 B28(2de42e95)退出俱乐部「只关掉群聊提醒」:/api/im/conversations 找本俱乐部群会话、/api/im/mute 设免打扰;两步的非 200(原样显示后端 msg)与网络失败都由 onQuitAlt 的 done() 精确 cyToast 收尾并释放 _muteBusy,通用 toast 会双弹
 chengyinhub-xcx/utils/post-feed-actions.js 2  # 2026-10-30 帖文第三轮 发现页点赞与「+」关注:先改卡面,业务失败或网络失败都回滚卡面并由页面传入的 toast 原样显示后端提示;请求层通用 toast 会双弹
 chengyinhub-xcx/pages/club/event-ops/index.js 11  # 2026-08-25 活动运营:权限/系列/名册/取消状态失败落 errorText / seriesError / rosterError / cancellationError,写操作落当前表单错误;通用 toast 会双弹(2026-09-10 补记:场次取消提交与取消后的独立状态回读是两处,册子只记了一处)
 chengyinhub-xcx/pages/club/governance/index.js 4  # 2026-08-25 治理页:权限、案件、成员与封禁失败统一落页面 errorText 状态并可重试;通用 toast 会双弹

@@ -112,4 +112,4 @@ function skipPhoto(page, err) {
   require('./modal.js').show({ title: '不拍照，继续？', content: '这一站不留照片，不计入收集。', confirmText: '继续', cancelText: '再想想',
     success: (r) => { if (r && r.confirm && !page._playDisposed) page._submitPlayKitAction('textconfirm', {}); } });
 }
-module.exports = { skipPhoto, leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, wrapParaLimit, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };
+module.exports = { skipPhoto, leaveAgain, areaPicked, PARA_STEP, mins, boot, onScroll, loadKit, noOverlayOpen, bagCamera, carolMedal, carolSkipIntro, scheduleTrees };

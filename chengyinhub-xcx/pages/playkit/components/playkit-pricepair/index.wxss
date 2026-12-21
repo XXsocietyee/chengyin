@@ -28,3 +28,7 @@
 .gk.gk--reduced .sbtn2 { transition: none; }
 .gk.gk--reduced .sbtn2--press { transform: none; opacity: .85; }
 .pp--reduced .pp__press { scale: none; opacity: .85; }
+
+/* Skyline(k--sky 由 this.renderer === 'skyline' 挂,WebView 不挂):aspect-ratio 不认 → 方图没高度;底内距按包含块宽 = 自身宽,图铺满 */
+.k--sky .pp__i { height: 0; padding-bottom: calc(49.99% - 7.5rpx); }
+.k--sky .pp__img, .k--sky .pp__ph { position: absolute; left: 0; top: 0; }

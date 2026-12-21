@@ -84,6 +84,24 @@ test('物理返回落到弹层出口;宿主没关(脏数据确认)就重新挂�
   assert.equal(dirty.data._backGuard, true, '弹层还开着 ⇒ 下一次返回仍先落在它身上')
 })
 
+test('Skyline:beforeleave 也算一次返回(afterleave 随后再来不重复);WebView 的 beforeleave 不动', async () => {
+  const pages = { list: [{}] }
+  const guard = freshGuard(pages)
+  let backs = 0
+  const def = sheetDef(guard, () => { backs += 1 })
+  const web = mount(def); web.attach(); web.set({ show: true })
+  guard.onBackGuardBefore(web)
+  await tick(guard.LEAVE_SETTLE_MS + 20)
+  assert.equal(backs, 0, 'WebView:只认 afterleave')
+  web.set({ show: false })
+  const sky = mount(def); sky.renderer = 'skyline'; sky.attach(); sky.set({ show: true })
+  await tick(guard.LEAVE_SETTLE_MS + 20)
+  guard.onBackGuardBefore(sky)
+  guard.onBackGuardLeave(sky)
+  await tick(guard.LEAVE_SETTLE_MS + 20)
+  assert.equal(backs, 1, 'Skyline:beforeleave 先到就算,afterleave 不再重复')
+})
+
 test('程序收起触发的 afterleave 不当成返回键', async () => {
   const pages = { list: [{}] }
   const guard = freshGuard(pages)
@@ -186,7 +204,7 @@ test('cy-sheet / cy-modal / cy-date-sheet:返回键与用户能点到的出口�
 })
 
 test('共享弹层统一挂 0 尺寸 page-container 守卫(1.06 安卓真机:只在要挂时才挂上 —— 一页同时挂着多个 page-container 会报 Only one instance,返回键失效)', () => {
-  const GUARD_TAG = /<page-container wx:if="\{\{_backGuard\}\}" show="\{\{_backGuard\}\}" duration="\{\{0\}\}" overlay="\{\{false\}\}" custom-style="width:0;height:0;background:transparent;pointer-events:none" bind:afterleave="_onBackGuardLeave" \/>/
+  const GUARD_TAG = /<page-container wx:if="\{\{_backGuard\}\}" show="\{\{_backGuard\}\}" duration="\{\{0\}\}" overlay="\{\{false\}\}" custom-style="width:0;height:0;background:transparent;pointer-events:none" (?:bind:beforeleave="_onBackGuardBefore" )?bind:afterleave="_onBackGuardLeave" \/>/
   for (const name of ['sheet', 'scene-sheet', 'modal', 'date-sheet', 'publish-sheet', 'back-guard']) {
     assert.match(read(`components/cy/${name}/index.wxml`), GUARD_TAG, name)
     assert.match(read(`components/cy/${name}/index.js`), /Component\(withNativeBackGuard\(/, name)

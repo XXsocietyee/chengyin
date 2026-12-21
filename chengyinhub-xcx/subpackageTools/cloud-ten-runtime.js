@@ -28,7 +28,6 @@ function options(page) {
 }
 function uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.floor(Math.random() * 16); return (c === 'x' ? r : (r & 3) | 8).toString(16); }); }
 function ids(value) { const result = String(value || '').split(/[,，\s]+/).filter(Boolean).map(Number); if (!result.length || result.some(id => !Number.isSafeInteger(id) || id <= 0)) throw new Error('请填写有效编号'); return result; }
-function dateMs(value) { if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value || '')) throw new Error('请按 YYYY-MM-DDTHH:mm 填写上海时间'); const time = Date.parse(value + ':00+08:00'); if (!Number.isFinite(time)) throw new Error('时间无效'); return time; }
 function page(config) {
   const seed = JSON.parse(JSON.stringify(Object.assign({ reducedMotion: readReducedMotion(), status: 'idle', message: '', busy: false, result: null, items: [], hasMore: false, counts: null, coverage: '', candidates: [], inviteToken: '', completions: [], completionLoaded: false, completionMore: false, answers: {}, pickerShow: false, pickerKind: 'ROUTE', selectedTitle: '', selectedRoutes: [] }, config.data)));
   const initial = () => JSON.parse(JSON.stringify(seed));
@@ -54,9 +53,6 @@ function page(config) {
     input(event) { if (this.data.busy || !this._active) return; const key = event.currentTarget.dataset.field; if (Object.prototype.hasOwnProperty.call(seed, key)) this.setData({ [key]: event.detail.value }); },
     openReference(event) { if (this.data.busy || !this._active || this._identity !== identity() || this._command || this.client && this.client.state && this.client.state().pending) return; this._pickerTarget = event.currentTarget.dataset.target || ''; this.setData({ pickerShow: true, pickerKind: event.currentTarget.dataset.kind || 'ROUTE' }); },
     closeReference() { this.setData({ pickerShow: false }); },
-    pickReference(event) { const value = event.detail; if (this.data.busy || !this._active || this._identity !== identity() || !this.data.pickerShow || !value || value.kind !== this.data.pickerKind || value.availability !== 'CURRENT_VISIBLE_CATALOGUE' || !Number.isSafeInteger(Number(value.id)) || Number(value.id) <= 0) return; this.setData({ pickerShow: false }); if (this.selectReference) this.selectReference(value, this._pickerTarget); },
-    copyInvitation() { const value = this.data.inviteToken || this.data.result && this.data.result.inviteCode; if (!this._active || this._identity !== identity() || !value) return; wx.setClipboardData({ data: value }); },
-    dateInput(event) { const { field, part } = event.currentTarget.dataset; if (!Object.prototype.hasOwnProperty.call(seed, field + 'Date') || !['date', 'time'].includes(part) || this.data.busy) return; const suffix = part === 'date' ? 'Date' : 'Time'; this.setData({ [field + suffix]: event.detail.value }); },
     async run(work, render, write) {
       if (!this._active || this.data.busy) return;
       if (!this._identity || this._identity !== identity()) { this.invalidateSession(this._identity, this.client); return; }
@@ -90,4 +86,4 @@ function page(config) {
     confirm(value) { this._command = null; return { result: value, objectId: value.id || '', answers: {} }; }
   }, config.methods);
 }
-module.exports = { page, options, identity, storage, uuid, ids, dateMs };
+module.exports = { page, options, identity, storage, uuid, ids };

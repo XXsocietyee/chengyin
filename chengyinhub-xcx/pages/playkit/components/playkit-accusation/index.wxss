@@ -127,7 +127,7 @@
  * 原型这一套没有任何描边:板、便签、嫌疑人卡、弹窗都只靠底色和投影分层(业主规则:弹窗不要边框)。
  * 颜色读玩法卡皮肤 --gk-*(台面给,跟外观走),弹层底读 --lk-pop;中性灰底(127,127,127)是原型写死的。 */
 .ac { color: var(--gk-ink, var(--ink)); }
-.ac__q { font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: -.005em; line-height: 1.4; text-align: left; padding-right: 58rpx; } /* ds-ok 原型 .gk__t 18px/700 左对齐 */
+.ac__q { font-family: inherit; font-size: var(--cy-type-section-title); font-weight: 700; letter-spacing: calc(var(--cy-type-section-title) * -.005); line-height: 1.4; text-align: left; padding-right: 58rpx; } /* ds-ok 原型 .gk__t 18px/700 左对齐 */
 .ac__board { margin-top: 27rpx; border: 0; background: rgba(127, 127, 127, .12); clip-path: none; } /* ds-ok 原型 .mg-ac__board;题目下 14px */
 .ac__pin { min-height: 54rpx; box-sizing: border-box; border: 0; font-family: inherit; font-size: var(--cy-type-caption); font-weight: 500; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); } /* ds-ok 原型 28px / 12px/500 */
 .ac__pin.ac__pin--press { transform: rotate(var(--rot, 0deg)) scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); }

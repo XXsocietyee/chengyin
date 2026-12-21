@@ -10,7 +10,7 @@ const source = read('pages/play/index.js');
 function routeCardHarness(snapshot) {
   let current = true, drawn = 0;
   const canvas = { getContext: () => ({ scale() {} }), createImage() {
-    return { set src(value) { this.onload(); } };
+    return { set src(value) { if (value) this.onload(); } };   // 空 src 不再触发加载(BUG-17 画完清 src)
   } };
   const wx = { createSelectorQuery: () => ({ select() { return this; }, fields() { return this; }, exec(done) { done([{ node: canvas }]); } }) };
   const map = { includePoints: r => r, styleFor: () => ({}), polyline: () => [], takeSnapshot: () => snapshot() };

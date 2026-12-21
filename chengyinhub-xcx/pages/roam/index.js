@@ -5752,7 +5752,7 @@ Page({
      卡上列出每个人的地盘 %;点地图上某个人的头像才是 f-other 那张个人半屏。
      原来这一行直接开了「最近一个人」的半屏 —— 跳过了「这一片有谁」这一层。 */
   openNearestRunner() {
-    if (!this.data.presenceVisible) { this.openRoamSettings(); return; }
+    if (!this.data.presenceVisible) { cyToast('开启位置分享后可看到附近的人'); this.openRoamSettings(); return; } // z25
     if (!(this._runners || []).length) { cyToast('这会儿附近没人在走'); return; }
     this.closeScene();
     this.openMultiView();
@@ -6053,7 +6053,6 @@ Page({
     const row = (this._entryPlaces || []).find((item) => item && Number(item.id) === Number(id));
     return row ? { lat: Number(row.lat), lng: Number(row.lng) } : null;
   },
-  openEntryActivityList() { wx.navigateTo({ url: '/pages/activity/list/index' }); },
   onEntryCardTap(e) { const d = e.currentTarget.dataset; if (d.kind === 'place') { this.setData({ center: this._placeCenter(d.id) || this.data.center }); this._openEntryPlaceById(d.id); return; } if (d.kind === 'far-topic') { wx.navigateTo({ url: '/pages/topic/index/index?id=' + d.id }); return; } this.openEntryActivity(d.kind, d.id); },
   // P-32:主地图底部横滑卡。队伍 → 队伍详情;活动 / 主题 → 各自详情页(主地图上没有入口弹层宿主,直接去页)
   onLiveCardTap(e) {

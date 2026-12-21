@@ -6,7 +6,7 @@
 <cy-play-stage id="cy-play-stage" show="{{show}}" back-label="退出" tries="{{tries}}" used="{{used}}" self-result="{{gres.ok === true}}"
                bind:back="onClose" bind:run="onRun" bind:verdict="onVerdict">
   <view class="sw-sc">
-  <view class="sw {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'sw--rm' : ''}}">
+  <view class="sw{{_sky ? ' k--sky' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'sw--rm' : ''}}">
     <view class="sw__k">精准停表</view>
     <view class="sw__t">{{kicker || '心里默数，在第 ' + targetText * 1 + ' 秒停下'}}</view>
     <!-- 读数两层:清楚的一层 + 模糊的一层,藏 / 现只换透明度(原型 .swt filter .3s;这里不过渡 filter) -->

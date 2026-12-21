@@ -487,7 +487,7 @@ test('R6 BUG-8:判错推卡不跟动效走 —— 减弱动态时 nudge 也把�
 
 test('R6 BUG-10:分类牌堆按两行字留位,一行 / 两行的卡换着来分类箱不跳', () => {
   const css = read(KIT + 'playkit-classify/index.wxss');
-  assert.match(css, /\.cf__stack \{ font-size: var\(--cy-type-section-title\); min-height: calc\(62rpx \+ 2\.8em\); \}/);
+  assert.match(css, /\.cf__stack \{ font-size: var\(--cy-type-section-title\); min-height: calc\(62rpx \+ var\(--cy-type-section-title\) \* 2\.8\); \}/);   // sky-kits:2.8em 换成同值(本规则 font-size × 2.8),Skyline 不认 em
   assert.match(css, /\.cf__card-t \{ line-height: 1\.4; \}/);
   assert.match(css, /\.cf__card \{[^}]*padding: 31rpx 42rpx;/, '留位里的 62rpx 就是卡的上下内距');
 });

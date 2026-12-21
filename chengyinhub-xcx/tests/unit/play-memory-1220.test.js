@@ -2,7 +2,7 @@
 // sky-wp-d:wx.onMemoryWarning 时游玩页让出可重建资源(pages/play/utils/play-memory.js)。
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const PM = require('../../pages/play/utils/play-memory.js');
+const PM = require('../../pages/playkit/utils/play-memory.js');
 const SC = require('../../pages/play/utils/story-continuous.js');
 
 function playPage(extra) {

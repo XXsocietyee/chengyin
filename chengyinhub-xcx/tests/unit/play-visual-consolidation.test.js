@@ -135,8 +135,6 @@ test('玩家与商家一级导航未选统一黑白、选中统一品牌紫(UI-0
 
 test('减少动态偏好跨常驻页与自定义组件边界同步', () => {
   const behavior = read('behaviors/reduced-motion.js')
-  const starJs = read('components/cy/starfield/index.js')
-  const starWxss = read('components/cy/starfield/index.wxss')
   const sheetWxml = read('components/cy/sheet/index.wxml')
   const sheetWxss = read('components/cy/sheet/index.wxss')
   const tabWxml = read('components/tabBar/index.wxml')
@@ -145,8 +143,6 @@ test('减少动态偏好跨常驻页与自定义组件边界同步', () => {
 
   assert.match(behavior, /pageLifetimes:\s*\{\s*show\(\)/)
   assert.match(behavior, /readReducedMotion\(/) // L10-038:show 时传 { fresh: true } 重读
-  assert.match(starJs, /reduced-motion\.js/)
-  assert.doesNotMatch(starWxss, /rgba\((60,120,255|255,72,96|255,120,90),/)
   assert.match(sheetWxml, /sh--reduced-motion/)
   assert.match(sheetWxss, /\.sh--reduced-motion/)
   assert.match(tabWxml, /tabbar--reduced-motion/)

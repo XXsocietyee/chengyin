@@ -251,7 +251,7 @@ Component({
           const cover = (im, dx, dy, dw, dh, r, empty) => { x.save(); rr(dx, dy, dw, dh, r); x.clip(); if (im) { const s = Math.max(dw / im.width, dh / im.height), iw = im.width * s, ih = im.height * s; x.drawImage(im, dx + (dw - iw) / 2, dy + (dh - ih) / 2, iw, ih); } else { x.fillStyle = empty || '#E9DFC8'; x.fillRect(dx, dy, dw, dh); } x.restore(); }; /* ds-ok 保存 / 分享图的画布色(原型 xmCardImage),canvas 读不到 CSS token */
           Promise.all(srcs.map(load)).then((ims) => {
             draw(x, ims, { rr, cover });
-            wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { this._img[key] = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject });
+            wx.canvasToTempFilePath({ canvas, fileType: 'jpg', quality: 0.9, success: (r) => { this._img[key] = r.tempFilePath; resolve(r.tempFilePath); }, fail: reject, complete: () => { ims.forEach((im) => { if (im) im.src = ''; }); canvas.width = canvas.height = 0; } });   // BUG-17b:导出后放照片解码与画布
           }).catch(reject);
         });
       }).then((p) => { this.setData({ busy: false }); return p; }, (e) => { this.setData({ busy: false }); throw e; });

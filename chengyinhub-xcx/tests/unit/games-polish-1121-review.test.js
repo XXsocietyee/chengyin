@@ -97,7 +97,7 @@ test('2) 翻卡有正文就把这句写在卡面上,标题退成眉标', () => {
   const wxml = read('pages/playkit/components/playkit-random/index.wxml');
   const card = wxml.match(/<view class="dk__card[\s\S]*?<\/view>\s*<\/view>\s*<\/view>/)[0];
   assert.match(card, /<view class="dk__tag">\{\{item\.body \? item\.title : '任务'\}\}<\/view>/);
-  assert.match(card, /<view class="dk__line">\{\{item\.body \|\| item\.title\}\}<\/view>/);
+  assert.match(card, /<view class="dk__line"><text max-lines="6" overflow="ellipsis">\{\{item\.body \|\| item\.title\}\}<\/text><\/view>/);   // max-lines / overflow 是 Skyline 特有属性(官方 text 组件文档),WebView 忽略、仍按 .dk__line 的 line-clamp
   const css = read('pages/playkit/components/playkit-random/index.wxss');
   assert.match(rule(css, '.dk__line'), /font-size:\s*var\(--cy-type-card-title\)/);
   // 范例数据真的带正文到卡面上

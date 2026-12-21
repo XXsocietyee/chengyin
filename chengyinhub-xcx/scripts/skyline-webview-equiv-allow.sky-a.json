@@ -1,0 +1,1260 @@
+[
+ {
+  "file": "pages/playkit/components/playkit-mixer/index.wxss",
+  "selector": ".mx__m",
+  "decl": "box-shadow: inset 0 0 0 2rpx currentColor",
+  "to": "box-shadow: inset 0 0 0 2rpx var(--gk-ink)",
+  "reason": "同值:currentColor = 本规则 color: var(--gk-ink);唯一改色的 .mx__m.is-on 同时 box-shadow:none"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".gk-look--paper .mc__k",
+  "decl": "letter-spacing: .24em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .24)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".gk-look--survival .mc__k, .gk-look--cyber .mc__k",
+  "decl": "letter-spacing: .12em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .12)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__title",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(42rpx * var(--cy-type-scale, 1) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__tri",
+  "decl": "border-color: transparent transparent transparent currentColor",
+  "to": "border-color: transparent transparent transparent var(--mc-on)",
+  "reason": "同值:currentColor 继承自父 .mc__play 的 color: var(--mc-on)(唯一给它设色的规则),--mc-on 在两层之间没有重定义"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc__pause-bar",
+  "decl": "background: currentColor",
+  "to": "background: var(--mc-on)",
+  "reason": "同值:currentColor 继承自父 .mc__play 的 color: var(--mc-on)(唯一给它设色的规则),--mc-on 在两层之间没有重定义"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qs__tag",
+  "decl": "letter-spacing: .08em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .08)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+  "selector": ".qt__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+  "selector": ".qt__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+  "selector": ".qt__n",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-type-data-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-reaction/index.wxss",
+  "selector": ".rk__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-reaction/index.wxss",
+  "selector": ".rk__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-shout/index.wxss",
+  "selector": ".sh__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-shout/index.wxss",
+  "selector": ".sh__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-sort/index.wxss",
+  "selector": ".so__prompt",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-steps/index.wxss",
+  "selector": ".sp__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-steps/index.wxss",
+  "selector": ".sp__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-steps/index.wxss",
+  "selector": ".sp__n",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-type-data-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-stopwatch/index.wxss",
+  "selector": ".sw__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-stopwatch/index.wxss",
+  "selector": ".sw__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-stopwatch/index.wxss",
+  "selector": ".swt",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-play-display-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-typein/index.wxss",
+  "selector": ".ti__k",
+  "decl": "letter-spacing: .04em",
+  "to": "letter-spacing: calc(var(--cy-type-label) * .04)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-typein/index.wxss",
+  "selector": ".ti__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-typein/index.wxss",
+  "selector": ".ti__line",
+  "decl": "letter-spacing: .06em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * .06)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-walk/index.wxss",
+  "selector": ".wk__t",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-walk/index.wxss",
+  "selector": ".wk__n",
+  "decl": "letter-spacing: -.03em",
+  "to": "letter-spacing: calc(var(--cy-type-data-2xl) * -.03)",
+  "reason": "同值:em 按本元素字号算,改成 calc(本规则 font-size 同一 token × 同一系数);全仓只有这条规则给该元素设字号、token 在 style/tokens.wxss 有定义 → 计算值相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa__q",
+  "decl": "letter-spacing: -.005em",
+  "to": "letter-spacing: calc(var(--cy-type-sheet-title) * -.005)",
+  "reason": "同值:.qa__q 字号 var(--cy-type-sheet-title),em 换成同 token × 同系数;内嵌另设字号的那档见下一条"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa--in .qa__q",
+  "decl": "letter-spacing: calc(var(--cy-type-section-title) * -.005)",
+  "reason": "同值补写:内嵌 .qa--in .qa__q 字号是 var(--cy-type-section-title),原来 -.005em 按它算;这条 (0,2,0) 盖住 .qa__q 的 calc,计算值与改前相同"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "position: absolute",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "left: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "right: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "top: 22%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "bottom: 18%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "pointer-events: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "background: linear-gradient(#fff, #fff) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 0 / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 0 100% / 4rpx 42rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(#fff, #fff) 100% 100% / 4rpx 42rpx no-repeat",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "opacity: .85",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c",
+  "decl": "transition: opacity .3s ease",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__c.is-off",
+  "decl": "opacity: 0",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc--reduced .oc__c",
+  "decl": "transition: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "position: absolute",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "left: 50%",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "bottom: 31rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "transform: translateX(-50%)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "padding: 12rpx 23rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "border-radius: var(--cy-radius-pill)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "background: rgba(0, 0, 0, .55)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "color: var(--cy-color-action-primary-fg-on-dark)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "font-size: var(--cy-type-label)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "font-weight: 600",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "line-height: 1",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__tag",
+  "decl": "letter-spacing: .06em",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "position: absolute",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "left: 38rpx",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "right: 127rpx",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "top: 35rpx",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "z-index: 2",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "font-size: var(--cy-type-section-title)",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "font-weight: 700",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "line-height: 1.4",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "color: var(--cy-color-action-primary-fg-on-dark)",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__ttl",
+  "decl": "text-shadow: 0 2rpx 16rpx rgba(0, 0, 0, .5)",
+  "reason": "死规则:拍物成卡取景卡上的标题节点模板不画(全仓 wxml / js / wxs 无 oc__ttl),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "position: absolute",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "right: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "top: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "z-index: 3",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "width: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "height: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "border-radius: 50%",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "display: flex",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "align-items: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "justify-content: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "background: rgba(0, 0, 0, .42)",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__x",
+  "decl": "color: var(--cy-color-action-primary-fg-on-dark)",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__again",
+  "decl": "width: 146rpx",
+  "reason": "死规则:全仓 wxml / js / wxs 无 oc__again / oc--press 引用,匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc__again",
+  "decl": "padding: 0",
+  "reason": "死规则:全仓 wxml / js / wxs 无 oc__again / oc--press 引用,匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+  "selector": ".oc--press",
+  "decl": "opacity: 0.7",
+  "reason": "死规则:全仓 wxml / js / wxs 无 oc__again / oc--press 引用,匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "position: absolute",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "left: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "right: 12%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "top: 22%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "bottom: 18%",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "pointer-events: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "--pc-cn: #fff",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "background: linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 0 / 4rpx 42rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 0 / 4rpx 42rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 0 100% / 4rpx 42rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 42rpx 4rpx no-repeat, linear-gradient(var(--pc-cn), var(--pc-cn)) 100% 100% / 4rpx 42rpx no-repeat",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "opacity: .85",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__c",
+  "decl": "transition: opacity .3s",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__pv.is-taken .pc__c",
+  "decl": "opacity: 0",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pk--reduced .pc__c",
+  "decl": "transition: none",
+  "reason": "死规则:四角括号节点 业主 12-11 起模板不画(全仓 wxml / js / wxs 无 oc__c / pc__c 引用,proto-camera-r7-1208 钉模板不画),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "position: absolute",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "left: 50%",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "bottom: 31rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "z-index: 2",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "transform: translateX(-50%)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "padding: 12rpx 23rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "border-radius: 27rpx",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "background: rgba(0, 0, 0, .55)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "color: #fff",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "font-size: var(--cy-type-label)",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "font-weight: 600",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "line-height: 1",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "letter-spacing: .06em",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__tag",
+  "decl": "white-space: nowrap",
+  "reason": "死规则:取景胶囊节点 业主 12-11 起模板不画(全仓无引用,proto-camera-r7-1208 钉 pc__tag 不在模板),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "position: absolute",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "right: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "top: 23rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "z-index: 3",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "width: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "height: 88rpx",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "border-radius: 50%",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "display: flex",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "align-items: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "justify-content: center",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "background: rgba(0, 0, 0, .42)",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x",
+  "decl": "color: #fff",
+  "reason": "死规则:取景卡右上 ✕ 节点 业主 12-11 起模板不画(全仓无 oc__x / pc__x 引用),匹配不到节点"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc__x.pc--press, .pk--reduced .pc--press",
+  "decl": "opacity: .72",
+  "reason": "选择器列表拆掉死的半边 .pc__x.pc--press(✕ 节点模板不画);活的 .pk--reduced .pc--press 原样单列,见下一条"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pk--reduced .pc--press",
+  "decl": "opacity: .72",
+  "reason": "同一声明从「.pc__x.pc--press, .pk--reduced .pc--press」列表里原样拆出,.pk--reduced .pc--press 的匹配与值都不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-sort/index.wxss",
+  "selector": ".so__label",
+  "decl": "-webkit-line-clamp: 2",
+  "reason": "无效声明:-webkit-line-clamp / -webkit-box-orient 只在 display:-webkit-box 下起作用;.so__label 从没设 -webkit-box,后一条同名规则还写了 display:block / overflow:visible,删掉计算后的排版不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-sort/index.wxss",
+  "selector": ".so__label",
+  "decl": "-webkit-box-orient: vertical",
+  "reason": "无效声明:-webkit-line-clamp / -webkit-box-orient 只在 display:-webkit-box 下起作用;.so__label 从没设 -webkit-box,后一条同名规则还写了 display:block / overflow:visible,删掉计算后的排版不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__lnk",
+  "decl": "color: rgba(255, 255, 255, .88)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__lnk--r",
+  "decl": "color: var(--gk-ink, var(--ink))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__shutter",
+  "decl": "box-shadow: inset 0 0 0 8rpx #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__shutter-i",
+  "decl": "background: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai",
+  "decl": "color: rgba(255, 255, 255, .85)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__reason",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai-n",
+  "decl": "border-radius: 19rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai-n",
+  "decl": "background: rgba(255, 255, 255, .18)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__ai-n",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pop",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__pv",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__dim",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "padding: 0 56rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "z-index: 5",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__box",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline):not(.pc--passed) .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline) .pc__verdict:not(.pc__verdict--no), .pc:not(.pc--inline) .pc__tries",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__pop",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "box-sizing: border-box",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "padding: 48rpx 56rpx 64rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "background: #101012",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc:not(.pc--inline).pc--card .pc__box",
+  "decl": "justify-content: flex-end",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__lnk",
+  "decl": "color: rgba(255, 255, 255, .88)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__lnk--r",
+  "decl": "color: var(--gk-ink, var(--ink))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__shutter",
+  "decl": "box-shadow: inset 0 0 0 8rpx #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__shutter-i",
+  "decl": "background: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai",
+  "decl": "color: rgba(255, 255, 255, .85)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__reason",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai-n",
+  "decl": "border-radius: 19rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai-n",
+  "decl": "background: rgba(255, 255, 255, .18)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__ai-n",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pop",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__pv",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__dim",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 64rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "left: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "right: 20rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "padding: 0 56rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "z-index: 5",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__box",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--np .pc__box",
+  "decl": "bottom: calc(20rpx + env(safe-area-inset-bottom) + 230rpx)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__verdict.pc__verdict--w, .pc.pc--full .pc__tries",
+  "decl": "color: #fff",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full .pc__verdict.pc__verdict--w, .pc.pc--full .pc__tries",
+  "decl": "text-align: center",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__pop",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "top: auto",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "height: 62vh",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "box-sizing: border-box",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "padding: 48rpx 56rpx 64rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "border-radius: 72rpx",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "background: #101012",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-photocheck/index.wxss",
+  "selector": ".pc.pc--full.pc--card .pc__box",
+  "decl": "justify-content: flex-end",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):根节点 inline 为假时恰好挂 pc--full、passed 为假时恰好挂 pc--np、verdictKind 不是 no 时恰好挂 pc__verdict--w(模板与 JS 里没有别处增删这三个类),所以 .pc.pc--full / .pc--np / .pc__verdict--w 与原 :not(.pc--inline) / :not(.pc--passed) / :not(.pc__verdict--no) 命中同一批节点;特异性相同(:not 计其参数),规则位置不变 → WebView 计算值不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt:nth-child(2)",
+  "decl": "transition-delay: .05s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt:nth-child(3)",
+  "decl": "transition-delay: .1s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt:nth-child(4)",
+  "decl": "transition-delay: .15s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt.pd__o1",
+  "decl": "transition-delay: .05s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt.pd__o2",
+  "decl": "transition-delay: .1s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-predict/index.wxss",
+  "selector": ".pd--in .opt.pd__o3",
+  "decl": "transition-delay: .15s",
+  "reason": "选择器同义换写(Skyline 的 :nth-child 要微信 8.0.50):.opts 的子节点只有 wx:for 出来的 .opt,第 n 个子节点恰好挂 pd__o{n-1}(模板 class=\"opt pd__o{{index}} …\"),命中同一节点;特异性同为 (0,3,0),位置不变 → WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc:not(.mc--look)",
+  "decl": "--gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc:not(.mc--look)",
+  "decl": "--gk-hi: var(--mc-hi)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc:not(.mc--look)",
+  "decl": "--gk-on: var(--mc-on)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc.mc--nolook",
+  "decl": "--gk-tile: var(--lk-ctl, rgba(127, 127, 127, .12))",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc.mc--nolook",
+  "decl": "--gk-hi: var(--mc-hi)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-musiccorner/index.wxss",
+  "selector": ".mc.mc--nolook",
+  "decl": "--gk-on: var(--mc-on)",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49,低版本整条丢掉会让角标三色变量缺失):根节点 gkLook 为空时恰好挂 mc--nolook、非空时挂 mc--look,二者互斥且必有其一,.mc.mc--nolook 与 .mc:not(.mc--look) 命中同一节点;特异性同为 (0,2,0),位置不变"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt:not(.is-right), .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):选项 state 是单个词,模板在 state 不是 is-right 时恰好挂 qa__opt--nr(popPhase 只取 is-pop / is-back,别处不加 is-right),.qa__opt.qa__opt--nr 与 .qa__opt:not(.is-right) 命中同一批节点;列表里其余选择器原样,特异性同为 (0,4,0)"
+ },
+ {
+  "file": "pages/playkit/components/playkit-qa/index.wxss",
+  "selector": ".qa--in.qa--won .qa__q, .qa--in.qa--won .qa__opt.qa__opt--nr, .qa--in.qa--won .qa__input, .qa--in.qa--won .lp__slots, .qa--in.qa--won .qa__media, .qa--in.qa--won .qa__ref",
+  "decl": "display: none",
+  "reason": "选择器同义换写(Skyline 的 :not 要微信 8.0.49):选项 state 是单个词,模板在 state 不是 is-right 时恰好挂 qa__opt--nr(popPhase 只取 is-pop / is-back,别处不加 is-right),.qa__opt.qa__opt--nr 与 .qa__opt:not(.is-right) 命中同一批节点;列表里其余选择器原样,特异性同为 (0,4,0)"
+ }
+]

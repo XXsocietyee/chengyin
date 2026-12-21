@@ -116,7 +116,7 @@ Component({
       } catch (e) { /* 拿不到就用默认值 */ }
       this._timers = [];
       this._failSeen = Number(this.data.photoFailSeq) || 0;
-      this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion() });
+      this.setData({ topSafe, reducedMotion: motionPreference.readReducedMotion(), _sky: this.renderer === 'skyline' });
       if (this.data.show) this._enter();
     },
     detached() { this._stopAll(); },
@@ -163,6 +163,7 @@ Component({
       this._later(VF_IN_MS, () => this.setData({ camReady: true }));
     },
     _stopAll() {
+      this._dropImgs();
       this._shown = false;
       this._before = null;
       this._pending = null;
@@ -383,6 +384,7 @@ Component({
       });
     },
     _animate(stage, photo, cut, box) {
+      this._imgs = [photo, cut];   // BUG-17b:整张相机原图 + 抠图,演完 / 收起就放
       const { ctx, canvas, dpr, vf, W, H, k } = stage;
       const radius = VF_RADIUS_RPX * k;
       const drawn = reveal.coverRect(photo.width, photo.height, vf.w, vf.h);
@@ -472,6 +474,7 @@ Component({
         if (first) { first = false; this.setData({ shotHidden: true }); }
         if (t >= tEnd) {
           this._loop = null;
+          this._dropImgs();
           // 定格:canvas 停在终点,信息态的 <image> 盖在同一个框上,交接不跳
           this.setData({ phase: 'info', objSrc: this.data.cardView.cutoutUrl });
           return;
@@ -480,6 +483,7 @@ Component({
       };
       this._loop = canvas.requestAnimationFrame(frame);
     },
+    _dropImgs() { (this._imgs || []).forEach((im) => { try { if (im) im.src = ''; } catch (e) { /* 已释放 */ } }); this._imgs = null; },
     _stopLoop() {
       if (this._loop && this._canvas) this._canvas.cancelAnimationFrame(this._loop);
       this._loop = null;

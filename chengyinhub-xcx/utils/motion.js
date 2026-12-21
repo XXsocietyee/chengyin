@@ -237,14 +237,12 @@ function haptic(options) {
 module.exports = {
   COUNT_UP_MS,
   FADE_SWAP_MS,
-  EASE_OUT,
   clamp01,
   easeOutCubic,
   easeInOutCubic,
   countUpFrames,
   countUp,
   haptic,
-  ROUTE_DRAW_MS,
   routeDrawPlan,
   routeDraw,
 };

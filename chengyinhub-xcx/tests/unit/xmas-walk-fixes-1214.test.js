@@ -18,7 +18,7 @@ test('跟哪个幽灵走:两条都是「跟…之灵」→ 两张幽灵卡(年�
     assert.equal(c.data.ghosts, null);
   } finally { delete global.Component; delete global.Behavior; }
   const wxml = read('pages/playkit/components/playkit-branch/index.wxml');
-  assert.match(wxml, /<view class="br__ghosts" wx:if="\{\{!isEnd && ghosts\}\}">[\s\S]*bindtap="onPick"[\s\S]*<view class="br__opts gk-opts \{\{gkAns\}\}" wx:elif="\{\{!isEnd\}\}">/);
+  assert.match(wxml, /<view class="br__ghosts" wx:if="\{\{!isEnd && ghosts\}\}">[\s\S]*bindtap="onPick"[\s\S]*<view class="br__opts gk-opts \{\{gkAns\}\}" wx:elif="\{\{!isEnd && optCount > 1\}\}">/);   // z25:一条时改为主按钮
 });
 
 test('圣诞章末:上一章的站拍到的徽章 → 章节完成屏金色徽章 + 「得到徽章 · …」,不出跑表', () => {

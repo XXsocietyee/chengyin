@@ -306,25 +306,6 @@ Page({
     }
   },
 
-  clearFormField(e) {
-    const ds = (e && e.currentTarget && e.currentTarget.dataset) || {}
-    if (ds.ticketIndex !== undefined && ds.ticketIndex !== '') {
-      const index = Number(ds.ticketIndex)
-      const field = ds.ticketField
-      this.setData({
-        [`formData.tickets[${index}].${field}`]: field === 'totalStock' ? 0 : '',
-        [`errors.${ds.errorKey}`]: '',
-        submitError: ''
-      }, () => this.refreshPrimaryActionState())
-    } else if (ds.field) {
-      this.setData({
-        [`formData.${ds.field}`]: '',
-        [`errors.${ds.field}`]: '',
-        submitError: ''
-      }, () => this.refreshPrimaryActionState())
-    }
-    this.data.dirty = true
-  },
 
   // 添加票单
   addTicket() {

@@ -1,5 +1,5 @@
 'use strict';
-// pages/play 只用到精确整数 id、分值格式、结算判定与范围比对;完整的成绩页投影只留在
+// pages/play 只用到精确整数 id、分值格式与精确数判定;完整的成绩页投影只留在
 // subpackageMember/utils/orient-score-view.js(成绩页在那个分包)。L02-053
 function integer(value) {
   if (typeof value === 'number' && !Number.isSafeInteger(value)) return '';
@@ -24,17 +24,5 @@ function precise(value) {
   if (value && typeof value === 'object') return Object.keys(value).every(key => precise(value[key]));
   return true;
 }
-function sameScope(data, target) {
-  return !!data && !!id(data.sessionId) && (!target.sessionId || id(data.sessionId) === target.sessionId)
-    && (!target.activityId || integer(data.activityId) === target.activityId)
-    && (!target.topicId || id(data.topicId) === target.topicId);
-}
-function settled(data, sessionId) {
-  return !!data && data.state === 'SETTLED' && id(data.sessionId) === sessionId
-    && !!id(data.settlementId) && !!integer(data.totalCenti)
-    && /^\d+$/.test(integer(data.pointsAwarded)) && /^\d+$/.test(integer(data.xpAwarded));
-}
-// L02-054: 局阶段文案只此一份(orient-lifecycle 引用)
-const PHASES = { PREPARED: '待开始', RUNNING: '进行中', FINISHED: '已完成', ABANDONED: '已放弃', DISQUALIFIED: '已取消资格' };
 
-module.exports = { integer, id, centi, precise, sameScope, settled, PHASES };
+module.exports = { integer, id, centi, precise };

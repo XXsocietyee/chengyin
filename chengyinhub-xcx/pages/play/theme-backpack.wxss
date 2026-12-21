@@ -6,7 +6,6 @@
 .chfull .fx-story__t.theme-chapter-nav{position:absolute;left:210rpx;text-align:center;right:210rpx;font-size:var(--cy-type-body);line-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* 主题名 · 章节名过长时单行省略,折行会压到下方指南针 */
 /* a1-v3-13-14 标题居中:左右对称各让 210rpx(右侧是胶囊,左侧是返回 / 雷达),试玩与正式同一条中线 */
 .tb-sheet{min-height:50vh;padding:var(--cy-space-4) 0 var(--cy-space-5);color:var(--cy-comp-sheet-player-text)}
-.tb-sheet--popup{min-height:42vh;padding:var(--cy-space-2) 0 calc(var(--cy-space-5) + env(safe-area-inset-bottom))}
 .tb-title{display:block;font-size:var(--cy-type-page-title);font-weight:700;line-height:1.2;margin:var(--cy-space-4) 0 var(--cy-space-5);overflow-wrap:anywhere}
 .tb-close{display:flex;align-items:center;justify-content:center;margin-left:auto;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:var(--cy-radius-pill);font-size:var(--cy-type-section-title);color:var(--cy-comp-sheet-player-text);background:var(--cy-comp-sheet-player-surface)}
 /* r2 规则 2:关闭钮在右上角;紧跟的标题上提到同一行,右侧让出关闭钮 */
@@ -17,12 +16,10 @@
 .tb-total-unit{font-size:var(--cy-type-section-title);font-weight:400;color:var(--cy-comp-sheet-player-muted)}
 .tb-meter{height:var(--cy-space-1);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-divider);overflow:hidden;margin:var(--cy-space-3) 0}
 .tb-meter-fill{height:100%;max-width:100%;background:var(--cy-comp-sheet-player-text);border-radius:var(--cy-radius-pill)}
-.tb-meter-fill--warning{background:var(--cy-color-status-warning)}
 .tb-row{display:flex;align-items:center;gap:var(--cy-space-3);padding:var(--cy-space-4);min-width:0}
 .tb-summary .tb-row{padding:var(--cy-space-2) 0}
 .tb-row + .tb-row{border-top:1rpx solid var(--cy-comp-sheet-player-divider)}
 .tb-avatar{display:flex;flex:none;align-items:center;justify-content:center;width:var(--cy-space-8);height:var(--cy-space-8);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-elevated);color:var(--cy-comp-sheet-player-text);font-size:var(--cy-type-section-title)}
-.tb-avatar--stat{width:var(--cy-space-5);height:var(--cy-space-5);background:var(--cy-color-play-accent-soft);color:var(--cy-color-text-primary);font-size:var(--cy-type-body)}
 .tb-copy{flex:1;min-width:0;overflow-wrap:anywhere}
 .tb-name{display:block;font-size:var(--cy-type-body);font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .tb-purpose{display:block;font-size:var(--cy-type-label);line-height:1.6;color:var(--cy-comp-sheet-player-muted);margin-top:var(--cy-space-1);overflow-wrap:anywhere}
@@ -80,17 +77,8 @@ image.tb-avatar{background:transparent}
 .ch-empty { padding: var(--cy-space-4) 0; text-align: center; font-size: var(--cy-font-label); color: var(--cy-comp-sheet-role-text-secondary); }
 /* V3-16:装载一格一块(原型 v103-slots,业主「上面有格」);没有物品时下面是同一张底的空态 */
 .tb-close + .ch-hd{margin-top:calc(-1 * var(--cy-btn-h));min-height:var(--cy-btn-h);align-items:center;padding-right:calc(var(--cy-btn-h) + var(--cy-space-3))} /* a1-v3-21 关闭在右上角,标题同一行 */
-/* a1-v3-21 背包页:整屏、玩家页面底,左上返回 + 居中标题(与胶囊同一行),内容从胶囊下方开始滚动;从右推入 */
-.tbp{position:fixed;left:0;top:0;right:0;bottom:0;z-index:calc(var(--cy-z-sheet) - 1);background:var(--cy-comp-sheet-player-bg);color:var(--cy-comp-sheet-player-text);animation:bubbleIn var(--cy-motion-sheet-in) var(--cy-ease-standard) both}
-.tbp__nav{position:absolute;left:0;right:0;z-index:2;display:flex;align-items:center;justify-content:center;height:var(--cy-btn-h);padding:0 var(--cy-page-x)}
-.tbp__back{position:absolute;left:var(--cy-page-x);top:0;width:var(--cy-btn-h);height:var(--cy-btn-h);border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--cy-comp-sheet-player-surface)}
-.tbp__title{font-size:var(--cy-type-body);font-weight:700}
-.tbp__scroll{position:absolute;left:0;right:0;bottom:0;top:calc(var(--tbp-top) + var(--cy-space-3));box-sizing:border-box}
-.tbp__body{min-height:0;padding:0 var(--cy-page-x) calc(var(--cy-space-6) + env(safe-area-inset-bottom))}
-.play--reduced-motion .tbp{animation:none}
 
 /* 细节打磨二期 L1/L5/L7 */
-.tbp__back { transition: var(--cy-tr-press); }
 .tb-button--flex { transition: var(--cy-tr-press); }
 .tb-button--muted { transition: var(--cy-tr-press); }
 .tb-button--small { transition: var(--cy-tr-press); }
@@ -100,7 +88,6 @@ image.tb-avatar{background:transparent}
 .ch-danger { transition: var(--cy-tr-press); }
 .tb-total,
 .tb-total-unit,
-.tb-avatar--stat,
 .tb-value,
 .tb-number { font-variant-numeric: tabular-nums; }
 

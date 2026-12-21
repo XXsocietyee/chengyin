@@ -128,7 +128,6 @@ test('L02-112 (owner A): backpack, hint pop, spinner and press scaling follow th
   const rules = {
     'pages/play/play-help.wxss': ['.play--reduced-motion .phl__chev{transition:none}', '.play--reduced-motion .hl .cy-mm__spin { animation: none; }', '.play--reduced-motion .phl-pop{animation:none}'],
     'pages/play/play-topbar.wxss': ['.play--reduced-motion .chfull__tasks--press{transform:none;}', '.play--reduced-motion .chfull .hud2{transition:none;}'],
-    'pages/play/theme-backpack.wxss': ['.play--reduced-motion .tbp{animation:none}'],
     // 2026-12-07 cloud-bag:背包格搬进 components/proto-bag,减动效由组件自己的 reduced-motion 属性挂 .is-rm
     // proto/pop-1208:格子的按下改由 press.wxs 的弹簧写 scale(data-press-rm 下不弹),减动效只留压暗,不再有要撤的 transform
     'pages/playkit/components/proto-bag/index.wxss': ['.is-rm .pb-slot--press { opacity: .72; }'],

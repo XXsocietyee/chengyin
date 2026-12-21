@@ -22,7 +22,7 @@
 /* 星尘:一圈 1px 发丝边(原型 .gk--inline::after / .gentry::after,padding-box 抠出环)。入口卡类名 .gk-entry */
 .gk-look--stardust.st.gk-card::after,
 .gk-look--stardust.gk-entry::after {
-  content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
+  content: ""; display: var(--gks-edge-d, block); position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: inherit; border: 1px solid transparent; pointer-events: none;
   background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box; /* ds-ok 原型虹彩边 */
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; /* ds-ok 遮罩色 */
 }
@@ -37,12 +37,12 @@
 .gk-k {
   display: flex; align-items: center; gap: 12rpx;
   min-height: 31rpx; padding-right: 85rpx; margin-bottom: 19rpx;     /* ds-ok 原型 16 / 44 / 10px */
-  font-size: var(--gk-fs-k); font-weight: 600; line-height: 1.2; letter-spacing: .04em;
+  font-size: var(--gk-fs-k); font-weight: 600; line-height: 1.2; letter-spacing: calc(var(--gk-fs-k) * .04);
   color: var(--gk-mute);
 }
-.gk-look--paper .gk-k { letter-spacing: .24em; font-family: var(--gk-k-font, inherit); } /* 原型 gameskin.css:142 纸本眉标宋体(以 物 换 物) */
-.gk-look--survival .gk-k, .gk-look--cyber .gk-k { font-family: var(--cy-font-numeric); letter-spacing: .12em; }
-.gk-look--cyber .gk-k { letter-spacing: .1em; } /* AUDIT-SYSTEM:原型 gameskin.css:167 城市眉标字距 .1em(末世 .12em 不变) */
+.gk-look--paper .gk-k { letter-spacing: calc(var(--gk-fs-k) * .24); font-family: var(--gk-k-font, inherit); } /* 原型 gameskin.css:142 纸本眉标宋体(以 物 换 物) */
+.gk-look--survival .gk-k, .gk-look--cyber .gk-k { font-family: var(--cy-font-numeric); letter-spacing: calc(var(--gk-fs-k) * .12); }
+.gk-look--cyber .gk-k { letter-spacing: calc(var(--gk-fs-k) * .1); } /* AUDIT-SYSTEM:原型 gameskin.css:167 城市眉标字距 .1em(末世 .12em 不变) */
 .gk-look--survival .gk-k { text-transform: uppercase; }
 .gk-look--cyber .gk-k::before { content: ""; flex: none; width: 19rpx; height: 19rpx; border-radius: 4rpx; background: var(--acc2); } /* ds-ok 原型城市眉标 10px 方点 */
 .gk-badge.gk-badge--card { position: absolute; top: 27rpx; right: 27rpx; z-index: 2; width: 62rpx; height: 62rpx; } /* ds-ok 原型 .gk__ic 14px / 32px */

@@ -134,7 +134,7 @@ function methods() {
       const i = si.stats.findIndex((s) => s.k === '公里');
       if (i >= 0 && si.stats[i].v !== String(km)) this.setData({ ['storyIntro.stats[' + i + '].v']: String(km) });
     },
-    /** routes16 perf 第六轮(卸载):画布缩到 0、图解掉,放掉模块里挂着的本页 —— 原生内存不用等 GC */
+    /** 卸载:画布缩 0、图解掉、放掉模块里挂的本页(原生内存不等 GC) */
     _flyFree() {
       flowWalk.detachRide(this);
       const z = (c) => { try { if (c) { c.width = 0; c.height = 0; } } catch (e) { /* 已释放 */ } };
@@ -167,7 +167,7 @@ function methods() {
           let url = ''; try { url = cv.toDataURL('image/jpeg', 0.86); } catch (e) { url = ''; }
           if (url && this.data.storyIntro && this.data.storyIntro.show) this.setData({ 'storyIntro.bg': url });
         };
-        pw.onImg = bake; setTimeout(bake, 60);   // storyIntro 还没落(_introBrief 在 setData 之前调)
+        setTimeout(() => { bake(); cv.width = cv.height = 0; protoWorld.free(pw); }, 60);   // storyIntro 还没落;烘完即缩 0
       } catch (e) { /* 离屏画布不可用:留外观底色 */ }
     },
     /** 「看路线，出发」之后:有路线就先飞一遍;返回 true = 接管了,done 在「进入第一章」后调 */
@@ -280,7 +280,7 @@ function methods() {
      *  玩法过关那一下(onAdvancedReady):一次就过(attempts ≤ 1、没有判错重来、没用提示)记进本局存档 firsts,重进还在 */
     _noteFirstTry(node) {
       const k = this._kit() || {};
-      if (Number(k.attempts) > 1 || k.failureSeq > 0 || (node.usedHints || []).length) return;
+      if (k.type === 'branch' || k.skipped === true || Number(k.attempts) > 1 || k.failureSeq > 0 || (node.usedHints || []).length) return;   // z25:分支是选剧情不是答题(选错走纠正段也不算判错),跳过放行的也不算
       const scope = this._runSessionScope(), f = storyResume.read(scope).firsts || [], id = String(node.nodeId);
       if (f.indexOf(id) < 0) storyResume.patch(scope, { firsts: f.concat(id) });
     },

@@ -1,5 +1,5 @@
 'use strict';
-// 内存告警时游玩页让出能重建的东西(sky-wp-d,2026-12-20)。
+// 内存告警时游玩页让出能重建的东西(sky-wp-d,2026-12-20;BUG-17 挪进 playkit,游玩页 onLoad 用 require.async 装上,不占 pages/play)。
 // 官方:wx.onMemoryWarning(developers.weixin.qq.com/miniprogram/dev/api/device/memory/wx.onMemoryWarning.html)
 //   安卓回 level:5 = TRIM_MEMORY_RUNNING_MODERATE、10 = RUNNING_LOW、15 = RUNNING_CRITICAL;iOS 不带 level。
 //   运行时内存优化 developers.weixin.qq.com/miniprogram/dev/framework/performance/tips/runtime_memory.html:

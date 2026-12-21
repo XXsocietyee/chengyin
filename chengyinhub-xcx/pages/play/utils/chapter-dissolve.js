@@ -81,6 +81,7 @@ function plan(opts) {
 function countVisible(page, cb) {
   const q = page && page.createSelectorQuery ? page.createSelectorQuery() : null;
   if (!q) { cb(LINE_CAP); return; }
+  if (page._sky && page._skySeen) { cb(Math.min(LINE_CAP, Object.keys(page._skySeen).length)); return; }   // Skyline:列表项按需渲染,量不在屏的项不回调;用在屏行数(story-sky.js)
   q.select('.chfull__scroll').boundingClientRect().selectAll('.chh, .ch-route, .chfull__para').boundingClientRect().exec((res) => {
     const box = res && res[0], list = (res && res[1]) || [];
     if (!box) { cb(0); return; }

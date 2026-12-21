@@ -111,7 +111,7 @@ test('罗盘:手动转向只转盘面不交方位;方位只来自罗盘读数,�
   assert.doesNotMatch(js.slice(js.indexOf('_enterManual() {'), js.indexOf('onVerdict(e) {')), /this\._heading =|triggerEvent\('submit'/, '手动盘面不写读数、不交方位');
   assert.match(js, /this\.triggerEvent\('submit', withAttempt\(\{ bearing \}/);
   assert.match(js, /'show, done, skipped': function \(show, done, skipped\) \{\s*if \(!\(show && done && !skipped\)\) \{ gkResult\.reset\(this\); return; \}/);
-  assert.match(kit('compass', 'wxss'), /\.cp__btn \{[^}]*min-width: 212rpx;[^}]*height: 92rpx;/, '原型 .cp__btn 110 × 48px');
+  assert.doesNotMatch(kit('compass', 'wxss').replace(/\/\*[\s\S]*?\*\//g, ''), /(^|\n)\s*\.cp__(btn|tri)/, 'sky-kits:转向钮 2026-12-10 起已从 wxml 删掉,样式随之删(死规则,省体积)');
 });
 
 test('扫码:回执到了才是结果(原型 api.ok),只有这一局里刚扫的那次才震 / 亮判定圈;显形档不走这条', () => {

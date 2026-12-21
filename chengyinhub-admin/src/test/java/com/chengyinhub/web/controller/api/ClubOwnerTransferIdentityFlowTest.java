@@ -217,6 +217,7 @@ class ClubOwnerTransferIdentityFlowTest {
         ReflectionTestUtils.setField(service, "merchantAccessService", merchantAccessService);
         ReflectionTestUtils.setField(service, "clubGovernanceMapper", governanceMapper);
         ReflectionTestUtils.setField(service, "businessAuditEventMapper", auditMapper);
+        ReflectionTestUtils.setField(service, "businessNotice", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
         return service;
     }
 

@@ -38,7 +38,6 @@ const { classifyVerificationOutcome, createVerificationWorkflow } = require('../
 const { routeColorForKey, ROUTE_BORDER_COLOR } = require('../../utils/play-visual-tokens.js');
 const { getPlayMapState, getPlayRouteNodeState } = require('../../utils/play-state-contract.js');
 const gameSessionClient = require('../../utils/game-session-client.js');
-const orientLifecycle = require('./utils/orient-lifecycle.js');
 const arrivalGuardView = require('./utils/arrival-guard-view.js');
 const arrivalReading = require('./utils/arrival-reading.js');
 const playHelpPanel = require('./utils/play-help-panel.js');
@@ -424,26 +423,11 @@ const playerOps = require('./utils/theme-player-ops.js');
 const { loadStoryFont, handPara } = require('./utils/story-font.js'); const { storyFontUrl: STORY_FONT_URL } = require('../../utils/config.js');
 const flowWalk = require('./utils/flow-walk.js'); /* xfer FLOW:边走边听 / 罗盘针 / 地图这一段 / 出发前读数 */ const playOverlays = require('./utils/play-hud-overlays.js'); const playTopbar = require('./utils/play-topbar.js'); const locOnce = require('./utils/play-location-once.js'); const { connectionFailure } = require('./utils/play-net-fail.js'); const playLook = require('./utils/play-look.js'); const playFly = require('./utils/play-fly.js'); /* parity2 出发前 + 开场路线飞越 */ const RM = require('./utils/reading-motion.js'); const motionK = () => { let k = 1; try { k = Number(getApp().globalData.motionScale); } catch (e) {} return k > 0 && k <= 50 ? k : 1; };   /* 慢放钩子(MOTION-POP 车道),线上恒为 1 */ const stageEvents = require('./utils/stage-events.js'); const { perkOnlyOf } = require('./utils/perk-only.js'); const runStartMode = require('./utils/run-start-mode.js'); const evidenceKit = require('./utils/evidence-cards.js'); /* 故事流顶栏:罗盘⇄地图、背包、案件册、各站奖励 */
 const feStoryGate = require('./utils/fe-story-gate.js'); const feVisit = require('./utils/fe-story-visit.js'); // 自由探索:只读已到访地点的章节
-const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
+const { recordPressOrigin } = require('../../components/proto-pop/origin.js'); const chapterVideo = require('./chapter-video.js'); const packDetail = require('./utils/pack-detail.js'); const packTearSky = require('./utils/pack-tear-sky.js'); const menuOpen = require('./utils/menu-open.js'); const castPlay = require('./utils/cast-play.js'); const storyContinuous = require('./utils/story-continuous.js'); /* STORY-FLOW 1211 连续故事 */ /* 角色 Cast v1:页边名字 / 起名 / 人物表 / 角色卡 / 行内选项 */
 Page({
   ...chapterVideo.methods, ...storyContinuous.methods, ...kitCard.methods(), ...stagePops.methods(), ...castPlay.methods(req),
   ...journeyCheckRecovery.methods(req),
   onImgRenditionError(e) { imageUrl.onImgRenditionError.call(this, e) }, // 缩略图出错退回原图一次 + 会话熔断(utils/image-url.js)
-  ...orientLifecycle.methods((url, method, data) => {
-    const header = { 'content-type': 'application/x-www-form-urlencoded' };
-    switch (url) {
-      case '/api/play/orient/session/current': return req('/api/play/orient/session/current', method, data, header, true);
-      case '/api/play/orient/session/prepare': return req('/api/play/orient/session/prepare', method, data, header, true);
-      case '/api/play/orient/session/start': return req('/api/play/orient/session/start', method, data, header, true);
-      case '/api/play/orient/session/abandon': return req('/api/play/orient/session/abandon', method, data, header, true);
-      case '/api/play/orient/session/receipt': return req('/api/play/orient/session/receipt', method, data, header, true);
-    }
-    const task = /^\/api\/play\/orient\/session\/task\/([1-9][0-9]*)\/result$/.exec(url);
-    if (task) return req('/api/play/orient/session/task/' + task[1] + '/result', method, data, header, true);
-    const score = /^\/api\/orient\/scoring\/session\/([1-9][0-9]*)$/.exec(url);
-    if (score) return req('/api/orient/scoring/session/' + score[1], method, data, header, true);
-    throw new Error('Unknown orient lifecycle endpoint');
-  }),
   ...r5PlayerRuntime.methods(),
   closeR5Verdict() {
     const ending = this._afterR5Verdict; this._afterR5Verdict = null;
@@ -478,11 +462,11 @@ Page({
   ...themeTrade.methods(req),
   ...themePlans.methods(req),
   ...playerOps.methods(req),
-  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
+  ...playOverlays.methods(req, uuid4), ...playTopbar.methods(req), ...flowWalk.methods(), ...tiltKit.methods, ...storySky.methods, ...packTearSky.methods({ maxPx: TEAR_MAX_PX, donePct: TEAR_DONE_PCT, snap: TEAR_SNAP }), ...playLook.methods(), ...playFly.methods(), ...stageEvents.methods(), ...runStartMode.methods(), ...evidenceKit.methods(), ...locOnce.methods(), ...feStoryGate.methods(req), ...xmasPlay.methods(),
   _routeState: normalizeRouteState(null),
 
   data: {
-    ...orientLifecycle.data, ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
+    ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
     arrivalGuard: null,
     guardAppealView: null,
     communityPostWrite: false,
@@ -555,7 +539,7 @@ Page({
     stationRole: null,            // F05 站点卡角色卡:{ nodeId, view } —— view 原样是 encounter 的 roleView
     topicCover: '',               // 卡包首屏底图:主题长图,虚化后铺底(没有就退回 chapter.cover)
     topicDesc: '',                // 通行证首屏那段简介:同理,chapters[0].description 讲的是第一家店的事;开头的【★★ 电影剧情 · …】营销标签在两处 setData 里剥掉(routes16 二轮)
-    seatTiles: [], storyGate: false, storyUnlocked: 0, storyTotal: 0, feText: feVisit.viewText(), storyOffline: false, storyExpired: false, visitBusyId: null, packOpen: false, packShake: false, packBurst: false,
+    seatTiles: [], storyGate: false, storyUnlocked: 0, storyTotal: 0, feText: feVisit.viewText(), storyOffline: false, storyExpired: false, visitBusyId: null, packOpen: false, dealFly: 0, dealLand: 0, packShake: false, packBurst: false,
     // 点卡 hero 层:show 挂节点,open 驱动过渡(先 show 再下一帧 open,过渡才有起点)
     hero: { show: false, open: false, node: null, style: '', bodyTop: 0, ry: 0, spun: false, turned: false, sx: 0, ss: '1', faded: false, collapsed: false },
     // 店铺分身对话(自由探索卡片详情 → 点店铺卡)。started 一旦为真,居中的大字问候让位给消息流。
@@ -671,7 +655,7 @@ Page({
   },
 
   onLoad(options) {
-    playBoot.boot(this); this._skyBoot(); this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
+    playBoot.boot(this); this._skyBoot(); this._packSkyInit(); if (require.async) require.async('../playkit/utils/play-memory.js').then((m) => m.install(), () => {}); /* BUG-17 内存告警(playkit 分包,不占本包) */ this._offNet = getApp().networkStatus && getApp().networkStatus.subscribe((off) => { if (!!off !== !!this.data.netOff) this.setData({ netOff: !!off }); });   // routes16 N4:本页不挂 cy-nav-bar,离线条自己订(play-topbar.wxml)
     walkingSync.ensureAudioPlaysInSilentMode(wx);
     this._armSystemUiCover(); // L01-011:相机 / 扫码 / 预览等短系统界面之后的 onHide 不再写服务端暂停快照
     loadStoryFont(STORY_FONT_URL); /* P-60:故事流手写体(未配置 / 失败时 .cy-story-hand 回落系统字体) */ this._initTopbar(); /* 左上角上次选的显示(罗盘 / 地图) */
@@ -1279,7 +1263,7 @@ Page({
   _suspendForeground() {
     if (this._trail) this._trail.persist();
     if (this._teamTrail) this._teamTrail.pause();
-    this.suspendOrientLifecycle(); this._stopTopbar(); if (this._stopFlow) this._stopFlow();
+    this._stopTopbar(); if (this._stopFlow) this._stopFlow();
     this._leadArrivalEpoch = (this._leadArrivalEpoch || 0) + 1; this._leadArriving = false;
     this._playLoadEpoch = (this._playLoadEpoch || 0) + 1;
     this._runRestoreEpoch = (this._runRestoreEpoch || 0) + 1;   // 在途的服务端恢复不再回写
@@ -1317,7 +1301,7 @@ Page({
     if (this._paperTimer) { clearTimeout(this._paperTimer); this._paperTimer = null; }
     this._paperRun = false;
     this._playDisposed = true;
-    this._flatImgObj = null; if (this._flyFree) this._flyFree();   // routes16 perf 第六轮
+    if (this._flyFree) this._flyFree(); this._flatImgObj = null;   // routes16 perf 第六轮
     if (this._leadVerificationWorkflow) { this._leadVerificationWorkflow.destroy(); this._leadVerificationWorkflow = null; }
     this._themeRecordsDisposed = true;
     this._themeRecordsEpoch = (this._themeRecordsEpoch || 0) + 1;
@@ -1344,6 +1328,7 @@ Page({
     this._clearCorridorCueTimer();
     this._stopFaceDownRitual();
     if (typeof this._stopHintCharge === 'function') this._stopHintCharge();
+    if (typeof this._skyUnwatch === 'function') this._skyUnwatch();   // Skyline 在屏行观察器(story-sky.js)
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
@@ -1651,21 +1636,16 @@ Page({
     if (d.packOpen) return;
     if (!(d.packShake || d.packDim || d.packTear || d.packBurst || d.packSink
           || d.packGrab || d.packSnap || d.packTorn || d.tearPct > 0 || d.headIn)) return;
-    const cleared = d.seatTiles.map((t) => {
-      const rest = Object.assign({}, t);
-      delete rest.fly;
-      delete rest.land;
-      return rest;
-    });
     this.setData({
       packShake: false, packDim: false, packTear: false, packBurst: false,
       packSink: false, packGrab: false, packSnap: false, packTorn: false, headIn: false,
       tearPct: 0, tearSealStyle: '', tearMouthStyle: '',
-      blastRays: [], blastShards: [], seatTiles: cleared,
+      blastRays: [], blastShards: [], dealFly: 0, dealLand: 0,
     });
     this._tearActive = false;
     this._dragMoved = false;
     this._tearRawPct = 0;
+    this._packSkyReset();
   },
   /** mode2 开卡包,四拍:
    *    ② 蓄力 1000ms —— 摇 + 四周压暗(没有这层压暗,后面的闪光炸不出反差)
@@ -1710,8 +1690,8 @@ Page({
 
     this._packTimers.push(setTimeout(() => {
       this._dealTiles();
-      this.setData({ headIn: true });          // 通行证头跟第一张卡一起出来
-      this.setData({ packSink: true });   // 爆完立刻自由落体坠出画面,把屏幕正中让给卡片
+      // 通行证头跟第一张卡一起出来;爆完立刻自由落体坠出画面,把屏幕正中让给卡片(z25 两次 setData 合一)
+      this.setData({ headIn: true, packSink: true });
       // 最后一张落地之后才置 packOpen:它同时是「包已移除」和「兜底 is-dealt」,
       // 早置会把还在飞的卡强行拍到落点。
       const n = this.data.seatTiles.length || 1;
@@ -1725,15 +1705,17 @@ Page({
   /** ③′ 拖拽撕开:手指横拖,撕口实时跟随;过 TEAR_DONE_PCT 松手补完并接爆炸发牌,
    *  不足弹回待机。reducedMotion 不接管 —— tap 路径的「直接落定」已经覆盖。 */
   onPackTouchStart(e) {
-    // 拖拽路径不走 packTear,所以 torn/snap/tearPct 必须自己挡:撕开完成到 packOpen
-    // 之间有 ~2.4s 发牌窗,不挡的话第二根手指会再排一次爆炸+发牌(双开)。
-    if (this.data.packOpen || this.data.packTear || this.data.packShake
-        || this.data.packTorn || this.data.packSnap || this.data.tearPct > 0
-        || this.data.reducedMotion) return;
+    if (this._sky || this._tearBlocked()) return;   // Skyline 走 pan-gesture-handler(pack-tear-sky.js),这里只管 WebView
     this._tearStartX = e.touches[0].clientX;
     this._tearActive = true;
     this._tearLastTs = 0;
     this._tearRawPct = 0;
+  },
+  /** 拖拽路径不走 packTear,所以 torn/snap/tearPct 必须自己挡:撕开完成到 packOpen
+   *  之间有 ~2.4s 发牌窗,不挡的话第二根手指会再排一次爆炸+发牌(双开)。WebView / Skyline 两条拖拽入口共用。 */
+  _tearBlocked() {
+    const d = this.data;
+    return !!(d.packOpen || d.packTear || d.packShake || d.packTorn || d.packSnap || d.tearPct > 0 || d.reducedMotion);
   },
   onPackTouchMove(e) {
     if (!this._tearActive) return;
@@ -1801,14 +1783,12 @@ Page({
     return schedule;
   },
 
-  /** 只翻第 i 张卡的某个动画标志位。
-   *  ⚠️ 刻意整表重建、而不是 setData({['seatTiles[i].flag']: true}):
-   *  动态 setData 键让 UI-GATE-0 的 U4 无法静态核对顶层字段消费,而那道棘轮
-   *  (u4Dynamic ≤ 65)只减不增 —— 新增一条就是给别人留一笔还不掉的债。
-   *  这里最多 6 个小对象,整表重建的开销可以忽略。 */
+  /** 发牌是按下标顺序逐张的 ⇒ 第 i 张起飞/落地 = 计数推进到 i+1。
+   *  z25(官方 setData 性能指引「只传发生变化的数据」):原来每拍整表重建 seatTiles(6 张 × 2 拍 = 12 次整表),
+   *  现在每拍只传一个数字;WXML 用 index < dealFly / dealLand 判类名。 */
   _markTile(i, flag) {
-    const nextTiles = this.data.seatTiles.map((t, idx) => (idx === i ? { ...t, [flag]: true } : t));
-    this.setData({ seatTiles: nextTiles });
+    if (flag === 'fly') { if (i + 1 > this.data.dealFly) this.setData({ dealFly: i + 1 }); }
+    else if (i + 1 > this.data.dealLand) this.setData({ dealLand: i + 1 });
   },
 
   /** 已核销环:等分**间断条**,一家一条,核销一家亮一条。
@@ -2082,11 +2062,11 @@ Page({
     const chapterFull = this.data.chapterFull;
     const lines = this.data.chapterFull ? this.data.chapterParas : this.data.chapStory.lines;
     const dir = this._storyDir === 'down' ? 'down' : 'up';
-    wx.createSelectorQuery().in(this)
-      .select('.st-scroll').boundingClientRect()
-      .selectAll('.st-line').boundingClientRect()
-      .exec((r) => {
-        const box = r && r[0], list = alignRows(lines, (r && r[1]) || [], chapterFull);
+    const skyIds = this._skyLineIds(lines, chapterFull);   // Skyline:列表项按需渲染,只量在屏的行(story-sky.js);WebView = null
+    let sq = wx.createSelectorQuery().in(this).select('.st-scroll').boundingClientRect();
+    if (skyIds) skyIds.forEach((id) => { sq = sq.select('#' + id).boundingClientRect(); }); else sq = sq.selectAll('.st-line').boundingClientRect();
+    sq.exec((r) => {
+        const box = r && r[0], list = alignRows(lines, skyIds ? (r || []).slice(1).filter(Boolean) : (r && r[1]) || [], chapterFull);
         if (!box || !list.length) return;
         if (chapterFull !== that.data.chapterFull
           || lines !== (chapterFull ? that.data.chapterParas : that.data.chapStory.lines)
@@ -2755,7 +2735,7 @@ Page({
     if (!node || this.data.hero.show) return;
     const tile = (this.data.seatTiles || [])[idx];
     // 发牌播放中不开:此刻量到的是半空中的矩形
-    if (tile && tile.fly && !tile.land && !this.data.packOpen) return;
+    if (tile && idx < this.data.dealFly && !(idx < this.data.dealLand) && !this.data.packOpen) return;
     const that = this;
     wx.createSelectorQuery().selectAll('.fx-tile').boundingClientRect().exec((r) => {
       const from = r && r[0] && r[0][idx];
@@ -4913,6 +4893,7 @@ Page({
       // 这是延时回调:页面有可能已经走掉。那时 selector query 拿不到,量不了也画不了 ——
       // 城市定向改成打开即故事流后,这条路径每次进页面都会走到,不守住就会在卸载后抛。
       if (typeof wx.createSelectorQuery !== 'function') return;
+      this._skyWatch();   // Skyline:在屏行重新登记(story-sky.js;WebView 不做)
       this._settleStory();
       this._skyBind();   // Skyline:背景层跟字 / 倾斜的 worklet(story-sky.js;WebView 不做)
       this._startStoryDust();   // 内部先停旧粒子(不动状态栏)
@@ -10305,7 +10286,7 @@ Page({
                   im.src = src;
                 }));
               };
-              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); this.setData({ 'routeCard.ready': true }); };
+              const draw = (img, medalImg) => { if (!current()) return; routeCard.drawCard(g, full, 1, img, base, medalImg); [img, base, medalImg].forEach((i) => { if (i) { i.onload = i.onerror = null; i.src = ''; } }); this.setData({ 'routeCard.ready': true }); };   // BUG-17:画上卡就把解出的图放掉
               if (!codeUrl && !full.medalImg) { draw(null, null); return; }
               Promise.all([loadCvImg(codeUrl), loadCvImg(full.medalImg)]).then(([cImg, mImg]) => draw(cImg, mImg));
             });

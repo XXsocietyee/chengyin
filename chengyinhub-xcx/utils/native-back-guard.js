@@ -20,6 +20,14 @@
  * 页面自己已有 page-container 守卫并覆盖了某个弹层时,给那个弹层传 back-guard="{{false}}" 让位。
  */
 const LEAVE_SETTLE_MS = 60
+
+// Skyline 返回键无反应(真机 Q44):beforeleave 也接;开发版打固定标签
+const PCD = { beforeleave: () => console.info('[page-container] beforeleave'), afterleave: () => console.info('[page-container] afterleave'), back: () => console.info('[page-container] back') }
+let pcdOn = null
+function diag(tag) {
+  if (pcdOn === null) { try { pcdOn = wx.getAccountInfoSync().miniProgram.envVersion !== 'release' } catch (_) { pcdOn = false } }
+  if (pcdOn && PCD[tag]) PCD[tag]()
+}
 const SUSPEND_MS = 800
 
 const stack = []          // 开着且启用守卫的弹层实例,后开的在后
@@ -52,10 +60,13 @@ function sync() {
   off.forEach((vm) => setGuard(vm, false, () => { left -= 1; if (!left) setTimeout(arm, LEAVE_SETTLE_MS) }))
 }
 
+// z26:后挂 = 最上层只按登记先后;判定屏这类必须压在最上的层给 priority,晚亮起的整页/玩法守卫不再越过它
+const prio = (vm) => Number(vm.data && vm.data.priority) || 0
 function register(vm) {
   if (stack.indexOf(vm) < 0) {
     vm._nbgDepth = pageDepth()
     stack.push(vm)
+    stack.sort((a, b) => prio(a) - prio(b))
   }
   sync()
 }
@@ -70,7 +81,8 @@ function unregister(vm) {
   setGuard(vm, false, () => setTimeout(() => { leaving -= 1; sync() }, LEAVE_SETTLE_MS))
 }
 
-function onLeave(vm) {
+function onLeave(vm, via) {
+  diag(via || 'afterleave')
   if (!vm._nbgWanted) return          // ② 程序收起
   vm._nbgWanted = false
   setTimeout(() => {
@@ -78,11 +90,17 @@ function onLeave(vm) {
     // ③ 离页 / 选图:不是返回键。守卫记成已撤,页面回来时 show 再挂
     if (vm._nbgPageHidden || pageDepth() > vm._nbgDepth) { setGuard(vm, false); return }
     setGuard(vm, false, () => {
+      diag('back')
       if (typeof vm._onNativeBack === 'function') vm._onNativeBack()
       // 宿主没关掉它(脏数据确认、表单不许关)⇒ 重新挂上,下一次返回仍先落在弹层上
       setTimeout(() => { if (stack.indexOf(vm) >= 0) sync() }, 0)
     })
   }, LEAVE_SETTLE_MS)
+}
+
+function onBeforeLeave(vm) {
+  if (vm.renderer !== 'skyline') return
+  onLeave(vm, 'beforeleave')
 }
 
 /** 弹层仍开着时要 navigateBack:先把守卫全撤下(渲染层生效后)再执行 cb。 */
@@ -153,4 +171,4 @@ function _reset() {
   if (suspendTimer) { clearTimeout(suspendTimer); suspendTimer = null }
 }
 
-module.exports = { LEAVE_SETTLE_MS, onBackGuardLeave: onLeave, withNativeBackGuard, releaseNativeBackGuards, _stack: stack, _reset }
+module.exports = { LEAVE_SETTLE_MS, onBackGuardLeave: (vm) => onLeave(vm), onBackGuardBefore: onBeforeLeave, withNativeBackGuard, releaseNativeBackGuards, _stack: stack, _reset }

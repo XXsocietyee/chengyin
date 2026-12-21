@@ -15,7 +15,7 @@
         <view class="dk__face dk__back" aria-hidden="true"><text class="dk__seal">城印</text></view>
         <view class="dk__face dk__front">
           <view class="dk__tag">{{item.body ? item.title : '任务'}}</view>
-          <view class="dk__line">{{item.body || item.title}}</view>
+          <view class="dk__line"><text max-lines="6" overflow="ellipsis">{{item.body || item.title}}</text></view>
         </view>
       </view>
     </view>

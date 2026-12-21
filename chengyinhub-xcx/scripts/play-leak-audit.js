@@ -11,7 +11,8 @@
  *   wx.createInnerAudioContext ↔ .destroy()
  *   wx.createIntersectionObserver / this.createIntersectionObserver ↔ .disconnect()
  *   wx.startCompass / startAccelerometer / startDeviceMotionListening / startGyroscope / startLocationUpdate* ↔ stop*
- *   wx.createOffscreenCanvas  ↔ 用完把宽高置 0 / 置空
+ *   wx.createOffscreenCanvas  ↔ 用完把宽高置 0 / 置空(含连写 cv.width = cv.height = 0)
+ *   canvas.createImage()      ↔ 用完 img.src = '' (解出的位图在逻辑层原生堆,BUG-17b)
  * 用法:node scripts/play-leak-audit.js [--json]
  */
 const fs = require('fs');
@@ -22,10 +23,12 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 function files() {
   const out = new Set(['pages/play/index.js']);
   const walk = (dir) => { for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) { const r = dir + '/' + e.name; if (e.isDirectory()) walk(r); else if (/\.js$/.test(e.name)) out.add(r); } };
-  walk('pages/play'); walk('pages/playkit');
+  walk('pages/play'); walk('pages/playkit'); walk('subpackageJourney/pages/settle'); walk('subpackageJourney/pages/report');   // BUG-17b:路线收尾的结算 / 战报也算一条路线
   return [...out].sort();
 }
 
+const ZERO = /\.width\s*=\s*(?:[\w$.]+\.height\s*=\s*)?0\b/;   // cv.width = 0 或 cv.width = cv.height = 0
+const UNSRC = /\.src\s*=\s*(''|"")/;
 const OFF = { Accelerometer: 'stopAccelerometer', Compass: 'stopCompass', DeviceMotion: 'stopDeviceMotionListening', Gyroscope: 'stopGyroscope' };
 
 function audit(rel) {
@@ -63,7 +66,9 @@ function audit(rel) {
   const reIo = /\b(wx|this|that|page)\.createIntersectionObserver\(/g;
   while ((m = reIo.exec(src))) rows.push({ file: rel, line: line(m.index), what: 'createIntersectionObserver', state: /\.disconnect\(\)/.test(src) ? '有 disconnect' : '同文件没有 disconnect', ok: /\.disconnect\(\)/.test(src) });
   const reOc = /wx\.createOffscreenCanvas\(/g;
-  while ((m = reOc.exec(src))) rows.push({ file: rel, line: line(m.index), what: 'createOffscreenCanvas', state: /\.width\s*=\s*0|width\s*=\s*0/.test(src) ? '用完置 0' : '没见置 0(靠 GC)', ok: /\.width\s*=\s*0|width\s*=\s*0/.test(src) });
+  while ((m = reOc.exec(src))) rows.push({ file: rel, line: line(m.index), what: 'createOffscreenCanvas', state: ZERO.test(src) ? '用完置 0' : '没见置 0(靠 GC)', ok: ZERO.test(src) });
+  const reImg = /\.createImage\(\)/g;
+  while ((m = reImg.exec(src))) rows.push({ file: rel, line: line(m.index), what: 'createImage', state: UNSRC.test(src) ? '用完清 src' : '没见清 src(解码靠 GC)', ok: UNSRC.test(src) });
   return rows;
 }
 

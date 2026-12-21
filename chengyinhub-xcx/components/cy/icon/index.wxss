@@ -10,9 +10,13 @@
   flex: none;
   /* 光学校正只在组件内的 .cyi--<name> 写变量,页面不再补 magic number。 */
   transform: translate(var(--cy-icon-optical-x, 0rpx), var(--cy-icon-optical-y, 0rpx));
+}
+/* 取形放在 ::before:Skyline 上元素本身只要带任一 animation-* 声明(app.wxss 的 prefers-reduced-motion 块在 Skyline 上无条件生效,
+ * 给每个 view 写 animation-duration)mask 就失效、整块填色成方块(DevTools Skyline 3.18.2 实测);view 选择器不命中伪元素。WebView 看起来不变 */
+.cyi::before {
+  content: "";
+  display: block; width: 100%; height: 100%;
   background-color: currentColor;
-  -webkit-mask-image: var(--cyi-m); mask-image: var(--cyi-m);
-  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-position: center;  mask-position: center;
-  -webkit-mask-size: contain;     mask-size: contain;
+  -webkit-mask: var(--cyi-m) center / contain no-repeat;
+  mask-image: var(--cyi-m); mask-repeat: no-repeat; mask-position: center; mask-size: contain;
 }

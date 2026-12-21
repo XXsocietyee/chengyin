@@ -160,7 +160,7 @@ test('cy-btn morph:done 期间吞点击;收圆转圈时不因 disabled=busy 变�
   obs.call(inst, 'primary', true, false, true)
   assert.equal(inst.data._v, 'disabled', '不传 morph 的按钮 disabled 照旧变灰')
   const wxml = read('components/cy/btn/index.wxml')
-  assert.match(wxml, /wx:if="\{\{loading && !morph\}\}" class="btn__spinner"/, '非 morph 按钮仍是原来的转圈 + 文字')
+  assert.match(wxml, /wx:if="\{\{loading && !morph\}\}" class="btn__spinner[ "]/, '非 morph 按钮仍是原来的转圈 + 文字')
   const wxss = read('components/cy/btn/index.wxss')
   assert.match(wxss, /clip-path: inset\(calc\(50% - 44rpx\) calc\(50% - 44rpx\) round 44rpx\)/, '收成 88rpx 的圆')
   assert.doesNotMatch(read('style/morph-mark.wxss'), /@keyframes/, 'morph 只走 transition,不新增 keyframes')

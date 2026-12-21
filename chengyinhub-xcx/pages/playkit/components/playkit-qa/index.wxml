@@ -6,10 +6,10 @@
 <cy-play-stage id="cy-play-stage" skin="{{theme === 'light' ? 'qa' : 'qadark'}}" show="{{show}}" back-label="退出" self-result="{{inline && mode === 'pick'}}"
                limit-seconds="{{finished ? 0 : limitSeconds}}" tries="{{triesCap}}" used="{{passed ? 0 : attempts}}"
                bind:back="onClose" bind:verdict="onVerdict" bind:burn="onBurn">
-  <view class="g-col qa {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
+  <view class="g-col qa{{_sky ? ' k--sky' : ''}} {{inline ? 'qa--in' : ''}} {{won && (mode !== 'pick' || hasRight) ? 'qa--won' : ''}} {{burning ? 'qa--burning' : ''}} {{reducedMotion ? 'pk--reduced qa--reduced' : ''}}">
     <!-- 拍照那一档的大字默认回落成题干(见 advanced-game-preview 的 shotLead)。
          两处印同一句话时,只留中间那一句 —— 上面再来一遍是重复,不是强调。 -->
-    <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}">{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></view>
+    <view class="qa__q gk-t pe pe--blur" wx:if="{{!(mode === 'shot' && shotLead === title)}}"><text>{{title}}<text class="qa__multi-tag" wx:if="{{mode === 'pick' && multi}}">多选</text></text></view>
 
     <!-- 原型 gk-won__a:文字题答对收起后,眉标下面只留答对的那个答案(18px / 700) -->
     <view class="qa__won-a" wx:if="{{won && inline && mode === 'type' && wonAnswer}}">{{wonAnswer}}</view>
@@ -129,7 +129,7 @@
 
       <!-- 2026-12-07 原型 qaPick(games.js optionList + markIn):控件底圆角行,左边圆圈;判过的那一行圆圈原位换成点阵 ✓ / ✗,整行弹回一下 -->
       <view class="qa__opts gk-opts {{gkAns}} {{cooldownLeft > 0 ? 'qa__opts--cool' : ''}}" wx:elif="{{mode === 'pick'}}">
-        <view class="qa__opt gk-opt {{item.state}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
+        <view class="qa__opt gk-opt {{item.state}}{{item.state === 'is-right' ? '' : ' qa__opt--nr'}} {{popIdx === index ? popPhase : ''}} {{index === 0 ? 'qa__opt--first' : ''}}"
               wx:for="{{optionList}}" wx:key="k"
               data-i="{{index}}" bindtap="onPick"
               aria-disabled="{{finished || passed || submitted}}" aria-selected="{{item.state === 'is-on'}}" aria-role="button" aria-label="选项 {{item.key}}:{{item.t}}{{item.alt && item.alt !== item.t ? '，' + item.alt : ''}}"

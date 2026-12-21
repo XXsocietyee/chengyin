@@ -1,0 +1,236 @@
+{
+  "_": "skyline-inventory.js 的已核条目:at = 文件:该行里的一段原文;evidence = 为什么不用改。截图在仓库 docs/delivery/skyline-evidence/(DevTools Skyline 基础库 3.18.2,同一份 wxss 分别以 skyline / webview 渲染,探针样式 sky-b-1220-styles-probe.wxss)。新增条目必须附证据。",
+  "groups": [
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "2026-12-20 DevTools Skyline 实测:外环 + 投影、内阴影对、三层环、两道内描边、外环 + 光晕 + 内光五种叠法与 WebView 同画(sky-b-1220-styles-skyline.png / -webview.png 第 1–5 格);真机再看",
+      "at": [
+        "pages/playkit/components/carol-end/index.wxss:.ce-x__card {",
+        "pages/playkit/components/chapter-flip/index.wxss:.cf__medal {",
+        "pages/playkit/components/chapter-flip/index.wxss:.cf__xb-ball {",
+        "pages/playkit/components/map-popup/index.wxss:.mpv--stardust .sbtn2, .mpv--base .sbtn2 {",
+        "pages/playkit/components/map-popup/index.wxss:.mpv--stardust .sbtn2.pri",
+        "pages/playkit/components/map-popup/index.wxss:.mpv--survival .sbtn2 {",
+        "pages/playkit/components/proto-bag/index.wxss:.tok__disc {",
+        "pages/playkit/components/proto-bag/index.wxss:.pin__b {",
+        "pages/playkit/components/proto-bag/index.wxss:.pin__en {",
+        "pages/playkit/components/proto-bag/index.wxss:.pb-tile {",
+        "pages/playkit/components/proto-sheets/index.wxss:background: #FFFFFF; color: #0B0B10; box-shadow: inset 2.3",
+        "pages/playkit/components/proto-sheets/index.wxss:.cb {",
+        "pages/playkit/components/proto-sheets/index.wxss:font-family: \"Songti SC\", \"Noto Serif SC\", serif; font-wei",
+        "pages/playkit/components/xmas-finale/index.wxss:.xbau__ball {",
+        "pages/playkit/components/xmas-finale/index.wxss:.xp-card {",
+        "pages/playkit/components/xmas-finale/index.wxss:.xe-badge__g {",
+        "pages/playkit/style/play-surface.wxss:box-shadow: inset 0 0 0 2rpx rgba(0, 0, 0, .10), 0 16rpx 4",
+        "pages/playkit/style/gk-frame.wxss:.gk-look--paper.st.gk-card {",
+        "pages/playkit/style/gk-kit.wxss:.gk--flash {",
+        "pages/playkit/style/wash-circle.wxss:box-shadow: 0 0 0 4rpx rgba(255, 255, 255, .85)"
+      ]
+    },
+    {
+      "what": "filter 多个函数",
+      "evidence": "2026-12-20 DevTools Skyline 实测:blur+saturate、brightness+saturate+contrast、grayscale+contrast 与 WebView 同画(styles 截图第 6–8 格);真机再看",
+      "at": [
+        "pages/playkit/components/chapter-flip/index.wxss:.cf__end--xm .cf__cover {",
+        "pages/playkit/components/play-stage/index.wxss:.gk-look--cyber .st__world-img {",
+        "pages/playkit/components/proto-bag/index.wxss:.pst__img {",
+        "pages/playkit/components/proto-bag/index.wxss:.tok__img {",
+        "pages/playkit/components/proto-sheets/index.wxss:.cb__ph--raw {",
+        "pages/playkit/style/gk-frame.wxss:.gk-look--stardust.gk-pal--white.gk-entry::after {"
+      ]
+    },
+    {
+      "what": "filter: drop-shadow",
+      "evidence": "2026-12-20 DevTools Skyline 实测:drop-shadow 与 WebView 同画(styles 截图第 9 格);真机再看",
+      "at": [
+        "pages/playkit/components/proto-bag/index.wxss:.pst {",
+        "pages/playkit/components/proto-bag/index.wxss:.pin__ic {",
+        "pages/playkit/components/proto-bag/index.wxss:.tkt {",
+        "pages/playkit/components/proto-bag/index.wxss:.pb-art {",
+        "pages/playkit/components/proto-bag/index.wxss:.pb-det__art {",
+        "pages/playkit/components/proto-bag/index.wxss:.pb-det__art--cam {"
+      ]
+    },
+    {
+      "what": "backdrop-filter 多个函数",
+      "evidence": "2026-12-20 DevTools Skyline 实测:backdrop blur+saturate 与 WebView 同画(styles 截图第 10 格);真机再看",
+      "at": [
+        "pages/playkit/components/chapter-flip/index.wxss:.cf--v-fog .cfs__face {",
+        "pages/playkit/components/xmas-finale/index.wxss:.xsh {"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "Skyline 不认 overflow-x:clip(实测 styles 第 12 格:不裁);这里只是兜底 —— finale 文案已 white-space:pre-wrap + word-break:break-all 折行(chapter-flip/index.wxss:35–39),正常不出横向溢出;真机再看长标题",
+      "at": [
+        "pages/playkit/components/chapter-flip/index.wxss:.cf--finale .cf__copy {"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "WebView 整屏列仍 overflow-y:auto;Skyline 整屏由台面换成 <scroll-view wx:if=\"{{_sky && fullIn}}\" class=\"st__body\" scroll-y type=\"list\">,st--skyfull 让列进正常流(min-height 100vh)、底部按钮 fixed。2026-12-20 DevTools Skyline 同结构实测可滚到最后一行、按钮贴底(sky-b-1220-column-scroll-skyline.png,探针 sky-b-1220-column-probe-stage.wxml)",
+      "at": [
+        "pages/playkit/style/play-surface.wxss:overflow-y: var(--pk-col-overflow, auto);",
+        "pages/playkit/style/gk-kit.wxss:overflow-y: var(--gkb-ov, auto);"
+      ]
+    },
+    {
+      "what": "animation-fill-mode none/backwards",
+      "evidence": "WebView 写法不变;Skyline 一律 forwards 导致判错行淡不掉(实测 styles 第 14 格停在 opacity 1),台面 st--sky 下 .st__rcpt 直接 animation:none、玩法里的 .gres/.gk-res 读 --gres-an:none(第 13 格:淡出正常)",
+      "at": [
+        "pages/playkit/components/play-stage/index.wxss:.st__rcpt.pk-in {",
+        "pages/playkit/style/gk-kit.wxss:.gres.pk-in, .gk-res.pk-in {"
+      ]
+    },
+    {
+      "what": "@media (prefers-reduced-motion: reduce)",
+      "evidence": "Skyline 不判条件、媒体查询恒生效(12-20 实测);块里改读 var(--pk-cd-rm, none),台面 st--sky 给回原过渡 transform 1s linear,WebView 仍按系统设置",
+      "at": [
+        "pages/playkit/style/play-surface.wxss:@media (prefers-reduced-motion: reduce) { .pk-cd__fill"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "Skyline 遇多张背景整条不画(实测 styles 第 11 格);台面 .st.st--sky.gk-look--survival.gk-card 只给主暗角一层,WebView 两层不变",
+      "at": [
+        "pages/playkit/style/gk-frame.wxss:.gk-look--survival.st.gk-card {"
+      ]
+    },
+    {
+      "what": "video(基本支持)",
+      "evidence": "官方组件表 video「基本支持」,开发者工具不能调;圣诞短片 binderror=advance 出错即跳下一段,真机再看",
+      "at": [
+        "pages/playkit/components/carol-film/index.wxml:<video class=\"film__v"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "2026-12-20 DevTools Skyline 实测(3.18.2 / 3.7.3):cy-icon 的 background-color: currentColor 随父级 color 取色、遮罩正常(docs/delivery/skyline-evidence/sky-c-1220-mask-variants.png 第 1 行);颜色由调用方给,组件内写不死。按钮转圈的 border 色随 5 个变体的字色(sky-c-1220-avatar-btn.png 第 4 行颜色正确)。modal / result-sheet 的转圈与勾、offline-banner 信号圈同理取组件内自己声明的字色(未逐个截图,依据同一实测:Skyline 上 currentColor 能取到 color);icons.wxss 那条是 data URI 里的 SVG 文本(遮罩只取 alpha)。真机再看",
+      "at": [
+        "components/cy/icon/index.wxss:background-color: currentColor;",
+        "components/cy/btn/index.wxss:border: 4rpx solid currentColor;",
+        "components/cy/icon/icons.wxss:.cyi--zoom-out { --c",
+        "components/cy/modal/index.wxss:border-top-color: currentColor;",
+        "components/cy/modal/index.wxss:border-right-color: currentColor;",
+        "components/cy/offline-banner/index.wxss:border: 2rpx solid currentColor;",
+        "components/cy/result-sheet/index.wxss:background: currentColor;"
+      ]
+    },
+    {
+      "what": "display:inline-block",
+      "evidence": "2026-12-20 DevTools Skyline 实测:cy-avatar 的 :host inline-block 在 flex / block 父级下与 WebView 同画(docs/delivery/skyline-evidence/sky-c-1220-avatar-btn.png 第 1–2 行);内层 .av 才是 flex 盒,宿主只包一层。WebView 有行内基线,改 flex 会动 WebView 的高度,故不改",
+      "at": [
+        "components/cy/avatar/index.wxss::host { display: inline-block;"
+      ]
+    },
+    {
+      "what": "display:contents",
+      "evidence": "同一条规则先写 display:flex(同款居中、换行、gap)再写 display:contents;Skyline 不认 contents 时留前一条 flex,DevTools Skyline 实测按钮文字居中、版式不变(docs/delivery/skyline-evidence/sky-c-1220-avatar-btn.png 第 3–5 行)",
+      "at": [
+        "components/cy/btn/index.wxss:.btn__label { display: flex;"
+      ]
+    },
+    {
+      "what": "position:sticky",
+      "evidence": ".cy-tabs--sticky 只在 sticky 属性为真时挂上;pages/play 闭包里唯一用到 cy-tabs 的 subpackageRoam scene-roam-stamp-album 不传 sticky(rg '<cy-tabs[^>]*sticky' 无结果),Skyline 上这条不生效",
+      "at": [
+        "components/cy/tabs/index.wxss:position: sticky;"
+      ]
+    },
+    {
+      "what": "多个 box-shadow 叠加",
+      "evidence": "2026-12-20 sky-d:本组件写法 = 内阴影对 + 外投影 / 内阴影对 / 内描边条 + 外投影,与 sky-b 探针 t2/t4/t1(sky-b-1220-styles-skyline.png 第 1–5 格)同构,Skyline 与 WebView 同画;真机再看",
+      "at": [
+        "components/proto-pop/index.wxss:box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4)",
+        "components/proto-pop/index.wxss:.pp--stardust .pp__x {",
+        "components/proto-pop/index.wxss:.pp--stardust .pp__go {",
+        "components/proto-pop/index.wxss:.pp--stardust .pp__go--pri {",
+        "components/proto-pop/index.wxss:box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a",
+        "components/proto-pop/index.wxss:.pp--survival .pp__go {",
+        "components/proto-pop/index.wxss:box-shadow: inset 13rpx 0 0 var(--lk-a",
+        "components/proto-pop/sheet/index.wxss:box-shadow: inset 4rpx 4rpx 8rpx -4rpx rgba(0,214,255,.4)",
+        "components/proto-pop/sheet/index.wxss:.sh--stardust .sh__x {",
+        "components/proto-pop/sheet/index.wxss:box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx var(--lkp-rim-a",
+        "components/proto-pop/sheet/index.wxss:box-shadow: inset 0 10rpx 0 var(--lk-a",
+        "components/proto-pop/sheet/index.wxss:.sh--neutral.shl--stardust .sh__x {"
+      ]
+    },
+    {
+      "what": "backdrop-filter 多个函数",
+      "evidence": "2026-12-20 sky-d 探针第 1 格:blur(23rpx) saturate(1.7) brightness(.86) 三函数 Skyline 与 WebView 同画(docs/delivery/skyline-evidence/sky-proto-1220-probe-skyline.png / -webview.png);blur+saturate 两函数见 sky-b 第 10 格;真机再看",
+      "at": [
+        "components/proto-pop/index.wxss:-webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86)",
+        "components/proto-pop/index.wxss:-webkit-backdrop-filter: blur(42rpx) saturate(1.5)",
+        "components/proto-pop/sheet/index.wxss:-webkit-backdrop-filter: blur(23rpx) saturate(1.7) brightness(.86)",
+        "components/proto-pop/sheet/index.wxss:-webkit-backdrop-filter: blur(42rpx) saturate(1.5)"
+      ]
+    },
+    {
+      "what": "overflow-y:auto",
+      "evidence": "WebView 原写法不变;Skyline 下切换章节长列表走 <scroll-view wx:if=\"{{_sky && list}}\" class=\"pp__sv\" type=\"list\">(.is-sky .pp__sv max-height 62vh)、play 场景半屏正文走 .psheet__sv(宿主 is-sky)。探针第 10/11 格:max-height 与 flex:1 的 scroll-view 在 Skyline 有界可滚(docs/delivery/skyline-evidence/sky-proto-1220-probe-skyline.png / -webview.png)",
+      "at": [
+        "components/proto-pop/index.wxss:.pp--list .pp__acts {",
+        "style/proto-sheet.wxss:max-height:min(var(--cy-comp-sheet-full)"
+      ]
+    },
+    {
+      "what": "overflow-x/y 单独设置",
+      "evidence": "同上一条:WebView 写法不变,Skyline 用 scroll-view(.pp__sv / .psheet__sv)滚动",
+      "at": [
+        "components/proto-pop/index.wxss:.pp--list .pp__acts {",
+        "style/proto-sheet.wxss:max-height:min(var(--cy-comp-sheet-full)"
+      ]
+    },
+    {
+      "what": "多张背景图",
+      "evidence": "Skyline 遇多张背景整条不画(sky-b 第 11 格);.is-sky .pp--paper::before / .sh--paper::before 只留纸纹一层、.is-sky .pp--cyber / .sh--cyber 只留底色渐变(探针第 6 格:::before 单层 var 背景 Skyline 正常),WebView 多层不变",
+      "at": [
+        "components/proto-pop/index.wxss:background-image: linear-gradient(180deg, transparent calc(50% - 19rpx)"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "遮罩与 currentColor 填色画在 .pic--scan::before 上:Skyline 下 app.wxss 减弱动态块给所有 view 写 animation-*,带 animation-* 的节点遮罩失效整块填色,伪元素不被 view 选择器命中(sky-c 1220 实测,WebView 逐像素同,见 PROGRESS.md sky-c 段)。currentColor 本身 Skyline 同画(sky-d 探针第 12–14 格)",
+      "at": [
+        "style/proto-icons.wxss:.pic--scan::before{"
+      ]
+    },
+    {
+      "what": "@media (prefers-reduced-motion: reduce)",
+      "evidence": "Skyline 不判条件、媒体查询恒生效(sky-b 实测 + sky-d 探针第 7 格)。motion-entry 只停 .cy-fly-in,pages/play 与 playkit 不用该类 → 本范围无影响;morph-mark 在 play 唯一使用处(提示弹窗 .hl)Skyline 下勾 / 转圈照常出现、没有弹簧过渡与脉冲圈(= 减弱动态),功能不变;reduced-motion.wxss 供 components/cy/* 用(sky-c 范围),Skyline 下这些组件 = 减弱动态的静态样子,待 lead 定是否逐组件门控",
+      "at": [
+        "style/morph-mark.wxss:@media (prefers-reduced-motion: reduce) {",
+        "style/motion-entry.wxss:@media (prefers-reduced-motion: reduce) { .cy-fly-in",
+        "style/reduced-motion.wxss:@media (prefers-reduced-motion: reduce) {"
+      ]
+    },
+    {
+      "what": "currentColor",
+      "evidence": "2026-12-20 sky-d 探针第 12–14 格:border / background 写 currentColor、以及子节点继承父 color 后写 currentColor,Skyline 与 WebView 同画(docs/delivery/skyline-evidence/sky-proto-1220-probe-skyline.png / -webview.png);注意 Skyline 下边框省略颜色画黑(第 2/8 格),所以不改成省略写法。文档属性表未列,真机再看",
+      "at": [
+        "components/proto-pop/index.wxss:.pp__go::after, .pp__x::before {",
+        "components/proto-pop/sheet/index.wxss:.sh__g {",
+        "style/morph-mark.wxss:color: var(--cy-mm-fg, currentColor);",
+        "style/morph-mark.wxss:border: 4rpx solid currentColor;",
+        "style/morph-mark.wxss:border-right: 5rpx solid currentColor;",
+        "style/morph-mark.wxss:border-bottom: 5rpx solid currentColor;",
+        "style/morph-mark.wxss:border: 3rpx solid currentColor;"
+      ]
+    },
+    {
+      "what": "伪元素 ::-webkit-scrollbar",
+      "evidence": "WebView 隐藏滚动条的写法不变;该 scroll-view 已 enhanced + show-scrollbar=\"{{false}}\"(component/scroll-view.html:show-scrollbar 同时开启 enhanced 后生效),Skyline 忽略伪元素也不出滚动条",
+      "at": [
+        "components/proto-pop/sheet/index.wxss:.sh__b::-webkit-scrollbar {"
+      ]
+    },
+    {"what": "多个 box-shadow 叠加", "evidence": "sky-b 2026-12-20 DevTools Skyline 实测:外环 + 投影、内阴影对、外环 + 光晕与 WebView 同画(sky-b-1220-styles-skyline.png 第 1–5 格);这几处正是这三种叠法(快门外环 + 投影、判对绿圈 + 光晕、暂停条左右内描边对、键帽内描边 + 底影);真机再看", "at": ["pages/playkit/components/playkit-qa/index.wxss:box-shadow: 0 0 0 8rpx rgba(255, 255, 255, .28), 0 16rpx 40rpx", "pages/playkit/components/playkit-scan/index.wxss:box-shadow: 0 0 0 6rpx rgba(52, 199, 89, .9), 0 0 77rpx", "pages/playkit/components/playkit-scan/index.wxss:box-shadow: inset 6rpx 0 0 var(--gk-card), inset -6rpx", "pages/playkit/components/playkit-slowtask/index.wxss:.sl-card.sl-card--flash {", "pages/playkit/components/playkit-typein/index.wxss:.terminal__key { flex:0 0 62rpx", "pages/playkit/components/playkit-typein/index.wxss:.terminal__key--next {"]},
+    {"what": "filter 多个函数", "evidence": "2026-12-20 sky-a 实测 DevTools Skyline:多函数 filter 只取第一个函数(scratchpad/kits-probe-skyline-3.png(sky-a 自己的副本,端口 9511,基础库 Skyline) 第 1 组:brightness… 只亮、blur… 只糊)。拍照洗白 blur(14px) saturate(1.2) → 只糊,洗白效果在;qa 烧穿关键帧 → 22% 只提亮、55–100% 只糊,opacity 照旧 1→0,选项仍烧没,只少了焦黄色调。WebView 不变;真机再看", "at": ["pages/playkit/components/playkit-photocheck/index.wxss:.pc__pv.is-washing .pc__img {", "pages/playkit/components/playkit-qa/index.wxss:filter: brightness(1.25) sepia(.45)", "pages/playkit/components/playkit-qa/index.wxss:filter: blur(1rpx) brightness(1.6)", "pages/playkit/components/playkit-qa/index.wxss:filter: blur(6rpx) brightness(1.9)", "pages/playkit/components/playkit-qa/index.wxss:filter: blur(18rpx) brightness(2.1)"]},
+    {"what": "backdrop-filter 多个函数", "evidence": "sky-b 2026-12-20 实测 backdrop blur+saturate 在 DevTools Skyline 同画(styles 第 10 格);即使只取第一个函数也是 blur(下层牌的「城印」照样是糊的);真机再看", "at": ["pages/playkit/components/playkit-random/index.wxss:backdrop-filter: var(--gk-rd-back-bd", "pages/playkit/components/playkit-random/index.wxss:backdrop-filter: var(--gk-rd-front-bd"]},
+    {"what": "em 单位", "evidence": "字号继承自宿主、本规则没有字号可写成同值 calc;2026-12-20 sky-a 实测 DevTools Skyline gap:.27em 与 gap:16.2rpx(60rpx 字号)逐像素同宽(scratchpad/kits-probe-skyline-3.png(sky-a 自己的副本,端口 9511,基础库 Skyline) 第 2 组);sky-b / sky-c 也测到 em 生效;真机再看", "at": ["pages/playkit/components/playkit-reaction/index.wxss:gap: 0.27em;"]},
+    {"what": "currentColor", "evidence": "父层是共用按钮 .sbtn2(颜色随状态 / 外观变),没法写成同值变量;sky-c / sky-d 2026-12-20 实测继承来的 currentColor 用在 border 上在 Skyline 照常(sky-proto-1220-probe、sky-c-1220-probe.md);真机再看", "at": ["pages/playkit/components/playkit-mixer/index.wxss:.mx__mark {"]},
+    {"what": "display:inline-block", "evidence": "官方 wxss.html:Inline-Block「仅支持在 text 组件里的嵌套结构使用」—— 「多选」标已与题干一起包进同一个外层 <text>(playkit-qa/index.wxml 题干行)", "at": ["pages/playkit/components/playkit-qa/index.wxss:display: inline-block;"]},
+    {"what": "overflow-x/y 单独设置", "evidence": "与 play-surface 同一变量:WebView 整屏列仍 overflow-y:auto;Skyline 整屏台面 st--skyfull 给 --pk-col-overflow: visible,列进 <scroll-view type=\"list\"> 正常流滚动(sky-b-1220-column-scroll-skyline.png);内嵌时本来就是 visible", "at": ["pages/playkit/components/playkit-quiethold/index.wxss:overflow-y: var(--pk-col-overflow, auto)", "pages/playkit/components/playkit-reaction/index.wxss:overflow-y: var(--pk-col-overflow, auto)", "pages/playkit/components/playkit-shout/index.wxss:overflow-y: var(--pk-col-overflow, auto)", "pages/playkit/components/playkit-steps/index.wxss:overflow-y: var(--pk-col-overflow, auto)", "pages/playkit/components/playkit-stopwatch/index.wxss:overflow-y: var(--pk-col-overflow, auto)", "pages/playkit/components/playkit-typein/index.wxss:overflow-y: var(--pk-col-overflow, auto)", "pages/playkit/components/playkit-walk/index.wxss:overflow-y: var(--pk-col-overflow, auto)"]},
+    {"what": "animation-fill-mode none/backwards", "evidence": "WebView 写法不变;Skyline 一律 forwards 会让结果行停在 opacity 1(sky-b styles 第 14 格)→ 玩法根节点挂 k--sky(this.renderer === 'skyline'),同文件末尾 .k--sky .<结果行>.pk-in { animation: none }", "at": ["pages/playkit/components/playkit-quiethold/index.wxss:.qt__res.pk-in {", "pages/playkit/components/playkit-reaction/index.wxss:.rk__res.pk-in {", "pages/playkit/components/playkit-shout/index.wxss:.sh__res.pk-in {", "pages/playkit/components/playkit-steps/index.wxss:.sp__res.pk-in {", "pages/playkit/components/playkit-stopwatch/index.wxss:.sw__res.pk-in {", "pages/playkit/components/playkit-typein/index.wxss:.ti__res.pk-in {"]}
+  ]
+}

@@ -93,6 +93,10 @@
         <text class="orow-k">票价</text>
         <text class="orow-v">{{money.amount2(ticketPriceShown)}}{{ticketPriceIsTotal ? '' : ' × ' + orderQty}}</text>
       </view>
+      <view class="orow" wx:if="{{showDiscount}}">
+        <text class="orow-k">优惠</text>
+        <text class="orow-v">-{{money.amount2(info.discountAmount)}}</text>
+      </view>
       <view class="orow" wx:if="{{showPointPay}}">
         <text class="orow-k">积分抵扣{{info.pointUsed ? '（' + info.pointUsed + ' 积分）' : ''}}</text>
         <text class="orow-v">-{{money.amount2(info.pointPaymentAmount)}}</text>

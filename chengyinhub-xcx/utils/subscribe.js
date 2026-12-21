@@ -51,10 +51,6 @@ function selectTemplates(keys) {
   return { ids: ids, keys: requestedKeys };
 }
 
-function resolveTemplateIds(keys) {
-  return selectTemplates(keys).ids;
-}
-
 function unconfiguredKeys(keys) {
   return (keys || []).filter(function (key, index, all) {
     return !configuredTemplateId(key) && all.indexOf(key) === index;

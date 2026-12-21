@@ -102,6 +102,13 @@ function overview(L, W, H) {
   return { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 + 30 / s, s, rot: 0, tilt: 0 };
 }
 
+/** z25 旧物罢工:横向的短路线按宽度贴合后,烘好的底图比屏幕矮,终帧上下露黑。终帧至少铺满整屏(同 flat-map clampView),中心夹在图内 */
+function coverView(L, W, H, v) {
+  if (!(L.W > 0 && L.H > 0)) return v;
+  const s = Math.max(v.s, W / L.W, H / L.H); const hw = W / 2 / s; const hh = H / 2 / s;
+  return Object.assign({}, v, { s, x: clamp(v.x, hw, L.W - hw), y: clamp(v.y, hh, L.H - hh) });
+}
+
 /** 画线用的段:每段 ≥ 6 屏素,带累计距离(灯亮到哪由 CSS 按 --d 自己裁) */
 /** i→k 之间的点都离弦 ≤ tol 且一路向前(不回头) */
 function straight(p, i, k, tol) {
@@ -149,7 +156,7 @@ const EASE_IO = bezier(0.42, 0, 0.58, 1);             // CSS ease-in-out(终点�
 function timeline(L, opt) {
   opt = opt || {}; const W = opt.W || 390; const H = opt.H || 844;
   const T_BLACK = (opt.load == null ? T_LOAD : opt.load) + T_WAIT;
-  const ov = overview(L, W, H * 0.74); const total = L.total;
+  const ov = coverView(L, W, H, overview(L, W, H * 0.74)); const total = L.total;
   const pins = Math.max(0, L.stopPts.length - 2);
   const pinD = []; for (let k = 1; k <= pins; k++) pinD.push(routeDist(L, k));
   const SP = 2400; const R0 = SP * 0.55; const RIDE = clamp(total / 420 * 1000, 3200, 6000); const ACC = 900; const DEC = 700;

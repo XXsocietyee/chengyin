@@ -151,7 +151,7 @@ test('判定记号挂上 / 换极性 / 摘掉都报给这张卡的台面;台面�
 
 test('模板:那一行在内容下面,记号 + 一句;角标跟着填满;WXML 不用 .length,WXSS 不加 keyframes、不过渡布局属性', () => {
   const wxml = read(KIT + 'play-stage/index.wxml');
-  assert.match(wxml, /<view class="st__body"><slot><\/slot><\/view>\n[\s\S]{0,260}<view wx:if="\{\{rcpt\}\}" class="st__rcpt[^>]*>\s*<cy-gk-mark ok="\{\{rcpt\.ok\}\}" size="big" \/><view class="st__rcpt-t" wx:if="\{\{rcpt\.t\}\}">\{\{rcpt\.t\}\}<\/view><\/view>/);
+  assert.match(wxml, /<view wx:else class="st__body"><slot><\/slot><\/view>\n[\s\S]{0,260}<view wx:if="\{\{rcpt\}\}" class="st__rcpt[^>]*>\s*<cy-gk-mark ok="\{\{rcpt\.ok\}\}" size="big" \/><view class="st__rcpt-t" wx:if="\{\{rcpt\.t\}\}">\{\{rcpt\.t\}\}<\/view><\/view>/);
   assert.equal((wxml.match(/doneTap \|\| \(rcpt && rcpt\.ok\) \? 'gk-badge--done'/g) || []).length, 3);
   assert.doesNotMatch(wxml, /\.length/);
   assert.equal(JSON.parse(read(KIT + 'play-stage/index.json')).usingComponents['cy-gk-mark'], '/pages/playkit/components/gk-mark/index');

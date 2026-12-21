@@ -426,18 +426,12 @@ function methods(req) {
       this.setData({ themeCostChoice: null });
       return this._prepareThemeGameplayAction({ operation: choice.row.operation, contentId: choice.row.key, costOption: choice.selected }, choice.row);
     },
-    openThemeItem(e) {
-      const item = this.data.themeBag.items.find(row => row.id === e.currentTarget.dataset.id);
-      if (item) this.setData({ themeItemDetail: item });
-    },
-    closeThemeItem() { this.setData({ themeItemDetail: null }); },
     /** 预渲染图(item-art.js)还没上 OSS 或加载失败:这一件回落 cy-illus 插图 */
     onThemeItemArtError(e) {
       const i = Number(e.detail && e.detail.i !== undefined ? e.detail.i : e.currentTarget.dataset.i);   // proto-bag bind:arterror {i}
       if (i >= 0 && this.data.themeBag.items[i] && this.data.themeBag.items[i].art) this.setData({ ['themeBag.items[' + i + '].art']: '' });
       if (this.data.themeItemDetail && this.data.themeItemDetail.art) this.setData({ 'themeItemDetail.art': '' });
     },
-    showThemeItemInfo() { this.setData({ 'themeItemDetail.showInfo': true }); },
     _prepareThemeGameplayAction(input, row) {
       if (!['QUEST_RESOLVE', 'FACILITY_USE'].includes(input.operation)) return this._themeGameplayCommand(input);
       if (input.operation === 'FACILITY_USE' && row.targetScope === 'PARTICIPANTS') {

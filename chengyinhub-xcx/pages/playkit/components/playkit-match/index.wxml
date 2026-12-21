@@ -13,7 +13,7 @@
       <view class="ma__lines" aria-hidden="true">
         <view class="ma__line ma__c{{item.c}} {{verdict === 'ok' ? 'is-right' : ''}} {{item.fresh ? 'is-new' : ''}}"
               wx:for="{{lines}}" wx:key="key"
-              style="left:{{item.bx}}px;top:{{item.by}}px;width:{{item.bw}}px;height:{{item.bh}}px;-webkit-mask-image:url({{item.mask}});mask-image:url({{item.mask}});transform:scaleX({{item.fresh ? 0 : 1}})"></view>
+              style="left:{{item.bx}}px;top:{{item.by}}px;width:{{item.bw}}px;height:{{item.bh}}px;--ma-m:url({{item.mask}});transform:scaleX({{item.fresh ? 0 : 1}})"></view>
       </view>
       <view class="ma__col">
         <view class="ma__card {{selected === item.id && selectedSide !== 'r' ? 'is-sel' : ''}} {{item.badge ? 'is-paired' : ''}} pe pe--left"

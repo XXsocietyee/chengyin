@@ -175,6 +175,6 @@ function breakerTripped() { return tripped }
 function resetForTest() { cachedDpr = 0; appBase = ''; failed = {}; failCount = 0; tripped = false }
 
 module.exports = {
-  sized, renditionWidth, wxsContext, renditionKey, noteRenditionError, onImgRenditionError, breakerTripped,
+  sized, renditionWidth, wxsContext, onImgRenditionError, breakerTripped,
   SLOTS, WIDTHS, BREAKER_LIMIT, DEFAULT_API_BASE, resetForTest
 }

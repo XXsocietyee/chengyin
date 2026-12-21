@@ -6,6 +6,10 @@
 .flow-needle__tip{ margin-top:6rpx; width:0; height:0; border-style:solid; border-width:0 10rpx 22rpx; border-color:transparent transparent var(--lk-a, var(--cy-color-brand)); }
 .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
 .compass__dial.is-here .compass__n, .compass__dial.is-here .compass__dot{ opacity:0; }
+/* z25 R5 V15:到站后表盘只剩一块底色(浅色外观上像空圈),中间补一枚勾 */
+.compass__ok{ position:absolute; left:0; top:0; right:0; bottom:0; display:flex; align-items:center; justify-content:center; color:var(--lk-on-a, #0B0B0C); } /* ds-ok 同出发按钮字色回落 */
+/* 原型外观的玻璃底(.chfull.is-proto .compass__dial,权重更高)把到站底色盖掉了 → 到站时同样换成强调色 */
+.chfull.is-proto .compass__dial.is-here, .play.look--paper.look-palette--red .chfull.is-proto .compass__dial.is-here{ background:var(--lk-a, var(--cy-color-brand)); }
 .compass__dist.flow-here{ color:var(--lk-a, var(--cy-color-brand)); font-weight:700; }
 .play--reduced-motion .flow-needle{ transition:none; }
 
@@ -42,7 +46,7 @@
 /* 玩法卡 token 挂在页面 .look--* 上,让不在 cy-play-stage 里的玩法(每日一签、物件卡、沉默点单)也能继承。
    数值与 gk-looks.wxss 相同,原型 gameskin.css 逐外观 × 配色。台面 .gk-look--* 仍覆盖舞台内部。 */
 .look--paper { --gk-r: 10rpx; --gk-tr: 6rpx; --gk-i-r: 4rpx; --gk-btn-r: 8rpx; }
-.look--paper { --gk-t-font: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-t-w: 400; --gk-k-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; --gk-k-ls: .24em; } /* ds-ok 同 gk-looks.wxss:纸本眉标宋体 .24em、题目楷体常规字重(r7 P1) */
+.look--paper { --gk-t-font: "CyWenKai", "Kaiti SC", "STKaiti", "Songti SC", "Noto Serif SC", serif; --gk-t-w: 400; --gk-k-font: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; --gk-k-ls: .24; } /* ds-ok 同 gk-looks.wxss:纸本眉标宋体 .24em、题目楷体常规字重(r7 P1) */
 .look--survival { --gk-r: 19rpx; --gk-tr: 12rpx; --gk-i-r: 0; --gk-btn-r: 0; }
 .look--cyber { --gk-r: 27rpx; --gk-tr: 19rpx; }
 .look--stardust { --gk-r: 50rpx; --gk-tr: 31rpx; --gk-base: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 gameskin.css --gk-base = 页面底 */

@@ -299,7 +299,7 @@
 .sh--full .sh__body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   padding: 8rpx 0 var(--cy-space-3);
 }
 
@@ -320,7 +320,7 @@
 .sh--bottom.sh--has-footer .sh__body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
 }
 .sh--bottom.sh--has-footer .sh__footer {
   flex: none;

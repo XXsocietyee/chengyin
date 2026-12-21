@@ -6,9 +6,9 @@
 /* --d 圆的直径 / 胶囊高;--w 胶囊宽;--o / --no 圆头离圆心(写定值避免 iOS 微信嵌套 calc 失效);--mid 中段宽;--ix / --tx 胶囊里图形和字离圆心;--wc 水色 */
 .wp { --d: 88rpx; --w: 240rpx; --o: 76rpx; --no: -76rpx; --mid: 152rpx; --ix: -72rpx; --tx: 26rpx; --wc: 10,10,10; /* ds-ok 2026-12-14 业主看 HTML 定稿:任何主题都是白底深字,水取深色 */
   position: fixed; left: 50%; bottom: calc(var(--cy-space-6) + env(safe-area-inset-bottom)); z-index: 107; /* 压过 .chfull(106),低于 .story-map(108) */
-  width: var(--d); height: var(--d); color: #0A0A0A; /* ds-ok 白底上的深色 ▶ / ❚❚ */
+  width: var(--d); height: var(--d); color: #0A0A0A; --wpk: #0A0A0A; /* ds-ok 白底上的深色 ▶ / ❚❚ */
   transform: translateX(-50%); transition: transform calc(.42s * var(--ms, 1)) var(--cy-ease-out); }
-.wp--proto { --d: 92rpx; --o: 74rpx; --no: -74rpx; --mid: 148rpx; --ix: -66rpx; --wc: var(--lk-bg-rgb, 10,10,10); bottom: calc(50rpx + env(safe-area-inset-bottom)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 墨色实心上的深字 */
+.wp--proto { --d: 92rpx; --o: 74rpx; --no: -74rpx; --mid: 148rpx; --ix: -66rpx; --wc: var(--lk-bg-rgb, 10,10,10); --wpk: var(--lk-bg, #0A0A0A); bottom: calc(50rpx + env(safe-area-inset-bottom)); color: var(--lk-bg, #0A0A0A); } /* ds-ok 原型 .walkpill 墨色实心上的深字 */
 /* 右下角:圆心离右边 88rpx(原型 .walkpill.min) */
 .is-mini, .is-player { transform: translateX(calc(50vw - 88rpx - 50%)); }
 
@@ -44,8 +44,8 @@
 /* 播放 / 暂停:换的时候旧的缩成一点、新的带一点回弹长出来 */
 .wp__gl { opacity: 0; transform: scale(.5); transition: opacity calc(.18s * var(--ms, 1)) var(--cy-ease-out), transform calc(.38s * var(--ms, 1)) var(--cy-ease-spring); }
 .wp__gl.is-cur { opacity: 1; transform: none; }
-.wp__bar { width: 9rpx; height: 30rpx; margin: 0 4rpx; border-radius: 3rpx; background: currentColor; } /* ds-ok 暂停图标竖条圆角 */
-.wp__tri { width: 28rpx; height: 32rpx; margin-left: 7rpx; background: currentColor; clip-path: polygon(6% 3%, 97% 50%, 6% 97%); }
+.wp__bar { width: 9rpx; height: 30rpx; margin: 0 4rpx; border-radius: 3rpx; background: var(--wpk); } /* ds-ok 暂停图标竖条圆角 */
+.wp__tri { width: 28rpx; height: 32rpx; margin-left: 7rpx; background: var(--wpk); clip-path: polygon(6% 3%, 97% 50%, 6% 97%); }
 
 /* 水(沙漏):收成圆之后才有。水位 = 本章旁白还剩多少 —— 开头是满的,念到章末流空;模板把 .wp__water 往下推(machine.level),只动 transform;水色很淡,满的时候按钮看上去仍是白的。
    在念时两层波在走(water.wxs 写 transform / opacity);暂停 / 没在念时换成那张平的水面,停在当前水位不动。 */

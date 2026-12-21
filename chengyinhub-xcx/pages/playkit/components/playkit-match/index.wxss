@@ -54,12 +54,6 @@
 }
 .ma__line.is-new { transition: none; }
 /* 每一对一个颜色(原型 --p1..--p4 再补两色),线和两边圆点同色 */
-.ma__c0 { background: #7C9CFF; }   /* ds-ok 连线配对色,玩法专用 */
-.ma__c1 { background: #F2A65A; }   /* ds-ok 同上 */
-.ma__c2 { background: #5BD1B0; }   /* ds-ok 同上 */
-.ma__c3 { background: #E58BD7; }   /* ds-ok 同上 */
-.ma__c4 { background: #F2C14E; }   /* ds-ok 同上 */
-.ma__c5 { background: #9AA0A6; }   /* ds-ok 同上 */
 /* 只有整体通过才全部变绿 */
 .ma__anchor.is-right, .ma__line.is-right { background: var(--cy-color-status-success); border-color: transparent; }
 .ma__fb {
@@ -72,7 +66,7 @@
  * 两列等宽、列距 56px;条目 ≥46px、内距 8/10、圆角 14px、墨色 8% 底、14px/500 居中;选中 = 高亮底;连上的条目一圈 2px 高亮描边;
  * 连线是高亮色 2.5px。行距 10px,两列同一行高。 */
 .ma { color: var(--gk-ink); }
-.ma__prompt { font-weight: 700; line-height: 1.4; letter-spacing: -.005em; color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
+.ma__prompt { font-weight: 700; line-height: 1.4; letter-spacing: calc(var(--cy-type-section-title) * -.005); color: var(--gk-ink); padding-right: 58rpx; } /* ds-ok 原型 .gk__t */
 .ma__cols { margin-top: 27rpx; align-items: stretch; }                /* ds-ok 原型 14px;两列拉成一样高 */
 .ma__col { gap: 19rpx; align-self: stretch; }                        /* ds-ok 原型 10px */
 .ma__gutter { width: 108rpx; }                                       /* ds-ok 原型 grid gap 56px */
@@ -83,7 +77,10 @@
 
 
 /* 连线:原型是一条 S 形三次曲线(2.5px 圆头,高亮色),用 .5s 从左画到右。盒子铺高亮色,曲线形状由行内 SVG 遮罩给(index.js curveFor) */
-.ma__lines .ma__line { height: auto; border-radius: 0; background: var(--gk-hi); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; transition: transform .5s ease, background var(--cy-motion-fast) ease; } /* 原型 drawL .5s */
+.ma__lines .ma__line { height: auto; border-radius: 0; background: transparent; transition: transform .5s ease, background var(--cy-motion-fast) ease; } /* 原型 drawL .5s */
+/* sky-kits(Skyline Q53 真机:配对交叉时画成一整块黄):盒子带过渡 / animation-* 时 Skyline 掉 mask(sky-c 根因),高亮色铺满整个外接框。
+   形状挪到 ::before(行内 --ma-m 传遮罩,view 选择器碰不到伪元素);WebView 同一块区域同色同形,像素一致 */
+.ma__lines .ma__line::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var(--gk-hi); -webkit-mask-image: var(--ma-m); mask-image: var(--ma-m); -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .ma__lines .ma__line.is-new { transition: none; }
 .ma__card.ma__card--press { transform: scale(.93, .9); transition: transform var(--liq-in, .14s cubic-bezier(.2, .8, .3, 1)); } /* 原型 spring.js 按压 */
 .ma__anchor { opacity: 0; }

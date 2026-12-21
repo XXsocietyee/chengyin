@@ -57,8 +57,5 @@ function bundledMerchantGameAudioPath(path) {
   return merchantGameAssetSet.has(relocated) ? relocated : '';
 }
 
-function isBundledMerchantGameAudio(path) {
-  return bundledMerchantGameAudioPath(path) !== '';
-}
 
-module.exports = { merchantGameAssets, isBundledMerchantGameAudio, bundledMerchantGameAudioPath, legacyMerchantGameImageUrl };
+module.exports = { merchantGameAssets, bundledMerchantGameAudioPath, legacyMerchantGameImageUrl };

@@ -574,11 +574,11 @@ test('L01-060 切后台与卸载走同一份收尾:停定位、停轮询、作�
     const page = realPage(h.definition, { topicId: 31 }, [hook, '_suspendForeground']);
     global.getCurrentPages = () => [page];
     const calls = [];
-    for (const m of ['_stopTracking', '_stopThemePoll', '_stopLeadPoll', '_stopStoryDust', '_stopNpcFigure', '_clearPackTimers', 'suspendOrientLifecycle'])
+    for (const m of ['_stopTracking', '_stopThemePoll', '_stopLeadPoll', '_stopStoryDust', '_stopNpcFigure', '_clearPackTimers'])
       page[m] = () => calls.push(m);
     page._playLoadEpoch = 3;
     page[hook]();
-    assert.deepEqual(calls.sort(), ['_clearPackTimers', '_stopLeadPoll', '_stopNpcFigure', '_stopStoryDust', '_stopThemePoll', '_stopTracking', 'suspendOrientLifecycle'], hook);
+    assert.deepEqual(calls.sort(), ['_clearPackTimers', '_stopLeadPoll', '_stopNpcFigure', '_stopStoryDust', '_stopThemePoll', '_stopTracking'], hook);
     assert.equal(page._playLoadEpoch, 4); assert.equal(page._themeHidden, true);
   }
 });
@@ -663,7 +663,10 @@ test('L01-123 场景宿主外层门认得宿主里挂的每一个场景,别的 i
   const wxml = fs.readFileSync(path.resolve(__dirname, '../../pages/play/index.wxml'), 'utf8');
   const src = wxml.match(/<wxs module="psheetScene">([\s\S]*?)<\/wxs>/)[1];
   const module = { exports: {} }; vm.runInNewContext(src, { module });
-  const host = wxml.slice(wxml.indexOf('class="play-scene-host"'), wxml.indexOf('<cy-modal show="{{sceneConfirm.show}}"'));
+  // sky-d 1220:场景列表收进 play-scenes.wxml(宿主按渲染器决定是否包 scroll-view,两处 include 同一份)
+  const shell = wxml.slice(wxml.indexOf('class="play-scene-host'), wxml.indexOf('<cy-modal show="{{sceneConfirm.show}}"'));
+  assert.equal((shell.match(/<include src="play-scenes\.wxml" \/>/g) || []).length, 2);
+  const host = fs.readFileSync(path.resolve(__dirname, '../../pages/play/play-scenes.wxml'), 'utf8');
   const mounted = [...host.matchAll(/wx:(?:if|elif)="\{\{sceneCurrent\.id === '([^']+)'\}\}"/g)].map(m => m[1]);
   assert.equal(mounted.length, 12);
   for (const id of mounted) assert.equal(module.exports.has(id), true, id);

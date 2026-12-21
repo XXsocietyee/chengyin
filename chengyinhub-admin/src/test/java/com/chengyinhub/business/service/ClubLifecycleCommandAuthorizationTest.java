@@ -33,6 +33,8 @@ class ClubLifecycleCommandAuthorizationTest {
     private IClubMemberService memberService;
     private ClubLifecycleCommandServiceImpl lifecycleService;
 
+    private com.chengyinhub.business.service.support.CommittedBusinessNotice notice;
+
     @BeforeEach
     void setUp() {
         clubService = mock(IClubService.class);
@@ -41,6 +43,7 @@ class ClubLifecycleCommandAuthorizationTest {
         lifecycleService = new ClubLifecycleCommandServiceImpl();
         ReflectionTestUtils.setField(lifecycleService, "clubService", clubService);
         ReflectionTestUtils.setField(lifecycleService, "clubAccessService", accessService);
+        ReflectionTestUtils.setField(lifecycleService, "businessNotice", notice = org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 移出通知
         ReflectionTestUtils.setField(lifecycleService, "clubMemberService", memberService);
         ReflectionTestUtils.setField(lifecycleService, "clubMembershipService", mock(IClubMembershipService.class));
     }
@@ -104,6 +107,10 @@ class ClubLifecycleCommandAuthorizationTest {
         verify(memberService).quitMemberAndLeaveGroup(
                 CLUB_ID, TARGET_MEMBER_ID, REVOKED_CO_OWNER_ID,
                 ClubRoleCode.CLUB_LEGACY_ADMIN, "MEMBER_REMOVED");
+        // z25:被移出的成员收到通知(提交后发)
+        verify(notice).sendAfterCommit(org.mockito.ArgumentMatchers.eq(TARGET_MEMBER_ID),
+                org.mockito.ArgumentMatchers.eq("你已被移出俱乐部"), any(),
+                org.mockito.ArgumentMatchers.eq("club-member-remove"), org.mockito.ArgumentMatchers.eq(CLUB_ID));
     }
 
     @Test

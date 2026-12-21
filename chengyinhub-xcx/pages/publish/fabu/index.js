@@ -4759,14 +4759,6 @@ Page({
     this._realignStoryRouteGraph(previousRouteNodes);
     this.updateAllStatistics(); // 末尾会重画地图
   },
-  moveNodeUp(e) {
-    const ds = e.currentTarget.dataset;
-    this._reorderNode(ds.chapterlid, ds.nodelid, -1);
-  },
-  moveNodeDown(e) {
-    const ds = e.currentTarget.dataset;
-    this._reorderNode(ds.chapterlid, ds.nodelid, 1);
-  },
   // —— movable-view 竖向拖拽重排(手柄门控,上下移按钮仍作兜底)——
   // 按住 .drag-handle 才进入拖拽态(dragNodeLid),其余行 disabled;松手折算 y→目标 index。
   onNodeDragStart(e) {
@@ -5597,19 +5589,6 @@ Page({
     });
   },
 
-  // 隐藏分类选择弹窗
-  hideCategoryModal() {
-    this.setData({
-      showCategoryModal: false
-    });
-  },
-  // 确认分类选择
-  confirmCategorySelect() {
-    this.setData({
-      showCategoryModal: false,
-      'formData.categoryIds': this.data.selectedCategoryIds
-    });
-  },
 
   // 移除分类
   removeCategory(e) {
@@ -5728,7 +5707,7 @@ Page({
   },
 
   closeTicketEditor() {
-    this.setData({ showTicketEditor: false, canSaveTicket: false });
+    this.setData({ showTicketEditor: false, canSaveTicket: false }, () => this.syncIdentityReady());
   },
   // 返回键关票种编辑器:改过没保存先问,没改直接关
   _closeTicketEditorGuarded() {
@@ -5857,7 +5836,7 @@ Page({
       // L03-050:与活动发布同一个输入规整(只留数字、一个小数点、最多两位小数),保留字符串;
       // 数值化留到 saveTicket。改价即清掉栏内报错。
       value = priceInput.typingPrice(value);
-      this.setData({ 'editingTicket.price': value, ticketPriceError: '' }, () => this.refreshTicketSaveState());
+      this.setData({ 'editingTicket.price': value, ticketPriceError: '' }, () => { this.refreshTicketSaveState(); this.syncIdentityReady(); });
       return;
     } else if (field === 'totalStock' || field === 'teamSize') {
       // L03-171 业主默认 A:输入中保留数字串(可删空,空库存保存时按占位 100);数值化留到 saveTicket
@@ -6029,40 +6008,7 @@ Page({
     }, () => this.refreshPrimaryActionState());
   },
 
-  // 票务日期选择
-  bindTicketDateChange(e) {
-    const {
-      field,
-      index
-    } = e.currentTarget.dataset;
-    const value = e.detail.value;
 
-    this.setData({
-      [`formData.tickets[${index}].${field}`]: value
-    });
-  },
-
-  // 修改参与人数（加减按钮）
-  changeParticipantCount(e) {
-    const {
-      type,
-      index
-    } = e.currentTarget.dataset;
-    let tickets = [...this.data.formData.tickets];
-    let currentStock = tickets[index].totalStock || 0;
-
-    if (type === 'add') {
-      currentStock += 1;
-    } else if (type === 'subtract' && currentStock > 0) {
-      currentStock -= 1;
-    }
-
-    tickets[index].totalStock = currentStock;
-
-    this.setData({
-      'formData.tickets': tickets
-    });
-  },
 
   // 同步发布到创意广场开关
   onPublishToCreativeChange(e) {
@@ -7264,7 +7210,11 @@ Page({
 
   // 要不要实名驱动票务页那一区显不显示;规则仍然只有 utils/publisher-identity.js 一份
   syncIdentityReady() {
-    const required = publisherIdentity.topicRequiresIdentity(this.data.formData);
+    // z25:票种编辑器开着时按「保存后」的票单判断显隐,不让未保存的空价默认票把 ¥0 也显示成要实名
+    const fd = this.data.formData, et = this.data.showTicketEditor && this.data.editingTicket;
+    const tickets = et ? (fd.tickets || []).slice() : null;
+    if (et) { if (et.editIndex >= 0) tickets[et.editIndex] = et; else tickets.push(et); }
+    const required = publisherIdentity.topicRequiresIdentity(et ? Object.assign({}, fd, { tickets }) : fd);
     if (required !== this.data.identityRequired) this.setData({ identityRequired: required });
   },
 

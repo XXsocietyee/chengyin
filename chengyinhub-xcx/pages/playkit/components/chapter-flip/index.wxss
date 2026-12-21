@@ -325,7 +325,8 @@
 .cf__xb-cap { position: relative; z-index: 1; flex: none; width: 46rpx; height: 30rpx; margin-bottom: -4rpx; border-radius: 12rpx 12rpx 4rpx 4rpx; background: #D9B76A; } /* ds-ok 收尾页香槟金 */
 .cf__xb-cap::before { content: ""; position: absolute; left: 50%; top: -22rpx; width: 28rpx; height: 28rpx; margin-left: -14rpx; border-radius: 50%; background: radial-gradient(circle, rgba(217,183,106,0) 7rpx, #D9B76A 8rpx, #D9B76A 13rpx, rgba(217,183,106,0) 14rpx); } /* ds-ok 挂环 */
 .cf__xb-ball { position: relative; flex: none; width: 264rpx; height: 264rpx; margin-top: 8rpx; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #F7F1E3; box-shadow: 0 0 0 8rpx #D9B76A, 0 26rpx 64rpx rgba(0,0,0,.5); } /* ds-ok 收尾页挂球:米白底 + 金环 */
-.cf__xb-ball::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.34), rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 62%, rgba(40,24,6,.34)); } /* ds-ok 球面高光与暗边 */
+.cf__xb-ball::after { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: radial-gradient(circle at 30% 24%, rgba(255,255,255,.34), rgba(255,255,255,0) 46%); } /* ds-ok 球面高光 */
+.cf__xb-ball::before { content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 62%, rgba(40,24,6,.34)); } /* ds-ok 暗边在高光下面一层(Skyline 不支持多张背景) */
 .cf__xb-img { width: 100%; height: 100%; }
 .cf__xb-g { font-size: 104rpx; line-height: 1; color: #D9B76A; } /* ds-ok 没有插画时的金星 */
 .cf__xb-s { position: absolute; line-height: 1; color: #F2CC6B; opacity: 0; transform: scale(.2); transition: opacity var(--cy-motion-celebrate, 600ms) var(--cy-ease-out, ease-out) 480ms, transform var(--cy-motion-celebrate, 600ms) var(--cy-spring-soft, ease-out) 480ms; } /* ds-ok 收尾页亮金 */
@@ -343,3 +344,8 @@
 .cf__end--xm .cf__sl { color: rgba(251,244,230,.62); } /* ds-ok 纸白六成 */
 .cf__end--xm .cf__stats2 { gap: 76rpx; margin-top: 44rpx; }
 .cf--reduced .cf__xg, .cf--reduced .cf__xb-glow, .cf--reduced .cf__xb-o, .cf--reduced .cf__xb-s, .cf--reduced .cf__end--xm .cf__ek, .cf--reduced .cf__end--xm .cf__et, .cf--reduced .cf__end--xm .cf__eb, .cf--reduced .cf__end--xm .cf__stats2 { transition: none; }
+
+/* Skyline:没有 clip-path / preserve-3d,mask-image 也抠不出形(实测),三棱锥改成正对那一面的平卡(圆角),不转不压暗 */
+.cf--sky .cfp__rot { transform: translateY(490rpx); }
+.cf--sky .cfp__f { overflow: hidden; border-radius: 24rpx; }
+.cf--sky .cfp__sh, .cf--sky .cfp__ln { display: none; }

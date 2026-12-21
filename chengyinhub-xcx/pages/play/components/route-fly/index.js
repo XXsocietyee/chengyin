@@ -73,6 +73,7 @@ Component({
   },
   lifetimes: {
     attached() {
+      if (this.renderer === 'skyline') this.setData({ sky: true });   // 减动效路径也要有(.op--sky)
       // 开场视频:有片子就先播片子,动画不起跑;片子不行再退回动画(_vFail)
       const v = arrify(this.data.video);
       if (v && v.srcs && v.srcs.length && !(this.data.card && this.data.card.leg)) { this._vid = v; this._vStart(0); }

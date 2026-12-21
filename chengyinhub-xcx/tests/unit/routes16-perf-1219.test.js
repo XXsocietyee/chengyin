@@ -438,7 +438,7 @@ test('perf 第六轮:卸载还内存 —— 模块不再挂住旧页、画布缩
   FW.attachRide(a); FW.detachRide(b); FW.notifyRide(); assert.equal(hits, 1, '别的页卸载不放');
   FW.detachRide(a); FW.notifyRide(); assert.equal(hits, 1, '本页卸载后模块不再挂着它');
   const js = read('pages/play/index.js');
-  assert.match(js, /this\._flatImgObj = null; if \(this\._flyFree\) this\._flyFree\(\);/);
+  assert.match(js, /if \(this\._flyFree\) this\._flyFree\(\); this\._flatImgObj = null;/);   // BUG-17b:先放再摘(原顺序 _flyFree 拿不到底图)
   assert.match(js, /const cv = res\[0\]\.node, dpr = 2; this\._routeCv = cv;/);
   const PFm = loadPlayFly();
   const cv = { width: 300, height: 200 }; const rc = { width: 3000, height: 4000 }; const img = { src: 'x' };

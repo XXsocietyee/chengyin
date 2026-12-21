@@ -53,8 +53,6 @@ Page(page({
     this.setMonth(month);
   },
   methods: {
-    chooseMonth(event) { this._month = event.detail.value.slice(0, 7); this.refresh(); },
-    chooseKind(event) { const index = Number(event.detail.value); this._kindIndex = index; this.setData({ kindIndex: index }); this.refresh(); },
     refresh() { return this.run(() => this.client.load(this._month, ['routes', 'places', 'stamps'][this.data.kindIndex]), value => recapPatch(this, value, true)); },
     next() { return this.run(() => this.client.next(), value => recapPatch(this, value, false)); },
     setMonth(month) { const [y, m] = month.split('-'); this._month = month; this.setData({ monthLabel: y + ' 年 ' + Number(m) + ' 月', isCurrentMonth: month >= thisMonth() }); this.refresh(); },

@@ -295,7 +295,7 @@ function fakeWx(opt) {
     getMenuButtonBoundingClientRect: () => ({ left: 280, right: 368, bottom: 88 }),
     createOffscreenCanvas: o.noCanvas ? undefined : (x) => { rec.offscreen = x; return node },
     canvasToTempFilePath: (x) => {
-      rec.exports += 1
+      rec.exports += 1; rec.exportW = x.destWidth
       if (!x.canvas || !x.destWidth || !x.destHeight) { x.fail({ errMsg: 'dest 没显式给' }); return }
       if (o.exportFail) x.fail({ errMsg: 'canvasToTempFilePath:fail' })
       else x.success({ tempFilePath: '/tmp/ds-sign.png' })
@@ -324,7 +324,8 @@ test('保存成功:票面被真画出来(标题/地址/签号/那句都落到画
   await C.methods.onSave.call(p)
   const rec = global.wx.__rec
   assert.equal(rec.exports, 1, '没有真的导出 canvas')
-  assert.ok(rec.width > 750, '画布按 dpr 放大过，导出不是 750 逻辑宽的糊图:' + rec.width)
+  assert.ok(rec.exportW > 750, '画布按 dpr 放大过，导出不是 750 逻辑宽的糊图:' + rec.exportW)
+  assert.equal(rec.width, 0, 'BUG-17:导出后离屏画布缩到 0,原生位图不等 GC')
   assert.ok(rec.rects > 46, '台面 + 46 根条码都该是 fillRect 出来的:' + rec.rects)
   assert.ok(rec.strokes >= 40, '票面那道虚线是一段一段画的(.ds__hr 就是 dashed):' + rec.strokes)
   assert.deepEqual(rec.albums, ['/tmp/ds-sign.png'])

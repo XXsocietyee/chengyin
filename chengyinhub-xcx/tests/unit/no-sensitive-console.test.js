@@ -18,6 +18,20 @@ function jsFiles(entry) {
   })
 }
 
+// 唯一例外(lead 1220 要的真机可筛日志):开发版 Skyline 诊断打 wx:for 数据源路径。路径只取自 for-src.js 的
+// 冻结字面量清单(代码标识符,不是数据),下面的单测逐条核对清单内容;别的第二参数仍然一律不许。
+const EXCEPTIONS = [{ file: 'pages/play/utils/story-sky.js', line: "if (!Array.isArray(v)) { seen[src] = 1; console.info('[sky-diag] for-undefined', src); }" }]
+
+test('for-undefined 诊断的第二参数只来自冻结的标识符路径清单', () => {
+  const list = require(path.join(ROOT, 'pages/play/utils/for-src.js'))
+  assert.ok(Object.isFrozen(list) && list.length > 0)
+  for (const s of list) assert.match(s, /^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/, s)
+  const src = fs.readFileSync(path.join(ROOT, 'pages/play/utils/story-sky.js'), 'utf8')
+  assert.match(src, /const FOR_SRC = require\('\.\/for-src\.js'\);/)
+  assert.match(src, /for \(const src of FOR_SRC\) \{/)
+  assert.equal(src.split('\n').filter((l) => l.includes("console.info('[sky-diag] for-undefined'")).length, 1)
+})
+
 test('生产代码 console 只能输出固定标签，禁止异常/响应/身份等动态值进入开发者日志', () => {
   const violations = []
   for (const file of ENTRY_PATHS.flatMap(jsFiles)) {
@@ -26,6 +40,7 @@ test('生产代码 console 只能输出固定标签，禁止异常/响应/身份
     lines.forEach((line, index) => {
       const source = line.trim()
       if (!source || source.startsWith('//') || !/console\.(?:log|warn|error|info|debug)\s*\(/.test(source)) return
+      if (EXCEPTIONS.some((e) => e.file === relative.split(path.sep).join('/') && e.line === source)) return
       // 固定字符串标签可用于定位故障；任何第二参数、拼接或对象都可能把 URL、token、
       // openid、手机号、服务端响应或堆栈带进微信开发者日志。
       if (!/console\.(?:log|warn|error|info|debug)\s*\(\s*(['"])(?:\\.|(?!\1).)*\1\s*\)\s*;?/.test(source)) {

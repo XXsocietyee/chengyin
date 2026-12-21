@@ -260,7 +260,7 @@ Component({
         this._v = 'pyramid'; this.setData({ variant: 'pyramid', knitIn: false, knit: null });
       }
       this._stage = 'start';
-      if (this._ctx && info.number) this._gateIntro(info);
+      if (info.number && (this._ctx || this._v === 'pyramid')) this._gateIntro(info);   // 三棱锥是 CSS 3D,没画布也起(只有尘要画布)
       this.setData({ start: true });
       // parity-20261207:有外观的章节门用原型的章首(gates.js gateCaption):第N章 · M 站 / 章名 / 说明 / 开始阅读;出现时刻跟原型每道门一致
       if (this.data.mode === 'gate' && this._v !== 'dots' && !info.book) {
@@ -653,7 +653,9 @@ Component({
         // xfer-gates:真 CSS 3D 三棱锥(原型 prism.js),不再是画布上的 2D 投影;转动在 utils/wxs/gate-prism.wxs
         const ci = Math.max(0, (parseInt(info.number, 10) || 1) - 1);
         const pyr = G.prismLayout(toList(this.data.faces), ci, S); if (rm) pyr.rise = false;
-        this.setData({ pyr, prism: G.prismMotion(ci, S, rm, motionScale()) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
+        // Skyline 没有 clip-path / preserve-3d,各面铺成重叠矩形(真机 kmgs):只留正对的一面,平卡不转
+        if (this.data.sky) { const f = pyr.faces[ci % 3]; pyr.faces = [{ i: 0, img: f.img, style: f.style.replace(/transform:[^;]*;/, '') }]; }
+        this.setData({ pyr, prism: this.data.sky ? null : G.prismMotion(ci, S, rm, motionScale()) }, () => { if (pyr.rise) this._at(() => this.setData({ pyrIn: true }), 30); });
         this._dust = rm ? null : G.dustField(this._W, this._H, ci === 0 ? 1600 : 2300, now, motionScale());
         return;
       }
@@ -782,7 +784,8 @@ Component({
     onSouvenirCoverErr() {
       const v = this.data.souvenir;
       if (!v) return;
-      this.setData({ 'souvenir.cover': v.bg && v.bg !== v.cover ? v.bg : '' });
+      const next = (this._coverAlts || []).shift();   // z25:换下一张候选图,都失败才落底图 / 无图
+      this.setData({ 'souvenir.cover': next || (v.bg && v.bg !== v.cover ? v.bg : '') });
     },
     _souvenirOn() { return !!(this.data.card && this.data.look && !this.data.look.legacy && this.data.look.style); },
     _showSouvenir() {
@@ -800,6 +803,7 @@ Component({
       const chapters = list.map((t, i) => ({ n: G.chineseNo(i + 1), t, x: list.length <= 1 ? 50 : Math.round(8 + (84 * i) / (list.length - 1)) }));
       const sheet = flipData.sheetFrom(c, info, this._v);
       // souvenirOn 先落 false,节点挂上后再置 true,change:prop 才会从 -540° 起弹簧(同一次 setData 里视图层不一定收到变化)
+      this._coverAlts = arr(c.covers).slice();
       this.setData({ souvenir: { cover: c.cover || '', kicker: c.kicker || '', title: info.title || '', take: c.take || '', ending: c.ending || '完成', stats: arr(c.stats).slice(0, 4), chapters, photos: arr(c.photos).slice(0, 3), no: c.no || '', bg: c.bg || '', city: c.city || '', credit: c.credit || '' }, sheet, ms: motionScale(), gp: null, fogView: null, boardView: null, souvenirOn: false, quiet: true }, () => {
         if (this._gone) return;
         this.setData({ souvenirOn: true });

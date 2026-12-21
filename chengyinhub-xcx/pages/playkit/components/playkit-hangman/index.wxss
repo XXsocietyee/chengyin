@@ -52,7 +52,7 @@
   text-align: center;
   font-size: var(--cy-type-card-title);   /* ds-ok 原型 18px */
   font-weight: 600;
-  letter-spacing: .3em;
+  letter-spacing: calc(var(--cy-type-card-title) * .3);
   transition: border-color var(--cy-motion-fast) ease;
 }
 .hm__in.is-wrong { border-color: var(--cy-color-status-danger); }
@@ -107,7 +107,6 @@
 .hm__res-m { margin: 8rpx 0 19rpx; }                                 /* ds-ok 原型 .gmark--d */
 .hm__err { min-height: 0; margin-top: 0; transform: none; font-weight: 500; line-height: 1.6; text-align: center; }
 .hm__fb { margin-top: 0; font-family: inherit; font-weight: 500; letter-spacing: 0; line-height: 1.6; }
-.hm__won-a { font-size: var(--cy-type-section-title); font-weight: 700; line-height: 1.4; color: var(--gk-ink); margin: 4rpx 0 8rpx; text-align: left; } /* ds-ok 原型 .gk-won__a 18px */
 .hm--won .hm__q, .hm--won .hm__board, .hm--won .hm__how { display: none; }
 
 /* ===== 2026-12-08 原型逐值补齐(kitsA) =====

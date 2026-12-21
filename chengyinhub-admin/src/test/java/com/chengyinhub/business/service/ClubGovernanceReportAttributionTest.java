@@ -54,6 +54,7 @@ class ClubGovernanceReportAttributionTest {
         ReflectionTestUtils.setField(service, "clubMemberMapper", members);
         ReflectionTestUtils.setField(service, "clubGovernanceMapper", governance);
         ReflectionTestUtils.setField(service, "businessAuditEventMapper", audits);
+        ReflectionTestUtils.setField(service, "businessNotice", org.mockito.Mockito.mock(com.chengyinhub.business.service.support.CommittedBusinessNotice.class));   // z25 治理 / 角色通知
 
         Club club = new Club();
         club.setId(CLUB);

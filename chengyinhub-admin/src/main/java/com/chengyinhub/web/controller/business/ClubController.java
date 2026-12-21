@@ -73,6 +73,9 @@ public class ClubController extends BaseController {
     private IClubLeaderService clubLeaderService;
 
     @Autowired
+    private com.chengyinhub.business.service.support.CommittedBusinessNotice businessNotice;
+
+    @Autowired
     private IClubFulfillmentWorkspaceService fulfillmentWorkspaceService;
 
     @Autowired
@@ -416,7 +419,11 @@ public class ClubController extends BaseController {
         upd.setTags(body.getTags());
         upd.setAuditBy(getUsername());
         upd.setAuditTime(DateUtils.getNowDate());
-        return toAjax(clubLeaderService.updateClubLeader(upd));
+        int rows = clubLeaderService.updateClubLeader(upd);
+        // z25:平台定级原来不通知主理人
+        if (rows > 0) businessNotice.sendAfterCommit(leader.getMemberId(), "主理人等级已更新",
+                "你的主理人等级已更新为 L" + body.getLevel() + "。", "club-leader-level", leader.getId());
+        return toAjax(rows);
     }
 
     @PreAuthorize("@ss.hasPermi('business:club:remove')")

@@ -8,21 +8,21 @@ const path = require('path');
 const root = path.join(__dirname, '..', '..');
 const css = (f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-test('纸本 token:眉标宋体 .24em、题目楷体 400(台面与玩家页两处一致)', () => {
+test('纸本 token:眉标宋体字距系数 .24(= .24em,Skyline 不支持 em)、题目楷体 400(台面与玩家页两处一致)', () => {
   for (const f of ['pages/playkit/style/gk-looks.wxss', 'pages/play/flow.wxss']) {
     const s = css(f);
     assert.match(s, /--gk-k-font: "Songti SC"/, f);
-    assert.match(s, /--gk-k-ls: \.24em/, f);
+    assert.match(s, /--gk-k-ls: \.24;/, f);
     assert.match(s, /--gk-t-w: 400/, f);
     // AUDIT-SYSTEM:原型 games.css:813 文楷排最前(CyWenKai 网络字体),系统楷体紧随其后
     assert.match(s, /--gk-t-font: "CyWenKai", "Kaiti SC"/, f);
   }
-  assert.match(css('pages/playkit/style/gk-looks.wxss'), /\.gk-look--cyber \{[^}]*--gk-k-font: var\(--lk-fm, monospace\); --gk-k-ls: \.1em/);
+  assert.match(css('pages/playkit/style/gk-looks.wxss'), /\.gk-look--cyber \{[^}]*--gk-k-font: var\(--lk-fm, monospace\); --gk-k-ls: \.1;/);
 });
 
 test('眉标 / 题目都读外观字 token,其余外观落回原值', () => {
   const kit = css('pages/playkit/style/gk-kit.wxss');
-  assert.match(kit, /\.gk__k \{[^}]*font-family: var\(--gk-k-font, inherit\);[^}]*letter-spacing: var\(--gk-k-ls, \.04em\)/);
+  assert.match(kit, /\.gk__k \{[^}]*font-family: var\(--gk-k-font, inherit\);[^}]*letter-spacing: calc\(var\(--cy-type-label\) \* var\(--gk-k-ls, \.04\)\)/);
   assert.match(kit, /\.gk__t \{[^}]*font-weight: var\(--gk-t-w, 700\)/);
   for (const c of ['bt__title', 'cf__prompt', 'so__prompt', 'ma__prompt', 'br__q', 'hm__q', 'qa__q', 'ac__q']) {
     assert.match(kit, new RegExp('\\.' + c + '\\.' + c + '[^{]*\\{ font-family: var\\(--gk-t-font, inherit\\); font-weight: var\\(--gk-t-w, 700\\)'), c);

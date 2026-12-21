@@ -33,11 +33,11 @@
 .mpv--stardust .sbtn2, .mpv--base .sbtn2 { box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,214,255,.65), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,110,70,.6); } /* ds-ok 原型 popskin 星尘 */
 .mpv--stardust .sbtn2.pri, .mpv--base .sbtn2.pri { box-shadow: inset 2.3rpx 2.3rpx 2.9rpx -1.2rpx rgba(0,180,255,.55), inset -2.3rpx -2.3rpx 2.9rpx -1.2rpx rgba(255,90,60,.5), 0 15rpx 42rpx rgba(0,0,0,.28); } /* ds-ok */
 /* 纸本:印字按钮,不齐的墨边(clip-path 由 deckle.js rough 给) */
-.mpv--paper .sbtn2 { border-radius: 4rpx; font-weight: 700; letter-spacing: .24em; background: rgba(var(--tsh-ink-rgb, 255,255,255), .09); font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok 原型实测 圆角 2 / 字距 3.72px */
+.mpv--paper .sbtn2 { border-radius: 4rpx; font-weight: 700; letter-spacing: 7.2rpx; background: rgba(var(--tsh-ink-rgb, 255,255,255), .09); font-family: "Songti SC", "STSong", "Noto Serif SC", serif; } /* ds-ok 原型实测 圆角 2 / 字距 3.72px */
 .mpv--paper .sbtn2.pri { background-color: #FFFFFF; color: #0B0B0C; background-image: var(--lkp-speck, none); background-size: 269rpx 135rpx; } /* ds-ok 原型实测 */
 /* 末世:天气玻璃上的按钮 */
 .mpv--survival .sbtn2 { background: rgba(242,245,244,.15); box-shadow: inset 2rpx 2rpx 2.3rpx -1rpx rgba(0,214,255,.45), inset -2rpx -2rpx 2.3rpx -1rpx rgba(255,110,70,.4); } /* ds-ok 原型实测 */
 .mpv--survival .sbtn2.pri { background: #FFFFFF; color: #14202B; box-shadow: 0 15rpx 38rpx rgba(0,0,0,.2); } /* ds-ok 原型实测 */
 /* 城市:交通卡上的方按钮 */
-.mpv--cyber .sbtn2 { border-radius: 19rpx; letter-spacing: .04em; background: #262830; color: #F4F5F7; } /* ds-ok 原型实测 圆角 10 */
+.mpv--cyber .sbtn2 { border-radius: 19rpx; letter-spacing: 1.2rpx; background: #262830; color: #F4F5F7; } /* ds-ok 原型实测 圆角 10 */
 .mpv--cyber .sbtn2.pri { background: #FFFFFF; color: #0B0C0F; } /* ds-ok 原型实测 */

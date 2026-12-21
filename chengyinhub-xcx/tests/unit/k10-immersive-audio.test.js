@@ -268,7 +268,7 @@ test('拍照扫码玩法做完沿可信收尾，通用局回任务结算，不�
 // 音乐(InnerAudioContext)没有悬浮窗,活跃一局切后台也停,回前台 resumeAll 续上。语音讲解(_audio)照 D-77 继续放。
 test('活跃一局切后台:音乐停、回前台续上,语音讲解继续;离开或已结束时都暂停', () => {
   const {page,audios}=loadPlay();
-  for (const name of ['_flushAnswerRight','suspendOrientLifecycle','_stopTopbar','_stopThemePoll','_stopZeroHpTimer','_stopStoryDust','_clearPackTimers','_stopShopNpcVoice','_stopLeadPoll','_pauseSessionClock','_persistRunSession']) page[name]=()=>{};
+  for (const name of ['_flushAnswerRight','_stopTopbar','_stopThemePoll','_stopZeroHpTimer','_stopStoryDust','_clearPackTimers','_stopShopNpcVoice','_stopLeadPoll','_pauseSessionClock','_persistRunSession']) page[name]=()=>{};
   page._syncStationBgm({audioUrl:'https://x.test/upload/loop.mp3'});
   const music=audios[0]; page.initAudio(); page._audio.play();
   page._runStarted=true; page.onHide();
@@ -398,7 +398,7 @@ test('一个「音频」开关按账号写进本机(play.audioOn.<账号>),旁�
   page.toggleSound()
   assert.deepEqual(saved, [['play.audioOn.9', true], ['play.audioOn.9', false]])
   const js = read('pages/play/index.js')
-  const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 2600)
+  const load = js.slice(js.indexOf('  onLoad(options) {'), js.indexOf('  onLoad(options) {') + 3400)
   assert.match(load, /const sound = soundPrefs\.read\(this\._soundMember\);[\s\S]{0,1200}themeBgmOn: sound\.musicOn,/)
   const wxml = read('pages/play/index.wxml')
   assert.match(wxml, /<view class="drow">[\s\S]{0,300}catchtap="toggleSound" aria-role="switch" aria-checked="\{\{themeBgmOn\}\}" aria-label="音频"/, '一个声音开关在设置抽屉里')

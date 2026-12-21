@@ -101,5 +101,5 @@
 .br__ghost.is-off { opacity: .45; }
 .br__gg { width: 96rpx; height: 96rpx; line-height: 96rpx; border-radius: 50%; text-align: center; font-size: var(--cy-type-sheet-title); color: #262626; background: #D9B76A; } /* ds-ok 收尾页香槟金 / 炭黑 */
 .br__gy { font-family: "CyCormorant", "Cormorant Garamond", "Didot", "Songti SC", serif; font-size: var(--cy-type-data-xl); font-weight: 300; line-height: 1; letter-spacing: 8rpx; color: #D9B76A; } /* ds-ok 收尾页 2027 写法 */
-.br__gn { font-size: var(--cy-type-body); font-weight: 600; letter-spacing: .06em; color: #FFFFFF; } /* ds-ok */
+.br__gn { font-size: var(--cy-type-body); font-weight: 600; letter-spacing: calc(var(--cy-type-body) * .06); color: #FFFFFF; } /* ds-ok */
 .br--reduced .br__ghost { transition: none; }
