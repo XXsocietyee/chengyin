@@ -421,3 +421,5 @@
 .k--sky .qa__opt.is-right::before, .k--sky .qa__opt.is-right::after { display: none; }
 .k--sky .qa__pic { height: 0; padding-bottom: calc((50% - 12rpx) * 1.1); }
 .k--sky .qa__grid-in { width: calc(var(--qa-cols, 3) * 160rpx + 88rpx); }
+.k--sky .lp__slots,.k--sky .lp__clear,.k--sky .lp__key.is-used{--ink:var(--gk-ink);--soft:var(--gk-tile);--sub:var(--gk-mute)} /* Q77h 字符池随纸卡 */
+.k--sky .lp__clear{align-self:center}
