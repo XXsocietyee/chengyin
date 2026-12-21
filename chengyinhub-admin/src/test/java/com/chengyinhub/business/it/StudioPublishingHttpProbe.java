@@ -2,6 +2,7 @@ package com.chengyinhub.business.it;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,7 +21,7 @@ import org.springframework.http.MediaType;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Isolated studio-test only. All state, including each independent review, passes through HTTP.
- * Only the two byte-checked archive files and the fixed weekly fixture below can enter this flow. */
+ * Only the three byte-checked archive files and the fixed weekly fixture below can enter this flow. */
 final class StudioPublishingHttpProbe {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String API = "/api/studio/";
@@ -43,6 +44,7 @@ final class StudioPublishingHttpProbe {
     private final StudioStoryPlayProbe.Http http;
     private final String owner, other, reviewer;
     private UUID submission, vaultId, project;
+    private int version = 1;
     private long grantId;
     private JsonNode pointer;
 
@@ -81,7 +83,7 @@ final class StudioPublishingHttpProbe {
         assertFalse(get(API + "publisher/status", other).path("identityRegistered").asBoolean(true));
 
         submitAndReview(document, digest, text, prior);
-        listForInvitations(digest);
+        listForInvitations(digest, null);
         if (prior == null) grant();
         long reviewId = authorizeVersion(digest, text);
         String status = API + "directory/status" + query();
@@ -131,8 +133,6 @@ final class StudioPublishingHttpProbe {
         return card;
     }
 
-    // Both allowlisted files have two binary forks. Each of four routes visits 20 scenes,
-    // including two partners scenes and nine kit boards (five shared plus two per fork).
     Map<String, Object> permission(boolean allow, int expected) {
         return Map.of("workId", pointer.path("workId").asText(), "revision", pointer.path("revision").asInt(),
                 "submissionId", submission, "digest", pointer.path("digest").asText(), "enabled", allow,
@@ -140,6 +140,10 @@ final class StudioPublishingHttpProbe {
     }
 
     private static void checkRehearsal(JsonNode item) {
+        checkRehearsal(item, 9);
+    }
+
+    private static void checkRehearsal(JsonNode item, int boardsPerPath) {
         int revision = item.required("revision").asInt();
         assertTrue(revision > 0);
         if (item.required("rollout").asInt() == 0) {
@@ -147,7 +151,7 @@ final class StudioPublishingHttpProbe {
             return;
         }
         var expected = JSON.createObjectNode().put("revision", revision).put("scenes", 24).put("paths", 4)
-                .put("visits", 4 * 20).put("turns", 4 * 22).put("cooperative", 4 * 2).put("kitBoards", 4 * 9);
+                .put("visits", 4 * 20).put("turns", 4 * 22).put("cooperative", 4 * 2).put("kitBoards", 4 * boardsPerPath);
         assertTrue(expected.equals(item.path("rehearsal")), "unexpected rehearsal counts or extra fields");
     }
 
@@ -199,28 +203,28 @@ final class StudioPublishingHttpProbe {
 
     private void saveAndReview(byte[] document, String digest, String text) throws IOException {
         String source = "?vaultId=" + vaultId + "&projectId=" + project;
-        var saved = http.request(HttpMethod.POST, API + "vault/save" + source + "&expectedRevision=0&requestId="
+        var saved = http.request(HttpMethod.POST, API + "vault/save" + source + "&expectedRevision=" + (version - 1) + "&requestId="
                 + UUID.randomUUID(), owner, DOCUMENT, document, 200).path("data");
-        assertEquals(1, saved.path("currentVersion").asInt());
-        assertEquals(1, saved.path("revision").asInt());
-        String version = source + "&version=1";
-        assertTrue(text.equals(get(API + "vault/read" + version, owner).path("document").textValue()));
-        missing(API + "vault/read" + version, other);
+        assertEquals(version, saved.path("currentVersion").asInt());
+        assertEquals(version, saved.path("revision").asInt());
+        String versionPath = source + "&version=" + version;
+        assertTrue(text.equals(get(API + "vault/read" + versionPath, owner).path("document").textValue()));
+        missing(API + "vault/read" + versionPath, other);
         var pending = post(API + "submissions/submit", owner, Map.of("vaultId", vaultId, "projectId", project,
-                "version", 1, "requestId", UUID.randomUUID()));
+                "version", version, "requestId", UUID.randomUUID()));
         submission = UUID.fromString(pending.path("submissionId").asText());
         assertTrue(vaultId.toString().equals(pending.path("vaultId").asText()));
         assertTrue(project.toString().equals(pending.path("projectId").asText()));
-        assertEquals(1, pending.path("version").asInt());
+        assertEquals(version, pending.path("version").asInt());
         assertEquals("PENDING", pending.path("status").asText());
         assertTrue(digest.equals(pending.path("digest").asText()));
-        String status = API + "submissions/status" + version;
+        String status = API + "submissions/status" + versionPath;
         assertTrue(pending.equals(get(status, owner)));
         missing(status, other);
         missing(API + "releases/info" + query(), owner);
         String admin = REVIEW + "submission-review/";
         JsonNode ticket = ticket(admin, "submissionId", submission.toString());
-        assertEquals(1, ticket.path("version").asInt());
+        assertEquals(version, ticket.path("version").asInt());
         var original = get(admin + "detail" + query(), reviewer);
         checkDocument(original, digest, text);
         assertFalse(original.hasNonNull("source"));
@@ -249,7 +253,7 @@ final class StudioPublishingHttpProbe {
         String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(document));
         saveAndReview(document, digest, WEEKLY);
         var binding = bindSite(digest);
-        listForInvitations(digest);
+        listForInvitations(digest, null);
         long review = authorizeVersion(digest, WEEKLY);
         var listed = post(API + "directory/change", owner, Map.of("submissionId", submission, "digest", digest,
                 "expectedRevision", 0, "reviewId", review, "region", "CN", "rollout", 100,
@@ -337,7 +341,83 @@ final class StudioPublishingHttpProbe {
         assertEquals(weekly.card(), checkVisible());
     }
 
-    private void listForInvitations(String digest) throws IOException {
+    // All three vault slots are occupied. Append the allowlisted manuscript to the closed-site
+    // project and exercise the real version switch, keeping its archived first edition intact.
+    JsonNode publishDawn(byte[] document, StudioPublishingHttpProbe weekly) throws Exception {
+        assertNull(submission);
+        assertTrue(owner.equals(weekly.owner) && other.equals(weekly.other));
+        String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(document));
+        assertTrue("02d9bbbcd4f2dacafe74c1dbb565047391867427e43e03b71f9197f81b57884c".equals(digest),
+                "unexpected dawn publication fixture");
+        String text = new String(document, StandardCharsets.UTF_8);
+        var doc = JSON.readTree(document);
+        assertEquals("chein.studio/2", doc.required("format").asText());
+        assertEquals(24, doc.at("/story/scenes").size());
+        var oldCard = weekly.checkVisible();
+        assertEquals(1, oldCard.required("revision").asInt());
+        assertEquals(1, oldCard.required("version").asInt());
+        grantId = weekly.grantId;
+        vaultId = weekly.vaultId;
+        project = weekly.project;
+        version = 2;
+        var vault = http.request(HttpMethod.POST, API + "vault/open", owner, null, null, 200).required("data");
+        assertEquals(vaultId.toString(), vault.required("vaultId").asText());
+        assertEquals(3, vault.required("projects").size());
+        String original = API + "vault/read?vaultId=" + vaultId + "&projectId=" + project + "&version=1";
+        assertTrue(WEEKLY.equals(get(original, owner).required("document").textValue()));
+        saveAndReview(document, digest, text);
+        assertTrue(WEEKLY.equals(get(original, owner).required("document").textValue()));
+        String compare = API + "submissions/compare?referenceId=" + weekly.submission + "&candidateId=" + submission;
+        var changes = get(compare, owner);
+        assertEquals(2, changes.required("referenceScenes").asInt());
+        assertEquals(24, changes.required("candidateScenes").asInt());
+        assertFalse(changes.required("sameLayout").asBoolean(true));
+        assertFalse(changes.required("sameDocument").asBoolean(true));
+        assertEquals(24, changes.required("changedScenes").size());
+        missing(compare, other);
+        listForInvitations(digest, weekly.pointer);
+        long review = authorizeVersion(digest, text);
+        assertEquals(oldCard, weekly.checkVisible());
+        var change = Map.of("submissionId", submission, "digest", digest, "expectedRevision", 1,
+                "reviewId", review, "region", "CN", "rollout", 100, "requestId", UUID.randomUUID(),
+                "reason", "隔离演练项目切换到独立复核的新稿");
+        var listed = post(API + "directory/change", owner, change);
+        pointer = get(API + "directory/status" + query(), owner);
+        assertEquals(listed, pointer);
+        assertEquals(pointer, post(API + "directory/change", owner, change));
+        assertEquals(2, pointer.required("revision").asInt());
+        assertEquals(2, pointer.required("version").asInt());
+        assertEquals(100, pointer.required("rollout").asInt());
+        assertEquals(review, pointer.required("reviewId").asLong());
+        assertEquals(submission.toString(), pointer.required("submissionId").asText());
+        assertTrue(digest.equals(pointer.required("digest").textValue()));
+        assertEquals(weekly.pointer.required("workId"), pointer.required("workId"));
+        for (String key : List.of("submissionId", "reviewId", "digest", "topicId", "activityId"))
+            assertFalse(pointer.required(key).equals(weekly.pointer.required(key)), key);
+        checkRehearsal(pointer, 7);
+        weekly.checkReplacedBy(pointer);
+        var card = checkVisible();
+        assertEquals(card, cardFor(owner));
+        assertEquals(24, card.required("scenes").asInt());
+        assertTrue(doc.at("/story/title").equals(card.required("title")));
+        for (String key : List.of("workId", "revision", "version", "region", "topicId", "activityId"))
+            assertEquals(pointer.required(key), card.required(key), key);
+        for (String path : List.of("directory/status", "directory/history", "public-review/status",
+                "submissions/copy", "releases/info")) missing(API + path + query(), other);
+        return card;
+    }
+
+    private void checkReplacedBy(JsonNode current) throws IOException {
+        assertEquals(current, get(API + "directory/status" + query(), owner));
+        var history = get(API + "directory/history" + query(), owner).required("items");
+        assertEquals(2, history.size());
+        assertEquals(current, history.get(0));
+        ObjectNode historical = pointer.deepCopy();
+        historical.put("visible", false);
+        assertEquals(historical, history.get(1));
+    }
+
+    private void listForInvitations(String digest, JsonNode previous) throws IOException {
         String status = API + "releases/info" + query();
         JsonNode prior = get(status, owner);
         assertTrue(digest.equals(prior.path("digest").asText()));
@@ -350,7 +430,9 @@ final class StudioPublishingHttpProbe {
         assertEquals(revision + 1, listing.path("revision").asInt());
         assertTrue(listing.equals(get(status, owner)));
         assertTrue(listing.equals(get(API + "releases/mine", owner).at("/items/0")));
-        assertFalse(get(API + "directory/status" + query(), owner).path("visible").asBoolean(true));
+        var directory = get(API + "directory/status" + query(), owner);
+        if (previous == null) assertFalse(directory.path("visible").asBoolean(true));
+        else assertEquals(previous, directory);
     }
 
     private void grant() throws IOException {
@@ -409,16 +491,20 @@ final class StudioPublishingHttpProbe {
     }
 
     /** Reports are scoped to an approved submission, not its public CMS projection.
-     * A live room is never an exact counter. Only four sealed weeks, all 24 ordinals,
+     * A live room is never an exact counter. Only four sealed weeks, all authored ordinals,
      * and at most a suppressed one-room cohort may be visible, even at a UTC roll-over. */
     void checkJourney() throws IOException {
+        checkJourney(24);
+    }
+
+    void checkJourney(int sceneCount) throws IOException {
         String path = API + "releases/journey" + query();
         var metadata = get(API + "releases/info" + query(), owner);
         assertEquals(7, metadata.size());
         assertTrue(submission.toString().equals(metadata.path("submissionId").asText()));
         assertTrue(metadata.path("digest").equals(pointer.path("digest")));
         assertTrue(metadata.path("listed").asBoolean());
-        assertEquals(1, metadata.path("version").asInt());
+        assertEquals(version, metadata.path("version").asInt());
         var report = get(path, owner);
         assertEquals(3, report.size());
         assertTrue(metadata.path("submissionId").equals(report.path("submissionId")));
@@ -434,7 +520,7 @@ final class StudioPublishingHttpProbe {
             assertTrue(List.of("NONE", "PENDING").contains(band));
             assertEquals(band, week.path("completion").asText());
             assertTrue(week.path("stages").isArray());
-            assertEquals(24, week.path("stages").size());
+            assertEquals(sceneCount, week.path("stages").size());
             int ordinal = 0;
             for (var stage : week.path("stages")) {
                 assertEquals(6, stage.size());
@@ -628,14 +714,23 @@ final class StudioPublishingHttpProbe {
     }
 
     void checkRevoked(String expectedStatus) throws IOException {
+        checkRevoked(expectedStatus, null);
+    }
+
+    void checkRevoked(String expectedStatus, StudioPublishingHttpProbe replacement) throws IOException {
         var review = get(API + "public-review/status" + query(), owner);
         assertEquals(expectedStatus, review.path("status").asText());
         assertTrue(pointer.path("reviewId").equals(review.path("reviewId")));
         JsonNode after = get(API + "directory/status" + query(), owner);
         assertFalse(after.path("visible").asBoolean(true));
         assertTrue(pointer.path("workId").equals(after.path("workId")));
-        assertTrue(pointer.path("revision").equals(after.path("revision")));
-        assertTrue(pointer.required("rehearsal").equals(after.path("rehearsal")));
+        if (replacement == null) {
+            assertTrue(pointer.path("revision").equals(after.path("revision")));
+            assertTrue(pointer.required("rehearsal").equals(after.path("rehearsal")));
+        } else {
+            assertEquals(replacement.pointer.required("submissionId"), after.required("submissionId"));
+            checkReplacedBy(after);
+        }
         assertTrue(after.equals(get(API + "directory/history" + query(), owner).at("/items/0")));
         for (String actor : List.of(owner, other)) assertTrue(cardFor(actor) == null, "revoked card still visible");
         // Revocation affects public distribution only, not the author's separate invitation listing.
@@ -683,7 +778,7 @@ final class StudioPublishingHttpProbe {
 
     private void checkDocument(JsonNode copy, String digest, String text) {
         assertTrue(submission.toString().equals(copy.path("submissionId").asText()));
-        assertEquals(1, copy.path("version").asInt());
+        assertEquals(version, copy.path("version").asInt());
         assertTrue(digest.equals(copy.path("digest").asText()));
         assertTrue(text.equals(copy.path("document").textValue()), "review copy differs from submitted bytes");
     }

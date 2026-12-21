@@ -716,8 +716,22 @@ class StudioLoginHttpIT {
         challenge.playWeekly(weekly, appealReviewer);
         site.closeSite(weekly);
         challenge.checkWeeklyClosure(weekly);
+        // Respect the real launch limit (six per captain per minute) and the vault write cooldown.
+        java.util.concurrent.TimeUnit.SECONDS.sleep(61);
+        var dawn = new StudioPublishingHttpProbe(this::request, owner, reader, reviewer);
+        var nextRun = new StudioPublishedTeamProbe(this::request, reader, peer, pin);
+        try (var fixture = getClass().getResourceAsStream("/fixtures/studio24/dawn.json")) {
+            assertNotNull(fixture);
+            byte[] next = fixture.readAllBytes();
+            var nextCard = dawn.publishDawn(next, site);
+            nextRun.playDawn(nextCard, next, challenge);
+        }
+        site.checkJourney(2);
+        dawn.checkJourney();
         publishing.revoke(first);
-        site.checkRevoked("INVALIDATED");
+        dawn.checkRevoked("INVALIDATED");
+        site.checkRevoked("INVALIDATED", dawn);
+        nextRun.afterDawnRevocation();
         challenge.checkWeeklyHistoryAfterExit();
         team.afterRevocation(reinstated);
         roomReport.checkStatus("REVOKED");

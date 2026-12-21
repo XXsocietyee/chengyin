@@ -51,6 +51,26 @@ final class StudioPublishedTeamProbe {
     }
 
     void play(JsonNode card, byte[] document, StudioPublishedTeamProbe prior) throws Exception {
+        play(card, document, prior, null);
+    }
+
+    void playDawn(JsonNode listing, byte[] document, StudioPublishedTeamProbe weekly) throws Exception {
+        assertNotNull(weekly);
+        play(listing, document, null, weekly);
+        assertEquals(Set.of(1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24), nodes.keySet());
+        assertTrue(java.util.Collections.disjoint(weekly.nodes.values(), nodes.values()));
+        assertEquals(7, nodes.keySet().stream().filter(i -> "kit".equals(scenes.get(i - 1).required("game").asText())).count());
+        assertEquals(6, nodes.keySet().stream().filter(i -> scenes.get(i - 1).has("echo")).count());
+        var recap = captainEnd.required("recap");
+        assertEquals(JSON.createArrayNode().add(6).add(15), recap.required("partners"));
+        assertEquals(7, recap.at("/decisions/0/scene").asInt());
+        assertEquals(16, recap.at("/decisions/1/scene").asInt());
+        for (String player : List.of(captain, partner))
+            post("memory/read", player, weekly.finishContext(), 409);
+    }
+
+    private void play(JsonNode card, byte[] document, StudioPublishedTeamProbe prior,
+                      StudioPublishedTeamProbe weekly) throws Exception {
         assertNotNull(pin);
         assertFalse(captain.equals(partner));
         origin = prior;
@@ -71,7 +91,20 @@ final class StudioPublishedTeamProbe {
         signer.update("chein.studio.test.signer.v1".getBytes(StandardCharsets.UTF_8));
         assertTrue(signer.verify(readiness.path("proof").binaryValue()));
 
-        if (origin == null) {
+        if (weekly != null) {
+            assertTrue(captain.equals(weekly.captain) && partner.equals(weekly.partner));
+            assertEquals(weekly.card.required("workId"), card.required("workId"));
+            assertEquals(weekly.card.required("revision").asInt() + 1, card.required("revision").asInt());
+            team = weekly.team;
+            // Changing the public pointer must not move or erase an existing signed room.
+            post(LAUNCH, captain, weekly.launch(UUID.randomUUID()), 404);
+            assertTrue(weekly.captainEnd.equals(post(LAUNCH, captain, weekly.launch(weekly.start), 200)));
+            for (String player : List.of(captain, partner)) {
+                var read = get("channel/state?teamId=" + team, player, 200);
+                weekly.verify(read, player.equals(captain));
+                assertTrue(read.equals(player.equals(captain) ? weekly.captainEnd : weekly.partnerEnd));
+            }
+        } else if (origin == null) {
             var created = post("crew/create", captain, Map.of("requestId", UUID.randomUUID()), 200);
             team = created.path("teamId").asLong();
             assertTrue(team > 0 && created.path("leader").asBoolean() && created.path("conversationId").asLong() > 0);
@@ -94,6 +127,10 @@ final class StudioPublishedTeamProbe {
         var opened = post(LAUNCH, captain, launch(start), 200);
         room = UUID.fromString(opened.path("roomId").asText());
         edition = UUID.fromString(opened.path("releaseId").asText());
+        if (weekly != null) {
+            assertNotEquals(weekly.room, room);
+            assertNotEquals(weekly.edition, edition);
+        }
         if (origin != null) {
             assertNotEquals(origin.room, room);
             assertNotEquals(origin.edition, edition);
@@ -104,7 +141,7 @@ final class StudioPublishedTeamProbe {
         verify(opened, true);
         assertTrue(opened.equals(post(LAUNCH, captain, launch(start), 200)));
         startReplayAt = System.nanoTime();
-        String fixture = origin == null ? "lowtide.json" : "shadowstage.json";
+        String fixture = weekly != null ? "dawn.json" : origin == null ? "lowtide.json" : "shadowstage.json";
         new StudioStoryPlayProbe(http, team, captain, partner, this::verify).playPublished(fixture, document, opened);
         assertEquals(20, nodes.size());
         assertEquals(20, new HashSet<>(nodes.values()).size());
@@ -122,7 +159,7 @@ final class StudioPublishedTeamProbe {
             assertFalse(cleared.path("version").equals(origin.personalRead.path("version")));
             assertTrue(cleared.path("facts").isEmpty() && !cleared.hasNonNull("expiresAt"));
         }
-        checkPrivateMemory();
+        if (weekly == null) checkPrivateMemory();
     }
 
     // Advertise only adapters understood by this probe, including the unchosen routes.
@@ -171,6 +208,9 @@ final class StudioPublishedTeamProbe {
         }
         assertFalse(theme.has("submissionId") || theme.has("document") || theme.has("clue")
                 || theme.has("facts") || theme.has("effects") || theme.has("memory") || theme.has("available"));
+        for (String key : List.of("clueA", "clueB", "answer", "solution", "echo", "scenes")) {
+            assertTrue(raw.findValue(key) == null && theme.findValue(key) == null, key);
+        }
         assertTrue(raw.path("style").asText().toUpperCase(Locale.ROOT).equals(theme.path("style").asText()));
         var station = theme.at("/chapters/0/stations/0");
         var node = raw.at("/publication/nodeId");
@@ -187,6 +227,10 @@ final class StudioPublishedTeamProbe {
         String task = "game.studio" + adapter(scene).replace(".", "").toLowerCase(Locale.ROOT) + "@1";
         assertEquals(task, station.path("task").asText());
         assertTrue(scene.path("prompt").equals(station.path("before")));
+        if (scene.has("echo")) {
+            for (String branch : List.of("first", "second"))
+                assertFalse(theme.toString().contains(scene.get("echo").required(branch).toString()));
+        }
         if ("field.site".equals(adapter(scene))) {
             assertEquals(raw.required("clue"), theme.required("siteClue"));
             assertEquals(raw.hasNonNull("visit"), theme.hasNonNull("visit"));
@@ -319,6 +363,14 @@ final class StudioPublishedTeamProbe {
         assertTrue(partnerEnd.equals(end(partner, false)));
     }
 
+    void afterDawnRevocation() throws IOException {
+        post(LAUNCH, captain, launch(UUID.randomUUID()), 403);
+        assertTrue(captainEnd.equals(post(LAUNCH, captain, launch(start), 200)));
+        assertTrue(captainEnd.equals(end(captain, true)));
+        assertTrue(partnerEnd.equals(end(partner, false)));
+        // The weekly probe still owns the shared team's exit and both private history checks.
+    }
+
     void awaitLaunchWindow() throws InterruptedException {
         // At most six launches per minute per captain. Keep both original start/replay checks.
         long remaining = TimeUnit.SECONDS.toNanos(61) - (System.nanoTime() - startReplayAt);
@@ -398,6 +450,8 @@ final class StudioPublishedTeamProbe {
         for (var player : List.of(captain, partner)) {
             var finished = get("channel/state?teamId=" + team, player, 200);
             verify(finished, player.equals(captain));
+            if (player.equals(captain)) captainEnd = finished;
+            else assertTrue(partnerEnd.equals(finished));
             assertEquals(last.required("stationPack"), finished.required("stationPack"));
             assertTrue(finished.hasNonNull("lastAnswerRequestId"));
             assertTrue(post("season/history", player, Map.of(), 200).required("items").isEmpty());
