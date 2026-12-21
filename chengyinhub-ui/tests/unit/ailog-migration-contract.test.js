@@ -12,7 +12,7 @@ function read(relativePath) {
 function loadAiLog() {
   const source = read('src/views/business/ailog/index.vue')
   const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
-    .replace(/^import \{ listAiLog, getAiLogSnapshot \} from "@\/api\/business\/ailog"$/m, 'const { listAiLog, getAiLogSnapshot } = dependencies;')
+    .replace(/^import \{ listAiLog, getAiLogSnapshot, aiUsageAvailable, readAiUsage \} from "@\/api\/business\/ailog"$/m, 'const { listAiLog, getAiLogSnapshot } = dependencies;')
     .replace(/^import (Cy\w+) from .+$/gm, 'const $1 = {};')
   return new Function('dependencies', script.replace(/export\s+default\s*/, 'return '))({
     listAiLog: () => Promise.resolve({ rows: [], total: 0 }),

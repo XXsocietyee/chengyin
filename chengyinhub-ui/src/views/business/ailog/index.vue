@@ -60,6 +60,44 @@
       </el-form>
     </section>
 
+    <section v-if="usageEnabled" v-hasPermi="['business:ailog:query']" class="cy-panel ailog-filter" aria-label="TEST 用量核对">
+      <div class="cy-panel__heading"><h2>TEST · 单日用量核对</h2></div>
+      <el-form size="small" :inline="true" @submit.native.prevent="checkUsage">
+        <el-form-item label="核对对象">
+          <el-select v-model="usageForm.scope" @change="resetUsage">
+            <el-option label="主题" value="TOPIC" />
+            <el-option label="会员" value="MEMBER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="usageForm.scope === 'TOPIC' ? '主题 ID' : '会员 ID'">
+          <el-input v-model.trim="usageForm.id" maxlength="19" clearable @input="clearUsage" />
+        </el-form-item>
+        <el-form-item label="日期">
+          <el-date-picker v-model="usageForm.day" value-format="yyyy-MM-dd" type="date" @change="clearUsage" />
+        </el-form-item>
+        <el-form-item><el-button native-type="submit" :loading="usageLoading">核对用量</el-button></el-form-item>
+      </el-form>
+      <p v-if="usageError" class="ailog-detail__error" role="alert">{{ usageError }}</p>
+      <div v-if="usage" aria-live="polite">
+        <p v-if="!usage.topicAttribution">当前库未开启主题归因，历史记录无法补推所属主题。</p>
+        <template v-if="usage.logs">
+          <p v-if="usageForm.scope === 'TOPIC'">仅含已归因的门店文字和语音转写后对话。无日志的请求无法按主题核对，请改按会员查询。</p>
+          <p v-if="!usage.logs.total">当日没有匹配的可见日志。</p>
+          <template v-else>
+            <p>日志 {{ usage.logs.total }} 条 · 输入被拦 {{ usage.logs.inputRejected }} · 缓存 {{ usage.logs.cacheHits }} · 其他前置或本地处理 {{ usage.logs.otherLocal }}</p>
+            <p>有输出用量 {{ usage.logs.knownOutput }} 条 · 输出用量未知 {{ usage.logs.unknownOutput }} 条 · 输入用量未知 {{ usage.logs.missingInput }} 条</p>
+            <p>已记录 Token · 输入 {{ usage.logs.knownOutput + usage.logs.unknownOutput > usage.logs.missingInput ? usage.logs.inputTokens : '—' }} · 输出 {{ usage.logs.knownOutput ? usage.logs.outputTokens : '—' }}。包含估算，未计入缺失值，不能换算为账单金额。</p>
+            <p v-if="usage.logs.missingShopTopic">其中 {{ usage.logs.missingShopTopic }} 条门店日志缺少主题号。</p>
+          </template>
+        </template>
+        <template v-if="usage.receipts">
+          <p>原日已确认结果 {{ usage.receipts.expected }} 笔 · 未匹配日志 {{ usage.receipts.missing }} 笔 · 匹配多条 {{ usage.receipts.duplicate }} 笔 · 另有待确认 {{ usage.receipts.uncertain }} 笔</p>
+          <p>日志按入库日统计，会员配额按北京时间原日核对，允许跨日匹配。仅核对保留的结果凭据。已退次数、日志清理和处理中请求均可能影响差异。</p>
+        </template>
+        <p v-else-if="usageForm.scope === 'MEMBER'">当前库缺少可用的配额凭据，无法核对缺账。</p>
+      </div>
+    </section>
+
     <cy-data-table
       :data="list"
       :columns="tableColumns"
@@ -144,7 +182,7 @@
 </template>
 
 <script>
-import { listAiLog, getAiLogSnapshot } from "@/api/business/ailog"
+import { listAiLog, getAiLogSnapshot, aiUsageAvailable, readAiUsage } from "@/api/business/ailog"
 import CyCopyValue from '@/components/CyCopyValue'
 import CyDataTable from '@/components/CyDataTable'
 import CyFilterBar from '@/components/CyFilterBar'
@@ -174,6 +212,11 @@ export default {
       queryForm: createQueryParams(),
       queryParams: createQueryParams(),
       listRequestId: 0,
+      usageForm: { scope: 'TOPIC', id: '', day: '' },
+      usage: null,
+      usageLoading: false,
+      usageError: '',
+      usageRequestId: 0,
       detailOpen: false,
       detail: {},
       snapshot: null,
@@ -194,6 +237,7 @@ export default {
     }
   },
   computed: {
+    usageEnabled() { return aiUsageAvailable() },
     activeFilters() {
       const bizType = {
         merchant_plan: '商家组题',
@@ -215,12 +259,55 @@ export default {
   created() {
     this.ensureCanonicalRoute()
   },
+  deactivated() { this.resetUsage() },
   watch: {
+    '$store.getters.id'() { this.resetUsage() },
     '$route'() {
       this.ensureCanonicalRoute()
     }
   },
   methods: {
+    clearUsage() {
+      ++this.usageRequestId
+      this.usage = null
+      this.usageError = ''
+      this.usageLoading = false
+    },
+    resetUsage() {
+      this.clearUsage()
+      this.usageForm.id = ''
+      this.usageForm.day = ''
+    },
+    async checkUsage() {
+      if (!this.usageEnabled || this.usageLoading) return
+      this.clearUsage()
+      const query = { ...this.usageForm }
+      if (!/^[1-9][0-9]{0,18}$/.test(query.id) || !query.day) {
+        this.usageError = '请填写有效编号和日期'
+        return
+      }
+      const request = this.usageRequestId
+      const owner = this.$store.getters.id
+      this.usageLoading = true
+      try {
+        const result = await readAiUsage(query)
+        if (request !== this.usageRequestId || owner !== this.$store.getters.id) return
+        const { topicAttribution, logs, receipts } = result
+        const valid = (group, fields) => group && fields.every(key => Number.isSafeInteger(group[key]) && group[key] >= 0)
+        const needLogs = query.scope === 'MEMBER' || topicAttribution
+        if (typeof topicAttribution !== 'boolean'
+          || (needLogs ? !valid(logs, ['total', 'inputRejected', 'cacheHits', 'otherLocal', 'knownOutput', 'unknownOutput', 'inputTokens', 'outputTokens', 'missingInput', 'missingShopTopic']) : logs != null)
+          || (logs && (logs.total !== logs.inputRejected + logs.cacheHits + logs.otherLocal + logs.knownOutput + logs.unknownOutput
+            || logs.missingInput > logs.knownOutput + logs.unknownOutput || logs.missingShopTopic > logs.total))
+          || (receipts != null && (query.scope !== 'MEMBER' || !valid(receipts, ['expected', 'missing', 'duplicate', 'uncertain'])
+            || receipts.missing + receipts.duplicate > receipts.expected))) throw new Error('用量数据不完整')
+        this.usage = { topicAttribution, logs, receipts }
+      } catch {
+        if (request === this.usageRequestId && owner === this.$store.getters.id) this.usageError = '用量暂时无法核对，请稍后重试。'
+      } finally {
+        if (request === this.usageRequestId) this.usageLoading = false
+      }
+    },
     tokenText(value) {
       return value === null || value === undefined ? '未知' : String(value)
     },

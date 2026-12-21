@@ -24,3 +24,19 @@ export function getAiLogSnapshot(traceId) {
     method: 'get'
   })
 }
+
+export function aiUsageAvailable() {
+  return process.env.NODE_ENV === 'development' && ['8099', '8132'].includes(process.env.VUE_APP_STUDIO_TEST_PORT)
+    && process.env.VUE_APP_BASE_API === '/dev-api' && location.hostname === '127.0.0.1'
+}
+
+// Keep audit identifiers out of URLs and the generic repeat-submit body cache.
+export async function readAiUsage({ scope, id, day }) {
+  if (!aiUsageAvailable()) throw new Error('仅在指定测试环境开放')
+  const result = await request({
+    url: '/business/ailog/usage', method: 'post', data: { scope, id, day },
+    headers: { repeatSubmit: false }
+  })
+  if (!result || result.code !== 200 || !result.data) throw new Error('缺少用量结果')
+  return result.data
+}
