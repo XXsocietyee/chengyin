@@ -40,6 +40,7 @@ const { routeColorForKey, ROUTE_BORDER_COLOR } = require('../../utils/play-visua
 const { getPlayMapState, getPlayRouteNodeState } = require('../../utils/play-state-contract.js');
 const gameSessionClient = require('../../utils/game-session-client.js');
 const arrivalGuardView = require('./utils/arrival-guard-view.js');
+const NO_GUARD = Object.freeze({ nodeId: '', fallbacks: [] });   // 无到达守卫:fallbacks 恒为数组(Skyline wx:for 数据源不许 undefined,真机 z33 for-undefined arrivalGuard.fallbacks);nodeId 空,站卡比对不中
 const arrivalReading = require('./utils/arrival-reading.js');
 const playHelpPanel = require('./utils/play-help-panel.js');
 const guardAppeal = require('./utils/guard-appeal.js');
@@ -468,7 +469,7 @@ Page({
 
   data: {
     ...castPlay.data, ...evidenceKit.data, ...stageEvents.data, ...runStartMode.data, ...playTopbar.data, ...flowWalk.data, ...tiltKit.data, ...storySky.data, ...perfFlags.data, ...playFly.data, ...playHelpPanel.data, ...kitCard.data, ...locOnce.data, ...stagePops.data,
-    arrivalGuard: null,
+    arrivalGuard: NO_GUARD,
     guardAppealView: null,
     communityPostWrite: false,
     ...r5PlayerRuntime.data,
@@ -1339,7 +1340,7 @@ Page({
     if (this._stationBgm && this._stationBgm._cyRetryTimer) { clearTimeout(this._stationBgm._cyRetryTimer); this._stationBgm._cyRetryTimer = null; }
     this.finishChapterVideo();
     this._flushAnswerRight();
-    this.setData({ arrivalGuard: null });
+    this.setData({ arrivalGuard: NO_GUARD });
     const loadInterrupted = this._playLoadStarted != null && this._playLoadStarted !== this._playLoadSettled;
     this._suspendForeground();
     if (this._storyNarration) this._storyNarration.hide(); audioSession.pauseOne(this._themeBgm); audioSession.pauseOne(this._stationBgm);   // 2026-12-14 业主:章节配音走微信后台音频,切后台 / 锁屏接着念(悬浮窗、锁屏可停);音乐没有悬浮窗,切后台停、回前台续
@@ -6944,7 +6945,7 @@ Page({
         if (r.code == 200 || r.code == '200') {
           committed = true;
           that._resolveRouteAction('arrive', nodeId);
-          that.setData({ arrivalGuard: null });
+          that.setData({ arrivalGuard: NO_GUARD });
           that._noteArrivalReading(nodeId, r.data && r.data.arrivalReading);
           // 完整结算回执的 done 是完成计数；只有纯到店回执才进入商家三步条。
           const completedReceipt = r.data && typeof r.data.firstTime === 'boolean' && Number.isInteger(r.data.done) && String(r.data.nodeId) === String(nodeId);
@@ -6969,12 +6970,12 @@ Page({
           const guard = arrivalGuardView.project(r, nodeId, arrivalRequestId);
           // U05-01/02:稳定原因码 + 服务端批准的替代站(只列本局真实、未完成的节点)
           if (guard) Object.assign(guard, arrivalReading.rejection(r, that.data.nodes));
-          that.setData({ arrivalGuard: guard, carolSheet: guard && (guard.appealable || (guard.fallbacks || [])[0]) ? guard.nodeId : '' });   // 圣诞颂歌要申诉 / 改去别站时回原站卡,不在弹窗里打转
+          that.setData({ arrivalGuard: guard || NO_GUARD, carolSheet: guard && (guard.appealable || (guard.fallbacks || [])[0]) ? guard.nodeId : '' });   // 圣诞颂歌要申诉 / 改去别站时回原站卡,不在弹窗里打转
           if (guard && guard.appealable && guard.appealBizType === 'play_arrive_guard') {
             try { that._ensureGuardAppeal().reference(guard); } catch (error) { that.diegetic(error.message); }
           }
           if (playAccuracy.isLowAccuracyMsg(r.msg)) that.setData({ gpsLowAcc: true, gpsHint: playAccuracy.LOW_ACCURACY_HINT });
-          if (locOnce.isStartRefusal(r)) that._startRefusal(r.msg, () => that.onArriveTap()); else if (that._arriveRefix(r)) that.setData({ arrivalGuard: null, carolSheet: '' });
+          if (locOnce.isStartRefusal(r)) that._startRefusal(r.msg, () => that.onArriveTap()); else if (that._arriveRefix(r)) that.setData({ arrivalGuard: NO_GUARD, carolSheet: '' });
           else that.diegetic(r.msg || '还没到这一站附近');
           if (that._hasGenericProofFlow()) return that._readGenericProof(nodeId);
         }

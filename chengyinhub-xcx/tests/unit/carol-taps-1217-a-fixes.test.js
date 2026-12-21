@@ -397,7 +397,7 @@ test('A1:到达因 ARRIVE_LOCATION_MISSING 被拒 → 没开定位走 _locateThe
   page._arriveFixAt = 0; page.data.gpsOk = true;
   assert.equal(page._arriveRefix({ errorCode: 'ARRIVE_LOCATION_INVALID' }), true);
   assert.equal(calls.at(-1)[0], 'relocate');
-  assert.match(read('pages/play/index.js'), /if \(locOnce\.isStartRefusal\(r\)\) that\._startRefusal\(r\.msg, \(\) => that\.onArriveTap\(\)\); else if \(that\._arriveRefix\(r\)\) that\.setData\(\{ arrivalGuard: null, carolSheet: '' \}\);/);
+  assert.match(read('pages/play/index.js'), /if \(locOnce\.isStartRefusal\(r\)\) that\._startRefusal\(r\.msg, \(\) => that\.onArriveTap\(\)\); else if \(that\._arriveRefix\(r\)\) that\.setData\(\{ arrivalGuard: NO_GUARD, carolSheet: '' \}\);/);
   // 上海首站坐标已由数据去掉(业主决定),freeStart 不变
   assert.equal(require('../../utils/location/play-start.js').freeStart(9920001), true);
 });
