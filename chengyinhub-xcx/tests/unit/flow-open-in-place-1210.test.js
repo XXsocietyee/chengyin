@@ -50,5 +50,5 @@ test('等会话回来时正文不藏、加载面板不盖上来;出错 / 结果�
 test('同一章重铺:已显形的段落保持显形;新开一章不带旧状态', () => {
   const js = read('pages/play/index.js');
   assert.match(js, /const seen = flowWalk\.seenParas\(freshOpen \? null : this\.data\.chapterParas\);/);
-  assert.match(js, /in: !!this\.data\.reducedMotion \|\| !!\(item\.routeAfter && freshOpen\) \|\| seen\(item\), dir: 'up', d: 0,/);
+  assert.match(js, /in: !!this\.data\.reducedMotion \|\| !!this\._sky \|\| !!\(item\.routeAfter && freshOpen\) \|\| seen\(item\), dir: 'up', d: 0,/);
 });
