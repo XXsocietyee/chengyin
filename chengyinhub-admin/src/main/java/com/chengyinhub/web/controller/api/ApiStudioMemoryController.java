@@ -120,27 +120,54 @@ public class ApiStudioMemoryController extends BaseController {
                 <meta name="viewport" content="width=device-width,initial-scale=1">
                 <meta name="referrer" content="no-referrer"><title>通关凭证</title>
                 <main><h1>通关凭证</h1><p role="status" id="counts">请通过完整分享链接打开。</p>
+                <button id="refresh" hidden>重新核对</button>
                 <small>仅展示队伍完成记录 · 功能测试 · 待 UI 设计</small></main>
                 <script nonce="%s">
-                const node = document.getElementById("counts");
-                const key = location.hash.slice(1);
-                history.replaceState(null, "", location.pathname);
-                const invalid = () => { node.textContent = "链接无效、已过期或已撤回。"; };
-                addEventListener("pagehide", invalid);
-                if (/^[A-Za-z0-9_-]{43}$/.test(key)) {
-                    node.textContent = "正在核对凭证…";
-                    fetch(location.pathname, {headers: {"X-Studio-Preview": key}, credentials: "omit",
-                        redirect: "error", mode: "same-origin", cache: "no-store", referrerPolicy: "no-referrer"})
-                    .then(async response => {
-                        if (!response.ok) return invalid();
-                        const {code, data} = await response.json();
-                        if (code !== 200 || !data || ![data.stages, data.partners, data.decisions]
-                            .every(n => Number.isInteger(n) && n >= 0 && n <= 128)
-                            || !data.stages || data.partners + data.decisions > data.stages) return invalid();
-                        node.textContent = "完成 " + data.stages + " 场，合作 " + data.partners
-                            + " 次，经历 " + data.decisions + " 次分支。";
-                    }).catch(invalid);
-                }
+                (() => {
+                    const node = document.getElementById("counts");
+                    const refresh = document.getElementById("refresh");
+                    const key = location.hash.slice(1);
+                    history.replaceState(null, "", location.pathname);
+                    if (!/^[A-Za-z0-9_-]{43}$/.test(key)) return;
+                    let active, timer;
+                    function clear(message = "请重新核对凭证。") {
+                        active?.abort();
+                        active = null;
+                        clearTimeout(timer);
+                        node.textContent = message;
+                        refresh.hidden = false;
+                    }
+                    async function verify() {
+                        if (document.hidden || active) return;
+                        const check = active = new AbortController();
+                        refresh.hidden = true;
+                        node.textContent = "正在核对凭证…";
+                        timer = setTimeout(() => clear("核对超时，请重试。"), 10000);
+                        try {
+                            const response = await fetch(location.pathname, {headers: {"X-Studio-Preview": key},
+                                credentials: "omit", redirect: "error", mode: "same-origin", cache: "no-store",
+                                referrerPolicy: "no-referrer", signal: check.signal});
+                            const result = response.ok ? await response.json() : null;
+                            if (active !== check) return;
+                            const data = result?.data;
+                            if (result?.code !== 200 || !data || Object.keys(data).length !== 3 ||
+                                ![data.stages, data.partners, data.decisions].every(n => Number.isInteger(n) && n >= 0 && n <= 128)
+                                || !data.stages || data.partners + data.decisions > data.stages) {
+                                return clear("链接无效、已过期或已撤回。");
+                            }
+                            clearTimeout(timer);
+                            node.textContent = "完成 " + data.stages + " 场，合作 " + data.partners
+                                + " 次，经历 " + data.decisions + " 次分支。";
+                            timer = setTimeout(() => clear(), 60000);
+                        } catch {
+                            if (active === check) clear("未能核对凭证，请重试。");
+                        }
+                    }
+                    refresh.addEventListener("click", verify);
+                    addEventListener("pagehide", () => clear());
+                    document.addEventListener("visibilitychange", () => document.hidden ? clear() : verify());
+                    verify();
+                })();
                 </script></html>
                 """.formatted(nonce));
     }

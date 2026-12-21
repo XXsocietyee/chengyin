@@ -1,6 +1,7 @@
 package com.chengyinhub.business.it;
 
 import com.chengyinhub.RuoYiApplication;
+import com.chengyinhub.business.service.support.CanonicalDigest;
 import com.chengyinhub.business.service.support.StudioChannelService;
 import com.chengyinhub.business.service.support.StudioStationCompilerTest;
 import com.chengyinhub.framework.web.service.SmsCodeSender;
@@ -657,6 +658,7 @@ class StudioLoginHttpIT {
             var original = stream.readAllBytes();
             firstTeam.play(first.publish(original, null), original, null);
         }
+        verifyReviewedTeamPhrase(captain, partner, reviewer);
         var firstCard = verifyCard(captain, partner, firstTeam.finishContext());
         var adopted = verifyAdaptation(first, owner, captain, partner);
         first.checkJourney();
@@ -692,8 +694,10 @@ class StudioLoginHttpIT {
         publishing.checkVisible();
         roomReport.decide("REVOKED");
         first.checkRevoked("REVOKED");
-        assertTrue(adopted.equals(post("/api/studio/adaptation/origin", captain,
-                Map.of("projectId", adopted.path("projectId").asText()), 200)));
+        assertTrue(adopted.origin().equals(post("/api/studio/adaptation/origin", captain,
+                Map.of("projectId", adopted.origin().path("projectId").asText()), 200)));
+        // The original release is now revoked. The same pending submission must still carry its credit.
+        first.checkDerivedReview(adopted.submissionId(), adopted.digest(), adopted.origin());
         publishing.checkVisible();
         team.afterVersionBlock();
         var reinstated = first.appeal(appealReviewer);
@@ -722,7 +726,53 @@ class StudioLoginHttpIT {
         oldReport.history();
     }
 
-    private JsonNode verifyAdaptation(StudioPublishingHttpProbe author, String owner, String player, String peer)
+    private void verifyReviewedTeamPhrase(String captain, String partner, String reviewer) throws IOException {
+        String api = "/api/studio/crew/phrases";
+        String admin = "/business/studio/crew-phrases/";
+        var team = get("/api/studio/crew/status?teamId=0", captain);
+        long id = team.required("teamId").asLong(), conversation = team.required("conversationId").asLong();
+        assertTrue(id > 0 && conversation > 0);
+        assertEquals(conversation, get("/api/studio/crew/status?teamId=" + id, partner).required("conversationId").asLong());
+        String text = "我们先按顺序说说各自的发现吧。";
+        var pending = post(api + "/suggest", captain, Map.of("text", text, "requestId", UUID.randomUUID()), 200);
+        var personal = pending.required("items").findParents("id").stream()
+                .filter(x -> text.equals(x.path("text").asText())).toList();
+        assertEquals(1, personal.size());
+        assertEquals("PENDING", personal.getFirst().required("status").asText());
+        String phrase = personal.getFirst().required("id").asText();
+        var queue = get(admin + "queue?status=PENDING", reviewer).required("items");
+        var exact = queue.findParents("phraseId").stream().filter(x -> phrase.equals(x.path("phraseId").asText())).toList();
+        assertEquals(1, exact.size());
+        var ticket = exact.getFirst();
+        assertEquals(text, ticket.required("text").asText());
+        assertEquals(CanonicalDigest.sha256Hex(text), ticket.required("digest").asText());
+        var approval = Map.of("phraseId", phrase, "digest", ticket.get("digest"), "status", "APPROVED",
+                "reason", "已核对测试队伍的协作短句", "requestId", UUID.randomUUID());
+        var accepted = post(admin + "decide", reviewer, approval, 200);
+        assertEquals("APPROVED", accepted.required("status").asText());
+        assertEquals(accepted, post(admin + "decide", reviewer, approval, 200));
+        assertTrue(get(api, captain).findParents("id").stream().anyMatch(item ->
+                phrase.equals(item.path("id").asText()) && "APPROVED".equals(item.path("status").asText())));
+        assertFalse(get(api, partner).findValuesAsText("id").contains(phrase));
+        var send = Map.of("teamId", id, "conversationId", conversation, "requestId", UUID.randomUUID(), "phraseId", phrase);
+        post(api + "/send", partner, send, 404);
+        var message = post(api + "/send", captain, send, 200);
+        long messageId = message.required("messageId").asLong();
+        assertTrue(messageId > 0);
+        assertEquals(message, post(api + "/send", captain, send, 200));
+        var history = form("/api/im/messages", partner, "conversation_id=" + conversation, 200).required("list");
+        assertEquals(1, history.findParents("id").stream().filter(row -> row.path("id").asLong() == messageId
+                && row.path("conversationId").asLong() == conversation && text.equals(row.path("content").asText())).count());
+        var withdraw = Map.of("phraseId", phrase, "digest", ticket.get("digest"), "status", "REJECTED",
+                "reason", "该试局短句已停止使用", "requestId", UUID.randomUUID());
+        assertEquals("REJECTED", post(admin + "decide", reviewer, withdraw, 200).required("status").asText());
+        post(api + "/send", captain, Map.of("teamId", id, "conversationId", conversation,
+                "requestId", UUID.randomUUID(), "phraseId", phrase), 404);
+    }
+
+    private record AdoptionReceipt(JsonNode origin, UUID submissionId, String digest) {}
+
+    private AdoptionReceipt verifyAdaptation(StudioPublishingHttpProbe author, String owner, String player, String peer)
             throws IOException {
         String path = "/api/studio/adaptation/";
         var allow = author.permission(true, 0);
@@ -775,10 +825,30 @@ class StudioLoginHttpIT {
         assertTrue(stored.path("adaptation").equals(origin));
         var submission = post("/api/studio/submissions/submit", player, Map.of("vaultId", vault,
                 "projectId", project, "version", 1, "requestId", UUID.randomUUID()), 200);
-        String copy = "/api/studio/submissions/copy?submissionId=" + submission.path("submissionId").asText();
+        UUID child = UUID.fromString(submission.required("submissionId").asText());
+        String digest = CanonicalDigest.sha256Hex(new String(document, StandardCharsets.UTF_8));
+        assertTrue(project.toString().equals(submission.required("projectId").asText()));
+        assertEquals("PENDING", submission.required("status").asText());
+        assertTrue(digest.equals(submission.required("digest").asText()));
+        String copy = "/api/studio/submissions/copy?submissionId=" + child;
         request(HttpMethod.GET, copy, peer, null, null, 404);
-        assertTrue(get(copy, player).path("adaptation").equals(origin));
-        return origin;
+        request(HttpMethod.GET, copy, owner, null, null, 404); // source author has no right to the adopted manuscript
+        var manuscript = get(copy, player);
+        assertTrue(manuscript.path("adaptation").equals(origin));
+        assertTrue(digest.equals(manuscript.required("digest").asText()));
+        assertTrue(new String(document, StandardCharsets.UTF_8).equals(manuscript.required("document").textValue()));
+        // The admin challenge uses ServletUtils.renderString (HTTP 200 + Ajax 401), unlike /api/.
+        var headers = new HttpHeaders();
+        headers.setBearerAuth(peer);
+        var denied = http.exchange("/business/studio/submission-review/detail?submissionId=" + child,
+                HttpMethod.GET, new HttpEntity<>(headers), byte[].class);
+        assertEquals(200, denied.getStatusCode().value());
+        assertNotNull(denied.getBody());
+        var challenge = JSON.readTree(denied.getBody());
+        assertEquals(401, challenge.required("code").asInt());
+        assertFalse(challenge.has("data") || challenge.has("document") || challenge.has("source"));
+        author.checkDerivedReview(child, digest, origin);
+        return new AdoptionReceipt(origin, child, digest);
     }
 
     private void checkAuthorSchemas(String author) throws IOException {
