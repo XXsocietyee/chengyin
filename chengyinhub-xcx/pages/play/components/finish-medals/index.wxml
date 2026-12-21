@@ -1,5 +1,5 @@
 <!-- 完成页勋章堆:最前一枚正对你,后面的叠在下面;点勋章或下面的 上一枚 / 下一枚 按钮切换(2026-12-07 按钮,不要滑动)。 -->
-<view class="ms {{reducedMotion ? 'ms--reduced' : ''}}" wx:if="{{items.length}}">
+<view class="ms {{reducedMotion ? 'ms--reduced' : ''}} {{tall ? 'ms--tall' : ''}}" wx:if="{{items.length}}">
   <view class="ms__k">本次获得 · {{items.length}} 枚</view>
   <view class="ms__deck">
     <view wx:for="{{items}}" wx:key="key" class="ms__card" style="{{poses[index]}}"
@@ -9,7 +9,7 @@
         <view wx:else class="ms__glyph"><cy-icon name="{{item.glyph}}" size="96" /></view>
         <view class="ms__shine"></view>
       </view>
-      <text class="ms__n">{{item.name}}</text>
+      <text class="ms__n" max-lines="{{2}}" overflow="ellipsis">{{item.name}}</text>
       <text class="ms__s">{{item.sub}}</text>
     </view>
   </view>

@@ -7,15 +7,23 @@ function poseOf(depth, n) {
   return 'z-index:' + (n - depth) + ';opacity:' + (depth > 2 ? 0 : 1) + ';transform:translate(' + (d * 26) + 'rpx,' + (d * -18) + 'rpx) scale(' + (1 - d * 0.07) + ');';
 }
 
+/* z46 Q99a:勋章名一行放不下(300rpx 宽、32rpx 字约 9 个汉字)就整叠卡加高一行,两行名不顶卡边;一行的照旧。
+   汉字等宽记 1,其余(空格 / 字母 / 数字 / ·)记 0.55,留一点余量按 8.5 算。 */
+function twoLines(name) {
+  let w = 0;
+  for (const ch of String(name || '')) w += /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 : 0.55;
+  return w > 8.5;
+}
+
 Component({
   options: { styleIsolation: 'isolated' },
   properties: {
     items: { type: Array, value: [] },
     reducedMotion: { type: Boolean, value: false },
   },
-  data: { order: [], poses: [] },
+  data: { order: [], poses: [], tall: false },
   observers: {
-    items(list) { this._order = (list || []).map((_, i) => i); this._paint(); },
+    items(list) { this._order = (list || []).map((_, i) => i); this.setData({ tall: (list || []).some((it) => it && twoLines(it.name)) }); this._paint(); },
   },
   methods: {
     _paint() {

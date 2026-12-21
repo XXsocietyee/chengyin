@@ -15,7 +15,10 @@
 .ms__glyph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; color: rgba(58, 42, 8, .85); } /* ds-ok 刻在金属上的字形 */
 .ms__shine { position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .5) 48%, rgba(255, 255, 255, 0) 62%); } /* ds-ok 金属高光 */
-.ms__n { margin-top: 12rpx; max-width: 300rpx; font-size: 32rpx; font-weight: 700; color: #FFFFFF; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* ds-ok 黑卡上的字;完成面板是浅色,主题 token 会被换成深色或品牌蓝 */
+.ms__n { margin-top: 12rpx; width: 300rpx; font-size: 32rpx; font-weight: 700; color: #FFFFFF; text-align: center; overflow: hidden; } /* ds-ok 黑卡上的字;完成面板是浅色,主题 token 会被换成深色或品牌蓝。z46 Q99a:长勋章名两行,定宽;Skyline 由 text 的 max-lines / overflow 截 */
+.ms--tall .ms__deck { height: 472rpx; }
+.ms--tall .ms__card { height: 452rpx; } /* 两行名多一行(32rpx 字约 52rpx 行高),一行名的叠卡不变 */
+@supports (display: -webkit-box) { .ms__n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } } /* WebView 两行省略;Skyline 丢 @supports 整块,走 text 自己的 max-lines */
 .ms__s { font-size: var(--cy-type-label); color: var(--cy-color-play-ink-muted); }
 .ms__nav { display: flex; align-items: center; gap: var(--cy-space-4); margin-top: var(--cy-space-3); }
 .ms__btn { width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--cy-color-play-story-text); background: rgba(255, 255, 255, .08); } /* ds-ok 2026-12-07 切换按钮(按钮,不要滑动),88rpx 触控 */
