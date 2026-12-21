@@ -360,6 +360,116 @@ class StudioReleaseMapperMySqlIT {
         assertEquals(StudioMetrics.Share.PENDING, stage.slow());
     }
 
+    private UUID listedStory(long owner, UUID vault, UUID project, int version, String document) {
+        UUID id = UUID.randomUUID();
+        String digest = CanonicalDigest.sha256Hex(document);
+        assertEquals(1, submissions.insert(owner, id.toString(), vault.toString(), project.toString(), version,
+                document, digest, UUID.randomUUID().toString()));
+        assertEquals(1, reviews.decide(900L, UUID.randomUUID().toString(), id.toString(), digest, "APPROVED", null));
+        assertEquals(1, releases.change(owner, id.toString(), 0, true));
+        return id;
+    }
+
+    /** Synthetic accounting receipts, not live play or survey results. The room, not either seat,
+     * is the unit. A new room is another opening, never evidence of a different person or team. */
+    @Test void distinctWeeklyDenominatorsSurviveBranchingRetriesAndAnotherEdition() throws Exception {
+        long owner = 793, other = 794;
+        UUID project = UUID.randomUUID(), vault = UUID.randomUUID();
+        String text = new ClassPathResource("fixtures/studio24/lowtide.json")
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        String revised = text.replace("潮退之前的借阅证", "潮退之前的借阅证·修订");
+        assertNotEquals(text, revised);
+        var paths = new com.chengyinhub.business.service.support.StudioPreviewService()
+                .inspect(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)).paths();
+        var first = paths.getFirst().scenes();
+        assertEquals(List.of(9, 10), first.subList(8, 10));
+        assertEquals(List.of(9, 12), paths.getLast().scenes().subList(8, 10));
+        assertEquals(24, first.getLast());
+        UUID original = listedStory(owner, vault, project, 1, text);
+        UUID next = listedStory(owner, vault, project, 2, revised);
+        UUID peer = listedStory(other, UUID.randomUUID(), UUID.randomUUID(), 1, text);
+        String id = original.toString(), digest = CanonicalDigest.sha256Hex(text);
+        var monday = java.time.LocalDate.now(java.time.ZoneOffset.UTC)
+                .with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        long end = monday.atStartOfDay().toEpochSecond(java.time.ZoneOffset.UTC), start = end - 604800;
+        List<String> rooms = new ArrayList<>();
+        transactions.executeWithoutResult(tx -> {
+            for (int i = 0; i < 50; i++) {
+                String room = UUID.randomUUID().toString();
+                rooms.add(room);
+                long opened = i == 49 ? end * 1000 - 1 : (start + i * 3600L) * 1000;
+                assertEquals(1, runs.restore(id, room, digest, opened));
+                runs.restore(id, room, digest, opened); // replay the same receipt
+                runs.passed(room, first.subList(0, i < 45 ? 9 : 8));
+                runs.stage(room, 6, true); // second seat on the shared partners scene
+                if (i >= 40) {
+                    runs.stage(room, i < 45 ? 12 : 9, false);
+                    continue;
+                }
+                runs.stage(room, 10, false);
+                if (i < 20 || i >= 30) { // ten legacy rooms have no instrumented facts
+                    runs.measures(room, List.of(new StudioReleaseRunMapper.Measure(10, i < 13 ? 3 : 0, null)));
+                    if (i < 10) {
+                        runs.report(id, room, 10, i < 5 ? 2 : 1, 0);
+                        runs.report(id, room, 10, 1, 0);
+                    }
+                    if (i >= 9 && i < 16) {
+                        runs.report(id, room, 10, 0, 1);
+                        runs.report(id, room, 10, 0, 1);
+                    }
+                }
+                if (i >= 30) continue;
+                runs.passed(room, first.subList(9, first.size() - 1));
+                if (i < 20)
+                    runs.measures(room, List.of(new StudioReleaseRunMapper.Measure(10, 0, i < 14 ? 2 : 1)));
+                runs.stage(room, 24, i < 15);
+                if (i < 15) assertEquals(1, runs.completeAt(id, room, opened + 600000));
+            }
+            // UTC half-open interval. Neither the preceding millisecond nor this week's Monday belongs.
+            for (long outside : List.of(start * 1000 - 1, end * 1000))
+                runs.restore(id, UUID.randomUUID().toString(), digest, outside);
+            runs.restore(next.toString(), UUID.randomUUID().toString(), CanonicalDigest.sha256Hex(revised), start * 1000);
+            runs.restore(peer.toString(), UUID.randomUUID().toString(), digest, start * 1000);
+        });
+
+        assertEquals(new StudioReleaseMapper.Batch(24, 50, 15), releases.batch(owner, id, start, end));
+        assertNull(releases.batch(other, id, start, end));
+        var exact = releases.stages(owner, id, start, end);
+        assertEquals(50L, exact.stream().filter(m -> m.scene() == 6).findFirst().orElseThrow().entered());
+        assertEquals(new StudioReleaseMapper.Metrics(10, 40, 30, 30, 13, 20, 14, 16, 7, 10, 5),
+                exact.stream().filter(m -> m.scene() == 10).findFirst().orElseThrow());
+        var report = transactions.execute(tx -> service.journey(owner, original));
+        assertEquals(digest, report.digest());
+        var week = report.weeks().getFirst();
+        assertEquals(monday.minusWeeks(1).toString(), week.weekStart());
+        assertEquals(StudioMetrics.Band.TWENTY_FIVE, week.rooms());
+        assertEquals(StudioMetrics.Share.LOW, week.completion()); // 15 / 50 openings
+        assertEquals(StudioMetrics.Share.PENDING, report.weeks().get(1).completion());
+        assertEquals(StudioMetrics.Share.HIGH, week.stages().get(9).pass()); // 30 / 40 entered
+        assertEquals(StudioMetrics.Share.MEDIUM, week.stages().get(9).wrong()); // 13 / 30 judged
+        assertEquals(StudioMetrics.Share.HIGH, week.stages().get(9).slow()); // 14 / 20 timed
+        // One room reported both. Exit is intent among 16 voluntary reporters, not team attrition.
+        // The deep hint base excludes exit-only rooms and anyone who did not report a hint.
+        assertEquals(StudioMetrics.Share.MEDIUM, week.stages().get(9).reportedExit()); // 7 / 16
+        assertEquals(StudioMetrics.Share.MEDIUM, week.stages().get(9).reportedDeepHint()); // 5 / 10
+        assertEquals(StudioMetrics.Share.ZERO, week.stages().get(11).pass()); // 0 / 5 entered
+        assertEquals(StudioMetrics.Share.PENDING, week.stages().get(11).wrong()); // no judged facts
+        assertEquals(StudioMetrics.Share.PENDING, week.stages().get(12).pass()); // unseen branch
+        assertEquals(StudioMetrics.Share.MEDIUM, week.stages().getLast().pass()); // 15 / 30 at finale
+        assertEquals(StudioMetrics.Band.PENDING, service.journey(owner, next).weeks().getFirst().rooms());
+        assertEquals(StudioMetrics.Band.PENDING, service.journey(other, peer).weeks().getFirst().rooms());
+        assertEquals(404, assertThrows(ServiceException.class, () -> service.journey(other, original)).getCode());
+        assertEquals(404, assertThrows(ServiceException.class, () -> service.journey(owner, peer)).getCode());
+
+        // A delayed voluntary fact changes the underlying fraction to 15 / 20 but cannot reopen a sealed week.
+        for (String room : rooms.subList(30,40)) runs.report(id, room, 10, 2, 0);
+        var updated = releases.stages(owner, id, start, end).stream().filter(m -> m.scene() == 10)
+                .findFirst().orElseThrow();
+        assertEquals(20, updated.helped());
+        assertEquals(15, updated.deep());
+        assertEquals(report, transactions.execute(tx -> service.journey(owner, original)));
+    }
+
     @Test @SuppressWarnings("unchecked")
     void firstSealRepairsAllSixPendingRoomsAndRollsBackWhenASeventhAppears() throws Exception {
         long owner = 781;

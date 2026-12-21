@@ -221,7 +221,9 @@ final class StudioPublishingHttpProbe {
         String admin = REVIEW + "submission-review/";
         JsonNode ticket = ticket(admin, "submissionId", submission.toString());
         assertEquals(1, ticket.path("version").asInt());
-        checkDocument(get(admin + "detail" + query(), reviewer), digest, text);
+        var original = get(admin + "detail" + query(), reviewer);
+        checkDocument(original, digest, text);
+        assertFalse(original.hasNonNull("source"));
         JsonNode result = post(admin + "decide", reviewer, Map.of("submissionId", submission, "digest", digest,
                 "requestId", UUID.randomUUID(), "status", "APPROVED", "feedback", "核对测试原稿及版本一致"));
         assertEquals("APPROVED", result.path("status").asText());
@@ -390,6 +392,7 @@ final class StudioPublishingHttpProbe {
         assertTrue(digest.equals(entry.path("digest").asText()));
         var detail = get(admin + "detail?reviewId=" + review, reviewer);
         assertFalse(detail.hasNonNull("appealOf") || detail.hasNonNull("priorReason"));
+        assertFalse(detail.hasNonNull("source"));
         checkDocument(detail, digest, text);
         assertEquals(review, detail.path("reviewId").asLong());
         assertEquals(grantId, detail.path("grantId").asLong());
@@ -655,6 +658,27 @@ final class StudioPublishingHttpProbe {
             assertTrue(next > 0 && next < cursor);
             cursor = next;
         }
+    }
+
+    /** Inspect only the known pending adoption. Never decide or publish another author's submission. */
+    void checkDerivedReview(UUID child, String digest, JsonNode origin) throws IOException {
+        assertFalse(submission.equals(child));
+        String admin = REVIEW + "submission-review/";
+        var pending = ticket(admin, "submissionId", child.toString());
+        assertEquals(1, pending.required("version").asInt());
+        assertFalse(pending.hasNonNull("source"));
+        var detail = get(admin + "detail?submissionId=" + child, reviewer);
+        assertTrue(child.toString().equals(detail.required("submissionId").asText()));
+        assertTrue(pending.required("version").equals(detail.required("version")));
+        assertTrue(digest.equals(detail.required("digest").asText()));
+        assertTrue(digest.equals(com.chengyinhub.business.service.support.CanonicalDigest.sha256Hex(
+                detail.required("document").textValue())));
+        var source = detail.required("source");
+        assertTrue(source.isObject() && source.size() == 3 && source.equals(origin.required("source")));
+        for (String key : List.of("workId", "revision", "version"))
+            assertTrue(pointer.required(key).equals(source.required(key)), key);
+        for (String key : List.of("owner", "ownerId", "memberId", "projectId", "vaultId", "reviewerId", "phone", "idCard"))
+            assertFalse(detail.has(key), key);
     }
 
     private void checkDocument(JsonNode copy, String digest, String text) {
