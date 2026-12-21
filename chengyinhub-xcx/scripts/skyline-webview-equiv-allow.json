@@ -804,5 +804,41 @@
     "selector": ".ma__c5",
     "decl": "background: #9AA0A6",
     "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__res .cf__fb",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__res .ma__fb",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diceroll/index.wxss",
+    "selector": ".gk-res__t",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-ballshake/index.wxss",
+    "selector": ".bl__res-t",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-countdown/index.wxss",
+    "selector": ".oc__done",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-diyname/index.wxss",
+    "selector": ".dn__res",
+    "decl": "width: calc(100% - 30rpx)",
+    "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
   }
 ]

@@ -139,7 +139,7 @@
   margin-top: 31rpx;                               /* ds-ok 原型 .gres 16px */
 }
 .bl__res-m { margin: 8rpx 0 19rpx; }               /* ds-ok 原型 .gmark--d 4px 0 10px */
-.bl__res-t {
+.bl__res-t { width: calc(100% - 30rpx);
   max-width: 577rpx;                               /* ds-ok 原型 300px */
   margin: 4rpx 15rpx 12rpx;                        /* ds-ok 原型 2px 8px 6px */
   font-size: var(--cy-type-body);                  /* 原型 .gres__t 14.5px */
