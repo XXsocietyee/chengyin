@@ -11,7 +11,7 @@
           <el-table-column label="审核对象" min-width="260">
             <template slot-scope="s">{{ caption(s.row) }}</template>
           </el-table-column>
-          <el-table-column label="提交时间" min-width="180">
+          <el-table-column :label="reporting ? '举报时间' : '提交时间'" min-width="180">
             <template slot-scope="s">{{ timeOf(s.row) }}</template>
           </el-table-column>
           <el-table-column label="操作" width="100">
@@ -26,7 +26,12 @@
       <article v-else>
         <el-button type="text" :disabled="saving" @click="load(null, trail)">返回列表</el-button>
         <h3>{{ mode.label }}　{{ caption(task.row) }}</h3>
-        <p>提交时间　{{ timeOf(task.row) }}</p>
+        <p>{{ reporting ? '举报时间' : '提交时间' }}　{{ timeOf(task.row) }}</p>
+        <template v-if="reporting">
+          <p>举报单　{{ task.row.reportId }}　复审编号　{{ task.row.reviewId }}</p>
+          <p v-if="task.row.current">请独立复核原稿。撤销仅针对该版公开许可，不撤销作者资格。</p>
+          <p v-else>该公开版本已失效。仅可归档此单，不读取原稿，不处理其他版本。</p>
+        </template>
         <template v-if="mode.api.key === 'grantId'">
           <p>实名登记　{{ task.row.registered ? '已登记' : '未登记' }}</p>
           <p>到期时间　{{ task.row.expiresAt == null ? '未提供' : task.row.expiresAt }}</p>
@@ -45,21 +50,31 @@
           <h4>审核记录</h4>
           <pre>{{ task.events }}</pre>
         </template>
-        <p v-if="pending && !canPass">实名登记或授权条件不足，不能通过。</p>
-        <p>请核对材料真实性，由独立审核员填写{{ pending ? '审核意见' : '撤销理由' }}。</p>
-        <el-input v-model="note" type="textarea" :rows="3" :disabled="!!intent || saving"
-                  autocomplete="off" :placeholder="limit === 200 ? '必填，限200字，不含链接或个人信息' : '必填，限1000字'" />
+        <template v-if="!reporting">
+          <p v-if="pending && !canPass">实名登记或授权条件不足，不能通过。</p>
+          <p>请核对材料真实性，由独立审核员填写{{ pending ? '审核意见' : '撤销理由' }}。</p>
+          <el-input v-model="note" type="textarea" :rows="3" :disabled="!!intent || saving"
+                    autocomplete="off" :placeholder="limit === 200 ? '必填，限200字，不含链接或个人信息' : '必填，限1000字'" />
+        </template>
         <div v-if="!intent" class="actions">
-          <template v-if="pending">
+          <template v-if="reporting">
+            <template v-if="task.row.current">
+              <el-button v-hasPermi="['business:audit:review']" @click="prepare('DISMISSED')">驳回举报</el-button>
+              <el-button v-hasPermi="['business:audit:review']" type="danger" @click="prepare('REVOKED')">撤销该版公开许可</el-button>
+            </template>
+            <el-button v-else v-hasPermi="['business:audit:review']" @click="prepare('STALE')">归档失效举报</el-button>
+          </template>
+          <template v-else-if="pending">
             <el-button v-hasPermi="['business:audit:review']" type="primary" :disabled="!canPass" @click="prepare(mode.api.pass)">通过</el-button>
             <el-button v-hasPermi="['business:audit:review']" type="danger" @click="prepare('REJECTED')">退回</el-button>
           </template>
           <el-button v-else v-hasPermi="['business:audit:review']" type="danger" @click="prepare('REVOKED')">撤销</el-button>
         </div>
         <div v-else class="actions">
-          <p>{{ attempted ? '提交结果未确认。可按原请求重试，或刷新列表核实。' : '请确认审核对象和意见。' }}</p>
+          <p v-if="attempted">提交结果未确认。可按原请求重试，或刷新列表核实。</p>
+          <p v-else>{{ reporting ? '请确认被举报版本和处理决定。' : '请确认审核对象和意见。' }}</p>
           <strong>{{ intent.label }}　{{ caption(task.row) }}</strong>
-          <pre>{{ intent.body.feedback || intent.body.reason }}</pre>
+          <pre v-if="!reporting">{{ intent.body.feedback || intent.body.reason }}</pre>
           <el-button v-hasPermi="['business:audit:review']" type="danger" :loading="saving" @click="submit()">
             {{ attempted ? '重试原请求' : '确认' + intent.label }}
           </el-button>
@@ -76,12 +91,16 @@ import { studioRead, studioWrite, studioId } from '@/api/business/studioTest'
 const first = { key: 'id', pass: 'APPROVED', queue: 'submission-review/queue', detail: 'submission-review/detail', decide: 'submission-review/decide' }
 const author = { key: 'grantId', pass: 'ACTIVE', queue: 'publisher-review/queue', audit: 'publisher-review/audit', decide: 'publisher-review/decide', revoke: 'publisher-review/revoke' }
 const publish = { key: 'reviewId', pass: 'APPROVED', queue: 'public-review/queue', detail: 'public-review/detail', audit: 'public-review/audit', decide: 'public-review/decide', revoke: 'public-review/revoke' }
+const report = { key: 'id', queue: 'release-review/queue', detail: publish.detail, decide: 'release-review/decide' }
+const reasons = { UNSAFE_SITE: '地点安全风险', INAPPROPRIATE: '内容不当', PRIVACY: '隐私风险', RIGHTS: '权利争议', BROKEN: '无法游玩' }
+const actions = { DISMISSED: '驳回举报', REVOKED: '撤销该版公开许可', STALE: '归档失效举报' }
 const modes = Object.freeze([
   { label: '作品首审 · 待审', api: first, status: 'PENDING' },
   { label: '个人发布资格 · 待审', api: author, status: 'PENDING' },
   { label: '个人发布资格 · 已通过', api: author, status: 'ACTIVE' },
   { label: '版本公开复审 · 待审', api: publish, status: 'PENDING' },
-  { label: '版本公开复审 · 已通过', api: publish, status: 'APPROVED' }
+  { label: '版本公开复审 · 已通过', api: publish, status: 'APPROVED' },
+  { label: '公开版本举报 · 待处理', api: report, status: 'PENDING' }
 ])
 const labels = {
   title: '标题', name: '名称', description: '说明', summary: '简介', scenes: '场次', scene: '场次',
@@ -109,6 +128,15 @@ function pageOf(mode, data, before) {
     check(r && validId(r[api.key]) && (last == null || smaller(r[api.key], last)))
     last = r[api.key]
     const { id, submissionId, version, submittedAt, grantId, reviewId, status, appliedAt, expiresAt, registered } = r
+    if (api === report) {
+      const { reportId, workId, revision, title, reason, reportedAt, current } = r
+      check(uuid(reportId) && uuid(workId) && validId(reviewId) && typeof current === 'boolean')
+      check(Number.isSafeInteger(version) && version > 0 && Number.isSafeInteger(revision) && revision > 0)
+      check(typeof title === 'string' && title.trim() && Array.from(title).length <= 96)
+      check(typeof reason === 'string' && Object.prototype.hasOwnProperty.call(reasons, reason))
+      check(Number.isSafeInteger(reportedAt) && reportedAt > 0 && Number.isFinite(new Date(reportedAt).getTime()))
+      return Object.freeze({ id, reportId, workId, revision, version, title, reviewId, reason, reportedAt, current })
+    }
     if (api !== first) check(status === mode.status && validTime(appliedAt))
     if (api === author) {
       check(typeof registered === 'boolean' && (expiresAt == null || validTime(expiresAt)))
@@ -123,6 +151,7 @@ function pageOf(mode, data, before) {
     return Object.freeze({ reviewId, submissionId, version, status, digest: r.digest, appliedAt })
   })
   if (api !== first) check(typeof data.hasMore === 'boolean')
+  if (api === report) check(items.length <= 20 && new Set(items.map(r => r.reportId)).size === items.length)
   const next = api === first ? data.nextBeforeId : (data.hasMore ? last : null)
   if (next != null || data.hasMore === true) check(items.length && validId(next) && (before == null || smaller(next, before)))
   return { items, next: next == null ? null : next }
@@ -151,6 +180,21 @@ function manuscript(raw) {
 }
 function taskOf(api, row, d, events) {
   const t = { row }
+  if (api === report) {
+    if (!row.current) return Object.freeze(t)
+    // The queue pins the original review. Never resolve the work's latest version by title or workId.
+    check(d && d.reviewId === row.reviewId && d.version === row.version && uuid(d.submissionId))
+    check(validId(d.grantId) && digest(d.digest) && d.materialsAuthorized === true && d.privacyAuthorized === true)
+    check(typeof d.document === 'string')
+    const doc = JSON.parse(d.document)
+    const story = doc && doc.story
+    check(story && doc.format === 'chein.studio/1' && story.title === row.title && typeof story.style === 'string')
+    check(Array.isArray(story.scenes) && story.scenes.length > 0 && story.scenes.length <= 128)
+    const fields = ['id', 'game', 'prompt', 'items', 'payoff', 'route', 'hint', 'clueA', 'clueB']
+    check(story.scenes.every(s => s && Object.keys(s).length === fields.length && fields.every(key => typeof s[key] === 'string')))
+    return Object.freeze({ row, digest: d.digest, submissionId: d.submissionId, grantId: d.grantId,
+      text: describe({ title: story.title, style: story.style, scenes: story.scenes }) })
+  }
   if (api.audit) {
     check(Array.isArray(events) && (api !== author || events.length))
     check(events.every(e => e && typeof e === 'object' && !Array.isArray(e) && Object.keys(e).length))
@@ -185,6 +229,13 @@ function makeIntent(mode, task, status, note, requestId) {
   const api = mode.api
   const revoke = status === 'REVOKED'
   check(uuid(requestId) && requestId[14] === '4' && /^[89ab]$/i.test(requestId[19]))
+  if (api === report) {
+    const { reportId, current } = task.row
+    check(uuid(reportId) && typeof current === 'boolean')
+    check(current ? task.text && digest(task.digest) && (revoke || status === 'DISMISSED') : status === 'STALE')
+    return Object.freeze({ mode, task, status, body: Object.freeze({ reportId, status, requestId }),
+      path: api.decide, label: actions[status] })
+  }
   check(validNote(note, api === first))
   check(mode.status === 'PENDING' ? [api.pass, 'REJECTED'].includes(status) : revoke && !!api.revoke)
   check(status !== api.pass || eligible(api, task))
@@ -203,6 +254,11 @@ function makeIntent(mode, task, status, note, requestId) {
 function receiptMatches(intent, result) {
   const b = intent.body
   if (!result || result.status !== intent.status) return false
+  if (intent.mode.api === report) {
+    const row = intent.task.row
+    return result.reportId === row.reportId && result.workId === row.workId &&
+      result.revision === row.revision && result.reason === row.reason
+  }
   if (intent.mode.api === first) return result.submissionId === b.submissionId && result.digest === b.digest && result.feedback === b.feedback
   const key = intent.mode.api.key
   return result[key] === b[key] && result.reason === b.reason
@@ -216,12 +272,13 @@ export default {
   },
   computed: {
     allowed() {
-      const p = 'business:audit:review'
-      if (this.$auth && typeof this.$auth.hasPermi === 'function') return this.$auth.hasPermi(p) === true
       const permissions = this.$store && this.$store.getters && this.$store.getters.permissions
-      return Array.isArray(permissions) && permissions.includes(p)
+      const can = p => this.$auth && typeof this.$auth.hasPermi === 'function'
+        ? this.$auth.hasPermi(p) === true : Array.isArray(permissions) && permissions.includes(p)
+      return can('business:audit:review') && (!this.reporting || can('business:audit:list'))
     },
     mode() { return this.modes[this.tab] },
+    reporting() { return this.mode.api === report },
     pending() { return this.mode.status === 'PENDING' },
     canPass() { return !!this.task && eligible(this.mode.api, this.task) },
     limit() { return this.mode.api === first ? 1000 : 200 }
@@ -232,10 +289,14 @@ export default {
   beforeDestroy() { this.closed = true; this.clear() },
   methods: {
     caption(r) {
+      if (r.reportId) return `《${r.title}》 第${r.version}版　作品 ${r.workId}　目录修订 ${r.revision}　${reasons[r.reason]}　${r.current ? '待复核' : '已失效'}`
       if (r.grantId != null) return `资格编号 ${r.grantId}　${r.registered ? '已实名登记' : '未实名登记'}`
       return `${r.reviewId != null ? '复审编号 ' + r.reviewId + '　' : ''}作品 ${r.submissionId}　第${r.version}版`
     },
-    timeOf(r) { return r.submittedAt == null ? r.appliedAt : r.submittedAt },
+    timeOf(r) {
+      if (r.reportId) return new Date(r.reportedAt).toLocaleString('zh-CN', { hour12: false })
+      return r.submittedAt == null ? r.appliedAt : r.submittedAt
+    },
     clear() {
       this.seq++
       Object.assign(this, { rows: [], next: null, trail: [], task: null, note: '', intent: null,
@@ -246,8 +307,11 @@ export default {
       const mode = this.mode
       const api = mode.api
       const before = this.trail[this.trail.length - 1]
-      const params = api === first ? {} : { status: mode.status }
-      if (before != null) { check(validId(before)); params.beforeId = before }
+      const params = api === first || api === report ? {} : { status: mode.status }
+      if (before != null) {
+        check(validId(before))
+        params[api === report ? 'before' : 'beforeId'] = before
+      }
       const get = async (path, query) => {
         check(this.live(seq) && this.mode === mode)
         const data = await studioRead(path, query)
@@ -257,6 +321,10 @@ export default {
       const page = pageOf(mode, await get(api.queue, params), before)
       if (!row) return page
       check(page.items.some(r => same(r, row)))
+      if (api === report) {
+        const detail = row.current ? await get(api.detail, { reviewId: row.reviewId }) : null
+        return taskOf(api, row, detail)
+      }
       const query = api === first ? { submissionId: row.submissionId } : { [api.key]: row[api.key] }
       const d = api.detail ? await get(api.detail, query) : null
       const events = api.audit ? await get(api.audit, query) : null
@@ -283,7 +351,7 @@ export default {
     prepare(status) {
       if (!this.live(this.seq) || this.loading || this.saving || !this.task || this.intent) return
       const note = this.note.trim()
-      if (!validNote(note, this.mode.api === first)) return this.$message.warning(`请填写有效审核意见，限${this.limit}字。`)
+      if (!this.reporting && !validNote(note, this.mode.api === first)) return this.$message.warning(`请填写有效审核意见，限${this.limit}字。`)
       try {
         this.intent = makeIntent(this.mode, this.task, status, note, studioId())
       } catch (e) { this.$message.error('审核条件不足或请求编号生成失败。') }
@@ -307,8 +375,9 @@ export default {
       } catch (e) {
         if (!this.live(seq)) return
         if (!sent) {
+          const unresolved = this.reporting && this.attempted
           this.clear()
-          this.$message.error('任务已变化或无法核实，请刷新列表后重新审核。')
+          this.$message.error(unresolved ? '无法核实原举报单，未重发。请先核对处理记录。' : '任务已变化或无法核实，请刷新列表后重新审核。')
         } else this.$message.error('提交结果未确认，请核实或重试原请求。')
       } finally {
         if (this.live(seq)) this.saving = false

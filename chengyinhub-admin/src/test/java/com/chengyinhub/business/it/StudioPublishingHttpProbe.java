@@ -295,22 +295,75 @@ final class StudioPublishingHttpProbe {
         missing(path, other);
     }
 
+    StudioReportHttpProbe report(String reporter, String peer, Map<String, Object> room, String reason)
+            throws IOException {
+        var card = checkVisible();
+        assertTrue(card.equals(cardFor(reporter)));
+        long review = pointer.path("reviewId").asLong();
+        var report = new StudioReportHttpProbe(http, reporter, peer, reviewer, card, review);
+        report.submit(room, reason);
+        missing(API + "directory/report?workId=" + card.path("workId").asText()
+                + "&revision=" + card.path("revision").asInt(), owner);
+        var copy = get(API + "submissions/copy" + query(), owner);
+        var detail = get(REVIEW + "public-review/detail?reviewId=" + review, reviewer);
+        assertEquals(review, detail.path("reviewId").asLong());
+        assertEquals(grantId, detail.path("grantId").asLong());
+        checkDocument(detail, pointer.path("digest").asText(), copy.path("document").textValue());
+        return report;
+    }
+
+    void relist() throws IOException {
+        for (int rollout : List.of(0, 100)) {
+            int revision = pointer.path("revision").asInt();
+            var change = Map.of("submissionId", submission, "digest", pointer.path("digest").asText(),
+                    "expectedRevision", revision, "reviewId", pointer.path("reviewId").asLong(),
+                    "region", "CN", "rollout", rollout, "requestId", UUID.randomUUID(),
+                    "reason", rollout == 0 ? "暂停本次测试发行" : "重新开放同稿测试发行");
+            var receipt = post(API + "directory/change", owner, change);
+            var next = get(API + "directory/status" + query(), owner);
+            assertTrue(receipt.equals(next));
+            assertEquals(revision + 1, next.path("revision").asInt());
+            assertEquals(rollout, next.path("rollout").asInt(-1));
+            assertEquals(rollout > 0, next.path("visible").booleanValue());
+            for (String key : List.of("workId", "submissionId", "version", "digest", "reviewId"))
+                assertTrue(pointer.path(key).equals(next.path(key)), key);
+            pointer = next;
+            if (rollout == 0) assertNull(cardFor(other));
+        }
+    }
+
+    JsonNode checkVisible() throws IOException {
+        assertEquals("ACTIVE", get(API + "publisher/status", owner).path("status").asText());
+        var approved = get(API + "public-review/status" + query(), owner);
+        assertEquals("APPROVED", approved.path("status").asText());
+        assertEquals(grantId, approved.path("grantId").asLong());
+        assertTrue(pointer.path("reviewId").equals(approved.path("reviewId")));
+        assertTrue(pointer.equals(get(API + "directory/status" + query(), owner)));
+        assertTrue(pointer.path("visible").asBoolean());
+        var card = cardFor(other);
+        assertNotNull(card);
+        assertTrue(pointer.path("revision").equals(card.path("revision")));
+        return card;
+    }
+
     void revoke(StudioPublishingHttpProbe prior) throws Exception {
         assertNotNull(pointer);
         assertNotNull(cardFor(other));
-        assertNotNull(prior.cardFor(other));
+        assertNull(prior.cardFor(other));
         JsonNode result = post(REVIEW + "publisher-review/revoke", reviewer, Map.of("grantId", grantId,
                 "requestId", UUID.randomUUID(), "reason", "测试结束，撤销本次免费公开资格"));
         assertEquals("REVOKED", result.path("status").asText());
         JsonNode revoked = get(API + "publisher/status", owner);
         assertEquals("REVOKED", revoked.path("status").asText());
         assertEquals(grantId, revoked.path("grantId").asLong());
-        checkRevoked();
-        prior.checkRevoked();
+        checkRevoked("INVALIDATED");
+        prior.checkRevoked("REVOKED");
     }
 
-    private void checkRevoked() throws IOException {
-        assertEquals("INVALIDATED", get(API + "public-review/status" + query(), owner).path("status").asText());
+    void checkRevoked(String expectedStatus) throws IOException {
+        var review = get(API + "public-review/status" + query(), owner);
+        assertEquals(expectedStatus, review.path("status").asText());
+        assertTrue(pointer.path("reviewId").equals(review.path("reviewId")));
         JsonNode after = get(API + "directory/status" + query(), owner);
         assertFalse(after.path("visible").asBoolean(true));
         assertTrue(pointer.path("workId").equals(after.path("workId")));

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.chengyinhub.business.mapper.StudioReleaseReportMapper">
+    <select id="receipt" resultType="com.chengyinhub.business.mapper.StudioReleaseReportMapper$Receipt" useCache="false">
+        SELECT report_id AS reportId, work_id AS workId, revision, reason, status
+        FROM studio_release_report
+        WHERE reporter_id = #{member} AND work_id = #{work} AND revision = #{revision}
+    </select>
+    <select id="submitted" resultType="string" useCache="false">
+        SELECT report_id FROM studio_release_report WHERE reporter_id = #{member} AND request_id = #{request}
+    </select>
+    <insert id="insert">
+        INSERT INTO studio_release_report (report_id, reporter_id, work_id, revision, reason, request_id, reported_at_ms, status)
+        SELECT #{receipt.reportId}, #{member}, c.work_id, c.revision, #{receipt.reason}, #{request}, #{now}, 'PENDING'
+        FROM studio_public_change c
+        WHERE c.work_id = #{receipt.workId} AND c.revision = #{receipt.revision} AND c.rollout > 0
+          AND c.edition_id = #{edition} AND c.submission_id = #{submission}
+    </insert>
+    <select id="queue" resultType="com.chengyinhub.business.mapper.StudioReleaseReportMapper$Pending" useCache="false">
+        SELECT p.id, p.report_id AS reportId, p.work_id AS workId, p.revision, s.version,
+               JSON_UNQUOTE(JSON_EXTRACT(s.document, '$.story.title')) AS title,
+               c.review_id AS reviewId, p.reason, p.reported_at_ms AS reportedAt, c.owner_id AS owner,
+               c.edition_id AS editionId, c.submission_id AS submissionId, c.digest, c.grant_id AS grantId
+        FROM studio_release_report p
+        JOIN studio_public_change c ON c.work_id = p.work_id AND c.revision = p.revision
+        JOIN studio_submission s ON s.submission_id = c.submission_id AND s.owner_id = c.owner_id AND s.digest = c.digest
+        JOIN ums_member m ON m.id = c.owner_id
+        JOIN sys_user u ON u.user_id = #{reviewer}
+        WHERE p.status = 'PENDING'
+          AND <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>
+          AND EXISTS (SELECT 1 FROM ums_member m WHERE m.id = p.reporter_id
+                      AND <include refid="com.chengyinhub.business.mapper.StudioPublisherMapper.independentScope"/>)
+        <if test="before != null">AND p.id &lt; #{before}</if>
+        ORDER BY p.id DESC LIMIT 21
+    </select>
+    <select id="find" resultType="com.chengyinhub.business.mapper.StudioReleaseReportMapper$Case"
+            useCache="false" flushCache="true">
+        SELECT p.work_id AS workId, p.revision, p.reason, p.status, p.reporter_id AS reporter,
+               c.owner_id AS owner, c.edition_id AS editionId, c.submission_id AS submissionId,
+               c.digest, c.grant_id AS grantId, c.review_id AS reviewId, p.reviewer_id AS reviewer,
+               p.review_request_id AS reviewRequest
+        FROM studio_release_report p
+        JOIN studio_public_change c ON c.work_id = p.work_id AND c.revision = p.revision
+        WHERE p.report_id = #{report}
+        <if test="lock">FOR UPDATE</if>
+    </select>
+    <update id="decide">
+        UPDATE studio_release_report SET status = #{status}, reviewer_id = #{reviewer},
+               review_request_id = #{request}, reviewed_at = CURRENT_TIMESTAMP(3)
+        WHERE report_id = #{report} AND status = 'PENDING'
+    </update>
+</mapper>

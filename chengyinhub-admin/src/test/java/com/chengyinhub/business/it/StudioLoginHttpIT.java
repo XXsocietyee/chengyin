@@ -577,8 +577,9 @@ class StudioLoginHttpIT {
         var channel = projectionContext.getBean(StudioChannelService.class);
         var pin = StudioStationCompilerTest.configureTestSigner(channel);
         String owner = login("13" + "0".repeat(8) + "5").path("token").asText();
-        String captain = login("10000000006").path("token").asText();
-        String partner = login("10000000007").path("token").asText();
+        // Reporter and creator must each satisfy the operator independence check.
+        String captain = login("13" + "0".repeat(8) + "6").path("token").asText();
+        String partner = login("13" + "0".repeat(8) + "7").path("token").asText();
         assertEquals(4, new java.util.HashSet<>(List.of(owner, captain, partner, reviewer)).size());
         String identity = "/api/publisher/identity";
         assertRegistration(identity, owner, false);
@@ -596,6 +597,7 @@ class StudioLoginHttpIT {
             firstTeam.play(first.publish(original, null), original, null);
         }
         first.checkJourney();
+        var roomReport = first.report(partner, captain, firstTeam.reportRoom(), "BROKEN");
         // Separate real per-member request windows and the vault's cross-project cooldown.
         java.util.concurrent.TimeUnit.SECONDS.sleep(61);
         byte[] document;
@@ -604,13 +606,31 @@ class StudioLoginHttpIT {
             document = stream.readAllBytes();
         }
         var publishing = new StudioPublishingHttpProbe(this::request, owner, captain, reviewer);
-        var card = publishing.publish(document, first);
+        publishing.publish(document, first);
+        var oldReport = publishing.report(captain, partner, Map.of(), "RIGHTS");
+        publishing.relist();
+        // A new distribution of the same approved bytes has the same review ID.
+        // A decision for the old batch must not revoke that approval.
+        oldReport.decide("STALE");
+        var card = publishing.checkVisible();
         var team = new StudioPublishedTeamProbe(this::request, captain, partner, pin);
         team.play(card, document, firstTeam);
         publishing.checkJourney();
         first.checkJourney();
+        team.rejectPriorRoomEvidence();
+        var currentReport = publishing.report(partner, captain, team.reportRoom(), "PRIVACY");
+        currentReport.decide("DISMISSED");
+        oldReport.checkStatus("STALE");
+        first.checkVisible();
+        publishing.checkVisible();
+        roomReport.decide("REVOKED");
+        first.checkRevoked("REVOKED");
+        publishing.checkVisible();
+        team.afterVersionBlock();
         publishing.revoke(first);
         team.afterRevocation();
+        roomReport.checkStatus("REVOKED");
+        currentReport.checkStatus("DISMISSED");
     }
 
     private UUID verifyMemoryIsolation(String captain, String partner, long team, UUID room, int revision) throws IOException {

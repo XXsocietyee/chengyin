@@ -4,6 +4,7 @@ const paths = {
   'submission-review': ['queue', 'detail', 'decide'],
   'publisher-review': ['queue', 'audit', 'decide', 'revoke'],
   'public-review': ['queue', 'audit', 'detail', 'decide', 'revoke'],
+  'release-review': ['queue', 'decide'],
   'signal-review': ['queue', 'decide'],
   'site-binding': ['queue', 'detail', 'review'],
   'crew-phrases': ['queue', 'decide'],

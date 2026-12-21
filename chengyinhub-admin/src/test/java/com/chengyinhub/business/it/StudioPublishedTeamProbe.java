@@ -278,6 +278,27 @@ final class StudioPublishedTeamProbe {
         assertTrue(peer.equals(post("memory/read", partner, context, 200)));
     }
 
+    Map<String, Object> reportRoom() {
+        assertNotNull(partnerEnd);
+        assertTrue(room.toString().equals(partnerEnd.path("roomId").asText()));
+        assertTrue(partnerEnd.hasNonNull("stationPack"));
+        return Map.of("teamId", team, "roomId", room);
+    }
+
+    void rejectPriorRoomEvidence() throws IOException {
+        // Same team, different real room. The visible card must not mask invalid room evidence.
+        post("directory/report", partner, Map.of("teamId", team, "roomId", origin.room,
+                "workId", card.path("workId").asText(), "revision", card.path("revision").asInt(),
+                "reason", "PRIVACY", "requestId", UUID.randomUUID()), 404);
+    }
+
+    void afterVersionBlock() throws IOException {
+        // The first review has been revoked, but the publisher's grant is still active.
+        post(LAUNCH, captain, origin.launch(UUID.randomUUID()), 403);
+        assertTrue(captainEnd.equals(end(captain, true)));
+        assertTrue(partnerEnd.equals(end(partner, false)));
+    }
+
     /** Invoke after the operator has revoked the public authorization, without delisting the invitation. */
     void afterRevocation() throws Exception {
         assertNotNull(captainEnd);

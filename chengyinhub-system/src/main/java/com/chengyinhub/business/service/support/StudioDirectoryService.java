@@ -214,7 +214,7 @@ public class StudioDirectoryService {
         return Long.parseLong(bucket, 16) % 100 < rollout;
     }
 
-    private boolean visible(Row row) {
+    boolean visible(Row row) {
         if (!channels.signingEnabled() || row.rollout() == 0 || !row.listed()
                 || !Objects.equals(reviews.approvedId(row.owner(), UUID.fromString(row.submissionId()),
                     row.digest(), row.grantId()), row.reviewId())) return false;
