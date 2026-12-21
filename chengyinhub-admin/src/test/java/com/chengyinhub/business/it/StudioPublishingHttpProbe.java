@@ -5,6 +5,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
@@ -16,7 +20,7 @@ import org.springframework.http.MediaType;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Isolated studio-test only. All state, including each independent review, passes through HTTP.
- * This checks the publication protocol for one known fixture, not the quality of a human review. */
+ * Only the two specified fixtures can enter this flow. It does not assess human review quality. */
 final class StudioPublishingHttpProbe {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String API = "/api/studio/";
@@ -24,7 +28,7 @@ final class StudioPublishingHttpProbe {
     private static final MediaType DOCUMENT = MediaType.parseMediaType("application/vnd.chein.studio+json");
     private final StudioStoryPlayProbe.Http http;
     private final String owner, other, reviewer;
-    private UUID submission;
+    private UUID submission, vaultId, project;
     private long grantId;
     private JsonNode pointer;
 
@@ -37,10 +41,11 @@ final class StudioPublishingHttpProbe {
         assertFalse(owner.equals(other) || owner.equals(reviewer) || other.equals(reviewer));
     }
 
-    JsonNode publish(byte[] document) throws Exception {
+    JsonNode publish(byte[] document, StudioPublishingHttpProbe prior) throws Exception {
         assertTrue(submission == null, "use a fresh probe for each isolated publication");
         // Never approve whatever happens to be at the head of an operator's queue.
-        try (var fixture = getClass().getResourceAsStream("/fixtures/studio24/shadowstage.json")) {
+        String fixturePath = prior == null ? "/fixtures/studio24/lowtide.json" : "/fixtures/studio24/shadowstage.json";
+        try (var fixture = getClass().getResourceAsStream(fixturePath)) {
             assertNotNull(fixture);
             assertTrue(Arrays.equals(fixture.readAllBytes(), document), "unexpected publication fixture");
         }
@@ -49,14 +54,21 @@ final class StudioPublishingHttpProbe {
         JsonNode story = JSON.readTree(document).path("story");
         assertEquals(24, story.path("scenes").size());
         JsonNode initial = get(API + "publisher/status", owner);
-        assertEquals("NONE", initial.path("status").asText());
-        assertEquals(0, initial.path("grantId").asLong(-1));
+        if (prior == null) {
+            assertEquals("NONE", initial.path("status").asText());
+            assertEquals(0, initial.path("grantId").asLong(-1));
+        } else {
+            assertTrue(owner.equals(prior.owner) && prior.grantId > 0 && prior.pointer != null);
+            assertEquals("ACTIVE", initial.path("status").asText());
+            grantId = initial.path("grantId").asLong();
+            assertEquals(prior.grantId, grantId);
+        }
         assertTrue(initial.path("identityRegistered").asBoolean());
         assertFalse(get(API + "publisher/status", other).path("identityRegistered").asBoolean(true));
 
-        submitAndReview(document, digest, text);
+        submitAndReview(document, digest, text, prior);
         listForInvitations(digest);
-        grant();
+        if (prior == null) grant();
         long reviewId = authorizeVersion(digest, text);
         String status = API + "directory/status" + query();
         JsonNode before = get(status, owner);
@@ -96,13 +108,41 @@ final class StudioPublishingHttpProbe {
         assertTrue(story.path("title").equals(card.path("title")));
         assertFalse(submission.toString().equals(card.path("workId").asText()));
         UUID.fromString(card.path("workId").asText());
+        if (prior != null) compareWith(prior);
         return card;
     }
 
-    private void submitAndReview(byte[] document, String digest, String text) throws IOException {
+    private void compareWith(StudioPublishingHttpProbe prior) throws IOException {
+        assertFalse(prior.submission.equals(submission));
+        for (String key : List.of("workId", "topicId", "activityId", "reviewId", "digest")) {
+            assertFalse(prior.pointer.path(key).equals(pointer.path(key)), key);
+        }
+        String path = API + "submissions/compare?referenceId=" + prior.submission + "&candidateId=" + submission;
+        var comparison = get(path, owner);
+        assertEquals(7, comparison.size());
+        assertTrue(prior.submission.toString().equals(comparison.path("referenceId").asText()));
+        assertTrue(submission.toString().equals(comparison.path("candidateId").asText()));
+        assertEquals(24, comparison.path("referenceScenes").asInt());
+        assertEquals(24, comparison.path("candidateScenes").asInt());
+        assertTrue(comparison.path("sameLayout").asBoolean());
+        assertFalse(comparison.path("sameDocument").asBoolean(true));
+        assertTrue(JSON.createArrayNode().equals(comparison.path("changedScenes")));
+        missing(path, other);
+    }
+
+    private void submitAndReview(byte[] document, String digest, String text, StudioPublishingHttpProbe prior) throws IOException {
         var vault = http.request(HttpMethod.POST, API + "vault/open", owner, null, null, 200).path("data");
-        assertTrue(vault.path("projects").isArray() && vault.path("projects").isEmpty());
-        UUID vaultId = UUID.fromString(vault.path("vaultId").asText()), project = UUID.randomUUID();
+        vaultId = UUID.fromString(vault.path("vaultId").asText());
+        project = UUID.randomUUID();
+        if (prior == null) {
+            assertTrue(vault.path("projects").isArray() && vault.path("projects").isEmpty());
+        } else {
+            assertTrue(prior.vaultId.equals(vaultId));
+            assertFalse(prior.project.equals(project));
+            assertEquals(1, vault.path("projects").size());
+            assertTrue(prior.project.toString().equals(vault.at("/projects/0/projectId").asText()));
+            assertEquals(1, vault.at("/projects/0/currentVersion").asInt());
+        }
         String source = "?vaultId=" + vaultId + "&projectId=" + project;
         var saved = http.request(HttpMethod.POST, API + "vault/save" + source + "&expectedRevision=0&requestId="
                 + UUID.randomUUID(), owner, DOCUMENT, document, 200).path("data");
@@ -216,15 +256,60 @@ final class StudioPublishingHttpProbe {
         return review;
     }
 
-    void revoke() throws Exception {
+    /** Reports are scoped to an approved submission, not its public CMS projection.
+     * A live room is never an exact counter. Only four sealed weeks, all 24 ordinals,
+     * and at most a suppressed one-room cohort may be visible, even at a UTC roll-over. */
+    void checkJourney() throws IOException {
+        String path = API + "releases/journey" + query();
+        var metadata = get(API + "releases/info" + query(), owner);
+        assertEquals(7, metadata.size());
+        assertTrue(submission.toString().equals(metadata.path("submissionId").asText()));
+        assertTrue(metadata.path("digest").equals(pointer.path("digest")));
+        assertTrue(metadata.path("listed").asBoolean());
+        assertEquals(1, metadata.path("version").asInt());
+        var report = get(path, owner);
+        assertEquals(3, report.size());
+        assertTrue(metadata.path("submissionId").equals(report.path("submissionId")));
+        assertTrue(metadata.path("digest").equals(report.path("digest")));
+        assertTrue(report.path("weeks").isArray());
+        assertEquals(4, report.path("weeks").size());
+        LocalDate monday = LocalDate.now(ZoneOffset.UTC).with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        for (var week : report.path("weeks")) {
+            monday = monday.minusWeeks(1);
+            assertEquals(monday.toString(), week.path("weekStart").asText());
+            assertEquals(4, week.size());
+            String band = week.path("rooms").asText();
+            assertTrue(List.of("NONE", "PENDING").contains(band));
+            assertEquals(band, week.path("completion").asText());
+            assertTrue(week.path("stages").isArray());
+            assertEquals(24, week.path("stages").size());
+            int ordinal = 0;
+            for (var stage : week.path("stages")) {
+                assertEquals(6, stage.size());
+                assertEquals(++ordinal, stage.path("scene").asInt());
+                for (String key : List.of("pass", "wrong", "slow", "reportedExit", "reportedDeepHint"))
+                    assertEquals(band, stage.path(key).asText(), key);
+            }
+        }
+        assertTrue(report.equals(get(path, owner)), "sealed weeks changed between consecutive reads");
+        missing(path, other);
+    }
+
+    void revoke(StudioPublishingHttpProbe prior) throws Exception {
         assertNotNull(pointer);
         assertNotNull(cardFor(other));
+        assertNotNull(prior.cardFor(other));
         JsonNode result = post(REVIEW + "publisher-review/revoke", reviewer, Map.of("grantId", grantId,
                 "requestId", UUID.randomUUID(), "reason", "测试结束，撤销本次免费公开资格"));
         assertEquals("REVOKED", result.path("status").asText());
         JsonNode revoked = get(API + "publisher/status", owner);
         assertEquals("REVOKED", revoked.path("status").asText());
         assertEquals(grantId, revoked.path("grantId").asLong());
+        checkRevoked();
+        prior.checkRevoked();
+    }
+
+    private void checkRevoked() throws IOException {
         assertEquals("INVALIDATED", get(API + "public-review/status" + query(), owner).path("status").asText());
         JsonNode after = get(API + "directory/status" + query(), owner);
         assertFalse(after.path("visible").asBoolean(true));

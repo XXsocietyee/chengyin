@@ -588,16 +588,28 @@ class StudioLoginHttpIT {
         assertRegistration(identity, owner, true);
         assertEquals("NONE", registeredStatus("/api/studio/publisher/status", owner).path("status").asText());
 
+        var first = new StudioPublishingHttpProbe(this::request, owner, captain, reviewer);
+        var firstTeam = new StudioPublishedTeamProbe(this::request, captain, partner, pin);
+        try (var stream = getClass().getResourceAsStream("/fixtures/studio24/lowtide.json")) {
+            assertNotNull(stream);
+            var original = stream.readAllBytes();
+            firstTeam.play(first.publish(original, null), original, null);
+        }
+        first.checkJourney();
+        // Separate real per-member request windows and the vault's cross-project cooldown.
+        java.util.concurrent.TimeUnit.SECONDS.sleep(61);
         byte[] document;
         try (var stream = getClass().getResourceAsStream("/fixtures/studio24/shadowstage.json")) {
             assertNotNull(stream);
             document = stream.readAllBytes();
         }
         var publishing = new StudioPublishingHttpProbe(this::request, owner, captain, reviewer);
-        var card = publishing.publish(document);
+        var card = publishing.publish(document, first);
         var team = new StudioPublishedTeamProbe(this::request, captain, partner, pin);
-        team.play(card, document);
-        publishing.revoke();
+        team.play(card, document, firstTeam);
+        publishing.checkJourney();
+        first.checkJourney();
+        publishing.revoke(first);
         team.afterRevocation();
     }
 
