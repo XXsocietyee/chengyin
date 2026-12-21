@@ -68,7 +68,7 @@ function sealForm() {
     nextDay: false, lost: false, proof: (100 + i).toString(16).padStart(64, "0")
   }))
   s.plan.protocols.forEach((r, i) => Object.assign(r, { actualSample: '20', result: '0', proof: String(i).repeat(64) }))
-  return Object.assign(s, { originalsChecked: true, ack: true, blockers: '0', auditProof: proof })
+  return Object.assign(s, { originalsChecked: true, ack: true, blockers: '0', auditProof: 'd'.repeat(64) })
 }
 
 test('两轮各六单六双，36 个随机号唯一，匿名表严格绑定版本、角色和登记字段', () => {
@@ -182,6 +182,8 @@ test('封存保留原计划和必需的空字段，逐组核对流失、复核�
     x => { x.plan.protocols[0].actualSample = 1.5 },
     x => { x.plan.protocols[0].actualSample = 19 },
     x => { x.auditProof = x.plan.protocols[0].proof },
+    x => { x.auditProof = x.plan.siteProof },
+    x => { x.plan.roster[0].proof = x.plan.siteProof },
     x => { x.plan.protocols[1].result = '' },
     x => { x.blockers = '' },
     x => { x.blockers = -1 },

@@ -220,10 +220,10 @@ function body(s, kind) {
     return { ...r, actualSample: count(t.actualSample, r.minimumSample, 36), result, proof: hash(t.proof) }
   })
   const proofs = [...groups, ...instruments].map(x => x.proof)
-  proofs.push(hash(s.auditProof))
+  proofs.push(plan.siteProof, hash(s.auditProof))
   if (p.needsReconciliation) proofs.push(hash(s.reconciliation))
   if (s.attritionReview) proofs.push(hash(s.attritionReview))
-  check(new Set(proofs).size === proofs.length, '不同组别、量表及复核请使用各自独立的证据')
+  check(new Set(proofs).size === proofs.length, '场地、各组、量表、复核及审计请使用各自独立的证据')
   return { ...base, groups, instruments, reconciliation: p.needsReconciliation ? hash(s.reconciliation) : null,
     attritionReview: s.attritionReview ? hash(s.attritionReview) : null,
     blockers: count(s.blockers), originalsChecked: true, auditProof: hash(s.auditProof) }
