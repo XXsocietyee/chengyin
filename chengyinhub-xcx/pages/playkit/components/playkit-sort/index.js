@@ -148,7 +148,8 @@ Component({
       const rows = moveRow(this.data.rows, i, to);
       if (rows === this.data.rows) return;
       // z25 真机:判错那一块(✗ + 作者回复)留到下一次判定,把「确认顺序」挤出屏外 —— 玩家一动手挪就收起,按钮回到眼前(冷却条另算)
-      this.setData(this.data.verdict === 'no' ? { rows, verdict: '' } : { rows });
+      if (this.data.verdict === 'no') this.setData({ rows, verdict: '' });
+      else this.setData({ rows });
     },
 
     onSubmit() {
