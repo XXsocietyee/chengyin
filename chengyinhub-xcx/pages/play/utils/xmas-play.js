@@ -125,7 +125,7 @@ function finaleModel(page, now) {
     night: gate.isNight(at), no: sn.no, code: sn.code, date: old ? old.date : dateLabel(now),
     city: info ? info.cityName : '', cityId: info ? info.city : '', route: playBoot.areaPicked(page) || (info ? info.routeName : String(d.topicName || '')),
     ending, endingShort: ending.replace(/^结局[一二]\s*·\s*/, ''), plate: TOPICS.card, prize: PRIZE,
-    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, shot: ts.filter((t) => t.own).length, photos: ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
+    tiles: ts, cols, rows: n === 5 ? 2 : Math.max(1, Math.ceil(n / cols)), got, total: info ? info.trees || 0 : 0, walked: ts.length, stops: d.doneCount != null ? Number(d.doneCount) || 0 : (d.nodes || []).filter((x) => x && x.done).length, shot: ts.filter((t) => t.own).length, photos: ownPhotos(d.nodes), earned: ts.filter((t) => t.earned).map((t) => t.badge),
   };
 }
 
