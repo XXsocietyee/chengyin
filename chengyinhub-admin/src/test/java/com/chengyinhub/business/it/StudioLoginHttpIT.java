@@ -90,6 +90,7 @@ class StudioLoginHttpIT {
         String owner = first.path("token").asText();
         String other = second.path("token").asText();
         assertFalse(owner.equals(other));
+        verifySitePhotoScope(owner, other, first.path("data").path("id").asLong());
 
         JsonNode report = request(HttpMethod.POST, PREVIEW, owner, DOCUMENT, document, 200).path("data");
         assertTrue(report.path("playable").asBoolean());
@@ -606,10 +607,32 @@ class StudioLoginHttpIT {
         request(HttpMethod.GET, status, captain, null, null, 404);
     }
 
+    private void verifySitePhotoScope(String owner, String other, long ownerId) throws IOException {
+        String path = "/api/studio/sites/photos";
+        request(HttpMethod.GET, path, null, null, null, 401);
+        for (String member : List.of(owner, other)) {
+            var page = get(path, member);
+            assertTrue(page.path("items").isArray() && page.path("items").isEmpty());
+            assertFalse(page.hasNonNull("nextBeforeId"));
+            assertEquals(page, get(path + "?beforeId=1", member));
+            for (int before : List.of(0, -1))
+                request(HttpMethod.GET, path + "?beforeId=" + before, member, null, null, 400);
+        }
+        // Both accounts are empty. Extra query parameters cannot substitute the authenticated member.
+        assertEquals(get(path, other), get(path + "?owner=" + ownerId + "&memberId=" + ownerId, other));
+    }
+
     // The unsigned controls above must run before configuring the ephemeral TEST signer.
     @Test @Order(4) void independentReviewPublishesSignedStoryAndRevocationBlocksNewRooms() throws Exception {
         var auditors = StudioReviewerFixture.login(projectionContext, this::request);
         assertEquals(2, auditors.size());
+        // Only after StudioReviewerFixture's hosted job, loopback and fresh database checks.
+        // Synthetic catalog metadata only. No arrival, photograph, review, gameplay or award records.
+        var catalog = projectionContext.getBean(org.springframework.jdbc.core.JdbcTemplate.class);
+        assertEquals(1, catalog.update("""
+                insert into roam_poi(name,type,status,city_code,address,lat,lng,radius_m,tags,xp)
+                values (?,1,1,'SH',?,31.200000,121.400000,80,'["roam:seed:v1:studio-it-week"]',0)
+                """, StudioPublishingHttpProbe.PAVILION, StudioPublishingHttpProbe.ADDRESS));
         String reviewer = auditors.getFirst(), appealReviewer = auditors.getLast();
         var channel = projectionContext.getBean(StudioChannelService.class);
         var pin = StudioStationCompilerTest.configureTestSigner(channel);
@@ -676,7 +699,22 @@ class StudioLoginHttpIT {
         var reinstated = first.appeal(appealReviewer);
         roomReport.checkStatus("REVOKED");
         assertTrue(card.equals(publishing.checkVisible()));
+        // A separate pair keeps the two archived manuscripts and their live room unchanged.
+        team.awaitLaunchWindow();
+        // The final two suffixes in this test prefix belong to StudioReviewerFixture, not players.
+        String reader = login("13" + "0".repeat(8) + "2").path("token").asText();
+        String peer = login("13" + "0".repeat(8) + "3").path("token").asText();
+        assertEquals(7, new java.util.HashSet<>(List.of(owner, captain, partner, reviewer, appealReviewer,
+                reader, peer)).size());
+        var site = new StudioPublishingHttpProbe(this::request, owner, reader, reviewer);
+        var challenge = new StudioPublishedTeamProbe(this::request, reader, peer, pin);
+        var weekly = site.publishSite(first, publishing);
+        challenge.playWeekly(weekly, appealReviewer);
+        site.closeSite(weekly);
+        challenge.checkWeeklyClosure(weekly);
         publishing.revoke(first);
+        site.checkRevoked("INVALIDATED");
+        challenge.checkWeeklyHistoryAfterExit();
         team.afterRevocation(reinstated);
         roomReport.checkStatus("REVOKED");
         currentReport.checkStatus("DISMISSED");

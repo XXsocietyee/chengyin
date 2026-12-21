@@ -72,7 +72,7 @@ class OfficialEventLifecycleMySqlIT {
         return new DriverManagerDataSource(url, MybatisItDatabase.user(), MybatisItDatabase.password());
     }
 
-    private record Engine(IOfficialEventService events, IOfficialEventV2Service v2,
+    private record Engine(IOfficialEventService events, IOfficialEventV2Service v2, OfficialEventV2Mapper facts,
                           TransactionTemplate tx, JdbcTemplate inside) {}
 
     /** Rebuild all business objects, transaction proxies and MyBatis sessions over the same durable database. */
@@ -107,7 +107,7 @@ class OfficialEventLifecycleMySqlIT {
         setField(service, "signupMapper", signups);
         var lifecycle = transactional(v2, tx);
         setField(service, "officialEventV2Service", lifecycle);
-        return new Engine(transactional(service, tx), lifecycle, new TransactionTemplate(tx), new JdbcTemplate(source));
+        return new Engine(transactional(service, tx), lifecycle, facts, new TransactionTemplate(tx), new JdbcTemplate(source));
     }
 
     private static <T> T transactional(T target, DataSourceTransactionManager tx) {
@@ -180,19 +180,24 @@ class OfficialEventLifecycleMySqlIT {
         assertEquals(50, count("select count(*) from official_event where status=3 and id>50"));
         var before = awards(50);
         assertEquals(50, before.size());
+        var ineligible = ineligibleReceipts(first, 50);
         Engine restarted = start(null);
+        assertEquals(ineligible, ineligibleReceipts(restarted, 50));
         db.update("update official_event set activity_end=least(activity_end,now()),settle_time=now()");
         restarted.events.runStatusFlow();
         assertEquals(100, count("select count(*) from official_event where status=5"));
         assertEquals(before, awards(50));
         var all = awards(100);
         assertEquals(98, all.size());
+        var receipts = ineligibleReceipts(restarted, 100);
+        assertEquals(ineligible, receipts.subList(0, 50));
         restarted.events.runStatusFlow();
         for (long id = 1; id <= 100; id++) {
             assertEquals(0, restarted.events.settle(id), "duplicate issuance for " + id);
             assertNotNull(restarted.events.signup(id, 712L));
         }
         assertEquals(all, awards(100));
+        assertEquals(receipts, ineligibleReceipts(restarted, 100));
         assertEquals(98, count("select count(*) from member_collectible"));
         assertEquals(0, count("select count(*) from member_collectible where ref_id in (99,100)"));
         assertEquals(101, count("""
@@ -200,6 +205,18 @@ class OfficialEventLifecycleMySqlIT {
                   and (member_id=711 or (member_id=710 and event_id=100))
                 """));
         assertEquals(0, count("select count(*) from official_event_participation where member_id=712"));
+    }
+
+    // The existing participant without proof has a durable decision even for the two events with no badge.
+    private List<Long> ineligibleReceipts(Engine engine, int through) {
+        return engine.tx.execute(tx -> IntStream.rangeClosed(1, through).mapToObj(id -> {
+            var receipt = engine.facts.selectRewardIssuance((long) id, WITHOUT_PROOF, "1");
+            assertNotNull(receipt, "event " + id);
+            assertEquals(OfficialEventRewardIssuance.NOT_ELIGIBLE, receipt.getStatus());
+            assertEquals(id + ":" + WITHOUT_PROOF + ":1", receipt.getIssuanceKey());
+            assertNotNull(receipt.getId());
+            return receipt.getId();
+        }).toList());
     }
 
     private List<Map<String, Object>> awards(int through) {
@@ -214,6 +231,74 @@ class OfficialEventLifecycleMySqlIT {
 
     private int count(String sql) {
         return db.queryForObject(sql, Integer.class);
+    }
+
+    @Test void hundredCityRoamEventsKeepOriginalOpenAndCloseReceiptsAcrossRestartAndReplay() throws Exception {
+        schedule(100, true);
+        assertEquals(100, db.update("update official_event set banner_enabled=1"));
+        Engine first = start(null);
+        assertTrue(first.events.activeForRoam("城市样本", null).isEmpty());
+        first.events.runStatusFlow();
+        assertCityEntries(first, 0);
+        var opened = lifecycleReceipts(first, 0);
+        assertTrue(first.events.activeForRoam("另一座城", null).isEmpty());
+
+        // Move fixture deadlines only. Both cutoffs are due together, so there is no pending retry window.
+        assertEquals(50, db.update("""
+                update official_event set activity_end=now()-interval 2 minute,settle_time=now()-interval 1 minute
+                where id<=50 and status=3
+                """));
+        assertCityEntries(first, 50); // cutoff must already hide the entries before the next sweep
+        first.events.runStatusFlow();
+        var halfway = lifecycleReceipts(first, 50);
+
+        Engine restarted = start(null);
+        assertEquals(halfway, lifecycleReceipts(restarted, 50));
+        assertCityEntries(restarted, 50);
+        assertEquals(50, db.update("""
+                update official_event set activity_end=now()-interval 2 minute,settle_time=now()-interval 1 minute
+                where id>50 and status=3
+                """));
+        restarted.events.runStatusFlow();
+        var finished = lifecycleReceipts(restarted, 100);
+        assertEquals(halfway.subList(0, 50), finished.subList(0, 50));
+        for (int i = 0; i < 100; i++) {
+            var history = finished.get(i);
+            assertEquals(opened.get(i).get(0), history.get(history.size() - 1), "event " + (i + 1));
+        }
+        restarted.events.runStatusFlow();
+        assertEquals(finished, lifecycleReceipts(restarted, 100));
+        assertCityEntries(restarted, 100);
+        assertEquals(0, count("select count(*) from official_event_participation"));
+        assertEquals(0, count("select count(*) from official_event_reward_issuance"));
+        assertEquals(0, count("select count(*) from member_collectible"));
+    }
+
+    private void assertCityEntries(Engine engine, int closed) {
+        var expected = IntStream.rangeClosed(closed + 1, 100).boxed().toList();
+        engine.tx.executeWithoutResult(tx -> {
+            for (Long member : new Long[]{null, PARTICIPANT}) {
+                var roam = engine.events.activeForRoam("城市样本", member);
+                assertEquals(expected, roam.stream().map(r -> ((Number) r.get("id")).intValue()).sorted().toList());
+            }
+            // Ended rows remain in public history, but must no longer advertise a playable banner.
+            var history = engine.events.listPublic("城市样本", null);
+            assertEquals(100, history.size());
+            assertEquals(expected, history.stream().filter(r -> ((Number) r.get("bannerEnabled")).intValue() == 1)
+                    .map(r -> ((Number) r.get("id")).intValue()).sorted().toList());
+        });
+    }
+
+    private List<List<Long>> lifecycleReceipts(Engine engine, int ended) {
+        assertEquals(ended, count("select count(*) from official_event where status=5"));
+        assertEquals(100 - ended, count("select count(*) from official_event where status=3"));
+        return engine.tx.execute(tx -> IntStream.rangeClosed(1, 100).mapToObj(id -> {
+            var audit = engine.facts.selectAuditLogs((long) id); // newest first, in a fresh read transaction
+            var actions = id <= ended ? List.of("LIFECYCLE_5", "SETTLEMENT", "LIFECYCLE_4", "LIFECYCLE_3")
+                    : List.of("LIFECYCLE_3");
+            assertEquals(actions, audit.stream().map(r -> r.get("operatorAction")).toList(), "event " + id);
+            return audit.stream().map(r -> ((Number) r.get("id")).longValue()).toList();
+        }).toList());
     }
 
     @Test void shutdownAfterScanAndNaturalEndBothRemoveTheRoamEntry() throws Exception {

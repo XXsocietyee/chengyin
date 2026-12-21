@@ -38,6 +38,7 @@ final class StudioPublishedTeamProbe {
     private JsonNode card, scenes, captainEnd, partnerEnd;
     private StudioPublishedTeamProbe origin;
     private JsonNode personalRead, peerRead;
+    private JsonNode firstClaim, resolvedClaim;
     private final Set<Integer> checkedPerspectives = new HashSet<>();
     private UUID room, edition;
     private List<String> capabilities;
@@ -186,6 +187,13 @@ final class StudioPublishedTeamProbe {
         String task = "game.studio" + adapter(scene).replace(".", "").toLowerCase(Locale.ROOT) + "@1";
         assertEquals(task, station.path("task").asText());
         assertTrue(scene.path("prompt").equals(station.path("before")));
+        if ("field.site".equals(adapter(scene))) {
+            assertEquals(raw.required("clue"), theme.required("siteClue"));
+            assertEquals(raw.hasNonNull("visit"), theme.hasNonNull("visit"));
+            if (raw.hasNonNull("visit")) assertEquals(raw.required("visit"), theme.required("visit"));
+            String secretLine = scene.required("clueB").asText().lines().toList().getLast();
+            assertFalse(raw.toString().contains(secretLine) || theme.toString().contains(secretLine));
+        }
         if ("kit".equals(scene.path("game").asText())) {
             assertTrue(raw.hasNonNull("kit") && raw.path("kit").equals(theme.path("kit")));
         } else {
@@ -311,15 +319,19 @@ final class StudioPublishedTeamProbe {
         assertTrue(partnerEnd.equals(end(partner, false)));
     }
 
+    void awaitLaunchWindow() throws InterruptedException {
+        // At most six launches per minute per captain. Keep both original start/replay checks.
+        long remaining = TimeUnit.SECONDS.toNanos(61) - (System.nanoTime() - startReplayAt);
+        if (remaining > 0) TimeUnit.NANOSECONDS.sleep(remaining);
+    }
+
     /** Invoke after the operator has revoked the public authorization, without delisting the invitation. */
     void afterRevocation(JsonNode reinstated) throws Exception {
         assertNotNull(captainEnd);
         assertNotNull(origin);
         assertTrue(origin.card.path("workId").equals(reinstated.path("workId")));
         assertEquals(origin.card.path("revision").asInt() + 1, reinstated.path("revision").asInt());
-        // At most six launches per minute per captain. Keep both original start/replay checks.
-        long remaining = TimeUnit.SECONDS.toNanos(61) - (System.nanoTime() - startReplayAt);
-        if (remaining > 0) TimeUnit.NANOSECONDS.sleep(remaining);
+        awaitLaunchWindow();
         post(LAUNCH, captain, origin.launch(UUID.randomUUID()), 404);
         post(LAUNCH, captain, origin.launch(reinstated, UUID.randomUUID()), 403);
         post(LAUNCH, captain, launch(UUID.randomUUID()), 403);
@@ -330,6 +342,184 @@ final class StudioPublishedTeamProbe {
             assertTrue(post("crew/leave", token, Map.of("teamId", team), 200).path("left").asBoolean());
             get("channel/state?teamId=" + team, token, 404);
             get("crew/status?teamId=" + team, token, 404);
+        }
+    }
+
+    // A virtual order claim based on the signed run. No simulated location, arrival or player history.
+    void playWeekly(StudioPublishingHttpProbe.Weekly weekly, String reviewer) throws Exception {
+        card = weekly.card();
+        scenes = JSON.readTree(StudioPublishingHttpProbe.WEEKLY).at("/story/scenes");
+        capabilities = capabilities();
+        var created = post("crew/create", captain, Map.of("requestId", UUID.randomUUID()), 200);
+        team = created.required("teamId").asLong();
+        assertTrue(team > 0 && created.required("leader").asBoolean());
+        var joined = post("crew/join", partner, Map.of("code", created.required("code").asText()), 200);
+        assertEquals(team, joined.required("teamId").asLong());
+        assertEquals(2, joined.required("count").asInt());
+        assertEquals(created.required("conversationId"), joined.required("conversationId"));
+        var opened = post(LAUNCH, captain, launch(start), 200);
+        room = UUID.fromString(opened.required("roomId").asText());
+        edition = UUID.fromString(opened.required("releaseId").asText());
+        verify(opened, true);
+        var peer = get("channel/state?teamId=" + team, partner, 200);
+        verify(peer, false);
+        assertEquals(opened.required("stationPack"), peer.required("stationPack"));
+        assertEquals("site", opened.required("field").asText());
+        var visit = opened.required("visit");
+        assertEquals(StudioPublishingHttpProbe.PAVILION, visit.required("landmark").asText());
+        assertEquals(StudioPublishingHttpProbe.ADDRESS, visit.required("address").asText());
+        assertEquals(weekly.binding().required("bindingRevision"), visit.required("revision"));
+        assertEquals(weekly.binding().required("observation"), visit.required("observation"));
+        assertEquals(weekly.binding().required("accessibleAlternative"), visit.required("alternative"));
+        long deadline = visit.required("openUntil").asLong();
+        assertTrue(deadline > System.currentTimeMillis() && deadline <= weekly.binding().required("validUntil").asLong());
+        assertFalse(visit.hasNonNull("verifiedUntil"));
+        assertFalse(visit.has("bindingId") || visit.has("placeId") || visit.has("reviewerId") || visit.has("basis"));
+        String clue = opened.required("clue").asText();
+        assertTrue(clue.startsWith(StudioPublishingHttpProbe.PAVILION + "\n"));
+        assertFalse(clue.contains("答案") || clue.contains("七"));
+        long lamps = clue.chars().filter(c -> c == '●').count();
+        assertEquals(7L, lamps);
+        post("season/status", captain, Map.of("teamId", team, "roomId", room,
+                "revision", opened.required("revision").asInt()), 409);
+        var next = answerWeekly(captain, opened, String.valueOf("零一二三四五六七八九".charAt((int) lamps)));
+        verify(next, true);
+        var board = get("channel/state?teamId=" + team, partner, 200);
+        verify(board, false);
+        assertEquals(next.required("stationPack"), board.required("stationPack"));
+        assertTrue(board.required("prompt").asText().contains("东廊三盏，西廊四盏"));
+        assertTrue(board.required("options").toString().contains("西廊"));
+        var last = answerWeekly(partner, board, "西廊");
+        partnerEnd = last;
+        verify(last, false);
+        assertTrue(last.required("finished").asBoolean());
+        assertEquals(2, last.at("/recap/stages").asInt());
+        var context = Map.of("teamId", team, "roomId", room, "revision", last.required("revision").asInt());
+        for (var player : List.of(captain, partner)) {
+            var finished = get("channel/state?teamId=" + team, player, 200);
+            verify(finished, player.equals(captain));
+            assertEquals(last.required("stationPack"), finished.required("stationPack"));
+            assertTrue(finished.hasNonNull("lastAnswerRequestId"));
+            assertTrue(post("season/history", player, Map.of(), 200).required("items").isEmpty());
+        }
+        var status = post("season/status", captain, context, 200);
+        assertEquals(status, post("season/status", partner, context, 200));
+        assertEquals(1, status.required("sites").size());
+        var site = status.at("/sites/0");
+        assertEquals(1, site.required("scene").asInt());
+        assertEquals(weekly.binding().required("sceneId"), site.required("sceneId"));
+        assertEquals(visit.required("revision"), site.required("bindingRevision"));
+        assertEquals(visit.required("landmark"), site.required("label"));
+        assertFalse(site.hasNonNull("receipt"));
+        firstClaim = claim(captain, context, status, true);
+        assertFalse(post("season/status", partner, context, 200).at("/sites/0").hasNonNull("receipt"));
+        var secondClaim = claim(partner, context, status, false);
+        assertNotEquals(firstClaim.required("claimId"), secondClaim.required("claimId"));
+        post("season/receipt", captain, Map.of("requestId", secondClaim.required("requestId")), 404);
+        post("season/history", partner, Map.of("before", firstClaim.required("claimId")), 404);
+        resolveOrder(secondClaim, reviewer);
+        assertEquals(firstClaim, post("season/status", captain, context, 200).at("/sites/0/receipt"));
+        assertEquals(resolvedClaim, post("season/status", partner, context, 200).at("/sites/0/receipt"));
+    }
+
+    private JsonNode answerWeekly(String player, JsonNode view, String input) throws IOException {
+        var requestId = UUID.randomUUID();
+        var result = post("channel/answer", player, Map.of("teamId", team, "roomId", room, "requestId", requestId,
+                "revision", view.required("revision").asInt(), "answer", input), 200);
+        assertEquals(requestId.toString(), result.required("lastAnswerRequestId").asText());
+        return result;
+    }
+
+    private JsonNode claim(String player, Map<String, ?> context, JsonNode status, boolean winner) throws IOException {
+        var body = new HashMap<String, Object>(context);
+        var request = UUID.randomUUID();
+        body.put("requestId", request);
+        body.put("sceneId", status.at("/sites/0/sceneId").asText());
+        body.put("seasonStart", status.required("seasonStart").asLong());
+        int binding = status.at("/sites/0/bindingRevision").asInt();
+        body.put("bindingRevision", binding - 1);
+        post("season/claim", player, body, 409);
+        body.put("bindingRevision", binding);
+        var result = post("season/claim", player, body, 200);
+        assertEquals(request.toString(), result.required("requestId").asText());
+        assertEquals(room.toString(), result.required("roomId").asText());
+        assertEquals(status.at("/sites/0/sceneId"), result.required("sceneId"));
+        assertEquals(status.required("seasonStart"), result.required("seasonStart"));
+        assertEquals(status.required("expiresAt"), result.required("expiresAt"));
+        assertEquals(winner, result.required("won").booleanValue());
+        assertFalse(result.has("memberId") || result.has("placeId") || result.has("owner") || result.has("winner"));
+        assertEquals(result, post("season/claim", player, body, 200));
+        body.put("requestId", UUID.randomUUID());
+        post("season/claim", player, body, 409);
+        assertPrivateReceipt(player, result);
+        return result;
+    }
+
+    private void resolveOrder(JsonNode second, String reviewer) throws IOException {
+        String claimId = second.required("claimId").asText();
+        var appeal = Map.of("claimId", claimId, "reason", "ORDER", "requestId", UUID.randomUUID());
+        post("season/appeal", captain, appeal, 404);
+        var pending = post("season/appeal", partner, appeal, 200);
+        assertEquals("PENDING", pending.required("appealStatus").asText());
+        assertEquals(pending, post("season/appeal", partner, appeal, 200));
+        assertPrivateReceipt(partner, pending);
+        String admin = "/business/studio/season-review/";
+        var queue = http.request(HttpMethod.GET, admin + "queue", reviewer, null, null, 200).path("data");
+        assertEquals(1, queue.required("items").size());
+        var ticket = queue.at("/items/0");
+        assertEquals(claimId, ticket.required("claimId").asText());
+        assertEquals("ORDER", ticket.required("reason").asText());
+        assertFalse(ticket.required("won").booleanValue());
+        assertTrue(ticket.required("firstAt").asLong() <= ticket.required("claimedAt").asLong());
+        assertEquals(second.required("claimedAt"), ticket.required("claimedAt"));
+        for (var field : List.of("memberId", "placeId", "winner", "owner", "roomId", "label", "address"))
+            assertFalse(ticket.has(field));
+        var decision = JSON.writeValueAsBytes(Map.of("claimId", claimId, "status", "DISMISSED",
+                "requestId", UUID.randomUUID()));
+        for (int i = 0; i < 2; i++) {
+            var outcome = http.request(HttpMethod.POST, admin + "decide", reviewer, MediaType.APPLICATION_JSON,
+                    decision, 200).path("data");
+            assertEquals(claimId, outcome.required("claimId").asText());
+            assertEquals("DISMISSED", outcome.required("status").asText());
+        }
+        assertTrue(http.request(HttpMethod.GET, admin + "queue", reviewer, null, null, 200)
+                .at("/data/items").isEmpty());
+        resolvedClaim = post("season/appeal", partner, appeal, 200);
+        assertEquals("DISMISSED", resolvedClaim.required("appealStatus").asText());
+        assertEquals("ORDER", resolvedClaim.required("reason").asText());
+        assertEquals(second.required("claimedAt"), resolvedClaim.required("claimedAt"));
+        assertFalse(resolvedClaim.required("won").booleanValue());
+        assertPrivateReceipt(partner, resolvedClaim);
+    }
+
+    private void assertPrivateReceipt(String token, JsonNode receipt) throws IOException {
+        var lookup = Map.of("requestId", receipt.required("requestId").asText());
+        assertEquals(receipt, post("season/receipt", token, lookup, 200));
+        var history = post("season/history", token, Map.of(), 200);
+        assertEquals(1, history.required("items").size());
+        assertEquals(receipt, history.at("/items/0"));
+        assertFalse(history.required("hasMore").asBoolean(true));
+    }
+
+    void checkWeeklyClosure(StudioPublishingHttpProbe.Weekly weekly) throws IOException {
+        var context = Map.of("teamId", team, "roomId", room, "revision", partnerEnd.required("revision").asInt());
+        var sites = post("season/status", partner, context, 200).required("sites");
+        assertTrue(sites.isArray() && sites.isEmpty());
+        var old = new HashMap<String, Object>(context);
+        old.put("bindingRevision", weekly.binding().required("bindingRevision").asInt());
+        old.put("sceneId", firstClaim.required("sceneId").asText());
+        old.put("seasonStart", firstClaim.required("seasonStart").asLong());
+        old.put("requestId", UUID.randomUUID());
+        post("season/claim", captain, old, 409);
+        old.put("requestId", firstClaim.required("requestId").asText());
+        assertEquals(firstClaim, post("season/claim", captain, old, 200));
+    }
+
+    void checkWeeklyHistoryAfterExit() throws IOException {
+        for (var player : List.of(partner, captain)) {
+            assertTrue(post("crew/leave", player, Map.of("teamId", team), 200).required("left").asBoolean());
+            get("channel/state?teamId=" + team, player, 404);
+            assertPrivateReceipt(player, player.equals(captain) ? firstClaim : resolvedClaim);
         }
     }
 

@@ -29,7 +29,8 @@
     <!-- The authenticated room supplies the immutable document digest. No script on the polling path. -->
     <select id="visit" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Visit">
         select b.place_id as placeId, b.place_stamp as placeStamp, b.opens_at as opensAt, b.closes_at as closesAt,
-               b.closed_dates as closedDates, b.revision, b.observation, b.accessible_alternative as accessibleAlternative
+               b.closed_dates as closedDates, b.revision, b.observation, b.accessible_alternative as accessibleAlternative,
+               b.binding_id as bindingId, b.valid_until as validUntil
         <include refid="approvedJoin"/>
         where b.submission_id = #{submission} and b.scene_id = #{scene} and b.digest = #{digest}
           and b.mode = 'reviewed' and b.reviewer_id is not null and b.basis is not null
@@ -52,7 +53,8 @@
         from studio_site_binding where submission_id = #{submission} and scene_id = #{scene}
     </select>
     <select id="queue" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Entry">
-        select b.id, b.binding_id as bindingId, b.revision, b.mode, b.valid_until as validUntil
+        select b.id, b.binding_id as bindingId, b.revision, b.mode, b.valid_until as validUntil,
+               b.place_id as placeId, b.place_stamp as placeStamp
         <include refid="approvedJoin"/>
         where b.mode in ('candidate','reviewed')
         <if test="before != null">and b.id &lt; #{before}</if>
@@ -96,4 +98,44 @@
           and exists (select 1 from studio_submission where submission_id = #{b.submissionId}
                       and status = 'APPROVED' and digest = #{b.digest})
     </update>
+    <select id="images" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Image"
+            useCache="false" flushCache="true">
+        select id, version, object_key as objectKey, license_note as licenseNote, attribution,
+               cast(unix_timestamp(source_created_at) as signed) * 1000 as observedAt,
+               cast(unix_timestamp(update_time) as signed) * 1000 as updatedAt
+        from app_media_asset
+        where member_id = #{owner} and owner_type = 'APP' and storage_type = 'OSS' and public_url is null
+          and media_type = 'IMAGE' and review_state = 'APPROVED' and safety_rejected = 0 and version &gt;= 0
+          and source_type = 'original' and ai_model is null and source_created_at is not null
+          and source_created_at &lt;= create_time
+          and license_note is not null and trim(license_note) &lt;&gt; ''
+          <if test="before != null">and id &lt; #{before}</if>
+          <if test="id != null">and id = #{id}</if>
+        order by id desc limit 21
+        <if test="lock">for update</if>
+    </select>
+    <select id="evidence" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Evidence"
+            useCache="false">
+        select owner_id as owner, place_id as placeId, place_stamp as placeStamp, declaration, mode,
+               reviewer_id as reviewer, checked_at as checkedAt, valid_until as validUntil, basis
+        from studio_site_survey where binding_id = #{binding} and revision = #{revision}
+    </select>
+    <insert id="archive">
+        insert into studio_site_survey(binding_id, revision, owner_id, place_id, place_stamp, declaration, mode,
+            reviewer_id, checked_at, valid_until, basis, recorded_at)
+        select b.binding_id, b.revision, s.owner_id, b.place_id, b.place_stamp, #{e.declaration}, b.mode,
+               b.reviewer_id, b.checked_at, b.valid_until, b.basis, #{now}
+        <include refid="approvedJoin"/>
+        where b.binding_id = #{binding} and b.revision = #{revision} and s.owner_id = #{e.owner}
+          and b.place_id = #{e.placeId} and b.place_stamp = #{e.placeStamp}
+    </insert>
+    <insert id="previewed">
+        insert into studio_site_photo_view(binding_id,revision,reviewer_id,receipt,preview_id,viewed_at)
+        values(#{binding},#{revision},#{reviewer},#{receipt},#{preview},#{now})
+        on duplicate key update receipt=#{receipt},preview_id=#{preview},viewed_at=#{now}
+    </insert>
+    <select id="viewedAt" resultType="long" useCache="false">
+        select viewed_at from studio_site_photo_view where binding_id=#{binding} and revision=#{revision}
+          and reviewer_id=#{reviewer} and receipt=#{receipt} and preview_id=#{preview} for update
+    </select>
 </mapper>

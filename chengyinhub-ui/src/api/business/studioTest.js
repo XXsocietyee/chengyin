@@ -7,7 +7,7 @@ const paths = {
   'release-review': ['queue', 'decide'],
   'season-review': ['queue', 'decide'],
   'signal-review': ['queue', 'decide'],
-  'site-binding': ['queue', 'detail', 'review'],
+  'site-binding': ['queue', 'detail', 'photo', 'review'],
   'crew-phrases': ['queue', 'decide'],
   trial: ['status', 'register', 'review', 'seal']
 }

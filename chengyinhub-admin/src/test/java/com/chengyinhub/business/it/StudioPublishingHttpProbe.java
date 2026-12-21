@@ -20,12 +20,26 @@ import org.springframework.http.MediaType;
 import static org.junit.jupiter.api.Assertions.*;
 
 /** Isolated studio-test only. All state, including each independent review, passes through HTTP.
- * Only the two specified fixtures can enter this flow. It does not assess human review quality. */
+ * Only the two byte-checked archive files and the fixed weekly fixture below can enter this flow. */
 final class StudioPublishingHttpProbe {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String API = "/api/studio/";
     private static final String REVIEW = "/business/studio/";
     private static final MediaType DOCUMENT = MediaType.parseMediaType("application/vnd.chein.studio+json");
+    static final String PAVILION = "TEST 纸桥亭";
+    static final String ADDRESS = "隔离演练目录甲区，仅供屏幕演练，请勿前往";
+    static final String WEEKLY = """
+            {"format":"chein.studio/1","story":{"title":"纸桥亭的缺页 · TEST 室内演练","style":"paper","scenes":[
+              {"id":"26da0eda-8311-4d3e-ad7d-632c520001a1","game":"field","items":"site","route":"both",
+               "prompt":"在家查阅亭廊图纸，帮馆员补上两侧合计的灯数。用一个汉字填写。无需到场。",
+               "clueA":"TEST 纸桥亭","clueB":"图纸上每个圆点是一盏灯。东廊 ●●●，西廊 ●●●●。\\n答案：七",
+               "hint":"把两边的圆点加起来。","payoff":"馆员找到了灯数相符的两份图纸。"},
+              {"id":"651c3b45-2fd8-420d-a96a-0f9710192312","game":"quiz","items":"西廊\\n东廊","route":"both",
+               "prompt":"馆员只保留较亮一侧的修缮图。两侧灯泡相同，东廊三盏，西廊四盏，选灯更多的一侧。",
+               "clueA":"","clueB":"","hint":"对照两侧的数量。","payoff":"西廊图纸归档，末页终于补齐。"}
+            ]}}
+            """;
+    record Weekly(JsonNode card, JsonNode binding) {}
     private final StudioStoryPlayProbe.Http http;
     private final String owner, other, reviewer;
     private UUID submission, vaultId, project;
@@ -168,6 +182,22 @@ final class StudioPublishingHttpProbe {
             assertTrue(prior.project.toString().equals(vault.at("/projects/0/projectId").asText()));
             assertEquals(1, vault.at("/projects/0/currentVersion").asInt());
         }
+        saveAndReview(document, digest, text);
+
+        var landmarks = get(API + "sites/landmarks" + query(), owner);
+        assertEquals(2, landmarks.path("sites").size());
+        for (var site : landmarks.path("sites")) {
+            var search = JSON.writeValueAsBytes(Map.of("submissionId", submission, "projectId", project,
+                    "version", 1, "sceneId", site.path("sceneId").asText(), "city", "SH", "query", "钟楼"));
+            http.request(HttpMethod.POST, API + "sites/search", null, MediaType.APPLICATION_JSON, search, 401);
+            http.request(HttpMethod.POST, API + "sites/search", other, MediaType.APPLICATION_JSON, search, 404);
+            // The approved story is still archive-only. It cannot direct a team outdoors.
+            http.request(HttpMethod.POST, API + "sites/search", owner, MediaType.APPLICATION_JSON, search, 422);
+        }
+        new StudioTrialHttpProbe(http, owner, other, reviewer).exercise(submission, digest, text);
+    }
+
+    private void saveAndReview(byte[] document, String digest, String text) throws IOException {
         String source = "?vaultId=" + vaultId + "&projectId=" + project;
         var saved = http.request(HttpMethod.POST, API + "vault/save" + source + "&expectedRevision=0&requestId="
                 + UUID.randomUUID(), owner, DOCUMENT, document, 200).path("data");
@@ -200,18 +230,109 @@ final class StudioPublishingHttpProbe {
         assertTrue(digest.equals(approved.path("digest").asText()));
         assertFalse(approved.has("reviewerId") || approved.has("document"));
         checkDocument(get(API + "submissions/copy" + query(), owner), digest, text);
+    }
 
-        var landmarks = get(API + "sites/landmarks" + query(), owner);
-        assertEquals(2, landmarks.path("sites").size());
-        for (var site : landmarks.path("sites")) {
-            var search = JSON.writeValueAsBytes(Map.of("submissionId", submission, "projectId", project,
-                    "version", 1, "sceneId", site.path("sceneId").asText(), "city", "SH", "query", "钟楼"));
-            http.request(HttpMethod.POST, API + "sites/search", null, MediaType.APPLICATION_JSON, search, 401);
-            http.request(HttpMethod.POST, API + "sites/search", other, MediaType.APPLICATION_JSON, search, 404);
-            // The approved story is still archive-only. It cannot direct a team outdoors.
-            http.request(HttpMethod.POST, API + "sites/search", owner, MediaType.APPLICATION_JSON, search, 422);
-        }
-        new StudioTrialHttpProbe(http, owner, other, reviewer).exercise(submission, digest, text);
+    Weekly publishSite(StudioPublishingHttpProbe first, StudioPublishingHttpProbe second) throws Exception {
+        assertNull(submission);
+        assertTrue(owner.equals(first.owner) && owner.equals(second.owner));
+        var vault = http.request(HttpMethod.POST, API + "vault/open", owner, null, null, 200).path("data");
+        vaultId = UUID.fromString(vault.required("vaultId").asText());
+        assertEquals(first.vaultId, vaultId);
+        assertEquals(second.vaultId, vaultId);
+        assertEquals(2, vault.required("projects").size());
+        grantId = second.grantId;
+        assertEquals(grantId, get(API + "publisher/status", owner).required("grantId").asLong());
+        project = UUID.randomUUID();
+        var document = WEEKLY.getBytes(StandardCharsets.UTF_8);
+        String digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(document));
+        saveAndReview(document, digest, WEEKLY);
+        var binding = bindSite(digest);
+        listForInvitations(digest);
+        long review = authorizeVersion(digest, WEEKLY);
+        var listed = post(API + "directory/change", owner, Map.of("submissionId", submission, "digest", digest,
+                "expectedRevision", 0, "reviewId", review, "region", "CN", "rollout", 100,
+                "reason", "隔离测试虚拟周挑战，仅限屏幕内图纸演练", "requestId", UUID.randomUUID()));
+        pointer = get(API + "directory/status" + query(), owner);
+        assertEquals(listed, pointer);
+        assertEquals(2, pointer.at("/rehearsal/scenes").asInt());
+        assertEquals(1, pointer.at("/rehearsal/paths").asInt());
+        var card = checkVisible();
+        assertEquals(2, card.path("scenes").asInt());
+        assertEquals(JSON.readTree(document).at("/story/title"), card.required("title"));
+        return new Weekly(card, binding);
+    }
+
+    private JsonNode bindSite(String digest) throws IOException {
+        var sites = get(API + "sites/landmarks" + query(), owner);
+        assertEquals(digest, sites.required("digest").asText());
+        assertEquals(1, sites.required("sites").size());
+        String scene = sites.at("/sites/0/sceneId").asText();
+        assertEquals(JSON.readTree(WEEKLY).at("/story/scenes/0/id").asText(), scene);
+        String status = API + "sites/status" + query() + "&projectId=" + project + "&version=1&sceneId=" + scene;
+        var original = get(status, owner);
+        assertEquals("archiveOnly", original.required("mode").asText());
+        assertFalse(original.required("canVisit").asBoolean(true));
+        missing(status, other);
+        var source = Map.of("submissionId", submission, "projectId", project, "version", 1, "sceneId", scene);
+        var search = new java.util.HashMap<String, Object>(source);
+        search.put("city", "SH");
+        search.put("query", PAVILION);
+        var catalog = post(API + "sites/search", owner, search);
+        assertEquals(1, catalog.required("items").size());
+        var place = catalog.at("/items/0");
+        assertEquals(PAVILION, place.required("name").asText());
+        assertEquals(ADDRESS, place.required("address").asText());
+        assertEquals(3, place.size());
+        var bind = new java.util.HashMap<String, Object>(source);
+        var local = java.time.LocalTime.now(java.time.ZoneId.of("Asia/Shanghai")).withSecond(0).withNano(0);
+        bind.putAll(Map.of("expectedRevision", original.required("bindingRevision").asInt(), "mode", "candidate",
+                "requestId", UUID.randomUUID(), "placeId", place.required("placeId").asLong(),
+                "observation", "仅在图纸中数出东西两廊的灯。", "accessibleAlternative", "可听读东侧三盏，西侧四盏。",
+                "opensAt", local.minusHours(1).toString(), "closesAt", local.plusHours(1).toString()));
+        http.request(HttpMethod.POST, API + "sites/bind", other, MediaType.APPLICATION_JSON,
+                JSON.writeValueAsBytes(bind), 404);
+        var candidate = post(API + "sites/bind", owner, bind);
+        assertEquals("candidate", candidate.required("mode").asText());
+        assertEquals(candidate, get(status, owner));
+        assertEquals(candidate, post(API + "sites/bind", owner, bind));
+        assertFalse(candidate.required("canVisit").asBoolean(true));
+        var id = UUID.fromString(candidate.required("bindingId").asText());
+        String admin = REVIEW + "site-binding/";
+        assertEquals("candidate", ticket(admin, "bindingId", id.toString()).required("mode").asText());
+        var copy = get(admin + "detail?bindingId=" + id, reviewer);
+        assertEquals(candidate, copy.required("binding"));
+        assertTrue(copy.required("matchesCatalog").asBoolean());
+        assertEquals(PAVILION, copy.required("landmark").asText());
+        assertEquals(PAVILION, copy.required("catalogName").asText());
+        assertEquals(ADDRESS, copy.required("catalogAddress").asText());
+        var review = Map.of("bindingId", id, "requestId", UUID.randomUUID(), "mode", "reviewed",
+                "expectedRevision", candidate.required("bindingRevision").asInt(),
+                "validUntil", System.currentTimeMillis() + 3600000L,
+                "basis", "仅核对隔离库合成目录与本次图纸演练稿，不构成实地或照片核验");
+        var verified = post(admin + "review", reviewer, review);
+        assertEquals(verified, get(status, owner));
+        assertEquals(verified, post(admin + "review", reviewer, review));
+        assertEquals("reviewed", verified.required("mode").asText());
+        assertEquals(2, verified.required("bindingRevision").asInt());
+        assertTrue(verified.required("canVisit").asBoolean());
+        assertEquals("NONE", verified.required("surveyState").asText());
+        return verified;
+    }
+
+    void closeSite(Weekly weekly) throws IOException {
+        var binding = weekly.binding();
+        assertEquals(submission.toString(), binding.required("submissionId").asText());
+        String scene = binding.required("sceneId").asText();
+        var today = LocalDate.now(java.time.ZoneId.of("Asia/Shanghai"));
+        var closure = Map.of("submissionId", submission, "projectId", project, "version", 1, "sceneId", scene,
+                "expectedRevision", binding.required("bindingRevision").asInt(), "mode", "closures",
+                "closedDates", List.of(today.toString(), today.plusDays(1).toString()), "requestId", UUID.randomUUID());
+        var closed = post(API + "sites/bind", owner, closure);
+        assertEquals(closed, get(API + "sites/status" + query() + "&projectId=" + project
+                + "&version=1&sceneId=" + scene, owner));
+        assertEquals(3, closed.required("bindingRevision").asInt());
+        assertFalse(closed.required("canVisit").asBoolean(true));
+        assertEquals(weekly.card(), checkVisible());
     }
 
     private void listForInvitations(String digest) throws IOException {

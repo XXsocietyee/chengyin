@@ -105,7 +105,9 @@ public final class StudioStationCompiler {
         }
     }
 
-    Pack issue(JsonNode room) {
+    Pack issue(JsonNode room) { return issue(room, null); }
+
+    Pack issue(JsonNode room, StudioSiteBindingService.PublicVisit visit) {
         long approvedId = room.path("approvedId").asLong();
         int index = room.path("index").asInt(-1), revision = room.path("revision").asInt(-1);
         JsonNode story = room.path("story"), scenes = story.path("scenes"), scene = scenes.path(index);
@@ -132,6 +134,12 @@ public final class StudioStationCompiler {
         var theme = JSON.createObjectNode().put("topicId", publication == null ? approvedId : publication.topicId()).put("style", style)
                 .put("contentVersion", "s" + (revision + 1));
         if (publication != null) theme.set("publication", JSON.valueToTree(publication));
+        if ("fieldsite".equals(type)) {
+            theme.put("siteClue", StudioChannelService.siteClue(scene, visit == null ? "仅查档" : visit.landmark()));
+            if (visit != null) theme.set("visit", JSON.valueToTree(visit));
+        } else if (visit != null) {
+            throw changed();
+        }
         String lastRoute = StudioChannelService.lastRoute(room);
         if (lastRoute != null) theme.put("lastRoute", lastRoute);
         var recap = StudioChannelService.recap(room);

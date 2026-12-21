@@ -53,6 +53,10 @@ public class StudioStationCompilerTest {
         }
         var theme = json.readTree(bytes);
         assertEquals(view.hint(), theme.path("hint").asText(""));
+        if (view.visit() != null) assertEquals(json.valueToTree(view.visit()), theme.path("visit"));
+        else assertFalse(theme.has("visit"));
+        if ("site".equals(view.field())) assertEquals(view.clue(), theme.path("siteClue").textValue());
+        else assertFalse(theme.has("siteClue"));
         assertEquals(view.lastRoute(), theme.path("lastRoute").textValue());
         if (view.finished()) {
             assertNotNull(view.recap());
@@ -207,6 +211,28 @@ public class StudioStationCompilerTest {
         }
         fork.put("items", "留" + (char) 0x202e + "守\n靠岸");
         assertEquals("靠岸", StudioChannelService.recap(room).decisions().getFirst().text());
+    }
+
+    @Test void signedSiteIncludesPublicEvidenceButNeverTheCandidateOrAnswer() throws Exception {
+        var compiler = new StudioStationCompiler(KeyPairGenerator.getInstance("Ed25519").generateKeyPair().getPrivate());
+        var json = new ObjectMapper();
+        var room = json.createObjectNode().put("roomId", UUID.randomUUID().toString())
+                .put("release", UUID.randomUUID().toString()).put("approvedId", 7).put("index", 0).put("revision", 1);
+        var scene = room.putObject("story").put("style", "paper").putArray("scenes").addObject()
+                .put("game", "field").put("items", "site").put("prompt", "观察牌子")
+                .put("clueA", "未核验地点").put("clueB", "查档线索\n答案：回声");
+        var visit = new StudioSiteBindingService.PublicVisit("测试钟楼", "广场", 2, "看牌", "读档",
+                "远离车道", "在室内读档", 1900000000000L);
+        var theme = json.readTree(compiler.issue(room, visit).theme());
+        assertEquals("测试钟楼\n查档线索", theme.path("siteClue").asText());
+        assertEquals(json.valueToTree(visit), theme.path("visit"));
+        assertFalse(theme.toString().contains("未核验地点"));
+        assertFalse(theme.toString().contains("回声"));
+        var archive = json.readTree(compiler.issue(room).theme());
+        assertEquals("仅查档\n查档线索", archive.path("siteClue").asText());
+        assertFalse(archive.has("visit"));
+        scene.put("items", "tape");
+        assertThrows(ServiceException.class, () -> compiler.issue(room, visit));
     }
 
     @Test void signsOnlyTheCurrentVisibleSceneAndThePreviousConsequence() throws Exception {

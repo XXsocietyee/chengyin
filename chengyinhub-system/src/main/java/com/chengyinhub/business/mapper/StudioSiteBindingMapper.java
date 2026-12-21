@@ -9,9 +9,25 @@ public interface StudioSiteBindingMapper {
                    String mode, Long placeId, String placeStamp, String observation, String accessibleAlternative,
                    String opensAt, String closesAt, Long validUntil, String feedback, String requestId, String requestHash,
                    String closedDates) {}
-    record Entry(long id, String bindingId, int revision, String mode, Long validUntil) {}
+    record Entry(long id, String bindingId, int revision, String mode, Long validUntil,
+                 Long placeId, String placeStamp) {}
     record Visit(Long placeId, String placeStamp, String opensAt, String closesAt, String closedDates,
-                 int revision, String observation, String accessibleAlternative) {}
+                 int revision, String observation, String accessibleAlternative, String bindingId, long validUntil) {}
+    record Evidence(long owner, long placeId, String placeStamp, String declaration, String mode,
+                    Long reviewer, Long checkedAt, Long validUntil, String basis) {}
+    record Image(long id, int version, String objectKey, String licenseNote, String attribution,
+                 long observedAt, long updatedAt) {}
+
+    List<Image> images(@Param("owner") long owner, @Param("before") Long before, @Param("id") Long id,
+                       @Param("lock") boolean lock);
+    Evidence evidence(@Param("binding") String binding, @Param("revision") int revision);
+    int archive(@Param("binding") String binding, @Param("revision") int revision, @Param("e") Evidence evidence,
+                @Param("now") long now);
+    int previewed(@Param("binding") String binding, @Param("revision") int revision, @Param("reviewer") long reviewer,
+                  @Param("receipt") String receipt, @Param("preview") String preview, @Param("now") long now);
+    Long viewedAt(@Param("binding") String binding, @Param("revision") int revision, @Param("reviewer") long reviewer,
+                  @Param("receipt") String receipt, @Param("preview") String preview);
+
 
     List<com.chengyinhub.business.domain.vo.CatalogPlaceVO> search(
             @Param("city") String city,
