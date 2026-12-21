@@ -222,7 +222,7 @@ test('1221 P0 开玩法诊断:只在 Skyline 非正式版打,一条固定标签,
     global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }), getWindowInfo: () => ({ windowHeight: 800 }) };
     global.setTimeout = (fn) => fn();
     const page = { data: { sky, chapterFull: true, chapterParas: [{ kind: 'kit', nodeId: 7 }], playKit: { card: true, show: false } },
-      createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: (cb) => cb([rect]) }) }) }) };
+      createSelectorQuery: () => { const q = { select: () => ({ boundingClientRect: () => q }), exec: (cb) => cb([rect, null, null]) }; return q; } };
     kitOpenDiag(page, kit, 7, 'main');
   };
   try {
@@ -233,17 +233,18 @@ test('1221 P0 开玩法诊断:只在 Skyline 非正式版打,一条固定标签,
     run('trial', true, { type: 'estimate', present: 'inline', title: '秘密题面', answer: 42 }, null);
     // Skyline 列表里不在屏:回调永远不来 → 仍有 pending 那一条
     const before = logs.length; global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: 'trial' } }), getWindowInfo: () => ({ windowHeight: 800 }) };
-    kitOpenDiag({ data: { sky: true }, createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: () => {} }) }) }) }, null, 8, 'r5');
+    kitOpenDiag({ data: { sky: true }, createSelectorQuery: () => { const q = { select: () => ({ boundingClientRect: () => q }), exec: () => {} }; return q; } }, null, 8, 'r5');
     assert.equal(logs.length - before, 2, 'open / settled 各一条 pending');
     logs.splice(before);
   } finally { console.info = origInfo; global.wx = origWx; global.setTimeout = origST; }
   // 每个阶段先打一条 pending(不等量),量到再打 yes/no:open ×2 + settled ×2
   assert.equal(logs.length, 4);
   assert.equal(logs[0][0], '[sky-diag] kit-open');
-  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, card: true, fullShown: false, blockOnScreen: 'pending' });
+  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, entryCard: true, fullShown: false, blockOnScreen: 'pending' });
   assert.equal(logs[1][1].blockOnScreen, 'no');
+  assert.equal(logs[1][1].block, 'none'); assert.equal(logs[1][1].stage, 'none'); assert.equal(logs[1][1].card, 'none');
   assert.equal(logs[2][1].phase, 'settled');
-  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none', 'pending', 'yes', 'no'].includes(v));
+  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none', 'pending', 'yes', 'no', 'some', 'zero'].includes(v));
   const src = read('pages/play/index.js');
   assert.equal((src.match(/kitOpenDiag\(this, /g) || []).length, 4);
 });
