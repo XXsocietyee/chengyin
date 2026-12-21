@@ -55,7 +55,7 @@ class NpcAsrTerminalFenceBarrierTest {
         });
         try(var workers=Executors.newFixedThreadPool(2)) {
             try {
-                var pendingText=workers.submit(()->text.chatWithShop(NpcAsrTestFixture.RID,7L,textNode,textShop,
+                var pendingText=workers.submit(()->text.chatWithShop(NpcAsrTestFixture.RID,7L,textNode,textShop,31L,
                         "冻结店铺事实",empty?"":"有效文本"));
                 assertTrue(emptyReads.await(10,TimeUnit.SECONDS));
                 var pendingVoice=workers.submit(f::recognize);
@@ -78,7 +78,7 @@ class NpcAsrTerminalFenceBarrierTest {
                 verify(f.quota,times(1)).consumePlannedQuota(7L,"npc_shop_chat",reservation);
                 verify(f.quota,never()).refundNpcAsrNotSent(anyLong(),anyString());
                 verify(f.quota,never()).generate(anyLong(),anyString(),anyString(),anyString(),anyString());
-                verify(f.quota,never()).generateNpcAsrHandoff(any(),anyString(),anyString());
+                verify(f.quota,never()).generateNpcAsrHandoff(any(),anyLong(),anyString(),anyString());
             } finally { allowTerminal.countDown();finishSpeech.countDown(); }
         }
     }

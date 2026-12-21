@@ -32,6 +32,8 @@ class OWN_C05_19Test {
                     .thenReturn(null).thenThrow(new IllegalStateException("review unavailable"));
             else when(security.checkText(anyString(), anyString())).thenReturn(null)
                     .thenReturn(mode == 1 ? IWxContentSecurityService.MSG_BUSY : mode == 2 ? "生成内容违规" : null);
+            ReflectionTestUtils.setField(gateway, "providerBudget", org.mockito.Mockito.mock(
+                    com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
             ReflectionTestUtils.setField(gateway, "sceneRouter", new AiSceneRouter());
             ReflectionTestUtils.setField(gateway, "llmClientsByBeanName", Collections.singletonMap("deepseekLlmClient", client));
             ReflectionTestUtils.setField(gateway, "wxContentSecurityService", security);

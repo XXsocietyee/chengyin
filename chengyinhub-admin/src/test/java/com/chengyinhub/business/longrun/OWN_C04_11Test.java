@@ -62,7 +62,7 @@ class OWN_C04_11Test {
         assertSame(stored, result.get("data"));
         assertFalse(result.containsKey("asr"), "new transcript must not be attached to an older receipt");
         verify(registration, times(1)).hasCurrentNpcRegistration(1001L, 31L);
-        verify(chat, never()).chatWithShop(anyString(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
+        verify(chat, never()).chatWithShop(anyString(), anyLong(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
         verify(speech, times(1)).transcribe(any(byte[].class), eq("wav"));
     }
     @Test void asrExceptionPrefersOriginalReceiptThatAppearedInFlight() {
@@ -82,10 +82,10 @@ class OWN_C04_11Test {
         when(chat.storedShopRequest(ID, 1001L, 21L)).thenReturn(null);
         when(registration.hasCurrentNpcRegistration(1001L, 31L)).thenReturn(1);
         when(speech.transcribe(any(byte[].class), eq("wav"))).thenReturn("new transcript");
-        when(chat.chatWithShop(eq(ID), eq(1001L), eq(21L), eq(41L), anyString(), eq("new transcript")))
+        when(chat.chatWithShop(eq(ID), eq(1001L), eq(21L), eq(41L), eq(31L), anyString(), eq("new transcript")))
                 .thenReturn(stored);
         AjaxResult result = controller.voiceChat(file(), 21L, ID);
         assertSame(stored, result.get("data")); assertEquals("new transcript", result.get("asr"));
-        verify(chat, times(1)).chatWithShop(eq(ID), eq(1001L), eq(21L), eq(41L), anyString(), eq("new transcript"));
+        verify(chat, times(1)).chatWithShop(eq(ID), eq(1001L), eq(21L), eq(41L), eq(31L), anyString(), eq("new transcript"));
     }
 }

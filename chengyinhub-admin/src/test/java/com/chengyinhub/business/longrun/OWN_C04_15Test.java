@@ -43,6 +43,8 @@ class OWN_C04_15Test {
         AiGenerationLogMapper audit = mock(AiGenerationLogMapper.class);
         when(audit.insertAiGenerationLog(any())).thenReturn(1);
         AiGatewayServiceImpl gateway = new AiGatewayServiceImpl();
+        ReflectionTestUtils.setField(gateway, "providerBudget", org.mockito.Mockito.mock(
+                com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
         ReflectionTestUtils.setField(gateway, "redisTemplate", redis);
         ReflectionTestUtils.setField(gateway, "quotaRecovery", recovery);
         ReflectionTestUtils.setField(gateway, "aiModelConfig", config);

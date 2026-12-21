@@ -88,6 +88,9 @@ public class AiGatewayServiceImpl implements AiGatewayService
     private RedisTemplate<Object, Object> redisTemplate;
 
     @Autowired
+    private AiProviderDailyBudget providerBudget;
+
+    @Autowired
     private com.chengyinhub.business.service.ai.AiQuotaRecoveryService quotaRecovery;
 
     @Autowired
@@ -180,7 +183,7 @@ public class AiGatewayServiceImpl implements AiGatewayService
         }
         try {
             return generateReserved(memberId, plan.role(), "theme_draft", systemPrompt, userPrompt,
-                    reservation, plan.nonce(), snapshot, plan, openid, false);
+                    reservation, plan.nonce(), snapshot, plan, openid, false, null);
         } catch (AiThemeDraftPlanRejectedException lateFailure) {
             // Quota/review may already have effects; only this local type loses preflight authority.
             throw new AiServiceException(AiServiceException.Reason.UPSTREAM_UNAVAILABLE,
@@ -277,6 +280,7 @@ public class AiGatewayServiceImpl implements AiGatewayService
                                      String systemPrompt, String userPrompt)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        if ("npc_shop_chat".equals(bizType)) throw new IllegalArgumentException("Missing verified shop scope");
         // 玩家草稿由 Creator 的三次独立池计费；其他场景绑定本次原日预占。
         boolean playerThemeDraft = "player".equals(role) && "theme_draft".equals(bizType);
         String reservation = playerThemeDraft ? null : consumeQuota(memberId, bizType);
@@ -284,17 +288,35 @@ public class AiGatewayServiceImpl implements AiGatewayService
         //    两条分支落库的 trace_id 与返给前端的对不上(审计无法 join)。
         //    D-08:traceId 即本次预占 nonce,原日收据/台账 nonce 唯一键保证每个 traceId 至多退一次。
         String traceId = traceIdOf(reservation);
-        return generateReserved(memberId, role, bizType, systemPrompt, userPrompt, reservation, traceId, null, null, null, false);
+        return generateReserved(memberId, role, bizType, systemPrompt, userPrompt, reservation, traceId, null, null, null, false, null);
+    }
+
+    private record ShopUsage(Long topicId, String requestId) {
+        ShopUsage {
+            if (topicId == null || topicId <= 0 || requestId == null || requestId.isBlank())
+                throw new IllegalArgumentException("Invalid shop scope");
+        }
+    }
+
+    @Override
+    public AiGatewayResult generateNpcShop(Long memberId, Long topicId, String requestId,
+            String systemPrompt, String userPrompt) {
+        com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+        ShopUsage shop = new ShopUsage(topicId, requestId);
+        String reservation = consumeQuota(memberId, "npc_shop_chat");
+        return generateReserved(memberId, "player", "npc_shop_chat", systemPrompt, userPrompt,
+                reservation, traceIdOf(reservation), null, null, null, false, shop);
     }
 
     @Override
     public AiGatewayResult generateNpcAsrHandoff(com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff original,
-            String systemPrompt,String userPrompt) {
+            Long topicId, String systemPrompt, String userPrompt) {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
         if (quotaRecovery==null) throw new IllegalStateException("NPC ASR quota persistence unavailable");
         quotaRecovery.requireNpcAsrHandoff(original);
         return generateReserved(original.memberId(), "player", "npc_shop_chat", systemPrompt, userPrompt,
-                original.reservation(), traceIdOf(original.reservation()), null, null, null, true);
+                original.reservation(), traceIdOf(original.reservation()), null, null, null, true,
+                new ShopUsage(topicId, original.requestId()));
     }
 
     @Override
@@ -306,8 +328,9 @@ public class AiGatewayServiceImpl implements AiGatewayService
 
     private AiGatewayResult generateReserved(Long memberId, String role, String bizType,
             String systemPrompt, String userPrompt, String reservation, String traceId,
-            ThemeDraftSnapshot snapshot, AiThemeDraftPlan preparedPlan, String preparedOpenid, boolean asrHandoff)
+            ThemeDraftSnapshot snapshot, AiThemeDraftPlan preparedPlan, String preparedOpenid, boolean asrHandoff, ShopUsage shop)
     {
+        Long topicId = shop == null ? null : shop.topicId();
         boolean playerThemeDraft = "player".equals(role) && "theme_draft".equals(bizType);
         boolean prepared = snapshot != null;
         String openid;
@@ -331,11 +354,11 @@ public class AiGatewayServiceImpl implements AiGatewayService
             if (IWxContentSecurityService.isDetectionUnavailable(secIn)) {
                 if (asrHandoff) refundDialogueFailure(memberId, bizType, reservation);
                 if (!playerThemeDraft && !asrHandoff) refundQuota(memberId, bizType, reservation);
-                saveGenerationLog(prepared, traceId, memberId, role, bizType, null, userPrompt, secIn, 0, 0, 0, 0);
+                saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, null, userPrompt, secIn, 0, 0, 0, 0);
                 throw new AiServiceException(AiServiceException.Reason.UPSTREAM_UNAVAILABLE, secIn);
             }
             retainQuota(memberId,bizType,reservation,"INPUT_REJECTED");
-            saveGenerationLog(prepared, traceId, memberId, role, bizType, null, userPrompt, secIn,
+            saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, null, userPrompt, secIn,
                     AiGenerationLog.SAFETY_INPUT_BLOCKED, 0, 0, 0);
             // 与 master #322 统一：微信审核拒绝（含人工复核/未知拒绝）一律按入参被拦截返回，小程序给出同一条“请修改内容”提示。
             throw new AiServiceException(AiServiceException.Reason.INPUT_BLOCKED, secIn);
@@ -368,7 +391,7 @@ public class AiGatewayServiceImpl implements AiGatewayService
         if (client == null)
         {
             // cache-only: npc_event 不调模型,返回空结果
-            saveGenerationLog(prepared, traceId, memberId, role, bizType, "cache", userPrompt, "", 0, 0, 0, 0);
+            saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, "cache", userPrompt, "", 0, 0, 0, 0);
             if (!asrHandoff) retainQuota(memberId,bizType,reservation,"CACHE_RESULT");
             return new AiGatewayResult(traceId, "[]", "cache", 0);
         }
@@ -385,6 +408,23 @@ public class AiGatewayServiceImpl implements AiGatewayService
             throw new AiServiceException(AiServiceException.Reason.UPSTREAM_UNAVAILABLE,
                     "AI 服务暂时不可用，请稍后重试", stageUnavailable);
         }
+        AiProviderDailyBudget.Attempt attempt;
+        try {
+            attempt = AiProviderDailyBudget.Attempt.model(memberId,
+                    shop == null ? traceId : shop.requestId(), traceId, modelName, topicId);
+            providerBudget.reserve(attempt);
+        } catch (com.chengyinhub.business.service.ai.AiProviderOutcomeUnknownException duplicate) {
+            // An earlier worker may be in flight. Never refund its prepared/ASR receipt.
+            if (shop != null && !asrHandoff) refundDialogueFailure(memberId, bizType, reservation);
+            throw duplicate;
+        } catch (RuntimeException admissionFailure) {
+            // No model dispatch. A lost Redis reply may still have reserved supplier capacity.
+            if (isDialogue(bizType)) refundDialogueFailure(memberId, bizType, reservation);
+            else if (!playerThemeDraft) refundQuota(memberId, bizType, reservation);
+            if (admissionFailure instanceof AiServiceException limited) throw limited;
+            log.warn("[AiGateway] model allowance unavailable traceId={}", traceId);
+            throw new AiServiceException(AiServiceException.Reason.UPSTREAM_UNAVAILABLE, "模型额度暂时无法核实");
+        }
         try
         {
             modelText = client.chat(systemPrompt, userPrompt);
@@ -396,6 +436,10 @@ public class AiGatewayServiceImpl implements AiGatewayService
         catch (com.chengyinhub.common.config.RestoreDispatchGuard.Blocked paused) { throw paused; }
         catch (com.chengyinhub.business.service.ai.AiProviderNotSentException notSent)
         {
+            try { providerBudget.releaseNotSent(attempt); }
+            catch (RuntimeException uncertain) {
+                log.warn("[AiGateway] model allowance release unconfirmed traceId={}", traceId);
+            }
             // Dialogue failure returns its original allowance, including a shared voice receipt.
             if (isDialogue(bizType)) refundDialogueFailure(memberId, bizType, reservation);
             else if (!playerThemeDraft && !asrHandoff) refundQuota(memberId, bizType, reservation);
@@ -409,7 +453,7 @@ public class AiGatewayServiceImpl implements AiGatewayService
                     traceId, modelName);
             else log.error("[AiGateway] model-error memberId={} provider={}", memberId, modelName, e);
             int tokenIn = estimateSingle(systemPrompt) + estimateSingle(userPrompt);
-            saveGenerationLog(prepared, traceId, memberId, role, bizType, modelName, userPrompt, prepared ? "PROVIDER_OUTCOME_UNKNOWN" : "ERROR:" + truncate(e.getMessage(), 100),
+            saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, modelName, userPrompt, "PROVIDER_OUTCOME_UNKNOWN",
                     0, (int) (System.currentTimeMillis() - t0), tokenIn, null);
             // Preserve provider/API uncertainty; dialogue allowance is independently compensated.
             throw new com.chengyinhub.business.service.ai.AiProviderOutcomeUnknownException(
@@ -425,6 +469,8 @@ public class AiGatewayServiceImpl implements AiGatewayService
         String secOut;
         try { secOut = checkTextFully(modelText, openid); }
         catch(RuntimeException unknownOutput) {
+            saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, modelName, "",
+                    "OUTPUT_REVIEW_UNKNOWN", 0, latencyMs, tokenIn, tokenOut);
             retainQuotaAfterResult(memberId,bizType,reservation,"OUTPUT_REVIEW_UNKNOWN");
             throw new com.chengyinhub.business.service.ai.AiProviderResultReceivedException(AiServiceException.Reason.UPSTREAM_UNAVAILABLE,
                     "内容审核暂时不可用，请稍后重试", unknownOutput);
@@ -434,13 +480,13 @@ public class AiGatewayServiceImpl implements AiGatewayService
             if (IWxContentSecurityService.isDetectionUnavailable(secOut))
             {
                 retainQuotaAfterResult(memberId,bizType,reservation,"OUTPUT_REVIEW_UNKNOWN");
-                saveGenerationLog(prepared, traceId, memberId, role, bizType, modelName, userPrompt, secOut,
+                saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, modelName, userPrompt, secOut,
                         0, latencyMs, tokenIn, tokenOut);
                 throw new com.chengyinhub.business.service.ai.AiProviderResultReceivedException(
                         AiServiceException.Reason.UPSTREAM_UNAVAILABLE, secOut);
             }
             log.info("[AiGateway] output-blocked memberId={} bizType={}", memberId, bizType);
-            saveGenerationLog(prepared, traceId, memberId, role, bizType, modelName, userPrompt, modelText,
+            saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, modelName, userPrompt, modelText,
                     AiGenerationLog.SAFETY_OUTPUT_BLOCKED, latencyMs, tokenIn, tokenOut);
             retainQuotaAfterResult(memberId,bizType,reservation,"OUTPUT_REJECTED");
             throw new com.chengyinhub.business.service.ai.AiProviderResultReceivedException(
@@ -448,7 +494,7 @@ public class AiGatewayServiceImpl implements AiGatewayService
         }
 
         // 5. 落日志
-        saveGenerationLog(prepared, traceId, memberId, role, bizType, modelName, userPrompt, modelText, 0, latencyMs, tokenIn, tokenOut);
+        saveGenerationLog(prepared, traceId, memberId, topicId, role, bizType, modelName, userPrompt, modelText, 0, latencyMs, tokenIn, tokenOut);
 
         retainQuotaAfterResult(memberId,bizType,reservation,"SUCCESS");
         AiGatewayResult generated = new AiGatewayResult(traceId, modelText, modelName, 0);
@@ -823,11 +869,11 @@ public class AiGatewayServiceImpl implements AiGatewayService
         }
     }
 
-    private void saveGenerationLog(boolean prepared, String traceId, Long memberId, String role,
+    private void saveGenerationLog(boolean prepared, String traceId, Long memberId, Long topicId, String role,
             String bizType, String provider, String input, String output, int safetyFlag,
             int latencyMs, int tokenIn, Integer tokenOut)
     {
-        saveLog(traceId, memberId, role, bizType, provider,
+        saveLog(traceId, memberId, topicId, role, bizType, provider,
                 prepared ? "sha256:" + CanonicalDigest.sha256Hex(input == null ? "" : input) : input,
                 prepared ? "sha256:" + CanonicalDigest.sha256Hex(output == null ? "" : output) : output,
                 safetyFlag, latencyMs, tokenIn, tokenOut, prepared);
@@ -836,16 +882,24 @@ public class AiGatewayServiceImpl implements AiGatewayService
     private void saveLog(String traceId, Long memberId, String role, String bizType, String provider,
                           String input, String output, int safetyFlag, int latencyMs, int tokenIn, Integer tokenOut)
     {
-        saveLog(traceId, memberId, role, bizType, provider, input, output, safetyFlag, latencyMs, tokenIn, tokenOut, false);
+        saveLog(traceId, memberId, null, role, bizType, provider, input, output, safetyFlag, latencyMs, tokenIn, tokenOut, false);
     }
 
-    private void saveLog(String traceId, Long memberId, String role, String bizType, String provider,
+    private void saveLog(String traceId, Long memberId, Long topicId, String role, String bizType, String provider,
             String input, String output, int safetyFlag, int latencyMs, int tokenIn, Integer tokenOut, boolean prepared)
     {
         try
         {
             AiGenerationLog l = new AiGenerationLog();
             l.setMemberId(memberId);
+            if (topicId != null) {
+                try {
+                    if (aiGenerationLogMapper.hasTopicColumn()) l.setTopicId(topicId);
+                } catch (RuntimeException unavailable) {
+                    // A failed schema probe must not suppress the original usage row.
+                }
+                if (l.getTopicId() == null) log.warn("[AiGateway] topic attribution unavailable traceId={}", traceId);
+            }
             l.setRole(role);
             l.setBizType(bizType);
             l.setProvider(provider);

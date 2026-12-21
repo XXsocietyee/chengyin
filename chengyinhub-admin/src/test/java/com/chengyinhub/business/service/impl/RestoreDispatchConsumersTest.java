@@ -72,7 +72,7 @@ class RestoreDispatchConsumersTest {
         try (var flag = restored()) {
             blocked(() -> gateway.generate(7L, "player", "theme_draft", "s", "u"));
             blocked(() -> gateway.generateThemeDraftPrepared(7L, null, "s", "u"));
-            blocked(() -> gateway.generateNpcAsrHandoff(null, "s", "u"));
+            blocked(() -> gateway.generateNpcAsrHandoff(null, 31L, "s", "u"));
             blocked(() -> gateway.consumeQuota(7L, "npc_shop_chat"));
             blocked(() -> gateway.consumePlannedQuota(7L, "npc_shop_chat", "original"));
             blocked(() -> gateway.refundQuota(7L, "npc_shop_chat", "original"));
@@ -124,7 +124,7 @@ class RestoreDispatchConsumersTest {
             NpcChatService chat = new NpcChatService();
             blocked(() -> chat.chat(null, 7L));
             blocked(() -> chat.chatWithMerchant(null, 7L, 3L));
-            blocked(() -> chat.chatWithShop("original", 7L, 2L, 3L, "", "text"));
+            blocked(() -> chat.chatWithShop("original", 7L, 2L, 3L, 4L, "", "text"));
         }
         verifyNoInteractions(asr, requests, logs, speech, quota);
         verify(manager, never()).getTransaction(any());

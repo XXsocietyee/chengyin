@@ -278,7 +278,7 @@ public class ApiAiNpcController extends BaseController
         ShopGate gate = gateShopChat(userId, req.getNodeId());
         if (gate.deny != null) return gate.deny;
         return success(npcChatService.chatWithShop(req.getRequestId(), userId, gate.node.getId(),
-                gate.node.getMerchantMemberId(), shopMemoryOf(gate.node), req.getMessage()));
+                gate.node.getMerchantMemberId(), gate.node.getTopicId(), shopMemoryOf(gate.node), req.getMessage()));
     }
 
     /**
@@ -378,7 +378,7 @@ public class ApiAiNpcController extends BaseController
                 return asrOnly(npcAsrIntentService.read(userId,requestId,nodeId));
             }
             AjaxResult ok=success(npcChatService.chatWithShop(requestId,userId,node.getId(),
-                    node.getMerchantMemberId(),shopMemoryOf(node),receipt.getTranscript()));
+                    node.getMerchantMemberId(),node.getTopicId(),shopMemoryOf(node),receipt.getTranscript()));
             // Deletion/expiry may have revoked the body while the text request was running.
             // Read its current persisted snapshot, never resurrect the captured pre-handoff transcript.
             com.chengyinhub.business.domain.NpcAsrIntent echo=npcAsrIntentService.read(userId,requestId,nodeId);

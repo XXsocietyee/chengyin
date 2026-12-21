@@ -72,6 +72,8 @@ class AiQuotaRefundRulesD08Test {
         when(redisTemplate.execute(any(RedisScript.class), anyList(), anyInt(), anyInt(), anyInt())).thenReturn(1L);
 
         gateway = new AiGatewayServiceImpl();
+        ReflectionTestUtils.setField(gateway, "providerBudget", org.mockito.Mockito.mock(
+                com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
         ReflectionTestUtils.setField(gateway, "redisTemplate", redisTemplate);
         ReflectionTestUtils.setField(gateway, "quotaRecovery", quotaRecovery);
         ReflectionTestUtils.setField(gateway, "wxContentSecurityService", wxContentSecurityService);
@@ -274,7 +276,10 @@ class AiQuotaRefundRulesD08Test {
             if (failure != null) when(llm.chat(anyString(), anyString())).thenThrow(failure);
             else when(llm.chat(anyString(), anyString())).thenReturn(content);
             assertThrows(AiProviderOutcomeUnknownException.class,
-                    () -> gateway.generate(MEMBER_ID, "player", bizType, "s", "u"));
+                    () -> {
+                        if ("npc_shop_chat".equals(bizType)) gateway.generateNpcShop(MEMBER_ID, 31L, "request", "s", "u");
+                        else gateway.generate(MEMBER_ID, "player", bizType, "s", "u");
+                    });
             ArgumentCaptor<String> receipt = ArgumentCaptor.forClass(String.class);
             verify(quotaRecovery).prepare(eq(MEMBER_ID), eq(bizType), anyString(), anyString(), receipt.capture());
             verify(quotaRecovery).requireRefund(receipt.getValue(), "DIALOGUE_FAILURE");
@@ -316,7 +321,7 @@ class AiQuotaRefundRulesD08Test {
         var original = new com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff(MEMBER_ID,
                 "e2596106-82d9-4a4f-9ff2-058414599f90", 21L, 41L, token);
         when(llm.chat(anyString(), anyString())).thenThrow(new IllegalStateException("timeout"));
-        assertThrows(AiProviderOutcomeUnknownException.class, () -> gateway.generateNpcAsrHandoff(original, "s", "u"));
+        assertThrows(AiProviderOutcomeUnknownException.class, () -> gateway.generateNpcAsrHandoff(original, 31L, "s", "u"));
         verify(quotaRecovery).requireNpcAsrHandoff(original);
         verify(quotaRecovery).requireRefund(receipt, "DIALOGUE_FAILURE");
         verify(quotaRecovery, never()).prepare(anyLong(), anyString(), anyString(), anyString(), anyString());
@@ -327,7 +332,7 @@ class AiQuotaRefundRulesD08Test {
         String token = "ai:gen:limit:gen:" + MEMBER_ID + ":20261022|0123456789abcdef0123456789abcdef";
         var original = new com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff(MEMBER_ID,
                 "e2596106-82d9-4a4f-9ff2-058414599f90", 21L, 41L, token);
-        gateway.generateNpcAsrHandoff(original, "s", "u");
+        gateway.generateNpcAsrHandoff(original, 31L, "s", "u");
         verify(quotaRecovery).retain("ai:gen:reservation:" + token.replace('|', ':'), "SUCCESS");
         verify(quotaRecovery, never()).requireRefund(anyString(), anyString());
     }

@@ -5,9 +5,10 @@
 
 <mapper namespace="com.chengyinhub.business.mapper.AiGenerationLogMapper">
 
-    <resultMap type="AiGenerationLog" id="AiGenerationLogResult">
+    <resultMap type="AiGenerationLog" id="AiGenerationLogResult" autoMapping="false">
         <result property="id"          column="id"           />
         <result property="memberId"    column="member_id"    />
+        <result property="topicId"     column="topic_id"     />
         <result property="role"        column="role"         />
         <result property="bizType"     column="biz_type"     />
         <result property="provider"    column="provider"     />
@@ -24,9 +25,8 @@
     </resultMap>
 
     <sql id="selectAiGenerationLogVo">
-        select id, member_id, role, biz_type, provider, input_brief, output_brief,
-               safety_flag, latency_ms, token_est, token_in, token_out, trace_id, del_flag, create_time
-        from ai_generation_log
+        <!-- Mixed-schema rollout: map only the allowlist above, including topic_id when present. -->
+        select l.* from ai_generation_log l
     </sql>
 
     <select id="selectAiGenerationLogList" parameterType="AiGenerationLog" resultMap="AiGenerationLogResult">
@@ -54,11 +54,16 @@
         where id = #{id} and del_flag = 0
     </select>
 
+    <select id="hasTopicColumn" resultType="boolean">
+        select exists(select 1 from information_schema.columns
+            where table_schema = database() and table_name = 'ai_generation_log' and column_name = 'topic_id')
+    </select>
+
     <insert id="insertAiGenerationLog" parameterType="AiGenerationLog">
         insert into ai_generation_log
-            (member_id, role, biz_type, provider, input_brief, output_brief,
+            (member_id, <if test="topicId != null">topic_id,</if> role, biz_type, provider, input_brief, output_brief,
              safety_flag, latency_ms, token_est, token_in, token_out, trace_id, del_flag, create_time)
-        values (#{memberId}, #{role}, #{bizType}, #{provider}, #{inputBrief}, #{outputBrief},
+        values (#{memberId}, <if test="topicId != null">#{topicId},</if> #{role}, #{bizType}, #{provider}, #{inputBrief}, #{outputBrief},
                 #{safetyFlag}, #{latencyMs}, #{tokenEst}, #{tokenIn}, #{tokenOut}, #{traceId},
                 COALESCE(#{delFlag}, 0), sysdate())
     </insert>

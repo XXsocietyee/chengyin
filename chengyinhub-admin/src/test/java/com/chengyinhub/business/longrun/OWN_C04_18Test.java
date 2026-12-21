@@ -33,8 +33,11 @@ class OWN_C04_18Test {
         when(provider.name()).thenReturn("deepseek");
         when(provider.chat(anyString(), eq("question"))).thenReturn("shop answer");
         AiGenerationLogMapper audit = mock(AiGenerationLogMapper.class);
+        when(audit.hasTopicColumn()).thenReturn(true);
         when(audit.insertAiGenerationLog(any())).thenReturn(1);
         AiGatewayServiceImpl gateway = new AiGatewayServiceImpl();
+        ReflectionTestUtils.setField(gateway, "providerBudget", org.mockito.Mockito.mock(
+                com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
         ReflectionTestUtils.setField(gateway, "redisTemplate", redis);
         ReflectionTestUtils.setField(gateway, "quotaRecovery", recovery);
         ReflectionTestUtils.setField(gateway, "aiModelConfig", config);
@@ -66,7 +69,7 @@ class OWN_C04_18Test {
         ReflectionTestUtils.setField(service, "aiGatewayService", gateway);
         ReflectionTestUtils.setField(service, "scheduledExecutorService", scheduler);
         String id = "00000000-0000-4000-8000-000000000018";
-        NpcChatResp result = service.chatWithShop(id, 1001L, 21L, 41L, "approved fixture shop facts", "question");
+        NpcChatResp result = service.chatWithShop(id, 1001L, 21L, 41L, 31L, "approved fixture shop facts", "question");
         assertEquals("SUCCEEDED", result.getOutcomeStatus()); assertEquals("shop answer", result.getSafeText());
         assertEquals(id, result.getRequestId());
         verify(provider, times(1)).chat(anyString(), eq("question"));
@@ -74,8 +77,9 @@ class OWN_C04_18Test {
         org.mockito.ArgumentCaptor<AiGenerationLog> entry = org.mockito.ArgumentCaptor.forClass(AiGenerationLog.class);
         verify(audit).insertAiGenerationLog(entry.capture());
         assertEquals("npc_shop_chat", entry.getValue().getBizType());
+        assertEquals(31L, entry.getValue().getTopicId());
         verify(recovery, never()).requireRefund(anyString(), anyString());
-        assertEquals("shop answer", service.chatWithShop(id, 1001L, 21L, 41L, "same facts", "question").getSafeText());
+        assertEquals("shop answer", service.chatWithShop(id, 1001L, 21L, 41L, 31L, "same facts", "question").getSafeText());
         verify(provider, times(1)).chat(anyString(), eq("question"));
     }
 }

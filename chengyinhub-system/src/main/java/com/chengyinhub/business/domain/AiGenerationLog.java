@@ -19,6 +19,8 @@ public class AiGenerationLog extends BaseEntity
 
     private Long id;
     private Long memberId;
+    /** Server-verified shop topic, absent for unrelated and pre-migration calls. */
+    private Long topicId;
     /** 当前角色 player/club/merchant */
     private String role;
     /** 场景 merchant_plan/theme_draft/node_generate/safety_precheck */
@@ -40,6 +42,8 @@ public class AiGenerationLog extends BaseEntity
     public void setId(Long id) { this.id = id; }
     public Long getMemberId() { return memberId; }
     public void setMemberId(Long memberId) { this.memberId = memberId; }
+    public Long getTopicId() { return topicId; }
+    public void setTopicId(Long topicId) { this.topicId = topicId; }
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
     public String getBizType() { return bizType; }

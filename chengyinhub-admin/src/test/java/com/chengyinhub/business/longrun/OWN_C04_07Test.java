@@ -31,7 +31,7 @@ class OWN_C04_07Test {
             AjaxResult result = controller.voiceChat(null, 21L, id);
             assertSame(stored, result.get("data"));
             verifyNoInteractions(speech);
-            verify(chat, never()).chatWithShop(anyString(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
+            verify(chat, never()).chatWithShop(anyString(), anyLong(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
         }
     }
 }
