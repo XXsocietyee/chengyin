@@ -16,7 +16,7 @@ test('pages/play 按迁移指引开 Skyline:页面 renderer skyline + glass-ease
   const app = JSON.parse(read('app.json'));
   assert.equal(app.lazyCodeLoading, 'requiredComponents');
   assert.notEqual(app.renderer, 'skyline', '只在 pages/play 开,其他页仍是 WebView(渐进式迁移)');
-  assert.deepEqual(app.rendererOptions.skyline, { defaultDisplayBlock: true, defaultContentBox: true, tagNameStyleIsolation: 'legacy', enableScrollViewAutoSize: true, keyframeStyleIsolation: 'legacy' });
+  assert.deepEqual(app.rendererOptions.skyline, { defaultDisplayBlock: true, defaultContentBox: true, tagNameStyleIsolation: 'legacy', enableScrollViewAutoSize: true, keyframeStyleIsolation: 'legacy', disableABTest: true, sdkVersionBegin: '3.1.0', sdkVersionEnd: '15.255.255' });   // 业主 12-20 全量 Skyline:官方 migration/release.html「不经 AB 实验而默认打开」;End 填最大值
 });
 
 test('pages/play 不同步 require 别的分包(playkit 还没下载时整页 module is not defined;DevTools Skyline 骨架首跑即报)', () => {
