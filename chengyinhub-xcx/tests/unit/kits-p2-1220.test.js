@@ -19,7 +19,7 @@ test('胶囊相机图标:WebView 收起(show=false,组件不卸)时扫码 / 拍�
   assert.match(off, /if \(this\.renderer !== 'skyline' && this\.data\.camLive\) this\.setData\(\{ camLive: false \}\)/)
   assert.match(kit('scan', 'wxml'), /wx:if="\{\{camLive && !arLive\}\}"/)
   // z34 Q73 起:Skyline 收起清 camGo(相机只在按快门后挂,收起即卸;挂需要点按,不会与另一份同帧抢相机);WebView 照旧清 camOn
-  assert.match(oc, /show\(v\) \{[^\n]*this\._stopAll\(\); if \(this\.renderer === 'skyline'\) \{ if \(this\.data\.camGo\) this\.setData\(\{ camGo: false \}\); \} else if \(this\.data\.camOn && this\.data\.phase === 'cam'\) this\.setData\(\{ camOn: false \}\)/)
+  assert.match(oc, /show\(v\) \{[^\n]*this\._stopAll\(\); if \(this\.data\._sky\) this\.setData\(\{ camGo: false \}\); else if \(this\.data\.camOn && this\.data\.phase === 'cam'\) this\.setData\(\{ camOn: false \}\)/)
   assert.match(kit('objectcard', 'wxml'), /<camera wx:if="\{\{phase === 'cam' && camOn && camReady && \(!_sky \|\| camGo\)\}\}"/)
   // 点阵回到 z29 的 rpx 色标(% 版只在 z31 起出现,与卡死同期;WebView 两种写法同像素)
   assert.match(kit('objectcard', 'wxss'), /\.pcw__dots \{[^}]*radial-gradient\(rgba\(255, 255, 255, \.6\) 2rpx, transparent 3rpx\)/)

@@ -56,9 +56,6 @@
 .oc__bar-cell--r { justify-content: flex-end; }
 .oc__bar--one { display: flex; }
 .oc__bar--one > .sbtn2 { flex: 1; }
-.oc__lnk { box-sizing: border-box; min-height: 88rpx; padding: 0 12rpx; display: flex; align-items: center; font-size: var(--cy-type-body); font-weight: 600; line-height: 1; color: var(--cy-color-text-primary);
-  text-decoration: underline; text-underline-offset: 6rpx; transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)); }   /* 原型两条链接也是 .gk button:按下挤扁(spring.js),不变淡 */
-.oc__bar--cam .oc__lnk { color: rgba(255, 255, 255, .88); } /* ds-ok 原型 .pv__bar .lnk 白 .88,压在深夜蓝上 */
 /* 拍下后的两颗(原型 .pv__bar .sbtn2:重拍 76px 宽 · 提交 ≥132px · 15.5px 字) */
 .oc__bar .sbtn2 { font-size: var(--cy-type-card-title); transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1)), opacity .2s ease; } /* 原型 15.5px,接全站 16px 档(偏差 ≤1px) */
 .oc__go { min-width: 254rpx; }
@@ -70,7 +67,7 @@
 .oc__bar--cam .oc__shutter { box-shadow: inset 0 0 0 8rpx #fff; } /* ds-ok 原型快门 4px 白环 */
 .oc__bar--cam .oc__shutter-in { background: #fff; } /* ds-ok 原型快门白芯 56px */
 .oc__shutter.is-busy .oc__shutter-in { transform: scale(0.86); opacity: 0.6; }
-.oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk { transition: none; }
+.oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter { transition: none; }
 /* 底栏与栏上那句:取景卡落下时晚 .15s 淡入(原型 .pvpop__box opacity .35s .15s) */
 .oc__box { opacity: 0; }
 .oc__box.is-in { opacity: 1; transition: opacity .35s ease .15s; }

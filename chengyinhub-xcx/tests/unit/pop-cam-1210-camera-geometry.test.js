@@ -30,7 +30,7 @@ const near = (v, want, what) => assert.ok(Math.abs(px(v) - want) <= 0.5, what + 
 /* 每个零件在两个组件里的选择器 */
 const KITS = [
   { name: '拍照审核', css: read(PC + '.wxss'), card: '.pc__pop {', c: '.pc__c {', tag: '.pc__tag {', ttl: '.pc__ttl {', x: '.pc__x {', shutter: '.pc__shutter {', core: '.pc__shutter-i {', lnk: '.pc__lnk {' },
-  { name: '拍物成卡', css: read(OC + '.wxss'), card: '.oc__vf {', c: '.oc__c {', tag: '.oc__tag {', ttl: '.oc__ttl {', x: '.oc__x {', shutter: '.oc__shutter {', core: '.oc__shutter-in {', lnk: '.oc__lnk {' },
+  { name: '拍物成卡', css: read(OC + '.wxss'), card: '.oc__vf {', c: '.oc__c {', tag: '.oc__tag {', ttl: '.oc__ttl {', x: '.oc__x {', shutter: '.oc__shutter {', core: '.oc__shutter-in {', lnk: '.oc__skip {'   /* z34:.oc__lnk 无标记引用已删,文字链就是「不拍照，继续」 */ },
 ];
 
 test('pop-cam-1210:取景卡 —— 左右 14px、高 min(56%, 470px)、四角 34px 圆角并裁切', () => {

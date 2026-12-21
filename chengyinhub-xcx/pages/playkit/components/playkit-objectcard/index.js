@@ -124,7 +124,7 @@ Component({
   },
   observers: {
     // 收起即卸相机(胶囊图标);Skyline 清 camGo(z34 Q73)
-    show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.renderer === 'skyline') { if (this.data.camGo) this.setData({ camGo: false }); } else if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
+    show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.data._sky) this.setData({ camGo: false }); else if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
     photoFailSeq(seq) {
       const n = Number(seq) || 0;

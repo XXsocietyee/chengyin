@@ -398,7 +398,7 @@ Component({
       this._shotT = setTimeout(() => { this._shotT = null; if (this.data.busy) { this.setData({ busy: false }); cyToast('这张没拍上，再按一次'); } }, 6000);
       wx.createCameraContext(this).takePhoto({
         quality: 'high',
-        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; if (this.renderer === 'skyline') { this._clearCam(); this.setData({ liveCam: false, aim: false }); } this._emitShot(res && res.tempImagePath, undefined, false); },
+        success: (res) => { clearTimeout(this._shotT); this._shotT = null; this._shutterFails = 0; if (this.renderer === 'skyline') this.setData({ liveCam: false, aim: false }); this._emitShot(res && res.tempImagePath, undefined, false); },
         fail: () => {
           clearTimeout(this._shotT); this._shotT = null;
           this.setData({ busy: false });

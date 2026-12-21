@@ -52,7 +52,7 @@ test('拍照审核:Skyline 开卡 / 报错重试不自动挂相机,只有按快�
   const js = read(KIT + 'playkit-photocheck/index.js')
   assert.match(js, /\(this\.renderer === 'skyline' && !tapped\)\) return;/)
   assert.match(js, /this\._camErr = false;\n\s*this\._armCam\(true, true\);/, '只有 _askCam(按快门)传 tapped')
-  assert.match(js, /if \(this\.renderer === 'skyline'\) \{ this\._clearCam\(\); this\.setData\(\{ liveCam: false, aim: false \}\); \} this\._emitShot/)
+  assert.match(js, /if \(this\.renderer === 'skyline'\) this\.setData\(\{ liveCam: false, aim: false \}\); this\._emitShot/)
   const def = load(KIT + 'playkit-photocheck/index.js')
   const prevWx = global.wx
   global.wx = { getDeviceInfo: () => ({ platform: 'android' }), getSetting: ({ success }) => success({ authSetting: {} }) }

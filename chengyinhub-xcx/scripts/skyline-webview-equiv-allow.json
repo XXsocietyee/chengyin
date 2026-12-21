@@ -965,5 +965,95 @@
     "decl": "background-image: radial-gradient(rgba(255, 255, 255, .6) 18.856%, transparent 28.284%)",
     "to": "background-image: radial-gradient(rgba(255, 255, 255, .6) 2rpx, transparent 3rpx)",
     "reason": "P0 Q32 退回 z29 原写法:% 色标版(dd5a2e04)与 z31/z32 模拟器 Skyline 拍照站卡死同期进包,拍物成卡回到 z29 全过时的样子。几何等值(15rpx 方块 farthest-corner 半径 10.607rpx),WebView 同像素"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "box-sizing: border-box",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "min-height: 88rpx",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "padding: 0 12rpx",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "display: flex",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "align-items: center",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "font-weight: 600",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "line-height: 1",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "text-decoration: underline",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "text-underline-offset: 6rpx",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__lnk",
+    "decl": "transition: transform var(--liq-out, .5s cubic-bezier(.3, 2, .45, 1))",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc__bar--cam .oc__lnk",
+    "decl": "color: rgba(255, 255, 255, .88)",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk",
+    "decl": "transition: none",
+    "reason": "死规则:.oc__lnk 在拍物成卡的 wxml / js / wxs 和全部页面代码里都没有引用(44ef435a 起底栏改成 返回 · 快门 · ⋯,文字链只剩 .oc__skip「不拍照，继续」),永远匹配不到,删了 WebView 不变;体积抵 z34 Q73 相机门控(全部包 est 棘轮)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-objectcard/index.wxss",
+    "selector": ".oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter",
+    "decl": "transition: none",
+    "reason": "原列表「.oc--reduced .oc__bar .sbtn2, .oc--reduced .oc__shutter, .oc--reduced .oc__lnk」去掉已死的 .oc__lnk 一项(见同文件 .oc__lnk 条),另两项选择器与声明原样,WebView 计算值不变"
   }
 ]
