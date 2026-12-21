@@ -101,15 +101,18 @@ function cursor(v) {
     (v.length < 19 || v <= '9223372036854775807'))
 }
 function pageOf(tab, data, before) {
-  requireData(data && Array.isArray(data.items) && data.items.every(r => r && cursor(r.id)))
+  requireData(data && Array.isArray(data.items) && (before == null || cursor(before)))
   const rows = data.items
-  requireData(new Set(rows.map(r => String(r.id))).size === rows.length)
-  if (tab === 'signal') requireData(typeof data.hasMore === 'boolean')
-  const next = tab === 'signal' ? (data.hasMore ? (rows[rows.length - 1] || {}).id : null) : data.nextBeforeId
-  if (next != null) {
-    const a = String(next), b = String(before)
-    requireData(rows.length && cursor(next) && (before == null || a.length < b.length || (a.length === b.length && a < b)))
+  let last = before
+  for (const row of rows) {
+    requireData(row && cursor(row.id))
+    const a = String(row.id), b = String(last)
+    requireData(last == null || a.length < b.length || (a.length === b.length && a < b))
+    last = row.id
   }
+  if (tab === 'signal') requireData(typeof data.hasMore === 'boolean' && (!data.hasMore || rows.length))
+  const next = tab === 'signal' ? (data.hasMore ? last : null) : data.nextBeforeId
+  if (next != null) requireData(rows.length && cursor(next) && String(next) === String(last))
   return { rows, next: next == null ? null : next }
 }
 function inspect(tab, r, d) {
