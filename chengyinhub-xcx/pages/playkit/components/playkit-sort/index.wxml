@@ -5,8 +5,6 @@
                bind:back="onClose">
   <view class="g-col so {{inline ? 'so--in' : ''}} {{won ? 'so--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'so--reduced' : ''}}{{_sky ? ' k--sky' : ''}}">
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
-    <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js gameApi.ok 的 result) -->
-    <view class="so__won-a" wx:if="{{won && inline}}">排序全对</view>
 
     <view class="so__list">
       <!-- 回执只有整体对错:判错时**不**逐行标红(服务端不给逐位置对错,

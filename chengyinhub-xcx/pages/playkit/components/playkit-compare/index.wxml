@@ -10,8 +10,6 @@
       <view class="gk__k">时间轴对照</view>
     </block>
     <view class="so__prompt pe pe--blur">{{prompt}}</view>
-    <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行」(moregames.js api.ok('', '时间轴对照 · 全标对了', true)) -->
-    <view class="so__won-a" wx:if="{{won && inline}}">时间轴对照 · 全标对了</view>
 
     <block wx:for="{{sides}}" wx:for-item="side" wx:key="key">
       <view class="cp__side {{index === 0 ? 'cp__side--first' : ''}} pe pe--blur" wx:if="{{side.label}}">{{side.label}}</view>

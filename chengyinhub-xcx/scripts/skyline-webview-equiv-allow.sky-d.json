@@ -178,5 +178,1061 @@
     "selector": ".pk-in--2",
     "decl": "animation-delay: 0s",
     "reason": "同上:.pk-in--2 原声明从「.pk-in--2, .pk-in--3」列表里原样保留"
+  },
+  {
+    "file": "pages/play/theme-backpack.wxss",
+    "selector": ".tb-summary, .tb-details, .tb-owner, .tb-challenge, .tb-clue",
+    "decl": "padding: var(--cy-space-4)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/play/theme-backpack.wxss",
+    "selector": ".tb-clue image",
+    "decl": "display: block",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/play/theme-backpack.wxss",
+    "selector": ".tb-clue image",
+    "decl": "width: calc(100% + var(--cy-space-4) * 2)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/play/theme-backpack.wxss",
+    "selector": ".tb-clue image",
+    "decl": "margin: var(--cy-space-3) calc(var(--cy-space-4) * -1) 0",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/play/theme-backpack.wxss",
+    "selector": ".tb-clue image:last-child",
+    "decl": "margin-bottom: calc(var(--cy-space-4) * -1)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/play/theme-backpack.wxss",
+    "selector": ".tb-summary, .tb-details, .tb-owner, .tb-challenge",
+    "decl": "padding: var(--cy-space-4)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "min-height: 100rpx",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "padding: 0 40rpx",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "display: flex",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "align-items: center",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "justify-content: center",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "box-sizing: border-box",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "border-radius: var(--lk-rb, 50rpx)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "clip-path: var(--lk-cut, none)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "background: var(--lk-ink, #F5F5F2)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "color: var(--lk-bg, #1F1F21)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "font-size: 32rpx",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "font-weight: 600",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "letter-spacing: 1.28rpx",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf__btn",
+    "decl": "transition: transform 80ms ease",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf-pressed .cf__btn, .cf__btn.cf-pressed",
+    "decl": "transform: scale(.97)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/chapter-flip/index.wxss",
+    "selector": ".cf-pressed .cf__btn, .cf__btn.cf-pressed",
+    "decl": "opacity: 1",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf--in.cf--won .cf__prompt, .cf--in.cf--won .cf__stack, .cf--in.cf--won .cf__bins, .cf--in.cf--won .pk-cd",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__won-a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__won-a",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__won-a",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__won-a",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__won-a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf__won-a",
+    "decl": "text-align: left",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-classify/index.wxss",
+    "selector": ".cf--in .cf__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-coinflip/index.wxss",
+    "selector": ".cf.gk--won > .cf__k, .cf.gk--won > .cf__d3",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-coinflip/index.wxss",
+    "selector": ".cf .gk-won__a",
+    "decl": "margin: 0",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compare/index.wxss",
+    "selector": ".so--in.so--won .cp__side, .so--in.so--won .cp__list, .so--in.so--won .cp__fb",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-compass/index.wxss",
+    "selector": ".cp .gk-won__a",
+    "decl": "margin: 0",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm--won .hm__q, .hm--won .hm__board, .hm--won .hm__how",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm--won .hm__res",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-hangman/index.wxss",
+    "selector": ".hm--won .hm__fb",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma--in.ma--won .ma__prompt, .ma--in.ma--won .ma__cols, .ma--in.ma--won .pk-cd",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__won-a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__won-a",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__won-a",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__won-a",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__won-a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__won-a",
+    "decl": "text-align: left",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--won .qa__opt.is-dim, .qa--won .qa__lead, .qa--won .qa__player",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__won-a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__won-a",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__won-a",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__won-a",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__won-a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa__won-a",
+    "decl": "text-align: left",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb",
+    "decl": "line-height: 1.6",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb-t",
+    "decl": "display: -webkit-box",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb-t",
+    "decl": "-webkit-line-clamp: 2",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb-t",
+    "decl": "-webkit-box-orient: vertical",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-qa/index.wxss",
+    "selector": ".qa--in.qa--won .qa__fb-t",
+    "decl": "overflow: hidden",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__won",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__won",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__won",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__won",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-quiethold/index.wxss",
+    "selector": ".qt__won",
+    "decl": "color: var(--gk-ink, var(--ink))",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-scan/index.wxss",
+    "selector": ".gk.sc.gk--won > .sc__q",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-scan/index.wxss",
+    "selector": ".gk.sc .gk-won__a",
+    "decl": "margin: 0",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__won",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__won",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__won",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__won",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-shout/index.wxss",
+    "selector": ".sh__won",
+    "decl": "color: var(--gk-ink, var(--ink))",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so--in.so--won .so__prompt, .so--in.so--won .so__list, .so--in.so--won .pk-cd",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__won-a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__won-a",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__won-a",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__won-a",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__won-a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__won-a",
+    "decl": "text-align: left",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-sort/index.wxss",
+    "selector": ".so__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-steps/index.wxss",
+    "selector": ".sp__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-steps/index.wxss",
+    "selector": ".sp__won",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-steps/index.wxss",
+    "selector": ".sp__won",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-steps/index.wxss",
+    "selector": ".sp__won",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-steps/index.wxss",
+    "selector": ".sp__won",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-steps/index.wxss",
+    "selector": ".sp__won",
+    "decl": "color: var(--gk-ink, var(--ink))",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__res--won",
+    "decl": "margin-top: 19rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__won",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__won",
+    "decl": "font-size: var(--cy-type-section-title)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__won",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__won",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/components/playkit-typein/index.wxss",
+    "selector": ".ti__won",
+    "decl": "color: var(--gk-ink, var(--ink))",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card, .gk-look--stardust.gk-entry",
+    "decl": "box-shadow: none",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card, .gk-look--stardust.gk-entry",
+    "decl": "background-image: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, .06), transparent 60%)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-entry",
+    "decl": "position: relative",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-entry",
+    "decl": "border-radius: var(--gk-r)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-entry",
+    "decl": "background-color: var(--gk-card)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-entry",
+    "decl": "color: var(--gk-ink)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "content: \"\"",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "display: var(--gks-edge-d, block)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "position: absolute",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "left: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "top: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "right: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "bottom: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "border-radius: inherit",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "border: 1px solid transparent",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "pointer-events: none",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "-webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "-webkit-mask-composite: xor",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after, .gk-look--stardust.gk-entry::after",
+    "decl": "mask-composite: exclude",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.gk-pal--white.st.gk-card::after, .gk-look--stardust.gk-pal--white.gk-entry::after",
+    "decl": "opacity: .8",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.gk-pal--white.st.gk-card::after, .gk-look--stardust.gk-pal--white.gk-entry::after",
+    "decl": "filter: saturate(1.4) brightness(.8)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card",
+    "decl": "box-shadow: none",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card",
+    "decl": "background-image: radial-gradient(120% 60% at 0% 0%, rgba(255, 255, 255, .06), transparent 60%)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "content: \"\"",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "display: var(--gks-edge-d, block)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "position: absolute",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "left: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "top: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "right: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "bottom: 0",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "border-radius: inherit",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "border: 1px solid transparent",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "pointer-events: none",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "background: conic-gradient(from 200deg, rgba(255,255,255,.34), rgba(150,190,255,.38), rgba(205,150,255,.32), rgba(255,170,200,.3), rgba(255,226,160,.3), rgba(160,255,220,.3), rgba(255,255,255,.34)) border-box",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "-webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "-webkit-mask-composite: xor",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.st.gk-card::after",
+    "decl": "mask-composite: exclude",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.gk-pal--white.st.gk-card::after",
+    "decl": "opacity: .8",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-frame.wxss",
+    "selector": ".gk-look--stardust.gk-pal--white.st.gk-card::after",
+    "decl": "filter: saturate(1.4) brightness(.8)",
+    "reason": "同一组声明原样保留:只从并列选择器里去掉零引用的 .gk-entry / .tb-clue,剩下的选择器与声明逐字不变,WebView 计算值不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".opt--yes",
+    "decl": "background: var(--gk-yes)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".opt--yes",
+    "decl": "color: var(--gk-ink)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".opt--no",
+    "decl": "background: var(--gk-no)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".opt--no",
+    "decl": "color: var(--gk-ink)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won > view:not(.gk__k):not(.gres):not(.gk-won__a):not(.opts), .gk--won > image, .gk--won > text, .gk--won > slider, .gk--won > input, .gk--won > textarea",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .opt:not(.opt--yes)",
+    "decl": "display: none",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-won__a",
+    "decl": "margin: 4rpx 0 8rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-won__a",
+    "decl": "font-size: var(--gkb-t, var(--cy-type-sheet-title))",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-won__a",
+    "decl": "font-weight: 700",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-won__a",
+    "decl": "line-height: 1.4",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-won__a",
+    "decl": "color: var(--gk-ink)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres",
+    "decl": "margin-top: 20rpx",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres__t",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres__t",
+    "decl": "line-height: 1.6",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres__t",
+    "decl": "display: -webkit-box",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres__t",
+    "decl": "-webkit-line-clamp: 2",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres__t",
+    "decl": "-webkit-box-orient: vertical",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk--won .gres__t",
+    "decl": "overflow: hidden",
+    "reason": "VERDICT 1210-6(lead b12)起判对后卡不收:won / gkWon 全仓没有置真的写法(只有初值与 false / '' 复位,git grep 核过;gk-result.collapseIfInline 只挂 gkFlash),这条收起样式在 WebView 也永不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-p",
+    "decl": "font-size: var(--gk-fs-opt)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-p",
+    "decl": "line-height: 1.7",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-p",
+    "decl": "color: var(--gk-mute)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-p",
+    "decl": "margin-bottom: 23rpx",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/gk-kit.wxss",
+    "selector": ".gk-p",
+    "decl": "text-align: left",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-figure",
+    "decl": "font-family: var(--cy-font-numeric)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-figure",
+    "decl": "font-weight: 900",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-figure",
+    "decl": "line-height: 1",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-figure",
+    "decl": "letter-spacing: -4rpx",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-figure",
+    "decl": "color: var(--ink)",
+    "reason": "零引用:全仓 wxml / js / wxs 没有任何节点产出这个类(含 {{}} / 字符串拼接,git grep 核过),WebView 从不命中,删了画面不变"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--flipy",
+    "decl": "transform: perspective(1200rpx) rotateY(calc(var(--pe-t) * 95deg))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--spin",
+    "decl": "transform: rotate(calc(var(--pe-t) * -90deg)) scale(calc(1 - var(--pe-t) * .2))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--draw",
+    "decl": "opacity: 1",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--draw",
+    "decl": "transform-origin: 0 50%",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--draw",
+    "decl": "transform: scaleX(var(--pe-go, 1))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--grow",
+    "decl": "opacity: 1",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--grow",
+    "decl": "transform-origin: 50% 100%",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--grow",
+    "decl": "transform: scaleY(var(--pe-go, 1))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--corner",
+    "decl": "transform: translate(calc(var(--pe-t) * var(--pe-cx, 0rpx)), calc(var(--pe-t) * var(--pe-cy, 0rpx))) scale(calc(1 + var(--pe-t) * .4))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--circle",
+    "decl": "opacity: 1",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--circle",
+    "decl": "clip-path: circle(calc(var(--pe-go, 1) * 150%) at 50% 50%)",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--flap",
+    "decl": "transform-origin: 50% 100%",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--flap",
+    "decl": "transform: perspective(800rpx) rotateX(calc(var(--pe-t) * 90deg))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--roll",
+    "decl": "transform: translateY(calc(var(--pe-t) * 100%))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".pe.pe--tumble",
+    "decl": "transform: translateX(calc(var(--pe-t) * 160rpx)) rotate(calc(var(--pe-t) * 90deg))",
+    "reason": "play-surface 动效词表里没人用的一种:全仓 wxml / js 只挂 pe--up / left / right / pop / blur / fade / coin / drop / flipx / zoom / held / large(git grep 核过,无 'pe--' + 变量拼接),WebView 从不命中"
   }
 ]

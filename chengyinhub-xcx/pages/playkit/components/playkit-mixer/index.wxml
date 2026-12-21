@@ -8,7 +8,6 @@
   <view class="{{reducedMotion ? 'pk--reduced' : ''}} gk {{gkInl ? 'gk--inl' : ''}} {{reducedMotion ? 'gk--reduced mx--reduced' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__ic gk-badge gk-badge--play {{passed ? 'gk-badge--done' : ''}}" aria-hidden="true"><view class="gk-badge__i"></view></view>
     <view class="gk__k">调音台</view>
-    <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t">{{title}}</view>
 
     <!-- 真机 z38 Q79b:结果块排在播放钮上面(推子一排贴着屏底,排在下面会落到屏外;答错那句就看不见) -->

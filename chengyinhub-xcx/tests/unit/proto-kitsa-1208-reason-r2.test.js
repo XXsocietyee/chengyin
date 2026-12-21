@@ -46,17 +46,16 @@ test('排序 / 连线 / 分类 / 时间轴对照:判对后不收起(不等 750ms
   }
 })
 
-test('收起只在内嵌档生效,收起后只剩那一行结果名 + 结果块(原型 .gk.gk-won)', () => {
-  const rows = [['sort', 'so', '排序全对', 'inline'], ['match', 'ma', '连线全对', 'inline'], ['classify', 'cf', '分类全对', 'gkInl'], ['compare', 'so', '时间轴对照 · 全标对了', 'inline']]
-  for (const [name, p, text, flag] of rows) {
+// 1222 体积(sky-d 74bb14d9,sky-c 在 z42 上重放):VERDICT 1210-6 起判对后卡不收 —— won 全仓再没有置真的写法(VERDICT 单测钉住 won 一直是假),
+// 收起那一行(*__won-a)与 --won 隐藏规则永不出现,已删;根上的两个类名表达式留着(won 初值同理)。
+test('判对不收卡:根上类名表达式还在,收起那一行与 --won 隐藏规则已删', () => {
+  const rows = [['sort', 'so', 'inline'], ['match', 'ma', 'inline'], ['classify', 'cf', 'gkInl'], ['compare', 'so', 'inline']]
+  for (const [name, p, flag] of rows) {
     const wxml = kit(name, 'index.wxml')
-    assert.ok(wxml.includes('class="' + p + '__won-a" wx:if="{{won && ' + flag + '}}">' + text + '</view>'), name + ' 结果名')
+    assert.ok(!wxml.includes('class="' + p + '__won-a"'), name + ' 收起那一行已删')
     assert.match(wxml, new RegExp("\\{\\{" + flag + " \\? '" + p + "--in[ a-z-]*' : ''\\}\\} \\{\\{won \\? '" + p + "--won' : ''\\}\\}"), name + ' 根上的两个类')
+    assert.doesNotMatch(kit(name, 'index.wxss').replace(/\/\*[\s\S]*?\*\//g, ''), new RegExp('\\.' + p + '--in\\.' + p + '--won'), name + ' 收起隐藏规则已删')
   }
-  assert.match(kit('sort', 'index.wxss'), /\.so--in\.so--won \.so__prompt, \.so--in\.so--won \.so__list, \.so--in\.so--won \.pk-cd \{ display: none; \}/)
-  assert.match(kit('match', 'index.wxss'), /\.ma--in\.ma--won \.ma__prompt, \.ma--in\.ma--won \.ma__cols, \.ma--in\.ma--won \.pk-cd \{ display: none; \}/)
-  assert.match(kit('classify', 'index.wxss'), /\.cf--in\.cf--won \.cf__prompt, \.cf--in\.cf--won \.cf__stack, \.cf--in\.cf--won \.cf__bins, \.cf--in\.cf--won \.pk-cd \{ display: none; \}/)
-  assert.match(kit('compare', 'index.wxss'), /\.so--in\.so--won \.cp__side, \.so--in\.so--won \.cp__list, \.so--in\.so--won \.cp__fb \{ display: none; \}/)
 })
 
 test('结果块:淡出在外层、入场 pk-in 在里层(pk-in 末帧 opacity:1 会压住同节点的淡出);间距照原型 .gres', () => {

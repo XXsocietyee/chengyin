@@ -5,8 +5,6 @@
                bind:back="onClose">
   <view class="g-col cf {{gkInl ? 'cf--in' : ''}} {{won ? 'cf--won' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{reducedMotion ? 'cf--reduced' : ''}} {{_sky?'k--sky':''}}">
     <view class="cf__prompt pe pe--blur">{{prompt}}</view>
-    <!-- 原型 gk-won__a:内嵌判对 750ms 后卡收成「眉标 + 这一行 + 结果」(games.js api.ok('全部分对', '分类全对')) -->
-    <view class="cf__won-a" wx:if="{{won && gkInl}}">分类全对</view>
 
     <!-- 牌堆:最上面那张写着第几张;后面两张缩一点、淡一点 -->
     <view class="cf__stack">

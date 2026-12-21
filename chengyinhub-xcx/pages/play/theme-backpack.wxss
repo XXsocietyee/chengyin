@@ -11,7 +11,7 @@
 /* r2 规则 2:关闭钮在右上角;紧跟的标题上提到同一行,右侧让出关闭钮 */
 .tb-close + .tb-title{display:flex;align-items:center;min-height:var(--cy-btn-h);margin-top:calc(-1 * var(--cy-btn-h));padding-right:calc(var(--cy-btn-h) + var(--cy-space-3))}
 .tb-group{background:var(--cy-comp-sheet-player-surface);border-radius:var(--cy-radius-xl);margin-bottom:var(--cy-space-4);overflow:hidden}
-.tb-summary,.tb-details,.tb-owner,.tb-challenge,.tb-clue{padding:var(--cy-space-4)}
+.tb-summary,.tb-details,.tb-owner,.tb-challenge{padding:var(--cy-space-4)}
 .tb-total{display:block;font-size:var(--cy-type-page-title);font-weight:700;margin:var(--cy-space-2) 0;overflow-wrap:anywhere}
 .tb-total-unit{font-size:var(--cy-type-section-title);font-weight:400;color:var(--cy-comp-sheet-player-muted)}
 .tb-meter{height:var(--cy-space-1);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-divider);overflow:hidden;margin:var(--cy-space-3) 0}
@@ -51,8 +51,6 @@
 .tb-check{display:flex;align-items:center;justify-content:center;position:absolute;right:0;bottom:0;width:var(--cy-space-4);height:var(--cy-space-4);border-radius:var(--cy-radius-pill);background:var(--cy-comp-sheet-player-text);color:var(--cy-comp-sheet-player-page);font-size:var(--cy-type-label);text-align:center}
 .tb-number{width:var(--cy-space-8);flex:none;min-height:var(--cy-btn-h);border-radius:var(--cy-radius-sm);background:var(--cy-comp-sheet-player-elevated);text-align:center;color:var(--cy-comp-sheet-player-text);font-size:var(--cy-type-body)}
 .tb-warning{color:var(--cy-color-status-warning)}
-.tb-clue image{display:block;width:calc(100% + var(--cy-space-4) * 2);margin:var(--cy-space-3) calc(var(--cy-space-4) * -1) 0}
-.tb-clue image:last-child{margin-bottom:calc(var(--cy-space-4) * -1)}
 /* V3-21:物品图直接放,不再垫一块灰底(透明底的物品图会露出灰方块) */
 image.tb-avatar{background:transparent}
 .tb-clue-copy{display:block;margin-top:var(--cy-space-3);font-size:var(--cy-type-body);line-height:1.8;color:var(--cy-comp-sheet-player-text-secondary)}

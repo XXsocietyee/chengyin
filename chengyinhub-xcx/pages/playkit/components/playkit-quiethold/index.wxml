@@ -24,8 +24,7 @@ module.exports = {
                bind:run="onRun" bind:verdict="onVerdict">
   <view class="qt{{_sky ? ' k--sky' : ''}} qt--{{band}} {{calibration === 'calibrating' ? 'qt--listening' : ''}} {{reducedMotion ? 'pk--reduced' : ''}}" aria-busy="{{calibration === 'calibrating'}}">
     <view class="qt__k pe pe--blur">安静挑战</view>
-    <view wx:if="{{won}}" class="qt__won">{{won}}</view>
-    <block wx:else>
+    <block>
     <view class="qt__t pe pe--blur">{{kicker}}</view>
     <view class="qt__ring pe pe--up" aria-role="text" aria-label="还剩 {{q.secs(left)}} 秒">
       <view class="qt__trk" aria-hidden="true"></view>

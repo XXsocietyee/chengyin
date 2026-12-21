@@ -45,7 +45,6 @@ Component({
         this.triggerEvent('done');
       }, TICK_MS);
     },
-    _tickMs: () => TICK_MS,     // 纯出口,供单测
     _stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
   },
 });

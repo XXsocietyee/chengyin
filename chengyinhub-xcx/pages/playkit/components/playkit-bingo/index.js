@@ -96,7 +96,6 @@ Component({
     },
   },
   methods: {
-    _lines: () => LINES.map((l) => l.slice()),
     /* 点一格看它要怎么亮。已亮的不再弹 —— 那一格的事已经做完了。 */
     onCell(e) {
       const i = Number(e.currentTarget.dataset.i);
