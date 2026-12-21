@@ -24,8 +24,8 @@
     </view>
 
     <!-- 原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块):内嵌 750ms 后随 gk-won 一起收掉,整屏留在结果块上面;交过就不再接点按 -->
-    <view class="acts">
-      <view class="sbtn2 pri {{submitting || !moved ? 'sbtn2--off' : ''}}" bindtap="onSubmit"
+    <view class="acts" capture-bind:touchstart="onGoDown" capture-bind:touchend="onGoUp">
+      <view class="sbtn2 pri {{submitting || !moved ? 'sbtn2--off' : ''}}" data-go="1" bindtap="onSubmit"
             aria-role="button" aria-label="就猜这个" aria-disabled="{{submitting || locked || !moved}}" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" data-off="{{(submitting || locked || !moved) ? 1 : 0}}" hover-class="{{locked || !moved ? 'none' : 'sbtn2--press'}}" hover-stay-time="80">就猜这个</view>
     </view>
 

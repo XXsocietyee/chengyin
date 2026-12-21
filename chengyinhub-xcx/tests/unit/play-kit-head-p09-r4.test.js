@@ -51,6 +51,6 @@ test('交过之后不再留「这一关结束了」灰钮;「继续故事」仍�
   assert.doesNotMatch(w, /这一关结束了/)
   // 2026-12-07 kitsB:原型 KIT.estimate 按钮文字「就猜这个」,共用 .sbtn2.pri
   // 2026-12-08 proto/kitsA:原型交过之后「就猜这个」不撤(api.ok 只往卡尾加结果块,内嵌 750ms 后随 gk-won 收掉),所以不再 wx:if="{{!locked}}";交过只是不再接点按
-  assert.match(w, /<view class="acts">\s*<view class="sbtn2 pri[^"]*" bindtap="onSubmit"[\s\S]*?aria-disabled="\{\{submitting \|\| locked \|\| !moved\}\}"[\s\S]*?>就猜这个<\/view>/)
+  assert.match(w, /<view class="acts"[^>]*>\s*<view class="sbtn2 pri[^"]*"(?: data-go="1")? bindtap="onSubmit"[\s\S]*?aria-disabled="\{\{submitting \|\| locked \|\| !moved\}\}"[\s\S]*?>就猜这个<\/view>/)
   assert.match(read('pages/play/index.wxml'), /class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap"/)   // 2026-11-24:不画「继续故事」钮,玩完点玩法区回故事
 })
