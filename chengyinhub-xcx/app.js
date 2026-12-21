@@ -40,7 +40,7 @@ App({
   // 不代表已登录;需要登录态的页面/动作用 getAuthorization()/getUserID() 判定真实会话。
   onLaunch(e) {
     installUpdateManager(this, wx);
-    console.info('[build] 1.06z35');   // 构建号:出包时改这一处,测试在 vConsole 里核对
+    console.info('[build] 1.06z36');   // 构建号:出包时改这一处,测试在 vConsole 里核对
     // 第七轮 C 第 1 项:朋友圈单页模式(场景 1154)不能登录、跳页、支付。只在这种进入方式下包一层,
     // 点到这些动作时提示「请前往小程序使用完整服务」,不让按钮无声失效。完整模式不安装、零影响。
     if (singlePage.isSinglePageMode(wx)) {
