@@ -34,6 +34,9 @@ final class StudioPublishedTeamProbe {
     private final UUID start = UUID.randomUUID();
     private long team;
     private JsonNode card, scenes, captainEnd, partnerEnd;
+    private StudioPublishedTeamProbe origin;
+    private JsonNode personalRead, peerRead;
+    private final Set<Integer> checkedPerspectives = new HashSet<>();
     private UUID room, edition;
     private List<String> capabilities;
 
@@ -44,9 +47,10 @@ final class StudioPublishedTeamProbe {
         this.pin = pin;
     }
 
-    void play(JsonNode card, byte[] document) throws Exception {
+    void play(JsonNode card, byte[] document, StudioPublishedTeamProbe prior) throws Exception {
         assertNotNull(pin);
         assertFalse(captain.equals(partner));
+        origin = prior;
         this.card = card.deepCopy();
         var story = JSON.readTree(document).path("story");
         scenes = story.path("scenes");
@@ -64,13 +68,22 @@ final class StudioPublishedTeamProbe {
         signer.update("chein.studio.test.signer.v1".getBytes(StandardCharsets.UTF_8));
         assertTrue(signer.verify(readiness.path("proof").binaryValue()));
 
-        var created = post("crew/create", captain, Map.of("requestId", UUID.randomUUID()), 200);
-        team = created.path("teamId").asLong();
-        assertTrue(team > 0 && created.path("leader").asBoolean() && created.path("conversationId").asLong() > 0);
-        var joined = post("crew/join", partner, Map.of("code", created.path("code").asText()), 200);
-        assertTrue(team == joined.path("teamId").asLong() && !joined.path("leader").asBoolean(true));
-        assertTrue(created.path("conversationId").equals(joined.path("conversationId")));
-        assertFalse(joined.hasNonNull("code"));
+        if (origin == null) {
+            var created = post("crew/create", captain, Map.of("requestId", UUID.randomUUID()), 200);
+            team = created.path("teamId").asLong();
+            assertTrue(team > 0 && created.path("leader").asBoolean() && created.path("conversationId").asLong() > 0);
+            var joined = post("crew/join", partner, Map.of("code", created.path("code").asText()), 200);
+            assertTrue(team == joined.path("teamId").asLong() && !joined.path("leader").asBoolean(true));
+            assertTrue(created.path("conversationId").equals(joined.path("conversationId")));
+            assertFalse(joined.hasNonNull("code"));
+        } else {
+            assertTrue(captain.equals(origin.captain) && partner.equals(origin.partner));
+            assertFalse(card.path("workId").equals(origin.card.path("workId")));
+            assertNotNull(origin.personalRead);
+            team = origin.team;
+            assertTrue(origin.captainEnd.equals(origin.end(captain, true)));
+            assertTrue(origin.partnerEnd.equals(origin.end(partner, false)));
+        }
         for (String token : List.of(captain, partner)) {
             assertEquals(2, get("crew/status?teamId=" + team, token, 200).path("count").asInt());
         }
@@ -78,16 +91,33 @@ final class StudioPublishedTeamProbe {
         var opened = post(LAUNCH, captain, launch(start), 200);
         room = UUID.fromString(opened.path("roomId").asText());
         edition = UUID.fromString(opened.path("releaseId").asText());
+        if (origin != null) {
+            assertNotEquals(origin.room, room);
+            assertNotEquals(origin.edition, edition);
+            post("memory/read", captain, Map.of("teamId", team, "roomId", origin.room,
+                    "revision", origin.captainEnd.path("revision").asInt()), 409);
+        }
         assertFalse(edition.toString().equals(card.path("workId").asText()));
         verify(opened, true);
         assertTrue(opened.equals(post(LAUNCH, captain, launch(start), 200)));
-        new StudioStoryPlayProbe(http, team, captain, partner, this::verify).playPublished(document, opened);
+        String fixture = origin == null ? "lowtide.json" : "shadowstage.json";
+        new StudioStoryPlayProbe(http, team, captain, partner, this::verify).playPublished(fixture, document, opened);
         assertEquals(20, nodes.size());
         assertEquals(20, new HashSet<>(nodes.values()).size());
         captainEnd = end(captain, true);
         partnerEnd = end(partner, false);
         assertTrue(captainEnd.path("recap").equals(partnerEnd.path("recap")));
         assertTrue(captainEnd.path("stationPack").equals(partnerEnd.path("stationPack")));
+        if (origin != null) {
+            assertEquals(Set.of(1, 5, 6, 9, 14, 17, 19), checkedPerspectives);
+            assertTrue(origin.personalRead.equals(post("memory/read", captain, Map.of(), 200)));
+            assertTrue(origin.peerRead.equals(post("memory/read", partner, Map.of(), 200)));
+            var clear = Map.of("expectedVersion", origin.personalRead.path("version").asText());
+            var cleared = post("memory/clear", captain, clear, 200);
+            assertTrue(cleared.equals(post("memory/read", captain, Map.of(), 200)));
+            assertFalse(cleared.path("version").equals(origin.personalRead.path("version")));
+            assertTrue(cleared.path("facts").isEmpty() && !cleared.hasNonNull("expiresAt"));
+        }
         checkPrivateMemory();
     }
 
@@ -119,7 +149,8 @@ final class StudioPublishedTeamProbe {
         assertTrue(raw.hasNonNull("stationPack") && raw.hasNonNull("publication"));
         assertTrue(room.toString().equals(raw.path("roomId").asText()));
         assertTrue(edition.toString().equals(raw.path("releaseId").asText()));
-        assertFalse(raw.has("submissionId") || raw.has("document") || raw.has("facts") || raw.has("memory"));
+        assertFalse(raw.has("submissionId") || raw.has("document") || raw.has("facts") || raw.has("memory")
+                || raw.has("effects") || raw.has("available"));
         for (String key : List.of("workId", "revision", "topicId", "activityId")) {
             assertTrue(card.path(key).equals(raw.path("publication").path(key)), "public reference drift: " + key);
         }
@@ -130,7 +161,8 @@ final class StudioPublishedTeamProbe {
         } catch (Exception invalid) {
             throw new IOException("Invalid signed HTTP station");
         }
-        assertFalse(theme.has("submissionId") || theme.has("document") || theme.has("clue"));
+        assertFalse(theme.has("submissionId") || theme.has("document") || theme.has("clue")
+                || theme.has("facts") || theme.has("effects") || theme.has("memory") || theme.has("available"));
         assertTrue(raw.path("style").asText().toUpperCase(Locale.ROOT).equals(theme.path("style").asText()));
         var station = theme.at("/chapters/0/stations/0");
         var node = raw.at("/publication/nodeId");
@@ -159,6 +191,31 @@ final class StudioPublishedTeamProbe {
             assertFalse(raw.toString().contains(leader ? b : a));
             assertFalse(theme.toString().contains(a) || theme.toString().contains(b));
         }
+        if (origin != null && leader) checkPerspective(number, raw);
+    }
+
+    // Use the live signed room's actual revision. Read the two personal responses
+    // separately; neither client can send a category, a source work or a member ID.
+    private void checkPerspective(int number, JsonNode view) throws IOException {
+        String effect = switch (number) {
+            case 1 -> ""; // a true/false game must not inherit any of the three perspectives
+            case 5, 14 -> "ARCHIVE";
+            case 6, 17 -> "COOP";
+            case 9, 19 -> "FORK";
+            default -> null;
+        };
+        if (effect == null || !checkedPerspectives.add(number)) return;
+        var context = Map.of("teamId", team, "roomId", room, "revision", view.path("revision").asInt(-1));
+        var own = post("memory/read", captain, context, 200);
+        var peer = post("memory/read", partner, context, 200);
+        assertTrue(origin.peerRead.equals(peer), "teammate received data from another player's memory");
+        assertEquals(5, own.size());
+        for (String field : List.of("facts", "expiresAt", "version", "available")) {
+            assertTrue(origin.personalRead.path(field).equals(own.path(field)), field);
+        }
+        var expected = JSON.createArrayNode();
+        if (!effect.isEmpty()) expected.add(effect);
+        assertTrue(expected.equals(own.path("effects")), "incorrect memory at scene " + number);
     }
 
     private JsonNode end(String token, boolean leader) throws IOException {
@@ -202,6 +259,14 @@ final class StudioPublishedTeamProbe {
         assertTrue(peer.equals(post("memory/read", partner, context, 200)));
         assertTrue(captainEnd.equals(end(captain, true)));
         assertTrue(partnerEnd.equals(end(partner, false)));
+        if (origin == null) {
+            personalRead = personal;
+            peerRead = post("memory/read", partner, Map.of(), 200);
+            assertTrue(peer.path("version").equals(peerRead.path("version")));
+            for (String key : List.of("facts", "effects", "available"))
+                assertTrue(empty.equals(peerRead.path(key)), key);
+            return; // Keep A's explicit opt-in until both players have finished B.
+        }
         var clear = Map.of("expectedVersion", version);
         post("memory/clear", partner, clear, 409);
         var cleared = post("memory/clear", captain, clear, 200);
@@ -216,6 +281,8 @@ final class StudioPublishedTeamProbe {
     /** Invoke after the operator has revoked the public authorization, without delisting the invitation. */
     void afterRevocation() throws Exception {
         assertNotNull(captainEnd);
+        assertNotNull(origin);
+        post(LAUNCH, captain, origin.launch(UUID.randomUUID()), 403);
         post(LAUNCH, captain, launch(UUID.randomUUID()), 403);
         assertTrue(captainEnd.equals(post(LAUNCH, captain, launch(start), 200)));
         assertTrue(captainEnd.equals(end(captain, true)));

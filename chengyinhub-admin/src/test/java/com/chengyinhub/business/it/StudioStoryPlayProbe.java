@@ -215,10 +215,10 @@ final class StudioStoryPlayProbe {
         return follow(fixture, document, firstFork, secondFork, opened);
     }
 
-    void playPublished(byte[] document, JsonNode opened) throws IOException {
+    void playPublished(String fixture, byte[] document, JsonNode opened) throws IOException {
         assertNotNull(signed);
         // Cross the two forks. The directory already started this specific public room.
-        assertEquals(20, follow("shadowstage.json", document, true, false, opened));
+        assertEquals(20, follow(fixture, document, true, false, opened));
     }
 
     private int follow(String fixture, byte[] document, boolean firstFork, boolean secondFork, JsonNode opened)
