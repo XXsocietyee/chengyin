@@ -52,7 +52,7 @@ function roundClip(ctx, x, y, w, h, r) {
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-const { darkFrame, frameStats, isDarkFrame } = require('../../utils/dark-frame.js');   // 本机快检(真机 1219 K1),与拍照审核共用
+const { darkFrame } = require('../../utils/dark-frame.js');   // 本机快检(真机 1219 K1),与拍照审核共用
 const SPIN_STEPS = 600;  // L02-039
 Component({
   properties: {
@@ -217,6 +217,8 @@ Component({
       const acts = [['从相册选', 'onAlbum']];
       if (this.data.allowSkip || this.data.skipOffer) acts.push(['不拍照，继续', 'onSkip']);
       this._moreActs = acts;
+      /* 真机 z37 Q77d:Skyline 上组件里的底部菜单压不过整屏取景层,点了「⋯」什么都看不见;Skyline 改用官方原生 wx.showActionSheet(永远在最上层),WebView 照旧 */
+      if (this.renderer === 'skyline' && wx.showActionSheet) { wx.showActionSheet({ itemList: acts.map((a) => a[0]), success: (r) => acts[r.tapIndex] && this[acts[r.tapIndex][1]]() }); return; }
       this.setData({ moreShow: true, moreItems: acts.map((a) => a[0]) });
     },
     /** 「不拍照，继续」:不拍、不上传;页面把 photocheck 的 skip 映射成 SUBMIT_PHOTO_RECORD {textConfirmed:true},服务端照常完成这一站 */
@@ -258,7 +260,9 @@ Component({
       // 真机 1219(K1):全黑 / 几乎一片纯色的一张先在本机拦下(32×32 取平均亮度与起伏),不上传、不让模型兜底放过
       darkFrame(path).then((dark) => {
         if (!this._shown) return;
-        if (dark) { this.setData({ busy: false, darkNote: true }); return; }
+        // 真机 z37 Q77d(乐队重聚 st4,暗场):本机只拦第一张黑照;再黑也交给服务端 —— 本机拦下的不算次数,
+        // 一直拦就永远到不了作者配的 maxTries / fallback(pass),路线卡死。服务端照常判、记次数、用完按 fallback 放行
+        if (dark && !this._darkSeen) { this._darkSeen = true; this.setData({ busy: false, darkNote: true }); return; }
         this._keep(path, size);
       });
     },
@@ -520,7 +524,5 @@ Component({
       this.triggerEvent('close');
     },
     onClose() { this.triggerEvent('close'); },
-    _frameStats: frameStats,   // 纯算法出口,供单测
-    _isDarkFrame: isDarkFrame,
   },
 });

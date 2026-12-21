@@ -222,13 +222,7 @@ Component({
     },
   },
   methods: {
-    _stepFor: stepFor,          // 纯算法出口,供单测
-    _buildTicks: buildTicks,
-    _initialIndex: initialIndex,
-    _resultLine: resultLine,
-    _retryLine: retryLine,
-    _usedTries: usedTries,
-    _okLine: okLine,
+    _resultLine: resultLine,   // 纯算法出口,供单测(没人读的几个已撤:z37 体积棘轮)
     _xToIndex: xToIndex,
 
     /** 大数字 + 滑钮位置一起跟着当前格走。 */

@@ -426,7 +426,8 @@ Component({
       this.setData({ busy: true });
       darkFrame(tempFilePath).then((dark) => {
         if (!this.data.show) return;
-        if (dark) { this.setData({ busy: false, darkNote: true }); return; }
+        // 真机 z37 Q77d:本机只拦第一张黑照,再黑也交给服务端判、记次数(本机拦下的不算次数,一直拦就到不了 maxTries / fallback)
+        if (dark && !this._darkSeen) { this._darkSeen = true; this.setData({ busy: false, darkNote: true }); return; }
         this.setData({ busy: false });
         this._keepShot(tempFilePath, size);
       });

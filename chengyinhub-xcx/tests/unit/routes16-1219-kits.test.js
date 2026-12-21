@@ -103,10 +103,11 @@ test('K1 / N8:拍照站作者开了 allowSkip → 「不拍照，继续」;拍�
 
 test('K1:全黑 / 一片纯色的照片本机拦下(32×32 平均亮度 + 起伏)', () => {
   const def = load(KIT + 'playkit-objectcard/index.js');
+  const DFm = require('../../pages/playkit/utils/dark-frame.js');   // 纯算法在共用的 dark-frame.js(识物卡不再转出测试口)
   const px = (n, f) => { const a = new Uint8ClampedArray(n * 4); for (let i = 0; i < n; i++) { const v = f(i); a[i * 4] = a[i * 4 + 1] = a[i * 4 + 2] = v; a[i * 4 + 3] = 255; } return a; };
-  assert.equal(def.methods._isDarkFrame(def.methods._frameStats(px(1024, () => 3))), true, '全黑');
-  assert.equal(def.methods._isDarkFrame(def.methods._frameStats(px(1024, () => 200))), true, '一片纯色(镜头被捂 / 对着白墙)');
-  assert.equal(def.methods._isDarkFrame(def.methods._frameStats(px(1024, (i) => (i % 7) * 30 + 20))), false, '正常画面');
+  assert.equal(DFm.isDarkFrame(DFm.frameStats(px(1024, () => 3))), true, '全黑');
+  assert.equal(DFm.isDarkFrame(DFm.frameStats(px(1024, () => 200))), true, '一片纯色(镜头被捂 / 对着白墙)');
+  assert.equal(DFm.isDarkFrame(DFm.frameStats(px(1024, (i) => (i % 7) * 30 + 20))), false, '正常画面');
 });
 
 test('K2:罗盘卡一出来就读方向;「读不到方向」只在真读不到(noData)时说', () => {
@@ -369,7 +370,7 @@ test('R6b:「太暗了，再拍一张」留在卡上直到下一张开拍(不再
   assert.equal(def.data.darkNote, false);
   const js = read(KIT + 'playkit-objectcard/index.js');
   assert.match(js, /this\.setData\(\{ busy: true, darkNote: false \}\);/, '下一张开拍才收');
-  assert.match(js, /if \(dark\) \{ this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
+  assert.match(js, /if \(dark && !this\._darkSeen\) \{ this\._darkSeen = true; this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
   assert.match(read(KIT + 'playkit-objectcard/index.wxss'), /\.oc__dark--up \{ bottom:/, '有「不拍照，继续」时排在它上面,不盖住');
 });
 
@@ -532,7 +533,7 @@ test('R6 BUG-16 / 15:拍照审核「不拍照，继续」不再弹压在相机�
   const js = read(KIT + 'playkit-photocheck/index.js');
   assert.doesNotMatch(js, /cyModal|再试试拍照/);
   assert.match(js, /require\('\.\.\/\.\.\/utils\/dark-frame\.js'\)/);
-  assert.match(js, /if \(dark\) \{ this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
+  assert.match(js, /if \(dark && !this\._darkSeen\) \{ this\._darkSeen = true; this\.setData\(\{ busy: false, darkNote: true \}\); return; \}/);
   const wxml = read(KIT + 'playkit-photocheck/index.wxml');
   assert.match(wxml, /class="pc__skip" wx:if="\{\{!inline && \(allowSkip \|\| recordOnly && skipOffer\) && !passed && !judging\}\}" bindtap="onTextConfirm"/);
   assert.match(wxml, />太暗了，再拍一张</);
@@ -675,4 +676,65 @@ test('z23 排序判错(抢稿 st2):失败回复排在按钮上面、留到下一
   const css = read('pages/playkit/style/play-surface.wxss');
   assert.match(css, /\.pk-cd__t \{[^}]*color: var\(--pk-cd-fg, var\(--gk-ink, #FFD2D2\)\);/);
   assert.match(css, /\.pk-cd__bar \{[^}]*rgba\(var\(--gk-ink-rgb, 255, 255, 255\), \.14\)/);
+});
+
+
+// 真机 z37 Q77d(乐队重聚 st4,暗场,作者 maxTries 2 + fallback pass、没开「不拍照」):本机快检把每张黑照都拦下,
+// 一张都到不了服务端 —— 次数不涨、fallback 永不生效,路线卡在 3/8。现在本机只拦第一张,之后的黑照照常交给服务端判、记次数。
+function blackCanvasWx(extra) {
+  return Object.assign({
+    createOffscreenCanvas: () => ({
+      width: 32, height: 32,
+      getContext: () => ({ drawImage() {}, getImageData: () => ({ data: new Uint8ClampedArray(32 * 32 * 4).map((_, i) => (i % 4 === 3 ? 255 : 2)) }) }),
+      createImage() { const img = {}; Object.defineProperty(img, 'src', { set(v) { if (v && img.onload) Promise.resolve().then(() => img.onload()); } }); return img; },
+    }),
+  }, extra || {});
+}
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+test('Q77d 识物卡(CARD):第一张黑照本机拦下;第二张黑照不再拦 → 定格、提交即交给服务端(次数在服务端涨,用完按 fallback 放行)', async () => {
+  const prevWx = global.wx; global.wx = blackCanvasWx({ vibrateShort() {} });
+  try {
+    const def = load(KIT + 'playkit-objectcard/index.js');
+    const c = inst(def, { phase: 'cam', busy: false, passed: false, tries: 0, maxTries: 2, fallback: 'pass', allowSkip: false, reducedMotion: true });
+    c._shown = true; c._later = () => {}; c._startSpin = () => {};
+    const shots = []; c.triggerEvent = (n, d) => { if (n === 'shoot') shots.push(d.tempFilePath); };
+    c._shoot('wxfile://dark1.jpg', 100); await flush(); await flush();
+    assert.equal(c.data.darkNote, true, '第一张:太暗了，再拍一张');
+    assert.notEqual(c.data.phase, 'taken');
+    c._shoot('wxfile://dark2.jpg', 100); await flush(); await flush();
+    assert.equal(c.data.phase, 'taken', '第二张黑照定格,等提交');
+    c.onSubmit();
+    assert.deepEqual(shots, ['wxfile://dark2.jpg'], '交给服务端(SUBMIT_PHOTO_CHECK 记次数,maxTries 用完 fallback=pass 放行)');
+    c._shoot('wxfile://dark3.jpg', 100); await flush(); await flush();
+    assert.equal(c.data.phase, 'taken', '之后的黑照也不再本机拦');
+  } finally { global.wx = prevWx; }
+});
+
+test('Q77d 拍照审核:同一规则 —— 第一张黑照拦,第二张进预览可提交', async () => {
+  const prevWx = global.wx; global.wx = blackCanvasWx({ vibrateShort() {} });
+  try {
+    const def = load(KIT + 'playkit-photocheck/index.js');
+    const c = inst(def, { show: true, busy: false, passed: false, reducedMotion: true });
+    c._emitShot('wxfile://d1.jpg', 100); await flush(); await flush();
+    assert.equal(c.data.darkNote, true); assert.ok(!c.data.pendingPath);
+    c._emitShot('wxfile://d2.jpg', 100); await flush(); await flush();
+    assert.equal(c.data.pendingPath, 'wxfile://d2.jpg', '第二张进预览,玩家点「提交这张」交给服务端');
+  } finally { global.wx = prevWx; }
+});
+
+test('Q77d「⋯」:Skyline 走官方原生 wx.showActionSheet(压不过整屏取景的组件菜单不再用),WebView 仍是组件菜单', () => {
+  const sheets = [];
+  const prevWx = global.wx; global.wx = { showActionSheet: (o) => { sheets.push(o.itemList); o.success({ tapIndex: 0 }); } };
+  try {
+    const def = load(KIT + 'playkit-objectcard/index.js');
+    const sky = inst(def, { allowSkip: true, skipOffer: false }); sky.renderer = 'skyline';
+    let album = 0; sky.onAlbum = () => { album += 1; };
+    sky.onMore();
+    assert.deepEqual(sheets, [['从相册选', '不拍照，继续']]); assert.equal(album, 1, '选第一项 = 从相册选');
+    assert.notEqual(sky.data.moreShow, true);
+    const web = inst(def, { allowSkip: false, skipOffer: false }); web.renderer = 'webview';
+    web.onMore();
+    assert.equal(web.data.moreShow, true); assert.deepEqual(web.data.moreItems, ['从相册选']); assert.equal(sheets.length, 1);
+  } finally { global.wx = prevWx; }
 });

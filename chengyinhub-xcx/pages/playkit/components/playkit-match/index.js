@@ -159,10 +159,7 @@ Component({
     /** 判对后收起:刚交完的这一次等 750ms(原型),重进旧视图 / 减少动态直接收 */
     // VERDICT 1210-6(lead b12):判对后卡不收,题和作答都留着(玩完能回看);won 不再置真
     _armWon() {},
-    _paintSide: paintSide,      // 纯算法出口,供单测
-    _pairLines: pairLines,
     _lineFor: lineFor,
-    _curveFor: curveFor,
     _canSubmit: canSubmit,
 
     /** 重画两列与角标。判错那一行不在这里撤:原型 match 改线只重画线(draw),api.bad 那一行照旧 2.2s 淡、2.7s 收(FEEDBACK 1210-B)。 */
