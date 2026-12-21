@@ -122,8 +122,9 @@ Component({
     detached() { this._stopAll(); },
   },
   observers: {
-    // 收起时组件不卸(整屏宿主常驻):取景中的 <camera> 不卸,胶囊相机图标就一直亮 —— 收起即卸;_enter 会把 camOn 置回
-    show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
+    // 收起时组件不卸(整屏宿主常驻):取景中的 <camera> 不卸,胶囊相机图标就一直亮 —— WebView 收起即卸,_enter 会把 camOn 置回。
+    // P0 Q32(z31/z32 模拟器 Skyline 拍照站卡死应用服务):Skyline 下不在这里卸原生相机,保持 z29 的行为(z29 拍照站全过)
+    show(v) { if (v) { this._enter(); return; } this._stopAll(); if (this.renderer !== 'skyline' && this.data.camOn && this.data.phase === 'cam') this.setData({ camOn: false }); },
     'tries, passed, flagged, degraded, card': function () { this._maybeResult(); },
     photoFailSeq(seq) {
       const n = Number(seq) || 0;
