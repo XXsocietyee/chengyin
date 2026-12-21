@@ -1,6 +1,5 @@
 // L10-115:依赖统一放文件头(原 play-visual-tokens 压在 module.exports 之后,roam-history-metrics 在 1s 时钟驱动的 HUD 里逐次 require)。
 const { ROUTE_COLORS, ROUTE_BORDER_COLOR } = require('./play-visual-tokens.js')
-const { formatDistance } = require('./roam-history-metrics.js')
 function formatElapsed(seconds) {
   const safeSeconds = Math.max(0, Math.floor(Number(seconds) || 0))
   const minutes = Math.floor(safeSeconds / 60)
@@ -26,27 +25,6 @@ function buildPlayHeader(input) {
     actionLabel: data.actionLabel || '',
     progressText: isPercent ? current + '%' : current + ' / ' + total,
     progressPct: total ? Math.round((current / total) * 100) : 0,
-  }
-}
-
-function buildPlayHud(input) {
-  const data = input || {}
-  const isExplore = data.mode === 'explore'
-  const total = Math.max(0, Number(data.totalCount) || 0)
-  const completed = Math.min(total, Math.max(0, Number(data.completedCount) || 0))
-
-  return {
-    state: data.paused ? 'paused' : 'active',
-    actionLabel: data.paused ? '继续' : '暂停',
-    endHoldPct: Math.max(0, Math.min(100, Number(data.endHoldPct) || 0)),
-    left: isExplore
-      ? { label: '已走', value: formatDistance(data.distanceKm), unit: 'km' }
-      : { label: '已完成', value: String(completed), unit: '/' + total },
-    right: {
-      label: '用时',
-      value: formatElapsed(data.elapsedSeconds),
-      unit: '',
-    },
   }
 }
 
@@ -111,4 +89,4 @@ function createSessionClock(now) {
   }
 }
 
-module.exports = { buildPlayHeader, buildPlayHud, buildPlayRoute, createSessionClock, formatElapsed, formatRunElapsed }
+module.exports = { buildPlayHeader, buildPlayRoute, createSessionClock, formatElapsed, formatRunElapsed }

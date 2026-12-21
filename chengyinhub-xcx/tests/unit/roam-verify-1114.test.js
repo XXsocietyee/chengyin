@@ -45,8 +45,6 @@ test('用时汇总接受数值字符串与旧 mm:ss，距离共用一位小数',
   assert.equal(readDurationSeconds('', 'bad'), null)
   assert.equal(readDurationSeconds(0, '07:00'), 0)
   assert.equal(formatDistance(0.38), '0.4')
-  const { buildPlayHud } = require('../../utils/play-ui-contract.js')
-  assert.equal(buildPlayHud({ mode: 'explore', distanceKm: 0.38 }).left.value, '0.4')
 })
 
 test('历史总用时与每张记录卡读取同一份时长', () => {

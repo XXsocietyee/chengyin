@@ -2,7 +2,7 @@ const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
-const { buildPlayHeader, buildPlayHud, buildPlayRoute, createSessionClock } = require('../../utils/play-ui-contract.js')
+const { buildPlayHeader, buildPlayRoute, createSessionClock } = require('../../utils/play-ui-contract.js')
 
 const readXcx = (relativePath) => fs.readFileSync(path.resolve(__dirname, '../..', relativePath), 'utf8')
 
@@ -15,43 +15,6 @@ test('三种模式共用顶部状态条合同', () => {
   assert.equal(classic.progressText, '2 / 5')
   assert.equal(classic.progressPct, 40)
   assert.equal(roam.progressText, '18%')
-})
-
-test('Classic 与 Free 共用完成数/用时 HUD 合同', () => {
-  const classic = buildPlayHud({
-    mode: 'classic',
-    elapsedSeconds: 83,
-    completedCount: 2,
-    totalCount: 5,
-    paused: false,
-  })
-  const free = buildPlayHud({
-    mode: 'free',
-    elapsedSeconds: 83,
-    completedCount: 2,
-    totalCount: 5,
-    paused: false,
-  })
-
-  assert.deepEqual(classic, free)
-  assert.deepEqual(classic.left, { label: '已完成', value: '2', unit: '/5' })
-  assert.deepEqual(classic.right, { label: '用时', value: '01:23', unit: '' })
-  assert.equal(classic.actionLabel, '暂停')
-  assert.equal(classic.endHoldPct, 0)
-})
-
-test('Explore 沿用同一 HUD 结构但左侧显示真实路程', () => {
-  const hud = buildPlayHud({
-    mode: 'explore',
-    elapsedSeconds: 3723,
-    distanceKm: 1.26,
-    paused: true,
-  })
-
-  assert.deepEqual(hud.left, { label: '已走', value: '1.3', unit: 'km' })
-  assert.deepEqual(hud.right, { label: '用时', value: '62:03', unit: '' })
-  assert.equal(hud.state, 'paused')
-  assert.equal(hud.actionLabel, '继续')
 })
 
 test('会话计时在暂停期间冻结并可继续累计', () => {

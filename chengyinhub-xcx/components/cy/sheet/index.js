@@ -42,6 +42,7 @@ function onNativeBack(vm) {
 
 Component(withNativeBackGuard({
   options: { multipleSlots: true },
+  // _sky(reducedMotionBehavior):wxml 整块 root-portal enable="{{_sky}}" —— Skyline z-index 只在兄弟间生效,整屏玩法会压住它里面开的面板(z38 Q79a);WebView 不脱离
   behaviors: [reducedMotionBehavior, exitMotion(250), morphEntrance({ shellSelector: '.sh__panel' }), sheetDepth, contentFit],
   /* 高度跟内容走(behaviors/content-fit.js):弹层里的 cy-tabs 切换时自己通知,cy-pane 负责内容滑入 */
   relations: popupRelations(),
