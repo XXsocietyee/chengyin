@@ -242,6 +242,11 @@
 .st.st--sky.st--sky { --gki-edge-d: none; --gks-edge-d: none; --gres-an: none; --pk-cd-rm: transform 1s linear; --gk-t-self: stretch; }
 /* Skyline 整屏:overflow-y 只有 hidden/visible、只能 scroll-view 滚 → 台面主体换 scroll-view,玩法列进正常流(至少一屏高),底部按钮 fixed 贴窗口底(同 WebView 整屏 absolute 的位置) */
 .st.st--skyfull { --pk-col-pos: relative; --pk-col-overflow: visible; --pk-col-minh: 100vh; --gkb-pos: relative; --gkb-ov: visible; --gkb-minh: 100vh; --pk-btn-pos: fixed; }
+/* 真机 z43 Q95b:主钮原是 fixed,稳态在 scroll-view 里 Skyline 不画(连线「确认连线」没了、整局卡住)。主钮进正常流排在内容后面:
+   列 / 卡最少一屏减去主钮那一截(112 + 上 24 + 下 60 + 安全区),内容短时主钮落在屏底,内容长时跟在后面、滚得到;列不再给绝对主钮留 200rpx 底边 */
+.st.st--sky.st--skyfull { --pk-col-minh: calc(100vh - 196rpx - env(safe-area-inset-bottom)); --gkb-minh: calc(100vh - 196rpx - env(safe-area-inset-bottom));
+  --pk-col-pad: var(--pk-top, 120rpx) 40rpx 0;
+  --pk-btn-pos: relative; --pk-btn-x: 0; --pk-btn-bottom: auto; --pk-btn-mt: 24rpx; --pk-btn-mx: var(--cy-page-x); --pk-btn-mb: calc(env(safe-area-inset-bottom) + 60rpx); }
 /* Skyline 有多张背景图就整条不画(实测):末世卡只留主暗角一层 */
 .st.st--sky.gk-look--survival.gk-card { background-image: radial-gradient(60% 40% at 90% 100%, rgba(0,0,0,.18), transparent); }
 .st--sky .gk-ring { display: none; }

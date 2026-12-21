@@ -356,3 +356,15 @@ test('真机 z42 Q91b / z39 Q85a:Skyline 整屏版式(skyFull → st--skyfull + 
   assert.match(wxml, /<scroll-view wx:if="\{\{skyFull\}\}" class="st__body" scroll-y type="list">/)
   assert.doesNotMatch(wxml, /_sky && fullIn/)
 })
+
+test('真机 z43 Q95b:Skyline 整屏稳态主钮进正常流(不再 fixed:scroll-view 里 Skyline 不画);WebView / 内嵌缺省不变', () => {
+  const st = read('pages/playkit/components/play-stage/index.wxss')
+  const rule = /\.st\.st--sky\.st--skyfull \{([^}]*)\}/.exec(st)[1]
+  assert.match(rule, /--pk-btn-pos: relative;/)
+  assert.doesNotMatch(rule, /--pk-btn-pos: fixed/)
+  assert.match(rule, /--pk-btn-mx: var\(--cy-page-x\);/)
+  assert.match(rule, /--pk-col-minh: calc\(100vh - 196rpx - env\(safe-area-inset-bottom\)\);/)
+  const ps = read('pages/playkit/style/play-surface.wxss')
+  assert.match(ps, /margin: var\(--pk-btn-mt, 0\) var\(--pk-btn-mx, 0\) var\(--pk-btn-mb, 0\);/, '缺省只有上边距,与原 margin-top 同值')
+  assert.match(ps, /position: var\(--pk-btn-pos, absolute\);/, '整屏缺省(WebView)仍贴底')
+})

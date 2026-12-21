@@ -1109,5 +1109,12 @@
     "selector": ".g-btn.gk-btn.k--sky",
     "decl": "margin: 35rpx var(--cy-page-x) calc(env(safe-area-inset-bottom) + 60rpx)",
     "reason": "退回 602672f1 的 Skyline 专用规则(选择器带 k--sky,只在 renderer === skyline 时挂,WebView 从未命中,删了 WebView 不变)。真机 z42 Q91b:Skyline 稳态下台面列是绝对定位(play-stage 的 st--skyfull 只在入场 2.8s 内,减弱动态时从不挂),按钮一进正常流就排到最顶上盖住站名与返回;DevTools 9511 实测复现(按钮 top 18px、分类框底 509px)"
+  },
+  {
+    "file": "pages/playkit/style/play-surface.wxss",
+    "selector": ".g-btn",
+    "decl": "margin-top: var(--pk-btn-mt, 0)",
+    "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
+    "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
   }
 ]

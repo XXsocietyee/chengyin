@@ -42,7 +42,7 @@
   left: var(--pk-btn-x, var(--cy-page-x));
   right: var(--pk-btn-x, var(--cy-page-x));
   bottom: var(--pk-btn-bottom, calc(env(safe-area-inset-bottom) + 60rpx));
-  margin-top: var(--pk-btn-mt, 0);
+  margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0);   /* 缺省只有上边距(同原 margin-top);Skyline 整屏进正常流时台面给左右 / 底 */
   z-index: 5;
   height: 112rpx;                                     /* ds-ok 原型 .cta 56px */
   display: flex;
