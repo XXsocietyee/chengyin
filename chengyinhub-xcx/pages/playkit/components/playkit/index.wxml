@@ -7,7 +7,7 @@
     <text wx:if="{{kit.sessionScore > 0}}">得分 {{kit.sessionScore}}</text>
     <text wx:if="{{kit.completedUnits > 0}}">已完成 {{kit.completedUnits}} 项</text>
     <text wx:if="{{kit.terminalFeedback || kit.feedback}}">{{kit.terminalFeedback || kit.feedback}}</text>
-    <image wx:for="{{kit.terminalImages}}" wx:key="*this" src="{{item}}" mode="widthFix" />
+    <image wx:for="{{kit.terminalImages || []}}" wx:key="*this" src="{{item}}" mode="widthFix" />
     <cy-btn wx:if="{{kit.canRetry === true}}" variant="primary" bindtap="onRetry">{{kit.retryLabel}}</cy-btn>
     <cy-btn variant="secondary" bindtap="onClose">关闭</cy-btn>
   </view>

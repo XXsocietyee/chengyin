@@ -4,7 +4,7 @@
     <view class="xbau__pg xbau__pg--2">
       <canvas type="2d" id="xfSnow" class="xbau__snow" aria-hidden="true" />
       <view class="xbau__garland {{info.tiles.length > 3 ? 'two' : ''}}" role="list">
-        <view wx:for="{{info.tiles}}" wx:key="key" class="xbau__o {{index < lit ? 'on' : ''}} {{swing ? 'swing' : ''}}" style="{{swing && sway[index] ? 'transform:' + sway[index] + ';' : ''}}" role="listitem" aria-label="{{item.name}}">
+        <view wx:for="{{info.tiles || []}}" wx:key="key" class="xbau__o {{index < lit ? 'on' : ''}} {{swing ? 'swing' : ''}}" style="{{swing && sway[index] ? 'transform:' + sway[index] + ';' : ''}}" role="listitem" aria-label="{{item.name}}">
           <view class="xbau__str" />
           <view class="xbau__ball"><image class="xbau__img" src="{{item.src}}" mode="aspectFill" /></view>
           <text class="xbau__cap">{{item.name}}</text>
