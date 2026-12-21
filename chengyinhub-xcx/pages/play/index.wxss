@@ -2508,6 +2508,7 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .finsheet .finsheet__grid{ display:flex; flex-wrap:wrap; }
 .play--sky .finsheet .fst{ flex:none; width:calc((100% - 30rpx) / 3); }
 .play--sky .finsheet .fst--hero{ width:100%; }
+.play--sky .pv-ending__body--real .pv-ending__k, .play--sky .pv-ending__body--real .pv-ending__title, .play--sky .pv-ending__body--real .pv-ending__copy{ align-self:stretch; } /* z36 Q76:居中 flex 列里没定宽的字 Skyline 按一行 max-content 排、出屏 → 撑满列宽折行,仍居中 */
 .play--sky .finsheet__band{ position:fixed; left:0; right:0; top:0; z-index:121; background:#000000; } /* ds-ok = .finsheet 作用域里的 --cy-color-play-story-page(状态栏深色带,sticky 在 Skyline 不生效) */
 /* V18(runner R6):外观页故事流上下渐隐靠 .chfull__scroll 的 mask-image 线性渐变,Skyline 渐变遮罩不抠(实测)→ 正文 / 证据纸卡整块压在标题行与 HUD 下。
    Skyline 下改用盖在正文上的外观底色渐隐:顶部同遮罩几何(227rpx 实底 → 377rpx 透明),底部 135rpx;纸纹 / 街景底图在这两条里被底色盖住 */

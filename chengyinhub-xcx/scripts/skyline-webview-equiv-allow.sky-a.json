@@ -1616,5 +1616,17 @@
   "selector": ".play--sky .pdim--confirm",
   "decl": "z-index: 800",
   "reason": "死规则:fx-story__dust 与 pdim--confirm 在全仓 wxml / js 里都没有节点挂(远景尘埃画布已并进原型背景;pdim--confirm 的主包规则 sky-d 早已按零引用删掉),规则匹配不到节点,删掉 WebView 不变"
+ },
+ {
+  "file": "pages/playkit/components/chapter-flip/index.wxss",
+  "selector": ".cf--sky .cfs__back",
+  "decl": "display: none",
+  "reason": "Skyline 门:cf--sky 只在组件 this.renderer === 'skyline' 时挂在 .cf 根上(index.wxml 根节点 {{sky ? 'cf--sky' : ''}},sky 由 attached 里判渲染器),与 k--sky / st--sky 同性质,检查器门正则未列这个类名;WebView 不挂、这条不生效"
+ },
+ {
+  "file": "pages/playkit/style/gk-kit.wxss",
+  "selector": ".gk-t",
+  "decl": "align-self: var(--gk-t-self, auto)",
+  "reason": "WebView 不变:align-self 回落 auto = 初始值,--gk-t-self 只在台面 .st.st--sky(Skyline)上给 stretch,WebView 从不设这个变量;让 Skyline 下居中 flex 列里的玩法标题有定宽折行(z36 Q76)"
  }
 ]

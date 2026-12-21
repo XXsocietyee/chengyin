@@ -349,3 +349,4 @@
 .cf--sky .cfp__rot { transform: translateY(490rpx); }
 .cf--sky .cfp__f { overflow: hidden; border-radius: 24rpx; }
 .cf--sky .cfp__sh, .cf--sky .cfp__ln { display: none; }
+.cf--sky .cfs__back { display: none; } /* z36 Q76:Skyline 不认 backface-visibility,背面镜像字压在正面上 → 背面不画 */
