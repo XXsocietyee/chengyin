@@ -36,11 +36,19 @@
   text-overflow: ellipsis; }
 .bt__lost { margin-top: var(--cy-space-2); font-size: var(--cy-type-label); color: var(--sub); }
 
-/* 线条图标:mask 取形、currentColor 取色(同 cy-icon 的做法),跟着皮肤墨色走 */
+/* 线条图标:mask 取形、currentColor 取色(同 cy-icon 的做法),跟着皮肤墨色走。
+   sky-kits(sky-c 量出的根因):Skyline 上带 animation-* 声明的节点 mask 失效成实心块(app.wxss 减弱动态块按 view 写 animation-*),
+   形状挪到 ::before(view 选择器碰不到伪元素);WebView 同一块区域同色同形,像素一致 */
 .bt-ic {
   flex: none;
   width: 56rpx;
   height: 56rpx;
+}
+.bt-ic::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
   background-color: currentColor;
   -webkit-mask-image: var(--bt-m); mask-image: var(--bt-m);
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
@@ -49,9 +57,8 @@
 }
 .bt-ic--sm { width: 36rpx; height: 36rpx; }
 /* 没配图标:名字首字落在一个描边圆里 */
+.bt-ic--glyph::before { display: none; }
 .bt-ic--glyph {
-  background-color: transparent;
-  -webkit-mask-image: none; mask-image: none;
   box-sizing: border-box;
   border: 3rpx solid currentColor;
   border-radius: 50%;
@@ -112,7 +119,8 @@
 .bt__bag { margin: 0 0 23rpx; padding: 0; gap: 15rpx; background: transparent; box-shadow: none; } /* ds-ok 原型 .bt__inv 0 0 12px / 8px */
 .bt__thing { flex-direction: row; width: auto; max-width: 100%; align-items: center; gap: 8rpx; padding: 17rpx 27rpx; border-radius: 999rpx; background: var(--gk-hi); color: var(--gk-on); } /* ds-ok 原型 9px 14px 文字胶囊 */
 .bt__thing-n { max-width: 280rpx; font-size: var(--cy-type-label); font-weight: 600; line-height: 1; color: var(--gk-on); }
-.bt__thing .bt-ic { width: 28rpx; height: 28rpx; background: var(--gk-on); }
+.bt__thing .bt-ic { width: 28rpx; height: 28rpx; }
+.bt__thing .bt-ic::before, .bt__thing .bt-ic--glyph { background: var(--gk-on); }
 .bt__thing .bt-ic--glyph { font-size: var(--cy-type-caption); }
 .bt__offers { gap: 15rpx; margin-top: 0; }                           /* ds-ok 原型 8px */
 .bt__offer { flex-direction: column; align-items: stretch; padding: 23rpx 27rpx; border: 0; border-radius: 27rpx; background: var(--gk-tile); color: var(--gk-ink); text-align: left; } /* ds-ok 原型 12px 14px / 14px;上小字下交换 */

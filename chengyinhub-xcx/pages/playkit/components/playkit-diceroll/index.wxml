@@ -6,7 +6,7 @@
      落定只留大号点数,520ms 后出原型 api.ok 那一行:点阵勾 +「掷到 n：任务」+「继续」;内嵌再过 750ms 收成 眉标 +「骰子 n」+ 结果行。 -->
 <wxs module="press" src="../../utils/wxs/press.wxs" />
 <cy-play-stage wx:if="{{mode === 'd20'}}" id="cy-play-stage" skin="qadark" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="g-col d20 {{inline ? 'd20--card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{land ? 'd20--land' : ''}} {{thud ? 'd20--thud' : ''}}">
+  <view class="g-col d20 {{inline ? 'd20--card' : ''}} {{reducedMotion ? 'pk--reduced' : ''}} {{land ? 'd20--land' : ''}} {{thud ? 'd20--thud' : ''}} {{_sky?'k--sky':''}}">
     <view class="d20__content">
       <view class="d20__kick pe pe--blur">检定 · 属性</view>
       <view class="d20__title pe pe--blur">{{kicker || 'D20 检定'}}</view>
@@ -60,7 +60,7 @@
 <block wx:else>
 <!-- ★ 内嵌版(契约 §1.5,diceRoll 例外):故事流里的一块,高度跟内容走;整屏版铺满台面。两版同一构图(原型 KIT.dice)。 -->
 <cy-play-stage wx:if="{{inline}}" id="cy-play-stage" show="{{show}}" back-label="退出" bind:back="onClose">
-  <view class="dzi {{won ? 'dzi--won' : ''}} {{flash ? 'dzi--flash' : ''}} {{rolling ? 'dzi--rolling' : ''}} {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}}">
+  <view class="dzi {{won ? 'dzi--won' : ''}} {{flash ? 'dzi--flash' : ''}} {{rolling ? 'dzi--rolling' : ''}} {{reducedMotion ? 'dz--reduced pk--reduced' : ''}} {{land ? 'dz--land' : ''}} {{thud ? 'dz--thud' : ''}} {{_sky?'k--sky':''}}">
     <view class="dzi__lab pe pe--blur">掷骰子</view>
     <view class="dzi__won" wx:if="{{won}}">{{won}}</view>
     <block wx:else>
