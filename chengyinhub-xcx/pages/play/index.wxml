@@ -328,6 +328,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
         <view wx:elif="{{item.kind === 'game'}}" class="chfull__game-cue" data-nodeid="{{item.nodeId}}" data-origin="story" catchtap="openKitStart" style="{{advancedPlay.inline && !playKit.kit ? 'opacity:.55' : ''}}"
               aria-role="button" aria-label="{{item.go}}:{{item.text}}" hover-class="cy-pressed" hover-stay-time="80">
           <xmas-stop wx:if="{{wfxKind === 'xmas' && xmasStops[item.nodeId]}}" stop="{{xmasStops[item.nodeId]}}" /><view wx:else class="chfull__fsentry-title">{{item.text}}</view>
+          <cy-skeleton wx:if="{{advancedPlay.inline && advancedPlay.show && !playKit.kit && advancedPlay.node.nodeId == item.nodeId}}" type="detail" delay="{{0}}" loading-label="正在准备玩法" /><!-- 真机 z36 Q76(冒牌货 st8 岔路):就地开的玩法要等开局回包(实测约 5 秒)才铺开,这段时间入口卡下先摆骨架,不留空 -->
         </view>
         <view id="kitblk-{{item.nodeId}}" wx:elif="{{item.kind === 'kit'}}" class="chfull__kit kit-tapsurface" catchtap="onKitAreaTap" hover-class="none" style="min-height:{{flowHold}}px">
           <template is="chfullKitAnchor" data="{{item, chrome, ka: sky ? (lookOn ? chrome.kitAimLk : chrome.kitAim) : 0}}" /><view wx:if="{{flowHold && !playKit.kit}}" class="nxd" aria-label="{{sheet.node.name}}，已完成，下滑继续上路"><text class="nxd__k">{{sheet.node.name}}</text><view class="nxd__r"><view class="nxd__ok" aria-hidden="true"><cy-icon name="check" size="24" /></view><text class="nxd__t">下滑 · 继续上路</text></view></view><!-- proto/flow-1210-5 原型 kits.js verdict「下滑 · 继续上路」:继续之后、重铺之前撑住的玩法块里先落一张已完成的卡,不留空块 -->
