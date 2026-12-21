@@ -259,3 +259,33 @@ test('AU-X10 复制出来的圣诞主题(不在 id 表里)照样有徽章、城�
   // 业主 12-14:旧的单张圣诞卡(含「发给朋友」)删掉,收尾页的圣诞照片卡是唯一纪念
   assert.doesNotMatch(fs.readFileSync(path.join(XCX, 'pages/playkit/components/xmas-finale/index.js'), 'utf8'), /shareCard|_openCard/)
 })
+
+// 真机 z38 Q81a(Skyline):颂歌「更多 · 下一棵树」打开空深蓝页 —— 下一棵没坐标时 openMapPopup 退回 openStoryMap,
+// 整条路线没坐标就关掉故事流(页面只剩左上搜索钮)。下一棵树不再走那条退路
+test('下一棵树:没坐标的树不关故事流 —— 颂歌开寻树弹窗,其余只提示;有坐标照旧开导航弹层', () => {
+  const m = XP.methods()
+  const ow = global.wx, ot = global.setTimeout
+  const toasts = []
+  global.wx = { showToast: (o) => toasts.push(o.title) }
+  global.setTimeout = (fn) => fn()
+  try {
+    const mk = (carol, node) => {
+      const calls = []
+      const p = { data: { carol, sessionToolsOpen: false, xmasTools: { hasNext: true, next: '大鹏所城' }, nodes: [{ nodeId: 1, done: true }, node] },
+        setData(d) { Object.assign(this.data, d) }, openMapPopup: () => calls.push('map'), openStoryMap: () => calls.push('storyMap'), closeChapterFull: () => calls.push('close'), calls }
+      p.openCarolTrees = m.openCarolTrees.bind(p)
+      return p
+    }
+    const a = mk(true, { nodeId: 2, name: '大鹏所城 · 树' })
+    m.xmasNextTree.call(a)
+    assert.equal(a.data.carolTreesShow, true, '颂歌:开寻树弹窗')
+    assert.deepEqual(a.calls, [], '不开导航弹层、不关故事流')
+    const b = mk(true, { nodeId: 2, name: '大鹏所城', lat: 22.59, lng: 114.5 })
+    m.xmasNextTree.call(b)
+    assert.deepEqual(b.calls, ['map'], '有坐标:照旧开导航弹层')
+    const c = mk(false, { nodeId: 2, name: '某树' })
+    m.xmasNextTree.call(c)
+    assert.deepEqual(c.calls, [])
+    assert.ok(toasts.some((t) => /下一棵：大鹏所城/.test(t)), '其余圣诞主题:只提示下一棵')
+  } finally { global.wx = ow; global.setTimeout = ot }
+})

@@ -263,6 +263,9 @@ function methods() {
       const t = (this.data || {}).xmasTools;
       if (this.data.sessionToolsOpen && this.closeSessionTools) this.closeSessionTools();
       if (!t || !t.hasNext) { toast('这条路线的树都走完了'); return; }
+      // 真机 z38 Q81a:下一棵没坐标(颂歌的树不透露位置)时 openMapPopup 退回 openStoryMap,整条路线没坐标就把故事流关掉 → 空页。这里不走那条退路:颂歌开寻树弹窗,其余只提示
+      const n = (this.data.nodes || []).find((x) => !x.done) || {};
+      if (!(+n.lat && +n.lng)) return this.data.carol ? this.openCarolTrees() : toast('下一棵：' + t.next);
       setTimeout(() => { if (this.openMapPopup) this.openMapPopup(); }, 220);
     },
     /** 更多 ·「本城图鉴」(原型 xmBook):上海圣诞颂歌直接本页打开 5 棵圣诞树寻宝收集弹窗,其余城进城市页图鉴 */

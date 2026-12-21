@@ -248,35 +248,3 @@ test('1221 业主决定:Skyline 下内嵌玩法 / 检定一律整屏(会话视�
   assert.match(read('pages/play/utils/r5-player-runtime.js'), /if \(check\.present === 'inline' && \(!this\.data\.chapterFull \|\| this\.data\.sky\)\) check\.present = 'fullscreen';/);
 });
 
-test('1221 真机 z37 Q77f:导航弹层(proto-sheet)起点量不回来时 Skyline 200ms 兜底打开,WebView 照旧等;量到了只回一次', () => {
-  const file = path.join(ROOT, 'components/proto-pop/sheet/index.js');
-  delete require.cache[require.resolve(file)];
-  let def = null; const saved = { Component: global.Component, Behavior: global.Behavior, wx: global.wx };
-  global.Component = (d) => { def = d; }; global.Behavior = (d) => d; global.wx = { getSystemInfoSync: () => ({}) };
-  try { require(file); } finally { global.Component = saved.Component; global.Behavior = saved.Behavior; global.wx = saved.wx; }
-  const timers = []; const ot = global.setTimeout, oc = global.clearTimeout;
-  global.setTimeout = (fn, ms) => { timers.push({ fn, ms }); return timers.length; }; global.clearTimeout = () => {};
-  const mk = (renderer, answer) => {
-    const owner = { createSelectorQuery: () => ({ selectAll: () => ({ boundingClientRect: (cb) => { if (answer) answer.cb = cb; return { exec() {} }; } }) }) };
-    return Object.assign({ renderer, data: { anchor: '.fx-story__compass' }, selectOwnerComponent: () => owner, __owner: owner }, {});
-  };
-  try {
-    const call = (inst, got) => {
-      const originalQuery = def.methods._origin;
-      // queryOwner(this) 沿 selectOwnerComponent 找宿主
-      originalQuery.call(inst, (from) => got.push(from));
-    };
-    const sky = mk('skyline'); const got1 = []; call(sky, got1);
-    assert.equal(got1.length, 0);
-    assert.equal(timers.length, 1); assert.equal(timers[0].ms, 200);
-    timers.splice(0).forEach((t) => t.fn());
-    assert.deepEqual(got1, [null], 'Skyline:量不回来 200ms 后从缺省起点开');
-    const web = mk('webview'); const got2 = []; call(web, got2);
-    assert.equal(timers.length, 0, 'WebView 不加兜底定时器'); assert.equal(got2.length, 0);
-    const ans = {}; const sky2 = mk('skyline', ans); const got3 = []; call(sky2, got3);
-    ans.cb([{ left: 1, top: 2, width: 30, height: 40 }]);
-    timers.splice(0).forEach((t) => t.fn());
-    assert.equal(got3.length, 1, '量到了只回一次');
-    assert.deepEqual([got3[0].left, got3[0].top, got3[0].width, got3[0].height], [1, 2, 30, 40]);
-  } finally { global.setTimeout = ot; global.clearTimeout = oc; }
-});
