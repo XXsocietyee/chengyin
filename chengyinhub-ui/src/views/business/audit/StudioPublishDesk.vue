@@ -186,7 +186,24 @@ function validEchoLine(text) {
   if (/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(text)) return false
   return !/:\/\/|\/\/[a-z0-9]|(?:https?|javascript|vbscript|data|file|mailto|tel)\s*:|www\.|(?:[a-z0-9-]+\.)+[a-z]{2,}\b/i.test(text.normalize('NFKC'))
 }
-function studioText(doc, expectedTitle) {
+// Keep declaration changes detectable during pre-submit revalidation without placing
+// receipts in the rendered manuscript, Vue task data or an audit decision.
+const clipReceipts = new WeakMap()
+function withoutClipKey(text) {
+  check(!/(?:audio|video):[0-9]{1,19}:[0-9]{1,19}:[0-9a-f]{64}/.test(text))
+  return text
+}
+function clipScene(scene, receipts) {
+  const { clueA, clueB, ...shown } = scene
+  const parts = clueA.split(':')
+  check(parts.length === 4 && (parts[0] === 'audio' || parts[0] === 'video'))
+  check(validId(parts[1]) && (parts[2] === '0' || validId(parts[2])) && digest(parts[3]))
+  check(clueB.trim() && Array.from(scene.prompt + '\n' + clueB).length <= 4096)
+  receipts.push(parts[3])
+  return { ...shown, '素材类型': parts[0] === 'audio' ? '音频' : '视频',
+    '素材编号': parts[1], '素材版本': parts[2], '玩家可见的等价文字': clueB }
+}
+function studioText(doc, expectedTitle, task) {
   check(exact(doc, ['format', 'story']) && exact(doc.story, ['title', 'style', 'scenes']))
   const { title, style, scenes } = doc.story
   check(typeof title === 'string' && title.trim() && Array.from(title).length <= 96 && typeof style === 'string')
@@ -196,6 +213,7 @@ function studioText(doc, expectedTitle) {
   check(v2 || doc.format === 'chein.studio/1')
   const ids = new Set()
   const forks = new Map()
+  const receipts = []
   let linked = false
   const displayed = scenes.map((s, i) => {
     const hasEcho = s && owns(s, 'echo')
@@ -203,27 +221,32 @@ function studioText(doc, expectedTitle) {
     check(uuid(s.id) && !ids.has(s.id.toLowerCase()))
     ids.add(s.id.toLowerCase())
     if (s.game === 'fork' && s.route === 'both') forks.set(s.id.toLowerCase(), i + 1)
-    if (!hasEcho) return s
+    const shown = s.game === 'field' && s.items === 'clip' ? clipScene(s, receipts) : s
+    if (!hasEcho) return shown
     check(v2 && s.route === 'both' && s.game !== 'fork' && exact(s.echo, ['source', 'first', 'second']))
     const { source, first, second } = s.echo
     check(uuid(source) && forks.has(source.toLowerCase()))
     check(validEchoLine(first) && validEchoLine(second) && first.trim().normalize() !== second.trim().normalize())
     linked = true
-    return { ...s, echo: { '关联分支': '第' + forks.get(source.toLowerCase()) + '场　' + source,
+    return { ...shown, echo: { '关联分支': '第' + forks.get(source.toLowerCase()) + '场　' + source,
       '选择第一项后的回应': first, '选择第二项后的回应': second } }
   })
   check(linked === v2)
   const story = { title, style, scenes: displayed }
-  return describe(expectedTitle === undefined ? { format: doc.format, story } : story)
+  const text = describe(expectedTitle === undefined ? { format: doc.format, story } : story)
+  check(!receipts.some(receipt => text.includes(receipt)))
+  if (task && receipts.length) clipReceipts.set(task, receipts)
+  return withoutClipKey(text)
 }
-function manuscript(raw) {
+function manuscript(raw, task) {
   check(typeof raw === 'string' && raw.trim())
-  if (!/^\s*[\[{]/.test(raw)) return raw
+  if (!/^\s*[\[{]/.test(raw)) return withoutClipKey(raw)
   const doc = JSON.parse(raw)
   check(doc && Object.keys(doc).length)
-  if (owns(doc, 'format') || (doc.story && owns(doc.story, 'scenes'))) return studioText(doc)
-  if (owns(doc, 'scenes')) check(Array.isArray(doc.scenes) && doc.scenes.length && !doc.scenes.some(s => s && owns(s, 'echo')))
-  return describe(doc)
+  if (owns(doc, 'format') || (doc.story && owns(doc.story, 'scenes'))) return studioText(doc, undefined, task)
+  if (owns(doc, 'scenes')) check(Array.isArray(doc.scenes) && doc.scenes.length &&
+    !doc.scenes.some(s => s && (owns(s, 'echo') || (s.game === 'field' && s.items === 'clip'))))
+  return withoutClipKey(describe(doc))
 }
 function appealOf(d) {
   if (d.appealOf == null && d.priorReason == null) return null
@@ -240,8 +263,9 @@ function taskOf(api, row, d, events) {
     check(validId(d.grantId) && digest(d.digest) && d.materialsAuthorized === true && d.privacyAuthorized === true)
     appealOf(d)
     check(typeof d.document === 'string' && typeof row.title === 'string')
-    return Object.freeze({ row, digest: d.digest, submissionId: d.submissionId, grantId: d.grantId,
-      text: studioText(JSON.parse(d.document), row.title) })
+    Object.assign(t, { digest: d.digest, submissionId: d.submissionId, grantId: d.grantId,
+      text: studioText(JSON.parse(d.document), row.title, t) })
+    return Object.freeze(t)
   }
   if (api.audit) {
     check(Array.isArray(events) && (api !== author || events.length))
@@ -268,7 +292,7 @@ function taskOf(api, row, d, events) {
       Object.assign(t, { grantId: d.grantId, materialsAuthorized: d.materialsAuthorized, privacyAuthorized: d.privacyAuthorized })
     }
     t.digest = d.digest
-    t.text = manuscript(d.document)
+    t.text = manuscript(d.document, t)
   }
   return Object.freeze(t)
 }
@@ -422,7 +446,8 @@ export default {
       let sent = false
       try {
         const fresh = await this.read(seq, task.row)
-        check(this.live(seq) && this.intent === intent && this.task === task && this.mode === intent.mode && same(fresh, task))
+        check(this.live(seq) && this.intent === intent && this.task === task && this.mode === intent.mode &&
+          same(fresh, task) && same(clipReceipts.get(fresh), clipReceipts.get(task)))
         sent = true
         this.attempted = true
         const result = await studioWrite(intent.path, intent.body)

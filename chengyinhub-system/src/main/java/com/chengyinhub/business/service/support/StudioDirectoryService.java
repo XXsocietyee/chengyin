@@ -35,10 +35,11 @@ public class StudioDirectoryService {
     private final StudioCmsProjectionService cms;
     private final StudioPreviewService preview;
     private final StudioChannelService channels;
+    private final StudioClipBinding clips;
 
     public StudioDirectoryService(StudioDirectoryMapper works, StudioReleaseMapper releases,
             StudioPublisherService publisher, StudioPublicReviewService reviews, StudioCmsProjectionService cms,
-            StudioPreviewService preview, StudioChannelService channels) {
+            StudioPreviewService preview, StudioChannelService channels, StudioClipBinding clips) {
         this.works = works;
         this.releases = releases;
         this.publisher = publisher;
@@ -46,6 +47,7 @@ public class StudioDirectoryService {
         this.cms = cms;
         this.preview = preview;
         this.channels = channels;
+        this.clips = clips;
     }
 
     public record Listing(UUID submissionId, String digest, Integer expectedRevision, Long reviewId,
@@ -155,7 +157,9 @@ public class StudioDirectoryService {
                 throw conflict();
             var version = releases.listedForUpdate(id);
             if (version == null || !input.digest().equals(version.digest())) throw conflict();
-            rehearsal = StudioChannelService.rehearse(version.document(), verify(version), action.revision());
+            var report = verify(version);
+            clips.require(owner, version.document());
+            rehearsal = StudioChannelService.rehearse(version.document(), report, action.revision());
             var projection = cms.ensure(owner, input.submissionId(), input.digest());
             if (projection.activityId() == null || projection.topicId() <= 0 || projection.activityId() <= 0)
                 throw conflict();
@@ -219,6 +223,22 @@ public class StudioDirectoryService {
                 version.document().getBytes(StandardCharsets.UTF_8), id, binding);
     }
 
+    public List<StudioClipSource.Ref> myClips(long member) { return clips.owned(member); }
+
+    // Each range has to survive a fresh roster and publication check, including after storage I/O.
+    public StudioClipSource.Chunk clip(long member, Long teamId, UUID roomId, int revision, int scene, long offset) {
+        return clips.read(() -> {
+            var cursor = channels.clipStage(member, teamId, roomId, revision, scene);
+            var ref = cursor.publication();
+            var row = works.current(ref.workId(), false);
+            if (row == null || !row.workId().equals(ref.workId()) || row.revision() != ref.revision()
+                    || !row.editionId().equals(cursor.edition()) || !row.submissionId().equals(cursor.submission())
+                    || !row.digest().equals(cursor.digest()) || row.topicId() != ref.topicId()
+                    || row.activityId() != ref.activityId() || !visible(row, cursor)) throw unavailable();
+            return new StudioClipBinding.Grant(row.owner(), cursor);
+        }, offset);
+    }
+
     private StudioPreviewService.Report verify(StudioReleaseMapper.Approved version) {
         if (!CanonicalDigest.sha256Hex(version.document()).equals(version.digest())) throw conflict();
         var report = preview.inspect(version.document().getBytes(StandardCharsets.UTF_8));
@@ -233,13 +253,17 @@ public class StudioDirectoryService {
         return Long.parseLong(bucket, 16) % 100 < rollout;
     }
 
-    boolean visible(Row row) {
+    boolean visible(Row row) { return visible(row, null); }
+
+    private boolean visible(Row row, StudioChannelService.ClipStage clip) {
         if (!channels.signingEnabled() || row.rollout() == 0 || !row.listed()
                 || !Objects.equals(reviews.approvedId(row.owner(), UUID.fromString(row.submissionId()),
                     row.digest(), row.grantId()), row.reviewId())) return false;
         var current = cms.findVisible(row.owner(), UUID.fromString(row.submissionId()), row.digest());
         return current != null && row.topicId() == current.topicId() && Objects.equals(current.activityId(), row.activityId())
-                && current.nodeIds().size() == row.scenes();
+                && current.nodeIds().size() == row.scenes()
+                && (clip == null || (clip.scene() <= current.nodeIds().size()
+                    && Objects.equals(clip.publication().nodeId(), current.nodeIds().get(clip.scene() - 1))));
     }
 
     private static boolean region(String region) { return region != null && region.matches("CN(?:-[0-9]{6})?"); }

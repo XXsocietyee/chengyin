@@ -30,6 +30,20 @@ public class ApiStudioDirectoryController extends BaseController {
         return call(response, directory::signing);
     }
 
+    @GetMapping("/my-clips")
+    @RateLimiter(time = 60, count = 12, limitType = LimitType.MEMBER)
+    public AjaxResult myClips(HttpServletResponse response) {
+        return call(response, directory::myClips);
+    }
+
+    @GetMapping("/clip")
+    @RateLimiter(time = 60, count = 90, limitType = LimitType.MEMBER)
+    public AjaxResult clip(@RequestParam Long teamId, @RequestParam UUID roomId,
+                           @RequestParam int revision, @RequestParam int scene,
+                           @RequestParam long offset, HttpServletResponse response) {
+        return call(response, member -> directory.clip(member, teamId, roomId, revision, scene, offset));
+    }
+
     @GetMapping("/list")
     @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult list(@RequestParam(required = false) Long beforeId,

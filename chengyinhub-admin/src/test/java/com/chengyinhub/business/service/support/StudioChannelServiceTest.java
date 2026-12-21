@@ -98,6 +98,45 @@ class StudioChannelServiceTest {
         return root.toString().getBytes(StandardCharsets.UTF_8);
     }
 
+    @Test void privateClipReferenceIsNeverAPlayerClueAndNoVideoProofIsRequired() {
+        String receipt = "bc".repeat(32);
+        var field = scene("field", "clip").put("clueA", "audio:11:0:" + receipt).put("clueB", "信号短暂停顿");
+        var view = service.start(CAPTAIN, TEAM, START, story(field));
+        assertEquals("检查接线盘\n信号短暂停顿", view.prompt());
+        assertTrue(view.clue().isEmpty() && view.directorA().isEmpty() && view.directorB().isEmpty());
+        assertFalse(JSON.valueToTree(view).toString().contains(receipt));
+        denied(404, () -> service.clipStage(CAPTAIN, TEAM, UUID.fromString(view.roomId()), view.revision(), 1));
+        assertTrue(service.answer(CAPTAIN, answer(view, "field:clip")).finished());
+    }
+
+    @Test void clipValidationRejectsAliasesMissingAlternativesLeaksAndForeignAssets() {
+        var inspector = new StudioPreviewService();
+        String receipt = "0123456789abcdef".repeat(4);
+        String token = "audio:11:0:" + receipt;
+        var field = scene("field", "clip").put("clueA", token).put("clueB", "钟响了两次");
+        var checked = inspector.inspect(story(field));
+        assertTrue(checked.playable());
+        assertEquals("field.clip", checked.requiredGames().getFirst().key());
+        for (String invalid : List.of("audio:0:0:", "audio:01:2:", "image:1:0:", "video:1:-1:",
+                "video:9223372036854775808:0:", "audio:2:03:", "ftp://")) {
+            assertFalse(inspector.inspect(story(field.deepCopy().put("clueA", invalid + receipt))).playable());
+        }
+        for (String key : List.of("payoff", "prompt", "hint", "clueB")) {
+            assertFalse(inspector.inspect(story(field.deepCopy().put(key, "提示 " + token))).playable());
+        }
+        assertFalse(inspector.inspect(story(field.deepCopy().put("clueB", " "))).playable());
+        assertFalse(inspector.inspect(story(field.deepCopy().put("clueB", "a".repeat(4096)))).playable());
+        var source = mock(StudioClipSource.class);
+        var binding = new StudioClipBinding(source, mock(com.chengyinhub.business.mapper.StudioSubmissionMapper.class));
+        doThrow(new ServiceException("不可见", 404)).when(source).require(eq(CAPTAIN), any());
+        var document = new String(story(scene("shake", ""), field), StandardCharsets.UTF_8);
+        var refusal = assertThrows(ServiceException.class, () -> binding.require(CAPTAIN, document));
+        assertEquals(422, refusal.getCode());
+        assertTrue(refusal.getMessage().contains("第 2 场"));
+        assertFalse(refusal.getMessage().contains(receipt));
+        verify(source, never()).read(anyLong(), any(), anyLong());
+    }
+
     private static byte[] paired() {
         return story(scene("partners", "蓝三\n红三\n蓝一").put("clueA", "甲独有：红线断了").put("clueB", "乙独有：一号停用"));
     }

@@ -77,7 +77,7 @@ class StudioReleaseReportServiceTest {
                 new ClassPathResource("mapper/business/StudioReleaseReportMapper.xml"));
         var mapper = new SqlSessionTemplate(factory.getObject()).getMapper(StudioReleaseReportMapper.class);
         var directory = new StudioDirectoryService(works, mock(StudioReleaseMapper.class),
-                mock(StudioPublisherService.class), reviews, cms, new StudioPreviewService(), games);
+                mock(StudioPublisherService.class), reviews, cms, new StudioPreviewService(), games, mock(StudioClipBinding.class));
         service = new StudioReleaseReportService(mapper, works, directory, teams, games, runs, accounts, reviews);
     }
 

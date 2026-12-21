@@ -24,7 +24,7 @@ public final class StudioComplexity {
                     counts.getOrDefault("partners", 0) + counts.getOrDefault("field.duet", 0),
                     counts.getOrDefault("field.site", 0),
                     counts.getOrDefault("field.sound", 0) + counts.getOrDefault("field.filter", 0)
-                            + counts.getOrDefault("field.tape", 0),
+                            + counts.getOrDefault("field.tape", 0) + counts.getOrDefault("field.clip", 0),
                     counts.getOrDefault("field.beacon", 0), counts.getOrDefault("field.director", 0),
                     Map.copyOf(counts));
         }).toList());

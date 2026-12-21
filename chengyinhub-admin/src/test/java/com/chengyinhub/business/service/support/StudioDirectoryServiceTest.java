@@ -38,7 +38,7 @@ class StudioDirectoryServiceTest {
     private final StudioCmsProjectionService cms = mock(StudioCmsProjectionService.class);
     private final StudioChannelService channels = mock(StudioChannelService.class);
     private final StudioDirectoryService service = new StudioDirectoryService(
-            works, releases, publisher, reviews, cms, new StudioPreviewService(), channels);
+            works, releases, publisher, reviews, cms, new StudioPreviewService(), channels, mock(StudioClipBinding.class));
 
     private Row row(int revision, int rollout, boolean listed) {
         return new Row(1L, work.toString(), OWNER, revision, edition.toString(), submission.toString(), DIGEST,
