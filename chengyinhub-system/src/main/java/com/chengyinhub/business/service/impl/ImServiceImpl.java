@@ -45,6 +45,7 @@ import com.chengyinhub.business.mapper.ImNotificationIntentMapper;
 import com.chengyinhub.business.mapper.ImPollMapper;
 import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.business.service.support.StudioCrewService;
+import com.chengyinhub.business.service.support.StudioCrewPhraseService;
 import com.chengyinhub.business.mapper.RoamHangoutMapper;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IClubParticipationGuard;
@@ -96,6 +97,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private PlayTeamMapper playTeamMapper;
     @Autowired(required = false)
     private StudioCrewService studioCrews;
+    @Autowired(required = false)
+    private StudioCrewPhraseService studioCrewPhrases;
     @Autowired
     private RoamHangoutMapper roamHangoutMapper;
 
@@ -865,6 +868,26 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     public ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
                           String content, String extraJson, String clientMessageId)
     {
+        return deliver(memberId, conversationId, targetMemberId, msgType, content, extraJson, clientMessageId, null);
+    }
+
+    private record CrewPhrase(Long teamId, String id) {}
+
+    @Override
+    @Transactional(isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED, rollbackFor = Exception.class)
+    public Long sendStudioCrewPhrase(Long memberId, Long teamId, Long conversationId, String phraseId, java.util.UUID requestId)
+    {
+        if (studioCrewPhrases == null || studioCrews == null) throw new ServiceException("试玩队短句不可用", 403);
+        if (requestId == null) throw new ServiceException("缺少发送标识", 400);
+        ImMessage sent = deliver(memberId, conversationId, null, ImMessage.MSG_TEXT, null, null,
+                "crew_" + requestId, new CrewPhrase(teamId, phraseId));
+        if (sent == null || sent.getId() == null || sent.getId() <= 0) throw new ServiceException("消息发送失败", 409);
+        return sent.getId();
+    }
+
+    private ImMessage deliver(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
+                              String content, String extraJson, String clientMessageId, CrewPhrase phrase)
+    {
         if (clientMessageId != null && !clientMessageId.matches("[A-Za-z0-9_-]{16,64}"))
         {
             throw new ServiceException("消息标识格式不正确", 400);
@@ -878,6 +901,11 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             throw new ServiceException("账号已被限制发言");
         }
         int type = msgType == null ? ImMessage.MSG_TEXT : msgType;
+        if (phrase != null)
+        {
+            com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
+            content = studioCrewPhrases.resolve(memberId, phrase.teamId(), conversationId, phrase.id());
+        }
         if (content == null || content.trim().length() == 0)
         {
             throw new ServiceException("内容不能为空");
@@ -912,6 +940,11 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
 
         // 与 closeClubGroup 共用会话行锁：关闭一旦提交，旧发送请求不能再在其后插入消息/复活未读。
         ImConversation conv = conversationMapper.selectImConversationByIdForUpdate(convId);
+        if (phrase != null && (conv == null || !Integer.valueOf(ImConversation.TYPE_GROUP).equals(conv.getType())
+                || !("team_" + phrase.teamId()).equals(conv.getBizKey()) || !hasActiveGroupAccess(conv, memberId, true)))
+        {
+            throw new ServiceException("当前试玩队会话不可用", 403);
+        }
         if (conv != null && Integer.valueOf(ImConversation.TYPE_SYSTEM).equals(conv.getType()))
         {
             throw new ServiceException("系统会话不允许用户发送消息");
@@ -947,6 +980,9 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
 
         String requestHash = clientMessageId == null ? null
                 : CanonicalDigest.sha256Hex(JSON.toJSONString(Arrays.asList(type, content, extraJson)));
+        if (phrase != null)
+            requestHash = CanonicalDigest.sha256Hex(CanonicalDigest.join("studio-crew", phrase.teamId().toString(),
+                    phrase.id(), content));
         if (clientMessageId != null)
         {
             ImMessage previous = messageMapper.selectByClientMessageIdForUpdate(convId, memberId, clientMessageId);
@@ -964,12 +1000,13 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             }
         }
 
-        String openid = openidOf(memberId);
+        String openid = phrase == null ? openidOf(memberId) : null;
         int checkStatus = 1;
         String traceId = null;
         if (type == ImMessage.MSG_TEXT)
         {
-            String secMsg = wxContentSecurityService.checkText(content, openid);
+            // Only resolve() can produce a crew phrase. Ordinary text always uses the existing provider.
+            String secMsg = phrase == null ? wxContentSecurityService.checkText(content, openid) : null;
             if (secMsg != null)
             {
                 throw new ServiceException(secMsg);

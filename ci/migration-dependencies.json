@@ -13,6 +13,7 @@
     "20261219_club_loop_rsvp": ["20261012_app_media_asset", "20261012_app_media_asset_namespaces"],
     "20261219_recap": [],
     "studio_crew": [],
+    "studio_crew_phrase": ["studio_crew", "studio_publisher", "20261103_sensitive_content_library", "im_send_idempotency_20260913"],
     "studio_publisher": [],
     "studio_retest": [],
     "studio_release_retest": ["studio_submission", "studio_retest"],

@@ -29,6 +29,9 @@ public interface IImService
     ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
                    String content, String extraJson, String clientMessageId);
 
+    /** TEST 试玩队限定。只传短句编号，发送正文由服务端按当前身份与有效审核记录解析。 */
+    Long sendStudioCrewPhrase(Long memberId, Long teamId, Long conversationId, String phraseId, java.util.UUID requestId);
+
     /** 群功能共用的实时成员闸；会话索引行不能独立授权。 */
     void requireActiveGroupMembership(Long memberId, Long conversationId);
 
