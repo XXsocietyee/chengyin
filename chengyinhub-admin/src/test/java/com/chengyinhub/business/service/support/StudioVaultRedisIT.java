@@ -751,7 +751,10 @@ class StudioVaultRedisIT {
                 "items":"蓝三\\n红三\\n蓝一","payoff":"灯亮了","route":"both","hint":"",
                 "clueA":"红线断了","clueB":"一号停用"}]}}
                 """.getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        UUID start = UUID.randomUUID();
+        UUID start = UUID.randomUUID(), nextStart = UUID.randomUUID();
+        var markers = List.of(start, nextStart).stream()
+                .map(id -> "studio:launch:v1:" + CanonicalDigest.sha256Hex(key + ":" + id)).toList();
+        for (String marker : markers) assertFalse(raw.hasKey(marker), "Refusing a pre-existing marker");
         var service = new StudioChannelService(new StudioPreviewService(), teams, channels, raw, mock(StudioReleaseRunMapper.class), mock(StudioSiteBindingService.class));
         var initial = service.start(captain, teamId, start, document);
         try {
@@ -823,7 +826,24 @@ class StudioVaultRedisIT {
                 long left = raw.getExpire(key, TimeUnit.MILLISECONDS);
                 assertTrue(left > 0 && left <= deadline);
                 assertEquals(leader, resumed.start(captain, teamId, start, document));
+                assertTrue(raw.getExpire(key, TimeUnit.MILLISECONDS) <= left);
+                // Replacing a finished room starts a new lease without extending the original.
+                var replacement = service.start(captain, teamId, nextStart, document);
+                assertNotEquals(initial.roomId(), replacement.roomId());
+                assertEquals(0, replacement.revision());
+                assertTrue(raw.getExpire(key, TimeUnit.SECONDS) > 7100);
+                assertEquals(replacement, resumed.start(captain, teamId, nextStart, document));
+                assertTrue(raw.expire(key, 60, TimeUnit.SECONDS));
                 assertDeadlineAndExpire(key);
+                for (UUID oldStart : List.of(start, nextStart)) {
+                    assertEquals(409, assertThrows(ServiceException.class,
+                            () -> resumed.start(captain, teamId, oldStart, document)).getCode());
+                }
+                for (String marker : markers) {
+                    assertEquals("1", raw.opsForValue().get(marker));
+                    long seconds = raw.getExpire(marker, TimeUnit.SECONDS);
+                    assertTrue(seconds > 86300 && seconds <= 86400);
+                }
                 assertEquals(404, assertThrows(ServiceException.class, () -> resumed.state(first, teamId)).getCode());
                 assertEquals(404, assertThrows(ServiceException.class, () -> service.answer(second, fresh)).getCode());
                 assertEquals(404, assertThrows(ServiceException.class, () -> service.signal(captain, help)).getCode());
@@ -833,7 +853,8 @@ class StudioVaultRedisIT {
             }
         } finally {
             String value = raw.opsForValue().get(key);
-            if (value != null && value.contains(initial.roomId())) raw.delete(key);
+            if (value != null && (value.contains(initial.roomId()) || value.contains(nextStart.toString()))) raw.delete(key);
+            raw.delete(markers);
         }
     }
 

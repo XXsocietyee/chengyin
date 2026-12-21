@@ -17,7 +17,6 @@ import com.chengyinhub.common.exception.ServiceException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -68,8 +67,19 @@ class StudioChannelServiceTest {
         }
         when(redis.opsForValue()).thenReturn(values);
         when(values.get(anyString())).thenAnswer(call -> rooms.get(call.getArgument(0, String.class)));
-        when(values.setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)))).thenAnswer(call ->
-                rooms.putIfAbsent(call.getArgument(0, String.class), call.getArgument(1, String.class)) == null);
+        var launches = ConcurrentHashMap.<String>newKeySet();
+        when(redis.execute(anyScript(), anyList(), anyString(), anyString(), eq("7200000"))).thenAnswer(call -> {
+            List<String> keys = call.getArgument(1);
+            assertEquals(2, keys.size());
+            CyclicBarrier barrier = simultaneousSaves;
+            if (barrier != null) barrier.await(10, TimeUnit.SECONDS);
+            synchronized (rooms) {
+                if (!rooms.getOrDefault(keys.getFirst(), "").equals(call.getArgument(2, String.class))
+                        || !launches.add(keys.getLast())) return 0L;
+                rooms.put(keys.getFirst(), call.getArgument(3, String.class));
+                return 1L;
+            }
+        });
         // Model the atomic old-value comparison. Both racing writers must reach this point
         // with their own actual serialized room; the fixture never supplies game outcomes.
         when(redis.execute(anyScript(), anyList(), anyString(), anyString())).thenAnswer(call -> {
@@ -273,7 +283,7 @@ class StudioChannelServiceTest {
         assertFalse(service.state(B, TEAM).discussionEnabled());
 
         rooms.clear();
-        var quiz = service.start(CAPTAIN, TEAM, START, story(scene("quiz", "甲\n乙")));
+        var quiz = service.start(CAPTAIN, TEAM, UUID.randomUUID(), story(scene("quiz", "甲\n乙")));
         assertFalse(JSON.valueToTree(quiz).has("discussionEnabled"));
         denied(409, () -> service.signal(CAPTAIN, point(quiz, b.mySlot(), "ready", 1)));
     }
@@ -791,7 +801,7 @@ class StudioChannelServiceTest {
         assertEquals(progress, service.start(B, TEAM, fresh, next));
         denied(409, () -> service.start(B, TEAM, START, original));
         assertTrue(service.answer(C, answer(progress, "新线索")).finished());
-        verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
+        verify(redis, times(1)).execute(anyScript(), anyList(), eq(""), anyString(), eq("7200000"));
     }
 
     @Test void onlyLossOfAllOriginalPartnersAllowsTheExplicitReplacementStart() {
@@ -825,7 +835,7 @@ class StudioChannelServiceTest {
         View firstNew = service.answer(LATE, answer(replacement, "蓝三"));
         assertTrue(firstNew.waiting());
         assertTrue(service.answer(CAPTAIN, answer(firstNew, "蓝三")).finished());
-        verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
+        verify(redis, times(1)).execute(anyScript(), anyList(), eq(""), anyString(), eq("7200000"));
     }
 
     @Test void hiddenTeamRowsCannotSupplyTheSecondSeatEvenForALaterCooperativeStage() {
@@ -869,7 +879,7 @@ class StudioChannelServiceTest {
         assertTrue(replay.peers().isEmpty());
         active.add(LATE);
         denied(404, () -> service.state(LATE, TEAM));
-        verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
+        verify(redis, times(1)).execute(anyScript(), anyList(), eq(""), anyString(), eq("7200000"));
     }
 
     @Test void teamChangeWithoutAnAuthorizedPartnerCannotEraseALiveRoom() {
@@ -928,14 +938,20 @@ class StudioChannelServiceTest {
         }
     }
 
-    @Test void expiredRoomCannotBeResurrectedByReadingOrReplayingAnAnswer() {
-        View initial = service.start(CAPTAIN, TEAM, START, story(scene("shake", "")));
+    @Test void expiredRoomCannotBeResurrectedByReadingOrReplayingAnAnswerOrStart() {
+        byte[] manuscript = story(scene("shake", ""));
+        View initial = service.start(CAPTAIN, TEAM, START, manuscript);
         Answer receipt = answer(initial, "continue");
         assertTrue(service.answer(B, receipt).finished());
         rooms.clear();
         denied(404, () -> service.state(B, TEAM));
         denied(404, () -> service.answer(B, receipt));
+        denied(409, () -> service.start(CAPTAIN, TEAM, START, manuscript));
+        denied(409, () -> service.start(CAPTAIN, TEAM, START, paired()));
         assertTrue(rooms.isEmpty());
+        View fresh = service.start(CAPTAIN, TEAM, UUID.randomUUID(), manuscript);
+        assertNotEquals(initial.roomId(), fresh.roomId());
+        assertEquals(0, fresh.revision());
     }
 
     @Test void previewAndGameplayAgreeOnUnicodeLineBreaksAndEquivalentSpellings() {

@@ -56,6 +56,10 @@ final class StudioReleaseJournal {
         this.runs = runs;
     }
 
+    static String launchKey(String board, String request) {
+        return "studio:launch:v1:" + CanonicalDigest.sha256Hex(board + ":" + request);
+    }
+
     private static String key(String release) { return "studio:pending:v1:" + release; }
 
     record Proof(String release, String room, String digest, long opened, long completed,
@@ -123,7 +127,7 @@ final class StudioReleaseJournal {
             runs.measures(p.room(), p.measures().subList(first, p.measures().size()));
         }
         String facts = JSON.valueToTree(p).toString();
-        String marker = "studio:launch:v1:" + CanonicalDigest.sha256Hex(board + ":" + room.path("start").asText());
+        String marker = launchKey(board, room.path("start").asText());
         Long result = redis.execute(WRITE, List.of(board, key(p.release()), marker), old == null ? "" : old,
                 room.toString(), p.room(), facts, opening ? "1" : "0");
         if (Long.valueOf(-1).equals(result)) throw new ServiceException("该版本待核对记录已满，请稍后重试", 503);
