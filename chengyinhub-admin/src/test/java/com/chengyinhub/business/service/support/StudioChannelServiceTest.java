@@ -828,6 +828,50 @@ class StudioChannelServiceTest {
         verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
     }
 
+    @Test void hiddenTeamRowsCannotSupplyTheSecondSeatEvenForALaterCooperativeStage() {
+        when(channels.readTeamChannel(B, TEAM)).thenReturn(Map.of("exists", false));
+        when(channels.readTeamChannel(C, TEAM)).thenReturn(Map.of("exists", false));
+        var document = story(scene("shake", ""), scene("partners", "蓝三\n红三")
+                .put("clueA", "甲线索").put("clueB", "乙线索"));
+        denied(409, () -> service.start(CAPTAIN, TEAM, START, document));
+        verify(teams).selectPlayTeamByIdForUpdate(TEAM);
+        assertTrue(rooms.isEmpty());
+        verify(channels, never()).getOrCreateTeamGroup(anyLong(), anyLong());
+
+        View solo = service.start(CAPTAIN, TEAM, UUID.randomUUID(), story(scene("shake", "")));
+        assertTrue(solo.peers().isEmpty());
+        assertTrue(service.answer(CAPTAIN, answer(solo, "continue")).finished());
+    }
+
+    @Test void oneAccessiblePartnerCanFinishWithoutExposingOrRestoringTheHiddenSeat() {
+        when(channels.readTeamChannel(B, TEAM)).thenReturn(Map.of("exists", false));
+        byte[] document = paired();
+        View initial = service.start(CAPTAIN, TEAM, START, document);
+        View partner = service.state(C, TEAM);
+        assertEquals(List.of(new Peer(partner.mySlot(), "B")), initial.peers());
+        assertEquals(List.of(new Peer(initial.mySlot(), "A")), partner.peers());
+        denied(404, () -> service.state(B, TEAM));
+        View waiting = service.answer(CAPTAIN, answer(initial, "蓝三"));
+        assertTrue(waiting.waiting());
+        assertEquals(waiting, service.start(CAPTAIN, TEAM, START, document));
+        assertTrue(service.answer(C, answer(service.state(C, TEAM), "蓝三")).finished());
+        verify(channels, never()).getOrCreateTeamGroup(anyLong(), anyLong());
+    }
+
+    @Test void aHiddenPartnerAfterStartDoesNotInvalidateTheOriginalReceiptOrTransferTheSeat() {
+        active.remove(C);
+        byte[] document = paired();
+        View initial = service.start(CAPTAIN, TEAM, START, document);
+        when(channels.readTeamChannel(B, TEAM)).thenReturn(Map.of("exists", false));
+        View replay = service.start(CAPTAIN, TEAM, START, document);
+        assertEquals(initial.roomId(), replay.roomId());
+        assertEquals(initial.options(), replay.options());
+        assertTrue(replay.peers().isEmpty());
+        active.add(LATE);
+        denied(404, () -> service.state(LATE, TEAM));
+        verify(values, times(1)).setIfAbsent(anyString(), anyString(), eq(Duration.ofHours(2)));
+    }
+
     @Test void teamChangeWithoutAnAuthorizedPartnerCannotEraseALiveRoom() {
         active.remove(C);
         View old = service.start(CAPTAIN, TEAM, START, paired());

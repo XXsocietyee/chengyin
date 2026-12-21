@@ -216,8 +216,11 @@ public class StudioChannelService {
             starts.setAll((ObjectNode)last.path("starts"));
         }
         for (JsonNode stage : story.path("scenes")) {
-            if ("partners".equals(stage.path("game").asText()) && players.size() < 2)
-                throw new ServiceException("合作剧本需要两名队员", 409);
+            if (!"partners".equals(stage.path("game").asText())) continue;
+            // A hidden conversation can leave a joined team row but no usable second seat.
+            if (!hasChannelPartner(players, member, teamId))
+                throw new ServiceException("合作剧本需要一名可进入频道的队友", 409);
+            break;
         }
         starts.put(requestId.toString(), true);
         room.put("start", requestId.toString()).put("leader", member).put("team", teamId)
@@ -505,8 +508,12 @@ public class StudioChannelService {
                 if (player.asLong() != leader && players.contains(player.asLong())) return false;
             }
         }
+        return hasChannelPartner(players, leader, team.getId());
+    }
+
+    private boolean hasChannelPartner(List<Long> players, long leader, long teamId) {
         return players.stream().anyMatch(id -> id != leader
-                && Boolean.TRUE.equals(channels.readTeamChannel(id, team.getId()).get("exists")));
+                && Boolean.TRUE.equals(channels.readTeamChannel(id, teamId).get("exists")));
     }
 
     private static void verifyRoster(Long member, ObjectNode room, PlayTeam team) {
