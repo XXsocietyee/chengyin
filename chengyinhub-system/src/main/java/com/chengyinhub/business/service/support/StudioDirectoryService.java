@@ -56,6 +56,13 @@ public class StudioDirectoryService {
     public record History(List<Pointer> items, Integer nextBeforeRevision) {}
     public record Launch(UUID workId, Integer revision, Long teamId, UUID requestId, List<String> capabilities) {}
 
+    public record Signing(String proof) {}
+
+    public Signing signing(long member) {
+        if (member <= 0) throw invalid();
+        return new Signing(channels.signingProof());
+    }
+
     private static Pointer empty() {
         return new Pointer(null, 0, 0, 0, null, "", "CN", "", null, null, null, false);
     }

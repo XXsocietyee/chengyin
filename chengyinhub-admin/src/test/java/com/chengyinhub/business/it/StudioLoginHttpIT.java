@@ -117,6 +117,10 @@ class StudioLoginHttpIT {
         request(HttpMethod.POST, publisher + "apply", owner, MediaType.APPLICATION_JSON, apply, 403);
         assertEquals(grant, request(HttpMethod.GET, publisher + "status", owner, null, null, 200).path("data"));
         registerAndWithdrawOwnPublisherApplication(publisher, owner, other, grant);
+        request(HttpMethod.GET, directory + "signing", null, null, null, 401);
+        var readiness = get(directory + "signing", owner);
+        assertEquals(1, readiness.size());
+        assertEquals("unsigned", readiness.path("proof").textValue());
         request(HttpMethod.GET, directory + "list?region=CN", null, null, null, 401);
         request(HttpMethod.GET, directory + "list?region=invalid", owner, null, null, 400);
         for (var sample : StudioStoryPlayProbe.manuscripts()) {
