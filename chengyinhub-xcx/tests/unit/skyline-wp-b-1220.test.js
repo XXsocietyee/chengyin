@@ -214,3 +214,29 @@ test('look-tokens / proto-rows 接手(2026-12-21):属性选择器换类名(外�
   for (const m of wxml.matchAll(/<view class="drow([^"]*)"[^>]*data-t="(c\d)"/g)) assert.ok(m[1].includes('dt-' + m[2]), m[2]);
   assert.equal((wxml.match(/data-t="c\d"/g) || []).length, (wxml.match(/ dt-c\d/g) || []).length);
 });
+
+test('1221 P0 开玩法诊断:只在 Skyline 非正式版打,一条固定标签,记录只有布尔与固定枚举(不含服务端数据)', async () => {
+  const { kitOpenDiag } = require(path.join(ROOT, 'pages/play/utils/kit-open-diag.js'));
+  const logs = []; const origInfo = console.info; const origWx = global.wx; const origST = global.setTimeout;
+  const run = (env, sky, kit, rect) => {
+    global.wx = { getAccountInfoSync: () => ({ miniProgram: { envVersion: env } }), getWindowInfo: () => ({ windowHeight: 800 }) };
+    global.setTimeout = (fn) => fn();
+    const page = { data: { sky, chapterFull: true, chapterParas: [{ kind: 'kit', nodeId: 7 }], playKit: { card: true, show: false } },
+      createSelectorQuery: () => ({ select: () => ({ boundingClientRect: () => ({ exec: (cb) => cb([rect]) }) }) }) };
+    kitOpenDiag(page, kit, 7, 'main');
+  };
+  try {
+    console.info = (...a) => logs.push(a);
+    run('release', true, { type: 'estimate', present: 'inline', title: '秘密题面' }, { top: 10, bottom: 20 });
+    run('trial', false, { type: 'estimate', present: 'inline' }, { top: 10, bottom: 20 });
+    assert.equal(logs.length, 0, '正式版 / WebView 不打');
+    run('trial', true, { type: 'estimate', present: 'inline', title: '秘密题面', answer: 42 }, null);
+  } finally { console.info = origInfo; global.wx = origWx; global.setTimeout = origST; }
+  assert.equal(logs.length, 2);
+  assert.equal(logs[0][0], '[sky-diag] kit-open');
+  assert.deepEqual(logs[0][1], { phase: 'open', path: 'main', present: 'inline', storyOpen: true, hasKitView: true, estimate: true, blockInFlow: true, card: true, fullShown: false, blockOnScreen: false });
+  assert.equal(logs[1][1].phase, 'settled');
+  for (const v of Object.values(logs[0][1])) assert.ok(typeof v === 'boolean' || ['open', 'settled', 'main', 'r5', 'challenge', 'inline', 'fullscreen', 'none'].includes(v));
+  const src = read('pages/play/index.js');
+  assert.equal((src.match(/kitOpenDiag\(this, /g) || []).length, 4);
+});
