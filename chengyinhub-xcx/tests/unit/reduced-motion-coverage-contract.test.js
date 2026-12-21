@@ -40,12 +40,6 @@ const WXML_GUARDED = {
 /** 兜底类与被动画类**同挂一个元素**(如 `class="sf-stars sf-dim"`,兜底写在 .sf-stars)。
  *  静态读 CSS 看不出两个类共存,只能登记 —— 但下面会反查 WXML 里它们确实同时出现。 */
 const COOCCURRING_GUARDED = {
-  'components/cy/starfield/index.wxss': {
-    wxml: 'components/cy/starfield/index.wxml',
-    guardClass: 'sf-stars',
-    animatedClasses: ['sf-dim', 'sf-bright'],
-    why: '.sf-root--static .sf-stars 关掉动画，星层元素同时挂着 sf-stars 与 sf-dim/sf-bright',
-  },
 }
 
 function read(relativePath) {

@@ -12,7 +12,7 @@ const COMPONENT_DIRS = {
 const componentDir = (component) => COMPONENT_DIRS[component] || `components/cy/${component}`;
 const componentFile = (component, extension) => `${componentDir(component)}/index.${extension}`;
 const reducedMotionImport = (component) => path.posix.relative(componentDir(component), 'style/reduced-motion.wxss');
-const MOTION_COMPONENTS = ['btn', 'search', 'empty', 'upload', 'modal', 'offline-banner', 'date-sheet', 'slide-confirm', 'progress-status', 'sheet', 'dropdown', 'loading-mask', 'qr-voucher', 'result-sheet', 'starfield', 'skeleton', 'celebrate', 'spin-card', 'field', 'tabs'];
+const MOTION_COMPONENTS = ['btn', 'search', 'empty', 'upload', 'modal', 'offline-banner', 'date-sheet', 'slide-confirm', 'progress-status', 'sheet', 'dropdown', 'loading-mask', 'qr-voucher', 'result-sheet', 'skeleton', 'celebrate', 'spin-card', 'field', 'tabs'];
 
 // 基础组件契约；只证明源码语义，真机焦点、朗读与命中区域仍需集成验收。
 function scanSharedA11y(read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8')) {
