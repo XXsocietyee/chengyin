@@ -141,6 +141,18 @@ function scanInlineText(rel, out) {
 }
 
 /** 渐变色标写 rpx(含 calc 里的):DevTools Skyline 实测 rpx 色标被丢、按无位置均分 → 硬边变软渐变;% / px 正常(docs/delivery/skyline-evidence/sky-d-1220-gradient-stops-*) */
+/** min() / max():Skyline WXSS 类型支持表只列 calc();z38/z39 真机 + DevTools 实测 max-height:min(…) 被当成 0(弹窗卡 / 底部面板塌成一条,只露标题和 ✕)。
+ *  @supports 块里的不算(Skyline 整块丢弃,是给 WebView 还原原句用的) */
+function scanMinMax(rel, out) {
+  const src = read(rel).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
+  const re = /(?<![\w-])(min|max)\(/g; let m;
+  while ((m = re.exec(src))) {
+    const sup = src.lastIndexOf('@supports', m.index); let sd = 0; if (sup >= 0) for (let k = src.indexOf('{', sup); k >= 0 && k < m.index; k++) sd += src[k] === '{' ? 1 : src[k] === '}' ? -1 : 0;
+    if (sd > 0 || SKY_GATE.test(selectorAt(src, m.index))) continue;
+    out.push({ file: rel, line: lineOf(src, m.index), kind: 'wxss', what: 'min() / max()', doc: DOC.wxss, fix: 'Skyline 不支持(被当成 0)→ 基础规则写 token 值,原句包 @supports (display: block) 紧跟其后给 WebView' });
+  }
+}
+
 function scanGradStops(rel, out) {
   const src = read(rel).replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
   const re = /gradient\(/g; let m;
@@ -185,7 +197,7 @@ function main() {
   while ((m = rq.exec(ij))) { const t = 'pages/play/' + m[1] + '.js'; if (exists(t) && !files.js.includes(t)) files.js.push(t); }
   const out = [];
   files.wxml.forEach((f) => { scanFile(f, WXML_RULES, 'wxml', out); scanScrollViews(f, out); scanInlineText(f, out); });
-  files.wxss.forEach((f) => { scanFile(f, WXSS_RULES, 'wxss', out); scanZ(f, out); scanGradStops(f, out); });
+  files.wxss.forEach((f) => { scanFile(f, WXSS_RULES, 'wxss', out); scanZ(f, out); scanGradStops(f, out); scanMinMax(f, out); });
   files.wxs.forEach((f) => scanFile(f, WXS_RULES, 'wxs', out));
   files.js.forEach((f) => scanFile(f, JS_RULES, 'js', out));
   // 内联 <wxs module> 里的同类调用

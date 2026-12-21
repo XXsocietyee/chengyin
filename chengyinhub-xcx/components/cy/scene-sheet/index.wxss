@@ -269,3 +269,6 @@
 .ss--page.ss--reduced-motion .ss__panel { transition: none; }
 /* page 档面板不能带 transform(见上):被叠住时只压暗 */
 .ss--page.ss--in.ss--under .ss__panel { transform: none; filter: brightness(.7); }
+/* Skyline:WXSS 类型表只有 calc(),min() 被当成 0 → 面板 / 卡片塌成一条只露标题和 ✕(z38 / z39 真机 Q79a、Q84b,DevTools 实测同)。只在 Skyline 换成档位 token;WebView 仍走上面的 min() */
+.ss--sky .ss__panel { max-height: var(--cy-comp-sheet-full); }
+.ss--sky.ss--full .ss__panel { height: var(--cy-comp-sheet-full); }

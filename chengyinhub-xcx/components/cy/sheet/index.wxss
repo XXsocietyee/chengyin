@@ -548,3 +548,8 @@
   border-bottom-right-radius: var(--cy-comp-sheet-page-radius-bottom);
 }
 .sh.sh--grown .sh__veil { opacity: var(--cy-comp-sheet-grow-veil); }
+/* Skyline:WXSS 类型表只有 calc(),min() 被当成 0 → 面板 / 卡片塌成一条只露标题和 ✕(z38 / z39 真机 Q79a、Q84b,DevTools 实测同)。只在 Skyline 换成档位 token;WebView 仍走上面的 min() */
+.sh.sh--sky .sh__panel { max-height: var(--cy-comp-sheet-full); --sh-page-h: var(--cy-comp-sheet-full); }
+.sh--sky.sh--full .sh__panel, .sh--sky.sh--fixed-full .sh__panel { height: var(--cy-comp-sheet-full); }
+.sh--sky.sh--fixed-peek .sh__panel { height: var(--cy-comp-sheet-peek); }
+.sh--sky.sh--fixed-half .sh__panel { height: var(--cy-comp-sheet-half); }

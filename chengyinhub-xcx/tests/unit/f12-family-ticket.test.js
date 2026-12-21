@@ -18,7 +18,6 @@ test('票种:模板预填 1 大 1 小与 3–12 岁;只允许 1+0 / 1+1;亲子�
   assert.equal(family.familyBlockReason({ childCount: 0 }), '')
   assert.deepEqual(family.familyFields({ childCount: 1, childAgeMin: '3', childAgeMax: '12' }), { adultCount: 1, childCount: 1, childAgeMin: 3, childAgeMax: 12 })
   assert.deepEqual(family.familyFields({ childCount: 0, childAgeMin: 3 }), { adultCount: 1, childCount: 0, childAgeMin: null, childAgeMax: null }, '普通票不带年龄段')
-  assert.equal(family.familyLabel({ childCount: 1, childAgeMin: 3, childAgeMax: 12 }), '1 大 1 小（儿童 3–12 岁）')
 })
 
 test('编辑器:票种区有「亲子票」模板按钮,亲子票才出年龄段,保存带人数构成', () => {

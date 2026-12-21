@@ -35,13 +35,6 @@ function familyFields(ticket) {
   return { adultCount: 1, childCount: 1, childAgeMin: intOrNull(ticket.childAgeMin), childAgeMax: intOrNull(ticket.childAgeMax) }
 }
 
-/* 列表 / 票夹 / 订单上的构成短标签 */
-function familyLabel(ticket) {
-  if (!isFamily(ticket)) return ''
-  const band = ticket.childAgeMin != null && ticket.childAgeMax != null ? '（儿童 ' + ticket.childAgeMin + '–' + ticket.childAgeMax + ' 岁）' : ''
-  return '1 大 1 小' + band
-}
-
 /* 购票页儿童年龄选项:年龄段内每一岁 */
 function childAgeOptions(ticket) {
   if (!isFamily(ticket)) return []
@@ -58,4 +51,4 @@ function familyAgeState(ticket) {
   return { childAgeOptions: ages, childAgeLabels: ages.map(a => a + ' 岁'), childAge: null }
 }
 
-module.exports = { familyAgeState, isFamily, familyTicketDraft, familyBlockReason, familyFields, familyLabel, childAgeOptions }
+module.exports = { familyAgeState, isFamily, familyTicketDraft, familyBlockReason, familyFields, childAgeOptions }
