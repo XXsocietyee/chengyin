@@ -146,4 +146,4 @@ function liftAfterTx(page, layer) {
   tick();
 }
 
-module.exports = { kindFor, dotsFor, plan, run, busy, finish, countVisible, coveredNext, txBusy, LINE_CAP, SPEC, COVER_IN };
+module.exports = { kindFor, dotsFor, plan, run, busy, finish, LINE_CAP, SPEC };

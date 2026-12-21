@@ -2456,6 +2456,7 @@ page { background: var(--cy-color-bg-page); }
 .lbx__pic { display: block; width: 100%; background: #000000; } /* ds-ok 原型定值 */
 .lbx__cap { max-width: 635rpx; margin-top: 35rpx; text-align: center; font-size: 31rpx; font-weight: 500; line-height: 1.7; color: #F4F3EE; opacity: 0; transform: translateY(15rpx); transition: opacity .35s .22s, transform .45s .22s cubic-bezier(.2,.8,.2,1); } /* ds-ok 原型 .lbx__cap 16px */
 .lbx.look--paper .lbx__cap { font-family: var(--lk-fd, serif); }
+.lbx.is-sky .lbx__cap { width: 635rpx; max-width: 100%; } /* ds-ok 同上 635rpx。z42 Q91c:居中列里只给 max-width 的字 Skyline 按一行 max-content 排、出右屏 → 定宽折行;WebView 不挂 is-sky */
 .lbx.is-on .lbx__cap { opacity: 1; transform: none; }
 .lbx__x { position: absolute; right: 31rpx; width: 88rpx; height: 88rpx; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.16); color: #FFFFFF; opacity: 0; transition: opacity .3s .15s; } /* ds-ok 原型 .lbx__x 44px */
 .lbx.is-on .lbx__x { opacity: 1; }

@@ -595,7 +595,7 @@ function methods(req) {
 }
 
 module.exports = {
-  CAST_COLORS, normalizeCast, profileOf, needsStart, playerName, castVars, speakerOf, lineHasVoice, lineItem,
-  trustMovers, applyTrust, choiceItem, pickedItem, trustTicks, trustBand, clueView, cardView, playbill, routeCastRow,
-  leadingCast, endingView, dropCap, footerText, fmtDur, voiceHidden, castParas, castHints, remember, cached, rememberText, data, methods,
+  CAST_COLORS, normalizeCast, profileOf, needsStart, playerName, castVars, lineItem,
+  applyTrust, choiceItem, pickedItem, trustTicks, clueView, cardView, playbill, routeCastRow,
+  leadingCast, endingView, footerText, fmtDur, voiceHidden, castParas, castHints, remember, cached, rememberText, data, methods,
 };
