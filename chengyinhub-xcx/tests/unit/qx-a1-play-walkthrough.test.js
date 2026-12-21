@@ -134,7 +134,7 @@ test('V3-16:背包装载一格一块;没有物品时下面是同一张底的空�
   const wxml = read('pages/playkit/components/proto-bag/index.wxml')
   // DevTools r7:视图层取不到 {{arr.length}},有无格点改由 JS 算好的 counts.pips
   assert.match(wxml, /class="pb-pips" wx:if="\{\{counts\.pips\}\}"/)
-  assert.match(read('pages/playkit/components/proto-bag/index.js'), /if \(cap > 0 && cap <= 24\) for \(let i = 0; i < cap; i\+\+\) pips\.push\(i < used\)/)
+  assert.match(read('pages/playkit/components/proto-bag/index.js'), /if \(cap > 0 && cap <= 24\) for \(let i = 0; i < cap; i\+\+\) pips\.push\(\{ k: i, on: i < used \}\)/)   // Q77e:每格带 wx:key 字段
   assert.match(wxml, /<view wx:for="\{\{empties\}\}" wx:key="\*this" class="pb-slot"/)
   const wxs = read('pages/play/index.wxml').match(/<wxs module="tbAttr">([\s\S]*?)<\/wxs>/)[1]
   const mod = {}

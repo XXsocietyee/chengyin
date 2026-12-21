@@ -111,7 +111,7 @@
     <view class="pb-pane {{tabs[tabIndex].key === 'items' ? 'on' : ''}}" aria-hidden="{{tabs[tabIndex].key !== 'items'}}">
       <view class="pb-cap">
         <text>{{carol ? '已找到 ' + counts.found + ' / ' + carol.cap + ' 件' : (bag.capacity > 0 ? '已用 ' + bag.used + ' / ' + bag.capacity + ' 格' : counts.items + ' 件')}}</text>
-        <view class="pb-pips" wx:if="{{counts.pips}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="index" class="pb-pip {{item ? 'on' : ''}}"></view></view>
+        <view class="pb-pips" wx:if="{{counts.pips}}" aria-hidden="true"><view wx:for="{{pips}}" wx:key="k" class="pb-pip {{item.on ? 'on' : ''}}"></view></view>
       </view>
       <view class="pb-grid" aria-label="随身物品 {{counts.items}} 件">
         <view wx:for="{{gridItems}}" wx:key="id" class="pb-slot has" data-id="{{item.id}}" bindtap="openItem" aria-role="button" aria-label="{{item.name}}{{item.quantity > 1 ? '，×' + item.quantity : ''}}" hover-class="pb-slot--press" hover-stay-time="80">
