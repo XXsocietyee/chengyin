@@ -253,3 +253,20 @@ test('1221 helpPanel.receipt 缺省是 { lines: [] }(Skyline wx:for 数据源不
   assert.doesNotMatch(src, /receipt: null/);
   assert.equal((src.match(/receiptView\([^)]*\) \|\| \{ lines: \[\] \}/g) || []).length, 2);
 });
+
+test('1221 z31:_landAt 在 Skyline 直接 scroll-into-view(不等永不回调的 boundingClientRect),玩法开着不抢;hero.node / hudChar 缺省带空数组', () => {
+  const sc = require(path.join(ROOT, 'pages/play/utils/story-continuous.js'));
+  const mk = (sky, adv) => { const p = { data: { sky, advancedPlay: { show: adv }, chapterGameAnchor: '' }, set: [], createSelectorQuery: () => ({ select: () => ({ fields: () => ({ select: () => ({ boundingClientRect: () => ({ exec: () => {} }) }) }) }) }) };
+    p.setData = (d) => { p.set.push(d); Object.assign(p.data, d); }; return p; };
+  const a = mk(true, false); sc.methods._landAt.call(a, 'chapter-block-3');
+  assert.deepEqual(a.set, [{ chapterGameAnchor: 'chapter-block-3' }]);
+  const b = mk(true, true); sc.methods._landAt.call(b, 'chapter-block-3');
+  assert.deepEqual(b.set, [], '玩法开着:内嵌玩法自己对准');
+  const c = mk(false, false); sc.methods._landAt.call(c, 'chapter-block-3');
+  assert.deepEqual(c.set, [], 'WebView 仍先量(回调里才滚)');
+  const js = read('pages/play/index.js');
+  assert.doesNotMatch(js, /hero: \{ show: false, open: false, node: null,/);
+  const hud = read('pages/play/utils/play-hud-overlays.js');
+  assert.doesNotMatch(hud, /hudChar: null/);
+  assert.match(read('pages/play/index.wxml'), /class="hud2-line" wx:if="\{\{hudChar\.state && !lookOn\}\}"/);
+});

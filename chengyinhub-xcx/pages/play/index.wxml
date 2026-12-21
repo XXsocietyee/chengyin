@@ -200,7 +200,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="hud2">
     <view class="theme-story-hud"><view class="theme-hp" wx:if="{{themeBag.hpEnabled && !lookOn}}"><view class="theme-heart"><cy-icon name="heart-filled" size="36" /></view><text>{{themeBag.names.hp}} {{themeBag.hp}}<text class="theme-max">/{{themeBag.hpMax}}</text></text></view><view class="theme-challenge-entry" wx:if="{{themeBag.awaitingChallenge || zeroHpView}}" bindtap="openThemeGameplay" aria-role="button" aria-label="{{themeBag.names.hp}}已归零，打开恢复状态" hover-class="cy-pressed" hover-stay-time="80">{{zeroHpView.title || '归零挑战'}}</view><view class="theme-gpill lk-num" wx:if="{{total > 0}}" aria-label="第 {{doneCount}} / {{total}} 站">{{doneCount}}/{{total}}<view class="theme-gpill__i" style="transform:scaleX({{doneCount / total}})"></view></view></view><!-- l-play 顶栏进度药丸(proto hud .gpill) -->
     <!-- 文档二 L5 A4:第二行 —— 头像 + 前 3 项属性(主题开着 d20 才有);点开全屏角色卡 -->
-    <view class="hud2-line" wx:if="{{hudChar && !lookOn}}" bindtap="onHudCharTap" aria-role="button" aria-label="{{hudChar.state === 'error' ? '属性暂时没有读到，轻点重试' : '我的角色'}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="hud2-line" wx:if="{{hudChar.state && !lookOn}}" bindtap="onHudCharTap" aria-role="button" aria-label="{{hudChar.state === 'error' ? '属性暂时没有读到，轻点重试' : '我的角色'}}" hover-class="cy-pressed" hover-stay-time="80">
       <block wx:if="{{hudChar.state === 'ok'}}">
         <view class="hud2-ava">{{hudChar.ava}}</view>
         <view class="hud2-stat" wx:for="{{hudChar.attrs}}" wx:key="stateKey">
