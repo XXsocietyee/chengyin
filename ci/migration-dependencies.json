@@ -18,6 +18,7 @@
     "studio_retest": [],
     "studio_release_retest": ["studio_submission", "studio_retest"],
     "studio_signal_report": [],
+    "studio_release_report": ["studio_public_directory", "studio_release_stage"],
     "studio_submission": [],
     "studio_journey": ["studio_release_stage"],
     "studio_revision": ["studio_submission"],

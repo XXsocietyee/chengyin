@@ -88,7 +88,7 @@ test('仅显式读取，写按钮受权限限制，原稿使用文本插值', ()
   assert.doesNotMatch(source, /v-html|localStorage|sessionStorage|console\.|dangerouslyUseHTMLString/)
   assert.match(source, /<pre>{{ task\.text }}<\/pre>/)
   const buttons = source.match(/<el-button\b[^>]*@click="(?:prepare|submit)\([^"]*\)"[^>]*>/g)
-  assert.equal(buttons.length, 4)
+  assert.equal(buttons.length, 7)
   for (const button of buttons) assert.match(button, /v-hasPermi="\['business:audit:review'\]"/)
 })
 
@@ -422,4 +422,178 @@ test('确认期间销毁组件或失去权限，停止后续读取和写入', as
     assert.equal(ctx.note, '')
     assert.equal(ctx.intent, null)
   }
+})
+
+const reported = { id: 48, reportId: '75fc64c0-e446-4f7f-8fda-4fa86a13b7fe',
+  workId: '6b3ea771-6d68-436a-a721-7c59a2df3890', revision: 9, version: 3, title: '旧车站',
+  reviewId: 19, reason: 'UNSAFE_SITE', reportedAt: 1765000000000, current: true }
+const original = JSON.stringify({ format: 'chein.studio/1', story: { title: reported.title, style: 'paper',
+  scenes: [{ id: 'f86f2509-c0e6-4fa4-9885-a29919d467ff', game: 'quiz', prompt: '列车开往哪一站？',
+    items: '南站\n北站', route: 'both', hint: '对照车票', clueA: '', clueB: '', payoff: '已找到站台' }] } })
+const resultOf = status => ({ reportId: reported.reportId, workId: reported.workId,
+  revision: reported.revision, reason: reported.reason, status })
+
+function reportDesk(current = true, options = {}) {
+  const desk = setup({ write: (_, body) => resultOf(body.status), ...options })
+  desk.ctx.$store.getters.permissions.push('business:audit:list')
+  desk.ctx.tab = 5
+  desk.responses['release-review/queue'] = { items: [{ ...reported, current }], hasMore: false }
+  desk.responses['public-review/detail'] = { ...publicDetail, version: reported.version, document: original }
+  return desk
+}
+
+test('版本举报复用 TEST 请求门禁，仅放行队列读取和决定写入', async () => {
+  const transport = fs.readFileSync(path.resolve(__dirname, '../../src/api/business/studioTest.js'), 'utf8')
+    .replace(/^import .*$/gm, '').replace(/^export /gm, '')
+  const calls = []
+  const env = { NODE_ENV: 'development', VUE_APP_STUDIO_TEST_PORT: '8132', VUE_APP_BASE_API: '/dev-api' }
+  const client = vm.runInNewContext(transport + '\n;({studioRead, studioWrite})', {
+    process: { env }, location: { hostname: '127.0.0.1' },
+    request: async config => { calls.push(config); return { code: 200, data: {} } }
+  })
+  const body = { reportId: reported.reportId, requestId, status: 'DISMISSED' }
+  await client.studioRead('release-review/queue', { before: 48 })
+  await client.studioWrite('release-review/decide', body)
+  await assert.rejects(client.studioRead('release-review/decide'))
+  await assert.rejects(client.studioWrite('release-review/queue', body))
+  await assert.rejects(client.studioRead('release-review/detail'))
+  env.NODE_ENV = 'production'
+  await assert.rejects(client.studioWrite('release-review/decide', body))
+  assert.deepEqual(copy(calls), [
+    { method: 'get', url: '/business/studio/release-review/queue', params: { before: 48 } },
+    { method: 'post', url: '/business/studio/release-review/decide', data: body, headers: { repeatSubmit: false } }
+  ])
+})
+
+test('版本举报以工单游标翻页，限制队列字段、原因和身份信息', async () => {
+  const { ctx, reads, responses, h } = reportDesk()
+  const queue = responses['release-review/queue']
+  Object.assign(queue.items[0], { owner: '作者身份', reporter: '举报人身份', count: 999 })
+  queue.hasMore = true
+  await ctx.load()
+  assert.deepEqual(reads, [['release-review/queue', {}]])
+  assert.deepEqual(copy(ctx.rows), [reported])
+  const caption = ctx.caption(ctx.rows[0])
+  for (const field of ['旧车站', '第3版', '目录修订 9', reported.workId, '地点安全风险']) assert.ok(caption.includes(field))
+  assert.equal(ctx.next, reported.id)
+  queue.items = []
+  queue.hasMore = false
+  await ctx.load(null, [ctx.next])
+  assert.deepEqual(reads.at(-1), ['release-review/queue', { before: reported.id }])
+  const page = item => h.pageOf(ctx.mode, { items: [{ ...reported, ...item }], hasMore: false })
+  for (const reason of ['UNSAFE_SITE', 'INAPPROPRIATE', 'PRIVACY', 'RIGHTS', 'BROKEN']) {
+    assert.equal(page({ reason }).items[0].reason, reason)
+  }
+  for (const item of [{ current: undefined }, { current: 'false' }, { reportId: 'x' }, { revision: 0 },
+    { workId: 'x' }, { version: 0 }, { reviewId: -1 }, { reason: 'toString' }, { reportedAt: -1 }]) {
+    assert.throws(() => page(item))
+  }
+})
+
+test('仅按被举报的复审号读原件，人工确认后重核同版并只写本单', async () => {
+  for (const status of ['REVOKED', 'DISMISSED']) {
+    const { ctx, open, writes, reads, messages } = reportDesk()
+    await open(5)
+    assert.match(ctx.task.text, /列车开往哪一站/)
+    assert.deepEqual(reads.at(-1), ['public-review/detail', { reviewId: reported.reviewId }])
+    ctx.prepare('STALE')
+    assert.equal(ctx.intent, null)
+    ctx.prepare(status)
+    assert.equal(writes.length, 0)
+    assert.equal(ctx.intent.status, status)
+    await ctx.submit()
+    assert.deepEqual(copy(writes), [['release-review/decide', { reportId: reported.reportId, status, requestId }]])
+    assert.deepEqual(reads.slice(-3), [['release-review/queue', {}],
+      ['public-review/detail', { reviewId: reported.reviewId }], ['release-review/queue', {}]])
+    assert.ok(messages.includes('审核结果已确认。'))
+    assert.equal(ctx.task, null)
+  }
+})
+
+test('失效举报不读原件，不撤销或驳回，只有显式确认归档才能写入', async () => {
+  const { ctx, open, reads, writes } = reportDesk(false)
+  await open(5)
+  assert.equal(ctx.task.text, undefined)
+  assert.match(ctx.caption(ctx.task.row), /已失效/)
+  for (const status of ['REVOKED', 'DISMISSED', 'APPROVED', 'REJECTED']) {
+    ctx.prepare(status)
+    assert.equal(ctx.intent, null)
+  }
+  ctx.prepare('STALE')
+  assert.equal(writes.length, 0)
+  await ctx.submit()
+  assert.deepEqual(copy(writes), [['release-review/decide', { reportId: reported.reportId, status: 'STALE', requestId }]])
+  assert.ok(reads.every(([route]) => route === 'release-review/queue'))
+})
+
+test('失效、换版、同名错稿、缺少授权、正文和摘要变更都使原确认失效', async () => {
+  for (const mutate of [
+    row => { row.current = false }, row => { row.revision++ }, row => { row.reason = 'BROKEN' },
+    row => { row.reportId = submissionId }, (_, d) => { d.reviewId++ }, (_, d) => { d.version++ },
+    (_, d) => { d.document = original.replace('旧车站', '新车站') },
+    (_, d) => { d.privacyAuthorized = false }, (_, d) => { d.digest = 'b'.repeat(64) },
+    (_, d) => { d.document = original.replace('南站', '西站') }
+  ]) {
+    const { ctx, open, responses, writes } = reportDesk()
+    await open(5)
+    ctx.prepare('REVOKED')
+    assert.ok(ctx.intent)
+    mutate(responses['release-review/queue'].items[0], responses['public-review/detail'])
+    await ctx.submit()
+    assert.equal(writes.length, 0)
+    assert.equal(ctx.task, null)
+    assert.equal(ctx.intent, null)
+  }
+})
+
+test('举报回执逐项匹配，未确认只能按原号重试，已离队列不冒报成功', async () => {
+  for (const wrong of [{ status: 'STALE' }, { reason: 'RIGHTS' }, { revision: 10 },
+    { reportId: submissionId }, { workId: submissionId }]) {
+    const { ctx, open, writes, ids, messages } = reportDesk(true, {
+      write: (_, body, count) => ({ ...resultOf(body.status), ...(count === 1 ? wrong : {}) })
+    })
+    await open(5)
+    ctx.prepare('REVOKED')
+    await ctx.submit()
+    assert.equal(ctx.attempted, true)
+    assert.ok(!messages.includes('审核结果已确认。'))
+    ctx.prepare('DISMISSED')
+    await ctx.submit()
+    assert.equal(ids(), 1)
+    assert.equal(writes.length, 2)
+    assert.equal(writes[0][1], writes[1][1])
+    assert.ok(messages.includes('审核结果已确认。'))
+  }
+  const { ctx, open, writes, messages, responses } = reportDesk(true, { write: () => { throw new Error('超时') } })
+  await open(5)
+  ctx.prepare('DISMISSED')
+  await ctx.submit()
+  responses['release-review/queue'].items = []
+  await ctx.submit()
+  assert.equal(writes.length, 1)
+  assert.match(messages.at(-1), /未重发/)
+  assert.ok(!messages.includes('审核结果已确认。'))
+})
+
+test('版本举报须同时具备列表与审核权限，撤权后迟到的原稿不再展示', async () => {
+  const gate = deferred()
+  const { ctx, c, responses, reads, writes } = reportDesk(true, {
+    read: (route, query, data) => route === 'public-review/detail' ? gate.promise : copy(data[route])
+  })
+  for (const allowed of ['business:audit:list', 'business:audit:review']) {
+    ctx.$store.getters.permissions = [allowed]
+    await ctx.load()
+    assert.equal(reads.length, 0)
+  }
+  ctx.$store.getters.permissions = ['business:audit:list', 'business:audit:review']
+  await ctx.load()
+  const opening = ctx.load(ctx.rows[0])
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(reads.at(-1)[0], 'public-review/detail')
+  ctx.$store.getters.permissions = ['business:audit:list']
+  c.watch.allowed.call(ctx, false)
+  gate.resolve(responses['public-review/detail'])
+  await opening
+  assert.equal(ctx.task, null)
+  assert.equal(writes.length, 0)
 })
