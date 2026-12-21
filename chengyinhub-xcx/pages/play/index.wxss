@@ -2509,6 +2509,10 @@ page { background: var(--cy-color-bg-page); }
 .play--sky .finsheet .fst{ flex:none; width:calc((100% - 30rpx) / 3); }
 .play--sky .finsheet .fst--hero{ width:100%; }
 .play--sky .finsheet__band{ position:fixed; left:0; right:0; top:0; z-index:121; background:#000000; } /* ds-ok = .finsheet 作用域里的 --cy-color-play-story-page(状态栏深色带,sticky 在 Skyline 不生效) */
+/* V18(runner R6):外观页故事流上下渐隐靠 .chfull__scroll 的 mask-image 线性渐变,Skyline 渐变遮罩不抠(实测)→ 正文 / 证据纸卡整块压在标题行与 HUD 下。
+   Skyline 下改用盖在正文上的外观底色渐隐:顶部同遮罩几何(227rpx 实底 → 377rpx 透明),底部 135rpx;纸纹 / 街景底图在这两条里被底色盖住 */
+.play--sky .chfull.is-proto .chfull__cap{ display:block; height:377rpx; background:linear-gradient(rgba(var(--lk-bg-rgb), 1) 60%, rgba(var(--lk-bg-rgb), 0)); }
+.play--sky .chfull.is-proto .chfull__stage::after{ content:""; position:absolute; left:0; right:0; bottom:0; height:135rpx; pointer-events:none; background:linear-gradient(rgba(var(--lk-bg-rgb), 0), rgba(var(--lk-bg-rgb), 1)); }
 .play--sky .life-arc__photos--sky .life-arc__photo{ margin-right:16rpx; } /* scroll-view type="list" 横排时 gap 不生效(实测贴紧),换成同值右距 */
 /* 页面壳(sky-a,DevTools Skyline 实测):display:table 不缩、也不靠右 → 聊天气泡放进 flex 列用 align-self 靠右缩到字宽;grid 没有 → flex 两列;
    多层背景只画最后一层 → 城市阅读列压暗(最后一层只是 .3 底色)合成一层;repeating-linear-gradient 整条不画 → 红格信笺的行线改单段渐变 + 按行高平铺(纯 % 色标才是硬边,calc / rpx 色标实测发虚成色带) */
