@@ -268,9 +268,16 @@ class StudioVaultRedisIT {
             UUID room = UUID.fromString(opening.roomId());
             var waiting = tx.execute(s -> channel.answer(a, new Answer(teamId, room, 0, UUID.randomUUID(), "蓝三")));
             assertFalse(waiting.finished());
+            assertNull(waiting.recap());
             var closed = tx.execute(s -> channel.answer(b, new Answer(teamId, room, 1, UUID.randomUUID(), "蓝三")));
             assertTrue(closed.finished());
-            StudioStationCompilerTest.verifyStation(keys.getPublic(), closed);
+            assertEquals(new StudioChannelService.Recap(1, List.of(1), List.of()), closed.recap());
+            var sameRoom = tx.execute(s -> channel.state(a, teamId));
+            assertEquals(closed.recap(), sameRoom.recap());
+            for (var completed : List.of(closed, sameRoom)) {
+                var ending = StudioStationCompilerTest.verifyStation(keys.getPublic(), completed);
+                assertEquals(new ObjectMapper().valueToTree(closed.recap()), ending.path("recap"));
+            }
             verify(runs).stage(closed.roomId(), 1, true);
             verify(runs).finish(closed.roomId());
             when(runs.publishedRelease(closed.roomId(), work.toString(), 1, edition.toString())).thenReturn(release.toString());
@@ -503,7 +510,11 @@ class StudioVaultRedisIT {
                     new Answer(teamId, room, 2, UUID.randomUUID(), "field:tape")));
             assertTrue(finish.finished());
             assertNull(finish.publication().nodeId());
-            assertTrue(StudioStationCompilerTest.verifyStation(keys.getPublic(), finish).path("fieldAssets").isEmpty());
+            for (var active : List.of(opened, dial, tape)) assertNull(active.recap());
+            assertEquals(new StudioChannelService.Recap(3, List.of(), List.of()), finish.recap());
+            var ending = StudioStationCompilerTest.verifyStation(keys.getPublic(), finish);
+            assertTrue(ending.path("fieldAssets").isEmpty());
+            assertEquals(json.valueToTree(finish.recap()), ending.path("recap"));
             verify(runs).finish(room.toString());
 
             // Public interop fixture only. This test generated the signer and all four synthetic views.

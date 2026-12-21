@@ -52,7 +52,7 @@ final class StudioStoryPlayProbe {
     static Resource[] manuscripts() throws IOException {
         var files = new PathMatchingResourcePatternResolver().getResources("classpath:/fixtures/studio24/*.json");
         var names = java.util.Arrays.stream(files).map(Resource::getFilename).toList();
-        assertTrue(names.containsAll(List.of("lowtide.json", "wintergarden.json")));
+        assertTrue(names.containsAll(List.of("lowtide.json", "shadowstage.json", "wintergarden.json")));
         assertEquals(names.size(), new HashSet<>(names).size());
         return files;
     }
@@ -132,6 +132,9 @@ final class StudioStoryPlayProbe {
         assertEquals(42, pair.leader().path("revision").asInt(-1));
         assertEquals(0, pair.leader().path("scene").asInt(-1));
         assertFalse(pair.leader().hasNonNull("kit"));
+        assertTrue(JSON.readTree("""
+                {"stages":42,"partners":[],"decisions":[]}
+                """).equals(pair.leader().path("recap")));
     }
 
     private record KitAttempts(List<String> wrong, List<String> correct, String extra) {}
@@ -252,6 +255,19 @@ final class StudioStoryPlayProbe {
         }
         assertEquals(0, pair.leader().path("scene").asInt(-1));
         assertEquals(22, pair.leader().path("revision").asInt(-1));
+        // These are author scene numbers, not turn numbers. Compare the entire object so
+        // an extra field (for example an answer or an unchosen branch) also fails the probe.
+        var expected = JSON.createObjectNode().put("stages", 20);
+        expected.putArray("partners").add(6).add(17);
+        var decisions = expected.putArray("decisions");
+        for (int fork : List.of(9, 19)) {
+            boolean first = fork == 9 ? firstFork : secondFork;
+            var options = scenes.get(fork - 1).path("items").asText().lines().toList();
+            decisions.addObject().put("scene", fork).put("route", first ? "first" : "second")
+                    .put("text", options.get(first ? 0 : 1));
+        }
+        assertTrue(expected.equals(pair.leader().path("recap")), "incorrect captain recap");
+        assertTrue(expected.equals(pair.peer().path("recap")), "incorrect partner recap");
         return visits;
     }
 
@@ -265,8 +281,13 @@ final class StudioStoryPlayProbe {
         JsonNode b = http.request(HttpMethod.GET, path, partner, null, null, 200).path("data");
         assertTrue(room.toString().equals(a.path("roomId").asText()));
         assertEquals(revision, a.path("revision").asInt(-1));
+        for (var view : List.of(a, b)) {
+            assertEquals(view.path("finished").asBoolean(), view.hasNonNull("recap"));
+            // /channel/start rehearses an unreviewed manuscript, never a signed release.
+            assertFalse(view.hasNonNull("stationPack"));
+        }
         for (String key : List.of("roomId", "revision", "scene", "game", "prompt", "options", "kit",
-                "finished", "feedback", "field", "style")) {
+                "finished", "feedback", "field", "style", "recap")) {
             assertTrue(a.path(key).equals(b.path(key)), "different team projections: " + key);
         }
         int left = a.path("mySlot").asInt(), right = b.path("mySlot").asInt();

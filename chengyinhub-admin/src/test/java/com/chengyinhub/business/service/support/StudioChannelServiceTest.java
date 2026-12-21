@@ -373,6 +373,7 @@ class StudioChannelServiceTest {
         assertEquals(1, pending.revision());
         assertEquals(1, pending.scene());
         assertTrue(pending.waiting());
+        assertNull(pending.recap());
         assertTrue(service.state(C, TEAM).waiting());
         assertFalse(service.state(CAPTAIN, TEAM).waiting());
         assertEquals("", pending.feedback());
@@ -385,6 +386,7 @@ class StudioChannelServiceTest {
                 contribution.requestId(), "蓝三"));
         assertTrue(result.finished());
         assertEquals(2, result.revision());
+        assertEquals(new StudioChannelService.Recap(1, List.of(1), List.of()), result.recap());
         assertEquals("灯亮了", result.feedback());
         assertEquals("", result.clue());
         assertTrue(result.options().isEmpty());
@@ -516,6 +518,31 @@ class StudioChannelServiceTest {
         assertEquals(4, service.answer(C, answer(left, "左")).scene());
         assertEquals(4, service.answer(C, new Answer(OTHER, room, 1, UUID.randomUUID(), "后")).scene());
         assertEquals(2, rooms.size());
+    }
+
+    @Test void recapCountsOnlyVisitedCooperationAndNeverIncludesPrivateCluesOrAnswers() {
+        var doc = story(scene("fork", "等车\n上船"),
+                scene("partners", "甲答案\n甲干扰").put("route", "first").put("clueA", "甲私页").put("clueB", "乙私页"),
+                scene("partners", "乙答案\n乙干扰").put("route", "second").put("clueA", "甲记录").put("clueB", "乙记录"),
+                scene("shake", ""));
+        View start = service.start(CAPTAIN, TEAM, START, doc);
+        assertFalse(JSON.valueToTree(start).has("recap"));
+        View shared = service.answer(CAPTAIN, answer(start, "上船"));
+        assertEquals(3, shared.scene());
+        assertNull(shared.recap());
+        View waiting = service.answer(B, answer(shared, "乙答案"));
+        assertNull(waiting.recap());
+        denied(409, () -> service.answer(C, answer(waiting, "乙答案")));
+        View last = service.answer(CAPTAIN, answer(waiting, "乙答案"));
+        assertNull(last.recap());
+        Answer finish = answer(last, "continue");
+        View end = service.answer(B, finish);
+        var expected = new StudioChannelService.Recap(3, List.of(3),
+                List.of(new StudioChannelService.Decision(1, "second", "上船")));
+        assertEquals(expected, end.recap());
+        assertEquals(expected, service.state(CAPTAIN, TEAM).recap());
+        assertEquals(expected, service.answer(B, finish).recap());
+        assertNull(service.start(CAPTAIN, TEAM, UUID.randomUUID(), doc).recap());
     }
 
     @Test void staleReceiptsCannotReopenEitherFinishedRoomOrOverwriteNewGame() {

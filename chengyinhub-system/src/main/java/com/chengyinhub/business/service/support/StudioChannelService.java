@@ -6,6 +6,7 @@ import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.business.mapper.StudioReleaseRunMapper;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.common.exception.ServiceException;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -18,6 +19,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -35,6 +37,8 @@ public class StudioChannelService {
     private static final Set<String> KINDS = Set.of("thanks", "help", "hint", "ready");
     private static final int SIGNALS_PER_PLAYER = 48;
     private static final int VISIBLE_SIGNALS = 24;
+    private static final Pattern UNSAFE_RECAP_TEXT = Pattern.compile(
+            "[\\p{Cc}\\x{061c}\\x{200e}\\x{200f}\\x{2028}-\\x{202e}\\x{2066}-\\x{2069}]");
     private static final DefaultRedisScript<Long> CHANGE = new DefaultRedisScript<>("""
         local current = redis.call('GET', KEYS[1])
         if not current or current ~= ARGV[1] then return 0 end
@@ -77,13 +81,17 @@ public class StudioChannelService {
     public record Interaction(String id, int fromSlot, int toSlot, String kind, int scene) {}
     record PublicEdition(String workId, int revision, String editionId, long topicId, long activityId, List<Long> nodes) {}
     public record Reference(String workId, int revision, long topicId, long activityId, Long nodeId) {}
+    public record Decision(int scene, String route, String text) {}
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record Recap(int stages, List<Integer> partners, List<Decision> decisions) {}
     public record View(String roomId, int revision, int scene, String game, String prompt, List<String> options,
                        String clue, boolean waiting, boolean finished, String feedback, String field,
                        String directorA, String directorB, int mySlot, List<Peer> peers,
                        List<Interaction> signals, int remainingSignals, String releaseId,
                        StudioStationCompiler.Pack stationPack, List<Integer> mutedSlots, int muteRevision,
                        StudioSiteBindingService.PublicVisit visit, String lastAnswerRequestId,
-                       StudioKitRules.Board kit, Reference publication, String style, String hint, String lastRoute) {}
+                       StudioKitRules.Board kit, Reference publication, String style, String hint, String lastRoute,
+                       @JsonInclude(JsonInclude.Include.NON_NULL) Recap recap) {}
 
     private static ServiceException unavailable() { return new ServiceException("频道试局不可用", 404); }
     private static ServiceException conflict() { return new ServiceException("试局状态已变化，请刷新", 409); }
@@ -724,6 +732,48 @@ public class StudioChannelService {
                 .toLowerCase(java.util.Locale.ROOT);
     }
 
+    // Derived only at the end; never persist a second history or expose the answer receipts.
+    static Recap recap(JsonNode room) {
+        JsonNode scenes = room.path("story").path("scenes");
+        if (!scenes.isArray() || scenes.isEmpty() || scenes.size() > 128 || room.has("partner")
+                || !room.path("index").isInt() || room.path("index").asInt() != scenes.size()) return null;
+        JsonNode history = room.path("forkChoices");
+        int forks = 0;
+        for (var scene : scenes) {
+            String route = scene.path("route").asText();
+            if (!scene.path("game").isTextual()) return null;
+            if ("fork".equals(scene.path("game").asText())) {
+                if (!"both".equals(route) || forks == 4) return null;
+                forks++;
+            } else if (!"both".equals(route) && (forks == 0 || !("first".equals(route) || "second".equals(route)))) {
+                return null;
+            }
+        }
+        // Legacy rooms can replay a single fork from route, but not multiple independent decisions.
+        if (history.isMissingNode() && (forks > 1 || (forks == 1 && lastRoute(room) == null))) return null;
+        if (forks == 0 && lastRoute(room) != null) return null;
+        var passed = StudioReleaseJournal.passed(room);
+        var partners = new ArrayList<Integer>();
+        var decisions = new ArrayList<Decision>();
+        for (int number : passed) {
+            var scene = scenes.get(number - 1);
+            switch (scene.path("game").asText()) {
+                // Only a second, distinct role's accepted answer advances this stage.
+                case "partners" -> partners.add(number);
+                case "fork" -> {
+                    var options = choices(scene);
+                    if (options.size() != 2 || options.getFirst().equals(options.getLast())) return null;
+                    String selected = history.isMissingNode() ? lastRoute(room) : history.get(decisions.size()).asText();
+                    String text = "first".equals(selected) ? options.getFirst() : options.getLast();
+                    if (UNSAFE_RECAP_TEXT.matcher(text).find()) return null;
+                    decisions.add(new Decision(number, selected, text));
+                }
+            }
+        }
+        if (room.path("revision").asInt(-1) < passed.size() + partners.size()) return null;
+        return new Recap(passed.size(), List.copyOf(partners), List.copyOf(decisions));
+    }
+
     private View project(ObjectNode room, Long member, Roster roster) {
         if (room.has("publicEdition") && compiler == null) throw unavailable();
         JsonNode s = stage(room);
@@ -759,6 +809,6 @@ public class StudioChannelService {
                 roster.peers().stream().map(Peer::slot).filter(slot -> muted(room, roster.mySlot(), slot)).toList(),
                 room.path("mutes").path(String.valueOf(roster.mySlot())).path("revision").asInt(), visit,
                 room.path("lastAnswers").path(member.toString()).textValue(), "kit".equals(game) ? kitBoard(room) : null,
-                reference(room), room.path("story").path("style").asText(), publicHint(s), lastRoute(room));
+                reference(room), room.path("story").path("style").asText(), publicHint(s), lastRoute(room), recap(room));
     }
 }
