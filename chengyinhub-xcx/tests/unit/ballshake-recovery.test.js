@@ -368,3 +368,29 @@ test('arrows alone reach the goal after the sensor fails and submit the hits onc
   assert.equal(submit.length, 1); assert.ok(submit[0].detail.hits >= 6);
   assert.equal(h.ball.data.gres.ok, true); assert.equal(h.listeners.size, 0);
 });
+
+// 真机 z28 Q56(DevTools 9515 复现):会话回包让页面整块重设 playKit,show 同值再触发一次观察者(官方:值没变也触发)。
+// 原来每次都 running:false、球回中心,这一局却还在跑 → 方向键全落空。走真点击处理器(onNudge + wxml 上的 data-ax/ay)。
+test('a same-value show re-fire from a session reply does not strand the run; real arrow taps keep moving the ball', () => {
+  const wxml = fs.readFileSync(path.join(ROOT, BALL + '.wxml'), 'utf8');
+  const keys = [...wxml.matchAll(/<view class="bl__btn" data-ax="(-?\d)" data-ay="(-?\d)" bindtap="onNudge"/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(keys, [['-1','0'],['0','-1'],['0','1'],['1','0']], '◀ ▲ ▼ ▶ 绑的是 bindtap="onNudge",数据在键上');
+  const tapKey = (h, i) => h.ball.onNudge({ type: 'tap', currentTarget: { dataset: { ax: keys[i][0], ay: keys[i][1] } } });
+  for (const sensor of ['ok', 'failed']) {
+    const h = host({ props: { goal: 30, timed: false } });
+    h.ballDef.observers.show.call(h.ball, true);                      // 打开这一站(show 假 → 真)
+    tapKey(h, 3); h.stage.onCalibrated(); h.stage.onCountedIn();      // 第一下方向键 = 开局(原型没有「开始」)
+    if (sensor === 'failed') h.starts[0].fail(); else h.sample({ x: 0, y: 0 });
+    assert.equal(h.ball.data.running, true);
+    h.ballDef.observers.show.call(h.ball, true);                      // START_CHALLENGE / readfail 回包:show 同值重来
+    assert.equal(h.ball.data.running, true, sensor + ': 同值 show 不能把这一局停掉');
+    const x0 = h.ball._x;
+    for (let i = 0; i < 3; i++) { tapKey(h, 0); h.tick(120); }
+    assert.ok(h.ball._x < x0 - 10, sensor + ': ◀ 把球往左推');
+    assert.equal(h.ball.data.ball.x, Math.round(h.ball._x), sensor + ': 位置经 setData 画到台面上');
+    assert.equal(h.events.filter(e => e.name === 'start').length, 1, '没有因为重设而再开一局');
+  }
+  // 真关掉再打开仍是一张新台面
+  const h = host(); h.run(); h.ball.onClose(); h.resume('close');
+  assert.equal(h.ball.data.running, false); assert.equal(h.ball.data.ball.x, Math.round(h.ball._w / 2));
+});

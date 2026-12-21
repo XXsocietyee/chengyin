@@ -107,7 +107,12 @@ Component({
       }
     },
     show: function (show) {
-      if (!show) { this._offIdleShake(); this._interrupt(); gkResult.reset(this); return; }
+      if (!show) { this._opened = false; this._offIdleShake(); this._interrupt(); gkResult.reset(this); return; }
+      /* 真机 z28 Q56:页面每次会话回包(开表 START_CHALLENGE、报读不到 readfail…)都整块重设 playKit,show 同值再来一遍;
+         官方:数据监听器「即使这些数据字段的值没有发生变化,依然会被触发」。原来这里每次都 running:false、球回中心,
+         这一局却还在跑 —— 方向键全落空。只在真打开(假 → 真 / 关掉后再开)时重置台面 */
+      if (this._opened) return;
+      this._opened = true;
       this._closed = false;
       this._measure();
       this.setData({ hits: 0, running: false, ball: { x: Math.round(this._w / 2), y: Math.round(this._h / 2) } });
@@ -399,11 +404,11 @@ Component({
       if (this._current(attempt)) this.triggerEvent('verdict', e.detail);
     },
     /** 结果行的「继续」:收起(与台面判定屏点一下同一条路) */
-    onContinue() { this._closed = true; this._interrupt(); gkResult.reset(this); this.triggerEvent('close'); },
+    onContinue() { this._closed = true; this._opened = false; this._interrupt(); gkResult.reset(this); this.triggerEvent('close'); },
     onClose(e) {
       if (e && (!e.currentTarget || !e.currentTarget.dataset
         || String(e.currentTarget.dataset.stageKey) !== String(this.data.stageKeys[0]))) return;
-      this._closed = true; this._interrupt(); gkResult.reset(this); this.triggerEvent('close');
+      this._closed = true; this._opened = false; this._interrupt(); gkResult.reset(this); this.triggerEvent('close');
     },
   },
 });
