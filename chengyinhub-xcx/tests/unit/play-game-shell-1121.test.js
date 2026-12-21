@@ -329,3 +329,30 @@ test('真机 z40 抢稿:站没有站号 / 坐标时,抬头「第N站」取作者
   assert.equal(g.stationHead(nodes[2], {}, nodes).station, '第7站', '挂在地点站上:取地点站的号')
   assert.equal(g.stationHead(nodes[3], {}, nodes).station, '无序号', '没序号:照旧写站名')
 })
+
+test('真机 z42 Q91b / z39 Q85a:Skyline 整屏版式(skyFull → st--skyfull + scroll-view 体)开着就一直挂,不跟 2.8s 入场标志 fullIn;减弱动态也挂;关掉才撤;内嵌 / WebView 不挂', () => {
+  const def = loadComponent('pages/playkit/components/play-stage/index.js')
+  const host = { selectOwnerComponent: () => ({ data: {}, selectOwnerComponent: () => ({ data: {} }) }) }
+  const timers = []; const ot = global.setTimeout, oc = global.clearTimeout
+  global.setTimeout = (fn) => { timers.push(fn); return timers.length }; global.clearTimeout = () => {}
+  try {
+    const sky = instance(def, {}, Object.assign({ renderer: 'skyline' }, host))
+    def.observers.show.call(sky, true)
+    assert.equal(sky.data.skyFull, true)
+    timers.splice(0).forEach((fn) => fn())   // 入场走完(fullIn 清掉)
+    assert.equal(sky.data.fullIn, false)
+    assert.equal(sky.data.skyFull, true, '入场后仍是整屏可滚版式')
+    def.observers.show.call(sky, false)
+    assert.equal(sky.data.skyFull, false, '关掉才撤')
+    const rm = instance(def, { reducedMotion: true }, Object.assign({ renderer: 'skyline' }, host))
+    def.observers.show.call(rm, true)
+    assert.equal(rm.data.skyFull, true, '减弱动态也挂')
+    const web = instance(def, {}, Object.assign({ renderer: 'webview' }, host))
+    def.observers.show.call(web, true)
+    assert.equal(web.data.skyFull, false, 'WebView 不挂')
+  } finally { global.setTimeout = ot; global.clearTimeout = oc }
+  const wxml = read('pages/playkit/components/play-stage/index.wxml')
+  assert.match(wxml, /\{\{skyFull \? 'st--skyfull' : ''\}\}/)
+  assert.match(wxml, /<scroll-view wx:if="\{\{skyFull\}\}" class="st__body" scroll-y type="list">/)
+  assert.doesNotMatch(wxml, /_sky && fullIn/)
+})

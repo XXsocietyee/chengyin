@@ -220,6 +220,7 @@ Component({
     worldBg: '',
     fullLook: false,
     fullIn: false,
+    skyFull: false,
     fullTitle: '',
     fullKind: '',
     // 判定那一下的点阵波(utils/dither-wave.js):画布只在这一下存在
@@ -250,6 +251,9 @@ Component({
       // 没有这一层时纸本整屏玩法落在皮肤缺省的近黑底上,纸本墨色字 / 纸色图框全看不见(FEEDBACK 1210,lead 纸本 找东西 全黑)
       const fullLook = !!(show && c.look && !c.inline && !this.data.cardInline);
       if (fullLook !== this.data.fullLook) this.setData({ fullLook });
+      // Skyline 整屏版式(st--skyfull + scroll-view 体):开着就一直挂,只随 show 关掉;不跟入场标志 fullIn(2.8s 后就清)走(真机 z42 Q91b)
+      const skyFull = !!(show && this.renderer === 'skyline' && !c.inline && !this.data.cardInline);
+      if (skyFull !== this.data.skyFull) this.setData({ skyFull });
       if (!show || this.data.reducedMotion) { this._entered = false; this._clearEnter(); if (this.data.peGo !== 1 || this.data.peOn || this.data.fullIn) this.setData({ peGo: 1, peOn: 0, fullIn: false }); return; }
       /* 真机 z37(Skyline):交答案后页面整体回写 playKit,show 同值又设一遍、数据监听照样触发(官方:监听 setData 涉及的字段,值没变也触发),
          入场整段重放 —— 零件 opacity 回 0、整屏版式类 st--skyfull 切换,整张玩法空白 1–2 秒才回来。入场只在 show 由关到开时放一次 */
