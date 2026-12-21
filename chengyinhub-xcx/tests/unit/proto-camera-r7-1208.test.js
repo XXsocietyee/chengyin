@@ -61,7 +61,8 @@ test('★取景卡里挂原生相机(后置、关闪光),整屏取景照业主 1
   assert.match(wxml, /bindtap="onMore"/)
   assert.match(read('pages/playkit/components/playkit-photocheck/index.wxss'), /\.pc__cam \{ position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100%; \}/)   // pop-cam-1210:加 display:block(直接父层 .pc__pv 裁圆角,见 pop-cam-1210-camera-geometry)
   const oc = read('pages/playkit/components/playkit-objectcard/index.wxml')
-  assert.match(oc, /<camera wx:if="\{\{phase === 'cam' && camOn && camReady\}\}" class="oc__live" device-position="back" flash="off"/)
+  // 真机 z34 Q73:Skyline 下另要 camGo(玩家按过快门才挂),WebView 条件不变
+  assert.match(oc, /<camera wx:if="\{\{phase === 'cam' && camOn && camReady && \(!_sky \|\| camGo\)\}\}" class="oc__live" device-position="back" flash="off"/)
   assert.match(oc, /camSoft\}\}" class="oc__live oc__live--off" aria-hidden="true"><cy-icon class="oc__ph" name="camera"/)
 })
 

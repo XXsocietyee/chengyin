@@ -130,7 +130,7 @@ Component({
         kindKey: kindKey,
         titleText: String(this.data.title || '').trim() || TITLE,
         qrSrc: qrDataUri(String(this.data.title || '').trim() || TITLE),
-        camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported(),
+        camLive: kindKey === '显形' && !this._camErr && cameraScanCodeSupported() && this.renderer !== 'skyline',   // Skyline(真机 z34 Q73):不挂页内 <camera>,走旁路两键(wx.scanCode,系统扫码)
         overlayW: clampScale(this.properties.overlayScale) + '%',
       });
     },

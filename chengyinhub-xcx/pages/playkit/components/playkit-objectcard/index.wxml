@@ -18,8 +18,8 @@
     </view>
 
     <view class="oc__vf {{vfIn ? 'is-in' : ''}} {{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' ? 'oc__vf--cam' : ''}}" wx:if="{{phase === 'cam' || phase === 'taken' || phase === 'proc' || phase === 'retry' || phase === 'note' || (phase === 'reveal' && !shotHidden)}}">
-      <camera wx:if="{{phase === 'cam' && camOn && camReady}}" class="oc__live" device-position="back" flash="off" binderror="onCamError"></camera>
-      <view wx:elif="{{phase === 'cam' && camOn}}" class="oc__live" aria-hidden="true"></view>
+      <camera wx:if="{{phase === 'cam' && camOn && camReady && (!_sky || camGo)}}" class="oc__live" device-position="back" flash="off" binderror="onCamError"></camera>
+      <view wx:elif="{{phase === 'cam' && camOn}}" class="oc__live {{_sky && !camGo ? 'oc__live--off' : ''}}" aria-hidden="true">{{_sky && !camGo ? '点快门打开相机' : ''}}</view>
       <!-- 2026-12-09 proto/camera-r7:开发者工具 / 权限早已被拒时卡里是占位相机图标;相机真报错才说那一句 -->
       <view wx:elif="{{phase === 'cam' && camSoft}}" class="oc__live oc__live--off" aria-hidden="true"><cy-icon class="oc__ph" name="camera" size="72" /></view>
       <view wx:elif="{{phase === 'cam'}}" class="oc__live oc__live--off">相机无法打开，可以从相册选一张</view>
