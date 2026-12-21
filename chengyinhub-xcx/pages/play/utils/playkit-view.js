@@ -326,6 +326,11 @@ function buildProfile(seg) {
  *  这一屏与今天逐字相同。映射在 utils/object-card.js,与藏品册那一页共用。 */
 /** 真机 1219(K5):排序 / 连线 / 分类判错可重来时服务端带回的这一站失败回复(lastFeedback);判对 / 没有时为空串 */
 function failReply(seg) { return seg.passed ? '' : tidyText(seg.lastFeedback || ''); }
+/** 真机 z45 Q98a:分类的答错回复开头常写死「有一条放错了栏」,放错三条也这么说;服务端只给整体对错、不给条数(有意:不许逐条试出答案),
+ *  开头那句数条数的换成不数的「有放错栏的」,后面作者的提示原样留着 */
+function countFree(text) {
+  return String(text || '').replace(/^有[一二两三四五六七八九十\d]+[条张个项样件]放错了?栏?([。，,！!；;]?)/, '有放错栏的$1');
+}
 
 function buildPhotoCheck(seg, receipt, placeName) {
   const card = toCard(receipt);
@@ -943,7 +948,7 @@ function pickPlayKit(view, now) {
       passed: !!seg.passed,
       lastCorrect: !!seg.lastCorrect,
       failureSeq: 0,   // N2:提交确定失败时页面加一,放开分类的防重提交锁
-      feedback: failReply(seg),
+      feedback: countFree(failReply(seg)),
       mistakeCooldownSec: cooldownOf(seg, view),
     });
   }
