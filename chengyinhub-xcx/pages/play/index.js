@@ -9037,11 +9037,18 @@ Page({
     try { stored = wx.getStorageSync(PHOTO_CONSENT_SCOPE_KEY) || ''; } catch (_) { /* 下次重新确认 */ }
     if (!current()) return Promise.reject(new Error('玩法已变化，请重新进入'));
     if (this._photoConsentScope === scope || stored === scope) return Promise.resolve();
+    /* 真机 z39 Q84b:Skyline 上拍照那一层(取景 / 生成藏品卡)总画在同意弹窗上面,root-portal 也压不过 ——
+       问同意时先把拍照那一层藏起来(display:none,不卸载:拍好的照片与这一屏状态都在),答完(同意 / 拒绝 / 迟到)再露出来 */
+    // 只动拍照组件自己的数据,不动页面 data(迟到的同意结果不许改页面,separate-consent-feature 契约)
+    const veil = (on) => { if (this.selectAllComponents) ['#playKit', '.chfull__kit'].forEach((h) => this.selectAllComponents(h + ' >>> .pk-photo').forEach((c) => c.veil(on))); };
+    const shown = () => veil(false);
+    veil(true);
     return app.requestSeparateConsent('photo', current).then(() => {
+      shown();
       if (!current()) throw new Error('玩法已变化，请重新进入');
       this._photoConsentScope = scope;
       try { wx.setStorageSync(PHOTO_CONSENT_SCOPE_KEY, scope); } catch (_) { /* 下次重新确认 */ }
-    });
+    }, (error) => { shown(); throw error; });
   },
 
   /** 玩法组件说「这一步没提交成功」(被拒 / 状态已更新 / 回读说没写进去 / 回读也失败)。

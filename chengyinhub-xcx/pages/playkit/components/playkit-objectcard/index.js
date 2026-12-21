@@ -102,6 +102,7 @@ Component({
     // 直接绑 card 的话信息卡会在下一次视图到来时凭空消失
     cardView: null,
     spinStyle: '',
+    veiled: false,   // 真机 z39 Q84b:页面问照片单独同意时把这一层藏起来(Skyline 上它总压在弹窗上面)
     darkNote: false,     // 真机 1219 R6:「太暗了，再拍一张」留在卡上直到下一张(以前是 toast,一秒就没,还压在「不拍照，继续」上)
     skipOffer: false,    // 这一张没交上去(拒了照片处理同意 / 上传失败)之后也给「不拍照，继续」,不再只能反复重拍
   },
@@ -135,6 +136,7 @@ Component({
     },
   },
   methods: {
+    veil(on) { this.setData({ veiled: on }); },
     // ---------------- 进出 ----------------
     _enter() {
       if (this._shown) return;

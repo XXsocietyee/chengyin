@@ -324,7 +324,6 @@ Component({
       };
     },
 
-    _limitPercent: limitPercent,        // 纯算法出口,供单测
     _shellHeadOf: shellHeadOf,
 
     _stopServerDeadline() { if (this._serverTick) clearInterval(this._serverTick); this._serverTick = null; },

@@ -113,7 +113,6 @@ Component({
     },
   },
   methods: {
-    _mineIndex: mineIndex,      // 纯算法出口,供单测
 
 
     _paint() {
