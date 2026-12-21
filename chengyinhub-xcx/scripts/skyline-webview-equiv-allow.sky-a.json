@@ -1628,5 +1628,29 @@
   "selector": ".gk-t",
   "decl": "align-self: var(--gk-t-self, auto)",
   "reason": "WebView 不变:align-self 回落 auto = 初始值,--gk-t-self 只在台面 .st.st--sky(Skyline)上给 stretch,WebView 从不设这个变量;让 Skyline 下居中 flex 列里的玩法标题有定宽折行(z36 Q76)"
+ },
+ {
+  "file": "pages/play/components/xmas-finale/stop/index.wxss",
+  "selector": ".xnx",
+  "decl": "-webkit-backdrop-filter: blur(27rpx)",
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+ },
+ {
+  "file": "pages/play/components/xmas-finale/stop/index.wxss",
+  "selector": ".xnx",
+  "decl": "backdrop-filter: blur(27rpx)",
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+ },
+ {
+  "file": "pages/play/components/xmas-finale/stop/index.wxss",
+  "selector": ".xnx",
+  "decl": "-webkit-backdrop-filter: var(--xm-bf, blur(27rpx))",
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
+ },
+ {
+  "file": "pages/play/components/xmas-finale/stop/index.wxss",
+  "selector": ".xnx",
+  "decl": "backdrop-filter: var(--xm-bf, blur(27rpx))",
+  "reason": "WebView 不变:--xm-bf 只在 .play--sky(页面 sky 为真、Skyline)上设为 none,WebView 从不设,回落 blur(27rpx) 与原值相同;站卡底 --xm-card #131D40 不透明,模糊本就看不见(Q81a)"
  }
 ]

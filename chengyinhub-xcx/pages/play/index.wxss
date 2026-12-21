@@ -2649,4 +2649,4 @@ page { background: var(--cy-color-bg-page); }
 .chfull.is-gated .chfull__scroll { visibility: hidden; }
 
 .chfull.is-proto { background-color: var(--lk-bg, #000); } /* ds-ok: 外观底色兜底 */
-
+.play--sky { --xm-bf: none; } /* Q81a:圣诞颂歌站卡 .xnx 底色不透明,模糊看不见;Skyline 列表行里的背景模糊快滑后整个故事流图层不画 */
