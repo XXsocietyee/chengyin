@@ -12,6 +12,7 @@
 // 字后漂浮物(WXS frame / stepDots 每帧 rAF)同理:一个匀速走的共享时钟,每颗 applyAnimatedStyle 按终速算位置(不另加关键帧)。
 const PF = require('./perf-flags.js');
 const { rowId } = require('./story-rows.js');
+const FOR_SRC = require('./for-src.js');
 // Skyline:scroll-view type="list"「只会渲染在屏节点」(component/scroll-view.html),给还没渲染的列表项量 boundingClientRect 不回调
 // (开发者工具 Skyline 实测:selectAll('.st-line') 永不返回 → _settleStory 卡住、一行都不显形 = 真机「只有第一段」);
 // WXS 的 bindscroll 也不进 onChapterScroll(实测 0 次)。改为:IntersectionObserver 记住在屏的行,只按 id 量它们;
@@ -95,7 +96,8 @@ const methods = {
     this._sky = sky;
     if (sky) { this.setData({ sky: true, skyIco: icoVars(this.data.lookClass) }); this._skyDiag(); }
   },
-  /** 开发版 Skyline:setData 写入 undefined 的键、3 秒 >90 次的最勤键进 Storage sky-diag(真机 for-list undefined) */
+  /** 开发版 Skyline:setData 写入 undefined 的键、3 秒 >90 次的最勤键进 Storage sky-diag;
+   *  真机 vConsole 在 Skyline 下没有 Storage 面板 → 写入后 wx:for 数据源(for-src.js 固定清单)不是数组的,每条打一次 [sky-diag] for-undefined + 路径 */
   _skyDiag() {
     let env = 'release';
     try { env = wx.getAccountInfoSync().miniProgram.envVersion; } catch (e) { /* 正式版 */ }
@@ -104,15 +106,26 @@ const methods = {
     const orig = this.setData, rec = { undef: [], hot: null };
     let n = 0, keys = {}, t0 = Date.now();
     const save = () => { try { wx.setStorageSync('sky-diag', rec); } catch (e) { /* 诊断 */ } };
+    const page = this, seen = {};
+    const forCheck = (roots) => {
+      for (const src of FOR_SRC) {
+        if (seen[src] || !roots[src.split('.')[0]]) continue;
+        let v = page.data;
+        for (const p of src.split('.')) v = v == null ? undefined : v[p];
+        if (!Array.isArray(v)) { seen[src] = 1; console.info('[sky-diag] for-undefined', src); }
+      }
+    };
     this.setData = function (d, cb) {
+      const roots = {};
       for (const k in d) {
+        roots[k.split(/[.[]/)[0]] = 1;
         const kk = k.replace(/\[\d+\]/g, '[]');
         if (d[k] === undefined && rec.undef.indexOf(kk) < 0) { rec.undef.push(kk); save(); console.warn('[sky-diag] undefined'); }
         keys[kk] = (keys[kk] || 0) + 1;
       }
       if (++n > 90 && !rec.hot) { rec.hot = Object.entries(keys).sort((x, y) => y[1] - x[1]).slice(0, 8); save(); console.warn('[sky-diag] busy'); }
       if (Date.now() - t0 > 3000) { n = 0; keys = {}; t0 = Date.now(); }
-      return orig.call(this, d, cb);
+      return orig.call(this, d, function () { forCheck(roots); if (cb) cb.apply(this, arguments); });
     };
   },
   /** 外观换了(play-look _applyLook 设完 lookClass 后):图标颜色跟着换 */
