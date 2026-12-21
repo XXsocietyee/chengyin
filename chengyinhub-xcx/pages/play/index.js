@@ -9,7 +9,6 @@ const { keepNumerals, keepMeasure } = require('./utils/keep-numerals.js');
 const cyLoading = require('../../utils/loading.js');
 const { safeDecode } = require('../../utils/safe-decode.js');
 const stationImage = require('./utils/station-image.js');
-const { kitOpenDiag } = require('./utils/kit-open-diag.js');   // 1221 P0:Skyline「开始任务」开玩法走哪条分支(非正式版 vConsole)
 const kitAim = require('./utils/kit-aim.js');   // 对准玩法卡后等入场走完再对准一次,卡片不压在顶栏下
 const verdictHold = require('./utils/verdict-hold.js');   // 判对后故事自动接走前,判定至少留多久
 const cyToast = require('../../utils/toast.js');
@@ -8526,9 +8525,9 @@ Page({
     const current = () => this._advancedSessionContext === context && scopeCurrent();
     const qaKey = this._qaInputKey(view.sessionId, active.node.nodeId);
     const submitted = this._qaTypedInputs && this._qaTypedInputs[qaKey];
-    if (this._applyR5AdvancedView(view)) { kitOpenDiag(this, null, active.node.nodeId, 'r5'); return; }
+    if (this._applyR5AdvancedView(view)) return;
     if (this._themeChallengeNodeId === Number(active.node.nodeId)) {
-      const kit = pickPlayKit(view, new Date()); kitOpenDiag(this, kit, active.node.nodeId, 'challenge');
+      const kit = pickPlayKit(view, new Date());
       this.setData({ playKit: { show: !!kit, kit: kit && Object.assign(kit, { challenge: view.challenge || null, challengeShared: view.ownerType === 2 }), readyForBase: false } });
       this.refreshThemeBackpack();
       return; // 展示挑战玩法，但不接普通章节的继续/完成路径。
@@ -8561,7 +8560,6 @@ Page({
     if (kit && kit.type === 'qa' && kit.passed && submitted && submitted.accepted) kit.acceptedInput = submitted.input;
     if (kit && kit.type === 'qa') kit.remember = (this._castRemember ? this._castRemember(view.trustChanged) : '') || (previous && previous.sessionId != null && String(previous.sessionId) === String(kit.sessionId) && previous.remember) || ''; // 角色信任:判完那次回包才带,同局后续视图沿用
     if (kit && kit.type === 'album' && !kit.done && kit.sessionId === previous.sessionId && kit.version === previous.version) kit.uploaded = !!previous.uploaded;
-    if (!kit) kitOpenDiag(this, null, active.node.nodeId);   // 1221 P0 Skyline 诊断(非正式版)
     if (!kit) { this.setData({ playKit: { show: false, kit: null } }, () => { if (!active.node.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId) && current()) this.loadHelpLadder(); }); return; }   // routes16 五轮:弹层自己画的玩法(留言站等)也读本站提示阶梯
     /* 内嵌(契约 §1.5):不弹整屏那一层 —— 它已经长在故事流里了(见 openChapterFull 的
        kind:'kit' 段)。show 关掉、kit 留着,那一块绑的就是它。整屏 / 缺字段照旧。 */
@@ -8587,7 +8585,6 @@ Page({
     // 故事里的玩法站也有提示阶梯:每站读一次(没有阶梯时 enabled=false,什么都不出)
     const loadKitHelp = !kit.done && !this.data.isPreview && String(this.data.helpPanel.nodeId) !== String(active.node.nodeId);
     this.setData({ playKit: this._withShellHead(kitCard.playKitState(this.data.playKit, kit, inline, ready, this._kitStartFull === String(active.node.nodeId), this._castOn(), true, !!this.data.carol)) }, () => { if (loadKitHelp && current()) this.loadHelpLadder(); });   // V3-10/53/11:要整屏的玩法在流里只放入口卡;l-play:玩法开始弹窗选了「全屏」就整屏开
-    kitOpenDiag(this, kit, active.node.nodeId);   // 1221 P0 Skyline 诊断(非正式版)
     if (!this.data.isPreview && kit.type === 'branch' && kit.faceDownRitual) {
       const ritualKey = String(active.node.nodeId) + ':' + String(kit.stepId || 'step');
       this._faceDownShownSteps = this._faceDownShownSteps || {};
