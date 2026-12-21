@@ -13,3 +13,12 @@ Minimal Skyline app: `app.json` renderer skyline + glass-easel + the repo's `ren
 | `sky-c-1220-icon-final-skyline.png` / `-webview.png` | Final `components/cy/icon/index.wxss` ("new") against the r16-z25 version ("old"), six icons (including the non-square `filter-lines`), the full repo `app.wxss` loaded. Skyline: new cuts every shape, old = filled squares (the owner's bug). WebView: new and old rows are **pixel-identical** (PIL difference bbox = None). |
 | `sky-c-1220-spinner-halfclip.png` | Skyline spinner technique: a half-height `overflow:hidden` box whose `::before` is a uniform round ring, rotating about the ring centre (`transform-origin: 50% 100%`). Draws a round half arc; at 60° it still turns about the centre. A `conic-gradient` arc renders, but a `radial-gradient` `mask-image` hole does **not** cut on Skyline, so that route is out. |
 | `sky-c-1220-spinner-btn-skyline.png` | Real `cy-btn` loading (primary / secondary / danger) under Skyline with the `sk` branch: round arcs in each variant's text colour. |
+
+## app.wxss reduced-motion block: keep it off Skyline, WebView unchanged
+
+| Evidence | Result |
+|---|---|
+| `sky-c-1220-gate-candidates-skyline.png` / `-webview.png` | `background: red !important` under each candidate. **Skyline drops** `:not([attr])`, `@supports (display: block)`, `:root …`, `:not([class=""])`; it **applies** `page …`, `@media all and (min-width:0)`, `@media not print`, and even `@media (prefers-reduced-motion: no-preference)`, so media conditions are not evaluated. WebView applies every candidate. |
+| `sky-c-1220-gate-supports-nested.png` (left Skyline, right WebView) | `@supports` inside `@media` and `@media` inside `@supports` both compile. Skyline drops both, WebView applies both. The real block wrapped in `@supports` leaves an old mask-on-element cy-icon cut on Skyline. |
+| `sky-c-1220-appwxss-supports-skyline.png` | The repo's patched `app.wxss` (`@media (prefers-reduced-motion: reduce) { @supports (display: block) { … } }`) on Skyline: the old mask-on-element cy-icon stays cut. |
+| WebView computed style (automator `element.style`) on a view with `transition: opacity 2s` | Patched file with the DevTools system setting off: `transition-duration 2s` (block inactive). Copy with `reduce` → `no-preference`: `1e-05s` / `1e-05s`. The r16-z25 file with the same swap: `1e-05s` / `1e-05s`. So **on WebView the block applies exactly as before** whenever the media query matches. `@supports` changes no selector specificity, so the `!important` cascade is untouched. |

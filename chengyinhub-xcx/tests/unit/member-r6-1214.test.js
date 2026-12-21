@@ -124,7 +124,7 @@ test('邀请卡：首屏与海报同一张卡，不再引用 3D 头像；入场�
   assert.match(css, /\.iv-tilt \{ transform:perspective\(\d+rpx\) translateY\(\d+rpx\) rotateX\(\d+deg\); \}/)
   assert.match(wxml, /class="iv-hero[^"]*"[^>]*><template is="iv-card" data="\{\{me, skin: flat \? '' : 'iv-tilt'\}\}"/)
   assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, ''), /@keyframes|animation|infinite/)
-  assert.match(source('app.wxss'), /prefers-reduced-motion: reduce\) \{\s*view,[^{]*\{[^}]*transition-duration: 0\.01ms !important/)
+  assert.match(source('app.wxss'), /prefers-reduced-motion: reduce\) \{\s*(?:\/\*[\s\S]*?\*\/\s*)?@supports \(display: block\) \{\s*view,[^{]*\{[^}]*transition-duration: 0\.01ms !important/)
   assert.doesNotMatch(js, /\.animate\(|DeviceMotion|Accelerometer|setInterval|setTimeout|floatPortraits/)
   for (const reduced of [false, true]) {
     const page = mount(invite)
