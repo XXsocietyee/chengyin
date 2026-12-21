@@ -840,5 +840,11 @@
     "selector": ".dn__res",
     "decl": "width: calc(100% - 30rpx)",
     "reason": "sky-b:Skyline 里居中 flex 列中只给 max-width 的文字排成一整行不换行 → 给定宽 calc(100% - 30rpx)(max-width 577rpx 照留)。WebView:父列 align-items:center + text-align:center(diyname 自身 text-align:center、左右外距各 15rpx),长句仍按同一宽度折行,短句框变宽但字居中,观感一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-accusation/index.wxss",
+    "selector": ".ac__end--bad .ac__vs",
+    "decl": "color: var(--gk-ink, var(--ink))",
+    "reason": "有意的 WebView 改动(lead ADD z27 真机 夜巡):指认失败那段作者说明原是 --gk-mute,深色外观上发灰难读 → 改外观墨色 --gk-ink;成功结局与其他文字不动"
   }
 ]
