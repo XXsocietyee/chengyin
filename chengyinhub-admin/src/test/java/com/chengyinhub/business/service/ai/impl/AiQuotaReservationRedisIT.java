@@ -12,6 +12,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.test.util.ReflectionTestUtils;
 import com.chengyinhub.business.service.ai.PhotoCheckVisionService;
+import com.chengyinhub.business.service.ai.AiServiceException;
+import com.chengyinhub.business.service.ai.AiProviderOutcomeUnknownException;
+import com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.Attempt;
 import com.chengyinhub.business.service.impl.AiCreatorServiceImpl;
 import com.chengyinhub.common.config.AiModelConfig;
 import com.chengyinhub.framework.config.RedisConfig;
@@ -258,4 +261,67 @@ class AiQuotaReservationRedisIT {
         assertFalse(Boolean.TRUE.equals(raw.hasKey(String.valueOf(a.get(2)))));
     }
 
+
+    @Test void crossUserProviderAndTopicCeilingsAreAtomicAcrossGatewayInstances() throws Exception {
+        var one = new AiProviderDailyBudget(recording(false,false,false), 4, 3);
+        var two = new AiProviderDailyBudget(recording(false,false,false), 4, 3);
+        String provider = "fixture-" + member;
+        List<Attempt> winners = new ArrayList<>();
+        try (var executor = Executors.newFixedThreadPool(8)) {
+            List<Future<Attempt>> calls = new ArrayList<>();
+            for (int i=0; i<12; i++) {
+                int n = i;
+                calls.add(executor.submit(() -> {
+                    Attempt a = Attempt.model(member+n, "same-id", "trial-"+n, provider, member);
+                    try { (n%2==0 ? one : two).reserve(a); return a; }
+                    catch (AiServiceException limited) {
+                        assertEquals(AiServiceException.Reason.RATE_LIMITED, limited.getReason());
+                        return null;
+                    }
+                }));
+            }
+            for (var call : calls) {
+                Attempt accepted = call.get(5,TimeUnit.SECONDS);
+                if (accepted != null) winners.add(accepted);
+            }
+        }
+        assertEquals(3,winners.size());
+        Attempt held = winners.get(0);
+        assertEquals(3L,raw.opsForSet().size((String)held.keys().get(1)));
+        assertEquals(3L,raw.opsForSet().size((String)held.keys().get(2)));
+        assertThrows(AiProviderOutcomeUnknownException.class, () -> two.reserve(held));
+        Attempt switched = Attempt.model(member+20,"alternate","alt",provider+"-other",member);
+        assertEquals(AiServiceException.Reason.RATE_LIMITED,
+                assertThrows(AiServiceException.class, () -> one.reserve(switched)).getReason());
+        assertFalse(Boolean.TRUE.equals(raw.hasKey((String)switched.keys().get(1))));
+        two.reserve(Attempt.model(member+21,"no-topic","fourth",provider,null));
+        Attempt blocked = Attempt.model(member+22,"new","fifth",provider,member+1);
+        assertEquals(AiServiceException.Reason.RATE_LIMITED,
+                assertThrows(AiServiceException.class, () -> one.reserve(blocked)).getReason());
+        assertFalse(Boolean.TRUE.equals(raw.hasKey((String)blocked.keys().get(2))));
+        assertThrows(IllegalStateException.class, () -> one.releaseNotSent(new Attempt(held.keys(),held.day(),"wrong")));
+        assertEquals(4L,raw.opsForSet().size((String)held.keys().get(1)));
+        one.releaseNotSent(held);
+        assertThrows(IllegalStateException.class, () -> two.releaseNotSent(held));
+        assertThrows(AiProviderOutcomeUnknownException.class, () -> two.reserve(held));
+        two.reserve(switched);
+        one.reserve(blocked);
+        assertEquals(4L,raw.opsForSet().size((String)held.keys().get(1)));
+        assertEquals(3L,raw.opsForSet().size((String)held.keys().get(2)));
+        for (Object key : held.keys()) assertTrue(raw.getExpire((String)key)>0);
+    }
+
+    @Test void providerSwitchDoesNotReopenAnAttemptAndZeroAllowsNoCalls() {
+        var limit = new AiProviderDailyBudget(recording(false,false,false), 2, 2);
+        Attempt first = Attempt.model(member,"source","trace","fixture-"+member,member);
+        Attempt reroute = Attempt.model(member,"source","next","second-"+member,member+1);
+        limit.reserve(first);
+        assertThrows(AiProviderOutcomeUnknownException.class, () -> limit.reserve(reroute));
+        assertFalse(Boolean.TRUE.equals(raw.hasKey((String)reroute.keys().get(1))));
+        var stopped = new AiProviderDailyBudget(recording(false,false,false), 0, 2);
+        var request = Attempt.model(member,"separate","another","fixture-"+member,null);
+        assertEquals(AiServiceException.Reason.RATE_LIMITED,
+                assertThrows(AiServiceException.class, () -> stopped.reserve(request)).getReason());
+        assertEquals(1L,raw.opsForSet().size((String)first.keys().get(1)));
+    }
 }

@@ -51,7 +51,7 @@ class ApiAiNpcPassExpiryTest {
         chat = mock(NpcChatService.class);
         NpcChatResp response = new NpcChatResp();
         response.setSafeText("欢迎来店里");
-        when(chat.chatWithShop(anyString(), eq(1001L), eq(21L), eq(41L), anyString(), eq("你好")))
+        when(chat.chatWithShop(anyString(), eq(1001L), eq(21L), eq(41L), eq(31L), anyString(), eq("你好")))
                 .thenReturn(response);
         history = mock(NpcChatDataService.class);
         when(history.exportForUser(1001L)).thenReturn(new NpcChatDataExportVO());
@@ -70,14 +70,14 @@ class ApiAiNpcPassExpiryTest {
         text(403);
         verify(registrations).hasCurrentNpcRegistration(1001L, 31L);
         verify(registrations, never()).hasPaidRegistration(anyLong(), anyInt(), anyLong());
-        verify(chat, never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verify(chat, never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
 
     @Test
     void expiredPassBlocksVoiceBeforeTranscribing() throws Exception {
         voice(403);
         verify(speech, never()).transcribe(any(byte[].class), anyString());
-        verify(chat, never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verify(chat, never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
 
     @Test
@@ -88,7 +88,7 @@ class ApiAiNpcPassExpiryTest {
         order.verify(registrations).hasCurrentNpcRegistration(1001L, 31L);
         order.verify(speech).transcribe(any(byte[].class), eq("aac"));
         order.verify(registrations).hasCurrentNpcRegistration(1001L, 31L);
-        verify(chat, never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verify(chat, never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
 
     @Test
@@ -96,7 +96,7 @@ class ApiAiNpcPassExpiryTest {
         text(403);
         when(registrations.hasCurrentNpcRegistration(1001L, 31L)).thenReturn(1);
         text(200);
-        verify(chat).chatWithShop(eq("text-1"), eq(1001L), eq(21L), eq(41L), anyString(), eq("你好"));
+        verify(chat).chatWithShop(eq("text-1"), eq(1001L), eq(21L), eq(41L), eq(31L), anyString(), eq("你好"));
     }
 
     @Test
@@ -109,7 +109,7 @@ class ApiAiNpcPassExpiryTest {
         order.verify(registrations).hasCurrentNpcRegistration(1001L, 31L);
         order.verify(speech).transcribe(any(byte[].class), eq("aac"));
         order.verify(registrations).hasCurrentNpcRegistration(1001L, 31L);
-        order.verify(chat).chatWithShop(eq("voice-1"), eq(1001L), eq(21L), eq(41L), anyString(), eq("你好"));
+        order.verify(chat).chatWithShop(eq("voice-1"), eq(1001L), eq(21L), eq(41L), eq(31L), anyString(), eq("你好"));
     }
 
     @Test
@@ -130,7 +130,7 @@ class ApiAiNpcPassExpiryTest {
                 .content("{\"nodeId\":21,\"requestId\":\"old-request\",\"message\":\"同原请求\"}"))
                 .andExpect(jsonPath("$.code").value(200)).andExpect(jsonPath("$.data.safeText").value("原答案"));
         verifyNoInteractions(registrations,speech);
-        verify(chat,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verify(chat,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
 
     @Test
@@ -142,7 +142,7 @@ class ApiAiNpcPassExpiryTest {
                 .param("nodeId","21").param("requestId","old-voice"))
                 .andExpect(jsonPath("$.code").value(200)).andExpect(jsonPath("$.data.safeText").value("原语音答案"));
         verifyNoInteractions(registrations,speech);
-        verify(chat,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verify(chat,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
 
     private void text(int code) throws Exception {

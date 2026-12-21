@@ -22,8 +22,12 @@ public interface AiGatewayService
     AiGatewayResult generate(Long memberId, String role, String bizType,
                               String systemPrompt, String userPrompt);
 
+    /** Only the gate-verified shop node supplies the topic. No topic parameter is accepted from the app. */
+    AiGatewayResult generateNpcShop(Long memberId, Long topicId, String requestId,
+            String systemPrompt, String userPrompt);
+
     /** NPC shop ASR has already reserved this conversation; verify its persisted handoff, never consume again. */
-    AiGatewayResult generateNpcAsrHandoff(NpcAsrQuotaHandoff original,String systemPrompt,String userPrompt);
+    AiGatewayResult generateNpcAsrHandoff(NpcAsrQuotaHandoff original, Long topicId, String systemPrompt, String userPrompt);
 
     /** Compensate the persisted original failed/empty ASR proof through the existing recovery owner. */
     void refundNpcAsrNotSent(Long memberId,String requestId);

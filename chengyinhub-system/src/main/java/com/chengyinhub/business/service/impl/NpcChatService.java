@@ -163,7 +163,7 @@ public class NpcChatService
         }
 
         return generateAndFinish(processing, findGlobalProfile(),
-                profile -> memoryBuilder.buildRoam(session), "npc_chat", message, null);
+                profile -> memoryBuilder.buildRoam(session), "npc_chat", message, null, null);
     }
 
     /**
@@ -182,16 +182,16 @@ public class NpcChatService
      * 它只保证「同一个 requestId 不会二次调用模型」。
      */
     public NpcChatResp chatWithShop(String requestId, Long userId, Long nodeId,
-                                    Long merchantId, String shopMemory, String rawMessage)
+                                    Long merchantId, Long topicId, String shopMemory, String rawMessage)
     {
         com.chengyinhub.common.config.RestoreDispatchGuard.requireDispatchAllowed();
-        if (nodeId != null && nodeId > MAX_CHAT_ENTITY_ID)
+        if (topicId == null || topicId <= 0 || (nodeId != null && nodeId > MAX_CHAT_ENTITY_ID))
         {
             return response(requestId, NpcChatRequest.STATUS_REJECTED, "NOT_RUN", "INVALID_REQUEST", null,
                     false, true, SAFE_INVALID_REQUEST);
         }
         return chatWithMerchantTarget(requestId, userId, nodeId, merchantId,
-                profile -> shopMemory, "npc_shop_chat", rawMessage);
+                profile -> shopMemory, "npc_shop_chat", rawMessage, topicId);
     }
 
     /** 店铺主页对话；使用负数空间的下半区，避免与按节点对话的会话键碰撞。 */
@@ -207,12 +207,12 @@ public class NpcChatService
         long syntheticNodeId = MAX_CHAT_ENTITY_ID + merchantId;
         return chatWithMerchantTarget(requestId, userId, syntheticNodeId, merchantId,
                 profile -> merchantFactsBuilder.build(profile, merchantId),
-                "merchant_npc_chat", normalizedMessage(req));
+                "merchant_npc_chat", normalizedMessage(req), null);
     }
 
     private NpcChatResp chatWithMerchantTarget(String requestId, Long userId, Long nodeId,
                                                 Long merchantId, Function<NpcProfile, String> memory,
-                                                String bizType, String rawMessage)
+                                                String bizType, String rawMessage, Long topicId)
     {
         String rid = requestId == null ? null : requestId.trim();
         if (userId == null)
@@ -283,7 +283,7 @@ public class NpcChatService
             return requestStateUnavailable(rid);
         }
 
-        return generateAndFinish(processing, profile, memory, bizType, message, sharedQuota);
+        return generateAndFinish(processing, profile, memory, bizType, message, sharedQuota, topicId);
     }
 
     /** 门店分身(scope_type=2 挂 merchantId)。取不到只让这条对话降级,不回落到全局 NPC。 */
@@ -314,7 +314,7 @@ public class NpcChatService
      */
     private NpcChatResp generateAndFinish(NpcChatRequest processing, NpcProfile profile,
                                           Function<NpcProfile, String> memory, String bizType, String message,
-                                          com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff sharedQuota)
+                                          com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff sharedQuota, Long topicId)
     {
         long startMs = System.currentTimeMillis();
         java.util.concurrent.atomic.AtomicBoolean leaseLost = new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -343,9 +343,14 @@ public class NpcChatService
                     processing.getRequestId(),processing.getLeaseToken(),new Date(System.currentTimeMillis()+LEASE_MILLIS))!=1) {
                 return storedOrUnavailable(processing.getUserId(), processing.getRequestId());
             }
-            AiGatewayResult result = sharedQuota==null
-                    ? aiGatewayService.generate(processing.getUserId(), "player", bizType, system, message)
-                    : aiGatewayService.generateNpcAsrHandoff(sharedQuota, system, message);
+            AiGatewayResult result;
+            if (sharedQuota != null)
+                result = aiGatewayService.generateNpcAsrHandoff(sharedQuota, topicId, system, message);
+            else if (topicId != null)
+                result = aiGatewayService.generateNpcShop(processing.getUserId(), topicId,
+                        processing.getRequestId(), system, message);
+            else
+                result = aiGatewayService.generate(processing.getUserId(), "player", bizType, system, message);
             providerResultReceived = true;
             terminalize(processing, NpcChatRequest.STATUS_SUCCEEDED, "PASS", null, null, false,
                     truncateCodePoints(result.getText(), SAFE_TEXT_MAX_CODE_POINTS));

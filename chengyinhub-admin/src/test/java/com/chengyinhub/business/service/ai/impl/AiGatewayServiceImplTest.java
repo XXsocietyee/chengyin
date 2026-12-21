@@ -123,6 +123,8 @@ class AiGatewayServiceImplTest {
         List<LlmClient> clients = Collections.singletonList(mockLlm);
 
         service = new AiGatewayServiceImpl();
+        ReflectionTestUtils.setField(service, "providerBudget", org.mockito.Mockito.mock(
+                com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
         ReflectionTestUtils.setField(service, "redisTemplate", redisTemplate);
         ReflectionTestUtils.setField(service, "wxContentSecurityService", wxContentSecurityService);
         ReflectionTestUtils.setField(service, "umsMemberService", umsMemberService);
@@ -894,7 +896,12 @@ class AiGatewayServiceImplTest {
         var original=new com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff(MEMBER_ID,
                 "e2596106-82d9-4a4f-9ff2-058414599f90",21L,42L,
                 "ai:gen:limit:gen:"+MEMBER_ID+":20261013|01234567890123456789012345678901");
-        AiGatewayResult result=service.generateNpcAsrHandoff(original,"你是店主","原转写");
+        when(aiGenerationLogMapper.hasTopicColumn()).thenReturn(true);
+        AiGatewayResult result=service.generateNpcAsrHandoff(original,31L,"你是店主","原转写");
+        var row=ArgumentCaptor.forClass(AiGenerationLog.class);
+        verify(aiGenerationLogMapper).insertAiGenerationLog(row.capture());
+        assertEquals(31L,row.getValue().getTopicId());
+        assertEquals(result.getTraceId(),row.getValue().getTraceId());
         assertNotNull(result);assertEquals("01234567890123456789012345678901",result.getTraceId());
         assertTrue(reserved.isEmpty());assertTrue(refunded.isEmpty());verify(recovery).requireNpcAsrHandoff(original);
         verify(mockLlm).chat("你是店主","原转写");
@@ -909,7 +916,7 @@ class AiGatewayServiceImplTest {
                 "e2596106-82d9-4a4f-9ff2-058414599f90",21L,42L,
                 "ai:gen:limit:gen:"+MEMBER_ID+":20261013|01234567890123456789012345678901");
         var error=assertThrows(com.chengyinhub.business.service.ai.AiServiceException.class,
-                ()->service.generateNpcAsrHandoff(original,"你是店主","原转写"));
+                ()->service.generateNpcAsrHandoff(original,31L,"你是店主","原转写"));
         assertEquals(com.chengyinhub.business.service.ai.AiServiceException.class,error.getClass());
         assertEquals(com.chengyinhub.business.service.ai.AiServiceException.Reason.UPSTREAM_UNAVAILABLE,error.getReason());
         assertInstanceOf(com.chengyinhub.business.service.ai.AiProviderNotSentException.class,error.getCause());
@@ -926,7 +933,7 @@ class AiGatewayServiceImplTest {
                 .when(recovery).requireNpcAsrHandoff(org.mockito.ArgumentMatchers.any());
         var original=new com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff(MEMBER_ID,
                 "e2596106-82d9-4a4f-9ff2-058414599f90",21L,42L,"untrusted");
-        assertThrows(IllegalStateException.class,()->service.generateNpcAsrHandoff(original,"sys","text"));
+        assertThrows(IllegalStateException.class,()->service.generateNpcAsrHandoff(original,31L,"sys","text"));
         org.mockito.Mockito.verifyNoInteractions(mockLlm,wxContentSecurityService);assertTrue(reserved.isEmpty());
     }
 

@@ -26,6 +26,8 @@ class OWN_C05_11Test {
             LlmClient client = mock(LlmClient.class);
             when(client.name()).thenReturn("deepseek");
             when(client.chat(anyString(), anyString())).thenThrow(new IllegalStateException("response lost"));
+            ReflectionTestUtils.setField(gateway, "providerBudget", org.mockito.Mockito.mock(
+                    com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
             ReflectionTestUtils.setField(gateway, "sceneRouter", new AiSceneRouter());
             ReflectionTestUtils.setField(gateway, "llmClientsByBeanName", Collections.singletonMap("deepseekLlmClient", client));
             ReflectionTestUtils.setField(gateway, "wxContentSecurityService", mock(IWxContentSecurityService.class));

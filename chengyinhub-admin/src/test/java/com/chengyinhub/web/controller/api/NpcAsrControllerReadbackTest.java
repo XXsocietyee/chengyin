@@ -38,7 +38,7 @@ class NpcAsrControllerReadbackTest {
         when(text.readOriginalRequest("shop",21L,RID,7L)).thenReturn(missing);
         var result=controller().chatRequest(RID,"shop",21L);var data=(NpcChatResp)result.get("data");
         assertEquals("ASR_RECEIVED",data.getAsrReason());assertFalse(data.isRetryable());assertFalse(data.getSafeText().contains("original transcript"));
-        verifyNoInteractions(speech);verify(text,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verifyNoInteractions(speech);verify(text,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
         assertFalse(asr.read(7L,RID,21L).isHandoffStarted());
     }
     @Test void oldTextReceiptHasPriorityEvenWhenAsrLookupWouldFail(){
@@ -51,18 +51,18 @@ class NpcAsrControllerReadbackTest {
     @Test void coldExplicitPostResumesSavedTranscriptionOnceWithoutResendingAudio(){
         when(speech.transcribe(any(),anyString())).thenReturn("saved original");asr.recognize(7L,RID,21L,41L,new byte[]{1},"wav");
         clearInvocations(speech);NpcChatResp reply=new NpcChatResp();reply.setOutcomeStatus("SUCCEEDED");
-        when(text.chatWithShop(eq(RID),eq(7L),eq(21L),eq(41L),anyString(),eq("saved original"))).thenReturn(reply);
+        when(text.chatWithShop(eq(RID),eq(7L),eq(21L),eq(41L),eq(31L),anyString(),eq("saved original"))).thenReturn(reply);
         var result=controller().voiceChat(null,21L,RID);assertSame(reply,result.get("data"));assertEquals("saved original",result.get("asr"));
         // Simulate the text receipt no longer existing: the permanent ASR handoff still prevents another model entry.
         var second=controller().voiceChat(null,21L,RID);
         assertEquals("ASR_TEXT_HANDOFF_STARTED",((NpcChatResp)second.get("data")).getAsrReason());
-        verifyNoInteractions(speech);verify(text,times(1)).chatWithShop(eq(RID),eq(7L),eq(21L),eq(41L),anyString(),eq("saved original"));
+        verifyNoInteractions(speech);verify(text,times(1)).chatWithShop(eq(RID),eq(7L),eq(21L),eq(41L),eq(31L),anyString(),eq("saved original"));
     }
     @Test void deletionDuringTextHandoffCannotEchoTheOldAsrBody(){
         when(speech.transcribe(any(),anyString())).thenReturn("body removed by its owner");
         asr.recognize(7L,RID,21L,41L,new byte[]{1},"wav");clearInvocations(speech);
         NpcChatResp deletedReply=new NpcChatResp();deletedReply.setOutcomeStatus("FAILED");
-        when(text.chatWithShop(eq(RID),eq(7L),eq(21L),eq(41L),anyString(),eq("body removed by its owner")))
+        when(text.chatWithShop(eq(RID),eq(7L),eq(21L),eq(41L),eq(31L),anyString(),eq("body removed by its owner")))
                 .thenAnswer(call->{
                     ((com.chengyinhub.business.mapper.NpcAsrIntentMapper)ReflectionTestUtils.getField(asr,"intents")).redactForUser(7L);
                     return deletedReply;
@@ -79,7 +79,7 @@ class NpcAsrControllerReadbackTest {
         assertEquals(200,result.get("code"));assertEquals("PROCESSING",data.getOutcomeStatus());
         assertEquals("REQUEST_OUTCOME_UNKNOWN",data.getErrorCode());assertEquals("UNKNOWN",data.getAsrState());
         assertEquals("ASR_OUTCOME_UNKNOWN",data.getAsrReason());assertFalse(data.isAsrResumable());
-        verifyNoInteractions(speech);verify(text,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verifyNoInteractions(speech);verify(text,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
     @Test void lookupFailureStaysPendingForBothPostAndGetInsteadOfClaimingNotFound(){
         var c=controller();NpcAsrIntentService failed=mock(NpcAsrIntentService.class);
@@ -92,6 +92,6 @@ class NpcAsrControllerReadbackTest {
         NpcChatResp missing=new NpcChatResp();missing.setOutcomeStatus("NOT_FOUND");when(text.readOriginalRequest("shop",21L,RID,7L)).thenReturn(missing);
         var get=c.chatRequest(RID,"shop",21L);assertEquals(200,get.get("code"));
         assertEquals("REQUEST_OUTCOME_UNKNOWN",((NpcChatResp)get.get("data")).getErrorCode());
-        verifyNoInteractions(speech);verify(text,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
+        verifyNoInteractions(speech);verify(text,never()).chatWithShop(anyString(),anyLong(),anyLong(),anyLong(),anyLong(),anyString(),anyString());
     }
 }

@@ -63,6 +63,8 @@ class AiGatewayContentBlockReasonTest {
         when(llm.chat(anyString(), anyString())).thenReturn("NPC 回答");
 
         service = new AiGatewayServiceImpl();
+        ReflectionTestUtils.setField(service, "providerBudget", org.mockito.Mockito.mock(
+                com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
         ReflectionTestUtils.setField(service, "redisTemplate", redis);
         ReflectionTestUtils.setField(service, "wxContentSecurityService", security);
         ReflectionTestUtils.setField(service, "umsMemberService", members);

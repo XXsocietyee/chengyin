@@ -42,7 +42,7 @@
     "ai-quota": {
       "lineage": "CORE codex/mini-longrun-core-20261015",
       "registered_source": "5752ee6fd302dab9e610f65cb8f3dc5b2b66201d",
-      "note": "AI quota reservation real Redis15 plus recovery real MySQL/Redis9 declared cases; D shared-ASR reservation source, not execution evidence.",
+      "note": "17 Redis quota cases including provider and topic ceilings, plus 17 MySQL/Redis recovery cases. Source registration only.",
       "classes": [
         "com.chengyinhub.business.service.ai.impl.AiQuotaReservationRedisIT",
         "com.chengyinhub.business.service.ai.AiQuotaRecoveryMySqlRedisIT"
@@ -145,7 +145,7 @@
     "port-ai-quota": {
       "lineage": "PORT port/core-be-20261019: CORE 1e403b13..5752ee6f backend re-applied on master (Java 21 / Boot 4), stacked on port/base-be-20261019",
       "registered_source": "0f65a9184538bd3311b732cedf609403651e9465",
-      "note": "AI quota reservation real Redis15 plus recovery real MySQL/Redis9 declared cases; D shared-ASR reservation source, not execution evidence.",
+      "note": "17 Redis quota cases including provider and topic ceilings, plus 17 MySQL/Redis recovery cases. Source registration only.",
       "classes": [
         "com.chengyinhub.business.service.ai.impl.AiQuotaReservationRedisIT",
         "com.chengyinhub.business.service.ai.AiQuotaRecoveryMySqlRedisIT"
@@ -1802,7 +1802,7 @@
       "note": "Current locked original-key recovery; exact no-row/hash conflict/owner refusal, cached-null and RR committed-original observations; composes owned Photo fixture."
     },
     "com.chengyinhub.business.service.ai.impl.AiQuotaReservationRedisIT": {
-      "tests": 15,
+      "tests": 17,
       "storage": [
         "redis"
       ],

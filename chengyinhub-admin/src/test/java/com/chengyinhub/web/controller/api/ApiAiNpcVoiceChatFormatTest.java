@@ -69,7 +69,7 @@ class ApiAiNpcVoiceChatFormatTest
         response.setOutcomeStatus("SUCCEEDED");
         response.setSafetyDecision("PASS");
         response.setSafeText("欢迎来店里");
-        when(npcChatService.chatWithShop(anyString(), anyLong(), anyLong(), anyLong(), anyString(), anyString()))
+        when(npcChatService.chatWithShop(anyString(), anyLong(), anyLong(), anyLong(), anyLong(), anyString(), anyString()))
                 .thenReturn(response);
 
         ReflectionTestUtils.setField(controller, "npcFeatureFlags", featureFlags);
@@ -101,7 +101,7 @@ class ApiAiNpcVoiceChatFormatTest
 
         verify(speechToTextService).transcribe(eq(realAacLcM4aBytes()), eq("m4a"));
         verify(npcChatService).chatWithShop(
-                eq("voice-request-1"), eq(1001L), eq(21L), eq(41L), anyString(), eq("你好"));
+                eq("voice-request-1"), eq(1001L), eq(21L), eq(41L), eq(31L), anyString(), eq("你好"));
     }
 
     @Test
@@ -178,7 +178,7 @@ class ApiAiNpcVoiceChatFormatTest
 
         verify(speechToTextService, never()).transcribe(any(byte[].class), anyString());
         verify(npcChatService, never()).chatWithShop(
-                anyString(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
+                anyString(), anyLong(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
     }
 
     @Test
@@ -314,7 +314,7 @@ class ApiAiNpcVoiceChatFormatTest
                 .andExpect(jsonPath("$.data.asrReason").value("ASR_OUTCOME_UNKNOWN"));
 
         verify(npcChatService, never()).chatWithShop(
-                anyString(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
+                anyString(), anyLong(), anyLong(), anyLong(), anyLong(), anyString(), anyString());
     }
 
     private void assertRejected(MockMultipartFile file) throws Exception

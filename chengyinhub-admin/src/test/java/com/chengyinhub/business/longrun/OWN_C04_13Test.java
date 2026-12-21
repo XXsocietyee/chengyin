@@ -24,7 +24,7 @@ class OWN_C04_13Test {
         NpcChatReq query = new NpcChatReq(); query.setRequestId(id); query.setBizId(99L); query.setMessage("question");
         NpcChatResp[] results = {
                 service.chat(query, 1001L),
-                service.chatWithShop(id, 1001L, 21L, 41L, "fixture", "question"),
+                service.chatWithShop(id, 1001L, 21L, 41L, 31L, "fixture", "question"),
                 service.chatWithMerchant(query, 1001L, 41L),
                 service.storedShopRequest(id, 1001L, 21L)
         };

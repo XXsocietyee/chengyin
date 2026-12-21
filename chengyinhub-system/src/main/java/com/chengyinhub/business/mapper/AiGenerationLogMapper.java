@@ -14,6 +14,8 @@ import com.chengyinhub.business.domain.AiGenerationLog;
  */
 public interface AiGenerationLogMapper
 {
+    boolean hasTopicColumn();
+
     int insertAiGenerationLog(AiGenerationLog log);
 
     /**

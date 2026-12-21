@@ -575,12 +575,12 @@ class NpcChatServiceTest {
     }
     @Test void asrTextWinnerTransfersOriginalQuotaAndRepeatedRequestDoesNotChargeAgain() {
         NpcChatReq request=req("asr-shared-quota","原转写");var original=originalAsr(request);
-        when(aiGatewayService.generateNpcAsrHandoff(any(com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff.class),anyString(),anyString()))
+        when(aiGatewayService.generateNpcAsrHandoff(any(com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff.class),eq(31L),anyString(),anyString()))
                 .thenReturn(new AiGatewayResult("original-trace","原回答","deepseek",0));
-        assertEquals("SUCCEEDED",service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,"本店事实","原转写").getOutcomeStatus());
-        assertEquals("原回答",service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,"本店事实","原转写").getSafeText());
+        assertEquals("SUCCEEDED",service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,31L,"本店事实","原转写").getOutcomeStatus());
+        assertEquals("原回答",service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,31L,"本店事实","原转写").getSafeText());
         var quota=org.mockito.ArgumentCaptor.forClass(com.chengyinhub.business.service.ai.NpcAsrQuotaHandoff.class);
-        verify(aiGatewayService).generateNpcAsrHandoff(quota.capture(),anyString(),eq("原转写"));
+        verify(aiGatewayService).generateNpcAsrHandoff(quota.capture(),eq(31L),anyString(),eq("原转写"));
         assertEquals(original.getQuotaReservation(),quota.getValue().reservation());assertEquals(Long.valueOf(42L),quota.getValue().merchantMemberId());
         assertEquals(USER_ONE,quota.getValue().memberId());assertEquals(Long.valueOf(21L),quota.getValue().nodeId());
         verify(aiGatewayService,never()).generate(anyLong(),anyString(),anyString(),anyString(),anyString());
@@ -589,9 +589,9 @@ class NpcChatServiceTest {
     @Test void asrMerchantOrFrozenTranscriptMismatchCannotAdmitOrReachEitherGatewayPath() {
         NpcChatReq request=req("asr-frozen-owner","原转写");var original=originalAsr(request);
         original.setMerchantMemberId(43L);
-        service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,"本店事实","原转写");
+        service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,31L,"本店事实","原转写");
         original.setMerchantMemberId(42L);
-        service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,"本店事实","替换内容");
+        service.chatWithShop(request.getRequestId(),USER_ONE,21L,42L,31L,"本店事实","替换内容");
         verify(asrIntents,never()).claimTextAdmission(anyLong(),anyString(),anyLong());
         verify(npcChatRequestMapper,never()).insertNpcChatRequest(any());org.mockito.Mockito.verifyNoInteractions(aiGatewayService);
     }

@@ -74,6 +74,8 @@ class AiGatewayPreparedThemeDraftTest {
         ReflectionTestUtils.setField(config,"dailyLimit",20);
         a=new StubClient("model-a","unit-credential-one"); b=new StubClient("model-b","unit-credential-two");
         clients=new HashMap<>(); clients.put("deepseekLlmClient",a);
+        ReflectionTestUtils.setField(gateway, "providerBudget", org.mockito.Mockito.mock(
+                com.chengyinhub.business.service.ai.impl.AiProviderDailyBudget.class));
         ReflectionTestUtils.setField(gateway,"redisTemplate",redis);
         ReflectionTestUtils.setField(gateway,"quotaRecovery",recovery);
         ReflectionTestUtils.setField(gateway,"wxContentSecurityService",review);
