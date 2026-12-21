@@ -294,6 +294,27 @@ test('F-R5d 换章:先单放「第 N 章完成」,点了才起章间骑行(路�
   assert.match(read('pages/play/index.js'), /if \(this\.data\.chapterGate\.endOnly\) return this\.setData\(\{ chapterGate: \{ show: false \} \}, this\._chapterEndThen\);/)
 })
 
+test('Q91c 本局第一张「第 N 章完成」不被当成老存档跳过:进页时已走完的站在路线首次下发时记,不在第一次换章时才取', () => {
+  const fly = require('../../pages/play/utils/play-fly.js')
+  const api = fly.methods()
+  const nodes = [{ nodeId: 1, chapterId: 2, done: false }, { nodeId: 2, chapterId: 3, done: false }]
+  const page = Object.assign({}, api, {
+    data: { chapter: { id: 2 }, chapterCards: [{ id: 2, title: '箭头的主人' }, { id: 3, title: '三' }], nodes, reducedMotion: false },
+    setData(p, cb) { Object.assign(this.data, p); if (cb) cb() },
+    _runSessionScope: () => ({ routeSessionId: '' }), _gateElapsed: () => '08:37', _gateStatusBar() {}, _gateLook: () => null,
+  })
+  page._bootDone(nodes)   // 进页:第一章还没走完
+  page.data.nodes = [{ nodeId: 1, chapterId: 2, done: true }, { nodeId: 2, chapterId: 3, done: false }]   // 本局走完第一章
+  page.data.chapter = { id: 3 }
+  assert.equal(page._chapterEndFirst(() => {}), true, '本局走完的上一章照放完成屏')
+  assert.equal(page.data.chapterGate.endOnly, true)
+  const old = Object.assign({}, api, { data: { chapter: { id: 3 }, chapterCards: page.data.chapterCards, nodes: page.data.nodes }, setData: page.setData, _runSessionScope: page._runSessionScope, _gateElapsed: page._gateElapsed, _gateStatusBar() {}, _gateLook: () => null })
+  old._bootDone(old.data.nodes)   // 进页时上一章已走完(老存档)
+  assert.equal(old._chapterEndFirst(() => {}), false, '老存档不补放')
+  const js = read('pages/play/index.js')
+  assert.equal((js.match(/that\._bootDone\(nodes\); that\._fillStationPhotos\(/g) || []).length, 2, '两条路线下发路径都在首次下发时记')
+})
+
 test('F-R5e 线性路线(末日寒冬 LINEAR):还没轮到的站卡上写「先完成：当前站」+ 去那一站,不给开始玩法;当前站 / 已完成站照旧', () => {
   const pops = require('../../pages/play/utils/play-stage-pops.js')
   const api = pops.methods()

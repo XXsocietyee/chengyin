@@ -5190,7 +5190,7 @@ Page({
         ...c,
         nodeCount: c.id != null ? nodes.filter((n) => String(n.chapterId) === String(c.id)).length : nodes.length,   // L01-089 序章 / 纯故事章就是 0 处,不再回落成整条路线
       }));
-      that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
+      that._bootDone(nodes); that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
       const shownCard = !first && that.data.chapterFull && !that._afterEndingChapter && !that._chapterReadCursor && chapterCards.find((c) => c.id != null && String(c.id) === String((that.data.chapter || {}).id));
       // 2026-09-22 拆除:此处原先按主题名正则 /^预制人生/ 把整局 redirectTo 到硬编码分包
       // subpackagePrefab。那条换轨让「用玩法模板 + 主题配置做出《预制人生》」永远无法验收 ——
@@ -5299,7 +5299,7 @@ Page({
     that._rootCorridorBeats = (d && (d.corridorBeats || d.corridor_beats)) || null;
     that._applyLook(d.look); const chapter = that.buildChapter(d, nodes); /* 画面风格先落,章节配色 / 时间段才取得到 */
     const chapterCards = that.buildChapterCards(d, chapter);
-    that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
+    that._bootDone(nodes); that._fillStationPhotos([catalog, nodes], { chapter, chapterCards, topicCover: d.topicCover });
     that._serverPerkOnly = d.perkOnly === true; that._noteRunStart(d);   // FE-G7(#866):perkOnly 只在为真时下发,没下发 = 不是;CG-ALL-11 altStations / runStartMode
     this._historyNodes = [];
     that._passExpiresAt = d.expiresAt || '';
