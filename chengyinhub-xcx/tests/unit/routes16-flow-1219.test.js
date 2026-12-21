@@ -315,6 +315,13 @@ test('Q91c 本局第一张「第 N 章完成」不被当成老存档跳过:进�
   assert.equal((js.match(/that\._bootDone\(nodes\); that\._fillStationPhotos\(/g) || []).length, 2, '两条路线下发路径都在首次下发时记')
 })
 
+test('z46 业主 iPhone 圣诞颂歌结局章点到底不收尾:Skyline scrollHeight 是估值,同一章近末尾再点位置没动也算到底', () => {
+  const js = read('pages/play/index.js')
+  assert.match(js, /const key = \(this\.data\.chapter \|\| \{\}\)\.id \+ ':' \+ Math\.round\(box\.scrollTop\), now = Date\.now\(\);/)
+  assert.match(js, /const stuck = key === this\._tapKey && now - this\._tapAt > 300 && box\.scrollTop \+ 2 \* box\.height >= box\.scrollHeight;/, '同一章、隔 300ms、离估计末尾一屏内')
+  assert.match(js, /const atBottom = stuck \|\| box\.scrollTop \+ box\.height >= box\.scrollHeight - 48;\n\s*if \(atBottom && endReady\) \{ this\.continueChapterStory\(\); return; \}/)
+})
+
 test('F-R5e 线性路线(末日寒冬 LINEAR):还没轮到的站卡上写「先完成：当前站」+ 去那一站,不给开始玩法;当前站 / 已完成站照旧', () => {
   const pops = require('../../pages/play/utils/play-stage-pops.js')
   const api = pops.methods()
