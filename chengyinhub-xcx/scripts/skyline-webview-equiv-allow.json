@@ -654,5 +654,155 @@
     "selector": ".cp.gk--won > .cp__t, .cp.gk--won > .cp__dial, .cp.gk--won > .cp__s, .cp.gk--won > .cp__skip, .cp.gk--won > .cp__acc, .cp.gk--won > .cp__drift",
     "decl": "display: none",
     "reason": "同上(列表改写后的新键)"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "background: var(--gk-hi)",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "-webkit-mask-size: 100% 100%",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "mask-size: 100% 100%",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line",
+    "decl": "background: transparent",
+    "reason": "元素本身不再画(否则 .ma__cN 的配对色会铺满盒子);Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "content: \"\"",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "position: absolute",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "left: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "top: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "right: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "bottom: 0",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "background: var(--gk-hi)",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "-webkit-mask-image: var(--ma-m)",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "mask-image: var(--ma-m)",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "-webkit-mask-size: 100% 100%",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "mask-size: 100% 100%",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "-webkit-mask-repeat: no-repeat",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__lines .ma__line::before",
+    "decl": "mask-repeat: no-repeat",
+    "reason": "新增(无门):Skyline Q53:连线盒带过渡 / animation-*(app.wxss 减弱动态块按 view 写)时 Skyline 掉 mask,高亮色铺满外接框;照 sky-c 配方把填色与遮罩挪到 .ma__lines .ma__line::before(absolute 四边 0 = 同一块区域,遮罩经行内 --ma-m 传入同一张 SVG)。元素原本的有效底色就是这条规则的 var(--gk-hi)(它在 .ma__cN / .ma__line.is-right 之后、权重不低于它们),现在元素透明、::before 同色同形,WebView 像素一致"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c0",
+    "decl": "background: #7C9CFF",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c1",
+    "decl": "background: #F2A65A",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c2",
+    "decl": "background: #5BD1B0",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c3",
+    "decl": "background: #E58BD7",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c4",
+    "decl": "background: #F2C14E",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
+  },
+  {
+    "file": "pages/playkit/components/playkit-match/index.wxss",
+    "selector": ".ma__c5",
+    "decl": "background: #9AA0A6",
+    "reason": "被覆盖的死声明:.ma__cN 只挂在连线上(wxml 第 14 行,别处无用),连线永远在 .ma__lines 里,其底色一直被后面权重更高的 .ma__lines .ma__line 盖掉(改前 var(--gk-hi)、改后 transparent),从未生效;删掉 WebView 不变,抵消 Q53 改法的体积"
   }
 ]

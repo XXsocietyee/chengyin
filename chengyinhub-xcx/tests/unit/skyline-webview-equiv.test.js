@@ -42,3 +42,14 @@ test('等价改写:允许清单里 decl(原)+ to(新)一起登记才两边都放
   assert.match(src, /allowedTo = \(file, x\) => allow\.some\(\(a\) => a\.file === file && a\.selector === x\.selector && a\.to === x\.decl\)/);
   assert.match(src, /\^skyline-webview-equiv-allow\(\\\.\[\\w-\]\+\)\?\\\.json\$/, '各车道各一份清单');
 });
+
+test('Skyline Q53 match 连线:形状与填色在 ::before(遮罩经行内 --ma-m),元素本身透明;WebView 同色同形', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const root = path.join(__dirname, '../..');
+  const w = fs.readFileSync(path.join(root, 'pages/playkit/components/playkit-match/index.wxml'), 'utf8');
+  const s = fs.readFileSync(path.join(root, 'pages/playkit/components/playkit-match/index.wxss'), 'utf8');
+  assert.match(w, /style="[^"]*--ma-m:url\(\{\{item\.mask\}\}\);[^"]*"/);
+  assert.doesNotMatch(w, /mask-image:url\(\{\{item\.mask\}\}\)/, '遮罩不再挂在带过渡的元素上');
+  assert.match(s, /\.ma__lines \.ma__line \{[^}]*background: transparent;/);
+  assert.match(s, /\.ma__lines \.ma__line::before \{ content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: var\(--gk-hi\); -webkit-mask-image: var\(--ma-m\); mask-image: var\(--ma-m\);/);
+});
