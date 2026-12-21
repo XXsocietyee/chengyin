@@ -123,7 +123,8 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         int st = e.getStatus() == null ? OfficialEvent.ST_DRAFT : e.getStatus();
         if (st == OfficialEvent.ST_DRAFT || st == OfficialEvent.ST_OFFLINE) return "活动未开放";
         if (st >= OfficialEvent.ST_ENDED) return "活动已结束";
-        if (st == OfficialEvent.ST_SETTLING) return "活动已进入结算,报名截止";
+        if (st == OfficialEvent.ST_SETTLING || computeStatusByTime(e) >= OfficialEvent.ST_SETTLING)
+            return "活动已进入结算,报名截止";
         // 原报名上限：持活动锁计数；已报名者仍幂等放行。
         if (e.getSignupLimit() != null && e.getSignupLimit() > 0) {
             if (signupMapper.selectByEventAndMemberForUpdate(eventId, memberId) == null
@@ -191,11 +192,8 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         if (list == null) return out;
         for (OfficialEvent e : list) {
             if (isV2(e)) continue;
-            if (!isRoamBound(e)) continue;
-            int st = e.getStatus() == null ? OfficialEvent.ST_DRAFT : e.getStatus();
-            // 仅"报名中/进行中"可去点亮(排期/结算/结束/草稿/下线不出现在 roam 入口)
-            if (st != OfficialEvent.ST_SIGNUP && st != OfficialEvent.ST_LIVE) continue;
             Map<String, Object> m = baseVo(e);
+            if (!Boolean.TRUE.equals(m.get("roamEnabled"))) continue;
             m.put("collective", collective(e));
             if (memberId != null && memberId > 0) {
                 m.put("signed", signupMapper.selectByEventAndMember(e.getId(), memberId) != null);
@@ -333,39 +331,39 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         List<OfficialEvent> active = eventMapper.selectActiveForFlow();
         if (active == null) return;
         for (OfficialEvent e : active) {
-            if (isV2(e)) continue;
+            if (!isV1FlowEvent(e)) continue;
             int newSt = computeStatusByTime(e);
-            int oldSt = e.getStatus() == null ? OfficialEvent.ST_DRAFT : e.getStatus();
+            int oldSt = e.getStatus();
             if (oldSt < OfficialEvent.ST_SETTLING && newSt >= OfficialEvent.ST_SETTLING) {
-                OfficialEvent upd = new OfficialEvent();
-                upd.setId(e.getId());
-                upd.setStatus(OfficialEvent.ST_SETTLING);
-                eventMapper.updateOfficialEvent(upd);
+                if (eventMapper.transitionV1Status(e.getId(), oldSt, OfficialEvent.ST_SETTLING) != 1) continue;
                 oldSt = OfficialEvent.ST_SETTLING;
             }
             if (oldSt == OfficialEvent.ST_SETTLING && newSt >= OfficialEvent.ST_SETTLING) {
                 try {
-                    settle(e.getId());
+                    // 扫描结果可能已经过期，尤其是上一轮停留在待结算的重试。
+                    OfficialEvent current = eventMapper.selectOfficialEventById(e.getId());
+                    if (!isV1FlowEvent(current) || current.getStatus() != OfficialEvent.ST_SETTLING) continue;
+                    settleV1(e.getId(), current);
                 } catch (Exception ex) {
                     log.error("[官方活动] 结算异常 event={}", e.getId(), ex);
                     continue;
                 }
                 if (newSt == OfficialEvent.ST_ENDED) {
-                    OfficialEvent upd = new OfficialEvent();
-                    upd.setId(e.getId());
-                    upd.setStatus(OfficialEvent.ST_ENDED);
-                    eventMapper.updateOfficialEvent(upd);
+                    eventMapper.transitionV1Status(e.getId(), OfficialEvent.ST_SETTLING, OfficialEvent.ST_ENDED);
                 }
                 continue;
             }
             if (newSt != oldSt) {
-                OfficialEvent upd = new OfficialEvent();
-                upd.setId(e.getId());
-                upd.setStatus(newSt);
-                eventMapper.updateOfficialEvent(upd);
+                eventMapper.transitionV1Status(e.getId(), oldSt, newSt);
             }
         }
         officialEventV2Service.runLifecycle();
+    }
+
+    private boolean isV1FlowEvent(OfficialEvent event) {
+        return event != null && (event.getContractVersion() == null || event.getContractVersion() == 1)
+                && event.getStatus() != null && event.getStatus() >= OfficialEvent.ST_SCHEDULED
+                && event.getStatus() <= OfficialEvent.ST_SETTLING;
     }
 
     /**
@@ -381,6 +379,10 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         if (isV2(e)) {
             return officialEventV2Service.settle(eventId);
         }
+        return settleV1(eventId, e);
+    }
+
+    private int settleV1(Long eventId, OfficialEvent e) {
         JSONObject rw = parse(e.getRewardJson());
         Map<String, Object> col = collective(e);
         boolean collectiveReached = Boolean.TRUE.equals(col.get("reached"));
@@ -468,8 +470,12 @@ public class OfficialEventServiceImpl implements IOfficialEventService {
         m.put("status", e.getStatus());
         m.put("contractVersion", e.getContractVersion());
         m.put("controlState", e.getControlState());
-        m.put("roamEnabled", isRoamBound(e));
-        m.put("bannerEnabled", e.getBannerEnabled());
+        // 保留历史状态。即使定时推进尚未运行，过期后也不再投放入口。
+        int status = e.getStatus() == null ? OfficialEvent.ST_DRAFT : e.getStatus();
+        boolean open = status >= OfficialEvent.ST_SCHEDULED && status <= OfficialEvent.ST_LIVE
+                && !"PAUSED".equals(e.getControlState()) && computeStatusByTime(e) < OfficialEvent.ST_SETTLING;
+        m.put("roamEnabled", open && status >= OfficialEvent.ST_SIGNUP && isRoamBound(e));
+        m.put("bannerEnabled", open ? e.getBannerEnabled() : Integer.valueOf(0));
         m.put("signupStart", e.getSignupStart());
         m.put("activityStart", e.getActivityStart());
         m.put("activityEnd", e.getActivityEnd());

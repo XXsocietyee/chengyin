@@ -3,6 +3,8 @@ package com.chengyinhub.business.service.impl;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 
 import com.chengyinhub.business.domain.OfficialEvent;
 import com.chengyinhub.business.domain.OfficialBroadcast;
@@ -1657,6 +1659,154 @@ class OfficialEventV2ServiceTest {
                 org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyBoolean(), org.mockito.ArgumentMatchers.any(),
                 org.mockito.ArgumentMatchers.anyBoolean());
+    }
+
+    private class PlayerEntryFixture {
+        final OfficialEventMapper events = mock(OfficialEventMapper.class);
+        final OfficialEventV2Mapper mapper = mock(OfficialEventV2Mapper.class);
+        final OfficialEventV2ServiceImpl player = service(events, mapper);
+        final OfficialEvent live = event("SELF_RUN");
+        final OfficialEventMission mission = roamMission();
+        final OfficialEventBinding binding = roamBinding();
+        final OfficialEventParticipation member = new OfficialEventParticipation();
+        final long now = System.currentTimeMillis();
+
+        PlayerEntryFixture() {
+            live.setStatus(OfficialEvent.ST_LIVE);
+            live.setControlState("NORMAL");
+            live.setBannerEnabled(1);
+            live.setSignupStart(new Date(now - 180_000));
+            live.setActivityStart(new Date(now - 120_000));
+            mission.setMissionType(OfficialEventMission.TYPE_EVENT_POINT_ARRIVAL);
+            mission.setStatus(OfficialEventMission.STATUS_ACTIVE);
+            binding.setBindingType(OfficialEventBinding.TYPE_EVENT_OWNED_POINT);
+            binding.setSourceMode(OfficialEventBinding.SOURCE_EVENT_OWNED);
+            binding.setSourceRefId(null);
+            binding.setLatitude(new java.math.BigDecimal("31.2"));
+            binding.setLongitude(new java.math.BigDecimal("121.4"));
+            binding.setRadiusM(80);
+            binding.setStatus(OfficialEventBinding.STATUS_ACTIVE);
+            member.setState(OfficialEventParticipation.STATE_ACTIVE);
+            when(events.selectOfficialEventById(7L)).thenReturn(live);
+            when(mapper.selectMissionsByEvent(7L)).thenReturn(List.of(mission));
+            when(mapper.selectBindingsByEvent(7L)).thenReturn(List.of(binding));
+            when(mapper.selectParticipation(7L, 101L)).thenReturn(member);
+            when(mapper.selectActiveParticipationMemberIds(7L)).thenReturn(List.of(101L));
+        }
+
+        Map<?, ?> card(Long memberId) {
+            return (Map<?, ?>) ((List<?>) player.detail(7L, memberId).get("missions")).getFirst();
+        }
+
+        void validEvidence() {
+            var evidence = new OfficialEventMissionEvidence();
+            evidence.setMissionId(mission.getId());
+            evidence.setStatus(OfficialEventMissionEvidence.STATUS_VALID);
+            evidence.setOccurredAt(new Date(now - 30_000));
+            when(mapper.selectEvidenceByEventAndMember(7L, 101L)).thenReturn(List.of(evidence));
+        }
+    }
+
+    @Test
+    void detail_没有有效任务不能取得资格且保留历史完成记录() {
+        var f = new PlayerEntryFixture();
+        f.validEvidence();
+        assertEquals(true, f.player.detail(7L, 101L).get("eligible"));
+        assertEquals(1, f.player.publicProgress(7L).get("done"));
+        for (String status : List.of(OfficialEventMission.STATUS_DISABLED,
+                OfficialEventMission.STATUS_DRAFT, OfficialEventMission.STATUS_ARCHIVED)) {
+            f.mission.setStatus(status);
+            assertEquals(true, f.card(101L).get("complete"));
+            assertEquals(false, f.player.detail(7L, 101L).get("eligible"));
+            assertEquals(0, f.player.publicProgress(7L).get("done"));
+        }
+        f.mission.setStatus(OfficialEventMission.STATUS_ACTIVE);
+        var roam = roamMission();
+        roam.setId(13L);
+        roam.setStatus(OfficialEventMission.STATUS_DISABLED);
+        when(f.mapper.selectMissionsByEvent(7L)).thenReturn(List.of(f.mission, roam));
+        assertEquals(false, f.player.detail(7L, 101L).get("eligible"));
+    }
+
+    @Test
+    void detail_活动自有点核验入口须开闸且在有效报名和任务窗口内() {
+        var f = new PlayerEntryFixture();
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        var config = (ISysConfigService) ReflectionTestUtils.getField(f.player, "configService");
+        when(config.selectConfigByKey("official_event.event_point_arrival_enabled")).thenReturn("true");
+        assertEquals(true, f.card(101L).get("canVerifyArrival"));
+        assertEquals(false, f.card(null).get("canVerifyArrival"));
+        assertEquals(false, f.card(102L).get("canVerifyArrival"));
+        f.member.setState(OfficialEventParticipation.STATE_LEFT);
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.member.setState(OfficialEventParticipation.STATE_ACTIVE);
+        f.mission.setAvailableStart(new Date(f.now + 60_000));
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.mission.setAvailableStart(null);
+        f.mission.setAvailableEnd(new Date(f.now));
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.mission.setAvailableEnd(null);
+        f.mission.setStatus(OfficialEventMission.STATUS_DISABLED);
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.mission.setStatus(OfficialEventMission.STATUS_ACTIVE);
+        f.binding.setStatus(OfficialEventBinding.STATUS_DISABLED);
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.binding.setStatus(OfficialEventBinding.STATUS_ACTIVE);
+        f.live.setControlState("PAUSED");
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.live.setControlState("NORMAL");
+        f.live.setActivityEnd(new Date(f.now));
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        f.live.setActivityEnd(new Date(f.now + 120_000));
+        assertEquals(true, f.card(101L).get("canVerifyArrival"));
+        var revoked = new OfficialEventMissionEvidence();
+        revoked.setMissionId(12L);
+        revoked.setDedupeKey("7:12:101");
+        revoked.setStatus(OfficialEventMissionEvidence.STATUS_REVOKED);
+        when(f.mapper.selectEvidenceByEventAndMember(7L, 101L)).thenReturn(List.of(revoked));
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+        assertEquals(false, f.card(101L).get("complete"));
+        f.validEvidence();
+        assertEquals(false, f.card(101L).get("canVerifyArrival"));
+    }
+
+    @Test
+    void 暂停与到期关闭玩家入口而不修改原始配置和历史() {
+        var f = new PlayerEntryFixture();
+        when(f.mapper.selectPublicV2Events(null, null)).thenAnswer(call ->
+                List.of(new java.util.HashMap<>(Map.of("id", 7L, "bannerEnabled", 1))));
+        when(f.mapper.selectV2EventsByMember(101L)).thenAnswer(call ->
+                List.of(new java.util.HashMap<>(Map.of("id", 7L, "bannerEnabled", 1))));
+        assertEquals(1, f.player.listPublic(null, null).getFirst().get("bannerEnabled"));
+        assertEquals(1, ((List<?>) f.player.detail(7L, 101L).get("overlay")).size());
+        f.live.setControlState("PAUSED");
+        assertEquals(0, f.player.listPublic(null, null).getFirst().get("bannerEnabled"));
+        assertEquals(List.of(), f.player.detail(7L, 101L).get("overlay"));
+        f.live.setControlState("NORMAL");
+        f.live.setActivityEnd(new Date(f.now));
+        for (int status : List.of(OfficialEvent.ST_LIVE, OfficialEvent.ST_SETTLING, OfficialEvent.ST_ENDED)) {
+            f.live.setStatus(status);
+            var detail = f.player.detail(7L, 101L);
+            assertEquals(0, detail.get("bannerEnabled"));
+            assertEquals(List.of(), detail.get("overlay"));
+            assertEquals(true, detail.get("signed"));
+            assertEquals(1, ((List<?>) detail.get("missions")).size());
+        }
+        f.live.setStatus(OfficialEvent.ST_OFFLINE);
+        assertEquals(0, f.player.myEvents(101L).getFirst().get("bannerEnabled"));
+        assertThrows(com.chengyinhub.common.exception.ServiceException.class, () -> f.player.detail(7L, 101L));
+        assertEquals(1, f.live.getBannerEnabled());
+    }
+
+    @Test
+    void activeForRoam_调度未流转时按数据库截止时间过滤并保留报名期预览() {
+        var mapper = mock(OfficialEventV2Mapper.class);
+        var player = service(mock(OfficialEventMapper.class), mapper);
+        var now = java.time.LocalDateTime.now();
+        Map<String, Object> upcoming = Map.of("id", 9L, "status", OfficialEvent.ST_SIGNUP, "activityEnd", now.plusHours(1));
+        when(mapper.selectActiveV2RoamEvents(null, 101L)).thenReturn(List.of(
+                Map.of("id", 7L, "activityEnd", now.minusMinutes(1)), Map.of("id", 8L, "activityEnd", new Date(0)), upcoming));
+        assertEquals(List.of(upcoming), player.activeForRoam(null, 101L));
     }
 
     @Test

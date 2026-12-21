@@ -566,7 +566,9 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
         // 每个活动的限额报名在同一活动行锁内检查并写入，避免两个新报名同时越过上限。
         OfficialEvent event = requireV2EventForUpdate(eventId);
         if (isPaused(event)) return "活动已暂停";
-        if (event.getStatus() == null || (event.getStatus() != OfficialEvent.ST_SIGNUP && event.getStatus() != OfficialEvent.ST_LIVE)) {
+        Date now = new Date();
+        if (!playerEntryOpen(event, now) || event.getStatus() < OfficialEvent.ST_SIGNUP
+                || (event.getSignupStart() != null && now.before(event.getSignupStart()))) {
             return "活动当前不可报名";
         }
         // 资格拒绝必须发生在兼容报名投影写入前；返回错误字符串不会回滚事务。
@@ -610,8 +612,22 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
         List<OfficialEventMission> missions = v2Mapper.selectMissionsByEvent(eventId);
         Map<Long, OfficialEventBinding> bindingById = new HashMap<>();
         for (OfficialEventBinding binding : bindings) bindingById.put(binding.getId(), binding);
-        Map<Long, Date> evidenceTimes = memberId == null || memberId <= 0
-                ? new HashMap<Long, Date>() : evidenceTimesByMission(eventId, memberId);
+        boolean identified = memberId != null && memberId > 0;
+        List<OfficialEventMissionEvidence> evidence = identified ? v2Mapper.selectEvidenceByEventAndMember(eventId, memberId) : null;
+        Map<Long, Date> evidenceTimes = evidenceTimesByMission(evidence);
+        OfficialEventParticipation participation = identified ? v2Mapper.selectParticipation(eventId, memberId) : null;
+        boolean signed = participation != null && OfficialEventParticipation.STATE_ACTIVE.equals(participation.getState());
+        Date now = new Date();
+        boolean open = playerEntryOpen(event, now);
+        if (!open) data.put("bannerEnabled", 0);
+        // 已撤回或待复核的同一份证据也占用 verifyArrival 的去重键，但不计入完成。
+        Set<String> priorKeys = new HashSet<>();
+        if (signed && evidence != null) {
+            for (OfficialEventMissionEvidence row : evidence) {
+                if (row != null) priorKeys.add(row.getDedupeKey());
+            }
+        }
+        Boolean pointGate = null;
         List<Map<String, Object>> cards = new ArrayList<>();
         for (OfficialEventMission mission : missions) {
             Map<String, Object> card = new LinkedHashMap<>();
@@ -620,22 +636,28 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
             card.put("title", mission.getTitle());
             card.put("description", mission.getShortDescription());
             card.put("status", mission.getStatus());
-            card.put("binding", bindingById.get(mission.getBindingId()));
-            boolean complete = memberId != null && memberId > 0 && missionComplete(mission, evidenceTimes);
+            OfficialEventBinding binding = bindingById.get(mission.getBindingId());
+            card.put("binding", binding);
+            boolean complete = identified && missionComplete(mission, evidenceTimes);
             card.put("complete", complete);
-            card.put("canVerifyArrival", isArrivalMission(mission)
-                    && !OfficialEventMission.TYPE_ROAM_POI_ARRIVAL.equals(mission.getMissionType()));
+            // 漫游 POI 仍缺可信到达事实。自有点只展示本次有资格尝试的入口，提交时仍由 verifyArrival 复核。
+            boolean candidate = open && signed && !complete
+                    && OfficialEventMission.TYPE_EVENT_POINT_ARRIVAL.equals(mission.getMissionType())
+                    && evidenceWindowOpen(event, mission, now)
+                    && !priorKeys.contains(eventId + ":" + mission.getId() + ":" + memberId)
+                    && binding != null && OfficialEventBinding.STATUS_ACTIVE.equals(binding.getStatus())
+                    && bindingSupportsMission(mission, binding);
+            if (candidate && pointGate == null) pointGate = eventPointArrivalEnabled();
+            card.put("canVerifyArrival", candidate && Boolean.TRUE.equals(pointGate));
             cards.add(card);
         }
-        OfficialEventParticipation participation = memberId == null || memberId <= 0 ? null : v2Mapper.selectParticipation(eventId, memberId);
         data.put("bindings", bindings);
         data.put("missions", cards);
-        data.put("overlay", buildRoamOverlay(bindings, missions));
+        data.put("overlay", open ? buildRoamOverlay(bindings, missions) : Collections.emptyList());
         data.put("participants", v2Mapper.countActiveParticipations(eventId));
         data.put("participation", participation);
-        data.put("signed", participation != null && OfficialEventParticipation.STATE_ACTIVE.equals(participation.getState()));
-        data.put("eligible", participation != null && OfficialEventParticipation.STATE_ACTIVE.equals(participation.getState())
-                && allMissionsComplete(eventId, memberId, missions));
+        data.put("signed", signed);
+        data.put("eligible", signed && allMissionsComplete(missions, evidenceTimes));
         data.put("paused", isPaused(event));
         markRecruitmentGap(data, eventId, event);
         return data;
@@ -759,13 +781,22 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
         return data;
     }
 
+    // 仅控制玩家入口，不改活动原始配置、运营回看或结算快照。
+    private boolean playerEntryOpen(OfficialEvent event, Date now) {
+        return isV2(event) && event.getStatus() != null && event.getStatus() >= OfficialEvent.ST_SCHEDULED
+                && event.getStatus() <= OfficialEvent.ST_LIVE && !isPaused(event)
+                && statusByTime(event, now) < OfficialEvent.ST_SETTLING;
+    }
+
     @Override
     public List<Map<String, Object>> listPublic(String city, Long memberId) {
         List<Map<String, Object>> rows = v2Mapper.selectPublicV2Events(city, memberId);
         if (rows == null) return new ArrayList<>();
+        Date now = new Date();
         for (Map<String, Object> row : rows) {
             Long eventId = asLong(row.get("id"));
             OfficialEvent event = eventId == null ? null : eventMapper.selectOfficialEventById(eventId);
+            if (!playerEntryOpen(event, now)) row.put("bannerEnabled", 0);
             if (event != null) {
                 row.put("collective", collectiveProgress(event));
                 markRecruitmentGap(row, eventId, event);
@@ -779,9 +810,11 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
         if (memberId == null || memberId <= 0) return new ArrayList<>();
         List<Map<String, Object>> rows = v2Mapper.selectV2EventsByMember(memberId);
         if (rows == null) return new ArrayList<>();
+        Date now = new Date();
         for (Map<String, Object> row : rows) {
             Long eventId = asLong(row.get("id"));
             OfficialEvent event = eventId == null ? null : eventMapper.selectOfficialEventById(eventId);
+            if (!playerEntryOpen(event, now)) row.put("bannerEnabled", 0);
             if (event != null) {
                 List<OfficialEventMission> missions = v2Mapper.selectMissionsByEvent(eventId);
                 row.put("eligible", OfficialEventParticipation.STATE_ACTIVE.equals(row.get("participationState"))
@@ -1407,10 +1440,17 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
     @Override
     public List<Map<String, Object>> activeForRoam(String city, Long memberId) {
         List<Map<String, Object>> rows = v2Mapper.selectActiveV2RoamEvents(city, memberId == null ? 0L : memberId);
-        if (memberId == null || memberId <= 0) {
-            for (Map<String, Object> row : rows) row.remove("signed");
+        // SQL 已限定报名中/进行中且未暂停，另排除已过截止时间、尚待定时任务流转的活动。
+        Date now = new Date();
+        List<Map<String, Object>> open = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            Object end = row.get("activityEnd");
+            if (end instanceof java.time.LocalDateTime local) end = java.sql.Timestamp.valueOf(local);
+            if (end instanceof Date date && !now.before(date)) continue;
+            if (memberId == null || memberId <= 0) row.remove("signed");
+            open.add(row);
         }
-        return rows;
+        return open;
     }
 
     private OfficialEvent requireV2Event(Long eventId) {
@@ -1837,18 +1877,26 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
 
     private boolean allMissionsComplete(Long eventId, Long memberId, List<OfficialEventMission> missions) {
         if (missions == null || missions.isEmpty()) return false;
-        Map<Long, Date> evidenceTimes = evidenceTimesByMission(eventId, memberId);
+        return allMissionsComplete(missions, evidenceTimesByMission(eventId, memberId));
+    }
+
+    private boolean allMissionsComplete(List<OfficialEventMission> missions, Map<Long, Date> evidenceTimes) {
+        boolean hasActive = false;
         for (OfficialEventMission mission : missions) {
             if (OfficialEventMission.TYPE_ROAM_POI_ARRIVAL.equals(mission.getMissionType())) return false;
             if (!OfficialEventMission.STATUS_ACTIVE.equals(mission.getStatus())) continue;
+            hasActive = true;
             if (!missionComplete(mission, evidenceTimes)) return false;
         }
-        return true;
+        return hasActive;
     }
 
     private Map<Long, Date> evidenceTimesByMission(Long eventId, Long memberId) {
+        return evidenceTimesByMission(v2Mapper.selectEvidenceByEventAndMember(eventId, memberId));
+    }
+
+    private Map<Long, Date> evidenceTimesByMission(List<OfficialEventMissionEvidence> evidenceRows) {
         Map<Long, Date> result = new HashMap<>();
-        List<OfficialEventMissionEvidence> evidenceRows = v2Mapper.selectEvidenceByEventAndMember(eventId, memberId);
         if (evidenceRows == null) return result;
         for (OfficialEventMissionEvidence evidence : evidenceRows) {
             if (evidence == null || !OfficialEventMissionEvidence.STATUS_VALID.equals(evidence.getStatus())
@@ -2207,6 +2255,7 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
     private List<Map<String, Object>> buildRoamOverlay(List<OfficialEventBinding> bindings, List<OfficialEventMission> missions) {
         Map<Long, List<String>> missionCodesByBinding = new HashMap<>();
         for (OfficialEventMission mission : missions) {
+            if (!OfficialEventMission.STATUS_ACTIVE.equals(mission.getStatus())) continue;
             List<String> codes = missionCodesByBinding.get(mission.getBindingId());
             if (codes == null) {
                 codes = new ArrayList<>();
@@ -2216,7 +2265,8 @@ public class OfficialEventV2ServiceImpl implements IOfficialEventV2Service {
         }
         List<Map<String, Object>> points = new ArrayList<>();
         for (OfficialEventBinding binding : bindings) {
-            if (!missionCodesByBinding.containsKey(binding.getId())) continue;
+            if (!OfficialEventBinding.STATUS_ACTIVE.equals(binding.getStatus())
+                    || !missionCodesByBinding.containsKey(binding.getId())) continue;
             Double latitude = binding.getLatitude() == null ? null : binding.getLatitude().doubleValue();
             Double longitude = binding.getLongitude() == null ? null : binding.getLongitude().doubleValue();
             Integer radius = binding.getRadiusM();

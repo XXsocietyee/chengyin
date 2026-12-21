@@ -202,6 +202,10 @@ class OfficialEventContractTest {
         when(em.selectOfficialEventByIdForUpdate(1L)).thenReturn(event(OfficialEvent.ST_ENDED));
         assertNotNull(svc.signup(1L, 500L)); // 已结束 → 报错
 
+        OfficialEvent expired = event(OfficialEvent.ST_LIVE);
+        expired.setActivityEnd(new java.util.Date(0));
+        when(em.selectOfficialEventByIdForUpdate(1L)).thenReturn(expired);
+        assertNotNull(svc.signup(1L, 500L));
         when(em.selectOfficialEventByIdForUpdate(1L)).thenReturn(event(OfficialEvent.ST_SIGNUP));
         when(sm.insertIgnore(any(EventSignup.class))).thenReturn(1);
         assertNull(svc.signup(1L, 500L));    // 报名态 → 成功
