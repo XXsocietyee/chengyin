@@ -235,3 +235,34 @@ test('发布编辑器认得 mixer 段:字段不丢,答案与答错回复留在�
   for (const [key, value] of Object.entries(raw.mixer)) assert.deepEqual(saved.mixer[key], value, key);
   assert.equal(saved.mixer.answer, 'voc');
 });
+
+// 真机 z38 Q79b(乐队重聚 st6):① 开局静音的那一轨(config muted:true)M 要亮着 —— 以前 rows 算了 startMuted 却从没画;
+// ② 点错一轨服务端回 attempts+1 + 作者的 wrongReply,✗ 与那句要看得见、留到下一次作答(以前 2.7s 就收,且排在贴屏底的推子下面落到屏外)
+test('Q79b:开局静音轨 M 亮;点错 → ✗ + 作者回复常驻、排在播放钮上面;点对 → 过', () => {
+  const wxml = fs.readFileSync(path.join(DIR, 'index.wxml'), 'utf8');
+  const expr = wxml.match(/<view class="mx__m \{\{([^}]+)\}\}"/)[1];   // 真模板上的 is-on 表达式
+  const lit = (inst, item) => new Function('item', 'selectedId', 'return ' + expr.replace(/\?\s*'is-on'\s*:\s*''/, ''))(item, inst.data.selectedId);
+  assert.ok(wxml.indexOf('class="gres pk-in') < wxml.indexOf('class="acts mx__acts"'), '结果块排在播放钮上面');
+  const m = mount({ tracks: TRACKS, maxTries: 3 });
+  const byId = (id) => m.data.rows.find((r) => r.id === id);
+  assert.deepEqual(m.data.rows.map((r) => [r.id, lit(m, r)]), [['drum', false], ['gtr', false], ['voc', true]], '人声开局静音,M 亮');
+  // 点错:鼓(本来就在响)→ 交 { trackId: drum, unmuted:[drum] };鼓的 M 亮(被你静音了)
+  tap(m, 'onPick', { id: 'drum' });
+  assert.deepEqual(m.events.pop(), { name: 'submit', detail: { trackId: 'drum', unmuted: ['drum'] } });
+  assert.equal(lit(m, byId('drum')), true);
+  const timers = [];
+  const realT = global.setTimeout; global.setTimeout = (fn, ms) => { timers.push(ms); return 0; };
+  try {
+    m.setProps({ attempts: 1, passed: false, lastTrackId: 'drum', lastFeedback: '这一轨本来就在响，再听听少了谁' });
+  } finally { global.setTimeout = realT; }
+  assert.deepEqual([m.data.gres.ok, m.data.gres.t], [false, '这一轨本来就在响，再听听少了谁'], '✗ + 作者的答错回复');
+  assert.ok(!timers.some((ms) => ms >= 2000 && ms <= 3000), '不再 2.2s 淡、2.7s 收:留到下一次作答');
+  assert.equal(byId('drum').state, 'no');
+  // 再点对:人声(静音轨)→ 交、M 灭(打开了)
+  m.setData({ submitting: false, cooldownLeft: 0 });
+  tap(m, 'onPick', { id: 'voc' });
+  assert.deepEqual(m.events.pop(), { name: 'submit', detail: { trackId: 'voc', unmuted: ['voc'] } });
+  assert.equal(lit(m, byId('voc')), false, '点了静音轨 = 把它打开,M 灭');
+  m.setProps({ attempts: 2, passed: true, lastTrackId: 'voc', lastFeedback: '' });
+  assert.equal(m.data.gres.ok, true);
+});

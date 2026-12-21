@@ -19,6 +19,7 @@ function rowsOf(tracks) {
     label: String(t && t.label || ''),
     audio: String((t && (t.audio || t.audioUrl)) || ''),
     h: 30 + (i % 4) * 17,
+    muted: !!(t && t.muted),   // 真机 z38 Q79b:开局就静音的那一轨 M 亮着(以前算了不画)
     state: '',
   })).filter((row) => row.id);
 }
@@ -107,7 +108,7 @@ Component({
         gkResult.ok(this, okLine(row && row.label), { won: '听出 ' + ((row && row.label) || '') });
         return;
       }
-      gkResult.bad(this, badLine(row && row.label, lastFeedback));
+      gkResult.bad(this, badLine(row && row.label, lastFeedback), { stay: true });   // 真机 z38 Q79b:作者的答错回复留到下一次作答(同排序)
       if (!this.data.finished) startCooldown(this, this.data.mistakeCooldownSec);
     },
   },

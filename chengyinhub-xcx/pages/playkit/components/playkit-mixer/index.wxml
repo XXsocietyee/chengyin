@@ -11,6 +11,13 @@
     <view class="gk-won__a" wx:if="{{gkWon}}">{{gkWon}}</view>
     <view class="gk__t">{{title}}</view>
 
+    <!-- 真机 z38 Q79b:结果块排在播放钮上面(推子一排贴着屏底,排在下面会落到屏外;答错那句就看不见) -->
+    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
+      <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" seq="{{attempts}}" />
+      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
+      <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
+      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
+    </view>
     <view class="acts mx__acts">
       <view class="sbtn2 {{hasAudio ? '' : 'sbtn2--off'}}" bindtap="onPlay"
             aria-role="button" aria-label="播放这一段" aria-disabled="{{!hasAudio}}"
@@ -20,8 +27,8 @@
     <view class="mx">
       <!-- 真机 1219 z23:推子跟手(fader.wxs,只改这一轨的电平,不算指认);指认 = 点 M(唯一会交的一下) -->
       <view class="mx__t {{item.state}} {{submitting && selectedId === item.id ? 'mx__t--busy' : ''}}" wx:for="{{rows}}" wx:key="id">
-        <view class="mx__m {{selectedId === item.id || item.state === 'yes' ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"
-              aria-role="button" aria-label="静音键：被静音的是{{item.label}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
+        <view class="mx__m {{item.muted !== (selectedId === item.id || item.state === 'yes') ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onPick"
+              aria-role="button" aria-label="静音键：被静音的是{{item.label}}{{item.muted ? '（现在静音）' : ''}}" aria-disabled="{{locked || submitting || !!cooldownLeft}}"
               bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-off="{{(locked || submitting || !!cooldownLeft) ? 1 : 0}}" hover-class="{{locked ? 'none' : 'mx__press'}}" hover-stay-time="80">M</view>
         <view class="mx__fz" data-id="{{item.id}}" data-h="{{item.h}}" bindtouchstart="{{fader.start}}" catchtouchmove="{{fader.move}}" aria-role="slider" aria-label="{{item.label}}推子"><view class="mx__f"><view class="mx__k" id="mxk-{{item.id}}" style="bottom:{{item.h}}%"></view></view></view>
         <text class="mx__l">{{item.label}}</text>
@@ -33,11 +40,5 @@
       <view class="pk-cd__bar"><view class="pk-cd__fill" style="transform:scaleX({{cooldownPct / 100}})"></view></view>
     </view>
 
-    <view class="gres pk-in {{gres.ok ? 'gres--ok' : 'gres--bad'}} {{gres.fade ? 'gres--fade' : ''}}" wx:if="{{gres}}" aria-role="status">
-      <cy-gk-mark class="gres__m" ok="{{gres.ok}}" size="big" seq="{{attempts}}" />
-      <view class="gres__t" wx:if="{{gres.t}}">{{gres.t}}</view>
-      <view class="gres__t mx__cap" wx:if="{{gres.ok && captionAfter}}">{{captionAfter}}</view>
-      <view class="sbtn2 pri" wx:if="{{gres.ok}}" bindtap="onClose" aria-role="button" aria-label="继续" bindtouchstart="{{press.down}}" bindtouchend="{{press.up}}" bindtouchcancel="{{press.up}}" data-rm="{{reducedMotion ? 1 : 0}}" data-big="1" hover-class="sbtn2--press" hover-stay-time="80">继续</view>
-    </view>
   </view>
 </cy-play-stage>

@@ -82,9 +82,7 @@ Component({
     },
   },
   methods: {
-    _formatTime: formatTime,       // 纯算法出口,供单测
     _litBarCount: litBarCount,
-    _gkLookClass: gkLookClass,
 
     onToggle() {
       // 播放/暂停是开关型动作:轻一档就够,重了会在连续切换时变吵
