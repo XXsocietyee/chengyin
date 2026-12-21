@@ -1,0 +1,425 @@
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+
+const source = fs.readFileSync(path.resolve(__dirname, '../../src/views/business/audit/StudioPublishDesk.vue'), 'utf8')
+const script = source.match(/<script>([\s\S]*?)<\/script>/)[1]
+  .replace(/import \{ studioRead, studioWrite, studioId \} from '@\/api\/business\/studioTest'/, '')
+  .replace('export default {', 'globalThis.component = {')
+const copy = value => JSON.parse(JSON.stringify(value))
+const submissionId = '11111111-2222-4333-8444-555555555555'
+const requestId = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'
+const digest = 'a'.repeat(64)
+const document = JSON.stringify({
+  title: '测试原稿',
+  scenes: [{ body: '<script>不可执行</script>', choices: ['左', '右'], hints: ['看路标'], score: 0 }],
+  roles: [{ name: '角色甲', privateDraft: '角色私有稿内容' }]
+})
+const entry = { id: 30, submissionId, version: 0, submittedAt: '2026-01-01T09:00:00' }
+const initialDetail = { submissionId, version: 0, submittedAt: entry.submittedAt, digest, document }
+const grant = { grantId: 22, status: 'PENDING', registered: true, appliedAt: 0, expiresAt: null }
+const ticket = { reviewId: 19, submissionId, version: 0, status: 'PENDING', digest, appliedAt: 0 }
+const publicDetail = { reviewId: 19, submissionId, version: 0, grantId: 22, digest, document,
+  materialsAuthorized: true, privacyAuthorized: true }
+const events = [{ actorType: 'MEMBER', operation: 'APPLY', resultStatus: 'PENDING', reason: '', createdAt: 0 }]
+
+function setup(options = {}) {
+  const reads = []
+  const writes = []
+  const messages = []
+  let ids = 0
+  const responses = {
+    'submission-review/queue': { items: [copy(entry)], nextBeforeId: null },
+    'submission-review/detail': copy(initialDetail),
+    'publisher-review/queue': { items: [copy(grant)], hasMore: false },
+    'publisher-review/audit': copy(events),
+    'public-review/queue': { items: [copy(ticket)], hasMore: false },
+    'public-review/detail': copy(publicDetail),
+    'public-review/audit': copy(events)
+  }
+  const env = {
+    studioId() { ids++; return options.id ? options.id() : requestId },
+    async studioRead(route, query) {
+      reads.push([route, copy(query)])
+      if (options.read) return options.read(route, query, responses)
+      assert.ok(Object.hasOwn(responses, route))
+      return copy(responses[route])
+    },
+    async studioWrite(route, body) {
+      writes.push([route, body])
+      if (options.write) return options.write(route, body, writes.length)
+      const status = route.endsWith('/revoke') ? 'REVOKED' : body.status
+      if (route.startsWith('submission-')) return { submissionId: body.submissionId, digest: body.digest, feedback: body.feedback, status }
+      if (route.startsWith('publisher-')) return { grantId: body.grantId, reason: body.reason, status }
+      return { reviewId: body.reviewId, reason: body.reason, status }
+    }
+  }
+  vm.runInNewContext(script + '\nglobalThis.helpers = { modes, first, author, publish, pageOf, taskOf, validId, validNote, manuscript, makeIntent, receiptMatches }', env)
+  const c = env.component
+  const record = msg => messages.push(msg)
+  const ctx = Object.assign(c.data(), c.methods, {
+    $store: { getters: { permissions: ['business:audit:review'] } },
+    $message: { error: record, warning: record, success: record }
+  })
+  for (const [key, getter] of Object.entries(c.computed)) {
+    Object.defineProperty(ctx, key, { get: getter.bind(ctx) })
+  }
+  async function open(tab = 0) {
+    ctx.tab = tab
+    await ctx.load()
+    assert.equal(ctx.rows.length, 1)
+    await ctx.load(ctx.rows[0])
+  }
+  return { ctx, c, h: env.helpers, responses, reads, writes, messages, open, ids: () => ids }
+}
+
+function deferred() {
+  let resolve
+  const promise = new Promise(done => { resolve = done })
+  return { promise, resolve }
+}
+
+test('仅显式读取，写按钮受权限限制，原稿使用文本插值', () => {
+  const { reads, writes } = setup()
+  assert.equal(reads.length, 0)
+  assert.equal(writes.length, 0)
+  assert.doesNotMatch(source, /v-html|localStorage|sessionStorage|console\.|dangerouslyUseHTMLString/)
+  assert.match(source, /<pre>{{ task\.text }}<\/pre>/)
+  const buttons = source.match(/<el-button\b[^>]*@click="(?:prepare|submit)\([^"]*\)"[^>]*>/g)
+  assert.equal(buttons.length, 4)
+  for (const button of buttons) assert.match(button, /v-hasPermi="\['business:audit:review'\]"/)
+})
+
+test('无权限不读不写，权限撤销立即清空当前任务', async () => {
+  const { ctx, c, reads, writes, open } = setup()
+  ctx.$store.getters.permissions = []
+  await ctx.load()
+  ctx.prepare('APPROVED')
+  await ctx.submit()
+  assert.equal(reads.length, 0)
+  ctx.$store.getters.permissions = ['business:audit:review']
+  await open()
+  ctx.note = '已核对'
+  ctx.prepare('APPROVED')
+  const count = reads.length
+  ctx.$auth = { hasPermi: () => false }
+  await ctx.submit()
+  assert.equal(reads.length, count)
+  c.watch.allowed.call(ctx, false)
+  assert.equal(ctx.task, null)
+  assert.equal(ctx.intent, null)
+  assert.equal(ctx.note, '')
+  assert.equal(writes.length, 0)
+})
+
+test('首审使用服务端游标，保留零版本和逐场原稿内容', async () => {
+  const { ctx, responses, reads, h } = setup()
+  responses['submission-review/queue'].nextBeforeId = '29'
+  await ctx.load()
+  assert.deepEqual(reads[0], ['submission-review/queue', {}])
+  assert.equal(ctx.next, '29')
+  responses['submission-review/queue'] = { items: [{ ...entry, id: 28 }], nextBeforeId: null }
+  await ctx.load(null, [ctx.next])
+  assert.deepEqual(reads.at(-1), ['submission-review/queue', { beforeId: '29' }])
+  await ctx.load(ctx.rows[0])
+  assert.deepEqual(reads.at(-1), ['submission-review/detail', { submissionId }])
+  assert.match(ctx.caption(ctx.task.row), /第0版/)
+  for (const text of ['第1场', '正文', '选项', '提示', '角色私有稿内容', '<script>', 'score　0']) {
+    assert.ok(ctx.task.text.includes(text))
+  }
+  assert.throws(() => h.manuscript('{"scenes":[]}'))
+  assert.throws(() => h.manuscript('{'))
+  assert.throws(() => h.manuscript('  '))
+  assert.equal(h.manuscript('纯文本原稿'), '纯文本原稿')
+})
+
+test('资格和复审分页分别使用末项真实编号，拒绝不安全编号和倒退游标', () => {
+  const { h } = setup()
+  const large = '9223372036854775807'
+  for (const [tab, row, key] of [[1, grant, 'grantId'], [3, ticket, 'reviewId']]) {
+    const page = h.pageOf(h.modes[tab], { items: [{ ...row, [key]: large }, row], hasMore: true })
+    assert.equal(page.next, row[key])
+    assert.throws(() => h.pageOf(h.modes[tab], { items: [], hasMore: true }))
+    assert.throws(() => h.pageOf(h.modes[tab], { items: [row], hasMore: true }, row[key]))
+    assert.throws(() => h.pageOf(h.modes[tab], { items: [row] }))
+    assert.throws(() => h.pageOf(h.modes[tab], { items: [{ ...row, status: 'REJECTED' }], hasMore: false }))
+  }
+  for (const v of [0, -1, 1.5, '0', '01', '', null, Number.MAX_SAFE_INTEGER + 1, '9223372036854775808']) {
+    assert.equal(h.validId(v), false)
+  }
+  assert.equal(h.validId(large), true)
+})
+
+test('审核意见按码点计数，区分首审和公开审核的控制符及敏感内容限制', () => {
+  const { h } = setup()
+  assert.equal(h.validNote('😀'.repeat(1000), true), true)
+  assert.equal(h.validNote('😀'.repeat(1001), true), false)
+  assert.equal(h.validNote('😀'.repeat(200), false), true)
+  assert.equal(h.validNote('😀'.repeat(201), false), false)
+  assert.equal(h.validNote('第一行\n第二行', true), true)
+  assert.equal(h.validNote('第一行\n第二行', false), false)
+  assert.equal(h.validNote('含\t制表符', true), false)
+  for (const text of ['', '含\u0085控制符', '１３８００００００００', '123456789012345', '身份证号', '私 信', '微信号', 'https://example.invalid']) {
+    assert.equal(h.validNote(text, false), false)
+  }
+})
+
+test('首审通过与退回均需意见及二次确认，成功后重读队列', async () => {
+  for (const status of ['APPROVED', 'REJECTED']) {
+    const { ctx, open, writes, reads, ids } = setup()
+    await open()
+    ctx.note = '  '
+    ctx.prepare(status)
+    assert.equal(ctx.intent, null)
+    assert.equal(ids(), 0)
+    ctx.note = '  已核对原稿  '
+    ctx.prepare(status)
+    assert.equal(writes.length, 0)
+    assert.equal(ids(), 1)
+    await ctx.submit()
+    assert.deepEqual(copy(writes), [['submission-review/decide', { submissionId, digest, requestId, status, feedback: '已核对原稿' }]])
+    assert.deepEqual(reads.at(-1), ['submission-review/queue', {}])
+    assert.equal(ctx.task, null)
+    assert.equal(ctx.note, '')
+    assert.equal(ctx.intent, null)
+  }
+})
+
+test('个人资格以队列真值和审核记录为依据，只允许正确的决定或撤销参数', async () => {
+  for (const status of ['ACTIVE', 'REJECTED', 'REVOKED']) {
+    const { ctx, responses, reads, writes, open } = setup()
+    const revoke = status === 'REVOKED'
+    if (revoke) responses['publisher-review/queue'].items[0].status = 'ACTIVE'
+    await open(revoke ? 2 : 1)
+    assert.deepEqual(reads[0], ['publisher-review/queue', { status: revoke ? 'ACTIVE' : 'PENDING' }])
+    assert.deepEqual(reads.at(-1), ['publisher-review/audit', { grantId: 22 }])
+    assert.equal(ctx.timeOf(ctx.task.row), 0)
+    assert.match(ctx.task.events, /作者/)
+    ctx.note = '核对登记记录'
+    ctx.prepare(revoke ? 'ACTIVE' : 'REVOKED')
+    assert.equal(ctx.intent, null)
+    ctx.prepare(status)
+    await ctx.submit()
+    const body = { grantId: 22, reason: '核对登记记录', requestId }
+    if (!revoke) body.status = status
+    assert.deepEqual(copy(writes), [[revoke ? 'publisher-review/revoke' : 'publisher-review/decide', body]])
+  }
+})
+
+test('版本复审从详情取得资格编号、摘要和授权，撤销不传状态或作品编号', async () => {
+  for (const status of ['APPROVED', 'REJECTED', 'REVOKED']) {
+    const { ctx, responses, reads, writes, open } = setup()
+    const revoke = status === 'REVOKED'
+    if (revoke) responses['public-review/queue'].items[0].status = 'APPROVED'
+    await open(revoke ? 4 : 3)
+    assert.deepEqual(reads[0], ['public-review/queue', { status: revoke ? 'APPROVED' : 'PENDING' }])
+    assert.deepEqual(reads.slice(-2), [['public-review/detail', { reviewId: 19 }], ['public-review/audit', { reviewId: 19 }]])
+    assert.equal(ctx.task.grantId, 22)
+    assert.equal(ctx.task.materialsAuthorized, true)
+    assert.equal(ctx.task.privacyAuthorized, true)
+    ctx.note = '核对授权材料'
+    ctx.prepare(status)
+    await ctx.submit()
+    const body = { reviewId: 19, grantId: 22, digest, reason: '核对授权材料', requestId }
+    if (!revoke) body.status = status
+    assert.deepEqual(copy(writes), [[revoke ? 'public-review/revoke' : 'public-review/decide', body]])
+  }
+})
+
+test('登记或授权不足不能通过，缺失详情、记录或关键字段时不能审核', async () => {
+  for (const [tab, route, key] of [
+    [1, 'publisher-review/queue', 'registered'],
+    [3, 'public-review/detail', 'materialsAuthorized'],
+    [3, 'public-review/detail', 'privacyAuthorized']
+  ]) {
+    const { ctx, responses, open, writes } = setup()
+    const data = tab === 1 ? responses[route].items[0] : responses[route]
+    data[key] = false
+    await open(tab)
+    assert.equal(ctx.canPass, false)
+    ctx.note = '材料不足'
+    ctx.prepare(ctx.mode.api.pass)
+    assert.equal(ctx.intent, null)
+    assert.equal(writes.length, 0)
+    ctx.prepare('REJECTED')
+    assert.equal(ctx.intent.status, 'REJECTED')
+  }
+  for (const [tab, route, value] of [
+    [0, 'submission-review/detail', { ...initialDetail, digest: 'x' }],
+    [0, 'submission-review/detail', { ...initialDetail, version: 1 }],
+    [1, 'publisher-review/audit', []],
+    [3, 'public-review/detail', null],
+    [3, 'public-review/detail', { ...publicDetail, reviewId: 20 }],
+    [3, 'public-review/detail', { ...publicDetail, grantId: 0 }],
+    [3, 'public-review/detail', { ...publicDetail, digest: 'b'.repeat(64) }],
+    [3, 'public-review/detail', { ...publicDetail, privacyAuthorized: undefined }],
+    [3, 'public-review/detail', { ...publicDetail, document: '' }]
+  ]) {
+    const { ctx, responses, open, writes } = setup()
+    responses[route] = value
+    await open(tab)
+    assert.equal(ctx.task, null)
+    ctx.note = '不能提交'
+    ctx.prepare('REJECTED')
+    await ctx.submit()
+    assert.equal(writes.length, 0)
+  }
+})
+
+test('拒绝自行构造的列表行，确认前重新核对队列、详情和授权', async () => {
+  const fake = setup()
+  await fake.ctx.load()
+  await fake.ctx.load({ ...entry })
+  assert.equal(fake.reads.length, 1)
+  assert.equal(fake.ctx.task, null)
+  for (const change of [
+    r => { r['public-review/queue'].items = [] },
+    r => { r['public-review/queue'].items[0].version++ },
+    r => { r['public-review/detail'].grantId++ },
+    r => { r['public-review/detail'].materialsAuthorized = false },
+    r => { r['public-review/detail'].document = '原稿发生变化' },
+    r => { r['public-review/audit'].push({ operation: 'WITHDRAW' }) }
+  ]) {
+    const { ctx, responses, open, writes } = setup()
+    await open(3)
+    ctx.note = '核对完成'
+    ctx.prepare('APPROVED')
+    change(responses)
+    await ctx.submit()
+    assert.equal(writes.length, 0)
+    assert.equal(ctx.task, null)
+    assert.equal(ctx.intent, null)
+    assert.equal(ctx.note, '')
+  }
+})
+
+test('重复确认和失败重试锁定同一请求编号、参数及操作', async () => {
+  const gate = deferred()
+  const started = deferred()
+  const { ctx, open, writes, ids } = setup({
+    async write(route, body, count) {
+      if (count === 1) {
+        started.resolve()
+        await gate.promise
+        throw new Error('请求超时')
+      }
+      return { reviewId: body.reviewId, status: body.status, reason: body.reason }
+    }
+  })
+  await open(3)
+  ctx.note = '原意见'
+  ctx.prepare('APPROVED')
+  const locked = ctx.intent
+  assert.ok(Object.isFrozen(locked))
+  assert.ok(Object.isFrozen(locked.body))
+  const sending = ctx.submit()
+  await started.promise
+  await ctx.submit()
+  await ctx.load()
+  assert.equal(writes.length, 1)
+  gate.resolve()
+  await sending
+  assert.equal(ctx.attempted, true)
+  assert.equal(ctx.intent, locked)
+  ctx.note = '改写意见'
+  ctx.prepare('REJECTED')
+  await ctx.submit()
+  assert.equal(ids(), 1)
+  assert.equal(writes.length, 2)
+  assert.equal(writes[0][1], writes[1][1])
+  assert.equal(writes[1][1].reason, '原意见')
+  assert.equal(writes[1][1].status, 'APPROVED')
+  assert.equal(ctx.intent, null)
+})
+
+test('编号生成失败或不符合安全编号格式时不提交，不匹配的回执不视为成功', async () => {
+  for (const id of [() => { throw new Error('生成失败') }, () => '错误编号', () => requestId.replace('4ccc', '1ccc')]) {
+    const { ctx, open, writes } = setup({ id })
+    await open()
+    ctx.note = '已核对'
+    ctx.prepare('APPROVED')
+    await ctx.submit()
+    assert.equal(ctx.intent, null)
+    assert.equal(writes.length, 0)
+  }
+  const { ctx, open, messages } = setup({ write: () => ({ grantId: 99, status: 'ACTIVE', reason: '核对' }) })
+  await open(1)
+  ctx.note = '核对'
+  ctx.prepare('ACTIVE')
+  await ctx.submit()
+  assert.equal(ctx.attempted, true)
+  assert.ok(ctx.intent)
+  assert.ok(!messages.includes('审核结果已确认。'))
+})
+
+test('切换队列清空原稿和意见，迟到的详情不能覆盖新队列', async () => {
+  const gate = deferred()
+  const started = deferred()
+  const { ctx, reads } = setup({
+    async read(route, query, responses) {
+      if (route === 'public-review/detail') {
+        started.resolve()
+        await gate.promise
+      }
+      return copy(responses[route])
+    }
+  })
+  ctx.tab = 3
+  await ctx.load()
+  const opening = ctx.load(ctx.rows[0])
+  await started.promise
+  ctx.tab = 1
+  await ctx.load()
+  gate.resolve()
+  await opening
+  assert.equal(ctx.task, null)
+  assert.equal(ctx.rows[0].grantId, 22)
+  assert.equal(reads.some(([route]) => route === 'public-review/audit'), false)
+  await ctx.load(ctx.rows[0])
+  ctx.note = '旧任务意见'
+  ctx.prepare('ACTIVE')
+  ctx.tab = 0
+  await ctx.load()
+  assert.equal(ctx.task, null)
+  assert.equal(ctx.intent, null)
+  assert.equal(ctx.note, '')
+  assert.equal(ctx.rows[0].submissionId, submissionId)
+})
+
+test('确认期间销毁组件或失去权限，停止后续读取和写入', async () => {
+  for (const destroy of [true, false]) {
+    const gate = deferred()
+    const started = deferred()
+    let hold = false
+    const { ctx, c, open, reads, writes } = setup({
+      async read(route, query, responses) {
+        if (hold && route === 'public-review/queue') {
+          started.resolve()
+          await gate.promise
+        }
+        return copy(responses[route])
+      }
+    })
+    await open(3)
+    ctx.note = '已核对'
+    ctx.prepare('APPROVED')
+    hold = true
+    const sending = ctx.submit()
+    await started.promise
+    const count = reads.length
+    if (destroy) c.beforeDestroy.call(ctx)
+    else {
+      ctx.$store.getters.permissions = []
+      c.watch.allowed.call(ctx, false)
+    }
+    gate.resolve()
+    await sending
+    assert.equal(reads.length, count)
+    assert.equal(writes.length, 0)
+    assert.equal(ctx.task, null)
+    assert.equal(ctx.note, '')
+    assert.equal(ctx.intent, null)
+  }
+})
