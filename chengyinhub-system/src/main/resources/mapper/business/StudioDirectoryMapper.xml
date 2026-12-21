@@ -67,4 +67,27 @@
         <if test="before != null">and c.revision &lt; #{before}</if>
         order by c.revision desc limit 21
     </select>
+    <insert id="saveRehearsal">
+        INSERT INTO studio_public_rehearsal (work_id, revision, scenes, paths, visits, turns, cooperative, kit_boards)
+        SELECT c.work_id, c.revision, #{r.scenes}, #{r.paths}, #{r.visits}, #{r.turns}, #{r.cooperative}, #{r.kitBoards}
+        FROM studio_public_change c JOIN studio_public_work w
+            ON w.work_id = c.work_id AND w.owner_id = c.owner_id AND w.revision = c.revision
+        WHERE c.work_id = #{work} AND c.owner_id = #{owner} AND c.request_id = #{request}
+            AND c.revision = #{r.revision} AND c.rollout > 0
+    </insert>
+    <select id="rehearsals" resultType="com.chengyinhub.business.mapper.StudioDirectoryMapper$Rehearsal"
+            useCache="false" flushCache="true">
+        SELECT b.revision, b.scenes, b.paths, b.visits, b.turns, b.cooperative, b.kit_boards AS kitBoards
+        FROM studio_public_rehearsal b
+        JOIN studio_public_change c ON c.work_id = b.work_id AND c.revision = b.revision
+        JOIN studio_public_work w ON w.work_id = c.work_id AND w.owner_id = c.owner_id
+        WHERE b.work_id = #{work} AND c.owner_id = #{owner} AND c.rollout > 0
+        <choose>
+            <when test="revisions != null and !revisions.isEmpty()">
+                AND b.revision IN
+                <foreach collection="revisions" item="version" open="(" close=")" separator=",">#{version}</foreach>
+            </when>
+            <otherwise>AND 1 = 0</otherwise>
+        </choose>
+    </select>
 </mapper>

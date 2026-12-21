@@ -434,6 +434,15 @@ class StudioVaultRedisIT {
         when(works.current(eq(work.toString()), anyBoolean())).thenAnswer(i -> pointer.get());
         when(works.catalog(null, "CN")).thenAnswer(i -> List.of(pointer.get()));
         when(works.advance(eq(author), eq(work.toString()), anyInt())).thenReturn(1);
+        var checks = new java.util.HashMap<Integer, StudioDirectoryMapper.Rehearsal>();
+        when(works.saveRehearsal(eq(author), eq(work.toString()), anyString(), any())).thenAnswer(call -> {
+            StudioDirectoryMapper.Rehearsal check = call.getArgument(3);
+            return checks.putIfAbsent(check.revision(), check) == null ? 1 : 0;
+        });
+        when(works.rehearsals(eq(author), eq(work.toString()), anyList())).thenAnswer(call -> {
+            List<Integer> revisions = call.getArgument(2);
+            return revisions.stream().filter(checks::containsKey).map(checks::get).toList();
+        });
         when(works.append(eq(author), eq(work.toString()), anyString(), eq(grant), anyString(), any()))
                 .thenAnswer(call -> {
                     StudioDirectoryMapper.Change change = call.getArgument(5);
@@ -448,7 +457,9 @@ class StudioVaultRedisIT {
         for (var copy : copies) {
             String id = copy.id().toString(), digest = copy.digest();
             int version = copies.indexOf(copy) + 1;
-            when(works.owned(author, id, true)).thenAnswer(i -> new StudioDirectoryMapper.Work(
+            when(releases.info(author, id)).thenReturn(new StudioReleaseMapper.Entry(
+                    900L + version, id, "引航灯", version, digest, 1, true, 0, 0));
+            when(works.owned(eq(author), eq(id), anyBoolean())).thenAnswer(i -> new StudioDirectoryMapper.Work(
                     1, work.toString(), author, pointer.get() == null ? 0 : pointer.get().revision()));
             when(approvals.source(eq(author), eq(id), anyBoolean())).thenReturn(
                     new StudioPublicReviewMapper.Source(id, digest, version, copy.document()));
@@ -472,7 +483,22 @@ class StudioVaultRedisIT {
         try {
             assertEquals(503, assertThrows(ServiceException.class, () -> directory.launch(captain, launch)).getCode());
             ReflectionTestUtils.setField(channel, "compiler", signer);
-            assertTrue(tx.execute(s -> directory.change(author, first.change(0, 100))).visible());
+            var firstListing = first.change(0, 100);
+            // A different version's bytes cannot be rehearsed under the reviewed digest.
+            when(releases.listedForUpdate(first.id().toString())).thenReturn(
+                    new StudioReleaseMapper.Approved(next.document(), first.digest()),
+                    new StudioReleaseMapper.Approved(first.document(), first.digest()));
+            assertEquals(409, assertThrows(ServiceException.class,
+                    () -> tx.execute(s -> directory.change(author, firstListing))).getCode());
+            assertNull(pointer.get());
+            assertTrue(checks.isEmpty());
+            var published = tx.execute(s -> directory.change(author, firstListing));
+            assertTrue(published.visible());
+            assertEquals(new StudioDirectoryMapper.Rehearsal(1, 3, 1, 3, 3, 0, 1), published.rehearsal());
+            verify(works).saveRehearsal(author, work.toString(), firstListing.requestId().toString(), published.rehearsal());
+            assertEquals(published, directory.status(author, first.id()));
+            verifyNoInteractions(runs, teams, im);
+            for (String path : owned) assertFalse(raw.hasKey(path));
             var card = directory.browse(captain, null, "CN").items().getFirst();
             assertEquals(first.topic(), card.topicId());
             assertEquals(first.activity(), card.activityId());
@@ -500,7 +526,12 @@ class StudioVaultRedisIT {
             ReflectionTestUtils.setField(channel, "compiler", null);
             assertEquals(404, assertThrows(ServiceException.class, () -> channel.state(captain, teamId)).getCode());
             ReflectionTestUtils.setField(channel, "compiler", signer);
-            assertTrue(tx.execute(s -> directory.change(author, next.change(1, 100))).visible());
+            String liveRoom = raw.opsForValue().get(key);
+            assertNotNull(liveRoom);
+            var switched = tx.execute(s -> directory.change(author, next.change(1, 100)));
+            assertTrue(switched.visible());
+            assertEquals(new StudioDirectoryMapper.Rehearsal(2, 3, 1, 3, 3, 0, 1), switched.rehearsal());
+            assertTrue(liveRoom.equals(raw.opsForValue().get(key)), "rehearsal modified a live room");
             var replay = tx.execute(s -> directory.launch(captain, launch));
             assertEquals(opened.roomId(), replay.roomId());
             assertArrayEquals(opened.stationPack().theme(), replay.stationPack().theme());
@@ -549,7 +580,10 @@ class StudioVaultRedisIT {
             var newAttempt = new Launch(work, 2, teamId, UUID.randomUUID(), capabilities);
             assertEquals(403, assertThrows(ServiceException.class,
                     () -> tx.execute(s -> directory.launch(captain, newAttempt))).getCode());
-            assertFalse(tx.execute(s -> directory.change(author, next.change(2, 0))).visible());
+            var off = tx.execute(s -> directory.change(author, next.change(2, 0)));
+            assertFalse(off.visible());
+            assertNull(off.rehearsal());
+            assertFalse(checks.containsKey(3));
             assertEquals(newer.roomId(), tx.execute(s -> directory.launch(captain, replacement)).roomId());
             assertTrue(raw.expire(key, 60, TimeUnit.SECONDS));
             assertDeadlineAndExpire(key);
@@ -563,6 +597,12 @@ class StudioVaultRedisIT {
             var listing = tx.execute(s -> directory.change(author, branch.change(3, 100)));
             assertTrue(listing.visible());
             assertEquals(4, listing.revision());
+            assertEquals(new StudioDirectoryMapper.Rehearsal(4, 3, 2, 4, 4, 0, 1), listing.rehearsal());
+            assertEquals(listing, directory.status(author, branch.id()));
+            assertEquals(java.util.Set.of(1, 2, 4), checks.keySet());
+            verify(works, times(3)).saveRehearsal(anyLong(), anyString(), anyString(), any());
+            verify(runs, times(2)).opened(anyString(), anyString());
+            assertFalse(raw.hasKey(key));
             var request = new Launch(work, listing.revision(), teamId, branchRequest,
                     List.of("fork@1", "kit.typeIn@1", "shake@1"));
             var fork = tx.execute(s -> directory.launch(captain, request));

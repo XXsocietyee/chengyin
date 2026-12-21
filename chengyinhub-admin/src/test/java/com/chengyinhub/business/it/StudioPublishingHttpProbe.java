@@ -74,6 +74,7 @@ final class StudioPublishingHttpProbe {
         JsonNode before = get(status, owner);
         assertEquals(0, before.path("revision").asInt(-1));
         assertFalse(before.path("visible").asBoolean(true));
+        assertFalse(before.hasNonNull("rehearsal"));
         var change = Map.of("submissionId", submission, "digest", digest, "expectedRevision", 0,
                 "reviewId", reviewId, "region", "CN", "rollout", 100, "requestId", UUID.randomUUID(),
                 "reason", "测试样稿完成两轮审核，开放免费试局");
@@ -83,12 +84,16 @@ final class StudioPublishingHttpProbe {
         assertTrue(pointer.path("visible").asBoolean());
         assertEquals(1, pointer.path("revision").asInt());
         assertEquals(100, pointer.path("rollout").asInt());
+        checkRehearsal(pointer);
+        assertTrue(pointer.equals(post(API + "directory/change", owner, change)), "publication replay changed");
         assertEquals("CN", pointer.path("region").asText());
         assertEquals(reviewId, pointer.path("reviewId").asLong());
         assertTrue(submission.toString().equals(pointer.path("submissionId").asText()));
         assertTrue(digest.equals(pointer.path("digest").asText()));
         assertTrue(pointer.path("topicId").asLong() > 0 && pointer.path("activityId").asLong() > 0);
-        assertTrue(pointer.equals(get(API + "directory/history" + query(), owner).at("/items/0")));
+        var history = get(API + "directory/history" + query(), owner).path("items");
+        assertEquals(1, history.size());
+        assertTrue(pointer.equals(history.get(0)));
         for (String path : List.of("directory/status", "directory/history", "public-review/status",
                 "submissions/copy", "releases/info")) {
             missing(API + path + query(), other);
@@ -110,6 +115,20 @@ final class StudioPublishingHttpProbe {
         UUID.fromString(card.path("workId").asText());
         if (prior != null) compareWith(prior);
         return card;
+    }
+
+    // Both allowlisted files have two binary forks. Each of four routes visits 20 scenes,
+    // including two partners scenes and nine kit boards (five shared plus two per fork).
+    private static void checkRehearsal(JsonNode item) {
+        int revision = item.required("revision").asInt();
+        assertTrue(revision > 0);
+        if (item.required("rollout").asInt() == 0) {
+            assertFalse(item.hasNonNull("rehearsal"));
+            return;
+        }
+        var expected = JSON.createObjectNode().put("revision", revision).put("scenes", 24).put("paths", 4)
+                .put("visits", 4 * 20).put("turns", 4 * 22).put("cooperative", 4 * 2).put("kitBoards", 4 * 9);
+        assertTrue(expected.equals(item.path("rehearsal")), "unexpected rehearsal counts or extra fields");
     }
 
     private void compareWith(StudioPublishingHttpProbe prior) throws IOException {
@@ -328,10 +347,19 @@ final class StudioPublishingHttpProbe {
             assertEquals(revision + 1, next.path("revision").asInt());
             assertEquals(rollout, next.path("rollout").asInt(-1));
             assertEquals(rollout > 0, next.path("visible").booleanValue());
+            checkRehearsal(next);
             for (String key : List.of("workId", "submissionId", "version", "digest", "reviewId"))
                 assertTrue(pointer.path(key).equals(next.path(key)), key);
             pointer = next;
             if (rollout == 0) assertNull(cardFor(other));
+        }
+        var history = get(API + "directory/history" + query(), owner).path("items");
+        assertEquals(3, history.size());
+        assertTrue(pointer.equals(history.get(0)));
+        for (int i = 0; i < 3; i++) {
+            assertEquals(3 - i, history.get(i).path("revision").asInt());
+            assertEquals(i == 1 ? 0 : 100, history.get(i).path("rollout").asInt(-1));
+            checkRehearsal(history.get(i));
         }
     }
 
@@ -448,6 +476,9 @@ final class StudioPublishingHttpProbe {
         var history = get(API + "directory/history" + query(), owner).path("items");
         assertEquals(2, history.size());
         assertTrue(next.equals(history.get(0)) && hidden.equals(history.get(1)));
+        assertEquals(100, next.path("rollout").asInt());
+        checkRehearsal(next);
+        assertTrue(pointer.required("rehearsal").equals(hidden.path("rehearsal")));
         pointer = next;
         return checkVisible();
     }
@@ -474,6 +505,7 @@ final class StudioPublishingHttpProbe {
         assertFalse(after.path("visible").asBoolean(true));
         assertTrue(pointer.path("workId").equals(after.path("workId")));
         assertTrue(pointer.path("revision").equals(after.path("revision")));
+        assertTrue(pointer.required("rehearsal").equals(after.path("rehearsal")));
         assertTrue(after.equals(get(API + "directory/history" + query(), owner).at("/items/0")));
         for (String actor : List.of(owner, other)) assertTrue(cardFor(actor) == null, "revoked card still visible");
         // Revocation affects public distribution only, not the author's separate invitation listing.
@@ -487,6 +519,8 @@ final class StudioPublishingHttpProbe {
             JsonNode page = get(path + (cursor == Long.MAX_VALUE ? "" : "&beforeId=" + cursor), actor);
             assertTrue(page.path("items").isArray());
             for (JsonNode item : page.path("items")) {
+                assertEquals(8, item.size());
+                assertFalse(item.has("rehearsal"));
                 if (pointer.path("workId").equals(item.path("workId"))) return item;
             }
             if (!page.hasNonNull("nextBeforeId")) return null;

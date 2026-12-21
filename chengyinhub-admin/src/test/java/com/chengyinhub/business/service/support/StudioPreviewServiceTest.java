@@ -2,6 +2,8 @@ package com.chengyinhub.business.service.support;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.chengyinhub.business.mapper.StudioDirectoryMapper.Rehearsal;
+import com.chengyinhub.common.exception.ServiceException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -51,6 +53,25 @@ class StudioPreviewServiceTest {
         assertFalse(serialized.contains("一封信"));
     }
 
+    @Test void rehearsalUsesTheLiveCursorAndRejectsDriftBeforeListing() throws Exception {
+        var plain = story(scene("shake", "", "both"));
+        assertEquals(new Rehearsal(2, 1, 1, 1, 1, 0, 0),
+                StudioChannelService.rehearse(plain.toString(), inspect(plain), 2));
+        var report = inspect(plain);
+        var wrong = new StudioPreviewService.Report(true, List.of(),
+                List.of(new StudioPreviewService.Path("both", List.of(2))), List.of(), report.complexity());
+        assertEquals(409, assertThrows(ServiceException.class,
+                () -> StudioChannelService.rehearse(plain.toString(), wrong, 2)).getCode());
+        for (String name : List.of("lowtide", "wintergarden", "shadowstage")) {
+            try (var input = getClass().getResourceAsStream("/fixtures/studio24/" + name + ".json")) {
+                assertNotNull(input);
+                var bytes = input.readAllBytes();
+                assertEquals(new Rehearsal(8, 24, 4, 80, 88, 8, 36), StudioChannelService.rehearse(
+                        new String(bytes, StandardCharsets.UTF_8), service.inspect(bytes), 8), name);
+            }
+        }
+    }
+
     @Test void disallowsUnreachableScenesEmptyBranchesAndDuplicateForks() {
         var fork = scene("fork", "甲\n乙", "both");
         var left = scene("shake", "", "first");
@@ -95,6 +116,8 @@ class StudioPreviewServiceTest {
             if (segment == 3) {
                 var report = inspect(doc);
                 assertEquals(16, report.paths().size());
+                assertEquals(new Rehearsal(3, 16, 16, 160, 160, 0, 0),
+                        StudioChannelService.rehearse(doc.toString(), report, 3));
                 assertEquals("first/first/first/first", report.paths().getFirst().route());
                 assertEquals("second/second/second/second", report.paths().getLast().route());
                 assertEquals(List.of(1, 6), report.suggestions().stream().filter(i -> "ROUTE_LENGTH".equals(i.code()))
