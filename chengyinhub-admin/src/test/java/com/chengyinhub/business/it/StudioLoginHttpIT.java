@@ -573,14 +573,16 @@ class StudioLoginHttpIT {
 
     // The unsigned controls above must run before configuring the ephemeral TEST signer.
     @Test @Order(4) void independentReviewPublishesSignedStoryAndRevocationBlocksNewRooms() throws Exception {
-        String reviewer = StudioReviewerFixture.login(projectionContext, this::request);
+        var auditors = StudioReviewerFixture.login(projectionContext, this::request);
+        assertEquals(2, auditors.size());
+        String reviewer = auditors.getFirst(), appealReviewer = auditors.getLast();
         var channel = projectionContext.getBean(StudioChannelService.class);
         var pin = StudioStationCompilerTest.configureTestSigner(channel);
         String owner = login("13" + "0".repeat(8) + "5").path("token").asText();
         // Reporter and creator must each satisfy the operator independence check.
         String captain = login("13" + "0".repeat(8) + "6").path("token").asText();
         String partner = login("13" + "0".repeat(8) + "7").path("token").asText();
-        assertEquals(4, new java.util.HashSet<>(List.of(owner, captain, partner, reviewer)).size());
+        assertEquals(5, new java.util.HashSet<>(List.of(owner, captain, partner, reviewer, appealReviewer)).size());
         String identity = "/api/publisher/identity";
         assertRegistration(identity, owner, false);
         JsonNode accepted = post(identity, owner, Map.of("realName", "测试创作者", "idCard", syntheticDocument(27),
@@ -627,8 +629,11 @@ class StudioLoginHttpIT {
         first.checkRevoked("REVOKED");
         publishing.checkVisible();
         team.afterVersionBlock();
+        var reinstated = first.appeal(appealReviewer);
+        roomReport.checkStatus("REVOKED");
+        assertTrue(card.equals(publishing.checkVisible()));
         publishing.revoke(first);
-        team.afterRevocation();
+        team.afterRevocation(reinstated);
         roomReport.checkStatus("REVOKED");
         currentReport.checkStatus("DISMISSED");
         currentReport.history(roomReport);

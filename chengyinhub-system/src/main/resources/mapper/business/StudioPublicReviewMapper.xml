@@ -57,6 +57,32 @@
           AND submission_id = #{row.submissionId} AND grant_id = #{row.grantId}
           AND digest = #{row.digest} AND status = #{result}
     </insert>
+    <!-- A withdrawn pending request is not a new ruling. A voluntary author revocation
+         or a new grant ends this chain. Never infer an appeal from a free-text note. -->
+    <sql id="previousRuling">
+        FROM studio_public_review candidate JOIN studio_public_review p ON p.owner_id = candidate.owner_id
+        JOIN studio_public_review_audit a ON a.review_id = p.id AND a.actor_type = 'ADMIN'
+             AND a.result_status = p.status AND a.operation IN ('REVOKE','DECIDE')
+        WHERE p.submission_id = candidate.submission_id
+          AND p.grant_id = candidate.grant_id AND p.digest = candidate.digest AND p.id &lt; candidate.id
+          AND p.status IN ('REJECTED','REVOKED')
+          AND NOT EXISTS (SELECT 1 FROM studio_public_review middle_review
+              WHERE middle_review.owner_id = p.owner_id AND middle_review.submission_id = p.submission_id
+                AND middle_review.id > p.id AND middle_review.id &lt; candidate.id AND middle_review.status != 'WITHDRAWN')
+    </sql>
+    <sql id="appealed">
+        EXISTS (SELECT 1 FROM studio_public_review_audit start_event
+                WHERE start_event.review_id = candidate.id AND start_event.actor_type = 'MEMBER'
+                  AND start_event.actor_id = candidate.owner_id AND start_event.operation = 'APPEAL')
+    </sql>
+    <select id="predecessor" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Appeal"
+            useCache="false" flushCache="true">
+        SELECT p.id AS reviewId, a.actor_id AS reviewerId, p.reason
+        <include refid="previousRuling"/>
+          AND candidate.id = #{row.id} AND candidate.owner_id = #{row.owner} AND candidate.submission_id = #{row.submissionId}
+          AND candidate.grant_id = #{row.grantId} AND candidate.digest = #{row.digest}
+        <if test="applied">AND <include refid="appealed"/></if>
+    </select>
     <select id="queue" resultType="com.chengyinhub.business.mapper.StudioPublicReviewMapper$Ticket" useCache="false">
         SELECT r.id AS reviewId, r.submission_id AS submissionId, s.version, r.status, r.digest, r.applied_at AS appliedAt
         FROM studio_public_review r
@@ -69,6 +95,10 @@
           AND r.status = #{status} AND g.status = 'ACTIVE' AND g.expires_at > CURRENT_TIMESTAMP(3)
           AND NOT EXISTS (SELECT 1 FROM studio_public_review newer WHERE newer.owner_id = r.owner_id
                           AND newer.submission_id = r.submission_id AND newer.id > r.id)
+        <if test="status == 'PENDING'">
+          AND NOT EXISTS (SELECT 1 <include refid="previousRuling"/>
+              AND candidate.id = r.id AND a.actor_id = #{reviewer} AND <include refid="appealed"/>)
+        </if>
         <if test="before != null">AND r.id &lt; #{before}</if>
         ORDER BY r.id DESC LIMIT 21
     </select>

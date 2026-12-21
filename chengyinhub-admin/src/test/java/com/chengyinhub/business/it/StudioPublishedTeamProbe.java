@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 
@@ -33,6 +34,7 @@ final class StudioPublishedTeamProbe {
     private final Map<Integer, Long> nodes = new HashMap<>();
     private final UUID start = UUID.randomUUID();
     private long team;
+    private long startReplayAt;
     private JsonNode card, scenes, captainEnd, partnerEnd;
     private StudioPublishedTeamProbe origin;
     private JsonNode personalRead, peerRead;
@@ -100,6 +102,7 @@ final class StudioPublishedTeamProbe {
         assertFalse(edition.toString().equals(card.path("workId").asText()));
         verify(opened, true);
         assertTrue(opened.equals(post(LAUNCH, captain, launch(start), 200)));
+        startReplayAt = System.nanoTime();
         String fixture = origin == null ? "lowtide.json" : "shadowstage.json";
         new StudioStoryPlayProbe(http, team, captain, partner, this::verify).playPublished(fixture, document, opened);
         assertEquals(20, nodes.size());
@@ -141,8 +144,12 @@ final class StudioPublishedTeamProbe {
     }
 
     private Map<String, Object> launch(UUID request) {
-        return Map.of("teamId", team, "requestId", request, "workId", card.path("workId").asText(),
-                "revision", card.path("revision").asInt(), "capabilities", capabilities);
+        return launch(card, request);
+    }
+
+    private Map<String, Object> launch(JsonNode listing, UUID request) {
+        return Map.of("teamId", team, "requestId", request, "workId", listing.path("workId").asText(),
+                "revision", listing.path("revision").asInt(), "capabilities", capabilities);
     }
 
     private void verify(JsonNode raw, boolean leader) throws IOException {
@@ -300,10 +307,16 @@ final class StudioPublishedTeamProbe {
     }
 
     /** Invoke after the operator has revoked the public authorization, without delisting the invitation. */
-    void afterRevocation() throws Exception {
+    void afterRevocation(JsonNode reinstated) throws Exception {
         assertNotNull(captainEnd);
         assertNotNull(origin);
-        post(LAUNCH, captain, origin.launch(UUID.randomUUID()), 403);
+        assertTrue(origin.card.path("workId").equals(reinstated.path("workId")));
+        assertEquals(origin.card.path("revision").asInt() + 1, reinstated.path("revision").asInt());
+        // At most six launches per minute per captain. Keep both original start/replay checks.
+        long remaining = TimeUnit.SECONDS.toNanos(61) - (System.nanoTime() - startReplayAt);
+        if (remaining > 0) TimeUnit.NANOSECONDS.sleep(remaining);
+        post(LAUNCH, captain, origin.launch(UUID.randomUUID()), 404);
+        post(LAUNCH, captain, origin.launch(reinstated, UUID.randomUUID()), 403);
         post(LAUNCH, captain, launch(UUID.randomUUID()), 403);
         assertTrue(captainEnd.equals(post(LAUNCH, captain, launch(start), 200)));
         assertTrue(captainEnd.equals(end(captain, true)));

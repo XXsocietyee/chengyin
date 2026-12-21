@@ -228,6 +228,53 @@ test('版本复审从详情取得资格编号、摘要和授权，撤销不传�
   }
 })
 
+test('申诉关联原单和人工理由，确认只处理当前审核单且不展示举报人', async () => {
+  const { ctx, responses, open, writes } = setup()
+  const parent = '18'
+  const priorReason = '场地资料有待核实'
+  Object.assign(responses['public-review/detail'], { appealOf: parent, priorReason, reporterId: 'private-id' })
+  const event = responses['public-review/audit'][0]
+  Object.assign(event, { operation: 'APPEAL', reason: '申诉复核原单 #18', reporterId: 'private-id' })
+  await open(3)
+  assert.equal(ctx.task.appealOf, parent)
+  assert.equal(ctx.task.priorReason, priorReason)
+  assert.match(ctx.task.events, /申诉复核原单 #18/)
+  assert.doesNotMatch(JSON.stringify(ctx.task), /reporterId|private-id/)
+  assert.ok(source.includes('{{ task.priorReason }}'))
+  assert.match(source, /作者手动重新上架/)
+  ctx.note = '复核场地及授权记录'
+  ctx.prepare('APPROVED')
+  await ctx.submit()
+  assert.deepEqual(copy(writes), [['public-review/decide',
+    { reviewId: 19, grantId: 22, digest, reason: '复核场地及授权记录', requestId, status: 'APPROVED' }]])
+})
+
+test('普通复审兼容历史详情，拒绝申诉号倒置、审核记录错单和提交前原理由变更', async () => {
+  const { h, ctx, responses, open, writes } = setup()
+  const detail = { ...publicDetail, appealOf: 18, priorReason: '原稿风险' }
+  const audit = [{ ...events[0], operation: 'APPEAL', reason: '申诉复核原单 #18' }]
+  const task = (d, history) => h.taskOf(h.publish, ticket, d, history)
+  assert.deepEqual(copy(task(publicDetail, events)), copy(task({ ...publicDetail, appealOf: null, priorReason: null }, events)))
+  for (const appealOf of [0, '01', -1, 19, '20', 1.5, null]) {
+    assert.throws(() => task({ ...detail, appealOf }, [{ ...audit[0], reason: '申诉复核原单 #' + appealOf }]))
+  }
+  assert.throws(() => task({ ...detail, priorReason: null }, audit))
+  assert.throws(() => task(publicDetail, audit))
+  for (const history of [[], events, [...events, ...audit], [{ ...audit[0], reason: '申诉复核原单 #17' }]]) {
+    assert.throws(() => task(detail, history))
+  }
+  responses['public-review/detail'] = detail
+  responses['public-review/audit'] = audit
+  await open(3)
+  ctx.note = '重新复核原稿'
+  ctx.prepare('APPROVED')
+  assert.ok(ctx.intent)
+  detail.priorReason = '处理记录已变化'
+  await ctx.submit()
+  assert.equal(writes.length, 0)
+  assert.equal(ctx.task, null)
+})
+
 test('登记或授权不足不能通过，缺失详情、记录或关键字段时不能审核', async () => {
   for (const [tab, route, key] of [
     [1, 'publisher-review/queue', 'registered'],

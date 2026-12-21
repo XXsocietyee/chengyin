@@ -382,7 +382,21 @@ class StudioVaultRedisIT {
         var first = new PublicCopy(UUID.randomUUID(), document, 991, 437, List.of(307L, 280L, 605L), 93);
         var next = new PublicCopy(UUID.randomUUID(), document.replace("白鹭号", "白鸥号"),
                 731, 609, List.of(420L, 604L, 515L), 94);
+        String branchStory = """
+                {"format":"chein.studio/1","story":{"title":"引航灯","style":"paper","scenes":[
+                  {"id":"%s","game":"fork","items":"守住近灯\\n点亮远灯","route":"both","prompt":"选择一盏引航灯",
+                   "payoff":"灯位已确认","hint":"","clueA":"暗线甲","clueB":"暗线乙"},
+                  {"id":"%s","game":"kit","items":"typeIn","route":"first","prompt":"辨认旧船名",
+                   "payoff":"近灯留在岸边","hint":"","clueA":"","clueB":"青鹭号"},
+                  {"id":"%s","game":"shake","items":"","route":"second","prompt":"发出远灯信号",
+                   "payoff":"远灯照亮航道","hint":"","clueA":"","clueB":""}]}}
+                """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+        var branch = new PublicCopy(UUID.randomUUID(), branchStory, 861, 736, List.of(141L, 143L, 147L), 95);
+        var copies = List.of(first, next, branch);
+        UUID branchRequest = UUID.randomUUID();
         var owned = List.of(key, "studio:pending:v1:" + first.id(), "studio:pending:v1:" + next.id(),
+                "studio:pending:v1:" + branch.id(),
+                "studio:launch:v1:" + CanonicalDigest.sha256Hex(key + ":" + branchRequest),
                 "studio:launch:v1:" + CanonicalDigest.sha256Hex(key + ":" + firstRequest),
                 "studio:launch:v1:" + CanonicalDigest.sha256Hex(key + ":" + nextRequest));
         for (String path : owned) assertEquals(false, raw.hasKey(path), "Refusing a pre-existing key");
@@ -423,16 +437,17 @@ class StudioVaultRedisIT {
         when(works.append(eq(author), eq(work.toString()), anyString(), eq(grant), anyString(), any()))
                 .thenAnswer(call -> {
                     StudioDirectoryMapper.Change change = call.getArgument(5);
-                    PublicCopy copy = first.id().toString().equals(change.submissionId()) ? first : next;
+                    PublicCopy copy = copies.stream().filter(v -> v.id().toString().equals(change.submissionId()))
+                            .findFirst().orElseThrow();
                     pointer.set(new StudioDirectoryMapper.Row(1, work.toString(), author, change.revision(),
-                            call.getArgument(2), change.submissionId(), change.digest(), copy == first ? 1 : 2,
+                            call.getArgument(2), change.submissionId(), change.digest(), copies.indexOf(copy) + 1,
                             grant, change.reviewId(), change.rollout(), "CN", change.reason(),
                             copy.topic(), copy.activity(), true, "引航灯", copy.nodes().size()));
                     return 1;
                 });
-        for (var copy : List.of(first, next)) {
+        for (var copy : copies) {
             String id = copy.id().toString(), digest = copy.digest();
-            int version = copy == first ? 1 : 2;
+            int version = copies.indexOf(copy) + 1;
             when(works.owned(author, id, true)).thenAnswer(i -> new StudioDirectoryMapper.Work(
                     1, work.toString(), author, pointer.get() == null ? 0 : pointer.get().revision()));
             when(approvals.source(eq(author), eq(id), anyBoolean())).thenReturn(
@@ -517,17 +532,6 @@ class StudioVaultRedisIT {
             assertEquals(json.valueToTree(finish.recap()), ending.path("recap"));
             verify(runs).finish(room.toString());
 
-            // Public interop fixture only. This test generated the signer and all four synthetic views.
-            byte[] encoded = keys.getPublic().getEncoded();
-            assertEquals(44, encoded.length);
-            var vector = json.writeValueAsBytes(Map.of(
-                    "publicPin", java.util.Arrays.copyOfRange(encoded, 12, encoded.length),
-                    "proof", signer.signingProof, "views", List.of(opened, dial, tape, finish)));
-            String material = new String(vector, StandardCharsets.UTF_8);
-            for (String hidden : List.of(first.id().toString(), first.digest(), "白鹭号", "白鸥号"))
-                assertFalse(material.contains(hidden));
-            java.nio.file.Files.write(java.nio.file.Path.of("target", "studio-public-interop.json"), vector);
-
             expired.set(true);
             assertTrue(directory.browse(captain, null, "CN").items().isEmpty());
             assertEquals(403, assertThrows(ServiceException.class,
@@ -553,6 +557,63 @@ class StudioVaultRedisIT {
                     () -> tx.execute(s -> directory.launch(captain, replacement))).getCode());
             verify(runs, times(2)).opened(anyString(), anyString());
             assertFalse(raw.hasKey(key));
+
+            // A fresh signed release after the original room expired. The second option skips scene 2.
+            withdrawn.set(false);
+            var listing = tx.execute(s -> directory.change(author, branch.change(3, 100)));
+            assertTrue(listing.visible());
+            assertEquals(4, listing.revision());
+            var request = new Launch(work, listing.revision(), teamId, branchRequest,
+                    List.of("fork@1", "kit.typeIn@1", "shake@1"));
+            var fork = tx.execute(s -> directory.launch(captain, request));
+            assertEquals(pointer.get().editionId(), fork.releaseId());
+            assertEquals(branch.nodes().getFirst(), fork.publication().nodeId());
+            assertEquals("fork", fork.game());
+            assertEquals(List.of("守住近灯", "点亮远灯"), fork.options());
+            assertNull(fork.lastRoute());
+            UUID branchRoom = UUID.fromString(fork.roomId());
+            var signal = tx.execute(s -> channel.answer(captain,
+                    new Answer(teamId, branchRoom, 0, UUID.randomUUID(), fork.options().getLast())));
+            assertEquals(3, signal.scene());
+            assertEquals("shake", signal.game());
+            assertEquals(branch.nodes().getLast(), signal.publication().nodeId());
+            assertEquals("second", signal.lastRoute());
+            var end = tx.execute(s -> channel.answer(captain,
+                    new Answer(teamId, branchRoom, 1, UUID.randomUUID(), "continue")));
+            assertTrue(end.finished());
+            assertNull(end.publication().nodeId());
+            assertEquals("second", end.lastRoute());
+            assertEquals(new StudioChannelService.Recap(2, List.of(),
+                    List.of(new StudioChannelService.Decision(1, "second", "点亮远灯"))), end.recap());
+            assertEquals(end.recap(), tx.execute(s -> channel.state(captain, teamId)).recap());
+            verify(runs).finish(branchRoom.toString());
+
+            var views = List.of(opened, dial, tape, finish);
+            var branchViews = List.of(fork, signal, end);
+            var hidden = List.of(first.id().toString(), first.digest(), next.id().toString(), next.digest(),
+                    branch.id().toString(), branch.digest(), firstRequest.toString(), nextRequest.toString(),
+                    branchRequest.toString(), "白鹭号", "白鸥号", "青鹭号", "暗线甲", "暗线乙", "辨认旧船名", "近灯留在岸边");
+            // Check both the wire view and the layers hidden by base64 before exporting either vector.
+            for (var group : List.of(views, branchViews)) {
+                for (var view : group) {
+                    assertTrue(view.clue().isEmpty() && view.directorA().isEmpty() && view.directorB().isEmpty());
+                    var signedTheme = StudioStationCompilerTest.verifyStation(keys.getPublic(), view);
+                    var envelope = json.readTree(view.stationPack().envelope());
+                    var manifest = json.readTree(envelope.required("manifest").binaryValue());
+                    for (var layer : List.of(json.writeValueAsString(view), signedTheme.toString(),
+                            envelope.toString(), manifest.toString())) {
+                        for (String secret : hidden) assertFalse(layer.contains(secret));
+                    }
+                }
+            }
+            byte[] encoded = keys.getPublic().getEncoded();
+            assertEquals(44, encoded.length);
+            var vector = json.writeValueAsBytes(Map.of(
+                    "publicPin", java.util.Arrays.copyOfRange(encoded, 12, encoded.length),
+                    "proof", signer.signingProof, "views", views, "branchViews", branchViews));
+            String material = new String(vector, StandardCharsets.UTF_8);
+            for (String secret : hidden) assertFalse(material.contains(secret));
+            java.nio.file.Files.write(java.nio.file.Path.of("target", "studio-public-interop.json"), vector);
         } finally {
             raw.delete(owned);
         }

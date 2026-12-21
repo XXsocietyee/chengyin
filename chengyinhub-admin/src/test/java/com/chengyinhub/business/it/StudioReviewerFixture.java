@@ -24,13 +24,13 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Only for the empty, loopback-only studio-login job. The zero-data HTTP bootstrap omits the
- * canonical business menu and role seeds. Replay them unchanged, then create a non-admin fixture
+ * canonical business menu and role seeds. Replay them once, then create two non-admin reviewers
  * through the user service. No injected principal, grant, permission set or moderation decision.
  */
 final class StudioReviewerFixture {
     private static final ObjectMapper JSON = new ObjectMapper();
 
-    static String login(ApplicationContext application, StudioStoryPlayProbe.Http http) throws Exception {
+    static List<String> login(ApplicationContext application, StudioStoryPlayProbe.Http http) throws Exception {
         assertEquals("github-hosted", System.getenv("CHENGYIN_HTTP_E2E_PROFILE"));
         assertEquals("studio-login", System.getenv("HTTP_SCOPE"));
         assertEquals("StudioLoginHttpIT", System.getenv("CHENGYIN_HTTP_E2E_TESTS"));
@@ -49,14 +49,8 @@ final class StudioReviewerFixture {
                 "036bf7c8b1c7ce33f7df1a8d2118feebc64e42b0a3421222510932bf6a595daa");
         var matrix = reviewed("migration_20261013_admin_role_page_grants.sql",
                 "1f147a2136e999b6fd87a7e0a865d8fde5b0c332170d561b28e415b9fccaf56e");
-        String password = UUID.randomUUID().toString().substring(0, 15) + "A!2";
-        var user = new SysUser(71001L); // The first auto-increment value could otherwise be the built-in administrator.
-        user.setUserName("audit" + UUID.randomUUID().toString().substring(0, 8));
-        user.setNickName("隔离测试审核员");
-        user.setPhonenumber("13" + "0".repeat(8) + "8");
-        user.setPassword(SecurityUtils.encryptPassword(password));
-        user.setPwdUpdateDate(new java.util.Date());
-        user.setStatus("0");
+        var passwords = List.of(password(), password());
+        var users = List.of(auditor(71001L, 8, passwords.getFirst()), auditor(71002L, 9, passwords.getLast()));
         var tx = new TransactionTemplate(application.getBean(PlatformTransactionManager.class));
         tx.executeWithoutResult(status -> {
             for (String sql : menu) db.execute(sql);
@@ -71,11 +65,33 @@ final class StudioReviewerFixture {
             Long role = db.queryForObject("SELECT role_id FROM sys_role WHERE role_key='cy_auditor' "
                     + "AND status='0' AND del_flag='0'", Long.class);
             assertTrue(role != null && role > 1);
-            user.setRoleIds(new Long[]{role});
-            assertEquals(1, application.getBean(ISysUserService.class).insertUser(user));
-            assertTrue(user.getUserId() == 71001L && !user.isAdmin());
+            for (var user : users) {
+                long assigned = user.getUserId();
+                user.setRoleIds(new Long[]{role});
+                assertEquals(1, application.getBean(ISysUserService.class).insertUser(user));
+                assertTrue(user.getUserId() == assigned && !user.isAdmin());
+            }
         });
+        return List.of(authenticate(application, http, users.getFirst(), passwords.getFirst()),
+                authenticate(application, http, users.getLast(), passwords.getLast()));
+    }
 
+    private static String password() { return UUID.randomUUID().toString().substring(0, 15) + "A!2"; }
+
+    private static SysUser auditor(long id, int suffix, String password) {
+        // An explicit non-admin id avoids the very first auto-increment value on the empty schema.
+        var user = new SysUser(id);
+        user.setUserName("audit" + UUID.randomUUID().toString().substring(0, 8));
+        user.setNickName("隔离测试审核员");
+        user.setPhonenumber("13" + "0".repeat(8) + suffix);
+        user.setPassword(SecurityUtils.encryptPassword(password));
+        user.setPwdUpdateDate(new java.util.Date());
+        user.setStatus("0");
+        return user;
+    }
+
+    private static String authenticate(ApplicationContext application, StudioStoryPlayProbe.Http http,
+                                       SysUser user, String password) throws Exception {
         // As in the existing isolated restore test, the private test cache supplies only this
         // fixture's own single-use challenge. Both issuance and verification run through HTTP.
         var challenge = http.request(HttpMethod.GET, "/captchaImage", null, null, null, 200);
