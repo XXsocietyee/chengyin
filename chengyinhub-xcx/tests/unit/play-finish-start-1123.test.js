@@ -92,7 +92,7 @@ test('2 答对后的判定屏:点阵绿勾(原型 ditherCheck)+ 一句 + 「继�
   assert.match(mark, /fill='%2334C759'/); assert.match(mark, /fill='%23FF3B30'/)
   // 外观变量确实由宿主给到:玩家页的判定屏挂 pk-lookhost + lookClass
   assert.match(read('pages/play/index.wxml'), /<cy-play-verdict class="pk-lookhost \{\{lookClass\}\}" show="\{\{r5Verdict\.show\}\}"/)
-  assert.match(read('pages/play/look-tokens.wxss'), /\.pk-lookhost\[class\*="look--"\] \{[^}]*--pk-embed-accent:var\(--lk-a\)/)
+  assert.match(read('pages/play/look-tokens.wxss'), /\.pk-lookhost\.look--cyber \{[^}]*--pk-embed-accent:var\(--lk-a\)/)
 })
 
 function kitHost(extra) {

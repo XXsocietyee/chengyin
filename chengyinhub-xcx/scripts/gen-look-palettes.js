@@ -115,6 +115,10 @@ const lkVars = (p) => `--lk-bg:${p.bg}; --lk-ink:${p.ink}; --lk-mute:${p.mute}; 
 
 function blockTokens() {
   const L = [];
+  // 玩法宿主取外观色:Skyline 不支持属性选择器(原 [class*="look--"]),按 STYLES 逐个列出类名,WebView 命中同一批节点、同优先级
+  const host = (pre) => STYLES.map((x) => pre + '.look--' + x.toLowerCase()).join(', ');
+  L.push(host('.play') + ', ' + host('.pk-lookhost') + ' ' + "{ --pk-embed-bg:var(--lk-bg); --pk-embed-ink:var(--lk-ink); --pk-embed-sub:var(--lk-mute); --pk-embed-soft:rgba(var(--lk-ink-rgb), .1); --pk-embed-accent:var(--lk-a); --pk-embed-ok:var(--cy-color-status-success); --pk-embed-scrim:rgba(var(--lk-bg-rgb), .86); --pk-embed-cd-bg:rgba(255, 92, 92, .12); --pk-embed-cd-border:rgba(255, 92, 92, .28); --pk-embed-cd-fg:#FFD2D2; --pk-embed-cd-bar:rgba(255, 255, 255, .14); --pk-embed-cd-fill:#FF7676; } /* ds-ok */");
+  L.push(host('.pk-lookhost') + ' ' + "{ --alb-bg:var(--lk-bg); --alb-ink:var(--lk-ink); --alb-sub:var(--lk-mute); --alb-line:rgba(var(--lk-ink-rgb), .35); --alb-hi:rgba(var(--lk-ink-rgb), .1); --alb-hi2:rgba(var(--lk-ink-rgb), .04); --alb-hi0:rgba(var(--lk-ink-rgb), 0); --alb-c0:var(--lk-pop); --alb-c1:var(--lk-card); --alb-c2:var(--lk-card); --alb-c3:var(--lk-bg); --alb-c4:var(--lk-bg); } /* ds-ok R3-2 相册查看器:主题内筒壁取外观底/卡面色(深色外观不再是白屏);无外观时仍是业主点名的白色相册空间 */");
   // 浅底配色:玩法整屏台面里写死白字的几处与错答冷却条改读高对比深色(#7B1212,户外 >= 7:1)
   const lights = all().filter((p) => p.light);
   const sel = [];

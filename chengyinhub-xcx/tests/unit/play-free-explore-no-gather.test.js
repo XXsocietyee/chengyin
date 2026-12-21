@@ -57,11 +57,11 @@ test('P-28:游玩工具在页面层,自由探索卡包页有入口打开同一�
 })
 
 test('P-28 第二轮(业主 2026-11-02):自由探索不带队时菜单不出「队伍位置」,其余领队行不动', () => {
-  const row = wxml.match(/<view class="drow" wx:if="\{\{([^}]*)\}\}" bindtap="leadBroadcastFromTools"[^>]*aria-label="队伍位置"/)
+  const row = wxml.match(/<view class="drow(?: dt-c\d)?" wx:if="\{\{([^}]*)\}\}" bindtap="leadBroadcastFromTools"[^>]*aria-label="队伍位置"/)
   assert.ok(row, '找不到「队伍位置」行')
   assert.match(row[1], /lead\.exists/)
   assert.match(row[1], /!lead\.freeEntry/)
   // 「切换章节」:自由探索照旧出;2026-11-11 f-play V3-08 城市定向多章也出(走完后回看换章)
   // proto/pop-r7:原型工具卡「切换章节」恒在(单章时兜底打开卡包)
-  assert.match(wxml, /<view class="drow" bindtap="openStackOrChaptersFromTools"/)
+  assert.match(wxml, /<view class="drow(?: dt-c\d)?" bindtap="openStackOrChaptersFromTools"/)
 })

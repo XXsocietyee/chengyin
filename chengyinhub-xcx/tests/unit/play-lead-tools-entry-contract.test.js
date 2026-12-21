@@ -29,7 +29,7 @@ function leadToolRows(wxml) {
   // xfer-20261207 POP:业主「与 HTML 一模一样」—— 角菜单换成原型 openTools 底部卡 <tools-sheet>,行原样插在卡里,锚点跟着换
   const toolsStart = wxml.indexOf('<tools-sheet wx:if="{{sessionToolsOpen}}"')
   assert.notEqual(toolsStart, -1, '游玩工具抽屉必须存在')
-  return [...wxml.slice(toolsStart).matchAll(/<view class="drow"[^>]*>/g)]
+  return [...wxml.slice(toolsStart).matchAll(/<view class="drow(?: dt-c\d)?"[^>]*>/g)]
     .map((match) => parseAttributes(match[0]))
     .filter((attrs) => LEAD_TOOL_HANDLERS.includes(attrs.bindtap))
 }
@@ -285,7 +285,7 @@ test('整团结算的等待、成功、失败与取消都产生可观察反馈',
 // C-04(2026-11-02 walk-fix):导演运行时接管的路线局,旧带队入口放行恒被拒;播放页不再给出这一项。
 test('导演接管的场次不在播放页显示「解锁下一章节」', () => {
   const wxml = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../../pages/play/index.wxml'), 'utf8')
-  const row = /<view class="drow"[^>]*bindtap="leadUnlockFromTools"[^>]*>/.exec(wxml)
+  const row = /<view class="drow(?: dt-c\d)?"[^>]*bindtap="leadUnlockFromTools"[^>]*>/.exec(wxml)
   require('node:assert/strict').ok(row, '播放页缺放行入口')
   require('node:assert/strict').match(row[0], /!lead\.directorRun/)
 })

@@ -25,5 +25,5 @@ test('队长的行排在游玩工具菜单最前面:第一个 drow 就是队长�
   leaderHandlers.forEach((h, i) => assert.match(rows[i], new RegExp('bindtap="' + h + '"'), `第 ${i + 1} 行应是 ${h}`));
   // 守卫不变:不是队长就不渲染,队员菜单不多出任何一行
   rows.slice(0, leaderHandlers.length).forEach((attrs) => assert.match(attrs, /lead\.isLeader/));
-  assert.match(menu, /<view class="drow" wx:if="\{\{lead\.exists && lead\.isLeader && !lead\.directorRun\}\}" bindtap="leadUnlockFromTools"/);
+  assert.match(menu, /<view class="drow(?: dt-c\d)?" wx:if="\{\{lead\.exists && lead\.isLeader && !lead\.directorRun\}\}" bindtap="leadUnlockFromTools"/);
 });

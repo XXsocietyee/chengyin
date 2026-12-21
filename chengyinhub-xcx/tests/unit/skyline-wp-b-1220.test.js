@@ -199,3 +199,18 @@ test('pages/play/components 接手(2026-12-21):em 字距换同值、两处 grid 
   assert.match(ov, /class="ccp" style="max-height:[^"]*"><scroll-view scroll-y="\{\{sky\}\}" type="list"/);
   assert.match(read('pages/play/play-overlays.wxss'), /\.play--sky \.sc-foot\{display:flex;justify-content:center\}/);
 });
+
+test('look-tokens / proto-rows 接手(2026-12-21):属性选择器换类名(外观逐个列、工具行 dt-cN),按钮字距同值 calc', () => {
+  const css = read('pages/play/look-tokens.wxss');
+  assert.doesNotMatch(css, /\[class\*=/);
+  const { STYLES } = require(path.join(ROOT, 'pages/play/utils/theme-look.js'));
+  const embed = /^(\.play\.look--[^{]+)\{ --pk-embed-bg/m.exec(css)[1];
+  const alb = /^(\.pk-lookhost\.look--[^{]+)\{ --alb-bg/m.exec(css)[1];
+  for (const s of STYLES) { const k = 'look--' + s.value.toLowerCase(); assert.ok(embed.includes('.play.' + k) && embed.includes('.pk-lookhost.' + k) && alb.includes('.pk-lookhost.' + k), k); }
+  assert.doesNotMatch(css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--lk-ls:\.\d+em/g, ''), /letter-spacing:\s*[\d.]+em/);
+  const rows = read('pages/play/proto-rows.wxss');
+  assert.doesNotMatch(rows, /\[data-t=/);
+  const wxml = read('pages/play/index.wxml');
+  for (const m of wxml.matchAll(/<view class="drow([^"]*)"[^>]*data-t="(c\d)"/g)) assert.ok(m[1].includes('dt-' + m[2]), m[2]);
+  assert.equal((wxml.match(/data-t="c\d"/g) || []).length, (wxml.match(/ dt-c\d/g) || []).length);
+});

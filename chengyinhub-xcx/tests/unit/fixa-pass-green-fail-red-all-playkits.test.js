@@ -96,7 +96,8 @@ test('route looks feed --pk-embed-ok from status-success and no playkit reads th
     for (const d of defs) assert.match(d, /^--pk-embed-ok\s*:\s*var\(--cy-color-status-success\);$/, f);
   }
   // look 目录里每种外观(paper / survival=2077 / stardust / hand …)都只改 --lk-*,不重设 --pk-embed-ok
-  const look = fs.readFileSync(path.join(ROOT, 'pages/play/look-tokens.wxss'), 'utf8');
+  // 宿主规则(Skyline 不支持属性选择器,按四种外观逐个列出的 .play.look-- / .pk-lookhost.look--)本身就是 --pk-embed-ok 的唯一来源,不算外观重设
+  const look = fs.readFileSync(path.join(ROOT, 'pages/play/look-tokens.wxss'), 'utf8').replace(/^\.(?:play|pk-lookhost)\.look--[^{]*\{[^}]*\}/gm, '');
   for (const m of look.matchAll(/\.look--([\w-]+)[^{]*\{([^}]*)\}/g)) {
     assert.doesNotMatch(m[2], /--pk-embed-ok|--ok\s*:/, 'look ' + m[1] + ' overrides ok');
   }
