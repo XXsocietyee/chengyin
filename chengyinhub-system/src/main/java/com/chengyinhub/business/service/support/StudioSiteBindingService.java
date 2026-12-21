@@ -75,6 +75,53 @@ public class StudioSiteBindingService {
     public record Landmark(int number, String sceneId, String landmark) {}
     public record Landmarks(String submissionId, String digest, List<Landmark> sites) {}
 
+    public record Search(UUID submissionId, UUID projectId, int version, UUID sceneId,
+                         String city, String query, Long afterId) {}
+    public record Place(long placeId, String name, String address) {}
+    public record PlacePage(String submissionId, String digest, String sceneId, String city,
+                            List<Place> items, Long nextAfterId) {}
+
+    private static final int SEARCH_PAGE_SIZE = 20;
+    private static final java.util.Set<String> SEARCH_CITIES = java.util.Set.of(
+            "SH", "BJ", "HZ", "CD", "XA", "CQ", "SZ", "GZ", "WH", "HK", "XM");
+    private static final Pattern SEARCH_INVALID_CHAR =
+            Pattern.compile("[\\p{Cc}\\p{Cf}\\p{Cs}\\p{Zl}\\p{Zp}]");
+    private static boolean searchQuery(String query) {
+        if (!text(query, 48) || query.codePointCount(0, query.length()) < 2
+                || StudioPreviewService.unsafe(query) || SEARCH_INVALID_CHAR.matcher(query).find()) return false;
+        int first = query.codePointAt(0), last = query.codePointBefore(query.length());
+        return !(Character.isWhitespace(first) || Character.isSpaceChar(first)
+                || Character.isWhitespace(last) || Character.isSpaceChar(last));
+    }
+
+    public PlacePage search(Long owner, Search input) {
+        if (input == null || input.city() == null || !SEARCH_CITIES.contains(input.city())
+                || !searchQuery(input.query())
+                || (input.afterId() != null && input.afterId() <= 0)) throw invalid();
+
+        Source source = source(owner, input.submissionId(), input.projectId(),
+                input.version(), input.sceneId());
+        if (indoor(landmark(source))) throw new ServiceException("此场景仅支持查档", 422);
+
+        var rows = mapper.search(input.city(), input.query(), input.afterId(), SEARCH_PAGE_SIZE + 1);
+        var items = new ArrayList<Place>(SEARCH_PAGE_SIZE);
+        int count = Math.min(rows.size(), SEARCH_PAGE_SIZE);
+        for (int i = 0; i < count; i++) {
+            CatalogPlaceVO p = rows.get(i);
+            if (p == null || !input.city().equals(p.getCityCode())
+                    || p.getPoiId() == null || p.getPoiId() <= 0 || !available(p, p.getPoiId()) || !text(p.getAddress(), 256)
+                    || StudioPreviewService.unsafe(p.getName()) || StudioPreviewService.unsafe(p.getAddress())
+                    || SEARCH_INVALID_CHAR.matcher(p.getName()).find()
+                    || SEARCH_INVALID_CHAR.matcher(p.getAddress()).find()) continue;
+            items.add(new Place(p.getPoiId(), p.getName().strip(), p.getAddress().strip()));
+        }
+        // 游标取第 20 条原始记录，即使本页所有记录均被过滤也能继续翻页。
+        Long next = rows.size() > SEARCH_PAGE_SIZE
+                ? rows.get(SEARCH_PAGE_SIZE - 1).getPoiId() : null;
+        return new PlacePage(source.submissionId(), source.digest(), source.sceneId(),
+                input.city(), List.copyOf(items), next);
+    }
+
     public Landmarks landmarks(Long owner, UUID submissionId) {
         actor(owner);
         if (submissionId == null) throw invalid();

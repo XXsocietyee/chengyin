@@ -41,6 +41,12 @@ public class ApiStudioSiteBindingController extends BaseController {
         return call(response, member -> sites.status(member, submissionId, projectId, version, sceneId));
     }
 
+    @PostMapping(path = "/search", consumes = "application/json")
+    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
+    public AjaxResult search(@RequestBody StudioSiteBindingService.Search body, HttpServletResponse response) {
+        return call(response, member -> sites.search(member, body));
+    }
+
     @PostMapping(path = "/bind", consumes = "application/json")
     @RateLimiter(time = 60, count = 8, limitType = LimitType.MEMBER)
     public AjaxResult bind(@RequestBody Bind body, HttpServletResponse response) {

@@ -5,6 +5,23 @@
         from studio_site_binding b join studio_submission s
           on s.submission_id = b.submission_id and s.digest = b.digest and s.status = 'APPROVED'
     </sql>
+    <select id="search" useCache="false"
+            resultType="com.chengyinhub.business.domain.vo.CatalogPlaceVO">
+        select p.id as poiId, p.name as name, p.address as address,
+               p.city_code as cityCode, p.lat as lat, p.lng as lng,
+               p.radius_m as radiusM, p.tags as tags
+        from roam_poi p
+        where p.type = 1 and p.status = 1
+          and p.merchant_id is null
+          and p.template_id is null
+          and p.application_type is null
+          and p.tags like '%"roam:seed:v1:%'
+          and p.city_code = #{city}
+          and p.id &gt; coalesce(#{afterId,jdbcType=BIGINT}, 0)
+          and locate(#{query}, p.name) &gt; 0
+        order by p.id asc
+        limit #{limit}
+    </select>
     <select id="landmarks" useCache="false" resultType="com.chengyinhub.business.mapper.StudioSiteBindingMapper$Source">
         select submission_id as submissionId, project_id as projectId, version, digest, document, null as sceneId
         from studio_submission where submission_id = #{submission} and owner_id = #{owner} and status = 'APPROVED'

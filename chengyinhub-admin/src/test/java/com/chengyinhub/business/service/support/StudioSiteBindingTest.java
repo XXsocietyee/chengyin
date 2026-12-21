@@ -126,6 +126,206 @@ class StudioSiteBindingTest {
         return projection == null ? null : projection.landmark();
     }
 
+    private void searchCatalog(String... statements) throws Exception {
+        try (var db = session.getConnection().createStatement()) {
+            db.execute("""
+                    create table roam_poi (
+                        id bigint primary key, name varchar(256), address varchar(4096) default '广场',
+                        city_code varchar(8) default 'SH',
+                        tags varchar(512) default '["roam:landmark","roam:seed:v1:sh-test"]',
+                        lat decimal(10,6) default 31.230400, lng decimal(10,6) default 121.473700,
+                        radius_m int default 80, type int default 1, status int default 1,
+                        merchant_id bigint, template_id bigint, application_type int
+                    )
+                    """);
+            for (String sql : statements) db.executeUpdate(sql);
+        }
+    }
+
+    private StudioSiteBindingService.Search searchRequest(String city, String query, Long afterId) {
+        return new StudioSiteBindingService.Search(submission, project, 1, scene, city, query, afterId);
+    }
+
+    @Test void searchSqlRestrictsPublicDirectoryAndMatchesLiteralNameOnly() throws Exception {
+        searchCatalog("""
+                insert into roam_poi (id,name,city_code,type,status,merchant_id,template_id,application_type) values
+                (12,'老钟楼','SH',1,1,null,null,null),
+                (2,'老钟楼','BJ',1,1,null,null,null),
+                (3,'老钟楼','SH',2,1,null,null,null),
+                (4,'老钟楼','SH',1,0,null,null,null),
+                (5,'老钟楼','SH',1,1,9,null,null),
+                (6,'老钟楼','SH',1,1,null,9,null),
+                (7,'老钟楼','SH',1,1,null,null,1),
+                (8,'老钟楼','SH',null,1,null,null,null),
+                (9,'老钟楼','SH',1,null,null,null,null),
+                (10,'钟楼东门','SH',1,1,null,null,null)
+                """,
+                "insert into roam_poi (id,name,address) values (11,'城门','钟楼广场')",
+                """
+                insert into roam_poi (id,name) values
+                (20,'城%_楼'),(21,'城甲_楼'),(22,'城%乙楼'),(23,'城甲乙楼')
+                """);
+
+        var rows = mapper.search("SH", "钟楼", null, 21);
+        assertEquals(List.of(10L, 12L), rows.stream().map(CatalogPlaceVO::getPoiId).toList());
+        assertEquals(List.of(2L), mapper.search("BJ", "钟楼", null, 21).stream()
+                .map(CatalogPlaceVO::getPoiId).toList());
+        assertEquals(List.of(20L), mapper.search("SH", "%_", null, 21).stream()
+                .map(CatalogPlaceVO::getPoiId).toList());
+        assertEquals(List.of(10L), mapper.search("SH", "钟楼", null, 1).stream()
+                .map(CatalogPlaceVO::getPoiId).toList());
+        assertEquals(List.of(12L), mapper.search("SH", "钟楼", 10L, 21).stream()
+                .map(CatalogPlaceVO::getPoiId).toList());
+        assertTrue(mapper.search("SH", "钟楼", 12L, 21).isEmpty());
+    }
+
+    @Test void searchReturnsOnlyAvailablePublicPlacesWithoutBindingOrVisit() throws Exception {
+        seed("钟楼", "APPROVED");
+        searchCatalog("""
+                insert into roam_poi (id,name) values
+                (1,'老钟楼'),(2,'钟楼东门'),(3,'钟楼西门'),(4,'钟楼南门'),
+                (5,'钟楼北门'),(6,'钟楼旧址'),(7,'钟楼广场'),(8,'钟楼石桥'),
+                (9,'钟楼公园'),(10,'钟楼码头'),(11,'钟楼花园')
+                """,
+                "update roam_poi set radius_m=150 where id=2",
+                "update roam_poi set lat=39.900000 where id=3",
+                "update roam_poi set lng=null where id=4",
+                "update roam_poi set tags='[]' where id=5",
+                "update roam_poi set tags='invalid' where id=6",
+                "update roam_poi set address='   ' where id=7",
+                "update roam_poi set address=repeat('长',4096) where id=8",
+                "update roam_poi set merchant_id=99 where id=9",
+                "update roam_poi set city_code='BJ',lat=39.9,lng=116.4 where id=10",
+                "update roam_poi set address='公园南侧' where id=11");
+
+        StudioSiteBindingService.PlacePage page = service.search(7L, searchRequest("SH", "钟楼", null));
+        assertEquals(submission.toString(), page.submissionId());
+        assertEquals(digest, page.digest());
+        assertEquals(scene, UUID.fromString(page.sceneId()));
+        assertEquals("SH", page.city());
+        assertEquals(List.of(
+                new StudioSiteBindingService.Place(1L, "老钟楼", "广场"),
+                new StudioSiteBindingService.Place(11L, "钟楼花园", "公园南侧")), page.items());
+        assertNull(page.nextAfterId());
+        assertEquals(List.of("submissionId", "digest", "sceneId", "city", "items", "nextAfterId"),
+                java.util.Arrays.stream(StudioSiteBindingService.PlacePage.class.getRecordComponents())
+                        .map(java.lang.reflect.RecordComponent::getName).toList());
+        assertEquals(List.of("placeId", "name", "address"),
+                java.util.Arrays.stream(StudioSiteBindingService.Place.class.getRecordComponents())
+                        .map(java.lang.reflect.RecordComponent::getName).toList());
+        assertFalse(page.toString().contains("两处"));
+        assertNull(visit(service));
+        try (var db = session.getConnection().createStatement();
+             var rows = db.executeQuery("select count(*) from studio_site_binding")) {
+            assertTrue(rows.next());
+            assertEquals(0, rows.getInt(1));
+        }
+        verifyNoInteractions(catalog);
+    }
+
+    @Test void searchPaginatesRawRowsEvenWhenFilteringLeavesAnEmptyPage() throws Exception {
+        seed("钟楼", "APPROVED");
+        searchCatalog("""
+                insert into roam_poi (id,name,radius_m)
+                select x*10, '老钟楼', case when x in (1,19,41,60) then 80 else 150 end
+                from system_range(1,60)
+                """);
+
+        var raw = mapper.search("SH", "钟楼", null, 21);
+        assertEquals(21, raw.size());
+        assertEquals(200L, raw.get(19).getPoiId());
+        assertEquals(210L, raw.get(20).getPoiId());
+
+        var first = service.search(7L, searchRequest("SH", "钟楼", null));
+        assertEquals(List.of(10L, 190L), first.items().stream()
+                .map(StudioSiteBindingService.Place::placeId).toList());
+        assertEquals(200L, first.nextAfterId());
+
+        var second = service.search(7L, searchRequest("SH", "钟楼", first.nextAfterId()));
+        assertTrue(second.items().isEmpty());
+        assertEquals(400L, second.nextAfterId());
+
+        var last = service.search(7L, searchRequest("SH", "钟楼", second.nextAfterId()));
+        assertEquals(List.of(410L, 600L), last.items().stream()
+                .map(StudioSiteBindingService.Place::placeId).toList());
+        assertNull(last.nextAfterId());
+
+        var empty = service.search(7L, searchRequest("SH", "钟楼", 600L));
+        assertTrue(empty.items().isEmpty());
+        assertNull(empty.nextAfterId());
+    }
+
+    @Test void searchValidatesCityUnicodeScalarsKeywordsAndCursor() throws Exception {
+        seed("钟楼", "APPROVED");
+        searchCatalog("insert into roam_poi (id,name) values (1,'城%_楼'),(2,'城甲乙楼')");
+
+        for (String city : List.of("SH", "BJ", "HZ", "CD", "XA", "CQ", "SZ", "GZ", "WH", "HK", "XM")) {
+            var page = service.search(7L, searchRequest(city, "钟楼", null));
+            assertEquals(city, page.city());
+            assertTrue(page.items().isEmpty());
+            assertNull(page.nextAfterId());
+        }
+        assertEquals(List.of(new StudioSiteBindingService.Place(1L, "城%_楼", "广场")),
+                service.search(7L, searchRequest("SH", "%_", null)).items());
+
+        String supplementary = "\uD840\uDC00";
+        assertTrue(service.search(7L, searchRequest("SH", supplementary + "楼", null)).items().isEmpty());
+        assertTrue(service.search(7L, searchRequest("SH", supplementary.repeat(48), null)).items().isEmpty());
+
+        for (String city : new String[]{null, "", "sh", " SH", "SH ", "NY", "上海"}) {
+            error(400, () -> service.search(7L, searchRequest(city, "钟楼", null)));
+        }
+        for (String query : new String[]{null, "", "钟", supplementary, "钟".repeat(49),
+                supplementary.repeat(49), "钟\uD800楼", "钟\uDC00楼",
+                " 钟楼", "钟楼 ", "\u3000钟楼", "钟楼\u3000", "钟\n楼", "钟\t楼", "钟\u007F楼",
+                "https://example.invalid", "https://example.invalid/钟楼", "13" + "0".repeat(9), "a@example.invalid"}) {
+            error(400, () -> service.search(7L, searchRequest("SH", query, null)));
+        }
+        for (long cursor : new long[]{0L, -1L, Long.MIN_VALUE}) {
+            error(400, () -> service.search(7L, searchRequest("SH", "钟楼", cursor)));
+        }
+    }
+
+    @Test void searchRequiresOwnerAndExactApprovedSubmissionProjectVersionAndSiteScene() throws Exception {
+        seed("钟楼", "APPROVED");
+        searchCatalog("insert into roam_poi (id,name) values (1,'老钟楼')");
+        var request = searchRequest("SH", "钟楼", null);
+
+        assertEquals(1, service.search(7L, request).items().size());
+        error(401, () -> service.search(null, request));
+        error(404, () -> service.search(8L, request));
+        error(404, () -> service.search(7L, new StudioSiteBindingService.Search(
+                UUID.randomUUID(), project, 1, scene, "SH", "钟楼", null)));
+        error(404, () -> service.search(7L, new StudioSiteBindingService.Search(
+                submission, UUID.randomUUID(), 1, scene, "SH", "钟楼", null)));
+        error(404, () -> service.search(7L, new StudioSiteBindingService.Search(
+                submission, project, 2, scene, "SH", "钟楼", null)));
+        error(404, () -> service.search(7L, new StudioSiteBindingService.Search(
+                submission, project, 1, UUID.randomUUID(), "SH", "钟楼", null)));
+        error(404, () -> service.search(7L, new StudioSiteBindingService.Search(
+                submission, project, 1, UUID.fromString("7dcfabe1-3d15-4023-92ea-667a5ce2d192"),
+                "SH", "钟楼", null)));
+
+        try (var db = session.getConnection().createStatement()) {
+            db.executeUpdate("update studio_submission set status='PENDING'");
+            error(404, () -> service.search(7L, request));
+            db.executeUpdate("update studio_submission set status='WITHDRAWN'");
+            error(404, () -> service.search(7L, request));
+        }
+        verifyNoInteractions(catalog);
+    }
+
+    @Test void searchRejectsFictionalSceneEvenWithMatchingPublicPlaces() throws Exception {
+        seed("杭州 仅 查 档 · 虚构码头", "APPROVED");
+        searchCatalog("""
+                insert into roam_poi (id,name,city_code,lat,lng)
+                values (1,'杭州码头','HZ',30.25,120.16)
+                """);
+        assertEquals(1, mapper.search("HZ", "码头", null, 21).size());
+        error(422, () -> service.search(7L, searchRequest("HZ", "码头", null)));
+        verifyNoInteractions(catalog);
+    }
+
     @Test void landmarksReadOnlyTheOwnersApprovedCopyAndKeepOriginalSceneNumbers() throws Exception {
         seed("钟楼", "APPROVED");
         var result = service.landmarks(7L, submission);
