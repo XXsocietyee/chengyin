@@ -931,4 +931,30 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         update roam_poi_reward_log set photo_url=#{photoUrl},submitted_answer=#{answer}
         where poi_id=#{poiId} and member_id=#{memberId} and photo_url is null
     </update>
+
+    <delete id="eraseTilesByMember">
+        delete from roam_fog_tile where member_id = #{memberId}
+    </delete>
+
+    <delete id="erasePoiFoundByMember">
+        delete from roam_poi_found where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseShopVisitsByMember">
+        delete from roam_shop_visit where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseSessionsByMember">
+        delete from roam_session where member_id = #{memberId}
+    </delete>
+
+    <delete id="eraseRewardsWithoutCouponByMember">
+        delete from roam_poi_reward_log where member_id = #{memberId} and coalesce(coupon_id, 0) = 0
+    </delete>
+
+    <update id="scrubCouponRewardsByMember">
+        update roam_poi_reward_log
+        set trigger_lat = null, trigger_lng = null, photo_url = null, submitted_answer = null
+        where member_id = #{memberId}
+    </update>
 </mapper>

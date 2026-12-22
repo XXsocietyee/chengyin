@@ -66,4 +66,31 @@
    ai_model=#{aiModel},source_created_at=#{sourceCreatedAt},update_time=now()
   where id=#{id} and member_id=#{memberId} and owner_type='APP'
  </update>
+ <select id="selectUploadedKeys" resultType="string" useCache="false" flushCache="true">
+  select object_key from app_media_asset where member_id=#{memberId} and owner_type='APP' and storage_type='OSS'
+ </select>
+ <select id="selectObjectKeysByIds" resultType="string" useCache="false" flushCache="true">
+  select object_key from app_media_asset where id in
+  <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+ </select>
+ <update id="sealForErasure">
+  update app_media_asset set review_state='UNAVAILABLE',update_time=now()
+  where id=#{id} and member_id=#{memberId} and owner_type='APP' and review_state in ('APPROVED','UNAVAILABLE')
+ </update>
+ <insert id="insertSealed">
+  insert into app_media_asset(member_id,object_key,media_type,review_state,version,create_time,update_time)
+  values(#{memberId},#{objectKey},#{mediaType},'UNAVAILABLE',0,now(),now())
+ </insert>
+ <update id="unseal">
+  update app_media_asset set review_state=#{state},update_time=now()
+  where id=#{id} and member_id=#{memberId} and owner_type='APP' and review_state='UNAVAILABLE'
+ </update>
+ <delete id="deleteSealed">
+  delete from app_media_asset where id=#{id} and member_id=#{memberId} and owner_type='APP' and review_state='UNAVAILABLE'
+ </delete>
+ <update id="anonymizeErased">
+  update app_media_asset set member_id=0,object_key=concat('deleted://',id),review_state='UNAVAILABLE',
+   license_note=null,attribution=null,ai_model=null,source_created_at=null,update_time=now()
+  where id=#{id} and member_id=#{memberId} and owner_type='APP' and review_state='UNAVAILABLE'
+ </update>
 </mapper>

@@ -99,4 +99,7 @@
           and (t.product_type is null or t.product_type != 2)
     </select>
 
+    <update id="clearLastCheckinByMember">
+        update player_growth set last_checkin_date = null where member_id = #{memberId}
+    </update>
 </mapper>

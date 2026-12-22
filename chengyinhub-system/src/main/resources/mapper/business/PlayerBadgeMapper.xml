@@ -62,4 +62,7 @@
         </trim>
     </insert>
 
+    <delete id="erasePlaceBadgesByMember">
+        delete from player_badge where member_id = #{memberId} and coalesce(source_type, 0) &lt;&gt; 2
+    </delete>
 </mapper>
