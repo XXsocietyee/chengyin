@@ -72,4 +72,10 @@ function pickEndingMedal(opts) {
   return first ? { name: first.name, img: first.img, glyph: first.glyph } : null;
 }
 
-module.exports = { buildFinishMedals, pickEndingMedal, themeMedals };
+/* 分享海报的标题与「获得徽章」(r17-L05 ⑤):标题是路线名,不是最后一章章名;徽章数 = 完成屏徽章堆同一份(实际拿到的),不是路线配置了几枚。 */
+function posterFacts(d) {
+  const data = d || {};
+  return { title: data.topicName || (data.chapter && data.chapter.name) || '城市探索', medals: (data.finishMedalList || []).length };
+}
+
+module.exports = { buildFinishMedals, pickEndingMedal, themeMedals, posterFacts };
