@@ -64,7 +64,8 @@ public class ApiConfigController extends BaseController {
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
-            "supportTickets" // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
+            "supportTickets", // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
+            "appDiagnostics"      // 服务端 AppDiagnosticsFeatureGate 读(POST /api/app/diagnostics);App 据此决定是否上传 MetricKit
     };
 
     @Operation(summary = "M10 灰度功能开关:返回各特性 on/off")

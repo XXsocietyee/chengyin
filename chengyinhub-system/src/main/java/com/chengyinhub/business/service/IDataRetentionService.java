@@ -59,4 +59,11 @@ public interface IDataRetentionService {
      * @return 实际删除总行数
      */
     int cleanMetricsSnapshots(Date cutoff, int batchSize, int maxBatches);
+
+    /**
+     * be-platform L09:删 cutoff 之前的客户端 MetricKit 诊断(app_diagnostic_report,默认保留 90 天)。
+     *
+     * @return 实际删除总行数
+     */
+    int cleanAppDiagnostics(Date cutoff, int batchSize, int maxBatches);
 }

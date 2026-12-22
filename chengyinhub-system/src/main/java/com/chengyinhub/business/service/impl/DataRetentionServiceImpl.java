@@ -51,6 +51,8 @@ public class DataRetentionServiceImpl implements IDataRetentionService {
     private RoamOrphanLocationRetentionService roamOrphanLocationRetentionService;
     @Autowired
     private com.chengyinhub.business.mapper.MetricsSnapshotMapper metricsSnapshotMapper;
+    @Autowired
+    private com.chengyinhub.business.mapper.AppDiagnosticReportMapper appDiagnosticReportMapper;
 
     @Override
     public int cleanRoamLocations(Date cutoff, int batchSize, int maxBatches) {
@@ -110,6 +112,12 @@ public class DataRetentionServiceImpl implements IDataRetentionService {
     public int cleanMetricsSnapshots(Date cutoff, int batchSize, int maxBatches) {
         return loopDelete("metrics_snapshot", cutoff, batchSize, maxBatches,
                 (c, l) -> metricsSnapshotMapper.deleteSnapshotsBefore(c, l));
+    }
+
+    @Override
+    public int cleanAppDiagnostics(Date cutoff, int batchSize, int maxBatches) {
+        return loopDelete("app_diagnostic_report", cutoff, batchSize, maxBatches,
+                (c, l) -> appDiagnosticReportMapper.deleteReportsBefore(c, l));
     }
 
     /** 逐批删除直至某批删除数 &lt; batchSize(删干净)或达到 maxBatches 护栏。 */
