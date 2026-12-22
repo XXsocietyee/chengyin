@@ -79,7 +79,7 @@ class ClubCrmCheckinDetailMyBatisTest {
         try (Statement st = connection.createStatement()) {
             st.execute("CREATE TABLE cms_registration ("
                     + "id BIGINT PRIMARY KEY, member_id BIGINT, owner_id BIGINT, owner_type INT,"
-                    + "real_name VARCHAR(768), registration_status TINYINT NOT NULL DEFAULT 1, point_used INT DEFAULT 0,"
+                    + "real_name VARCHAR(768), phone VARCHAR(256), purchase_kind TINYINT, registration_status TINYINT NOT NULL DEFAULT 1, point_used INT DEFAULT 0,"
                     + "parent_order_no VARCHAR(64), ticket_name VARCHAR(128), order_num INT,"
                     + "payable_amount DECIMAL(10,2), payment_time DATETIME, payment_status INT,"
                     + "verification_status INT, verification_time DATETIME, verifier_id BIGINT)");

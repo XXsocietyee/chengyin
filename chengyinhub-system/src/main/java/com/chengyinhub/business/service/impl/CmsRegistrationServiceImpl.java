@@ -1027,7 +1027,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         // H2 兼容边界:旧客户端不带 requestId 时，维持会员级复用，避免连点产生两张待支付单。
         // 新客户端一旦带 requestId，只能重放同一 requestId + 指纹；不能借用旧客户端或另一请求的
         // 待支付单，否则会把“不同请求”伪装为成功重放。查询在主题行锁之后，查已有→建新单仍串行。
-        CmsRegistration reusable = findLiveSelfPlayPass(topicId, memberId);
+        // 不留联系方式的同一请求并发到达时,先到的一笔可能已经完成(0 元单随即置已付):后到的要拿回同一张。
+        CmsRegistration reusable = findLiveSelfPlayPass(topicId, memberId,
+                contactless ? requestId : null, requestFingerprint);
         if (reusable != null) {
             if (requestId != null && (requestFingerprint == null || !requestId.equals(reusable.getRequestId())
                     || !requestFingerprint.equals(reusable.getRequestFingerprint()))) {
@@ -1187,13 +1189,18 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
      *
      * @return 可以直接复用的待支付通行证；已持有有效权益时抛业务异常；都没有时返回 null 让调用方建新单。
      */
-    private CmsRegistration findLiveSelfPlayPass(Long topicId, Long memberId) {
+    private CmsRegistration findLiveSelfPlayPass(Long topicId, Long memberId,
+                                                 String sameRequestId, String sameFingerprint) {
         List<CmsRegistration> live = cmsRegistrationMapper.selectLiveSelfPlayPasses(topicId, memberId);
         if (live == null || live.isEmpty()) {
             return null;
         }
         for (CmsRegistration pass : live) {
             if (pass != null && Integer.valueOf(2).equals(pass.getRegistrationStatus())) {
+                if (sameRequestId != null && sameFingerprint != null && sameRequestId.equals(pass.getRequestId())
+                        && sameFingerprint.equals(pass.getRequestFingerprint())) {
+                    return pass;
+                }
                 // 已经买过且还在 90 天有效期内:再卖一张就是重复权益 + 重复扣款。
                 throw new RuntimeException("你已持有该主题的自玩通行证,可直接开玩");
             }
@@ -2356,6 +2363,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (Integer.valueOf(2).equals(request.getOwnerType())) {
             originalActivity = cmsActivityMapper.selectCmsActivityById(request.getOwnerId());
             RegistrationTopicFence.lockActivityTopic(originalActivity, cmsTopicMapper);
+        }
+        if (request.startsWithoutContact()) {
+            // 先锁主题再做任何普通读:可重复读的快照在第一次普通读时定格,放在锁之前的话,
+            // 等到锁以后数到的仍是旧名额,并发开局会超过自玩配额。锁序与支付回调一致:主题 → 会员。
+            cmsTopicMapper.selectCmsTopicByIdForUpdate(request.getOwnerId());
         }
         rejectWhileChargeablePendingOrder(memberId, request.getOwnerType(), request.getOwnerId(), normalizedRequestId);
         ClubWaitlistClaim waitlistClaim;
