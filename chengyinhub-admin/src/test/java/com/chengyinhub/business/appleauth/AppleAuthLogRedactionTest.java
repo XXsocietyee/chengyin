@@ -57,7 +57,7 @@ class AppleAuthLogRedactionTest {
     void capture() {
         appender.start();
         for (Class<?> type : List.of(AppleTokenService.class, AppleLoginNonceService.class, AppleSignInClient.class,
-                com.chengyinhub.common.utils.apple.AppleIdTokenVerifier.class)) {
+                AppleDeregistrationProofService.class, com.chengyinhub.common.utils.apple.AppleIdTokenVerifier.class)) {
             Logger logger = (Logger) LoggerFactory.getLogger(type);
             logger.setLevel(Level.TRACE);
             logger.addAppender(appender);
@@ -77,6 +77,7 @@ class AppleAuthLogRedactionTest {
     void appleFlowsNeverLogTokensCodesNoncesOrAppleIds() throws Exception {
         tokenCaptureAndRevokePaths();
         noncePaths();
+        deregisterProofPaths();
 
         for (ILoggingEvent event : appender.list) {
             lines.add(event.getFormattedMessage());
@@ -141,6 +142,28 @@ class AppleAuthLogRedactionTest {
         assertFalse(service.captureFromCode(42L, SUB, CODE, AppleTokenService.SOURCE_LOGIN));
         when(mapper.selectDueRevocations(any(Date.class), anyInt(), anyInt())).thenThrow(new IllegalStateException(SUB));
         service.revokeDue(new Date());
+    }
+
+    private void deregisterProofPaths() throws Exception {
+        RedisCache redis = mock(RedisCache.class);
+        ISysConfigService config = mock(ISysConfigService.class);
+        when(config.selectConfigByKey("apple.clientId")).thenReturn("com.example.app");
+        when(redis.deleteObject(anyString())).thenReturn(true, false);
+        AppleLoginNonceService nonce = new AppleLoginNonceService();
+        ReflectionTestUtils.setField(nonce, "redisCache", redis);
+        ReflectionTestUtils.setField(nonce, "configService", config);
+        AppleDeregistrationProofService proofs = new AppleDeregistrationProofService(config, nonce);
+        String hashed = AppleLoginNonceService.sha256Hex(RAW_NONCE);
+        try (com.chengyinhub.common.utils.apple.FakeAppleIdentity apple = new com.chengyinhub.common.utils.apple.FakeAppleIdentity()) {
+            long now = System.currentTimeMillis();
+            proofs.verify(42L, SUB, apple.token("com.example.app", SUB, now, hashed), RAW_NONCE);
+            proofs.verify(42L, SUB, apple.token("com.example.app", SUB, now, hashed), RAW_NONCE);
+            proofs.verify(42L, SUB, apple.token("com.example.app", OTHER_SUB, now, hashed), RAW_NONCE);
+            proofs.verify(42L, SUB, apple.tokenSignedByOtherKey("com.example.app", SUB, now, hashed), RAW_NONCE);
+            proofs.verify(42L, SUB, ID_TOKEN, RAW_NONCE);
+            proofs.verify(42L, SUB, apple.token("com.example.app", SUB, now - 600_000, hashed), null);
+        }
+        assertTrue(appender.list.stream().anyMatch(e -> e.getFormattedMessage().startsWith("apple deregister proof ")));
     }
 
     private void noncePaths() {

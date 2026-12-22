@@ -114,6 +114,14 @@ public class AppleLoginNonceService {
         return new Decision(mode, outcome);
     }
 
+    /**
+     * 必须本人在场的场景(注销申请的 Apple 本人确认):不看 {@code apple.login.nonce.mode},nonce 永远必填、一次性。
+     * 不写 "apple login nonce check" 日志行,免得混进登录的 MISSING 占比统计;由调用方记录结论。
+     */
+    public Outcome verifyRequired(String rawNonce, Object claimNonce) {
+        return evaluate(rawNonce, claimNonce == null ? null : claimNonce.toString());
+    }
+
     private Outcome evaluate(String rawNonce, String claimNonce) {
         if (rawNonce == null || rawNonce.trim().isEmpty() || claimNonce == null || claimNonce.isEmpty()) {
             return Outcome.MISSING;

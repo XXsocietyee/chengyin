@@ -135,6 +135,8 @@ MYBATIS_ITS=(
   AccountDeregistrationRaceMySqlIT
   # Apple 令牌撤销 × 账号关联:普通注销撤销;合并后存活账号仍持有同一 Apple id 不撤销;存活账号再注销只撤销一次。
   AppleTokenRevocationMySqlIT
+  # 只用 Apple 登录的账号在 App 内注销:precheck 回 APPLE/WECHAT_APP;证明被拒时库里零变化;通过后 7 天冷静期与丢包重放;nonce 一次性。
+  DeregistrationAppleProofMySqlIT
   # R12-E2E 旅程全链路:建局→到店→问问题→判错→检定→推进→阶段结算→结局全走真库真 mapper;
   #   并发 settle 幂等另有一条负控(测试内临时摘掉动作/回执两把唯一键,断言并发重放消失后再还原)。
   JourneyFullFlowMySqlIT
