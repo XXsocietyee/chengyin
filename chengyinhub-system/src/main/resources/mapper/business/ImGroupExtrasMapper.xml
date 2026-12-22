@@ -56,7 +56,9 @@
     </select>
 
     <select id="countPins" resultType="int">
-        select count(*) from im_message_pin where conversation_id = #{conversationId}
+        select count(*) from im_message_pin p
+        inner join im_message m on m.id = p.message_id and m.conversation_id = p.conversation_id
+        where p.conversation_id = #{conversationId} and m.status = 0
     </select>
 
     <insert id="insertPin" parameterType="com.chengyinhub.business.domain.ImMessagePin"
@@ -70,9 +72,17 @@
     </delete>
 
     <select id="selectPins" resultMap="ImMessagePinResult">
-        select id, conversation_id, message_id, pinned_by, create_time from im_message_pin
-        where conversation_id = #{conversationId}
-        order by create_time desc, id desc
+        select p.id, p.conversation_id, p.message_id, p.pinned_by, p.create_time from im_message_pin p
+        inner join im_message m on m.id = p.message_id and m.conversation_id = p.conversation_id
+        where p.conversation_id = #{conversationId} and m.status = 0
+        order by p.create_time desc, p.id desc
+        limit #{limit}
+    </select>
+
+    <select id="selectRevisionsAfter" resultType="java.util.LinkedHashMap" useCache="false">
+        select id, message_id from im_message_revision
+        where conversation_id = #{conversationId} and id &gt; #{afterId}
+        order by id asc
         limit #{limit}
     </select>
 

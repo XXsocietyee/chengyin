@@ -58,6 +58,7 @@ class ImSendPolicyServiceImplTest {
     private ImBlockMapper blocks;
     private IMinorProtectionService minors;
     private ImGroupAdminPolicy admins;
+    private ImMessageRequestFeatureGate gate;
     private ImSendPolicyServiceImpl policy;
 
     @BeforeEach
@@ -80,6 +81,134 @@ class ImSendPolicyServiceImplTest {
         ReflectionTestUtils.setField(policy, "blockMapper", blocks);
         ReflectionTestUtils.setField(policy, "minorProtectionService", minors);
         ReflectionTestUtils.setField(policy, "groupAdminPolicy", admins);
+        // 本类其余用例验证「开关打开」时的规则；开关关闭的行为在下面「开关」一节单独验证。
+        gate = mock(ImMessageRequestFeatureGate.class);
+        when(gate.isEnabled()).thenReturn(true);
+        ReflectionTestUtils.setField(policy, "messageRequestGate", gate);
+    }
+
+    // ===== 开关（feature.flag.imMessageRequests，默认关）=====
+
+    @Test
+    void switchOffStrangersSendAnythingLikeMasterAndNoRequestIsWritten() {
+        when(gate.isEnabled()).thenReturn(false);
+        assertEquals(ImSendClearance.FREE, sendText("你好"));
+        assertEquals(ImSendClearance.FREE, policy.checkSend(single(), SENDER, RECEIVER, ImMessage.MSG_IMAGE, "https://cdn/x.jpg"));
+        assertEquals(ImSendClearance.FREE, sendText("看这个 https://example.com"));
+        policy.afterSend(ImSendClearance.FREE, sent());
+        verify(requests, never()).insertRequest(any());
+        verify(requests, never()).selectByConversationForUpdate(anyLong());
+        verify(requests, never()).countRecentByRequester(anyLong(), anyInt());
+    }
+
+    @Test
+    void switchOffMinorsReceiveLikeOnMaster() {
+        when(gate.isEnabled()).thenReturn(false);
+        when(minors.ageBand(RECEIVER)).thenReturn(AgeBand.AGE_8_15);
+        assertEquals(ImSendClearance.FREE, sendText("hi"));
+        policy.checkStartSingle(SENDER, RECEIVER);
+        assertFalse(policy.appearsBlocked(SENDER, RECEIVER));
+        assertEquals("FREE", policy.permission(SENDER, RECEIVER).get("mode"));
+        verify(minors, never()).ageBand(anyLong());
+    }
+
+    @Test
+    void switchOffAnExistingPendingRequestStopsNobody() {
+        when(requests.selectByConversationForUpdate(CONV)).thenReturn(request(ImDmRequest.STATUS_PENDING));
+        when(requests.selectByConversation(CONV)).thenReturn(request(ImDmRequest.STATUS_PENDING));
+        when(conversations.selectByTypeAndBizKey(ImConversation.TYPE_SINGLE, "1_2")).thenReturn(single());
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_REQUEST_NOT_ACCEPTED, 409, () -> sendText("在吗"));
+
+        when(gate.isEnabled()).thenReturn(false);
+        assertEquals(ImSendClearance.FREE, sendText("在吗"), "请求方照常发");
+        assertEquals(ImSendClearance.FREE,
+                policy.checkSend(single(), RECEIVER, SENDER, ImMessage.MSG_TEXT, "你好"), "收件人不用先接受");
+        assertEquals("FREE", policy.permission(SENDER, RECEIVER).get("mode"));
+        assertEquals("FREE", policy.permission(RECEIVER, SENDER).get("mode"));
+        assertNull(policy.describeConversation(SENDER, CONV));
+        assertNull(policy.describeConversation(RECEIVER, CONV));
+        assertTrue(policy.describeConversations(RECEIVER, Collections.singletonList(CONV)).isEmpty());
+        assertTrue(policy.listRequests(RECEIVER, "incoming").isEmpty());
+        assertTrue(policy.listRequests(SENDER, "outgoing").isEmpty());
+        verify(requests, never()).transition(anyLong(), anyList(), anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void switchOffPermissionIsFreeOrBlockedOnly() {
+        when(gate.isEnabled()).thenReturn(false);
+        Map<String, Object> free = policy.permission(SENDER, RECEIVER);
+        assertEquals("FREE", free.get("mode"));
+        assertEquals(true, free.get("canSend"));
+        assertNull(free.get("errorCode"));
+        assertFalse(free.containsKey("requestLimits"));
+        when(blocks.existsBetween(SENDER, RECEIVER)).thenReturn(1);
+        assertEquals("BLOCKED", policy.permission(SENDER, RECEIVER).get("mode"));
+    }
+
+    @Test
+    void switchOffAcceptAndDeclineAnswerNotFoundAndWriteNothing() {
+        when(gate.isEnabled()).thenReturn(false);
+        when(requests.selectByConversationForUpdate(CONV)).thenReturn(request(ImDmRequest.STATUS_PENDING));
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_REQUEST_NOT_FOUND, 404, () -> policy.accept(RECEIVER, CONV));
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_REQUEST_NOT_FOUND, 404, () -> policy.decline(RECEIVER, CONV));
+        verify(requests, never()).transition(anyLong(), anyList(), anyString(), anyLong(), anyString());
+        verify(members, never()).markDeleted(anyLong(), anyLong());
+        verify(members, never()).addUnread(anyLong(), anyLong(), anyInt());
+    }
+
+    @Test
+    void missingGateCountsAsOff() {
+        ReflectionTestUtils.setField(policy, "messageRequestGate", null);
+        assertEquals(ImSendClearance.FREE, sendText("你好"));
+    }
+
+    @Test
+    void slowModeDoesNotDependOnTheSwitch() {
+        when(gate.isEnabled()).thenReturn(false);
+        when(extras.selectSlowModeSeconds(GROUP)).thenReturn(30);
+        when(messages.selectSlowModeRetryAfter(GROUP, SENDER, 30)).thenReturn(12L);
+        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_SLOW_MODE, 429,
+                () -> policy.checkSend(group(), SENDER, 0L, ImMessage.MSG_TEXT, "again"));
+    }
+
+    // ===== 未成年与拉黑不可区分 =====
+
+    /**
+     * 陌生人不能借拒绝探出谁是未成年人：不同俱乐部的未成年收件人与拉黑在 /start、/send、/dm/permission
+     * 三处的回答逐字段相同。负控：把 sameAsBlocked 换回带 IM_DM_MINOR_CLUB_ONLY 的 403 本用例即红。
+     */
+    @Test
+    void minorRefusalIsFieldForFieldIdenticalToABlock() {
+        when(minors.ageBand(RECEIVER)).thenReturn(AgeBand.AGE_8_15);
+        ServiceException minorSend = assertThrows(ServiceException.class, () -> sendText("hi"));
+        ServiceException minorStart = assertThrows(ServiceException.class, () -> policy.checkStartSingle(SENDER, RECEIVER));
+        Map<String, Object> minorPermission = policy.permission(SENDER, RECEIVER);
+        assertTrue(policy.appearsBlocked(SENDER, RECEIVER), "会话页同样显示为不可联系");
+
+        when(minors.ageBand(RECEIVER)).thenReturn(AgeBand.ADULT);
+        when(blocks.existsBetween(SENDER, RECEIVER)).thenReturn(1);
+        Map<String, Object> blockedPermission = policy.permission(SENDER, RECEIVER);
+        // ImServiceImpl 对拉黑抛的就是这一个异常（/start 与 /send 同一句）。
+        ServiceException blocked = new ServiceException("对方暂不可联系");
+
+        for (ServiceException minor : Arrays.asList(minorSend, minorStart)) {
+            assertEquals(blocked.getMessage(), minor.getMessage());
+            assertEquals(blocked.getCode(), minor.getCode());
+            assertEquals(blocked.getDetailMessage(), minor.getDetailMessage());
+            assertEquals(blocked.getData(), minor.getData());
+        }
+        assertEquals(blockedPermission, minorPermission, "预检回答逐字段相同");
+        assertEquals("BLOCKED", minorPermission.get("mode"));
+        assertEquals(IImSendPolicyService.ERR_BLOCKED, minorPermission.get("errorCode"));
+    }
+
+    @Test
+    void conversationPageShowsMinorRefusalAsBlocked() {
+        when(minors.ageBand(RECEIVER)).thenReturn(AgeBand.AGE_16_17);
+        assertTrue(policy.appearsBlocked(SENDER, RECEIVER));
+        when(requests.countSharedClub(SENDER, RECEIVER)).thenReturn(1);
+        assertFalse(policy.appearsBlocked(SENDER, RECEIVER), "同俱乐部不受限");
+        assertFalse(policy.appearsBlocked(RECEIVER, SENDER), "规则只约束未成年人收消息");
     }
 
     // ===== 自由关系 =====
@@ -221,7 +350,7 @@ class ImSendPolicyServiceImplTest {
         when(requests.countMutualFollow(SENDER, RECEIVER)).thenReturn(1);
         when(requests.countSharedTeam(SENDER, RECEIVER)).thenReturn(1);
         when(messages.countUserMessages(CONV)).thenReturn(5);
-        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_MINOR_CLUB_ONLY, 403, () -> sendText("hi"));
+        assertBlockedLike(() -> sendText("hi"));
         verify(requests, never()).selectByConversationForUpdate(anyLong());
     }
 
@@ -247,8 +376,7 @@ class ImSendPolicyServiceImplTest {
     @Test
     void startSingleWithAMinorRequiresClubMembership() {
         when(minors.ageBand(RECEIVER)).thenReturn(AgeBand.UNDER_8);
-        assertCode(ImSendPolicyServiceImpl.class, IImSendPolicyService.ERR_MINOR_CLUB_ONLY, 403,
-                () -> policy.checkStartSingle(SENDER, RECEIVER));
+        assertBlockedLike(() -> policy.checkStartSingle(SENDER, RECEIVER));
         when(requests.countSharedClub(SENDER, RECEIVER)).thenReturn(1);
         policy.checkStartSingle(SENDER, RECEIVER);
     }
@@ -387,8 +515,9 @@ class ImSendPolicyServiceImplTest {
     void permissionDeniesMinorRecipientsOutsideTheirClubs() {
         when(minors.ageBand(RECEIVER)).thenReturn(AgeBand.AGE_8_15);
         Map<String, Object> p = policy.permission(SENDER, RECEIVER);
-        assertEquals("DENIED", p.get("mode"));
-        assertEquals(IImSendPolicyService.ERR_MINOR_CLUB_ONLY, p.get("errorCode"));
+        assertEquals("BLOCKED", p.get("mode"), "与拉黑同一回答，不暴露年龄");
+        assertEquals(IImSendPolicyService.ERR_BLOCKED, p.get("errorCode"));
+        assertEquals(false, p.get("canSend"));
     }
 
     @Test
@@ -444,6 +573,19 @@ class ImSendPolicyServiceImplTest {
         ImDmRequest r = new ImDmRequest();
         r.setId(50L); r.setConversationId(CONV); r.setRequesterId(SENDER); r.setRecipientId(RECEIVER); r.setStatus(status);
         return r;
+    }
+
+    private static ImMessage sent() {
+        ImMessage m = new ImMessage();
+        m.setId(900L); m.setConversationId(CONV); m.setSenderId(SENDER); m.setReceiverId(RECEIVER);
+        return m;
+    }
+
+    private static void assertBlockedLike(org.junit.jupiter.api.function.Executable call) {
+        ServiceException e = assertThrows(ServiceException.class, call);
+        assertEquals("对方暂不可联系", e.getMessage());
+        assertNull(e.getCode());
+        assertNull(e.getDetailMessage());
     }
 
     private static void assertCode(Class<?> owner, String errorCode, int httpCode, org.junit.jupiter.api.function.Executable call) {

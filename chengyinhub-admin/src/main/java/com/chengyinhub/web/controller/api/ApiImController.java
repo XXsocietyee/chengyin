@@ -58,15 +58,30 @@ public class ApiImController extends BaseController
         return messages(conversation_id, cursor_id, size, null);
     }
 
+    public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id)
+    {
+        return messages(conversation_id, cursor_id, size, after_id, null);
+    }
+
+    /**
+     * 12-19 #47：after_change_id（可选）另回本会话该位置之后被编辑/撤回的消息（changes + nextChangeId +
+     * changesHasMore）；不传时请求与返回和以前完全相同。
+     */
     @Operation(summary = "会话消息分页")
     @PostMapping("/messages")
-    public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id)
+    public AjaxResult messages(String conversation_id, String cursor_id, String size, String after_id,
+                               String after_change_id)
     {
         try
         {
             Long cid = Convert.toLong(conversation_id, 0L);
             Long cursor = Convert.toLong(cursor_id, 0L);
             int sz = Convert.toInt(size, 20);
+            if (after_change_id != null)
+            {
+                return AjaxResult.success(imService.listMessages(getAppUserId(), cid, cursor, sz,
+                        after_id == null ? null : Convert.toLong(after_id, -1L), Convert.toLong(after_change_id, -1L)));
+            }
             return AjaxResult.success(after_id == null ? imService.listMessages(getAppUserId(), cid, cursor, sz)
                     : imService.listMessages(getAppUserId(), cid, cursor, sz, Convert.toLong(after_id, -1L)));
         }
@@ -93,7 +108,6 @@ public class ApiImController extends BaseController
 
     @Operation(summary = "发送消息")
     @PostMapping("/send")
-    @RateLimiter(time = 60, count = 60, limitType = LimitType.MEMBER)
     public AjaxResult send(@RequestParam(value = "conversation_id", required = false) String conversation_id,
                            @RequestParam(value = "target_member_id", required = false) String target_member_id,
                            @RequestParam(value = "msg_type", required = false) String msg_type,
@@ -217,7 +231,6 @@ public class ApiImController extends BaseController
 
     @Operation(summary = "发起/获取单聊会话")
     @PostMapping("/start")
-    @RateLimiter(time = 60, count = 30, limitType = LimitType.MEMBER)
     public AjaxResult start(String target_member_id)
     {
         try

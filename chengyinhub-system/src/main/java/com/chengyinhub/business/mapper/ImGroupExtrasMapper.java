@@ -1,6 +1,7 @@
 package com.chengyinhub.business.mapper;
 
 import java.util.List;
+import java.util.Map;
 
 import org.apache.ibatis.annotations.Param;
 
@@ -25,13 +26,19 @@ public interface ImGroupExtrasMapper
 
     ImMessagePin selectPin(@Param("conversationId") Long conversationId, @Param("messageId") Long messageId);
 
+    /** 只数消息仍为正常状态的置顶：已撤回/已屏蔽消息残留的置顶行不占上限。 */
     int countPins(@Param("conversationId") Long conversationId);
 
     int insertPin(ImMessagePin pin);
 
     int deletePin(@Param("conversationId") Long conversationId, @Param("messageId") Long messageId);
 
+    /** 置顶列表：同样只取消息仍为正常状态的行，limit 作用在有效置顶上。 */
     List<ImMessagePin> selectPins(@Param("conversationId") Long conversationId, @Param("limit") int limit);
+
+    /** 变更流：本会话 afterId 之后的留痕 id 与消息 id（只这两列，不读原文），按 id 正序。 */
+    List<Map<String, Object>> selectRevisionsAfter(@Param("conversationId") Long conversationId,
+                                                   @Param("afterId") Long afterId, @Param("limit") int limit);
 
     int insertRevision(@Param("messageId") Long messageId, @Param("conversationId") Long conversationId,
                        @Param("actorMemberId") Long actorMemberId, @Param("action") String action,

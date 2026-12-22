@@ -74,6 +74,16 @@ public interface ImMessageMapper
     Long selectSlowModeRetryAfter(@Param("conversationId") Long conversationId, @Param("senderId") Long senderId,
                                   @Param("seconds") int seconds);
 
+    /**
+     * 在会话行锁之后重新读消息：flushCache 绕过 MyBatis 一级缓存（同一事务里锁前已读过同一 id），
+     * 配合调用方的 READ COMMITTED 读到锁前已提交的撤回/编辑，不加行锁（不改变与媒体审核的锁序）。
+     */
+    ImMessage selectImMessageByIdLatest(@Param("id") Long id);
+
+    /** 变更流：按 id 取本会话里当前读者可见的消息（与消息列表同一可见性）。 */
+    List<ImMessage> selectVisibleByIds(@Param("conversationId") Long conversationId,
+                                       @Param("viewerMemberId") Long viewerMemberId, @Param("ids") List<Long> ids);
+
     /** 群内搜索：只搜当前读者可见的正常消息，按 id 倒序游标分页。 */
     List<ImMessage> searchGroupMessages(@Param("conversationId") Long conversationId,
                                         @Param("viewerMemberId") Long viewerMemberId,

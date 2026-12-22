@@ -2,6 +2,19 @@
 
 本文件是 App 与小程序接入的接口合同。来源决定：chein-app `handoff/OWNER-DECISIONS-1219.md`（`native/launch-1217` 分支）第 46、47 条。
 
+## 开关：`feature.flag.imMessageRequests`（默认关）
+
+第一部分（私信规则，含未成年只收同俱乐部）整体挂在 sys_config `feature.flag.imMessageRequests` 后面。没有这一行、值不是 `true`/`1`、或读配置失败，一律按**关**。客户端从 `POST /api/config/features` 的 `imMessageRequests` 读同一个开关。
+
+**关闭时**（现网小程序没有接受/拒绝界面，所以默认关）：
+- `/start`、`/send` 与改动前完全一致：不判消息请求、不判未成年、不写 `im_dm_request`；库里已有的 PENDING 请求也不挡任何一方发送。
+- `/dm/permission` 只回 `FREE`（`canSend=true`）或拉黑时的 `BLOCKED`；`/dm/requests` 回空数组；会话列表与消息页的 `dmRequest` 恒为 `null`。
+- `/dm/request/accept`、`/dm/request/decline` 回 `404 IM_DM_REQUEST_NOT_FOUND`，零写入（不隐藏、不恢复会话）。
+
+**打开时**按第一部分的规则执行。第二部分（群聊编辑/撤回/置顶/搜索/慢速模式）不受开关影响，只在有人使用时发生。
+
+上线顺序：① 落迁移 → ② 部署后端 jar（开关仍关，行为与现在一致）→ ③ 发布带请求界面的小程序 → ④ 发布带请求界面的 App → ⑤ 后台新增 `feature.flag.imMessageRequests=true`（改配置即清缓存生效；改回 `false` 或删行即关）。
+
 ## 通用约定
 
 - 所有接口都是 `POST`，路径前缀 `/api/im`，参数以表单（`application/x-www-form-urlencoded`）或 query 传，参数名 snake_case，与现有 `/api/im/*` 一致。
@@ -9,7 +22,7 @@
 - 返回统一 `AjaxResult`：成功 `{"code":200,"msg":"操作成功","data":...}`。
 - **业务拒绝**：`code` 为下表 HTTP 风格码（400/403/404/409/429），`msg` 是可直接展示给用户的中文；带稳定错误码时另有 `errorCode`（`IM_` 开头），客户端按 `errorCode` 分支，不要解析 `msg`。慢速模式拒绝还带 `data.retryAfterSeconds`。
 - 非业务异常只返回 `{"code":500,"msg":"操作失败，请稍后重试"}`，不带 `errorCode`。
-- 会员级限流（`@RateLimiter`，按登录会员计数，60 秒窗口）：`/send` 60 次，`/start` 30 次，`/dm/request/accept|decline`、`/message/edit|recall|pin|unpin`、`/group/search` 各 30 次，`/group/slow-mode` 20 次。超限返回 `msg="访问过于频繁，请稍候再试"`（code 500，无 `errorCode`）。
+- 会员级限流（`@RateLimiter`，按登录会员计数，60 秒窗口）：本合同新增的 `/dm/request/accept|decline`、`/message/edit|recall|pin|unpin`、`/group/search` 各 30 次，`/group/slow-mode` 20 次。`/send`、`/start` 的会员限流不由本合同加，以 #448（`sec/authz-1224`）为准：`/send` 30 次、`/start` 10 次（`@RateLimiter` 不可重复，同一路由只能有一处）。超限返回 `msg="访问过于频繁，请稍候再试"`（code 500，无 `errorCode`）。
 
 ## 错误码一览
 
@@ -21,7 +34,6 @@
 | `IM_DM_REQUEST_NO_LINKS` | 403 | 消息请求不能含链接/网址/IP |
 | `IM_DM_REQUEST_TOO_LONG` | 400 | 消息请求超过 500 字 |
 | `IM_DM_REQUEST_RATE_LIMITED` | 429 | 24 小时滚动窗口内已发出 10 条消息请求 |
-| `IM_DM_MINOR_CLUB_ONLY` | 403 | 对方是未成年人，只接收同俱乐部成员的消息 |
 | `IM_DM_REQUEST_NOT_FOUND` | 404 | 没有发给你的这条请求（不是收件人也是这个回答） |
 | `IM_DM_REQUEST_FORBIDDEN` | 409 | 请求状态不允许该操作（如拒绝已接受的会话） |
 | `IM_SLOW_MODE` | 429 | 群慢速模式冷却中，`data.retryAfterSeconds` 为剩余秒数 |
@@ -37,7 +49,7 @@
 | `IM_CONTENT_REJECTED` | 400 | 编辑后的文字未通过内容安全 |
 | `IM_BAD_REQUEST` | 400 | 参数不合法（`msg` 说明原因） |
 | `IM_LOGIN_REQUIRED` | 401 | 未登录 |
-| `IM_BLOCKED` | — | 仅出现在 `/dm/permission` 的 `errorCode` 字段，表示双方存在拉黑 |
+| `IM_BLOCKED` | — | 仅出现在 `/dm/permission` 的 `errorCode` 字段，表示对方暂不可联系（拉黑；开关打开时也包括未成年人保护，见下） |
 | `IM_CONVERSATION_CLOSED` | 409 | （既有）群聊已结束；现在也会作为 `errorCode` 下发 |
 
 既有拒绝不变：拉黑仍为 `msg="对方暂不可联系"`（code 500，无 `errorCode`）；退群/非成员仍为原 403 文案。
@@ -51,7 +63,8 @@
 判定顺序（服务端在发送事务的会话行锁内执行）：
 
 1. **拉黑永远优先**：任一方向拉黑 → 不能开启单聊、不能发送（既有行为）。
-2. **未成年收件人**（按账号自填出生日期，<18 岁）：发送方必须与其同在一个有效俱乐部（主理人或正常成员），否则 `IM_DM_MINOR_CLUB_ONLY`。此条压过互关、同队、已有会话。出生日期未填不按未成年处理。规则只约束未成年人「收」消息。
+2. **未成年收件人**（按账号自填出生日期，<18 岁）：发送方必须与其同在一个有效俱乐部（主理人或正常成员），否则拒绝。此条压过互关、同队、已有会话。出生日期未填不按未成年处理。规则只约束未成年人「收」消息。
+   **对外与拉黑逐字段相同**，陌生人不能据此探出谁是未成年人：`/start`、`/send` 回 `{"code":500,"msg":"对方暂不可联系"}`（无 `errorCode`、无 `data`）；`/dm/permission` 回 `mode=BLOCKED`、`canSend=false`、`errorCode=IM_BLOCKED`、`reasons=[]`；`/messages` 的 `blocked=true`、`blockedByMe=false`（与被对方拉黑相同）。真实原因不出现在任何回包里。
 3. **自由发送**：以下任一成立即可随意发送（文字、图片、卡片均可）：
    - 互相关注（`ums_member_follow` 双向）；
    - 同俱乐部（俱乐部 status=1 且未删；双方各为主理人或 status=1 的成员）；
@@ -67,14 +80,13 @@
 ### 既有接口的变化
 
 #### `POST /api/im/start`（变更）
-- 新增：对方为未成年且不同俱乐部 → `403 IM_DM_MINOR_CLUB_ONLY`，不创建会话。
-- 新增会员限流 30 次/分钟。其余不变（陌生人仍可创建空会话，限制发生在发送时）。
+- 开关打开时新增：对方为未成年且不同俱乐部 → 与拉黑相同的回答（`msg="对方暂不可联系"`），不创建会话。
+- 其余不变（陌生人仍可创建空会话，限制发生在发送时）。限流见「通用约定」。
 
 #### `POST /api/im/send`（变更）
 - 单聊按上面规则判定；群聊执行慢速模式（见第二部分）。
-- 新错误：`IM_DM_REQUEST_*`、`IM_DM_MINOR_CLUB_ONLY`、`IM_SLOW_MODE`（见上表）。
+- 新错误：`IM_DM_REQUEST_*`（开关打开时）、`IM_SLOW_MODE`（见上表）；未成年人保护与拉黑同一回答。
 - 同 `client_message_id` 的重试仍返回原消息，**不会**再次判定（第一条请求的重试不会被「已有请求」挡住）。
-- 新增会员限流 60 次/分钟。
 
 #### `POST /api/im/conversations`（变更，只增字段）
 每行新增 `dmRequest`：没有请求或已接受时为 `null`，否则：
@@ -89,6 +101,15 @@
 
 #### `POST /api/im/messages`（变更，只增字段）
 返回新增 `dmRequest`（结构同上；群聊恒为 `null`）。收件人据此显示「接受 / 拒绝」条，请求方显示「等待对方接受」。
+
+**变更流（新增可选参数 `after_change_id`）**：轮询时让已打开的会话页拿到别人刚编辑/撤回的消息。`after_id` 只回更新的消息，编辑/撤回改的是旧消息，单靠它永远拿不到。
+- 不传 `after_change_id`：请求与返回和改动前完全相同（不出现下面三个字段）。
+- 传 `after_change_id=N`（N ≥ 0，首次打开会话传 `0`）：返回额外带
+  - `changes`：变更 id 大于 N 的、本会话被编辑或撤回的消息的**当前状态**（同一条消息一页只出现一次），按变更先后排列。消息对象与 `list` 里的相同（已编辑：新 `content` + `extraJson.edited`；已撤回：`status=1`、`content=""`、`extraJson.recalled`），**从不包含原文**。可见性与 `list` 相同：审核屏蔽的不回，别人还在审核中的图片不回。
+  - `nextChangeId`：这一页处理到的最后一个变更 id（没有变更时原样回 N）。下一次轮询传它。
+  - `changesHasMore`：一次最多处理 100 个变更；为 `true` 时立即用 `nextChangeId` 再拉一次，直到为 `false`。
+- 客户端按 `id` 把 `changes` 合并进已显示的消息；不在屏幕上的 id 可忽略。
+- 可与 `after_id` 同时传（同一次轮询拿新消息和变更）。非成员与 `list` 同一拒绝；`after_change_id` 为负数回 `400`。
 
 ### 新接口
 
@@ -113,8 +134,8 @@
   - `REQUEST`：可发一条消息请求（`requestLimits` 给出限制；额度用完时 `canSend=false`、`errorCode=IM_DM_REQUEST_RATE_LIMITED`）；
   - `REQUEST_PENDING`：已发过请求，等待对方（`canSend=false`）；
   - `NEEDS_ACCEPT`：对方给我发了请求，需先接受（`canSend=false`）；
-  - `DENIED`：对方是未成年且不同俱乐部（`errorCode=IM_DM_MINOR_CLUB_ONLY`）；
-  - `BLOCKED`：存在拉黑（`errorCode=IM_BLOCKED`）。
+  - `BLOCKED`：对方暂不可联系（`errorCode=IM_BLOCKED`）：存在拉黑，或（开关打开时）对方是不同俱乐部的未成年人——两者回答完全相同。
+- 开关关闭时只会出现 `FREE`（`reasons=[]`）与 `BLOCKED`。
 - `conversationId` 仅在会话已存在时返回；`request` 仅在 `REQUEST_PENDING` / `NEEDS_ACCEPT` 时返回（结构同 `dmRequest`）。
 - 错误：`400 IM_BAD_REQUEST`（目标为空或是自己）、`401 IM_LOGIN_REQUIRED`。
 
@@ -136,14 +157,14 @@
 
 响应：`{"code":200,"msg":"操作成功"}`。幂等：已接受再调直接成功。之前拒绝过也可以再接受（会话重新出现在列表里）。
 
-错误：`404 IM_DM_REQUEST_NOT_FOUND`（没有请求或你不是收件人）、`409 IM_DM_REQUEST_FORBIDDEN`（并发状态变化）。
+错误：`404 IM_DM_REQUEST_NOT_FOUND`（没有请求、你不是收件人，或开关关闭）、`409 IM_DM_REQUEST_FORBIDDEN`（并发状态变化）。
 
 #### `POST /api/im/dm/request/decline` —— 拒绝
 请求：`conversation_id`
 
 响应：成功无 `data`。会话从收件人会话列表隐藏；请求方不会得知被拒绝。幂等：已拒绝再调直接成功。
 
-错误：`404 IM_DM_REQUEST_NOT_FOUND`、`409 IM_DM_REQUEST_FORBIDDEN`（已接受的会话不能拒绝，请用拉黑或删除会话）。
+错误：`404 IM_DM_REQUEST_NOT_FOUND`（含开关关闭）、`409 IM_DM_REQUEST_FORBIDDEN`（已接受的会话不能拒绝，请用拉黑或删除会话）。
 
 ---
 
@@ -175,7 +196,7 @@
 ### `POST /api/im/message/recall` —— 撤回（对所有人删除）
 请求：`message_id`
 
-规则：发送者 5 分钟内可撤回自己的任意类型消息；群管理员任何时候可撤回任何会员消息；系统消息不能撤回；被审核屏蔽的消息不能撤回。撤回同时取消该消息的置顶。重复撤回返回当前终态，不报错。
+规则：发送者 5 分钟内可撤回自己的任意类型消息；群管理员任何时候可撤回任何会员消息；系统消息不能撤回；被审核屏蔽的消息不能撤回；**还在审核中的图片不能撤回**（`409 IM_MESSAGE_STATE_CONFLICT`，审核出结果后再撤回；别人在审核完成前本来看不到它）。撤回投票卡片只撤回卡片消息（`extraJson` 不再带 `pollId`），投票本身不关闭。撤回同时取消该消息的置顶。重复撤回返回当前终态，不报错。已打开会话的其他成员通过 `/messages` 的 `after_change_id` 收到撤回。
 
 响应 `data`：撤回后的消息对象（`status=1`）。
 
@@ -184,7 +205,7 @@
 ### `POST /api/im/message/pin` —— 置顶（管理员）
 请求：`message_id`
 
-规则：仅管理员；消息须为正常状态（待审图片、已撤回、已屏蔽不可置顶）；每群最多 20 条；重复置顶幂等。
+规则：仅管理员；消息须为正常状态（待审图片、已撤回、已屏蔽不可置顶）；每群最多 20 条（只数消息仍正常的置顶，已撤回/已屏蔽消息残留的置顶不占名额）；重复置顶幂等。判定在会话行锁内按锁前已提交的最新状态做（READ COMMITTED），刚被撤回的消息不能被置顶。
 
 响应 `data`：
 ```json
@@ -253,9 +274,13 @@
 | 表 | 用途 | 审计字段 |
 |---|---|---|
 | `im_dm_request` | 每个单聊最多一行消息请求（PENDING/ACCEPTED/DECLINED） | `requester_id`、`recipient_id`、`first_message_id`、`decided_by`、`decision_source`（RECIPIENT/RELATION）、`decided_at`、`create_time`、`update_time` |
-| `im_message_revision` | 编辑/撤回留痕（原文只给审核） | `actor_member_id`、`action`、`actor_role`（SENDER/ADMIN）、`previous_content`、`previous_extra_json`、`new_content`、`create_time` |
+| `im_message_revision` | 编辑/撤回留痕（原文只给审核；自增 id 兼作 `/messages` 变更流的 `after_change_id` 水位） | `actor_member_id`、`action`、`actor_role`（SENDER/ADMIN）、`previous_content`、`previous_extra_json`、`new_content`、`create_time` |
 | `im_message_pin` | 群置顶，`(conversation_id, message_id)` 唯一 | `pinned_by`、`create_time` |
 | `im_group_setting` | 慢速模式秒数（CHECK 0–3600） | `update_by`、`create_time`、`update_time` |
 | `im_message` 索引 `idx_im_message_conv_sender` | 慢速模式/按发送者搜索 | — |
 
 闸上线前已存在的单聊没有请求行：只要里面有会员消息就按「已有会话」自由发送；空会话（只 `start` 过）在第一条消息时按规则判定。
+
+**留存（待业主与律师决定，本 PR 未实现）**：`im_message_revision` 保存编辑前/撤回前的原文，目前没有到期清理，账号注销也不清。建议 90 天，经既有 `dataRetentionCleanupTask` 清理。
+
+回滚步骤见迁移文件头部注释。

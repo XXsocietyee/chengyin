@@ -41,6 +41,13 @@ import com.chengyinhub.common.exception.ServiceException;
  *       落库后登记 PENDING 请求行，此后在接受前不能再发。</li>
  * </ol>
  * 所有判定都在 send 已持有的会话行锁内执行，第一条请求的判定与落行不会被并发绕过。
+ *
+ * <p>私信规则（含未成年只收同俱乐部）整体挂在 {@link ImMessageRequestFeatureGate} 后面，默认关：
+ * 关闭时 /start、/send 与 master 一致，不写请求行，已有的 PENDING 请求也不挡任何人。
+ * 慢速模式属于群聊扩展，不受开关影响。
+ *
+ * <p>未成年人保护的拒绝对外与拉黑逐字段相同（同一 msg、code、无 errorCode；预检同为 BLOCKED/IM_BLOCKED），
+ * 陌生人不能借此探出谁是未成年人。真实原因不写进任何用户可见的字段。
  */
 @Service
 public class ImSendPolicyServiceImpl implements IImSendPolicyService
@@ -73,12 +80,15 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
     private IMinorProtectionService minorProtectionService;
     @Autowired
     private ImGroupAdminPolicy groupAdminPolicy;
+    @Autowired
+    private ImMessageRequestFeatureGate messageRequestGate;
 
     @Override
     public void checkStartSingle(Long senderId, Long targetMemberId)
     {
         if (senderId == null || targetMemberId == null || senderId <= 0 || targetMemberId <= 0) return;
-        if (isMinor(targetMemberId) && !sameClub(senderId, targetMemberId)) throw minorClubOnly();
+        if (!requestsOn()) return;
+        if (minorDenied(senderId, targetMemberId)) throw sameAsBlocked();
     }
 
     @Override
@@ -96,7 +106,9 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
         {
             return ImSendClearance.FREE;
         }
-        if (isMinor(receiverId) && !sameClub(senderId, receiverId)) throw minorClubOnly();
+        // 开关关闭 = master 行为：不判请求、不判未成年，已有的 PENDING 请求行也不挡发送。
+        if (!requestsOn()) return ImSendClearance.FREE;
+        if (minorDenied(senderId, receiverId)) throw sameAsBlocked();
 
         ImDmRequest request = requestMapper.selectByConversationForUpdate(conversation.getId());
         if (request != null)
@@ -167,11 +179,14 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
         out.put("reasons", Collections.emptyList());
         if (blockMapper.existsBetween(viewerId, targetMemberId) > 0)
         {
-            return mode(out, "BLOCKED", false, "IM_BLOCKED");
+            return mode(out, "BLOCKED", false, ERR_BLOCKED);
         }
-        if (isMinor(targetMemberId) && !sameClub(viewerId, targetMemberId))
+        // 开关关闭：与 master 一样谁都能发（拉黑除外），不给请求额度、不暴露请求行。
+        if (!requestsOn()) return mode(out, "FREE", true, null);
+        // 未成年人保护：与拉黑同一回答（同样的键、同样的值），不暴露对方年龄。
+        if (minorDenied(viewerId, targetMemberId))
         {
-            return mode(out, "DENIED", false, ERR_MINOR_CLUB_ONLY);
+            return mode(out, "BLOCKED", false, ERR_BLOCKED);
         }
         List<String> reasons = relationReasons(viewerId, targetMemberId);
         long lo = Math.min(viewerId, targetMemberId), hi = Math.max(viewerId, targetMemberId);
@@ -210,7 +225,7 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
     @Override
     public Map<String, Object> describeConversation(Long viewerId, Long conversationId)
     {
-        if (viewerId == null || conversationId == null) return null;
+        if (viewerId == null || conversationId == null || !requestsOn()) return null;
         return project(requestMapper.selectByConversation(conversationId), viewerId);
     }
 
@@ -218,7 +233,7 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
     public Map<Long, Map<String, Object>> describeConversations(Long viewerId, List<Long> conversationIds)
     {
         Map<Long, Map<String, Object>> out = new HashMap<>();
-        if (viewerId == null || conversationIds == null || conversationIds.isEmpty()) return out;
+        if (viewerId == null || conversationIds == null || conversationIds.isEmpty() || !requestsOn()) return out;
         List<ImDmRequest> rows = requestMapper.selectForViewer(viewerId, conversationIds);
         if (rows == null) return out;
         for (ImDmRequest row : rows)
@@ -235,6 +250,7 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
         if (viewerId == null || viewerId <= 0) throw error("请先登录", 401, "IM_LOGIN_REQUIRED");
         boolean incoming = box == null || box.isEmpty() || "incoming".equals(box);
         if (!incoming && !"outgoing".equals(box)) throw error("box 只能是 incoming 或 outgoing", 400, "IM_BAD_REQUEST");
+        if (!requestsOn()) return new ArrayList<>();
         List<Map<String, Object>> rows = requestMapper.selectInbox(viewerId, incoming, INBOX_LIMIT);
         List<Map<String, Object>> out = new ArrayList<>();
         if (rows == null) return out;
@@ -288,6 +304,8 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
     {
         if (viewerId == null || viewerId <= 0) throw error("请先登录", 401, "IM_LOGIN_REQUIRED");
         if (conversationId == null || conversationId <= 0) throw error("会话不存在", 400, "IM_BAD_REQUEST");
+        // 开关关闭时请求不生效、列表为空：接受/拒绝与「没有请求」同一回答，零写入（不隐藏、不恢复会话）。
+        if (!requestsOn()) throw error("消息请求不存在", 404, ERR_REQUEST_NOT_FOUND);
         conversationMapper.selectImConversationByIdForUpdate(conversationId);
         ImDmRequest request = requestMapper.selectByConversationForUpdate(conversationId);
         if (request == null || !viewerId.equals(request.getRecipientId()))
@@ -339,6 +357,25 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
         return requestMapper.countSharedClub(a, b) > 0;
     }
 
+    @Override
+    public boolean appearsBlocked(Long viewerId, Long targetMemberId)
+    {
+        if (viewerId == null || targetMemberId == null || viewerId <= 0 || targetMemberId <= 0) return false;
+        return requestsOn() && minorDenied(viewerId, targetMemberId);
+    }
+
+    /** 开关缺失（未注入）、配置缺行或读失败都按关。 */
+    private boolean requestsOn()
+    {
+        return messageRequestGate != null && messageRequestGate.isEnabled();
+    }
+
+    /** 收件人是未成年人且发送方不是同俱乐部成员。 */
+    private boolean minorDenied(Long senderId, Long recipientId)
+    {
+        return isMinor(recipientId) && !sameClub(senderId, recipientId);
+    }
+
     /** 未成年只按账号自填出生日期判定；未填（UNKNOWN）不按未成年处理。 */
     private boolean isMinor(Long memberId)
     {
@@ -359,9 +396,13 @@ public class ImSendPolicyServiceImpl implements IImSendPolicyService
         return out;
     }
 
-    private static ServiceException minorClubOnly()
+    /**
+     * 未成年人保护的拒绝：与 ImServiceImpl 的拉黑拒绝逐字段相同（同一文案、不设 code、不带 errorCode），
+     * 不能被区分出来。不要在这里加任何能区分原因的字段或日志文案给用户。
+     */
+    static ServiceException sameAsBlocked()
     {
-        return error("对方只接收同俱乐部成员的消息", 403, ERR_MINOR_CLUB_ONLY);
+        return new ServiceException(BLOCKED_MESSAGE);
     }
 
     static ServiceException error(String message, int code, String errorCode)

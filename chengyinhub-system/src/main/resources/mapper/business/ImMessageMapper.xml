@@ -169,6 +169,18 @@
         order by id desc limit 1
     </select>
 
+    <select id="selectImMessageByIdLatest" resultMap="ImMessageResult" useCache="false" flushCache="true">
+        <include refid="selectImMessageVo"/>
+        where id = #{id}
+    </select>
+
+    <select id="selectVisibleByIds" resultMap="ImMessageResult" useCache="false">
+        <include refid="selectImMessageVo"/>
+        where conversation_id = #{conversationId} and <include refid="viewerVisible"/>
+          and id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
     <select id="searchGroupMessages" resultMap="ImMessageResult">
         <include refid="selectImMessageVo"/>
         where conversation_id = #{conversationId} and status = 0 and <include refid="viewerVisible"/>

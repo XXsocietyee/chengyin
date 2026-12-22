@@ -2,9 +2,16 @@ package com.chengyinhub.business.service.impl;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,17 +32,24 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.transaction.interceptor.TransactionInterceptor;
 
+import com.alibaba.fastjson2.JSON;
+import com.chengyinhub.business.domain.Club;
+import com.chengyinhub.business.domain.ClubMember;
 import com.chengyinhub.business.domain.ImConversation;
 import com.chengyinhub.business.domain.ImMessage;
 import com.chengyinhub.business.domain.ImMessagePin;
 import com.chengyinhub.business.domain.ImSendClearance;
 import com.chengyinhub.business.it.MybatisItDatabase;
+import com.chengyinhub.business.mapper.ClubMapper;
+import com.chengyinhub.business.mapper.ClubMemberMapper;
 import com.chengyinhub.business.mapper.ImBlockMapper;
 import com.chengyinhub.business.mapper.ImConversationMapper;
 import com.chengyinhub.business.mapper.ImConversationMemberMapper;
 import com.chengyinhub.business.mapper.ImDmRequestMapper;
 import com.chengyinhub.business.mapper.ImGroupExtrasMapper;
 import com.chengyinhub.business.mapper.ImMessageMapper;
+import com.chengyinhub.business.service.IClubParticipationGuard;
+import com.chengyinhub.business.service.IImGroupExtrasService;
 import com.chengyinhub.business.service.IImSendPolicyService;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.IMinorProtectionService;
@@ -46,8 +60,10 @@ import com.chengyinhub.business.service.MysqlIntegrationTestConfig;
 import com.chengyinhub.business.service.minor.AgeBand;
 import com.chengyinhub.business.service.support.ImGroupAdminPolicy;
 import com.chengyinhub.common.exception.ServiceException;
+import com.chengyinhub.system.service.ISysConfigService;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -77,6 +93,8 @@ class ImDmGateGroupExtrasMyBatisIT {
     private ImGroupAdminPolicy admins;
     private IWxContentSecurityService safety;
     private IWxContentCallbackInboxService inbox;
+    private ISysConfigService config;
+    private IImGroupExtrasService groupExtras;
 
     @BeforeAll
     void setup() throws Exception {
@@ -136,6 +154,10 @@ class ImDmGateGroupExtrasMyBatisIT {
         ReflectionTestUtils.setField(policyTarget, "blockMapper", session.getMapper(ImBlockMapper.class));
         ReflectionTestUtils.setField(policyTarget, "minorProtectionService", minors);
         ReflectionTestUtils.setField(policyTarget, "groupAdminPolicy", admins);
+        config = mock(ISysConfigService.class);
+        ImMessageRequestFeatureGate gate = new ImMessageRequestFeatureGate();
+        ReflectionTestUtils.setField(gate, "configService", config);
+        ReflectionTestUtils.setField(policyTarget, "messageRequestGate", gate);
         policy = (IImSendPolicyService) proxy(policyTarget, tx);
 
         ImServiceImpl imTarget = new ImServiceImpl();
@@ -149,7 +171,29 @@ class ImDmGateGroupExtrasMyBatisIT {
         ReflectionTestUtils.setField(imTarget, "wxContentSecurityService", safety);
         ReflectionTestUtils.setField(imTarget, "wxContentCallbackInboxService", inbox);
         ReflectionTestUtils.setField(imTarget, "sendPolicy", policy);
+        ReflectionTestUtils.setField(imTarget, "groupExtrasMapper", extras);
+        // 群 club_7 的俱乐部真源：有效俱乐部，在册成员。群扩展 SQL 自己的俱乐部表另见 seed。
+        Club club = new Club();
+        club.setId(7L); club.setStatus(1L); club.setDelFlag(0); club.setMemberId(9L);
+        ClubMapper clubs = mock(ClubMapper.class);
+        when(clubs.selectClubById(7L)).thenReturn(club);
+        when(clubs.selectClubByIdForUpdate(7L)).thenReturn(club);
+        ClubMemberMapper clubMembers = mock(ClubMemberMapper.class);
+        when(clubMembers.selectByClubAndMember(anyLong(), anyLong())).thenReturn(new ClubMember());
+        ReflectionTestUtils.setField(imTarget, "clubMapper", clubs);
+        ReflectionTestUtils.setField(imTarget, "clubMemberMapper", clubMembers);
+        ReflectionTestUtils.setField(imTarget, "clubParticipationGuard", mock(IClubParticipationGuard.class));
         im = (IImService) proxy(imTarget, tx);
+
+        ImGroupExtrasServiceImpl extrasTarget = new ImGroupExtrasServiceImpl();
+        ReflectionTestUtils.setField(extrasTarget, "imService", im);
+        ReflectionTestUtils.setField(extrasTarget, "conversationMapper", conversations);
+        ReflectionTestUtils.setField(extrasTarget, "messageMapper", messages);
+        ReflectionTestUtils.setField(extrasTarget, "extrasMapper", extras);
+        ReflectionTestUtils.setField(extrasTarget, "groupAdminPolicy", admins);
+        ReflectionTestUtils.setField(extrasTarget, "umsMemberService", mock(IUmsMemberService.class));
+        ReflectionTestUtils.setField(extrasTarget, "wxContentSecurityService", safety);
+        groupExtras = (IImGroupExtrasService) proxy(extrasTarget, tx);
     }
 
     private static Object proxy(Object target, DataSourceTransactionManager tx) {
@@ -168,7 +212,9 @@ class ImDmGateGroupExtrasMyBatisIT {
         db.update("insert into im_conversation(id,type,biz_key,status) values(100,1,'1_2',0),(101,1,'1_3',0),(200,4,'club_7',0)");
         db.update("insert into im_conversation_member(conversation_id,member_id) values(100,1),(100,2),(101,1),(101,3),(200,1),(200,4),(200,9)");
         db.update("insert into ums_member(id,name,nickname,avatar) values(1,'a','甲','a.png'),(2,'b','乙','b.png'),(3,'c',null,'c.png')");
-        reset(minors, safety, inbox);
+        reset(minors, safety, inbox, config);
+        // 默认开关打开：既有用例验证「开」时的规则；关的行为在「开关」一节单独验证。
+        when(config.selectConfigByKey("feature.flag.imMessageRequests")).thenReturn("true");
         when(minors.ageBand(anyLong())).thenReturn(AgeBand.ADULT);
         when(safety.checkMediaAsync(anyString(), any())).thenReturn("fixture-trace");
         when(inbox.register(anyString(), org.mockito.ArgumentMatchers.anyInt(), anyLong(), anyString())).thenReturn(true);
@@ -261,7 +307,7 @@ class ImDmGateGroupExtrasMyBatisIT {
     void minorsOnlyReceiveFromClubMatesAndBlockWinsFirst() {
         when(minors.ageBand(2L)).thenReturn(AgeBand.AGE_8_15);
         db.update("insert into ums_member_follow(member_id,follow_member_id) values(1,2),(2,1)");
-        assertCode(IImSendPolicyService.ERR_MINOR_CLUB_ONLY, () -> im.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null));
+        assertBlockedLike(() -> im.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null));
         db.update("insert into club(id,member_id,status,del_flag) values(7,1,1,0)");
         db.update("insert into club_member(club_id,member_id,role,status,del_flag) values(7,2,0,1,0)");
         im.send(1L, 100L, null, ImMessage.MSG_TEXT, "社团活动见", null);
@@ -425,7 +471,275 @@ class ImDmGateGroupExtrasMyBatisIT {
         assertEquals(0, extras.countHangoutOwner(200L, 9L));
     }
 
+
+    // ===== 开关 feature.flag.imMessageRequests（默认关）=====
+
+    @Test
+    void switchOffStrangersSendLikeMasterAndNoRequestRowIsWritten() {
+        when(config.selectConfigByKey("feature.flag.imMessageRequests")).thenReturn(null);
+        im.send(1L, 100L, null, ImMessage.MSG_TEXT, "你好", null);
+        im.send(1L, 100L, null, ImMessage.MSG_TEXT, "看这个 https://example.com", null);
+        im.send(1L, 100L, null, ImMessage.MSG_IMAGE, "https://cdn.example/x.jpg", null);
+        im.send(2L, 100L, null, ImMessage.MSG_TEXT, "你是？", null);
+        assertEquals(4, count("select count(*) from im_message where conversation_id=100"));
+        assertEquals(0, count("select count(*) from im_dm_request"));
+        assertEquals("FREE", policy.permission(1L, 2L).get("mode"));
+        assertTrue(policy.listRequests(2L, "incoming").isEmpty());
+        assertNull(im.listMessages(2L, 100L, 0L, 20).get("dmRequest"));
+    }
+
+    @Test
+    void switchOffMinorsReceiveLikeMaster() {
+        when(config.selectConfigByKey("feature.flag.imMessageRequests")).thenReturn("false");
+        when(minors.ageBand(2L)).thenReturn(AgeBand.AGE_8_15);
+        assertEquals(Long.valueOf(100L), im.startSingle(1L, 2L));
+        im.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null);
+        assertEquals(false, im.listMessages(1L, 100L, 0L, 20).get("blocked"));
+        assertEquals("FREE", policy.permission(1L, 2L).get("mode"));
+    }
+
+    @Test
+    void switchOffAnExistingPendingRequestStopsNobodyAndCannotBeDecided() {
+        im.send(1L, 100L, null, ImMessage.MSG_TEXT, "你好", null);
+        assertEquals("PENDING", db.queryForObject("select status from im_dm_request where conversation_id=100", String.class));
+
+        when(config.selectConfigByKey("feature.flag.imMessageRequests")).thenThrow(new IllegalStateException("redis down"));
+        im.send(1L, 100L, null, ImMessage.MSG_TEXT, "在吗", null);
+        im.send(2L, 100L, null, ImMessage.MSG_TEXT, "在", null);
+        assertEquals(3, count("select count(*) from im_message where conversation_id=100"), "读开关失败按关，双方照常发");
+        assertTrue(policy.listRequests(2L, "incoming").isEmpty());
+        assertNull(policy.describeConversation(2L, 100L));
+        assertCode(IImSendPolicyService.ERR_REQUEST_NOT_FOUND, () -> policy.decline(2L, 100L));
+        assertCode(IImSendPolicyService.ERR_REQUEST_NOT_FOUND, () -> policy.accept(2L, 100L));
+        assertEquals("PENDING", db.queryForObject("select status from im_dm_request where conversation_id=100", String.class));
+        assertEquals(0, count("select deleted from im_conversation_member where conversation_id=100 and member_id=2"));
+    }
+
+    // ===== 未成年与拉黑对外不可区分（真 ImServiceImpl 的拉黑拒绝 vs 闸的未成年拒绝）=====
+
+    @Test
+    void minorRefusalAndBlockAreIdenticalInEveryField() {
+        when(minors.ageBand(2L)).thenReturn(AgeBand.AGE_16_17);
+        ServiceException minorSend = assertThrows(ServiceException.class,
+                () -> im.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null));
+        ServiceException minorStart = assertThrows(ServiceException.class, () -> im.startSingle(1L, 2L));
+        Map<String, Object> minorPermission = policy.permission(1L, 2L);
+        Object minorPage = im.listMessages(1L, 100L, 0L, 20).get("blocked");
+
+        when(minors.ageBand(2L)).thenReturn(AgeBand.ADULT);
+        db.update("insert into im_block(member_id,blocked_member_id) values(2,1)");
+        ServiceException blockSend = assertThrows(ServiceException.class,
+                () -> im.send(1L, 100L, null, ImMessage.MSG_TEXT, "hi", null));
+        ServiceException blockStart = assertThrows(ServiceException.class, () -> im.startSingle(1L, 2L));
+        Map<String, Object> blockPermission = policy.permission(1L, 2L);
+        Object blockPage = im.listMessages(1L, 100L, 0L, 20).get("blocked");
+
+        assertSameRefusal(blockSend, minorSend);
+        assertSameRefusal(blockStart, minorStart);
+        assertEquals(blockPermission, minorPermission, "预检逐字段相同");
+        assertEquals(blockPage, minorPage, "会话页 blocked 相同");
+        assertEquals(0, count("select count(*) from im_message"));
+    }
+
+    // ===== #47 锁内重读：并发撤回/编辑在锁前提交，锁内必须看到 =====
+
+    @Test
+    void pinRightAfterAConcurrentRecallIsRejected() throws Exception {
+        db.update("insert into club(id,member_id,status,del_flag) values(7,9,1,0)");
+        long id = groupMessage(1L, "要被撤回的", "now()");
+        Object result = whileHoldingGroupLock(
+                "update im_message set status=1, content='' where id=" + id,
+                () -> groupExtras.pin(9L, id));
+        assertTrue(result instanceof ServiceException, "撤回已在锁前提交，置顶必须拒绝：" + result);
+        assertEquals(IImGroupExtrasService.ERR_MESSAGE_STATE, ((ServiceException) result).getDetailMessage());
+        assertEquals(0, count("select count(*) from im_message_pin"));
+    }
+
+    @Test
+    void editAuditStoresTheTextCommittedBeforeTheLock() throws Exception {
+        long id = groupMessage(1L, "第一版", "now()");
+        when(safety.checkText(anyString(), any())).thenReturn(null);
+        Object result = whileHoldingGroupLock(
+                "update im_message set content='第二版' where id=" + id,
+                () -> groupExtras.edit(1L, id, "第三版"));
+        assertTrue(result instanceof ImMessage, String.valueOf(result));
+        assertEquals("第二版", db.queryForObject(
+                "select previous_content from im_message_revision where message_id=?", String.class, id));
+    }
+
+    @Test
+    void parallelSendCannotSkipSlowMode() throws Exception {
+        extras.upsertSlowMode(200L, 60, 9L);
+        Object result = whileHoldingGroupLock(
+                "insert into im_message(conversation_id,sender_id,receiver_id,msg_type,content,status,check_status,create_time,visible_at)"
+                        + " values(200,1,0,1,'并行的第一条',0,1,now(),now())",
+                () -> im.send(1L, 200L, null, ImMessage.MSG_TEXT, "并行的第二条", null));
+        assertTrue(result instanceof ServiceException, "第一条已在锁前提交，第二条必须被慢速模式拒绝：" + result);
+        assertEquals(IImSendPolicyService.ERR_SLOW_MODE, ((ServiceException) result).getDetailMessage());
+        assertEquals(1, count("select count(*) from im_message where conversation_id=200"));
+
+        // 带 client_message_id 的七参入口（App/小程序重试用）同样不能绕过。
+        db.update("delete from im_message");
+        Object withId = whileHoldingGroupLock(
+                "insert into im_message(conversation_id,sender_id,receiver_id,msg_type,content,status,check_status,create_time,visible_at)"
+                        + " values(200,1,0,1,'并行的第一条',0,1,now(),now())",
+                () -> im.send(1L, 200L, null, ImMessage.MSG_TEXT, "并行的第二条", null, "client-msg-0000000001"));
+        assertTrue(withId instanceof ServiceException, String.valueOf(withId));
+        assertEquals(IImSendPolicyService.ERR_SLOW_MODE, ((ServiceException) withId).getDetailMessage());
+    }
+
+    @Test
+    void recalledOrModeratedPinsNeverCountTowardsTheLimit() {
+        db.update("insert into club(id,member_id,status,del_flag) values(7,9,1,0)");
+        for (int i = 0; i < IImGroupExtrasService.MAX_PINS; i++) {
+            extras.insertPin(pin(groupMessage(1L, "置顶" + i, "now()")));
+        }
+        long target = groupMessage(1L, "第 21 条", "now()");
+        assertCode(IImGroupExtrasService.ERR_PIN_LIMIT, () -> groupExtras.pin(9L, target));
+        List<ImMessagePin> pins = extras.selectPins(200L, IImGroupExtrasService.MAX_PINS);
+        // 残留置顶行：一条消息被撤回（并发/历史数据），一条被审核屏蔽（审核不删置顶行）。
+        db.update("update im_message set status=1 where id=?", pins.get(0).getMessageId());
+        db.update("update im_message set status=2 where id=?", pins.get(1).getMessageId());
+        assertEquals(IImGroupExtrasService.MAX_PINS - 2, extras.countPins(200L));
+        assertEquals(Long.valueOf(target), groupExtras.pin(9L, target).getMessageId());
+        assertEquals(IImGroupExtrasService.MAX_PINS - 1, groupExtras.listPins(9L, 200L).size());
+    }
+
+    @Test
+    void recallThenPinIsRejectedAndRecallRemovesThePin() {
+        db.update("insert into club(id,member_id,status,del_flag) values(7,9,1,0)");
+        long id = groupMessage(1L, "先置顶后撤回", "now()");
+        groupExtras.pin(9L, id);
+        groupExtras.recall(1L, id);
+        assertEquals(0, count("select count(*) from im_message_pin"));
+        assertCode(IImGroupExtrasService.ERR_MESSAGE_STATE, () -> groupExtras.pin(9L, id));
+    }
+
+    // ===== #47 变更流 after_change_id =====
+
+    @Test
+    void changeFeedDeliversEditsAndRecallsWithoutOriginalText() {
+        when(safety.checkText(anyString(), any())).thenReturn(null);
+        long edited = groupMessage(1L, "原文甲-不该再出现", "now()");
+        long recalled = groupMessage(1L, "原文乙-不该再出现", "now()");
+        long untouched = groupMessage(1L, "没改过", "now()");
+        Map<String, Object> before = im.listMessages(4L, 200L, 0L, 20, null, 0L);
+        assertEquals(0L, ((Number) before.get("nextChangeId")).longValue());
+        assertTrue(((List<?>) before.get("changes")).isEmpty());
+
+        groupExtras.edit(1L, edited, "改过的版本");
+        groupExtras.recall(1L, recalled);
+        Map<String, Object> res = im.listMessages(4L, 200L, 0L, 20, untouched, 0L);
+        @SuppressWarnings("unchecked")
+        List<ImMessage> changes = (List<ImMessage>) res.get("changes");
+        assertEquals(Arrays.asList(edited, recalled), Arrays.asList(changes.get(0).getId(), changes.get(1).getId()));
+        assertEquals("改过的版本", changes.get(0).getContent());
+        assertEquals(Integer.valueOf(ImMessage.STATUS_RECALLED), changes.get(1).getStatus());
+        assertEquals("", changes.get(1).getContent());
+        assertTrue(((List<?>) res.get("list")).isEmpty(), "after_id 之后没有新消息");
+        String json = JSON.toJSONString(res);
+        assertFalse(json.contains("原文甲") || json.contains("原文乙"), "变更流不能带出原文：" + json);
+        long next = ((Number) res.get("nextChangeId")).longValue();
+        assertEquals(db.queryForObject("select max(id) from im_message_revision", Long.class).longValue(), next);
+        assertEquals(false, res.get("changesHasMore"));
+
+        Map<String, Object> again = im.listMessages(4L, 200L, 0L, 20, untouched, next);
+        assertTrue(((List<?>) again.get("changes")).isEmpty());
+        assertEquals(next, ((Number) again.get("nextChangeId")).longValue());
+
+        Map<String, Object> plain = im.listMessages(4L, 200L, 0L, 20, untouched);
+        assertFalse(plain.containsKey("changes") || plain.containsKey("nextChangeId") || plain.containsKey("changesHasMore"),
+                "不传 after_change_id 时返回与以前完全相同");
+    }
+
+    @Test
+    void changeFeedPagesAtOneHundredAndHidesInvisibleRows() {
+        long base = groupMessage(1L, "批量", "now()");
+        db.update("insert into im_message(conversation_id,sender_id,receiver_id,msg_type,content,status,check_status,create_time) values(200,4,0,2,'https://cdn/p.jpg',0,0,now())");
+        long pendingImage = db.queryForObject("select max(id) from im_message", Long.class);
+        for (int i = 0; i < 104; i++) {
+            db.update("insert into im_message_revision(message_id,conversation_id,actor_member_id,action,actor_role,previous_content,new_content) values(?,200,1,'EDIT','SENDER','旧','新')",
+                    i == 50 ? pendingImage : base);
+        }
+        db.update("insert into im_message_revision(message_id,conversation_id,actor_member_id,action,actor_role,previous_content,new_content) values(?,101,1,'EDIT','SENDER','旧','新')", base);
+
+        Map<String, Object> first = im.listMessages(1L, 200L, 0L, 20, null, 0L);
+        assertEquals(true, first.get("changesHasMore"));
+        assertEquals(1, ((List<?>) first.get("changes")).size(), "同一条消息一页只回一次；别人待审的图片不回");
+        long next = ((Number) first.get("nextChangeId")).longValue();
+        long hundredth = db.queryForObject("select id from im_message_revision where conversation_id=200 order by id limit 99,1", Long.class);
+        assertEquals(hundredth, next);
+
+        Map<String, Object> second = im.listMessages(1L, 200L, 0L, 20, null, next);
+        assertEquals(false, second.get("changesHasMore"));
+        assertEquals(1, ((List<?>) second.get("changes")).size());
+        assertEquals(db.queryForObject("select max(id) from im_message_revision where conversation_id=200", Long.class).longValue(),
+                ((Number) second.get("nextChangeId")).longValue(), "别的会话的变更不推进本会话水位");
+
+        Map<String, Object> sender = im.listMessages(4L, 200L, 0L, 20, null, 0L);
+        assertEquals(2, ((List<?>) sender.get("changes")).size(), "发送者自己能看到自己的待审图片");
+    }
+
+    @Test
+    void changeFeedIsForMembersOnly() {
+        long id = groupMessage(1L, "群内", "now()");
+        db.update("insert into im_message_revision(message_id,conversation_id,actor_member_id,action,actor_role,previous_content,new_content) values(?,200,1,'EDIT','SENDER','旧','新')", id);
+        assertThrows(RuntimeException.class, () -> im.listMessages(3L, 200L, 0L, 20, null, 0L), "非群成员");
+        assertThrows(ServiceException.class, () -> im.listMessages(1L, 200L, 0L, 20, null, -1L), "负数位置");
+    }
+
     // ===== helpers =====
+
+    /**
+     * 另一个真连接先锁住群 200 的会话行并做一次写（未提交）；被测调用在另一线程开始，读到旧版本后在
+     * 会话行锁上等待；确认它确实在等锁之后提交写，再收结果。用来复现「锁前读 → 锁 → 锁内重读」的旧快照问题。
+     */
+    private Object whileHoldingGroupLock(String writeSql, java.util.concurrent.Callable<Object> call) throws Exception {
+        ExecutorService pool = Executors.newSingleThreadExecutor();
+        try (Connection holder = DriverManager.getConnection(MybatisItDatabase.url(SUITE),
+                MybatisItDatabase.user(), MybatisItDatabase.password())) {
+            holder.setAutoCommit(false);
+            try (PreparedStatement lock = holder.prepareStatement("select id from im_conversation where id=200 for update")) {
+                lock.executeQuery().close();
+            }
+            try (PreparedStatement write = holder.prepareStatement(writeSql)) {
+                write.executeUpdate();
+            }
+            Future<Object> future = pool.submit(() -> {
+                try {
+                    return call.call();
+                } catch (Exception e) {
+                    return e;
+                }
+            });
+            long deadline = System.currentTimeMillis() + 10_000;
+            // 被测语句停在会话行的 FOR UPDATE 上（持锁方未提交，它不可能执行完）。
+            while (count("select count(*) from information_schema.processlist where id <> connection_id()"
+                    + " and info like '%from im_conversation%' and info like '%for update%'") == 0) {
+                assertFalse(future.isDone(), "被测调用没有等会话行锁就结束了：" + (future.isDone() ? future.get() : ""));
+                assertTrue(System.currentTimeMillis() < deadline, "等不到被测调用进入锁等待");
+                Thread.sleep(20);
+            }
+            holder.commit();
+            return future.get(10, TimeUnit.SECONDS);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private static void assertSameRefusal(ServiceException expected, ServiceException actual) {
+        assertEquals(expected.getMessage(), actual.getMessage());
+        assertEquals(expected.getCode(), actual.getCode());
+        assertEquals(expected.getDetailMessage(), actual.getDetailMessage());
+        assertEquals(expected.getData(), actual.getData());
+    }
+
+    private static void assertBlockedLike(org.junit.jupiter.api.function.Executable call) {
+        ServiceException e = assertThrows(ServiceException.class, call);
+        assertEquals("对方暂不可联系", e.getMessage());
+        assertNull(e.getCode());
+        assertNull(e.getDetailMessage());
+    }
 
     private long groupMessage(long sender, String content, String createTimeExpression) {
         db.update("insert into im_message(conversation_id,sender_id,receiver_id,msg_type,content,status,check_status,create_time,visible_at) values(200,?,0,1,?,0,1,"

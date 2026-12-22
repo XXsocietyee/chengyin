@@ -27,6 +27,7 @@ import com.chengyinhub.business.service.support.ImGroupAdminPolicy;
 import com.chengyinhub.common.exception.ServiceException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -207,6 +208,51 @@ class ImGroupExtrasServiceImplTest {
     }
 
     @Test
+    void pendingImagesCannotBeRecalledUntilModerationFinishes() {
+        // 审核回调「消息 → 会话」加锁并给收件人加未读；撤回在锁会话后改消息会与它成环、撤回后还会被重新计未读。
+        ImMessage pending = message(ImMessage.MSG_IMAGE, ImMessage.STATUS_NORMAL, MEMBER);
+        pending.setCheckStatus(0);
+        stubMessage(pending);
+        assertCode(IImGroupExtrasService.ERR_MESSAGE_STATE, 409, () -> service.recall(MEMBER, MSG));
+        assertCode(IImGroupExtrasService.ERR_MESSAGE_STATE, 409, () -> service.recall(ADMIN, MSG));
+        verify(messages, never()).recallBySender(anyLong(), anyLong(), anyString(), anyInt());
+        verify(messages, never()).recallByAdmin(anyLong(), anyLong(), anyString());
+    }
+
+    @Test
+    void reviewedImagesAndPollsCanBeRecalledAndLoseTheirPayload() {
+        stubMessage(message(ImMessage.MSG_IMAGE, ImMessage.STATUS_NORMAL, MEMBER));
+        when(messages.recallBySender(eq(MSG), eq(MEMBER), anyString(), anyInt())).thenReturn(1);
+        service.recall(MEMBER, MSG);
+        ImMessage poll = message(ImMessage.MSG_POLL, ImMessage.STATUS_NORMAL, MEMBER);
+        poll.setExtraJson("{\"pollId\":9,\"cardType\":\"poll\"}");
+        stubMessage(poll);
+        service.recall(MEMBER, MSG);
+        ArgumentCaptor<String> extra = ArgumentCaptor.forClass(String.class);
+        verify(messages, org.mockito.Mockito.times(2)).recallBySender(eq(MSG), eq(MEMBER), extra.capture(), anyInt());
+        assertFalse(extra.getValue().contains("pollId"), "撤回后的消息不再带投票卡片");
+    }
+
+    @Test
+    void decisionsUseTheMessageAsReReadInsideTheLock() {
+        // 锁前观察到正常，锁内重读已被并发撤回：置顶必须拒绝，不能按锁前的旧状态放行。
+        ImMessage before = message(ImMessage.MSG_TEXT, ImMessage.STATUS_NORMAL, MEMBER);
+        ImMessage after = message(ImMessage.MSG_TEXT, ImMessage.STATUS_RECALLED, MEMBER);
+        when(messages.selectImMessageById(MSG)).thenReturn(before);
+        when(messages.selectImMessageByIdLatest(MSG)).thenReturn(after);
+        assertCode(IImGroupExtrasService.ERR_MESSAGE_STATE, 409, () -> service.pin(ADMIN, MSG));
+        verify(extras, never()).insertPin(any());
+
+        // 编辑留痕记的是锁内重读到的当前文本，不是锁前的旧快照。
+        ImMessage concurrentEdit = message(ImMessage.MSG_TEXT, ImMessage.STATUS_NORMAL, MEMBER);
+        concurrentEdit.setContent("别人刚提交的版本");
+        when(messages.selectImMessageByIdLatest(MSG)).thenReturn(concurrentEdit);
+        when(messages.updateEditedText(eq(MSG), eq(MEMBER), eq("新"), anyString(), anyInt())).thenReturn(1);
+        service.edit(MEMBER, MSG, "新");
+        verify(extras).insertRevision(MSG, GROUP, MEMBER, "EDIT", "SENDER", "别人刚提交的版本", null, "新");
+    }
+
+    @Test
     void moderatedMessagesCannotBeRecalled() {
         stubMessage(message(ImMessage.MSG_TEXT, ImMessage.STATUS_BLOCKED, MEMBER));
         assertCode(IImGroupExtrasService.ERR_MESSAGE_STATE, 409, () -> service.recall(ADMIN, MSG));
@@ -354,8 +400,10 @@ class ImGroupExtrasServiceImplTest {
 
     // ===== helpers =====
 
+    /** 锁前观察与锁内重读看到同一状态（没有并发变化）。 */
     private void stubMessage(ImMessage message) {
         when(messages.selectImMessageById(MSG)).thenReturn(message);
+        when(messages.selectImMessageByIdLatest(MSG)).thenReturn(message);
     }
 
     private static ImMessage message(int type, int status, long sender) {

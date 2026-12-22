@@ -120,9 +120,25 @@ class ApiImDmAndGroupExtrasControllerTest {
         }
         assertMemberLimited(ApiImController.class.getMethod("editMessage", String.class, String.class));
         assertMemberLimited(ApiImController.class.getMethod("groupSlowMode", String.class, String.class));
-        assertMemberLimited(ApiImController.class.getMethod("start", String.class));
-        assertMemberLimited(ApiImController.class.getMethod("send", String.class, String.class, String.class,
-                String.class, String.class, String.class));
+        // /send 与 /start 的会员限流由 #448（sec/authz-1224）加；@RateLimiter 不可重复，本 PR 不能再加第二个，
+        // 否则两个 PR 合并后编译失败。这里只钉住本 PR 新增的路由。
+    }
+
+    @Test
+    void messagesWithoutAfterChangeIdUseExactlyTheOldCalls() {
+        controller.messages("200", null, "20", null);
+        verify(im).listMessages(42L, 200L, 0L, 20);
+        controller.messages("200", null, "20", "7");
+        verify(im).listMessages(42L, 200L, 0L, 20, 7L);
+        org.mockito.Mockito.verify(im, org.mockito.Mockito.never()).listMessages(
+                org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyInt(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+
+        controller.messages("200", null, "20", "7", "15");
+        verify(im).listMessages(42L, 200L, 0L, 20, 7L, 15L);
+        controller.messages("200", null, "20", null, "0");
+        verify(im).listMessages(42L, 200L, 0L, 20, null, 0L);
     }
 
     private static void assertMemberLimited(java.lang.reflect.Method method) {

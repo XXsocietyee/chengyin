@@ -12,6 +12,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.alibaba.fastjson2.JSON;
@@ -36,6 +37,11 @@ import com.chengyinhub.common.exception.ServiceException;
  * <p>所有写操作先锁会话行（与 send / 关群同一把锁），再核实时群成员资格（俱乐部/队伍/局关系为真源），
  * 然后用带条件的单行 UPDATE 落库：窗口、发送者、状态任一不满足都是 0 行，不会误改。
  * 编辑/撤回原文写入 im_message_revision，只给审核用，不回给用户。
+ *
+ * <p>编辑/撤回/置顶/取消置顶都用 READ COMMITTED：先普通读消息找到会话，再锁会话行，再在锁内重读消息。
+ * RR 下第一次普通读就定了快照，锁内重读仍是旧版本（刚撤回的消息还能被置顶、审计记下旧原文）；
+ * RC + 绕过一级缓存的重读能看到锁前已提交的变化。不对消息加锁读，保持「会话 → 消息」不与媒体审核的
+ * 「消息 → 会话」形成环：唯一会被媒体审核锁住的是待审图片，撤回直接拒绝待审图片（见 recall）。
  */
 @Service
 public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
@@ -56,7 +62,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     private IWxContentSecurityService wxContentSecurityService;
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessage edit(Long memberId, Long messageId, String content)
     {
         String text = content == null ? "" : content.trim();
@@ -90,7 +96,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessage recall(Long memberId, Long messageId)
     {
         GroupMessage target = lockGroupMessage(memberId, messageId);
@@ -106,6 +112,13 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
         if (!Integer.valueOf(ImMessage.STATUS_NORMAL).equals(message.getStatus()))
         {
             throw error("该消息当前不能撤回", 409, ERR_MESSAGE_STATE);
+        }
+        // 待审图片：审核回调（消息行 → 会话行）稍后还会改这一行并给收件人加未读，撤回在这里与它反向加锁、
+        // 撤回后还会被「通过」重新计未读。审核出结果前不允许撤回（别人本来也看不到它）。
+        if (Integer.valueOf(ImMessage.MSG_IMAGE).equals(message.getMsgType())
+                && !Integer.valueOf(1).equals(message.getCheckStatus()))
+        {
+            throw error("图片还在审核中，审核完成后才能撤回", 409, ERR_MESSAGE_STATE);
         }
         boolean sender = memberId.equals(message.getSenderId());
         boolean admin = groupAdminPolicy.isAdmin(target.conversation, memberId);
@@ -130,7 +143,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessagePin pin(Long memberId, Long messageId)
     {
         GroupMessage target = lockGroupMessage(memberId, messageId);
@@ -169,7 +182,7 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
     }
 
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void unpin(Long memberId, Long messageId)
     {
         GroupMessage target = lockGroupMessage(memberId, messageId);
@@ -293,7 +306,8 @@ public class ImGroupExtrasServiceImpl implements IImGroupExtrasService
         ImMessage observed = messageMapper.selectImMessageById(messageId);
         if (observed == null) throw error("消息不存在", 404, ERR_NOT_FOUND);
         ImConversation conversation = lockActiveGroup(memberId, observed.getConversationId());
-        ImMessage current = messageMapper.selectImMessageById(messageId);
+        // 锁内重读：不走一级缓存（锁前同 id 已读过），READ COMMITTED 下看到锁前已提交的撤回/编辑。
+        ImMessage current = messageMapper.selectImMessageByIdLatest(messageId);
         if (current == null || !conversation.getId().equals(current.getConversationId()))
         {
             throw error("消息不存在", 404, ERR_NOT_FOUND);
