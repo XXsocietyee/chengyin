@@ -1,6 +1,6 @@
 # Studio: tester invites, review notes, appeals
 
-Contract version: 2026-12-22 (draft 1). Base branch: `feature/questify-login-validation-1220`.
+Contract version: 2026-12-22 (draft 2: routes and fields unchanged from draft 1; clarified wording and one added appeal error row, see PR body). Base branch: `feature/questify-login-validation-1220`.
 
 Same deployment guard as every other studio route: the beans load only with the `studio-test`
 profile, without `prod` / `production`, and with `chengyin.studio.preview-enabled=true`.
@@ -75,7 +75,9 @@ People who joined stay in the test run after a withdrawal or expiry.
 - `testers/renew`: author only. Sets a new expiry. If the invite is still `LIVE` the code stays the same;
   otherwise a new code is issued and the state becomes `LIVE`.
 - `testers/withdraw`: author only. Idempotent; withdrawing a non-`LIVE` invite returns the current view.
-- `testers/status`: author only.
+- `testers/status`: author only. Every author route returns the full `InviteView`, roster included.
+- Each author write stores its `requestId`. Repeating any earlier `requestId` (not only the latest) returns the
+  current view without acting again, so a delayed withdraw retry cannot undo a later renew.
 - `testers/join`: any signed-in member. Joining twice returns the first `joinedAt` and changes nothing.
 
 ```
@@ -85,7 +87,7 @@ InviteView {
   code: string | null,          // only while LIVE
   expiresAt: long | null,
   testerCount: int, maxTesters: 36,
-  testers: [{ nickname: string, avatar: string | null, joinedAt: long }]   // status only, oldest first
+  testers: [{ nickname: string, avatar: string | null, joinedAt: long }]   // oldest first; [] for NONE
 }
 Joined { submissionId: UUID, version: int, joinedAt: long }
 ```
@@ -138,7 +140,7 @@ notes: [{
 | code | msg | when |
 | --- | --- | --- |
 | 400 | 只有退回时可以附批注 | `notes` with `APPROVED` |
-| 400 | 审核批注无效 | bad field name, duplicate scene, empty or too long note, `length` out of 1..200, more than 128 notes |
+| 400 | 审核批注无效 | `sceneId` not a UUID, bad field name, duplicate scene, empty or too long note, control characters, `start` < 0, `length` out of 1..200, more than 128 notes |
 | 400 | 批注场景不存在于该版本 | `sceneId` is not in the reviewed snapshot |
 | 400 | 批注范围超出该段原文 | `start + length` is past the end of the field text, or the field is absent / not text |
 
@@ -197,7 +199,8 @@ The result is also part of `GET submissions/review`.
 | 400 | 请核对申诉参数 | missing ids, bad `text` |
 | 404 | 送审版本不可用 | not the caller's own version |
 | 409 | 只有被退回的版本可以申诉 | version is not `REJECTED` |
-| 409 | 该版本已申诉过 | an appeal already exists (any status) with another `requestId` |
+| 409 | 该版本已申诉过 | an appeal already exists (any status), or the `requestId` was used for another version or text |
+| 409 | 申诉状态或请求不匹配，请刷新后重试 | the return has no recorded reviewer (cannot apply the maker-checker rule) |
 | 409 | 申诉已有结论，无法撤回 | withdraw after `ACCEPTED` / `DECLINED` |
 | 404 | 申诉不存在 | withdraw without an appeal |
 
@@ -205,7 +208,7 @@ The result is also part of `GET submissions/review`.
 
 | Method | Route | Body / query | Result `data` |
 | --- | --- | --- | --- |
-| GET | `queue` | `beforeId?` | `{items: [{id, appealId, submissionId, version, createdAt}], nextBeforeId}`, 20 per page, `PENDING` only |
+| GET | `queue` | `beforeId?` | `{items: [{id, appealId, submissionId, version, createdAt: long}], nextBeforeId: string \| null}`, 20 per page, `PENDING` only |
 | GET | `detail` | `appealId` | `{appeal, version, feedback, notes, document, digest, returnedByMe}` |
 | POST | `decide` | `{appealId, requestId, outcome: "ACCEPTED" \| "DECLINED", reason}` | `Appeal` |
 

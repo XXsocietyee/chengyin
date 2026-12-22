@@ -2,7 +2,6 @@ package com.chengyinhub.business.service.support;
 
 import com.chengyinhub.business.mapper.StudioReviewAppealMapper;
 import com.chengyinhub.business.mapper.StudioReviewAppealMapper.Appeal;
-import com.chengyinhub.business.mapper.StudioReviewAppealMapper.Entry;
 import com.chengyinhub.business.mapper.StudioSubmissionReviewMapper;
 import com.chengyinhub.business.mapper.StudioSubmissionReviewMapper.Note;
 import com.chengyinhub.common.exception.ServiceException;
@@ -33,7 +32,8 @@ public class StudioReviewAppealService {
     public record Submit(UUID submissionId, UUID requestId, String text) {}
     public record Withdraw(UUID submissionId, UUID requestId) {}
     public record Decision(String appealId, String requestId, String outcome, String reason) {}
-    public record QueuePage(List<Entry> items, String nextBeforeId) {}
+    public record QueueItem(long id, String appealId, String submissionId, int version, long createdAt) {}
+    public record QueuePage(List<QueueItem> items, String nextBeforeId) {}
     public record Detail(AppealView appeal, int version, String feedback, List<NoteView> notes,
                          String document, String digest, boolean returnedByMe) {}
 
@@ -109,9 +109,10 @@ public class StudioReviewAppealService {
     public QueuePage queue(Long reviewer, Long beforeId) {
         requireReviewer(reviewer);
         if (beforeId != null && beforeId <= 0) throw new ServiceException("分页参数无效", 400);
-        var rows = appeals.queue(beforeId, PAGE_SIZE + 1);
-        if (rows.size() <= PAGE_SIZE) return new QueuePage(List.copyOf(rows), null);
-        return new QueuePage(List.copyOf(rows.subList(0, PAGE_SIZE)), Long.toString(rows.get(PAGE_SIZE - 1).id()));
+        var rows = appeals.queue(beforeId, PAGE_SIZE + 1).stream().map(e -> new QueueItem(e.id(), e.appealId(),
+                e.submissionId(), e.version(), e.createdAt() == null ? 0L : e.createdAt().getTime())).toList();
+        if (rows.size() <= PAGE_SIZE) return new QueuePage(rows, null);
+        return new QueuePage(rows.subList(0, PAGE_SIZE), Long.toString(rows.get(PAGE_SIZE - 1).id()));
     }
 
     @Transactional(readOnly = true)
