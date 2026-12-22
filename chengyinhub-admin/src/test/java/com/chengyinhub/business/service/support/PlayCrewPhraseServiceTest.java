@@ -63,6 +63,8 @@ class PlayCrewPhraseServiceTest {
                 new PlayCrewService.Phrase("ARRIVED", "我到了", "I'm here"),
                 new PlayCrewService.Phrase("HELP", "需要帮忙", "I need help")), list);
         assertThrows(UnsupportedOperationException.class, () -> list.add(list.get(0)), "回给调用方的是只读列表");
+        assertEquals(List.of("phraseId", "text", "textEn"), Arrays.stream(PlayCrewService.Phrase.class.getRecordComponents())
+                .map(java.lang.reflect.RecordComponent::getName).toList(), "字段名与 App 一致");
         assertEquals("{\"phraseId\":\"WAIT\"}", CrewPhrase.WAIT.marker());
         assertEquals(CrewPhrase.HELP, CrewPhrase.of(" help "));
         assertNull(CrewPhrase.of("需要帮忙"), "只认 id,不认文本");

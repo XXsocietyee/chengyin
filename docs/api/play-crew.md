@@ -108,12 +108,12 @@ Code: `ApiPlayCrewController` → `PlayCrewService.phrases` / `sendPhrase` → `
 
 | Route | Body / query | Limit per member | `data` on success |
 |---|---|---|---|
-| `GET /api/play/crew/phrases` | — | 60 requests / min | `{"phrases": [{"phraseId", "zh", "en"}]}` |
+| `GET /api/play/crew/phrases` | — | 60 requests / min | `{"phrases": [{"phraseId", "text", "textEn"}]}` |
 | `POST /api/play/crew/phrases/send` | `{"teamId", "conversationId", "phraseId", "requestId": "<UUID>"}` | 40 requests / min (outer guard); phrase limits below | `{"messageId", "sentAt"}` |
 
 The list is always in this order:
 
-| `phraseId` | `zh` | `en` |
+| `phraseId` | `text` | `textEn` |
 |---|---|---|
 | `READY` | 准备好了 | I'm ready |
 | `WAIT` | 等我一下 | Wait for me |
@@ -123,7 +123,7 @@ The list is always in this order:
 Rules:
 - The client sends only `phraseId` (upper or lower case). The server writes the text. Any other field in the body (`text`, `content`, …) is ignored. An unknown id answers `400 PHRASE_UNKNOWN`.
 - The message is a normal text message (`msg_type = 1`) in `im_message`, stored in Chinese, with `extra_json = {"phraseId":"READY"}`. It goes through the same send code as `/api/im/send`, so unread counts, the conversation list, reply, delete, report, platform mute and closed chats all work as usual.
-- Clients may show the `en` text instead of the Chinese one, but only if `content` equals the `zh` text of that `phraseId`. Anyone can put any `extra_json` on a normal text message, so the marker alone proves nothing.
+- Clients may show `textEn` instead of the Chinese text, but only if `content` equals the `text` of that `phraseId`. Anyone can put any `extra_json` on a normal text message, so the marker alone proves nothing.
 - Only the text check is skipped, and only on this path. The one place that decides it is `ImServiceImpl.textCheckWaived(CrewPhrase)`. It takes the enum, never a string, and the text and marker are rewritten from the enum right before it is used.
 - `teamId` and `conversationId` must be the same team's chat, and the caller must be in the live team (`PlayCrewService.permits`) with an active account. Otherwise `404 CREW_GONE`.
 - `requestId` becomes the chat's `client_message_id`. The same `requestId` returns the same message, also for concurrent retries: the call first locks the caller's account row and runs in READ_COMMITTED, so a second request waits and then sees the first one's committed message. The same `requestId` with another phrase answers `409` (the chat's normal rule).

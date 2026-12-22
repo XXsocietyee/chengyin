@@ -66,7 +66,8 @@ public class PlayCrewService {
         this.config = config;
     }
 
-    public record Phrase(String phraseId, String zh, String en) {}
+    /** JSON 字段名与 App 一致(app PR #763):text = 中文原文,textEn = 英文。 */
+    public record Phrase(String phraseId, String text, String textEn) {}
 
     public record Sent(long messageId, long sentAt) {}
 

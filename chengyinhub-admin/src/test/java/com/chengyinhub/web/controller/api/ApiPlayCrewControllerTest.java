@@ -103,6 +103,15 @@ class ApiPlayCrewControllerTest {
         assertEquals("private, no-store", response.getHeader("Cache-Control"));
     }
 
+    @Test void phraseListGoesOutWithTheFieldNamesTheAppReads() throws Exception {
+        doReturn(MEMBER).when(controller).getAppUserId();
+        when(crews.phrases()).thenReturn(Map.of("phrases", java.util.List.of(
+                new PlayCrewService.Phrase("READY", "准备好了", "I'm ready"))));
+        AjaxResult answer = controller.phrases(new MockHttpServletResponse());
+        assertEquals("{\"phrases\":[{\"phraseId\":\"READY\",\"text\":\"准备好了\",\"textEn\":\"I'm ready\"}]}",
+                new ObjectMapper().writeValueAsString(answer.get(AjaxResult.DATA_TAG)));
+    }
+
     @Test void phraseRefusalsCarryTheirErrorCode() {
         doReturn(MEMBER).when(controller).getAppUserId();
         Object[][] cases = {{PlayCrewService.PHRASE_UNKNOWN, 400}, {PlayCrewService.PHRASE_TOO_FAST, 429},
