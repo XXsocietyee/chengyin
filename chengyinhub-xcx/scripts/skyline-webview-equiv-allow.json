@@ -1569,12 +1569,6 @@
   },
   {
     "file": "pages/playkit/components/playkit-accusation/index.wxss",
-    "selector": ".ac-sl__o",
-    "decl": "border: 2rpx solid",
-    "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
-  },
-  {
-    "file": "pages/playkit/components/playkit-accusation/index.wxss",
     "selector": ".ac-sl__o.is-on",
     "decl": "font-weight: 600",
     "reason": "r17 L11 新增元素(多槽指认陈述槽 / closeHint 行 / 分支「会记住」行):全新选择器,WebView 与 Skyline 同一份样式,没有改写任何既有声明"
@@ -1942,12 +1936,6 @@
   {
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-mask",
-    "decl": "position: fixed",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
     "decl": "left: 0",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
@@ -1967,12 +1955,6 @@
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-mask",
     "decl": "bottom: 0",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-mask",
-    "decl": "z-index: 900",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
   {
@@ -2032,30 +2014,6 @@
   {
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-bar",
-    "decl": "position: fixed",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-bar",
-    "decl": "right: var(--cy-space-4)",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-bar",
-    "decl": "bottom: calc(220rpx + env(safe-area-inset-bottom))",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-bar",
-    "decl": "z-index: 880",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-bar",
     "decl": "display: flex",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
@@ -2069,12 +2027,6 @@
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-bar",
     "decl": "align-items: flex-end",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-bar",
-    "decl": "gap: var(--cy-space-2)",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
   {
@@ -2128,12 +2080,6 @@
   {
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-panel",
-    "decl": "position: fixed",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-panel",
     "decl": "left: var(--cy-space-4)",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
@@ -2147,24 +2093,6 @@
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-panel",
     "decl": "bottom: calc(var(--cy-space-4) + env(safe-area-inset-bottom))",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-panel",
-    "decl": "z-index: 890",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-panel",
-    "decl": "max-height: 70vh",
-    "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
-  },
-  {
-    "file": "pages/playkit/components/team-social/index.wxss",
-    "selector": ".ts-panel",
-    "decl": "overflow-y: auto",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
   {
@@ -2422,43 +2350,7 @@
   {
     "file": "pages/play/index.wxss",
     "selector": ".drow--btn",
-    "decl": "padding: 0",
-    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn",
-    "decl": "width: auto",
-    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn",
-    "decl": "line-height: inherit",
-    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn",
-    "decl": "font-size: inherit",
-    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn",
     "decl": "text-align: left",
-    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn",
-    "decl": "background: none",
-    "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn",
-    "decl": "color: inherit",
     "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
   },
   {
@@ -2478,12 +2370,6 @@
     "selector": ".drow--btn",
     "decl": "align-items: center",
     "reason": "c1-P1-9 菜单新增 button 版「遇到问题」行,只重置原生 button 样式(新元素,两端同样新增)"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".drow--btn::after",
-    "decl": "border: none",
-    "reason": "c1-P1-9 去掉原生 button 边框(新元素)"
   },
   {
     "file": "pages/play/index.wxss",
