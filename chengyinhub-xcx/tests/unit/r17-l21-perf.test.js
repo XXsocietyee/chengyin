@@ -101,7 +101,7 @@ test('P1-6 接线:/nodes 断网先试自由探索缓存,再试城市定向副本
   // 自检 8:副本不再把 netOff 置真(netOff 只跟网络类型走)
   const apply = methodSrc(js, '_applyRouteOfflineCache(onNodes)');
   assert.doesNotMatch(apply, /netOff/);
-  assert.match(js, /subscribe\(\(off\) => \{ this\._netTypeOff = !!off;[^\n]*if \(!off\) this\._routeCopyBack\(true\); \}\); this\._netOk = \(\) => this\._routeCopyBack\(\); playNetOk = this\._netOk;/);
+  assert.match(js, /subscribe\(\(off\) => \{ this\._netTypeOff = !!off;[^\n]*if \(!off\) this\._routeCopyBack\(true\);[^\n]*?\}\); this\._netOk = \(\) => this\._routeCopyBack\(\); playNetOk = this\._netOk;/);
   assert.match(js, /if \(playNetOk && response && !response\.netFail && !response\.obsolete\) playNetOk\(\);[^\n]*\n\s*resolve\(response\);/, 'req 任一次服务端回话都通知本页');
   assert.match(js, /if \(playNetOk === this\._netOk\) playNetOk = null;/, '卸载时摘掉');
   assert.match(js, /if \(!res\.offlineCopy && !res\.netFail && that\._routeOfflineCopy\) \{ that\._routeOfflineCopy = false; if \(that\.data\.routeCopy\) that\.setData\(\{ routeCopy: false, routeCopyAt: '' \}\); \}/, '真回包落地撤副本条');

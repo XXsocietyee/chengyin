@@ -20,6 +20,9 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 
 function accuracyOf(loc) { return loc ? num(loc.accuracy) : undefined; }
 function isLowAccuracy(accuracy) { const a = num(accuracy); return a !== undefined && a > MAX_ACCURACY_M; }
 /** 自动到达是否值得发:精度必须已知且不超阈值;缺失/非法后端必拒,发了只会每次定位回调刷一次拒绝 */
+/** r17-L33 高楼间精度在 80 米上下跳:提示进「不足」按 >80,退出要回到 ≤60(滞回),不再每秒翻一次 */
+const RECOVER_ACCURACY_M = Math.round(MAX_ACCURACY_M * 0.75);   // r17-L33 滞回回落线;integ/r17:L23 把不足线对齐服务端 200 米后按原 60/80 的比例取 150 米
+function lowWithHysteresis(wasLow, accuracy) { const a = num(accuracy); return a !== undefined && (wasLow ? a > RECOVER_ACCURACY_M : a > MAX_ACCURACY_M); }
 function canAutoArrive(accuracy) { const a = num(accuracy); return a !== undefined && a <= MAX_ACCURACY_M; }
 function isLowAccuracyMsg(msg) { return typeof msg === 'string' && msg.indexOf(LOW_ACCURACY_KEYWORD) >= 0; }
 /**
@@ -31,4 +34,4 @@ function accuracyHint(low, c) {
   return Number(c.mode) === 1 ? '定位已开启 · 仅开局核验，后续各站无需定位' : '定位已开启';
 }
 
-module.exports = { MAX_ACCURACY_M, LOW_ACCURACY_HINT, LOW_ACCURACY_HINT_NO_CODE, lowAccuracyHint, ACCURACY_LOW_ADVICE, accuracyOf, isLowAccuracy, canAutoArrive, isLowAccuracyMsg, accuracyHint };
+module.exports = { MAX_ACCURACY_M, RECOVER_ACCURACY_M, LOW_ACCURACY_HINT, LOW_ACCURACY_HINT_NO_CODE, lowAccuracyHint, ACCURACY_LOW_ADVICE, accuracyOf, isLowAccuracy, lowWithHysteresis, canAutoArrive, isLowAccuracyMsg, accuracyHint };
