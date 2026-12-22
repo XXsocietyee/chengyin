@@ -40,6 +40,31 @@ public class PublicTopicListVO {
             Map.entry("820000", "澳门")
     );
 
+    /**
+     * QA-223:城市名的拉丁搜索键 {名, 全拼, 首字母},类加载时算一次(四十来个名字,微秒级)。
+     * 按名字排序只为结果稳定;这份名单只喂 SQL 的 address_name 条件,不决定列表顺序。
+     */
+    private static final List<String[]> CITY_SEARCH_KEYS = CITY_CODE_NAMES.values().stream()
+            .distinct().sorted()
+            .map(name -> {
+                String[] keys = com.chengyinhub.common.utils.PinyinUtils.toSearchKeys(name);
+                return new String[]{name, keys[0], keys[1]};
+            })
+            .collect(java.util.stream.Collectors.toUnmodifiableList());
+
+    /**
+     * 拉丁关键词(已经过 PinyinUtils.latinQuery 规范化)命中的中文城市名:「shanghai」「sh」→ [上海]。
+     * 规则同 PinyinUtils.matchesLatin;城市没有库里的英文名,常见英文写法就是全拼。
+     */
+    public static List<String> cityNamesMatchingLatin(String latinQuery) {
+        if (latinQuery == null || latinQuery.isEmpty()) return java.util.Collections.emptyList();
+        List<String> out = new java.util.ArrayList<>();
+        for (String[] city : CITY_SEARCH_KEYS) {
+            if (com.chengyinhub.common.utils.PinyinUtils.matchesLatin(latinQuery, city[1], city[2], null)) out.add(city[0]);
+        }
+        return out;
+    }
+
     private Boolean inviteWindowOpen;
     public Boolean getInviteWindowOpen() { return inviteWindowOpen; }
     private Long id;

@@ -110,6 +110,83 @@ public class TopicQueryService {
         return topics;
     }
 
+    // ---------------------------------------------------------------------
+    // QA-223 拉丁字母搜主题/城市:「shanghai」「sh」「Night Walk」也能找到中文名的主题。
+    //
+    // 做法:先在内存索引里把命中的主题 id 解出来,再作为 `or id in (...)` 交给原来那条公开列表 SQL。
+    // 可见性、分页和总数仍全部由那条 SQL 决定(隐藏/未发布/已删除照旧挡在 SQL 里),不在某一页之后再过滤。
+    // 索引只放 {id, 全拼, 首字母, 英文名},过期后由下一次拉丁搜索懒重建(主题写入点有二十多处、分散在
+    // 六个服务里,逐个挂作废钩子改动面太大;删除/下架不依赖重建,因为可见性始终由 SQL 判)。
+    // ---------------------------------------------------------------------
+
+    /** 索引最长存活时间:新建/改名的主题最迟这么久后能被拼音/英文名搜到;中文搜索不受影响。 */
+    static final long LATIN_INDEX_TTL_MS = 60_000L;
+
+    private record LatinEntry(long id, String full, String initials, String english) { }
+
+    private volatile List<LatinEntry> latinIndex;
+    private volatile long latinIndexBuiltAt;
+
+    /**
+     * 关键词是拉丁字母时,把命中的主题 id 与城市名放进查询参数,供 publicTopicListWhere 使用;
+     * 中文或含其它符号的关键词什么都不放,SQL 与今天完全一样。
+     *
+     * <p>⚠️ 必须在 startPage() 之前调用:索引重建本身是一条 SQL,放在 startPage 之后会被 PageHelper 分页。
+     */
+    public void applyLatinSearch(CmsTopic query) {
+        if (query == null) return;
+        String keyword = com.chengyinhub.common.utils.PinyinUtils.latinQuery(query.getName());
+        if (keyword != null) {
+            query.getParams().put("latinTopicIds", latinTopicIds(keyword));
+            query.getParams().put("latinCityNames",
+                    com.chengyinhub.business.domain.vo.PublicTopicListVO.cityNamesMatchingLatin(keyword));
+        }
+        String city = com.chengyinhub.common.utils.PinyinUtils.latinQuery(query.getCityKeyword());
+        if (city != null) {
+            query.getParams().put("latinCityKeywordNames",
+                    com.chengyinhub.business.domain.vo.PublicTopicListVO.cityNamesMatchingLatin(city));
+        }
+    }
+
+    List<Long> latinTopicIds(String latinQuery) {
+        List<Long> ids = new java.util.ArrayList<>();
+        for (LatinEntry e : latinIndex()) {
+            if (com.chengyinhub.common.utils.PinyinUtils.matchesLatin(latinQuery, e.full(), e.initials(), e.english())) {
+                ids.add(e.id());
+            }
+        }
+        return ids;
+    }
+
+    private List<LatinEntry> latinIndex() {
+        List<LatinEntry> current = latinIndex;
+        if (current != null && System.currentTimeMillis() - latinIndexBuiltAt < LATIN_INDEX_TTL_MS) return current;
+        synchronized (this) {
+            current = latinIndex;
+            if (current != null && System.currentTimeMillis() - latinIndexBuiltAt < LATIN_INDEX_TTL_MS) return current;
+            current = buildLatinIndex(nullToEmpty(cmsTopicMapper.selectLatinSearchIndexRows()));
+            latinIndexBuiltAt = System.currentTimeMillis();
+            latinIndex = current;
+            return current;
+        }
+    }
+
+    static List<LatinEntry> buildLatinIndex(List<Map<String, Object>> rows) {
+        List<LatinEntry> out = new java.util.ArrayList<>(rows.size());
+        for (Map<String, Object> row : rows) {
+            Object id = row.get("id");
+            if (!(id instanceof Number)) continue;
+            String name = row.get("name") == null ? "" : String.valueOf(row.get("name"));
+            String[] keys = com.chengyinhub.common.utils.PinyinUtils.toSearchKeys(name);
+            String english = com.chengyinhub.common.i18n.ContentI18nResolver.parse(
+                    row.get("i18n") == null ? null : String.valueOf(row.get("i18n")),
+                    com.chengyinhub.common.i18n.ContentI18nResolver.EN).text("name", name);
+            out.add(new LatinEntry(((Number) id).longValue(), keys[0], keys[1],
+                    com.chengyinhub.common.utils.PinyinUtils.latinKey(english)));
+        }
+        return java.util.Collections.unmodifiableList(out);
+    }
+
     private void refreshPublicNodeCounts(List<CmsTopic> topics) {
         if (topics == null || topics.isEmpty()) return;
         List<Long> ids = topics.stream().map(CmsTopic::getId).distinct().collect(java.util.stream.Collectors.toList());

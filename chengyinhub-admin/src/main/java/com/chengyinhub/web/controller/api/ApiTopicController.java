@@ -2768,6 +2768,8 @@ public class ApiTopicController extends BaseController {
         // 闸在 SQL 里(clubMemberOnlyGate),这里只负责告诉它「看的人是谁」;没登录就是 null。
         cmsTopic.setViewerMemberId(member_id > 0 ? member_id : null);
 
+        // QA-223:拉丁关键词(shanghai / sh / 英文名)补命中条件;要在 startPage 前,见方法注释。
+        if (publicList) cmsTopicService.applyLatinSearch(cmsTopic);
         List<CmsTopic> list;
         startPage();
         list = publicList
