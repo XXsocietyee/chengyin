@@ -59,6 +59,7 @@ public class ApiConfigController extends BaseController {
             "finishNearbyRoute",  // 小程序 play/index.js 读
             "clubMembership",     // 两端都读(ClubMembershipFeatureGate + club 页)
             "merchantDeskProducts", // 两端都读(MerchantDeskSwitch 写入口 + 商家工作台商品与履约段),D2 默认关
+            "supportTickets", // 服务端 CmsSupportTicketServiceImpl 读;iOS「我的工单」(POST /api/support/tickets/list|detail),默认关
             "clubRsvp"            // be-clubs:ClubRsvpFeatureGate(活动回复/分享落地页/照片墙)+ App 活动页,默认关
     };
 
