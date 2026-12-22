@@ -83,6 +83,25 @@ class SelfPlayPassIdempotencyTest {
         assertTrue(error.getMessage().contains("已持有"), error.getMessage());
     }
 
+    /** C2:已领取别人多人票里的席位,已经能玩这条路线,不再卖一张单人票。 */
+    @Test
+    void claimedSeatOnSomeoneElsesGroupTicketBlocksBuyingASoloTicket() {
+        Fixture fixture = fixture();
+        when(fixture.registrationMapper.selectLiveSelfPlayPasses(TOPIC_ID, MEMBER_ID))
+                .thenReturn(Collections.emptyList());
+        com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seats =
+                mock(com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility.class);
+        when(seats.playFacts(MEMBER_ID, 1L, TOPIC_ID)).thenReturn(Collections.singletonList(
+                mock(com.chengyinhub.business.domain.SeatRecipientFact.class)));
+        org.springframework.test.util.ReflectionTestUtils.setField(fixture.service, "seatRecipientEligibility", seats);
+
+        RuntimeException error = assertThrows(RuntimeException.class,
+                () -> fixture.service.createSelfPlayPass(MEMBER_ID, TOPIC_ID, "张三", "18800000000"));
+
+        assertEquals("你已经可以玩这条路线，不用再买", error.getMessage());
+        verify(fixture.registrationMapper, never()).insertCmsRegistration(any(CmsRegistration.class));
+    }
+
     @Test
     void noLivePassStillCreatesNormalOrder() {
         // 绿配对:同一条路径在"这个会员没有任何在世通行证"时必须照常建单,

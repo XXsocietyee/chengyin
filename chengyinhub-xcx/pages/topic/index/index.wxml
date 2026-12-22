@@ -396,10 +396,10 @@
             <view class="topic-story-paywall__card">
               <view class="topic-story-paywall__title">解锁完整体验</view>
               <view class="topic-story-paywall__sub">解锁后可看全部故事线、答题揭秘{{merchantCards.length ? '与到店权益' : ''}}</view>
-              <view class="topic-story-paywall__price-row">
+              <view class="topic-story-paywall__price-row" wx:if="{{!passEntitled}}">
                 <view class="topic-story-paywall__price">{{money.amount(info.selfPlayPrice)}}</view>
               </view>
-              <view class="topic-story-paywall__cta" wx:if="{{heroCta.kind !== 'closed'}}" bindtap="selfPlayBuy" aria-role="button" aria-label="立即解锁" hover-class="cy-pressed" hover-stay-time="80">立即解锁</view>
+              <view class="topic-story-paywall__cta" wx:if="{{heroCta.kind !== 'closed'}}" bindtap="selfPlayBuy" aria-role="button" aria-label="{{passEntitled ? '开始' : '立即解锁'}}" hover-class="cy-pressed" hover-stay-time="80">{{passEntitled ? '开始' : '立即解锁'}}</view>
               <view class="topic-story-paywall__orders" bindtap="goJoinedPlay" aria-role="button" aria-label="已购？去票夹" hover-class="cy-pressed" hover-stay-time="80">已购？去票夹</view>
             </view>
           </view>

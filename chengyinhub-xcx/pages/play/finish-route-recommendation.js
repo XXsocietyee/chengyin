@@ -1,8 +1,10 @@
 const moneyFormat = require('../../utils/money-format.js')
 const { priceFrom } = require('../../utils/topic-price.js')
+const { isCarol } = require('../../utils/xmas-gate.js')
 
+// 默认开;后台建 feature.flag.finishNextRoute=false 才关
 function isEnabled(features) {
-  return !!features && features.finishNearbyRoute === true
+  return !(features && features.finishNextRoute === false)
 }
 
 // U08-02:只推荐还能买的 —— 服务端给了结束时间且已过就跳过(未给则按列表公开闸)
@@ -24,15 +26,25 @@ function pickCandidate(rows, currentTopicId, completedIds, now) {
   if (!current || !current.cityCode) return null
   const candidate = list.find((item) => item !== current && String(item.cityCode) === String(current.cityCode)
     && !(completedIds && completedIds[String(item.id)])
+    && !isCarol(item.id) // 圣诞颂歌是档期活动
     && priceFrom(item) > 0 && stillOpen(item, at))
   if (!candidate) return null
   return {
+    kind: 'topic',
     id: candidate.id,
     title: candidate.name || '下一条路线',
     cover: String(candidate.imgUrl || '').split(/[,;]/)[0],
     meta: candidate.addressName || '',
     priceText: '¥' + moneyFormat.decimalText(priceFrom(candidate)) + ' 起'
   }
+}
+
+/** 通行证:在售、本人未持有、月卡(没有就年卡)可付才给。 */
+function passOffer(overview) {
+  if (!overview || overview.enabled !== true || (overview.holding && overview.holding.active === true)) return null
+  const plans = (Array.isArray(overview.plans) ? overview.plans : []).filter((p) => p && p.xpayReady !== false && p.title && p.priceFen > 0 && p.validDays > 0)
+  const plan = plans.find((p) => p.planCode === 'MONTH') || plans.find((p) => p.planCode === 'YEAR')
+  return plan ? { kind: 'pass', id: plan.planCode, title: '通行证' + plan.title, meta: plan.validDays + ' 天', priceText: moneyFormat.yuan(plan.priceFen / 100) } : null
 }
 
 // 曝光与点击同一身份:impressionId 把一次点击连到那一次曝光;来源局与来源主题让推荐效果追到原局。
@@ -56,11 +68,11 @@ function trackProperties(card, mode) {
 function openCandidate(card, dependencies) {
   if (!card || card.id == null || !dependencies) return false
   dependencies.track('finish_route_recommendation_click', {
-    bizType: 'topic', bizId: card.id,
+    bizType: card.kind, bizId: card.id,
     properties: trackProperties(card, dependencies.mode)
   })
-  dependencies.openTopic(card.id)
+  dependencies.navigate(card.kind === 'pass' ? '/subpackageMember/market/membership/index' : '/pages/topic/index/index?id=' + card.id)
   return true
 }
 
-module.exports = { isEnabled, pickCandidate, openCandidate, impressionSource, trackProperties }
+module.exports = { isEnabled, pickCandidate, passOffer, openCandidate, impressionSource, trackProperties }

@@ -1619,7 +1619,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <cy-icon name="arrow-right" size="28" />
   </view>
   <view class="finsheet__retry" wx:if="{{endingError}}">城市故事暂未加载，不影响本次足迹。<text class="finsheet__retry-act" bindtap="retryEnding" hover-class="cy-pressed" hover-stay-time="80">重新加载</text></view>
-  <view class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}" bindtap="goFinishRouteRecommendation" aria-role="button" aria-label="查看路线{{finishRouteRecommendation.title}}并购票" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}" bindtap="goFinishRouteRecommendation" data-k="topic" aria-role="button" aria-label="查看路线{{finishRouteRecommendation.title}}并购票" hover-class="cy-pressed" hover-stay-time="80">
     <image wx:if="{{finishRouteRecommendation.cover}}" class="finish-route-recommendation__cover" src="{{img.fit(finishRouteRecommendation.cover, imgCtx, 'thumb', true)}}" data-raw="{{finishRouteRecommendation.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
     <view class="finish-route-recommendation__body">
       <view class="finish-route-recommendation__eyebrow">下一条路线</view>
@@ -1629,6 +1629,15 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <view class="finish-route-recommendation__action">
       <text wx:if="{{finishRouteRecommendation.priceText}}">{{finishRouteRecommendation.priceText}}</text>
       <view><text>查看票价并购票</text><cy-icon name="arrow-right" size="24" /></view>
+    </view>
+  </view>
+  <view class="finish-route-recommendation" wx:if="{{finishPassOffer}}" bindtap="goFinishRouteRecommendation" data-k="pass" aria-role="button" aria-label="{{finishPassOffer.title}} {{finishPassOffer.priceText}}" hover-class="cy-pressed" hover-stay-time="80">
+    <view class="finish-route-recommendation__body">
+      <view class="finish-route-recommendation__title">{{finishPassOffer.title}}</view>
+      <view class="finish-route-recommendation__meta">{{finishPassOffer.meta}}</view>
+    </view>
+    <view class="finish-route-recommendation__action">
+      <view><text>{{finishPassOffer.priceText}}</text><cy-icon name="arrow-right" size="24" /></view>
     </view>
   </view>
   <!-- r2-finish:底部按钮固定在实底托盘上(内容不再从按钮下面露出来);整局走完时多一颗「查看结算」进结算流程(总览 → 排行榜 → 评价 → 分享) -->

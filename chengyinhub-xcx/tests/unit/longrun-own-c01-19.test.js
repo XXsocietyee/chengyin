@@ -7,7 +7,7 @@ function load() {
   const requests = [], patches = [], callbacks = [], events = [];
   const analytics = require('../../utils/analytics.js'), original = analytics.track;
   analytics.track = (...args) => events.push(args);
-  global.getApp = () => ({ globalData: { features: { finishNearbyRoute: true } }, getUserID: () => member, sendRequest: r => requests.push(r) });
+  global.getApp = () => ({ globalData: { features: {} }, getUserID: () => member, sendRequest: r => requests.push(r) });
   global.Page = v => { definition = v; }; global.wx = {};
   const file = path.resolve(__dirname, '../../pages/play/index.js'); delete require.cache[file]; require(file);
   const page = Object.assign({}, definition, { data: { activityId: 9, topicId: 8, mode: 2, showFinish: true, nodes: [] },
@@ -24,14 +24,14 @@ for (const change of ['account', 'activity', 'topic', 'load']) test('finish reco
     if (change === 'activity') h.page.data.activityId = 29;
     if (change === 'topic') h.page.data.topicId = 28;
     if (change === 'load') h.page._playLoadEpoch = 1;
-    h.requests[0].success(response);
+    h.requests.find(r => r.url === '/api/topic/list').success(response);
     assert.equal(await pending, null); assert.equal(h.patches.length, 1); assert.deepEqual(h.events, []);
   } finally { h.cleanup(); }
 });
 test('recommendation display callback cannot log for a later account', async () => {
   const h = load();
   try {
-    const pending = h.page.loadFinishRouteRecommendation(); h.requests[0].success(response);
+    const pending = h.page.loadFinishRouteRecommendation(); h.requests.find(r => r.url === '/api/topic/list').success(response);
     assert.equal((await pending).id, 19);
     h.account('22'); h.callbacks[0]();
     assert.deepEqual(h.events, []);

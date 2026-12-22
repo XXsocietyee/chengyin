@@ -216,6 +216,18 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Autowired(required = false)
     private com.chengyinhub.business.platformpass.PlatformPassService platformPassService;
 
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seatRecipientEligibility;
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.service.IMarketingCodeGrantPlayEligibility codeGrantPlayEligibility;
+
     /** 候补 offer 已在晋级事务占过库存；报名事务只 claim/bind，绝不能再扣一次。 */
     @Autowired(required = false)
     private IClubWaitlistOrderBridge clubWaitlistOrderBridge;
@@ -1033,6 +1045,9 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             }
             return reusable;
         }
+        if (holdsSharedPlayRight(memberId, topicId)) {
+            throw new RuntimeException("你已经可以玩这条路线，不用再买");
+        }
         ClubOperationBenefit clubBenefit = resolveClubOperationBenefit(memberId, topic.getClubId());
         com.chengyinhub.business.platformpass.PlatformPassService.Coverage passCoverage =
                 platformPassCoverage(memberId, topic, freeTopic);
@@ -1163,6 +1178,14 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (paid) terms.add(com.chengyinhub.business.service.support.FulfillmentWindowResolver.isOpenEnded(topic)
                 ? RefundPolicy.PURCHASE_WINDOW_RULE_TEXT : "退款按下单时的退款规则办理");
         return terms;
+    }
+
+    @Override
+    public boolean holdsSharedPlayRight(Long memberId, Long topicId) {
+        if (memberId == null || memberId <= 0 || topicId == null) return false;
+        return seatRecipientEligibility != null && !seatRecipientEligibility.playFacts(memberId, 1L, topicId).isEmpty()
+                || giftPlayEligibility != null && !giftPlayEligibility.playFacts(memberId, 1L, topicId).isEmpty()
+                || codeGrantPlayEligibility != null && !codeGrantPlayEligibility.playFacts(memberId, 1L, topicId).isEmpty();
     }
 
     /**

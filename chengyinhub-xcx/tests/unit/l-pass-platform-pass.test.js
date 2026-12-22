@@ -1,5 +1,5 @@
 'use strict';
-// l-pass 通行证:视图只读服务端事实;iOS 走虚拟支付;SDK 成功不等于已付;持有者结账 ¥0「免费领取」。
+// l-pass 通行证:视图只读服务端事实;iOS 走虚拟支付;SDK 成功不等于已付;持有者结账 ¥0「开始」。
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -281,14 +281,15 @@ test('下单被拒:原话带回', async () => {
 
 const info = { id: 990014, selfPlay: 1, selfPlayPrice: 39, productType: 1 };
 
-test('结账:通行证覆盖 → ¥0、免费领取、明细多一行通行证、不出俱乐部减免与通票', () => {
+test('结账:通行证覆盖 → ¥0、开始、不摆费用明细与须知、不出通票', () => {
   const quote = { payAmount: 0, memberDiscountYuan: 39, platformPassCovered: true, refundableNow: null };
   const products = [{ productId: 1, productName: '城市包', productKind: 2, cashPrice: 88, items: [{ topicId: 990014 }] }];
   const v = checkoutView({ info, quote, quoteState: 'ready', products });
   assert.equal(v.member, true);
   assert.equal(v.totalText, '¥0');
-  assert.equal(v.payLabel, '免费领取');
-  assert.deepEqual(v.bill.map((r) => [r.k, r.v]), [['标准单人票', '¥39'], ['通行证', '你已可直接游玩']]);
+  assert.equal(v.payLabel, '开始');
+  assert.deepEqual(v.bill, []);
+  assert.equal(v.notice, null);
   assert.equal(v.single.strike, '');
   assert.deepEqual(v.passes, []);
 });

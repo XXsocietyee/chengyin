@@ -59,4 +59,23 @@ class ApiCommonImageRenditionHttpTest
             oss.verify(() -> FileOssUploadUtils.imageRenditionUrl(eq("x"), anyString(), anyString(), anyString(), anyInt(), anyBoolean()), never());
         }
     }
+
+    /** 1221 审查 E2:分目录命名的封面能走到验签;穿越与空段在验签前就 404。 */
+    @Test
+    void importedCoverPathReachesTheSignerAndTraversalDoesNot() throws Exception
+    {
+        String cover = "upload/zoucha2-20261203/topics/9914601.jpg";
+        try (MockedStatic<FileOssUploadUtils> oss = mockStatic(FileOssUploadUtils.class)) {
+            oss.when(() -> FileOssUploadUtils.imageRenditionUrl(cover, "4102444800", "AK", "sig", 480, true))
+                    .thenReturn("https://bucket.oss/" + cover + "?x-oss-process=r&Signature=s");
+            mvc.perform(get("/api/common/img/480/webp/" + cover + "?Expires=4102444800&OSSAccessKeyId=AK&Signature=sig"))
+                    .andExpect(status().isFound())
+                    .andExpect(header().string("Location", "https://bucket.oss/" + cover + "?x-oss-process=r&Signature=s"));
+            mvc.perform(get(java.net.URI.create("/api/common/img/480/webp/upload/a//b.jpg?Expires=1&OSSAccessKeyId=AK&Signature=x")))
+                    .andExpect(status().isNotFound());
+            mvc.perform(get("/api/common/img/480/webp/upload/a/b.gif?Expires=1&OSSAccessKeyId=AK&Signature=x"))
+                    .andExpect(status().isNotFound());
+            oss.verify(() -> FileOssUploadUtils.imageRenditionUrl(eq("upload/a//b.jpg"), anyString(), anyString(), anyString(), anyInt(), anyBoolean()), never());
+        }
+    }
 }
