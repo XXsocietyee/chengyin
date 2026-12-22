@@ -88,3 +88,5 @@ chengyinhub-admin/src/test/java/com/chengyinhub/business/service/SettlementGener
 # 2026-12-10 再 rebase 到架构归属登记 1fb0584f 后重登(a53f2618→479e8284、c1adcf86→e37279ee)。
 479e8284a5fc1b65a4ab83006669c91ec2c14e80:sql/draft_20261209_content_en_official_3.sql:generic-api-key:63
 e37279ee6682850f25a8bac472a60285a033662a:scripts/i18n/build_content_en_sql.py:generic-api-key:129
+# K4-1224 PR #452:LogRedactorTest 的合成 JWT(脱敏负控,非真实令牌);当前源码改为运行时拼接,仅豁免该历史提交。
+565ec31a12a2c3593a9efdbc6e3e4b4fa902ceda:chengyinhub-admin/src/test/java/com/chengyinhub/common/log/LogRedactorTest.java:jwt:29
