@@ -1,0 +1,382 @@
+{
+ "contract": "route-pacing",
+ "version": 1,
+ "note": "r17-L31 官方 20 条路线对外时长/里程的唯一口径。cms_topic.total_time(秒)/ total_mileage(公里)按 sql/draft_r17_L31_route_pacing.sql 落库;详情页、游玩页出发前(/api/play/nodes 加发)、iOS 都读同一列。chengyinhub-xcx/tests/unit/r17-L31-route-pacing.test.js 从 assets/xfer-20261207/maps/<id>.json 的坐标复算并按下列规则校验,数字漂移即失败。",
+ "rules": {
+  "walkMinPerKm": 15,
+  "minStationMin": 4,
+  "maxStationMin": 12,
+  "mileageRelTolerance": 0.15,
+  "mileageAbsToleranceKm": 0.1,
+  "straightMaxFactor": 1.5,
+  "basis": {
+   "walk": "清单沿路路径(OSRM 步行)可信:|里程 − 沿路| ≤ max(15%, 0.10 km)",
+   "straight": "清单路径不可信:站序直线 − 0.05 ≤ 里程 ≤ 直线 × 1.5",
+   "proto": "清单来自原型示意布局(不是生产坐标):里程不按几何校验,需实地 / 生产坐标复核"
+  },
+  "time": "分钟 ∈ [里程×15 + 4×站数, 里程×15 + 12×站数];简介写了「A–B 分钟」时分钟 ∈ [A, B]"
+ },
+ "routes": {
+  "9913001": {
+   "name": "夜巡",
+   "stations": 10,
+   "basis": "walk",
+   "totalMileage": "0.95",
+   "totalTime": 4500,
+   "was": {
+    "totalMileage": "0.95",
+    "totalTime": 4500
+   },
+   "descKm": "0.95",
+   "descMin": [
+    75,
+    90
+   ],
+   "walkKm": 0.83,
+   "straightKm": 0.67
+  },
+  "9913101": {
+   "name": "密信",
+   "stations": 9,
+   "basis": "walk",
+   "totalMileage": "1.45",
+   "totalTime": 4800,
+   "was": {
+    "totalMileage": "1.45",
+    "totalTime": 4800
+   },
+   "descKm": "1.45",
+   "descMin": [
+    75,
+    90
+   ],
+   "walkKm": 1.52,
+   "straightKm": 1.18
+  },
+  "9913201": {
+   "name": "消失的她",
+   "stations": 10,
+   "basis": "walk",
+   "totalMileage": "2.10",
+   "totalTime": 6300,
+   "was": {
+    "totalMileage": "2.10",
+    "totalTime": 6300
+   },
+   "descKm": "2.1",
+   "descMin": [
+    95,
+    115
+   ],
+   "walkKm": 2.23,
+   "straightKm": 1.31
+  },
+  "9913301": {
+   "name": "迟到情书",
+   "stations": 11,
+   "basis": "proto",
+   "totalMileage": "0.62",
+   "totalTime": 4200,
+   "was": {
+    "totalMileage": "0.62",
+    "totalTime": 4500
+   },
+   "descKm": "0.62",
+   "descMin": [
+    50,
+    70
+   ],
+   "walkKm": 0.66,
+   "straightKm": 0.66,
+   "why": "清单是原型示意布局(各段近等长,同地址两站相距 100–220 m),不代表生产坐标"
+  },
+  "9913401": {
+   "name": "震惊体",
+   "stations": 11,
+   "basis": "straight",
+   "totalMileage": "0.60",
+   "totalTime": 4200,
+   "was": {
+    "totalMileage": "0.60",
+    "totalTime": 4500
+   },
+   "descKm": "0.60",
+   "descMin": [
+    55,
+    70
+   ],
+   "walkKm": 0.51,
+   "straightKm": 0.51,
+   "why": "烘图时步行寻路未返回,清单路径是站间直线;真实步行 ≥ 直线"
+  },
+  "9913501": {
+   "name": "铅字",
+   "stations": 8,
+   "basis": "walk",
+   "totalMileage": "4.77",
+   "totalTime": 6300,
+   "was": {
+    "totalMileage": "4.77",
+    "totalTime": 6300
+   },
+   "descKm": null,
+   "descMin": null,
+   "walkKm": 4.93,
+   "straightKm": 4.19
+  },
+  "9913601": {
+   "name": "七封信",
+   "stations": 8,
+   "basis": "proto",
+   "totalMileage": "2.50",
+   "totalTime": 5400,
+   "was": {
+    "totalMileage": "2.50",
+    "totalTime": 6000
+   },
+   "descKm": "2.5",
+   "descMin": [
+    70,
+    90
+   ],
+   "walkKm": 2.21,
+   "straightKm": 1.67,
+   "why": "清单是原型示意布局(各段近等长,同地址两站相距 100–220 m),不代表生产坐标"
+  },
+  "9913701": {
+   "name": "洋楼怪谈",
+   "stations": 7,
+   "basis": "walk",
+   "totalMileage": "1.60",
+   "totalTime": 5100,
+   "was": {
+    "totalMileage": "1.60",
+    "totalTime": 5100
+   },
+   "descKm": "1.6",
+   "descMin": [
+    75,
+    90
+   ],
+   "walkKm": 1.57,
+   "straightKm": 1.29
+  },
+  "9913801": {
+   "name": "蓝宝石",
+   "stations": 11,
+   "basis": "walk",
+   "totalMileage": "2.25",
+   "totalTime": 5850,
+   "was": {
+    "totalMileage": "2.25",
+    "totalTime": 5850
+   },
+   "descKm": "2.2",
+   "descMin": [
+    90,
+    110
+   ],
+   "walkKm": 2.55,
+   "straightKm": 1.62
+  },
+  "9913901": {
+   "name": "失忆之夜",
+   "stations": 12,
+   "basis": "walk",
+   "totalMileage": "3.50",
+   "totalTime": 6600,
+   "was": {
+    "totalMileage": "3.50",
+    "totalTime": 6600
+   },
+   "descKm": "3.5",
+   "descMin": null,
+   "walkKm": 4.04,
+   "straightKm": 2.52
+  },
+  "9914001": {
+   "name": "爷爷的画",
+   "stations": 11,
+   "basis": "proto",
+   "totalMileage": "2.58",
+   "totalTime": 8280,
+   "was": {
+    "totalMileage": "2.58",
+    "totalTime": 8280
+   },
+   "descKm": "2.58",
+   "descMin": [
+    110,
+    140
+   ],
+   "walkKm": 1.11,
+   "straightKm": 0.96,
+   "why": "清单是原型示意布局(各段近等长,同地址两站相距 100–220 m),不代表生产坐标"
+  },
+  "9914101": {
+   "name": "抢稿",
+   "stations": 10,
+   "basis": "walk",
+   "totalMileage": "0.45",
+   "totalTime": 5040,
+   "was": {
+    "totalMileage": "0.62",
+    "totalTime": 5040
+   },
+   "descKm": "1.2",
+   "descMin": null,
+   "walkKm": 0.47,
+   "straightKm": 0.47
+  },
+  "9914201": {
+   "name": "替身",
+   "stations": 8,
+   "basis": "walk",
+   "totalMileage": "0.85",
+   "totalTime": 4200,
+   "was": {
+    "totalMileage": "0.70",
+    "totalTime": 4200
+   },
+   "descKm": "1.4",
+   "descMin": null,
+   "walkKm": 0.87,
+   "straightKm": 0.58
+  },
+  "9914301": {
+   "name": "旧物罢工",
+   "stations": 8,
+   "basis": "proto",
+   "totalMileage": "0.45",
+   "totalTime": 3600,
+   "was": {
+    "totalMileage": "0.45",
+    "totalTime": 3600
+   },
+   "descKm": "0.45",
+   "descMin": [
+    45,
+    65
+   ],
+   "walkKm": 1.72,
+   "straightKm": 1.36,
+   "why": "清单是原型示意布局(各段近等长,同地址两站相距 100–220 m),不代表生产坐标"
+  },
+  "9914401": {
+   "name": "陌生同学",
+   "stations": 8,
+   "basis": "walk",
+   "totalMileage": "0.50",
+   "totalTime": 3600,
+   "was": {
+    "totalMileage": "0.50",
+    "totalTime": 4200
+   },
+   "descKm": "0.8",
+   "descMin": [
+    45,
+    60
+   ],
+   "walkKm": 0.54,
+   "straightKm": 0.48
+  },
+  "9914501": {
+   "name": "冒牌货",
+   "stations": 8,
+   "basis": "walk",
+   "totalMileage": "0.66",
+   "totalTime": 3600,
+   "was": {
+    "totalMileage": "0.66",
+    "totalTime": 4800
+   },
+   "descKm": "0.9",
+   "descMin": [
+    45,
+    60
+   ],
+   "walkKm": 0.66,
+   "straightKm": 0.66
+  },
+  "9914601": {
+   "name": "一猫三主",
+   "stations": 8,
+   "basis": "proto",
+   "totalMileage": "1.38",
+   "totalTime": 4500,
+   "was": {
+    "totalMileage": "1.38",
+    "totalTime": 5100
+   },
+   "descKm": "1.4",
+   "descMin": [
+    60,
+    75
+   ],
+   "walkKm": 1.56,
+   "straightKm": 1.55,
+   "why": "清单是原型示意布局(各段近等长,同地址两站相距 100–220 m),不代表生产坐标"
+  },
+  "9914701": {
+   "name": "乐队重聚",
+   "stations": 8,
+   "basis": "walk",
+   "totalMileage": "0.65",
+   "totalTime": 4500,
+   "was": {
+    "totalMileage": "0.40",
+    "totalTime": 4500
+   },
+   "descKm": "0.9",
+   "descMin": null,
+   "walkKm": 0.67,
+   "straightKm": 0.39
+  },
+  "9914801": {
+   "name": "毕业清仓",
+   "stations": 8,
+   "basis": "walk",
+   "totalMileage": "0.80",
+   "totalTime": 3900,
+   "was": {
+    "totalMileage": "0.80",
+    "totalTime": 4200
+   },
+   "descKm": "1.1",
+   "descMin": [
+    50,
+    65
+   ],
+   "walkKm": 0.8,
+   "straightKm": 0.61
+  },
+  "9915101": {
+   "name": "末日寒冬",
+   "stations": 19,
+   "basis": "straight",
+   "totalMileage": "3.90",
+   "totalTime": 8100,
+   "was": {
+    "totalMileage": "1.53",
+    "totalTime": 7200
+   },
+   "descKm": "2.2",
+   "descMin": null,
+   "walkKm": 6.09,
+   "straightKm": 3.87,
+   "why": "公园内部步道在 OSM 不全,寻路绕园外(6.09 km 偏大);按站序直线 3.87 km 取下限,需实地量"
+  }
+ },
+ "descKmMismatchOwner": {
+  "ids": [
+   "9914101",
+   "9914201",
+   "9914401",
+   "9914501",
+   "9914701",
+   "9914801",
+   "9915101"
+  ],
+  "note": "主题简介(description)里写的公里数与按坐标复算的里程不一致。简介属于文案(D5 不改),留给业主 / 文案改;测试锁定这份名单,新增不一致即失败。"
+ }
+}

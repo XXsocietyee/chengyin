@@ -76,13 +76,13 @@ function methods() {
         nodesN: nodes.length,
       };
     },
-    /** 路线公里数,出发前 / 飞越路线卡 / 章首分钟同一个数(r9 lead:原型三处都读 MAPS[id].km = 沿路走的长度,不是站间直线):
-     *  烘好的清单 km(原型同一份路线)→ 服务端 totalMileage(沿路)→ 站点现算(直线,最后才用) */
+    /** 路线公里数,出发前 / 飞越路线卡 / 章首分钟同一个数(r9 lead:沿路走的长度,不是站间直线)。
+     *  r17-L31:服务端 totalMileage(详情页、iOS 同一列,docs/contracts/route-pacing.v1.json 按坐标复算)→ 烘好的清单 km → 站点现算(直线,最后才用) */
     _routeKm() {
       const L = this._flyLayout; const meta = this._topicMeta || {};
-      if (L && L.baked && L.km) return L.km;
       const m = parseFloat(meta.totalMileage);
       if (m > 0) return m;
+      if (L && L.baked && L.km) return L.km;
       return (L && L.km) || 0;
     },
     /** 进页拿到主题后调一次:取烘好的路线清单(失败 → 站点现算),顺手把出发前背景画出来 */
