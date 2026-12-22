@@ -5,16 +5,67 @@
 
 ## 执行摘要（10 行）
 
-1. 今天的「carol 章末卡死」只能靠玩家截图发现，原因很简单：**卡住不算错误**。现有遥测只在抛异常（`onError`）或玩家主动点了什么时才产生信号，安静地卡着什么也不会发。
+1. 今天的「carol 章末卡死」只能靠玩家截图发现，原因很简单：**卡住不算错误**。真实根因（`555a1157`，只在 r16-z25）是故事流在未完成的树站截断后**什么可点的都没有**，不是点了没反应。现有遥测只在抛异常或玩家主动点击时才产生信号，所以什么都没发。**线上 master 仍然是这个状态 [LIVE]**。
 2. 客户端错误只写进微信实时日志（`utils/client-error.js`），每次启动最多 10 条，没有后端落库、没有计数、也没有告警。线上 release 版本里，它是唯一的运行时信号。
 3. 埋点队列 `p3_analytics_queue_v1` 有一个**整批毒丸**问题：只要一条事件被服务端拒（版本不在白名单、手机时钟快 5 分钟以上、在队列里放了超过 14 天），整批都会失败，而且会一直失败。队列满到 100 条后，之后的新事件全部静默丢弃。**[LIVE]**
 4. 章节层面没有任何事件：进章、章末屏出现、点了「继续」、点了没反应，一个都没有。`continueChapterGate` 有两处直接 `return`，玩家怎么点都没有一点痕迹（`pages/play/index.js:5032/5035`）。**[LIVE]**
 5. 服务端白名单里有 `play_start` / `route_finish`，但客户端从来不发（客户端白名单里也没有），所以「开局 → 完局」这条主漏斗现在是空的。
 6. 后端已经有完局问题反馈接口（`/api/play/feedback/submit`、`play_run_feedback` 表），但小程序里**一个调用方都没有**，后台也没有读的页面。玩家写下来的问题没有地方去。
 7. 游玩中唯一的上报口是提示面板里的「这一站有问题」。它只覆盖站，不覆盖章末、过场和结局；分类里也没有「卡住 / 点了没反应」。
-8. 服务端其实已经有足够的数据，不用新建表就能发现卡死：`topic_route_session`（status / current_node_id / update_time）加上 `topic_route_action`（outcome_code）。缺的只是一个巡检任务和一条通知渠道。`AuditBacklogMonitorTask` 就是现成的模板。
+8. 服务端其实已经有足够的数据，不用新建表就能发现卡死：`topic_route_session`（status / update_time）、`topic_route_action`、`photo_check_intent`（UNKNOWN / IN_FLIGHT）。通知渠道也已经有了：`AlarmService` 推送钉钉 / 企微 webhook。**唯一缺的是巡检任务**，`AuditBacklogMonitorTask` 可以直接照抄。
 9. 建议最小改动：新增 6 个事件（chapter_* / tap_dead / kit_fail / verdict_wait）、5 条告警规则（3 条可以只靠服务端数据）、一页运营看板（复用 `biz_event_log` 加若依后台 `business/analytics`）。
 10. 参照 Sentry「Rage/Dead Click」+ Duolingo「Report a problem」+ Steam 的退款原因：哑点击要自动采集，玩家可以在任何一屏举报，退款时必须选原因，这些都要回流到内容版本。
+
+---
+
+## 第二轮复核补正（同一日 05:08 UTC 再次触发，对照代码逐条核对）
+
+上一轮的结论大体都站得住。下面是更正、补充的证据，以及新发现的问题。上面 P0–P2 和 Schema 的编号不变。
+
+### C1 更正：通知渠道已经有了，P0-3 比原先估计的更省事 [LIVE]
+- **位置**：`chengyinhub-system/.../service/impl/AlarmService.java:18-48,104,109`（钉钉 / 企微 webhook，带 10 分钟节流，另有失败兜底 webhook，没配置时退回写 error 日志）；`AuditBacklogMonitorTask.java:60` 已经在调用 `alarmThrottled`。Quartz 失败、HTTP 5xx、5xx 率和照片识别失败也都接了同一个 `AlarmService`（`QuartzFailureAlarmConfig`、`RuntimeFailureAlarmFilter`、`MetricsProbeTask:50-54`、`PhotoCheckVisionService:121-184`）。
+- **影响**：上一轮写的「需要新接通知渠道」是错的。P0-3 只需要写一个巡检任务，工作量降到约 **0.5–1 天**。剩下唯一的前提是生产上已经配好 `alarm.webhook`，这一点要问用户，本次没有生产权限，无法核实。
+
+### C2 新增 P0：今天的根因是「故事流画到底，却没有可点的东西」，章末哑点埋点抓不到这种情况 [LIVE]
+- **位置**：`chengyinhub-xcx/pages/play/index.js:4333-4352`（故事流在第一个未完成站 `break`；只有 kit、`_isStoryGame` 站和这次修复新加的 carol 分支 `:4351` 会放入口卡，**其他情况直接截断，后面什么都不放**）。`555a1157` 和 `7378f8a1`（章末「轻点 · 去下一站」）都**不在 origin/master 上**（已用 `git merge-base --is-ancestor` 核对）。
+- **为什么要紧**：P0-2 的 `chapter_continue_tap` / `tap_dead` 只能抓到「点了没反应」，而今天的玩家**根本没有东西可点**。非 carol 路线只要遇到「站有坐标、kit 没内联」，走的还是同一个 `break` 分支，同类问题还会再出现。
+- **修法**：在故事流组装完成后加一个**渲染不变量**。条件是：非只读，本章还没结束，并且最后一项不属于 `kit / game / journeyCheck / stop / chapterEnd` 这些可操作的类型。满足时发一次 `flow_dead_end`（字段：`topicId, runId, chapterId, nodeId, lastKind, look`；按 runId+chapterId 去重），同时写一条 `reportClientError('dead_end', …)`。这一步只记录，不改变任何行为。再配一条单测：用 `sql/draft_20261212_xmas_routes_popular.sql` 里第 2 章的数据，断言修复前会触发、修复后不会触发。
+- **告警**：R2 增加 `flow_dead_end`，**只要出现 1 次就告警**（这条不变量正常情况下应该恒为 0）。
+- **工作量**：0.5 天。**置信度**：高（根因来自 `555a1157` 的提交说明，截断代码已逐行核对）。
+
+### C3 新增 P1：`client_perf` 的属性全部被清空，体验版真机自报的数据是空的
+- **位置**：`chengyinhub-xcx/pages/playkit/utils/perf-probe.js:77-84`（指标平铺在顶层，没有包进 `properties`）；`utils/analytics.js:207-216`（`sanitizePropertiesJson` 只读 `payload.properties` 或 `propertiesJson`）。
+- **结果**：`lagMax / sdMs / lay / kit / errs` 全部序列化成 `{}`，服务端只收到 `bizType=play_perf` 和 `bizId`。体验版里「卡顿」和「本地错误」这两类信号，实际一条都没有到达后端。
+- **修法**：改成 `analytics.track('client_perf', { bizType, bizId, properties: {…} })`，并补一条契约单测。`errs` 是自由文本，应改成错误计数，或者只保留错误码。
+- **工作量**：0.2 天。**置信度**：高。
+
+### C4 新增 P1：kit 分包加载失败 3 次后照样标记「已就绪」，而且没有任何记录 [LIVE]
+- **位置**：`chengyinhub-xcx/utils/play-boot.js:38-43`（`loadKit` 重试 3 次后调用 `done()`，把 `kitReady` 设为 true）。
+- **为什么要紧**：这正是「kit 失败循环」最可能的源头。分包没加载下来，界面却显示可以玩，后面的点击全都没有效果。
+- **修法**：最后一次失败时，先发 `kit_fail{code:'subpkg_load', attempt:3}`，再调用 `reportClientError`。后续是否改成显示「重试」按钮另开工单处理，本次只建议先能看见。
+- **工作量**：0.2 天。**置信度**：高。
+
+### C5 新增 P1：客服工单表同样是孤儿：只能写入，后台读不到，小程序也没有调用方 [LIVE]
+- **位置**：`chengyinhub-admin/.../api/ApiSupportController.java:21,28`（`POST /api/support/ticket`，类型包括 consult / refund / complaint / report）；`CmsSupportTicketMapper.xml:7` 里只有 insert；`git grep "api/support" -- chengyinhub-xcx chengyinhub-ui` 零命中。暂停站上「如需退款请联系平台客服」只是一行文字，没有按钮（`pages/play/index.wxml:1903`）。
+- **修法**：和 P1-1 合并处理。游玩页菜单里的「遇到问题」做两件事：直接提交 `support/ticket`（type=consult，附上 topicId / chapterId / nodeId），再用 `open-type="contact"` 进入客服会话。若依后台加一页工单列表，提供「处理中 / 关闭」两个按钮（状态 0/1/2 在建表时已经定义好了）。
+- **工作量**：1 天。**置信度**：高。
+
+### C6 补充：R4（判定卡住）可以先只靠服务端实现，不必等新版本
+- **位置**：`chengyinhub-admin/sql/migration_photo_check_intent_20261023.sql:5`（状态 PREPARED / IN_FLIGHT / UNKNOWN / RESULT_READY / APPLIED，带 `updated_at`）；`game_runtime_session` 有 `(status, deadline_at)` 索引（`migration_20260822_advanced_game_runtime.sql`）。目前没有任何任务扫描这两张表。
+- **修法**：把巡检合并进 P0-3 的同一个任务：`photo_check_intent` 中 `state IN ('IN_FLIGHT','UNKNOWN')` 且 `updated_at` 早于 2 分钟前的记录、`game_runtime_session` 中 `status=0` 且 `deadline_at` 早于当前时间的记录，计数后告警。R4 因此变为「服务端为主，`verdict_wait` 为辅」。
+- **置信度**：中高（表结构已核对；`UNKNOWN` 是否本来就会长期停留，需要先看一下生产上的分布，由用户执行）。
+
+### C7 小更正
+- P0-1 的「永久卡死」需要区分两种情况。**时钟偏差超过 5 分钟**时，每一条事件都会被拒，所以真的是全部失明。**白名单版本差**时，只有含新事件名的那一批会被反复拒收，后面的批次仍然能送达（`drain` 的 `attempted` 会跳过已经试过的事件），但同批里另外最多 49 条正常事件会和它一起永远滞留。修法不变。
+- 全仓都**没有使用** `wx.reportEvent`、`wx.reportMonitor`、`wx.reportPerformance`。`pages/roam/index.js` 里的 `_reportEvent` 是页面自己的方法，不是微信 API。
+- `onHide`（`pages/play/index.js:1342`）不发任何事件。建议补一条 `play_hide{chapterId, nodeId, msOnScreen}`，R1 可以用它区分「切到后台」和「停在页面上不动」。
+
+### 更新后的告警清单（替换上面 R1–R5 的优先级）
+1. **R1 节点停滞**（服务端，可以先上线）
+2. **R2' 故事流死胡同 `flow_dead_end` 出现即告警**加章末哑点（客户端，跟下个版本）
+3. **R3 动作失败循环**（服务端，可以先上线）
+4. **R4 判定卡住**：`photo_check_intent` / `game_runtime_session` 超时（服务端，可以先上线）
+5. **R5 管道失明**：高峰时段 30 分钟内没有 `stage_enter`，或者 `wx.reportMonitor` 的错误计数超过基线 3 倍
 
 ---
 
@@ -33,9 +84,9 @@
 - **工作量**：1 天（客户端埋点 + 两边白名单 + 契约单测）。**置信度**：高。
 
 ### P0-3 没有任何「玩家卡住」的服务端巡检和通知 [LIVE]
-- **位置**：数据已经有了：`chengyinhub-admin/sql/migration_20260823_topic_route_graph.sql:25`（`topic_route_session`：`status`、`current_node_id`、`completed_at`、`update_time`）、`:48`（`topic_route_action`：`outcome_code`、`create_time`）。模板：`chengyinhub-system/.../task/AuditBacklogMonitorTask.java:53-65`（Quartz 每 30 分钟跑一次，结果只写 `log.warn`）。
-- **为什么要紧**：不用新建表，也不依赖客户端，就能在玩家发截图之前发现「同一节点上有 N 个活跃局超过 X 分钟没动」。不过现在连 AuditBacklogMonitor 也只是写日志，**没有接任何通知渠道**，所以就算写了巡检也没人能看到。
-- **修法**：新增 `playStuckMonitorTask.run()`（照 `migration_audit_backlog_monitor_job.sql` 的写法插一条 `sys_job`），每 10 分钟查一次 `status` 为进行中、`completed_at IS NULL`、`update_time` 在 20–240 分钟之前的局，按 `(topic_id, current_node_id)` 分组。超过阈值就推送到运营群（企业微信群机器人 webhook，地址放环境变量，**不进公开仓**），并写一条 `business_audit_event`。告警规则见 R1 / R3。
+- **位置**：数据已经有了：`chengyinhub-admin/sql/migration_20260823_topic_route_graph.sql:25`（`topic_route_session`：`status`、`current_node_id`、`completed_at`、`update_time`）、`:48`（`topic_route_action`：`outcome_code`、`create_time`）。模板：`chengyinhub-system/.../task/AuditBacklogMonitorTask.java:53-65`（Quartz 每 30 分钟跑一次：先写 `log.warn`，再调用 `alarmService.alarmThrottled` 推送 webhook，见第二轮补正 C1）。
+- **为什么要紧**：不用新建表，也不依赖客户端，就能在玩家发截图之前发现「同一节点上有 N 个活跃局超过 X 分钟没动」。~~不过现在连 AuditBacklogMonitor 也只是写日志，没有接任何通知渠道~~（第二轮更正：其实已经接了 `AlarmService`，见 C1）。
+- **修法**：新增 `playStuckMonitorTask.run()`（照 `migration_audit_backlog_monitor_job.sql` 的写法插一条 `sys_job`），每 10 分钟查一次 `status` 为进行中、`completed_at IS NULL`、`update_time` 在 20–240 分钟之前的局，按 `(topic_id, current_node_id)` 分组。超过阈值就调用现成的 `alarmService.alarmThrottled("monitor.play.stuck", …)` 推送（生产上 `alarm.webhook` 是否已经配置，需要用户确认；地址**不进公开仓**），并写一条 `business_audit_event`。告警规则见 R1 / R3。
 - **工作量**：1–1.5 天（SQL + 任务 + migration + 单测；webhook 需要用户提供并在生产配置）。**置信度**：高（字段已核对）；20 分钟这个阈值需要用 P0-2 的数据来校准。
 
 ---
