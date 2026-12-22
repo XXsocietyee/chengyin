@@ -13,9 +13,11 @@ import java.util.regex.Pattern;
  * 和格式字符({@code \p{Cf}},含零宽字符) → 去首尾标点({@code \p{P}}) → 转小写。
  * 繁简不在这里处理,只能靠作者显式写别名。
  *
- * <p>r17-L18(G2 归一审计):NFKC 管全角/半角,弯撇号已折叠;这里再把 NFKC 不动的几组「看起来一样」的字符
- * 折成一个:弯双引号 “”„‟〝〞〟 → {@code "},中间点 ·・•‧∙⋅ → {@code ·}(外国人名「约翰·列侬」的各种点),
- * 各种横线 ‐‑‒–—―− → {@code -}。只在比对时折叠,两边同样折,仍然只放宽。
+ * <p>r17-L18(G2 归一审计):NFKC 管全角/半角,弯撇号已折叠;NFKC 不动的几组「看起来一样」的字符
+ * (弯双引号 “”„‟〝〞〟、中间点 ·・•‧∙⋅、各种横线 ‐‑‒–—―−)由 {@link #foldLookalikes} 单独折叠。
+ * 它<b>不在</b> {@link #normalize} 里:normalize 的结果还用作答案摘要(OrientTask QUIZ 的 sha256)和 lint 键,
+ * 不能因为这次审计改变。只在 {@link #equivalent} / {@link #equivalentKeepCase} 原比对不中时,
+ * 两边各自折叠后再比一次,所以精确答案的归一结果不变、原来判对的仍判对,只多接受这几组形近写法。
  *
  * <p><b>只放宽、不收紧:</b>各判定点保留原有比对,再用本归一器多接受一层
  * ({@code 旧规则命中 || 归一后相等}),所以任何今天判对的输入仍然判对。
@@ -35,7 +37,7 @@ public final class AnswerNormalizer {
     public static String normalize(String raw) {
         if (raw == null) return "";
         // CG-08-P2-5:NFKC 不动弯撇号，这里补一层折叠成半角 '
-        String text = foldLookalikes(AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC)));
+        String text = AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC));
         text = STRIP_ALL.matcher(text).replaceAll("");
         int start = 0;
         int end = text.length();
@@ -51,13 +53,20 @@ public final class AnswerNormalizer {
     /** 归一后相等且非空。 */
     public static boolean equivalent(String a, String b) {
         String left = normalize(a);
-        return !left.isEmpty() && acceptsSeparatedInput(left, normalize(b));
+        if (left.isEmpty()) return false;
+        if (acceptsSeparatedInput(left, normalize(b))) return true;
+        // r17-L18:精确比对不中,再各自折叠形近字符比一次(只放宽;normalize 本身不变)
+        String loose = normalize(foldLookalikes(a));
+        return !loose.isEmpty() && acceptsSeparatedInput(loose, normalize(foldLookalikes(b)));
     }
 
     /** 区分大小写的打字题：NFKC、去空白/格式字符，额外接受玩家分隔写法，不折叠大小写。 */
     public static boolean equivalentKeepCase(String a, String b) {
         String left = fold(a);
-        return !left.isEmpty() && acceptsSeparatedInput(left, fold(b));
+        if (left.isEmpty()) return false;
+        if (acceptsSeparatedInput(left, fold(b))) return true;
+        String loose = fold(foldLookalikes(a));
+        return !loose.isEmpty() && acceptsSeparatedInput(loose, fold(foldLookalikes(b)));
     }
 
     // 只放宽玩家分隔写法；作者串里的分隔符仍表示备选，不能把多个备选拼成一个答案。
@@ -68,10 +77,10 @@ public final class AnswerNormalizer {
 
     private static String fold(String raw) {
         if (raw == null) return "";
-        return STRIP_ALL.matcher(foldLookalikes(AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC)))).replaceAll("");
+        return STRIP_ALL.matcher(AnswerPolicy.foldApostrophes(Normalizer.normalize(raw, Normalizer.Form.NFKC))).replaceAll("");
     }
 
-    /** r17-L18:弯双引号 / 中间点 / 横线的变体各折成一个(见类注释)。 */
+    /** r17-L18:弯双引号 / 中间点 / 横线的变体各折成一个(见类注释)。只给 equivalent* 的第二层比对用,不进 normalize。 */
     static String foldLookalikes(String value) {
         if (value == null) return null;
         StringBuilder out = new StringBuilder(value.length());

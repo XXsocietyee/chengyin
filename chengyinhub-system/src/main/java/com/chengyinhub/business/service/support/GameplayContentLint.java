@@ -32,6 +32,8 @@ public final class GameplayContentLint {
     public static final String CODE_POOL_THIN = "GAMEPLAY_LETTER_POOL_THIN";
     public static final String CODE_PHOTO_CHECK_IN = "GAMEPLAY_PHOTO_ONLY_CHECK_IN";
     public static final String CODE_TEACH_ROW = "GAMEPLAY_NO_TEACH_ROW";
+    /** lint 自身出错(没检查完)。单独一个码,不冒充任何一条内容问题。 */
+    public static final String CODE_LINT_UNAVAILABLE = "GAMEPLAY_LINT_UNAVAILABLE";
 
     /** 正确项取前几个字去比对(cloud-2 P0-1 的口径)。 */
     static final int LEAK_PREFIX = 4;

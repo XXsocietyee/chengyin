@@ -72,9 +72,15 @@ function freeText(remaining) {
 
 // r17-L18(cloud-2 IMPROVE-4):全队共用提示冷却。服务端只在配了冷却时给 helpCooldownLeftSec;剩 0 秒或没给 = 空串
 function cooldownText(cooperation) {
-  const left = cooperation ? int(cooperation.helpCooldownLeftSec) : null;
-  return left != null && left > 0 ? '全队冷却 ' + left + ' 秒' : '';
+  return cooldownSecText(cooperation ? int(cooperation.helpCooldownLeftSec) : null);
 }
+function cooldownSecText(left) { return left != null && left > 0 ? '全队冷却 ' + left + ' 秒' : ''; }
+// round-2:服务端给的是快照秒数;面板开着时本地按截止时刻倒数,到 0 自己消失(不再一直写着「冷却 30 秒」)
+function cooldownUntil(cooperation, now) {
+  const left = cooperation ? int(cooperation.helpCooldownLeftSec) : null;
+  return left != null && left > 0 ? now + left * 1000 : 0;
+}
+function cooldownLeftSec(until, now) { return until > now ? Math.ceil((until - now) / 1000) : 0; }
 
 // 回包分类:成功 / 服务端明确拒绝(原文) / 未知(只能同号重查)
 function outcome(res) {
@@ -87,4 +93,4 @@ function newRequestId() {
   return 'coop-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
 }
 
-module.exports = { CAPABILITY, question, resolveFields, canHelp, helpBody, levelRows, freeText, cooldownText, outcome, newRequestId };
+module.exports = { CAPABILITY, question, resolveFields, canHelp, helpBody, levelRows, freeText, cooldownText, cooldownSecText, cooldownUntil, cooldownLeftSec, outcome, newRequestId };

@@ -60,5 +60,9 @@ test('wxml 把 keep-going 接到 qa 组件,◐ 只在 kgOn 时出现', () => {
   const dispatcher = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit/index.wxml'), 'utf8')
   assert.match(dispatcher, /keep-going="\{\{kit\.keepGoing\}\}" keep-going-seq="\{\{kit\.keepGoingSeq\}\}"/)
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.wxml'), 'utf8')
-  assert.match(wxml, /wx:if="\{\{kgOn\}\}" class="qa__fb-m" style="font-size: 96rpx/)
+  // round-2:不用 ◐ unicode 字形当图标,走共享的 cy-icon 组件
+  assert.match(wxml, /wx:if="\{\{kgOn\}\}" class="qa__fb-m" aria-role="img" aria-label="方向对了"><cy-icon name="arrow-right" size="108" \/>/)
+  assert.doesNotMatch(wxml.replace(/<!--[\s\S]*?-->/g, ''), /◐/, '模板里不再有 ◐ 字形')
+  const json = JSON.parse(fs.readFileSync(path.join(ROOT, 'pages/playkit/components/playkit-qa/index.json'), 'utf8'))
+  assert.equal(json.usingComponents['cy-icon'], '/components/cy/icon/index')
 })

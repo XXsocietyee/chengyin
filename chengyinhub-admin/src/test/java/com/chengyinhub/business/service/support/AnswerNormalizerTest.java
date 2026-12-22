@@ -47,6 +47,19 @@ class AnswerNormalizerTest {
         assertFalse(AnswerNormalizer.equivalent("约翰·列侬", "约翰列侬"), "点不是空白,不会被删掉");
     }
 
+    // r17-L18 round-2:形近折叠不进 normalize —— 精确答案的归一结果(OrientTask QUIZ 摘要、lint 键)保持原样
+    @Test
+    void 形近折叠不改变精确答案的归一结果() {
+        assertEquals("约翰・列侬", AnswerNormalizer.normalize("约翰・列侬"));
+        assertEquals("a—1", AnswerNormalizer.normalize("A—1"));
+        assertEquals("他说“好”了", AnswerNormalizer.normalize("他说“好”了"));
+        assertTrue(AnswerNormalizer.equivalent("约翰・列侬", "约翰・列侬"), "原样输入仍判对");
+        assertTrue(AnswerNormalizer.equivalent("A—1", "A—1"));
+        assertFalse(AnswerNormalizer.equivalent("“”", "\"\""), "折叠后只剩标点仍不命中");
+        assertFalse(AnswerNormalizer.equivalent("A-1", "A-2"));
+        assertFalse(AnswerNormalizer.equivalentKeepCase("A-1", "a—1"), "区分大小写的题仍区分大小写");
+    }
+
     @Test
     void 全角数字字母归一() {
         assertEquals("3号线abc", AnswerNormalizer.normalize("３号线ＡＢＣ"));
