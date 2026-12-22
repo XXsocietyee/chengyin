@@ -94,6 +94,7 @@ Apple 公钥按 kid 进程内缓存 24 小时；kid 未命中或过期时拉一�
 **默认且必须先停在 `shadow`。** 切到 `enforce` 后，凡是不带 nonce 的 Apple 登录都会被拒（`APPLE_NONCE_MISSING`）。截至 2026-12-22，`XXsocietyee/chein-app` 的 `native/launch-1217` 与 `ui/preview-1220`（版本 1.0.0，build 24）登录时**都不取 nonce、不传 `rawNonce`**（只传 `identityToken`/`givenName`/`familyName`），带 nonce 的改动在 chein-app#488（`crit/apple-nonce`）里尚未合入。这时开 enforce = 所有 iPhone 用户都无法用 Apple 登录。
 
 1. 执行迁移（chengyin-db-migrate 只读预检 + 负责人确认）；`apple.login.nonce.mode` 写入 `shadow`。
+   **迁移必须先于 jar 部署落库。** 反过来（先部署 jar、表还没建）时：登录与注销照常（nonce 模式缺省按 shadow；换取与撤销的读写都被捕获只记日志），但这段时间换到的 refresh_token 存不下来，这些账号日后注销时无法撤销 Apple 授权；撤销作业每轮记一条 `apple token revoke scan failed`。
 2. 生产主机配置三项 Apple 密钥（`APPLE_TEAM_ID`、`APPLE_SIGNIN_KEY_ID`、`APPLE_SIGNIN_KEY_P8`），部署后端。旧版 iOS 不受影响。
 3. 发布带 nonce 的 iOS 版本，即**第一个包含 chein-app#488 的版本**（高于 1.0.0 build 24；以 App Store Connect 里实际上架的版本号为准，记入本节）。
 4. 观察日志。每次 Apple 登录（mode 不是 off 时）恰好打一行：
