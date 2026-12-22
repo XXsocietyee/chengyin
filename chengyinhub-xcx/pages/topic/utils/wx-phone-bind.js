@@ -19,13 +19,15 @@ function boundPhoneFromResponse(res) {
   return '';
 }
 
-/* detail = getPhoneNumber 事件的 e.detail;done({ ok, phone, switched? } | { ok: false, cancelled?, msg })。
-   switched = 已换成原账号的登录,页面要重新打开。msg 为空 = 用户取消或已在弹框里说明,不再提示。
+/* detail = getPhoneNumber 事件的 e.detail;done({ ok, phone, switched?, reviewOpen? } | { ok: false, cancelled?, msg })。
+   switched = 已换成原账号的登录,页面要重新打开。reviewOpen = 没绑定、客服在处理,号码只用于本次付款。
+   msg 为空 = 用户取消或已在弹框里说明,不再提示。
    未授权 / 无 code 时不发请求。返回 true 表示真的发出了绑定请求。 */
 function bindWxPhone(app, detail, done) {
   if (!detail || detail.errMsg !== 'getPhoneNumber:ok') { done({ ok: false, cancelled: true, msg: '您已取消授权' }); return false; }
   const code = detail.code;
   if (!code) { done({ ok: false, msg: '获取手机号失败' }); return false; }
+  const owner = String((app.getUserID && app.getUserID()) || '');
   app.sendRequest({
     url: '/api/getwxbindphone',
     method: 'POST',
@@ -36,7 +38,7 @@ function bindWxPhone(app, detail, done) {
         const phone = boundPhoneFromResponse(res);
         if (phone) { done({ ok: true, phone: phone }); return; }
       }
-      if (offerAccountLink(app, res, done)) return; // 号码已有账号:短信验证后合并
+      if (offerAccountLink(app, res, done, { paying: true, owner })) return; // 号码已有账号:短信验证后合并
       done({ ok: false, msg: (res && res.msg) || '获取手机号失败' });
     },
     fail() { done({ ok: false, msg: '网络错误，请重试' }); },

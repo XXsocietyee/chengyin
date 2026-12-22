@@ -109,6 +109,8 @@ Component({
       }
       this._close({ confirm: true, cancel: false, content: this.data.inputValue });
     },
+    // contact 按钮:点下去即回调 opts.onContact(可选);弹窗不关,从客服会话回来还在
+    onContact() { if (this._opts && typeof this._opts.onContact === 'function') this._opts.onContact(); },
     onCancel() { this._close({ confirm: false, cancel: true, content: '' }); },
     onPopAction(e) { if (e && e.detail && e.detail.value === 1) this.onConfirm(); else this.onCancel(); },
     _close(result) {
