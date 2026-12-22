@@ -23,3 +23,15 @@ test('圣诞颂歌:点树站卡 /「我已到达」走地图同一张到站半�
   assert.ok(i > 0 && j > i, '圣诞颂歌先分流到 openSheet,再轮到故事玩法入口')
   assert.match(read('pages/play/index.js'), /startStoryGame\(e\) \{[\s\S]{0,400}if \(!entry \|\| !this\._isStoryGame\(node\) \|\| node\.done\) return;/, '故事玩法入口对有坐标的站照旧 return(所以树站不能走它)')
 })
+
+test('圣诞颂歌整章读完(本章没有站块,下一棵树在下一章,深圳 ch3「现在之灵」):章末一行「轻点」,点了 onStoryDone 进下一章', () => {
+  const wxml = read('pages/play/index.wxml')
+  assert.match(wxml, /<view wx:if="\{\{carol && !chapter\.ending && chapterParas\.length <= paraLimit && plim\.end\(chapterParas\)\}\}" class="nxd"[^>]*catchtap="onStoryDone"/)
+  assert.match(read('pages/play/index.js'), /onStoryDone\(\) \{ if \(storyEndReady\(this\.data\.chapterParas\)\) this\.continueChapterStory\(\); \}/)
+})
+
+test('「更多 · 下一棵树」:颂歌的树没坐标时开寻树弹窗,不走 openMapPopup(它会退回 openStoryMap、关掉故事流 → 只剩 🔍 的空页)', () => {
+  const xp = read('pages/play/utils/xmas-play.js')
+  assert.match(xp, /const n = \(this\.data\.nodes \|\| \[\]\)\.find\(\(x\) => !x\.done\) \|\| \{\};\n\s*if \(!\(\+n\.lat && \+n\.lng\)\) return this\.data\.carol \? this\.openCarolTrees\(\) : toast\('下一棵：' \+ t\.next\);\n\s*setTimeout\(\(\) => \{ if \(this\.openMapPopup\) this\.openMapPopup\(\); \}, 220\);/)
+})
+

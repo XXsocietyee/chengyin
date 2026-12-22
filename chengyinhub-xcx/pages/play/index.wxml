@@ -360,6 +360,7 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
       <!-- E2 页脚(2026-11-21 业主「字压在一起」):跟在章末流里,不再钉在屏底压住最后一段 -->
       <view class="chfull__runfoot" wx:if="{{cast.on && cast.footer}}" aria-hidden="true">{{cast.footer}}</view>
       <view wx:if="{{chapter.ending && !isPreview && plim.end(chapterParas)}}" class="chfull__done"><cy-btn variant="primary" catchtap="onStoryDone">完成</cy-btn></view>
+      <view wx:if="{{carol && !chapter.ending && chapterParas.length <= paraLimit && plim.end(chapterParas)}}" class="nxd" style="margin:var(--cy-space-8) var(--cy-space-6) 0" catchtap="onStoryDone" aria-role="button" hover-class="nxd--press"><text class="nxd__t">轻点 · {{nextNode.name ? '去下一站 ' + nextNode.name : '下一章'}}</text></view><!-- 12-21 热修(深圳 ch3「现在之灵」整章读完、下一棵树在下一章):章末给一行「轻点」,点了走 onStoryDone 进下一章(同 z25 routes16 K8) -->
       <view class="chfull__pad"></view></view>
     </scroll-view>
     <view class="chfull__cap" aria-hidden="true"></view><view class="plift" aria-hidden="true" style="opacity:{{paperLift}}"></view><view class="pcurl pcurl--t" aria-hidden="true" style="opacity:{{paperCurlT}};transform:scaleY({{paperCurlTs}})"></view><view class="pcurl pcurl--b" aria-hidden="true" style="opacity:{{paperCurlB}};transform:scaleY({{paperCurlBs}})"></view>
