@@ -22,6 +22,9 @@
 .pc--inline { position: relative; display: flex; flex-direction: column; background: transparent;
   --pc-go-bg: var(--gk-hi); --pc-go-fg: var(--gk-on); } /* ds-ok 原型 .sbtn2.pri */
 .pc--inline .pc__dim { display: none; }
+/* 真机 Q105a(Skyline):整屏拍照台面里的 .pc 挂在 play-stage 的 scroll-view type="list" 里,list 的内容盒只有流内子项那么高 →
+   absolute 的 top/bottom:0 撑成 0 高,底锚的取景卡 / 快门 / 「不拍照，继续」全排到屏幕上方,只剩一页空的深蓝底。Skyline 下给定高;WebView 不挂 k--sky */
+.pc.k--sky.pc--full { bottom: auto; height: 100vh; }
 
 /* 取景卡(.pvpop__card):胶囊下 10px 起(原型 96px;--pc-top = 胶囊底 + 8px,再让 4rpx),左右 14px,高 min(56%, 470px),圆角 34px。
    掉下来 / 滑回去由 pop.wxs 的 drop 逐帧写 transform(原型 spring2 210 / 19);WXS 没跑起来时卡就在原位,不会看不见。 */

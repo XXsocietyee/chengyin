@@ -65,6 +65,8 @@
     <!--
       只取「与 actor 相关」的自玩域礼品事实：一次索引查询，不加锁、不返回第三人数据。
       相关 = 行属本人（r.member_id，含待领取 ⇒ 遮断买家）或已领取给本人（g.claimed_member_id）。
+      review-1221 #11：待领取但领取码已过期的礼品不再遮断买家 —— 过期原本只在有人来领时才落库（expire），
+      没人来领买家就一直玩不了；这里读时即按过期处理，与领取侧「claim_expires_at 不晚于 now 即过期」同口径。
       多主题 pass：按礼品订单的 parent_order_no 展开到**该单产出的每一行**，不只 primary ——
       否则多作品包只有第一个主题能被领取人玩到。
       排序规则：cms_registration 为 utf8mb4_general_ci，marketing_product_order 建表只写 DEFAULT CHARSET=utf8mb4，
@@ -80,6 +82,7 @@
         where r.owner_type = #{ownerType}
           and r.owner_id = #{ownerId}
           and g.status in (0, 1)
+          and (g.status = 1 or g.claim_expires_at is null or g.claim_expires_at &gt; now())
           and (r.member_id = #{memberId} or g.claimed_member_id = #{memberId})
     </select>
 

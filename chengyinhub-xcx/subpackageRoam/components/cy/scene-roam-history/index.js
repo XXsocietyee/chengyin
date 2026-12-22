@@ -190,7 +190,7 @@ Component({
           route: geo ? null : routeView(session && session.track, session && session.pois),
           geo,
           stamps: photos.length,
-          medals: [session && session.medal, session && session.shopMedalName].filter(Boolean),
+          medals: Array.from(new Set([session && session.medal, session && session.shopMedalName].filter(Boolean))),   // 真机 Q107c:按名字本身作 wx:key,去重
           distanceValue,
           durationValue: readDurationSeconds(session.durSec, session.time),
           // UI-04:本机记录没取到显示 0;服务端事实(serverFact)的 null 显示「—」不伪造 0

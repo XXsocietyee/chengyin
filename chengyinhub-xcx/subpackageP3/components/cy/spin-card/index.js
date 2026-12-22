@@ -91,7 +91,7 @@ Component({
       this._pending = multi ? new Set(list) : null;
       this.setData({
         count: list.length, src: list[idx] || '', broken: false,
-        ready: !multi, preload: multi ? list.slice() : [],
+        ready: !multi, preload: multi ? Array.from(this._pending) : [],   // 真机 Q107c:与 _pending 同一份去重后的 URL,按 URL 本身作 wx:key
       });
       // 帧常常比挂载晚到(服务端回包、图片下载完才铸卡)。不重判一次,
       // 挂载时 count=0 关掉的那条表就再也没人开 —— 卡会一直不动。

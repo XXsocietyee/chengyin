@@ -37,12 +37,6 @@
   border-bottom: 1rpx solid var(--cy-border-line);
 }
 
-.detail-subtitle {
-  font-size: var(--cy-font-body);
-  color: var(--cy-text-body);
-  display: block;
-  margin-bottom: var(--cy-legacy-10);
-}
 
 .detail-time {
   font-size: var(--cy-font-label);

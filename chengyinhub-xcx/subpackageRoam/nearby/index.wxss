@@ -120,7 +120,6 @@ page { background: var(--cy-comp-sheet-player-page); }
 .mt-badge--shop { background: rgba(255,159,10,.16); color: #FFB547; } /* ds-ok */
 .mt-row__im { flex: none; width: 96rpx; height: 96rpx; border-radius: 24rpx; } /* ds-ok: 走查2 列表模式对称卡片 */
 .mt-row__im.is-r { border-radius: 50%; }
-.mt-row__im--ph { background: #2C2C2E; } /* ds-ok */
 .mt-row--list { padding: 24rpx 26rpx; gap: 22rpx; margin-top: 18rpx; border-radius: 30rpx; background: #18181A; } /* ds-ok: 走查2 左右边距对称、卡片透气 */
 .mt-row--list .mt-row__body { gap: 10rpx; }
 .mt-row--list .mt-row__n { font-size: 30rpx; line-height: 1.3; }

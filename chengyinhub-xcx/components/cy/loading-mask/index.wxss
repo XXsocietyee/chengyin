@@ -29,8 +29,7 @@
   width: 64rpx;
   height: 64rpx;
   border-radius: 50%;
-  border: 3rpx solid rgba(255,255,255,.16); /* ds-ok 细环底 */
-  border-top-color: var(--cy-text-title);
+  border: 3rpx solid var(--cy-text-title); border-width: 3rpx 3rpx 1rpx 1rpx;
   animation: lm-spin var(--cy-motion-spinner-cycle) linear infinite; /* motion-1118:与 cy-btn / cy-empty 同形制转圈同速 */
 }
 .lm.lm--reduced-motion .lm__spinner { animation: none; }
@@ -45,5 +44,5 @@
   --cy-border-card: #E8E8E8; /* ds-ok: 镜像 .theme-merchant */
   background: rgba(243,244,244,.72); /* ds-ok: 商家 bg-page @72% */
 }
-.lm.lm--light .lm__spinner { border-color: rgba(0,0,0,.12); border-top-color: #000000; /* ds-ok: 商家浅色 */
-}
+@supports (display: block) { .lm__spinner { border: 3rpx solid rgba(255,255,255,.16); border-top-color: var(--cy-text-title); } .lm.lm--light .lm__spinner { border-color: rgba(0,0,0,.12); border-top-color: #000000; /* ds-ok: 商家浅色 */ } }
+
