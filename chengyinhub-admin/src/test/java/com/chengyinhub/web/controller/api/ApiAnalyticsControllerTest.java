@@ -117,6 +117,45 @@ class ApiAnalyticsControllerTest {
                 controller.recordBatch(batch(shareFail)).get(AjaxResult.MSG_TAG));
     }
 
+    @Test
+    void cityGameEventsAcceptOnlyTheAgreedCodes() {
+        when(analyticsEventService.recordBatch(eq(1001L), org.mockito.ArgumentMatchers.any())).thenReturn(1);
+        for (String[] ok : new String[][] {
+                {"city_game_start", "{\"game\":\"monopoly\"}"},
+                {"city_game_start", "{\"game\":\"mist\",\"resumed\":true}"},
+                {"city_game_finish", "{\"game\":\"orienteering\"}"},
+                {"city_game_fail", "{\"game\":\"mist\",\"reason\":\"load\"}"},
+                {"city_game_fail", "{\"game\":\"monopoly\",\"reason\":\"crash\"}"}}) {
+            AnalyticsEventDTO item = event(ok[0], "game-ok");
+            item.setBizType("city_game");
+            item.setBizId(null);
+            item.setPropertiesJson(ok[1]);
+            assertEquals(200, controller.recordBatch(batch(item)).get(AjaxResult.CODE_TAG), ok[0] + ok[1]);
+        }
+        for (String[] bad : new String[][] {
+                {"city_game_start", "city_game", "{\"game\":\"chess\"}"},
+                {"city_game_start", "city_game", null},
+                {"city_game_start", "topic", "{\"game\":\"mist\"}"},
+                {"city_game_start", "city_game", "{\"game\":\"mist\",\"resumed\":\"yes\"}"},
+                {"city_game_start", "city_game", "{\"game\":\"mist\",\"reason\":\"load\"}"},
+                {"city_game_finish", "city_game", "{\"game\":\"mist\",\"city\":\"shanghai\"}"},
+                {"city_game_fail", "city_game", "{\"game\":\"mist\"}"},
+                {"city_game_fail", "city_game", "{\"game\":\"mist\",\"reason\":\"other\"}"}}) {
+            AnalyticsEventDTO item = event(bad[0], "game-bad");
+            item.setBizType(bad[1]);
+            item.setBizId(null);
+            item.setPropertiesJson(bad[2]);
+            assertEquals("城市游戏埋点只接受约定的游戏与原因码",
+                    controller.recordBatch(batch(item)).get(AjaxResult.MSG_TAG), bad[0] + bad[2]);
+        }
+        AnalyticsEventDTO linked = event("city_game_finish", "game-linked");
+        linked.setBizType("city_game");
+        linked.setBizId(7L);
+        linked.setPropertiesJson("{\"game\":\"mist\"}");
+        assertEquals("城市游戏埋点只接受约定的游戏与原因码",
+                controller.recordBatch(batch(linked)).get(AjaxResult.MSG_TAG));
+    }
+
     /** 一条未知事件名会让整批被拒且一条不落库：客户端必须等服务端放行后再发新名字。 */
     @Test
     void oneUnknownNameRefusesTheWholeBatch() {
