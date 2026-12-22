@@ -209,6 +209,31 @@ public interface IWxContentSecurityService
         return canSubmitMedia(openid);
     }
 
+    /** 发布前同步审图的结论。 */
+    enum PictureCheck
+    {
+        /** 全部通过(或都是本版本已审核通过的私有上传):与微信能审的人同样处理。 */
+        PASS,
+        /** 至少一张违规或需复核:与该类内容「微信判违规」同样处理,不公开。 */
+        RISKY,
+        /** 没有结论(开关关、不可用、超限、超时、地址不认):与改动前一样留给人工。 */
+        UNAVAILABLE
+    }
+
+    /**
+     * 没有小程序 openid 的作者,公开内容带图时在公开之前同步审这组图(第二审核通道)。只在
+     * {@link #canSubmitMedia} 为 false 时调用;微信能审的人永远不走这里。
+     *
+     * <p>只认服务端今天就接受为该内容图片的地址(本站上传登记的媒体、本桶对象 key/地址),抓取地址由服务端生成;
+     * 本版本已 APPROVED 的私有上传算已审。最多 {@code 9} 张,同时审、一个总时限;不得在事务或行锁内调用。
+     * 默认 UNAVAILABLE = 与改动前一致。
+     *
+     * @param memberId 计入单人当日审图额度的会员
+     */
+    default PictureCheck checkPicturesWithoutWechat(Long memberId, java.util.List<String> pictures, String openid) {
+        return PictureCheck.UNAVAILABLE;
+    }
+
     /**
      * 没有小程序 openid 的文本能否交第二审核通道审(默认 false = 与改动前一致:缺 openid 就审不了)。
      * 门禁/复检据此决定是否仍调 {@link #checkText};第二通道关着时必须返回 false。
