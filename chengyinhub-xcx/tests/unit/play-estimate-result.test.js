@@ -228,5 +228,6 @@ test('−1 / +1 微调:走真的 onNudge → onSlide → _paint;到头不越界;
   tap(-1); assert.equal(c.data.curText, '1142');
   c.data.locked = true; tap(-1); assert.equal(c._index, 2, '交过不接');
   const wxml = fs.readFileSync(path.join(__dirname, '../../pages/playkit/components/playkit-estimate/index.wxml'), 'utf8');
-  assert.equal((wxml.match(/class="est__nb" wx:if="\{\{!locked\}\}" bindtap="onNudge"/g) || []).length, 2);
+  assert.equal((wxml.match(/class="est__nb[^"]*" wx:if="\{\{!locked\}\}" bindtap="onNudge"/g) || []).length, 2);
+  assert.doesNotMatch(wxml, />[−+]</, '减 / 加是两笔样式画的,不拿字符当图标(全局图标门禁)');
 });
