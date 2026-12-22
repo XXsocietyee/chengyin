@@ -146,7 +146,7 @@ Component({
         // perf 第五轮诊断:飞越平面上的路线节点数(控制台只许固定文案:分档打;确数在 getApp().globalData.flyNodes)
         try { this.createSelectorQuery().selectAll('.seg,.seg__in,.sw__in').fields({}).exec((r) => { const n = (r[0] || []).length; getApp().globalData.flyNodes = n;
           if (n > 500) console.info('[route-fly] 路线节点 > 500'); else if (n > 200) console.info('[route-fly] 路线节点 201–500'); else console.info('[route-fly] 路线节点 ≤ 200'); }); } catch (e) { /* 计数只是诊断 */ }
-        if (this._vid) return;   // 视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
+        if (this._vid) { if (this.data.vmode === 'end') this._endFrame(); return; }   // r17 #6:跳过时平面还没建好,建好补画终帧。视频在播 / 已定格:不画动画首帧(会把黑幕和卡片状态盖回去)
         this._safeRender(0);
         if (this._autoplay !== false) this.play();
       });
@@ -308,10 +308,12 @@ Component({
     /** 时间线上的 t(ms):真实流逝 ÷ 慢放倍数 */
     _now() { return (Date.now() - this._t0) / (this._ms || 1); },
     _seekTo(t) { this._t0 = Date.now() - t * (this._ms || 1); },
-    /** 点地图:收掉动画,直接落到终帧(全线俯视、各站点亮、读数 N / N),路线卡照常浮上 */
+    /** 点地图 / 右下角常驻「跳过」(r17 #6,c1 P1-5):收掉动画,直接落到终帧(全线俯视、各站点亮、读数 N / N),路线卡照常浮上。
+     *  开场视频在播 → 直接当播完(收视频、落终帧、卡浮上);动画还没起跑也能跳(不再等开飞) */
     onSkip() {
-      if (!this._tl || this.data.cardOn || this.data.legOn || !this._begun) return;
-      this._settle(this._tl.T_END);
+      if (this._vid) { this._vEnd(); return; }
+      if (!this._tl || this.data.cardOn || this.data.legOn) return;
+      this._begun = true; this._settle(this._tl.T_END); this.setData({ blackOff: true });
     },
     onGo() {
       if (this._going) return; this._going = true;

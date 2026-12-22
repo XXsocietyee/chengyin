@@ -154,3 +154,6 @@
 
 /* Skyline:mask-composite 无效,色散边铺成彩虹 */
 .op.op--sky .op2__pop::after { display: none; }
+/* r17 #6 常驻「跳过」:右下角(避开胶囊与中上读数)、在视频与黑幕之上 */
+.fv__skip { position:absolute; right:16px; bottom:calc(32px + env(safe-area-inset-bottom)); z-index:6; padding:6px 16px; border-radius:999px; background:rgba(0,0,0,.45); color:#ffffff; font-size:13px; } /* ds-ok 压在视频上的过场控件:固定深底白字 */
+.fv__skip--on { opacity:.6; }

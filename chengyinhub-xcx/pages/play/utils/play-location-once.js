@@ -11,6 +11,7 @@ const arrivalReading = require('./arrival-reading.js');
 const storyResume = require('./story-resume.js');
 const locStart = require('../../../utils/location/play-start.js');
 const playAccuracy = require('./play-accuracy.js');
+const motion = require('../../../utils/motion.js');
 const { ARRIVAL_RADIUS_METERS } = require('./arrival-radius.js');
 
 /** 开局定位读数超过这个年纪就先重取一次再判 300 米(站着不动的玩家,最近一次定位事件可能是几分钟前) */
@@ -198,10 +199,21 @@ function methods() {
         const arrivesHere = ((node.vm === 0 || node.vm === 5) && (!node.hasAdvanced || this._advancedReadyNodeId === node.nodeId || this._questAwaitsArrival(node.nodeId)))
           || ([8, 9, 10].includes(node.vm) && this._advancedReadyNodeId === node.nodeId);
         if (arrivesHere && this.haversine(loc.latitude, loc.longitude, node.lat, node.lng) <= ARRIVAL_RADIUS_METERS) {
-          if (this.data.nearNodeId !== node.nodeId) this.setData({ nearNodeId: node.nodeId });
+          if (this.data.nearNodeId !== node.nodeId) { this.setData({ nearNodeId: node.nodeId }); if (typeof this._arriveCue === 'function') this._arriveCue(node); }
           return;
         }
       }
+    },
+    /** r17 #6(g3#8 / c1):进入 50 米点亮区那一下 —— 震一下 + 顶部横幅「你到了：X」4 秒。本页每站只一次;
+     *  只是反馈,不自动到达(F08 / 到达政策不变:开局 300–500 米 + 「我已到达」) */
+    _arriveCue(node) {
+      const cued = this._cued = this._cued || {};
+      if (this.data.isPreview || this.data.isMock || cued[node.nodeId]) return;
+      cued[node.nodeId] = 1;
+      motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
+      clearTimeout(this._cueT);
+      this.setData({ arriveBanner: '你到了：' + String(node.name).slice(0, 16) });
+      this._cueT = setTimeout(() => { if (!this._playDisposed) this.setData({ arriveBanner: '' }); }, 4000);
     },
     /** 1.05 carol-taps A1:到达因缺定位被拒 → 取位置后接着到达 */
     _arriveRefix(r) { return needsFreshFix(r) && locStart.refix(this, () => this.onArriveTap()); },
@@ -209,6 +221,6 @@ function methods() {
   return api;
 }
 
-const data = { locAsked: false };
+const data = { locAsked: false, arriveBanner: '' };
 
 module.exports = { data, methods, confirmNow, deniedBySystem, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };

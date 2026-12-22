@@ -1116,5 +1116,107 @@
     "decl": "margin-top: var(--pk-btn-mt, 0)",
     "to": "margin: var(--pk-btn-mt, 0) var(--pk-btn-mx, 0) var(--pk-btn-mb, 0)",
     "reason": "等价改写:--pk-btn-mx / --pk-btn-mb 只在 Skyline 整屏(.st.st--sky.st--skyfull)里给值,其余处缺省 0,与原「只写 margin-top、其余 margin 为 0」逐字同值;WebView / 内嵌档(chfull__kit 只给 --pk-btn-mt)计算值不变。真机 z43 Q95b:Skyline 整屏主钮进正常流需要左右 / 底边距"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "position: absolute",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "right: 16px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "bottom: calc(32px + env(safe-area-inset-bottom))",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "z-index: 6",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "padding: 6px 16px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "border-radius: 999px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "background: rgba(0,0,0,.45)",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "color: #ffffff",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip",
+    "decl": "font-size: 13px",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/components/route-fly/index.wxss",
+    "selector": ".fv__skip--on",
+    "decl": "opacity: .6",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):开场视频 / 飞越动画常驻「跳过」按钮,纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "display: block",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "font-size: 30rpx",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "font-weight: 600",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__t",
+    "decl": "color: var(--lk-ink, var(--cy-color-text-primary))",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__a",
+    "decl": "display: flex",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__a",
+    "decl": "gap: var(--cy-space-3)",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
+  },
+  {
+    "file": "pages/play/flow.wxss",
+    "selector": ".gos__a",
+    "decl": "margin-top: var(--cy-space-4)",
+    "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
   }
 ]

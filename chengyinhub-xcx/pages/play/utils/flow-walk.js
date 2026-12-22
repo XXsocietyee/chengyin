@@ -267,6 +267,7 @@ function methods() {
     },
     /** 页面已有的定位回调里调(不新开定位)。只在读数变了才 setData。 */
     _onFlowLocation() {
+      if (typeof this._goStartSync === 'function') this._goStartSync()   // r17 #6:「去起点」卡上的距离跟着定位走
       if (PF.has('hud') && this.data.chapterFull) return   // 读的时候不刷罗盘 / 距离读数
       const next = compassView(this._loc, this.data.nextNode, 0)
       const cur = this.data.flowCompass || {}
@@ -392,5 +393,5 @@ function methods() {
 
 module.exports = {
   data, methods, compassView, legView, briefView, pillTuck, chapterStops, needleAngle, walkMinutes,
-  readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, detachRide, notifyRide, WALK_M_PER_MIN,
+  distanceText, readingRoute, placeRoute, placeChapterCover, flowStep, doneStopCard, opensInPlace, seenParas, attachRide, detachRide, notifyRide, WALK_M_PER_MIN,
 }

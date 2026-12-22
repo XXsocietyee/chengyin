@@ -100,3 +100,6 @@
 /* routes16 perf 第三轮:阅读面效果构建期开关(utils/perf-flags.js;off 空 = 这两条不生效) */
 .chfull.pf-off-blur view, .chfull.pf-off-blur text, .chfull.pf-off-blur .pw-glass{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 .chfull.pf-off-cards .lk-card, .chfull.pf-off-cards .lk-pop, .chfull.pf-off-cards .nxd, .chfull.pf-off-cards .hero{ box-shadow:none !important; filter:none !important; transform:none !important; }
+/* r17 #6 第一章末「去起点」卡(nxd 外壳):站名 / 距离各一行,两颗小按钮 */
+.gos__t{ display:block; font-size:30rpx; font-weight:600; color:var(--lk-ink, var(--cy-color-text-primary)); }
+.gos__a{ display:flex; gap:var(--cy-space-3); margin-top:var(--cy-space-4); }
