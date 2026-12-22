@@ -3,10 +3,13 @@ package com.chengyinhub.business.task;
 import com.chengyinhub.business.domain.dto.BeforeStartNotifyResult;
 import com.chengyinhub.business.service.ITeamGroupService;
 import com.chengyinhub.business.service.impl.AlarmService;
+import com.chengyinhub.business.service.support.RouteTicketNoticeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import java.time.Instant;
 
 /**
  * 出发前提醒定时任务(I2)。
@@ -36,6 +39,9 @@ public class BeforeStartNotifyTask {
     @Autowired
     private AlarmService alarmService;
 
+    @Autowired
+    private RouteTicketNoticeService routeTicketNotices;
+
     public void run() {
         if (com.chengyinhub.common.config.RestoreDispatchGuard.isRestoreMode()) return;
         try {
@@ -55,6 +61,12 @@ public class BeforeStartNotifyTask {
         } catch (Exception e) {
             log.error("出发前提醒任务异常", e);
             alarmService.alarm("出发前提醒任务异常", e.getClass().getSimpleName());
+        }
+        try {
+            log.info("路线票到期提醒完成 submitted={}", routeTicketNotices.remindExpiring(Instant.now()));
+        } catch (Exception e) {
+            log.error("路线票到期提醒异常", e);
+            alarmService.alarm("路线票到期提醒异常", e.getClass().getSimpleName());
         }
     }
 }

@@ -50,6 +50,8 @@ class AuditTopicCurrentPublicationMySqlIT {
                     @Override public Long getAppUserId() { return 42L; }
                 };
                 ReflectionTestUtils.setField(controller, "cmsTopicService", f.service);
+                ReflectionTestUtils.setField(controller, "routeTicketNotices",
+                        mock(com.chengyinhub.business.service.support.RouteTicketNoticeService.class));
                 Future<?> offline = author.submit(() -> {
                     assertTrue(snapshotEstablished.await(10, TimeUnit.SECONDS));
                     assertEquals(200, controller.topicUpdateUserStatus("100", "1", null).get("code"));

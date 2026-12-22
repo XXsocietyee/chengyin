@@ -193,6 +193,9 @@ public class ApiTopicController extends BaseController {
     private com.chengyinhub.business.service.IQuotaService quotaService;
 
     @Autowired
+    private com.chengyinhub.business.service.support.RouteTicketNoticeService routeTicketNotices;
+
+    @Autowired
     private IMerchantAccessService merchantAccessService;
 
     /** [C8-05] 主办方取消主题的退款核心(与活动取消同一个)。 */
@@ -1547,6 +1550,7 @@ public class ApiTopicController extends BaseController {
             return error("上架失败，主题状态已变化，请刷新后重试");
         }
         int rows = cmsTopicService.casUserStatus(fCid, fExpected, 0);
+        if (rows > 0) routeTicketNotices.delisted(fCid);
         return rows > 0 ? success("下架成功") : error("下架失败，主题状态已变化，请刷新后重试");
     }
 

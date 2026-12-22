@@ -278,6 +278,14 @@ public interface CmsRegistrationMapper
     public List<Map<String, Object>> selectCountGroupByDate(@Param("ownerType") Long ownerType,
                                                             @Param("ownerId") Long ownerId);
 
+    /** 某路线已付且未到期的路线票(只取通知要用的列)。 */
+    public java.util.List<CmsRegistration> selectUnexpiredPaidRoutePasses(@Param("topicId") Long topicId);
+
+    /** 到期时刻落在 (from, to] 的付费路线票;买下时离到期就不足 leadDays 天的不算,那种票刚买就提醒没有意义。 */
+    public java.util.List<CmsRegistration> selectPaidRoutePassesExpiringBetween(@Param("from") java.util.Date from,
+                                                                                @Param("to") java.util.Date to,
+                                                                                @Param("leadDays") int leadDays);
+
     /**
      * 自玩通行证当前占用的配额：待支付和已支付均占位，已关闭的取消/过期单不占位。
      * 调用方必须先锁定对应 cms_topic 行，以该行作为同主题建单的串行点。

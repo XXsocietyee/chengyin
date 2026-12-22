@@ -62,6 +62,8 @@ MYBATIS_ITS=(
   MybatisItSchemaIsolationIT
   ClubLeaderboardContributionMyBatisIT
   ComplaintPickerOwnerType3RealDbIT
+  # 路线票停售 / 快到期通知的取数条件,与按城市编号找路线。
+  RouteTicketNoticeMySqlIT
   CoopMapperMyBatisIT
   CoopInviteOriginalRequestMySqlIT
   ClubPostLikeAuthorizationMySqlIT
