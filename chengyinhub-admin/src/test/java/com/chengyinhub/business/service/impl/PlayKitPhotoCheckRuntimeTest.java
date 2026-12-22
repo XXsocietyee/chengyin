@@ -422,6 +422,37 @@ class PlayKitPhotoCheckRuntimeTest {
         Map<?, ?> kit = kit(third);
         assertEquals(3, kit.get("tries"));
         assertEquals(false, kit.get("passed"), "fallback=retake 时次数用尽也不能放行");
+        // review-1221 #8:不放行,但够 maxTries 次后放开「不拍照，继续」,不再无限重拍
+        assertEquals(true, kit.get("allowSkip"), "重拍够次数后必须给出跳过");
+        assertEquals(true, kit.get("canSkip"));
+    }
+
+    @Test
+    void 重拍够次数前不放开跳过() {
+        session = running(CHECK_CONFIG);
+        arm();
+        modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"不满足\"}");
+        act("photo-u-1");
+        Map<?, ?> kit = kit(act("photo-u-2"));
+        assertEquals(false, kit.get("allowSkip"));
+        assertEquals(false, kit.get("canSkip"));
+    }
+
+    @Test
+    void 重拍够次数后已同意照片处理也能不拍继续() {
+        session = running(CHECK_CONFIG);
+        arm();
+        consentGranted(true);
+        modelSays("{\"pass\":false,\"confidence\":90,\"reason\":\"不满足\"}");
+        act("photo-s-1");
+        act("photo-s-2");
+        act("photo-s-3");
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("textConfirmed", true);
+        when(attemptMapper.selectByIdempotencyKey("photo-s-skip")).thenReturn(null);
+        Map<?, ?> kit = kit(service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "photo-s-skip", "SUBMIT_PHOTO_RECORD", payload));
+        assertEquals(true, kit.get("passed"));
+        assertEquals(false, kit.get("photoVerified"), "跳过不算核验");
     }
 
     @Test
@@ -591,6 +622,54 @@ class PlayKitPhotoCheckRuntimeTest {
         verifyNoInteractions(quota);
         verify(visionService, never()).review(anyLong(), anyString(), anyString());
         verify(photoIntents, never()).prepare(any());
+    }
+
+    /** review-1221 #16:本人已同意照片模型处理、作者也没允许跳过 —— 「拒绝同意」不成立,审核站不收不拍继续。 */
+    @Test
+    void 审核站_已同意照片处理且不允许跳过时不收不拍继续() {
+        session = running(CHECK_CONFIG);
+        arm();
+        consentGranted(true);
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("textConfirmed", true);
+        when(attemptMapper.selectByIdempotencyKey("check-text-2")).thenReturn(null);
+        IllegalArgumentException refused = org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                () -> service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "check-text-2", "SUBMIT_PHOTO_RECORD", payload));
+        assertEquals("这一站需要拍照", refused.getMessage());
+    }
+
+    @Test
+    void 审核站_作者允许跳过时已同意也能不拍继续() {
+        session = running(CHECK_CONFIG.replace("\"xp\":5", "\"xp\":5,\"allowSkip\":true"));
+        arm();
+        consentGranted(true);
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("textConfirmed", true);
+        when(attemptMapper.selectByIdempotencyKey("check-text-3")).thenReturn(null);
+        Map<?, ?> kit = kit(service.act(MEMBER_ID, SESSION_ID, session.getVersion(), "check-text-3", "SUBMIT_PHOTO_RECORD", payload));
+        assertEquals(true, kit.get("passed"));
+    }
+
+    /** review-1221 #5:冻结配置里没有 allowSkip 键时按模板现行配置补;冻结里写了 false 的不动。 */
+    @Test
+    void 冻结配置缺allowSkip时按模板现行配置补上() {
+        CmsMemberTemplateMapper templates = mock(CmsMemberTemplateMapper.class);
+        ReflectionTestUtils.setField(service, "templateMapper", templates);
+        com.chengyinhub.business.domain.CmsMemberTemplate live = new com.chengyinhub.business.domain.CmsMemberTemplate();
+        live.setAdvancedConfigJson(CHECK_CONFIG.replace("\"xp\":5", "\"xp\":5,\"allowSkip\":true"));
+        when(templates.selectCmsMemberTemplateById(TEMPLATE_ID)).thenReturn(live);
+        String adopted = service.adoptLiveAllowSkip(CHECK_CONFIG, TEMPLATE_ID);
+        org.junit.jupiter.api.Assertions.assertTrue(adopted.contains("\"allowSkip\":true"), adopted);
+        String explicitNo = CHECK_CONFIG.replace("\"xp\":5", "\"xp\":5,\"allowSkip\":false");
+        assertEquals(explicitNo, service.adoptLiveAllowSkip(explicitNo, TEMPLATE_ID), "作者在冻结里明确写了 false 不改");
+        live.setAdvancedConfigJson(CHECK_CONFIG);
+        assertEquals(CHECK_CONFIG, service.adoptLiveAllowSkip(CHECK_CONFIG, TEMPLATE_ID), "现行也没允许就不补");
+    }
+
+    private void consentGranted(boolean granted) {
+        com.chengyinhub.business.service.ConsentGuard guard = mock(com.chengyinhub.business.service.ConsentGuard.class);
+        when(guard.hasCurrentAgreement(MEMBER_ID, "photo_model_processing", "object_photo")).thenReturn(granted);
+        ReflectionTestUtils.setField(service, "consentGuard", guard);
     }
 
     // ==================== 留念证据步:拍照与主玩法同开(2026-11-23 实走 14 站没存) ====================
