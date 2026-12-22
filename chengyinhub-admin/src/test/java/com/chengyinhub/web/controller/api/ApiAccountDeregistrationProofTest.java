@@ -205,6 +205,93 @@ class ApiAccountDeregistrationProofTest {
         verify(deregistration, never()).apply(anyLong());
     }
 
+    @Test
+    void miniProgramAccountLaterSignedInOnIphoneCanConfirmWithEitherWechat() {
+        member.setAppleId(null);
+        member.setWxOpenId("fixture-mini-openid");
+        member.setAppOpenId("fixture-app-openid");
+        when(wechat.verifyApp(eq(MEMBER), eq("fixture-app-openid"), eq("fresh-app-code"), anyString())).thenReturn(true);
+        when(wechat.verify(eq(MEMBER), eq("fixture-mini-openid"), eq("fresh-mini-code"), anyString())).thenReturn(true);
+
+        assertEquals(HttpStatus.SUCCESS, applyWith("WECHAT_APP", null, "fresh-app-code", null, null).get(AjaxResult.CODE_TAG));
+        verify(wechat).verifyApp(eq(MEMBER), eq("fixture-app-openid"), eq("fresh-app-code"), anyString());
+        verify(wechat, never()).verify(anyLong(), anyString(), anyString(), anyString());
+
+        assertEquals(HttpStatus.SUCCESS, applyWith("WECHAT", null, "fresh-mini-code", null, null).get(AjaxResult.CODE_TAG));
+        verify(wechat).verify(eq(MEMBER), eq("fixture-mini-openid"), eq("fresh-mini-code"), anyString());
+        verify(deregistration, org.mockito.Mockito.times(2)).apply(MEMBER);
+        verifyNoInteractions(proofs, sms);
+    }
+
+    @Test
+    void iphoneWechatAndAppleAccountCanConfirmWithApple() {
+        member.setAppOpenId("fixture-app-openid");
+        String raw = nonces.issue("ip");
+        AjaxResult result = applyWith("APPLE", null, null, freshToken(SUB, raw), raw);
+        assertEquals(HttpStatus.SUCCESS, result.get(AjaxResult.CODE_TAG), String.valueOf(result));
+        verify(deregistration).apply(MEMBER);
+        verifyNoInteractions(wechat, sms);
+    }
+
+    @Test
+    void phoneAccountCannotChooseApple() {
+        member.setPhone("13800138000");
+        String raw = nonces.issue("ip");
+        AjaxResult result = applyWith("APPLE", null, null, freshToken(SUB, raw), raw);
+        assertEquals(HttpStatus.ERROR, result.get(AjaxResult.CODE_TAG));
+        assertEquals("DEREGISTER_METHOD_NOT_AVAILABLE", result.get("errorCode"));
+        verifyNoInteractions(proofs, sms, wechat, appleTokens);
+        verify(deregistration, never()).apply(anyLong());
+    }
+
+    @Test
+    void methodTheAccountDoesNotHaveIsRefusedAndChangesNothing() {
+        // Apple-only 账号
+        for (String bad : new String[] {"WECHAT", "WECHAT_APP", "SMS", "UNAVAILABLE", "PASSWORD"}) {
+            AjaxResult result = applyWith(bad, "13800138000", "some-code", null, null);
+            assertEquals("DEREGISTER_METHOD_NOT_AVAILABLE", result.get("errorCode"), bad);
+        }
+        member.setAppleId(null);
+        assertEquals("DEREGISTER_METHOD_NOT_AVAILABLE", applyWith("APPLE", null, null, null, null).get("errorCode"));
+        verifyNoInteractions(proofs, sms, wechat, appleTokens);
+        verify(deregistration, never()).apply(anyLong());
+    }
+
+    @Test
+    void withoutMethodEveryAccountTypeKeepsTheOldProof() {
+        when(sms.verify(eq("13800138000"), eq("123456"), anyString())).thenReturn(true);
+        when(wechat.verify(eq(MEMBER), eq("fixture-mini-openid"), eq("mini"), anyString())).thenReturn(true);
+        when(wechat.verifyApp(eq(MEMBER), eq("fixture-app-openid"), eq("app"), anyString())).thenReturn(true);
+
+        member.setPhone("13800138000");
+        member.setWxOpenId("fixture-mini-openid");
+        member.setAppOpenId("fixture-app-openid");
+        assertEquals(HttpStatus.SUCCESS, applyWith(null, "123456", null, null, null).get(AjaxResult.CODE_TAG));
+        verify(sms).verify(eq("13800138000"), eq("123456"), anyString());
+
+        member.setPhone("");
+        // wx + app + apple:旧规则走 WECHAT(小程序 code),App 的 code 不被接受
+        assertEquals("微信身份确认失败，请重新确认本人", applyWith(null, null, "app", null, null).get(AjaxResult.MSG_TAG));
+        assertEquals(HttpStatus.SUCCESS, applyWith(null, null, "mini", null, null).get(AjaxResult.CODE_TAG));
+
+        member.setWxOpenId(null);
+        assertEquals(HttpStatus.SUCCESS, applyWith(null, null, "app", null, null).get(AjaxResult.CODE_TAG));
+
+        member.setAppOpenId(null);
+        String raw = nonces.issue("ip");
+        assertEquals(HttpStatus.SUCCESS, applyWith(null, null, null, freshToken(SUB, raw), raw).get(AjaxResult.CODE_TAG));
+
+        member.setAppleId(null);
+        AjaxResult none = applyWith(null, null, null, null, null);
+        assertEquals("微信身份确认失败，请重新确认本人", none.get(AjaxResult.MSG_TAG));
+        assertEquals(null, none.get("errorCode"));
+        verify(deregistration, org.mockito.Mockito.times(4)).apply(MEMBER);
+    }
+
+    private AjaxResult applyWith(String method, String smscode, String wxcode, String identityToken, String rawNonce) {
+        return controller.apply(smscode, wxcode, "deregister-request-001", null, identityToken, rawNonce, method, request());
+    }
+
     private void assertRefused(AjaxResult result, String errorCode) {
         assertEquals(HttpStatus.ERROR, result.get(AjaxResult.CODE_TAG));
         assertEquals(errorCode, result.get("errorCode"), String.valueOf(result));

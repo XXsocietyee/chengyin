@@ -194,6 +194,8 @@ class DeregistrationAppleProofMySqlIT {
         assertEquals("SMS", deregistration.precheck(PHONE).getVerificationMethod());
         db.update("update ums_member set wx_open_id = 'fixture-mini-openid' where id = ?", APPLE_ONLY);
         assertEquals("WECHAT", deregistration.precheck(APPLE_ONLY).getVerificationMethod());
+        assertEquals(java.util.Arrays.asList("WECHAT", "APPLE"), deregistration.precheck(APPLE_ONLY).getAvailableMethods());
+        assertEquals(java.util.Collections.singletonList("SMS"), deregistration.precheck(PHONE).getAvailableMethods());
     }
 
     @Test

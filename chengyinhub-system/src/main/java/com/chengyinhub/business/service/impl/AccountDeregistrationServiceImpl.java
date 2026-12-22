@@ -84,6 +84,7 @@ public class AccountDeregistrationServiceImpl implements IAccountDeregistrationS
         DeregistrationStatusVO precheck = result(blockers.isEmpty() ? "ELIGIBLE" : "BLOCKED", null, blockers);
         if ("ELIGIBLE".equals(precheck.getStatus())) {
             precheck.setVerificationMethod(com.chengyinhub.business.service.DeregistrationVerification.methodOf(member));
+            precheck.setAvailableMethods(com.chengyinhub.business.service.DeregistrationVerification.availableMethods(member));
         }
         return precheck;
     }

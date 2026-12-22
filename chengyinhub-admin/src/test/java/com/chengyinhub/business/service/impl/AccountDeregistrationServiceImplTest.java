@@ -457,6 +457,35 @@ class AccountDeregistrationServiceImplTest {
     }
 
     @Test
+    void precheckListsAvailableMethodsNextToTheUnchangedVerificationMethod() {
+        AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
+        UmsMemberMapper m = mock(UmsMemberMapper.class);
+        UmsMember member = new UmsMember(); member.setId(1001L); member.setRole("player");
+        when(m.selectUmsMemberById(1001L)).thenReturn(member);
+        AccountDeregistrationServiceImpl service = wired(d, m, mock(OmsOrderMapper.class),
+                mock(CmsRegistrationMapper.class), mock(ICashWithdrawService.class),
+                mock(PlatformTransactionManager.class), mock(AlarmService.class));
+        member.setPhone("13800138000"); member.setWxOpenId("wx"); member.setAppOpenId("app"); member.setAppleId("apple");
+        DeregistrationStatusVO phone = service.precheck(1001L);
+        assertEquals("SMS", phone.getVerificationMethod());
+        assertEquals(java.util.Collections.singletonList("SMS"), phone.getAvailableMethods());
+        member.setPhone(null);
+        DeregistrationStatusVO all = service.precheck(1001L);
+        assertEquals("WECHAT", all.getVerificationMethod());
+        assertEquals(java.util.Arrays.asList("WECHAT", "WECHAT_APP", "APPLE"), all.getAvailableMethods());
+        member.setWxOpenId(null); member.setAppleId(null);
+        assertEquals(java.util.Collections.singletonList("WECHAT_APP"), service.precheck(1001L).getAvailableMethods());
+        member.setAppOpenId(null);
+        DeregistrationStatusVO none = service.precheck(1001L);
+        assertEquals("UNAVAILABLE", none.getVerificationMethod());
+        assertEquals(java.util.Collections.emptyList(), none.getAvailableMethods());
+        member.setAppOpenId("app"); member.setBalance(BigDecimal.ONE);
+        DeregistrationStatusVO blocked = service.precheck(1001L);
+        assertEquals("BLOCKED", blocked.getStatus());
+        assertEquals(java.util.Collections.emptyList(), blocked.getAvailableMethods());
+    }
+
+    @Test
     void playerViewWithOwnedBusinessesBlocksPrecheckAndApply() {
         AccountDeregistrationMapper d = mock(AccountDeregistrationMapper.class);
         UmsMemberMapper m = mock(UmsMemberMapper.class);
