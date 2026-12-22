@@ -156,6 +156,9 @@ class ReadPathIndexMyBatisTest {
             if (!hasColumn(c, "merchant_chapter_offer", "withdraw_reason")) {
                 exec(c, "ALTER TABLE merchant_chapter_offer ADD COLUMN withdraw_reason VARCHAR(255) NULL");
             }
+            if (!hasColumn(c, "cms_topic_node", "unlock_after_node_id")) {
+                exec(c, "ALTER TABLE cms_topic_node ADD COLUMN unlock_after_node_id BIGINT NULL");
+            }
             // 并列 / 空 sort_id、隐藏站、待审商家站、已退出商家站、别的主题的章
             for (int chapter = 1; chapter <= 3; chapter++) {
                 for (int n = 0; n < 8; n++) {
@@ -164,7 +167,7 @@ class ReadPathIndexMyBatisTest {
                             + "," + (n == 2 ? "51" : n == 5 ? "52" : n == 6 ? "53" : "NULL") + "," + (n == 5 ? "0" : n == 2 || n == 6 ? "1" : "NULL") + ")");
                 }
             }
-            exec(c, "INSERT INTO merchant_chapter_offer(topic_id,chapter_id,merchant_id,status,withdraw_reason) VALUES (1,2,53,0,'退出')");
+            exec(c, "INSERT INTO merchant_chapter_offer(topic_id,chapter_id,merchant_id,perk_id,status,withdraw_reason) VALUES (1,2,53,1,0,'退出')");
             CmsTopicNodeMapper mapper = session.getMapper(CmsTopicNodeMapper.class);
             List<Long> expected = new ArrayList<>();
             for (long chapter = 1; chapter <= 2; chapter++) {
