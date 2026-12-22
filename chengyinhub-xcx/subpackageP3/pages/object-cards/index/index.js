@@ -16,9 +16,9 @@ const ALL = '全部';
 const CATEGORIES = ['电子产品', '服饰', '鞋包', '食物饮料', '书籍文具', '玩具摆件', '日用杂物', '其他'];
 // 分类图标(Fluent Emoji 3D,MIT License,microsoft/fluentui-emoji;缩到 96px 放在本分包)
 const CAT_ICON = {
-  [ALL]: '/subpackageP3/images/cat/all.png', 电子产品: '/subpackageP3/images/cat/electronics.png', 服饰: '/subpackageP3/images/cat/clothing.png',
-  鞋包: '/subpackageP3/images/cat/bags.png', 食物饮料: '/subpackageP3/images/cat/food.png', 书籍文具: '/subpackageP3/images/cat/books.png',
-  玩具摆件: '/subpackageP3/images/cat/toys.png', 日用杂物: '/subpackageP3/images/cat/daily.png', 其他: '/subpackageP3/images/cat/other.png',
+  [ALL]: '/subpackageP3/images/cat/all.webp', 电子产品: '/subpackageP3/images/cat/electronics.webp', 服饰: '/subpackageP3/images/cat/clothing.webp',
+  鞋包: '/subpackageP3/images/cat/bags.webp', 食物饮料: '/subpackageP3/images/cat/food.webp', 书籍文具: '/subpackageP3/images/cat/books.webp',
+  玩具摆件: '/subpackageP3/images/cat/toys.webp', 日用杂物: '/subpackageP3/images/cat/daily.webp', 其他: '/subpackageP3/images/cat/other.webp',
 };
 /** 按住超过这么远(px)算拖,不算点 */
 const DRAG_SLOP = 6;

@@ -3,9 +3,9 @@
 <view wx:if="{{show}}" class="ai {{land ? 'is-land' : ''}} {{ring ? 'is-ring' : ''}} {{out ? 'is-out' : ''}}" catchtouchmove="noop" aria-hidden="{{!ring}}" style="--nav-top: {{navTop}}px;">
   <view class="ai__stamps" catchtap="toRing" hover-class="ai--press" hover-stay-time="80" aria-role="button" aria-label="跳过过场">
     <view class="ai__route"></view>
-    <view class="ai__stamp ai__stamp--0"><view class="ai__pin"></view><image class="ai__img" src="/subpackageP3/images/album-intro/medal.png" mode="aspectFit" /></view>
-    <view class="ai__stamp ai__stamp--1"><view class="ai__pin"></view><image class="ai__img" src="/subpackageP3/images/album-intro/stamp.png" mode="aspectFit" /></view>
-    <view class="ai__stamp ai__stamp--2"><view class="ai__pin"></view><image class="ai__img" src="/subpackageP3/images/album-intro/object.png" mode="aspectFit" /></view>
+    <view class="ai__stamp ai__stamp--0"><view class="ai__pin"></view><image class="ai__img" src="/subpackageP3/images/album-intro/medal.webp" mode="aspectFit" /></view>
+    <view class="ai__stamp ai__stamp--1"><view class="ai__pin"></view><image class="ai__img" src="/subpackageP3/images/album-intro/stamp.webp" mode="aspectFit" /></view>
+    <view class="ai__stamp ai__stamp--2"><view class="ai__pin"></view><image class="ai__img" src="/subpackageP3/images/album-intro/object.webp" mode="aspectFit" /></view>
   </view>
   <view class="ar" wx:if="{{ring}}">
     <view class="ar__x" catchtap="close" hover-class="ai--press" hover-stay-time="80" aria-role="button" aria-label="关闭"><cy-icon name="close" size="36" /></view>

@@ -49,8 +49,8 @@ test('a4-v3-34 收集册入口:WXS 跟手倾斜挂在三叠上,无灰底,换 3D 
   assert.match(wxml, /^<wxs src="\.\/pile-tilt\.wxs" module="tilt" \/>/)
   assert.equal((wxml.match(/class="pc-pile" data-reduced="\{\{reducedMotion\}\}" bindtouchstart="\{\{tilt\.start\}\}" bindtouchmove="\{\{tilt\.move\}\}" bindtouchend="\{\{tilt\.end\}\}" bindtouchcancel="\{\{tilt\.end\}\}"/g) || []).length, 3)
   for (const n of ['medal-3d', 'stamp-3d', 'object-3d']) {
-    assert.ok(fs.existsSync(path.join(root, 'subpackageMember/images/album/' + n + '.png')), n)
-    assert.match(wxml, new RegExp('/subpackageMember/images/album/' + n + '\\.png'))
+    assert.ok(fs.existsSync(path.join(root, 'subpackageMember/images/album/' + n + '.webp')), n)
+    assert.match(wxml, new RegExp('/subpackageMember/images/album/' + n + '\\.webp'))
   }
   assert.match(read('subpackageMember/images/album/SOURCES.md'), /MIT/)
   const wxss = read(D + 'index.wxss')
