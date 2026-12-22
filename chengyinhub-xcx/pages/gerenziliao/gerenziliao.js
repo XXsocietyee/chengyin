@@ -13,6 +13,7 @@ const nicknameCheck = require('./nickname-check.js');
 const { safeUserMessage } = require('../../utils/transport/safe-user-message.js');
 const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
+const { offerAccountLink } = require('./shared/utils/account-link.js');
 const { avatarSrc } = identitySync;
 
 // 输入停顿多久再问后端:太短每个字都打一枪,太长用户等不到反馈。
@@ -895,6 +896,14 @@ Page({
     cyLoading.hide();
   },
 
+  // 号码已有账号、短信验证后的结果。换到原账号就回「我的」按新身份重读;仍是当前账号只回填号码
+  onAccountLinked(r) {
+    if (r.switched) { wx.reLaunch({ url: '/pages/member/index/index' }); return; }
+    if (this._unloaded) return;
+    if (!r.ok) { if (r.msg) toast(r.msg); return; }
+    this.setData({ 'userInfo.phone': r.phone, phoneMasked: maskPhone(r.phone) });
+  },
+
   getPhoneNumber(e) {
     const that = this;
     const context = this.profileContext();
@@ -928,7 +937,7 @@ Page({
             'userInfo.phone': phone,
             phoneMasked: maskPhone(phone)
           });
-        } else {
+        } else if (!offerAccountLink(app, res, (r) => that.onAccountLinked(r))) {
           toast(profileFailureText(res, '获取手机号失败'));
         }
         });

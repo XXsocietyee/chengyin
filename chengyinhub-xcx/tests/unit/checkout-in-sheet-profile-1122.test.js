@@ -193,6 +193,18 @@ test('绑定手机号:一次点击一次 /api/getwxbindphone;成功后重读同�
   assert.equal(h.navigations.length, 0, '不再跳资料页');
 });
 
+test('绑定手机号:号码已有账号,用户取消合并 ⇒ 解除忙碌、不弹空提示', () => {
+  const h = loadPage();
+  openWith(h, { realName: '张三', phone: '' });
+  global.wx.showModal = (o) => o.success({ confirm: false });
+  h.vm.onCheckoutPhone({ detail: { errMsg: 'getPhoneNumber:ok', code: 'pc' } });
+  h.requests.find((r) => r.url === '/api/getwxbindphone').success({
+    code: 500, errorCode: 'ACCOUNT_LINK_CONFIRM_REQUIRED', nextStep: 'VERIFY_SMS', phone: PHONE });
+  assert.equal(h.vm.data.checkout.profile.phoneBusy, false);
+  assert.deepEqual(h.toasts, []);
+  assert.equal(h.requests.filter((r) => r.url === '/api/sms/send').length, 0);
+});
+
 test('绑定手机号:拒绝授权不发请求、只提示', () => {
   const h = loadPage();
   openWith(h, { realName: '张三', phone: '' });
