@@ -598,7 +598,8 @@ Page({
         this._seatProducts = res.data;
         const anchor = growthLines.passAnchor(res.data, topicId); // r17-L24 c8 P1-4:详情页通票省钱行
         if (anchor || this.data.passAnchor) this.setData({ passAnchor: anchor });
-        const gift = giftProductId(res.data, String(topicId)); // r17-L24 c8 P2-2:购买层「送给好友」,只认服务端可赠送商品
+        // r17-L24 c8 P2-2:购买层「送给好友」,只认服务端可赠送商品;自检:另需服务端开关 giftBuyEntry(默认关,#459 期间送礼不开)
+        const gift = ((app.globalData && app.globalData.features) || {}).giftBuyEntry === true ? giftProductId(res.data, String(topicId)) : '';
         if (gift !== (this.data.buyGiftId || '')) this.setData({ buyGiftId: gift });
         if (!this.data.selfPlayConfirmShow) return;
         const cur = (this.data.buyOpts || [])[this.data.buySel];
