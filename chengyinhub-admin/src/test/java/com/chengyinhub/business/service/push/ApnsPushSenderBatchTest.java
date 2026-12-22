@@ -393,6 +393,7 @@ class ApnsPushSenderBatchTest
         @Override public Integer chatStillDeliverable(Long messageId, Long conversationId, Long memberId) { return 1; }
         @Override public Integer countDmRequestTable() { return 0; }
         @Override public Integer countDmRequestNotAccepted(Long conversationId) { throw new UnsupportedOperationException(); }
+        @Override public String selectEventTitle(Long ownerType, Long ownerId) { return null; }
         @Override public Map<String, Object> selectPreference(Long memberId) { return null; }
         @Override public int upsertPreference(Long memberId, boolean event, boolean order, boolean chat) { return 0; }
         @Override public int deleteByMember(Long memberId) { return 0; }
