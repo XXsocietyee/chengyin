@@ -47,10 +47,10 @@ test('收尾页读数:城市数只算点亮过的,同选比例按结局方向;�
   assert.equal(pulseView({ trees: 5, cities: [], future: 0, past: 0 }, 'past').same, '')
   const wxml = read('pages/playkit/components/xmas-wish/index.wxml')
   assert.match(wxml, /wx:if="\{\{!pulseFailed && \(pulse\.lit \|\| pulse\.same\)\}\}"/)
-  // 完成时弹窗(proto-sheet)里放 playkit 的这块,不占 pages/play 体积;收尾页本身不加东西
+  // 完成时弹窗(proto-sheet)里放 playkit 的这块,收尾组件与它同在 playkit,不占 pages/play 体积;收尾页本身不加东西
   const fin = JSON.parse(read('pages/playkit/components/xmas-finale/index.json'))
   assert.equal(fin.usingComponents['cy-xmas-wish'], '/pages/playkit/components/xmas-wish/index')
-  assert.equal(fin.componentPlaceholder, undefined, '同在 pages/playkit 分包,直接引用')
+  assert.equal((fin.componentPlaceholder || {})['cy-xmas-wish'], undefined)   // 收尾组件本身已在 playkit,同包直接引用;同包占位会被跨包占位门禁判红(z52b)
   // 12-14 第五版:「树下留一句」挪到结尾三页之后(carol-end 留一句),这块只在 21:00 以后走完时弹「钟敲十二下」
   assert.match(read('pages/playkit/components/xmas-finale/index.wxml'), /<cy-xmas-wish wx:if="\{\{stage === 'done' && info\.night\}\}" id="xmasWish"/)
   assert.match(wxml, /^<proto-sheet wx:if="\{\{show\}\}"[^>]*kicker="钟敲十二下"[^>]*bind:close="close">/)

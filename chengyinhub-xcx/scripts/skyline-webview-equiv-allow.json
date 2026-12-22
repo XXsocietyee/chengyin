@@ -1216,7 +1216,7 @@
   {
     "file": "pages/play/flow.wxss",
     "selector": ".gos__t",
-    "decl": "font-size: 30rpx",
+    "decl": "font-size: var(--cy-type-card-title)",
     "reason": "r17 L06 路线图 #6 新增(两种渲染同样要):第一章末「去起点」卡(nxd 外壳内的站名 / 距离行与两颗按钮),纯新增类,WebView 与 Skyline 同一外观"
   },
   {
@@ -2038,7 +2038,7 @@
   {
     "file": "pages/playkit/components/team-social/index.wxss",
     "selector": ".ts-chip",
-    "decl": "border-radius: 999rpx",
+    "decl": "border-radius: var(--cy-radius-pill)",
     "reason": "r17 L15 新组件 cy-team-social(pages/playkit/components/team-social)的新选择器:基线没有这个文件,不改任何已有元素;用的全是玩家暗色 token,Skyline 与 WebView 同一份样式"
   },
   {
@@ -2668,7 +2668,7 @@
   {
     "file": "subpackageMember/market/passes/index.wxss",
     "selector": ".mk-row__act",
-    "decl": "border-radius: 999rpx",
+    "decl": "border-radius: var(--cy-radius-pill)",
     "reason": "r17-L24 c8 P2-2 礼品行尾「再次发送 / 发给好友」新增按钮样式,两种渲染都要"
   },
   {
@@ -2800,7 +2800,7 @@
   {
     "file": "pages/playkit/components/finish-loop/index.wxss",
     "selector": ".fl__g",
-    "decl": "font-size: 64rpx",
+    "decl": "font-size: var(--cy-type-data-xl)",
     "reason": "r17 L12 自检:路线评级从退役的勋章页移到 finish-loop 卡,新类,两种渲染都用同一套样式"
   },
   {

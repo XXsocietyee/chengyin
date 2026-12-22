@@ -9,7 +9,7 @@
       <view class="dk__tabs" aria-label="可信度 {{k.credibility}}/{{k.credibilityMax}}"><view wx:for="{{pips}}" wx:key="k" class="dk__tab {{item.on ? 'is-on' : ''}}"></view></view>
     </view>
     <view class="dk__card"><text>{{cur.text}}</text><view class="dk__note" wx:if="{{cur.press}}"><text>{{cur.press}}</text></view></view>
-    <view class="dk__tabs"><view wx:for="{{k.statements}}" wx:key="id" class="dk__tab {{index === idx ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onGo" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view></view>
+    <view class="dk__tabs dk__tabs--tap"><view wx:for="{{k.statements}}" wx:key="id" class="dk__hit" data-i="{{index}}" bindtap="onGo" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"><view class="dk__tab {{index === idx ? 'is-on' : ''}}"></view></view></view>
     <template is="dk-end" data="{{gres, k, cooldownLeft, cooldownPct}}" />
     <block wx:if="{{!k.passed && !k.finished}}">
       <view class="dk__acts">

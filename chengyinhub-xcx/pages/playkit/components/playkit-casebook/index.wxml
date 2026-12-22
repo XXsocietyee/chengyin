@@ -5,8 +5,8 @@
   <view class="gk {{gkInl ? 'gk--inl' : ''}} {{gkWon ? 'gk--won' : ''}} {{gkFlash ? 'gk--flash' : ''}}">
     <view class="gk__k">卷宗</view>
     <view class="gk__t">{{k.title}}</view>
-    <view class="dk__tabs" wx:if="{{panels.length > 1}}">
-      <view wx:for="{{panels}}" wx:key="id" class="dk__tab {{index === tab ? 'is-on' : ''}}" data-i="{{index}}" bindtap="onTab" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"></view>
+    <view class="dk__tabs dk__tabs--tap" wx:if="{{panels.length > 1}}">
+      <view wx:for="{{panels}}" wx:key="id" class="dk__hit" data-i="{{index}}" bindtap="onTab" hover-class="dk--on" aria-role="tab" aria-label="第{{index + 1}}句"><view class="dk__tab {{index === tab ? 'is-on' : ''}}"></view></view>
     </view>
     <!-- Skyline 没有 inline 布局:整句是一个 text(段落用嵌套 text 上色),点空在下面一行的空格钮上做 -->
     <view class="dk__card {{cur.locked ? 'cb--lock' : ''}}"><text class="cb__s"><text wx:for="{{cur.segs}}" wx:key="k" class="{{item.b ? 'cb__b k-' + item.kind : ''}}">{{item.b ? (item.label || '＿＿') : item.t}}</text></text></view>

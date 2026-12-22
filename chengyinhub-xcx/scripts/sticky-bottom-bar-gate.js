@@ -41,18 +41,22 @@ const ALLOW = new Set([
   'pages/play/play-help.wxss::.phl-pop',                                     // 提示面板模态根,压暗在 .phl-pop-mask
   'pages/play/play-stage.wxss::.lk-popwrap',                                 // 玩法开始 / 岔路模态根,压暗在 .lk-pop-mask
   'subpackageJourney/pages/settle/index.wxss::.st-pop',                      // 评价已提交模态根,压暗在 .st-pop__mask
-  // ↓ 2026-12-22 逐条读过:Skyline 不认 inset,整屏层展开成 top/right/bottom/left:0 后才被扫到,样子没变,都不是底栏
-  'components/cy/celebrate/index.wxss:::host',                // 撒花层,pointer-events:none
-  'components/cy/dropdown/index.wxss::.cdd__layer',           // 「点外面收起」捕获层,.cdd__mask 刻意透明
-  'components/cy/modal/index.wxss::.mo',                      // 弹窗根,压暗在 .mo__mask
-  'components/cy/scene-sheet/index.wxss::.ss',                // 面板根,压暗在 .ss__mask
-  'components/cy/sheet/index.wxss::.sh',                      // 面板根,压暗在 .sh__mask
-  'pages/play/components/story-sheet/index.wxss::.sts',       // 面板根,压暗在 .sts__scrim
-  'pages/play/index.wxss::.couponburst',                      // 撒花层,pointer-events:none
-  'pages/play/index.wxss::.finsheet',                         // 整屏完成页,底色在同文件 .finsheet 其它规则
-  'pages/play/index.wxss::.cf-host',                          // 章节门宿主,底色在 chapter-flip 的 .cf
   // ↓ 2026-12-22 z51 CI:Skyline 提示弹窗宿主(z50 Q108b),只在弹窗开着时挂,满屏(top:0 且 bottom:0)只为在 Skyline 上压过 #playKit;压暗在内层 proto-pop 遮罩
   'pages/play/play-help.wxss::.play--sky.hp-host',                          // 提示弹窗满屏宿主,压暗在 proto-pop(hosted)遮罩
+  // ↓ 2026-12-22 r17:「遇到问题」半屏根(top:0 且 bottom:0),压暗在 .rpw__mask,底色在 .rpw__panel
+  'pages/playkit/components/play-report/index.wxss::.rpw',
+  // ↓ 2026-12-22 z52b CI:这十条在 master 上写的是 inset:0(尺子的 bottom:0 正则看不到);Skyline 不支持 inset 简写,
+  //   发布线把它展开成 top/right/bottom/left:0 后才被扫进来。逐条读过:全是满屏层而非底栏,背景 / 压暗落在下面写的那一层。
+  'components/cy/celebrate/index.wxss:::host',                         // 满屏彩带层(pointer-events:none),刻意透明
+  'components/cy/dropdown/index.wxss::.cdd__layer',                    // root-portal 满屏层,压暗在 .cdd__mask,面板 .cdd__panel
+  'components/cy/modal/index.wxss::.mo',                               // 居中弹窗满屏根,压暗在 .mo__mask
+  'components/cy/modal-host/index.wxss::.mh-layer.is-sky',             // Skyline 弹窗满屏宿主(z52 sky-a),压暗在 proto-pop(hosted)遮罩
+  'components/cy/scene-sheet/index.wxss::.ss',                         // 半屏满屏根,压暗在 .ss__mask
+  'components/cy/sheet/index.wxss::.sh',                               // 底部面板满屏根,压暗在 .sh__mask
+  'pages/play/components/story-sheet/index.wxss::.sts',                // 剧情半屏满屏根,压暗在 .sts__scrim,面板 .sts__panel
+  'pages/play/index.wxss::.couponburst',                               // 满屏券花动画层(pointer-events:none),刻意透明
+  'pages/play/index.wxss::.finsheet',                                  // 满屏结算页,底色在同文件另一条 .finsheet{background:var(--cy-color-play-story-page)}
+  'pages/play/index.wxss::.cf-host',                                   // 章节门满屏宿主,不透明底在 chapter-flip 的 .cf
 ]);
 
 function scanText(text) {

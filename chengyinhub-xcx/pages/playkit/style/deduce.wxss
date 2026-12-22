@@ -13,6 +13,8 @@
 .k-motive { color: var(--pk-red, #ff6b6b); } /* ds-ok 因 红 */
 .dk__tabs { display: flex; gap: 12rpx; margin-top: 20rpx; }
 .dk__tab { width: 18rpx; height: 18rpx; border-radius: 50%; border: 2rpx solid currentColor; opacity: .5; }
+.dk__tabs--tap { gap: 0; margin: -15rpx 0 -35rpx -35rpx; } /* 圆点 18rpx,命中区 88rpx */
+.dk__hit { width: 88rpx; height: 88rpx; display: flex; align-items: center; justify-content: center; }
 .dk__tab.is-on { background: currentColor; opacity: 1; }
 .dk__note { margin-top: 16rpx; font-size: 26rpx; opacity: .7; }
 .dk__acts { display: flex; gap: 16rpx; margin-top: 28rpx; }

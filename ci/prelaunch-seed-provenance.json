@@ -131,7 +131,7 @@
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/SettlementController.java": "bace5246a372bf1327ec82368eb4c8d1ab4a824e41e90740aabd17e3c7960b4e",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/MerchantLeadController.java": "ed746fe8681a529f9804afa5cad5db161e0afdbd877b31e4533c9ffddf14d881",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/CmsRoamAiContentController.java": "c960616831923a9a4948dee0f51bf78cce2fe35c7ead130575d66c4d410180f3",
-    "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/AnalyticsController.java": "9e9a27ddc7e9cc533b91a4624fe1d5619bbf56121cb04cd13216b93e903b7dcd",
+    "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/AnalyticsController.java": "a1ac0130fd24c37a7d402a08171440111fcab97a7c0be394b7e80c4a87563158",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/RecommendationController.java": "074e57ab66df7c9ab00e564a92eda2cf6246a1a0dd1a90baccf11718baf53bc6",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/MerchantPayableBatchController.java": "43c376562b70dfc1477fbe03d4977c5c8401861ae66728b967f21aa19f4206d2",
     "chengyinhub-admin/src/main/java/com/chengyinhub/web/controller/business/CoopComplaintController.java": "73801ec1958327b9531dd0a1b62811d35343651bb6abb8381009ccfa4e7aa9dd",
@@ -912,6 +912,26 @@
       "permission": "business:promoCode:list",
       "source": "chengyinhub-admin/sql/migration_20261202_promo_code.sql",
       "controller": "CmsPromoCodeController.java"
+    },
+    {
+      "name": "客服工单",
+      "parentPath": "merchants-coop",
+      "order": 51,
+      "path": "supportTicket",
+      "component": "business/supportTicket/index",
+      "permission": "business:supportTicket:list",
+      "source": "sql/draft_20261222_support_feedback_admin_menu.sql",
+      "controller": "SupportTicketAdminController.java"
+    },
+    {
+      "name": "完局反馈",
+      "parentPath": "merchants-coop",
+      "order": 52,
+      "path": "playFeedback",
+      "component": "business/playFeedback/index",
+      "permission": "business:playFeedback:list",
+      "source": "sql/draft_20261222_support_feedback_admin_menu.sql",
+      "controller": "PlayFeedbackAdminController.java"
     }
   ],
   "functionRows": [
@@ -3219,6 +3239,36 @@
         "permission": "business:promoCode:list",
         "source": "chengyinhub-admin/sql/migration_20261202_promo_code.sql",
         "controller": "CmsPromoCodeController.java"
+      }
+    },
+    {
+      "component": "business/supportTicket",
+      "vue": "chengyinhub-ui/src/views/business/supportTicket/index.vue",
+      "state": "CANONICAL_C_FORWARD_REGISTERED",
+      "proof": {
+        "name": "客服工单",
+        "parentPath": "merchants-coop",
+        "order": 51,
+        "path": "supportTicket",
+        "component": "business/supportTicket/index",
+        "permission": "business:supportTicket:list",
+        "source": "sql/draft_20261222_support_feedback_admin_menu.sql",
+        "controller": "SupportTicketAdminController.java"
+      }
+    },
+    {
+      "component": "business/playFeedback",
+      "vue": "chengyinhub-ui/src/views/business/playFeedback/index.vue",
+      "state": "CANONICAL_C_FORWARD_REGISTERED",
+      "proof": {
+        "name": "完局反馈",
+        "parentPath": "merchants-coop",
+        "order": 52,
+        "path": "playFeedback",
+        "component": "business/playFeedback/index",
+        "permission": "business:playFeedback:list",
+        "source": "sql/draft_20261222_support_feedback_admin_menu.sql",
+        "controller": "PlayFeedbackAdminController.java"
       }
     }
   ]

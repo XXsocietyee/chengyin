@@ -780,11 +780,11 @@ const DIRECTOR_METHODS = {
   loadTeamSocial() {
     const activityId = this._activityId, clubId = this._clubId
     if (!activityId || !clubId) return
-    this._socialSend('GET', '/director?clubId=' + clubId + '&activityId=' + activityId, undefined)
+    this._socialSend('GET', { clubId: clubId, activityId: activityId })
   },
-  _socialSend(method, path, data) {
+  _socialSend(method, data) {
     const that = this, activityId = this._activityId
-    getApp().sendRequest({ url: '/api/team/social' + path, method: method, data: data, hideLoading: true, silentError: true,
+    getApp().sendRequest({ url: '/api/team/social/director', method: method, data: data, hideLoading: true, silentError: true,
       header: method === 'POST' ? { 'content-type': 'application/json' } : undefined,
       success: function (r) {
         if (activityId !== that._activityId) return
@@ -798,10 +798,10 @@ const DIRECTOR_METHODS = {
     const d = e.currentTarget.dataset, that = this
     const body = { clubId: this._clubId, activityId: this._activityId, teamId: d.team, action: d.act }
     if (d.member) body.memberId = d.member
-    if (d.act !== 'GOAL') { this._socialSend('POST', '/director', body); return }
+    if (d.act !== 'GOAL') { this._socialSend('POST', body); return }
     modal.show({ title: '改写内鬼目标', editable: true, placeholderText: '只写信息层目标，60 字内',
       validate: function (v) { const t = String(v || '').trim(); return t && t.length <= 60 ? '' : '请写 1 至 60 字' },
-      success: function (res) { if (res.confirm) that._socialSend('POST', '/director', Object.assign(body, { goal: String(res.content || '').trim() })) } })
+      success: function (res) { if (res.confirm) that._socialSend('POST', Object.assign(body, { goal: String(res.content || '').trim() })) } })
   },
 
   initDirector(activityId) {

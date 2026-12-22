@@ -72,7 +72,7 @@ test('作者写了没通过的话:答错描红、保留输入,不叠兜底句', 
   def.observers.attempts.call(c, 1)
   assert.equal(c.data.typeWrong, true)
   assert.equal(c.data.typed, '黄浦江', 'F02:保留玩家输入')
-  assert.equal('selectAll' in c.data, false, '真机 1219 P0:输入框已不绑 selection-*,不再写没人读的字段')
+  assert.equal(c.data.selectAll, undefined, '全选的 selection 绑定已随真机 1219 P0(c5b333d02)拿掉,不再 setData 死字段')
   assert.equal(c.data.ctaDisabled, false, '输入还在,可以改了再交')
   assert.equal(c.data.feedback, '')
 })

@@ -207,7 +207,7 @@ Component({
       const keep = this._paintSig === sig && !!this._ticks && !this.data.result;
       this._paintSig = sig;
       this._ticks = ticks;
-      this._lastIndex = Math.max(0, ticks.length - 1);
+      this._lastIndex = Math.max(0, ticks.length - 1);   // 只给轨上手势换算用,不渲染(U4)
       this.setData({ locked: !!this.data.result, submitting: false });
       if (!keep) {
         const back = !!(this.data.result || this._retry);

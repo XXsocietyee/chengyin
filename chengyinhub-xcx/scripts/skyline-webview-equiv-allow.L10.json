@@ -98,7 +98,7 @@
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm-face",
-  "decl": "border-radius: 36rpx",
+  "decl": "border-radius: 50%",
   "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
  },
  {
@@ -146,7 +146,7 @@
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm-ini",
-  "decl": "font-size: 32rpx",
+  "decl": "font-size: var(--cy-type-card-title)",
   "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
  },
  {
@@ -194,7 +194,7 @@
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm-name",
-  "decl": "font-size: 24rpx",
+  "decl": "font-size: var(--cy-type-label)",
   "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
  },
  {
@@ -236,7 +236,7 @@
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm-ai",
-  "decl": "font-size: 20rpx",
+  "decl": "font-size: var(--cy-type-micro)",
   "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
  },
  {
@@ -278,7 +278,7 @@
  {
   "file": "pages/playkit/components/cast-moment/index.wxss",
   "selector": ".cm-btn",
-  "decl": "font-size: 28rpx",
+  "decl": "font-size: var(--cy-type-body)",
   "reason": "r17-L10 #15 新组件 cast-moment(新文件,无 WebView 旧样式可改);Skyline 与 WebView 用同一份样式,渲染等价"
  },
  {

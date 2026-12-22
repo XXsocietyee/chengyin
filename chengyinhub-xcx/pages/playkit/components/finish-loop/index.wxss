@@ -5,13 +5,13 @@
 .fl__copy:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .fl__copy { color: var(--cy-color-play-accent); font-size: var(--cy-type-caption); padding: var(--cy-space-1) var(--cy-space-2); }
 .fl__cells { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12rpx; }
-.fl__cell { width: 44rpx; height: 44rpx; border-radius: 8rpx; background: #4a7dff; }
-.fl__cell--PERFECT { background: #3fb950; }
-.fl__cell--HINTED { background: #d4a72c; }
-.fl__cell--REVEALED { background: #db6d28; }
-.fl__cell--SKIPPED { background: #8b949e; }
+.fl__cell { width: 44rpx; height: 44rpx; border-radius: 8rpx; background: #4a7dff; } /* ds-ok 成绩格五色,与分享文字方块同一套 */
+.fl__cell--PERFECT { background: #3fb950; } /* ds-ok 成绩格 */
+.fl__cell--HINTED { background: #d4a72c; } /* ds-ok 成绩格 */
+.fl__cell--REVEALED { background: #db6d28; } /* ds-ok 成绩格 */
+.fl__cell--SKIPPED { background: #8b949e; } /* ds-ok 成绩格 */
 .fl__end { display: flex; flex-direction: row; justify-content: space-between; align-items: center; padding: var(--cy-space-2) 0; opacity: .45; }
 .fl__end--on { opacity: 1; }
-.fl__g { color: var(--cy-color-play-accent); font-size: 64rpx; font-weight: 800; }
+.fl__g { color: var(--cy-color-play-accent); font-size: var(--cy-type-data-xl); font-weight: 800; }
 .fl__row--end { margin-bottom: 0; }
 .fl__t { color: var(--cy-color-text-primary); font-size: var(--cy-type-body); }

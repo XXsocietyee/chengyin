@@ -10,21 +10,21 @@ function reactiveOf(story) {
 Component({
   options: { styleIsolation: 'apply-shared' },
   properties: { story: { type: String, value: '' }, readOnly: { type: Boolean, value: false } },
-  data: { open: false, total: 0, rows: [], issues: [], errors: 0, notice: '', busy: false },
+  data: { open: false, total: 0, rows: [], issues: [], notice: '' },
   observers: {
     story(story) { if (!this.data.open) { const r = reactiveOf(story); this.setData({ total: r ? r.rules.length : 0 }) } },
   },
   methods: {
     _load(form) {
-      this.setData({ busy: true, notice: '' })
+      this.setData({ notice: '' })
       app.sendRequest({ url: '/api/topic/reactive/table', method: 'POST', data: form, hideLoading: true, autoErrorToast: false,
         success: (res) => {
           const d = res && res.code == 200 && res.data
-          if (!d) return this.setData({ busy: false, notice: (res && res.msg) || '没有读取成功' })
+          if (!d) return this.setData({ notice: (res && res.msg) || '没有读取成功' })
           this._data = d
-          this.setData({ busy: false, rows: d.rows, issues: d.issues, errors: d.errors, total: d.rows.length, notice: d.shapeError || '' })
+          this.setData({ rows: d.rows, issues: d.issues, total: d.rows.length, notice: d.shapeError || '' })
         },
-        fail: () => this.setData({ busy: false, notice: '网络没连上' }) })
+        fail: () => this.setData({ notice: '网络没连上' }) })
     },
     onOpen() {
       this._data = null

@@ -18,7 +18,10 @@
 | `pages/play/components/story-sheet/index.js` | 1 | 打 `.sky` 样式门 | 无：Skyline 专用样式补齐 | 接受 |
 | `pages/play/components/route-fly/index.js` | 2 | 开场路线飞越：`.op--sky` 门 + worklet 驱动 | 无：fly-sky.js 在 UI 线程逐帧走 | 接受 |
 | `pages/play/components/route-fly/fly-sky.js` | 1 | worklet 可用判定 | 无 | 接受 |
+| `pages/play/components/play-companion/index.js` | 1 | 打 `_sky` 样式门：宿主已是铺满的 fixed 层，里面的卡改 absolute | 无（fixed 套 fixed 在 Skyline 上不上屏，这样才看得见） | 接受 |
 | `pages/playkit/components/chapter-flip/index.js` | 1 | 章节门 `.sky` 样式门（印章 / 出发直接落定） | 章节门少了印章压下动效 | 暂接受 |
+| `pages/playkit/components/medal-screen/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色 | 无：返回钮位置与点按不变，只换填色 | 接受 |
+| `pages/playkit/components/playkit-dailysign/index.js` | 1 | 打 `_sky` 样式门：返回钮 ‹ 换成居中 92% 填色；出票地址列定宽才能折行 | 无（补齐 Skyline 的填色与折行） | 接受 |
 | `pages/playkit/components/play-stage/index.js` | 1 | Skyline 上玩法整屏打开（WebView 内嵌） | 无：整屏空间更大，`_withShellHead` 保留故事抬头 | 接受 |
 | `pages/playkit/components/playkit-objectcard/index.js` | 1 | `_sky` 样式门 | 无 | 接受 |
 | `pages/playkit/components/playkit-photocheck/index.js` | 2 | Skyline 上相机按点按才开、拍完收起 | 取景框不常驻 | 接受（Skyline camera 同层限制） |
