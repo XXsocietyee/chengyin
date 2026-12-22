@@ -1619,10 +1619,10 @@ module.exports = { scroll: scroll, start: start, move: move, end: end };
     <cy-icon name="arrow-right" size="28" />
   </view>
   <view class="finsheet__retry" wx:if="{{endingError}}">城市故事暂未加载，不影响本次足迹。<text class="finsheet__retry-act" bindtap="retryEnding" hover-class="cy-pressed" hover-stay-time="80">重新加载</text></view>
-  <view class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}" bindtap="goFinishRouteRecommendation" aria-role="button" aria-label="查看附近路线{{finishRouteRecommendation.title}}并购票" hover-class="cy-pressed" hover-stay-time="80">
+  <view class="finish-route-recommendation" wx:if="{{finishRouteRecommendation}}" bindtap="goFinishRouteRecommendation" aria-role="button" aria-label="查看路线{{finishRouteRecommendation.title}}并购票" hover-class="cy-pressed" hover-stay-time="80">
     <image wx:if="{{finishRouteRecommendation.cover}}" class="finish-route-recommendation__cover" src="{{img.fit(finishRouteRecommendation.cover, imgCtx, 'thumb', true)}}" data-raw="{{finishRouteRecommendation.cover}}" binderror="onImgRenditionError" webp="{{true}}" mode="aspectFill" />
     <view class="finish-route-recommendation__body">
-      <view class="finish-route-recommendation__eyebrow">附近下一程</view>
+      <view class="finish-route-recommendation__eyebrow">下一条路线</view>
       <view class="finish-route-recommendation__title">{{finishRouteRecommendation.title}}</view>
       <view class="finish-route-recommendation__meta" wx:if="{{finishRouteRecommendation.meta}}">{{finishRouteRecommendation.meta}}</view>
     </view>

@@ -59,6 +59,31 @@ class FileOssImageRenditionTest
     }
 
     @Test
+    void importedCoverNamesGetRenditionsAndTraversalNamesDoNot()
+    {
+        OSSClient client = client("SK");
+        String cover = "upload/zoucha2-20261203/topics/9914601.jpg";
+        String url = rendition(client, cover, signedQuery(client, cover, EXPIRES_2100), 480, true);
+        assertEquals("/" + cover, URI.create(url).getPath());
+        for (String bad : new String[]{"upload/a/../b.jpg", "upload//a.jpg", "upload/a.svg", "private/a.jpg"}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> rendition(client, bad, signedQuery(client, bad, EXPIRES_2100), 480, true), bad);
+        }
+    }
+
+    @Test
+    void longLivedLinksStayIdenticalWithinTheirThirtyDayStep()
+    {
+        long step = 30L * 24 * 60 * 60 * 1000;
+        long tenYears = 10L * 365 * 24 * 60 * 60 * 1000;
+        long start = NOW / step * step;
+        Date first = FileOssUploadUtils.longLivedExpiration(start - tenYears % step);
+        assertEquals(first, FileOssUploadUtils.longLivedExpiration(start - tenYears % step + step - 1));
+        assertNotEquals(first, FileOssUploadUtils.longLivedExpiration(start - tenYears % step + step));
+        assertTrue(FileOssUploadUtils.longLivedExpiration(NOW).getTime() > NOW + tenYears);
+    }
+
+    @Test
     void genuineSignedOriginalGetsSignedSizedRendition()
     {
         OSSClient client = client("SK");

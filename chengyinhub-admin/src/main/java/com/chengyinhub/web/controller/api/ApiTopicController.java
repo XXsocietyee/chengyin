@@ -2226,6 +2226,21 @@ public class ApiTopicController extends BaseController {
     }
 
     /** j2 F-06:查看者在这些(未结束、公开可见的)场次里有没有报名成功的票;游客(0)一律否。 */
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IRegistrationSeatRecipientEligibility seatRecipientEligibility;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IMarketingGiftPlayEligibility giftPlayEligibility;
+    @Autowired(required = false)
+    private com.chengyinhub.business.service.IMarketingCodeGrantPlayEligibility codeGrantPlayEligibility;
+
+    /** 别人买的多人票席位、收到的礼品、兑换码都能玩这条路线 ⇒ 详情页不再向他卖同一条。 */
+    private boolean holdsSharedPlayRight(Long memberId, Long topicId) {
+        if (memberId == null || memberId <= 0) return false;
+        return seatRecipientEligibility != null && !seatRecipientEligibility.playFacts(memberId, 1L, topicId).isEmpty()
+                || giftPlayEligibility != null && !giftPlayEligibility.playFacts(memberId, 1L, topicId).isEmpty()
+                || codeGrantPlayEligibility != null && !codeGrantPlayEligibility.playFacts(memberId, 1L, topicId).isEmpty();
+    }
+
     static boolean signedUpForAnySession(IViewRegistrationService registrations, List<CmsActivity> sessions, Long memberId) {
         if (registrations == null || sessions == null || memberId == null || memberId <= 0) return false;
         for (CmsActivity session : sessions) {
@@ -2550,7 +2565,8 @@ public class ApiTopicController extends BaseController {
             myTopicSign.setMemberId(memberId);
             myTopicSign.setRegistrationStatus(2);
             List<ViewRegistration> myTopicSignList = viewRegistrationService.selectRegistrationSummaries(myTopicSign);
-            topicInfoVO.setIsSignUp(myTopicSignList != null && !myTopicSignList.isEmpty() ? 1 : 0);
+            topicInfoVO.setIsSignUp(myTopicSignList != null && !myTopicSignList.isEmpty()
+                    || holdsSharedPlayRight(memberId, topicId) ? 1 : 0);
 
 
             // 发布者只下发 id/昵称/头像白名单，避免 UmsMember 新增字段自动进入公开响应。

@@ -79,11 +79,38 @@ class PassRefundTiersTest {
     @Test
     void selfPlaySnapshotFreezesTopicWindowStart() {
         LocalDate day = LocalDate.of(2026, 12, 1);
-        RefundPolicy.Snapshot s = RefundPolicy.snapshotSelfPlayPass(topicFrom(day, day.plusDays(30)));
+        RefundPolicy.Snapshot s = RefundPolicy.snapshotSelfPlayPass(topicFrom(day, day.plusDays(30)), START);
         assertEquals(RefundPolicyCode.START_24H_100_50_0, s.code);
         assertEquals(Date.from(day.atStartOfDay(SH).toInstant()), s.deadline);
-        assertNull(RefundPolicy.snapshotSelfPlayPass(new CmsTopic()), "履约窗算不出来 ⇒ 不打快照");
-        assertNull(RefundPolicy.snapshotSelfPlayPass(null));
+        assertNull(RefundPolicy.snapshotSelfPlayPass(null, START));
+    }
+
+    /** 无日期路线(owner 2026-12-21):购买后 7 天内没开始可全额退;开始过、过期、查不到是否开始都不自动退。 */
+    @Test
+    void openEndedRouteRefundsInFullForSevenDaysUntilStarted() {
+        Date bought = START;
+        RefundPolicy.Snapshot s = RefundPolicy.snapshotSelfPlayPass(new CmsTopic(), bought);
+        assertEquals(RefundPolicyCode.PURCHASE_7D_UNSTARTED, s.code);
+        assertEquals(new Date(bought.getTime() + 7 * 24 * H), s.deadline);
+        assertEquals(RefundPolicy.PURCHASE_WINDOW_RULE_TEXT, RefundPolicy.selfPlayPassRuleText(s, bought));
+
+        Date lastMoment = new Date(s.deadline.getTime() - 1000);
+        RefundPolicy.Verdict open = purchaseWindow(s, false, lastMoment);
+        assertTrue(open.refundable);
+        assertFalse(open.partial());
+        assertEquals(s.deadline, open.deadline);
+
+        assertFalse(purchaseWindow(s, true, lastMoment).refundable);
+        assertFalse(purchaseWindow(s, true, lastMoment).manualReview);
+        assertFalse(purchaseWindow(s, false, new Date(s.deadline.getTime() + 1000)).refundable);
+
+        RefundPolicy.Verdict unknown = purchaseWindow(s, null, lastMoment);
+        assertFalse(unknown.refundable);
+        assertTrue(unknown.manualReview);
+    }
+
+    private static RefundPolicy.Verdict purchaseWindow(RefundPolicy.Snapshot s, Boolean started, Date now) {
+        return RefundPolicy.evaluateTopicFulfillmentWindow(2, 0, new CmsTopic(), null, s.code, s.deadline, now, started);
     }
 
     @Test
@@ -145,7 +172,7 @@ class PassRefundTiersTest {
         // 主题只配了结束日(开始日空)⇒ 下单不打快照 ⇒ 退款时转人工:报价说的就是这一档
         CmsTopic openStart = new CmsTopic();
         openStart.setEndDate(END);
-        assertNull(RefundPolicy.snapshotSelfPlayPass(openStart));
+        assertNull(RefundPolicy.snapshotSelfPlayPass(openStart, START));
         assertTrue(RefundPolicy.evaluateTopicFulfillmentWindow(2, 0, openStart, null, START).manualReview);
     }
 }

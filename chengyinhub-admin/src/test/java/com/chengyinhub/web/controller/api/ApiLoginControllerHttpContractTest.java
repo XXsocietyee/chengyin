@@ -91,6 +91,12 @@ class ApiLoginControllerHttpContractTest {
         when(umsMemberService.selectUmsMemberList(any())).thenReturn(Collections.emptyList());
         when(umsMemberService.updateUmsMember(any())).thenReturn(1);
         ReflectionTestUtils.setField(controller, "umsMemberService", umsMemberService);
+        com.chengyinhub.business.service.MemberLinkService links =
+                mock(com.chengyinhub.business.service.MemberLinkService.class);
+        when(links.bindVerifiedPhone(any(), any())).thenReturn(
+                new com.chengyinhub.business.service.MemberLinkService.Result(
+                        com.chengyinhub.business.service.MemberLinkService.Outcome.BOUND, null, null));
+        ReflectionTestUtils.setField(controller, "memberLinkService", links);
 
         AjaxResult result = controller.getPhoneNumber("wx-code");
 

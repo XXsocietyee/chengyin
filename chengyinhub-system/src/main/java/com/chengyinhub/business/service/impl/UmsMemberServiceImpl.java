@@ -263,6 +263,12 @@ public class UmsMemberServiceImpl implements IUmsMemberService
     @Override
     public UmsMember getOrCreateWechatMember(String openid)
     {
+        return getOrCreateWechatMember(openid, null);
+    }
+
+    @Override
+    public UmsMember getOrCreateWechatMember(String openid, String unionid)
+    {
         if (StringUtils.isEmpty(openid))
         {
             throw new ServiceException("身份凭证无效");
@@ -273,11 +279,24 @@ public class UmsMemberServiceImpl implements IUmsMemberService
         {
             return transaction.execute(status -> {
                 UmsMember existing = findUniqueWechatMember(openid);
+                UmsMember sameWechat = StringUtils.isBlank(unionid) ? null : findActiveUnionMember(unionid);
                 if (existing != null)
                 {
+                    // 统一身份已在另一个账号上时不动:两个账号怎么并由手机号验证那条路决定。
+                    if (StringUtils.isNotBlank(unionid) && sameWechat == null
+                            && umsMemberMapper.bindUnionIdIfBlank(existing.getId(), unionid) == 1)
+                    {
+                        existing.setUnionId(unionid);
+                    }
                     return existing;
                 }
+                if (sameWechat != null && umsMemberMapper.bindWxOpenIdIfBlank(sameWechat.getId(), openid) == 1)
+                {
+                    sameWechat.setWxOpenId(openid);
+                    return sameWechat;
+                }
                 UmsMember member = new UmsMember();
+                member.setUnionId(StringUtils.isBlank(unionid) || sameWechat != null ? null : unionid);
                 member.setNickname("城瘾用户");
                 member.setName("城瘾用户");
                 member.setUserType(1L);
@@ -344,6 +363,14 @@ public class UmsMemberServiceImpl implements IUmsMemberService
                 return member;
             });
         }
+    }
+
+    private UmsMember findActiveUnionMember(String unionid)
+    {
+        UmsMember query = new UmsMember();
+        query.setUnionId(unionid);
+        return umsMemberMapper.selectUmsMemberList(query).stream()
+                .filter(member -> !Integer.valueOf(2).equals(member.getDelFlag())).findFirst().orElse(null);
     }
 
     private UmsMember findUniqueWechatMember(String openid)

@@ -542,7 +542,7 @@
   <cy-self-play-checkout show="{{selfPlayCheckoutShow}}" top-inset="{{statusBarHeight + navBarHeight}}"
     cover="{{checkout.cover}}" name="{{info.name}}" place-text="{{checkout.placeText}}"
     view="{{checkout.view}}" profile-name="{{checkout.profileName}}" profile-phone="{{checkout.profilePhone}}" profile="{{checkout.profile}}"
-    consent-checked="{{selfPlayConsentChecked}}" consent-hint="{{selfPlayConsentHint}}" consent-error="{{selfPlayConsentError || checkoutError}}"
+    consent-required="{{info.contentPublisherType !== 'PLATFORM'}}" consent-checked="{{selfPlayConsentChecked}}" consent-hint="{{selfPlayConsentHint}}" consent-error="{{selfPlayConsentError || checkoutError}}"
     loading="{{selfPlayConfirmLoading}}"
     promo-code="{{checkout.promoCode}}" promo-applied="{{checkout.promoApplied}}" promo-error="{{checkout.promoError}}" promo-loading="{{checkout.promoLoading}}" promo-success-text="{{checkout.promoSuccessText}}"
     bind:back="onCheckoutBack" bind:profile="onCheckoutProfile" bind:nameinput="onCheckoutNameInput" bind:namesave="onCheckoutNameSave" bind:phone="onCheckoutPhone" bind:consentchange="onSelfPlayConsentChange" bind:pass="onCheckoutPass" bind:pay="onSelfPlayConfirm" bind:requote="onCheckoutRequote" bind:notice="onCheckoutNotice" bind:play="onCheckoutPlay" bind:promoinput="onCheckoutPromoInput" bind:promoapply="onCheckoutPromoApply" bind:promoclear="onCheckoutPromoClear" />

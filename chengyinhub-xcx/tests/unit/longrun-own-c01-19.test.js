@@ -14,7 +14,7 @@ function load() {
     _loc: { latitude: 0, longitude: 0 }, setData(p, cb) { patches.push(p); Object.assign(this.data, p); if (cb) callbacks.push(cb); } });
   return { page, requests, patches, callbacks, events, account: value => { member = value; }, cleanup: () => { analytics.track = original; } };
 }
-const response = { code: 200, data: { rows: [{ id: 19, topicId: 18, name: 'fixture recommendation' }] } };
+const response = { code: 200, data: { rows: [{ id: 8, cityCode: '310100' }, { id: 19, cityCode: '310100', selfPlayPrice: 29, name: 'fixture recommendation' }] } };
 for (const change of ['account', 'activity', 'topic', 'load']) test('finish recommendation ignores old ' + change, async () => {
   const h = load();
   try {

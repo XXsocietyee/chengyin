@@ -1,3 +1,5 @@
+const { priceFrom } = require('../topic-price.js');
+
 function decorateFeedCards(list, normalizeImage) {
   if (!Array.isArray(list)) return list;
   const toImage = typeof normalizeImage === 'function' ? normalizeImage : function (src) { return src; };
@@ -32,6 +34,7 @@ function decorateFeedCards(list, normalizeImage) {
       feedGridMode: feedGridMode,
       feedTypeLabel: feedTypeLabel,
       feedTags: feedTags,
+      priceFrom: priceFrom(item),
     });
   });
 }

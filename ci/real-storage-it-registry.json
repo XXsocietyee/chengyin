@@ -2156,14 +2156,14 @@
       "note": "G7 actual MySQL quota row lock/last-slot race, rollback, request conflict, frozen total and caller isolation. Original wallet debit is a same-transaction test substitute: does not prove real points ledger integration. Per-class scratch schema dropped via shared P0AcceptanceSchema with information_schema readback. Gate is explicit loopback fixture host, not provider/production approval. Source registered, execution NOT_RUN."
     },
     "com.chengyinhub.business.it.RegistrationSeatInvitationMySqlIT": {
-      "tests": 11,
+      "tests": 12,
       "storage": [
         "mysql"
       ],
       "gates": {
         "CHENGYIN_MARKETING_DB_IT_APPROVED": "1"
       },
-      "note": "P5 paid multi-seat invite lifecycle against a task-owned random scratch schema; DEC-F12 20261124 adds 4 phone-transfer cases (migration round-trip/idempotent, pending-by-phone-hash, shared seat uniqueness + claim CAS, recipient seats vanish on whole-order refund) 7 -> 11; cleanup uses a fresh admin connection and verifies absence in information_schema. Gate is explicit user-approved development IT opt-in; source registered, execution NOT_RUN."
+      "note": "P5 paid multi-seat invite lifecycle against a task-owned random scratch schema; DEC-F12 20261124 adds 4 phone-transfer cases (migration round-trip/idempotent, pending-by-phone-hash, shared seat uniqueness + claim CAS, recipient seats vanish on whole-order refund) 7 -> 11; 20261221 adds hasOrderStarted for the 7-day refund rule 11 -> 12; cleanup uses a fresh admin connection and verifies absence in information_schema. Gate is explicit user-approved development IT opt-in; source registered, execution NOT_RUN."
     },
     "com.chengyinhub.business.service.ClubHistoricalSettlementAccessMySqlIT": {
       "tests": 7,

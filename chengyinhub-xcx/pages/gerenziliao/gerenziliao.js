@@ -14,6 +14,7 @@ const { safeUserMessage } = require('../../utils/transport/safe-user-message.js'
 const profileReview = require('./shared/utils/profile-review.js');
 const identitySync = require('../../utils/identity-sync.js');
 const modal = require('../../utils/modal.js');
+const { offerAccountSwitch } = require('../../utils/account-link.js');
 
 // ACC-19:可编辑字段的一份快照(头像单独自动保存,不算在内)
 function profileSnapshot(data) {
@@ -974,7 +975,7 @@ Page({
             'userInfo.phone': phone,
             phoneMasked: maskPhone(phone)
           });
-        } else {
+        } else if (!offerAccountSwitch(app, res, '/pages/member/index/index')) {
           toast(profileFailureText(res, '获取手机号失败'));
         }
         });

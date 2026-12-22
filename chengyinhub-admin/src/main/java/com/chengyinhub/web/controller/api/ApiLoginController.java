@@ -188,13 +188,14 @@ public class ApiLoginController extends BaseController {
             @Parameter(name = "code", description = "小程序端获取用户的微信code")
     })
     public AjaxResult logincode(String code) {
-        String openid;
+        WechatSession session;
         try {
-            openid = getOpenID(code);
+            session = getWechatSession(code);
         } catch (Exception e) {
             return AjaxResult.error(WECHAT_SERVICE_UNAVAILABLE);
         }
-        UmsMember member = umsMemberService.getOrCreateWechatMember(openid);
+        String openid = session.openid();
+        UmsMember member = umsMemberService.getOrCreateWechatMember(openid, session.unionid());
         if (Long.valueOf(2L).equals(member.getStatus())) {
             return AjaxResult.error("账号已被冻结");
         }
@@ -224,12 +225,16 @@ public class ApiLoginController extends BaseController {
     }
 
     /**
-     * 根据微信code获取个人微信openid
+     * 根据微信code获取个人微信 openid 与统一身份 unionid
      *
      * @param code 个人微信code
      * @return
      */
     protected String getOpenID(String code) {
+        return getWechatSession(code).openid();
+    }
+
+    protected WechatSession getWechatSession(String code) {
         String appid = Convert.toStr(configService.selectConfigByKey("app.wechat.appid"));
         String appsecret = Convert.toStr(configService.selectConfigByKey("app.wechat.appsecret"));
 
@@ -250,8 +255,11 @@ public class ApiLoginController extends BaseController {
             throw new RuntimeException("微信接口返回数据异常，缺少openid");
         }
 
-        return mp.get("openid").toString();
+        // unionid 只有小程序绑定到微信开放平台账号后才会下发
+        return new WechatSession(mp.get("openid").toString(), Convert.toStr(mp.get("unionid")));
     }
+
+    protected record WechatSession(String openid, String unionid) { }
 
     protected String sendHttpGet(String url) {
         return HttpUtils.sendGet(url);
@@ -348,20 +356,8 @@ public class ApiLoginController extends BaseController {
                 return AjaxResult.error("获取手机号失败，请重试");
             }
 
-            UmsMember umsMember = new UmsMember();
-            umsMember.setPhone(phone);
-            List<UmsMember> umsMemberList = umsMemberService.selectUmsMemberList(umsMember);
-            if (umsMemberList.size() > 0 && !umsMemberList.get(0).getId().equals(member_id)) {
-                return AjaxResult.error("该手机号已被绑定，请联系客服处理");
-            }
-
-            umsMember = new UmsMember();
-            umsMember.setPhone(phone);
-            umsMember.setId(member_id);
-            umsMemberService.updateUmsMember(umsMember);
-
             // 号必须放 data:success(String) 会把 11 位号写进 msg,小程序消毒器会改成「操作失败」
-            return AjaxResult.success("操作成功", phone);
+            return bindVerifiedPhone(member_id, phone);
         } else {
             // 40029 = 授权码本身无效(开发者工具模拟授权、码已用过):重试同一条路没用,别说「稍后重试」(实走 A4)
             if (errcodeObj != null && "40029".equals(errcodeObj.toString())) {
@@ -576,6 +572,70 @@ public class ApiLoginController extends BaseController {
             } else {
                 return AjaxResult.error("注册失败");
             }
+        }
+    }
+
+    @PostMapping("/member/link/phone")
+    @Operation(summary = "已登录账号用短信验证码绑定手机号;号码已有账号时返回可切换的凭证")
+    public AjaxResult linkPhone(String phone, String code, HttpServletRequest request) {
+        if (StringUtils.isEmpty(phone) || !phone.matches("^1\\d{10}$")) {
+            return error("手机号格式不正确");
+        }
+        if (StringUtils.isEmpty(code) || !checkMscode(phone, code, request)) {
+            return error("验证码错误或已过期");
+        }
+        Long memberId = getAppUserId();
+        AjaxResult ajax = bindVerifiedPhone(memberId, phone);
+        if (ajax.isSuccess()) {
+            // 换手机号会让旧会话失效,直接带回新令牌,客户端不用重新登录
+            UmsMember member = umsMemberService.selectUmsMemberById(memberId);
+            ajax.put(Constants.TOKEN, appLoginService.loginByMember(member, "phone", phone, null));
+        }
+        return ajax;
+    }
+
+    @PostMapping("/member/link/confirm")
+    @Operation(summary = "确认切换到手机号所属的原账号")
+    public AjaxResult linkConfirm(String ticket) {
+        Long memberId = getAppUserId();
+        String key = LINK_TICKET_KEY + ticket;
+        String value = StringUtils.isEmpty(ticket) || !ticket.matches("[0-9a-f]{32}") ? null : redisCache.getCacheObject(key);
+        String[] parts = value == null ? new String[0] : value.split(":");
+        if (parts.length != 3 || !parts[0].equals(String.valueOf(memberId)) || !redisCache.deleteObject(key)) {
+            return error("确认已过期，请重新验证手机号");
+        }
+        Long targetId = Long.valueOf(parts[1]);
+        memberLinkService.switchTo(memberId, targetId, parts[2]);
+        UmsMember member = umsMemberService.selectUmsMemberById(targetId);
+        AjaxResult ajax = AjaxResult.success();
+        ajax.put(Constants.TOKEN, appLoginService.loginByMember(member, "phone", parts[2], null));
+        ajax.put("data", LoginResponseVO.from(member));
+        return ajax;
+    }
+
+    private static final String LINK_TICKET_KEY = "member_link_ticket:";
+
+    @Autowired
+    private com.chengyinhub.business.service.MemberLinkService memberLinkService;
+
+    /** 手机号已由短信或微信验证。号码属于另一个账号时不直接切换,先让用户确认。 */
+    private AjaxResult bindVerifiedPhone(Long memberId, String phone) {
+        com.chengyinhub.business.service.MemberLinkService.Result result =
+                memberLinkService.bindVerifiedPhone(memberId, phone);
+        switch (result.outcome()) {
+            case BOUND:
+                return AjaxResult.success("操作成功", phone);
+            case SWITCH_AVAILABLE:
+                String ticket = java.util.UUID.randomUUID().toString().replace("-", "");
+                redisCache.setCacheObject(LINK_TICKET_KEY + ticket,
+                        memberId + ":" + result.otherMemberId() + ":" + phone, 5, java.util.concurrent.TimeUnit.MINUTES);
+                AjaxResult ajax = AjaxResult.error("这个手机号已有账号「" + StringUtils.defaultString(result.otherNickname()) + "」");
+                ajax.put("linkTicket", ticket);
+                return ajax;
+            case BOTH_IN_USE:
+                return AjaxResult.error("这个手机号已有另一个账号，两边都有记录，请联系客服合并");
+            default:
+                return AjaxResult.error("该手机号已被绑定，请联系客服处理");
         }
     }
 

@@ -82,7 +82,7 @@ class RefundSnapshotWiringTest {
         // 2026-11-03 通行证三档:锚 = 票的开始时间(履约窗开始);缺开始时间时仍按旧码冻 end_time。
         assertTrue(src.contains("snapshotOnPurchase(registration.getPurchaseKind(),ticket.getStartTime(),ticket.getEndTime())"),
                 "③ 的锚点源 = ticket.getStartTime()(三档)/ ticket.getEndTime()(旧码兜底)");
-        assertTrue(src.contains("RefundPolicy.snapshotSelfPlayPass(topic)"),
+        assertTrue(src.contains("RefundPolicy.snapshotSelfPlayPass(topic,newDate())"),
                 "② 自玩通行证下单也要冻三档快照,否则新单仍按旧口径全额退");
     }
 

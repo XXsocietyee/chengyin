@@ -1101,7 +1101,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         // 的组合约定反推,没有任何一列直说 —— 现在有了。
         r.setPurchaseKind(PurchaseKind.SELF_PLAY_PASS);
         // 2026-11-03 业主:自玩通行证与场次票同三档,钟 = 主题履约窗开始,下单即冻结(不追溯存量单)。
-        RefundPolicy.Snapshot passPolicy = RefundPolicy.snapshotSelfPlayPass(topic);
+        RefundPolicy.Snapshot passPolicy = RefundPolicy.snapshotSelfPlayPass(topic, new Date());
         if (passPolicy != null) {
             r.setRefundPolicyCode(passPolicy.code);
             r.setRefundPolicyVersion(passPolicy.version);
@@ -1155,12 +1155,13 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     }
 
     /** OR-028:自玩票报价的简短条款,只复述既有规则。 */
-    static List<String> selfPlayQuoteTerms(Date validTo, boolean paid) {
+    static List<String> selfPlayQuoteTerms(CmsTopic topic, Date validTo, boolean paid) {
         List<String> terms = new ArrayList<>();
         String last = selfPlayLastDayText(validTo);
         if (last != null) terms.add("可玩至" + last + "，购买后即可开玩");
         terms.add("有效期最长 90 天，不超过主题结束日");
-        if (paid) terms.add("退款按下单时的退款规则办理");
+        if (paid) terms.add(com.chengyinhub.business.service.support.FulfillmentWindowResolver.isOpenEnded(topic)
+                ? RefundPolicy.PURCHASE_WINDOW_RULE_TEXT : "退款按下单时的退款规则办理");
         return terms;
     }
 
@@ -1510,16 +1511,20 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         }
         result.setValidFrom(validFrom);
         result.setValidTo(validTo);
-        result.setTerms(selfPlayQuoteTerms(validTo, payAmount.signum() > 0));
+        result.setTerms(selfPlayQuoteTerms(topic, validTo, payAmount.signum() > 0));
         if (payAmount.signum() > 0) {
-            RefundPolicy.Snapshot passPolicy = RefundPolicy.snapshotSelfPlayPass(topic);
+            RefundPolicy.Snapshot passPolicy = RefundPolicy.snapshotSelfPlayPass(topic, new Date());
             // routes16 B7:结算页要说清这张票能不能退。规则句与下单快照/退款判定同一口径;
             // 履约窗算不出时下单不打快照、退款转人工 ⇒ 此刻不可自助退,如实说,不留 null。
             result.getDelivery().setRefundRule(RefundPolicy.selfPlayPassRuleText(passPolicy, new Date()));
             if (passPolicy == null || passPolicy.deadline == null) {
                 result.setRefundableNow(Boolean.FALSE);
             }
-            if (passPolicy != null && passPolicy.deadline != null) {
+            if (passPolicy != null && RefundPolicy.isPurchaseWindowSnapshot(passPolicy.code)) {
+                result.setRefundDeadline(passPolicy.deadline);
+                result.setRefundableNow(Boolean.TRUE);
+                result.setRefundPercentNow(100);
+            } else if (passPolicy != null && passPolicy.deadline != null) {
                 Date quotedAt = new Date();
                 result.setRefundDeadline(RefundPolicy.sessionRefundDeadline(passPolicy.deadline));
                 BigDecimal ratio = RefundPolicy.sessionRefundRatioAt(passPolicy.deadline, quotedAt);

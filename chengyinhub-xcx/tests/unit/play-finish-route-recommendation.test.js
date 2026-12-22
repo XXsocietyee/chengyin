@@ -70,60 +70,23 @@ test('完赛推荐灰度闸严格默认关闭，只有服务端明确 true 才�
   assert.equal(isEnabled({ finishNearbyRoute: true }), true)
 })
 
-test('附近候选排除当前活动与同主题路线，并保留服务端距离和真实票价', () => {
-  const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
-  const rows = [
-    { id: 10, topicId: 100, name: '当前场次' },
-    { id: 11, topicId: 100, name: '同路线另一场' },
-    { id: 12, topicId: 101, name: '下一条路线', distance: '1280', minAmout: 39.9, addressName: '附近街区' },
-  ]
-  const candidate = pickCandidate(rows, 10, 100)
-  assert.equal(candidate.id, 12)
-  assert.equal(candidate.title, '下一条路线')
-  assert.match(candidate.meta, /1\.3 公里/)
-  assert.equal(candidate.priceText, '¥39.9 起')
-})
+const CITY = [
+  { id: 100, name: '当前路线', cityCode: '310100', minAmout: 0, selfPlayPrice: 29 },
+  { id: 101, name: '外地路线', cityCode: '120100', minAmout: 0, selfPlayPrice: 29 },
+  { id: 102, name: '免费路线', cityCode: '310100', minAmout: 0 },
+  { id: 103, name: '已结束', cityCode: '310100', minAmout: 0, selfPlayPrice: 9.9, endDate: '2026-01-03 23:59:59' },
+  { id: 104, name: '走过的路线', cityCode: '310100', minAmout: 0, selfPlayPrice: 29 },
+  { id: 105, name: '下一条', cityCode: '310100', minAmout: 0, selfPlayPrice: 29, addressName: '上海市杨浦区·大学路', imgUrl: 'a.jpg;b.jpg' },
+]
 
-test('推荐起点拒绝缺失、非法及越界坐标，保留零值、数值字符串与完成时间顺序', () => {
-  const { resolveOrigin } = require('../../pages/play/finish-route-recommendation.js')
-  for (const value of [null, undefined, '', ' ', true, false, NaN, Infinity, 'bad']) {
-    for (const [latitude, longitude] of [[value, 0], [0, value]]) {
-      assert.equal(resolveOrigin({ latitude, longitude }, []), null)
-      assert.equal(resolveOrigin(null, [{ done: true, lat: latitude, lng: longitude }]), null)
-    }
-  }
-  for (const [latitude, longitude] of [[90.1, 0], [-90.1, 0], [0, 180.1], [0, -180.1]]) {
-    assert.equal(resolveOrigin({ latitude, longitude }, []), null)
-    assert.equal(resolveOrigin(null, [{ done: true, lat: latitude, lng: longitude }]), null)
-  }
-  assert.deepEqual(resolveOrigin({ latitude: 0, longitude: '0' }, []), { latitude: 0, longitude: 0 })
-  assert.deepEqual(resolveOrigin({ latitude: '-90', longitude: '180' }, []), { latitude: -90, longitude: 180 })
-  assert.deepEqual(resolveOrigin(null, [
-    { done: true, lat: 31, lng: 121, doneAt: 1 },
-    { done: true, lat: '0', lng: 0, doneAt: 2 },
-    { done: true, lat: 91, lng: 0, doneAt: 3 },
-  ]), { latitude: 0, longitude: 0 })
-})
-
-test('缺失或非法距离沿用无距离降级，不改变候选顺序；合法零距离保留', () => {
+test('只推荐同城、付费、没走过、没结束的下一条路线，价格取自玩票', () => {
   const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
-  for (const distance of [null, undefined, '', ' ', true, false, NaN, Infinity, -1, 'bad']) {
-    const candidate = pickCandidate([
-      { id: 21, distance, addressName: '原地址' },
-      { id: 22, distance: 0 },
-    ], '', '')
-    assert.equal(candidate.id, 21)
-    assert.equal(candidate.meta, '原地址')
-  }
-  for (const distance of [0, '0']) {
-    assert.equal(pickCandidate([{ id: 21, distance }], '', '').meta, '0 米')
-  }
-})
-
-test('当前会话缺少可排除 ID 时仍可选择真实附近候选', () => {
-  const { pickCandidate } = require('../../pages/play/finish-route-recommendation.js')
-  const candidate = pickCandidate([{ id: 21, name: '附近可购路线' }], '', '')
-  assert.equal(candidate.id, 21)
+  const now = Date.parse('2026-12-21T12:00:00+08:00')
+  assert.deepEqual(pickCandidate(CITY, '100', { 104: true }, now),
+    { id: 105, title: '下一条', cover: 'a.jpg', meta: '上海市杨浦区·大学路', priceText: '¥29 起' })
+  assert.equal(pickCandidate(CITY, 100, { 104: true, 105: true }, now), null)
+  assert.equal(pickCandidate(CITY, 999, null, now), null, '本路线不在列表里认不出城市,不推荐')
+  assert.equal(pickCandidate([{ id: 100 }, { id: 105, selfPlayPrice: 29 }], 100, null, now), null)
 })
 
 test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', async () => {
@@ -138,7 +101,7 @@ test('结算页关闭后到达的附近请求不会落卡或记录伪曝光', as
     page.closeFinish()
     requests[0].success({
       code: 200,
-      data: { rows: [{ id: 12, topicId: 101, name: '下一条路线', minAmout: 39.9 }] }
+      data: { rows: [{ id: 100, cityCode: '310100' }, { id: 12, name: '下一条路线', cityCode: '310100', selfPlayPrice: 29 }] }
     })
     const result = await loading
 
@@ -160,7 +123,7 @@ test('可见结算页收到候选后只记录一次真实曝光', async () => {
     const loading = page.loadFinishRouteRecommendation()
     requests[0].success({
       code: 200,
-      data: { rows: [{ id: 12, topicId: 101, name: '下一条路线', minAmout: 39.9 }] }
+      data: { rows: [{ id: 100, cityCode: '310100' }, { id: 12, name: '下一条路线', cityCode: '310100', selfPlayPrice: 29 }] }
     })
     const result = await loading
 
@@ -174,7 +137,7 @@ test('可见结算页收到候选后只记录一次真实曝光', async () => {
   }
 })
 
-test('点击推荐卡只埋一次点击，并携候选 ID 打开活动详情场景', () => {
+test('点击推荐卡只埋一次点击，并携候选 ID 打开路线详情', () => {
   const analytics = require('../../utils/analytics.js')
   const originalTrack = analytics.track
   const events = []
@@ -183,13 +146,13 @@ test('点击推荐卡只埋一次点击，并携候选 ID 打开活动详情场�
   try {
     const { page } = loadPlayPage()
     page.data.finishRouteRecommendation = { id: 37, title: '可购路线' }
-    page.openScene = (id, params) => scenes.push({ id, params })
+    global.wx = { navigateTo: (o) => scenes.push(o.url) }
     page.goFinishRouteRecommendation()
 
     assert.equal(events.length, 1)
     assert.equal(events[0].name, 'finish_route_recommendation_click')
     assert.equal(events[0].payload.bizId, 37)
-    assert.deepEqual(scenes, [{ id: 'play-activity-detail', params: { id: 37 } }])
+    assert.deepEqual(scenes, ['/pages/topic/index/index?id=37'])
   } finally {
     analytics.track = originalTrack
   }

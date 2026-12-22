@@ -40,7 +40,7 @@ const HOME_MENU = [
   { zh: '附近活动', en: 'NEARBY', to: 'sec-nearby' },
   { zh: '成为俱乐部', en: 'CLUBS', to: 'sec-club' },
   { zh: '成为商家', en: 'MERCHANTS', to: 'sec-shop' },
-  XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: 'Mistwalk', en: '', to: 'roam' },
+  XMAS_ON ? { zh: '圣诞颂歌', en: 'CHRISTMAS CAROL', to: 'sec-xmas' } : { zh: '漫游', en: 'MISTWALK', to: 'roam' },
 ];
 // 首屏短片轮播,段间淡出到下一段海报
 const HERO_CLIPS = XMAS_ON ? homeXmas.CLIPS : buildHomeActionBanners().map((b) => ({ src: b.videoSrc, poster: b.poster }));

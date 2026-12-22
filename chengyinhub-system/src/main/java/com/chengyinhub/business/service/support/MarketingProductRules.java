@@ -308,6 +308,12 @@ public class MarketingProductRules {
         return noCash && hasPoints;
     }
 
+    /** 只含一条长期开放路线的自玩商品 ⇒ 购买后 7 天内未开始可全额退。 */
+    public boolean isPurchaseWindowRefundable(MarketingProduct product, List<MarketingProductItem> items) {
+        return !product.occupiesExploreCapacity() && items.size() == 1
+                && FulfillmentWindowResolver.isOpenEnded(topicMapper.selectCmsTopicById(items.get(0).getTopicId()));
+    }
+
     /** 与发放侧 {@code applyRefundSnapshot} 同一口退款钟：定不下来就还不能收款。 */
     private void requireRefundWindow(MarketingProduct product, CmsTopic topic, boolean explore,
                                      boolean seatTicket, boolean purePointsPass) {

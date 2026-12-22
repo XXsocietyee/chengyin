@@ -243,7 +243,7 @@
             <view class="v2-status" bindtap="goTopic" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">价格</text>
-                <text class="v2-status-v price">{{money.amount(item.minAmout)}} 起</text>
+                <text class="v2-status-v price">{{item.priceFrom > 0 ? money.amount(item.priceFrom) + ' 起' : '免费'}}</text>
               </view>
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">时间</text>
@@ -280,7 +280,7 @@
             <view class="v2-status" bindtap="goActivity" data-index="{{index}}" data-id="{{item.id}}" hover-class="cy-pressed" hover-stay-time="80">
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">价格</text>
-                <text class="v2-status-v price">{{money.amount(item.minAmout)}} 起</text>
+                <text class="v2-status-v price">{{item.priceFrom > 0 ? money.amount(item.priceFrom) + ' 起' : '免费'}}</text>
               </view>
               <view class="v2-status-row flex-b">
                 <text class="v2-status-k">时间</text>

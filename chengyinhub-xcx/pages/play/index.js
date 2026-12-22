@@ -10007,26 +10007,22 @@ Page({
     this.setData({ finishRouteRecommendation: null });
     if (!finishRouteRecommendation.isEnabled(app.globalData && app.globalData.features)
         || this.data.isPreview || this.data.isMock) return Promise.resolve(null);
-    const origin = finishRouteRecommendation.resolveOrigin(this._loc, this.data.nodes);
-    if (!origin) return Promise.resolve(null);
-    return req('/api/activity/list', 'POST', {
+    return req('/api/topic/list', 'POST', {
       is_my: 0,
-      sort_type: 1,
+      self_play: 1,
       pageNum: 1,
-      pageSize: 5,
-      longitude: origin.longitude,
-      latitude: origin.latitude
+      pageSize: 100
     }).then((response) => {
       if (!isCurrent()) return null;
       const rows = response && response.code == 200 && response.data && response.data.rows;
-      const picked = finishRouteRecommendation.pickCandidate(
-        Array.isArray(rows) ? rows : [], activityId, topicId
-      );
+      const cache = this._completedTopicCache;
+      const completed = cache && cache.owner === this._boundPlayOwner() ? cache.ids : null;
+      const picked = finishRouteRecommendation.pickCandidate(Array.isArray(rows) ? rows : [], topicId, completed);
       const card = picked && Object.assign(picked, { source: finishRouteRecommendation.impressionSource({ activityId, topicId, runId: runSessionId }) });
       this.setData({ finishRouteRecommendation: card }, () => {
         if (!card || !isCurrent()) return;
         analytics.track('finish_route_recommendation_shown', {
-          bizType: 'activity', bizId: card.id,
+          bizType: 'topic', bizId: card.id,
           properties: finishRouteRecommendation.trackProperties(card, mode)
         });
       });
@@ -10039,7 +10035,7 @@ Page({
     finishRouteRecommendation.openCandidate(card, {
       mode: this.data.mode,
       track: analytics.track,
-      openScene: (id, params) => this.openScene(id, params)
+      openTopic: (id) => wx.navigateTo({ url: '/pages/topic/index/index?id=' + id })
     });
   },
 
