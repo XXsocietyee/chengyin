@@ -70,6 +70,8 @@ public class PublicTopicListVO {
     private Long id;
     private Long memberId;
     private Long clubId;
+    /** 1 = 仅俱乐部成员可见(clubMemberOnlyGate 只把这种行给成员自己);其余一律 0,不为 null。App 据此不把它放进系统搜索。 */
+    private Integer clubMemberOnly = 0;
     private Long topicType;
     private Integer productType;
     private String name;
@@ -130,6 +132,7 @@ public class PublicTopicListVO {
         if (source != null) {
             out.inviteWindowOpen = source.getInviteWindowOpen();
             out.id = source.getId(); out.memberId = source.getMemberId(); out.clubId = source.getClubId();
+            out.clubMemberOnly = Integer.valueOf(1).equals(source.getClubMemberOnly()) ? 1 : 0;
             out.topicType = source.getTopicType(); out.productType = source.getProductType(); out.name = source.getName();
             out.subtitle = source.getSubtitle(); out.description = source.getDescription(); out.totalTime = source.getTotalTime();
             out.totalMileage = source.getTotalMileage(); out.locationCount = source.getLocationCount(); out.addressName = source.getAddressName();
@@ -273,6 +276,7 @@ public class PublicTopicListVO {
     public Long getId() { return id; }
     public Long getMemberId() { return memberId; }
     public Long getClubId() { return clubId; }
+    public Integer getClubMemberOnly() { return clubMemberOnly; }
     public Long getTopicType() { return topicType; }
     public Integer getProductType() { return productType; }
     public String getName() { return name; }
