@@ -1,0 +1,22 @@
+<view class="tu theme-dark"><cy-access-gate kind="login" />
+  <cy-nav-bar plain />
+  <cy-page-title title="节点漏斗" />
+  <view class="tu-msg tu-msg--err tu-msg--row" wx:if="{{err}}" aria-role="alert"><text>{{err}}</text><view class="tu-retry" bindtap="load" aria-role="button" aria-label="重试" hover-class="cy-pressed" hover-stay-time="80">重试</view></view>
+  <view class="tu-loading" wx:if="{{busy && !d}}">读取中…</view>
+  <block wx:if="{{d}}">
+    <view class="tu-stats">
+      <view class="tu-stat"><text class="tu-stat__v">{{d.runs}}</text><text class="tu-stat__l">开局</text></view>
+      <view class="tu-stat"><text class="tu-stat__v">{{d.fin}}</text><text class="tu-stat__l">完成</text></view>
+      <view class="tu-stat"><text class="tu-stat__v">{{d.rate}}</text><text class="tu-stat__l">完成率</text></view>
+    </view>
+    <view class="tu-sec">节点</view>
+    <view class="tu-group" wx:if="{{d.nodes.length}}">
+      <view class="tu-row" wx:for="{{d.nodes}}" wx:key="id"><view class="tu-row__body">
+        <text class="tu-row__t">{{index + 1}}. {{item.t}}</text>
+        <text class="tu-row__s">到达 {{item.r}} · 通过 {{item.p}} · 提示 {{item.h}} · 流失 {{item.d}}</text>
+        <view class="tu-bar"><view class="tu-bar__f" style="width:{{item.w}}%"></view></view>
+      </view></view>
+    </view>
+    <view class="tu-empty" wx:else><text class="tu-empty__t">还没有人玩过</text></view>
+  </block>
+</view>

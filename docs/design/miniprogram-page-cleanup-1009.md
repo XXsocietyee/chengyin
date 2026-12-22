@@ -224,6 +224,8 @@ node --test tests/unit/page-cleanup-audit.test.js
 | `subpackageTools/exploration-goals/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:720` | KEEP |
 | `subpackageTools/anniversary/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:738` | KEEP |
 | `subpackageTools/exploration-export/index` | 否 | `chengyinhub-xcx/pages/roam/index.js:740` | KEEP |
+| `subpackageTools/daily/index` | 否 | `chengyinhub-xcx/subpackageMember/components/cy/profile/index.js:2477` | KEEP |
+| `subpackageTools/funnel/index` | 否 | `chengyinhub-xcx/subpackageA/pages/myproject/index.js:537` | KEEP |
 | `pages/privacy/index` | 否 | `chengyinhub-xcx/app.js:349` | KEEP |
 | `pages/agreement/index` | 否 | `chengyinhub-xcx/components/cy/danger-confirm/index.wxml:5` | KEEP |
 | `pages/deregister/index` | 否 | `chengyinhub-xcx/pages/agreement/index.js:9` | KEEP |

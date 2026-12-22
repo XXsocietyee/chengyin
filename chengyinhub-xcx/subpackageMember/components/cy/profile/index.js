@@ -2474,6 +2474,7 @@ Component({
     else this.goProject();
   },
   goMyJoin: function () { wx.navigateTo({ url: '/subpackageMember/mycanyu/mycanyu' }); },
+  goDaily: function () { wx.navigateTo({ url: '/subpackageTools/daily/index' }); },
   goGrowthCenter: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageP3/pages/growthcenter/index/index', complete: () => { this._navigating = false; } }); },
   goWall: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageP3/pages/badge-wall/index/index?from=profile', complete: () => { this._navigating = false; } }); },
   goAlbum: function () { if (this._navigating) return; this._navigating = true; wx.navigateTo({ url: '/subpackageP3/pages/stamp-album/index/index?from=profile', complete: () => { this._navigating = false; } }); },
