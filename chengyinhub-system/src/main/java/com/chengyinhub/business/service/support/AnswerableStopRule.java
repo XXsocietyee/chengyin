@@ -71,18 +71,30 @@ public final class AnswerableStopRule {
         for (JsonNode station : frozen.path("routeStations")) {
             long nodeId = station.path("nodeId").asLong();
             String message = refusal(station.path("nodeName").asText(null), nodeId,
-                    answers.path(String.valueOf(nodeId)));
+                    answers.path(String.valueOf(nodeId)), frozen.path("nodeConfigs").path(String.valueOf(nodeId)));
             if (message != null) problems.add(PublicationProblem.at(CODE, nodeId,
                     "nodes[nodeId=" + nodeId + "].template", message));
         }
         return problems;
     }
 
-    /** 一站的判定;能答返回 null,否则返回给作者看的短句(小程序 60 字闸内)。 */
     static String refusal(String stationName, long nodeId, JsonNode answer) {
+        return refusal(stationName, nodeId, answer, null);
+    }
+
+    /**
+     * 一站的判定;能答返回 null,否则返回给作者看的短句(小程序 60 字闸内)。
+     *
+     * <p>基础题全空、题目只写在高级玩法 qa 段(PICK/TYPE)的站:小程序编辑器重存时按既有约定把它存成
+     * validationMethod=0,交给高级玩法判题({@code pages/publish/temp/index.js resolveValidationMethod} ③)。
+     * 判题口径不改,这里拒绝并提示作者重存。
+     */
+    static String refusal(String stationName, long nodeId, JsonNode answer, JsonNode nodeConfig) {
         if (answer == null || !answer.isObject()) return null;
         int method = answer.path("validationMethod").asInt(0);
         String where = label(stationName, nodeId);
+        if ((method == 1 || method == 3) && plainQuestionEmpty(answer) && advancedQuestion(nodeConfig))
+            return where + "的题目只写在高级玩法里，请重新打开这一站保存一次再发布";
         if (method == 1) {
             return blank(answer.path("questionAnswer").asText(null)) ? where + "是填空题，请填写正确答案" : null;
         }
@@ -103,6 +115,19 @@ public final class AnswerableStopRule {
                 && !blank(answer.path("question" + normalized).asText(null));
         if (filled < 2 || !pointsToOption) return where + "是选择题，请至少填两个选项并选出正确答案";
         return null;
+    }
+
+    private static boolean plainQuestionEmpty(JsonNode answer) {
+        if (!blank(answer.path("templatePresentation").path("questionName").asText(null))) return false;
+        for (String field : new String[]{"questionAnswer", "questionA", "questionB", "questionC", "questionD"})
+            if (!blank(answer.path(field).asText(null))) return false;
+        return true;
+    }
+
+    private static boolean advancedQuestion(JsonNode config) {
+        JsonNode qa = config == null ? null : config.path("qa");
+        return qa != null && qa.path("enabled").asBoolean()
+                && ("PICK".equals(qa.path("mode").asText()) || "TYPE".equals(qa.path("mode").asText()));
     }
 
     private static String label(String name, long nodeId) {

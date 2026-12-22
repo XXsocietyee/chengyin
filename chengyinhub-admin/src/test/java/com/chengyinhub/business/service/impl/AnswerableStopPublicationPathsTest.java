@@ -1,0 +1,233 @@
+package com.chengyinhub.business.service.impl;
+
+import com.chengyinhub.business.domain.AuditTask;
+import com.chengyinhub.business.domain.CmsMemberTemplate;
+import com.chengyinhub.business.domain.CmsTopic;
+import com.chengyinhub.business.domain.CmsTopicChapter;
+import com.chengyinhub.business.domain.CmsTopicNode;
+import com.chengyinhub.business.exception.TopicPublicationContentException;
+import com.chengyinhub.business.mapper.*;
+import com.chengyinhub.business.service.IAuditTaskService;
+import com.chengyinhub.business.service.IQuotaService;
+import com.chengyinhub.business.service.ITopicRouteRuntimeService;
+import com.chengyinhub.business.service.IUmsCreativeSquareService;
+import com.chengyinhub.business.service.support.*;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Clock;
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+/**
+ * QA-407:每条让路线公开的发布路径都真的跑到「问答站答得出来」这道闸;已发布头与开局冻结不跑。
+ *
+ * <p>冻结内容取自真实编译器({@link TopicRoutePublicationCompiler#freezePublication})对真实模板的冻结结果,
+ * 不手写快照 —— 字段名对不上时这里会先红。其余发布闸由各自既有测试覆盖,这里打桩放行。
+ */
+class AnswerableStopPublicationPathsTest {
+
+    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final long TOPIC = 10L;
+    private static final long OWNER = 9L;
+    private static final String REFUSAL = "「老邮局」是选择题，请至少填两个选项并选出正确答案";
+
+    @Test void simpleDraftPublicationIsRefused() {
+        Fixture f = new Fixture(unanswerable());
+        f.topic.setPublishMode("simple");
+        assertRefused(() -> f.service.publishDraftInternal(TOPIC, OWNER, false, "req-1"));
+        f.assertNothingPublished();
+        verify(f.activity, never()).ensureSelfHostActivityShell(anyLong());
+    }
+
+    @Test void professionalBundleSubmissionIsRefusedBeforeTheRouteGoesPublic() {
+        Fixture f = new Fixture(unanswerable());
+        assertRefused(() -> f.service.submitTopicBundle(TOPIC, OWNER, "req-2"));
+        f.assertNothingPublished();
+        verify(f.topics, never()).updateCmsTopic(any());
+    }
+
+    @Test void republishingAnAlreadyPublishedRouteIsChecked() {
+        Fixture f = new Fixture(unanswerable());
+        assertRefused(() -> f.service.publishBeforeReview(TOPIC, OWNER));
+        f.assertNothingPublished();
+        verify(f.topics, never()).updateCmsTopic(any());
+    }
+
+    @Test void contentSafetyHeldRepublishIsChecked() {
+        Fixture f = new Fixture(unanswerable());
+        f.topic.setCheckStatus(2);
+        assertRefused(() -> f.service.publishBeforeReview(TOPIC, OWNER));
+        f.assertNothingPublished();
+    }
+
+    /** 后台审核通过(AuditTaskServiceImpl)与商家节点过审(ChapterMerchantNodeServiceImpl)都走这一口。 */
+    @Test void approvalPublicationIsRefused() {
+        Fixture f = new Fixture(unanswerable());
+        assertRefused(() -> f.service.publishApprovedRouteSnapshot(TOPIC));
+        f.assertNothingPublished();
+    }
+
+    /** CmsTopicServiceImpl 直接发布(非草稿新建/整包重建)。 */
+    @Test void directCreatePublicationIsRefused() {
+        Fixture f = new Fixture(unanswerable());
+        assertRefused(() -> f.service.persistCreatedRouteSnapshot(TOPIC));
+        f.assertNothingPublished();
+    }
+
+    @Test void answerableRoutePublishesOnEveryPath() {
+        Fixture approval = new Fixture(answerable());
+        approval.service.publishApprovedRouteSnapshot(TOPIC);
+        verify(approval.topics).publishRouteSnapshot(eq(TOPIC), any(), any());
+
+        Fixture created = new Fixture(answerable());
+        assertEquals(1, created.service.persistCreatedRouteSnapshot(TOPIC));
+
+        Fixture republish = new Fixture(answerable());
+        assertTrue(republish.service.publishBeforeReview(TOPIC, OWNER));
+        verify(republish.topics).publishRouteSnapshot(eq(TOPIC), any(), any());
+    }
+
+    @Test void preflightNamesTheSameStop() {
+        Fixture f = new Fixture(unanswerable());
+        TopicPublicationContentGuard guard = new TopicPublicationContentGuard();
+        ITopicRouteRuntimeService runtime = mock(ITopicRouteRuntimeService.class);
+        when(runtime.previewPublication(any(), any(), any())).thenReturn(f.frozen);
+        ReflectionTestUtils.setField(guard, "topicRouteRuntimeService", runtime);
+        CmsTopic topic = new CmsTopic();
+        topic.setId(TOPIC);
+        topic.setRouteMode("LINEAR");
+        TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                TopicPublicationContentException.InvalidArgument.class, () -> guard.assertFreezePreview(topic));
+        assertEquals(REFUSAL, refused.getMessage());
+    }
+
+    /** 已发布路线开新局(freezePublishedJourney)按发布头原样冻结,不重查;进行中的局读自己的冻结答案,不经发布口。 */
+    @Test void alreadyPublishedRouteStillStartsNewGamesUnchecked() throws Exception {
+        Fixture f = new Fixture(unanswerable());
+        f.topic.setPublishedConfigVersion(1L);
+        f.topic.setPublishedRouteGraphJson(f.frozen);
+        JsonNode restored = JSON.readTree(f.compiler.freezePublishedJourney(f.topic));
+        assertEquals(3, restored.path("nodeAnswers").path("11").path("validationMethod").asInt());
+        assertEquals(JSON.readTree(f.frozen).path("nodeAnswers"), restored.path("nodeAnswers"),
+                "已开局/新开局读到的仍是当时冻结的那份判定字段");
+    }
+
+    private static void assertRefused(org.junit.jupiter.api.function.Executable publication) {
+        TopicPublicationContentException.InvalidArgument refused = assertThrows(
+                TopicPublicationContentException.InvalidArgument.class, publication);
+        assertEquals(REFUSAL, refused.getMessage());
+        assertEquals(AnswerableStopRule.CODE,
+                TopicPublicationContentException.dataOf(refused).getIssues().get(0).getCode());
+        assertEquals(Long.valueOf(11L), TopicPublicationContentException.dataOf(refused).getIssues().get(0).getNodeId());
+    }
+
+    private static CmsMemberTemplate unanswerable() {
+        CmsMemberTemplate template = answerable();
+        template.setQuestionB("");
+        return template;
+    }
+
+    private static CmsMemberTemplate answerable() {
+        CmsMemberTemplate template = new CmsMemberTemplate();
+        template.setId(701L);
+        template.setValidationMethod(3);
+        template.setQuestionName("邮局门口的是什么?");
+        template.setQuestionA("邮筒");
+        template.setQuestionB("信封");
+        template.setCorrectAnswer("B");
+        return template;
+    }
+
+    private static final class Fixture {
+        final TopicPublicationService service = new TopicPublicationService();
+        final CmsTopicMapper topics = mock(CmsTopicMapper.class);
+        final IQuotaService quota = mock(IQuotaService.class);
+        final IAuditTaskService audit = mock(IAuditTaskService.class);
+        final TopicSelfHostActivityService activity = mock(TopicSelfHostActivityService.class);
+        final com.chengyinhub.business.service.ITopicContentRevisionService revisions =
+                mock(com.chengyinhub.business.service.ITopicContentRevisionService.class);
+        final CmsTopic topic = new CmsTopic();
+        final TopicRoutePublicationCompiler compiler;
+        final String frozen;
+
+        Fixture(CmsMemberTemplate template) {
+            topic.setId(TOPIC);
+            topic.setMemberId(OWNER);
+            topic.setStatus(1);
+            topic.setUserStatus(1);
+            topic.setRouteMode("LINEAR");
+            topic.setName("城南邮路");
+            CmsTopicNode node = new CmsTopicNode();
+            node.setId(11L); node.setTopicId(TOPIC); node.setChapterId(20L); node.setTemplateId(701L);
+            node.setStatus(1L); node.setName("老邮局");
+            CmsTopicChapter chapter = new CmsTopicChapter();
+            chapter.setId(20L); chapter.setTopicId(TOPIC);
+            CmsTopicNodeMapper nodes = mock(CmsTopicNodeMapper.class);
+            CmsTopicChapterMapper chapters = mock(CmsTopicChapterMapper.class);
+            CmsMemberTemplateMapper templates = mock(CmsMemberTemplateMapper.class);
+            ThemeStateKeyMapper keys = mock(ThemeStateKeyMapper.class);
+            when(nodes.selectCmsTopicNodeList(any())).thenReturn(Collections.singletonList(node));
+            when(chapters.selectCmsTopicChapterList(any())).thenReturn(Collections.singletonList(chapter));
+            when(templates.selectCmsMemberTemplateByIds(any())).thenReturn(Collections.singletonList(template));
+            when(keys.selectByTopicId(TOPIC)).thenReturn(Collections.emptyList());
+            compiler = new TopicRoutePublicationCompiler(nodes, templates, chapters, keys, Clock.systemUTC(), JSON,
+                    new TopicRouteConfigValidator(), mock(CmsTopicMapper.class));
+            frozen = compiler.freezePublication(topic, null);
+
+            when(topics.selectCmsTopicById(TOPIC)).thenReturn(topic);
+            when(topics.selectCmsTopicByIdForUpdate(TOPIC)).thenReturn(topic);
+            when(topics.clearDraftIfDraft(TOPIC)).thenReturn(1);
+            when(topics.publishRouteSnapshot(eq(TOPIC), any(), any())).thenReturn(1);
+            when(topics.updateCmsTopic(any())).thenReturn(1);
+            TopicBundleReviewService bundle = mock(TopicBundleReviewService.class);
+            when(bundle.freezeForSubmission(eq(TOPIC), eq(OWNER), any()))
+                    .thenReturn(new TopicBundleReviewService.Submission("bundle-snapshot", Collections.emptyList()));
+            when(audit.submitOrRefreshTopicBundle(TOPIC, OWNER, "bundle-snapshot")).thenReturn(12L);
+            AuditTask task = new AuditTask();
+            task.setStatus(AuditTask.STATUS_PENDING);
+            when(audit.selectAuditTaskById(12L)).thenReturn(task);
+            TopicSupplyReviewService supply = mock(TopicSupplyReviewService.class);
+            when(supply.lockTopic(TOPIC)).thenReturn(topic);
+            CommercialTopicPolicy commercial = mock(CommercialTopicPolicy.class);
+            when(commercial.evaluate(TOPIC)).thenReturn(CommercialTopicPolicy.Evaluation.ugc());
+
+            // 其余发布闸各有既有测试;这里只放行,让发布走到真实写口 persistRouteSnapshot。
+            TopicPublicationContentGuard guard = mock(TopicPublicationContentGuard.class);
+            when(guard.normalizedBranchRouteForPublish(any(), any())).thenReturn(frozen);
+            ThemeStateKeyService keyService = mock(ThemeStateKeyService.class);
+            when(keyService.listCurrentDeclarations(TOPIC)).thenReturn(Collections.emptyList());
+            ReflectionTestUtils.setField(service, "topicRouteRuntimeService", mock(ITopicRouteRuntimeService.class));
+            ReflectionTestUtils.setField(service, "themeStateKeyService", keyService);
+            ReflectionTestUtils.setField(service, "publicationContentGuard", guard);
+            ReflectionTestUtils.setField(service, "cmsTopicMapper", topics);
+            ReflectionTestUtils.setField(service, "quotaService", quota);
+            ReflectionTestUtils.setField(service, "auditTaskService", audit);
+            ReflectionTestUtils.setField(service, "topicBundleReviewService", bundle);
+            ReflectionTestUtils.setField(service, "supplyReviewService", supply);
+            ReflectionTestUtils.setField(service, "commercialTopicPolicy", commercial);
+            ReflectionTestUtils.setField(service, "settlementDebtLedger", mock(SettlementDebtLedger.class));
+            ReflectionTestUtils.setField(service, "umsCreativeSquareService", mock(IUmsCreativeSquareService.class));
+            ReflectionTestUtils.setField(service, "selfHostActivityService", activity);
+            ReflectionTestUtils.setField(service, "mediaPublicationGuard", mock(AppMediaPublicationGuard.class));
+            when(revisions.recordPublishedRevision(any())).thenAnswer(call -> {
+                com.chengyinhub.business.domain.CmsTopicContentRevision row = new com.chengyinhub.business.domain.CmsTopicContentRevision();
+                row.setTopicId(TOPIC); row.setRevisionNo(1L); row.setContentSha256("sha");
+                return com.chengyinhub.business.domain.dto.TopicContentRevisionWriteResult.recorded(row);
+            });
+            ReflectionTestUtils.setField(service, "contentRevisionService", revisions);
+        }
+
+        void assertNothingPublished() {
+            verify(topics, never()).publishRouteSnapshot(any(), any(), any());
+            verify(revisions, never()).recordPublishedRevision(any());
+        }
+    }
+}
