@@ -333,6 +333,8 @@ class ComplaintPickerOwnerType3RealDbIT {
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "topicService", topicService);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "activityService", activityService);
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "refundService", refundService);
+        ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "cancellationReadService",
+                mock(com.chengyinhub.business.service.support.RegistrationCancellationReadService.class));
         ReflectionTestUtils.setField(RegistrationQueryTestFixtures.application(c), "omsTicketService", mock(IOmsTicketService.class));
         doReturn(MEMBER).when(c).getAppUserId();
         return c;
