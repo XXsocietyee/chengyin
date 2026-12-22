@@ -50,6 +50,12 @@ Files in this folder:
      - Five stop at their own first check if run again: `20261217_xmas_sh_ch1_nocoord`, `20261218_xmas_sh_yuyuan`, `20261218_xmas_short_subtitle`, `20261218_xmas_draw_xhs` and `20261222_k1_club_directory_roster_indexes`.
    - The check marks a chain step `APPLIED` as soon as this step **or a later one** is in place.
 
+8. **The "usage data" switch (#469, `20261222_analytics_opt_out`) must be live before the app version that shows the new privacy text.**
+   - Order: this release, with its script and the new code, comes first. Only then may the iPhone app version whose privacy text names the "usage data" choice go out.
+   - The mini-program setting stays as it is: `privacy.analytics.default-enabled-mini` (`CHENGYIN_ANALYTICS_DEFAULT_ENABLED_MINI`) stays `true`, as today. Do not change it in this release.
+   - The iPhone app default `privacy.analytics.default-enabled-app` stays `false`, as #469 ships it.
+   - Run the script before the code. If `recommendationScoreDailyTask` is on and the table is missing, its runs fail.
+
 ## Steps
 
 ### 1 Backup
@@ -85,7 +91,7 @@ Run the scripts with `chengyin-db-migrate` (read-only pre-check plus your OK), o
 | Round | What | Scripts |
 |---|---|---|
 | A | Must exist before the new code starts: the new code uses them even with every switch off | `20261202_promo_code`, `20261203_support_ticket`, `20261213_newcomer_promo_code`, `20261217_member_hero_bg`, `20261222_apple_pass`, then directly `20261222_apple_pass_notification_shape`, `20261222_member_age_band`, `20261126_club_post_hide_lane`, `content_i18n_preset_tables_20261222`, `20261210_external_game` |
-| B | Before the new code; the new code tolerates them missing or keeps them behind an off switch | `20261219_apple_token`, `20261219_club_loop_calendar`, `20261219_club_loop_rsvp`, `20261219_platform_diagnostics`, `20261219_support_tickets`, `20261222_account_media_erasure`, `20261222_member_login_password`, *(phone look, rule 6)*, `20261222_read_path_indexes`, `20261222_k1_club_directory_roster_indexes`, `20261219_club_loop_checkin`, `20261222_account_link`, `xmas_tree_line_20261214` |
+| B | Before the new code; the new code tolerates them missing or keeps them behind an off switch | `20261219_apple_token`, `20261219_club_loop_calendar`, `20261219_club_loop_rsvp`, `20261219_platform_diagnostics`, `20261219_support_tickets`, `20261222_account_media_erasure`, `20261222_analytics_opt_out`, `20261222_member_login_password`, *(phone look, rule 6)*, `20261222_read_path_indexes`, `20261219_usage_records`, `20261222_k1_club_directory_roster_indexes`, `20261219_club_loop_checkin`, `20261222_account_link`, `xmas_tree_line_20261214` |
 | C | Data a person confirms (Christmas, theme, prices) | the 16 Christmas files in the listed order, `20261127_prefab_life_worldclass`, `20261201_whole_yuan_prices` |
 
 Why "database first, then code" is safe: for every script in rounds A to C, the old code (`fa8a9d00`) keeps working after the script ran. Old statements name their columns, the new columns are nullable, and the rewritten `platform_pass_order` checks still accept old orders. Each script's line in §2.2 says why.
@@ -133,6 +139,8 @@ None of these is switched on by this release. Each needs its own decision. The t
 | `self-play.contactless.enabled` (`SELF_PLAY_CONTACTLESS_ENABLED`) | app property | The product owner approved starting self-play without name and phone. |
 | `chengyin.password-sign-in.enabled` | app property | `20261222_member_login_password` is `APPLIED`, and the iPhone app with password sign-in is released. |
 | `feature.flag.supportTickets` | sys_config | The iOS "my tickets" screen is released. |
+| `feature.flag.usageRecords` | sys_config | The iOS "consent records" screen is released. |
+| `privacy.analytics.default-enabled-mini` / `-app` | app property | Not changed in this release: the mini-program stays `true`, the iPhone app stays `false` (rule 8). |
 | `feature.flag.clubCalendarFeed` | sys_config (no row = off) | The calendar and club event tables exist, and the owner wants calendar links. |
 | `feature.flag.clubRsvp` | sys_config (no row = off) | The three `club_event_*` tables exist, and the reply screens are released. |
 | `feature.flag.clubGuestReply` | sys_config (no row = off) | `feature.flag.clubRsvp` is on, and `chengyin.pii.key` is configured (guest contacts are stored encrypted). |
@@ -149,7 +157,12 @@ None of these is switched on by this release. Each needs its own decision. The t
    - `CONFLICT` or `BLOCKED_PREREQ` means a person decides. Do not edit the script, and do not run it again.
 3. Known half-way cases:
    - `20261127_prefab_life_worldclass` is not one transaction. If its target topic does not have exactly 5 stops and 4 chapters, it stops at its last check after earlier updates are committed. The check marks this `BLOCKED_PREREQ` beforehand, so do not run it then.
-   - `20261222_k1_club_directory_roster_indexes`: if only one of its two indexes exists, the file can never finish (it requires both to be absent). The check says `CONFLICT`. A person adds the missing index or drops the one that exists.
+   - `20261222_k1_club_directory_roster_indexes`: if only one of its two indexes exists, the file can never finish, because it requires both to be absent. The check says `CONFLICT` and shows which index exists and with which columns. Do not run the file again, and do not write a new migration. Instead, a person:
+     1. Checks that the existing index has exactly the expected columns: `idx_club_directory` = `del_flag,status,create_time`, or `idx_club_member_roster` = `club_id,status,del_flag,join_time`. If its columns differ, stop: a person decides whether to drop it, and nothing else is done here.
+     2. Adds only the missing one, with the statement from the file, through `chengyin-db-migrate` with an OK, at a quiet time, with a short `lock_wait_timeout`:
+        - `ALTER TABLE club ADD KEY idx_club_directory (del_flag, status, create_time);`, or
+        - `ALTER TABLE club_member ADD KEY idx_club_member_roster (club_id, status, del_flag, join_time);`
+     3. Runs the check file again: the line must now say `APPLIED`. The file itself is never run again.
    - `20261218_xmas_sh_yuyuan` creates session `TEMPORARY` tables. Run it in a fresh session, and never twice in one session.
    - `content_i18n_20261209` was never meant to run. If someone ran it, see rule 3.
 4. If the new code is already live and a round A script is missing, the new code throws SQL errors on the paths named in §2.2. Run the missing script (it is safe after the code too), or roll the code back.
