@@ -20,6 +20,13 @@ public interface IImService
 
     Map<String, Object> listMessages(Long memberId, Long conversationId, Long cursorId, int size, Long afterId);
 
+    /**
+     * 12-19 #47：afterChangeId 非 null 时，另回 changes（该位置之后被编辑/撤回的消息的当前状态，不含原文）、
+     * nextChangeId、changesHasMore；为 null 时与五参版本完全相同。
+     */
+    Map<String, Object> listMessages(Long memberId, Long conversationId, Long cursorId, int size, Long afterId,
+                                     Long afterChangeId);
+
     /** 只读原发送收据，不重新发消息。 */
     ImMessage readSentMessage(Long memberId, Long conversationId, String clientMessageId);
 

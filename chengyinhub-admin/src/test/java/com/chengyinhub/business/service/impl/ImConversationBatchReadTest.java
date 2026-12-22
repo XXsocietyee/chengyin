@@ -239,7 +239,7 @@ class ImConversationBatchReadTest
 
     private ImServiceImpl service()
     {
-        ImServiceImpl service = new ImServiceImpl();
+        ImServiceImpl service = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(service, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(service, "memberMapper", members);
         ReflectionTestUtils.setField(service, "conversationMapper", conversations);
         ReflectionTestUtils.setField(service, "messageMapper", messages);

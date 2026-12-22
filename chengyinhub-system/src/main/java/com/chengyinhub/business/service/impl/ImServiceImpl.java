@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.beans.BeanUtils;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +30,7 @@ import com.chengyinhub.business.security.PiiCryptoService;
 import com.chengyinhub.business.domain.ImConversation;
 import com.chengyinhub.business.domain.ImConversationMember;
 import com.chengyinhub.business.domain.ImMessage;
+import com.chengyinhub.business.domain.ImSendClearance;
 import com.chengyinhub.business.domain.PlayTeam;
 import com.chengyinhub.business.domain.RoamHangout;
 import com.chengyinhub.business.domain.PlayTeamMember;
@@ -41,6 +43,7 @@ import com.chengyinhub.business.mapper.ImConversationMapper;
 import com.chengyinhub.business.mapper.ImConversationMemberMapper;
 import com.chengyinhub.business.mapper.ImConversationMemberMapper.ConversationSummary;
 import com.chengyinhub.business.mapper.ImConversationMemberMapper.ClubConversationSummary;
+import com.chengyinhub.business.mapper.ImGroupExtrasMapper;
 import com.chengyinhub.business.mapper.ImMessageMapper;
 import com.chengyinhub.business.mapper.ImNotificationIntentMapper;
 import com.chengyinhub.business.mapper.ImPollMapper;
@@ -48,6 +51,7 @@ import com.chengyinhub.business.mapper.PlayTeamMapper;
 import com.chengyinhub.business.mapper.RoamHangoutMapper;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.IClubParticipationGuard;
+import com.chengyinhub.business.service.IImSendPolicyService;
 import com.chengyinhub.business.service.IImService;
 import com.chengyinhub.business.service.ISystemNotificationIntentService;
 import com.chengyinhub.business.service.IUmsMemberService;
@@ -104,6 +108,16 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     private PlayTeamMapper playTeamMapper;
     @Autowired
     private RoamHangoutMapper roamHangoutMapper;
+    /** 12-19 #46/#47：私信权限闸 + 群慢速模式。@Lazy 只为避免装配期环，不是可选依赖。 */
+    @Autowired
+    @Lazy
+    private IImSendPolicyService sendPolicy;
+    /** 12-19 #47：消息变更流（编辑/撤回）只读 im_message_revision 的 id 水位，不读原文。 */
+    @Autowired
+    private ImGroupExtrasMapper groupExtrasMapper;
+
+    /** 一次轮询最多带回的变更条数；更多时 changesHasMore=true，客户端立即用 nextChangeId 续拉。 */
+    static final int CHANGE_PAGE_SIZE = 100;
 
     private String singleBizKey(Long a, Long b)
     {
@@ -135,6 +149,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             return out;
         }
         Map<Long, ClubConversationSummary> clubs = listClubSummaries(mine, memberId);
+        Map<Long, Map<String, Object>> dmRequests = sendPolicy.describeConversations(memberId, singleConversationIds(mine));
         for (ConversationSummary m : mine)
         {
             ImConversation c = m.getConversation();
@@ -158,12 +173,14 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             }
             row.put("lastMsgType", latest == null ? null : latest.getMsgType());
             // 摘要取当前读者可见的最新消息，路线卡按读者当前权限投影，不回显会话行里的旧名称。
-            row.put("lastMsgText", latest == null ? "" : Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())
+            row.put("lastMsgText", latest == null ? "" : Integer.valueOf(ImMessage.STATUS_RECALLED).equals(latest.getStatus())
+                    ? RECALLED_SUMMARY : Integer.valueOf(ImMessage.MSG_IMAGE).equals(latest.getMsgType())
                     ? "[图片]" : projectRouteMessage(latest, memberId).getContent());
             row.put("lastMsgAt", latest == null ? null : latest.getCreateTime());
             row.put("unread", m.getUnreadCount());
             row.put("muted", m.getMuted() == null ? 0 : m.getMuted());
             row.put("counterparty", clubId == null ? summaryCounterparty(m, memberId) : clubSummaryCounterparty(c, club));
+            row.put("dmRequest", dmRequests == null ? null : dmRequests.get(c.getId()));
             out.add(row);
         }
         out.sort((left, right) -> {
@@ -181,6 +198,20 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             return Long.compare(bId, aId);
         });
         return out;
+    }
+
+    /** 撤回消息在会话列表里的摘要。 */
+    static final String RECALLED_SUMMARY = "[消息已撤回]";
+
+    private static List<Long> singleConversationIds(List<ConversationSummary> summaries)
+    {
+        List<Long> ids = new ArrayList<>();
+        for (ConversationSummary summary : summaries)
+        {
+            ImConversation c = summary.getConversation();
+            if (c != null && Integer.valueOf(ImConversation.TYPE_SINGLE).equals(c.getType())) ids.add(c.getId());
+        }
+        return ids;
     }
 
     private Map<Long, ClubConversationSummary> listClubSummaries(List<ConversationSummary> summaries, Long memberId)
@@ -392,7 +423,15 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     @Override
     public Map<String, Object> listMessages(Long memberId, Long conversationId, Long cursorId, int size, Long afterId)
     {
+        return listMessages(memberId, conversationId, cursorId, size, afterId, null);
+    }
+
+    @Override
+    public Map<String, Object> listMessages(Long memberId, Long conversationId, Long cursorId, int size, Long afterId,
+                                            Long afterChangeId)
+    {
         if (afterId != null && afterId < 0) throw new ServiceException("消息增量位置无效", 400);
+        if (afterChangeId != null && afterChangeId < 0) throw new ServiceException("消息变更位置无效", 400);
         ImConversation conversation = conversationMapper.selectImConversationById(conversationId);
         if (isClosedHangoutForHistoricalMember(conversation, memberId))
         {
@@ -455,9 +494,67 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                 }
             }
         }
-        res.put("blocked", otherId != null && blockMapper.existsBetween(memberId, otherId) > 0);
+        // 12-19 #46：未成年人保护（开关打开时）对外与「被对方拉黑」相同，会话页同样禁用输入框，不暴露年龄。
+        res.put("blocked", otherId != null && (blockMapper.existsBetween(memberId, otherId) > 0
+                || sendPolicy.appearsBlocked(memberId, otherId)));
         res.put("blockedByMe", otherId != null && blockMapper.selectOne(memberId, otherId) != null);
+        // 12-19 #46：单聊的消息请求状态（无请求/已接受为 null），客户端据此显示接受/拒绝条或等待提示。
+        res.put("dmRequest", otherId == null ? null : sendPolicy.describeConversation(memberId, conversationId));
+        if (afterChangeId != null) putChanges(res, conversationId, memberId, afterChangeId);
         return res;
+    }
+
+    /**
+     * 12-19 #47 变更流：after_change_id 之后本会话被编辑/撤回的消息（当前状态，不含原文），按变更 id 正序，
+     * 每次最多 {@link #CHANGE_PAGE_SIZE} 条变更；同一条消息在一页里多次变更只回一次。可见性与消息列表相同
+     * （viewerVisible：审核屏蔽的不回、别人待审的图片不回），不可见的变更也推进 nextChangeId。
+     * 变更 id 来自 im_message_revision，写入时持有会话行锁，同一会话内单调递增，轮询不会漏。
+     */
+    private void putChanges(Map<String, Object> res, Long conversationId, Long memberId, Long afterChangeId)
+    {
+        List<Map<String, Object>> rows = groupExtrasMapper.selectRevisionsAfter(conversationId, afterChangeId,
+                CHANGE_PAGE_SIZE + 1);
+        if (rows == null) rows = Collections.emptyList();
+        boolean more = rows.size() > CHANGE_PAGE_SIZE;
+        List<Map<String, Object>> page = more ? rows.subList(0, CHANGE_PAGE_SIZE) : rows;
+        Long next = afterChangeId;
+        Set<Long> ids = new LinkedHashSet<>();
+        for (Map<String, Object> row : page)
+        {
+            next = ((Number) row.get("id")).longValue();
+            ids.add(((Number) row.get("message_id")).longValue());
+        }
+        List<ImMessage> changes = new ArrayList<>();
+        if (!ids.isEmpty())
+        {
+            Map<Long, ImMessage> byId = new HashMap<>();
+            for (ImMessage m : messageMapper.selectVisibleByIds(conversationId, memberId, new ArrayList<>(ids)))
+            {
+                byId.put(m.getId(), m);
+            }
+            Map<Long, UmsMember> senders = new HashMap<>();
+            for (Long id : ids)
+            {
+                ImMessage m = byId.get(id);
+                if (m == null) continue;
+                ImMessage projected = projectRouteMessage(m, memberId);
+                Long sid = projected.getSenderId();
+                if (sid != null && sid != 0)
+                {
+                    if (!senders.containsKey(sid)) senders.put(sid, umsMemberService.selectUmsMemberById(sid));
+                    UmsMember u = senders.get(sid);
+                    if (u != null)
+                    {
+                        projected.setSenderName(u.getNickname() != null ? u.getNickname() : u.getName());
+                        projected.setSenderAvatar(u.getAvatar());
+                    }
+                }
+                changes.add(projected);
+            }
+        }
+        res.put("changes", changes);
+        res.put("nextChangeId", next);
+        res.put("changesHasMore", more);
     }
 
     @Override
@@ -492,6 +589,8 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             throw new ServiceException("对方暂不可联系");
         }
+        // 12-19 #46：未成年收件人只接受同俱乐部成员开启单聊（拉黑已在上面优先判定）。
+        sendPolicy.checkStartSingle(memberId, targetMemberId);
         String key = singleBizKey(memberId, targetMemberId);
         ImConversation c = conversationMapper.selectByTypeAndBizKey(ImConversation.TYPE_SINGLE, key);
         if (c == null)
@@ -846,15 +945,22 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
                 && !Integer.valueOf(1).equals(topic.getClubMemberOnly());
     }
 
+    /** 与七参版本同一隔离级别：本方法开启事务后自调用七参版本，七参上的注解不会再生效。 */
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType, String content, String extraJson)
     {
         return send(memberId, conversationId, targetMemberId, msgType, content, extraJson, null);
     }
 
+    /**
+     * 12-19 #47：READ COMMITTED。锁会话行之前已有普通读（会话、成员资格），RR 下快照在那时就定了，
+     * 拿到锁后再普通读（慢速模式取本人上一条、私信闸的计数）会看不到刚在锁内提交的并发发送，
+     * 两条并行发送都能绕过慢速模式。RC 让锁后的普通读看到锁前已提交的数据；不对 im_message 加锁读，
+     * 不改变「会话 → 消息」与媒体审核「消息 → 会话」的既有锁序。被外层事务调用时沿用外层隔离级别。
+     */
     @Override
-    @Transactional(rollbackFor = Exception.class)
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public ImMessage send(Long memberId, Long conversationId, Long targetMemberId, Integer msgType,
                           String content, String extraJson, String clientMessageId)
     {
@@ -995,6 +1101,10 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             }
         }
 
+        // 12-19 #46/#47：重试回读之后、内容审核之前过发送权限闸（私信规则 / 群慢速模式），
+        // 仍在会话行锁内，第一条消息请求的判定与登记不会被并发绕过。
+        ImSendClearance clearance = sendPolicy.checkSend(conv, memberId, receiverId, type, content);
+
         String openid = openidOf(memberId);
         int checkStatus = 1;
         String traceId = null;
@@ -1079,6 +1189,7 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
             // send 已有 REQUIRED 事务：登记失败抛出，IM insert 与会话副作用一并回滚。
             throw new ServiceException("图片审核任务登记失败，请稍后重试");
         }
+        sendPolicy.afterSend(clearance, msg);
 
         String summary = type == ImMessage.MSG_TEXT ? content
                 : (type == ImMessage.MSG_IMAGE ? "[图片]"

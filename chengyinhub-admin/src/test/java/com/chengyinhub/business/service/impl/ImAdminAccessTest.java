@@ -58,7 +58,7 @@ class ImAdminAccessTest {
         memberMapper = mock(ImConversationMemberMapper.class);
         umsMemberService = mock(IUmsMemberService.class);
 
-        svc = new ImServiceImpl();
+        svc = new ImServiceImpl(); org.springframework.test.util.ReflectionTestUtils.setField(svc, "sendPolicy", org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(svc, "conversationMapper", conversationMapper);
         ReflectionTestUtils.setField(svc, "messageMapper", messageMapper);
         ReflectionTestUtils.setField(svc, "memberMapper", memberMapper);

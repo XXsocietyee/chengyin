@@ -190,6 +190,9 @@ class PlayOpenTeamMySqlRedisIT
         PlayTeamMapper teamMapper = session.getMapper(PlayTeamMapper.class);
         ImBlockMapper blocks = session.getMapper(ImBlockMapper.class);
         ImServiceImpl imTarget = new ImServiceImpl();
+        // #445:私信规则闸(开关默认关);这里只测 IM 主路径,用替身
+        org.springframework.test.util.ReflectionTestUtils.setField(imTarget, "sendPolicy",
+                org.mockito.Mockito.mock(com.chengyinhub.business.service.IImSendPolicyService.class));
         ReflectionTestUtils.setField(imTarget, "conversationMapper", session.getMapper(ImConversationMapper.class));
         ReflectionTestUtils.setField(imTarget, "memberMapper", session.getMapper(ImConversationMemberMapper.class));
         ReflectionTestUtils.setField(imTarget, "messageMapper", session.getMapper(ImMessageMapper.class));
