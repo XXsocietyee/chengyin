@@ -215,7 +215,7 @@ function buildBars(serial) {
   const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
   const W = [2, 2, 2, 4, 4, 6];
   const out = [];
-  for (let i = 0; i < 46; i++) out.push({ w: W[Math.floor(rnd() * 6)], g: 2 + Math.floor(rnd() * 2) * 2 });
+  for (let i = 0; i < 46; i++) out.push({ k: i, w: W[Math.floor(rnd() * 6)], g: 2 + Math.floor(rnd() * 2) * 2 });   // 真机 Q107c:k 作 wx:key
   return out;
 }
 

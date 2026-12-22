@@ -18,7 +18,7 @@
       <text class="tb-section" wx:if="{{casebook.costs.length}}">代价</text>
       <view class="tb-group" wx:if="{{casebook.costs.length}}"><view class="tb-row" wx:for="{{casebook.costs}}" wx:key="tag"><view class="tb-copy"><text class="tb-name">{{item.label}}</text></view></view></view>
       <text class="tb-section" wx:if="{{casebook.log.length}}">日志</text>
-      <view class="tb-group" wx:if="{{casebook.log.length}}"><view class="tb-row" wx:for="{{casebook.log}}" wx:key="index"><view class="tb-copy"><text class="tb-name">{{item.text}}</text><text class="tb-purpose" wx:if="{{item.delta}}">{{item.delta}}</text></view><text class="ptb__r">{{item.time}}</text></view></view>
+      <view class="tb-group" wx:if="{{casebook.log.length}}"><view class="tb-row" wx:for="{{casebook.log}}" wx:key="k"><view class="tb-copy"><text class="tb-name">{{item.text}}</text><text class="tb-purpose" wx:if="{{item.delta}}">{{item.delta}}</text></view><text class="ptb__r">{{item.time}}</text></view></view>
       <view class="tb-empty" wx:if="{{!casebook.facts.length && !casebook.relations.length && !casebook.costs.length && !casebook.log.length}}">还没有记下什么</view>
     </block>
   </view>

@@ -7,7 +7,8 @@
  */
 
 function stationsOf(nodes) {
-  return (nodes || []).filter((n) => n && n.done && Number(n.lat) && Number(n.lng)).map((n) => String(n.name || ''));
+  // 真机 Q107c:画面按站名本身作 wx:key(*this),去空、去重(同名站只列一次)
+  return Array.from(new Set((nodes || []).filter((n) => n && n.done && Number(n.lat) && Number(n.lng)).map((n) => String(n.name || '').trim()).filter(Boolean)));
 }
 
 function fromServer(archive, nodes) {

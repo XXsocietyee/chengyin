@@ -605,7 +605,7 @@ function pickPlayKit(view, now) {
       && (!isR5(view) || !!view.challenge || view.plainOutcome === true)) { // 没有通用局的主题:结果反馈没过就在本站重来
     base.terminal = true;
     base.terminalFeedback = tidyText(view.outcomeFeedback && view.outcomeFeedback.reply || '');
-    base.terminalImages = view.outcomeFeedback && view.outcomeFeedback.images || [];
+    base.terminalImages = Array.from(new Set((view.outcomeFeedback && view.outcomeFeedback.images || []).filter(Boolean)));   // 真机 Q107c:URL 本身作 wx:key,去空去重
     if (playKit.qa && playKit.qa.finished && playKit.qa.answerText) base.terminalDetail = tidyText(playKit.qa.answerText);
     base.sessionStatus = view.status;
     base.canRetry = view.canRetry === true;

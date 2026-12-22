@@ -7,20 +7,20 @@
     <text class="poi-story">{{isCatalog ? node.address : node.merchantAddress}}</text>
     <text wx:if="{{!isCatalog}}" class="poi-role">官方据点 · 免费地点挑战</text>
     <view wx:if="{{isCatalog && hasLocation}}" class="poi-nav" bindtap="openLocation" aria-role="button" aria-label="导航到{{node.name}}" hover-class="cy-pressed" hover-stay-time="80"><cy-icon name="gps" size="32" /><text>导航</text></view>
-    <view class="poi-tags" wx:if="{{tags.length}}"><text wx:for="{{tags}}" wx:key="index" class="poi-tag">{{item}}</text></view>
+    <view class="poi-tags" wx:if="{{tags.length}}"><text wx:for="{{tags}}" wx:key="*this" class="poi-tag">{{item}}</text></view>
   </view>
   <view wx:if="{{gallery.length}}" class="poi-section">
     <text class="poi-section__title">{{merchant ? '店铺相册' : '地点相册'}}</text>
     <image class="poi-full-photo" src="{{gallery[photoIndex]}}" mode="widthFix" bindtap="previewGallery" data-src="{{gallery[photoIndex]}}" aria-role="button" aria-label="查看完整照片" hover-class="cy-pressed" hover-stay-time="80" />
     <text wx:if="{{gallery.length > 1}}" class="poi-status">{{photoIndex + 1}} / {{gallery.length}}</text>
     <scroll-view scroll-x class="poi-gallery" enhanced show-scrollbar="{{false}}" id="poiGalleryRail" data-snap="236" data-snap-item="poi-gallery__image" bindscroll="onRail" binddragstart="onRail" binddragend="onRail" type="list">
-      <image wx:for="{{gallery}}" wx:key="index" class="poi-gallery__image" src="{{item}}" mode="aspectFill" data-index="{{index}}" bindtap="onPhotoPick" aria-role="button" aria-label="切换第{{(index || 0) + 1}}张照片" hover-class="cy-pressed" hover-stay-time="80" />
+      <image wx:for="{{gallery}}" wx:key="*this" class="poi-gallery__image" src="{{item}}" mode="aspectFill" data-index="{{index}}" bindtap="onPhotoPick" aria-role="button" aria-label="切换第{{(index || 0) + 1}}张照片" hover-class="cy-pressed" hover-stay-time="80" />
     </scroll-view>
   </view>
   <view wx:if="{{merchant}}" class="poi-hero">
     <image wx:if="{{merchant.coverImage}}" class="poi-cover" src="{{merchant.coverImage}}" mode="aspectFill" />
     <view class="poi-identity"><cy-avatar class="poi-logo" size="96" src="{{merchant.logo || ''}}" name="{{merchant.displayName}}" /><view class="poi-identity__copy"><text class="poi-name">{{merchant.displayName}}</text><text class="poi-status">{{merchant.businessStatusText}}</text><text wx:if="{{merchant.cityRole}}" class="poi-role">{{merchant.cityRole}}</text></view></view>
-    <view class="poi-tags" wx:if="{{tags.length}}"><text wx:for="{{tags}}" wx:key="index" class="poi-tag">{{item}}</text></view>
+    <view class="poi-tags" wx:if="{{tags.length}}"><text wx:for="{{tags}}" wx:key="*this" class="poi-tag">{{item}}</text></view>
   </view>
   <view wx:if="{{featured}}" class="poi-section">
     <text class="poi-section__title">招牌主推</text>

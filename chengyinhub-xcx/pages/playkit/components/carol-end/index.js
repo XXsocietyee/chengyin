@@ -43,7 +43,8 @@ Component({
       const meta = [info.city, '圣诞颂歌', info.date].filter(Boolean).join(' · ');
       if (photos.length) this._steps.push('photos');
       const treeMode = gate.isCarol(info.topicId);   // 2026-12-18:每条路线都是 5 棵圣诞树 + 千元抽奖
-      this.setData({ rows: C.photoRows(photos), picks: photos.slice(0, 5), treeMode,
+      this.setData({ rows: C.photoRows(photos), picks: Array.from(new Set(photos.filter(Boolean))).slice(0, 5), treeMode,   // 真机 Q107c:照片 URL 本身作 wx:key,去空去重
+        
         badge: info.endingKey === 'future' ? C.hero('candle') : '', km: info.km || '', time: info.time || '', meta, logo: C.base() + 'logo-dark.png' });
       const run = info.routeSessionId;
       if (treeMode && run) this._loadTrees(run);

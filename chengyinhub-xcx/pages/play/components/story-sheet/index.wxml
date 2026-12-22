@@ -18,7 +18,7 @@
         <image class="sts__hero-img" src="{{cover}}" mode="aspectFill" />
         <view class="sts__hero-scrim"></view>
       </view>
-      <view class="sts__p serif" wx:for="{{paras}}" wx:key="index">{{item}}</view>
+      <view class="sts__p serif" wx:for="{{paras}}" wx:key="k">{{item.t}}</view>
       <view class="sts__pad"></view>
     </scroll-view>
   </view>

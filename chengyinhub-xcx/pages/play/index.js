@@ -10103,7 +10103,7 @@ Page({
       if (!isCurrent()) return;
       const d = res && (res.code == 200 || res.code == '200') ? res.data : null;
       const changed = d && Array.isArray(d.changed)
-        ? d.changed.filter((text) => typeof text === 'string' && text.trim() !== '') : [];
+        ? Array.from(new Set(d.changed.filter((text) => typeof text === 'string' && text.trim() !== ''))) : [];   // 真机 Q107c:按句子本身作 wx:key,去重
       const open = d && typeof d.open === 'string' ? d.open.trim() : '';
       if (!changed.length && !open) return;
       this.setData({ stageEnd: { changed, open } });

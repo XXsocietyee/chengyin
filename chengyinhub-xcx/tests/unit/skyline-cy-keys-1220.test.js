@@ -45,6 +45,7 @@ test('扫描器:wx:key="index" 规则在;components/cy 里没有未核过的行'
   assert.match(read('scripts/skyline-inventory.js'), /re: \/wx:key="index"\/g/)
   const items = JSON.parse(String(execFileSync(process.execPath, [path.join(ROOT, 'scripts/skyline-inventory.js'), '--json'], { cwd: ROOT, maxBuffer: 64 << 20 }))).items
   const rows = items.filter((r) => r.what === 'wx:key="index"')
-  assert.ok(rows.length > 10, '其他包的行仍在清单里')
-  assert.deepEqual(rows.filter((r) => /^components\/cy\//.test(r.file) && !r.ok).map((r) => r.file + ':' + r.line), [])
+  assert.ok(rows.length >= 1, '规则仍在出行')
+  // 真机 Q107c(z49):游玩页范围里剩下的 wx:key="index" 全部是元素自带 index 字段、核过入清单的;没有未核过的行
+  assert.deepEqual(rows.filter((r) => !r.ok).map((r) => r.file + ':' + r.line), [])
 })
