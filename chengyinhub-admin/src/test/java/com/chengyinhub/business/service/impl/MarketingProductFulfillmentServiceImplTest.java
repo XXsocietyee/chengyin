@@ -1113,6 +1113,7 @@ class MarketingProductFulfillmentServiceImplTest {
     private Fixture cashFixture(int seats, String paid) {
         Fixture fixture = fixture(seats, 1);
         fixture.order.setPayMode(MarketingProductOrder.PAY_MODE_CASH);
+        fixture.order.setFulfillmentKind(MarketingProductOrder.FULFILLMENT_SELF);
         fixture.order.setTotalCashAmount(new BigDecimal(paid));
         fixture.order.setTotalPointsAmount(null);
         long fen = new BigDecimal(paid).movePointRight(2).longValueExact();

@@ -305,6 +305,9 @@ public class ApiCommonController extends BaseController {
             @PathVariable("file") String file, @RequestParam(value = "Expires", required = false) String expires,
             @RequestParam(value = "OSSAccessKeyId", required = false) String accessKeyId,
             @RequestParam(value = "Signature", required = false) String signature) {
+        if (!FileOssUploadUtils.IMAGE_RENDITION_KEY.matcher("upload" + file).matches()) {
+            return ResponseEntity.notFound().build();
+        }
         String location;
         try {
             location = FileOssUploadUtils.imageRenditionUrl("upload" + file, expires, accessKeyId, signature,

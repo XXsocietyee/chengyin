@@ -793,7 +793,7 @@ public class FileOssUploadUtils {
      */
     static final int[] IMAGE_RENDITION_WIDTHS = {160, 240, 320, 480, 640, 750, 960, 1080, 1280};
     /** 上传链的随机文件名,以及批量导入的分目录命名(upload/zoucha2-20261203/topics/9914601.jpg);放行与否仍只看签名。 */
-    private static final Pattern IMAGE_RENDITION_KEY = Pattern.compile(
+    public static final Pattern IMAGE_RENDITION_KEY = Pattern.compile(
             "upload/(?:[0-9a-f]{32}|(?:[A-Za-z0-9_-]+/){1,4}[A-Za-z0-9_-]+)\\.(?:jpg|jpeg|png)");
 
     /**
