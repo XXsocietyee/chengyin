@@ -782,6 +782,7 @@ test('未完成的节点块之后,一个块都不渲染 —— 否则就是剧�
       { type: 'image', url: 'https://cdn/spoiler.jpg' },
     ],
   }, [{ nodeId: 501, done: false, story: '' }])
+  page.data.nextNode = { nodeId: 501 }   // r17-L03:真实局里截断的站就是下一站 → 章末「轻点 · 去下一站」是下一步;没有 nextNode 时 flow_dead_end 会补站卡(见 flow-dead-end-r17)
 
   page.openChapterFull()
 
@@ -804,6 +805,7 @@ test('节点完成后,它的手记就地接上,后面的块继续往下放', () 
     { nodeId: 501, done: true, story: '你在门牌下找到了刻痕。' },
     { nodeId: 502, done: false, story: '' },
   ])
+  page.data.nextNode = { nodeId: 502 }   // r17-L03:同上
 
   page.openChapterFull()
 

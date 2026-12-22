@@ -84,6 +84,7 @@ function chapterPage(playKitNodeId) {
   const { page } = loadPlay()
   page.data.chapter = { id: 50, blocks: [{ type: 'text', content: '巷口分成两条路' }, { type: 'node', nodeId: 85 }] }
   page.data.nodes = [node(85), node(86)]
+  page.data.nextNode = { nodeId: 85 }   // r17-L03:真实局里截断的站是下一站(章末行可点);没有 nextNode 时 flow_dead_end 补站卡
   page._inlineKit = () => ({ present: 'inline' })
   page._playKitNodeId = playKitNodeId
   page.measureChapter = () => {}; page._resumeStory = () => {}; page._syncStoryScene = () => {}

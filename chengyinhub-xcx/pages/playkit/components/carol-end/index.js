@@ -205,8 +205,8 @@ Component({
       this._later(() => this.setData({ pop: false }), 200 + n * STEP_MS + 730);
     },
     share() {
-      if (this.data.locked && this.data.treeMode) { toast(this.data.treeLeft ? '集齐 5 棵圣诞树才能分享' : '马上就好'); return; }
-      if (this.data.locked) { toast(this.data.left ? '集齐 6 件才能分享' : '马上就好'); return; }
+      if (this.data.locked && this.data.treeMode) { toast(this.data.treeLeft ? '集齐 5 棵圣诞树才能保存' : '马上就好'); return; }
+      if (this.data.locked) { toast(this.data.left ? '集齐 6 件才能保存' : '马上就好'); return; }
       if (this.data.busy || this.data.moving) return;
       // 画图失败(大图没载出来)与相册权限失败分开说;权限被拒走统一的「去设置」引导
       this._image().then((path) => new Promise((ok, no) => wx.saveImageToPhotosAlbum({ filePath: path, success: ok, fail: (err) => no({ save: true, errMsg: String((err && err.errMsg) || '') }) })))
@@ -217,11 +217,12 @@ Component({
           toast('没能保存，请稍后再试');
         });
     },
+    toggleRules() { this.setData({ rulesOn: !this.data.rulesOn }); },   // r17-L03 活动规则在同一张底部卡里换页
     closeGift() {
       if (this.data.busy || this.data.shareOut) return;
       this._clear();
       this._autoGift = false;
-      const hide = () => this.setData({ shareShow: false, shareOut: false });
+      const hide = () => this.setData({ shareShow: false, shareOut: false, rulesOn: false });
       if (this.data.reducedMotion) { hide(); return; }
       this.setData({ shareOut: true });
       this._later(hide, OUT_MS);

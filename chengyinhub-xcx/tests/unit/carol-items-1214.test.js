@@ -154,7 +154,7 @@ test('单页收尾在 xmas-finale 里(不加新路由):本局拾得 → 留一�
   assert.ok(end.includes("'还差 ' + left + ' 件'"))
   const js = read('pages/playkit/components/carol-end/index.js')
   assert.ok(js.includes("if (photos.length) this._steps.push('photos')"))
-  assert.match(js, /if \(this\.data\.locked\) \{ toast\(this\.data\.left \? '集齐 6 件才能分享'/)
+  assert.match(js, /if \(this\.data\.locked\) \{ toast\(this\.data\.left \? '集齐 6 件才能保存'/)
   assert.match(js, /\/api\/xmas-card\/wish', \{ routeSessionId: info\.routeSessionId, text, to, photo: pick \}/)
 })
 

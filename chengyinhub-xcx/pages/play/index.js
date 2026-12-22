@@ -3,7 +3,7 @@
 // 数据:GET /api/play/nodes(现网) — 缺坐标/章节/模板呈现字段时做降级;扫码 /checkin、答题 /answer、到达 /arrive。
 const imageUrl = require('../../utils/image-url.js');
 const stagePops = require('./utils/play-stage-pops.js');   /* V3-10/53/11/15 入口卡整屏 + 延伸任务半屏;l-play 玩法开始弹窗 / 延伸任务翻页卡 / 完成屏奖励 */
-const { stationLabel, playerTitle } = stagePops; const { storyEndReady } = require('./utils/story-tap.js');
+const { stationLabel, playerTitle } = stagePops; const { storyEndReady, flowDeadEnd } = require('./utils/story-tap.js');
 const cyModal = require('../../utils/modal.js');
 const { keepNumerals, keepMeasure } = require('./utils/keep-numerals.js');
 const cyLoading = require('../../utils/loading.js');
@@ -23,7 +23,7 @@ const app = getApp();
 const discoverNav = require('../../utils/discover-nav.js');
 const bgTracker = require('../../utils/location/bg-tracker.js');
 let playLocationOwnerSequence = 0; // 每次实际持有使用独立key，旧页面不能释放新会话。
-const analytics = require('../../utils/analytics.js');
+const analytics = require('../../utils/analytics.js'); const { reportClientError } = require('../../utils/client-error.js'); const b36 = (v) => Number(v).toString(36);   // 实时日志会把 7 位以上数字打码,id 换 36 进制留得住
 const { activityShareFromEvent } = require('../../utils/activity-share.js');
 const { playMenuShare } = require('./utils/play-menu-share.js');
 const { bundledMerchantGameAudioPath, legacyMerchantGameImageUrl } = require('./utils/merchant-game-assets.js');
@@ -4317,7 +4317,7 @@ Page({
     const checkNode = nodes.find((n) => String(n.nodeId) === String(check.nodeId));
     const inlineCheck = !readOnly && check.show && !check.blocked && check.present === 'inline'
       && !(checkNode && checkNode.done);
-    let kitPlaced = false;
+    let kitPlaced = false; let cutNode;   // r17-L03 flow_dead_end:故事流截断在哪一个未完成站
     // 这一站玩法里发生过的内心声音(咔哒等)接在玩法后面;重铺整章也不能丢
     const pushVoices = (nodeId) => ((this._storyVoices || {})[String(nodeId)] || [])
       .forEach((v) => items.push({ kind: 'voice', who: v.who, color: v.color, text: v.text, mood: curMood, odd: curOdd }));
@@ -4332,6 +4332,7 @@ Page({
             : nodes.find((x) => String(x.nodeId) === String(b.nodeId)) || (history && history.done === true ? history : null);
           if (!n || !n.done) {               // 未完成 ⇒ 故事流到此为止
             if (readOnly) break;
+            cutNode = { nodeId: b.nodeId, n };
             if (inlineCheck && String(b.nodeId) === String(check.nodeId)) {
               items.push({ kind: 'journeyCheck', nodeId: b.nodeId, mood: curMood });
               break;
@@ -4445,6 +4446,8 @@ Page({
     // 存量章节没有块流:检定仍可内嵌;完整块流只在其所属的未完成节点处铺。
     if (inlineCheck && !(blocks && blocks.length)) items.push({ kind: 'journeyCheck', nodeId: check.nodeId, mood: curMood });
     this._pushStoryTasks(items, nodes, blocks, readOnly, curMood);   // V3-15:故事流只放故事,没写内容不再补一句系统提示;延伸任务收进一行入口
+    // r17-L03 渲染不变量:截断在未完成站时流末必须有站卡或能点的章末行;没有 ⇒ 补这一站的站卡(点它走到站流程)并上报一次
+    if (!readOnly && cutNode && flowDeadEnd(items, cutNode.nodeId, this.data)) { this._reportFlowDeadEnd(cutNode.nodeId, items, chap0); if (cutNode.n) items.push(Object.assign(storyGameEntry(cutNode.n, curMood), { sheet: 1 })); }
     if (holdCover) flowWalk.placeChapterCover(items, { kind: 'cover', text: '', url: String(chap0.cover) });
     if (!readOnly && claims.length) this._claimThoughts(claims);
     // 只读回看一屏可读内容都没有(只有封面或空):不开空故事页,交给回看方按走完离开
@@ -8720,6 +8723,11 @@ Page({
       if (atBottom || !box.node || typeof box.node.scrollTo !== 'function') return;
       box.node.scrollTo({ top: box.scrollTop + Math.round(box.height * 0.7), animated: !this.data.reducedMotion });
     });
+  },
+  /** r17-L03:flow_dead_end 只记录(实时日志 client_error / flow_dead_end,按局 + 章去重),正常应恒为 0。不走埋点队列:新事件名在旧服务端会整批被拒(c6-P0-1,L04 修)。字段不含玩家信息。 */
+  _reportFlowDeadEnd(nodeId, items, chap) {
+    const k = String((this._routeState || {}).sessionId || '') + '|' + chap.id, seen = (this._deadEndSeen = this._deadEndSeen || {});
+    if (!seen[k]) { seen[k] = 1; reportClientError('flow_dead_end', [b36(this.data.topicId), b36(chap.id), b36(nodeId), (items[items.length - 1] || {}).kind].join(' ')); }
   },
   onStoryDone() { if (storyEndReady(this.data.chapterParas)) this.continueChapterStory(); },
   /** 整屏玩法判定通过后点任意处 = 原来的「继续」钮(收起玩法,玩完了就接回故事)。台面 play-stage 抛上来的。 */
