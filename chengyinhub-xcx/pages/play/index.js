@@ -6814,7 +6814,7 @@ Page({
   /* 业主 2026-11-13:定位只在开局(本局第一次到达)看一次,须在首站约 300 米内;开局之后各站到点不再要定位。
      * 本局已有完成站就是开局校验已过(服务端以进度行为准,这里只是少问一次的提示)。 */
   _startLocationNeeded() {
-    return !this._freeStart() && !(this.data.nodes || []).some((n) => n && n.done);   // 12-14 圣诞颂歌不卡开局
+    return !this._freeStart() && !this._runStartedNow();   // 12-14 圣诞颂歌不卡开局;业主 12-22(z50 Q108h):跳过的站不算开局
   },
   onArriveTap() {
     const node = this._arriveTarget();

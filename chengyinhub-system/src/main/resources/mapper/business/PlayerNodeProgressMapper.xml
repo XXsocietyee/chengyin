@@ -315,6 +315,22 @@
          order by checkin_time asc, id asc
     </select>
 
+    <!-- 业主 2026-12-22(z50 Q108h):本局开局的证明 = 本局任一不是「纯跳过」的进度行。跳过写的是 completion_mode=SKIPPED、
+         没有到达来源的行,不算开局;先真实到达(有 arrival_source)再跳过的那一站仍算。本局实例解析与 selectPlayerNodeProgressList 同口径。 -->
+    <select id="countRunStartProof" resultType="int">
+        select count(*) from player_node_progress
+        <where>
+            <if test="memberId != null"> and member_id = #{memberId}</if>
+            <if test="activityId != null"> and activity_id = #{activityId}</if>
+            <if test="topicId != null"> and topic_id = #{topicId}</if>
+            <if test="memberId != null and activityId != null">
+                and play_instance_id=coalesce((select r.play_instance_id from topic_route_session r where r.member_id=player_node_progress.member_id and r.topic_id=player_node_progress.topic_id and r.activity_id=player_node_progress.activity_id order by r.id desc limit 1),'default')
+            </if>
+            and del_flag = 0
+            and (completion_mode is null or completion_mode &lt;&gt; 'SKIPPED' or arrival_source is not null)
+        </where>
+    </select>
+
     <!-- CG-ALL-11 本局开局方式与路线替代起点 -->
     <select id="selectRunStartMode" resultType="java.lang.String">
         select run_mode from play_run_start_mode

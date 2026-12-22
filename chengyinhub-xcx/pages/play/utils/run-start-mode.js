@@ -18,6 +18,11 @@ function altStationsOf(raw) {
     .map((row) => ({ id: String(row.id), name: row.name.trim() }));
 }
 
+/** 跳过完成的站(0 分辅助完成):不算开局证明 */
+function skippedOnly(n) {
+  return !!n.skipped || String(n.completionMode || '').toUpperCase() === 'SKIPPED';
+}
+
 /** 服务端 runStartMode 只认 DESK / ALT,其它一律当正常开局(与 RunStartMode.normalize 同口径) */
 function normalizeRunStartMode(raw) {
   const mode = typeof raw === 'string' ? raw.trim().toUpperCase() : '';
@@ -44,6 +49,13 @@ function methods() {
       const data = d || {};
       this._altStations = altStationsOf(data.altStations);
       this._runStartMode = normalizeRunStartMode(data.runStartMode);
+      this._runStartedFact = typeof data.runStarted === 'boolean' ? data.runStarted : null;   // 业主 12-22:服务端判的本局已开局(跳过不算);老服务端不下发 = null
+    },
+    /** 业主 2026-12-22(z50 Q108h):本局是否已开局。跳过的站不算开局(拒了定位跳过首站,后面「开始任务」仍要过开局闸);
+     *  服务端说已开局(含先到达再跳过的站)就是已开局;本地刚完成一站(不是跳过)也算 */
+    _runStartedNow() {
+      if (this._runStartedFact === true) return true;
+      return (this.data.nodes || []).some((n) => n && n.done && !skippedOnly(n));
     },
     /** 能不能给「换个方式开局」:城市定向、本局还没开局、不是预览 */
     _startModesAvailable() {
@@ -111,4 +123,4 @@ function methods() {
 
 const data = { startModeSheetShow: false, startModeSheetItems: [] };
 
-module.exports = { DESK, ALT, data, methods, altStationsOf, normalizeRunStartMode, startChoices, arriveParams };
+module.exports = { DESK, ALT, data, methods, altStationsOf, normalizeRunStartMode, startChoices, arriveParams, skippedOnly };

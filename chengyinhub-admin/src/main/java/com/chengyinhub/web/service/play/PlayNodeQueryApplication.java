@@ -857,6 +857,8 @@ public class PlayNodeQueryApplication {
         if (read.playMode != PlayMode.FREE_COLLECT && runStartFacts != null) {
             data.put("altStations", runStartFacts.altStations(read.tId));
             data.put("runStartMode", runStartFacts.runStartMode(read.memberId, read.progActId, read.tId));
+            // 业主 2026-12-22(z50 Q108h):本局是否已过开局闸(跳过不算;先到达再跳过的站算),客户端「开始任务」据此决定要不要先问定位 / 桌面完成。
+            data.put("runStarted", runStartFacts.runStarted(read.memberId, read.progActId, read.tId));
         }
         data.put("productType", read.playMode);
         if (read.playMode == PlayMode.LINEAR_ORIENTEERING) {
