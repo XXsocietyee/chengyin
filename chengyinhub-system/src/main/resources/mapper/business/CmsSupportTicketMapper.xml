@@ -12,6 +12,12 @@
         (#{ticketNo}, #{memberId}, #{ticketType}, #{contact}, #{orderNo}, #{content}, #{status}, #{sourceIp})
     </insert>
 
+    <update id="scrubByMember">
+        update cms_support_ticket
+        set source_ip = null, contact = case when status = 2 then '' else contact end
+        where member_id = #{memberId}
+    </update>
+
     <resultMap id="CmsSupportTicketResult" type="com.chengyinhub.business.domain.CmsSupportTicket">
         <id property="id" column="id"/>
         <result property="ticketNo" column="ticket_no"/>
@@ -40,5 +46,4 @@
         WHERE ticket_no = #{ticketNo} AND member_id = #{memberId} AND member_id &gt; 0
         LIMIT 1
     </select>
-
 </mapper>

@@ -23,4 +23,7 @@ public interface PlayerRunSessionMapper {
 
     /** 仍可继续的会话(PAUSED):活动未删/未取消/未过结束日且报名成功;自玩通行证有效。按最近落盘倒序。 */
     List<Map<String, Object>> selectContinuableByMember(@Param("memberId") Long memberId, @Param("limit") int limit);
+
+    /** 注销:删除本人的续玩存档。 */
+    int eraseByMember(@Param("memberId") Long memberId);
 }

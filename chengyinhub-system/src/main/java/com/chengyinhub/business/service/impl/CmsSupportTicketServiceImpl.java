@@ -90,6 +90,12 @@ public class CmsSupportTicketServiceImpl implements ICmsSupportTicketService {
         ticketMapper.insertCmsSupportTicket(ticket);
         return ticket;
     }
+
+    @Override
+    public int scrubByMember(Long memberId) {
+        return ticketMapper.scrubByMember(memberId);
+    }
+
     @Override
     public boolean ticketReadEnabled() {
         String v = configService.selectConfigByKey(READ_FLAG_KEY);
