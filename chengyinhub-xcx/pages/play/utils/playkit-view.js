@@ -1312,4 +1312,15 @@ function serverPayload(type, action, detail) {
   }
 }
 
-module.exports = { PHOTO_RECORD_MODE, photoSubmitAction, TYPE_OF, pickPlayKit, pickJourneyCheck, checkReceiptView, serverAction, serverPayload, secondsUntilOpen, KIT_PRIORITY, presentOf, dailySignRevealState, applyStoryVars };
+/** 这些「交答案」动作没交成功时,页面把 kit.failureSeq 加一,玩法组件据此放开「提交中…」让玩家再交。
+ *  原样从 pages/play/index.js onAdvancedActionFail 搬出(z49 Q107d:断网时不发也要用同一张表,判定口径只留一份)。 */
+// 每段「动作 玩法类型 字段…」:字段任一为真就不再放开;CHOOSE 另要有作者反馈(与原内联表逐条等价,见 offline-submit-z49 穷举测试)
+const RETRYABLE = {};
+'SUBMIT_QA qa finished passed|CHOOSE branch|SUBMIT_HANGMAN hangman solved|SUBMIT_SORT sort finished passed|SUBMIT_MATCH match passed|SUBMIT_CLASSIFY classify passed|SUBMIT_ESTIMATE estimate submitted|SUBMIT_PRICE_PAIR pricepair finished passed|SUBMIT_PREDICT predict myOptionKey skipped|SKIP_CLOSED_PREDICT predict myOptionKey skipped|SUBMIT_HIDDEN_OBJECT hidden|DRAW random|SUBMIT_MIXER mixer finished passed|SUBMIT_NOTE note done'
+  .split('|').forEach((row) => { const r = row.split(' '); RETRYABLE[r[0]] = r.slice(1); });
+function retryableKitSubmit(action, kit) {
+  const r = RETRYABLE[action], k = kit || {};
+  return !!r && r[0] === k.type && (action !== 'CHOOSE' || !!k.feedback) && r.slice(1).every((f) => !k[f]);
+}
+
+module.exports = { PHOTO_RECORD_MODE, photoSubmitAction, TYPE_OF, pickPlayKit, pickJourneyCheck, checkReceiptView, serverAction, serverPayload, secondsUntilOpen, KIT_PRIORITY, presentOf, dailySignRevealState, applyStoryVars, retryableKitSubmit };

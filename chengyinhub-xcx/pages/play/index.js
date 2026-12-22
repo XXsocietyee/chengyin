@@ -88,7 +88,7 @@ const { readReducedMotion, writeReducedMotion } = require('../../utils/motion-pr
 const { readReadingBig } = require('./utils/reading-big.js');
 const { chinaParts, formatDayDots, toTimestamp } = require('../../utils/datetime.js');
 const npcFigure = require('./utils/npc-figure.js');   // 低模人形:几何代码里生成,不依赖模型资产
-const { pickPlayKit, pickJourneyCheck, serverAction, serverPayload, dailySignRevealState, applyStoryVars, photoSubmitAction } = require('./utils/playkit-view.js'); // v5.1 新玩法:会话视图→可渲染 kit
+const { pickPlayKit, pickJourneyCheck, serverAction, serverPayload, dailySignRevealState, applyStoryVars, photoSubmitAction, retryableKitSubmit } = require('./utils/playkit-view.js'); // v5.1 新玩法:会话视图→可渲染 kit
 const { canContinue, feedbackWritable, submitAlbum } = require('./utils/playkit-r5-segments.js');
 
 const THOUGHT_SYNC_WAIT_MS = 8000;   // 伏笔/步数同步最长等待,超时不拦玩家动作
@@ -8918,7 +8918,7 @@ Page({
     // 第十一轮 i1:计步的「跳过这一站」与读不到上报走通用动作,其余计步动作走微信运动密文那条路
     if (kit.type === 'walk' && action !== 'readfail' && action !== 'skip' || action === 'refresh') { this._submitSteps(); return; }
     const game = this.selectComponent('#advancedGame');
-    if (!game) { cyToast('玩法未就绪，请退出后重进'); return; }
+    if (!game) { cyToast('玩法未就绪，请退出后重进'); return; } if (this.data.netOff && retryableKitSubmit(name, kit)) { cyToast('网络断了，联网后再提交'); this.onAdvancedActionFail({ detail: { action: name, reason: 'OFFLINE' } }); return; }   // z49 Q107d:断网不发,放开按钮
     /* payload 要过一次翻译:组件按玩家看到的东西命名,服务端按判定要用的东西命名。
        直接把 detail 发过去,服务端读不到字段会按 0 判 —— 不报错,只是永远不通过。 */
     const payload = serverPayload(kit.type, action, detail); this._noteKitMine(kit, action, detail);   // STORY-FLOW 1211:提交那一刻记下玩家自己的答案
@@ -8979,7 +8979,7 @@ Page({
        「已经看到它了」要点两下。跳过排到那一发回来之后再发(最多等 5 秒),同一站同一局才发 */
     // 真机 z37 Q77g:玩家点的「交」同理 —— 猜数字「就猜这个」撞上在途的一发被静默丢掉,组件干等 10 秒(submitting),再点也不理
     if ((action === 'skip' || action === 'submit') && (game.data || {}).acting) { this._queueSkip(kit, detail, 0, action); return; }
-    game.action(name, payload);
+    if (game.retryKitAction && game.retryKitAction(name, payload)) return; game.action(name, payload);   // z49 Q107d:答案没送到时再交 = 原样重发 / 按原版本发新的,不记第二次
   },
   _queueSkip(kit, detail, n, action) {
     clearTimeout(this._skipQT);
@@ -9061,22 +9061,22 @@ Page({
     const action = detail.action;
     const kit = this._kit();
     // 提交确定失败(非 unknown)时通过 failureSeq 解锁对应玩法组件的防重提交锁
-    const retryableSubmit = (action === 'SUBMIT_QA' && kit.type === 'qa' && !kit.finished && !kit.passed)
-      || (action === 'CHOOSE' && kit.type === 'branch' && kit.feedback)
-      || (action === 'SUBMIT_HANGMAN' && kit.type === 'hangman' && !kit.solved)
-      || (action === 'SUBMIT_SORT' && kit.type === 'sort' && !kit.finished && !kit.passed)
-      || (action === 'SUBMIT_MATCH' && kit.type === 'match' && !kit.passed)
-      || (action === 'SUBMIT_CLASSIFY' && kit.type === 'classify' && !kit.passed)
-      || (action === 'SUBMIT_ESTIMATE' && kit.type === 'estimate' && !kit.submitted)
-      || (action === 'SUBMIT_PRICE_PAIR' && kit.type === 'pricepair' && !kit.finished && !kit.passed)
-      || ((action === 'SUBMIT_PREDICT' || action === 'SKIP_CLOSED_PREDICT') && kit.type === 'predict' && !kit.myOptionKey && !kit.skipped)
-      || (action === 'SUBMIT_HIDDEN_OBJECT' && kit.type === 'hidden')
-      || (action === 'DRAW' && kit.type === 'random')
-      || (action === 'SUBMIT_MIXER' && kit.type === 'mixer' && !kit.finished && !kit.passed)
-      || (action === 'SUBMIT_NOTE' && kit.type === 'note' && !kit.done);
+    const retryableSubmit = retryableKitSubmit(action, kit);   // 表在 playkit-view.js(断网门禁共用同一张)
+    /* 真机 z49 Q107d(消失的她 st3 连线):断网点「确认连线」→ 请求失败 → advanced-game 记成「结果未知、原请求可重发」,
+       这里原先只在「确定失败」(非 unknown)时放开玩法卡,于是卡一直「提交中…」;联网后自动重发只试一次,
+       Android 刚联网那一下常常还没通,再失败就没人管了,再点也被 game.action 的 unknown 锁静默丢掉。
+       现在:断网时不发(_submitPlayKitAction 门禁),直接放开按钮,离线条照常提示;
+       答案没送到(NOT_DELIVERED)也放开按钮,玩家再点走 game.retryKitAction —— 同一份答案原样重发同一幂等键,
+       改了答案按原期望版本发新的一条,服务端按键回放 / 按版本回 409,都不会记两次;
+       本地锁解开(LOCK_RELEASED,含 120 秒到期)同样放开;请求永远不回由 advanced-game 20 秒兜底按结果未知处理。
+       仍在核对原结果(unknown 且不可重发)时不放开,免得结果未明时换答案再交。 */
+
+
+
+
     if (retryableSubmit && (detail.sessionId == null || String(detail.sessionId) === String(kit.sessionId))) {
       const game = this.selectComponent('#advancedGame');
-      if (game && !game.data.unknown) this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 });
+      const why = detail.reason; if (game && (!game.data.unknown || game.data.originalRetryable || why === 'OFFLINE')) this.setData({ 'playKit.kit.failureSeq': (kit.failureSeq || 0) + 1 }); if (why === 'NOT_DELIVERED') cyToast('答案还没送到，请再交一次');
       // 1219 R6:留言回 400「这一句已经留下了」时本地视图是旧的(服务端开局认领了上次那句)—— 回读一次,done 到了卡就摆通过
       if (action === 'SUBMIT_NOTE' && game && !game.data.unknown && typeof game.refreshState === 'function') game.refreshState();
     }
