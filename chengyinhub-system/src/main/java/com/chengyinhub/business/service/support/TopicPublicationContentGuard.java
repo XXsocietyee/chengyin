@@ -275,7 +275,45 @@ public class TopicPublicationContentGuard {
         problems.addAll(locationBindingProblems(topic));
         // 11. 冻结预演:路线图结构 + 模板规则编译 + 冻结快照 + 玩法运行期校验,全部只读
         collectFreezePreview(problems, topic);
+        // 12. r17-L01 选项问答正确项位置(只提示,不拦发布):按服务端实际下发顺序统计
+        collectQaAnswerPositionSkew(problems, topic);
         return problems;
+    }
+
+    /**
+     * 同一主题在架站点的单选题,正确项按 {@code qaDisplayOrder} 落在同一格超过 60% 时给一条 warn。
+     * 只读、只提示:位置由服务端洗牌决定,作者改题干或选项文案就会换位置,不值得拦发布。
+     */
+    void collectQaAnswerPositionSkew(List<PublicationProblem> problems, CmsTopic topic) {
+        try {
+            CmsTopicNode probe = new CmsTopicNode();
+            probe.setTopicId(topic.getId());
+            probe.setStatus(1L);
+            Set<Long> templateIds = new LinkedHashSet<Long>();
+            for (CmsTopicNode node : nullToEmpty(cmsTopicNodeMapper.selectCmsTopicNodeList(probe))) {
+                if (node != null && node.getTemplateId() != null && node.getTemplateId() > 0L) templateIds.add(node.getTemplateId());
+            }
+            if (templateIds.isEmpty()) return;
+            List<JsonNode> roots = new ArrayList<JsonNode>();
+            for (CmsMemberTemplate template : nullToEmpty(
+                    cmsMemberTemplateMapper.selectCmsMemberTemplateByIds(new ArrayList<Long>(templateIds)))) {
+                if (template == null || StringUtils.isEmpty(template.getAdvancedConfigJson())) continue;
+                try {
+                    roots.add(ROUTE_JSON.readTree(template.getAdvancedConfigJson()));
+                } catch (Exception unreadable) {
+                    // 坏块由块配置校验报 error,这里不重复
+                }
+            }
+            String skew = QaContentAlignment.positionSkew(roots);
+            if (skew != null) {
+                problems.add(PublicationProblem.warn(PublicationProblem.CODE_QA_ANSWER_POSITION_SKEW, null,
+                        "nodes[].template.advancedConfigJson.qa.options", skew));
+            }
+        } catch (RuntimeException lintFailure) {
+            // 只提示的 lint 自身失败不拦发布,但要明说「没检查」,不当成 PASS
+            problems.add(PublicationProblem.warn(PublicationProblem.CODE_QA_ANSWER_POSITION_SKEW, null,
+                    "nodes[].template.advancedConfigJson.qa.options", "选项问答位置检查未完成"));
+        }
     }
 
     /**

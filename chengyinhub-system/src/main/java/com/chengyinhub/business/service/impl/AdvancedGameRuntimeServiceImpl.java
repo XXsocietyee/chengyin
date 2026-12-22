@@ -3276,7 +3276,8 @@ public class AdvancedGameRuntimeServiceImpl implements IAdvancedGameRuntimeServi
             if (!referenceImage.isEmpty()) value.put("referenceImage", referenceImage);
             putText(value, "audioUrl", cfg);
             List<Map<String, Object>> options = new ArrayList<>();
-            for (JsonNode option : cfg.path("options")) {
+            // r17-L01:与公开投影同一个 qaDisplayOrder,正确项不再固定在作者写的第一格
+            for (JsonNode option : AdvancedGamePublicProjection.qaDisplayOrder(cfg)) {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("id", option.path("id").asText(""));
                 item.put("label", option.path("label").asText(""));

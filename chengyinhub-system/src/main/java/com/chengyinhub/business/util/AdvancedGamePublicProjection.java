@@ -417,7 +417,8 @@ public final class AdvancedGamePublicProjection {
             pool.put("answerLength", com.chengyinhub.business.service.support.LetterPoolSupport.qaAnswerLength(source));
         }
         ArrayNode options = value.putArray("options");
-        for (JsonNode option : source.path("options")) {
+        // r17-L01:选项按 qaDisplayOrder 下发(与运行期视图同一函数),作者写入的顺序不再等于展示顺序。
+        for (JsonNode option : qaDisplayOrder(source)) {
             ObjectNode safeOption = options.addObject();
             safeOption.put("id", option.path("id").asText(""));
             safeOption.put("label", option.path("label").asText(""));
@@ -562,6 +563,67 @@ public final class AdvancedGamePublicProjection {
         }
         java.util.Collections.shuffle(ordered, new java.util.Random(seed));
         return ordered;
+    }
+
+    /**
+     * 选项问答(qa PICK)的展示顺序:固定种子洗牌(r17-L01,c2-P0-1「答案永远是 A」)。
+     *
+     * <p>为什么不直接用 {@link #displayOrder}:那个种子只看 id,而 qa 选项几乎都叫 opt_1..opt_4,
+     * 所有站会得到同一个排列,正确项仍然整条路线落在同一格。这里:
+     * <ul>
+     *   <li>先按 id 排成规范序,再洗 —— 结果只取决于选项集合,与作者写入的先后无关;</li>
+     *   <li>种子 = 题干 + 每个选项的 id 与文案,站站不同;同一份配置每次同一顺序,
+     *       公开投影与运行期视图共用本函数,列表页与游玩页一致,重进不跳。</li>
+     * </ul>
+     * 配了服务端私有的 {@code optionOrder}(全部 id 的一个排列)时按它排,见 {@link #pinnedOrder}。
+     * 不洗的情况(保持作者顺序):非 PICK;带证据表(选项与表行同序,是题面的一部分);
+     * 作者显式写了 {@code "shuffle": false}(如「以上都对」这类依赖位置的选项)。
+     * 判定一律按 optionId,不受顺序影响。
+     */
+    public static java.util.List<JsonNode> qaDisplayOrder(JsonNode qa) {
+        java.util.List<JsonNode> ordered = new java.util.ArrayList<>();
+        JsonNode items = qa == null ? null : qa.path("options");
+        if (items != null && items.isArray()) {
+            for (JsonNode item : items) ordered.add(item);
+        }
+        if (!qaShuffles(qa) || ordered.size() < 2) return ordered;
+        java.util.List<JsonNode> pinned = pinnedOrder(qa.path("optionOrder"), ordered);
+        if (pinned != null) return pinned;
+        ordered.sort(java.util.Comparator.comparing((JsonNode item) -> item.path("id").asText(""))
+                .thenComparing(item -> item.path("label").asText("")));
+        int seed = 17;
+        seed = seed * 31 + qa.path("title").asText("").hashCode();
+        for (JsonNode item : ordered) {
+            seed = seed * 31 + item.path("id").asText("").hashCode();
+            seed = seed * 31 + item.path("label").asText("").hashCode();
+        }
+        java.util.Collections.shuffle(ordered, new java.util.Random(seed));
+        return ordered;
+    }
+
+    /**
+     * 服务端私有的固定展示顺序 {@code qa.optionOrder = [id...]}(不下发):必须恰好是全部选项 id 的一个排列,
+     * 否则当没写,回到种子洗牌。用途:内容草稿给同一主题的各站排出均衡的正确项位置(题少时随机洗牌
+     * 很容易两道落在同一格),作者端不需要理会。
+     */
+    static java.util.List<JsonNode> pinnedOrder(JsonNode order, java.util.List<JsonNode> options) {
+        if (order == null || !order.isArray() || order.size() != options.size()) return null;
+        java.util.Map<String, JsonNode> byId = new java.util.LinkedHashMap<>();
+        for (JsonNode option : options) byId.put(option.path("id").asText(""), option);
+        java.util.List<JsonNode> pinned = new java.util.ArrayList<>();
+        for (JsonNode id : order) {
+            JsonNode option = id.isTextual() ? byId.remove(id.asText()) : null;
+            if (option == null) return null;
+            pinned.add(option);
+        }
+        return byId.isEmpty() ? pinned : null;
+    }
+
+    /** 这一段 qa 的选项是否按 {@link #qaDisplayOrder} 洗牌下发。 */
+    public static boolean qaShuffles(JsonNode qa) {
+        return qa != null && "PICK".equals(qa.path("mode").asText(""))
+                && !qa.path("table").isObject()
+                && qa.path("shuffle").asBoolean(true);
     }
 
     /**
