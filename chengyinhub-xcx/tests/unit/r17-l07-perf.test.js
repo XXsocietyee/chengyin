@@ -181,6 +181,50 @@ test('前几章封顶:只完整铺最近 2 章,更早的只留章名 +「已完�
   assert.match(wxml, /<view wx:if="\{\{c\.fold\}\}" class="chprior__fold" data-id="\{\{c\.id\}\}" catchtap="onPriorUnfold" hover-class="cy-pressed" hover-stay-time="80" aria-role="button"/)
 })
 
+test('自检(评审):前几章里还有没完成的站 → 永不收起,不把那一站藏在「已完成 · 点开回看」后面', () => {
+  const trail = require.resolve('../../pages/play/utils/chapter-trail.js')
+  const sc = require.resolve('../../pages/play/utils/story-continuous.js')
+  const saved = require.cache[trail]
+  require(trail)
+  const real = require.cache[trail].exports
+  // 模拟章节被判「已完成」(例如开场章 complete=true / 服务端口径)但块流里仍有没完成的站
+  require.cache[trail].exports = Object.assign({}, real, { chapterReadState: () => 'completed' })
+  delete require.cache[sc]
+  try {
+    const S = require(sc)
+    const card = (id, extra) => ({ id, title: '第' + id + '章', meta: '', blocks: [{ type: 'text', content: '正文' + id }].concat(extra || []) })
+    const nodes = [
+      { nodeId: 11, chapterId: 1, done: false, name: '一站' },
+      { nodeId: 21, chapterId: 2, done: true, name: '二站' },
+      { nodeId: 41, chapterId: 4, done: true, name: '四站' },
+    ]
+    const cards = [
+      card(1, [{ type: 'node', nodeId: 11 }]),   // 块流里的站没完成
+      card(2, [{ type: 'node', nodeId: 21 }]),   // 全部完成 → 可以收起
+      card(3, [{ type: 'node', nodeId: 99 }]),   // 块流里的站在节点 / 历史里都查不到 → 从严算没完成
+      card(4, [{ type: 'node', nodeId: 41 }]),
+      card(5, []),
+      card(6, []),
+    ]
+    const v = S.priorView(cards, 6, nodes, {})
+    const byId = Object.fromEntries(v.map((c) => [c.id, c]))
+    assert.ok(!byId['1'].fold && byId['1'].items.length > 0, '第 1 章有没完成的站:不收起')
+    assert.equal(byId['2'].fold, 2, '第 2 章全部完成:照常收起')
+    assert.ok(!byId['3'].fold, '第 3 章的站查不到:不收起')
+    assert.ok(!byId['4'].fold && !byId['5'].fold, '最近 2 章本来就铺开')
+
+    // 历史里完成的站也算完成(换局后 nodes 里没有,history 里有)
+    assert.equal(S.hasUnfinishedStop(card(7, [{ type: 'node', nodeId: 71 }]), [], [{ nodeId: 71, done: true }]), false)
+    // 本局节点里归这一章、但块流没列出的站没完成 → 也不收起
+    assert.equal(S.hasUnfinishedStop(card(8, []), [{ nodeId: 81, chapterId: 8, done: false }], []), true)
+    assert.equal(S.hasUnfinishedStop(card(9, [{ type: 'node', nodeId: 91 }]), [{ nodeId: 91, chapterId: 9, done: true }], []), false)
+  } finally {
+    require.cache[trail].exports = real
+    delete require.cache[sc]
+    if (!saved) delete require.cache[trail]
+  }
+})
+
 test('出发前底图:导成临时文件,data 里只放路径;导出失败退回 dataURL;画布都缩 0', () => {
   const pwPath = require.resolve('../../pages/play/utils/proto-world.js')
   const flyPath = require.resolve('../../pages/play/utils/play-fly.js')
