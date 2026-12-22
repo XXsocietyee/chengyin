@@ -64,7 +64,15 @@ class AccountFootprintErasureTest extends AccountFootprintErasureScenarios {
                     + "photo_url varchar(50),submitted_answer varchar(50))",
             "content_draft(" + ID + "owner_member_id bigint,business_type varchar(20),status varchar(20),version int)",
             "play_run_feedback(" + ID + "member_id bigint,category varchar(20),status int)",
-            "photo_check_intent(" + ID + "member_id bigint,state varchar(20))"};
+            "photo_check_intent(" + ID + "member_id bigint,state varchar(20))",
+            "npc_chat_log(" + ID + "user_id bigint,profile_id bigint,activity_id bigint,user_msg varchar(200),npc_reply varchar(200))",
+            "npc_chat_request(" + ID + "user_id bigint,request_id varchar(64),session_id bigint,status varchar(16),safety_decision varchar(16),"
+                    + "error_code varchar(64),retryable tinyint,safe_text varchar(200),audio_asset_id bigint,lease_token varchar(64),"
+                    + "lease_until datetime,active_slot tinyint,update_time datetime)",
+            "npc_asr_intent(" + ID + "user_id bigint,request_id varchar(64),state varchar(12),transcript varchar(200),"
+                    + "body_erased tinyint default 0,update_time datetime(6))",
+            "ai_generation_log(" + ID + "member_id bigint,biz_type varchar(32),input_brief varchar(512),output_brief varchar(512),"
+                    + "safety_flag tinyint default 0,trace_id varchar(40))"};
 
     @BeforeEach
     void open() throws Exception {

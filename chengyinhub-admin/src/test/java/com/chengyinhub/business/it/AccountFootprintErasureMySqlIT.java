@@ -26,7 +26,8 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "member_visited_poi", "roam_stamp", "player_node_progress", "roam_fog_tile", "roam_poi_found", "roam_poi_reward_log",
             "roam_session", "roam_shop_visit", "track_draft", "tms_browse_record", "play_attempt_log",
             "event_arrival_verification", "biz_event_log", "member_interest_profile", "ums_creative_square",
-            "merchant_customer_profile", "player_growth", "member_collectible", "player_badge"};
+            "merchant_customer_profile", "player_growth", "member_collectible", "player_badge",
+            "npc_chat_log", "npc_chat_request", "ai_generation_log"};
     /** 快照之后才有的表 → 建表的 migration(只截取该表的 CREATE TABLE 原文)。 */
     private static final String[][] LATER = {
             {"ums_member_identity", "migration_ums_member_identity_20260919.sql"},
@@ -57,7 +58,8 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             {"game_task_submission", "migration_20260823_game_session_runtime.sql"},
             {"gift_entitlement", "migration_marketing_product_20261108.sql"},
             {"play_team", "migration_20260820_play_team_core.sql"},
-            {"play_team_member", "migration_20260820_play_team_core.sql"}};
+            {"play_team_member", "migration_20260820_play_team_core.sql"},
+            {"npc_asr_intent", "migration_20261024_d_npc_asr_intent.sql"}};
     /** 快照之后新增、且被清理或断言用到的列;类型照抄对应 migration。 */
     private static final String[] COLUMNS = {
             "player_node_progress ADD COLUMN play_instance_id VARCHAR(64) NOT NULL DEFAULT 'default',"
@@ -65,7 +67,8 @@ class AccountFootprintErasureMySqlIT extends AccountFootprintErasureScenarios {
             "platform_pass_order ADD COLUMN review_status TINYINT NOT NULL DEFAULT 0",
             "roam_poi_reward_log ADD COLUMN photo_url VARCHAR(512) NULL, ADD COLUMN submitted_answer VARCHAR(255) NULL",
             "cms_registration_seat_invitation ADD COLUMN recipient_name VARCHAR(32) NULL,"
-                    + " ADD COLUMN recipient_phone_hash CHAR(64) NULL, ADD COLUMN recipient_phone_masked VARCHAR(16) NULL"};
+                    + " ADD COLUMN recipient_phone_hash CHAR(64) NULL, ADD COLUMN recipient_phone_masked VARCHAR(16) NULL",
+            "npc_chat_request ADD COLUMN audio_asset_id BIGINT NULL"};
 
     private DriverManagerDataSource mysql;
 
