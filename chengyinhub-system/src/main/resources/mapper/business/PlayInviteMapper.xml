@@ -101,12 +101,16 @@
     </update>
 
     <!-- 发起人那边,被拒的邀请到点前仍算「开着」(看起来和 SENT 一样);收的人那边只有 SENT 算开着。
+         收到的那一段排除任一方向有 im_block 的(资料页 / 聊天里拉黑不会改邀请行);发起人那一段不变。
          昵称 / 头像取 ums_member 公开字段(与在场名单同源)。 -->
     <select id="selectOpen" resultMap="PlayInviteResult" useCache="false" flushCache="true">
         (select <include refid="columns"/>, 'RECEIVED' as direction, o.nickname as other_nickname, o.avatar as other_avatar
          from play_invite i join ums_member o on o.id = i.sender_member_id
               and o.status = 1 and o.del_flag = 0 and (o.deregister_status is null or o.deregister_status = 'NORMAL')
          where i.receiver_member_id = #{member} and i.state = 'SENT' and i.expires_ms &gt; #{nowMs}
+           and not exists (select 1 from im_block b
+                           where (b.member_id = i.receiver_member_id and b.blocked_member_id = i.sender_member_id)
+                              or (b.member_id = i.sender_member_id and b.blocked_member_id = i.receiver_member_id))
          order by i.created_ms desc limit #{receivedLimit})
         union all
         (select <include refid="columns"/>, 'SENT' as direction, o.nickname as other_nickname, o.avatar as other_avatar

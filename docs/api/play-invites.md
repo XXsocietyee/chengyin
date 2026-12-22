@@ -68,7 +68,7 @@ An invite in a list:
 - `EVENT`: the sender must be in a live event team of that event (`owner_type = 2`, `owner_id` = activity id, `status = 0`, `joined_count < max_members`, `expire_time` empty or ahead), and both people must have a valid registration for today (Asia/Shanghai). Otherwise `PERSON_UNAVAILABLE`. A person who is already in that team also gets `PERSON_UNAVAILABLE`.
 
 ### list
-- `received`: open invites to me (`state = SENT`, not run out), newest first, at most 20. Invites from accounts that are no longer active are left out.
+- `received`: open invites to me (`state = SENT`, not run out), newest first, at most 20. Invites from accounts that are no longer active are left out, and so are invites where either person blocked the other in any way (also from a profile or chat, `im_block`). The same holds for `invites` in the presence answer. What the sender sees does not change.
 - `sent`: my open invites, newest first, at most 10. An invite the other person declined stays here as `SENT` until it would have run out.
 
 ### accept

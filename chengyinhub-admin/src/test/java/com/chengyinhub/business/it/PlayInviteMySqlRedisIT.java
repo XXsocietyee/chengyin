@@ -704,9 +704,25 @@ class PlayInviteMySqlRedisIT
         long b = member("bc-b");
         bothHere(topic(), a, b);
         String invite = id(send(a, b, topic()));
-        im.block(a, b);   // 走既有聊天拉黑,邀请行没被动过
+        assertEquals(1, ((List<?>) invites.open(b).get("received")).size());
+        im.block(a, b);   // 走既有聊天 / 资料页拉黑,邀请行没被动过
+        assertEquals("SENT", db.queryForObject("select state from play_invite where invite_ref=?", String.class, invite));
+        assertEquals(List.of(), invites.open(b).get("received"), "列表里不再有这条邀请");
+        assertEquals(List.of(), here(b, topic()).getInvites(), "在场名单回答里也没有");
         rejected(PlayInviteException.GONE, () -> invites.accept(b, invite));
         assertEquals(0, count("select count(*) from play_team where leader_member_id=?", a));
+
+        // 反方向:被邀请人在聊天里拉黑发起人,同样不再出现
+        long c = member("bc-c");
+        long d = member("bc-d");
+        bothHere(topic(), c, d);
+        String other = id(send(c, d, topic()));
+        im.block(d, c);
+        assertEquals(List.of(), invites.open(d).get("received"));
+        assertEquals(List.of(), here(d, topic()).getInvites());
+        rejected(PlayInviteException.GONE, () -> invites.accept(d, other));
+        // 发起人看到的不变
+        assertEquals(1, ((List<?>) invites.open(c).get("sent")).size());
     }
 
     @Test
