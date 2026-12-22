@@ -45,6 +45,7 @@ class NpcAsrIntentMySqlIT {
         rows=sql.getMapper(NpcAsrIntentMapper.class);requests=sql.getMapper(NpcChatRequestMapper.class);
         transactions=new DataSourceTransactionManager(source);writes=new NpcChatWriteService(requests,sql.getMapper(NpcChatLogMapper.class),transactions);
         ReflectionTestUtils.setField(writes,"asrIntents",rows);
+        ReflectionTestUtils.setField(writes,"aiLogs",mock(com.chengyinhub.business.mapper.AiGenerationLogMapper.class));
         db.update("INSERT INTO ums_member(id) VALUES(7),(8)");
     }
     @BeforeEach void clearOnlyThisOwnedScratch() {
