@@ -7,8 +7,10 @@ import com.chengyinhub.business.domain.route.NodeOutcome;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Action;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Input;
 import com.chengyinhub.business.service.impl.AdvancedActionJudgement.Plan;
+import com.chengyinhub.business.service.support.AccusationTemplateSupport;
 import com.chengyinhub.business.service.support.AdvancedGameConfigValidator;
 import com.chengyinhub.business.service.support.AnswerPolicy;
+import com.chengyinhub.business.service.support.GameplayOutcomeRules;
 import com.chengyinhub.business.service.support.RoutePlayOrder;
 import com.chengyinhub.business.service.support.TopicRouteEngine;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -17,6 +19,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import java.nio.charset.StandardCharsets;
@@ -38,6 +41,7 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -69,6 +73,41 @@ class RoutePlaythroughHarnessTest {
     private final TopicRoutePublicationCompiler compiler =
             new TopicRoutePublicationCompiler(null, null, null, null, Clock.systemUTC(), JSON, null, null);
 
+    /** 负对照:结果规则跳进分支的 nextStepId 写错 / 指向出不去的步骤 / 本站没分支,走查必须红;写对时放行并从那一步进分支 */
+    @Test
+    void outcomeJumpIntoBranchMustLandOnAFinishableStep() throws Exception {
+        String branch = "\"branch\":{\"enabled\":true,\"startStepId\":\"a\",\"steps\":["
+                + "{\"id\":\"a\",\"options\":[{\"id\":\"o1\",\"nextStepId\":\"end\"}]},"
+                + "{\"id\":\"loop\",\"options\":[{\"id\":\"o2\",\"nextStepId\":\"loop\"}]},"
+                + "{\"id\":\"end\",\"terminal\":true,\"outcomeCode\":\"E1\"}]}";
+        java.util.function.Function<String, JsonNode> cfg = (jump) -> {
+            try { return JSON.readTree("{\"qa\":{\"enabled\":true,\"mode\":\"TYPE\",\"answerText\":\"x\"}," + branch
+                    + ",\"outcomeRules\":{\"version\":1,\"pass\":{\"nextStepId\":\"" + jump + "\"},\"fail\":{\"reply\":\"再想想\"}}}"); }
+            catch (Exception e) { throw new IllegalStateException(e); }
+        };
+        assertOutcomeJumps(cfg.apply("a"), "ok");
+        assertEquals("a", entryBranch(cfg.apply("a")).path("startStepId").asText());
+        assertEquals("end", entryBranch(cfg.apply("end")).path("startStepId").asText());
+        assertThrows(AssertionError.class, () -> assertOutcomeJumps(cfg.apply("nope"), "typo"));
+        assertThrows(AssertionError.class, () -> assertOutcomeJumps(cfg.apply("loop"), "stuck"));
+        JsonNode noBranch = JSON.readTree("{\"qa\":{\"enabled\":true},\"outcomeRules\":{\"pass\":{\"nextStepId\":\"a\"}}}");
+        assertThrows(AssertionError.class, () -> assertOutcomeJumps(noBranch, "no-branch"));
+    }
+
+    /** 负对照:限次问答一直答错收成没通过时,本站没有没通过之后的去处 → 走查红;配了 outcomeRules.fail → 放行并记一站 */
+    @Test
+    void triesExhaustedMustLeadSomewhere() throws Exception {
+        String qa = "\"qa\":{\"enabled\":true,\"mode\":\"PICK\",\"multi\":false,\"maxTries\":2,\"options\":["
+                + "{\"id\":\"a\",\"text\":\"甲\",\"correct\":true},{\"id\":\"b\",\"text\":\"乙\"},{\"id\":\"c\",\"text\":\"丙\"}]}";
+        JsonNode withFail = JSON.readTree("{" + qa + ",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对\"},\"fail\":{\"reply\":\"错\"}}}");
+        exhaustedToFail.clear();
+        assertEquals(1, playQa(withFail, withFail.path("qa"), "ok"));
+        assertEquals(1, exhaustedToFail.size(), "答错两次次数用完那一支要被走到");
+        JsonNode noFail = JSON.readTree("{" + qa + ",\"outcomeRules\":{\"version\":1,\"pass\":{\"reply\":\"对\"}}}");
+        assertThrows(AssertionError.class, () -> playQa(noFail, noFail.path("qa"), "dead"));
+        exhaustedToFail.clear();
+    }
+
     @TestFactory
     Stream<DynamicTest> everyRouteHasExactlyOneNextActionAndReachesAnEnding() throws Exception {
         JsonNode fixture = JSON.readTree(Files.readString(fixturePath(), StandardCharsets.UTF_8));
@@ -92,7 +131,11 @@ class RoutePlaythroughHarnessTest {
 
     // ------------------------------------------------------------------ 一条路线
 
+    /** 本条路线里「一直答错 → 次数用完收成没通过」的站(按站去重;各分支组合重复走到同一站只记一次) */
+    private final Set<String> exhaustedToFail = new LinkedHashSet<>();
+
     private void walkRoute(JsonNode route) throws Exception {
+        exhaustedToFail.clear();
         long topicId = route.path("topicId").asLong();
         List<CmsTopicChapter> chapters = new ArrayList<>();
         Map<Long, JsonNode> chapterById = new LinkedHashMap<>();
@@ -141,9 +184,11 @@ class RoutePlaythroughHarnessTest {
         List<Long> branchNodes = new ArrayList<>();
         Map<Long, List<BranchPath>> branchPaths = new LinkedHashMap<>();
         for (CmsTopicNode node : ordered) {
-            JsonNode branch = nodeById.get(node.getId()).path("gameplay").path("branch");
+            JsonNode gameplay = nodeById.get(node.getId()).path("gameplay");
+            JsonNode branch = gameplay.path("branch");
+            assertOutcomeJumps(gameplay, where + " 站 " + node.getId());
             if (enabled(branch)) {
-                List<BranchPath> paths = branchPaths(branch, where + " 站 " + node.getId());
+                List<BranchPath> paths = branchPaths(entryBranch(gameplay), where + " 站 " + node.getId());
                 assertFalse(paths.isEmpty(), where + ":站 " + node.getId() + " 的分支一条终点都走不到");
                 branchNodes.add(node.getId()); branchPaths.put(node.getId(), paths);
             }
@@ -241,6 +286,7 @@ class RoutePlaythroughHarnessTest {
         cov.put("wrongThenRight", wrongThenRight);
         cov.put("skipOrFallbackStations", skips);
         cov.put("freeInputStations", freeInputs);
+        cov.put("triesExhaustedToFail", exhaustedToFail.size());
         cov.put("kits", new ArrayList<>(kitsCovered));
         cov.put("endingsDeclared", declared);
         cov.put("endingsReached", new ArrayList<>(endingsReached));
@@ -413,8 +459,12 @@ class RoutePlaythroughHarnessTest {
             assertEquals(Boolean.FALSE, outcome, at + ":" + kit + " 答错也判过了");
             boolean finished = miss.state().path(kit).path("finished").asBoolean(false) || miss.state().path(kit).path("passed").asBoolean(false);
             if (finished) {
-                // 次数用完:必须是作者明说的保底(maxTries>0),不然答错一次就没有下一步
-                assertTrue(section.path("maxTries").asInt(0) > 0, at + ":" + kit + " 答错一次就结束了,却没有配次数上限 / 保底");
+                // 次数用完:必须是作者明说的上限(maxTries>0)或生产固定的指认机会(r17 L09:指认 1–2 次),
+                // 且收成「没通过」后本站有去处,不然答错一次就没有下一步
+                assertTrue(section.path("maxTries").asInt(0) > 0 || AccusationTemplateSupport.isEnabled(config),
+                        at + ":" + kit + " 答错一次就结束了,却没有配次数上限 / 保底");
+                assertFailLeadsOn(config, miss.state(), kit, at);
+                exhaustedToFail.add(at + "/" + kit);
                 return 1;
             }
             state = miss.state(); counted = 1;
@@ -422,7 +472,38 @@ class RoutePlaythroughHarnessTest {
         Plan hit = submit(action, config, state, right);
         assertEquals(Boolean.TRUE, AdvancedActionJudgement.judgedOutcome(action.name(), hit.state()),
                 at + ":" + kit + (wrong == null ? " 正确答案判不过" : " 答错一次之后正确答案判不过(死路)"));
+        if (wrong != null) exhaust(action, kit, config, wrong, at);
         return counted;
+    }
+
+    /** 一直答错的探针上限:超过这么多次还能再答 = 不限次(作者 maxTries 0),不是死路 */
+    private static final int EXHAUST_PROBE = 12;
+
+    /**
+     * 次数用完那一支(「能过 / 能不过 / 能重答」里的「能不过」):从头一直交错答,生产判题要么一直允许重答,
+     * 要么在有限次数内收成「没通过」(作者 maxTries、r17 L09 指认固定 1–2 次),收尾时本站必须有没通过之后的去处。
+     */
+    private void exhaust(Action action, String kit, JsonNode config, Map<String, Object> wrong, String at) {
+        ObjectNode state = empty();
+        for (int i = 1; i <= EXHAUST_PROBE; i++) {
+            Plan miss = submit(action, config, state, wrong);
+            assertEquals(Boolean.FALSE, AdvancedActionJudgement.judgedOutcome(action.name(), miss.state()), at + ":" + kit + " 第 " + i + " 次答错判过了");
+            if (miss.state().path(kit).path("finished").asBoolean(false)) {
+                assertFailLeadsOn(config, miss.state(), kit, at + "(答错 " + i + " 次次数用完)");
+                exhaustedToFail.add(at + "/" + kit);
+                return;
+            }
+            state = miss.state();
+        }
+    }
+
+    /** 收成「没通过」:passed 必须是假,且作者写了没通过之后(outcomeRules.fail)或指认的「指认错误」画面(accusation.loseScreen) */
+    private static void assertFailLeadsOn(JsonNode config, JsonNode state, String kit, String at) {
+        assertFalse(state.path(kit).path("passed").asBoolean(false), at + ":" + kit + " 次数用完却记成通过");
+        boolean failRule = config.path("outcomeRules").has("fail");
+        boolean lose = AccusationTemplateSupport.isEnabled(config) && !config.path("accusation").path("loseScreen").asText("").isBlank();
+        assertTrue(failRule || lose || !config.path("outcomeRules").isObject(),
+                at + ":" + kit + " 次数用完收成没通过,但没有配没通过之后的去处(outcomeRules.fail / accusation.loseScreen)—— 死路");
     }
 
     /** 拍照 / 罗盘:真机上可能读不出、拍不过 —— 必须能跳过(生产 canSkip + 真跑一次 SKIP_SENSOR_STATION),拍照还可以是次数用完保底通过 */
@@ -502,6 +583,35 @@ class RoutePlaythroughHarnessTest {
         List<BranchPath> out = new ArrayList<>();
         walkBranch(branch, steps, start, new ArrayList<>(), new LinkedHashSet<>(), out, at);
         return out;
+    }
+
+    /**
+     * 结果规则跳进分支(outcomeRules.pass / fail / 选项 after 的 nextStepId,运行期 GameplayOutcomeEngine 结算后由它定分支当前步):
+     * 目标必须是本站分支里真有的一步,且从那一步还能走到某个终点 —— 例如 r17 L11 终局站先过 typein 汇总谜题、
+     * 答对后 pass.nextStepId 进原分支起点;写错一个 id 就是「答对了却进不去结局」。只读生产的 GameplayOutcomeRules.visit。
+     */
+    private void assertOutcomeJumps(JsonNode gameplay, String at) {
+        if (gameplay == null || !gameplay.isObject()) return;
+        GameplayOutcomeRules.visit(gameplay, (path, row) -> {
+            if (!row.has("nextStepId")) return;
+            String target = row.path("nextStepId").asText();
+            JsonNode branch = gameplay.path("branch");
+            assertTrue(enabled(branch), at + ":" + path + ".nextStepId=" + target + " 但本站没有开分支(死路)");
+            boolean exists = false;
+            for (JsonNode s : branch.path("steps")) exists |= target.equals(s.path("id").asText());
+            assertTrue(exists, at + ":" + path + ".nextStepId=" + target + " 不是本站分支里的步骤(死路)");
+            ObjectNode from = branch.deepCopy(); from.put("startStepId", target);
+            assertFalse(branchPaths(from, at + " · " + path).isEmpty(), at + ":" + path + " 进分支后一条终点都走不到");
+        });
+    }
+
+    /** 分支实际入口:配了 outcomeRules.pass.nextStepId 的站,答对后从那一步进分支,不是 startStepId */
+    private static JsonNode entryBranch(JsonNode gameplay) {
+        JsonNode branch = gameplay.path("branch");
+        JsonNode jump = gameplay.path("outcomeRules").path("pass").path("nextStepId");
+        if (!jump.isTextual() || jump.asText().equals(branch.path("startStepId").asText())) return branch;
+        ObjectNode from = branch.deepCopy(); from.put("startStepId", jump.asText());
+        return from;
     }
 
     private void walkBranch(JsonNode branch, Map<String, JsonNode> steps, String stepId, List<JsonNode> effects, Set<String> seen,

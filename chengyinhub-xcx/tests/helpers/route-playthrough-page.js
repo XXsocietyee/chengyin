@@ -42,18 +42,24 @@ function wxmlModel(text) {
     const c = /wx:elif="\{\{item\.kind === '(choice|journeyCheck)'\}\}"/.exec(line);
     if (c) tappableKinds.add(c[1]);   // 分支选择 / 检定:卡内各项各自可点
   });
+  // 故事流循环里、按段种类画出来又绑了 onStoryDone 的卡(r17 L06「去起点」卡上的「我到起点了」):
+  // 它和章末那一行是同一个动作(onStoryDone 不读事件参数),记成流内别名,不能按「行首第一个 wx:if」当章末行求值
+  // (那会拿到卡里某个子元素的 wx:if,用页面作用域求 item.* 直接抛错)。
+  const loopFrom = loopStart >= 0 ? src.slice(0, loopStart).split('\n').length : 0;
+  const loopTo = loopEnd > loopStart && loopStart >= 0 ? src.slice(0, loopEnd).split('\n').length : 0;
+  const flowDoneKinds = [];
   // 章末:每个绑了 onStoryDone 的元素所在行的第一个 wx:if
   const endCues = [];
   src.split('\n').forEach((line, i) => {
     if (!/(?:catchtap|bindtap)="onStoryDone"/.test(line)) return;
-    // integ/r17:流里的块卡(wx:elif="{{item.kind === ...}}",如 r17-L06「去起点」卡上的「我到起点了」)是同一 onStoryDone 的第二个按钮,不是章末一行
-    if (/wx:elif="\{\{item\.kind === /.test(line)) return;
+    const k = /wx:(?:el)?if="\{\{item\.kind === '([A-Za-z]+)'\}\}"/.exec(line);
+    if (k && i + 1 >= loopFrom && i + 1 <= loopTo) { flowDoneKinds.push({ kind: k[1], line: i + 1 }); return; }
     const m = /wx:if="\{\{([^"]*)\}\}"/.exec(line);
     if (!m) return;
     const label = /完成/.test(line) && /chapter\.ending/.test(m[1]) ? '完成' : (/轻点/.test(line) ? '轻点 · 去下一站 / 下一章' : 'onStoryDone@' + (i + 1));
     endCues.push({ line: i + 1, expr: m[1], label });
   });
-  return { plim, blockingKinds, tappableKinds, endCues };
+  return { plim, blockingKinds, tappableKinds, endCues, flowDoneKinds };
 }
 
 function evalWxml(expr, data, plim) {
@@ -74,6 +80,13 @@ function cuesOf(data, model) {
     try { on = !!evalWxml(c.expr, data, model.plim); } catch (e) { throw new Error('WXML 第 ' + c.line + ' 行表达式求值失败:' + e.message); }
     if (on) cues.push({ type: 'storyDone', label: c.label, line: c.line });
   }
+  // 流内别名:看得见的那几段(plim.head(chapterParas, paraLimit))里有这种卡 → 也能点到 onStoryDone。
+  // 与章末行同一个动作,所以章末行已在时不另算一个下一步;章末行不在时它自己就是那个入口。
+  const shown = paras.slice(0, data.paraLimit == null ? paras.length : data.paraLimit);
+  const aliases = (model.flowDoneKinds || []).filter((f) => shown.some((p) => p && p.kind === f.kind));
+  const lineCue = cues.find((c) => c.type === 'storyDone');
+  if (aliases.length && lineCue) lineCue.aliases = aliases.map((f) => f.kind);
+  else if (aliases.length) cues.push({ type: 'storyDone', label: '流内 · ' + aliases[0].kind + ' → 章末同一动作', line: aliases[0].line, alias: true });
   return cues;
 }
 
@@ -205,21 +218,24 @@ function reload(page, route, ordered, doneIds) {
  * 走一条路线。branchPick:分支站选哪个终点不影响小程序故事流(选择在玩法里),只影响结局章;这里按结局章逐个走。
  * 返回 { steps:[{chapterId, done, cues}], violations:[…], endingsShown:[…] }
  */
-async function walkRoute(config, model, route, opts) {
+async function walkRoute(config, model, routeIn, opts) {
   const o = opts || {};
+  // withCoords:夹具里城市站没有坐标(快照不含),给每站补一个假坐标再走一遍,覆盖只在有坐标时才出现的入口(r17 L06「去起点」卡等)
+  const route = o.withCoords ? Object.assign({}, routeIn, { nodes: routeIn.nodes.map((n, i) => Object.assign({}, n, { lat: n.lat || 31.2 + i * 0.001, lng: n.lng || 121.4 })) }) : routeIn;
   const ordered = playOrder(route);
   const page = makePage(config, route);
   page.data.chapterCards = page.buildChapterCards({ chapters: apiChapters(route) }, {});
   const firstCard = page.data.chapterCards.find((c) => c.blocks && c.blocks.some((b) => b && b.type === 'node')) || page.data.chapterCards[0];
   page.data.chapter = page._chapterFromCard(page.data.chapterCards[0] || firstCard);
   const doneIds = new Set();
-  const out = { steps: [], violations: [], chapterEnds: 0, stationCards: 0, sheetHandoffs: 0, chapterTurns: 0, wrongRetries: 0 };
+  const out = { steps: [], violations: [], chapterEnds: 0, stationCards: 0, sheetHandoffs: 0, chapterTurns: 0, wrongRetries: 0, flowAliases: 0 };
   const where = () => route.topicId + ' ' + route.subtitle + ' · 第 ' + ((page.data.chapterCards || []).findIndex((c) => String(c.id) === String((page.data.chapter || {}).id)) + 1) + ' 章 · 已完成 ' + doneIds.size + '/' + ordered.length + ' 站';
   reload(page, route, ordered, doneIds);
   for (let guard = 0; guard < 400; guard += 1) {
     if (doneIds.size === ordered.length) break;
     const cues = cuesOf(page.data, model);
     out.steps.push({ chapterId: (page.data.chapter || {}).id, done: doneIds.size, cues: cues.map((c) => c.label) });
+    if (cues.some((c) => c.alias || (c.aliases && c.aliases.length))) out.flowAliases += 1;
     if (cues.length !== 1) {
       out.violations.push(where() + ':' + (cues.length ? '同时有 ' + cues.length + ' 个下一步(' + cues.map((c) => c.label).join(' / ') + ')' : '章末没有任何下一步入口(死路)'));
       if (!cues.length) break;
