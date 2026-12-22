@@ -61,6 +61,9 @@ import com.chengyinhub.business.service.support.CanonicalDigest;
 @Service
 public class ImServiceImpl implements IImService, ISystemNotificationIntentService
 {
+    static final int MAX_CONTENT_LENGTH = 2000;
+    static final int MAX_EXTRA_JSON_LENGTH = 1000;
+    static final int MAX_REPORT_REASON_LENGTH = 500;
     @Autowired
     private ImConversationMapper conversationMapper;
     @Autowired
@@ -852,6 +855,15 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
         {
             throw new ServiceException("内容不能为空");
         }
+        // K3-1224:与 im_message.content varchar(2000) / extra_json varchar(1000) 对齐,超长直接 400,不落到 DB 截断或 500。
+        if (content.length() > MAX_CONTENT_LENGTH)
+        {
+            throw new ServiceException("内容过长", 400);
+        }
+        if (extraJson != null && extraJson.length() > MAX_EXTRA_JSON_LENGTH)
+        {
+            throw new ServiceException("附加信息过长", 400);
+        }
 
         Long convId = conversationId;
         if (convId == null || convId <= 0)
@@ -1515,6 +1527,11 @@ public class ImServiceImpl implements IImService, ISystemNotificationIntentServi
     @Override
     public void report(Long memberId, Long messageId, String reason)
     {
+        // K3-1224:reason_text varchar(500)。
+        if (reason != null && reason.length() > MAX_REPORT_REASON_LENGTH)
+        {
+            throw new ServiceException("举报理由过长", 400);
+        }
         ImMessage m = messageMapper.selectImMessageById(messageId);
         if (m == null)
         {
