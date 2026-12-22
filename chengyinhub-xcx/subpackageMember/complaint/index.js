@@ -34,8 +34,10 @@ Page({
     readAccessMessage: '',
   },
 
-  onLoad(query) {
-    this._wantTopic = query && /^[1-9]\d*$/.test(String(query.topicId || '')) ? String(query.topicId) : '';   // r17-L22 游玩页「遇到问题 → 投诉」带上当前路线
+  onLoad() {
+    // r17-L22 游玩页「遇到问题 → 投诉」经事件通道带上当前路线,列表到货时预选
+    const ch = typeof this.getOpenerEventChannel === 'function' ? this.getOpenerEventChannel() : null;
+    if (ch && typeof ch.on === 'function') ch.on('topic', (id) => { this._wantTopic = /^[1-9]\d*$/.test(String(id)) ? String(id) : ''; });
     this._hidden = false;
     this.reloadReads();
   },

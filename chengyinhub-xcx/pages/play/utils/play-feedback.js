@@ -1,7 +1,7 @@
 'use strict';
 /* r17-L22 玩家反馈闭环(docs/delivery/review-1221/cloud-6-feedback-loop.md,L04 之外的条目):
- *   · 「遇到问题」入口(Duolingo Report a problem):工具菜单一行 + 章末 / 结局右上角小旗,打开 cy-play-report 半屏;
- *   · 局后一题满意度 route_survey(3 档),选「不满意」直接接「遇到问题」;
+ *   · 「遇到问题」入口(Duolingo Report a problem):工具菜单一行 + 章末 / 结局小旗(返回钮右侧),打开 cy-play-report 半屏;
+ *   · 局后一题满意度 route_survey(在 cy-play-report mode=survey 里,3 档),选「不太好」由组件 report 事件接「遇到问题」;
  *   · 离开确认多一项「卡住了，去反馈」;选「回到主题」记 node_abandon{via:'leave'};
  *   · 开局 / 完局 play_start / route_finish(按局号幂等,主漏斗两端);
  *   · 故事流死胡同不变量 flow_dead_end(c6 C2:截断后没有任何可点的东西;只记录,不改行为);
@@ -37,7 +37,7 @@ function verdictKind(url) {
 
 /** 模块级 req 的连接失败:带路线 / 章 / 站上下文进实时日志 + 业务监控(同一 url 一次启动只报一次) */
 function netFail(url) {
-  return reportClientError('net_fail', String(url || '').split('?')[0], null, current);
+  return reportClientError('net_fail', String(url || '').split('?')[0], { analytics: null }, current);
 }
 
 /** 判定类提交:30s / 120s 仍没有回包各记一次 verdict_wait;返回停表函数,回包时调用 */
@@ -66,16 +66,6 @@ function methods() {
       this.setData(patch);
     },
     closePlayReport() { this.setData({ 'rpt.show': false }); },
-    /** 局后一题:1 不满意 / 2 一般 / 3 满意;每局只记一次 */
-    onRouteSurvey(e) {
-      const score = Number(e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.v);
-      if (this._fbOff() || !(score >= 1 && score <= 3) || this.data.surveyScore) return;
-      const c = this._fbCtx();
-      analytics.track('route_survey', { bizType: 'topic', bizId: c.topicId,
-        idempotencyKey: c.runId ? 'survey:' + c.runId : undefined, properties: props(c, { score, nodeId: undefined }) });
-      this.setData({ surveyScore: score });
-      if (score === 1) this.openPlayReport('survey');
-    },
     _fbRunStart() {
       const c = this._fbCtx();
       if (this._fbOff() || !c.runId || this._fbStarted === c.runId) return;
@@ -120,4 +110,4 @@ function methods() {
   return api;
 }
 
-module.exports = { methods, ctxOf, netFail, watchVerdict, verdictKind, WAIT_MS, data: { rpt: { show: false, surface: '', nodeId: '', chapterId: '' }, surveyScore: 0 } };
+module.exports = { methods, ctxOf, netFail, watchVerdict, verdictKind, WAIT_MS, data: { rpt: { show: false, surface: '', nodeId: '', chapterId: '' } } };

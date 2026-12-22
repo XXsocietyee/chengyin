@@ -857,9 +857,9 @@ Page({
       && this._playLoginContext.generation === current.generation;
   },
   onShow() {
-    this._fbPlayShow();   // r17-L22 在屏计时 + 网络失败上下文
     if (this.data.chapterFull) this._tiltStart(); if (this._imgSleep) this._imgSleep(false);   // AUDIT-PLAY 2.3:回前台接着听陀螺仪
     this._systemUiCover = 0; // 短系统界面已经关掉,下一回 onHide 按当时是否还盖着判断
+    this._fbPlayShow();   // r17-L22 在屏计时 + 网络失败上下文
     if (this.data.navMap) this._startHeading(); /* 地图档回到前台继续跟朝向 */
     // L01-014:访客在本页(或从本页去的登录页)第一次登录,先认作首次绑定,下面整页重读。
     // 登录若发生在隐藏期间,归属已经接上,回来仍要重读一次。
@@ -1343,7 +1343,6 @@ Page({
   },
   // 游玩定位只在前台持有；回前台沿用本页同意，暂停或通关后不恢复。
   onHide() {
-    this._fbPlayHide();   // r17-L22 c6 C7 play_hide
     this._tiltStop();
     this._cancelRunHold();
     if (this._themeBgm && this._themeBgm._cyRetryTimer) { clearTimeout(this._themeBgm._cyRetryTimer); this._themeBgm._cyRetryTimer = null; }
@@ -1368,6 +1367,7 @@ Page({
     this._holdRunServerSave = !leaving && (this._systemUiCover || 0) > 0;
     try { this._persistRunSession(keepsRunningInBackground); }
     finally { this._holdRunServerSave = false; }
+    this._fbPlayHide();   // r17-L22 c6 C7 play_hide
   },
 
   /** 「之前的故事」段落:为连续历史渲染器准备,按需从最近一次历史读数算出。 */
@@ -9753,7 +9753,7 @@ Page({
       this.buildReview(); this._startRouteCard();
       // L01-029:连线缩略图只在看得见时画 —— 路线卡没开(点不够 / 预览)或生活圈层在上;路线卡失败时由它的 fail 补画
       if (!(this.data.routeCard || {}).on || (this.data.newLifeOS || {}).show) this.paintRouteThumb();
-      if (!this._openFinale(isShopDay)) this._openMedalScreen(); // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
+      this._fbRunFinish(); if (!this._openFinale(isShopDay)) this._openMedalScreen();   /* r17-L22 route_finish 按局号幂等 */ // g20:通关过场本身就是那一张通关卡,不再在它下面再垫一层勋章页;B:轨迹回顾层(渐进描线 + 成就气泡 + 用时/距离);v13 整个主题走完时盖上通关勋章页
     });
     this.loadMilestone(); this.loadStageEnd(); // BL-186 本章结算与里程碑并列读,不挡完成页
     if (!this.data.allDone) { this.loadSessionStats(); this.loadHudCharacter(); } // 文档二 L5:章节结算的本局成绩名次与 RPG 小结
@@ -10699,7 +10699,7 @@ Page({
   },
 
   /** 2026-10-28 通关过场:整个主题走完时先放「三棱锥炸开 → 银色城瘾标志」,播完再露出通关勋章页。探店日与试玩不放。 */
-  _openFinale(isShopDay) { this._fbRunFinish(); if (this._xmasFinale(isShopDay)) return true;   /* r17-L22 route_finish(按局号幂等) */   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
+  _openFinale(isShopDay) { if (this._xmasFinale(isShopDay)) return true;   // 圣诞寻树:look palette XMAS(或 31 个圣诞主题 id)接管通关过场
     if (!this.data.allDone || isShopDay || this.data.isPreview || this.data.isMock) return false;
     const sec = this._runElapsedSeconds();
     const meta = this._topicMeta || {}, story = (this._look || {}).story || {}, pe = this.data.previewEnding || {}, end = (pe.list || [])[pe.idx || 0] || (this._previewEndings || [])[0] || {};

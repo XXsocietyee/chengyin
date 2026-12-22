@@ -51,6 +51,16 @@ function contactCard(ctx) {
   return { title: '游玩遇到问题' + (topicId ? ' · 路线 ' + topicId : ''), path: topicId ? '/pages/topic/index/index?id=' + topicId : '/pages/index/index' };
 }
 
+/** 局后一题 route_survey:1 不满意 / 2 一般 / 3 满意;按局号幂等(每局一次) */
+const SURVEY = [{ v: 1, label: '不太好' }, { v: 2, label: '还行' }, { v: 3, label: '很喜欢' }];
+function surveyEvent(ctx, score) {
+  const topicId = id(ctx.topicId);
+  if (!topicId || !(score >= 1 && score <= 3)) return null;
+  const properties = { score, topicId };
+  if (id(ctx.chapterId)) properties.chapterId = id(ctx.chapterId);
+  return { bizType: 'topic', bizId: topicId, idempotencyKey: id(ctx.runId) ? 'survey:' + id(ctx.runId) : undefined, properties };
+}
+
 function requestId(now, rand) { return 'rpt-' + Number(now || Date.now()).toString(36) + '-' + Math.floor((rand == null ? Math.random() : rand) * 1e8).toString(36); }
 
-module.exports = { CHOICES, issueEvent, feedbackBody, ticketContent, contactCard, requestId };
+module.exports = { CHOICES, SURVEY, surveyEvent, issueEvent, feedbackBody, ticketContent, contactCard, requestId };

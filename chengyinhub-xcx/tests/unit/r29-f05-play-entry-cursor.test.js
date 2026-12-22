@@ -76,7 +76,8 @@ async function enter(routeState, done = []) {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(page._loadCommitted, true);
   assert.equal(JSON.stringify(response), before, 'Returned progress is never rewritten');
-  assert.deepEqual(writes, [], 'Selecting entry never clears or replaces stored progress');
+  // r17-L22 起开局会记 play_start(埋点队列 p3_analytics_queue_v1*),与游玩进度无关,不算进度写入
+  assert.deepEqual(writes.filter(([key]) => !String(key).startsWith('p3_analytics_queue_v1')), [], 'Selecting entry never clears or replaces stored progress');
   assert.deepEqual(requests.map(request => [request.url, request.method]),
     [['/api/play/nodes', 'GET'], ['/api/play/history', 'GET']], 'Entry reads never submit tasks, unlocks or rewards');
   assert.deepEqual(requests[1].data, { activityId: '0', topicId: '8', routeSessionId: routeState.sessionId },

@@ -91,14 +91,14 @@ test('故事流截断分支接上了死胡同记录(只记录,不改原来的 br
   assert.match(src, /else if \(n && this\.data\.carol && !readOnly\) items\.push\(storyGameEntry\(n, curMood\)\);[^\n]*\n\s*else this\._flowDeadEnd\(b\.nodeId, [^\n]*\n\s*break;/)
 })
 
-test('满意度:每局一次;不满意直接打开遇到问题', () => {
-  const p = page()
-  p.onRouteSurvey({ currentTarget: { dataset: { v: '1' } } })
-  p.onRouteSurvey({ currentTarget: { dataset: { v: '3' } } })
-  assert.equal(tracked.length, 1)
-  assert.equal(tracked[0][0], 'route_survey'); assert.equal(tracked[0][1].properties.score, 1)
-  assert.equal(tracked[0][1].properties.nodeId, undefined)
-  assert.equal(p.data.surveyScore, 1)
+test('满意度:分值 1–3、按局号幂等、不带站;组件选「不太好」请页面打开遇到问题', () => {
+  assert.deepEqual(M.surveyEvent({ topicId: '42', chapterId: '5', runId: '123456789012345678', nodeId: '7' }, 1),
+    { bizType: 'topic', bizId: '42', idempotencyKey: 'survey:123456789012345678', properties: { score: 1, topicId: '42', chapterId: '5' } })
+  assert.equal(M.surveyEvent({ topicId: '42' }, 4), null)
+  assert.equal(M.surveyEvent({ topicId: '' }, 2), null)
+  const js = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/play-report/index.js'), 'utf8')
+  assert.match(js, /if \(score === 1\) this\.triggerEvent\('report'\)/)
+  const p = page(); p.openPlayReport({ currentTarget: { dataset: { s: 'survey' } } })
   assert.deepEqual(p.data.rpt, { show: true, surface: 'survey', nodeId: '7', chapterId: '5' })
 })
 
@@ -128,12 +128,12 @@ test('判定久等:30s / 120s 各记一次,回包即停表', () => {
   assert.equal(fb.verdictKind('/api/play/sensor-result'), 'sensor_result')
 })
 
-test('入口都接上了:工具菜单一行、章末 / 结局小旗、离开确认链接、完成页满意度、半屏组件', () => {
+test('入口都接上了:工具菜单一行、章末 / 结局小旗、离开确认链接、完成页满意度、半屏组件、投诉页路径写死', () => {
   const wxml = fs.readFileSync(path.join(ROOT, 'pages/play/index.wxml'), 'utf8')
   assert.match(wxml, /bindtap="openPlayReport" data-s="menu"/)
   assert.match(wxml, /class="rpt-flag"[^>]*data-s="\{\{showFinish \? 'finale' : 'chapter_end'\}\}"/)
   assert.match(wxml, /bindtap="onLeaveReport"/)
-  assert.equal((wxml.match(/bindtap="onRouteSurvey"/g) || []).length, 3)
+  assert.match(wxml, /<cy-play-report wx:if="\{\{\(allDone \|\| topicCompleted\)[^>]*mode="survey"[^>]*data-s="survey" bind:report="openPlayReport"/)
   assert.match(wxml, /<cy-play-report wx:if="\{\{rpt\.show\}\}"/)
   const json = require('../../pages/play/index.json')
   assert.equal(json.usingComponents['cy-play-report'], '/pages/playkit/components/play-report/index')
@@ -143,5 +143,5 @@ test('入口都接上了:工具菜单一行、章末 / 结局小旗、离开确�
   const js = fs.readFileSync(path.join(ROOT, 'pages/playkit/components/play-report/index.js'), 'utf8')
   assert.match(js, /\/api\/play\/feedback\/submit/)
   assert.match(js, /\/api\/support\/ticket/)
-  assert.match(js, /\/subpackageMember\/complaint\/index/)
+  assert.match(js, /url: '\/subpackageMember\/complaint\/index', success/)
 })

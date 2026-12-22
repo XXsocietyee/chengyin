@@ -40,8 +40,9 @@ function reportClientError(kind, value, deps, ctx) {
   const ids = idsOf(ctx);
   try { if (MONITOR[kind] && typeof wxApi.reportMonitor === 'function') wxApi.reportMonitor(MONITOR[kind], 1); } catch (e) {}
   try {
-    const analytics = (deps && deps.analytics) || require('./analytics.js');
-    analytics.track('client_error', { bizType: ids.nodeId ? 'topic_node' : '', bizId: ids.nodeId || null, properties: Object.assign({ kind: String(kind).slice(0, 24) }, ids) });
+    // deps.analytics === null:不进埋点队列(网络失败只报监控 + 实时日志;断网时埋点本身也发不出去,只会堆队列)
+    const analytics = deps && 'analytics' in deps ? deps.analytics : require('./analytics.js');
+    if (analytics) analytics.track('client_error', { bizType: ids.nodeId ? 'topic_node' : '', bizId: ids.nodeId || null, properties: Object.assign({ kind: String(kind).slice(0, 24) }, ids) });
   } catch (e) {}
   try {
     const log = typeof wxApi.getRealtimeLogManager === 'function' ? wxApi.getRealtimeLogManager() : null;

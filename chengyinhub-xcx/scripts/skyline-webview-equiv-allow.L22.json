@@ -3,222 +3,402 @@
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "position: fixed",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "left: 136rpx",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
-    "decl": "z-index: 1001",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "decl": "z-index: 950",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "height: 64rpx",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "margin-top: -32rpx",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "padding: 0 var(--cy-space-3)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "display: flex",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "align-items: center",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "border-radius: var(--cy-radius-pill)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
-    "decl": "background: rgba(var(--lk-ink-rgb, 242, 242, 240), .12)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "decl": "background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "color: var(--lk-ink, #F2F2F0)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-flag",
     "decl": "font-size: var(--cy-type-caption)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
-    "selector": ".rpt-flag",
-    "decl": "-webkit-backdrop-filter: blur(14px)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-flag",
-    "decl": "backdrop-filter: blur(14px)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "selector": ".rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-leave",
     "decl": "display: block",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-leave",
     "decl": "margin-top: var(--cy-space-3)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-leave",
     "decl": "text-align: center",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-leave",
     "decl": "font-size: var(--cy-type-caption)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-leave",
     "decl": "opacity: .72",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
     "file": "pages/play/index.wxss",
     "selector": ".rpt-leave",
     "decl": "text-decoration: underline",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey",
-    "decl": "margin: var(--cy-space-4) var(--cy-page-x, 32rpx) 0",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp",
+    "decl": "display: block",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row:not(.cy-pressed), .rp__lnk:not(.cy-pressed), .rps__o:not(.cy-pressed)",
+    "decl": "transition: var(--cy-tr-release)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
     "decl": "display: flex",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
     "decl": "align-items: center",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey",
-    "decl": "justify-content: space-between",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
+    "decl": "min-height: 112rpx",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey",
-    "decl": "gap: var(--cy-space-3)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
+    "decl": "box-sizing: border-box",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__q",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
+    "decl": "border-bottom: 1rpx solid var(--cy-comp-sheet-role-divider)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
     "decl": "font-size: var(--cy-type-body)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__q",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row",
     "decl": "color: var(--cy-color-text-secondary)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__opts",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row.is-on",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__row.is-on",
+    "decl": "font-weight: 600",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "box-sizing: border-box",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "width: 100%",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "min-height: 112rpx",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "margin-top: var(--cy-space-3)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "padding: var(--cy-space-2)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "border-radius: var(--cy-comp-card-radius)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "background: var(--cy-color-input-idle-bg)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__note",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__ft",
     "decl": "display: flex",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__opts",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__ft",
+    "decl": "flex-direction: column",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__ft",
     "decl": "gap: var(--cy-space-2)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
-    "decl": "width: 80rpx",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
-    "decl": "height: 80rpx",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__more",
     "decl": "display: flex",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
-    "decl": "align-items: center",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
-  },
-  {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__more",
     "decl": "justify-content: center",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
-    "decl": "font-size: 44rpx",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__more",
+    "decl": "gap: var(--cy-space-5)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
-    "decl": "border-radius: 50%",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "margin: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   },
   {
-    "file": "pages/play/index.wxss",
-    "selector": ".rpt-survey__o",
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "padding: var(--cy-space-1) var(--cy-space-2)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "background: none",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "border: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "line-height: 1.4",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rp__lnk::after",
+    "decl": "border: 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps",
+    "decl": "margin: var(--cy-space-4) var(--cy-page-x, 32rpx) 0",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps",
+    "decl": "display: flex",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps",
+    "decl": "align-items: center",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps",
+    "decl": "justify-content: space-between",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__q",
+    "decl": "font-size: var(--cy-type-body)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__q",
+    "decl": "color: var(--cy-color-text-secondary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__opts",
+    "decl": "display: flex",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__opts",
+    "decl": "gap: var(--cy-space-2)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__o",
+    "decl": "padding: var(--cy-space-1) var(--cy-space-3)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__o",
+    "decl": "border-radius: var(--cy-radius-pill)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__o",
     "decl": "background: var(--cy-color-bg-surface)",
-    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 完成页满意度)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__o",
+    "decl": "font-size: var(--cy-type-caption)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
+  },
+  {
+    "file": "pages/playkit/components/play-report/index.wxss",
+    "selector": ".rps__o",
+    "decl": "color: var(--cy-color-text-primary)",
+    "reason": "r17-L22 新元素(遇到问题小旗 / 离开确认反馈链接 / 遇到问题半屏与局后满意度组件)的全新选择器,两种渲染同样生效;没有改任何已有元素"
   }
 ]

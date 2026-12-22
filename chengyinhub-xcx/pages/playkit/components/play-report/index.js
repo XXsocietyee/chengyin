@@ -16,8 +16,9 @@ Component({
     nodeId: { type: String, value: '' },
     chapterId: { type: String, value: '' },
     surface: { type: String, value: 'menu' },
+    mode: { type: String, value: 'sheet' },   // sheet = 遇到问题半屏;survey = 完成页一题满意度(行内)
   },
-  data: { choices: M.CHOICES, picked: -1, note: '', done: false, busy: false, card: M.contactCard({}) },
+  data: { survey: M.SURVEY, score: 0, choices: M.CHOICES, picked: -1, note: '', done: false, busy: false, card: M.contactCard({}) },
   observers: {
     show(v) { if (v) { this._ticketed = false; this._rid = M.requestId(); this.setData({ picked: -1, note: '', done: false, busy: false, card: M.contactCard(this._ctx()) }); } },
   },
@@ -26,6 +27,14 @@ Component({
     onPick(e) { this.setData({ picked: Number(e.currentTarget.dataset.i) }); },
     onNote(e) { this.setData({ note: e.detail.value }); },
     onClose() { this.triggerEvent('close'); },
+    /** c6 P1-6 局后一题;选「不太好」请页面接着打开遇到问题 */
+    onScore(e) {
+      const score = Number(e.currentTarget.dataset.v), ev = M.surveyEvent(this._ctx(), score);
+      if (this.data.score || !ev) return;
+      analytics.track('route_survey', ev);
+      this.setData({ score });
+      if (score === 1) this.triggerEvent('report');
+    },
     onSubmit() {
       const choice = M.CHOICES[this.data.picked];
       if (!choice || this.data.busy) return;
@@ -49,7 +58,8 @@ Component({
     },
     onComplain() {
       this.triggerEvent('close');
-      wx.navigateTo({ url: '/subpackageMember/complaint/index' + (this.data.topicId ? '?topicId=' + this.data.topicId : '') });
+      const topicId = this.data.topicId;   // 路径写死(导航清单不收动态拼接),当前路线经页面事件通道交给投诉页预选
+      wx.navigateTo({ url: '/subpackageMember/complaint/index', success: (res) => { if (topicId && res && res.eventChannel) res.eventChannel.emit('topic', topicId); } });
     },
   },
 });

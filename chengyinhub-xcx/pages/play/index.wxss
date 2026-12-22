@@ -2651,10 +2651,7 @@ page { background: var(--cy-color-bg-page); }
 
 .chfull.is-proto { background-color: var(--lk-bg, #000); } /* ds-ok: 外观底色兜底 */
 .play--sky { --xm-bf: none; } /* Q81a:圣诞颂歌站卡 .xnx 底色不透明,模糊看不见;Skyline 列表行里的背景模糊快滑后整个故事流图层不画 */
-/* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接、完成页一题满意度 */
-.rpt-flag { position: fixed; left: 136rpx; z-index: 1001; height: 64rpx; margin-top: -32rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .12); color: var(--lk-ink, #F2F2F0); font-size: var(--cy-type-caption); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); } /* ds-ok 与 .cyb 同一层玻璃 */
+/* r17-L22 遇到问题:章末 / 结局小旗(返回钮右侧,同一行)、离开确认里的反馈链接 */
+.rpt-flag { position: fixed; left: 136rpx; z-index: 950; height: 64rpx; margin-top: -32rpx; padding: 0 var(--cy-space-3); display: flex; align-items: center; border-radius: var(--cy-radius-pill); background: rgba(var(--lk-ink-rgb, 242, 242, 240), .16); color: var(--lk-ink, #F2F2F0); font-size: var(--cy-type-caption); } /* ds-ok 与 .cyb 同色 */
+.rpt-flag:not(.cy-pressed), .rpt-leave:not(.cy-pressed) { transition: var(--cy-tr-release); }
 .rpt-leave { display: block; margin-top: var(--cy-space-3); text-align: center; font-size: var(--cy-type-caption); opacity: .72; text-decoration: underline; }
-.rpt-survey { margin: var(--cy-space-4) var(--cy-page-x, 32rpx) 0; display: flex; align-items: center; justify-content: space-between; gap: var(--cy-space-3); }
-.rpt-survey__q { font-size: var(--cy-type-body); color: var(--cy-color-text-secondary); }
-.rpt-survey__opts { display: flex; gap: var(--cy-space-2); }
-.rpt-survey__o { width: 80rpx; height: 80rpx; display: flex; align-items: center; justify-content: center; font-size: 44rpx; border-radius: 50%; background: var(--cy-color-bg-surface); } /* ds-ok 表情字号 */
