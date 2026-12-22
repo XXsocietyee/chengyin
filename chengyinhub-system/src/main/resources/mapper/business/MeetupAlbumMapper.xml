@@ -321,7 +321,7 @@
     <select id="selectExpiredPhotoIds" resultType="java.lang.Long">
         select p.id from meetup_album_photo p
           join meetup_album_retention r on r.activity_id = p.activity_id
-         where r.ended_at &lt;= #{cutoff}
+         where r.ended_at &lt;= #{cutoff} and p.id &gt; #{afterId}
          order by p.id
          limit #{limit}
     </select>

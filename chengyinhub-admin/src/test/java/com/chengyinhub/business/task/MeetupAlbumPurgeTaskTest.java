@@ -20,4 +20,13 @@ class MeetupAlbumPurgeTaskTest {
         order.verify(retention).sweep(any(Date.class), eq(50));
         order.verify(purger).drain(any(Date.class), eq(50));
     }
+
+    @Test
+    void drainRunsEvenWhenTheRetentionSweepFailsAsAWhole() {
+        MeetupAlbumFilePurger purger = mock(MeetupAlbumFilePurger.class);
+        MeetupAlbumRetention retention = mock(MeetupAlbumRetention.class);
+        org.mockito.Mockito.when(retention.sweep(any(Date.class), eq(50))).thenThrow(new IllegalStateException("db down"));
+        new MeetupAlbumPurgeTask(retention, purger).run();
+        verify(purger).drain(any(Date.class), eq(50));
+    }
 }

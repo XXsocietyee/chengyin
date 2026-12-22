@@ -28,8 +28,20 @@ public class MeetupAlbumPurgeTask {
 
     public void run() {
         Date now = new Date();
-        int expired = retention.sweep(now, BATCH);
-        int deleted = purger.drain(now, BATCH);
-        log.info("活动相册清理完成 expiredPhotos={} deletedFiles={}", expired, deleted);
+        MeetupAlbumRetention.Result expired = null;
+        try {
+            expired = retention.sweep(now, BATCH);
+        } catch (RuntimeException e) {
+            // 保留期这一步整体失败也不能挡住删文件
+            log.warn("活动相册保留期清理失败,继续删除队列 exceptionType={}", e.getClass().getSimpleName());
+        }
+        int deleted = 0;
+        try {
+            deleted = purger.drain(now, BATCH);
+        } catch (RuntimeException e) {
+            log.warn("活动相册删除队列本轮失败 exceptionType={}", e.getClass().getSimpleName());
+        }
+        log.info("活动相册清理完成 expiredPhotos={} expiredFailed={} deletedFiles={}",
+                expired == null ? 0 : expired.moved(), expired == null ? -1 : expired.failed(), deleted);
     }
 }

@@ -98,7 +98,9 @@ public interface MeetupAlbumMapper {
     /** 场次已恢复(未删、未取消):删掉保留起点。 */
     int unmarkRestoredActivities();
 
-    List<Long> selectExpiredPhotoIds(@Param("cutoff") Date cutoff, @Param("limit") int limit);
+    /** 按 id 递增翻页:afterId 之后的到期照片,失败的那张不会挡住后面的。 */
+    List<Long> selectExpiredPhotoIds(@Param("cutoff") Date cutoff, @Param("afterId") long afterId,
+                                     @Param("limit") int limit);
 
     /** 锁住照片并复核仍已到期;另一台服务器已处理过就返回 null。 */
     MeetupAlbumPhoto selectExpiredPhotoForUpdate(@Param("photoId") Long photoId, @Param("cutoff") Date cutoff);

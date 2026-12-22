@@ -503,7 +503,7 @@ class MeetupAlbumMySqlIT {
         // 恢复:取消被撤销
         jdbc.update("UPDATE cms_activity SET cancel_time = NULL WHERE id=?", restored);
 
-        assertEquals(2, retention.sweep(new Date(), 50), "只有取消满 30 天的那场");
+        assertEquals(2, retention.sweep(new Date(), 50).moved(), "只有取消满 30 天的那场");
         assertEquals(0, photosOf(longCancelled));
         assertEquals(2, photosOf(recentCancelled), "取消 10 天:还在保留期");
         assertEquals(2, photosOf(deleted), "刚看到删除:从现在起算 30 天");
@@ -515,7 +515,7 @@ class MeetupAlbumMySqlIT {
 
         // 30 天后
         jdbc.update("UPDATE meetup_album_retention SET ended_at = now() - interval 31 day WHERE activity_id IN (?, ?)", deleted, vanished);
-        assertEquals(4, retention.sweep(new Date(), 50));
+        assertEquals(4, retention.sweep(new Date(), 50).moved());
         assertEquals(0, photosOf(deleted));
         assertEquals(0, photosOf(vanished));
         assertEquals(2, photosOf(recentCancelled));
@@ -535,7 +535,7 @@ class MeetupAlbumMySqlIT {
             List<Future<Integer>> runs = new ArrayList<>();
             for (int w = 0; w < 2; w++) {
                 MeetupAlbumRetention worker = new MeetupAlbumRetention(mapper, tx);
-                runs.add(pool.submit(() -> { start.await(); return worker.sweep(new Date(), 50); }));
+                runs.add(pool.submit(() -> { start.await(); return worker.sweep(new Date(), 50).moved(); }));
             }
             start.countDown();
             int total = 0;
@@ -581,5 +581,32 @@ class MeetupAlbumMySqlIT {
         assertEquals(1, limited);
         assertEquals(MeetupAlbumService.UPLOAD_LIMIT, jdbc.queryForObject(
                 "SELECT COUNT(*) FROM meetup_album_photo WHERE activity_id=? AND photographer_member_id=?", Integer.class, ACT, ALICE));
+    }
+
+    /** 一张坏照片不能挡住清理:第一张每次都失败,后两张照样入队;下一轮仍跳过它继续处理新到期的。 */
+    @Test
+    void oneFailingPhotoDoesNotBlockTheRetentionSweep() {
+        long cancelled = 9_501L;
+        jdbc.update("INSERT INTO cms_activity (id, member_id, topic_id, title, del_flag, cancel_time) "
+                + "VALUES (?, ?, 501, 'x', 0, now() - interval 31 day)", cancelled, HOST);
+        photoIn(cancelled, 3);
+        String badKey = jdbc.queryForObject("SELECT object_key FROM meetup_album_photo WHERE activity_id=? ORDER BY id LIMIT 1",
+                String.class, cancelled);
+        MeetupAlbumMapper flaky = org.mockito.Mockito.mock(MeetupAlbumMapper.class, org.mockito.AdditionalAnswers.delegatesTo(mapper));
+        org.mockito.Mockito.doThrow(new IllegalStateException("broken row")).when(flaky)
+                .enqueuePurge(org.mockito.ArgumentMatchers.eq(badKey), org.mockito.ArgumentMatchers.any());
+        MeetupAlbumRetention retention = new MeetupAlbumRetention(flaky, tx);
+
+        MeetupAlbumRetention.Result first = retention.sweep(new Date(), 50);
+        assertEquals(2, first.moved());
+        assertEquals(1, first.failed());
+        assertEquals(1, photosOf(cancelled), "只剩那张坏的;它的事务已回滚,没有半删");
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM meetup_album_file_purge", Integer.class));
+
+        photoIn(cancelled, 2);
+        MeetupAlbumRetention.Result second = retention.sweep(new Date(), 50);
+        assertEquals(2, second.moved(), "下一轮照样越过坏的那张");
+        assertEquals(1, second.failed());
+        assertEquals(1, photosOf(cancelled));
     }
 }
