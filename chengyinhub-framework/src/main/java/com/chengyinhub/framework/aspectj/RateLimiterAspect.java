@@ -66,11 +66,13 @@ public class RateLimiterAspect
             Long number = redisTemplate.execute(limitScript, keys, count, time);
             if (StringUtils.isNull(number) || number.intValue() > count)
             {
-                throw new ServiceException("访问过于频繁，请稍候再试");
+                // r17 L23:切面在方法体之前,命中即可证明未执行;429 + intentNotExecuted,客户端不锁「待确认」。
+                throw new com.chengyinhub.common.exception.RequestNotExecutedException("访问过于频繁，请稍候再试",
+                        com.chengyinhub.common.exception.RequestNotExecutedException.TOO_MANY_REQUESTS, "RATE_LIMITED", null);
             }
             log.info("限制请求'{}',当前请求'{}',缓存key'{}'", count, number.intValue(), combineKey);
         }
-        catch (ServiceException e)
+        catch (ServiceException | com.chengyinhub.common.exception.RequestNotExecutedException e)
         {
             throw e;
         }
@@ -78,7 +80,9 @@ public class RateLimiterAspect
         {
             // 保留根因：Redis 连接/池异常要能被 RuntimeFailureAlarmFilter 识别为 runtime.redis.connection 告警，
             // 而不是一律记成无类型的 RuntimeException。对用户的文案不变。
-            throw new RuntimeException("服务器限流异常，请稍候再试", e);
+            // r17 L23:同样发生在方法体之前,回 503 + intentNotExecuted(原来是 500,客户端只能当结果未知锁屏)。
+            throw new com.chengyinhub.common.exception.RequestNotExecutedException("服务器限流异常，请稍候再试",
+                    com.chengyinhub.common.exception.RequestNotExecutedException.UNAVAILABLE, "RATE_LIMIT_UNAVAILABLE", e);
         }
     }
 

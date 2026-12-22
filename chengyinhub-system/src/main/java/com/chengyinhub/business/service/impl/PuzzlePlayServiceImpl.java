@@ -309,6 +309,11 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
         if (cost <= 0) {
             return hintResult(tpl, 0);
         }
+        // r17 L23 / c7-P2-9:超时后重试时这一站可能已经扣过分。先按唯一键(member, 14, node)查原流水,
+        // 有就直接回放提示(不再扣),不能先判余额 —— 扣完后余额低于单价时会误报「积分不足」。
+        if (alreadyUnlocked(memberId, nodeId)) {
+            return hintResult(tpl, 0);
+        }
         UmsMember member = memberService.selectUmsMemberById(memberId);
         long before = (member != null && member.getPoint() != null) ? member.getPoint() : 0L;
         if (before < cost) {
@@ -421,5 +426,14 @@ public class PuzzlePlayServiceImpl implements IPuzzlePlayService
     }
     private static PlayNodeAccessService.NodeScope nodeScope(CmsTopicNode node) {
         return new PlayNodeAccessService.NodeScope(node.getId(),node.getTopicId(),node.getChapterId(),node.getSortId(),node.getStatus(),node.getUnlockAfterNodeId());
+    }
+
+    /** 与 uk_member_event_once 同键:这一站的解锁提示流水是否已存在。 */
+    private boolean alreadyUnlocked(Long memberId, Long nodeId) {
+        UmsMemberPointsDetail probe = new UmsMemberPointsDetail();
+        probe.setMemberId(memberId);
+        probe.setEventType(14L);
+        probe.setEventId(nodeId);
+        return detailService.selectUmsMemberPointsDetailCount(probe) > 0;
     }
 }

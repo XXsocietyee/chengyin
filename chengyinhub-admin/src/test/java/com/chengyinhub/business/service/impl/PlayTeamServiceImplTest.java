@@ -242,6 +242,26 @@ class PlayTeamServiceImplTest {
         verify(teamMapper).insertPlayTeamMember(any());
     }
 
+    /** r17 L23 / c7-P2-10:建队超时后重试,复用本人在本场次招募中的队伍,不再多建一支公开队和群。 */
+    @Test
+    void create_retryReturnsLeadersRecruitingTeamWithoutSecondInsert() {
+        CmsActivity activity = activity(19L);
+        activity.setStartDate(new Date(System.currentTimeMillis() + 3_600_000));
+        when(cmsActivityMapper.selectCmsActivityById(9L)).thenReturn(activity);
+        when(cmsTopicMapper.selectCmsTopicById(19L)).thenReturn(topic(1, 4));
+        when(teamMapper.hasPaidRegistration(LEADER_ID, 2, 9L)).thenReturn(1);
+        PlayTeam existing = new PlayTeam();
+        existing.setId(TEAM_ID);
+        existing.setStatus(PlayTeam.STATUS_RECRUITING);
+        when(teamMapper.selectRecruitingByLeader(LEADER_ID, 2, 9L)).thenReturn(existing);
+
+        assertEquals(existing, service.create(LEADER_ID, 2, 9L, null, 4));
+
+        verify(teamMapper, org.mockito.Mockito.never()).insertPlayTeam(any());
+        verify(teamMapper, org.mockito.Mockito.never()).insertPlayTeamMember(any());
+        org.mockito.Mockito.verifyNoInteractions(imService);
+    }
+
     @Test
     void join_afterActivityStartedStillAcceptsTheInviteCode() {
         PlayTeam team = recruitingTeam();

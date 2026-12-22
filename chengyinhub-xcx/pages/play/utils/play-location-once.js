@@ -212,6 +212,7 @@ function methods() {
       cued[node.nodeId] = 1;
       motion.haptic({ type: 'heavy', reducedMotion: this.data.reducedMotion });   // 减弱动效不震(全仓触感统一出口)
       cyToast('你到了：' + node.name, { duration: 4000 });
+    },
     /** r17-L16 §8 抬头安全层(pages/playkit/utils/heads-up-safety.js):持续定位每次读数喂速度;连续两次 > 25 km/h 暂停点亮「我已到达」并问一次 */
     _huSample(loc) {
       const hu = this._hu;
@@ -236,4 +237,4 @@ function methods() {
 
 const data = { locAsked: false };
 
-module.exports = { data, methods, confirmNow, deniedBySystem, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };
+module.exports = { data, methods, confirmNow, deniedBySystem, failKind: locStart.failKind, GUIDE: locStart.GUIDE, STALE_FIX_MS, needsFreshFix, isStartRefusal, isStaleFix };

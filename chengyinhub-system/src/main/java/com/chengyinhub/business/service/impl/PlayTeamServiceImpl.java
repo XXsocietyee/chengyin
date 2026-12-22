@@ -108,6 +108,10 @@ public class PlayTeamServiceImpl implements IPlayTeamService {
         if (teamMapper.hasPaidRegistration(memberId, ownerType, ownerId) <= 0) {
             throw new IllegalStateException("报名成功后才能建队");
         }
+        // r17 L23 / c7-P2-10:建队没有请求号,网络超时后玩家再点一次会多建一支公开队(还带一个群)。
+        // 同一队长在本场次已有招募中的队伍就原样返回,重试幂等;要换设置请在原队里改。
+        PlayTeam existing = teamMapper.selectRecruitingByLeader(memberId, ownerType, ownerId);
+        if (existing != null) return existing;
         int configuredMax = topic.getTeamMaxMembers() == null ? 4 : topic.getTeamMaxMembers();
         configuredMax = Math.max(2, Math.min(4, configuredMax));
         int cap = maxMembers == null ? configuredMax : maxMembers;

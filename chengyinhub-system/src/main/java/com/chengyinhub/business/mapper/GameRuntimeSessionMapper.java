@@ -58,6 +58,12 @@ public interface GameRuntimeSessionMapper {
 
     /** session.version 是调用方看到的旧版本；成功后数据库 version 自增。 */
     int updateStateCas(GameRuntimeSession session);
+    /**
+     * r17 L23:停机补偿。停机前(lastSeen 时)仍未到期的进行中限时站,截止整体顺延 shiftMs 毫秒。
+     * 只改 deadline_at,不改 version/state。
+     */
+    int extendRunningDeadlines(@Param("lastSeen") java.util.Date lastSeen, @Param("shiftMs") long shiftMs,
+                               @Param("updateTime") java.util.Date updateTime);
     /** 已结算反馈只更新状态JSON，不改主玩法结果或分数。 */
     int updateFeedbackStateCas(GameRuntimeSession session);
 

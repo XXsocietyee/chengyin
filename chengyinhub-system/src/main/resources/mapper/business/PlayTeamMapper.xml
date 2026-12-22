@@ -45,6 +45,15 @@
         select <include refid="teamColumns"/> from play_team where id = #{id} for update
     </select>
 
+    <!-- r17 L23 / c7-P2-10:同一队长在同一场次仍在招募的队伍(最新一支)。建队超时重试时直接复用,不再建出幽灵公开队。 -->
+    <select id="selectRecruitingByLeader" resultMap="PlayTeamResult">
+        select <include refid="teamColumns"/> from play_team
+        where leader_member_id = #{leaderMemberId} and owner_type = #{ownerType} and owner_id = #{ownerId}
+          and status = 0
+        order by id desc
+        limit 1
+    </select>
+
     <select id="selectPlayTeamByInviteCode" resultMap="PlayTeamResult">
         select <include refid="teamColumns"/> from play_team
         where invite_code = #{inviteCode}
@@ -293,7 +302,11 @@
           and r.registration_status = 2
           and (
             (r.owner_type = 1 and r.owner_id = #{topicId}
-                and (r.expires_at is null or r.expires_at &gt; now()))
+                and (r.expires_at is null or r.expires_at &gt; now()
+                    <!-- r17 L23 / c7-P2-8:与 requireToContinue 同口径 —— 通行证有效期内已开的自玩局,过期后仍可打完,NPC 也照常答话。 -->
+                    or exists (select 1 from topic_route_session s
+                               where s.member_id = r.member_id and s.topic_id = r.owner_id and coalesce(s.activity_id, 0) = 0
+                                 and s.status = 0 and s.create_time &lt; r.expires_at)))
             or (r.owner_type = 2 and a.topic_id = #{topicId}
                 and (r.purchase_kind is null or r.purchase_kind &lt;&gt; 3
                     or (a.cancel_time is null and a.end_date is not null and a.end_date &gt; now())))

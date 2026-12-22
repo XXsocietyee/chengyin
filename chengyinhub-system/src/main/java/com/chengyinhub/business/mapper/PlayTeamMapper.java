@@ -11,6 +11,11 @@ import java.util.Map;
 public interface PlayTeamMapper {
     PlayTeam selectPlayTeamById(Long id);
     PlayTeam selectPlayTeamByInviteCode(String inviteCode);
+
+    /** r17 L23:同一队长在同一场次仍在招募的最新队伍;没有返回 null。 */
+    PlayTeam selectRecruitingByLeader(@org.apache.ibatis.annotations.Param("leaderMemberId") Long leaderMemberId,
+                                      @org.apache.ibatis.annotations.Param("ownerType") Integer ownerType,
+                                      @org.apache.ibatis.annotations.Param("ownerId") Long ownerId);
     int rotateInviteCode(@Param("teamId") Long teamId, @Param("leaderMemberId") Long leaderMemberId,
                          @Param("inviteCode") String inviteCode);
     PlayTeam selectPlayTeamByIdForUpdate(Long id);

@@ -209,6 +209,11 @@ public final class ThemeRuntimeConfig {
         }
         return parseDraft(result.toString()).toString();
     }
+    private static final long SHANGHAI_OFFSET_MS = 8L * 3600_000L;
+    /** 1970-01-01 是周四;+3 让周一成为每周第一天。上海无夏令时,固定 +8。 */
+    static long shanghaiWeek(long epochMillis) {
+        return Math.floorDiv(Math.floorDiv(epochMillis + SHANGHAI_OFFSET_MS, 86400000L) + 3, 7);
+    }
     public static ObjectNode freeze(ObjectNode config, int runIndex, long epochMillis) {
         ObjectNode frozen = config.deepCopy();
         List<JsonNode> scenes = rows(config, "scenes", 50);
@@ -217,8 +222,8 @@ public final class ThemeRuntimeConfig {
         for (int i = 0; i < scenes.size(); i++) if (scenes.get(i).path("id").asText().equals(config.path("currentScene").asText())) base = i;
         int offset = "ROUND_ROBIN".equals(config.path("rotation").asText()) ? runIndex : 0;
         if ("WEEKLY".equals(config.path("rotation").asText())) {
-            // 明确锚定到 UTC 周一，场景配置不随手机时区变化。
-            offset = (int) Math.max(0,Math.floorDiv(epochMillis / 86400000L + 3, 7)-Math.floorDiv(config.path("rotationAnchor").asLong()/86400000L+3,7));
+            // 明确锚定到上海周一 00:00(r17 L23 / c7-I-4:原来按 UTC,换场发生在周一 08:00),不随手机时区变化。
+            offset = (int) Math.max(0,shanghaiWeek(epochMillis)-shanghaiWeek(config.path("rotationAnchor").asLong()));
         }
         JsonNode scene = scenes.get(Math.floorMod(base + offset, scenes.size()));
         for (String field : Arrays.asList("grants", "events", "endings", "journeyStory", "nodeConfigs", NODE_ARRIVALS)) if (scene.has(field)) frozen.set(field, scene.get(field).deepCopy());

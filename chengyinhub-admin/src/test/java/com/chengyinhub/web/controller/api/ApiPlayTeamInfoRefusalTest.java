@@ -44,4 +44,16 @@ class ApiPlayTeamInfoRefusalTest {
 
         assertNull(result.get("errorCode"));
     }
+
+    /** r17 L23 / c7-I-3:原始异常文本(SQL、表名、英文)不进回包。 */
+    @Test
+    void rawExceptionTextIsMasked() {
+        IPlayTeamService service = mock(IPlayTeamService.class);
+        when(service.info(anyLong(), any(), any())).thenThrow(new org.springframework.dao.DuplicateKeyException(
+                "Duplicate entry '7-9' for key 'play_team_member.uk_team_member'"));
+
+        AjaxResult result = controller(service).info(Map.of("teamId", 7));
+
+        assertEquals(com.chengyinhub.common.utils.UserSafeMessage.GENERIC, result.get(AjaxResult.MSG_TAG));
+    }
 }

@@ -130,6 +130,21 @@ public class GlobalExceptionHandler
     }
 
     /**
+     * r17 L23 / c7-P2-2:方法体之前就被挡下(限流 / Redis 不可用),可证明未执行。
+     */
+    @ExceptionHandler(com.chengyinhub.common.exception.RequestNotExecutedException.class)
+    public AjaxResult handleRequestNotExecuted(com.chengyinhub.common.exception.RequestNotExecutedException e,
+            HttpServletRequest request)
+    {
+        if (e.getCause() != null && runtimeFailureAlarm != null) runtimeFailureAlarm.systemFailure(e);
+        log.warn("请求地址'{}'未执行: {}", request.getRequestURI(), e.getErrorCode());
+        return AjaxResult.error(e.getCode(), UserSafeMessage.forPlayer(e.getMessage(), GENERIC_SYSTEM_ERROR_MSG))
+                .put("errorCode", e.getErrorCode())
+                .put("retryable", true)
+                .put("intentNotExecuted", true);
+    }
+
+    /**
      * 业务异常
      */
     @ExceptionHandler(ServiceException.class)
@@ -230,7 +245,7 @@ public class GlobalExceptionHandler
         if (runtimeFailureAlarm != null) runtimeFailureAlarm.systemFailure(e);
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',发生未知异常.", requestURI, e);
-        return AjaxResult.error(userSafeMessage(e.getMessage()));
+        return AjaxResult.error(UserSafeMessage.forPlayer(e.getMessage(), GENERIC_SYSTEM_ERROR_MSG));
     }
 
     /**
@@ -242,7 +257,7 @@ public class GlobalExceptionHandler
         if (runtimeFailureAlarm != null) runtimeFailureAlarm.systemFailure(e);
         String requestURI = request.getRequestURI();
         log.error("请求地址'{}',发生系统异常.", requestURI, e);
-        return AjaxResult.error(userSafeMessage(e.getMessage()));
+        return AjaxResult.error(UserSafeMessage.forPlayer(e.getMessage(), GENERIC_SYSTEM_ERROR_MSG));
     }
 
     /**
