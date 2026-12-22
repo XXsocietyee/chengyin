@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.sql.DataSource;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.RedisConnection;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -30,6 +31,8 @@ public class HealthProbeController
 {
     private final ReadinessProbe probe;
 
+    /** 有两个构造器时 Spring 需要显式标注注入入口;另一个包级构造器只给单测注入探针。 */
+    @Autowired
     public HealthProbeController(ObjectProvider<DataSource> dataSource, ObjectProvider<StringRedisTemplate> redis)
     {
         this(new ReadinessProbe(

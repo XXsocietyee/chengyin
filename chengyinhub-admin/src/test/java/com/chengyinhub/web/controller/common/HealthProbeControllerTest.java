@@ -41,4 +41,15 @@ class HealthProbeControllerTest {
                 .perform(get("/api/common/health/ready"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
     }
+
+    /** 回归:CI 启动冒烟曾因两个构造器无注入标注而 "No default constructor found"。走真实 Spring 构造器解析。 */
+    @Test
+    void springCanInstantiateControllerWithoutOptionalDependencies() {
+        try (org.springframework.context.annotation.AnnotationConfigApplicationContext context =
+                     new org.springframework.context.annotation.AnnotationConfigApplicationContext()) {
+            context.registerBean(HealthProbeController.class);
+            context.refresh();
+            org.junit.jupiter.api.Assertions.assertEquals("UP", context.getBean(HealthProbeController.class).live().get("status"));
+        }
+    }
 }
