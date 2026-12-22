@@ -14,6 +14,7 @@ import com.chengyinhub.business.service.CommunityTrustService;
 import com.chengyinhub.business.service.IAuditTaskService;
 import com.chengyinhub.business.service.ICommunityMediaReceiptService;
 import com.chengyinhub.business.service.IContentSafetyGate;
+import com.chengyinhub.business.service.impl.AccountMediaErasureService;
 import com.chengyinhub.business.service.impl.CommunityPostServiceImpl;
 import com.chengyinhub.business.service.support.CommunityPostLifecyclePolicy;
 import com.chengyinhub.common.exception.ServiceException;
@@ -59,6 +60,7 @@ class CommunityPostServiceImplTest {
     private CommunityPostServiceImpl service;
     private ICommunityMediaReceiptService mediaReceiptService;
     private CommunityTrustService communityTrustService;
+    private AccountMediaErasureService mediaErasure;
 
     @BeforeEach
     void setUp() {
@@ -71,6 +73,8 @@ class CommunityPostServiceImplTest {
         communityTrustService = mock(CommunityTrustService.class);
         service = new CommunityPostServiceImpl(mapper, new CommunityPostLifecyclePolicy(), safetyGate,
                 mock(IAuditTaskService.class), communityTrustService, mediaReceiptService);
+        mediaErasure = mock(AccountMediaErasureService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "mediaErasure", mediaErasure);
         when(mapper.countActiveMemberEnforcement(anyLong(), anyList(), any())).thenReturn(0);
         when(mapper.countRecentPosts(anyLong(), any())).thenReturn(0);
         when(mediaReceiptService.verify(anyLong(), anyString(), anyLong(), any())).thenReturn(true);
@@ -1593,23 +1597,30 @@ class CommunityPostServiceImplTest {
                 eq("location-withdraw-1"), anyString(), any());
     }
 
+    /** 广场任务只把文件交给删除队列,排上了才匿名化;没有队列表就原样留到下次。 */
     @Test
-    void dueFilesOfADeletedPostWaitForTheErasureQueueAndAreNotDeletedHere() {
+    void dueMediaIsHandedToTheDeletionQueueBeforeItsRowsAreAnonymised() {
+        List<Map<String, Object>> due = List.of(Map.of("id", 41L, "object_key", "upload/shared.jpg"));
         when(mapper.selectDueErasureJobs(any(), anyInt())).thenReturn(Collections.singletonList(
                 erasureJob(31L, "POST_DELETE", Boolean.FALSE)));
         when(mapper.claimErasureJob(eq(31L), any())).thenReturn(1);
-        when(mapper.selectNextMediaDeleteAfter(7L)).thenReturn(new Date(System.currentTimeMillis() - 1000L));
+        when(mapper.selectDueMediaForErasure(eq(7L), any())).thenReturn(due);
 
-        Map<String, Integer> result = service.runMaintenance(20);
+        service.runMaintenance(20);
 
-        assertEquals(Integer.valueOf(0), result.get("erasures"));
-        verify(mapper).deletePostSearchDocument(7L);
-        verify(mapper).deletePostNotificationActors(7L);
-        verify(mapper).deletePostNotifications(7L);
-        verify(mapper).retryErasureJob(eq(31L), eq("RETRY"), eq("FILES_WAIT_FOR_ERASURE_QUEUE"),
-                argThat(next -> next.getTime() > System.currentTimeMillis() + 23L * 3600_000L), any());
         verify(mapper, never()).eraseDueMedia(anyLong(), any());
         verify(mapper, never()).completeErasureJob(anyLong(), any());
+        verify(mapper).retryErasureJob(eq(31L), eq("RETRY"), eq("MEDIA_QUEUE_MISSING"), any(), any());
+
+        when(mediaErasure.collectPostMedia(due)).thenReturn(true);
+        service.runMaintenance(20);
+
+        verify(mapper, times(2)).deletePostNotificationActors(7L);
+        verify(mapper, times(2)).deletePostNotifications(7L);
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(mediaErasure, mapper);
+        order.verify(mediaErasure, times(2)).collectPostMedia(due);
+        order.verify(mapper).eraseDueMedia(eq(7L), any());
+        order.verify(mapper).completeErasureJob(eq(31L), any());
     }
 
     @Test

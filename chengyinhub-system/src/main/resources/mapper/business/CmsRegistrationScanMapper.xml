@@ -164,4 +164,17 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{id}
         </foreach>
     </delete>
+
+    <select id="selectIdsByRegistrationMember" resultType="java.lang.Long" useCache="false">
+        select s.id from cms_registration_scan s join cms_registration r on r.id = s.registration_id
+        where r.member_id = #{memberId}
+    </select>
+
+    <update id="scrubPlayerEvidenceByIds">
+        update cms_registration_scan
+        set question_answer = null, feedback_text = null, name = null, address = null,
+            latitude = null, longitude = null
+        where id in
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
 </mapper>

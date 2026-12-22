@@ -745,16 +745,59 @@
     <delete id="deleteAccountMentions">
       DELETE FROM community_post_mention WHERE mentioned_member_id=#{memberId}
     </delete>
+    <!-- 任务表没有 post_id 索引:先用不加锁的查询取编号,避免注销事务锁住整张任务表。 -->
+    <select id="selectAccountPostIdsOnLegalHold" resultType="long" useCache="false" flushCache="true">
+      SELECT DISTINCT p.id FROM community_post p JOIN community_erasure_job j ON j.post_id=p.id
+      WHERE p.author_id=#{memberId} AND j.legal_hold=1
+    </select>
+    <select id="selectAccountMediaWaitingAfterPostDelete" resultType="long" useCache="false" flushCache="true">
+      SELECT m.id FROM community_post_media m JOIN community_post p ON p.id=m.post_id
+      WHERE p.author_id=#{memberId} AND m.retention_state='ORPHANED'
+        AND NOT EXISTS(SELECT 1 FROM community_erasure_job j
+          WHERE j.post_id=p.id AND (j.legal_hold=1 OR j.trigger_type='COPYRIGHT_REMOVE'))
+      ORDER BY m.id
+    </select>
+    <update id="bringForwardMedia">
+      UPDATE community_post_media
+      SET delete_after=LEAST(COALESCE(delete_after,#{deleteAfter}),#{deleteAfter}),update_time=#{now}
+      WHERE retention_state='ORPHANED' AND id IN
+      <foreach collection="mediaIds" item="mediaId" open="(" separator="," close=")">#{mediaId}</foreach>
+    </update>
+    <select id="selectUnattachedAccountMedia" resultType="map" useCache="false" flushCache="true">
+      SELECT id,owner_member_id,object_key,derived_object_key,upload_receipt_hash FROM community_post_media
+      WHERE owner_member_id=#{memberId} AND post_id IS NULL AND retention_state IN ('ACTIVE','ORPHANED')
+      ORDER BY id
+    </select>
+    <update id="anonymizeUnattachedAccountMedia">
+      UPDATE community_post_media
+      SET owner_member_id=0,upload_request_id=CONCAT('erased-media-',id),upload_receipt_hash=NULL,
+          object_key=CONCAT('deleted://',id),derived_object_key=NULL,alt_text=NULL,
+          mime_type='application/octet-stream',byte_size=0,
+          content_hash=SHA2(CONCAT('deleted:',id),256),retention_state='DELETED',update_time=#{now}
+      WHERE owner_member_id=#{memberId} AND post_id IS NULL AND retention_state IN ('ACTIVE','ORPHANED') AND id IN
+      <foreach collection="mediaIds" item="mediaId" open="(" separator="," close=")">#{mediaId}</foreach>
+    </update>
     <update id="orphanAccountMedia">
       UPDATE community_post_media m JOIN community_post p ON p.id=m.post_id
       SET m.retention_state='ORPHANED',m.delete_after=#{deleteAfter},m.update_time=#{now}
       WHERE p.author_id=#{memberId} AND m.retention_state='ACTIVE'
+      <if test="heldPostIds != null and heldPostIds.size() > 0">
+        AND p.id NOT IN
+        <foreach collection="heldPostIds" item="postId" open="(" separator="," close=")">#{postId}</foreach>
+      </if>
     </update>
     <insert id="enqueueAccountErasureJobs">
       INSERT INTO community_erasure_job(subject_member_id,post_id,trigger_type,request_id,legal_hold,checklist_json,
         state,attempt_count,next_attempt_at,create_time,update_time)
-      SELECT #{memberId},p.id,'ACCOUNT_DEREGISTER',CONCAT(#{requestPrefix},'-',p.id),0,
-        '{"search":true,"notifications":true,"mediaAfterDays":30}','PENDING',0,#{now},#{now},#{now}
+      SELECT #{memberId},p.id,'ACCOUNT_DEREGISTER',CONCAT(#{requestPrefix},'-',p.id),
+        <choose>
+          <when test="heldPostIds != null and heldPostIds.size() > 0">
+            CASE WHEN p.id IN
+            <foreach collection="heldPostIds" item="postId" open="(" separator="," close=")">#{postId}</foreach>
+            THEN 1 ELSE 0 END
+          </when>
+          <otherwise>0</otherwise>
+        </choose>,#{checklistJson},'PENDING',0,#{now},#{now},#{now}
       FROM community_post p WHERE p.author_id=#{memberId}
       ON DUPLICATE KEY UPDATE request_id=VALUES(request_id)
     </insert>
@@ -763,6 +806,7 @@
         update_time=#{now},version=version+1
       WHERE id=#{postId} AND author_id=#{authorId} AND version=#{expectedVersion} AND lifecycle&lt;&gt;'DELETED'
     </update>
+    <!-- 法律保全的任务原样不动、不领取;解除保全(legal_hold=0)后自动接着跑。 -->
     <select id="selectDueErasureJobs" resultType="map">
       SELECT id,subject_member_id,post_id,trigger_type,legal_hold,attempt_count FROM community_erasure_job
       WHERE state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now} AND legal_hold=0
@@ -777,13 +821,9 @@
       WHERE post_id=#{postId} AND retention_state='ORPHANED'
     </select>
     <select id="selectDueMediaForErasure" resultType="map">
-      SELECT id,object_key FROM community_post_media
+      SELECT id,owner_member_id,object_key,derived_object_key,upload_receipt_hash FROM community_post_media
       WHERE post_id=#{postId} AND retention_state='ORPHANED' AND delete_after&lt;=#{now}
       ORDER BY id
-    </select>
-    <select id="countLiveMediaObjectRefs" resultType="int">
-      SELECT COUNT(*) FROM community_post_media
-      WHERE object_key=#{objectKey} AND id&lt;&gt;#{excludeId} AND retention_state&lt;&gt;'DELETED'
     </select>
     <update id="eraseDueMedia">
       UPDATE community_post_media

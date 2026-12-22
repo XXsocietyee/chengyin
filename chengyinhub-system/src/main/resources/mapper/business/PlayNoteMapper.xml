@@ -25,4 +25,8 @@
         order by create_time desc, id desc
         limit #{limit}
     </select>
+
+    <delete id="eraseByMember">
+        delete from play_note where member_id = #{memberId}
+    </delete>
 </mapper>
