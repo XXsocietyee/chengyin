@@ -867,7 +867,6 @@ Page({
     });
   },
 
-  /* 自玩:弹层只说清买的是什么,按钮「去结算」进确认订单页(业主:随时开玩不直接付款) */
   // 换到原账号后重开的页面:接着刚才那次结算。商家账号 / 商家打烊不能买,停在主题页
   _resumeCheckout() {
     const r = this._resumeWith; this._resumeWith = null;
@@ -878,6 +877,7 @@ Page({
     this.onSelfPlayGoCheckout(r.option, r);
   },
 
+  /* 自玩:弹层只说清买的是什么,按钮「去结算」进确认订单页(业主:随时开玩不直接付款) */
   onSelfPlayGoCheckout(opt, resume) {
     if (app.ensureLoginFor && !app.ensureLoginFor('checkout', () => this.onSelfPlayGoCheckout(opt, resume), { owner: this, target: () => [this.data.id, this.data.info && this.data.info.id] })) return; // 2026-10-24 游客写前登录
     const option = opt && opt.kind === 'product' && Number(opt.productId) > 0 ? opt : null; // DEC-F12 A:多人票选项;bindtap 事件对象不是选项
@@ -2231,7 +2231,7 @@ Page({
       topicId: (this.data.info && this.data.info.id) || this.data.id,
       owner: this._uid(),
       option: this._checkoutFacts && this._checkoutFacts.option,
-      name: String((this._profileUi || {}).nameDraft || (this._signupParts || {}).realName || '').trim(),
+      name: String((this._signupParts || {}).realName || (this._profileUi || {}).nameDraft || '').trim(),
       promo: mine(applied),
       promoTyped: applied ? '' : mine(typed),
     };

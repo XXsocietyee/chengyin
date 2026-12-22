@@ -650,10 +650,10 @@ function switchAccount(h, role) {
 }
 function reopen(h, id) {
   const vm = h.open();
-  vm.getData = () => {}; vm.calculateScreenHeights = () => {};
+  vm.calculateScreenHeights = () => {};
   vm.onLoad({ id: String(id || 77) });
-  vm.data.info = { id: id || 77, name: '路线', endDate: '' };
-  vm._resumeCheckout(); // getData 读到主题后的最后一步
+  assert.equal(vm.data.selfPlayCheckoutShow, false, '主题没读到之前不打开');
+  of(h, '/api/topic/info-to-user').pop().success({ code: 200, data: { id: id || 77, name: '路线', endDate: '', chaptersList: [] } });
   return vm;
 }
 
