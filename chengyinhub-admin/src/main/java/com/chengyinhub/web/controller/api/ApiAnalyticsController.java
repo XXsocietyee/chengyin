@@ -136,7 +136,10 @@ public class ApiAnalyticsController extends BaseController {
             "finish_offer_shown",
             "finish_offer_click",
             "code_redeem_open",
-            "code_redeem_success"
+            "code_redeem_success",
+            // App 端使用漏斗：登录会员的一次冷启动；主题海报等内容分享失败（与 content_share 成对），properties 只放渠道码。
+            "app_open",
+            "content_share_fail"
     ));
     /** stage_issue_report 的分类码:替代材料 / 找不到 / 看不清 / 逻辑有误。 */
     private static final Set<String> STAGE_ISSUE_KINDS = new HashSet<>(Arrays.asList(
