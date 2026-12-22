@@ -192,6 +192,12 @@ platform-pass:
     # 可用沙箱购买的会员 ID，逗号分隔（审核账号、测试员）；其他人的沙箱购买一律拒绝
     sandbox-member-ids: ${PLATFORM_PASS_APPLE_SANDBOX_MEMBER_IDS:}
 
+# 自玩开局
+self-play:
+  contactless:
+    # App 里不留姓名和电话开始 0 元自玩（docs/api/contactless-start.md），默认关
+    enabled: ${SELF_PLAY_CONTACTLESS_ENABLED:false}
+
 # MyBatis配置
 mybatis:
   # 搜索指定包别名

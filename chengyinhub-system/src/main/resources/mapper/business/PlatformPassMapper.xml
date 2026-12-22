@@ -284,6 +284,23 @@
         <foreach collection="topicIds" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
+    <!-- 主题详情页：coverage 的两步（主题可领 + 本人有效段）合成一条；段的取法与 selectActiveMembership 相同。 -->
+    <select id="selectRouteAccess" resultType="java.util.LinkedHashMap">
+        select cms_topic.id, cms_topic.self_play, cms_topic.self_play_price, cast(cms_topic.lifecycle as signed) as lifecycle,
+               cms_topic.selling_started_at, cms_topic.sale_end_at, cms_topic.end_date
+        <if test="memberId != null">, active.id as membership_id, active.channel</if>
+        from cms_topic
+        <if test="memberId != null">
+        left join (
+            select m.id, o.channel from platform_pass_membership m
+            join platform_pass_order o on o.id = m.order_id and o.status = 1
+            where m.member_id = #{memberId} and m.status = 1 and m.valid_from &lt;= #{now} and m.valid_to &gt; #{now}
+            order by m.valid_from limit 1
+        ) active on 1 = 1
+        </if>
+        where <include refid="publishedTopic"/> and cms_topic.id = #{topicId}
+    </select>
+
     <select id="selectLibrary" resultType="java.util.LinkedHashMap">
         select cms_topic.id, cms_topic.name, cms_topic.img_url, cms_topic.product_type,
                cms_topic.total_time, cms_topic.location_count, cms_topic.address_name,

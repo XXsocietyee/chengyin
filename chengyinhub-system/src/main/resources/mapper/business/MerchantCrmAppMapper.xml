@@ -315,10 +315,17 @@
         (r.payment_status = 4 and <include refid="HostPaidRegistration"/>)
     </sql>
 
+    <!-- 不留姓名和电话开始的自玩单(docs/api/contactless-start.md)不回落账号手机号,与 ClubCrmMapper 同一判据。 -->
+    <sql id="ContactlessRegistration">
+        (r.owner_type = 1 and r.purchase_kind = 2
+          and coalesce(r.real_name, '') = '' and coalesce(r.phone, '') = '')
+    </sql>
+
     <sql id="OwnedResponsiblePhoneExpression">
         coalesce(
           nullif(max(case when <include refid="MerchantResponsibleRegistration"/> then r.phone end), ''),
-          nullif(max(case when <include refid="MerchantResponsibleRegistration"/> then u.phone end), '')
+          nullif(max(case when <include refid="MerchantResponsibleRegistration"/>
+                           and not <include refid="ContactlessRegistration"/> then u.phone end), '')
         )
     </sql>
 

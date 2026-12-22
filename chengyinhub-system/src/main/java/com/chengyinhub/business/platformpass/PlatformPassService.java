@@ -273,6 +273,24 @@ public class PlatformPassService {
         return claimableTopics(eligible, now);
     }
 
+    /** 主题详情页的通行证投影：included 通行证能开这条路线；covered 本人此刻持有的段能开。 */
+    public record RouteAccess(boolean included, boolean covered) {
+        static final RouteAccess NONE = new RouteAccess(false, false);
+    }
+
+    /**
+     * 与 {@link #coverage} 同一规则，但主题与本人有效段一次查出：最多一条查询；没有任何渠道、
+     * 不在名单内或非自玩主题不查库。结果含本人事实，不得写入共享缓存。
+     */
+    public RouteAccess routeAccess(Long memberId, CmsTopic topic, Date now) {
+        if (topic == null || !passesOpen() || !properties.coversTopic(topic.getId())
+                || !Integer.valueOf(1).equals(topic.getSelfPlay())) return RouteAccess.NONE;
+        Map<String, Object> found = row(mapper.selectRouteAccess(
+                memberId != null && memberId > 0 ? memberId : null, topic.getId(), now));
+        if (found == null || !selfPlayAvailable(found, now)) return RouteAccess.NONE;
+        return new RouteAccess(true, found.get("membership_id") != null && honoured(found));
+    }
+
     private boolean passesOpen() {
         return properties.isEnabled() || properties.getApple().hasCredentials();
     }

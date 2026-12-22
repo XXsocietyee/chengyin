@@ -988,13 +988,14 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
     @Override
     @Transactional
     public CmsRegistration createSelfPlayPass(Long memberId, Long topicId, String realName, String phone) {
-        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null);
+        return createSelfPlayPassInternal(memberId, topicId, realName, phone, null, null, null, false);
     }
 
     private CmsRegistration createSelfPlayPassInternal(Long memberId, Long topicId,
                                                        String realName, String phone, String requestId,
                                                        String requestFingerprint,
-                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode) {
+                                                       com.chengyinhub.business.domain.CmsPromoCode promoCode,
+                                                       boolean contactless) {
         RestoreDispatchGuard.requireDispatchAllowed();
         // 自玩配额没有独立库存列，锁主题行作为同主题建单的串行点；不能先做普通读再计数，
         // 否则并发非会员会同时看见同一个剩余名额并绕过会员保留规则。
@@ -1007,6 +1008,7 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             assertFreeTopicOpen(topic, new Date());
             // 免费判定(evaluate)是另一次读;按加锁行复核真正要收的自玩价,收费即回「刷新重下」。
             if (topic.getSelfPlayPrice() != null && topic.getSelfPlayPrice().signum() != 0) {
+                if (contactless) throw selfPlayNotFree();
                 throw new RuntimeException("票价已变更,请刷新后重新下单");
             }
         } else {
@@ -1055,6 +1057,11 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         boolean promoApplied = promoLowers(price, promoCode);
         if (promoApplied) {
             price = applyPromoCap(price, promoCode);
+        }
+
+        // 不留联系方式只允许 0 元单:同一把主题锁、同一次取价,判定后不再变。抛出即整笔回滚,不留订单行。
+        if (contactless && price.signum() != 0) {
+            throw selfPlayNotFree();
         }
 
         // [#22 二清闸] 自玩恒收费(上面 :509 已强制 selfPlayPrice > 0)且 ② 的 CONTENT 槽恒为第三方
@@ -1113,10 +1120,21 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
             throw new IllegalStateException("自玩报名原订单写入失败");
         }
         if (passCoverage != null) {
-            platformPassService.recordClaim(passCoverage, memberId, topicId, r.getId());
+            try {
+                platformPassService.recordClaim(passCoverage, memberId, topicId, r.getId());
+            } catch (com.chengyinhub.business.platformpass.PlatformPassException lost) {
+                // 取价之后通行证刚好到期或退款:本单不再是 0 元。
+                if (contactless && "PASS_COVERAGE_LOST".equals(lost.getReasonCode())) throw selfPlayNotFree();
+                throw lost;
+            }
         }
         r.setPromoCodeApplied(promoApplied);
         return r;
+    }
+
+    private static com.chengyinhub.business.service.RegistrationCheckoutException selfPlayNotFree() {
+        return new com.chengyinhub.business.service.RegistrationCheckoutException(
+                409, "这条路线需要购票或通行证才能开始", "SELF_PLAY_NOT_FREE");
     }
 
     /**
@@ -2356,7 +2374,8 @@ public class CmsRegistrationServiceImpl implements ICmsRegistrationService, IReg
         if (Integer.valueOf(1).equals(request.getOwnerType())) {
             if (waitlistClaim != null) throw new RuntimeException("自玩通行证不支持候补 offer");
             created.add(createSelfPlayPassInternal(memberId, request.getOwnerId(),
-                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode));
+                    request.getRealName(), request.getPhone(), normalizedRequestId, requestFingerprint, promoCode,
+                    request.startsWithoutContact()));
         } else if (request.getTickets() != null && !request.getTickets().isEmpty()) {
             if (waitlistClaim != null) throw new RuntimeException("多票报名不支持候补 offer");
             created = createMultiTicketRegistrationsInternal(memberId, request.getOwnerType(),

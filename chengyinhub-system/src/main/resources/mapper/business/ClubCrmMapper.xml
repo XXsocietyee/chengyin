@@ -25,11 +25,18 @@
         )
     </sql>
 
+    <!-- 不留姓名和电话开始的自玩单(docs/api/contactless-start.md):玩家没有给主办方联系方式,
+         所以也不能拿账号绑定的手机号顶上。普通报名姓名、电话必填,不会落进这一条。 -->
+    <sql id="ContactlessRegistration">
+        (r.owner_type = 1 and r.purchase_kind = 2
+          and coalesce(r.real_name, '') = '' and coalesce(r.phone, '') = '')
+    </sql>
+
     <sql id="ClubCustomerAggregate">
         r.member_id as member_id,
         coalesce(nullif(max(u.nickname), ''), '城瘾用户') as display_name,
         max(u.avatar) as avatar,
-        max(u.phone) as phone,
+        max(case when not <include refid="ContactlessRegistration"/> then u.phone end) as phone,
         sum(case when r.payment_status = 2 and r.verification_status = 1 then 1 else 0 end) as verified_count,
         sum(case when r.payment_status = 2 and (r.verification_status is null or r.verification_status &lt;&gt; 1) then 1 else 0 end) as pending_count,
         <!-- F-W1-08:免费报名取消(未付现金、未用积分)是「已取消」,不计入退款。 -->
@@ -227,7 +234,7 @@
             r.member_id as member_id,
             coalesce(nullif(u.nickname, ''), '城瘾用户') as display_name,
             u.avatar as avatar,
-            u.phone as phone,
+            case when not <include refid="ContactlessRegistration"/> then u.phone end as phone,
             r.parent_order_no as order_no,
             r.payment_status as payment_status,
             r.verification_status as verification_status,
@@ -379,7 +386,7 @@
             r.point_used as point_used,
             coalesce(nullif(u.nickname, ''), '城瘾用户') as display_name,
             u.avatar as avatar,
-            u.phone as phone,
+            case when not <include refid="ContactlessRegistration"/> then u.phone end as phone,
             r.parent_order_no as order_no,
             r.ticket_name as ticket_name,
             r.order_num as order_num,
