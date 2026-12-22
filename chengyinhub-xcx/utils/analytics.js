@@ -3,6 +3,10 @@ const { isValidMobile } = require('./form-state.js');
 const STORAGE_KEY = 'p3_analytics_queue_v1';
 const MAX_QUEUE = 100;
 const MAX_BATCH = 50;
+// r17-L04 自检:发布顺序无关。客户端先于服务端上线时,老服务端会整批拒收新事件名(code 500「不支持的埋点事件：X」),
+// 或接口缺失(HTTP 4xx)。这类「服务端明确不收」的批次按条计次,满 MAX_REFUSED_TRIES 次丢弃;
+// 认出的不支持事件名本进程内整类丢弃、不再排队;超过服务端时间窗(14 天)的事件也丢。网络失败 / 5xx 不计次。
+const MAX_TRIES = 3, MAX_AGE = 12096e5, dropped = {};
 // 自动幂等键的进程内序号：同一毫秒的不同事件不能因随机后缀碰撞被同键去重误吞。
 let generatedKeySeq = 0;
 const SENSITIVE_PROPERTY_KEY = /(phone|mobile|bank|card|identity|idcard|realname|name|email|address|location|latitude|longitude|openid|unionid|session|token|keyword|content|comment|message|reply|input|output|text|title|description)/i;
@@ -147,6 +151,10 @@ function discardLegacyQueue() {
 // 未落盘的变化仅保留在本进程，落盘成功以前不能投递或确认。
 const pendingQueues = Object.create(null);
 function copyQueue(queue) { return JSON.parse(JSON.stringify(queue)); }
+// 计次字段 _tries 只在本地队列里,不上送、不参与「同一条事件」的比对。
+const wireEvent = ({ _tries, ...e }) => e;
+const ident = (e) => JSON.stringify(wireEvent(e));
+const pruneQueue = (q) => q.filter((e) => e && !dropped[e.eventName] && !(e._tries >= MAX_TRIES) && !(Date.parse(e.occurredAt) < Date.now() - MAX_AGE));
 
 function getQueue(accountId) {
   if (pendingQueues[accountId]) return copyQueue(pendingQueues[accountId]);
@@ -196,19 +204,11 @@ function currentPagePath() {
 function sanitizeProperties(properties) {
   const source = properties && typeof properties === 'object' && !Array.isArray(properties) ? properties : {};
   const sanitized = {};
-  Object.keys(source).forEach(function (key) {
-    const value = source[key];
-    if (SENSITIVE_PROPERTY_KEY.test(key) || value === null || value === undefined) return;
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      sanitized[key] = value;
-      return;
-    }
-    if (typeof value === 'boolean') {
-      sanitized[key] = value;
-      return;
-    }
-    if (typeof value === 'string' && value.length <= 64
-        && !isValidMobile(value) && !EMAIL_VALUE.test(value) && !LONG_DIGITS_VALUE.test(value)) {
+  Object.keys(source).forEach((key) => {
+    const value = source[key], type = typeof value;
+    // 只留有限数字、布尔与 ≤64 字且不像手机号 / 邮箱 / 卡号的字符串(null / undefined / 对象一律丢)。
+    if (!SENSITIVE_PROPERTY_KEY.test(key) && (type === 'number' ? Number.isFinite(value) : type === 'boolean'
+        || type === 'string' && value.length <= 64 && !isValidMobile(value) && !EMAIL_VALUE.test(value) && !LONG_DIGITS_VALUE.test(value))) {
       sanitized[key] = value;
     }
   });
@@ -255,35 +255,29 @@ function settledBatch(body, size) {
   return Number.isInteger(data.accepted) && data.accepted + rejected.length === size && rejected;
 }
 
+// 服务端回了话却没给出逐条结论 = 明确不收(老服务端整批拒收 / 短确认)。能认出事件名时带上,便于整类丢弃。
+const refusedBatch = (body) => ({ refused: (/^不支持的埋点事件[：:]\s*(\w+)$/.exec(body && body.msg) || [, 1])[1] });
+
 function postBatch(events, onDone) {
-  const app = getAppSafe();
-  if (!app || !app.sendRequest || !app.globalData || !app.globalData.siteBaseUrl) {
-    typeof onDone === 'function' && onDone(false);
-    return;
-  }
+  const app = getAppSafe(), no = () => onDone(false);
+  if (!app || !app.sendRequest || !app.globalData || !app.globalData.siteBaseUrl) return no();
   // 走统一请求通道(Phase 1.3):认证由 request-client 自动注入,不再手拼 Authorization。
   // 埋点全程静默:silentError 关业务错误 toast、successStatusAbnormal 吞 HTTP 异常,均归一为投递失败。
-  const batchSize = events.length;
   try {
     app.sendRequest({
       url: '/api/analytics/events/batch',
       method: 'POST',
       header: { 'content-type': 'application/json' },
       // r17-L04:clientNowAtSend 让服务端按差值校正手机时钟,不再因手机快 5 分钟整条拒收
-      data: { events: events, clientNowAtSend: Date.now() },
+      data: { events: events.map(wireEvent), clientNowAtSend: Date.now() },
       silentError: true,
-      success: function (body) {
-        typeof onDone === 'function' && onDone(settledBatch(body, batchSize));
-      },
-      successStatusAbnormal: function () {
-        typeof onDone === 'function' && onDone(false);
-      },
-      fail: function () {
-        typeof onDone === 'function' && onDone(false);
-      }
+      success: (body) => onDone(settledBatch(body, events.length) || refusedBatch(body)),
+      // 4xx(接口不存在 / 老服务端不认)= 明确不收,按条计次;5xx / 超时 / 网络失败 = 结果未知,只留待下次。
+      successStatusAbnormal: (res, status) => onDone(status >= 400 && status < 500 && ![401, 408, 429].includes(+status) && { refused: 1 }),
+      fail: no
     });
   } catch (e) {
-    typeof onDone === 'function' && onDone(false);
+    no();
   }
 }
 
@@ -325,17 +319,16 @@ function flush() {
       flush();
       return;
     }
-    const latest = getQueue(accountId);
-    if (!latest) { flushing = false; return; }
-    if (pendingQueues[accountId] && !setQueue(latest, accountId)) { flushing = false; return; }
-    const batch = copyQueue(latest.filter(function (event) {
-      return attempted.indexOf(JSON.stringify(event)) < 0;
-    }).slice(0, MAX_BATCH));
+    const stored = getQueue(accountId);
+    if (!stored) { flushing = false; return; }
+    const latest = pruneQueue(stored);
+    if ((pendingQueues[accountId] || latest.length !== stored.length) && !setQueue(latest, accountId)) { flushing = false; return; }
+    const batch = copyQueue(latest.filter((e) => attempted.indexOf(ident(e)) < 0).slice(0, MAX_BATCH));
     if (!batch.length) { flushing = false; return; }
-    const snapshots = batch.map(function (event) { return JSON.stringify(event); });
-    attempted.push.apply(attempted, snapshots);
+    const snapshots = batch.map(ident);
+    attempted.push(...snapshots);
     let settled = false;
-    postBatch(batch, function (ok) {
+    postBatch(batch, (ok) => {
       if (settled) return;
       settled = true;
       if (accountChanged()) {
@@ -344,16 +337,22 @@ function flush() {
         return;
       }
       if (ok) {
-        const own = ok.filter((r) => r && r.eventName !== 'analytics_reject');
+        // ok = rejected[](逐条已有结论,整批出队)或 { refused }(服务端明确不收:按条计次;认出的事件名整类丢弃)。
+        const name = ok.refused, own = name ? [] : ok.filter((r) => r && r.eventName !== 'analytics_reject');
         if (own.length) track('analytics_reject', { properties: { n: own.length, code: Array.from(new Set(own.map((r) => r.code))).join().slice(0, 64) } });
         const current = getQueue(accountId);
         if (!current) { flushing = false; return; }
-        const remaining = current.filter(function (event) {
-          const index = snapshots.indexOf(JSON.stringify(event));
-          if (index < 0) return true;
-          snapshots.splice(index, 1);
-          return false;
-        });
+        if (batch.some((e) => e.eventName === name)) {
+          // 同批其余事件不计次、本轮立即重发(每次至少丢一类,必然收敛)。
+          dropped[name] = 1;
+          attempted.splice(attempted.length - snapshots.length);
+        }
+        const remaining = pruneQueue(current.map((e) => {
+          const i = snapshots.indexOf(ident(e));
+          if (i < 0 || dropped[name]) return e;
+          snapshots.splice(i, 1);
+          return name && Object.assign({}, e, { _tries: (e._tries || 0) + 1 });
+        }));
         // 出队落盘失败保留原已确认事件，重试仍用原身份；不忙循环。
         if (!setQueue(remaining, accountId)) {
           pendingQueues[accountId] = current;
@@ -369,16 +368,14 @@ function flush() {
 }
 
 function track(eventName, payload) {
-  if (!ALLOWED_EVENTS[eventName]) return false;
+  if (!ALLOWED_EVENTS[eventName] || dropped[eventName]) return false;
   const accountId = ensureAccountContext();
-  const queue = getQueue(accountId);
+  const stored = getQueue(accountId);
+  const queue = stored && pruneQueue(stored);
   if (!queue || queue.length >= MAX_QUEUE) return false;
   const event = normalizePayload(eventName, payload);
   // 同键重试沿用原内容与时间；异内容不替换已经排队的请求。
-  const duplicate = queue.find(function (item) {
-    return item.eventName === event.eventName && item.idempotencyKey === event.idempotencyKey;
-  });
-  if (duplicate) { flush(); return false; }
+  if (queue.some((e) => e.eventName === event.eventName && e.idempotencyKey === event.idempotencyKey)) { flush(); return false; }
   queue.push(event);
   const persisted = setQueue(queue, accountId);
   if (persisted) flush();
