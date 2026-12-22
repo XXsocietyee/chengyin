@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -54,6 +55,7 @@ class AnalyticsOptOutMySqlIT {
     private IRecommendationService recommendation;
     private com.chengyinhub.business.mapper.MemberInterestProfileMapper interestMapper;
     private com.chengyinhub.business.mapper.TmsBrowseRecordMapper browseMapper;
+    private com.chengyinhub.business.mapper.RecommendationScoreDailyMapper scoreMapper;
 
     @BeforeAll
     void start() throws Exception {
@@ -62,18 +64,24 @@ class AnalyticsOptOutMySqlIT {
         db = new JdbcTemplate(dataSource);
         String version = db.queryForObject("select version()", String.class);
         assertTrue(version != null && version.startsWith("8.0."), "必须使用 MySQL 8.0,实际 " + version);
-        P0AcceptanceSchema.baseTables(db, "biz_event_log", "member_interest_profile", "tms_browse_record");
+        P0AcceptanceSchema.baseTables(db, "biz_event_log", "member_interest_profile", "tms_browse_record",
+                "recommendation_score_daily", "cms_topic");
+        // selectCandidateItems 读 cms_topic.club_member_only(该列由这条 migration 加)。
+        P0AcceptanceSchema.migrations(dataSource, "migration_club_topic_display_settings_20260906.sql");
         // 与 migration_community_post_platform_20260909.sql 中的列定义同文(该文件其余部分依赖社区全套表)。
         db.execute("ALTER TABLE biz_event_log ADD COLUMN actor_scope VARCHAR(96) NOT NULL DEFAULT 'ANONYMOUS' AFTER idempotency_key");
         P0AcceptanceSchema.migrations(dataSource, "migration_20261222_analytics_opt_out.sql");
         // 迁移可重复执行。
         P0AcceptanceSchema.migrations(dataSource, "migration_20261222_analytics_opt_out.sql");
         SqlSessionTemplate sql = P0AcceptanceSchema.sql(dataSource, "BizEventLogMapper", "MemberAnalyticsPreferenceMapper",
-                "MemberInterestProfileMapper", "TmsBrowseRecordMapper");
+                "MemberInterestProfileMapper", "TmsBrowseRecordMapper", "RecommendationScoreDailyMapper",
+                // 推荐分 mapper 引用了这三份里的公开门槛片段
+                "ContentSearchMapper", "CmsTopicMapper", "CmsActivityMapper");
         preferenceMapper = sql.getMapper(MemberAnalyticsPreferenceMapper.class);
         eventMapper = sql.getMapper(BizEventLogMapper.class);
         interestMapper = sql.getMapper(com.chengyinhub.business.mapper.MemberInterestProfileMapper.class);
         browseMapper = sql.getMapper(com.chengyinhub.business.mapper.TmsBrowseRecordMapper.class);
+        scoreMapper = sql.getMapper(com.chengyinhub.business.mapper.RecommendationScoreDailyMapper.class);
     }
 
     @AfterAll
@@ -87,11 +95,21 @@ class AnalyticsOptOutMySqlIT {
         db.execute("delete from member_analytics_preference");
         db.execute("delete from member_interest_profile");
         db.execute("delete from tms_browse_record");
+        db.execute("delete from recommendation_score_daily");
+        db.execute("delete from cms_topic");
         recommendation = mock(IRecommendationService.class);
     }
 
+    /** 生产接线:开关 mapper + 关掉时要清的画像与推荐分 mapper。 */
+    private AnalyticsPreferenceServiceImpl wired(boolean defaultApp, boolean defaultMini) {
+        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, defaultApp, defaultMini);
+        ReflectionTestUtils.setField(prefs, "interestProfileMapper", interestMapper);
+        ReflectionTestUtils.setField(prefs, "recommendationScoreDailyMapper", scoreMapper);
+        return prefs;
+    }
+
     private AnalyticsPreferenceServiceImpl preferences(boolean defaultEnabled) {
-        return new AnalyticsPreferenceServiceImpl(preferenceMapper, false, defaultEnabled);
+        return wired(false, defaultEnabled);
     }
 
     private AnalyticsEventServiceImpl events(IAnalyticsPreferenceService preferences) {
@@ -262,7 +280,7 @@ class AnalyticsOptOutMySqlIT {
 
     @Test
     void appSessionWithoutAChoiceStoresNothingAnywhereButIsAcknowledged() {
-        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
         for (String channel : new String[] {LoginAppUser.CHANNEL_IOS_APP, IAnalyticsPreferenceService.CHANNEL_UNREADABLE}) {
             assertEquals(3, productionEvents(prefs).recordBatch(OFF, batch("app-" + channel, 3, null), channel),
                     "accepted 等于批大小,App 才会出队");
@@ -279,7 +297,7 @@ class AnalyticsOptOutMySqlIT {
 
     @Test
     void miniProgramAndOldSessionsWithoutAChoiceAreStoredAsToday() {
-        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
         assertEquals(2, productionEvents(prefs).recordBatch(ON, batch("mini", 2, null), LoginAppUser.CHANNEL_MINI_PROGRAM));
         assertEquals(1, productionEvents(prefs).recordBatch(ON, batch("old-session", 1, null), null));
         assertEquals(1, browse(prefs).recordMemberView(view(ON), LoginAppUser.CHANNEL_MINI_PROGRAM));
@@ -291,7 +309,7 @@ class AnalyticsOptOutMySqlIT {
 
     @Test
     void afterTurningItOnInTheAppOnlyLaterEventsAreStored() {
-        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
         long before = System.currentTimeMillis() - 60_000L;
         assertEquals(1, productionEvents(prefs).recordBatch(OFF, batch("before-consent", 1, new Date(before)),
                 LoginAppUser.CHANNEL_IOS_APP));
@@ -309,7 +327,7 @@ class AnalyticsOptOutMySqlIT {
 
     @Test
     void anExplicitOffAlsoAppliesInTheMiniProgram() {
-        AnalyticsPreferenceServiceImpl prefs = new AnalyticsPreferenceServiceImpl(preferenceMapper, false, true);
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
         prefs.set(OFF, false);
         assertEquals(2, productionEvents(prefs).recordBatch(OFF, batch("mini-after-off", 2, null),
                 LoginAppUser.CHANNEL_MINI_PROGRAM));
@@ -319,6 +337,96 @@ class AnalyticsOptOutMySqlIT {
         assertEquals(0, rows("member_interest_profile", OFF));
         assertEquals(0, rows("tms_browse_record", OFF));
         assertEquals(false, prefs.state(OFF, LoginAppUser.CHANNEL_MINI_PROGRAM).enabled());
+    }
+
+    // ── 关掉也停止使用此前收集的数据:个人推荐不再提供,画像与推荐分删除 ──
+
+    private com.chengyinhub.business.service.impl.RecommendationServiceImpl recommendations(AnalyticsPreferenceServiceImpl prefs) {
+        com.chengyinhub.business.service.impl.RecommendationServiceImpl service =
+                new com.chengyinhub.business.service.impl.RecommendationServiceImpl();
+        ReflectionTestUtils.setField(service, "recommendationScoreDailyMapper", scoreMapper);
+        ReflectionTestUtils.setField(service, "memberInterestProfileMapper", interestMapper);
+        ReflectionTestUtils.setField(service, "analyticsPreferenceService", prefs);
+        return service;
+    }
+
+    /** 两个公开主题(冷启动都看得到)+ 两位会员各自的画像与对主题 901 的个人推荐分。 */
+    private void seedProfilesAndScores() {
+        db.update("insert into cms_topic(id,member_id,name,status,user_status,del_flag,is_template,create_time)"
+                + " values (900,1,'general',1,1,0,0,now()),(901,1,'personal',1,1,0,0,now() - interval 1 day)");
+        for (long member : new long[] {OFF, ON}) {
+            db.update("insert into member_interest_profile(member_id,category_weights_json,last_event_at,create_time,update_time)"
+                    + " values (?,'{\"topic\": 3}',now(),now(),now())", member);
+            db.update("insert into recommendation_score_daily(stat_date,member_id,candidate_type,candidate_id,score,reason_codes,"
+                    + "rank_position,create_time) values (curdate(),?,'topic',901,9.5,'personal_interest',1,now())", member);
+        }
+    }
+
+    private List<String> reasons(List<com.chengyinhub.business.domain.vo.RecommendationItemVO> items) {
+        List<String> out = new ArrayList<>();
+        for (com.chengyinhub.business.domain.vo.RecommendationItemVO item : items) out.add(item.getReasonCodes());
+        return out;
+    }
+
+    @Test
+    void switchingOffDeletesProfileAndScoresAndServesTheGeneralListOnly() {
+        seedProfilesAndScores();
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
+        assertEquals(List.of("personal_interest"),
+                reasons(recommendations(prefs).listForMember(OFF, "topic", 10, LoginAppUser.CHANNEL_MINI_PROGRAM)),
+                "前置:还没关时是个人推荐");
+
+        prefs.set(OFF, false);
+
+        assertEquals(0, rows("member_interest_profile", OFF), "关掉时画像删除");
+        assertEquals(0, rows("recommendation_score_daily", OFF), "关掉时推荐分删除");
+        for (String channel : new String[] {LoginAppUser.CHANNEL_MINI_PROGRAM, LoginAppUser.CHANNEL_IOS_APP}) {
+            assertEquals(List.of("cold_start", "cold_start"),
+                    reasons(recommendations(prefs).listForMember(OFF, "topic", 10, channel)), "只给通用列表:" + channel);
+        }
+        assertEquals(1, rows("member_interest_profile", ON), "另一会员的画像不动");
+        assertEquals(1, rows("recommendation_score_daily", ON), "另一会员的推荐分不动");
+        assertEquals(List.of("personal_interest"),
+                reasons(recommendations(prefs).listForMember(ON, "topic", 10, LoginAppUser.CHANNEL_MINI_PROGRAM)));
+    }
+
+    @Test
+    void someoneWhoNeverChoseGetsTheGeneralListInTheAppAndThePersonalOneInTheMiniProgram() {
+        seedProfilesAndScores();
+        AnalyticsPreferenceServiceImpl prefs = wired(false, true);
+        assertEquals(List.of("cold_start", "cold_start"),
+                reasons(recommendations(prefs).listForMember(ON, "topic", 10, LoginAppUser.CHANNEL_IOS_APP)));
+        assertEquals(List.of("cold_start", "cold_start"),
+                reasons(recommendations(prefs).listForMember(ON, "topic", 10, IAnalyticsPreferenceService.CHANNEL_UNREADABLE)));
+        assertEquals(List.of("personal_interest"),
+                reasons(recommendations(prefs).listForMember(ON, "topic", 10, LoginAppUser.CHANNEL_MINI_PROGRAM)));
+        assertEquals(1, rows("member_interest_profile", ON), "只是不读,没有选择就不删");
+    }
+
+    @Test
+    void ifTheCleanupFailsTheWholeSwitchOffFailsAndNothingChanges() {
+        seedProfilesAndScores();
+        AnalyticsPreferenceServiceImpl target = wired(false, true);
+        org.springframework.aop.framework.ProxyFactory proxy = new org.springframework.aop.framework.ProxyFactory(target);
+        proxy.addAdvice(new org.springframework.transaction.interceptor.TransactionInterceptor(
+                (org.springframework.transaction.TransactionManager) new DataSourceTransactionManager(dataSource),
+                new org.springframework.transaction.annotation.AnnotationTransactionAttributeSource()));
+        IAnalyticsPreferenceService prefs = (IAnalyticsPreferenceService) proxy.getProxy();
+
+        db.execute("rename table recommendation_score_daily to recommendation_score_daily_gone");
+        try {
+            assertThrows(IllegalStateException.class, () -> prefs.set(OFF, false));
+        } finally {
+            db.execute("rename table recommendation_score_daily_gone to recommendation_score_daily");
+        }
+        assertEquals(0, db.queryForObject("select count(*) from member_analytics_preference where member_id=?",
+                Integer.class, OFF), "开关没有写成「关」");
+        assertEquals(1, rows("member_interest_profile", OFF), "画像删除随整次回滚");
+        assertEquals(1, rows("recommendation_score_daily", OFF));
+
+        assertEquals(Boolean.FALSE, prefs.set(OFF, false).enabled(), "表回来后正常关掉");
+        assertEquals(0, rows("member_interest_profile", OFF));
+        assertEquals(0, rows("recommendation_score_daily", OFF));
     }
 
     private int count(long member) {

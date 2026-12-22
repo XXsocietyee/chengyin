@@ -92,11 +92,28 @@ class AnalyticsOptOutServiceTest {
         MemberAnalyticsPreferenceMapper prefs = mock(MemberAnalyticsPreferenceMapper.class);
         Date at = new Date();
         when(prefs.selectByMemberId(1001L)).thenReturn(row(false, at));
-        IAnalyticsPreferenceService.State state = new AnalyticsPreferenceServiceImpl(prefs, false, true).set(1001L, false);
+        AnalyticsPreferenceServiceImpl service = new AnalyticsPreferenceServiceImpl(prefs, false, true);
+        com.chengyinhub.business.mapper.MemberInterestProfileMapper profiles =
+                mock(com.chengyinhub.business.mapper.MemberInterestProfileMapper.class);
+        com.chengyinhub.business.mapper.RecommendationScoreDailyMapper scores =
+                mock(com.chengyinhub.business.mapper.RecommendationScoreDailyMapper.class);
+        ReflectionTestUtils.setField(service, "interestProfileMapper", profiles);
+        ReflectionTestUtils.setField(service, "recommendationScoreDailyMapper", scores);
+        IAnalyticsPreferenceService.State state = service.set(1001L, false);
         assertFalse(state.enabled());
         assertEquals("MEMBER", state.source());
         assertEquals(at, state.changedAt());
         verify(prefs).upsert(org.mockito.ArgumentMatchers.eq(1001L), org.mockito.ArgumentMatchers.eq(false), any(Date.class));
+        verify(profiles).eraseByMember(1001L);
+        verify(scores).eraseByMember(1001L);
+
+        // 打开不删任何东西。
+        service.set(1001L, true);
+        verify(profiles, times(1)).eraseByMember(anyLong());
+        verify(scores, times(1)).eraseByMember(anyLong());
+
+        // 清理没接上:不能装作已经关掉。
+        assertThrows(IllegalStateException.class, () -> new AnalyticsPreferenceServiceImpl(prefs, false, true).set(1001L, false));
 
         MemberAnalyticsPreferenceMapper broken = mock(MemberAnalyticsPreferenceMapper.class);
         when(broken.upsert(anyLong(), org.mockito.ArgumentMatchers.anyBoolean(), any())).thenThrow(new IllegalStateException());

@@ -181,4 +181,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <delete id="deleteScoresBefore">
         delete from recommendation_score_daily where stat_date &lt; #{cutoff}
     </delete>
+    <delete id="eraseByMember">
+        delete from recommendation_score_daily where member_id = #{memberId}
+    </delete>
 </mapper>

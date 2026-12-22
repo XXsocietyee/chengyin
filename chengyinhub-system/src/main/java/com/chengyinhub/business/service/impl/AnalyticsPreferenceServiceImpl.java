@@ -2,9 +2,13 @@ package com.chengyinhub.business.service.impl;
 
 import com.chengyinhub.business.domain.MemberAnalyticsPreference;
 import com.chengyinhub.business.mapper.MemberAnalyticsPreferenceMapper;
+import com.chengyinhub.business.mapper.MemberInterestProfileMapper;
+import com.chengyinhub.business.mapper.RecommendationScoreDailyMapper;
 import com.chengyinhub.business.service.IAnalyticsPreferenceService;
 import com.chengyinhub.common.core.domain.model.LoginAppUser;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
@@ -22,6 +26,12 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
     private final MemberAnalyticsPreferenceMapper mapper;
     private final boolean defaultEnabledApp;
     private final boolean defaultEnabledMini;
+
+    /** 关掉时一并删除由使用数据算出的个人画像与推荐分（不删原始事件，见 docs/api/analytics-opt-out.md）。 */
+    @Autowired
+    private MemberInterestProfileMapper interestProfileMapper;
+    @Autowired
+    private RecommendationScoreDailyMapper recommendationScoreDailyMapper;
 
     public AnalyticsPreferenceServiceImpl(MemberAnalyticsPreferenceMapper mapper,
                                           @Value("${privacy.analytics.default-enabled-app:false}") boolean defaultEnabledApp,
@@ -49,11 +59,22 @@ public class AnalyticsPreferenceServiceImpl implements IAnalyticsPreferenceServi
         return toState(row, loginChannel);
     }
 
+    /**
+     * 关掉时在同一事务里删除本人的兴趣画像与推荐分；任何一步失败整次回滚，开关保持原样。
+     */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public State set(Long memberId, boolean enabled) {
         requireMember(memberId);
         try {
             mapper.upsert(memberId, enabled, new Date());
+            if (!enabled) {
+                if (interestProfileMapper == null || recommendationScoreDailyMapper == null) {
+                    throw new IllegalStateException("画像清理未接线");
+                }
+                interestProfileMapper.eraseByMember(memberId);
+                recommendationScoreDailyMapper.eraseByMember(memberId);
+            }
             // 刚写过行，渠道不影响结果（本人的选择优先）。
             return toState(mapper.selectByMemberId(memberId), CHANNEL_UNREADABLE);
         } catch (RuntimeException e) {

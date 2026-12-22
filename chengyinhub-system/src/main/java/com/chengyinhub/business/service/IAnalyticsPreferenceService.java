@@ -18,7 +18,10 @@ public interface IAnalyticsPreferenceService {
     /** 本人当前状态（以该会话的渠道定缺省值）；读失败抛 IllegalStateException。 */
     State state(Long memberId, String loginChannel);
 
-    /** 本人设置开关；返回设置后的状态。写失败抛 IllegalStateException。 */
+    /**
+     * 本人设置开关；返回设置后的状态。关掉时同一事务删除本人的 member_interest_profile 与 recommendation_score_daily 行。
+     * 任何一步失败抛 IllegalStateException，开关保持原样。
+     */
     State set(Long memberId, boolean enabled);
 
     /**
