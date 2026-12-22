@@ -93,4 +93,64 @@ class ApiContentSecurityControllerTest
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertEquals("processing failed", response.getBody());
     }
+
+    // ---- 虚拟支付推送 ----
+
+    private static final String IOS_QUERY =
+            "{\"Event\":\"xpay_subscribe_ios_refund_query_notify\",\"pay_order_id\":\"T1\"}";
+
+    private com.chengyinhub.business.platformpass.PlatformPassService pass()
+    {
+        com.chengyinhub.business.platformpass.PlatformPassService pass =
+                mock(com.chengyinhub.business.platformpass.PlatformPassService.class);
+        ReflectionTestUtils.setField(controller, "platformPassService", pass);
+        return pass;
+    }
+
+    private com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlay()
+    {
+        com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlay =
+                mock(com.chengyinhub.business.platformpass.SelfPlayXpayService.class);
+        ReflectionTestUtils.setField(controller, "selfPlayXpayService", selfPlay);
+        return selfPlay;
+    }
+
+    @Test
+    void iosRefundQueryNeedsAValidSignature()
+    {
+        com.chengyinhub.business.platformpass.PlatformPassService pass = pass();
+        when(service.verifyMediaCheckCallback("bad", "ts", "nonce")).thenReturn(CallbackResult.FORBIDDEN);
+        assertEquals(HttpStatus.FORBIDDEN, controller.onResult("bad", "ts", "nonce", IOS_QUERY).getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(pass);
+    }
+
+    @Test
+    void iosRefundQueryAnswerCarriesTheExtraResponseObject()
+    {
+        when(service.verifyMediaCheckCallback("sig", "ts", "nonce")).thenReturn(CallbackResult.SUCCESS);
+        com.chengyinhub.business.platformpass.PlatformPassService pass = pass();
+        when(pass.answerIosRefundQuery(org.mockito.ArgumentMatchers.any())).thenReturn(null);
+        com.chengyinhub.business.platformpass.SelfPlayXpayService selfPlay = selfPlay();
+        java.util.Map<String, Object> answer = new java.util.LinkedHashMap<>();
+        answer.put("result_code", 1);
+        answer.put("result_info", "不建议退款");
+        answer.put("evidence", "用户购买后已开始使用");
+        when(selfPlay.answerIosRefundQuery(org.mockito.ArgumentMatchers.any())).thenReturn(answer);
+        assertEquals("{\"ErrCode\":0,\"ErrMsg\":\"success\",\"IosRefundQueryResponse\":{\"result_code\":1,"
+                + "\"result_info\":\"不建议退款\",\"evidence\":\"用户购买后已开始使用\"}}",
+                controller.onResult("sig", "ts", "nonce", IOS_QUERY).getBody());
+        org.mockito.Mockito.verify(selfPlay, org.mockito.Mockito.never()).handleXpayPush(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void iosRefundQueryGivesNoAdviceWhenOrderIsUnknownOrFactsFail()
+    {
+        when(service.verifyMediaCheckCallback("sig", "ts", "nonce")).thenReturn(CallbackResult.SUCCESS);
+        com.chengyinhub.business.platformpass.PlatformPassService pass = pass();
+        when(pass.answerIosRefundQuery(org.mockito.ArgumentMatchers.any())).thenReturn(null)
+                .thenThrow(new IllegalStateException("db"));
+        String retry = "{\"ErrCode\":1,\"ErrMsg\":\"retry\"}";
+        assertEquals(retry, controller.onResult("sig", "ts", "nonce", IOS_QUERY).getBody());
+        assertEquals(retry, controller.onResult("sig", "ts", "nonce", IOS_QUERY).getBody());
+    }
 }

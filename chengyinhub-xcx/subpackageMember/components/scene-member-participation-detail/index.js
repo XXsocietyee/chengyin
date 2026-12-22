@@ -465,7 +465,7 @@ Component({
 
       // 待支付单可取消；已付单只读真实退款资格，首次扫码完成不阻断未核销零元单退出。
       displayInfo.canCancel = !displayInfo.needModify &&
-        (summary.key === 'pending_payment' || canRequestOrderRefund(info));
+        (summary.key === 'pending_payment' || canRequestOrderRefund(info) || !!info.appleRefund);
 
       // 联系客服按钮：不能自助取消时兜底(除需修改外)
       displayInfo.showContactService = !displayInfo.canCancel && !displayInfo.needModify;
@@ -582,6 +582,10 @@ Component({
       this._syncCancellationAccount();
       if (this._cancelDisposed || this._cancelRecordPending || !this.data.id
           || this._cancelPromptOpen || this._finishCancellation) return;
+      if ((this.data.info || {}).appleRefund) {
+        require('../../utils/apple-refund.js').showAppleRefund(this.data.info.refundInfo.reason);
+        return;
+      }
       const id = this.data.id;
       const paid = Number((this.data.info || {}).paymentStatus) === 2;
       const member = this._cancelMemberId;

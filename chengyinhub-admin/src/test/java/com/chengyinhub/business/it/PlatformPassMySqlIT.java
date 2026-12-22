@@ -77,6 +77,8 @@ class PlatformPassMySqlIT {
         P0AcceptanceSchema.baseTables(db, "cms_topic", "product_role", "club", "cms_topic_chapter", "merchant_chapter_offer", "cms_registration", "sys_job");
         P0AcceptanceSchema.migrations(source, "migration_20261110_platform_pass.sql",
                 "migration_20261113_platform_pass_hardening.sql",
+                "migration_20261113_selfplay_xpay.sql", "migration_20261222_xpay_apple_paid.sql",
+                "migration_20261222_xpay_apple_paid.sql", // 可重复执行
                 "migration_circle_theme_batch2_20260821.sql", "migration_circle_theme_primary_schema_20260821.sql",
                 "migration_club_topic_display_settings_20260906.sql");
         mapper = passMapper(source);
@@ -365,5 +367,50 @@ class PlatformPassMySqlIT {
         assertEquals(1, mapper.markXpayPaid(id, "WX1", 1, new Date(), 2));
         assertEquals(0, mapper.markXpayPaid(id, "WX2", 1, new Date(), 2), "已付不能再置已付");
         assertEquals(0, mapper.markCancelled(id, 561L, new Date()), "已付不能取消");
+    }
+
+    @Test
+    void applePayeeIsRememberedOnTheOrderAndBlocksRefundsUntilAppleRefunds() {
+        Map<String, Object> created = service.createOrder(571L, "MONTH", "XPAY", "it-req-0071");
+        String no = (String) created.get("orderNo");
+        JSONObject paid = remote(no, 4, 3900);
+        paid.getJSONObject("order").put("order_type", 7);
+        when(xpay.queryOrder(anyString(), eq(no), anyInt())).thenReturn(paid);
+        assertEquals("PAID", service.confirmXpay(571L, no).get("status"));
+        long id = db.queryForObject("SELECT id FROM platform_pass_order WHERE order_no=?", Long.class, no);
+        assertEquals(1, mapper.selectApplePaid(id));
+        assertEquals("APPLE_REFUND", assertThrows(PlatformPassException.class,
+                () -> service.applyRefund(571L, no, "想退")).getReasonCode());
+        assertEquals(id, ((Number) mapper.selectXpayOrderByTransaction("WX-" + no).get("id")).longValue());
+
+        JSONObject refunded = remote(no, 5, 3900);
+        refunded.getJSONObject("order").put("order_type", 7);
+        refunded.getJSONObject("order").remove("refund_fee");
+        when(xpay.queryOrder(anyString(), eq(no), anyInt())).thenReturn(refunded);
+        JSONObject push = new JSONObject();
+        push.put("Event", "xpay_refund_notify");
+        push.put("MchOrderId", no);
+        assertTrue(service.handleXpayPush(push));
+        assertTrue(service.handleXpayPush(push), "重复推送幂等");
+        assertEquals(3, db.queryForObject("SELECT status FROM platform_pass_order WHERE id=?", Integer.class, id));
+        assertEquals(3, db.queryForObject("SELECT status FROM platform_pass_membership WHERE order_id=?", Integer.class, id));
+    }
+
+    @Test
+    void selfPlayTicketAppleMarkRunsOnTheMigratedTable() throws Exception {
+        db.update("INSERT INTO cms_registration_xpay(registration_id,registration_no,member_id,product_id,offer_id,"
+                + "xpay_env,price_fen,state,wx_order_id) VALUES (9901,'TIT9901',581,'p','o',1,2900,1,'WXIT9901')");
+        Configuration config = new Configuration(new org.apache.ibatis.mapping.Environment("xpay",
+                new org.apache.ibatis.transaction.jdbc.JdbcTransactionFactory(), db.getDataSource()));
+        config.addMapper(com.chengyinhub.business.platformpass.mapper.SelfPlayXpayMapper.class);
+        try (org.apache.ibatis.session.SqlSession session =
+                     new org.apache.ibatis.session.SqlSessionFactoryBuilder().build(config).openSession(true)) {
+            var tickets = session.getMapper(com.chengyinhub.business.platformpass.mapper.SelfPlayXpayMapper.class);
+            long id = ((Number) tickets.selectByWxOrderId("WXIT9901").get("id")).longValue();
+            assertEquals(0, tickets.selectApplePaid(id));
+            assertEquals(1, tickets.markApplePaid(id));
+            assertEquals(0, tickets.markApplePaid(id));
+            assertEquals(1, tickets.selectApplePaid(id));
+        }
     }
 }

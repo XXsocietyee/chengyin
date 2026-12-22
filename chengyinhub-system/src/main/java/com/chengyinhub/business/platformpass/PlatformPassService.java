@@ -86,6 +86,8 @@ public class PlatformPassService {
     @Autowired(required = false) private com.chengyinhub.business.mapper.CmsRegistrationMapper registrationMapper;
     @Autowired(required = false)
     private org.springframework.beans.factory.ObjectProvider<com.chengyinhub.business.service.IImService> imServiceProvider;
+    @Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private com.chengyinhub.business.service.ITopicRouteRuntimeService routeRuntime;
 
     public PlatformPassService(PlatformPassMapper mapper, PlatformPassProperties properties,
                                PlatformTransactionManager transactions) {
@@ -567,12 +569,16 @@ public class PlatformPassService {
         // T07:回调只依赖凭据完整，不依赖「新售」开关；停售后既有订单的推送照常处理
         if (event == null || xpayHandlingReason() != null) return false;
         String type = event.getString("Event");
-        String no = event.getString("OutTradeNo");
+        String no = AppleXpay.orderNo(event);
         if (no == null || !no.startsWith(ORDER_PREFIX)) return false;
         Map<String, Object> order = row(mapper.selectOrderByNo(no));
         if (order == null || !CHANNEL_XPAY.equals(order.get("channel"))) return false;
         if ("xpay_goods_deliver_notify".equals(type)) return confirmXpayInternal(order, true) != null;
-        if ("xpay_refund_notify".equals(type)) return refreshXpayRefundInternal(order);
+        if ("xpay_refund_notify".equals(type)) {
+            boolean closed = refreshXpayRefundInternal(order);
+            if (!closed) log.warn("[通行证] 收到退款推送但回查还不是已退款，权益未收回，等微信重推 orderNo={}", no);
+            return closed;
+        }
         return false;
     }
 
@@ -627,6 +633,7 @@ public class PlatformPassService {
         if (wxOrderId == null || wxOrderId.isBlank()) {
             throw PlatformPassException.conflict("PAYMENT_FACT_CONFLICT", "支付事实缺少微信单号");
         }
+        if (AppleXpay.isApple(remote)) rememberApple(observed);
         int deliveryStatus = remoteStatus == 2 ? 1 : 2;
         Date paidAt = channelPaidAt(remote, observed);
         Map<String, Object> result = tx.execute(s -> {
@@ -720,6 +727,11 @@ public class PlatformPassService {
      * JSAPI 由退款回调收口；虚拟支付由退款推送或 {@link #refreshXpayRefund} 回查收口。
      */
     public Map<String, Object> requestRefund(String orderNo, String operator, String reason) {
+        requireNotApple(orderNo == null ? null : row(mapper.selectOrderByNo(orderNo.trim())), AppleXpay.OPERATOR_TEXT);
+        return submitWholeRefund(orderNo, operator, reason);
+    }
+
+    private Map<String, Object> submitWholeRefund(String orderNo, String operator, String reason) {
         String refundNo = newNo(REFUND_PREFIX);
         String why = reason == null || reason.isBlank() ? "通行证退款" : reason.trim();
         Map<String, Object> order = tx.execute(s -> {
@@ -785,6 +797,7 @@ public class PlatformPassService {
         if (num(order.get("status")) != PAID) {
             throw PlatformPassException.conflict("ORDER_NOT_REFUNDABLE", "订单当前不可申请退款");
         }
+        requireNotApple(order, AppleXpay.REFUND_TEXT);
         String why = reason == null || reason.isBlank() ? "申请退款" : reason.trim();
         if (why.length() > 255) why = why.substring(0, 255);
         String facts = usageFacts(order);
@@ -800,6 +813,10 @@ public class PlatformPassService {
         String decision = note == null ? "" : note.trim();
         if (decision.length() > 255) decision = decision.substring(0, 255);
         String finalDecision = decision;
+        // 先认收款方再记「已通过」：Apple 收款的单通过了也退不出去，不能让用户看到「退款处理中」。
+        if (approve) {
+            requireNotApple(orderNo == null ? null : row(mapper.selectOrderByNo(orderNo.trim())), AppleXpay.OPERATOR_TEXT);
+        }
         Map<String, Object> order = tx.execute(s -> {
             Map<String, Object> locked = orderNo == null ? null : row(mapper.selectOrderByNoForUpdate(orderNo.trim()));
             if (locked == null) throw PlatformPassException.notFound("ORDER_NOT_FOUND", "订单不存在");
@@ -809,7 +826,7 @@ public class PlatformPassService {
             return mapper.selectOrderByNo(orderNo.trim());
         });
         if (approve) {
-            Map<String, Object> refunded = requestRefund((String) order.get("order_no"), operator,
+            Map<String, Object> refunded = submitWholeRefund((String) order.get("order_no"), operator,
                     (String) order.get("review_apply_reason"));
             notifyReview(order, true, finalDecision);
             return refunded;
@@ -898,7 +915,7 @@ public class PlatformPassService {
         Integer remoteStatus = remote.getInteger("status");
         if (remoteStatus == null || !XPAY_REFUNDED.contains(remoteStatus)) return false;
         long price = num(observed.get("price_fen"));
-        long refund = remote.getLongValue("refund_fee", -1);
+        long refund = AppleXpay.refundedFen(remote, price);
         String localTx = (String) observed.get("transaction_id");
         if (!no.equals(remote.getString("order_id")) || refund <= 0 || refund > price
                 || (localTx != null && !localTx.isBlank() && !localTx.equals(remote.getString("wx_order_id")))) {
@@ -922,6 +939,80 @@ public class PlatformPassService {
             finalizeRefund(order, null, null, new Date(), refund, current == REFUNDING ? "LOCAL" : "CHANNEL");
             return true;
         }));
+    }
+
+    // ------------------------------------------------------------------ Apple 收款
+
+    /**
+     * Apple 收款的单平台不能退：已记下的直接拒；没记下的虚拟支付单当场向微信回查，查不到就不受理。
+     * 只看已付单，其它状态交给原有状态校验。
+     */
+    private void requireNotApple(Map<String, Object> order, String text) {
+        if (order == null || !CHANNEL_XPAY.equals(order.get("channel")) || num(order.get("status")) != PAID) return;
+        if (!Integer.valueOf(1).equals(mapper.selectApplePaid(num(order.get("id"))))) {
+            JSONObject remote = null;
+            try {
+                JSONObject response = xpayHandlingReason() != null ? null
+                        : xpay.queryOrder(requireOpenId(num(order.get("member_id"))), (String) order.get("order_no"), envOf(order));
+                if (response != null && response.getIntValue("errcode", -1) == 0) remote = response.getJSONObject("order");
+            } catch (RuntimeException e) {
+                log.warn("[通行证] 退款前回查收款方失败 orderNo={}", order.get("order_no"));
+            }
+            if (remote == null) throw PlatformPassException.unavailable("REFUND_PAYEE_UNCONFIRMED", AppleXpay.UNCONFIRMED_TEXT);
+            if (!AppleXpay.isApple(remote)) return;
+            rememberApple(order);
+        }
+        throw PlatformPassException.conflict("APPLE_REFUND", text);
+    }
+
+    /** 记不下来不影响开通：退款前还会再回查一次。 */
+    private void rememberApple(Map<String, Object> order) {
+        try {
+            mapper.markApplePaid(num(order.get("id")));
+        } catch (RuntimeException e) {
+            log.error("[通行证] Apple 收款标记写入失败 orderNo={}", order.get("order_no"), e);
+        }
+    }
+
+    /**
+     * Apple 退款问询：3 秒内要答，只读本地事实、不调外部接口。返回 IosRefundQueryResponse；
+     * 不是通行证的单、或事实读不到时返回 null（不乱答，由 Apple 自行决定）。
+     * 通行证的「开始」= 用它领的任一主题在购买后开过局；只领没玩不算开始。
+     */
+    public Map<String, Object> answerIosRefundQuery(JSONObject event) {
+        String ref = event == null ? null : event.getString("pay_order_id");
+        if (blank(ref)) return null;
+        Map<String, Object> order = row(ref.startsWith(ORDER_PREFIX) ? mapper.selectOrderByNo(ref)
+                : mapper.selectXpayOrderByTransaction(ref));
+        if (order == null || !CHANNEL_XPAY.equals(order.get("channel"))) return null;
+        rememberApple(order);
+        int status = num(order.get("status")).intValue();
+        Map<String, Object> membership = row(mapper.selectMembershipByOrder(num(order.get("id"))));
+        if (membership == null || (status != PAID && status != REFUNDING)) return AppleXpay.answerNoEntitlement();
+        Date paidAt = toDate(order.get("paid_time"));
+        if (paidAt == null) paidAt = AppleXpay.orderTime(event);
+        if (paidAt == null || routeRuntime == null) return null;
+        long memberId = num(order.get("member_id"));
+        boolean started = false;
+        for (Map<String, Object> claim : mapper.selectActiveClaims(memberId)) {
+            if (num(claim.get("membership_id")).equals(num(membership.get("id")))
+                    && routeRuntime.playedSince(memberId, num(claim.get("topic_id")), paidAt)) {
+                started = true;
+                break;
+            }
+        }
+        return AppleXpay.answer(started, new Date(paidAt.getTime() + AppleXpay.REFUND_WINDOW_MS), new Date());
+    }
+
+    /** 订单页用：Apple 收款的已付单给一句怎么退；读不到时不给，点退款时服务端还会再认一次。 */
+    private String appleNotice(Map<String, Object> order) {
+        try {
+            return CHANNEL_XPAY.equals(order.get("channel"))
+                    && Integer.valueOf(1).equals(mapper.selectApplePaid(num(order.get("id")))) ? AppleXpay.REFUND_TEXT : null;
+        } catch (RuntimeException e) {
+            log.warn("[通行证] Apple 收款标记读取失败 orderNo={}", order.get("order_no"));
+            return null;
+        }
     }
 
     // ------------------------------------------------------------------ 内部
@@ -1070,6 +1161,7 @@ public class PlatformPassService {
         refund.put("decision", row.get("review_decision"));
         refund.put("decidedTime", toDate(row.get("review_time")));
         refund.put("refundedFen", row.get("refund_amount_fen") == null ? null : num(row.get("refund_amount_fen")));
+        if (status == PAID) refund.put("appleNotice", appleNotice(row));
         view.put("refund", refund);
         if (status == PAID) {
             Map<String, Object> membership = row(mapper.selectMembershipByOrder(num(row.get("id"))));

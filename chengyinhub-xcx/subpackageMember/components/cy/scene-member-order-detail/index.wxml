@@ -344,7 +344,7 @@
             后者是订单→票夹这条单向路的入口(2026-09-10 用户定)。
             排在稿那两颗上面,各占一行,不挤进并排那一排。 -->
     <view class="secondary-actions">
-      <view wx:if="{{info.registrationStatus==1 || info.canRequestRefund}}" class="sec-btn sec-danger {{cancelling ? 'sec-btn--disabled' : ''}}" bindtap="cancelRegistration" aria-role="button" aria-label="{{cancelling ? '正在处理' : (info.isFreeOrder ? '取消报名' : (info.registrationStatus==2 ? '取消并退款' : '取消订单'))}}" aria-disabled="{{cancelling}}" hover-class="{{cancelling ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{cancelling ? '处理中' : (info.isFreeOrder ? '取消报名' : (info.registrationStatus==2 ? '取消并退款' : '取消订单'))}}</view>
+      <view wx:if="{{info.registrationStatus==1 || info.canRequestRefund || info.appleRefund}}" class="sec-btn sec-danger {{cancelling ? 'sec-btn--disabled' : ''}}" bindtap="cancelRegistration" aria-role="button" aria-label="{{cancelling ? '正在处理' : (info.isFreeOrder ? '取消报名' : (info.registrationStatus==2 ? '取消并退款' : '取消订单'))}}" aria-disabled="{{cancelling}}" hover-class="{{cancelling ? 'none' : 'cy-pressed'}}" hover-stay-time="80">{{cancelling ? '处理中' : (info.isFreeOrder ? '取消报名' : (info.registrationStatus==2 ? '取消并退款' : '取消订单'))}}</view>
     </view>
     <view class="sec-pair">
       <button class="sec-pair-btn" open-type="contact" show-message-card="true" send-message-title="订单客服" send-message-path="/subpackageMember/orderinfo/orderinfo?id={{info.id}}">联系客服</button>

@@ -412,6 +412,13 @@ public class CmsRegistration extends BaseEntity
         this.refundInfo = refundInfo;
     }
 
+    /** true = Apple 收款且本来可退:退款由 Apple 处理,refundInfo.reason 即给用户的那句话;其余不下发。非库字段。 */
+    private Boolean appleRefund;
+
+    public Boolean getAppleRefund() { return appleRefund; }
+
+    public void setAppleRefund(Boolean appleRefund) { this.appleRefund = appleRefund; }
+
     public RefundApplication getRefundApplication() {
         return refundApplication;
     }
